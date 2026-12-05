@@ -1502,7 +1502,7 @@ const MAIN = [
   ['planner', 'planner', 'nav_planner'], ['stats', 'stats', 'nav_stats']
 ];
 const MORE = [
-  ['lectures', 'mic', 'nav_lectures'], ['profile', 'user', 'nav_profile'], ['social', 'target', 'nav_social'], ['pomodoro', 'timer', 'nav_pomodoro'], ['exams', 'exam', 'nav_exams'], ['notes', 'note', 'nav_notes'],
+  ['lectures', 'mic', 'nav_lectures'], ['profile', 'user', 'nav_profile'], ['social', 'target', 'nav_social'], ['pomodoro', 'timer', 'nav_pomodoro'], ['exams', 'exam', 'nav_exams'], ['notes', 'note', 'nav_notes'], ['videotr', 'videotr', 'nav_videotr'],
   ['ai', 'ai', 'nav_ai'], ['settings', 'settings', 'nav_settings'], ['backup', 'backup', 'nav_backup'], ['search', 'search', 'nav_search']
 ];
 
@@ -5276,16 +5276,122 @@ function attachReorder(els, recs, store, onDone) {
 }
 
 // ---- library: generate an image with Gemini and save it as a document in this subject / folder (v4.59) ----
+// v5.62: SVG text -> PNG blob (white background, long side 1600 px). Only a raster is stored, never the SVG itself.
+function svgToPng(svg, aspect, sizes) {
+  const [W, H] = (sizes && sizes[aspect]) || [1000, 1000], k = 1600 / Math.max(W, H);
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const c = document.createElement('canvas'); c.width = Math.round(W * k); c.height = Math.round(H * k);
+        const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+        c.toBlob((b) => (b ? resolve(b) : reject(new Error('could not render the drawing'))), 'image/png');
+      } catch (e) { reject(e); }
+    };
+    img.onerror = () => reject(new Error('could not render the drawing'));
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+  });
+}
+
+// ---- v5.65: medical image search on Wikimedia Commons (the image library behind Wikipedia). Free, no key, real diagrams, high resolution.
+// Results are kept only when their Commons categories / title look medical, and obviously unrelated or adult content is dropped.
+const MED_YES = /anatom|medic|histolog|patholog|physiolog|radiolog|x-?ray|radiograph|ultrasound|\bMRI\b|\bCT\b|tomograph|endoscop|surg|clinic|hospital|disease|syndrome|disorder|diagnos|therap|pharmac|drug|vaccin|virus|bacteri|microb|parasit|cell|tissue|organ|skelet|bone|muscle|nerv|neuro|brain|spinal|cardi|heart|vascul|arter|vein|blood|lung|pulmon|respirat|kidney|renal|nephr|liver|hepat|stomach|intestin|digest|gastro|pancrea|thyroid|endocrin|hormone|uter|ovar|prostat|urolog|gyn|obstet|pregnan|embryo|fetus|genetic|chromosom|DNA|dermat|skin|eye|ophthalm|ear\b|dental|tooth|teeth|oncolog|cancer|tumou?r|immun|lymph|nursing|first aid|physician|Gray'?s|Servier|Netter|Sobotta/i;
+const MED_NO = /nude|nudity|erotic|sexual|porn|fetish|gore|corpse|genital mutilation|swimsuit|lingerie|bikini|cosplay|celebrity|actor|actress|football|cricket|soccer|music|album|film|movie|landscape|sunset|beach|building|church|mosque|car\b|aircraft|flag of|logo\b|coat of arms/i;
+const stripHtml = (x) => { try { return new DOMParser().parseFromString(String(x || ''), 'text/html').body.textContent.trim(); } catch (e) { return String(x || ''); } };
+async function toEnglishTerm(q) {
+  if (!/[؀-ۿ]/.test(q)) return q;
+  const AIs = __r('js/services/ai-generate.js');
+  for (const k of AIs.splitKeys(AIs.getKey('gemini'))) {
+    try {
+      const out = await AIs.callGemini({ apiKey: k, model: AIs.getModel('gemini'), prompt: q, maxTokens: 60, system: 'Translate the medical or anatomical search term to English. Reply with the English term only, no quotes, no explanation.' });
+      const t = String(out || '').trim().split('\n')[0].replace(/["'.]/g, '').slice(0, 80); if (t) return t;
+    } catch (e) { /* try the next key, then fall back to the original text */ }
+  }
+  return q;
+}
+async function searchMedicalCommons(q, offset = 0) {
+  const term = await toEnglishTerm(q.trim());
+  const params = new URLSearchParams({ action: 'query', format: 'json', origin: '*', generator: 'search', gsrnamespace: '6', gsrlimit: '40', gsroffset: String(offset),
+    gsrsearch: `${term} filetype:bitmap|drawing -nude -erotic -sexual -porn`, prop: 'imageinfo|categories', cllimit: 'max',
+    iiprop: 'url|size|mime|extmetadata', iiurlwidth: '640', iiextmetadatafilter: 'LicenseShortName|Artist|Credit|ImageDescription|ObjectName' });
+  const res = await fetch('https://commons.wikimedia.org/w/api.php?' + params.toString());
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json(); const pages = Object.values((j.query && j.query.pages) || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+  const items = [];
+  for (const pg of pages) {
+    const ii = pg.imageinfo && pg.imageinfo[0]; if (!ii || !ii.thumburl) continue;
+    const cats = (pg.categories || []).map((c) => String(c.title || '').replace(/^Category:/, '')), em = ii.extmetadata || {};
+    const text = [pg.title.replace(/^File:/, ''), cats.join(' | '), stripHtml(em.ImageDescription && em.ImageDescription.value)].join(' | ');
+    if (MED_NO.test(text) || !MED_YES.test(cats.join(' | ') + ' | ' + pg.title)) continue;     // must look medical in its categories or title
+    if (ii.width < 300 || ii.height < 300) continue;
+    items.push({ title: pg.title.replace(/^File:/, '').replace(/\.[a-z0-9]+$/i, '').replace(/_/g, ' '), thumb: ii.thumburl, full: ii.url, width: ii.width, height: ii.height, mime: ii.mime,
+      license: stripHtml(em.LicenseShortName && em.LicenseShortName.value) || '', author: stripHtml(em.Artist && em.Artist.value).slice(0, 120), page: ii.descriptionurl || ('https://commons.wikimedia.org/wiki/' + encodeURIComponent(pg.title)) });
+  }
+  return { items, next: j.continue && j.continue.gsroffset != null ? Number(j.continue.gsroffset) : null, term };
+}
+function openMedicalImageSearch(subjectId, folderId, onDone) {
+  const T = (a, e) => (getLang() === 'ar' ? a : e);
+  const input = h('input', { type: 'search', placeholder: T('مثال: تشريح القلب، nephron، Krebs cycle...', 'e.g. heart anatomy, nephron, Krebs cycle...'), style: { width: '100%' } });
+  const status = h('div', { class: 'muted', style: { minHeight: '20px', margin: '6px 0' } });
+  const grid = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: '10px', maxHeight: '55vh', overflowY: 'auto' } });
+  const moreBtn = h('button', { type: 'button', class: 'btn ghost', style: { display: 'none', marginTop: '8px' } }, T('المزيد', 'More'));
+  let nextOffset = null, lastQ = '', busy = false, closeFn = null;
+  const save = async (it, card) => {
+    if (busy) return; busy = true; status.textContent = T('جارٍ تنزيل الصورة وحفظها...', 'Downloading and saving...');
+    try {
+      const url = it.width > 2200 ? it.thumb.replace(/\/\d+px-/, '/2000px-') : it.full;      // very large originals: a 2000 px rendition is plenty
+      const res = await fetch(url); if (!res.ok) throw new Error('HTTP ' + res.status);
+      const blob = await res.blob(); if (!/^image\//.test(blob.type)) throw new Error('not an image');
+      const blobId = await repo.saveBlob(blob); const ext = /jpe?g/.test(blob.type) ? 'jpg' : /svg/.test(blob.type) ? 'svg' : /webp/.test(blob.type) ? 'webp' : 'png';
+      const credit = `${T('المصدر', 'Source')}: Wikimedia Commons${it.author ? ' — ' + it.author : ''}${it.license ? ' — ' + it.license : ''}\n${it.page}`;
+      await db.create('documents', { name: it.title.slice(0, 60), fileName: 'commons-image.' + ext, kind: 'image', mime: blob.type, size: blob.size, subjectId: subjectId || null, folderId: folderId || null, blobId, favorite: 0, lastOpened: 0, progress: 0, textCache: credit }, 'doc');
+      busy = false; status.textContent = T('تم الحفظ في المكتبة مع اسم المصدر والترخيص.', 'Saved to the library with source and licence.'); card.style.outline = '3px solid #16a34a'; if (onDone) onDone();
+    } catch (e) { busy = false; status.textContent = T('تعذر الحفظ: ', 'Could not save: ') + ((e && e.message) || e); }
+  };
+  const show = (items) => {
+    for (const it of items) {
+      const card = h('div', { class: 'card', style: { padding: '6px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '4px' }, onclick: () => save(it, card) },
+        h('img', { src: it.thumb, alt: it.title, loading: 'lazy', style: { width: '100%', height: '120px', objectFit: 'contain', background: '#fff', borderRadius: '8px' } }),
+        h('div', { style: { fontSize: '12px', lineHeight: '1.3', fontWeight: '600' } }, it.title.slice(0, 70)),
+        h('div', { class: 'muted', style: { fontSize: '11px' } }, [it.license, it.width + '×' + it.height].filter(Boolean).join(' · ')));
+      grid.append(card);
+    }
+  };
+  const run = async (more) => {
+    const q = input.value.trim(); if (!q || busy) return;
+    if (!more) { grid.replaceChildren(); lastQ = q; nextOffset = 0; }
+    busy = true; status.textContent = T('جارٍ البحث في ويكيميديا كومنز...', 'Searching Wikimedia Commons...');
+    try {
+      const r = await searchMedicalCommons(lastQ, nextOffset || 0); show(r.items); nextOffset = r.next;
+      status.textContent = grid.children.length ? T(`${grid.children.length} صورة طبية. اضغط على صورة لحفظها في المكتبة.`, `${grid.children.length} medical images. Tap one to save it to the library.`)
+        : T('لا توجد صور طبية مطابقة. جرّب اسماً إنجليزياً أدق (مثل: heart anatomy).', 'No matching medical images. Try a more specific English term (e.g. heart anatomy).');
+      moreBtn.style.display = nextOffset != null ? '' : 'none';
+    } catch (e) { status.textContent = T('تعذر البحث (تحقق من الإنترنت): ', 'Search failed (check your connection): ') + ((e && e.message) || e); }
+    busy = false;
+  };
+  moreBtn.onclick = () => run(true);
+  input.addEventListener('keydown', (e) => { if (e.key === 'Enter') run(false); });
+  const body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '6px' } },
+    h('div', { class: 'muted', style: { fontSize: '12px' } }, T('صور ومخططات طبية حقيقية من ويكيميديا كومنز (مجانية الترخيص). تُحفظ مع اسم المصدر والترخيص.', 'Real medical images and diagrams from Wikimedia Commons (freely licensed). Saved with source and licence.')),
+    input, h('button', { type: 'button', class: 'btn', onclick: () => run(false) }, T('بحث', 'Search')), status, grid, moreBtn);
+  modal({ title: T('صور طبية من ويكيبيديا', 'Medical images from Wikipedia'), body, wide: true, actions: [{ label: T('إغلاق', 'Close'), kind: 'ghost' }] });
+  setTimeout(() => input.focus(), 50);
+}
 function openImageGen(subjectId, folderId, onDone) {
   const AI = __r('js/services/ai-generate.js');
   const T = (a, e) => (getLang() === 'ar' ? a : e);
   const prompt = h('textarea', { rows: 4, style: { width: '100%' }, placeholder: T('صف الصورة بالتفصيل: الموضوع، الألوان، الأسلوب، الإضاءة...', 'Describe the image: subject, colours, style, lighting...') });
   const engine = h('select', null,
-    h('option', { value: 'imagen' }, T('Imagen (دقة عالية حتى 2K)', 'Imagen (high resolution, up to 2K)')),
-    h('option', { value: 'gemini' }, T('Gemini Image (أسرع، دقة أقل)', 'Gemini Image (faster, lower resolution)')));
+    h('option', { value: 'svg' }, T('رسم تخطيطي (مجاني بمفاتيحك)', 'Diagram drawing (free with your keys)')),
+    h('option', { value: 'imagen' }, T('Imagen (مدفوع: دقة عالية حتى 2K)', 'Imagen (paid: high resolution, up to 2K)')),
+    h('option', { value: 'gemini' }, T('Gemini Image (مدفوع)', 'Gemini Image (paid)')),
+    h('option', { value: 'ideogram' }, T('Ideogram (مفتاحك، نصوص واضحة في الصورة)', 'Ideogram (your key, clear text in images)')),
+    h('option', { value: 'flux' }, T('FLUX.1 schnell (توكن Hugging Face)', 'FLUX.1 schnell (Hugging Face token)')));
   const aspect = h('select', null, ['1:1', '16:9', '9:16', '4:3', '3:4'].map((a) => h('option', { value: a }, a)));
-  const model = h('input', { type: 'text', value: 'imagen-4.0-generate-001', style: { width: '100%' } });
-  engine.addEventListener('change', () => { model.value = engine.value === 'imagen' ? 'imagen-4.0-generate-001' : 'gemini-2.5-flash-image'; });
+  const model = h('input', { type: 'text', value: '', style: { width: '100%' } });
+  const svgHint = () => { model.disabled = engine.value === 'svg'; model.placeholder = engine.value === 'svg' ? T('يستخدم نموذج النص المحدد في إعدادات الذكاء الاصطناعي', 'Uses the text model chosen in the AI settings') : ''; };
+  engine.addEventListener('change', () => { model.value = engine.value === 'svg' ? '' : engine.value === 'imagen' ? 'imagen-4.0-generate-001' : 'gemini-2.5-flash-image'; svgHint(); });
+  svgHint();
   const status = h('div', { class: 'muted', style: { minHeight: '20px' } });
   const dl = h('datalist', { id: 'img-models-list' });
   model.setAttribute('list', 'img-models-list');
@@ -5303,12 +5409,63 @@ function openImageGen(subjectId, folderId, onDone) {
     } catch (e) { status.textContent = T('تعذر جلب القائمة: ', 'Could not fetch the list: ') + ((e && e.message) || e); }
   };
   const fetchBtn = h('button', { type: 'button', class: 'btn ghost', onclick: fetchModels, html: icon('timer') + `<span>${T('جلب النماذج المتاحة', 'Fetch available models')}</span>` });
+  const webSites = [
+    { label: 'Google Gemini', url: 'https://gemini.google.com/app' },
+    { label: 'FLUX (Hugging Face)', url: 'https://huggingface.co/spaces/black-forest-labs/FLUX.1-schnell' },
+    { label: 'Ideogram', url: 'https://ideogram.ai' },
+    { label: 'Leonardo.ai', url: 'https://leonardo.ai' }];
+  const siteSel = h('select', { style: { flex: '1 1 160px' } }, webSites.map((s, i) => h('option', { value: String(i) }, s.label)));
+  const siteLink = h('a', { href: webSites[0].url, target: '_blank', rel: 'noopener noreferrer', class: 'btn ghost', style: { textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }, html: icon('upload') + `<span>${T('افتح موقع توليد مجاني', 'Open a free image site')}</span>` });
+  const siteUrl = h('input', { type: 'text', readonly: true, value: webSites[0].url, style: { flex: '1 1 100%', width: '100%', direction: 'ltr', fontSize: '12px' }, onclick: (e) => e.target.select() });
+  siteSel.addEventListener('change', () => { const s = webSites[+siteSel.value]; siteLink.href = s.url; siteUrl.value = s.url; });
+  const webBtn = siteLink;
+  const webRow = h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' } }, siteSel, webBtn, siteUrl);
+  const imgKeyGet = (e) => { try { return localStorage.getItem('fariss_img_key_' + e) || ''; } catch (x) { return ''; } };
+  const imgKeySet = (e, v) => { try { localStorage.setItem('fariss_img_key_' + e, (v || '').trim()); } catch (x) {} };
+  const IMG_KEY_NAME = { ideogram: 'Ideogram API key', flux: 'Hugging Face token (hf_...)' };
+  const keyInput = h('input', { type: 'password', style: { width: '100%', direction: 'ltr' }, placeholder: 'paste here, saved on this phone only' });
+  const keyRow = h('label', { style: { display: 'none' } }, T('المفتاح (يتحفظ على جهازك بس)', 'Key (saved on this device only)'), keyInput);
+  const syncKeyRow = () => {
+    const e = engine.value;
+    keyRow.style.display = (e === 'ideogram' || e === 'flux') ? '' : 'none';
+    if (e === 'ideogram' || e === 'flux') {
+      keyInput.value = imgKeyGet(e) || '';
+      keyInput.placeholder = IMG_KEY_NAME[e];
+    }
+  };
+  keyInput.addEventListener('change', () => { imgKeySet(engine.value, keyInput.value); });
+  engine.addEventListener('change', syncKeyRow);
+  syncKeyRow();
+  const IMG_SIZE_MAP = { '1:1': [1024, 1024], '16:9': [1344, 768], '9:16': [768, 1344], '4:3': [1152, 896], '3:4': [896, 1152] };
+  const genIdeogram = async (key, text, ar) => {
+    const r = await fetch('https://api.ideogram.ai/generate', { method: 'POST', headers: { 'Api-Key': key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image_request: { prompt: text, aspect_ratio: 'ASPECT_' + ar.replace(':', '_'), model: 'V_2', magic_prompt_option: 'AUTO' } }) });
+    if (!r.ok) throw new Error('Ideogram HTTP ' + r.status + ': ' + (await r.text()).slice(0, 200));
+    const j = await r.json();
+    const url = j && j.data && j.data[0] && j.data[0].url;
+    if (!url) throw new Error('Ideogram: no image returned');
+    const img = await fetch(url);
+    if (!img.ok) throw new Error('Ideogram image download failed (' + img.status + ')');
+    return await img.blob();
+  };
+  const genFlux = async (tok, text, ar) => {
+    const [w, h2] = IMG_SIZE_MAP[ar] || [1024, 1024];
+    const r = await fetch('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inputs: text, parameters: { width: w, height: h2 } }) });
+    if (!r.ok) throw new Error('Hugging Face HTTP ' + r.status + ': ' + (await r.text()).slice(0, 200));
+    const b = await r.blob();
+    if (!/^image\//.test(b.type)) throw new Error('Hugging Face did not return an image');
+    return b;
+  };
+  const keyRowWrap = keyRow;
   const body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
     h('label', null, T('الوصف', 'Prompt'), prompt),
     h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } },
       h('label', { style: { flex: '1 1 200px' } }, T('المحرك', 'Engine'), engine),
       h('label', { style: { flex: '1 1 110px' } }, T('النسبة', 'Aspect'), aspect)),
     h('label', null, T('اسم النموذج (غيّره إذا غيّرت Google الاسم)', 'Model name (change it if Google renamed it)'), model), dl, fetchBtn,
+    webRow,
+    keyRowWrap,
     status);
   let busy = false;
   modal({
@@ -5319,18 +5476,27 @@ function openImageGen(subjectId, folderId, onDone) {
         if (busy) return false;
         const text = prompt.value.trim();
         if (!text) { status.textContent = T('اكتب وصف الصورة أولاً', 'Write a prompt first'); return false; }
-        const key = AI.getKey('gemini');
-        if (!key) { status.textContent = T('أضف مفتاح Gemini من إعدادات الذكاء الاصطناعي أولاً', 'Add your Gemini key in the AI settings first'); return false; }
+        const eng = engine.value;
+        const key = (eng === 'ideogram' || eng === 'flux') ? imgKeyGet(eng) : AI.getKey('gemini');
+        if (!key) { status.textContent = (eng === 'ideogram' || eng === 'flux') ? T('أدخل المفتاح في الخانة فوق', 'Enter the key in the box above') : T('أضف مفتاح Gemini من إعدادات الذكاء الاصطناعي أولاً', 'Add your Gemini key in the AI settings first'); return false; }
         busy = true; status.textContent = T('جارٍ التوليد... قد يستغرق حتى دقيقة', 'Generating... this can take up to a minute');
         try {
-          const blob = await AI.callGeminiImage({ apiKey: key, engine: engine.value, model: model.value, prompt: text, aspect: aspect.value, size: '2K' });
-          const blobId = await saveBlob(blob);
+          const blob = eng === 'ideogram' ? await genIdeogram(key, text, aspect.value)
+            : eng === 'flux' ? await genFlux(key, text, aspect.value)
+            : eng === 'svg'
+            ? await svgToPng(await AI.callGeminiSvg({ apiKey: key, prompt: text, aspect: aspect.value }), aspect.value, AI.SVG_SIZE)
+            : await AI.callGeminiImage({ apiKey: key, engine: eng, model: model.value, prompt: text, aspect: aspect.value, size: '2K' });
+          const blobId = await repo.saveBlob(blob);
           const ext = /jpe?g/.test(blob.type) ? 'jpg' : 'png';
           await db.create('documents', { name: text.slice(0, 40) || 'image', fileName: 'ai-image.' + ext, kind: 'image', mime: blob.type, size: blob.size, subjectId: subjectId || null, folderId: folderId || null, blobId, favorite: 0, lastOpened: 0, progress: 0, textCache: text }, 'doc');
           busy = false; close(); if (onDone) onDone();
           return false;
         } catch (e) {
-          busy = false; status.textContent = T('تعذر التوليد: ', 'Generation failed: ') + ((e && e.message) || e);
+          busy = false;
+          const em = String((e && e.message) || e), freeTier = /limit: ?0|billed|billing|paid|free tier|only accessible|not available|PERMISSION_DENIED|RESOURCE_EXHAUSTED/i.test(em) || (e && (e.code === 'model' || e.code === 'rate'));
+          status.textContent = freeTier && !(e && e.code === 'auth' && /not valid/i.test(em))
+            ? T('مفاتيح Google المجانية لا تدعم توليد الصور (نماذج الصور تتطلب حساباً مدفوعاً). مفاتيحك سليمة وتعمل للأسئلة والشرح، لكن صور Imagen/Gemini تحتاج فوترة. اختر المحرك «رسم تخطيطي (مجاني بمفاتيحك)» لرسم مخططات توضيحية بدون دفع. التفاصيل: ', 'Free Google keys cannot use Imagen/Gemini image models (they need billing). Choose the engine "Diagram drawing (free with your keys)" to draw labelled diagrams at no cost. Details: ') + em.slice(0, 160)
+            : T('تعذر التوليد: ', 'Generation failed: ') + em;
           return false;
         }
       } },
@@ -5350,6 +5516,7 @@ async function subjectView(root, subjectId, folderId) {
   root.append(crumbs, pageHead(path.length ? path[path.length - 1].name : subject.name, null,
     h('button', { class: 'btn ghost', onclick: addFolder, html: icon('folder') + `<span>${t('add_folder')}</span>` }),
     h('button', { class: 'btn ghost', onclick: addNote, html: icon('note') + `<span>${t('add_note')}</span>` }),
+    h('button', { class: 'btn ghost', onclick: () => openMedicalImageSearch(subjectId, folderId, draw), html: icon('image') + `<span>${getLang() === 'ar' ? 'صور طبية' : 'Medical images'}</span>` }),
     h('button', { class: 'btn ghost', onclick: () => openImageGen(subjectId, folderId, draw), html: icon('image') + `<span>${getLang() === 'ar' ? 'توليد صورة' : 'Generate image'}</span>` }),
     h('button', { class: 'btn', onclick: addFiles, html: icon('upload') + `<span>${t('add_files')}</span>` })), body);
 
@@ -7183,6 +7350,119 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     v.append(tr); tr.addEventListener('load', () => { tr.track.mode = 'showing'; }); ccBtn.hidden = false; setCC(true);
   } });
   const subBtn = btn(L('تحميل ترجمة SRT/VTT', 'Load subtitles'), () => subInput.click(), '💬');
+  // ---- AI subtitles: Gemini transcribes + translates the video to Arabic SRT, shown as a native track and saved on this device
+  const subKey = 'apex_sub_' + (fileName || title || 'video');
+  const say = (m) => { try { alert(m); } catch (e) { /* ignore */ } };
+  const attachSubs = (srt) => {
+    const u = URL.createObjectURL(new Blob([toVtt(srt)], { type: 'text/vtt' })); trackUrls.push(u);
+    v.querySelectorAll('track').forEach((x) => x.remove());
+    const tr = document.createElement('track'); tr.kind = 'subtitles'; tr.label = L('الترجمة العربية', 'Arabic subtitles'); tr.srclang = 'ar'; tr.src = u; tr.default = true;
+    v.append(tr); try { tr.track.mode = 'showing'; } catch (e) { /* ignore */ }
+    tr.addEventListener('load', () => { try { tr.track.mode = 'showing'; } catch (e) { /* ignore */ } });
+    ccBtn.hidden = false; setCC(true);
+  };
+  const loadSavedSubs = () => { try { const s = localStorage.getItem(subKey); if (s) attachSubs(s); } catch (e) { /* ignore */ } };
+  const SUB_MAX = 100 * 1024 * 1024; // 100 MB
+  const SUB_INLINE_MAX = 18 * 1024 * 1024; // small files go inline; bigger ones go through the Gemini Files API
+  // Upload a video with the Gemini Files API (resumable) and wait until it is ready. Returns the file URI.
+  const uploadVideoFile = async (key, file, mime) => {
+    const start = await fetch('https://generativelanguage.googleapis.com/upload/v1beta/files', { method: 'POST',
+      headers: { 'x-goog-api-key': key, 'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start', 'X-Goog-Upload-Header-Content-Length': String(file.size), 'X-Goog-Upload-Header-Content-Type': mime, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ file: { display_name: 'apex-video' } }) });
+    if (!start.ok) throw new Error('upload start HTTP ' + start.status + ': ' + (await start.text()).slice(0, 120));
+    const upUrl = start.headers.get('X-Goog-Upload-URL');
+    if (!upUrl) throw new Error('upload URL missing');
+    const up = await fetch(upUrl, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: file });
+    if (!up.ok) throw new Error('upload HTTP ' + up.status + ': ' + (await up.text()).slice(0, 120));
+    const f = (await up.json()).file || {};
+    for (let i = 0; i < 150 && f.state !== 'ACTIVE'; i++) {
+      if (f.state === 'FAILED') throw new Error('video processing failed on Google side');
+      await new Promise((r) => setTimeout(r, 2000));
+      const g = await fetch('https://generativelanguage.googleapis.com/v1beta/' + f.name, { headers: { 'x-goog-api-key': key } });
+      if (!g.ok) throw new Error('file status HTTP ' + g.status);
+      Object.assign(f, await g.json());
+    }
+    if (f.state !== 'ACTIVE') throw new Error('video not ready in time');
+    return f.uri;
+  };
+  const aiSubtitles = async () => {
+    const AI = __r('js/services/ai-generate.js');
+    const keys = (AI.splitKeys ? AI.splitKeys(AI.getKey('gemini')) : [AI.getKey('gemini')]).filter(Boolean);
+    if (!keys.length) { say(L('أضف مفاتيح Gemini من إعدادات الذكاء الاصطناعي أولاً (ممكن أكتر من مفتاح)', 'Add Gemini keys in AI settings first (several keys allowed)')); return; }
+    if (blob.size > SUB_MAX) { say(L('الفيديو أكبر من 100 ميجا. جرّب مقطعاً أصغر', 'Video is over 100 MB. Try a shorter clip')); return; }
+    const SUB_TEST_SEC = 60; // TEST MODE: translate only the first minute (set to 0 to translate the whole video)
+    const fullDur = Math.floor(v.duration || 0);
+    if (!fullDur || !isFinite(fullDur)) { say(L('افتح الفيديو وشغّله ثانية عشان نعرف مدته', 'Play the video for a second so its length is known')); return; }
+    const dur = SUB_TEST_SEC > 0 ? Math.min(fullDur, SUB_TEST_SEC) : fullDur;
+    let model = 'gemini-2.5-flash';
+    try { model = AI.getModel('gemini') || model; } catch (e) { /* keep default */ }
+    const SEG = SUB_TEST_SEC > 0 ? SUB_TEST_SEC : 300; // 5-minute parts (one part in test mode)
+    const parts = [];
+    for (let s = 0; s < dur; s += SEG) parts.push([s, Math.min(dur, s + SEG)]);
+    const K = Math.min(keys.length, parts.length); // all keys run at the same time
+    const mime = blob.type || 'video/mp4';
+    const useInline = blob.size <= SUB_INLINE_MAX;
+    setProg(L('جارٍ الترجمة 0%', 'Translating 0%'));
+    try {
+      let inlineData = null;
+      if (useInline) inlineData = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1] || ''); r.onerror = () => rej(new Error('read failed')); r.readAsDataURL(blob); });
+      const results = new Array(parts.length).fill(null);
+      let done = 0, firstErr = null;
+      const callPart = async (idx, key, fileRef) => {
+        const [s, e] = parts[idx];
+        const prompt = 'Transcribe the speech between second ' + s + ' and second ' + e + ' of this video and translate it into Arabic. Use timestamps measured from the start of the WHOLE video (not from this clip). Output ONLY a valid SRT subtitle file: numbered cues, timestamps like 00:01:02,500 --> 00:01:05,000, each cue at most two short lines. No commentary, no markdown fences.';
+        const media = useInline ? { inline_data: { mime_type: mime, data: inlineData } } : { file_data: { mime_type: mime, file_uri: fileRef } };
+        const contents = [{ role: 'user', parts: [Object.assign(media, { video_metadata: { start_offset: s + 's', end_offset: e + 's' } }), { text: prompt }] }];
+        const body = { contents, generationConfig: { thinkingConfig: { thinkingBudget: 0 } } }; // fast mode: skip internal thinking when the model supports it
+        const doCall = (b) => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(b), signal: (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) ? AbortSignal.timeout(120000) : undefined });
+        let res = await doCall(body);
+        if (!res.ok && res.status === 400) { const msg = await res.clone().text(); if (/thinking/i.test(msg)) res = await doCall({ contents }); }
+        if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + (await res.text()).slice(0, 140));
+        const j = await res.json();
+        let txt = ((j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || []).map((p) => p.text || '').join('').trim();
+        txt = txt.replace(/^```[a-zA-Z]*\s*/, '').replace(/```\s*$/, '').trim();
+        if (!/-->/.test(txt)) throw new Error('part ' + (idx + 1) + ' returned no subtitles');
+        return txt;
+      };
+      // each key handles its own share of parts (round-robin); all keys work at the same time
+      const runKey = async (ki) => {
+        const key = keys[ki];
+        const mine = [];
+        for (let i = ki; i < parts.length; i += K) mine.push(i);
+        if (!mine.length) return;
+        let fileRef = null;
+        if (!useInline) {
+          try { fileRef = await uploadVideoFile(key, blob, mime); }
+          catch (err) { if (!firstErr) firstErr = err; return; }
+        }
+        for (const idx of mine) {
+          try { results[idx] = await callPart(idx, key, fileRef); }
+          catch (err) { if (!firstErr) firstErr = err; }
+          done++; setProg(L('جارٍ الترجمة ' + Math.round(done / parts.length * 100) + '%', 'Translating ' + Math.round(done / parts.length * 100) + '%'));
+        }
+      };
+      await Promise.all(Array.from({ length: K }, (_, ki) => runKey(ki)));
+      const missing = results.map((r, i) => (r ? -1 : i + 1)).filter((x) => x > 0);
+      if (missing.length) { setProg(''); say(L('فشل ' + missing.length + ' جزء (' + missing.join(', ') + '): ' + ((firstErr && firstErr.message) || ''), 'Failed parts: ' + missing.join(', ') + ' ' + ((firstErr && firstErr.message) || ''))); return; }
+      let n = 0; const cues = [];
+      for (const r of results) {
+        for (const block of r.split(/\n\s*\n/)) {
+          const lines = block.trim().split('\n');
+          const ti = lines.findIndex((l) => l.includes('-->'));
+          if (ti < 0) continue;
+          n++; cues.push(n + '\n' + lines.slice(ti).join('\n'));
+        }
+      }
+      const srt = cues.join('\n\n') + '\n';
+      try { localStorage.setItem(subKey, srt); } catch (e) { say(L('الترجمة كبيرة على التخزين', 'Subtitles too large to save')); }
+      attachSubs(srt); setProg(L('تمت الترجمة ✓ (' + n + ' جملة)', 'Done ✓ (' + n + ' cues)')); setTimeout(() => setProg(''), 8000);
+    } catch (e) { setProg(''); say(L('تعذرت الترجمة: ', 'Translation failed: ') + ((e && e.message) || e)); }
+  };
+  const aiSubBtn = btn(L('ترجمة الفيديو للعربي بالذكاء الاصطناعي', 'AI Arabic subtitles'), () => aiSubtitles(), '🌐');
+  const subProg = h('span', { class: 'vp-time', style: { whiteSpace: 'nowrap', color: '#7dd3fc' } }, '');
+  const setProg = (txt) => { subProg.textContent = txt || ''; };
+  setTimeout(loadSavedSubs, 0);
   const ccBtn = btn(L('الترجمة', 'Captions'), () => setCC(!ccOn()), 'CC'); ccBtn.hidden = true;
   const pipBtn = btn('PiP', async () => { try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); else await v.requestPictureInPicture(); } catch (e) { /* not supported */ } }, '', '');
   pipBtn.innerHTML = ICON.pip; if (!document.pictureInPictureEnabled) pipBtn.hidden = true;
@@ -7221,7 +7501,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   const titleEl = h('div', { class: 'vp-title' }, title);
   const controls = h('div', { class: 'vp-controls' },
     seekWrap,
-    h('div', { class: 'vp-row' }, play, back, fwd, mute, vol, time, h('span', { class: 'vp-grow' }), abBtn, subBtn, ccBtn, speedBtn, zoomOutBtn, zoomInBtn, sizeBtn, pipBtn, fsBtn));
+    h('div', { class: 'vp-row' }, play, back, fwd, mute, vol, time, h('span', { class: 'vp-grow' }), abBtn, subBtn, aiSubBtn, subProg, ccBtn, speedBtn, zoomOutBtn, zoomInBtn, sizeBtn, pipBtn, fsBtn));
   const gest = h('div', { class: 'vp-gest' }), hud = h('div', { class: 'vp-hud' });
   const stage = h('div', { class: 'vp-stage' }, v, gest, titleEl, big, err, hud, controls, sizePop);
   host.append(stage);
@@ -7815,11 +8095,16 @@ function wavFromFloat(f32, rate) {
   return new Blob([buf], { type: 'audio/wav' });
 }
 const b64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
+const ai0 = () => __r('js/services/ai-generate.js');
 async function geminiTranscribePart(blob, { key, model, lang, offset, signal }) {
   const langHint = lang === 'ar' ? 'Arabic (medical terms may be in English)' : lang === 'en' ? 'English' : 'Arabic and/or English (detect automatically; medical terms stay in English as spoken)';
   const prompt = `Transcribe this lecture audio faithfully. Language: ${langHint}. Return ONLY a JSON array of segments in order: [{"start": <seconds from the start of THIS audio, number>, "text": "<1-3 sentences>"}]. Do not summarise, translate or invent anything. If a part is unintelligible write "[غير واضح]".`;
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': String(key).replace(/[^\x21-\x7E]/g, '') },
-    body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType: blob.type || 'audio/wav', data: await b64(blob) } }, { text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 32000 } }) });
+  const reqBody = JSON.stringify({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType: blob.type || 'audio/wav', data: await b64(blob) } }, { text: prompt }] }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 32000 } });
+  let res = null;
+  for (const k of (ai0().splitKeys(key).length ? ai0().splitKeys(key) : [String(key)])) {      // v5.60: several saved keys are tried in turn instead of being glued together
+    res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': String(k).replace(/[^\x21-\x7E]/g, '') }, body: reqBody });
+    if (res.ok || ![401, 403, 429, 500, 503].includes(res.status)) break;
+  }
   if (!res.ok) { let m = ''; try { m = (await res.json()).error.message; } catch (e) { /* ignore */ } throw new Error(`HTTP ${res.status}${m ? ': ' + m : ''}`); }
   const j = await res.json(); const text = (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('');
   let arr; try { arr = JSON.parse(text.replace(/^```json\s*|```$/g, '')); } catch (e) { const m = text.match(/\[[\s\S]*\]/); try { arr = m ? JSON.parse(m[0]) : null; } catch (e2) { arr = null; } }
@@ -11152,6 +11437,13 @@ Object.defineProperty(exports,'startRouter',{enumerable:true,get:()=>startRouter
 Object.defineProperty(exports,'currentRoute',{enumerable:true,get:()=>currentRoute});
 Object.defineProperty(exports,'refresh',{enumerable:true,get:()=>refresh});
 // Hash router with lazy-loaded feature modules (keeps memory low on a 4GB device).
+let _vtLoad = null;
+function loadVideotr() {
+  if (_vtLoad) return _vtLoad;
+  if (__d['js/features/videotr/videotr.js']) return (_vtLoad = Promise.resolve());
+  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.78'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
+  return _vtLoad;
+}
 const ROUTES = {
   home:      () => Promise.resolve().then(() => __r('js/features/dashboard/dashboard.js')),
   library:   () => Promise.resolve().then(() => __r('js/features/library/library.js')),
@@ -11167,7 +11459,8 @@ const ROUTES = {
   lectures:  () => Promise.resolve().then(() => __r('js/features/lectures/lectures.js')),
   search:    () => Promise.resolve().then(() => __r('js/features/search/search.js')),
   profile:   () => Promise.resolve().then(() => __r('js/features/profile/profile.js')),
-  social:    () => Promise.resolve().then(() => __r('js/features/social/social.js'))
+  social:    () => Promise.resolve().then(() => __r('js/features/social/social.js')),
+  videotr:   () => loadVideotr().then(() => __r('js/features/videotr/videotr.js'))
 };
 const routeNames = Object.keys(ROUTES);
 
@@ -11514,7 +11807,29 @@ async function callGemini({ apiKey, model, prompt, maxTokens = 12000, signal, sy
 }
 // ---- Image generation with Gemini, using the user's own key. Imagen gives high resolution (up to 2K); Gemini Image is faster. ----
 const IMG_DEFAULT_MODEL = { imagen: 'imagen-4.0-generate-001', gemini: 'gemini-2.5-flash-image' };
-async function callGeminiImage({ apiKey, engine = 'imagen', model, prompt, aspect = '1:1', size = '2K', signal }) {
+async function callGeminiImage(opts) {
+  // v5.60: several keys may be saved (comma / space / new line). They used to be glued into one invalid key (HTTP 401).
+  // Now each key is tried in turn; if Imagen (paid plans only) is refused for every key, the Gemini image model is tried as a fallback.
+  const { apiKey, engine = 'imagen', signal } = opts;
+  if (!apiKey) throw new AiError('nokey', 'API key missing');
+  const keys = splitKeys(apiKey); if (!keys.length) throw new AiError('nokey', 'API key missing');
+  const plans = [{ engine, model: opts.model }];
+  if (engine === 'imagen') plans.push({ engine: 'gemini', model: IMG_DEFAULT_MODEL.gemini });
+  let lastErr = null;
+  for (const plan of plans) {
+    for (const k of keys) {
+      try { return await callGeminiImageOnce({ ...opts, ...plan, apiKey: k }); }
+      catch (e) {
+        if (e && e.name === 'AbortError') throw e;
+        lastErr = e; if (e && e.code === 'parse') break;     // blocked / empty reply: another key will not help
+      }
+    }
+    if (lastErr && lastErr.code === 'parse') break;
+  }
+  if (lastErr && keys.length > 1 && !/keys? tried/.test(lastErr.message)) lastErr.message += ` (${keys.length} keys tried)`;
+  throw lastErr || new AiError('http', 'image generation failed');
+}
+async function callGeminiImageOnce({ apiKey, engine = 'imagen', model, prompt, aspect = '1:1', size = '2K', signal }) {
   if (!apiKey) throw new AiError('nokey', 'API key missing');
   const key = String(apiKey).replace(/[^\x21-\x7E]/g, '');
   const mdl = (model && model.trim()) || IMG_DEFAULT_MODEL[engine];
@@ -11542,12 +11857,56 @@ async function callGeminiImage({ apiKey, engine = 'imagen', model, prompt, aspec
   return new Blob([u8], { type: mime });
 }
 Object.defineProperty(exports,'callGeminiImage',{enumerable:true,get:()=>callGeminiImage});
+// v5.62: free alternative. Google gives no free image-generation model, but the free TEXT models (Gemini Flash) can draw clean labelled vector
+// diagrams. The reply is SVG, sanitised and rasterised to a PNG by the caller.
+const SVG_SIZE = { '1:1': [1000, 1000], '16:9': [1600, 900], '9:16': [900, 1600], '4:3': [1200, 900], '3:4': [900, 1200] };
+const SVG_SYSTEM = [
+  'You are a professional medical illustrator drawing a textbook-quality labelled diagram as a single SVG.',
+  'OUTPUT: ONE complete SVG document only, no markdown fences, no commentary. Root: <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 W H"> with the W and H you are given. Max about 16000 characters.',
+  'LAYOUT (strict): keep the whole drawing inside the centre 50% of the width. Reserve the left 25% and right 25% as two LABEL COLUMNS. Left column labels use text-anchor="end" at x = 0.24*W; right column labels use text-anchor="start" at x = 0.76*W. Give every label its own y, at least 0.06*H apart, ordered top to bottom so leader lines never cross each other. A leader line is a thin <line> or <polyline> from the label edge (x = 0.25*W or 0.75*W) to a small dot ON the part it names. Leader lines must never pass through any text and no label may sit on top of the drawing.',
+  'LANGUAGE: write every label and the title in the SAME single language as the request (if the request is Arabic, Arabic only; add the English term in parentheses only if the request asks for it). For Arabic use direction="rtl" and unicode-bidi="plaintext". One label per part, short (1-3 words). Title centred at the top, font-size 0.04*W.',
+  'STYLE: light neutral background <rect>; flat, distinct colours per structure with a darker outline of the same hue (stroke-width about 0.004*W); use gradients sparingly; shapes should follow the standard textbook view of the structure and be anatomically recognisable and correctly proportioned (draw real contours with <path> curves, not just ellipses and rectangles); separate regions (such as chambers or layers) must be visibly different colours; blue for deoxygenated and red for oxygenated blood where relevant.',
+  'TEXT: font-family="sans-serif", font-size between 0.022*W and 0.03*W, fill dark (#1b1b2f).',
+  'FORBIDDEN: <script>, <foreignObject>, external images, links, fonts, filters that need external files.'
+].join(' ');
+function sanitizeSvg(raw) {
+  let t = String(raw || '').replace(/```(?:svg|xml)?/gi, '');
+  const a = t.search(/<svg[\s>]/i), b = t.lastIndexOf('</svg>');
+  if (a < 0 || b < 0) throw new AiError('parse', 'no SVG in the reply');
+  t = t.slice(a, b + 6)
+    .replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '').replace(/<(image|iframe|embed|object)\b[^>]*>/gi, '')
+    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*')/gi, '').replace(/\s(?:xlink:)?href\s*=\s*("(?!#)[^"]*"|'(?!#)[^']*')/gi, '').replace(/javascript:/gi, '').replace(/@import[^;]*;/gi, '');
+  if (!/xmlns=/.test(t.slice(0, 300))) t = t.replace(/<svg/i, '<svg xmlns="http://www.w3.org/2000/svg"');
+  t = t.replace(/<svg\b[^>]*>/i, (m) => m + '<style>text{paint-order:stroke fill;stroke:#ffffff;stroke-width:7px;stroke-linejoin:round}</style>');   // white halo: lines never strike through a label
+  const doc = new DOMParser().parseFromString(t, 'image/svg+xml');
+  if (doc.querySelector('parsererror') || !doc.documentElement || doc.documentElement.nodeName.toLowerCase() !== 'svg') throw new AiError('parse', 'the SVG is not valid');
+  return t;
+}
+async function callGeminiSvg({ apiKey, prompt, aspect = '1:1', model, signal }) {
+  const keys = splitKeys(apiKey); if (!keys.length) throw new AiError('nokey', 'API key missing');
+  const [W, H] = SVG_SIZE[aspect] || SVG_SIZE['1:1'];
+  const models = [...new Set([model || 'gemini-3.8-flash', getModel('gemini'), ...PROVIDERS.gemini.models.slice(0, 3).map((m) => m.id)].filter(Boolean))];   // drawing needs the strongest free Flash model first
+  const ask = `Canvas: W=${W}, H=${H}.\nDraw this: ${prompt}`;
+  let lastErr = null;
+  for (const mdl of models) {
+    for (const k of keys) {
+      try { return sanitizeSvg(await callGemini({ apiKey: k, model: mdl, prompt: ask, system: SVG_SYSTEM, maxTokens: 12000, signal })); }
+      catch (e) { if (e && e.name === 'AbortError') throw e; lastErr = e; }
+    }
+  }
+  throw lastErr || new AiError('http', 'drawing failed');
+}
+Object.defineProperty(exports,'callGeminiSvg',{enumerable:true,get:()=>callGeminiSvg});
+Object.defineProperty(exports,'SVG_SIZE',{enumerable:true,get:()=>SVG_SIZE});
 // v4.60: the list of image models this key can use, straight from Google (model names change over time)
 async function listImageModels(apiKey) {
   if (!apiKey) throw new AiError('nokey', 'API key missing');
-  const key = String(apiKey).replace(/[^\x21-\x7E]/g, '');
-  const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key } });
-  if (!res.ok) throw await httpError(res);
+  let res = null, lastErr = null;
+  for (const k of splitKeys(apiKey)) {
+    res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': String(k).replace(/[^\x21-\x7E]/g, '') } });
+    if (res.ok) break; lastErr = await httpError(res); res = null;
+  }
+  if (!res) throw lastErr || new AiError('nokey', 'API key missing');
   const j = await res.json();
   return (j.models || [])
     .filter((m) => /image|imagen/i.test(m.name || '') && (m.supportedGenerationMethods || []).some((x) => x === 'predict' || x === 'generateContent'))
@@ -12935,6 +13294,7 @@ Object.defineProperty(exports,'iconNames',{enumerable:true,get:()=>iconNames});
 // Consistent local SVG icon set (24x24 stroke icons). No external resources.
 const P = {
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM19 11a7 7 0 0 1-14 0M12 18v3',
+  videotr: 'M3 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3zM17 10l4-2v8l-4-2M7 10h6M7 14h4',
   home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
   user: 'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0',
   library: 'M4 4h4v16H4zM10 4h4v16h-4zM16.5 5l3.5-.8 3 15.2-3.5.8z',
@@ -13760,7 +14120,7 @@ __d['js/services/strings-ar.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'AR',{enumerable:true,get:()=>AR});
 // Arabic strings (RTL). Keys must match strings-en.js (checked by tests/test-i18n.mjs).
 const AR = {
-tagline: 'تطبيق تنظيم الدراسة الجامعية', nav_home: 'الرئيسية', nav_social: 'APEX SOCIAL', nav_library: 'مكتبة الملفات', nav_flashcards: 'بطاقات المراجعة', nav_planner: 'خطة الدراسة والمهام', nav_stats: 'الإحصائيات',
+tagline: 'تطبيق تنظيم الدراسة الجامعية', nav_home: 'الرئيسية', nav_social: 'APEX SOCIAL', nav_videotr: 'مترجم الفيديو', nav_library: 'مكتبة الملفات', nav_flashcards: 'بطاقات المراجعة', nav_planner: 'خطة الدراسة والمهام', nav_stats: 'الإحصائيات',
 nav_pomodoro: 'مؤقت التركيز', nav_exams: 'الامتحانات', nav_notes: 'الملاحظات', nav_lectures: 'تسجيل المحاضرات', nav_ai: 'مساعد الذكاء الاصطناعي', nav_settings: 'الإعدادات', nav_backup: 'النسخ الاحتياطي', nav_more: 'باقي الأقسام',
 close: 'إغلاق', cancel: 'إلغاء', save: 'حفظ', save_and_new: 'حفظ وإضافة أخرى', delete: 'حذف', edit: 'تعديل', rename: 'إعادة تسمية', move: 'نقل', open: 'فتح', back: 'رجوع', next: 'التالي', previous: 'السابق', confirm: 'تأكيد', none: 'بدون', saved: 'تم الحفظ', deleted: 'تم الحذف', export: 'تصدير', more: 'المزيد', today: 'اليوم', min: 'د', true: 'صح', false: 'خطأ', correct: 'صحيح', wrong: 'خطأ', partial: 'جزئي', name: 'الاسم', title: 'العنوان', date: 'التاريخ', type: 'النوع', size: 'الحجم', subject: 'المادة', subjects: 'المواد', folder: 'المجلد', deck: 'المجموعة', decks: 'المجموعات', tags: 'الوسوم', tags_ph: 'وسوم مفصولة بمسافة', untitled: 'بدون عنوان', favorite: 'مفضلة', unfavorite: 'إزالة من المفضلة', favorites: 'المفضلة', recent: 'الأخيرة', field_required: '{f} مطلوب', invalid_value: 'قيمة غير صالحة', please_wait: 'يرجى الانتظار…', not_found: 'غير موجود', total: 'الإجمالي', overdue: 'متأخر', completed: 'مكتمل', planned: 'المخطط', priority: 'الأولوية', duration_min: 'المدة (دقيقة)', start_time: 'وقت البدء', end_time: 'وقت الانتهاء', end_after_start: 'يجب أن يكون وقت الانتهاء بعد وقت البدء', progress_note: 'ملاحظة',
 welcome_title: 'أهلاً بك في APEX 27', your_name: 'اسمك', language: 'اللغة', get_started: 'ابدأ', theme: 'المظهر', light: 'فاتح', dark: 'داكن', week_starts: 'يبدأ الأسبوع يوم', day_sat: 'السبت', day_sun: 'الأحد', day_mon: 'الاثنين', works_offline: 'يعمل بدون إنترنت', version: 'الإصدار', db_version: 'إصدار قاعدة البيانات', platform: 'المنصة', about: 'حول التطبيق', settings_sub: 'التفضيلات والأهداف والإشعارات والبيانات',
@@ -13847,7 +14207,7 @@ __d['js/services/strings-en.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'EN',{enumerable:true,get:()=>EN});
 // English strings. Keep keys in sync with strings-ar.js (checked by tests/test-i18n.mjs).
 const EN = {
-tagline: 'University Study Organizer', nav_home: 'Home', nav_social: 'APEX SOCIAL', nav_library: 'Library', nav_flashcards: 'Flashcards', nav_planner: 'Study Plan & Tasks', nav_stats: 'Statistics',
+tagline: 'University Study Organizer', nav_home: 'Home', nav_social: 'APEX SOCIAL', nav_videotr: 'Video Translator', nav_library: 'Library', nav_flashcards: 'Flashcards', nav_planner: 'Study Plan & Tasks', nav_stats: 'Statistics',
 nav_pomodoro: 'Focus Timer', nav_exams: 'Exams', nav_notes: 'Notes', nav_lectures: 'Lecture Recorder', nav_ai: 'AI Assistant', nav_settings: 'Settings', nav_backup: 'Backup & Restore', nav_more: 'More sections',
 close: 'Close', cancel: 'Cancel', save: 'Save', save_and_new: 'Save & add another', delete: 'Delete', edit: 'Edit', rename: 'Rename', move: 'Move', open: 'Open', back: 'Back', next: 'Next', previous: 'Previous', confirm: 'Confirm', none: 'None', saved: 'Saved', deleted: 'Deleted', export: 'Export', more: 'More', today: 'Today', min: 'min', true: 'True', false: 'False', correct: 'Correct', wrong: 'Wrong', partial: 'Partial', name: 'Name', title: 'Title', date: 'Date', type: 'Type', size: 'Size', subject: 'Subject', subjects: 'Subjects', folder: 'Folder', deck: 'Deck', decks: 'Decks', tags: 'Tags', tags_ph: 'Space-separated tags', untitled: 'Untitled', favorite: 'Favorite', unfavorite: 'Remove favorite', favorites: 'Favorites', recent: 'Recent', field: 'Field', field_name: 'Field name', field_value: 'Value', field_required: '{f} is required', invalid_value: 'Invalid value', please_wait: 'Please wait…', not_found: 'Not found', total: 'Total', overdue: 'Overdue', completed: 'Completed', planned: 'Planned', priority: 'Priority', duration_min: 'Duration (min)', start_time: 'Start time', end_time: 'End time', end_after_start: 'End time must be after start time', progress_note: 'Note', 
 welcome_title: 'Welcome to APEX 27', your_name: 'Your name', language: 'Language', get_started: 'Get started', theme: 'Theme', light: 'Light', dark: 'Dark', week_starts: 'Week starts on', day_sat: 'Saturday', day_sun: 'Sunday', day_mon: 'Monday', works_offline: 'Works offline', version: 'Version', db_version: 'Database version', platform: 'Platform', about: 'About', settings_sub: 'Preferences, goals, notifications and data', 

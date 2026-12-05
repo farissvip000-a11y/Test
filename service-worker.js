@@ -1,6 +1,6 @@
 /* APEX 27 service worker: offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.59';  // bump this on every release; old caches are deleted on activate
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+const CACHE = 'apex-27-v5.78';  // bump this on every release; old caches are deleted on activate
+const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './video-translator.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('apex-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
