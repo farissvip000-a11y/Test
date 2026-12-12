@@ -1,7 +1,7 @@
 /* APEX 27 service worker: offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.82';  // bump this on every release; old caches are deleted on activate
+const CACHE = 'apex-27-v5.104';  // bump this on every release; old caches are deleted on activate
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './video-translator.js'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(FILES.map((f) => c.add(f)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('apex-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
@@ -10,7 +10,7 @@ self.addEventListener('fetch', (e) => {
     const cache = await caches.open(CACHE);
     if (r.mode === 'navigate') {
       // Network first for the page itself, so an update reaches the device; cached copy when offline.
-      try { const res = await fetch(r); if (res.ok) cache.put('./index.html', res.clone()); return res; }
+      try { const res = await fetch(r, { cache: 'no-cache' }); if (res.ok) cache.put('./index.html', res.clone()); return res; }
       catch (err) { return (await cache.match('./index.html')) || Response.error(); }
     }
     // Network first for every other same-origin file (social.js, icons, manifest...), so a new release
