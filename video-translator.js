@@ -1,9 +1,9 @@
-/* APEX Video Translator v5.104 - built from videotr-src/p1..p4 (python3 videotr-src/build.py) */
+/* APEX Video Translator v5.78 - built from videotr-src/p1..p4 (python3 videotr-src/build.py) */
 __d['js/features/videotr/videotr.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 Object.defineProperty(exports,'mountForLibrary',{enumerable:true,get:()=>mountForLibrary});
 // ===================================================================================================================
-// APEX Video Translator (v5.104) — one self-contained module, loaded on demand (lazy) by the router.
+// APEX Video Translator (v5.78) — one self-contained module, loaded on demand (lazy) by the router.
 // Everything here is local-first: projects live in their own IndexedDB ("apex-videotr"); the video never leaves the device.
 // Only short audio chunks (audio only) and text are sent, and only to the provider the student configured (Gemini, with the
 // student's own keys from the AI settings), after an explicit consent step.
@@ -25,7 +25,7 @@ const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|ogv|3gp)$/i;
 const MAX_VIDEO_BYTES = 8 * 1024 * 1024 * 1024;       // validation limit: 8 GB (only audio is read for MP4/AAC)
 const MAX_DECODE_BYTES = 1200 * 1024 * 1024;          // fallback path must hold the whole file in memory: refuse above this
 const MAX_SUB_BYTES = 5 * 1024 * 1024;
-const CHUNK_SEC = 45, CHUNK_PAD = 4;   // 4 s of overlap so a sentence crossing a chunk border is heard whole
+const CHUNK_SEC = 30, CHUNK_PAD = 4;   // 4 s of overlap so a sentence crossing a chunk border is heard whole
 
 // ---------- small helpers ----------
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -173,6 +173,15 @@ function normalizeChunkSegments(raw, chunk) {
   return out;
 }
 const wordSet = (t) => new Set(normSearch(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean));
+// Two segments are the same sentence only if they share most of their words AND are long enough to tell apart.
+// Short answers ("Yes.") must never be merged into a different neighbouring sentence.
+const DUP_MIN_WORDS = 4;
+function isSameSentence(a, b) {
+  const A = wordSet(a), B = wordSet(b); if (!A.size || !B.size) return false;
+  if (A.size < DUP_MIN_WORDS || B.size < DUP_MIN_WORDS) return normSearch(a).trim() === normSearch(b).trim();
+  let inter = 0; for (const w of A) if (B.has(w)) inter++;
+  return inter / (A.size + B.size - inter) >= 0.6;
+}
 function similarText(a, b) {
   const A = wordSet(a), B = wordSet(b); if (!A.size || !B.size) return false; let hit = 0; const [small, big] = A.size <= B.size ? [A, B] : [B, A];
   for (const w of small) if (big.has(w)) hit++; return hit / small.size >= 0.6;
@@ -183,7 +192,7 @@ function assembleSegments(perChunk, lang) {
   all.sort((a, b) => a.start - b.start || a.chunk - b.chunk); const out = [];
   for (const s of all) {
     const p = out[out.length - 1];
-    if (p && p.chunk !== s.chunk && s.start < p.end + 1 && similarText(p.text, s.text)) { if (s.text.length > p.text.length) { p.text = s.text; p.end = Math.max(p.end, s.end); p.start = Math.min(p.start, s.start); } else p.end = Math.max(p.end, s.end); continue; }
+    if (p && p.chunk !== s.chunk && s.start < p.end - 0.3 && isSameSentence(p.text, s.text)) { if (s.text.length > p.text.length) { p.text = s.text; p.end = Math.max(p.end, s.end); p.start = Math.min(p.start, s.start); } else p.end = Math.max(p.end, s.end); continue; }
     out.push(s);
   }
   const counter = {};
@@ -266,13 +275,22 @@ function buildTranscribePrompt(lang) {
   return 'You are a precise transcriber of medical-school lectures. Transcribe the speech in this audio faithfully, in the language it is spoken. ' + hint +
     ' Transcribe EVERY spoken sentence from the first second to the last: never skip, merge away or summarise anything, including short answers, questions, asides, numbers, percentages, ranges and units (write digits and units exactly as said, e.g. "45%", "150,000 to 450,000 per microliter", "ml" for milliliter). If the speaker stops talking, add nothing for that gap.' +
     ' Do NOT translate, summarise, correct or add anything. Keep medical terms, drug names, numbers, units and abbreviations exactly as spoken; write English medical terms in Latin letters even inside Arabic speech.' +
-    ' Return ONLY a JSON array in time order: [{"start": <seconds from the beginning of THIS audio>, "end": <seconds>, "text": "<one or two sentences, 2 to 12 seconds>"}].' +
+    ' Return ONLY a JSON array in time order: [{"start": <seconds from the beginning of THIS audio>, "end": <seconds>, "text": "<ONE sentence>"}].' +
+    ' Use ONE segment per sentence: never put two sentences in one segment, and never combine several sentences into a summary. Each segment is usually 2 to 6 seconds. A 30-second audio with speech normally has about 6 to 15 segments; if you return fewer, you have merged sentences, so split them.' +
     ' If a part is unintelligible, add a segment whose text is "[unclear]". If there is no speech at all, return [].';
 }
 
 // Share of a chunk's own time that the transcript covers. A lecture chunk normally covers most of it; a very low share means
 // the model dropped speech, which triggers the single automatic retry.
 const SHORT_COVERAGE = 0.6;
+// A lecture is spoken at roughly 100 to 160 words per minute. Below this, the transcript dropped most sentences.
+const MIN_WPM = 60;
+function wordsPerMinute(segs, chunk) {
+  const span = Math.max(1e-6, chunk.own1 - chunk.own0);
+  const words = (segs || []).filter((s) => s.start >= chunk.own0 - 1 && s.start < chunk.own1)
+    .reduce((n, s) => n + String(s.text || '').split(/\s+/).filter(Boolean).length, 0);
+  return words / (span / 60);
+}
 function speechCoverage(segs, chunk) {
   const span = Math.max(1e-6, chunk.own1 - chunk.own0); let covered = 0;
   for (const s of segs || []) { const a = Math.max(s.start, chunk.own0), b = Math.min(s.end, chunk.own1); if (b > a) covered += b - a; }
@@ -721,7 +739,7 @@ class Processor {
     const self = this, p = this.p;
     const once = (segs, act) => {
       // one automatic retry per chunk, ever: only when the transcript covers far less speech than the chunk holds
-      if ((c.autoRetried || 0) >= 2 || act < 0.2 || speechCoverage(segs, c) >= SHORT_COVERAGE) return null;   // silence (act < 0.2) is not missed speech
+      if ((c.autoRetried || 0) >= 2 || act < 0.2 || (speechCoverage(segs, c) >= SHORT_COVERAGE && wordsPerMinute(segs, c) >= MIN_WPM)) return null;   // silence (act < 0.2) is not missed speech
       c.autoRetried = (c.autoRetried || 0) + 1; return true;
     };
     return { id: 'stt' + c.index, kind: 'stt', chunk: c, async run(key, { signal }) {
@@ -730,7 +748,7 @@ class Processor {
       let segs = await transcribe();
       for (let k = 0; k < 2 && once(segs, act); k++) {
         const again = await transcribe();
-        if (speechCoverage(again, c) > speechCoverage(segs, c)) segs = again;   // keep whichever covers more speech
+        if (wordsPerMinute(again, c) > wordsPerMinute(segs, c)) segs = again;   // keep whichever carries more of the speech
       }
       return segs;
     } };

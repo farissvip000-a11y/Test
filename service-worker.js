@@ -1,11 +1,12 @@
 /* APEX 27 service worker: offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.104';  // bump this on every release; old caches are deleted on activate
+const CACHE = 'apex-27-v5.107';  // bump this on every release; old caches are deleted on activate
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './video-translator.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(FILES.map((f) => c.add(f)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('apex-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return; // never touch AI API calls
+  if (u.pathname.indexOf('/anatomy/') !== -1) return; // big 3D models: the viewer keeps its own offline copy
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     if (r.mode === 'navigate') {

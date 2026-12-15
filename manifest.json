@@ -23,5 +23,28 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    {
+      "name": "اليوم",
+      "short_name": "اليوم",
+      "description": "مهام اليوم والبطاقات",
+      "url": "./#/today"
+    },
+    {
+      "name": "مراجعة البطاقات",
+      "short_name": "البطاقات",
+      "url": "./#/flashcards/review/all"
+    },
+    {
+      "name": "ابدأ التركيز",
+      "short_name": "تركيز",
+      "url": "./#/pomodoro"
+    },
+    {
+      "name": "الخريطة المعرفية",
+      "short_name": "الخريطة",
+      "url": "./#/brain"
+    }
   ]
 }
