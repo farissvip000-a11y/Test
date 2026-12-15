@@ -1580,7 +1580,7 @@ const MAIN = [
 ];
 const MORE = [
   ['lectures', 'mic', 'nav_lectures'], ['profile', 'user', 'nav_profile'], ['social', 'target', 'nav_social'], ['pomodoro', 'timer', 'nav_pomodoro'], ['exams', 'exam', 'nav_exams'], ['notes', 'note', 'nav_notes'],
-  ['ai', 'ai', 'nav_ai'], ['today', 'target', 'nav_today'], ['anatomy', 'user', 'nav_anatomy'], ['settings', 'settings', 'nav_settings'], ['backup', 'backup', 'nav_backup'], ['search', 'search', 'nav_search']
+  ['ai', 'ai', 'nav_ai'], ['today', 'target', 'nav_today'], ['anatomy', 'user', 'nav_anatomy'], ['audiolec', 'audiolec', 'nav_audiolec'], ['settings', 'settings', 'nav_settings'], ['backup', 'backup', 'nav_backup'], ['search', 'search', 'nav_search']
 ];
 
 function applyTheme() {
@@ -11835,11 +11835,18 @@ Object.defineProperty(exports,'startRouter',{enumerable:true,get:()=>startRouter
 Object.defineProperty(exports,'currentRoute',{enumerable:true,get:()=>currentRoute});
 Object.defineProperty(exports,'refresh',{enumerable:true,get:()=>refresh});
 // Hash router with lazy-loaded feature modules (keeps memory low on a 4GB device).
+let _alLoad = null;
+function loadAudiolec() {
+  if (_alLoad) return _alLoad;
+  if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.108'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  return _alLoad;
+}
 let _vtLoad = null;
 function loadVideotr() {
   if (_vtLoad) return _vtLoad;
   if (__d['js/features/videotr/videotr.js']) return (_vtLoad = Promise.resolve());
-  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.107'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
+  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.108'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
   return _vtLoad;
 }
 const ROUTES = {
@@ -11861,7 +11868,8 @@ const ROUTES = {
   anatomy:   () => Promise.resolve().then(() => __r('js/features/anatomy/anatomy.js')),
   profile:   () => Promise.resolve().then(() => __r('js/features/profile/profile.js')),
   social:    () => Promise.resolve().then(() => __r('js/features/social/social.js')),
-  videotr:   () => loadVideotr().then(() => __r('js/features/videotr/videotr.js'))
+  videotr:   () => loadVideotr().then(() => __r('js/features/videotr/videotr.js')),
+  audiolec:  () => loadAudiolec().then(() => __r('js/features/audiolec/audiolec.js'))
 };
 const routeNames = Object.keys(ROUTES);
 
@@ -13308,7 +13316,7 @@ Object.defineProperty(exports,'parseBackup',{enumerable:true,get:()=>parseBackup
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.107';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.108';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'prefs', 'stats'],
   notes: ['notes'],
@@ -14346,6 +14354,7 @@ Object.defineProperty(exports,'icon',{enumerable:true,get:()=>icon});
 Object.defineProperty(exports,'iconNames',{enumerable:true,get:()=>iconNames});
 // Consistent local SVG icon set (24x24 stroke icons). No external resources.
 const P = {
+  audiolec: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z',
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM19 11a7 7 0 0 1-14 0M12 18v3',
   videotr: 'M3 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3zM17 10l4-2v8l-4-2M7 10h6M7 14h4',
   home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
@@ -15180,7 +15189,7 @@ __d['js/services/strings-ar.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'AR',{enumerable:true,get:()=>AR});
 // Arabic strings (RTL). Keys must match strings-en.js (checked by tests/test-i18n.mjs).
 const AR = {
-tagline: 'تطبيق تنظيم الدراسة الجامعية', nav_home: 'الرئيسية', nav_social: 'APEX SOCIAL', nav_videotr: 'مشغل الفيديو', nav_library: 'مكتبة الملفات', nav_flashcards: 'بطاقات المراجعة', nav_planner: 'خطة الدراسة والمهام', nav_stats: 'الإحصائيات',
+tagline: 'تطبيق تنظيم الدراسة الجامعية', nav_home: 'الرئيسية', nav_social: 'APEX SOCIAL', nav_videotr: 'مشغل الفيديو', nav_audiolec: 'الشرح الصوتي', nav_library: 'مكتبة الملفات', nav_flashcards: 'بطاقات المراجعة', nav_planner: 'خطة الدراسة والمهام', nav_stats: 'الإحصائيات',
 nav_pomodoro: 'مؤقت التركيز', nav_exams: 'الامتحانات', nav_notes: 'الملاحظات', nav_lectures: 'تسجيل المحاضرات', nav_ai: 'مساعد الذكاء الاصطناعي', nav_settings: 'الإعدادات', nav_backup: 'النسخ الاحتياطي', nav_more: 'باقي الأقسام',
 close: 'إغلاق', cancel: 'إلغاء', save: 'حفظ', save_and_new: 'حفظ وإضافة أخرى', delete: 'حذف', edit: 'تعديل', rename: 'إعادة تسمية', move: 'نقل', open: 'فتح', back: 'رجوع', next: 'التالي', previous: 'السابق', confirm: 'تأكيد', none: 'بدون', saved: 'تم الحفظ', deleted: 'تم الحذف', export: 'تصدير', more: 'المزيد', today: 'اليوم', min: 'د', true: 'صح', false: 'خطأ', correct: 'صحيح', wrong: 'خطأ', partial: 'جزئي', name: 'الاسم', title: 'العنوان', date: 'التاريخ', type: 'النوع', size: 'الحجم', subject: 'المادة', subjects: 'المواد', folder: 'المجلد', deck: 'المجموعة', decks: 'المجموعات', tags: 'الوسوم', tags_ph: 'وسوم مفصولة بمسافة', untitled: 'بدون عنوان', favorite: 'مفضلة', unfavorite: 'إزالة من المفضلة', favorites: 'المفضلة', recent: 'الأخيرة', field_required: '{f} مطلوب', invalid_value: 'قيمة غير صالحة', please_wait: 'يرجى الانتظار…', not_found: 'غير موجود', total: 'الإجمالي', overdue: 'متأخر', completed: 'مكتمل', planned: 'المخطط', priority: 'الأولوية', duration_min: 'المدة (دقيقة)', start_time: 'وقت البدء', end_time: 'وقت الانتهاء', end_after_start: 'يجب أن يكون وقت الانتهاء بعد وقت البدء', progress_note: 'ملاحظة',
 welcome_title: 'أهلاً بك في APEX 27', your_name: 'اسمك', language: 'اللغة', get_started: 'ابدأ', theme: 'المظهر', light: 'فاتح', dark: 'داكن', week_starts: 'يبدأ الأسبوع يوم', day_sat: 'السبت', day_sun: 'الأحد', day_mon: 'الاثنين', works_offline: 'يعمل بدون إنترنت', version: 'الإصدار', db_version: 'إصدار قاعدة البيانات', platform: 'المنصة', about: 'حول التطبيق', settings_sub: 'التفضيلات والأهداف والإشعارات والبيانات',
@@ -15267,7 +15276,7 @@ __d['js/services/strings-en.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'EN',{enumerable:true,get:()=>EN});
 // English strings. Keep keys in sync with strings-ar.js (checked by tests/test-i18n.mjs).
 const EN = {
-tagline: 'University Study Organizer', nav_home: 'Home', nav_social: 'APEX SOCIAL', nav_videotr: 'Video Player', nav_library: 'Library', nav_flashcards: 'Flashcards', nav_planner: 'Study Plan & Tasks', nav_stats: 'Statistics',
+tagline: 'University Study Organizer', nav_home: 'Home', nav_social: 'APEX SOCIAL', nav_videotr: 'Video Player', nav_audiolec: 'Audio Lectures', nav_library: 'Library', nav_flashcards: 'Flashcards', nav_planner: 'Study Plan & Tasks', nav_stats: 'Statistics',
 nav_pomodoro: 'Focus Timer', nav_exams: 'Exams', nav_notes: 'Notes', nav_lectures: 'Lecture Recorder', nav_ai: 'AI Assistant', nav_settings: 'Settings', nav_backup: 'Backup & Restore', nav_more: 'More sections',
 close: 'Close', cancel: 'Cancel', save: 'Save', save_and_new: 'Save & add another', delete: 'Delete', edit: 'Edit', rename: 'Rename', move: 'Move', open: 'Open', back: 'Back', next: 'Next', previous: 'Previous', confirm: 'Confirm', none: 'None', saved: 'Saved', deleted: 'Deleted', export: 'Export', more: 'More', today: 'Today', min: 'min', true: 'True', false: 'False', correct: 'Correct', wrong: 'Wrong', partial: 'Partial', name: 'Name', title: 'Title', date: 'Date', type: 'Type', size: 'Size', subject: 'Subject', subjects: 'Subjects', folder: 'Folder', deck: 'Deck', decks: 'Decks', tags: 'Tags', tags_ph: 'Space-separated tags', untitled: 'Untitled', favorite: 'Favorite', unfavorite: 'Remove favorite', favorites: 'Favorites', recent: 'Recent', field: 'Field', field_name: 'Field name', field_value: 'Value', field_required: '{f} is required', invalid_value: 'Invalid value', please_wait: 'Please wait…', not_found: 'Not found', total: 'Total', overdue: 'Overdue', completed: 'Completed', planned: 'Planned', priority: 'Priority', duration_min: 'Duration (min)', start_time: 'Start time', end_time: 'End time', end_after_start: 'End time must be after start time', progress_note: 'Note', 
 welcome_title: 'Welcome to APEX 27', your_name: 'Your name', language: 'Language', get_started: 'Get started', theme: 'Theme', light: 'Light', dark: 'Dark', week_starts: 'Week starts on', day_sat: 'Saturday', day_sun: 'Sunday', day_mon: 'Monday', works_offline: 'Works offline', version: 'Version', db_version: 'Database version', platform: 'Platform', about: 'About', settings_sub: 'Preferences, goals, notifications and data', 
