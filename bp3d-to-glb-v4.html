@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>APEX Anatomy: محوّل BodyParts3D (v3)</title>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/OBJLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+body{font-family:sans-serif;padding:14px;line-height:1.8;background:#fff;color:#111;max-width:620px;margin:auto}
+input,select,button{font-size:16px;margin:4px 0}button{padding:12px 22px}
+#status{margin-top:12px;font-weight:bold;color:#1a4;white-space:pre-wrap}#status.err{color:#b00}
+#dl{display:inline-block;margin-top:12px;padding:10px 14px;background:#1a4;color:#fff;border-radius:6px;text-decoration:none}
+small{color:#666}details{margin:8px 0}
+</style>
+</head>
+<body>
+<h3>محوّل التشريح لطلاب APEX (v4)</h3>
+<p>1. ملف الزيب <small>isa_BP3D_4.0_obj_99.zip</small></p>
+<input type="file" id="zip" accept=".zip">
+<p>2. ماذا تحوّل؟</p>
+<select id="preset">
+<option value="organs">الأعضاء → organs.glb</option>
+<option value="bones">العظام → bones.glb</option>
+<option value="muscles-head">عضلات الرأس والرقبة → muscles-head.glb</option>
+<option value="muscles-arm">عضلات الطرف العلوي → muscles-arm.glb</option>
+<option value="muscles-leg">عضلات الطرف السفلي → muscles-leg.glb</option>
+<option value="muscles-trunk">عضلات الجذع والظهر → muscles-trunk.glb</option>
+<option value="muscles-all">كل العضلات (4 ملفات بالتتابع)</option>
+<option value="all">الكل (6 ملفات بالتتابع، لهاتف قوي فقط)</option>
+</select>
+<p>الجودة: <select id="quality"><option value="140" selected>متوازنة (موصى بها للهاتف)</option><option value="90">خفيفة (أسرع وأصغر)</option><option value="0">كاملة (ثقيلة جداً)</option></select></p>
+<p><label><input type="checkbox" id="trial" checked> تجربة سريعة (10 قطع لكل ملف). ألغِ التأشير للتحويل الكامل.</label></p><p><small>بعد كل ملف اضغط تنزيله. ضع الملفات في مجلد <b>anatomy</b> بجانب index.html.</small></p>
+<details><summary>ملفا الربط (اتركهما فارغين ليُحمَّلا تلقائياً)</summary><p><small>isa_element_parts.txt</small></p><input type="file" id="elem" accept=".txt"><p><small>partof_element_parts.txt (للقلب والرئتين والكبد والدماغ)</small></p><input type="file" id="part" accept=".txt"></details>
+<p><button id="go">حوّل</button></p>
+<p id="status"></p>
+<div id="dls"></div>
+<p><small>BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.</small></p>
+<script>
+// ==CORE== (pure functions, tested in Node without three.js)
+const BONE_ROOT = 'bone organ', MUSCLE_ROOT = 'muscle organ';
+const ORGANS = ['appendix','cerebellum','diaphragm','duodenum','esophagus','gallbladder','kidney','left kidney','right kidney','ureter','left ureter','right ureter','urinary bladder','prostate','spleen','stomach','testis','left testis','right testis','tongue','trachea','pancreas','ascending colon','transverse colon','descending colon','rectum','adrenal gland','left adrenal gland','right adrenal gland','heart','liver','left lung','right lung','brain','spinal cord','small intestine','esophagus','left eyeball','right eyeball'];
+const GENERIC = /organ$|^zone|^set of|^cluster|^region of|^segment of|^long bone|^short bone|^flat bone|^irregular bone|^pneumatized bone|^sesamoid bone$|^bone$|^muscle$/i;
+function parseMap(text, into) {
+  const concepts = into || new Map();
+  for (const line of text.split('\n')) {
+    const c = line.replace(/\r$/, '').split('\t'); if (c.length < 3 || /^concept/i.test(c[0])) continue;
+    const id = c[0].trim(), name = c[1].trim(), fj = c[2].trim().toUpperCase();
+    if (!concepts.has(id)) concepts.set(id, { id, name, fjs: new Set() }); concepts.get(id).fjs.add(fj);
+  }
+  return concepts;
+}
+// Packages: organs, bones, muscles-head / -arm / -leg / -trunk (region by the standard BodyParts3D ancestors, priority arm > leg > head > trunk)
+const MUSCLE_REGIONS = { arm: ['muscle of upper limb'], leg: ['muscle of lower limb'], head: ['muscle of head', 'muscle of neck'] };
+function select(concepts, preset) {
+  const byName = (n) => [...concepts.values()].filter((c) => c.name.toLowerCase() === n);
+  const picks = []; const missing = [];
+  const fjIndex = new Map(); for (const c of concepts.values()) for (const f of c.fjs) { if (!fjIndex.has(f)) fjIndex.set(f, []); fjIndex.get(f).push(c); }
+  const bestName = (f, pool) => { const l = (pool || fjIndex.get(f) || []).filter((c) => !GENERIC.test(c.name)).sort((a, b) => a.fjs.size - b.fjs.size || a.name.length - b.name.length); return l.length ? l[0].name : f; };
+  const regionOf = (f) => { const nm = new Set((fjIndex.get(f) || []).map((c) => c.name.toLowerCase())); for (const r of ['arm', 'leg', 'head']) if (MUSCLE_REGIONS[r].some((x) => nm.has(x))) return r; return 'trunk'; };
+  const seen = new Set();
+  if (preset === 'bones') for (const c of byName(BONE_ROOT)) for (const f of c.fjs) if (!seen.has(f)) { seen.add(f); picks.push({ fj: f, cat: 'bones', name: bestName(f) }); }
+  if (preset.startsWith('muscles-')) { const want = preset.slice(8); for (const c of byName(MUSCLE_ROOT)) for (const f of c.fjs) if (!seen.has(f) && regionOf(f) === want) { seen.add(f); picks.push({ fj: f, cat: 'muscles', name: bestName(f) }); } }
+  if (preset === 'organs') { const sel = []; for (const n of new Set(ORGANS)) { const m = byName(n); if (!m.length) missing.push(n); sel.push(...m); }
+    for (const c of sel) for (const f of c.fjs) if (!seen.has(f)) { seen.add(f); const pool = (fjIndex.get(f) || []).filter((x) => sel.includes(x)); picks.push({ fj: f, cat: 'organs', name: bestName(f, pool) }); } }
+  return { picks, missing };
+}
+// Triangle soup (x,y,z per vertex, 3 vertices per triangle) -> indexed mesh. Welds identical positions (rounded to 1e-3) and drops degenerate triangles. Never changes the shape.
+function weld(pos) {
+  const map = new Map(); const verts = []; const idx = []; const q = (v) => Math.round(v * 1000);
+  const id = (i) => { const k = q(pos[i]) + ',' + q(pos[i + 1]) + ',' + q(pos[i + 2]); let n = map.get(k); if (n === undefined) { n = verts.length / 3; map.set(k, n); verts.push(pos[i], pos[i + 1], pos[i + 2]); } return n; };
+  for (let i = 0; i + 8 < pos.length; i += 9) { const a = id(i), b = id(i + 3), c = id(i + 6); if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+  return { verts: new Float32Array(verts), idx: verts.length / 3 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx) };
+}
+// Adaptive vertex clustering: grid cell = piece size / N, so small bones keep detail and huge dense muscles shrink. Cluster vertices are averaged. N = 0 means no reduction (exact weld).
+function decimate(pos, N) {
+  if (!N) return weld(pos);
+  let mn0 = 1e30, mn1 = 1e30, mn2 = 1e30, mx0 = -1e30, mx1 = -1e30, mx2 = -1e30;
+  for (let i = 0; i + 2 < pos.length; i += 3) { const x = pos[i], y = pos[i + 1], z = pos[i + 2]; if (x < mn0) mn0 = x; if (x > mx0) mx0 = x; if (y < mn1) mn1 = y; if (y > mx1) mx1 = y; if (z < mn2) mn2 = z; if (z > mx2) mx2 = z; }
+  const cell = (Math.max(mx0 - mn0, mx1 - mn1, mx2 - mn2) || 1) / N; const K = N + 3; const map = new Map(); const acc = []; const idx = [];
+  const id = (i) => { const k = (Math.floor((pos[i] - mn0) / cell) * K + Math.floor((pos[i + 1] - mn1) / cell)) * K + Math.floor((pos[i + 2] - mn2) / cell); let n = map.get(k); if (n === undefined) { n = acc.length / 4; map.set(k, n); acc.push(0, 0, 0, 0); } acc[n * 4] += pos[i]; acc[n * 4 + 1] += pos[i + 1]; acc[n * 4 + 2] += pos[i + 2]; acc[n * 4 + 3]++; return n; };
+  for (let i = 0; i + 8 < pos.length; i += 9) { const a = id(i), b = id(i + 3), c = id(i + 6); if (a !== b && b !== c && a !== c) idx.push(a, b, c); }
+  const nv = acc.length / 4; const verts = new Float32Array(nv * 3); for (let n = 0; n < nv; n++) { const c = acc[n * 4 + 3]; verts[n * 3] = acc[n * 4] / c; verts[n * 3 + 1] = acc[n * 4 + 1] / c; verts[n * 3 + 2] = acc[n * 4 + 2] / c; }
+  return { verts, idx: nv > 65535 ? new Uint32Array(idx) : new Uint16Array(idx) };
+}
+// ==/CORE==
+
+const $ = (id) => document.getElementById(id);
+const say = (t, err) => { $('status').textContent = t; $('status').className = err ? 'err' : ''; };
+const ELEM_URL = 'https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/isa_element_parts.txt';
+const PART_URL = 'https://dbarchive.biosciencedbc.jp/data/bodyparts3d/LATEST/partof_element_parts.txt'; // whole organs (heart, liver, lungs, brain...) are listed here, not in the isa file
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const hue = (s) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 360; return h / 360; };
+
+const FILES = { organs: 'organs.glb', bones: 'bones.glb', 'muscles-head': 'muscles-head.glb', 'muscles-arm': 'muscles-arm.glb', 'muscles-leg': 'muscles-leg.glb', 'muscles-trunk': 'muscles-trunk.glb' };
+const LISTS = { 'muscles-all': ['muscles-head', 'muscles-arm', 'muscles-leg', 'muscles-trunk'], all: ['organs', 'bones', 'muscles-head', 'muscles-arm', 'muscles-leg', 'muscles-trunk'] };
+const exportGlb = (root) => new Promise((res, rej) => { const ex = new THREE.GLTFExporter(); if (ex.parse.length >= 4) ex.parse(root, res, (e) => rej(e), { binary: true }); else ex.parse(root, res, { binary: true }); });
+const freeUp = (root) => { root.traverse((m) => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); };
+
+$('go').onclick = async () => {
+  try {
+    const zf = $('zip').files[0]; if (!zf) return say('اختر ملف الزيب أولاً', true);
+    if (typeof THREE === 'undefined' || typeof JSZip === 'undefined') return say('تعذّر تحميل المكتبات. تأكد من الإنترنت وأعد المحاولة.', true);
+    let text; const ef = $('elem').files[0];
+    if (ef) { say('أقرأ ملف الربط...'); text = await ef.text(); }
+    else { say('أحمّل ملف الربط من الموقع الرسمي...'); try { const r = await fetch(ELEM_URL); if (!r.ok) throw new Error('HTTP ' + r.status); text = await r.text(); } catch (e) { return say('تعذّر تحميل ملف الربط تلقائياً. اختره يدوياً من «ملفا الربط» أعلاه (isa_element_parts.txt).', true); } }
+    const concepts = parseMap(text); let partNote = '';
+    const pf = $('part').files[0]; let ptext = '';
+    if (pf) ptext = await pf.text(); else { try { say('أحمّل ملف الأعضاء الكاملة...'); const r = await fetch(PART_URL); if (!r.ok) throw new Error('HTTP ' + r.status); ptext = await r.text(); } catch (e) { partNote = '\nتعذّر تحميل partof_element_parts.txt: لن تظهر الأعضاء الكاملة (القلب/الرئتان/الكبد/الدماغ) إلا إذا اخترته يدوياً.'; } }
+    if (ptext) parseMap(ptext, concepts);
+    const list = LISTS[$('preset').value] || [$('preset').value]; $('dls').textContent = '';
+    say('أفتح الزيب (قد يستغرق دقيقة)...'); const zip = await JSZip.loadAsync(zf); const files = {};
+    zip.forEach((p, e) => { if (!/\.obj$/i.test(p)) return; const st = p.split('/').pop().replace(/\.obj$/i, '').toUpperCase(); if (!files[st]) files[st] = e; });
+    if (!Object.keys(files).length) return say('لا توجد ملفات OBJ داخل الزيب. تأكد أنك اخترت الزيب الصحيح.', true);
+    const loader = new THREE.OBJLoader(); const report = [];
+    for (const preset of list) {
+      const { picks: all, missing } = select(concepts, preset);
+      if (!all.length) { report.push(preset + ': لا توجد قطع'); continue; }
+      const picks = $('trial').checked ? all.slice(0, 10) : all;
+      const root = new THREE.Group(); root.scale.set(0.001, 0.001, 0.001); // mm -> m
+      const groups = {}; const subs = {}; const cnt = {}; const notFound = []; let ok = 0, tris = 0; picks.forEach((p) => { cnt[p.name] = (cnt[p.name] || 0) + 1; });
+      for (const p of picks) {
+        const e = files[p.fj]; if (!e) { notFound.push(p.fj); continue; }
+        const obj = loader.parse(await e.async('string')); const parts = [];
+        obj.traverse((m) => { if (m.isMesh && m.geometry.attributes.position) parts.push(m.geometry.attributes.position.array); });
+        let total = 0; parts.forEach((a) => { total += a.length; }); const soup = new Float32Array(total); let o = 0; parts.forEach((a) => { soup.set(a, o); o += a.length; });
+        const w = decimate(soup, +$('quality').value); if (!w.idx.length) continue;
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(w.verts, 3)); g.setIndex(new THREE.BufferAttribute(w.idx, 1)); g.computeVertexNormals();
+        const color = p.cat === 'bones' ? new THREE.Color(0.93, 0.9, 0.8) : new THREE.Color().setHSL(hue(p.name), 0.4, 0.62);
+        const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0 })); mesh.name = p.name; mesh.userData = { fj: p.fj, category: p.cat };
+        if (!groups[p.cat]) { groups[p.cat] = new THREE.Group(); groups[p.cat].name = p.cat; root.add(groups[p.cat]); }
+        if (cnt[p.name] > 1) { const key = p.cat + '|' + p.name; if (!subs[key]) { subs[key] = new THREE.Group(); subs[key].name = p.name; groups[p.cat].add(subs[key]); } mesh.name = p.name + ' ' + (subs[key].children.length + 1); subs[key].add(mesh); } else groups[p.cat].add(mesh);
+        ok++; tris += w.idx.length / 3;
+        if (ok % 10 === 0) { say(FILES[preset] + ': أحوّل ' + ok + ' / ' + picks.length + ' ...'); await tick(); }
+      }
+      if (!ok) { report.push(FILES[preset] + ': لم يُحوَّل أي ملف (ملفات مفقودة في الزيب: ' + notFound.length + ')'); continue; }
+      say(FILES[preset] + ': أصدّر الملف...'); await tick();
+      const res = await exportGlb(root); const bin = res instanceof ArrayBuffer;
+      const blob = bin ? new Blob([res], { type: 'model/gltf-binary' }) : new Blob([JSON.stringify(res)], { type: 'model/gltf+json' });
+      if (blob.size < 2000) { report.push(FILES[preset] + ': فشل التصدير (الملف فارغ)'); freeUp(root); continue; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = FILES[preset]; a.textContent = 'تنزيل ' + FILES[preset] + ' (' + (blob.size / 1e6).toFixed(1) + ' MB)'; a.style.display = 'block'; a.style.margin = '8px 0'; $('dls').append(a);
+      report.push(FILES[preset] + ': ' + ok + ' قطعة | ' + Math.round(tris / 1000) + ' ألف مثلث | ' + (blob.size / 1e6).toFixed(1) + ' MB | أمثلة: ' + [...new Set(picks.map((x) => x.name))].slice(0, 4).join('، ') + (notFound.length ? ' | مفقود في الزيب: ' + notFound.length : '') + (missing.length ? ' | غير موجود في ملف الربط: ' + missing.join('، ') : ''));
+      freeUp(root); await tick();
+    }
+    say('تم.\n' + report.join('\n') + partNote + ($('trial').checked ? '\nكانت تجربة سريعة. ألغِ التأشير للتحويل الكامل.' : ''));
+  } catch (err) { say('خطأ: ' + err.message, true); }
+};
+</script>
+</body>
+</html>

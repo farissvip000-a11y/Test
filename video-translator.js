@@ -282,9 +282,9 @@ function buildTranscribePrompt(lang) {
 
 // Share of a chunk's own time that the transcript covers. A lecture chunk normally covers most of it; a very low share means
 // the model dropped speech, which triggers the single automatic retry.
-const SHORT_COVERAGE = 0.6;
+const SHORT_COVERAGE = 0.8;
 // A lecture is spoken at roughly 100 to 160 words per minute. Below this, the transcript dropped most sentences.
-const MIN_WPM = 60;
+const MIN_WPM = 90;
 function wordsPerMinute(segs, chunk) {
   const span = Math.max(1e-6, chunk.own1 - chunk.own0);
   const words = (segs || []).filter((s) => s.start >= chunk.own0 - 1 && s.start < chunk.own1)
@@ -539,7 +539,7 @@ window.apexOpenMp4Audio = openMp4Audio;
 // ===================================================================================================================
 const LOW_DATA_TARGET_BYTES = 6 * 1024 * 1024;
 // Quality first: 12 kbps mono for every video length (about 5.4 MB per hour of audio).
-function opusBitrateFor(durationSec) { return 12000; }
+function opusBitrateFor(durationSec) { return 32000; }
 const OGG_CRC_TABLE = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let r = i << 24; for (let j = 0; j < 8; j++) r = (r & 0x80000000) ? ((r << 1) ^ 0x04c11db7) : (r << 1); t[i] = r >>> 0; } return t; })();
 function oggCrc(bytes) { let c = 0; for (let i = 0; i < bytes.length; i++) c = (((c << 8) ^ OGG_CRC_TABLE[((c >>> 24) ^ bytes[i]) & 0xff]) >>> 0); return c; }
 function concatBytes(list) { let n = 0; for (const x of list) n += x.length; const out = new Uint8Array(n); let o = 0; for (const x of list) { out.set(x, o); o += x.length; } return out; }
@@ -600,9 +600,12 @@ async function decodeAdtsToPcm16k(adts, asc) {
 }
 // Share of 100 ms windows that contain sound (not silence). Used so a quiet pause is not mistaken for missed speech.
 function soundActivity(pcm, rate = 16000) {
-  const win = Math.round(rate / 10); let loud = 0, n = 0;
-  for (let i = 0; i + win <= pcm.length; i += win) { let e = 0; for (let k = i; k < i + win; k++) e += pcm[k] * pcm[k]; n++; if (Math.sqrt(e / win) > 0.01) loud++; }
-  return n ? loud / n : 0;
+  const win = Math.round(rate / 10); const rms = [];
+  for (let i = 0; i + win <= pcm.length; i += win) { let e = 0; for (let k = i; k < i + win; k++) e += pcm[k] * pcm[k]; rms.push(Math.sqrt(e / win)); }
+  if (!rms.length) return 0;
+  const sorted = rms.slice().sort((a, b) => a - b); const ref = sorted[Math.floor(sorted.length * 0.9)];   // loud level of THIS recording
+  const thr = Math.min(0.01, Math.max(0.0005, ref * 0.15));
+  return rms.filter((r) => r > thr).length / rms.length;
 }
 // What the transcription step uploads for [a0, a1). Opus when possible, original audio otherwise.
 async function getSttAudio(src, a0, a1) {
@@ -664,7 +667,7 @@ const ACTIVE_STATES = ['validating', 'loading-source', 'extracting-audio', 'tran
 function projectStats(p) {
   const cs = p.chunks || []; const sttDone = cs.filter((c) => c.tstatus === 'done' || c.tstatus === 'empty').length;
   return { total: cs.length, sttDone, sttFailed: cs.filter((c) => c.tstatus === 'failed').length, trDone: cs.filter((c) => c.trstatus === 'done').length, trFailed: cs.filter((c) => c.trstatus === 'failed').length,
-    segs: (p.segments || []).length, translated: (p.segments || []).filter((s) => s.mt || s.edit != null).length, flagged: (p.segments || []).filter((s) => s.flag).length };
+    segs: (p.segments || []).length, translated: (p.segments || []).filter((s) => s.mt || s.edit != null).length, flagged: (p.segments || []).filter((s) => s.flag).length, thin: (p.chunks || []).filter((c) => c.thin).length };
 }
 
 // ===================================================================================================================
@@ -744,12 +747,25 @@ class Processor {
     };
     return { id: 'stt' + c.index, kind: 'stt', chunk: c, async run(key, { signal }) {
       let act = 1;
-      const transcribe = async () => { const a = await getSttAudio(self.src, c.a0, c.a1); act = a.activity == null ? 1 : a.activity; return STT_PROVIDERS.gemini.transcribe({ blob: a.blob, mime: a.mime, chunk: { ...c, last: c.index === lastIndex }, lang: p.srcLang, key, model: self.h.model(), signal }); };
-      let segs = await transcribe();
+      const tr = (a, ch) => STT_PROVIDERS.gemini.transcribe({ blob: a.blob, mime: a.mime, chunk: ch, lang: p.srcLang, key, model: self.h.model(), signal });
+      const whole = async () => { const a = await getSttAudio(self.src, c.a0, c.a1); act = a.activity == null ? 1 : a.activity; return tr(a, { ...c, last: c.index === lastIndex }); };
+      // Retry = two half-length clips. Same audio, shorter requests: long clips are where the model drops sentences.
+      const halves = async () => {
+        const mA = (c.a0 + c.a1) / 2, mO = (c.own0 + c.own1) / 2, isLast = c.index === lastIndex;
+        const A = await getSttAudio(self.src, c.a0, mA), B = await getSttAudio(self.src, mA, c.a1);
+        const sa = await tr(A, { a0: c.a0, a1: mA, own0: c.own0, own1: mO, last: false });
+        const sb = await tr(B, { a0: mA, a1: c.a1, own0: mO + 1, own1: c.own1, last: isLast });
+        const dupes = sb.filter((s) => !sa.some((t) => Math.abs(t.start - s.start) < 1.5 && isSameSentence(t.text, s.text)));
+        return [...sa, ...dupes].sort((x, y) => x.start - y.start);
+      };
+      let segs = await whole();
       for (let k = 0; k < 2 && once(segs, act); k++) {
-        const again = await transcribe();
+        let again = []; try { again = await halves(); } catch (e) { if (e && e.name === 'AbortError') throw e; }
         if (wordsPerMinute(again, c) > wordsPerMinute(segs, c)) segs = again;   // keep whichever carries more of the speech
       }
+      // Still thin after the retries: say so instead of completing silently.
+      c.thin = act >= 0.2 && wordsPerMinute(segs, c) < MIN_WPM;
+      if (c.thin) console.warn('thin transcript chunk', c.index, Math.round(wordsPerMinute(segs, c)), 'wpm');
       return segs;
     } };
   }
@@ -1238,7 +1254,7 @@ async function renderProject(root, id, ext = null) {
   function paintProc() {
     if (!alive) return; const s = projectStats(p); const T = s.total; const stt = p.mode === 'stt'; const pct = T ? Math.round(((stt ? s.sttDone : T) + s.trDone) / (stt ? 2 * T : 2 * T) * 100) : 0;
     barI.style.width = (p.state === 'completed' ? 100 : pct) + '%'; const ps = proc.state;
-    statL.textContent = ''; statL.append(E('strong', null, stateLabel(ps)), E('span', { class: 'vt-muted' }, (stt ? L('تفريغ ', 'STT ') + s.sttDone + '/' + T + ' · ' : '') + L('ترجمة ', 'Translated ') + s.trDone + '/' + T + (s.sttFailed + s.trFailed ? ' · ' + L('فشل ', 'failed ') + (s.sttFailed + s.trFailed) : '') + (s.flagged ? ' · ' + L('للمراجعة ', 'review ') + s.flagged : '')));
+    statL.textContent = ''; statL.append(E('strong', null, stateLabel(ps)), E('span', { class: 'vt-muted' }, (stt ? L('تفريغ ', 'STT ') + s.sttDone + '/' + T + ' · ' : '') + L('ترجمة ', 'Translated ') + s.trDone + '/' + T + (s.sttFailed + s.trFailed ? ' · ' + L('فشل ', 'failed ') + (s.sttFailed + s.trFailed) : '') + (s.flagged ? ' · ' + L('للمراجعة ', 'review ') + s.flagged : '') + (s.thin ? ' · ' + L('تفريغ ناقص في ', 'Thin transcript in ') + s.thin + L(' مقاطع', ' parts') : '')));
     if (proc.note) statL.append(E('span', { class: 'vt-muted' }, String(proc.note).slice(0, 120)));
     errBox.textContent = ''; const le = p.lastError;
     if (le && !running() && ps !== 'completed') { let m; if (le.code === 'partial') m = L('فشلت بعض الأجزاء (' + (s.sttFailed + s.trFailed) + '). الأجزاء المكتملة محفوظة؛ اضغط «إعادة الأجزاء الفاشلة».', (s.sttFailed + s.trFailed) + ' parts failed. Completed parts are saved; press “Retry failed parts”.') + (le.msg ? ' — ' + le.msg : '');
