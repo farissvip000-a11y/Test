@@ -1762,7 +1762,7 @@ const durFor = (ph) => { const c = cfg(); return (ph === 'focus' ? c.focus : ph 
 const fresh = () => ({ phase: 'focus', status: 'idle', remainingMs: durFor('focus'), endsAt: null, startedAt: null, cycle: 0, subjectId: null, taskId: null, documentId: null, plannedMs: durFor('focus'), elapsedMs: 0 });
 const load = async () => { const s = await db.kvGet('stats', KEY, null); return s && s.phase ? s : fresh(); };
 const save = () => db.kvSet('stats', KEY, st).catch(() => {});
-const remaining = () => (st.status === 'running' ? Math.max(0, st.endsAt - Date.now()) : st.remainingMs);
+const remaining = () => (!st ? 0 : st.status === 'running' ? Math.max(0, st.endsAt - Date.now()) : st.remainingMs);
 const onPomoPage = () => (location.hash || '').startsWith('#/pomodoro');
 
 // ---- sounds: bell at the end of a phase, optional tick-tock during the timer ----
@@ -2021,7 +2021,7 @@ function init() {
   const poll = async () => { if (!document.hidden) await refresh(); setTimeout(poll, document.hidden ? 15000 : st && st.status === 'running' ? 1000 : 4000); };
   const tickPoll = () => { if (!document.hidden || (st && st.status === 'running' && cfg().tick === true)) { applyVis(); tickLoop(); } setTimeout(tickPoll, document.hidden ? 2000 : st && st.status === 'running' ? (cfg().tick === true ? 250 : 1000) : 3000); };
   poll(); tickPoll();
-  window.addEventListener('hashchange', () => { applyVis(); paint(); });
+  window.addEventListener('hashchange', () => { if (!st) return; applyVis(); paint(); });
   window.addEventListener('popstate', applyVis);
   window.addEventListener('pageshow', applyVis);
   window.addEventListener('resize', () => { const r = root.getBoundingClientRect(); place(r.left, r.top); });
@@ -10914,7 +10914,7 @@ async function render(root, { params }) {
   const hist = h('div'); const today = h('div', { class: 'grid cols-3' }); const chart = h('div');
 
   const save = () => saveState(st).catch(() => {});
-  const remaining = () => (st.status === 'running' ? Math.max(0, st.endsAt - Date.now()) : st.remainingMs);
+  const remaining = () => (!st ? 0 : st.status === 'running' ? Math.max(0, st.endsAt - Date.now()) : st.remainingMs);
 
   function paint() {
     const rem = remaining(); const total = st.plannedMs || durFor(st.phase); const m = Math.floor(rem / 60000), s = Math.ceil((rem % 60000) / 1000); const mm = s === 60 ? m + 1 : m, ss = s === 60 ? 0 : s;
@@ -12176,7 +12176,7 @@ let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.128'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.130'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 const ROUTES = {

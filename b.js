@@ -16,7 +16,7 @@ const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, 
 function createEngine(host, cb) {
   const cv = h('canvas', { class: 'wb-cv', 'aria-label': L('سبورة الرسم', 'Drawing board') }); host.append(cv);
   const ctx = cv.getContext('2d', { alpha: false });
-  const S = { els: [], steps: [], by: new Map(), view: { x: 0, y: 0, z: 1 }, sel: new Set(), tool: 'select', shape: 'rect', color: 'auto', sw: 3, fill: false,
+  const S = { detail: 'pro', els: [], steps: [], by: new Map(), view: { x: 0, y: 0, z: 1 }, sel: new Set(), tool: 'select', shape: 'rect', color: 'auto', sw: 3, fill: false,
     undo: [], redo: [], live: null, drag: null, marq: null, focus: null, cache: null, W: 1, H: 1, dpr: 1, raf: 0, imgs: new Map(), erased: false, readonly: false };
   const ptrs = new Map(); let gest = null; let lastTap = { id: '', t: 0 };
   const dark = () => document.documentElement.dataset.theme === 'dark';
@@ -102,11 +102,60 @@ function createEngine(host, cb) {
   function setT(g, ox, oy, z, d) { g.setTransform(d * z, 0, 0, d * z, d * ox, d * oy); }
   function drawScene(g, list, view, W, Hh, skip, d, forExport) {
     const z = view.z, x0 = -view.x / z - 40, y0 = -view.y / z - 40, x1 = x0 + W / z + 80, y1 = y0 + Hh / z + 80;
+    const rv = !forExport && S.reveal && S.focus && S.reveal.cur === S.focus.cur ? S.reveal : null;
+    const seq = rv ? list.filter((e) => e.s === rv.cur && !e.hid) : [];
+    const pos = rv ? rv.p * seq.length : 0; const rank = new Map(seq.map((e, i) => [e.id, i]));
+    let pen = null;
     for (const e of list) {
       if (skip && skip.has(e.id)) continue; if (forExport && e.hid) continue; if (!forExport && lecHidden(e)) continue;
       const b = bounds(e); if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue;
+      if (rv && rank.has(e.id)) {
+        const i = rank.get(e.id);
+        if (i >= pos) continue;
+        if (i + 1 > pos) {
+          const f = pos - i, flat = tracePts(e);
+          if (flat) { pen = drawTrace(g, e, flat, f); continue; }
+          const pad = 12 / z, bx = b[0] - pad, by = b[1] - pad, bw = b[2] - b[0] + 2 * pad, bh = b[3] - b[1] + 2 * pad;
+          g.save(); g.beginPath(); g.rect(bx, by, bw * f, bh); g.clip(); drawEl(g, e, 1); g.restore();
+          pen = { x: bx + bw * f, y: b[1] + (b[3] - b[1]) / 2 }; continue;
+        }
+      }
       const dim = !forExport && S.focus && e.s && e.s !== S.focus.cur ? 0.3 : 1; drawEl(g, e, dim);
     }
+    if (pen && S.pen !== false) drawPen(g, pen.x, pen.y, z);
+  }
+  function tracePts(e) {
+    const dens = S.detail === 'max' ? 3 : S.detail === 'std' ? 12 : 6;
+    const P = [];
+    if ((e.t === 'line' || e.t === 'arrow') && [e.x1, e.y1, e.x2, e.y2].every(Number.isFinite)) P.push(e.x1, e.y1, e.x2, e.y2);
+    else if (e.t === 'shape' && [e.x, e.y, e.w, e.h].every(Number.isFinite)) {
+      const x = e.x, y = e.y, w = e.w, hh = e.h;
+      if (e.sh === 'ellipse' || e.sh === 'oval') { const n = Math.max(32, Math.round((w + hh) / dens)); for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; P.push(x + w / 2 + Math.cos(a) * w / 2, y + hh / 2 + Math.sin(a) * hh / 2); } }
+      else if (e.sh === 'diamond') P.push(x + w / 2, y, x + w, y + hh / 2, x + w / 2, y + hh, x, y + hh / 2, x + w / 2, y);
+      else P.push(x, y, x + w, y, x + w, y + hh, x, y + hh, x, y);
+    } else return null;
+    return P;
+  }
+  function drawTrace(g, e, flat, f) {
+    const Pt = []; for (let i = 0; i < flat.length; i += 2) Pt.push([flat[i], flat[i + 1]]);
+    const lens = []; let L = 0;
+    for (let k = 1; k < Pt.length; k++) { const d = Math.hypot(Pt[k][0] - Pt[k - 1][0], Pt[k][1] - Pt[k - 1][1]); lens.push(d); L += d; }
+    let left = Math.max(0, Math.min(1, f)) * L; const out = [Pt[0]]; let tip = Pt[0];
+    for (let k = 1; k < Pt.length; k++) {
+      const d = lens[k - 1];
+      if (left >= d) { out.push(Pt[k]); left -= d; tip = Pt[k]; }
+      else { if (d > 0) { const t = left / d; tip = [Pt[k - 1][0] + (Pt[k][0] - Pt[k - 1][0]) * t, Pt[k - 1][1] + (Pt[k][1] - Pt[k - 1][1]) * t]; out.push(tip); } break; }
+    }
+    if (out.length > 1) {
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col(e.c);
+      g.lineWidth = (e.sw || 3) * (0.8 + 0.35 * Math.min(1, f * 5));
+      g.beginPath(); g.moveTo(out[0][0], out[0][1]); for (let k = 1; k < out.length; k++) g.lineTo(out[k][0], out[k][1]); g.stroke(); g.restore();
+    }
+    return { x: tip[0], y: tip[1] };
+  }
+  function drawPen(g, x, y, z) {
+    g.save(); g.fillStyle = '#f59e0b'; g.strokeStyle = '#1f2937'; g.lineWidth = 1.5 / z;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12 / z, y - 26 / z); g.lineTo(x + 22 / z, y - 16 / z); g.closePath(); g.fill(); g.stroke(); g.restore();
   }
   function drawBase(g, skip) {
     const d = S.dpr, v = S.view; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bg(); g.fillRect(0, 0, cv.width, cv.height);
@@ -126,7 +175,7 @@ function createEngine(host, cb) {
   const endCache = () => { S.cache = null; req(); };
   function draw() {
     const g = ctx; const d = S.dpr, v = S.view;
-    if (S.cache && S.cache.key === vkey()) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(S.cache.cv, 0, 0); setT(g, v.x, v.y, v.z, d); for (const e of S.els) if (S.cache.skip.has(e.id) && !lecHidden(e)) drawEl(g, e, 1); }
+    if (S.cache && !S.reveal && S.cache.key === vkey()) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(S.cache.cv, 0, 0); setT(g, v.x, v.y, v.z, d); for (const e of S.els) if (S.cache.skip.has(e.id) && !lecHidden(e)) drawEl(g, e, 1); }
     else { if (S.cache) S.cache = null; drawBase(g, null); setT(g, v.x, v.y, v.z, d); }
     if (S.live) drawLive(g);
     g.setTransform(d, 0, 0, d, 0, 0); drawOverlay(g);
@@ -331,6 +380,18 @@ function createEngine(host, cb) {
   function moveStep(id, dir) { const i = S.steps.findIndex((s) => s.id === id), j = i + dir; if (i < 0 || j < 0 || j >= S.steps.length) return; snap(); const a = S.steps.slice(); [a[i], a[j]] = [a[j], a[i]]; S.steps = a; changed('steps'); }
   function setStepText(id, text) { const i = S.steps.findIndex((s) => s.id === id); if (i < 0 || S.steps[i].text === text) return; S.steps = S.steps.map((s) => (s.id === id ? { ...s, text: str(text, LIM.say) } : s)); changed('steps'); }
   function assignStep(id) { if (!S.sel.size) return; patchSel((e) => { const n = { ...e }; if (id) n.s = id; else delete n.s; return n; }); }
+  let rvRaf = 0;
+  function revealFreeze() { cancelAnimationFrame(rvRaf); rvRaf = 0; }
+  function revealStop() { revealFreeze(); if (S.reveal) { S.reveal = null; S.cache = null; req(); } }
+  function revealTo(cur, from, to, ms) {
+    revealFreeze(); const t0 = performance.now();
+    S.reveal = { cur, p: from }; S.cache = null; req();
+    if (!(ms > 0)) return;
+    const step = (now) => { const k = Math.min(1, (now - t0) / ms); S.reveal = { cur, p: from + (to - from) * k }; S.cache = null; req(); rvRaf = k < 1 ? requestAnimationFrame(step) : 0; };
+    rvRaf = requestAnimationFrame(step);
+  }
+  function setPen(on) { S.pen = !!on; req(); }
+  function setDetail(d) { S.detail = ['std', 'pro', 'max'].includes(d) ? d : 'pro'; S.cache = null; req(); }
   function focusStep(id, shown) { S.focus = id ? { cur: id, shown: shown || null } : null; S.cache = null; req(); }
   const stepEls = (id) => S.els.filter((e) => e.s === id && !e.hid);
   function addImage(src, w, hh) { if (S.els.filter((e) => e.t === 'image').length >= LIM.imgs) { toast(L('الحد الأقصى للصور ' + LIM.imgs, 'Image limit: ' + LIM.imgs), 'err'); return; } const k = Math.min(1, 520 / Math.max(w, hh)); const W = Math.round(w * k), H = Math.round(hh * k); const [x, y] = toW(S.W / 2, S.H / 2); const e = cleanEl({ t: 'image', img: src, x: x - W / 2, y: y - H / 2, w: W, h: H }, { imgs: 0 }); if (!e) { toast(L('الصورة كبيرة جداً', 'Image too large'), 'err'); return; } snap(); addEls([e], true); setTool('select'); }
@@ -361,5 +422,5 @@ function createEngine(host, cb) {
   document.addEventListener('keydown', onKey);
   resize();
   return { S, cv, setDoc, serialize, setTool, undo, redo, del, dup, setColor, setSw, setFill, setFs, setText, group, toggleHide, showAll, front, selectAll, selectIds, clearAll, zoomAt, fit, resize,
-    addStep, delStep, moveStep, setStepText, assignStep, focusStep, stepEls, addImage, addBlock, renderCanvas, req, selEls, union, bounds, destroy, off: () => document.removeEventListener('keydown', onKey) };
+    addStep, delStep, moveStep, setStepText, assignStep, focusStep, stepEls, addImage, addBlock, renderCanvas, revealTo, revealFreeze, revealStop, setPen, setDetail, req, selEls, union, bounds, destroy, off: () => document.removeEventListener('keydown', onKey) };
 }

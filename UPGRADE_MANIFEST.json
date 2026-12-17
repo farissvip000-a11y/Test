@@ -1,0 +1,98 @@
+{
+ "version": "5.127",
+ "checkpoint": "بعد T4؛ التالي T5 ثم T7",
+ "tasks": [
+  {
+   "id": "T1",
+   "task": "نسخة احتياطية قبل التعديل",
+   "status": "VERIFIED",
+   "depends": []
+  },
+  {
+   "id": "T2",
+   "task": "تشغيل اختبارات المشروع الموجودة",
+   "status": "VERIFIED",
+   "depends": [
+    "T1"
+   ]
+  },
+  {
+   "id": "T3",
+   "task": "تخزين ملفات social/audio-split للعمل بدون نت",
+   "status": "COMPLETED",
+   "depends": [
+    "T1"
+   ]
+  },
+  {
+   "id": "T4",
+   "task": "فحص أمني أولي (بحث نصي)",
+   "status": "COMPLETED",
+   "depends": [
+    "T1"
+   ]
+  },
+  {
+   "id": "T5",
+   "task": "إصلاح اختبار audiolec-batch",
+   "status": "PENDING",
+   "depends": [
+    "T2"
+   ]
+  },
+  {
+   "id": "T6",
+   "task": "مراجعة 49 موضع innerHTML وإضافة CSP",
+   "status": "PENDING",
+   "depends": [
+    "T4"
+   ]
+  },
+  {
+   "id": "T7",
+   "task": "اختبارات قاعدة البيانات والنسخ الاحتياطي والاستعادة",
+   "status": "PENDING",
+   "depends": [
+    "T1"
+   ]
+  },
+  {
+   "id": "T8",
+   "task": "تقسيم index.html إلى ES Modules مع Vite",
+   "status": "PENDING",
+   "depends": [
+    "T7"
+   ]
+  },
+  {
+   "id": "T9",
+   "task": "محرك AI: مهام قابلة للاستئناف وإدارة التوكن",
+   "status": "PENDING",
+   "depends": [
+    "T8"
+   ]
+  },
+  {
+   "id": "T10",
+   "task": "الأداء: قياس قبل وبعد والتحميل عند الحاجة",
+   "status": "PENDING",
+   "depends": [
+    "T8"
+   ]
+  },
+  {
+   "id": "T11",
+   "task": "الواجهة وإمكانية الوصول",
+   "status": "PENDING",
+   "depends": [
+    "T8"
+   ]
+  },
+  {
+   "id": "T12",
+   "task": "تضمين assets/ (ناقصة من الأرشيف) واختبار offline",
+   "status": "BLOCKED",
+   "depends": []
+  }
+ ]
+}

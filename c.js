@@ -129,11 +129,11 @@ function mountBoard(root, o) {
     editText: (el, x, y) => openEditor(el, x, y)
   };
   E = createEngine(canvasHost, cb);
-  const d0 = E.setDoc(o.doc); meta.n = E.S.els.length;
+  const d0 = E.setDoc(o.doc); meta.n = E.S.els.length; paintEmpty();
   const getState = () => ({ meta, doc: { ...E.serialize(), study: E.S.study || { summary: '', quiz: [] }, topic: topicIn.value.slice(0, 300) } });
   E.cv.addEventListener('pointerdown', () => { if (editor) editor.commit(); menu.hidden = true; shapePop.hidden = true; }, true);
   function paintHist() { undoB.disabled = !E.S.undo.length; redoB.disabled = !E.S.redo.length; }
-  function paintEmpty() { emptyEl.hidden = !!E.S.els.length || !!E.S.live; }
+  function paintEmpty() { const off = !!E.S.els.length || !!E.S.live; emptyEl.hidden = off; emptyEl.style.display = off ? 'none' : ''; }
   function paintTools() {
     const S = E.S; Object.entries(toolBtns).forEach(([k, b]) => b.classList.toggle('on', S.tool === k)); swBtns.forEach(([c, b]) => b.classList.toggle('on', S.color === c)); swHit.forEach(([w, b]) => b.classList.toggle('on', S.sw === w)); fillB.classList.toggle('on', !!S.fill);
     if (S.tool !== 'shape') shapePop.hidden = true;
@@ -249,7 +249,7 @@ function mountBoard(root, o) {
   function pickVoice(lang) { const s = sy(); if (!s) return null; const vs = s.getVoices() || []; const p = lang.slice(0, 2).toLowerCase(); return vs.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) || vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(p)) || null; }
   function lecFocus(i) {
     const steps = lecSteps(); const st = steps[i]; if (!st) return; const shown = new Set(steps.slice(0, i + 1).map((s) => s.id)); E.S.steps.forEach((s) => { if (!(s.text || '').trim() && E.S.steps.indexOf(s) < E.S.steps.indexOf(st)) shown.add(s.id); });
-    curStep = st.id; E.focusStep(st.id, shown); const vis = E.S.els.filter((e) => !e.hid && (!e.s || shown.has(e.s))); if (vis.length) E.fit(vis, 120);
+    curStep = st.id; E.focusStep(st.id, shown); E.revealTo(st.id, 0, 0, 0); const vis = E.S.els.filter((e) => !e.hid && (!e.s || shown.has(e.s))); if (vis.length) E.fit(vis, 120);
   }
   function speak(text, tk, done) {
     const s = sy(); const fb = () => { if (tk !== lec.token) return; lec.fallback = true; paintLecInfo(); lec.timer = setTimeout(() => { if (tk === lec.token) done(); }, Math.max(1800, text.split(/\s+/).length * 430 / lec.rate)); };
@@ -264,11 +264,14 @@ function mountBoard(root, o) {
   function lecRun(tk) {
     if (tk !== lec.token) return; const steps = lecSteps(); if (lec.i >= steps.length) { lecStop(); return; }
     const sents = sentences(steps[lec.i].text); if (lec.j === 0) lecFocus(lec.i); if (lec.j >= sents.length) { lec.i++; lec.j = 0; lecRun(tk); return; }
-    paintLecInfo(); speak(sents[lec.j], tk, () => { lec.j++; lecRun(tk); });
+    const n = sents.length, sj = lec.j, sid = steps[lec.i].id;
+    const dur = Math.max(900, sents[sj].split(/\s+/).length * 430 / lec.rate);
+    E.revealTo(sid, sj / n, (sj + 1) / n, dur);
+    paintLecInfo(); speak(sents[sj], tk, () => { E.revealTo(sid, (sj + 1) / n, (sj + 1) / n, 0); lec.j++; lecRun(tk); });
   }
   function lecGo(i, j = 0) { killSpeech(); lec.token++; const n = lecSteps().length; if (!n) { toast(L('لا توجد خطوات بنص شرح', 'No steps with narration'), 'err'); return; } lec.i = Math.max(0, Math.min(n - 1, i)); lec.j = j; lec.state = 'play'; lec.fallback = false; paintLecInfo(); lecRun(lec.token); }
-  function lecPause() { if (lec.state !== 'play') return; killSpeech(); lec.token++; lec.state = 'pause'; paintLecInfo(); }
-  function lecStop() { killSpeech(); lec.token++; lec.state = 'stop'; lec.i = 0; lec.j = 0; curStep = null; if (E) E.focusStep(null); paintLecInfo(); }
+  function lecPause() { if (lec.state !== 'play') return; killSpeech(); E.revealFreeze(); lec.token++; lec.state = 'pause'; paintLecInfo(); }
+  function lecStop() { killSpeech(); E.revealStop(); lec.token++; lec.state = 'stop'; lec.i = 0; lec.j = 0; curStep = null; if (E) E.focusStep(null); paintLecInfo(); }
   let lecInfo = null;
   function paintLecInfo() {
     if (!lecInfo) return; const steps = lecSteps(); const st = steps[lec.i];
