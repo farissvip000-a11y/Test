@@ -120,10 +120,30 @@ function cleanQuiz(q) {
 }
 
 // ---------- AI output → elements (grid layout, radial mind map, layered flowchart) ----------
+// Reads a model reply even when it is cut off by the token limit or has stray text around it.
+function closeAt(s) {
+  const st = []; let inS = false, esc = false;
+  for (const ch of s) {
+    if (inS) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inS = false; continue; }
+    if (ch === '"') inS = true; else if (ch === '{') st.push('}'); else if (ch === '[') st.push(']'); else if (ch === '}' || ch === ']') st.pop();
+  }
+  return inS ? null : s + st.reverse().join('');
+}
+function parseJsonLoose(s) {
+  const clean = (x) => x.replace(/,\s*([}\]])/g, '$1');
+  try { return JSON.parse(clean(s)); } catch (e) { /* try the repairs below */ }
+  let tries = 0;
+  for (let i = s.length - 1; i > 0 && tries < 400; i--) {
+    const ch = s[i]; if (ch !== ',' && ch !== '}' && ch !== ']') continue; tries++;
+    const fixed = closeAt(ch === ',' ? s.slice(0, i) : s.slice(0, i + 1)); if (fixed == null) continue;
+    try { return JSON.parse(clean(fixed)); } catch (e) { /* keep looking */ }
+  }
+  throw new Error('bad json');
+}
 function parseJson(raw) {
-  let s = String(raw || '').replace(/```(?:json)?/gi, '').trim(); const a = s.indexOf('{'), b = s.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new ai.AiError('parse', 'no json'); s = s.slice(a, b + 1);
-  try { return JSON.parse(s); } catch (e) { /* repair trailing commas */ try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw new ai.AiError('parse', 'bad json'); } }
+  let s = String(raw || '').replace(/```(?:json)?/gi, '').trim(); const a = s.indexOf('{');
+  if (a < 0) throw new ai.AiError('parse', 'no json'); s = s.slice(a);
+  try { return parseJsonLoose(s); } catch (e) { throw new ai.AiError('parse', 'bad json'); }
 }
 const KIND_SH = { box: 'rect', rect: 'rect', round: 'round', oval: 'ellipse', ellipse: 'ellipse', diamond: 'diamond', note: 'note', start: 'pill', end: 'pill', io: 'round', step: 'rect', decision: 'diamond', process: 'rect' };
 const colName = (c) => COLORS[String(c || '').toLowerCase()] || 'auto';
@@ -138,6 +158,9 @@ function linkEl(l, map, step, noHead) {
   return { id: uid(), t: noHead ? 'line' : 'arrow', x1: 0, y1: 0, x2: 0, y2: 0, from: a.id, to: b.id, tx: str(l.t, 40), hd: noHead ? 0 : 1, c: 'auto', sw: 2, s: step };
 }
 // Free "diagram / explain" layout: the model gives grid cells (c,r); collisions are moved to the nearest free cell.
+// Field-name tolerance: models sometimes use label/edges/stages instead of the schema names.
+function pick(o, ...ks) { for (const k of ks) if (o && o[k] != null && o[k] !== '') return o[k]; return undefined; }
+function arr(o, ...ks) { for (const k of ks) if (o && Array.isArray(o[k])) return o[k]; return []; }
 function layoutExplain(j) {
   const steps = []; const map = new Map(); const used = new Set(); let nodes = 0, links = 0;
   const free = (c, r) => {
@@ -147,17 +170,17 @@ function layoutExplain(j) {
       if (cc < 0 || rr < 0 || cc >= GRID.cols || rr >= GRID.rows || used.has(cc + ',' + rr)) continue; used.add(cc + ',' + rr); return [cc, rr];
     } return [c, r];
   };
-  for (const s of (Array.isArray(j.steps) ? j.steps : []).slice(0, LIM.aiSteps)) {
-    if (!s || typeof s !== 'object') continue; const sid = uid(); const els = [];
-    for (const n of (Array.isArray(s.nodes) ? s.nodes : [])) {
+  for (const s0 of arr(j, 'steps', 'stages', 'sections').slice(0, LIM.aiSteps)) {
+    const s = s0 || {}; if (!s0 || typeof s0 !== 'object') continue; const sid = uid(); const els = [];
+    for (const n0 of arr(s, 'nodes', 'elements', 'items')) { const n = { ...(n0 || {}), t: pick(n0, 't', 'label', 'text', 'name') || '' };
       if (!n || typeof n !== 'object' || nodes >= LIM.nodes) continue; const key = str(n.id, 40); if (!str(n.t, 5) || map.has(key)) continue;
       const [c, r] = free(n.c, n.r); const sh = n.k === 'text' ? 'text' : (KIND_SH[n.k] || 'round');
       const el = nodeEl(n, { x: GRID.x0 + c * GRID.cw + GRID.cw / 2, y: GRID.y0 + r * GRID.ch + GRID.ch / 2 }, sh, sid);
       if (key) map.set(key, el); els.push(el); nodes++;
     }
-    for (const l of (Array.isArray(s.links) ? s.links : [])) { if (!l || links >= LIM.links) continue; const e = linkEl(l, map, sid, false); if (e) { els.push(e); links++; } }
+    for (const l0 of arr(s, 'links', 'edges', 'connections', 'arrows')) { const l = l0 && typeof l0 === 'object' ? { ...l0, a: pick(l0, 'a', 'from', 'source'), b: pick(l0, 'b', 'to', 'target'), t: pick(l0, 't', 'label', 'text') || '' } : null; if (!l || links >= LIM.links) continue; const e = linkEl(l, map, sid, false); if (e) { els.push(e); links++; } }
     // a step with no nodes of its own still narrates (its text just highlights nothing)
-    steps.push({ id: sid, text: str(s.say, LIM.say), els });
+    steps.push({ id: sid, text: str(pick(s, 'say', 'text', 'narration'), LIM.say), els });
   }
   return { title: str(j.title, 100), steps };
 }
@@ -241,7 +264,7 @@ const segDist = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, 
 function createEngine(host, cb) {
   const cv = h('canvas', { class: 'wb-cv', 'aria-label': L('سبورة الرسم', 'Drawing board') }); host.append(cv);
   const ctx = cv.getContext('2d', { alpha: false });
-  const S = { els: [], steps: [], by: new Map(), view: { x: 0, y: 0, z: 1 }, sel: new Set(), tool: 'select', shape: 'rect', color: 'auto', sw: 3, fill: false,
+  const S = { detail: 'pro', els: [], steps: [], by: new Map(), view: { x: 0, y: 0, z: 1 }, sel: new Set(), tool: 'select', shape: 'rect', color: 'auto', sw: 3, fill: false,
     undo: [], redo: [], live: null, drag: null, marq: null, focus: null, cache: null, W: 1, H: 1, dpr: 1, raf: 0, imgs: new Map(), erased: false, readonly: false };
   const ptrs = new Map(); let gest = null; let lastTap = { id: '', t: 0 };
   const dark = () => document.documentElement.dataset.theme === 'dark';
@@ -327,11 +350,60 @@ function createEngine(host, cb) {
   function setT(g, ox, oy, z, d) { g.setTransform(d * z, 0, 0, d * z, d * ox, d * oy); }
   function drawScene(g, list, view, W, Hh, skip, d, forExport) {
     const z = view.z, x0 = -view.x / z - 40, y0 = -view.y / z - 40, x1 = x0 + W / z + 80, y1 = y0 + Hh / z + 80;
+    const rv = !forExport && S.reveal && S.focus && S.reveal.cur === S.focus.cur ? S.reveal : null;
+    const seq = rv ? list.filter((e) => e.s === rv.cur && !e.hid) : [];
+    const pos = rv ? rv.p * seq.length : 0; const rank = new Map(seq.map((e, i) => [e.id, i]));
+    let pen = null;
     for (const e of list) {
       if (skip && skip.has(e.id)) continue; if (forExport && e.hid) continue; if (!forExport && lecHidden(e)) continue;
       const b = bounds(e); if (b[2] < x0 || b[0] > x1 || b[3] < y0 || b[1] > y1) continue;
+      if (rv && rank.has(e.id)) {
+        const i = rank.get(e.id);
+        if (i >= pos) continue;
+        if (i + 1 > pos) {
+          const f = pos - i, flat = tracePts(e);
+          if (flat) { pen = drawTrace(g, e, flat, f); continue; }
+          const pad = 12 / z, bx = b[0] - pad, by = b[1] - pad, bw = b[2] - b[0] + 2 * pad, bh = b[3] - b[1] + 2 * pad;
+          g.save(); g.beginPath(); g.rect(bx, by, bw * f, bh); g.clip(); drawEl(g, e, 1); g.restore();
+          pen = { x: bx + bw * f, y: b[1] + (b[3] - b[1]) / 2 }; continue;
+        }
+      }
       const dim = !forExport && S.focus && e.s && e.s !== S.focus.cur ? 0.3 : 1; drawEl(g, e, dim);
     }
+    if (pen && S.pen !== false) drawPen(g, pen.x, pen.y, z);
+  }
+  function tracePts(e) {
+    const dens = S.detail === 'max' ? 3 : S.detail === 'std' ? 12 : 6;
+    const P = [];
+    if ((e.t === 'line' || e.t === 'arrow') && [e.x1, e.y1, e.x2, e.y2].every(Number.isFinite)) P.push(e.x1, e.y1, e.x2, e.y2);
+    else if (e.t === 'shape' && [e.x, e.y, e.w, e.h].every(Number.isFinite)) {
+      const x = e.x, y = e.y, w = e.w, hh = e.h;
+      if (e.sh === 'ellipse' || e.sh === 'oval') { const n = Math.max(32, Math.round((w + hh) / dens)); for (let i = 0; i <= n; i++) { const a = (i / n) * Math.PI * 2; P.push(x + w / 2 + Math.cos(a) * w / 2, y + hh / 2 + Math.sin(a) * hh / 2); } }
+      else if (e.sh === 'diamond') P.push(x + w / 2, y, x + w, y + hh / 2, x + w / 2, y + hh, x, y + hh / 2, x + w / 2, y);
+      else P.push(x, y, x + w, y, x + w, y + hh, x, y + hh, x, y);
+    } else return null;
+    return P;
+  }
+  function drawTrace(g, e, flat, f) {
+    const Pt = []; for (let i = 0; i < flat.length; i += 2) Pt.push([flat[i], flat[i + 1]]);
+    const lens = []; let L = 0;
+    for (let k = 1; k < Pt.length; k++) { const d = Math.hypot(Pt[k][0] - Pt[k - 1][0], Pt[k][1] - Pt[k - 1][1]); lens.push(d); L += d; }
+    let left = Math.max(0, Math.min(1, f)) * L; const out = [Pt[0]]; let tip = Pt[0];
+    for (let k = 1; k < Pt.length; k++) {
+      const d = lens[k - 1];
+      if (left >= d) { out.push(Pt[k]); left -= d; tip = Pt[k]; }
+      else { if (d > 0) { const t = left / d; tip = [Pt[k - 1][0] + (Pt[k][0] - Pt[k - 1][0]) * t, Pt[k - 1][1] + (Pt[k][1] - Pt[k - 1][1]) * t]; out.push(tip); } break; }
+    }
+    if (out.length > 1) {
+      g.save(); g.lineCap = 'round'; g.lineJoin = 'round'; g.strokeStyle = col(e.c);
+      g.lineWidth = (e.sw || 3) * (0.8 + 0.35 * Math.min(1, f * 5));
+      g.beginPath(); g.moveTo(out[0][0], out[0][1]); for (let k = 1; k < out.length; k++) g.lineTo(out[k][0], out[k][1]); g.stroke(); g.restore();
+    }
+    return { x: tip[0], y: tip[1] };
+  }
+  function drawPen(g, x, y, z) {
+    g.save(); g.fillStyle = '#f59e0b'; g.strokeStyle = '#1f2937'; g.lineWidth = 1.5 / z;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 12 / z, y - 26 / z); g.lineTo(x + 22 / z, y - 16 / z); g.closePath(); g.fill(); g.stroke(); g.restore();
   }
   function drawBase(g, skip) {
     const d = S.dpr, v = S.view; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bg(); g.fillRect(0, 0, cv.width, cv.height);
@@ -351,7 +423,7 @@ function createEngine(host, cb) {
   const endCache = () => { S.cache = null; req(); };
   function draw() {
     const g = ctx; const d = S.dpr, v = S.view;
-    if (S.cache && S.cache.key === vkey()) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(S.cache.cv, 0, 0); setT(g, v.x, v.y, v.z, d); for (const e of S.els) if (S.cache.skip.has(e.id) && !lecHidden(e)) drawEl(g, e, 1); }
+    if (S.cache && !S.reveal && S.cache.key === vkey()) { g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(S.cache.cv, 0, 0); setT(g, v.x, v.y, v.z, d); for (const e of S.els) if (S.cache.skip.has(e.id) && !lecHidden(e)) drawEl(g, e, 1); }
     else { if (S.cache) S.cache = null; drawBase(g, null); setT(g, v.x, v.y, v.z, d); }
     if (S.live) drawLive(g);
     g.setTransform(d, 0, 0, d, 0, 0); drawOverlay(g);
@@ -556,6 +628,18 @@ function createEngine(host, cb) {
   function moveStep(id, dir) { const i = S.steps.findIndex((s) => s.id === id), j = i + dir; if (i < 0 || j < 0 || j >= S.steps.length) return; snap(); const a = S.steps.slice(); [a[i], a[j]] = [a[j], a[i]]; S.steps = a; changed('steps'); }
   function setStepText(id, text) { const i = S.steps.findIndex((s) => s.id === id); if (i < 0 || S.steps[i].text === text) return; S.steps = S.steps.map((s) => (s.id === id ? { ...s, text: str(text, LIM.say) } : s)); changed('steps'); }
   function assignStep(id) { if (!S.sel.size) return; patchSel((e) => { const n = { ...e }; if (id) n.s = id; else delete n.s; return n; }); }
+  let rvRaf = 0;
+  function revealFreeze() { cancelAnimationFrame(rvRaf); rvRaf = 0; }
+  function revealStop() { revealFreeze(); if (S.reveal) { S.reveal = null; S.cache = null; req(); } }
+  function revealTo(cur, from, to, ms) {
+    revealFreeze(); const t0 = performance.now();
+    S.reveal = { cur, p: from }; S.cache = null; req();
+    if (!(ms > 0)) return;
+    const step = (now) => { const k = Math.min(1, (now - t0) / ms); S.reveal = { cur, p: from + (to - from) * k }; S.cache = null; req(); rvRaf = k < 1 ? requestAnimationFrame(step) : 0; };
+    rvRaf = requestAnimationFrame(step);
+  }
+  function setPen(on) { S.pen = !!on; req(); }
+  function setDetail(d) { S.detail = ['std', 'pro', 'max'].includes(d) ? d : 'pro'; S.cache = null; req(); }
   function focusStep(id, shown) { S.focus = id ? { cur: id, shown: shown || null } : null; S.cache = null; req(); }
   const stepEls = (id) => S.els.filter((e) => e.s === id && !e.hid);
   function addImage(src, w, hh) { if (S.els.filter((e) => e.t === 'image').length >= LIM.imgs) { toast(L('الحد الأقصى للصور ' + LIM.imgs, 'Image limit: ' + LIM.imgs), 'err'); return; } const k = Math.min(1, 520 / Math.max(w, hh)); const W = Math.round(w * k), H = Math.round(hh * k); const [x, y] = toW(S.W / 2, S.H / 2); const e = cleanEl({ t: 'image', img: src, x: x - W / 2, y: y - H / 2, w: W, h: H }, { imgs: 0 }); if (!e) { toast(L('الصورة كبيرة جداً', 'Image too large'), 'err'); return; } snap(); addEls([e], true); setTool('select'); }
@@ -586,7 +670,7 @@ function createEngine(host, cb) {
   document.addEventListener('keydown', onKey);
   resize();
   return { S, cv, setDoc, serialize, setTool, undo, redo, del, dup, setColor, setSw, setFill, setFs, setText, group, toggleHide, showAll, front, selectAll, selectIds, clearAll, zoomAt, fit, resize,
-    addStep, delStep, moveStep, setStepText, assignStep, focusStep, stepEls, addImage, addBlock, renderCanvas, req, selEls, union, bounds, destroy, off: () => document.removeEventListener('keydown', onKey) };
+    addStep, delStep, moveStep, setStepText, assignStep, focusStep, stepEls, addImage, addBlock, renderCanvas, revealTo, revealFreeze, revealStop, setPen, setDetail, req, selEls, union, bounds, destroy, off: () => document.removeEventListener('keydown', onKey) };
 }
 
 // ===================================================================================================================
@@ -625,7 +709,7 @@ function aiSystem(kind) {
 }
 function aiErr(e) {
   const m = String((e && e.message) || e || ''); const c = String((e && e.code) || '');
-  if (c === 'parse') return L('تعذّرت قراءة رد الذكاء الاصطناعي. أعد التوليد.', 'Could not read the AI answer. Try again.');
+  if (c === 'parse') return L('تعذّرت قراءة الرد (' + m + '). أعد التوليد.', 'Could not read the reply (' + m + '). Try again.');
   if (/401|403|auth|api.?key|invalid.*key|permission/i.test(c + ' ' + m)) return L('مفتاح الذكاء الاصطناعي غير صالح أو غير مسموح.', 'The AI key is invalid or not allowed.');
   if (/429|rate|quota|limit/i.test(c + ' ' + m)) return L('تجاوزت حد الطلبات. انتظر قليلاً ثم أعد المحاولة.', 'Rate limit reached. Wait a moment and retry.');
   if (/network|fetch|offline|timeout|failed to load/i.test(c + ' ' + m)) return L('تعذّر الاتصال بالذكاء الاصطناعي. تحقق من الإنترنت.', 'Could not reach the AI. Check your connection.');
@@ -719,11 +803,11 @@ function mountBoard(root, o) {
     editText: (el, x, y) => openEditor(el, x, y)
   };
   E = createEngine(canvasHost, cb);
-  const d0 = E.setDoc(o.doc); meta.n = E.S.els.length;
+  const d0 = E.setDoc(o.doc); meta.n = E.S.els.length; paintEmpty();
   const getState = () => ({ meta, doc: { ...E.serialize(), study: E.S.study || { summary: '', quiz: [] }, topic: topicIn.value.slice(0, 300) } });
   E.cv.addEventListener('pointerdown', () => { if (editor) editor.commit(); menu.hidden = true; shapePop.hidden = true; }, true);
   function paintHist() { undoB.disabled = !E.S.undo.length; redoB.disabled = !E.S.redo.length; }
-  function paintEmpty() { emptyEl.hidden = !!E.S.els.length || !!E.S.live; }
+  function paintEmpty() { const off = !!E.S.els.length || !!E.S.live; emptyEl.hidden = off; emptyEl.style.display = off ? 'none' : ''; }
   function paintTools() {
     const S = E.S; Object.entries(toolBtns).forEach(([k, b]) => b.classList.toggle('on', S.tool === k)); swBtns.forEach(([c, b]) => b.classList.toggle('on', S.color === c)); swHit.forEach(([w, b]) => b.classList.toggle('on', S.sw === w)); fillB.classList.toggle('on', !!S.fill);
     if (S.tool !== 'shape') shapePop.hidden = true;
@@ -789,7 +873,8 @@ function mountBoard(root, o) {
       if (ctl.signal.aborted) throw new DOMException('Aborted', 'AbortError');
       const res = aiToBoard(raw, kind); aiCache.set(key, raw); if (aiCache.size > 8) aiCache.delete(aiCache.keys().next().value);
       E.addBlock(res.els, res.steps, { replace: replaceCb.checked }); if (res.title && /^(لوحة|Board|Untitled|لوحة بلا اسم)/.test(meta.name)) { meta.name = res.title.slice(0, 80); nameIn.value = meta.name; o.onMeta(); }
-      o.onDirty(); setStatus(aiStatus, L('تم الرسم: ' + res.steps.length + ' خطوات. افتح تبويب «محاضرة» للاستماع.', 'Done: ' + res.steps.length + ' steps. Open the Lecture tab to listen.'));
+      o.onDirty(); setStatus(aiStatus, L('يرسم الآن بالقلم خطوة بخطوة مع الشرح.', 'Drawing now with the pen, step by step, with narration.'));
+      if (res.steps.length) { panelTab = 'lecture'; panelOpen = true; paintPanel(); lecGo(0, 0); }
     } catch (e) { if (ctl.signal.aborted || (e && e.name === 'AbortError')) setStatus(aiStatus, L('أُلغي الطلب.', 'Cancelled.')); else setStatus(aiStatus, aiErr(e), true); }
     finally { if (curCtl === ctl) { curCtl = null; genBtn.disabled = regenBtn.disabled = false; stopBtn.hidden = true; } }
   }
@@ -839,7 +924,7 @@ function mountBoard(root, o) {
   function pickVoice(lang) { const s = sy(); if (!s) return null; const vs = s.getVoices() || []; const p = lang.slice(0, 2).toLowerCase(); return vs.find((v) => v.lang && v.lang.toLowerCase() === lang.toLowerCase()) || vs.find((v) => v.lang && v.lang.toLowerCase().startsWith(p)) || null; }
   function lecFocus(i) {
     const steps = lecSteps(); const st = steps[i]; if (!st) return; const shown = new Set(steps.slice(0, i + 1).map((s) => s.id)); E.S.steps.forEach((s) => { if (!(s.text || '').trim() && E.S.steps.indexOf(s) < E.S.steps.indexOf(st)) shown.add(s.id); });
-    curStep = st.id; E.focusStep(st.id, shown); const vis = E.S.els.filter((e) => !e.hid && (!e.s || shown.has(e.s))); if (vis.length) E.fit(vis, 120);
+    curStep = st.id; E.focusStep(st.id, shown); E.revealTo(st.id, 0, 0, 0); const vis = E.S.els.filter((e) => !e.hid && (!e.s || shown.has(e.s))); if (vis.length) E.fit(vis, 120);
   }
   function speak(text, tk, done) {
     const s = sy(); const fb = () => { if (tk !== lec.token) return; lec.fallback = true; paintLecInfo(); lec.timer = setTimeout(() => { if (tk === lec.token) done(); }, Math.max(1800, text.split(/\s+/).length * 430 / lec.rate)); };
@@ -854,11 +939,14 @@ function mountBoard(root, o) {
   function lecRun(tk) {
     if (tk !== lec.token) return; const steps = lecSteps(); if (lec.i >= steps.length) { lecStop(); return; }
     const sents = sentences(steps[lec.i].text); if (lec.j === 0) lecFocus(lec.i); if (lec.j >= sents.length) { lec.i++; lec.j = 0; lecRun(tk); return; }
-    paintLecInfo(); speak(sents[lec.j], tk, () => { lec.j++; lecRun(tk); });
+    const n = sents.length, sj = lec.j, sid = steps[lec.i].id;
+    const dur = Math.max(900, sents[sj].split(/\s+/).length * 430 / lec.rate);
+    E.revealTo(sid, sj / n, (sj + 1) / n, dur);
+    paintLecInfo(); speak(sents[sj], tk, () => { E.revealTo(sid, (sj + 1) / n, (sj + 1) / n, 0); lec.j++; lecRun(tk); });
   }
   function lecGo(i, j = 0) { killSpeech(); lec.token++; const n = lecSteps().length; if (!n) { toast(L('لا توجد خطوات بنص شرح', 'No steps with narration'), 'err'); return; } lec.i = Math.max(0, Math.min(n - 1, i)); lec.j = j; lec.state = 'play'; lec.fallback = false; paintLecInfo(); lecRun(lec.token); }
-  function lecPause() { if (lec.state !== 'play') return; killSpeech(); lec.token++; lec.state = 'pause'; paintLecInfo(); }
-  function lecStop() { killSpeech(); lec.token++; lec.state = 'stop'; lec.i = 0; lec.j = 0; curStep = null; if (E) E.focusStep(null); paintLecInfo(); }
+  function lecPause() { if (lec.state !== 'play') return; killSpeech(); E.revealFreeze(); lec.token++; lec.state = 'pause'; paintLecInfo(); }
+  function lecStop() { killSpeech(); E.revealStop(); lec.token++; lec.state = 'stop'; lec.i = 0; lec.j = 0; curStep = null; if (E) E.focusStep(null); paintLecInfo(); }
   let lecInfo = null;
   function paintLecInfo() {
     if (!lecInfo) return; const steps = lecSteps(); const st = steps[lec.i];

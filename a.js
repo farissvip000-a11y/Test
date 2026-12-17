@@ -120,10 +120,30 @@ function cleanQuiz(q) {
 }
 
 // ---------- AI output → elements (grid layout, radial mind map, layered flowchart) ----------
+// Reads a model reply even when it is cut off by the token limit or has stray text around it.
+function closeAt(s) {
+  const st = []; let inS = false, esc = false;
+  for (const ch of s) {
+    if (inS) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inS = false; continue; }
+    if (ch === '"') inS = true; else if (ch === '{') st.push('}'); else if (ch === '[') st.push(']'); else if (ch === '}' || ch === ']') st.pop();
+  }
+  return inS ? null : s + st.reverse().join('');
+}
+function parseJsonLoose(s) {
+  const clean = (x) => x.replace(/,\s*([}\]])/g, '$1');
+  try { return JSON.parse(clean(s)); } catch (e) { /* try the repairs below */ }
+  let tries = 0;
+  for (let i = s.length - 1; i > 0 && tries < 400; i--) {
+    const ch = s[i]; if (ch !== ',' && ch !== '}' && ch !== ']') continue; tries++;
+    const fixed = closeAt(ch === ',' ? s.slice(0, i) : s.slice(0, i + 1)); if (fixed == null) continue;
+    try { return JSON.parse(clean(fixed)); } catch (e) { /* keep looking */ }
+  }
+  throw new Error('bad json');
+}
 function parseJson(raw) {
-  let s = String(raw || '').replace(/```(?:json)?/gi, '').trim(); const a = s.indexOf('{'), b = s.lastIndexOf('}');
-  if (a < 0 || b <= a) throw new ai.AiError('parse', 'no json'); s = s.slice(a, b + 1);
-  try { return JSON.parse(s); } catch (e) { /* repair trailing commas */ try { return JSON.parse(s.replace(/,\s*([}\]])/g, '$1')); } catch (e2) { throw new ai.AiError('parse', 'bad json'); } }
+  let s = String(raw || '').replace(/```(?:json)?/gi, '').trim(); const a = s.indexOf('{');
+  if (a < 0) throw new ai.AiError('parse', 'no json'); s = s.slice(a);
+  try { return parseJsonLoose(s); } catch (e) { throw new ai.AiError('parse', 'bad json'); }
 }
 const KIND_SH = { box: 'rect', rect: 'rect', round: 'round', oval: 'ellipse', ellipse: 'ellipse', diamond: 'diamond', note: 'note', start: 'pill', end: 'pill', io: 'round', step: 'rect', decision: 'diamond', process: 'rect' };
 const colName = (c) => COLORS[String(c || '').toLowerCase()] || 'auto';
@@ -138,6 +158,9 @@ function linkEl(l, map, step, noHead) {
   return { id: uid(), t: noHead ? 'line' : 'arrow', x1: 0, y1: 0, x2: 0, y2: 0, from: a.id, to: b.id, tx: str(l.t, 40), hd: noHead ? 0 : 1, c: 'auto', sw: 2, s: step };
 }
 // Free "diagram / explain" layout: the model gives grid cells (c,r); collisions are moved to the nearest free cell.
+// Field-name tolerance: models sometimes use label/edges/stages instead of the schema names.
+function pick(o, ...ks) { for (const k of ks) if (o && o[k] != null && o[k] !== '') return o[k]; return undefined; }
+function arr(o, ...ks) { for (const k of ks) if (o && Array.isArray(o[k])) return o[k]; return []; }
 function layoutExplain(j) {
   const steps = []; const map = new Map(); const used = new Set(); let nodes = 0, links = 0;
   const free = (c, r) => {
@@ -147,17 +170,17 @@ function layoutExplain(j) {
       if (cc < 0 || rr < 0 || cc >= GRID.cols || rr >= GRID.rows || used.has(cc + ',' + rr)) continue; used.add(cc + ',' + rr); return [cc, rr];
     } return [c, r];
   };
-  for (const s of (Array.isArray(j.steps) ? j.steps : []).slice(0, LIM.aiSteps)) {
-    if (!s || typeof s !== 'object') continue; const sid = uid(); const els = [];
-    for (const n of (Array.isArray(s.nodes) ? s.nodes : [])) {
+  for (const s0 of arr(j, 'steps', 'stages', 'sections').slice(0, LIM.aiSteps)) {
+    const s = s0 || {}; if (!s0 || typeof s0 !== 'object') continue; const sid = uid(); const els = [];
+    for (const n0 of arr(s, 'nodes', 'elements', 'items')) { const n = { ...(n0 || {}), t: pick(n0, 't', 'label', 'text', 'name') || '' };
       if (!n || typeof n !== 'object' || nodes >= LIM.nodes) continue; const key = str(n.id, 40); if (!str(n.t, 5) || map.has(key)) continue;
       const [c, r] = free(n.c, n.r); const sh = n.k === 'text' ? 'text' : (KIND_SH[n.k] || 'round');
       const el = nodeEl(n, { x: GRID.x0 + c * GRID.cw + GRID.cw / 2, y: GRID.y0 + r * GRID.ch + GRID.ch / 2 }, sh, sid);
       if (key) map.set(key, el); els.push(el); nodes++;
     }
-    for (const l of (Array.isArray(s.links) ? s.links : [])) { if (!l || links >= LIM.links) continue; const e = linkEl(l, map, sid, false); if (e) { els.push(e); links++; } }
+    for (const l0 of arr(s, 'links', 'edges', 'connections', 'arrows')) { const l = l0 && typeof l0 === 'object' ? { ...l0, a: pick(l0, 'a', 'from', 'source'), b: pick(l0, 'b', 'to', 'target'), t: pick(l0, 't', 'label', 'text') || '' } : null; if (!l || links >= LIM.links) continue; const e = linkEl(l, map, sid, false); if (e) { els.push(e); links++; } }
     // a step with no nodes of its own still narrates (its text just highlights nothing)
-    steps.push({ id: sid, text: str(s.say, LIM.say), els });
+    steps.push({ id: sid, text: str(pick(s, 'say', 'text', 'narration'), LIM.say), els });
   }
   return { title: str(j.title, 100), steps };
 }

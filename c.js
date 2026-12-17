@@ -35,7 +35,7 @@ function aiSystem(kind) {
 }
 function aiErr(e) {
   const m = String((e && e.message) || e || ''); const c = String((e && e.code) || '');
-  if (c === 'parse') return L('تعذّرت قراءة رد الذكاء الاصطناعي. أعد التوليد.', 'Could not read the AI answer. Try again.');
+  if (c === 'parse') return L('تعذّرت قراءة الرد (' + m + '). أعد التوليد.', 'Could not read the reply (' + m + '). Try again.');
   if (/401|403|auth|api.?key|invalid.*key|permission/i.test(c + ' ' + m)) return L('مفتاح الذكاء الاصطناعي غير صالح أو غير مسموح.', 'The AI key is invalid or not allowed.');
   if (/429|rate|quota|limit/i.test(c + ' ' + m)) return L('تجاوزت حد الطلبات. انتظر قليلاً ثم أعد المحاولة.', 'Rate limit reached. Wait a moment and retry.');
   if (/network|fetch|offline|timeout|failed to load/i.test(c + ' ' + m)) return L('تعذّر الاتصال بالذكاء الاصطناعي. تحقق من الإنترنت.', 'Could not reach the AI. Check your connection.');
@@ -199,7 +199,8 @@ function mountBoard(root, o) {
       if (ctl.signal.aborted) throw new DOMException('Aborted', 'AbortError');
       const res = aiToBoard(raw, kind); aiCache.set(key, raw); if (aiCache.size > 8) aiCache.delete(aiCache.keys().next().value);
       E.addBlock(res.els, res.steps, { replace: replaceCb.checked }); if (res.title && /^(لوحة|Board|Untitled|لوحة بلا اسم)/.test(meta.name)) { meta.name = res.title.slice(0, 80); nameIn.value = meta.name; o.onMeta(); }
-      o.onDirty(); setStatus(aiStatus, L('تم الرسم: ' + res.steps.length + ' خطوات. افتح تبويب «محاضرة» للاستماع.', 'Done: ' + res.steps.length + ' steps. Open the Lecture tab to listen.'));
+      o.onDirty(); setStatus(aiStatus, L('يرسم الآن بالقلم خطوة بخطوة مع الشرح.', 'Drawing now with the pen, step by step, with narration.'));
+      if (res.steps.length) { panelTab = 'lecture'; panelOpen = true; paintPanel(); lecGo(0, 0); }
     } catch (e) { if (ctl.signal.aborted || (e && e.name === 'AbortError')) setStatus(aiStatus, L('أُلغي الطلب.', 'Cancelled.')); else setStatus(aiStatus, aiErr(e), true); }
     finally { if (curCtl === ctl) { curCtl = null; genBtn.disabled = regenBtn.disabled = false; stopBtn.hidden = true; } }
   }
