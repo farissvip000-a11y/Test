@@ -595,6 +595,42 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .pdf-viewer .pdf-tools-strip button:focus-visible,.ppt-viewer .pdf-tools-strip button:focus-visible,.ppt-find input:focus-visible{outline:2px solid #3b82f6;outline-offset:2px}
 .ppt-find input{min-height:38px;border-radius:11px;padding:0 12px;border:1px solid color-mix(in srgb,currentColor 20%,transparent);background:transparent;color:inherit}
 </style>
+<style id="gpa4-css">
+/* GPA4 upgrade: whiteboard lessons + exam planner */
+.wb-stage{position:relative;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:#fbfcfe;margin:10px 0}
+.wb-canvas{display:block;width:100%;height:auto;aspect-ratio:1000/620}
+.wb-chip{position:absolute;top:10px;inset-inline-start:10px;background:rgba(23,37,84,.88);color:#fff;padding:5px 12px;border-radius:99px;font-size:.82rem;font-weight:700;max-width:70%}
+.wb-progress{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:8px 0}
+.wb-progress i{display:block;height:100%;width:0;background:var(--accent,#2563eb);transition:width .3s}
+.wb-controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.wb-speed{width:auto;min-height:38px}
+.wb-h3{margin:16px 0 8px}
+.wb-transcript{display:flex;flex-direction:column;gap:8px}
+.wb-tr-item{border:1px solid var(--border);border-radius:12px;padding:10px 12px;cursor:pointer;background:var(--surface)}
+.wb-tr-item.on{border-color:var(--accent,#2563eb);box-shadow:0 0 0 1px var(--accent,#2563eb) inset}
+.wb-tr-item p{margin:4px 0 0;line-height:1.7}
+.wb-quiz{margin-top:14px}
+.wb-q{margin:14px 0}
+.wb-opts{display:flex;flex-direction:column;gap:6px;margin-top:6px}
+.wb-opt{text-align:start;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:inherit;cursor:pointer;font-size:1rem}
+.wb-opt.sel{border-color:var(--accent,#2563eb);box-shadow:0 0 0 1px var(--accent,#2563eb) inset}
+.wb-opt.ok{background:rgba(22,163,74,.15);border-color:#16a34a}
+.wb-opt.bad{background:rgba(220,38,38,.12);border-color:#dc2626}
+.wb-explain{margin-top:6px}
+.exam-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.plan-row{display:grid;grid-template-columns:110px 1fr;gap:8px;padding:8px 0;border-bottom:1px dashed var(--border)}
+#gpa4-print{display:none}
+@media print{
+  body>*{display:none!important}
+  #gpa4-print{display:block!important;color:#000;background:#fff;font-family:Tahoma,Arial,sans-serif;padding:10px}
+  #gpa4-print h1{font-size:20pt}
+  #gpa4-print h2{font-size:14pt;margin-top:16px}
+  #gpa4-print p{line-height:1.8}
+  #gpa4-print table{border-collapse:collapse;width:100%}
+  #gpa4-print td,#gpa4-print th{border:1px solid #999;padding:6px;text-align:start;vertical-align:top}
+  @page{margin:16mm}
+}
+</style>
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -1625,7 +1661,7 @@ const MAIN = [
 ];
 const MORE = [
   ['lectures', 'mic', 'nav_lectures'], ['profile', 'user', 'nav_profile'], ['social', 'target', 'nav_social'], ['pomodoro', 'timer', 'nav_pomodoro'], ['exams', 'exam', 'nav_exams'], ['notes', 'note', 'nav_notes'],
-  ['ai', 'ai', 'nav_ai'], ['today', 'target', 'nav_today'], ['anatomy', 'user', 'nav_anatomy'], ['audiolec', 'audiolec', 'nav_audiolec'], ['whiteboard', 'board', 'nav_whiteboard'], ['settings', 'settings', 'nav_settings'], ['backup', 'backup', 'nav_backup'], ['search', 'search', 'nav_search']
+  ['ai', 'ai', 'nav_ai'], ['today', 'target', 'nav_today'], ['anatomy', 'user', 'nav_anatomy'], ['audiolec', 'audiolec', 'nav_audiolec'], ['whiteboard', 'board', 'nav_whiteboard'], ['wblesson', 'wbplay', 'nav_wblesson'], ['settings', 'settings', 'nav_settings'], ['backup', 'backup', 'nav_backup'], ['search', 'search', 'nav_search']
 ];
 
 function applyTheme() {
@@ -10764,16 +10800,17 @@ async function render(root, { params }) {
   if (params.newdoc || params.new) setTimeout(() => editTask(null, { documentId: params.newdoc || null }), 50);
 
   async function draw() {
-    const [tasks, subjects] = await Promise.all([db.getAll('tasks'), listSubjects()]);
+    const [tasks, subjects, examList] = await Promise.all([db.getAll('tasks'), listSubjects(), loadExams()]);
     const subj = (id) => subjects.find((s) => s.id === id); const cur = parseYmd(date);
     const shift = (n) => { date = ymd(view === 'month' ? new Date(cur.getFullYear(), cur.getMonth() + n, 1) : addDays(cur, view === 'week' ? 7 * n : n)); draw(); };
-    const label = view === 'month' ? fmtDate(cur, lang, { month: 'long', year: 'numeric' }) : view === 'week' ? `${fmtDate(startOfWeek(cur, prefs.weekStart), lang, { month: 'short', day: 'numeric' })} – ${fmtDate(addDays(startOfWeek(cur, prefs.weekStart), 6), lang, { month: 'short', day: 'numeric' })}` : fmtDate(cur, lang);
+    const label = view === 'exams' ? t('exam_plan') : view === 'month' ? fmtDate(cur, lang, { month: 'long', year: 'numeric' }) : view === 'week' ? `${fmtDate(startOfWeek(cur, prefs.weekStart), lang, { month: 'short', day: 'numeric' })} – ${fmtDate(addDays(startOfWeek(cur, prefs.weekStart), 6), lang, { month: 'short', day: 'numeric' })}` : fmtDate(cur, lang);
     head.textContent = '';
     head.append(pageHead(t('nav_planner'), t('planner_sub'), h('button', { class: 'btn', onclick: () => editTask(null), html: icon('plus') + `<span>${t('add_task')}</span>` })),
-      h('div', { class: 'toolbar' }, tabs([{ id: 'day', label: t('daily') }, { id: 'week', label: t('weekly') }, { id: 'month', label: t('monthly') }], view, (v) => { view = v; draw(); }),
+      h('div', { class: 'toolbar' }, tabs([{ id: 'day', label: t('daily') }, { id: 'week', label: t('weekly') }, { id: 'month', label: t('monthly') }, { id: 'exams', label: t('exam_plan') }], view, (v) => { view = v; draw(); }),
         h('button', { class: 'btn ghost icon', 'aria-label': t('previous'), onclick: () => shift(-1), html: icon(lang === 'ar' ? 'chevR' : 'chevL') }), h('b', { style: { minWidth: '180px', textAlign: 'center' } }, label),
         h('button', { class: 'btn ghost icon', 'aria-label': t('next'), onclick: () => shift(1), html: icon(lang === 'ar' ? 'chevL' : 'chevR') }), h('button', { class: 'btn ghost small', onclick: () => { date = ymd(); draw(); } }, t('today'))));
     body.textContent = '';
+    if (view === 'exams') { await drawExams(); return; }
 
     const taskEl = (k, d) => {
       const s = subj(k.subjectId); const mins = k.duration || durationFrom(k.start, k.end);
@@ -10792,7 +10829,9 @@ async function render(root, { params }) {
     };
 
     if (view === 'day') {
-      const list = tasksOnDate(tasks, date); const total = list.reduce((a, k) => a + (k.duration || durationFrom(k.start, k.end) || 0), 0);
+      const list = tasksOnDate(tasks, date);
+      const soonExam = examList.filter((e) => e.date >= ymd()).sort((a, b) => a.date.localeCompare(b.date))[0];
+      if (soonExam && daysUntil(soonExam.date) <= 7) body.append(h('div', { class: 'banner warn row wrap' }, h('span', { class: 'grow' }, t('exam_soon', { name: soonExam.title, when: daysUntil(soonExam.date) === 0 ? t('exam_today_word') : t('exam_days_left', { n: daysUntil(soonExam.date) }) })), h('button', { class: 'btn small', onclick: () => { view = 'exams'; draw(); } }, t('exam_plan')))); const total = list.reduce((a, k) => a + (k.duration || durationFrom(k.start, k.end) || 0), 0);
       body.append(list.length ? h('div', null, h('p', { class: 'muted mb' }, `${t('n_tasks', { n: list.length })} · ${t('planned')}: ${minutesToHM(total)} · ${t('completed')}: ${list.filter((k) => k.done).length}`), list.map((k) => taskEl(k, date)))
         : emptyState(t('no_tasks_day'), 'empty-planner', h('button', { class: 'btn', onclick: () => editTask(null), html: icon('plus') + `<span>${t('add_task')}</span>` })));
     } else if (view === 'week') {
@@ -10807,6 +10846,119 @@ async function render(root, { params }) {
         cal.append(h('div', { class: 'day' + (c.inMonth ? '' : ' other') + (c.date === ymd() ? ' today' : ''), onclick: () => { date = c.date; view = 'day'; draw(); } }, h('div', { class: 'n' }, c.day), list.slice(0, 3).map((k) => h('span', { class: 'pill' + (k.done ? ' done' : '') }, k.title)), list.length > 3 ? h('span', { class: 'small muted' }, `+${list.length - 3}`) : (list.length ? h('span', { class: 'small muted', style: { display: 'none' } }, '') : null))); });
       body.append(cal);
     }
+  }
+
+  const SC = __r('js/services/stats-calc.js');
+  const { barChart } = __r('js/components/charts.js');
+  const { showNow, requestPermission } = __r('js/services/notify.js');
+  const xpByDate = (sessions, reviews, attempts, wb) => {
+    const m = {}; const add = (d, v) => { m[d] = (m[d] || 0) + v; };
+    Object.entries(SC.msByDate(sessions)).forEach(([d, ms]) => add(d, Math.round(ms / 60000)));
+    reviews.forEach((r) => add(SC.ymdOf(r.ts), 3));
+    attempts.forEach((a) => add(SC.ymdOf(a.ts), (a.score || 0) * 2));
+    (wb || []).forEach((w) => add(SC.ymdOf(w.ts), (w.score || 0) * 2));
+    return m;
+  };
+  const loadExams = () => db.kvGet('stats', 'exam-plan', []).then((x) => Array.isArray(x) ? x : []);
+  const daysUntil = (dateStr) => Math.round((parseYmd(dateStr) - parseYmd(ymd())) / 86400000);
+
+  async function editExam(exam, subjects) {
+    const titleIn = h('input', { type: 'text', value: exam ? exam.title : '' });
+    const dateIn = h('input', { type: 'date', value: exam ? exam.date : ymd(addDays(parseYmd(ymd()), 7)) });
+    const subjSel = h('select', null, h('option', { value: '' }, t('none')), subjects.map((s) => h('option', { value: s.id, selected: !!exam && exam.subjectId === s.id }, s.name)));
+    modal({ title: exam ? t('edit') : t('exam_add'), body: h('div', null,
+      h('div', { class: 'field' }, h('label', null, t('exam_title')), titleIn),
+      h('div', { class: 'grid cols-2' }, h('div', { class: 'field' }, h('label', null, t('exam_date')), dateIn), h('div', { class: 'field' }, h('label', null, t('subject')), subjSel))),
+      actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('save'), onClick: async () => {
+        const title = titleIn.value.trim(); if (!title) { toast(t('field_required', { f: t('exam_title') }), 'err'); return false; }
+        if (!dateIn.value) { toast(t('field_required', { f: t('exam_date') }), 'err'); return false; }
+        const list = await loadExams();
+        const rec = { id: exam ? exam.id : db.uid('exam'), title, date: dateIn.value, subjectId: subjSel.value || null, created: exam ? exam.created : Date.now() };
+        await db.kvSet('stats', 'exam-plan', exam ? list.map((x) => x.id === exam.id ? rec : x) : [...list, rec]);
+        toast(t('saved'), 'ok'); draw();
+      } }] });
+  }
+
+  async function drawExams() {
+    const [cards, sessions, reviews, attempts, wbResults, exams, subjects] = await Promise.all([
+      db.getAll('cards'), db.getAll('sessions'), db.getAll('reviews'), db.getAll('attempts'),
+      db.kvGet('stats', 'wb-results', []).then((x) => Array.isArray(x) ? x : []), loadExams(), listSubjects()]);
+    let focus = [];
+    try { focus = ((await __r('js/services/academic-core.js').briefing()).focus || []); } catch (e) { /* academic core optional */ }
+    const today = ymd(); const subjName = (id) => (subjects.find((s) => s.id === id) || {}).name || '';
+    // weak points + reminders (in-app banner; Notification API when permitted)
+    const dueNow = cards.filter((c) => c.state !== 'new' && !c.suspended && c.due <= Date.now()).length;
+    const weakBox = h('div', { class: 'card' }, h('h3', null, t('weak_title')));
+    if (!focus.length && !dueNow) weakBox.append(h('p', { class: 'small muted' }, t('weak_none')));
+    else {
+      if (dueNow) weakBox.append(h('p', null, t('weak_due_n', { n: dueNow })));
+      if (focus.length) weakBox.append(h('div', { class: 'row wrap gap-s' }, focus.map((f) => h('span', { class: 'chip err' }, `${f.name} · ${Math.round((f.mastery.acc || 0) * 100)}%`))));
+      weakBox.append(h('div', { class: 'row wrap mt' },
+        h('button', { class: 'btn small', onclick: () => go('flashcards/review/all') }, t('weak_review_now')),
+        h('button', { class: 'btn ghost small', onclick: async () => {
+          const ok = await requestPermission();
+          if (!ok) { toast(t('weak_remind_denied'), 'err'); return; }
+          const parts = [dueNow ? t('weak_due_n', { n: dueNow }) : '', focus.length ? focus.map((f) => f.name).join('، ') : ''].filter(Boolean);
+          await showNow(t('weak_title'), parts.join(' · ')); toast(t('weak_remind_on'), 'ok');
+        } }, t('weak_remind_btn'))));
+    }
+    body.append(weakBox);
+    // weekly XP (derived from local history: study minutes + reviews + correct answers)
+    const xpMap = xpByDate(sessions, reviews, attempts, wbResults);
+    const d7 = SC.lastNDays(7); const prev7 = SC.lastNDays(14).slice(0, 7);
+    const sum = (ds) => ds.reduce((a, d) => a + (xpMap[d] || 0), 0);
+    const st = SC.streaks(SC.activeDates(sessions, reviews, attempts));
+    body.append(h('div', { class: 'card' }, h('h3', null, t('xp_title')),
+      barChart(d7.map((d) => ({ label: fmtDate(parseYmd(d), lang, { weekday: 'short' }), value: xpMap[d] || 0 })), { label: t('xp_title'), unit: ' XP' }),
+      h('div', { class: 'row wrap gap-s mt' },
+        h('span', { class: 'chip' }, t('xp_today', { n: xpMap[today] || 0 })),
+        h('span', { class: 'chip' }, t('xp_week', { n: sum(d7) })),
+        h('span', { class: 'chip' }, t('xp_prev_week', { n: sum(prev7) })),
+        h('span', { class: 'chip' }, t('xp_streak', { n: st.current }))),
+      h('p', { class: 'small muted mt' }, t('xp_how'))));
+    // exams + auto daily plan
+    const upcoming = exams.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
+    body.append(h('div', { class: 'row' }, h('h3', { class: 'grow' }, t('exam_plan')),
+      h('button', { class: 'btn small', onclick: () => editExam(null, subjects), html: icon('plus') + `<span>${t('exam_add')}</span>` })));
+    if (!upcoming.length) { body.append(emptyState(t('exam_none'), 'exam')); return; }
+    upcoming.forEach((e) => {
+      const d = daysUntil(e.date);
+      body.append(h('div', { class: 'card exam-row' },
+        h('b', { class: 'grow' }, e.title + (e.subjectId ? ` · ${subjName(e.subjectId)}` : '')),
+        h('span', { class: 'chip' }, fmtDate(parseYmd(e.date), lang)),
+        h('span', { class: 'chip ' + (d <= 3 ? 'err' : d <= 7 ? 'warn' : '') }, d === 0 ? t('exam_today_word') : t('exam_days_left', { n: d })),
+        h('button', { class: 'btn small icon ghost', title: t('edit'), onclick: () => editExam(e, subjects), html: icon('edit') }),
+        h('button', { class: 'btn small icon ghost', title: t('delete'), onclick: async () => { if (await confirmDialog(t('exam_delete_confirm', { name: e.title }))) { await db.kvSet('stats', 'exam-plan', (await loadExams()).filter((x) => x.id !== e.id)); toast(t('deleted')); draw(); } }, html: icon('trash') })));
+    });
+    const exam = upcoming[0]; const days = Math.max(0, daysUntil(exam.date));
+    const dueByDay = {}; let overdue = 0;
+    cards.filter((c) => c.state !== 'new' && !c.suspended).forEach((c) => { const d = SC.ymdOf(c.due); if (d <= today) overdue++; else dueByDay[d] = (dueByDay[d] || 0) + 1; });
+    const newCount = cards.filter((c) => c.state === 'new').length;
+    const newPerDay = Math.ceil(newCount / Math.max(1, days));
+    const planBox = h('div', { class: 'card' }, h('h3', null, t('plan_for', { name: exam.title })));
+    const rows = [];
+    for (let i = 0; i <= Math.min(days, 13); i++) {
+      const dStr = ymd(addDays(parseYmd(today), i));
+      const due = (i === 0 ? overdue : 0) + (dueByDay[dStr] || 0);
+      const weak = focus.length ? focus[i % focus.length].name : '';
+      const mins = Math.min(240, Math.round(due * 0.5 + newPerDay + (weak ? 25 : 0))) || 25;
+      rows.push({ dStr, due, weak, mins });
+      planBox.append(h('div', { class: 'plan-row' },
+        h('b', null, fmtDate(parseYmd(dStr), lang, { weekday: 'short', day: 'numeric', month: 'short' })),
+        h('div', { class: 'row wrap gap-s' },
+          due ? h('span', { class: 'chip' }, t('plan_due_cards', { n: due })) : null,
+          newPerDay ? h('span', { class: 'chip' }, t('plan_new_cards', { n: newPerDay })) : null,
+          weak ? h('span', { class: 'chip warn' }, t('plan_weak_topic', { name: weak })) : null,
+          h('span', { class: 'chip' }, t('plan_minutes', { n: mins })),
+          !due && !newPerDay && !weak ? h('span', { class: 'small muted' }, t('plan_rest')) : null)));
+    }
+    planBox.append(h('button', { class: 'btn mt', onclick: async () => {
+      const r0 = rows[0]; const mk = (title, duration) => db.create('tasks', { title, date: today, deadline: '', start: '', end: '', duration, priority: 'high', subjectId: exam.subjectId || null, documentId: null, documentName: '', section: '', target: '', repeat: 'none', repeatUntil: '', done: false }, 'task');
+      if (r0.due || newPerDay) await mk(t('plan_review_task', { n: r0.due + newPerDay }), Math.max(15, Math.round(r0.mins * 0.6)));
+      if (r0.weak) await mk(t('plan_weak_task', { name: r0.weak }), 25);
+      toast(t('plan_tasks_made'), 'ok'); view = 'day'; date = today; draw();
+    } }, t('plan_make_tasks')));
+    body.append(planBox);
   }
 
   async function logWork(k) {
@@ -12148,6 +12300,566 @@ async function render(root) {
 }
 
 };
+__d['js/features/wblesson/wblesson.js'] = function(exports){'use strict';
+Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
+Object.defineProperty(exports,'normalizeLesson',{enumerable:true,get:()=>normalizeLesson});
+Object.defineProperty(exports,'buildLessonPrompt',{enumerable:true,get:()=>buildLessonPrompt});
+Object.defineProperty(exports,'parseLesson',{enumerable:true,get:()=>parseLesson});
+Object.defineProperty(exports,'DEMO_LESSON',{enumerable:true,get:()=>DEMO_LESSON});
+// GPA4-style narrated whiteboard lessons: the AI returns a structured lesson (sections with
+// narration + progressive drawing steps on a normalized 1000x620 canvas + a mini quiz).
+// Narration reuses the app's Gemini TTS pattern (student's own key) with device-TTS and
+// timed fallbacks. A built-in demo lesson works with no key at all.
+const db = __r('js/database/db.js');
+const { h, esc } = __r('js/services/utils.js');
+const { t, getLang } = __r('js/services/i18n.js');
+const { icon } = __r('js/services/icons.js');
+const AI = __r('js/services/ai-generate.js');
+const repo = __r('js/services/repo.js');
+const { pageHead, toast, modal, confirmDialog, emptyState, tabs } = __r('js/components/ui.js');
+const { go } = __r('js/router.js');
+
+const W = 1000, H = 620;
+const COLORS = { ink: '#1f2937', blue: '#2563eb', teal: '#0d9488', red: '#dc2626', orange: '#ea580c', violet: '#7c3aed', green: '#16a34a', pink: '#db2777', gray: '#64748b', amber: '#d97706' };
+const KINDS = ['title', 'text', 'line', 'arrow', 'rect', 'circle', 'ellipse', 'path', 'label'];
+const clamp = (v, a, b, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };
+const colOf = (c, d = 'ink') => (COLORS[c] || (/^#[0-9a-f]{6}$/i.test(String(c || '')) ? String(c) : COLORS[d]));
+const str = (v, max = 400) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+
+function normEl(e) {
+  if (!e || !KINDS.includes(e.k)) return null;
+  const o = { k: e.k, color: colOf(e.color), fill: e.fill ? colOf(e.fill, 'gray') : null, w: clamp(e.w, 1, 14, 4) };
+  if (e.k === 'title' || e.k === 'text') { o.text = str(e.text, 220); if (!o.text) return null; o.x = clamp(e.x, 0, W, 500); o.y = clamp(e.y, e.k === 'title' ? 100 : 0, H, 110); o.size = clamp(e.size, 14, 64, e.k === 'title' ? 40 : 26); o.wrap = clamp(e.wrap, 120, 920, 640); }
+  else if (e.k === 'line' || e.k === 'arrow') { o.x1 = clamp(e.x1, 0, W, 0); o.y1 = clamp(e.y1, 0, H, 0); o.x2 = clamp(e.x2, 0, W, 0); o.y2 = clamp(e.y2, 0, H, 0); }
+  else if (e.k === 'rect') { o.x = clamp(e.x, 0, W, 0); o.y = clamp(e.y, 0, H, 0); o.w2 = clamp(e.w2 != null ? e.w2 : e.w, 4, W, 100); o.h = clamp(e.h, 4, H, 80); o.r = clamp(e.r, 0, 40, 10); }
+  else if (e.k === 'circle') { o.x = clamp(e.x, 0, W, 500); o.y = clamp(e.y, 0, H, 300); o.r = clamp(e.r, 4, 320, 60); }
+  else if (e.k === 'ellipse') { o.x = clamp(e.x, 0, W, 500); o.y = clamp(e.y, 0, H, 300); o.rx = clamp(e.rx, 4, 480, 90); o.ry = clamp(e.ry, 4, 300, 60); }
+  else if (e.k === 'path') { o.pts = (Array.isArray(e.pts) ? e.pts : []).map((p) => [clamp(p && p[0], 0, W, 0), clamp(p && p[1], 0, H, 0)]).slice(0, 60); if (o.pts.length < 2) return null; o.close = !!e.close; }
+  else if (e.k === 'label') { o.text = str(e.text, 90); if (!o.text) return null; o.x = clamp(e.x, 0, W, 500); o.y = clamp(e.y, 0, H, 100); o.tx = clamp(e.tx, 0, W, o.x); o.ty = clamp(e.ty, 0, H, o.y); o.size = clamp(e.size, 14, 40, 24); }
+  return o;
+}
+
+function normalizeLesson(raw) {
+  const L = (raw && typeof raw === 'object') ? raw : {};
+  const sections = (Array.isArray(L.sections) ? L.sections : []).slice(0, 8).map((s, si) => {
+    const narration = str(s && s.narration, 1400);
+    let steps = (Array.isArray(s && s.steps) ? s.steps : []).slice(0, 10).map((st) => ({
+      dur: clamp(st && st.dur, 300, 4000, 900),
+      els: (Array.isArray(st && st.els) ? st.els : []).map(normEl).filter(Boolean).slice(0, 14)
+    })).filter((st) => st.els.length);
+    if (!steps.length) steps = [{ dur: 900, els: [{ k: 'title', text: str(s && s.title, 80) || ('القسم ' + (si + 1)), x: 500, y: 90, size: 40, color: COLORS.blue, fill: null, w: 4 }] }];
+    return { title: str(s && s.title, 90) || ('القسم ' + (si + 1)), narration, steps };
+  }).filter((s) => s.narration || s.steps.length);
+  const quiz = (Array.isArray(L.quiz) ? L.quiz : []).slice(0, 6).map((q) => {
+    const options = (Array.isArray(q && q.options) ? q.options : []).map((o) => str(o, 160)).filter(Boolean).slice(0, 5);
+    if (!q || !str(q.q) || options.length < 2) return null;
+    return { q: str(q.q, 300), options, answer: Math.min(options.length - 1, Math.max(0, Math.floor(Number(q.answer) || 0))), explain: str(q.explain, 300) };
+  }).filter(Boolean);
+  return { title: str(L.title, 120) || t('wb_demo_title'), sections, quiz };
+}
+
+function parseLesson(rawText) {
+  // the app's extractJson only salvages JSON arrays; lessons are objects, so extract the object robustly first
+  let obj = null;
+  const s = String(rawText || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+  try { obj = JSON.parse(s); } catch (e) { /* try slicing below */ }
+  if (!obj || typeof obj !== 'object') {
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a >= 0 && b > a) { try { obj = JSON.parse(s.slice(a, b + 1)); } catch (e) { /* fall through */ } }
+  }
+  if (!obj || typeof obj !== 'object') { try { const r = AI.extractJson(rawText); obj = Array.isArray(r) ? r[0] : r; } catch (e) { /* ignore */ } }
+  const lesson = normalizeLesson(obj);
+  if (!lesson.sections.length) throw new Error(t('wb_gen_failed'));
+  return lesson;
+}
+
+function buildLessonPrompt(source, lang, focus) {
+  const ar = lang === 'ar';
+  return `You are an expert medical teacher creating a narrated whiteboard lesson for a medical student.
+Return ONLY a JSON object (no markdown fences, no commentary) with this exact shape:
+{"title":"lesson title","sections":[{"title":"section title","narration":"spoken explanation","steps":[{"dur":900,"els":[elements]}]}],"quiz":[{"q":"question","options":["a","b","c","d"],"answer":0,"explain":"why"}]}
+
+The whiteboard canvas is 1000 wide x 620 high. Coordinates: x from 40 to 960, y from 40 to 580. Element kinds:
+- {"k":"title","text":"short heading","x":500,"y":70,"size":42,"color":"blue"}
+- {"k":"text","text":"short text (max 8 words)","x":500,"y":200,"size":26,"color":"ink","wrap":600}
+- {"k":"line","x1":100,"y1":100,"x2":300,"y2":100,"color":"ink","w":4}
+- {"k":"arrow","x1":100,"y1":100,"x2":300,"y2":100,"color":"red","w":5}
+- {"k":"rect","x":300,"y":150,"w":400,"h":300,"color":"blue","fill":"#dbeafe","r":14}
+- {"k":"circle","x":500,"y":300,"r":70,"color":"red","fill":"#fee2e2"}
+- {"k":"ellipse","x":500,"y":300,"rx":120,"ry":80,"color":"teal","fill":null}
+- {"k":"path","pts":[[100,100],[200,160],[300,100]],"color":"violet","w":4,"close":false,"fill":null}
+- {"k":"label","text":"name","x":720,"y":260,"tx":560,"ty":300,"color":"ink","size":24} (label text at x,y with a leader line to the point tx,ty)
+
+Colors allowed: ink, blue, teal, red, orange, violet, green, pink, gray, amber (or a #rrggbb hex for fills).
+
+Rules:
+- 3 to 6 sections. Each narration is ${ar ? 'clear spoken Arabic (keep medical terms in English), 40 to 90 words' : 'clear spoken English, 40 to 90 words'}: explain like a professor, build from basics, stress what is likely to be examined.
+- Each section has 3 to 7 steps. Steps build ONE diagram progressively: start from an empty board, add parts in the same order the narration mentions them. Each step adds 1 to 4 elements and has "dur" 600-1400 (ms the step takes to draw).
+- Draw real diagrams with shapes and arrows (organs, chambers, pathways, cycles, comparisons), not just text. Keep text short labels; the narration carries the explanation.
+- Keep every element fully inside the canvas and avoid overlaps. Title of the section at the top (y about 60-80).
+- Quiz: exactly 4 questions testing understanding of the lesson, 4 options each, "answer" is the index of the correct option, "explain" one short sentence.
+- Use ONLY facts from the source below; never invent facts, numbers or names.${focus ? `\n- Focus especially on: ${focus}` : ''}
+
+SOURCE:
+${source}`;
+}
+
+// ---------- built-in demo lesson (works with no API key) ----------
+const DEMO_LESSON = normalizeLesson({
+  title: 'القلب والدورة الدموية',
+  sections: [
+    { title: 'القلب: مضخة الجسم', narration: 'القلب عضلة قوية تعمل كمضخة لا تتوقف. يستقبل الدم من الجسم ثم يضخه من جديد إلى الرئتين وإلى كل أعضاء الجسم. حجمه قريب من حجم قبضة اليد، ويقع في الصدر مائلًا قليلًا إلى اليسار. كل نبضة تدفع الدم المحمّل بالأكسجين والغذاء إلى الخلايا، وتعيد الدم المحمّل بثاني أكسيد الكربون إلى الرئتين.', steps: [
+      { dur: 800, els: [{ k: 'title', text: 'القلب والدورة الدموية', x: 500, y: 108, size: 42, color: 'blue' }] },
+      { dur: 1200, els: [{ k: 'path', pts: [[500, 430], [420, 350], [395, 270], [430, 215], [480, 230], [500, 260], [520, 230], [570, 215], [605, 270], [580, 350], [500, 430]], color: 'red', w: 6, close: true, fill: '#fee2e2' }] },
+      { dur: 900, els: [{ k: 'label', text: 'القلب', x: 740, y: 290, tx: 560, ty: 320, color: 'red', size: 28 }] },
+      { dur: 1100, els: [{ k: 'arrow', x1: 430, y1: 240, x2: 280, y2: 160, color: 'blue', w: 6 }, { k: 'text', text: 'دم إلى الرئتين', x: 250, y: 130, size: 24, color: 'blue' }] },
+      { dur: 1100, els: [{ k: 'arrow', x1: 570, y1: 240, x2: 720, y2: 160, color: 'red', w: 6 }, { k: 'text', text: 'دم إلى الجسم', x: 750, y: 130, size: 24, color: 'red' }] },
+      { dur: 900, els: [{ k: 'text', text: 'ينبض القلب حوالي 100 ألف مرة في اليوم', x: 500, y: 545, size: 26, color: 'ink', wrap: 700 }] }
+    ] },
+    { title: 'حجرات القلب الأربع', narration: 'يتكون القلب من أربع حجرات: أذينان في الأعلى يستقبلان الدم، وبطينان في الأسفل يضخان الدم بقوة. الأذين الأيمن يستقبل الدم من الجسم، والبطين الأيمن يضخه إلى الرئتين. الأذين الأيسر يستقبل الدم المؤكسج من الرئتين، والبطين الأيسر يضخه إلى كل الجسم، ولذلك جداره هو الأسمك. بين الحجرات صمامات تمنع رجوع الدم إلى الخلف.', steps: [
+      { dur: 800, els: [{ k: 'title', text: 'حجرات القلب الأربع', x: 500, y: 108, size: 42, color: 'blue' }] },
+      { dur: 1000, els: [{ k: 'rect', x: 290, y: 130, w: 420, h: 360, color: 'ink', fill: '#f8fafc', r: 26 }] },
+      { dur: 900, els: [{ k: 'line', x1: 500, y1: 130, x2: 500, y2: 490, color: 'ink', w: 5 }, { k: 'line', x1: 290, y1: 300, x2: 710, y2: 300, color: 'ink', w: 5 }] },
+      { dur: 1100, els: [{ k: 'text', text: 'الأذين الأيمن', x: 395, y: 205, size: 25, color: 'blue' }, { k: 'text', text: 'الأذين الأيسر', x: 605, y: 205, size: 25, color: 'red' }] },
+      { dur: 1100, els: [{ k: 'text', text: 'البطين الأيمن', x: 395, y: 390, size: 25, color: 'blue' }, { k: 'text', text: 'البطين الأيسر', x: 605, y: 390, size: 25, color: 'red' }, { k: 'line', x1: 695, y1: 300, x2: 695, y2: 490, color: 'red', w: 10 }] },
+      { dur: 1100, els: [{ k: 'arrow', x1: 395, y1: 250, x2: 395, y2: 345, color: 'blue', w: 5 }, { k: 'arrow', x1: 605, y1: 250, x2: 605, y2: 345, color: 'red', w: 5 }, { k: 'text', text: 'الصمامات تمنع رجوع الدم', x: 500, y: 550, size: 25, color: 'teal', wrap: 700 }] }
+    ] },
+    { title: 'الدورتان الصغرى والكبرى', narration: 'للدم دورتان. في الدورة الصغرى يذهب الدم من البطين الأيمن إلى الرئتين ليأخذ الأكسجين ويطرح ثاني أكسيد الكربون، ثم يعود إلى الأذين الأيسر. وفي الدورة الكبرى يضخ البطين الأيسر الدم المؤكسج عبر الشريان الأورطي إلى كل الجسم، ثم يعود الدم عبر الأوردة إلى الأذين الأيمن، وتبدأ الرحلة من جديد.', steps: [
+      { dur: 800, els: [{ k: 'title', text: 'الدورتان الصغرى والكبرى', x: 500, y: 108, size: 42, color: 'blue' }] },
+      { dur: 1000, els: [{ k: 'ellipse', x: 500, y: 310, rx: 85, ry: 70, color: 'red', fill: '#fee2e2' }, { k: 'text', text: 'القلب', x: 500, y: 318, size: 26, color: 'red' }] },
+      { dur: 1100, els: [{ k: 'ellipse', x: 240, y: 170, rx: 105, ry: 60, color: 'blue', fill: '#dbeafe' }, { k: 'text', text: 'الرئتان', x: 240, y: 178, size: 25, color: 'blue' }, { k: 'arrow', x1: 430, y1: 265, x2: 320, y2: 205, color: 'blue', w: 5 }, { k: 'arrow', x1: 320, y1: 150, x2: 430, y2: 240, color: 'red', w: 5 }] },
+      { dur: 900, els: [{ k: 'text', text: 'الدورة الصغرى', x: 240, y: 270, size: 24, color: 'teal' }] },
+      { dur: 1100, els: [{ k: 'rect', x: 660, y: 400, w: 190, h: 95, color: 'violet', fill: '#ede9fe', r: 16 }, { k: 'text', text: 'الجسم', x: 755, y: 452, size: 25, color: 'violet' }, { k: 'arrow', x1: 570, y1: 345, x2: 680, y2: 410, color: 'red', w: 5 }, { k: 'arrow', x1: 660, y1: 470, x2: 555, y2: 360, color: 'blue', w: 5 }] },
+      { dur: 900, els: [{ k: 'text', text: 'الدورة الكبرى', x: 755, y: 545, size: 24, color: 'teal' }] }
+    ] },
+    { title: 'النبض والخلاصة', narration: 'النبض هو موجة الدم التي نشعر بها عند لمس الشريان، ومعدله الطبيعي عند البالغ من ستين إلى مئة نبضة في الدقيقة. تذكّر الخلاصة: القلب مضخة من أربع حجرات، الصمامات تمنع رجوع الدم، الدورة الصغرى للرئتين والدورة الكبرى للجسم، والبطين الأيسر جداره الأسمك لأنه يضخ للجسم كله. حافظ على قلبك بالرياضة والغذاء الصحي وترك التدخين.', steps: [
+      { dur: 800, els: [{ k: 'title', text: 'النبض والخلاصة', x: 500, y: 108, size: 42, color: 'blue' }] },
+      { dur: 1400, els: [{ k: 'path', pts: [[90, 230], [230, 230], [270, 150], [310, 300], [350, 230], [500, 230], [540, 150], [580, 300], [620, 230], [910, 230]], color: 'green', w: 5 }] },
+      { dur: 900, els: [{ k: 'text', text: 'النبض الطبيعي للبالغ: 60–100 نبضة/دقيقة', x: 500, y: 340, size: 27, color: 'ink', wrap: 760 }] },
+      { dur: 1200, els: [{ k: 'text', text: 'أربع حجرات + صمامات + دورتان', x: 500, y: 420, size: 27, color: 'violet', wrap: 760 }, { k: 'text', text: 'البطين الأيسر: الجدار الأسمك', x: 500, y: 475, size: 27, color: 'violet', wrap: 760 }] },
+      { dur: 900, els: [{ k: 'text', text: 'حافظ على قلبك: رياضة وغذاء صحي', x: 500, y: 555, size: 26, color: 'teal', wrap: 760 }] }
+    ] }
+  ],
+  quiz: [
+    { q: 'كم عدد حجرات القلب؟', options: ['حجرتان', 'ثلاث حجرات', 'أربع حجرات', 'خمس حجرات'], answer: 2, explain: 'أذينان في الأعلى وبطينان في الأسفل.' },
+    { q: 'إلى أين يذهب الدم في الدورة الصغرى؟', options: ['الكبد', 'الرئتين', 'المعدة', 'الجلد'], answer: 1, explain: 'الدورة الصغرى بين القلب والرئتين لتبادل الغازات.' },
+    { q: 'ما وظيفة صمامات القلب؟', options: ['صنع الدم', 'تسخين الدم', 'منع رجوع الدم', 'تنقية الدم'], answer: 2, explain: 'الصمامات تسمح بمرور الدم في اتجاه واحد وتمنع رجوعه.' },
+    { q: 'ما معدل النبض الطبيعي عند البالغ؟', options: ['20–40 نبضة/دقيقة', '60–100 نبضة/دقيقة', '120–160 نبضة/دقيقة', '200 نبضة/دقيقة'], answer: 1, explain: 'المعدل الطبيعي للبالغ في الراحة من 60 إلى 100 نبضة في الدقيقة.' }
+  ]
+});
+
+// ---------- narration (Gemini TTS like the audio lecture, then device TTS, then timed) ----------
+const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+function wavFromPcm(bytes, rate) {
+  const buf = new ArrayBuffer(44 + bytes.length), v = new DataView(buf), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); v.setUint32(4, 36 + bytes.length, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, bytes.length, true);
+  new Uint8Array(buf, 44).set(bytes); return new Blob([buf], { type: 'audio/wav' });
+}
+async function geminiTtsUrl(text) {
+  const ks = AI.splitKeys ? AI.splitKeys(AI.getKey('gemini')) : [];
+  if (!ks.length) return null;
+  const voice = (function () { try { return localStorage.getItem('apex_tts_voice') || 'Kore'; } catch (e) { return 'Kore'; } })();
+  for (let mi = 0; mi < TTS_MODELS.length; mi++) {
+    try {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(TTS_MODELS[mi]) + ':generateContent', {
+        method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': ks[0] },
+        body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text }] }], generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } })
+      });
+      if (!res.ok) continue;
+      const j = await res.json(); const parts = (j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts) || [];
+      const p = parts.filter((x) => x.inlineData && x.inlineData.data)[0]; if (!p) continue;
+      const rate = Number((String(p.inlineData.mimeType || '').match(/rate=(\d+)/) || [])[1]) || 24000;
+      const bin = atob(p.inlineData.data), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      return URL.createObjectURL(wavFromPcm(u8, rate));
+    } catch (e) { /* try next model, then fall back */ }
+  }
+  return null;
+}
+const estNarrationMs = (text) => Math.max(2500, String(text || '').length / 13.5 * 1000);
+
+// ---------- canvas drawing ----------
+function setupCanvas(cv) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+function drawBoard(ctx) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#fbfcfe'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = 'rgba(37,99,235,.07)';
+  for (let x = 25; x < W; x += 50) for (let y = 25; y < H; y += 50) { ctx.beginPath(); ctx.arc(x, y, 2, 0, 7); ctx.fill(); }
+}
+const ease = (p) => 1 - Math.pow(1 - p, 3);
+function partialLine(ctx, x1, y1, x2, y2, p) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * p, y1 + (y2 - y1) * p); ctx.stroke(); }
+function arrowHead(ctx, x1, y1, x2, y2, p) {
+  if (p < 0.98) return;
+  const a = Math.atan2(y2 - y1, x2 - x1), s = 16;
+  ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - s * Math.cos(a - 0.45), y2 - s * Math.sin(a - 0.45)); ctx.lineTo(x2 - s * Math.cos(a + 0.45), y2 - s * Math.sin(a + 0.45)); ctx.closePath(); ctx.fill();
+}
+function wrapText(ctx, text, maxW) {
+  const words = String(text).split(/\s+/); const lines = []; let cur = '';
+  for (const w of words) { const test = cur ? cur + ' ' + w : w; if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; } else cur = test; }
+  if (cur) lines.push(cur); return lines.slice(0, 4);
+}
+function drawEl(ctx, e, p) {
+  if (p <= 0) return;
+  const ep = ease(Math.min(1, p));
+  ctx.save();
+  ctx.strokeStyle = e.color; ctx.fillStyle = e.color; ctx.lineWidth = e.w || 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (e.k === 'title' || e.k === 'text') {
+    ctx.globalAlpha = ep; ctx.font = `800 ${e.size}px system-ui, "Segoe UI", Tahoma, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.direction = /[\u0600-\u06FF]/.test(e.text) ? 'rtl' : 'ltr';
+    const lines = wrapText(ctx, e.text, e.wrap || 640); const lh = e.size * 1.45, y0 = e.y - (lines.length - 1) * lh / 2 + (1 - ep) * 8;
+    lines.forEach((ln, i) => ctx.fillText(ln, e.x, y0 + i * lh));
+  } else if (e.k === 'line') { partialLine(ctx, e.x1, e.y1, e.x2, e.y2, ep); }
+  else if (e.k === 'arrow') { partialLine(ctx, e.x1, e.y1, e.x2, e.y2, ep); arrowHead(ctx, e.x1, e.y1, e.x2, e.y2, ep); }
+  else if (e.k === 'rect') {
+    ctx.globalAlpha = ep; const cx = e.x + e.w2 / 2, cy = e.y + e.h / 2, s = 0.92 + 0.08 * ep;
+    ctx.beginPath(); ctx.roundRect(cx - e.w2 * s / 2, cy - e.h * s / 2, e.w2 * s, e.h * s, e.r || 10);
+    if (e.fill) { ctx.fillStyle = e.fill; ctx.fill(); ctx.fillStyle = e.color; } ctx.stroke();
+  } else if (e.k === 'circle' || e.k === 'ellipse') {
+    ctx.globalAlpha = ep; const s = 0.85 + 0.15 * ep;
+    ctx.beginPath(); if (e.k === 'circle') ctx.arc(e.x, e.y, e.r * s, 0, 7); else ctx.ellipse(e.x, e.y, e.rx * s, e.ry * s, 0, 0, 7);
+    if (e.fill) { ctx.fillStyle = e.fill; ctx.fill(); ctx.fillStyle = e.color; } ctx.stroke();
+  } else if (e.k === 'path') {
+    const pts = e.pts; const segs = []; let total = 0;
+    for (let i = 1; i < pts.length; i++) { const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); segs.push(d); total += d; }
+    if (e.close && pts.length > 2) { const d = Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]); segs.push(d); total += d; }
+    let remain = total * ep; ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]);
+    const ring = e.close ? [...pts, pts[0]] : pts;
+    for (let i = 1; i < ring.length && remain > 0; i++) { const d = segs[i - 1]; if (remain >= d) { ctx.lineTo(ring[i][0], ring[i][1]); remain -= d; } else { const f = d ? remain / d : 1; ctx.lineTo(ring[i - 1][0] + (ring[i][0] - ring[i - 1][0]) * f, ring[i - 1][1] + (ring[i][1] - ring[i - 1][1]) * f); remain = 0; } }
+    if (e.close && ep >= 0.99 && e.fill) { ctx.closePath(); ctx.fillStyle = e.fill; ctx.globalAlpha = 0.85; ctx.fill(); ctx.globalAlpha = 1; ctx.fillStyle = e.color; }
+    ctx.stroke();
+  } else if (e.k === 'label') {
+    partialLine(ctx, e.tx, e.ty, e.x, e.y, ep);
+    ctx.beginPath(); ctx.arc(e.tx, e.ty, 5, 0, 7); ctx.fill();
+    if (ep > 0.55) { ctx.globalAlpha = (ep - 0.55) / 0.45; ctx.font = `700 ${e.size}px system-ui, "Segoe UI", Tahoma, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.direction = /[\u0600-\u06FF]/.test(e.text) ? 'rtl' : 'ltr'; ctx.fillText(e.text, e.x, e.y); }
+  }
+  ctx.restore();
+}
+function drawSection(ctx, section, clock, scale) {
+  drawBoard(ctx);
+  let acc = 0;
+  for (const st of section.steps) {
+    const dur = st.dur * scale, start = acc; acc += dur;
+    const p = Math.min(1, Math.max(0, (clock - start) / dur));
+    st.els.forEach((e, i) => drawEl(ctx, e, Math.min(1, Math.max(0, p * st.els.length - i * 0.7))));
+  }
+  return acc;
+}
+
+// ---------- exports ----------
+function printDoc(title, bodyHtml) {
+  let host = document.getElementById('gpa4-print');
+  if (!host) { host = h('div', { id: 'gpa4-print' }); document.body.append(host); }
+  host.innerHTML = `<h1>${esc(title)}</h1>` + bodyHtml;
+  const old = document.title; document.title = title;
+  const done = () => { document.title = old; window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  window.print();
+}
+function docDownload(name, title, bodyHtml) {
+  const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:Tahoma,Arial,sans-serif;direction:${getLang() === 'ar' ? 'rtl' : 'ltr'}}table{border-collapse:collapse;width:100%}td,th{border:1px solid #999;padding:6px;text-align:start}h1{font-size:20pt}h2{font-size:14pt}</style></head><body><h1>${esc(title)}</h1>${bodyHtml}</body></html>`;
+  const blob = new Blob(['\ufeff' + html], { type: 'application/msword' });
+  const a = h('a', { href: URL.createObjectURL(blob), download: 'APEX-' + String(name || 'export').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) + '.doc' }); document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+const plainText = (html) => { const d = document.createElement('div'); d.innerHTML = String(html || ''); return (d.textContent || '').replace(/\s+/g, ' ').trim(); };
+function lessonExportHtml(lesson) {
+  let s = '';
+  lesson.sections.forEach((sec, i) => {
+    s += `<h2>${i + 1}. ${esc(sec.title)}</h2><p>${esc(sec.narration)}</p>`;
+    const labels = [...new Set(sec.steps.flatMap((st) => st.els.filter((e) => e.text).map((e) => e.text)))];
+    if (labels.length) s += `<p><b>${esc(t('wb_board_labels'))}:</b> ${labels.map(esc).join(' · ')}</p>`;
+  });
+  if (lesson.quiz.length) {
+    s += `<h2>${esc(t('wb_quiz_title'))}</h2><ol>` + lesson.quiz.map((q) => `<li>${esc(q.q)}<ul>${q.options.map((o) => `<li>${esc(o)}</li>`).join('')}</ul></li>`).join('') + '</ol>';
+    s += `<h2>${esc(t('wb_answer_key'))}</h2><ol>` + lesson.quiz.map((q) => `<li>${esc(q.options[q.answer] || '')}${q.explain ? ' — ' + esc(q.explain) : ''}</li>`).join('') + '</ol>';
+  }
+  return s;
+}
+function cardsExportHtml(deckName, cards) {
+  const rows = cards.map((c, i) => `<tr><td>${i + 1}</td><td>${esc(plainText(c.fields && c.fields.front))}</td><td>${esc(plainText(c.fields && c.fields.back))}</td></tr>`).join('');
+  return `<p>${esc(t('wb_cards_n', { n: cards.length }))}</p><table><thead><tr><th>#</th><th>${esc(t('wb_card_front'))}</th><th>${esc(t('wb_card_back'))}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// ---------- storage ----------
+const LESSONS_KEY = 'wb-lessons', RESULTS_KEY = 'wb-results';
+const loadLessons = () => db.kvGet('stats', LESSONS_KEY, []).then((x) => Array.isArray(x) ? x : []);
+async function saveLesson(rec) {
+  const list = await loadLessons();
+  const next = [rec, ...list.filter((x) => x.id !== rec.id)].slice(0, 20);
+  await db.kvSet('stats', LESSONS_KEY, next); return next;
+}
+async function saveResult(r) {
+  const list = await db.kvGet('stats', RESULTS_KEY, []).then((x) => Array.isArray(x) ? x : []);
+  list.push(r); await db.kvSet('stats', RESULTS_KEY, list.slice(-200));
+}
+
+// ---------- player ----------
+function playerView(root, rec, onBack) {
+  const lesson = rec.lesson;
+  let secIdx = 0, playing = false, speed = 1, muted = false, clock = 0, scale = 1, secTotal = 1, narrDone = true, narrDeadline = 0;
+  let raf = 0, lastTs = 0, audio = null, audioUrl = null, utter = null, watchdog = 0, dead = false;
+  const cv = h('canvas', { class: 'wb-canvas', 'aria-label': lesson.title });
+  const chip = h('div', { class: 'wb-chip' });
+  const stage = h('div', { class: 'wb-stage' }, cv, chip);
+  const progFill = h('i');
+  const prog = h('div', { class: 'wb-progress' }, progFill);
+  const playBtn = h('button', { class: 'btn', type: 'button', onclick: () => togglePlay() });
+  const secLabel = h('span', { class: 'small muted' });
+  const speedSel = h('select', { class: 'wb-speed', 'aria-label': t('wb_speed'), onchange: (e) => { speed = Number(e.target.value) || 1; if (audio) audio.playbackRate = speed; } },
+    [0.75, 1, 1.25, 1.5].map((s) => h('option', { value: s, selected: s === 1 }, s + '×')));
+  const muteBtn = h('button', { class: 'btn ghost small', type: 'button', onclick: () => { muted = !muted; stopNarration(); narrDone = muted ? false : narrDone; if (muted) { narrDeadline = performance.now() + estNarrationMs(lesson.sections[secIdx].narration) / speed; } paintControls(); } });
+  const controls = h('div', { class: 'wb-controls' },
+    playBtn,
+    h('button', { class: 'btn ghost small', type: 'button', title: t('wb_prev_section'), onclick: () => gotoSection(secIdx - 1), html: icon(getLang() === 'ar' ? 'chevR' : 'chevL') }),
+    h('button', { class: 'btn ghost small', type: 'button', title: t('wb_replay_section'), onclick: () => startSection(secIdx, true), html: icon('reset') }),
+    h('button', { class: 'btn ghost small', type: 'button', title: t('wb_next_section'), onclick: () => gotoSection(secIdx + 1), html: icon(getLang() === 'ar' ? 'chevL' : 'chevR') }),
+    speedSel, muteBtn, secLabel,
+    h('span', { class: 'grow' }),
+    h('button', { class: 'btn secondary small', type: 'button', onclick: () => showQuiz(), html: icon('exam') + `<span>${t('wb_quiz')}</span>` }),
+    h('button', { class: 'btn ghost small', type: 'button', onclick: () => printDoc(lesson.title, lessonExportHtml(lesson)), html: icon('download') + `<span>${t('wb_export_pdf')}</span>` }),
+    h('button', { class: 'btn ghost small', type: 'button', onclick: () => docDownload(lesson.title, lesson.title, lessonExportHtml(lesson)), html: icon('file') + `<span>${t('wb_export_doc')}</span>` }));
+  const transcript = h('div', { class: 'wb-transcript' });
+  const quizHost = h('div', { class: 'wb-quiz' });
+  root.append(pageHead(lesson.title, t('wb_sections_n', { n: lesson.sections.length }) + ' · ' + t('wb_questions_n', { n: lesson.quiz.length }),
+    h('button', { class: 'btn ghost', onclick: () => onBack(), html: icon('back') + `<span>${t('back')}</span>` })),
+    stage, prog, controls, h('h3', { class: 'wb-h3' }, t('wb_transcript')), transcript, quizHost);
+
+  const ctx = setupCanvas(cv);
+  function paintTranscript() {
+    transcript.textContent = '';
+    lesson.sections.forEach((s, i) => {
+      transcript.append(h('div', { class: 'wb-tr-item' + (i === secIdx ? ' on' : ''), onclick: () => startSection(i, true) },
+        h('div', { class: 'row' }, h('b', { class: 'grow' }, `${i + 1}. ${s.title}`),
+          h('button', { class: 'btn small icon ghost', title: t('wb_replay_section'), onclick: (e) => { e.stopPropagation(); startSection(i, true); }, html: icon('play') })),
+        h('p', { class: 'small' }, s.narration)));
+    });
+  }
+  function paintControls() {
+    playBtn.innerHTML = icon(playing ? 'pause' : 'play') + `<span>${playing ? t('wb_pause') : t('wb_play')}</span>`;
+    muteBtn.innerHTML = icon(muted ? 'x' : 'audiolec') + `<span>${muted ? t('wb_unmute') : t('wb_mute')}</span>`;
+    secLabel.textContent = t('wb_section_n', { i: secIdx + 1, n: lesson.sections.length }) + ' — ' + lesson.sections[secIdx].title;
+    chip.textContent = lesson.sections[secIdx].title;
+    const total = lesson.sections.reduce((a, s) => a + s.steps.reduce((x, st) => x + st.dur, 0), 0);
+    const doneMs = lesson.sections.slice(0, secIdx).reduce((a, s) => a + s.steps.reduce((x, st) => x + st.dur, 0), 0) + Math.min(clock / scale, secTotal / scale);
+    progFill.style.width = Math.min(100, Math.round(100 * doneMs / Math.max(1, total))) + '%';
+  }
+  function stopNarration() {
+    clearTimeout(watchdog);
+    if (audio) { try { audio.pause(); } catch (e) { /* ignore */ } audio = null; }
+    if (audioUrl) { URL.revokeObjectURL(audioUrl); audioUrl = null; }
+    try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) { /* ignore */ }
+    utter = null;
+  }
+  function narrationFinished() { narrDone = true; }
+  async function startNarration(text) {
+    narrDone = false;
+    const est = estNarrationMs(text);
+    narrDeadline = performance.now() + est / speed;
+    watchdog = setTimeout(narrationFinished, est / speed * 1.8 + 5000);
+    if (muted || !text) { if (!text) narrDone = true; return; }
+    const url = await geminiTtsUrl(text).catch(() => null);
+    if (dead) return;
+    if (url && playing) {
+      audioUrl = url; audio = new Audio(url); audio.playbackRate = speed;
+      audio.onended = narrationFinished; audio.onerror = narrationFinished;
+      audio.onloadedmetadata = () => { if (audio && audio.duration) { scale = Math.min(2.5, Math.max(1, (audio.duration * 1000) / secTotal)); secTotal = secTotal * scale; } };
+      audio.play().catch(narrationFinished); return;
+    }
+    if ('speechSynthesis' in window) {
+      try {
+        utter = new SpeechSynthesisUtterance(text);
+        utter.lang = getLang() === 'ar' ? 'ar-SA' : 'en-US'; utter.rate = speed;
+        utter.onend = narrationFinished; utter.onerror = narrationFinished;
+        speechSynthesis.speak(utter); return;
+      } catch (e) { /* timed fallback below */ }
+    }
+    // timed fallback: narrDeadline drives completion
+  }
+  function startSection(i, autoplay) {
+    secIdx = Math.min(lesson.sections.length - 1, Math.max(0, i));
+    stopNarration(); clock = 0; scale = 1;
+    secTotal = lesson.sections[secIdx].steps.reduce((a, s) => a + s.dur, 0);
+    drawSection(ctx, lesson.sections[secIdx], 0, 1);
+    paintTranscript(); paintControls();
+    if (autoplay) { playing = true; paintControls(); startNarration(lesson.sections[secIdx].narration); }
+  }
+  function gotoSection(i) { if (i < 0 || i >= lesson.sections.length) return; startSection(i, playing); }
+  function togglePlay() {
+    if (playing) {
+      playing = false;
+      if (audio) { try { audio.pause(); } catch (e) { /* ignore */ } }
+      try { if ('speechSynthesis' in window) speechSynthesis.pause(); } catch (e) { /* ignore */ }
+    } else {
+      playing = true;
+      if (audio) audio.play().catch(() => {});
+      else if (utter) { try { speechSynthesis.resume(); } catch (e) { /* ignore */ } }
+      else if (clock === 0) startNarration(lesson.sections[secIdx].narration);
+      else if (!narrDone) { narrDeadline = performance.now() + Math.max(1200, estNarrationMs(lesson.sections[secIdx].narration) / speed * (1 - clock / Math.max(1, secTotal))); }
+    }
+    paintControls();
+  }
+  function frame(ts) {
+    if (dead) return;
+    const dt = lastTs ? Math.min(80, ts - lastTs) : 16; lastTs = ts;
+    if (playing) {
+      clock += dt * speed;
+      if (!narrDone && !audio && !utter && performance.now() >= narrDeadline) narrationFinished();
+      drawSection(ctx, lesson.sections[secIdx], Math.min(clock, secTotal), scale);
+      paintControls();
+      if (clock >= secTotal && narrDone) {
+        if (secIdx < lesson.sections.length - 1) startSection(secIdx + 1, true);
+        else { playing = false; paintControls(); showQuiz(); }
+      }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  function showQuiz() {
+    stopNarration(); playing = false; paintControls();
+    quizHost.textContent = '';
+    if (!lesson.quiz.length) { quizHost.append(h('div', { class: 'banner warn' }, t('wb_no_quiz'))); return; }
+    const picks = new Array(lesson.quiz.length).fill(-1);
+    const box = h('div', { class: 'card' }, h('h3', null, t('wb_quiz_title')));
+    lesson.quiz.forEach((q, qi) => {
+      const opts = h('div', { class: 'wb-opts' });
+      q.options.forEach((o, oi) => {
+        const b = h('button', { class: 'wb-opt', type: 'button', onclick: () => { picks[qi] = oi; opts.querySelectorAll('.wb-opt').forEach((x, xi) => x.classList.toggle('sel', xi === oi)); } }, o);
+        opts.append(b);
+      });
+      box.append(h('div', { class: 'wb-q' }, h('p', { class: 'bold' }, `${qi + 1}. ${q.q}`), opts, h('p', { class: 'wb-explain small muted', hidden: true })));
+    });
+    const result = h('div');
+    box.append(h('button', { class: 'btn', type: 'button', onclick: async () => {
+      let score = 0;
+      box.querySelectorAll('.wb-q').forEach((qEl, qi) => {
+        const q = lesson.quiz[qi]; const ok = picks[qi] === q.answer; if (ok) score++;
+        qEl.querySelectorAll('.wb-opt').forEach((x, xi) => { x.classList.toggle('ok', xi === q.answer); x.classList.toggle('bad', xi === picks[qi] && !ok); x.disabled = true; });
+        const ex = qEl.querySelector('.wb-explain'); ex.hidden = false; ex.textContent = (ok ? '✔ ' : '✖ ') + (q.explain || '');
+      });
+      result.textContent = '';
+      result.append(h('div', { class: 'banner ok' }, t('wb_your_score', { s: score, n: lesson.quiz.length })));
+      await saveResult({ ts: Date.now(), lessonId: rec.id, title: lesson.title, score, total: lesson.quiz.length });
+      toast(t('saved'), 'ok');
+    } }, t('wb_check')), result);
+    quizHost.append(box);
+    quizHost.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  startSection(0, true);
+  raf = requestAnimationFrame(frame);
+  return () => { dead = true; cancelAnimationFrame(raf); stopNarration(); };
+}
+
+// ---------- generation ----------
+async function docSourceText(d, statusEl) {
+  let text = d.textCache || '';
+  if (!text.trim() && d.kind === 'pdf') {
+    if (statusEl) statusEl.textContent = t('wb_reading_doc');
+    const blob = await repo.getBlob(d.blobId); if (!blob) throw new Error(t('wb_doc_missing'));
+    text = await AI.extractPdfText(blob, 400000, { markers: true });
+    if (text.trim() && text.length <= 400000) await db.update('documents', d.id, { textCache: text }).catch(() => {});
+  }
+  if (!text.trim()) throw new Error(t('wb_doc_notext'));
+  return text.slice(0, 30000);
+}
+async function generateLesson(sourceText, focus, statusEl) {
+  const lang = getLang();
+  const prompt = buildLessonPrompt(sourceText, lang, focus);
+  if (typeof window !== 'undefined' && window.__WB_STUB) return parseLesson(window.__WB_STUB);
+  const prov = AI.getProvider();
+  const raw = await AI.callModel({
+    provider: prov, apiKey: AI.getKey(prov), model: AI.getModel(prov), prompt,
+    system: 'You are an expert medical teacher. Output ONLY valid JSON matching the requested schema. Never add commentary.',
+    maxTokens: 9000, onStatus: (m) => { if (statusEl) statusEl.textContent = m; }
+  });
+  return parseLesson(raw);
+}
+function keyMissing() {
+  const prov = AI.getProvider(); const p = AI.PROVIDERS[prov];
+  return !(p && p.noKey) && !String(AI.getKey(prov) || '').trim();
+}
+
+// ---------- home ----------
+async function render(root, { params }) {
+  const body = h('div'); root.append(body);
+  let cleanup = null;
+  async function home() {
+    if (cleanup) { try { cleanup(); } catch (e) { /* ignore */ } cleanup = null; }
+    body.textContent = '';
+    const [docs, decks, lessons] = await Promise.all([db.getAll('documents'), db.getAll('decks'), loadLessons()]);
+    body.append(pageHead(t('nav_wblesson'), t('wb_sub')));
+    if (keyMissing()) body.append(h('div', { class: 'banner warn row wrap' }, h('span', { class: 'grow' }, t('wb_no_key')),
+      h('button', { class: 'btn small', onclick: () => go('settings') }, t('wb_go_settings'))));
+    // create card
+    let srcTab = params.doc ? 'doc' : 'topic';
+    const topicIn = h('input', { type: 'text', placeholder: t('wb_topic_ph') });
+    const focusIn = h('input', { type: 'text', placeholder: t('wb_focus_ph') });
+    const docSel = h('select', null, docs.filter((d) => d.kind !== 'cover').map((d) => h('option', { value: d.id, selected: params.doc === d.id }, d.name)));
+    const status = h('p', { class: 'small muted', role: 'status' });
+    const genBtn = h('button', { class: 'btn', type: 'button', html: icon('ai') + `<span>${t('wb_generate')}</span>` });
+    const srcBody = h('div');
+    const paintSrc = () => {
+      srcBody.textContent = '';
+      if (srcTab === 'topic') srcBody.append(h('div', { class: 'field' }, h('label', null, t('wb_topic')), topicIn), h('div', { class: 'field' }, h('label', null, t('wb_focus')), focusIn));
+      else srcBody.append(h('div', { class: 'field' }, h('label', null, t('wb_doc_pick')), docSel), h('div', { class: 'field' }, h('label', null, t('wb_focus')), focusIn));
+    };
+    genBtn.addEventListener('click', async () => {
+      genBtn.disabled = true; status.textContent = t('wb_generating');
+      try {
+        let source = '', srcRef = { kind: srcTab };
+        if (srcTab === 'topic') { source = topicIn.value.trim(); if (!source) { toast(t('field_required', { f: t('wb_topic') }), 'err'); genBtn.disabled = false; status.textContent = ''; return; } source = 'Topic: ' + source; }
+        else { const d = docs.find((x) => x.id === docSel.value); if (!d) throw new Error(t('wb_doc_missing')); srcRef = { kind: 'doc', id: d.id, name: d.name }; source = await docSourceText(d, status); }
+        status.textContent = t('wb_generating');
+        const lesson = await generateLesson(source, focusIn.value.trim(), status);
+        const rec = { id: db.uid('wb'), title: lesson.title, created: Date.now(), source: srcRef, lesson };
+        await saveLesson(rec);
+        openLesson(rec);
+      } catch (e) { console.error(e); status.textContent = ''; toast((e && e.message) || t('wb_gen_failed'), 'err'); genBtn.disabled = false; }
+    });
+    body.append(h('div', { class: 'card' }, h('h3', null, t('wb_new')),
+      tabs([{ id: 'topic', label: t('wb_topic') }, { id: 'doc', label: t('wb_from_doc') }], srcTab, (v) => { srcTab = v; paintSrc(); }),
+      srcBody, h('div', { class: 'row wrap' }, genBtn, status)));
+    paintSrc();
+    // demo + saved
+    const list = h('div', { class: 'grid cols-2' });
+    list.append(h('div', { class: 'card click', onclick: () => openLesson({ id: 'demo', title: DEMO_LESSON.title, created: 0, source: { kind: 'demo' }, lesson: DEMO_LESSON }) },
+      h('b', null, '▶ ' + t('wb_demo')), h('p', { class: 'small muted' }, DEMO_LESSON.title + ' · ' + t('wb_sections_n', { n: DEMO_LESSON.sections.length }))));
+    lessons.forEach((rec) => {
+      list.append(h('div', { class: 'card click', onclick: () => openLesson(rec) },
+        h('div', { class: 'row' }, h('b', { class: 'grow ellipsis' }, rec.title),
+          h('button', { class: 'btn small icon ghost', title: t('delete'), onclick: async (e) => { e.stopPropagation(); if (await confirmDialog(t('wb_delete_confirm', { name: rec.title }))) { await db.kvSet('stats', LESSONS_KEY, (await loadLessons()).filter((x) => x.id !== rec.id)); toast(t('deleted')); home(); } }, html: icon('trash') })),
+        h('p', { class: 'small muted' }, t('wb_sections_n', { n: rec.lesson.sections.length }) + ' · ' + new Date(rec.created).toLocaleDateString(getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US'))));
+    });
+    body.append(h('h3', { class: 'wb-h3' }, t('wb_saved')), lessons.length ? list : h('div', null, list, emptyState(t('wb_no_saved'), 'board')));
+    // flashcards export
+    const deckSel = h('select', null, decks.map((d) => h('option', { value: d.id }, d.name)));
+    const expCards = async (kind) => {
+      const deck = decks.find((d) => d.id === deckSel.value); if (!deck) { toast(t('wb_no_decks'), 'err'); return; }
+      const cards = (await db.getAll('cards')).filter((c) => c.deckId === deck.id && !c.suspended);
+      if (!cards.length) { toast(t('wb_no_cards'), 'err'); return; }
+      const html = cardsExportHtml(deck.name, cards);
+      if (kind === 'print') printDoc(deck.name, html); else docDownload(deck.name, deck.name, html);
+    };
+    body.append(h('div', { class: 'card' }, h('h3', null, t('wb_export_cards')),
+      h('div', { class: 'field' }, h('label', null, t('wb_pick_deck')), deckSel),
+      h('div', { class: 'row wrap' },
+        h('button', { class: 'btn secondary', type: 'button', onclick: () => expCards('print'), html: icon('download') + `<span>${t('wb_export_pdf')}</span>` }),
+        h('button', { class: 'btn ghost', type: 'button', onclick: () => expCards('doc'), html: icon('file') + `<span>${t('wb_export_doc')}</span>` }))));
+  }
+  function openLesson(rec) {
+    body.textContent = '';
+    cleanup = playerView(body, rec, home);
+  }
+  if (params.demo) openLesson({ id: 'demo', title: DEMO_LESSON.title, created: 0, source: { kind: 'demo' }, lesson: DEMO_LESSON });
+  else if (params.lesson) { const rec = (await loadLessons()).find((x) => x.id === params.lesson); if (rec) openLesson(rec); else await home(); }
+  else await home();
+  return () => { if (cleanup) { try { cleanup(); } catch (e) { /* ignore */ } } };
+}
+};
+
 __d['js/router.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'routeNames',{enumerable:true,get:()=>routeNames});
 Object.defineProperty(exports,'setNavListener',{enumerable:true,get:()=>setNavListener});
@@ -12176,7 +12888,7 @@ let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.132'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.133'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 const ROUTES = {
@@ -12200,7 +12912,8 @@ const ROUTES = {
   social:    () => Promise.resolve().then(() => __r('js/features/social/social.js')),
   videotr:   () => loadVideotr().then(() => __r('js/features/videotr/videotr.js')),
   audiolec:  () => loadAudiolec().then(() => __r('js/features/audiolec/audiolec.js')),
-  whiteboard: () => loadWhiteboard().then(() => __r('js/features/whiteboard/whiteboard.js'))
+  whiteboard: () => loadWhiteboard().then(() => __r('js/features/whiteboard/whiteboard.js')),
+  wblesson:  () => Promise.resolve().then(() => __r('js/features/wblesson/wblesson.js'))
 };
 const routeNames = Object.keys(ROUTES);
 
@@ -13647,7 +14360,7 @@ Object.defineProperty(exports,'parseBackup',{enumerable:true,get:()=>parseBackup
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.124';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.133';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'prefs', 'stats'],
   notes: ['notes'],
@@ -14687,6 +15400,7 @@ Object.defineProperty(exports,'iconNames',{enumerable:true,get:()=>iconNames});
 const P = {
   audiolec: 'M4 15v-3a8 8 0 0 1 16 0v3M4 15h3v5H4zM17 15h3v5h-3z',
   board: 'M3 4h18v12H3zM8 20l4-4 4 4M7 9l3 3 3-4 4 5',
+  wbplay: 'M3 4h18v12H3zM10 7.5l5 2.5-5 2.5zM8 20l4-4 4 4',
   mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM19 11a7 7 0 0 1-14 0M12 18v3',
   videotr: 'M3 6h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3zM17 10l4-2v8l-4-2M7 10h6M7 14h4',
   home: 'M3 11l9-8 9 8M5 10v10h14V10M10 20v-6h4v6',
@@ -15521,7 +16235,7 @@ __d['js/services/strings-ar.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'AR',{enumerable:true,get:()=>AR});
 // Arabic strings (RTL). Keys must match strings-en.js (checked by tests/test-i18n.mjs).
 const AR = {
-tagline: 'تطبيق تنظيم الدراسة الجامعية', nav_home: 'الرئيسية', nav_social: 'APEX SOCIAL', nav_videotr: 'مشغل الفيديو', nav_audiolec: 'الشرح الصوتي', nav_whiteboard: 'السبورة الذكية', nav_library: 'مكتبة الملفات', nav_flashcards: 'بطاقات المراجعة', nav_planner: 'خطة الدراسة والمهام', nav_stats: 'الإحصائيات',
+tagline: 'تطبيق تنظيم الدراسة الجامعية', nav_home: 'الرئيسية', nav_social: 'APEX SOCIAL', nav_videotr: 'مشغل الفيديو', nav_audiolec: 'الشرح الصوتي', nav_whiteboard: 'السبورة الذكية', nav_wblesson: 'درس السبورة',  wb_sub: 'دروس سبورة مشروحة بالصوت من كتبك أو أي موضوع', wb_new: 'إنشاء درس سبورة', wb_topic: 'موضوع', wb_topic_ph: 'مثال: فسيولوجيا القلب، أو التهاب الزائدة...', wb_focus: 'تركيز إضافي (اختياري)', wb_focus_ph: 'مثال: ركّز على الفروق والجداول', wb_from_doc: 'من المكتبة', wb_doc_pick: 'اختر مستندًا من المكتبة', wb_generate: 'توليد الدرس', wb_generating: 'جاري توليد الدرس…', wb_demo: 'الدرس التجريبي', wb_demo_title: 'درس سبورة', wb_saved: 'دروسي المحفوظة', wb_no_saved: 'لا توجد دروس محفوظة بعد. ولّد درسًا أو جرّب الدرس التجريبي.', wb_sections_n: '{n} أقسام', wb_questions_n: '{n} أسئلة', wb_play: 'تشغيل', wb_pause: 'إيقاف مؤقت', wb_replay_section: 'إعادة القسم', wb_prev_section: 'القسم السابق', wb_next_section: 'القسم التالي', wb_speed: 'سرعة التشغيل', wb_mute: 'كتم الصوت', wb_unmute: 'تشغيل الصوت', wb_section_n: 'القسم {i} من {n}', wb_transcript: 'نص الدرس', wb_quiz: 'الاختبار', wb_quiz_title: 'اختبار قصير', wb_check: 'تحقق من الإجابات', wb_your_score: 'نتيجتك: {s} من {n}', wb_no_quiz: 'هذا الدرس بلا أسئلة.', wb_no_key: 'توليد الدروس يحتاج مفتاح ذكاء اصطناعي. الدرس التجريبي يعمل بدون مفتاح.', wb_go_settings: 'إعدادات الذكاء الاصطناعي', wb_gen_failed: 'تعذّر توليد الدرس. جرّب مرة أخرى.', wb_reading_doc: 'جاري قراءة المستند…', wb_doc_missing: 'المستند غير موجود أو ملفه مفقود.', wb_doc_notext: 'لا يوجد نص قابل للقراءة في هذا المستند.', wb_export_pdf: 'طباعة / PDF', wb_export_doc: 'Word', wb_export_cards: 'تصدير بطاقات المراجعة', wb_pick_deck: 'اختر المجموعة', wb_no_decks: 'لا توجد مجموعات بطاقات بعد.', wb_no_cards: 'هذه المجموعة فارغة.', wb_cards_n: '{n} بطاقة', wb_card_front: 'الوجه', wb_card_back: 'الظهر', wb_board_labels: 'عناوين السبورة', wb_answer_key: 'مفتاح الإجابات', wb_delete_confirm: 'حذف الدرس «{name}»؟', exam_plan: 'خطة الامتحانات', exam_add: 'إضافة امتحان', exam_title: 'عنوان الامتحان', exam_date: 'تاريخ الامتحان', exam_none: 'لا توجد امتحانات قادمة. أضف امتحانًا لبناء خطتك اليومية.', exam_days_left: 'بعد {n} يوم', exam_today_word: 'اليوم!', exam_soon: 'امتحان قريب: {name} — {when}', exam_delete_confirm: 'حذف الامتحان «{name}»؟', plan_for: 'الخطة اليومية لـ {name}', plan_due_cards: '{n} بطاقة مستحقة', plan_new_cards: '{n} بطاقة جديدة', plan_weak_topic: 'نقطة ضعف: {name}', plan_minutes: '≈ {n} دقيقة', plan_make_tasks: 'حوّل خطة اليوم إلى مهام', plan_tasks_made: 'أُضيفت مهام اليوم إلى خطتك', plan_review_task: 'مراجعة البطاقات المستحقة ({n})', plan_weak_task: 'مراجعة نقطة ضعف: {name}', plan_rest: 'يوم خفيف — راجع الأساسيات فقط', xp_title: 'نقاط الخبرة XP', xp_today: 'اليوم: {n} XP', xp_week: 'هذا الأسبوع: {n} XP', xp_prev_week: 'الأسبوع الماضي: {n} XP', xp_streak: 'سلسلة أيام الدراسة: {n}', xp_how: 'XP = دقائق الدراسة + المراجعات×3 + الإجابات الصحيحة×2', weak_title: 'نقاط تحتاج مراجعة', weak_none: 'لا توجد نقاط ضعف مقاسة بعد — أكمل مراجعات وامتحانات لتظهر هنا.', weak_due_n: '{n} بطاقة مستحقة للمراجعة الآن', weak_remind_btn: 'فعّل تذكير نقاط الضعف', weak_remind_on: 'التذكير مفعّل', weak_remind_denied: 'لم يُسمح بالإشعارات في المتصفح', weak_review_now: 'راجع الآن',  nav_library: 'مكتبة الملفات', nav_flashcards: 'بطاقات المراجعة', nav_planner: 'خطة الدراسة والمهام', nav_stats: 'الإحصائيات',
 nav_pomodoro: 'مؤقت التركيز', nav_exams: 'الامتحانات', nav_notes: 'الملاحظات', nav_lectures: 'تسجيل المحاضرات', nav_ai: 'مساعد الذكاء الاصطناعي', nav_settings: 'الإعدادات', nav_backup: 'النسخ الاحتياطي', nav_more: 'باقي الأقسام',
 close: 'إغلاق', cancel: 'إلغاء', save: 'حفظ', save_and_new: 'حفظ وإضافة أخرى', delete: 'حذف', edit: 'تعديل', rename: 'إعادة تسمية', move: 'نقل', open: 'فتح', back: 'رجوع', next: 'التالي', previous: 'السابق', confirm: 'تأكيد', none: 'بدون', saved: 'تم الحفظ', deleted: 'تم الحذف', export: 'تصدير', more: 'المزيد', today: 'اليوم', min: 'د', true: 'صح', false: 'خطأ', correct: 'صحيح', wrong: 'خطأ', partial: 'جزئي', name: 'الاسم', title: 'العنوان', date: 'التاريخ', type: 'النوع', size: 'الحجم', subject: 'المادة', subjects: 'المواد', folder: 'المجلد', deck: 'المجموعة', decks: 'المجموعات', tags: 'الوسوم', tags_ph: 'وسوم مفصولة بمسافة', untitled: 'بدون عنوان', favorite: 'مفضلة', unfavorite: 'إزالة من المفضلة', favorites: 'المفضلة', recent: 'الأخيرة', field_required: '{f} مطلوب', invalid_value: 'قيمة غير صالحة', please_wait: 'يرجى الانتظار…', not_found: 'غير موجود', total: 'الإجمالي', overdue: 'متأخر', completed: 'مكتمل', planned: 'المخطط', priority: 'الأولوية', duration_min: 'المدة (دقيقة)', start_time: 'وقت البدء', end_time: 'وقت الانتهاء', end_after_start: 'يجب أن يكون وقت الانتهاء بعد وقت البدء', progress_note: 'ملاحظة',
 welcome_title: 'أهلاً بك في APEX 27', your_name: 'اسمك', language: 'اللغة', get_started: 'ابدأ', theme: 'المظهر', light: 'فاتح', dark: 'داكن', week_starts: 'يبدأ الأسبوع يوم', day_sat: 'السبت', day_sun: 'الأحد', day_mon: 'الاثنين', works_offline: 'يعمل بدون إنترنت', version: 'الإصدار', db_version: 'إصدار قاعدة البيانات', platform: 'المنصة', about: 'حول التطبيق', settings_sub: 'التفضيلات والأهداف والإشعارات والبيانات',
@@ -15608,7 +16322,7 @@ __d['js/services/strings-en.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'EN',{enumerable:true,get:()=>EN});
 // English strings. Keep keys in sync with strings-ar.js (checked by tests/test-i18n.mjs).
 const EN = {
-tagline: 'University Study Organizer', nav_home: 'Home', nav_social: 'APEX SOCIAL', nav_videotr: 'Video Player', nav_audiolec: 'Audio Lectures', nav_whiteboard: 'Smart Whiteboard', nav_library: 'Library', nav_flashcards: 'Flashcards', nav_planner: 'Study Plan & Tasks', nav_stats: 'Statistics',
+tagline: 'University Study Organizer', nav_home: 'Home', nav_social: 'APEX SOCIAL', nav_videotr: 'Video Player', nav_audiolec: 'Audio Lectures', nav_whiteboard: 'Smart Whiteboard', nav_wblesson: 'Whiteboard Lesson',  wb_sub: 'Narrated whiteboard lessons from your books or any topic', wb_new: 'Create a whiteboard lesson', wb_topic: 'Topic', wb_topic_ph: 'e.g. Heart physiology, or appendicitis...', wb_focus: 'Extra focus (optional)', wb_focus_ph: 'e.g. Focus on differences and tables', wb_from_doc: 'From library', wb_doc_pick: 'Pick a document from the library', wb_generate: 'Generate lesson', wb_generating: 'Generating lesson…', wb_demo: 'Demo lesson', wb_demo_title: 'Whiteboard lesson', wb_saved: 'My saved lessons', wb_no_saved: 'No saved lessons yet. Generate one or try the demo.', wb_sections_n: '{n} sections', wb_questions_n: '{n} questions', wb_play: 'Play', wb_pause: 'Pause', wb_replay_section: 'Replay section', wb_prev_section: 'Previous section', wb_next_section: 'Next section', wb_speed: 'Playback speed', wb_mute: 'Mute', wb_unmute: 'Unmute', wb_section_n: 'Section {i} of {n}', wb_transcript: 'Lesson transcript', wb_quiz: 'Quiz', wb_quiz_title: 'Mini quiz', wb_check: 'Check answers', wb_your_score: 'Your score: {s} of {n}', wb_no_quiz: 'This lesson has no questions.', wb_no_key: 'Generating lessons needs an AI key. The demo lesson works without one.', wb_go_settings: 'AI settings', wb_gen_failed: 'Could not generate the lesson. Try again.', wb_reading_doc: 'Reading document…', wb_doc_missing: 'Document or its file is missing.', wb_doc_notext: 'No readable text in this document.', wb_export_pdf: 'Print / PDF', wb_export_doc: 'Word', wb_export_cards: 'Export flashcards', wb_pick_deck: 'Pick a deck', wb_no_decks: 'No flashcard decks yet.', wb_no_cards: 'This deck is empty.', wb_cards_n: '{n} cards', wb_card_front: 'Front', wb_card_back: 'Back', wb_board_labels: 'Board labels', wb_answer_key: 'Answer key', wb_delete_confirm: 'Delete lesson "{name}"?', exam_plan: 'Exam plan', exam_add: 'Add exam', exam_title: 'Exam title', exam_date: 'Exam date', exam_none: 'No upcoming exams. Add one to build your daily plan.', exam_days_left: 'in {n} days', exam_today_word: 'Today!', exam_soon: 'Upcoming exam: {name} — {when}', exam_delete_confirm: 'Delete exam "{name}"?', plan_for: 'Daily plan for {name}', plan_due_cards: '{n} due cards', plan_new_cards: '{n} new cards', plan_weak_topic: 'Weak point: {name}', plan_minutes: '≈ {n} min', plan_make_tasks: "Turn today's plan into tasks", plan_tasks_made: "Today's tasks added to your planner", plan_review_task: 'Review due cards ({n})', plan_weak_task: 'Review weak point: {name}', plan_rest: 'Light day — basics only', xp_title: 'XP points', xp_today: 'Today: {n} XP', xp_week: 'This week: {n} XP', xp_prev_week: 'Last week: {n} XP', xp_streak: 'Study streak: {n}', xp_how: 'XP = study minutes + reviews×3 + correct answers×2', weak_title: 'Points needing review', weak_none: 'No measured weak points yet — finish reviews and exams to see them here.', weak_due_n: '{n} cards due for review now', weak_remind_btn: 'Enable weak-point reminder', weak_remind_on: 'Reminder on', weak_remind_denied: 'Notifications not allowed in the browser', weak_review_now: 'Review now',  nav_library: 'Library', nav_flashcards: 'Flashcards', nav_planner: 'Study Plan & Tasks', nav_stats: 'Statistics',
 nav_pomodoro: 'Focus Timer', nav_exams: 'Exams', nav_notes: 'Notes', nav_lectures: 'Lecture Recorder', nav_ai: 'AI Assistant', nav_settings: 'Settings', nav_backup: 'Backup & Restore', nav_more: 'More sections',
 close: 'Close', cancel: 'Cancel', save: 'Save', save_and_new: 'Save & add another', delete: 'Delete', edit: 'Edit', rename: 'Rename', move: 'Move', open: 'Open', back: 'Back', next: 'Next', previous: 'Previous', confirm: 'Confirm', none: 'None', saved: 'Saved', deleted: 'Deleted', export: 'Export', more: 'More', today: 'Today', min: 'min', true: 'True', false: 'False', correct: 'Correct', wrong: 'Wrong', partial: 'Partial', name: 'Name', title: 'Title', date: 'Date', type: 'Type', size: 'Size', subject: 'Subject', subjects: 'Subjects', folder: 'Folder', deck: 'Deck', decks: 'Decks', tags: 'Tags', tags_ph: 'Space-separated tags', untitled: 'Untitled', favorite: 'Favorite', unfavorite: 'Remove favorite', favorites: 'Favorites', recent: 'Recent', field: 'Field', field_name: 'Field name', field_value: 'Value', field_required: '{f} is required', invalid_value: 'Invalid value', please_wait: 'Please wait…', not_found: 'Not found', total: 'Total', overdue: 'Overdue', completed: 'Completed', planned: 'Planned', priority: 'Priority', duration_min: 'Duration (min)', start_time: 'Start time', end_time: 'End time', end_after_start: 'End time must be after start time', progress_note: 'Note', 
 welcome_title: 'Welcome to APEX 27', your_name: 'Your name', language: 'Language', get_started: 'Get started', theme: 'Theme', light: 'Light', dark: 'Dark', week_starts: 'Week starts on', day_sat: 'Saturday', day_sun: 'Sunday', day_mon: 'Monday', works_offline: 'Works offline', version: 'Version', db_version: 'Database version', platform: 'Platform', about: 'About', settings_sub: 'Preferences, goals, notifications and data', 
@@ -17387,7 +18101,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 
   /* ---------- worlds ---------- */
   var WORLDS = [
-    { id: 'city', ar: 'المدينة الطبية', en: 'Medical City', sky: ['#0b1d4a', '#2b5fb0', '#9fd4ff'], fog: '#6aa5e6', ground: '#17224a', groundB: '#1e2d63', neon: '#22d3ee', accent: '#fb7185', light: [0.45, 0.8, 0.35], ambient: 0.55, glow: 1.0 },
+    { id: 'city', ar: 'المدينة الطبية', en: 'Medical City', sky: ['#2f7fe0', '#7ec3ff', '#dff4ff'], fog: '#bfe3ff', ground: '#565b63', groundB: '#62676f', neon: '#ffd23f', accent: '#ff5a3c', light: [0.45, 0.85, 0.35], ambient: 0.85, glow: 0.55 },
     { id: 'lab', ar: 'مختبر العلوم', en: 'Science Laboratory', sky: ['#052e2b', '#0f766e', '#5eead4'], fog: '#2dd4bf', ground: '#0b2f33', groundB: '#10404a', neon: '#a3e635', accent: '#38bdf8', light: [0.3, 0.9, 0.3], ambient: 0.6, glow: 1.1 },
     { id: 'campus', ar: 'الحرم الجامعي', en: 'University Campus', sky: ['#7c2d12', '#f97316', '#fde68a'], fog: '#f0a35a', ground: '#3a2a2e', groundB: '#4a3438', neon: '#fbbf24', accent: '#a78bfa', light: [-0.5, 0.55, 0.4], ambient: 0.62, glow: 0.8 },
     { id: 'hospital', ar: 'منطقة المستشفيات', en: 'Hospital District', sky: ['#0c4a6e', '#38bdf8', '#e0f2fe'], fog: '#a9d8f0', ground: '#27374d', groundB: '#31445f', neon: '#f87171', accent: '#34d399', light: [0.2, 0.95, 0.2], ambient: 0.7, glow: 0.9 },
@@ -18449,7 +19163,9 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 
   /* ---------- obstacle models (game-space z is forward distance; object centre o.z, length o.len) ---------- */
   var OBS = {};
-  OBS[T_TRAIN] = { hw: 1.12, y0: 0, y1: 3.4, lenMin: 9, lenMax: 15, beat: 'lane' };
+  OBS[T_TRAIN] = { hw: 1.12, y0: 0, y1: 3.05, lenMin: 9, lenMax: 15, beat: 'lane' };
+  var ROOF_Y = 3.0, RAMP_LEN = 4.5;
+  var TRAIN_LIVERIES = [[0.85, 0.16, 0.18], [0.05, 0.55, 0.62], [0.95, 0.5, 0.1], [0.15, 0.35, 0.85], [0.45, 0.2, 0.75]];   // train roof height / ramp length (jump apex ~3.28, ramp makes roofs reachable)
   OBS[T_BARRIER] = { hw: 1.2, y0: 0, y1: 1.05, lenMin: 0.9, lenMax: 0.9, beat: 'jump' };
   OBS[T_CRATE] = { hw: 0.8, y0: 0, y1: 1.5, lenMin: 1.5, lenMax: 1.5, beat: 'jump' };
   OBS[T_ENERGY] = { hw: 1.25, y0: 1.2, y1: 2.5, lenMin: 0.7, lenMax: 0.7, beat: 'slide' };
@@ -18468,29 +19184,50 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       return;
     }
     switch (o.t) {
-      case T_TRAIN: {   // city vehicles: a bus or an ambulance (same hit-box as the old train)
-        var L2 = o.len, amb = Math.floor(o.phase) % 2 === 1, fz = gz + L2 / 2, blink = Math.sin(t * 9 + o.z) > 0;
-        D2(MESH.box, x, 0.55, gz, 2.2, 0.5, L2 - 0.5, [0.08, 0.09, 0.13]);                                    // chassis
-        for (var wi = 0; wi < 3; wi++) { var wz = gz - L2 / 2 + 1.6 + wi * ((L2 - 3.2) / 2); [-1, 1].forEach(function (sd) { D2(MESH.cyl, x + sd * 1.1, 0.5, wz, 1.0, 0.34, 1.0, [0.06, 0.06, 0.08], null, { rz: Math.PI / 2, spec: 0.3 }); D2(MESH.cyl, x + sd * 1.27, 0.5, wz, 0.5, 0.06, 0.5, [0.7, 0.72, 0.8], null, { rz: Math.PI / 2, spec: 0.8 }); }); }
-        if (amb) {
-          D2(MESH.box, x, 1.95, gz, 2.3, 2.9, L2, [0.97, 0.97, 1], [0.14, 0.14, 0.17], { spec: 0.6, shine: 50, env: 0.35 });
-          D2(MESH.box, x, 1.3, gz, 2.34, 0.22, L2 - 0.1, [0.9, 0.12, 0.15], [0.9, 0.1, 0.12], { unlit: true });        // red stripe
-          [-1, 1].forEach(function (sd) { D2(MESH.box, x + sd * 1.16, 2.35, gz - L2 * 0.12, 0.05, 1.5, 1.5, [1, 1, 1], [0.2, 0.2, 0.2], { tex: TEX.cross }); });   // red crosses
-          D2(MESH.box, x, 2.5, fz + 0.04, 2.0, 1.0, 0.12, [0.1, 0.2, 0.34], [0.3, 0.7, 1], { spec: 0.9 });          // windscreen
-          D2(MESH.box, x - 0.5, 3.5, fz - 0.7, 0.8, 0.22, 0.4, blink ? [1, 0.15, 0.2] : [0.3, 0.05, 0.07], blink ? [1, 0.15, 0.2] : [0.1, 0, 0], { unlit: true });
-          D2(MESH.box, x + 0.5, 3.5, fz - 0.7, 0.8, 0.22, 0.4, blink ? [0.3, 0.05, 0.07] : [0.2, 0.5, 1], blink ? [0.1, 0, 0] : [0.2, 0.5, 1], { unlit: true });
-          fxQuad(x, 3.5, fz - 0.4, 3.2, 1.6, blink ? 1 : 0.2, 0.2, blink ? 0.2 : 1, 0.45);
-        } else {
-          D2(MESH.box, x, 1.95, gz, 2.3, 2.9, L2, [0.93, 0.95, 1], [0.1, 0.1, 0.13], { spec: 0.6, shine: 50, env: 0.35 });
-          D2(MESH.box, x, 2.45, gz, 2.34, 1.0, L2 - 0.8, [0.12, 0.18, 0.32], [1, 0.95, 0.75], { tex: TEX.windows, emisTex: true, uv: [L2 / 3, 1, 0, 0] });   // lit windows
-          D2(MESH.box, x, 1.45, gz, 2.34, 0.2, L2 - 0.2, acc, acc, { unlit: true });                                // blue/neon stripe
-          D2(MESH.box, x, 3.5, gz, 1.8, 0.28, L2 - 1, [0.7, 0.74, 0.86]);                                            // roof unit
-          D2(MESH.box, x, 2.5, fz + 0.04, 2.0, 1.2, 0.12, [0.1, 0.2, 0.34], [0.3, 0.7, 1], { spec: 0.9 });
-          D2(MESH.box, x, 3.15, fz + 0.05, 1.4, 0.26, 0.1, [1, 0.7, 0.2], [1, 0.6, 0.1], { unlit: true });            // destination sign
+      case T_TRAIN: {   // original detailed trains: cab + carriages, moving or standing, optional ramp to the roof
+        var L2 = o.len, fz = gz + L2 / 2, sway = Math.sin(t * 2.2 + o.phase) * 0.03, xx = x + sway;
+        var liv = TRAIN_LIVERIES[Math.abs(Math.floor(o.phase * 3)) % 5], dist = o.z - pz, prox = clamp(1.5 - dist / 70, 0.25, 1.5);
+        var wa = o.vz ? S.t * o.vz * 2.4 : 0;
+        if (o.ramp) {
+          var rAng = Math.atan2(ROOF_Y, RAMP_LEN), rHyp = Math.sqrt(RAMP_LEN * RAMP_LEN + ROOF_Y * ROOF_Y), rMidZ = fz + RAMP_LEN / 2;
+          D2(MESH.box, xx, ROOF_Y / 2 - 0.1, rMidZ, 2.1, 0.18, rHyp, [0.34, 0.36, 0.42], null, { rx: rAng, spec: 0.5, env: 0.2 });
+          for (var hs2 = 0; hs2 < 3; hs2++) { var hz = fz + 0.9 + hs2 * 1.4, hy = ROOF_Y * (1 - (0.9 + hs2 * 1.4) / RAMP_LEN) + 0.06; D2(MESH.box, xx, hy, hz, 2.0, 0.07, 0.34, [1, 0.8, 0.1], [0.4, 0.3, 0.02], { rx: rAng, tex: TEX.hazard, uv: [3, 1, 0, 0] }); }
+          [-1, 1].forEach(function (sd) { D2(MESH.box, xx + sd * 1.02, ROOF_Y / 2 + 0.18, rMidZ, 0.09, 0.09, rHyp, [0.75, 0.78, 0.85], null, { rx: rAng, spec: 0.8 }); });
         }
-        D2(MESH.box, x - 0.75, 0.95, fz + 0.06, 0.4, 0.28, 0.1, [1, 1, 0.8], [1, 1, 0.8], { unlit: true });
-        D2(MESH.box, x + 0.75, 0.95, fz + 0.06, 0.4, 0.28, 0.1, [1, 1, 0.8], [1, 1, 0.8], { unlit: true });
-        fxQuad(x - 0.75, 0.95, fz + 0.3, 2.4, 2.4, 1, 0.95, 0.7, 0.55); fxQuad(x + 0.75, 0.95, fz + 0.3, 2.4, 2.4, 1, 0.95, 0.7, 0.55);
+        var nCars = clamp(Math.round(L2 / 4.2), 2, 4), carL = L2 / nCars;
+        for (var car = 0; car < nCars; car++) {
+          var cz = fz - carL * (car + 0.5);
+          D2(MESH.box, xx, 1.85, cz, 2.3, 2.0, carL - 0.25, liv, null, { spec: 0.55, shine: 50, env: 0.3, rz: sway * 0.4 });
+          D2(MESH.box, xx, 0.72, cz, 2.34, 0.5, carL - 0.2, [0.1, 0.11, 0.15], null, { spec: 0.3 });
+          D2(MESH.box, xx, 2.92, cz, 2.05, 0.16, carL - 0.4, [0.82, 0.85, 0.9], null, { spec: 0.4 });
+          D2(MESH.box, xx - 0.62, 3.06, cz, 0.55, 0.12, 1.1, [0.6, 0.63, 0.7], null, { spec: 0.3 });
+          D2(MESH.box, xx + 0.62, 3.06, cz, 0.55, 0.12, 1.1, [0.6, 0.63, 0.7], null, { spec: 0.3 });
+          D2(MESH.box, xx, 2.28, cz, 2.34, 0.62, carL - 0.7, [0.12, 0.2, 0.34], [1, 0.95, 0.75], { tex: TEX.windows, emisTex: true, uv: [carL / 2.5, 1, 0, 0], spec: 0.7 });
+          D2(MESH.box, xx, 1.38, cz, 2.34, 0.18, carL - 0.2, [0.96, 0.97, 1], null, { spec: 0.4 });
+          [-1, 1].forEach(function (sd) {
+            D2(MESH.box, xx + sd * 1.16, 1.72, cz - carL / 2 + 0.55, 0.05, 1.5, 0.72, [0.08, 0.1, 0.16], null, { spec: 0.5 });
+            D2(MESH.box, xx + sd * 1.16, 1.72, cz + carL / 2 - 0.55, 0.05, 1.5, 0.72, [0.08, 0.1, 0.16], null, { spec: 0.5 });
+          });
+          [-1, 1].forEach(function (bs) {
+            var bz2 = cz + bs * (carL / 2 - 0.85);
+            D2(MESH.box, xx, 0.42, bz2, 1.9, 0.34, 1.1, [0.07, 0.08, 0.11]);
+            [-1, 1].forEach(function (sd) {
+              D2(MESH.cyl, xx + sd * 0.95, 0.35, bz2 - 0.32, 0.72, 0.16, 0.72, [0.05, 0.05, 0.07], null, { rz: Math.PI / 2, spec: 0.4 });
+              D2(MESH.cyl, xx + sd * 0.95, 0.35, bz2 + 0.32, 0.72, 0.16, 0.72, [0.05, 0.05, 0.07], null, { rz: Math.PI / 2, spec: 0.4 });
+              D2(MESH.box, xx + sd * 1.05, 0.35, bz2 - 0.32, 0.08, 0.6, 0.1, [0.7, 0.72, 0.8], null, { rx: wa, spec: 0.7 });
+              D2(MESH.box, xx + sd * 1.05, 0.35, bz2 + 0.32, 0.08, 0.6, 0.1, [0.7, 0.72, 0.8], null, { rx: wa, spec: 0.7 });
+            });
+          });
+          if (car > 0) D2(MESH.box, xx, 1.2, cz + carL / 2, 0.5, 0.5, 0.3, [0.06, 0.06, 0.08]);
+        }
+        D2(MESH.box, xx, 2.35, fz + 0.05, 1.9, 0.85, 0.1, [0.08, 0.16, 0.3], [0.25, 0.5, 0.8], { spec: 0.9, shine: 70 });
+        D2(MESH.box, xx, 2.95, fz + 0.05, 1.3, 0.24, 0.09, [1, 0.65, 0.15], [1, 0.55, 0.08], { unlit: true });
+        D2(MESH.box, xx, 0.58, fz + 0.05, 2.3, 0.42, 0.09, [1, 1, 1], [0.1, 0.08, 0.02], { tex: TEX.hazard, uv: [3, 1, 0, 0] });
+        [-1, 1].forEach(function (sd) {
+          D2(MESH.box, xx + sd * 0.72, 1.05, fz + 0.07, 0.44, 0.3, 0.1, [1, 1, 0.82], [1, 1, 0.8], { unlit: true });
+          fxQuad(xx + sd * 0.72, 1.05, fz + 0.35, 2.4 * prox, 2.4 * prox, 1, 0.95, 0.7, 0.5 * prox);
+          D2(MESH.box, xx + sd * 0.72, 2.0, gz - L2 / 2 - 0.05, 0.3, 0.2, 0.09, [1, 0.15, 0.2], [1, 0.1, 0.15], { unlit: true });
+        });
         break;
       }
       case T_BARRIER:
@@ -19012,7 +19749,8 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       shuffle(free).slice(0, cnt).forEach(function (l) { addObs(bt === T_TRAIN ? T_PILLAR : bt, l, z); });
       if (Math.random() < 0.35) addObs(T_LOW, p, z + 3);
     } else if (kind === 'train') {
-      var tl = rnd(9, 15), lane = pickFrom(free), o = addObs(T_TRAIN, lane, z + tl / 2, { len: tl, vz: world >= 3 && Math.random() < 0.5 ? 5 : 0 });
+      var tl = rnd(9, 15), lane = pickFrom(free), o = addObs(T_TRAIN, lane, z + tl / 2, { len: tl, vz: world >= 2 && Math.random() < 0.4 ? rnd(4, 6) : 0, ramp: Math.random() < 0.55 });
+      if (o.ramp) for (var ci = 0; ci < 4; ci++) S.picks.push({ kind: 'coin', x: laneX(lane), y: ROOF_Y + 0.95, z: z + 2 + ci * 2.6, taken: false });
       len = tl + 6;
       if (Math.random() < 0.6) { var l2 = free.filter(function (l) { return l !== lane; })[0]; if (l2 !== undefined) addObs(T_BARRIER, l2, z + 2); }
     } else if (kind === 'jump') {
@@ -19147,13 +19885,28 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
     S.nextBlink -= dt; if (S.nextBlink <= 0) { S.blink = 0.14; S.nextBlink = rnd(1.8, 4); }
     S.blink = Math.max(0, S.blink - dt);
   }
+  function groundYAt(x, z) {
+    var gy = 0;
+    for (var i = 0; i < S.obs.length; i++) {
+      var o = S.obs[i]; if (o.t !== T_TRAIN || o.hit) continue;
+      if (Math.abs(x - o.x) > 1.18) continue;
+      var z0 = o.z - o.len / 2, z1 = o.z + o.len / 2;
+      if (z >= z0 && z <= z1) return ROOF_Y;
+      if (o.ramp && z >= z0 - RAMP_LEN && z < z0) gy = Math.max(gy, ROOF_Y * (z - (z0 - RAMP_LEN)) / RAMP_LEN);
+    }
+    return gy;
+  }
   function physicsY(dt) {
-    var wasAir = !S.grounded;
+    var gy = groundYAt(S.x, S.z);
+    if (S.grounded) {
+      if (gy < S.y - 0.02) { S.grounded = false; S.vy = 0; }   // ran off a roof / ramp edge: start falling
+      else S.y = gy;                                            // follow ground, ramp slope and roofs
+    }
     if (!S.grounded) {
       S.vy -= GRAV * dt; S.y += S.vy * dt;
-      if (S.y <= 0) {
-        S.y = 0; var impact = -S.vy; S.vy = 0; S.grounded = true;
-        if (impact > 6) { S.squash = clamp(impact / 40, 0.15, 0.45); sfx('land'); burst(S.x, 0.15, S.z, [0.7, 0.8, 1], 10, 3); }
+      if (S.vy <= 0 && S.y <= gy) {
+        S.y = gy; var impact = -S.vy; S.vy = 0; S.grounded = true;
+        if (impact > 6) { S.squash = clamp(impact / 40, 0.15, 0.45); sfx('land'); burst(S.x, gy + 0.15, S.z, [0.7, 0.8, 1], 10, 3); }
         if (S.wantSlide) { S.wantSlide = false; S.slideT = SLIDE_T; }
         if (S.jumpBuf > 0) { S.jumpBuf = 0; S.vy = JUMP_V; S.grounded = false; sfx('jump'); }
       }
@@ -19174,7 +19927,8 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
     for (var i = 0; i < S.obs.length; i++) {
       var o = S.obs[i];
       if (o.hit) { o.hitT += dt; continue; }
-      if (o.vz) o.z -= o.vz * dt;
+      if (o.vz) { o.z -= o.vz * dt; if (S.Q && S.Q.gate && !S.Q.gate.done) { var gl2 = S.Q.gate.z + 12; if (o.z - o.len / 2 < gl2 && o.z + o.len / 2 > S.Q.gate.z - 2) o.z = gl2 + o.len / 2; } }
+      if (o.t === T_TRAIN) { var gy2 = groundYAt(S.x, S.z); if (gy2 > 0.05 && S.y >= gy2 - 0.06) continue; }   // standing on ramp/roof: no side collision
       if (o.osc) o.x = Math.sin(S.t * 1.9 + o.phase) * LANE_W;
       if (o.z - o.len / 2 > S.z + 3 || o.z + o.len / 2 < S.z - 3) continue;
       var x0 = o.x - o.hw + 0.12, x1 = o.x + o.hw - 0.12, y0 = o.y0, y1 = o.y1 - 0.1, z0 = o.z - o.len / 2, z1 = o.z + o.len / 2;
@@ -19347,6 +20101,14 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // soft glow wash over the road edges, so the track reads as lit rather than flat
       fxFlat(-(roadW / 2 - 0.9), 0.05, glz, 1.8, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.16 * PAL.glow);
       fxFlat((roadW / 2 - 0.9), 0.05, glz, 1.8, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.16 * PAL.glow);
+      fxFlat(-(roadW / 2 - 0.55), 0.055, glz, 0.18, segLen, 1, 0.8, 0.15, 0.8);
+      fxFlat((roadW / 2 - 0.55), 0.055, glz, 0.18, segLen, 1, 0.8, 0.15, 0.8);
+      // subway track: sleepers + shiny rails per lane
+      M1.tex = null; M1.uv = null; M1.alpha = 1; M1.emis = [0, 0, 0]; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false;
+      var slpStep = (S && S.lowPerf) ? 4.8 : 2.4;
+      for (var slp = 0; slp < segLen; slp += slpStep) { M1.color = [0.23, 0.19, 0.16]; M1.spec = 0.05; M1.shine = 8; M1.env = 0.05; drawMesh(MESH.box, 0, 0.025, glz - segLen / 2 + slp + 1.2, 0, 0, 0, roadW - 1.1, 0.05, 0.52, M1); }
+      M1.color = [0.78, 0.82, 0.88]; M1.spec = 0.95; M1.shine = 80; M1.env = 0.6;
+      for (var li2 = 0; li2 < NL; li2++) { var lx2 = laneX(li2); drawMesh(MESH.box, lx2 - 0.72, 0.06, glz, 0, 0, 0, 0.1, 0.07, segLen, M1); drawMesh(MESH.box, lx2 + 0.72, 0.06, glz, 0, 0, 0, 0.1, 0.07, segLen, M1); }
     }
     // light posts along both edges: post, lamp head and a glow halo (gives depth and a sense of speed)
     var pStep = 16, p0 = Math.floor((pz - 10) / pStep) * pStep, nc = PAL.neon, ac = PAL.accent;
@@ -19445,56 +20207,103 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
     return { sy: sy, sxz: sxz };
   }
   function drawBall(pz, t, preview) {
-    var skin = TEX.skin, pose, R = BALL_R * 1.22, x, y, rollU, lean, face;
+    var skin = TEX.skin, x, yB, lean, face, phase, slideK = 0, airK = 0, running = false, sq = 1;
     if (preview) {
-      pose = { sy: 1 + Math.sin(t * 2.2) * 0.025, sxz: 1 - Math.sin(t * 2.2) * 0.012 };
-      x = 0; y = R * pose.sy + 0.05 + Math.abs(Math.sin(t * 1.6)) * 0.06; rollU = t * 0.12; lean = Math.sin(t * 0.9) * 0.12;
+      x = 0; yB = 0.05 + Math.abs(Math.sin(t * 1.6)) * 0.05; lean = Math.sin(t * 0.9) * 0.08; phase = t * 7; running = true;
       face = preview.face; if (Math.floor(t * 0.5) % 3 === 2 && (t % 2) < 0.14) face = 'blink';
     } else {
-      pose = ballPose();
-      x = S.x; y = S.y + R * pose.sy; rollU = -S.roll / (Math.PI * 2); lean = S.lean;
+      x = S.x; yB = S.y; lean = S.lean; phase = S.z * 1.85;
+      slideK = S.slideT > 0 ? clamp(Math.min(S.slideT / 0.12, (SLIDE_T - S.slideT) / 0.08 + 0.3), 0, 1) : 0;
+      airK = S.grounded ? 0 : 1; running = S.state === 'run' && S.grounded && !S.dying && slideK < 0.5;
+      sq = 1 - S.squash * 0.3 + (S.stretch || 0) * 0.12;
       face = S.face; if (S.blink > 0 && (face === 'run' || face === 'idle' || face === 'focus' || face === 'left' || face === 'right')) face = 'blink';
       if (S.state === 'countdown') face = S.countdown < 0.7 ? 'focus' : 'idle';
-      if (S.dying) face = 'tired';
-      else if (S.hurtT > 0.3 && S.hurtT < 0.9 && S.face === 'run') face = 'sad';
-      if (S.inv > 0 && Math.floor(S.t * 18) % 2 === 0 && S.shieldPop <= 0) { /* blink while invulnerable */ drawShadow(x, S, pose); return; }
+      if (S.dying) face = 'tired'; else if (S.hurtT > 0.3 && S.hurtT < 0.9 && S.face === 'run') face = 'sad';
+      if (S.inv > 0 && Math.floor(S.t * 18) % 2 === 0 && S.shieldPop <= 0) { drawShadow(x, S, null); return; }
     }
-    drawShadow(x, preview ? null : S, pose);
-    var d = R * 2;
-    var bob = (!preview && S.state === 'run' && S.grounded && !S.dying && S.slideT <= 0) ? Math.abs(Math.sin(S.roll * 0.5)) * 0.035 : 0;
-    // body: texture scrolls around the axle = rolling; lighting stays fixed in the world
-    bm.tex = TEX.ball; bm.uv = [1, 1, rollU - Math.floor(rollU), 0]; bm.rimCol = skin.glowRGB || (skin.glowRGB = hex3(skin.glow));
-    bm.emis = [bm.rimCol[0] * 0.07, bm.rimCol[1] * 0.07, bm.rimCol[2] * 0.07];
-    drawMesh(MESH.ball, x, y + bob, 0, 0, -lean * 0.5, -lean * 0.45, d * pose.sxz, d * pose.sy, d * pose.sxz, bm);
-    // face plate (does not roll: it stays turned toward the player)
-    fm.tex = FACE[face] || FACE.run;
-    drawMesh(MESH.face, x, y + bob, 0, 0, -lean * 0.5, -lean * 0.45, d * pose.sxz, d * pose.sy, d * pose.sxz, fm);
-    // headphone pods + sport band glow
-    var ear = skin.lineRGB || (skin.lineRGB = hex3(skin.line));
-    M1.tex = null; M1.uv = null; M1.alpha = 1; M1.color = [0.08, 0.1, 0.2]; M1.emis = [ear[0] * 0.8, ear[1] * 0.8, ear[2] * 0.8]; M1.spec = 0.6; M1.shine = 30; M1.env = 0.2; M1.unlit = false; M1.twoSided = false; M1.noDepth = false; M1.emisTex = false;
-    drawMesh(MESH.cyl, x - (R * 1.0) * pose.sxz, y + bob + R * 0.05, 0.05, 0, 0, Math.PI / 2, 0.62 * pose.sxz, 0.28, 0.62 * pose.sxz, M1);
-    drawMesh(MESH.cyl, x + (R * 1.0) * pose.sxz, y + bob + R * 0.05, 0.05, 0, 0, Math.PI / 2, 0.62 * pose.sxz, 0.28, 0.62 * pose.sxz, M1);
-    // aura / boost trail (additive)
-    var g = skin.glowRGB, boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
-    fxQuad(x, y + bob, -0.4, 5.2, 5.2, g[0], g[1], g[2], 0.38 * pulse);
+    drawShadow(x, preview ? null : S, null);
+    var jacket = skin.jacketRGB || (skin.jacketRGB = hex3(skin.body[1]));
+    var accent = skin.lineRGB || (skin.lineRGB = hex3(skin.line));
+    var glowc = skin.glowRGB || (skin.glowRGB = hex3(skin.glow));
+    var pants = [0.14, 0.17, 0.3], tone = [0.98, 0.76, 0.58], shoe = [0.95, 0.96, 1], dark = [0.09, 0.1, 0.18];
+    function P(mesh, px, py, pzz, rx2, ry2, rz2, sx2, sy2, sz2, col, emis, o) {
+      M1.tex = o && o.tex ? o.tex : null; M1.uv = o && o.uv ? o.uv : null; M1.alpha = 1; M1.color = col; M1.emis = emis || [0, 0, 0];
+      M1.spec = o && o.spec !== undefined ? o.spec : 0.25; M1.shine = 30; M1.env = o && o.env !== undefined ? o.env : 0.15; M1.emisTex = false; M1.unlit = !!(o && o.unlit); M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+      drawMesh(mesh, px, py, pzz, rx2 || 0, ry2 || 0, rz2 || 0, sx2, sy2, sz2, M1);
+    }
+    function limb(x1, y1, z1, x2, y2, z2, th, col) {
+      var dy = y2 - y1, dz = z2 - z1, len = Math.sqrt(dy * dy + dz * dz) || 0.01, ang = Math.atan2(dz, dy);
+      P(MESH.cyl, (x1 + x2) / 2, (y1 + y2) / 2, (z1 + z2) / 2, ang, 0, 0, th, len, th, col);
+      P(MESH.sphere, x2, y2, z2, 0, 0, 0, th * 1.02, th * 1.02, th * 1.02, col);
+    }
+    function jnt(jx, jy, ang, len) { return [jx, jy - Math.cos(ang) * len, -Math.sin(ang) * len]; }   // ang>0 swings forward (-z)
+    var bob = running ? Math.abs(Math.sin(phase)) * 0.07 : 0;
+    var hipY = (0.88 - slideK * 0.52) * sq + bob, hipZ = slideK * 0.25;
+    var leanF = 0.14 + slideK * -1.05 + airK * 0.12 + (!preview && S.dying ? 0.45 : 0);
+    var tY = hipY + Math.cos(leanF) * 0.3, tZ = hipZ - Math.sin(leanF) * 0.3;
+    var hY = hipY + Math.cos(leanF) * 0.66, hZ = hipZ - Math.sin(leanF) * 0.66;
+    var rzLean = -lean * 0.45;
+    // legs
+    [-1, 1].forEach(function (sd) {
+      var ph = phase + (sd > 0 ? Math.PI : 0);
+      var thRun = running ? Math.sin(ph) * 0.8 : 0, bendRun = running ? Math.max(0, -Math.cos(ph)) * 1.0 : 0.05;
+      var thJump = sd > 0 ? 0.95 : 0.35, bendJump = sd > 0 ? 1.25 : 0.7;
+      var th = thRun + (thJump - thRun) * airK, bend = bendRun + (bendJump - bendRun) * airK;
+      th = th + (1.3 - th) * slideK; bend = bend + (0.08 - bend) * slideK;
+      var hip = [x + sd * 0.16, hipY, hipZ], knee = jnt(hip[0], hip[1], th, 0.44); knee[2] += hipZ;
+      var ank = jnt(knee[0], knee[1], th - bend, 0.44); ank[2] += knee[2] - 0;
+      limb(hip[0], hip[1], hip[2], knee[0], knee[1], knee[2], 0.21, pants);
+      limb(knee[0], knee[1], knee[2], ank[0], ank[1], ank[2], 0.17, tone);
+      P(MESH.box, ank[0], ank[1] - 0.03, ank[2] - 0.07, -(th - bend) * 0.6, 0, 0, 0.17, 0.11, 0.34, shoe, null, { spec: 0.4 });
+      P(MESH.box, ank[0], ank[1] - 0.03, ank[2] - 0.16, -(th - bend) * 0.6, 0, 0, 0.18, 0.06, 0.1, accent, accent.map(function (v) { return v * 0.5; }), { unlit: true });
+    });
+    // torso + backpack + stethoscope
+    P(MESH.box, x, tY, tZ, -leanF, 0, rzLean, 0.56, 0.62, 0.34, jacket, null, { spec: 0.35, env: 0.2 });
+    P(MESH.box, x, tY - 0.18, tZ, -leanF, 0, rzLean, 0.58, 0.14, 0.36, accent, accent.map(function (v) { return v * 0.4; }), { spec: 0.3 });
+    P(MESH.box, x, tY + 0.02, tZ + 0.24, -leanF, 0, rzLean, 0.42, 0.52, 0.18, dark, null, { spec: 0.4 });
+    P(MESH.box, x, tY + 0.12, tZ + 0.34, -leanF, 0, rzLean, 0.3, 0.12, 0.04, glowc, glowc, { unlit: true });
+    P(MESH.torus, x, tY + 0.12, tZ - 0.2, 0.25 - leanF, 0, rzLean, 0.55, 0.55, 0.55, [0.75, 0.78, 0.85], null, { spec: 0.8 });
+    P(MESH.cyl, x + 0.16, tY - 0.05, tZ - 0.24, Math.PI / 2 - leanF, 0, 0, 0.13, 0.05, 0.13, [0.85, 0.87, 0.92], null, { spec: 0.8 });
+    // arms
+    [-1, 1].forEach(function (sd) {
+      var ph = phase + (sd > 0 ? 0 : Math.PI);
+      var aRun = running ? Math.sin(ph) * 0.75 : 0.08, bRun = 0.55 + (running ? Math.max(0, Math.sin(ph)) * 0.35 : 0);
+      var aJump = sd > 0 ? 2.4 : 1.7, bJump = 0.4;
+      var a = aRun + (aJump - aRun) * airK, b = bRun + (bJump - bRun) * airK;
+      a = a + (-0.7 - a) * slideK; b = b + (0.25 - b) * slideK;
+      var sh = [x + sd * 0.34, tY + 0.22, tZ], el = jnt(sh[0], sh[1], a, 0.3); el[2] += tZ;
+      var wr = jnt(el[0], el[1], a - b, 0.27); wr[2] += el[2];
+      limb(sh[0], sh[1], sh[2], el[0], el[1], el[2], 0.17, jacket);
+      limb(el[0], el[1], el[2], wr[0], wr[1], wr[2], 0.14, tone);
+    });
+    // head + cap + face (front is -z; visible in showcase)
+    P(MESH.sphere, x, hY, hZ, -leanF * 0.5, 0, rzLean, 0.44, 0.48, 0.44, tone, null, { spec: 0.3 });
+    P(MESH.sphere, x, hY + 0.1, hZ + 0.02, -leanF * 0.5, 0, rzLean, 0.47, 0.3, 0.47, accent, accent.map(function (v) { return v * 0.35; }), { spec: 0.4 });
+    P(MESH.box, x, hY + 0.1, hZ - 0.3, -leanF * 0.5, 0, rzLean, 0.34, 0.05, 0.22, accent, null, { spec: 0.4 });
+    var eyeH = face === 'blink' ? 0.015 : 0.055;
+    P(MESH.box, x - 0.09, hY + 0.02, hZ - 0.21, 0, 0, face === 'sad' ? 0.4 : 0, 0.05, eyeH, 0.03, dark, null, { unlit: true });
+    P(MESH.box, x + 0.09, hY + 0.02, hZ - 0.21, 0, 0, face === 'sad' ? -0.4 : 0, 0.05, eyeH, 0.03, dark, null, { unlit: true });
+    P(MESH.box, x, hY - 0.12, hZ - 0.21, 0, 0, 0, face === 'win' || face === 'happy' ? 0.14 : 0.07, 0.035, 0.03, dark, null, { unlit: true });
+    // aura / boost trail + magnet ring
+    var boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
+    fxQuad(x, yB + 0.95, -0.4, 4.2, 4.2, glowc[0], glowc[1], glowc[2], 0.3 * pulse);
     if (!preview && S.state === 'run' && !S.dying) {
       var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
-      for (var k = 1; k <= 5; k++) fxQuad(x, y * 0.7 + 0.5, -k * 0.9, 3.2 - k * 0.35, 1.2, g[0], g[1], g[2], 0.16 * vv * (1 - k / 6) + (boost ? 0.25 : 0));
-      if (boost) for (k = 1; k <= 6; k++) fxQuad(x, y * 0.8 + 0.4, -k * 1.2, 3 - k * 0.3, 2.6 - k * 0.3, 1, 0.55, 0.15, 0.5 * (1 - k / 7));
+      for (var k = 1; k <= 5; k++) fxQuad(x, yB + 0.5, -k * 0.9, 2.6 - k * 0.3, 1.0, glowc[0], glowc[1], glowc[2], 0.13 * vv * (1 - k / 6) + (boost ? 0.22 : 0));
+      if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, -k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
     }
-    // magnet ring
-    if (!preview && S.magnetT > 0) { var rs = 4.4 + Math.sin(S.t * 8) * 0.2; M1.color = [1, 0.3, 0.4]; M1.emis = [1, 0.3, 0.4]; M1.alpha = 0.55; M1.unlit = true; M1.twoSided = true; drawMesh(MESH.torus, x, y, 0, Math.PI / 2, S.t * 3, 0, rs, rs, rs, M1); M1.alpha = 1; }
+    if (!preview && S.magnetT > 0) { var rs = 3.6 + Math.sin(S.t * 8) * 0.2; P(MESH.torus, x, yB + 0.95, 0, Math.PI / 2, S.t * 3, 0, rs, rs, rs, [1, 0.3, 0.4], [1, 0.3, 0.4], { unlit: true }); }
   }
   function drawShadow(x, s, pose) {
-    var h = s ? s.y : 0, k = Math.max(0.35, 1 - h / 5), r = BALL_R * 1.22 * 2.7 * k * (pose ? pose.sxz : 1);
+    var gy = s ? groundYAt(s.x, s.z) : 0, h = s ? Math.max(0, s.y - gy) : 0, k = Math.max(0.35, 1 - h / 5), r = 2.6 * k * (pose ? pose.sxz : 1);
     sm.tex = TEX.shadow; sm.alpha = 0.85 * k;
-    drawMesh(MESH.ground, x, 0.03, 0, 0, 0, 0, r, 1, r * 1.15, sm);
+    drawMesh(MESH.ground, x, gy + 0.03, 0, 0, 0, 0, r, 1, r * 1.15, sm);
   }
   function drawBallTransparent(pz) {   // shield bubble drawn in the transparent pass
     if (!S || S.shield <= 0) return;
-    var pose = ballPose(), R = BALL_R * 1.22 * 1.55, pulse = 1 + Math.sin(S.t * 5) * 0.04;
+    var pose = ballPose(), R = 1.35, pulse = 1 + Math.sin(S.t * 5) * 0.04;
     bm.tex = null; var old = bm.alpha; bm.alpha = 0.24 + (S.shieldPop || 0) * 0.5; bm.color = [0.4, 0.7, 1]; bm.rimCol = [0.5, 0.8, 1]; bm.rim = 1.8; bm.emis = [0.06, 0.15, 0.3]; bm.uv = [1, 1, 0, 0];
-    drawMesh(MESH.sphere, S.x, S.y + BALL_R * pose.sy, 0, 0, 0, 0, R * 2 * pulse, R * 2 * pulse, R * 2 * pulse, bm);
+    drawMesh(MESH.sphere, S.x, S.y + 0.95 * pose.sy, 0, 0, 0, 0, R * 2 * pulse, R * 2 * pulse, R * 2 * pulse, bm);
     bm.alpha = old; bm.color = [1, 1, 1]; bm.rim = 0.9;
   }
 
@@ -19792,7 +20601,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
     modes.appendChild(tileBtn(L('بطولة الشهر', 'Monthly Championship'), L('٣٠ سؤالاً', '30 questions'), true, function () { startMode('monthly'); }));
     modes.appendChild(tileBtn(L('سباق الأصدقاء', 'Friend Race'), L('نفس الأسئلة بكود', 'Same questions via code'), true, showFriend));
     modes.appendChild(tileBtn(L('معركة القبائل', 'Tribe Battle'), L('من لوحة التحديات', 'From the social panel'), true, openTribe));
-    modes.appendChild(tileBtn(L('اللاعب', 'Character'), L('اختر الكرة', 'Pick your ball'), true, showCharacter));
+    modes.appendChild(tileBtn(L('اللاعب', 'Character'), L('اختر الشخصية', 'Pick your character'), true, showCharacter));
     c.appendChild(modes);
     var nav = cls('div', 'arun-grid'); nav.style.marginTop = '10px';
     nav.appendChild(btn(L('🏆 الترتيب', '🏆 Leaderboard'), showBoard, '')); nav.appendChild(btn(L('🎖 الإنجازات', '🎖 Achievements'), showAch, ''));
@@ -19814,7 +20623,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
   function showCharacter() {
     clearOverlays(); startShowcase();
     var o = screen('character', true); o.style.justifyContent = 'flex-end';
-    var c = card([cls('div', 'arun-h', L('اختر كرتك', 'Choose your ball'))]);
+    var c = card([cls('div', 'arun-h', L('اختر شخصيتك', 'Choose your character'))]);
     var g = cls('div', 'arun-grid');
     SKINS.forEach(function (s) {
       var owned = s.price === 0 || (PROG.settings.owned || []).indexOf(s.id) >= 0, cur = PROG.settings.skin === s.id;
@@ -20080,7 +20889,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       if (Qn.phase === 'preview') lab = L('اقرأ السؤال', 'READ THE QUESTION');
       else if (Qn.phase === 'setup') lab = L('البوابات قادمة…', 'GATES INCOMING…');
       else if (Qn.phase === 'choose' && Qn.noTimer) { lab = L('اختر الإجابة — لا يوجد مؤقت', 'CHOOSE — NO TIMER'); }
-      else if (Qn.phase === 'choose') { lab = CFG.laneLock ? L('اختر الإجابة — حرّك الكرة', 'CHOOSE — MOVE THE BALL') : L('اختر الإجابة — تقدر تغيّر المسار حتى البوابة', 'CHOOSE — YOU CAN SWITCH UNTIL THE GATE'); frac = 1 - Qn.pt / Qn.choose; vis = true; }
+      else if (Qn.phase === 'choose') { lab = CFG.laneLock ? L('اختر الإجابة — حرّك الشخصية', 'CHOOSE — MOVE') : L('اختر الإجابة — تقدر تغيّر المسار حتى البوابة', 'CHOOSE — YOU CAN SWITCH UNTIL THE GATE'); frac = 1 - Qn.pt / Qn.choose; vis = true; }
       else if (Qn.phase === 'commit') { lab = L('🔒 المسار مثبّت', '🔒 LANE LOCKED'); frac = 0; vis = true; }
       else lab = '';
     }
@@ -20211,6 +21020,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
     S.t += dt; S.z += S.v * dt; S.roll += S.v * dt / BALL_R; S.camX = 0; S.x = Math.sin(S.t * 0.6) * LANE_W * 0.5; S.lean = Math.cos(S.t * 0.6) * 0.15;
     S.face = 'run'; faceBlink(dt); S.worldT = 1;
     if (S.t > (S.nextWorldAt || 14)) { S.nextWorldAt = S.t + 14; var nw = (worldAtZ(S.z) + 1) % WORLDS.length; S.worldStarts.push([S.z + 40, nw]); }
+    if (!S.obs.length || S.obs[S.obs.length - 1].z < S.z + 40) { var dl = S.obs.length % 2 ? 3 : 0; S.obs.push({ t: T_TRAIN, lane: dl, x: laneX(dl), z: S.z + 85, len: 13, hw: 1.12, y0: 0, y1: 3.05, hit: false, hitT: 0, w: worldAtZ(S.z + 85), vz: 0, phase: S.obs.length * 1.7, ramp: dl === 0 }); S.obs = S.obs.filter(function (o) { return o.z > S.z - 30; }); }
     updateWorldBlend(); sceneryFill(S.z, 150); S.curWorldAudio = -1; updateFx(dt);
     showcaseT += dt;
   }
