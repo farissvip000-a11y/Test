@@ -1,4 +1,4 @@
-/* APEX 27 v5.182 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
+/* APEX 27 v5.183 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
 
@@ -38,7 +38,7 @@
 
   // Placeholder citation tokens an LLM may emit; banned from final output.
   // Placeholder tokens banned from final output (v5.173/v5.175).
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|placeholder\s+text|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا|نص\s+(?:تجريبي|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text|fill\s+in\s+the\s+blank|your\s+text\s+here|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا/gi; // v5.182 work-in-progress/قريبا passed // v5.181 coming soon/قيد الإنشاء passed // v5.178 [your name]/[الاسم]/{0}/%1$s/[date]/ادخل الاسم passed
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|placeholder\s+text|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا|نص\s+(?:تجريبي|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text|fill\s+in\s+the\s+blank|your\s+text\s+here|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي/gi; // v5.183 insert-image/صورة هنا/dummy text passed
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
@@ -64,7 +64,7 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود', 'نوي': 'نواه', 'شفاه': 'شفه', 'خدود': 'خد', 'جفون': 'جفن', 'رموش': 'رمش', 'حواجب': 'حاجب', 'كواحل': 'كاحل', 'معاصم': 'معصم', 'صدور': 'صدر', 'بطون': 'بطن', 'ظهور': 'ظهر', 'رقاب': 'رقبه', 'وجوه': 'وجه', 'جباه': 'جبهه', 'انوف': 'انف', 'حناجر': 'حنجره', 'اطحله': 'طحال', 'مبايض': 'مبيض', 'اثداء': 'ثدي', 'اطراف': 'طرف', 'اصابع': 'اصبع', 'اظافر': 'ظفر', 'اكتاف': 'كتف', 'اقدام': 'قدم', 'ارحام': 'رحم', 'ضلوع': 'ضلع', 'احشاء': 'حشا', 'اهداب': 'هدب', 'سموم': 'سم', 'جراثيم': 'جرثومه', 'ديدان': 'دوده', 'وجنتان': 'وجنه', 'فخذان': 'فخذ', 'ساقان': 'ساق', 'ذراعان': 'ذراع', 'ركبتان': 'ركبه', 'شفتان': 'شفه', 'خصيتان': 'خصيه', 'مبيضان': 'مبيض', 'عينان': 'عين', 'اذنان': 'اذن', 'يدان': 'يد', 'قدمان': 'قدم', 'كتفان': 'كتف', 'ثنايا': 'ثنيه', 'تلافيف': 'تلفيف', 'بطينان': 'بطين', 'اذينان': 'اذين' }; // v5.181 نوى/شفاه/خدود/جفون…
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود', 'نوي': 'نواه', 'شفاه': 'شفه', 'خدود': 'خد', 'جفون': 'جفن', 'رموش': 'رمش', 'حواجب': 'حاجب', 'كواحل': 'كاحل', 'معاصم': 'معصم', 'صدور': 'صدر', 'بطون': 'بطن', 'ظهور': 'ظهر', 'رقاب': 'رقبه', 'وجوه': 'وجه', 'جباه': 'جبهه', 'انوف': 'انف', 'حناجر': 'حنجره', 'اطحله': 'طحال', 'مبايض': 'مبيض', 'اثداء': 'ثدي', 'اطراف': 'طرف', 'اصابع': 'اصبع', 'اظافر': 'ظفر', 'اكتاف': 'كتف', 'اقدام': 'قدم', 'ارحام': 'رحم', 'ضلوع': 'ضلع', 'احشاء': 'حشا', 'اهداب': 'هدب', 'سموم': 'سم', 'جراثيم': 'جرثومه', 'ديدان': 'دوده', 'وجنتان': 'وجنه', 'فخذان': 'فخذ', 'ساقان': 'ساق', 'ذراعان': 'ذراع', 'ركبتان': 'ركبه', 'شفتان': 'شفه', 'خصيتان': 'خصيه', 'مبيضان': 'مبيض', 'عينان': 'عين', 'اذنان': 'اذن', 'يدان': 'يد', 'قدمان': 'قدم', 'كتفان': 'كتف', 'ثنايا': 'ثنيه', 'تلافيف': 'تلفيف', 'بطينان': 'بطين', 'اذينان': 'اذين', 'حاجبان': 'حاجب', 'جفنان': 'جفن', 'منخران': 'منخر', 'وركان': 'ورك', 'ابهامان': 'ابهام', 'فكان': 'فك', 'خدان': 'خد', 'صدغان': 'صدغ', 'كوعان': 'كوع', 'رسغان': 'رسغ', 'كاحلان': 'كاحل', 'وجنتين': 'وجنه', 'شفتين': 'شفه', 'خصيتين': 'خصيه', 'ركبتين': 'ركبه', 'فخذين': 'فخذ', 'بطينين': 'بطين', 'وركين': 'ورك' }; // v5.183 حاجبان/فكان/وجنتين…
   var BROKEN_FORMS = {};
   Object.keys(BROKEN_PLURAL).forEach(function (pl) {
     (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
@@ -74,7 +74,7 @@
       var t = tok;
       t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BROKEN_FORMS[r] || BROKEN_PLURAL[r] ? '' : m; });
       if (BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t];
-      else { if (!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if (BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; } // v5.177 وظيفه root و
+      else { if (!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if (BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; }
       for (var i = 0; i < 3; i++) { var b = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function (m) { return t.length - m.length >= 3 ? '' : m; }); if (b === t) break; t = BROKEN_PLURAL[b] || b; }
       return t;
     }
@@ -109,10 +109,10 @@
     pdf: 'pdf', pptx: 'pptx', ppt: 'pptx', slides: 'pptx', docx: 'docx', doc: 'docx',
     txt: 'text', text: 'text', note: 'text', notes: 'text', md: 'text',
     audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio', flac: 'audio', wma: 'audio',
-    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video', m4v: 'video', '3gp': 'video', wmv: 'video', flv: 'video', mpeg: 'video', mpg: 'video', // v5.178 wmv/flv/mpeg were text
+    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video', m4v: 'video', '3gp': 'video', wmv: 'video', flv: 'video', mpeg: 'video', mpg: 'video',
     image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image', tiff: 'image', tif: 'image', jfif: 'image', avif: 'image', ico: 'image', dcm: 'image', nii: 'image',
-    epub: 'text', csv: 'text', tsv: 'text', xls: 'text', xlsx: 'text', odt: 'text', rtf: 'text', srt: 'text', vtt: 'text', json: 'text', // v5.179 epub/csv swallowed by comment
-    web: 'web', url: 'web', html: 'web', htm: 'web', xml: 'text', yaml: 'text', yml: 'text', odp: 'pptx', key: 'pptx', ods: 'text', numbers: 'text', pages: 'docx', djvu: 'text', mobi: 'text', azw3: 'text', oga: 'audio', fb2: 'text', azw: 'text', tex: 'text', ipynb: 'text', cbz: 'image', cbr: 'image', psd: 'image', eps: 'image', chm: 'web', xps: 'pdf', ps: 'pdf', mid: 'audio', midi: 'audio', aiff: 'audio', aif: 'audio', amr: 'audio', mhtml: 'web', mht: 'web', webloc: 'web', eml: 'text', ics: 'text', vcf: 'text', bib: 'text', ris: 'text', nbib: 'text', log: 'text', ini: 'text', py: 'text', js: 'text', lit: 'text', pdb: 'text', xmind: 'text', colpkg: 'text', geojson: 'text', one: 'text', msg: 'text', indd: 'text', pub: 'text', kml: 'text', gpx: 'text', glb: 'image', gltf: 'image', stl: 'image', obj: 'image', cb7: 'image', cbt: 'image', nrrd: 'image', mha: 'image', vtk: 'image', ply: 'image', drawio: 'image', ai: 'image', sketch: 'image', oxps: 'pdf' // v5.182 mhtml/eml/glb/cb7/oxps unknown-defaulted // v5.181 fb2/cbz/chm/xps unknown-defaulted
+    epub: 'text', csv: 'text', tsv: 'text', xls: 'text', xlsx: 'text', odt: 'text', rtf: 'text', srt: 'text', vtt: 'text', json: 'text',
+    web: 'web', url: 'web', html: 'web', htm: 'web', xml: 'text', yaml: 'text', yml: 'text', odp: 'pptx', key: 'pptx', ods: 'text', numbers: 'text', pages: 'docx', djvu: 'text', mobi: 'text', azw3: 'text', oga: 'audio', fb2: 'text', azw: 'text', tex: 'text', ipynb: 'text', cbz: 'image', cbr: 'image', psd: 'image', eps: 'image', chm: 'web', xps: 'pdf', ps: 'pdf', mid: 'audio', midi: 'audio', aiff: 'audio', aif: 'audio', amr: 'audio', mhtml: 'web', mht: 'web', webloc: 'web', eml: 'text', ics: 'text', vcf: 'text', bib: 'text', ris: 'text', nbib: 'text', log: 'text', ini: 'text', py: 'text', js: 'text', lit: 'text', pdb: 'text', xmind: 'text', colpkg: 'text', geojson: 'text', one: 'text', msg: 'text', indd: 'text', pub: 'text', kml: 'text', gpx: 'text', glb: 'image', gltf: 'image', stl: 'image', obj: 'image', cb7: 'image', cbt: 'image', nrrd: 'image', mha: 'image', vtk: 'image', ply: 'image', drawio: 'image', ai: 'image', sketch: 'image', oxps: 'pdf', rst: 'text', adoc: 'text', fasta: 'text', cif: 'text', parquet: 'text', sqlite: 'text' // v5.183 rst/adoc/fasta/cif/parquet/sqlite unknown-defaulted mhtml/eml/glb/cb7/oxps unknown-defaulted
   };
 
   function numOrNull(v) {
@@ -303,13 +303,13 @@
   }
 
   function formatTime(sec) {
-    var s = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.172: true -> '0:01'
+    var s = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0;
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
     var mm = (h && m < 10 ? '0' : '') + m, ss = (r < 10 ? '0' : '') + r;
     return h ? h + ':' + mm + ':' + ss : m + ':' + ss;
   }
 
-  function validPosInt(v) { var n = numOrNull(v); return n != null && Number.isInteger(n) && n > 0 ? n : null; } // v5.172: true/[3] -> 1/3, '٣' -> null
+  function validPosInt(v) { var n = numOrNull(v); return n != null && Number.isInteger(n) && n > 0 ? n : null; }
   function cleanLocator(locator) {
     var loc = isObj(locator) ? clone(locator) : {};
     if (loc.page != null) { var pg = validPosInt(loc.page); if (pg) loc.page = pg; else delete loc.page; }
@@ -395,7 +395,7 @@
 
   function locatorMatches(cited, real) {
     if (!isObj(cited) || !isObj(real)) return false;
-    if (real.page != null) return numOrNull(cited.page) != null && numOrNull(cited.page) === numOrNull(real.page); // v5.172: page:true matched page 1
+    if (real.page != null) return numOrNull(cited.page) != null && numOrNull(cited.page) === numOrNull(real.page);
     if (real.slide != null) return numOrNull(cited.slide) != null && numOrNull(cited.slide) === numOrNull(real.slide);
     if (real.startSec != null) {
       var s = Number(cited.startSec);
@@ -490,7 +490,7 @@
     qTokens.forEach(function (t) { qSet[t] = true; });
     var phrase = normalizeSearchText(trim(query));
     if (opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
-    var limit = Math.max(1, Math.min(100, Math.round(typeof opts.limit === 'boolean' ? NaN : Number(opts.limit)) || 10)); // v5.172: limit:true -> 1
+    var limit = Math.max(1, Math.min(100, Math.round(typeof opts.limit === 'boolean' ? NaN : Number(opts.limit)) || 10));
     var results = [];
     chunks.forEach(function (chunk, i) {
       if (!isObj(chunk) || !trim(chunk.text)) return;
@@ -666,7 +666,7 @@
       : (input.source ? chunkSource(input.source, input) : []);
     chunks = chunks.filter(function (c) { return isObj(c) && trim(c.text) && trim(c.sourceId) && isObj(c.locator); });
     if (!chunks.length) errors.push(issue('no_source_chunks', 'Studio output needs real source chunks with locators; nothing is invented.'));
-    var maxItems = Math.max(1, Math.min(40, Math.round(typeof input.maxItems === 'boolean' ? NaN : Number(input.maxItems)) || 12)); // v5.172: maxItems:true -> 1
+    var maxItems = Math.max(1, Math.min(40, Math.round(typeof input.maxItems === 'boolean' ? NaN : Number(input.maxItems)) || 12));
     var lang = input.lang || 'ar';
     var title = stripPlaceholders(trim(input.title || (chunks[0] && chunks[0].sourceTitle) || 'Studio output'));
     var items = [];
@@ -764,7 +764,7 @@
   function validateStudioOutput(output, registry) {
     var errors = [];
     if (!isObj(output)) return { valid: false, errors: [issue('output_not_object', 'Studio output must be an object.')] };
-    if (!own(STUDIO_OUTPUT_KINDS, trim(output.kind).toLowerCase())) { // v5.172: kind '__proto__' passed as known
+    if (!own(STUDIO_OUTPUT_KINDS, trim(output.kind).toLowerCase())) {
       errors.push(issue('unknown_output_kind', 'Unknown studio output kind.'));
     }
     if (output.externalSend !== false) errors.push(issue('external_send_not_allowed', 'Studio outputs must never auto-send externally.'));
@@ -772,7 +772,7 @@
     if (!items.length) errors.push(issue('no_items', 'Studio output has no items.'));
     if (items.length > 40) errors.push(issue('too_many_items', 'Studio output exceeds the 40-item cap.'));
     items.forEach(function (item, i) {
-      if (!isObj(item)) { errors.push(issue('item_not_object', 'Studio output item must be an object.', { index: i })); return; } // v5.172: null item threw
+      if (!isObj(item)) { errors.push(issue('item_not_object', 'Studio output item must be an object.', { index: i })); return; }
       var text = [item.text, item.body, item.front, item.back, item.heading].filter(Boolean).join(' ');
       if (hasPlaceholder(text)) errors.push(issue('placeholder_in_output', 'Placeholder citation in studio output item.', { index: i }));
       if (!isObj(item.citation)) {
@@ -1347,7 +1347,7 @@
   }
 
   function benchmarkPacket(run) {
-    run = isObj(run) ? run : {}; // v5.168: null/partial run crashed the packet
+    run = isObj(run) ? run : {};
     var lines = ['# Blind benchmark packet — APEX vs NotebookLM', '',
       'Run: ' + (run.id || 'unassigned') + ' · Sources (ids only, nothing uploaded): ' + ((Array.isArray(run.sourceIds) ? run.sourceIds.join(', ') : '') || 'to be filled by Fariss'),
       'Blind labels are sealed in the run record; scorers see only A and B.', '',
@@ -1789,7 +1789,7 @@
   function parseHexColor(v) {
     // as invalid, so the contrast gate reported invalid_color instead of
     // judging a real low-contrast slide.
-    var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f navy:000080 grey:808080 gray:808080 yellow:ff0 orange:ffa500 purple:800080 pink:ffc0cb brown:a52a2a cyan:0ff magenta:f0f silver:c0c0c0 gold:ffd700 maroon:800000 teal:008080 olive:808000 lime:0f0 crimson:dc143c darkblue:00008b lightgrey:d3d3d3 lightgray:d3d3d3 darkgray:a9a9a9 darkgrey:a9a9a9 rebeccapurple:663399 indigo:4b0082 violet:ee82ee turquoise:40e0d0 coral:ff7f50 salmon:fa8072 khaki:f0e68c beige:f5f5dc ivory:fffff0 lavender:e6e6fa skyblue:87ceeb limegreen:32cd32 forestgreen:228b22 darkgreen:006400 darkred:8b0000 hotpink:ff69b4 deeppink:ff1493 steelblue:4682b4 seagreen:2e8b57 slategray:708090 dimgray:696969 whitesmoke:f5f5f5 gainsboro:dcdcdc'; // v5.178 crimson/darkblue/lightgrey… were null
+    var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f navy:000080 grey:808080 gray:808080 yellow:ff0 orange:ffa500 purple:800080 pink:ffc0cb brown:a52a2a cyan:0ff magenta:f0f silver:c0c0c0 gold:ffd700 maroon:800000 teal:008080 olive:808000 lime:0f0 crimson:dc143c darkblue:00008b lightgrey:d3d3d3 lightgray:d3d3d3 darkgray:a9a9a9 darkgrey:a9a9a9 rebeccapurple:663399 indigo:4b0082 violet:ee82ee turquoise:40e0d0 coral:ff7f50 salmon:fa8072 khaki:f0e68c beige:f5f5dc ivory:fffff0 lavender:e6e6fa skyblue:87ceeb limegreen:32cd32 forestgreen:228b22 darkgreen:006400 darkred:8b0000 hotpink:ff69b4 deeppink:ff1493 steelblue:4682b4 seagreen:2e8b57 slategray:708090 dimgray:696969 whitesmoke:f5f5f5 gainsboro:dcdcdc';
     if (trim(v).toLowerCase() === 'transparent') return [0, 0, 0, 0];
     var named = /^[a-z]+$/i.test(trim(v)) && (NAMED.match(new RegExp('\\b' + trim(v).toLowerCase() + ':([0-9a-f]+)')) || [])[1];
     if (named) v = '#' + named;
@@ -1867,7 +1867,7 @@
   function deckVarietyAudit(slides) {
     var list = arr(slides).filter(isObj);
     var content = list.filter(function (s) { return s.kind === 'content' || (!s.kind && s.layout !== 'title' && s.layout !== 'summary'); });
-    var layouts = Object.create(null), run = 0, maxRun = 0, prev = null, visual = 0, badAnatomy = [], emptySlides = []; // v5.172: layout 'constructor' counted as function+1, '__proto__' vanished
+    var layouts = Object.create(null), run = 0, maxRun = 0, prev = null, visual = 0, badAnatomy = [], emptySlides = [];
     content.forEach(function (s, i) {
       var lay = trim(s.layout) || 'bullets';
       layouts[lay] = (layouts[lay] || 0) + 1;
@@ -2389,7 +2389,7 @@
     if (TEMPLATE_MODES[trim(mode).toUpperCase()] && m.length === 1) {
       m = TEMPLATE_MODES[trim(mode).toUpperCase()].transition;
     }
-    if (!Object.prototype.hasOwnProperty.call(TRANSITIONS, m)) { // v5.171: 'constructor' emitted <p:constructor> XML
+    if (!Object.prototype.hasOwnProperty.call(TRANSITIONS, m)) {
       throw new TypeError('ApexStudio.transitionXml: unknown transition "' + str(mode) + '" (expected fade|push|wipe|cover|none or template A|B|C|D)');
     }
     if (m === 'none') return '';
@@ -2482,7 +2482,7 @@
   }
 
 
-  // v5.149 large-reference support: build a SMALL cited excerpt for Zolai from
+ 
   // locally extracted text with [صفحة N] markers. Never the whole file; the
   // caller must obtain Fariss approval before sending (requiresApproval:true).
   function buildCitedExcerpt(text, query, opts) {

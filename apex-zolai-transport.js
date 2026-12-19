@@ -166,7 +166,10 @@
       .replace(/((?:credit\s+card|bank\s+account|passport\s+number|national\s+id)\s*(?:is\s+)?[:=]?\s*)(?=[0-9A-Za-z -]*\d)[0-9A-Za-z][0-9A-Za-z -]{5,}/gi, '$1[redacted]') // v5.182 credit-card/passport leaked
       .replace(/((?:database|admin|email|account|user)\s+password\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.182 database/admin password leaked
       .replace(/((?:رقم\s+(?:الهوية|الجواز)|رمز\s+الاسترداد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|طويلة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.182 رقم الهوية/رمز الاسترداد leaked
-      .replace(/((?:otp|pin(?:\s+code)?|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]'); // v5.181 pin code leaked
+      .replace(/((?:otp(?:\s+code)?|pin(?:\s+code)?|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.183 otp code leaked
+      .replace(/((?:master|signing|auth|access)\s+key\s+(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.183 master/signing key leaked
+      .replace(/((?:security\s+answer)\s+(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.183 security answer leaked
+      .replace(/((?:مفتاح\s+الوصول)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|طويلة)(?:\s|$))\S+/gi, '$1[redacted]'); // v5.183 مفتاح الوصول leaked
   }
 
   function createGitHubIssuesAdapter(opts) {
@@ -688,7 +691,7 @@
   }
 
   return {
-    version: '5.182',
+    version: '5.183',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

@@ -171,11 +171,11 @@ test('transport fileManifest: missing sha does not collide on refs/', () => {
 });
 
 test('version/cache 5.177 everywhere', () => {
-  assert.equal(D.VERSION, '5.182');
-  assert.equal(T.version, '5.182');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.182'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.182'"));
+  assert.equal(D.VERSION, '5.183');
+  assert.equal(T.version, '5.183');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.183'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.183'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-bridge', 'apex-zolai-transport']) {
-    assert.ok(idx.includes(m + '.js?v=5.182'), m);
+    assert.ok(idx.includes(m + '.js?v=5.183'), m);
   }
 });

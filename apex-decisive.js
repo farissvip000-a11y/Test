@@ -1,7 +1,7 @@
-/* APEX 27 v5.182 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
+/* APEX 27 v5.183 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
-  var VERSION = '5.182';
+  var VERSION = '5.183';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -18,21 +18,22 @@
   }
   function hash(text) { var h = 0x811c9dc5; text = str(text); for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
-  function citeLabel(c) { if (!c) return ''; var l = trim(c.label || c.title || c.sourceTitle || c.sourceId); if (l) return l; // v5.178 sourceTitle ignored
-    var loc = isObj(c.locator) ? c.locator : c; // v5.177: locator-only citation labelled ''
-    var rng = function (v) { var m = /^(\d+)\s*[-–]\s*(\d+)$/.exec(trim(v)); return m ? m[1] + '–' + m[2] : null; }; // v5.181 page/slide '3-5' ''
-    if (rng(loc.page)) return 'صفحة ' + rng(loc.page); if (rng(loc.slide)) return 'شريحة ' + rng(loc.slide);
-    if (loc.page > 0) return 'صفحة ' + Math.round(loc.page) + (loc.pageEnd > loc.page ? '–' + Math.round(loc.pageEnd) : ''); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide) + (loc.slideEnd > loc.slide ? '–' + Math.round(loc.slideEnd) : ''); // v5.180 slide range
-    if (loc.figure > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.figure))) return 'شكل ' + trim(loc.figure) + (loc.figureEnd > loc.figure ? '–' + Math.round(loc.figureEnd) : ''); if (loc.table > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.table))) return 'جدول ' + trim(loc.table) + (loc.tableEnd > loc.table ? '–' + Math.round(loc.tableEnd) : ''); if (loc.equation > 0 || trim(loc.equation)) return 'معادلة ' + trim(loc.equation); // v5.181 equation/figure-range ''
-    if (loc.paragraph > 0) return 'فقرة ' + Math.round(loc.paragraph); if (loc.line > 0) return 'سطر ' + Math.round(loc.line); // v5.179 paragraph/line ''
-    if (loc.footnote > 0) return 'حاشية ' + Math.round(loc.footnote); if (loc.reference > 0) return 'مرجع ' + Math.round(loc.reference); if (loc.day > 0) return 'يوم ' + Math.round(loc.day); if (loc.week > 0) return 'أسبوع ' + Math.round(loc.week); if (loc.volume > 0) return 'مجلد ' + Math.round(loc.volume); if (loc.issue > 0) return 'عدد ' + Math.round(loc.issue); // v5.182 footnote/reference/day/week/volume/issue ''
-    if (rng(loc.lesson)) return 'درس ' + rng(loc.lesson); if (rng(loc.unit)) return 'وحدة ' + rng(loc.unit); if (loc.lesson > 0) return 'درس ' + Math.round(loc.lesson); if (loc.question > 0) return 'سؤال ' + Math.round(loc.question); if (loc.unit > 0) return 'وحدة ' + Math.round(loc.unit); if (loc.part > 0) return 'جزء ' + Math.round(loc.part); // v5.181 lesson/question/unit/part ''
-    if (loc.chapter > 0 || /^[ivxlcdm]+$/i.test(trim(loc.chapter))) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if (trim(loc.section)) return 'قسم ' + (rng(loc.section) || trim(loc.section)); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix); // v5.182 chapter IV/section range (appendix was comment-swallowed in first cut)
-    if (loc.second != null && loc.second !== '' && isFinite(Number(loc.second)) && Number(loc.second) >= 0) return 'عند ' + formatTimestamp(Number(loc.second)); // v5.182 second ''
-    if (loc.minute != null && loc.minute !== '' && isFinite(Number(loc.minute)) && Number(loc.minute) >= 0) return 'عند ' + formatTimestamp(Number(loc.minute) * 60); // v5.181 minute ''
-    var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time); // v5.178 timestamp/time ignored
-    if (typeof sec === 'string' && sec.indexOf(':') >= 0) { var ps = parseTimestamp(sec); return ps != null ? 'عند ' + formatTimestamp(ps) : ''; } // v5.181 timestamp '01:30' ''
-    return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) + (loc.endSec > sec ? '–' + formatTimestamp(loc.endSec) : '') : ''; } // v5.179 time range
+  function citeLabel(c) { if (!c) return ''; var l = trim(c.label || c.title || c.sourceTitle || c.sourceId); if (l) return l;
+    var loc = isObj(c.locator) ? c.locator : c;
+    var rng = function (v) { var m = /^(\d+)\s*[-–]\s*(\d+)$/.exec(trim(v)); return m ? m[1] + '–' + m[2] : null; };
+    if (rng(loc.page)) return 'صفحة ' + rng(loc.page); if (rng(loc.slide)) return 'شريحة ' + rng(loc.slide); if (/^[0-9]+[a-z]$/i.test(trim(loc.page))) return 'صفحة ' + trim(loc.page); if (/^[0-9]+[a-z]$/i.test(trim(loc.slide))) return 'شريحة ' + trim(loc.slide); // v5.183 page/slide 3b ''
+    if (loc.page > 0) return 'صفحة ' + Math.round(loc.page) + (loc.pageEnd > loc.page ? '–' + Math.round(loc.pageEnd) : ''); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide) + (loc.slideEnd > loc.slide ? '–' + Math.round(loc.slideEnd) : '');
+    if (loc.figure > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.figure))) return 'شكل ' + trim(loc.figure) + (loc.figureEnd > loc.figure ? '–' + Math.round(loc.figureEnd) : ''); if (loc.table > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.table))) return 'جدول ' + trim(loc.table) + (loc.tableEnd > loc.table ? '–' + Math.round(loc.tableEnd) : ''); if (loc.equation > 0 || trim(loc.equation)) return 'معادلة ' + trim(loc.equation);
+    if (loc.paragraph > 0) return 'فقرة ' + Math.round(loc.paragraph); if (loc.line > 0) return 'سطر ' + Math.round(loc.line);
+    if (loc.footnote > 0) return 'حاشية ' + Math.round(loc.footnote); if (loc.reference > 0) return 'مرجع ' + Math.round(loc.reference); if (loc.day > 0) return 'يوم ' + Math.round(loc.day); if (loc.week > 0) return 'أسبوع ' + Math.round(loc.week); if (loc.volume > 0) return 'مجلد ' + Math.round(loc.volume); if (loc.issue > 0) return 'عدد ' + Math.round(loc.issue);
+    if (rng(loc.lesson)) return 'درس ' + rng(loc.lesson); if (rng(loc.unit)) return 'وحدة ' + rng(loc.unit); if (loc.lesson > 0) return 'درس ' + Math.round(loc.lesson); if (loc.question > 0) return 'سؤال ' + Math.round(loc.question); if (loc.unit > 0) return 'وحدة ' + Math.round(loc.unit); if (loc.part > 0) return 'جزء ' + Math.round(loc.part);
+    if (rng(loc.chapter)) return 'فصل ' + rng(loc.chapter); if (loc.chapter > 0 || /^[ivxlcdm]+$/i.test(trim(loc.chapter))) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if (trim(loc.section)) return 'قسم ' + (rng(loc.section) || trim(loc.section)); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix);
+    if (loc.edition > 0) return 'طبعة ' + Math.round(loc.edition); if (loc.module > 0) return 'وحدة تعليمية ' + Math.round(loc.module); if (loc.term > 0 || loc.semester > 0) return 'فصل دراسي ' + Math.round(loc.term || loc.semester); if (loc.year > 0) return 'عام ' + Math.round(loc.year); if (loc.month > 0) return 'شهر ' + Math.round(loc.month); if (loc.hour > 0) return 'ساعة ' + Math.round(loc.hour); if (loc.image > 0) return 'صورة ' + Math.round(loc.image); if (loc.audio > 0) return 'مقطع صوتي ' + Math.round(loc.audio); if (loc.video > 0) return 'فيديو ' + Math.round(loc.video); if (loc.exercise > 0) return 'تمرين ' + Math.round(loc.exercise); if (loc.activity > 0) return 'نشاط ' + Math.round(loc.activity); if (loc.case > 0) return 'حالة ' + Math.round(loc.case); if (loc.example > 0) return 'مثال ' + Math.round(loc.example); if (loc.definition > 0) return 'تعريف ' + Math.round(loc.definition); // v5.183 edition/module/term/year/image/exercise ''
+    if (loc.second != null && loc.second !== '' && isFinite(Number(loc.second)) && Number(loc.second) >= 0) return 'عند ' + formatTimestamp(Number(loc.second));
+    if (loc.minute != null && loc.minute !== '' && isFinite(Number(loc.minute)) && Number(loc.minute) >= 0) return 'عند ' + formatTimestamp(Number(loc.minute) * 60);
+    var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time);
+    if (typeof sec === 'string' && sec.indexOf(':') >= 0) { var ps = parseTimestamp(sec); return ps != null ? 'عند ' + formatTimestamp(ps) : ''; }
+    return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) + (loc.endSec > sec ? '–' + formatTimestamp(loc.endSec) : '') : ''; }
   /* Clickable citations (v5.162): resolve a citation to a safe in-app rout… (history: BUILD-NOTES/git) */
   function citationTarget(c) {
     if (!isObj(c)) return null;
@@ -181,12 +182,12 @@
     'تشتت': 'rush', 'ما ركزت': 'rush', 'حساب غلط': 'rush', 'خطأ حسابي': 'rush', 'تحويل وحدات': 'rush',
     'ضغط الوقت': 'rush', 'توتر': 'rush', 'قلق': 'rush', 'تشابه': 'understanding', 'أسماء متشابهة': 'understanding',
     'معلومة ناقصة': 'knowledge', 'قلة مذاكرة': 'knowledge', 'ما ذاكرت': 'knowledge',
-    'mixed up': 'understanding', 'did not read': 'interpretation', 'ما شفت السؤال': 'interpretation', 'قراءة سريعة': 'rush', 'not studied': 'knowledge', forgot: 'knowledge', // v5.180 mixed up/did not read
+    'mixed up': 'understanding', 'did not read': 'interpretation', 'ما شفت السؤال': 'interpretation', 'قراءة سريعة': 'rush', 'not studied': 'knowledge', forgot: 'knowledge',
     'فهمت غلط': 'understanding', confused: 'understanding', misunderstood: 'understanding', 'سرعة': 'rush', 'عجلة': 'rush', 'عدم تركيز': 'rush',
-    'time pressure': 'rush', 'ran out of time': 'rush', 'خلص الوقت': 'rush', 'انتهى الوقت': 'rush', slip: 'rush', 'زلة': 'rush', misclick: 'rush', 'ضغطت غلط': 'rush', tired: 'rush', 'تعبان': 'rush', distracted: 'rush', calculation: 'rush', 'arithmetic error': 'rush', // v5.181 time pressure/slip/tired blamed knowledge
+    'time pressure': 'rush', 'ran out of time': 'rush', 'خلص الوقت': 'rush', 'انتهى الوقت': 'rush', slip: 'rush', 'زلة': 'rush', misclick: 'rush', 'ضغطت غلط': 'rush', tired: 'rush', 'تعبان': 'rush', distracted: 'rush', calculation: 'rush', 'arithmetic error': 'rush',
     'confused terms': 'understanding', 'خلطت بين المصطلحات': 'understanding', 'similar options': 'understanding', 'خيارات متشابهة': 'understanding', translation: 'interpretation', language: 'interpretation', 'لغة': 'interpretation', 'مشكلة لغة': 'interpretation', 'did not study': 'knowledge', 'never learned': 'knowledge', 'ما درستها': 'knowledge',
-    panic: 'rush', 'هلعت': 'rush', anxious: 'rush', 'توترت': 'rush', overthinking: 'rush', overthought: 'rush', 'فكرت زيادة': 'rush', 'second guessed': 'rush', 'second-guessed myself': 'rush', 'changed my answer': 'rush', // v5.182 panic/anxious/overthinking blamed knowledge
-    'misread the question': 'interpretation', 'قرأت السؤال خطأ': 'interpretation', 'language barrier': 'interpretation', 'language issue': 'interpretation', 'حاجز اللغة': 'interpretation', 'trick question': 'interpretation', 'سؤال خادع': 'interpretation', negation: 'interpretation', 'نفي في السؤال': 'interpretation', 'except question': 'interpretation', 'سؤال الاستثناء': 'interpretation' }; // v5.182 misread/language-barrier blamed knowledge // v5.181 confused terms/translation blamed knowledge
+    panic: 'rush', 'هلعت': 'rush', anxious: 'rush', 'توترت': 'rush', overthinking: 'rush', overthought: 'rush', 'فكرت زيادة': 'rush', 'second guessed': 'rush', 'second-guessed myself': 'rush', 'changed my answer': 'rush',
+    'misread the question': 'interpretation', 'قرأت السؤال خطأ': 'interpretation', 'language barrier': 'interpretation', 'language issue': 'interpretation', 'حاجز اللغة': 'interpretation', 'trick question': 'interpretation', 'سؤال خادع': 'interpretation', negation: 'interpretation', 'نفي في السؤال': 'interpretation', 'except question': 'interpretation', 'سؤال الاستثناء': 'interpretation', 'careless mistake': 'rush', 'silly mistake': 'rush', 'calculation error': 'rush', 'time management': 'rush', 'سهو': 'rush', 'نفد الوقت': 'rush', 'لم أقرأ الخيارات': 'interpretation', 'did not read options': 'interpretation', 'خلط بين المفاهيم': 'understanding', 'conceptual error': 'understanding', 'misunderstood concept': 'understanding', 'language difficulty': 'interpretation', 'صعوبة اللغة': 'interpretation' }; // v5.183 careless/calculation/سهو blamed knowledge
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -198,13 +199,13 @@
   var CONFIDENCE_GRADES = { low: { ar: 'منخفضة', value: 30 }, mid: { ar: 'متوسطة', value: 60 }, high: { ar: 'عالية', value: 90 } };
   function normalizeConfidence(input) {
     input = isObj(input) ? input : {};
-    var g = trim(input.confidenceGrade || input.grade || (typeof input.confidence === 'string' ? input.confidence : '')); // v5.178 confidence:'عالية'/'high' read mid
+    var g = trim(input.confidenceGrade || input.grade || (typeof input.confidence === 'string' ? input.confidence : ''));
     var g2 = g.replace(/\s*(جدًا|جدا|خالص)$/, '');
     var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid', 'متأكد': 'high', 'متاكد': 'high', 'أكيد': 'high', 'اكيد': 'high',
       'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
       'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low',
       'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid', sure: 'high', certain: 'high', unsure: 'low', uncertain: 'low', hesitant: 'low', confident: 'high', doubtful: 'low', 'very sure': 'high', 'almost sure': 'mid', 'not sure': 'low', 'high confidence': 'high', 'low confidence': 'low', 'ما متأكد': 'low', 'شبه متأكد': 'mid', 'ثقة متوسطة': 'mid',
-      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low', 'very confident': 'high', 'absolutely sure': 'high', 'واثق تماما': 'high', 'واثق تمامًا': 'high', 'not at all confident': 'low', 'zero confidence': 'low', 'صفر ثقة': 'low', 'no idea': 'low', 'لا أعرف': 'low', 'لا اعرف': 'low', 'fairly sure': 'mid', 'kind of sure': 'mid', 'pretty confident': 'mid' }[g2]; // v5.182 very-confident/no-idea mid // v5.181 maybe/definitely/ثقة كاملة mid
+      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low', 'very confident': 'high', 'absolutely sure': 'high', 'واثق تماما': 'high', 'واثق تمامًا': 'high', 'not at all confident': 'low', 'zero confidence': 'low', 'صفر ثقة': 'low', 'no idea': 'low', 'لا أعرف': 'low', 'لا اعرف': 'low', 'fairly sure': 'mid', 'kind of sure': 'mid', 'pretty confident': 'mid', 'completely sure': 'high', '100% sure': 'high', 'غير واثق': 'low', 'not confident at all': 'low', 'very unsure': 'low', 'شك كبير': 'low', 'quite confident': 'high' }[g2]; // v5.183 completely-sure/غير واثق mid
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
@@ -212,7 +213,7 @@
     // only a number or numeric (digit-folded) string counts, else mid.
     var cv = input.confidence;
     if (typeof cv === 'string') cv = cv.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }); // v5.178 '٧/١٠' read mid
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
     var frac = typeof cv === 'string' && /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(cv.trim());
     var rawConf = frac && +frac[2] > 0 ? frac[1] / frac[2] * 100
       : typeof cv === 'number' ? (cv > 0 && cv <= 1 ? cv * 100 : cv)
@@ -584,7 +585,7 @@
     input = isObj(input) ? input : {};
     var minutes = clamp(input.minutes || 30, 5, 180);
     var pool = arr(input.questions).filter(function (q) { return isObj(q) && trim(q.text); });
-    var byTopic = Object.create(null); // v5.171: topic '__proto__'/'constructor' crashed push
+    var byTopic = Object.create(null);
     pool.forEach(function (q) { var k = trim(q.topicId || q.subjectId || q.topic || 'general'); (byTopic[k] = byTopic[k] || []).push(q); });
     var topics = Object.keys(byTopic).sort();
     // (20k questions / 50 topics ≈ 26s); order each topic once, same output.
@@ -598,7 +599,7 @@
     }
     var count = Math.min(ordered.length, Math.max(1, Math.floor(minutes / 1.5)));
     var selected = ordered.slice(0, count);
-    var selectedCounts = Object.create(null); // v5.171: coverage was O(topics x selected)
+    var selectedCounts = Object.create(null);
     selected.forEach(function (q) { var k = trim(q.topicId || q.subjectId || q.topic || 'general'); selectedCounts[k] = (selectedCounts[k] || 0) + 1; });
     var progress = isObj(input.progress) ? input.progress : {};
     return { id: 'interleaved-' + hash((input.seed || 'apex') + minutes + selected.map(function (q) { return q.id; }).join(',')),
@@ -824,7 +825,7 @@
     var title = trim(input.title).slice(0, 160) || 'ما الأجزاء المخفية؟';
     var labels = rects.map(function (r, i) { return (i + 1) + '. ' + (r.label || 'جزء مخفي'); }).join('<br>');
     var attribution = trim(input.attribution) || 'BodyParts3D © DBCLS · CC BY 4.0';
-    var key = hash(img + JSON.stringify(rects)); // v5.171: first-200-chars hash collided for different images (same prefix) -> card deduped away
+    var key = hash(img + JSON.stringify(rects));
     return { valid: true, card: { deckId: input.deckId || null, noteId: 'note-occ-' + key,
       guid: 'occ' + key, ord: 0, type: 'basic', imageCard: 1, occlusion: 1,
       fields: { front: occlusionFront(img, rects, title),
@@ -880,7 +881,7 @@
     var hl = isObj(input.highlight) ? input.highlight : {};
     var text = trim(input.clozeText || hl.text);
     var nums = [], re = /\{\{c(\d+)::/g, m;
-    while ((m = re.exec(text))) if (+m[1] >= 1 && nums.indexOf(+m[1]) < 0) nums.push(+m[1]); // v5.171: {{c0::}} is not a valid cloze ordinal
+    while ((m = re.exec(text))) if (+m[1] >= 1 && nums.indexOf(+m[1]) < 0) nums.push(+m[1]);
     if (!nums.length) return { valid: false, reason: 'لا فراغات {{c1::...}} في النص.', cards: [] };
     var now = Number(input.now) || Date.now();
     var ref = ['تظليل', input.docName ? 'مصدر: ' + trim(input.docName) : '',
@@ -904,7 +905,7 @@
     var f = isObj(c.fields) ? c.fields : {};
     if (c.type === 'cloze') {
       var text = plain(f.cloze || f.front);
-      var m = /\{\{c(\d+)::(.+?)(?:::([^}]*))?\}\}/.exec(str(f.cloze || f.front)); // v5.171: answer with ':' (ratio 1:2) was truncated
+      var m = /\{\{c(\d+)::(.+?)(?:::([^}]*))?\}\}/.exec(str(f.cloze || f.front));
       if (!m) return null;
       var stem = plain(str(f.cloze || f.front).replace(/\{\{c\d+::[^}]+\}\}/g, ' ____ '));
       return { stem: stem, answer: trim(m[2]), kind: 'cloze' };
@@ -928,7 +929,7 @@
       var opts = arr(q.options).map(trim);
       var ci = Number(q.correct);
       if (!Number.isInteger(ci) || ci < 0 || ci >= opts.length || !opts[ci]) return;
-      var seenOpt = Object.create(null), dup = false; // v5.171: option 'constructor' was a false duplicate, question dropped
+      var seenOpt = Object.create(null), dup = false;
       opts.forEach(function (o) { if (!o || seenOpt[o]) dup = true; seenOpt[o] = 1; });
       if (dup) return;
       items.push({ id: 'q-exam-' + w.qid, source: 'exam-error', stem: trim(q.text),
@@ -956,7 +957,7 @@
         return { ans: o.answer, rank: sameDeck * 2 + sharedTag,
           lenDiff: Math.abs(o.answer.length - p.answer.length), h: hash(seed + p.card.id + o.answer) };
       }).sort(function (a, b) { return a.rank - b.rank || a.lenDiff - b.lenDiff || a.h.localeCompare(b.h); });
-      var picked = [], seen = Object.create(null); // v5.171: distractor 'constructor' was silently dropped
+      var picked = [], seen = Object.create(null);
       distractors.forEach(function (d) {
         if (picked.length < 3 && !seen[d.ans]) { seen[d.ans] = 1; picked.push(d.ans); }
       });
@@ -970,7 +971,7 @@
         explanation: plain(p.card.fields && p.card.fields.extra), citation: citationOf(p.card),
         label: p.kind === 'cloze' ? 'من بطاقة فراغاتك' : 'من بطاقاتك', cardId: p.card.id });
     });
-    var seenStem = Object.create(null), unique = items.filter(function (x) { // v5.171: stem 'constructor' false-duplicate
+    var seenStem = Object.create(null), unique = items.filter(function (x) {
       var k = x.stem.slice(0, 120); if (seenStem[k]) return false; seenStem[k] = 1; return true;
     });
     var selected = unique.slice(0, count);
@@ -1027,25 +1028,25 @@
     return presenterSession({ slides: session && session.slides, current: current });
   }
   function formatTimestamp(sec) {
-    sec = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN:NaN'
+    sec = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0;
     var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
     var mm = (m < 10 ? '0' : '') + m, ss = (s < 10 ? '0' : '') + s;
     return (h ? h + ':' : '') + mm + ':' + ss;
   }
   function parseTimestamp(text) {
     // rejected, so an Arabic transcript imported as all-errors.
-    var folded = trim(text).replace(/^\[\s*(.*?)\s*\]$|^\((.*?)\)$/, '$1$2') // v5.177: [02:03]/(2:03) rejected
+    var folded = trim(text).replace(/^\[\s*(.*?)\s*\]$|^\((.*?)\)$/, '$1$2')
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
-      .replace(/^(?:t=|@)\s*/, '') // v5.178 t=90/@90 rejected
-      .replace(/ثواني|ثانية|ثوانٍ/g, 's').replace(/دقائق|دقيقة/g, 'm').replace(/ساعات|ساعة/g, 'h'); // v5.178 '90 ثانية' rejected
+      .replace(/^(?:t=|@)\s*/, '')
+      .replace(/ثواني|ثانية|ثوانٍ/g, 's').replace(/دقائق|دقيقة/g, 'm').replace(/ساعات|ساعة/g, 'h');
     // (minutes capped at 59), so its whole transcript imported as errors.
     // H:MM:SS keeps MM<60; bare MM:SS allows any minutes, SS<60 ('99:99' null).
     var m = /^(\d+):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
     if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + (m[4] ? Number('0.' + m[4]) : 0);
     m = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
     if (m) return Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number('0.' + m[3]) : 0);
-    m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s?)?$/i.exec(folded); // v5.177 plain '90'; v5.178 '1.5m' rejected
+    m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s?)?$/i.exec(folded);
     if (m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
     return null;
   }
@@ -1053,7 +1054,7 @@
     var segments = [], errors = [];
     str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function (ln, i) {
       // '[00:09]:', fractional '00:11.500' forms accepted, no leak.
-      var m = /^[\[(]?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})(?:\.(\d{1,3}))?[\])]?\s*[-–:]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
+      var m = /^[\[(]?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})(?:\.(\d{1,3}))?[\])]?\s*[-–:]?\s*(.*)$/.exec(ln);
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
       var sec = parseTimestamp(m[1]) + (m[2] ? Number('0.' + m[2]) : 0);
       // flags the same order as a problem) — seek/citation order broke.
