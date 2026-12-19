@@ -125,19 +125,19 @@ test('occlusion rect: inverted rect flips instead of collapsing to a sliver', ()
 });
 
 test('SW: optional files copied from previous cache, not re-downloaded', () => {
-  assert.match(sw, /const CACHE = 'apex-27-v5\.167'/);
+  assert.match(sw, /const CACHE = 'apex-27-v5\.168'/);
   assert.ok(sw.includes('oldCaches'));
   assert.ok(sw.includes("oc.match(f, { ignoreSearch: true })"));
   assert.ok(sw.includes('await cache.addAll(CRITICAL)')); // shell still fresh
 });
 
-test('version 5.167 wiring + changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.167');
+test('version 5.168 wiring + changed modules cache-busted, unchanged kept', () => {
+  assert.equal(D.VERSION, '5.168');
   assert.equal(T.version, '5.167'); // transport updated in v5.167
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge'])
-    assert.ok(idx.includes(m + '.js?v=5.167'), m);
+    assert.ok(idx.includes(m + '.js?v=5.168'), m);
   assert.ok(idx.includes('apex-zolai-transport.js?v=5.167'));
-  assert.ok(idx.includes("const APP_VERSION = '5.167'"));
+  assert.ok(idx.includes("const APP_VERSION = '5.168'"));
   assert.ok(idx.includes('wb-anatomy.js?v=5.164'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));

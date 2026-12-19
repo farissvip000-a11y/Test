@@ -263,12 +263,21 @@
     if (out.type === 'mcq' && Array.isArray(q.options)) {
       var ai = answerIndex(q);
       if (Array.isArray(ai) && ai.length === 1) ai = Number(ai[0]);
-      var kept = [];
+      var kept = [], alias = {}, seenOpt = {};
       q.options.forEach(function (o, i) {
         var s = String(o == null ? '' : o).trim();
-        if (s) kept.push({ s: s, i: i }); else repairs.push('dropped empty option ' + (i + 1));
+        if (!s) { repairs.push('dropped empty option ' + (i + 1)); return; }
+        // v5.168: duplicate options survived repair, so validateExamQuestion
+        // still rejected the "repaired" question as duplicate_option and the
+        // whole import item was lost. Dedupe (case-insensitive, matching the
+        // validator) and alias a dropped duplicate's index to the kept twin
+        // so a correct-answer pointing at the duplicate stays correct.
+        var key = s.toLowerCase();
+        if (seenOpt[key] != null) { alias[i] = seenOpt[key]; repairs.push('dropped duplicate option ' + (i + 1)); return; }
+        seenOpt[key] = kept.length; alias[i] = kept.length;
+        kept.push({ s: s, i: i });
       });
-      var newAi = kept.findIndex(function (k) { return k.i === ai; });
+      var newAi = alias[ai] != null ? alias[ai] : -1;
       out.options = kept.map(function (k) { return k.s; });
       if (newAi >= 0) { if (newAi !== ai) repairs.push('remapped answer index after dropping empty options'); out.correct = newAi; }
       else if (Number.isInteger(ai)) { out.correct = ai; /* stays invalid: validation will reject */ }
@@ -306,6 +315,10 @@
     return String(s == null ? '' : s).normalize('NFKC').toLowerCase()
       .replace(/[ً-ٰٟـ]/g, '')
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      // v5.168: Arabic-Indic/Persian digits were not folded, so WER counted
+      // «٥» vs «5» as a substitution and a typed dose answer mismatched.
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
       .replace(/[.,;:!?؟،؛"'()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
   }
   function blanksOf(text) {
@@ -572,7 +585,9 @@
     if (qTok.length >= 3 && tok.indexOf(qTok) === 0) return 0.8;
     if (qTok.length >= 4 && tok.indexOf(qTok) >= 0) return 0.65;
     if (qTok.length < 4) return 0;
-    var cap = qTok.length >= 6 ? 2 : 1; // 2 also covers letter transpositions
+    // v5.168: cap was 1 below length 6, so the promised transposition cover
+    // never applied to 5-letter medical words ('heart' vs 'haert' scored 0).
+    var cap = qTok.length >= 5 ? 2 : 1; // 2 also covers letter transpositions
     var d = editDistance(qTok, tok, cap);
     return d <= cap ? (d === 1 ? 0.55 : 0.4) : 0;
   }
@@ -581,6 +596,15 @@
    * Defaults read name/title, tags, textCache/text/body fields. An item
    * must match at least one query token (exact, prefix, substring or
    * fuzzy); ranking favours title hits, full coverage and exactness. */
+  // v5.168 perf: normalised fields/tokens cached per item (WeakMap),
+  // validated against the raw title/tags/body strings + getters + maxBody,
+  // so a repeat search over a 2000-doc library skips re-normalising every
+  // body (~380ms -> see build notes). Stale text misses the cache safely.
+  var hybridCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  // Default getters defined ONCE: per-call closures broke cache identity.
+  var hybridTitle = function (it) { return it && (it.name || it.title || ''); };
+  var hybridTags = function (it) { return it && Array.isArray(it.tags) ? it.tags.join(' ') : ''; };
+  var hybridBody = function (it) { return it && (it.textCache || it.text || it.body || ''); };
   function hybridSearch(items, query, opts) {
     opts = opts || {};
     // Dedupe + cap query tokens: repeats must not inflate score/coverage,
@@ -588,20 +612,34 @@
     var qToks = searchTokens(query).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 12);
     if (!qToks.length || !Array.isArray(items)) return [];
     var phrase = qToks.join(' '); // deduped: repeats earn no phrase bonus
+    // v5.168: limit:0/-3 fell through `|| 100`/max(1,..) and returned a
+    // hit the caller explicitly capped away (same class as searchChunks).
+    if (opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
     var limit = Math.max(1, Math.min(500, Math.round(Number(opts.limit)) || 100));
     var maxBody = Math.max(500, Math.min(200000, Math.round(Number(opts.maxBodyChars)) || 30000));
-    var getTitle = opts.title || function (it) { return it && (it.name || it.title || ''); };
-    var getTags = opts.tags || function (it) { return it && Array.isArray(it.tags) ? it.tags.join(' ') : ''; };
-    var getBody = opts.body || function (it) { return it && (it.textCache || it.text || it.body || ''); };
+    var getTitle = opts.title || hybridTitle;
+    var getTags = opts.tags || hybridTags;
+    var getBody = opts.body || hybridBody;
     var out = [];
     items.forEach(function (item, idx) {
       if (!item || typeof item !== 'object') return;
-      var fields = [
-        { text: normalizeArabic(getTitle(item)), weight: 6 },
-        { text: normalizeArabic(getTags(item)), weight: 3 },
-        { text: normalizeArabic(String(getBody(item) || '').slice(0, maxBody)), weight: 1.5 }
-      ];
-      var fieldToks = fields.map(function (f) { return f.text.split(/[^\p{L}\p{N}]+/u).filter(Boolean); });
+      var rawT = String(getTitle(item) || ''), rawG = String(getTags(item) || '');
+      var rawB = String(getBody(item) || '');
+      var cached = hybridCache ? hybridCache.get(item) : null;
+      var fields, fieldToks;
+      if (cached && cached.t === rawT && cached.g === rawG && cached.b === rawB &&
+          cached.maxBody === maxBody && cached.gt === getTitle && cached.gg === getTags && cached.gb === getBody) {
+        fields = cached.fields; fieldToks = cached.fieldToks;
+      } else {
+        fields = [
+          { text: normalizeArabic(rawT), weight: 6 },
+          { text: normalizeArabic(rawG), weight: 3 },
+          { text: normalizeArabic(rawB.slice(0, maxBody)), weight: 1.5 }
+        ];
+        fieldToks = fields.map(function (f) { return f.text.split(/[^\p{L}\p{N}]+/u).filter(Boolean); });
+        if (hybridCache) hybridCache.set(item, { t: rawT, g: rawG, b: rawB, maxBody: maxBody,
+          gt: getTitle, gg: getTags, gb: getBody, fields: fields, fieldToks: fieldToks });
+      }
       var score = 0, matched = 0, fuzzy = false;
       qToks.forEach(function (qt) {
         var best = 0, bestFuzzy = false;
@@ -818,7 +856,15 @@
     var start = toMin(e.start != null ? e.start : e.startMin);
     if (start == null) return null;
     var end = toMin(e.end != null ? e.end : e.endMin);
-    if (end == null && e.duration) end = start + Number(e.duration);
+    var durRaw = e.duration != null ? e.duration : e.durationMin;
+    if (end == null && durRaw != null) {
+      var dur = Number(durRaw);
+      // v5.168: duration:-60 made end<start, which the midnight-wrap below
+      // turned into a 23-hour event inventing conflicts; durationMin (the
+      // field name other planner code uses) was ignored entirely.
+      if (!isFinite(dur) || dur <= 0 || dur > 1440) return null;
+      end = start + dur;
+    }
     if (end == null || !isFinite(end)) return null;
     // v5.165: night sessions crossing midnight (23:00-01:00) were dropped
     // as end<=start, so their conflicts were never reported.

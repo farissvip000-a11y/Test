@@ -1293,13 +1293,21 @@
   }
 
   function scoreBenchmark(run) {
+    // v5.168: a null/partial/imported run crashed with TypeError reading
+    // scores[label][task] — report it as incomplete/inconclusive instead.
+    run = isObj(run) ? run : {};
+    var scores = isObj(run.scores) ? run.scores : {};
+    var samples = isObj(run.samples) ? run.samples : {};
+    var blindLabels = isObj(run.blindLabels) ? run.blindLabels : {};
     var totals = { A: 0, B: 0 }, complete = { A: true, B: true }, enough = { A: true, B: true };
     ['A', 'B'].forEach(function (label) {
       var taskScores = [];
+      var labelScores = isObj(scores[label]) ? scores[label] : {};
+      var labelSamples = isObj(samples[label]) ? samples[label] : {};
       BENCHMARK_TASKS.forEach(function (task) {
-        var s = run.scores[label][task.id];
-        if (!s || BENCHMARK_CRITERIA.some(function (c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; return; }
-        if ((run.samples[label][task.id] || 0) < task.minSamples) enough[label] = false;
+        var s = labelScores[task.id];
+        if (!isObj(s) || BENCHMARK_CRITERIA.some(function (c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; return; }
+        if ((labelSamples[task.id] || 0) < task.minSamples) enough[label] = false;
         var weighted = 0;
         BENCHMARK_CRITERIA.forEach(function (c) { weighted += s[c.id] * c.weight / 100; });
         taskScores.push(weighted);
@@ -1315,17 +1323,18 @@
     var claimAllowed = bothComplete && bothEnough && margin >= 0.5;
     return {
       totals: totals, complete: complete, enoughSamples: enough, margin: margin,
-      winner: claimAllowed ? run.blindLabels[winnerLabel] : null,
+      winner: claimAllowed ? (blindLabels[winnerLabel] || winnerLabel) : null,
       superiorityClaim: claimAllowed,
       verdict: claimAllowed
-        ? run.blindLabels[winnerLabel] + ' ahead by ' + margin + '/10 in this blind run'
+        ? (blindLabels[winnerLabel] || winnerLabel) + ' ahead by ' + margin + '/10 in this blind run'
         : 'Inconclusive: no superiority claim without complete blind scoring, minimum samples and a >=0.5 margin.'
     };
   }
 
   function benchmarkPacket(run) {
+    run = isObj(run) ? run : {}; // v5.168: null/partial run crashed the packet
     var lines = ['# Blind benchmark packet — APEX vs NotebookLM', '',
-      'Run: ' + run.id + ' · Sources (ids only, nothing uploaded): ' + (run.sourceIds.join(', ') || 'to be filled by Fariss'),
+      'Run: ' + (run.id || 'unassigned') + ' · Sources (ids only, nothing uploaded): ' + ((Array.isArray(run.sourceIds) ? run.sourceIds.join(', ') : '') || 'to be filled by Fariss'),
       'Blind labels are sealed in the run record; scorers see only A and B.', '',
       '## Tasks'];
     BENCHMARK_TASKS.forEach(function (t) { lines.push('- ' + t.id + ': ' + t.labelEn + ' (min samples ' + t.minSamples + ')'); });

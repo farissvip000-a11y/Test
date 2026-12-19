@@ -1,4 +1,4 @@
-/* APEX 27 v5.167 — decisive deepening of existing units.
+/* APEX 27 v5.168 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.167';
+  var VERSION = '5.168';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -176,7 +176,10 @@
     input = isObj(input) ? input : {};
     var cause = normalizeCause(input.cause);
     var conf = normalizeConfidence(input);
-    return { id: 'err-' + hash([input.refId, input.at || '', cause, conf.value].join('|')), refId: trim(input.refId),
+    // v5.168: id hashed only refId|at|cause|confidence — two different
+    // questions with no refId in the same ms collided and one error record
+    // overwrote the other. Title/questionId now part of the identity.
+    return { id: 'err-' + hash([input.refId, input.questionId || '', trim(input.title), input.at || '', cause, conf.value].join('|')), refId: trim(input.refId),
       questionId: trim(input.questionId || input.refId), topicId: trim(input.topicId),
       title: trim(input.title).slice(0, 240), cause: cause, causeAr: ERROR_CAUSE_AR[cause],
       confidence: conf.value, confidenceGrade: conf.grade,
@@ -227,7 +230,10 @@
       ((question.page != null ? question.page : error.page) != null ? ' · صفحة ' + (question.page != null ? question.page : error.page) : ''));
     var back = correctAnswerText(question);
     if (trim(question.explanation)) back += (back ? '\n' : '') + trim(question.explanation);
-    var key = hash(error.id || error.refId || question.id || '');
+    // v5.168: id-less errors all hashed '' -> same guid/noteId, so the second
+    // error card was deduped away. Fall back to question/title text.
+    var key = hash(error.id || error.refId || question.id ||
+      (plain(question.text) + '|' + trim(error.title) + '|' + back));
     return { deckId: opts.deckId || null, noteId: 'note-err-' + key, guid: 'err' + key, ord: 0, type: 'basic',
       fields: { front: escHtml(plain(question.text) || error.title || ''), back: escHtml(back),
         extra: escHtml(refParts.join(' · ')) },
@@ -247,8 +253,13 @@
   }
   function calibration(errors) {
     var rows = arr(errors).filter(isObj);
+    // v5.168: imported confidence 150/-20 fell outside every bucket (n=2,
+    // buckets all 0) while highConfidenceErrors still counted it. Clamp
+    // finite values into 0..100 like normalizeConfidence; non-finite rows
+    // stay unbucketed (no invented confidence).
+    var confOf = function (e) { var c = Number(e.confidence); return isFinite(c) ? clamp(c, 0, 100) : null; };
     var buckets = [[0, 49], [50, 69], [70, 84], [85, 100]].map(function (r) {
-      var inB = rows.filter(function (e) { return e.confidence >= r[0] && e.confidence <= r[1]; });
+      var inB = rows.filter(function (e) { var c = confOf(e); return c != null && c >= r[0] && c <= r[1]; });
       return { range: r[0] + '–' + r[1], n: inB.length,
         accuracy: inB.length ? Math.round(100 * inB.filter(function (e) { return e.correct; }).length / inB.length) : null };
     });
@@ -319,7 +330,8 @@
   function checkMechanismOrder(lab, orderedIds) {
     var expected = arr(lab && lab.steps).map(function (s) { return s.id; });
     var got = arr(orderedIds);
-    return { correct: expected.length === got.length && expected.every(function (id, i) { return id === got[i]; }),
+    // v5.168: an empty lab auto-passed (correct:true, score 0/0).
+    return { correct: expected.length > 0 && expected.length === got.length && expected.every(function (id, i) { return id === got[i]; }),
       score: expected.length ? got.filter(function (id, i) { return id === expected[i]; }).length + '/' + expected.length : '0/0' };
   }
   function integrationLab(chunks) {
@@ -360,11 +372,19 @@
   }
   function gradeSpotter(state, id, grade, now) {
     var next = isObj(state) ? JSON.parse(JSON.stringify(state)) : {};
-    var cur = isObj(next[id]) ? next[id] : { intervalDays: 0, reps: 0 };
+    // v5.168: an unknown grade ('banana') silently graded as 'good' and
+    // advanced the interval; refuse to move state on junk input.
+    if (['again', 'hard', 'good', 'easy'].indexOf(grade) < 0) return next;
+    var own = Object.prototype.hasOwnProperty.call(next, id);
+    var cur = own && isObj(next[id]) ? next[id] : { intervalDays: 0, reps: 0 };
     var mult = grade === 'again' ? 0 : grade === 'hard' ? 1.2 : grade === 'easy' ? 2.5 : 1.8;
     cur.intervalDays = grade === 'again' ? 0 : Math.max(1, Math.round((cur.intervalDays || 1) * mult));
     cur.due = (Number(now) || Date.now()) + cur.intervalDays * 86400000;
-    cur.reps = Number(cur.reps || 0) + 1; cur.lastGrade = grade; next[id] = cur; return next;
+    cur.reps = Number(cur.reps || 0) + 1; cur.lastGrade = grade;
+    // v5.168: id '__proto__' assigned the prototype and vanished from keys
+    // (spotter progress silently lost); define it as plain data.
+    Object.defineProperty(next, id, { value: cur, enumerable: true, writable: true, configurable: true });
+    return next;
   }
 
   /* BodyParts3D tap card: name + ar/en explanation built ONLY from the
@@ -829,9 +849,14 @@
     str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function (ln, i) {
       var m = /^\[?((?:[\d\u0660-\u0669\u06F0-\u06F9]+:)?[0-5\u0660-\u0665\u06F0-\u06F5]?[\d\u0660-\u0669\u06F0-\u06F9]:[0-5\u0660-\u0665\u06F0-\u06F5][\d\u0660-\u0669\u06F0-\u06F9])\]?\s*[-–]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
-      segments.push({ startSec: parseTimestamp(m[1]), text: trim(m[2]).slice(0, 2000) });
+      var sec = parseTimestamp(m[1]);
+      // v5.168: decreasing timestamps imported as valid:true (retimeTranscript
+      // flags the same order as a problem) — seek/citation order broke.
+      if (segments.length && sec < segments[segments.length - 1].startSec)
+        errors.push({ line: i + 1, text: ln.slice(0, 80), reason: 'out-of-order' });
+      segments.push({ startSec: sec, text: trim(m[2]).slice(0, 2000) });
     });
-    return { segments: segments, errors: errors, valid: segments.length > 0 };
+    return { segments: segments, errors: errors, valid: segments.length > 0 && !errors.some(function (e) { return e.reason === 'out-of-order'; }) };
   }
   function retimeTranscript(segments, edits) {
     edits = isObj(edits) ? edits : {};

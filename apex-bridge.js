@@ -176,9 +176,47 @@
     }
     return { ok: true, data: { tools: tools } };
   }
+  // v5.168: shapeCtx/shapeReadResult only shrank KNOWN fields — a huge
+  // unknown field (notes: 100k) or a plain string `text` blew straight past
+  // the 24KB/60KB caps, and a circular ctx threw. Generic fallback: clone
+  // cycle-safely, then repeatedly clip the longest string in the tree (or
+  // pop the longest array) until under cap. Known-field shaping still runs
+  // first so normal payloads keep their structure.
+  function cloneCycleSafe(data) {
+    var seen = [];
+    try {
+      return JSON.parse(JSON.stringify(data || {}, function (k, v) {
+        if (v && typeof v === 'object') { if (seen.indexOf(v) >= 0) return '[circular]'; seen.push(v); }
+        return v;
+      }));
+    } catch (e) { return {}; }
+  }
+  function shrinkToCap(out, cap) {
+    function bytes() { return byteLen(JSON.stringify(out)); }
+    var guard = 0;
+    while (bytes() > cap && guard++ < 200) {
+      var best = null; // {parent, key, len} longest string / array
+      (function walk(node, parent, key, depth) {
+        if (depth > 12 || node == null) return;
+        if (typeof node === 'string') { if (!best || node.length > best.len) best = { parent: parent, key: key, len: node.length, isStr: true }; return; }
+        if (Array.isArray(node)) {
+          if (node.length > 1 && (!best || node.length > best.len)) best = { parent: parent, key: key, len: node.length, isStr: false, arr: node };
+          node.forEach(function (v, i) { walk(v, node, i, depth + 1); });
+          return;
+        }
+        if (typeof node === 'object') Object.keys(node).forEach(function (k) { walk(node[k], node, k, depth + 1); });
+      })(out, null, null, 0);
+      if (!best || !best.parent) break;
+      if (best.isStr) {
+        if (best.len <= 64) break;
+        best.parent[best.key] = best.parent[best.key].slice(0, Math.max(64, Math.floor(best.len * 0.6)));
+      } else best.arr.splice(Math.max(1, Math.floor(best.arr.length * 0.8))); // drop tail chunk, not one-by-one
+    }
+    return out;
+  }
   /* Cap a read-result payload at 60KB by trimming long texts. */
   function shapeReadResult(data) {
-    var out = JSON.parse(JSON.stringify(data || {}));
+    var out = cloneCycleSafe(data);
     var cap = 60000;
     function bytes() { return byteLen(JSON.stringify(out)); }
     ['transcript', 'fileText', 'text'].forEach(function (k) {
@@ -192,7 +230,7 @@
       while (bytes() > cap && out.lessons.length > 3) out.lessons.pop();
     }
     if (Array.isArray(out.recordings)) { while (bytes() > cap && out.recordings.length > 5) out.recordings.pop(); }
-    return out;
+    return shrinkToCap(out, cap); // v5.168 generic cap for unknown fields
   }
   /* Cap the attached ctx (sharing section) at 24KB. */
   /* ---- data-saver pipeline: local-first processing ----
@@ -261,7 +299,7 @@
     return new Blob([buf], { type: 'audio/wav' });
   }
   function shapeCtx(ctx) {
-    var out = JSON.parse(JSON.stringify(ctx || {}));
+    var out = cloneCycleSafe(ctx); // v5.168: circular ctx threw
     var cap = 24000;
     function bytes() { return byteLen(JSON.stringify(out)); }
     if (out.transcript && out.transcript.text) out.transcript.text = clip(out.transcript.text, 4000);
@@ -273,7 +311,7 @@
       else if (Array.isArray(out.files) && out.files.length > 5) out.files.pop();
       else break;
     }
-    return out;
+    return shrinkToCap(out, cap); // v5.168 generic cap for unknown fields
   }
   // Remove commas directly before } or ] outside strings (common Gemini
   // slip); string contents like "x,}" must survive untouched.
@@ -574,7 +612,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.167',
+    version: '5.168',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -592,7 +630,13 @@
       'External Zolai/Muse is contacted only through an explicit approved bridge; never claim its review without evidence.'
     ]
   };
-  function attributionLabel(by) { return ZOLAI_POLICY.attribution[by] || ZOLAI_POLICY.attribution.local; }
+  function attributionLabel(by) {
+    // v5.168: by:'gemini'/'system' fell back to the LOCAL-logic label —
+    // Gemini/system output misattributed as deterministic APEX logic.
+    if (by === 'gemini') by = 'gemini-local';
+    if (by === 'system') return 'نظام APEX';
+    return ZOLAI_POLICY.attribution[by] || ZOLAI_POLICY.attribution.local;
+  }
   function routeZolaiTask(input) {
     var task = input || {};
     var type = String(task.type || task.want || 'question');
@@ -3379,7 +3423,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.167', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.168', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
