@@ -79,10 +79,11 @@ test('poller: visible only + exponential backoff', async () => {
   assert.ok(p.delay() > 5); // backed off after errors
 });
 
-test('bridge wiring: Issues only, inert import, clear token, copy fallback, no secrets', () => {
+test('bridge wiring: Issues + reference Contents, inert import, clear token, copy fallback, no secrets', () => {
   assert.match(bridge, /createGitHubIssuesAdapter/);
-  assert.match(bridge, /Issues: Read and write فقط/);
-  assert.doesNotMatch(bridge, /contents\/inbox|contents\/outbox|Contents: Read and write/);
+  // v5.150: token = Issues + Contents (reference parts) on apex-mailbox only.
+  assert.match(bridge, /Issues وContents \(Read and write\)/);
+  assert.doesNotMatch(bridge, /contents\/inbox|contents\/outbox/);
   assert.match(bridge, /importInertReply/);
   assert.match(bridge, /مسح التوكن/);
   assert.match(bridge, /https:\/\/wa\.me\/hatch\/link/); // explicit fallback only
@@ -92,8 +93,8 @@ test('bridge wiring: Issues only, inert import, clear token, copy fallback, no s
   assert.doesNotMatch(deliverInner, /window\.open|wa\.me|https:\/\/github\.com/);
   assert.match(bridge, /panelVisible/);
   assert.doesNotMatch(bridge, /github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}/);
-  assert.match(index, /apex-zolai-transport\.js\?v=5\.149/);
-  assert.match(sw, /apex-27-v5\.149/);
+  assert.match(index, /apex-zolai-transport\.js\?v=5\.150/);
+  assert.match(sw, /apex-27-v5\.150/);
   assert.match(sw, /apex-zolai-transport\.js/);
 });
 
@@ -133,7 +134,7 @@ test('explicit testConnection reads repo/issues silently, write honestly unprove
   assert.ok(calls.every(u => u.startsWith('https://api.github.com/repos/o/apex-mailbox')));
 });
 
-test('v5.149 guards: CSP/SW, honest states, secret scan, polling, export strip', () => {
+test('v5.150 guards: CSP/SW, honest states, secret scan, polling, export strip', () => {
   assert.match(index, /connect-src[^"]*https:\/\/api\.github\.com/);
   const swText = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
   assert.match(swText, /r\.method !== 'GET' \|\| u\.origin !== location\.origin/);

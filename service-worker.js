@@ -1,5 +1,5 @@
-/* APEX 27 service worker (v5.149): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.149';  // bump this on every release; old apex-27-* caches are deleted on activate
+/* APEX 27 service worker (v5.150): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.150';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 const CRITICAL = ['./', './index.html', './manifest.json', './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './apex-design.css'];
@@ -42,7 +42,7 @@ self.addEventListener('fetch', (e) => {
       try { const res = await fetch(r, { cache: 'no-cache' }); if (res.ok) { await cache.put('./index.html', res.clone()); return res; } return (await cache.match('./index.html')) || res; }
       catch (err) { return (await cache.match('./index.html')) || Response.error(); }
     }
-    // v5.149 data saving: versioned assets (?v=X.Y) are immutable -> cache-first,
+    // v5.150 data saving: versioned assets (?v=X.Y) are immutable -> cache-first,
     // no re-download of the shell on every open. Unversioned files stay network-first.
     if (/[?&]v=/.test(u.search)) {
       const hit = await cache.match(r, { ignoreSearch: false });

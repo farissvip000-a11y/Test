@@ -1,4 +1,4 @@
-/* APEX 27 v5.149 — switchable Zolai transport layer.
+/* APEX 27 v5.150 — switchable Zolai transport layer.
    Deputy position: unified transport now, secure Relay later.
    First adapter (Fariss choice): GitHub Issues in private apex-mailbox,
    token scoped Issues read/write only, stored on Fariss device only.
@@ -12,6 +12,7 @@
   var MAX_BODY_BYTES = 48000;      // safely under GitHub issue/comment limits
   var MAX_REPLY_CHARS = 20000;
   var TITLE_PREFIX = '[APEX-ZOLAI] ';
+  var FILE_TITLE_PREFIX = '[APEX-ZOLAI-FILE] ';
   var REPLY_MARKER = 'apex-zolai-reply';
 
   function byteLen(s) {
@@ -26,6 +27,7 @@
   function issueTitle(id) { return TITLE_PREFIX + safeId(id); }
   function idFromTitle(t) {
     t = String(t || '');
+    if (t.indexOf(FILE_TITLE_PREFIX) === 0) return safeId(t.slice(FILE_TITLE_PREFIX.length));
     return t.indexOf(TITLE_PREFIX) === 0 ? safeId(t.slice(TITLE_PREFIX.length)) : '';
   }
   function encodeEnvelope(env) {
@@ -41,7 +43,7 @@
     }
     return body;
   }
-  // Reply contract (v5.149): a comment whose body starts with
+  // Reply contract (v5.150): a comment whose body starts with
   // <!-- apex-zolai-reply:<message_id> --> followed by plain Arabic text.
   // No JSON envelope is required or expected. Marker comments that fail
   // id/text validation are reported as rejected for review, never dropped.
@@ -184,6 +186,180 @@
     };
   }
 
+
+  /* ---- v5.150: send a reference to Zolai ONCE, chunked + resumable ----
+     Fariss decision: no local model. The file travels from inside APEX to
+     the PRIVATE apex-mailbox repo via Contents API in <=2MB parts with a
+     manifest (name/size/SHA-256/part count). Zolai's watcher reassembles,
+     verifies the hash, saves it on his side and replies in APEX, so the
+     reference never needs re-sending. Upload state is persisted by the
+     caller (bridge IndexedDB) keyed by hash: done parts are never resent,
+     a failed part retries alone, pause/cancel stop between parts. */
+  var FILE_CHUNK_BYTES = 2 * 1024 * 1024;
+  function planFileChunks(size, chunkBytes) {
+    var cb = chunkBytes || FILE_CHUNK_BYTES, out = [], off = 0, i = 0;
+    size = Math.max(0, Number(size) || 0);
+    if (!size) return [{ index: 0, offset: 0, length: 0 }];
+    while (off < size) { var len = Math.min(cb, size - off); out.push({ index: i++, offset: off, length: len }); off += len; }
+    return out;
+  }
+  function partName(i) { return 'part-' + String(i).padStart(4, '0') + '.bin'; }
+  function fileManifest(o) {
+    var sha = String(o.sha256 || '').toLowerCase();
+    var id = 'file_' + sha.slice(0, 16);
+    var dir = 'refs/' + sha.slice(0, 16);
+    var chunks = planFileChunks(o.size, o.chunkBytes);
+    return {
+      kind: 'apex-zolai-reference', version: 1, id: id,
+      name: String(o.name || 'reference').slice(0, 200),
+      mime: String(o.mime || 'application/octet-stream').slice(0, 120),
+      size: Number(o.size) || 0, sha256: sha,
+      chunkBytes: o.chunkBytes || FILE_CHUNK_BYTES, chunkCount: chunks.length,
+      dir: dir, manifestPath: dir + '/manifest.json',
+      parts: chunks.map(function (c) { return dir + '/' + partName(c.index); }),
+      createdAt: o.createdAt || null
+    };
+  }
+  function base64FromBytes(bytes) {
+    var bin = '', step = 0x8000;
+    for (var i = 0; i < bytes.length; i += step) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + step));
+    return btoa(bin);
+  }
+  function sha256Hex(buf) {
+    var subtle = (typeof crypto !== 'undefined' && crypto.subtle) ? crypto.subtle : null;
+    if (!subtle) return Promise.reject(new Error('sha256-unavailable'));
+    return subtle.digest('SHA-256', buf).then(function (h) {
+      return Array.from(new Uint8Array(h)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
+    });
+  }
+  // Arabic, honest error text. The common case: Fariss's current token is
+  // Issues-only, so Contents writes are refused until he upgrades it.
+  function fileErrorText(e) {
+    var st = e && e.status;
+    if (e && e.code === 'contents-permission' || st === 403 || st === 404) {
+      return 'GitHub رفض رفع أجزاء المرجع (' + (st || 403) + '). غالبًا توكنك الحالي صلاحيته Issues فقط. رقِّه هكذا دون إرساله في الشات: افتح GitHub من متصفح تلفونك ← Settings ← Developer settings ← Fine-grained tokens ← توكن APEX mailbox ← Repository access: مستودع apex-mailbox وحده ← Permissions أضف Contents: Read and write بجانب Issues: Read and write ← احفظ/أعد التوليد، ثم الصق التوكن الجديد داخل APEX في إعدادات بريد زولاي واضغط «حفظ البريد»، وبعدها اضغط «استئناف الإرسال» — الأجزاء الناجحة لن تُرسل من جديد.';
+    }
+    if (st === 401) return 'التوكن مرفوض (401): انتهى أو أُلغي. أنشئ توكنًا جديدًا لمستودع apex-mailbox وحده بصلاحيتي Issues وContents (Read and write)، والصقه داخل APEX فقط.';
+    if (st === 422) return 'GitHub رفض جزءًا (422): قد يكون موجودًا أصلًا. اضغط «استئناف الإرسال» وسيتحقق APEX من الأجزاء الموجودة دون تكرارها.';
+    if (st === 429) return 'GitHub طلب التمهل (429): انتظر دقائق ثم اضغط «استئناف الإرسال»؛ الأجزاء الناجحة محفوظة.';
+    if (!st) return 'انقطع الاتصال أثناء رفع المرجع. الأجزاء الناجحة محفوظة؛ اضغط «استئناف الإرسال» عند عودة النت ولن يُعاد إرسالها.';
+    return 'تعذّر رفع المرجع (HTTP ' + st + '). اضغط «استئناف الإرسال» للمحاولة من آخر جزء ناجح.';
+  }
+  function createReferenceUploader(opts) {
+    opts = opts || {};
+    var repo = normRepo(opts.repo), token = String(opts.token || '');
+    var fetchFn = opts.fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+    var loadState = opts.loadState || function () { return Promise.resolve(null); };
+    var saveState = opts.saveState || function () { return Promise.resolve(); };
+    var onProgress = opts.onProgress || function () {};
+    var sleep = opts.sleep || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var maxRetries = opts.maxRetries == null ? 3 : opts.maxRetries;
+    var paused = false, cancelled = false;
+    function req(path, init) {
+      init = init || {}; init.cache = 'no-store';
+      init.headers = Object.assign({ Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' }, init.headers || {});
+      return fetchFn('https://api.github.com/repos/' + repo + path, init).then(function (r) {
+        if (!r.ok) { var e = new Error('mailbox HTTP ' + r.status); e.status = r.status; e.code = 'http'; throw e; }
+        return r.status === 204 ? null : r.json();
+      });
+    }
+    function exists(path) {
+      return req('/contents/' + path).then(function () { return true; })
+        .catch(function (e) { if (e && e.status === 404) return false; throw e; });
+    }
+    function putFile(path, base64, message) {
+      return req('/contents/' + path, { method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message, content: base64 }) })
+        .catch(function (e) {
+          if (e && (e.status === 403 || e.status === 404)) e.code = 'contents-permission';
+          throw e;
+        });
+    }
+    function withRetry(fn) {
+      var attempt = 0;
+      function go() {
+        return fn().catch(function (e) {
+          var retryable = !e || !e.status || e.status >= 500 || e.status === 429;
+          if (!retryable || attempt >= maxRetries) throw e;
+          attempt++; return sleep(Math.min(8000, 1000 * attempt)).then(go);
+        });
+      }
+      return go();
+    }
+    // blob: {size, slice(a,b)->{arrayBuffer()}, arrayBuffer()}
+    function upload(file) {
+      paused = false; cancelled = false;
+      if (!repo || !token || !fetchFn) return Promise.reject(new Error('mailbox-not-configured'));
+      var blob = file.blob;
+      return blob.arrayBuffer().then(sha256Hex).then(function (sha) {
+        var man = fileManifest({ name: file.name, mime: file.mime || blob.type, size: blob.size, sha256: sha, chunkBytes: opts.chunkBytes });
+        var chunks = planFileChunks(blob.size, man.chunkBytes);
+        return loadState(man.sha256).then(function (saved) {
+          var st = saved && saved.sha256 === man.sha256 ? saved : { sha256: man.sha256, done: [], issueRef: null, manifestDone: false };
+          st.name = man.name; st.size = man.size; st.chunkCount = man.chunkCount;
+          var doneSet = {}; (st.done || []).forEach(function (i) { doneSet[i] = 1; });
+          function persist() { st.done = Object.keys(doneSet).map(Number).sort(function (a, b) { return a - b; }); return saveState(st); }
+          function progress(phase) {
+            var bytes = chunks.reduce(function (a, c) { return a + (doneSet[c.index] ? c.length : 0); }, 0);
+            onProgress({ phase: phase, doneParts: Object.keys(doneSet).length, totalParts: chunks.length, bytesDone: bytes, bytesTotal: blob.size, manifest: man });
+          }
+          progress('start');
+          var chain = Promise.resolve();
+          chunks.forEach(function (c) {
+            chain = chain.then(function () {
+              if (cancelled) { var e = new Error('upload-cancelled'); e.code = 'cancelled'; throw e; }
+              if (paused || doneSet[c.index]) { progress(paused ? 'paused' : 'part'); return null; }
+              var path = man.parts[c.index];
+              return withRetry(function () {
+                return exists(path).then(function (there) {
+                  if (there) return null; // already uploaded earlier: never resend
+                  return blob.slice(c.offset, c.offset + c.length).arrayBuffer().then(function (buf) {
+                    return putFile(path, base64FromBytes(new Uint8Array(buf)), 'APEX reference ' + man.id + ' ' + partName(c.index));
+                  });
+                });
+              }).then(function () { doneSet[c.index] = 1; return persist(); }).then(function () { progress('part'); });
+            });
+          });
+          return chain.then(function () {
+            if (paused) { progress('paused'); return { paused: true, manifest: man, state: st }; }
+            var manP = st.manifestDone ? Promise.resolve() : withRetry(function () {
+              return exists(man.manifestPath).then(function (there) {
+                if (there) return null;
+                var json = JSON.stringify(Object.assign({}, man, { createdAt: new Date().toISOString() }), null, 2);
+                return putFile(man.manifestPath, base64FromBytes(new TextEncoder().encode(json)), 'APEX reference manifest ' + man.id);
+              });
+            }).then(function () { st.manifestDone = true; return persist(); });
+            return manP.then(function () {
+              if (st.issueRef) { progress('done'); return { done: true, manifest: man, issueRef: st.issueRef, state: st }; }
+              var title = FILE_TITLE_PREFIX + man.id;
+              return req('/issues?state=all&per_page=30&sort=created&direction=desc').then(function (list) {
+                var found = (Array.isArray(list) ? list : []).filter(function (i) { return i && !i.pull_request && i.title === title; })[0];
+                if (found) return found.number;
+                var body = '<!-- apex-zolai-file:' + man.id + ' -->\n' +
+                  'مرجع أرسله فارس من داخل APEX مرة واحدة ليحفظه زولاي عنده ويقرأه.\n' +
+                  'manifest: `' + man.manifestPath + '`\nsha256: `' + man.sha256 + '`\n' +
+                  'الرد بعد الحفظ والتحقق: تعليق يبدأ بالعلامة `<!-- ' + REPLY_MARKER + ':' + man.id + ' -->` ثم نص التأكيد فقط.\n\n' +
+                  '```json\n' + JSON.stringify({ manifestPath: man.manifestPath, sha256: man.sha256, name: man.name, size: man.size, chunkCount: man.chunkCount }) + '\n```\n';
+                return req('/issues', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title: title, body: body }) })
+                  .then(function (created) { return created && created.number; });
+              }).then(function (ref) {
+                st.issueRef = ref; return persist().then(function () { progress('done'); return { done: true, manifest: man, issueRef: ref, state: st }; });
+              });
+            });
+          }).catch(function (e) {
+            return persist().catch(function () {}).then(function () { throw e; });
+          });
+        });
+      });
+    }
+    return {
+      upload: upload,
+      pause: function () { paused = true; },
+      cancel: function () { cancelled = true; },
+      configured: function () { return !!(repo && token && fetchFn); }
+    };
+  }
+
   // Switchable registry: Relay/Supabase adapters plug in here later
   // without touching UI or message records.
   function createTransport() {
@@ -238,11 +414,15 @@
   }
 
   return {
-    version: '5.149',
+    version: '5.150',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
     createGitHubIssuesAdapter: createGitHubIssuesAdapter,
+    FILE_TITLE_PREFIX: FILE_TITLE_PREFIX, FILE_CHUNK_BYTES: FILE_CHUNK_BYTES,
+    planFileChunks: planFileChunks, fileManifest: fileManifest,
+    base64FromBytes: base64FromBytes, sha256Hex: sha256Hex,
+    fileErrorText: fileErrorText, createReferenceUploader: createReferenceUploader,
     createTransport: createTransport, createPoller: createPoller
   };
 });

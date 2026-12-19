@@ -1,4 +1,4 @@
-/* APEX Bridge v5.149 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
+/* APEX Bridge v5.150 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
    Fariss is final authority. Zolai inside APEX is chief orchestrator/reviewer;
    Gemini is a subordinate worker. External Zolai/Muse is reached only via
    an explicit approved bridge and is never claimed as the producer of a
@@ -287,7 +287,7 @@
   /* Exact reply format for Zolai (also documented in BUILD-NOTES-WBKEY.md). */
   function describeReplyFormat() {
     return [
-      'Zolai reply format for APEX Bridge v5.149:',
+      'Zolai reply format for APEX Bridge v5.150:',
       'Send one line: ⟦APEX⟧{json} with:',
       '{',
       '  "v": 1,',
@@ -518,7 +518,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.149',
+    version: '5.150',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -2075,7 +2075,7 @@
     if (e && e.code === 'too-large') return 'الرسالة أكبر من حد صندوق البريد — قلّل المرفقات. الرسالة محفوظة داخل APEX ولم تُرسل.';
     if (e && e.unknown) return 'انقطع الاتصال بعد بدء إنشاء رسالة البريد، فالحالة غير مؤكدة. لن نعيد الإرسال قبل فحص صندوق البريد بنفس معرّف الرسالة حتى لا تتكرر.';
     if (st === 401) return 'توكن صندوق البريد مرفوض (401): غالبًا انتهى أو أُلغي أو نُسخ ناقصًا. أعد إنشاءه والصقه واحفظه في لوحة زولاي.';
-    if (st === 403) return 'GitHub رفض الوصول (403): تحقق أن التوكن لمستودع apex-mailbox وحده وبصلاحية Issues: Read and write، أو انتظر إن كان حدّ معدل مؤقتًا.';
+    if (st === 403) return 'GitHub رفض الوصول (403): تحقق أن التوكن لمستودع apex-mailbox وحده وبصلاحيتي Issues وContents (Read and write)، أو انتظر إن كان حدّ معدل مؤقتًا.';
     if (st === 404) return 'مستودع صندوق البريد غير ظاهر للتوكن (404): تحقق من الاسم farissvip000-a11y/apex-mailbox وأن التوكن مختار لهذا المستودع وحده.';
     if (st === 410) return 'صندوق البريد أو Issues لم يعد متاحًا (410): تحقق أن المستودع موجود وIssues مفعّلة.';
     if (st === 422) return 'GitHub رفض محتوى الرسالة (422): الرسالة محفوظة وتحتاج تقليل المرفقات أو تعديلها قبل إعادة المحاولة.';
@@ -2419,7 +2419,7 @@
     });
   }
   var mailboxPoller=null;
-  // v5.149 honest live-chat status: APEX shows its own sync state only; it does
+  // v5.150 honest live-chat status: APEX shows its own sync state only; it does
   // not control external Zolai's checking schedule (adaptive: 1m x3, 3m x3, 5m).
   function paintMailboxStatus() {
     if (!ui.mailStatus) return;
@@ -2713,6 +2713,84 @@
       });
     }).catch(function () {});
   }
+
+  /* ---- v5.150: send a reference to Zolai once, from inside APEX ----
+     Chunked/resumable upload to the private apex-mailbox (Contents API).
+     No local model (Fariss refused it): Zolai saves the reference on his
+     side, verifies SHA-256, and confirms inside APEX; never re-send. */
+  var refUp = { uploader: null, file: null, busy: false };
+  function refStatus(t) { if (ui.refStatus) ui.refStatus.textContent = t; }
+  function startReferenceUpload(file, opts) {
+    opts = opts || {};
+    var T = window.ApexZolaiTransport;
+    if (!T || !T.createReferenceUploader) { refStatus('وحدة النقل غير محملة بعد — أعد فتح APEX.'); return Promise.resolve(null); }
+    if (!mailboxConfigured()) {
+      showMailboxSetup();
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'لإرسال مرجع لزولاي مرة واحدة: احفظ توكن بريد زولاي في الإعدادات أولًا. التوكن لمستودع apex-mailbox وحده وبصلاحيتي Issues وContents (Read and write)؛ يبقى على جهازك ولا يُرسل في الشات.',status:'local'});
+      renderMessages(); return Promise.resolve(null);
+    }
+    if (refUp.busy) { refStatus('رفع مرجع جارٍ أصلًا — أوقفه مؤقتًا أو انتظر اكتماله.'); return Promise.resolve(null); }
+    var size = file.blob.size, parts = T.planFileChunks(size).length;
+    var est = Math.ceil(size * 1.37); // base64 + API overhead, honest estimate
+    if (!opts.resume) {
+      var warn = 'إرسال «' + file.name + '» لزولاي مرة واحدة من داخل APEX؟\n' +
+        'الحجم: ' + fmtMB(size) + ' في ' + parts + ' جزء (كل جزء ≤2MB، قابل للوقف والاستئناف دون تكرار).\n' +
+        'استهلاك النت المتوقع: حوالي ' + fmtMB(est) + ' من باقتك هذه المرة فقط.\n' +
+        'يُحفظ في مستودعك الخاص apex-mailbox، وزولاي يجمعه ويتحقق من بصمته ويحفظه عنده ويؤكد هنا، فلا ترسله مرة أخرى.';
+      if (!window.confirm(warn)) { refStatus('أُلغي الإرسال قبل البدء — لم يُستهلك نت.'); return Promise.resolve(null); }
+    }
+    if (!assertApproval('send_external', { approved: true })) return Promise.resolve(null);
+    refUp.file = file; refUp.busy = true;
+    if (ui.refPauseBtn) { ui.refPauseBtn.style.display = ''; ui.refPauseBtn.textContent = 'وقف مؤقت'; }
+    refStatus('جارٍ تجهيز المرجع وحساب بصمته محليًا…');
+    var uploader = T.createReferenceUploader({
+      repo: state.mailboxRepo, token: state.mailboxToken,
+      loadState: function (sha) { return bGet('refup_' + sha).catch(function () { return null; }); },
+      saveState: function (st) { return bPut(Object.assign({}, st, { id: 'refup_' + st.sha256, kind: 'ref_upload', ts: Date.now() })); },
+      onProgress: function (pr) {
+        refStatus('رفع المرجع: ' + pr.doneParts + '/' + pr.totalParts + ' جزء · ' + fmtMB(pr.bytesDone) + ' من ' + fmtMB(pr.bytesTotal) +
+          (pr.phase === 'paused' ? ' — موقوف مؤقتًا، الأجزاء الناجحة محفوظة.' : ''));
+      }
+    });
+    refUp.uploader = uploader;
+    return uploader.upload(file).then(function (r) {
+      refUp.busy = false;
+      if (r && r.paused) {
+        if (ui.refPauseBtn) ui.refPauseBtn.textContent = 'استئناف الإرسال';
+        refStatus('توقف الرفع مؤقتًا. اضغط «استئناف الإرسال» ليكمل من آخر جزء ناجح دون تكرار.');
+        return r;
+      }
+      if (ui.refPauseBtn) ui.refPauseBtn.style.display = 'none';
+      var man = r.manifest;
+      if (!state.messages.some(function (m) { return m.id === man.id; })) {
+        addMsg({id:man.id,kind:'msg',ts:Date.now(),from:'fariss',text:'أرسلت المرجع «'+man.name+'» ('+fmtMB(man.size)+') لزولاي مرة واحدة ليحفظه عنده.',status:'sent',transportRef:r.issueRef});
+      }
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'اكتمل رفع المرجع «'+man.name+'» إلى صندوقك الخاص. زولاي سيجمع الأجزاء ويتحقق من البصمة ويحفظه عنده، ثم يظهر تأكيد الحفظ هنا داخل APEX. لا ترسله مرة أخرى.',status:'local'});
+      refStatus('اكتمل الرفع — بانتظار تأكيد حفظ زولاي داخل APEX.');
+      renderMessages(); startMailboxPoll();
+      return r;
+    }).catch(function (e) {
+      refUp.busy = false;
+      if (e && e.code === 'cancelled') { refStatus('أُلغي الرفع. الأجزاء الناجحة محفوظة ويمكن الاستئناف لاحقًا باختيار الملف نفسه.'); return null; }
+      if (ui.refPauseBtn) { ui.refPauseBtn.style.display = ''; ui.refPauseBtn.textContent = 'استئناف الإرسال'; }
+      var txt = T.fileErrorText ? T.fileErrorText(e) : mailboxErrorText(e);
+      refStatus(txt);
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:txt,status:'local'});
+      renderMessages();
+      return null;
+    });
+  }
+  function sendLibraryReferenceOnce() {
+    var fileId = (ui.fileSel && ui.fileSel.value) || state.share.fileId;
+    if (!fileId) { refStatus('اختر مرجعًا من مكتبة APEX أولًا.'); return; }
+    appDb().then(function (db) { return storeGet(db, 'documents', fileId); }).then(function (doc) {
+      if (!doc || !doc.blobId) { refStatus('هذا المرجع لا ملف أصلي له في المكتبة (قد يكون نصًا فقط) — اختره من الجهاز بدلًا من ذلك.'); return null; }
+      return getBlobById(doc.blobId).then(function (blob) {
+        if (!blob || typeof blob.slice !== 'function') { refStatus('تعذّرت قراءة ملف المرجع من المكتبة على هذا الجهاز.'); return null; }
+        return startReferenceUpload({ name: doc.name || 'reference', mime: blob.type || '', blob: blob });
+      });
+    }).catch(function () { refStatus('تعذّرت قراءة المرجع من مكتبة APEX.'); });
+  }
   function buildShareUi() {
     if (!ui.shareBox) return;
     ui.shareBox.textContent = '';
@@ -2747,6 +2825,31 @@
     rawBtn.style.marginTop = '6px';
     rawBtn.onclick = shareRawFile;
     ui.shareBox.append(rawBtn);
+
+    var refBox = el('div'); refBox.style.marginTop = '10px';
+    refBox.append(el('b', null, 'إرسال مرجع لزولاي مرة واحدة'));
+    refBox.append(el('div', 'zb-st', 'من داخل APEX: يُرفع المرجع أجزاء ≤2MB إلى مستودعك الخاص، وزولاي يحفظه عنده ويؤكد هنا — فلا ترسله مرة أخرى. يعرض الحجم واستهلاك النت قبل البدء ويطلب تأكيدك.'));
+    var refLibBtn = el('button', 'zb-btn', 'إرسال مرجع المكتبة المحدد لزولاي مرة واحدة');
+    refLibBtn.type = 'button'; refLibBtn.style.marginTop = '6px'; refLibBtn.onclick = sendLibraryReferenceOnce;
+    var refFile = el('input'); refFile.type = 'file'; refFile.style.display = 'none';
+    refFile.onchange = function () {
+      var f = refFile.files && refFile.files[0]; refFile.value = '';
+      if (f) startReferenceUpload({ name: f.name, mime: f.type || '', blob: f });
+    };
+    var refDevBtn = el('button', 'zb-btn ghost', 'اختيار مرجع من الجهاز وإرساله مرة واحدة');
+    refDevBtn.type = 'button'; refDevBtn.style.marginTop = '6px';
+    refDevBtn.onclick = function () { refFile.click(); };
+    ui.refStatus = el('div', 'zb-st', ''); ui.refStatus.setAttribute('role', 'status');
+    var refPauseBtn = el('button', 'zb-btn ghost', 'وقف مؤقت');
+    refPauseBtn.type = 'button'; refPauseBtn.style.display = 'none'; refPauseBtn.style.marginTop = '6px';
+    refPauseBtn.onclick = function () {
+      if (refUp.busy && refUp.uploader) { refUp.uploader.pause(); refStatus('سيتوقف الرفع بعد الجزء الجاري…'); }
+      else if (refUp.file) startReferenceUpload(refUp.file, { resume: true });
+      else refStatus('اختر الملف نفسه مرة أخرى للاستئناف — الأجزاء الناجحة لن تُرسل من جديد.');
+    };
+    ui.refPauseBtn = refPauseBtn;
+    refBox.append(refLibBtn, refDevBtn, refFile, ui.refStatus, refPauseBtn);
+    ui.shareBox.append(refBox);
     populateShareSelects();
     refreshShareSize();
   }
@@ -2854,7 +2957,7 @@
     };
     var mbClear = el('button','zb-btn ghost','مسح التوكن');
     mbClear.onclick=function(){ if(!assertApproval('change_settings',null,'مسح توكن بريد زولاي من هذا الجهاز؟'))return; state.mailboxToken=''; stopMailboxPoll(); mbTok.value=''; mbTok.placeholder='توكن محدود بمستودع البريد فقط (محلي)'; saveMeta(); };
-    var mbHelp = el('div','zb-st','أنشئ مستودعًا خاصًا باسم apex-mailbox، وتوكن Fine-grained بصلاحية Issues: Read and write فقط لذلك المستودع وحده (لا Contents). التوكن يبقى على جهازك، لا يدخل الكود أو التصدير أو النسخ الاحتياطية، وامسحه فور الاشتباه بتسربه.');
+    var mbHelp = el('div','zb-st','أنشئ مستودعًا خاصًا باسم apex-mailbox، وتوكن Fine-grained لذلك المستودع وحده بصلاحيتي Issues: Read and write وContents: Read and write (الثانية لرفع أجزاء المراجع مرة واحدة). التوكن يبقى على جهازك، لا يدخل الكود أو التصدير أو النسخ الاحتياطية، وامسحه فور الاشتباه بتسربه.');
     ui.mbRepo = mbRepo; ui.mbTok = mbTok; ui.mbSave = mbSave;
     var mbTest = el('button', 'zb-btn ghost', 'اختبر الاتصال');
     mbTest.type = 'button';
@@ -2951,7 +3054,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.149', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.150', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
@@ -2973,7 +3076,7 @@
       failTask: failTask, cancelTask: cancelTaskRecord, recoverTasks: recoverTasks, flushTasks: flushTasks,
       dedupe: dedupe, renderJobs: renderJobs, localAsk: localAsk, runGeminiTask: runGeminiTask,
       executeTask: executeTask, deleteMedia: deleteMedia, ingestProposals: ingestProposals,
-      sendToZolai: sendToZolai, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, syncMailbox: syncMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
+      sendToZolai: sendToZolai, startReferenceUpload: startReferenceUpload, sendLibraryReferenceOnce: sendLibraryReferenceOnce, _refUp: refUp, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, syncMailbox: syncMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
       zolai: window.ApexZolai,
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
         engine: function () { return voice.engine; }, pollMailbox: pollMailbox, _voice: voice, _recorder: recorder } };
