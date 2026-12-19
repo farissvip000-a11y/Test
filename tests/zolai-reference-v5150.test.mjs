@@ -128,6 +128,6 @@ test('wiring: UI button, confirm with size/data, v5.154 identity', () => {
   assert.match(bridge, /startReferenceUpload/);
   assert.match(index, /apex-bridge\.js\?v=5\.154/);
   assert.match(index, /apex-zolai-transport\.js\?v=5\.154/);
-  assert.match(sw, /apex-27-v5\.157/);
+  assert.match(sw, /apex-27-v5\.158/);
   assert.equal(T.version, '5.154');
 });

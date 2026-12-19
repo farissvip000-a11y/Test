@@ -1,4 +1,6 @@
-/* APEX 27 v5.157 — decisive deepening of existing units.
+/* APEX 27 v5.158 — decisive deepening of existing units.
+ * v5.158: exam-load simulator (day-by-day FSRS projection, scenarios,
+ * recommended new/day) + backlog relief (preview/apply/undo) in Today.
  * v5.157: one-button today session (due FSRS + exam-weakness retest,
  * offline), one-tap error notebook (cause + confidence grade, error->
  * referenced FSRS card), BodyParts3D tap card (name + ar/en explanation
@@ -9,7 +11,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.157';
+  var VERSION = '5.158';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -413,6 +415,135 @@
       byTopic: rows.reduce(function (a, r) { a[r.topic] = a[r.topic] || { total: 0, correct: 0 }; a[r.topic].total++; if (r.correct) a[r.topic].correct++; return a; }, {}) };
   }
 
+  /* 11) Exam-load simulator + backlog relief (v5.158, inside Today/Plan).
+   * Deterministic projection from real due dates/intervals. Assumptions are
+   * explicit and adjustable; this estimates workload, never a grade. */
+  var DAY_MS = 86400000;
+  function activeCards(cards, now) {
+    return arr(cards).filter(function (c) {
+      return isObj(c) && !c.suspended && !(c.buriedUntil && Number(c.buriedUntil) > now);
+    });
+  }
+  function simulateLoad(cards, opts) {
+    var now = opts.now, horizon = opts.horizonDays;
+    var dueByDay = [], i;
+    for (i = 0; i <= horizon; i++) dueByDay.push([]);
+    var backlog = 0, freshPool = 0;
+    cards.forEach(function (c) {
+      if (c.state === 'new') { freshPool++; return; }
+      var off = Math.floor((Number(c.due || now) - now) / DAY_MS);
+      if (off < 0) { backlog++; off = 0; }
+      if (off <= horizon) dueByDay[off].push(Math.max(1, Number(c.interval) || 1));
+    });
+    var days = [], totalReviews = 0, totalNew = 0, peak = 0, overloadDays = 0;
+    for (var d = 0; d <= horizon; d++) {
+      var reviews = dueByDay[d].length;
+      var fresh = d < horizon ? Math.min(opts.newPerDay, freshPool) : 0;
+      freshPool -= fresh;
+      /* Reviewed cards return after interval*growth (good-rating model);
+       * new cards return tomorrow, then grow. Beyond-horizon returns drop. */
+      dueByDay[d].forEach(function (ivl) {
+        var next = d + Math.max(1, Math.round(ivl * opts.growth));
+        if (next <= horizon) dueByDay[next].push(Math.max(1, Math.round(ivl * opts.growth)));
+      });
+      for (i = 0; i < fresh; i++) if (d + 1 <= horizon) dueByDay[d + 1].push(1);
+      var minutes = Math.round((reviews * opts.secPerReview + fresh * opts.secPerNew) / 60);
+      totalReviews += reviews; totalNew += fresh; peak = Math.max(peak, minutes);
+      if (minutes > opts.dailyMinutes) overloadDays++;
+      days.push({ offset: d, date: new Date(now + d * DAY_MS).toISOString().slice(0, 10),
+        reviews: reviews, fresh: fresh, minutes: minutes, overload: minutes > opts.dailyMinutes });
+    }
+    return { days: days, backlog: backlog, totalReviews: totalReviews, totalNew: totalNew,
+      peakMinutes: peak, overloadDays: overloadDays,
+      avgMinutes: days.length ? Math.round(days.reduce(function (a, x) { return a + x.minutes; }, 0) / days.length) : 0,
+      freshRemaining: freshPool };
+  }
+  function examLoadSimulator(input) {
+    input = isObj(input) ? input : {};
+    var now = Number(input.now) || Date.now();
+    var examAt = Number(input.examAt) || (input.examDate ? Date.parse(input.examDate) : NaN);
+    if (!Number.isFinite(examAt) || examAt <= now)
+      return { valid: false, reason: 'اختر تاريخ امتحان في المستقبل أولًا.', offline: true };
+    var horizon = Math.min(365, Math.max(1, Math.ceil((examAt - now) / DAY_MS)));
+    var base = { now: now, horizonDays: horizon,
+      dailyMinutes: clamp(input.dailyMinutes || 90, 10, 600),
+      secPerReview: clamp(input.secPerReview || 45, 10, 300),
+      secPerNew: clamp(input.secPerNew || 90, 20, 600),
+      growth: clamp(input.growth || 2.2, 1.2, 4) };
+    var cards = activeCards(input.cards, now);
+    var newPerDay = Math.round(clamp(input.newPerDay == null ? 20 : input.newPerDay, 0, 500));
+    function run(n) { return simulateLoad(cards, Object.assign({}, base, { newPerDay: n })); }
+    var current = run(newPerDay);
+    var scenarios = [
+      { key: 'pause-new', label: 'إيقاف الجديد مؤقتًا', newPerDay: 0 },
+      { key: 'half-new', label: 'نصف الجديد', newPerDay: Math.floor(newPerDay / 2) },
+      { key: 'current', label: 'الوضع الحالي', newPerDay: newPerDay }
+    ].map(function (s) {
+      var r = s.key === 'current' ? current : run(s.newPerDay);
+      return Object.assign({}, s, { peakMinutes: r.peakMinutes, avgMinutes: r.avgMinutes,
+        overloadDays: r.overloadDays, totalReviews: r.totalReviews, totalNew: r.totalNew,
+        fits: r.overloadDays === 0 });
+    });
+    /* Recommended ceiling: largest new/day (binary search, monotone load)
+     * whose peak day still fits the daily budget. */
+    var lo = 0, hi = 500, recommended = 0;
+    if (run(0).peakMinutes <= base.dailyMinutes) {
+      while (lo <= hi) { var mid = Math.floor((lo + hi) / 2);
+        if (run(mid).peakMinutes <= base.dailyMinutes) { recommended = mid; lo = mid + 1; } else hi = mid - 1; }
+    } else recommended = 0;
+    var verdict = current.overloadDays === 0 ? 'الحمل ضمن وقتك اليومي حسب الافتراضات.'
+      : current.backlog > 0 && scenarios[0].overloadDays > 0
+        ? 'حتى بلا بطاقات جديدة الحمل فوق وقتك: خفّف المتأخرات أو زد الدقائق اليومية.'
+        : 'خفّض الجديد إلى ' + recommended + '/يوم أو زد وقتك اليومي لاحتواء الذروة.';
+    return { valid: true, horizonDays: horizon, examDate: new Date(examAt).toISOString().slice(0, 10),
+      dailyMinutes: base.dailyMinutes, newPerDay: newPerDay, backlog: current.backlog,
+      days: current.days, peakMinutes: current.peakMinutes, avgMinutes: current.avgMinutes,
+      overloadDays: current.overloadDays, totalReviews: current.totalReviews, totalNew: current.totalNew,
+      scenarios: scenarios, recommendedNewPerDay: recommended, verdict: verdict,
+      assumptions: { secPerReview: base.secPerReview, secPerNew: base.secPerNew, growth: base.growth,
+        model: 'مراجعة جيدة تنمّي الفاصل ×' + base.growth + '؛ الجديد يعود غدًا. تقدير عبء فقط، لا تنبؤ بدرجة.' },
+      offline: true, localOnly: true };
+  }
+  /* Backlog relief: spread overdue review cards over the next N days under
+   * a daily cap. Highest-risk (lapses, then oldest due) stay today.
+   * Preview-only here; applying is a separate explicit step with undo. */
+  function backlogReliefPlan(input) {
+    input = isObj(input) ? input : {};
+    var now = Number(input.now) || Date.now();
+    var cap = Math.round(clamp(input.dailyCap || 60, 5, 2000));
+    var overdue = activeCards(input.cards, now)
+      .filter(function (c) { return c.state !== 'new' && Number(c.due || 0) < now - 3600000; })
+      .sort(function (a, b) {
+        return (Number(b.lapses || 0) - Number(a.lapses || 0)) ||
+          (Number(a.due || 0) - Number(b.due || 0)) || String(a.id).localeCompare(String(b.id));
+      });
+    var todayStart = new Date(now); todayStart.setHours(9, 0, 0, 0);
+    var updates = [], perDay = [];
+    overdue.forEach(function (c, i) {
+      var day = Math.floor(i / cap);
+      perDay[day] = (perDay[day] || 0) + 1;
+      if (day === 0) return; /* stays due today */
+      updates.push({ id: c.id, fromDue: Number(c.due), toDue: todayStart.getTime() + day * DAY_MS,
+        dayOffset: day, lapses: Number(c.lapses || 0) });
+    });
+    return { totalOverdue: overdue.length, cap: cap, daysNeeded: perDay.length,
+      perDay: perDay, updates: updates, moved: updates.length,
+      staysToday: Math.min(cap, overdue.length),
+      note: 'تأجيل موزّع للمتأخرات فقط؛ لا حذف ولا مساس بالجديد/الموقوف/المدفون، وقابل للتراجع.' };
+  }
+  function applyReliefToCards(cards, plan) {
+    var byId = {}; arr(plan && plan.updates).forEach(function (u) { byId[u.id] = u; });
+    return arr(cards).map(function (c) {
+      return byId[c.id] ? Object.assign({}, c, { due: byId[c.id].toDue, reliefMovedAt: Date.now() }) : c;
+    });
+  }
+  function undoRelief(cards, plan) {
+    var byId = {}; arr(plan && plan.updates).forEach(function (u) { byId[u.id] = u; });
+    return arr(cards).map(function (c) {
+      return byId[c.id] ? Object.assign({}, c, { due: byId[c.id].fromDue }) : c;
+    });
+  }
+
   /* 10) Trust/data protection inside Backup/Settings/Export. */
   function trustAudit(input) {
     input = isObj(input) ? input : {};
@@ -551,6 +682,83 @@
       });
     });
     c.append(mins, startBtn, out); host.append(c);
+    mountExamLoad(host, data, state, save);
+  }
+  function numInput(label, value, min, max) {
+    var wrap = el('label', 'small'); wrap.append(el('span', '', label + ' '));
+    var inp = document.createElement('input'); inp.type = 'number'; inp.value = value;
+    inp.min = min; inp.max = max; inp.setAttribute('aria-label', label); inp.style.width = '5.5em';
+    wrap.append(inp); return { wrap: wrap, inp: inp };
+  }
+  function mountExamLoad(host, data, state, save) {
+    var c = card('محاكي عبء الامتحان وتخفيف المتأخرات',
+      'يحاكي عبء FSRS يومًا بيوم حتى الامتحان من مواعيد بطاقاتك الحقيقية، ويقترح سقف بطاقات جديدة يناسب وقتك. تقدير عبء بافتراضات معلنة، لا تنبؤ بدرجة. يعمل أوفلاين.');
+    var saved = isObj(state.examLoad) ? state.examLoad : {};
+    var dateInp = document.createElement('input'); dateInp.type = 'date';
+    dateInp.setAttribute('aria-label', 'تاريخ الامتحان'); if (saved.examDate) dateInp.value = saved.examDate;
+    var minsF = numInput('دقائق/يوم', saved.dailyMinutes || 90, 10, 600);
+    var newF = numInput('جديد/يوم', saved.newPerDay == null ? 20 : saved.newPerDay, 0, 500);
+    var capF = numInput('سقف المتأخرات/يوم', saved.dailyCap || 60, 5, 2000);
+    var row = el('div', 'row wrap gap-s'); row.append(dateInp, minsF.wrap, newF.wrap, capF.wrap);
+    var out = el('div');
+    var plan0 = backlogReliefPlan({ cards: data.cards, dailyCap: Number(capF.inp.value) });
+    line(c, 'متأخرات الآن: ' + plan0.totalOverdue + ' بطاقة' +
+      (plan0.totalOverdue > plan0.cap ? ' — فوق سقفك اليومي، التخفيف يوزعها على ' + plan0.daysNeeded + ' أيام.' : ' — ضمن سقفك اليومي.'), 'small muted');
+    row.append(btn('حاكِ العبء', function () {
+      var opts = { cards: data.cards, examDate: dateInp.value, dailyMinutes: Number(minsF.inp.value),
+        newPerDay: Number(newF.inp.value) };
+      state.examLoad = { examDate: dateInp.value, dailyMinutes: opts.dailyMinutes,
+        newPerDay: opts.newPerDay, dailyCap: Number(capF.inp.value) }; save();
+      var r = examLoadSimulator(opts);
+      out.textContent = '';
+      if (!r.valid) { line(out, r.reason, 'small'); return; }
+      line(out, 'حتى ' + r.examDate + ' (' + r.horizonDays + ' يوم): ذروة ' + r.peakMinutes +
+        'د/يوم · متوسط ' + r.avgMinutes + 'د · أيام فوق طاقتك ' + r.overloadDays +
+        ' · مراجعات ' + r.totalReviews + ' · جديد ' + r.totalNew + ' · متأخرات ' + r.backlog);
+      line(out, r.verdict);
+      r.scenarios.forEach(function (s) {
+        line(out, s.label + ' (' + s.newPerDay + '/يوم): ذروة ' + s.peakMinutes + 'د · متوسط ' +
+          s.avgMinutes + 'د · فوق الطاقة ' + s.overloadDays + ' يوم' + (s.fits ? ' ✓ يناسب وقتك' : ''), 'small muted');
+      });
+      line(out, 'سقف جديد مقترح لوقتك: ' + r.recommendedNewPerDay + '/يوم', 'small');
+      var worst = r.days.slice().sort(function (a, b) { return b.minutes - a.minutes; }).slice(0, 5);
+      line(out, 'أثقل الأيام: ' + worst.map(function (d) { return d.date + ' (' + d.minutes + 'د، ' + d.reviews + ' مراجعة)'; }).join(' · '), 'small muted');
+      line(out, r.assumptions.model + ' افتراض: مراجعة ' + r.assumptions.secPerReview + 'ث، جديد ' + r.assumptions.secPerNew + 'ث.', 'small muted');
+    }));
+    c.append(row, out);
+    /* Relief: preview -> apply (writes due dates) -> undo from snapshot. */
+    var reliefOut = el('div');
+    if (isObj(state.reliefUndo) && arr(state.reliefUndo.updates).length) {
+      reliefOut.append(btn('تراجع عن آخر تخفيف (' + state.reliefUndo.updates.length + ' بطاقة)', function () {
+        var restored = undoRelief(data.cards, state.reliefUndo);
+        var byId = {}; restored.forEach(function (x) { byId[x.id] = x; });
+        Promise.all(state.reliefUndo.updates.map(function (u) { return putRecord('cards', byId[u.id]); }))
+          .then(function () {
+            data.cards = restored; state.reliefUndo = null; save();
+            line(reliefOut, 'تم التراجع: عادت مواعيد البطاقات كما كانت.', 'small');
+          });
+      }, 'ghost'));
+    }
+    reliefOut.append(btn('عاين تخفيف المتأخرات', function () {
+      var plan = backlogReliefPlan({ cards: data.cards, dailyCap: Number(capF.inp.value) });
+      line(reliefOut, plan.totalOverdue
+        ? 'الخطة: ' + plan.staysToday + ' تبقى اليوم (الأخطر أولًا)، و' + plan.moved +
+          ' تتوزع على ' + Math.max(0, plan.daysNeeded - 1) + ' أيام لاحقة بسقف ' + plan.cap + '/يوم. ' + plan.note
+        : 'لا متأخرات لتخفيفها.', 'small');
+      if (!plan.moved) return;
+      reliefOut.append(btn('طبّق التخفيف الآن', function () {
+        var next = applyReliefToCards(data.cards, plan);
+        var byId = {}; next.forEach(function (x) { byId[x.id] = x; });
+        Promise.all(plan.updates.map(function (u) { return putRecord('cards', byId[u.id]); }))
+          .then(function (oks) {
+            if (oks.every(Boolean)) {
+              data.cards = next; state.reliefUndo = { updates: plan.updates, at: Date.now() }; save();
+              line(reliefOut, 'طُبّق: نُقلت ' + plan.moved + ' بطاقة. زر التراجع يظهر بعد تحديث الصفحة.', 'small');
+            } else line(reliefOut, 'تعذر حفظ بعض البطاقات؛ لم يُسجل تراجع.', 'small');
+          });
+      }));
+    }, 'ghost'));
+    c.append(reliefOut); host.append(c);
   }
   function mountBrain(host, data, state, save) {
     var analytics = analyticsFor(data);
@@ -760,6 +968,8 @@
     mechanismLab: mechanismLab, checkMechanismOrder: checkMechanismOrder, integrationLab: integrationLab,
     dataLab: dataLab, spotterPlan: spotterPlan, gradeSpotter: gradeSpotter, caseTrainer: caseTrainer,
     interleavedExam: interleavedExam, examReport: examReport, trustAudit: trustAudit,
+    examLoadSimulator: examLoadSimulator, backlogReliefPlan: backlogReliefPlan,
+    applyReliefToCards: applyReliefToCards, undoRelief: undoRelief,
     loadState: loadState, saveState: saveState, mount: mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (global) global.ApexDecisive = api;

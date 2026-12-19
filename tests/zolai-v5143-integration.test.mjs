@@ -273,5 +273,5 @@ test('v5.154 Zolai wiring: validation, dedupe, idempotency, approval, recovery, 
   assert.match(indexHtml, /data-blocked-link/);
   assert.match(bridge, /window\.ApexZolai/);
   assert.doesNotMatch(quality, /\bLIVE_WS_KEY\b|\bLIVE_WS_TOKEN\b/);
-  assert.match(sw, /apex-27-v5\.157/);
+  assert.match(sw, /apex-27-v5\.158/);
 });
