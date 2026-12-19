@@ -13262,7 +13262,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.137'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.138'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -13381,35 +13381,35 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.137'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.138'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;
 function loadVideotr() {
   if (_vtLoad) return _vtLoad;
   if (__d['js/features/videotr/videotr.js']) return (_vtLoad = Promise.resolve());
-  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.137'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
+  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.138'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
   return _vtLoad;
 }
 let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.137'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.138'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.137'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.138'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.137'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.138'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -14903,7 +14903,7 @@ Object.defineProperty(exports,'parseBackup',{enumerable:true,get:()=>parseBackup
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.137';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.138';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'prefs', 'stats'],
   notes: ['notes'],
@@ -16898,7 +16898,7 @@ const { toast } = __r('js/components/ui.js');
 const L = (a, e) => (getLang() === 'ar' ? a : e);
 const CATS = { skeleton: ['الهيكل العظمي', 'Skeleton'], muscles: ['العضلات', 'Muscles'], joints: ['المفاصل والأربطة', 'Joints & ligaments'], cardiovascular: ['القلب والأوعية', 'Heart & vessels'], nervous: ['الجهاز العصبي', 'Nervous system'], digestive: ['الجهاز الهضمي', 'Digestive'], respiratory: ['الجهاز التنفسي', 'Respiratory'], urinary: ['البولي والتناسلي', 'Urinary & genital'], lymphatic: ['الجهاز اللمفي', 'Lymphatic'], sensory: ['الأعضاء الحسية', 'Sensory organs'], endocrine: ['الغدد الصماء', 'Endocrine'], skin: ['الجلد والأنسجة الخارجية', 'Skin & external'], other: ['أجزاء', 'Parts'] };
 const GENERIC = /^(grp|group|mesh|object|node|scene|auxscene|root|default)[\s_-]*\d*$/i;
-const CACHE = 'apex-anatomy-bp3d-v1'; const STATS_KEY = 'apex.anatomy.stats'; // BodyParts3D direct build; older Z-Anatomy caches are stale
+const CACHE = 'apex-anatomy-bp3d-v2'; const STATS_KEY = 'apex.anatomy.stats'; // BodyParts3D direct build; older Z-Anatomy caches are stale
 const ATTRIBUTION = 'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.';
 // Quality tiers. Geometry is pre-decimated per system at build time (triangle budgets:
 // skeleton<=400k, muscles<=450k, joints<=200k, cardio<=280k, nervous<=250k, digestive<=180k,
@@ -17290,9 +17290,9 @@ function finalizeParts(list) {
 }
 
 // ---------------- WebGL renderer ----------------
-const VS = 'attribute vec3 p;attribute vec3 n;uniform mat4 vp;varying vec3 vn;void main(){vn=n;gl_Position=vp*vec4(p,1.0);}';
-const FS = 'precision mediump float;varying vec3 vn;uniform vec3 col;uniform vec3 tint;uniform vec3 ld;uniform float al;void main(){float d=abs(dot(normalize(vn),ld));gl_FragColor=vec4(clamp(col*(0.32+0.78*d)+tint,0.0,1.0),al);}';
-const FSID = 'precision mediump float;uniform vec3 idc;void main(){gl_FragColor=vec4(idc,1.0);}';
+const VS = 'attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;uniform mat4 vp;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;void main(){vn=n;vc=col;vst=st;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;gl_Position=vp*vec4(p,1.0);}';
+const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;uniform vec3 ld;uniform float ghostPass;void main(){if(vst<0.5)discard;float ghost=step(1.5,vst)*step(vst,2.5);if(ghostPass>0.5&&ghost<0.5)discard;if(ghostPass<0.5&&ghost>0.5)discard;vec3 tint=vec3(0.0);if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5)tint=vec3(0.30,0.22,0.0);float al=ghost>0.5?0.13:1.0;float d=abs(dot(normalize(vn),ld));gl_FragColor=vec4(clamp(vc*(0.32+0.78*d)+tint,0.0,1.0),al);}';
+const FSID = 'precision mediump float;varying float vst;varying vec3 vid;void main(){if(vst<0.5)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
 function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z) || 1; z = z.map((v) => v / l); let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x) || 1; x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
   return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]; }
@@ -17316,7 +17316,11 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-row{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer}.an-row[aria-selected=true]{background:var(--accent-soft)}.an-row span.grow{flex:1}.an-row .en{display:block;direction:ltr;text-align:start;font-size:.72rem;opacity:.7}.an-row button{border:0;background:none;color:var(--text);font-size:1.1rem}
 .an-opts{display:grid;gap:6px}.an-opts button{padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);text-align:start}.an-opts button.ok{background:#1a7f4b;color:#fff}.an-opts button.bad{background:#b3261e;color:#fff}
 .an-crumb{border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 2px;font-size:.85rem;text-decoration:underline}
-.an-foot{font-size:.72rem;opacity:.75}.an [hidden]{display:none!important}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}`; document.head.append(s); }
+.an-foot{font-size:.72rem;opacity:.75}.an [hidden]{display:none!important}
+.an-badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.68rem;border:1px solid var(--border);vertical-align:middle}
+.an-badge.ok{background:#e6f4ea;color:#14532d;border-color:#9fd3ae}.an-badge.std{background:#eef2ff;color:#26348a;border-color:#b9c4f5}.an-badge.warn{background:#fdf0e0;color:#7a4a00;border-color:#f2cf9a}
+.an-prov{font-size:.62rem;opacity:.75;border:1px solid var(--border);border-radius:6px;padding:0 4px;margin-inline-start:3px;vertical-align:super}
+.an-cov{padding:10px 12px;display:grid;gap:8px}.an-cov h4{margin:4px 0 0}.an-cov table{width:100%;border-collapse:collapse;font-size:.75rem}.an-cov td,.an-cov th{border-bottom:1px solid var(--border);padding:4px 2px;text-align:start}.an-cov .gap{color:#8a5a00}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}`; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
 async function fetchBuf(u, onProg) { const r = await fetch(u); if (!okBuf(r)) return null; const total = +r.headers.get('content-length') || 0;
@@ -17396,28 +17400,70 @@ async function render(root) {
     stage.append(views, card, listPanel);
     const labBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', title: L('إظهار أسماء الأجزاء (اختياري)', 'Show part names (optional)'), onclick: (e) => { labelsOn = !labelsOn; e.currentTarget.setAttribute('aria-pressed', String(labelsOn)); dirty = true; } }, L('الأسماء', 'Labels'));
     const layerBar = h('div', { class: 'an-bar' }); const dlPanel = h('div', { class: 'an-list', hidden: true }); stage.append(dlPanel);
+    const covPanel = h('div', { class: 'an-list', hidden: true }); stage.append(covPanel);
+    const covBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { covPanel.hidden = !covPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!covPanel.hidden)); if (!covPanel.hidden) drawCoverage(); } }, L('عن البيانات والتغطية', 'About data & coverage'));
+    let COVERAGE = null;
+    const drawCoverage = async () => { covPanel.textContent = ''; const box = h('div', { class: 'an-cov' }); covPanel.append(box);
+      if (!COVERAGE) { try { const r = await fetch('./anatomy/coverage.json'); if (r.ok) { COVERAGE = await r.json(); try { const c = await caches.open(CACHE); await c.put('coverage.json', new Response(JSON.stringify(COVERAGE))); } catch (e) { /* ignore */ } } } catch (e) { /* offline */ } }
+      if (!COVERAGE) { try { const c = await caches.open(CACHE); const hit = await c.match('coverage.json'); if (hit) COVERAGE = await hit.json(); } catch (e) { /* ignore */ } }
+      if (!COVERAGE) { box.append(h('p', null, L('تعذّر تحميل بيانات التغطية (تحتاج اتصالًا أول مرة).', 'Coverage data unavailable (needs a first connection).'))); return; }
+      const ar = getLang() === 'ar';
+      box.append(h('h4', null, L('عن البيانات والتغطية', 'About data & coverage')));
+      box.append(h('p', { class: 'small' }, ar ? COVERAGE.model_ar : COVERAGE.model_en));
+      const tb = h('table'); tb.append(h('tr', null, h('th', null, L('النظام', 'System')), h('th', null, L('أجزاء', 'Parts')), h('th', null, L('مفاهيم FMA', 'FMA concepts')), h('th', null, L('ملاحظات', 'Notes'))));
+      for (const row of COVERAGE.systems) { const sy = SYSTEMS.find((x) => x.k === row.system); tb.append(h('tr', null, h('td', null, sy ? L(sy.n[0], sy.n[1]) : row.system), h('td', null, String(row.elements)), h('td', null, String(row.concepts)), h('td', { class: row.gaps && row.gaps.length ? 'gap' : '' }, (ar ? row.note_ar : row.note_en) || ''))); }
+      box.append(tb);
+      box.append(h('h4', null, L('ما لا يشمله النموذج', 'What the model does not include')));
+      const ul = h('ul'); for (const g of COVERAGE.gaps) ul.append(h('li', { class: 'small' }, ar ? g.ar : g.en)); box.append(ul);
+      box.append(h('h4', null, L('المصطلحات العربية', 'Arabic terminology')));
+      box.append(h('p', { class: 'small' }, ar ? COVERAGE.terminology_ar : COVERAGE.terminology_en));
+      box.append(h('h4', null, L('مصدر العلاقات «جزء من»', 'Provenance of part-of relations')));
+      box.append(h('p', { class: 'small' }, ar ? COVERAGE.provenance_ar : COVERAGE.provenance_en));
+      box.append(h('p', { class: 'small muted' }, ar ? COVERAGE.datamodel_ar : COVERAGE.datamodel_en));
+    };
     const layerBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { layerBar.hidden = !layerBar.hidden; e.currentTarget.setAttribute('aria-pressed', String(!layerBar.hidden)); } }, L('الطبقات', 'Layers'));
     const dlBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { dlPanel.hidden = !dlPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!dlPanel.hidden)); if (!dlPanel.hidden) drawDownloads(); } }, L('التنزيلات', 'Downloads'));
     const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + quality; dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
     layerBar.hidden = true;
     SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const on = !layerOn[sy.k]; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.disabled = true; try { await setLayer(sy.k, on); } finally { e.currentTarget.disabled = false; } } }, L(sy.n[0], sy.n[1])); layerBar.append(b); });
-    wrap.append(h('div', { class: 'an-bar' }, search, labBtn, layerBtn, dlBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     // ----- GL -----
     const gl = cv.getContext('webgl2', { antialias: true }) || cv.getContext('webgl', { antialias: true }) || cv.getContext('experimental-webgl');
     if (!gl) { wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, L('جهازك لا يدعم WebGL المطلوب للعارض.', 'This device does not support WebGL.'))); return; }
     const u32 = gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint');
-    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.linkProgram(p); return p; };
+    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.linkProgram(p); return p; };
     const P = prog(VS, FS), PI = prog(VS, FSID); const U = (p, n) => gl.getUniformLocation(p, n);
     const mkBuf = (t, data) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, data, gl.STATIC_DRAW); return b; };
     let totalTris = 0;
-    const buildDraw = (p) => { if (p.draw) for (const d of p.draw) { gl.deleteBuffer(d.vb); gl.deleteBuffer(d.nb); gl.deleteBuffer(d.ib); }
-      p.draw = p.items.map((it) => { const big = it.idx.length && it.pos.length / 3 > 65535; let ix = it.idx; if (!(ix instanceof Uint16Array) && !big) ix = Uint16Array.from(ix); else if (big && !(ix instanceof Uint32Array)) ix = Uint32Array.from(ix); if (big && !u32) return null;
-      return { vb: mkBuf(gl.ARRAY_BUFFER, it.pos), nb: mkBuf(gl.ARRAY_BUFFER, it.nrm), ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, ix), n: ix.length, t: ix instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT }; }).filter(Boolean); };
-    const reindex = () => { byName = new Map(); totalTris = 0; parts.forEach((p, i) => { p.i = i; if (!byName.has(p.name)) byName.set(p.name, []); byName.get(p.name).push(i); for (const d of (p.draw || [])) totalTris += Math.floor(d.n / 3); }); allB = computeBounds(); };
-    parts.forEach(buildDraw); reindex();
+    // Merged static batches: parts concatenated into chunked VBOs with per-vertex part id + state.
+    // Draw calls drop from per-part (~891 cardio) to 2 per chunk; picking stays exact via the id pass.
+    let batches = [];
+    const MAXV = u32 ? 400000 : 60000;
+    const stateOf = (p) => { if (!p.visible) return 0; const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (p.i === sel) return 3; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; return 1; };
+    const refreshStates = () => { for (const b of batches) { let changed = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } };
+    const buildBatches = () => {
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ib); }
+      batches = []; totalTris = 0;
+      const order = parts.map((p, i) => i).sort((a, b2) => (parts[a].center[1] - parts[b2].center[1]) || (parts[a].center[0] - parts[b2].center[0]) || (parts[a].center[2] - parts[b2].center[2]));
+      let cur = null;
+      const flush = () => { if (!cur) return; const pos = new Float32Array(cur.vc * 3), nrm = new Float32Array(cur.vc * 3), col = new Float32Array(cur.vc * 3), pid = new Float32Array(cur.vc), stA = new Float32Array(cur.vc);
+        const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
+        for (const seg of cur.segs) { const p = parts[seg.pi]; const it = p.items[0]; if (!it) continue; const vc = it.pos.length / 3;
+          pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; }
+          for (let k = 0; k < it.idx.length; k++) idx[io + k] = it.idx[k] + vo;
+          segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st }); vo += vc; io += it.idx.length; }
+        const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
+        const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
+        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius });
+        totalTris += Math.floor(idx.length / 3); cur = null; };
+      for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
+      flush(); };
+    const buildDraw = () => {}; // legacy hook: geometry now lives in merged batches
+    const reindex = () => { byName = new Map(); parts.forEach((p, i) => { p.i = i; if (!byName.has(p.name)) byName.set(p.name, []); byName.get(p.name).push(i); }); allB = computeBounds(); buildBatches(); };
+    reindex();
     const upgrade = (hiParts) => { const byN = new Map(hiParts.map((p) => [p.name, p])); let n = 0;
-      for (const p of parts) { const hp = byN.get(p.name); if (!hp) continue; p.items = hp.items; p.center = hp.center; p.radius = hp.radius; p.bbox = hp.bbox; buildDraw(p); n++; }
+      for (const p of parts) { const hp = byN.get(p.name); if (!hp) continue; p.items = hp.items; p.center = hp.center; p.radius = hp.radius; p.bbox = hp.bbox; n++; }
       if (n) { reindex(); dirty = true; } return n; };
     const setLayer = async (sysk, on) => { layerOn[sysk] = on;
       if (on && !layerParts.has(sysk)) { const S = SYSTEMS.find((x) => x.k === sysk); const pk = S.pk[0]; const merged = [];
@@ -17427,7 +17473,7 @@ async function render(root) {
       const base = parts.filter((p) => p.layer === curSys);
       const selName = sel >= 0 ? parts[sel].name : null;
       parts = base.slice();
-      for (const [k, lp] of layerParts) { if (!layerOn[k]) continue; for (const p of lp) { if (!p.draw) buildDraw(p); parts.push(p); } }
+      for (const [k, lp] of layerParts) { if (!layerOn[k]) continue; for (const p of lp) { parts.push(p); } }
       parts.sort((x, y) => x.name.localeCompare(y.name)); reindex();
       sel = selName ? parts.findIndex((p) => p.name === selName) : -1; if (sel >= 0) showCard(); else card.hidden = true;
       goto({ yaw: cam.yaw, pitch: cam.pitch, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; };
@@ -17461,14 +17507,20 @@ async function render(root) {
     const frame = (idPass) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
       gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP);
       if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); } else { gl.enable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); }
-      const drawPart = (p, al, tintv) => { if (idPass) { const k = p.i + 1; gl.uniform3f(U(PI, 'idc'), (k & 255) / 255, ((k >> 8) & 255) / 255, ((k >> 16) & 255) / 255); } else { gl.uniform3fv(U(P, 'col'), p.color); gl.uniform3fv(U(P, 'tint'), tintv); gl.uniform1f(U(P, 'al'), al); }
-        for (const d of p.draw) { gl.bindBuffer(gl.ARRAY_BUFFER, d.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, d.nb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, d.ib); gl.drawElements(gl.TRIANGLES, d.n, d.t, 0); drawCalls++; } };
-      const ghost = []; const tintOf = (p) => (p.i === sel ? [0.32, 0.26, 0] : (hlSet && hlSet.has(p.i) ? [0.26, 0.2, 0.02] : (quiz && quiz.target === p.i ? [0.3, 0.22, 0] : [0, 0, 0])));
+      refreshStates();
       const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) return false;
         const x = (m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / w, y = (m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w;
         const mg = 1.15 + (p.radius * 2.2) / w; return x > -mg && x < mg && y > -mg && y < mg; };
-      for (const p of parts) { if (!effVisible(p) || !inView(p)) continue; const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim && !idPass) ghost.push(p); else drawPart(p, 1, tintOf(p)); }
-      if (ghost.length) { gl.depthMask(false); for (const p of ghost) drawPart(p, 0.13, [0, 0, 0]); gl.depthMask(true); } };
+      const drawBatch = (b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.nb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.cb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.pb); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.n, b.t, 0); drawCalls++; };
+      const visBatches = batches.filter((b) => inView(b));
+      if (idPass) { for (const b of visBatches) drawBatch(b); }
+      else { gl.uniform1f(U(P, 'ghostPass'), 0); for (const b of visBatches) drawBatch(b);
+        gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true); } };
 
     // ----- labels -----
     const project = (pt) => { if (!lastVP) return null; const m = lastVP; const x = m[0] * pt[0] + m[4] * pt[1] + m[8] * pt[2] + m[12], y = m[1] * pt[0] + m[5] * pt[1] + m[9] * pt[2] + m[13], z = m[2] * pt[0] + m[6] * pt[1] + m[10] * pt[2] + m[14], w = m[3] * pt[0] + m[7] * pt[1] + m[11] * pt[2] + m[15];
@@ -17504,8 +17556,7 @@ async function render(root) {
       try { ro.disconnect(); } catch (e) { /* ignore */ }
       try { io.disconnect(); } catch (e) { /* ignore */ }
       document.removeEventListener('visibilitychange', onVis);
-      for (const p of parts) { for (const d of (p.draw || [])) { gl.deleteBuffer(d.vb); gl.deleteBuffer(d.nb); gl.deleteBuffer(d.ib); } p.draw = []; }
-      for (const lp of layerParts.values()) for (const p of lp) { for (const d of (p.draw || [])) { gl.deleteBuffer(d.vb); gl.deleteBuffer(d.nb); gl.deleteBuffer(d.ib); } p.draw = []; }
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ib); } batches = [];
       for (const pr of [P, PI]) { if (pr._sh) pr._sh.forEach((sh) => gl.deleteShader(sh)); gl.deleteProgram(pr); }
       try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* ignore */ }
     };
@@ -17548,10 +17599,16 @@ async function render(root) {
     function choose(i, focus) { sel = i; const p = parts[i]; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.45, p.radius * 5.2), t: p.center.slice() }); showCard(); drawList(); dirty = true; }
     function showCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
-      card.append(h('b', null, dispName(p)), h('div', { class: 'en' }, p.en + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '')), h('div', { class: 'small muted' }, (p.type || (CATS[curSys] ? L(CATS[curSys][0], CATS[curSys][1]) : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + (p.review === 'machine_suggested' ? ' · ' + L('الاسم العربي مقترح آليًا (قيد المراجعة)', 'Arabic name machine-suggested (under review)') : '')));
+      const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
+        : p.review === 'composed_standard' ? h('span', { class: 'an-badge std', title: L('مركّب بقواعد التسمية التشريحية العربية القياسية، بانتظار مراجعة بشرية', 'Composed by standard Arabic anatomical naming rules; pending human review') }, L('مصطلح قياسي مركّب', 'Standard composed term'))
+        : p.review === 'machine_suggested' ? h('span', { class: 'an-badge warn', title: L('لم يُراجع طبيًا بعد', 'Not yet medically reviewed') }, L('مقترح آلي — لم يُراجع طبيًا', 'Machine-suggested — not medically reviewed')) : null;
+      card.append(h('b', null, dispName(p)), h('div', { class: 'en' }, p.en + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '')), h('div', { class: 'small muted' }, (p.type || (CATS[curSys] ? L(CATS[curSys][0], CATS[curSys][1]) : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
       if (p.chain && p.chain.length) { const crumb = h('div', { class: 'small' }, L('جزء من: ', 'Part of: '));
-        p.chain.slice(0, 5).forEach((c, ci) => { if (ci) crumb.append(' ← '); crumb.append(h('button', { type: 'button', class: 'an-crumb', title: c.fma, onclick: () => { const idxs = parts.filter((x) => (x.chain || []).some((cc) => cc.fma === c.fma)).map((x) => x.i); if (idxs.length) { hlSet = new Set(idxs); dirty = true; toast(idxs.length + ' ' + L('جزءًا ضمن', 'parts in') + ' ' + (getLang() === 'ar' ? c.ar : c.en), 'ok'); } else toast(L('لا أجزاء محمّلة ضمن هذا المفهوم', 'No loaded parts under this concept'), 'err'); } }, getLang() === 'ar' ? c.ar : c.en)); });
-        card.append(crumb); }
+        const provLbl = (pr) => pr === 'official_partof' ? L('رسمي', 'official') : pr === 'derived_transitive' ? L('مشتق', 'derived') : L('تصفحي', 'browsing');
+        const provTitle = (pr) => pr === 'official_partof' ? L('علاقة «جزء من» رسمية من BodyParts3D', 'Official BodyParts3D part-of relation') : pr === 'derived_transitive' ? L('مشتقة بالعبور من علاقات رسمية موثقة', 'Derived transitively from documented official relations') : L('تجميع تصفحي لتنظيم العرض، ليس علاقة رسمية', 'Browsing grouping for display, not an official relation');
+        p.chain.slice(0, 5).forEach((c, ci) => { if (ci) crumb.append(' ← '); crumb.append(h('button', { type: 'button', class: 'an-crumb', title: c.fma + ' · ' + provTitle(c.provenance), onclick: () => { const idxs = parts.filter((x) => (x.chain || []).some((cc) => cc.fma === c.fma)).map((x) => x.i); if (idxs.length) { hlSet = new Set(idxs); dirty = true; toast(idxs.length + ' ' + L('جزءًا ضمن', 'parts in') + ' ' + (getLang() === 'ar' ? c.ar : c.en), 'ok'); } else toast(L('لا أجزاء محمّلة ضمن هذا المفهوم', 'No loaded parts under this concept'), 'err'); } }, getLang() === 'ar' ? c.ar : c.en), h('span', { class: 'an-prov', title: provTitle(c.provenance) }, provLbl(c.provenance))); });
+        card.append(crumb);
+        card.append(h('div', { class: 'small muted' }, L('مصدر العلاقة: رسمي = من BodyParts3D، مشتق = عبور موثق، تصفحي = تجميع للعرض. التصنيف (IS-A) يظهر منفصلًا ولا يُعرض كعلاقة جزء.', 'Relation source: official = BodyParts3D, derived = documented transitive closure, browsing = display grouping. IS-A classification is shown separately, never as part-of.'))); }
       else if (p.parent) card.append(h('div', { class: 'small' }, L('جزء من: ', 'Part of: ') + (getLang() === 'ar' ? p.parent.ar : p.parent.en) + (parentIdx.length > 1 ? ' · ' + parentIdx.length + ' ' + L('أجزاء', 'parts') : '')));
       if (p.classes && p.classes.length) card.append(h('div', { class: 'small muted' }, L('تصنيف: ', 'Class: ') + p.classes.map((c) => (getLang() === 'ar' ? c.ar : c.en)).join(' · ')));
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all'))));
@@ -17595,14 +17652,13 @@ async function render(root) {
       }
       card.append(h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: () => startQuiz() }, L('التالي', 'Next')), h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء', 'End')))); dirty = true; }
     window.__anatomy = { get parts() { return parts; }, choose, cam, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, get quiz() { return quiz; }, frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
-      stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
+      stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose,
       projectPart: (i) => project(parts[i].center), searchLocal: (qq) => { const f = normAr(qq); const t0 = performance.now(); const hits = parts.filter((p) => p.searchKey.includes(f)); return { hits: hits.length, ms: performance.now() - t0 }; } };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
   }
 }
 };
-
 __d['js/features/videotr/videotr.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 Object.defineProperty(exports,'mountForLibrary',{enumerable:true,get:()=>mountForLibrary});
@@ -19012,7 +19068,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.137'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.138'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
