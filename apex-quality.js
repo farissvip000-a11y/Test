@@ -41,16 +41,21 @@
     /csk-[0-9A-Za-z_-]{8,}/g,                        // Cerebras
     /(Bearer\s+)[0-9A-Za-z._~+/-]{12,}/gi,
     /([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi,
-    /((?:x-goog-api-key|api-key|apikey|x-api-key)\s*[:=]\s*)[^\s"',}]+/gi,
+    /((?:x-goog-api-key|api[-\s]?key|apikey|x-api-key|(?:secret|private|access)[-\s]?key)\s*[:=]\s*)[^\s"',}]+/gi, // v5.178 'api key:'/'private key:' leaked
     /("(?:apiKey|api_key|apikey|access_token|refresh_token|authorization|password|secret)"\s*:\s*")[^"]*(")/gi,
     // v5.175: Arabic-labelled secrets ('كلمة السر: …', 'المفتاح: …') and
     // bare 'password: …' leaked verbatim into logs/exports.
-    /((?:كلمة\s*(?:السر|المرور)|المفتاح|مفتاح\s*API|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|سرّ?ي)\s*[:=]\s*)[^\s"',}]+/gi,
+    /((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح|مفتاح\s*API|الرمز(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|السر|سرّ?ي)\s*[:=]\s*)[^\s"',}]+/gi, // v5.178 كلمة سر:/السر:/رمز الدخول
     // v5.176/v5.177: no-colon labels leaked ('الرقم السري 123456',
     // 'كلمة المرور abc123', 'الباسورد xyz789').
-    /((?:الرقم\s*السري|رمز\s*التحقق|كود\s*التحقق|كلمة\s*(?:السر|المرور)|الباسورد)\s+)[^\s"',}]+/gi,
+    /((?:الرقم\s*السري|رمز\s*(?:التحقق|الدخول)|كود\s*التحقق|كلمة\s*(?:ال)?(?:سر|مرور)|الباسورد)\s+)[^\s"',}]+/gi,
     // v5.177: 'password is hunter2' and bare 'otp/PIN 123456' leaked.
-    /((?:password|passwd|passcode|secret|token)(?:\s+is\s+|\s*[:=]\s*))[^\s"',}]+/gi,
+    /((?:password|passwd|passcode|secret|token|pwd)(?:\s+is\s+|\s*[:=]\s*))[^\s"',}]+/gi, // v5.178 pass:/pwd:
+    /((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*[:=]?\s*)\d{3,}/gi, // v5.178 verification/login/2FA code leaked
+    /((?:session|cookie)\s*[:=]\s*)[^\s"',}]+/gi, // v5.178 session=/cookie:
+    /((?:secret|private)\s+key\s+)(?=[^\s]*\d)[^\s"',}]+/gi, // v5.178 'secret key abc'
+    /((?:pass)\s*[:=]\s*)[^\s\"',}]+/gi, // v5.178 pass: (colon only; 'pass the exam' safe)
+    /((?:passwd|pwd)\s+)[^\s\"',}]+/gi, // v5.178 'passwd abc' leaked
     /((?:otp|pin)\s*[:=]?\s*)\d{3,}/gi
   ];
 
@@ -90,7 +95,7 @@
   // v5.172: camelCase mailboxToken/githubToken/apiToken survived (the
   // anchored exact spellings missed suffix forms) — a mailbox PAT field
   // could ride an export. Suffix-anchored so tokenCount/secretary survive.
-  var SECRET_FIELD = /^(authorization|auth|credentials?|pin|otp|passcode)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|token|secret|password|passwd)$/i; // v5.177 pin/otp/passcode fields exported
+  var SECRET_FIELD = /^(authorization|auth|credentials?|pin|otp|passcode|cookie|bearer)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|secret[_-]?key|token|secret|password|passwd|session(?:id)?)$|كلمة[_ ]?(?:المرور|السر)|الباسورد/i; // v5.178 sessionId/cookie/bearer/secretKey/كلمة_المرور exported
   // Deep-copy a value with secret-named fields removed and string values redacted.
   function redactDeep(value, keys, depth) {
     depth = depth || 0;
@@ -439,6 +444,12 @@
       .replace(/½/g, ' 0.5 ').replace(/¼/g, ' 0.25 ').replace(/¾/g, ' 0.75 ')
       .replace(/⅓/g, ' 0.3333 ').replace(/⅔/g, ' 0.6667 ')
       .replace(/[αβγδθλπ]/g, function (c) { return ' ' + { 'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'θ': 'theta', 'λ': 'lambda', 'π': 'pi' }[c] + ' '; }) // μ stays mc (µg)
+      .replace(/\b1st\b/gi, 'first').replace(/\b2nd\b/gi, 'second').replace(/\b3rd\b/gi, 'third').replace(/\b4th\b/gi, 'fourth').replace(/\b5th\b/gi, 'fifth') // v5.178 1st/first
+      .replace(/\bminus\s+(?=\d)/gi, '-') // v5.178 'minus 5' vs -5
+      .replace(/(^|\s)\+(?=\d)/g, '$1') // v5.178 '+5' vs 5
+      .replace(/ميكروغرام|ميكروجرام/g, ' mcg ').replace(/ملغ|ملجرام/g, ' mg ').replace(/كجم|كغ/g, ' kg ') // v5.178 Arabic units
+      .replace(/ملم/g, ' mm ').replace(/سم/g, ' cm ').replace(/([\d\u0660-\u0669\u06F0-\u06F9])\s*مل(?![\u0600-\u06FF])/g, '$1 ml ') // Arabic digit too
+      .replace(/درج[ةه](?:\s+مئوي[ةه])?|مئوي[ةه]/g, ' ') // v5.178 '٣٧ درجة' vs 37°C
       .replace(/\bpercent\b/gi, '%').replace(/بالمئ[ةه]|بالمية|في\s+المئ[ةه]/g, '%')
       .replace(/(^|\s)(\d+)\/(\d+)(?=\s|$)/g, function (m, sp, a, b) {
         return +b > 0 && +b <= 20 ? sp + String(Math.round(a / b * 10000) / 10000) : m; }); // 120/80 BP untouched
@@ -450,7 +461,7 @@
       // 'mg / kg' slash spacing, '37C'/'37 degrees C' vs '37°C' scored 0.
       .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
       .replace(/\s*\/\s*/g, '/')
-      .replace(/°\s*/g, '').replace(/\bdegrees?\b/gi, '').replace(/\bcelsius\b/gi, 'c').replace(/\bfahrenheit\b/gi, 'f'))
+      .replace(/°\s*/g, '').replace(/\bdegrees?\b/gi, '').replace(/\bcelsius\b/gi, 'c').replace(/\bfahrenheit\b/gi, 'f').replace(/(\d)\s*c\b/gi, '$1')) // v5.178 37 degrees/°C vs 37 (37°F keeps f)
       .replace(/[-\u2010-\u2015]/g, ' ')
       .replace(/(\d)([a-z\u0600-\u06FF%])/g, '$1 $2')
       .replace(/([a-z])(\d)/g, '$1 $2').split(' ').map(function (t) {
@@ -460,9 +471,13 @@
       if (/^وال/.test(t) && t.length > 4 && !AL_KEEP[t.slice(1)]) return t.slice(3);
       if (/^ال/.test(t) && t.length > 3 && !AL_KEEP[t]) return t.slice(2);
       return t;
+    }).map(function (t) { // v5.178: type II/stage III, 1st/first, increased/increase scored 0
+      return { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9', xi: '11', xii: '12',
+        '1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth', '5th': 'fifth',
+        increased: 'increase', increasing: 'increase', decreased: 'decrease', decreasing: 'decrease' }[t] || t;
     }).join(' ');
     // v5.177: whole-answer صح/نعم vs accepted true/yes scored 0.
-    var syn = { 'صح': 'true', 'صحيح': 'true', 'صواب': 'true', 'خطا': 'false', 'خاطي': 'false', 'نعم': 'yes', 'لا': 'no' };
+    var syn = { 'صح': 'true', 'صحيح': 'true', 'صواب': 'true', 'خطا': 'false', 'خاطي': 'false', 'غلط': 'false', 'نعم': 'yes', 'لا': 'no', yeah: 'yes', yup: 'yes', nope: 'no' }; // v5.178 غلط/yeah/nope
     return syn[out] || out;
   }
   function gradeOne(q, answer) {
@@ -787,7 +802,7 @@
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
     'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي',
     // v5.176: قلوب/عيون/أسنان… matched nothing exact (5/18 fuzzy only).
-    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد' }; // v5.177 duals/ضغوط
+    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي' }; // v5.178
   var BP_SING = {}; Object.keys(BROKEN_PLURAL).forEach(function (k) { BP_SING[BROKEN_PLURAL[k]] = 1; });
   function stemSearchTok(t) {
     if (/^[\u0600-\u06FF]+$/.test(t)) {

@@ -1,22 +1,7 @@
-/* APEX 27 v5.177 — decisive deepening of existing units.
- * v5.163: offline readiness checklist (honest per-module state).
- * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
- * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
- * v5.160: offline no-AI quiz from cards + exam errors.
- * v5.159: image occlusion from 3D snapshots + cloze from highlights.
- * v5.158: exam-load simulator (day-by-day FSRS projection, scenarios,
- * recommended new/day) + backlog relief (preview/apply/undo) in Today.
- * v5.157: one-button today session (due FSRS + exam-weakness retest,
- * offline), one-tap error notebook (cause + confidence grade, error->
- * referenced FSRS card), BodyParts3D tap card (name + ar/en explanation
- * only after tap).
- * No new navigation surface: panels mount inside Today/Plan, Knowledge Map,
- * Search/Studio, Anatomy, Exams, and Backup/Settings. Local-only, cited,
- * approval-aware; generated/extracted medical content is never auto-approved.
- */
+/* APEX 27 v5.178 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
-  var VERSION = '5.177';
+  var VERSION = '5.178';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -34,10 +19,12 @@
   }
   function hash(text) { var h = 0x811c9dc5; text = str(text); for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
-  function citeLabel(c) { if (!c) return ''; var l = trim(c.label || c.title || c.sourceId); if (l) return l;
+  function citeLabel(c) { if (!c) return ''; var l = trim(c.label || c.title || c.sourceTitle || c.sourceId); if (l) return l; // v5.178 sourceTitle ignored
     var loc = isObj(c.locator) ? c.locator : c; // v5.177: locator-only citation labelled ''
     if (loc.page > 0) return 'صفحة ' + Math.round(loc.page); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide);
-    return loc.startSec >= 0 && loc.startSec != null ? 'عند ' + formatTimestamp(loc.startSec) : ''; }
+    if (loc.chapter > 0) return 'فصل ' + Math.round(loc.chapter); if (trim(loc.section)) return 'قسم ' + trim(loc.section); // v5.178 chapter/section labelled ''
+    var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time); // v5.178 timestamp/time ignored
+    return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) : ''; }
   /* Clickable citations (v5.162): resolve a citation to a safe in-app
    * route only. Explicit route wins; else docId (+page) opens the
    * library document at that page; a studio citation's sourceId counts
@@ -197,7 +184,11 @@
     // v5.177: بسرعة/استعجلت/ترجمة/حفظ بدون فهم all blamed knowledge.
     'بسرعة': 'rush', 'جاوبت بسرعة': 'rush', 'استعجلت': 'rush', 'ترددت': 'rush', 'غيرت إجابتي': 'rush',
     'مشكلة ترجمة': 'interpretation', 'ترجمة': 'interpretation', 'ما فهمت السؤال': 'interpretation',
-    'حفظ بدون فهم': 'understanding', 'ما قريت': 'knowledge', 'ما قريت الدرس': 'knowledge' };
+    'حفظ بدون فهم': 'understanding', 'ما قريت': 'knowledge', 'ما قريت الدرس': 'knowledge',
+    // v5.178: تشتت/حساب غلط/ضغط الوقت/تشابه all blamed knowledge.
+    'تشتت': 'rush', 'ما ركزت': 'rush', 'حساب غلط': 'rush', 'خطأ حسابي': 'rush', 'تحويل وحدات': 'rush',
+    'ضغط الوقت': 'rush', 'توتر': 'rush', 'قلق': 'rush', 'تشابه': 'understanding', 'أسماء متشابهة': 'understanding',
+    'معلومة ناقصة': 'knowledge', 'قلة مذاكرة': 'knowledge', 'ما ذاكرت': 'knowledge' };
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -210,13 +201,14 @@
   var CONFIDENCE_GRADES = { low: { ar: 'منخفضة', value: 30 }, mid: { ar: 'متوسطة', value: 60 }, high: { ar: 'عالية', value: 90 } };
   function normalizeConfidence(input) {
     input = isObj(input) ? input : {};
-    var g = trim(input.confidenceGrade || input.grade);
+    var g = trim(input.confidenceGrade || input.grade || (typeof input.confidence === 'string' ? input.confidence : '')); // v5.178 confidence:'عالية'/'high' read mid
     // v5.176: متأكد/واثق/شاكك/نص نص read as mid.
     // v5.177: أكيد/متأكد جدًا/مش متأكد/تخمين/شك read as mid.
     var g2 = g.replace(/\s*(جدًا|جدا|خالص)$/, '');
     var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid', 'متأكد': 'high', 'متاكد': 'high', 'أكيد': 'high', 'اكيد': 'high',
       'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
-      'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low' }[g2];
+      'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low',
+      'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid' }[g2]; // v5.178 ثقة عالية read mid
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
@@ -225,6 +217,8 @@
     // v5.171: true/''/[90] coerced to 1/0/90 and Arabic «٩٠» read as missing;
     // only a number or numeric (digit-folded) string counts, else mid.
     var cv = input.confidence;
+    if (typeof cv === 'string') cv = cv.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }); // v5.178 '٧/١٠' read mid
     // v5.177: string '0.9' read 0.9/low (number 0.9 = 90) and '9/10' mid.
     var frac = typeof cv === 'string' && /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(cv.trim());
     var rawConf = frac && +frac[2] > 0 ? frac[1] / frac[2] * 100
@@ -1093,7 +1087,9 @@
     // rejected, so an Arabic transcript imported as all-errors.
     var folded = trim(text).replace(/^\[\s*(.*?)\s*\]$|^\((.*?)\)$/, '$1$2') // v5.177: [02:03]/(2:03) rejected
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .replace(/^(?:t=|@)\s*/, '') // v5.178 t=90/@90 rejected
+      .replace(/ثواني|ثانية|ثوانٍ/g, 's').replace(/دقائق|دقيقة/g, 'm').replace(/ساعات|ساعة/g, 'h'); // v5.178 '90 ثانية' rejected
     // v5.172: a 75-minute lecture stamped MM:SS ('75:30') was rejected
     // (minutes capped at 59), so its whole transcript imported as errors.
     // H:MM:SS keeps MM<60; bare MM:SS allows any minutes, SS<60 ('99:99' null).
@@ -1102,7 +1098,7 @@
     m = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
     if (m) return Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number('0.' + m[3]) : 0);
     // v5.176: '90s' / '1h2m' / '2m30s' stamps imported as errors.
-    m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s?)?$/i.exec(folded); // v5.177: plain '90'/'1m30'
+    m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s?)?$/i.exec(folded); // v5.177 plain '90'; v5.178 '1.5m' rejected
     if (m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
     return null;
   }

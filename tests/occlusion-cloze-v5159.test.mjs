@@ -47,7 +47,7 @@ test('cloze cards carry hl/doc/page reference and dedupe keys', () => {
   assert.equal(D.clozeCardsFromHighlight({ clozeText: 'بلا فراغات' }).valid, false);
 });
 test('wiring: v5.162, occlusion in anatomy, cloze in brain, CSS masks', () => {
-  assert.equal(D.VERSION, '5.177');
+  assert.equal(D.VERSION, '5.178');
   const src = readFileSync(new URL('../apex-decisive.js', import.meta.url), 'utf8');
   assert.match(src, /mountOcclusion\(host, data, state, save\)/);
   assert.match(src, /mountHighlightCloze\(host, data, state, save\)/);
@@ -55,6 +55,6 @@ test('wiring: v5.162, occlusion in anatomy, cloze in brain, CSS masks', () => {
   const css = readFileSync(new URL('../apex-design.css', import.meta.url), 'utf8');
   assert.match(css, /\.apex-occ-svg\{position:absolute/);
   const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(idx, /apex-decisive\.js\?v=5.177/);
+  assert.match(idx, /apex-decisive\.js\?v=5.178/);
   assert.match(idx, /apex-design\.css\?v=5\.163/);
 });

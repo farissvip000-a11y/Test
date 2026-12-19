@@ -180,10 +180,10 @@ test('wb: Latin plurals find singular parts; ellipsis not a sentence', () => {
 });
 
 test('version/cache 5.177 everywhere, modified modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.177');
-  assert.equal(T.version, '5.177');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.177'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.177'"));
+  assert.equal(D.VERSION, '5.178');
+  assert.equal(T.version, '5.178');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.178'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.178'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-zolai-transport', 'apex-bridge', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.177'), m);
+    assert.ok(idx.includes(m + '.js?v=5.178'), m);
 });

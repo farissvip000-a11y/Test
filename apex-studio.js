@@ -1,21 +1,4 @@
-/* APEX 27 — PPT Studio + Source Engine contracts (P7.1, v5.149 line).
- * Plain script for the browser (window.ApexStudio) and Node-exportable pure
- * functions for tests. No DOM, no storage, no network, no timers: every
- * function is deterministic given its inputs.
- *
- * Safety contract (enforced here, not left to callers):
- *  - Citations are only ever built from real chunks and validateCitation
- *    rejects unknown sources/chunks and mismatched locators. Nothing in this
- *    module invents a page, slide or timestamp.
- *  - Placeholder citations such as [S1]/[S2] never survive normalizeDeck.
- *  - linkProposal only *proposes* a flashcard / exam question / anatomy link.
- *    It returns status 'awaiting-approval' with autoExecute:false; creating
- *    anything remains an explicit, approved action elsewhere.
- *  - Anatomy imagery is BodyParts3D-only with attribution. Primitive /
- *    schematic drawings and AI-generated anatomy are rejected.
- *  - A question slide never carries its answer; the answer lives on a
- *    separate reveal slide inserted immediately after it.
- */
+/* APEX 27 v5.178 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
 
@@ -58,7 +41,7 @@
   // Placeholder tokens banned from final output (v5.173/v5.175).
   // v5.176: '<name>', '___' and Arabic '[اسم العضو]' also passed as final.
   // v5.177: {name}/__name__/[الاسم هنا]/(اسم الطالب)/%s/اكتب اسمك هنا passed.
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|اسم|أدخل|ادخل|الاسم[^\]]*هنا)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*اسم\s+(?:الطالب|الطالبة)\s*\)|اكتب\s+اسمك\s+هنا|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi;
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+name[^\]]*|name\s+here|placeholder|date|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi; // v5.178 [your name]/[الاسم]/{0}/%1$s/[date]/ادخل الاسم passed
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
@@ -84,7 +67,7 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد' }; // v5.177 duals
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي' }; // v5.178
   var BROKEN_FORMS = {};
   Object.keys(BROKEN_PLURAL).forEach(function (pl) {
     (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
@@ -131,9 +114,9 @@
     pdf: 'pdf', pptx: 'pptx', ppt: 'pptx', slides: 'pptx', docx: 'docx', doc: 'docx',
     txt: 'text', text: 'text', note: 'text', notes: 'text', md: 'text',
     audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio', flac: 'audio', wma: 'audio',
-    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video', m4v: 'video', '3gp': 'video', // v5.177 flac/m4v…
+    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video', m4v: 'video', '3gp': 'video', wmv: 'video', flv: 'video', mpeg: 'video', mpg: 'video', // v5.178 wmv/flv/mpeg were text
     // v5.176: phone scans (.webp/.heic/.gif) defaulted to text.
-    image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image', tiff: 'image', tif: 'image', jfif: 'image', epub: 'text', csv: 'text', tsv: 'text',
+    image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image', tiff: 'image', tif: 'image', jfif: 'image', avif: 'image', ico: 'image', dcm: 'image', nii: 'image', // v5.178 avif/ico/DICOM/NIfTI were text epub: 'text', csv: 'text', tsv: 'text',
     web: 'web', url: 'web', html: 'web'
   };
 
@@ -873,11 +856,7 @@
    * promoted. The weekly plan is a preview: adding tasks still needs the
    * student's explicit approval in the UI. */
 
-  /* ---------------- Closed learning loop ----------------
-   * One stable learningId joins source/objective/topic to cards, questions,
-   * attempts, weakness diagnosis, plan action, anatomy/whiteboard repair,
-   * retest and before/after outcome. A topic is never labelled weak from a
-   * handful of attempts: evidence threshold + confidence are explicit. */
+  /* ---------------- Closed learning loop ---------------- (history: BUILD-NOTES/git) */
   var LEARNING_EVIDENCE_THRESHOLD = { minAttempts: 5, minDays: 2, minItems: 3 };
   function learningIdFor(input) {
     input = isObj(input) ? input : {};
@@ -1878,7 +1857,7 @@
     // v5.173: CSS rgb()/rgba() colours (common in imported decks) parsed
     // as invalid, so the contrast gate reported invalid_color instead of
     // judging a real low-contrast slide.
-    var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f navy:000080 grey:808080 gray:808080 yellow:ff0 orange:ffa500 purple:800080 pink:ffc0cb brown:a52a2a cyan:0ff magenta:f0f silver:c0c0c0 gold:ffd700 maroon:800000 teal:008080 olive:808000 lime:0f0'; // v5.177 named colours were null
+    var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f navy:000080 grey:808080 gray:808080 yellow:ff0 orange:ffa500 purple:800080 pink:ffc0cb brown:a52a2a cyan:0ff magenta:f0f silver:c0c0c0 gold:ffd700 maroon:800000 teal:008080 olive:808000 lime:0f0 crimson:dc143c darkblue:00008b lightgrey:d3d3d3 lightgray:d3d3d3 darkgray:a9a9a9 darkgrey:a9a9a9 rebeccapurple:663399 indigo:4b0082 violet:ee82ee turquoise:40e0d0 coral:ff7f50 salmon:fa8072 khaki:f0e68c beige:f5f5dc ivory:fffff0 lavender:e6e6fa skyblue:87ceeb limegreen:32cd32 forestgreen:228b22 darkgreen:006400 darkred:8b0000 hotpink:ff69b4 deeppink:ff1493 steelblue:4682b4 seagreen:2e8b57 slategray:708090 dimgray:696969 whitesmoke:f5f5f5 gainsboro:dcdcdc'; // v5.178 crimson/darkblue/lightgrey… were null
     if (trim(v).toLowerCase() === 'transparent') return [0, 0, 0, 0];
     var named = /^[a-z]+$/i.test(trim(v)) && (NAMED.match(new RegExp('\\b' + trim(v).toLowerCase() + ':([0-9a-f]+)')) || [])[1];
     if (named) v = '#' + named;
@@ -2472,12 +2451,7 @@
     return { valid: normalized.valid, problems: problems, slideCount: normalized.slides.length, templateMode: normalized.templateMode };
   }
 
-  /* ---------------- PPTX transition / timing XML ----------------
-   * Fragments for the existing writer in index.html. In a slide part the
-   * schema order is: <p:cSld/><p:clrMapOvr/><p:transition/><p:timing/>.
-   * injectSlideAnimation() performs that insertion (and is idempotent), so
-   * the coordinator only has to pass the built slide XML through it.
-   */
+  /* ---------------- PPTX transition / timing XML ---------------- (history: BUILD-NOTES/git) */
 
   var TRANSITIONS = { fade: 'fade', push: 'push', wipe: 'wipe', cover: 'cover', none: 'none' };
 

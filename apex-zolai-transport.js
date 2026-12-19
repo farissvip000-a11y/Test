@@ -136,19 +136,22 @@
     // sk- key or JWT in an error/log line passed through untouched.
     return String(s || '')
       .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted]')
-      .replace(/sk-(?:ant-|or-)?[0-9A-Za-z_-]{16,}/g, '[redacted]')
+      .replace(/sk-(?:ant-|or-)?[0-9A-Za-z_-]{12,}/g, '[redacted]') // v5.178 short sk- key leaked
       .replace(/eyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}/g, '[redacted]')
       .replace(/github_pat_[A-Za-z0-9_]+/g, '[redacted]')
       .replace(/gh[pousr]_[A-Za-z0-9]{16,}/g, '[redacted]')
       .replace(/([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi, '$1[redacted]')
-      .replace(/((?:x-goog-api-key|api-key|apikey|x-api-key)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]')
+      .replace(/((?:x-goog-api-key|api[-\s]?key|apikey|x-api-key|(?:secret|private|access)[-\s]?key)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.178 'api key:' leaked
+      .replace(/((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.178 verification code leaked
+      .replace(/((?:session|cookie|pass|pwd)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.178 session=/cookie:/pass:
+      .replace(/((?:secret|private)\s+key\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]')
       .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
       // v5.175: Arabic-labelled secrets ('كلمة السر …') leaked through
       // transport logs/errors (quality redactSecrets fixed separately).
       // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
       // v5.177: الباسورد/otp/PIN leaked; 'password is x' redacted 'is' only.
-      .replace(/((?:كلمة\s*(?:السر|المرور)|المفتاح|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|سرّ?ي)\s*[:=]?\s+)\S+/gi, '$1[redacted]')
-      .replace(/((?:password|passwd|passcode|secret|token)\s+(?:is\s+|[:=]\s*)?)(?!(?:count|is)\b)\S+/gi, '$1[redacted]')
+      .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|السر|سرّ?ي)\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.178 كلمة سر/رمز الدخول
+      .replace(/((?:password|passwd|passcode|secret|token)\s+(?:is\s+|[:=]\s*)?)(?!(?:count|is|key)\b)\S+/gi, '$1[redacted]')
       .replace(/((?:otp|pin)\s*[:=]?\s*)\d{3,}/gi, '$1[redacted]');
   }
 
@@ -671,7 +674,7 @@
   }
 
   return {
-    version: '5.177',
+    version: '5.178',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
