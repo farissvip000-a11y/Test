@@ -144,19 +144,25 @@
       .replace(/((?:x-goog-api-key|api[-\s]?key|apikey|x-api-key|(?:secret|private|access)[-\s]?key)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.178 'api key:' leaked
       .replace(/((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.180 verification code is leaked
       .replace(/((?:session|cookie|pass|pwd|auth\s+token|access\s+token|refresh\s+token|client\s+secret)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.180 access/client secret leaked
-      .replace(/((?:api[- ]?key|my\s+password)\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.179 api-key leaked
+      .replace(/((?:api[- ]?key|my\s+password)\s+(?:is\s+)?)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.181 api key is leaked
+      .replace(/((?:recovery|backup)\s+code\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.181 recovery code leaked
+      .replace(/((?:session\s+id|authorization)\s*[:=]?\s*(?:bearer\s+)?)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.181 session id leaked
+      .replace(/((?:seed\s+phrase|mnemonic(?:\s+phrase)?)\s*(?:is\s+)?[:=]?\s*)(?!(?:explained|concept)\b)[a-z]+(?:\s+[a-z]+){2,}/gi, '$1[redacted]') // v5.181 seed phrase leaked
+      .replace(/((?:account\s+number|رقم\s+الحساب)(?:\s+(?:هو|هي|is))?\s*[:=]?\s*)(?=[0-9A-Za-z -]*\d)[0-9A-Za-z][0-9A-Za-z -]{5,}/gi, '$1[redacted]') // v5.181 account number leaked
       .replace(/((?:secret|private)\s+key\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]')
-      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+      .replace(/((?:bearer\s+token)\s+)(?=[^\s]*\d)\S+/gi, '$1[redacted]') // v5.181 bearer token short leaked
+      .replace(/Bearer\s+(?!token\b)\S+/gi, 'Bearer [redacted]') // v5.181 bearer token format was redacted
       // v5.175: Arabic-labelled secrets ('كلمة السر …') leaked through
       // transport logs/errors (quality redactSecrets fixed separately).
       // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
       // v5.177: الباسورد/otp/PIN leaked; 'password is x' redacted 'is' only.
-      .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|المفتاح\s*السري|التوكن|الباسورد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.179 هو/المفتاح السري leaked
-      .replace(/((?:password|passwd|passcode|secret|token)\s+(?:is\s+|[:=]\s*)?)(?!(?:count|is|key|length|concept|expired|policy)\b)\S+/gi, '$1[redacted]')
+      .replace(/((?:كلمة\s+سر\s+(?:الواي\s*فاي|الوايفاي|wifi)|مفتاح\s*API)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.181 كلمة سر الواي فاي/مفتاح API leaked
+      .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|المفتاح\s*السري|التوكن|الباسورد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|قوي|طويلة|طويل|ضعيفة|سرية|خاصة|الواي|الوايفاي|wifi)(?:\s|$))\S+/gi, '$1[redacted]') // v5.181 كلمة السر مهمة was redacted
+      .replace(/((?:password|passwd|passcode|secret|token)(?:\s+is\s+|\s*[:=]\s*|\s+))(?!(?:count|is|key|length|concept|expired|policy|format)\b)\S+/gi, '$1[redacted]') // v5.181 wi-fi password: leaked
       .replace(/((?:السر|سرّ?ي)\s*[:=]\s*)\S+/gi, '$1[redacted]') // v5.179 السر مهم was redacted
       .replace(/((?:رمز|كود)\s*(?:التأكيد|التاكيد|الأمان|الامان)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.180 رمز التأكيد leaked
       .replace(/((?:card\s+number|رقم\s+البطاقة|iban)\s*[:=]?\s*)(?=[0-9A-Za-z -]*\d)[0-9A-Za-z][0-9A-Za-z -]{5,}/gi, '$1[redacted]') // v5.180 card/IBAN leaked
-      .replace(/((?:otp|pin|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]'); // v5.179 OTP is/CVV leaked
+      .replace(/((?:otp|pin(?:\s+code)?|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]'); // v5.181 pin code leaked
   }
 
   function createGitHubIssuesAdapter(opts) {
@@ -678,7 +684,7 @@
   }
 
   return {
-    version: '5.180',
+    version: '5.181',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

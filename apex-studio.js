@@ -1,4 +1,4 @@
-/* APEX 27 v5.180 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
+/* APEX 27 v5.181 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
 
@@ -11,7 +11,6 @@
   function trim(v) { return str(v).trim(); }
   function arr(v) { return Array.isArray(v) ? v : (v == null ? [] : [v]); }
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
-  // v5.172: plain-object kind maps resolved '__proto__'/'constructor' to
   // inherited members (kind became {} / a function and leaked into output).
   function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined; }
 
@@ -39,15 +38,13 @@
 
   // Placeholder citation tokens an LLM may emit; banned from final output.
   // Placeholder tokens banned from final output (v5.173/v5.175).
-  // v5.176: '<name>', '___' and Arabic '[اسم العضو]' also passed as final.
-  // v5.177: {name}/__name__/[الاسم هنا]/(اسم الطالب)/%s/اكتب اسمك هنا passed.
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi; // v5.178 [your name]/[الاسم]/{0}/%1$s/[date]/ادخل الاسم passed
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|placeholder\s+text|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا|نص\s+(?:تجريبي|نائب)/gi; // v5.181 coming soon/قيد الإنشاء passed // v5.178 [your name]/[الاسم]/{0}/%1$s/[date]/ادخل الاسم passed
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
   }
 
-  /* ---------------- text normalisation for local search (Arabic + English) ---------------- */
+  /* text normalisation for local search (Arabic + English) */
 
   // Folds Arabic letter variants, strips diacritics/tatweel, maps Arabic-Indic
   // digits to Latin, lowercases Latin. Search-only: display text is untouched.
@@ -67,7 +64,7 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود' }; // v5.180 محاليل/صفائح/تجاويف
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود', 'نوي': 'نواه', 'شفاه': 'شفه', 'خدود': 'خد', 'جفون': 'جفن', 'رموش': 'رمش', 'حواجب': 'حاجب', 'كواحل': 'كاحل', 'معاصم': 'معصم', 'صدور': 'صدر', 'بطون': 'بطن', 'ظهور': 'ظهر', 'رقاب': 'رقبه', 'وجوه': 'وجه', 'جباه': 'جبهه', 'انوف': 'انف', 'حناجر': 'حنجره', 'اطحله': 'طحال', 'مبايض': 'مبيض', 'اثداء': 'ثدي', 'اطراف': 'طرف', 'اصابع': 'اصبع', 'اظافر': 'ظفر', 'اكتاف': 'كتف', 'اقدام': 'قدم', 'ارحام': 'رحم' }; // v5.181 نوى/شفاه/خدود/جفون…
   var BROKEN_FORMS = {};
   Object.keys(BROKEN_PLURAL).forEach(function (pl) {
     (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
@@ -78,12 +75,10 @@
       t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BROKEN_FORMS[r] || BROKEN_PLURAL[r] ? '' : m; });
       if (BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t];
       else { if (!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if (BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; } // v5.177 وظيفه root و
-      // v5.177: strip to fixpoint (خلايا/هرمونات vs singular, 3/12).
       for (var i = 0; i < 3; i++) { var b = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function (m) { return t.length - m.length >= 3 ? '' : m; }); if (b === t) break; t = BROKEN_PLURAL[b] || b; }
       return t;
     }
     if (!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
-    // v5.173: blind -es stripping broke e-final medical words — arteries
     // stemmed 'arteri', nerves 'nerv', muscles 'muscl', bones 'bon', so a
     // singular query found nothing in plural library text (and reverse).
     if (/ies$/.test(tok)) return tok.slice(0, -3) + 'y';
@@ -115,14 +110,12 @@
     txt: 'text', text: 'text', note: 'text', notes: 'text', md: 'text',
     audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio', flac: 'audio', wma: 'audio',
     video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video', m4v: 'video', '3gp': 'video', wmv: 'video', flv: 'video', mpeg: 'video', mpg: 'video', // v5.178 wmv/flv/mpeg were text
-    // v5.176: phone scans (.webp/.heic/.gif) defaulted to text.
     image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image', tiff: 'image', tif: 'image', jfif: 'image', avif: 'image', ico: 'image', dcm: 'image', nii: 'image',
     epub: 'text', csv: 'text', tsv: 'text', xls: 'text', xlsx: 'text', odt: 'text', rtf: 'text', srt: 'text', vtt: 'text', json: 'text', // v5.179 epub/csv swallowed by comment
-    web: 'web', url: 'web', html: 'web', htm: 'web', xml: 'text', yaml: 'text', yml: 'text', odp: 'pptx', key: 'pptx', ods: 'text', numbers: 'text', pages: 'docx', djvu: 'text', mobi: 'text', azw3: 'text', oga: 'audio' // v5.180 htm/xml/odp unknown-defaulted
+    web: 'web', url: 'web', html: 'web', htm: 'web', xml: 'text', yaml: 'text', yml: 'text', odp: 'pptx', key: 'pptx', ods: 'text', numbers: 'text', pages: 'docx', djvu: 'text', mobi: 'text', azw3: 'text', oga: 'audio', fb2: 'text', azw: 'text', tex: 'text', ipynb: 'text', cbz: 'image', cbr: 'image', psd: 'image', eps: 'image', chm: 'web', xps: 'pdf', ps: 'pdf', mid: 'audio', midi: 'audio', aiff: 'audio', aif: 'audio', amr: 'audio' // v5.181 fb2/cbz/chm/xps unknown-defaulted
   };
 
   function numOrNull(v) {
-    // v5.172: page:true became page 1, page:'٧' fell back to position,
     // startSec:'' became 0. Only numbers/numeric strings (Arabic folded).
     if (typeof v === 'number') return Number.isFinite(v) ? v : null;
     if (typeof v === 'string' && v.trim() !== '') {
@@ -145,7 +138,6 @@
     }
     var kind = own(SOURCE_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
     if (!kind) {
-      // v5.174: a source named 'lecture.mp3' / a YouTube URL with no kind
       // defaulted to text, losing time locators. Infer from extension/URL.
       var hint = trim(input.url || input.fileName || input.filename || input.name || input.title).toLowerCase();
       var ext = (hint.match(/\.([a-z0-9]{2,5})(?:[?#].*)?$/) || [])[1] || '';
@@ -185,7 +177,6 @@
       });
     } else {
       var whole = trim(input.text != null ? input.text : (input.content != null ? input.content : input.body));
-      // v5.176: '--- slide N ---' / 'شريحة N:' markers lost slide
       // locators and leaked into chunks (page markers fixed v5.175).
       var pp = whole ? whole.split(/^(?:-{2,}\s*)?(page|صفحة|slide|شريحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
       if (pp && pp.length > 3) { if (trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
@@ -289,7 +280,6 @@
     opts = opts || {};
     var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function (u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
     var source = preNorm ? input : normalizeSource(input, opts);
-    // v5.170/v5.172: explicit cap respected down to 20 (default 900,
     // ceiling 8000); maxChars:true/'٥٠٠' handled, not floored/defaulted.
     var askedChars = typeof opts.maxChars === 'number' ? opts.maxChars
       : typeof opts.maxChars === 'string' && opts.maxChars.trim() !== '' ? Number(normalizeSearchText(opts.maxChars).trim()) : NaN;
@@ -324,7 +314,6 @@
     var loc = isObj(locator) ? clone(locator) : {};
     if (loc.page != null) { var pg = validPosInt(loc.page); if (pg) loc.page = pg; else delete loc.page; }
     if (loc.slide != null) { var sl = validPosInt(loc.slide); if (sl) loc.slide = sl; else delete loc.slide; }
-    // v5.172: startSec:true/'' rendered 'at 0:01'/'at 0:00' — invented time.
     if (loc.startSec != null) { var ss = numOrNull(loc.startSec); if (ss != null && ss >= 0) loc.startSec = ss; else delete loc.startSec; }
     if (loc.endSec != null) { var es = numOrNull(loc.endSec); if (es != null && es >= 0) loc.endSec = es; else delete loc.endSec; }
     if (loc.startSec != null && loc.endSec != null && Number(loc.endSec) < Number(loc.startSec)) delete loc.endSec;
@@ -341,7 +330,6 @@
       var t = formatTime(loc.startSec) + (loc.endSec != null ? '–' + formatTime(loc.endSec) : '');
       return (ar ? 'عند ' : 'at ') + t + (loc.timeEstimated ? (ar ? ' (تقريبي)' : ' (approx.)') : '');
     }
-    // v5.173: a section/chapter locator rendered 'position unspecified'
     // even though the source named the section — a real locator was lost.
     if (trim(loc.section)) return ar ? 'قسم ' + trim(loc.section) : 'section ' + trim(loc.section);
     if (loc.chapter != null && trim(loc.chapter) !== '') return ar ? 'فصل ' + trim(loc.chapter) : 'chapter ' + trim(loc.chapter);
@@ -394,7 +382,6 @@
       chunks = arr(registry.chunks);
       sources.forEach(function (s) { if (s && Array.isArray(s.chunks)) chunks = chunks.concat(s.chunks); });
     }
-    // v5.172: sourceId '__proto__'/'constructor' resolved to inherited
     // members, so an INVENTED citation validated as real.
     var bySource = Object.create(null), byChunk = Object.create(null);
     sources.forEach(function (s) { if (s && s.id) bySource[s.id] = s; });
@@ -514,7 +501,6 @@
       // query stem as substring cannot match.
       var anyStem = false;
       for (var qi = 0; qi < qTokens.length; qi++) { if (norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
-      // v5.174: the substring assumption fails for broken plurals — stem
       // 'شريان' is not a substring of 'الشرايين', so the prefilter dropped
       // every such chunk before the stem index could match it.
       if (!anyStem) {
@@ -548,7 +534,7 @@
     });
   }
 
-  /* ---------------- link proposals (never auto-executed) ---------------- */
+  /* link proposals (never auto-executed) */
 
   var PROPOSAL_KINDS = { card: 'flashcard', flashcard: 'flashcard', cards: 'flashcard',
     question: 'exam-question', 'exam-question': 'exam-question', exam: 'exam-question', mcq: 'exam-question',
@@ -593,7 +579,7 @@
     };
   }
 
-  /* ---------------- Studio Outputs (source-grounded, approval-gated) ----… (history: BUILD-NOTES/git) */
+  /* Studio Outputs (source-grounded, approval-gated) */
   var STUDIO_OUTPUT_KINDS = {
     report: 'report', summary: 'summary', flashcards: 'flashcards', cards: 'flashcards',
     questions: 'questions', exam: 'questions', mindmap: 'mindmap', 'mind-map': 'mindmap', map: 'mindmap',
@@ -845,9 +831,9 @@
   }
 
 
-  /* ---------------- Local learning analytics (no external tracking) -----… (history: BUILD-NOTES/git) */
+  /* Local learning analytics (no external tracking) */
 
-  /* ---------------- Closed learning loop ---------------- (history: BUILD-NOTES/git) */
+  /* Closed learning loop */
   var LEARNING_EVIDENCE_THRESHOLD = { minAttempts: 5, minDays: 2, minItems: 3 };
   function learningIdFor(input) {
     input = isObj(input) ? input : {};
@@ -1055,10 +1041,9 @@
     };
   }
 
-  /* ---------------- Open export / import (citations + links) ------------… (history: BUILD-NOTES/git) */
+  /* Open export / import (citations + links) */
   var OPEN_EXPORT_STORES = ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'stats'];
   var OPEN_EXPORT_LIMITS = { maxRecords: 20000, maxBytes: 25 * 1024 * 1024, maxLinks: 5000 };
-  // v5.172: mailboxToken/githubToken/apiToken survived into open exports
   // (only [_-]token$ was covered). Suffix token/secret, tokenCount survives.
   var SECRET_KEY_RE = /(api[_-]?key|fariss_ai_key|gemini[_-]?key|private[_-]?key|token$|secret(?:[_-]|$)|password|passwd)/i;
   var SECRET_VAL_RE = /AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
@@ -1260,7 +1245,7 @@
       idempotentNoop: entries.length === 0 };
   }
 
-  /* ---------------- Blind benchmark vs NotebookLM -----------------------… (history: BUILD-NOTES/git) */
+  /* Blind benchmark vs NotebookLM */
   var BENCHMARK_CRITERIA = [
     { id: 'citation-accuracy', labelAr: 'دقة الإحالات', labelEn: 'Citation accuracy', weight: 25 },
     { id: 'grounding', labelAr: 'الالتزام بالمصدر بلا اختلاق', labelEn: 'Source grounding, no fabrication', weight: 20 },
@@ -1334,7 +1319,6 @@
       var labelSamples = isObj(samples[label]) ? samples[label] : {};
       BENCHMARK_TASKS.forEach(function (task) {
         var s = labelScores[task.id];
-        // v5.170: enoughSamples stayed true for a run with no scores at
         // all (the sample check only ran on complete tasks) — a dishonest
         // readiness signal next to the inconclusive verdict.
         if (!isObj(s) || BENCHMARK_CRITERIA.some(function (c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; enough[label] = false; return; }
@@ -1528,7 +1512,6 @@
   };
   function normalizeAnatomySubject(subject) {
     var sid = trim(subject).toLowerCase();
-    // v5.171: '__proto__'/'constructor' resolved to inherited members, were
     // accepted as subjects, and anatomyAsset/anatomySlide then crashed on
     // the missing asset instead of honestly reporting an unknown subject.
     if (Object.prototype.hasOwnProperty.call(ANATOMY_SUBJECTS, sid)) return sid;
@@ -1731,7 +1714,7 @@
   }
   function linkCount(links) { return links.flashcards.length + links.exam.length + links.anatomy.length; }
 
-  /* ---------------- slide word budget (v5.156) ---------------- Every con… (history: BUILD-NOTES/git) */
+  /* slide word budget (v5.156) */
 
   var MAX_SLIDE_WORDS = 25;
 
@@ -1804,14 +1787,12 @@
 
   /* Visual gate v2 (v5.162): measurable readability checks, not vibes. - W… (history: BUILD-NOTES/git) */
   function parseHexColor(v) {
-    // v5.173: CSS rgb()/rgba() colours (common in imported decks) parsed
     // as invalid, so the contrast gate reported invalid_color instead of
     // judging a real low-contrast slide.
     var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f navy:000080 grey:808080 gray:808080 yellow:ff0 orange:ffa500 purple:800080 pink:ffc0cb brown:a52a2a cyan:0ff magenta:f0f silver:c0c0c0 gold:ffd700 maroon:800000 teal:008080 olive:808000 lime:0f0 crimson:dc143c darkblue:00008b lightgrey:d3d3d3 lightgray:d3d3d3 darkgray:a9a9a9 darkgrey:a9a9a9 rebeccapurple:663399 indigo:4b0082 violet:ee82ee turquoise:40e0d0 coral:ff7f50 salmon:fa8072 khaki:f0e68c beige:f5f5dc ivory:fffff0 lavender:e6e6fa skyblue:87ceeb limegreen:32cd32 forestgreen:228b22 darkgreen:006400 darkred:8b0000 hotpink:ff69b4 deeppink:ff1493 steelblue:4682b4 seagreen:2e8b57 slategray:708090 dimgray:696969 whitesmoke:f5f5f5 gainsboro:dcdcdc'; // v5.178 crimson/darkblue/lightgrey… were null
     if (trim(v).toLowerCase() === 'transparent') return [0, 0, 0, 0];
     var named = /^[a-z]+$/i.test(trim(v)) && (NAMED.match(new RegExp('\\b' + trim(v).toLowerCase() + ':([0-9a-f]+)')) || [])[1];
     if (named) v = '#' + named;
-    // v5.176: alpha was ignored — rgba(0,0,0,.5) on white scored 21:1
     // (real ~3.95) and passed the gate; rgb(0 0 0) space syntax was null.
     var alpha = function (a) { var n = a == null ? 1 : parseFloat(a); return isFinite(n) ? Math.max(0, Math.min(1, /%$/.test(a) ? n / 100 : n)) : 1; };
     var hsl = /^hsla?\(\s*(\d{1,3})(?:deg)?[\s,]+(\d{1,3})%[\s,]+(\d{1,3})%(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(trim(v));
@@ -1839,7 +1820,6 @@
   function contrastRatio(fg, bg) {
     var a = parseHexColor(fg), b = parseHexColor(bg);
     if (!a || !b) return null;
-    // v5.176: blend translucent fg over bg (bg alpha over white first).
     if (b[3] < 1) b = b.slice(0, 3).map(function (c) { return c * b[3] + (1 - b[3]); });
     if (a[3] < 1) a = a.slice(0, 3).map(function (c, i) { return c * a[3] + b[i] * (1 - a[3]); });
     function lum(rgb) {
@@ -2399,7 +2379,7 @@
     return { valid: normalized.valid, problems: problems, slideCount: normalized.slides.length, templateMode: normalized.templateMode };
   }
 
-  /* ---------------- PPTX transition / timing XML ---------------- (history: BUILD-NOTES/git) */
+  /* PPTX transition / timing XML */
 
   var TRANSITIONS = { fade: 'fade', push: 'push', wipe: 'wipe', cover: 'cover', none: 'none' };
 
@@ -2511,7 +2491,6 @@
       ? Math.max(0, Math.min(12000, Math.floor(Number(opts.maxChars)))) : 6000;
     var src = String(text || '');
     var pages = [];
-    // v5.166/v5.174: '[صفحة ٧]', '--- page 3 ---', 'صفحة ٣:' markers
     // recognised (page 0 dropped); query scored with library normalisation.
     var re = /\[(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)\]|(?:^|\n)[ \t]*(?:-{2,}[ \t]*)?(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)[ \t]*(?:-{2,}|:)/gi, m, last = null;
     while ((m = re.exec(src))) { if (last) last.end = m.index; var pn = Number(normalizeSearchText(m[1] || m[2])); last = { page: pn > 0 ? pn : null, start: re.lastIndex, end: src.length }; pages.push(last); }
@@ -2522,7 +2501,6 @@
       var body = src.slice(pg.start, pg.end);
       var low = normalizeSearchText(body), score = 0;
       q.forEach(function (w) { var i = low.indexOf(w); while (i >= 0) { score++; i = low.indexOf(w, i + w.length); } });
-      // v5.174: 'شريان' scored 0 on a page about 'الشرايين' (substring
       // only), so excerpts fell back to the first pages. Stem-match too.
       if (!score && qStems.length) {
         var bodyStems = {};
@@ -2537,7 +2515,6 @@
     for (var i = 0; i < chosen.length && used < maxChars; i++) {
       var room = maxChars - used;
       var chunk = chosen[i].body.slice(0, room);
-      // v5.166: never end an excerpt on a lone high surrogate (emoji cut).
       if (/[\uD800-\uDBFF]$/.test(chunk)) chunk = chunk.slice(0, -1);
       out.push({ page: chosen[i].page, text: chunk, citation: chosen[i].page ? ('صفحة ' + chosen[i].page) : 'بدون ترقيم صفحات في النص المستخرج' });
       used += chunk.length;
