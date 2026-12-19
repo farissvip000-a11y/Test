@@ -4,7 +4,7 @@
 <script src="./pdfjs-src.js?v=5.154"></script>
 
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'unsafe-eval' blob: https:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://api.github.com https: wss: blob: data:; worker-src 'self' blob:; child-src blob:; font-src 'self' data: https:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: data: https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#25334A">
@@ -4864,6 +4864,8 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
 };
 __d['js/features/backup/backup.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'collect',{enumerable:true,get:()=>collect});
+Object.defineProperty(exports,'applyExtras',{enumerable:true,get:()=>applyExtras});
+Object.defineProperty(exports,'collectExtras',{enumerable:true,get:()=>collectExtras});
 Object.defineProperty(exports,'runExport',{enumerable:true,get:()=>runExport});
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 const db = __r('js/database/db.js');
@@ -4877,11 +4879,77 @@ const { go } = __r('js/router.js');
 
 const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 
+// ---- side databases (outside the main DB) carried by a FULL backup ----
+// Zolai bridge (messages/tasks/proposals), audio-lecture projects + audio
+// blobs, video-translator projects/terms, non-secret localStorage. Opening
+// with the same upgrade shape as the owning module never creates a broken
+// empty DB. Secrets (mailbox token, WhatsApp number, API keys, social
+// session/verifier) are never collected; stripSecrets is the second wall.
+const SIDE_DBS = [
+  { name: 'apex-bridge', stores: { apex_bridge: { keyPath: 'id' } } },
+  { name: 'apex-audiolec', stores: { projects: { keyPath: 'id' }, audio: {} } },
+  { name: 'apex-videotr', stores: { projects: { keyPath: 'id' }, terms: { keyPath: 'key' } } }
+];
+function sideOpen(def) { return new Promise((res, rej) => { const r = indexedDB.open(def.name, 1);
+  r.onupgradeneeded = () => { for (const [s, o] of Object.entries(def.stores)) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, o.keyPath ? { keyPath: o.keyPath } : undefined); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); r.onblocked = () => rej(new Error('IndexedDB blocked: ' + def.name)); }); }
+const sideReq = (rq) => new Promise((res, rej) => { rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); });
+async function sideAll(def, store) { const d = await sideOpen(def); try { if (!d.objectStoreNames.contains(store)) return { keys: [], values: [] };
+  const os = d.transaction(store, 'readonly').objectStore(store);
+  const [keys, values] = await Promise.all([sideReq(os.getAllKeys()), sideReq(os.getAll())]); return { keys, values }; } finally { d.close(); } }
+const LS_KEEP_RE = /^(apex|al_|fu\.|decisive-|pomo-state)/;
+const LS_SECRET_RE = /(key|token|secret|verifier|session|password)/i;
+function collectLocalStorage() { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
+  if (!k || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; const v = localStorage.getItem(k);
+  if (v != null && v.length <= 2 * 1024 * 1024) out[k] = v; } } catch (e) { /* storage unavailable */ } return out; }
+async function collectExtras() {
+  const extras = [];
+  const zolai = (await sideAll(SIDE_DBS[0], 'apex_bridge')).values.map((r) => { if (r && r.kind === 'meta') { const { mailboxToken, waNumber, ...rest } = r; return rest; } return r; });
+  extras.push({ path: 'extras/zolai.json', data: zolai });
+  extras.push({ path: 'extras/audiolec-projects.json', data: (await sideAll(SIDE_DBS[1], 'projects')).values });
+  const audio = await sideAll(SIDE_DBS[1], 'audio');
+  audio.keys.forEach((k, i) => { const b = audio.values[i]; if (b && typeof b.arrayBuffer === 'function') extras.push({ path: 'extras/audiolec-audio/' + encodeURIComponent(String(k)), blob: b }); });
+  extras.push({ path: 'extras/videotr-projects.json', data: (await sideAll(SIDE_DBS[2], 'projects')).values });
+  extras.push({ path: 'extras/videotr-terms.json', data: (await sideAll(SIDE_DBS[2], 'terms')).values });
+  extras.push({ path: 'extras/localstorage.json', data: collectLocalStorage() });
+  return extras;
+}
+async function applyExtras(p, mode) {
+  const ex = p.extras || {}; if (!Object.keys(ex).length && !(p.extraBlobs || []).length) return; // old backup: leave side data untouched, even on replace
+  const putAll = async (def, store, records, keyOf) => { const d = await sideOpen(def); try { await new Promise((res, rej) => {
+    const tx = d.transaction(store, 'readwrite'); const os = tx.objectStore(store);
+    if (mode === 'replace') os.clear();
+    for (const r of records || []) { if (!r || typeof r !== 'object') continue; if (keyOf) { const k = keyOf(r); if (k != null) os.put(r, k); } else if (r.id != null || r.key != null) os.put(r); }
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('side restore aborted')); }); } finally { d.close(); } };
+  if (ex.zolai) await putAll(SIDE_DBS[0], 'apex_bridge', ex.zolai.map((r) => { if (r && r.kind === 'meta') { const { mailboxToken, waNumber, ...rest } = r; return rest; } return r; }));
+  if (ex['audiolec-projects']) await putAll(SIDE_DBS[1], 'projects', ex['audiolec-projects']);
+  if (ex['videotr-projects']) await putAll(SIDE_DBS[2], 'projects', ex['videotr-projects']);
+  if (ex['videotr-terms']) await putAll(SIDE_DBS[2], 'terms', ex['videotr-terms']);
+  if ((p.extraBlobs || []).length || mode === 'replace') { const d = await sideOpen(SIDE_DBS[1]); try {
+    const have = mode === 'merge' ? new Set((await sideReq(d.transaction('audio', 'readonly').objectStore('audio').getAllKeys())).map(String)) : new Set();
+    const rows = []; for (const b of p.extraBlobs || []) if (!have.has(b.key)) rows.push([b.key, await p.readExtraBlob(b.path, b.type)]);
+    await new Promise((res, rej) => { const tx = d.transaction('audio', 'readwrite'); const os = tx.objectStore('audio');
+      if (mode === 'replace') os.clear(); rows.forEach(([k, blob]) => os.put(blob, k));
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('audio restore aborted')); });
+  } finally { d.close(); } }
+  if (ex.localstorage && typeof ex.localstorage === 'object') { try {
+    if (mode === 'replace') { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k)) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); }
+    for (const [k, v] of Object.entries(ex.localstorage)) if (LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && typeof v === 'string' && v.length <= 2 * 1024 * 1024) localStorage.setItem(k, v);
+  } catch (e) { /* storage full/unavailable: main restore already applied */ } }
+}
+
 async function collect(scope) {
   const stores = {}; for (const n of SCOPES[scope]) stores[n] = await db.getAll(n);
-  let blobs = [];
-  if (scope === 'all') { const keep = new Set(); (stores.documents || []).forEach((d) => { if (d.blobId) keep.add(d.blobId); if (d.coverBlobId) keep.add(d.coverBlobId); }); (stores.subjects || []).forEach((s) => { if (s.coverBlobId) keep.add(s.coverBlobId); }); (stores.recordings || []).forEach((r) => { if (r.blobId) keep.add(r.blobId); }); blobs = (await db.getAll('blobs')).filter((b) => keep.has(b.id)).map((b) => ({ id: b.id, blob: b.blob })); }
-  return { stores, blobs };
+  let blobs = []; let extras = [];
+  if (scope === 'all') { const keep = new Set();
+    // every *BlobId reference in every store, plus unfinished-recording chunks
+    // (rc_<recId>_c<i>) which have no blobId until the recording is finalized
+    for (const rows of Object.values(stores)) for (const r of rows || []) { if (!r || typeof r !== 'object') continue;
+      for (const [k, v] of Object.entries(r)) if (/BlobId$/.test(k) && typeof v === 'string' && v) keep.add(v); }
+    const recIds = (stores.recordings || []).map((r) => r.id);
+    blobs = (await db.getAll('blobs')).filter((b) => keep.has(b.id) || recIds.some((id) => String(b.id).startsWith('rc_' + id + '_c'))).map((b) => ({ id: b.id, blob: b.blob }));
+    extras = await collectExtras(); }
+  return { stores, blobs, extras };
 }
 
 async function runExport(scope, filenamePrefix = 'apex-27') {
@@ -4997,7 +5065,9 @@ async function render(root) {
       if (mode === 'replace') { names.forEach((n) => entries.push({ store: n, clearStore: true })); entries.push({ store: 'blobs', clearStore: true }); if (!names.includes('search_index')) entries.push({ store: 'search_index', clearStore: true }); }
       for (const id of p.blobIds) { const exists = mode === 'merge' ? await db.get('blobs', id.id) : null; if (!exists) { const blob = await p.readBlob(id.id, id.type); entries.push({ store: 'blobs', record: { id: id.id, blob, size: blob.size, type: blob.type } }); } }
       names.forEach((n, i) => { (p.stores[n] || []).forEach((record) => entries.push({ store: n, record })); setP((i + 1) / names.length * 0.9); });
-      await db.writeManyAtomic(entries); setP(1);
+      await db.writeManyAtomic(entries); setP(0.95);
+      try { await applyExtras(p, mode); } catch (e) { console.error(e); toast(getLang() === 'ar' ? 'استُعيدت البيانات الرئيسية، لكن تعذّرت استعادة بيانات زولاي/الصوت/الفيديو الجانبية: ' + e.message : 'Main data restored, but Zolai/audio/video side data failed: ' + e.message, 'err'); }
+      setP(1);
       await loadPrefs(); m.close(); toast(t('restore_done'), 'ok'); setTimeout(() => location.reload(), 600);
     } catch (e) { m.close(); console.error(e); modal({ title: t('restore_failed'), body: h('div', { class: 'banner err' }, e.message, h('p', { class: 'mt-s' }, t('restore_partial_hint'))), actions: [{ label: t('close') }] }); }
   }
@@ -10583,8 +10653,8 @@ async function imageWithOcr(url, meta) {
 }
 
 // ---- OCR: Tesseract.js, loaded on first use (needs internet once for the engine and language files) ----
-const TESS_SRC = 'https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js';
-const TESS_SRC_FALLBACK = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+const TESS_SRC = { url: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js', integrity: 'sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED' };
+const TESS_SRC_FALLBACK = { url: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', integrity: 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F' };
 let tessLoading = null;
 // grayscale + upscale + auto-invert for dark backgrounds + Otsu threshold: the usual cause of bad OCR on slides
 function ocrPrep(src) {
@@ -10652,7 +10722,7 @@ function loadTesseract() {
   if (window.Tesseract) return Promise.resolve(window.Tesseract);
   if (!tessLoading) tessLoading = new Promise((res, rej) => {
     const load = (src, retry) => {
-      const sc = document.createElement('script'); sc.src = src; sc.async = true;
+      const sc = document.createElement('script'); sc.src = src.url; sc.integrity = src.integrity; sc.crossOrigin = 'anonymous'; sc.async = true;
       sc.onload = () => (window.Tesseract ? res(window.Tesseract) : rej(new Error('engine')));
       sc.onerror = () => {
         sc.remove();
@@ -16151,7 +16221,7 @@ const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart
 const sha256 = async (u8) => hex(await crypto.subtle.digest('SHA-256', u8));
 const enc = new TextEncoder(); const dec = new TextDecoder();
 
-const SECRET_KEY_RE = /(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|secret|password|passwd|fariss_ai_key|gemini[_-]?key|private[_-]?key|token$|apiKey$|accessKey$)/i;
+const SECRET_KEY_RE = /(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|secret|password|passwd|fariss_ai_key|fariss_img_key|gemini[_-]?key|private[_-]?key|token$|apiKey$|accessKey$|verifier|waNumber|social_session|code_verifier|mailboxToken)/i;
 const SECRET_VAL_RE = /AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
 function stripSecrets(value) {
   if (typeof value === 'string') return value.replace(SECRET_VAL_RE, '[redacted]');
@@ -16159,12 +16229,22 @@ function stripSecrets(value) {
   if (value && typeof value === 'object') { const out = {}; for (const [k, v] of Object.entries(value)) { if (SECRET_KEY_RE.test(k) || k === '__proto__' || k === 'constructor' || k === 'prototype') continue; out[k] = stripSecrets(v); } return out; }
   return value;
 }
-// src: { stores:{name:[rec]}, blobs:[{id, blob}] }  (blobs only for scope 'all')
+// src: { stores:{name:[rec]}, blobs:[{id, blob}], extras:[{path, data}|{path, blob}] }
+// extras (scope 'all' only): side databases that live outside the main DB —
+// Zolai bridge messages/tasks, audio-lecture projects+audio, video-translator
+// projects/terms, and non-secret localStorage. Paths are allowlisted below;
+// secrets are stripped from every JSON payload exactly like main stores.
+const EXTRA_PATH_RE = /^extras\/(zolai|audiolec-projects|videotr-projects|videotr-terms|localstorage)\.json$|^extras\/audiolec-audio\/[A-Za-z0-9._~%-]+$/;
 async function buildBackup(src, { scope = 'all', onProgress = () => {} } = {}) {
-  const zip = new (JSZ())(); const files = {}; const counts = {}; const names = Object.keys(src.stores); let i = 0; const total = names.length + (src.blobs?.length || 0) || 1;
+  const zip = new (JSZ())(); const files = {}; const counts = {}; const names = Object.keys(src.stores); let i = 0; const extras = scope === 'all' ? (src.extras || []) : []; const total = names.length + (src.blobs?.length || 0) + extras.length || 1;
   for (const n of names) { const u8 = enc.encode(JSON.stringify(stripSecrets(src.stores[n]))); zip.file(`data/${n}.json`, u8); files[`data/${n}.json`] = { sha256: await sha256(u8), size: u8.length }; counts[n] = src.stores[n].length; onProgress(++i / total * 0.9); }
   for (const b of src.blobs || []) { const u8 = new Uint8Array(await b.blob.arrayBuffer()); zip.file(`blobs/${b.id}`, u8, { compression: 'STORE' }); files[`blobs/${b.id}`] = { sha256: await sha256(u8), size: u8.length, type: b.blob.type || '' }; onProgress(++i / total * 0.9); }
   counts.blobs = src.blobs?.length || 0;
+  counts.extras = 0;
+  for (const x of extras) { if (!EXTRA_PATH_RE.test(x.path)) throw new Error('Refusing to back up unknown extra path: ' + x.path);
+    if (x.blob) { const u8 = new Uint8Array(await x.blob.arrayBuffer()); zip.file(x.path, u8, { compression: 'STORE' }); files[x.path] = { sha256: await sha256(u8), size: u8.length, type: x.blob.type || '' }; }
+    else { const u8 = enc.encode(JSON.stringify(stripSecrets(x.data))); zip.file(x.path, u8); files[x.path] = { sha256: await sha256(u8), size: u8.length }; if (Array.isArray(x.data)) counts.extras += x.data.length; else if (x.data && typeof x.data === 'object') counts.extras += Object.keys(x.data).length; }
+    onProgress(++i / total * 0.9); }
   const manifest = { format: FORMAT, version: VERSION, app: 'APEX 27', appVersion: APP_VERSION, createdAt: new Date().toISOString(), scope, dbVersion: DB_VERSION, counts, files };
   zip.file('manifest.json', JSON.stringify(manifest, null, 1));
   const out = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 3 } }, (m) => onProgress(0.9 + 0.1 * m.percent / 100));
@@ -16181,7 +16261,7 @@ async function parseBackup(buffer, { onProgress = () => {} } = {}) {
   if (manifest.version > VERSION) throw new Error(`Backup version ${manifest.version} is newer than this app supports (${VERSION}). Update the app first.`);
   if (manifest.dbVersion > DB_VERSION) throw new Error('Backup was made by a newer database version. Update the app first.');
   if (!manifest.files || typeof manifest.files !== 'object') throw new Error('Backup manifest is incomplete.');
-  const entries = Object.entries(manifest.files); const stores = {}; let i = 0; const problems = [];
+  const entries = Object.entries(manifest.files); const stores = {}; const extras = {}; const extraBlobs = []; let i = 0; const problems = [];
   // v5.150: reject incomplete/oversized backups before any write (zip-bomb guard).
   const totalDeclared = entries.reduce((a, [, m]) => a + (Number(m && m.size) || 0), 0);
   if (entries.length > 5000 || totalDeclared > 512 * 1024 * 1024) throw new Error('Backup is too large to restore safely. Nothing was changed.');
@@ -16194,6 +16274,10 @@ async function parseBackup(buffer, { onProgress = () => {} } = {}) {
     if (path.startsWith('data/')) {
       const name = path.slice(5, -5); try { const arr = JSON.parse(dec.decode(u8)); if (!Array.isArray(arr)) throw 0; stores[name] = stripSecrets(arr); } catch { problems.push(`unreadable data ${path}`); continue; }
       for (const r of stores[name]) { const err = validateRecord(name, r); if (err) { problems.push(err); break; } }
+    } else if (path.startsWith('extras/')) {
+      if (!EXTRA_PATH_RE.test(path)) { problems.push(`unknown extra ${path}`); continue; }
+      if (path.endsWith('.json')) { try { extras[path.slice(7, -5)] = stripSecrets(JSON.parse(dec.decode(u8))); } catch { problems.push(`unreadable extra ${path}`); continue; } }
+      else extraBlobs.push({ path, key: decodeURIComponent(path.slice('extras/audiolec-audio/'.length)), type: meta.type || '' });
     }
     onProgress(++i / entries.length);
   }
@@ -16202,7 +16286,7 @@ async function parseBackup(buffer, { onProgress = () => {} } = {}) {
   const blobIds = entries.filter(([p]) => p.startsWith('blobs/')).map(([p, m]) => ({ id: p.slice(6), type: m.type || '' }));
   // referential sanity: documents' blobs must exist when the backup claims to include blobs
   const warn = []; if (stores.documents && manifest.scope === 'all') { const have = new Set(blobIds.map((b) => b.id)); const miss = stores.documents.filter((d) => d.blobId && !have.has(d.blobId)).length; if (miss) warn.push(`${miss} document file(s) are not included in this backup`); }
-  return { manifest, stores, blobIds, warnings: warn, readBlob: async (id, type) => new Blob([await zip.file(`blobs/${id}`).async('uint8array')], { type }) };
+  return { manifest, stores, blobIds, extras, extraBlobs, warnings: warn, readBlob: async (id, type) => new Blob([await zip.file(`blobs/${id}`).async('uint8array')], { type }), readExtraBlob: async (path, type) => new Blob([await zip.file(path).async('uint8array')], { type }) };
 }
 
 };
@@ -17900,7 +17984,7 @@ mode_merge: 'دمج (إضافة إلى البيانات الحالية)', mode_m
 notes_sub: 'ملاحظات بلا تشتيت، مرتبطة بالمواد والمستندات', new_note: 'ملاحظة جديدة', search_notes: 'ابحث في الملاحظات…', favorites_only: 'المفضلة فقط', export_notes: 'تصدير الكل (.md)', focus_mode: 'وضع التركيز', attach_to_document: 'المستند المرفق', confirm_delete_note: 'حذف «{name}»؟ ستُحذف أيضًا من المكتبة.',
 pomodoro_sub: 'مؤقت تركيز يستمر حتى بعد إغلاق التطبيق', focus_min: 'التركيز (دقيقة)', short_min: 'استراحة قصيرة (دقيقة)', long_min: 'استراحة طويلة (دقيقة)', long_every: 'استراحة طويلة كل N جلسات', customize: 'تخصيص', pomo_settings: 'إعدادات مؤقت التركيز', start: 'ابدأ', pause: 'إيقاف مؤقت', resume: 'متابعة', reset: 'إعادة ضبط', skip: 'تخطٍّ', no_subject: 'بدون مادة', no_task: 'بدون مهمة', focus_today: 'التركيز اليوم', focus_week: 'التركيز هذا الأسبوع', sessions_completed: 'الجلسات المكتملة', stopped_early: 'أُوقف مبكرًا', session_history: 'سجل الجلسات', no_sessions_yet: 'لا توجد جلسات بعد.', auto_start_next: 'ابدأ المرحلة التالية تلقائيًا', focus_done_title: 'اكتملت جلسة التركيز', focus_done_body: 'حان وقت الاستراحة.', break_over_title: 'انتهت الاستراحة', break_over_body: 'هل أنت جاهز لجلسة التركيز التالية؟', total_focus_time: 'إجمالي وقت التركيز', phase_focus: 'تركيز', phase_short: 'استراحة قصيرة', phase_long: 'استراحة طويلة',
 planner_sub: 'خطط مهامك، واربطها بمستندات المكتبة، وتابع الإنجاز', add_task: 'إضافة مهمة', edit_task: 'تعديل المهمة', daily: 'يومي', weekly: 'أسبوعي', monthly: 'شهري', no_tasks_day: 'لا توجد مهام مخططة لهذا اليوم.', n_tasks: '{n} مهام', prio_high: 'عالية', prio_med: 'متوسطة', prio_low: 'منخفضة', due_on: 'موعد {d}', confirm_delete_task: 'حذف «{name}»؟', mark_done: 'تحديد كمنجز', task_completed: 'تم إنجاز المهمة', library_document: 'مستند من المكتبة', study_section: 'القسم', section_ph: 'مثال: الفصل 2', target: 'الهدف', target_ph: 'مثال: إكمال المادة المحددة', repeat: 'التكرار', repeat_until: 'التكرار حتى', rep_none: 'بدون تكرار', rep_daily: 'يومي', rep_weekly: 'أسبوعي', rep_monthly: 'شهري', deadline: 'الموعد النهائي', logged_minutes: 'تم تسجيل {m} د', record_work: 'تسجيل العمل', minutes_done: 'دقائق الدراسة', doc_progress_pct: 'تقدم المستند (%)', enable_task_reminders: 'ذكّرني قبل المهام', remind_before_min: 'دقائق قبل المهمة',
-stats_sub: 'كل الأرقام هنا محسوبة من سجلاتك أنت', this_week: 'هذا الأسبوع', this_month: 'هذا الشهر', completed_tasks: 'المهام المنجزة', cards_reviewed: 'البطاقات المراجَعة', no_retention_yet: 'لا توجد بيانات احتفاظ بعد', study_streak: 'سلسلة الدراسة', best_streak: 'الأفضل: {n} أيام', stats_empty: 'لا توجد بيانات بعد. ادرس أو راجع البطاقات أو أدِّ امتحانًا لتظهر الإحصائيات.', daily_hours: 'الدراسة اليومية (آخر 14 يومًا)', weekly_hours: 'الدراسة الأسبوعية (آخر 8 أسابيع)', monthly_hours: 'الدراسة الشهرية (آخر 6 أشهر)', time_by_subject: 'الوقت حسب المادة', exam_scores: 'درجات الامتحانات', flashcards_reviewed: 'البطاقات المراجَعة (14 يومًا)', no_reviews_yet: 'لا توجد مراجعات بعد.', activity: 'النشاط (آخر 120 يومًا)', activity_note: 'كلما كان اللون أغمق زادت الدقائق المدروسة أو البطاقات المراجَعة.', export_stats_csv: 'تصدير CSV', backup_sub: 'صدّر بياناتك إلى ملف تملكه، واستعدها لاحقًا', backup_warning: 'النسخ الاحتياطية تحتوي على بياناتك الدراسية الشخصية؛ احفظها بأمان. صدّر نسخة بانتظام — الاستعادة قد تستبدل بياناتك الحالية.', bk_all: 'نسخة كاملة', bk_all_desc: 'كل شيء: المواد والمستندات والملفات والمهام والبطاقات والمراجعات والامتحانات والملاحظات والإحصائيات والإعدادات.', bk_notes: 'الملاحظات', bk_notes_desc: 'كل الملاحظات فقط.', bk_stats: 'الإحصائيات', bk_stats_desc: 'جلسات الدراسة ومؤقت التركيز والمراجعات ومحاولات الامتحانات والمهام.', bk_settings: 'الإعدادات', bk_settings_desc: 'التفضيلات والأهداف فقط.', restore: 'استعادة', restore_desc: 'اختر ملف .fubackup. يُفحص بالكامل قبل أي تغيير؛ الملف التالف يُرفض وتبقى بياناتك كما هي.', choose_backup: 'اختر ملف النسخة', validating: 'جارٍ فحص النسخة…', restore_failed: 'تعذّرت الاستعادة', nothing_changed: 'لم يتغير شيء.', restore_confirm_title: 'استعادة هذه النسخة؟', backup_from: 'أُنشئت في {d} بالإصدار {v}', restore_done: 'اكتملت الاستعادة. جارٍ إعادة التحميل…', restoring: 'جارٍ الاستعادة…', restore_partial_hint: 'إذا حدث خطأ، استعد نسخة الأمان التي نُزّلت قبل الاستبدال.', backup_progress: 'جارٍ تجهيز النسخة', backup_saved: 'تم حفظ النسخة ({s})', erase_all: 'مسح كل البيانات', erase_warning: 'سيتم حذف كل بيانات APEX 27 على هذا الجهاز نهائيًا (الإعدادات تبقى). صدّر نسخة أولًا إن احتجتها. هل تريد المتابعة؟', erase_type: 'اكتب {w} للتأكيد.', erase_mismatch: 'نص التأكيد غير مطابق.', erased: 'تم مسح كل البيانات.', data_management: 'إدارة البيانات', no_data_yet: 'لا توجد بيانات مخزنة بعد', storage_used: 'المساحة المستخدمة: {u} من {q} المتاحة',
+stats_sub: 'كل الأرقام هنا محسوبة من سجلاتك أنت', this_week: 'هذا الأسبوع', this_month: 'هذا الشهر', completed_tasks: 'المهام المنجزة', cards_reviewed: 'البطاقات المراجَعة', no_retention_yet: 'لا توجد بيانات احتفاظ بعد', study_streak: 'سلسلة الدراسة', best_streak: 'الأفضل: {n} أيام', stats_empty: 'لا توجد بيانات بعد. ادرس أو راجع البطاقات أو أدِّ امتحانًا لتظهر الإحصائيات.', daily_hours: 'الدراسة اليومية (آخر 14 يومًا)', weekly_hours: 'الدراسة الأسبوعية (آخر 8 أسابيع)', monthly_hours: 'الدراسة الشهرية (آخر 6 أشهر)', time_by_subject: 'الوقت حسب المادة', exam_scores: 'درجات الامتحانات', flashcards_reviewed: 'البطاقات المراجَعة (14 يومًا)', no_reviews_yet: 'لا توجد مراجعات بعد.', activity: 'النشاط (آخر 120 يومًا)', activity_note: 'كلما كان اللون أغمق زادت الدقائق المدروسة أو البطاقات المراجَعة.', export_stats_csv: 'تصدير CSV', backup_sub: 'صدّر بياناتك إلى ملف تملكه، واستعدها لاحقًا', backup_warning: 'النسخ الاحتياطية تحتوي على بياناتك الدراسية الشخصية؛ احفظها بأمان. صدّر نسخة بانتظام — الاستعادة قد تستبدل بياناتك الحالية.', bk_all: 'نسخة كاملة', bk_all_desc: 'كل شيء: المواد والمستندات والملفات والمهام والبطاقات والمراجعات والامتحانات والملاحظات والتسجيلات ورسائل زولاي ومشاريع الشرح الصوتي وترجمة الفيديو والإحصائيات والإعدادات. الأسرار والمفاتيح لا تُضمَّن أبداً.', bk_notes: 'الملاحظات', bk_notes_desc: 'كل الملاحظات فقط.', bk_stats: 'الإحصائيات', bk_stats_desc: 'جلسات الدراسة ومؤقت التركيز والمراجعات ومحاولات الامتحانات والمهام.', bk_settings: 'الإعدادات', bk_settings_desc: 'التفضيلات والأهداف فقط.', restore: 'استعادة', restore_desc: 'اختر ملف .fubackup. يُفحص بالكامل قبل أي تغيير؛ الملف التالف يُرفض وتبقى بياناتك كما هي.', choose_backup: 'اختر ملف النسخة', validating: 'جارٍ فحص النسخة…', restore_failed: 'تعذّرت الاستعادة', nothing_changed: 'لم يتغير شيء.', restore_confirm_title: 'استعادة هذه النسخة؟', backup_from: 'أُنشئت في {d} بالإصدار {v}', restore_done: 'اكتملت الاستعادة. جارٍ إعادة التحميل…', restoring: 'جارٍ الاستعادة…', restore_partial_hint: 'إذا حدث خطأ، استعد نسخة الأمان التي نُزّلت قبل الاستبدال.', backup_progress: 'جارٍ تجهيز النسخة', backup_saved: 'تم حفظ النسخة ({s})', erase_all: 'مسح كل البيانات', erase_warning: 'سيتم حذف كل بيانات APEX 27 على هذا الجهاز نهائيًا (الإعدادات تبقى). صدّر نسخة أولًا إن احتجتها. هل تريد المتابعة؟', erase_type: 'اكتب {w} للتأكيد.', erase_mismatch: 'نص التأكيد غير مطابق.', erased: 'تم مسح كل البيانات.', data_management: 'إدارة البيانات', no_data_yet: 'لا توجد بيانات مخزنة بعد', storage_used: 'المساحة المستخدمة: {u} من {q} المتاحة',
 notifications: 'الإشعارات', notif_on: 'التذكيرات مفعّلة.', notif_off: 'التذكيرات متوقفة.', notif_perm_missing: 'التذكيرات مفعّلة، لكن إذن الإشعارات غير ممنوح.', notif_denied: 'تم رفض إذن الإشعارات.', notif_test_body: 'الإشعارات تعمل.', notif_web_note: 'في النسخة الإلكترونية تظهر التذكيرات أثناء فتح التطبيق فقط. تطبيق أندرويد يرسلها في الخلفية.', send_test: 'إرسال إشعار تجريبي', daily_goal_min: 'هدف الدراسة اليومي (دقيقة)', weekly_goal_min: 'هدف الدراسة الأسبوعي (دقيقة)', study_goals: 'أهداف الدراسة', flashcard_goals: 'أهداف البطاقات', new_per_day: 'بطاقات جديدة يوميًا',
 ai_title: 'مساعد الذكاء الاصطناعي', ai_sub: 'يعمل على جهازك. يعمل بدون أي نموذج مثبّت.', ai_no_model: 'لا يوجد نموذج ذكاء اصطناعي محلي مثبّت. الميزات الأساسية تعمل بشكل طبيعي دونه. دعم النماذج (llama.cpp / GGUF) مُهيّأ في البنية وسيُفعَّل في تحديث لاحق.', ai_offline_tools: 'أدوات دراسة بدون نموذج', ai_keywords: 'المصطلحات الأساسية من مستند', ai_keywords_desc: 'يعرض أكثر الكلمات تكرارًا ذات المعنى في نص المستند.', ai_pick_doc: 'اختر مستندًا', ai_run: 'تحليل', ai_no_text: 'لا يحتوي هذا المستند على نص قابل للاستخراج (الصور وPDF لا تُحلَّل).', ai_make_cards: 'إنشاء بطاقات من المصطلحات', ai_cards_made: 'تم إنشاء {n} بطاقة في المجموعة «{d}». عدّلها لكتابة تعريفات حقيقية.', ai_cards_hint: 'كل بطاقة مؤقتة (المصطلح ← «عرّفه»). استبدل الإجابات بكلماتك.', ai_model_status: 'حالة النموذج', ai_model_none: 'لا يوجد نموذج مثبّت',
 subject_name: 'اسم المادة',
@@ -17934,7 +18018,7 @@ store_reviews: 'المراجعات',
 store_exams: 'الامتحانات',
 store_questions: 'الأسئلة',
 store_attempts: 'محاولات الامتحانات',
-store_notes: 'الملاحظات', store_lectures: 'مساحات المحاضرات', store_recordings: 'تسجيلات المحاضرات',
+store_notes: 'الملاحظات', store_lectures: 'مساحات المحاضرات', store_recordings: 'تسجيلات المحاضرات', store_extras: 'زولاي/صوت/فيديو/إعدادات الجهاز', store_blobs: 'ملفات',
 store_prefs: 'الإعدادات',
 store_stats: 'الإحصائيات', notif_nudge_at: 'تذكير إن لم أدرس اليوم (الساعة)', notif_topics: 'ضمّن المواضيع التي تحتاج مراجعة في التذكير اليومي', notif_weak_body: 'مواضيع تحتاج مراجعة: {w} (أولها: {top})', store_topics: 'المواضيع', store_evidence: 'أدلة التعلم', nav_brain: 'الخريطة المعرفية', nav_today: 'اليوم', nav_anatomy: 'التشريح ثلاثي الأبعاد',
 pdf_page: 'صفحة', pdf_prev: 'الصفحة السابقة', pdf_next: 'الصفحة التالية', pdf_zoom_in: 'تكبير', pdf_zoom_out: 'تصغير', pdf_fit: 'ملاءمة العرض', pdf_search: 'بحث في PDF', pdf_searching: 'جارٍ البحث…', pdf_results: '{n} صفحة مطابقة', pdf_no_results: 'لا توجد نتائج', pdf_fullscreen: 'ملء الشاشة', pdf_highlight: 'تظليل', pdf_copy: 'نسخ', pdf_remove_hl: 'إزالة التظليل',
@@ -17996,7 +18080,7 @@ notes_sub: 'Distraction-free notes, linked to subjects and documents', new_note:
 pomodoro_sub: 'Focus timer that survives closing the app', focus_min: 'Focus (min)', short_min: 'Short break (min)', long_min: 'Long break (min)', long_every: 'Long break every N sessions', customize: 'Customize', pomo_settings: 'Focus timer settings', start: 'Start', pause: 'Pause', resume: 'Resume', reset: 'Reset', skip: 'Skip', no_subject: 'No subject', no_task: 'No task', focus_today: 'Focus today', focus_week: 'Focus this week', sessions_completed: 'Completed sessions', stopped_early: 'Stopped early', session_history: 'Session history', no_sessions_yet: 'No sessions yet.', auto_start_next: 'Start the next phase automatically', focus_done_title: 'Focus session complete', focus_done_body: 'Time for a break.', break_over_title: 'Break is over', break_over_body: 'Ready for the next focus session?', total_focus_time: 'Total focus time', 
 planner_sub: 'Plan tasks, link them to library documents and track completion', add_task: 'Add task', edit_task: 'Edit task', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', no_tasks_day: 'No tasks planned for this day.', n_tasks: '{n} tasks', prio_high: 'High', prio_med: 'Medium', prio_low: 'Low', due_on: 'Due {d}', confirm_delete_task: 'Delete “{name}”?', mark_done: 'Mark done', task_completed: 'Task completed', library_document: 'Library document', study_section: 'Section', section_ph: 'e.g. Chapter 2', target: 'Target', target_ph: 'e.g. Complete the selected study material', repeat: 'Repeat', repeat_until: 'Repeat until', rep_none: 'Does not repeat', rep_daily: 'Daily', rep_weekly: 'Weekly', rep_monthly: 'Monthly', deadline: 'Deadline', logged_minutes: '{m} min logged', record_work: 'Record work', minutes_done: 'Minutes studied', doc_progress_pct: 'Document progress (%)', enable_task_reminders: 'Remind me before tasks', remind_before_min: 'Minutes before the task', 
 stats_sub: 'Everything here is calculated from your own records', this_week: 'This week', this_month: 'This month', completed_tasks: 'Completed tasks', cards_reviewed: 'Cards reviewed', no_retention_yet: 'No retention data yet', study_streak: 'Study streak', best_streak: 'Best: {n} days', stats_empty: 'No data yet. Study, review cards or take an exam to see statistics.', daily_hours: 'Daily study (last 14 days)', weekly_hours: 'Weekly study (last 8 weeks)', monthly_hours: 'Monthly study (last 6 months)', time_by_subject: 'Time by subject', exam_scores: 'Exam scores', flashcards_reviewed: 'Flashcards reviewed (14 days)', no_reviews_yet: 'No reviews yet.', activity: 'Activity (last 120 days)', activity_note: 'Darker = more minutes studied or cards reviewed.', pomodoro: 'Focus Timer', export_stats_csv: 'Export CSV', 
-backup_sub: 'Export your data to a file you own, and restore it later', backup_warning: 'Backups contain your personal study data. Store them safely. Export regularly — restoring from a backup can replace your current data.', bk_all: 'Full backup', bk_all_desc: 'Everything: subjects, documents and files, tasks, flashcards, reviews, exams, notes, statistics and settings.', bk_notes: 'Notes', bk_notes_desc: 'All notes only.', bk_stats: 'Statistics', bk_stats_desc: 'Study sessions, focus timer sessions, reviews, exam attempts and tasks.', bk_settings: 'Settings', bk_settings_desc: 'Preferences and goals only.', restore: 'Restore', restore_desc: 'Choose a .fubackup file. It is fully checked before anything changes; a corrupted file is rejected and your data stays untouched.', choose_backup: 'Choose backup file', validating: 'Checking backup…', restore_failed: 'Restore not possible', nothing_changed: 'Nothing was changed.', restore_confirm_title: 'Restore this backup?', backup_from: 'Created {d} with version {v}', restore_done: 'Restore complete. Reloading…', restoring: 'Restoring…', restore_partial_hint: 'If something went wrong, restore the safety backup downloaded before replacing.', backup_progress: 'Preparing backup', backup_saved: 'Backup saved ({s})', erase_all: 'Erase all data', erase_warning: 'This permanently deletes all APEX 27 data on this device (settings are kept). Export a backup first if you might need it. Continue?', erase_type: 'Type {w} to confirm.', erase_mismatch: 'Confirmation text does not match.', erased: 'All data erased.', data_management: 'Data management', no_data_yet: 'No data stored yet', storage_used: 'Storage used: {u} of {q} available', 
+backup_sub: 'Export your data to a file you own, and restore it later', backup_warning: 'Backups contain your personal study data. Store them safely. Export regularly — restoring from a backup can replace your current data.', bk_all: 'Full backup', bk_all_desc: 'Everything: subjects, documents and files, tasks, flashcards, reviews, exams, notes, recordings, Zolai messages, audio-lecture and video-translator projects, statistics and settings. Secrets and keys are never included.', bk_notes: 'Notes', bk_notes_desc: 'All notes only.', bk_stats: 'Statistics', bk_stats_desc: 'Study sessions, focus timer sessions, reviews, exam attempts and tasks.', bk_settings: 'Settings', bk_settings_desc: 'Preferences and goals only.', restore: 'Restore', restore_desc: 'Choose a .fubackup file. It is fully checked before anything changes; a corrupted file is rejected and your data stays untouched.', choose_backup: 'Choose backup file', validating: 'Checking backup…', restore_failed: 'Restore not possible', nothing_changed: 'Nothing was changed.', restore_confirm_title: 'Restore this backup?', backup_from: 'Created {d} with version {v}', restore_done: 'Restore complete. Reloading…', restoring: 'Restoring…', restore_partial_hint: 'If something went wrong, restore the safety backup downloaded before replacing.', backup_progress: 'Preparing backup', backup_saved: 'Backup saved ({s})', erase_all: 'Erase all data', erase_warning: 'This permanently deletes all APEX 27 data on this device (settings are kept). Export a backup first if you might need it. Continue?', erase_type: 'Type {w} to confirm.', erase_mismatch: 'Confirmation text does not match.', erased: 'All data erased.', data_management: 'Data management', no_data_yet: 'No data stored yet', storage_used: 'Storage used: {u} of {q} available', 
 notifications: 'Notifications', notif_on: 'Reminders are on.', notif_off: 'Reminders are off.', notif_perm_missing: 'Reminders are on, but notification permission is not granted.', notif_denied: 'Notification permission was denied.', notif_test_body: 'Notifications are working.', notif_web_note: 'In the web version, reminders show only while the app is open. The Android app delivers them in the background.', send_test: 'Send test notification', daily_goal_min: 'Daily study goal (min)', weekly_goal_min: 'Weekly study goal (min)', study_goals: 'Study goals', flashcard_goals: 'Flashcard goals', new_per_day: 'New cards per day', 
 ai_title: 'AI Assistant', ai_sub: 'Runs on your device. Works without any model installed.', ai_no_model: 'No local AI model is installed. Core features work normally without one. Model support (llama.cpp / GGUF) is prepared in the architecture and will be enabled in a future update.', ai_offline_tools: 'Offline study tools (no model needed)', ai_keywords: 'Key terms from a document', ai_keywords_desc: 'Lists the most frequent meaningful words in a document’s text.', ai_pick_doc: 'Choose a document', ai_run: 'Analyze', ai_no_text: 'This document has no extractable text (images and PDFs are not analyzed).', ai_make_cards: 'Create flashcards from key terms', ai_cards_made: '{n} flashcards created in deck “{d}”. Edit them to write real definitions.', ai_cards_hint: 'Each card is a placeholder (term → “define this”). Replace the answers with your own words.', ai_model_status: 'Model status', ai_model_none: 'None installed', 
 
@@ -18019,7 +18103,7 @@ store_reviews: 'reviews',
 store_exams: 'exams',
 store_questions: 'questions',
 store_attempts: 'exam attempts',
-store_notes: 'notes', store_lectures: 'lecture workspaces', store_recordings: 'lecture recordings',
+store_notes: 'notes', store_lectures: 'lecture workspaces', store_recordings: 'lecture recordings', store_extras: 'Zolai/audio/video/device settings', store_blobs: 'files',
 store_prefs: 'settings',
 store_stats: 'statistics', notif_nudge_at: 'Nudge if I have not studied today (time)', notif_topics: 'Include topics that need revision in the daily reminder', notif_weak_body: 'Topics needing revision: {w} (first: {top})', store_topics: 'Topics', store_evidence: 'Learning evidence', nav_brain: 'Knowledge Map', nav_today: 'Today', nav_anatomy: '3D Anatomy',
 pdf_page: 'Page', pdf_prev: 'Previous page', pdf_next: 'Next page', pdf_zoom_in: 'Zoom in', pdf_zoom_out: 'Zoom out', pdf_fit: 'Fit width', pdf_search: 'Search in PDF', pdf_searching: 'Searching…', pdf_results: '{n} page(s) match', pdf_no_results: 'No results', pdf_fullscreen: 'Full screen', pdf_highlight: 'Highlight', pdf_copy: 'Copy', pdf_remove_hl: 'Remove highlight',
