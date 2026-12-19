@@ -142,8 +142,8 @@
       .replace(/gh[pousr]_[A-Za-z0-9]{16,}/g, '[redacted]')
       .replace(/([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi, '$1[redacted]')
       .replace(/((?:x-goog-api-key|api[-\s]?key|apikey|x-api-key|(?:secret|private|access)[-\s]?key)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.178 'api key:' leaked
-      .replace(/((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.178 verification code leaked
-      .replace(/((?:session|cookie|pass|pwd|auth\s+token)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.179 auth token: leaked
+      .replace(/((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.180 verification code is leaked
+      .replace(/((?:session|cookie|pass|pwd|auth\s+token|access\s+token|refresh\s+token|client\s+secret)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.180 access/client secret leaked
       .replace(/((?:api[- ]?key|my\s+password)\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.179 api-key leaked
       .replace(/((?:secret|private)\s+key\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]')
       .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
@@ -152,8 +152,10 @@
       // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
       // v5.177: الباسورد/otp/PIN leaked; 'password is x' redacted 'is' only.
       .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|المفتاح\s*السري|التوكن|الباسورد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.179 هو/المفتاح السري leaked
-      .replace(/((?:password|passwd|passcode|secret|token)\s+(?:is\s+|[:=]\s*)?)(?!(?:count|is|key)\b)\S+/gi, '$1[redacted]')
+      .replace(/((?:password|passwd|passcode|secret|token)\s+(?:is\s+|[:=]\s*)?)(?!(?:count|is|key|length|concept|expired|policy)\b)\S+/gi, '$1[redacted]')
       .replace(/((?:السر|سرّ?ي)\s*[:=]\s*)\S+/gi, '$1[redacted]') // v5.179 السر مهم was redacted
+      .replace(/((?:رمز|كود)\s*(?:التأكيد|التاكيد|الأمان|الامان)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.180 رمز التأكيد leaked
+      .replace(/((?:card\s+number|رقم\s+البطاقة|iban)\s*[:=]?\s*)(?=[0-9A-Za-z -]*\d)[0-9A-Za-z][0-9A-Za-z -]{5,}/gi, '$1[redacted]') // v5.180 card/IBAN leaked
       .replace(/((?:otp|pin|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]'); // v5.179 OTP is/CVV leaked
   }
 
@@ -676,7 +678,7 @@
   }
 
   return {
-    version: '5.179',
+    version: '5.180',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

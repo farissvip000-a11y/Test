@@ -51,13 +51,16 @@
     /((?:الرقم\s*السري|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|الباسورد)(?:\s+(?:هو|هي))?\s+)[^\s"',}]+/gi, // v5.179 رمز التحقق هو/كود الدخول leaked
     // v5.177: 'password is hunter2' and bare 'otp/PIN 123456' leaked.
     /((?:password|passwd|passcode|secret|token|pwd)(?:\s+is\s+|\s*[:=]\s*))[^\s"',}]+/gi, // v5.178 pass:/pwd:
-    /((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*[:=]?\s*)\d{3,}/gi, // v5.178 verification/login/2FA code leaked
+    /((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, // v5.180 verification code is leaked
     /((?:session|cookie)\s*[:=]\s*)[^\s"',}]+/gi, // v5.178 session=/cookie:
     /((?:secret|private)\s+key\s+)(?=[^\s]*\d)[^\s"',}]+/gi, // v5.178 'secret key abc'
     /((?:pass)\s*[:=]\s*)[^\s\"',}]+/gi, // v5.178 pass: (colon only; 'pass the exam' safe)
     /((?:passwd|pwd)\s+)[^\s\"',}]+/gi, // v5.178 'passwd abc' leaked
     /((?:otp|pin|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, // v5.179 OTP is/CVV leaked
-    /((?:api[- ]?key|auth\s+token|my\s+password)\s+)(?=[^\s]*\d)[^\s"',}]+/gi // v5.179 api-key/my password leaked
+    /((?:api[- ]?key|auth\s+token|my\s+password)\s+)(?=[^\s]*\d)[^\s"',}]+/gi, // v5.179 api-key/my password leaked
+    /((?:رمز|كود)\s*(?:التأكيد|التاكيد|الأمان|الامان)(?:\s+(?:هو|هي))?\s*[:=]?\s+)[^\s"',}]+/gi, // v5.180 رمز التأكيد/الأمان leaked
+    /((?:card\s+number|رقم\s+البطاقة|iban)\s*[:=]?\s*)(?=[0-9A-Za-z -]*\d)[0-9A-Za-z][0-9A-Za-z -]{5,}/gi, // v5.180 card/IBAN leaked
+    /((?:refresh|access)\s+token\s+)(?=[^\s]*\d)[^\s"',}]+/gi // v5.180 refresh token leaked
   ];
 
   function secretValues(keys) {
@@ -96,7 +99,7 @@
   // v5.172: camelCase mailboxToken/githubToken/apiToken survived (the
   // anchored exact spellings missed suffix forms) — a mailbox PAT field
   // could ride an export. Suffix-anchored so tokenCount/secretary survive.
-  var SECRET_FIELD = /^(authorization|auth|credentials?|pin|otp|cvv|passcode|cookie|bearer)$|(?:otp|pin|cvv)code$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|secret[_-]?key|token|secret|password|passwd|session(?:id)?)$|كلمة[_ ]?(?:المرور|السر)|الباسورد/i; // v5.178 sessionId/cookie/bearer/secretKey/كلمة_المرور exported
+  var SECRET_FIELD = /^(authorization|auth|credentials?|pin|otp|cvv|passcode|cookie|bearer|iban|cardnumber|card_number)$|(?:otp|pin|cvv|verification|security)code$|passwordhint$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|secret[_-]?key|token|secret|password|passwd|session(?:id)?)$|كلمة[_ ]?(?:المرور|السر)|الباسورد/i; // v5.178 sessionId/cookie/bearer/secretKey/كلمة_المرور exported
   // Deep-copy a value with secret-named fields removed and string values redacted.
   function redactDeep(value, keys, depth) {
     depth = depth || 0;
@@ -442,14 +445,15 @@
     // v5.177: '−5' (unicode minus), '10 percent'/'١٠ بالمئة', '½'/'1/2'
     // vs 0.5, 'α' vs alpha, 'Ca²⁺'/'x²' vs Ca2+/x2 all scored 0.
     var raw = String(v == null ? '' : v).replace(/[−–]/g, '-')
-      .replace(/½/g, ' 0.5 ').replace(/¼/g, ' 0.25 ').replace(/¾/g, ' 0.75 ')
+      .replace(/\u2044/g, '/').replace(/½/g, ' 0.5 ') // v5.180 1⁄2 fraction slash.replace(/¼/g, ' 0.25 ').replace(/¾/g, ' 0.75 ')
       .replace(/⅓/g, ' 0.3333 ').replace(/⅔/g, ' 0.6667 ')
       .replace(/[αβγδθλπ]/g, function (c) { return ' ' + { 'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'θ': 'theta', 'λ': 'lambda', 'π': 'pi' }[c] + ' '; }) // μ stays mc (µg)
       .replace(/\b1st\b/gi, 'first').replace(/\b2nd\b/gi, 'second').replace(/\b3rd\b/gi, 'third').replace(/\b4th\b/gi, 'fourth').replace(/\b5th\b/gi, 'fifth') // v5.178 1st/first
       .replace(/\b(type|stage|class|grade|nerve)\s+(v|x|i)\b/gi, function(m,p,r){return p+' '+{v:5,x:10,i:1}[r.toLowerCase()];}) // v5.179 type V/stage X
       .replace(/\bminus\s+(?=\d)/gi, '-') // v5.178 'minus 5' vs -5
       .replace(/(^|\s)\+(?=\d)/g, '$1') // v5.178 '+5' vs 5
-      .replace(/ميكروغرام|ميكروجرام/g, ' mcg ').replace(/ملغ|ملجرام/g, ' mg ').replace(/كجم|كغ/g, ' kg ') // v5.178 Arabic units
+      .replace(/ثلاث[ةه]\s+أرباع|ثلاثه\s+ارباع/g, ' 0.75 ').replace(/أحد\s+عشر|احد\s+عشر/g, ' 11 ').replace(/ناقص\s+(?=\d|خمس|ارب|ثلاث|اثن|واحد)/g, '-') // v5.180 ثلاثة أرباع/أحد عشر/ناقص
+      .replace(/ميكروغرام|ميكروجرام/g, ' mcg ').replace(/ملليغرام|ملليجرام|ملغ|ملجرام/g, ' mg ').replace(/ملم\s+زئبق/g, ' mmhg ') // v5.180 ملليغرام/ملم زئبق.replace(/كجم|كغ/g, ' kg ') // v5.178 Arabic units
       .replace(/غرام|جرام/g,' g ').replace(/لتر/g,' l ').replace(/متر/g,' m ')
       .replace(/ساعتين/g,' 2 hours ').replace(/يومين/g,' 2 days ').replace(/شهرين/g,' 2 months ').replace(/سنتين/g,' 2 years ').replace(/دقيقتين/g,' 2 minutes ')
       .replace(/أيام|ايام/g,' days ').replace(/يوم/g,' day ').replace(/ساعات/g,' hours ').replace(/ساعة|ساعه/g,' hour ')
@@ -479,17 +483,19 @@
       if (/^ال/.test(t) && t.length > 3 && !AL_KEEP[t]) return t.slice(2);
       return t;
     }).map(function (t) { // v5.179: oedema/الأول/خمسة/37.0 scored 0
-      t = t.replace(/^(\d+)\.0+$/, '$1');
+      t = t.replace(/^(\d+)\.0+$/, '$1'); if (/^-/.test(t)) { var nm = { 'واحد':'1','اثنان':'2','ثلاثه':'3','اربعه':'4','خمسه':'5','سته':'6','سبعه':'7','ثمانيه':'8','تسعه':'9','عشره':'10' }[t.slice(1)]; if (nm) t = '-' + nm; } // v5.180 ناقص خمسة
       return { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9', xi: '11', xii: '12',
         '1st': '1', '2nd': '2', '3rd': '3', '4th': '4', '5th': '5', '6th': '6', '7th': '7', '8th': '8', '9th': '9', '10th': '10',
         first: '1', second: '2', third: '3', fourth: '4', fifth: '5', sixth: '6', seventh: '7', eighth: '8', ninth: '9', tenth: '10',
         one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', half: '0.5', quarter: '0.25',
+        'ثلث': '0.3333', 'عشرون': '20', 'عشرين': '20', 'مايه': '100', 'مائه': '100', 'الف': '1000', 'ذكر': 'male', 'انثي': 'female', 'يمين': 'right', 'يسار': 'left', 'امامي': 'anterior', 'خلفي': 'posterior', 'علوي': 'upper', 'سفلي': 'lower', // v5.180 ثلث/عشرون/ذكر/يمين
         'واحد': '1', 'اثنان': '2', 'اثنين': '2', 'ثلاثه': '3', 'اربعه': '4', 'خمسه': '5', 'سته': '6', 'سبعه': '7', 'ثمانيه': '8', 'تسعه': '9', 'عشره': '10',
         'اول': '1', 'ثاني': '2', 'ثالث': '3', 'رابع': '4', 'خامس': '5', 'سادس': '6', 'سابع': '7', 'ثامن': '8', 'تاسع': '9', 'عاشر': '10', 'نصف': '0.5', 'ربع': '0.25',
         oedema: 'edema', haemoglobin: 'hemoglobin', tumour: 'tumor', centre: 'center', fibre: 'fiber', anaemia: 'anemia',
         leucocyte: 'leukocyte', oestrogen: 'estrogen', diarrhoea: 'diarrhea', paediatric: 'pediatric', gynaecology: 'gynecology',
         orthopaedic: 'orthopedic', foetus: 'fetus', leukaemia: 'leukemia', oesophagus: 'esophagus', aetiology: 'etiology',
-        litre: 'liter', behaviour: 'behavior', organise: 'organize', utilise: 'utilize', oedematous: 'edematous', haemorrhage: 'hemorrhage',
+        litre: 'liter', dyspnoea: 'dyspnea', tachypnoea: 'tachypnea', apnoea: 'apnea', orthopnoea: 'orthopnea', haemoptysis: 'hemoptysis', melaena: 'melena', coeliac: 'celiac', caesarean: 'cesarean', manoeuvre: 'maneuver', aluminium: 'aluminum', sulphur: 'sulfur', haematuria: 'hematuria', leucopenia: 'leukopenia', ischaemic: 'ischemic', haemostasis: 'hemostasis', caecum: 'cecum', anaesthesia: 'anesthesia', // v5.180 dyspnoea/haemoptysis
+        behaviour: 'behavior', organise: 'organize', utilise: 'utilize', oedematous: 'edematous', haemorrhage: 'hemorrhage',
         hours: 'hour', minutes: 'minute', seconds: 'second', days: 'day', weeks: 'week', months: 'month', years: 'year',
         increased: 'increase', increasing: 'increase', decreased: 'decrease', decreasing: 'decrease' }[t] || t;
     }).join(' ');
@@ -819,7 +825,7 @@
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
     'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي',
     // v5.176: قلوب/عيون/أسنان… matched nothing exact (5/18 fuzzy only).
-    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب' }; // v5.179 التهابات/ألياف/مراحل
+    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود' }; // v5.180 محاليل/صفائح/تجاويف
   var BP_SING = {}; Object.keys(BROKEN_PLURAL).forEach(function (k) { BP_SING[BROKEN_PLURAL[k]] = 1; });
   function stemSearchTok(t) {
     if (/^[\u0600-\u06FF]+$/.test(t)) {

@@ -1,7 +1,7 @@
-/* APEX 27 v5.179 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
+/* APEX 27 v5.180 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
-  var VERSION = '5.179';
+  var VERSION = '5.180';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -20,18 +20,13 @@
   function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
   function citeLabel(c) { if (!c) return ''; var l = trim(c.label || c.title || c.sourceTitle || c.sourceId); if (l) return l; // v5.178 sourceTitle ignored
     var loc = isObj(c.locator) ? c.locator : c; // v5.177: locator-only citation labelled ''
-    if (loc.page > 0) return 'صفحة ' + Math.round(loc.page) + (loc.pageEnd > loc.page ? '–' + Math.round(loc.pageEnd) : ''); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide); // v5.179 page range
-    if (loc.figure > 0) return 'شكل ' + Math.round(loc.figure); if (loc.table > 0) return 'جدول ' + Math.round(loc.table); // v5.179 figure/table ''
+    if (loc.page > 0) return 'صفحة ' + Math.round(loc.page) + (loc.pageEnd > loc.page ? '–' + Math.round(loc.pageEnd) : ''); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide) + (loc.slideEnd > loc.slide ? '–' + Math.round(loc.slideEnd) : ''); // v5.180 slide range
+    if (loc.figure > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.figure))) return 'شكل ' + trim(loc.figure); if (loc.table > 0) return 'جدول ' + Math.round(loc.table); // v5.180 figure 2a ''
     if (loc.paragraph > 0) return 'فقرة ' + Math.round(loc.paragraph); if (loc.line > 0) return 'سطر ' + Math.round(loc.line); // v5.179 paragraph/line ''
-    if (loc.chapter > 0) return 'فصل ' + Math.round(loc.chapter); if (trim(loc.section)) return 'قسم ' + trim(loc.section); // v5.178 chapter/section labelled ''
+    if (loc.chapter > 0) return 'فصل ' + trim(loc.chapter); if (trim(loc.section)) return 'قسم ' + trim(loc.section); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix); // v5.180 appendix ''/chapter 3.2 rounded
     var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time); // v5.178 timestamp/time ignored
     return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) + (loc.endSec > sec ? '–' + formatTimestamp(loc.endSec) : '') : ''; } // v5.179 time range
-  /* Clickable citations (v5.162): resolve a citation to a safe in-app
-   * route only. Explicit route wins; else docId (+page) opens the
-   * library document at that page; a studio citation's sourceId counts
-   * as the document only when a page/slide locator is present.
-   * Anything else (javascript:, //host, .., absolute URLs) -> null, so
-   * the label renders as plain text and never navigates. */
+  /* Clickable citations (v5.162): resolve a citation to a safe in-app rout… (history: BUILD-NOTES/git) */
   function citationTarget(c) {
     if (!isObj(c)) return null;
     var label = citeLabel(c);
@@ -188,6 +183,7 @@
     'تشتت': 'rush', 'ما ركزت': 'rush', 'حساب غلط': 'rush', 'خطأ حسابي': 'rush', 'تحويل وحدات': 'rush',
     'ضغط الوقت': 'rush', 'توتر': 'rush', 'قلق': 'rush', 'تشابه': 'understanding', 'أسماء متشابهة': 'understanding',
     'معلومة ناقصة': 'knowledge', 'قلة مذاكرة': 'knowledge', 'ما ذاكرت': 'knowledge',
+    'mixed up': 'understanding', 'did not read': 'interpretation', 'ما شفت السؤال': 'interpretation', 'قراءة سريعة': 'rush', 'not studied': 'knowledge', forgot: 'knowledge', // v5.180 mixed up/did not read
     'فهمت غلط': 'understanding', confused: 'understanding', misunderstood: 'understanding', 'سرعة': 'rush', 'عجلة': 'rush', 'عدم تركيز': 'rush' }; // v5.179 confused blamed knowledge
   function normalizeCause(c) {
     c = trim(c);
@@ -208,7 +204,7 @@
     var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid', 'متأكد': 'high', 'متاكد': 'high', 'أكيد': 'high', 'اكيد': 'high',
       'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
       'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low',
-      'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid', sure: 'high', certain: 'high', unsure: 'low', uncertain: 'low' }[g2]; // v5.179 sure/unsure mid // v5.178 ثقة عالية read mid
+      'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid', sure: 'high', certain: 'high', unsure: 'low', uncertain: 'low', hesitant: 'low', confident: 'high', doubtful: 'low', 'very sure': 'high', 'almost sure': 'mid', 'not sure': 'low', 'high confidence': 'high', 'low confidence': 'low', 'ما متأكد': 'low', 'شبه متأكد': 'mid', 'ثقة متوسطة': 'mid' }[g2]; // v5.180 hesitant/very sure mid // v5.179 sure/unsure mid // v5.178 ثقة عالية read mid
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
@@ -286,11 +282,7 @@
     if (arr(q.answers).length) return q.answers.map(trim).filter(Boolean).join(' / ');
     return trim(q.answer);
   }
-  /* Convert a notebook error into a referenced FSRS card record (same shape
-   * index.html creates: basic card, escaped fields, new schedule). The
-   * reference (question/exam/source/page/cause/confidence) rides on the
-   * card and in `extra`; dedupeKey stops double conversion. Content is the
-   * student's own exam question, still unreviewed medically. */
+  /* Convert a notebook error into a referenced FSRS card record (same shap… (history: BUILD-NOTES/git) */
   function errorToCard(error, question, opts) {
     error = isObj(error) ? error : {}; question = isObj(question) ? question : {}; opts = isObj(opts) ? opts : {};
     var now = Number(opts.now) || Date.now();

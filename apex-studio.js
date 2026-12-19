@@ -1,4 +1,4 @@
-/* APEX 27 v5.179 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
+/* APEX 27 v5.180 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
 
@@ -67,7 +67,7 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب' }; // v5.179 التهابات/ألياف/مراحل
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود' }; // v5.180 محاليل/صفائح/تجاويف
   var BROKEN_FORMS = {};
   Object.keys(BROKEN_PLURAL).forEach(function (pl) {
     (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
@@ -118,7 +118,7 @@
     // v5.176: phone scans (.webp/.heic/.gif) defaulted to text.
     image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image', tiff: 'image', tif: 'image', jfif: 'image', avif: 'image', ico: 'image', dcm: 'image', nii: 'image',
     epub: 'text', csv: 'text', tsv: 'text', xls: 'text', xlsx: 'text', odt: 'text', rtf: 'text', srt: 'text', vtt: 'text', json: 'text', // v5.179 epub/csv swallowed by comment
-    web: 'web', url: 'web', html: 'web'
+    web: 'web', url: 'web', html: 'web', htm: 'web', xml: 'text', yaml: 'text', yml: 'text', odp: 'pptx', key: 'pptx', ods: 'text', numbers: 'text', pages: 'docx', djvu: 'text', mobi: 'text', azw3: 'text', oga: 'audio' // v5.180 htm/xml/odp unknown-defaulted
   };
 
   function numOrNull(v) {
@@ -593,13 +593,7 @@
     };
   }
 
-  /* ---------------- Studio Outputs (source-grounded, approval-gated) ----
-   * Deterministic extractive outputs from real chunks: report, summary,
-   * flashcards, questions and a structural mind map. Every item carries the
-   * citation of the chunk it came from; nothing is generated from outside
-   * the source, nothing is sent anywhere, and nothing is saved by this
-   * module — an output is inert data in 'awaiting-approval' until Fariss
-   * approves it in-app, exactly like linkProposal. */
+  /* ---------------- Studio Outputs (source-grounded, approval-gated) ----… (history: BUILD-NOTES/git) */
   var STUDIO_OUTPUT_KINDS = {
     report: 'report', summary: 'summary', flashcards: 'flashcards', cards: 'flashcards',
     questions: 'questions', exam: 'questions', mindmap: 'mindmap', 'mind-map': 'mindmap', map: 'mindmap',
@@ -851,11 +845,7 @@
   }
 
 
-  /* ---------------- Local learning analytics (no external tracking) ------
-   * Deterministic join over records already on the device. Mastery comes
-   * from retrieval evidence supplied by the app; reading alone is never
-   * promoted. The weekly plan is a preview: adding tasks still needs the
-   * student's explicit approval in the UI. */
+  /* ---------------- Local learning analytics (no external tracking) -----… (history: BUILD-NOTES/git) */
 
   /* ---------------- Closed learning loop ---------------- (history: BUILD-NOTES/git) */
   var LEARNING_EVIDENCE_THRESHOLD = { minAttempts: 5, minDays: 2, minItems: 3 };
@@ -1065,11 +1055,7 @@
     };
   }
 
-  /* ---------------- Open export / import (citations + links) -------------
-   * JSON package for records already on the device. Binary blobs and prefs
-   * are excluded; document metadata and blobId references are preserved with
-   * an explicit warning. Secret-shaped keys/values are stripped recursively.
-   * Import is preview -> approval -> atomic apply, with a rollback snapshot. */
+  /* ---------------- Open export / import (citations + links) ------------… (history: BUILD-NOTES/git) */
   var OPEN_EXPORT_STORES = ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'stats'];
   var OPEN_EXPORT_LIMITS = { maxRecords: 20000, maxBytes: 25 * 1024 * 1024, maxLinks: 5000 };
   // v5.172: mailboxToken/githubToken/apiToken survived into open exports
@@ -1274,11 +1260,7 @@
       idempotentNoop: entries.length === 0 };
   }
 
-  /* ---------------- Blind benchmark vs NotebookLM ------------------------
-   * Preparation and scoring only. This module never uploads sources to
-   * Google, never contacts NotebookLM, and refuses a superiority claim
-   * unless both systems were scored blind on the same tasks with enough
-   * samples and a real margin. */
+  /* ---------------- Blind benchmark vs NotebookLM -----------------------… (history: BUILD-NOTES/git) */
   var BENCHMARK_CRITERIA = [
     { id: 'citation-accuracy', labelAr: 'دقة الإحالات', labelEn: 'Citation accuracy', weight: 25 },
     { id: 'grounding', labelAr: 'الالتزام بالمصدر بلا اختلاق', labelEn: 'Source grounding, no fabrication', weight: 20 },
@@ -1469,12 +1451,7 @@
     return { valid: errors.length === 0, errors: errors };
   }
 
-  /* Prepared BodyParts3D renders for PPTX. These are real renders from the
-   * project's BodyParts3D GLB models (muscles-arm + skeleton-upper), with
-   * smooth lighting, faded deltoid context, colour-differentiated rotator
-   * cuff structures and visible attribution burned into each PNG. They are
-   * lazy-loaded by the PPTX writer only when an anatomy slide is requested;
-   * they are deliberately absent from the service-worker critical shell. */
+  /* Prepared BodyParts3D renders for PPTX. These are real renders from the… (history: BUILD-NOTES/git) */
   var ANATOMY_ATTRIBUTION = 'BodyParts3D © DBCLS · CC BY 4.0';
   var ANATOMY_ASSETS = {};
   ['A', 'B', 'C', 'D', 'E'].forEach(function (mode) { const fileMode = mode === 'E' ? 'A' : mode;
@@ -1495,18 +1472,7 @@
       alt: 'BodyParts3D rotator cuff, anterior-lateral view: subscapularis highlighted with faded deltoid context'
     };
   });
-  /* Prepared BodyParts3D catalog beyond the rotator cuff. Every entry is a
-   * real render of a GLB pack that exists in this project (full-resolution
-   * model, smooth normals, key/rim/specular lighting, close framing with the
-   * subject spanning 92% of the frame's long dimension, visible attribution
-   * burned in). One theme-neutral clinical-light render per subject/view is
-   * kept instead of four theme copies, so each lazy fetch is 100-240 KB and
-   * the whole catalog adds under 2 MB; nothing is in the critical shell and
-   * the service worker runtime-caches a fetched asset for offline reuse.
-   * Honest labels: the respiratory pack contains the bronchial tree and
-   * diaphragm (no lung parenchyma) and the digestive pack the tract without
-   * liver, so they are named for what they actually show. No subject is
-   * offered unless its render exists on disk — never invent anatomy. */
+  /* Prepared BodyParts3D catalog beyond the rotator cuff. Every entry is a… (history: BUILD-NOTES/git) */
   var ANATOMY_SUBJECTS = {
     'rotator-cuff': { id: 'rotator-cuff', labelAr: 'الكفة المدورة', labelEn: 'Rotator cuff', sourceModels: ['anatomy/muscles-arm.glb', 'anatomy/skeleton-upper.glb'], themed: true,
       structures: [{ id: 'FJ1506', label: 'Supraspinatus' }, { id: 'FJ1500', label: 'Infraspinatus' }, { id: 'FJ1508', label: 'Teres minor' }, { id: 'FJ1504', label: 'Subscapularis' }] },
@@ -1611,11 +1577,7 @@
   }
 
 
-  /* Fused night-theatre scene (template E): deterministic local SVG —
-   * gradients, light waves, glow orbs and a shaded text zone composed into
-   * the scene itself. No external image service, no keys, works offline.
-   * The PPTX writer rasterises it to a full-bleed PNG background; Arabic
-   * text stays deterministic native PPTX text over the shaded zone. */
+  /* Fused night-theatre scene (template E): deterministic local SVG — grad… (history: BUILD-NOTES/git) */
   function fusedSceneSvg(seedText, index) {
     var seed = 2166136261;
     var str = String(seedText || '') + '#' + (index || 0);
@@ -1769,15 +1731,7 @@
   }
   function linkCount(links) { return links.flashcards.length + links.exam.length + links.anatomy.length; }
 
-  /* ---------------- slide word budget (v5.156) ----------------
-   * Every content/reveal slide carries at most MAX_SLIDE_WORDS visible
-   * words (title + subtitle + claim/big + bullets + bilingual items +
-   * explanation + steps/terms/table/compare text; speaker notes and
-   * citations are not visible slide text and never count). Over-budget
-   * slides are SPLIT into continuation slides in normalizeDeck — text is
-   * never truncated or dropped to fit. Title, summary and question slides
-   * are exempt (a question must stay whole with its options; the summary
-   * carries the deck links). */
+  /* ---------------- slide word budget (v5.156) ---------------- Every con… (history: BUILD-NOTES/git) */
 
   var MAX_SLIDE_WORDS = 25;
 
@@ -1848,12 +1802,7 @@
       || ['image', 'table', 'compare', 'steps', 'terms', 'twoUp'].indexOf(slide.layout) >= 0;
   }
 
-  /* Visual gate v2 (v5.162): measurable readability checks, not vibes.
-   * - WCAG contrast ratio for explicit fg/bg colours (defaults are the
-   *   deck's dark theme, which passes); below 4.5:1 is flagged.
-   * - Estimated body font size from bullet/word load; below 18pt the
-   *   slide is flagged instead of silently shrinking text.
-   * - Overlong title / bullet lines and images without alt text. */
+  /* Visual gate v2 (v5.162): measurable readability checks, not vibes. - W… (history: BUILD-NOTES/git) */
   function parseHexColor(v) {
     // v5.173: CSS rgb()/rgba() colours (common in imported decks) parsed
     // as invalid, so the contrast gate reported invalid_color instead of
