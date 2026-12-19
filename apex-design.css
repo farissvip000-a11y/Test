@@ -586,3 +586,39 @@ body .fp-btns button{min-height:48px}
 #decisive-today .btn,#decisive-brain .btn,#decisive-labs .btn,#decisive-spotter .btn,#decisive-exams .btn,#decisive-trust .btn{min-height:48px}
 #decisive-today,#decisive-brain,#decisive-labs,#decisive-spotter,#decisive-exams,#decisive-trust{overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){#decisive-spotter{scroll-behavior:auto}}
+
+/* v5.145 comprehensive design tour: existing surfaces only, no new navigation */
+.zb-panel .zb-sheet{max-height:min(92dvh,760px)}
+.zb-msg{overflow-wrap:anywhere;line-height:1.65}
+.zb-set input,.zb-set button{min-height:48px}
+.vt-tools,.al-menu-item{flex-wrap:wrap;gap:8px}
+video,audio{max-width:100%}
+@media(max-width:430px){.zb-sheet{border-radius:20px 20px 0 0}.zb-msg{font-size:15px}.btn,.btn-primary{min-height:48px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* v5.145 PDF reader phone: one primary row, collapsible tools, clear title, more reading space */
+.pdf-doc-title{flex:1 1 100%;order:-1;font-weight:800;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.pdf-doc-title.expanded{white-space:normal;overflow-wrap:anywhere}
+.pdf-more-tools{position:relative}
+.pdf-more-tools>summary{min-height:40px;display:inline-flex;align-items:center;padding:6px 10px;border:1px solid var(--ds-border);border-radius:11px;cursor:pointer;list-style:none}
+.pdf-more-tools[open]{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.pdf-more-tools[open]>summary{flex:0 0 auto}
+@media(max-width:600px){
+ .pdf-viewer .pdf-bar{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding:6px 8px}
+ .pdf-viewer .pdf-bar::-webkit-scrollbar{display:none}
+ .pdf-doc-title{flex:0 1 34vw}
+ .pdf-viewer .pdf-bar button{min-height:40px;min-width:40px;padding:5px 7px}
+ .pdf-search{min-width:130px}
+ .pdf-scroll{padding-inline:4px}
+}
+
+/* v5.145 design round 2 (design agent audit) */
+.modal-back{z-index:10000!important}
+#offline-indicator{padding:8px 12px!important;margin:8px 0!important;min-height:0!important}
+#offline-indicator .ds-state__body{display:none}
+#offline-indicator .ds-state__title{font-size:.95rem;margin:0}
+button,[role=button],summary{min-height:48px}
+.qnum button{min-width:48px;min-height:48px}
+.pdf-viewer .pdf-bar button{min-height:48px;min-width:48px}
+html.theme-switching *,html.theme-switching *::before,html.theme-switching *::after{transition:none!important}
+@media (max-width:430px){.bottom-nav .nav-label{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}

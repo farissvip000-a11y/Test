@@ -1,4 +1,4 @@
-// APEX v5.144 P2 Zolai Gate integration battery.
+// APEX v5.145 P2 Zolai Gate integration battery.
 // Runs the real index.html + apex-bridge.js in headless Chromium. Files are
 // served through CDP Fetch interception at apex.test because this sandbox
 // blocks localhost navigation. Gemini is mocked at the app AI boundary; no

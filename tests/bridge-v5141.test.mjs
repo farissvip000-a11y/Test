@@ -1,4 +1,4 @@
-// APEX Bridge tests (origin v5.141; repointed to current root in v5.144 P2): media replies + Zolai-first hierarchy.
+// APEX Bridge tests (origin v5.141; repointed to current root in v5.145 P2): media replies + Zolai-first hierarchy.
 // Pure unit tests + headless browser battery (Fetch-interception harness).
 import { createRequire } from 'node:module';
 import { spawn } from 'node:child_process';
@@ -128,7 +128,7 @@ try {
   const sent = await ev(`(async () => {
     Object.defineProperty(navigator, 'onLine', { get: () => true, configurable: true });
     window.__opened = null;
-    window.open = (u) => { window.__opened = u; return null; };
+    window.open = (u) => { window.__opened = u; return null; }; window.__copied=null; Object.defineProperty(navigator,'clipboard',{value:{writeText:async(t)=>{window.__copied=t;}},configurable:true});
     const st = window.ApexBridge._state;
     st.waNumber = '249123456789';
     const chipByText = (t) => [...document.querySelectorAll('.zb-chip')].find(c => c.textContent.trim() === t);
@@ -138,11 +138,11 @@ try {
     [...document.querySelectorAll('.zb-panel button')].find(b => b.textContent.trim() === 'اسأل زولاي').click();
     await new Promise(r => setTimeout(r, 1200));
     const mine = st.messages.filter(m => m.from === 'fariss').pop();
-    return { want: st.want, env: mine && mine.envelope, opened: window.__opened ? decodeURIComponent(window.__opened) : null };
+    return { want: st.want, env: mine && mine.envelope, opened: window.__opened, copied: window.__copied };
   })()`);
   ok('chips toggle state.want', JSON.stringify(sent.want) === JSON.stringify(['explanation', 'video']), JSON.stringify(sent.want));
   ok('envelope route=zolai + want[]', sent.env && sent.env.route === 'zolai' && JSON.stringify(sent.env.want) === JSON.stringify(['explanation', 'video']), JSON.stringify(sent.env));
-  ok('wa.me text carries المطلوب', sent.opened && /المطلوب: شرح، فيديو/.test(sent.opened), (sent.opened || '').slice(0, 200));
+  ok('fallback copies المطلوب + opens Zolai chat link', sent.opened==='https://wa.me/hatch/link' && /المطلوب: شرح، فيديو/.test(sent.copied||''), (sent.opened||'')+' '+(sent.copied||'').slice(0,120));
 
   // ---- media reply: video/audio/image/file render + by badge ----
   const media1 = await ev(`(async () => {
@@ -400,7 +400,7 @@ try {
     navigator.mediaDevices.getUserMedia = async () => ({ getTracks: () => [{ stop() {} }] });
     window.MediaRecorder = class { constructor() { this.state = 'inactive'; this.mimeType = 'audio/webm'; } start() { this.state = 'recording'; } stop() { this.state = 'inactive'; if (this.ondataavailable) this.ondataavailable({ data: new Blob(['x'], { type: 'audio/webm' }) }); if (this.onstop) this.onstop(); } };
     HTMLMediaElement.prototype.play = function () { const el = this; setTimeout(() => { if (el.onended) el.onended(); }, 250); return Promise.resolve(); };
-    window.__opened = null; window.open = (u) => { window.__opened = u; return null; };
+    window.__opened = null; window.open = (u) => { window.__opened = u; return null; }; window.__copied=null; Object.defineProperty(navigator,'clipboard',{value:{writeText:async(t)=>{window.__copied=t;}},configurable:true});
     return true;
   })()`);
   const voice1 = await ev(`(async () => {
@@ -524,7 +524,7 @@ try {
   ok('sharing section: note + size shown', sharing.sizeShown && sharing.note, JSON.stringify(sharing));
   ok('sharing toggle attaches files to ctx', sharing.hasFiles && sharing.hasSnap, JSON.stringify(sharing));
   const readReq = await ev(`(async () => {
-    window.__opened = null; window.open = (u) => { window.__opened = u; return null; };
+    window.__opened = null; window.open = (u) => { window.__opened = u; return null; }; window.__copied=null; Object.defineProperty(navigator,'clipboard',{value:{writeText:async(t)=>{window.__copied=t;}},configurable:true});
     const payload = '⟦APEX⟧' + JSON.stringify({ v: 1, from: 'zolai', text: 'أحتاج قائمة ملفاتك', read_request: { tools: ['get_files'] } });
     window.ApexBridge.importReplyText(payload);
     await new Promise(r => setTimeout(r, 400));

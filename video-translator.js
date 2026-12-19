@@ -1,9 +1,9 @@
-/* APEX Video Translator v5.144 - built from videotr-src/p1..p4 (python3 videotr-src/build.py) */
+/* APEX Video Translator v5.145 - built from videotr-src/p1..p4 (python3 videotr-src/build.py) */
 __d['js/features/videotr/videotr.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 Object.defineProperty(exports,'mountForLibrary',{enumerable:true,get:()=>mountForLibrary});
 // ===================================================================================================================
-// APEX Video Translator (v5.144) — one self-contained module, loaded on demand (lazy) by the router.
+// APEX Video Translator (v5.145) — one self-contained module, loaded on demand (lazy) by the router.
 // Everything here is local-first: projects live in their own IndexedDB ("apex-videotr"); the video never leaves the device.
 // Only short audio chunks (audio only) and text are sent, and only to the provider the student configured (Gemini, with the
 // student's own keys from the AI settings), after an explicit consent step.
@@ -134,6 +134,17 @@ function buildTXT(segs, mode = 'tr', { timestamps = true } = {}) {
   return out.join('\n') + '\n';
 }
 
+// Subtitle QA (pure): reading speed, overlaps, gaps, long lines. No content invention.
+function cueQuality(segs){
+  const list=[...(segs||[])].filter(x=>x&&(x.text||segDisplay(x))).sort((a,b)=>a.start-b.start);
+  let overlap=0,gaps=0,fast=0,longLines=0,chars=0,span=0;
+  list.forEach((x,i)=>{const t=(segDisplay(x)||x.text||'').trim(),d=Math.max(.2,(x.end||x.start)-x.start);chars+=t.length;span+=d;
+    if(t.length/d>21)fast++; if(t.split('\n').some(l=>l.length>42))longLines++;
+    if(i){const prev=list[i-1]; if(x.start<prev.end)overlap++; if(x.start-prev.end>8)gaps++;}});
+  const score=list.length?Math.max(0,Math.round(100-(overlap*8+fast*4+longLines*3+gaps*2)/list.length*10)):0;
+  return {cues:list.length,overlap,gaps,fast,longLines,avgCps:span?Math.round(chars/span*10)/10:0,score,
+    verdict:!list.length?'لا ترجمة بعد':score>=85?'جودة توقيت جيدة':score>=65?'قابلة للقراءة — راجع السريعة/المتداخلة':'تحتاج مراجعة توقيت قبل الاعتماد'};
+}
 // ---------- segments / chunks ----------
 function planChunks(duration, chunkSec = CHUNK_SEC, pad = CHUNK_PAD) {
   const d = Number(duration); if (!isFinite(d) || d <= 0) return []; const out = [];
@@ -1389,7 +1400,7 @@ async function renderProject(root, id, ext = null) {
     const segs = p.segments.filter((s) => s.text); if (!segs.length) { toast(L('لا يوجد نص للتصدير', 'Nothing to export'), 'err'); return; } const f = fmtS.value, m = modeS.value;
     const body = f === 'srt' ? buildSRT(segs, m) : f === 'vtt' ? buildVTT(segs, m) : buildTXT(segs, m); download(safeName(p.title) + '.' + (m === 'tr' ? p.tgtLang : m === 'orig' ? p.srcLang : 'bi') + '.' + f, body, f === 'vtt' ? 'text/vtt' : 'text/plain');
   }
-  const exportBox = E('div', { class: 'vt-tools' }, E('span', { class: 'vt-muted' }, L('تصدير:', 'Export:')), fmtS, modeS, btn(L('تنزيل', 'Download'), doExport, { icon: 'download', label: true, cls: 'sm' }));
+  const q=cueQuality(p.segments); const exportBox = E('div', { class: 'vt-tools' }, E('span', { class: 'vt-muted' }, L('تصدير:', 'Export:')), fmtS, modeS, btn(L('تنزيل', 'Download'), doExport, { icon: 'download', label: true, cls: 'sm' }), E('span',{class:'vt-muted'},L('جودة التوقيت ','Timing quality ')+q.score+'/100 · '+q.verdict));
   const textTools = E('div', { class: 'vt-tools' }, search, count, btn(L('تراجع', 'Undo'), doUndo, { icon: 'reset', label: true, cls: 'sm', title: L('تراجع عن آخر تعديل', 'Undo last edit') }), btn(L('نسخ الكل', 'Copy all'), () => copyText(buildTXT(p.segments, 'tr', { timestamps: false })), { icon: 'file', label: true, cls: 'sm' }),
     btn(L('تتبع', 'Follow'), (e) => { follow = !follow; e.currentTarget.classList.toggle('on', follow); }, { cls: 'sm on', title: L('تمرير تلقائي مع الفيديو', 'Auto-follow the video') }));
   // terms
@@ -1453,6 +1464,6 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 
 // Test hooks (round 2): exposed only when the harness asks for them.
 if (typeof globalThis !== 'undefined' && globalThis.__APEX_TEST_HOOKS__) {
-  globalThis.__APEX_TEST_HOOKS__.video = { planChunks, normalizeChunkSegments, assembleSegments, isSameSentence, buildSRT, buildVTT, buildTXT, buildCues, parseSubtitles, parseTimestamp, fmtSrtTime, activeIndex, KeyPool, classifyError, Machine, Processor, newProject, projectStats, groupImported, chunksFromSegments, parseTranslationReply, numbersMissing, opusBitrateFor, MAX_VIDEO_BYTES, MAX_DECODE_BYTES, MAX_PCM_BYTES, MAX_SUB_BYTES, CHUNK_SEC, CHUNK_PAD };
+  globalThis.__APEX_TEST_HOOKS__.video = { planChunks, normalizeChunkSegments, assembleSegments, isSameSentence, buildSRT, buildVTT, buildTXT, buildCues, cueQuality, parseSubtitles, parseTimestamp, fmtSrtTime, activeIndex, KeyPool, classifyError, Machine, Processor, newProject, projectStats, groupImported, chunksFromSegments, parseTranslationReply, numbersMissing, opusBitrateFor, MAX_VIDEO_BYTES, MAX_DECODE_BYTES, MAX_PCM_BYTES, MAX_SUB_BYTES, CHUNK_SEC, CHUNK_PAD };
 }
 };

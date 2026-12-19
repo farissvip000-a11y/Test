@@ -1,4 +1,4 @@
-// APEX v5.144 slice: BodyParts3D catalog, Studio Outputs, blind benchmark.
+// APEX v5.145 slice: BodyParts3D catalog, Studio Outputs, blind benchmark.
 // Pure contracts + real headless-Chromium integration. No network to Google,
 // no NotebookLM upload, no images sent anywhere.
 import { test } from 'node:test';

@@ -61,8 +61,8 @@ function loadSw({ failCritical = false, complete = true, keys = [] } = {}) {
   return { handlers, deleted, fire, stats: () => ({ skipWaitingCalls, claimCalls }) };
 }
 
-test('service worker cache name is apex-27-v5.144', () => {
-  assert.match(sw, /const CACHE = 'apex-27-v5\.144'/);
+test('service worker cache name is apex-27-v5.145', () => {
+  assert.match(sw, /const CACHE = 'apex-27-v5\.145'/);
 });
 
 test('every FILES/CRITICAL entry exists on disk', () => {
@@ -102,7 +102,7 @@ test('activate deletes only old apex-27-* caches, preserving apex-anatomy-*', as
     keys: ['apex-27-v5.142', 'apex-27-v5.144', 'apex-anatomy-v1', 'apex-anatomy-models', 'unrelated-cache'],
   });
   await env.fire('activate');
-  assert.deepEqual(env.deleted, ['apex-27-v5.142']);
+  assert.deepEqual(env.deleted, ['apex-27-v5.142','apex-27-v5.144']);
   assert.equal(env.stats().claimCalls, 1);
 });
 

@@ -1,4 +1,4 @@
-/* APEX Audio Lectures v5.144 (merged: v5.111 base + transcript/notes/library/backup/storage additions) - long spoken explanation (script by the AI provider, voice by the student's own Gemini key) */
+/* APEX Audio Lectures v5.145 (merged: v5.111 base + transcript/notes/library/backup/storage additions) - long spoken explanation (script by the AI provider, voice by the student's own Gemini key) */
 __d['js/features/audiolec/audiolec.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 const { getLang } = __r('js/services/i18n.js');
@@ -126,6 +126,14 @@ function seekPart(parts, sec) {
   let idx = list.length - 1;
   for (let i = 0; i < list.length; i++) { if (t < starts[i] + partDur(list[i])) { idx = i; break; } }
   return { index: idx, offset: Math.max(0, t - starts[idx]) };
+}
+// Transcript QA (pure): coverage, pace, repeated lines. Flags only; never rewrites medical content.
+function transcriptQuality(parts){
+  const list=(parts||[]).filter(x=>x&&String(x.t||'').trim()); let words=0,secs=0,repeats=0; const seen=new Set();
+  list.forEach(x=>{words+=wordsOf(x.t);secs+=partDur(x);String(x.t).split(/[.!؟\n]/).map(v=>v.trim().toLowerCase()).filter(v=>v.length>25).forEach(v=>{if(seen.has(v))repeats++;seen.add(v);});});
+  const wpm=secs?Math.round(words/(secs/60)):0;
+  const score=list.length?Math.max(0,Math.min(100,Math.round(100-Math.abs(wpm-140)/3-repeats*5))):0;
+  return {parts:list.length,words,wpm,repeats,score,verdict:!list.length?'لا نص بعد':score>=85?'تفريغ متماسك الإيقاع':score>=65?'قابل للاستخدام — راجع التكرار/الإيقاع':'راجع التفريغ قبل بناء بطاقات منه'};
 }
 // Data-saver preference (Settings → توفير البيانات): when on, generation asks
 // before downloads of 5MB+ (not only on cellular) — honored in run() below.
@@ -550,7 +558,7 @@ async function renderProject(root, id) {
     const nIn = E('input', { id: 'al-noteinput', placeholder: L('ملاحظة عند هذه اللحظة…', 'Note at this moment…'), style: 'flex:1 1 140px' });
     const addNote = (type) => { const t = nIn.value.trim() || (type === 'bookmark' ? L('إشارة مرجعية', 'Bookmark') : ''); if (!t) return; notes.push({ id: Date.now().toString(36), c: cur, t: audio.currentTime || 0, type, text: t, pos: pos() }); saveNotes(); nIn.value = ''; paintNotes(); };
     const nBox = E('div', { id: 'al-notes' }); const paintNotes = () => nBox.replaceChildren(...notes.slice().sort((a, b) => a.pos - b.pos).map((n) => E('div', { class: 'ch' }, E('span', null, (n.type === 'bookmark' ? '🔖 ' : '📝 ') + mmss(n.pos) + ' — ' + n.text), E('span', { class: 'row' }, E('button', { onclick: () => { cur = n.c; playing = true; startPart(n.t); } }, '▶'), E('button', { onclick: () => { notes = notes.filter((x) => x.id !== n.id); saveNotes(); paintNotes(); } }, '✕'))))); paintNotes();
-    trCard.replaceChildren(E('b', null, L('النص المتزامن (على مستوى المقطع الصوتي)', 'Synchronized transcript (per audio part)')), E('div', { class: 'row' }, sIn, cnt), body, E('div', { class: 'row' }, nIn, E('button', { id: 'al-addnote', onclick: () => addNote('note') }, L('حفظ ملاحظة', 'Save note')), E('button', { title: L('إشارة مرجعية', 'Bookmark'), onclick: () => addNote('bookmark') }, '🔖'), E('button', { id: 'al-quiz', onclick: quiz }, L('أسئلة من الشرح', 'Questions from this lecture'))), nBox);
+    const qa=transcriptQuality(f); trCard.replaceChildren(E('b', null, L('النص المتزامن (على مستوى المقطع الصوتي)', 'Synchronized transcript (per audio part)')), E('div',{class:'mut'},L('جودة النص: ','Transcript quality: ')+qa.score+'/100 — '+qa.verdict), E('div', { class: 'row' }, sIn, cnt), body, E('div', { class: 'row' }, nIn, E('button', { id: 'al-addnote', onclick: () => addNote('note') }, L('حفظ ملاحظة', 'Save note')), E('button', { title: L('إشارة مرجعية', 'Bookmark'), onclick: () => addNote('bookmark') }, '🔖'), E('button', { id: 'al-quiz', onclick: quiz }, L('أسئلة من الشرح', 'Questions from this lecture'))), nBox);
     hlTr();
   }
   function hlTr() { const e = trEls[cur]; if (e === curEl) return; if (curEl) { curEl.style.background = ''; curEl.style.outline = ''; } curEl = e || null; if (e) { e.style.background = 'var(--accent-soft)'; e.style.outline = '1px solid var(--accent)'; const body = document.getElementById('al-trbody'); if (body) { const r = e.getBoundingClientRect(), b = body.getBoundingClientRect(); if (r.top < b.top || r.bottom > b.bottom) body.scrollTop += r.top - b.top - b.height / 3; } } }
@@ -575,6 +583,6 @@ async function render(root, o) {
 // Test hooks (round 2): exposed only when the harness asks for them; the app
 // never sets __APEX_TEST_HOOKS__, so production behaviour is unchanged.
 if (typeof globalThis !== 'undefined' && globalThis.__APEX_TEST_HOOKS__) {
-  globalThis.__APEX_TEST_HOOKS__.audio = { chunkText, chunkLines, cleanScript, plan, partDur, buildTimeline, seekPart, wordsOf, autoMinutes, wavHeader, ttsRun, poolStat, adoptStoredAudio, restoreProjects, P, A, akey, SPEAK, PART, RATE, AUTO_RETRY_MS, _setDb: (db) => { _db = db; } };
+  globalThis.__APEX_TEST_HOOKS__.audio = { chunkText, chunkLines, cleanScript, plan, partDur, buildTimeline, seekPart, wordsOf, transcriptQuality, autoMinutes, wavHeader, ttsRun, poolStat, adoptStoredAudio, restoreProjects, P, A, akey, SPEAK, PART, RATE, AUTO_RETRY_MS, _setDb: (db) => { _db = db; } };
 }
 };
