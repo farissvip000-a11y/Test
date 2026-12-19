@@ -1,4 +1,4 @@
-// APEX v5.153 QA / re-evaluation slice (independent QA, 2026-12-19).
+// APEX v5.154 QA / re-evaluation slice (independent QA, 2026-12-19).
 // Real index.html + apex-bridge.js in headless Chromium, served through CDP
 // Fetch interception at apex.test (same pattern as design-slice.test.mjs;
 // this sandbox blocks localhost navigation). Fresh profile = empty states,
@@ -119,15 +119,15 @@ const overflow = () => ev(`(()=>({innerW:innerWidth,docW:document.documentElemen
 before(async () => { browser = await launchBrowser(); await boot(); });
 after(async () => { await browser.close(); });
 
-test('source contracts: v5.153 assets present and referenced', () => {
+test('source contracts: v5.154 assets present and referenced', () => {
   for (const f of ['index.html', 'apex-bridge.js', 'apex-quality.js', 'apex-design.css', 'service-worker.js', 'manifest.json']) {
     assert.ok(existsSync(join(root, f)) && statSync(join(root, f)).size > 0, f + ' missing/empty');
   }
   const index = readFileSync(join(root, 'index.html'), 'utf8');
-  assert.ok(index.includes('apex-bridge.js?v=5.153'), 'index does not reference bridge v5.153');
+  assert.ok(index.includes('apex-bridge.js?v=5.154'), 'index does not reference bridge v5.154');
   assert.ok(index.includes('apex-design.css'), 'index does not reference design css');
   const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
-  assert.ok(sw.includes('apex-27-v5.153'), 'service worker cache is not v5.153');
+  assert.ok(sw.includes('apex-27-v5.154'), 'service worker cache is not v5.154');
 });
 
 test('boot: app renders, bridge+zolai up, no page exceptions', async () => {

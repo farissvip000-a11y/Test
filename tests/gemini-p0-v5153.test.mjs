@@ -1,4 +1,4 @@
-// APEX v5.153: Gemini P0 (one model registry, Arabic failures, consent-gated
+// APEX v5.154: Gemini P0 (one model registry, Arabic failures, consent-gated
 // free providers, local extractive slides/cards) + honest Zolai sync status.
 // Real index.html in headless Chromium; fetch is stubbed, no real keys/network.
 import test from 'node:test';
@@ -94,7 +94,7 @@ test('one Gemini model registry: ids live only in the registry block', () => {
   }
   assert.ok(index.includes("models: window.ApexGeminiModels.text"));
   assert.ok(index.includes('اختبر الذكاء'), 'settings test button');
-  assert.ok(sw.includes('apex-27-v5.153'));
+  assert.ok(sw.includes('apex-27-v5.154'));
 });
 
 test('registry, Arabic failures, consent gate, local fallback in browser', async (t) => {

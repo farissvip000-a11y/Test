@@ -1,4 +1,4 @@
-// APEX v5.153 Zolai/P0/P1 integration battery.
+// APEX v5.154 Zolai/P0/P1 integration battery.
 // Runs the real index.html + apex-bridge.js in headless Chromium. Files are
 // served through CDP Fetch interception at apex.test because this sandbox
 // blocks localhost navigation. Gemini is mocked at the app AI boundary; no
@@ -78,7 +78,7 @@ async function bootApp(browser, url) {
   throw new Error('APEX bridge did not boot; browser errors: ' + browser.errors.slice(0, 5).join(' | '));
 }
 
-test('v5.153 Zolai wiring: validation, dedupe, idempotency, approval, recovery, links', async (t) => {
+test('v5.154 Zolai wiring: validation, dedupe, idempotency, approval, recovery, links', async (t) => {
   const url = 'http://apex.test/index.html';
   const browser = await launchBrowser();
   t.after(async () => { await browser.close(); });
@@ -116,7 +116,7 @@ test('v5.153 Zolai wiring: validation, dedupe, idempotency, approval, recovery, 
       attribution: window.ApexZolai.attributionLabel('gemini-via-zolai'),
     };
   })()`);
-  assert.equal(setup.version, '5.153');
+  assert.equal(setup.version, '5.154');
   assert.deepEqual(setup.hierarchy, ['fariss', 'zolai', 'gemini', 'local_logic']);
   assert.equal(setup.routeCards, 'gemini');
   assert.equal(setup.routePlan, 'owner');
@@ -268,10 +268,10 @@ test('v5.153 Zolai wiring: validation, dedupe, idempotency, approval, recovery, 
   const bridge = readFileSync(join(root, 'apex-bridge.js'), 'utf8');
   const quality = readFileSync(join(root, 'apex-quality.js'), 'utf8');
   const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
-  assert.match(indexHtml, /APP_VERSION = '5\.153'/);
+  assert.match(indexHtml, /APP_VERSION = '5\.154'/);
   assert.doesNotMatch(indexHtml, /\?v=5\.139/);
   assert.match(indexHtml, /data-blocked-link/);
   assert.match(bridge, /window\.ApexZolai/);
   assert.doesNotMatch(quality, /\bLIVE_WS_KEY\b|\bLIVE_WS_TOKEN\b/);
-  assert.match(sw, /apex-27-v5\.153/);
+  assert.match(sw, /apex-27-v5\.154/);
 });

@@ -503,14 +503,32 @@
     if (!stability || stability <= 0) return 0;
     return Math.pow(1 + Math.max(0, elapsedDays) / (9 * stability), -1);
   }
-  // Interval (days) targeting 90% retention: I = 9*S*(1/0.9 - 1) = S.
-  function intervalFor(stability) { return clamp(stability, 0.04, 36500); }
+  // Interval (days) targeting desired retention r: I = 9*S*(1/r - 1).
+  // Default r=0.90 gives I=S (unchanged legacy behaviour).
+  function normRetention(r) { r = Number(r); return isFinite(r) && r > 0 ? clamp(r, 0.80, 0.97) : 0.90; }
+  function intervalFor(stability, retention) { var r = normRetention(retention); return clamp(9 * stability * (1 / r - 1), 0.04, 36500); }
+  function isLeech(card) { return !!card && ((card.lapses || 0) >= 8 || (card.fsrs && card.fsrs.lapses >= 8)); }
+  function buryUntilTomorrow(now) { var d = new Date(now || Date.now()); d.setHours(24, 0, 0, 0); return d.getTime(); }
+  function isBuried(card, now) { return !!card && card.buriedUntil && card.buriedUntil > (now || Date.now()); }
+  /* Arabic search normalization: diacritics/tatweel removed, hamza/ya/ta
+   * variants folded, Arabic-Indic digits -> ASCII. Pure + total. */
+  function normalizeArabic(text) {
+    return String(text == null ? '' : text)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      .toLowerCase().trim();
+  }
 
   /* fsrsSchedule(card, grade, now) -> new card (input not mutated).
    * grade: 1 Again | 2 Hard | 3 Good | 4 Easy (or the string names).
    * Absolute-millisecond arithmetic only: results are timezone-stable.
    * Monotonic: for the same card, due(Again) < due(Hard) < due(Good) < due(Easy). */
-  function fsrsSchedule(card, grade, now) {
+  function fsrsSchedule(card, grade, now, opts) {
+    var retention = normRetention(opts && opts.desiredRetention);
     var g = normGrade(grade);
     if (!g) throw new Error('fsrsSchedule: grade must be 1..4 (Again/Hard/Good/Easy)');
     now = now || Date.now();
@@ -534,7 +552,7 @@
       var S0 = { 1: 0.4, 2: 1.1, 3: 2.4, 4: 5.0 }[g];
       S2 = Math.max(S, S0) * (prevState === 'relearning' && g > 1 ? 0.7 : 1);
       if (g === 1) { state2 = prevState === 'relearning' ? 'relearning' : 'learning'; dueMs = 10 * MIN; S2 = Math.min(S2, 0.5); }
-      else { state2 = 'review'; dueMs = intervalFor(S2) * DAY; }
+      else { state2 = 'review'; dueMs = intervalFor(S2, retention) * DAY; }
       if (prevState === 'relearning' && g === 1) lapses++;
     } else if (g === 1) {
       // Lapse: stability collapses, short relearning step.
@@ -551,7 +569,7 @@
       var floor = { 2: S * 1.15 + 0.1, 3: S * 1.6 + 0.2, 4: S * 2.2 + 0.3 }[g];
       S2 = Math.max(S2, floor);
       state2 = 'review';
-      dueMs = intervalFor(S2) * DAY;
+      dueMs = intervalFor(S2, retention) * DAY;
     }
     S2 = Math.round(clamp(S2, 0.1, 36500) * 1000) / 1000;
     var intervalDays = dueMs / DAY;
@@ -569,8 +587,8 @@
     return c;
   }
 
-  function fsrsIntervalLabel(card, grade, now, lang) {
-    var n = fsrsSchedule(card, grade, now || Date.now());
+  function fsrsIntervalLabel(card, grade, now, lang, opts) {
+    var n = fsrsSchedule(card, grade, now || Date.now(), opts);
     var diff = n.due - (now || Date.now());
     var u = lang === 'ar' ? { m: 'د', h: 'س', d: 'ي', mo: 'ش', y: 'سنة' } : { m: 'm', h: 'h', d: 'd', mo: 'mo', y: 'y' };
     var mins = Math.max(1, Math.round(diff / MIN));
@@ -922,7 +940,7 @@
     validateExamQuestion: validateExamQuestion, repairExamQuestion: repairExamQuestion,
     validateExamQuestions: validateExamQuestions,
     scoreExam: scoreExam, gradeOne: gradeOne, itemAnalysis: itemAnalysis, normText: normText,
-    fsrsSchedule: fsrsSchedule, fsrsIntervalLabel: fsrsIntervalLabel, migrateCardToFsrs: migrateCardToFsrs,
+    fsrsSchedule: fsrsSchedule, fsrsIntervalLabel: fsrsIntervalLabel, normRetention: normRetention, isLeech: isLeech, buryUntilTomorrow: buryUntilTomorrow, isBuried: isBuried, normalizeArabic: normalizeArabic, migrateCardToFsrs: migrateCardToFsrs,
     retrievability: retrievability,
     plannerConflicts: plannerConflicts, carryOverTasks: carryOverTasks,
     migrateKv: migrateKv, migrateApexStores: migrateApexStores, APEX_MIGRATIONS: APEX_MIGRATIONS, APEX_DATA_VERSION: APEX_DATA_VERSION,
