@@ -1,4 +1,4 @@
-// v5.172 bundle: 'constructor' option false-duplicate + repair drop,
+// v5.173 bundle: 'constructor' option false-duplicate + repair drop,
 // MCQ correct index out of range grading correct, itemAnalysis proto qid
 // crash, FSRS grade coercion (true/[]/2.5) + Arabic-digit grade, FSRS
 // reps/lapses junk + ISO lastReview/now, carry priority 'constructor',
@@ -165,14 +165,14 @@ test('fileManifest: null input does not throw', () => {
   assert.equal(T.fileManifest(null).chunkCount, 1);
 });
 
-test('version 5.172 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.172');
-  assert.equal(T.version, '5.172');
+test('version 5.173 wiring + all changed modules cache-busted, unchanged kept', () => {
+  assert.equal(D.VERSION, '5.173');
+  assert.equal(T.version, '5.173');
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.172'), m);
-  assert.ok(idx.includes("const APP_VERSION = '5.172'"));
-  assert.ok(idx.includes("version: '5.172', policy: POLICY"));
-  assert.match(sw, /const CACHE = 'apex-27-v5\.172'/);
+    assert.ok(idx.includes(m + '.js?v=5.173'), m);
+  assert.ok(idx.includes("const APP_VERSION = '5.173'"));
+  assert.ok(idx.includes("version: '5.173', policy: POLICY"));
+  assert.match(sw, /const CACHE = 'apex-27-v5\.173'/);
   assert.ok(idx.includes('wb-anatomy.js?v=5.164'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));

@@ -189,35 +189,61 @@
   // cycle-safely, then repeatedly clip the longest string in the tree (or
   // pop the longest array) until under cap. Known-field shaping still runs
   // first so normal payloads keep their structure.
+  // v5.173: shapeCtx/shapeReadResult/buildEnvelope carried secret-named
+  // fields (apiKey/token/mailboxToken…) and secret-shaped strings straight
+  // into the envelope that leaves the device (WhatsApp/GitHub/Gemini).
+  // Strip them at clone time; lookalikes (tokenCount/secretary) survive.
+  var SECRET_FIELD = /^(authorization|auth|credentials?)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|token|secret|password|passwd)$/i;
+  var SECRET_SHAPE = /github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9_.-]{10,}/g;
   function cloneCycleSafe(data) {
     var seen = [];
     try {
       return JSON.parse(JSON.stringify(data || {}, function (k, v) {
+        if (k && SECRET_FIELD.test(k)) return undefined;
+        if (typeof v === 'string') return v.replace(SECRET_SHAPE, '[REDACTED]');
         if (v && typeof v === 'object') { if (seen.indexOf(v) >= 0) return '[circular]'; seen.push(v); }
         return v;
       }));
     } catch (e) { return {}; }
   }
   function shrinkToCap(out, cap) {
+    // v5.173: the one-longest-item-at-a-time shrink exhausted its 200
+    // guard on many-medium-fields payloads and returned 173KB against a
+    // 24KB cap (and took ~2.6s re-stringifying a 2MB read result).
+    // Scale every long string/array proportionally per pass instead:
+    // a few passes converge and the cap actually holds.
     function bytes() { return byteLen(JSON.stringify(out)); }
-    var guard = 0;
-    while (bytes() > cap && guard++ < 200) {
-      var best = null; // {parent, key, len} longest string / array
-      (function walk(node, parent, key, depth) {
-        if (depth > 12 || node == null) return;
-        if (typeof node === 'string') { if (!best || node.length > best.len) best = { parent: parent, key: key, len: node.length, isStr: true }; return; }
+    if (typeof out === 'string') return out.length > cap ? out.slice(0, cap) : out;
+    if (!out || typeof out !== 'object') return out;
+    for (var pass = 0; pass < 12; pass++) {
+      var b = bytes();
+      if (b <= cap) return out;
+      var ratio = (cap / b) * 0.97;
+      var floorLen = pass < 2 ? 64 : pass < 4 ? 16 : 0;
+      (function walk(node, depth) {
+        if (depth > 12 || node == null || typeof node !== 'object') return;
         if (Array.isArray(node)) {
-          if (node.length > 1 && (!best || node.length > best.len)) best = { parent: parent, key: key, len: node.length, isStr: false, arr: node };
-          node.forEach(function (v, i) { walk(v, node, i, depth + 1); });
+          if (node.length > 1) node.splice(Math.max(1, Math.floor(node.length * ratio)));
+          node.forEach(function (v) { walk(v, depth + 1); });
           return;
         }
-        if (typeof node === 'object') Object.keys(node).forEach(function (k) { walk(node[k], node, k, depth + 1); });
-      })(out, null, null, 0);
-      if (!best || !best.parent) break;
-      if (best.isStr) {
-        if (best.len <= 64) break;
-        best.parent[best.key] = best.parent[best.key].slice(0, Math.max(64, Math.floor(best.len * 0.6)));
-      } else best.arr.splice(Math.max(1, Math.floor(best.arr.length * 0.8))); // drop tail chunk, not one-by-one
+        Object.keys(node).forEach(function (k) {
+          var v = node[k];
+          if (typeof v === 'string' && v.length > 32) {
+            node[k] = v.slice(0, Math.max(floorLen, Math.floor(v.length * ratio)));
+          } else walk(v, depth + 1);
+        });
+      })(out, 0);
+    }
+    // Last resort: drop the largest top-level fields until the cap holds
+    // (a cap that does not hold is worse than a missing attachment).
+    while (bytes() > cap) {
+      var keys = Object.keys(out);
+      if (!keys.length) break;
+      var biggest = keys.sort(function (a, c) {
+        return JSON.stringify(out[c] || '').length - JSON.stringify(out[a] || '').length;
+      })[0];
+      delete out[biggest];
     }
     return out;
   }
@@ -226,17 +252,27 @@
     var out = cloneCycleSafe(data);
     var cap = 60000;
     function bytes() { return byteLen(JSON.stringify(out)); }
-    ['transcript', 'fileText', 'text'].forEach(function (k) {
-      if (out[k] && typeof out[k] === 'object' && typeof out[k].text === 'string') {
-        while (bytes() > cap && out[k].text.length > 500) out[k].text = out[k].text.slice(0, Math.floor(out[k].text.length * 0.7));
-      }
-    });
-    if (Array.isArray(out.files)) { while (bytes() > cap && out.files.length > 5) out.files.pop(); }
-    if (Array.isArray(out.lessons)) {
-      out.lessons.forEach(function (l) { if (l.narration) l.narration = clip(l.narration, 2000); });
-      while (bytes() > cap && out.lessons.length > 3) out.lessons.pop();
+    // v5.173: pop-one-remeasure loops re-stringified megabytes per item
+    // (~2.6-3.9s on a 2000-file read result). Trim proportionally in one
+    // estimate; shrinkToCap below guarantees the final cap.
+    var b0 = bytes();
+    if (b0 > cap) {
+      var ratio = (cap / b0) * 0.97;
+      ['transcript', 'fileText', 'text'].forEach(function (k) {
+        if (out[k] && typeof out[k] === 'object' && typeof out[k].text === 'string' && out[k].text.length > 500) {
+          out[k].text = out[k].text.slice(0, Math.max(500, Math.floor(out[k].text.length * ratio)));
+        }
+      });
+      [['files', 5], ['lessons', 3], ['recordings', 5]].forEach(function (pair) {
+        var list = out[pair[0]];
+        if (Array.isArray(list) && list.length > pair[1]) {
+          list.splice(Math.max(pair[1], Math.floor(list.length * ratio)));
+        }
+      });
     }
-    if (Array.isArray(out.recordings)) { while (bytes() > cap && out.recordings.length > 5) out.recordings.pop(); }
+    if (Array.isArray(out.lessons)) {
+      out.lessons.forEach(function (l) { if (l && l.narration) l.narration = clip(l.narration, 2000); });
+    }
     return shrinkToCap(out, cap); // v5.168 generic cap for unknown fields
   }
   /* Cap the attached ctx (sharing section) at 24KB. */
@@ -320,11 +356,12 @@
     if (out.transcript && out.transcript.text) out.transcript.text = clip(out.transcript.text, 4000);
     if (out.fileText && out.fileText.excerpt) out.fileText.excerpt = clip(out.fileText.excerpt, 2000);
     if (Array.isArray(out.files)) out.files = out.files.slice(0, 50);
-    while (bytes() > cap) {
-      if (out.transcript && out.transcript.text.length > 500) out.transcript.text = out.transcript.text.slice(0, Math.floor(out.transcript.text.length * 0.7));
-      else if (out.fileText && out.fileText.excerpt.length > 300) out.fileText.excerpt = out.fileText.excerpt.slice(0, Math.floor(out.fileText.excerpt.length * 0.7));
-      else if (Array.isArray(out.files) && out.files.length > 5) out.files.pop();
-      else break;
+    var b1 = bytes(); // v5.173: proportional trim, not pop-remeasure
+    if (b1 > cap) {
+      var r1 = (cap / b1) * 0.97;
+      if (out.transcript && out.transcript.text.length > 500) out.transcript.text = out.transcript.text.slice(0, Math.max(500, Math.floor(out.transcript.text.length * r1)));
+      if (out.fileText && out.fileText.excerpt.length > 300) out.fileText.excerpt = out.fileText.excerpt.slice(0, Math.max(300, Math.floor(out.fileText.excerpt.length * r1)));
+      if (Array.isArray(out.files) && out.files.length > 5) out.files.splice(Math.max(5, Math.floor(out.files.length * r1)));
     }
     return shrinkToCap(out, cap); // v5.168 generic cap for unknown fields
   }
@@ -489,7 +526,8 @@
 
   function buildEnvelope(text, ctx, want) {
     return { v: 1, id: uid('msg'), ts: Date.now(), from: 'fariss', type: 'ask', route: 'zolai',
-      want: validateWant(want), text: clip(String(text || ''), 4000), ctx: ctx || null, proposals: [], status: 'queued' };
+      // v5.173: ctx went in raw — secrets and unbounded size included.
+      want: validateWant(want), text: clip(String(text || ''), 4000), ctx: ctx ? shapeCtx(ctx) : null, proposals: [], status: 'queued' };
   }
   var WANT_LABELS = { explanation: 'شرح', questions: 'أسئلة', audio: 'صوت', video: 'فيديو', cards: 'بطاقات', exam: 'امتحان', plan: 'خطة', voice_reply: 'رد صوتي' };
   var CHIP_WANTS = ['explanation', 'questions', 'audio', 'video', 'cards', 'exam', 'plan'];
@@ -634,7 +672,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.172',
+    version: '5.173',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3465,7 +3503,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.172', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.173', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

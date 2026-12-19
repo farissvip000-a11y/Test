@@ -345,7 +345,10 @@
 
   // Forgiving text normalisation (case, Arabic diacritics, alef/ya variants).
   function normText(s) {
+    // v5.173: Latin accents were not folded, so a typed 'cafe'/'naive'
+    // short answer (or WER token) mismatched 'café'/'naïve' in the source.
     return String(s == null ? '' : s).normalize('NFKC').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC') // NFC recomposes ؤ/ئ decomposed by NFD
       .replace(/[ً-ٰٟـ]/g, '')
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
       // v5.168: Arabic-Indic/Persian digits were not folded, so WER counted
@@ -363,6 +366,16 @@
     return out;
   }
 
+  // v5.173: the definite article made a correct short answer wrong —
+  // accepted «القلب» vs typed «قلب» (the natural answer form) scored 0.
+  // Fold a leading ال/وال per token (length-guarded so «الله»/«الذي» stay).
+  function answerNorm(v) {
+    return normText(v).split(' ').map(function (t) {
+      if (/^وال/.test(t) && t.length > 5) return t.slice(3);
+      if (/^ال/.test(t) && t.length > 4) return t.slice(2);
+      return t;
+    }).join(' ');
+  }
   function gradeOne(q, answer) {
     var type = qType(q);
     if (type === 'mcq') {
@@ -385,8 +398,8 @@
       return { correct: ok2, points: ok2 ? 1 : 0, max: 1 };
     }
     if (type === 'short') {
-      var accepted = (Array.isArray(q.answers) ? q.answers : [q.answer]).filter(Boolean).map(normText);
-      var a = normText(answer);
+      var accepted = (Array.isArray(q.answers) ? q.answers : [q.answer]).filter(Boolean).map(answerNorm);
+      var a = answerNorm(answer);
       var ok3 = !!a && accepted.indexOf(a) >= 0;
       return { correct: ok3, points: ok3 ? 1 : 0, max: 1 };
     }
@@ -397,7 +410,7 @@
       // v5.169: an empty alternative ([[ ]]) matched an empty answer and
       // auto-passed the blank; empty alternatives/answers never score.
       bl.forEach(function (alts, i) {
-        var accepted = alts.map(normText).filter(Boolean), g = normText(given[i]);
+        var accepted = alts.map(answerNorm).filter(Boolean), g = answerNorm(given[i]);
         if (g && accepted.indexOf(g) >= 0) pts++;
       });
       return { correct: bl.length > 0 && pts === bl.length, points: bl.length ? pts / bl.length : 0, max: 1 };
@@ -632,7 +645,8 @@
   /* Arabic search normalization: diacritics/tatweel removed, hamza/ya/ta
    * variants folded, Arabic-Indic digits -> ASCII. Pure + total. */
   function normalizeArabic(text) {
-    return String(text == null ? '' : text)
+    // v5.173: 'cafe' never matched a 'Café' title in hybrid search.
+    return String(text == null ? '' : text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC') // NFC recomposes ؤ/ئ decomposed by NFD
       .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
       .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
       .replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
@@ -668,9 +682,24 @@
     }
     return prev[b.length];
   }
+  // v5.173: light stemming for search matching — 'artery' found nothing
+  // in a doc titled 'Arteries' (edit distance 3 > cap) and «كلية» missed
+  // «الكلى». Stem both sides; equality is a near-exact hit.
+  function stemSearchTok(t) {
+    if (/^[\u0600-\u06FF]+$/.test(t)) {
+      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      a = a.replace(/(ات|ون|ين|ها|هم|هن|ه)$/, function (m) { return a.length - m.length >= 3 ? '' : m; });
+      return a;
+    }
+    if (t.length > 4 && /ies$/.test(t)) return t.slice(0, -3) + 'y';
+    if (/(s|x|z|ch|sh)es$/.test(t)) return t.slice(0, -2);
+    if (t.length > 3 && /s$/.test(t) && !/ss$/.test(t)) return t.slice(0, -1);
+    return t;
+  }
   function fuzzyTokenScore(qTok, tok) {
     if (!qTok || !tok) return 0;
     if (tok === qTok) return 1;
+    if (stemSearchTok(qTok) === stemSearchTok(tok)) return 0.9;
     if (qTok.length >= 3 && tok.indexOf(qTok) === 0) return 0.8;
     if (qTok.length >= 4 && tok.indexOf(qTok) >= 0) return 0.65;
     if (qTok.length < 4) return 0;
@@ -741,7 +770,7 @@
           // Fuzzy only when no substring hit in this field; cap token scan.
           var toks = fieldToks[fi], n = Math.min(toks.length, 4000);
           for (var i = 0; i < n; i++) {
-            if (Math.abs(toks[i].length - qt.length) > 2) continue;
+            if (Math.abs(toks[i].length - qt.length) > 3) continue; // v5.173: artery/arteries differ by 2, classes/class by 2, والعضلات/عضلة by 3
             var fs = fuzzyTokenScore(qt, toks[i]);
             if (fs && f.weight * fs > best) { best = f.weight * fs; bestFuzzy = fs < 0.8; }
           }
@@ -778,7 +807,9 @@
       else if (ch === '\u0626') ch = '\u064A';
       else if (code >= 0x0660 && code <= 0x0669) ch = String(code - 0x0660);
       else if (code >= 0x06F0 && code <= 0x06F9) ch = String(code - 0x06F0);
-      ch = ch.toLowerCase();
+      // v5.173: fold Latin accents per char so snippet search finds
+      // 'cafe' inside 'café' (map still points at the original char).
+      ch = ch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC') // NFC recomposes ؤ/ئ decomposed by NFD || ch.toLowerCase();
       for (var k = 0; k < ch.length; k++) { out += ch[k]; map.push(i); }
     }
     return { text: out, map: map };
@@ -936,9 +967,16 @@
   function toMin(t) {
     if (t == null) return null;
     if (typeof t === 'number') return isFinite(t) && t >= 0 && t < 1440 ? t : null;
-    var m = foldDigits(t).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
-    if (!m) return null;
-    var h = Number(m[1]), min = Number(m[2]);
+    // v5.173: a 12-hour time ('9:00 PM', '٩:٠٠ مساءً') parsed as null, so
+    // the event vanished from conflict detection entirely.
+    var raw = foldDigits(t).trim();
+    var pm = /(?:^|\s)(pm|p\.m\.|مساءً|مساء|م)$/i.test(raw);
+    var am = /(?:^|\s)(am|a\.m\.|صباحًا|صباحا|صباح|ص)$/i.test(raw);
+    if (pm || am) raw = raw.replace(/\s*(pm|am|p\.m\.|a\.m\.|مساءً|مساء|صباحًا|صباحا|صباح|م|ص)$/i, '').trim();
+    var m = raw.match(/^(\d{1,2})(?::(\d{2})(?::\d{2})?)?$/);
+    if (!m || (m[2] == null && !pm && !am)) return null;
+    var h = Number(m[1]), min = m[2] == null ? 0 : Number(m[2]);
+    if (pm || am) { if (h < 1 || h > 12) return null; h = h % 12 + (pm ? 12 : 0); }
     // v5.165: «25:99» is not a time; previously it became minute 1599 and
     // the event silently vanished from conflict detection.
     return h < 24 && min < 60 ? h * 60 + min : null;

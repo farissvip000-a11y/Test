@@ -140,13 +140,13 @@ test('chunkText: byte budget + content preserved for Arabic/emoji', () => {
 });
 
 test('version 5.168 wiring + changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.172');
-  assert.equal(T.version, '5.172'); // transport changed this cycle
+  assert.equal(D.VERSION, '5.173');
+  assert.equal(T.version, '5.173'); // transport changed this cycle
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge'])
-    assert.ok(idx.includes(m + '.js?v=5.172'), m);
-  assert.ok(idx.includes('apex-zolai-transport.js?v=5.172')); // unchanged in v5.168
-  assert.ok(idx.includes("const APP_VERSION = '5.172'"));
-  assert.match(sw, /const CACHE = 'apex-27-v5.172'/);
+    assert.ok(idx.includes(m + '.js?v=5.173'), m);
+  assert.ok(idx.includes('apex-zolai-transport.js?v=5.173')); // unchanged in v5.168
+  assert.ok(idx.includes("const APP_VERSION = '5.173'"));
+  assert.match(sw, /const CACHE = 'apex-27-v5.173'/);
   assert.ok(idx.includes('wb-anatomy.js?v=5.164'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));

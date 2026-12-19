@@ -1,4 +1,4 @@
-// v5.172 bundle: invented proto/constructor citations validating, camelCase
+// v5.173 bundle: invented proto/constructor citations validating, camelCase
 // secret fields surviving redactDeep/stripOpenSecrets, dataLab thousands/
 // clock/range, MM:SS beyond 59 minutes, retime null segment, trustAudit ISO
 // export age, examWeakness ISO ts/bool answer, normalizeRect bool/Infinity,
@@ -260,16 +260,16 @@ test('safeId: Arabic-only ids are distinct, punctuation still empty', () => {
   assert.deepEqual(T.planFileChunks(true, true), [{ index: 0, offset: 0, length: 0 }]);
 });
 
-test('version 5.172 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.172');
-  assert.equal(T.version, '5.172');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.172'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.172'"));
+test('version 5.173 wiring + all changed modules cache-busted, unchanged kept', () => {
+  assert.equal(D.VERSION, '5.173');
+  assert.equal(T.version, '5.173');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.173'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.173'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-bridge', 'apex-zolai-transport']) {
-    assert.ok(idx.includes(m + '.js?v=5.172'), m);
+    assert.ok(idx.includes(m + '.js?v=5.173'), m);
   }
-  assert.ok(bridge.includes("version: '5.172'"));
-  assert.ok(transport.includes("version: '5.172'"));
+  assert.ok(bridge.includes("version: '5.173'"));
+  assert.ok(transport.includes("version: '5.173'"));
   assert.ok(idx.includes('pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('audio-lecture.js?v=5.162'));
 });

@@ -20,7 +20,9 @@
     return unescape(encodeURIComponent(String(s))).length;
   }
   function normRepo(r) {
-    r = String(r || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
+    // v5.173: ' owner / repo ' (pasted with spaces) was rejected outright.
+    r = String(r || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '')
+      .replace(/\s*\/\s*/g, '/');
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r)) return '';
     // v5.165: reject dot-segments ('../x', 'a/..') and leading dot/dash
     // owners — they passed the charset test and could traverse API paths.
@@ -56,14 +58,40 @@
   }
   function issueTitle(id) { return TITLE_PREFIX + safeId(id); }
   function idFromTitle(t) {
-    t = String(t || '');
-    if (t.indexOf(FILE_TITLE_PREFIX) === 0) return safeId(t.slice(FILE_TITLE_PREFIX.length));
-    return t.indexOf(TITLE_PREFIX) === 0 ? safeId(t.slice(TITLE_PREFIX.length)) : '';
+    // v5.173: a trailing space or extra words after the id hashed into a
+    // DIFFERENT id, so the reply never matched its message. The id is the
+    // first token after the prefix; titles may be trimmed/annotated.
+    t = String(t || '').trim();
+    var rest = t.indexOf(FILE_TITLE_PREFIX) === 0 ? t.slice(FILE_TITLE_PREFIX.length)
+      : t.indexOf(TITLE_PREFIX) === 0 ? t.slice(TITLE_PREFIX.length) : null;
+    if (rest == null) return '';
+    return safeId(rest.trim().split(/\s+/)[0] || '');
+  }
+  // v5.173: the envelope JSON went to a GitHub issue verbatim — a ctx
+  // carrying apiKey/mailboxToken (or a secret-shaped string) leaked with
+  // it. Strip secret-named fields + secret shapes before encoding;
+  // lookalikes (tokenCount) survive.
+  var SECRET_FIELD = /^(authorization|auth|credentials?)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|token|secret|password|passwd)$/i;
+  var SECRET_SHAPE = /github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9_.-]{10,}/g;
+  function stripSecrets(value, depth) {
+    depth = depth || 0;
+    if (depth > 12) return null;
+    if (typeof value === 'string') return value.replace(SECRET_SHAPE, '[REDACTED]');
+    if (Array.isArray(value)) return value.map(function (v) { return stripSecrets(v, depth + 1); });
+    if (value && typeof value === 'object') {
+      var out = {};
+      Object.keys(value).forEach(function (k) {
+        if (SECRET_FIELD.test(k)) return;
+        Object.defineProperty(out, k, { value: stripSecrets(value[k], depth + 1), enumerable: true, writable: true, configurable: true });
+      });
+      return out;
+    }
+    return value;
   }
   function encodeEnvelope(env) {
     var id = safeId(env && env.id);
     if (!id) throw new Error('missing-message-id');
-    var json = JSON.stringify(env);
+    var json = JSON.stringify(stripSecrets(env));
     var body = '<!-- apex-zolai-message:' + id + ' -->\n' +
       'رسالة من فارس داخل APEX لزولاي. الرد: تعليق على هذه القضية يبدأ بالعلامة ' +
       '`<!-- ' + REPLY_MARKER + ':' + id + ' -->` ثم نص الرد فقط.\n\n' +
@@ -81,7 +109,11 @@
   // Strips any ⟦APEX⟧ envelope so reply text can never trigger actions.
   function parseReply(comment, expectId) {
     if (!comment || typeof comment.body !== 'string') return null;
-    var m = comment.body.match(new RegExp('<!--\\s*' + REPLY_MARKER + ':([A-Za-z0-9_.-]+)\\s*-->'));
+    // v5.173: the marker was accepted ANYWHERE in the body, so a comment
+    // merely quoting an old marker (or the instruction text itself) was
+    // taken as the reply and could steal the reply slot. Contract: the
+    // body STARTS with the marker (leading whitespace allowed).
+    var m = comment.body.match(new RegExp('^\\s*<!--\\s*' + REPLY_MARKER + ':([A-Za-z0-9_.-]+)\\s*-->'));
     if (!m) return null;
     var id = safeId(m[1]);
     if (expectId && id !== safeId(expectId)) return null;
@@ -249,8 +281,19 @@
   function fileManifest(o) {
     o = o && typeof o === 'object' ? o : {}; // v5.170: null threw TypeError
     var sha = String(o.sha256 || '').toLowerCase();
-    var id = 'file_' + sha.slice(0, 16);
-    var dir = 'refs/' + sha.slice(0, 16);
+    // v5.173: a missing/junk sha gave id 'file_' and dir 'refs/' for
+    // EVERY such file — distinct references collided on the same paths
+    // and overwrote each other. Derive a stable distinct id from
+    // name+size+createdAt when the sha is not a real 64-hex digest.
+    var shaOk = /^[0-9a-f]{64}$/.test(sha);
+    var tag = shaOk ? sha.slice(0, 16) : (function () {
+      var seed = String(o.name || 'reference') + '|' + (Number(o.size) || 0) + '|' + String(o.createdAt || '');
+      var h = 0x811c9dc5;
+      for (var i = 0; i < seed.length; i++) h = Math.imul(h ^ seed.charCodeAt(i), 0x01000193) >>> 0;
+      return 'nosha-' + ('00000000' + h.toString(16)).slice(-8);
+    })();
+    var id = 'file_' + tag;
+    var dir = 'refs/' + tag;
     var chunks = planFileChunks(o.size, o.chunkBytes);
     return {
       kind: 'apex-zolai-reference', version: 1, id: id,
@@ -605,7 +648,7 @@
   }
 
   return {
-    version: '5.172',
+    version: '5.173',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

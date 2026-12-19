@@ -55,7 +55,10 @@
   }
 
   // Placeholder citation tokens an LLM may emit; banned from final output.
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]/gi;
+  // v5.173: only [S1] was banned — an LLM's [source], [citation needed],
+  // [ref], {{citation}} or [insert source] sailed into final output and
+  // citation labels as if it were a real reference.
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+)[^\]]*\]|\{\{\s*(?:source|citation|ref)[^}]*\}\}/gi;
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
@@ -93,7 +96,13 @@
       return t;
     }
     if (!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
-    return tok.replace(/(ing|edly|edly|ed|es|s)$/, function (m, suf, off, whole) {
+    // v5.173: blind -es stripping broke e-final medical words — arteries
+    // stemmed 'arteri', nerves 'nerv', muscles 'muscl', bones 'bon', so a
+    // singular query found nothing in plural library text (and reverse).
+    if (/ies$/.test(tok)) return tok.slice(0, -3) + 'y';
+    if (/(?:s|x|z|ch|sh)es$/.test(tok)) return tok.slice(0, -2);
+    if (/ss$/.test(tok)) return tok; // 'class' is not a plural of 'clas'
+    return tok.replace(/(ing|edly|ed|s)$/, function (m, suf, off, whole) {
       return whole.length - suf.length >= 3 ? '' : m;
     });
   }
@@ -341,6 +350,10 @@
       var t = formatTime(loc.startSec) + (loc.endSec != null ? '–' + formatTime(loc.endSec) : '');
       return (ar ? 'عند ' : 'at ') + t + (loc.timeEstimated ? (ar ? ' (تقريبي)' : ' (approx.)') : '');
     }
+    // v5.173: a section/chapter locator rendered 'position unspecified'
+    // even though the source named the section — a real locator was lost.
+    if (trim(loc.section)) return ar ? 'قسم ' + trim(loc.section) : 'section ' + trim(loc.section);
+    if (loc.chapter != null && trim(loc.chapter) !== '') return ar ? 'فصل ' + trim(loc.chapter) : 'chapter ' + trim(loc.chapter);
     if (loc.unitIndex != null) return ar ? 'موضع ' + (loc.unitIndex + 1) : 'section ' + (loc.unitIndex + 1);
     return ar ? 'موضع غير محدد' : 'position unspecified';
   }
@@ -1872,6 +1885,14 @@
    *   slide is flagged instead of silently shrinking text.
    * - Overlong title / bullet lines and images without alt text. */
   function parseHexColor(v) {
+    // v5.173: CSS rgb()/rgba() colours (common in imported decks) parsed
+    // as invalid, so the contrast gate reported invalid_color instead of
+    // judging a real low-contrast slide.
+    var rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.exec(trim(v));
+    if (rgb) {
+      var parts = [rgb[1], rgb[2], rgb[3]].map(Number);
+      return parts.every(function (n) { return n <= 255; }) ? parts.map(function (n) { return n / 255; }) : null;
+    }
     var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(trim(v));
     if (!m) return null;
     var h = m[1];

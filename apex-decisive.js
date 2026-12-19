@@ -1,4 +1,4 @@
-/* APEX 27 v5.172 — decisive deepening of existing units.
+/* APEX 27 v5.173 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.172';
+  var VERSION = '5.173';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -341,17 +341,27 @@
   function undoError(errors, id) { return arr(errors).filter(function (e) { return e.id !== id; }); }
 
   /* 3) Curriculum/system map inside Library/Knowledge Map. */
+  // v5.173: the natural plural/definite forms matched NOTHING — «الكلى
+  // والشرايين والأوردة والعضلات والعظام والمفاصل والأعصاب والرئتين والغدد»
+  // returned [] and 'arteries/glands' missed too, so curriculum topics
+  // written normally were filed 'unclassified'. Match on Arabic-folded
+  // text (hamza/ta/ya) with plural stems included.
   var SYSTEM_TAGS = [
-    ['cardiovascular', /قلب|أوعية|شريان|وريد|cardio|heart|artery|vein/i],
-    ['respiratory', /رئة|تنفس|قصبة|lung|respir|bronch/i],
-    ['nervous', /عصب|دماغ|نخاع|neuro|nerve|brain/i],
-    ['musculoskeletal', /عضلة|عظم|مفصل|muscle|bone|joint|msk/i],
-    ['digestive', /هضم|كبد|أمعاء|digest|liver|gut/i],
-    ['renal', /كلية|بولي|renal|kidney/i],
-    ['endocrine', /هرمون|غدة|endocrine|hormone/i],
-    ['immune', /مناعة|immune|inflamm/i]
+    ['cardiovascular', /قلب|اوعيه|شريان|شرايين|وريد|اورده|cardio|heart|arter|vein/i],
+    ['respiratory', /ريه|ريتين|ريات|تنفس|قصبه|lung|respir|bronch/i],
+    ['nervous', /عصب|اعصاب|دماغ|نخاع|neuro|nerve|brain/i],
+    ['musculoskeletal', /عضل|عظم|عظام|مفصل|مفاصل|muscle|bone|joint|msk/i],
+    ['digestive', /هضم|كبد|امعاء|معده|digest|liver|gut|gastr/i],
+    ['renal', /كلي|بولي|renal|kidney|nephr/i],
+    ['endocrine', /هرمون|غده|غدد|endocrine|hormone|gland/i],
+    ['immune', /مناع|التهاب|immune|inflamm/i]
   ];
-  function systemTags(text) { return SYSTEM_TAGS.filter(function (x) { return x[1].test(str(text)); }).map(function (x) { return x[0]; }); }
+  function systemTags(text) {
+    var folded = str(text).replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
+    return SYSTEM_TAGS.filter(function (x) { return x[1].test(folded); }).map(function (x) { return x[0]; });
+  }
   function buildCurriculumMap(input) {
     input = isObj(input) ? input : {};
     // v5.170 perf: every topic re-scanned all cards/questions/proposals
@@ -470,9 +480,21 @@
     // v5.172: a clock time (12:30) became values [12,30], a range (5-10)
     // became [5,-10] and flipped the trend, thousands commas (1,200)
     // split into [1,200], and a DMY date (19-12-2026) became three values.
+    // v5.173: BP pairs (120/80 130/85…) became a 6-value series with an
+    // invented trend; mean±SD (10 ± 2) counted the SD as a data point;
+    // p-values (p<0.05) and slash dates (19/12/2026) polluted the series;
+    // fractions (1/2 3/4) split into [1,2,3,4]. BP/date/p/SD are not
+    // series values; a small fraction is one value.
     var scan = text.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g, ' ')
       .replace(/\b\d{1,2}-\d{1,2}-\d{4}\b/g, ' ')
+      .replace(/\b\d{1,2}\/(?:\d{1,2}\/)?\d{4}\b/g, ' ')
       .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+      .replace(/\bp\s*[<>=≤≥]\s*\d+(?:\.\d+)?/gi, ' ')
+      .replace(/±\s*\d+(?:\.\d+)?/g, ' ')
+      .replace(/\b\d{2,3}\s*\/\s*\d{2,3}\b/g, ' ')
+      .replace(/\b(\d+)\s*\/\s*(\d+)\b/g, function (m, a, b) {
+        return Number(b) > 0 && Number(a) < 100 && Number(b) < 100 ? String(Number(a) / Number(b)) : ' ';
+      })
       .replace(/(\d),(?=\d{3}\b)/g, '$1')
       .replace(/(\d)[-\u2013\u2014]\s*(?=\d)/g, '$1 ')
       .replace(/(\d)\s+[-\u2013\u2014]\s+(?=\d)/g, '$1 '); // but '-5 -2' keeps its negatives
