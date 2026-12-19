@@ -13396,6 +13396,8 @@ async function render(root, { params }) {
           else { await AI.callModel({ provider: prov, apiKey: AI.getKey(prov), model: AI.getModel(prov), prompt: 'Reply with exactly: OK', maxTokens: 10 }); status.textContent = getLang() === 'ar' ? '✔ المفتاح يعمل' : '✔ Key works'; }
         } catch (e) { status.textContent = wbAiError(e).message; }
       } }, getLang() === 'ar' ? 'اختبر المفتاح' : 'Test key'))));
+      body.append(h('p', { class: 'small muted' }, getLang() === 'ar' ? 'مفتاحك محفوظ على جهازك فقط، ويُرسل فقط إلى Google داخل طلباتك المباشرة — لا يوجد خادم للتطبيق ولا تُرفع المفاتيح لأي مكان آخر.' : 'Your key stays on this device and is sent only to Google inside your own direct requests — the app has no server and keys are never uploaded anywhere else.')); // v5.142 key policy
+
     paintSrc();
     // reference anatomy lessons (built-in quality demos, schema v2)
     if (window.ApexAnatomy && window.ApexAnatomy.REFERENCE_LESSONS) {
@@ -16999,6 +17001,13 @@ function h(tag, attrs, ...children) {
       else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
       else if (k === 'value') el.value = v;
       else if (k === 'checked' || k === 'selected' || k === 'disabled') el[k] = !!v;
+      else if ((k === 'href' || k === 'src') && typeof v === 'string') {
+        // v5.142 link guard: only safe protocols reach the DOM (untrusted text
+        // from AI/imports/social must never become a javascript:/data: link).
+        const u = v.trim();
+        if (/^(https?:|blob:|mailto:|tel:|#|\/|\.\/|assets\/|media\/|data:image\/|data:audio\/|data:video\/)/i.test(u) || !/^[a-z][a-z0-9+.-]*:/i.test(u)) el.setAttribute(k, v);
+        else { el.setAttribute(k, '#blocked'); el.setAttribute('data-blocked-link', '1'); }
+      }
       else el.setAttribute(k, v === true ? '' : v);
     }
   }
@@ -18348,13 +18357,25 @@ async function geminiCallOnce({ key, model, parts, system, signal, maxOut = 8192
   const onCallerAbort = () => ctl.abort(); if (signal) { if (signal.aborted) ctl.abort(); else signal.addEventListener('abort', onCallerAbort, { once: true }); }
   let res;
   try {
-    res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-      method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': String(key).replace(/[^\x21-\x7E]/g, '') },
+    const doFetch = (k) => fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': String(k).replace(/[^\x21-\x7E]/g, '') },
       body: JSON.stringify({ ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}), contents: [{ role: 'user', parts }], generationConfig: { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: maxOut, ...(thinking ? { thinkingConfig: thinking } : {}) } })
     });
+    // v5.142: every Gemini call goes through the unified gemFetch layer (key
+    // classification, cooldowns, rotation). The direct fetch above is only the
+    // per-key request factory; gemFetch owns retry/cooldown policy.
+    if (typeof gemFetch === 'function') {
+      try { res = await gemFetch(key, doFetch, { signal: ctl.signal, rounds: 1 }); }
+      catch (e) {
+        if (e && e.name === 'AbortError') throw e;
+        const st = { dead: 401, auth: 401, daily: 429, rate: 429, model: 404, bad: 400, net: 0, retry: 503 }[e && e.code] ?? 0;
+        throw new HttpError(st, String((e && e.message) || 'Gemini request failed').slice(0, 300));
+      }
+    } else { res = await doFetch(key); }
   } catch (e) {
     clearTimeout(timer); if (signal) signal.removeEventListener('abort', onCallerAbort);
     if (signal && signal.aborted) throw e;                       // the user paused or cancelled
+    if (e instanceof HttpError) throw e;
     throw new HttpError(0, ctl.signal.aborted ? 'request timed out' : 'network error');
   }
   if (!res.ok) { let m = ''; try { m = (await res.json()).error.message; } catch (e) { /* ignore */ } throw new HttpError(res.status, String(m).slice(0, 300)); }

@@ -1,5 +1,5 @@
 /* APEX 27 service worker: offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.141';  // bump this on every release; old caches are deleted on activate
+const CACHE = 'apex-27-v5.142';  // bump this on every release; old caches are deleted on activate
 const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './whiteboard.js', './apex-quality.js', './apex-design.css', './wb-anatomy.js', './apex-bridge.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(FILES.map((f) => c.add(f)))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('apex-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

@@ -80,6 +80,8 @@
     if (!s) return { ok: false, reason: 'رابط وسائط فارغ' };
     if (/[\s<>"'\\]/.test(s) || /[\u0000-\u001f\u007f]/.test(s)) return { ok: false, reason: 'رابط يحتوي أحرفًا غير صالحة' };
     if (s.slice(0, 2) === '//') return { ok: false, reason: 'رابط بلا بروتوكول مرفوض' };
+    if (/(^|\/)\.\.(\/|$)/.test(s)) return { ok: false, reason: 'مسار وسائط يحتوي .. مرفوض' }; // v5.142
+    if (s.charAt(0) === '#') return { ok: false, reason: 'رابط وسائط بلا ملف' }; // v5.142
     var base;
     try { base = new URL(baseHref || 'https://farissvip000-a11y.github.io/Test/'); }
     catch (e) { base = new URL('https://farissvip000-a11y.github.io/Test/'); }
@@ -421,6 +423,76 @@
     return snap;
   }
 
+
+  /* ---- v5.142 hardening (deputy round-3 Phase B): task router + gates ---- */
+  var TASK_STATES = ['queued', 'analyzing', 'delegated', 'awaiting_approval', 'executing', 'completed', 'failed', 'cancelled', 'offline_unavailable'];
+  var TASK_TRANSITIONS = {
+    queued: ['analyzing', 'cancelled', 'offline_unavailable'],
+    analyzing: ['delegated', 'awaiting_approval', 'executing', 'failed', 'cancelled'],
+    delegated: ['executing', 'awaiting_approval', 'failed', 'cancelled', 'offline_unavailable'],
+    awaiting_approval: ['executing', 'cancelled'],
+    executing: ['completed', 'failed', 'cancelled'],
+    offline_unavailable: ['queued', 'cancelled'],
+    completed: [], failed: ['queued'], cancelled: []
+  };
+  function canTaskTransition(from, to) {
+    return TASK_STATES.indexOf(to) >= 0 && (TASK_TRANSITIONS[from] || []).indexOf(to) >= 0;
+  }
+  function createTaskRecord(id, type, text, now) {
+    return { id: String(id || uid()), type: String(type || 'question'), text: clip(text || '', 500),
+      state: 'queued', createdAt: now || Date.now(), updatedAt: now || Date.now(), history: [{ s: 'queued', at: now || Date.now() }] };
+  }
+  function transitionTask(task, to, now) {
+    if (!task || !canTaskTransition(task.state, to)) return { ok: false, reason: 'انتقال حالة غير صالح: ' + (task && task.state) + ' → ' + to };
+    task.state = to; task.updatedAt = now || Date.now(); task.history.push({ s: to, at: task.updatedAt });
+    return { ok: true, task: task };
+  }
+  /* Sensitive operations always need explicit approval (never silent). */
+  var SENSITIVE_OPS = { delete_card_set: 1, replace_plan: 1, set_plan: 1, change_settings: 1,
+    send_external: 1, social_publish: 1, create_exam: 1, modify_exam: 1, import_data: 1, read_file_text: 1 };
+  function requiresApproval(op) { return !!SENSITIVE_OPS[String(op || '')]; }
+  /* Link protocol allowlist for anything rendered as a link/media src. */
+  function safeLinkUrl(url) {
+    var u = String(url == null ? '' : url).trim();
+    if (!u) return { ok: false, reason: 'رابط فارغ' };
+    if (/[\s<>"']/.test(u)) return { ok: false, reason: 'رابط يحتوي رموزًا غير آمنة' };
+    if (/^(javascript|vbscript|file|data):/i.test(u) && !/^data:(image|audio|video)\//i.test(u)) return { ok: false, reason: 'بروتوكول رابط محظور' };
+    if (/^\/\//.test(u)) return { ok: false, reason: 'رابط بلا بروتوكول صريح' };
+    if (/^[a-z][a-z0-9+.-]*:/i.test(u) && !/^(https?|blob|mailto|tel|data):/i.test(u)) return { ok: false, reason: 'بروتوكول غير مسموح' };
+    if (/^blob:/i.test(u) && !/^blob:https?:\/\//i.test(u)) return { ok: false, reason: 'رابط blob غير صالح' };
+    if (/^https?:\/\/[^/?#]*@/i.test(u)) return { ok: false, reason: 'رابط يحتوي بيانات دخول' };
+    return { ok: true, url: u };
+  }
+  /* Gemini output is untrusted data: size-capped, schema-checked, never executed. */
+  var GEMINI_OUTPUT_MAX = 200000;
+  function validateGeminiOutput(text, want) {
+    var t = String(text == null ? '' : text);
+    if (!t.trim()) return { ok: false, reason: 'رد جيمني فارغ' };
+    if (t.length > GEMINI_OUTPUT_MAX) return { ok: false, reason: 'رد جيمني أكبر من الحد الآمن (' + GEMINI_OUTPUT_MAX + ' حرف)' };
+    if (/<\s*(script|iframe|object|embed|form)\b/i.test(t)) return { ok: false, reason: 'رد جيمني يحتوي محتوى قابلًا للتنفيذ — رُفض' };
+    if (want === 'cards' || want === 'exam' || want === 'questions') {
+      var obj = salvageJson(t);
+      if (!obj) return { ok: false, reason: 'رد جيمني ليس JSON صالحًا لهذا النوع' };
+      var p = taskResultToProposal(want === 'questions' ? 'exam' : want, obj, 'من جيمني');
+      return p && p.ok ? { ok: true, proposal: p } : { ok: false, reason: (p && p.reason) || 'محتوى جيمني لم يجتز التحقق' };
+    }
+    return { ok: true, text: stripHtml(t) }; /* plain-text explanations only: tags never survive */
+  }
+  /* Double-tap / in-flight dedupe guard. */
+  function makeDedupeGuard() {
+    var busy = {};
+    return {
+      run: function (key, fn) {
+        if (busy[key]) return Promise.resolve({ deduped: true });
+        busy[key] = 1;
+        var done = function () { delete busy[key]; };
+        try { var r = fn(); if (r && r.then) return r.then(function (v) { done(); return v; }, function (e) { done(); throw e; }); done(); return Promise.resolve(r); }
+        catch (e) { done(); return Promise.reject(e); }
+      },
+      isBusy: function (key) { return !!busy[key]; }
+    };
+  }
+
   var Pure = { uid: uid, stripHtml: stripHtml, clip: clip, ymdOf: ymdOf, extractEnvelope: extractEnvelope,
     validateEnvelope: validateEnvelope, validateProposal: validateProposal, waPlan: waPlan,
     buildEnvelope: buildEnvelope, envelopeToWhatsAppText: envelopeToWhatsAppText, shapeSnapshot: shapeSnapshot,
@@ -430,7 +502,10 @@
     validateReadRequest: validateReadRequest, shapeReadResult: shapeReadResult, shapeCtx: shapeCtx,
     chunkText: chunkText, fmtMB: fmtMB, estimateUpload: estimateUpload, encodeWav16k: encodeWav16k,
     validateMediaUrl: validateMediaUrl, validateMediaList: validateMediaList, fmtDuration: fmtDuration,
-    describeReplyFormat: describeReplyFormat, MEDIA_KINDS: MEDIA_KINDS };
+    describeReplyFormat: describeReplyFormat, MEDIA_KINDS: MEDIA_KINDS,
+    TASK_STATES: TASK_STATES, canTaskTransition: canTaskTransition, createTaskRecord: createTaskRecord,
+    transitionTask: transitionTask, requiresApproval: requiresApproval, safeLinkUrl: safeLinkUrl,
+    validateGeminiOutput: validateGeminiOutput, makeDedupeGuard: makeDedupeGuard, GEMINI_OUTPUT_MAX: GEMINI_OUTPUT_MAX };
   if (typeof module !== 'undefined' && module.exports) { module.exports = Pure; return; }
 
   /* ================= browser layer ================= */
@@ -682,6 +757,16 @@
 
   /* ---- proposal application (single transaction per proposal) ---- */
   function applyProposal(validated) {
+    /* v5.142 approval gate: plan changes need an explicit second confirmation */
+    try {
+      var _p = arguments[0];
+      if (_p && _p.type === 'set_plan' && !arguments[1]) {
+        var _v = validateProposal(_p);
+        var _n = _v && _v.ok ? _v.data.days.reduce(function (a, d) { return a + d.blocks.length; }, 0) : 0;
+        if (!window.confirm('تطبيق الخطة سيضيف ' + _n + ' بلوك مذاكرة إلى خطتك الحالية دون حذف القديم. متابعة؟')) return Promise.resolve({ ok: false, reason: 'ألغيت التطبيق' });
+      }
+    } catch (e) { /* gate must not break apply */ }
+
     return appDb().then(function (db) {
       var now = Date.now();
       if (validated.type === 'create_cards') {
@@ -2305,12 +2390,34 @@
     micBtn.onclick = function () { toggleComposerMic(micBtn); };
     row.append(micBtn, ui.input, sendBtn, localBtn, directBtn, voiceBtn);
 
-    sheet.append(head, ui.setBox, ui.body, importRow, chipsRow, row);
+    ui.offBar = el('div', 'zb-offbar', 'أنت غير متصل — المهام المحلية تعمل، وطلبات الذكاء الاصطناعي بانتظار الاتصال');
+    ui.offBar.style.display = 'none';
+    sheet.append(head, ui.offBar, ui.setBox, ui.body, importRow, chipsRow, row);
     ui.panel.append(sheet);
     ui.panel.addEventListener('click', function (e) { if (e.target === ui.panel) closePanel(); });
     document.body.append(ui.panel);
     window.addEventListener('online', function () { flushOutbox(); renderMessages(); processJobs(); });
-    window.addEventListener('offline', function () { renderMessages(); });
+    window.addEventListener('offline', function () { paintOffline(); renderMessages(); });
+    function paintOffline() { try { if (ui.offBar) ui.offBar.style.display = navigator.onLine ? 'none' : ''; } catch (e) { /* noop */ } }
+    setInterval(paintOffline, 1000); paintOffline();
+  }
+
+  /* v5.142: task registry (states per deputy Phase B) + dedupe + approval gate */
+  var taskRegistry = {};
+  var dedupe = makeDedupeGuard();
+  function registerTask(env) {
+    try {
+      var t = createTaskRecord(env && env.id, 'zolai_request', env && env.text);
+      transitionTask(t, navigator.onLine ? 'analyzing' : 'offline_unavailable');
+      taskRegistry[t.id] = t; return t;
+    } catch (e) { return null; }
+  }
+  function completeTaskFor(replyEnv) {
+    try {
+      var t = replyEnv && replyEnv.replyTo && taskRegistry[replyEnv.replyTo];
+      if (t && canTaskTransition(t.state, 'completed')) transitionTask(t, 'completed');
+      else if (t && t.state === 'offline_unavailable') { transitionTask(t, 'queued'); transitionTask(t, 'analyzing'); transitionTask(t, 'completed'); }
+    } catch (e) { /* noop */ }
   }
 
   function init() {
@@ -2324,7 +2431,8 @@
       describeReplyFormat: describeReplyFormat, renderMessages: renderMessages,
       buildCtx: buildCtx, runReadTools: runReadTools, transcribeRecordingById: transcribeRecordingById,
       translateText: translateText, summarizeFile: summarizeFile,
-      createJob: createJob, processJobs: processJobs, cancelJob: cancelJob, extractFileText: extractFileText, renderJobs: renderJobs,
+      createJob: createJob, processJobs: processJobs, cancelJob: cancelJob, extractFileText: extractFileText,
+      tasks: taskRegistry, registerTask: registerTask, dedupe: dedupe, renderJobs: renderJobs,
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
         engine: function () { return voice.engine; }, pollMailbox: pollMailbox, _voice: voice, _recorder: recorder } };
     window.APEXBridge = window.ApexBridge;
