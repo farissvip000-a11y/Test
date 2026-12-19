@@ -137,12 +137,12 @@ test('silent errors fixed: video/social loaders reject, retry, toast', () => {
 });
 
 test('version 5.163 wiring + changed modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.169');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.169'/);
+  assert.equal(D.VERSION, '5.170');
+  assert.match(sw, /const CACHE = 'apex-27-v5.170'/);
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality'])
-    assert.ok(idx.includes(m + '.js?v=5.169'), m);
+    assert.ok(idx.includes(m + '.js?v=5.170'), m);
   assert.ok(idx.includes('wb-anatomy.js?v=5.164')); // unchanged in v5.165
   assert.ok(idx.includes('apex-design.css?v=5.163'));
-  assert.ok(idx.includes("const APP_VERSION = '5.169'"));
+  assert.ok(idx.includes("const APP_VERSION = '5.170'"));
   assert.ok(idx.includes('audio-lecture.js?v=5.162')); // unchanged module keeps cache
 });

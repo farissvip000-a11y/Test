@@ -1,4 +1,4 @@
-/* APEX 27 v5.169 — decisive deepening of existing units.
+/* APEX 27 v5.170 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.169';
+  var VERSION = '5.170';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -76,6 +76,18 @@
     var fresh = cards.filter(function (c) { return !c.suspended && !buried(c) && c.state === 'new'; });
     var examWeak = arr(input.examWeak).filter(isObj);
     var weak = arr(input.weakTopics).filter(function (t) { return t && t.learningLoop && t.learningLoop.retest; });
+    // v5.170: duplicate card ids (merged/imported decks) produced duplicate
+    // session items with the same id — counts inflated and one completion
+    // ticked both. Dedupe each source by its item identity, first wins,
+    // before budget slicing so slots are not wasted on copies.
+    var dedupeBy = function (list, keyOf) {
+      var seen = new Set();
+      return list.filter(function (x) { var k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; });
+    };
+    due = dedupeBy(due, function (c) { return typeof c.id + ':' + String(c.id); });
+    fresh = dedupeBy(fresh, function (c) { return typeof c.id + ':' + String(c.id); });
+    examWeak = dedupeBy(examWeak, function (w) { return typeof w.qid + ':' + String(w.qid); });
+    weak = dedupeBy(weak, function (t) { return String(t.learningLoop.learningId); });
     var budget = { due: Math.round(minutes * 0.55), retest: Math.round(minutes * 0.3), fresh: 0 };
     budget.fresh = Math.max(0, minutes - budget.due - budget.retest);
     var items = [];
@@ -119,11 +131,13 @@
    * miss is labelled honestly as one miss, never as proven weakness. */
   function examWeakness(attempts, questions, opts) {
     opts = isObj(opts) ? opts : {};
-    var qById = {}; arr(questions).filter(isObj).forEach(function (q) { qById[q.id] = q; });
-    var byQ = {};
+    // v5.170: qid '__proto__' made byQ[qid] resolve to Object.prototype,
+    // so row.misses++ polluted every object in the app (misses:NaN).
+    var qById = Object.create(null); arr(questions).filter(isObj).forEach(function (q) { qById[q.id] = q; });
+    var byQ = Object.create(null);
     arr(attempts).filter(isObj).slice().sort(function (a, b) { return Number(a.ts || 0) - Number(b.ts || 0); })
       .forEach(function (at) {
-        var snap = {}; arr(at.snapshot).filter(isObj).forEach(function (q) { snap[q.id] = q; });
+        var snap = Object.create(null); arr(at.snapshot).filter(isObj).forEach(function (q) { snap[q.id] = q; });
         arr(at.detail).filter(isObj).forEach(function (d) {
           if (d.correct !== false || d.answer == null || d.answer === '') return;
           var qid = trim(d.qid); if (!qid) return;
@@ -168,7 +182,9 @@
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
-    if (LEGACY_CAUSES[c]) return LEGACY_CAUSES[c];
+    // v5.170: 'constructor'/'__proto__'/'toString' returned inherited
+    // members as the "cause" and causeAr vanished from the record.
+    if (Object.prototype.hasOwnProperty.call(LEGACY_CAUSES, c)) return LEGACY_CAUSES[c];
     for (var k in ERROR_CAUSE_AR) if (ERROR_CAUSE_AR[k] === c) return k;
     return 'knowledge';
   }
@@ -197,7 +213,9 @@
       questionId: trim(input.questionId || input.refId), topicId: trim(input.topicId),
       title: trim(input.title).slice(0, 240), cause: cause, causeAr: ERROR_CAUSE_AR[cause],
       confidence: conf.value, confidenceGrade: conf.grade,
-      correct: !!input.correct, at: Number(input.at) || Date.now(), citation: citationOf(input),
+      // v5.170: an imported ISO `at` was replaced by Date.now(), making an
+      // old error look brand new in ranking/calibration.
+      correct: !!input.correct, at: input.at != null && input.at !== '' && isFinite(timeMs(input.at)) ? timeMs(input.at) : Date.now(), citation: citationOf(input),
       docId: input.docId || null, page: input.page == null ? null : input.page,
       examTitle: trim(input.examTitle), cardId: input.cardId || null,
       priority: errorPriority(!!input.correct, conf.value),
@@ -271,7 +289,11 @@
     return arr(errors).filter(isObj).slice().sort(function (a, b) {
       var pa = a.priority === 'high-confidence-error' ? 0 : a.correct ? 2 : 1;
       var pb = b.priority === 'high-confidence-error' ? 0 : b.correct ? 2 : 1;
-      return pa - pb || Number(b.confidence || 0) - Number(a.confidence || 0) || Number(b.at || 0) - Number(a.at || 0);
+      // v5.170: junk confidence / ISO at made the comparator NaN, leaving
+      // order to sort implementation details.
+      var conf = function (e) { var c = Number(e.confidence); return isFinite(c) ? c : 0; };
+      var at = function (e) { var t = timeMs(e.at); return isFinite(t) ? t : 0; };
+      return pa - pb || conf(b) - conf(a) || at(b) - at(a);
     });
   }
   function calibration(errors) {
@@ -280,7 +302,14 @@
     // buckets all 0) while highConfidenceErrors still counted it. Clamp
     // finite values into 0..100 like normalizeConfidence; non-finite rows
     // stay unbucketed (no invented confidence).
-    var confOf = function (e) { var c = Number(e.confidence); return isFinite(c) ? clamp(c, 0, 100) : null; };
+    // v5.170: missing/null/''/boolean confidence coerced to 0/1 and was
+    // bucketed as a real low-confidence attempt (invented evidence).
+    // Only a finite number or numeric string counts.
+    var confOf = function (e) {
+      var v = e.confidence;
+      if (typeof v !== 'number' && !(typeof v === 'string' && v.trim() !== '')) return null;
+      var c = Number(v); return isFinite(c) ? clamp(c, 0, 100) : null;
+    };
     var buckets = [[0, 49], [50, 69], [70, 84], [85, 100]].map(function (r) {
       var inB = rows.filter(function (e) { var c = confOf(e); return c != null && c >= r[0] && c <= r[1]; });
       return { range: r[0] + '–' + r[1], n: inB.length,
@@ -290,7 +319,8 @@
       // v5.165: derive from confidence+correct too; rows without a
       // stored priority previously counted as zero high-confidence errors.
       highConfidenceErrors: rows.filter(function (e) {
-        return e.priority === 'high-confidence-error' || (!e.correct && Number(e.confidence) >= 80);
+        var c = confOf(e);
+        return e.priority === 'high-confidence-error' || (!e.correct && c != null && c >= 80);
       }).length,
       verdict: rows.length < 10 ? 'أدلة غير كافية للمعايرة' : 'معايرة تقديرية من محاولاتك المحلية فقط' };
   }
@@ -310,14 +340,58 @@
   function systemTags(text) { return SYSTEM_TAGS.filter(function (x) { return x[1].test(str(text)); }).map(function (x) { return x[0]; }); }
   function buildCurriculumMap(input) {
     input = isObj(input) ? input : {};
-    var subjects = {}; arr(input.subjects).forEach(function (s) { subjects[s.id] = s.name; });
+    // v5.170 perf: every topic re-scanned all cards/questions/proposals
+    // (500 topics x 20k cards ≈ 450ms, citationOf per pair). Index once
+    // by the exact match keys and merge buckets in original order; the
+    // related sets and their order are unchanged.
+    var subjects = new Map();
+    arr(input.subjects).filter(isObj).forEach(function (s) { subjects.set(s.id, s.name); });
+    var indexBy = function (list, keyOf) {
+      var m = new Map();
+      list.forEach(function (x, i) {
+        var k = keyOf(x);
+        if (k === undefined && keyOf.length > 1) return;
+        if (!m.has(k)) m.set(k, []);
+        m.get(k).push(i);
+      });
+      return m;
+    };
+    var cards = arr(input.cards), questions = arr(input.questions);
+    var proposals = arr(input.proposals).map(function (p) { return isObj(p && p.value) ? p.value : p; });
+    var cardByTopic = indexBy(cards, function (c) { return c && c.topicId; });
+    var cardByDoc = indexBy(cards, function (c) { return c && c.docId; });
+    var cardByCite = indexBy(cards, function (c) { var cit = citationOf(c); return cit ? cit.sourceId : undefined; });
+    var qByTopic = indexBy(questions, function (q) { return q && q.topicId; });
+    var qBySubject = indexBy(questions, function (q) { return q && q.subjectId; });
+    var qByDoc = indexBy(questions, function (q) { return q && q.sourceDocId; });
+    var anatomyByDoc = indexBy(proposals, function (p) {
+      return p && p.kind === 'anatomy' && p.citation ? p.citation.sourceId : undefined;
+    });
+    // Buckets are index-sorted; merge them in order, deduped, stopping at
+    // `limit` (concepts only ever expose the first 50 ids, so a giant
+    // undefined-subject bucket must not be materialised per topic).
+    var pick = function (list, buckets, limit) {
+      var bs = buckets.filter(function (b) { return b && b.length; });
+      var pos = bs.map(function () { return 0; }), out = [], last = -1;
+      while (out.length < limit) {
+        var best = Infinity, bi = -1;
+        for (var j = 0; j < bs.length; j++) {
+          if (pos[j] < bs[j].length && bs[j][pos[j]] < best) { best = bs[j][pos[j]]; bi = j; }
+        }
+        if (bi < 0) break;
+        pos[bi]++;
+        if (best !== last) { out.push(list[best]); last = best; }
+      }
+      return out;
+    };
     var concepts = arr(input.topics).filter(isObj).slice(0, 500).map(function (t) {
-      var relatedCards = arr(input.cards).filter(function (c) { return c.topicId === t.id || (t.docId && (c.docId === t.docId || (citationOf(c) && citationOf(c).sourceId === t.docId))); });
-      var relatedQs = arr(input.questions).filter(function (q) { return q.topicId === t.id || q.subjectId === t.subjectId || (t.docId && q.sourceDocId === t.docId); });
-      var anatomy = arr(input.proposals).map(function (p) { return isObj(p.value) ? p.value : p; })
-        .filter(function (p) { return p && p.kind === 'anatomy' && p.citation && p.citation.sourceId === t.docId; })
+      var relatedCards = pick(cards, [cardByTopic.get(t.id),
+        t.docId ? cardByDoc.get(t.docId) : null, t.docId ? cardByCite.get(t.docId) : null], 50);
+      var relatedQs = pick(questions, [qByTopic.get(t.id), qBySubject.get(t.subjectId),
+        t.docId ? qByDoc.get(t.docId) : null], 50);
+      var anatomy = (t.docId ? pick(proposals, [anatomyByDoc.get(t.docId)], Infinity) : [])
         .map(function (p) { return p.payload && p.payload.structureId; }).filter(Boolean);
-      return { id: t.id, name: t.name, subject: subjects[t.subjectId] || t.subjectName || '', systems: systemTags([t.name, subjects[t.subjectId]].join(' ')),
+      return { id: t.id, name: t.name, subject: subjects.get(t.subjectId) || t.subjectName || '', systems: systemTags([t.name, subjects.get(t.subjectId)].join(' ')),
         prerequisites: arr(t.prerequisites).slice(0, 12), sourceIds: arr(t.docs).concat(t.docId ? [t.docId] : []).filter(Boolean),
         cardIds: relatedCards.map(function (c) { return c.id; }).slice(0, 50),
         questionIds: relatedQs.map(function (q) { return q.id; }).slice(0, 50), anatomyStructureIds: anatomy,
@@ -372,7 +446,10 @@
   }
   function dataLab(input) {
     input = isObj(input) ? input : {};
-    var text = trim(input.text);
+    // v5.170: Arabic-Indic digits («١٢٠») matched no number pattern, so a
+    // lab value typed in Arabic read as "insufficient data".
+    var text = trim(input.text).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
     var nums = (text.match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 100);
     var unit = (text.match(/\b(mmHg|mg\/dL|mmol\/L|g\/dL|bpm|%|ml|mL|L|kg|cm|mm)\b/) || [])[1] || trim(input.unit);
     var trend = nums.length < 2 ? 'insufficient' : nums[nums.length - 1] > nums[0] ? 'increasing' : nums[nums.length - 1] < nums[0] ? 'decreasing' : 'flat';
@@ -404,9 +481,14 @@
     var own = Object.prototype.hasOwnProperty.call(next, id);
     var cur = own && isObj(next[id]) ? next[id] : { intervalDays: 0, reps: 0 };
     var mult = grade === 'again' ? 0 : grade === 'hard' ? 1.2 : grade === 'easy' ? 2.5 : 1.8;
-    cur.intervalDays = grade === 'again' ? 0 : Math.max(1, Math.round((cur.intervalDays || 1) * mult));
-    cur.due = (Number(now) || Date.now()) + cur.intervalDays * 86400000;
-    cur.reps = Number(cur.reps || 0) + 1; cur.lastGrade = grade;
+    // v5.170: junk intervalDays/reps ('banana'/'x') became NaN interval,
+    // NaN due and NaN reps — the spotter item vanished from due sorting.
+    var prevInterval = Number(cur.intervalDays);
+    cur.intervalDays = grade === 'again' ? 0
+      : Math.max(1, Math.round((isFinite(prevInterval) && prevInterval > 0 ? prevInterval : 1) * mult));
+    cur.due = (now != null && now !== '' && isFinite(timeMs(now)) ? timeMs(now) : Date.now()) + cur.intervalDays * 86400000;
+    var prevReps = Number(cur.reps);
+    cur.reps = (isFinite(prevReps) && prevReps > 0 ? Math.floor(prevReps) : 0) + 1; cur.lastGrade = grade;
     // v5.168: id '__proto__' assigned the prototype and vanished from keys
     // (spotter progress silently lost); define it as plain data.
     Object.defineProperty(next, id, { value: cur, enumerable: true, writable: true, configurable: true });
@@ -425,7 +507,10 @@
     part = isObj(part) ? part : {};
     var nameAr = trim(part.ar || part.labelAr), nameEn = trim(part.en || part.labelEn);
     var parent = isObj(part.parent) ? part.parent : (arr(part.chain)[0] || null);
-    var sys = ANATOMY_SYSTEMS[trim(part.system || part.cat || part.layer)] || null;
+    // v5.170: system '__proto__' resolved to Object.prototype and the card
+    // explained the part as being in the "undefined system".
+    var sysKey = trim(part.system || part.cat || part.layer);
+    var sys = Object.prototype.hasOwnProperty.call(ANATOMY_SYSTEMS, sysKey) ? ANATOMY_SYSTEMS[sysKey] : null;
     var cls = arr(part.classes).filter(isObj)[0] || null;
     var ar = [], en = [];
     if (nameAr) ar.push(nameAr + (nameEn ? ' (' + nameEn + ')' : ''));

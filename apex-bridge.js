@@ -275,16 +275,23 @@
     return chunks;
   }
   function fmtMB(bytes) {
-    var mb = (Number(bytes) || 0) / (1024 * 1024);
+    // v5.170: Infinity rendered 'InfinityMB' and a negative size '-4.8MB'
+    // in upload estimates.
+    var n = Number(bytes);
+    var mb = (isFinite(n) && n > 0 ? n : 0) / (1024 * 1024);
     return (mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10) + 'MB';
   }
   function estimateUpload(kind, originalBytes, textBytes, durationSec) {
+    // v5.170: negative/Infinity sizes or durations produced negative or
+    // Infinity upload estimates shown to Fariss before sending.
+    var pos = function (v) { var n = Number(v); return isFinite(n) && n > 0 ? n : 0; };
+    originalBytes = pos(originalBytes); textBytes = pos(textBytes); durationSec = pos(durationSec);
     if (kind === 'text') return Math.min(originalBytes || textBytes, textBytes || 0);
     if (kind === 'audio') {
-      var wav = Math.round((durationSec || 0) * 32000); // 16kHz mono 16-bit = 32KB/s
+      var wav = Math.round(durationSec * 32000); // 16kHz mono 16-bit = 32KB/s
       return originalBytes ? Math.min(originalBytes, wav || originalBytes) : wav;
     }
-    return originalBytes || 0;
+    return originalBytes;
   }
   function encodeWav16k(samples) {
     var n = samples.length;
@@ -615,7 +622,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.169',
+    version: '5.170',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3438,7 +3445,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.169', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.170', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

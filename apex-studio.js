@@ -273,7 +273,13 @@
     // were bypassing it and losing page/slide positions.
     var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function (u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
     var source = preNorm ? input : normalizeSource(input, opts);
-    var maxChars = Math.max(120, Math.min(8000, Math.round(Number(opts.maxChars)) || 900));
+    // v5.170: an explicit small cap (maxChars:50) was overridden by a 120
+    // floor, handing callers chunks more than twice the size they asked
+    // for (same class as the v5.169 cited-excerpt cap). Respect an
+    // explicit finite cap down to 20; default 900, safety ceiling 8000.
+    var askedChars = Number(opts.maxChars);
+    var maxChars = isFinite(askedChars) && askedChars > 0
+      ? Math.max(20, Math.min(8000, Math.round(askedChars))) : 900;
     var chunks = [];
     (source.units || []).forEach(function (unit) {
       splitUnitText(unit.text, maxChars).forEach(function (piece) {
@@ -1337,7 +1343,10 @@
       var labelSamples = isObj(samples[label]) ? samples[label] : {};
       BENCHMARK_TASKS.forEach(function (task) {
         var s = labelScores[task.id];
-        if (!isObj(s) || BENCHMARK_CRITERIA.some(function (c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; return; }
+        // v5.170: enoughSamples stayed true for a run with no scores at
+        // all (the sample check only ran on complete tasks) — a dishonest
+        // readiness signal next to the inconclusive verdict.
+        if (!isObj(s) || BENCHMARK_CRITERIA.some(function (c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; enough[label] = false; return; }
         if ((labelSamples[task.id] || 0) < task.minSamples) enough[label] = false;
         var weighted = 0;
         BENCHMARK_CRITERIA.forEach(function (c) { weighted += s[c.id] * c.weight / 100; });

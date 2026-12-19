@@ -243,6 +243,7 @@
   }
   function partName(i) { return 'part-' + String(i).padStart(4, '0') + '.bin'; }
   function fileManifest(o) {
+    o = o && typeof o === 'object' ? o : {}; // v5.170: null threw TypeError
     var sha = String(o.sha256 || '').toLowerCase();
     var id = 'file_' + sha.slice(0, 16);
     var dir = 'refs/' + sha.slice(0, 16);
@@ -594,7 +595,7 @@
   }
 
   return {
-    version: '5.169',
+    version: '5.170',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

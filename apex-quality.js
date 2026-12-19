@@ -236,7 +236,9 @@
       else {
         if (optsArr.length < 2) err('too_few_options', 'Multiple-choice question needs at least 2 options.');
         if (optsArr.some(function (o) { return !o; })) err('empty_option', 'Every option must be non-empty.');
-        var seen = {};
+        // v5.170: plain {} made option 'constructor' a false duplicate
+        // (inherited member) and repair dropped it as a twin.
+        var seen = Object.create(null);
         optsArr.forEach(function (o) { var k = o.toLowerCase(); if (seen[k]) err('duplicate_option', 'Options must be distinct: "' + o + '" repeats.'); seen[k] = true; });
         var ai = answerIndex(q);
         if (Array.isArray(ai)) {
@@ -284,7 +286,7 @@
     if (out.type === 'mcq' && Array.isArray(q.options)) {
       var ai = answerIndex(q);
       if (Array.isArray(ai) && ai.length === 1) ai = Number(ai[0]);
-      var kept = [], alias = {}, seenOpt = {};
+      var kept = [], alias = {}, seenOpt = Object.create(null); // v5.170: 'constructor' option
       q.options.forEach(function (o, i) {
         var s = String(o == null ? '' : o).trim();
         if (!s) { repairs.push('dropped empty option ' + (i + 1)); return; }
@@ -353,7 +355,11 @@
     if (type === 'mcq') {
       var ai = answerIndex(q); if (Array.isArray(ai)) ai = ai.length === 1 ? intIndex(ai[0]) : null;
       var given = intIndex(answer);
-      var ok = ai != null && given != null && given === ai;
+      // v5.170: correct:99 with 2 options graded answer 99 correct (100%
+      // on a broken imported question); an index outside the options is
+      // not a choice on either side.
+      var nOpts = Array.isArray(q.options) ? q.options.length : 0;
+      var ok = ai != null && given != null && given === ai && ai >= 0 && (nOpts === 0 || ai < nOpts);
       return { correct: ok, points: ok ? 1 : 0, max: 1 };
     }
     if (type === 'tf') {
@@ -411,7 +417,7 @@
 
   function attemptItems(attempt) {
     // Normalise one attempt to [{qid, points(0..1), correct, topic}]
-    var snap = {};
+    var snap = Object.create(null); // v5.170: id '__proto__' set the prototype
     (attempt.snapshot || attempt.questions || []).forEach(function (q) { if (q && q.id != null) snap[q.id] = q; });
     var det = attempt.detail || attempt.items || null;
     if (Array.isArray(det)) {
@@ -442,7 +448,9 @@
       return { items: items, total: total, n: items.length };
     }).filter(function (a) { return a.n > 0; });
 
-    var byQ = {};
+    // v5.170: qid '__proto__'/'constructor' resolved to inherited members
+    // and itemAnalysis threw reading .push of undefined.
+    var byQ = Object.create(null);
     perAttempt.forEach(function (a, ai) {
       a.items.forEach(function (it) {
         var k = String(it.qid);
@@ -504,9 +512,22 @@
 
   var GRADE = { again: 1, hard: 2, good: 3, easy: 4 };
   function normGrade(g) {
-    if (typeof g === 'string') return GRADE[g.toLowerCase()] || null;
-    var n = Number(g);
-    return n >= 1 && n <= 4 ? Math.round(n) : null;
+    // v5.170: true/[]/[3] coerced to Again/Again/Good (Number(true)===1)
+    // and 2.5 silently rounded, while an Arabic-digit grade ('٣') threw.
+    // Only an integer 1..4 (number or digit string, Arabic folded) or a
+    // grade name counts — same rule as MCQ indices (v5.169).
+    if (typeof g === 'string') {
+      var t = g.trim().toLowerCase();
+      if (Object.prototype.hasOwnProperty.call(GRADE, t)) return GRADE[t];
+      var n = intIndex(t);
+      return n != null && n >= 1 && n <= 4 ? n : null;
+    }
+    return typeof g === 'number' && Number.isInteger(g) && g >= 1 && g <= 4 ? g : null;
+  }
+  function countOf(v) { // reps/lapses: finite non-negative integer or 0
+    if (typeof v !== 'number' && typeof v !== 'string') return 0;
+    var n = Number(v);
+    return isFinite(n) && n > 0 ? Math.floor(n) : 0;
   }
   var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
 
@@ -537,9 +558,13 @@
       Object.keys(existing).forEach(function (k) { c.fsrs[k] = existing[k]; }); // preserve every FSRS field (idempotent)
       c.fsrs.stability = existing.stability; c.fsrs.difficulty = existing.difficulty;
       c.fsrs.state = existing.state || c.state || 'review';
-      c.fsrs.reps = existing.reps != null ? existing.reps : (c.reps || 0);
-      c.fsrs.lapses = existing.lapses != null ? existing.lapses : (c.lapses || 0);
-      c.fsrs.lastReview = existing.lastReview || null;
+      // v5.170: reps 'x' survived migration and became 'x1' after one
+      // review; lapses 'banana' became NaN; an ISO lastReview made
+      // elapsedDays NaN and retrievability a fake 1.
+      c.fsrs.reps = countOf(existing.reps != null ? existing.reps : c.reps);
+      c.fsrs.lapses = countOf(existing.lapses != null ? existing.lapses : c.lapses);
+      var lr1 = timeMs(existing.lastReview != null ? existing.lastReview : c.lastReview);
+      c.fsrs.lastReview = isFinite(lr1) ? lr1 : null;
       return c;
     }
     var interval = Number(c.interval) || 0;
@@ -549,9 +574,10 @@
       stability: stability, difficulty: difficulty,
       // v5.165: a legacy card with interval/reps but no state is a review
       // card, not new — 'new' discarded its stability growth path.
-      state: c.state || (interval > 0 || (c.reps || 0) > 0 ? 'review' : 'new'),
-      reps: c.reps || 0, lapses: c.lapses || 0,
-      lastReview: c.lastReview || null, migratedAt: now, migratedFrom: 'sm2'
+      state: c.state || (interval > 0 || countOf(c.reps) > 0 ? 'review' : 'new'),
+      reps: countOf(c.reps), lapses: countOf(c.lapses),
+      lastReview: isFinite(timeMs(c.lastReview)) ? timeMs(c.lastReview) : null,
+      migratedAt: now, migratedFrom: 'sm2'
     };
     return c;
   }
@@ -793,7 +819,7 @@
     var retention = normRetention(opts && opts.desiredRetention);
     var g = normGrade(grade);
     if (!g) throw new Error('fsrsSchedule: grade must be 1..4 (Again/Hard/Good/Easy)');
-    now = now || Date.now();
+    now = isFinite(timeMs(now)) ? timeMs(now) : Date.now(); // v5.170: ISO now -> NaN due
     var c = migrateCardToFsrs(card || {}, now);
     var f = c.fsrs;
     var prevState = f.state || c.state || 'new';
@@ -807,7 +833,7 @@
     var dStep = { 1: 0.9, 2: 0.35, 3: -0.05, 4: -0.55 }[g];
     var D2 = clamp(Math.round((D + dStep + (5 - D) * 0.04) * 100) / 100, 1, 10);
 
-    var S2, state2, dueMs, lapses = f.lapses || 0;
+    var S2, state2, dueMs, lapses = countOf(f.lapses);
     var isNew = prevState === 'new' || S <= 0;
     if (isNew || prevState === 'learning' || prevState === 'relearning') {
       // Initial stability by grade; Again stays in learning (10 minutes).
@@ -841,7 +867,7 @@
     S2 = Math.round(clamp(S2, 0.1, 36500) * 1000) / 1000;
     var intervalDays = dueMs / DAY;
 
-    c.fsrs = { stability: S2, difficulty: D2, state: state2, reps: (f.reps || 0) + 1, lapses: lapses, lastReview: now, elapsedDays: Math.round(elapsed * 1000) / 1000, retrievability: Math.round(R * 1000) / 1000 };
+    c.fsrs = { stability: S2, difficulty: D2, state: state2, reps: countOf(f.reps) + 1, lapses: lapses, lastReview: now, elapsedDays: Math.round(elapsed * 1000) / 1000, retrievability: Math.round(R * 1000) / 1000 };
     // Mirror onto the legacy fields the existing queue/UI already reads.
     c.state = state2;
     // v5.166: mirror stability/difficulty too — imported cards carrying
@@ -960,7 +986,10 @@
 
   var PRIO = { high: 0, med: 1, medium: 1, low: 2 };
   function bumpPriority(p, overdueDays) {
-    var cur = PRIO[String(p || 'med').toLowerCase()];
+    // v5.170: priority 'constructor' resolved to the inherited function
+    // and carry-over wrote priority:undefined.
+    var pk = String(p || 'med').toLowerCase();
+    var cur = Object.prototype.hasOwnProperty.call(PRIO, pk) ? PRIO[pk] : null;
     if (cur == null) cur = 1;
     if (overdueDays >= 2 && cur > 0) cur -= 1;
     return ['high', 'med', 'low'][cur];

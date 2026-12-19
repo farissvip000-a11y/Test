@@ -93,8 +93,8 @@ test('bridge wiring: Issues + reference Contents, inert import, clear token, cop
   assert.doesNotMatch(deliverInner, /window\.open|wa\.me|https:\/\/github\.com/);
   assert.match(bridge, /panelVisible/);
   assert.doesNotMatch(bridge, /github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}/);
-  assert.match(index, /apex-zolai-transport\.js\?v=5\.169/);
-  assert.match(sw, /apex-27-v5\.169/);
+  assert.match(index, /apex-zolai-transport\.js\?v=5.170/);
+  assert.match(sw, /apex-27-v5.170/);
   assert.match(sw, /apex-zolai-transport\.js/);
 });
 
