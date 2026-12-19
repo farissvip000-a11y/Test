@@ -1,4 +1,5 @@
-/* APEX 27 v5.159 — decisive deepening of existing units.
+/* APEX 27 v5.160 — decisive deepening of existing units.
+ * v5.160: offline no-AI quiz from cards + exam errors.
  * v5.159: image occlusion from 3D snapshots + cloze from highlights.
  * v5.158: exam-load simulator (day-by-day FSRS projection, scenarios,
  * recommended new/day) + backlog relief (preview/apply/undo) in Today.
@@ -12,7 +13,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.159';
+  var VERSION = '5.160';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -655,6 +656,88 @@
     }) };
   }
 
+  /* 13) Offline quiz, no AI (v5.160, inside Exams). Questions come only
+   * from the student's own exam errors and cards; distractors are sibling
+   * card backs (same deck/tag preferred, similar length), seeded order. */
+  function cardStemAnswer(c) {
+    var f = isObj(c.fields) ? c.fields : {};
+    if (c.type === 'cloze') {
+      var text = plain(f.cloze || f.front);
+      var m = /\{\{c(\d+)::([^}:]+)(?:::([^}]*))?\}\}/.exec(str(f.cloze || f.front));
+      if (!m) return null;
+      var stem = plain(str(f.cloze || f.front).replace(/\{\{c\d+::[^}]+\}\}/g, ' ____ '));
+      return { stem: stem, answer: trim(m[2]), kind: 'cloze' };
+    }
+    if (c.occlusion || /<img/i.test(str(f.front))) return null;
+    var front = plain(f.front), back = plain(f.back);
+    if (front.length < 4 || back.length < 2 || back.length > 220) return null;
+    return { stem: front, answer: back, kind: 'card' };
+  }
+  function buildOfflineQuiz(input) {
+    input = isObj(input) ? input : {};
+    var count = Math.round(clamp(input.count || 10, 1, 50));
+    var seed = str(input.seed || 'apex-quiz');
+    var items = [];
+    arr(input.examWeak).filter(isObj).forEach(function (w) {
+      var q = isObj(w.question) ? w.question : null;
+      if (!q || !trim(q.text) || arr(q.options).length < 2) return;
+      items.push({ id: 'q-exam-' + w.qid, source: 'exam-error', stem: trim(q.text),
+        options: arr(q.options).map(trim), correctIndex: Number(q.correct) || 0,
+        explanation: trim(q.explanation), citation: citationOf(q),
+        label: w.provenWeak ? 'خطأ متكرر في امتحاناتك' : 'خطأ سابق في امتحاناتك' });
+    });
+    var pool = arr(input.cards).filter(isObj).map(function (c) {
+      var sa = cardStemAnswer(c);
+      return sa ? { card: c, stem: sa.stem, answer: sa.answer, kind: sa.kind } : null;
+    }).filter(Boolean);
+    var answers = pool.map(function (p) { return p.answer; });
+    seededOrder(pool.map(function (p) { return { id: p.card.id, p: p }; }), seed).forEach(function (row) {
+      var p = row.p;
+      var distractors = pool.filter(function (o) {
+        return o.card.id !== p.card.id && o.answer !== p.answer && o.answer.length <= 220;
+      }).map(function (o) {
+        var sameDeck = o.card.deckId && o.card.deckId === p.card.deckId ? 0 : 1;
+        var sharedTag = arr(o.card.tags).some(function (t) { return arr(p.card.tags).indexOf(t) >= 0; }) ? 0 : 1;
+        return { ans: o.answer, rank: sameDeck * 2 + sharedTag,
+          lenDiff: Math.abs(o.answer.length - p.answer.length), h: hash(seed + p.card.id + o.answer) };
+      }).sort(function (a, b) { return a.rank - b.rank || a.lenDiff - b.lenDiff || a.h.localeCompare(b.h); });
+      var picked = [], seen = {};
+      distractors.forEach(function (d) {
+        if (picked.length < 3 && !seen[d.ans]) { seen[d.ans] = 1; picked.push(d.ans); }
+      });
+      if (picked.length < 2) return; /* never invent distractors */
+      var options = seededOrder(picked.concat(p.answer).map(function (t, i) { return { id: t + '#' + i, t: t }; }), seed + p.card.id)
+        .map(function (o) { return o.t; });
+      items.push({ id: 'q-' + p.kind + '-' + p.card.id, source: p.kind, stem: p.stem,
+        options: options, correctIndex: options.indexOf(p.answer),
+        explanation: plain(p.card.fields && p.card.fields.extra), citation: citationOf(p.card),
+        label: p.kind === 'cloze' ? 'من بطاقة فراغاتك' : 'من بطاقاتك', cardId: p.card.id });
+    });
+    var seenStem = {}, unique = items.filter(function (x) {
+      var k = x.stem.slice(0, 120); if (seenStem[k]) return false; seenStem[k] = 1; return true;
+    });
+    var selected = unique.slice(0, count);
+    return { id: 'offline-quiz-' + hash(seed + selected.map(function (x) { return x.id; }).join(',')),
+      seed: seed, items: selected, total: selected.length, aiUsed: false, offline: true,
+      sources: { examErrors: selected.filter(function (x) { return x.source === 'exam-error'; }).length,
+        cards: selected.filter(function (x) { return x.source === 'card'; }).length,
+        cloze: selected.filter(function (x) { return x.source === 'cloze'; }).length },
+      emptyReason: selected.length ? '' : 'لا أسئلة كافية بعد: تحتاج بطاقات بوجه وظهر (3 على الأقل) أو أخطاء امتحانات سابقة. لا نولّد أسئلة بـAI هنا.',
+      disclaimer: 'اختبار أوفلاين من موادك فقط؛ المشتتات من إجابات بطاقاتك الأخرى، بلا AI ولا محتوى جديد.' };
+  }
+  function gradeOfflineQuiz(quiz, answers) {
+    answers = isObj(answers) ? answers : {};
+    var rows = arr(quiz && quiz.items).map(function (q) {
+      var given = answers[q.id];
+      return { id: q.id, source: q.source, answered: given != null,
+        correct: given != null && Number(given) === q.correctIndex };
+    });
+    return { total: rows.length, answered: rows.filter(function (r) { return r.answered; }).length,
+      correct: rows.filter(function (r) { return r.correct; }).length,
+      wrong: rows.filter(function (r) { return r.answered && !r.correct; }),
+      done: rows.length > 0 && rows.every(function (r) { return r.answered; }) };
+  }
+
   /* 10) Trust/data protection inside Backup/Settings/Export. */
   function trustAudit(input) {
     input = isObj(input) ? input : {};
@@ -1159,6 +1242,59 @@
       }, 'ghost'));
     });
     c.append(out); host.append(c);
+    mountOfflineQuiz(host, data, state, save);
+  }
+  function mountOfflineQuiz(host, data, state, save) {
+    var c = card('اختبار أوفلاين بلا AI',
+      'أسئلة من أخطاء امتحاناتك وبطاقاتك فقط؛ المشتتات من إجابات بطاقاتك الأخرى. لا AI ولا إنترنت ولا محتوى جديد. أخطاؤك هنا تدخل دفتر الأخطاء.');
+    var out = el('div');
+    function start(seed) {
+      var weak = examWeakness(data.attempts, data.questions);
+      var quiz = buildOfflineQuiz({ cards: data.cards, examWeak: weak.items, count: 10, seed: seed });
+      var saved = isObj(state.offlineQuiz) && state.offlineQuiz.seed === seed ? state.offlineQuiz : { seed: seed, answers: {} };
+      out.textContent = '';
+      if (!quiz.total) { line(out, quiz.emptyReason, 'small muted'); return; }
+      line(out, 'أسئلة: ' + quiz.total + ' · أخطاء امتحانات ' + quiz.sources.examErrors +
+        ' · بطاقات ' + quiz.sources.cards + ' · فراغات ' + quiz.sources.cloze + ' · ' + quiz.disclaimer, 'small muted');
+      var score = line(out, '', 'small');
+      function drawScore() {
+        var g = gradeOfflineQuiz(quiz, saved.answers);
+        score.textContent = 'تقدمك: ' + g.answered + '/' + g.total + ' · صحيح ' + g.correct +
+          (g.done ? ' · انتهت الجولة ✓' : '');
+      }
+      quiz.items.forEach(function (q, qi) {
+        var row = el('div');
+        line(row, (qi + 1) + '. ' + q.stem);
+        line(row, q.label + (q.citation ? ' · ' + citeLabel(q.citation) : ''), 'small muted');
+        var fb = el('div');
+        q.options.forEach(function (opt, oi) {
+          var b = btn(opt, function () {
+            saved.answers[q.id] = oi; state.offlineQuiz = saved; save();
+            var ok = oi === q.correctIndex;
+            fb.textContent = '';
+            line(fb, ok ? 'صحيح ✓' : 'خطأ — الصحيح: ' + q.options[q.correctIndex], 'small');
+            if (q.explanation) line(fb, q.explanation, 'small muted');
+            if (!ok) {
+              var rec = recordError({ refId: q.id, questionId: q.id, title: q.stem,
+                cause: 'knowledge', confidenceGrade: 'mid', correct: false, citation: q.citation });
+              state.errors = rankErrors((state.errors || []).filter(function (x) { return x.id !== rec.id; }).concat(rec));
+              save(); line(fb, 'سُجل في دفتر الأخطاء للتصنيف والتحويل لبطاقة.', 'small muted');
+            }
+            drawScore();
+          }, 'ghost');
+          row.append(b);
+        });
+        if (saved.answers[q.id] != null)
+          line(fb, Number(saved.answers[q.id]) === q.correctIndex ? 'أجبت سابقًا: صحيح ✓' : 'أجبت سابقًا: خطأ — الصحيح: ' + q.options[q.correctIndex], 'small muted');
+        row.append(fb); out.append(row);
+      });
+      drawScore();
+    }
+    var todaySeed = 'quiz-' + new Date().toISOString().slice(0, 10);
+    c.append(btn('▶ اختبار اليوم (10 أسئلة)', function () { start(todaySeed); }),
+      btn('جولة جديدة', function () { start('quiz-' + Date.now()); }, 'ghost'), out);
+    if (isObj(state.offlineQuiz) && state.offlineQuiz.seed) start(state.offlineQuiz.seed);
+    host.append(c);
   }
   function mountTrust(host, data, state, save) {
     var records = arr(data.cards).concat(arr(data.questions));
@@ -1218,6 +1354,7 @@
     applyReliefToCards: applyReliefToCards, undoRelief: undoRelief,
     normalizeRect: normalizeRect, occlusionCard: occlusionCard,
     highlightToCloze: highlightToCloze, clozeCardsFromHighlight: clozeCardsFromHighlight,
+    buildOfflineQuiz: buildOfflineQuiz, gradeOfflineQuiz: gradeOfflineQuiz,
     loadState: loadState, saveState: saveState, mount: mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (global) global.ApexDecisive = api;
