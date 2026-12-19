@@ -138,11 +138,61 @@ try {
     [...document.querySelectorAll('.zb-panel button')].find(b => b.textContent.trim() === 'اسأل زولاي').click();
     await new Promise(r => setTimeout(r, 1200));
     const mine = st.messages.filter(m => m.from === 'fariss').pop();
-    return { want: st.want, env: mine && mine.envelope, opened: window.__opened, copied: window.__copied };
+    return { want: st.want, env: mine && mine.envelope, opened: window.__opened, copied: window.__copied, status: mine && mine.status, notice: st.messages.some(m=>/محفوظة بالانتظار داخل APEX/.test(m.text||'')), settingsOpen: document.querySelector('.zb-set')?.classList.contains('open') };
   })()`);
   ok('chips toggle state.want', JSON.stringify(sent.want) === JSON.stringify(['explanation', 'video']), JSON.stringify(sent.want));
   ok('envelope route=zolai + want[]', sent.env && sent.env.route === 'zolai' && JSON.stringify(sent.env.want) === JSON.stringify(['explanation', 'video']), JSON.stringify(sent.env));
-  ok('fallback copies المطلوب + opens Zolai chat link', sent.opened==='https://wa.me/hatch/link' && /المطلوب: شرح، فيديو/.test(sent.copied||''), (sent.opened||'')+' '+(sent.copied||'').slice(0,120));
+  ok('primary send without mailbox never opens WhatsApp/GitHub and stays queued', sent.opened===null && sent.copied===null && sent.status==='queued' && sent.notice && sent.settingsOpen, JSON.stringify(sent));
+  const fallback = await ev(`(async () => {
+    window.__opened = null; window.__copied = null; window.confirm = () => true;
+    const failedMsg = window.ApexBridge._state.messages.filter(m => m.from === 'fariss' && m.envelope).pop();
+    failedMsg.status = 'needs_attention'; window.ApexBridge.renderMessages();
+    const fb = [...document.querySelectorAll('.zb-panel button')].find(b => b.textContent.includes('احتياطي'));
+    const visible = fb.style.display !== 'none';
+    fb.click();
+    await new Promise(r => setTimeout(r, 500));
+    return { opened: window.__opened, copied: window.__copied, visible };
+  })()`);
+  ok('explicit fallback alone copies المطلوب + opens Zolai chat link', fallback.visible && fallback.opened==='https://wa.me/hatch/link' && /المطلوب: شرح، فيديو/.test(fallback.copied||''), JSON.stringify(fallback));
+  const mailbox = await ev(`(async () => {
+    const st = window.ApexBridge._state;
+    st.mailboxRepo = 'farissvip000-a11y/apex-mailbox'; st.mailboxToken = 'dummy-token-for-test';
+    const calls = []; window.__opened = null;
+    const oldFetch = window.fetch;
+    window.fetch = async (url, init) => { calls.push({url:String(url), method:(init&&init.method)||'GET'});
+      if (init && init.method === 'POST') return { ok:true, status:201, json: async()=>({number:42}) };
+      return { ok:true, status:200, json: async()=>[] }; };
+    const tas = [...document.querySelectorAll('.zb-row textarea')];
+    tas[tas.length - 1].value = 'رسالة صندوق بريد صامتة';
+    [...document.querySelectorAll('.zb-panel button')].find(b => b.textContent.trim() === 'اسأل زولاي').click();
+    await new Promise(r => setTimeout(r, 1200));
+    window.fetch = oldFetch;
+    const mine = st.messages.filter(m => m.from === 'fariss').pop();
+    return { calls, opened: window.__opened, status: mine && mine.status, ref: mine && mine.transportRef };
+  })()`);
+  ok('mailbox send is silent GitHub Issues API only, no visible page', mailbox.opened===null && mailbox.status==='sent' && mailbox.ref===42 && mailbox.calls.length>=2 && mailbox.calls.every(c=>c.url.startsWith('https://api.github.com/repos/farissvip000-a11y/apex-mailbox/issues')), JSON.stringify(mailbox));
+  const mailboxPersisted = await ev(`(async () => {
+    const st = window.ApexBridge._state;
+    st.mailboxRepo = ''; st.mailboxToken = '';
+    window.confirm = () => true;
+    const oldFetch = window.fetch;
+    window.fetch = async (url, init) => init && init.method === 'POST'
+      ? { ok:true, status:201, json: async()=>({number:43}) }
+      : { ok:true, status:200, json: async()=>[] };
+    const inputs = [...document.querySelectorAll('.zb-set input')];
+    const repo = inputs.find(i => i.placeholder.includes('owner/apex-mailbox'));
+    const tok = inputs.find(i => i.type === 'password');
+    repo.value = 'https://github.com/farissvip000-a11y/apex-mailbox';
+    tok.value = ' dummy token with spaces ';
+    [...document.querySelectorAll('.zb-set button')].find(b => b.textContent.trim() === 'حفظ البريد').click();
+    await new Promise(r => setTimeout(r, 800));
+    const saved = { repo: st.mailboxRepo, configured: window.ApexBridge.mailboxConfigured(), placeholder: tok.placeholder, inputCleared: tok.value === '' };
+    st.mailboxRepo = ''; st.mailboxToken = '';
+    await window.ApexBridge.loadState();
+    window.fetch = oldFetch;
+    return { ...saved, notices: st.messages.slice(-4).map(m=>m.text), reloadedRepo: st.mailboxRepo, reloadedConfigured: window.ApexBridge.mailboxConfigured() };
+  })()`);
+  ok('mailbox token/repo persist and reload from IndexedDB', mailboxPersisted.repo==='farissvip000-a11y/apex-mailbox' && mailboxPersisted.configured && mailboxPersisted.inputCleared && /محفوظ/.test(mailboxPersisted.placeholder) && mailboxPersisted.reloadedRepo==='farissvip000-a11y/apex-mailbox' && mailboxPersisted.reloadedConfigured, JSON.stringify(mailboxPersisted));
 
   // ---- media reply: video/audio/image/file render + by badge ----
   const media1 = await ev(`(async () => {
@@ -243,7 +293,7 @@ try {
     const withMedia = rows.filter(r => r.kind === 'msg' && Array.isArray(r.media) && r.media.length);
     return { msgs: withMedia.length, items: withMedia.reduce((s, r) => s + r.media.length, 0) };
   })()`);
-  ok('media persisted in bridge IndexedDB', persisted.items === 5, JSON.stringify(persisted));
+  ok('media persisted in bridge IndexedDB', persisted.items === 5, JSON.stringify(mailboxPersisted));
   await S('Page.reload');
   ok('FAB back after reload', await waitFab());
   const afterReload = await ev(`(async () => {

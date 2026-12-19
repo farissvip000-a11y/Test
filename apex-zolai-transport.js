@@ -1,4 +1,4 @@
-/* APEX 27 v5.146 — switchable Zolai transport layer.
+/* APEX 27 v5.147 — switchable Zolai transport layer.
    Deputy position: unified transport now, secure Relay later.
    First adapter (Fariss choice): GitHub Issues in private apex-mailbox,
    token scoped Issues read/write only, stored on Fariss device only.
@@ -79,7 +79,7 @@
         'X-GitHub-Api-Version': '2022-11-28'
       }, init.headers || {});
       return fetchFn('https://api.github.com/repos/' + repo + path, init).then(function (r) {
-        if (!r.ok) { var e = new Error('mailbox HTTP ' + r.status); e.status = r.status; throw e; }
+        if (!r.ok) { var e = new Error('mailbox HTTP ' + r.status); e.status = r.status; e.code = 'http'; throw e; }
         return r.status === 204 ? null : r.json();
       });
     }
@@ -102,8 +102,32 @@
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ title: issueTitle(id), body: body })
-            }).then(function (created) { return { ref: created && created.number, reused: false }; });
+            }).then(function (created) { return { ref: created && created.number, reused: false }; })
+              .catch(function (e) {
+                // Network/5xx after POST starts is ambiguous: the issue may
+                // already exist. Caller marks unknown and checks by title
+                // before any retry, so no duplicate is created.
+                if (!e || !e.status || e.status >= 500) { var u = e || new Error('mailbox-unknown'); u.unknown = true; u.phase = 'create'; throw u; }
+                throw e;
+              });
           });
+      },
+      // Explicit diagnostic only. Reads repo + Issues; never reveals token.
+      // Write permission cannot be proven without creating an issue, so it
+      // is reported honestly as unproven until the first real send.
+      testConnection: function () {
+        if (!configured()) return Promise.reject(new Error('mailbox-not-configured'));
+        return req('').then(function (repoInfo) {
+          return req('/issues?state=all&per_page=1').then(function () {
+            return {
+              repo: repo,
+              private: !!(repoInfo && repoInfo.private),
+              issuesEnabled: !!(repoInfo && repoInfo.has_issues),
+              canReadIssues: true,
+              writePermission: (repoInfo && repoInfo.permissions && repoInfo.permissions.push) ? 'likely' : 'unproven'
+            };
+          });
+        });
       },
       // pending: [{id, ref}] -> [{replyTo,text,commentId,inert}]
       poll: function (pending) {
@@ -157,6 +181,10 @@
       poll: function (pending) {
         if (!active) return Promise.resolve([]);
         return active.poll(pending);
+      },
+      testConnection: function () {
+        if (!active || !active.testConnection) return Promise.reject(new Error('no-transport'));
+        return active.testConnection();
       }
     };
   }
@@ -189,7 +217,7 @@
   }
 
   return {
-    version: '5.146',
+    version: '5.147',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

@@ -8,7 +8,7 @@ test('mailbox (Issues) send stays inside APEX, no wa number UI',()=>{
   assert.doesNotMatch(bridge,/رقم واتساب زولاي \(دولي\)/);
   assert.match(bridge,/https:\/\/wa\.me\/hatch\/link/);
   assert.match(bridge,/awaiting/); assert.match(bridge,/مسح التوكن/);
-  assert.doesNotMatch(bridge,/github_pat_|ghp_[A-Za-z0-9]/);
+  assert.doesNotMatch(bridge,/github_pat_[A-Za-z0-9_]{20,}|ghp_[A-Za-z0-9]{20,}/); // secret-scan regex literals are not secrets
 });
 test('media QA pure functions wired',()=>{
   assert.match(video,/function cueQuality/); assert.match(video,/جودة التوقيت/);

@@ -1,4 +1,4 @@
-/* APEX 27 — PPT Studio + Source Engine contracts (P7.1, v5.146 line).
+/* APEX 27 — PPT Studio + Source Engine contracts (P7.1, v5.147 line).
  * Plain script for the browser (window.ApexStudio) and Node-exportable pure
  * functions for tests. No DOM, no storage, no network, no timers: every
  * function is deterministic given its inputs.
@@ -1062,7 +1062,7 @@
     var links = deriveOpenLinks(stores);
     var binaries = deriveBinaryManifest(src);
     var pkg = {
-      format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || '5.146',
+      format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || '5.147',
       exportedAt: input.exportedAt || new Date().toISOString(), secretFree: true, externalSend: false,
       stores: stores, links: links, binaries: binaries, warnings: warnings,
       manifest: { counts: counts, totalRecords: total, linkCount: links.length,

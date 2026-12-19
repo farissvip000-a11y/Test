@@ -1,4 +1,4 @@
-/* APEX Bridge v5.146 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
+/* APEX Bridge v5.147 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
    Fariss is final authority. Zolai inside APEX is chief orchestrator/reviewer;
    Gemini is a subordinate worker. External Zolai/Muse is reached only via
    an explicit approved bridge and is never claimed as the producer of a
@@ -287,7 +287,7 @@
   /* Exact reply format for Zolai (also documented in BUILD-NOTES-WBKEY.md). */
   function describeReplyFormat() {
     return [
-      'Zolai reply format for APEX Bridge v5.146:',
+      'Zolai reply format for APEX Bridge v5.147:',
       'Send one line: ⟦APEX⟧{json} with:',
       '{',
       '  "v": 1,',
@@ -374,17 +374,6 @@
     if (p.type === 'create_exam') { var r2 = validateExam(p); return r2.ok ? { ok: true, type: p.type, data: r2.data } : r2; }
     if (p.type === 'set_plan') { var r3 = validatePlan(p, todayYmd || ymdOf(Date.now())); return r3.ok ? { ok: true, type: p.type, data: r3.data } : r3; }
     return { ok: false, reason: 'نوع مقترح غير معروف: ' + String(p.type) };
-  }
-
-  /* WhatsApp transport decision (pure): returns {mode:'link'|'clipboard', url, text} */
-  function waPlan(number, fullText) {
-    var num = String(number || '').replace(/[^\d]/g, '');
-    var text = String(fullText || '');
-    if (num && text.length <= 1800) {
-      return { mode: 'link', url: 'https://wa.me/' + num + '?text=' + encodeURIComponent(text), text: text };
-    }
-    var shortText = text.split('\n').filter(function (l) { return l && l.indexOf('APEX-ENVELOPE') < 0 && l.length < 300; }).slice(0, 8).join('\n').slice(0, 900);
-    return { mode: 'clipboard', url: num ? 'https://wa.me/' + num + (shortText ? '?text=' + encodeURIComponent(shortText + '\n(النص الكامل منسوخ — الصقه هنا)') : '') : 'https://wa.me/', text: text };
   }
 
   function buildEnvelope(text, ctx, want) {
@@ -529,7 +518,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.146',
+    version: '5.147',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -584,7 +573,7 @@
   }
 
   var Pure = { uid: uid, stripHtml: stripHtml, clip: clip, ymdOf: ymdOf, extractEnvelope: extractEnvelope,
-    validateEnvelope: validateEnvelope, validateProposal: validateProposal, waPlan: waPlan,
+    validateEnvelope: validateEnvelope, validateProposal: validateProposal,
     buildEnvelope: buildEnvelope, envelopeToWhatsAppText: envelopeToWhatsAppText, shapeSnapshot: shapeSnapshot,
     validateWant: validateWant, WANT_LABELS: WANT_LABELS, CHIP_WANTS: CHIP_WANTS,
     validateGeminiTask: validateGeminiTask, taskResultToProposal: taskResultToProposal,
@@ -625,15 +614,34 @@
       if (!db.objectStoreNames.contains('apex_bridge')) db.createObjectStore('apex_bridge', { keyPath: 'id' });
     }).then(function (db) { _bdb = db; return db; });
   }
-  function bPut(rec) {
+  function bPutOnce(rec) {
     return bridgeDb().then(function (db) {
       return new Promise(function (res, rej) {
-        var rq = db.transaction('apex_bridge', 'readwrite').objectStore('apex_bridge').put(rec);
-        rq.onsuccess = function () { res(rec); }; rq.onerror = function () { rej(rq.error); };
+        var tx = db.transaction('apex_bridge', 'readwrite');
+        var rq = tx.objectStore('apex_bridge').put(rec);
+        rq.onerror = function () { rej(rq.error); };
+        tx.oncomplete = function () { res(rec); };
+        tx.onerror = function () { rej(tx.error); };
+        tx.onabort = function () { rej(tx.error || new Error('indexeddb-aborted')); };
       });
     });
   }
-  function bAll() { return bridgeDb().then(function (db) { return storeAll(db, 'apex_bridge'); }); }
+  function bPut(rec) {
+    return bPutOnce(rec).catch(function (e) {
+      // A stale/closed IDB connection can surface as UnknownError after an
+      // app update/reload; reopen once so a saved mailbox token is not lost.
+      try { if (_bdb) _bdb.close(); } catch (e2) {}
+      _bdb = null;
+      return bPutOnce(rec);
+    });
+  }
+  function bAll() {
+    return bridgeDb().then(function (db) { return storeAll(db, 'apex_bridge'); }).catch(function () {
+      try { if (_bdb) _bdb.close(); } catch (e) {}
+      _bdb = null;
+      return bridgeDb().then(function (db) { return storeAll(db, 'apex_bridge'); });
+    });
+  }
   function bGet(id) {
     return bridgeDb().then(function (db) {
       return new Promise(function (res, rej) {
@@ -1542,7 +1550,7 @@
   }
   var ui = {};
   var state = { waNumber: '', attach: true, messages: [], proposals: [], want: [], tasks: [], readReqs: [], jobs: [], dataSaver: true,
-    mailboxRepo: '', mailboxToken: '', seenOutbox: [], seenReplies: [],
+    mailboxRepo: 'farissvip000-a11y/apex-mailbox', mailboxToken: '', seenOutbox: [], seenReplies: [],
     share: { summary: true, files: false, fileText: false, fileId: '', recordings: false, transcript: false, recordingId: '' } };
 
   function saveMeta() { return bPut({ id: 'meta', kind: 'meta', waNumber: state.waNumber, attach: state.attach, want: state.want, mailboxRepo: state.mailboxRepo, mailboxToken: state.mailboxToken, seenOutbox: state.seenOutbox, seenReplies: state.seenReplies, share: state.share, dataSaver: state.dataSaver }); }
@@ -1550,7 +1558,7 @@
     return bAll().then(function (rows) {
       var meta = rows.filter(function (r) { return r.id === 'meta'; })[0];
       if (meta) { state.waNumber = meta.waNumber || ''; state.attach = meta.attach !== false; state.want = validateWant(meta.want);
-        state.mailboxRepo = meta.mailboxRepo || ''; state.mailboxToken = meta.mailboxToken || ''; state.seenOutbox = Array.isArray(meta.seenOutbox) ? meta.seenOutbox : []; state.seenReplies = Array.isArray(meta.seenReplies) ? meta.seenReplies : [];
+        state.mailboxRepo = (window.ApexZolaiTransport ? window.ApexZolaiTransport.normRepo(meta.mailboxRepo) : String(meta.mailboxRepo || '').trim()) || 'farissvip000-a11y/apex-mailbox'; state.mailboxToken = String(meta.mailboxToken || '').replace(/\s+/g, ''); state.seenOutbox = Array.isArray(meta.seenOutbox) ? meta.seenOutbox : []; state.seenReplies = Array.isArray(meta.seenReplies) ? meta.seenReplies : [];
         if (meta.share && typeof meta.share === 'object') state.share = Object.assign(state.share, meta.share);
         else state.share.summary = state.attach;
         state.dataSaver = meta.dataSaver !== false; }
@@ -1571,7 +1579,7 @@
       updateBadge();
     }).catch(function () { /* bridge storage unavailable: panel still works in-memory */ });
   }
-  function queuedCount() { return state.messages.filter(function (m) { return m.status === 'queued'; }).length; }
+  function queuedCount() { return state.messages.filter(function (m) { return m.status === 'queued' || m.status === 'sending' || m.status === 'unknown'; }).length; }
   function updateBadge() {
     if (!ui.badge) return;
     var n = queuedCount();
@@ -1679,6 +1687,7 @@
   }
 
   function renderMessages() {
+    if (ui.fallbackBtn) ui.fallbackBtn.style.display = state.messages.some(function (m) { return m.from === 'fariss' && (m.status === 'failed' || m.status === 'needs_attention') && m.envelope; }) ? '' : 'none';
     if (!ui.list) return;
     ui.list.textContent = '';
     state.messages.slice(-60).forEach(function (m) {
@@ -1691,7 +1700,7 @@
         var badgeText = by === 'gemini-via-zolai' ? 'نفّذه جيمني بإشراف زولاي' : (by === 'gemini-local' ? 'جيمني المحلي' : 'من زولاي');
         head.append(el('span', 'zb-by' + (by === 'zolai' ? '' : ' gem'), badgeText));
       }
-      if (m.from==='fariss' && m.status) head.append(el('span','zb-by',({queued:'محفوظة — ستُرسل',awaiting:'وصلت زولاي — بانتظار الرد',sent:'أُرسلت',answered:'تم'})[m.status]||m.status));
+      if (m.from==='fariss' && m.status) head.append(el('span','zb-by',({draft:'مسودة',queued:'محفوظة بالانتظار',sending:'جارٍ الإرسال',sent:'أُرسلت لصندوق البريد — بانتظار رد زولاي',awaiting:'أُرسلت لصندوق البريد — بانتظار رد زولاي',replied:'ردّ زولاي',answered:'ردّ زولاي',failed:'فشل الإرسال',unknown:'غير مؤكد — نتحقق قبل إعادة الإرسال',needs_attention:'تحتاج انتباهك'})[m.status]||m.status));
       wrap.append(head);
       if (m.text) wrap.append(el('div', null, m.text));
       if (m.audio && m.text) {
@@ -2055,39 +2064,85 @@
     }).catch(function () { ui.report.textContent = 'تعذّر بناء التقرير المحلي الآن.'; });
   }
 
+  function envelopeHasSecret(env) {
+    var raw = '';
+    try { raw = JSON.stringify(env || {}); } catch (e) { return true; }
+    if (state.mailboxToken && state.mailboxToken.length > 8 && raw.indexOf(state.mailboxToken) >= 0) return true;
+    return /github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}|AIza[0-9A-Za-z_-]{20,}|sk-[A-Za-z0-9_-]{20,}|Bearer\s+[A-Za-z0-9_.-]{10,}/.test(raw);
+  }
+  function mailboxErrorText(e) {
+    var st = e && e.status;
+    if (e && e.code === 'too-large') return 'الرسالة أكبر من حد صندوق البريد — قلّل المرفقات. الرسالة محفوظة داخل APEX ولم تُرسل.';
+    if (e && e.unknown) return 'انقطع الاتصال بعد بدء إنشاء رسالة البريد، فالحالة غير مؤكدة. لن نعيد الإرسال قبل فحص صندوق البريد بنفس معرّف الرسالة حتى لا تتكرر.';
+    if (st === 401) return 'توكن صندوق البريد مرفوض (401): غالبًا انتهى أو أُلغي أو نُسخ ناقصًا. أعد إنشاءه والصقه واحفظه في لوحة زولاي.';
+    if (st === 403) return 'GitHub رفض الوصول (403): تحقق أن التوكن لمستودع apex-mailbox وحده وبصلاحية Issues: Read and write، أو انتظر إن كان حدّ معدل مؤقتًا.';
+    if (st === 404) return 'مستودع صندوق البريد غير ظاهر للتوكن (404): تحقق من الاسم farissvip000-a11y/apex-mailbox وأن التوكن مختار لهذا المستودع وحده.';
+    if (st === 410) return 'صندوق البريد أو Issues لم يعد متاحًا (410): تحقق أن المستودع موجود وIssues مفعّلة.';
+    if (st === 422) return 'GitHub رفض محتوى الرسالة (422): الرسالة محفوظة وتحتاج تقليل المرفقات أو تعديلها قبل إعادة المحاولة.';
+    if (st === 429) return 'حدّ معدل GitHub مؤقت (429): الرسالة محفوظة بالانتظار وستُعاد لاحقًا دون فتح أي صفحة.';
+    return 'تعذّر إرسال بريد زولاي الآن — الرسالة محفوظة داخل APEX وستُعاد تلقائيًا. تحقق من النت ومستودع البريد والتوكن المحلي (Issues فقط).';
+  }
   function deliver(env, options) {
     if (!assertApproval('send_external', options && options.approved ? options : { approved: true })) return Promise.resolve('blocked');
     return dedupe.run('deliver:' + env.id, function () { return deliverInner(env); });
   }
   function deliverInner(env) {
-    if (mailboxConfigured()) return mailboxSend(env).then(function(r){
+    if (envelopeHasSecret(env)) {
+      setStatus(env.id, 'needs_attention');
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'أوقفت الإرسال: وجدت شكل سر/توكن داخل الرسالة أو مرفقاتها. احذفه من النص ثم أعد الإرسال؛ لم يخرج شيء من APEX.',status:'local'});
+      return Promise.resolve('needs_attention');
+    }
+    if (mailboxConfigured()) {
+      setStatus(env.id, 'sending');
+      return mailboxSend(env).then(function(r){
         var m=state.messages.filter(function(x){return x.id===env.id;})[0];
         if(m&&r&&r.ref){m.transportRef=r.ref;m.transport='github-issues';bPut(m).catch(function(){});}
-        setStatus(env.id,'awaiting'); startMailboxPoll(); return 'mailbox'; })
-      .catch(function(e){ setStatus(env.id,'queued');
-        var tooBig=e&&e.code==='too-large';
-        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:tooBig?'الرسالة أكبر من حد صندوق البريد — قلّل المرفقات أو استخدم النسخ الاحتياطي. الرسالة محفوظة.':'تعذّر إرسال بريد زولاي الآن — الرسالة محفوظة وستُعاد تلقائيًا. تحقق من مستودع البريد والتوكن المحلي (Issues فقط).',status:'local'}); return 'queued'; });
-    var plan = waPlan('', envelopeToWhatsAppText(env)); plan.url='https://wa.me/hatch/link';
-    if (plan.mode === 'link') {
-      window.open(plan.url, '_blank');
-      setStatus(env.id, 'sent');
-      return Promise.resolve('link');
+        setStatus(env.id,'sent'); startMailboxPoll(); return 'mailbox'; })
+      .catch(function(e){
+        var st=e&&e.status;
+        var status=(e&&e.unknown)?'unknown':((e&&e.code==='too-large')||st===422?'failed':([401,403,404,410].indexOf(st)>=0?'needs_attention':'queued'));
+        setStatus(env.id,status);
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:mailboxErrorText(e),status:'local'});
+        if (status==='needs_attention') showMailboxSetup();
+        return status; });
     }
-    var done = function () {
-      try { window.open(plan.url, '_blank'); } catch (e) { /* popup blocked: text is copied */ }
-      setStatus(env.id, 'sent');
-      return 'clipboard';
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      var opened = done(); // open within the user gesture; clipboard must not block delivery
-      return Promise.race([navigator.clipboard.writeText(plan.text), new Promise(function (r) { setTimeout(r, 800); })]).then(function () { return opened; }, function () { return opened; });
+    // Primary send NEVER opens WhatsApp or a visible GitHub page. Without a
+    // configured mailbox it stays queued in APEX and asks for the token here.
+    setStatus(env.id, 'queued');
+    showMailboxSetup();
+    addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'الرسالة محفوظة بالانتظار داخل APEX ولم تُرسل بعد. صندوق بريد زولاي غير مهيأ: افتح «الإعدادات» في لوحة زولاي هذه، الصق توكن صندوق البريد ثم اضغط «حفظ البريد». بعد الحفظ تُرسل الرسائل المنتظرة تلقائيًا عبر API صامت دون فتح واتساب أو GitHub.',status:'local'});
+    return Promise.resolve('queued');
+  }
+  function showMailboxSetup() {
+    if (ui.setBox) ui.setBox.classList.add('open');
+    if (ui.mbRepo && !ui.mbRepo.value.trim()) ui.mbRepo.value = state.mailboxRepo || 'farissvip000-a11y/apex-mailbox';
+    if (ui.mbTok && ui.panel && ui.panel.classList.contains('open')) {
+      try { ui.mbTok.focus({ preventScroll: false }); } catch (e) { try { ui.mbTok.focus(); } catch (e2) {} }
     }
-    return Promise.resolve(done());
+  }
+  // Explicit fallback ONLY: user must tap its separate button. Primary send
+  // and mailbox API delivery never call this.
+  function openChatFallback() {
+    if (!assertApproval('send_external', { approved: true })) return Promise.resolve('blocked');
+    var queued = state.messages.filter(function (m) { return m.from === 'fariss' && (m.status === 'failed' || m.status === 'needs_attention') && m.envelope; }).pop();
+    if (!queued) return Promise.resolve('unavailable');
+    if (!window.confirm('هذا الزر الاحتياطي سيغادر APEX ويفتح محادثة زولاي في واتساب، وسينسخ الرسالة الفاشلة. متابعة؟')) return Promise.resolve('cancelled');
+    var text = envelopeToWhatsAppText(queued.envelope);
+    var opened = null;
+    try { opened = window.open('https://wa.me/hatch/link', '_blank'); } catch (e) { /* text still copied below */ }
+    var copied = (navigator.clipboard && navigator.clipboard.writeText)
+      ? navigator.clipboard.writeText(text).catch(function () {})
+      : Promise.resolve();
+    return copied.then(function () {
+      if (queued && opened) setStatus(queued.id, 'sent');
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'فتحت محادثة زولاي الاحتياطية بطلبك الصريح ونسخت الرسالة. هذا الزر الاحتياطي فقط يفتح واتساب؛ زر الإرسال الأساسي لا يفتحه أبدًا.',status:'local'});
+      return 'fallback';
+    });
   }
   function flushOutbox() {
     if (!navigator.onLine || !mailboxConfigured()) return Promise.resolve(0); // never auto-open WhatsApp fallback
     return dedupe.run('flush-outbox', function () {
-      var queued = state.messages.filter(function (m) { return m.status === 'queued' && m.envelope; });
+      var queued = state.messages.filter(function (m) { return m.status === 'queued' && m.envelope; }); // unknown: read-only check via poll, never auto-resend
       var chain = Promise.resolve();
       queued.forEach(function (m) { chain = chain.then(function () { return deliver(m.envelope, { approved: true }); }); });
       return chain.then(function () { return queued.length; });
@@ -2096,12 +2151,18 @@
   function sendToZolai() {
     var text = (ui.input.value || '').trim();
     if (!text) return Promise.resolve(null);
-    return dedupe.run('send-zolai:' + hashText(text + '|' + state.want.join(',')), function () {
+    var textHash = hashText(text + '|' + state.want.join(','));
+    var recent = state.messages.filter(function (m) { return m.from === 'fariss' && m.textHash === textHash && ['queued','sending','unknown','sent'].indexOf(m.status) >= 0 && Date.now() - m.ts < 120000; }).pop();
+    if (recent) {
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'هذه الرسالة نفسها محفوظة/قيد الإرسال بالفعل، فلم أكررها.',status:'local'});
+      return Promise.resolve(null);
+    }
+    return dedupe.run('send-zolai:' + textHash, function () {
       ui.input.value = '';
       return buildCtx().catch(function () { return null; }).then(function (ctx) {
         var env = buildEnvelope(text, ctx, state.want);
         registerTask(env, { source: 'fariss', type: 'external', sharesData: !!ctx });
-        var rec = { id: env.id, kind: 'msg', ts: env.ts, from: 'fariss', text: text, status: 'queued', envelope: env };
+        var rec = { id: env.id, kind: 'msg', ts: env.ts, from: 'fariss', text: text, textHash: textHash, status: 'queued', envelope: env };
         addMsg(rec);
         if (navigator.onLine) return deliver(env, { approved: true }).then(function () { return env; });
         addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', text: 'أنت دون اتصال — الرسالة محفوظة وستُرسل عند عودة النت.', status: 'local' });
@@ -2312,30 +2373,37 @@
     var rec={id:uid('msg'),kind:'msg',ts:Date.now(),from:'zolai',by:'zolai',text:reply.text,status:'answered',inert:true,replyTo:reply.replyTo};
     addMsg(rec);
     var orig=state.messages.filter(function(m){return m.id===reply.replyTo;})[0];
-    if(orig) setStatus(orig.id,'answered');
+    if(orig) setStatus(orig.id,'replied');
     completeTaskFor({replyTo:reply.replyTo});
     saveMeta(); renderMessages(); onVoiceReply(rec);
     return rec;
+  }
+  function testMailboxConnection(repo, token) {
+    var T=window.ApexZolaiTransport; if(!T) return Promise.reject(new Error('no-transport'));
+    var tr=T.createTransport();
+    tr.register(T.createGitHubIssuesAdapter({repo:repo||state.mailboxRepo,token:String(token||state.mailboxToken||'').replace(/\s+/g,'')}));
+    tr.use('github-issues');
+    return tr.testConnection();
   }
   function pollMailbox() { return dedupe.run('poll-mailbox', pollMailboxInner).then(function (r) { return r && r.deduped ? 0 : r; }); }
   function pollMailboxInner() {
     var tr=zolaiTransport();
     if (!tr||!tr.configured()||!navigator.onLine) return Promise.resolve(0);
-    var pending=state.messages.filter(function(m){return m.from==='fariss'&&(m.status==='awaiting'||m.status==='sent')&&m.envelope;})
+    var pending=state.messages.filter(function(m){return m.from==='fariss'&&(m.status==='awaiting'||m.status==='sent'||m.status==='unknown')&&m.envelope;})
       .map(function(m){return {id:m.id,ref:m.transportRef||null};});
-    if(!pending.length) return Promise.resolve(0);
+    if(!pending.length) { stopMailboxPoll(); return Promise.resolve(0); }
     return tr.poll(pending).then(function(replies){
       var n=0;
       (replies||[]).forEach(function(r){ if(importInertReply(r)) n++; });
       // persist any refs discovered during poll
       pending.forEach(function(p){ if(!p.ref)return; var m=state.messages.filter(function(x){return x.id===p.id;})[0];
-        if(m&&!m.transportRef){m.transportRef=p.ref;m.transport='github-issues';bPut(m).catch(function(){});} });
+        if(m&&!m.transportRef){m.transportRef=p.ref;m.transport='github-issues';if(m.status==='unknown')m.status='sent';bPut(m).catch(function(){});} });
       pollMailboxInner._warned=0;
       return n;
     }).catch(function(e){
       if(!pollMailboxInner._warned){pollMailboxInner._warned=1;
         var T=window.ApexZolaiTransport;
-        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر فحص بريد زولاي ('+(T?T.redact(e&&e.message||e):'خطأ')+') — تحقق من المستودع الخاص والتوكن المحلي (Issues فقط).',status:'local'});}
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر فحص ردود بريد زولاي: '+mailboxErrorText(e),status:'local'});}
       throw e;
     });
   }
@@ -2346,7 +2414,8 @@
   }
   function startMailboxPoll() {
     var T=window.ApexZolaiTransport; if(!T||!mailboxConfigured()) return;
-    if(!mailboxPoller) mailboxPoller=T.createPoller({baseMs:20000,maxMs:300000,visible:panelVisible,poll:pollMailbox});
+    if(!state.messages.some(function(m){return m.from==='fariss'&&['sent','awaiting','unknown'].indexOf(m.status)>=0&&m.envelope;})) return;
+    if(!mailboxPoller) mailboxPoller=T.createPoller({baseMs:15000,maxMs:60000,visible:panelVisible,poll:pollMailbox});
     mailboxPoller.start(); mailboxPoller.kick();
   }
   function stopMailboxPoll() { if(mailboxPoller) mailboxPoller.stop(); }
@@ -2706,7 +2775,7 @@
 
     ui.setBox = el('div', 'zb-set');
     ui.setBox.style.padding = '10px 14px';
-    var waNote = el('div','zb-st','زولاي ما عنده رقم واتساب. للإرسال من داخل APEX دون فتح واتساب: فعّل بريد زولاي تحت (مستودع خاص + توكن محدود به وحده، محفوظ على جهازك فقط). بدون بريد، زر الإرسال ينسخ الرسالة ويفتح محادثة زولاي كحل احتياطي.');
+    var waNote = el('div','zb-st','زولاي ما عنده رقم واتساب. للإرسال من داخل APEX دون فتح واتساب: فعّل بريد زولاي تحت (مستودع خاص + توكن محدود به وحده، محفوظ على جهازك فقط). بدون بريد، زر الإرسال الأساسي يحفظ الرسالة بالانتظار داخل APEX ويطلب التوكن هنا؛ لا يفتح واتساب ولا صفحة GitHub أبدًا. الاتصال بالبريد API صامت فقط.');
     ui.setBox.append(waNote);
     var att = el('label');
     var attCb = el('input'); attCb.type = 'checkbox'; attCb.checked = state.attach;
@@ -2718,16 +2787,48 @@
     var mbSave = el('button', 'zb-btn ghost', 'حفظ البريد');
     mbSave.onclick = function () {
       if (!assertApproval('change_settings', null, 'حفظ إعدادات بريد زولاي؟')) return;
-      state.mailboxRepo = mbRepo.value.trim();
-      if (mbTok.value.trim()) state.mailboxToken = mbTok.value.trim();
-      mbTok.value = ''; mbTok.placeholder = state.mailboxToken ? 'توكن البريد محفوظ على جهازك (••••)' : 'توكن محدود بمستودع البريد فقط (محلي)';
-      if (state.mailboxRepo && !mailboxRepoNorm()) { addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'صيغة مستودع البريد غير صحيحة: اكتب owner/apex-mailbox',status:'local'}); return; }
-      saveMeta(); flushOutbox(); startMailboxPoll();
+      var repoRaw = mbRepo.value.trim() || 'farissvip000-a11y/apex-mailbox';
+      var repo = window.ApexZolaiTransport ? window.ApexZolaiTransport.normRepo(repoRaw) : '';
+      var token = mbTok.value.replace(/\s+/g, '') || state.mailboxToken;
+      if (!repo) {
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'صيغة مستودع البريد غير صحيحة: اكتب owner/apex-mailbox. لم يُمسح التوكن المدخل ولم يُحفظ إعداد ناقص.',status:'local'});
+        renderMessages(); return;
+      }
+      if (!token) {
+        state.mailboxRepo = repo; mbRepo.value = repo;
+        saveMeta().then(function () {
+          addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'حُفظ مستودع البريد، لكن التوكن ما زال فارغًا. الصق توكن صندوق البريد في الحقل نفسه ثم اضغط «حفظ البريد» مرة أخرى.',status:'local'});
+          renderMessages(); showMailboxSetup();
+        });
+        return;
+      }
+      state.mailboxRepo = repo; state.mailboxToken = token;
+      mbRepo.value = repo;
+      saveMeta().then(function () {
+        mbTok.value = ''; mbTok.placeholder = 'توكن البريد محفوظ على جهازك (••••)';
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'حُفظ بريد زولاي على جهازك. أرسل الرسائل المنتظرة الآن عبر API صامت داخل APEX دون فتح واتساب أو GitHub.',status:'local'});
+        renderMessages(); flushOutbox(); startMailboxPoll();
+      }).catch(function (e) {
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر حفظ توكن البريد على الجهاز ('+((e&&e.name)||'خطأ')+'). أبقِ اللوحة مفتوحة وحاول «حفظ البريد» مرة أخرى؛ لم تُفتح أي صفحة خارجية.',status:'local'});
+        renderMessages();
+      });
     };
     var mbClear = el('button','zb-btn ghost','مسح التوكن');
     mbClear.onclick=function(){ if(!assertApproval('change_settings',null,'مسح توكن بريد زولاي من هذا الجهاز؟'))return; state.mailboxToken=''; stopMailboxPoll(); mbTok.value=''; mbTok.placeholder='توكن محدود بمستودع البريد فقط (محلي)'; saveMeta(); };
     var mbHelp = el('div','zb-st','أنشئ مستودعًا خاصًا باسم apex-mailbox، وتوكن Fine-grained بصلاحية Issues: Read and write فقط لذلك المستودع وحده (لا Contents). التوكن يبقى على جهازك، لا يدخل الكود أو التصدير أو النسخ الاحتياطية، وامسحه فور الاشتباه بتسربه.');
-    ui.setBox.append(mbRepo, mbTok, mbSave, mbClear, mbHelp);
+    ui.mbRepo = mbRepo; ui.mbTok = mbTok; ui.mbSave = mbSave;
+    var mbTest = el('button', 'zb-btn ghost', 'اختبر الاتصال');
+    mbTest.type = 'button';
+    mbTest.onclick = function () {
+      mbTest.disabled = true; mbTest.textContent = 'جارٍ اختبار الاتصال…';
+      testMailboxConnection(mbRepo.value.trim() || state.mailboxRepo, mbTok.value || state.mailboxToken).then(function (r) {
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'اختبار الاتصال: المستودع '+r.repo+' ظاهر'+(r.private?' وخاص':'')+'، وIssues '+(r.issuesEnabled?'مفعّلة':'غير مفعّلة')+'، وقراءة Issues تعمل. صلاحية الكتابة '+(r.writePermission==='likely'?'مرجحة من صلاحيات المستودع':'لا تُثبت دون إنشاء Issue، فسيثبتها أول إرسال حقيقي')+'. لم يُعرض التوكن ولم تُفتح صفحة GitHub.',status:'local'});
+      }).catch(function (e) {
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'فشل اختبار الاتصال: '+mailboxErrorText(e),status:'local'});
+      }).then(function () { mbTest.disabled = false; mbTest.textContent = 'اختبر الاتصال'; renderMessages(); });
+    };
+    ui.mbTest = mbTest;
+    ui.setBox.append(mbRepo, mbTok, mbSave, mbTest, mbClear, mbHelp);
     var dsLab = el('label');
     var dsCb = el('input'); dsCb.type = 'checkbox'; dsCb.checked = state.dataSaver;
     dsCb.onchange = function () { state.dataSaver = dsCb.checked; saveMeta(); renderJobs(); };
@@ -2784,7 +2885,12 @@
     var micBtn = el('button', 'zb-btn ghost', '🎙');
     micBtn.title = 'سجّل صوتك — يُفرَّغ نصًا هنا لتراجعه قبل الإرسال';
     micBtn.onclick = function () { toggleComposerMic(micBtn); };
-    row.append(micBtn, ui.input, sendBtn, localBtn, directBtn, voiceBtn);
+    var fallbackBtn = el('button', 'zb-btn ghost', 'نسخ وفتح محادثة زولاي (احتياطي)');
+    fallbackBtn.type = 'button';
+    fallbackBtn.title = 'زر احتياطي صريح فقط: ينسخ الرسالة ويفتح محادثة زولاي. زر الإرسال الأساسي لا يفتح واتساب أبدًا.';
+    fallbackBtn.onclick = openChatFallback;
+    ui.fallbackBtn = fallbackBtn; fallbackBtn.style.display = 'none';
+    row.append(micBtn, ui.input, sendBtn, localBtn, directBtn, voiceBtn, fallbackBtn);
 
     ui.offBar = el('div', 'zb-offbar', 'أنت غير متصل — المهام المحلية تعمل، وطلبات الذكاء الاصطناعي بانتظار الاتصال');
     ui.offBar.style.display = 'none';
@@ -2793,6 +2899,7 @@
     ui.panel.addEventListener('click', function (e) { if (e.target === ui.panel) closePanel(); });
     document.body.append(ui.panel);
     window.addEventListener('online', function () { paintOffline(true); flushOutbox(); startMailboxPoll(); renderMessages(); processJobs(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') startMailboxPoll(); else stopMailboxPoll(); });
     window.addEventListener('offline', function () { paintOffline(false); renderMessages(); });
     function paintOffline(forceOnline) { try { if (ui.offBar) ui.offBar.style.display = (forceOnline === true || (forceOnline !== false && navigator.onLine)) ? 'none' : ''; } catch (e) { /* noop */ } }
     setInterval(paintOffline, 1000); paintOffline();
@@ -2805,7 +2912,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.146', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.147', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
@@ -2827,7 +2934,7 @@
       failTask: failTask, cancelTask: cancelTaskRecord, recoverTasks: recoverTasks, flushTasks: flushTasks,
       dedupe: dedupe, renderJobs: renderJobs, localAsk: localAsk, runGeminiTask: runGeminiTask,
       executeTask: executeTask, deleteMedia: deleteMedia, ingestProposals: ingestProposals,
-      sendToZolai: sendToZolai, mailboxSend: mailboxSend, pollMailbox: pollMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
+      sendToZolai: sendToZolai, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
       zolai: window.ApexZolai,
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
         engine: function () { return voice.engine; }, pollMailbox: pollMailbox, _voice: voice, _recorder: recorder } };
