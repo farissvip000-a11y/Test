@@ -55,10 +55,8 @@
   }
 
   // Placeholder citation tokens an LLM may emit; banned from final output.
-  // v5.173: only [S1] was banned — an LLM's [source], [citation needed],
-  // [ref], {{citation}} or [insert source] sailed into final output and
-  // citation labels as if it were a real reference.
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+)[^\]]*\]|\{\{\s*(?:source|citation|ref)[^}]*\}\}/gi;
+  // Placeholder tokens banned from final output (v5.173/v5.175).
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+)[^\]]*\]|\{\{[^}]{1,60}\}\}|<(?:placeholder|insert[^>]*)>|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi;
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
@@ -141,7 +139,8 @@
     pdf: 'pdf', pptx: 'pptx', ppt: 'pptx', slides: 'pptx', docx: 'docx', doc: 'docx',
     txt: 'text', text: 'text', note: 'text', notes: 'text', md: 'text',
     audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio',
-    video: 'video', mp4: 'video', web: 'web', url: 'web', html: 'web'
+    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', image: 'image', png: 'image', jpg: 'image', jpeg: 'image',
+    web: 'web', url: 'web', html: 'web'
   };
 
   function numOrNull(v) {
@@ -215,7 +214,13 @@
       });
     } else {
       var whole = trim(input.text != null ? input.text : (input.content != null ? input.content : input.body));
-      if (whole) {
+      var pp = whole ? whole.split(/^(?:-{2,}\s*)?(?:page|صفحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
+      if (pp && pp.length > 2) { if (trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
+        for (var pi = 1; pi < pp.length; pi += 2) {
+          var ptxt = trim(pp[pi + 1] || ''); if (!ptxt) continue;
+          var punit = { index: units.length, text: ptxt }, pnum = numOrNull(pp[pi]);
+          if (pnum > 0) punit.page = Math.round(pnum); units.push(punit); }
+      } else if (whole) {
         // Form-feed separated text is how several extractors join PDF pages.
         var parts = whole.split('\f');
         parts.forEach(function (p, i) {
@@ -243,7 +248,10 @@
   /* ---------------- chunking with locators ---------------- */
 
   function splitSentences(text) {
-    var parts = str(text).match(/[^.!?؟\n]+[.!?؟]*\s*/g);
+    var guarded = str(text).replace(/\b(e)\.(g)\.|\b(i)\.(e)\./g, '$1$3\u0001$2$4\u0001')
+      .replace(/\b(Dr|Mr|Mrs|Ms|Prof|vs|etc|Fig|No)\./g, '$1\u0001').replace(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1\u0001');
+    var parts = guarded.match(/[^.!?؟\n]+[.!?؟]*\s*/g);
+    if (parts) parts = parts.map(function (p) { return p.replace(/\u0001/g, '.'); });
     return (parts || [str(text)]).map(function (p) { return p; }).filter(function (p) { return trim(p); });
   }
 
@@ -558,7 +566,7 @@
       // every such chunk before the stem index could match it.
       if (!anyStem) {
         for (var qj = 0; qj < qTokens.length && !anyStem; qj++) {
-          var forms = BROKEN_FORMS[qTokens[qj]] || [];
+          var qt = qTokens[qj], forms = (BROKEN_FORMS[qt] || []).concat(/^[a-z]+$/.test(qt) ? [qt + 's', qt + 'es', qt.replace(/y$/, 'ies')] : []);
           for (var fi = 0; fi < forms.length; fi++) if (norm.indexOf(forms[fi]) >= 0) { anyStem = true; break; }
         }
       }
@@ -1917,14 +1925,24 @@
     // v5.173: CSS rgb()/rgba() colours (common in imported decks) parsed
     // as invalid, so the contrast gate reported invalid_color instead of
     // judging a real low-contrast slide.
-    var rgb = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*,\s*(?:0|1|0?\.\d+))?\s*\)$/i.exec(trim(v));
-    if (rgb) {
-      var parts = [rgb[1], rgb[2], rgb[3]].map(Number);
-      return parts.every(function (n) { return n <= 255; }) ? parts.map(function (n) { return n / 255; }) : null;
+    var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f';
+    var named = /^[a-z]+$/i.test(trim(v)) && (NAMED.match(new RegExp('\\b' + trim(v).toLowerCase() + ':([0-9a-f]+)')) || [])[1];
+    if (named) v = '#' + named;
+    var hsl = /^hsla?\(\s*(\d{1,3})(?:deg)?\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%(?:\s*,[\d.]+)?\s*\)$/i.exec(trim(v));
+    if (hsl) {
+      var h = (Number(hsl[1]) % 360) / 60, sat = Math.min(100, +hsl[2]) / 100, li = Math.min(100, +hsl[3]) / 100;
+      var c = (1 - Math.abs(2 * li - 1)) * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = li - c / 2;
+      return [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][h | 0].map(function (v) { return v + m; });
     }
-    var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(trim(v));
+    var rgb = /^rgba?\(\s*(\d{1,3})(%?)\s*,\s*(\d{1,3})(%?)\s*,\s*(\d{1,3})(%?)(?:\s*,[\d.]+)?\s*\)$/i.exec(trim(v));
+    if (rgb) {
+      var parts = [1, 3, 5].map(function (i) { return rgb[i + 1] ? Math.min(100, +rgb[i]) / 100 : +rgb[i] / 255; });
+      return parts.every(function (n) { return n >= 0 && n <= 1; }) ? parts : null;
+    }
+    var m = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(trim(v));
     if (!m) return null;
     var h = m[1];
+    if (h.length === 4 || h.length === 8) h = h.slice(0, h.length === 4 ? 3 : 6); // alpha ignored for ratio
     if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
     return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; });
   }

@@ -1,4 +1,4 @@
-// v5.174 bundle: Latin accent folding (normText/hybrid/snippet), Arabic
+// v5.175 bundle: Latin accent folding (normText/hybrid/snippet), Arabic
 // definite-article short answers, hybrid stemming artery/arteries +
 // كلية/الكلى, planner 12-hour times, systemTags Arabic plurals, dataLab
 // BP/mean±SD/p-values/slash-dates/fractions, studio stem -ies/-es,
@@ -114,7 +114,7 @@ test('contrastRatio: rgb()/rgba() colours judged, junk still null', () => {
   assert.equal(S.contrastRatio('rgb(0,0,0)', 'rgb(255,255,255)'), 21);
   assert.ok(S.contrastRatio('rgba(119,119,119,0.9)', '#888888') < 4.5);
   assert.equal(S.contrastRatio('rgb(999,0,0)', '#fff'), null);
-  assert.equal(S.contrastRatio('red', '#fff'), null);
+  assert.equal(S.contrastRatio('red', '#fff'), 4); // v5.175: named colours judged
 });
 
 test('bridge shapeCtx/shapeReadResult/buildEnvelope: secrets stripped, lookalikes kept', () => {
@@ -170,12 +170,12 @@ test('transport fileManifest: missing sha does not collide on refs/', () => {
   assert.equal(real.dir, 'refs/' + 'a'.repeat(16));
 });
 
-test('version/cache 5.174 everywhere', () => {
-  assert.equal(D.VERSION, '5.174');
-  assert.equal(T.version, '5.174');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.174'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.174'"));
+test('version/cache 5.175 everywhere', () => {
+  assert.equal(D.VERSION, '5.175');
+  assert.equal(T.version, '5.175');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.175'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.175'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-bridge', 'apex-zolai-transport']) {
-    assert.ok(idx.includes(m + '.js?v=5.174'), m);
+    assert.ok(idx.includes(m + '.js?v=5.175'), m);
   }
 });

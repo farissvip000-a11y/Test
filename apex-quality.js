@@ -42,7 +42,11 @@
     /(Bearer\s+)[0-9A-Za-z._~+/-]{12,}/gi,
     /([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi,
     /((?:x-goog-api-key|api-key|apikey|x-api-key)\s*[:=]\s*)[^\s"',}]+/gi,
-    /("(?:apiKey|api_key|apikey|access_token|refresh_token|authorization|password|secret)"\s*:\s*")[^"]*(")/gi
+    /("(?:apiKey|api_key|apikey|access_token|refresh_token|authorization|password|secret)"\s*:\s*")[^"]*(")/gi,
+    // v5.175: Arabic-labelled secrets ('كلمة السر: …', 'المفتاح: …') and
+    // bare 'password: …' leaked verbatim into logs/exports.
+    /((?:كلمة\s*(?:السر|المرور)|المفتاح|مفتاح\s*API|الرمز\s*السري|التوكن)\s*[:=]\s*)[^\s"',}]+/gi,
+    /((?:password|passwd|secret|token)\s*[:=]\s*)[^\s"',}]+/gi
   ];
 
   function secretValues(keys) {
@@ -214,7 +218,10 @@
     var n = intIndex(v);
     if (n != null) return n;
     if (typeof v !== 'string') return null;
-    var t = v.trim().replace(/[.)]$/, '');
+    // v5.175: banks/students also write '(B)', '[B]', 'option B' and
+    // 'الخيار ب' — all graded wrong / rejected as missing_answer_index.
+    var t = v.trim().replace(/^(?:option|choice|الخيار|خيار)\s+/i, '')
+      .replace(/^[\[(]\s*/, '').replace(/\s*[\])]$/, '').replace(/[.)]$/, '');
     if (/^[a-hA-H]$/.test(t)) return t.toLowerCase().charCodeAt(0) - 97;
     var ar = 'أبجدهوزح'.indexOf(t.replace('هـ', 'ه'));
     return ar >= 0 && t.length <= 2 ? ar : null;
@@ -407,7 +414,15 @@
   function answerNorm(v) {
     // v5.174: unit spacing ('5mg'='5 mg', 'b12'='b 12') lives here, not in
     // normText — there it doubled WER token counts ('w123' -> 'w 123').
-    return normText(v).replace(/(\d)([a-z\u0600-\u06FF%])/g, '$1 $2')
+    // v5.175: 'beta-blocker' vs typed 'beta blocker', en-dash ranges
+    // '3–5' vs '3-5', 'µg' vs 'mcg' and '10⁹' vs '10^9' all scored 0.
+    // answerNorm only (not normText) so WER token counts stay put.
+    var sup = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
+    return normText(String(v == null ? '' : v)
+      .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g, function (m) { return '^' + m.split('').map(function (c) { return sup[c]; }).join(''); })
+      .replace(/[µμ]/g, 'mc'))
+      .replace(/[-\u2010-\u2015]/g, ' ')
+      .replace(/(\d)([a-z\u0600-\u06FF%])/g, '$1 $2')
       .replace(/([a-z])(\d)/g, '$1 $2').split(' ').map(function (t) {
       // v5.174: the length guard kept 'الدم/اليد/الفم' (4 chars) unfolded,
       // so the natural typed 'دم/يد/فم' still scored wrong. Fold from 4

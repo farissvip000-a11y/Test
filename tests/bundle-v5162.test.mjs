@@ -119,7 +119,7 @@ test('audio offline state: ready / partial / not-downloaded, honest labels', () 
 test('slide visual gate v2: contrast, font, title, bullet, alt', () => {
   assert.equal(S.contrastRatio('#000000', '#ffffff'), 21);
   assert.ok(S.contrastRatio('#777777', '#888888') < 4.5);
-  assert.equal(S.contrastRatio('red', '#fff'), null);
+  assert.equal(S.contrastRatio('red', '#fff'), 4); // v5.175: named colours judged
   const audit = S.slideVisualAudit({
     title: 'x'.repeat(80), bullets: ['y'.repeat(120)], images: [{}],
     fg: '#777777', bg: '#888888',
@@ -143,12 +143,12 @@ test('visual audit integrated into normalizeDeck warnings + summary', () => {
 });
 
 test('version 5.163 wiring + changed modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.174');
-  assert.match(sw, /const CACHE = 'apex-27-v5.174'/);
-  assert.match(idx, /apex-decisive\.js\?v=5.174/);
-  assert.match(idx, /apex-studio\.js\?v=5.174/);
-  assert.match(idx, /apex-quality\.js\?v=5.174/);
+  assert.equal(D.VERSION, '5.175');
+  assert.match(sw, /const CACHE = 'apex-27-v5.175'/);
+  assert.match(idx, /apex-decisive\.js\?v=5.175/);
+  assert.match(idx, /apex-studio\.js\?v=5.175/);
+  assert.match(idx, /apex-quality\.js\?v=5.175/);
   assert.match(idx, /audio-lecture\.js\?v=5\.162/);
-  assert.match(idx, /wb-anatomy\.js\?v=5\.174/);
+  assert.match(idx, /wb-anatomy\.js\?v=5\.175/);
   assert.ok(!idx.includes('5.161') && !sw.includes('5.161'));
 });

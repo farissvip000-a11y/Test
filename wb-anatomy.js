@@ -276,9 +276,11 @@
     // v5.174: 'Dr. Smith gave 0.5 mg. e.g. arteries…' split into
     // 'Dr.' / 'Smith gave…' / 'e.g.' fragments, so lesson scenes stepped
     // through abbreviations as if they were sentences.
-    var guarded = s.replace(/\b(Dr|Mr|Mrs|Ms|Prof|Sr|Jr|vs|etc|Fig|No|e\.g|i\.e)\./g, '$1\u0001')
+    // v5.175: 'القلب... يضخ' split at the ellipsis into a fragment scene.
+    var guarded = s.replace(/\.{3,}|…/g, '\u0002')
+      .replace(/\b(Dr|Mr|Mrs|Ms|Prof|Sr|Jr|vs|etc|Fig|No|e\.g|i\.e)\./g, '$1\u0001')
       .replace(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1\u0001');
-    var parts = guarded.split(/(?<=[.!؟?؛…])\s+/).map(function (x) { return x.replace(/\u0001/g, '.').trim(); }).filter(Boolean);
+    var parts = guarded.split(/(?<=[.!؟?؛])\s+/).map(function (x) { return x.replace(/\u0001/g, '.').replace(/\u0002/g, '...').trim(); }).filter(Boolean);
     return parts.length ? parts : [s];
   }
 
@@ -1991,8 +1993,17 @@
         .map(function (v) { return String(v == null ? '' : v); }).join(' '));
       // Every query token must match (order-free): «قلب عضلة» works.
       var hayToks = {};
-      hay.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(function (t) { hayToks[stemAr(t)] = 1; });
-      if (!qToks.every(function (t) { return hay.indexOf(t) >= 0 || hayToks[stemAr(t)]; })) return;
+      // v5.175: Latin plurals ('arteries/muscles/bones') found no singular
+      // part (substring only) — stem English plurals like library search.
+      var stemEn = function (t) {
+        if (!/^[a-z][a-z'-]*$/.test(t) || t.length < 5) return t;
+        if (/ies$/.test(t)) return t.slice(0, -3) + 'y';
+        if (/(?:s|x|z|ch|sh)es$/.test(t)) return t.slice(0, -2);
+        if (/ss$/.test(t)) return t;
+        return t.replace(/(ing|edly|ed|s)$/, function (m, suf, off, whole) { return whole.length - suf.length >= 3 ? '' : m; });
+      };
+      hay.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(function (t) { hayToks[stemAr(t)] = 1; hayToks[stemEn(t)] = 1; });
+      if (!qToks.every(function (t) { return hay.indexOf(t) >= 0 || hayToks[stemAr(t)] || hayToks[stemEn(t)]; })) return;
       var key = String(p.concept_ar || p.concept || p.fma || p.ar || p.en || p.name || '');
       if (!key) return;
       if (!groups[key]) groups[key] = { concept: key, conceptEn: p.concept || '', fma: p.fma || '',

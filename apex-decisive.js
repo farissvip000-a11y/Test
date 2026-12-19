@@ -1,4 +1,4 @@
-/* APEX 27 v5.174 — decisive deepening of existing units.
+/* APEX 27 v5.175 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.174';
+  var VERSION = '5.175';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -189,7 +189,7 @@
     'إهمال': 'rush', 'اهمال': 'rush', 'استعجال': 'rush', 'تسرع': 'rush', careless: 'rush', silly: 'rush',
     'سوء فهم': 'understanding', 'عدم فهم': 'understanding', concept: 'understanding',
     'قراءة خاطئة': 'interpretation', 'سوء قراءة': 'interpretation', misreading: 'interpretation',
-    'نسيان': 'knowledge', forget: 'knowledge' };
+    'نسيان': 'knowledge', forget: 'knowledge', 'تخمين': 'knowledge', 'ضيق وقت': 'rush', 'نفاد الوقت': 'rush' };
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -203,14 +203,17 @@
   function normalizeConfidence(input) {
     input = isObj(input) ? input : {};
     var g = trim(input.confidenceGrade || input.grade);
+    var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid' }[g];
+    if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
+
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
       return { value: CONFIDENCE_GRADES[k].value, grade: k };
     // v5.165: NaN confidence defaulted to 0/low; missing means mid (60).
     // v5.171: true/''/[90] coerced to 1/0/90 and Arabic «٩٠» read as missing;
     // only a number or numeric (digit-folded) string counts, else mid.
     var cv = input.confidence;
-    var rawConf = typeof cv === 'number' ? cv
-      : typeof cv === 'string' && cv.trim() !== '' ? Number(cv.trim()
+    var rawConf = typeof cv === 'number' ? (cv > 0 && cv <= 1 ? cv * 100 : cv)
+      : typeof cv === 'string' && cv.trim() ? Number(cv.trim().replace(/[%\u066A]$/, '')
           .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
           .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }))
       : NaN;
@@ -826,9 +829,12 @@
     // w:Infinity to full width; only finite numbers/numeric strings count.
     var num = function (v) {
       if (typeof v === 'number') return isFinite(v) ? v : 0;
-      if (typeof v === 'string' && v.trim() !== '') { var n = Number(v.trim().replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/\u066B/g, '.')); return isFinite(n) ? n : 0; }
+      if (typeof v === 'string' && v.trim()) { var pct = /%$/.test(v.trim()); var n = Number(v.trim().replace(/%$/, '').replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/\u066B/g, '.')); return isFinite(n) ? (pct ? n / 100 : n) : 0; }
       return 0;
     };
+    if (r.w == null && r.h == null && (r.x2 != null || r.y2 != null)) {
+      var cx = num(r.x1 != null ? r.x1 : r.x), cy = num(r.y1 != null ? r.y1 : r.y);
+      r = Object.assign({}, r, { x: cx, y: cy, w: num(r.x2) - cx, h: num(r.y2) - cy }); }
     var x = clamp(num(r.x), 0, 1), y = clamp(num(r.y), 0, 1);
     // v5.166: clamping w/h to [0,1] first made the flip below dead code —
     // an inverted rect (drag right-to-left, imported occlusion) collapsed
@@ -895,8 +901,9 @@
     }
     // v5.174: Arabic-Indic doses ('٥٠٠ ملغ', '٥ mg') were never cloze
     // candidates — the dose, the most testable token, stayed visible.
-    (src.match(/[\d\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B][\d\u0660-\u0669]+)?\s?(?:mmHg|mg\/dL|mmol\/L|g\/dL|bpm|%|\u066A|mg|mcg|µg|ml|mL|L|kg|cm|mm|°C|ملغ|مغ|مل|كغ|سم|مم)/g) || [])
-      .forEach(function (t) { add(t, 90, 'قيمة ووحدة'); });
+    var NUM = '[\\d\\u0660-\\u0669]+(?:[.,\\u066B][\\d\\u0660-\\u0669]+)?', UNIT = '\\s?(?:mmHg|mg\\/dL|mmol\\/L|g\\/dL|bpm|%|\\u066A|mg|mcg|µg|ml|mL|L|kg|cm|mm|ملغ|مغ|مل|كغ|سم|مم)';
+    (src.match(new RegExp(NUM + '\\s?[-–\\/]\\s?' + NUM + UNIT, 'g')) || []).forEach(function (t) { add(t, 95, 'قيمة ووحدة'); });
+    (src.match(new RegExp(NUM + UNIT, 'g')) || []).forEach(function (t) { add(t, 90, 'قيمة ووحدة'); });
     (src.match(/[«"“]([^»"”]{2,50})[»"”]/g) || []).forEach(function (t) { add(t.slice(1, -1), 80, 'مصطلح مقتبس'); });
     (src.match(/\b[A-Z][a-z]+(?:\s[A-Z]?[a-z]+){0,2}\b/g) || []).forEach(function (t) { add(t, 70, 'مصطلح لاتيني'); });
     var defRe = /(?:يسمى|تسمى|يُسمى|هو|هي|يعني|عبارة عن)\s+([\u0600-\u06FF]{3,}(?:\s+[\u0600-\u06FF]{3,})?)/g, m;
@@ -1047,8 +1054,7 @@
           var parts = ln.split('|');
           // v5.174: pasted outlines keep their markdown/list markers
           // ('# القلب', '1. الرئة', '- الكبد', '**الدماغ**') as slide titles.
-          var title = trim(parts[0]).replace(/^#{1,6}\s+/, '').replace(/^[-*•]\s+/, '')
-            .replace(/^\d{1,3}[.)]\s+/, '').replace(/^\*\*(.+)\*\*$/, '$1').trim();
+          var title = trim(parts[0]).replace(/^#{1,6}\s+/, '').replace(/^[-*•>]\s+/, '').replace(/^[\d\u0660-\u0669]{1,3}[.)]\s+/, '').replace(/^\*\*(.+)\*\*$/, '$1').trim();
           return { title: title, notes: trim(parts.slice(1).join('|')) };
         });
     var slides = raw.filter(isObj).map(function (s, i) {

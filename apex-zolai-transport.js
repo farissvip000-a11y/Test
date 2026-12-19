@@ -21,7 +21,12 @@
   }
   function normRepo(r) {
     // v5.173: ' owner / repo ' (pasted with spaces) was rejected outright.
-    r = String(r || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/\/$/, '')
+    // v5.175: pasted SSH remotes ('git@github.com:owner/repo.git') and
+    // bare-host forms ('github.com/owner/repo') were rejected outright.
+    r = String(r || '').trim()
+      .replace(/^(?:ssh:\/\/)?git@github\.com[:/]/i, '')
+      .replace(/^(?:https?:\/\/)?(?:www\.)?github\.com\//i, '')
+      .replace(/\.git$/i, '').replace(/\/$/, '')
       .replace(/\s*\/\s*/g, '/');
     if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r)) return '';
     // v5.165: reject dot-segments ('../x', 'a/..') and leading dot/dash
@@ -137,7 +142,10 @@
       .replace(/gh[pousr]_[A-Za-z0-9]{16,}/g, '[redacted]')
       .replace(/([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi, '$1[redacted]')
       .replace(/((?:x-goog-api-key|api-key|apikey|x-api-key)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]')
-      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]');
+      .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
+      // v5.175: Arabic-labelled secrets ('كلمة السر …') leaked through
+      // transport logs/errors (quality redactSecrets fixed separately).
+      .replace(/((?:كلمة\s*(?:السر|المرور)|المفتاح|الرمز\s*السري|التوكن|password|secret|token)\s*[:=]?\s+)\S+/gi, '$1[redacted]');
   }
 
   function createGitHubIssuesAdapter(opts) {
@@ -659,7 +667,7 @@
   }
 
   return {
-    version: '5.174',
+    version: '5.175',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

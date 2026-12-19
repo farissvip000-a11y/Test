@@ -51,8 +51,16 @@
     n = Math.floor(Number(n));
     if (!(n >= 0)) return '';
     if (s.length <= n) return s;
+    // v5.175: UTF-16 slicing also split graphemes — family emoji became a
+    // lone person, flags half a flag, combining marks orphaned. Clip by
+    // grapheme cluster when the platform segmenter exists.
+    if (/[\uD800-\uDFFF\u0300-\u036F\u200D\uFE0F]/.test(s) && typeof Intl !== 'undefined' && Intl.Segmenter) {
+      var seg = clip._seg || (clip._seg = new Intl.Segmenter(undefined, { granularity: 'grapheme' }));
+      var out2 = '';
+      for (var part of seg.segment(s)) { if (out2.length + part.segment.length > n) break; out2 += part.segment; }
+      return out2;
+    }
     var out = s.slice(0, n);
-    // v5.166: slicing by UTF-16 units split emoji into lone surrogates.
     if (/[\uD800-\uDBFF]$/.test(out)) out = out.slice(0, -1);
     return out;
   }
@@ -318,7 +326,12 @@
     // v5.170: Infinity rendered 'InfinityMB' and a negative size '-4.8MB'
     // in upload estimates.
     var n = Number(bytes);
-    var mb = (isFinite(n) && n > 0 ? n : 0) / (1024 * 1024);
+    var bytes = isFinite(n) && n > 0 ? n : 0;
+    // v5.175: a 50KB text upload showed '0MB' — indistinguishable from
+    // empty in the estimate Fariss approves. Small sizes show KB/B.
+    if (bytes > 0 && bytes < 1024) return Math.round(bytes) + 'B';
+    if (bytes > 0 && bytes < 100 * 1024) return Math.round(bytes / 1024) + 'KB';
+    var mb = bytes / (1024 * 1024);
     return (mb >= 10 ? Math.round(mb) : Math.round(mb * 10) / 10) + 'MB';
   }
   function estimateUpload(kind, originalBytes, textBytes, durationSec) {
@@ -424,8 +437,9 @@
   }
   function fmtDuration(sec) {
     sec = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN'; v5.172: true -> '0:01'
-    var m = Math.floor(sec / 60), s = sec % 60;
-    return m + ':' + String(s).padStart(2, '0');
+    // v5.175: a 61-minute lecture showed '61:01' / '122:05' — hours form.
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0');
   }
   /* Exact reply format for Zolai (also documented in BUILD-NOTES-WBKEY.md). */
   function describeReplyFormat() {
@@ -656,7 +670,9 @@
     // v5.174: a Gemini explanation carrying '[source]'/'[citation needed]'
     // placeholders passed as final output (studio bans them; bridge did
     // not). A fake citation is worse than none — reject, don't display.
-    if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+)[^\]]*\]|\{\{\s*(?:source|citation|ref)[^}]*\}\}/i.test(t))
+    // v5.175: bare 'TODO:', '{{organ}}' and lorem ipsum also passed as
+    // final Gemini output (studio placeholder set, same rule here).
+    if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+)[^\]]*\]|\{\{[^}]{1,60}\}\}|\b(?:TODO|TBD)\b\s*[:\-]|lorem\s+ipsum/i.test(t))
       return { ok: false, reason: 'رد جيمني يحتوي إحالة وهمية (placeholder) — رُفض' };
     return { ok: true, text: stripHtml(t) }; /* plain-text explanations only: tags never survive */
   }
@@ -677,7 +693,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.174',
+    version: '5.175',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3508,7 +3524,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.174', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.175', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
