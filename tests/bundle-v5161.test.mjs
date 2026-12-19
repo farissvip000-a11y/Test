@@ -1,4 +1,4 @@
-// v5.161 ten-item bundle: apkg hardening, presenter, transcript retime.
+// v5.162 ten-item bundle: apkg hardening, presenter, transcript retime.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -35,11 +35,11 @@ test('apkg hardening present in bundle (caps, strip, allowlist, preview)', () =>
     '.slice(0, 50).map((t) => t.slice(0, 64))'])
     assert.ok(idx.includes(needle), 'missing: ' + needle);
 });
-test('spotter grades Arabic; wiring v5.161', () => {
-  assert.equal(D.VERSION, '5.161');
+test('spotter grades Arabic; wiring v5.162', () => {
+  assert.equal(D.VERSION, '5.162');
   assert.match(src, /\['again', 'من جديد'\]/);
   assert.match(src, /mountStudioTools\(host, state, save\)/);
   assert.match(src, /وضع مقدم الشرائح/);
   assert.match(src, /تفريغ بطوابع زمنية قابلة للتحرير/);
-  assert.match(idx, /apex-decisive\.js\?v=5\.161/);
+  assert.match(idx, /apex-decisive\.js\?v=5\.162/);
 });

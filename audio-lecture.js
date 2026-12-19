@@ -77,6 +77,22 @@ async function adoptStoredAudio(p) {
 async function storageInfo() { const o = { usage: 0, quota: 0, ours: 0, persisted: false }; try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); o.usage = e.usage || 0; o.quota = e.quota || 0; } if (navigator.storage && navigator.storage.persisted) o.persisted = await navigator.storage.persisted(); } catch (e) { /* ignore */ } try { const all = await tx('audio', 'readonly', (s) => s.getAll()); (all || []).forEach((b) => { o.ours += (b && b.size) || 0; }); } catch (e) { /* ignore */ } return o; }
 const fmtB = (n) => (n > 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB');
 async function storageCheck(minutes) { try { if (!(navigator.storage && navigator.storage.estimate)) return ''; const e = await navigator.storage.estimate(); if (!e.quota) return ''; const perMin = (typeof AudioEncoder !== 'undefined' ? 0.25 : 2.9) * 1048576, need = minutes * perMin, free = e.quota - e.usage; if (free < need * 0.5) return L('مساحة التخزين غير كافية: المتاح ' + fmtB(free) + ' والمطلوب تقريباً ' + fmtB(need) + '. احذف شروحاً قديمة أو قلّل المدة.', 'Not enough storage: ' + fmtB(free) + ' free, about ' + fmtB(need) + ' needed. Delete old lectures or shorten it.'); } catch (e) { /* ignore */ } return ''; }
+// Offline readiness (v5.162): explicit per-lecture state from stored
+// parts only — never claims offline playback for parts not on device.
+function lectureOfflineState(p, online) {
+  const chapters = (p && Array.isArray(p.chapters)) ? p.chapters : [];
+  let total = 0, ready = 0;
+  chapters.forEach((c) => (c && Array.isArray(c.parts) ? c.parts : []).forEach((x) => { total++; if (x && x.ok) ready++; }));
+  const complete = total > 0 && ready === total;
+  const state = complete ? 'offline-ready' : ready > 0 ? 'partial' : 'not-downloaded';
+  return { total, ready, complete, state, online: online !== false,
+    labelAr: complete ? '✓ جاهز أوفلاين (' + ready + '/' + total + ' جزءًا على الجهاز)'
+      : ready > 0 ? 'جزئي: ' + ready + '/' + total + ' جزءًا على الجهاز — الباقي يحتاج اتصالًا للتوليد'
+      : 'غير محمّل: لا صوت على الجهاز بعد',
+    labelEn: complete ? '✓ Offline ready (' + ready + '/' + total + ' parts on device)'
+      : ready > 0 ? 'Partial: ' + ready + '/' + total + ' parts on device — the rest needs a connection to generate'
+      : 'Not downloaded: no audio on this device yet' };
+}
 // ---------- text ----------
 const cleanScript = (t) => String(t || '').replace(/```[\s\S]*?```/g, ' ').replace(/^\s*#{1,6}\s*/gm, '').replace(/^\s*[-*•]\s+/gm, '').replace(/(\*\*|__|`|~~)/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 function chunkText(t, max) {
@@ -331,23 +347,37 @@ async function renderList(root) {
   style(); let list = (await P.all()); const q = { s: '', sort: 'new', lst: '', fav: false };
   const box = E('div', { style: 'display:flex;flex-direction:column;gap:12px' }); const down = (blob, n) => download(blob, n);
   const draw = () => {
-    box.replaceChildren(...[...list].filter((p) => (!q.s || (p.title || '').toLowerCase().includes(q.s.toLowerCase())) && (!q.lst || p.list === q.lst) && (!q.fav || p.fav)).sort((a, b) => (q.sort === 'name' ? (a.title || '').localeCompare(b.title || '') : q.sort === 'dur' ? b.minutes - a.minutes : b.created - a.created)).map((p) => E('div', { class: 'card' }, E('b', null, (p.fav ? '★ ' : '') + p.title), E('div', { class: 'mut' }, `${fmtMin(p.minutes)} · ${p.chapters.length} ${L('فصول', 'chapters')}` + (p.list ? ' · 📁 ' + p.list : '') + (p.chapters.some((c) => c.parts.some((x) => !x.ok)) ? ' · ' + L('الصوت ناقص/غير موجود', 'audio incomplete') : '')),
+    box.replaceChildren(...[...list].filter((p) => (!q.s || (p.title || '').toLowerCase().includes(q.s.toLowerCase())) && (!q.lst || p.list === q.lst) && (!q.fav || p.fav)).sort((a, b) => (q.sort === 'name' ? (a.title || '').localeCompare(b.title || '') : q.sort === 'dur' ? b.minutes - a.minutes : b.created - a.created)).map((p) => { const off = lectureOfflineState(p, navigator.onLine); return E('div', { class: 'card' }, E('b', null, (p.fav ? '★ ' : '') + p.title), E('div', { class: 'mut', role: 'status', 'data-offline-state': off.state }, L(off.labelAr, off.labelEn)), E('div', { class: 'mut' }, `${fmtMin(p.minutes)} · ${p.chapters.length} ${L('فصول', 'chapters')}` + (p.list ? ' · 📁 ' + p.list : '') + (p.chapters.some((c) => c.parts.some((x) => !x.ok)) ? ' · ' + L('الصوت ناقص/غير موجود', 'audio incomplete') : '')),
       E('div', { class: 'row' }, E('button', { class: 'pri', 'data-primary': '1', onclick: () => appGo('audiolec/' + p.id) }, L('فتح', 'Open')),
         alMenu([
           { label: (p.fav ? '★ ' : '☆ ') + L('مفضلة', 'Favorite'), run: async () => { p.fav = !p.fav; await P.put(p); draw(); } },
           { label: '✎ ' + L('إعادة تسمية', 'Rename'), run: async () => { const n = prompt(L('اسم جديد', 'New name'), p.title); if (n && n.trim()) { p.title = n.trim(); await P.put(p); draw(); } } },
           { label: '📁 ' + L('قائمة تشغيل', 'Playlist'), run: async () => { const n = prompt(L('اسم القائمة (فارغ = بدون)', 'List name (empty = none)'), p.list || ''); if (n !== null) { p.list = n.trim(); await P.put(p); list = await P.all(); draw(); renderFilter(); } } },
           { label: L('حذف', 'Delete'), danger: true, run: async () => { if (confirm(L('حذف هذا الشرح وصوته؟', 'Delete this lecture and its audio?'))) { await P.del(p.id); await A.delAll(p.id); appGo('audiolec'); } } }
-        ], p.title)))));
+        ], p.title))); }));
     if (!box.children.length) box.append(E('div', { class: 'mut' }, L('لا توجد شروح مطابقة. أنشئ أول واحد من محاضرة في مكتبتك.', 'Nothing matches. Create your first one from a lecture in your library.')));
   };
   const lstSel = E('select', { onchange: (e) => { q.lst = e.target.value; draw(); } });
   const renderFilter = () => lstSel.replaceChildren(E('option', { value: '' }, L('كل القوائم', 'All lists')), ...[...new Set(list.map((x) => x.list).filter(Boolean))].map((n) => E('option', { value: n, selected: n === q.lst }, n)));
   const si = await storageInfo();
-  const bk = E('div', { class: 'card' }, E('b', null, L('التخزين والنسخ الاحتياطي', 'Storage & backup')),
+  const netStatus = E('div', { class: 'mut', id: 'al-net-status', role: 'status', 'aria-live': 'polite' });
+  const paintNet = () => { const on = navigator.onLine; const ready = list.filter((p) => lectureOfflineState(p, on).complete).length;
+    netStatus.textContent = on
+      ? L('متصل — التوليد متاح. محاضرات جاهزة أوفلاين: ', 'Online — generation available. Offline-ready lectures: ') + ready + '/' + list.length
+      : L('أوفلاين الآن — التشغيل يعمل فقط للمحاضرات الجاهزة على الجهاز: ', 'Offline now — playback works only for lectures ready on this device: ') + ready + '/' + list.length; };
+  paintNet();
+  const onNet = () => { paintNet(); draw(); };
+  window.addEventListener('online', onNet); window.addEventListener('offline', onNet);
+  const persistBtn = E('button', { id: 'al-persist', onclick: async () => {
+    try { const ok = navigator.storage && navigator.storage.persist ? await navigator.storage.persist() : false;
+      toast(ok ? L('التخزين الدائم مفعّل: لن يحذف المتصفح الصوت تلقائيًا.', 'Persistent storage on: the browser will not auto-evict audio.')
+               : L('المتصفح لم يمنح تخزينًا دائمًا؛ احتفظ بنسخة احتياطية.', 'Browser did not grant persistent storage; keep a backup.'), ok ? 'ok' : 'err');
+    } catch (e) { toast(String((e && e.message) || e).slice(0, 160), 'err'); }
+  } }, L('طلب تخزين دائم', 'Request persistent storage'));
+  const bk = E('div', { class: 'card' }, E('b', null, L('التخزين والنسخ الاحتياطي', 'Storage & backup')), netStatus,
     E('div', { class: 'mut', id: 'al-storage' }, L('صوت الشروح: ', 'Lecture audio: ') + fmtB(si.ours) + (si.quota ? L(' · المستخدم ', ' · used ') + fmtB(si.usage) + L(' من ', ' of ') + fmtB(si.quota) : '') + L(' · تخزين دائم: ', ' · persistent: ') + (si.persisted ? L('نعم', 'yes') : L('لا', 'no'))),
     E('div', { class: 'mut' }, L('النسخة الاحتياطية الكاملة في APEX تحمل مشاريع الشرح والصوت معًا. زر الاستعادة هنا يقرأ مرآة النصوص فقط (بدون صوت) كحل احتياطي.', 'The full APEX backup carries audio-lecture projects and audio together. The restore button here reads the scripts-only mirror as a fallback.')),
-    E('div', { class: 'row' }, E('button', { id: 'al-bk-save', onclick: async () => down(new Blob([JSON.stringify({ format: 'apex-audiolec-meta', v: 1, at: Date.now(), projects: await P.all() })], { type: 'application/json' }), 'apex-audio-lectures-data.json') }, L('حفظ ملف بيانات', 'Save data file')),
+    E('div', { class: 'row' }, persistBtn, E('button', { id: 'al-bk-save', onclick: async () => down(new Blob([JSON.stringify({ format: 'apex-audiolec-meta', v: 1, at: Date.now(), projects: await P.all() })], { type: 'application/json' }), 'apex-audio-lectures-data.json') }, L('حفظ ملف بيانات', 'Save data file')),
       E('label', { class: 'mut' }, L('استعادة من ملف', 'Restore from file'), E('input', { type: 'file', accept: '.json', id: 'al-bk-file', onchange: async (e) => { try { const f = e.target.files[0]; if (!f || f.size > 20 * 1024 * 1024) throw new Error('restore file too large'); const j = JSON.parse(await f.text()); const n = await restoreProjects(j.projects); toast(L('استُعيد ' + n + ' شرح (بدون صوت؛ اضغط «تابع التوليد» لإعادة الصوت)', n + ' restored (no audio; press Continue to rebuild audio)'), 'ok'); appGo('audiolec'); } catch (er) { toast(String(er.message || er), 'err'); } } })),
       E('button', { id: 'al-bk-app', onclick: async () => { try { const mm = await DB.kvGet('stats', 'audiolec:v1', null); if (!mm) { toast(L('لا توجد بيانات في نسخة التطبيق', 'No data in the app backup'), 'err'); return; } const n = await restoreProjects(mm.projects); toast(L('استُعيد ' + n + ' شرح (بدون صوت)', n + ' restored (no audio)'), 'ok'); if (n) appGo('audiolec'); } catch (er) { toast(String(er.message || er), 'err'); } } }, L('استعادة من نسخة APEX', 'Restore from APEX backup'))));
   root.append(E('div', { class: 'al' }, E('h2', null, '🎧 ' + L('الشرح الصوتي', 'Audio lectures')),
@@ -355,7 +385,7 @@ async function renderList(root) {
     E('div', { class: 'row' }, E('input', { id: 'al-search', placeholder: L('بحث…', 'Search…'), style: 'flex:1 1 140px', oninput: (e) => { q.s = e.target.value; draw(); } }),
       E('select', { onchange: (e) => { q.sort = e.target.value; draw(); } }, E('option', { value: 'new' }, L('الأحدث', 'Newest')), E('option', { value: 'name' }, L('الاسم', 'Name')), E('option', { value: 'dur' }, L('المدة', 'Length'))), lstSel,
       E('label', { class: 'mut' }, E('input', { type: 'checkbox', onchange: (e) => { q.fav = e.target.checked; draw(); } }), ' ★')), box, bk));
-  renderFilter(); draw(); return () => {};
+  renderFilter(); draw(); return () => { window.removeEventListener('online', onNet); window.removeEventListener('offline', onNet); };
 }
 // Shared-style source picker: searchable, sorted, cleaned names and a type badge per file.
 function alSrcPicker(docs, chosen, onChange) {
@@ -583,6 +613,6 @@ async function render(root, o) {
 // Test hooks (round 2): exposed only when the harness asks for them; the app
 // never sets __APEX_TEST_HOOKS__, so production behaviour is unchanged.
 if (typeof globalThis !== 'undefined' && globalThis.__APEX_TEST_HOOKS__) {
-  globalThis.__APEX_TEST_HOOKS__.audio = { chunkText, chunkLines, cleanScript, plan, partDur, buildTimeline, seekPart, wordsOf, transcriptQuality, autoMinutes, wavHeader, ttsRun, poolStat, adoptStoredAudio, restoreProjects, P, A, akey, SPEAK, PART, RATE, AUTO_RETRY_MS, _setDb: (db) => { _db = db; } };
+  globalThis.__APEX_TEST_HOOKS__.audio = { chunkText, chunkLines, cleanScript, plan, partDur, buildTimeline, seekPart, wordsOf, transcriptQuality, lectureOfflineState, autoMinutes, wavHeader, ttsRun, poolStat, adoptStoredAudio, restoreProjects, P, A, akey, SPEAK, PART, RATE, AUTO_RETRY_MS, _setDb: (db) => { _db = db; } };
 }
 };

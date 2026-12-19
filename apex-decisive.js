@@ -1,4 +1,5 @@
-/* APEX 27 v5.161 — decisive deepening of existing units.
+/* APEX 27 v5.162 — decisive deepening of existing units.
+ * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
  * v5.160: offline no-AI quiz from cards + exam errors.
  * v5.159: image occlusion from 3D snapshots + cloze from highlights.
@@ -14,7 +15,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.161';
+  var VERSION = '5.162';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -24,6 +25,33 @@
   function hash(text) { var h = 0x811c9dc5; text = str(text); for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
   function citeLabel(c) { return c ? trim(c.label || c.title || c.sourceId) : ''; }
+  /* Clickable citations (v5.162): resolve a citation to a safe in-app
+   * route only. Explicit route wins; else docId (+page) opens the
+   * library document at that page; a studio citation's sourceId counts
+   * as the document only when a page/slide locator is present.
+   * Anything else (javascript:, //host, .., absolute URLs) -> null, so
+   * the label renders as plain text and never navigates. */
+  function citationTarget(c) {
+    if (!isObj(c)) return null;
+    var label = citeLabel(c);
+    var route = trim(c.route);
+    if (route) {
+      route = route.replace(/^#\//, '').replace(/^\//, '');
+      if (/^[a-z][a-z0-9/_-]*(\?[a-z0-9=&_%-]*)?$/i.test(route) && route.indexOf('..') < 0)
+        return { route: route, label: label, page: null };
+      return null;
+    }
+    var loc = isObj(c.locator) ? c.locator : {};
+    var page = c.page != null ? c.page : (loc.page != null ? loc.page : (loc.slide != null ? loc.slide : null));
+    page = page == null ? null : Math.round(Number(page));
+    if (page != null && (!Number.isFinite(page) || page < 1 || page > 100000)) page = null;
+    var docId = trim(c.docId || c.documentId || c.sourceDocId ||
+      (isObj(c.openTarget) ? c.openTarget.sourceId : '') ||
+      (page != null ? c.sourceId : ''));
+    if (!docId || /[\s/\\?#]/.test(docId)) return null;
+    return { route: 'library/doc/' + encodeURIComponent(docId) + (page ? '?page=' + page : ''),
+      label: label, docId: docId, page: page };
+  }
   function plain(html) { return trim(str(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')); }
 
   /* 1) Today session inside Study Hub/Plan: due FSRS + weakness retest + new. */
@@ -874,6 +902,17 @@
   /* ---------- UI: textContent only, mounted inside existing units ---------- */
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function btn(label, fn, cls) { var b = el('button', 'btn sm ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+  /* Citation as a real button when it can open its source/page (v5.162);
+   * plain muted text otherwise. dir=auto keeps mixed ar/en labels sane. */
+  function citeNode(citation) {
+    var label = citeLabel(citation);
+    var target = citationTarget(citation);
+    if (!target) { var sp = el('span', 'small muted', label); sp.dir = 'auto'; return sp; }
+    var b = btn('📄 ' + label, function () { location.hash = '#/' + target.route; }, 'ghost');
+    b.setAttribute('aria-label', 'افتح المصدر: ' + label + (target.page ? ' — صفحة ' + target.page : ''));
+    b.title = b.getAttribute('aria-label'); b.dir = 'auto';
+    return b;
+  }
   function card(title, note) {
     var c = el('div', 'card mb'); c.append(el('div', 'card-title', title));
     if (note) { var d=el('details','small muted'); d.append(el('summary',null,'كيف يعمل؟'), el('p','small muted',note)); c.append(d); } return c;
@@ -912,7 +951,7 @@
         row.append(el('span', 'chip', kindAr), el('span', 'grow', item.title));
         if (item.kind === 'exam-retest') row.append(el('span', 'small muted',
           item.provenWeak ? 'أخطأت فيها ' + item.misses + ' مرات' : 'خطأ واحد حتى الآن'));
-        if (item.citation) row.append(el('span', 'small muted', citeLabel(item.citation)));
+        if (item.citation) row.append(citeNode(item.citation));
         var doneBtn = btn(item.done ? 'تم ✓' : 'إنهاء', function () {
           state.todayProgress = completeSessionItem(session, item.id, state.todayProgress); save();
           doneBtn.textContent = 'تم ✓'; doneBtn.disabled = true;
@@ -1144,12 +1183,18 @@
     var c = card('مختبرات المصدر داخل Studio/السبورة', 'آليات وربط علوم وتفسير بيانات من مقاطع موثقة فقط؛ لا محاكاة فسيولوجية ولا اعتماد طبي.');
     line(c, 'مختبر الآليات: ' + (mech.valid ? mech.steps.length + ' خطوات موثقة' : 'يلزم 3 خطوات موثقة على الأقل'));
     mech.steps.forEach(function (s, i) {
-      var p = line(c, (i + 1) + '. ' + (i === 0 ? s.text : 'خطوة مخفية — استرجعها ثم اكشف') + ' [' + citeLabel(s.citation) + ']', 'small');
-      if (i > 0) p.append(btn('اكشف', function () { p.textContent = (i + 1) + '. ' + s.text + ' [' + citeLabel(s.citation) + ']'; }, 'ghost'));
+      var p = line(c, (i + 1) + '. ' + (i === 0 ? s.text : 'خطوة مخفية — استرجعها ثم اكشف') + ' ', 'small');
+      p.append(citeNode(s.citation));
+      if (i > 0) p.append(btn('اكشف', function () {
+        p.textContent = (i + 1) + '. ' + s.text + ' '; p.append(citeNode(s.citation));
+      }, 'ghost'));
     });
     line(c, mech.disclaimer, 'small muted');
     line(c, 'مختبر الربط والمقارنة:');
-    integ.fields.forEach(function (f) { line(c, f.label + ': ' + (f.text || 'مفقود من المصدر') + (f.citation ? ' [' + citeLabel(f.citation) + ']' : '') + ' · ' + f.status, 'small muted'); });
+    integ.fields.forEach(function (f) {
+      var p = line(c, f.label + ': ' + (f.text || 'مفقود من المصدر') + ' · ' + f.status + ' ', 'small muted');
+      if (f.citation) p.append(citeNode(f.citation));
+    });
     var dataInput = document.createElement('textarea'); dataInput.placeholder = 'الصق قيمًا ووحدات ومحاور، مثال: 120 130 125 mmHg'; dataInput.setAttribute('aria-label', 'بيانات للرسم');
     var claim = document.createElement('input'); claim.placeholder = 'ادعاؤك عن البيانات'; claim.setAttribute('aria-label', 'ادعاء البيانات');
     var out = el('div');
@@ -1397,7 +1442,8 @@
       quiz.items.forEach(function (q, qi) {
         var row = el('div');
         line(row, (qi + 1) + '. ' + q.stem);
-        line(row, q.label + (q.citation ? ' · ' + citeLabel(q.citation) : ''), 'small muted');
+        var ql = line(row, q.label + ' ', 'small muted');
+        if (q.citation) ql.append(citeNode(q.citation));
         var fb = el('div');
         q.options.forEach(function (opt, oi) {
           var b = btn(opt, function () {
@@ -1490,6 +1536,7 @@
     presenterSession: presenterSession, presenterMove: presenterMove,
     formatTimestamp: formatTimestamp, parseTimestamp: parseTimestamp,
     parseTranscript: parseTranscript, retimeTranscript: retimeTranscript,
+    citeLabel: citeLabel, citationTarget: citationTarget,
     loadState: loadState, saveState: saveState, mount: mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (global) global.ApexDecisive = api;

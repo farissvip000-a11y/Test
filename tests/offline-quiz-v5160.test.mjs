@@ -1,4 +1,4 @@
-// v5.161: offline no-AI quiz from cards + exam errors.
+// v5.162: offline no-AI quiz from cards + exam errors.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -39,8 +39,8 @@ test('empty pool explains honestly, never fabricates', () => {
   const q = D.buildOfflineQuiz({ cards: [cards[0]], examWeak: [], seed: 'x' });
   assert.equal(q.total, 0); assert.match(q.emptyReason, /لا نولّد أسئلة بـAI/);
 });
-test('wiring v5.161 inside exams, wrong answers feed error notebook', () => {
-  assert.equal(D.VERSION, '5.161');
+test('wiring v5.162 inside exams, wrong answers feed error notebook', () => {
+  assert.equal(D.VERSION, '5.162');
   const src = readFileSync(new URL('../apex-decisive.js', import.meta.url), 'utf8');
   assert.match(src, /mountOfflineQuiz\(host, data, state, save\)/);
   assert.match(src, /اختبار أوفلاين بلا AI/);

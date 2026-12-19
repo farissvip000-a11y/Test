@@ -1932,6 +1932,25 @@
     });
   });
 
+  /* Exploded study layout (v5.162): per-part offset away from the model
+   * centre, proportional to distance, amount clamped 0..1. Pure: the
+   * BodyParts3D viewer feeds these offsets to its vertex shader, so
+   * picking (id pass, same shader) stays exact and names still appear
+   * only after a tap. Parts at the centre barely move; nothing is
+   * renamed, reordered or invented. */
+  function explodedOffsets(parts, center, amount) {
+    var amt = clamp(Number(amount) || 0, 0, 1);
+    var c = Array.isArray(center) && center.length === 3 ? center : [0, 0, 0];
+    return (Array.isArray(parts) ? parts : []).map(function (part) {
+      var pc = part && Array.isArray(part.center) && part.center.length === 3 ? part.center : c;
+      return { id: part && part.id != null ? part.id : null,
+        offset: [0, 1, 2].map(function (k) {
+          var v = (Number(pc[k]) - Number(c[k])) * 0.55 * amt;
+          return Math.round((Number.isFinite(v) ? v : 0) * 10000) / 10000;
+        }) };
+    });
+  }
+
   var ApexAnatomy = {
     VERSION: VERSION, SOURCE_NOTE: SOURCE_NOTE, SCENE_W: SCENE_W, SCENE_H: SCENE_H, TITLE_BAND: TITLE_BAND,
     TEMPLATES: TEMPLATES, getTemplate: getTemplate, listTemplates: listTemplates, templatePart: templatePart,
@@ -1942,7 +1961,7 @@
     sceneState: sceneState, stateFromSentences: stateFromSentences, renderScene: renderScene,
     validateLessonV2: validateLessonV2, normalizeLessonV2: normalizeLessonV2,
     REFERENCE_LESSONS: REFERENCE_LESSONS,
-    lessonSceneToBoard: lessonSceneToBoard, lessonToBoard: lessonToBoard, boardSource: boardSource
+    lessonSceneToBoard: lessonSceneToBoard, lessonToBoard: lessonToBoard, boardSource: boardSource, explodedOffsets: explodedOffsets
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ApexAnatomy;
   global.ApexAnatomy = ApexAnatomy;

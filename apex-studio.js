@@ -1694,6 +1694,54 @@
       || ['image', 'table', 'compare', 'steps', 'terms', 'twoUp'].indexOf(slide.layout) >= 0;
   }
 
+  /* Visual gate v2 (v5.162): measurable readability checks, not vibes.
+   * - WCAG contrast ratio for explicit fg/bg colours (defaults are the
+   *   deck's dark theme, which passes); below 4.5:1 is flagged.
+   * - Estimated body font size from bullet/word load; below 18pt the
+   *   slide is flagged instead of silently shrinking text.
+   * - Overlong title / bullet lines and images without alt text. */
+  function parseHexColor(v) {
+    var m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(trim(v));
+    if (!m) return null;
+    var h = m[1];
+    if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
+    return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; });
+  }
+  function contrastRatio(fg, bg) {
+    var a = parseHexColor(fg), b = parseHexColor(bg);
+    if (!a || !b) return null;
+    function lum(rgb) {
+      var lin = rgb.map(function (c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
+      return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
+    }
+    var l1 = lum(a), l2 = lum(b);
+    return Math.round(((Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05)) * 100) / 100;
+  }
+  function slideVisualAudit(slide, opts) {
+    opts = opts || {};
+    slide = isObj(slide) ? slide : {};
+    var issues = [];
+    var fg = slide.fg || slide.textColor || slide.color || opts.fg || '#F1F5FF';
+    var bg = slide.bg || slide.background || slide.backgroundColor || opts.bg || '#0B1120';
+    var ratio = contrastRatio(fg, bg);
+    if (ratio != null && ratio < 4.5) issues.push({ code: 'low_contrast', ratio: ratio, fg: fg, bg: bg });
+    var bullets = arr(slide.bullets);
+    var words = typeof slide.wordCount === 'number' ? slide.wordCount : countSlideWords(slide);
+    var estFontPt = Math.max(12, Math.min(32, 32 - Math.max(0, bullets.length - 3) * 2 - Math.max(0, words - 25) * 0.35));
+    estFontPt = Math.round(estFontPt * 10) / 10;
+    if (estFontPt < 18) issues.push({ code: 'small_font', estFontPt: estFontPt, words: words, bullets: bullets.length });
+    if (trim(slide.title).length > 70) issues.push({ code: 'long_title', chars: trim(slide.title).length });
+    bullets.forEach(function (b, i) {
+      var t = trim(isObj(b) ? (b.text || b.label) : b);
+      if (t.length > 110) issues.push({ code: 'long_bullet', index: i, chars: t.length });
+    });
+    arr(slide.images).forEach(function (img, i) {
+      if (isObj(img) && !trim(img.alt || img.altText || img.caption))
+        issues.push({ code: 'image_missing_alt', index: i });
+    });
+    return { ok: issues.length === 0, contrastRatio: ratio, estFontPt: estFontPt, issues: issues };
+  }
+
   // Ordered content segments for one slide; each segment fits `avail` words
   // on its own (long text is pre-split at word boundaries, never cut) and
   // knows how to apply itself to a blank continuation chunk.
@@ -1912,7 +1960,7 @@
 
     function baseSlide(raw, kind, layout) {
       var preserved = {};
-      ['subtitle','big','items','steps','terms','headers','rows','left','right','explanation','variant','explOnly','sourceRefs','sourceDocId'].forEach(function (k) {
+      ['subtitle','big','items','steps','terms','headers','rows','left','right','explanation','variant','explOnly','sourceRefs','sourceDocId','fg','bg','textColor','background','backgroundColor','color'].forEach(function (k) {
         if (raw && raw[k] != null) preserved[k] = raw[k];
       });
       return Object.assign(preserved, {
@@ -2080,6 +2128,20 @@
     out = splitOut;
     out.forEach(function (s) {
       s.wordCount = countSlideWords(s);
+      // v5.162 visual audit (contrast/font/title/alt) on every slide.
+      s.visualAudit = slideVisualAudit(s);
+      if (!verbatim) s.visualAudit.issues.forEach(function (vi) {
+        var vmsg2 = lang === 'ar'
+          ? 'بوابة بصرية: ' + ({ low_contrast: 'تباين منخفض (' + vi.ratio + ':1، يلزم 4.5:1 على الأقل)',
+              small_font: 'خط صغير مقدّر (' + vi.estFontPt + 'pt) — قسّم الشريحة',
+              long_title: 'عنوان طويل (' + vi.chars + ' حرفًا)',
+              long_bullet: 'نقطة طويلة (' + vi.chars + ' حرفًا) — اختصرها',
+              image_missing_alt: 'صورة بلا نص بديل (alt)' }[vi.code] || vi.code)
+          : 'Visual gate: ' + vi.code + (vi.ratio ? ' (' + vi.ratio + ':1, need >= 4.5:1)' : '')
+            + (vi.estFontPt ? ' (est. ' + vi.estFontPt + 'pt)' : '');
+        var w2 = issue(vi.code, vmsg2, { title: s.title || null });
+        s.warnings.push(w2); warnings.push(w2);
+      });
       if (s.kind !== 'content') return;
       s.visualStatus = slideHasVisual(s) ? 'present' : 'missing';
       if (s.visualStatus === 'missing' && !verbatim) {
@@ -2127,6 +2189,7 @@
       warnings.push(summary.warnings[summary.warnings.length - 1]);
     }
     summary.wordCount = countSlideWords(summary);
+    summary.visualAudit = slideVisualAudit(summary);
     out.push(summary);
 
     var title = cleanText(deck.title || (out[0] && out[0].title) || '', warnings, 'deck.title');
@@ -2339,6 +2402,8 @@
     countSlideWords: countSlideWords,
     MAX_SLIDE_WORDS: MAX_SLIDE_WORDS,
     slideHasVisual: slideHasVisual,
+    contrastRatio: contrastRatio,
+    slideVisualAudit: slideVisualAudit,
     validateAnatomyImage: validateAnatomyImage,
     isAnatomyImage: isAnatomyImage,
     ANATOMY_ASSETS: ANATOMY_ASSETS,

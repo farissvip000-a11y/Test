@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.161">
+<link rel="stylesheet" href="apex-design.css?v=5.162">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -5727,7 +5727,7 @@ async function decksView(root) {
         const r = await importApkg(await file.arrayBuffer(), { onProgress: setP }); const existing = await existingGuids();
         const dedup = r.cards.filter((c) => !(c.guid && existing.has(c.guid + '|' + c.ord))); const skipped = r.cards.length - dedup.length;
         const keepDecks = new Set(dedup.map((c) => c.deckId)); const decks = r.decks.filter((d) => keepDecks.has(d.id) || r.decks.some((x) => x.parentId === d.id && keepDecks.has(x.id)));
-        // v5.161: preview + explicit confirmation before any write.
+        // v5.162: preview + explicit confirmation before any write.
         const okImport = await confirmDialog(L(`استيراد ${dedup.length} بطاقة في ${decks.length} مجموعة؟` + (skipped ? ` سيُتخطى ${skipped} مكررة.` : '') + (r.warnings.length ? ` تحذيرات: ${r.warnings.slice(0, 3).join('؛ ')}` : ''), `Import ${dedup.length} cards into ${decks.length} decks?`));
         if (!okImport) { m.close(); return; }
         await db.putMany('decks', decks); await db.putMany('cards', dedup.map((c) => ({ ...c })), { validate: false });
@@ -5826,10 +5826,16 @@ async function browseView(root, params) {
   async function draw() {
     const [decks, cards] = await Promise.all([db.getAll('decks'), db.getAll('cards')]); const ids = deckFilter ? descendants(decks, deckFilter) : null; const ql = q.toLowerCase();
     const strip = (s) => String(s || '').replace(/<[^>]*>/g, ' ');
-    let list = cards.filter((c) => (!ids || ids.has(c.deckId)) && (!stateF || (stateF === 'suspended' ? c.suspended : c.state === stateF)) && (!ql || ((window.ApexQuality ? window.ApexQuality.normalizeArabic(strip(Object.values(c.fields || {}).filter((v) => typeof v === 'string').join(' ')) + ' ' + (c.tags || []).join(' ')) : '').includes(window.ApexQuality ? window.ApexQuality.normalizeArabic(ql) : ql))));
-    list.sort((a, b) => (b.updated || 0) - (a.updated || 0)); const total = list.length; list = list.slice(0, 200);
+    let list = cards.filter((c) => (!ids || ids.has(c.deckId)) && (!stateF || (stateF === 'suspended' ? c.suspended : c.state === stateF)));
+    if (ql) { // v5.162 hybrid search over card fields+tags, relevance-ranked
+      const Q = window.ApexQuality;
+      list = Q && Q.hybridSearch
+        ? Q.hybridSearch(list, q, { limit: 500, title: (c) => strip((c.fields && (c.fields.front || c.fields.text)) || ''), body: (c) => strip(Object.values(c.fields || {}).filter((v) => typeof v === 'string').join(' ')) }).map((r) => r.item)
+        : list.filter((c) => strip(Object.values(c.fields || {}).filter((v) => typeof v === 'string').join(' ')).toLowerCase().includes(ql));
+    } else list.sort((a, b) => (b.updated || 0) - (a.updated || 0));
+    const total = list.length; list = list.slice(0, 200);
     body.textContent = '';
-    const search = h('input', { type: 'search', value: q, placeholder: t('search_cards'), oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 250) });
+    const search = h('input', { type: 'search', value: q, placeholder: t('search_cards'), 'aria-label': t('search_cards'), dir: 'auto', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 250) });
     body.append(h('div', { class: 'toolbar' }, search,
       h('select', { style: { maxWidth: '240px' }, onchange: (e) => { deckFilter = e.target.value; draw(); } }, h('option', { value: '' }, t('all_decks')), decks.sort((a, b) => a.name.localeCompare(b.name)).map((d) => h('option', { value: d.id, selected: d.id === deckFilter }, deckLabel(d, decks)))),
       h('select', { style: { maxWidth: '180px' }, onchange: (e) => { stateF = e.target.value; draw(); } }, [['', t('all_states')], ['new', t('new')], ['learning', t('learning')], ['review', t('review')], ['relearning', t('relearning')], ['suspended', t('suspended')]].map(([v, l]) => h('option', { value: v, selected: v === stateF }, l)))));
@@ -5962,7 +5968,7 @@ const repo = __r('js/services/repo.js');
 const { subjectProgress } = __r('js/services/stats-calc.js');
 const { parseDocx, parsePptx } = __r('js/services/docparse.js');
 const { toast, modal, confirmDialog, formDialog, emptyState, pageHead, progressBar, tabs, overflowMenu } = __r('js/components/ui.js');
-const { go } = __r('js/router.js');
+const { go, loadQuality } = __r('js/router.js');
 const { mountPdfViewer, openOcrDialog, imageToCanvas, imageWithOcr, makeInk, makeInkPanel, makeReadTimer, fmtRead, openSheets } = __r('js/features/library/pdf-viewer.js');
 const { mountVideoPlayer } = __r('js/features/library/video-player.js');
 const { makePageTools } = __r('js/features/library/page-notes.js');
@@ -6020,7 +6026,7 @@ async function folderPicker(subjectId, excludeFolderId = null) {
 async function rootView(root, params) {
   const prefs = getPrefs(); let view = prefs.libraryView; let tab = params.tab || 'subjects'; let sem = params.sem || '';
   let q = params.q || '';
-  const body = h('div'); const searchBox = h('input', { type: 'search', placeholder: t('search_library'), value: q });
+  const body = h('div'); const searchBox = h('input', { type: 'search', placeholder: t('search_library'), value: q, 'aria-label': t('search_library'), dir: 'auto' });
   root.append(pageHead(t('nav_library'), t('library_sub'),
     overflowMenu([{ icon: 'plus', label: t('add_semester'), run: addSemester }]),
     h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: () => addSubject(), html: icon('plus') + `<span>${t('add_subject')}</span>` })), body);
@@ -6034,9 +6040,17 @@ async function rootView(root, params) {
       tabs([{ id: 'subjects', label: t('subjects') }, { id: 'favorites', label: t('favorites') }, { id: 'recent', label: t('recent') }], q ? '' : tab, (id) => { tab = id; q = ''; searchBox.value = ''; draw(); })));
     const out = h('div');
     if (q) {
-      const ql = q.toLowerCase();
-      const hits = docs.filter((d) => { const N = window.ApexQuality && window.ApexQuality.normalizeArabic; return N ? N(d.name + ' ' + (d.textCache || '')).includes(N(ql)) : (d.name + ' ' + (d.textCache || '')).toLowerCase().includes(ql); });
-      out.append(h('h3', { class: 'mb' }, t('search_results', { n: hits.length })), await docGrid(hits, subjects, view, null, rootDocMenu));
+      // v5.162 hybrid search: Arabic-normalized + fuzzy, ranked by relevance.
+      if (!window.ApexQuality) { try { await loadQuality(); } catch (e) { /* fall back below */ } }
+      const Q = window.ApexQuality;
+      const ranked = Q && Q.hybridSearch ? Q.hybridSearch(docs, q, { limit: 200 }) : null;
+      const hits = ranked ? ranked.map((r) => r.item)
+        : docs.filter((d) => (d.name + ' ' + (d.textCache || '')).toLowerCase().includes(q.toLowerCase()));
+      const fuzzyNote = ranked && ranked.some((r) => r.fuzzy)
+        ? h('div', { class: 'small muted mb', role: 'status' }, getLang() === 'ar' ? 'تشمل النتائج مطابقة تقريبية لأخطاء إملائية محتملة، مرتبة بالأهمية.' : 'Includes approximate matches for possible typos, ranked by relevance.') : null;
+      out.append(h('h3', { class: 'mb', 'aria-live': 'polite' }, t('search_results', { n: hits.length })));
+      if (fuzzyNote) out.append(fuzzyNote);
+      out.append(await docGrid(hits, subjects, view, null, rootDocMenu));
       if (!hits.length) out.append(emptyState(t('no_results'), 'empty-library'));
     } else if (tab === 'favorites') {
       const fav = docs.filter((d) => d.favorite);
@@ -6489,10 +6503,15 @@ async function subjectView(root, subjectId, folderId) {
     const [folders, docs, subjects] = await Promise.all([db.byIndex('folders', 'subjectId', subjectId), db.byIndex('documents', 'subjectId', subjectId), repo.listSubjects()]);
     const subFolders = await orderItems(folders.filter((f) => (f.parentId || null) === folderId), 'folders');
     let here = docs.filter((d) => (d.folderId || null) === folderId);
-    if (q) here = docs.filter((d) => { const N = window.ApexQuality && window.ApexQuality.normalizeArabic; return N ? N(d.name + ' ' + (d.textCache || '')).includes(N(q)) : (d.name + ' ' + (d.textCache || '')).toLowerCase().includes(q.toLowerCase()); });
+    if (q) { // v5.162 hybrid search (normalized Arabic + fuzzy, ranked)
+      if (!window.ApexQuality) { try { await loadQuality(); } catch (e) { /* fall back below */ } }
+      const Q = window.ApexQuality;
+      here = Q && Q.hybridSearch ? Q.hybridSearch(docs, q, { limit: 200 }).map((r) => r.item)
+        : docs.filter((d) => (d.name + ' ' + (d.textCache || '')).toLowerCase().includes(q.toLowerCase()));
+    }
     else here = await orderItems(here, 'documents');
     body.textContent = '';
-    const search = h('input', { type: 'search', placeholder: t('search_in_subject'), value: q, oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
+    const search = h('input', { type: 'search', placeholder: t('search_in_subject'), value: q, 'aria-label': t('search_in_subject'), dir: 'auto', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
     body.append(h('div', { class: 'toolbar' }, search, h('button', { class: 'btn ghost icon', 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') })));
     if (!q && subFolders.length) {
       const fg = h('div', { class: 'grid auto mb' });
@@ -14460,7 +14479,7 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.154'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.162'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;
@@ -14474,7 +14493,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.156'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.162'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14488,7 +14507,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.154'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.162'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16128,7 +16147,7 @@ async function importApkg(buffer, { onProgress = () => {} } = {}) {
   const warnings = []; const JSZip = JSZ();
   let zip; try { zip = await JSZip.loadAsync(buffer); } catch { throw new Error('Not a valid .apkg file (cannot open as ZIP)'); }
   const names = Object.keys(zip.files);
-  // v5.161 safe import: zip-bomb / resource caps before decompressing media.
+  // v5.162 safe import: zip-bomb / resource caps before decompressing media.
   if (names.length > 20000) throw new Error('Package rejected: too many entries (' + names.length + ')');
   let totalUncompressed = 0;
   for (const n of names) { const u = zip.files[n] && zip.files[n]._data && zip.files[n]._data.uncompressedSize;
@@ -16163,7 +16182,7 @@ async function importApkg(buffer, { onProgress = () => {} } = {}) {
   };
   const convertHtml = async (html) => {
     let out = String(html ?? '').slice(0, 200000);
-    // v5.161: strip active content before storage/export, not only at render.
+    // v5.162: strip active content before storage/export, not only at render.
     out = out.replace(/<(script|iframe|object|embed|form|link|meta|base)\b[\s\S]*?(?:<\/\1\s*>|\/>|>)/gi, '')
       .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
       .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
@@ -18792,7 +18811,7 @@ function finalizeParts(list) {
 }
 
 // ---------------- WebGL renderer ----------------
-const VS = 'attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;uniform mat4 vp;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;void main(){vn=n;vc=col;vst=st;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;gl_Position=vp*vec4(p,1.0);}';
+const VS = 'attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;uniform mat4 vp;uniform float explode;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;void main(){vn=n;vc=col;vst=st;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;gl_Position=vp*vec4(p+off*explode,1.0);}'; // v5.162 exploded study offset
 const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;uniform vec3 ld;uniform float ghostPass;void main(){if(vst<0.5)discard;float ghost=step(1.5,vst)*step(vst,2.5);if(ghostPass>0.5&&ghost<0.5)discard;if(ghostPass<0.5&&ghost>0.5)discard;vec3 tint=vec3(0.0);if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5)tint=vec3(0.30,0.22,0.0);float al=ghost>0.5?0.13:1.0;float d=abs(dot(normalize(vn),ld));gl_FragColor=vec4(clamp(vc*(0.32+0.78*d)+tint,0.0,1.0),al);}';
 const FSID = 'precision mediump float;varying float vst;varying vec3 vid;void main(){if(vst<0.5)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
@@ -18887,7 +18906,7 @@ async function render(root) {
     const initPart = (p, layer) => { p.visible = p.visible !== false; p.dim = false; p.cat = layer || curSys; p.layer = layer || curSys; const m = nameOf(p); p.ar = m.ar; p.en = m.en; p.group = m.group; p.landmark = m.landmark; p.fma = m.fma; p.concept = m.concept; p.concept_ar = m.concept_ar; p.parent = m.parent; p.parentParts = m.parentParts; p.classes = m.classes; p.chain = m.chain; p.type = m.type; p.review = m.review;
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
-    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = false; let hlSet = null; // owner rule: names only after tap; labels default OFF
+    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = false; let hlSet = null; let explode = 0; // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
@@ -18960,13 +18979,19 @@ async function render(root) {
       } catch (err) { toast(L('تعذّرت اللقطة: ', 'Snapshot failed: ') + err.message, 'err'); }
       finally { e.currentTarget.disabled = false; }
     } }, L('📸 التقط صورة من النموذج', '📸 Capture model image'));
-    wrap.append(h('div', { class: 'an-bar' }, search, snapBtn, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    const explodeSlider = h('input', { type: 'range', min: '0', max: '100', value: '0', step: '5',
+      'aria-label': L('تباعد الأجزاء (وضع exploded)', 'Exploded view amount'),
+      title: L('باعد الأجزاء عن المركز للدراسة؛ الأسماء تظهر بعد اللمس فقط', 'Spread parts from the centre to study; names still appear only after a tap'),
+      oninput: (e) => { explode = Number(e.currentTarget.value) / 100; dirty = true; } });
+    const explodeCtl = h('label', { class: 'an-chip', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } },
+      L('تباعد', 'Explode'), explodeSlider);
+    wrap.append(h('div', { class: 'an-bar' }, search, snapBtn, explodeCtl, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     // ----- GL -----
     const gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('experimental-webgl');
     if (!gl) { wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, L('جهازك لا يدعم WebGL المطلوب للعارض.', 'This device does not support WebGL.'))); return; }
     const u32 = gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint');
-    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.linkProgram(p); return p; };
+    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.linkProgram(p); return p; };
     const P = prog(VS, FS), PI = prog(VS, FSID); const U = (p, n) => gl.getUniformLocation(p, n);
     const mkBuf = (t, data) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, data, gl.STATIC_DRAW); return b; };
     let totalTris = 0;
@@ -18977,19 +19002,19 @@ async function render(root) {
     const stateOf = (p) => { if (!p.visible) return 0; const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (p.i === sel) return 3; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; return 1; };
     const refreshStates = () => { for (const b of batches) { let changed = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } };
     const buildBatches = () => {
-      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ib); }
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); gl.deleteBuffer(b.ib); }
       batches = []; totalTris = 0;
       const order = parts.map((p, i) => i).sort((a, b2) => (parts[a].center[1] - parts[b2].center[1]) || (parts[a].center[0] - parts[b2].center[0]) || (parts[a].center[2] - parts[b2].center[2]));
       let cur = null;
-      const flush = () => { if (!cur) return; const pos = new Float32Array(cur.vc * 3), nrm = new Float32Array(cur.vc * 3), col = new Float32Array(cur.vc * 3), pid = new Float32Array(cur.vc), stA = new Float32Array(cur.vc);
+      const flush = () => { if (!cur) return; const pos = new Float32Array(cur.vc * 3), nrm = new Float32Array(cur.vc * 3), col = new Float32Array(cur.vc * 3), pid = new Float32Array(cur.vc), stA = new Float32Array(cur.vc), offA = new Float32Array(cur.vc * 3);
         const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
         for (const seg of cur.segs) { const p = parts[seg.pi]; const it = p.items[0]; if (!it) continue; const vc = it.pos.length / 3;
-          pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; }
+          pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); p._off = [0, 1, 2].map((k) => (p.center[k] - allB.c[k]) * 0.55); for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
           for (let k = 0; k < it.idx.length; k++) idx[io + k] = it.idx[k] + vo;
           segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st }); vo += vc; io += it.idx.length; }
         const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
         const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
-        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius });
+        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius });
         totalTris += Math.floor(idx.length / 3); cur = null; };
       for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
       flush(); };
@@ -19032,14 +19057,14 @@ async function render(root) {
     const goto = (to, ms = 350) => { anim = { from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, to, t0: performance.now(), ms }; dirty = true; };
     const PRE = { front: [0, 0.12], back: [Math.PI, 0.12], right: [Math.PI / 2, 0.12], left: [-Math.PI / 2, 0.12], top: [0, 1.45] };
     [['front', L('أمامي', 'Front')], ['back', L('خلفي', 'Back')], ['right', L('جانب', 'Side')], ['top', L('علوي', 'Top')]].forEach(([k, l]) => views.append(h('button', { type: 'button', onclick: () => goto({ yaw: PRE[k][0], pitch: PRE[k][1], dist: sel >= 0 ? Math.max(0.35, parts[sel].radius * 4.2) : fitDist(), t: sel >= 0 ? parts[sel].center : allB.c.slice() }) }, l)));
-    views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
+    views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeSlider.value = '0'; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
 
     const effVisible = (p) => p.visible;
     const resize = () => { const w = Math.max(1, Math.floor(cv.clientWidth * dprScale)), hh = Math.max(1, Math.floor(cv.clientHeight * dprScale)); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; dirty = true; }
       if (labCv.width !== cv.clientWidth || labCv.height !== cv.clientHeight) { labCv.width = cv.clientWidth; labCv.height = cv.clientHeight; } };
     let lastVP = null;
     const frame = (idPass) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
-      gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP);
+      gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode);
       if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); } else { gl.enable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); }
       refreshStates();
       const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) return false;
@@ -19050,6 +19075,7 @@ async function render(root) {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.cb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.pb); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.ob); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.n, b.t, 0); drawCalls++; };
       const visBatches = batches.filter((b) => inView(b));
       if (idPass) { for (const b of visBatches) drawBatch(b); }
@@ -19057,6 +19083,7 @@ async function render(root) {
         gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true); } };
 
     // ----- labels -----
+    const centerOf = (p) => (explode && p._off) ? [p.center[0] + p._off[0] * explode, p.center[1] + p._off[1] * explode, p.center[2] + p._off[2] * explode] : p.center;
     const project = (pt) => { if (!lastVP) return null; const m = lastVP; const x = m[0] * pt[0] + m[4] * pt[1] + m[8] * pt[2] + m[12], y = m[1] * pt[0] + m[5] * pt[1] + m[9] * pt[2] + m[13], z = m[2] * pt[0] + m[6] * pt[1] + m[10] * pt[2] + m[14], w = m[3] * pt[0] + m[7] * pt[1] + m[11] * pt[2] + m[15];
       if (w <= 0) return null; return { x: (x / w * 0.5 + 0.5) * cv.clientWidth, y: (0.5 - y / w * 0.5) * cv.clientHeight, z: z / w, w }; };
     function drawLabels() {
@@ -19064,18 +19091,18 @@ async function render(root) {
       if (quiz) { labPool.forEach((d) => { d.hidden = true; }); return; }
       if (!labelsOn) { // owner rule: names only after tap -> show just the tapped part's name tag
         labPool.forEach((d) => { d.hidden = true; });
-        if (sel >= 0 && effVisible(parts[sel])) { const s = project(parts[sel].center); if (s) { const W = cv.clientWidth, H = cv.clientHeight; const lx = Math.max(46, Math.min(W - 46, s.x + (s.x < W / 2 ? -34 : 34))); const ly = Math.max(16, Math.min(H - 16, s.y - 22));
+        if (sel >= 0 && effVisible(parts[sel])) { const s = project(centerOf(parts[sel])); if (s) { const W = cv.clientWidth, H = cv.clientHeight; const lx = Math.max(46, Math.min(W - 46, s.x + (s.x < W / 2 ? -34 : 34))); const ly = Math.max(16, Math.min(H - 16, s.y - 22));
           const d = labPool[0]; d.hidden = false; d.dataset.i = sel; d.textContent = dispName(parts[sel]); d.classList.add('sel'); d.style.left = lx + 'px'; d.style.top = ly + 'px';
           ctx.strokeStyle = 'rgba(120,120,120,0.85)'; ctx.fillStyle = 'rgba(120,120,120,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s.x, s.y); ctx.stroke(); ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill(); } }
         return; }
       const W = cv.clientWidth, H = cv.clientHeight; const cand = [];
-      for (const p of parts) { if (!effVisible(p) || p.landmark) continue; const s = project(p.center); if (!s || s.z < -1 || s.z > 1 || s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) continue;
+      for (const p of parts) { if (!effVisible(p) || p.landmark) continue; const s = project(centerOf(p)); if (!s || s.z < -1 || s.z > 1 || s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) continue;
         const sr = p.radius / Math.max(0.05, s.w) * H * 0.6; if (sr < 4 && p.i !== sel) continue; cand.push({ p, s, sr }); }
       cand.sort((a, b) => (b.p.i === sel) - (a.p.i === sel) || b.sr - a.sr);
       const placed = []; const chosen = [];
       const rtl = getComputedStyle(stage).direction === 'rtl';
       for (const c of cand) { if (chosen.length >= labelCap) break; if (c.p.i !== sel && c.s.y < 215 && (rtl ? c.s.x > W - 105 : c.s.x < 105)) continue; if (placed.some((q) => Math.hypot(q.x - c.s.x, q.y - c.s.y) < 60)) continue; placed.push(c.s); chosen.push(c); }
-      if (sel >= 0 && !chosen.some((c) => c.p.i === sel)) { const s = project(parts[sel].center); if (s) chosen.unshift({ p: parts[sel], s, sr: 10 }); }
+      if (sel >= 0 && !chosen.some((c) => c.p.i === sel)) { const s = project(centerOf(parts[sel])); if (s) chosen.unshift({ p: parts[sel], s, sr: 10 }); }
       ctx.strokeStyle = 'rgba(120,120,120,0.85)'; ctx.fillStyle = 'rgba(120,120,120,0.9)'; ctx.lineWidth = 1;
       chosen.forEach((c, i) => { const d = labPool[i]; if (!d) return; const lx = Math.max(46, Math.min(W - 46, c.s.x + (c.s.x < W / 2 ? -34 : 34))); const ly = Math.max(16, Math.min(H - 16, c.s.y - 22));
         d.hidden = false; d.dataset.i = c.p.i; d.textContent = dispName(c.p); d.classList.toggle('sel', c.p.i === sel); d.style.left = lx + 'px'; d.style.top = ly + 'px';
@@ -19090,7 +19117,7 @@ async function render(root) {
       try { ro.disconnect(); } catch (e) { /* ignore */ }
       try { io.disconnect(); } catch (e) { /* ignore */ }
       document.removeEventListener('visibilitychange', onVis);
-      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ib); } batches = [];
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); gl.deleteBuffer(b.ib); } batches = [];
       for (const pr of [P, PI]) { if (pr._sh) pr._sh.forEach((sh) => gl.deleteShader(sh)); gl.deleteProgram(pr); }
       try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* ignore */ }
     };
@@ -19194,7 +19221,7 @@ async function render(root) {
     window.__anatomy = { get parts() { return parts; }, choose, cam, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, get quiz() { return quiz; }, frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose,
-      projectPart: (i) => project(parts[i].center), searchLocal: (qq) => { const f = normAr(qq); const t0 = performance.now(); const hits = parts.filter((p) => p.searchKey.includes(f)); return { hits: hits.length, ms: performance.now() - t0 }; } };
+      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const f = normAr(qq); const t0 = performance.now(); const hits = parts.filter((p) => p.searchKey.includes(f)); return { hits: hits.length, ms: performance.now() - t0 }; } };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
   }
 }
@@ -20624,7 +20651,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.154'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.162'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -24279,8 +24306,8 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.156" defer></script>
-<script src="apex-decisive.js?v=5.161" defer></script>
+<script src="apex-studio.js?v=5.162" defer></script>
+<script src="apex-decisive.js?v=5.162" defer></script>
 <script src="apex-zolai-transport.js?v=5.154" defer></script>
 <script src="apex-bridge.js?v=5.154" defer></script>
 </body>

@@ -1,4 +1,4 @@
-// v5.161: image occlusion from 3D snapshots + cloze from highlights.
+// v5.162: image occlusion from 3D snapshots + cloze from highlights.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -46,8 +46,8 @@ test('cloze cards carry hl/doc/page reference and dedupe keys', () => {
   assert.notEqual(made.cards[0].dedupeKey, made.cards[1].dedupeKey);
   assert.equal(D.clozeCardsFromHighlight({ clozeText: 'بلا فراغات' }).valid, false);
 });
-test('wiring: v5.161, occlusion in anatomy, cloze in brain, CSS masks', () => {
-  assert.equal(D.VERSION, '5.161');
+test('wiring: v5.162, occlusion in anatomy, cloze in brain, CSS masks', () => {
+  assert.equal(D.VERSION, '5.162');
   const src = readFileSync(new URL('../apex-decisive.js', import.meta.url), 'utf8');
   assert.match(src, /mountOcclusion\(host, data, state, save\)/);
   assert.match(src, /mountHighlightCloze\(host, data, state, save\)/);
@@ -55,6 +55,6 @@ test('wiring: v5.161, occlusion in anatomy, cloze in brain, CSS masks', () => {
   const css = readFileSync(new URL('../apex-design.css', import.meta.url), 'utf8');
   assert.match(css, /\.apex-occ-svg\{position:absolute/);
   const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(idx, /apex-decisive\.js\?v=5\.161/);
-  assert.match(idx, /apex-design\.css\?v=5\.161/);
+  assert.match(idx, /apex-decisive\.js\?v=5\.162/);
+  assert.match(idx, /apex-design\.css\?v=5\.162/);
 });

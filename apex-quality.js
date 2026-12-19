@@ -523,6 +523,97 @@
       .toLowerCase().trim();
   }
 
+  /* Hybrid local search (v5.162): Arabic-normalized exact/phrase/token
+   * matching + bounded fuzzy token matching (typos), ranked by field
+   * weight (title > tags > body), coverage and match quality. Pure,
+   * deterministic, offline. Body scan is capped so a huge textCache can
+   * never stall typing; fuzzy only runs for tokens of length >= 4 and
+   * edit distance is capped, keeping worst-case cost predictable. */
+  function searchTokens(text) {
+    return normalizeArabic(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  }
+  function editDistance(a, b, cap) {
+    a = String(a || ''); b = String(b || '');
+    cap = cap == null ? 2 : cap;
+    if (Math.abs(a.length - b.length) > cap) return cap + 1;
+    var prev = [], cur = [], i, j;
+    for (j = 0; j <= b.length; j++) prev[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      cur[0] = i; var best = cur[0];
+      for (j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (cur[j] < best) best = cur[j];
+      }
+      if (best > cap) return cap + 1;
+      var tmp = prev; prev = cur; cur = tmp;
+    }
+    return prev[b.length];
+  }
+  function fuzzyTokenScore(qTok, tok) {
+    if (!qTok || !tok) return 0;
+    if (tok === qTok) return 1;
+    if (qTok.length >= 3 && tok.indexOf(qTok) === 0) return 0.8;
+    if (qTok.length >= 4 && tok.indexOf(qTok) >= 0) return 0.65;
+    if (qTok.length < 4) return 0;
+    var cap = qTok.length >= 6 ? 2 : 1; // 2 also covers letter transpositions
+    var d = editDistance(qTok, tok, cap);
+    return d <= cap ? (d === 1 ? 0.55 : 0.4) : 0;
+  }
+  /* hybridSearch(items, query, opts) -> [{item, score, matched, fuzzy}]
+   * opts: {limit, title(item), tags(item), body(item), maxBodyChars}.
+   * Defaults read name/title, tags, textCache/text/body fields. An item
+   * must match at least one query token (exact, prefix, substring or
+   * fuzzy); ranking favours title hits, full coverage and exactness. */
+  function hybridSearch(items, query, opts) {
+    opts = opts || {};
+    var qToks = searchTokens(query);
+    if (!qToks.length || !Array.isArray(items)) return [];
+    var phrase = normalizeArabic(query);
+    var limit = Math.max(1, Math.min(500, Math.round(Number(opts.limit)) || 100));
+    var maxBody = Math.max(500, Math.min(200000, Math.round(Number(opts.maxBodyChars)) || 30000));
+    var getTitle = opts.title || function (it) { return it && (it.name || it.title || ''); };
+    var getTags = opts.tags || function (it) { return it && Array.isArray(it.tags) ? it.tags.join(' ') : ''; };
+    var getBody = opts.body || function (it) { return it && (it.textCache || it.text || it.body || ''); };
+    var out = [];
+    items.forEach(function (item, idx) {
+      if (!item || typeof item !== 'object') return;
+      var fields = [
+        { text: normalizeArabic(getTitle(item)), weight: 6 },
+        { text: normalizeArabic(getTags(item)), weight: 3 },
+        { text: normalizeArabic(String(getBody(item) || '').slice(0, maxBody)), weight: 1.5 }
+      ];
+      var fieldToks = fields.map(function (f) { return f.text.split(/[^\p{L}\p{N}]+/u).filter(Boolean); });
+      var score = 0, matched = 0, fuzzy = false;
+      qToks.forEach(function (qt) {
+        var best = 0, bestFuzzy = false;
+        fields.forEach(function (f, fi) {
+          if (f.text && f.text.indexOf(qt) >= 0) {
+            var exact = fieldToks[fi].indexOf(qt) >= 0 ? 1 : 0.75;
+            if (f.weight * exact > best) { best = f.weight * exact; bestFuzzy = false; }
+            return;
+          }
+          // Fuzzy only when no substring hit in this field; cap token scan.
+          var toks = fieldToks[fi], n = Math.min(toks.length, 4000);
+          for (var i = 0; i < n; i++) {
+            if (Math.abs(toks[i].length - qt.length) > 2) continue;
+            var fs = fuzzyTokenScore(qt, toks[i]);
+            if (fs && f.weight * fs > best) { best = f.weight * fs; bestFuzzy = fs < 0.8; }
+          }
+        });
+        if (best > 0) { matched++; score += best; if (bestFuzzy) fuzzy = true; }
+      });
+      if (!matched) return;
+      score += (matched / qToks.length) * 4;
+      if (phrase.length > 2) {
+        if (fields[0].text.indexOf(phrase) >= 0) score += 5;
+        else if (fields[2].text.indexOf(phrase) >= 0) score += 2;
+      }
+      out.push({ item: item, score: Math.round(score * 100) / 100, matched: matched, fuzzy: fuzzy, _idx: idx });
+    });
+    out.sort(function (a, b) { return b.score - a.score || a._idx - b._idx; });
+    return out.slice(0, limit).map(function (r) { delete r._idx; return r; });
+  }
+
   /* fsrsSchedule(card, grade, now) -> new card (input not mutated).
    * grade: 1 Again | 2 Hard | 3 Good | 4 Easy (or the string names).
    * Absolute-millisecond arithmetic only: results are timezone-stable.
@@ -940,7 +1031,7 @@
     validateExamQuestion: validateExamQuestion, repairExamQuestion: repairExamQuestion,
     validateExamQuestions: validateExamQuestions,
     scoreExam: scoreExam, gradeOne: gradeOne, itemAnalysis: itemAnalysis, normText: normText,
-    fsrsSchedule: fsrsSchedule, fsrsIntervalLabel: fsrsIntervalLabel, normRetention: normRetention, isLeech: isLeech, buryUntilTomorrow: buryUntilTomorrow, isBuried: isBuried, normalizeArabic: normalizeArabic, migrateCardToFsrs: migrateCardToFsrs,
+    fsrsSchedule: fsrsSchedule, fsrsIntervalLabel: fsrsIntervalLabel, normRetention: normRetention, isLeech: isLeech, buryUntilTomorrow: buryUntilTomorrow, isBuried: isBuried, normalizeArabic: normalizeArabic, hybridSearch: hybridSearch, searchTokens: searchTokens, editDistance: editDistance, fuzzyTokenScore: fuzzyTokenScore, migrateCardToFsrs: migrateCardToFsrs,
     retrievability: retrievability,
     plannerConflicts: plannerConflicts, carryOverTasks: carryOverTasks,
     migrateKv: migrateKv, migrateApexStores: migrateApexStores, APEX_MIGRATIONS: APEX_MIGRATIONS, APEX_DATA_VERSION: APEX_DATA_VERSION,
