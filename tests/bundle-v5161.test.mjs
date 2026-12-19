@@ -36,10 +36,10 @@ test('apkg hardening present in bundle (caps, strip, allowlist, preview)', () =>
     assert.ok(idx.includes(needle), 'missing: ' + needle);
 });
 test('spotter grades Arabic; wiring v5.162', () => {
-  assert.equal(D.VERSION, '5.170');
+  assert.equal(D.VERSION, '5.171');
   assert.match(src, /\['again', 'من جديد'\]/);
   assert.match(src, /mountStudioTools\(host, state, save\)/);
   assert.match(src, /وضع مقدم الشرائح/);
   assert.match(src, /تفريغ بطوابع زمنية قابلة للتحرير/);
-  assert.match(idx, /apex-decisive\.js\?v=5.170/);
+  assert.match(idx, /apex-decisive\.js\?v=5.171/);
 });

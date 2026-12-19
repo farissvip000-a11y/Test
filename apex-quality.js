@@ -494,7 +494,7 @@
       return out;
     }).sort(function (a, b) { return a.pValue - b.pValue || b.n - a.n; });
 
-    var byTopic = {};
+    var byTopic = Object.create(null); // v5.171: topic '__proto__' polluted Object.prototype (n:NaN) and vanished
     items.forEach(function (it) {
       var t = it.topic || 'general';
       if (!byTopic[t]) byTopic[t] = { topic: t, n: 0, points: 0, items: 0 };
@@ -583,17 +583,26 @@
   }
 
   function retrievability(elapsedDays, stability) {
-    var s = Number(stability), e = Number(elapsedDays);
+    // v5.171: true/[5] coerced to 1/5 days-or-stability; only number/numeric-string count
+    var num = function (v) { return typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN; };
+    var s = num(stability), e = num(elapsedDays);
     if (!isFinite(s) || s <= 0) return 0;
     if (!isFinite(e) || e < 0) e = 0; // NaN elapsed must never poison R
     return Math.pow(1 + e / (9 * s), -1);
   }
   // Interval (days) targeting desired retention r: I = 9*S*(1/r - 1).
   // Default r=0.90 gives I=S (unchanged legacy behaviour).
-  function normRetention(r) { r = Number(r); return isFinite(r) && r > 0 ? clamp(r, 0.80, 0.97) : 0.90; }
+  function normRetention(r) { // v5.171: true became retention 0.97, [0.9] became 0.9
+    r = typeof r === 'number' || (typeof r === 'string' && r.trim() !== '') ? Number(r) : NaN;
+    return isFinite(r) && r > 0 ? clamp(r, 0.80, 0.97) : 0.90; }
   function intervalFor(stability, retention) { var r = normRetention(retention); return clamp(9 * stability * (1 / r - 1), 0.04, 36500); }
-  function isLeech(card) { return !!card && ((card.lapses || 0) >= 8 || (card.fsrs && card.fsrs.lapses >= 8)); }
-  function buryUntilTomorrow(now) { var d = new Date(now || Date.now()); d.setHours(24, 0, 0, 0); return d.getTime(); }
+  function isLeech(card) { // v5.171: lapses '9'/true coerced; count only real numbers
+    if (!card || typeof card !== 'object') return false;
+    var n = function (v) { return typeof v === 'number' && isFinite(v) ? v : 0; };
+    return n(card.lapses) >= 8 || !!(card.fsrs && n(card.fsrs.lapses) >= 8); }
+  function buryUntilTomorrow(now) { // v5.171: junk now gave NaN buriedUntil (card never buried); 0 meant epoch
+    var t = now != null && now !== '' && isFinite(timeMs(now)) ? timeMs(now) : Date.now();
+    var d = new Date(t); d.setHours(24, 0, 0, 0); return d.getTime(); }
   // v5.169: imported buriedUntil as ISO string compared > ms epoch as
   // NaN, so buried cards resurfaced immediately. Parse number/Date/ISO.
   function timeMs(v) {
@@ -1138,27 +1147,34 @@
     var out = {};
     var fa = a._fv || {}, fb = b._fv || {};
     var fv = {};
-    var keys = {};
+    var keys = Object.create(null); // v5.171: field 'toString' resolved inherited and was dropped
     Object.keys(a).forEach(function (k) { keys[k] = true; });
     Object.keys(b).forEach(function (k) { keys[k] = true; });
     delete keys._fv;
     // v5.166: '__proto__' from a parsed import set the merged record's
     // prototype (and vanished from keys) instead of merging as data.
     delete keys.__proto__; delete keys.constructor; delete keys.prototype;
+    var stamp = function (v) { var n = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '') ? Number(v) : NaN;
+      return isFinite(n) ? n : (typeof v === 'string' && isFinite(Date.parse(v)) ? Date.parse(v) : 0); };
     Object.keys(keys).forEach(function (k) {
-      var inA = k in a, inB = k in b;
-      if (inA && !inB) { out[k] = deepClone(a[k]); if (fa[k]) fv[k] = fa[k]; return; }
-      if (inB && !inA) { out[k] = deepClone(b[k]); if (fb[k]) fv[k] = fb[k]; return; }
-      if (deepEqual(a[k], b[k])) { out[k] = deepClone(a[k]); var m = Math.max(fa[k] || 0, fb[k] || 0); if (m) fv[k] = m; return; }
-      var ta = fa[k] != null ? fa[k] : (a.updated || 0);
-      var tb = fb[k] != null ? fb[k] : (b.updated || 0);
+      // v5.171: `k in a` is true for inherited names (toString/valueOf), so a
+      // one-sided field merged against Object.prototype's member and vanished.
+      var inA = Object.prototype.hasOwnProperty.call(a, k), inB = Object.prototype.hasOwnProperty.call(b, k);
+      if (inA && !inB) { out[k] = deepClone(a[k]); if (stamp(fa[k])) fv[k] = stamp(fa[k]); return; }
+      if (inB && !inA) { out[k] = deepClone(b[k]); if (stamp(fb[k])) fv[k] = stamp(fb[k]); return; }
+      if (deepEqual(a[k], b[k])) { out[k] = deepClone(a[k]); var m = Math.max(stamp(fa[k]), stamp(fb[k])); if (m) fv[k] = m; return; }
+      // v5.171: ISO `updated`/junk _fv stamps compared as strings/NaN, so the
+      // older side won and out.updated could stay a junk string.
+      var ta = fa[k] != null ? stamp(fa[k]) : stamp(a.updated);
+      var tb = fb[k] != null ? stamp(fb[k]) : stamp(b.updated);
       var winner;
       if (ta !== tb) winner = ta > tb ? a : b;
       else winner = stableStringify(a[k]) >= stableStringify(b[k]) ? a : b;
       out[k] = deepClone(winner[k]);
       var w = Math.max(ta, tb); if (w) fv[k] = w;
     });
-    out.updated = Math.max(a.updated || 0, b.updated || 0) || out.updated;
+    out.updated = Math.max(stamp(a.updated), stamp(b.updated)) || stamp(out.updated) || undefined;
+    if (out.updated === undefined) delete out.updated;
     if (Object.keys(fv).length) out._fv = fv;
     return out;
   }
@@ -1171,10 +1187,12 @@
     out._fv = Object.assign({}, out._fv || {});
     // v5.169: stamping '__proto__' set the _fv prototype and the stamp
     // vanished, so merge could not tell that field was edited.
-    (fields || []).forEach(function (f) {
-      Object.defineProperty(out._fv, f, { value: now, enumerable: true, writable: true, configurable: true });
+    // v5.171: fields as a bare string threw; junk now stamped 'banana' into _fv/updated
+    var t = now != null && now !== '' && isFinite(timeMs(now)) ? timeMs(now) : Date.now();
+    (Array.isArray(fields) ? fields : (fields == null ? [] : [fields])).forEach(function (f) {
+      Object.defineProperty(out._fv, f, { value: t, enumerable: true, writable: true, configurable: true });
     });
-    out.updated = Math.max(out.updated || 0, now || 0);
+    out.updated = Math.max(isFinite(timeMs(out.updated)) ? timeMs(out.updated) : 0, t);
     return out;
   }
 
@@ -1196,13 +1214,13 @@
     });
     return list.map(function (o, i) { return { o: o, i: i }; }).sort(function (x, y) {
       // v5.166: seq:NaN poisoned comparisons and pinned the op first.
-      var sx = isFinite(x.o.seq) ? x.o.seq : Number.MAX_SAFE_INTEGER;
-      var sy = isFinite(y.o.seq) ? y.o.seq : Number.MAX_SAFE_INTEGER;
+      // v5.171: seq:true coerced to 1 and jumped the queue; ISO enqueuedAt
+      // was not finite-as-number so the oldest op replayed last.
+      var seqOf = function (o) { return typeof o.seq === 'number' && isFinite(o.seq) ? o.seq : Number.MAX_SAFE_INTEGER; };
+      var sx = seqOf(x.o), sy = seqOf(y.o);
       if (sx !== sy) return sx - sy;
-      // v5.169: junk enqueuedAt ('bad') made tx-ty NaN and pinned the op
-      // first, same poison class as seq:NaN above.
-      var tx = isFinite(x.o.enqueuedAt) ? Number(x.o.enqueuedAt) : Number.MAX_SAFE_INTEGER;
-      var ty = isFinite(y.o.enqueuedAt) ? Number(y.o.enqueuedAt) : Number.MAX_SAFE_INTEGER;
+      var tx = isFinite(timeMs(x.o.enqueuedAt)) ? timeMs(x.o.enqueuedAt) : Number.MAX_SAFE_INTEGER;
+      var ty = isFinite(timeMs(y.o.enqueuedAt)) ? timeMs(y.o.enqueuedAt) : Number.MAX_SAFE_INTEGER;
       if (tx !== ty) return tx - ty;
       return x.i - y.i;
     }).map(function (x) { return x.o; });
@@ -1244,12 +1262,18 @@
     var r = Array.isArray(refSegs) ? refSegs : [], h = Array.isArray(hypSegs) ? hypSegs : [];
     var n = Math.min(r.length, h.length);
     if (!n) return { pairs: 0, meanAbsMs: null, maxAbsMs: null, meanSignedMs: null };
-    var sumAbs = 0, sumSigned = 0, maxAbs = 0;
+    var sumAbs = 0, sumSigned = 0, maxAbs = 0, pairs = 0;
     for (var i = 0; i < n; i++) {
-      var e = (h[i].start - r[i].start) * 1000;
+      // v5.171: a null segment threw and a junk start made every stat NaN;
+      // count only pairs with real numeric starts (numeric strings ok).
+      var rs = r[i] && (typeof r[i].start === 'number' || typeof r[i].start === 'string') ? Number(r[i].start) : NaN;
+      var hs = h[i] && (typeof h[i].start === 'number' || typeof h[i].start === 'string') ? Number(h[i].start) : NaN;
+      if (!isFinite(rs) || !isFinite(hs)) continue;
+      var e = (hs - rs) * 1000; pairs++;
       sumSigned += e; sumAbs += Math.abs(e); maxAbs = Math.max(maxAbs, Math.abs(e));
     }
-    return { pairs: n, meanAbsMs: Math.round(sumAbs / n), maxAbsMs: Math.round(maxAbs), meanSignedMs: Math.round(sumSigned / n) };
+    if (!pairs) return { pairs: 0, meanAbsMs: null, maxAbsMs: null, meanSignedMs: null };
+    return { pairs: pairs, meanAbsMs: Math.round(sumAbs / pairs), maxAbsMs: Math.round(maxAbs), meanSignedMs: Math.round(sumSigned / pairs) };
   }
 
   /* ---------------- settings validation (round 2, pure) ---------------- */

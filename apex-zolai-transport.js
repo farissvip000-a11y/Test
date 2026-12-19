@@ -440,7 +440,13 @@
     };
   }
   function bytesFromBase64(b64) {
-    var bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    // v5.171: base64url (-/_), missing padding, or junk threw InvalidCharacter
+    // out of the inbox path; normalise url-safe + padding, junk -> empty
+    // bytes so the caller's hash/size check rejects it honestly.
+    var s = String(b64 || '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    var bin;
+    try { bin = atob(s); } catch (e) { return new Uint8Array(0); }
     var out = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
     return out;
@@ -595,7 +601,7 @@
   }
 
   return {
-    version: '5.170',
+    version: '5.171',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

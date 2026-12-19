@@ -1556,8 +1556,11 @@
   };
   function normalizeAnatomySubject(subject) {
     var sid = trim(subject).toLowerCase();
-    if (ANATOMY_SUBJECTS[sid]) return sid;
-    if (ANATOMY_ALIASES[sid]) return ANATOMY_ALIASES[sid];
+    // v5.171: '__proto__'/'constructor' resolved to inherited members, were
+    // accepted as subjects, and anatomyAsset/anatomySlide then crashed on
+    // the missing asset instead of honestly reporting an unknown subject.
+    if (Object.prototype.hasOwnProperty.call(ANATOMY_SUBJECTS, sid)) return sid;
+    if (Object.prototype.hasOwnProperty.call(ANATOMY_ALIASES, sid)) return ANATOMY_ALIASES[sid];
     // v5.167: vocalised/tatweel/ى-ة spellings («القَلْب», «القــلب»,
     // «الجهاز التنفسى») resolved to null and lost the anatomy image.
     // Compare search-folded forms; unknown subjects still return null.
@@ -2439,7 +2442,7 @@
     if (TEMPLATE_MODES[trim(mode).toUpperCase()] && m.length === 1) {
       m = TEMPLATE_MODES[trim(mode).toUpperCase()].transition;
     }
-    if (!TRANSITIONS[m]) {
+    if (!Object.prototype.hasOwnProperty.call(TRANSITIONS, m)) { // v5.171: 'constructor' emitted <p:constructor> XML
       throw new TypeError('ApexStudio.transitionXml: unknown transition "' + str(mode) + '" (expected fade|push|wipe|cover|none or template A|B|C|D)');
     }
     if (m === 'none') return '';

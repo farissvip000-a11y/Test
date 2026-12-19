@@ -1,4 +1,4 @@
-/* APEX 27 v5.170 — decisive deepening of existing units.
+/* APEX 27 v5.171 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.170';
+  var VERSION = '5.171';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -195,8 +195,15 @@
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
       return { value: CONFIDENCE_GRADES[k].value, grade: k };
     // v5.165: NaN confidence defaulted to 0/low; missing means mid (60).
-    var rawConf = Number(input.confidence);
-    var value = clamp(input.confidence == null || !Number.isFinite(rawConf) ? 60 : rawConf, 0, 100);
+    // v5.171: true/''/[90] coerced to 1/0/90 and Arabic «٩٠» read as missing;
+    // only a number or numeric (digit-folded) string counts, else mid.
+    var cv = input.confidence;
+    var rawConf = typeof cv === 'number' ? cv
+      : typeof cv === 'string' && cv.trim() !== '' ? Number(cv.trim()
+          .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+          .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }))
+      : NaN;
+    var value = clamp(Number.isFinite(rawConf) ? rawConf : 60, 0, 100);
     return { value: value, grade: value >= 80 ? 'high' : value >= 50 ? 'mid' : 'low' };
   }
   function errorPriority(correct, confidence) {
@@ -315,14 +322,17 @@
       return { range: r[0] + '–' + r[1], n: inB.length,
         accuracy: inB.length ? Math.round(100 * inB.filter(function (e) { return e.correct; }).length / inB.length) : null };
     });
-    return { n: rows.length, buckets: buckets,
+    // v5.171: verdict/n counted junk-confidence rows as evidence — 12 rows
+    // with confidence 'banana' claimed an estimate with every bucket empty.
+    var evidenced = buckets.reduce(function (s, b) { return s + b.n; }, 0);
+    return { n: evidenced, buckets: buckets,
       // v5.165: derive from confidence+correct too; rows without a
       // stored priority previously counted as zero high-confidence errors.
       highConfidenceErrors: rows.filter(function (e) {
         var c = confOf(e);
         return e.priority === 'high-confidence-error' || (!e.correct && c != null && c >= 80);
       }).length,
-      verdict: rows.length < 10 ? 'أدلة غير كافية للمعايرة' : 'معايرة تقديرية من محاولاتك المحلية فقط' };
+      verdict: evidenced < 10 ? 'أدلة غير كافية للمعايرة' : 'معايرة تقديرية من محاولاتك المحلية فقط' };
   }
   function undoError(errors, id) { return arr(errors).filter(function (e) { return e.id !== id; }); }
 
@@ -449,9 +459,16 @@
     // v5.170: Arabic-Indic digits («١٢٠») matched no number pattern, so a
     // lab value typed in Arabic read as "insufficient data".
     var text = trim(input.text).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
-    var nums = (text.match(/-?\d+(?:\.\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 100);
-    var unit = (text.match(/\b(mmHg|mg\/dL|mmol\/L|g\/dL|bpm|%|ml|mL|L|kg|cm|mm)\b/) || [])[1] || trim(input.unit);
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      // v5.171: Arabic decimal/thousands separators (٤٫٥ / ١٬٢٠٠) split values
+      .replace(/\u066B/g, '.').replace(/\u066C/g, '');
+    // v5.171: an ISO date in the text became values [2026,-12,-19] and flipped the trend
+    var scan = text.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g, ' ');
+    // v5.171: scientific notation (1.2e3) split into [1.2,3]
+    var nums = (scan.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 100);
+    // v5.171: \b%\b never matches (no word boundary after %), so % unit was lost
+    var unit = (text.match(/\b(mmHg|mg\/dL|mmol\/L|g\/dL|bpm|ml|mL|L|kg|cm|mm)\b/) || [])[1]
+      || (/%|٪/.test(text) ? '%' : '') || trim(input.unit);
     var trend = nums.length < 2 ? 'insufficient' : nums[nums.length - 1] > nums[0] ? 'increasing' : nums[nums.length - 1] < nums[0] ? 'decreasing' : 'flat';
     var claim = trim(input.claim);
     var overclaim = /يثبت|يؤكد قطع|دائمًا|أبدًا|proves|always|never|causes/i.test(claim) && nums.length < 10;
@@ -463,14 +480,16 @@
 
   /* 7) Spotter inside Anatomy: BodyParts3D catalog or Fariss local image. */
   function spotterPlan(catalog, state) {
-    var items = arr(catalog).filter(isObj).slice(0, 50).map(function (x) {
-      var s = isObj(state) && isObj(state[x.id]) ? state[x.id] : {};
+    // v5.171: slice(0,50) BEFORE sorting by due meant the most-overdue item
+    // at catalog position 51+ never surfaced; sort first, then cap.
+    var items = arr(catalog).filter(isObj).map(function (x) {
+      var s = isObj(state) && Object.prototype.hasOwnProperty.call(state, x.id) && isObj(state[x.id]) ? state[x.id] : {};
       return { id: x.id, labelAr: x.labelAr, labelEn: x.labelEn, source: 'BodyParts3D', attribution: 'BodyParts3D © DBCLS · CC BY 4.0',
         // v5.169: junk due/interval/reps became NaN, sorted first and
         // rendered as NaN; normalise to finite non-negative (due: ISO ok).
         nameHiddenUntilReveal: true, due: isFinite(timeMs(s.due)) ? timeMs(s.due) : 0,
         intervalDays: Math.max(0, Number(s.intervalDays) || 0), reps: Math.max(0, Number(s.reps) || 0) };
-    }).sort(function (a, b) { return a.due - b.due; });
+    }).sort(function (a, b) { return a.due - b.due; }).slice(0, 50);
     return { items: items, timerSec: 60, aiAnatomyAllowed: false, uploadAllowed: false };
   }
   function gradeSpotter(state, id, grade, now) {
@@ -547,41 +566,65 @@
       questions: qs.map(function (q) { return q.id; }), disclaimer: 'تدريب تعليمي متدرج، ليس تشخيصًا أو علاجًا ولا اعتماد Gemini.', medicalApproved: false };
   }
   function seededOrder(items, seed) {
-    return items.slice().sort(function (a, b) { return hash(seed + a.id).localeCompare(hash(seed + b.id)); });
+    // v5.171 perf: hash once per item (was re-hashed on every comparator call)
+    return items.map(function (it, i) { return { it: it, i: i, h: hash(seed + it.id) }; })
+      .sort(function (a, b) { return a.h.localeCompare(b.h) || a.i - b.i; })
+      .map(function (r) { return r.it; });
   }
   function interleavedExam(input) {
     input = isObj(input) ? input : {};
     var minutes = clamp(input.minutes || 30, 5, 180);
     var pool = arr(input.questions).filter(function (q) { return isObj(q) && trim(q.text); });
-    var byTopic = {};
+    var byTopic = Object.create(null); // v5.171: topic '__proto__'/'constructor' crashed push
     pool.forEach(function (q) { var k = trim(q.topicId || q.subjectId || q.topic || 'general'); (byTopic[k] = byTopic[k] || []).push(q); });
     var topics = Object.keys(byTopic).sort();
+    // v5.171 perf: seededOrder was re-run for every topic in every round
+    // (20k questions / 50 topics ≈ 26s); order each topic once, same output.
+    var orderedByTopic = Object.create(null);
+    topics.forEach(function (t) { orderedByTopic[t] = seededOrder(byTopic[t], input.seed || 'apex'); });
     var ordered = [], round = 0;
     while (ordered.length < pool.length) {
       var added = false;
-      topics.forEach(function (t) { var q = seededOrder(byTopic[t], input.seed || 'apex')[round]; if (q) { ordered.push(q); added = true; } });
+      topics.forEach(function (t) { var q = orderedByTopic[t][round]; if (q) { ordered.push(q); added = true; } });
       if (!added) break; round++;
     }
     var count = Math.min(ordered.length, Math.max(1, Math.floor(minutes / 1.5)));
     var selected = ordered.slice(0, count);
+    var selectedCounts = Object.create(null); // v5.171: coverage was O(topics x selected)
+    selected.forEach(function (q) { var k = trim(q.topicId || q.subjectId || q.topic || 'general'); selectedCounts[k] = (selectedCounts[k] || 0) + 1; });
     var progress = isObj(input.progress) ? input.progress : {};
     return { id: 'interleaved-' + hash((input.seed || 'apex') + minutes + selected.map(function (q) { return q.id; }).join(',')),
       minutes: minutes, questions: selected, topics: topics,
-      coverage: topics.map(function (t) { return { topic: t, selected: selected.filter(function (q) { return trim(q.topicId || q.subjectId || q.topic || 'general') === t; }).length, available: byTopic[t].length }; }),
+      coverage: topics.map(function (t) { return { topic: t, selected: selectedCounts[t] || 0, available: byTopic[t].length }; }),
       answers: isObj(progress.answers) ? progress.answers : {}, current: clamp(progress.current || 0, 0, Math.max(0, selected.length - 1)),
       resumable: true, disclaimer: 'محاكاة تدريبية؛ لا تنبؤ بدرجة ولا ادعاء جاهزية.' };
   }
   function examReport(exam) {
     var qs = arr(exam && exam.questions), answers = isObj(exam && exam.answers) ? exam.answers : {};
-    var rows = qs.map(function (q) {
-      var given = answers[q.id];
-      var correct = q.type === 'mcq' || q.options ? Number(given) === Number(q.correct) : trim(given).toLowerCase() === trim(q.correct).toLowerCase();
-      return { id: q.id, topic: trim(q.topicId || q.subjectId || q.topic || 'general'), correct: !!correct, answered: given != null && given !== '', citation: citationOf(q) };
+    var rows = qs.filter(isObj).map(function (q) {
+      // v5.171: qid '__proto__' read the inherited prototype as an answer,
+      // '' graded correct against correct:0, and true graded as option 1.
+      var given = Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : undefined;
+      var answered = given != null && given !== '';
+      var correct = false;
+      if (answered && (q.type === 'mcq' || q.options)) {
+        var gi = typeof given === 'number' || (typeof given === 'string' && given.trim() !== '') ? Number(given) : NaN;
+        var ci = typeof q.correct === 'number' || (typeof q.correct === 'string' && q.correct.trim() !== '') ? Number(q.correct) : NaN;
+        correct = Number.isInteger(gi) && Number.isInteger(ci) && gi === ci &&
+          (!Array.isArray(q.options) || (gi >= 0 && gi < q.options.length));
+      } else if (answered) {
+        correct = trim(given).toLowerCase() === trim(q.correct).toLowerCase() && trim(q.correct) !== '';
+      }
+      return { id: q.id, topic: trim(q.topicId || q.subjectId || q.topic || 'general'), correct: !!correct, answered: answered, citation: citationOf(q) };
     });
     return { total: rows.length, answered: rows.filter(function (r) { return r.answered; }).length,
       correct: rows.filter(function (r) { return r.correct; }).length,
       errors: rows.filter(function (r) { return r.answered && !r.correct; }),
-      byTopic: rows.reduce(function (a, r) { a[r.topic] = a[r.topic] || { total: 0, correct: 0 }; a[r.topic].total++; if (r.correct) a[r.topic].correct++; return a; }, {}) };
+      // v5.171: topic '__proto__' incremented Object.prototype.total and vanished from byTopic
+      byTopic: rows.reduce(function (a, r) {
+        if (!Object.prototype.hasOwnProperty.call(a, r.topic))
+          Object.defineProperty(a, r.topic, { value: { total: 0, correct: 0 }, enumerable: true, writable: true, configurable: true });
+        a[r.topic].total++; if (r.correct) a[r.topic].correct++; return a; }, {}) };
   }
 
   /* 11) Exam-load simulator + backlog relief (v5.158, inside Today/Plan).
@@ -768,7 +811,7 @@
     var title = trim(input.title).slice(0, 160) || 'ما الأجزاء المخفية؟';
     var labels = rects.map(function (r, i) { return (i + 1) + '. ' + (r.label || 'جزء مخفي'); }).join('<br>');
     var attribution = trim(input.attribution) || 'BodyParts3D © DBCLS · CC BY 4.0';
-    var key = hash(img.slice(0, 200) + JSON.stringify(rects));
+    var key = hash(img + JSON.stringify(rects)); // v5.171: first-200-chars hash collided for different images (same prefix) -> card deduped away
     return { valid: true, card: { deckId: input.deckId || null, noteId: 'note-occ-' + key,
       guid: 'occ' + key, ord: 0, type: 'basic', imageCard: 1, occlusion: 1,
       fields: { front: occlusionFront(img, rects, title),
@@ -822,7 +865,7 @@
     var hl = isObj(input.highlight) ? input.highlight : {};
     var text = trim(input.clozeText || hl.text);
     var nums = [], re = /\{\{c(\d+)::/g, m;
-    while ((m = re.exec(text))) if (nums.indexOf(+m[1]) < 0) nums.push(+m[1]);
+    while ((m = re.exec(text))) if (+m[1] >= 1 && nums.indexOf(+m[1]) < 0) nums.push(+m[1]); // v5.171: {{c0::}} is not a valid cloze ordinal
     if (!nums.length) return { valid: false, reason: 'لا فراغات {{c1::...}} في النص.', cards: [] };
     var now = Number(input.now) || Date.now();
     var ref = ['تظليل', input.docName ? 'مصدر: ' + trim(input.docName) : '',
@@ -846,7 +889,7 @@
     var f = isObj(c.fields) ? c.fields : {};
     if (c.type === 'cloze') {
       var text = plain(f.cloze || f.front);
-      var m = /\{\{c(\d+)::([^}:]+)(?:::([^}]*))?\}\}/.exec(str(f.cloze || f.front));
+      var m = /\{\{c(\d+)::(.+?)(?:::([^}]*))?\}\}/.exec(str(f.cloze || f.front)); // v5.171: answer with ':' (ratio 1:2) was truncated
       if (!m) return null;
       var stem = plain(str(f.cloze || f.front).replace(/\{\{c\d+::[^}]+\}\}/g, ' ____ '));
       return { stem: stem, answer: trim(m[2]), kind: 'cloze' };
@@ -870,7 +913,7 @@
       var opts = arr(q.options).map(trim);
       var ci = Number(q.correct);
       if (!Number.isInteger(ci) || ci < 0 || ci >= opts.length || !opts[ci]) return;
-      var seenOpt = {}, dup = false;
+      var seenOpt = Object.create(null), dup = false; // v5.171: option 'constructor' was a false duplicate, question dropped
       opts.forEach(function (o) { if (!o || seenOpt[o]) dup = true; seenOpt[o] = 1; });
       if (dup) return;
       items.push({ id: 'q-exam-' + w.qid, source: 'exam-error', stem: trim(q.text),
@@ -883,7 +926,13 @@
       return sa ? { card: c, stem: sa.stem, answer: sa.answer, kind: sa.kind } : null;
     }).filter(Boolean);
     var answers = pool.map(function (p) { return p.answer; });
+    // v5.171 perf: items were built for the WHOLE pool (1500 cards ≈ 1.2s)
+    // although only `count` unique stems are selected; later items can never
+    // displace earlier selected ones, so stop once count uniques exist.
+    var earlySeen = Object.create(null), earlyUnique = 0;
+    items.forEach(function (x) { var k = x.stem.slice(0, 120); if (!earlySeen[k]) { earlySeen[k] = 1; earlyUnique++; } });
     seededOrder(pool.map(function (p) { return { id: p.card.id, p: p }; }), seed).forEach(function (row) {
+      if (earlyUnique >= count) return;
       var p = row.p;
       var distractors = pool.filter(function (o) {
         return o.card.id !== p.card.id && o.answer !== p.answer && o.answer.length <= 220;
@@ -893,19 +942,21 @@
         return { ans: o.answer, rank: sameDeck * 2 + sharedTag,
           lenDiff: Math.abs(o.answer.length - p.answer.length), h: hash(seed + p.card.id + o.answer) };
       }).sort(function (a, b) { return a.rank - b.rank || a.lenDiff - b.lenDiff || a.h.localeCompare(b.h); });
-      var picked = [], seen = {};
+      var picked = [], seen = Object.create(null); // v5.171: distractor 'constructor' was silently dropped
       distractors.forEach(function (d) {
         if (picked.length < 3 && !seen[d.ans]) { seen[d.ans] = 1; picked.push(d.ans); }
       });
       if (picked.length < 2) return; /* never invent distractors */
       var options = seededOrder(picked.concat(p.answer).map(function (t, i) { return { id: t + '#' + i, t: t }; }), seed + p.card.id)
         .map(function (o) { return o.t; });
+      var stemKey = p.stem.slice(0, 120);
+      if (!earlySeen[stemKey]) { earlySeen[stemKey] = 1; earlyUnique++; }
       items.push({ id: 'q-' + p.kind + '-' + p.card.id, source: p.kind, stem: p.stem,
         options: options, correctIndex: options.indexOf(p.answer),
         explanation: plain(p.card.fields && p.card.fields.extra), citation: citationOf(p.card),
         label: p.kind === 'cloze' ? 'من بطاقة فراغاتك' : 'من بطاقاتك', cardId: p.card.id });
     });
-    var seenStem = {}, unique = items.filter(function (x) {
+    var seenStem = Object.create(null), unique = items.filter(function (x) { // v5.171: stem 'constructor' false-duplicate
       var k = x.stem.slice(0, 120); if (seenStem[k]) return false; seenStem[k] = 1; return true;
     });
     var selected = unique.slice(0, count);
@@ -919,10 +970,12 @@
   }
   function gradeOfflineQuiz(quiz, answers) {
     answers = isObj(answers) ? answers : {};
-    var rows = arr(quiz && quiz.items).map(function (q) {
-      var given = answers[q.id];
-      return { id: q.id, source: q.source, answered: given != null,
-        correct: given != null && Number(given) === q.correctIndex };
+    var rows = arr(quiz && quiz.items).filter(isObj).map(function (q) {
+      // v5.171: id '__proto__' read inherited answer; ''/true graded as option 0/1
+      var given = Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : undefined;
+      var gi = typeof given === 'number' || (typeof given === 'string' && given.trim() !== '') ? Number(given) : NaN;
+      return { id: q.id, source: q.source, answered: given != null && given !== '',
+        correct: Number.isInteger(gi) && gi === q.correctIndex };
     });
     return { total: rows.length, answered: rows.filter(function (r) { return r.answered; }).length,
       correct: rows.filter(function (r) { return r.correct; }).length,

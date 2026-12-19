@@ -1,4 +1,4 @@
-// v5.170 bundle: gradeOne junk TF/MCQ coercion + empty blank, ISO
+// v5.171 bundle: gradeOne junk TF/MCQ coercion + empty blank, ISO
 // due/buried, stamp/complete __proto__, orderQueue junk enqueuedAt,
 // examWeakness limit 0, relief inherited-id due wipe, correctAnswerText
 // string-false, spotter NaN fields, retime junk edit, searchChunks repeat
@@ -148,7 +148,7 @@ test('recordBenchmarkScore: __proto__ label rejected, partial run repaired', () 
 
 test('open export appVersion is live, never stale hardcoded', () => {
   assert.equal(S.buildOpenExport({ stores: {} }).appVersion, 'unknown');
-  assert.equal(S.buildOpenExport({ stores: {}, appVersion: '5.170' }).appVersion, '5.170');
+  assert.equal(S.buildOpenExport({ stores: {}, appVersion: '5.171' }).appVersion, '5.171');
   assert.ok(idx.includes('window.ApexDecisive.VERSION'));
   assert.ok(!idx.includes("appVersion: '5.153'"));
 });
@@ -189,14 +189,14 @@ test('safeId: separator variants distinct, clean ids and round-trip stable', () 
   assert.equal(T.safeId(T.safeId('a/b')), T.safeId('a/b'));
 });
 
-test('version 5.170 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.170');
-  assert.equal(T.version, '5.170');
+test('version 5.171 wiring + all changed modules cache-busted, unchanged kept', () => {
+  assert.equal(D.VERSION, '5.171');
+  assert.equal(T.version, '5.171');
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.170'), m);
-  assert.ok(idx.includes("const APP_VERSION = '5.170'"));
-  assert.ok(idx.includes("version: '5.170', policy: POLICY")); // Zolai gate identity was stuck at 5.154
-  assert.match(sw, /const CACHE = 'apex-27-v5.170'/);
+    assert.ok(idx.includes(m + '.js?v=5.171'), m);
+  assert.ok(idx.includes("const APP_VERSION = '5.171'"));
+  assert.ok(idx.includes("version: '5.171', policy: POLICY")); // Zolai gate identity was stuck at 5.154
+  assert.match(sw, /const CACHE = 'apex-27-v5.171'/);
   assert.ok(idx.includes('wb-anatomy.js?v=5.164'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));

@@ -294,6 +294,7 @@
     return originalBytes;
   }
   function encodeWav16k(samples) {
+    if (!samples || typeof samples.length !== 'number') samples = []; // v5.171: null threw
     var n = samples.length;
     var buf = new ArrayBuffer(44 + n * 2);
     var v = new DataView(buf);
@@ -622,7 +623,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.170',
+    version: '5.171',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -645,7 +646,9 @@
     // Gemini/system output misattributed as deterministic APEX logic.
     if (by === 'gemini') by = 'gemini-local';
     if (by === 'system') return 'نظام APEX';
-    return ZOLAI_POLICY.attribution[by] || ZOLAI_POLICY.attribution.local;
+    // v5.171: by:'__proto__'/'constructor' returned the inherited member as the label
+    return Object.prototype.hasOwnProperty.call(ZOLAI_POLICY.attribution, by)
+      ? ZOLAI_POLICY.attribution[by] : ZOLAI_POLICY.attribution.local;
   }
   function routeZolaiTask(input) {
     var task = input || {};
@@ -665,6 +668,12 @@
     // references still expand fully — only the current path is tracked.
     var path = new Set();
     function walk(v) {
+      // v5.171: undefined/NaN/Date collided with null/{} in fingerprints, so
+      // different proposals shared a dedupe key; tag non-JSON values.
+      if (v === undefined) return '"[undefined]"';
+      if (typeof v === 'number' && !isFinite(v)) return '"[' + String(v) + ']"';
+      if (v instanceof Date) return '"[date:' + v.getTime() + ']"';
+      if (typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') return '"[' + typeof v + ']"';
       if (v == null || typeof v !== 'object') return JSON.stringify(v);
       if (path.has(v)) return '"[circular]"';
       path.add(v);
@@ -3445,7 +3454,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.170', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.171', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
