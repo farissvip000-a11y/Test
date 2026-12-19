@@ -292,7 +292,8 @@
   }
 
   function formatTime(sec) {
-    var s = Math.max(0, Math.round(Number(sec) || 0));
+    // v5.167: Infinity rendered 'Infinity:NaN:NaN' in citations.
+    var s = isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0;
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
     var mm = (h && m < 10 ? '0' : '') + m, ss = (r < 10 ? '0' : '') + r;
     return h ? h + ':' + mm + ':' + ss : m + ':' + ss;
@@ -461,6 +462,9 @@
     var qSet = {};
     qTokens.forEach(function (t) { qSet[t] = true; });
     var phrase = normalizeSearchText(trim(query));
+    // v5.167: limit:0/-3 fell through `|| 10`/max(1,..) and returned a
+    // hit the caller explicitly capped away.
+    if (opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
     var limit = Math.max(1, Math.min(100, Math.round(Number(opts.limit)) || 10));
     var results = [];
     chunks.forEach(function (chunk, i) {
@@ -1505,10 +1509,19 @@
     var sid = trim(subject).toLowerCase();
     if (ANATOMY_SUBJECTS[sid]) return sid;
     if (ANATOMY_ALIASES[sid]) return ANATOMY_ALIASES[sid];
+    // v5.167: vocalised/tatweel/ى-ة spellings («القَلْب», «القــلب»,
+    // «الجهاز التنفسى») resolved to null and lost the anatomy image.
+    // Compare search-folded forms; unknown subjects still return null.
+    var folded = normalizeSearchText(sid).replace(/\s+/g, ' ');
+    var aliasKeys = Object.keys(ANATOMY_ALIASES);
+    for (var i = 0; i < aliasKeys.length; i++) {
+      if (normalizeSearchText(aliasKeys[i]).replace(/\s+/g, ' ') === folded) return ANATOMY_ALIASES[aliasKeys[i]];
+    }
     var hit = null;
     Object.keys(ANATOMY_SUBJECTS).forEach(function (k) {
       var s = ANATOMY_SUBJECTS[k];
-      if (sid === String(s.labelAr).toLowerCase() || sid === String(s.labelEn).toLowerCase()) hit = k;
+      if (folded === normalizeSearchText(s.labelAr).replace(/\s+/g, ' ') ||
+          folded === normalizeSearchText(s.labelEn).replace(/\s+/g, ' ')) hit = k;
     });
     return hit;
   }

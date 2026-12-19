@@ -1,4 +1,4 @@
-/* APEX 27 v5.166 — decisive deepening of existing units.
+/* APEX 27 v5.167 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.166';
+  var VERSION = '5.167';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -809,20 +809,25 @@
     return presenterSession({ slides: session && session.slides, current: current });
   }
   function formatTimestamp(sec) {
-    sec = Math.max(0, Math.round(Number(sec) || 0));
+    sec = isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN:NaN'
     var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
     var mm = (m < 10 ? '0' : '') + m, ss = (s < 10 ? '0' : '') + s;
     return (h ? h + ':' : '') + mm + ':' + ss;
   }
   function parseTimestamp(text) {
-    var m = /^(?:(\d+):)?([0-5]?\d):([0-5]\d)$/.exec(trim(text));
+    // v5.167: Arabic-Indic/Persian digit timestamps («٠٠:٣٠») were
+    // rejected, so an Arabic transcript imported as all-errors.
+    var folded = trim(text)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+    var m = /^(?:(\d+):)?([0-5]?\d):([0-5]\d)$/.exec(folded);
     if (!m) return null;
     return (Number(m[1]) || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
   }
   function parseTranscript(text) {
     var segments = [], errors = [];
     str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function (ln, i) {
-      var m = /^\[?((?:\d+:)?[0-5]?\d:[0-5]\d)\]?\s*[-–]?\s*(.*)$/.exec(ln);
+      var m = /^\[?((?:[\d\u0660-\u0669\u06F0-\u06F9]+:)?[0-5\u0660-\u0665\u06F0-\u06F5]?[\d\u0660-\u0669\u06F0-\u06F9]:[0-5\u0660-\u0665\u06F0-\u06F5][\d\u0660-\u0669\u06F0-\u06F9])\]?\s*[-–]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
       segments.push({ startSec: parseTimestamp(m[1]), text: trim(m[2]).slice(0, 2000) });
     });

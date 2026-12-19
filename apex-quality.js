@@ -76,7 +76,9 @@
     return out;
   }
 
-  var SECRET_FIELD = /^(api_?key|apikey|access_token|refresh_token|authorization|password|secret|token)$/i;
+  // v5.167: geminiKey/clientSecret/privateKey/auth survived redactDeep —
+  // only the exact apiKey/token spellings were dropped from exports.
+  var SECRET_FIELD = /^(api_?key|apikey|gemini_?key|client_?secret|private_?key|access_token|refresh_token|authorization|auth|credentials?|password|passwd|secret|token)$/i;
   // Deep-copy a value with secret-named fields removed and string values redacted.
   function redactDeep(value, keys, depth) {
     depth = depth || 0;
@@ -685,8 +687,15 @@
     var start = Math.max(0, anchor[0] - radius);
     var end = Math.min(src.length, anchor[1] + radius);
     // Snap to word boundaries so the excerpt never cuts a word in half.
-    while (start > 0 && !/\s/.test(src[start - 1])) start--;
-    while (end < src.length && !/\s/.test(src[end])) end++;
+    // v5.167: snapping was unbounded — one 60k spaceless token (PDF text
+    // without spaces) returned the WHOLE text as the 'snippet', ignoring
+    // radius. Cap the snap; a hard cut beats a 60k excerpt.
+    var snapCap = 40;
+    while (start > 0 && snapCap-- > 0 && !/\s/.test(src[start - 1])) start--;
+    snapCap = 40;
+    while (end < src.length && snapCap-- > 0 && !/\s/.test(src[end])) end++;
+    if (start > 0 && /[\uDC00-\uDFFF]/.test(src[start])) start++; // no lone surrogate
+    if (end > start && /[\uD800-\uDBFF]/.test(src[end - 1])) end--;
     var inside = spans.filter(function (sp) { return sp[0] >= start && sp[1] <= end; });
     var segments = [], pos = start;
     if (start > 0) segments.push({ text: '… ', hit: false });
@@ -787,10 +796,18 @@
 
   /* ---------------- planner ---------------- */
 
+  // v5.167: Arabic-Indic/Persian digits («١٠:٠٠», «٢٠٢٦-١٢-١٩») matched
+  // no date/time pattern, so planner conflicts and carry-over silently
+  // ignored those events/tasks. Fold digits before parsing.
+  function foldDigits(s) {
+    return String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+  }
   function toMin(t) {
     if (t == null) return null;
     if (typeof t === 'number') return isFinite(t) && t >= 0 && t < 1440 ? t : null;
-    var m = String(t).match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    var m = foldDigits(t).trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
     if (!m) return null;
     var h = Number(m[1]), min = Number(m[2]);
     // v5.165: «25:99» is not a time; previously it became minute 1599 and
@@ -827,7 +844,10 @@
     (Array.isArray(events) ? events : []).forEach(function (e) {
       if (!e) return;
       if (e.done && !opts.includeDone) return;
-      var date = e.occDate || e.date;
+      // v5.167: group by the normalised date — '2026-12-9' and
+      // '2026-12-09' were different buckets (missed conflict) and an
+      // impossible '2026-13-01' still reported conflicts.
+      var date = normDateStr(e.occDate || e.date);
       var r = eventRange(e);
       if (!date || !r) return;
       (byDate[date] = byDate[date] || []).push({ e: e, start: r.start, end: r.end });
@@ -863,7 +883,7 @@
     return ['high', 'med', 'low'][cur];
   }
   function normDateStr(s) { // -> 'YYYY-MM-DD' or null when not a real date
-    var m = String(s == null ? '' : s).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    var m = foldDigits(s).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
     if (!m) return null;
     var y = +m[1], mo = +m[2], d = +m[3];
     var dt = new Date(Date.UTC(y, mo - 1, d));
@@ -884,6 +904,10 @@
     var out = [];
     (Array.isArray(tasks) ? tasks : []).forEach(function (t) {
       if (!t || t.done) return;
+      // v5.167: imported tasks marked status:'done'/'completed' (or with
+      // completedAt/cancelled) were resurrected as overdue carry-overs.
+      if (t.completedAt || t.cancelled || t.canceled) return;
+      if (/^(done|completed|cancelled|canceled)$/i.test(String(t.status || '').trim())) return;
       if (t.repeat && t.repeat !== 'none') return; // recurring tasks recur on their own
       // v5.166: non-padded dates ('2026-12-9') compare lexicographically
       // AFTER '2026-12-19' and were never carried; invalid dates

@@ -28,17 +28,24 @@
     // v5.166: script/style bodies leaked as visible text («evil()») and
     // entities stayed encoded («&amp;») in Zolai/Gemini plain-text views.
     return String(s == null ? '' : s)
-      .replace(/<(script|style)[\s\S]*?<\/\1\s*>/gi, ' ')
+      // v5.167: an UNCLOSED <script> leaked its body («evil()») as text,
+      // and hex entities (&#x627;) stayed encoded.
+      .replace(/<(script|style)[\s\S]*?(?:<\/\1\s*>|$)/gi, ' ')
       .replace(/<[^>]*>/g, ' ')
       .replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
       .replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'")
+      .replace(/&#x([0-9a-fA-F]+);/g, function (m, d) { var c = parseInt(d, 16); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
       .replace(/&#(\d+);/g, function (m, d) { var c = Number(d); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
       .replace(/&amp;/gi, '&')
       .replace(/\s+/g, ' ').trim();
   }
   function clip(s, n) {
     s = String(s == null ? '' : s);
-    if (!(n >= 0)) return s;
+    // v5.167: a negative/NaN cap returned the FULL text — a truncation
+    // guard that silently disables itself. Invalid cap clips to ''.
+    if (n === Infinity) return s;
+    n = Math.floor(Number(n));
+    if (!(n >= 0)) return '';
     if (s.length <= n) return s;
     var out = s.slice(0, n);
     // v5.166: slicing by UTF-16 units split emoji into lone surrogates.
@@ -206,15 +213,19 @@
       // whole current chunk per sentence: O(n^2) on lecture transcripts).
       if (cur && curBytes + pBytes + 1 > maxBytes) { chunks.push(cur); cur = ''; curBytes = 0; }
       while (pBytes > maxBytes) {
-        // Byte-accurate cut: maxBytes/2 chars assumed 2 bytes/char and
-        // overflowed the byte budget for 3-4 byte scripts/emoji.
-        var cut = Math.min(p.length, maxBytes);
-        while (cut > 1 && byteLen(p.slice(0, cut)) > maxBytes) cut = Math.floor(cut * 0.75);
-        while (cut < p.length && byteLen(p.slice(0, cut + 1)) <= maxBytes) cut++;
-        // never split a surrogate pair
-        var code = p.charCodeAt(cut - 1);
-        if (code >= 0xD800 && code <= 0xDBFF && cut > 1) cut--;
-        chunks.push(p.slice(0, cut)); p = p.slice(cut); pBytes = byteLen(p);
+        // v5.167 perf: walk code points once accumulating UTF-8 bytes.
+        // The old cut search re-encoded O(chunk) slices per step —
+        // ~1s for a 115k-char Arabic lecture sentence. Same byte budget,
+        // never splits a surrogate pair (pairs count 4 bytes together).
+        var cut = 0, used = 0;
+        while (cut < p.length) {
+          var cp = p.codePointAt(cut);
+          var w = cp < 0x80 ? 1 : cp < 0x800 ? 2 : cp < 0x10000 ? 3 : 4;
+          if (used + w > maxBytes) break;
+          used += w; cut += cp > 0xFFFF ? 2 : 1;
+        }
+        if (cut < 1) cut = 1; // maxBytes >= 64, so this is unreachable armour
+        chunks.push(p.slice(0, cut)); p = p.slice(cut); pBytes -= used;
       }
       cur = cur ? cur + ' ' + p : p;
       curBytes = curBytes ? curBytes + 1 + pBytes : pBytes;
@@ -322,7 +333,7 @@
     return { ok: false, reason: 'نوع مهمة لا يُحوَّل إلى مقترح: ' + want };
   }
   function fmtDuration(sec) {
-    sec = Math.max(0, Math.round(Number(sec) || 0));
+    sec = isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN'
     var m = Math.floor(sec / 60), s = sec % 60;
     return m + ':' + String(s).padStart(2, '0');
   }
@@ -563,7 +574,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.166',
+    version: '5.167',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3368,7 +3379,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.166', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.167', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

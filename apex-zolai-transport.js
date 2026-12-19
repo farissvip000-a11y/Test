@@ -30,7 +30,20 @@
   }
   function safeId(id) {
     // v5.165: '..'/'.' survived sanitising and could become a path segment.
-    return String(id || '').replace(/[^A-Za-z0-9_.-]/g, '').replace(/^\.+/, '').slice(0, 80);
+    var raw = String(id || '');
+    var clean = raw.replace(/[^A-Za-z0-9_.-]/g, '').replace(/^\.+/, '').slice(0, 80);
+    // v5.167: Arabic-only ids collapsed to ''/'-' — «القلب-١» and
+    // «الكبد-١» became the SAME mailbox id and replies cross-matched.
+    // Keep a deterministic hash of the original when non-ASCII letters
+    // were stripped; pure punctuation ('..') still sanitises to ''.
+    if (/[^\x00-\x7F]/.test(raw) && /[\p{L}\p{N}]/u.test(raw)) {
+      var h = 0x811c9dc5;
+      for (var i = 0; i < raw.length; i++) h = Math.imul(h ^ raw.charCodeAt(i), 0x01000193) >>> 0;
+      var suffix = 'id-' + ('00000000' + h.toString(16)).slice(-8);
+      clean = clean.replace(/^-+|-+$/g, '');
+      return (clean ? clean.slice(0, 71) + '-' + suffix : suffix).slice(0, 80);
+    }
+    return clean;
   }
   function issueTitle(id) { return TITLE_PREFIX + safeId(id); }
   function idFromTitle(t) {
@@ -73,9 +86,16 @@
     return { replyTo: id, text: text, commentId: comment.id || null, inert: true };
   }
   function redact(s) {
+    // v5.167: only GitHub/Bearer shapes were covered — a Gemini AIza key,
+    // sk- key or JWT in an error/log line passed through untouched.
     return String(s || '')
+      .replace(/AIza[0-9A-Za-z_-]{20,}/g, '[redacted]')
+      .replace(/sk-(?:ant-|or-)?[0-9A-Za-z_-]{16,}/g, '[redacted]')
+      .replace(/eyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}/g, '[redacted]')
       .replace(/github_pat_[A-Za-z0-9_]+/g, '[redacted]')
-      .replace(/ghp_[A-Za-z0-9]+/g, '[redacted]')
+      .replace(/gh[pousr]_[A-Za-z0-9]{16,}/g, '[redacted]')
+      .replace(/([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi, '$1[redacted]')
+      .replace(/((?:x-goog-api-key|api-key|apikey|x-api-key)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]')
       .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]');
   }
 
@@ -564,7 +584,7 @@
   }
 
   return {
-    version: '5.165',
+    version: '5.167',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
