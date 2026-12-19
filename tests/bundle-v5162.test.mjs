@@ -125,7 +125,7 @@ test('slide visual gate v2: contrast, font, title, bullet, alt', () => {
     fg: '#777777', bg: '#888888',
   });
   assert.deepEqual(audit.issues.map((i) => i.code).sort(),
-    ['image_missing_alt', 'long_bullet', 'long_title', 'low_contrast']);
+    ['image_missing_alt', 'image_missing_src', 'long_bullet', 'long_title', 'low_contrast']);
   const crowded = S.slideVisualAudit({ title: 't', bullets: Array(12).fill('نقطة') });
   assert.ok(crowded.issues.some((i) => i.code === 'small_font'));
   assert.equal(S.slideVisualAudit({ title: 'القلب', bullets: ['يضخ الدم'] }).ok, true);
@@ -143,12 +143,12 @@ test('visual audit integrated into normalizeDeck warnings + summary', () => {
 });
 
 test('version 5.163 wiring + changed modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.163');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.163'/);
-  assert.match(idx, /apex-decisive\.js\?v=5\.163/);
-  assert.match(idx, /apex-studio\.js\?v=5\.163/);
-  assert.match(idx, /apex-quality\.js\?v=5\.163/);
+  assert.equal(D.VERSION, '5.164');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.164'/);
+  assert.match(idx, /apex-decisive\.js\?v=5\.164/);
+  assert.match(idx, /apex-studio\.js\?v=5\.164/);
+  assert.match(idx, /apex-quality\.js\?v=5\.164/);
   assert.match(idx, /audio-lecture\.js\?v=5\.162/);
-  assert.match(idx, /wb-anatomy\.js\?v=5\.163/);
+  assert.match(idx, /wb-anatomy\.js\?v=5\.164/);
   assert.ok(!idx.includes('5.161') && !sw.includes('5.161'));
 });

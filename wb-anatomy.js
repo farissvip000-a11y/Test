@@ -1955,22 +1955,35 @@
    * FMA concept (concept_ar/concept/fma), so searching «عضلة» shows
    * concepts with part counts instead of a flat part flood. Pure:
    * reads name/ar/en/concept fields only, invents nothing. */
+  // Arabic folding (hamza/ta-marbuta/ya/diacritics/tatweel/digits) so
+  // «الاحاله» finds «الإحالة» here exactly as in library search.
+  function foldAr(text) {
+    return String(text == null ? '' : text)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, '')
+      .replace(/[\u0622\u0623\u0625\u0671]/g, '\u0627')
+      .replace(/\u0649/g, '\u064A').replace(/\u0629/g, '\u0647')
+      .replace(/\u0624/g, '\u0648').replace(/\u0626/g, '\u064A')
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+      .toLowerCase().trim();
+  }
   function searchAnatomyConcepts(parts, query, limit) {
-    var q = String(query == null ? '' : query).trim().toLowerCase();
+    var q = foldAr(query);
+    var qToks = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8);
     var lim = Math.max(1, Math.min(200, Math.round(Number(limit)) || 50));
-    if (!q || !Array.isArray(parts)) return [];
+    if (!qToks.length || !Array.isArray(parts)) return [];
     var groups = {};
     parts.forEach(function (p) {
       if (!p || typeof p !== 'object') return;
-      var hay = [p.ar, p.en, p.name, p.concept_ar, p.concept, p.fma, p.group]
-        .map(function (v) { return String(v == null ? '' : v).toLowerCase(); }).join(' ');
-      if (hay.indexOf(q) < 0) return;
+      var hay = foldAr([p.ar, p.en, p.name, p.concept_ar, p.concept, p.fma, p.group]
+        .map(function (v) { return String(v == null ? '' : v); }).join(' '));
+      // Every query token must match (order-free): «قلب عضلة» works.
+      if (!qToks.every(function (t) { return hay.indexOf(t) >= 0; })) return;
       var key = String(p.concept_ar || p.concept || p.fma || p.ar || p.en || p.name || '');
       if (!key) return;
       if (!groups[key]) groups[key] = { concept: key, conceptEn: p.concept || '', fma: p.fma || '',
         count: 0, exact: false, sample: [] };
       var g = groups[key]; g.count++;
-      if (String(p.concept_ar || '').toLowerCase() === q || String(p.concept || '').toLowerCase() === q) g.exact = true;
+      if (foldAr(p.concept_ar) === q || foldAr(p.concept) === q) g.exact = true;
       if (g.sample.length < 3 && (p.ar || p.en)) g.sample.push(p.ar || p.en);
     });
     return Object.keys(groups).map(function (k) { return groups[k]; })
@@ -1981,12 +1994,17 @@
    * system/layer. Pure plan (no mutation): caller applies visibility. */
   function isolateSystemParts(parts, system) {
     var list = Array.isArray(parts) ? parts : [];
-    var visible = [], hidden = 0;
+    var visible = [], seen = {}, hidden = 0;
     list.forEach(function (p, i) {
-      if (p && (p.layer === system || p.cat === system)) visible.push(p.id != null ? p.id : i);
-      else hidden++;
+      if (p && system && (p.layer === system || p.cat === system)) {
+        var id = p.id != null ? p.id : i;
+        if (!seen[id]) { seen[id] = 1; visible.push(id); }
+      } else hidden++;
     });
-    return { system: system || null, visibleIds: visible, visibleCount: visible.length, hiddenCount: hidden };
+    // matched=false tells the caller the system name is unknown (typo /
+    // not downloaded) instead of silently blanking the whole viewer.
+    return { system: system || null, matched: visible.length > 0,
+      visibleIds: visible, visibleCount: visible.length, hiddenCount: hidden };
   }
 
   var ApexAnatomy = {

@@ -1690,7 +1690,15 @@
 
   function slideHasVisual(slide) {
     if (!isObj(slide)) return false;
-    return arr(slide.images).length > 0 || arr(slide.stats).length > 0
+    // An image entry without a source/asset and an empty stat are not
+    // visuals; counting them let text-only decks pass the coverage gate.
+    var realImage = arr(slide.images).some(function (im) {
+      return isObj(im) && (trim(im.src) || trim(im.assetId) || trim(im.url));
+    });
+    var realStat = arr(slide.stats).some(function (st) {
+      return isObj(st) && (trim(st.value) || trim(st.label));
+    });
+    return realImage || realStat
       || ['image', 'table', 'compare', 'steps', 'terms', 'twoUp'].indexOf(slide.layout) >= 0;
   }
 
@@ -1724,9 +1732,12 @@
     var fg = slide.fg || slide.textColor || slide.color || opts.fg || '#F1F5FF';
     var bg = slide.bg || slide.background || slide.backgroundColor || opts.bg || '#0B1120';
     var ratio = contrastRatio(fg, bg);
-    if (ratio != null && ratio < 4.5) issues.push({ code: 'low_contrast', ratio: ratio, fg: fg, bg: bg });
+    if (ratio == null) issues.push({ code: 'invalid_color', fg: fg, bg: bg });
+    else if (ratio < 4.5) issues.push({ code: 'low_contrast', ratio: ratio, fg: fg, bg: bg });
     var bullets = arr(slide.bullets);
-    var words = typeof slide.wordCount === 'number' ? slide.wordCount : countSlideWords(slide);
+    // NaN/Infinity wordCount must be recomputed, not silently pass font gate.
+    var words = (typeof slide.wordCount === 'number' && isFinite(slide.wordCount) && slide.wordCount >= 0)
+      ? slide.wordCount : countSlideWords(slide);
     var estFontPt = Math.max(12, Math.min(32, 32 - Math.max(0, bullets.length - 3) * 2 - Math.max(0, words - 25) * 0.35));
     estFontPt = Math.round(estFontPt * 10) / 10;
     if (estFontPt < 18) issues.push({ code: 'small_font', estFontPt: estFontPt, words: words, bullets: bullets.length });
@@ -1736,7 +1747,10 @@
       if (t.length > 110) issues.push({ code: 'long_bullet', index: i, chars: t.length });
     });
     arr(slide.images).forEach(function (img, i) {
-      if (isObj(img) && !trim(img.alt || img.altText || img.caption))
+      if (!isObj(img)) { issues.push({ code: 'image_invalid', index: i }); return; }
+      if (!trim(img.src) && !trim(img.assetId) && !trim(img.url))
+        issues.push({ code: 'image_missing_src', index: i });
+      if (!trim(img.alt || img.altText || img.caption))
         issues.push({ code: 'image_missing_alt', index: i });
     });
     return { ok: issues.length === 0, contrastRatio: ratio, estFontPt: estFontPt, issues: issues };
@@ -1749,13 +1763,22 @@
   function deckVarietyAudit(slides) {
     var list = arr(slides).filter(isObj);
     var content = list.filter(function (s) { return s.kind === 'content' || (!s.kind && s.layout !== 'title' && s.layout !== 'summary'); });
-    var layouts = {}, run = 0, maxRun = 0, prev = null, visual = 0, badAnatomy = [];
+    var layouts = {}, run = 0, maxRun = 0, prev = null, visual = 0, badAnatomy = [], emptySlides = [];
     content.forEach(function (s, i) {
       var lay = trim(s.layout) || 'bullets';
       layouts[lay] = (layouts[lay] || 0) + 1;
       run = lay === prev ? run + 1 : 1; prev = lay;
       if (run > maxRun) maxRun = run;
       if (slideHasVisual(s)) visual++;
+      if (!trim(s.title) && !trim(s.claim) && !trim(s.subtitle) && !trim(s.big)
+        && !trim(s.explanation) && !arr(s.bullets).length && !arr(s.items).length
+        && !arr(s.rows).length && !arr(s.steps).length && !arr(s.terms).length
+        && !arr(s.headers).length && !arr(s.stats).length && !arr(s.images).length
+        && !isObj(s.left) && !isObj(s.right) && !isObj(s.question)) emptySlides.push(i);
+    });
+    // BodyParts3D-only gate covers EVERY slide: a non-BP3D anatomy image
+    // on the title/summary slide previously bypassed the audit entirely.
+    list.forEach(function (s, i) {
       arr(s.images).forEach(function (img, j) {
         if (isObj(img) && (img.kind === 'anatomy' || img.provider || img.assetId)) {
           var v = validateAnatomyImage(img);
@@ -1770,6 +1793,7 @@
     if (maxRun >= 4) issues.push({ code: 'layout_run', run: maxRun });
     if (content.length >= 4 && coverage < 0.5) issues.push({ code: 'low_visual_coverage', coverage: coverage });
     badAnatomy.forEach(function (b) { issues.push({ code: 'non_bp3d_anatomy_image', slide: b.slide, image: b.image, codes: b.codes }); });
+    emptySlides.forEach(function (i) { issues.push({ code: 'empty_slide', slide: i }); });
     return { ok: issues.length === 0, contentSlides: content.length, distinctLayouts: distinct,
       layouts: layouts, maxLayoutRun: maxRun, visualCoverage: coverage, issues: issues };
   }

@@ -108,9 +108,9 @@ test('3 anatomy tap card: name + ar/en explanation from structured data only', (
 });
 
 test('wiring: one start button, one-tap classify + convert, tap-only card, v5.162', () => {
-  assert.equal(D.VERSION, '5.163');
-  assert.ok(index.includes('apex-decisive.js?v=5.163'));
-  assert.ok(sw.includes('apex-27-v5.163') && sw.includes("'./apex-decisive.js'"));
+  assert.equal(D.VERSION, '5.164');
+  assert.ok(index.includes('apex-decisive.js?v=5.164'));
+  assert.ok(sw.includes('apex-27-v5.164') && sw.includes("'./apex-decisive.js'"));
   assert.ok(decisive.includes('▶ ابدأ جلسة اليوم'));
   assert.ok(decisive.includes('حوّل لبطاقة بمرجع'));
   assert.ok(decisive.includes('صنّف بنقرة سبب + نقرة ثقة'));

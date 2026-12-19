@@ -518,7 +518,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.154',
+    version: '5.164',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -626,6 +626,21 @@
       });
     });
   }
+  // Central persist health: callers historically swallowed bPut failures
+  // (.catch(function(){}) everywhere), so state looked saved but vanished
+  // on reload. The final failure is now recorded + surfaced, never silent.
+  var persistHealth = { failures: 0, lastError: '', lastFailureAt: 0, lastOkAt: 0 };
+  function notePersistFailure(e) {
+    persistHealth.failures++;
+    persistHealth.lastError = String((e && e.message) || e || 'indexeddb-error').slice(0, 160);
+    persistHealth.lastFailureAt = Date.now();
+    try { console.warn('[apex-bridge] persist failed:', persistHealth.lastError); } catch (e2) {}
+    try {
+      if (typeof ui !== 'undefined' && ui && ui.mailStatus)
+        ui.mailStatus.textContent = 'تنبيه: تعذّر الحفظ المحلي (' + persistHealth.lastError
+          + ') — قد لا تبقى آخر تغييرات بعد إعادة التحميل.';
+    } catch (e3) {}
+  }
   function bPut(rec) {
     return bPutOnce(rec).catch(function (e) {
       // A stale/closed IDB connection can surface as UnknownError after an
@@ -633,7 +648,8 @@
       try { if (_bdb) _bdb.close(); } catch (e2) {}
       _bdb = null;
       return bPutOnce(rec);
-    });
+    }).then(function (r) { persistHealth.lastOkAt = Date.now(); return r; },
+      function (e) { notePersistFailure(e); throw e; });
   }
   function bAll() {
     return bridgeDb().then(function (db) { return storeAll(db, 'apex_bridge'); }).catch(function () {
@@ -3307,7 +3323,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.154', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.164', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
@@ -3330,6 +3346,7 @@
       dedupe: dedupe, renderJobs: renderJobs, localAsk: localAsk, runGeminiTask: runGeminiTask,
       executeTask: executeTask, deleteMedia: deleteMedia, ingestProposals: ingestProposals,
       sendToZolai: sendToZolai, startReferenceUpload: startReferenceUpload, sendLibraryReferenceOnce: sendLibraryReferenceOnce, _refUp: refUp, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, syncMailbox: syncMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
+      persistHealth: function () { return Object.assign({}, persistHealth); },
       zolai: window.ApexZolai,
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
         engine: function () { return voice.engine; }, pollMailbox: pollMailbox, _voice: voice, _recorder: recorder } };

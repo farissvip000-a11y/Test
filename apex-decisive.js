@@ -1,4 +1,4 @@
-/* APEX 27 v5.163 — decisive deepening of existing units.
+/* APEX 27 v5.164 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.163';
+  var VERSION = '5.164';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -711,8 +711,17 @@
     arr(input.examWeak).filter(isObj).forEach(function (w) {
       var q = isObj(w.question) ? w.question : null;
       if (!q || !trim(q.text) || arr(q.options).length < 2) return;
+      // Never emit an unanswerable/ambiguous question: correct index must
+      // be an in-range integer and options must hold >=2 distinct non-empty
+      // texts (duplicates of the correct text make grading arbitrary).
+      var opts = arr(q.options).map(trim);
+      var ci = Number(q.correct);
+      if (!Number.isInteger(ci) || ci < 0 || ci >= opts.length || !opts[ci]) return;
+      var seenOpt = {}, dup = false;
+      opts.forEach(function (o) { if (!o || seenOpt[o]) dup = true; seenOpt[o] = 1; });
+      if (dup) return;
       items.push({ id: 'q-exam-' + w.qid, source: 'exam-error', stem: trim(q.text),
-        options: arr(q.options).map(trim), correctIndex: Number(q.correct) || 0,
+        options: opts, correctIndex: ci,
         explanation: trim(q.explanation), citation: citationOf(q),
         label: w.provenWeak ? 'خطأ متكرر في امتحاناتك' : 'خطأ سابق في امتحاناتك' });
     });
@@ -1537,6 +1546,10 @@
     }
     var lec = isObj(input.lectures) ? input.lectures : {};
     var ana = isObj(input.anatomy) ? input.anatomy : {};
+    // NaN/Infinity counts are unknown, never "missing" with a NaN detail.
+    function num(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; }
+    var anaDown = num(ana.downloaded), anaTotal = num(ana.total);
+    var lecReady = num(lec.ready), lecTotal = num(lec.total);
     var items = [
       item('shell', 'هيكل التطبيق (index + الوحدات الأساسية)', 'App shell', input.shellCached),
       item('pdf', 'قارئ PDF (pdfjs)', 'PDF reader (pdfjs)', input.pdfCached,
@@ -1544,11 +1557,13 @@
       item('quality', 'البحث والبطاقات (apex-quality)', 'Search & cards module', input.qualityCached),
       item('studio', 'استوديو الشرائح (apex-studio)', 'Slide studio module', input.studioCached),
       item('anatomy', 'أنظمة التشريح BodyParts3D المحمّلة', 'Downloaded BodyParts3D systems',
-        typeof ana.downloaded === 'number' ? ana.downloaded > 0 : null,
-        typeof ana.downloaded === 'number' ? ana.downloaded + (typeof ana.total === 'number' ? '/' + ana.total : '') : ''),
+        anaDown != null ? anaDown > 0 : null,
+        anaDown != null ? Math.min(anaDown, anaTotal != null ? anaTotal : anaDown)
+          + (anaTotal != null ? '/' + anaTotal : '') : ''),
       item('lectures', 'المحاضرات الصوتية الجاهزة أوفلاين', 'Offline-ready audio lectures',
-        typeof lec.ready === 'number' && typeof lec.total === 'number' && lec.total > 0 ? lec.ready === lec.total : null,
-        typeof lec.ready === 'number' ? lec.ready + '/' + (lec.total || 0) : ''),
+        lecReady != null && lecTotal != null && lecTotal > 0 ? lecReady >= lecTotal : null,
+        lecReady != null ? Math.min(lecReady, lecTotal != null ? lecTotal : lecReady)
+          + '/' + (lecTotal || 0) : ''),
       item('persisted', 'تخزين دائم (لا يحذفه المتصفح)', 'Persistent storage', input.persisted),
       item('sw', 'عامل الخدمة (Service Worker) نشط', 'Service worker active', input.swActive)
     ];

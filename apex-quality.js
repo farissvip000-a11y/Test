@@ -500,8 +500,10 @@
   }
 
   function retrievability(elapsedDays, stability) {
-    if (!stability || stability <= 0) return 0;
-    return Math.pow(1 + Math.max(0, elapsedDays) / (9 * stability), -1);
+    var s = Number(stability), e = Number(elapsedDays);
+    if (!isFinite(s) || s <= 0) return 0;
+    if (!isFinite(e) || e < 0) e = 0; // NaN elapsed must never poison R
+    return Math.pow(1 + e / (9 * s), -1);
   }
   // Interval (days) targeting desired retention r: I = 9*S*(1/r - 1).
   // Default r=0.90 gives I=S (unchanged legacy behaviour).
@@ -566,9 +568,11 @@
    * fuzzy); ranking favours title hits, full coverage and exactness. */
   function hybridSearch(items, query, opts) {
     opts = opts || {};
-    var qToks = searchTokens(query);
+    // Dedupe + cap query tokens: repeats must not inflate score/coverage,
+    // and a pasted paragraph must not turn search into an O(n*tokens) stall.
+    var qToks = searchTokens(query).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 12);
     if (!qToks.length || !Array.isArray(items)) return [];
-    var phrase = normalizeArabic(query);
+    var phrase = qToks.join(' '); // deduped: repeats earn no phrase bonus
     var limit = Math.max(1, Math.min(500, Math.round(Number(opts.limit)) || 100));
     var maxBody = Math.max(500, Math.min(200000, Math.round(Number(opts.maxBodyChars)) || 30000));
     var getTitle = opts.title || function (it) { return it && (it.name || it.title || ''); };
@@ -656,8 +660,17 @@
     });
     if (!spans.length) return { text: '', segments: [], found: false };
     spans.sort(function (a, b) { return a[0] - b[0]; });
-    var start = Math.max(0, spans[0][0] - radius);
-    var end = Math.min(src.length, spans[0][1] + radius);
+    // Best window: the excerpt around the hit whose radius covers the most
+    // other hits (multi-token queries show their densest evidence, not the
+    // first stray mention). Ties keep the earliest window.
+    var anchor = spans[0], bestCover = -1;
+    spans.forEach(function (sp) {
+      var cover = 0;
+      spans.forEach(function (o) { if (o[0] >= sp[0] - radius && o[1] <= sp[1] + radius) cover++; });
+      if (cover > bestCover) { bestCover = cover; anchor = sp; }
+    });
+    var start = Math.max(0, anchor[0] - radius);
+    var end = Math.min(src.length, anchor[1] + radius);
     // Snap to word boundaries so the excerpt never cuts a word in half.
     while (start > 0 && !/\s/.test(src[start - 1])) start--;
     while (end < src.length && !/\s/.test(src[end])) end++;
@@ -703,6 +716,11 @@
       // Initial stability by grade; Again stays in learning (10 minutes).
       var S0 = { 1: 0.4, 2: 1.1, 3: 2.4, 4: 5.0 }[g];
       S2 = Math.max(S, S0) * (prevState === 'relearning' && g > 1 ? 0.7 : 1);
+      // Strict grade monotonicity also in learning: when prior stability
+      // already exceeds S0, Hard/Good/Easy previously collapsed to one due
+      // date. Scale by grade so Hard < Good < Easy always holds.
+      if (g > 1 && S >= S0) S2 = S * { 2: 1.05, 3: 1.25, 4: 1.6 }[g]
+        * (prevState === 'relearning' ? 0.7 : 1);
       if (g === 1) { state2 = prevState === 'relearning' ? 'relearning' : 'learning'; dueMs = 10 * MIN; S2 = Math.min(S2, 0.5); }
       else { state2 = 'review'; dueMs = intervalFor(S2, retention) * DAY; }
       if (prevState === 'relearning' && g === 1) lapses++;

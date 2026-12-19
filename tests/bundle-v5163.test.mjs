@@ -63,7 +63,7 @@ test('deck variety: monotony, runs, coverage, non-BP3D anatomy flagged', () => {
     { kind: 'content', layout: 'image', images: [{ kind: 'anatomy', provider: 'BodyParts3D',
       attribution: 'BodyParts3D © DBCLS · CC BY 4.0', alt: 'heart', src: 'h.png', width: 1600, height: 1200, cropPct: 80 }] },
     { kind: 'content', layout: 'table', rows: [['a']] },
-    { kind: 'content', layout: 'compare' },
+    { kind: 'content', layout: 'compare', title: 'مقارنة', left: { title: 'أ' }, right: { title: 'ب' } },
     { kind: 'content', layout: 'steps', steps: ['1'] },
   ]);
   assert.equal(good.ok, true, JSON.stringify(good.issues));
@@ -137,11 +137,11 @@ test('silent errors fixed: video/social loaders reject, retry, toast', () => {
 });
 
 test('version 5.163 wiring + changed modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.163');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.163'/);
+  assert.equal(D.VERSION, '5.164');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.164'/);
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.163'), m);
+    assert.ok(idx.includes(m + '.js?v=5.164'), m);
   assert.ok(idx.includes('apex-design.css?v=5.163'));
-  assert.ok(idx.includes("const APP_VERSION = '5.163'"));
+  assert.ok(idx.includes("const APP_VERSION = '5.164'"));
   assert.ok(idx.includes('audio-lecture.js?v=5.162')); // unchanged module keeps cache
 });
