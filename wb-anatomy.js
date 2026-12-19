@@ -1219,17 +1219,115 @@
     var ans = Number(q.answer);
     if (!Number.isInteger(ans) || ans < 0 || ans >= opts.length) errors.push(at + ': answer index ' + q.answer + ' is not a valid option');
   }
+  // ---- tolerant id resolution: real model output often varies case, spacing or wording.
+  // Repair instead of rejecting the whole lesson (owner bug report 2026-12-19: Gemini lessons failed).
+  function normIdKey(v) {
+    return String(v == null ? '' : v).toLowerCase().replace(/[\u064B-\u065F\u0670]/g, '').replace(/[^a-z0-9\u0600-\u06FF]+/g, '');
+  }
+  var TEMPLATE_ALIASES = {
+    'heartanatomy': 'heart', 'cardiac': 'heart', 'cardiovascular': 'heart', 'kidneys': 'kidney', 'renal': 'kidney',
+    'lung': 'lungs', 'respiratory': 'lungs', 'digestive': 'gi', 'gastrointestinal': 'gi', 'gut': 'gi', 'hepatic': 'liver',
+    'nervous': 'brain', 'nervoussystem': 'brain', 'neuron': 'action-potential', 'bacteria': 'bacterium', 'bacterial': 'bacterium',
+    'viruses': 'virus', 'viral': 'virus', 'antibiotics': 'antibiotic-sites', 'joints': 'joint-types', 'bones': 'long-bone',
+    'bone': 'long-bone', 'skeleton': 'skeleton-regions', 'muscles': 'muscle-structure', 'muscle': 'muscle-structure',
+    'sarcomere': 'contraction', 'plexus': 'brachial-plexus', 'fractures': 'fracture', 'gramstain': 'gram', 'spores': 'spore',
+    'receptor': 'pharma-receptor', 'dose': 'dose-response', 'feedback': 'feedback-loop', 'vertebral': 'spine',
+    'generic': 'diagram', 'flow': 'diagram', 'mindmap': 'diagram', 'concept': 'diagram', 'flowchart': 'diagram'
+  };
+  function resolveTemplateId(id) {
+    if (getTemplate(id)) return id;
+    var key = normIdKey(id);
+    if (!key) return null;
+    var ids = Object.keys(TEMPLATES);
+    for (var i = 0; i < ids.length; i++) if (normIdKey(ids[i]) === key) return ids[i];
+    if (TEMPLATE_ALIASES[key]) return TEMPLATE_ALIASES[key];
+    for (var j = 0; j < ids.length; j++) { var k = normIdKey(ids[j]); if (key.indexOf(k) === 0 || k.indexOf(key) === 0) return ids[j]; }
+    for (var m = 0; m < ids.length; m++) { var k2 = normIdKey(ids[m]); if (key.indexOf(k2) >= 0 || k2.indexOf(key) >= 0) return ids[m]; }
+    // Arabic template names (models sometimes answer with the Arabic name)
+    for (var n = 0; n < ids.length; n++) { var t = TEMPLATES[ids[n]]; if (normIdKey(t.nameAr) === key || normIdKey(t.nameEn) === key) return ids[n]; }
+    return null;
+  }
+  function resolvePartId(tpl, id) {
+    if (!tpl) return null;
+    var raw = (id && typeof id === 'object') ? (id.id || id.partId || id.name || '') : id;
+    if (templatePart(tpl, raw)) return raw;
+    var key = normIdKey(raw);
+    if (!key) return null;
+    for (var i = 0; i < tpl.parts.length; i++) {
+      var p = tpl.parts[i];
+      if (normIdKey(p.id) === key || normIdKey(p.nameEn) === key || normIdKey(p.nameAr) === key) return p.id;
+    }
+    for (var j = 0; j < tpl.parts.length; j++) {
+      var q = tpl.parts[j];
+      if (normIdKey(q.nameEn).indexOf(key) >= 0 || key.indexOf(normIdKey(q.id)) >= 0) return q.id;
+    }
+    return null;
+  }
+  function resolveFlowId(tpl, id) {
+    if (!tpl) return null;
+    var raw = (id && typeof id === 'object') ? (id.id || '') : id;
+    if (tpl.flows.some(function (f) { return f.id === raw; })) return raw;
+    var key = normIdKey(raw);
+    if (!key) return null;
+    for (var i = 0; i < tpl.flows.length; i++) {
+      var f = tpl.flows[i];
+      if (normIdKey(f.id) === key || normIdKey(f.nameEn) === key || normIdKey(f.nameAr) === key) return f.id;
+    }
+    return tpl.flows.length === 1 ? tpl.flows[0].id : null;
+  }
+  function resolveIdList(tpl, list, resolver) {
+    var out = [], seen = {};
+    (Array.isArray(list) ? list : []).forEach(function (id) {
+      var r = resolver(tpl, id);
+      if (r && !seen[r]) { seen[r] = 1; out.push(r); }
+    });
+    return out;
+  }
   function normalizeLessonV2(raw) {
     var L = (raw && typeof raw === 'object') ? raw : {};
     var title = typeof L.title === 'string' ? L.title : ((L.title && (L.title.ar || L.title.en)) || 'درس سبورة');
     var scenes = (Array.isArray(L.scenes) ? L.scenes : []).slice(0, 8).map(function (s, si) {
-      var tpl = getTemplate(s && s.templateId);
+      var tplId = resolveTemplateId(s && (s.templateId || s.template || s.type));
+      var tpl = tplId ? getTemplate(tplId) : null;
       var narration = typeof (s && s.narration) === 'string' ? s.narration : ((s && s.narration && (s.narration.ar || s.narration.en)) || '');
-      var visible = (Array.isArray(s && s.visibleParts) ? s.visibleParts : []).filter(function (id) { return tpl && templatePart(tpl, id); });
-      if (!visible.length && tpl) visible = tpl.parts.map(function (p) { return p.id; });
-      var labels = (Array.isArray(s && s.labels) ? s.labels : visible.slice(0, 8)).filter(function (id) { return tpl && templatePart(tpl, id); });
-      var flows = (Array.isArray(s && s.flows) ? s.flows : []).filter(function (id) { return tpl && tpl.flows.some(function (f) { return f.id === id; }); });
-      var steps = Array.isArray(s && s.sentenceSteps) ? s.sentenceSteps.filter(function (st) { return st && String(st.text || '').trim(); }) : [];
+      var rawSteps = Array.isArray(s && s.sentenceSteps) ? s.sentenceSteps : (Array.isArray(s && s.steps) ? s.steps : []);
+      if (!String(narration).trim()) {
+        // models sometimes put the spoken text only in sentenceSteps: rebuild narration from them
+        narration = rawSteps.map(function (st) { return String((st && (st.text || st.narration)) || '').trim(); }).filter(Boolean).join(' ');
+      }
+      if (!tpl) {
+        // unresolvable template: keep the teaching content as a labelled concept diagram instead of failing the lesson
+        if (!String(narration).trim()) return null;
+        tplId = 'diagram'; tpl = getTemplate('diagram');
+        var names = (Array.isArray(s && s.visibleParts) ? s.visibleParts : []).map(function (x) { return String((x && x.label) || x || '').trim(); }).filter(Boolean).slice(0, 6);
+        if (!names.length) names = [String((s && s.title) || 'مفهوم')];
+        var cl = {};
+        names.forEach(function (nm, i) { cl['node-' + (i + 1)] = { ar: nm.slice(0, 60), en: '' }; });
+        s = Object.assign({}, s, { customLabels: cl });
+        var visD = names.map(function (_, i) { return 'node-' + (i + 1); });
+        return {
+          title: String((s && s.title) || ('المشهد ' + (si + 1))).slice(0, 90),
+          templateId: 'diagram', view: 'anterior',
+          visibleParts: visD, labels: visD.slice(0, 6), flows: [],
+          narration: String(narration).slice(0, 1600), customLabels: cl,
+          sentenceSteps: splitSentences(narration).map(function (text, i) { return { text: text, parts: visD.slice(i, i + 1), flows: [] }; }),
+          quiz: Array.isArray(s && s.quiz) ? s.quiz : []
+        };
+      }
+      var visible = resolveIdList(tpl, (s && (s.visibleParts || s.parts || s.visible)), resolvePartId);
+      if (!visible.length) visible = tpl.parts.map(function (p) { return p.id; });
+      var labels = resolveIdList(tpl, (s && s.labels), resolvePartId);
+      if (!labels.length) labels = visible.slice(0, 7);
+      labels = labels.filter(function (id) { return visible.indexOf(id) >= 0; }).slice(0, 7);
+      // trim labels until the layout solver fits them (capacity depends on the template geometry)
+      while (labels.length > 1) {
+        var lp = labels.map(function (id) { return templatePart(tpl, id); }).filter(Boolean);
+        if (labelCapacity(lp, { organBox: tpl.organBox }).fits) break;
+        labels.pop();
+      }
+      var flows = resolveIdList(tpl, (s && s.flows), resolveFlowId);
+      var steps = rawSteps.filter(function (st) { return st && String(st.text || st.narration || '').trim(); }).map(function (st) { return { text: st.text || st.narration, parts: st.parts, flows: st.flows }; });
+      if (!String(narration).trim() && !steps.length) return null;
       if (!steps.length) {
         var sentences = splitSentences(narration);
         steps = sentences.map(function (text, i) {
@@ -1239,16 +1337,16 @@
       }
       return {
         title: String((s && s.title) || ('المشهد ' + (si + 1))).slice(0, 90),
-        templateId: s && s.templateId, view: (s && s.view) || (tpl && tpl.view) || 'anterior',
+        templateId: tplId, view: (s && s.view) || (tpl && tpl.view) || 'anterior',
         visibleParts: visible, labels: labels, flows: flows,
         narration: String(narration).slice(0, 1600),
         customLabels: (s && s.customLabels && typeof s.customLabels === 'object' && !Array.isArray(s.customLabels))
-          ? Object.fromEntries(Object.entries(s.customLabels).filter(function (kv) { return tpl && templatePart(tpl, kv[0]); }).map(function (kv) { return [kv[0], { ar: String((kv[1] || {}).ar || '').slice(0, 60), en: String((kv[1] || {}).en || '').slice(0, 60) }]; }))
+          ? Object.fromEntries(Object.entries(s.customLabels).map(function (kv) { var rid = resolvePartId(tpl, kv[0]); return rid ? [rid, { ar: String((kv[1] || {}).ar || (typeof kv[1] === 'string' ? kv[1] : '')).slice(0, 60), en: String((kv[1] || {}).en || '').slice(0, 60) }] : null; }).filter(Boolean))
           : undefined,
-        sentenceSteps: steps.map(function (st) { return { text: String(st.text).slice(0, 400), parts: (st.parts || []).filter(function (id) { return tpl && templatePart(tpl, id); }), flows: (st.flows || []).filter(function (id) { return tpl && tpl.flows.some(function (f) { return f.id === id; }); }) }; }),
+        sentenceSteps: steps.map(function (st) { return { text: String(st.text).slice(0, 400), parts: resolveIdList(tpl, st.parts, resolvePartId), flows: resolveIdList(tpl, st.flows, resolveFlowId) }; }),
         quiz: Array.isArray(s && s.quiz) ? s.quiz : []
       };
-    });
+    }).filter(Boolean);
     var quiz = (Array.isArray(L.quiz) ? L.quiz : []).slice(0, 6).map(function (q) {
       var options = (Array.isArray(q && q.options) ? q.options : []).map(function (o) { return String(o || '').trim().slice(0, 160); }).filter(Boolean).slice(0, 5);
       if (!q || !String(q.q || '').trim() || options.length < 2) return null;

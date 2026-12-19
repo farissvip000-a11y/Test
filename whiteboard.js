@@ -710,8 +710,10 @@ function aiSystem(kind) {
 function aiErr(e) {
   const m = String((e && e.message) || e || ''); const c = String((e && e.code) || '');
   if (c === 'parse') return L('تعذّرت قراءة الرد (' + m + '). أعد التوليد.', 'Could not read the reply (' + m + '). Try again.');
+  if (/service account|ACCOUNT_STATE/i.test(m)) return L('هذا المفتاح مرتبط بحساب خدمة محذوف أو معطّل عند Google. أنشئ مفتاحًا جديدًا من مشروع جديد في Google AI Studio والصقه في الإعدادات.', 'This key is bound to a deleted/disabled Google service account. Create a fresh key from a new Google AI Studio project and paste it in Settings.');
   if (/401|403|auth|api.?key|invalid.*key|permission/i.test(c + ' ' + m)) return L('مفتاح الذكاء الاصطناعي غير صالح أو غير مسموح.', 'The AI key is invalid or not allowed.');
   if (/429|rate|quota|limit/i.test(c + ' ' + m)) return L('تجاوزت حد الطلبات. انتظر قليلاً ثم أعد المحاولة.', 'Rate limit reached. Wait a moment and retry.');
+  if (c === 'model' || /404|no longer available|paid tier/i.test(c + ' ' + m)) return L('النموذج المختار غير متاح لمفتاحك. غيّر النموذج في الإعدادات إلى Gemini 3.5 Flash-Lite.', 'The selected model is not available for your key. Switch to Gemini 3.5 Flash-Lite in Settings.');
   if (/network|fetch|offline|timeout|failed to load/i.test(c + ' ' + m)) return L('تعذّر الاتصال بالذكاء الاصطناعي. تحقق من الإنترنت.', 'Could not reach the AI. Check your connection.');
   return L('فشل الذكاء الاصطناعي: ', 'AI failed: ') + m.slice(0, 160);
 }
@@ -897,7 +899,14 @@ function mountBoard(root, o) {
     h('div', { class: 'wb-field' }, h('label', null, L('الموضوع', 'Topic')), topicIn),
     h('div', { class: 'wb-field' }, h('label', null, L('نص من المحاضرة', 'Lecture text')), srcIn),
     h('label', { class: 'wb-row', style: { fontSize: '.86rem' } }, replaceCb, L('استبدل محتوى اللوحة', 'Replace the board content')),
-    h('div', { class: 'wb-row' }, genBtn, regenBtn, stopBtn), aiStatus, selOut,
+    h('div', { class: 'wb-row' }, genBtn, regenBtn, stopBtn, h('button', { class: 'wb-btn ghost', type: 'button', onclick: async () => {
+      setStatus(aiStatus, L('جارٍ اختبار المفتاح…', 'Testing key…'));
+      try {
+        const prov = ai.getProvider();
+        if (prov === 'gemini' && ai.geminiPing) { const r = await ai.geminiPing({ apiKey: ai.getKey('gemini'), model: ai.getModel('gemini') }); setStatus(aiStatus, (r.ok ? L('✔ المفتاح يعمل: ', '✔ Key works: ') : L('✖ المفتاح لا يعمل: ', '✖ Key failed: ')) + String(r.text).slice(0, 300), !r.ok); }
+        else { await ai.callModel({ provider: prov, apiKey: ai.getKey(prov), model: ai.getModel(prov), prompt: 'Reply with exactly: OK', maxTokens: 10 }); setStatus(aiStatus, L('✔ المفتاح يعمل', '✔ Key works')); }
+      } catch (e) { setStatus(aiStatus, aiErr(e), true); }
+    } }, L('اختبر المفتاح', 'Test key'))), aiStatus, selOut,
     h('div', { class: 'wb-status' }, L('يُرسل الموضوع والنص الملصوق فقط (حتى 6000 حرف). الرسم والتحريك والتكبير تعمل بدون إنترنت.', 'Only the topic and pasted text are sent (up to 6000 characters). Drawing, panning and zooming work offline.')));
 
   // ======================= steps =======================
