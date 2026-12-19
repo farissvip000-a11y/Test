@@ -1,9 +1,9 @@
-/* APEX Video Translator v5.148 - built from videotr-src/p1..p4 (python3 videotr-src/build.py) */
+/* APEX Video Translator v5.149 - built from videotr-src/p1..p4 (python3 videotr-src/build.py) */
 __d['js/features/videotr/videotr.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 Object.defineProperty(exports,'mountForLibrary',{enumerable:true,get:()=>mountForLibrary});
 // ===================================================================================================================
-// APEX Video Translator (v5.148) — one self-contained module, loaded on demand (lazy) by the router.
+// APEX Video Translator (v5.149) — one self-contained module, loaded on demand (lazy) by the router.
 // Everything here is local-first: projects live in their own IndexedDB ("apex-videotr"); the video never leaves the device.
 // Only short audio chunks (audio only) and text are sent, and only to the provider the student configured (Gemini, with the
 // student's own keys from the AI settings), after an explicit consent step.

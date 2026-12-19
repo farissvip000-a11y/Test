@@ -2,7 +2,7 @@ __d['js/features/whiteboard/whiteboard.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 Object.defineProperty(exports,'_test',{enumerable:true,get:()=>_test});
 // ===================================================================================================================
-// APEX SMART WHITEBOARD (v5.148) — one self-contained module, loaded on demand by the router (whiteboard.js).
+// APEX SMART WHITEBOARD (v5.149) — one self-contained module, loaded on demand by the router (whiteboard.js).
 // One Canvas-2D engine serves every mode. AI is used ONLY to plan/explain and to produce small structured JSON; all drawing,
 // panning, zooming, erasing, selecting, undo/redo and saving run locally. Nothing from the model is ever executed or injected
 // as HTML: it is parsed, validated against a whitelist, clamped to the workspace and only then turned into elements.

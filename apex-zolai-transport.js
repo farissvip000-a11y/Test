@@ -1,4 +1,4 @@
-/* APEX 27 v5.148 — switchable Zolai transport layer.
+/* APEX 27 v5.149 — switchable Zolai transport layer.
    Deputy position: unified transport now, secure Relay later.
    First adapter (Fariss choice): GitHub Issues in private apex-mailbox,
    token scoped Issues read/write only, stored on Fariss device only.
@@ -41,7 +41,7 @@
     }
     return body;
   }
-  // Reply contract (v5.148): a comment whose body starts with
+  // Reply contract (v5.149): a comment whose body starts with
   // <!-- apex-zolai-reply:<message_id> --> followed by plain Arabic text.
   // No JSON envelope is required or expected. Marker comments that fail
   // id/text validation are reported as rejected for review, never dropped.
@@ -238,7 +238,7 @@
   }
 
   return {
-    version: '5.148',
+    version: '5.149',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

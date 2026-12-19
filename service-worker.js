@@ -1,5 +1,5 @@
-/* APEX 27 service worker (v5.148): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.148';  // bump this on every release; old apex-27-* caches are deleted on activate
+/* APEX 27 service worker (v5.149): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.149';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 const CRITICAL = ['./', './index.html', './manifest.json', './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './apex-design.css'];
@@ -39,12 +39,18 @@ self.addEventListener('fetch', (e) => {
     const cache = await caches.open(CACHE);
     if (r.mode === 'navigate') {
       // Network first for the page itself, so an update reaches the device; cached copy when offline.
-      try { const res = await fetch(r, { cache: 'no-cache' }); if (res.ok) { cache.put('./index.html', res.clone()); return res; } return (await cache.match('./index.html')) || res; }
+      try { const res = await fetch(r, { cache: 'no-cache' }); if (res.ok) { await cache.put('./index.html', res.clone()); return res; } return (await cache.match('./index.html')) || res; }
       catch (err) { return (await cache.match('./index.html')) || Response.error(); }
     }
-    // Network first for every other same-origin file (social.js, icons, manifest...), so a new release
-    // reaches the device. The cache is only a fallback when offline.
-    try { const res = await fetch(r); if (res.ok) { cache.put(r, res.clone()); return res; } return (await cache.match(r, { ignoreSearch: true })) || res; }
+    // v5.149 data saving: versioned assets (?v=X.Y) are immutable -> cache-first,
+    // no re-download of the shell on every open. Unversioned files stay network-first.
+    if (/[?&]v=/.test(u.search)) {
+      const hit = await cache.match(r, { ignoreSearch: false });
+      if (hit) return hit;
+      try { const res = await fetch(r); if (res.ok) await cache.put(r, res.clone()); return res; }
+      catch (err) { return (await cache.match(r, { ignoreSearch: true })) || Response.error(); }
+    }
+    try { const res = await fetch(r); if (res.ok) { await cache.put(r, res.clone()); return res; } return (await cache.match(r, { ignoreSearch: true })) || res; }
     catch (err) { return (await cache.match(r, { ignoreSearch: true })) || Response.error(); }
   })());
 });

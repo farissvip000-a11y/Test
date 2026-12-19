@@ -1,4 +1,4 @@
-/* APEX 27 — PPT Studio + Source Engine contracts (P7.1, v5.148 line).
+/* APEX 27 — PPT Studio + Source Engine contracts (P7.1, v5.149 line).
  * Plain script for the browser (window.ApexStudio) and Node-exportable pure
  * functions for tests. No DOM, no storage, no network, no timers: every
  * function is deterministic given its inputs.
@@ -1062,7 +1062,7 @@
     var links = deriveOpenLinks(stores);
     var binaries = deriveBinaryManifest(src);
     var pkg = {
-      format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || '5.148',
+      format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || '5.149',
       exportedAt: input.exportedAt || new Date().toISOString(), secretFree: true, externalSend: false,
       stores: stores, links: links, binaries: binaries, warnings: warnings,
       manifest: { counts: counts, totalRecords: total, linkCount: links.length,
@@ -1913,6 +1913,38 @@
     return xml.replace('</p:sld>', transition + timing + '</p:sld>');
   }
 
+
+  // v5.149 large-reference support: build a SMALL cited excerpt for Zolai from
+  // locally extracted text with [صفحة N] markers. Never the whole file; the
+  // caller must obtain Fariss approval before sending (requiresApproval:true).
+  function buildCitedExcerpt(text, query, opts) {
+    opts = opts || {};
+    var maxChars = Math.min(12000, Math.max(500, opts.maxChars || 6000));
+    var src = String(text || '');
+    var pages = [];
+    var re = /\[(?:صفحة|page)\s*(\d+)\]/gi, m, last = null;
+    while ((m = re.exec(src))) { if (last) last.end = m.index; last = { page: Number(m[1]), start: re.lastIndex, end: src.length }; pages.push(last); }
+    if (!pages.length) pages = [{ page: null, start: 0, end: src.length }];
+    var q = String(query || '').toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; });
+    var scored = pages.map(function (pg) {
+      var body = src.slice(pg.start, pg.end);
+      var low = body.toLowerCase(), score = 0;
+      q.forEach(function (w) { var i = low.indexOf(w); while (i >= 0) { score++; i = low.indexOf(w, i + w.length); } });
+      return { page: pg.page, body: body.trim(), score: score };
+    }).filter(function (x) { return x.body; });
+    scored.sort(function (a, b) { return b.score - a.score; });
+    var chosen = (q.length && scored.some(function (x) { return x.score > 0; })) ? scored.filter(function (x) { return x.score > 0; }) : scored.slice(0, 3);
+    var out = [], used = 0;
+    for (var i = 0; i < chosen.length && used < maxChars; i++) {
+      var room = maxChars - used;
+      var chunk = chosen[i].body.slice(0, room);
+      out.push({ page: chosen[i].page, text: chunk, citation: chosen[i].page ? ('صفحة ' + chosen[i].page) : 'بدون ترقيم صفحات في النص المستخرج' });
+      used += chunk.length;
+    }
+    return { excerpts: out, totalChars: used, maxChars: maxChars, requiresApproval: true, autoSend: false,
+      note: 'مقتطفات صغيرة فقط مع أرقام صفحات؛ لا يُرفع الملف الكامل ولا يُرسل شيء دون موافقة فارس.' };
+  }
+
   var api = {
     VERSION: VERSION,
     // source engine
@@ -1973,7 +2005,8 @@
     timingXml: timingXml,
     shapeIdsFromXml: shapeIdsFromXml,
     injectSlideAnimation: injectSlideAnimation,
-    escapeXml: escapeXml
+    escapeXml: escapeXml,
+    buildCitedExcerpt: buildCitedExcerpt
   };
 
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

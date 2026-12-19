@@ -1,4 +1,4 @@
-/* APEX Bridge v5.148 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
+/* APEX Bridge v5.149 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
    Fariss is final authority. Zolai inside APEX is chief orchestrator/reviewer;
    Gemini is a subordinate worker. External Zolai/Muse is reached only via
    an explicit approved bridge and is never claimed as the producer of a
@@ -287,7 +287,7 @@
   /* Exact reply format for Zolai (also documented in BUILD-NOTES-WBKEY.md). */
   function describeReplyFormat() {
     return [
-      'Zolai reply format for APEX Bridge v5.148:',
+      'Zolai reply format for APEX Bridge v5.149:',
       'Send one line: ⟦APEX⟧{json} with:',
       '{',
       '  "v": 1,',
@@ -518,7 +518,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.148',
+    version: '5.149',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -2409,7 +2409,7 @@
       // persist any refs discovered during poll
       pending.forEach(function(p){ if(!p.ref)return; var m=state.messages.filter(function(x){return x.id===p.id;})[0];
         if(m&&!m.transportRef){m.transportRef=p.ref;m.transport='github-issues';if(m.status==='unknown')m.status='sent';bPut(m).catch(function(){});} });
-      pollMailboxInner._warned=0;
+      pollMailboxInner._warned=0; paintMailboxStatus();
       return n;
     }).catch(function(e){
       if(!pollMailboxInner._warned){pollMailboxInner._warned=1;
@@ -2419,6 +2419,16 @@
     });
   }
   var mailboxPoller=null;
+  // v5.149 honest live-chat status: APEX shows its own sync state only; it does
+  // not control external Zolai's checking schedule (adaptive: 1m x3, 3m x3, 5m).
+  function paintMailboxStatus() {
+    if (!ui.mailStatus) return;
+    var pending = state.messages.some(function(m){return m.from==='fariss'&&m.status!=='replied'&&m.status!=='answered'&&(['sent','awaiting','unknown','queued'].indexOf(m.status)>=0||!!m.transportRef);});
+    var last = state.lastMailboxDiag && state.lastMailboxDiag.ts ? new Date(state.lastMailboxDiag.ts).toLocaleTimeString('ar-u-nu-latn',{hour:'2-digit',minute:'2-digit',second:'2-digit'}) : 'لا مزامنة بعد';
+    ui.mailStatus.textContent = !mailboxConfigured() ? 'بريد زولاي غير مهيأ — احفظ التوكن في الإعدادات.'
+      : pending ? 'وضع الونسة النشطة: رسالة بانتظار رد زولاي (شبه مباشر؛ زولاي يفحص تكيفيًا كل دقيقة ثم يتباطأ) · آخر مزامنة: '+last
+      : 'وضع الانتظار: لا رسالة معلقة · آخر مزامنة: '+last+' · اضغط «مزامنة الردود» للفحص الفوري.';
+  }
   function panelVisible(){
     return document.visibilityState==='visible' &&
       ((ui.panel&&ui.panel.classList.contains('open'))||voice.open);
@@ -2426,7 +2436,7 @@
   function startMailboxPoll() {
     var T=window.ApexZolaiTransport; if(!T||!mailboxConfigured()) return;
     if(!state.messages.some(function(m){return m.from==='fariss'&&m.status!=='replied'&&m.status!=='answered'&&(['sent','awaiting','unknown'].indexOf(m.status)>=0||!!m.transportRef);})) return;
-    if(!mailboxPoller) mailboxPoller=T.createPoller({baseMs:15000,maxMs:60000,visible:panelVisible,poll:pollMailbox});
+    if(!mailboxPoller) mailboxPoller=T.createPoller({baseMs:5000,maxMs:60000,visible:panelVisible,poll:pollMailbox});
     mailboxPoller.start(); mailboxPoller.kick();
   }
   function stopMailboxPoll() { if(mailboxPoller) mailboxPoller.stop(); }
@@ -2767,7 +2777,7 @@
   function openPanel() {
     if (ui.fab) ui.fab.setAttribute('aria-expanded', 'true');
     if (ui.offBar) ui.offBar.style.display = navigator.onLine ? 'none' : '';
-    ui.panel.classList.add('open'); startMailboxPoll();
+    ui.panel.classList.add('open'); startMailboxPoll(); paintMailboxStatus();
     renderReport(); renderMessages();
     // P2 perf: share-select population + outbox flush are not needed for first paint.
     var later = function () { populateShareSelects(); refreshShareSize(); flushOutbox(); };
@@ -2800,6 +2810,7 @@
     var closeBtn = el('button', 'zb-btn ghost', 'إغلاق');
     closeBtn.onclick = closePanel;
     head.append(syncBtn, setBtn, closeBtn);
+    ui.mailStatus = el('div', 'zb-st', ''); ui.mailStatus.setAttribute('role','status'); ui.mailStatus.style.padding='4px 14px';
 
     ui.setBox = el('div', 'zb-set');
     ui.setBox.style.padding = '10px 14px';
@@ -2922,7 +2933,7 @@
 
     ui.offBar = el('div', 'zb-offbar', 'أنت غير متصل — المهام المحلية تعمل، وطلبات الذكاء الاصطناعي بانتظار الاتصال');
     ui.offBar.style.display = 'none';
-    sheet.append(head, ui.offBar, ui.setBox, ui.body, importRow, chipsRow, row);
+    sheet.append(head, ui.mailStatus, ui.offBar, ui.setBox, ui.body, importRow, chipsRow, row);
     ui.panel.append(sheet);
     ui.panel.addEventListener('click', function (e) { if (e.target === ui.panel) closePanel(); });
     document.body.append(ui.panel);
@@ -2940,7 +2951,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.148', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.149', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
