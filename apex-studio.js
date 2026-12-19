@@ -1,4 +1,4 @@
-/* APEX 27 v5.185 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
+/* APEX 27 v5.186 — PPT Studio + Source Engine (plain script, Node-exportable pure helpers; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
 
@@ -34,7 +34,7 @@
     return o;
   }
 
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|placeholder\s+text|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا|نص\s+(?:تجريبي|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text|fill\s+in\s+the\s+blank|your\s+text\s+here|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي|(?:content|details)\s+to\s+follow|more\s+to\s+come|will\s+be\s+(?:added|updated)\s+soon|(?:section|page)\s+incomplete|to\s+be\s+(?:confirmed|decided|reviewed)|(?:pending|awaiting)\s+(?:review|approval)|(?:image|figure|diagram)\s+missing|(?:chart|table|diagram|graph|video|audio|link)\s+here|(?:dummy|sample)\s+content|(?:example|test)\s+text|صورة\s+مفقودة|الشكل\s+مفقود|(?:جدول|رسم|مخطط|فيديو|رابط)\s+هنا|بانتظار\s+(?:المراجعة|الاعتماد)|(?:محتوى|قسم|صفحة)\s+ناقص(?:ة)?|(?:details|information)\s+pending|to\s+be\s+inserted|insert\s+content|add\s+content\s+here|(?:write|type)\s+here|enter\s+text\s+here|(?:your\s+answer|answer|name|date|title|description|summary)\s+here|ضع\s+النص\s+هنا|(?:الاسم|التاريخ|العنوان|ملخص|وصف)\s+هنا|إجابتك\s+هنا|أضف\s+المحتوى|سيتم\s+الإعلان\s+لاحق|لم\s+يتوفر\s+بعد/gi; // v5.185 details-pending/الاسم هنا
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|placeholder\s+text|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا|نص\s+(?:تجريبي|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text|fill\s+in\s+the\s+blank|your\s+text\s+here|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي|(?:content|details)\s+to\s+follow|more\s+to\s+come|will\s+be\s+(?:added|updated)\s+soon|(?:section|page)\s+incomplete|to\s+be\s+(?:confirmed|decided|reviewed)|(?:pending|awaiting)\s+(?:review|approval)|(?:image|figure|diagram)\s+missing|(?:chart|table|diagram|graph|video|audio|link)\s+here|(?:dummy|sample)\s+content|(?:example|test)\s+text|صورة\s+مفقودة|الشكل\s+مفقود|(?:جدول|رسم|مخطط|فيديو|رابط)\s+هنا|بانتظار\s+(?:المراجعة|الاعتماد)|(?:محتوى|قسم|صفحة)\s+ناقص(?:ة)?|(?:details|information)\s+pending|to\s+be\s+inserted|insert\s+content|add\s+content\s+here|(?:write|type)\s+here|enter\s+text\s+here|(?:your\s+answer|answer|name|date|title|description|summary)\s+here|ضع\s+النص\s+هنا|(?:الاسم|التاريخ|العنوان|ملخص|وصف)\s+هنا|إجابتك\s+هنا|أضف\s+المحتوى|سيتم\s+الإعلان\s+لاحق|لم\s+يتوفر\s+بعد|insert\s+(?:text|title)|enter\s+name|type\s+your\s+answer|to\s+be\s+specified|(?:أدخل|ادخل)\s+النص|(?:عنوان|اسم)\s+هنا|سيتم\s+تحديث(?:ه|ها)|قيد\s+التحديث|لم\s+يحدد\s+بعد|يحدد\s+لاحق|صورة\s+توضيحية\s+هنا|نموذج\s+إجابة\s+هنا/gi; // v5.186 insert-text/عنوان هنا
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
@@ -58,7 +58,7 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود', 'نوي': 'نواه', 'شفاه': 'شفه', 'خدود': 'خد', 'جفون': 'جفن', 'رموش': 'رمش', 'حواجب': 'حاجب', 'كواحل': 'كاحل', 'معاصم': 'معصم', 'صدور': 'صدر', 'بطون': 'بطن', 'ظهور': 'ظهر', 'رقاب': 'رقبه', 'وجوه': 'وجه', 'جباه': 'جبهه', 'انوف': 'انف', 'حناجر': 'حنجره', 'اطحله': 'طحال', 'مبايض': 'مبيض', 'اثداء': 'ثدي', 'اطراف': 'طرف', 'اصابع': 'اصبع', 'اظافر': 'ظفر', 'اكتاف': 'كتف', 'اقدام': 'قدم', 'ارحام': 'رحم', 'ضلوع': 'ضلع', 'احشاء': 'حشا', 'اهداب': 'هدب', 'سموم': 'سم', 'جراثيم': 'جرثومه', 'ديدان': 'دوده', 'وجنتان': 'وجنه', 'فخذان': 'فخذ', 'ساقان': 'ساق', 'ذراعان': 'ذراع', 'ركبتان': 'ركبه', 'شفتان': 'شفه', 'خصيتان': 'خصيه', 'مبيضان': 'مبيض', 'عينان': 'عين', 'اذنان': 'اذن', 'يدان': 'يد', 'قدمان': 'قدم', 'كتفان': 'كتف', 'ثنايا': 'ثنيه', 'تلافيف': 'تلفيف', 'بطينان': 'بطين', 'اذينان': 'اذين', 'حاجبان': 'حاجب', 'جفنان': 'جفن', 'منخران': 'منخر', 'وركان': 'ورك', 'ابهامان': 'ابهام', 'فكان': 'فك', 'خدان': 'خد', 'صدغان': 'صدغ', 'كوعان': 'كوع', 'رسغان': 'رسغ', 'كاحلان': 'كاحل', 'وجنتين': 'وجنه', 'شفتين': 'شفه', 'خصيتين': 'خصيه', 'ركبتين': 'ركبه', 'فخذين': 'فخذ', 'بطينين': 'بطين', 'وركين': 'ورك', 'اشواك': 'شوكه', 'انياب': 'ناب', 'اضراس': 'ضرس', 'قواطع': 'قاطع', 'اشعار': 'شعر', 'اظلاف': 'ظلف', 'حوافر': 'حافر', 'مخالب': 'مخلب', 'مناقير': 'منقار', 'قشور': 'قشره', 'زعانف': 'زعنفه', 'خياشيم': 'خيشوم', 'ايدي': 'يد', 'ارجل': 'رجل', 'افخاذ': 'فخذ', 'كعوب': 'كعب', 'اكف': 'كف', 'مرافق': 'مرفق', 'ابطان': 'ابط', 'اباط': 'ابط', 'احبال': 'حبل', 'جماجم': 'جمجمه', 'فكوك': 'فك', 'وجنات': 'وجنه', 'مناخر': 'منخر', 'ريات': 'ريه', 'قضبان': 'قضيب', 'مهابل': 'مهبل', 'اذرع': 'ذراع', 'اشرطه': 'شريط', 'اياد': 'يد', 'اعين': 'عين', 'اذيال': 'ذيل', 'اجفان': 'جفن', 'انويه': 'نواه', 'اشفار': 'شفر', 'اصداغ': 'صدغ', 'اكواع': 'كوع', 'ارساغ': 'رسغ', 'اكواحل': 'كاحل', 'اوراك': 'ورك' }; // v5.185 أذرع/أعين/أجفان أشواك/أنياب/جماجم…
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب', 'محاليل': 'محلول', 'صفايح': 'صفيحه', 'تجاويف': 'تجويف', 'قنوات': 'قناه', 'فتحات': 'فتحه', 'جدران': 'جدار', 'اسطح': 'سطح', 'حواف': 'حافه', 'زوايا': 'زاويه', 'فروع': 'فرع', 'جذور': 'جذر', 'سيقان': 'ساق', 'رووس': 'راس', 'اعناق': 'عنق', 'اجسام': 'جسم', 'ذيول': 'ذيل', 'اجنحه': 'جناح', 'قرون': 'قرن', 'حبال': 'حبل', 'شرايط': 'شريط', 'اكياس': 'كيس', 'جيوب': 'جيب', 'ثقوب': 'ثقب', 'شقوق': 'شق', 'اخاديد': 'اخدود', 'نوي': 'نواه', 'شفاه': 'شفه', 'خدود': 'خد', 'جفون': 'جفن', 'رموش': 'رمش', 'حواجب': 'حاجب', 'كواحل': 'كاحل', 'معاصم': 'معصم', 'صدور': 'صدر', 'بطون': 'بطن', 'ظهور': 'ظهر', 'رقاب': 'رقبه', 'وجوه': 'وجه', 'جباه': 'جبهه', 'انوف': 'انف', 'حناجر': 'حنجره', 'اطحله': 'طحال', 'مبايض': 'مبيض', 'اثداء': 'ثدي', 'اطراف': 'طرف', 'اصابع': 'اصبع', 'اظافر': 'ظفر', 'اكتاف': 'كتف', 'اقدام': 'قدم', 'ارحام': 'رحم', 'ضلوع': 'ضلع', 'احشاء': 'حشا', 'اهداب': 'هدب', 'سموم': 'سم', 'جراثيم': 'جرثومه', 'ديدان': 'دوده', 'وجنتان': 'وجنه', 'فخذان': 'فخذ', 'ساقان': 'ساق', 'ذراعان': 'ذراع', 'ركبتان': 'ركبه', 'شفتان': 'شفه', 'خصيتان': 'خصيه', 'مبيضان': 'مبيض', 'عينان': 'عين', 'اذنان': 'اذن', 'يدان': 'يد', 'قدمان': 'قدم', 'كتفان': 'كتف', 'ثنايا': 'ثنيه', 'تلافيف': 'تلفيف', 'بطينان': 'بطين', 'اذينان': 'اذين', 'حاجبان': 'حاجب', 'جفنان': 'جفن', 'منخران': 'منخر', 'وركان': 'ورك', 'ابهامان': 'ابهام', 'فكان': 'فك', 'خدان': 'خد', 'صدغان': 'صدغ', 'كوعان': 'كوع', 'رسغان': 'رسغ', 'كاحلان': 'كاحل', 'وجنتين': 'وجنه', 'شفتين': 'شفه', 'خصيتين': 'خصيه', 'ركبتين': 'ركبه', 'فخذين': 'فخذ', 'بطينين': 'بطين', 'وركين': 'ورك', 'اشواك': 'شوكه', 'انياب': 'ناب', 'اضراس': 'ضرس', 'قواطع': 'قاطع', 'اشعار': 'شعر', 'اظلاف': 'ظلف', 'حوافر': 'حافر', 'مخالب': 'مخلب', 'مناقير': 'منقار', 'قشور': 'قشره', 'زعانف': 'زعنفه', 'خياشيم': 'خيشوم', 'ايدي': 'يد', 'ارجل': 'رجل', 'افخاذ': 'فخذ', 'كعوب': 'كعب', 'اكف': 'كف', 'مرافق': 'مرفق', 'ابطان': 'ابط', 'اباط': 'ابط', 'احبال': 'حبل', 'جماجم': 'جمجمه', 'فكوك': 'فك', 'وجنات': 'وجنه', 'مناخر': 'منخر', 'ريات': 'ريه', 'قضبان': 'قضيب', 'مهابل': 'مهبل', 'اذرع': 'ذراع', 'اشرطه': 'شريط', 'اياد': 'يد', 'اعين': 'عين', 'اذيال': 'ذيل', 'اجفان': 'جفن', 'انويه': 'نواه', 'اشفار': 'شفر', 'اصداغ': 'صدغ', 'اكواع': 'كوع', 'ارساغ': 'رسغ', 'اكواحل': 'كاحل', 'اوراك': 'ورك', 'اضلع': 'ضلع', 'اقفاص': 'قفص', 'احواض': 'حوض', 'اجساد': 'جسد', 'ارواح': 'روح', 'انفس': 'نفس', 'اكبد': 'كبد', 'اطحال': 'طحال', 'اروس': 'راس', 'ضلعان': 'ضلع', 'شريانان': 'شريان', 'وريدان': 'وريد', 'عصبان': 'عصب', 'غدتان': 'غده', 'خليتان': 'خليه', 'نسيجان': 'نسيج', 'عظمان': 'عظم', 'صمامان': 'صمام', 'قصبتان': 'قصبه', 'حويصلتان': 'حويصله', 'كبيبتان': 'كبيبه', 'ضلعين': 'ضلع', 'شريانين': 'شريان', 'وريدين': 'وريد', 'عصبين': 'عصب', 'غدتين': 'غده', 'خليتين': 'خليه', 'نسيجين': 'نسيج', 'عظمين': 'عظم', 'صمامين': 'صمام', 'قصبتين': 'قصبه', 'حويصلتين': 'حويصله', 'كبيبتين': 'كبيبه' }; // v5.186 أضلع/أقفاص/مثنى
   var BROKEN_FORMS = {};
   Object.keys(BROKEN_PLURAL).forEach(function (pl) {
     (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
@@ -104,7 +104,7 @@
     video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video', m4v: 'video', '3gp': 'video', wmv: 'video', flv: 'video', mpeg: 'video', mpg: 'video',
     image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image', tiff: 'image', tif: 'image', jfif: 'image', avif: 'image', ico: 'image', dcm: 'image', nii: 'image',
     epub: 'text', csv: 'text', tsv: 'text', xls: 'text', xlsx: 'text', odt: 'text', rtf: 'text', srt: 'text', vtt: 'text', json: 'text',
-    web: 'web', url: 'web', html: 'web', htm: 'web', xml: 'text', yaml: 'text', yml: 'text', odp: 'pptx', key: 'pptx', ods: 'text', numbers: 'text', pages: 'docx', djvu: 'text', mobi: 'text', azw3: 'text', oga: 'audio', fb2: 'text', azw: 'text', tex: 'text', ipynb: 'text', cbz: 'image', cbr: 'image', psd: 'image', eps: 'image', chm: 'web', xps: 'pdf', ps: 'pdf', mid: 'audio', midi: 'audio', aiff: 'audio', aif: 'audio', amr: 'audio', mhtml: 'web', mht: 'web', webloc: 'web', eml: 'text', ics: 'text', vcf: 'text', bib: 'text', ris: 'text', nbib: 'text', log: 'text', ini: 'text', py: 'text', js: 'text', lit: 'text', pdb: 'text', xmind: 'text', colpkg: 'text', geojson: 'text', one: 'text', msg: 'text', indd: 'text', pub: 'text', kml: 'text', gpx: 'text', glb: 'image', gltf: 'image', stl: 'image', obj: 'image', cb7: 'image', cbt: 'image', nrrd: 'image', mha: 'image', vtk: 'image', ply: 'image', drawio: 'image', ai: 'image', sketch: 'image', oxps: 'pdf', rst: 'text', adoc: 'text', fasta: 'text', cif: 'text', parquet: 'text', sqlite: 'text', avro: 'text', fastq: 'text', qmd: 'text', toml: 'text', sqlite3: 'text', dicom: 'image', hdf5: 'text', bam: 'text', org: 'text', fig: 'image', vsdx: 'image', cba: 'image', xd: 'image', blend: 'image', fbx: 'image', dae: 'image', '3ds': 'image', hdr: 'image', exr: 'image', raw: 'image', cr2: 'image', nef: 'image', dng: 'image', tga: 'image', ppm: 'image', pgm: 'image', pbm: 'image', pnm: 'image', xbm: 'image', xpm: 'image', dds: 'image', ktx: 'image', ktx2: 'image' // v5.185 xd/fbx/raw unknown-defaulted
+    web: 'web', url: 'web', html: 'web', htm: 'web', xml: 'text', yaml: 'text', yml: 'text', odp: 'pptx', key: 'pptx', ods: 'text', numbers: 'text', pages: 'docx', djvu: 'text', mobi: 'text', azw3: 'text', oga: 'audio', fb2: 'text', azw: 'text', tex: 'text', ipynb: 'text', cbz: 'image', cbr: 'image', psd: 'image', eps: 'image', chm: 'web', xps: 'pdf', ps: 'pdf', mid: 'audio', midi: 'audio', aiff: 'audio', aif: 'audio', amr: 'audio', mhtml: 'web', mht: 'web', webloc: 'web', eml: 'text', ics: 'text', vcf: 'text', bib: 'text', ris: 'text', nbib: 'text', log: 'text', ini: 'text', py: 'text', js: 'text', lit: 'text', pdb: 'text', xmind: 'text', colpkg: 'text', geojson: 'text', one: 'text', msg: 'text', indd: 'text', pub: 'text', kml: 'text', gpx: 'text', glb: 'image', gltf: 'image', stl: 'image', obj: 'image', cb7: 'image', cbt: 'image', nrrd: 'image', mha: 'image', vtk: 'image', ply: 'image', drawio: 'image', ai: 'image', sketch: 'image', oxps: 'pdf', rst: 'text', adoc: 'text', fasta: 'text', cif: 'text', parquet: 'text', sqlite: 'text', avro: 'text', fastq: 'text', qmd: 'text', toml: 'text', sqlite3: 'text', dicom: 'image', hdf5: 'text', bam: 'text', org: 'text', fig: 'image', vsdx: 'image', cba: 'image', xd: 'image', blend: 'image', fbx: 'image', dae: 'image', '3ds': 'image', hdr: 'image', exr: 'image', raw: 'image', cr2: 'image', nef: 'image', dng: 'image', tga: 'image', ppm: 'image', pgm: 'image', pbm: 'image', pnm: 'image', xbm: 'image', xpm: 'image', dds: 'image', ktx: 'image', ktx2: 'image', jxl: 'image', emf: 'image', wmf: 'image', ora: 'image', kra: 'image', xcf: 'image', cdr: 'image', skp: 'image', dwg: 'image', dxf: 'image', step: 'image', stp: 'image', iges: 'image', igs: 'image', usd: 'image', usdz: 'image', max: 'image', c4d: 'image', nifti: 'image', mrc: 'image', jp2: 'image', j2k: 'image', jpf: 'image', jpx: 'image', jpm: 'image', mj2: 'image', apng: 'image', flif: 'image', bpg: 'image', pcx: 'image', sgi: 'image', sun: 'image', ras: 'image', xwd: 'image', cin: 'image', dpx: 'image', fits: 'image', fit: 'image', fts: 'image' // v5.186 jxl/emf/dwg unknown-defaulted
   };
 
   function numOrNull(v) {
@@ -409,7 +409,6 @@
         }
       }
     } else if (maps.hasChunks) {
-      // No chunk id: the locator must still land on a real chunk of the source.
       var landed = Object.keys(maps.byChunk).some(function (id) {
         var c = maps.byChunk[id];
         return c.sourceId === citation.sourceId && locatorMatches(citation.locator, c.locator);
@@ -503,7 +502,6 @@
     anatomy: 'anatomy', structure: 'anatomy' };
 
   // linkProposal({kind, chunk|citation, payload, registry}) -> proposal.
-  // The proposal is inert data awaiting human approval; this module has no
   // code path that creates a card, question or anatomy link.
   function linkProposal(input) {
     input = isObj(input) ? input : {};
@@ -615,7 +613,6 @@
     return { term: words.slice(0, 3).join(' '), rest: trim(text) };
   }
 
-  // buildStudioOutput({kind, title, source|chunks, lang, maxItems, registry})
   function buildStudioOutput(input) {
     input = isObj(input) ? input : {};
     var kind = own(STUDIO_OUTPUT_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
@@ -767,7 +764,6 @@
     return { valid: errors.length === 0, errors: errors };
   }
 
-  // Approval is a state transition on inert data; saving remains the UI's
   // explicit, atomic action after this returns an approved copy.
   function approveStudioOutput(output, opts) {
     opts = opts || {};
@@ -1003,7 +999,6 @@
   /* Open export / import (citations + links) */
   var OPEN_EXPORT_STORES = ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'stats'];
   var OPEN_EXPORT_LIMITS = { maxRecords: 20000, maxBytes: 25 * 1024 * 1024, maxLinks: 5000 };
-  // (only [_-]token$ was covered). Suffix token/secret, tokenCount survives.
   var SECRET_KEY_RE = /(api[_-]?key|fariss_ai_key|gemini[_-]?key|private[_-]?key|token$|secret(?:[_-]|$)|password|passwd)/i;
   var SECRET_VAL_RE = /AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
   function stripOpenSecrets(value) {
@@ -1228,7 +1223,6 @@
   function createBenchmarkRun(opts) {
     opts = opts || {};
     var seed = trim(opts.seed) || 'apex-blind-1';
-    // Blind labels: deterministic coin flip from the seed, recorded sealed.
     var apexIsA = parseInt(hashId(seed), 16) % 2 === 0;
     return {
       id: 'bench-' + hashId(seed + '|' + arr(opts.sourceIds).join(',')),
@@ -1278,7 +1272,6 @@
       var labelSamples = isObj(samples[label]) ? samples[label] : {};
       BENCHMARK_TASKS.forEach(function (task) {
         var s = labelScores[task.id];
-        // all (the sample check only ran on complete tasks) — a dishonest
         // readiness signal next to the inconclusive verdict.
         if (!isObj(s) || BENCHMARK_CRITERIA.some(function (c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; enough[label] = false; return; }
         if ((labelSamples[task.id] || 0) < task.minSamples) enough[label] = false;
@@ -1563,7 +1556,6 @@
       var cit = makeCitation(ch);
       if (cit) list.push(cit);
     });
-    // Page/slide numbers the caller already resolved (writer's `pg` field)
     // only become citations when a registry proves they exist.
     var kept = [];
     list.forEach(function (cit) {
@@ -1704,7 +1696,6 @@
     return n;
   }
 
-  // Split text into word-boundary chunks of at most maxWords; every word is
   // kept, in order (whitespace is normalised, wording is not).
   function splitTextWords(text, maxWords) {
     var words = str(text).trim().split(/\s+/).filter(Boolean);
@@ -1736,7 +1727,6 @@
     if (trim(v).toLowerCase() === 'transparent') return [0, 0, 0, 0];
     var named = /^[a-z]+$/i.test(trim(v)) && (NAMED.match(new RegExp('\\b' + trim(v).toLowerCase() + ':([0-9a-f]+)')) || [])[1];
     if (named) v = '#' + named;
-    // (real ~3.95) and passed the gate; rgb(0 0 0) space syntax was null.
     var alpha = function (a) { var n = a == null ? 1 : parseFloat(a); return isFinite(n) ? Math.max(0, Math.min(1, /%$/.test(a) ? n / 100 : n)) : 1; };
     var hsl = /^hsla?\(\s*(\d{1,3})(?:deg)?[\s,]+(\d{1,3})%[\s,]+(\d{1,3})%(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(trim(v));
     if (hsl) {
@@ -1782,7 +1772,6 @@
     if (ratio == null) issues.push({ code: 'invalid_color', fg: fg, bg: bg });
     else if (ratio < 4.5) issues.push({ code: 'low_contrast', ratio: ratio, fg: fg, bg: bg });
     var bullets = arr(slide.bullets);
-    // NaN/Infinity wordCount must be recomputed, not silently pass font gate.
     var words = (typeof slide.wordCount === 'number' && isFinite(slide.wordCount) && slide.wordCount >= 0)
       ? slide.wordCount : countSlideWords(slide);
     var estFontPt = Math.max(12, Math.min(32, 32 - Math.max(0, bullets.length - 3) * 2 - Math.max(0, words - 25) * 0.35));
@@ -1843,8 +1832,6 @@
       layouts: layouts, maxLayoutRun: maxRun, visualCoverage: coverage, issues: issues };
   }
 
-  // Ordered content segments for one slide; each segment fits `avail` words
-  // on its own (long text is pre-split at word boundaries, never cut) and
   // knows how to apply itself to a blank continuation chunk.
   function slideSegments(work, avail, leadBullets) {
     var segs = [];
@@ -2176,7 +2163,6 @@
       var allBullets = cleanList(raw.bullets || raw.items || raw.points, warnings, where + '.bullets');
 
       claimList.forEach(function (claim, ci) {
-        // Bullets beyond the template budget continue on their own slide.
         var chunksOfBullets = [];
         var bulletsForClaim = ci === 0 ? allBullets : [];
         if (!bulletsForClaim.length) chunksOfBullets = [[]];
@@ -2208,7 +2194,6 @@
     });
 
     // Word budget + visual gate (v5.156): split over-budget slides into
-    // continuations (never truncate), then flag content slides that carry
     // no visual element (image, table, compare, steps, terms, stat).
     var splitOut = [];
     out.forEach(function (s, i) {
@@ -2305,7 +2290,6 @@
     };
   }
 
-  // Read-only check of a raw deck: reports what normalizeDeck would fix or
   // reject, without returning a rewritten deck.
   function validateDeck(input, opts) {
     var normalized = normalizeDeck(input, opts);
@@ -2348,7 +2332,6 @@
   }
 
   // Sequential fade: one click group per shape, in the given order.
-  // Returns '' for no shapes (a slide without animation needs no timing).
   function timingXml(shapeIds, opts) {
     opts = opts || {};
     var ids = validShapeIds(shapeIds);
@@ -2413,15 +2396,12 @@
 
 
  
-  // locally extracted text with [صفحة N] markers. Never the whole file; the
-  // caller must obtain Fariss approval before sending (requiresApproval:true).
   function buildCitedExcerpt(text, query, opts) {
     opts = opts || {};
     var maxChars = opts.maxChars != null && isFinite(Number(opts.maxChars))
       ? Math.max(0, Math.min(12000, Math.floor(Number(opts.maxChars)))) : 6000;
     var src = String(text || '');
     var pages = [];
-    // recognised (page 0 dropped); query scored with library normalisation.
     var re = /\[(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)\]|(?:^|\n)[ \t]*(?:-{2,}[ \t]*)?(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)[ \t]*(?:-{2,}|:)/gi, m, last = null;
     while ((m = re.exec(src))) { if (last) last.end = m.index; var pn = Number(normalizeSearchText(m[1] || m[2])); last = { page: pn > 0 ? pn : null, start: re.lastIndex, end: src.length }; pages.push(last); }
     if (!pages.length) pages = [{ page: null, start: 0, end: src.length }];

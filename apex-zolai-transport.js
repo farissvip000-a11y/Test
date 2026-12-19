@@ -157,7 +157,7 @@
       // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
       // v5.177: الباسورد/otp/PIN leaked; 'password is x' redacted 'is' only.
       .replace(/((?:كلمة\s+سر\s+(?:الواي\s*فاي|الوايفاي|wifi|البريد|الإيميل|الايميل|الحساب|البنك)|المفتاح\s+الخاص|مفتاح\s*API)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.181 كلمة سر الواي فاي/مفتاح API leaked
-      .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|المفتاح\s*السري|التوكن|الباسورد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|قوي|طويلة|طويل|ضعيفة|سرية|خاصة|قصير|قصيرة|جديد|جديدة|الواي|الوايفاي|wifi|البريد|الإيميل|الايميل|الحساب|البنك|الخاص)(?:\s|$))\S+/gi, '$1[redacted]') // v5.181 كلمة السر مهمة was redacted
+      .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|المفتاح\s*السري|التوكن|الباسورد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|قوي|طويلة|طويل|ضعيفة|سرية|خاصة|قصير|قصيرة|جديد|جديدة|مكون|مكوّن|الواي|الوايفاي|wifi|البريد|الإيميل|الايميل|الحساب|البنك|الخاص)(?:\s|$))\S+/gi, '$1[redacted]') // v5.181 كلمة السر مهمة was redacted
       .replace(/((?:password|passwd|passcode|secret|token)(?:\s+is\s+|\s*[:=]\s*|\s+))(?!(?:count|is|key|length|concept|expired|policy|format|management|rotation|protection|handling|storage)\b)\S+/gi, '$1[redacted]') // v5.181 wi-fi password: leaked
       .replace(/((?:السر|سرّ?ي)\s*[:=]\s*)\S+/gi, '$1[redacted]') // v5.179 السر مهم was redacted
       .replace(/((?:رمز|كود)\s*(?:التأكيد|التاكيد|الأمان|الامان)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.180 رمز التأكيد leaked
@@ -165,7 +165,7 @@
       .replace(/((?:ssh\s+key|encryption\s+key|client\s+secret)\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.182 ssh/encryption leaked
       .replace(/((?:credit\s+card|bank\s+account|passport\s+number|national\s+id)\s*(?:is\s+)?[:=]?\s*)(?=[0-9A-Za-z -]*\d)[0-9A-Za-z][0-9A-Za-z -]{5,}/gi, '$1[redacted]') // v5.182 credit-card/passport leaked
       .replace(/((?:database|admin|email|account|user)\s+password\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.182 database/admin password leaked
-      .replace(/((?:رقم\s+(?:الهوية|الجواز)|رمز\s+الاسترداد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|طويلة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.182 رقم الهوية/رمز الاسترداد leaked
+      .replace(/((?:رقم\s+(?:الهوية|الجواز)|رمز\s+الاسترداد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|طويلة|قصير|قصيرة|جديد|جديدة|مكون|مكوّن)(?:\s|$))\S+/gi, '$1[redacted]') // v5.182 رقم الهوية/رمز الاسترداد leaked
       .replace(/((?:otp(?:\s+code)?|pin(?:\s+code)?|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.183 otp code leaked
       .replace(/((?:master|signing|auth|access)\s+key\s+(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.183 master/signing key leaked
       .replace(/((?:security\s+answer)\s+(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.183 security answer leaked
@@ -174,7 +174,9 @@
       .replace(/((?:confirmation|access)\s+code\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.184 confirmation/access code leaked
       .replace(/((?:مفتاح\s+التشفير)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|طويلة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.184 مفتاح التشفير leaked
       .replace(/((?:license\s+key|activation\s+code)\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.185 license-key/activation-code leaked
-      .replace(/((?:reset\s+code)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]'); // v5.185 reset code leaked
+      .replace(/((?:reset|auth)\s+code\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.186 auth code leaked
+      .replace(/((?:network|product|serial|cd)\s+key\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.186 product/network key leaked
+      .replace(/((?:رمز\s+المرور)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:قصير|قصيرة|جديد|جديدة|مكون|مكوّن|طويل|طويلة)(?:\s|$))\S+/gi, '$1[redacted]'); // v5.186 رمز المرور leaked, قصير innocent
   }
 
   function createGitHubIssuesAdapter(opts) {
@@ -696,7 +698,7 @@
   }
 
   return {
-    version: '5.185',
+    version: '5.186',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

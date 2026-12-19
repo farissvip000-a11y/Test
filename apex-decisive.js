@@ -1,7 +1,7 @@
-/* APEX 27 v5.185 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
+/* APEX 27 v5.186 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
-  var VERSION = '5.185';
+  var VERSION = '5.186';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -29,7 +29,7 @@
     if (rng(loc.lesson)) return 'درس ' + rng(loc.lesson); if (rng(loc.unit)) return 'وحدة ' + rng(loc.unit); if (loc.lesson > 0) return 'درس ' + Math.round(loc.lesson); if (loc.question > 0) return 'سؤال ' + Math.round(loc.question); if (loc.unit > 0 || /^[ivxlcdm]+$/i.test(trim(loc.unit))) return 'وحدة ' + trim(loc.unit); if (loc.part > 0 || /^[ivxlcdm]+$/i.test(trim(loc.part))) return 'جزء ' + trim(loc.part); // v5.185 unit IV/part II ''
     if (rng(loc.chapter)) return 'فصل ' + rng(loc.chapter); if (loc.chapter > 0 || /^(?:[ivxlcdm]+|[0-9]+[a-z])$/i.test(trim(loc.chapter))) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if (trim(loc.section)) return 'قسم ' + (rng(loc.section) || trim(loc.section)); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix);
     if (loc.session > 0) return 'جلسة ' + Math.round(loc.session); if (loc.lecture > 0) return 'محاضرة ' + Math.round(loc.lecture); if (loc.chart > 0) return 'مخطط ' + Math.round(loc.chart); if (loc.graph > 0) return 'رسم بياني ' + Math.round(loc.graph); if (loc.diagram > 0) return 'رسم توضيحي ' + Math.round(loc.diagram); if (loc.answer > 0) return 'إجابة ' + Math.round(loc.answer); if (loc.option > 0) return 'خيار ' + Math.round(loc.option); if (loc.note > 0) return 'ملاحظة ' + Math.round(loc.note); if (loc.book > 0) return 'كتاب ' + Math.round(loc.book); if (loc.author > 0) return 'مؤلف ' + Math.round(loc.author); // v5.184 session/lecture/chart/book ''
-    if (loc.edition > 0) return 'طبعة ' + Math.round(loc.edition); if (loc.module > 0 || /^[a-z]$/i.test(trim(loc.module))) return 'وحدة تعليمية ' + trim(loc.module); if (loc.topic > 0) return 'موضوع ' + Math.round(loc.topic); if (loc.verse > 0) return 'آية ' + Math.round(loc.verse); if (loc.step > 0) return 'خطوة ' + Math.round(loc.step); if (loc.phase > 0) return 'طور ' + Math.round(loc.phase); if (loc.stage > 0) return 'مرحلة ' + Math.round(loc.stage); if (loc.level > 0) return 'مستوى ' + Math.round(loc.level); if (loc.grade > 0) return 'صف ' + Math.round(loc.grade); if (loc.term > 0 || loc.semester > 0) return 'فصل دراسي ' + Math.round(loc.term || loc.semester); if (loc.year > 0) return 'عام ' + Math.round(loc.year); if (loc.month > 0) return 'شهر ' + Math.round(loc.month); if (loc.hour > 0) return 'ساعة ' + Math.round(loc.hour); if (loc.image > 0) return 'صورة ' + Math.round(loc.image); if (loc.audio > 0) return 'مقطع صوتي ' + Math.round(loc.audio); if (loc.video > 0) return 'فيديو ' + Math.round(loc.video); if (loc.exercise > 0) return 'تمرين ' + Math.round(loc.exercise); if (loc.activity > 0) return 'نشاط ' + Math.round(loc.activity); if (loc.case > 0) return 'حالة ' + Math.round(loc.case); if (loc.example > 0) return 'مثال ' + Math.round(loc.example); if (loc.definition > 0) return 'تعريف ' + Math.round(loc.definition); // v5.183 edition/module/term/year/image/exercise ''
+    if (loc.edition > 0) return 'طبعة ' + Math.round(loc.edition); if (loc.module > 0 || /^[a-z]$/i.test(trim(loc.module))) return 'وحدة تعليمية ' + trim(loc.module); if (loc.topic > 0) return 'موضوع ' + Math.round(loc.topic); if (loc.verse > 0) return 'آية ' + Math.round(loc.verse); if (loc.step > 0) return 'خطوة ' + Math.round(loc.step); if (loc.phase > 0) return 'طور ' + Math.round(loc.phase); if (loc.stage > 0) return 'مرحلة ' + Math.round(loc.stage); if (loc.level > 0) return 'مستوى ' + Math.round(loc.level); if (loc.grade > 0) return 'صف ' + Math.round(loc.grade); if (loc.term > 0 || loc.semester > 0) return 'فصل دراسي ' + Math.round(loc.term || loc.semester); if (loc.year > 0) return 'عام ' + Math.round(loc.year); if (loc.month > 0) return 'شهر ' + Math.round(loc.month); if (loc.hour > 0) return 'ساعة ' + Math.round(loc.hour); if (loc.image > 0) return 'صورة ' + Math.round(loc.image); if (loc.audio > 0) return 'مقطع صوتي ' + Math.round(loc.audio); if (loc.video > 0) return 'فيديو ' + Math.round(loc.video); if (loc.exercise > 0) return 'تمرين ' + Math.round(loc.exercise); if (loc.activity > 0) return 'نشاط ' + Math.round(loc.activity); if (loc.case > 0) return 'حالة ' + Math.round(loc.case); if (loc.example > 0) return 'مثال ' + Math.round(loc.example); if (loc.definition > 0) return 'تعريف ' + Math.round(loc.definition); if (loc.row > 0) return 'صف ' + Math.round(loc.row); if (loc.column > 0) return 'عمود ' + Math.round(loc.column); if (loc.word > 0) return 'كلمة ' + Math.round(loc.word); if (loc.file > 0 || trim(loc.file)) return 'ملف ' + trim(loc.file); if (loc.document > 0 || trim(loc.document)) return 'مستند ' + trim(loc.document); if (loc.version > 0 || trim(loc.version)) return 'إصدار ' + trim(loc.version); if (loc.citation > 0) return 'استشهاد ' + Math.round(loc.citation); if (loc.source > 0) return 'مصدر ' + Math.round(loc.source); if (loc.attachment > 0) return 'مرفق ' + Math.round(loc.attachment); if (loc.supplement > 0 || trim(loc.supplement)) return 'ملحق ' + trim(loc.supplement); // v5.186 row/column/file/version ''
     if (loc.second != null && loc.second !== '' && isFinite(Number(loc.second)) && Number(loc.second) >= 0) return 'عند ' + formatTimestamp(Number(loc.second));
     if (loc.minute != null && loc.minute !== '' && isFinite(Number(loc.minute)) && Number(loc.minute) >= 0) return 'عند ' + formatTimestamp(Number(loc.minute) * 60);
     var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time);
@@ -169,7 +169,6 @@
   var ERROR_CAUSE_AR = { knowledge: 'معرفة', understanding: 'فهم', rush: 'تسرع', interpretation: 'تفسير' };
   var LEGACY_CAUSES = { 'knowledge-gap': 'knowledge', reasoning: 'understanding', time: 'rush',
     'recall-slip': 'rush', misread: 'interpretation', 'source-unclear': 'interpretation',
-    // 'سوء فهم', 'قراءة خاطئة') all fell through to 'knowledge', so the
     // error notebook blamed knowledge for careless/misread errors.
     'إهمال': 'rush', 'اهمال': 'rush', 'استعجال': 'rush', 'تسرع': 'rush', careless: 'rush', silly: 'rush',
     'سوء فهم': 'understanding', 'عدم فهم': 'understanding', concept: 'understanding',
@@ -188,7 +187,7 @@
     'time pressure': 'rush', 'ran out of time': 'rush', 'خلص الوقت': 'rush', 'انتهى الوقت': 'rush', slip: 'rush', 'زلة': 'rush', misclick: 'rush', 'ضغطت غلط': 'rush', tired: 'rush', 'تعبان': 'rush', distracted: 'rush', calculation: 'rush', 'arithmetic error': 'rush',
     'confused terms': 'understanding', 'خلطت بين المصطلحات': 'understanding', 'similar options': 'understanding', 'خيارات متشابهة': 'understanding', translation: 'interpretation', language: 'interpretation', 'لغة': 'interpretation', 'مشكلة لغة': 'interpretation', 'did not study': 'knowledge', 'never learned': 'knowledge', 'ما درستها': 'knowledge',
     panic: 'rush', 'هلعت': 'rush', anxious: 'rush', 'توترت': 'rush', overthinking: 'rush', overthought: 'rush', 'فكرت زيادة': 'rush', 'second guessed': 'rush', 'second-guessed myself': 'rush', 'changed my answer': 'rush',
-    'misread the question': 'interpretation', 'قرأت السؤال خطأ': 'interpretation', 'language barrier': 'interpretation', 'language issue': 'interpretation', 'حاجز اللغة': 'interpretation', 'trick question': 'interpretation', 'سؤال خادع': 'interpretation', negation: 'interpretation', 'نفي في السؤال': 'interpretation', 'except question': 'interpretation', 'سؤال الاستثناء': 'interpretation', 'careless mistake': 'rush', 'silly mistake': 'rush', 'calculation error': 'rush', 'time management': 'rush', 'سهو': 'rush', 'نفد الوقت': 'rush', 'لم أقرأ الخيارات': 'interpretation', 'did not read options': 'interpretation', 'خلط بين المفاهيم': 'understanding', 'conceptual error': 'understanding', 'misunderstood concept': 'understanding', 'language difficulty': 'interpretation', 'صعوبة اللغة': 'interpretation', 'misread stem': 'interpretation', 'misread options': 'interpretation', 'did not read stem': 'interpretation', 'read too fast': 'rush', rushed: 'rush', 'in a hurry': 'rush', 'silly error': 'rush', 'careless error': 'rush', 'math error': 'rush', 'calculation mistake': 'rush', 'english difficulty': 'interpretation', 'صعوبة الإنجليزية': 'interpretation', 'تسرعت': 'rush', 'قرأت بسرعة': 'rush', 'confused two concepts': 'understanding', distractor: 'interpretation', 'tricky wording': 'interpretation', 'negation missed': 'interpretation', 'except missed': 'interpretation', 'unit error': 'rush', 'decimal error': 'rush', miscalculation: 'rush', 'conversion error': 'rush', 'حساب خاطئ': 'rush' }; // v5.185 unit/decimal-error blamed knowledge misread-stem/rushed/تسرعت blamed knowledge
+    'misread the question': 'interpretation', 'قرأت السؤال خطأ': 'interpretation', 'language barrier': 'interpretation', 'language issue': 'interpretation', 'حاجز اللغة': 'interpretation', 'trick question': 'interpretation', 'سؤال خادع': 'interpretation', negation: 'interpretation', 'نفي في السؤال': 'interpretation', 'except question': 'interpretation', 'سؤال الاستثناء': 'interpretation', 'careless mistake': 'rush', 'silly mistake': 'rush', 'calculation error': 'rush', 'time management': 'rush', 'سهو': 'rush', 'نفد الوقت': 'rush', 'لم أقرأ الخيارات': 'interpretation', 'did not read options': 'interpretation', 'خلط بين المفاهيم': 'understanding', 'conceptual error': 'understanding', 'misunderstood concept': 'understanding', 'language difficulty': 'interpretation', 'صعوبة اللغة': 'interpretation', 'misread stem': 'interpretation', 'misread options': 'interpretation', 'did not read stem': 'interpretation', 'read too fast': 'rush', rushed: 'rush', 'in a hurry': 'rush', 'silly error': 'rush', 'careless error': 'rush', 'math error': 'rush', 'calculation mistake': 'rush', 'english difficulty': 'interpretation', 'صعوبة الإنجليزية': 'interpretation', 'تسرعت': 'rush', 'قرأت بسرعة': 'rush', 'confused two concepts': 'understanding', distractor: 'interpretation', 'tricky wording': 'interpretation', 'negation missed': 'interpretation', 'except missed': 'interpretation', 'unit error': 'rush', 'decimal error': 'rush', miscalculation: 'rush', 'conversion error': 'rush', 'حساب خاطئ': 'rush', 'spelling error': 'rush', spelling: 'rush', typo: 'rush', 'grammar error': 'rush', punctuation: 'rush', 'sign error': 'rush', 'negative sign': 'rush', 'transposed digits': 'rush', 'copied wrong': 'rush', 'transcription error': 'rush', 'نسخ خاطئ': 'rush', 'إشارة سالبة': 'rush', 'خطأ إملائي': 'rush', 'خطأ نحوي': 'rush', anxiety: 'rush', fatigue: 'rush', sleepy: 'rush', 'إرهاق': 'rush', 'تعب': 'rush', 'نعاس': 'rush', 'جوع': 'rush', 'صداع': 'rush' }; // v5.186 spelling/typo/anxiety blamed knowledge
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -206,7 +205,7 @@
       'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
       'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low',
       'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid', sure: 'high', certain: 'high', unsure: 'low', uncertain: 'low', hesitant: 'low', confident: 'high', doubtful: 'low', 'very sure': 'high', 'almost sure': 'mid', 'not sure': 'low', 'high confidence': 'high', 'low confidence': 'low', 'ما متأكد': 'low', 'شبه متأكد': 'mid', 'ثقة متوسطة': 'mid',
-      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low', 'very confident': 'high', 'absolutely sure': 'high', 'واثق تماما': 'high', 'واثق تمامًا': 'high', 'not at all confident': 'low', 'zero confidence': 'low', 'صفر ثقة': 'low', 'no idea': 'low', 'لا أعرف': 'low', 'لا اعرف': 'low', 'fairly sure': 'mid', 'kind of sure': 'mid', 'pretty confident': 'mid', 'completely sure': 'high', '100% sure': 'high', 'غير واثق': 'low', 'not confident at all': 'low', 'very unsure': 'low', 'شك كبير': 'low', 'quite confident': 'high', 'extremely confident': 'high', 'totally sure': 'high', 'absolutely confident': 'high', '100 percent sure': 'high', 'very uncertain': 'low', 'no confidence at all': 'low', 'zero percent': 'low', 'لا أعرف إطلاقا': 'low', 'لا اعرف اطلاقا': 'low', 'extremely sure': 'high', 'totally confident': 'high', 'completely confident': 'high', 'absolutely certain': 'high', '100% confident': 'high', 'no clue': 'low', 'لا أدري': 'low', 'لا ادري': 'low', 'very doubtful': 'low' }[g2]; // v5.185 extremely-sure/no-clue mid extremely-confident/very-uncertain mid
+      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low', 'very confident': 'high', 'absolutely sure': 'high', 'واثق تماما': 'high', 'واثق تمامًا': 'high', 'not at all confident': 'low', 'zero confidence': 'low', 'صفر ثقة': 'low', 'no idea': 'low', 'لا أعرف': 'low', 'لا اعرف': 'low', 'fairly sure': 'mid', 'kind of sure': 'mid', 'pretty confident': 'mid', 'completely sure': 'high', '100% sure': 'high', 'غير واثق': 'low', 'not confident at all': 'low', 'very unsure': 'low', 'شك كبير': 'low', 'quite confident': 'high', 'extremely confident': 'high', 'totally sure': 'high', 'absolutely confident': 'high', '100 percent sure': 'high', 'very uncertain': 'low', 'no confidence at all': 'low', 'zero percent': 'low', 'لا أعرف إطلاقا': 'low', 'لا اعرف اطلاقا': 'low', 'extremely sure': 'high', 'totally confident': 'high', 'completely confident': 'high', 'absolutely certain': 'high', '100% confident': 'high', 'no clue': 'low', 'لا أدري': 'low', 'لا ادري': 'low', 'very doubtful': 'low', 'really confident': 'high', 'quite certain': 'high', 'super confident': 'high', 'highly confident': 'high', 'strongly confident': 'high', 'very certain': 'high', 'almost certain': 'high', 'nearly certain': 'high', 'واثق للغاية': 'high', 'not very confident': 'low', 'a bit unsure': 'low', 'somewhat unsure': 'low', 'غير واثق إطلاقا': 'low', 'غير واثق إطلاقًا': 'low' }[g2]; // v5.186 really-confident/quite-certain mid
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
@@ -232,7 +231,6 @@
     input = isObj(input) ? input : {};
     var cause = normalizeCause(input.cause);
     var conf = normalizeConfidence(input);
-    // questions with no refId in the same ms collided and one error record
     // overwrote the other. Title/questionId now part of the identity.
     return { id: 'err-' + hash([input.refId, input.questionId || '', trim(input.title), input.at || '', cause, conf.value].join('|')), refId: trim(input.refId),
       questionId: trim(input.questionId || input.refId), topicId: trim(input.topicId),
@@ -261,7 +259,6 @@
   }
   function correctAnswerText(q) {
     q = isObj(q) ? q : {};
-    // opposite answer in the error notebook; correct:true picked option 1.
     var ci = typeof q.correct === 'number' && Number.isInteger(q.correct) ? q.correct
       : (typeof q.correct === 'string' && /^-?\d+$/.test(q.correct.trim()) ? Number(q.correct)
       : (typeof q.correct === 'string' && /^[a-hA-H]$/.test(q.correct.trim()) ? q.correct.trim().toLowerCase().charCodeAt(0) - 97
@@ -330,10 +327,8 @@
       return { range: r[0] + '–' + r[1], n: inB.length,
         accuracy: inB.length ? Math.round(100 * inB.filter(function (e) { return e.correct; }).length / inB.length) : null };
     });
-    // with confidence 'banana' claimed an estimate with every bucket empty.
     var evidenced = buckets.reduce(function (s, b) { return s + b.n; }, 0);
     return { n: evidenced, buckets: buckets,
-      // stored priority previously counted as zero high-confidence errors.
       highConfidenceErrors: rows.filter(function (e) {
         var c = confOf(e);
         return e.priority === 'high-confidence-error' || (!e.correct && c != null && c >= 80);
@@ -388,7 +383,6 @@
     var anatomyByDoc = indexBy(proposals, function (p) {
       return p && p.kind === 'anatomy' && p.citation ? p.citation.sourceId : undefined;
     });
-    // Buckets are index-sorted; merge them in order, deduped, stopping at
     // `limit` (concepts only ever expose the first 50 ids, so a giant
     // undefined-subject bucket must not be materialised per topic).
     var pick = function (list, buckets, limit) {
@@ -470,7 +464,6 @@
     var text = trim(input.text).replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
       .replace(/\u066B/g, '.').replace(/\u066C/g, '');
-    // values (they flipped/invented trends); a small fraction is one value.
     var scan = text.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g, ' ')
       .replace(/\b\d{1,2}-\d{1,2}-\d{4}\b/g, ' ')
       .replace(/\b\d{1,2}\/(?:\d{1,2}\/)?\d{4}\b/g, ' ')
@@ -502,7 +495,6 @@
     var items = arr(catalog).filter(isObj).map(function (x) {
       var s = isObj(state) && Object.prototype.hasOwnProperty.call(state, x.id) && isObj(state[x.id]) ? state[x.id] : {};
       return { id: x.id, labelAr: x.labelAr, labelEn: x.labelEn, source: 'BodyParts3D', attribution: 'BodyParts3D © DBCLS · CC BY 4.0',
-        // rendered as NaN; normalise to finite non-negative (due: ISO ok).
         nameHiddenUntilReveal: true, due: isFinite(timeMs(s.due)) ? timeMs(s.due) : 0,
         intervalDays: Math.max(0, Number(s.intervalDays) || 0), reps: Math.max(0, Number(s.reps) || 0) };
     }).sort(function (a, b) { return a.due - b.due; }).slice(0, 50);
@@ -515,7 +507,6 @@
     var own = Object.prototype.hasOwnProperty.call(next, id);
     var cur = own && isObj(next[id]) ? next[id] : { intervalDays: 0, reps: 0 };
     var mult = grade === 'again' ? 0 : grade === 'hard' ? 1.2 : grade === 'easy' ? 2.5 : 1.8;
-    // NaN due and NaN reps — the spotter item vanished from due sorting.
     var prevInterval = Number(cur.intervalDays);
     cur.intervalDays = grade === 'again' ? 0
       : Math.max(1, Math.round((isFinite(prevInterval) && prevInterval > 0 ? prevInterval : 1) * mult));
@@ -589,7 +580,6 @@
     var byTopic = Object.create(null);
     pool.forEach(function (q) { var k = trim(q.topicId || q.subjectId || q.topic || 'general'); (byTopic[k] = byTopic[k] || []).push(q); });
     var topics = Object.keys(byTopic).sort();
-    // (20k questions / 50 topics ≈ 26s); order each topic once, same output.
     var orderedByTopic = Object.create(null);
     topics.forEach(function (t) { orderedByTopic[t] = seededOrder(byTopic[t], input.seed || 'apex'); });
     var ordered = [], round = 0;
@@ -612,7 +602,6 @@
   function examReport(exam) {
     var qs = arr(exam && exam.questions), answers = isObj(exam && exam.answers) ? exam.answers : {};
     var rows = qs.filter(isObj).map(function (q) {
-      // '' graded correct against correct:0, and true graded as option 1.
       var given = Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : undefined;
       var answered = given != null && given !== '';
       var correct = false;
@@ -751,7 +740,6 @@
       staysToday: Math.min(cap, overdue.length),
       note: 'تأجيل موزّع للمتأخرات فقط؛ لا حذف ولا مساس بالجديد/الموقوف/المدفون، وقابل للتراجع.' };
   }
-  // match inherited members and wiped their due to undefined even with no
   // update; an update missing toDue/fromDue did the same. Exact-id Map +
   // finite-due check: no valid target, card untouched.
   function reliefById(plan) {
@@ -782,7 +770,6 @@
    * survive sanitizeHtml or the answer would leak on the card front. */
   function normalizeRect(r) {
     r = isObj(r) ? r : {};
-    // w:Infinity to full width; only finite numbers/numeric strings count.
     var num = function (v) {
       if (typeof v === 'number') return isFinite(v) ? v : 0;
       if (typeof v === 'string' && v.trim()) { var pct = /%$/.test(v.trim()); var n = Number(v.trim().replace(/%$/, '').replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; }).replace(/\u066B/g, '.')); return isFinite(n) ? (pct ? n / 100 : n) : 0; }
@@ -792,7 +779,6 @@
       var cx = num(r.x1 != null ? r.x1 : r.x), cy = num(r.y1 != null ? r.y1 : r.y);
       r = Object.assign({}, r, { x: cx, y: cy, w: num(r.x2) - cx, h: num(r.y2) - cy }); }
     var x = clamp(num(r.x), 0, 1), y = clamp(num(r.y), 0, 1);
-    // an inverted rect (drag right-to-left, imported occlusion) collapsed
     // to a 0.02 sliver at the wrong edge instead of flipping.
     var w = clamp(num(r.w), -1, 1), h = clamp(num(r.h), -1, 1);
     if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
@@ -924,8 +910,6 @@
     arr(input.examWeak).filter(isObj).forEach(function (w) {
       var q = isObj(w.question) ? w.question : null;
       if (!q || !trim(q.text) || arr(q.options).length < 2) return;
-      // Never emit an unanswerable/ambiguous question: correct index must
-      // be an in-range integer and options must hold >=2 distinct non-empty
       // texts (duplicates of the correct text make grading arbitrary).
       var opts = arr(q.options).map(trim);
       var ci = Number(q.correct);
@@ -943,7 +927,6 @@
       return sa ? { card: c, stem: sa.stem, answer: sa.answer, kind: sa.kind } : null;
     }).filter(Boolean);
     var answers = pool.map(function (p) { return p.answer; });
-    // although only `count` unique stems are selected; later items can never
     // displace earlier selected ones, so stop once count uniques exist.
     var earlySeen = Object.create(null), earlyUnique = 0;
     items.forEach(function (x) { var k = x.stem.slice(0, 120); if (!earlySeen[k]) { earlySeen[k] = 1; earlyUnique++; } });
@@ -1004,7 +987,6 @@
     var raw = Array.isArray(input.slides) ? input.slides
       : str(input.outline).split(/\n+/).map(function (ln) {
           var parts = ln.split('|');
-          // ('# القلب', '1. الرئة', '- الكبد', '**الدماغ**') as slide titles.
           var title = trim(parts[0]).replace(/^#{1,6}\s+/, '').replace(/^[-*•>]\s+/, '').replace(/^[\d\u0660-\u0669]{1,3}[.)]\s+/, '').replace(/^\*\*(.+)\*\*$/, '$1').trim();
           return { title: title, notes: trim(parts.slice(1).join('|')) };
         });
@@ -1041,8 +1023,6 @@
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
       .replace(/^(?:t=|@)\s*/, '')
       .replace(/ثواني|ثانية|ثوانٍ/g, 's').replace(/دقائق|دقيقة/g, 'm').replace(/ساعات|ساعة/g, 'h');
-    // (minutes capped at 59), so its whole transcript imported as errors.
-    // H:MM:SS keeps MM<60; bare MM:SS allows any minutes, SS<60 ('99:99' null).
     var m = /^(\d+):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
     if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + (m[4] ? Number('0.' + m[4]) : 0);
     m = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
@@ -1058,7 +1038,6 @@
       var m = /^[\[(]?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})(?:\.(\d{1,3}))?[\])]?\s*[-–:]?\s*(.*)$/.exec(ln);
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
       var sec = parseTimestamp(m[1]) + (m[2] ? Number('0.' + m[2]) : 0);
-      // flags the same order as a problem) — seek/citation order broke.
       if (segments.length && sec < segments[segments.length - 1].startSec)
         errors.push({ line: i + 1, text: ln.slice(0, 80), reason: 'out-of-order' });
       segments.push({ startSec: sec, text: trim(m[3]).slice(0, 2000) });
@@ -1072,7 +1051,6 @@
       s = isObj(s) ? s : {};
       var hasEdit = edits[i] != null && trim(edits[i]) !== '';
       var v = hasEdit ? parseTimestamp(edits[i]) : null;
-      // so Fariss believed the retime applied. Flag it, keep the original.
       if (hasEdit && v == null) problems.push({ index: i, reason: 'طابع غير صالح: ' + trim(edits[i]).slice(0, 40) });
       var orig = typeof s.startSec === 'number' && isFinite(s.startSec) ? Math.max(0, s.startSec) : 0;
       return { startSec: v != null ? v : orig, text: trim(s.text) };
@@ -1092,7 +1070,6 @@
     var cited = records.filter(function (r) { return citationOf(r); }).length;
     var reviewed = records.filter(function (r) { return r.reviewState === 'human-reviewed' || r.medicalApproved === true; }).length;
     var storage = isObj(input.storage) ? input.storage : {};
-    // still nagged (and a stale one had no honest age). Parse via timeMs.
     var lastExportAt = isFinite(timeMs(input.lastExportAt)) ? timeMs(input.lastExportAt) : 0;
     var nowMs = isFinite(timeMs(input.now)) && timeMs(input.now) > 0 ? timeMs(input.now) : Date.now();
     var ageDays = lastExportAt > 0 ? Math.max(0, Math.floor((nowMs - lastExportAt) / 86400000)) : null;
@@ -1800,7 +1777,6 @@
     }
     var lec = isObj(input.lectures) ? input.lectures : {};
     var ana = isObj(input.anatomy) ? input.anatomy : {};
-    // NaN/Infinity counts are unknown, never "missing" with a NaN detail.
     function num(v) { return typeof v === 'number' && isFinite(v) && v >= 0 ? v : null; }
     var anaDown = num(ana.downloaded), anaTotal = num(ana.total);
     var lecReady = num(lec.ready), lecTotal = num(lec.total);

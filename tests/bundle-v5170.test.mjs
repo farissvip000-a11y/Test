@@ -154,8 +154,8 @@ test('benchmark: no scores means not enough samples', () => {
 });
 
 test('fmtMB/estimateUpload: negative/Infinity never displayed', () => {
-  assert.equal(B.fmtMB(Infinity), '0B'); // v5.185
-  assert.equal(B.fmtMB(-5e6), '0B'); // v5.185 0 as 0B
+  assert.equal(B.fmtMB(Infinity), '0B'); // v5.186
+  assert.equal(B.fmtMB(-5e6), '0B'); // v5.186 0 as 0B
   assert.equal(B.estimateUpload('audio', Infinity, 0, -60), 0);
   assert.equal(B.estimateUpload('text', -5, -5), 0);
   assert.equal(B.estimateUpload('audio', 0, 0, 60), 1920000);
@@ -166,14 +166,14 @@ test('fileManifest: null input does not throw', () => {
 });
 
 test('version 5.177 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.185');
-  assert.equal(T.version, '5.185');
+  assert.equal(D.VERSION, '5.186');
+  assert.equal(T.version, '5.186');
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.185'), m);
-  assert.ok(idx.includes("const APP_VERSION = '5.185'"));
-  assert.ok(idx.includes("version: '5.185', policy: POLICY"));
-  assert.match(sw, /const CACHE = 'apex-27-v5\.185'/);
-  assert.ok(idx.includes('wb-anatomy.js?v=5.185'));
+    assert.ok(idx.includes(m + '.js?v=5.186'), m);
+  assert.ok(idx.includes("const APP_VERSION = '5.186'"));
+  assert.ok(idx.includes("version: '5.186', policy: POLICY"));
+  assert.match(sw, /const CACHE = 'apex-27-v5\.186'/);
+  assert.ok(idx.includes('wb-anatomy.js?v=5.186'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));
   assert.ok(idx.includes('audio-lecture.js?v=5.162'));
