@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.160">
+<link rel="stylesheet" href="apex-design.css?v=5.161">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -5727,6 +5727,9 @@ async function decksView(root) {
         const r = await importApkg(await file.arrayBuffer(), { onProgress: setP }); const existing = await existingGuids();
         const dedup = r.cards.filter((c) => !(c.guid && existing.has(c.guid + '|' + c.ord))); const skipped = r.cards.length - dedup.length;
         const keepDecks = new Set(dedup.map((c) => c.deckId)); const decks = r.decks.filter((d) => keepDecks.has(d.id) || r.decks.some((x) => x.parentId === d.id && keepDecks.has(x.id)));
+        // v5.161: preview + explicit confirmation before any write.
+        const okImport = await confirmDialog(L(`استيراد ${dedup.length} بطاقة في ${decks.length} مجموعة؟` + (skipped ? ` سيُتخطى ${skipped} مكررة.` : '') + (r.warnings.length ? ` تحذيرات: ${r.warnings.slice(0, 3).join('؛ ')}` : ''), `Import ${dedup.length} cards into ${decks.length} decks?`));
+        if (!okImport) { m.close(); return; }
         await db.putMany('decks', decks); await db.putMany('cards', dedup.map((c) => ({ ...c })), { validate: false });
         const kept = new Set(dedup.map((c) => c.id)); await db.putMany('reviews', r.reviews.filter((x) => kept.has(x.cardId)), { validate: false });
         result = { cards: dedup.length, decks: decks.length, skipped, warnings: r.warnings };
@@ -16125,6 +16128,12 @@ async function importApkg(buffer, { onProgress = () => {} } = {}) {
   const warnings = []; const JSZip = JSZ();
   let zip; try { zip = await JSZip.loadAsync(buffer); } catch { throw new Error('Not a valid .apkg file (cannot open as ZIP)'); }
   const names = Object.keys(zip.files);
+  // v5.161 safe import: zip-bomb / resource caps before decompressing media.
+  if (names.length > 20000) throw new Error('Package rejected: too many entries (' + names.length + ')');
+  let totalUncompressed = 0;
+  for (const n of names) { const u = zip.files[n] && zip.files[n]._data && zip.files[n]._data.uncompressedSize;
+    if (typeof u === 'number') { totalUncompressed += u; if (u > 128 * 1024 * 1024) throw new Error('Package rejected: entry "' + n + '" is too large'); } }
+  if (totalUncompressed > 512 * 1024 * 1024) throw new Error('Package rejected: uncompressed size exceeds 512MB');
   const dbName = names.includes('collection.anki21') ? 'collection.anki21' : names.includes('collection.anki2') ? 'collection.anki2' : null;
   if (!dbName) {
     if (names.includes('collection.anki21b')) throw new Error('This package uses the newer Anki 2.1.50+ format (collection.anki21b). In Anki, export again with "Support older Anki versions" enabled, then import the new file.');
@@ -16132,25 +16141,37 @@ async function importApkg(buffer, { onProgress = () => {} } = {}) {
   }
   onProgress(0.1);
   const dbBytes = await zip.file(dbName).async('uint8array');
+  if (dbBytes.length > 64 * 1024 * 1024) throw new Error('Package rejected: collection database exceeds 64MB');
   let rd; try { rd = new SqliteReader(dbBytes); } catch (e) { throw new Error('Collection database is corrupted: ' + e.message); }
   for (const tname of ['col', 'notes', 'cards']) if (!rd.schema[tname]) throw new Error(`Invalid collection: table "${tname}" missing`);
   const col = rd.rows('col')[0]; if (!col) throw new Error('Invalid collection: empty col table');
   let models, deckMap; try { models = JSON.parse(col.models); deckMap = JSON.parse(col.decks); } catch { throw new Error('Invalid collection metadata (models/decks JSON)'); }
   const crtSec = col.crt || 0; const notes = rd.rows('notes'); const cards = rd.rows('cards'); const revlog = rd.schema.revlog ? rd.rows('revlog') : [];
+  if (notes.length > 100000 || cards.length > 100000) throw new Error('Package rejected: more than 100000 notes/cards');
   onProgress(0.3);
 
   // media
   let mediaMap = {}; if (zip.file('media')) { try { mediaMap = JSON.parse(await zip.file('media').async('string')); } catch { warnings.push('media index unreadable; images skipped'); } }
   const nameToKey = {}; Object.entries(mediaMap).forEach(([k, v]) => { nameToKey[v] = k; });
-  const mediaCache = {};
+  const mediaCache = {}; let mediaBytes = 0;
   const mediaUri = async (fname) => {
     if (fname in mediaCache) return mediaCache[fname]; const key = nameToKey[fname]; const f = key !== undefined ? zip.file(key) : null; let uri = null;
-    if (f) { const u8 = await f.async('uint8array'); const mime = MIME[extOf(fname)]; if (mime && u8.length <= MAX_IMG) uri = `data:${mime};base64,${b64(u8)}`; else warnings.push(`media "${fname}" skipped (${mime ? 'too large' : 'unsupported type'})`); }
+    if (f) { const u8 = await f.async('uint8array'); const mime = MIME[extOf(fname)]; mediaBytes += u8.length;
+      if (mime && mime !== 'image/svg+xml' && u8.length <= MAX_IMG && mediaBytes <= 128 * 1024 * 1024) uri = `data:${mime};base64,${b64(u8)}`;
+      else warnings.push(`media "${fname}" skipped (${mime === 'image/svg+xml' ? 'svg not imported for safety' : mime ? 'too large / media budget exceeded' : 'unsupported type'})`); }
     return (mediaCache[fname] = uri);
   };
   const convertHtml = async (html) => {
-    let out = String(html ?? ''); const imgs = [...out.matchAll(/<img\b[^>]*?\bsrc=(["'])(.*?)\1[^>]*>/gi)];
-    for (const m of imgs) { const src = decodeURIComponent(m[2]); const uri = /^data:/.test(src) ? src : await mediaUri(src); out = out.replace(m[0], uri ? `<img src="${uri}">` : ''); }
+    let out = String(html ?? '').slice(0, 200000);
+    // v5.161: strip active content before storage/export, not only at render.
+    out = out.replace(/<(script|iframe|object|embed|form|link|meta|base)\b[\s\S]*?(?:<\/\1\s*>|\/>|>)/gi, '')
+      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1=$2#$2');
+    const imgs = [...out.matchAll(/<img\b[^>]*?\bsrc=(["'])(.*?)\1[^>]*>/gi)];
+    for (const m of imgs) { let src = m[2]; try { src = decodeURIComponent(src); } catch { /* keep raw name */ }
+      const uri = /^data:image\/(png|jpeg|gif|webp);base64,/i.test(src) && src.length <= 4 * 1024 * 1024 ? src
+        : /^data:/i.test(src) ? null : await mediaUri(src);
+      out = out.replace(m[0], uri ? `<img src="${uri}">` : ''); }
     if (/\[sound:/.test(out)) { out = out.replace(/\[sound:[^\]]*\]/g, ''); warnings.push('audio ([sound:]) is not supported and was removed'); }
     return out;
   };
@@ -16158,7 +16179,7 @@ async function importApkg(buffer, { onProgress = () => {} } = {}) {
   // decks (hierarchy via "::")
   const decks = []; const deckByName = {}; const ankiDeckToId = {};
   const ensureDeck = (full) => {
-    const parts = full.split('::').filter(Boolean); let parent = null; let path = '';
+    const parts = String(full).slice(0, 300).split('::').filter(Boolean).slice(0, 8).map((x) => x.slice(0, 80)); let parent = null; let path = '';
     for (const p of parts) { path = path ? `${path}::${p}` : p; if (!deckByName[path]) { const d = { id: rid('deck'), name: p, parentId: parent, created: Date.now(), updated: Date.now() }; decks.push(d); deckByName[path] = d; } parent = deckByName[path].id; }
     return parent;
   };
@@ -16169,7 +16190,7 @@ async function importApkg(buffer, { onProgress = () => {} } = {}) {
   const out = []; const cardIdMap = new Map(); let i = 0;
   for (const c of cards) {
     const n = notesById.get(c.nid); if (!n) { warnings.push(`card ${c.id} has no note; skipped`); continue; }
-    const model = models[n.mid]; const flds = String(n.flds).split(SEP); const tags = String(n.tags || '').trim().split(/\s+/).filter(Boolean);
+    const model = models[n.mid]; const flds = String(n.flds).split(SEP); const tags = String(n.tags || '').trim().split(/\s+/).filter(Boolean).slice(0, 50).map((t) => t.slice(0, 64));
     let type = 'basic'; const f = {}; let ord = c.ord || 0;
     if (!model) { unsupported['(unknown)'] = (unsupported['(unknown)'] || 0) + 1; }
     const isCloze = model && model.type === 1;
@@ -24259,7 +24280,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 
 </script>
 <script src="apex-studio.js?v=5.156" defer></script>
-<script src="apex-decisive.js?v=5.160" defer></script>
+<script src="apex-decisive.js?v=5.161" defer></script>
 <script src="apex-zolai-transport.js?v=5.154" defer></script>
 <script src="apex-bridge.js?v=5.154" defer></script>
 </body>

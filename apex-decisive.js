@@ -1,4 +1,5 @@
-/* APEX 27 v5.160 — decisive deepening of existing units.
+/* APEX 27 v5.161 — decisive deepening of existing units.
+ * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
  * v5.160: offline no-AI quiz from cards + exam errors.
  * v5.159: image occlusion from 3D snapshots + cloze from highlights.
  * v5.158: exam-load simulator (day-by-day FSRS projection, scenarios,
@@ -13,7 +14,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.160';
+  var VERSION = '5.161';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -738,6 +739,63 @@
       done: rows.length > 0 && rows.every(function (r) { return r.answered; }) };
   }
 
+  /* 14) Slide presenter + editable transcript timestamps (v5.161). */
+  function presenterSession(input) {
+    input = isObj(input) ? input : {};
+    var raw = Array.isArray(input.slides) ? input.slides
+      : str(input.outline).split(/\n+/).map(function (ln) {
+          var parts = ln.split('|'); return { title: trim(parts[0]), notes: trim(parts.slice(1).join('|')) };
+        });
+    var slides = raw.filter(isObj).map(function (s, i) {
+      return { index: i + 1, title: trim(s.title || s.text).slice(0, 300),
+        body: trim(s.body).slice(0, 1000), notes: trim(s.notes).slice(0, 1000) };
+    }).filter(function (s) { return s.title || s.body; }).slice(0, 200);
+    var current = Math.round(clamp(input.current || 0, 0, Math.max(0, slides.length - 1)));
+    return { valid: slides.length > 0, slides: slides, total: slides.length, current: current,
+      slide: slides[current] || null, next: slides[current + 1] || null,
+      progress: slides.length ? Math.round(100 * (current + 1) / slides.length) : 0,
+      reason: slides.length ? '' : 'الصق مخطط شرائح: سطر لكل شريحة، والملاحظات بعد |' };
+  }
+  function presenterMove(session, delta) {
+    var total = session && session.total || 0;
+    var current = Math.round(clamp((session && session.current || 0) + (Number(delta) || 0), 0, Math.max(0, total - 1)));
+    return presenterSession({ slides: session && session.slides, current: current });
+  }
+  function formatTimestamp(sec) {
+    sec = Math.max(0, Math.round(Number(sec) || 0));
+    var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+    var mm = (m < 10 ? '0' : '') + m, ss = (s < 10 ? '0' : '') + s;
+    return (h ? h + ':' : '') + mm + ':' + ss;
+  }
+  function parseTimestamp(text) {
+    var m = /^(?:(\d+):)?([0-5]?\d):([0-5]\d)$/.exec(trim(text));
+    if (!m) return null;
+    return (Number(m[1]) || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+  }
+  function parseTranscript(text) {
+    var segments = [], errors = [];
+    str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function (ln, i) {
+      var m = /^\[?((?:\d+:)?[0-5]?\d:[0-5]\d)\]?\s*[-–]?\s*(.*)$/.exec(ln);
+      if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
+      segments.push({ startSec: parseTimestamp(m[1]), text: trim(m[2]).slice(0, 2000) });
+    });
+    return { segments: segments, errors: errors, valid: segments.length > 0 };
+  }
+  function retimeTranscript(segments, edits) {
+    edits = isObj(edits) ? edits : {};
+    var out = arr(segments).map(function (s, i) {
+      var v = edits[i] != null ? parseTimestamp(edits[i]) : null;
+      return { startSec: v != null ? v : Math.max(0, Number(s.startSec) || 0), text: trim(s.text) };
+    });
+    var problems = [];
+    out.forEach(function (s, i) {
+      if (i && s.startSec < out[i - 1].startSec)
+        problems.push({ index: i, reason: 'الطابع ' + formatTimestamp(s.startSec) + ' قبل السابق ' + formatTimestamp(out[i - 1].startSec) });
+    });
+    return { segments: out, problems: problems, valid: problems.length === 0,
+      text: out.map(function (s) { return '[' + formatTimestamp(s.startSec) + '] ' + s.text; }).join('\n') };
+  }
+
   /* 10) Trust/data protection inside Backup/Settings/Export. */
   function trustAudit(input) {
     input = isObj(input) ? input : {};
@@ -1101,6 +1159,80 @@
         (r.overclaim ? ' · تحذير: ادعاء يتجاوز البيانات' : ''));
     }), out);
     host.append(c);
+    mountStudioTools(host, state, save);
+  }
+  function mountStudioTools(host, state, save) {
+    /* Presenter */
+    var c = card('وضع مقدم الشرائح',
+      'سطر لكل شريحة والملاحظات بعد |. عرض كبير مع الشريحة التالية والملاحظات ومؤقت؛ الأسهم/المسافة للتنقل وEsc للخروج.');
+    var outline = document.createElement('textarea'); outline.rows = 4;
+    outline.placeholder = 'عنوان الشريحة | ملاحظات المقدم\nالشريحة الثانية | …';
+    outline.setAttribute('aria-label', 'مخطط الشرائح');
+    if (state.presenterOutline) outline.value = state.presenterOutline;
+    var stage = el('div'), pOut = el('div');
+    c.append(outline, btn('▶ ابدأ العرض', function () {
+      state.presenterOutline = outline.value; save();
+      var session = presenterSession({ outline: outline.value });
+      pOut.textContent = ''; stage.textContent = '';
+      if (!session.valid) { line(pOut, session.reason, 'small'); return; }
+      var started = Date.now(), timer = line(stage, '', 'small muted');
+      var iv = setInterval(function () {
+        timer.textContent = 'المؤقت: ' + formatTimestamp((Date.now() - started) / 1000);
+      }, 1000);
+      var view = el('div'); stage.append(view);
+      function draw() {
+        view.textContent = '';
+        line(view, 'شريحة ' + session.slide.index + '/' + session.total + ' · ' + session.progress + '%', 'small muted');
+        var h = el('h2', '', session.slide.title); h.dir = 'auto'; view.append(h);
+        if (session.slide.body) line(view, session.slide.body);
+        if (session.slide.notes) line(view, 'ملاحظات: ' + session.slide.notes, 'small muted');
+        line(view, session.next ? 'التالي: ' + session.next.title : 'آخر شريحة', 'small muted');
+        view.append(btn('السابق', function () { session = presenterMove(session, -1); draw(); }, 'ghost'),
+          btn('التالي', function () { session = presenterMove(session, 1); draw(); }));
+      }
+      stage.tabIndex = 0; stage.setAttribute('aria-label', 'مسرح العرض');
+      stage.onkeydown = function (e) {
+        if (e.key === 'ArrowLeft' || e.key === ' ') { session = presenterMove(session, 1); draw(); e.preventDefault(); }
+        else if (e.key === 'ArrowRight') { session = presenterMove(session, -1); draw(); }
+        else if (e.key === 'Escape') { clearInterval(iv); stage.textContent = ''; }
+      };
+      draw(); stage.focus();
+      if (stage.requestFullscreen) stage.requestFullscreen().catch(function () {});
+    }), stage, pOut);
+    host.append(c);
+    /* Editable transcript timestamps */
+    var tc = card('تفريغ بطوابع زمنية قابلة للتحرير',
+      'الصق أسطرًا بصيغة [mm:ss] نص، عدّل أي طابع، وسيتحقق من الترتيب الزمني ويصدّر النص المصحح للنسخ.');
+    var tArea = document.createElement('textarea'); tArea.rows = 5;
+    tArea.placeholder = '[00:05] بداية الشرح\n[01:20] النقطة الثانية';
+    tArea.setAttribute('aria-label', 'نص التفريغ بطوابعه');
+    var tOut = el('div'), rowsBox = el('div');
+    tc.append(tArea, btn('حلّل الطوابع', function () {
+      var parsed = parseTranscript(tArea.value);
+      tOut.textContent = ''; rowsBox.textContent = '';
+      if (!parsed.valid) { line(tOut, 'لا أسطر بطوابع صالحة [mm:ss].', 'small'); return; }
+      if (parsed.errors.length) line(tOut, 'أسطر لم تُفهم: ' + parsed.errors.map(function (e) { return e.line; }).join('، '), 'small muted');
+      var inputs = parsed.segments.map(function (s) {
+        var row = el('div', 'row wrap gap-s');
+        var inp = document.createElement('input'); inp.value = formatTimestamp(s.startSec);
+        inp.style.width = '6em'; inp.setAttribute('aria-label', 'طابع زمني');
+        row.append(inp, el('span', 'grow small', s.text.slice(0, 100))); rowsBox.append(row);
+        return inp;
+      });
+      rowsBox.append(btn('تحقق وصدّر المصحح', function () {
+        var edits = {}; inputs.forEach(function (inp, i) { edits[i] = inp.value; });
+        var r = retimeTranscript(parsed.segments, edits);
+        tOut.textContent = '';
+        if (!r.valid) { r.problems.forEach(function (p) { line(tOut, '⚠ ' + p.reason, 'small'); }); return; }
+        var exp = document.createElement('textarea'); exp.rows = 5; exp.value = r.text;
+        exp.setAttribute('aria-label', 'التفريغ المصحح');
+        tOut.append(exp, btn('انسخ المصحح', function () {
+          if (navigator.clipboard) navigator.clipboard.writeText(r.text);
+          line(tOut, 'نُسخ التفريغ المصحح.', 'small muted');
+        }, 'ghost'));
+      }));
+    }, 'ghost'), rowsBox, tOut);
+    host.append(tc);
   }
   function mountSpotter(host, data, state, save) {
     var catalog = global.ApexStudio && global.ApexStudio.anatomyCatalog ? global.ApexStudio.anatomyCatalog() : [];
@@ -1113,8 +1245,8 @@
       c.append(btn('ابدأ المؤقت', function () {
         if (iv) return; iv = setInterval(function () { left--; timer.textContent = 'المؤقت: ' + Math.max(0, left) + ' ثانية'; if (left <= 0) { clearInterval(iv); iv = null; } }, 1000);
       }, 'ghost'), btn('اكشف الاسم', function () { line(c, current.labelAr + ' · ' + current.labelEn); }, 'ghost'));
-      ['again', 'hard', 'good', 'easy'].forEach(function (g) {
-        c.append(btn(g, function () { state.spotter = gradeSpotter(state.spotter || {}, current.id, g); save(); line(c, 'سُجلت جدولة FSRS محلية: ' + g, 'small muted'); }, 'ghost'));
+      [['again', 'من جديد'], ['hard', 'صعب'], ['good', 'جيد'], ['easy', 'سهل']].forEach(function (pair) {
+        c.append(btn(pair[1], function () { state.spotter = gradeSpotter(state.spotter || {}, current.id, pair[0]); save(); line(c, 'سُجلت جدولة FSRS محلية: ' + pair[1], 'small muted'); }, 'ghost'));
       });
     } else line(c, 'لا كتالوج BodyParts3D متاح بعد.', 'small muted');
     var file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.setAttribute('aria-label', 'صورة محلية للمحطة');
@@ -1355,6 +1487,9 @@
     normalizeRect: normalizeRect, occlusionCard: occlusionCard,
     highlightToCloze: highlightToCloze, clozeCardsFromHighlight: clozeCardsFromHighlight,
     buildOfflineQuiz: buildOfflineQuiz, gradeOfflineQuiz: gradeOfflineQuiz,
+    presenterSession: presenterSession, presenterMove: presenterMove,
+    formatTimestamp: formatTimestamp, parseTimestamp: parseTimestamp,
+    parseTranscript: parseTranscript, retimeTranscript: retimeTranscript,
     loadState: loadState, saveState: saveState, mount: mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (global) global.ApexDecisive = api;

@@ -127,7 +127,7 @@ test('source contracts: v5.154 assets present and referenced', () => {
   assert.ok(index.includes('apex-bridge.js?v=5.154'), 'index does not reference bridge v5.154');
   assert.ok(index.includes('apex-design.css'), 'index does not reference design css');
   const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
-  assert.ok(sw.includes('apex-27-v5.160'), 'service worker cache is not v5.154');
+  assert.ok(sw.includes('apex-27-v5.161'), 'service worker cache is not v5.154');
 });
 
 test('boot: app renders, bridge+zolai up, no page exceptions', async () => {
