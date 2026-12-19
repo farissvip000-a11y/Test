@@ -840,7 +840,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.151', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.152', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -4894,7 +4894,7 @@ async function render(root) {
   };
   async function openExportFlow() {
     if (!window.ApexStudio?.buildOpenExport) { toast(getLang() === 'ar' ? 'محرك التصدير المفتوح غير جاهز.' : 'Open export engine is not ready.', 'err'); return; }
-    const pkg = window.ApexStudio.buildOpenExport({ stores: await openStores(), appVersion: '5.151' });
+    const pkg = window.ApexStudio.buildOpenExport({ stores: await openStores(), appVersion: '5.152' });
     if (!pkg.valid) { toast(pkg.errors.map((e) => e.message).join(' · '), 'err'); return; }
     modal({ title: getLang() === 'ar' ? 'معاينة التصدير المفتوح' : 'Open export preview',
       body: h('div', null,
@@ -14119,7 +14119,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.151'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.152'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -14254,35 +14254,35 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.151'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.152'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;
 function loadVideotr() {
   if (_vtLoad) return _vtLoad;
   // External file is the maintained v5.150 module; the embedded copy is only an offline fallback.
-  _vtLoad = new Promise((res) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.151'; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); });
+  _vtLoad = new Promise((res) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.152'; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); });
   return _vtLoad;
 }
 let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.151'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.152'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.151'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.152'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.151'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.152'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -15973,7 +15973,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.151';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.152';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18582,7 +18582,7 @@ async function render(root) {
     const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + quality; dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
     layerBar.hidden = true;
     SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const on = !layerOn[sy.k]; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.disabled = true; try { await setLayer(sy.k, on); } finally { e.currentTarget.disabled = false; } } }, L(sy.n[0], sy.n[1])); layerBar.append(b); });
-    // v5.151: capture a high-res PNG from the live 3D model (current angle/
+    // v5.152: capture a high-res PNG from the live 3D model (current angle/
     // highlight; name burned in only if a part was tapped — tap-to-name rule).
     const snapshot3d = async () => {
       dirty = true; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
@@ -20272,7 +20272,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.151'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.152'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -23927,9 +23927,9 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.151" defer></script>
-<script src="apex-decisive.js?v=5.151" defer></script>
-<script src="apex-zolai-transport.js?v=5.151" defer></script>
-<script src="apex-bridge.js?v=5.151" defer></script>
+<script src="apex-studio.js?v=5.152" defer></script>
+<script src="apex-decisive.js?v=5.152" defer></script>
+<script src="apex-zolai-transport.js?v=5.152" defer></script>
+<script src="apex-bridge.js?v=5.152" defer></script>
 </body>
 </html>

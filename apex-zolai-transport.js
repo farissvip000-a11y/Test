@@ -43,7 +43,7 @@
     }
     return body;
   }
-  // Reply contract (v5.151): a comment whose body starts with
+  // Reply contract (v5.152): a comment whose body starts with
   // <!-- apex-zolai-reply:<message_id> --> followed by plain Arabic text.
   // No JSON envelope is required or expected. Marker comments that fail
   // id/text validation are reported as rejected for review, never dropped.
@@ -360,6 +360,148 @@
     };
   }
 
+
+  /* ---- v5.152: receive files FROM Zolai (outbox/) ----
+     Zolai publishes a file into the PRIVATE apex-mailbox repo under
+     outbox/<sha256-16>/manifest.json + part-XXXX.bin (<=2MB each).
+     APEX only LISTS on Fariss's explicit check and only DOWNLOADS after
+     his explicit approval per file (data saving). Parts are reassembled
+     locally and verified against manifest size + SHA-256 before the
+     caller saves anything to the library; a mismatch saves nothing.
+     Manifest contract: {name,size,sha256,parts:[{name,size}],created,
+     from:"zolai"} (mime optional). Content is inert data, never executed. */
+  function validateOutboxManifest(raw, dirHash) {
+    function bad(reason) { var e = new Error('bad-outbox-manifest'); e.code = 'bad-manifest'; e.reason = reason; throw e; }
+    if (!raw || typeof raw !== 'object') bad('not-object');
+    if (raw.from !== 'zolai') bad('from-not-zolai');
+    var name = String(raw.name || '').trim();
+    if (!name || name.length > 200 || /[\/\\]/.test(name) || name === '.' || name === '..') bad('bad-name');
+    var size = Number(raw.size);
+    if (!Number.isInteger(size) || size < 0) bad('bad-size');
+    var sha = String(raw.sha256 || '').toLowerCase();
+    if (!/^[0-9a-f]{64}$/.test(sha)) bad('bad-sha256');
+    if (dirHash && String(dirHash).toLowerCase() !== sha.slice(0, 16)) bad('dir-hash-mismatch');
+    if (!Array.isArray(raw.parts)) bad('bad-parts');
+    var parts = raw.parts.map(function (pt, i) {
+      var pn = String((pt && pt.name) || '');
+      var ps = Number(pt && pt.size);
+      if (!/^part-\d{4}\.bin$/.test(pn)) bad('bad-part-name');
+      if (pn !== partName(i)) bad('part-out-of-order');
+      if (!Number.isInteger(ps) || ps < 0 || ps > FILE_CHUNK_BYTES) bad('bad-part-size');
+      return { name: pn, size: ps };
+    });
+    var sum = parts.reduce(function (a, pt) { return a + pt.size; }, 0);
+    if (sum !== size) bad('parts-sum-mismatch');
+    if (size > 0 && !parts.length) bad('no-parts');
+    return {
+      name: name, size: size, sha256: sha, parts: parts,
+      mime: String(raw.mime || '').slice(0, 120),
+      created: raw.created || raw.createdAt || null,
+      from: 'zolai', dir: 'outbox/' + sha.slice(0, 16)
+    };
+  }
+  function bytesFromBase64(b64) {
+    var bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    var out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function inboxErrorText(e) {
+    var st = e && e.status, code = e && e.code;
+    if (code === 'bad-manifest') return 'ملف وارد ببيانات (manifest) غير سليمة، فلم يُنزَّل شيء. أخبر زولاي ليعيد نشره في outbox.';
+    if (code === 'hash-mismatch' || code === 'size-mismatch') return 'الملف المنزَّل لا يطابق بصمة/حجم manifest، فلم يُحفظ في مكتبتك. اضغط التنزيل مرة أخرى، وإن تكرر أخبر زولاي.';
+    if (st === 401) return 'التوكن مرفوض (401): انتهى أو أُلغي. أنشئ توكنًا جديدًا لمستودع apex-mailbox وحده بصلاحيتي Issues وContents (Read and write)، والصقه داخل APEX فقط.';
+    if (code === 'contents-permission' || st === 403 || st === 404) return 'GitHub رفض قراءة ملفات زولاي الواردة (' + (st || 403) + '). غالبًا توكنك الحالي صلاحيته Issues فقط. رقِّه دون إرساله في الشات: GitHub ← Settings ← Developer settings ← Fine-grained tokens ← توكن APEX mailbox ← Repository access: مستودع apex-mailbox وحده ← Permissions أضف Contents: Read and write بجانب Issues: Read and write ← احفظ، ثم الصق التوكن داخل APEX في إعدادات بريد زولاي واضغط «حفظ البريد» وافحص من جديد.';
+    if (st === 429) return 'GitHub طلب التمهل (429): انتظر دقائق ثم افحص/نزّل من جديد؛ لم يُحفظ شيء ناقص.';
+    if (!st) return 'انقطع الاتصال أثناء فحص/تنزيل ملفات زولاي. لم يُحفظ شيء ناقص في مكتبتك؛ أعد المحاولة عند عودة النت.';
+    return 'تعذّر استقبال ملفات زولاي الآن (HTTP ' + st + '). أعد الفحص بعد قليل.';
+  }
+  function createInboxReceiver(opts) {
+    opts = opts || {};
+    var repo = normRepo(opts.repo), token = String(opts.token || '');
+    var fetchFn = opts.fetchFn || (typeof fetch !== 'undefined' ? fetch : null);
+    var onProgress = opts.onProgress || function () {};
+    var sleep = opts.sleep || function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
+    var maxRetries = opts.maxRetries == null ? 3 : opts.maxRetries;
+    function req(path, raw) {
+      var init = { cache: 'no-store', headers: {
+        Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json',
+        Authorization: 'Bearer ' + token, 'X-GitHub-Api-Version': '2022-11-28' } };
+      return fetchFn('https://api.github.com/repos/' + repo + path, init).then(function (r) {
+        if (!r.ok) { var e = new Error('mailbox HTTP ' + r.status); e.status = r.status; e.code = 'http'; throw e; }
+        return raw ? r.arrayBuffer() : r.json();
+      });
+    }
+    function withRetry(fn) {
+      var attempt = 0;
+      function go() {
+        return fn().catch(function (e) {
+          var retryable = !e || !e.status || e.status >= 500 || e.status === 429;
+          if (!retryable || attempt >= maxRetries) throw e;
+          attempt++; return sleep(Math.min(8000, 1000 * attempt)).then(go);
+        });
+      }
+      return go();
+    }
+    // List only: root check distinguishes "no outbox yet" (empty, honest)
+    // from a token without Contents permission (403/404 on root too).
+    function list() {
+      if (!repo || !token || !fetchFn) return Promise.reject(new Error('mailbox-not-configured'));
+      return req('/contents/').then(function (root) {
+        var hasOutbox = (Array.isArray(root) ? root : []).some(function (x) { return x && x.name === 'outbox' && x.type === 'dir'; });
+        if (!hasOutbox) return [];
+        return req('/contents/outbox').then(function (entries) {
+          var dirs = (Array.isArray(entries) ? entries : []).filter(function (x) {
+            return x && x.type === 'dir' && /^[0-9a-f]{16}$/.test(String(x.name || ''));
+          }).slice(0, 50);
+          return Promise.all(dirs.map(function (d) {
+            return req('/contents/outbox/' + d.name + '/manifest.json', true).then(function (buf) {
+              var raw = JSON.parse(new TextDecoder().decode(new Uint8Array(buf)));
+              return { hash: d.name, manifest: validateOutboxManifest(raw, d.name), error: null };
+            }).catch(function (e) {
+              return { hash: d.name, manifest: null, error: (e && e.code) || 'manifest-unreadable' };
+            });
+          })).then(function (items) {
+            return items.sort(function (a, b) {
+              var ta = (a.manifest && a.manifest.created) || '', tb = (b.manifest && b.manifest.created) || '';
+              return String(tb).localeCompare(String(ta));
+            });
+          });
+        });
+      }).catch(function (e) {
+        if (e && (e.status === 403 || e.status === 404)) e.code = 'contents-permission';
+        throw e;
+      });
+    }
+    // Download + reassemble + verify. Caller must have Fariss's approval.
+    function download(item) {
+      var man = item && item.manifest ? item.manifest : validateOutboxManifest(item, item && item.sha256 ? String(item.sha256).slice(0, 16) : null);
+      var out = new Uint8Array(man.size), off = 0, doneBytes = 0;
+      onProgress({ phase: 'start', doneParts: 0, totalParts: man.parts.length, bytesDone: 0, bytesTotal: man.size, manifest: man });
+      var chain = Promise.resolve();
+      man.parts.forEach(function (pt, i) {
+        chain = chain.then(function () {
+          return withRetry(function () { return req('/contents/' + man.dir + '/' + pt.name, true); })
+            .then(function (buf) {
+              var bytes = new Uint8Array(buf);
+              if (bytes.length !== pt.size) { var e = new Error('part-size-mismatch'); e.code = 'size-mismatch'; throw e; }
+              out.set(bytes, off); off += bytes.length; doneBytes += bytes.length;
+              onProgress({ phase: 'part', doneParts: i + 1, totalParts: man.parts.length, bytesDone: doneBytes, bytesTotal: man.size, manifest: man });
+            });
+        });
+      });
+      return chain.then(function () {
+        if (off !== man.size) { var e = new Error('size-mismatch'); e.code = 'size-mismatch'; throw e; }
+        return sha256Hex(out.buffer).then(function (sha) {
+          if (sha !== man.sha256) { var e = new Error('hash-mismatch'); e.code = 'hash-mismatch'; throw e; }
+          onProgress({ phase: 'done', doneParts: man.parts.length, totalParts: man.parts.length, bytesDone: man.size, bytesTotal: man.size, manifest: man });
+          return { bytes: out, manifest: man };
+        });
+      });
+    }
+    return { list: list, download: download, configured: function () { return !!(repo && token && fetchFn); } };
+  }
+
   // Switchable registry: Relay/Supabase adapters plug in here later
   // without touching UI or message records.
   function createTransport() {
@@ -414,7 +556,7 @@
   }
 
   return {
-    version: '5.151',
+    version: '5.152',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
@@ -423,6 +565,8 @@
     planFileChunks: planFileChunks, fileManifest: fileManifest,
     base64FromBytes: base64FromBytes, sha256Hex: sha256Hex,
     fileErrorText: fileErrorText, createReferenceUploader: createReferenceUploader,
+    validateOutboxManifest: validateOutboxManifest, bytesFromBase64: bytesFromBase64,
+    inboxErrorText: inboxErrorText, createInboxReceiver: createInboxReceiver,
     createTransport: createTransport, createPoller: createPoller
   };
 });

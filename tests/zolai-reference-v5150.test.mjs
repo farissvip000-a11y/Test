@@ -1,4 +1,4 @@
-// APEX v5.151: send a reference to Zolai once, chunked + resumable.
+// APEX v5.152: send a reference to Zolai once, chunked + resumable.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -121,13 +121,13 @@ test('permission error: Issues-only token gets Arabic Contents upgrade steps', a
   assert.match(txt, /استئناف الإرسال/);
 });
 
-test('wiring: UI button, confirm with size/data, v5.151 identity', () => {
+test('wiring: UI button, confirm with size/data, v5.152 identity', () => {
   assert.match(bridge, /إرسال مرجع لزولاي مرة واحدة/);
   assert.match(bridge, /إرسال مرجع المكتبة المحدد لزولاي مرة واحدة/);
   assert.match(bridge, /استهلاك النت المتوقع/);
   assert.match(bridge, /startReferenceUpload/);
-  assert.match(index, /apex-bridge\.js\?v=5\.151/);
-  assert.match(index, /apex-zolai-transport\.js\?v=5\.151/);
-  assert.match(sw, /apex-27-v5\.151/);
-  assert.equal(T.version, '5.151');
+  assert.match(index, /apex-bridge\.js\?v=5\.152/);
+  assert.match(index, /apex-zolai-transport\.js\?v=5\.152/);
+  assert.match(sw, /apex-27-v5\.152/);
+  assert.equal(T.version, '5.152');
 });

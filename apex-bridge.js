@@ -518,7 +518,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.151',
+    version: '5.152',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -829,6 +829,15 @@
       var rq = db.transaction(store, 'readonly').objectStore(store).get(id);
       rq.onsuccess = function () { res(rq.result || null); };
       rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  function appPut(db, store, rec) {
+    return new Promise(function (res, rej) {
+      var tx = db.transaction(store, 'readwrite');
+      tx.objectStore(store).put(rec);
+      tx.oncomplete = function () { res(rec); };
+      tx.onerror = function () { rej(tx.error); };
+      tx.onabort = function () { rej(tx.error || new Error('indexeddb-aborted')); };
     });
   }
   function resolveRepo() {
@@ -2792,6 +2801,176 @@
       });
     }).catch(function () { refStatus('تعذّرت قراءة المرجع من مكتبة APEX.'); });
   }
+
+  /* ---- v5.152: receive files FROM Zolai («ملفات واردة من زولاي») ----
+     Zolai publishes into outbox/<sha256-16>/ in the private apex-mailbox.
+     APEX lists only when Fariss taps «فحص», downloads only after his
+     per-file approval (data saving), verifies size + SHA-256 against the
+     manifest, then saves into the same library document store. A file
+     already received (same fingerprint) is never downloaded again. */
+  var inboxState = { items: null, received: {}, busy: false };
+  function inboxStatus(t) { if (ui.inboxStatus) ui.inboxStatus.textContent = t; }
+  function fmtBytes(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + 'B';
+    if (n < 1024 * 1024) return Math.round(n / 102.4) / 10 + 'KB';
+    return fmtMB(n);
+  }
+  function inboxKind(name, mime) {
+    var ext = (String(name || '').split('.').pop() || '').toLowerCase();
+    mime = String(mime || '');
+    if (['txt', 'md', 'csv', 'text'].indexOf(ext) >= 0 || mime === 'text/plain') return 'txt';
+    if (ext === 'docx') return 'docx';
+    if (['pptx', 'ppsx', 'potx'].indexOf(ext) >= 0) return 'pptx';
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].indexOf(ext) >= 0 || mime.indexOf('image/') === 0) return 'image';
+    if (ext === 'pdf' || mime === 'application/pdf') return 'pdf';
+    if (['mp4', 'webm', 'm4v', 'ogv', 'mov', 'mkv', '3gp', 'avi', 'mpg', 'mpeg'].indexOf(ext) >= 0 || mime.indexOf('video/') === 0) return 'video';
+    return 'other';
+  }
+  function inboxMime(name, manifestMime) {
+    if (manifestMime) return manifestMime;
+    var ext = (String(name || '').split('.').pop() || '').toLowerCase();
+    return ({ pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif',
+      webp: 'image/webp', svg: 'image/svg+xml', txt: 'text/plain', md: 'text/markdown', csv: 'text/csv',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', mp4: 'video/mp4', webm: 'video/webm',
+      zip: 'application/zip', json: 'application/json' })[ext] || 'application/octet-stream';
+  }
+  function receivedDocsBySha() {
+    return appDb().then(function (db) { return storeAll(db, 'documents'); }).then(function (docs) {
+      var map = {};
+      (docs || []).forEach(function (d) { if (d && d.zolaiSha256) map[d.zolaiSha256] = d; });
+      return map;
+    }).catch(function () { return {}; });
+  }
+  function saveInboxFile(man, bytes) {
+    var mime = inboxMime(man.name, man.mime);
+    var kind = inboxKind(man.name, mime);
+    var blob = new Blob([bytes], { type: mime });
+    var textCache = '', textStatus = 'ok', textChars = 0;
+    if (kind === 'txt') {
+      try { var raw = new TextDecoder().decode(bytes); textChars = raw.length; textCache = raw.slice(0, 400000); if (raw.length > 400000) textStatus = 'truncated'; }
+      catch (e) { textStatus = 'failed'; }
+    }
+    return appDb().then(function (db) {
+      var blobId = uid('blob');
+      return appPut(db, 'blobs', { id: blobId, blob: blob, size: blob.size, type: mime }).then(function () {
+        var doc = { id: uid('doc'), name: man.name.replace(/\.[^.]+$/, '') || man.name, fileName: man.name,
+          kind: kind, mime: mime, size: man.size, subjectId: null, folderId: null, blobId: blobId,
+          favorite: 0, lastOpened: 0, progress: 0, textCache: textCache, textStatus: textStatus, textChars: textChars,
+          source: 'zolai-outbox', zolaiSha256: man.sha256, receivedAt: Date.now() };
+        return appPut(db, 'documents', doc).then(function () { return doc; });
+      });
+    });
+  }
+  function openLibraryDoc(docId) {
+    closePanel();
+    location.hash = '#/library/doc/' + encodeURIComponent(docId);
+  }
+  function renderInbox() {
+    if (!ui.inboxList) return;
+    ui.inboxList.textContent = '';
+    var items = inboxState.items || [];
+    if (!items.length) { ui.inboxList.append(el('div', 'zb-st', 'لا ملفات واردة من زولاي الآن. عندما ينشر زولاي ملفًا في outbox سيظهر هنا بعد الفحص.')); return; }
+    items.forEach(function (item) {
+      var row = el('div', 'zb-mrow');
+      var grow = el('div', 'grow');
+      if (!item.manifest) {
+        grow.append(el('div', 'ttl', 'ملف وارد ببيانات غير سليمة (' + item.hash + ')'));
+        grow.append(el('div', 'zb-st', 'لم يُنزَّل شيء منه. أخبر زولاي ليعيد نشره.'));
+        row.append(grow); ui.inboxList.append(row); return;
+      }
+      var man = item.manifest;
+      var got = inboxState.received[man.sha256];
+      grow.append(el('div', 'ttl', man.name));
+      grow.append(el('div', 'zb-st', fmtBytes(man.size) + ' · ' + man.parts.length + ' جزء' +
+        (man.created ? ' · ' + String(man.created).slice(0, 10) : '') +
+        (got ? ' · مستلم في مكتبتك ✓' : ' · بانتظار موافقتك على التنزيل')));
+      row.append(grow);
+      if (got) {
+        var openBtn = el('button', 'zb-btn', 'فتح الملف');
+        openBtn.type = 'button';
+        openBtn.onclick = function () { openLibraryDoc(got.id); };
+        row.append(openBtn);
+      } else {
+        var dlBtn = el('button', 'zb-btn', 'تنزيل وحفظ في المكتبة');
+        dlBtn.type = 'button';
+        dlBtn.onclick = function () { downloadInboxItem(item); };
+        row.append(dlBtn);
+      }
+      ui.inboxList.append(row);
+    });
+  }
+  function checkInbox() {
+    var T = window.ApexZolaiTransport;
+    if (!T || !T.createInboxReceiver) { inboxStatus('وحدة النقل غير محملة بعد — أعد فتح APEX.'); return Promise.resolve(null); }
+    if (!mailboxConfigured()) {
+      showMailboxSetup();
+      inboxStatus('احفظ توكن بريد زولاي في الإعدادات أولًا (لمستودع apex-mailbox وحده، Issues + Contents Read and write) ثم افحص من جديد.');
+      return Promise.resolve(null);
+    }
+    if (!navigator.onLine) { inboxStatus('لا اتصال بالنت الآن — فحص الملفات الواردة يحتاج النت.'); return Promise.resolve(null); }
+    if (inboxState.busy) { inboxStatus('فحص/تنزيل جارٍ أصلًا — انتظر اكتماله.'); return Promise.resolve(null); }
+    inboxState.busy = true;
+    if (ui.inboxBtn) { ui.inboxBtn.disabled = true; ui.inboxBtn.textContent = 'جارٍ الفحص…'; }
+    inboxStatus('جارٍ فحص ملفات زولاي الواردة في outbox…');
+    var receiver = T.createInboxReceiver({ repo: state.mailboxRepo, token: state.mailboxToken });
+    return Promise.all([receiver.list(), receivedDocsBySha()]).then(function (r) {
+      inboxState.items = r[0]; inboxState.received = r[1];
+      var fresh = r[0].filter(function (i) { return i.manifest && !r[1][i.manifest.sha256]; }).length;
+      inboxStatus(r[0].length ? ('وجدت ' + r[0].length + ' ملفًا واردًا من زولاي' + (fresh ? ('، منها ' + fresh + ' جديد بانتظار موافقتك على التنزيل.') : '، وكلها مستلمة في مكتبتك.')) : 'لا ملفات واردة من زولاي الآن.');
+      renderInbox();
+      return r[0];
+    }).catch(function (e) {
+      var txt = T.inboxErrorText ? T.inboxErrorText(e) : mailboxErrorText(e);
+      inboxStatus(txt);
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:txt,status:'local'});
+      renderMessages();
+      return null;
+    }).then(function (v) {
+      inboxState.busy = false;
+      if (ui.inboxBtn) { ui.inboxBtn.disabled = false; ui.inboxBtn.textContent = 'فحص ملفات واردة من زولاي'; }
+      return v;
+    });
+  }
+  function downloadInboxItem(item) {
+    var T = window.ApexZolaiTransport;
+    var man = item && item.manifest;
+    if (!man || !T || !T.createInboxReceiver) return Promise.resolve(null);
+    if (inboxState.received[man.sha256]) { inboxStatus('«' + man.name + '» مستلم أصلًا في مكتبتك بنفس البصمة — لن يُنزَّل من جديد.'); renderInbox(); return Promise.resolve(null); }
+    if (inboxState.busy) { inboxStatus('تنزيل جارٍ أصلًا — انتظر اكتماله.'); return Promise.resolve(null); }
+    var warn = 'تنزيل «' + man.name + '» من زولاي وحفظه في مكتبة APEX؟\n' +
+      'الحجم: ' + fmtBytes(man.size) + ' في ' + man.parts.length + ' جزء (كل جزء ≤2MB).\n' +
+      'استهلاك النت المتوقع: حوالي ' + fmtBytes(man.size) + ' من باقتك.\n' +
+      'سيتحقق APEX من الحجم وبصمة SHA-256 قبل الحفظ؛ إن لم تطابق لن يُحفظ شيء.';
+    if (!window.confirm(warn)) { inboxStatus('أُلغي التنزيل قبل البدء — لم يُستهلك نت.'); return Promise.resolve(null); }
+    inboxState.busy = true;
+    inboxStatus('جارٍ تنزيل «' + man.name + '»…');
+    var receiver = T.createInboxReceiver({ repo: state.mailboxRepo, token: state.mailboxToken,
+      onProgress: function (pr) {
+        inboxStatus('تنزيل «' + man.name + '»: ' + pr.doneParts + '/' + pr.totalParts + ' جزء · ' +
+          fmtBytes(pr.bytesDone) + ' من ' + fmtBytes(pr.bytesTotal) +
+          (pr.phase === 'done' ? ' — اكتمل وتحققت البصمة ✓' : ''));
+      } });
+    return receiver.download(item).then(function (r) {
+      return saveInboxFile(r.manifest, r.bytes);
+    }).then(function (doc) {
+      inboxState.received[man.sha256] = doc;
+      inboxStatus('✔ استلمت «' + man.name + '» وحُفظ في مكتبتك بعد التحقق من بصمته.');
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',
+        text:'✔ وصل ملف من زولاي: «' + man.name + '» (' + fmtBytes(man.size) + ')، تحققت بصمته وحُفظ في مكتبة APEX. افتحه من «ملفات واردة من زولاي» بزر «فتح الملف»، أو من المكتبة.',status:'local'});
+      renderMessages(); renderInbox(); populateShareSelects();
+      return doc;
+    }).catch(function (e) {
+      var txt = T.inboxErrorText ? T.inboxErrorText(e) : mailboxErrorText(e);
+      inboxStatus(txt);
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:txt,status:'local'});
+      renderMessages();
+      return null;
+    }).then(function (v) { inboxState.busy = false; return v; });
+  }
   function buildShareUi() {
     if (!ui.shareBox) return;
     ui.shareBox.textContent = '';
@@ -2851,6 +3030,18 @@
     ui.refPauseBtn = refPauseBtn;
     refBox.append(refLibBtn, refDevBtn, refFile, ui.refStatus, refPauseBtn);
     ui.shareBox.append(refBox);
+
+    var inboxBox = el('div'); inboxBox.style.marginTop = '10px';
+    inboxBox.append(el('b', null, 'ملفات واردة من زولاي'));
+    inboxBox.append(el('div', 'zb-st', 'ملفات ينشرها زولاي لك في مستودعك الخاص (outbox). الفحص والتنزيل بطلبك فقط — لا تنزيل تلقائي. يعرض الاسم والحجم أولًا، وبموافقتك يُنزَّل أجزاء ≤2MB ويتحقق من بصمته ثم يُحفظ في مكتبتك.'));
+    var inboxBtn = el('button', 'zb-btn', 'فحص ملفات واردة من زولاي');
+    inboxBtn.type = 'button'; inboxBtn.style.marginTop = '6px'; inboxBtn.onclick = checkInbox;
+    ui.inboxBtn = inboxBtn;
+    ui.inboxStatus = el('div', 'zb-st', ''); ui.inboxStatus.setAttribute('role', 'status');
+    ui.inboxList = el('div');
+    inboxBox.append(inboxBtn, ui.inboxStatus, ui.inboxList);
+    ui.shareBox.append(inboxBox);
+    if (inboxState.items) renderInbox();
     populateShareSelects();
     refreshShareSize();
   }
@@ -2901,7 +3092,7 @@
     fab.append(ui.badge);
     fab.onclick = function () { if (!fab._dragged) openPanel(); fab._dragged = false; };
     document.body.append(fab);
-    // v5.151: FAB never blocks files/content — compact, draggable (position
+    // v5.152: FAB never blocks files/content — compact, draggable (position
     // remembered), shrinks while scrolling, hides inside the reader.
     try {
       var savedPos = JSON.parse(localStorage.getItem('apex.zbFabPos') || 'null');
@@ -3100,7 +3291,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.151', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.152', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
