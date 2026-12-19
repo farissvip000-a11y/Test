@@ -171,8 +171,14 @@
     if (d === 1 || d === '1') return 'easy';
     if (d === 2 || d === '2') return 'medium';
     if (d === 3 || d === '3' || d === 4 || d === '4') return 'hard';
-    var s = String(d || '').toLowerCase();
-    return DIFFS.indexOf(s) >= 0 ? s : null;
+    var s = String(d || '').trim().toLowerCase();
+    if (DIFFS.indexOf(s) >= 0) return s;
+    // v5.174: Arabic difficulty labels ('سهل/متوسط/صعب') and common
+    // English synonyms from imported banks were rejected as missing.
+    var syn = { 'سهل': 'easy', 'بسيط': 'easy', 'مبتدئ': 'easy', beginner: 'easy', basic: 'easy',
+      'متوسط': 'medium', intermediate: 'medium', moderate: 'medium',
+      'صعب': 'hard', 'متقدم': 'hard', advanced: 'hard', difficult: 'hard' };
+    return Object.prototype.hasOwnProperty.call(syn, s) ? syn[s] : null;
   }
   function qText(q) { return String((q && (q.text != null ? q.text : q.question)) || '').trim(); }
   function qTopic(q) {
@@ -201,12 +207,27 @@
     }
     return null;
   }
+  // v5.174: imported banks mark the correct option by LETTER ('B', 'ب')
+  // and students answer by letter; both graded wrong / rejected as
+  // missing_answer_index. A single letter A-H / أ-ح is an option index.
+  function optionIndex(v) {
+    var n = intIndex(v);
+    if (n != null) return n;
+    if (typeof v !== 'string') return null;
+    var t = v.trim().replace(/[.)]$/, '');
+    if (/^[a-hA-H]$/.test(t)) return t.toLowerCase().charCodeAt(0) - 97;
+    var ar = 'أبجدهوزح'.indexOf(t.replace('هـ', 'ه'));
+    return ar >= 0 && t.length <= 2 ? ar : null;
+  }
   function tfValue(v) {
     if (typeof v === 'boolean') return v;
     if (typeof v === 'string') {
-      var t = v.trim().toLowerCase();
-      if (t === 'true' || t === 'صح') return true;
-      if (t === 'false' || t === 'خطأ') return false;
+      // v5.174: only 'true/false/صح/خطأ' counted — the equally standard
+      // 'صحيح/خاطئ/نعم/لا/T/F/✓/✗' (and trailing punctuation) all graded
+      // wrong on imported true/false banks.
+      var t = v.trim().toLowerCase().replace(/[.!؟?]+$/, '').trim();
+      if (['true', 't', 'yes', 'y', 'صح', 'صحيح', 'صواب', 'نعم', '✓', '✔'].indexOf(t) >= 0) return true;
+      if (['false', 'f', 'no', 'n', 'خطأ', 'خطا', 'خاطئ', 'خاطيء', 'لا', '✗', '✘', '×'].indexOf(t) >= 0) return false;
     }
     return null;
   }
@@ -214,7 +235,7 @@
     if (!q) return null;
     var v = q.correct != null ? q.correct : (q.answerIndex != null ? q.answerIndex : q.correctIndex);
     if (Array.isArray(v)) return v; // multi-answer marker: caller checks length
-    return intIndex(v);
+    return optionIndex(v); // v5.174: letter-marked correct option
   }
 
   /* validateExamQuestion(q, opts?) -> { valid, errors:[{code,message}], warnings:[...] }
@@ -247,11 +268,14 @@
         // v5.170: plain {} made option 'constructor' a false duplicate
         // (inherited member) and repair dropped it as a twin.
         var seen = Object.create(null);
-        optsArr.forEach(function (o) { var k = o.toLowerCase(); if (seen[k]) err('duplicate_option', 'Options must be distinct: "' + o + '" repeats.'); seen[k] = true; });
+        // v5.174: 'القلب' vs 'قلب' and 'Café' vs 'cafe' passed as distinct
+        // options — two identical answers, one marked wrong. Compare on
+        // the same normalised form grading uses.
+        optsArr.forEach(function (o) { var k = answerNorm(o); if (k && seen[k]) err('duplicate_option', 'Options must be distinct: "' + o + '" repeats.'); seen[k] = true; });
         var ai = answerIndex(q);
         if (Array.isArray(ai)) {
           if (ai.length !== 1) err('not_single_answer', 'Single-answer question must mark exactly one correct option.');
-          else ai = intIndex(ai[0]); // v5.172: [true] validated as index 1 but gradeOne rejected it
+          else ai = optionIndex(ai[0]); // v5.172: [true] validated as index 1 but gradeOne rejected it; v5.174 letters count
         }
         if (ai == null || !Number.isInteger(ai)) err('missing_answer_index', 'Correct answer index is missing.');
         else if (optsArr.length && (ai < 0 || ai >= optsArr.length)) err('answer_index_out_of_range', 'Correct answer index ' + ai + ' is outside the options range.');
@@ -295,7 +319,7 @@
     out.explanation = String(q.explanation || '').trim();
     if (out.type === 'mcq' && Array.isArray(q.options)) {
       var ai = answerIndex(q);
-      if (Array.isArray(ai) && ai.length === 1) ai = intIndex(ai[0]); // v5.172: [true] -> 1
+      if (Array.isArray(ai) && ai.length === 1) ai = optionIndex(ai[0]); // v5.172: [true] -> 1; v5.174: ['B'] -> 1
       var kept = [], alias = {}, seenOpt = Object.create(null); // v5.170: 'constructor' option
       q.options.forEach(function (o, i) {
         var s = String(o == null ? '' : o).trim();
@@ -305,8 +329,8 @@
         // whole import item was lost. Dedupe (case-insensitive, matching the
         // validator) and alias a dropped duplicate's index to the kept twin
         // so a correct-answer pointing at the duplicate stays correct.
-        var key = s.toLowerCase();
-        if (seenOpt[key] != null) { alias[i] = seenOpt[key]; repairs.push('dropped duplicate option ' + (i + 1)); return; }
+        var key = answerNorm(s); // v5.174: normalised twin ('القلب'/'قلب') deduped like the validator
+        if (key && seenOpt[key] != null) { alias[i] = seenOpt[key]; repairs.push('dropped duplicate option ' + (i + 1)); return; }
         seenOpt[key] = kept.length; alias[i] = kept.length;
         kept.push({ s: s, i: i });
       });
@@ -350,15 +374,25 @@
     return String(s == null ? '' : s).normalize('NFKC').toLowerCase()
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC') // NFC recomposes ؤ/ئ decomposed by NFD
       .replace(/[ً-ٰٟـ]/g, '')
+      // v5.174: hamza seats were not folded here (search already folded
+      // them), so 'مسؤول' vs typed 'مسئول' and 'رئة' vs 'ريه' mismatched.
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
       // v5.168: Arabic-Indic/Persian digits were not folded, so WER counted
       // «٥» vs «5» as a substitution and a typed dose answer mismatched.
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
+      // v5.174: Arabic decimal separator '٠٫٥', thousands '١٬٠٠٠' and
+      // percent '٥٠٪' never matched '0.5'/'1000'/'50%'; nor did the
+      // thousands comma '1,000' or unit spacing '5mg' vs '5 mg'.
+      .replace(/\u066B/g, '.').replace(/(\d)\u066C(?=\d)/g, '$1').replace(/\u066A/g, '%')
+      .replace(/(\d),(\d{3})(?!\d)/g, '$1$2').replace(/(^|\s)0,(\d)/g, '$1 0.$2')
+      .replace(/(^|\s)%\s*(\d+(?:\.\d+)?)/g, '$1$2 %')
       // v5.172: '0.5 mg' normalised to '0 5 mg', so a typed '0 5 mg' dose
       // graded correct. A decimal point between digits is part of the dose.
       .replace(/(\d)\.(?=\d)/g, '$1\u0001')
-      .replace(/[.,;:!?؟،؛"'()[\]{}]/g, ' ').replace(/\u0001/g, '.').replace(/\s+/g, ' ').trim();
+      .replace(/[.,;:!?؟،؛"'()[\]{}]/g, ' ').replace(/\u0001/g, '.')
+      .replace(/\s+/g, ' ').trim();
   }
   function blanksOf(text) {
     var out = [], re = /\[\[([\s\S]*?)\]\]/g, m;
@@ -369,18 +403,25 @@
   // v5.173: the definite article made a correct short answer wrong —
   // accepted «القلب» vs typed «قلب» (the natural answer form) scored 0.
   // Fold a leading ال/وال per token (length-guarded so «الله»/«الذي» stay).
+  var AL_KEEP = { 'الله': 1, 'الذي': 1, 'التي': 1, 'الان': 1, 'اللذان': 1, 'اللتان': 1, 'الذين': 1 };
   function answerNorm(v) {
-    return normText(v).split(' ').map(function (t) {
-      if (/^وال/.test(t) && t.length > 5) return t.slice(3);
-      if (/^ال/.test(t) && t.length > 4) return t.slice(2);
+    // v5.174: unit spacing ('5mg'='5 mg', 'b12'='b 12') lives here, not in
+    // normText — there it doubled WER token counts ('w123' -> 'w 123').
+    return normText(v).replace(/(\d)([a-z\u0600-\u06FF%])/g, '$1 $2')
+      .replace(/([a-z])(\d)/g, '$1 $2').split(' ').map(function (t) {
+      // v5.174: the length guard kept 'الدم/اليد/الفم' (4 chars) unfolded,
+      // so the natural typed 'دم/يد/فم' still scored wrong. Fold from 4
+      // chars, with the non-article ال words kept whole.
+      if (/^وال/.test(t) && t.length > 4 && !AL_KEEP[t.slice(1)]) return t.slice(3);
+      if (/^ال/.test(t) && t.length > 3 && !AL_KEEP[t]) return t.slice(2);
       return t;
     }).join(' ');
   }
   function gradeOne(q, answer) {
     var type = qType(q);
     if (type === 'mcq') {
-      var ai = answerIndex(q); if (Array.isArray(ai)) ai = ai.length === 1 ? intIndex(ai[0]) : null;
-      var given = intIndex(answer);
+      var ai = answerIndex(q); if (Array.isArray(ai)) ai = ai.length === 1 ? optionIndex(ai[0]) : null;
+      var given = optionIndex(answer); // v5.174: letter answer ('B'/'ب')
       // v5.170: correct:99 with 2 options graded answer 99 correct (100%
       // on a broken imported question); an index outside the options is
       // not a choice on either side.
@@ -685,11 +726,19 @@
   // v5.173: light stemming for search matching — 'artery' found nothing
   // in a doc titled 'Arteries' (edit distance 3 > cap) and «كلية» missed
   // «الكلى». Stem both sides; equality is a near-exact hit.
+  // v5.174: Arabic broken plurals matched nothing — 'شريان' found no
+  // 'الشرايين', 'وريد/عظم/عصب/غدة/طبيب' likewise (0/6 measured). Map the
+  // common medical broken plurals (normalised form) to their singular.
+  var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
+    'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
+    'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي' };
   function stemSearchTok(t) {
     if (/^[\u0600-\u06FF]+$/.test(t)) {
       var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      if (BROKEN_PLURAL[a]) return BROKEN_PLURAL[a];
       a = a.replace(/(ات|ون|ين|ها|هم|هن|ه)$/, function (m) { return a.length - m.length >= 3 ? '' : m; });
-      return a;
+      return BROKEN_PLURAL[a] || a;
     }
     if (t.length > 4 && /ies$/.test(t)) return t.slice(0, -3) + 'y';
     if (/(s|x|z|ch|sh)es$/.test(t)) return t.slice(0, -2);
@@ -730,6 +779,7 @@
     var qToks = searchTokens(query).filter(function (t, i, a) { return a.indexOf(t) === i; }).slice(0, 12);
     if (!qToks.length || !Array.isArray(items)) return [];
     var phrase = qToks.join(' '); // deduped: repeats earn no phrase bonus
+    var qStems = qToks.map(stemSearchTok); // v5.174: stem query once, not per doc token
     // v5.168: limit:0/-3 fell through `|| 100`/max(1,..) and returned a
     // hit the caller explicitly capped away (same class as searchChunks).
     if (opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
@@ -744,10 +794,10 @@
       var rawT = String(getTitle(item) || ''), rawG = String(getTags(item) || '');
       var rawB = String(getBody(item) || '');
       var cached = hybridCache ? hybridCache.get(item) : null;
-      var fields, fieldToks;
+      var fields, fieldToks, fieldStems;
       if (cached && cached.t === rawT && cached.g === rawG && cached.b === rawB &&
           cached.maxBody === maxBody && cached.gt === getTitle && cached.gg === getTags && cached.gb === getBody) {
-        fields = cached.fields; fieldToks = cached.fieldToks;
+        fields = cached.fields; fieldToks = cached.fieldToks; fieldStems = cached.fieldStems;
       } else {
         fields = [
           { text: normalizeArabic(rawT), weight: 6 },
@@ -755,11 +805,14 @@
           { text: normalizeArabic(rawB.slice(0, maxBody)), weight: 1.5 }
         ];
         fieldToks = fields.map(function (f) { return f.text.split(/[^\p{L}\p{N}]+/u).filter(Boolean); });
+        // v5.174: stems cached with the tokens — repeat keystroke searches
+        // pay no stemming cost (first search builds them once per doc).
+        fieldStems = fieldToks.map(function (toks) { return toks.map(stemSearchTok); });
         if (hybridCache) hybridCache.set(item, { t: rawT, g: rawG, b: rawB, maxBody: maxBody,
-          gt: getTitle, gg: getTags, gb: getBody, fields: fields, fieldToks: fieldToks });
+          gt: getTitle, gg: getTags, gb: getBody, fields: fields, fieldToks: fieldToks, fieldStems: fieldStems });
       }
       var score = 0, matched = 0, fuzzy = false;
-      qToks.forEach(function (qt) {
+      qToks.forEach(function (qt, qi) { var qtStem = qStems[qi];
         var best = 0, bestFuzzy = false;
         fields.forEach(function (f, fi) {
           if (f.text && f.text.indexOf(qt) >= 0) {
@@ -768,9 +821,12 @@
             return;
           }
           // Fuzzy only when no substring hit in this field; cap token scan.
-          var toks = fieldToks[fi], n = Math.min(toks.length, 4000);
+          var toks = fieldToks[fi], stems = fieldStems[fi], n = Math.min(toks.length, 4000);
           for (var i = 0; i < n; i++) {
-            if (Math.abs(toks[i].length - qt.length) > 3) continue; // v5.173: artery/arteries differ by 2, classes/class by 2, والعضلات/عضلة by 3
+            // v5.174: stem equality first — والاعصاب/عصب differ by 5 chars
+            // (clitic + broken plural) and the length guard skipped it.
+            if (stems[i] === qtStem) { if (f.weight * 0.9 > best) { best = f.weight * 0.9; bestFuzzy = false; } continue; }
+            if (Math.abs(toks[i].length - qt.length) > 4) continue; // v5.173: artery/arteries differ by 2; v5.174: والشرايين/شريان differ by 4
             var fs = fuzzyTokenScore(qt, toks[i]);
             if (fs && f.weight * fs > best) { best = f.weight * fs; bestFuzzy = fs < 0.8; }
           }
@@ -824,12 +880,20 @@
     var nm = normalizeWithMap(src.slice(0, maxChars));
     var spans = [];
     toks.forEach(function (tok) {
+      // v5.174: snippet for 'شريان' found nothing inside 'الشرايين';
+      // also try the broken-plural surface form of the query token.
+      var variants = [tok];
+      Object.keys(BROKEN_PLURAL).forEach(function (pl) {
+        if (BROKEN_PLURAL[pl] === stemSearchTok(tok) && variants.indexOf(pl) < 0) variants.push(pl);
+      });
+      variants.forEach(function (v) {
       var from = 0, guard = 0;
       while (guard++ < 50) {
-        var at = nm.text.indexOf(tok, from); if (at < 0) break;
-        spans.push([nm.map[at], nm.map[at + tok.length - 1] + 1]);
-        from = at + tok.length;
+        var at = nm.text.indexOf(v, from); if (at < 0) break;
+        spans.push([nm.map[at], nm.map[at + v.length - 1] + 1]);
+        from = at + v.length;
       }
+      });
     });
     if (!spans.length) return { text: '', segments: [], found: false };
     spans.sort(function (a, b) { return a[0] - b[0]; });

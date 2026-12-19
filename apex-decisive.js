@@ -1,4 +1,4 @@
-/* APEX 27 v5.173 — decisive deepening of existing units.
+/* APEX 27 v5.174 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.173';
+  var VERSION = '5.174';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -182,7 +182,14 @@
   var ERROR_CAUSES = ['knowledge', 'understanding', 'rush', 'interpretation'];
   var ERROR_CAUSE_AR = { knowledge: 'معرفة', understanding: 'فهم', rush: 'تسرع', interpretation: 'تفسير' };
   var LEGACY_CAUSES = { 'knowledge-gap': 'knowledge', reasoning: 'understanding', time: 'rush',
-    'recall-slip': 'rush', misread: 'interpretation', 'source-unclear': 'interpretation' };
+    'recall-slip': 'rush', misread: 'interpretation', 'source-unclear': 'interpretation',
+    // v5.174: Arabic cause words Fariss actually taps/types ('إهمال',
+    // 'سوء فهم', 'قراءة خاطئة') all fell through to 'knowledge', so the
+    // error notebook blamed knowledge for careless/misread errors.
+    'إهمال': 'rush', 'اهمال': 'rush', 'استعجال': 'rush', 'تسرع': 'rush', careless: 'rush', silly: 'rush',
+    'سوء فهم': 'understanding', 'عدم فهم': 'understanding', concept: 'understanding',
+    'قراءة خاطئة': 'interpretation', 'سوء قراءة': 'interpretation', misreading: 'interpretation',
+    'نسيان': 'knowledge', forget: 'knowledge' };
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -251,13 +258,19 @@
     // v5.169: correct:'false' (imported string) displayed «صح» — the exact
     // opposite answer in the error notebook; correct:true picked option 1.
     var ci = typeof q.correct === 'number' && Number.isInteger(q.correct) ? q.correct
-      : (typeof q.correct === 'string' && /^-?\d+$/.test(q.correct.trim()) ? Number(q.correct) : null);
+      : (typeof q.correct === 'string' && /^-?\d+$/.test(q.correct.trim()) ? Number(q.correct)
+      // v5.174: letter-marked correct ('B'/'ب') displayed '' in the notebook.
+      : (typeof q.correct === 'string' && /^[a-hA-H]$/.test(q.correct.trim()) ? q.correct.trim().toLowerCase().charCodeAt(0) - 97
+      : (typeof q.correct === 'string' && 'أبجدهوزح'.indexOf(q.correct.trim().replace('هـ', 'ه')) >= 0 && q.correct.trim().length <= 2
+        ? 'أبجدهوزح'.indexOf(q.correct.trim().replace('هـ', 'ه')) : null)));
     if ((q.type === 'mcq' || arr(q.options).length) && ci != null && arr(q.options)[ci] != null)
       return trim(q.options[ci]);
     if (q.type === 'tf') {
+      var tfs = trim(q.correct).toLowerCase();
       var tv = typeof q.correct === 'boolean' ? q.correct
-        : (trim(q.correct).toLowerCase() === 'true' || trim(q.correct) === 'صح' ? true
-        : (trim(q.correct).toLowerCase() === 'false' || trim(q.correct) === 'خطأ' ? false : null));
+        // v5.174: 'صحيح/خاطئ/نعم/لا' displayed '' (same variants gradeOne now accepts).
+        : (['true', 't', 'yes', 'صح', 'صحيح', 'صواب', 'نعم'].indexOf(tfs) >= 0 ? true
+        : (['false', 'f', 'no', 'خطأ', 'خطا', 'خاطئ', 'لا'].indexOf(tfs) >= 0 ? false : null));
       return tv == null ? '' : (tv ? 'صح' : 'خطأ');
     }
     if (arr(q.answers).length) return q.answers.map(trim).filter(Boolean).join(' / ');
@@ -880,7 +893,9 @@
       if (found.some(function (f) { return f.term === term || f.term.indexOf(term) >= 0 || term.indexOf(f.term) >= 0; })) return;
       found.push({ term: term, score: score, why: why, at: at });
     }
-    (src.match(/\d+(?:[.,]\d+)?\s?(?:mmHg|mg\/dL|mmol\/L|g\/dL|bpm|%|ml|mL|L|kg|cm|mm|°C)/g) || [])
+    // v5.174: Arabic-Indic doses ('٥٠٠ ملغ', '٥ mg') were never cloze
+    // candidates — the dose, the most testable token, stayed visible.
+    (src.match(/[\d\u0660-\u0669\u06F0-\u06F9]+(?:[.,\u066B][\d\u0660-\u0669]+)?\s?(?:mmHg|mg\/dL|mmol\/L|g\/dL|bpm|%|\u066A|mg|mcg|µg|ml|mL|L|kg|cm|mm|°C|ملغ|مغ|مل|كغ|سم|مم)/g) || [])
       .forEach(function (t) { add(t, 90, 'قيمة ووحدة'); });
     (src.match(/[«"“]([^»"”]{2,50})[»"”]/g) || []).forEach(function (t) { add(t.slice(1, -1), 80, 'مصطلح مقتبس'); });
     (src.match(/\b[A-Z][a-z]+(?:\s[A-Z]?[a-z]+){0,2}\b/g) || []).forEach(function (t) { add(t, 70, 'مصطلح لاتيني'); });
@@ -1029,7 +1044,12 @@
     input = isObj(input) ? input : {};
     var raw = Array.isArray(input.slides) ? input.slides
       : str(input.outline).split(/\n+/).map(function (ln) {
-          var parts = ln.split('|'); return { title: trim(parts[0]), notes: trim(parts.slice(1).join('|')) };
+          var parts = ln.split('|');
+          // v5.174: pasted outlines keep their markdown/list markers
+          // ('# القلب', '1. الرئة', '- الكبد', '**الدماغ**') as slide titles.
+          var title = trim(parts[0]).replace(/^#{1,6}\s+/, '').replace(/^[-*•]\s+/, '')
+            .replace(/^\d{1,3}[.)]\s+/, '').replace(/^\*\*(.+)\*\*$/, '$1').trim();
+          return { title: title, notes: trim(parts.slice(1).join('|')) };
         });
     var slides = raw.filter(isObj).map(function (s, i) {
       return { index: i + 1, title: trim(s.title || s.text).slice(0, 300),
@@ -1077,14 +1097,17 @@
     str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function (ln, i) {
       // v5.172: capture the stamp token and let parseTimestamp judge it —
       // the old pattern capped minutes at 59 ('75:30' line was an error).
-      var m = /^\[?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})\]?\s*[-–]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
+      // v5.174: '(00:05) text', '[00:09]: text' and fractional
+      // '00:11.500 text' (YouTube/SRT-style exports) imported as errors
+      // or leaked ': '/'.500' into the segment text.
+      var m = /^[\[(]?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})(?:\.(\d{1,3}))?[\])]?\s*[-–:]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
-      var sec = parseTimestamp(m[1]);
+      var sec = parseTimestamp(m[1]) + (m[2] ? Number('0.' + m[2]) : 0);
       // v5.168: decreasing timestamps imported as valid:true (retimeTranscript
       // flags the same order as a problem) — seek/citation order broke.
       if (segments.length && sec < segments[segments.length - 1].startSec)
         errors.push({ line: i + 1, text: ln.slice(0, 80), reason: 'out-of-order' });
-      segments.push({ startSec: sec, text: trim(m[2]).slice(0, 2000) });
+      segments.push({ startSec: sec, text: trim(m[3]).slice(0, 2000) });
     });
     return { segments: segments, errors: errors, valid: segments.length > 0 && !errors.some(function (e) { return e.reason === 'out-of-order'; }) };
   }

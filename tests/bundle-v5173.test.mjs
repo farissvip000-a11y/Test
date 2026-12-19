@@ -1,4 +1,4 @@
-// v5.173 bundle: Latin accent folding (normText/hybrid/snippet), Arabic
+// v5.174 bundle: Latin accent folding (normText/hybrid/snippet), Arabic
 // definite-article short answers, hybrid stemming artery/arteries +
 // كلية/الكلى, planner 12-hour times, systemTags Arabic plurals, dataLab
 // BP/mean±SD/p-values/slash-dates/fractions, studio stem -ies/-es,
@@ -170,12 +170,12 @@ test('transport fileManifest: missing sha does not collide on refs/', () => {
   assert.equal(real.dir, 'refs/' + 'a'.repeat(16));
 });
 
-test('version/cache 5.173 everywhere', () => {
-  assert.equal(D.VERSION, '5.173');
-  assert.equal(T.version, '5.173');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.173'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.173'"));
+test('version/cache 5.174 everywhere', () => {
+  assert.equal(D.VERSION, '5.174');
+  assert.equal(T.version, '5.174');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.174'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.174'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-bridge', 'apex-zolai-transport']) {
-    assert.ok(idx.includes(m + '.js?v=5.173'), m);
+    assert.ok(idx.includes(m + '.js?v=5.174'), m);
   }
 });

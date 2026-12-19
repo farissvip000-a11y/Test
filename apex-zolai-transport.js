@@ -320,8 +320,19 @@
   }
   // Arabic, honest error text. The common case: Fariss's current token is
   // Issues-only, so Contents writes are refused until he upgrades it.
+  // v5.174: fetch wrappers often throw Error('GitHub HTTP 403') with no
+  // .status — both error texts then misdiagnosed a permission/rate-limit
+  // failure as "connection cut, wait for internet".
+  function statusOf(e) {
+    if (e && typeof e.status === 'number' && e.status) return e.status;
+    var msg = String((e && e.message) || e || '');
+    var m = /(?:HTTP|status|GitHub)\s*[:#]?\s*(\d{3})/i.exec(msg) || /\b(401|403|404|422|429|5\d\d)\b/.exec(msg);
+    if (m) return Number(m[1]);
+    if (/rate limit|too many requests|secondary rate/i.test(msg)) return 429;
+    return 0;
+  }
   function fileErrorText(e) {
-    var st = e && e.status;
+    var st = statusOf(e);
     if (e && e.code === 'contents-permission' || st === 403 || st === 404) {
       return 'GitHub رفض رفع أجزاء المرجع (' + (st || 403) + '). غالبًا توكنك الحالي صلاحيته Issues فقط. رقِّه هكذا دون إرساله في الشات: افتح GitHub من متصفح تلفونك ← Settings ← Developer settings ← Fine-grained tokens ← توكن APEX mailbox ← Repository access: مستودع apex-mailbox وحده ← Permissions أضف Contents: Read and write بجانب Issues: Read and write ← احفظ/أعد التوليد، ثم الصق التوكن الجديد داخل APEX في إعدادات بريد زولاي واضغط «حفظ البريد»، وبعدها اضغط «استئناف الإرسال» — الأجزاء الناجحة لن تُرسل من جديد.';
     }
@@ -499,7 +510,7 @@
     return out;
   }
   function inboxErrorText(e) {
-    var st = e && e.status, code = e && e.code;
+    var st = statusOf(e), code = e && e.code; // v5.174: status parsed from message too
     if (code === 'bad-manifest') return 'ملف وارد ببيانات (manifest) غير سليمة، فلم يُنزَّل شيء. أخبر زولاي ليعيد نشره في outbox.';
     if (code === 'hash-mismatch' || code === 'size-mismatch') return 'الملف المنزَّل لا يطابق بصمة/حجم manifest، فلم يُحفظ في مكتبتك. اضغط التنزيل مرة أخرى، وإن تكرر أخبر زولاي.';
     if (st === 401) return 'التوكن مرفوض (401): انتهى أو أُلغي. أنشئ توكنًا جديدًا لمستودع apex-mailbox وحده بصلاحيتي Issues وContents (Read and write)، والصقه داخل APEX فقط.';
@@ -648,7 +659,7 @@
   }
 
   return {
-    version: '5.173',
+    version: '5.174',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

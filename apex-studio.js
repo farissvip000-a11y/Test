@@ -81,6 +81,14 @@
       .toLowerCase();
   }
 
+  var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
+    'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
+    'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي' };
+  var BROKEN_FORMS = {};
+  Object.keys(BROKEN_PLURAL).forEach(function (pl) {
+    (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
+  });
   // Very light English suffix folding so "pumps"/"pumping" match "pump".
   // v5.165 Arabic light stemming: definite-article/clitic prefixes and
   // common plural/pronoun suffixes are folded so a bare query («قلب»,
@@ -91,9 +99,13 @@
     if (/^[\u0600-\u06FF]+$/.test(tok)) {
       var t = tok;
       t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      // v5.174: broken plurals matched nothing in library search —
+      // 'شريان/وريد/عظم/عصب/غدة/طبيب' vs 'الشرايين والأوردة…' was 0/6.
+      if (BROKEN_PLURAL[t]) return BROKEN_PLURAL[t];
       t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, '');
+      if (BROKEN_PLURAL[t]) return BROKEN_PLURAL[t];
       t = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function (m) { return t.length - m.length >= 3 ? '' : m; });
-      return t;
+      return BROKEN_PLURAL[t] || t;
     }
     if (!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
     // v5.173: blind -es stripping broke e-final medical words — arteries
@@ -159,6 +171,14 @@
         valid: false, errors: [issue('source_not_object', 'Source must be an object.')], warnings: warnings };
     }
     var kind = own(SOURCE_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
+    if (!kind) {
+      // v5.174: a source named 'lecture.mp3' / a YouTube URL with no kind
+      // defaulted to text, losing time locators. Infer from extension/URL.
+      var hint = trim(input.url || input.fileName || input.filename || input.name || input.title).toLowerCase();
+      var ext = (hint.match(/\.([a-z0-9]{2,5})(?:[?#].*)?$/) || [])[1] || '';
+      kind = own(SOURCE_KINDS, ext) || (/youtube\.com|youtu\.be|vimeo\.com/.test(hint) ? 'video' : '');
+      if (kind) warnings.push(issue('kind_inferred', 'Source kind inferred as ' + kind + ' from its name/URL.'));
+    }
     if (!kind) { kind = 'text'; warnings.push(issue('unknown_kind_defaulted', 'Unknown source kind; treated as text.')); }
     var title = stripPlaceholders(trim(input.title || input.name || opts.title || ''));
     if (!title) warnings.push(issue('missing_title', 'Source has no title; citations will use its id.'));
@@ -533,6 +553,15 @@
       // query stem as substring cannot match.
       var anyStem = false;
       for (var qi = 0; qi < qTokens.length; qi++) { if (norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
+      // v5.174: the substring assumption fails for broken plurals — stem
+      // 'شريان' is not a substring of 'الشرايين', so the prefilter dropped
+      // every such chunk before the stem index could match it.
+      if (!anyStem) {
+        for (var qj = 0; qj < qTokens.length && !anyStem; qj++) {
+          var forms = BROKEN_FORMS[qTokens[qj]] || [];
+          for (var fi = 0; fi < forms.length; fi++) if (norm.indexOf(forms[fi]) >= 0) { anyStem = true; break; }
+        }
+      }
       if (!anyStem) return;
       var matched = [], seenTok = Object.create(null);
       qTokens.forEach(function (t) { if (ix.freq[t] && !seenTok[t]) { seenTok[t] = true; matched.push(t); } });
@@ -2590,14 +2619,25 @@
     // into the excerpt; page 0 was kept as a fake page. Query scoring now
     // uses the same Arabic normalisation as library search (a diacritic
     // query «القَلْب» scored 0 and excerpts fell back to the first pages).
-    var re = /\[(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)\]/gi, m, last = null;
-    while ((m = re.exec(src))) { if (last) last.end = m.index; var pn = Number(normalizeSearchText(m[1])); last = { page: pn > 0 ? pn : null, start: re.lastIndex, end: src.length }; pages.push(last); }
+    // v5.174: extractors also emit '--- page 3 ---' / 'Page 3:' /
+    // 'صفحة ٣:' line markers; only '[page 3]' was recognised, so the
+    // citation degraded to "no page numbering" and markers leaked in.
+    var re = /\[(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)\]|(?:^|\n)[ \t]*(?:-{2,}[ \t]*)?(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)[ \t]*(?:-{2,}|:)/gi, m, last = null;
+    while ((m = re.exec(src))) { if (last) last.end = m.index; var pn = Number(normalizeSearchText(m[1] || m[2])); last = { page: pn > 0 ? pn : null, start: re.lastIndex, end: src.length }; pages.push(last); }
     if (!pages.length) pages = [{ page: null, start: 0, end: src.length }];
     var q = normalizeSearchText(query || '').split(/\s+/).filter(function (w) { return w.length > 2; });
+    var qStems = tokenize(query || '');
     var scored = pages.map(function (pg) {
       var body = src.slice(pg.start, pg.end);
       var low = normalizeSearchText(body), score = 0;
       q.forEach(function (w) { var i = low.indexOf(w); while (i >= 0) { score++; i = low.indexOf(w, i + w.length); } });
+      // v5.174: 'شريان' scored 0 on a page about 'الشرايين' (substring
+      // only), so excerpts fell back to the first pages. Stem-match too.
+      if (!score && qStems.length) {
+        var bodyStems = {};
+        tokenize(body).forEach(function (t) { bodyStems[t] = 1; });
+        qStems.forEach(function (t) { if (bodyStems[t]) score++; });
+      }
       return { page: pg.page, body: body.trim(), score: score };
     }).filter(function (x) { return x.body; });
     scored.sort(function (a, b) { return b.score - a.score; });

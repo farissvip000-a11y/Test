@@ -653,6 +653,11 @@
       var p = taskResultToProposal(want === 'questions' ? 'exam' : want, obj, 'من جيمني');
       return p && p.ok ? { ok: true, proposal: p } : { ok: false, reason: (p && p.reason) || 'محتوى جيمني لم يجتز التحقق' };
     }
+    // v5.174: a Gemini explanation carrying '[source]'/'[citation needed]'
+    // placeholders passed as final output (studio bans them; bridge did
+    // not). A fake citation is worse than none — reject, don't display.
+    if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+)[^\]]*\]|\{\{\s*(?:source|citation|ref)[^}]*\}\}/i.test(t))
+      return { ok: false, reason: 'رد جيمني يحتوي إحالة وهمية (placeholder) — رُفض' };
     return { ok: true, text: stripHtml(t) }; /* plain-text explanations only: tags never survive */
   }
   /* Double-tap / in-flight dedupe guard. */
@@ -672,7 +677,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.173',
+    version: '5.174',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3503,7 +3508,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.173', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.174', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

@@ -273,7 +273,12 @@
   function splitSentences(text) {
     var s = String(text || '').replace(/\s+/g, ' ').trim();
     if (!s) return [];
-    var parts = s.split(/(?<=[.!؟?؛…])\s+/).map(function (x) { return x.trim(); }).filter(Boolean);
+    // v5.174: 'Dr. Smith gave 0.5 mg. e.g. arteries…' split into
+    // 'Dr.' / 'Smith gave…' / 'e.g.' fragments, so lesson scenes stepped
+    // through abbreviations as if they were sentences.
+    var guarded = s.replace(/\b(Dr|Mr|Mrs|Ms|Prof|Sr|Jr|vs|etc|Fig|No|e\.g|i\.e)\./g, '$1\u0001')
+      .replace(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1\u0001');
+    var parts = guarded.split(/(?<=[.!؟?؛…])\s+/).map(function (x) { return x.replace(/\u0001/g, '.').trim(); }).filter(Boolean);
     return parts.length ? parts : [s];
   }
 
@@ -1968,6 +1973,14 @@
   }
   function searchAnatomyConcepts(parts, query, limit) {
     var q = foldAr(query);
+    // v5.174: 'شرايين/أوردة' found no 'الشريان/الوريد' part (substring
+    // only). Compare on article-stripped, broken-plural-folded tokens.
+    var BP = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب', 'غدد': 'غده',
+      'عضلات': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'كلي': 'كليه' };
+    var stemAr = function (t) {
+      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      return BP[a] || a;
+    };
     var qToks = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8);
     var lim = Math.max(1, Math.min(200, Math.round(Number(limit)) || 50));
     if (!qToks.length || !Array.isArray(parts)) return [];
@@ -1977,7 +1990,9 @@
       var hay = foldAr([p.ar, p.en, p.name, p.concept_ar, p.concept, p.fma, p.group]
         .map(function (v) { return String(v == null ? '' : v); }).join(' '));
       // Every query token must match (order-free): «قلب عضلة» works.
-      if (!qToks.every(function (t) { return hay.indexOf(t) >= 0; })) return;
+      var hayToks = {};
+      hay.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(function (t) { hayToks[stemAr(t)] = 1; });
+      if (!qToks.every(function (t) { return hay.indexOf(t) >= 0 || hayToks[stemAr(t)]; })) return;
       var key = String(p.concept_ar || p.concept || p.fma || p.ar || p.en || p.name || '');
       if (!key) return;
       if (!groups[key]) groups[key] = { concept: key, conceptEn: p.concept || '', fma: p.fma || '',
