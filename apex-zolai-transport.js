@@ -143,16 +143,18 @@
       .replace(/([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi, '$1[redacted]')
       .replace(/((?:x-goog-api-key|api[-\s]?key|apikey|x-api-key|(?:secret|private|access)[-\s]?key)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.178 'api key:' leaked
       .replace(/((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.178 verification code leaked
-      .replace(/((?:session|cookie|pass|pwd)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.178 session=/cookie:/pass:
+      .replace(/((?:session|cookie|pass|pwd|auth\s+token)\s*[:=]\s*)[^\s"',}]+/gi, '$1[redacted]') // v5.179 auth token: leaked
+      .replace(/((?:api[- ]?key|my\s+password)\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.179 api-key leaked
       .replace(/((?:secret|private)\s+key\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]')
       .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
       // v5.175: Arabic-labelled secrets ('كلمة السر …') leaked through
       // transport logs/errors (quality redactSecrets fixed separately).
       // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
       // v5.177: الباسورد/otp/PIN leaked; 'password is x' redacted 'is' only.
-      .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|السر|سرّ?ي)\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.178 كلمة سر/رمز الدخول
+      .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|المفتاح|الرمز(?!\s+الجيني)(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|المفتاح\s*السري|التوكن|الباسورد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)\S+/gi, '$1[redacted]') // v5.179 هو/المفتاح السري leaked
       .replace(/((?:password|passwd|passcode|secret|token)\s+(?:is\s+|[:=]\s*)?)(?!(?:count|is|key)\b)\S+/gi, '$1[redacted]')
-      .replace(/((?:otp|pin)\s*[:=]?\s*)\d{3,}/gi, '$1[redacted]');
+      .replace(/((?:السر|سرّ?ي)\s*[:=]\s*)\S+/gi, '$1[redacted]') // v5.179 السر مهم was redacted
+      .replace(/((?:otp|pin|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]'); // v5.179 OTP is/CVV leaked
   }
 
   function createGitHubIssuesAdapter(opts) {
@@ -674,7 +676,7 @@
   }
 
   return {
-    version: '5.178',
+    version: '5.179',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

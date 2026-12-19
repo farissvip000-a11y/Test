@@ -45,10 +45,10 @@
     /("(?:apiKey|api_key|apikey|access_token|refresh_token|authorization|password|secret)"\s*:\s*")[^"]*(")/gi,
     // v5.175: Arabic-labelled secrets ('كلمة السر: …', 'المفتاح: …') and
     // bare 'password: …' leaked verbatim into logs/exports.
-    /((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح|مفتاح\s*API|الرمز(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|السر|سرّ?ي)\s*[:=]\s*)[^\s"',}]+/gi, // v5.178 كلمة سر:/السر:/رمز الدخول
+    /((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح|مفتاح\s*API|الرمز(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|التوكن|الباسورد|السر|سرّ?ي)\s*[:=]\s*)[^\s"',}]+/gi, // v5.178 كلمة سر:/السر:/رمز الدخول
     // v5.176/v5.177: no-colon labels leaked ('الرقم السري 123456',
     // 'كلمة المرور abc123', 'الباسورد xyz789').
-    /((?:الرقم\s*السري|رمز\s*(?:التحقق|الدخول)|كود\s*التحقق|كلمة\s*(?:ال)?(?:سر|مرور)|الباسورد)\s+)[^\s"',}]+/gi,
+    /((?:الرقم\s*السري|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|الباسورد)(?:\s+(?:هو|هي))?\s+)[^\s"',}]+/gi, // v5.179 رمز التحقق هو/كود الدخول leaked
     // v5.177: 'password is hunter2' and bare 'otp/PIN 123456' leaked.
     /((?:password|passwd|passcode|secret|token|pwd)(?:\s+is\s+|\s*[:=]\s*))[^\s"',}]+/gi, // v5.178 pass:/pwd:
     /((?:verification|login|one[-\s]?time|2fa|security)\s+code\s*[:=]?\s*)\d{3,}/gi, // v5.178 verification/login/2FA code leaked
@@ -56,7 +56,8 @@
     /((?:secret|private)\s+key\s+)(?=[^\s]*\d)[^\s"',}]+/gi, // v5.178 'secret key abc'
     /((?:pass)\s*[:=]\s*)[^\s\"',}]+/gi, // v5.178 pass: (colon only; 'pass the exam' safe)
     /((?:passwd|pwd)\s+)[^\s\"',}]+/gi, // v5.178 'passwd abc' leaked
-    /((?:otp|pin)\s*[:=]?\s*)\d{3,}/gi
+    /((?:otp|pin|cvv)\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, // v5.179 OTP is/CVV leaked
+    /((?:api[- ]?key|auth\s+token|my\s+password)\s+)(?=[^\s]*\d)[^\s"',}]+/gi // v5.179 api-key/my password leaked
   ];
 
   function secretValues(keys) {
@@ -95,7 +96,7 @@
   // v5.172: camelCase mailboxToken/githubToken/apiToken survived (the
   // anchored exact spellings missed suffix forms) — a mailbox PAT field
   // could ride an export. Suffix-anchored so tokenCount/secretary survive.
-  var SECRET_FIELD = /^(authorization|auth|credentials?|pin|otp|passcode|cookie|bearer)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|secret[_-]?key|token|secret|password|passwd|session(?:id)?)$|كلمة[_ ]?(?:المرور|السر)|الباسورد/i; // v5.178 sessionId/cookie/bearer/secretKey/كلمة_المرور exported
+  var SECRET_FIELD = /^(authorization|auth|credentials?|pin|otp|cvv|passcode|cookie|bearer)$|(?:otp|pin|cvv)code$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|secret[_-]?key|token|secret|password|passwd|session(?:id)?)$|كلمة[_ ]?(?:المرور|السر)|الباسورد/i; // v5.178 sessionId/cookie/bearer/secretKey/كلمة_المرور exported
   // Deep-copy a value with secret-named fields removed and string values redacted.
   function redactDeep(value, keys, depth) {
     depth = depth || 0;
@@ -445,14 +446,20 @@
       .replace(/⅓/g, ' 0.3333 ').replace(/⅔/g, ' 0.6667 ')
       .replace(/[αβγδθλπ]/g, function (c) { return ' ' + { 'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'θ': 'theta', 'λ': 'lambda', 'π': 'pi' }[c] + ' '; }) // μ stays mc (µg)
       .replace(/\b1st\b/gi, 'first').replace(/\b2nd\b/gi, 'second').replace(/\b3rd\b/gi, 'third').replace(/\b4th\b/gi, 'fourth').replace(/\b5th\b/gi, 'fifth') // v5.178 1st/first
+      .replace(/\b(type|stage|class|grade|nerve)\s+(v|x|i)\b/gi, function(m,p,r){return p+' '+{v:5,x:10,i:1}[r.toLowerCase()];}) // v5.179 type V/stage X
       .replace(/\bminus\s+(?=\d)/gi, '-') // v5.178 'minus 5' vs -5
       .replace(/(^|\s)\+(?=\d)/g, '$1') // v5.178 '+5' vs 5
       .replace(/ميكروغرام|ميكروجرام/g, ' mcg ').replace(/ملغ|ملجرام/g, ' mg ').replace(/كجم|كغ/g, ' kg ') // v5.178 Arabic units
+      .replace(/غرام|جرام/g,' g ').replace(/لتر/g,' l ').replace(/متر/g,' m ')
+      .replace(/ساعتين/g,' 2 hours ').replace(/يومين/g,' 2 days ').replace(/شهرين/g,' 2 months ').replace(/سنتين/g,' 2 years ').replace(/دقيقتين/g,' 2 minutes ')
+      .replace(/أيام|ايام/g,' days ').replace(/يوم/g,' day ').replace(/ساعات/g,' hours ').replace(/ساعة|ساعه/g,' hour ')
+      .replace(/دقائق|دقيقة|دقيقه/g,' minutes ').replace(/ثواني|ثانية|ثانيه/g,' seconds ').replace(/أسبوعين|اسبوعين/g,' 2 weeks ').replace(/أسابيع|اسابيع|أسبوع|اسبوع/g,' week ').replace(/شهور|أشهر|اشهر/g,' months ').replace(/شهر/g,' month ').replace(/سنوات|سنة|سنه/g,' year ') // v5.179 غرام/لتر/أيام scored 0
       .replace(/ملم/g, ' mm ').replace(/سم/g, ' cm ').replace(/([\d\u0660-\u0669\u06F0-\u06F9])\s*مل(?![\u0600-\u06FF])/g, '$1 ml ') // Arabic digit too
       .replace(/درج[ةه](?:\s+مئوي[ةه])?|مئوي[ةه]/g, ' ') // v5.178 '٣٧ درجة' vs 37°C
       .replace(/\bpercent\b/gi, '%').replace(/بالمئ[ةه]|بالمية|في\s+المئ[ةه]/g, '%')
       .replace(/(^|\s)(\d+)\/(\d+)(?=\s|$)/g, function (m, sp, a, b) {
         return +b > 0 && +b <= 20 ? sp + String(Math.round(a / b * 10000) / 10000) : m; }); // 120/80 BP untouched
+    var BARE = { hour: '1 hour', day: '1 day', week: '1 week', month: '1 month', year: '1 year', minutes: '1 minute' }; if (Object.prototype.hasOwnProperty.call(BARE, raw.trim())) raw = BARE[raw.trim()]; // v5.179 ساعة vs 1 hour
     var out = normText(raw
       .replace(/([a-zA-Z])([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g, function (m, ch, s2) { return ch + s2.split('').map(function (c) { return sup[c]; }).join(''); })
       .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g, function (m) { return '^' + m.split('').map(function (c) { return sup[c]; }).join(''); })
@@ -471,13 +478,23 @@
       if (/^وال/.test(t) && t.length > 4 && !AL_KEEP[t.slice(1)]) return t.slice(3);
       if (/^ال/.test(t) && t.length > 3 && !AL_KEEP[t]) return t.slice(2);
       return t;
-    }).map(function (t) { // v5.178: type II/stage III, 1st/first, increased/increase scored 0
+    }).map(function (t) { // v5.179: oedema/الأول/خمسة/37.0 scored 0
+      t = t.replace(/^(\d+)\.0+$/, '$1');
       return { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9', xi: '11', xii: '12',
-        '1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth', '5th': 'fifth',
+        '1st': '1', '2nd': '2', '3rd': '3', '4th': '4', '5th': '5', '6th': '6', '7th': '7', '8th': '8', '9th': '9', '10th': '10',
+        first: '1', second: '2', third: '3', fourth: '4', fifth: '5', sixth: '6', seventh: '7', eighth: '8', ninth: '9', tenth: '10',
+        one: '1', two: '2', three: '3', four: '4', five: '5', six: '6', seven: '7', eight: '8', nine: '9', ten: '10', half: '0.5', quarter: '0.25',
+        'واحد': '1', 'اثنان': '2', 'اثنين': '2', 'ثلاثه': '3', 'اربعه': '4', 'خمسه': '5', 'سته': '6', 'سبعه': '7', 'ثمانيه': '8', 'تسعه': '9', 'عشره': '10',
+        'اول': '1', 'ثاني': '2', 'ثالث': '3', 'رابع': '4', 'خامس': '5', 'سادس': '6', 'سابع': '7', 'ثامن': '8', 'تاسع': '9', 'عاشر': '10', 'نصف': '0.5', 'ربع': '0.25',
+        oedema: 'edema', haemoglobin: 'hemoglobin', tumour: 'tumor', centre: 'center', fibre: 'fiber', anaemia: 'anemia',
+        leucocyte: 'leukocyte', oestrogen: 'estrogen', diarrhoea: 'diarrhea', paediatric: 'pediatric', gynaecology: 'gynecology',
+        orthopaedic: 'orthopedic', foetus: 'fetus', leukaemia: 'leukemia', oesophagus: 'esophagus', aetiology: 'etiology',
+        litre: 'liter', behaviour: 'behavior', organise: 'organize', utilise: 'utilize', oedematous: 'edematous', haemorrhage: 'hemorrhage',
+        hours: 'hour', minutes: 'minute', seconds: 'second', days: 'day', weeks: 'week', months: 'month', years: 'year',
         increased: 'increase', increasing: 'increase', decreased: 'decrease', decreasing: 'decrease' }[t] || t;
     }).join(' ');
     // v5.177: whole-answer صح/نعم vs accepted true/yes scored 0.
-    var syn = { 'صح': 'true', 'صحيح': 'true', 'صواب': 'true', 'خطا': 'false', 'خاطي': 'false', 'غلط': 'false', 'نعم': 'yes', 'لا': 'no', yeah: 'yes', yup: 'yes', nope: 'no' }; // v5.178 غلط/yeah/nope
+    var syn = { 'صح': 'true', 'صحيح': 'true', 'صواب': 'true', 'خطا': 'false', 'خاطي': 'false', 'غلط': 'false', 'نعم': 'yes', 'لا': 'no', yeah: 'yes', yup: 'yes', nope: 'no', 'ايوه': 'yes', 'ايوة': 'yes' }; // v5.179 أيوه // v5.178 غلط/yeah/nope
     return syn[out] || out;
   }
   function gradeOne(q, answer) {
@@ -802,7 +819,7 @@
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
     'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي',
     // v5.176: قلوب/عيون/أسنان… matched nothing exact (5/18 fuzzy only).
-    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي' }; // v5.178
+    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'فحوصات': 'فحص', 'تحاليل': 'تحليل', 'فطريات': 'فطر', 'كسور': 'كسر', 'جروح': 'جرح', 'حروق': 'حرق', 'بكتيريا': 'بكتيري', 'اورام': 'ورم', 'مناعه': 'مناعي', 'التهابات': 'التهاب', 'تهابات': 'التهاب', 'الياف': 'ليفه', 'ياف': 'ليف', 'اجهزه': 'جهاز', 'مراحل': 'مرحله', 'مخاطر': 'خطر', 'عوامل': 'عامل', 'اسيله': 'سوال', 'مراجع': 'مرجع', 'مصادر': 'مصدر', 'رسومات': 'رسم', 'جداول': 'جدول', 'لقاحات': 'لقاح', 'بطينات': 'بطين', 'فقرات': 'فقره', 'انواع': 'نوع', 'اشكال': 'شكل', 'اسباب': 'سبب' }; // v5.179 التهابات/ألياف/مراحل
   var BP_SING = {}; Object.keys(BROKEN_PLURAL).forEach(function (k) { BP_SING[BROKEN_PLURAL[k]] = 1; });
   function stemSearchTok(t) {
     if (/^[\u0600-\u06FF]+$/.test(t)) {

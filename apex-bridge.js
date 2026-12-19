@@ -43,8 +43,8 @@
       // v5.177: &deg;/&plusmn;/&micro;/&alpha;/&mdash; stayed encoded.
       .replace(/&(Delta|Omega|Sigma|Theta|Lambda|Pi|Alpha|Beta|Gamma);/g, // v5.178 &Delta; decoded δ (case lost by /gi)
         function (m, n) { return { Delta: 'Δ', Omega: 'Ω', Sigma: 'Σ', Theta: 'Θ', Lambda: 'Λ', Pi: 'Π', Alpha: 'Α', Beta: 'Β', Gamma: 'Γ' }[n] || m; })
-      .replace(/&(deg|plusmn|micro|alpha|beta|gamma|delta|theta|lambda|pi|sigma|omega|copy|hellip|mdash|ndash|times|divide|le|ge|ne|approx|infin|middot|bull|rsquo|lsquo|ldquo|rdquo|rarr|larr|uarr|darr|sup2|sup3|frac12|frac14|frac34|reg|trade|sect|para|dagger|permil|prime|sum|radic|prop|part|int|asymp|equiv|isin|notin|and|or|not|cap|cup|sub|sup|empty|nabla|exist|forall);/gi, // v5.178 rsquo/rarr/sup2/sigma… stayed encoded
-        function (m, n) { return { deg: '°', plusmn: '±', micro: 'µ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', theta: 'θ', lambda: 'λ', pi: 'π', sigma: 'σ', omega: 'ω', copy: '©', hellip: '…', mdash: '—', ndash: '–', times: '×', divide: '÷', le: '≤', ge: '≥', ne: '≠', approx: '≈', infin: '∞', middot: '·', bull: '•', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', rarr: '→', larr: '←', uarr: '↑', darr: '↓', sup2: '²', sup3: '³', frac12: '½', frac14: '¼', frac34: '¾', reg: '®', trade: '™', sect: '§', para: '¶', dagger: '†', permil: '‰', prime: '′', sum: '∑', radic: '√', prop: '∝', part: '∂', int: '∫', asymp: '≈', equiv: '≡', isin: '∈', notin: '∉', and: '∧', or: '∨', not: '¬', cap: '∩', cup: '∪', sub: '⊂', sup: '⊃', empty: '∅', nabla: '∇', exist: '∃', forall: '∀' }[n.toLowerCase()] || m; })
+      .replace(/&(mu|eacute|egrave|agrave|acirc|ecirc|icirc|ocirc|ucirc|auml|ouml|uuml|ccedil|ntilde|szlig|oslash|aring|aelig|oelig|deg|plusmn|micro|alpha|beta|gamma|delta|theta|lambda|pi|sigma|omega|copy|hellip|mdash|ndash|times|divide|le|ge|ne|approx|infin|middot|bull|rsquo|lsquo|ldquo|rdquo|rarr|larr|uarr|darr|sup2|sup3|frac12|frac14|frac34|reg|trade|sect|para|dagger|permil|prime|sum|radic|prop|part|int|asymp|equiv|isin|notin|and|or|not|cap|cup|sub|sup|empty|nabla|exist|forall);/gi, // v5.178 rsquo/rarr/sup2/sigma… stayed encoded
+        function (m, n) { return { mu: 'µ', eacute: 'é', egrave: 'è', agrave: 'à', acirc: 'â', ecirc: 'ê', icirc: 'î', ocirc: 'ô', ucirc: 'û', auml: 'ä', ouml: 'ö', uuml: 'ü', ccedil: 'ç', ntilde: 'ñ', szlig: 'ß', oslash: 'ø', aring: 'å', aelig: 'æ', oelig: 'œ', deg: '°', plusmn: '±', micro: 'µ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', theta: 'θ', lambda: 'λ', pi: 'π', sigma: 'σ', omega: 'ω', copy: '©', hellip: '…', mdash: '—', ndash: '–', times: '×', divide: '÷', le: '≤', ge: '≥', ne: '≠', approx: '≈', infin: '∞', middot: '·', bull: '•', rsquo: '’', lsquo: '‘', ldquo: '“', rdquo: '”', rarr: '→', larr: '←', uarr: '↑', darr: '↓', sup2: '²', sup3: '³', frac12: '½', frac14: '¼', frac34: '¾', reg: '®', trade: '™', sect: '§', para: '¶', dagger: '†', permil: '‰', prime: '′', sum: '∑', radic: '√', prop: '∝', part: '∂', int: '∫', asymp: '≈', equiv: '≡', isin: '∈', notin: '∉', and: '∧', or: '∨', not: '¬', cap: '∩', cup: '∪', sub: '⊂', sup: '⊃', empty: '∅', nabla: '∇', exist: '∃', forall: '∀' }[n.toLowerCase()] || m; })
       .replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'")
       .replace(/&#x([0-9a-fA-F]+);/g, function (m, d) { var c = parseInt(d, 16); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
       .replace(/&#(\d+);/g, function (m, d) { var c = Number(d); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
@@ -338,7 +338,7 @@
     // v5.175: a 50KB text upload showed '0MB' — indistinguishable from
     // empty in the estimate Fariss approves. Small sizes show KB/B.
     if (bytes > 0 && bytes < 1024) return Math.round(bytes) + 'B';
-    if (bytes > 0 && bytes < 100 * 1024) return Math.round(bytes / 1024) + 'KB';
+    if (bytes > 0 && bytes < 100 * 1024) { var kb = bytes / 1024; return (kb >= 10 ? Math.round(kb) : Math.round(kb * 10) / 10) + 'KB'; } // v5.179 1500B showed 1KB
     if (bytes >= 1024 * 1024 * 1024) { var gb = bytes / (1024 * 1024 * 1024); // v5.176: 1GB showed '1024MB'
       return (gb >= 10 ? Math.round(gb) : Math.round(gb * 10) / 10) + 'GB'; }
     var mb = bytes / (1024 * 1024);
@@ -684,7 +684,7 @@
     // final Gemini output (studio placeholder set, same rule here).
     // v5.176: Arabic '[اسم العضو]', '<name>' and '___' passed as final.
     // v5.177: {name}/__name__/[الاسم هنا]/(اسم الطالب)/%s passed as final.
-    if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+name[^\]]*|name\s+here|placeholder|date|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD)\b\s*[:\-]|lorem\s+ipsum/i.test(t)) // v5.178 [your name]/[الاسم]/{0}/%1$s passed
+    if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD)\b\s*[:\-]|lorem\s+ipsum/i.test(t)) // v5.178 [your name]/[الاسم]/{0}/%1$s passed
       return { ok: false, reason: 'رد جيمني يحتوي إحالة وهمية (placeholder) — رُفض' };
     return { ok: true, text: stripHtml(t) }; /* plain-text explanations only: tags never survive */
   }
@@ -705,7 +705,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.178',
+    version: '5.179',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3536,7 +3536,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.178', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.179', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

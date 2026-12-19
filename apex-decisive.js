@@ -1,14 +1,13 @@
-/* APEX 27 v5.178 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
+/* APEX 27 v5.179 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
-  var VERSION = '5.178';
+  var VERSION = '5.179';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
   function str(v) { return v == null ? '' : String(v); }
   function trim(v) { return str(v).trim(); }
   function clamp(n, a, b) { n = Number(n); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : a; }
-  // v5.169: imported due/buriedUntil as ISO strings made Number() NaN —
   // due cards vanished from today/backlog and buried cards resurfaced.
   // Missing due keeps the legacy 0 (due now); junk stays NaN (not due).
   function timeMs(v) {
@@ -21,10 +20,12 @@
   function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
   function citeLabel(c) { if (!c) return ''; var l = trim(c.label || c.title || c.sourceTitle || c.sourceId); if (l) return l; // v5.178 sourceTitle ignored
     var loc = isObj(c.locator) ? c.locator : c; // v5.177: locator-only citation labelled ''
-    if (loc.page > 0) return 'صفحة ' + Math.round(loc.page); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide);
+    if (loc.page > 0) return 'صفحة ' + Math.round(loc.page) + (loc.pageEnd > loc.page ? '–' + Math.round(loc.pageEnd) : ''); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide); // v5.179 page range
+    if (loc.figure > 0) return 'شكل ' + Math.round(loc.figure); if (loc.table > 0) return 'جدول ' + Math.round(loc.table); // v5.179 figure/table ''
+    if (loc.paragraph > 0) return 'فقرة ' + Math.round(loc.paragraph); if (loc.line > 0) return 'سطر ' + Math.round(loc.line); // v5.179 paragraph/line ''
     if (loc.chapter > 0) return 'فصل ' + Math.round(loc.chapter); if (trim(loc.section)) return 'قسم ' + trim(loc.section); // v5.178 chapter/section labelled ''
     var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time); // v5.178 timestamp/time ignored
-    return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) : ''; }
+    return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) + (loc.endSec > sec ? '–' + formatTimestamp(loc.endSec) : '') : ''; } // v5.179 time range
   /* Clickable citations (v5.162): resolve a citation to a safe in-app
    * route only. Explicit route wins; else docId (+page) opens the
    * library document at that page; a studio citation's sourceId counts
@@ -108,7 +109,6 @@
   function completeSessionItem(session, itemId, progress) {
     var next = isObj(progress) ? JSON.parse(JSON.stringify(progress)) : {};
     next.done = isObj(next.done) ? next.done : {};
-    // v5.169: itemId '__proto__' set the prototype and completion was lost.
     Object.defineProperty(next.done, itemId, { value: true, enumerable: true, writable: true, configurable: true });
     next.updatedAt = Date.now();
     next.sessionId = session && session.id; return next;
@@ -150,7 +150,6 @@
     }).filter(Boolean).sort(function (a, b) {
       return (b.provenWeak - a.provenWeak) || b.misses - a.misses || b.lastTs - a.lastTs;
     });
-    // v5.169: limit:0 was falsy and skipped slicing, returning the full
     // weakness list the caller explicitly capped away.
     // v5.172: limit:true sliced to 1; only a real number/numeric string caps.
     if ((typeof opts.limit === 'number' || (typeof opts.limit === 'string' && opts.limit.trim() !== '')) && isFinite(Number(opts.limit))) items = items.slice(0, Math.max(0, Number(opts.limit)));
@@ -188,7 +187,8 @@
     // v5.178: تشتت/حساب غلط/ضغط الوقت/تشابه all blamed knowledge.
     'تشتت': 'rush', 'ما ركزت': 'rush', 'حساب غلط': 'rush', 'خطأ حسابي': 'rush', 'تحويل وحدات': 'rush',
     'ضغط الوقت': 'rush', 'توتر': 'rush', 'قلق': 'rush', 'تشابه': 'understanding', 'أسماء متشابهة': 'understanding',
-    'معلومة ناقصة': 'knowledge', 'قلة مذاكرة': 'knowledge', 'ما ذاكرت': 'knowledge' };
+    'معلومة ناقصة': 'knowledge', 'قلة مذاكرة': 'knowledge', 'ما ذاكرت': 'knowledge',
+    'فهمت غلط': 'understanding', confused: 'understanding', misunderstood: 'understanding', 'سرعة': 'rush', 'عجلة': 'rush', 'عدم تركيز': 'rush' }; // v5.179 confused blamed knowledge
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -208,12 +208,11 @@
     var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid', 'متأكد': 'high', 'متاكد': 'high', 'أكيد': 'high', 'اكيد': 'high',
       'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
       'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low',
-      'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid' }[g2]; // v5.178 ثقة عالية read mid
+      'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid', sure: 'high', certain: 'high', unsure: 'low', uncertain: 'low' }[g2]; // v5.179 sure/unsure mid // v5.178 ثقة عالية read mid
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
       return { value: CONFIDENCE_GRADES[k].value, grade: k };
-    // v5.165: NaN confidence defaulted to 0/low; missing means mid (60).
     // v5.171: true/''/[90] coerced to 1/0/90 and Arabic «٩٠» read as missing;
     // only a number or numeric (digit-folded) string counts, else mid.
     var cv = input.confidence;
@@ -237,7 +236,6 @@
     input = isObj(input) ? input : {};
     var cause = normalizeCause(input.cause);
     var conf = normalizeConfidence(input);
-    // v5.168: id hashed only refId|at|cause|confidence — two different
     // questions with no refId in the same ms collided and one error record
     // overwrote the other. Title/questionId now part of the identity.
     return { id: 'err-' + hash([input.refId, input.questionId || '', trim(input.title), input.at || '', cause, conf.value].join('|')), refId: trim(input.refId),
@@ -268,7 +266,6 @@
   }
   function correctAnswerText(q) {
     q = isObj(q) ? q : {};
-    // v5.169: correct:'false' (imported string) displayed «صح» — the exact
     // opposite answer in the error notebook; correct:true picked option 1.
     var ci = typeof q.correct === 'number' && Number.isInteger(q.correct) ? q.correct
       : (typeof q.correct === 'string' && /^-?\d+$/.test(q.correct.trim()) ? Number(q.correct)
@@ -308,7 +305,6 @@
       ((question.page != null ? question.page : error.page) != null ? ' · صفحة ' + (question.page != null ? question.page : error.page) : ''));
     var back = correctAnswerText(question);
     if (trim(question.explanation)) back += (back ? '\n' : '') + trim(question.explanation);
-    // v5.168: id-less errors all hashed '' -> same guid/noteId, so the second
     // error card was deduped away. Fall back to question/title text.
     var key = hash(error.id || error.refId || question.id ||
       (plain(question.text) + '|' + trim(error.title) + '|' + back));
@@ -335,7 +331,6 @@
   }
   function calibration(errors) {
     var rows = arr(errors).filter(isObj);
-    // v5.168/v5.170: clamp finite confidence to 0..100; missing/bool/''
     // stays unbucketed (no invented evidence).
     var confOf = function (e) {
       var v = e.confidence;
@@ -351,7 +346,6 @@
     // with confidence 'banana' claimed an estimate with every bucket empty.
     var evidenced = buckets.reduce(function (s, b) { return s + b.n; }, 0);
     return { n: evidenced, buckets: buckets,
-      // v5.165: derive from confidence+correct too; rows without a
       // stored priority previously counted as zero high-confidence errors.
       highConfidenceErrors: rows.filter(function (e) {
         var c = confOf(e);
@@ -469,7 +463,6 @@
   function checkMechanismOrder(lab, orderedIds) {
     var expected = arr(lab && lab.steps).map(function (s) { return s.id; });
     var got = arr(orderedIds);
-    // v5.168: an empty lab auto-passed (correct:true, score 0/0).
     return { correct: expected.length > 0 && expected.length === got.length && expected.every(function (id, i) { return id === got[i]; }),
       score: expected.length ? got.filter(function (id, i) { return id === expected[i]; }).length + '/' + expected.length : '0/0' };
   }
@@ -530,7 +523,6 @@
     var items = arr(catalog).filter(isObj).map(function (x) {
       var s = isObj(state) && Object.prototype.hasOwnProperty.call(state, x.id) && isObj(state[x.id]) ? state[x.id] : {};
       return { id: x.id, labelAr: x.labelAr, labelEn: x.labelEn, source: 'BodyParts3D', attribution: 'BodyParts3D © DBCLS · CC BY 4.0',
-        // v5.169: junk due/interval/reps became NaN, sorted first and
         // rendered as NaN; normalise to finite non-negative (due: ISO ok).
         nameHiddenUntilReveal: true, due: isFinite(timeMs(s.due)) ? timeMs(s.due) : 0,
         intervalDays: Math.max(0, Number(s.intervalDays) || 0), reps: Math.max(0, Number(s.reps) || 0) };
@@ -539,7 +531,6 @@
   }
   function gradeSpotter(state, id, grade, now) {
     var next = isObj(state) ? JSON.parse(JSON.stringify(state)) : {};
-    // v5.168: an unknown grade ('banana') silently graded as 'good' and
     // advanced the interval; refuse to move state on junk input.
     if (['again', 'hard', 'good', 'easy'].indexOf(grade) < 0) return next;
     var own = Object.prototype.hasOwnProperty.call(next, id);
@@ -553,7 +544,6 @@
     cur.due = (now != null && now !== '' && isFinite(timeMs(now)) ? timeMs(now) : Date.now()) + cur.intervalDays * 86400000;
     var prevReps = Number(cur.reps);
     cur.reps = (isFinite(prevReps) && prevReps > 0 ? Math.floor(prevReps) : 0) + 1; cur.lastGrade = grade;
-    // v5.168: id '__proto__' assigned the prototype and vanished from keys
     // (spotter progress silently lost); define it as plain data.
     Object.defineProperty(next, id, { value: cur, enumerable: true, writable: true, configurable: true });
     return next;
@@ -788,7 +778,6 @@
       staysToday: Math.min(cap, overdue.length),
       note: 'تأجيل موزّع للمتأخرات فقط؛ لا حذف ولا مساس بالجديد/الموقوف/المدفون، وقابل للتراجع.' };
   }
-  // v5.169: byId as a plain object made cards id'd 'toString'/'constructor'
   // match inherited members and wiped their due to undefined even with no
   // update; an update missing toDue/fromDue did the same. Exact-id Map +
   // finite-due check: no valid target, card untouched.
@@ -831,7 +820,6 @@
       var cx = num(r.x1 != null ? r.x1 : r.x), cy = num(r.y1 != null ? r.y1 : r.y);
       r = Object.assign({}, r, { x: cx, y: cy, w: num(r.x2) - cx, h: num(r.y2) - cy }); }
     var x = clamp(num(r.x), 0, 1), y = clamp(num(r.y), 0, 1);
-    // v5.166: clamping w/h to [0,1] first made the flip below dead code —
     // an inverted rect (drag right-to-left, imported occlusion) collapsed
     // to a 0.02 sliver at the wrong edge instead of flipping.
     var w = clamp(num(r.w), -1, 1), h = clamp(num(r.h), -1, 1);
@@ -1083,7 +1071,6 @@
     return (h ? h + ':' : '') + mm + ':' + ss;
   }
   function parseTimestamp(text) {
-    // v5.167: Arabic-Indic/Persian digit timestamps («٠٠:٣٠») were
     // rejected, so an Arabic transcript imported as all-errors.
     var folded = trim(text).replace(/^\[\s*(.*?)\s*\]$|^\((.*?)\)$/, '$1$2') // v5.177: [02:03]/(2:03) rejected
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
@@ -1110,7 +1097,6 @@
       var m = /^[\[(]?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})(?:\.(\d{1,3}))?[\])]?\s*[-–:]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
       var sec = parseTimestamp(m[1]) + (m[2] ? Number('0.' + m[2]) : 0);
-      // v5.168: decreasing timestamps imported as valid:true (retimeTranscript
       // flags the same order as a problem) — seek/citation order broke.
       if (segments.length && sec < segments[segments.length - 1].startSec)
         errors.push({ line: i + 1, text: ln.slice(0, 80), reason: 'out-of-order' });
@@ -1126,7 +1112,6 @@
       s = isObj(s) ? s : {};
       var hasEdit = edits[i] != null && trim(edits[i]) !== '';
       var v = hasEdit ? parseTimestamp(edits[i]) : null;
-      // v5.169: a junk edit ('banana') was silently ignored with valid:true,
       // so Fariss believed the retime applied. Flag it, keep the original.
       if (hasEdit && v == null) problems.push({ index: i, reason: 'طابع غير صالح: ' + trim(edits[i]).slice(0, 40) });
       var orig = typeof s.startSec === 'number' && isFinite(s.startSec) ? Math.max(0, s.startSec) : 0;
@@ -1813,7 +1798,6 @@
       var p = navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false);
       p.then(function (persisted) { draw({ persisted: persisted, usage: e.usage, quota: e.quota }); });
     }).catch(function () {});
-    // v5.163 offline readiness: measured cache state, honest unknowns.
     var offBox = el('div'); c.append(offBox);
     (function () {
       function has(url) {
