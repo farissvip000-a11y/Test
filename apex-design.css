@@ -649,3 +649,9 @@ input,select,textarea{border-radius:12px}
 .apex-occ-wrap img{max-width:100%;height:auto;display:block;border-radius:14px}
 .apex-occ-svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .apex-occ-wrap img[hidden]{display:none}
+
+/* v5.163 a11y/RTL: skip link + search highlight */
+.skip-link{position:absolute;inset-inline-start:12px;top:-60px;z-index:1000;background:var(--accent,#2563eb);color:#fff;padding:10px 16px;border-radius:0 0 10px 10px;transition:top .15s}
+.skip-link:focus{top:0}
+mark{background:color-mix(in srgb,var(--accent,#f59e0b) 38%,transparent);color:inherit;border-radius:3px;padding:0 2px}
+.search-snippet{margin-top:6px;line-height:1.7;overflow-wrap:anywhere}

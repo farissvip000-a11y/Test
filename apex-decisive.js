@@ -1,4 +1,5 @@
-/* APEX 27 v5.162 — decisive deepening of existing units.
+/* APEX 27 v5.163 — decisive deepening of existing units.
+ * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
  * v5.160: offline no-AI quiz from cards + exam errors.
@@ -15,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.162';
+  var VERSION = '5.163';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -1492,12 +1493,72 @@
       var p = navigator.storage.persisted ? navigator.storage.persisted() : Promise.resolve(false);
       p.then(function (persisted) { draw({ persisted: persisted, usage: e.usage, quota: e.quota }); });
     }).catch(function () {});
+    // v5.163 offline readiness: measured cache state, honest unknowns.
+    var offBox = el('div'); c.append(offBox);
+    (function () {
+      function has(url) {
+        if (!window.caches || !caches.match) return Promise.resolve(null);
+        return caches.match(url, { ignoreSearch: true }).then(function (r) { return !!r; }).catch(function () { return null; });
+      }
+      Promise.all([has('./index.html'), has('./pdfjs-src.js'), has('./apex-quality.js'), has('./apex-studio.js')])
+        .then(function (hits) {
+          var persistedP = navigator.storage && navigator.storage.persisted
+            ? navigator.storage.persisted().catch(function () { return null; }) : Promise.resolve(null);
+          return persistedP.then(function (persisted) {
+            var r = offlineReadiness({ shellCached: hits[0], pdfCached: hits[1], qualityCached: hits[2],
+              studioCached: hits[3], persisted: persisted,
+              swActive: !!(navigator.serviceWorker && navigator.serviceWorker.controller),
+              online: navigator.onLine });
+            offBox.textContent = '';
+            line(offBox, 'جاهزية الأوفلاين: ' + r.ready + '/' + r.total + ' (' + r.score + '%)' +
+              (r.online ? ' · متصل الآن' : ' · غير متصل الآن'));
+            r.items.forEach(function (it) {
+              line(offBox, (it.state === 'ready' ? '✓ ' : (it.state === 'missing' ? '○ ' : '? ')) +
+                it.labelAr + (it.detail ? ' — ' + it.detail : ''), 'small muted');
+            });
+          });
+        }).catch(function () { line(offBox, 'تعذّر قياس جاهزية الأوفلاين على هذا الجهاز.', 'small muted'); });
+    })();
     c.append(btn('اطلب التخزين الدائم', function () {
       if (!navigator.storage || !navigator.storage.persist) { line(c, 'المتصفح لا يدعم طلب التخزين الدائم.', 'small muted'); return; }
       navigator.storage.persist().then(function (ok) { line(c, ok ? 'وافق المتصفح على التخزين الدائم.' : 'رفض المتصفح أو لم يضمن الديمومة؛ النسخ الاحتياطي ضروري.', 'small muted'); });
     }, 'ghost'), btn('سجّل أنني صدّرت الآن', function () { state.lastExportAt = Date.now(); save(); draw({}); }, 'ghost'));
     host.append(c);
   }
+  /* Offline readiness checklist (v5.163): one honest view of what works
+   * with no connection. Input is measured state only (cache hits, counts);
+   * unknown stays 'unknown', never claimed ready. Pure + testable. */
+  function offlineReadiness(input) {
+    input = isObj(input) ? input : {};
+    function item(id, ar, en, state, detail) {
+      return { id: id, labelAr: ar, labelEn: en,
+        state: state === true ? 'ready' : (state === false ? 'missing' : 'unknown'),
+        detail: detail || '' };
+    }
+    var lec = isObj(input.lectures) ? input.lectures : {};
+    var ana = isObj(input.anatomy) ? input.anatomy : {};
+    var items = [
+      item('shell', 'هيكل التطبيق (index + الوحدات الأساسية)', 'App shell', input.shellCached),
+      item('pdf', 'قارئ PDF (pdfjs)', 'PDF reader (pdfjs)', input.pdfCached,
+        input.pdfCached === false ? 'يُحمَّل عند أول فتح PDF باتصال' : ''),
+      item('quality', 'البحث والبطاقات (apex-quality)', 'Search & cards module', input.qualityCached),
+      item('studio', 'استوديو الشرائح (apex-studio)', 'Slide studio module', input.studioCached),
+      item('anatomy', 'أنظمة التشريح BodyParts3D المحمّلة', 'Downloaded BodyParts3D systems',
+        typeof ana.downloaded === 'number' ? ana.downloaded > 0 : null,
+        typeof ana.downloaded === 'number' ? ana.downloaded + (typeof ana.total === 'number' ? '/' + ana.total : '') : ''),
+      item('lectures', 'المحاضرات الصوتية الجاهزة أوفلاين', 'Offline-ready audio lectures',
+        typeof lec.ready === 'number' && typeof lec.total === 'number' && lec.total > 0 ? lec.ready === lec.total : null,
+        typeof lec.ready === 'number' ? lec.ready + '/' + (lec.total || 0) : ''),
+      item('persisted', 'تخزين دائم (لا يحذفه المتصفح)', 'Persistent storage', input.persisted),
+      item('sw', 'عامل الخدمة (Service Worker) نشط', 'Service worker active', input.swActive)
+    ];
+    var ready = items.filter(function (i) { return i.state === 'ready'; }).length;
+    var missing = items.filter(function (i) { return i.state === 'missing'; }).map(function (i) { return i.id; });
+    return { items: items, ready: ready, total: items.length, missing: missing,
+      score: Math.round((ready / items.length) * 100),
+      online: input.online === true, allReady: missing.length === 0 && ready === items.length };
+  }
+
   function mount(kind, host, ctx) {
     if (!host || !document) return Promise.resolve(false);
     host.textContent = '';
@@ -1536,7 +1597,7 @@
     presenterSession: presenterSession, presenterMove: presenterMove,
     formatTimestamp: formatTimestamp, parseTimestamp: parseTimestamp,
     parseTranscript: parseTranscript, retimeTranscript: retimeTranscript,
-    citeLabel: citeLabel, citationTarget: citationTarget,
+    citeLabel: citeLabel, citationTarget: citationTarget, offlineReadiness: offlineReadiness,
     loadState: loadState, saveState: saveState, mount: mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (global) global.ApexDecisive = api;

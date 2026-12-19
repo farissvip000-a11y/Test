@@ -47,13 +47,13 @@ test('relief spreads overdue under cap, riskiest stay today, undo restores', () 
   assert.equal(cards[0].due, NOW - 2 * DAY, 'input untouched');
 });
 test('wiring: version, UI mount inside today, no AI/network in new code', () => {
-  assert.equal(D.VERSION, '5.162');
+  assert.equal(D.VERSION, '5.163');
   const src = readFileSync(new URL('../apex-decisive.js', import.meta.url), 'utf8');
   assert.match(src, /mountExamLoad\(host, data, state, save\)/);
   assert.match(src, /محاكي عبء الامتحان وتخفيف المتأخرات/);
   const slice = src.slice(src.indexOf('examLoadSimulator'), src.indexOf('trustAudit'));
   assert.doesNotMatch(slice, /fetch\(|XMLHttpRequest|gemini/i);
   const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(idx, /apex-decisive\.js\?v=5\.162/);
-  assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /apex-27-v5\.162/);
+  assert.match(idx, /apex-decisive\.js\?v=5\.163/);
+  assert.match(readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'), /apex-27-v5\.163/);
 });

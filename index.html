@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl" data-theme="light">
 <head>
-<script src="./pdfjs-src.js?v=5.154"></script>
-
 <meta charset="utf-8">
+<!-- v5.163: pdfjs-src.js (2.4MB) is lazy-loaded by pdfjs-loader on first
+     PDF open only; boot no longer downloads/parses it. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: data: https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -664,15 +664,16 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.162">
+<link rel="stylesheet" href="apex-design.css?v=5.163">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
   <div style="text-align:center"><img src="icon-192.png" width="96" height="96" alt=""><h2 style="color:#fff;margin:14px 0 4px">APEX 27</h2><div id="boot-msg" style="opacity:.7">Loading…</div></div>
 </div>
+<a class="skip-link" href="#main">تخطَّ إلى المحتوى · Skip to content</a>
 <div id="app">
   <aside id="sidebar" aria-label="Navigation"></aside>
-  <main id="main"><div id="offline-indicator" class="ds-state ds-state--offline ds-state--compact" role="status" aria-live="polite" hidden><span class="ds-state__icon" aria-hidden="true">◌</span><div><h2 class="ds-state__title">أنت غير متصل — Offline</h2><p class="ds-state__body">المكتبة والبطاقات والبحث المحلي تعمل؛ مزايا Gemini والإرسال تنتظر عودة الاتصال. · Local study works; Gemini and sending wait for connection.</p></div></div><div id="view"></div></main>
+  <main id="main" tabindex="-1"><div id="offline-indicator" class="ds-state ds-state--offline ds-state--compact" role="status" aria-live="polite" hidden><span class="ds-state__icon" aria-hidden="true">◌</span><div><h2 class="ds-state__title">أنت غير متصل — Offline</h2><p class="ds-state__body">المكتبة والبطاقات والبحث المحلي تعمل؛ مزايا Gemini والإرسال تنتظر عودة الاتصال. · Local study works; Gemini and sending wait for connection.</p></div></div><div id="view"></div></main>
   <nav id="bottomnav" aria-label="Navigation"></nav>
 </div>
 <div id="toasts" aria-live="polite"></div>
@@ -6050,7 +6051,13 @@ async function rootView(root, params) {
         ? h('div', { class: 'small muted mb', role: 'status' }, getLang() === 'ar' ? 'تشمل النتائج مطابقة تقريبية لأخطاء إملائية محتملة، مرتبة بالأهمية.' : 'Includes approximate matches for possible typos, ranked by relevance.') : null;
       out.append(h('h3', { class: 'mb', 'aria-live': 'polite' }, t('search_results', { n: hits.length })));
       if (fuzzyNote) out.append(fuzzyNote);
-      out.append(await docGrid(hits, subjects, view, null, rootDocMenu));
+      // v5.163: highlighted excerpt per hit (original text, Arabic-fold aware).
+      const snippets = {};
+      if (Q && Q.searchSnippet) for (const d of hits.slice(0, 60)) {
+        const sn = Q.searchSnippet(d.textCache || '', q);
+        if (sn.found) snippets[d.id] = sn.segments;
+      }
+      out.append(await docGrid(hits, subjects, view, null, rootDocMenu, snippets));
       if (!hits.length) out.append(emptyState(t('no_results'), 'empty-library'));
     } else if (tab === 'favorites') {
       const fav = docs.filter((d) => d.favorite);
@@ -6118,7 +6125,7 @@ async function rootView(root, params) {
 }
 
 // ---------- documents grid ----------
-async function docGrid(docs, subjects, view, onChange, menuFn) {
+async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
   const grid = h('div', { class: (view === 'grid' ? 'grid auto' : 'grid listview') });
   for (const d of docs) {
     const subj = subjects.find((s) => s.id === d.subjectId);
@@ -6128,7 +6135,9 @@ async function docGrid(docs, subjects, view, onChange, menuFn) {
       h('div', { class: 'body grow' }, h('div', { class: 'row' }, h('b', { class: 'ellipsis grow', style: { display: 'block' } }, d.name),
         menuFn ? h('button', { class: 'ds-overflow-btn', type: 'button', 'aria-label': t('more'), onclick: (e) => { e.stopPropagation(); menuFn(d); }, html: icon('more') }) : null),
         h('div', { class: 'small muted' }, `${d.kind.toUpperCase()} · ${fmtBytes(d.size || 0)}${subj ? ' · ' + subj.name : ''}${d.updated ? ' · ' + fmtDate(new Date(d.updated), getLang(), { dateStyle: 'medium' }) : ''}`),
-        d.progress ? h('div', { class: 'mt-s' }, progressBar(d.progress)) : null));
+        d.progress ? h('div', { class: 'mt-s' }, progressBar(d.progress)) : null,
+        snippets && snippets[d.id] ? h('p', { class: 'small muted search-snippet', dir: 'auto' },
+          snippets[d.id].map((seg) => seg.hit ? h('mark', null, seg.text) : seg.text)) : null));
     grid.append(tile);
   }
   return grid;
@@ -12504,7 +12513,7 @@ Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 const { h } = __r('js/services/utils.js');
 const { getLang } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
-const { pageHead } = __r('js/components/ui.js');
+const { pageHead, toast } = __r('js/components/ui.js');
 const L = (a, e) => (getLang() === 'ar' ? a : e);
 // Bridge for APEX SOCIAL challenges: lists exam packs from the local bank (read-only, no changes to exams).
 const _apexDb = __r('js/database/db.js');
@@ -12555,11 +12564,11 @@ function ensureSocial() {
     s.onload = () => res(); s.onerror = () => rej(new Error('load_failed'));
     document.head.appendChild(s);
   });
-  loadingScript = (window.APEX_SOCIAL_CONFIG ? Promise.resolve() : load('social-config.js')).then(() => load('social.js'));
+  loadingScript = (window.APEX_SOCIAL_CONFIG ? Promise.resolve() : load('social-config.js')).then(() => load('social.js')).catch((e) => { loadingScript = null; throw e; });
   return loadingScript;
 }
 function api() { return window.ApexSocial.api; }
-function openTab(tab) { ensureSocial().then(() => window.ApexSocial.openPanel(tab)).catch(() => {}); }
+function openTab(tab) { ensureSocial().then(() => window.ApexSocial.openPanel(tab)).catch(() => { try { toast(L('تعذّر تحميل وحدة التواصل — تحقق من الاتصال وحاول مجددًا', 'Could not load the social module — check connection and retry'), 'err'); } catch (e) { /* toast unavailable */ } }); }
 function redraw() { if (mount) { mount.textContent = ''; draw(mount); } }
 function go(v, tab) { view = v; if (tab) fTab = tab; redraw(); }
 function errBox() {
@@ -14486,14 +14495,14 @@ let _vtLoad = null;
 function loadVideotr() {
   if (_vtLoad) return _vtLoad;
   // External file is the maintained v5.150 module; the embedded copy is only an offline fallback.
-  _vtLoad = new Promise((res) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.154'; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); });
+  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.154'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
   return _vtLoad;
 }
 let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.162'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.163'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14507,7 +14516,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.162'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.163'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16324,7 +16333,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.154';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.163';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -17428,10 +17437,21 @@ __d['js/services/pdfjs-loader.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'loadPdfjs',{enumerable:true,get:()=>loadPdfjs});
 // Loads the bundled pdf.js (Apache-2.0) lazily and fully offline.
 // Normal build: from assets/vendor/pdfjs/. Single-file build: from base64 data embedded in the HTML (window.__PDFJS_SRC).
-let lib = null;
+let lib = null; let srcLoad = null;
+const ensurePdfjsSrc = () => {
+  if (window.__PDFJS_SRC) return Promise.resolve();
+  if (srcLoad) return srcLoad;
+  srcLoad = new Promise((res, rej) => { const sc = document.createElement('script');
+    sc.src = './pdfjs-src.js?v=5.163';
+    sc.onload = () => window.__PDFJS_SRC ? res() : rej(new Error('pdfjs source empty'));
+    sc.onerror = () => { srcLoad = null; rej(new Error('تعذّر تحميل قارئ PDF (pdfjs-src.js) — افتح PDF مرة باتصال ليُحفظ أوفلاين')); };
+    document.head.appendChild(sc); });
+  return srcLoad;
+};
 const fromB64 = (b64) => { const bin = atob(b64); const u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); return URL.createObjectURL(new Blob([u8], { type: 'text/javascript' })); };
 async function loadPdfjs() {
   if (lib) return lib;
+  await ensurePdfjsSrc();
   const S = window.__PDFJS_SRC;
   const libUrl = S ? fromB64(S.lib) : new URL('assets/vendor/pdfjs/pdf.min.js', document.baseURI).href;
   const workerUrl = S ? fromB64(S.worker) : new URL('assets/vendor/pdfjs/pdf.worker.min.js', document.baseURI).href;
@@ -18912,7 +18932,7 @@ async function render(root) {
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
     let allB = computeBounds();
     const fitDist = () => { const asp = Math.max(0.3, (cv.clientWidth || 360) / Math.max(1, cv.clientHeight || 420)); const t = Math.tan(0.4); const dh = (allB.h / 2 + 0.06) / t; const dw = (allB.w / 2 + 0.06) / (t * asp); const dd = Math.hypot(allB.w, allB.h, allB.d) / 2 / Math.sin(0.4) * 0.62; return Math.max(1.2, Math.min(7, Math.max(dh, dw, dd))); };
-    const search = h('input', { type: 'search', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث', 'Search') });
+    const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد', '3D anatomy model') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
     const labPool = []; for (let i = 0; i < 18; i++) { const d = h('div', { class: 'an-lab', hidden: true }); d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
@@ -18983,9 +19003,15 @@ async function render(root) {
       'aria-label': L('تباعد الأجزاء (وضع exploded)', 'Exploded view amount'),
       title: L('باعد الأجزاء عن المركز للدراسة؛ الأسماء تظهر بعد اللمس فقط', 'Spread parts from the centre to study; names still appear only after a tap'),
       oninput: (e) => { explode = Number(e.currentTarget.value) / 100; dirty = true; } });
+    let isolated = false;
+    const isolateBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false',
+      title: L('اعزل نظام هذا القسم: أخفِ طبقات الأنظمة الأخرى', 'Isolate this system: hide other system layers'),
+      onclick: (e) => { isolated = !isolated; e.currentTarget.setAttribute('aria-pressed', String(isolated));
+        parts.forEach((p) => { p.visible = isolated ? p.layer === curSys : true; });
+        drawList(); dirty = true; } }, L('عزل النظام', 'Isolate system'));
     const explodeCtl = h('label', { class: 'an-chip', style: { display: 'inline-flex', gap: '6px', alignItems: 'center' } },
       L('تباعد', 'Explode'), explodeSlider);
-    wrap.append(h('div', { class: 'an-bar' }, search, snapBtn, explodeCtl, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, snapBtn, isolateBtn, explodeCtl, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     // ----- GL -----
     const gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('experimental-webgl');
@@ -19181,7 +19207,8 @@ async function render(root) {
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
     function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = parts.filter((p) => !f || p.searchKey.includes(f));
-      if (f) listPanel.append(h('div', { class: 'an-row muted' }, rows.length + ' ' + L('نتيجة في هذا القسم', 'in this section')));
+      if (f) { const concepts = new Set(rows.map((p) => p.concept_ar || p.concept || p.fma).filter(Boolean)).size;
+        listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, rows.length + ' ' + L('جزءًا', 'parts') + ' · ' + concepts + ' ' + L('مفهومًا (FMA) في هذا القسم', 'concepts (FMA) in this section'))); }
       if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); rows.slice(0, 400).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, p.en)), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
       if (rows.length > 400) listPanel.append(h('div', { class: 'an-row muted' }, L(`و${rows.length - 400} نتيجة أخرى — ضيّق البحث`, `+${rows.length - 400} more — narrow the search`)));
       if (f) { // cross-system results: search covers every system, not just the loaded one
@@ -20651,7 +20678,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.162'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.163'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -24306,8 +24333,8 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.162" defer></script>
-<script src="apex-decisive.js?v=5.162" defer></script>
+<script src="apex-studio.js?v=5.163" defer></script>
+<script src="apex-decisive.js?v=5.163" defer></script>
 <script src="apex-zolai-transport.js?v=5.154" defer></script>
 <script src="apex-bridge.js?v=5.154" defer></script>
 </body>

@@ -1,11 +1,14 @@
-/* APEX 27 service worker (v5.162): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.162';  // bump this on every release; old apex-27-* caches are deleted on activate
+/* APEX 27 service worker (v5.163): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.163';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
-const CRITICAL = ['./', './index.html', './manifest.json', './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './apex-design.css', './pdfjs-src.js'];
+// v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
+// PDF open, so install/boot never wait for it; it stays in FILES below
+// (best-effort) so offline PDF still works after a normal install.
+const CRITICAL = ['./', './index.html', './manifest.json', './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './apex-design.css'];
 // Everything cached for offline use (critical shell + optional modules/assets).
 // Optional entries are best-effort: one missing illustration must not block install.
-const FILES = [...CRITICAL, './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './whiteboard.js', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg'];
+const FILES = [...CRITICAL, './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './whiteboard.js', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg'];
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);

@@ -1742,6 +1742,38 @@
     return { ok: issues.length === 0, contrastRatio: ratio, estFontPt: estFontPt, issues: issues };
   }
 
+  /* Deck variety audit (v5.163): template/visual diversity gate.
+   * Flags monotonous decks (one layout repeated, long same-layout runs),
+   * low visual coverage, and any anatomy image not from BodyParts3D
+   * (Fariss rule: no schematic/AI organs). Pure + deterministic. */
+  function deckVarietyAudit(slides) {
+    var list = arr(slides).filter(isObj);
+    var content = list.filter(function (s) { return s.kind === 'content' || (!s.kind && s.layout !== 'title' && s.layout !== 'summary'); });
+    var layouts = {}, run = 0, maxRun = 0, prev = null, visual = 0, badAnatomy = [];
+    content.forEach(function (s, i) {
+      var lay = trim(s.layout) || 'bullets';
+      layouts[lay] = (layouts[lay] || 0) + 1;
+      run = lay === prev ? run + 1 : 1; prev = lay;
+      if (run > maxRun) maxRun = run;
+      if (slideHasVisual(s)) visual++;
+      arr(s.images).forEach(function (img, j) {
+        if (isObj(img) && (img.kind === 'anatomy' || img.provider || img.assetId)) {
+          var v = validateAnatomyImage(img);
+          if (!v.valid) badAnatomy.push({ slide: i, image: j, codes: v.errors.map(function (e) { return e.code; }) });
+        }
+      });
+    });
+    var distinct = Object.keys(layouts).length;
+    var coverage = content.length ? Math.round((visual / content.length) * 100) / 100 : 1;
+    var issues = [];
+    if (content.length >= 6 && distinct <= 2) issues.push({ code: 'monotonous_layout', distinct: distinct, slides: content.length });
+    if (maxRun >= 4) issues.push({ code: 'layout_run', run: maxRun });
+    if (content.length >= 4 && coverage < 0.5) issues.push({ code: 'low_visual_coverage', coverage: coverage });
+    badAnatomy.forEach(function (b) { issues.push({ code: 'non_bp3d_anatomy_image', slide: b.slide, image: b.image, codes: b.codes }); });
+    return { ok: issues.length === 0, contentSlides: content.length, distinctLayouts: distinct,
+      layouts: layouts, maxLayoutRun: maxRun, visualCoverage: coverage, issues: issues };
+  }
+
   // Ordered content segments for one slide; each segment fits `avail` words
   // on its own (long text is pre-split at word boundaries, never cut) and
   // knows how to apply itself to a blank continuation chunk.
@@ -2174,7 +2206,7 @@
       var vtitle = cleanText(deck.title || (out[0] && out[0].title) || '', warnings, 'deck.title');
       return {
         title: vtitle, templateMode: mode, template: tpl, lang: lang,
-        slides: out, summary: { links: deckLinks, slideIndex: -1 },
+        slides: out, variety: deckVarietyAudit(out), summary: { links: deckLinks, slideIndex: -1 },
         warnings: warnings, errors: errors, valid: errors.length === 0
       };
     }
@@ -2191,12 +2223,23 @@
     summary.wordCount = countSlideWords(summary);
     summary.visualAudit = slideVisualAudit(summary);
     out.push(summary);
+    // v5.163 variety gate: layout diversity + visual coverage + BP3D-only.
+    var variety = deckVarietyAudit(out);
+    if (!verbatim) variety.issues.forEach(function (vi) {
+      warnings.push(issue(vi.code, lang === 'ar'
+        ? 'بوابة تنوع: ' + ({ monotonous_layout: 'قوالب رتيبة (' + vi.distinct + ' تخطيط فقط لـ' + vi.slides + ' شريحة) — نوّع التخطيطات',
+            layout_run: vi.run + ' شرائح متتالية بنفس التخطيط — اكسر الرتابة',
+            low_visual_coverage: 'تغطية بصرية منخفضة (' + Math.round(vi.coverage * 100) + '%) — أضف صور BodyParts3D/جداول/مقارنات',
+            non_bp3d_anatomy_image: 'صورة تشريح ليست من BodyParts3D — مرفوضة' }[vi.code] || vi.code)
+        : 'Variety gate: ' + vi.code));
+    });
 
     var title = cleanText(deck.title || (out[0] && out[0].title) || '', warnings, 'deck.title');
     return {
       title: title,
       templateMode: mode,
       template: tpl,
+      variety: variety,
       lang: lang,
       slides: out,
       summary: { links: summary.links, slideIndex: out.length - 1 },
@@ -2403,7 +2446,7 @@
     MAX_SLIDE_WORDS: MAX_SLIDE_WORDS,
     slideHasVisual: slideHasVisual,
     contrastRatio: contrastRatio,
-    slideVisualAudit: slideVisualAudit,
+    slideVisualAudit: slideVisualAudit, deckVarietyAudit: deckVarietyAudit,
     validateAnatomyImage: validateAnatomyImage,
     isAnatomyImage: isAnatomyImage,
     ANATOMY_ASSETS: ANATOMY_ASSETS,

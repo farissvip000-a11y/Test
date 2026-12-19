@@ -1951,6 +1951,44 @@
     });
   }
 
+  /* Concept search (v5.163): group matching BodyParts3D parts by their
+   * FMA concept (concept_ar/concept/fma), so searching «عضلة» shows
+   * concepts with part counts instead of a flat part flood. Pure:
+   * reads name/ar/en/concept fields only, invents nothing. */
+  function searchAnatomyConcepts(parts, query, limit) {
+    var q = String(query == null ? '' : query).trim().toLowerCase();
+    var lim = Math.max(1, Math.min(200, Math.round(Number(limit)) || 50));
+    if (!q || !Array.isArray(parts)) return [];
+    var groups = {};
+    parts.forEach(function (p) {
+      if (!p || typeof p !== 'object') return;
+      var hay = [p.ar, p.en, p.name, p.concept_ar, p.concept, p.fma, p.group]
+        .map(function (v) { return String(v == null ? '' : v).toLowerCase(); }).join(' ');
+      if (hay.indexOf(q) < 0) return;
+      var key = String(p.concept_ar || p.concept || p.fma || p.ar || p.en || p.name || '');
+      if (!key) return;
+      if (!groups[key]) groups[key] = { concept: key, conceptEn: p.concept || '', fma: p.fma || '',
+        count: 0, exact: false, sample: [] };
+      var g = groups[key]; g.count++;
+      if (String(p.concept_ar || '').toLowerCase() === q || String(p.concept || '').toLowerCase() === q) g.exact = true;
+      if (g.sample.length < 3 && (p.ar || p.en)) g.sample.push(p.ar || p.en);
+    });
+    return Object.keys(groups).map(function (k) { return groups[k]; })
+      .sort(function (a, b) { return (b.exact - a.exact) || (b.count - a.count) || a.concept.localeCompare(b.concept); })
+      .slice(0, lim);
+  }
+  /* System isolation (v5.163): which parts stay visible when isolating one
+   * system/layer. Pure plan (no mutation): caller applies visibility. */
+  function isolateSystemParts(parts, system) {
+    var list = Array.isArray(parts) ? parts : [];
+    var visible = [], hidden = 0;
+    list.forEach(function (p, i) {
+      if (p && (p.layer === system || p.cat === system)) visible.push(p.id != null ? p.id : i);
+      else hidden++;
+    });
+    return { system: system || null, visibleIds: visible, visibleCount: visible.length, hiddenCount: hidden };
+  }
+
   var ApexAnatomy = {
     VERSION: VERSION, SOURCE_NOTE: SOURCE_NOTE, SCENE_W: SCENE_W, SCENE_H: SCENE_H, TITLE_BAND: TITLE_BAND,
     TEMPLATES: TEMPLATES, getTemplate: getTemplate, listTemplates: listTemplates, templatePart: templatePart,
@@ -1961,7 +1999,8 @@
     sceneState: sceneState, stateFromSentences: stateFromSentences, renderScene: renderScene,
     validateLessonV2: validateLessonV2, normalizeLessonV2: normalizeLessonV2,
     REFERENCE_LESSONS: REFERENCE_LESSONS,
-    lessonSceneToBoard: lessonSceneToBoard, lessonToBoard: lessonToBoard, boardSource: boardSource, explodedOffsets: explodedOffsets
+    lessonSceneToBoard: lessonSceneToBoard, lessonToBoard: lessonToBoard, boardSource: boardSource, explodedOffsets: explodedOffsets,
+    searchAnatomyConcepts: searchAnatomyConcepts, isolateSystemParts: isolateSystemParts
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = ApexAnatomy;
   global.ApexAnatomy = ApexAnatomy;

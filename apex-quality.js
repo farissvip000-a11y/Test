@@ -614,6 +614,67 @@
     return out.slice(0, limit).map(function (r) { delete r._idx; return r; });
   }
 
+  /* Search snippet + highlight (v5.163): find query tokens in the ORIGINAL
+   * text despite Arabic folding (hamza/ta-marbuta/diacritics) by building a
+   * normalized copy with a per-character map back to original offsets.
+   * Returns {text, segments:[{text,hit}], found} — segments are plain text,
+   * never HTML, so callers render <mark> safely with text nodes. Bounded:
+   * scans at most maxChars (default 60k) of body text. */
+  function normalizeWithMap(text) {
+    var src = String(text == null ? '' : text), out = '', map = [];
+    for (var i = 0; i < src.length; i++) {
+      var ch = src[i], code = src.charCodeAt(i);
+      if ((code >= 0x064B && code <= 0x0652) || code === 0x0670 || code === 0x0640) continue;
+      if ('\u0622\u0623\u0625\u0671'.indexOf(ch) >= 0) ch = '\u0627';
+      else if (ch === '\u0649') ch = '\u064A';
+      else if (ch === '\u0629') ch = '\u0647';
+      else if (ch === '\u0624') ch = '\u0648';
+      else if (ch === '\u0626') ch = '\u064A';
+      else if (code >= 0x0660 && code <= 0x0669) ch = String(code - 0x0660);
+      else if (code >= 0x06F0 && code <= 0x06F9) ch = String(code - 0x06F0);
+      ch = ch.toLowerCase();
+      for (var k = 0; k < ch.length; k++) { out += ch[k]; map.push(i); }
+    }
+    return { text: out, map: map };
+  }
+  function searchSnippet(text, query, opts) {
+    opts = opts || {};
+    var src = String(text == null ? '' : text);
+    var maxChars = Math.max(1000, Math.min(200000, Math.round(Number(opts.maxChars)) || 60000));
+    var radius = Math.max(20, Math.min(300, Math.round(Number(opts.radius)) || 90));
+    var toks = searchTokens(query);
+    if (!src || !toks.length) return { text: '', segments: [], found: false };
+    var nm = normalizeWithMap(src.slice(0, maxChars));
+    var spans = [];
+    toks.forEach(function (tok) {
+      var from = 0, guard = 0;
+      while (guard++ < 50) {
+        var at = nm.text.indexOf(tok, from); if (at < 0) break;
+        spans.push([nm.map[at], nm.map[at + tok.length - 1] + 1]);
+        from = at + tok.length;
+      }
+    });
+    if (!spans.length) return { text: '', segments: [], found: false };
+    spans.sort(function (a, b) { return a[0] - b[0]; });
+    var start = Math.max(0, spans[0][0] - radius);
+    var end = Math.min(src.length, spans[0][1] + radius);
+    // Snap to word boundaries so the excerpt never cuts a word in half.
+    while (start > 0 && !/\s/.test(src[start - 1])) start--;
+    while (end < src.length && !/\s/.test(src[end])) end++;
+    var inside = spans.filter(function (sp) { return sp[0] >= start && sp[1] <= end; });
+    var segments = [], pos = start;
+    if (start > 0) segments.push({ text: '… ', hit: false });
+    inside.forEach(function (sp) {
+      if (sp[0] < pos) return; // overlapping token spans: first wins
+      if (sp[0] > pos) segments.push({ text: src.slice(pos, sp[0]), hit: false });
+      segments.push({ text: src.slice(sp[0], sp[1]), hit: true });
+      pos = sp[1];
+    });
+    if (pos < end) segments.push({ text: src.slice(pos, end), hit: false });
+    if (end < src.length) segments.push({ text: ' …', hit: false });
+    return { text: segments.map(function (s) { return s.text; }).join(''), segments: segments, found: true };
+  }
+
   /* fsrsSchedule(card, grade, now) -> new card (input not mutated).
    * grade: 1 Again | 2 Hard | 3 Good | 4 Easy (or the string names).
    * Absolute-millisecond arithmetic only: results are timezone-stable.
@@ -1031,7 +1092,7 @@
     validateExamQuestion: validateExamQuestion, repairExamQuestion: repairExamQuestion,
     validateExamQuestions: validateExamQuestions,
     scoreExam: scoreExam, gradeOne: gradeOne, itemAnalysis: itemAnalysis, normText: normText,
-    fsrsSchedule: fsrsSchedule, fsrsIntervalLabel: fsrsIntervalLabel, normRetention: normRetention, isLeech: isLeech, buryUntilTomorrow: buryUntilTomorrow, isBuried: isBuried, normalizeArabic: normalizeArabic, hybridSearch: hybridSearch, searchTokens: searchTokens, editDistance: editDistance, fuzzyTokenScore: fuzzyTokenScore, migrateCardToFsrs: migrateCardToFsrs,
+    fsrsSchedule: fsrsSchedule, fsrsIntervalLabel: fsrsIntervalLabel, normRetention: normRetention, isLeech: isLeech, buryUntilTomorrow: buryUntilTomorrow, isBuried: isBuried, normalizeArabic: normalizeArabic, hybridSearch: hybridSearch, searchSnippet: searchSnippet, searchTokens: searchTokens, editDistance: editDistance, fuzzyTokenScore: fuzzyTokenScore, migrateCardToFsrs: migrateCardToFsrs,
     retrievability: retrievability,
     plannerConflicts: plannerConflicts, carryOverTasks: carryOverTasks,
     migrateKv: migrateKv, migrateApexStores: migrateApexStores, APEX_MIGRATIONS: APEX_MIGRATIONS, APEX_DATA_VERSION: APEX_DATA_VERSION,
