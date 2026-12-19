@@ -308,6 +308,8 @@
     if (loc.slide != null) { var sl = validPosInt(loc.slide); if (sl) loc.slide = sl; else delete loc.slide; }
     if (loc.startSec != null && !(Number(loc.startSec) >= 0)) delete loc.startSec;
     if (loc.endSec != null && !(Number(loc.endSec) >= 0)) delete loc.endSec;
+    // v5.169: endSec before startSec rendered a reversed range («1:40–0:50»).
+    if (loc.startSec != null && loc.endSec != null && Number(loc.endSec) < Number(loc.startSec)) delete loc.endSec;
     if (loc.type === 'page' && loc.page == null) loc.type = 'offset';
     if (loc.type === 'slide' && loc.slide == null) loc.type = 'offset';
     return loc;
@@ -455,11 +457,29 @@
   // searchChunks(chunks, query, {limit, lang}) -> ranked
   // [{chunkId, sourceId, score, matchedTerms, snippet, locator, label}]
   // Fully local: normalised token overlap + phrase bonus, deterministic order.
+  // v5.169 perf: repeat searchChunks re-normalised + re-tokenised +
+  // re-stemmed every chunk (~380ms on 2000 chunks, every keystroke).
+  // WeakMap cache keyed by chunk object, verified against raw text/title
+  // so an edited chunk re-indexes (same stale rule as hybridSearch).
+  var chunkIndexCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function chunkIndex(chunk) {
+    var hit = chunkIndexCache && chunkIndexCache.get(chunk);
+    if (hit && hit.text === chunk.text && hit.title === (chunk.sourceTitle || '')) return hit;
+    var norm = normalizeSearchText(chunk.text);
+    var freq = Object.create(null);
+    norm.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(function (t) {
+      var s = stemCached(t); freq[s] = (freq[s] || 0) + 1;
+    });
+    var entry = { text: chunk.text, title: chunk.sourceTitle || '', norm: norm, freq: freq,
+      titleTokens: chunk.sourceTitle ? tokenize(chunk.sourceTitle) : [] };
+    if (chunkIndexCache) chunkIndexCache.set(chunk, entry);
+    return entry;
+  }
   function searchChunks(chunks, query, opts) {
     opts = opts || {};
     var qTokens = tokenize(query);
     if (!qTokens.length || !Array.isArray(chunks)) return [];
-    var qSet = {};
+    var qSet = Object.create(null); // 'constructor' as a query token must not hit Object.prototype
     qTokens.forEach(function (t) { qSet[t] = true; });
     var phrase = normalizeSearchText(trim(query));
     // v5.167: limit:0/-3 fell through `|| 10`/max(1,..) and returned a
@@ -473,23 +493,22 @@
       // normalizeSearchText for the phrase check) and defer snippet +
       // citation building until after sort/slice — with 2000 matching
       // chunks they were built 2000x to show 10 (251ms -> see notes).
-      var norm = normalizeSearchText(chunk.text);
+      var ix = chunkIndex(chunk);
+      var norm = ix.norm;
       // Prefilter: stemming only trims token edges, so a matching stem is
       // always a substring of the normalised text — chunks without any
-      // query stem as substring cannot match; skip tokenising them.
+      // query stem as substring cannot match.
       var anyStem = false;
       for (var qi = 0; qi < qTokens.length; qi++) { if (norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
       if (!anyStem) return;
-      var tokens = norm.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stemCached);
-      var freq = {};
-      tokens.forEach(function (t) { if (qSet[t]) freq[t] = (freq[t] || 0) + 1; });
-      var matched = Object.keys(freq);
+      var matched = [], seenTok = Object.create(null);
+      qTokens.forEach(function (t) { if (ix.freq[t] && !seenTok[t]) { seenTok[t] = true; matched.push(t); } });
       if (!matched.length) return;
       var score = 0;
-      matched.forEach(function (t) { score += 2 + Math.min(3, freq[t] - 1) * 0.5; });
+      matched.forEach(function (t) { score += 2 + Math.min(3, ix.freq[t] - 1) * 0.5; });
       score += (matched.length / qTokens.length) * 4;              // coverage
       if (phrase.length > 2 && norm.indexOf(phrase) >= 0) score += 5;
-      if (chunk.sourceTitle && tokenize(chunk.sourceTitle).some(function (t) { return qSet[t]; })) score += 1;
+      if (ix.titleTokens.some(function (t) { return qSet[t]; })) score += 1;
       results.push({ chunk: chunk, score: Math.round(score * 100) / 100,
         matchedTerms: matched, _order: typeof chunk.index === 'number' ? chunk.index : i });
     });
@@ -1122,7 +1141,9 @@
     var links = deriveOpenLinks(stores);
     var binaries = deriveBinaryManifest(src);
     var pkg = {
-      format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || '5.149',
+      // v5.169: stale hardcoded fallback claimed exports came from v5.149
+      // (index.html passed '5.153' too); unknown is honest, wrong is not.
+      format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || 'unknown',
       exportedAt: input.exportedAt || new Date().toISOString(), secretFree: true, externalSend: false,
       stores: stores, links: links, binaries: binaries, warnings: warnings,
       manifest: { counts: counts, totalRecords: total, linkCount: links.length,
@@ -1277,8 +1298,18 @@
   }
 
   function recordBenchmarkScore(run, label, taskId, criterionScores, samples) {
+    // v5.169: label '__proto__' passed the truthiness check via
+    // Object.prototype and recording a score POLLUTED Object.prototype;
+    // a null/partial imported run crashed reading scores/samples.
+    if (label !== 'A' && label !== 'B') return { valid: false, errors: [issue('unknown_blind_label', 'Blind label must be A or B.')] };
+    if (!isObj(run)) return { valid: false, errors: [issue('benchmark_run_not_object', 'Benchmark run must be an object.')] };
     var next = clone(run);
-    if (!next.scores[label]) return { valid: false, errors: [issue('unknown_blind_label', 'Blind label must be A or B.')] };
+    if (!isObj(next.scores)) next.scores = {};
+    if (!isObj(next.samples)) next.samples = {};
+    ['A', 'B'].forEach(function (l) {
+      if (!isObj(next.scores[l])) next.scores[l] = {};
+      if (!isObj(next.samples[l])) next.samples[l] = {};
+    });
     if (!BENCHMARK_TASKS.some(function (t) { return t.id === taskId; })) {
       return { valid: false, errors: [issue('unknown_benchmark_task', 'Unknown benchmark task.')] };
     }
@@ -2497,7 +2528,11 @@
   // caller must obtain Fariss approval before sending (requiresApproval:true).
   function buildCitedExcerpt(text, query, opts) {
     opts = opts || {};
-    var maxChars = Math.min(12000, Math.max(500, opts.maxChars || 6000));
+    // v5.169: an explicit small cap was overridden (maxChars:100 -> 500,
+    // maxChars:0 -> 6000) — the excerpt sent more than the caller allowed.
+    // Explicit finite cap is honoured (0 = no excerpt); absent = 6000.
+    var maxChars = opts.maxChars != null && isFinite(Number(opts.maxChars))
+      ? Math.max(0, Math.min(12000, Math.floor(Number(opts.maxChars)))) : 6000;
     var src = String(text || '');
     var pages = [];
     // v5.166: Arabic-Indic page markers («[صفحة ٧]») were not recognised, so

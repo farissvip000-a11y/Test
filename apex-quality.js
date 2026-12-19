@@ -180,12 +180,33 @@
     if (q && typeof q.correct === 'boolean') return 'tf';
     return null;
   }
+  // v5.169: Number(true)===1 / Number([])===0 coerced junk into a valid
+  // option index — a boolean/array "correct" or answer graded as a real
+  // choice. Only an integer number or integer string (Arabic digits
+  // folded, imported banks) is an index.
+  function intIndex(v) {
+    if (typeof v === 'number') return Number.isInteger(v) ? v : null;
+    if (typeof v === 'string') {
+      var t = v.trim().replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
+        .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
+      return /^-?\d+$/.test(t) ? Number(t) : null;
+    }
+    return null;
+  }
+  function tfValue(v) {
+    if (typeof v === 'boolean') return v;
+    if (typeof v === 'string') {
+      var t = v.trim().toLowerCase();
+      if (t === 'true' || t === 'صح') return true;
+      if (t === 'false' || t === 'خطأ') return false;
+    }
+    return null;
+  }
   function answerIndex(q) {
     if (!q) return null;
     var v = q.correct != null ? q.correct : (q.answerIndex != null ? q.answerIndex : q.correctIndex);
     if (Array.isArray(v)) return v; // multi-answer marker: caller checks length
-    var n = Number(v);
-    return Number.isInteger(n) ? n : null;
+    return intIndex(v);
   }
 
   /* validateExamQuestion(q, opts?) -> { valid, errors:[{code,message}], warnings:[...] }
@@ -330,15 +351,18 @@
   function gradeOne(q, answer) {
     var type = qType(q);
     if (type === 'mcq') {
-      var ai = answerIndex(q); if (Array.isArray(ai)) ai = ai.length === 1 ? Number(ai[0]) : null;
-      var ok = answer != null && answer !== '' && Number(answer) === ai;
+      var ai = answerIndex(q); if (Array.isArray(ai)) ai = ai.length === 1 ? intIndex(ai[0]) : null;
+      var given = intIndex(answer);
+      var ok = ai != null && given != null && given === ai;
       return { correct: ok, points: ok ? 1 : 0, max: 1 };
     }
     if (type === 'tf') {
-      var want = (q.correct === true || q.correct === 'true');
-      var got = (answer === true || answer === 'true');
-      var answered = answer !== undefined && answer !== null && answer !== '';
-      var ok2 = answered && got === want;
+      // v5.169: any non-'true' junk ('banana', 0) graded as "false", so a
+      // garbage answer to a false statement scored correct. Only a real
+      // true/false (incl. صح/خطأ) counts, on either side.
+      var want = tfValue(q.correct != null ? q.correct : q.answer);
+      var got = tfValue(answer);
+      var ok2 = want != null && got != null && got === want;
       return { correct: ok2, points: ok2 ? 1 : 0, max: 1 };
     }
     if (type === 'short') {
@@ -351,7 +375,12 @@
       var bl = blanksOf(qText(q));
       var given = Array.isArray(answer) ? answer : [answer];
       var pts = 0;
-      bl.forEach(function (alts, i) { if (alts.map(normText).indexOf(normText(given[i])) >= 0) pts++; });
+      // v5.169: an empty alternative ([[ ]]) matched an empty answer and
+      // auto-passed the blank; empty alternatives/answers never score.
+      bl.forEach(function (alts, i) {
+        var accepted = alts.map(normText).filter(Boolean), g = normText(given[i]);
+        if (g && accepted.indexOf(g) >= 0) pts++;
+      });
       return { correct: bl.length > 0 && pts === bl.length, points: bl.length ? pts / bl.length : 0, max: 1 };
     }
     return { correct: null, points: 0, max: 1 };
@@ -539,7 +568,15 @@
   function intervalFor(stability, retention) { var r = normRetention(retention); return clamp(9 * stability * (1 / r - 1), 0.04, 36500); }
   function isLeech(card) { return !!card && ((card.lapses || 0) >= 8 || (card.fsrs && card.fsrs.lapses >= 8)); }
   function buryUntilTomorrow(now) { var d = new Date(now || Date.now()); d.setHours(24, 0, 0, 0); return d.getTime(); }
-  function isBuried(card, now) { return !!card && card.buriedUntil && card.buriedUntil > (now || Date.now()); }
+  // v5.169: imported buriedUntil as ISO string compared > ms epoch as
+  // NaN, so buried cards resurfaced immediately. Parse number/Date/ISO.
+  function timeMs(v) {
+    if (v == null || v === '') return NaN;
+    if (v instanceof Date) return v.getTime();
+    var n = Number(v);
+    return isFinite(n) ? n : Date.parse(String(v));
+  }
+  function isBuried(card, now) { return !!card && timeMs(card.buriedUntil) > (now || Date.now()); }
   /* Arabic search normalization: diacritics/tatweel removed, hamza/ya/ta
    * variants folded, Arabic-Indic digits -> ASCII. Pure + total. */
   function normalizeArabic(text) {
@@ -1103,7 +1140,11 @@
   function stampFields(record, fields, now) {
     var out = deepClone(record || {});
     out._fv = Object.assign({}, out._fv || {});
-    (fields || []).forEach(function (f) { out._fv[f] = now; });
+    // v5.169: stamping '__proto__' set the _fv prototype and the stamp
+    // vanished, so merge could not tell that field was edited.
+    (fields || []).forEach(function (f) {
+      Object.defineProperty(out._fv, f, { value: now, enumerable: true, writable: true, configurable: true });
+    });
     out.updated = Math.max(out.updated || 0, now || 0);
     return out;
   }
@@ -1129,7 +1170,10 @@
       var sx = isFinite(x.o.seq) ? x.o.seq : Number.MAX_SAFE_INTEGER;
       var sy = isFinite(y.o.seq) ? y.o.seq : Number.MAX_SAFE_INTEGER;
       if (sx !== sy) return sx - sy;
-      var tx = x.o.enqueuedAt || 0, ty = y.o.enqueuedAt || 0;
+      // v5.169: junk enqueuedAt ('bad') made tx-ty NaN and pinned the op
+      // first, same poison class as seq:NaN above.
+      var tx = isFinite(x.o.enqueuedAt) ? Number(x.o.enqueuedAt) : Number.MAX_SAFE_INTEGER;
+      var ty = isFinite(y.o.enqueuedAt) ? Number(y.o.enqueuedAt) : Number.MAX_SAFE_INTEGER;
       if (tx !== ty) return tx - ty;
       return x.i - y.i;
     }).map(function (x) { return x.o; });

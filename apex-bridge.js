@@ -53,6 +53,9 @@
     return out;
   }
   function ymdOf(ts) {
+    // v5.169: ymdOf(null) was '1970-01-01' (new Date(null) is epoch) — a
+    // fabricated date for a missing timestamp.
+    if (ts == null || ts === '' || typeof ts === 'boolean') return '';
     var d = new Date(ts);
     if (!isFinite(d.getTime())) return ''; // v5.165: was 'NaN-NaN-NaN'
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -612,7 +615,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.168',
+    version: '5.169',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -650,9 +653,21 @@
     return { route: 'local', reason: 'افتراضي آمن: منطق محلي أو توضيح من فارس', requiresApproval: false };
   }
   function stableStringify(value) {
-    if (value == null || typeof value !== 'object') return JSON.stringify(value);
-    if (Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
-    return '{' + Object.keys(value).sort().map(function (k) { return JSON.stringify(k) + ':' + stableStringify(value[k]); }).join(',') + '}';
+    // v5.169: a circular proposal overflowed the stack in
+    // proposalFingerprint; mark cycles like shapeCtx does. Shared (DAG)
+    // references still expand fully — only the current path is tracked.
+    var path = new Set();
+    function walk(v) {
+      if (v == null || typeof v !== 'object') return JSON.stringify(v);
+      if (path.has(v)) return '"[circular]"';
+      path.add(v);
+      var out = Array.isArray(v)
+        ? '[' + v.map(walk).join(',') + ']'
+        : '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + walk(v[k]); }).join(',') + '}';
+      path.delete(v);
+      return out;
+    }
+    return walk(value);
   }
   function hashText(text) {
     var h1 = 0x811c9dc5, h2 = 0x01000193;
@@ -3423,7 +3438,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.168', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.169', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

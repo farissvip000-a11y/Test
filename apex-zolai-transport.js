@@ -36,12 +36,17 @@
     // «الكبد-١» became the SAME mailbox id and replies cross-matched.
     // Keep a deterministic hash of the original when non-ASCII letters
     // were stripped; pure punctuation ('..') still sanitises to ''.
-    if (/[^\x00-\x7F]/.test(raw) && /[\p{L}\p{N}]/u.test(raw)) {
+    // v5.169: ASCII separator ids collided the same way ('a/b', 'a b' and
+    // 'ab' were one mailbox id, replies cross-matched). Any id whose raw
+    // form lost characters gets the deterministic hash suffix; an already
+    // clean id (incl. a previously suffixed one) is unchanged, so
+    // issueTitle/idFromTitle round-trips stay stable.
+    if (clean && raw !== clean && /[\p{L}\p{N}]/u.test(raw)) {
       var h = 0x811c9dc5;
       for (var i = 0; i < raw.length; i++) h = Math.imul(h ^ raw.charCodeAt(i), 0x01000193) >>> 0;
       var suffix = 'id-' + ('00000000' + h.toString(16)).slice(-8);
-      clean = clean.replace(/^-+|-+$/g, '');
-      return (clean ? clean.slice(0, 71) + '-' + suffix : suffix).slice(0, 80);
+      var base = clean.replace(/^-+|-+$/g, '');
+      return (base ? base.slice(0, 71) + '-' + suffix : suffix).slice(0, 80);
     }
     return clean;
   }
@@ -225,8 +230,13 @@
      a failed part retries alone, pause/cancel stop between parts. */
   var FILE_CHUNK_BYTES = 2 * 1024 * 1024;
   function planFileChunks(size, chunkBytes) {
-    var cb = chunkBytes || FILE_CHUNK_BYTES, out = [], off = 0, i = 0;
-    size = Math.max(0, Number(size) || 0);
+    // v5.169: chunkBytes:-5 made len negative and the loop never advanced
+    // (infinite/OOM); 0.5 produced fractional byte offsets. Invalid or
+    // sub-byte chunk size falls back to the 2MB default.
+    var cb = isFinite(Number(chunkBytes)) && Math.floor(Number(chunkBytes)) >= 1
+      ? Math.floor(Number(chunkBytes)) : FILE_CHUNK_BYTES;
+    var out = [], off = 0, i = 0;
+    size = Math.max(0, Math.ceil(Number(size) || 0));
     if (!size) return [{ index: 0, offset: 0, length: 0 }];
     while (off < size) { var len = Math.min(cb, size - off); out.push({ index: i++, offset: off, length: len }); off += len; }
     return out;
@@ -242,7 +252,7 @@
       name: String(o.name || 'reference').slice(0, 200),
       mime: String(o.mime || 'application/octet-stream').slice(0, 120),
       size: Number(o.size) || 0, sha256: sha,
-      chunkBytes: o.chunkBytes || FILE_CHUNK_BYTES, chunkCount: chunks.length,
+      chunkBytes: isFinite(Number(o.chunkBytes)) && Math.floor(Number(o.chunkBytes)) >= 1 ? Math.floor(Number(o.chunkBytes)) : FILE_CHUNK_BYTES, chunkCount: chunks.length,
       dir: dir, manifestPath: dir + '/manifest.json',
       parts: chunks.map(function (c) { return dir + '/' + partName(c.index); }),
       createdAt: o.createdAt || null
@@ -584,7 +594,7 @@
   }
 
   return {
-    version: '5.167',
+    version: '5.169',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

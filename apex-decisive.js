@@ -1,4 +1,4 @@
-/* APEX 27 v5.168 — decisive deepening of existing units.
+/* APEX 27 v5.169 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,13 +16,22 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.168';
+  var VERSION = '5.169';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
   function str(v) { return v == null ? '' : String(v); }
   function trim(v) { return str(v).trim(); }
   function clamp(n, a, b) { n = Number(n); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : a; }
+  // v5.169: imported due/buriedUntil as ISO strings made Number() NaN —
+  // due cards vanished from today/backlog and buried cards resurfaced.
+  // Missing due keeps the legacy 0 (due now); junk stays NaN (not due).
+  function timeMs(v) {
+    if (v == null || v === '') return 0;
+    if (v instanceof Date) return v.getTime();
+    var n = Number(v);
+    return isFinite(n) ? n : Date.parse(String(v));
+  }
   function hash(text) { var h = 0x811c9dc5; text = str(text); for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
   function citeLabel(c) { return c ? trim(c.label || c.title || c.sourceId) : ''; }
@@ -61,9 +70,9 @@
     var minutes = [15, 30, 60].indexOf(Number(input.minutes)) >= 0 ? Number(input.minutes) : 30;
     var now = Number(input.now) || Date.now();
     var cards = arr(input.cards).filter(isObj);
-    var buried = function (c) { return c.buriedUntil && Number(c.buriedUntil) > now; };
-    var due = cards.filter(function (c) { return !c.suspended && !buried(c) && c.state !== 'new' && Number(c.due || 0) <= now; })
-      .sort(function (a, b) { return Number(a.due || 0) - Number(b.due || 0); });
+    var buried = function (c) { return c.buriedUntil && timeMs(c.buriedUntil) > now; };
+    var due = cards.filter(function (c) { return !c.suspended && !buried(c) && c.state !== 'new' && timeMs(c.due) <= now; })
+      .sort(function (a, b) { return timeMs(a.due) - timeMs(b.due); });
     var fresh = cards.filter(function (c) { return !c.suspended && !buried(c) && c.state === 'new'; });
     var examWeak = arr(input.examWeak).filter(isObj);
     var weak = arr(input.weakTopics).filter(function (t) { return t && t.learningLoop && t.learningLoop.retest; });
@@ -98,7 +107,10 @@
   }
   function completeSessionItem(session, itemId, progress) {
     var next = isObj(progress) ? JSON.parse(JSON.stringify(progress)) : {};
-    next.done = isObj(next.done) ? next.done : {}; next.done[itemId] = true; next.updatedAt = Date.now();
+    next.done = isObj(next.done) ? next.done : {};
+    // v5.169: itemId '__proto__' set the prototype and completion was lost.
+    Object.defineProperty(next.done, itemId, { value: true, enumerable: true, writable: true, configurable: true });
+    next.updatedAt = Date.now();
     next.sessionId = session && session.id; return next;
   }
 
@@ -133,7 +145,9 @@
     }).filter(Boolean).sort(function (a, b) {
       return (b.provenWeak - a.provenWeak) || b.misses - a.misses || b.lastTs - a.lastTs;
     });
-    if (opts.limit) items = items.slice(0, Math.max(0, Number(opts.limit) || 0));
+    // v5.169: limit:0 was falsy and skipped slicing, returning the full
+    // weakness list the caller explicitly capped away.
+    if (opts.limit != null && isFinite(Number(opts.limit))) items = items.slice(0, Math.max(0, Number(opts.limit)));
     return { items: items, total: items.length, provenCount: items.filter(function (x) { return x.provenWeak; }).length,
       offline: true, localOnly: true };
   }
@@ -205,9 +219,18 @@
   }
   function correctAnswerText(q) {
     q = isObj(q) ? q : {};
-    if ((q.type === 'mcq' || arr(q.options).length) && arr(q.options)[Number(q.correct)] != null)
-      return trim(q.options[Number(q.correct)]);
-    if (q.type === 'tf') return q.correct ? 'صح' : 'خطأ';
+    // v5.169: correct:'false' (imported string) displayed «صح» — the exact
+    // opposite answer in the error notebook; correct:true picked option 1.
+    var ci = typeof q.correct === 'number' && Number.isInteger(q.correct) ? q.correct
+      : (typeof q.correct === 'string' && /^-?\d+$/.test(q.correct.trim()) ? Number(q.correct) : null);
+    if ((q.type === 'mcq' || arr(q.options).length) && ci != null && arr(q.options)[ci] != null)
+      return trim(q.options[ci]);
+    if (q.type === 'tf') {
+      var tv = typeof q.correct === 'boolean' ? q.correct
+        : (trim(q.correct).toLowerCase() === 'true' || trim(q.correct) === 'صح' ? true
+        : (trim(q.correct).toLowerCase() === 'false' || trim(q.correct) === 'خطأ' ? false : null));
+      return tv == null ? '' : (tv ? 'صح' : 'خطأ');
+    }
     if (arr(q.answers).length) return q.answers.map(trim).filter(Boolean).join(' / ');
     return trim(q.answer);
   }
@@ -366,7 +389,10 @@
     var items = arr(catalog).filter(isObj).slice(0, 50).map(function (x) {
       var s = isObj(state) && isObj(state[x.id]) ? state[x.id] : {};
       return { id: x.id, labelAr: x.labelAr, labelEn: x.labelEn, source: 'BodyParts3D', attribution: 'BodyParts3D © DBCLS · CC BY 4.0',
-        nameHiddenUntilReveal: true, due: Number(s.due || 0), intervalDays: Number(s.intervalDays || 0), reps: Number(s.reps || 0) };
+        // v5.169: junk due/interval/reps became NaN, sorted first and
+        // rendered as NaN; normalise to finite non-negative (due: ISO ok).
+        nameHiddenUntilReveal: true, due: isFinite(timeMs(s.due)) ? timeMs(s.due) : 0,
+        intervalDays: Math.max(0, Number(s.intervalDays) || 0), reps: Math.max(0, Number(s.reps) || 0) };
     }).sort(function (a, b) { return a.due - b.due; });
     return { items: items, timerSec: 60, aiAnatomyAllowed: false, uploadAllowed: false };
   }
@@ -479,7 +505,7 @@
   var DAY_MS = 86400000;
   function activeCards(cards, now) {
     return arr(cards).filter(function (c) {
-      return isObj(c) && !c.suspended && !(c.buriedUntil && Number(c.buriedUntil) > now);
+      return isObj(c) && !c.suspended && !(c.buriedUntil && timeMs(c.buriedUntil) > now);
     });
   }
   function simulateLoad(cards, opts) {
@@ -489,7 +515,7 @@
     var backlog = 0, freshPool = 0;
     cards.forEach(function (c) {
       if (c.state === 'new') { freshPool++; return; }
-      var off = Math.floor((Number(c.due || now) - now) / DAY_MS);
+      var off = Math.floor(((c.due == null || c.due === '' ? now : timeMs(c.due)) - now) / DAY_MS);
       if (off < 0) { backlog++; off = 0; }
       if (off <= horizon) dueByDay[off].push(Math.max(1, Number(c.interval) || 1));
     });
@@ -570,10 +596,10 @@
     var now = Number(input.now) || Date.now();
     var cap = Math.round(clamp(input.dailyCap || 60, 5, 2000));
     var overdue = activeCards(input.cards, now)
-      .filter(function (c) { return c.state !== 'new' && Number(c.due || 0) < now - 3600000; })
+      .filter(function (c) { return c.state !== 'new' && timeMs(c.due) < now - 3600000; })
       .sort(function (a, b) {
         return (Number(b.lapses || 0) - Number(a.lapses || 0)) ||
-          (Number(a.due || 0) - Number(b.due || 0)) || String(a.id).localeCompare(String(b.id));
+          (timeMs(a.due) - timeMs(b.due)) || String(a.id).localeCompare(String(b.id));
       });
     var todayStart = new Date(now); todayStart.setHours(9, 0, 0, 0);
     var updates = [], perDay = [];
@@ -581,7 +607,7 @@
       var day = Math.floor(i / cap);
       perDay[day] = (perDay[day] || 0) + 1;
       if (day === 0) return; /* stays due today */
-      updates.push({ id: c.id, fromDue: Number(c.due), toDue: todayStart.getTime() + day * DAY_MS,
+      updates.push({ id: c.id, fromDue: timeMs(c.due), toDue: todayStart.getTime() + day * DAY_MS,
         dayOffset: day, lapses: Number(c.lapses || 0) });
     });
     return { totalOverdue: overdue.length, cap: cap, daysNeeded: perDay.length,
@@ -589,16 +615,29 @@
       staysToday: Math.min(cap, overdue.length),
       note: 'تأجيل موزّع للمتأخرات فقط؛ لا حذف ولا مساس بالجديد/الموقوف/المدفون، وقابل للتراجع.' };
   }
+  // v5.169: byId as a plain object made cards id'd 'toString'/'constructor'
+  // match inherited members and wiped their due to undefined even with no
+  // update; an update missing toDue/fromDue did the same. Exact-id Map +
+  // finite-due check: no valid target, card untouched.
+  function reliefById(plan) {
+    var m = new Map();
+    arr(plan && plan.updates).forEach(function (u) { if (isObj(u) && u.id != null) m.set(typeof u.id + ':' + u.id, u); });
+    return m;
+  }
   function applyReliefToCards(cards, plan) {
-    var byId = {}; arr(plan && plan.updates).forEach(function (u) { byId[u.id] = u; });
+    var byId = reliefById(plan);
     return arr(cards).map(function (c) {
-      return byId[c.id] ? Object.assign({}, c, { due: byId[c.id].toDue, reliefMovedAt: Date.now() }) : c;
+      var u = isObj(c) ? byId.get(typeof c.id + ':' + c.id) : null;
+      var to = u ? timeMs(u.toDue) : NaN;
+      return u && isFinite(to) && to > 0 ? Object.assign({}, c, { due: to, reliefMovedAt: Date.now() }) : c;
     });
   }
   function undoRelief(cards, plan) {
-    var byId = {}; arr(plan && plan.updates).forEach(function (u) { byId[u.id] = u; });
+    var byId = reliefById(plan);
     return arr(cards).map(function (c) {
-      return byId[c.id] ? Object.assign({}, c, { due: byId[c.id].fromDue }) : c;
+      var u = isObj(c) ? byId.get(typeof c.id + ':' + c.id) : null;
+      var from = u ? timeMs(u.fromDue) : NaN;
+      return u && isFinite(from) && from > 0 ? Object.assign({}, c, { due: from }) : c;
     });
   }
 
@@ -860,11 +899,15 @@
   }
   function retimeTranscript(segments, edits) {
     edits = isObj(edits) ? edits : {};
+    var problems = [];
     var out = arr(segments).map(function (s, i) {
-      var v = edits[i] != null ? parseTimestamp(edits[i]) : null;
+      var hasEdit = edits[i] != null && trim(edits[i]) !== '';
+      var v = hasEdit ? parseTimestamp(edits[i]) : null;
+      // v5.169: a junk edit ('banana') was silently ignored with valid:true,
+      // so Fariss believed the retime applied. Flag it, keep the original.
+      if (hasEdit && v == null) problems.push({ index: i, reason: 'طابع غير صالح: ' + trim(edits[i]).slice(0, 40) });
       return { startSec: v != null ? v : Math.max(0, Number(s.startSec) || 0), text: trim(s.text) };
     });
-    var problems = [];
     out.forEach(function (s, i) {
       if (i && s.startSec < out[i - 1].startSec)
         problems.push({ index: i, reason: 'الطابع ' + formatTimestamp(s.startSec) + ' قبل السابق ' + formatTimestamp(out[i - 1].startSec) });
