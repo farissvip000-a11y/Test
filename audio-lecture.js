@@ -9,7 +9,7 @@ const DB = __r('js/database/db.js');
 const L = (a, b) => (getLang() === 'ar' ? a : b);
 const SPEAK = 140, PART = 1600, RATE = 24000;
 const VOICES = ['Kore', 'Puck', 'Charon', 'Aoede', 'Fenrir', 'Leda', 'Zephyr', 'Orus'];
-const MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+const MODELS = (window.ApexGeminiModels && window.ApexGeminiModels.tts) || [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const ACTIVE = new Set(), ABORTS = {};
 // Automatic retry after the daily limit: on by default, turned off by Stop, retried every 30 minutes while the app stays open.

@@ -43,7 +43,7 @@
     }
     return body;
   }
-  // Reply contract (v5.152): a comment whose body starts with
+  // Reply contract (v5.153): a comment whose body starts with
   // <!-- apex-zolai-reply:<message_id> --> followed by plain Arabic text.
   // No JSON envelope is required or expected. Marker comments that fail
   // id/text validation are reported as rejected for review, never dropped.
@@ -556,7 +556,7 @@
   }
 
   return {
-    version: '5.152',
+    version: '5.153',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
