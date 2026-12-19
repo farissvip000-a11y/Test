@@ -676,6 +676,24 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
   <nav id="bottomnav" aria-label="Navigation"></nav>
 </div>
 <div id="toasts" aria-live="polite"></div>
+<script>/* APEX Gemini model registry v5.153 — SINGLE source of truth for every
+   Gemini model id in the app (text/TTS/live/image). To change a model when
+   Google retires one, edit ONLY this block; every module reads it. */
+window.ApexGeminiModels = Object.freeze({
+  text: Object.freeze([
+    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (المفضل / preferred)' },
+    { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
+    { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (خفيف / lightweight)' },
+    { id: 'gemini-4-argon', label: 'Gemini 4 Argon (مدفوع / paid tier)' }
+  ]),
+  defaultText: 'gemini-3.5-flash-lite',
+  fallbackText: Object.freeze(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']),
+  tts: Object.freeze(['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']),
+  live: Object.freeze(['gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025']),
+  image: 'gemini-2.5-flash-image',
+  imagen: 'imagen-4.0-generate-001'
+});
+</script>
 <script>/* Zolai Gate v5.150 P2 — Fariss > Zolai > Gemini/local tools.
    One policy/validation/attribution boundary for every AI path in index and
    lazy modules. It is an orchestration layer, not an embedded Muse model.
@@ -840,7 +858,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.152', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.153', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -881,7 +899,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 </script>
 <script>/* v4.74 — read an AI answer aloud with the student's own Gemini key (Gemini TTS). Parts are fetched in parallel (one key per worker), played in order. */
 (function () {
-  var KEY = 'fariss_ai_key_gemini', MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+  var KEY = 'fariss_ai_key_gemini', MODELS = window.ApexGeminiModels.tts;
   var VOICES = ['Kore', 'Puck', 'Charon', 'Aoede', 'Fenrir', 'Leda', 'Zephyr', 'Orus'];
   var en = function () { return String(document.documentElement.lang || '').toLowerCase().indexOf('en') === 0; };
   var T = function (ar, e) { return en() ? e : ar; };
@@ -1272,7 +1290,7 @@ body.axv-dock-b .pdf-hlbar{bottom:calc(var(--axv-b,0px) + 12px)!important}
    Everything that moves on screen is driven by real audio levels (AnalyserNode on the mic and on the assistant's output). */
 (function () {
   'use strict';
-  var KEY = 'fariss_ai_key_gemini', MODELS = ['gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025'];
+  var KEY = 'fariss_ai_key_gemini', MODELS = window.ApexGeminiModels.live;
   var en = function () { return String(document.documentElement.lang || '').toLowerCase().indexOf('en') === 0; };
   var T = function (ar, e) { return en() ? e : ar; };
   var lsGet = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
@@ -4068,7 +4086,7 @@ const aiAvailable = (d) => !!d && KINDS.includes(d.kind);
 const online = () => navigator.onLine !== false;
 (function watchNet() { if (globalThis.__aiNet) return; globalThis.__aiNet = 1; const f = () => document.documentElement.classList.toggle('is-offline', !online()); window.addEventListener('online', f); window.addEventListener('offline', f); f(); })();
 const guard = () => { if (online()) return true; toast(t('ai_offline'), 'err'); return false; };
-const errMsg = (e) => t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse' }[e.code] || 'ai_err_generic', { msg: e.message });
+const errMsg = (e) => (e && /[\u0600-\u06FF]/.test(e.message || '') ? e.message : t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse', nokey: 'ai_err_auth', size: 'ai_err_generic', consent: 'ai_err_generic' }[e.code] || 'ai_err_generic', { msg: e.message }));
 const creds = () => { const provider = ai.getProvider(); return { provider, apiKey: ai.getKey(provider), model: ai.getModel(provider) }; };
 const needKey = (c) => !ai.PROVIDERS[c.provider].noKey && !c.apiKey;
 const fmt = (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
@@ -4407,6 +4425,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       const nz = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); const t0 = deck[0] && deck[0].layout === 'title' ? nz(deck[0].title) : '';
       const base = t0 ? deck.filter((x, i) => !(i > 0 && x.layout === 'bilingual' && nz(x.title) === t0 && (x.items || []).length <= 1 && (x.items || []).every((it) => nz(it.en) === t0))) : deck;
       const slides = pw.paginateSlides(pw.normalizeSlideTitles(insertVisualSlides(ai.fixSlidePages(base, text), assets, ar, src.kind, span)), { fontScale: effFontScale() });
+      if (deck.local || deck.localParts) warn.push(L('تنبيه: هذه الشرائح (أو بعضها) محلية استخلاصية بُنيت على جهازك من المصدر دون ذكاء اصطناعي لأن التوليد تعذّر. راجعها قبل الاعتماد عليها.', 'Note: these slides (or some of them) are local extractive, built on your device from the source without AI because generation failed. Review before relying on them.') + (deck.localReason ? ' ' + deck.localReason : ''));
       if (deck.skippedPages && deck.skippedPages.length) warn.push(L(`تنبيه: لم تُرسل صور الصفحات ${pageList(deck.skippedPages)} إلى النموذج (حد الصور للطلب أو أن النموذج المختار لا يقرأ الصور). جرّب نطاقاً أصغر أو نموذجاً يدعم الصور مثل جيمني/Claude.`, `Warning: images of pages ${pageList(deck.skippedPages)} were not sent to the model (per-request image limit, or the chosen model cannot read images). Try a smaller range or a vision model such as Gemini/Claude.`));
       if (deck.failedParts && deck.failedParts.length) warn.push(verb ? L(`تعذّر على النموذج معالجة الجزء/الأجزاء ${deck.failedParts.join('، ')}، فأُدرج نصها كما هو في شرائح بدون عنوان دون حذف أي شيء.`, `The model could not process part(s) ${deck.failedParts.join(', ')}, so their text was inserted as it is in slides without a title, nothing dropped.`) : L(`تنبيه: تعذّر توليد الجزء/الأجزاء ${deck.failedParts.join('، ')} (يوجد نقص في المحتوى). أعد المحاولة لهذه الأجزاء.`, `Warning: part(s) ${deck.failedParts.join(', ')} could not be generated (content is missing). Try again.`));
       if (deck.coverage && deck.coverage.verbatim && deck.coverage.added) warn.push(L(`النقل الحرفي: أضاف التطبيق تلقائياً ${deck.coverage.added} مقطعاً من المصدر كان النموذج قد أسقطه (ستجده في شرائح بدون عنوان) حتى لا يضيع أي نص.`, `Verbatim: the app automatically added ${deck.coverage.added} passage(s) of the source that the model had left out (see the slides without a title), so no text is lost.`));
@@ -4800,7 +4819,7 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
       if (kind === 'questions' && !types.length) { status.textContent = t('ai_pick_type'); return; }
       status.textContent = t('ai_working');
       const items = await ai.generateChunked({ kind, text, n, types, difficulty: diff.value, instructions, ...c, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working'); } });
-      status.textContent = items.droppedInvalid ? (document.documentElement.lang === 'ar' ? `تم استبعاد ${items.droppedInvalid} سؤال غير صالح (بدون شرح أو بإجابة غير واضحة).` : `${items.droppedInvalid} invalid question(s) were excluded (missing explanation or unclear answer).`) : ''; preview(items, src);
+      status.textContent = items.failedChunks && items.failedChunks.length && !items.local ? (document.documentElement.lang === 'ar' ? 'تعذّر توليد جزء من المصدر؛ النتائج المعروضة من الأجزاء الناجحة فقط. أعد المحاولة للباقي.' : 'Part of the source could not be generated; shown results are from successful parts only. Retry for the rest.') : items.local ? (document.documentElement.lang === 'ar' ? 'بطاقات محلية استخلاصية من المصدر (تعذّر الذكاء) — راجعها قبل الحفظ. ' + (items.localReason || '') : 'Local extractive cards from the source (AI failed) — review before saving. ' + (items.localReason || '')) : items.droppedInvalid ? (document.documentElement.lang === 'ar' ? `تم استبعاد ${items.droppedInvalid} سؤال غير صالح (بدون شرح أو بإجابة غير واضحة).` : `${items.droppedInvalid} invalid question(s) were excluded (missing explanation or unclear answer).`) : ''; preview(items, src);
     } catch (e) { console.error(e); status.textContent = errMsg(e); }
     finally { genBtn.disabled = false; }
   }
@@ -4894,7 +4913,7 @@ async function render(root) {
   };
   async function openExportFlow() {
     if (!window.ApexStudio?.buildOpenExport) { toast(getLang() === 'ar' ? 'محرك التصدير المفتوح غير جاهز.' : 'Open export engine is not ready.', 'err'); return; }
-    const pkg = window.ApexStudio.buildOpenExport({ stores: await openStores(), appVersion: '5.152' });
+    const pkg = window.ApexStudio.buildOpenExport({ stores: await openStores(), appVersion: '5.153' });
     if (!pkg.valid) { toast(pkg.errors.map((e) => e.message).join(' · '), 'err'); return; }
     modal({ title: getLang() === 'ar' ? 'معاينة التصدير المفتوح' : 'Open export preview',
       body: h('div', null,
@@ -6203,7 +6222,7 @@ function openImageGen(subjectId, folderId, onDone) {
   const aspect = h('select', null, ['1:1', '16:9', '9:16', '4:3', '3:4'].map((a) => h('option', { value: a }, a)));
   const model = h('input', { type: 'text', value: '', style: { width: '100%' } });
   const svgHint = () => { model.disabled = engine.value === 'svg'; model.placeholder = engine.value === 'svg' ? T('يستخدم نموذج النص المحدد في إعدادات الذكاء الاصطناعي', 'Uses the text model chosen in the AI settings') : ''; };
-  engine.addEventListener('change', () => { model.value = engine.value === 'svg' ? '' : engine.value === 'imagen' ? 'imagen-4.0-generate-001' : 'gemini-2.5-flash-image'; svgHint(); });
+  engine.addEventListener('change', () => { model.value = engine.value === 'svg' ? '' : engine.value === 'imagen' ? window.ApexGeminiModels.imagen : window.ApexGeminiModels.image; svgHint(); });
   svgHint();
   const status = h('div', { class: 'muted', style: { minHeight: '20px' } });
   const dl = h('datalist', { id: 'img-models-list' });
@@ -8460,7 +8479,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     const fullDur = Math.floor(v.duration || 0);
     if (!fullDur || !isFinite(fullDur)) { say(L('افتح الفيديو وشغّله ثانية عشان نعرف مدته', 'Play the video for a second so its length is known')); return; }
     const dur = SUB_TEST_SEC > 0 ? Math.min(fullDur, SUB_TEST_SEC) : fullDur;
-    let model = 'gemini-2.5-flash';
+    let model = window.ApexGeminiModels.defaultText;
     try { model = AI.getModel('gemini') || model; } catch (e) { /* keep default */ }
     const SEG = SUB_TEST_SEC > 0 ? SUB_TEST_SEC : Math.max(30, Math.min(keys.length >= 3 ? 60 : 120, Math.ceil(dur / Math.max(1, keys.length) / 10) * 10)); // each request covers up to 3 min, shorter when that lets all keys work at once, one request each, spread over all keys in parallel
     const OV = 3; // each part is asked for 3 extra seconds so a sentence is not cut at the boundary; duplicates are dropped when merging
@@ -9390,7 +9409,7 @@ async function transcribeRecording(blob, { lang = 'auto', onProgress = () => {},
   const ai = __r('js/services/ai-generate.js'); const key = ai.getKey('gemini');
   if (!key) throw new Error(L('التفريغ يحتاج مفتاح Gemini. أضفه من «مساعد الذكاء الاصطناعي» ثم أعد المحاولة. التسجيل نفسه محفوظ.', 'Transcription needs a Gemini key. Add it in the AI assistant and retry. The recording itself is safe.'));
   if (navigator.onLine === false) throw new Error(L('لا يوجد اتصال بالإنترنت. التفريغ يحتاج إنترنت.', 'No internet connection. Transcription needs internet.'));
-  const model = (ai.getModel && ai.getModel('gemini')) || 'gemini-2.5-flash'; const out = [];
+  const model = (ai.getModel && ai.getModel('gemini')) || window.ApexGeminiModels.defaultText; const out = [];
   if (blob.size <= 14 * 1024 * 1024) { onProgress(0.05); out.push(...await geminiTranscribePart(blob, { key, model, lang, offset: 0, signal })); onProgress(1); return out; }
   // Long recordings: upload the compressed file and transcribe it in one request. Nothing is decoded on this device, so no large memory copies freeze the screen.
   onProgress(0.02);
@@ -12148,6 +12167,7 @@ const { APP_VERSION } = __r('js/services/backup-format.js');
 const { DB_VERSION, DATA_STORES } = __r('js/database/schema.js');
 const { toast, modal, confirmDialog, pageHead } = __r('js/components/ui.js');
 const { go } = __r('js/router.js');
+const AI = __r('js/services/ai-generate.js');
 
 async function render(root) {
   const p = getPrefs(); const body = h('div', { class: 'grid cols-2' });
@@ -12173,6 +12193,38 @@ async function render(root) {
       num('l', t('remind_before_min'), 0, 1440, () => getPrefs().notif.leadMin, async (v) => { await setPref('notif', { ...getPrefs().notif, leadMin: v }); await syncTaskReminders(await db.getAll('tasks')); }), notifState,
       h('button', { class: 'btn ghost small', onclick: async () => { if (!(await hasPermission()) && !(await requestPermission())) return toast(t('notif_denied'), 'err'); showNow('APEX 27', t('notif_test_body')); }, html: icon('bell') + `<span>${t('send_test')}</span>` }), !isNative() ? h('p', { class: 'small muted mt-s' }, t('notif_web_note')) : null),
     sec('planner', t('week_starts'), seg([[6, t('day_sat')], [0, t('day_sun')], [1, t('day_mon')]], p.weekStart, (v) => setPref('weekStart', v).then(() => go('settings')))));
+
+  // v5.153 AI settings: one model registry, local-only key, «اختبر الذكاء»,
+  // and explicit per-destination consent for free third-party providers.
+  const aiAr = getLang() === 'ar';
+  const aiStatus = h('p', { class: 'small muted', role: 'status' });
+  const modelSel = h('select', { 'aria-label': aiAr ? 'نموذج Gemini' : 'Gemini model', onchange: (e) => { AI.setModel(e.target.value, 'gemini'); toast(t('saved'), 'ok'); } },
+    (AI.GEMINI_MODELS || window.ApexGeminiModels).text.map((m) => h('option', { value: m.id, selected: AI.getModel('gemini') === m.id }, m.label)));
+  const keyIn = h('input', { type: 'password', autocomplete: 'off', placeholder: AI.getKey('gemini') ? (aiAr ? 'مفتاح محفوظ على جهازك — الصق جديدًا للاستبدال' : 'Key saved on your device — paste a new one to replace') : 'AIza…', 'aria-label': aiAr ? 'مفتاح Gemini' : 'Gemini key' });
+  const rememberKey = h('input', { type: 'checkbox', checked: true });
+  const testBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
+    if (keyIn.value.trim()) { AI.setKey(keyIn.value.trim(), 'gemini', { remember: rememberKey.checked }); keyIn.value = ''; }
+    testBtn.disabled = true; aiStatus.textContent = aiAr ? 'جارٍ اختبار الذكاء…' : 'Testing AI…';
+    try {
+      const r = await AI.geminiPing({ apiKey: AI.getKey('gemini'), model: AI.getModel('gemini') });
+      aiStatus.textContent = (r.ok ? (aiAr ? '✔ الذكاء يعمل: ' : '✔ AI works: ') : (aiAr ? '✖ الذكاء لا يعمل: ' : '✖ AI failed: ')) + String(r.text).slice(0, 400) + (r.ms ? ` (${r.ms}ms)` : '');
+    } catch (e) { aiStatus.textContent = (aiAr ? '✖ الذكاء لا يعمل: ' : '✖ AI failed: ') + ((e && e.message) || e); }
+    testBtn.disabled = false;
+  } }, aiAr ? 'اختبر الذكاء' : 'Test AI');
+  const freeNames = { pollinations: 'Pollinations', keyless: 'KeylessAI proxy', puter: 'Puter' };
+  const freeRows = (AI.FREE_PROVIDERS || ['pollinations', 'keyless', 'puter']).map((fp) => h('label', { class: 'row field', style: { gap: '8px', alignItems: 'flex-start', flexWrap: 'nowrap', cursor: 'pointer' } },
+    h('input', { type: 'checkbox', checked: !!(AI.freeConsentOn && AI.freeConsentOn(fp)), onchange: (e) => { if (AI.setFreeConsent) AI.setFreeConsent(fp, e.target.checked); toast(t('saved'), 'ok'); } }),
+    h('span', { class: 'small' }, aiAr ? `أوافق صراحة على إرسال نص المرجع إلى ${freeNames[fp]} (مزود مجاني خارجي) عند الحاجة` : `I explicitly consent to sending source text to ${freeNames[fp]} (free external provider) when needed`)));
+  body.append(sec('ai', aiAr ? 'الذكاء الاصطناعي (Gemini)' : 'AI (Gemini)',
+    h('div', { class: 'field' }, h('label', null, aiAr ? 'النموذج (إعداد واحد لكل التطبيق)' : 'Model (one setting for the whole app)'), modelSel),
+    h('div', { class: 'field' }, h('label', null, aiAr ? 'مفتاح Gemini — على جهازك فقط' : 'Gemini key — on your device only'), keyIn),
+    h('label', { class: 'row small', style: { gap: '8px' } }, rememberKey, aiAr ? 'احفظ المفتاح محليًا على هذا الجهاز' : 'Save the key locally on this device'),
+    h('div', { class: 'row wrap mt' }, testBtn),
+    aiStatus,
+    h('p', { class: 'small muted' }, aiAr ? 'المفتاح لا يغادر جهازك إلا داخل طلباتك المباشرة إلى Google، ولا يدخل النسخ الاحتياطية. إن فشل التوليد تُبنى الشرائح والبطاقات محليًا من المصدر وتُوسم «محلي».' : 'The key never leaves your device except inside your direct requests to Google, and is excluded from backups. If generation fails, slides/cards are built locally from the source and labelled local.'),
+    h('h4', { class: 'mt' }, aiAr ? 'المزودون المجانيون الخارجيون (مغلقون افتراضيًا)' : 'Free external providers (off by default)'),
+    h('p', { class: 'small muted' }, aiAr ? 'لا يُرسل نص أي مرجع إلى مزود مجاني تلقائيًا أبدًا. التفعيل هنا موافقة صريحة لكل جهة على حدة، ويمكن إلغاؤها في أي وقت.' : 'Source text is never sent to a free provider automatically. Enabling here is explicit consent per destination, revocable anytime.'),
+    ...freeRows));
   const usage = h('p', { class: 'small muted' }); (async () => { try { const e = await navigator.storage?.estimate?.(); if (e) usage.textContent = t('storage_used', { u: fmtBytes(e.usage || 0), q: fmtBytes(e.quota || 0) }); } catch { /* ignore */ } })();
   const counts = h('div', { class: 'small muted' }); (async () => { const out = []; for (const s of DATA_STORES) { const n = await db.count(s); if (n) out.push(`${t('store_' + s)}: ${n}`); } counts.textContent = out.join(' · ') || t('no_data_yet'); })();
   body.append(sec('backup', t('data_management'), usage, counts, h('div', { class: 'row wrap mt' }, h('button', { class: 'btn secondary', onclick: () => go('backup'), html: icon('backup') + `<span>${t('nav_backup')}</span>` }))),
@@ -12978,7 +13030,7 @@ async function loadProfile() { const p = await kvGet(PROFILE_KEY, null); return 
 const REPORT_PREFIX = 'apexReport:'; const REPORT_INDEX = 'apexReports';
 const REPORT_SYSTEM = 'You are a kind, precise study coach for a university medical student. You analyse ONLY the JSON data you are given. Never invent numbers, pages, subjects or facts. Reply with ONE valid JSON object and nothing else.';
 const creds = () => { const provider = ai.getProvider(); return { provider, apiKey: ai.getKey(provider), model: ai.getModel(provider) }; };
-const errMsg = (e) => t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse' }[e.code] || 'ai_err_generic', { msg: e.message });
+const errMsg = (e) => (e && /[\u0600-\u06FF]/.test(e.message || '') ? e.message : t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse', nokey: 'ai_err_auth', size: 'ai_err_generic', consent: 'ai_err_generic' }[e.code] || 'ai_err_generic', { msg: e.message }));
 const online = () => navigator.onLine !== false;
 
 function payloadOf(A, prof) {
@@ -13527,7 +13579,7 @@ const DEMO_LESSON = normalizeLesson({
 });
 
 // ---------- narration (Gemini TTS like the audio lecture, then device TTS, then timed) ----------
-const TTS_MODELS = ['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts'];
+const TTS_MODELS = window.ApexGeminiModels.tts;
 function wavFromPcm(bytes, rate) {
   const buf = new ArrayBuffer(44 + bytes.length), v = new DataView(buf), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   w(0, 'RIFF'); v.setUint32(4, 36 + bytes.length, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -14119,7 +14171,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.152'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.153'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -14254,35 +14306,35 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.152'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.153'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;
 function loadVideotr() {
   if (_vtLoad) return _vtLoad;
   // External file is the maintained v5.150 module; the embedded copy is only an offline fallback.
-  _vtLoad = new Promise((res) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.152'; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); });
+  _vtLoad = new Promise((res) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.153'; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); });
   return _vtLoad;
 }
 let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.152'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.153'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.152'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.153'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.152'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.153'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -14425,6 +14477,7 @@ Object.defineProperty(exports,'extractPdfText',{enumerable:true,get:()=>extractP
 // AI question / flashcard generation through the Anthropic Messages API.
 // Needs internet and the user's own API key (stored only in this browser's localStorage, never in backups).
 // Everything else in the app stays offline. Parsing/validation here is pure and unit-tested.
+const GEMINI_MODELS = window.ApexGeminiModels;
 const PROVIDERS = {
   auto: { label: 'تلقائي — مجاني بدون مفتاح / Auto (free, no key)', noKey: true, keyHint: '', keyUrl: '', models: [{ id: 'auto', label: 'Auto (strongest free first)' }] },
   pollinations: { label: 'Pollinations (free, no key)', noKey: true, keyHint: '', keyUrl: '', models: [{ id: 'openai-fast', label: 'GPT-OSS 20B (openai-fast)' }, { id: 'openai', label: 'OpenAI' }, { id: 'mistral', label: 'Mistral' }] },
@@ -14435,11 +14488,7 @@ const PROVIDERS = {
   openrouter: { label: 'OpenRouter (نماذج مجانية :free)', base: 'https://openrouter.ai/api/v1/chat/completions', keyHint: 'sk-or-…', keyUrl: 'openrouter.ai/keys', models: [{ id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (free)' }, { id: 'openai/gpt-oss-120b:free', label: 'GPT-OSS 120B (free)' }] },
   cerebras: { label: 'Cerebras (مفتاح مجاني / free key)', base: 'https://api.cerebras.ai/v1/chat/completions', keyHint: 'csk-…', keyUrl: 'cloud.cerebras.ai', models: [{ id: 'gpt-oss-120b', label: 'GPT-OSS 120B' }, { id: 'llama3.1-8b', label: 'Llama 3.1 8B' }] },
   mistral: { label: 'Mistral (مفتاح مجاني / free key)', base: 'https://api.mistral.ai/v1/chat/completions', keyHint: '', keyUrl: 'console.mistral.ai', models: [{ id: 'mistral-small-latest', label: 'Mistral Small' }, { id: 'mistral-large-latest', label: 'Mistral Large' }] },
-  gemini: { label: 'Google Gemini', keyHint: 'AIza…', keyUrl: 'aistudio.google.com/apikey', models: [
-    { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (المفضل / preferred)' },
-    { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
-    { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (خفيف / lightweight)' },
-    { id: 'gemini-4-argon', label: 'Gemini 4 Argon (مدفوع / paid tier)' }] },
+  gemini: { label: 'Google Gemini', keyHint: 'AIza…', keyUrl: 'aistudio.google.com/apikey', models: window.ApexGeminiModels.text },
   anthropic: { label: 'Anthropic Claude', keyHint: 'sk-ant-…', keyUrl: 'console.anthropic.com', models: [
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' }, { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' }, { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] }
 };
@@ -14465,7 +14514,7 @@ const setModel = (m, p = getProvider()) => ls.set('fariss_ai_model_' + p, (m || 
 try {
   const savedGeminiModel = ls.get('fariss_ai_model_gemini');
   if (/hydrogen|gemini-2\.5-flash|gemini-3\.8-flash/i.test(savedGeminiModel) && /hydrogen|gemini-2\.5-flash/i.test(savedGeminiModel)) {
-    ls.set('fariss_ai_model_gemini', 'gemini-3.8-flash');
+    ls.set('fariss_ai_model_gemini', window.ApexGeminiModels.fallbackText[0]);
   }
   localStorage.setItem('apex_gm_v49', '1');
 } catch (e) { /* ignore */ }
@@ -14666,6 +14715,40 @@ function parseCards(raw) {
 }
 
 class AiError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
+// v5.153: every AI failure explains itself in Arabic (cause + next step).
+// Codes: nokey | auth | rate | model | size | network | parse | consent | http.
+function aiFailureText(code, detail) {
+  const ar = aiMsg(true, false); const d = detail ? ' (' + String(detail).slice(0, 160) + ')' : '';
+  const M = {
+    nokey: ar ? 'لا يوجد مفتاح ذكاء محفوظ. افتح الإعدادات ← الذكاء الاصطناعي، الصق مفتاح Gemini من Google AI Studio، ثم اضغط «اختبر الذكاء». المفتاح يبقى على جهازك فقط.' : 'No AI key saved. Open Settings → AI, paste a Gemini key from Google AI Studio, then tap “Test AI”. The key stays on your device only.',
+    auth: ar ? 'المفتاح مرفوض (غير صالح أو معطّل). أنشئ مفتاحًا جديدًا من Google AI Studio والصقه في الإعدادات ثم اضغط «اختبر الذكاء».' : 'The key was rejected (invalid or disabled). Create a fresh key in Google AI Studio, paste it in Settings, then tap “Test AI”.',
+    rate: ar ? 'انتهت حصة المزود مؤقتًا (حد الدقيقة أو اليوم). انتظر قليلًا ثم أعد المحاولة، أو أضف مفتاح مشروع آخر في الإعدادات.' : 'Provider quota reached for now (per-minute or daily). Wait a bit and retry, or add another project key in Settings.',
+    model: ar ? 'النموذج المختار غير متاح لمفتاحك أو خطتك. غيّر النموذج في الإعدادات ← الذكاء الاصطناعي ثم اضغط «اختبر الذكاء».' : 'The selected model is not available for your key/plan. Change the model in Settings → AI, then tap “Test AI”.',
+    size: ar ? 'حجم الطلب أكبر مما يقبله المزود. قلّل نطاق الصفحات أو عدد الصور ثم أعد المحاولة؛ الشرائح والبطاقات ستُبنى محليًا من المصدر إن تعذّر الإرسال.' : 'The request is larger than the provider accepts. Reduce the page range or image count and retry; slides/cards fall back to local extraction if sending fails.',
+    network: ar ? 'تعذّر الاتصال بمزود الذكاء. تحقق من الإنترنت ثم أعد المحاولة؛ عملك المحلي محفوظ.' : 'Could not reach the AI provider. Check your connection and retry; your local work is safe.',
+    parse: ar ? 'رجع رد الذكاء فارغًا أو بصيغة غير مفهومة. أعد المحاولة، وإن تكرر غيّر النموذج في الإعدادات.' : 'The AI reply was empty or unreadable. Retry; if it repeats, switch model in Settings.',
+    consent: ar ? 'لم تُفعّل موافقة إرسال نص المرجع لهذا المزود المجاني. فعّلها صراحة لكل جهة من الإعدادات ← الذكاء الاصطناعي، أو استخدم مفتاح Gemini الخاص بك.' : 'You have not enabled consent to send source text to this free provider. Enable it explicitly per destination in Settings → AI, or use your own Gemini key.',
+    http: ar ? 'فشل طلب الذكاء عند المزود. أعد المحاولة بعد قليل، وإن تكرر اضغط «اختبر الذكاء» في الإعدادات لتشخيص السبب.' : 'The AI request failed at the provider. Retry shortly; if it repeats, tap “Test AI” in Settings to diagnose.'
+  };
+  return (M[code] || M.http) + d;
+}
+const aiFail = (code, detail) => new AiError(code, aiFailureText(code, detail));
+function classifyHttpStatus(status, msg) {
+  const m = String(msg || ''); const lower = m.toLowerCase();
+  if (status === 413 || /too large|payload|request size|exceeds the (maximum|size)|input.*too (long|large)/i.test(m)) return 'size';
+  if (status === 429 || /quota|rate limit|resource_exhausted/i.test(m)) return 'rate';
+  if (status === 404 || /model.*(not found|not available|does not exist)|not available.*tier|paid tier|billing/i.test(m)) return 'model';
+  if (status === 401 || status === 403 || (status === 400 && /api key|API_KEY|invalid.*key|unauthorized/i.test(m))) return 'auth';
+  if (status >= 500) return 'network';
+  return 'http';
+}
+// v5.153 consent gate: source text is NEVER sent to a free third-party
+// provider unless Fariss explicitly enabled that exact destination.
+const FREE_PROVIDERS = ['pollinations', 'keyless', 'puter'];
+const FREE_CONSENT_KEY = 'apex_free_provider_consent_v1';
+function getFreeConsent() { try { const v = JSON.parse(localStorage.getItem(FREE_CONSENT_KEY) || '{}'); return (v && typeof v === 'object') ? v : {}; } catch (e) { return {}; } }
+function setFreeConsent(provider, on) { const v = getFreeConsent(); if (on) v[provider] = true; else delete v[provider]; try { localStorage.setItem(FREE_CONSENT_KEY, JSON.stringify(v)); } catch (e) { /* ignore */ } return v; }
+const freeConsentOn = (provider) => getFreeConsent()[provider] === true;
 const ZG = () => (typeof window !== 'undefined' && window.ApexZolaiGate) || null;
 const zolaiOpts = (o = {}) => ({ ...(o.zolai || {}), sourceRefs: o.sourceRefs || (o.zolai && o.zolai.sourceRefs), onAttribution: o.onAttribution || (o.zolai && o.zolai.onAttribution) });
 const zolaiSystem = (system, o = {}) => ZG() ? ZG().policySystem(system, zolaiOpts(o)) : system;
@@ -14678,7 +14761,7 @@ const zolaiValidate = (text, o = {}) => {
 const zolaiAttribution = (provider, o = {}) => { const g = ZG(); if (g) g.attribution(provider, { ...o, zolai: zolaiOpts(o) }); };
 const zolaiBefore = (action, o = {}) => { const g = ZG(); if (!g) return; try { g.validateInput(o); g.requireApproval(action, { ...o, zolai: zolaiOpts(o) }); } catch (e) { const ae = new AiError(e.code === 'approval_required' ? 'auth' : 'parse', e.message); ae.zolai = true; ae.local = true; throw ae; } };
 async function callClaude(o) { let { apiKey, model, prompt, maxTokens = 6000, signal, system = SYSTEM, images = [] } = o; zolaiBefore('claude-call', o); system = zolaiSystem(system, o);
-  if (!apiKey) throw new AiError('nokey', 'API key missing');
+  if (!apiKey) throw aiFail('nokey');
   let res;
   try {
     res = await fetch('https://api.anthropic.com/v1/messages', {
@@ -14686,7 +14769,7 @@ async function callClaude(o) { let { apiKey, model, prompt, maxTokens = 6000, si
       headers: { 'content-type': 'application/json', 'x-api-key': String(apiKey).replace(/[^\x21-\x7E]/g, ''), 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true' },
       body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: 'user', content: images && images.length ? [...images.map((b) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b } })), { type: 'text', text: prompt }] : prompt }] })
     });
-  } catch (e) { if (e.name === 'AbortError') throw e; throw new AiError('network', ((e && (e.name + ': ' + e.message)) || 'network error').slice(0, 160)); }
+  } catch (e) { if (e.name === 'AbortError') throw e; throw aiFail('network', ((e && (e.name + ': ' + e.message)) || '').slice(0, 160)); }
   if (!res.ok) throw await httpError(res);
   const j = await res.json();
   const out = zolaiValidate((j.content || []).filter((b) => b.type === 'text').map((b) => b.text).join(''), o); zolaiAttribution('Claude', o); return out;
@@ -14695,11 +14778,8 @@ async function callClaude(o) { let { apiKey, model, prompt, maxTokens = 6000, si
 const httpError = async (res) => {
   let m = ''; try { m = (await res.json())?.error?.message || ''; } catch (e) { /* ignore */ }
   const ra = Number(res.headers && res.headers.get('retry-after'));
-  const lower = String(m).toLowerCase();
-  const tierDenied = res.status === 403 && /(free tier|paid tier|billing|quota tier|not available.*tier|model access|upgrade.*plan|requires.*billing)/i.test(lower);
-  const invalidKey = res.status === 401 || (res.status === 403 && !tierDenied) || (res.status === 400 && /api key|API_KEY|invalid.*key/i.test(m));
-  const code = tierDenied || res.status === 404 ? 'model' : invalidKey ? 'auth' : res.status === 429 ? 'rate' : 'http';
-  const err = new AiError(code, `HTTP ${res.status}` + (m ? ': ' + m : ''));
+  const code = classifyHttpStatus(res.status, m);
+  const err = new AiError(code, aiFailureText(code, 'HTTP ' + res.status + (m ? ': ' + m : '')));
   err.status = res.status; if (ra > 0) err.retryAfter = ra * 1000; return err;
 };
 // v5.139 (Claude review): one classified Gemini transport. A dead key often returns
@@ -14734,11 +14814,12 @@ function classifyGem(info) {
   if (st === 400 && /API_KEY_INVALID|ACCOUNT_STATE_INVALID|api key not valid|service account|expired/i.test(all)) return 'dead';
   if (st === 403) return /(free tier|paid tier|billing|quota tier|not available.*tier|model access|upgrade.*plan|requires.*billing)/i.test(all) ? 'model' : 'dead';
   if (st === 429) return info.perDay ? 'daily' : 'rate';
+  if (st === 413 || /too large|payload|request size|exceeds the (maximum|size)/i.test(all)) return 'size';
   if (st === 404) return 'model';
   if (st >= 500) return 'retry';
   return 'bad';
 }
-function gemCode(cls) { return cls === 'dead' ? 'auth' : (cls === 'daily' || cls === 'rate') ? 'rate' : cls === 'model' ? 'model' : cls === 'net' ? 'network' : 'http'; }
+function gemCode(cls) { return cls === 'dead' ? 'auth' : cls === 'nokey' ? 'nokey' : (cls === 'daily' || cls === 'rate') ? 'rate' : cls === 'model' ? 'model' : cls === 'size' ? 'size' : cls === 'net' ? 'network' : 'http'; }
 function mkGemErr(cls, info) {
   const ar = aiMsg(true, false); const d = info && info.msg ? ' (' + info.msg.slice(0, 160) + ')' : '';
   const M = {
@@ -14748,7 +14829,9 @@ function mkGemErr(cls, info) {
     model: ar ? 'النموذج المختار غير متاح لمفتاحك أو خطتك. غيّر النموذج في الإعدادات إلى Gemini 3.5 Flash-Lite ثم أعد المحاولة.' : 'The selected model is not available for your key/plan. Switch to Gemini 3.5 Flash-Lite and retry.',
     bad: ar ? 'رفض جيمني صيغة الطلب (400). جرّب نموذجًا آخر أو قصّر النص، وإن تكرر أعد المحاولة بعد قليل.' : 'Gemini rejected the request shape (400). Try another model or shorten the text.',
     retry: ar ? 'خدمة جيمني مشغولة مؤقتًا (خطأ خادم). أعد المحاولة بعد قليل.' : 'Gemini is temporarily overloaded (server error). Retry shortly.',
-    net: ar ? 'تعذّر الاتصال بجيمني. تحقق من الإنترنت ثم أعد المحاولة.' : 'Could not reach Gemini. Check your connection and retry.'
+    net: ar ? 'تعذّر الاتصال بجيمني. تحقق من الإنترنت ثم أعد المحاولة.' : 'Could not reach Gemini. Check your connection and retry.',
+    size: ar ? 'حجم الطلب أكبر مما يقبله جيمني. قلّل نطاق الصفحات أو عدد الصور ثم أعد المحاولة.' : 'The request is larger than Gemini accepts. Reduce the page range or image count and retry.',
+    nokey: ar ? 'لا يوجد مفتاح Gemini محفوظ. افتح الإعدادات ← الذكاء الاصطناعي، الصق مفتاحك ثم اضغط «اختبر الذكاء». المفتاح يبقى على جهازك فقط.' : 'No Gemini key saved. Open Settings → AI, paste your key, then tap “Test AI”. The key stays on your device only.'
   };
   const e = new AiError(gemCode(cls), (M[cls] || M.bad) + d); e.gemClass = cls; if (info) { e.status = info.status; e.gemInfo = info; if (info.retryMs) e.retryAfter = info.retryMs; } return e;
 }
@@ -14764,7 +14847,7 @@ function gemCoolSet(key, cls, info) {
 // makeReq(key) -> Promise<Response>. Rotates keys by classification; bad/model throw at once (a key change cannot fix them).
 async function gemFetch(rawKeys, makeReq, opts = {}) {
   const keys = gemKeyList(rawKeys);
-  if (!keys.length) throw new AiError('nokey', 'API key missing');
+  if (!keys.length) throw aiFail('nokey');
   const signal = opts.signal; const rounds = opts.rounds || 3;
   let lastErr = null;
   for (let round = 0; round < rounds; round++) {
@@ -14788,12 +14871,12 @@ async function gemFetch(rawKeys, makeReq, opts = {}) {
       if (res.ok) { gemCool.delete(k); return res; }
       const info = await readGemErr(res); const cls = classifyGem(info);
       const err = mkGemErr(cls, info); lastErr = err;
-      if (cls === 'bad' || cls === 'model') throw err;
+      if (cls === 'bad' || cls === 'model' || cls === 'size') throw err;
       gemCoolSet(k, cls, info);
     }
     if (round < rounds - 1) await new Promise((r) => setTimeout(r, 800 * (round + 1)));
   }
-  throw lastErr || new AiError('http', 'Gemini failed');
+  throw lastErr || aiFail('http');
 }
 function gemParseErr(finish, block) {
   const ar = aiMsg(true, false);
@@ -14803,7 +14886,7 @@ function gemParseErr(finish, block) {
 }
 async function callGemini(o) { let { apiKey, model, prompt, maxTokens = 12000, signal, system = SYSTEM, json = false } = o; zolaiBefore('gemini-call', o); system = zolaiSystem(system, o);
   const keys = gemKeyList(apiKey);
-  if (!keys.length) throw new AiError('nokey', 'API key missing');
+  if (!keys.length) throw aiFail('nokey');
   const mid = normalizeGeminiModel(model);
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mid)}:generateContent`;
   const cap = Math.max(maxTokens, 16384); const tc = thinkCfg(mid);
@@ -14822,13 +14905,13 @@ async function callGemini(o) { let { apiKey, model, prompt, maxTokens = 12000, s
   const out = zolaiValidate(text, o); zolaiAttribution('Gemini', o); return out;
 }
 // ---- Image generation with Gemini, using the user's own key. Imagen gives high resolution (up to 2K); Gemini Image is faster. ----
-const IMG_DEFAULT_MODEL = { imagen: 'imagen-4.0-generate-001', gemini: 'gemini-2.5-flash-image' };
+const IMG_DEFAULT_MODEL = { imagen: GEMINI_MODELS.imagen, gemini: GEMINI_MODELS.image };
 async function callGeminiImage(opts) {
   // v5.60: several keys may be saved (comma / space / new line). They used to be glued into one invalid key (HTTP 401).
   // Now each key is tried in turn; if Imagen (paid plans only) is refused for every key, the Gemini image model is tried as a fallback.
   const { apiKey, engine = 'imagen', signal } = opts;
-  if (!apiKey) throw new AiError('nokey', 'API key missing');
-  const keys = splitKeys(apiKey); if (!keys.length) throw new AiError('nokey', 'API key missing');
+  if (!apiKey) throw aiFail('nokey');
+  const keys = splitKeys(apiKey); if (!keys.length) throw aiFail('nokey');
   const plans = [{ engine, model: opts.model }];
   if (engine === 'imagen') plans.push({ engine: 'gemini', model: IMG_DEFAULT_MODEL.gemini });
   let lastErr = null;
@@ -14846,7 +14929,7 @@ async function callGeminiImage(opts) {
   throw lastErr || new AiError('http', 'image generation failed');
 }
 async function callGeminiImageOnce(o) { const { apiKey, engine = 'imagen', model, aspect = '1:1', size = '2K', signal } = o; let prompt = o.prompt; zolaiBefore('gemini-image', o); prompt = zolaiSystem('', o) + '\n\n' + prompt;
-  if (!apiKey) throw new AiError('nokey', 'API key missing');
+  if (!apiKey) throw aiFail('nokey');
   const key = String(apiKey).replace(/[^\x21-\x7E]/g, '');
   const mdl = (model && model.trim()) || IMG_DEFAULT_MODEL[engine];
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(mdl)}:${engine === 'imagen' ? 'predict' : 'generateContent'}`;
@@ -14856,7 +14939,7 @@ async function callGeminiImageOnce(o) { const { apiKey, engine = 'imagen', model
   let res;
   try {
     res = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) });
-  } catch (e) { if (e.name === 'AbortError') throw e; throw new AiError('network', ((e && (e.name + ': ' + e.message)) || 'network error').slice(0, 160)); }
+  } catch (e) { if (e.name === 'AbortError') throw e; throw aiFail('network', ((e && (e.name + ': ' + e.message)) || '').slice(0, 160)); }
   if (!res.ok) throw await httpError(res);
   const j = await res.json();
   let b64 = null, mime = 'image/png';
@@ -14901,9 +14984,9 @@ function sanitizeSvg(raw) {
   return t;
 }
 async function callGeminiSvg({ apiKey, prompt, aspect = '1:1', model, signal }) {
-  const keys = splitKeys(apiKey); if (!keys.length) throw new AiError('nokey', 'API key missing');
+  const keys = splitKeys(apiKey); if (!keys.length) throw aiFail('nokey');
   const [W, H] = SVG_SIZE[aspect] || SVG_SIZE['1:1'];
-  const models = [...new Set([model || 'gemini-3.8-flash', getModel('gemini'), ...PROVIDERS.gemini.models.slice(0, 3).map((m) => m.id)].filter(Boolean))];   // drawing needs the strongest free Flash model first
+  const models = [...new Set([model || GEMINI_MODELS.fallbackText[0], getModel('gemini'), ...PROVIDERS.gemini.models.slice(0, 3).map((m) => m.id)].filter(Boolean))];   // drawing needs the strongest free Flash model first
   const ask = `Canvas: W=${W}, H=${H}.\nDraw this: ${prompt}`;
   let lastErr = null;
   for (const mdl of models) {
@@ -14918,7 +15001,7 @@ Object.defineProperty(exports,'callGeminiSvg',{enumerable:true,get:()=>callGemin
 Object.defineProperty(exports,'SVG_SIZE',{enumerable:true,get:()=>SVG_SIZE});
 // v4.60: the list of image models this key can use, straight from Google (model names change over time)
 async function listImageModels(apiKey) {
-  if (!apiKey) throw new AiError('nokey', 'API key missing');
+  if (!apiKey) throw aiFail('nokey');
   let res = null, lastErr = null;
   for (const k of splitKeys(apiKey)) {
     res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': String(k).replace(/[^\x21-\x7E]/g, '') } });
@@ -14944,14 +15027,15 @@ const keyIdOf = (k) => { let h = 0; for (let j = 0; j < k.length; j++) h = (Math
 function rlRefund(p) { try { const d = rlDayCount(p); if (d.count > 0) localStorage.setItem('apex_rl_' + p, JSON.stringify({ day: d.today, count: d.count - 1 })); } catch (e) { /* ignore */ } }
 const normalizeGeminiModel = (m) => {
   const s = String(m || '').replace(/\(.*?\)/g, '').trim().toLowerCase();
-  if (!s) return 'gemini-2.5-flash';
+  if (!s) return GEMINI_MODELS.defaultText;
+  const find = (re) => { const hit = GEMINI_MODELS.text.find((x) => re.test(x.id)); return hit ? hit.id : GEMINI_MODELS.defaultText; };
   // Hydrogen was an unavailable/incorrect API model id in earlier builds. Migrate it to a real Flash endpoint.
-  if (/hydrogen|هيدروجين/.test(s)) return 'gemini-3.8-flash';
-  if (/argon|أرجون|ارجون/.test(s)) return 'gemini-4-argon';
-  if (/3\.5.*lite|lite.*3\.5/.test(s)) return 'gemini-3.5-flash-lite';
-  if (/3\.1.*lite|lite.*3\.1/.test(s)) return 'gemini-3.1-flash-lite';
-  if (/3\.8/.test(s) && /flash|فلاش/.test(s)) return 'gemini-3.8-flash';
-  if (/2\.5/.test(s) && /flash|فلاش/.test(s)) return 'gemini-3.8-flash';
+  if (/hydrogen|هيدروجين/.test(s)) return GEMINI_MODELS.fallbackText[0];
+  if (/argon|أرجون|ارجون/.test(s)) return find(/argon/);
+  if (/3\.5.*lite|lite.*3\.5/.test(s)) return find(/3\.5.*lite/);
+  if (/3\.1.*lite|lite.*3\.1/.test(s)) return find(/3\.1.*lite/);
+  if (/3\.8/.test(s) && /flash|فلاش/.test(s)) return find(/3\.8/);
+  if (/2\.5/.test(s) && /flash|فلاش/.test(s)) return GEMINI_MODELS.fallbackText[0];
   return s.replace(/^models\//, '').replace(/\s+/g, '-');
 };
 const aiMsg = (ar, en) => (__r('js/services/i18n.js').getLang() === 'ar' ? ar : en);
@@ -15064,7 +15148,7 @@ async function callGeminiInteractions(o) { let { apiKey, model, prompt, maxToken
     } catch (e) {
       if (timedOut) throw new AiError('network', 'timeout');
       if (signal && signal.aborted) throw e;
-      throw new AiError('network', ((e && (e.name + ': ' + e.message)) || 'network error').slice(0, 160));
+      throw aiFail('network', ((e && (e.name + ': ' + e.message)) || '').slice(0, 160));
     }
     if (!res.ok) throw await gemErrFromRes(res);
     const j = await res.json().catch(() => ({}));
@@ -15075,7 +15159,7 @@ async function callGeminiInteractions(o) { let { apiKey, model, prompt, maxToken
 }
 async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12000, signal, system = SYSTEM, onText, onStatus, images = [], keyIndex = null, cont = false, json = false } = o;
   const keys = splitKeys(apiKey || getKey('gemini'));
-  if (!keys.length) throw new AiError('nokey', 'API key missing');
+  if (!keys.length) throw aiFail('nokey');
   Object.assign(RL.gemini, geminiLimitsFor(model));
   const ar = aiMsg(true, false);
   const mid = normalizeGeminiModel(model); const rpd = geminiRpd(mid);
@@ -15102,7 +15186,7 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
   const refundIfNoReply = (e) => { if (e && e.code === 'network' && e.noResponse) rlRefund(ck(pick.id)); };
   // Model fallback: Hydrogen is new and is often overloaded, unavailable for a project, or out of quota. Try the next model instead of failing.
   const wanted = normalizeGeminiModel(model);
-  const modelsToTry = [...new Set([wanted, 'gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite'])];
+  const modelsToTry = [...new Set([wanted, ...GEMINI_MODELS.fallbackText])];
   for (let mi = 0; mi < modelsToTry.length && usedModel === null; mi++) {
     const mdl = modelsToTry[mi];
     if (mi > 0 && onStatus) onStatus(aiMsg(`لم يستجب النموذج السابق، أجرّب ${mdl}...`, `Previous model failed, trying ${mdl}...`));
@@ -15162,7 +15246,7 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
   if (usedModel === null) {
     lastKeyErr = lastErr;
     if (lastErr && (lastErr.code === 'auth' || lastErr.code === 'rate' || ['dead', 'daily', 'rate'].includes(lastErr.gemClass || '')) && keyOrder.length > 1) { if (onStatus) onStatus(aiMsg('هذا المفتاح لم يعمل، أجرّب المفتاح التالي...', 'That key failed, trying the next key...')); continue; }
-    throw lastErr || new AiError('http', 'Gemini failed');
+    throw lastErr || aiFail('http');
   }
   if (usedModel !== wanted) notifyUser(aiMsg(`النموذج ${wanted} غير متاح الآن، استُخدم ${usedModel}.`, `${wanted} is unavailable right now; used ${usedModel}.`));
   const left = Math.max(0, rpd - rlDayCount(ck(pick.id)).count);
@@ -15171,13 +15255,13 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
   return text;
   } catch (e) { if (e && e.name === 'AbortError') throw e; lastKeyErr = e; if (!(e && (e.code === 'auth' || e.code === 'rate' || ['dead', 'daily', 'rate'].includes(e.gemClass || '')))) throw e; }
   }
-  throw lastKeyErr || new AiError('http', 'Gemini failed');
+  throw lastKeyErr || aiFail('http');
 }
 // Connection test: one plain request ("مرحبا") with the first key, same shape as AI Studio. Returns the reply or the exact error.
 async function geminiPing({ apiKey, model } = {}) {
   const keys = gemKeyList(apiKey || getKey('gemini'));
   const ar = aiMsg(true, false);
-  if (!keys.length) return { ok: false, ms: 0, text: ar ? 'لا يوجد مفتاح' : 'No key' };
+  if (!keys.length) return { ok: false, ms: 0, text: aiFailureText('nokey') };
   const id = normalizeGeminiModel(model || getModel('gemini'));
   const t0 = Date.now();
   const tc = thinkCfg(id);
@@ -15195,7 +15279,7 @@ async function geminiPing({ apiKey, model } = {}) {
     return { ok: false, ms: Date.now() - t0, text: `[${id}] ✖ ${(e && e.message) || e}`.slice(0, 300) };
   }
 }
-// Console helper for a live-key test: apexSelfTest() or apexSelfTest('key1 key2', 'gemini-3.5-flash-lite').
+// Console helper for a live-key test: apexSelfTest() or apexSelfTest('key1 key2', '<model-id>').
 async function apexSelfTest(rawKeys, model) {
   const keys = gemKeyList(rawKeys || getKey('gemini'));
   const id = normalizeGeminiModel(model || getModel('gemini'));
@@ -15218,6 +15302,15 @@ async function apexSelfTest(rawKeys, model) {
   return rows;
 }
 if (typeof window !== 'undefined') window.apexSelfTest = apexSelfTest;
+Object.defineProperty(exports,'GEMINI_MODELS',{enumerable:true,get:()=>GEMINI_MODELS});
+Object.defineProperty(exports,'aiFailureText',{enumerable:true,get:()=>aiFailureText});
+Object.defineProperty(exports,'classifyHttpStatus',{enumerable:true,get:()=>classifyHttpStatus});
+Object.defineProperty(exports,'FREE_PROVIDERS',{enumerable:true,get:()=>FREE_PROVIDERS});
+Object.defineProperty(exports,'getFreeConsent',{enumerable:true,get:()=>getFreeConsent});
+Object.defineProperty(exports,'setFreeConsent',{enumerable:true,get:()=>setFreeConsent});
+Object.defineProperty(exports,'freeConsentOn',{enumerable:true,get:()=>freeConsentOn});
+Object.defineProperty(exports,'localSlidesFromText',{enumerable:true,get:()=>localSlidesFromText});
+Object.defineProperty(exports,'localCardsFromText',{enumerable:true,get:()=>localCardsFromText});
 Object.defineProperty(exports,'geminiPing',{enumerable:true,get:()=>geminiPing});
 Object.defineProperty(exports,'gemFetch',{enumerable:true,get:()=>gemFetch});
 Object.defineProperty(exports,'gemKeyList',{enumerable:true,get:()=>gemKeyList});
@@ -15229,12 +15322,12 @@ async function callOpenAICompat(url, o) { let { model, prompt, signal, maxTokens
   try {
     res = await fetch(url, { method: 'POST', signal, headers: apiKey ? { 'content-type': 'application/json', authorization: 'Bearer ' + String(apiKey).replace(/[^\x21-\x7E]/g, '') } : { 'content-type': 'application/json' },
       body: JSON.stringify({ model, max_tokens: maxTokens, stream: false, ...(apiKey ? { temperature: 0.2 } : {}), messages: [{ role: 'system', content: system }, { role: 'user', content: images && images.length ? [{ type: 'text', text: prompt }, ...images.map((b) => ({ type: 'image_url', image_url: { url: 'data:image/jpeg;base64,' + b } }))] : prompt }] }) });
-  } catch (e) { if (e.name === 'AbortError') throw e; throw new AiError('network', ((e && (e.name + ': ' + e.message)) || 'network error').slice(0, 160)); }
+  } catch (e) { if (e.name === 'AbortError') throw e; throw aiFail('network', ((e && (e.name + ': ' + e.message)) || '').slice(0, 160)); }
   if (!res.ok) throw await httpError(res);
-  let j; try { j = await res.json(); } catch (e) { throw new AiError('parse', 'bad reply'); }
+  let j; try { j = await res.json(); } catch (e) { throw aiFail('parse'); }
   const c = j.choices?.[0]?.message?.content;
   const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => x?.text || '').join('') : '';
-  if (!text.trim()) throw new AiError('parse', 'empty reply');
+  if (!text.trim()) throw aiFail('parse');
   const out = zolaiValidate(text, o); zolaiAttribution('AI provider', o); return out;
 }
 const callPollinations = (o) => callOpenAICompat('https://text.pollinations.ai/openai/chat/completions', { ...o, model: o.model && o.model !== 'auto' ? o.model : 'openai-fast' });
@@ -15251,12 +15344,19 @@ async function callAuto(o) {
   const puterStep = (model, ms) => async () => { if (puterBlocked) throw new AiError('auth', 'puter skipped'); try { return await step((x) => callPuter({ ...x, model }), ms); } catch (e) { if (e && e.code === 'auth') puterBlocked = true; throw e; } };
   // 1) any provider the user already added a key for (strongest first), 2) free keyless ones (Pollinations first: the one that works), 3) Puter last.
   const keyed = ['anthropic', 'gemini', 'groq', 'openrouter', 'cerebras', 'mistral'].filter((k) => getKey(k)).map((k) => () => step((x) => (k === 'gemini' ? dispatchModel({ ...x, provider: k, apiKey: getKey(k), model: getModel(k) }) : rlReserve(k, x.signal).then(() => dispatchModel({ ...x, provider: k, apiKey: getKey(k), model: getModel(k) }))), 90000));
-  const chain = [...keyed, () => step((x) => callPollinations({ ...x, model: 'openai' }), 45000), () => step((x) => callPollinations({ ...x, model: 'openai-fast' }), 45000), () => step((x) => callKeyless({ ...x, model: 'gpt-4o' }), 20000), () => step((x) => callKeyless({ ...x, model: 'gpt-4o-mini' }), 20000), puterStep('claude-sonnet-4-5', 40000), puterStep('deepseek-chat', 40000), puterStep('gpt-5-nano', 40000)];
+  // v5.153: free destinations join ONLY with explicit per-destination consent.
+  const free = [];
+  if (freeConsentOn('pollinations')) free.push(() => step((x) => callPollinations({ ...x, model: 'openai' }), 45000), () => step((x) => callPollinations({ ...x, model: 'openai-fast' }), 45000));
+  if (freeConsentOn('keyless')) free.push(() => step((x) => callKeyless({ ...x, model: 'gpt-4o' }), 20000), () => step((x) => callKeyless({ ...x, model: 'gpt-4o-mini' }), 20000));
+  if (freeConsentOn('puter')) free.push(puterStep('claude-sonnet-4-5', 40000), puterStep('deepseek-chat', 40000), puterStep('gpt-5-nano', 40000));
+  const chain = [...keyed, ...free];
+  if (!chain.length) throw aiFail('consent');
   let last;
   for (const fn of chain) {
     try { return await fn(); } catch (e) { if (e.name === 'AbortError') throw e; last = e; }
   }
-  throw new AiError(last && last.code === 'rate' ? 'rate' : 'network', 'all free providers failed' + (last && last.message ? ': ' + last.message : ''));
+  if (last && /[\u0600-\u06FF]/.test(last.message || '')) throw last;
+  throw aiFail(last && last.code === 'rate' ? 'rate' : 'network', last && last.message);
 }
 let puterLoading = null;
 function loadPuter() {
@@ -15264,8 +15364,8 @@ function loadPuter() {
   if (puterLoading) return puterLoading;
   puterLoading = new Promise((resolve, reject) => {
     const sc = document.createElement('script'); sc.src = 'https://js.puter.com/v2/';
-    sc.onload = () => (globalThis.puter && globalThis.puter.ai ? resolve(globalThis.puter) : reject(new AiError('network', 'puter not ready')));
-    sc.onerror = () => { puterLoading = null; sc.remove(); reject(new AiError('network', 'network error')); };
+    sc.onload = () => (globalThis.puter && globalThis.puter.ai ? resolve(globalThis.puter) : reject(aiFail('network', 'Puter')));
+    sc.onerror = () => { puterLoading = null; sc.remove(); reject(aiFail('network', 'Puter')); };
     document.head.appendChild(sc);
   });
   return puterLoading;
@@ -15284,11 +15384,11 @@ async function callPuter(o) { let { model, prompt, signal, system = SYSTEM } = o
     if (/auth|sign|login|denied|cancel|401|403/i.test(ms) || (e && e.code === 'auth_failed')) throw new AiError('auth', ms);
     if (/429|rate|limit|quota|usage/i.test(ms)) throw new AiError('rate', ms);
     if (/model|404|not found/i.test(ms)) throw new AiError('model', ms);
-    throw new AiError('http', ms || 'puter error');
+    throw aiFail(classifyHttpStatus(0, ms), ms);
   }
   const c = r?.message?.content ?? r?.content ?? r;
   const text = typeof c === 'string' ? c : Array.isArray(c) ? c.map((x) => (typeof x === 'string' ? x : x?.text || '')).join('') : (typeof r?.toString === 'function' && r.toString() !== '[object Object]' ? r.toString() : '');
-  if (!text.trim()) throw new AiError('parse', 'empty reply');
+  if (!text.trim()) throw aiFail('parse');
   const out = zolaiValidate(text, o); zolaiAttribution('Puter', o); return out;
 }
 async function listPuterModels() {
@@ -15298,7 +15398,10 @@ async function listPuterModels() {
     return ids.filter((id) => !/image|tts|stt|whisper|embed|video|dall|moderation|audio|ocr/i.test(id)).slice(0, 80);
   } catch (e) { return []; }
 }
-const dispatchModel = ({ provider, ...rest }) => (provider === 'anthropic' ? callClaude(rest) : provider === 'puter' ? callPuter(rest) : provider === 'pollinations' ? callPollinations(rest) : provider === 'keyless' ? callKeyless(rest) : provider === 'auto' ? callAuto(rest) : PROVIDERS[provider] && PROVIDERS[provider].base ? callOpenAICompat(PROVIDERS[provider].base, rest) : callGeminiPool(rest));
+const dispatchModel = ({ provider, ...rest }) => {
+  if (FREE_PROVIDERS.includes(provider) && !freeConsentOn(provider)) return Promise.reject(aiFail('consent', PROVIDERS[provider].label));
+  return provider === 'anthropic' ? callClaude(rest) : provider === 'puter' ? callPuter(rest) : provider === 'pollinations' ? callPollinations(rest) : provider === 'keyless' ? callKeyless(rest) : provider === 'auto' ? callAuto(rest) : PROVIDERS[provider] && PROVIDERS[provider].base ? callOpenAICompat(PROVIDERS[provider].base, rest) : callGeminiPool(rest);
+};
 
 // Per-provider queue: one request at a time, minimum gap, per-minute window and a daily counter (kept per provider, Pacific day like Gemini).
 // Daily request limit per model (per key, per project), taken from GEM_LIMITS.
@@ -15338,7 +15441,8 @@ const acquire = async (cap = 2) => { if (activeReq < cap) { activeReq++; return;
 const release = () => { activeReq--; const w = waiters.shift(); if (w) w(); };
 const sleep = (ms, signal) => new Promise((res, rej) => { const id = setTimeout(res, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(id); rej(new DOMException('Aborted', 'AbortError')); }, { once: true }); });
 async function callModel(opts) {
-  if (opts.provider === 'auto' && !(opts.zolai && opts.zolai.approved)) opts = { ...opts, zolai: { ...(opts.zolai || {}), sensitive: true, sharesData: true } }; // auto may send source text to several external providers
+  if (opts.provider === 'auto' && !['anthropic','gemini','groq','openrouter','cerebras','mistral'].some((k) => getKey(k)) && !FREE_PROVIDERS.some((k) => freeConsentOn(k))) throw aiFail('consent'); // v5.153: refuse before any approval prompt or fetch
+  if (opts.provider === 'auto' && !(opts.zolai && opts.zolai.approved)) opts = { ...opts, zolai: { ...(opts.zolai || {}), sensitive: true, sharesData: true } }; // auto may send source text to consented/keyed providers only
   zolaiBefore(opts.provider === 'auto' ? 'send_external' : 'model-call', opts);
   opts = { ...opts, system: zolaiSystem(opts.system || SYSTEM, opts), zolai: { ...(opts.zolai || {}), approved: true } }; // approval already checked once at callModel entry
   const { signal: outer, provider } = opts;
@@ -15604,6 +15708,56 @@ function fixSlidePages(slides, sourceText) {
     return { ...sl, pg: pages, citationStatus: 'page-verified-from-source', sourceRefs: pages.map((pg) => ({ id: 'P' + pg, page: pg })) };
   });
 }
+
+// v5.153 local extractive fallback: when AI generation fails (key/quota/
+// network/model/size/consent) the student still gets slides/cards built
+// ONLY from the source text on-device, clearly labelled local, with page
+// citations from the [صفحة n] markers. Nothing is invented.
+const LOCAL_LABEL = () => aiMsg('محلي استخلاصي — بُني على جهازك من المصدر دون ذكاء اصطناعي', 'Local extractive — built on your device from the source, no AI');
+function localSlidesFromText(text, { docName = '', n = 0, bodyOnly = false } = {}) {
+  const units = unitsOfText(text).filter((u) => u.t && u.t.length >= 12);
+  const deck = [];
+  if (!bodyOnly) deck.push({ layout: 'title', title: String(docName || aiMsg('شرائح من المصدر', 'Slides from source')).slice(0, 90), subtitle: LOCAL_LABEL(), notes: LOCAL_LABEL(), pg: [] });
+  let cur = null;
+  const flush = () => { if (cur && cur.bullets.length) deck.push(cur); cur = null; };
+  for (const u of units) {
+    const heading = u.t.length <= 70 && !/[.!?؟]$/.test(u.t) && /[:：]$|^[A-Z][A-Za-z ]{2,60}$|^[\u0600-\u06FF ]{2,60}$/.test(u.t);
+    if (heading && (!cur || cur.bullets.length >= 2)) { flush(); cur = { layout: 'bullets', title: u.t.replace(/[:：]$/, '').slice(0, 80), bullets: [], pg: u.pg ? [u.pg] : [], notes: LOCAL_LABEL(), local: true }; continue; }
+    if (!cur) cur = { layout: 'bullets', title: u.pg ? aiMsg('صفحة ', 'Page ') + u.pg : '', bullets: [], pg: u.pg ? [u.pg] : [], notes: LOCAL_LABEL(), local: true };
+    if (u.pg && !cur.pg.includes(u.pg)) cur.pg.push(u.pg);
+    cur.bullets.push(u.t.slice(0, 360));
+    if (cur.bullets.length >= 5) flush();
+    if (n > 0 && deck.length >= n + (bodyOnly ? 0 : 1)) break;
+  }
+  flush();
+  if (!bodyOnly && deck.length > 1) deck.push({ layout: 'summary', title: aiMsg('الخلاصة', 'Summary'), bullets: deck.slice(1, 6).map((x) => x.title || (x.bullets || [])[0] || '').filter(Boolean).slice(0, 5), pg: [], notes: LOCAL_LABEL(), local: true });
+  deck.local = true;
+  return deck;
+}
+function localCardsFromText(text, { n = 10, docId = null, docName = '' } = {}) {
+  const units = unitsOfText(text).filter((u) => u.t && u.t.length >= 25 && u.t.length <= 420);
+  const scored = units.map((u) => {
+    let score = 0;
+    if (/[:：]/.test(u.t)) score += 3;
+    if (/\b(is|are|means|defined as|consists of|causes|leads to)\b/i.test(u.t)) score += 3;
+    if (/(هو|هي|يعني|يتكون|يؤدي|يسبب|تعريف)/.test(u.t)) score += 3;
+    if (/\d/.test(u.t)) score += 1;
+    if (u.t.length >= 60 && u.t.length <= 220) score += 1;
+    return { u, score };
+  }).sort((a, b) => b.score - a.score);
+  const seen = new Set(); const cards = [];
+  for (const { u } of scored) {
+    const key = canonicalContentKey(u.t).slice(0, 80); if (!key || seen.has(key)) continue; seen.add(key);
+    const colon = u.t.match(/^([^:：]{2,60})[:：]\s*(.+)$/);
+    const front = colon ? aiMsg('ما المقصود بـ«', 'What is meant by “') + colon[1].trim() + aiMsg('»؟', '”?')
+      : aiMsg('ما النقطة الأساسية في: ', 'What is the key point in: ') + u.t.split(/\s+/).slice(0, 6).join(' ') + '…؟';
+    const refs = u.pg ? [{ id: 'P' + u.pg, title: docName || 'source', page: u.pg }] : [];
+    cards.push({ front, back: u.t + (u.pg ? '\n[' + aiMsg('صفحة ', 'page ') + u.pg + ']' : ''), sourceRefs: refs, sourceDocId: docId, citationStatus: refs.length ? 'page-verified-from-source' : 'no-source-refs', attribution: LOCAL_LABEL(), local: true });
+    if (cards.length >= n) break;
+  }
+  cards.local = true;
+  return cards;
+}
 async function generateSlides(o) {
   const one = (x) => (o.topic ? generateTopicSlidesOne(x) : generateSlidesOne(x));
   if (o.lang !== 'both') return one(o);
@@ -15711,7 +15865,8 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
         if (!got.length) throw new AiError('parse', 'empty');
         return got;
       } catch (e) {
-        if (e.name === 'AbortError' || ['auth', 'nokey', 'model'].includes(e.code)) throw e; lastErr = e;
+        if (e.name === 'AbortError') throw e; lastErr = e;
+        if (['auth', 'nokey', 'model', 'consent', 'size'].includes(e.code)) return null; // v5.153: local extractive fill below
         if (imgList.length && e.code === 'http' && [400, 404, 413, 415, 422].includes(e.status)) { skippedPages.push(...new Set(imgList.map((x) => x.p))); imgList = []; } // this model refused the images: retry as text only
       }
     }
@@ -15732,21 +15887,23 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
   await Promise.all(Array.from({ length: conc }, worker));
   for (let i = 0; i < chunks.length; i++) {
     let got = results[i];
-    if (!got) { failedParts.push(i + 1); got = []; }
+    if (!got) { failedParts.push(i + 1); got = verbatim ? [] : localSlidesFromText(chunks[i], { docName, bodyOnly: true }); }
     if (verbatim) { // every sentence of this part must be present; what the model left out is appended as it is
       const r = findMissing(chunks[i], got, lang); totalUnits += r.total; addedUnits += r.missing.length;
       if (r.missing.length) got = [...got, ...completionSlides(r.missing)];
     }
     all.push(...got);
   }
-  if (!all.length) throw lastErr || new AiError('parse', 'empty');
+  if (!all.length) { const local = localSlidesFromText(text, { docName, n }); if (local.length > 1) { local.localReason = lastErr ? lastErr.message : ''; notifyUser(aiMsg('تعذّر توليد الشرائح بالذكاء، فبُنيت شرائح محلية استخلاصية من المصدر على جهازك. ', 'AI slide generation failed, so local extractive slides were built from the source on your device. ') + (lastErr ? lastErr.message : ''), 'err'); return local; } throw lastErr || aiFail('parse'); }
   // exactly one title slide first (and, outside verbatim mode, one summary last)
   const titleSlide = all.find((x) => x.layout === 'title') || { layout: 'title', title: String(docName || all[0].title).slice(0, 90), subtitle: '', notes: '' };
   const summary = verbatim ? null : [...all].reverse().find((x) => x.layout === 'summary');
   let body = all.filter((x) => x.layout !== 'title' && x.layout !== 'summary');
   if (!auto) body = body.slice(0, Math.max(3, n)); // an explicit number is a cap; "auto" and verbatim never truncate
   const deck = [titleSlide, ...body, ...(summary ? [summary] : [])];
+  if (!verbatim && failedParts.length === chunks.length && !summary && body.length) deck.push({ layout: 'summary', title: aiMsg('الخلاصة', 'Summary'), bullets: body.slice(0, 5).map((x) => x.title || (x.bullets || [])[0] || '').filter(Boolean), pg: [], notes: LOCAL_LABEL(), local: true });
   deck.failedParts = failedParts; deck.requests = chunks.length; deck.splits = splits; deck.skippedPages = [...new Set(skippedPages)];
+  if (failedParts.length && !verbatim) { deck.localParts = failedParts.slice(); deck.localReason = lastErr ? lastErr.message : ''; if (failedParts.length === chunks.length) deck.local = true; notifyUser(aiMsg('تعذّر توليد بعض الشرائح بالذكاء، فأُكملت محليًا من المصدر (موسومة محلي). ', 'Some slides could not be generated by AI and were completed locally from the source (labelled local). ') + (lastErr ? lastErr.message : ''), 'err'); }
   deck.coverage = { total: totalUnits, added: addedUnits, verbatim: !!verbatim };
   return deck;
 }
@@ -15763,9 +15920,12 @@ async function generateChunked({ kind, text, n = 10, types, difficulty = 'mixed'
       const cc = ZG() ? ZG().citationCheck(raw, refs) : { unknown: [] };
       const items = (kind === 'cards' ? parseCards(raw) : parseQuestions(raw, difficulty === 'mixed' ? 'medium' : difficulty)).map((it) => ({ ...it, sourceRefs: refs, sourceDocId: docId, citationStatus: refs.length ? (cc.unknown.length ? 'unknown-citations-detected' : 'source-refs-supplied') : 'no-source-refs', attribution: attr }));
       all.push(...items);
-    } catch (e) { if (e.name === 'AbortError' || ['auth', 'nokey', 'model'].includes(e.code)) throw e; lastErr = e; failedChunks.push(i + 1); }
+    } catch (e) { if (e.name === 'AbortError') throw e; if (kind !== 'cards' && ['auth', 'nokey', 'model', 'consent'].includes(e.code) && !all.length) throw e; lastErr = e; failedChunks.push(i + 1); if (['auth', 'nokey', 'model', 'consent', 'size'].includes(e.code)) break; }
   }
-  if (!all.length) throw lastErr || new AiError('parse', 'empty');
+  if (!all.length) {
+    if (kind === 'cards') { const local = localCardsFromText(text, { n, docId, docName }); if (local.length) { local.localReason = lastErr ? lastErr.message : ''; local.failedChunks = failedChunks; notifyUser(aiMsg('تعذّر توليد البطاقات بالذكاء، فبُنيت بطاقات محلية استخلاصية من المصدر على جهازك. ', 'AI card generation failed, so local extractive cards were built from the source on your device. ') + (lastErr ? lastErr.message : ''), 'err'); return local; } }
+    throw lastErr || aiFail('parse');
+  }
   const seen = new Set(); const out = [];
   for (const it of all) {
     const k = canonicalContentKey(kind === 'cards' ? it.front : it.text);
@@ -15973,7 +16133,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.152';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.153';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20272,7 +20432,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.152'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.153'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -23927,9 +24087,9 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.152" defer></script>
-<script src="apex-decisive.js?v=5.152" defer></script>
-<script src="apex-zolai-transport.js?v=5.152" defer></script>
-<script src="apex-bridge.js?v=5.152" defer></script>
+<script src="apex-studio.js?v=5.153" defer></script>
+<script src="apex-decisive.js?v=5.153" defer></script>
+<script src="apex-zolai-transport.js?v=5.153" defer></script>
+<script src="apex-bridge.js?v=5.153" defer></script>
 </body>
 </html>

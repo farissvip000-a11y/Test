@@ -1,4 +1,4 @@
-// APEX v5.152: receive files FROM Zolai via outbox/ in private apex-mailbox.
+// APEX v5.153: receive files FROM Zolai via outbox/ in private apex-mailbox.
 import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
@@ -104,7 +104,7 @@ test('download: tampered or short part saves nothing (hash/size mismatch)', asyn
     (e) => e.code === 'size-mismatch');
 });
 
-test('wiring: manual check + approval, library save, dedupe, open, v5.152', () => {
+test('wiring: manual check + approval, library save, dedupe, open, v5.153', () => {
   assert.ok(bridge.includes('ملفات واردة من زولاي'));
   assert.ok(bridge.includes('فحص ملفات واردة من زولاي'));
   assert.ok(bridge.includes('inboxBtn.onclick = checkInbox'));
@@ -117,8 +117,8 @@ test('wiring: manual check + approval, library save, dedupe, open, v5.152', () =
   assert.ok(bridge.includes('فتح الملف'));
   const openPanel = bridge.slice(bridge.indexOf('function openPanel()'), bridge.indexOf('function closePanel()'));
   assert.ok(!openPanel.includes('checkInbox'), 'no auto check/download on panel open');
-  assert.equal(T.version, '5.152');
-  assert.ok(index.includes('apex-bridge.js?v=5.152') && index.includes('apex-zolai-transport.js?v=5.152'));
-  assert.ok(sw.includes('apex-27-v5.152'));
-  assert.ok(bridge.includes("version: '5.152'"));
+  assert.equal(T.version, '5.153');
+  assert.ok(index.includes('apex-bridge.js?v=5.153') && index.includes('apex-zolai-transport.js?v=5.153'));
+  assert.ok(sw.includes('apex-27-v5.153'));
+  assert.ok(bridge.includes("version: '5.153'"));
 });

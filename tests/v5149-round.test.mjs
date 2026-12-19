@@ -27,10 +27,10 @@ test('zolai mailbox polls every 5s only while panel visible and pending', () => 
 });
 
 test('honest live-chat status: active/waiting, last sync, no schedule control claim', () => {
-  assert.match(bridge, /وضع الونسة النشطة/);
-  assert.match(bridge, /وضع الانتظار/);
+  assert.match(bridge, /بانتظار رد زولاي/);
+  assert.match(bridge, /لا رسالة معلقة/);
   assert.match(bridge, /آخر مزامنة/);
-  assert.match(bridge, /شبه مباشر/);
+  assert.match(bridge, /شبه مباشر، ليس فوريًا/);
 });
 
 test('FSRS rating is guarded and card+review write atomically', () => {
@@ -49,7 +49,7 @@ test('backup parse rejects missing scope stores, count mismatch, oversize', () =
 test('service worker cache-first for versioned assets (data saving)', async () => {
   const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
   assert.match(sw, /cache-first/);
-  assert.match(sw, /apex-27-v5\.152/);
+  assert.match(sw, /apex-27-v5\.153/);
 });
 
 test('large reference: cited excerpt is small, paged, approval-gated (synthetic big text)', async () => {
