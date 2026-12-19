@@ -1,4 +1,4 @@
-// v5.171 bundle: interleaved proto topic crash + 26s perf, examReport/
+// v5.172 bundle: interleaved proto topic crash + 26s perf, examReport/
 // gradeOfflineQuiz inherited/''/bool answers + proto topic pollution,
 // calibration junk-evidence verdict, normalizeConfidence coercion/Arabic
 // digits, spotterPlan slice-before-sort, dataLab %/scientific/Arabic
@@ -208,14 +208,14 @@ test('bytesFromBase64: urlsafe/no-pad decoded, junk empty; encodeWav16k null saf
   assert.equal(blob.size, 44);
 });
 
-test('version 5.171 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.171');
-  assert.equal(T.version, '5.171');
+test('version 5.172 wiring + all changed modules cache-busted, unchanged kept', () => {
+  assert.equal(D.VERSION, '5.172');
+  assert.equal(T.version, '5.172');
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.171'), m);
-  assert.ok(idx.includes("const APP_VERSION = '5.171'"));
-  assert.ok(idx.includes("version: '5.171', policy: POLICY"));
-  assert.match(sw, /const CACHE = 'apex-27-v5\.171'/);
+    assert.ok(idx.includes(m + '.js?v=5.172'), m);
+  assert.ok(idx.includes("const APP_VERSION = '5.172'"));
+  assert.ok(idx.includes("version: '5.172', policy: POLICY"));
+  assert.match(sw, /const CACHE = 'apex-27-v5\.172'/);
   assert.ok(idx.includes('wb-anatomy.js?v=5.164'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));

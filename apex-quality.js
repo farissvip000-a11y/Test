@@ -78,7 +78,10 @@
 
   // v5.167: geminiKey/clientSecret/privateKey/auth survived redactDeep —
   // only the exact apiKey/token spellings were dropped from exports.
-  var SECRET_FIELD = /^(api_?key|apikey|gemini_?key|client_?secret|private_?key|access_token|refresh_token|authorization|auth|credentials?|password|passwd|secret|token)$/i;
+  // v5.172: camelCase mailboxToken/githubToken/apiToken survived (the
+  // anchored exact spellings missed suffix forms) — a mailbox PAT field
+  // could ride an export. Suffix-anchored so tokenCount/secretary survive.
+  var SECRET_FIELD = /^(authorization|auth|credentials?)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|token|secret|password|passwd)$/i;
   // Deep-copy a value with secret-named fields removed and string values redacted.
   function redactDeep(value, keys, depth) {
     depth = depth || 0;
@@ -89,7 +92,9 @@
       var out = {};
       Object.keys(value).forEach(function (k) {
         if (SECRET_FIELD.test(k)) return; // dropped entirely, never exported
-        out[k] = redactDeep(value[k], keys, depth + 1);
+        // v5.172: '__proto__' assignment set the copy's prototype and the
+        // field vanished; keep it as plain data.
+        Object.defineProperty(out, k, { value: redactDeep(value[k], keys, depth + 1), enumerable: true, writable: true, configurable: true });
       });
       return out;
     }
@@ -175,7 +180,10 @@
     return String(q.topic || q.subjectName || q.subject || q.subjectId || '').trim();
   }
   function qType(q) {
-    if (q && QTYPES.indexOf(q.type) >= 0) return q.type;
+    // v5.172: imported banks with type 'SHORT'/'TF' graded correct:null
+    // (unknown type) though the question was well-formed.
+    var t = q && typeof q.type === 'string' ? q.type.trim().toLowerCase() : '';
+    if (QTYPES.indexOf(t) >= 0) return t;
     if (q && Array.isArray(q.options)) return 'mcq';
     if (q && typeof q.correct === 'boolean') return 'tf';
     return null;
@@ -243,14 +251,15 @@
         var ai = answerIndex(q);
         if (Array.isArray(ai)) {
           if (ai.length !== 1) err('not_single_answer', 'Single-answer question must mark exactly one correct option.');
-          else ai = Number(ai[0]);
+          else ai = intIndex(ai[0]); // v5.172: [true] validated as index 1 but gradeOne rejected it
         }
         if (ai == null || !Number.isInteger(ai)) err('missing_answer_index', 'Correct answer index is missing.');
         else if (optsArr.length && (ai < 0 || ai >= optsArr.length)) err('answer_index_out_of_range', 'Correct answer index ' + ai + ' is outside the options range.');
       }
     } else if (type === 'tf') {
       var v = q.correct != null ? q.correct : q.answer;
-      if (!(v === true || v === false || v === 'true' || v === 'false')) err('missing_tf_answer', 'True/false question needs a boolean correct answer.');
+      // v5.172: correct:'صح' graded fine but validation rejected the import.
+      if (tfValue(v) == null) err('missing_tf_answer', 'True/false question needs a boolean correct answer.');
     } else if (type === 'short') {
       var ans = (Array.isArray(q.answers) ? q.answers : (q.answer ? [q.answer] : [])).map(function (a) { return String(a || '').trim(); }).filter(Boolean);
       if (!ans.length) err('missing_answers', 'Short-answer question needs at least one accepted answer.');
@@ -273,7 +282,8 @@
     var repairs = [];
     if (!q || typeof q !== 'object') return { question: null, repairs: ['not an object'] };
     var out = {};
-    Object.keys(q).forEach(function (k) { out[k] = q[k]; });
+    // v5.172: a '__proto__' key set the repaired question's prototype.
+    Object.keys(q).forEach(function (k) { Object.defineProperty(out, k, { value: q[k], enumerable: true, writable: true, configurable: true }); });
     out.type = qType(q) || q.type;
     if (out.type !== q.type && out.type) repairs.push('inferred type "' + out.type + '"');
     out.text = qText(q);
@@ -285,7 +295,7 @@
     out.explanation = String(q.explanation || '').trim();
     if (out.type === 'mcq' && Array.isArray(q.options)) {
       var ai = answerIndex(q);
-      if (Array.isArray(ai) && ai.length === 1) ai = Number(ai[0]);
+      if (Array.isArray(ai) && ai.length === 1) ai = intIndex(ai[0]); // v5.172: [true] -> 1
       var kept = [], alias = {}, seenOpt = Object.create(null); // v5.170: 'constructor' option
       q.options.forEach(function (o, i) {
         var s = String(o == null ? '' : o).trim();
@@ -307,7 +317,7 @@
     }
     if (out.type === 'tf') {
       var v = q.correct != null ? q.correct : q.answer;
-      if (v === 'true' || v === 'false') { out.correct = v === 'true'; repairs.push('converted true/false string to boolean'); }
+      if (typeof v === 'string' && tfValue(v) != null) { out.correct = tfValue(v); repairs.push('converted true/false string to boolean'); }
     }
     return { question: out, repairs: repairs };
   }
@@ -342,7 +352,10 @@
       // «٥» vs «5» as a substitution and a typed dose answer mismatched.
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
-      .replace(/[.,;:!?؟،؛"'()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+      // v5.172: '0.5 mg' normalised to '0 5 mg', so a typed '0 5 mg' dose
+      // graded correct. A decimal point between digits is part of the dose.
+      .replace(/(\d)\.(?=\d)/g, '$1\u0001')
+      .replace(/[.,;:!?؟،؛"'()[\]{}]/g, ' ').replace(/\u0001/g, '.').replace(/\s+/g, ' ').trim();
   }
   function blanksOf(text) {
     var out = [], re = /\[\[([\s\S]*?)\]\]/g, m;
@@ -399,7 +412,9 @@
     var detail = qs.map(function (q, i) {
       var ans;
       if (Array.isArray(answers)) ans = answers[i];
-      else if (answers && typeof answers === 'object') ans = q.id != null && q.id in answers ? answers[q.id] : answers[i];
+      // v5.172: qid 'constructor'/'__proto__' read the inherited member as
+      // the student's answer (detail.answer was a function/object).
+      else if (answers && typeof answers === 'object') ans = q.id != null && Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : answers[i];
       var g = gradeOne(q, ans);
       return { qid: q.id != null ? q.id : i, index: i, answer: ans === undefined ? null : ans, correct: g.correct, points: g.points, max: g.max, topic: qTopic(q) || 'general' };
     });
@@ -418,12 +433,14 @@
   function attemptItems(attempt) {
     // Normalise one attempt to [{qid, points(0..1), correct, topic}]
     var snap = Object.create(null); // v5.170: id '__proto__' set the prototype
-    (attempt.snapshot || attempt.questions || []).forEach(function (q) { if (q && q.id != null) snap[q.id] = q; });
+    (Array.isArray(attempt.snapshot) ? attempt.snapshot : Array.isArray(attempt.questions) ? attempt.questions : []).forEach(function (q) { if (q && q.id != null) snap[q.id] = q; });
     var det = attempt.detail || attempt.items || null;
     if (Array.isArray(det)) {
-      return det.map(function (d) {
+      // v5.172: a null detail row threw; points:5/NaN poisoned pValue
+      // (>1 / NaN). Rows are objects, points clamp to 0..1.
+      return det.filter(function (d) { return d && typeof d === 'object'; }).map(function (d) {
         var q = snap[d.qid] || {};
-        var pts = typeof d.points === 'number' ? d.points : (d.correct ? 1 : 0);
+        var pts = typeof d.points === 'number' && isFinite(d.points) ? Math.max(0, Math.min(1, d.points)) : (d.correct === true ? 1 : 0);
         return { qid: d.qid, points: pts, correct: d.correct != null ? !!d.correct : pts >= 1, topic: d.topic || qTopic(q) || 'general', text: qText(q) };
       });
     }
@@ -893,8 +910,10 @@
   }
 
   function fsrsIntervalLabel(card, grade, now, lang, opts) {
-    var n = fsrsSchedule(card, grade, now || Date.now(), opts);
-    var diff = n.due - (now || Date.now());
+    // v5.172: an ISO `now` made diff NaN and the label 'NaNy'.
+    var nowMs = isFinite(timeMs(now)) && timeMs(now) > 0 ? timeMs(now) : Date.now();
+    var n = fsrsSchedule(card, grade, nowMs, opts);
+    var diff = n.due - nowMs;
     var u = lang === 'ar' ? { m: 'د', h: 'س', d: 'ي', mo: 'ش', y: 'سنة' } : { m: 'm', h: 'h', d: 'd', mo: 'mo', y: 'y' };
     var mins = Math.max(1, Math.round(diff / MIN));
     if (mins < 60) return mins + u.m;
@@ -930,7 +949,9 @@
     var end = toMin(e.end != null ? e.end : e.endMin);
     var durRaw = e.duration != null ? e.duration : e.durationMin;
     if (end == null && durRaw != null) {
-      var dur = Number(durRaw);
+      // v5.172: duration:true invented a 1-minute event; '٦٠' was dropped.
+      var dur = typeof durRaw === 'number' ? durRaw
+        : typeof durRaw === 'string' && durRaw.trim() !== '' ? Number(foldDigits(durRaw).trim()) : NaN;
       // v5.168: duration:-60 made end<start, which the midnight-wrap below
       // turned into a 23-hour event inventing conflicts; durationMin (the
       // field name other planner code uses) was ignored entirely.
@@ -1028,7 +1049,7 @@
       // v5.167: imported tasks marked status:'done'/'completed' (or with
       // completedAt/cancelled) were resurrected as overdue carry-overs.
       if (t.completedAt || t.cancelled || t.canceled) return;
-      if (/^(done|completed|cancelled|canceled)$/i.test(String(t.status || '').trim())) return;
+      if (/^(done|completed|cancelled|canceled|منجز|مكتمل|ملغي|ملغى)$/i.test(String(t.status || '').trim())) return; // v5.172: Arabic done status resurrected
       if (t.repeat && t.repeat !== 'none') return; // recurring tasks recur on their own
       // v5.166: non-padded dates ('2026-12-9') compare lexicographically
       // AFTER '2026-12-19' and were never carried; invalid dates
@@ -1037,10 +1058,10 @@
       if (!date || !todayN || date >= todayN) return;
       var overdue = daysBetween(date, todayN);
       var copy = {};
-      Object.keys(t).forEach(function (k) { copy[k] = t[k]; });
+      Object.keys(t).forEach(function (k) { Object.defineProperty(copy, k, { value: t[k], enumerable: true, writable: true, configurable: true }); });
       copy.date = todayN;
       copy.carriedFrom = t.carriedFrom || date;
-      copy.carryCount = (t.carryCount || 0) + 1;
+      copy.carryCount = countOf(t.carryCount) + 1; // v5.172: 'x' became 'x1', true became 2
       copy.overdueDays = overdue;
       copy.priority = bumpPriority(t.priority, overdue);
       out.push(copy);
@@ -1237,22 +1258,87 @@
    * normText, so orthographic noise is not counted as an error). */
   function wordErrorRate(refText, hypText) {
     var r = werTokens(refText), h = werTokens(hypText);
+    var refWords = r.length;
+    if (!refWords) return { wer: h.length ? 1 : 0, substitutions: 0, deletions: 0, insertions: h.length, refWords: 0, distance: h.length };
+    // v5.172 perf: the full (n+1)x(m+1) array-of-arrays matrix cost
+    // ~0.5s and tens of MB on a 6000-word lecture transcript. Trim the
+    // common prefix/suffix (matches, no edits), then banded DP (Ukkonen):
+    // a path with d edits never leaves |i-j|<=d, so when the banded
+    // distance comes back <= band it is exact; otherwise double the band.
+    // Counts stay exact — verified against the v5.171 matrix on randoms.
+    var pre = 0;
+    while (pre < r.length && pre < h.length && r[pre] === h[pre]) pre++;
+    var suf = 0;
+    while (suf < r.length - pre && suf < h.length - pre && r[r.length - 1 - suf] === h[h.length - 1 - suf]) suf++;
+    r = r.slice(pre, r.length - suf); h = h.slice(pre, h.length - suf);
     var n = r.length, m = h.length;
-    if (!n) return { wer: m ? 1 : 0, substitutions: 0, deletions: 0, insertions: m, refWords: 0, distance: m };
-    var d = [];
-    for (var i = 0; i <= n; i++) { d.push(new Array(m + 1).fill(0)); d[i][0] = i; }
-    for (var j = 0; j <= m; j++) d[0][j] = j;
-    for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) {
-      var cost = r[i - 1] === h[j - 1] ? 0 : 1;
-      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+    if (!n || !m) {
+      var only = Math.max(n, m);
+      return { wer: Math.round(10000 * only / refWords) / 10000, substitutions: 0,
+        deletions: n, insertions: m, refWords: refWords, distance: only };
     }
-    var subs = 0, dels = 0, ins = 0; i = n; j = m;
-    while (i > 0 || j > 0) {
-      if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (r[i - 1] === h[j - 1] ? 0 : 1)) { if (r[i - 1] !== h[j - 1]) subs++; i--; j--; }
-      else if (i > 0 && d[i][j] === d[i - 1][j] + 1) { dels++; i--; }
-      else { ins++; j--; }
+    var band = Math.max(8, Math.abs(n - m));
+    var d = null, dist = Infinity;
+    while (true) {
+      if (band > 1024) {
+        // Wide band would allocate (n+1)*(2*band+1) cells — more than the
+        // plain matrix. Fall back to one flat Uint32Array DP (exact same
+        // counts, a quarter of the old array-of-arrays memory).
+        var W = m + 1, fd = new Uint32Array((n + 1) * W);
+        for (var fj = 0; fj <= m; fj++) fd[fj] = fj;
+        for (var fi = 1; fi <= n; fi++) {
+          fd[fi * W] = fi;
+          for (var fj2 = 1; fj2 <= m; fj2++) {
+            fd[fi * W + fj2] = Math.min(fd[(fi - 1) * W + fj2 - 1] + (r[fi - 1] === h[fj2 - 1] ? 0 : 1),
+              fd[(fi - 1) * W + fj2] + 1, fd[fi * W + fj2 - 1] + 1);
+          }
+        }
+        var fdist = fd[n * W + m], fsubs = 0, fdels = 0, fins = 0, fi2 = n, fj3 = m;
+        while (fi2 > 0 || fj3 > 0) {
+          if (fi2 > 0 && fj3 > 0 && fd[fi2 * W + fj3] === fd[(fi2 - 1) * W + fj3 - 1] + (r[fi2 - 1] === h[fj3 - 1] ? 0 : 1)) { if (r[fi2 - 1] !== h[fj3 - 1]) fsubs++; fi2--; fj3--; }
+          else if (fi2 > 0 && fd[fi2 * W + fj3] === fd[(fi2 - 1) * W + fj3] + 1) { fdels++; fi2--; }
+          else { fins++; fj3--; }
+        }
+        return { wer: Math.round(10000 * fdist / refWords) / 10000, substitutions: fsubs, deletions: fdels, insertions: fins, refWords: refWords, distance: fdist };
+      }
+      var w = 2 * band + 1, INF = 1e9;
+      d = new Uint32Array((n + 1) * w).fill(INF);
+      var at = function (i, j) { return i * w + (j - i + band); };
+      for (var j0 = 0; j0 <= Math.min(m, band); j0++) d[at(0, j0)] = j0;
+      for (var i0 = 1; i0 <= Math.min(n, band); i0++) d[at(i0, 0)] = i0;
+      var aborted = false;
+      for (var i = 1; i <= n && !aborted; i++) {
+        var jLo = Math.max(1, i - band), jHi = Math.min(m, i + band);
+        var rowMin = INF, base = i * w - i + band, prevBase = (i - 1) * w - (i - 1) + band;
+        for (var j = jLo; j <= jHi; j++) {
+          var cost = r[i - 1] === h[j - 1] ? 0 : 1;
+          var diag = d[prevBase + j - 1] + cost;
+          var del = (j - i + 1 + band < w) ? d[prevBase + j] + 1 : INF;
+          var ins = (j - 1 - i + band >= 0) ? d[base + j - 1] + 1 : INF;
+          var val = Math.min(diag, del, ins);
+          d[base + j] = val;
+          if (val < rowMin) rowMin = val;
+        }
+        // Every completion of this row costs >= rowMin; if that already
+        // exceeds the band, the exact distance does too — widen now
+        // instead of finishing a doomed band (all-different transcripts).
+        if (rowMin > band && band < Math.max(n, m)) aborted = true;
+      }
+      dist = aborted ? Infinity : d[at(n, m)];
+      if (dist <= band || band >= Math.max(n, m)) break;
+      band = Math.min(Math.max(n, m), band * 2);
     }
-    return { wer: Math.round(10000 * d[n][m] / n) / 10000, substitutions: subs, deletions: dels, insertions: ins, refWords: n, distance: d[n][m] };
+    var subs = 0, dels = 0, ins2 = 0, bi = n, bj = m;
+    var cell = function (i, j) {
+      if (i < 0 || j < 0 || Math.abs(j - i) > band) return 1e9;
+      return d[i * (2 * band + 1) + (j - i + band)];
+    };
+    while (bi > 0 || bj > 0) {
+      if (bi > 0 && bj > 0 && cell(bi, bj) === cell(bi - 1, bj - 1) + (r[bi - 1] === h[bj - 1] ? 0 : 1)) { if (r[bi - 1] !== h[bj - 1]) subs++; bi--; bj--; }
+      else if (bi > 0 && cell(bi, bj) === cell(bi - 1, bj) + 1) { dels++; bi--; }
+      else { ins2++; bj--; }
+    }
+    return { wer: Math.round(10000 * dist / refWords) / 10000, substitutions: subs, deletions: dels, insertions: ins2, refWords: refWords, distance: dist };
   }
 
   /* timingStats(refSegs, hypSegs) -> subtitle timing error summary. Segments
@@ -1266,8 +1352,10 @@
     for (var i = 0; i < n; i++) {
       // v5.171: a null segment threw and a junk start made every stat NaN;
       // count only pairs with real numeric starts (numeric strings ok).
-      var rs = r[i] && (typeof r[i].start === 'number' || typeof r[i].start === 'string') ? Number(r[i].start) : NaN;
-      var hs = h[i] && (typeof h[i].start === 'number' || typeof h[i].start === 'string') ? Number(h[i].start) : NaN;
+      // v5.172: start:'' counted as 0s; Arabic-digit starts were skipped.
+      var num = function (v) { return typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(foldDigits(v).trim()) : NaN; };
+      var rs = r[i] ? num(r[i].start) : NaN;
+      var hs = h[i] ? num(h[i].start) : NaN;
       if (!isFinite(rs) || !isFinite(hs)) continue;
       var e = (hs - rs) * 1000; pairs++;
       sumSigned += e; sumAbs += Math.abs(e); maxAbs = Math.max(maxAbs, Math.abs(e));
@@ -1302,25 +1390,42 @@
     var src = input && typeof input === 'object' ? input : {};
     Object.keys(SETTINGS_SPEC).forEach(function (k) {
       var spec = SETTINGS_SPEC[k], v = src[k];
-      if (spec.type === 'enum') out[k] = spec.values.indexOf(v) >= 0 ? v : spec.def;
+      // v5.172: Arabic-digit ints ('١٢٠') reset to defaults, textScale
+      // '1.15' (string from a form) reset to 1, bool true clamped to min.
+      if (spec.type === 'enum') {
+        var ev = typeof v === 'string' && spec.values.some(function (x) { return typeof x === 'number'; }) ? Number(foldDigits(v).trim()) : v;
+        out[k] = spec.values.indexOf(ev) >= 0 ? ev : spec.def;
+      }
       else if (spec.type === 'bool') out[k] = v === true;
-      else if (spec.type === 'int') { var n = Math.round(Number(v)); out[k] = isFinite(n) ? clamp(n, spec.min, spec.max) : spec.def; }
+      else if (spec.type === 'int') {
+        var raw = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(foldDigits(v).trim()) : NaN;
+        var n = Math.round(raw); out[k] = isFinite(n) ? clamp(n, spec.min, spec.max) : spec.def;
+      }
       else if (spec.type === 'string') out[k] = String(v == null ? '' : v).slice(0, spec.max);
     });
     // Nested groups pass through field-checked, never wholesale.
     var pomo = src.pomo && typeof src.pomo === 'object' ? src.pomo : {};
+    var pomoNum = function (v, def, lo, hi) {
+      var raw = typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(foldDigits(v).trim()) : NaN;
+      return isFinite(raw) ? clamp(Math.round(raw), lo, hi) : def;
+    };
     out.pomo = {
-      focus: clamp(Math.round(Number(pomo.focus)) || 25, 1, 180),
-      short: clamp(Math.round(Number(pomo.short)) || 5, 1, 60),
-      long: clamp(Math.round(Number(pomo.long)) || 15, 1, 120),
-      every: clamp(Math.round(Number(pomo.every)) || 4, 1, 12),
+      focus: pomoNum(pomo.focus, 25, 1, 180),
+      short: pomoNum(pomo.short, 5, 1, 60),
+      long: pomoNum(pomo.long, 15, 1, 120),
+      every: pomoNum(pomo.every, 4, 1, 12),
       autoStart: pomo.autoStart === true, sound: pomo.sound !== false
     };
     var notif = src.notif && typeof src.notif === 'object' ? src.notif : {};
     out.notif = {
       enabled: notif.enabled === true,
-      leadMin: clamp(Math.round(Number(notif.leadMin)) || 10, 0, 1440),
-      reviewAt: /^\d{1,2}:\d{2}$/.test(String(notif.reviewAt || '')) ? String(notif.reviewAt) : ''
+      // v5.172: leadMin:0 was impossible (|| 10) and reviewAt '25:99'
+      // passed; Arabic-digit times were dropped. 0 is a real choice.
+      leadMin: pomoNum(notif.leadMin, 10, 0, 1440),
+      reviewAt: (function () {
+        var m = /^(\d{1,2}):(\d{2})$/.exec(foldDigits(String(notif.reviewAt || '')).trim());
+        return m && +m[1] < 24 && +m[2] < 60 ? String(+m[1]).padStart(2, '0') + ':' + m[2] : '';
+      })()
     };
     return out;
   }

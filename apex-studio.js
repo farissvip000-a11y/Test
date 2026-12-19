@@ -28,6 +28,9 @@
   function trim(v) { return str(v).trim(); }
   function arr(v) { return Array.isArray(v) ? v : (v == null ? [] : [v]); }
   function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+  // v5.172: plain-object kind maps resolved '__proto__'/'constructor' to
+  // inherited members (kind became {} / a function and leaked into output).
+  function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined; }
 
   // Deterministic FNV-1a hash, hex. Used only for stable ids, never security.
   function hashId(text) {
@@ -121,8 +124,14 @@
   };
 
   function numOrNull(v) {
-    var n = Number(v);
-    return Number.isFinite(n) ? n : null;
+    // v5.172: page:true became page 1, page:'٧' fell back to position,
+    // startSec:'' became 0. Only numbers/numeric strings (Arabic folded).
+    if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+    if (typeof v === 'string' && v.trim() !== '') {
+      var n = Number(normalizeSearchText(v).trim());
+      return Number.isFinite(n) ? n : null;
+    }
+    return null;
   }
 
   function unitText(u) { return isObj(u) ? trim(u.text != null ? u.text : (u.content != null ? u.content : u.body)) : trim(u); }
@@ -140,7 +149,7 @@
       return { id: '', kind: 'text', title: '', lang: '', units: [], text: '', charCount: 0,
         valid: false, errors: [issue('source_not_object', 'Source must be an object.')], warnings: warnings };
     }
-    var kind = SOURCE_KINDS[trim(input.kind || input.type).toLowerCase()] || '';
+    var kind = own(SOURCE_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
     if (!kind) { kind = 'text'; warnings.push(issue('unknown_kind_defaulted', 'Unknown source kind; treated as text.')); }
     var title = stripPlaceholders(trim(input.title || input.name || opts.title || ''));
     if (!title) warnings.push(issue('missing_title', 'Source has no title; citations will use its id.'));
@@ -277,7 +286,9 @@
     // floor, handing callers chunks more than twice the size they asked
     // for (same class as the v5.169 cited-excerpt cap). Respect an
     // explicit finite cap down to 20; default 900, safety ceiling 8000.
-    var askedChars = Number(opts.maxChars);
+    // v5.172: maxChars:true floored to 20-char chunks; '٥٠٠' defaulted.
+    var askedChars = typeof opts.maxChars === 'number' ? opts.maxChars
+      : typeof opts.maxChars === 'string' && opts.maxChars.trim() !== '' ? Number(normalizeSearchText(opts.maxChars).trim()) : NaN;
     var maxChars = isFinite(askedChars) && askedChars > 0
       ? Math.max(20, Math.min(8000, Math.round(askedChars))) : 900;
     var chunks = [];
@@ -299,7 +310,7 @@
 
   function formatTime(sec) {
     // v5.167: Infinity rendered 'Infinity:NaN:NaN' in citations.
-    var s = isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0;
+    var s = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.172: true -> '0:01'
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
     var mm = (h && m < 10 ? '0' : '') + m, ss = (r < 10 ? '0' : '') + r;
     return h ? h + ':' + mm + ':' + ss : m + ':' + ss;
@@ -307,13 +318,14 @@
 
   // v5.165: page/slide locators must be positive integers; 0/negative/NaN
   // previously rendered as «p. 0»/«p. -3» — a fabricated-looking citation.
-  function validPosInt(v) { var n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; }
+  function validPosInt(v) { var n = numOrNull(v); return n != null && Number.isInteger(n) && n > 0 ? n : null; } // v5.172: true/[3] -> 1/3, '٣' -> null
   function cleanLocator(locator) {
     var loc = isObj(locator) ? clone(locator) : {};
     if (loc.page != null) { var pg = validPosInt(loc.page); if (pg) loc.page = pg; else delete loc.page; }
     if (loc.slide != null) { var sl = validPosInt(loc.slide); if (sl) loc.slide = sl; else delete loc.slide; }
-    if (loc.startSec != null && !(Number(loc.startSec) >= 0)) delete loc.startSec;
-    if (loc.endSec != null && !(Number(loc.endSec) >= 0)) delete loc.endSec;
+    // v5.172: startSec:true/'' rendered 'at 0:01'/'at 0:00' — invented time.
+    if (loc.startSec != null) { var ss = numOrNull(loc.startSec); if (ss != null && ss >= 0) loc.startSec = ss; else delete loc.startSec; }
+    if (loc.endSec != null) { var es = numOrNull(loc.endSec); if (es != null && es >= 0) loc.endSec = es; else delete loc.endSec; }
     // v5.169: endSec before startSec rendered a reversed range («1:40–0:50»).
     if (loc.startSec != null && loc.endSec != null && Number(loc.endSec) < Number(loc.startSec)) delete loc.endSec;
     if (loc.type === 'page' && loc.page == null) loc.type = 'offset';
@@ -378,7 +390,9 @@
       chunks = arr(registry.chunks);
       sources.forEach(function (s) { if (s && Array.isArray(s.chunks)) chunks = chunks.concat(s.chunks); });
     }
-    var bySource = {}, byChunk = {};
+    // v5.172: sourceId '__proto__'/'constructor' resolved to inherited
+    // members, so an INVENTED citation validated as real.
+    var bySource = Object.create(null), byChunk = Object.create(null);
     sources.forEach(function (s) { if (s && s.id) bySource[s.id] = s; });
     chunks.forEach(function (c) {
       if (!c) return;
@@ -390,8 +404,8 @@
 
   function locatorMatches(cited, real) {
     if (!isObj(cited) || !isObj(real)) return false;
-    if (real.page != null) return Number(cited.page) === Number(real.page);
-    if (real.slide != null) return Number(cited.slide) === Number(real.slide);
+    if (real.page != null) return numOrNull(cited.page) != null && numOrNull(cited.page) === numOrNull(real.page); // v5.172: page:true matched page 1
+    if (real.slide != null) return numOrNull(cited.slide) != null && numOrNull(cited.slide) === numOrNull(real.slide);
     if (real.startSec != null) {
       var s = Number(cited.startSec);
       if (!Number.isFinite(s)) return false;
@@ -491,7 +505,7 @@
     // v5.167: limit:0/-3 fell through `|| 10`/max(1,..) and returned a
     // hit the caller explicitly capped away.
     if (opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
-    var limit = Math.max(1, Math.min(100, Math.round(Number(opts.limit)) || 10));
+    var limit = Math.max(1, Math.min(100, Math.round(typeof opts.limit === 'boolean' ? NaN : Number(opts.limit)) || 10)); // v5.172: limit:true -> 1
     var results = [];
     chunks.forEach(function (chunk, i) {
       if (!isObj(chunk) || !trim(chunk.text)) return;
@@ -543,7 +557,7 @@
   function linkProposal(input) {
     input = isObj(input) ? input : {};
     var errors = [];
-    var kind = PROPOSAL_KINDS[trim(input.kind || input.type).toLowerCase()] || '';
+    var kind = own(PROPOSAL_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
     if (!kind) errors.push(issue('unknown_proposal_kind', 'Proposal kind must be card, question or anatomy.'));
     var citation = isObj(input.citation) ? clone(input.citation)
       : (isObj(input.chunk) ? makeCitation(input.chunk, input) : null);
@@ -662,14 +676,14 @@
   // buildStudioOutput({kind, title, source|chunks, lang, maxItems, registry})
   function buildStudioOutput(input) {
     input = isObj(input) ? input : {};
-    var kind = STUDIO_OUTPUT_KINDS[trim(input.kind || input.type).toLowerCase()] || '';
+    var kind = own(STUDIO_OUTPUT_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
     var errors = [];
     if (!kind) errors.push(issue('unknown_output_kind', 'Studio output kind must be report, summary, flashcards, questions, mindmap, audio, video or infographic.'));
     var chunks = Array.isArray(input.chunks) ? input.chunks
       : (input.source ? chunkSource(input.source, input) : []);
     chunks = chunks.filter(function (c) { return isObj(c) && trim(c.text) && trim(c.sourceId) && isObj(c.locator); });
     if (!chunks.length) errors.push(issue('no_source_chunks', 'Studio output needs real source chunks with locators; nothing is invented.'));
-    var maxItems = Math.max(1, Math.min(40, Math.round(Number(input.maxItems)) || 12));
+    var maxItems = Math.max(1, Math.min(40, Math.round(typeof input.maxItems === 'boolean' ? NaN : Number(input.maxItems)) || 12)); // v5.172: maxItems:true -> 1
     var lang = input.lang || 'ar';
     var title = stripPlaceholders(trim(input.title || (chunks[0] && chunks[0].sourceTitle) || 'Studio output'));
     var items = [];
@@ -734,7 +748,7 @@
       errors.push(issue('no_extractable_items', 'No extractable items were found in the source chunks.'));
     }
     var mediaPlan = null, svg = '';
-    if (MEDIA_LIMITS[kind]) {
+    if (own(MEDIA_LIMITS, kind)) {
       var ml = MEDIA_LIMITS[kind];
       var totalChars = items.reduce(function (a, item) { return a + trim(item.text || item.body).length; }, 0);
       var duration = items.reduce(function (a, item) { return a + (Number(item.durationSec) || 0); }, 0);
@@ -767,7 +781,7 @@
   function validateStudioOutput(output, registry) {
     var errors = [];
     if (!isObj(output)) return { valid: false, errors: [issue('output_not_object', 'Studio output must be an object.')] };
-    if (!STUDIO_OUTPUT_KINDS[trim(output.kind).toLowerCase()]) {
+    if (!own(STUDIO_OUTPUT_KINDS, trim(output.kind).toLowerCase())) { // v5.172: kind '__proto__' passed as known
       errors.push(issue('unknown_output_kind', 'Unknown studio output kind.'));
     }
     if (output.externalSend !== false) errors.push(issue('external_send_not_allowed', 'Studio outputs must never auto-send externally.'));
@@ -775,6 +789,7 @@
     if (!items.length) errors.push(issue('no_items', 'Studio output has no items.'));
     if (items.length > 40) errors.push(issue('too_many_items', 'Studio output exceeds the 40-item cap.'));
     items.forEach(function (item, i) {
+      if (!isObj(item)) { errors.push(issue('item_not_object', 'Studio output item must be an object.', { index: i })); return; } // v5.172: null item threw
       var text = [item.text, item.body, item.front, item.back, item.heading].filter(Boolean).join(' ');
       if (hasPlaceholder(text)) errors.push(issue('placeholder_in_output', 'Placeholder citation in studio output item.', { index: i }));
       if (!isObj(item.citation)) {
@@ -787,7 +802,7 @@
         errors.push(issue('bad_question_options', 'Question item needs at least two options and a valid correct index.', { index: i }));
       }
     });
-    if (MEDIA_LIMITS[output.kind]) {
+    if (own(MEDIA_LIMITS, output.kind)) {
       var ml = MEDIA_LIMITS[output.kind], plan = output.mediaPlan;
       if (!isObj(plan)) errors.push(issue('missing_media_plan', 'Media output needs a bounded local media plan.'));
       else {
@@ -822,7 +837,7 @@
     approved.approvedBy = trim(opts.approvedBy) || 'Fariss in-app';
     approved.savePlan = approved.kind === 'flashcards' ? 'deck+cards'
       : approved.kind === 'questions' ? 'questions'
-      : MEDIA_LIMITS[approved.kind] ? 'media-note' : 'note';
+      : own(MEDIA_LIMITS, approved.kind) ? 'media-note' : 'note';
     return approved;
   }
   function rejectStudioOutput(output) {
@@ -1058,7 +1073,9 @@
    * Import is preview -> approval -> atomic apply, with a rollback snapshot. */
   var OPEN_EXPORT_STORES = ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'stats'];
   var OPEN_EXPORT_LIMITS = { maxRecords: 20000, maxBytes: 25 * 1024 * 1024, maxLinks: 5000 };
-  var SECRET_KEY_RE = /(api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|secret|password|passwd|fariss_ai_key|gemini[_-]?key|private[_-]?key|^token$|[_-]token$)/i;
+  // v5.172: mailboxToken/githubToken/apiToken survived into open exports
+  // (only [_-]token$ was covered). Suffix token/secret, tokenCount survives.
+  var SECRET_KEY_RE = /(api[_-]?key|fariss_ai_key|gemini[_-]?key|private[_-]?key|token$|secret(?:[_-]|$)|password|passwd)/i;
   var SECRET_VAL_RE = /AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
   function stripOpenSecrets(value) {
     if (typeof value === 'string') return value.replace(SECRET_VAL_RE, '[redacted]');
@@ -1909,7 +1926,7 @@
   function deckVarietyAudit(slides) {
     var list = arr(slides).filter(isObj);
     var content = list.filter(function (s) { return s.kind === 'content' || (!s.kind && s.layout !== 'title' && s.layout !== 'summary'); });
-    var layouts = {}, run = 0, maxRun = 0, prev = null, visual = 0, badAnatomy = [], emptySlides = [];
+    var layouts = Object.create(null), run = 0, maxRun = 0, prev = null, visual = 0, badAnatomy = [], emptySlides = []; // v5.172: layout 'constructor' counted as function+1, '__proto__' vanished
     content.forEach(function (s, i) {
       var lay = trim(s.layout) || 'bullets';
       layouts[lay] = (layouts[lay] || 0) + 1;

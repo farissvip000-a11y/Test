@@ -18,6 +18,10 @@
 
   /* ================= pure helpers (unit-testable) ================= */
   var DAY = 86400000;
+  // v5.172: plain-object lookup maps resolved '__proto__'/'constructor'
+  // to inherited members (media kind accepted with title '[object
+  // Object]', plan block type '__proto__' accepted, want '__proto__').
+  function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined; }
   function uid(p) {
     var r = (typeof crypto !== 'undefined' && crypto.randomUUID)
       ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
@@ -139,7 +143,7 @@
     list.forEach(function (m, i) {
       if (items.length >= MEDIA_MAX) { rejected.push('وسائط ' + (i + 1) + ': تجاوز حد ' + MEDIA_MAX + ' وسائط في الرد'); return; }
       var kind = m && m.kind;
-      if (!MEDIA_KINDS[kind]) { rejected.push('وسائط ' + (i + 1) + ': نوع غير معروف'); return; }
+      if (!own(MEDIA_KINDS, kind)) { rejected.push('وسائط ' + (i + 1) + ': نوع غير معروف'); return; }
       var v = validateMediaUrl(m.url, baseHref);
       if (!v.ok) { rejected.push('وسائط ' + (i + 1) + ': ' + v.reason); return; }
       var item = { kind: kind, url: v.url, title: clip(String(m.title || MEDIA_KINDS[kind]), 120) };
@@ -158,7 +162,7 @@
   function validateGeminiTask(t) {
     if (!t || typeof t !== 'object') return { ok: false, reason: 'المهمة ليست كائنًا' };
     var prompt = clip(String(t.prompt || ''), 8000);
-    var want = TASK_WANTS[t.want] ? t.want : 'explanation';
+    var want = own(TASK_WANTS, t.want) ? t.want : 'explanation';
     if (!prompt.trim() && want !== 'transcribe' && want !== 'summarize') return { ok: false, reason: 'المهمة بلا نص طلب' };
     if (want === 'transcribe' && !String(t.recordingId || '').trim()) return { ok: false, reason: 'مهمة التفريغ بلا recordingId' };
     if (want === 'summarize' && !String(t.fileId || '').trim()) return { ok: false, reason: 'مهمة التلخيص بلا fileId' };
@@ -382,7 +386,7 @@
     return { ok: false, reason: 'نوع مهمة لا يُحوَّل إلى مقترح: ' + want };
   }
   function fmtDuration(sec) {
-    sec = isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN'
+    sec = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN'; v5.172: true -> '0:01'
     var m = Math.floor(sec / 60), s = sec % 60;
     return m + ':' + String(s).padStart(2, '0');
   }
@@ -451,7 +455,12 @@
     var days = [];
     for (var i = 0; i < p.days.length; i++) {
       var d = p.days[i] || {};
-      var date = typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date) ? d.date : null;
+      // v5.172: '2026-02-30' passed the regex and became a plan day.
+      var date = null;
+      if (typeof d.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d.date)) {
+        var dp = d.date.split('-').map(Number), dt = new Date(Date.UTC(dp[0], dp[1] - 1, dp[2]));
+        if (dt.getUTCFullYear() === dp[0] && dt.getUTCMonth() === dp[1] - 1 && dt.getUTCDate() === dp[2]) date = d.date;
+      }
       if (!date && Number.isInteger(d.offset) && d.offset >= 0 && d.offset <= 13) {
         date = ymdOf(new Date(todayYmd + 'T00:00:00').getTime() + d.offset * DAY);
       }
@@ -461,8 +470,8 @@
       var bs = [];
       for (var j = 0; j < blocks.length; j++) {
         var b = blocks[j] || {};
-        if (!PLAN_TYPES[b.type]) return { ok: false, reason: 'بلوك بنوع غير معروف: ' + String(b.type) };
-        var min = Number(b.min);
+        if (!own(PLAN_TYPES, b.type)) return { ok: false, reason: 'بلوك بنوع غير معروف: ' + String(b.type) };
+        var min = typeof b.min === 'number' || (typeof b.min === 'string' && b.min.trim() !== '') ? Number(b.min) : NaN; // v5.172: min:true -> 1
         if (!Number.isFinite(min) || min < 5 || min > 180) return { ok: false, reason: 'مدة بلوك غير صالحة (5–180 دقيقة)' };
         bs.push({ type: b.type, min: Math.round(min), topic: clip(stripHtml(b.topic || ''), 80) });
       }
@@ -487,7 +496,7 @@
   function validateWant(list) {
     var out = [];
     (Array.isArray(list) ? list : []).forEach(function (w) {
-      if (WANT_LABELS[w] && out.indexOf(w) < 0 && out.length < 7) out.push(w);
+      if (own(WANT_LABELS, w) && out.indexOf(w) < 0 && out.length < 7) out.push(w);
     });
     return out;
   }
@@ -502,11 +511,13 @@
 
   /* Snapshot shaping with hard byte cap (pure; data supplied by adapter). */
   function shapeSnapshot(raw) {
+    raw = raw && typeof raw === 'object' ? raw : {}; // v5.172: null threw
+    var rows = function (v) { return (Array.isArray(v) ? v : []).filter(function (x) { return x && typeof x === 'object'; }); };
     var snap = {
-      due: raw.due || 0,
-      dueTop15: (raw.dueTop || []).slice(0, 15).map(function (c) { return { f: clip(stripHtml(c.front), 60), d: clip(c.deck || '', 30) }; }),
-      weak: (raw.weak || []).slice(0, 5).map(function (w) { return { t: clip(w.topic || '', 40), acc: Math.round((w.acc || 0) * 100), n: w.n || 0 }; }),
-      mistakes15: (raw.mistakes || []).slice(0, 15).map(function (m) { return { q: clip(stripHtml(m.q), 80) }; }),
+      due: typeof raw.due === 'number' && isFinite(raw.due) ? raw.due : 0,
+      dueTop15: rows(raw.dueTop).slice(0, 15).map(function (c) { return { f: clip(stripHtml(c.front), 60), d: clip(c.deck || '', 30) }; }),
+      weak: rows(raw.weak).slice(0, 5).map(function (w) { return { t: clip(w.topic || '', 40), acc: Math.round((typeof w.acc === 'number' && isFinite(w.acc) ? w.acc : 0) * 100), n: w.n || 0 }; }),
+      mistakes15: rows(raw.mistakes).slice(0, 15).map(function (m) { return { q: clip(stripHtml(m.q), 80) }; }),
       stats7: raw.stats7 || {},
       nextExam: raw.nextExam || null
     };
@@ -532,7 +543,7 @@
     completed: [], failed: ['queued'], cancelled: []
   };
   function canTaskTransition(from, to) {
-    return TASK_STATES.indexOf(to) >= 0 && (TASK_TRANSITIONS[from] || []).indexOf(to) >= 0;
+    return TASK_STATES.indexOf(to) >= 0 && (own(TASK_TRANSITIONS, from) || []).indexOf(to) >= 0; // v5.172: from '__proto__' threw
   }
   function createTaskRecord(id, type, text, now) {
     return { id: String(id || uid()), type: String(type || 'question'), text: clip(text || '', 500),
@@ -546,7 +557,7 @@
   /* Sensitive operations always need explicit approval (never silent). */
   var SENSITIVE_OPS = { delete_card_set: 1, delete_media: 1, replace_plan: 1, set_plan: 1, change_settings: 1,
     send_external: 1, social_publish: 1, create_cards: 1, create_exam: 1, modify_exam: 1, import_data: 1, read_file_text: 1 };
-  function requiresApproval(op) { return !!SENSITIVE_OPS[String(op || '')]; }
+  function requiresApproval(op) { return !!own(SENSITIVE_OPS, String(op || '')); }
   /* Link protocol allowlist for anything rendered as a link/media src. */
   function safeLinkUrl(url) {
     var u = String(url == null ? '' : url).trim();
@@ -608,7 +619,7 @@
   }
   /* Double-tap / in-flight dedupe guard. */
   function makeDedupeGuard() {
-    var busy = {};
+    var busy = Object.create(null); // v5.172: key 'constructor'/'__proto__' was always 'busy' (inherited) and the action never ran
     return {
       run: function (key, fn) {
         if (busy[key]) return Promise.resolve({ deduped: true });
@@ -623,7 +634,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.171',
+    version: '5.172',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3454,7 +3465,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.171', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.172', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

@@ -41,7 +41,11 @@
     // form lost characters gets the deterministic hash suffix; an already
     // clean id (incl. a previously suffixed one) is unchanged, so
     // issueTitle/idFromTitle round-trips stay stable.
-    if (clean && raw !== clean && /[\p{L}\p{N}]/u.test(raw)) {
+    // v5.172: an Arabic-ONLY id ('قلب') still collapsed to '' — the hash
+    // branch required a non-empty clean base, so «قلب» and «رئة» and ''
+    // were the same mailbox id despite the v5.167 comment. Letters/digits
+    // present + characters lost => hash id, even with an empty base.
+    if (raw !== clean && /[\p{L}\p{N}]/u.test(raw)) {
       var h = 0x811c9dc5;
       for (var i = 0; i < raw.length; i++) h = Math.imul(h ^ raw.charCodeAt(i), 0x01000193) >>> 0;
       var suffix = 'id-' + ('00000000' + h.toString(16)).slice(-8);
@@ -233,10 +237,10 @@
     // v5.169: chunkBytes:-5 made len negative and the loop never advanced
     // (infinite/OOM); 0.5 produced fractional byte offsets. Invalid or
     // sub-byte chunk size falls back to the 2MB default.
-    var cb = isFinite(Number(chunkBytes)) && Math.floor(Number(chunkBytes)) >= 1
-      ? Math.floor(Number(chunkBytes)) : FILE_CHUNK_BYTES;
+    var cb = typeof chunkBytes === 'number' && isFinite(chunkBytes) && Math.floor(chunkBytes) >= 1
+      ? Math.floor(chunkBytes) : FILE_CHUNK_BYTES; // v5.172: chunkBytes:true -> 1-byte parts
     var out = [], off = 0, i = 0;
-    size = Math.max(0, Math.ceil(Number(size) || 0));
+    size = Math.max(0, Math.ceil(typeof size === 'number' && isFinite(size) ? size : 0)); // v5.172: size:true -> 1
     if (!size) return [{ index: 0, offset: 0, length: 0 }];
     while (off < size) { var len = Math.min(cb, size - off); out.push({ index: i++, offset: off, length: len }); off += len; }
     return out;
@@ -601,7 +605,7 @@
   }
 
   return {
-    version: '5.171',
+    version: '5.172',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

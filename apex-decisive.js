@@ -1,4 +1,4 @@
-/* APEX 27 v5.171 — decisive deepening of existing units.
+/* APEX 27 v5.172 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.171';
+  var VERSION = '5.172';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -135,14 +135,17 @@
     // so row.misses++ polluted every object in the app (misses:NaN).
     var qById = Object.create(null); arr(questions).filter(isObj).forEach(function (q) { qById[q.id] = q; });
     var byQ = Object.create(null);
-    arr(attempts).filter(isObj).slice().sort(function (a, b) { return Number(a.ts || 0) - Number(b.ts || 0); })
+    // v5.172: an ISO ts made the sort comparator and lastTs NaN (weakness
+    // order became arbitrary); parse via timeMs like every other stamp.
+    arr(attempts).filter(isObj).slice().sort(function (a, b) { return (isFinite(timeMs(a.ts)) ? timeMs(a.ts) : 0) - (isFinite(timeMs(b.ts)) ? timeMs(b.ts) : 0); })
       .forEach(function (at) {
         var snap = Object.create(null); arr(at.snapshot).filter(isObj).forEach(function (q) { snap[q.id] = q; });
         arr(at.detail).filter(isObj).forEach(function (d) {
-          if (d.correct !== false || d.answer == null || d.answer === '') return;
+          // v5.172: answer:true counted as an answered miss (bool is not a choice).
+          if (d.correct !== false || d.answer == null || d.answer === '' || typeof d.answer === 'boolean') return;
           var qid = trim(d.qid); if (!qid) return;
           var row = byQ[qid] || (byQ[qid] = { qid: qid, misses: 0, lastTs: 0, examTitle: '', subjectId: at.subjectId || null, snapshotQ: null });
-          row.misses++; row.lastTs = Math.max(row.lastTs, Number(at.ts || 0));
+          row.misses++; row.lastTs = Math.max(row.lastTs, isFinite(timeMs(at.ts)) ? timeMs(at.ts) : 0);
           row.examTitle = trim(at.title) || row.examTitle;
           if (snap[qid]) row.snapshotQ = snap[qid];
         });
@@ -161,7 +164,8 @@
     });
     // v5.169: limit:0 was falsy and skipped slicing, returning the full
     // weakness list the caller explicitly capped away.
-    if (opts.limit != null && isFinite(Number(opts.limit))) items = items.slice(0, Math.max(0, Number(opts.limit)));
+    // v5.172: limit:true sliced to 1; only a real number/numeric string caps.
+    if ((typeof opts.limit === 'number' || (typeof opts.limit === 'string' && opts.limit.trim() !== '')) && isFinite(Number(opts.limit))) items = items.slice(0, Math.max(0, Number(opts.limit)));
     return { items: items, total: items.length, provenCount: items.filter(function (x) { return x.provenWeak; }).length,
       offline: true, localOnly: true };
   }
@@ -463,7 +467,15 @@
       // v5.171: Arabic decimal/thousands separators (٤٫٥ / ١٬٢٠٠) split values
       .replace(/\u066B/g, '.').replace(/\u066C/g, '');
     // v5.171: an ISO date in the text became values [2026,-12,-19] and flipped the trend
-    var scan = text.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g, ' ');
+    // v5.172: a clock time (12:30) became values [12,30], a range (5-10)
+    // became [5,-10] and flipped the trend, thousands commas (1,200)
+    // split into [1,200], and a DMY date (19-12-2026) became three values.
+    var scan = text.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g, ' ')
+      .replace(/\b\d{1,2}-\d{1,2}-\d{4}\b/g, ' ')
+      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+      .replace(/(\d),(?=\d{3}\b)/g, '$1')
+      .replace(/(\d)[-\u2013\u2014]\s*(?=\d)/g, '$1 ')
+      .replace(/(\d)\s+[-\u2013\u2014]\s+(?=\d)/g, '$1 '); // but '-5 -2' keeps its negatives
     // v5.171: scientific notation (1.2e3) split into [1.2,3]
     var nums = (scan.match(/-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g) || []).map(Number).filter(Number.isFinite).slice(0, 100);
     // v5.171: \b%\b never matches (no word boundary after %), so % unit was lost
@@ -775,11 +787,18 @@
    * survive sanitizeHtml or the answer would leak on the card front. */
   function normalizeRect(r) {
     r = isObj(r) ? r : {};
-    var x = clamp(r.x, 0, 1), y = clamp(r.y, 0, 1);
+    // v5.172: x:true clamped to 0.98 (mask jumped to the far edge) and
+    // w:Infinity to full width; only finite numbers/numeric strings count.
+    var num = function (v) {
+      if (typeof v === 'number') return isFinite(v) ? v : 0;
+      if (typeof v === 'string' && v.trim() !== '') { var n = Number(v.trim().replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); }).replace(/\u066B/g, '.')); return isFinite(n) ? n : 0; }
+      return 0;
+    };
+    var x = clamp(num(r.x), 0, 1), y = clamp(num(r.y), 0, 1);
     // v5.166: clamping w/h to [0,1] first made the flip below dead code —
     // an inverted rect (drag right-to-left, imported occlusion) collapsed
     // to a 0.02 sliver at the wrong edge instead of flipping.
-    var w = clamp(r.w, -1, 1), h = clamp(r.h, -1, 1);
+    var w = clamp(num(r.w), -1, 1), h = clamp(num(r.h), -1, 1);
     if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
     x = clamp(x, 0, 0.98); y = clamp(y, 0, 0.98);
     w = clamp(w, 0.02, 1 - x); h = clamp(h, 0.02, 1 - y);
@@ -994,7 +1013,8 @@
       return { index: i + 1, title: trim(s.title || s.text).slice(0, 300),
         body: trim(s.body).slice(0, 1000), notes: trim(s.notes).slice(0, 1000) };
     }).filter(function (s) { return s.title || s.body; }).slice(0, 200);
-    var current = Math.round(clamp(input.current || 0, 0, Math.max(0, slides.length - 1)));
+    // v5.172: current:true opened on slide 2; bool is not an index.
+    var current = Math.round(clamp(typeof input.current === 'boolean' ? 0 : (input.current || 0), 0, Math.max(0, slides.length - 1)));
     return { valid: slides.length > 0, slides: slides, total: slides.length, current: current,
       slide: slides[current] || null, next: slides[current + 1] || null,
       progress: slides.length ? Math.round(100 * (current + 1) / slides.length) : 0,
@@ -1002,11 +1022,15 @@
   }
   function presenterMove(session, delta) {
     var total = session && session.total || 0;
-    var current = Math.round(clamp((session && session.current || 0) + (Number(delta) || 0), 0, Math.max(0, total - 1)));
+    // v5.172: delta:true advanced a slide (Number(true)===1).
+    var step = typeof delta === 'number' || (typeof delta === 'string' && delta.trim() !== '') ? Number(delta) || 0 : 0;
+    var cur0 = session && typeof session.current === 'number' ? session.current : 0;
+    var current = Math.round(clamp(cur0 + step, 0, Math.max(0, total - 1)));
     return presenterSession({ slides: session && session.slides, current: current });
   }
   function formatTimestamp(sec) {
-    sec = isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN:NaN'
+    // v5.172: true rendered '00:01'; only number/numeric-string seconds count.
+    sec = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.167: was 'Infinity:NaN:NaN'
     var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
     var mm = (m < 10 ? '0' : '') + m, ss = (s < 10 ? '0' : '') + s;
     return (h ? h + ':' : '') + mm + ':' + ss;
@@ -1017,14 +1041,21 @@
     var folded = trim(text)
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
-    var m = /^(?:(\d+):)?([0-5]?\d):([0-5]\d)$/.exec(folded);
+    // v5.172: a 75-minute lecture stamped MM:SS ('75:30') was rejected
+    // (minutes capped at 59), so its whole transcript imported as errors.
+    // H:MM:SS keeps MM<60; bare MM:SS allows any minutes, SS<60 ('99:99' null).
+    var m = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(folded);
+    if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    m = /^(\d+):([0-5]\d)$/.exec(folded);
     if (!m) return null;
-    return (Number(m[1]) || 0) * 3600 + Number(m[2]) * 60 + Number(m[3]);
+    return Number(m[1]) * 60 + Number(m[2]);
   }
   function parseTranscript(text) {
     var segments = [], errors = [];
     str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function (ln, i) {
-      var m = /^\[?((?:[\d\u0660-\u0669\u06F0-\u06F9]+:)?[0-5\u0660-\u0665\u06F0-\u06F5]?[\d\u0660-\u0669\u06F0-\u06F9]:[0-5\u0660-\u0665\u06F0-\u06F5][\d\u0660-\u0669\u06F0-\u06F9])\]?\s*[-–]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
+      // v5.172: capture the stamp token and let parseTimestamp judge it —
+      // the old pattern capped minutes at 59 ('75:30' line was an error).
+      var m = /^\[?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})\]?\s*[-–]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
       var sec = parseTimestamp(m[1]);
       // v5.168: decreasing timestamps imported as valid:true (retimeTranscript
@@ -1039,12 +1070,15 @@
     edits = isObj(edits) ? edits : {};
     var problems = [];
     var out = arr(segments).map(function (s, i) {
+      // v5.172: a null segment threw and startSec:true became 1s.
+      s = isObj(s) ? s : {};
       var hasEdit = edits[i] != null && trim(edits[i]) !== '';
       var v = hasEdit ? parseTimestamp(edits[i]) : null;
       // v5.169: a junk edit ('banana') was silently ignored with valid:true,
       // so Fariss believed the retime applied. Flag it, keep the original.
       if (hasEdit && v == null) problems.push({ index: i, reason: 'طابع غير صالح: ' + trim(edits[i]).slice(0, 40) });
-      return { startSec: v != null ? v : Math.max(0, Number(s.startSec) || 0), text: trim(s.text) };
+      var orig = typeof s.startSec === 'number' && isFinite(s.startSec) ? Math.max(0, s.startSec) : 0;
+      return { startSec: v != null ? v : orig, text: trim(s.text) };
     });
     out.forEach(function (s, i) {
       if (i && s.startSec < out[i - 1].startSec)
@@ -1061,13 +1095,18 @@
     var cited = records.filter(function (r) { return citationOf(r); }).length;
     var reviewed = records.filter(function (r) { return r.reviewState === 'human-reviewed' || r.medicalApproved === true; }).length;
     var storage = isObj(input.storage) ? input.storage : {};
-    var lastExportAt = Number(input.lastExportAt || 0);
-    var ageDays = lastExportAt ? Math.floor(((Number(input.now) || Date.now()) - lastExportAt) / 86400000) : null;
+    // v5.172: an ISO lastExportAt made ageDays NaN/null, so a fresh export
+    // still nagged (and a stale one had no honest age). Parse via timeMs.
+    var lastExportAt = isFinite(timeMs(input.lastExportAt)) ? timeMs(input.lastExportAt) : 0;
+    var nowMs = isFinite(timeMs(input.now)) && timeMs(input.now) > 0 ? timeMs(input.now) : Date.now();
+    var ageDays = lastExportAt > 0 ? Math.max(0, Math.floor((nowMs - lastExportAt) / 86400000)) : null;
     return { records: records.length, cited: cited, uncited: records.length - cited, humanReviewed: reviewed,
       unreviewed: records.length - reviewed,
       states: { citedUnreviewed: records.filter(function (r) { return citationOf(r) && !r.medicalApproved; }).length,
         uncitedUnreviewed: records.filter(function (r) { return !citationOf(r) && !r.medicalApproved; }).length },
-      storage: { persisted: !!storage.persisted, usage: Number(storage.usage || 0), quota: Number(storage.quota || 0),
+      storage: { persisted: !!storage.persisted,
+        usage: typeof storage.usage === 'number' && isFinite(storage.usage) && storage.usage > 0 ? storage.usage : 0,
+        quota: typeof storage.quota === 'number' && isFinite(storage.quota) && storage.quota > 0 ? storage.quota : 0,
         honestLabel: storage.persisted ? 'المتصفح وافق على التخزين الدائم؛ النسخ الاحتياطي ما زال ضروريًا' : 'التخزين غير مضمون الديمومة؛ صدّر نسخة احتياطية' },
       exportReminder: ageDays == null || ageDays >= 7, exportAgeDays: ageDays,
       cleanImportChecklist: ['معاينة قبل التطبيق', 'استبعاد المفاتيح', 'فحص الإحالات والثنائيات المفقودة', 'تطبيق ذري وتراجع'],
