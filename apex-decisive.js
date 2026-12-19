@@ -1,4 +1,4 @@
-/* APEX 27 v5.165 — decisive deepening of existing units.
+/* APEX 27 v5.166 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.165';
+  var VERSION = '5.166';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -589,7 +589,10 @@
   function normalizeRect(r) {
     r = isObj(r) ? r : {};
     var x = clamp(r.x, 0, 1), y = clamp(r.y, 0, 1);
-    var w = clamp(r.w, 0, 1), h = clamp(r.h, 0, 1);
+    // v5.166: clamping w/h to [0,1] first made the flip below dead code —
+    // an inverted rect (drag right-to-left, imported occlusion) collapsed
+    // to a 0.02 sliver at the wrong edge instead of flipping.
+    var w = clamp(r.w, -1, 1), h = clamp(r.h, -1, 1);
     if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
     x = clamp(x, 0, 0.98); y = clamp(y, 0, 0.98);
     w = clamp(w, 0.02, 1 - x); h = clamp(h, 0.02, 1 - y);

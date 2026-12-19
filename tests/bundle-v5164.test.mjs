@@ -21,7 +21,7 @@ test('boot perf: bridge+transport lazy on idle, not defer-eager', () => {
   assert.ok(!idx.includes('<script src="apex-zolai-transport.js'));
   assert.match(idx, /requestIdleCallback\(loadBridge, \{ timeout: 2500 \}\)/);
   assert.match(idx, /loadOne\('apex-zolai-transport\.js\?v=5\.165'\)/);
-  assert.match(idx, /loadOne\('apex-bridge\.js\?v=5\.165'\)/);
+  assert.match(idx, /loadOne\('apex-bridge\.js\?v=5\.166'\)/);
   assert.match(idx, /Zolai bridge failed to load/); // honest failure, retry first
   // eager boot JS is now studio+decisive only; bridge+transport deferred
   const eager = size('apex-studio.js') + size('apex-decisive.js');
@@ -136,18 +136,19 @@ test('zolai bridge: persist failures recorded + surfaced, version 5.165', () => 
   assert.match(bridge, /notePersistFailure\(e\); throw e;/);
   assert.match(bridge, /تعذّر الحفظ المحلي/);
   assert.match(bridge, /persistHealth: function \(\)/);
-  assert.ok(bridge.includes("version: '5.165'"));
+  assert.ok(bridge.includes("version: '5.166'"));
   const transport = readFileSync(new URL('../apex-zolai-transport.js', import.meta.url), 'utf8');
   assert.ok(transport.includes("version: '5.165'"));
 });
 
 test('version 5.165 wiring + changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.165');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.165'/);
-  for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.165'), m);
+  assert.equal(D.VERSION, '5.166');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.166'/);
+  for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge'])
+    assert.ok(idx.includes(m + '.js?v=5.166'), m);
+  assert.ok(idx.includes('apex-zolai-transport.js?v=5.165')); // unchanged in v5.166
   assert.ok(idx.includes('wb-anatomy.js?v=5.164')); // unchanged in v5.165
-  assert.ok(idx.includes("const APP_VERSION = '5.165'"));
+  assert.ok(idx.includes("const APP_VERSION = '5.166'"));
   // unchanged heavy modules keep their cache (no forced re-download)
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));

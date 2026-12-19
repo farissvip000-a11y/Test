@@ -1,5 +1,5 @@
-/* APEX 27 service worker (v5.165): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.165';  // bump this on every release; old apex-27-* caches are deleted on activate
+/* APEX 27 service worker (v5.166): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.166';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -14,7 +14,20 @@ self.addEventListener('install', (e) => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CRITICAL); // rejects on any critical failure: install fails, skipWaiting never runs
     const optional = FILES.filter((f) => CRITICAL.indexOf(f) === -1);
-    await Promise.allSettled(optional.map((f) => cache.add(f)));
+    // v5.166 data saving: every release used to re-download ALL optional
+    // files (~3.4MB: pdfjs 2.4MB, icons, modules) into the new cache even
+    // when unchanged. Copy them from the previous apex-27 cache first
+    // (they are unversioned/network-first online, so a copy is never
+    // staler than what the old version already served); fetch only misses.
+    const oldKeys = (await caches.keys()).filter((k) => k.startsWith('apex-27-') && k !== CACHE);
+    const oldCaches = await Promise.all(oldKeys.map((k) => caches.open(k)));
+    await Promise.allSettled(optional.map(async (f) => {
+      for (const oc of oldCaches) {
+        const hit = await oc.match(f, { ignoreSearch: true });
+        if (hit) { await cache.put(f, hit); return; }
+      }
+      await cache.add(f);
+    }));
     await self.skipWaiting();
   })());
 });

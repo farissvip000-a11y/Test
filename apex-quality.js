@@ -35,6 +35,9 @@
     /sk-or-[0-9A-Za-z_-]{8,}/g,                      // OpenRouter
     /sk-[0-9A-Za-z_-]{20,}/g,                        // OpenAI-style
     /gsk_[0-9A-Za-z_-]{8,}/g,                        // Groq
+    /gh[pousr]_[0-9A-Za-z]{20,}/g,                   // GitHub tokens (mailbox PAT!)
+    /github_pat_[0-9A-Za-z_]{20,}/g,                 // GitHub fine-grained PAT
+    /eyJ[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}\.[0-9A-Za-z_-]{10,}/g, // JWT
     /csk-[0-9A-Za-z_-]{8,}/g,                        // Cerebras
     /(Bearer\s+)[0-9A-Za-z._~+/-]{12,}/gi,
     /([?&](?:key|api_key|apikey|access_token)=)[^&\s"']+/gi,
@@ -60,9 +63,13 @@
     var out = String(text == null ? '' : text);
     secretValues(keys).forEach(function (v) { out = out.split(v).join('[REDACTED]'); });
     SECRET_PATTERNS.forEach(function (re) {
+      // v5.166: for group-less patterns replace() passes (match, offset,
+      // wholeString) — the old callback treated offset/string as capture
+      // groups and re-emitted the ENTIRE input (secret included) whenever
+      // the secret was not at position 0. Only string groups count.
       out = out.replace(re, function (m, g1, g2) {
-        if (g1 && g2) return g1 + '[REDACTED]' + g2;
-        if (g1) return g1 + '[REDACTED]';
+        if (typeof g1 === 'string' && typeof g2 === 'string') return g1 + '[REDACTED]' + g2;
+        if (typeof g1 === 'string') return g1 + '[REDACTED]';
         return '[REDACTED]';
       });
     });
@@ -753,6 +760,9 @@
     c.fsrs = { stability: S2, difficulty: D2, state: state2, reps: (f.reps || 0) + 1, lapses: lapses, lastReview: now, elapsedDays: Math.round(elapsed * 1000) / 1000, retrievability: Math.round(R * 1000) / 1000 };
     // Mirror onto the legacy fields the existing queue/UI already reads.
     c.state = state2;
+    // v5.166: mirror stability/difficulty too — imported cards carrying
+    // top-level copies kept stale (even negative/99) values forever.
+    c.stability = S2; c.difficulty = D2;
     c.due = now + Math.round(dueMs);
     c.interval = state2 === 'review' ? Math.max(1, Math.round(intervalDays)) : state2 === 'relearning' ? Math.max(1, Math.round(S2)) : (c.interval || 0);
     c.ease = easeFromDifficulty(D2);
@@ -801,6 +811,12 @@
   }
   function minToTime(m) { return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }
 
+  function nextDateStr(date) {
+    var m = String(date).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    var d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3] + 1));
+    return d.toISOString().slice(0, 10);
+  }
   /* plannerConflicts(events, opts?) -> [{date, aId, bId, aTitle, bTitle,
    * overlapStart, overlapEnd, overlapMinutes}] sorted by date then time.
    * Events need date (or occDate) + start/end (or duration). Done events are
@@ -815,6 +831,13 @@
       var r = eventRange(e);
       if (!date || !r) return;
       (byDate[date] = byDate[date] || []).push({ e: e, start: r.start, end: r.end });
+      // v5.166: a 23:00-01:00 session also occupies 00:00-01:00 of the NEXT
+      // date; grouping by start date alone missed conflicts with next-day
+      // early events. Add a spillover entry (same id, flagged) there.
+      if (r.end > 1440) {
+        var nd = nextDateStr(date);
+        if (nd) (byDate[nd] = byDate[nd] || []).push({ e: e, start: 0, end: r.end - 1440, spill: true });
+      }
     });
     var out = [];
     Object.keys(byDate).sort().forEach(function (date) {
@@ -822,6 +845,7 @@
       for (var i = 0; i < list.length; i++) {
         for (var j = i + 1; j < list.length; j++) {
           var a = list[i], b = list[j];
+          if (a.e === b.e) continue; // spillover of the same event
           if (b.start >= a.end) break; // sorted: no later event can overlap a
           var os = Math.max(a.start, b.start), oe = Math.min(a.end, b.end);
           if (oe > os) out.push({ date: date, aId: a.e.id, bId: b.e.id, aTitle: a.e.title || '', bTitle: b.e.title || '', overlapStart: minToTime(os), overlapEnd: minToTime(oe), overlapMinutes: oe - os });
@@ -838,6 +862,14 @@
     if (overdueDays >= 2 && cur > 0) cur -= 1;
     return ['high', 'med', 'low'][cur];
   }
+  function normDateStr(s) { // -> 'YYYY-MM-DD' or null when not a real date
+    var m = String(s == null ? '' : s).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (!m) return null;
+    var y = +m[1], mo = +m[2], d = +m[3];
+    var dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d) return null;
+    return dt.toISOString().slice(0, 10);
+  }
   function daysBetween(a, b) { // b - a in whole days, date strings YYYY-MM-DD
     var pa = String(a).split('-').map(Number), pb = String(b).split('-').map(Number);
     if (pa.length < 3 || pb.length < 3) return 0;
@@ -853,12 +885,15 @@
     (Array.isArray(tasks) ? tasks : []).forEach(function (t) {
       if (!t || t.done) return;
       if (t.repeat && t.repeat !== 'none') return; // recurring tasks recur on their own
-      var date = t.date;
-      if (!date || date >= today) return;
-      var overdue = daysBetween(date, today);
+      // v5.166: non-padded dates ('2026-12-9') compare lexicographically
+      // AFTER '2026-12-19' and were never carried; invalid dates
+      // ('2026-13-40', 'garbage') rolled over silently in daysBetween.
+      var date = normDateStr(t.date), todayN = normDateStr(today);
+      if (!date || !todayN || date >= todayN) return;
+      var overdue = daysBetween(date, todayN);
       var copy = {};
       Object.keys(t).forEach(function (k) { copy[k] = t[k]; });
-      copy.date = today;
+      copy.date = todayN;
       copy.carriedFrom = t.carriedFrom || date;
       copy.carryCount = (t.carryCount || 0) + 1;
       copy.overdueDays = overdue;
@@ -971,6 +1006,9 @@
     Object.keys(a).forEach(function (k) { keys[k] = true; });
     Object.keys(b).forEach(function (k) { keys[k] = true; });
     delete keys._fv;
+    // v5.166: '__proto__' from a parsed import set the merged record's
+    // prototype (and vanished from keys) instead of merging as data.
+    delete keys.__proto__; delete keys.constructor; delete keys.prototype;
     Object.keys(keys).forEach(function (k) {
       var inA = k in a, inB = k in b;
       if (inA && !inB) { out[k] = deepClone(a[k]); if (fa[k]) fv[k] = fa[k]; return; }
@@ -1010,12 +1048,16 @@
     var seen = {};
     var list = (Array.isArray(ops) ? ops : []).filter(function (o) {
       if (!o || o.id == null) return !!o;
-      if (seen[o.id]) return false;
-      seen[o.id] = true; return true;
+      // v5.166: numeric id 1 and string id '1' collided as object keys and
+      // one op was silently dropped from offline replay.
+      var k = typeof o.id + ':' + o.id;
+      if (seen[k]) return false;
+      seen[k] = true; return true;
     });
     return list.map(function (o, i) { return { o: o, i: i }; }).sort(function (x, y) {
-      var sx = x.o.seq != null ? x.o.seq : Number.MAX_SAFE_INTEGER;
-      var sy = y.o.seq != null ? y.o.seq : Number.MAX_SAFE_INTEGER;
+      // v5.166: seq:NaN poisoned comparisons and pinned the op first.
+      var sx = isFinite(x.o.seq) ? x.o.seq : Number.MAX_SAFE_INTEGER;
+      var sy = isFinite(y.o.seq) ? y.o.seq : Number.MAX_SAFE_INTEGER;
       if (sx !== sy) return sx - sy;
       var tx = x.o.enqueuedAt || 0, ty = y.o.enqueuedAt || 0;
       if (tx !== ty) return tx - ty;

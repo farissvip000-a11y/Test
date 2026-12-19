@@ -25,9 +25,26 @@
     return (p || 'id') + '_' + r;
   }
   function stripHtml(s) {
-    return String(s == null ? '' : s).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    // v5.166: script/style bodies leaked as visible text («evil()») and
+    // entities stayed encoded («&amp;») in Zolai/Gemini plain-text views.
+    return String(s == null ? '' : s)
+      .replace(/<(script|style)[\s\S]*?<\/\1\s*>/gi, ' ')
+      .replace(/<[^>]*>/g, ' ')
+      .replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      .replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'")
+      .replace(/&#(\d+);/g, function (m, d) { var c = Number(d); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
+      .replace(/&amp;/gi, '&')
+      .replace(/\s+/g, ' ').trim();
   }
-  function clip(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; }
+  function clip(s, n) {
+    s = String(s == null ? '' : s);
+    if (!(n >= 0)) return s;
+    if (s.length <= n) return s;
+    var out = s.slice(0, n);
+    // v5.166: slicing by UTF-16 units split emoji into lone surrogates.
+    if (/[\uD800-\uDBFF]$/.test(out)) out = out.slice(0, -1);
+    return out;
+  }
   function ymdOf(ts) {
     var d = new Date(ts);
     if (!isFinite(d.getTime())) return ''; // v5.165: was 'NaN-NaN-NaN'
@@ -50,7 +67,7 @@
       if (inStr) continue;
       if (c === '{') depth++;
       else if (c === '}') { depth--; if (depth === 0) {
-        try { return JSON.parse(s.slice(start, j + 1)); } catch (e) { return null; }
+        try { return JSON.parse(stripTrailingCommas(s.slice(start, j + 1))); } catch (e) { return null; } // v5.166 trailing commas
       } }
     }
     return null;
@@ -247,8 +264,21 @@
     }
     return out;
   }
+  // Remove commas directly before } or ] outside strings (common Gemini
+  // slip); string contents like "x,}" must survive untouched.
+  function stripTrailingCommas(s) {
+    var out = '', inStr = false, esc = false;
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (inStr) { out += c; if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') { inStr = true; out += c; continue; }
+      if (c === ',') { var j = i + 1; while (j < s.length && /\s/.test(s[j])) j++; if (s[j] === '}' || s[j] === ']') continue; }
+      out += c;
+    }
+    return out;
+  }
   function salvageJson(text) {
-    var s = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+    var s = stripTrailingCommas(String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```\s*$/, ''));
     try { return JSON.parse(s); } catch (e) { /* fall through */ }
     var obj = extractEnvelope(s);
     if (obj) return obj;
@@ -533,7 +563,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.165',
+    version: '5.166',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3338,7 +3368,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.165', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.166', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

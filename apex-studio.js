@@ -95,8 +95,20 @@
     });
   }
 
+  // v5.166 perf: memoise stems (library vocabulary repeats heavily; the
+  // Arabic/English stem regexes ran per token per keystroke-search).
+  var _stemCache = typeof Map !== 'undefined' ? new Map() : null;
+  function stemCached(tok) {
+    if (!_stemCache) return stemToken(tok);
+    var hit = _stemCache.get(tok);
+    if (hit !== undefined) return hit;
+    var out = stemToken(tok);
+    if (_stemCache.size > 20000) _stemCache.clear();
+    _stemCache.set(tok, out);
+    return out;
+  }
   function tokenize(text) {
-    return normalizeSearchText(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stemToken);
+    return normalizeSearchText(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stemCached);
   }
 
   /* ---------------- sources ---------------- */
@@ -453,7 +465,18 @@
     var results = [];
     chunks.forEach(function (chunk, i) {
       if (!isObj(chunk) || !trim(chunk.text)) return;
-      var tokens = tokenize(chunk.text);
+      // v5.166 perf: normalise once (was tokenize + a second full
+      // normalizeSearchText for the phrase check) and defer snippet +
+      // citation building until after sort/slice — with 2000 matching
+      // chunks they were built 2000x to show 10 (251ms -> see notes).
+      var norm = normalizeSearchText(chunk.text);
+      // Prefilter: stemming only trims token edges, so a matching stem is
+      // always a substring of the normalised text — chunks without any
+      // query stem as substring cannot match; skip tokenising them.
+      var anyStem = false;
+      for (var qi = 0; qi < qTokens.length; qi++) { if (norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
+      if (!anyStem) return;
+      var tokens = norm.split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stemCached);
       var freq = {};
       tokens.forEach(function (t) { if (qSet[t]) freq[t] = (freq[t] || 0) + 1; });
       var matched = Object.keys(freq);
@@ -461,22 +484,22 @@
       var score = 0;
       matched.forEach(function (t) { score += 2 + Math.min(3, freq[t] - 1) * 0.5; });
       score += (matched.length / qTokens.length) * 4;              // coverage
-      if (phrase.length > 2 && normalizeSearchText(chunk.text).indexOf(phrase) >= 0) score += 5;
+      if (phrase.length > 2 && norm.indexOf(phrase) >= 0) score += 5;
       if (chunk.sourceTitle && tokenize(chunk.sourceTitle).some(function (t) { return qSet[t]; })) score += 1;
-      var citation = makeCitation(chunk, opts);
-      results.push({
-        chunkId: chunk.id || null,
-        sourceId: chunk.sourceId,
-        score: Math.round(score * 100) / 100,
-        matchedTerms: matched,
-        snippet: snippetFor(chunk.text, qTokens),
-        locator: clone(chunk.locator),
-        label: citation ? citation.label : formatLocator(chunk.locator, opts.lang),
-        _order: typeof chunk.index === 'number' ? chunk.index : i
-      });
+      results.push({ chunk: chunk, score: Math.round(score * 100) / 100,
+        matchedTerms: matched, _order: typeof chunk.index === 'number' ? chunk.index : i });
     });
     results.sort(function (a, b) { return b.score - a.score || a._order - b._order; });
-    return results.slice(0, limit).map(function (r) { delete r._order; return r; });
+    return results.slice(0, limit).map(function (r) {
+      var citation = makeCitation(r.chunk, opts);
+      return {
+        chunkId: r.chunk.id || null, sourceId: r.chunk.sourceId,
+        score: r.score, matchedTerms: r.matchedTerms,
+        snippet: snippetFor(r.chunk.text, qTokens),
+        locator: clone(r.chunk.locator),
+        label: citation ? citation.label : formatLocator(r.chunk.locator, opts.lang)
+      };
+    });
   }
 
   /* ---------------- link proposals (never auto-executed) ---------------- */
@@ -1466,9 +1489,28 @@
         views: ['hero', 'diagram'], structures: clone(s.structures) };
     });
   }
+  // v5.166: Arabic subject names («القلب», «الجمجمة») and English labels
+  // previously resolved to null, so an Arabic deck lost its anatomy image
+  // (or warned unknown) for a subject we actually have.
+  var ANATOMY_ALIASES = {
+    'الكفة المدورة': 'rotator-cuff', 'الكفه المدوره': 'rotator-cuff', 'rotator cuff': 'rotator-cuff', 'shoulder': 'rotator-cuff', 'الكتف': 'rotator-cuff',
+    'القلب': 'heart', 'قلب': 'heart',
+    'الجمجمة': 'skull', 'جمجمة': 'skull', 'الجمجمه': 'skull',
+    'العمود الفقري': 'spine', 'العمود الفقرى': 'spine', 'vertebral column': 'spine', 'الظهر': 'spine',
+    'القفص الصدري': 'thorax', 'القفص الصدرى': 'thorax', 'thoracic cage': 'thorax', 'الصدر': 'thorax', 'chest': 'thorax',
+    'الشجرة القصبية والحجاب الحاجز': 'respiratory', 'الجهاز التنفسي': 'respiratory', 'التنفسي': 'respiratory', 'الرئتين': 'respiratory', 'lungs': 'respiratory', 'diaphragm': 'respiratory', 'الحجاب الحاجز': 'respiratory',
+    'القناة الهضمية': 'digestive', 'الجهاز الهضمي': 'digestive', 'الهضمي': 'digestive', 'gut': 'digestive'
+  };
   function normalizeAnatomySubject(subject) {
     var sid = trim(subject).toLowerCase();
-    return ANATOMY_SUBJECTS[sid] ? sid : null;
+    if (ANATOMY_SUBJECTS[sid]) return sid;
+    if (ANATOMY_ALIASES[sid]) return ANATOMY_ALIASES[sid];
+    var hit = null;
+    Object.keys(ANATOMY_SUBJECTS).forEach(function (k) {
+      var s = ANATOMY_SUBJECTS[k];
+      if (sid === String(s.labelAr).toLowerCase() || sid === String(s.labelEn).toLowerCase()) hit = k;
+    });
+    return hit;
   }
   function anatomyAsset(templateMode, view, subject) {
     var mode = normalizeTemplateMode(templateMode);
@@ -2436,13 +2478,18 @@
     var maxChars = Math.min(12000, Math.max(500, opts.maxChars || 6000));
     var src = String(text || '');
     var pages = [];
-    var re = /\[(?:صفحة|page)\s*(\d+)\]/gi, m, last = null;
-    while ((m = re.exec(src))) { if (last) last.end = m.index; last = { page: Number(m[1]), start: re.lastIndex, end: src.length }; pages.push(last); }
+    // v5.166: Arabic-Indic page markers («[صفحة ٧]») were not recognised, so
+    // the citation degraded to "no page numbering" and the marker leaked
+    // into the excerpt; page 0 was kept as a fake page. Query scoring now
+    // uses the same Arabic normalisation as library search (a diacritic
+    // query «القَلْب» scored 0 and excerpts fell back to the first pages).
+    var re = /\[(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)\]/gi, m, last = null;
+    while ((m = re.exec(src))) { if (last) last.end = m.index; var pn = Number(normalizeSearchText(m[1])); last = { page: pn > 0 ? pn : null, start: re.lastIndex, end: src.length }; pages.push(last); }
     if (!pages.length) pages = [{ page: null, start: 0, end: src.length }];
-    var q = String(query || '').toLowerCase().split(/\s+/).filter(function (w) { return w.length > 2; });
+    var q = normalizeSearchText(query || '').split(/\s+/).filter(function (w) { return w.length > 2; });
     var scored = pages.map(function (pg) {
       var body = src.slice(pg.start, pg.end);
-      var low = body.toLowerCase(), score = 0;
+      var low = normalizeSearchText(body), score = 0;
       q.forEach(function (w) { var i = low.indexOf(w); while (i >= 0) { score++; i = low.indexOf(w, i + w.length); } });
       return { page: pg.page, body: body.trim(), score: score };
     }).filter(function (x) { return x.body; });
@@ -2452,6 +2499,8 @@
     for (var i = 0; i < chosen.length && used < maxChars; i++) {
       var room = maxChars - used;
       var chunk = chosen[i].body.slice(0, room);
+      // v5.166: never end an excerpt on a lone high surrogate (emoji cut).
+      if (/[\uD800-\uDBFF]$/.test(chunk)) chunk = chunk.slice(0, -1);
       out.push({ page: chosen[i].page, text: chunk, citation: chosen[i].page ? ('صفحة ' + chosen[i].page) : 'بدون ترقيم صفحات في النص المستخرج' });
       used += chunk.length;
     }

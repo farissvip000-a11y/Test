@@ -49,7 +49,7 @@ test('backup parse rejects missing scope stores, count mismatch, oversize', () =
 test('service worker cache-first for versioned assets (data saving)', async () => {
   const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
   assert.match(sw, /cache-first/);
-  assert.match(sw, /apex-27-v5\.165/);
+  assert.match(sw, /apex-27-v5\.166/);
 });
 
 test('large reference: cited excerpt is small, paged, approval-gated (synthetic big text)', async () => {
