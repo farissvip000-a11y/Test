@@ -1,0 +1,23 @@
+name: Unpack publish
+on:
+  push:
+    paths: ['incoming/*.zip']
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack and clean old anatomy
+        run: |
+          for z in incoming/*.zip; do unzip -o "$z" -d .; done
+          rm -f incoming/*.zip
+          rm -f anatomy/organs.glb anatomy/vessels.glb anatomy/nerves.glb anatomy/lymph.glb anatomy/regions.glb anatomy/references.glb anatomy/hierarchy.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "APEX 27 v5.136: BodyParts3D-direct anatomy (2,223 named parts, labels-on-tap, layers, LOD)" || echo "nothing to commit"
+          git push
