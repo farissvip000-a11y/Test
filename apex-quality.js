@@ -87,6 +87,64 @@
     return value;
   }
 
+
+  /* ---------------- Gemini Live ephemeral tokens (round 2) ----------------
+   * The long-lived API key must not travel in the WebSocket URL. When the
+   * Gemini API accepts it, we mint a single-use, short-lived auth token over
+   * HTTPS (key sent only in the x-goog-api-key header) and open the socket
+   * with ?access_token=<token> on the Constrained v1alpha endpoint. Any
+   * failure falls back to the legacy ?key= URL with a visible warning; the
+   * URL itself is never logged (see redactWsUrl / redactSecrets). */
+
+  var LIVE_WS_KEY = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+  var LIVE_WS_TOKEN = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained';
+  var AUTH_TOKENS_URL = 'https://generativelanguage.googleapis.com/v1alpha/auth_tokens';
+
+  // Build the Live WebSocket URL. `auth` is {token} (preferred) or {key} (fallback).
+  function buildLiveWsUrl(auth) {
+    if (auth && auth.token) return LIVE_WS_TOKEN + '?access_token=' + encodeURIComponent(auth.token);
+    return LIVE_WS_KEY + '?key=' + encodeURIComponent((auth && auth.key) || '');
+  }
+
+  // Strip credentials from a URL/error string before it can reach a log, toast or report.
+  function redactWsUrl(text, keys) {
+    var out = String(text == null ? '' : text)
+      .replace(/([?&](?:key|access_token)=)[^&\s"']+/gi, '$1[REDACTED]');
+    return redactSecrets(out, keys);
+  }
+
+  // Mint a single-use ephemeral token. `fetchImpl` is injectable for tests.
+  // Resolves to the token name string, or null when minting is unavailable.
+  function fetchEphemeralToken(key, fetchImpl, nowMs) {
+    var f = fetchImpl || (typeof fetch !== 'undefined' ? fetch : null);
+    if (!key || !f) return Promise.resolve(null);
+    var now = typeof nowMs === 'number' ? nowMs : Date.now();
+    var body = {
+      uses: 1,
+      expire_time: new Date(now + 30 * 60000).toISOString(),
+      new_session_expire_time: new Date(now + 2 * 60000).toISOString()
+    };
+    return f(AUTH_TOKENS_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify(body)
+    }).then(function (r) {
+      if (!r || !r.ok) return null;
+      return r.json().then(function (j) {
+        var name = j && (j.name || j.token || '');
+        return typeof name === 'string' && name ? name : null;
+      }, function () { return null; });
+    }).catch(function () { return null; });
+  }
+
+  // Resolve socket auth for one connection attempt: ephemeral token first,
+  // legacy key only as an explicit fallback (caller must warn the student).
+  function resolveLiveAuth(key, fetchImpl) {
+    return fetchEphemeralToken(key, fetchImpl).then(function (token) {
+      return token ? { token: token, ephemeral: true } : { key: key, ephemeral: false };
+    });
+  }
+
   /* ---------------- exam questions ---------------- */
 
   var DIFFS = ['easy', 'medium', 'hard'];
@@ -679,10 +737,185 @@
     { id: 'sample-12', type: 'mcq', topic: 'physiology', subject: 'Physiology', difficulty: 'medium', text: 'What percentage of blood volume is plasma?', textAr: 'ما نسبة البلازما من حجم الدم؟', options: ['About 25%', 'About 55%', 'About 75%', 'About 90%'], correct: 1, explanation: 'Plasma makes up roughly 55% of total blood volume.' }
   ];
 
+  /* ---------------- offline conflict merge (round 2, pure) ---------------- */
+
+  function stableStringify(v) {
+    if (v == null || typeof v !== 'object') return JSON.stringify(v);
+    if (Array.isArray(v)) return '[' + v.map(stableStringify).join(',') + ']';
+    return '{' + Object.keys(v).sort().map(function (k) { return JSON.stringify(k) + ':' + stableStringify(v[k]); }).join(',') + '}';
+  }
+  function deepEqual(a, b) { return stableStringify(a) === stableStringify(b); }
+
+  /* mergeRecords(a, b) -> deterministic field-level merge of two versions of
+   * the same record edited concurrently (e.g. in two tabs/sessions offline).
+   * Rules, applied per field so neither side's edit is silently dropped:
+   *  - a field present on only one side is kept;
+   *  - equal values merge to that value;
+   *  - differing values: the side with the newer per-field stamp
+   *    (_fv[field] = ms epoch) wins; without stamps the record-level
+   *    `updated` decides; exact ties break deterministically on the
+   *    stable-stringified value, so merge(a,b) === merge(b,a) always.
+   * The result carries merged _fv stamps and updated = max(a.updated, b.updated).
+   * Pure: inputs are never mutated. */
+  function mergeRecords(a, b) {
+    a = a || {}; b = b || {};
+    var out = {};
+    var fa = a._fv || {}, fb = b._fv || {};
+    var fv = {};
+    var keys = {};
+    Object.keys(a).forEach(function (k) { keys[k] = true; });
+    Object.keys(b).forEach(function (k) { keys[k] = true; });
+    delete keys._fv;
+    Object.keys(keys).forEach(function (k) {
+      var inA = k in a, inB = k in b;
+      if (inA && !inB) { out[k] = deepClone(a[k]); if (fa[k]) fv[k] = fa[k]; return; }
+      if (inB && !inA) { out[k] = deepClone(b[k]); if (fb[k]) fv[k] = fb[k]; return; }
+      if (deepEqual(a[k], b[k])) { out[k] = deepClone(a[k]); var m = Math.max(fa[k] || 0, fb[k] || 0); if (m) fv[k] = m; return; }
+      var ta = fa[k] != null ? fa[k] : (a.updated || 0);
+      var tb = fb[k] != null ? fb[k] : (b.updated || 0);
+      var winner;
+      if (ta !== tb) winner = ta > tb ? a : b;
+      else winner = stableStringify(a[k]) >= stableStringify(b[k]) ? a : b;
+      out[k] = deepClone(winner[k]);
+      var w = Math.max(ta, tb); if (w) fv[k] = w;
+    });
+    out.updated = Math.max(a.updated || 0, b.updated || 0) || out.updated;
+    if (Object.keys(fv).length) out._fv = fv;
+    return out;
+  }
+
+  /* stampFields(record, fields, now) -> copy of record with _fv stamps for the
+   * named fields set to `now` (used when a session edits a record, so a later
+   * merge can tell which side touched which field most recently). */
+  function stampFields(record, fields, now) {
+    var out = deepClone(record || {});
+    out._fv = Object.assign({}, out._fv || {});
+    (fields || []).forEach(function (f) { out._fv[f] = now; });
+    out.updated = Math.max(out.updated || 0, now || 0);
+    return out;
+  }
+
+  /* ---------------- offline queue replay (round 2, pure) ---------------- */
+
+  /* orderQueue(ops) -> ops in safe replay order after a long offline period:
+   * stable FIFO by (seq, enqueuedAt), with duplicate op ids removed (first
+   * occurrence wins, so a retried enqueue never replays twice). Ops without
+   * a seq keep their relative order after sequenced ones of the same time. */
+  function orderQueue(ops) {
+    var seen = {};
+    var list = (Array.isArray(ops) ? ops : []).filter(function (o) {
+      if (!o || o.id == null) return !!o;
+      if (seen[o.id]) return false;
+      seen[o.id] = true; return true;
+    });
+    return list.map(function (o, i) { return { o: o, i: i }; }).sort(function (x, y) {
+      var sx = x.o.seq != null ? x.o.seq : Number.MAX_SAFE_INTEGER;
+      var sy = y.o.seq != null ? y.o.seq : Number.MAX_SAFE_INTEGER;
+      if (sx !== sy) return sx - sy;
+      var tx = x.o.enqueuedAt || 0, ty = y.o.enqueuedAt || 0;
+      if (tx !== ty) return tx - ty;
+      return x.i - y.i;
+    }).map(function (x) { return x.o; });
+  }
+
+  /* ---------------- transcript quality metrics (round 2, pure) ---------------- */
+
+  function werTokens(s) {
+    return normText(s).split(/\s+/).filter(Boolean);
+  }
+  /* wordErrorRate(refText, hypText) -> { wer, substitutions, deletions,
+   * insertions, refWords, distance } — classic Levenshtein WER over
+   * normalised word tokens (Arabic diacritics/alef variants folded by
+   * normText, so orthographic noise is not counted as an error). */
+  function wordErrorRate(refText, hypText) {
+    var r = werTokens(refText), h = werTokens(hypText);
+    var n = r.length, m = h.length;
+    if (!n) return { wer: m ? 1 : 0, substitutions: 0, deletions: 0, insertions: m, refWords: 0, distance: m };
+    var d = [];
+    for (var i = 0; i <= n; i++) { d.push(new Array(m + 1).fill(0)); d[i][0] = i; }
+    for (var j = 0; j <= m; j++) d[0][j] = j;
+    for (i = 1; i <= n; i++) for (j = 1; j <= m; j++) {
+      var cost = r[i - 1] === h[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+    }
+    var subs = 0, dels = 0, ins = 0; i = n; j = m;
+    while (i > 0 || j > 0) {
+      if (i > 0 && j > 0 && d[i][j] === d[i - 1][j - 1] + (r[i - 1] === h[j - 1] ? 0 : 1)) { if (r[i - 1] !== h[j - 1]) subs++; i--; j--; }
+      else if (i > 0 && d[i][j] === d[i - 1][j] + 1) { dels++; i--; }
+      else { ins++; j--; }
+    }
+    return { wer: Math.round(10000 * d[n][m] / n) / 10000, substitutions: subs, deletions: dels, insertions: ins, refWords: n, distance: d[n][m] };
+  }
+
+  /* timingStats(refSegs, hypSegs) -> subtitle timing error summary. Segments
+   * are matched in order (same sentence sequence); reports mean/max absolute
+   * start error in ms plus how many pairs were compared. */
+  function timingStats(refSegs, hypSegs) {
+    var r = Array.isArray(refSegs) ? refSegs : [], h = Array.isArray(hypSegs) ? hypSegs : [];
+    var n = Math.min(r.length, h.length);
+    if (!n) return { pairs: 0, meanAbsMs: null, maxAbsMs: null, meanSignedMs: null };
+    var sumAbs = 0, sumSigned = 0, maxAbs = 0;
+    for (var i = 0; i < n; i++) {
+      var e = (h[i].start - r[i].start) * 1000;
+      sumSigned += e; sumAbs += Math.abs(e); maxAbs = Math.max(maxAbs, Math.abs(e));
+    }
+    return { pairs: n, meanAbsMs: Math.round(sumAbs / n), maxAbsMs: Math.round(maxAbs), meanSignedMs: Math.round(sumSigned / n) };
+  }
+
+  /* ---------------- settings validation (round 2, pure) ---------------- */
+
+  /* Canonical settings shape. The app's prefs DEFAULTS must stay in sync with
+   * this table; sanitizeSettings is the gate used by settings import so a
+   * foreign/corrupt settings file can never write unknown keys or values. */
+  var SETTINGS_SPEC = {
+    lang: { type: 'enum', values: ['ar', 'en'], def: 'ar' },
+    theme: { type: 'enum', values: ['light', 'dark'], def: 'light' },
+    textScale: { type: 'enum', values: [0.9, 1, 1.15, 1.3], def: 1 },
+    reduceMotion: { type: 'bool', def: false },
+    dataSaver: { type: 'bool', def: false },
+    userName: { type: 'string', max: 80, def: '' },
+    deviceType: { type: 'enum', values: ['', 'phone', 'tablet'], def: '' },
+    dailyStudyGoalMin: { type: 'int', min: 10, max: 1440, def: 120 },
+    weeklyStudyGoalMin: { type: 'int', min: 30, max: 10080, def: 600 },
+    dailyReviewGoal: { type: 'int', min: 5, max: 2000, def: 50 },
+    newPerDay: { type: 'int', min: 0, max: 500, def: 20 },
+    weekStart: { type: 'int', min: 0, max: 6, def: 6 },
+    libraryView: { type: 'enum', values: ['grid', 'list'], def: 'grid' },
+    onboarded: { type: 'bool', def: false }
+  };
+  function sanitizeSettings(input) {
+    var out = {};
+    var src = input && typeof input === 'object' ? input : {};
+    Object.keys(SETTINGS_SPEC).forEach(function (k) {
+      var spec = SETTINGS_SPEC[k], v = src[k];
+      if (spec.type === 'enum') out[k] = spec.values.indexOf(v) >= 0 ? v : spec.def;
+      else if (spec.type === 'bool') out[k] = v === true;
+      else if (spec.type === 'int') { var n = Math.round(Number(v)); out[k] = isFinite(n) ? clamp(n, spec.min, spec.max) : spec.def; }
+      else if (spec.type === 'string') out[k] = String(v == null ? '' : v).slice(0, spec.max);
+    });
+    // Nested groups pass through field-checked, never wholesale.
+    var pomo = src.pomo && typeof src.pomo === 'object' ? src.pomo : {};
+    out.pomo = {
+      focus: clamp(Math.round(Number(pomo.focus)) || 25, 1, 180),
+      short: clamp(Math.round(Number(pomo.short)) || 5, 1, 60),
+      long: clamp(Math.round(Number(pomo.long)) || 15, 1, 120),
+      every: clamp(Math.round(Number(pomo.every)) || 4, 1, 12),
+      autoStart: pomo.autoStart === true, sound: pomo.sound !== false
+    };
+    var notif = src.notif && typeof src.notif === 'object' ? src.notif : {};
+    out.notif = {
+      enabled: notif.enabled === true,
+      leadMin: clamp(Math.round(Number(notif.leadMin)) || 10, 0, 1440),
+      reviewAt: /^\d{1,2}:\d{2}$/.test(String(notif.reviewAt || '')) ? String(notif.reviewAt) : ''
+    };
+    return out;
+  }
+
   var api = {
-    VERSION: '1.0.0',
+    VERSION: '1.1.0',
     escapeHtml: escapeHtml, escapeAttr: escapeAttr, safeJsonParse: safeJsonParse,
     redactSecrets: redactSecrets, redactDeep: redactDeep,
+    buildLiveWsUrl: buildLiveWsUrl, redactWsUrl: redactWsUrl, fetchEphemeralToken: fetchEphemeralToken, resolveLiveAuth: resolveLiveAuth, LIVE_WS_KEY: LIVE_WS_KEY, LIVE_WS_TOKEN: LIVE_WS_TOKEN, AUTH_TOKENS_URL: AUTH_TOKENS_URL,
     validateExamQuestion: validateExamQuestion, repairExamQuestion: repairExamQuestion,
     validateExamQuestions: validateExamQuestions,
     scoreExam: scoreExam, gradeOne: gradeOne, itemAnalysis: itemAnalysis, normText: normText,
@@ -690,6 +923,8 @@
     retrievability: retrievability,
     plannerConflicts: plannerConflicts, carryOverTasks: carryOverTasks,
     migrateKv: migrateKv, migrateApexStores: migrateApexStores, APEX_MIGRATIONS: APEX_MIGRATIONS, APEX_DATA_VERSION: APEX_DATA_VERSION,
+    mergeRecords: mergeRecords, stampFields: stampFields, orderQueue: orderQueue,
+    wordErrorRate: wordErrorRate, timingStats: timingStats, sanitizeSettings: sanitizeSettings, SETTINGS_SPEC: SETTINGS_SPEC,
     SAMPLE_QUESTIONS: SAMPLE_QUESTIONS, DIFFS: DIFFS, QTYPES: QTYPES
   };
 

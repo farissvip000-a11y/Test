@@ -50,7 +50,22 @@ const akey = (p, it) => p.id + '|' + it.ci + '|' + it.pi;
 // ---- v5.112: metadata mirror in the main app DB (stats store) so the normal APEX backup carries it; audio blobs are NOT included ----
 let _mt = null;
 function scheduleMirror() { clearTimeout(_mt); _mt = setTimeout(async () => { try { await DB.kvSet('stats', 'audiolec:v1', { v: 1, at: Date.now(), projects: await P.all() }); } catch (e) { console.warn('audiolec mirror failed', e); } }, 2500); }
-async function restoreProjects(list) { const have = new Set((await P.all()).map((x) => x.id)); let n = 0; for (const q of list || []) { if (!q || !q.id || have.has(q.id) || !Array.isArray(q.chapters)) continue; q.chapters.forEach((c) => (c.parts || []).forEach((x) => { x.ok = false; })); await P.put(q); n++; } return n; }
+async function restoreProjects(list) { const have = new Set((await P.all()).map((x) => x.id)); let n = 0; for (const q of list || []) { if (!q || !q.id || have.has(q.id) || !Array.isArray(q.chapters)) continue; q.chapters.forEach((c) => (c.parts || []).forEach((x) => { x.ok = false; })); await adoptStoredAudio(q); await P.put(q); n++; } return n; }
+// Adopt audio already stored on this device for parts whose ok flag is missing
+// (app closed between storing audio and saving state, or a metadata restore on
+// the same device). Adopted parts are never re-requested from the provider.
+async function adoptStoredAudio(p) {
+  let adopted = 0;
+  for (let ci = 0; ci < p.chapters.length; ci++) {
+    const parts = p.chapters[ci].parts || [];
+    for (let pi = 0; pi < parts.length; pi++) {
+      const pt = parts[pi]; if (pt.ok) continue;
+      const existing = await A.get(akey(p, { ci, pi })).catch(() => null);
+      if (existing && existing.size > 44) { pt.ok = true; delete pt.failed; delete pt.err; pt.dur = pt.dur || wordsOf(pt.t) / 2.33; adopted++; }
+    }
+  }
+  return adopted;
+}
 async function storageInfo() { const o = { usage: 0, quota: 0, ours: 0, persisted: false }; try { if (navigator.storage && navigator.storage.estimate) { const e = await navigator.storage.estimate(); o.usage = e.usage || 0; o.quota = e.quota || 0; } if (navigator.storage && navigator.storage.persisted) o.persisted = await navigator.storage.persisted(); } catch (e) { /* ignore */ } try { const all = await tx('audio', 'readonly', (s) => s.getAll()); (all || []).forEach((b) => { o.ours += (b && b.size) || 0; }); } catch (e) { /* ignore */ } return o; }
 const fmtB = (n) => (n > 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB');
 async function storageCheck(minutes) { try { if (!(navigator.storage && navigator.storage.estimate)) return ''; const e = await navigator.storage.estimate(); if (!e.quota) return ''; const perMin = (typeof AudioEncoder !== 'undefined' ? 0.25 : 2.9) * 1048576, need = minutes * perMin, free = e.quota - e.usage; if (free < need * 0.5) return L('مساحة التخزين غير كافية: المتاح ' + fmtB(free) + ' والمطلوب تقريباً ' + fmtB(need) + '. احذف شروحاً قديمة أو قلّل المدة.', 'Not enough storage: ' + fmtB(free) + ' free, about ' + fmtB(need) + ' needed. Delete old lectures or shorten it.'); } catch (e) { /* ignore */ } return ''; }
@@ -83,6 +98,30 @@ function rangeFilter(text, a, b) {   // keep only pages/slides a..b when the tex
 }
 const wordsOf = (t) => (String(t).match(/\S+/g) || []).length;
 const autoMinutes = (chars) => clamp(Math.round((chars / 6) / SPEAK * 1.6), 10, 240);
+// ---------- transcript/audio timeline (pure; drives the synchronized transcript) ----------
+// Estimated spoken seconds for a part without measured duration: ~140 wpm.
+const partDur = (x) => (x && x.dur > 0 ? x.dur : wordsOf((x && x.t) || '') / 2.33);
+// buildTimeline(parts) -> { starts:[sec...], total } with starts[i] = absolute
+// second where part i begins. Monotonic by construction; total = sum of parts.
+function buildTimeline(parts) {
+  const starts = []; let acc = 0;
+  for (const x of parts || []) { starts.push(acc); acc += partDur(x); }
+  return { starts, total: acc };
+}
+// seekPart(parts, sec) -> { index, offset } for an absolute seek position,
+// clamped to the lecture bounds. Exact boundary seconds belong to the part
+// that starts there, so transcript highlight and audio never disagree.
+function seekPart(parts, sec) {
+  const list = parts || []; if (!list.length) return { index: 0, offset: 0 };
+  const { starts, total } = buildTimeline(list);
+  const t = clamp(Number(sec) || 0, 0, Math.max(0, total - 0.001));
+  let idx = list.length - 1;
+  for (let i = 0; i < list.length; i++) { if (t < starts[i] + partDur(list[i])) { idx = i; break; } }
+  return { index: idx, offset: Math.max(0, t - starts[idx]) };
+}
+// Data-saver preference (Settings → توفير البيانات): when on, generation asks
+// before downloads of 5MB+ (not only on cellular) — honored in run() below.
+const dataSaverOn = () => { try { return __r('js/services/prefs.js').getPrefs().dataSaver === true; } catch (e) { return false; } };
 function wavHeader(len, rate) {
   const b = new ArrayBuffer(44), v = new DataView(b), w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
   w(0, 'RIFF'); v.setUint32(4, 36 + len, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
@@ -201,7 +240,7 @@ async function ttsRun(jobs, ks, o) { // o: { signal, voice, voice2, onDone(job, 
       catch (e) {
         if (sig && sig.aborted) return; const st = e && e.status, msg = String((e && e.message) || ''), all = msg + ' ' + String((e && e.detail) || ''); lastErr = msg.slice(0, 120);
         if ((st === 404 || st === 400) && /model|not found|supported|modalit/i.test(msg) && mi < MODELS.length - 1) { mi++; todo.unshift(j); return; } // model problem, not the key's fault
-        if (st === 401 || st === 403 || (st === 400 && /api key|API_KEY|permission/i.test(msg))) { k.dead = 'invalid'; k.bad++; todo.unshift(j); return; } // this key only; the part moves to another key
+        if (st === 401 || st === 403 || (st === 400 && /api key|API_KEY|permission|service account|ACCOUNT_STATE|expired/i.test(all))) { k.dead = 'invalid'; k.bad++; todo.unshift(j); return; } // this key only; the part moves to another key
         if (st === 429) {
           if (/PerDay|per ?day|daily/i.test(all)) { k.dead = 'quota'; todo.unshift(j); return; }
           k.strikes++; if (k.strikes >= 8) { k.dead = 'limited'; todo.unshift(j); return; }
@@ -242,7 +281,7 @@ const AL_CSS_V2 = `
 .card:has(#al-run),.card:has(#al-txt),.card:has(#al-tr){background:linear-gradient(180deg,#1b2747,#141e38);border:1px solid #2a3a66;border-radius:20px;padding:18px;box-shadow:0 12px 30px rgba(5,10,30,.35)}
 .card:has(#al-run) .mut{color:#9fb0d8;font-size:13px;line-height:1.7}
 .card:has(#al-run) .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
-#al-run,#al-preview,#al-stop{border-radius:14px;padding:12px 18px;min-height:44px;font-weight:700;font-size:15px;border:1px solid #3a4f8a;background:#1f2d55;color:#fff;cursor:pointer;transition:transform .15s,background .2s,opacity .2s}
+#al-run,#al-preview,#al-stop{border-radius:14px;padding:12px 18px;min-height:48px;font-weight:700;font-size:15px;border:1px solid #3a4f8a;background:#1f2d55;color:#fff;cursor:pointer;transition:transform .15s,background .2s,opacity .2s}
 #al-run{background:linear-gradient(135deg,#8a6cf0,#6a4fd6);border-color:transparent;box-shadow:0 8px 20px rgba(118,86,214,.35)}
 #al-stop{background:#3a1f2b;border-color:#7a3a4f;color:#ffd6dd}
 #al-run:hover,#al-preview:hover,#al-stop:hover{transform:translateY(-1px)}
@@ -397,8 +436,8 @@ async function renderProject(root, id) {
     E('div', { class: 'row' }, E('button', { id: 'al-prev', 'aria-label': L('السابق', 'Previous'), onclick: () => { cur = Math.max(0, cur - 1); playing = true; startPart(); } }, '⏮'), E('button', { class: 'pri', 'data-primary': '1', id: 'al-play', 'aria-label': L('تشغيل / إيقاف', 'Play / pause'), onclick: () => { if (playing) { playing = false; stopAll(); paintPl(); } else { playing = true; const o2 = off0; off0 = 0; startPart(o2); } } }, playing ? '⏸' : '▶'), E('button', { id: 'al-next', 'aria-label': L('التالي', 'Next'), onclick: () => { cur = Math.min(f.length - 1, cur + 1); playing = true; startPart(); } }, '⏭'),
       E('select', { id: 'al-rate', onchange: (e) => { rate = Number(e.target.value); audio.playbackRate = rate; } }, ...[0.75, 1, 1.25, 1.5, 1.75, 2].map((x) => E('option', { value: x, selected: x === rate }, x + '×'))),
       E('select', { onchange: (e) => { clearTimeout(sleepT); const m = Number(e.target.value); if (m) sleepT = setTimeout(() => { playing = false; stopAll(); paintPl(); }, m * 60000); } }, E('option', { value: 0 }, L('مؤقت النوم', 'Sleep timer')), ...[15, 30, 60].map((m) => E('option', { value: m }, m + L(' د', ' min')))))); tickUI(); };
-  const pdur = (x) => x.dur || wordsOf(x.t) / 2.33;
-  const total = () => flat().reduce((a, x) => a + pdur(x), 0), before = (i) => flat().slice(0, i).reduce((a, x) => a + pdur(x), 0), pos = () => before(cur) + (audio.currentTime || 0);
+  const pdur = partDur;
+  const total = () => buildTimeline(flat()).total, before = (i) => buildTimeline(flat()).starts[i] || 0, pos = () => before(cur) + (audio.currentTime || 0);
   const mmss = (v) => { v = Math.max(0, Math.round(v)); const h = Math.floor(v / 3600), m = Math.floor(v % 3600 / 60), q = v % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(q).padStart(2, '0'); };
   let drag = false, lastSave = 0;
   function tickUI() {
@@ -409,7 +448,7 @@ async function renderProject(root, id) {
     try { if (navigator.mediaSession && navigator.mediaSession.setPositionState && T > 0) navigator.mediaSession.setPositionState({ duration: T, position: clamp(P0, 0, T), playbackRate: rate || 1 }); } catch (e) { /* ignore */ }
   }
   audio.addEventListener('timeupdate', tickUI);
-  async function seekAbs(sec) { const f = flat(); let acc = 0; for (let i = 0; i < f.length; i++) { const d = pdur(f[i]); if (sec < acc + d || i === f.length - 1) { cur = i; playing = true; await startPart(Math.max(0, sec - acc)); return; } acc += d; } }
+  async function seekAbs(sec) { const f = flat(); if (!f.length) return; const s = seekPart(f, sec); cur = s.index; playing = true; await startPart(s.offset); }
   const stopAll = () => { tok++; try { audio.pause(); } catch (e) { /* ignore */ } try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } };
   async function startPart(off) {
     const f = flat(), my = ++tok; stopAll(); tok = my; if (cur >= f.length) { playing = false; cur = 0; paintPl(); return; }
@@ -465,22 +504,17 @@ async function renderProject(root, id) {
       const ks = gKeys();
       if (!ks.length) { toast(L('للصوت أضف مفتاح Gemini في إعدادات الذكاء الاصطناعي. الآن يمكنك الاستماع بصوت الجهاز.', 'Add a Gemini key in the AI settings for voice. Meanwhile you can listen with the device voice.'), 'err'); }
       else {
-        let jobs = flat().filter((x) => !x.ok);
-        // Resume dedupe: audio can already be stored for a part whose ok flag was
-        // lost (app closed between storing audio and saving state). Adopt the
-        // stored audio instead of paying to regenerate the same part.
-        const pendingJobs = [];
-        for (const j of jobs) {
-          const existing = await A.get(akey(p, j)).catch(() => null);
-          if (existing) { const pt = p.chapters[j.ci].parts[j.pi]; pt.ok = true; delete pt.failed; delete pt.err; pt.dur = pt.dur || wordsOf(j.t) / 2.33; }
-          else pendingJobs.push(j);
-        }
-        if (pendingJobs.length !== jobs.length) { await save(); paintProg(); paintCh(); }
-        jobs = pendingJobs; if (opts.only) jobs = jobs.slice(0, 1);
+        // Resume dedupe: adopt stored audio whose ok flag was lost, then queue
+        // each remaining part exactly once (by storage key) so a part can never
+        // be requested twice in one run.
+        if (await adoptStoredAudio(p)) { await save(); paintProg(); paintCh(); }
+        const seenJobs = new Set();
+        let jobs = flat().filter((x) => !x.ok).filter((x) => { const k = akey(p, x); if (seenJobs.has(k)) return false; seenJobs.add(k); return true; });
+        if (opts.only) jobs = jobs.slice(0, 1);
         const v2 = p.settings.dialogue ? (p.settings.voice2 || 'Puck') : null;
         const mb = Math.round(jobs.reduce((a, j) => a + wordsOf(j.t) / SPEAK * 60, 0) * 64000 / 1e6);   // 24 kHz x 16-bit PCM, base64 (x4/3): fixed by the API, cannot be compressed before download
         toast(L('تقدير تنزيل الصوت قبل البدء: حوالي ', 'Estimated audio download before starting: about ') + mb + ' MB (' + jobs.length + ' ' + L('أجزاء', 'parts') + L(' · ', ' · ') + ks.length + L(' مفاتيح تعمل معاً)', ' keys in parallel)'), 'ok');
-        { const cn = navigator.connection || {}; if (jobs.length && mb >= 20 && (cn.type === 'cellular' || cn.saveData) && !(await askOk(L('أنت على بيانات الجوال (أو وضع توفير البيانات). التوليد سيحمّل حوالي ' + mb + ' ميجابايت من باقتك. هل تتابع؟ (الأفضل Wi-Fi)', 'You are on mobile data (or Data Saver). Generation will download about ' + mb + ' MB. Continue? (Wi-Fi is better)')))) jobs = []; }
+        { const cn = navigator.connection || {}; const saver = dataSaverOn() || cn.saveData; const threshold = saver ? 5 : 20; if (jobs.length && mb >= threshold && (cn.type === 'cellular' || saver) && !(await askOk(L('أنت على بيانات الجوال (أو وضع توفير البيانات). التوليد سيحمّل حوالي ' + mb + ' ميجابايت من باقتك. هل تتابع؟ (الأفضل Wi-Fi)', 'You are on mobile data (or Data Saver). Generation will download about ' + mb + ' MB. Continue? (Wi-Fi is better)')))) jobs = []; }
         const keyLine = (s2) => { keyMsg = L('المفاتيح: ', 'Keys: ') + (s2.live - s2.cooling) + L(' تعمل الآن', ' active') + (s2.cooling ? ' · ' + s2.cooling + L(' راحة قصيرة', ' resting') : '') + (s2.invalid ? ' · ' + s2.invalid + L(' غير صالح', ' invalid') : '') + (s2.quota ? ' · ' + s2.quota + L(' بلغ الحد اليومي', ' at daily limit') : '') + (s2.limited ? ' · ' + s2.limited + L(' مقيَّد', ' limited') : ''); };
         const res = await ttsRun(jobs, ks, { signal: sig, voice: p.settings.voice, voice2: v2, onState: (s2) => { keyLine(s2); paintProg(); }, onDone: async (j, b) => { const dur = Math.max(0, (b.size - 44) / (RATE * 2)); await A.put(akey(p, j), (await toOpus(b)) || b); const pt = p.chapters[j.ci].parts[j.pi]; pt.ok = true; delete pt.failed; delete pt.err; pt.dur = dur; await save(); paintProg(); paintCh(); tickUI(); }, onFail: async (j, msg) => { const pt = p.chapters[j.ci] && p.chapters[j.ci].parts[j.pi]; if (pt) { pt.failed = true; pt.err = String(msg || '').slice(0, 160); await save(); paintProg(); paintCh(); } } });
         const st2 = res.stat, bad = res.keys.filter((k) => k.dead === 'invalid').map((k) => '…' + k.tail);
@@ -492,7 +526,7 @@ async function renderProject(root, id) {
         else if (opts.only && !sig.aborted) toast(L('المعاينة جاهزة: اضغط ▶ للاستماع قبل صرف باقي الحصة.', 'Preview ready: press ▶ before spending the rest of the quota.'), 'ok');
       }
     } catch (e) { if (!(e && e.name === 'AbortError')) toast(String(e && e.message || e).slice(0, 200), 'err'); }
-    finally { running = false; ACTIVE.delete(id); delete ABORTS[id]; try { if (wl) wl.release(); } catch (e) { /* ignore */ } wl = null; paintProg(sig.aborted ? L('أُوقف. التقدم محفوظ.', 'Stopped. Progress is saved.') : ''); paintCh(); paintPl(); paintTr(); if (!sig.aborted && !opts.only) notifyDone(); }
+    finally { running = false; ACTIVE.delete(id); delete ABORTS[id]; if (sig.aborted) { clearTimeout(retryTimer); retryTimer = null; } try { if (wl) wl.release(); } catch (e) { /* ignore */ } wl = null; paintProg(sig.aborted ? L('أُوقف. التقدم محفوظ.', 'Stopped. Progress is saved.') : ''); paintCh(); paintPl(); paintTr(); if (!sig.aborted && !opts.only) notifyDone(); }
     { const nx = (window.__alQueue || [])[0]; if (nx && !ctl.signal.aborted) { window.__alQueue.shift(); window.__alAuto = nx; toast(L('بدأ الشرح التالي في الطابور', 'Starting the next lecture in the queue'), 'ok'); appGo('audiolec/' + nx); } else if (ctl.signal.aborted) window.__alQueue = []; }
   }
   let wasBg = false, lastSnap = ''; const poll = setInterval(async () => { if (document.hidden) return; const act = ACTIVE.has(id); if (running || (!act && !wasBg)) return; wasBg = act; try { const f = await P.get(id); if (f) { Object.assign(p, f); const snap = JSON.stringify((p.chapters || []).map((c) => ({ t: c.title, s: !!c.sc, ok: (c.parts || []).map((x) => !!x.ok) }))); if (snap === lastSnap) return; lastSnap = snap; paintProg(act ? L('التوليد مستمر في الخلفية…', 'Running in the background…') : ''); paintCh(); paintPl(); paintTr(); } } catch (e) { /* ignore */ } }, 4000);
@@ -528,5 +562,10 @@ async function renderProject(root, id) {
 async function render(root, o) {
   const id = o && o.args && o.args[0];
   return id === 'new' ? renderNew(root, o) : id ? renderProject(root, id) : renderList(root);
+}
+// Test hooks (round 2): exposed only when the harness asks for them; the app
+// never sets __APEX_TEST_HOOKS__, so production behaviour is unchanged.
+if (typeof globalThis !== 'undefined' && globalThis.__APEX_TEST_HOOKS__) {
+  globalThis.__APEX_TEST_HOOKS__.audio = { chunkText, chunkLines, cleanScript, plan, partDur, buildTimeline, seekPart, wordsOf, autoMinutes, wavHeader, ttsRun, poolStat, adoptStoredAudio, restoreProjects, P, A, akey, SPEAK, PART, RATE, AUTO_RETRY_MS, _setDb: (db) => { _db = db; } };
 }
 };

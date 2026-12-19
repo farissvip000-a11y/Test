@@ -1179,6 +1179,8 @@
       if (!tpl) { errors.push(at + ': unknown templateId "' + (scene && scene.templateId) + '"'); return; }
       var narration = typeof scene.narration === 'string' ? scene.narration : (scene.narration && (scene.narration.ar || scene.narration.en));
       if (!narration || !String(narration).trim()) errors.push(at + ': missing narration');
+      if (scene.narrationEn != null && typeof scene.narrationEn !== 'string') errors.push(at + ': narrationEn must be a string');
+      if (scene.sentenceStepsEn != null && !Array.isArray(scene.sentenceStepsEn)) errors.push(at + ': sentenceStepsEn must be an array');
       var validIds = {}; tpl.parts.forEach(function (p) { validIds[p.id] = true; });
       var validFlows = {}; tpl.flows.forEach(function (f) { validFlows[f.id] = true; });
       (scene.visibleParts || []).forEach(function (id) { if (!validIds[id]) errors.push(at + ': unknown part id "' + id + '" for template ' + tpl.id); });
@@ -1290,6 +1292,8 @@
       var tplId = resolveTemplateId(s && (s.templateId || s.template || s.type));
       var tpl = tplId ? getTemplate(tplId) : null;
       var narration = typeof (s && s.narration) === 'string' ? s.narration : ((s && s.narration && (s.narration.ar || s.narration.en)) || '');
+      var narrationEn = typeof (s && s.narrationEn) === 'string' ? s.narrationEn : ((s && s.narration && s.narration.en) || '');
+      var rawStepsEn = Array.isArray(s && s.sentenceStepsEn) ? s.sentenceStepsEn : (Array.isArray(s && s.stepsEn) ? s.stepsEn : []);
       var rawSteps = Array.isArray(s && s.sentenceSteps) ? s.sentenceSteps : (Array.isArray(s && s.steps) ? s.steps : []);
       if (!String(narration).trim()) {
         // models sometimes put the spoken text only in sentenceSteps: rebuild narration from them
@@ -1309,8 +1313,9 @@
           title: String((s && s.title) || ('المشهد ' + (si + 1))).slice(0, 90),
           templateId: 'diagram', view: 'anterior',
           visibleParts: visD, labels: visD.slice(0, 6), flows: [],
-          narration: String(narration).slice(0, 1600), customLabels: cl,
+          narration: String(narration).slice(0, 1600), narrationEn: String(narrationEn).slice(0, 1600), customLabels: cl,
           sentenceSteps: splitSentences(narration).map(function (text, i) { return { text: text, parts: visD.slice(i, i + 1), flows: [] }; }),
+          sentenceStepsEn: splitSentences(narrationEn).map(function (text, i) { return { text: text, parts: visD.slice(i, i + 1), flows: [] }; }),
           quiz: Array.isArray(s && s.quiz) ? s.quiz : []
         };
       }
@@ -1335,11 +1340,16 @@
           return { text: text, parts: visible.slice(i * per, (i + 1) * per), flows: i === sentences.length - 1 ? flows : [] };
         });
       }
+      var stepsEn = rawStepsEn.filter(function (st) { return st && String(st.text || st.narration || '').trim(); }).map(function (st, i) { return { text: String(st.text || st.narration).slice(0, 400), parts: resolveIdList(tpl, st.parts || (steps[i] && steps[i].parts), resolvePartId), flows: resolveIdList(tpl, st.flows, resolveFlowId) }; });
+      if (!stepsEn.length && String(narrationEn).trim()) {
+        stepsEn = splitSentences(narrationEn).map(function (text, i) { return { text: text, parts: steps[i] ? steps[i].parts : visible.slice(0, 1), flows: [] }; });
+      }
       return {
         title: String((s && s.title) || ('المشهد ' + (si + 1))).slice(0, 90),
         templateId: tplId, view: (s && s.view) || (tpl && tpl.view) || 'anterior',
         visibleParts: visible, labels: labels, flows: flows,
-        narration: String(narration).slice(0, 1600),
+        narration: String(narration).slice(0, 1600), narrationEn: String(narrationEn).slice(0, 1600),
+        sentenceStepsEn: stepsEn,
         customLabels: (s && s.customLabels && typeof s.customLabels === 'object' && !Array.isArray(s.customLabels))
           ? Object.fromEntries(Object.entries(s.customLabels).map(function (kv) { var rid = resolvePartId(tpl, kv[0]); return rid ? [rid, { ar: String((kv[1] || {}).ar || (typeof kv[1] === 'string' ? kv[1] : '')).slice(0, 60), en: String((kv[1] || {}).en || '').slice(0, 60) }] : null; }).filter(Boolean))
           : undefined,
@@ -1831,6 +1841,73 @@
   }
 
   // ---------------- exports ----------------
+
+  // v5.139: English narration for the 9 reference lessons, aligned 1:1 with the Arabic sentenceSteps.
+  var REF_EN = {
+    'ref-heart': [
+      ['The heart is a strong hollow muscle that works as a pump that never stops, and its size is close to a fist.', 'The heart receives blood from the body through the superior and inferior venae cavae.', 'Then it pumps blood to the lungs through the pulmonary artery, and to the whole body through the aorta.', 'Oxygenated blood returns from the lungs to the heart through the pulmonary veins, and the apex of the heart points downward and to the left.'],
+      ['The heart consists of four chambers: two atria on top that receive blood, and two ventricles below that pump blood.', 'The right atrium receives deoxygenated blood from the body, and the left atrium receives oxygenated blood from the lungs.', 'The septum separates the right and left sides so oxygenated and deoxygenated blood do not mix.', 'Between each atrium and ventricle are valves that prevent backflow: the tricuspid on the right and the mitral on the left, and the left ventricular wall is the thickest because it pumps to the whole body.'],
+      ['The pulmonary circuit begins when deoxygenated blood from the body reaches the right atrium through the two venae cavae.', 'The right atrium contracts and pushes blood through the tricuspid valve into the right ventricle.', 'Then the right ventricle contracts and pumps blood through the pulmonary valve into the pulmonary artery heading to the lungs.', 'In the lungs the blood takes up oxygen and releases carbon dioxide, then returns through the pulmonary veins to the left atrium.'],
+      ['In the systemic circuit, oxygenated blood moves from the left atrium through the mitral valve into the left ventricle.', 'The left ventricle contracts strongly and pushes blood through the aortic valve into the aorta.', 'The aorta branches to distribute oxygenated blood and nutrients to every cell of the body.', 'Then deoxygenated blood returns through the veins to the right atrium, and the journey begins again.']
+    ],
+    'ref-nervous': [
+      ['The central nervous system consists of the brain and the spinal cord, and it is the control center of the whole body.', 'The cerebrum is the largest part, and below it at the back lies the cerebellum, responsible for balance and coordination of movement.', 'The brainstem connects the cerebrum to the spinal cord, and consists of the midbrain, the pons and the medulla oblongata.', 'The spinal cord runs inside the vertebral column and carries signals between the brain and the rest of the body.'],
+      ['The surface of the cerebrum is full of folds called gyri, which increase the area of the cortex responsible for thinking and memory.', 'The frontal lobe at the front is responsible for voluntary movement, decision making and personality.', 'The parietal lobe receives sensations of touch, temperature and pain from the body.', 'The temporal lobe processes hearing and language, and the occipital lobe at the back is responsible for vision.'],
+      ['The midbrain regulates eye and hearing reflexes and passes signals between the cerebrum and the rest of the brainstem.', 'The pons connects the cerebrum with the cerebellum and helps regulate breathing.', 'The medulla oblongata controls vital functions such as heartbeat, blood pressure and breathing.', 'The cranial nerves emerge from the brainstem to the head, while the spinal cord continues the path to the body.'],
+      ['When you decide to move your hand, a motor signal starts from the cerebral cortex.', 'The signal travels through the brainstem and then descends in the spinal cord.', 'The signal exits through the peripheral nerves to reach the muscle, which then contracts.', 'In the opposite direction, sensory signals carry touch and pain information from the body to the brain.']
+    ],
+    'ref-kidney': [
+      ['The kidney is a bean-shaped organ surrounded by a fibrous membrane called the renal capsule.', 'The outer layer of kidney tissue is called the cortex, and blood filtration begins there.', 'Inside lies the medulla, which contains renal pyramids whose apices point toward the center of the kidney.', 'Urine collects in the renal pelvis and then exits through the ureter to the bladder.'],
+      ['Blood reaches the kidney through the renal artery, and leaves it purified through the renal vein.', 'In the cortex and medulla, millions of tiny units filter the blood and produce urine.', 'Urine drains from the apices of the pyramids into small cups called calyces.', 'The calyces join to pour into the renal pelvis, which is the beginning of the ureter.'],
+      ['The nephron is the filtering unit of the kidney, and it begins with a tuft of capillaries called the glomerulus.', 'Bowman capsule surrounds the glomerulus and receives the filtrate from the blood.', 'The fluid passes through the proximal tubule, then descends into the loop of Henle and ascends from it.', 'After the distal tubule, the fluid reaches the collecting duct, which finally pours into the renal pelvis.'],
+      ['Blood enters the kidney through the renal artery and is distributed to the glomeruli in the cortex.', 'The fluid is filtered in the nephron, and the tubules reabsorb water and useful substances back into the blood.', 'What remains is urine, which passes through the collecting ducts to the calyces and then the renal pelvis.', 'Finally, urine descends through the ureter to the bladder, where it is stored until excretion.']
+    ],
+    'ref-muscles': [
+      ['The skeleton is divided into an axial skeleton in the center and an appendicular skeleton in the limbs.', 'The axial skeleton includes the skull, the vertebral column, the rib cage and the sternum, and it protects the vital organs.', 'The appendicular skeleton includes the shoulder girdle and the bones of the arms above.', 'Below, it includes the pelvic girdle and the leg bones that carry the body weight and enable us to walk.'],
+      ['The ball-and-socket joint, such as the shoulder, allows movement in all directions.', 'The hinge joint, such as the elbow and knee, allows only flexion and extension, like a door.', 'The pivot joint in the neck allows rotating the head right and left.', 'Cartilage covers the ends of the bones, and the joint capsule surrounds a synovial cavity that reduces friction.'],
+      ['A muscle is made of fascicles, and each fascicle contains long muscle fibers.', 'Inside the muscle fiber are myofibrils arranged lengthwise.', 'The functional unit of contraction is the sarcomere, bounded by two Z discs.', 'Inside the sarcomere, thin actin filaments and thick myosin filaments slide over each other.'],
+      ['At rest, the actin and myosin filaments are far apart and the sarcomere is long.', 'When the nerve signal arrives, calcium ions are released inside the muscle fiber.', 'Myosin binds to actin, forming cross-bridges that pull the actin filaments toward the center.', 'The sarcomere shortens and the muscle contracts; then ATP energy detaches the bridges so the muscle relaxes again.']
+    ],
+    'ref-digestive': [
+      ['Digestion begins in the mouth, then swallowing pushes food into the esophagus.', 'The esophagus moves food with muscular movements to the stomach.', 'The stomach is a J-shaped muscular sac that mixes food with digestive juices.', 'Food in the stomach becomes a liquid called chyme before passing to the intestines.'],
+      ['The liver is the largest internal organ; it produces bile and purifies the blood of toxins.', 'The gallbladder stores bile and releases it when needed to digest fats.', 'The pancreas secretes digestive enzymes and the hormone insulin that regulates blood sugar.', 'These juices pour into the duodenum, the first part of the small intestine.'],
+      ['Chyme passes from the stomach to the duodenum, where liver and pancreatic juices mix with it.', 'The small intestine is a long coiled tube reaching about six meters in length.', 'On its walls are millions of villi that absorb digested food into the blood.', 'Through this absorption the body obtains energy and building materials from food.'],
+      ['What remains of the food moves from the small intestine to the large intestine, the colon.', 'The colon surrounds the small intestine like a frame and absorbs water and salts from the residue.', 'Waste collects in the rectum before being expelled from the body.', 'Thus the food journey is complete: esophagus, stomach, small intestine for absorption, then colon for water absorption.']
+    ],
+    'ref-bacteria': [
+      ['A bacterium is a single-celled prokaryote surrounded by a cell wall and a cell membrane.', 'Some bacteria are surrounded by a slimy capsule that protects them from drying and from immune cells.', 'Inside the cytoplasm, the genetic material lies in a region called the nucleoid, in addition to small plasmids carrying extra genes such as antibiotic resistance.', 'Ribosomes are spread for protein synthesis; flagella help bacteria move while pili help them attach.'],
+      ['Bacteria are stained with the Gram stain to classify them by their cell wall structure.', 'Gram-positive bacteria have a thick peptidoglycan wall that retains the purple stain.', 'Gram-negative bacteria have a thin wall, but an extra outer membrane and a periplasmic space.', 'The outer membrane contains lipopolysaccharide, which can act as an endotoxin when released.'],
+      ['Cocci are spherical bacteria that may arrange in chains, as in streptococci.', 'They may gather in clusters, as in staphylococci, or in pairs, as in diplococci.', 'Bacilli are rod-shaped bacteria, including the bacilli of tuberculosis and the colon.', 'Spirilla have a spiral shape that helps them move in viscous fluids.'],
+      ['Antibiotics act on bacterial targets that do not exist in human cells.', 'Penicillin prevents cell wall construction, so the bacterial cell bursts.', 'Other drugs stop protein synthesis in the ribosome or prevent DNA replication.', 'Some damage the cell membrane or block the folic acid pathway needed for bacterial growth.']
+    ],
+    'ref-knee': [
+      ['The knee is the largest joint in the body; it connects the femur to the tibia, with the thin fibula beside them.', 'At the front of the joint lies the patella inside the quadriceps tendon.', 'The patella acts as a pulley that increases quadriceps force when extending the knee.', 'The joint carries the whole body weight during standing, walking and running.'],
+      ['Between the femur and tibia are two menisci, medial and lateral, shaped like the letter C.', 'The menisci deepen the tibial surface so the femur sits on it more stably.', 'The menisci absorb shocks and distribute the load over a wider surface.', 'Meniscal injury is common in athletes and causes pain and clicking.'],
+      ['Inside the joint are two cruciate ligaments that cross each other: anterior and posterior.', 'The anterior cruciate ligament prevents the tibia sliding forward, and its tear is a famous sports injury.', 'The posterior cruciate ligament is stronger and prevents the tibia sliding backward.', 'On the sides are the medial and lateral collateral ligaments, and a fibrous capsule surrounds the joint.'],
+      ['The knee is a hinge joint that moves mainly in flexion and extension.', 'The quadriceps contracts and pulls the tendon and patella to extend the knee.', 'A sudden twist with the foot fixed can tear the anterior cruciate ligament and the medial meniscus together.', 'Strengthening the muscles around the knee protects the joint and reduces injury risk.']
+    ],
+    'ref-contraction': [
+      ['The muscle fiber consists of myofibrils arranged along its length.', 'Each myofibril is divided into repeating units called sarcomeres between two Z discs.', 'The thin actin filaments are anchored in the Z discs and point toward the center.', 'The thick myosin filaments in the center carry heads able to bind actin.'],
+      ['At rest the sarcomere is long and the actin and myosin filaments are far apart.', 'The nerve signal reaches the muscle fiber through the neuromuscular junction.', 'Calcium is released from the sarcoplasmic reticulum into the fiber.', 'Calcium binds sites on actin and exposes the myosin binding sites.'],
+      ['Myosin heads bind actin, forming cross-bridges.', 'The myosin heads bend in a power stroke that pulls actin toward the sarcomere center.', 'The Z discs come closer, so the sarcomere shortens without the filaments themselves shortening.', 'The cycle repeats as long as calcium is present, so the whole muscle contracts.'],
+      ['ATP molecules bind the myosin heads, so they detach from actin.', 'Calcium is pumped back into its stores, so the binding sites disappear.', 'The filaments slide back to their position, the sarcomere lengthens and the muscle relaxes.', 'Without ATP the bridges do not detach, which is what happens in rigor mortis after death.']
+    ],
+    'ref-bones-fractures': [
+      ['A long bone ends with an epiphysis covered by smooth articular cartilage.', 'Inside the epiphysis is light spongy bone, and the growth plate separates the epiphysis from the shaft in children.', 'The shaft is a tube of strong compact bone surrounding the medullary cavity.', 'The bone is covered outside by the periosteum, rich in vessels, which helps in growth and healing.'],
+      ['A transverse fracture line is perpendicular to the bone axis, and an oblique line is at an angle.', 'A spiral fracture results from a twisting force and its line wraps around the bone.', 'In a comminuted fracture the bone breaks into multiple pieces and often needs surgical fixation.', 'A greenstick fracture occurs in children because their bones are flexible, so they bend without breaking completely.'],
+      ['When a fracture occurs, the periosteum and vessels tear and a hematoma forms around the fracture ends.', 'A soft callus of cartilage and fibrous tissue forms, temporarily connecting the two ends.', 'The callus transforms into hard bone, so the fracture gradually stabilizes.', 'In remodeling, the bone is reshaped to return to its original shape and strength.'],
+      ['The bone lengthens from the cartilaginous growth plate between the epiphysis and the metaphysis.', 'Cartilage cells divide and then turn into bone, so the shaft lengthens.', 'The periosteum increases bone thickness by adding new layers on its surface.', 'At puberty the growth plate turns into bone and longitudinal growth stops.']
+    ]
+  };
+  REFERENCE_LESSONS.forEach(function (l) {
+    var en = REF_EN[l.id]; if (!en) return;
+    (l.scenes || []).forEach(function (sc, i) {
+      var texts = en[i] || [];
+      sc.narrationEn = texts.join(' ');
+      sc.sentenceStepsEn = texts.map(function (text, j) { var st = (sc.sentenceSteps || [])[j]; return { text: text, parts: st ? st.parts : [], flows: st ? st.flows : [] }; });
+    });
+  });
+
   var ApexAnatomy = {
     VERSION: VERSION, SOURCE_NOTE: SOURCE_NOTE, SCENE_W: SCENE_W, SCENE_H: SCENE_H, TITLE_BAND: TITLE_BAND,
     TEMPLATES: TEMPLATES, getTemplate: getTemplate, listTemplates: listTemplates, templatePart: templatePart,

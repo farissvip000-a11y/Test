@@ -114,7 +114,12 @@ function buildCues(segs, mode) {
   for (let i = 0; i < out.length - 1; i++) { if (out[i].end > out[i + 1].start && out[i + 1].start > out[i].start) out[i].end = Math.max(out[i].start + 0.2, out[i + 1].start); }
   return out;
 }
-function buildSRT(segs, mode = 'tr') { return buildCues(segs, mode).map((c, i) => (i + 1) + '\n' + fmtSrtTime(c.start) + ' --> ' + fmtSrtTime(c.end) + '\n' + c.text + '\n').join('\n'); }
+function buildSRT(segs, mode = 'tr') {
+  // A literal "-->" inside cue text would corrupt the SRT block structure on
+  // re-import; neutralise it (VTT escapes it as an entity instead).
+  const safe = (t) => t.replace(/-->/g, '->');
+  return buildCues(segs, mode).map((c, i) => (i + 1) + '\n' + fmtSrtTime(c.start) + ' --> ' + fmtSrtTime(c.end) + '\n' + safe(c.text) + '\n').join('\n');
+}
 function buildVTT(segs, mode = 'tr') {
   const esc = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/-->/g, '-&gt;');
   return 'WEBVTT\n\n' + buildCues(segs, mode).map((c, i) => (i + 1) + '\n' + fmtVttTime(c.start) + ' --> ' + fmtVttTime(c.end) + '\n' + esc(c.text) + '\n').join('\n');
@@ -179,7 +184,10 @@ const wordSet = (t) => new Set(normSearch(t).split(/[^\p{L}\p{N}]+/u).filter(Boo
 const DUP_MIN_WORDS = 4;
 function isSameSentence(a, b) {
   const A = wordSet(a), B = wordSet(b); if (!A.size || !B.size) return false;
-  if (A.size < DUP_MIN_WORDS || B.size < DUP_MIN_WORDS) return normSearch(a).trim() === normSearch(b).trim();
+  // Short answers: compare word sets, not raw strings, so "Yes." and "yes"
+  // (punctuation/case jitter between chunk transcripts) still merge, while a
+  // different short answer ("No.") never does.
+  if (A.size < DUP_MIN_WORDS || B.size < DUP_MIN_WORDS) return A.size === B.size && [...A].every((w) => B.has(w));
   let inter = 0; for (const w of A) if (B.has(w)) inter++;
   return inter / (A.size + B.size - inter) >= 0.6;
 }
@@ -192,9 +200,19 @@ function assembleSegments(perChunk, lang) {
   const all = []; for (const c of perChunk) for (const s of c.segs) all.push({ ...s, chunk: c.index });
   all.sort((a, b) => a.start - b.start || a.chunk - b.chunk); const out = [];
   for (const s of all) {
-    const p = out[out.length - 1];
-    if (p && p.chunk !== s.chunk && s.start < p.end - 0.3 && isSameSentence(p.text, s.text)) { if (s.text.length > p.text.length) { p.text = s.text; p.end = Math.max(p.end, s.end); p.start = Math.min(p.start, s.start); } else p.end = Math.max(p.end, s.end); continue; }
-    out.push(s);
+    // Search the recent window, not only the previous segment: a short
+    // interjection from the neighbouring chunk can sort between the two
+    // copies of a boundary sentence, and the duplicate must still merge.
+    let merged = false;
+    for (let i = out.length - 1; i >= 0 && i >= out.length - 6; i--) {
+      const p = out[i];
+      if (p.chunk === s.chunk) continue;
+      if (s.start >= p.end - 0.3) continue;
+      if (!isSameSentence(p.text, s.text)) continue;
+      if (s.text.length > p.text.length) { p.text = s.text; p.end = Math.max(p.end, s.end); p.start = Math.min(p.start, s.start); } else p.end = Math.max(p.end, s.end);
+      merged = true; break;
+    }
+    if (!merged) out.push(s);
   }
   const counter = {};
   return out.map((s) => { counter[s.chunk] = (counter[s.chunk] || 0) + 1; return { id: 'c' + s.chunk + '-' + counter[s.chunk], start: s.start, end: s.end, text: s.text, lang: lang || '', conf: s.conf == null ? null : s.conf, chunk: s.chunk, mt: '', edit: null, flag: '', status: 'transcribed' }; });
@@ -543,7 +561,16 @@ window.apexOpenMp4Audio = openMp4Audio;
 // ===================================================================================================================
 const LOW_DATA_TARGET_BYTES = 6 * 1024 * 1024;
 // Quality first: 12 kbps mono for every video length (about 5.4 MB per hour of audio).
-function opusBitrateFor(durationSec) { return 32000; }
+// Upload bitrate for transcription audio. Data-saver (Settings) or the
+// browser's Save-Data signal drops it to 20 kbps (still clear speech at
+// 16 kHz mono), cutting upload bytes by ~37% with no extra requests.
+function opusBitrateFor(durationSec) {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.connection && navigator.connection.saveData) return 20000;
+    if (typeof __r === 'function' && __r('js/services/prefs.js').getPrefs().dataSaver === true) return 20000;
+  } catch (e) { /* prefs unavailable: default bitrate */ }
+  return 32000;
+}
 const OGG_CRC_TABLE = (() => { const t = new Uint32Array(256); for (let i = 0; i < 256; i++) { let r = i << 24; for (let j = 0; j < 8; j++) r = (r & 0x80000000) ? ((r << 1) ^ 0x04c11db7) : (r << 1); t[i] = r >>> 0; } return t; })();
 function oggCrc(bytes) { let c = 0; for (let i = 0; i < bytes.length; i++) c = (((c << 8) ^ OGG_CRC_TABLE[((c >>> 24) ^ bytes[i]) & 0xff]) >>> 0); return c; }
 function concatBytes(list) { let n = 0; for (const x of list) n += x.length; const out = new Uint8Array(n); let o = 0; for (const x of list) { out.set(x, o); o += x.length; } return out; }
@@ -800,12 +827,12 @@ class Processor {
           const c = task.chunk;
           if (task.kind === 'stt') { p.raw[c.index] = r; c.tstatus = r.length ? 'done' : 'empty'; c.err = ''; if (!r.length) c.trstatus = 'done'; this.rebuild(); this._schedule(); }
           else { const segs = p.segments.filter((s) => s.chunk === c.index); c.trstatus = segs.every((s) => s.mt || s.edit != null) ? 'done' : 'pending'; c.err = ''; this.queued.delete(c.index); }
-          this._refreshState(); H.update(); H.save();
+          this._refreshState(); H.update(); H.save(true);   // flush now: a completed chunk must survive an immediate app kill (no re-pay on resume)
         },
         onFail: (task, e) => {
           const c = task.chunk; if (task.aborted) { if (task.kind === 'tr') this.queued.delete(c.index); return; }
           const msg = describeError(e, H.ar()).title; if (task.kind === 'stt') { c.tstatus = 'failed'; c.err = msg; this._schedule(); } else { c.trstatus = 'failed'; c.err = msg; this.queued.delete(c.index); }
-          this._refreshState(); H.update(); H.save();
+          this._refreshState(); H.update(); H.save(true);
         },
         onWait: (w) => { if (this.note !== w) { this.note = w; H.update(); } }
       };
@@ -1407,5 +1434,8 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
   return () => { try { if (cleanup) cleanup(); } catch (e) { /* ignore */ } body.remove(); delete host.__vtApi; };
 }
 
-
+// Test hooks (round 2): exposed only when the harness asks for them.
+if (typeof globalThis !== 'undefined' && globalThis.__APEX_TEST_HOOKS__) {
+  globalThis.__APEX_TEST_HOOKS__.video = { planChunks, normalizeChunkSegments, assembleSegments, isSameSentence, buildSRT, buildVTT, buildTXT, buildCues, parseSubtitles, parseTimestamp, fmtSrtTime, activeIndex, KeyPool, classifyError, Machine, Processor, newProject, projectStats, groupImported, chunksFromSegments, parseTranslationReply, numbersMissing, opusBitrateFor, MAX_VIDEO_BYTES, MAX_DECODE_BYTES, MAX_PCM_BYTES, MAX_SUB_BYTES, CHUNK_SEC, CHUNK_PAD };
+}
 };

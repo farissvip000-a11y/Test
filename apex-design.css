@@ -80,10 +80,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--ds-primary);box-shado
 .btn.ghost:hover{background:var(--ds-surface-2)}
 .btn.ok{background:var(--ds-success-strong);color:#fff}
 .btn.danger{background:var(--ds-danger-strong);color:#fff}
-.btn.small{min-height:44px;padding:8px 14px;font-size:14px;border-radius:12px}
+.btn.small{min-height:48px;padding:8px 14px;font-size:14px;border-radius:12px}
 .btn.icon{width:48px;height:48px;min-height:48px;padding:0;flex:none}
-.btn.small.icon{width:44px;height:44px;min-height:44px;padding:0}
-.btn.tertiary,.btn-text{background:transparent;border-color:transparent;color:var(--ds-primary);min-height:44px;padding:8px 10px}
+.btn.small.icon{width:48px;height:48px;min-height:48px;padding:0}
+.btn.tertiary,.btn-text{background:transparent;border-color:transparent;color:var(--ds-primary);min-height:48px;padding:8px 10px}
 .btn.tertiary:hover,.btn-text:hover{background:var(--ds-primary-soft)}
 .btn:disabled,.btn[disabled]{opacity:.55;cursor:not-allowed;transform:none}
 .btn.is-loading{pointer-events:none;opacity:.85}
@@ -104,12 +104,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--ds-primary);box-shado
 /* segmented control (replaces loose chips/tabs for view switching) */
 .tabs,.ds-segmented{display:flex;gap:4px;background:var(--ds-surface-2);padding:4px;border-radius:14px;overflow-x:auto;scrollbar-width:none}
 .tabs::-webkit-scrollbar,.ds-segmented::-webkit-scrollbar{display:none}
-.tab,.ds-seg-item{flex:1 0 auto;min-height:44px;padding:10px 16px;border-radius:11px;font-weight:700;color:var(--ds-text-2);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.tab,.ds-seg-item{flex:1 0 auto;min-height:48px;padding:10px 16px;border-radius:11px;font-weight:700;color:var(--ds-text-2);white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .tab.active,.ds-seg-item[aria-selected="true"]{background:var(--ds-surface);color:var(--ds-primary);box-shadow:var(--ds-shadow)}
 .seg{display:flex;gap:4px;background:var(--ds-surface-2);padding:4px;border-radius:14px;flex-wrap:wrap}
-.seg .chip{min-height:44px;padding:10px 16px;border-radius:11px;background:transparent;color:var(--ds-text-2);font-size:14px}
+.seg .chip{min-height:48px;padding:10px 16px;border-radius:11px;background:transparent;color:var(--ds-text-2);font-size:14px}
 .seg .chip.sel{background:var(--ds-surface);color:var(--ds-primary);box-shadow:var(--ds-shadow)}
-.chip{min-height:32px;padding:6px 12px;font-size:13px}
+.chip{min-height:48px;padding:8px 14px;font-size:13.5px}
 .chip.ok{color:var(--ds-success-strong)}
 .chip.err{color:var(--ds-danger-strong)}
 .chip.warn{color:#8A5A12;background:color-mix(in srgb,var(--ds-warning) 22%,transparent)}
@@ -185,7 +185,7 @@ label.row{min-height:48px;align-items:center;gap:10px;cursor:pointer}
 .tile .fav,.tile .aibtn{width:48px;height:48px}
 .tile .body{padding:14px}
 .list-item{min-height:52px;border-radius:12px}
-.crumbs button{min-height:44px;padding:8px 6px;color:var(--ds-primary);font-weight:700}
+.crumbs button{min-height:48px;padding:8px 6px;color:var(--ds-primary);font-weight:700}
 .cover{height:96px}
 .grid.auto{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 @media(max-width:360px){.grid.auto{grid-template-columns:minmax(0,1fr)}}
@@ -209,7 +209,7 @@ label.row{min-height:48px;align-items:center;gap:10px;cursor:pointer}
 .q-opt.sel{border-color:var(--ds-primary);background:var(--ds-primary-soft)}
 .q-opt.right{border-color:var(--ds-success-strong)}
 .q-opt.wrong{border-color:var(--ds-danger-strong)}
-.qnum button{width:44px;height:44px;border-radius:11px;background:var(--ds-surface-2);font-weight:700}
+.qnum button{width:48px;height:48px;border-radius:11px;background:var(--ds-surface-2);font-weight:700}
 .qnum button.cur{background:var(--ds-primary);color:var(--ds-on-primary)}
 .qnum button.ans{outline:2px solid var(--ds-success-strong)}
 .ds-exam-bar{position:sticky;top:0;z-index:5;background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r);padding:12px 16px;margin-bottom:16px;box-shadow:var(--ds-shadow)}
@@ -293,14 +293,14 @@ html{scroll-behavior:smooth}
 .al .row{flex-wrap:wrap}
 /* video translator target sizes + primary play */
 .vt-b{min-height:48px;padding:11px 16px;border-radius:12px;font-size:15px}
-.vt-b.sm{min-height:44px;padding:9px 13px;font-size:14px}
+.vt-b.sm{min-height:48px;padding:9px 13px;font-size:14px}
 .vt-b.pri{background:var(--ds-primary);color:var(--ds-on-primary);border-color:transparent}
 .vt-b.dng{background:var(--ds-danger-strong)}
 .vt-ctl .vt-b{min-height:48px;min-width:48px}
 .vt-ctl .vt-b.p{width:56px;height:56px;border-radius:50%;background:var(--ds-primary);color:var(--ds-on-primary);font-size:20px}
-.vt-tabs .vt-b,.vt-tools .vt-b{min-height:44px}
+.vt-tabs .vt-b,.vt-tools .vt-b{min-height:48px}
 .vt-card{border-radius:var(--ds-r);padding:16px}
-.vt-ts{min-height:44px;padding:10px 8px}
+.vt-ts{min-height:48px;padding:10px 8px}
 .ds-check{display:grid;place-items:center;width:48px;height:48px;flex:none;cursor:pointer;border-radius:12px}
 .ds-check input[type=checkbox]{width:26px;height:26px;margin:0}
 input[type=checkbox],input[type=radio]{width:26px;height:26px}
@@ -308,3 +308,23 @@ input[type=checkbox],input[type=radio]{width:26px;height:26px}
 #bottomnav button{min-width:0;overflow:hidden}
 #bottomnav button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 #toasts{max-width:100vw}
+
+/* ---------- round 2: 48px touch-target enforcement (WCAG 2.5.8 / spec phase 1) ----------
+   Module style strings injected at runtime (video/audio/whiteboard/RUN) can win the
+   cascade by document order, so the minimums below use !important on size only. */
+button,[role="button"],summary,.btn,.tab,.ds-seg-item,.chip,.seg .chip,.ds-menu-item,.al-menu-item,.vt-menu-item,
+.vt-b,.lw-b,.vp-btn,.wb-btn,.wb-hit,.axv-ib,.axc-ib,.rd-b,.arun-pill,.arun-stp button,.qnum button,.pdf-hlc,.vp-col{
+  min-height:48px!important;
+}
+button,[role="button"],summary,.tab,.ds-seg-item,.chip,.vt-b,.lw-b,.vp-btn,.wb-btn,.qnum button,.pdf-hlc,.vp-col,.arun-stp button{
+  min-width:48px!important;
+}
+.btn.icon,.btn.small.icon,.ds-overflow-btn,.axv-ib,.axc-ib,.rd-b,.tile .fav,.tile .aibtn,.arun-pill{
+  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;
+}
+input:not([type="checkbox"]):not([type="radio"]),select,textarea{min-height:48px!important}
+input[type="range"]{height:48px!important}
+label.row,.ds-check{min-height:48px!important}
+.wb-hit{width:48px!important;height:48px!important}
+/* text zoom 200% guard: never clip interactive labels */
+button,.btn,.tab,.chip{overflow-wrap:anywhere}
