@@ -1,4 +1,4 @@
-// APEX v5.143 slice: media Studio Outputs, local analytics, open
+// APEX v5.144 slice: media Studio Outputs, local analytics, open
 // export/import, and Fariss Gemini-key policy. Local only; no external send.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -156,7 +156,7 @@ test('Gemini key policy in source: no embedded production key, consent + clear U
   }
   const index = readFileSync(join(root, 'index.html'), 'utf8');
   assert.match(index, /no default\/embedded\/our key/);
-  assert.match(index, /apex_gemini_key_local_consent_v5143/);
+  assert.match(index, /apex_gemini_key_local_consent_v5144/);
   assert.match(index, /حفظ مفتاحي محليًا على هذا الجهاز فقط عند الاستخدام/);
   assert.match(index, /localStorage ليس تشفيرًا قويًا/);
   assert.match(index, /مسح المفتاح الحالي الآن/);
@@ -171,7 +171,7 @@ test('browser: media preview approval, analytics plan undo, open import rollback
 
   const keyState = await browser.evaluate(`(async () => {
     localStorage.setItem('fariss_ai_key_gemini', ${JSON.stringify(dummyKey)});
-    localStorage.removeItem('apex_gemini_key_local_consent_v5143');
+    localStorage.removeItem('apex_gemini_key_local_consent_v5144');
     location.reload();
     return true;
   })()`);
@@ -179,7 +179,7 @@ test('browser: media preview approval, analytics plan undo, open import rollback
   await sleep(2500);
   const clearedOnBoot = await browser.evaluate(`({
     stored: localStorage.getItem('fariss_ai_key_gemini'),
-    consent: localStorage.getItem('apex_gemini_key_local_consent_v5143'),
+    consent: localStorage.getItem('apex_gemini_key_local_consent_v5144'),
     policy: window.ApexKeyPolicy?.storageState(),
     ai: window.__r('js/services/ai-generate.js').getKey('gemini')
   })`);
@@ -191,7 +191,7 @@ test('browser: media preview approval, analytics plan undo, open import rollback
   const localKey = await browser.evaluate(`(() => {
     const ai = window.__r('js/services/ai-generate.js');
     ai.setKey(${JSON.stringify(dummyKey)}, 'gemini', { remember: true });
-    const local = { stored: !!localStorage.getItem('fariss_ai_key_gemini'), state: ai.keyStorageState('gemini'), consent: localStorage.getItem('apex_gemini_key_local_consent_v5143') };
+    const local = { stored: !!localStorage.getItem('fariss_ai_key_gemini'), state: ai.keyStorageState('gemini'), consent: localStorage.getItem('apex_gemini_key_local_consent_v5144') };
     ai.setKey(${JSON.stringify(dummyKey)}, 'gemini', { remember: false });
     const session = { stored: localStorage.getItem('fariss_ai_key_gemini'), state: ai.keyStorageState('gemini'), has: !!ai.getKey('gemini') };
     ai.clearKey('gemini');

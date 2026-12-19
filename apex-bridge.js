@@ -1,4 +1,4 @@
-/* APEX Bridge v5.143 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
+/* APEX Bridge v5.144 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
    Fariss is final authority. Zolai inside APEX is chief orchestrator/reviewer;
    Gemini is a subordinate worker. External Zolai/Muse is reached only via
    an explicit approved bridge and is never claimed as the producer of a
@@ -287,7 +287,7 @@
   /* Exact reply format for Zolai (also documented in BUILD-NOTES-WBKEY.md). */
   function describeReplyFormat() {
     return [
-      'Zolai reply format for APEX Bridge v5.143:',
+      'Zolai reply format for APEX Bridge v5.144:',
       'Send one line: ⟦APEX⟧{json} with:',
       '{',
       '  "v": 1,',
@@ -529,7 +529,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.143',
+    version: '5.144',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -2762,7 +2762,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.143', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.144', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

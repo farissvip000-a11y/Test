@@ -1,4 +1,4 @@
-// APEX security/reliability battery (origin v5.142; repointed to current root in v5.143 P2) (deputy round-3 Phases A+B critical tests).
+// APEX security/reliability battery (origin v5.142; repointed to current root in v5.144 P2) (deputy round-3 Phases A+B critical tests).
 // Pure adversarial tests + headless browser checks (XSS non-execution, offline banner, zero console errors).
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);

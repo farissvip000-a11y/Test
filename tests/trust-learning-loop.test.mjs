@@ -1,4 +1,4 @@
-// Adversarial trust gates + closed learning loop (APEX v5.143 developer cycle).
+// Adversarial trust gates + closed learning loop (APEX v5.144 developer cycle).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

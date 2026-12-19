@@ -2,7 +2,7 @@
 // Reproduces the 2026-12-19 owner bug ("whiteboard explanation does not work
 // with Gemini keys") with realistic imperfect model output and API errors.
 // The sandbox browser cannot reach localhost, so app files are served by CDP
-// Fetch interception from current root (repointed in v5.143 P2). No real key is used.
+// Fetch interception from current root (repointed in v5.144 P2). No real key is used.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';

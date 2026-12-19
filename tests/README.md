@@ -1,14 +1,14 @@
 # APEX tests
 
-## Current suite (v5.143 local slices)
+## Current suite (v5.144 local slices)
 
 ```bash
-node --test --test-concurrency=1 tests/trust-learning-loop.test.mjs tests/studio-media-analytics-open.test.mjs tests/studio-catalog.test.mjs tests/studio-source.test.mjs tests/pptx-studio.test.mjs tests/design-slice.test.mjs tests/next-slice.test.mjs tests/sw-cache.test.mjs tests/quality-slice.test.mjs
+node --test --test-concurrency=1 tests/decisive-features.test.mjs tests/trust-learning-loop.test.mjs tests/studio-media-analytics-open.test.mjs tests/studio-catalog.test.mjs tests/studio-source.test.mjs tests/pptx-studio.test.mjs tests/design-slice.test.mjs tests/next-slice.test.mjs tests/sw-cache.test.mjs tests/quality-slice.test.mjs
 node --test --test-concurrency=1 tests/zolai-p2-integration.test.mjs tests/zolai-v5143-integration.test.mjs tests/security-v5142.test.mjs tests/apex-quality.test.mjs tests/social-r2.test.mjs tests/wb-anatomy.test.mjs tests/wb-bilingual.test.mjs
 node tests/perf-current.mjs 3 4
 ```
 
-`trust-learning-loop.test.mjs` covers evidence-threshold weakness labels,
+`decisive-features.test.mjs` covers the ten decisive deepenings inside existing units (no new navigation). `trust-learning-loop.test.mjs` covers evidence-threshold weakness labels,
 forgetting vs comprehension, unified learningId/retest/before-after, binary
 manifest warnings, and adversarial import rejection. `studio-media-analytics-open.test.mjs` covers cited/bounded Studio audio,
 video, and infographic outputs; local learning analytics and weekly-plan
@@ -29,7 +29,7 @@ the repository root:
 - `wb-gemini-v5139-e2e.mjs` / `wb-key-e2e.mjs` (manual e2e scripts, not `node --test`)
 - `load-current.mjs` (manual load script; superseded for timing by `perf-current.mjs`)
 
-Known results on 2026-12-19 are recorded in `BUILD-NOTES-V5143.md`. Do not
+Known results on 2026-12-19 are recorded in `BUILD-NOTES-V5144.md`. Do not
 claim a repointed script passes unless it was actually run to completion.
 
 ## Historical / non-runnable

@@ -1,5 +1,5 @@
 // E2E v5.139: classified Gemini transport + bilingual whiteboard + lesson cache.
-// Mock Gemini via fetch interception; app served by CDP Fetch from current root (repointed in v5.143 P2).
+// Mock Gemini via fetch interception; app served by CDP Fetch from current root (repointed in v5.144 P2).
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';

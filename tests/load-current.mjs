@@ -1,4 +1,4 @@
-// Headless plain-load check: zero console errors on first load of current root (repointed in v5.143 P2).
+// Headless plain-load check: zero console errors on first load of current root (repointed in v5.144 P2).
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';

@@ -579,3 +579,10 @@ body .fp-btns button{min-height:48px}
 #offline-indicator{margin:0 0 14px}
 #offline-indicator[hidden]{display:none!important}
 #offline-indicator .ds-state__title{font-size:1rem}
+
+/* v5.144 decisive deepening inside existing units */
+#decisive-labs{flex:1 1 100%;min-width:0}
+#decisive-spotter{max-height:38dvh;overflow:auto;overscroll-behavior:contain}
+#decisive-today .btn,#decisive-brain .btn,#decisive-labs .btn,#decisive-spotter .btn,#decisive-exams .btn,#decisive-trust .btn{min-height:48px}
+#decisive-today,#decisive-brain,#decisive-labs,#decisive-spotter,#decisive-exams,#decisive-trust{overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){#decisive-spotter{scroll-behavior:auto}}
