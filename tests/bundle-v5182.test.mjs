@@ -1,4 +1,4 @@
-// v5.186 bundle: British haematemesis/haemolysis/defence, Arabic compound
+// v5.187 bundle: British haematemesis/haemolysis/defence, Arabic compound
 // tens/hundreds/million + واحد وربع, planes محوري/سهمي/إكليلي + bilateral,
 // units كيلوغرام/مليمول/وحدة دولية/فهرنهايت, ssh/credit-card/passport/
 // رقم الهوية/رمز الاسترداد secrets (quality+transport) + redactDeep fields,
@@ -178,21 +178,21 @@ test('stripHtml Omicron/alefsym/curren entities + ymdOf impossible date', () => 
   assert.equal(B.stripHtml('&curren; &brvbar; &uml; &ordf; &ordm; &iexcl; &iquest;'),
     '¤ ¦ ¨ ª º ¡ ¿');
   assert.equal(B.stripHtml('&lowast; &ni; &prod; &lang; &rang; &scaron; &Yuml; &fnof;'),
-    '∗ ∋ ∏ ⟨ ⟩ š Ÿ ƒ'); // v5.186 &Yuml; case
+    '∗ ∋ ∏ ⟨ ⟩ š Ÿ ƒ'); // v5.187 &Yuml; case
   assert.equal(B.ymdOf('2026-02-30'), ''); // was fabricated 2026-03-02
   assert.equal(B.ymdOf('2026-02-28'), '2026-02-28');
   assert.equal(B.ymdOf('2024-02-29'), '2024-02-29');
   assert.equal(B.ymdOf('2023-02-29'), '');
 });
 
-test('version/cache 5.186 + boot budget 300KB raw and gzip', () => {
-  assert.match(idx, /APP_VERSION = '5\.186'/);
-  assert.match(sw, /apex-27-v5\.186/);
-  assert.equal(D.VERSION, '5.186');
-  assert.equal(T.version, '5.186');
+test('version/cache 5.187 + boot budget 300KB raw and gzip', () => {
+  assert.match(idx, /APP_VERSION = '5\.187'/);
+  assert.match(sw, /apex-27-v5\.187/);
+  assert.equal(D.VERSION, '5.187');
+  assert.equal(T.version, '5.187');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.186'), f);
+    assert.ok(idx.includes(f + '?v=5.187'), f);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = ['apex-studio.js', 'apex-decisive.js']
     .reduce((n, f) => n + gzipSync(readFileSync(new URL('../' + f, import.meta.url))).length, 0);

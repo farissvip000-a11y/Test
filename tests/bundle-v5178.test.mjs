@@ -1,4 +1,4 @@
-// v5.186 bundle: Arabic units/degrees/roman/ordinal short answers,
+// v5.187 bundle: Arabic units/degrees/roman/ordinal short answers,
 // api-key/verification-code/session secrets (quality+transport) +
 // sessionId/cookie fields, broken plurals فحوصات/تحاليل/كسور… (hybrid +
 // studio + wb), [your name]/[الاسم]/{0}/%1$s placeholders (studio +
@@ -137,14 +137,14 @@ test('stripHtml: named entities + &Delta; keeps capital', () => {
   assert.equal(B.stripHtml('&delta;'), 'δ');
 });
 
-test('version/cache 5.186 + boot budget 300KB', () => {
-  assert.match(idx, /APP_VERSION = '5\.186'/);
-  assert.match(sw, /apex-27-v5\.186/);
-  assert.equal(D.VERSION, '5.186');
-  assert.equal(T.version, '5.186');
+test('version/cache 5.187 + boot budget 300KB', () => {
+  assert.match(idx, /APP_VERSION = '5\.187'/);
+  assert.match(sw, /apex-27-v5\.187/);
+  assert.equal(D.VERSION, '5.187');
+  assert.equal(T.version, '5.187');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.186'), f);
+    assert.ok(idx.includes(f + '?v=5.187'), f);
   assert.ok(size('apex-studio.js') + size('apex-decisive.js') < 300000,
     'boot ' + (size('apex-studio.js') + size('apex-decisive.js')));
 });

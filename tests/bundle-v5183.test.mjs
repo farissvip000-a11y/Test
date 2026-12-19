@@ -1,4 +1,4 @@
-// v5.186 bundle: British colour/metre/recognise/haematology, Arabic
+// v5.187 bundle: British colour/metre/recognise/haematology, Arabic
 // مئة/مئة وخمسون/إحدى وعشرون, directions وسطي/جانبي/أيمن/راحي/نفس الجانب,
 // units مليلتر/بوصة/مليمتر زئبق/نانومول + h/min/s, session/api/otp-code/
 // master-key/security-answer/مفتاح الوصول secrets (quality+transport) +
@@ -182,14 +182,14 @@ test('stripHtml sigmaf/oline/Aacute entities + ymdOf ISO impossible date', () =>
   assert.equal(B.ymdOf('2024-02-29'), '2024-02-29');
 });
 
-test('version/cache 5.186 + boot budget 300KB raw and gzip', () => {
-  assert.match(idx, /APP_VERSION = '5\.186'/);
-  assert.match(sw, /apex-27-v5\.186/);
-  assert.equal(D.VERSION, '5.186');
-  assert.equal(T.version, '5.186');
+test('version/cache 5.187 + boot budget 300KB raw and gzip', () => {
+  assert.match(idx, /APP_VERSION = '5\.187'/);
+  assert.match(sw, /apex-27-v5\.187/);
+  assert.equal(D.VERSION, '5.187');
+  assert.equal(T.version, '5.187');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.186'), f);
+    assert.ok(idx.includes(f + '?v=5.187'), f);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = ['apex-studio.js', 'apex-decisive.js']
     .reduce((n, f) => n + gzipSync(readFileSync(new URL('../' + f, import.meta.url))).length, 0);
