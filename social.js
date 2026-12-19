@@ -1,4 +1,4 @@
-/* APEX SOCIAL (v5.147) — Phase 1 client: Google sign-in, profiles, friends, notifications.
+/* APEX SOCIAL (v5.148) — Phase 1 client: Google sign-in, profiles, friends, notifications.
  * Optional module: loads only when the user opens it (see index.html).
  * No external libraries: plain fetch to Supabase Auth and PostgREST RPC.
  * Uses the ANON key only. Never put the service_role key here. */

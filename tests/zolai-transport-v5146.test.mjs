@@ -92,8 +92,8 @@ test('bridge wiring: Issues only, inert import, clear token, copy fallback, no s
   assert.doesNotMatch(deliverInner, /window\.open|wa\.me|https:\/\/github\.com/);
   assert.match(bridge, /panelVisible/);
   assert.doesNotMatch(bridge, /github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}/);
-  assert.match(index, /apex-zolai-transport\.js\?v=5\.147/);
-  assert.match(sw, /apex-27-v5\.147/);
+  assert.match(index, /apex-zolai-transport\.js\?v=5\.148/);
+  assert.match(sw, /apex-27-v5\.148/);
   assert.match(sw, /apex-zolai-transport\.js/);
 });
 
@@ -133,7 +133,7 @@ test('explicit testConnection reads repo/issues silently, write honestly unprove
   assert.ok(calls.every(u => u.startsWith('https://api.github.com/repos/o/apex-mailbox')));
 });
 
-test('v5.147 guards: CSP/SW, honest states, secret scan, polling, export strip', () => {
+test('v5.148 guards: CSP/SW, honest states, secret scan, polling, export strip', () => {
   assert.match(index, /connect-src[^"]*https:\/\/api\.github\.com/);
   const swText = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
   assert.match(swText, /r\.method !== 'GET' \|\| u\.origin !== location\.origin/);

@@ -1,4 +1,4 @@
-/* APEX Bridge v5.147 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
+/* APEX Bridge v5.148 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
    Fariss is final authority. Zolai inside APEX is chief orchestrator/reviewer;
    Gemini is a subordinate worker. External Zolai/Muse is reached only via
    an explicit approved bridge and is never claimed as the producer of a
@@ -287,7 +287,7 @@
   /* Exact reply format for Zolai (also documented in BUILD-NOTES-WBKEY.md). */
   function describeReplyFormat() {
     return [
-      'Zolai reply format for APEX Bridge v5.147:',
+      'Zolai reply format for APEX Bridge v5.148:',
       'Send one line: ⟦APEX⟧{json} with:',
       '{',
       '  "v": 1,',
@@ -518,7 +518,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.147',
+    version: '5.148',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -1550,15 +1550,15 @@
   }
   var ui = {};
   var state = { waNumber: '', attach: true, messages: [], proposals: [], want: [], tasks: [], readReqs: [], jobs: [], dataSaver: true,
-    mailboxRepo: 'farissvip000-a11y/apex-mailbox', mailboxToken: '', seenOutbox: [], seenReplies: [],
+    mailboxRepo: 'farissvip000-a11y/apex-mailbox', mailboxToken: '', seenOutbox: [], seenReplies: [], lastMailboxDiag: null,
     share: { summary: true, files: false, fileText: false, fileId: '', recordings: false, transcript: false, recordingId: '' } };
 
-  function saveMeta() { return bPut({ id: 'meta', kind: 'meta', waNumber: state.waNumber, attach: state.attach, want: state.want, mailboxRepo: state.mailboxRepo, mailboxToken: state.mailboxToken, seenOutbox: state.seenOutbox, seenReplies: state.seenReplies, share: state.share, dataSaver: state.dataSaver }); }
+  function saveMeta() { return bPut({ id: 'meta', kind: 'meta', waNumber: state.waNumber, attach: state.attach, want: state.want, mailboxRepo: state.mailboxRepo, mailboxToken: state.mailboxToken, seenOutbox: state.seenOutbox, seenReplies: state.seenReplies, lastMailboxDiag: state.lastMailboxDiag, share: state.share, dataSaver: state.dataSaver }); }
   function loadState() {
     return bAll().then(function (rows) {
       var meta = rows.filter(function (r) { return r.id === 'meta'; })[0];
       if (meta) { state.waNumber = meta.waNumber || ''; state.attach = meta.attach !== false; state.want = validateWant(meta.want);
-        state.mailboxRepo = (window.ApexZolaiTransport ? window.ApexZolaiTransport.normRepo(meta.mailboxRepo) : String(meta.mailboxRepo || '').trim()) || 'farissvip000-a11y/apex-mailbox'; state.mailboxToken = String(meta.mailboxToken || '').replace(/\s+/g, ''); state.seenOutbox = Array.isArray(meta.seenOutbox) ? meta.seenOutbox : []; state.seenReplies = Array.isArray(meta.seenReplies) ? meta.seenReplies : [];
+        state.mailboxRepo = (window.ApexZolaiTransport ? window.ApexZolaiTransport.normRepo(meta.mailboxRepo) : String(meta.mailboxRepo || '').trim()) || 'farissvip000-a11y/apex-mailbox'; state.mailboxToken = String(meta.mailboxToken || '').replace(/\s+/g, ''); state.seenOutbox = Array.isArray(meta.seenOutbox) ? meta.seenOutbox : []; state.seenReplies = Array.isArray(meta.seenReplies) ? meta.seenReplies : []; state.lastMailboxDiag = meta.lastMailboxDiag || null;
         if (meta.share && typeof meta.share === 'object') state.share = Object.assign(state.share, meta.share);
         else state.share.summary = state.attach;
         state.dataSaver = meta.dataSaver !== false; }
@@ -1694,10 +1694,10 @@
       var wrap = el('div', 'zb-msg ' + (m.from === 'fariss' ? 'zb-me' : (m.from === 'local' ? 'zb-local' : 'zb-zolai')));
       var head = el('div');
       head.style.fontWeight = '800'; head.style.fontSize = '.8rem';
-      head.append(document.createTextNode(m.from === 'fariss' ? 'أنت' : (m.from === 'local' ? 'مساعد جيمني المحلي' : 'زولاي')));
+      head.append(document.createTextNode(m.from === 'fariss' ? 'أنت' : (m.from === 'local' ? ((m.by === 'gemini-via-zolai' || m.by === 'gemini-local') ? 'مساعد جيمني المحلي' : 'نظام APEX') : 'زولاي')));
       if (m.from !== 'fariss') {
-        var by = m.by || (m.from === 'local' ? 'gemini-via-zolai' : 'zolai');
-        var badgeText = by === 'gemini-via-zolai' ? 'نفّذه جيمني بإشراف زولاي' : (by === 'gemini-local' ? 'جيمني المحلي' : 'من زولاي');
+        var by = m.by || (m.from === 'local' ? 'system' : 'zolai');
+        var badgeText = by === 'gemini-via-zolai' ? 'نفّذه جيمني بإشراف زولاي' : (by === 'gemini-local' ? 'جيمني المحلي' : (by === 'system' ? 'تنبيه داخل APEX' : 'من زولاي'));
         head.append(el('span', 'zb-by' + (by === 'zolai' ? '' : ' gem'), badgeText));
       }
       if (m.from==='fariss' && m.status) head.append(el('span','zb-by',({draft:'مسودة',queued:'محفوظة بالانتظار',sending:'جارٍ الإرسال',sent:'أُرسلت لصندوق البريد — بانتظار رد زولاي',awaiting:'أُرسلت لصندوق البريد — بانتظار رد زولاي',replied:'ردّ زولاي',answered:'ردّ زولاي',failed:'فشل الإرسال',unknown:'غير مؤكد — نتحقق قبل إعادة الإرسال',needs_attention:'تحتاج انتباهك'})[m.status]||m.status));
@@ -1748,7 +1748,7 @@
       }
       (m.media || []).forEach(function (it) { wrap.append(mediaEl(it)); });
       (m.mediaRejected || []).forEach(function (r) { wrap.append(el('div', 'zb-st', 'وسائط مرفوضة: ' + r)); });
-      var st = { queued: 'بالانتظار — ستُرسل عند توفر الاتصال', sent: 'أُرسلت إلى زولاي', answered: 'تم الرد', local: 'رد محلي فوري' }[m.status] || m.status || '';
+      var st = { queued: 'بالانتظار — ستُرسل عند توفر الاتصال', sent: 'أُرسلت إلى زولاي', answered: 'تم الرد', local: 'تنبيه محلي' }[m.status] || m.status || '';
       wrap.append(el('div', 'zb-st', st));
       ui.list.append(wrap);
     });
@@ -2214,12 +2214,12 @@
   function importReplyTextInner(raw) {
     if (!assertApproval('import_data', { approved: true })) return null;
     if (String(raw || '').length > 250000) {
-      addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', text: 'تعذّر استيراد الرد: الرد أكبر من الحد الآمن.', status: 'local' });
+      addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'تعذّر استيراد الرد: الرد أكبر من الحد الآمن.', status: 'local' });
       return null;
     }
     var env = extractEnvelope(raw);
     var err = validateEnvelope(env);
-    if (err) { addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', text: 'تعذّر استيراد الرد: ' + err, status: 'local' }); return; }
+    if (err) { addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'تعذّر استيراد الرد: ' + err, status: 'local' }); return; }
     var mv = validateMediaList(env.media, location.href);
     var rec = { id: uid('msg'), kind: 'msg', ts: Date.now(), from: env.from === 'local' ? 'local' : 'zolai',
       by: env.by || (env.from === 'local' ? 'gemini-via-zolai' : 'zolai'),
@@ -2252,8 +2252,8 @@
     if (navigator.clipboard && navigator.clipboard.readText) {
       navigator.clipboard.readText().then(function (t) {
         if (t && t.indexOf('⟦APEX⟧') >= 0) importReplyText(t);
-        else addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', text: 'الحافظة لا تحتوي رد ⟦APEX⟧ — الصق الرد في خانة الاستيراد.', status: 'local' });
-      }).catch(function () { addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', text: 'تعذّرت قراءة الحافظة — الصق الرد يدويًا.', status: 'local' }); });
+        else addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'الحافظة لا تحتوي رد ⟦APEX⟧ — الصق الرد في خانة الاستيراد.', status: 'local' });
+      }).catch(function () { addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'تعذّرت قراءة الحافظة — الصق الرد يدويًا.', status: 'local' }); });
     }
   }
 
@@ -2369,6 +2369,7 @@
     if(!reply||!reply.text) return null;
     var key=reply.commentId?('c'+reply.commentId):(reply.replyTo+':'+hashText(reply.text));
     if(state.seenReplies.indexOf(key)>=0) return null;
+    if(state.messages.some(function(m){return m.from==='zolai'&&m.replyTo===reply.replyTo&&m.text===reply.text;})) return null;
     state.seenReplies.push(key); if(state.seenReplies.length>300) state.seenReplies=state.seenReplies.slice(-300);
     var rec={id:uid('msg'),kind:'msg',ts:Date.now(),from:'zolai',by:'zolai',text:reply.text,status:'answered',inert:true,replyTo:reply.replyTo};
     addMsg(rec);
@@ -2389,12 +2390,22 @@
   function pollMailboxInner() {
     var tr=zolaiTransport();
     if (!tr||!tr.configured()||!navigator.onLine) return Promise.resolve(0);
-    var pending=state.messages.filter(function(m){return m.from==='fariss'&&(m.status==='awaiting'||m.status==='sent'||m.status==='unknown')&&m.envelope;})
+    var pending=state.messages.filter(function(m){return m.from==='fariss'&&m.status!=='replied'&&m.status!=='answered'&&
+        (m.status==='awaiting'||m.status==='sent'||m.status==='unknown'||!!m.transportRef);})
+      .slice().reverse()
       .map(function(m){return {id:m.id,ref:m.transportRef||null};});
     if(!pending.length) { stopMailboxPoll(); return Promise.resolve(0); }
     return tr.poll(pending).then(function(replies){
       var n=0;
+      if (replies && replies.diagnostics) { state.lastMailboxDiag = Object.assign({ ts: Date.now() }, replies.diagnostics); saveMeta(); }
       (replies||[]).forEach(function(r){ if(importInertReply(r)) n++; });
+      ((replies && replies.rejected) || []).forEach(function(rj){
+        var key='rej'+(rj.commentId||rj.ref+':'+rj.expectId);
+        if (state.seenReplies.indexOf(key)>=0) return;
+        state.seenReplies.push(key); saveMeta();
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',status:'needs_attention',
+          text:'رد بريد يحتاج مراجعة: وُجدت علامة رد زولاي في تعليق لكن معرّف الرسالة أو النص لم يطابق العقد، فلم يُسقط ولم يُعرض كنص موثوق. أعد المزامنة أو راجع صندوق البريد.',});
+      });
       // persist any refs discovered during poll
       pending.forEach(function(p){ if(!p.ref)return; var m=state.messages.filter(function(x){return x.id===p.id;})[0];
         if(m&&!m.transportRef){m.transportRef=p.ref;m.transport='github-issues';if(m.status==='unknown')m.status='sent';bPut(m).catch(function(){});} });
@@ -2403,7 +2414,7 @@
     }).catch(function(e){
       if(!pollMailboxInner._warned){pollMailboxInner._warned=1;
         var T=window.ApexZolaiTransport;
-        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر فحص ردود بريد زولاي: '+mailboxErrorText(e),status:'local'});}
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'تعذّر فحص ردود بريد زولاي: '+mailboxErrorText(e),status:'local'});}
       throw e;
     });
   }
@@ -2414,11 +2425,26 @@
   }
   function startMailboxPoll() {
     var T=window.ApexZolaiTransport; if(!T||!mailboxConfigured()) return;
-    if(!state.messages.some(function(m){return m.from==='fariss'&&['sent','awaiting','unknown'].indexOf(m.status)>=0&&m.envelope;})) return;
+    if(!state.messages.some(function(m){return m.from==='fariss'&&m.status!=='replied'&&m.status!=='answered'&&(['sent','awaiting','unknown'].indexOf(m.status)>=0||!!m.transportRef);})) return;
     if(!mailboxPoller) mailboxPoller=T.createPoller({baseMs:15000,maxMs:60000,visible:panelVisible,poll:pollMailbox});
     mailboxPoller.start(); mailboxPoller.kick();
   }
   function stopMailboxPoll() { if(mailboxPoller) mailboxPoller.stop(); }
+  function syncMailbox() {
+    if (!mailboxConfigured()) {
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'صندوق بريد زولاي غير مهيأ بعد: احفظ التوكن في الإعدادات ثم اضغط «مزامنة الردود».',status:'local'});
+      showMailboxSetup(); return Promise.resolve(0);
+    }
+    if (ui.syncBtn) { ui.syncBtn.disabled = true; ui.syncBtn.textContent = 'جارٍ المزامنة…'; }
+    return pollMailbox().then(function (n) {
+      if (!n) addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'زامنت صندوق البريد: لا رد جديد من زولاي بعد'+(state.lastMailboxDiag?(' (فحصت '+state.lastMailboxDiag.comments+' تعليقًا، علامات رد: '+state.lastMailboxDiag.markers+'، مطابقة: '+state.lastMailboxDiag.matched+')'):'')+'. الرد يظهر هنا تلقائيًا عند وصوله، دون حافظة أو JSON.',status:'local'});
+      startMailboxPoll();
+      return n;
+    }).catch(function () { return 0; }).then(function (n) {
+      if (ui.syncBtn) { ui.syncBtn.disabled = false; ui.syncBtn.textContent = 'مزامنة الردود'; }
+      renderMessages(); return n;
+    });
+  }
   function voiceNotice(text) { if (voice.els.notice) voice.els.notice.textContent = text || ''; }
   function setVoiceState(s) {
     voice.state = s;
@@ -2768,10 +2794,12 @@
     head.append(el('b', null, 'مساعد زولاي'));
     var sub = el('span', 'zb-st', 'زولاي مساعدك الرئيسي · جيمني المحلي ينفّذ بتوجيهه بمفتاحك');
     sub.style.flex = '1'; head.append(sub);
+    var syncBtn = el('button', 'zb-btn ghost', 'مزامنة الردود');
+    syncBtn.type = 'button'; syncBtn.onclick = syncMailbox; ui.syncBtn = syncBtn;
     var setBtn = el('button', 'zb-btn ghost', 'الإعدادات');
     var closeBtn = el('button', 'zb-btn ghost', 'إغلاق');
     closeBtn.onclick = closePanel;
-    head.append(setBtn, closeBtn);
+    head.append(syncBtn, setBtn, closeBtn);
 
     ui.setBox = el('div', 'zb-set');
     ui.setBox.style.padding = '10px 14px';
@@ -2912,7 +2940,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.147', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.148', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
@@ -2934,7 +2962,7 @@
       failTask: failTask, cancelTask: cancelTaskRecord, recoverTasks: recoverTasks, flushTasks: flushTasks,
       dedupe: dedupe, renderJobs: renderJobs, localAsk: localAsk, runGeminiTask: runGeminiTask,
       executeTask: executeTask, deleteMedia: deleteMedia, ingestProposals: ingestProposals,
-      sendToZolai: sendToZolai, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
+      sendToZolai: sendToZolai, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, syncMailbox: syncMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
       zolai: window.ApexZolai,
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
         engine: function () { return voice.engine; }, pollMailbox: pollMailbox, _voice: voice, _recorder: recorder } };

@@ -1,4 +1,4 @@
-/* APEX 27 v5.147 — switchable Zolai transport layer.
+/* APEX 27 v5.148 — switchable Zolai transport layer.
    Deputy position: unified transport now, secure Relay later.
    First adapter (Fariss choice): GitHub Issues in private apex-mailbox,
    token scoped Issues read/write only, stored on Fariss device only.
@@ -41,6 +41,10 @@
     }
     return body;
   }
+  // Reply contract (v5.148): a comment whose body starts with
+  // <!-- apex-zolai-reply:<message_id> --> followed by plain Arabic text.
+  // No JSON envelope is required or expected. Marker comments that fail
+  // id/text validation are reported as rejected for review, never dropped.
   // Parse an inert reply comment. Returns null unless marker matches id.
   // Strips any ⟦APEX⟧ envelope so reply text can never trigger actions.
   function parseReply(comment, expectId) {
@@ -73,6 +77,7 @@
     function configured() { return !!(repo && token && fetchFn); }
     function req(path, init) {
       init = init || {};
+      init.cache = 'no-store'; // replies must never come from a stale HTTP cache
       init.headers = Object.assign({
         Accept: 'application/vnd.github+json',
         Authorization: 'Bearer ' + token,
@@ -147,17 +152,31 @@
             items.forEach(function (p) { if (!p.ref && p.id === id) { p.ref = i.number; byRef[i.number] = p; } });
           });
           var refs = Object.keys(byRef);
+          var diag = { refs: refs.length, comments: 0, markers: 0, matched: 0, rejected: 0 };
           return Promise.all(refs.map(function (ref) {
-            return req('/issues/' + encodeURIComponent(ref) + '/comments?per_page=30')
+            return req('/issues/' + encodeURIComponent(ref) + '/comments?per_page=100&sort=created&direction=desc')
               .then(function (comments) {
-                return (Array.isArray(comments) ? comments : [])
-                  .map(function (c) { return parseReply(c, byRef[ref].id); })
-                  .filter(Boolean);
+                var list = Array.isArray(comments) ? comments : [];
+                diag.comments += list.length;
+                var ok = [], rej = [];
+                list.forEach(function (c) {
+                  var hasMarker = !!(c && typeof c.body === 'string' && c.body.indexOf(REPLY_MARKER + ':') >= 0);
+                  if (hasMarker) diag.markers++;
+                  var r = parseReply(c, byRef[ref].id);
+                  if (r) { ok.push(r); diag.matched++; }
+                  else if (hasMarker) { rej.push({ commentId: c.id || null, ref: ref, expectId: byRef[ref].id, reason: 'marker-id-or-text-invalid' }); diag.rejected++; }
+                });
+                return { ok: ok, rej: rej };
               })
-              .catch(function () { return []; });
+              .catch(function (e) { return { __error: e }; });
           })).then(function (groups) {
-            var out = [];
-            groups.forEach(function (g) { out = out.concat(g); });
+            var out = [], rejected = [], firstErr = null;
+            groups.forEach(function (g) {
+              if (g && g.__error) { if (!firstErr) firstErr = g.__error; return; }
+              out = out.concat((g && g.ok) || []); rejected = rejected.concat((g && g.rej) || []);
+            });
+            if (!out.length && !rejected.length && firstErr) throw firstErr; // surface Arabic error in APEX, never silent
+            out.diagnostics = diag; out.rejected = rejected;
             return out;
           });
         });
@@ -193,31 +212,33 @@
   function createPoller(opts) {
     opts = opts || {};
     var base = opts.baseMs || 20000, max = opts.maxMs || 300000;
-    var delay = base, timer = null, stopped = true;
-    function schedule() {
+    var delay = base, timer = null, stopped = true, running = false;
+    function schedule(ms) {
       if (stopped) return;
-      timer = setTimeout(tick, delay);
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(tick, ms == null ? delay : ms);
       if (timer && timer.unref) timer.unref();
     }
     function tick() {
-      if (stopped) return;
-      if (opts.visible && !opts.visible()) { schedule(); return; }
+      if (stopped || running) return;
+      if (opts.visible && !opts.visible()) { schedule(Math.min(base, 5000)); return; }
+      running = true;
       Promise.resolve()
         .then(function () { return opts.poll(); })
         .then(function () { delay = base; })
         .catch(function () { delay = Math.min(max, delay * 2); })
-        .then(schedule);
+        .then(function () { running = false; schedule(); });
     }
     return {
-      start: function () { if (!stopped) return; stopped = false; delay = base; tick(); },
+      start: function () { if (!stopped) { this.kick(); return; } stopped = false; delay = base; tick(); },
       stop: function () { stopped = true; if (timer) clearTimeout(timer); timer = null; },
-      kick: function () { if (stopped) return; if (timer) clearTimeout(timer); tick(); },
+      kick: function () { if (stopped || running) return; if (timer) clearTimeout(timer); timer = null; tick(); },
       delay: function () { return delay; }
     };
   }
 
   return {
-    version: '5.147',
+    version: '5.148',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

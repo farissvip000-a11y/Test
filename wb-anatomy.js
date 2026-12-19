@@ -1,4 +1,4 @@
-/* APEX 27 — wb-anatomy.js (v5.147)
+/* APEX 27 — wb-anatomy.js (v5.148)
    Anatomical whiteboard engine: hand-authored vector organ templates, a hand-drawn
    stroke renderer, a label-placement solver, lesson schema v2 validation and five
    reference lessons. Plain script, no build step. Pure parts (path engine, label
@@ -8,7 +8,7 @@
 
   var SCENE_W = 1000, SCENE_H = 620, TITLE_BAND = 86;
   var SOURCE_NOTE = 'hand-authored vector, reviewed against standard anatomy references';
-  var VERSION = '5.147';
+  var VERSION = '5.148';
 
   // ---------------- utilities ----------------
   function hashStr(s) { var h = 2166136261; s = String(s); for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
