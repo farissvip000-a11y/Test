@@ -128,7 +128,7 @@ test('P2 gate: policy/source refs/validation/attribution/live/h/callModel', asyn
     out.strip=bf.stripSecrets({prefs:{apiKey:'x',theme:'dark'},note:'key AIza'+'A'.repeat(30)+' end',nested:[{token:'y',v:1}]});
     return out;
   })()`);
-  assert.equal(r.version,'5.187');
+  assert.equal(r.version,'5.188');
   assert.deepEqual(r.refs[0],{id:'P3',title:'Snell',page:3,locator:'',url:'https://example.com/x'});
   assert.ok(!r.refs[1].url);
   assert.equal(r.policyOnce,1); assert.equal(r.policyHasRef,true);
