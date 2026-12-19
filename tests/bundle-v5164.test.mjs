@@ -1,4 +1,4 @@
-// v5.164 twelve-item bundle: lazy Zolai bridge boot, FSRS monotonicity,
+// v5.165 twelve-item bundle: lazy Zolai bridge boot, FSRS monotonicity,
 // search dedupe/best-window, quiz validation, offline NaN honesty, slide
 // gates (BP3D everywhere, invalid color, empty visuals), anatomy Arabic
 // search, Zolai persist-failure visibility, version/cache.
@@ -20,8 +20,8 @@ test('boot perf: bridge+transport lazy on idle, not defer-eager', () => {
   assert.ok(!idx.includes('<script src="apex-bridge.js'));
   assert.ok(!idx.includes('<script src="apex-zolai-transport.js'));
   assert.match(idx, /requestIdleCallback\(loadBridge, \{ timeout: 2500 \}\)/);
-  assert.match(idx, /loadOne\('apex-zolai-transport\.js\?v=5\.164'\)/);
-  assert.match(idx, /loadOne\('apex-bridge\.js\?v=5\.164'\)/);
+  assert.match(idx, /loadOne\('apex-zolai-transport\.js\?v=5\.165'\)/);
+  assert.match(idx, /loadOne\('apex-bridge\.js\?v=5\.165'\)/);
   assert.match(idx, /Zolai bridge failed to load/); // honest failure, retry first
   // eager boot JS is now studio+decisive only; bridge+transport deferred
   const eager = size('apex-studio.js') + size('apex-decisive.js');
@@ -131,22 +131,23 @@ test('anatomy isolate: unknown system reported, ids deduped', () => {
   assert.equal(A.isolateSystemParts(parts, null).matched, false);
 });
 
-test('zolai bridge: persist failures recorded + surfaced, version 5.164', () => {
+test('zolai bridge: persist failures recorded + surfaced, version 5.165', () => {
   assert.match(bridge, /var persistHealth = \{ failures: 0/);
   assert.match(bridge, /notePersistFailure\(e\); throw e;/);
   assert.match(bridge, /تعذّر الحفظ المحلي/);
   assert.match(bridge, /persistHealth: function \(\)/);
-  assert.ok(bridge.includes("version: '5.164'"));
+  assert.ok(bridge.includes("version: '5.165'"));
   const transport = readFileSync(new URL('../apex-zolai-transport.js', import.meta.url), 'utf8');
-  assert.ok(transport.includes("version: '5.164'"));
+  assert.ok(transport.includes("version: '5.165'"));
 });
 
-test('version 5.164 wiring + changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.164');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.164'/);
-  for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'wb-anatomy', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.164'), m);
-  assert.ok(idx.includes("const APP_VERSION = '5.164'"));
+test('version 5.165 wiring + changed modules cache-busted, unchanged kept', () => {
+  assert.equal(D.VERSION, '5.165');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.165'/);
+  for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
+    assert.ok(idx.includes(m + '.js?v=5.165'), m);
+  assert.ok(idx.includes('wb-anatomy.js?v=5.164')); // unchanged in v5.165
+  assert.ok(idx.includes("const APP_VERSION = '5.165'"));
   // unchanged heavy modules keep their cache (no forced re-download)
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));

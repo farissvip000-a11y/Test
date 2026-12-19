@@ -106,9 +106,10 @@ test('catalog: every offered subject has a real 1600px render on disk, size-capp
     }
     assert.ok(subj.sourceModels.every((m) => existsSync(join(root, m))), subj.id);
   }
-  // Unknown subjects never invent anatomy: fall back to the proven subject.
+  // Unknown subjects never invent anatomy (v5.165): no wrong-organ image.
   assert.equal(S.normalizeAnatomySubject('liver'), null);
-  assert.equal(S.anatomyAsset('B', 'hero', 'liver').subject, 'rotator-cuff');
+  assert.equal(S.anatomyAsset('B', 'hero', 'liver'), null);
+  assert.equal(S.anatomyAsset('B', 'hero').subject, 'rotator-cuff'); // omitted = default
   // Honest labels for packs without lung parenchyma / liver.
   assert.match(S.ANATOMY_SUBJECTS.respiratory.labelEn, /Bronchial tree/);
   assert.match(S.ANATOMY_SUBJECTS.digestive.labelEn, /Digestive tract/);

@@ -21,9 +21,17 @@
   }
   function normRepo(r) {
     r = String(r || '').trim().replace(/^https?:\/\/github\.com\//, '').replace(/\.git$/, '').replace(/\/$/, '');
-    return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r) ? r : '';
+    if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r)) return '';
+    // v5.165: reject dot-segments ('../x', 'a/..') and leading dot/dash
+    // owners — they passed the charset test and could traverse API paths.
+    var parts = r.split('/');
+    if (parts.some(function (x) { return x === '.' || x === '..' || /^[.-]/.test(x); })) return '';
+    return r;
   }
-  function safeId(id) { return String(id || '').replace(/[^A-Za-z0-9_.-]/g, '').slice(0, 80); }
+  function safeId(id) {
+    // v5.165: '..'/'.' survived sanitising and could become a path segment.
+    return String(id || '').replace(/[^A-Za-z0-9_.-]/g, '').replace(/^\.+/, '').slice(0, 80);
+  }
   function issueTitle(id) { return TITLE_PREFIX + safeId(id); }
   function idFromTitle(t) {
     t = String(t || '');
@@ -556,7 +564,7 @@
   }
 
   return {
-    version: '5.164',
+    version: '5.165',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

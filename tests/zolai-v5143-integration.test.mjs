@@ -116,7 +116,7 @@ test('v5.154 Zolai wiring: validation, dedupe, idempotency, approval, recovery, 
       attribution: window.ApexZolai.attributionLabel('gemini-via-zolai'),
     };
   })()`);
-  assert.equal(setup.version, '5.164');
+  assert.equal(setup.version, '5.165');
   assert.deepEqual(setup.hierarchy, ['fariss', 'zolai', 'gemini', 'local_logic']);
   assert.equal(setup.routeCards, 'gemini');
   assert.equal(setup.routePlan, 'owner');
@@ -273,5 +273,5 @@ test('v5.154 Zolai wiring: validation, dedupe, idempotency, approval, recovery, 
   assert.match(indexHtml, /data-blocked-link/);
   assert.match(bridge, /window\.ApexZolai/);
   assert.doesNotMatch(quality, /\bLIVE_WS_KEY\b|\bLIVE_WS_TOKEN\b/);
-  assert.match(sw, /apex-27-v5\.164/);
+  assert.match(sw, /apex-27-v5\.165/);
 });

@@ -467,6 +467,9 @@
   // SM-2 ease (per-mille, 2500 default) -> FSRS difficulty 1..10 (2500 -> 5).
   function difficultyFromEase(ease) {
     var e = Number(ease) || 2500;
+    // v5.165: imported SM-2 cards may carry float ease (2.5), not the
+    // per-mille form (2500); unscaled it pinned difficulty at max 10.
+    if (e > 0 && e <= 10) e = e * 1000;
     return clamp(Math.round((15 - e / 250) * 10) / 10, 1, 10);
   }
   function easeFromDifficulty(d) { return Math.round(250 * (15 - clamp(d, 1, 10))); }
@@ -493,7 +496,10 @@
     var difficulty = difficultyFromEase(c.ease);
     c.fsrs = {
       stability: stability, difficulty: difficulty,
-      state: c.state || 'new', reps: c.reps || 0, lapses: c.lapses || 0,
+      // v5.165: a legacy card with interval/reps but no state is a review
+      // card, not new — 'new' discarded its stability growth path.
+      state: c.state || (interval > 0 || (c.reps || 0) > 0 ? 'review' : 'new'),
+      reps: c.reps || 0, lapses: c.lapses || 0,
       lastReview: c.lastReview || null, migratedAt: now, migratedFrom: 'sm2'
     };
     return c;
@@ -773,16 +779,24 @@
 
   function toMin(t) {
     if (t == null) return null;
-    if (typeof t === 'number') return t;
-    var m = String(t).match(/^(\d{1,2}):(\d{2})/);
-    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+    if (typeof t === 'number') return isFinite(t) && t >= 0 && t < 1440 ? t : null;
+    var m = String(t).match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
+    if (!m) return null;
+    var h = Number(m[1]), min = Number(m[2]);
+    // v5.165: «25:99» is not a time; previously it became minute 1599 and
+    // the event silently vanished from conflict detection.
+    return h < 24 && min < 60 ? h * 60 + min : null;
   }
   function eventRange(e) {
     var start = toMin(e.start != null ? e.start : e.startMin);
     if (start == null) return null;
     var end = toMin(e.end != null ? e.end : e.endMin);
     if (end == null && e.duration) end = start + Number(e.duration);
-    if (end == null || end <= start) return null;
+    if (end == null || !isFinite(end)) return null;
+    // v5.165: night sessions crossing midnight (23:00-01:00) were dropped
+    // as end<=start, so their conflicts were never reported.
+    if (end < start) end += 1440;
+    if (end <= start || end - start > 1440) return null;
     return { start: start, end: end };
   }
   function minToTime(m) { return String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); }

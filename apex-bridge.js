@@ -30,6 +30,7 @@
   function clip(s, n) { s = String(s == null ? '' : s); return s.length > n ? s.slice(0, n) : s; }
   function ymdOf(ts) {
     var d = new Date(ts);
+    if (!isFinite(d.getTime())) return ''; // v5.165: was 'NaN-NaN-NaN'
     return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
   }
   function byteLen(s) { return new TextEncoder().encode(s).length; }
@@ -177,18 +178,29 @@
      minutes — never the raw file. Jobs persist in IndexedDB and resume
      without re-sending finished chunks. */
   function chunkText(text, maxBytes) {
-    maxBytes = maxBytes || 30000;
+    maxBytes = Math.max(64, Math.floor(Number(maxBytes)) || 30000);
     var s = String(text || '');
     if (!s) return [];
-    var chunks = [], cur = '';
+    var chunks = [], cur = '', curBytes = 0;
     var parts = s.split(/(?<=[.!؟\n])\s+/);
     parts.forEach(function (p) {
-      if (cur && byteLen(cur) + byteLen(p) + 1 > maxBytes) { chunks.push(cur); cur = ''; }
-      while (byteLen(p) > maxBytes) {
-        var cut = Math.floor(maxBytes / 2);
-        chunks.push(p.slice(0, cut)); p = p.slice(cut);
+      var pBytes = byteLen(p);
+      // v5.165: byte length tracked incrementally (was re-encoding the
+      // whole current chunk per sentence: O(n^2) on lecture transcripts).
+      if (cur && curBytes + pBytes + 1 > maxBytes) { chunks.push(cur); cur = ''; curBytes = 0; }
+      while (pBytes > maxBytes) {
+        // Byte-accurate cut: maxBytes/2 chars assumed 2 bytes/char and
+        // overflowed the byte budget for 3-4 byte scripts/emoji.
+        var cut = Math.min(p.length, maxBytes);
+        while (cut > 1 && byteLen(p.slice(0, cut)) > maxBytes) cut = Math.floor(cut * 0.75);
+        while (cut < p.length && byteLen(p.slice(0, cut + 1)) <= maxBytes) cut++;
+        // never split a surrogate pair
+        var code = p.charCodeAt(cut - 1);
+        if (code >= 0xD800 && code <= 0xDBFF && cut > 1) cut--;
+        chunks.push(p.slice(0, cut)); p = p.slice(cut); pBytes = byteLen(p);
       }
       cur = cur ? cur + ' ' + p : p;
+      curBytes = curBytes ? curBytes + 1 + pBytes : pBytes;
     });
     if (cur) chunks.push(cur);
     return chunks;
@@ -461,6 +473,9 @@
   /* Gemini output is untrusted data: size-capped, schema-checked, never executed. */
   var GEMINI_OUTPUT_MAX = 200000;
   function validateGeminiOutput(text, want) {
+    // v5.165: a non-string payload stringified to '[object Object]' and
+    // passed as valid Gemini output.
+    if (text != null && typeof text !== 'string') return { ok: false, reason: 'رد جيمني ليس نصًا — رُفض' };
     var t = String(text == null ? '' : text);
     if (!t.trim()) return { ok: false, reason: 'رد جيمني فارغ' };
     if (t.length > GEMINI_OUTPUT_MAX) return { ok: false, reason: 'رد جيمني أكبر من الحد الآمن (' + GEMINI_OUTPUT_MAX + ' حرف)' };
@@ -518,7 +533,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.164',
+    version: '5.165',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3323,7 +3338,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.164', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.165', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

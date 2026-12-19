@@ -1,4 +1,4 @@
-/* APEX 27 v5.164 — decisive deepening of existing units.
+/* APEX 27 v5.165 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.164';
+  var VERSION = '5.165';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -162,9 +162,11 @@
   function normalizeConfidence(input) {
     input = isObj(input) ? input : {};
     var g = trim(input.confidenceGrade || input.grade);
-    for (var k in CONFIDENCE_GRADES) if (k === g || CONFIDENCE_GRADES[k].ar === g)
+    for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
       return { value: CONFIDENCE_GRADES[k].value, grade: k };
-    var value = clamp(input.confidence == null ? 60 : input.confidence, 0, 100);
+    // v5.165: NaN confidence defaulted to 0/low; missing means mid (60).
+    var rawConf = Number(input.confidence);
+    var value = clamp(input.confidence == null || !Number.isFinite(rawConf) ? 60 : rawConf, 0, 100);
     return { value: value, grade: value >= 80 ? 'high' : value >= 50 ? 'mid' : 'low' };
   }
   function errorPriority(correct, confidence) {
@@ -251,7 +253,11 @@
         accuracy: inB.length ? Math.round(100 * inB.filter(function (e) { return e.correct; }).length / inB.length) : null };
     });
     return { n: rows.length, buckets: buckets,
-      highConfidenceErrors: rows.filter(function (e) { return e.priority === 'high-confidence-error'; }).length,
+      // v5.165: derive from confidence+correct too; rows without a
+      // stored priority previously counted as zero high-confidence errors.
+      highConfidenceErrors: rows.filter(function (e) {
+        return e.priority === 'high-confidence-error' || (!e.correct && Number(e.confidence) >= 80);
+      }).length,
       verdict: rows.length < 10 ? 'أدلة غير كافية للمعايرة' : 'معايرة تقديرية من محاولاتك المحلية فقط' };
   }
   function undoError(errors, id) { return arr(errors).filter(function (e) { return e.id !== id; }); }

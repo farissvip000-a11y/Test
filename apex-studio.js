@@ -76,8 +76,19 @@
   }
 
   // Very light English suffix folding so "pumps"/"pumping" match "pump".
-  // Arabic tokens are left alone (folding above is enough for local search).
+  // v5.165 Arabic light stemming: definite-article/clitic prefixes and
+  // common plural/pronoun suffixes are folded so a bare query («قلب»,
+  // «عضلة») matches library text («القلب», «العضلات») — previously the
+  // PDF-library search returned nothing for the natural query form.
+  // Guards keep >=3 stem chars so short words (e.g. «الى») are untouched.
   function stemToken(tok) {
+    if (/^[\u0600-\u06FF]+$/.test(tok)) {
+      var t = tok;
+      t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, '');
+      t = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      return t;
+    }
     if (!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
     return tok.replace(/(ing|edly|edly|ed|es|s)$/, function (m, suf, off, whole) {
       return whole.length - suf.length >= 3 ? '' : m;
@@ -135,10 +146,14 @@
         if (!text) { warnings.push(issue('empty_unit_skipped', 'Empty unit skipped.', { unitIndex: i })); return; }
         var unit = { index: units.length, text: text };
         var o = isObj(u) ? u : {};
-        var page = numOrNull(o.page != null ? o.page : o.pageNumber);
-        var slide = numOrNull(o.slide != null ? o.slide : o.slideNumber);
-        var start = numOrNull(o.startSec != null ? o.startSec : (o.start != null ? o.start : o.fromSec));
-        var end = numOrNull(o.endSec != null ? o.endSec : (o.end != null ? o.end : o.toSec));
+        // v5.165: extractors that nest position under unit.locator
+        // ({locator:{page:3}}) previously lost it and citations fell back
+        // to a vague offset — honour the nested locator too.
+        var nested = isObj(o.locator) ? o.locator : {};
+        var page = numOrNull(o.page != null ? o.page : (o.pageNumber != null ? o.pageNumber : nested.page));
+        var slide = numOrNull(o.slide != null ? o.slide : (o.slideNumber != null ? o.slideNumber : nested.slide));
+        var start = numOrNull(o.startSec != null ? o.startSec : (o.start != null ? o.start : (o.fromSec != null ? o.fromSec : nested.startSec)));
+        var end = numOrNull(o.endSec != null ? o.endSec : (o.end != null ? o.end : (o.toSec != null ? o.toSec : nested.endSec)));
         if (unitKind === 'page') unit.page = page != null && page > 0 ? Math.round(page) : i + 1;
         if (unitKind === 'slide') unit.slide = slide != null && slide > 0 ? Math.round(slide) : i + 1;
         if (page != null && page > 0 && unit.page == null) unit.page = Math.round(page);
@@ -241,7 +256,11 @@
   // text, locator}] . Accepts a raw or already-normalised source.
   function chunkSource(input, opts) {
     opts = opts || {};
-    var source = input && Array.isArray(input.units) && input.id ? input : normalizeSource(input, opts);
+    // v5.165: only an already-normalised source (units carry numeric
+    // index) may skip normalizeSource; raw units with nested locators
+    // were bypassing it and losing page/slide positions.
+    var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function (u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
+    var source = preNorm ? input : normalizeSource(input, opts);
     var maxChars = Math.max(120, Math.min(8000, Math.round(Number(opts.maxChars)) || 900));
     var chunks = [];
     (source.units || []).forEach(function (unit) {
@@ -267,8 +286,21 @@
     return h ? h + ':' + mm + ':' + ss : m + ':' + ss;
   }
 
+  // v5.165: page/slide locators must be positive integers; 0/negative/NaN
+  // previously rendered as «p. 0»/«p. -3» — a fabricated-looking citation.
+  function validPosInt(v) { var n = Number(v); return Number.isInteger(n) && n > 0 ? n : null; }
+  function cleanLocator(locator) {
+    var loc = isObj(locator) ? clone(locator) : {};
+    if (loc.page != null) { var pg = validPosInt(loc.page); if (pg) loc.page = pg; else delete loc.page; }
+    if (loc.slide != null) { var sl = validPosInt(loc.slide); if (sl) loc.slide = sl; else delete loc.slide; }
+    if (loc.startSec != null && !(Number(loc.startSec) >= 0)) delete loc.startSec;
+    if (loc.endSec != null && !(Number(loc.endSec) >= 0)) delete loc.endSec;
+    if (loc.type === 'page' && loc.page == null) loc.type = 'offset';
+    if (loc.type === 'slide' && loc.slide == null) loc.type = 'offset';
+    return loc;
+  }
   function formatLocator(locator, lang) {
-    var loc = isObj(locator) ? locator : {};
+    var loc = cleanLocator(locator);
     var ar = lang === 'ar';
     if (loc.page != null) return ar ? 'ص ' + loc.page : 'p. ' + loc.page;
     if (loc.slide != null) return ar ? 'شريحة ' + loc.slide : 'slide ' + loc.slide;
@@ -289,13 +321,14 @@
     if (!isObj(chunk) || !trim(chunk.sourceId) || !isObj(chunk.locator)) return null;
     var lang = opts.lang || (/[\u0600-\u06FF]/.test(str(chunk.sourceTitle)) ? 'ar' : 'en');
     var title = stripPlaceholders(trim(chunk.sourceTitle || opts.title || chunk.sourceId));
+    var loc = cleanLocator(chunk.locator);
     var citation = {
-      id: 'cit-' + hashId(chunk.sourceId + '|' + str(chunk.id) + '|' + JSON.stringify(chunk.locator)),
+      id: 'cit-' + hashId(chunk.sourceId + '|' + str(chunk.id) + '|' + JSON.stringify(loc)),
       sourceId: chunk.sourceId,
       chunkId: trim(chunk.id) || null,
       title: title,
-      locator: clone(chunk.locator),
-      label: title + ' — ' + formatLocator(chunk.locator, lang),
+      locator: loc,
+      label: title + ' — ' + formatLocator(loc, lang),
       lang: lang
     };
     citation.openTarget = openTarget(citation);
@@ -1440,6 +1473,10 @@
   function anatomyAsset(templateMode, view, subject) {
     var mode = normalizeTemplateMode(templateMode);
     var v = trim(view).toLowerCase() === 'diagram' ? 'diagram' : 'hero';
+    // v5.165: an explicitly requested but unknown subject (e.g. 'liver')
+    // must NOT silently receive the rotator-cuff image — a wrong organ on
+    // a medical slide. Omitted subject keeps the proven default.
+    if (subject != null && trim(subject) && !normalizeAnatomySubject(subject)) return null;
     var sid = normalizeAnatomySubject(subject) || 'rotator-cuff';
     var asset = sid === 'rotator-cuff'
       ? ANATOMY_ASSETS['rotator-cuff-' + mode + '-' + v]
@@ -1448,19 +1485,21 @@
   }
   function anatomySlide(templateMode, opts) {
     opts = opts || {};
+    var unknown = opts.subject != null && trim(opts.subject) && !normalizeAnatomySubject(opts.subject);
     var sid = normalizeAnatomySubject(opts.subject) || 'rotator-cuff';
     var subj = ANATOMY_SUBJECTS[sid];
-    var asset = anatomyAsset(templateMode, opts.view, sid);
+    var asset = unknown ? null : anatomyAsset(templateMode, opts.view, sid);
     return {
       kind: 'anatomy', layout: 'image',
-      title: opts.title || (subj.labelAr + ' | ' + subj.labelEn),
+      title: opts.title || (unknown ? 'تشريح | Anatomy' : (subj.labelAr + ' | ' + subj.labelEn)),
       claim: opts.claim || '',
       bullets: arr(opts.bullets),
-      images: [asset],
+      images: asset ? [asset] : [],
+      warnings: unknown ? [issue('unknown_anatomy_subject', 'No BodyParts3D asset for subject "' + trim(opts.subject) + '"; slide left without an anatomy image rather than showing the wrong organ.')] : [],
       citations: arr(opts.citations),
       pg: arr(opts.pg),
       notes: opts.notes || 'صورة تشريح حقيقية من BodyParts3D. الأسماء في البطاقات طبقة تعليمية؛ داخل عارض التشريح تظهر الأسماء بعد اللمس فقط. تحتاج مراجعة طبية بشرية قبل الاعتماد النهائي.',
-      links: { anatomy: clone(subj.structures) }
+      links: { anatomy: unknown ? [] : clone(subj.structures) }
     };
   }
 
