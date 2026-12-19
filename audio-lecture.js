@@ -1,4 +1,4 @@
-/* APEX Audio Lectures v5.145 (merged: v5.111 base + transcript/notes/library/backup/storage additions) - long spoken explanation (script by the AI provider, voice by the student's own Gemini key) */
+/* APEX Audio Lectures v5.146 (merged: v5.111 base + transcript/notes/library/backup/storage additions) - long spoken explanation (script by the AI provider, voice by the student's own Gemini key) */
 __d['js/features/audiolec/audiolec.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 const { getLang } = __r('js/services/i18n.js');

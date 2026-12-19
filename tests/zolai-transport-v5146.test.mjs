@@ -1,0 +1,98 @@
+import test from 'node:test'; import assert from 'node:assert/strict'; import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const T = require('../apex-zolai-transport.js');
+const bridge = fs.readFileSync(new URL('../apex-bridge.js', import.meta.url), 'utf8');
+const index = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const sw = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+
+test('github issues adapter: send creates issue with unique id, no Contents API', async () => {
+  const calls = [];
+  const fetchFn = async (url, init) => {
+    calls.push({ url, init });
+    if (init && init.method === 'POST') return { ok: true, status: 201, json: async () => ({ number: 42 }) };
+    return { ok: true, status: 200, json: async () => [] };
+  };
+  const a = T.createGitHubIssuesAdapter({ repo: 'farissvip000-a11y/apex-mailbox', token: 'dummy', fetchFn });
+  assert.equal(a.configured(), true);
+  const r = await a.send({ id: 'msg-abc', text: 'سلام' });
+  assert.equal(r.ref, 42);
+  const post = calls.find(c => c.init && c.init.method === 'POST');
+  assert.match(post.url, /\/issues$/);
+  assert.doesNotMatch(JSON.stringify(calls.map(c => c.url)), /contents/);
+  const body = JSON.parse(post.init.body);
+  assert.equal(body.title, '[APEX-ZOLAI] msg-abc');
+  assert.match(body.body, /apex-zolai-message:msg-abc/);
+});
+
+test('send reuses existing issue for same id (no duplicate)', async () => {
+  let posts = 0;
+  const fetchFn = async (url, init) => {
+    if (init && init.method === 'POST') { posts++; return { ok: true, status: 201, json: async () => ({ number: 9 }) }; }
+    return { ok: true, status: 200, json: async () => [{ number: 7, title: '[APEX-ZOLAI] msg-abc' }] };
+  };
+  const a = T.createGitHubIssuesAdapter({ repo: 'o/apex-mailbox', token: 'dummy', fetchFn });
+  const r = await a.send({ id: 'msg-abc', text: 'x' });
+  assert.equal(r.ref, 7); assert.equal(r.reused, true); assert.equal(posts, 0);
+});
+
+test('size cap rejects oversized envelope honestly', async () => {
+  const a = T.createGitHubIssuesAdapter({ repo: 'o/apex-mailbox', token: 'dummy', fetchFn: async () => ({ ok: true, json: async () => [] }) });
+  await assert.rejects(() => a.send({ id: 'msg-big', text: 'x'.repeat(60000) }), /message-too-large/);
+});
+
+test('poll returns inert reply only with matching marker; envelope stripped', async () => {
+  const fetchFn = async (url) => {
+    assert.match(url, /issues\/7\/comments/);
+    return { ok: true, status: 200, json: async () => [
+      { id: 1, body: 'تعليق عادي بلا علامة' },
+      { id: 2, body: '<!-- apex-zolai-reply:other --> رد لغيرك' },
+      { id: 3, body: '<!-- apex-zolai-reply:msg-abc -->\nالرد النصي\n⟦APEX⟧{"proposals":[{"type":"create_cards"}]}' }
+    ] };
+  };
+  const a = T.createGitHubIssuesAdapter({ repo: 'o/apex-mailbox', token: 'dummy', fetchFn });
+  const replies = await a.poll([{ id: 'msg-abc', ref: 7 }]);
+  assert.equal(replies.length, 1);
+  assert.equal(replies[0].text, 'الرد النصي');
+  assert.equal(replies[0].inert, true);
+});
+
+test('transport registry is switchable (relay later)', async () => {
+  const tr = T.createTransport();
+  tr.register({ name: 'relay', configured: () => true, send: async () => ({ ref: 'r1' }), poll: async () => [] });
+  assert.equal(tr.use('relay'), true);
+  assert.equal(tr.activeName(), 'relay');
+  assert.deepEqual(await tr.send({ id: 'x' }), { ref: 'r1' });
+});
+
+test('poller: visible only + exponential backoff', async () => {
+  let visible = false, polls = 0;
+  const p = T.createPoller({ baseMs: 5, maxMs: 40, visible: () => visible,
+    poll: async () => { polls++; throw new Error('net'); } });
+  p.start();
+  await new Promise(r => setTimeout(r, 30));
+  assert.equal(polls, 0); // hidden panel: no polling
+  visible = true;
+  await new Promise(r => setTimeout(r, 60));
+  p.stop();
+  assert.ok(polls >= 2);
+  assert.ok(p.delay() > 5); // backed off after errors
+});
+
+test('bridge wiring: Issues only, inert import, clear token, copy fallback, no secrets', () => {
+  assert.match(bridge, /createGitHubIssuesAdapter/);
+  assert.match(bridge, /Issues: Read and write فقط/);
+  assert.doesNotMatch(bridge, /contents\/inbox|contents\/outbox|Contents: Read and write/);
+  assert.match(bridge, /importInertReply/);
+  assert.match(bridge, /مسح التوكن/);
+  assert.match(bridge, /https:\/\/wa\.me\/hatch\/link/); // copy/link fallback kept
+  assert.match(bridge, /panelVisible/);
+  assert.doesNotMatch(bridge, /github_pat_[A-Za-z0-9_]{10,}|ghp_[A-Za-z0-9]{10,}/);
+  assert.match(index, /apex-zolai-transport\.js\?v=5\.146/);
+  assert.match(sw, /apex-27-v5\.146/);
+  assert.match(sw, /apex-zolai-transport\.js/);
+});
+
+test('redact strips token shapes from errors/logs', () => {
+  assert.doesNotMatch(T.redact('Bearer github_pat_ABC123xyz failed'), /github_pat_ABC/);
+});

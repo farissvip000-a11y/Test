@@ -380,11 +380,12 @@ try {
   })()`);
   ok('mailbox settings persist in local IDB only', mb.repo === 'farissvip000-a11y/apex-mailbox' && mb.tokenStored && !mb.tokenInDom, JSON.stringify(mb));
   const polled = await ev(`(async () => {
+    window.ApexBridge._state.messages.push({ id: 'msg-test1', kind: 'msg', ts: Date.now(), from: 'fariss', text: 'سؤال', status: 'awaiting', envelope: { id: 'msg-test1' }, transportRef: 7 });
     const origFetch = window.fetch;
     window.fetch = (url, opts) => {
       const u = String(url);
-      if (u.includes('api.github.com/repos/farissvip000-a11y/apex-mailbox/contents/outbox')) return Promise.resolve({ ok: true, json: async () => [{ name: 'reply1.json', url: 'https://api.github.com/x/reply1' }] });
-      if (u === 'https://api.github.com/x/reply1') return Promise.resolve({ ok: true, text: async () => '⟦APEX⟧' + JSON.stringify({ v: 1, from: 'zolai', text: 'رد وصل من البريد' }) });
+      if (u.includes('api.github.com/repos/farissvip000-a11y/apex-mailbox/issues/7/comments'))
+        return Promise.resolve({ ok: true, status: 200, json: async () => [{ id: 99, body: '<!-- apex-zolai-reply:msg-test1 --> رد وصل من البريد' }] });
       return origFetch(url, opts);
     };
     const n = await window.ApexBridge.voice.pollMailbox();
@@ -392,7 +393,7 @@ try {
     await new Promise(r => setTimeout(r, 300));
     return { n, shown: document.body.textContent.includes('رد وصل من البريد') };
   })()`);
-  ok('mailbox poll imports Zolai reply', polled.n === 1 && polled.shown, JSON.stringify(polled));
+  ok('mailbox poll imports inert Zolai reply via Issues', polled.n === 1 && polled.shown, JSON.stringify(polled));
 
   // ---- voice mode with Zolai (state machine + auto-play) ----
   await ev(`(() => {

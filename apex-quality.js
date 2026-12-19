@@ -1,4 +1,4 @@
-/* APEX 27 — quality, validation, scheduling and safety helpers (v5.145).
+/* APEX 27 — quality, validation, scheduling and safety helpers (v5.146).
  * Plain script for the browser (window.ApexQuality) and Node-exportable pure
  * functions for tests. No DOM, no storage, no network: every function here is
  * deterministic given its inputs, so it can be unit-tested with node --test.

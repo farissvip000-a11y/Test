@@ -1,4 +1,4 @@
-/* APEX Bridge v5.145 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
+/* APEX Bridge v5.146 — «لوحة مساعد زولاي» + Zolai Orchestration Layer.
    Fariss is final authority. Zolai inside APEX is chief orchestrator/reviewer;
    Gemini is a subordinate worker. External Zolai/Muse is reached only via
    an explicit approved bridge and is never claimed as the producer of a
@@ -287,7 +287,7 @@
   /* Exact reply format for Zolai (also documented in BUILD-NOTES-WBKEY.md). */
   function describeReplyFormat() {
     return [
-      'Zolai reply format for APEX Bridge v5.145:',
+      'Zolai reply format for APEX Bridge v5.146:',
       'Send one line: ⟦APEX⟧{json} with:',
       '{',
       '  "v": 1,',
@@ -529,7 +529,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.145',
+    version: '5.146',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -1542,15 +1542,15 @@
   }
   var ui = {};
   var state = { waNumber: '', attach: true, messages: [], proposals: [], want: [], tasks: [], readReqs: [], jobs: [], dataSaver: true,
-    mailboxRepo: '', mailboxToken: '', seenOutbox: [],
+    mailboxRepo: '', mailboxToken: '', seenOutbox: [], seenReplies: [],
     share: { summary: true, files: false, fileText: false, fileId: '', recordings: false, transcript: false, recordingId: '' } };
 
-  function saveMeta() { return bPut({ id: 'meta', kind: 'meta', waNumber: state.waNumber, attach: state.attach, want: state.want, mailboxRepo: state.mailboxRepo, mailboxToken: state.mailboxToken, seenOutbox: state.seenOutbox, share: state.share, dataSaver: state.dataSaver }); }
+  function saveMeta() { return bPut({ id: 'meta', kind: 'meta', waNumber: state.waNumber, attach: state.attach, want: state.want, mailboxRepo: state.mailboxRepo, mailboxToken: state.mailboxToken, seenOutbox: state.seenOutbox, seenReplies: state.seenReplies, share: state.share, dataSaver: state.dataSaver }); }
   function loadState() {
     return bAll().then(function (rows) {
       var meta = rows.filter(function (r) { return r.id === 'meta'; })[0];
       if (meta) { state.waNumber = meta.waNumber || ''; state.attach = meta.attach !== false; state.want = validateWant(meta.want);
-        state.mailboxRepo = meta.mailboxRepo || ''; state.mailboxToken = meta.mailboxToken || ''; state.seenOutbox = Array.isArray(meta.seenOutbox) ? meta.seenOutbox : [];
+        state.mailboxRepo = meta.mailboxRepo || ''; state.mailboxToken = meta.mailboxToken || ''; state.seenOutbox = Array.isArray(meta.seenOutbox) ? meta.seenOutbox : []; state.seenReplies = Array.isArray(meta.seenReplies) ? meta.seenReplies : [];
         if (meta.share && typeof meta.share === 'object') state.share = Object.assign(state.share, meta.share);
         else state.share.summary = state.attach;
         state.dataSaver = meta.dataSaver !== false; }
@@ -2060,8 +2060,13 @@
     return dedupe.run('deliver:' + env.id, function () { return deliverInner(env); });
   }
   function deliverInner(env) {
-    if (mailboxConfigured()) return mailboxSend(env).then(function(){ setStatus(env.id,'awaiting'); pollMailbox(); return 'mailbox'; })
-      .catch(function(){ setStatus(env.id,'queued'); addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر إرسال بريد زولاي الآن — الرسالة محفوظة وستُعاد تلقائيًا. تحقق من مستودع البريد والتوكن المحلي.',status:'local'}); return 'queued'; });
+    if (mailboxConfigured()) return mailboxSend(env).then(function(r){
+        var m=state.messages.filter(function(x){return x.id===env.id;})[0];
+        if(m&&r&&r.ref){m.transportRef=r.ref;m.transport='github-issues';bPut(m).catch(function(){});}
+        setStatus(env.id,'awaiting'); startMailboxPoll(); return 'mailbox'; })
+      .catch(function(e){ setStatus(env.id,'queued');
+        var tooBig=e&&e.code==='too-large';
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:tooBig?'الرسالة أكبر من حد صندوق البريد — قلّل المرفقات أو استخدم النسخ الاحتياطي. الرسالة محفوظة.':'تعذّر إرسال بريد زولاي الآن — الرسالة محفوظة وستُعاد تلقائيًا. تحقق من مستودع البريد والتوكن المحلي (Issues فقط).',status:'local'}); return 'queued'; });
     var plan = waPlan('', envelopeToWhatsAppText(env)); plan.url='https://wa.me/hatch/link';
     if (plan.mode === 'link') {
       window.open(plan.url, '_blank');
@@ -2285,44 +2290,66 @@
     if (recorder.sr) { try { recorder.sr.stop(); } catch (e) { /* ignore */ } }
     if (recorder.mr && recorder.mr.state !== 'inactive') { try { recorder.mr.stop(); } catch (e) { /* ignore */ } }
   }
-  function mailboxRepoNorm() { var r=String(state.mailboxRepo||'').trim().replace(/^https?:\/\/github\.com\//,'').replace(/\.git$/,'').replace(/\/$/,''); return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(r)?r:''; }
-  function mailboxConfigured() { return !!(mailboxRepoNorm() && state.mailboxToken); }
-  function b64utf8(t){ var b=new TextEncoder().encode(t),bin=''; for(var i=0;i<b.length;i+=8192) bin+=String.fromCharCode.apply(null,b.subarray(i,i+8192)); return btoa(bin); }
+  function mailboxRepoNorm() { var T=window.ApexZolaiTransport; return T?T.normRepo(state.mailboxRepo):''; }
+  function zolaiTransport(){
+    var T=window.ApexZolaiTransport; if(!T) return null;
+    var tr=T.createTransport();
+    tr.register(T.createGitHubIssuesAdapter({repo:state.mailboxRepo,token:state.mailboxToken}));
+    tr.use('github-issues');
+    return tr;
+  }
+  function mailboxConfigured() { var tr=zolaiTransport(); return !!(tr&&tr.configured()); }
   function mailboxSend(env){
-    if(!mailboxConfigured()) return Promise.reject(new Error('mailbox-not-configured'));
-    var repo=mailboxRepoNorm(), name=String(env.id).replace(/[^A-Za-z0-9_.-]/g,'')+'.json';
-    return fetch('https://api.github.com/repos/'+repo+'/contents/inbox/'+encodeURIComponent(name),{method:'PUT',
-      headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+state.mailboxToken,'Content-Type':'application/json'},
-      body:JSON.stringify({message:'APEX message '+env.id,content:b64utf8(JSON.stringify(env))})})
-      .then(function(r){ if(r.status===422) return 'exists'; if(!r.ok) throw new Error('mailbox HTTP '+r.status); return 'sent'; });
+    var tr=zolaiTransport();
+    if(!tr||!tr.configured()) return Promise.reject(new Error('mailbox-not-configured'));
+    return tr.send(env);
+  }
+  function importInertReply(reply){
+    if(!reply||!reply.text) return null;
+    var key=reply.commentId?('c'+reply.commentId):(reply.replyTo+':'+hashText(reply.text));
+    if(state.seenReplies.indexOf(key)>=0) return null;
+    state.seenReplies.push(key); if(state.seenReplies.length>300) state.seenReplies=state.seenReplies.slice(-300);
+    var rec={id:uid('msg'),kind:'msg',ts:Date.now(),from:'zolai',by:'zolai',text:reply.text,status:'answered',inert:true,replyTo:reply.replyTo};
+    addMsg(rec);
+    var orig=state.messages.filter(function(m){return m.id===reply.replyTo;})[0];
+    if(orig) setStatus(orig.id,'answered');
+    completeTaskFor({replyTo:reply.replyTo});
+    saveMeta(); renderMessages(); onVoiceReply(rec);
+    return rec;
   }
   function pollMailbox() { return dedupe.run('poll-mailbox', pollMailboxInner).then(function (r) { return r && r.deduped ? 0 : r; }); }
   function pollMailboxInner() {
-    if (!mailboxConfigured()) return Promise.resolve(0);
-    var repo = mailboxRepoNorm(); if(!repo) return Promise.resolve(0);
-    var auth = { Authorization: 'Bearer ' + state.mailboxToken };
-    return fetch('https://api.github.com/repos/' + repo + '/contents/outbox', { headers: Object.assign({ Accept: 'application/vnd.github+json' }, auth) })
-      .then(function (r) { if (!r.ok) throw new Error('mailbox HTTP ' + r.status); return r.json(); })
-      .then(function (list) {
-        var fresh = (Array.isArray(list) ? list : []).filter(function (f) { return f && f.name && /\.json$/i.test(f.name) && state.seenOutbox.indexOf(f.name) < 0; });
-        var chain = Promise.resolve();
-        fresh.forEach(function (f) {
-          chain = chain.then(function () {
-            return fetch(f.url, { headers: Object.assign({ Accept: 'application/vnd.github.raw+json' }, auth) })
-              .then(function (r) { return r.text(); })
-              .then(function (t) { state.seenOutbox.push(f.name); importReplyText(t); });
-          });
-        });
-        return chain.then(function () { saveMeta(); return fresh.length; });
-      }).catch(function (e) { if(!pollMailboxInner._warned){pollMailboxInner._warned=1; addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر فحص بريد زولاي ('+String(e&&e.message||e)+') — تحقق من المستودع الخاص والتوكن المحلي.',status:'local'});} return 0; });
+    var tr=zolaiTransport();
+    if (!tr||!tr.configured()||!navigator.onLine) return Promise.resolve(0);
+    var pending=state.messages.filter(function(m){return m.from==='fariss'&&(m.status==='awaiting'||m.status==='sent')&&m.envelope;})
+      .map(function(m){return {id:m.id,ref:m.transportRef||null};});
+    if(!pending.length) return Promise.resolve(0);
+    return tr.poll(pending).then(function(replies){
+      var n=0;
+      (replies||[]).forEach(function(r){ if(importInertReply(r)) n++; });
+      // persist any refs discovered during poll
+      pending.forEach(function(p){ if(!p.ref)return; var m=state.messages.filter(function(x){return x.id===p.id;})[0];
+        if(m&&!m.transportRef){m.transportRef=p.ref;m.transport='github-issues';bPut(m).catch(function(){});} });
+      pollMailboxInner._warned=0;
+      return n;
+    }).catch(function(e){
+      if(!pollMailboxInner._warned){pollMailboxInner._warned=1;
+        var T=window.ApexZolaiTransport;
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر فحص بريد زولاي ('+(T?T.redact(e&&e.message||e):'خطأ')+') — تحقق من المستودع الخاص والتوكن المحلي (Issues فقط).',status:'local'});}
+      throw e;
+    });
+  }
+  var mailboxPoller=null;
+  function panelVisible(){
+    return document.visibilityState==='visible' &&
+      ((ui.panel&&ui.panel.classList.contains('open'))||voice.open);
   }
   function startMailboxPoll() {
-    stopMailboxPoll();
-    if (!mailboxConfigured()) return;
-    pollMailbox();
-    voice.pollTimer = setInterval(pollMailbox, 20000);
+    var T=window.ApexZolaiTransport; if(!T||!mailboxConfigured()) return;
+    if(!mailboxPoller) mailboxPoller=T.createPoller({baseMs:20000,maxMs:300000,visible:panelVisible,poll:pollMailbox});
+    mailboxPoller.start(); mailboxPoller.kick();
   }
-  function stopMailboxPoll() { if (voice.pollTimer) { clearInterval(voice.pollTimer); voice.pollTimer = null; } }
+  function stopMailboxPoll() { if(mailboxPoller) mailboxPoller.stop(); }
   function voiceNotice(text) { if (voice.els.notice) voice.els.notice.textContent = text || ''; }
   function setVoiceState(s) {
     voice.state = s;
@@ -2645,13 +2672,13 @@
   function openPanel() {
     if (ui.fab) ui.fab.setAttribute('aria-expanded', 'true');
     if (ui.offBar) ui.offBar.style.display = navigator.onLine ? 'none' : '';
-    ui.panel.classList.add('open');
+    ui.panel.classList.add('open'); startMailboxPoll();
     renderReport(); renderMessages();
     // P2 perf: share-select population + outbox flush are not needed for first paint.
     var later = function () { populateShareSelects(); refreshShareSize(); flushOutbox(); };
     if (window.requestIdleCallback) requestIdleCallback(later, { timeout: 800 }); else setTimeout(later, 0);
   }
-  function closePanel() { ui.panel.classList.remove('open'); if (ui.fab) ui.fab.setAttribute('aria-expanded', 'false'); }
+  function closePanel() { ui.panel.classList.remove('open'); if(!voice.open) stopMailboxPoll(); if (ui.fab) ui.fab.setAttribute('aria-expanded', 'false'); }
 
   function buildUi() {
     var style = el('style'); style.textContent = css; document.head.append(style);
@@ -2695,11 +2722,11 @@
       if (mbTok.value.trim()) state.mailboxToken = mbTok.value.trim();
       mbTok.value = ''; mbTok.placeholder = state.mailboxToken ? 'توكن البريد محفوظ على جهازك (••••)' : 'توكن محدود بمستودع البريد فقط (محلي)';
       if (state.mailboxRepo && !mailboxRepoNorm()) { addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'صيغة مستودع البريد غير صحيحة: اكتب owner/apex-mailbox',status:'local'}); return; }
-      saveMeta(); flushOutbox(); pollMailbox();
+      saveMeta(); flushOutbox(); startMailboxPoll();
     };
     var mbClear = el('button','zb-btn ghost','مسح التوكن');
-    mbClear.onclick=function(){ if(!assertApproval('change_settings',null,'مسح توكن بريد زولاي من هذا الجهاز؟'))return; state.mailboxToken=''; mbTok.value=''; mbTok.placeholder='توكن محدود بمستودع البريد فقط (محلي)'; saveMeta(); };
-    var mbHelp = el('div','zb-st','أنشئ مستودعًا خاصًا باسم apex-mailbox، وتوكن Fine-grained بصلاحية Contents: Read and write لذلك المستودع وحده. لا تضع التوكن في الكود أو النسخ الاحتياطية.');
+    mbClear.onclick=function(){ if(!assertApproval('change_settings',null,'مسح توكن بريد زولاي من هذا الجهاز؟'))return; state.mailboxToken=''; stopMailboxPoll(); mbTok.value=''; mbTok.placeholder='توكن محدود بمستودع البريد فقط (محلي)'; saveMeta(); };
+    var mbHelp = el('div','zb-st','أنشئ مستودعًا خاصًا باسم apex-mailbox، وتوكن Fine-grained بصلاحية Issues: Read and write فقط لذلك المستودع وحده (لا Contents). التوكن يبقى على جهازك، لا يدخل الكود أو التصدير أو النسخ الاحتياطية، وامسحه فور الاشتباه بتسربه.');
     ui.setBox.append(mbRepo, mbTok, mbSave, mbClear, mbHelp);
     var dsLab = el('label');
     var dsCb = el('input'); dsCb.type = 'checkbox'; dsCb.checked = state.dataSaver;
@@ -2765,7 +2792,7 @@
     ui.panel.append(sheet);
     ui.panel.addEventListener('click', function (e) { if (e.target === ui.panel) closePanel(); });
     document.body.append(ui.panel);
-    window.addEventListener('online', function () { paintOffline(true); flushOutbox(); pollMailbox(); renderMessages(); processJobs(); });
+    window.addEventListener('online', function () { paintOffline(true); flushOutbox(); startMailboxPoll(); renderMessages(); processJobs(); });
     window.addEventListener('offline', function () { paintOffline(false); renderMessages(); });
     function paintOffline(forceOnline) { try { if (ui.offBar) ui.offBar.style.display = (forceOnline === true || (forceOnline !== false && navigator.onLine)) ? 'none' : ''; } catch (e) { /* noop */ } }
     setInterval(paintOffline, 1000); paintOffline();
@@ -2773,12 +2800,12 @@
 
   function init() {
     try {
-      loadState().then(function () { buildUi(); renderMessages(); flushOutbox(); pollMailbox(); setInterval(function(){ if(ui.panel&&ui.panel.classList.contains('open')) pollMailbox(); },20000); processJobs(); });
+      loadState().then(function () { buildUi(); renderMessages(); flushOutbox(); processJobs(); });
     } catch (e) { /* bridge must never break the app */ }
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.145', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.146', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
@@ -2800,7 +2827,7 @@
       failTask: failTask, cancelTask: cancelTaskRecord, recoverTasks: recoverTasks, flushTasks: flushTasks,
       dedupe: dedupe, renderJobs: renderJobs, localAsk: localAsk, runGeminiTask: runGeminiTask,
       executeTask: executeTask, deleteMedia: deleteMedia, ingestProposals: ingestProposals,
-      sendToZolai: sendToZolai, mailboxSend: mailboxSend, pollMailbox: pollMailbox, mailboxConfigured: mailboxConfigured, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
+      sendToZolai: sendToZolai, mailboxSend: mailboxSend, pollMailbox: pollMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
       zolai: window.ApexZolai,
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
         engine: function () { return voice.engine; }, pollMailbox: pollMailbox, _voice: voice, _recorder: recorder } };

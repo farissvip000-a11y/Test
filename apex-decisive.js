@@ -1,11 +1,11 @@
-/* APEX 27 v5.145 — decisive deepening of existing units.
+/* APEX 27 v5.146 — decisive deepening of existing units.
  * No new navigation surface: panels mount inside Today/Plan, Knowledge Map,
  * Search/Studio, Anatomy, Exams, and Backup/Settings. Local-only, cited,
  * approval-aware; generated/extracted medical content is never auto-approved.
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.145';
+  var VERSION = '5.146';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }

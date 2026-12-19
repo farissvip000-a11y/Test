@@ -3,8 +3,8 @@ const bridge=fs.readFileSync(new URL('../apex-bridge.js',import.meta.url),'utf8'
 const video=fs.readFileSync(new URL('../video-translator.js',import.meta.url),'utf8');
 const audio=fs.readFileSync(new URL('../audio-lecture.js',import.meta.url),'utf8');
 const css=fs.readFileSync(new URL('../apex-design.css',import.meta.url),'utf8');
-test('mailbox send stays inside APEX, no wa number UI',()=>{
-  assert.match(bridge,/contents\/inbox\//); assert.match(bridge,/mailboxSend/);
+test('mailbox (Issues) send stays inside APEX, no wa number UI',()=>{
+  assert.match(bridge,/createGitHubIssuesAdapter/); assert.match(bridge,/mailboxSend/); assert.doesNotMatch(bridge,/contents\//);
   assert.doesNotMatch(bridge,/رقم واتساب زولاي \(دولي\)/);
   assert.match(bridge,/https:\/\/wa\.me\/hatch\/link/);
   assert.match(bridge,/awaiting/); assert.match(bridge,/مسح التوكن/);
