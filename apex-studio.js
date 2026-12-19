@@ -1623,6 +1623,269 @@
   }
   function linkCount(links) { return links.flashcards.length + links.exam.length + links.anatomy.length; }
 
+  /* ---------------- slide word budget (v5.156) ----------------
+   * Every content/reveal slide carries at most MAX_SLIDE_WORDS visible
+   * words (title + subtitle + claim/big + bullets + bilingual items +
+   * explanation + steps/terms/table/compare text; speaker notes and
+   * citations are not visible slide text and never count). Over-budget
+   * slides are SPLIT into continuation slides in normalizeDeck — text is
+   * never truncated or dropped to fit. Title, summary and question slides
+   * are exempt (a question must stay whole with its options; the summary
+   * carries the deck links). */
+
+  var MAX_SLIDE_WORDS = 25;
+
+  function countWordsIn(text) {
+    return str(text).replace(/\*\*/g, '').split(/\s+/).filter(function (w) {
+      return /[\p{L}\p{N}]/u.test(w);
+    }).length;
+  }
+  function itemWords(it) {
+    if (!isObj(it)) return countWordsIn(it);
+    if (it.en != null || it.ar != null) return countWordsIn(it.en) + countWordsIn(it.ar);
+    return countWordsIn(it.text || it.label || '');
+  }
+  function sideWords(side) {
+    if (!isObj(side)) return 0;
+    return countWordsIn(side.title) + countWordsIn(side.subtitle) + countWordsIn(side.explanation)
+      + arr(side.items).reduce(function (a, it) { return a + itemWords(it); }, 0);
+  }
+  function countSlideWords(slide) {
+    if (!isObj(slide)) return 0;
+    var n = countWordsIn(slide.title) + countWordsIn(slide.subtitle);
+    var claim = trim(slide.claim), big = trim(slide.big);
+    n += countWordsIn(claim);
+    if (big && big !== claim) n += countWordsIn(big);
+    n += arr(slide.bullets).reduce(function (a, b) { return a + countWordsIn(isObj(b) ? (b.text || b.label) : b); }, 0);
+    n += arr(slide.items).reduce(function (a, it) { return a + itemWords(it); }, 0);
+    n += arr(slide.steps).reduce(function (a, s) {
+      return a + countWordsIn(isObj(s) ? s.label : s) + countWordsIn(isObj(s) ? s.text : '');
+    }, 0);
+    n += arr(slide.terms).reduce(function (a, t) {
+      return a + countWordsIn(isObj(t) ? t.term : t) + countWordsIn(isObj(t) ? t.def : '');
+    }, 0);
+    n += arr(slide.headers).reduce(function (a, hcell) { return a + countWordsIn(hcell); }, 0);
+    n += arr(slide.rows).reduce(function (a, r) {
+      return a + arr(r).reduce(function (x, c) { return x + countWordsIn(c); }, 0);
+    }, 0);
+    if (slide.layout === 'compare' || slide.layout === 'twoUp') n += sideWords(slide.left) + sideWords(slide.right);
+    n += countWordsIn(slide.explanation);
+    // Question text/options already live in claim/bullets; count only what
+    // is not already counted so a question slide is not double-charged.
+    if (isObj(slide.question) && trim(slide.question.text) && trim(slide.question.text) !== claim) {
+      n += countWordsIn(slide.question.text);
+    }
+    return n;
+  }
+
+  // Split text into word-boundary chunks of at most maxWords; every word is
+  // kept, in order (whitespace is normalised, wording is not).
+  function splitTextWords(text, maxWords) {
+    var words = str(text).trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return [];
+    var max = Math.max(1, maxWords | 0), out = [];
+    for (var i = 0; i < words.length; i += max) out.push(words.slice(i, i + max).join(' '));
+    return out;
+  }
+
+  function slideHasVisual(slide) {
+    if (!isObj(slide)) return false;
+    return arr(slide.images).length > 0 || arr(slide.stats).length > 0
+      || ['image', 'table', 'compare', 'steps', 'terms', 'twoUp'].indexOf(slide.layout) >= 0;
+  }
+
+  // Ordered content segments for one slide; each segment fits `avail` words
+  // on its own (long text is pre-split at word boundaries, never cut) and
+  // knows how to apply itself to a blank continuation chunk.
+  function slideSegments(work, avail, leadBullets) {
+    var segs = [];
+    function push(words, apply) { if (words > 0) segs.push({ words: words, apply: apply }); }
+    function bulletSegs(text) {
+      splitTextWords(text, avail).forEach(function (chunk) {
+        push(countWordsIn(chunk), function (c) { c.bullets.push(chunk); });
+      });
+    }
+    function claimSegs(text) {
+      splitTextWords(text, avail).forEach(function (chunk) {
+        push(countWordsIn(chunk), function (c) {
+          if (!c.claim) { c.claim = chunk; if (c.layout === 'keypoint') c.big = chunk; }
+          else c.bullets.push(chunk);
+        });
+      });
+    }
+    function explanationSegs(text) {
+      str(text).split(/\n+/).forEach(function (para) {
+        splitTextWords(para, avail).forEach(function (chunk) {
+          push(countWordsIn(chunk), function (c) {
+            c.explanation = c.explanation ? c.explanation + '\n' + chunk : chunk;
+          });
+        });
+      });
+    }
+    function pairSegs(it, applyPair) {
+      var en = str(isObj(it) ? it.en : it), ar = str(isObj(it) ? it.ar : '');
+      var cap = ar && en ? Math.max(1, Math.floor(avail / 2)) : avail;
+      var ens = splitTextWords(en, cap), ars = splitTextWords(ar, cap);
+      var k = Math.max(ens.length, ars.length);
+      for (var i = 0; i < k; i++) {
+        (function (e, a) {
+          push(countWordsIn(e) + countWordsIn(a), function (c) { applyPair(c, { en: e, ar: a }); });
+        })(ens[i] || '', ars[i] || '');
+      }
+    }
+    (leadBullets || []).forEach(bulletSegs);
+    var layout = work.layout;
+    var pairItems = arr(work.items).length && isObj(work.items[0])
+      && (work.items[0].en != null || work.items[0].ar != null);
+    var structured = (layout === 'table' && arr(work.rows).length)
+      || (layout === 'terms' && arr(work.terms).length)
+      || (layout === 'steps' && arr(work.steps).length)
+      || layout === 'compare' || layout === 'bilingual' || pairItems;
+    if (structured && trim(work.claim)) claimSegs(work.claim);
+    if (layout === 'table' && arr(work.rows).length) {
+      arr(work.rows).forEach(function (row) {
+        var cells = arr(row).map(function (c) { return str(c); });
+        var cap = Math.max(1, Math.floor(avail / Math.max(1, cells.length)));
+        var cellChunks = cells.map(function (c) { return splitTextWords(c, cap); });
+        var k = Math.max.apply(null, cellChunks.map(function (c) { return c.length; }).concat([1]));
+        for (var i = 0; i < k; i++) {
+          (function (idx) {
+            var outRow = cellChunks.map(function (c) { return c[idx] || ''; });
+            push(outRow.reduce(function (a, c) { return a + countWordsIn(c); }, 0),
+              function (c) { c.rows.push(outRow); });
+          })(i);
+        }
+      });
+    } else if (layout === 'terms' && arr(work.terms).length) {
+      arr(work.terms).forEach(function (t) {
+        var term = str(isObj(t) ? t.term : t), def = str(isObj(t) ? t.def : '');
+        var cap = Math.max(1, avail - countWordsIn(term));
+        var defs = splitTextWords(def, cap);
+        if (!defs.length) defs = [''];
+        defs.forEach(function (d) {
+          push(countWordsIn(term) + countWordsIn(d), function (c) { c.terms.push({ term: term, def: d }); });
+        });
+      });
+    } else if (layout === 'steps' && arr(work.steps).length) {
+      arr(work.steps).forEach(function (s) {
+        var label = str(isObj(s) ? s.label : s), text = str(isObj(s) ? s.text : '');
+        var cap = Math.max(1, avail - countWordsIn(label));
+        var texts = splitTextWords(text, cap);
+        if (!texts.length) texts = [''];
+        texts.forEach(function (tx) {
+          push(countWordsIn(label) + countWordsIn(tx), function (c) { c.steps.push({ label: label, text: tx }); });
+        });
+      });
+    } else if (layout === 'compare') {
+      [['left', work.left], ['right', work.right]].forEach(function (pair) {
+        var side = pair[1];
+        if (!isObj(side)) return;
+        arr(side.items).forEach(function (it) {
+          if (isObj(it) && (it.en != null || it.ar != null)) {
+            pairSegs(it, function (c, p) { c[pair[0]].items.push(p); });
+          } else {
+            splitTextWords(isObj(it) ? (it.text || it.label || '') : it, avail).forEach(function (chunk) {
+              push(countWordsIn(chunk), function (c) { c[pair[0]].items.push(chunk); });
+            });
+          }
+        });
+      });
+    } else if (layout === 'bilingual' || pairItems) {
+      arr(work.items).forEach(function (it) {
+        pairSegs(it, function (c, p) { c.items.push(p); });
+      });
+    } else if (trim(work.claim)) {
+      claimSegs(work.claim);
+    } else if (trim(work.big)) {
+      claimSegs(work.big);
+    }
+    arr(work.bullets).forEach(function (b) { bulletSegs(isObj(b) ? (b.text || b.label || '') : b); });
+    if (trim(work.explanation)) explanationSegs(work.explanation);
+    return segs;
+  }
+
+  function blankChunk(slide) {
+    var c = Object.assign({}, slide);
+    c.bullets = []; c.claim = ''; if (c.big != null) c.big = '';
+    c.items = []; c.steps = []; c.terms = []; c.rows = []; c.explanation = '';
+    if (isObj(c.left)) c.left = Object.assign({}, c.left, { items: [], explanation: '' });
+    if (isObj(c.right)) c.right = Object.assign({}, c.right, { items: [], explanation: '' });
+    c.images = []; c.stats = [];
+    c.warnings = arr(slide.warnings).slice();
+    c.citations = arr(slide.citations).slice();
+    c.pg = arr(slide.pg).slice();
+    return c;
+  }
+
+  // Split one over-budget slide into continuation slides of at most
+  // `budget` visible words each. No text is dropped: segment words plus
+  // the repeated title/subtitle/headers overhead stay within budget, and
+  // one word is reserved for the "(k/n)" continuation suffix.
+  function splitSlideWords(slide, opts, warnings, where) {
+    var budget = opts.budget;
+    if (slide.kind === 'title' || slide.kind === 'summary' || slide.kind === 'question') return [slide];
+    if (countSlideWords(slide) <= budget) return [slide];
+    if (slide.layout === 'twoUp') {
+      var parts = [];
+      [slide.left, slide.right].forEach(function (side) {
+        if (!isObj(side)) return;
+        var s = Object.assign({}, slide, {
+          layout: 'bilingual', title: side.title || '', subtitle: side.subtitle || '',
+          items: arr(side.items), explanation: side.explanation || '',
+          left: null, right: null, bullets: [], claim: '', big: ''
+        });
+        parts.push.apply(parts, splitSlideWords(s, opts, warnings, where));
+      });
+      if (parts.length) {
+        warnings.push(issue('split_word_budget',
+          'Two-up slide exceeded ' + budget + ' words; split into bilingual slides without dropping text.',
+          { where: where, words: countSlideWords(slide), parts: parts.length }));
+        return parts;
+      }
+      return [slide];
+    }
+    var work = Object.assign({}, slide), leadBullets = [];
+    ['title', 'subtitle'].forEach(function (k) {
+      if (countWordsIn(work[k]) > 10) {
+        var chunks = splitTextWords(work[k], 7);
+        work[k] = chunks[0];
+        leadBullets.push(chunks.slice(1).join(' '));
+      }
+    });
+    var overhead = countWordsIn(work.title) + countWordsIn(work.subtitle)
+      + arr(work.headers).reduce(function (a, hcell) { return a + countWordsIn(hcell); }, 0)
+      + (work.layout === 'compare'
+        ? countWordsIn(work.left && work.left.title) + countWordsIn(work.right && work.right.title) : 0);
+    var avail = Math.max(4, budget - overhead - 1);
+    var segs = slideSegments(work, avail, leadBullets);
+    if (!segs.length) return [slide];
+    var groups = [], cur = [], curWords = 0;
+    segs.forEach(function (seg) {
+      if (cur.length && curWords + seg.words > avail) { groups.push(cur); cur = []; curWords = 0; }
+      cur.push(seg); curWords += seg.words;
+    });
+    if (cur.length) groups.push(cur);
+    if (groups.length === 1 && !leadBullets.length) return [slide];
+    warnings.push(issue('split_word_budget',
+      'Slide exceeded ' + budget + ' words; split into ' + groups.length + ' slides without dropping text.',
+      { where: where, words: countSlideWords(slide), parts: groups.length }));
+    return groups.map(function (group, gi) {
+      var c = blankChunk(work);
+      if (gi > 0 && c.title) c.title = c.title + ' (' + (gi + 1) + '/' + groups.length + ')';
+      if (gi === 0) {
+        c.images = slide.images || []; c.stats = slide.stats || [];
+      } else if (opts.verbatim) {
+        c.notes = '';
+      } else {
+        c.notes = (opts.lang === 'ar' ? 'تكملة الشريحة السابقة. ' : 'Continuation of the previous slide. ')
+          + (trim(slide.claim) || trim(slide.title) || '');
+      }
+      group.forEach(function (seg) { seg.apply(c); });
+      c.wordCount = countSlideWords(c);
+      return c;
+    });
+  }
+
   // normalizeDeck(deck, {templateMode, registry|sources+chunks, lang})
   // Input: {title, templateMode?, slides:[...], links?} or a bare slide array.
   // Output slides stay compatible with the existing pptx-writer fields
@@ -1637,6 +1900,11 @@
     var mode = normalizeTemplateMode(opts.templateMode || deck.templateMode || deck.template);
     var tpl = TEMPLATE_MODES[mode];
     var lang = opts.lang || deck.lang || (/[\u0600-\u06FF]/.test(str(deck.title)) ? 'ar' : 'en');
+    // Verbatim (exact-copy) decks: word-budget splitting still applies
+    // (it drops nothing), but no summary slide, generated speaker notes
+    // or citation/visual warnings are invented on top of the source.
+    var verbatim = !!(opts.verbatim || deck.verbatim);
+    var wordBudget = Math.max(5, Number(opts.maxSlideWords) || MAX_SLIDE_WORDS);
     var rawSlides = arr(deck.slides);
     if (!rawSlides.length) errors.push(issue('deck_empty', 'Deck has no slides.'));
     var deckLinks = normalizeLinks(deck.links);
@@ -1644,7 +1912,7 @@
 
     function baseSlide(raw, kind, layout) {
       var preserved = {};
-      ['subtitle','big','items','steps','terms','headers','rows','left','right','explanation','sourceRefs','sourceDocId'].forEach(function (k) {
+      ['subtitle','big','items','steps','terms','headers','rows','left','right','explanation','variant','explOnly','sourceRefs','sourceDocId'].forEach(function (k) {
         if (raw && raw[k] != null) preserved[k] = raw[k];
       });
       return Object.assign(preserved, {
@@ -1659,6 +1927,7 @@
     }
 
     function finish(slide, raw, where, needsCitation) {
+      if (verbatim) needsCitation = false;
       slide.citations = slideCitations(raw, registry, slide.warnings, where);
       slide.pg = slide.citations.map(function (c) {
         return c.locator.page != null ? c.locator.page : (c.locator.slide != null ? c.locator.slide : null);
@@ -1693,14 +1962,14 @@
         }
       });
       var notes = cleanText(raw.notes || raw.speakerNotes || '', slide.warnings, where + '.notes');
-      if (!notes) {
+      if (!notes && !verbatim) {
         var seed = slide.claim || slide.title || slide.bullets[0] || '';
         notes = (lang === 'ar' ? 'اشرح: ' : 'Explain: ') + seed;
         slide.warnings.push(issue('speaker_notes_generated', 'Speaker notes generated from the slide claim.', { where: where }));
       }
-      var citeLine = slide.citations.length
+      var citeLine = verbatim ? '' : (slide.citations.length
         ? (lang === 'ar' ? 'المصدر: ' : 'Source: ') + slide.citations.map(function (c) { return c.label; }).join('؛ ')
-        : (needsCitation ? slide.warning : '');
+        : (needsCitation ? slide.warning : ''));
       var attrLine = slide.images.filter(isAnatomyImage).map(function (im) { return im.attribution; }).join('؛ ');
       slide.notes = [notes, citeLine, attrLine].filter(Boolean).join('\n');
       slide.links = normalizeLinks(raw.links);
@@ -1721,6 +1990,7 @@
         rv.claim = cleanText(raw.claim || raw.big || raw.answer || '', rv.warnings, where);
         rv.bullets = cleanList(raw.bullets || raw.items, rv.warnings, where);
         if (raw.explanation) rv.bullets.push(cleanText(raw.explanation, rv.warnings, where));
+        rv.explanation = ''; // already carried as a bullet; never count/render twice
         out.push(finish(rv, raw, where, true));
         return;
       }
@@ -1732,6 +2002,7 @@
         qs.claim = scrubAnswer(cleanText(q.text, qs.warnings, where), q.answer);
         qs.bullets = q.options.map(function (o, i) { return String.fromCharCode(65 + i) + '. ' + o; });
         qs.question = { text: qs.claim, options: q.options };   // no answer, no correct index
+        qs.explanation = ''; // explanation belongs to the reveal slide only
         qs.revealPending = !!q.answer;
         var qRaw = clone(raw);
         qRaw.notes = scrubAnswer(str(raw.notes || raw.speakerNotes || ''), q.answer);
@@ -1788,10 +2059,37 @@
           if (slide.layout === 'keypoint' && slide.claim) slide.big = slide.claim;
           slide.bullets = bullets.slice();
           var sRaw = clone(raw);
-          if (ci > 0 || bi > 0) { sRaw.stats = []; sRaw.images = []; }
+          if (ci > 0 || bi > 0) {
+            sRaw.stats = []; sRaw.images = [];
+            slide.items = []; slide.steps = []; slide.terms = []; slide.rows = [];
+            slide.left = null; slide.right = null; slide.explanation = '';
+          }
           out.push(finish(slide, sRaw, where, !isTitle && !isSummary));
         });
       });
+    });
+
+    // Word budget + visual gate (v5.156): split over-budget slides into
+    // continuations (never truncate), then flag content slides that carry
+    // no visual element (image, table, compare, steps, terms, stat).
+    var splitOut = [];
+    out.forEach(function (s, i) {
+      splitOut.push.apply(splitOut, splitSlideWords(s,
+        { budget: wordBudget, lang: lang, verbatim: verbatim }, warnings, 'slides[' + i + ']'));
+    });
+    out = splitOut;
+    out.forEach(function (s) {
+      s.wordCount = countSlideWords(s);
+      if (s.kind !== 'content') return;
+      s.visualStatus = slideHasVisual(s) ? 'present' : 'missing';
+      if (s.visualStatus === 'missing' && !verbatim) {
+        var vmsg = lang === 'ar'
+          ? 'بوابة بصرية: شريحة محتوى بلا عنصر بصري (صورة/جدول/مقارنة/خطوات) — أضف عنصرًا بصريًا أو راجعها.'
+          : 'Visual gate: content slide has no visual element (image/table/compare/steps) — add one or review it.';
+        var viss = issue('missing_visual', vmsg, { title: s.title || null });
+        s.warnings.push(viss);
+        warnings.push(viss);
+      }
     });
 
     // Summary slide: always present, always last, always carrying the
@@ -1801,12 +2099,22 @@
     var summary;
     if (summaryIdx >= 0) {
       summary = out.splice(summaryIdx, 1)[0];
+    } else if (verbatim) {
+      summary = null; // exact-copy mode adds no summary slide of its own
     } else {
       summary = baseSlide({}, 'summary', 'summary');
       summary.title = lang === 'ar' ? 'الخلاصة والروابط' : 'Summary & links';
       summary.notes = lang === 'ar' ? 'راجع الروابط التالية للتثبيت.' : 'Use the links below to consolidate.';
       summary.citationStatus = 'summary';
       warnings.push(issue('summary_slide_added', 'Summary slide added with deck links.'));
+    }
+    if (!summary) {
+      var vtitle = cleanText(deck.title || (out[0] && out[0].title) || '', warnings, 'deck.title');
+      return {
+        title: vtitle, templateMode: mode, template: tpl, lang: lang,
+        slides: out, summary: { links: deckLinks, slideIndex: -1 },
+        warnings: warnings, errors: errors, valid: errors.length === 0
+      };
     }
     summary.links = mergeLinks(normalizeLinks(summary.links), deckLinks);
     var linkLines = [];
@@ -1818,6 +2126,7 @@
       summary.warnings.push(issue('missing_summary_links', 'Summary has no flashcard/exam/anatomy links yet.'));
       warnings.push(summary.warnings[summary.warnings.length - 1]);
     }
+    summary.wordCount = countSlideWords(summary);
     out.push(summary);
 
     var title = cleanText(deck.title || (out[0] && out[0].title) || '', warnings, 'deck.title');
@@ -2027,6 +2336,9 @@
     fusedSceneSvg: fusedSceneSvg,
     normalizeDeck: normalizeDeck,
     validateDeck: validateDeck,
+    countSlideWords: countSlideWords,
+    MAX_SLIDE_WORDS: MAX_SLIDE_WORDS,
+    slideHasVisual: slideHasVisual,
     validateAnatomyImage: validateAnatomyImage,
     isAnatomyImage: isAnatomyImage,
     ANATOMY_ASSETS: ANATOMY_ASSETS,

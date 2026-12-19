@@ -119,6 +119,6 @@ test('wiring: manual check + approval, library save, dedupe, open, v5.154', () =
   assert.ok(!openPanel.includes('checkInbox'), 'no auto check/download on panel open');
   assert.equal(T.version, '5.154');
   assert.ok(index.includes('apex-bridge.js?v=5.154') && index.includes('apex-zolai-transport.js?v=5.154'));
-  assert.ok(sw.includes('apex-27-v5.154'));
+  assert.ok(sw.includes('apex-27-v5.156'));
   assert.ok(bridge.includes("version: '5.154'"));
 });

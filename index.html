@@ -3952,7 +3952,7 @@ async function buildPptx(slides, opts = {}) {
     const at = slides[0] && slides[0].layout === 'title' ? 1 : 0;
     slides = [...slides.slice(0, at), anatomy, ...slides.slice(at)];
   }
-  if (studio && opts.studio !== false) {
+  if (studio) { // v5.156: no studio:false bypass — every deck is normalized (word budget + visual gate)
     const prepared = slides.map((s) => {
       const citations = Array.isArray(s.citations) ? s.citations.slice() : [];
       if (!citations.length && Array.isArray(s.pg) && s.pg.length && (opts.sourceTitle || opts.sourceId)) {
@@ -3960,7 +3960,7 @@ async function buildPptx(slides, opts = {}) {
       }
       return { ...s, citations };
     });
-    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null });
+    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim });
     if (normalized.slides.length) slides = normalized.slides;
   }
   slides = normalizeSlideTitles(slides);
@@ -4424,7 +4424,32 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       // v4.12: drop a content slide that only repeats the cover title (the source's own title slide), it adds nothing
       const nz = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); const t0 = deck[0] && deck[0].layout === 'title' ? nz(deck[0].title) : '';
       const base = t0 ? deck.filter((x, i) => !(i > 0 && x.layout === 'bilingual' && nz(x.title) === t0 && (x.items || []).length <= 1 && (x.items || []).every((it) => nz(it.en) === t0))) : deck;
-      const slides = pw.paginateSlides(pw.normalizeSlideTitles(insertVisualSlides(ai.fixSlidePages(base, text), assets, ar, src.kind, span)), { fontScale: effFontScale() });
+      // v5.156: generated slides go through ApexStudio.normalizeDeck BEFORE
+      // preview (word budget ≤25 with splitting, visual gate, citations),
+      // closing the old preview bypass that only paginated. buildPptx
+      // re-normalizes on file creation; normalizeDeck is idempotent here.
+      const rawSlides = insertVisualSlides(ai.fixSlidePages(base, text), assets, ar, src.kind, span);
+      let slides; let deckWarnings = [];
+      if (window.ApexStudio && window.ApexStudio.normalizeDeck) {
+        const prepared = rawSlides.map((s) => {
+          const citations = Array.isArray(s.citations) ? s.citations.slice() : [];
+          if (!citations.length && Array.isArray(s.pg) && s.pg.length && (src.id || src.name)) {
+            s.pg.forEach((n) => citations.push({ sourceId: src.id || 'source', title: src.name || src.id || 'Source', locator: src.kind === 'pptx' ? { type: 'slide', slide: n } : { type: 'page', page: n } }));
+          }
+          return { ...s, citations };
+        });
+        const normalized = window.ApexStudio.normalizeDeck(
+          { title: (rawSlides[0] && rawSlides[0].title) || src.name || 'APEX 27', templateMode: templateSel.value, slides: prepared },
+          { templateMode: templateSel.value, verbatim: verb });
+        deckWarnings = normalized.warnings || [];
+        slides = pw.paginateSlides(pw.normalizeSlideTitles(normalized.slides), { fontScale: effFontScale() });
+      } else {
+        slides = pw.paginateSlides(pw.normalizeSlideTitles(rawSlides), { fontScale: effFontScale() });
+      }
+      const splitCount = deckWarnings.filter((w) => w.code === 'split_word_budget').length;
+      if (splitCount) warn.push(L(`قاعدة ٢٥ كلمة: قُسّمت ${splitCount} شريحة طويلة إلى شرائح متتابعة دون حذف أي نص.`, `25-word rule: ${splitCount} long slide(s) were split into continuation slides, no text dropped.`));
+      const missingVisual = deckWarnings.filter((w) => w.code === 'missing_visual').length;
+      if (missingVisual) warn.push(L(`بوابة بصرية: ${missingVisual} شريحة محتوى بلا عنصر بصري (صورة/جدول/مقارنة/خطوات). راجعها قبل الاعتماد.`, `Visual gate: ${missingVisual} content slide(s) have no visual element (image/table/compare/steps). Review before relying on them.`));
       if (deck.local || deck.localParts) warn.push(L('تنبيه: هذه الشرائح (أو بعضها) محلية استخلاصية بُنيت على جهازك من المصدر دون ذكاء اصطناعي لأن التوليد تعذّر. راجعها قبل الاعتماد عليها.', 'Note: these slides (or some of them) are local extractive, built on your device from the source without AI because generation failed. Review before relying on them.') + (deck.localReason ? ' ' + deck.localReason : ''));
       if (deck.skippedPages && deck.skippedPages.length) warn.push(L(`تنبيه: لم تُرسل صور الصفحات ${pageList(deck.skippedPages)} إلى النموذج (حد الصور للطلب أو أن النموذج المختار لا يقرأ الصور). جرّب نطاقاً أصغر أو نموذجاً يدعم الصور مثل جيمني/Claude.`, `Warning: images of pages ${pageList(deck.skippedPages)} were not sent to the model (per-request image limit, or the chosen model cannot read images). Try a smaller range or a vision model such as Gemini/Claude.`));
       if (deck.failedParts && deck.failedParts.length) warn.push(verb ? L(`تعذّر على النموذج معالجة الجزء/الأجزاء ${deck.failedParts.join('، ')}، فأُدرج نصها كما هو في شرائح بدون عنوان دون حذف أي شيء.`, `The model could not process part(s) ${deck.failedParts.join(', ')}, so their text was inserted as it is in slides without a title, nothing dropped.`) : L(`تنبيه: تعذّر توليد الجزء/الأجزاء ${deck.failedParts.join('، ')} (يوجد نقص في المحتوى). أعد المحاولة لهذه الأجزاء.`, `Warning: part(s) ${deck.failedParts.join(', ')} could not be generated (content is missing). Try again.`));
@@ -4433,13 +4458,13 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       if (assets.length) warn.push(L(`نُسخت ${assets.length} صورة/جدول من المصدر إلى الملف بدقتها الأصلية (${unitWord(src.kind, true)}: ${pageList([...new Set(assets.map((a) => a.n))])}).`, `${assets.length} picture(s)/table(s) were copied from the source into the file at their original resolution (${unitWord(src.kind, false)}: ${pageList([...new Set(assets.map((a) => a.n))])}).`));
       if (assets.failed && assets.failed.length) warn.push(L(`تعذّر نسخ صور الصفحات ${pageList(assets.failed)}؛ جرّب خيار «الصفحة كاملة».`, `Could not copy the pictures of pages ${pageList(assets.failed)}; try the "whole page" option.`));
       if (verb && Number(count.value) > 0) warn.push(L('تم تجاهل عدد الشرائح المحدد لأن النقل الحرفي يحدّد العدد حسب المحتوى.', 'The chosen slide count was ignored: verbatim mode sets the count from the content.'));
-      status.textContent = warn.join('\n'); preview(slides, src);
+      status.textContent = warn.join('\n'); preview(slides, src, verb);
     } catch (e) { if (e && e.name === 'AbortError') return; console.error(e); status.textContent = errMsg(e); }
     finally { genBtn.disabled = false; }
   }
   const LAYOUT_NAME = { title: L('عنوان', 'Title'), bilingual: L('ثنائي اللغة', 'Bilingual'), twoUp: L('شريحتان في صفحة بعمودين', 'Two slides per page · two columns'), bullets: L('نقاط', 'Points'), steps: L('خطوات', 'Steps'), compare: L('مقارنة', 'Compare'), terms: L('مصطلحات', 'Terms'), keypoint: L('فكرة رئيسية', 'Key idea'), table: L('جدول', 'Table'), summary: L('خلاصة', 'Summary'), image: L('صورة من المصدر', 'Source picture') };
   const brief = (s) => (s.layout === 'image' ? ((s.images && s.images[0]) ? `${s.images[0].w}×${s.images[0].h}px` : '') : s.layout === 'title' ? s.subtitle : s.layout === 'bilingual' ? s.items.map((x) => x.en + ' / ' + x.ar).slice(0, 2).join(' · ') : s.layout === 'twoUp' ? [s.left && s.left.title, s.right && s.right.title].filter(Boolean).join(' | ') :  s.layout === 'steps' ? s.steps.map((x) => x.label).join(' › ') : s.layout === 'compare' ? `${s.left.title}  ⇄  ${s.right.title}` : s.layout === 'terms' ? s.terms.map((x) => x.term).join(' · ') : s.layout === 'table' ? s.headers.join(' | ') : s.layout === 'keypoint' ? s.big : (s.bullets || []).slice(0, 2).join(' • '));
-  function preview(slides, src) {
+  function preview(slides, src, verbatim = false) {
     out.textContent = '';
     const boxes = slides.map((s) => ({ s, cb: h('input', { type: 'checkbox', checked: true }) }));
     const nameIn = h('input', { type: 'text', value: (slides[0] && slides[0].title) || 'slides', style: { direction: 'auto' } });
@@ -4447,7 +4472,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     const picked = () => boxes.filter((x) => x.cb.checked).map((x) => x.s);
     const makeFile = async () => {
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
-      const blob = await pw.buildPptx(pick, { templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
+      const blob = await pw.buildPptx(pick, { templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
       const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'slides';
       return new File([blob], base + '.pptx', { type: blob.type });
     };
@@ -5826,7 +5851,38 @@ async function browseView(root, params) {
 
 // ================= REVIEW =================
 async function reviewView(root, deckId) {
-  const prefs = getPrefs(); const [decks, cards, reviews] = await Promise.all([db.getAll('decks'), db.getAll('cards'), db.getAll('reviews')]);
+  const prefs = getPrefs(); const [decks, cards, reviews, docs] = await Promise.all([db.getAll('decks'), db.getAll('cards'), db.getAll('reviews'), db.getAll('documents')]);
+  const docsById = new Map(docs.map((d) => [d.id, d]));
+  // v5.156: source reference for highlight-born cards, shown only AFTER the
+  // answer is revealed. Links back to the exact highlight when it still
+  // exists; when the highlight (or the whole document) was deleted it says
+  // so honestly instead of pretending the link still lands on it.
+  const hlRefChip = (c) => {
+    if (!c || !c.docId) return null;
+    const ar = getLang() === 'ar';
+    const wrap = (label, cls, fn) => h('div', { style: { maxWidth: '760px', margin: '12px auto 0', textAlign: 'center' } },
+      fn ? h('button', { class: 'btn tertiary small', type: 'button', onclick: fn }, label)
+         : h('span', { class: 'chip ' + (cls || '') }, label));
+    const doc = docsById.get(c.docId);
+    if (!doc) return wrap(ar ? 'المصدر الأصلي حُذف — البطاقة باقية كما هي' : 'Original source was deleted — the card itself is unchanged', 'warn', null);
+    const page = c.page || null;
+    const hls = doc.highlights || [];
+    const found = c.hlId ? (hls.find((x) => x.id === c.hlId) || (c.hlGroup ? hls.find((x) => x.group === c.hlGroup) : null)) : null;
+    const open = (withHl) => () => {
+      const q = new URLSearchParams();
+      if (page) q.set('page', page);
+      if (withHl && found) q.set('hl', found.id);
+      go(`library/doc/${encodeURIComponent(c.docId)}${q.toString() ? '?' + q.toString() : ''}`);
+    };
+    if (c.hlId && !found) {
+      return wrap(ar
+        ? `حُذف التظليل الأصلي من «${doc.name || ''}»${page ? ` (صفحة ${page})` : ''} — افتح الصفحة`
+        : `Original highlight was deleted from “${doc.name || ''}”${page ? ` (page ${page})` : ''} — open the page`, 'warn', open(false));
+    }
+    return wrap(ar
+      ? `المصدر: «${doc.name || ''}»${page ? ` — صفحة ${page}` : ''}${found ? ' · ارجع للتظليل' : ''}`
+      : `Source: “${doc.name || ''}”${page ? ` — page ${page}` : ''}${found ? ' · back to highlight' : ''}`, '', open(true));
+  };
   const ids = deckId === 'all' ? null : descendants(decks, deckId); const deck = decks.find((d) => d.id === deckId);
   const pool = cards.filter((c) => !c.suspended && !(c.buriedUntil && c.buriedUntil > Date.now()) && (!ids || ids.has(c.deckId))); const poolIds = new Set(pool.map((c) => c.id));
   const today = ymd(); const newDone = reviews.filter((r) => r.prevState === 'new' && ymdOf(r.ts) === today && !r.imported && poolIds.has(r.cardId)).length;
@@ -5875,6 +5931,7 @@ async function reviewView(root, deckId) {
     stage.append(h('div', { class: 'fc-stage' }, card));
     if (!showing) stage.append(h('div', { style: { maxWidth: '760px', margin: '18px auto 0' } }, h('button', { class: 'btn btn-primary', 'data-primary': '1', style: { width: '100%', minHeight: '56px', fontSize: '1.1rem' }, onclick: reveal }, t('show_answer'))));
     else {
+      const refChip = hlRefChip(current); if (refChip) stage.append(refChip);
       const postponeRow = h('div', { class: 'row mt hidden', style: { maxWidth: '760px', margin: '12px auto 0', justifyContent: 'center', flexWrap: 'wrap' } },
         h('span', { class: 'small muted' }, getLang() === 'ar' ? 'أعِد عرضها بعد:' : 'Show again after:'),
         [[1, 'د 1', '1 min'], [5, 'د 5', '5 min'], [10, 'د 10', '10 min'], [30, 'د 30', '30 min'], [60, 'ساعة', '1 hour'], [1440, 'يوم', '1 day']].map(([m, ar, en]) => h('button', { class: 'btn ghost small', onclick: () => postpone(m) }, getLang() === 'ar' ? ar : en)));
@@ -9973,11 +10030,15 @@ const { newSchedule } = __r('js/services/srs.js');
 const CLOZE_RE = /\{\{c(\d+)::/g;
 const nextClozeNo = (s) => { let m = 0; for (const x of String(s).matchAll(CLOZE_RE)) m = Math.max(m, Number(x[1])); return m + 1; };
 
-// kind: 'cloze' | 'basic' | 'question'. hl: {text, page, id}. doc: {id, name, subjectId}. onDone() runs after a save.
+// kind: 'cloze' | 'basic' | 'question'. hl: {text, page, id, group}. doc: {id, name, kind, subjectId}. onDone() runs after a save.
+// v5.156: every created card/question keeps hlId/hlGroup/sourceKind next to
+// docId/page, so FSRS review can link back to the exact highlight (and say
+// honestly when that highlight was later deleted).
 async function convertHighlight(kind, hl, doc, onDone = () => {}) {
   const decks = (await db.getAll('decks')).sort((a, b) => a.name.localeCompare(b.name));
   const defDeck = decks.find((d) => d.name === doc?.name && !d.parentId) || decks[0] || null;
   const srcLine = `${t('hl_source')}: ${doc?.name || ''} — ${t('pdf_page')} ${hl.page}`;
+  const hlRef = { hlId: hl.id || null, hlGroup: hl.group || null, sourceKind: doc?.kind || 'pdf' };
 
   let mode = kind; let qType = 'blank'; let correct = 0; let tf = true; const opts = ['', '', '', ''];
   const text = h('textarea', { dir: 'auto', style: { minHeight: '110px' } }); text.value = hl.text || '';
@@ -10038,15 +10099,15 @@ async function convertHighlight(kind, hl, doc, onDone = () => {}) {
         const fields = { cloze: c, extra: extra.value.trim() };
         const cards = expandNote({ type: 'cloze', fields });
         const deckId = await pickDeck(); const noteId = db.uid('note'); const guid = db.uid('g').slice(2);
-        for (const x of cards) await db.create('cards', { deckId, noteId, guid, ord: x.ord, type: 'cloze', fields, tags: ['highlight'], docId: doc?.id || null, page: hl.page, ...newSchedule(now) }, 'card');
+        for (const x of cards) await db.create('cards', { deckId, noteId, guid, ord: x.ord, type: 'cloze', fields, tags: ['highlight'], docId: doc?.id || null, page: hl.page, ...hlRef, ...newSchedule(now) }, 'card');
         toast(t('saved'), 'ok');
       } else if (mode === 'basic') {
         const f = front.value.trim(); const b = back.value.trim(); if (!f || !b) { toast(t('field_required', { f: t('front') }), 'err'); return false; }
         const deckId = await pickDeck(); const fields = { front: esc(f), back: esc(b), extra: esc(extra.value.trim()) };
-        await db.create('cards', { deckId, noteId: db.uid('note'), guid: db.uid('g').slice(2), ord: 0, type: 'basic', fields, tags: ['highlight'], docId: doc?.id || null, page: hl.page, ...newSchedule(now) }, 'card');
+        await db.create('cards', { deckId, noteId: db.uid('note'), guid: db.uid('g').slice(2), ord: 0, type: 'basic', fields, tags: ['highlight'], docId: doc?.id || null, page: hl.page, ...hlRef, ...newSchedule(now) }, 'card');
         toast(t('saved'), 'ok');
       } else {
-        const rec = { type: qType, text: text.value.trim(), difficulty: 'medium', subjectId: doc?.subjectId || null, explanation: explq.value.trim(), source: 'highlight', docId: doc?.id || null, page: hl.page };
+        const rec = { type: qType, text: text.value.trim(), difficulty: 'medium', subjectId: doc?.subjectId || null, explanation: explq.value.trim(), source: 'highlight', docId: doc?.id || null, page: hl.page, ...hlRef };
         if (!rec.text) { toast(t('field_required', { f: t('question_text') }), 'err'); return false; }
         if (qType === 'mcq') { const o = opts.map((x) => x.trim()); if (o.filter(Boolean).length < 2 || !o[correct]) { toast(t('mcq_invalid'), 'err'); return false; } rec.options = o; rec.correct = correct; }
         else if (qType === 'tf') rec.correct = tf;
@@ -11678,7 +11739,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     }
   }
   function doConvert(kind, hl) {
-    convertHighlight(kind, { text: hlText(hl), page: hl.page, id: hl.id }, doc, () => { hl.done = { ...(hl.done || {}), [kind]: true }; groupOf(hl).forEach((x) => { x.done = hl.done; }); saveHl(); });
+    convertHighlight(kind, { text: hlText(hl), page: hl.page, id: hl.id, group: hl.group || null }, doc, () => { hl.done = { ...(hl.done || {}), [kind]: true }; groupOf(hl).forEach((x) => { x.done = hl.done; }); saveHl(); });
   }
   async function copyAllHl() {
     const txt = sortedHl().map((hl) => `[${t('pdf_page')} ${hl.page}] ${hlText(hl)}`).join('\n\n');
@@ -13536,6 +13597,17 @@ function parseLesson(rawText) {
   if (obj && (obj.schemaVersion === 2 || Array.isArray(obj.scenes))) {
     if (!window.ApexAnatomy) throw new Error(t('wb_gen_failed'));
     const norm = window.ApexAnatomy.normalizeLessonV2(obj);
+    // v5.156 freeze guard for NEW lessons only: a frozen anatomy/MSK
+    // templateId is a validation error (the repair loop re-asks with the
+    // catalog). Saved/reference lessons are never re-parsed here, and
+    // validateLessonV2 itself still accepts frozen templates, so old
+    // lessons keep opening and playing unchanged.
+    const frozenScenes = norm.scenes.map((sc, i) => (window.ApexAnatomy.isFrozenTemplate && window.ApexAnatomy.isFrozenTemplate(sc.templateId)) ? i + 1 : 0).filter(Boolean);
+    if (frozenScenes.length) {
+      const err = new Error('frozen template in scene(s) ' + frozenScenes.join(', '));
+      err.validationErrors = frozenScenes.map((n) => `scene ${n}: templateId is frozen (anatomy/musculoskeletal organ templates are withdrawn); use a templateId from the catalog above, or "diagram" with customLabels for organ topics`);
+      throw err;
+    }
     let v = window.ApexAnatomy.validateLessonV2(norm);
     if (!v.ok && norm.scenes.length > 1) {
       // last-resort salvage: drop only the scenes the validator names, keep the rest of the lesson
@@ -13566,7 +13638,7 @@ Available templates (use only these templateId, part ids and flow ids):
 ${catalog}
 
 Rules:
-- 3 to 5 scenes. Pick the template that matches the topic from ANY family (anatomy, microbiology, musculoskeletal, pharmacology, physiology, pathology). Microbiology topics (bacteria, viruses, antibiotics) must use the microbiology templates. If no template matches exactly, use the closest family template, or the generic "diagram" template with "customLabels":{"node-1":{"ar":"...","en":"..."}} giving each node a real named concept from the source — never invent biological structures and never substitute rectangles/circles for named organs or cells.
+- 3 to 5 scenes. Pick the template that matches the topic from ANY family in the catalog above (microbiology, pharmacology, physiology, pathology, diagram). Organ/anatomy/musculoskeletal vector templates are FROZEN and not in the catalog: for organ or musculoskeletal topics use the generic "diagram" template with real named concepts as customLabels, never an organ drawing. Microbiology topics (bacteria, viruses, antibiotics) must use the microbiology templates. If no template matches exactly, use the closest family template, or the generic "diagram" template with "customLabels":{"node-1":{"ar":"...","en":"..."}} giving each node a real named concept from the source — never invent biological structures and never substitute rectangles/circles for named organs or cells.
 - Each scene: visibleParts 4-10 part ids in teaching order; labels at most 7 part ids (subset of visibleParts); flows only when the scene explains movement of blood, air, food, urine, nerve signals or muscle contraction.
 - narration: clear spoken Arabic (keep medical terms in English in parentheses when needed), 50 to 110 words: explain like a professor, build from basics, stress what is likely to be examined.
 - narrationEn: the SAME explanation in clear spoken English, same facts and order, 50 to 110 words, with accurate medical terminology. Both languages are required in every scene, in this same response.
@@ -14320,12 +14392,15 @@ async function render(root, { params }) {
     // reference anatomy lessons (built-in quality demos, schema v2)
     if (window.ApexAnatomy && window.ApexAnatomy.REFERENCE_LESSONS) {
       const refList = h('div', { class: 'grid cols-2' });
-      window.ApexAnatomy.REFERENCE_LESSONS.forEach((ref) => {
+      // v5.156: frozen anatomy/MSK reference lessons leave the picker;
+      // they still open by direct link (?ref=...) and saved lessons are
+      // untouched (backward compatibility).
+      window.ApexAnatomy.REFERENCE_LESSONS.filter((ref) => !(window.ApexAnatomy.lessonUsesFrozenTemplate && window.ApexAnatomy.lessonUsesFrozenTemplate(ref))).forEach((ref) => {
         refList.append(h('div', { class: 'card click', onclick: () => openLesson({ id: ref.id, title: ref.title, created: 0, source: { kind: 'reference' }, lesson: ref }) },
           h('b', null, '▶ ' + ref.title),
-          h('p', { class: 'small muted' }, (getLang() === 'ar' ? 'درس مرجعي تشريحي' : 'Reference anatomy lesson') + ' · ' + t('wb_sections_n', { n: ref.scenes.length }) + ' · ' + t('wb_questions_n', { n: ref.quiz.length }))));
+          h('p', { class: 'small muted' }, (getLang() === 'ar' ? 'درس مرجعي' : 'Reference lesson') + ' · ' + t('wb_sections_n', { n: ref.scenes.length }) + ' · ' + t('wb_questions_n', { n: ref.quiz.length }))));
       });
-      body.append(h('h3', { class: 'wb-h3' }, getLang() === 'ar' ? 'دروس تشريحية مرجعية' : 'Reference anatomy lessons'), refList);
+      body.append(h('h3', { class: 'wb-h3' }, getLang() === 'ar' ? 'دروس مرجعية' : 'Reference lessons'), refList);
     }
     // demo + saved
     const list = h('div', { class: 'grid cols-2' });
@@ -14396,7 +14471,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.154'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.156'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -15582,14 +15657,14 @@ const VERBATIM_RULES = `VERBATIM MODE (absolute; it overrides every default rule
 `;
 const schemaDefault = (first, last) => `Every slide object has "layout", "title" (a short heading of 2 to 7 words, ONLY when the source itself gives this content a heading; otherwise the empty string ""; never a sentence copied from the body text; never a generic word like Remaining content), "notes" (1 to 3 sentences the presenter can say) and "pg" (array of the source page/slide numbers, taken from the [صفحة n] / [شريحة n] markers, that this slide's content comes from; [] when the source has no markers). Other fields depend on the layout:
 - {"layout":"title","title":"deck title","subtitle":"one short line"} ${first ? '(include this as the FIRST slide)' : '(do NOT include a title slide in this part)'}
-- {"layout":"bullets","bullets":["3 to 5 short points, each under 130 characters"]}
+- {"layout":"bullets","bullets":["2 to 3 short points, each under 70 characters"]}
 - {"layout":"steps","steps":[{"label":"short step name","text":"one short sentence"}]} (3 to 5 steps: a process, pathway, sequence or stages)
 - {"layout":"compare","left":{"title":"...","items":["..."]},"right":{"title":"...","items":["..."]}} (2 to 4 short items per side: differences or contrasts)
 - {"layout":"terms","terms":[{"term":"...","def":"short definition"}]} (3 to 6 important terms)
-- {"layout":"keypoint","big":"one key sentence, max 140 characters","bullets":["0 to 3 supporting points"]}
+- {"layout":"keypoint","big":"one key sentence, max 90 characters","bullets":["0 to 2 short supporting points"]}
 - {"layout":"table","title":"...","headers":["col 1","col 2","col 3"],"rows":[["cell","cell","cell"]]} (2 to 5 columns, up to 8 rows: use for classifications, drug/disease comparisons, criteria, values, anything naturally tabular; keep cells short)
 - {"layout":"summary","bullets":["3 to 5 key takeaways"]} ${last ? '(include this as the LAST slide)' : '(do NOT include a summary slide in this part)'}
-Rules: use ONLY facts that are in the source text; never invent facts, numbers, names or examples. Keep every text short and clear, no long paragraphs. Pick the layout that fits each slide's content and vary the layouts.`;
+Rules: use ONLY facts that are in the source text; never invent facts, numbers, names or examples. HARD RULE: each slide visible text (title + all points/cells/items) totals at most 25 words; use MORE slides instead of longer text (the app splits over-long slides automatically, nothing is cut). Keep every text short and clear, no long paragraphs. Pick the layout that fits each slide's content and vary the layouts.`;
 const schemaVerbatim = (first) => `Every slide object has "layout", "title" (the heading the source itself gives this content, kept short: at most 7 words; never a sentence from the body text, never Remaining content; when the content has no heading of its own use the empty string "" and do NOT repeat a heading from another part), "pg" (array of the source page/slide numbers, taken from the [صفحة n] / [شريحة n] markers, that this slide's content comes from; [] when the source has no markers) and "notes" (always ""). Layout shapes:
 - {"layout":"title","title":"deck title","subtitle":"one short line"} ${first ? '(include this as the FIRST slide)' : '(do NOT include a title slide in this part)'}
 - {"layout":"bullets","bullets":["each sentence, point, line or list item of the source, copied exactly, in order"]} (use this for running text and lists: ANY number of bullets of ANY length)
@@ -15727,14 +15802,14 @@ function buildTopicSlidesPrompt(topic, { n, lang = 'auto', instructions = '', fi
   return `${USER_BLOCK(instructions)}Create ${n > 0 ? n : 12} slides about the TOPIC below${parts > 1 ? ` (this is part ${part} of ${parts} of one deck: continue the topic in logical order, do not restart it)` : ''}. Output ONLY a JSON array of slide objects: no markdown fences, no commentary.
 Every slide object has "layout", "title" (max 70 characters; the empty string "" when the source gives this slide no heading of its own, never make one up) and "notes" (1 to 3 sentences the presenter can say). Other fields depend on the layout:
 - {"layout":"title","title":"deck title","subtitle":"one short line"} ${first ? '(include this as the FIRST slide)' : '(do NOT include a title slide in this part)'}
-- {"layout":"bullets","bullets":["3 to 5 short points, each under 130 characters"]}
+- {"layout":"bullets","bullets":["2 to 3 short points, each under 70 characters"]}
 - {"layout":"steps","steps":[{"label":"short step name","text":"one short sentence"}]} (3 to 5 steps: a process, pathway, sequence or stages)
 - {"layout":"compare","left":{"title":"...","items":["..."]},"right":{"title":"...","items":["..."]}} (2 to 4 short items per side: differences or contrasts)
 - {"layout":"terms","terms":[{"term":"...","def":"short definition"}]} (3 to 6 important terms)
-- {"layout":"keypoint","big":"one key sentence, max 140 characters","bullets":["0 to 3 supporting points"]}
+- {"layout":"keypoint","big":"one key sentence, max 90 characters","bullets":["0 to 2 short supporting points"]}
 - {"layout":"table","title":"...","headers":["col 1","col 2","col 3"],"rows":[["cell","cell","cell"]]} (2 to 5 columns, up to 8 rows: use for classifications, drug/disease comparisons, criteria, values, anything naturally tabular; keep cells short)
 - {"layout":"summary","bullets":["3 to 5 key takeaways"]} ${last ? '(include this as the LAST slide)' : '(do NOT include a summary slide in this part)'}
-Rules: write only accurate, well-established facts about the topic; never invent numbers, names, dates, statistics or studies; if unsure about a detail, leave it out. Keep every text short and clear, no long paragraphs. Pick the layout that fits each slide's content and vary the layouts. ${lang === 'both' ? 'For EVERY non-title, non-summary content slide use layout "bilingual" with this exact shape: {"layout":"bilingual","title":"short English title","subtitle":"العنوان العربي","items":[{"en":"One complete English sentence or point.","ar":"ترجمة عربية أمينة للجملة نفسها."}],"explanation":"شرح عربي واضح ومفصل للمحتوى الموجود في هذه الشريحة فقط."}. Include 3–6 paired items per slide. Each English sentence MUST be immediately followed by its Arabic translation in the same item. Keep the explanation accurate and do not add unsupported claims. Use bilingual title and summary.' : ''} ${SLIDE_LANG[lang] || SLIDE_LANG.auto}${sofar.length ? `\nTitles already written (do NOT repeat or overlap them): ${sofar.join(' | ')}` : ''}
+Rules: write only accurate, well-established facts about the topic; never invent numbers, names, dates, statistics or studies; if unsure about a detail, leave it out. HARD RULE: each slide visible text (title + all points/cells/items) totals at most 25 words; use MORE slides instead of longer text (the app splits over-long slides automatically, nothing is cut). Keep every text short and clear, no long paragraphs. Pick the layout that fits each slide's content and vary the layouts. ${lang === 'both' ? 'For EVERY non-title, non-summary content slide use layout "bilingual" with this exact shape: {"layout":"bilingual","title":"short English title","subtitle":"العنوان العربي","items":[{"en":"One complete English sentence or point.","ar":"ترجمة عربية أمينة للجملة نفسها."}],"explanation":"شرح عربي واضح ومفصل للمحتوى الموجود في هذه الشريحة فقط."}. Include 3–6 paired items per slide. Each English sentence MUST be immediately followed by its Arabic translation in the same item. Keep the explanation accurate and do not add unsupported claims. Use bilingual title and summary.' : ''} ${SLIDE_LANG[lang] || SLIDE_LANG.auto}${sofar.length ? `\nTitles already written (do NOT repeat or overlap them): ${sofar.join(' | ')}` : ''}
 
 TOPIC:
 ${topic}`;
@@ -24177,7 +24252,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.154" defer></script>
+<script src="apex-studio.js?v=5.156" defer></script>
 <script src="apex-decisive.js?v=5.154" defer></script>
 <script src="apex-zolai-transport.js?v=5.154" defer></script>
 <script src="apex-bridge.js?v=5.154" defer></script>

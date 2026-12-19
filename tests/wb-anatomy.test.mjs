@@ -270,3 +270,51 @@ test('scene with no narration and no steps is dropped, lesson survives', () => {
   assert.equal(n.scenes.length, 1);
   assert.equal(A.validateLessonV2(n).ok, true);
 });
+
+// ---- v5.156 freeze: anatomy + musculoskeletal organ templates ----
+import { readFileSync } from 'node:fs';
+
+test('freeze: catalog excludes anatomy/musculoskeletal, library stays intact', () => {
+  const catalog = A.listTemplates();
+  assert.ok(catalog.length > 0);
+  assert.ok(catalog.every((t) => t.family !== 'anatomy' && t.family !== 'musculoskeletal'),
+    'frozen families must not reach the AI planner catalog');
+  assert.ok(catalog.every((t) => !t.frozen));
+  for (const fam of ['microbiology', 'pharmacology', 'physiology', 'pathology', 'diagram']) {
+    assert.ok(catalog.some((t) => t.family === fam), `catalog keeps ${fam}`);
+  }
+  const all = A.listTemplates({ includeFrozen: true });
+  assert.equal(all.length, Object.keys(A.TEMPLATES).length);
+  assert.ok(all.filter((t) => t.frozen).length >= 20, 'anatomy + MSK templates flagged frozen');
+  assert.ok(A.isFrozenTemplate('heart') && A.isFrozenTemplate('knee') && A.isFrozenTemplate('joint'));
+  assert.ok(!A.isFrozenTemplate('bacterium') && !A.isFrozenTemplate('diagram') && !A.isFrozenTemplate('nope'));
+});
+
+test('freeze: old lessons still validate, render-convert and open (backward compat)', () => {
+  // templates were not deleted
+  for (const id of ['heart', 'brain', 'kidney', 'shoulder', 'knee', 'spine', 'contraction']) {
+    assert.ok(A.getTemplate(id), `frozen template ${id} still resolvable for old lessons`);
+  }
+  for (const lesson of A.REFERENCE_LESSONS) {
+    assert.equal(A.validateLessonV2(lesson).ok, true, `${lesson.id} still validates`);
+    const board = A.lessonToBoard(lesson, 0);
+    assert.ok(board.doc.els.length > 0, `${lesson.id} still converts to a board`);
+  }
+  const heart = A.REFERENCE_LESSONS.find((l) => l.id === 'ref-heart');
+  assert.equal(A.lessonUsesFrozenTemplate(heart), true);
+  const bacteria = A.REFERENCE_LESSONS.find((l) => l.id === 'ref-bacteria');
+  assert.equal(A.lessonUsesFrozenTemplate(bacteria), false);
+  // picker-visible reference lessons are exactly the non-frozen ones
+  const picker = A.REFERENCE_LESSONS.filter((l) => !A.lessonUsesFrozenTemplate(l));
+  assert.deepEqual(picker.map((l) => l.id), ['ref-bacteria']);
+});
+
+test('freeze wiring: picker filtered, prompt catalog frozen-aware, new-lesson guard', () => {
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /REFERENCE_LESSONS\.filter\(\(ref\) => !\(window\.ApexAnatomy\.lessonUsesFrozenTemplate/);
+  assert.match(index, /Organ\/anatomy\/musculoskeletal vector templates are FROZEN/);
+  assert.match(index, /isFrozenTemplate\(sc\.templateId\)/);
+  assert.match(index, /templateId is frozen/);
+  // direct-link opening of a frozen reference lesson is untouched
+  assert.match(index, /params\.ref && window\.ApexAnatomy/);
+});

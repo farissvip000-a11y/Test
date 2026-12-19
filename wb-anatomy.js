@@ -952,8 +952,32 @@
   };
   Object.keys(TEMPLATES).forEach(function (k) { TEMPLATES[k].family = FAMILIES[k] || 'anatomy'; });
 
+  // v5.156 freeze: hand-drawn organ templates (anatomy + musculoskeletal
+  // families) are withdrawn from the AI planner catalog and from pickers
+  // until their visual quality is reworked (real anatomy imagery is
+  // BodyParts3D, not these vectors). The templates themselves stay in
+  // TEMPLATES and getTemplate/validateLessonV2/renderScene keep accepting
+  // them, so lessons saved before the freeze still open and play exactly
+  // as before — only NEW selection is frozen.
+  var FROZEN_FAMILIES = { anatomy: true, musculoskeletal: true };
+  Object.keys(TEMPLATES).forEach(function (k) { TEMPLATES[k].frozen = !!FROZEN_FAMILIES[TEMPLATES[k].family]; });
+  function isFrozenTemplate(id) { var t = TEMPLATES[id]; return !!(t && t.frozen); }
+  // A lesson is picker-visible only when none of its scenes uses a frozen
+  // template; frozen lessons remain openable by direct link / saved list.
+  function lessonUsesFrozenTemplate(lesson) {
+    return !!lesson && Array.isArray(lesson.scenes)
+      && lesson.scenes.some(function (sc) { return isFrozenTemplate(sc && sc.templateId); });
+  }
+
   function getTemplate(id) { return TEMPLATES[id] || null; }
-  function listTemplates() { return Object.keys(TEMPLATES).map(function (k) { var t = TEMPLATES[k]; return { id: t.id, nameAr: t.nameAr, nameEn: t.nameEn, view: t.view, family: t.family || 'anatomy', parts: t.parts.map(function (p) { return { id: p.id, nameAr: p.nameAr, nameEn: p.nameEn }; }), flows: t.flows.map(function (f) { return { id: f.id, nameAr: f.nameAr, nameEn: f.nameEn }; }) }; }); }
+  // Catalog for new selection: frozen families excluded by default.
+  // listTemplates({ includeFrozen: true }) returns the full library
+  // (diagnostics / backward-compat checks), each entry flagged frozen.
+  function listTemplates(opts) {
+    var includeFrozen = !!(opts && opts.includeFrozen);
+    return Object.keys(TEMPLATES).filter(function (k) { return includeFrozen || !TEMPLATES[k].frozen; })
+      .map(function (k) { var t = TEMPLATES[k]; return { id: t.id, nameAr: t.nameAr, nameEn: t.nameEn, view: t.view, family: t.family || 'anatomy', frozen: !!t.frozen, parts: t.parts.map(function (p) { return { id: p.id, nameAr: p.nameAr, nameEn: p.nameEn }; }), flows: t.flows.map(function (f) { return { id: f.id, nameAr: f.nameAr, nameEn: f.nameEn }; }) }; });
+  }
   function templatePart(tpl, partId) { if (!tpl) return null; for (var i = 0; i < tpl.parts.length; i++) if (tpl.parts[i].id === partId) return tpl.parts[i]; return null; }
 
   // ---------------- scene state / timeline ----------------
@@ -1911,6 +1935,8 @@
   var ApexAnatomy = {
     VERSION: VERSION, SOURCE_NOTE: SOURCE_NOTE, SCENE_W: SCENE_W, SCENE_H: SCENE_H, TITLE_BAND: TITLE_BAND,
     TEMPLATES: TEMPLATES, getTemplate: getTemplate, listTemplates: listTemplates, templatePart: templatePart,
+    FROZEN_FAMILIES: FROZEN_FAMILIES, isFrozenTemplate: isFrozenTemplate,
+    lessonUsesFrozenTemplate: lessonUsesFrozenTemplate,
     parsePath: parsePath, samplePath: samplePath, pointAtLength: pointAtLength, pathBBox: pathBBox,
     layoutLabels: layoutLabels, labelCapacity: labelCapacity, splitSentences: splitSentences,
     sceneState: sceneState, stateFromSentences: stateFromSentences, renderScene: renderScene,
