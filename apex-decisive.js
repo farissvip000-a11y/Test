@@ -1,7 +1,7 @@
-/* APEX 27 v5.181 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
+/* APEX 27 v5.182 — decisive deepening (today/error/anatomy/offline/presenter; local-only, cited, approval-aware; history in BUILD-NOTES/git). */
 (function (global) {
   'use strict';
-  var VERSION = '5.181';
+  var VERSION = '5.182';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -23,10 +23,12 @@
     var rng = function (v) { var m = /^(\d+)\s*[-–]\s*(\d+)$/.exec(trim(v)); return m ? m[1] + '–' + m[2] : null; }; // v5.181 page/slide '3-5' ''
     if (rng(loc.page)) return 'صفحة ' + rng(loc.page); if (rng(loc.slide)) return 'شريحة ' + rng(loc.slide);
     if (loc.page > 0) return 'صفحة ' + Math.round(loc.page) + (loc.pageEnd > loc.page ? '–' + Math.round(loc.pageEnd) : ''); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide) + (loc.slideEnd > loc.slide ? '–' + Math.round(loc.slideEnd) : ''); // v5.180 slide range
-    if (loc.figure > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.figure))) return 'شكل ' + trim(loc.figure) + (loc.figureEnd > loc.figure ? '–' + Math.round(loc.figureEnd) : ''); if (loc.table > 0) return 'جدول ' + Math.round(loc.table) + (loc.tableEnd > loc.table ? '–' + Math.round(loc.tableEnd) : ''); if (loc.equation > 0 || trim(loc.equation)) return 'معادلة ' + trim(loc.equation); // v5.181 equation/figure-range ''
+    if (loc.figure > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.figure))) return 'شكل ' + trim(loc.figure) + (loc.figureEnd > loc.figure ? '–' + Math.round(loc.figureEnd) : ''); if (loc.table > 0 || /^[0-9]+[a-z]$/i.test(trim(loc.table))) return 'جدول ' + trim(loc.table) + (loc.tableEnd > loc.table ? '–' + Math.round(loc.tableEnd) : ''); if (loc.equation > 0 || trim(loc.equation)) return 'معادلة ' + trim(loc.equation); // v5.181 equation/figure-range ''
     if (loc.paragraph > 0) return 'فقرة ' + Math.round(loc.paragraph); if (loc.line > 0) return 'سطر ' + Math.round(loc.line); // v5.179 paragraph/line ''
-    if (loc.lesson > 0) return 'درس ' + Math.round(loc.lesson); if (loc.question > 0) return 'سؤال ' + Math.round(loc.question); if (loc.unit > 0) return 'وحدة ' + Math.round(loc.unit); if (loc.part > 0) return 'جزء ' + Math.round(loc.part); // v5.181 lesson/question/unit/part ''
-    if (loc.chapter > 0) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if (trim(loc.section)) return 'قسم ' + trim(loc.section); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix); // v5.181 chapter range truncated
+    if (loc.footnote > 0) return 'حاشية ' + Math.round(loc.footnote); if (loc.reference > 0) return 'مرجع ' + Math.round(loc.reference); if (loc.day > 0) return 'يوم ' + Math.round(loc.day); if (loc.week > 0) return 'أسبوع ' + Math.round(loc.week); if (loc.volume > 0) return 'مجلد ' + Math.round(loc.volume); if (loc.issue > 0) return 'عدد ' + Math.round(loc.issue); // v5.182 footnote/reference/day/week/volume/issue ''
+    if (rng(loc.lesson)) return 'درس ' + rng(loc.lesson); if (rng(loc.unit)) return 'وحدة ' + rng(loc.unit); if (loc.lesson > 0) return 'درس ' + Math.round(loc.lesson); if (loc.question > 0) return 'سؤال ' + Math.round(loc.question); if (loc.unit > 0) return 'وحدة ' + Math.round(loc.unit); if (loc.part > 0) return 'جزء ' + Math.round(loc.part); // v5.181 lesson/question/unit/part ''
+    if (loc.chapter > 0 || /^[ivxlcdm]+$/i.test(trim(loc.chapter))) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if (trim(loc.section)) return 'قسم ' + (rng(loc.section) || trim(loc.section)); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix); // v5.182 chapter IV/section range (appendix was comment-swallowed in first cut)
+    if (loc.second != null && loc.second !== '' && isFinite(Number(loc.second)) && Number(loc.second) >= 0) return 'عند ' + formatTimestamp(Number(loc.second)); // v5.182 second ''
     if (loc.minute != null && loc.minute !== '' && isFinite(Number(loc.minute)) && Number(loc.minute) >= 0) return 'عند ' + formatTimestamp(Number(loc.minute) * 60); // v5.181 minute ''
     var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time); // v5.178 timestamp/time ignored
     if (typeof sec === 'string' && sec.indexOf(':') >= 0) { var ps = parseTimestamp(sec); return ps != null ? 'عند ' + formatTimestamp(ps) : ''; } // v5.181 timestamp '01:30' ''
@@ -182,7 +184,9 @@
     'mixed up': 'understanding', 'did not read': 'interpretation', 'ما شفت السؤال': 'interpretation', 'قراءة سريعة': 'rush', 'not studied': 'knowledge', forgot: 'knowledge', // v5.180 mixed up/did not read
     'فهمت غلط': 'understanding', confused: 'understanding', misunderstood: 'understanding', 'سرعة': 'rush', 'عجلة': 'rush', 'عدم تركيز': 'rush',
     'time pressure': 'rush', 'ran out of time': 'rush', 'خلص الوقت': 'rush', 'انتهى الوقت': 'rush', slip: 'rush', 'زلة': 'rush', misclick: 'rush', 'ضغطت غلط': 'rush', tired: 'rush', 'تعبان': 'rush', distracted: 'rush', calculation: 'rush', 'arithmetic error': 'rush', // v5.181 time pressure/slip/tired blamed knowledge
-    'confused terms': 'understanding', 'خلطت بين المصطلحات': 'understanding', 'similar options': 'understanding', 'خيارات متشابهة': 'understanding', translation: 'interpretation', language: 'interpretation', 'لغة': 'interpretation', 'مشكلة لغة': 'interpretation', 'did not study': 'knowledge', 'never learned': 'knowledge', 'ما درستها': 'knowledge' }; // v5.181 confused terms/translation blamed knowledge
+    'confused terms': 'understanding', 'خلطت بين المصطلحات': 'understanding', 'similar options': 'understanding', 'خيارات متشابهة': 'understanding', translation: 'interpretation', language: 'interpretation', 'لغة': 'interpretation', 'مشكلة لغة': 'interpretation', 'did not study': 'knowledge', 'never learned': 'knowledge', 'ما درستها': 'knowledge',
+    panic: 'rush', 'هلعت': 'rush', anxious: 'rush', 'توترت': 'rush', overthinking: 'rush', overthought: 'rush', 'فكرت زيادة': 'rush', 'second guessed': 'rush', 'second-guessed myself': 'rush', 'changed my answer': 'rush', // v5.182 panic/anxious/overthinking blamed knowledge
+    'misread the question': 'interpretation', 'قرأت السؤال خطأ': 'interpretation', 'language barrier': 'interpretation', 'language issue': 'interpretation', 'حاجز اللغة': 'interpretation', 'trick question': 'interpretation', 'سؤال خادع': 'interpretation', negation: 'interpretation', 'نفي في السؤال': 'interpretation', 'except question': 'interpretation', 'سؤال الاستثناء': 'interpretation' }; // v5.182 misread/language-barrier blamed knowledge // v5.181 confused terms/translation blamed knowledge
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -200,7 +204,7 @@
       'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
       'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low',
       'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid', sure: 'high', certain: 'high', unsure: 'low', uncertain: 'low', hesitant: 'low', confident: 'high', doubtful: 'low', 'very sure': 'high', 'almost sure': 'mid', 'not sure': 'low', 'high confidence': 'high', 'low confidence': 'low', 'ما متأكد': 'low', 'شبه متأكد': 'mid', 'ثقة متوسطة': 'mid',
-      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low' }[g2]; // v5.181 maybe/definitely/ثقة كاملة mid
+      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low', 'very confident': 'high', 'absolutely sure': 'high', 'واثق تماما': 'high', 'واثق تمامًا': 'high', 'not at all confident': 'low', 'zero confidence': 'low', 'صفر ثقة': 'low', 'no idea': 'low', 'لا أعرف': 'low', 'لا اعرف': 'low', 'fairly sure': 'mid', 'kind of sure': 'mid', 'pretty confident': 'mid' }[g2]; // v5.182 very-confident/no-idea mid // v5.181 maybe/definitely/ثقة كاملة mid
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
