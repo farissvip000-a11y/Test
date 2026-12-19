@@ -40,6 +40,9 @@
       .replace(/<br\s*\/?>|<\/(?:p|div|li|h[1-6]|tr)>/gi, '\n')
       .replace(/<[^>]*>/g, ' ')
       .replace(/&nbsp;/gi, ' ').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+      // v5.177: &deg;/&plusmn;/&micro;/&alpha;/&mdash; stayed encoded.
+      .replace(/&(deg|plusmn|micro|alpha|beta|gamma|delta|theta|lambda|pi|copy|hellip|mdash|ndash|times|divide|le|ge|ne|approx|infin|middot|bull);/gi,
+        function (m, n) { return { deg: '°', plusmn: '±', micro: 'µ', alpha: 'α', beta: 'β', gamma: 'γ', delta: 'δ', theta: 'θ', lambda: 'λ', pi: 'π', copy: '©', hellip: '…', mdash: '—', ndash: '–', times: '×', divide: '÷', le: '≤', ge: '≥', ne: '≠', approx: '≈', infin: '∞', middot: '·', bull: '•' }[n.toLowerCase()] || m; })
       .replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'")
       .replace(/&#x([0-9a-fA-F]+);/g, function (m, d) { var c = parseInt(d, 16); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
       .replace(/&#(\d+);/g, function (m, d) { var c = Number(d); return c > 0 && c < 0x110000 ? String.fromCodePoint(c) : m; })
@@ -678,7 +681,8 @@
     // v5.175: bare 'TODO:', '{{organ}}' and lorem ipsum also passed as
     // final Gemini output (studio placeholder set, same rule here).
     // v5.176: Arabic '[اسم العضو]', '<name>' and '___' passed as final.
-    if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|اسم|أدخل|ادخل)[^\]]*\]|\{\{[^}]{1,60}\}\}|<(?:name|title|organ|topic|text|value|answer|question)>|_{3,}|\b(?:TODO|TBD)\b\s*[:\-]|lorem\s+ipsum/i.test(t))
+    // v5.177: {name}/__name__/[الاسم هنا]/(اسم الطالب)/%s passed as final.
+    if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|اسم|أدخل|ادخل|الاسم[^\]]*هنا)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient)\}|<(?:name|title|organ|topic|text|value|answer|question)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*اسم\s+(?:الطالب|الطالبة)\s*\)|اكتب\s+اسمك\s+هنا|%[sd]\b|\b(?:TODO|TBD)\b\s*[:\-]|lorem\s+ipsum/i.test(t))
       return { ok: false, reason: 'رد جيمني يحتوي إحالة وهمية (placeholder) — رُفض' };
     return { ok: true, text: stripHtml(t) }; /* plain-text explanations only: tags never survive */
   }
@@ -699,7 +703,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.176',
+    version: '5.177',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3530,7 +3534,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.176', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.177', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

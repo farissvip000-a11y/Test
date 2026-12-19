@@ -57,7 +57,8 @@
   // Placeholder citation tokens an LLM may emit; banned from final output.
   // Placeholder tokens banned from final output (v5.173/v5.175).
   // v5.176: '<name>', '___' and Arabic '[اسم العضو]' also passed as final.
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|اسم|أدخل|ادخل)[^\]]*\]|\{\{[^}]{1,60}\}\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question)>|_{3,}|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi;
+  // v5.177: {name}/__name__/[الاسم هنا]/(اسم الطالب)/%s/اكتب اسمك هنا passed.
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|اسم|أدخل|ادخل|الاسم[^\]]*هنا)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*اسم\s+(?:الطالب|الطالبة)\s*\)|اكتب\s+اسمك\s+هنا|%[sd]\b|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi;
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
@@ -83,24 +84,20 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل' }; // v5.176 قلوب/عيون…
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد' }; // v5.177 duals
   var BROKEN_FORMS = {};
   Object.keys(BROKEN_PLURAL).forEach(function (pl) {
     (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
   });
-  // v5.165 light stemming: article/clitic/plural folds so «قلب» matches
-  // «القلب/العضلات»; guards keep >=3 stem chars («الى» untouched).
   function stemToken(tok) {
     if (/^[\u0600-\u06FF]+$/.test(tok)) {
       var t = tok;
-      t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BROKEN_FORMS[r] ? '' : m; }); // v5.176 السن
-      // v5.174: broken plurals matched nothing in library search —
-      // 'شريان/وريد/عظم/عصب/غدة/طبيب' vs 'الشرايين والأوردة…' was 0/6.
-      if (BROKEN_PLURAL[t]) return BROKEN_PLURAL[t];
-      t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, '');
-      if (BROKEN_PLURAL[t]) return BROKEN_PLURAL[t];
-      t = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function (m) { return t.length - m.length >= 3 ? '' : m; });
-      return BROKEN_PLURAL[t] || t;
+      t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BROKEN_FORMS[r] || BROKEN_PLURAL[r] ? '' : m; });
+      if (BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t];
+      else { if (!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if (BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; } // v5.177 وظيفه root و
+      // v5.177: strip to fixpoint (خلايا/هرمونات vs singular, 3/12).
+      for (var i = 0; i < 3; i++) { var b = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function (m) { return t.length - m.length >= 3 ? '' : m; }); if (b === t) break; t = BROKEN_PLURAL[b] || b; }
+      return t;
     }
     if (!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
     // v5.173: blind -es stripping broke e-final medical words — arteries
@@ -114,8 +111,6 @@
     });
   }
 
-  // v5.166 perf: memoise stems (library vocabulary repeats heavily; the
-  // Arabic/English stem regexes ran per token per keystroke-search).
   var _stemCache = typeof Map !== 'undefined' ? new Map() : null;
   function stemCached(tok) {
     if (!_stemCache) return stemToken(tok);
@@ -135,10 +130,10 @@
   var SOURCE_KINDS = {
     pdf: 'pdf', pptx: 'pptx', ppt: 'pptx', slides: 'pptx', docx: 'docx', doc: 'docx',
     txt: 'text', text: 'text', note: 'text', notes: 'text', md: 'text',
-    audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio',
-    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video',
+    audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio', flac: 'audio', wma: 'audio',
+    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video', m4v: 'video', '3gp': 'video', // v5.177 flac/m4v…
     // v5.176: phone scans (.webp/.heic/.gif) defaulted to text.
-    image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image',
+    image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image', tiff: 'image', tif: 'image', jfif: 'image', epub: 'text', csv: 'text', tsv: 'text',
     web: 'web', url: 'web', html: 'web'
   };
 
@@ -190,9 +185,6 @@
         if (!text) { warnings.push(issue('empty_unit_skipped', 'Empty unit skipped.', { unitIndex: i })); return; }
         var unit = { index: units.length, text: text };
         var o = isObj(u) ? u : {};
-        // v5.165: extractors that nest position under unit.locator
-        // ({locator:{page:3}}) previously lost it and citations fell back
-        // to a vague offset — honour the nested locator too.
         var nested = isObj(o.locator) ? o.locator : {};
         var page = numOrNull(o.page != null ? o.page : (o.pageNumber != null ? o.pageNumber : nested.page));
         var slide = numOrNull(o.slide != null ? o.slide : (o.slideNumber != null ? o.slideNumber : nested.slide));
@@ -311,9 +303,6 @@
   // text, locator}] . Accepts a raw or already-normalised source.
   function chunkSource(input, opts) {
     opts = opts || {};
-    // v5.165: only an already-normalised source (units carry numeric
-    // index) may skip normalizeSource; raw units with nested locators
-    // were bypassing it and losing page/slide positions.
     var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function (u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
     var source = preNorm ? input : normalizeSource(input, opts);
     // v5.170/v5.172: explicit cap respected down to 20 (default 900,
@@ -340,15 +329,12 @@
   }
 
   function formatTime(sec) {
-    // v5.167: Infinity rendered 'Infinity:NaN:NaN' in citations.
     var s = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0; // v5.172: true -> '0:01'
     var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
     var mm = (h && m < 10 ? '0' : '') + m, ss = (r < 10 ? '0' : '') + r;
     return h ? h + ':' + mm + ':' + ss : m + ':' + ss;
   }
 
-  // v5.165: page/slide locators must be positive integers; 0/negative/NaN
-  // previously rendered as «p. 0»/«p. -3» — a fabricated-looking citation.
   function validPosInt(v) { var n = numOrNull(v); return n != null && Number.isInteger(n) && n > 0 ? n : null; } // v5.172: true/[3] -> 1/3, '٣' -> null
   function cleanLocator(locator) {
     var loc = isObj(locator) ? clone(locator) : {};
@@ -357,7 +343,6 @@
     // v5.172: startSec:true/'' rendered 'at 0:01'/'at 0:00' — invented time.
     if (loc.startSec != null) { var ss = numOrNull(loc.startSec); if (ss != null && ss >= 0) loc.startSec = ss; else delete loc.startSec; }
     if (loc.endSec != null) { var es = numOrNull(loc.endSec); if (es != null && es >= 0) loc.endSec = es; else delete loc.endSec; }
-    // v5.169: endSec before startSec rendered a reversed range («1:40–0:50»).
     if (loc.startSec != null && loc.endSec != null && Number(loc.endSec) < Number(loc.startSec)) delete loc.endSec;
     if (loc.type === 'page' && loc.page == null) loc.type = 'offset';
     if (loc.type === 'slide' && loc.slide == null) loc.type = 'offset';
@@ -533,17 +518,11 @@
     var qSet = Object.create(null); // 'constructor' as a query token must not hit Object.prototype
     qTokens.forEach(function (t) { qSet[t] = true; });
     var phrase = normalizeSearchText(trim(query));
-    // v5.167: limit:0/-3 fell through `|| 10`/max(1,..) and returned a
-    // hit the caller explicitly capped away.
     if (opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
     var limit = Math.max(1, Math.min(100, Math.round(typeof opts.limit === 'boolean' ? NaN : Number(opts.limit)) || 10)); // v5.172: limit:true -> 1
     var results = [];
     chunks.forEach(function (chunk, i) {
       if (!isObj(chunk) || !trim(chunk.text)) return;
-      // v5.166 perf: normalise once (was tokenize + a second full
-      // normalizeSearchText for the phrase check) and defer snippet +
-      // citation building until after sort/slice — with 2000 matching
-      // chunks they were built 2000x to show 10 (251ms -> see notes).
       var ix = chunkIndex(chunk);
       var norm = ix.norm;
       // Prefilter: stemming only trims token edges, so a matching stem is
@@ -1204,8 +1183,6 @@
     var links = deriveOpenLinks(stores);
     var binaries = deriveBinaryManifest(src);
     var pkg = {
-      // v5.169: stale hardcoded fallback claimed exports came from v5.149
-      // (index.html passed '5.153' too); unknown is honest, wrong is not.
       format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || 'unknown',
       exportedAt: input.exportedAt || new Date().toISOString(), secretFree: true, externalSend: false,
       stores: stores, links: links, binaries: binaries, warnings: warnings,
@@ -1361,9 +1338,6 @@
   }
 
   function recordBenchmarkScore(run, label, taskId, criterionScores, samples) {
-    // v5.169: label '__proto__' passed the truthiness check via
-    // Object.prototype and recording a score POLLUTED Object.prototype;
-    // a null/partial imported run crashed reading scores/samples.
     if (label !== 'A' && label !== 'B') return { valid: false, errors: [issue('unknown_blind_label', 'Blind label must be A or B.')] };
     if (!isObj(run)) return { valid: false, errors: [issue('benchmark_run_not_object', 'Benchmark run must be an object.')] };
     var next = clone(run);
@@ -1387,8 +1361,6 @@
   }
 
   function scoreBenchmark(run) {
-    // v5.168: a null/partial/imported run crashed with TypeError reading
-    // scores[label][task] — report it as incomplete/inconclusive instead.
     run = isObj(run) ? run : {};
     var scores = isObj(run.scores) ? run.scores : {};
     var samples = isObj(run.samples) ? run.samples : {};
@@ -1599,9 +1571,6 @@
         views: ['hero', 'diagram'], structures: clone(s.structures) };
     });
   }
-  // v5.166: Arabic subject names («القلب», «الجمجمة») and English labels
-  // previously resolved to null, so an Arabic deck lost its anatomy image
-  // (or warned unknown) for a subject we actually have.
   var ANATOMY_ALIASES = {
     'الكفة المدورة': 'rotator-cuff', 'الكفه المدوره': 'rotator-cuff', 'rotator cuff': 'rotator-cuff', 'shoulder': 'rotator-cuff', 'الكتف': 'rotator-cuff',
     'القلب': 'heart', 'قلب': 'heart',
@@ -1618,9 +1587,6 @@
     // the missing asset instead of honestly reporting an unknown subject.
     if (Object.prototype.hasOwnProperty.call(ANATOMY_SUBJECTS, sid)) return sid;
     if (Object.prototype.hasOwnProperty.call(ANATOMY_ALIASES, sid)) return ANATOMY_ALIASES[sid];
-    // v5.167: vocalised/tatweel/ى-ة spellings («القَلْب», «القــلب»,
-    // «الجهاز التنفسى») resolved to null and lost the anatomy image.
-    // Compare search-folded forms; unknown subjects still return null.
     var folded = normalizeSearchText(sid).replace(/\s+/g, ' ');
     var aliasKeys = Object.keys(ANATOMY_ALIASES);
     for (var i = 0; i < aliasKeys.length; i++) {
@@ -1637,9 +1603,6 @@
   function anatomyAsset(templateMode, view, subject) {
     var mode = normalizeTemplateMode(templateMode);
     var v = trim(view).toLowerCase() === 'diagram' ? 'diagram' : 'hero';
-    // v5.165: an explicitly requested but unknown subject (e.g. 'liver')
-    // must NOT silently receive the rotator-cuff image — a wrong organ on
-    // a medical slide. Omitted subject keeps the proven default.
     if (subject != null && trim(subject) && !normalizeAnatomySubject(subject)) return null;
     var sid = normalizeAnatomySubject(subject) || 'rotator-cuff';
     var asset = sid === 'rotator-cuff'
@@ -1915,7 +1878,8 @@
     // v5.173: CSS rgb()/rgba() colours (common in imported decks) parsed
     // as invalid, so the contrast gate reported invalid_color instead of
     // judging a real low-contrast slide.
-    var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f';
+    var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f navy:000080 grey:808080 gray:808080 yellow:ff0 orange:ffa500 purple:800080 pink:ffc0cb brown:a52a2a cyan:0ff magenta:f0f silver:c0c0c0 gold:ffd700 maroon:800000 teal:008080 olive:808000 lime:0f0'; // v5.177 named colours were null
+    if (trim(v).toLowerCase() === 'transparent') return [0, 0, 0, 0];
     var named = /^[a-z]+$/i.test(trim(v)) && (NAMED.match(new RegExp('\\b' + trim(v).toLowerCase() + ':([0-9a-f]+)')) || [])[1];
     if (named) v = '#' + named;
     // v5.176: alpha was ignored — rgba(0,0,0,.5) on white scored 21:1
@@ -2621,9 +2585,6 @@
   // caller must obtain Fariss approval before sending (requiresApproval:true).
   function buildCitedExcerpt(text, query, opts) {
     opts = opts || {};
-    // v5.169: an explicit small cap was overridden (maxChars:100 -> 500,
-    // maxChars:0 -> 6000) — the excerpt sent more than the caller allowed.
-    // Explicit finite cap is honoured (0 = no excerpt); absent = 6000.
     var maxChars = opts.maxChars != null && isFinite(Number(opts.maxChars))
       ? Math.max(0, Math.min(12000, Math.floor(Number(opts.maxChars)))) : 6000;
     var src = String(text || '');

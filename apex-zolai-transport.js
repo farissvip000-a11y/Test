@@ -146,7 +146,10 @@
       // v5.175: Arabic-labelled secrets ('كلمة السر …') leaked through
       // transport logs/errors (quality redactSecrets fixed separately).
       // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
-      .replace(/((?:كلمة\s*(?:السر|المرور)|المفتاح|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن|password|secret|token)\s*[:=]?\s+)\S+/gi, '$1[redacted]');
+      // v5.177: الباسورد/otp/PIN leaked; 'password is x' redacted 'is' only.
+      .replace(/((?:كلمة\s*(?:السر|المرور)|المفتاح|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|سرّ?ي)\s*[:=]?\s+)\S+/gi, '$1[redacted]')
+      .replace(/((?:password|passwd|passcode|secret|token)\s+(?:is\s+|[:=]\s*)?)(?!(?:count|is)\b)\S+/gi, '$1[redacted]')
+      .replace(/((?:otp|pin)\s*[:=]?\s*)\d{3,}/gi, '$1[redacted]');
   }
 
   function createGitHubIssuesAdapter(opts) {
@@ -668,7 +671,7 @@
   }
 
   return {
-    version: '5.176',
+    version: '5.177',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

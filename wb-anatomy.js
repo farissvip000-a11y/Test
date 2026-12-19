@@ -1979,14 +1979,21 @@
     // only). Compare on article-stripped, broken-plural-folded tokens.
     var BP = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب', 'غدد': 'غده',
       'عضلات': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'كلي': 'كليه',
+      // v5.177: خلايا/أنسجة/أدوية/وظائف/نتائج/ضغوط/مثنى missed here (1/12).
+      'خلايا': 'خليه', 'انسجه': 'نسيج', 'ادويه': 'دواء', 'اعراض': 'عرض', 'وظايف': 'وظيفه',
+      'نتايج': 'نتيجه', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه',
+      'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد', 'امراض': 'مرض', 'اعضاء': 'عضو',
       // v5.176: قلوب/عيون/أسنان… found no singular part (0/18).
       'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط',
       'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن',
       'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل' };
     var BP_SING = {}; Object.keys(BP).forEach(function (k) { BP_SING[BP[k]] = 1; });
     var stemAr = function (t) {
-      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BP_SING[r] ? '' : m; }); // v5.176 السن
-      return BP[a] || a;
+      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BP_SING[r] || BP[r] ? '' : m; });
+      if (BP[a]) a = BP[a];
+      // v5.177: suffix fixpoint like library search (هرمونات/خلايا).
+      for (var i = 0; i < 3; i++) { var b = a.replace(/(ات|ون|ين|ها|هم|هن|ه)$/, function (m) { return a.length - m.length >= 3 ? '' : m; }); if (b === a) break; a = BP[b] || b; }
+      return a;
     };
     var qToks = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).slice(0, 8);
     var lim = Math.max(1, Math.min(200, Math.round(Number(limit)) || 50));

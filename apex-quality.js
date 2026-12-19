@@ -45,10 +45,13 @@
     /("(?:apiKey|api_key|apikey|access_token|refresh_token|authorization|password|secret)"\s*:\s*")[^"]*(")/gi,
     // v5.175: Arabic-labelled secrets ('كلمة السر: …', 'المفتاح: …') and
     // bare 'password: …' leaked verbatim into logs/exports.
-    /((?:كلمة\s*(?:السر|المرور)|المفتاح|مفتاح\s*API|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن)\s*[:=]\s*)[^\s"',}]+/gi,
-    // v5.176: 'الرقم السري 123456' / 'رمز التحقق 123456' (no colon) leaked.
-    /((?:الرقم\s*السري|رمز\s*التحقق|كود\s*التحقق)\s+)[^\s"',}]+/gi,
-    /((?:password|passwd|secret|token)\s*[:=]\s*)[^\s"',}]+/gi
+    /((?:كلمة\s*(?:السر|المرور)|المفتاح|مفتاح\s*API|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن|الباسورد|سرّ?ي)\s*[:=]\s*)[^\s"',}]+/gi,
+    // v5.176/v5.177: no-colon labels leaked ('الرقم السري 123456',
+    // 'كلمة المرور abc123', 'الباسورد xyz789').
+    /((?:الرقم\s*السري|رمز\s*التحقق|كود\s*التحقق|كلمة\s*(?:السر|المرور)|الباسورد)\s+)[^\s"',}]+/gi,
+    // v5.177: 'password is hunter2' and bare 'otp/PIN 123456' leaked.
+    /((?:password|passwd|passcode|secret|token)(?:\s+is\s+|\s*[:=]\s*))[^\s"',}]+/gi,
+    /((?:otp|pin)\s*[:=]?\s*)\d{3,}/gi
   ];
 
   function secretValues(keys) {
@@ -87,7 +90,7 @@
   // v5.172: camelCase mailboxToken/githubToken/apiToken survived (the
   // anchored exact spellings missed suffix forms) — a mailbox PAT field
   // could ride an export. Suffix-anchored so tokenCount/secretary survive.
-  var SECRET_FIELD = /^(authorization|auth|credentials?)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|token|secret|password|passwd)$/i;
+  var SECRET_FIELD = /^(authorization|auth|credentials?|pin|otp|passcode)$|(?:api[_-]?key|gemini[_-]?key|private[_-]?key|token|secret|password|passwd)$/i; // v5.177 pin/otp/passcode fields exported
   // Deep-copy a value with secret-named fields removed and string values redacted.
   function redactDeep(value, keys, depth) {
     depth = depth || 0;
@@ -430,7 +433,17 @@
     // '3–5' vs '3-5', 'µg' vs 'mcg' and '10⁹' vs '10^9' all scored 0.
     // answerNorm only (not normText) so WER token counts stay put.
     var sup = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
-    return normText(String(v == null ? '' : v)
+    // v5.177: '−5' (unicode minus), '10 percent'/'١٠ بالمئة', '½'/'1/2'
+    // vs 0.5, 'α' vs alpha, 'Ca²⁺'/'x²' vs Ca2+/x2 all scored 0.
+    var raw = String(v == null ? '' : v).replace(/[−–]/g, '-')
+      .replace(/½/g, ' 0.5 ').replace(/¼/g, ' 0.25 ').replace(/¾/g, ' 0.75 ')
+      .replace(/⅓/g, ' 0.3333 ').replace(/⅔/g, ' 0.6667 ')
+      .replace(/[αβγδθλπ]/g, function (c) { return ' ' + { 'α': 'alpha', 'β': 'beta', 'γ': 'gamma', 'δ': 'delta', 'θ': 'theta', 'λ': 'lambda', 'π': 'pi' }[c] + ' '; }) // μ stays mc (µg)
+      .replace(/\bpercent\b/gi, '%').replace(/بالمئ[ةه]|بالمية|في\s+المئ[ةه]/g, '%')
+      .replace(/(^|\s)(\d+)\/(\d+)(?=\s|$)/g, function (m, sp, a, b) {
+        return +b > 0 && +b <= 20 ? sp + String(Math.round(a / b * 10000) / 10000) : m; }); // 120/80 BP untouched
+    var out = normText(raw
+      .replace(/([a-zA-Z])([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g, function (m, ch, s2) { return ch + s2.split('').map(function (c) { return sup[c]; }).join(''); })
       .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g, function (m) { return '^' + m.split('').map(function (c) { return sup[c]; }).join(''); })
       .replace(/[µμ]/g, 'mc')
       // v5.176: '3,5' (decimal comma; '1,000' thousands untouched),
@@ -448,6 +461,9 @@
       if (/^ال/.test(t) && t.length > 3 && !AL_KEEP[t]) return t.slice(2);
       return t;
     }).join(' ');
+    // v5.177: whole-answer صح/نعم vs accepted true/yes scored 0.
+    var syn = { 'صح': 'true', 'صحيح': 'true', 'صواب': 'true', 'خطا': 'false', 'خاطي': 'false', 'نعم': 'yes', 'لا': 'no' };
+    return syn[out] || out;
   }
   function gradeOne(q, answer) {
     var type = qType(q);
@@ -771,15 +787,17 @@
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
     'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي',
     // v5.176: قلوب/عيون/أسنان… matched nothing exact (5/18 fuzzy only).
-    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل' };
+    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل', 'ضغوط': 'ضغط', 'كليتين': 'كليه', 'كليتان': 'كليه', 'ريتين': 'ريه', 'ريتان': 'ريه', 'عينين': 'عين', 'يدين': 'يد' }; // v5.177 duals/ضغوط
   var BP_SING = {}; Object.keys(BROKEN_PLURAL).forEach(function (k) { BP_SING[BROKEN_PLURAL[k]] = 1; });
   function stemSearchTok(t) {
     if (/^[\u0600-\u06FF]+$/.test(t)) {
       // v5.176: 'السن' kept its article (2-char remainder) so أسنان missed.
-      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BP_SING[r] ? '' : m; });
-      if (BROKEN_PLURAL[a]) return BROKEN_PLURAL[a];
-      a = a.replace(/(ات|ون|ين|ها|هم|هن|ه)$/, function (m) { return a.length - m.length >= 3 ? '' : m; });
-      return BROKEN_PLURAL[a] || a;
+      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BP_SING[r] || BROKEN_PLURAL[r] ? '' : m; });
+      if (BROKEN_PLURAL[a]) a = BROKEN_PLURAL[a];
+      // v5.177: one suffix pass left خلايا->خليه vs خليه->خلي and
+      // هرمونات->هرمون vs هرمون->هرم unmatched (3/12). Strip to fixpoint.
+      for (var i = 0; i < 3; i++) { var b = a.replace(/(ات|ون|ين|ها|هم|هن|ه)$/, function (m) { return a.length - m.length >= 3 ? '' : m; }); if (b === a) break; a = BROKEN_PLURAL[b] || b; }
+      return a;
     }
     if (t.length > 4 && /ies$/.test(t)) return t.slice(0, -3) + 'y';
     if (/(s|x|z|ch|sh)es$/.test(t)) return t.slice(0, -2);

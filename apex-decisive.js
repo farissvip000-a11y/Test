@@ -1,4 +1,4 @@
-/* APEX 27 v5.176 — decisive deepening of existing units.
+/* APEX 27 v5.177 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.176';
+  var VERSION = '5.177';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -34,7 +34,10 @@
   }
   function hash(text) { var h = 0x811c9dc5; text = str(text); for (var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
   function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
-  function citeLabel(c) { return c ? trim(c.label || c.title || c.sourceId) : ''; }
+  function citeLabel(c) { if (!c) return ''; var l = trim(c.label || c.title || c.sourceId); if (l) return l;
+    var loc = isObj(c.locator) ? c.locator : c; // v5.177: locator-only citation labelled ''
+    if (loc.page > 0) return 'صفحة ' + Math.round(loc.page); if (loc.slide > 0) return 'شريحة ' + Math.round(loc.slide);
+    return loc.startSec >= 0 && loc.startSec != null ? 'عند ' + formatTimestamp(loc.startSec) : ''; }
   /* Clickable citations (v5.162): resolve a citation to a safe in-app
    * route only. Explicit route wins; else docId (+page) opens the
    * library document at that page; a studio citation's sourceId counts
@@ -190,7 +193,11 @@
     'نسيان': 'knowledge', forget: 'knowledge', 'تخمين': 'knowledge', 'ضيق وقت': 'rush', 'نفاد الوقت': 'rush',
     // v5.176: typed forms نسيت/قرأت غلط/غلط حساب/خلطت all blamed knowledge.
     'نسيت': 'knowledge', 'ما عرفت': 'knowledge', 'قرأت غلط': 'interpretation', 'قرات غلط': 'interpretation',
-    'غلط حساب': 'rush', 'حساب': 'rush', 'خلطت': 'understanding', 'خلطت بين': 'understanding', 'ما فهمت': 'understanding' };
+    'غلط حساب': 'rush', 'حساب': 'rush', 'خلطت': 'understanding', 'خلطت بين': 'understanding', 'ما فهمت': 'understanding',
+    // v5.177: بسرعة/استعجلت/ترجمة/حفظ بدون فهم all blamed knowledge.
+    'بسرعة': 'rush', 'جاوبت بسرعة': 'rush', 'استعجلت': 'rush', 'ترددت': 'rush', 'غيرت إجابتي': 'rush',
+    'مشكلة ترجمة': 'interpretation', 'ترجمة': 'interpretation', 'ما فهمت السؤال': 'interpretation',
+    'حفظ بدون فهم': 'understanding', 'ما قريت': 'knowledge', 'ما قريت الدرس': 'knowledge' };
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -205,8 +212,11 @@
     input = isObj(input) ? input : {};
     var g = trim(input.confidenceGrade || input.grade);
     // v5.176: متأكد/واثق/شاكك/نص نص read as mid.
-    var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid', 'متأكد': 'high', 'متاكد': 'high',
-      'واثق': 'high', 'شاكك': 'low', 'متردد': 'low', 'نص نص': 'mid' }[g];
+    // v5.177: أكيد/متأكد جدًا/مش متأكد/تخمين/شك read as mid.
+    var g2 = g.replace(/\s*(جدًا|جدا|خالص)$/, '');
+    var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid', 'متأكد': 'high', 'متاكد': 'high', 'أكيد': 'high', 'اكيد': 'high',
+      'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
+      'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low' }[g2];
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
@@ -215,10 +225,13 @@
     // v5.171: true/''/[90] coerced to 1/0/90 and Arabic «٩٠» read as missing;
     // only a number or numeric (digit-folded) string counts, else mid.
     var cv = input.confidence;
-    var rawConf = typeof cv === 'number' ? (cv > 0 && cv <= 1 ? cv * 100 : cv)
-      : typeof cv === 'string' && cv.trim() ? Number(cv.trim().replace(/[%\u066A]$/, '')
+    // v5.177: string '0.9' read 0.9/low (number 0.9 = 90) and '9/10' mid.
+    var frac = typeof cv === 'string' && /^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/.exec(cv.trim());
+    var rawConf = frac && +frac[2] > 0 ? frac[1] / frac[2] * 100
+      : typeof cv === 'number' ? (cv > 0 && cv <= 1 ? cv * 100 : cv)
+      : typeof cv === 'string' && cv.trim() ? (function (n) { return n > 0 && n <= 1 && !/%|\u066A/.test(cv) ? n * 100 : n; })(Number(cv.trim().replace(/[%\u066A]$/, '')
           .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
-          .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); }))
+          .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })))
       : NaN;
     var value = clamp(Number.isFinite(rawConf) ? rawConf : 60, 0, 100);
     return { value: value, grade: value >= 80 ? 'high' : value >= 50 ? 'mid' : 'low' };
@@ -1078,7 +1091,7 @@
   function parseTimestamp(text) {
     // v5.167: Arabic-Indic/Persian digit timestamps («٠٠:٣٠») were
     // rejected, so an Arabic transcript imported as all-errors.
-    var folded = trim(text)
+    var folded = trim(text).replace(/^\[\s*(.*?)\s*\]$|^\((.*?)\)$/, '$1$2') // v5.177: [02:03]/(2:03) rejected
       .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); });
     // v5.172: a 75-minute lecture stamped MM:SS ('75:30') was rejected
@@ -1089,7 +1102,7 @@
     m = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
     if (m) return Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number('0.' + m[3]) : 0);
     // v5.176: '90s' / '1h2m' / '2m30s' stamps imported as errors.
-    m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s)?$/i.exec(folded);
+    m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s?)?$/i.exec(folded); // v5.177: plain '90'/'1m30'
     if (m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
     return null;
   }
