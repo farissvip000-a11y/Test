@@ -23,7 +23,8 @@ const LANGS = [
 const LANG_NAME = { en: 'English', ar: 'Arabic', fr: 'French', es: 'Spanish', de: 'German', tr: 'Turkish', ur: 'Urdu', fa: 'Persian' };
 const VIDEO_EXT = /\.(mp4|m4v|mov|webm|mkv|ogv|3gp)$/i;
 const MAX_VIDEO_BYTES = 8 * 1024 * 1024 * 1024;       // validation limit: 8 GB (only audio is read for MP4/AAC)
-const MAX_DECODE_BYTES = 1200 * 1024 * 1024;          // fallback path must hold the whole file in memory: refuse above this
+const MAX_DECODE_BYTES = 600 * 1024 * 1024;           // fallback path holds the whole file + decoded PCM in memory: refuse above this (4GB devices OOM well before 1.2GB)
+const MAX_PCM_BYTES = 512 * 1024 * 1024;              // decoded mono float32 cap (~2.2h at 16kHz); checked before the mono copy is allocated
 const MAX_SUB_BYTES = 5 * 1024 * 1024;
 const CHUNK_SEC = 30, CHUNK_PAD = 4;   // 4 s of overlap so a sentence crossing a chunk border is heard whole
 
@@ -466,11 +467,14 @@ async function openDecodedAudio(file) {
   if (!AC) throw new UnsupportedAudio('Web Audio is not available in this browser');
   if (file.size > MAX_DECODE_BYTES) throw new UnsupportedAudio('too-large');
   let audio; const ctx = new AC({ sampleRate: 16000 });
-  try { audio = await ctx.decodeAudioData(await file.arrayBuffer()); } catch (e) { throw new UnsupportedAudio('decode-failed'); } finally { try { ctx.close(); } catch (e) { /* ignore */ } }
-  const len = audio.length, ch = audio.numberOfChannels, rate = audio.sampleRate, mono = new Float32Array(len);
+  let buf = await file.arrayBuffer();
+  try { audio = await ctx.decodeAudioData(buf); } catch (e) { throw new UnsupportedAudio('decode-failed'); } finally { buf = null; try { ctx.close(); } catch (e) { /* ignore */ } }
+  const len = audio.length, ch = audio.numberOfChannels, rate = audio.sampleRate;
+  if (len * 4 > MAX_PCM_BYTES) { audio = null; throw new UnsupportedAudio('too-large'); }
+  let mono = new Float32Array(len);
   for (let c = 0; c < ch; c++) { const dd = audio.getChannelData(c); for (let i = 0; i < len; i++) mono[i] += dd[i] / ch; }
   audio = null;
-  return { kind: 'pcm', pcm: mono, duration: len / rate, rate, channels: 1, async getChunk(a0, a1) { const s = Math.max(0, Math.floor(a0 * rate)), e = Math.min(len, Math.ceil(a1 * rate)); return { blob: encodeWav16(mono.subarray(s, e), rate), mime: 'audio/wav', bytes: (e - s) * 2 + 44 }; }, close() {} };
+  return { kind: 'pcm', get pcm() { return mono; }, duration: len / rate, rate, channels: 1, async getChunk(a0, a1) { if (!mono) throw new UnsupportedAudio('source closed'); const s = Math.max(0, Math.floor(a0 * rate)), e = Math.min(len, Math.ceil(a1 * rate)); return { blob: encodeWav16(mono.subarray(s, e), rate), mime: 'audio/wav', bytes: (e - s) * 2 + 44 }; }, close() { mono = null; } };
 }
 async function openAudioSource(file) {
   const looksMp4 = /\.(mp4|m4v|mov|m4a|3gp)$/i.test(file.name || '') || /mp4|quicktime|m4a/i.test(file.type || '');
@@ -779,7 +783,7 @@ class Processor {
       const needAudio = p.mode === 'stt' && p.chunks.some((c) => c.tstatus === 'pending' || c.tstatus === 'failed');
       let file = null; if (needAudio) { file = H.getFile(); if (!file) throw new UserError('nofile'); }
       if (!(await H.consent(needAudio))) { this.machine.set('cancelled'); return; }
-      p.chunks.forEach((c) => { if (c.tstatus === 'failed') { c.tstatus = 'pending'; c.err = ''; } if (c.trstatus === 'failed') { c.trstatus = 'pending'; c.err = ''; } });
+      p.chunks.forEach((c) => { if (c.tstatus === 'failed') { c.tstatus = 'pending'; c.err = ''; c.autoRetried = 0; } if (c.trstatus === 'failed') { c.trstatus = 'pending'; c.err = ''; } }); // manual retry earns a fresh automatic-retry budget
       this.machine.set('loading-source'); H.update();
       try { if (navigator.wakeLock) wake = await navigator.wakeLock.request('screen'); } catch (e) { /* optional */ }
       if (needAudio) { this.machine.set('extracting-audio'); H.update(); this.src = await openAudioSource(file); if (ac.signal.aborted) throw Object.assign(new Error('aborted'), { name: 'AbortError' }); }
@@ -872,6 +876,15 @@ function E(tag, a, ...kids) {
 }
 const ic = (n) => { const s = document.createElement('span'); s.className = 'vt-ic'; s.innerHTML = appIcon(n); return s; };   // static app icons only, never user text
 const btn = (label, onclick, o = {}) => E('button', { type: 'button', class: 'vt-b ' + (o.cls || ''), title: o.title || label, 'aria-label': o.title || label, onclick, disabled: o.disabled }, o.icon ? ic(o.icon) : null, o.icon && !o.label ? null : label);
+// Overflow (three-dot) menu: rare actions grouped, per APEX design system.
+const vtMenu = (items, label) => {
+  const wrap = E('span', { style: { position: 'relative', display: 'inline-flex' } });
+  const pop = E('div', { class: 'vt-menu-pop', hidden: true, role: 'menu' }, items.filter(Boolean).map((it) => E('button', { type: 'button', class: 'vt-menu-item' + (it.danger ? ' dng' : ''), role: 'menuitem', onclick: async () => { pop.hidden = true; await it.run(); } }, it.label)));
+  const b = btn('⋯', (e) => { e.stopPropagation(); const open = pop.hidden; document.querySelectorAll('.vt-menu-pop').forEach((x) => { x.hidden = true; }); pop.hidden = !open; }, { cls: 'sm', title: label || L('المزيد', 'More') });
+  b.setAttribute('aria-haspopup', 'menu');
+  wrap.append(b, pop);
+  return wrap;
+};
 const fmtBytes = (n) => (n > 1073741824 ? (n / 1073741824).toFixed(2) + ' GB' : n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.round(n / 1024) + ' KB');
 const STATE_AR = { idle: 'جاهز', validating: 'فحص', 'loading-source': 'تحميل المصدر', 'extracting-audio': 'استخراج الصوت', transcribing: 'تفريغ الكلام', translating: 'ترجمة', synchronizing: 'مزامنة', completed: 'مكتمل', paused: 'متوقف', failed: 'فشل', cancelled: 'أُلغي' };
 const STATE_EN = { idle: 'Ready', validating: 'Checking', 'loading-source': 'Loading source', 'extracting-audio': 'Extracting audio', transcribing: 'Transcribing', translating: 'Translating', synchronizing: 'Synchronizing', completed: 'Completed', paused: 'Paused', failed: 'Failed', cancelled: 'Cancelled' };
@@ -1075,9 +1088,11 @@ async function renderList(root) {
         E('div', { class: 'vt-row2' }, E('strong', { style: { flex: '1 1 160px' } }, p.title), E('span', { class: 'vt-badge' + (done ? ' ok' : p.state === 'failed' ? ' err' : '') }, stateLabel(ACTIVE_STATES.includes(p.state) ? 'paused' : p.state))),
         E('div', { class: 'vt-muted' }, srcK + ' · ' + new Date(p.updated).toLocaleString(isAr() ? 'ar' : 'en') + ' · ' + st.segs + L(' جملة', ' lines')),
         E('div', { class: 'vt-prog', style: { margin: '8px 0' } }, E('i', { style: { width: clamp(pct, 0, 100) + '%' } })),
-        E('div', { class: 'vt-row2' }, btn(done ? L('فتح', 'Open') : L('فتح / استئناف', 'Open / resume'), () => appGo('videotr/' + p.id), { cls: 'pri sm' }),
-          btn(L('إعادة تسمية', 'Rename'), async () => { const n = await askName(p.title); if (n) { p.title = n; p.updated = Date.now(); await VT.put(p); reload(); } }, { cls: 'sm' }),
-          btn(L('حذف', 'Delete'), async () => { if (await askYes(L('حذف المشروع', 'Delete project'), L('سيُحذف المشروع ونصوصه نهائياً من هذا الجهاز. متابعة؟', 'The project and its texts will be permanently deleted from this device. Continue?'), L('حذف', 'Delete'), true)) { await VT.del(p.id); PENDING_FILES.delete(p.id); reload(); } }, { cls: 'sm dng' }))));
+        E('div', { class: 'vt-row2' }, btn(done ? L('فتح', 'Open') : L('فتح / استئناف', 'Open / resume'), () => appGo('videotr/' + p.id), { cls: 'pri' }),
+          vtMenu([
+            { label: L('إعادة تسمية', 'Rename'), run: async () => { const n = await askName(p.title); if (n) { p.title = n; p.updated = Date.now(); await VT.put(p); reload(); } } },
+            { label: L('حذف', 'Delete'), danger: true, run: async () => { if (await askYes(L('حذف المشروع', 'Delete project'), L('سيُحذف المشروع ونصوصه نهائياً من هذا الجهاز. متابعة؟', 'The project and its texts will be permanently deleted from this device. Continue?'), L('حذف', 'Delete'), true)) { await VT.del(p.id); PENDING_FILES.delete(p.id); reload(); } } }
+          ], p.title))));
     }
   }
   function buildNew() {
@@ -1105,6 +1120,7 @@ async function renderList(root) {
           if (!vfile) throw new Error(L('اختر ملف فيديو.', 'Choose a video file.'));
           if (!VIDEO_EXT.test(vfile.name) && !/^video\//.test(vfile.type)) throw new Error(L('صيغة غير مدعومة.', 'Unsupported format.'));
           if (vfile.size > MAX_VIDEO_BYTES) throw new Error(L('الملف أكبر من الحد (8GB).', 'File exceeds the 8GB limit.'));
+          if (!/\.(mp4|m4v|mov|m4a|3gp)$/i.test(vfile.name) && !/mp4|quicktime|m4a/i.test(vfile.type || '') && vfile.size > MAX_DECODE_BYTES) throw new Error(L('هذا الملف كبير جداً لاستخراج الصوت في هذا المتصفح (الحد للصيغ غير MP4 هو 600MB حتى لا تنفد الذاكرة). استخدم MP4 بصوت AAC أو ملف ترجمة SRT/VTT.', 'This file is too large for in-browser audio extraction (600MB limit for non-MP4 formats, to protect device memory). Use an MP4 with AAC audio, or an SRT/VTT subtitle file.'));
           const m = await probeVideo(vfile); const last = subs ? subs.segments[subs.segments.length - 1].end : 0;
           proj = newProject({ title: title.value || stripExt(vfile.name), source: { kind: 'file', name: vfile.name, size: vfile.size, duration: m.duration || last, w: m.w, h: m.h }, mode: subs ? 'import' : 'stt', ...base });
           PENDING_FILES.set(proj.id, vfile);
@@ -1151,7 +1167,7 @@ async function renderProject(root, id, ext = null) {
   const timeL = E('span', { class: 'vt-muted', style: { color: '#ddd', direction: 'ltr', whiteSpace: 'nowrap' } }, '0:00 / 0:00');
   const seekR = E('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': L('شريط التقدم', 'Seek') });
   const volR = E('input', { type: 'range', min: 0, max: 100, value: 100, style: { width: '70px' }, 'aria-label': L('الصوت', 'Volume') });
-  const playB = btn('▶', () => togglePlay(), { title: L('تشغيل / إيقاف (Space)', 'Play / Pause (Space)'), cls: 'p' });
+  const playB = btn('▶', () => togglePlay(), { title: L('تشغيل / إيقاف (Space)', 'Play / Pause (Space)'), cls: 'p' }); playB.setAttribute('data-primary', '1');
   const rateB = btn('1×', () => cycleRate(), { title: L('السرعة', 'Speed') }); const resL = E('span', { class: 'vt-muted', style: { color: '#bbb' } }, '');
   const pop = E('div', { class: 'vt-pop', hidden: true }); const noPlayer = !(src.kind === 'file' || src.kind === 'youtube');
   let seeking = false; let ytWait = null;
@@ -1275,8 +1291,12 @@ async function renderProject(root, id, ext = null) {
   function mkRow(s) {
     const r = { s, ov: null, tv: null, editing: false }; const ts = E('button', { class: 'vt-ts', onclick: () => { seekTo(s.start); if (pl) pl.play(); } }, fmtClock(s.start)); r.o = E('div', { class: 'vt-o', dir: 'auto' }); r.t = E('div', { class: 'vt-t', dir: rtl ? 'rtl' : 'ltr' }); r.n = E('div', { class: 'vt-muted' });
     const mid = E('div', null, r.o, r.t, r.n); const acts = E('div', { class: 'vt-acts' });
-    acts.append(btn(L('تعديل', 'Edit'), () => editRow(r), { icon: 'edit', cls: 'sm', title: L('تعديل الترجمة', 'Edit translation') }), btn(L('إعادة ترجمة', 'Retranslate'), () => retr(r), { icon: 'repeat', cls: 'sm', title: L('إعادة ترجمة هذه الجملة', 'Retranslate this line') }),
-      r.flagB = btn(L('للمراجعة', 'Review'), () => { undo.push({ id: s.id, rev: !!s.review }); s.review = !s.review; paintRow(r); save(); }, { icon: 'warn', cls: 'sm', title: L('وسم للمراجعة', 'Mark for review') }), btn(L('نسخ', 'Copy'), () => copyText(segDisplay(s) || s.text), { icon: 'file', cls: 'sm', title: L('نسخ الترجمة', 'Copy translation') }));
+    r.flagB = btn(L('للمراجعة', 'Review'), () => { undo.push({ id: s.id, rev: !!s.review }); s.review = !s.review; paintRow(r); save(); }, { icon: 'warn', cls: 'sm', title: L('وسم للمراجعة', 'Mark for review') });
+    acts.append(btn(L('تعديل', 'Edit'), () => editRow(r), { icon: 'edit', cls: 'sm', title: L('تعديل الترجمة', 'Edit translation') }), r.flagB,
+      vtMenu([
+        { label: L('إعادة ترجمة هذه الجملة', 'Retranslate this line'), run: () => retr(r) },
+        { label: L('نسخ الترجمة', 'Copy translation'), run: () => copyText(segDisplay(s) || s.text) }
+      ]));
     r.el = E('div', { class: 'vt-r', 'data-id': s.id }, ts, mid, acts); r.mid = mid; paintRow(r); return r;
   }
   function paintRow(r) {

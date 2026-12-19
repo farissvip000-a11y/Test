@@ -740,7 +740,7 @@ function mountBoard(root, o) {
   const panelB = wbtn('ai', L('اللوحة الجانبية', 'Side panel'), () => { panelOpen = !panelOpen; paintPanel(); }, { cls: '' });
   const menu = h('div', { class: 'wb-menu', hidden: true });
   const moreB = wbtn('more', L('المزيد', 'More'), () => { menu.hidden = !menu.hidden; });
-  const head = h('div', { class: 'wb-head' }, wbtn('list', L('كل اللوحات', 'All boards'), () => o.openList()), nameIn, undoB, redoB, panelB, moreB);
+  const head = h('div', { class: 'wb-head' }, wbtn('list', L('كل اللوحات', 'All boards'), () => o.openList()), nameIn, undoB, redoB, wbtn('ai', L('اشرح لي', 'Explain to me'), () => o.explainBoard && o.explainBoard()), panelB, moreB);
   const mi = (label, fn, cls) => h('button', { type: 'button', class: cls || '', onclick: () => { menu.hidden = true; fn(); } }, label);
   menu.append(
     mi(L('تصدير صورة PNG', 'Export PNG'), () => { try { E.renderCanvas().toBlob((b) => { if (b) download(b, safeFileName(meta.name) + '.png'); else toast(L('تعذّر التصدير', 'Export failed'), 'err'); }, 'image/png'); } catch (e) { toast(L('تعذّر التصدير', 'Export failed'), 'err'); } }),
@@ -1059,14 +1059,16 @@ async function renderList(root) {
   if (!boards.length) grid.append(h('div', { class: 'wb-card', style: { gridColumn: '1/-1', textAlign: 'center', padding: '28px' } }, h('h3', { style: { margin: '0 0 6px' } }, L('لا توجد لوحات بعد', 'No boards yet')), h('p', { style: { opacity: '.7', margin: '0 0 12px' } }, L('أنشئ لوحة للرسم الحر أو لشرح درس بالذكاء الاصطناعي.', 'Create a board to draw freely or to explain a lesson with AI.')), h('button', { class: 'wb-btn pri', type: 'button', onclick: newDialog }, L('لوحة جديدة', 'New board'))));
   boards.forEach((b) => grid.append(h('div', { class: 'wb-lcard', role: 'button', tabindex: 0, onclick: () => goBoard(b.id), onkeydown: (e) => { if (e.key === 'Enter') goBoard(b.id); } },
     h('b', { dir: 'auto' }, b.name || L('لوحة بلا اسم', 'Untitled board')), h('small', null, L(MODE_LABEL[b.mode] ? MODE_LABEL[b.mode][0] : '', MODE_LABEL[b.mode] ? MODE_LABEL[b.mode][1] : '') + ' · ' + (b.n || 0) + L(' عنصر', ' items')), h('small', null, new Date(b.updated || Date.now()).toLocaleString(getLang() === 'ar' ? 'ar' : 'en')),
-    h('div', { class: 'wb-row', style: { marginTop: 'auto' } }, h('button', { class: 'wb-btn ghost', type: 'button', onclick: async (e) => { e.stopPropagation(); if (await confirmDialog(L('حذف هذه اللوحة نهائياً؟', 'Delete this board permanently?'))) { await wbDelete(b.id); try { if (localStorage.getItem(LAST_KEY) === b.id) localStorage.removeItem(LAST_KEY); } catch (er) { /* ignore */ } renderList(root.cloneNode(false) && root); } } }, L('حذف', 'Delete'))))));
+    h('div', { class: 'wb-row', style: { marginTop: 'auto' } },
+    h('button', { class: 'wb-btn pri', type: 'button', onclick: (e) => { e.stopPropagation(); location.hash = '#/wblesson?explain=' + b.id; } }, L('اشرح لي', 'Explain to me')),
+    h('button', { class: 'wb-btn ghost', type: 'button', onclick: async (e) => { e.stopPropagation(); if (await confirmDialog(L('حذف هذه اللوحة نهائياً؟', 'Delete this board permanently?'))) { await wbDelete(b.id); try { if (localStorage.getItem(LAST_KEY) === b.id) localStorage.removeItem(LAST_KEY); } catch (er) { /* ignore */ } renderList(root.cloneNode(false) && root); } } }, L('حذف', 'Delete'))))));
   root.textContent = '';
-  root.append(h('div', { class: 'wb-head' }, h('b', { style: { flex: '1', padding: '0 8px', fontSize: '1.05rem' } }, L('السبورة الذكية', 'Smart Whiteboard')), h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => pickJson((m) => goBoard(m.id)) }, L('استيراد', 'Import')), h('button', { class: 'wb-btn pri', type: 'button', onclick: newDialog }, L('لوحة جديدة', 'New board'))), grid);
+  root.append(h('div', { class: 'wb-head' }, h('b', { style: { flex: '1', padding: '0 8px', fontSize: '1.05rem' } }, L('لوحاتي', 'My boards')), h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => pickJson((m) => goBoard(m.id)) }, L('استيراد', 'Import')), h('button', { class: 'wb-btn pri', type: 'button', onclick: newDialog }, L('لوحة جديدة', 'New board'))), grid);
   return restore;
 }
 
 async function openBoard(root, id, ctx) {
-  const loaded = await wbLoad(id); if (!loaded) { location.hash = '#/whiteboard/list'; return () => {}; }
+  const loaded = await wbLoad(id); if (!loaded) { location.hash = '#/wblesson?tab=boards'; return () => {}; }
   injectCss(); const restore = fitRoot(root); let { meta, doc } = loaded; let source = '';
   try { localStorage.setItem(LAST_KEY, meta.id); } catch (e) { /* ignore */ }
   if (meta.link && meta.link.type === 'note' && !doc.els.length && !doc.topic) { try { const n = await db.get('notes', meta.link.id); if (n) { source = stripHtml(String(n.body || '')).slice(0, LIM.src); doc = { ...doc, topic: str(n.title, 300) }; } } catch (e) { /* ignore */ } }
@@ -1078,27 +1080,28 @@ async function openBoard(root, id, ctx) {
   window.addEventListener('pagehide', flush); document.addEventListener('visibilitychange', onVis);
   ui = mountBoard(root, {
     meta, doc, source, onDirty: touch, onMeta: touch,
-    openList: async () => { await persist(); location.hash = '#/whiteboard/list'; },
+    openList: async () => { await persist(); location.hash = '#/wblesson?tab=boards'; },
+    explainBoard: async () => { await persist(); location.hash = '#/wblesson?explain=' + meta.id; },
     exportJson: () => { const st = ui.getState(); download(new Blob([JSON.stringify({ format: 'apex-whiteboard', v: 1, name: st.meta.name, mode: st.meta.mode, doc: cleanDoc(st.doc) })], { type: 'application/json' }), safeFileName(st.meta.name) + '.json'); },
     importJson: () => pickJson((m) => { persist().then(() => goBoard(m.id)); }),
     duplicate: async () => { dirty = true; await persist(); const st = ui.getState(); const m = await wbCreate({ name: st.meta.name + L(' (نسخة)', ' (copy)'), mode: st.meta.mode }); await wbSave(m, cleanDoc(st.doc)); toast(L('تم النسخ', 'Duplicated'), ''); goBoard(m.id); },
-    remove: async () => { if (!(await confirmDialog(L('حذف هذه اللوحة نهائياً؟', 'Delete this board permanently?')))) return; dirty = false; dead = true; await wbDelete(meta.id); try { localStorage.removeItem(LAST_KEY); } catch (e) { /* ignore */ } location.hash = '#/whiteboard/list'; }
+    remove: async () => { if (!(await confirmDialog(L('حذف هذه اللوحة نهائياً؟', 'Delete this board permanently?')))) return; dirty = false; dead = true; await wbDelete(meta.id); try { localStorage.removeItem(LAST_KEY); } catch (e) { /* ignore */ } location.hash = '#/wblesson?tab=boards'; }
   });
   return () => { flush(); dead = true; window.removeEventListener('pagehide', flush); document.removeEventListener('visibilitychange', onVis); try { ui.destroy(); } catch (e) { /* ignore */ } restore(); };
 }
 
 async function render(root, ctx) {
-  const args = (ctx && ctx.args) || [], params = (ctx && ctx.params) || {}; const a0 = args[0] || '';
-  if (a0 === 'list') return renderList(root);
+  const args = (ctx && ctx.params && ctx.params.__embed) ? ['embed-list'] : ((ctx && ctx.args) || []), params = (ctx && ctx.params) || {}; const a0 = args[0] || '';
+  if (a0 === 'embed-list') return renderList(root);
+  if (a0 === 'list') { location.replace('#/wblesson?tab=boards'); return () => {}; }
   if (a0 === 'new') {
     const link = params.note ? { type: 'note', id: params.note } : params.doc ? { type: 'doc', id: params.doc } : null; let name = '';
     if (link && link.type === 'note') { try { const n = await db.get('notes', link.id); if (n) name = str(n.title, 80); } catch (e) { /* ignore */ } }
     const m = await wbCreate({ name, mode: link ? 'explain' : 'free', link }); location.replace('#/whiteboard/' + m.id); return () => {};
   }
   if (a0) return openBoard(root, a0, ctx);
-  let last = ''; try { last = localStorage.getItem(LAST_KEY) || ''; } catch (e) { /* ignore */ }
-  if (last && (await db.get('whiteboards', last))) return openBoard(root, last, ctx);
-  return renderList(root);
+  // unified whiteboard: the bare route lands on the boards tab of the unified space
+  location.replace('#/wblesson?tab=boards'); return () => {};
 }
 
 // ===================================================================================================================
@@ -1107,8 +1110,8 @@ async function render(root, ctx) {
 const WB_CSS = `
 .wb-root{display:flex;flex-direction:column;width:100%;min-height:0;position:relative;color:var(--text,#182235);background:var(--bg,#f6f7fb);overflow:hidden}
 .wb-root *{box-sizing:border-box}
-.wb-head{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--surface,#fff);border-bottom:1px solid var(--border,#e2e6ef);flex:0 0 auto}
-.wb-name{flex:1;min-width:0;height:44px;border:1px solid transparent;border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:700;font-size:1rem;padding:0 8px}
+.wb-head{display:flex;align-items:center;gap:6px;padding:6px 8px;background:var(--surface,#fff);border-bottom:1px solid var(--border,#e2e6ef);flex:0 0 auto;flex-wrap:wrap}.wb-head input{min-width:0;flex:1 1 110px}.wb-head .wb-btn{flex:0 0 auto}
+.wb-name{flex:1;min-width:0;height:44px;border:1px solid transparent;border-radius:10px;background:var(--surface,#fff);color:inherit;font:inherit;font-weight:700;font-size:1rem;padding:0 8px;position:relative;z-index:1}
 .wb-name:focus{border-color:var(--accent,#7656d6);outline:0;background:var(--bg,#f6f7fb)}
 .wb-btn{min-width:44px;height:44px;border:0;border-radius:12px;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;font:inherit;font-size:.86rem;padding:0 8px;flex:0 0 auto;-webkit-tap-highlight-color:transparent}
 .wb-btn:hover{background:rgba(120,120,150,.14)}

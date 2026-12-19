@@ -148,6 +148,7 @@
     too_many_pending: ['عندك طلبات معلّقة كثيرة', 'Too many pending requests'],
     not_found: ['غير موجود أو تغيّر', 'Not found or changed'],
     not_authenticated: ['سجّل الدخول أولاً', 'Please sign in first'],
+    session_expired: ['انتهت الجلسة، سجّل الدخول مرة أخرى', 'Your session expired — please sign in again'],
     confirmation_required: ['اكتب DELETE للتأكيد', 'Type DELETE to confirm'],
     offline: ['لا يوجد إنترنت', 'No internet connection'],
     invalid_kind: ['نوع التحدي غير صحيح', 'Invalid challenge type'],
@@ -260,12 +261,21 @@
     (kids || []).forEach(function (c) { if (c != null) n.appendChild(typeof c === 'string' ? document.createTextNode(c) : c); });
     return n;
   }
-  function btn(label, fn, cls) { return el('button', { class: 'asx-btn' + (cls ? ' ' + cls : ''), text: label, on: { click: fn } }); }
+  function btn(label, fn, cls) {
+    var b = el('button', { class: 'asx-btn' + (cls ? ' ' + cls : ''), text: label });
+    b.addEventListener('click', function () {
+      if (b.disabled) return; // duplicate-operation guard: one run at a time
+      var r; try { r = fn(); } catch (e) { return; }
+      if (r && typeof r.then === 'function') { b.disabled = true; r.then(function () { b.disabled = false; }, function () { b.disabled = false; }); }
+    });
+    return b;
+  }
   function stat(label, val) { return el('div', null, [el('b', { text: String(val) }), el('span', { class: 'asx-muted', text: label })]); }
   function labeled(label, node) { return el('label', { class: 'asx-col' }, [el('span', { class: 'asx-muted', text: label }), node]); }
   function avatarEl(url, name) {
     var a = el('div', { class: 'asx-avatar' });
-    if (url) a.appendChild(el('img', { src: url, alt: '' }));
+    var safeUrl = /^(https:\/\/|data:image\/)/i.test(String(url || '')) ? url : ''; // never load javascript:/http: avatar URLs
+    if (safeUrl) a.appendChild(el('img', { src: safeUrl, alt: '', referrerpolicy: 'no-referrer' }));
     else a.textContent = (name || '?').trim().charAt(0).toUpperCase();
     return a;
   }
@@ -310,6 +320,12 @@
         }
         return j;
       });
+    }).catch(function (e) {
+      // Session expired mid-flight: refresh once and retry the request once.
+      if (e && e.status === 401 && !o.noAuth && !o._retried && session()) {
+        return fresh(true).then(function () { var o2 = {}; Object.keys(o).forEach(function (k) { o2[k] = o[k]; }); o2._retried = true; return http(path, o2); });
+      }
+      throw e;
     });
   }
   function store(j) {
@@ -321,13 +337,17 @@
     saveSession(s);
     return s;
   }
-  function fresh() {
+  var refreshing = null;
+  function fresh(force) {
     var s = session();
     if (!s) return Promise.resolve(null);
-    if (s.expires_at * 1000 - Date.now() > 60000) return Promise.resolve(s);
-    return http('/auth/v1/token?grant_type=refresh_token', { method: 'POST', noAuth: true, body: { refresh_token: s.refresh_token } })
+    if (!force && s.expires_at * 1000 - Date.now() > 60000) return Promise.resolve(s);
+    if (refreshing) return refreshing; // concurrent callers share one refresh
+    refreshing = http('/auth/v1/token?grant_type=refresh_token', { method: 'POST', noAuth: true, body: { refresh_token: s.refresh_token } })
       .then(store)
-      .catch(function (e) { if (e.status === 400 || e.status === 401) saveSession(null); throw e; });
+      .catch(function (e) { if (e.status === 400 || e.status === 401) { saveSession(null); throw new Error('session_expired'); } throw e; })
+      .then(function (v) { refreshing = null; return v; }, function (e) { refreshing = null; throw e; });
+    return refreshing;
   }
   function rpc(fn, body) {
     return fresh().then(function (s) {
@@ -375,9 +395,12 @@
   /* ---------- Offline queue: only safe friend actions are queued ---------- */
   function readQueue() { try { return JSON.parse(localStorage.getItem(LS.queue) || '[]'); } catch (e) { return []; } }
   function writeQueue(q) { localStorage.setItem(LS.queue, JSON.stringify(q.slice(-100))); }
+  var flushing = false;
   function flush() {
+    if (flushing) return Promise.resolve(0); // never send the same queued action twice
     var q = readQueue();
     if (!q.length || navigator.onLine === false || !session()) return Promise.resolve(0);
+    flushing = true;
     var keep = [], done = 0;
     return q.reduce(function (p, item) {
       return p.then(function () {
@@ -386,7 +409,7 @@
           // any other error (already friends, rate limit...): drop; the list shows the real state
         });
       });
-    }, Promise.resolve()).then(function () { writeQueue(keep); return done; });
+    }, Promise.resolve()).then(function () { flushing = false; writeQueue(keep); return done; }, function (e) { flushing = false; throw e; });
   }
   function act(fn, body) {
     if (QUEUED[fn] && navigator.onLine === false) {
