@@ -518,7 +518,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.150',
+    version: '5.151',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -1498,7 +1498,8 @@
   }
 
   /* ================= UI ================= */
-  var css = '.zb-fab{position:fixed;inset-inline-end:14px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9998;background:#6948CC;color:#fff;border:0;border-radius:99px;min-width:48px;min-height:48px;padding:10px 14px;font-weight:800;font-size:13px;box-shadow:0 6px 20px rgba(0,0,0,.25);cursor:pointer;font-family:inherit}' +
+  var css = '.zb-fab{position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:50%;width:54px;height:54px;min-width:54px;min-height:54px;padding:0;font-weight:900;font-size:22px;box-shadow:0 8px 24px rgba(40,20,90,.35);cursor:grab;font-family:inherit;touch-action:none;transition:transform .25s ease,opacity .25s ease;display:flex;align-items:center;justify-content:center}' +
+    '.zb-fab:active{cursor:grabbing}.zb-fab.zb-mini{transform:scale(.78);opacity:.5}.zb-fab.zb-hidden{transform:translateY(90px) scale(.8);opacity:0;pointer-events:none}.zb-fab .zb-badge{position:absolute;top:-4px;inset-inline-end:-4px;margin:0}' +
     '.zb-badge{background:#F5B544;color:#172554;border-radius:99px;padding:1px 8px;margin-inline-start:6px;font-size:.8rem}' +
     '.zb-panel{position:fixed;inset:0;z-index:9999;background:rgba(10,16,32,.55);display:none}' +
     '.zb-panel.open{display:block}' +
@@ -2890,7 +2891,7 @@
 
   function buildUi() {
     var style = el('style'); style.textContent = css; document.head.append(style);
-    var fab = el('button', 'zb-fab', 'مساعد زولاي');
+    var fab = el('button', 'zb-fab', 'ز'); fab.title = 'مساعد زولاي — اسحبني لأي مكان';
     fab.type = 'button';
     fab.setAttribute('aria-label', 'فتح مساعد زولاي — Zolai assistant');
     fab.setAttribute('aria-haspopup', 'dialog');
@@ -2898,8 +2899,53 @@
     ui.fab = fab;
     ui.badge = el('span', 'zb-badge', ''); ui.badge.style.display = 'none'; ui.badge.setAttribute('aria-hidden', 'true');
     fab.append(ui.badge);
-    fab.onclick = openPanel;
+    fab.onclick = function () { if (!fab._dragged) openPanel(); fab._dragged = false; };
     document.body.append(fab);
+    // v5.151: FAB never blocks files/content — compact, draggable (position
+    // remembered), shrinks while scrolling, hides inside the reader.
+    try {
+      var savedPos = JSON.parse(localStorage.getItem('apex.zbFabPos') || 'null');
+      if (savedPos && isFinite(savedPos.x) && isFinite(savedPos.y)) {
+        fab.style.insetInlineEnd = 'auto'; fab.style.bottom = 'auto';
+        fab.style.left = Math.max(4, Math.min(innerWidth - 58, savedPos.x)) + 'px';
+        fab.style.top = Math.max(4, Math.min(innerHeight - 58, savedPos.y)) + 'px';
+      }
+    } catch (e) { /* private mode */ }
+    var drag = null;
+    fab.addEventListener('pointerdown', function (e) {
+      var r = fab.getBoundingClientRect();
+      drag = { dx: e.clientX - r.left, dy: e.clientY - r.top, moved: false };
+      try { fab.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    fab.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var x = e.clientX - drag.dx, y = e.clientY - drag.dy;
+      if (Math.abs(x - fab.getBoundingClientRect().left) + Math.abs(y - fab.getBoundingClientRect().top) > 6) drag.moved = true;
+      if (!drag.moved) return;
+      fab._dragged = true;
+      fab.style.insetInlineEnd = 'auto'; fab.style.bottom = 'auto';
+      fab.style.left = Math.max(4, Math.min(innerWidth - 58, x)) + 'px';
+      fab.style.top = Math.max(4, Math.min(innerHeight - 58, y)) + 'px';
+    });
+    fab.addEventListener('pointerup', function () {
+      if (drag && drag.moved) {
+        try { localStorage.setItem('apex.zbFabPos', JSON.stringify({ x: parseFloat(fab.style.left), y: parseFloat(fab.style.top) })); } catch (e) { /* ignore */ }
+        setTimeout(function () { fab._dragged = false; }, 50);
+      }
+      drag = null;
+    });
+    var miniTimer = null;
+    var onScrollFab = function () {
+      fab.classList.add('zb-mini');
+      clearTimeout(miniTimer);
+      miniTimer = setTimeout(function () { fab.classList.remove('zb-mini'); }, 900);
+    };
+    addEventListener('scroll', onScrollFab, { passive: true, capture: true });
+    var fabRoute = function () {
+      var reader = /^#\/library\/doc\//.test(location.hash || '');
+      fab.classList.toggle('zb-hidden', reader && !ui.panel.classList.contains('open'));
+    };
+    addEventListener('hashchange', fabRoute); fabRoute();
 
     ui.panel = el('div', 'zb-panel');
     var sheet = el('div', 'zb-sheet');
@@ -3054,7 +3100,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.150', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.151', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

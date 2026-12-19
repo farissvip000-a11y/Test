@@ -840,7 +840,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.150', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.151', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -3499,6 +3499,7 @@ const THEMES = {
   studioA: { name: 'A · Medical Cinematic Dark', bg: '0B1120', card: '16213C', primary: '7C6CF0', head: 'F8FAFC', accent: '2DD4BF', text: 'E8EDF8', muted: 'A9B7D1', titleBg: '070D1C', titleText: 'FFFFFF', sub: 'C4B5FD', soft: '232A52', line: '2B3A5C', onP: 'FFFFFF', onA: '06251F', logo: 'FFFFFF' },
   studioB: { name: 'B · Clean Clinical Light', bg: 'F5F7FB', card: 'FFFFFF', primary: '5B45C7', head: '1E2A44', accent: '0E7C66', text: '24314A', muted: '5B6B84', titleBg: '1E2A44', titleText: 'FFFFFF', sub: 'C9D4F5', soft: 'ECE9FB', line: 'DFE5F0', onP: 'FFFFFF', onA: 'FFFFFF', logo: '1E2A44' },
   studioC: { name: 'C · Anatomy Atlas Editorial', bg: 'FAF6EF', card: 'FFFFFF', primary: '8A4B2A', head: '33241A', accent: '176B5B', text: '3A2E26', muted: '6E5D50', titleBg: '33241A', titleText: 'FFF8EE', sub: 'E8D8C3', soft: 'F1E6D6', line: 'E4D6C2', onP: 'FFFFFF', onA: 'FFFFFF', logo: '33241A' },
+  studioE: { name: 'E · Fused Night Theatre', bg: '0B1120', card: '131A33', primary: '7C6CF0', head: 'FFFFFF', accent: '2DD4BF', text: 'F1F5FF', muted: 'B9C4DE', titleBg: '070D1C', titleText: 'FFFFFF', sub: 'C4B5FD', soft: '1B2447', line: '2B3A5C', onP: 'FFFFFF', onA: '06251F', logo: 'FFFFFF', fused: true },
   studioD: { name: 'D · Interactive Whiteboard', bg: 'F2F8FF', card: 'FFFFFF', primary: '2563EB', head: '12315E', accent: 'D97706', text: '1E2E45', muted: '5B6B84', titleBg: '12315E', titleText: 'FFFFFF', sub: 'BFDBFE', soft: 'E1EDFF', line: 'D3E2F5', onP: 'FFFFFF', onA: 'FFFFFF', logo: '12315E' }
 };
 
@@ -3733,7 +3734,7 @@ function logoPic(c, rid) {
   const h = 0.5, w = h * LOGO_RATIO; const id = c.nextId();
   return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="APEX logo" descr="APEX"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"><a:alphaModFix amt="60000"/></a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${E(0.32)}" y="${E(6.88)}"/><a:ext cx="${E(w)}" cy="${E(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
 }
-const card = (c, o) => sp(c, { geom: 'roundRect', adj: 6000, fillColor: c.th.card, line: c.th.line, ins: [0.3, 0.2, 0.3, 0.2], ...o });
+const card = (c, o) => sp(c, { geom: 'roundRect', adj: 6000, fillColor: c.th.card, alpha: c.th.fused ? 38000 : null, line: c.th.fused ? null : c.th.line, ins: [0.3, 0.2, 0.3, 0.2], ...o }); // fused E: translucent scrim card, scene shows through, no white cards
 
 function slideTitle(c, s, idx, deckTitle) {
   const th = c.th; let x = '';
@@ -3999,12 +4000,26 @@ async function buildPptx(slides, opts = {}) {
   zip.file('ppt/slideLayouts/_rels/slideLayout1.xml.rels', rels([['rId1', 'slideMaster', '../slideMasters/slideMaster1.xml']]));
   zip.file('ppt/notesMasters/notesMaster1.xml', notesMasterXml());
   zip.file('ppt/notesMasters/_rels/notesMaster1.xml.rels', rels([['rId1', 'theme', '../theme/theme2.xml']]));
+  // Template E fused scenes: deterministic local SVG -> full-bleed PNG per slide.
+  const fusedBgs = [];
+  if (templateMode === 'E' && studio && studio.fusedSceneSvg && typeof document !== 'undefined') {
+    for (let i = 0; i < slides.length; i++) {
+      try {
+        const svg = studio.fusedSceneSvg((slides[i] && slides[i].title) || deckTitle, i);
+        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 900;
+        cv.getContext('2d').drawImage(img, 0, 0, 1600, 900); URL.revokeObjectURL(url);
+        fusedBgs[i] = await new Promise((res) => cv.toBlob(async (b) => res(b ? await b.arrayBuffer() : null), 'image/png'));
+      } catch (e) { fusedBgs[i] = null; }
+    }
+  }
   slides.forEach((s, i) => {
     const strs = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strs) : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const srtl = isBi(s) ? false : (opts.rtl != null ? rtl : (opts.perSlide ? detectRtl(strs(s)) : rtl)); // bilingual decks: each slide gets its own direction
     const c = { rtl: srtl, th, id: 2, imgRids: [], nextId() { return ++this.id; } };
     const build = BUILD[s.layout] || BUILD.bullets; const idx = i + 1; const title = s.layout === 'title';
-    const bg = title ? th.titleBg : th.bg; const logoKey = title ? 'FFFFFF' : (th.logo || 'FFFFFF'); c.imgRids = (s.images || []).map((_, k) => 'rId' + (4 + k)); (s.images || []).forEach((im, k) => zip.file(`ppt/media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`, im.data, { compression: 'STORE' })); const shapes = build(c, s, idx, deckTitle) + (opts.logo === false ? '' : logoPic(c, 'rId3')); zip.file(`ppt/media/apex-logo-${logoKey}.png`, LOGO_PNG[logoKey] || LOGO_PNG.FFFFFF, { base64: true });
+    const bg = title ? th.titleBg : th.bg; const logoKey = title ? 'FFFFFF' : (th.logo || 'FFFFFF'); c.imgRids = (s.images || []).map((_, k) => 'rId' + (4 + k)); (s.images || []).forEach((im, k) => zip.file(`ppt/media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`, im.data, { compression: 'STORE' })); const fusedRid = fusedBgs[i] ? 'rId' + (4 + (s.images || []).length) : null; if (fusedBgs[i]) zip.file(`ppt/media/fused-${idx}.png`, fusedBgs[i], { compression: 'STORE' }); const shapes = (fusedRid ? picXml(c, fusedRid, 0, 0, 13.333, 7.5, 'Fused night theatre scene') : '') + build(c, s, idx, deckTitle) + (opts.logo === false ? '' : logoPic(c, 'rId3')); zip.file(`ppt/media/apex-logo-${logoKey}.png`, LOGO_PNG[logoKey] || LOGO_PNG.FFFFFF, { base64: true });
     let slideXml = `${HDR}<p:sld ${NS}><p:cSld><p:bg><p:bgPr>${fill(bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grp}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
     if (studio && opts.animate !== false) {
       const contentIds = [...shapes.matchAll(/<p:cNvPr id="(\d+)" name="([^"]*)"/g)]
@@ -4013,7 +4028,7 @@ async function buildPptx(slides, opts = {}) {
       slideXml = studio.injectSlideAnimation(slideXml, { transition: s.transition || templateMode, shapeIds: contentIds });
     }
     zip.file(`ppt/slides/slide${idx}.xml`, slideXml);
-    zip.file(`ppt/slides/_rels/slide${idx}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', `../notesSlides/notesSlide${idx}.xml`], ['rId3', 'image', `../media/apex-logo-${logoKey}.png`], ...(s.images || []).map((im, k) => ['rId' + (4 + k), 'image', `../media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`])]));
+    zip.file(`ppt/slides/_rels/slide${idx}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', `../notesSlides/notesSlide${idx}.xml`], ['rId3', 'image', `../media/apex-logo-${logoKey}.png`], ...(s.images || []).map((im, k) => ['rId' + (4 + k), 'image', `../media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`]), ...(fusedBgs[i] ? [['rId' + (4 + (s.images || []).length), 'image', `../media/fused-${idx}.png`]] : [])]));
     zip.file(`ppt/notesSlides/notesSlide${idx}.xml`, notesXml([s.notes || '', s.warning || '', s.citations && s.citations.length ? `الإحالات: ${s.citations.map((c) => c.label || c.title || c.sourceId).join('؛ ')}` : (s.pg && s.pg.length ? `المصدر: صفحة/شريحة ${s.pg.join('، ')}` : (s.citationStatus === 'no-source-refs' || s.citationStatus === 'warning-no-valid-citation' ? 'بلا إحالة مصدرية صالحة — شرح عام يحتاج مراجعة' : '')), s.links && (s.links.flashcards.length || s.links.exam.length || s.links.anatomy.length) ? `روابط الدراسة: ${[...s.links.flashcards.map((x) => 'بطاقة: ' + (x.label || x.id)), ...s.links.exam.map((x) => 'امتحان: ' + (x.label || x.id)), ...s.links.anatomy.map((x) => 'تشريح: ' + (x.label || x.id))].join('؛ ')}` : '', 'زولاي وجّه وتحقّق آليًا · بلا مراجعة طبية بشرية'].filter(Boolean).join('\n'), srtl));
     zip.file(`ppt/notesSlides/_rels/notesSlide${idx}.xml.rels`, rels([['rId1', 'notesMaster', '../notesMasters/notesMaster1.xml'], ['rId2', 'slide', `../slides/slide${idx}.xml`]]));
   });
@@ -4323,7 +4338,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     h('option', { value: 'B', selected: true }, L('B · سريري فاتح نظيف (افتراضي)', 'B · Clean Clinical Light (default)')),
     h('option', { value: 'A' }, L('A · سينمائي طبي داكن', 'A · Medical Cinematic Dark')),
     h('option', { value: 'C' }, L('C · أطلس تشريح تحريري', 'C · Anatomy Atlas Editorial')),
-    h('option', { value: 'D' }, L('D · سبورة تفاعلية', 'D · Interactive Whiteboard')));
+    h('option', { value: 'D' }, L('D · سبورة تفاعلية', 'D · Interactive Whiteboard')),
+    h('option', { value: 'E' }, L('E · مسرح ليلي مدموج (صورة ونص سوا)', 'E · Fused Night Theatre (image + text fused)')));
   const themeSel = h('select', null, [h('option', { value: 'auto' }, L('تلقائي (حسب القالب/تعليماتك)', 'Auto (template/instructions)'))].concat(Object.entries(pw.SLIDE_THEMES).filter(([k]) => !k.startsWith('studio')).map(([k, v]) => h('option', { value: k }, v.name))));
   const curTheme = () => pw.deriveTheme(themeSel.value === 'auto' ? 'indigo' : themeSel.value, styleObj);
   const anatomyCb = h('input', { type: 'checkbox', checked: false, 'aria-label': L('إضافة شريحة تشريح BodyParts3D', 'Add a BodyParts3D anatomy slide') });
@@ -4331,7 +4347,12 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const anatomySubject = h('select', { 'aria-label': L('موضوع التشريح BodyParts3D', 'BodyParts3D anatomy subject') },
     (window.ApexStudio ? window.ApexStudio.anatomyCatalog() : [{ id: 'rotator-cuff', labelAr: 'الكفة المدورة', labelEn: 'Rotator cuff' }])
       .map((x) => h('option', { value: x.id }, L(x.labelAr, x.labelEn) + ' · BodyParts3D')));
-  const anatomyBox = h('div', { class: 'field' }, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, anatomyCb, h('span', { class: 'small', dir: 'auto' }, L('أضف شريحة تشريح حقيقية من BodyParts3D (1600px، تُحمَّل عند إنشاء الملف فقط وتُحفظ للأوفلاين بعد أول جلب؛ ليست رسمًا بدائيًا ولا صورة AI)', 'Add a real BodyParts3D anatomy slide (1600px, loaded only when building the file and cached for offline reuse; no primitive or AI anatomy)'))), h('div', { class: 'grid cols-2' }, anatomySubject, anatomyView));
+  const snap3dCb = h('input', { type: 'checkbox', checked: false, 'aria-label': L('استخدم لقطتي من نموذج 3D', 'Use my 3D model snapshot') });
+  const snap3dBtn = h('button', { class: 'btn secondary', type: 'button', onclick: () => {
+    if (window.__apexLast3dSnapshot) { snap3dCb.checked = true; toast(L('ستُدرج لقطتك من 3D في الشرائح', 'Your 3D snapshot will be inserted into the slides'), 'ok'); }
+    else toast(L('ما في لقطة بعد: افتح عارض التشريح واضغط «التقط صورة من النموذج» أولًا، أو فعّل شريحة التشريح الجاهزة', 'No snapshot yet: open the anatomy viewer and capture the model first, or enable the prepared anatomy slide'), 'err');
+  } }, L('📸 صورة من 3D', '📸 Image from 3D'));
+  const anatomyBox = h('div', { class: 'field' }, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, anatomyCb, h('span', { class: 'small', dir: 'auto' }, L('أضف شريحة تشريح حقيقية من BodyParts3D (1600px، تُحمَّل عند إنشاء الملف فقط وتُحفظ للأوفلاين بعد أول جلب؛ ليست رسمًا بدائيًا ولا صورة AI)', 'Add a real BodyParts3D anatomy slide (1600px, loaded only when building the file and cached for offline reuse; no primitive or AI anatomy)'))), h('div', { class: 'grid cols-2' }, anatomySubject, anatomyView), h('div', { class: 'row gap-s', style: { alignItems: 'center', margin: '6px 0' } }, snap3dBtn, h('label', { class: 'row gap-s', style: { alignItems: 'center', gap: '6px' } }, snap3dCb, h('span', { class: 'small' }, L('استخدم لقطتي من النموذج', 'Use my model snapshot')))));
   const instr = h('textarea', { rows: 3, placeholder: L('مثال: انقل كل النص بدون أي اختصار أو حذف / ركّز على الجداول / اللون كحلي والخط Cairo', 'e.g. carry over all the text with no shortening or omission / focus on the tables / navy colour, Cairo font'), style: { direction: 'auto' } });
   instr.addEventListener('input', () => { if (!verbTouched && ai.isVerbatimRequest(instr.value)) verbCb.checked = true; }); verbCb.addEventListener('change', () => { verbTouched = true; });
   const out = h('div', { class: 'mt' }); const status = h('div', { class: 'small muted mt-s', dir: 'auto', style: { whiteSpace: 'pre-wrap' } });
@@ -4407,7 +4428,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     const picked = () => boxes.filter((x) => x.cb.checked).map((x) => x.s);
     const makeFile = async () => {
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
-      const blob = await pw.buildPptx(pick, { templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
+      const blob = await pw.buildPptx(pick, { templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
       const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'slides';
       return new File([blob], base + '.pptx', { type: blob.type });
     };
@@ -4873,7 +4894,7 @@ async function render(root) {
   };
   async function openExportFlow() {
     if (!window.ApexStudio?.buildOpenExport) { toast(getLang() === 'ar' ? 'محرك التصدير المفتوح غير جاهز.' : 'Open export engine is not ready.', 'err'); return; }
-    const pkg = window.ApexStudio.buildOpenExport({ stores: await openStores(), appVersion: '5.150' });
+    const pkg = window.ApexStudio.buildOpenExport({ stores: await openStores(), appVersion: '5.151' });
     if (!pkg.valid) { toast(pkg.errors.map((e) => e.message).join(' · '), 'err'); return; }
     modal({ title: getLang() === 'ar' ? 'معاينة التصدير المفتوح' : 'Open export preview',
       body: h('div', null,
@@ -14098,7 +14119,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.150'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.151'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -14233,35 +14254,35 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.150'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.151'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;
 function loadVideotr() {
   if (_vtLoad) return _vtLoad;
   // External file is the maintained v5.150 module; the embedded copy is only an offline fallback.
-  _vtLoad = new Promise((res) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.150'; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); });
+  _vtLoad = new Promise((res) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.151'; s.onload = () => res(); s.onerror = () => res(); document.head.appendChild(s); });
   return _vtLoad;
 }
 let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.150'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.151'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.150'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.151'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.150'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.151'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -15952,7 +15973,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.150';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.151';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18561,10 +18582,42 @@ async function render(root) {
     const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + quality; dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
     layerBar.hidden = true;
     SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const on = !layerOn[sy.k]; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.disabled = true; try { await setLayer(sy.k, on); } finally { e.currentTarget.disabled = false; } } }, L(sy.n[0], sy.n[1])); layerBar.append(b); });
-    wrap.append(h('div', { class: 'an-bar' }, search, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    // v5.151: capture a high-res PNG from the live 3D model (current angle/
+    // highlight; name burned in only if a part was tapped — tap-to-name rule).
+    const snapshot3d = async () => {
+      dirty = true; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+      const W = 1600, H = Math.max(600, Math.round(1600 * (cv.height || 900) / Math.max(1, cv.width || 1200)));
+      const out = document.createElement('canvas'); out.width = W; out.height = H + 64;
+      const g = out.getContext('2d'); g.fillStyle = '#0B1120'; g.fillRect(0, 0, W, H + 64);
+      g.drawImage(cv, 0, 0, W, H);
+      if (labelsOn && labCv.width) { try { g.drawImage(labCv, 0, 0, W, H); } catch (e) { /* labels optional */ } }
+      g.fillStyle = '#F1F5FF'; g.font = '600 30px sans-serif'; g.textAlign = 'left';
+      const selName = sel >= 0 && parts[sel] ? (getLang() === 'ar' ? parts[sel].ar + ' · ' + parts[sel].en : parts[sel].en) : curSection;
+      g.fillText(selName || 'BodyParts3D', 28, H + 42);
+      g.font = '24px sans-serif'; g.fillStyle = '#B9C4DE'; g.textAlign = 'right';
+      g.fillText('BodyParts3D © DBCLS · CC BY 4.0', W - 28, H + 42);
+      const blob = await new Promise((res) => out.toBlob(res, 'image/png'));
+      if (!blob) throw new Error('snapshot failed');
+      const data = await blob.arrayBuffer();
+      const img = { kind: 'anatomy', provider: 'BodyParts3D', attribution: 'BodyParts3D © DBCLS · CC BY 4.0', data, mime: 'image/png', width: W, height: H + 64, w: W, h: H + 64, cropPct: 100, alt: 'BodyParts3D 3D snapshot: ' + (selName || curSection) };
+      window.__apexLast3dSnapshot = img;
+      return { blob, img };
+    };
+    const snapBtn = h('button', { class: 'an-chip', type: 'button', title: L('التقط صورة PNG عالية الدقة من النموذج الحالي واحفظها في المكتبة', 'Capture a high-res PNG from the current model and save it to the library'), onclick: async (e) => {
+      e.currentTarget.disabled = true;
+      try {
+        const { blob } = await snapshot3d();
+        const name = 'BodyParts3D-' + (curSection || 'anatomy').replace(/[^\w\u0600-\u06FF-]+/g, '-') + '-' + Date.now() + '.png';
+        const repo = __r('js/services/repo.js');
+        await repo.addDocumentFromFile(new File([blob], name, { type: 'image/png' }), { subjectId: null, folderId: null });
+        toast(L('حُفظت لقطة 3D في المكتبة، وجاهزة للإدراج في الشرائح', '3D snapshot saved to library, ready to insert into slides'), 'ok');
+      } catch (err) { toast(L('تعذّرت اللقطة: ', 'Snapshot failed: ') + err.message, 'err'); }
+      finally { e.currentTarget.disabled = false; }
+    } }, L('📸 التقط صورة من النموذج', '📸 Capture model image'));
+    wrap.append(h('div', { class: 'an-bar' }, search, snapBtn, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     // ----- GL -----
-    const gl = cv.getContext('webgl2', { antialias: true }) || cv.getContext('webgl', { antialias: true }) || cv.getContext('experimental-webgl');
+    const gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('experimental-webgl');
     if (!gl) { wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, L('جهازك لا يدعم WebGL المطلوب للعارض.', 'This device does not support WebGL.'))); return; }
     const u32 = gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint');
     const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.linkProgram(p); return p; };
@@ -18787,7 +18840,7 @@ async function render(root) {
       }
       card.append(h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: () => startQuiz() }, L('التالي', 'Next')), h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء', 'End')))); dirty = true; }
     window.__anatomy = { get parts() { return parts; }, choose, cam, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, get quiz() { return quiz; }, frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
-      stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
+      snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose,
       projectPart: (i) => project(parts[i].center), searchLocal: (qq) => { const f = normAr(qq); const t0 = performance.now(); const hits = parts.filter((p) => p.searchKey.includes(f)); return { hits: hits.length, ms: performance.now() - t0 }; } };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
@@ -20219,7 +20272,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.150'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.151'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -23874,9 +23927,9 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.150" defer></script>
-<script src="apex-decisive.js?v=5.150" defer></script>
-<script src="apex-zolai-transport.js?v=5.150" defer></script>
-<script src="apex-bridge.js?v=5.150" defer></script>
+<script src="apex-studio.js?v=5.151" defer></script>
+<script src="apex-decisive.js?v=5.151" defer></script>
+<script src="apex-zolai-transport.js?v=5.151" defer></script>
+<script src="apex-bridge.js?v=5.151" defer></script>
 </body>
 </html>

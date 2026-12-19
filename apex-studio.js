@@ -1285,7 +1285,11 @@
     A: { id: 'A', labelEn: 'Medical Cinematic Dark', labelAr: 'سينمائي طبي داكن', layout: 'bullets', transition: 'fade', maxBullets: 5, animation: 'sequential-fade', theme: 'studioA' },
     B: { id: 'B', labelEn: 'Clean Clinical Light', labelAr: 'سريري فاتح نظيف', layout: 'bullets', transition: 'push', maxBullets: 3, animation: 'sequential-fade', theme: 'studioB', isDefault: true },
     C: { id: 'C', labelEn: 'Anatomy Atlas Editorial', labelAr: 'أطلس تشريح تحريري', layout: 'bullets', transition: 'wipe', maxBullets: 4, animation: 'sequential-fade', theme: 'studioC' },
-    D: { id: 'D', labelEn: 'Interactive Whiteboard', labelAr: 'سبورة تفاعلية', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' }
+    D: { id: 'D', labelEn: 'Interactive Whiteboard', labelAr: 'سبورة تفاعلية', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' },
+    // E: fused night theatre (NotebookLM-grade skill): one full-bleed scene
+    // per slide, shaded text zone composed into the scene, deterministic
+    // Arabic text over it, no white cards, one idea per slide.
+    E: { id: 'E', labelEn: 'Fused Night Theatre', labelAr: 'مسرح ليلي مدموج', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true }
   };
   var DEFAULT_TEMPLATE_MODE = 'B';
 
@@ -1355,11 +1359,11 @@
    * they are deliberately absent from the service-worker critical shell. */
   var ANATOMY_ATTRIBUTION = 'BodyParts3D © DBCLS · CC BY 4.0';
   var ANATOMY_ASSETS = {};
-  ['A', 'B', 'C', 'D'].forEach(function (mode) {
+  ['A', 'B', 'C', 'D', 'E'].forEach(function (mode) { const fileMode = mode === 'E' ? 'A' : mode;
     ANATOMY_ASSETS['rotator-cuff-' + mode + '-hero'] = {
       id: 'rotator-cuff-' + mode + '-hero', kind: 'anatomy', provider: 'BodyParts3D',
       attribution: ANATOMY_ATTRIBUTION, templateMode: mode, view: 'hero',
-      path: 'anatomy/ppt-assets/' + mode + '-hero-bodyparts3d.png',
+      path: 'anatomy/ppt-assets/' + fileMode + '-hero-bodyparts3d.png',
       width: 1600, height: 1400, cropPct: 100, mime: 'image/png',
       structureIds: ['FJ1506', 'FJ1500', 'FJ1508'],
       alt: 'BodyParts3D rotator cuff, posterior-lateral view: supraspinatus, infraspinatus and teres minor highlighted with faded deltoid context'
@@ -1367,7 +1371,7 @@
     ANATOMY_ASSETS['rotator-cuff-' + mode + '-diagram'] = {
       id: 'rotator-cuff-' + mode + '-diagram', kind: 'anatomy', provider: 'BodyParts3D',
       attribution: ANATOMY_ATTRIBUTION, templateMode: mode, view: 'diagram',
-      path: 'anatomy/ppt-assets/' + mode + '-diagram-bodyparts3d.png',
+      path: 'anatomy/ppt-assets/' + fileMode + '-diagram-bodyparts3d.png',
       width: 1600, height: 1160, cropPct: 100, mime: 'image/png',
       structureIds: ['FJ1504', 'FJ1506'],
       alt: 'BodyParts3D rotator cuff, anterior-lateral view: subscapularis highlighted with faded deltoid context'
@@ -1460,6 +1464,38 @@
     };
   }
 
+
+  /* Fused night-theatre scene (template E): deterministic local SVG —
+   * gradients, light waves, glow orbs and a shaded text zone composed into
+   * the scene itself. No external image service, no keys, works offline.
+   * The PPTX writer rasterises it to a full-bleed PNG background; Arabic
+   * text stays deterministic native PPTX text over the shaded zone. */
+  function fusedSceneSvg(seedText, index) {
+    var seed = 2166136261;
+    var str = String(seedText || '') + '#' + (index || 0);
+    for (var i = 0; i < str.length; i++) { seed ^= str.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+    var rnd = function () { seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed ^= seed >>> 13; return ((seed >>> 0) % 10000) / 10000; };
+    var hues = [[124, 108, 240], [45, 212, 191], [244, 114, 182], [56, 189, 248]];
+    var accent = hues[Math.floor(rnd() * hues.length)];
+    var orbs = '', waves = '', stars = '';
+    for (var o = 0; o < 5; o++) {
+      var cx = 120 + rnd() * 560, cy = 80 + rnd() * 740, r = 90 + rnd() * 260;
+      orbs += '<circle cx="' + cx.toFixed(0) + '" cy="' + cy.toFixed(0) + '" r="' + r.toFixed(0) + '" fill="url(#glow)"/>';
+    }
+    for (var w = 0; w < 4; w++) {
+      var y = 560 + w * 90 + rnd() * 40, amp = 40 + rnd() * 70;
+      waves += '<path d="M-40 ' + y.toFixed(0) + ' C 320 ' + (y - amp).toFixed(0) + ', 640 ' + (y + amp).toFixed(0) + ', 980 ' + (y - amp * 0.6).toFixed(0) + ' S 1520 ' + (y + amp * 0.5).toFixed(0) + ', 1660 ' + y.toFixed(0) + '" fill="none" stroke="rgb(' + accent.join(',') + ')" stroke-opacity="' + (0.34 - w * 0.07).toFixed(2) + '" stroke-width="' + (3 - w * 0.5) + '"/>';
+    }
+    for (var st = 0; st < 70; st++) {
+      stars += '<circle cx="' + (rnd() * 1600).toFixed(0) + '" cy="' + (rnd() * 900).toFixed(0) + '" r="' + (0.8 + rnd() * 1.8).toFixed(1) + '" fill="#FFFFFF" fill-opacity="' + (0.15 + rnd() * 0.5).toFixed(2) + '"/>';
+    }
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">'
+      + '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070D1C"/><stop offset="0.55" stop-color="#0B1120"/><stop offset="1" stop-color="#131A33"/></linearGradient>'
+      + '<radialGradient id="glow"><stop offset="0" stop-color="rgb(' + accent.join(',') + ')" stop-opacity="0.5"/><stop offset="1" stop-color="rgb(' + accent.join(',') + ')" stop-opacity="0"/></radialGradient>'
+      + '<linearGradient id="scrim" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#05080F" stop-opacity="0.88"/><stop offset="0.55" stop-color="#05080F" stop-opacity="0.62"/><stop offset="1" stop-color="#05080F" stop-opacity="0"/></linearGradient></defs>'
+      + '<rect width="1600" height="900" fill="url(#bg)"/>' + orbs + stars + waves
+      + '<rect width="1600" height="900" fill="url(#scrim)"/></svg>';
+  }
 
   /* ---------------- deck normalisation ---------------- */
 
@@ -1988,6 +2024,7 @@
     TEMPLATE_MODES: TEMPLATE_MODES,
     DEFAULT_TEMPLATE_MODE: DEFAULT_TEMPLATE_MODE,
     normalizeTemplateMode: normalizeTemplateMode,
+    fusedSceneSvg: fusedSceneSvg,
     normalizeDeck: normalizeDeck,
     validateDeck: validateDeck,
     validateAnatomyImage: validateAnatomyImage,

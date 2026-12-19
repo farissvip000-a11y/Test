@@ -154,8 +154,8 @@ test('linkProposal: awaiting-approval, never auto-executed, validated', () => {
 
 /* ---------- template modes ---------- */
 
-test('TEMPLATE_MODES A/B/C/D with B default', () => {
-  assert.deepEqual(Object.keys(S.TEMPLATE_MODES), ['A', 'B', 'C', 'D']);
+test('TEMPLATE_MODES A/B/C/D/E with B default', () => {
+  assert.deepEqual(Object.keys(S.TEMPLATE_MODES), ['A', 'B', 'C', 'D', 'E']);
   assert.equal(S.DEFAULT_TEMPLATE_MODE, 'B');
   assert.equal(S.TEMPLATE_MODES.B.isDefault, true);
   assert.equal(S.normalizeTemplateMode('c'), 'C');
