@@ -19116,6 +19116,12 @@ async function render(root) {
         : p.review === 'composed_standard' ? h('span', { class: 'an-badge std', title: L('مركّب بقواعد التسمية التشريحية العربية القياسية، بانتظار مراجعة بشرية', 'Composed by standard Arabic anatomical naming rules; pending human review') }, L('مصطلح قياسي مركّب', 'Standard composed term'))
         : p.review === 'machine_suggested' ? h('span', { class: 'an-badge warn', title: L('لم يُراجع طبيًا بعد', 'Not yet medically reviewed') }, L('مقترح آلي — لم يُراجع طبيًا', 'Machine-suggested — not medically reviewed')) : null;
       card.append(h('b', null, dispName(p)), h('div', { class: 'en' }, p.en + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '')), h('div', { class: 'small muted' }, (p.type || (CATS[curSys] ? L(CATS[curSys][0], CATS[curSys][1]) : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
+      // v5.157 tap card: name + ar/en positional explanation, only here after
+      // tap/selection (labels stay off by default; nothing shown pre-tap).
+      const touch = window.ApexDecisive && window.ApexDecisive.anatomyTouchCard ? window.ApexDecisive.anatomyTouchCard(p) : null;
+      if (touch && touch.valid) card.append(h('div', { class: 'small', dir: 'auto' }, touch.explainAr),
+        h('div', { class: 'small muted', dir: 'ltr' }, touch.explainEn),
+        h('div', { class: 'small muted' }, L(touch.noteAr, touch.noteEn) + ' ' + touch.attribution));
       if (p.chain && p.chain.length) { const crumb = h('div', { class: 'small' }, L('جزء من: ', 'Part of: '));
         const provLbl = (pr) => pr === 'official_partof' ? L('رسمي', 'official') : pr === 'derived_transitive' ? L('مشتق', 'derived') : L('تصفحي', 'browsing');
         const provTitle = (pr) => pr === 'official_partof' ? L('علاقة «جزء من» رسمية من BodyParts3D', 'Official BodyParts3D part-of relation') : pr === 'derived_transitive' ? L('مشتقة بالعبور من علاقات رسمية موثقة', 'Derived transitively from documented official relations') : L('تجميع تصفحي لتنظيم العرض، ليس علاقة رسمية', 'Browsing grouping for display, not an official relation');
@@ -24253,7 +24259,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 
 </script>
 <script src="apex-studio.js?v=5.156" defer></script>
-<script src="apex-decisive.js?v=5.154" defer></script>
+<script src="apex-decisive.js?v=5.157" defer></script>
 <script src="apex-zolai-transport.js?v=5.154" defer></script>
 <script src="apex-bridge.js?v=5.154" defer></script>
 </body>

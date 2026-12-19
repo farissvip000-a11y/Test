@@ -1,11 +1,15 @@
-/* APEX 27 v5.149 — decisive deepening of existing units.
+/* APEX 27 v5.157 — decisive deepening of existing units.
+ * v5.157: one-button today session (due FSRS + exam-weakness retest,
+ * offline), one-tap error notebook (cause + confidence grade, error->
+ * referenced FSRS card), BodyParts3D tap card (name + ar/en explanation
+ * only after tap).
  * No new navigation surface: panels mount inside Today/Plan, Knowledge Map,
  * Search/Studio, Anatomy, Exams, and Backup/Settings. Local-only, cited,
  * approval-aware; generated/extracted medical content is never auto-approved.
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.149';
+  var VERSION = '5.157';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -23,15 +27,22 @@
     var minutes = [15, 30, 60].indexOf(Number(input.minutes)) >= 0 ? Number(input.minutes) : 30;
     var now = Number(input.now) || Date.now();
     var cards = arr(input.cards).filter(isObj);
-    var due = cards.filter(function (c) { return !c.suspended && c.state !== 'new' && Number(c.due || 0) <= now; })
+    var buried = function (c) { return c.buriedUntil && Number(c.buriedUntil) > now; };
+    var due = cards.filter(function (c) { return !c.suspended && !buried(c) && c.state !== 'new' && Number(c.due || 0) <= now; })
       .sort(function (a, b) { return Number(a.due || 0) - Number(b.due || 0); });
-    var fresh = cards.filter(function (c) { return !c.suspended && c.state === 'new'; });
+    var fresh = cards.filter(function (c) { return !c.suspended && !buried(c) && c.state === 'new'; });
+    var examWeak = arr(input.examWeak).filter(isObj);
     var weak = arr(input.weakTopics).filter(function (t) { return t && t.learningLoop && t.learningLoop.retest; });
     var budget = { due: Math.round(minutes * 0.55), retest: Math.round(minutes * 0.3), fresh: 0 };
     budget.fresh = Math.max(0, minutes - budget.due - budget.retest);
     var items = [];
     due.slice(0, Math.max(1, Math.floor(budget.due / 1.5))).forEach(function (c) {
       items.push({ id: 'due:' + c.id, kind: 'fsrs-due', refId: c.id, title: plain(c.fields && c.fields.front) || c.id, minutes: 1.5, citation: citationOf(c), route: 'flashcards/review/all' });
+    });
+    examWeak.slice(0, Math.max(1, Math.floor(budget.retest / 3))).forEach(function (w) {
+      items.push({ id: 'exam-retest:' + w.qid, kind: 'exam-retest', refId: w.qid, title: 'إعادة اختبار: ' + plain(w.title || (w.question && w.question.text) || w.qid),
+        minutes: 3, route: 'exams', offline: true, misses: Number(w.misses || 1), provenWeak: !!w.provenWeak,
+        question: w.question || null, citation: citationOf(w.question || w) });
     });
     weak.slice(0, Math.max(1, Math.floor(budget.retest / 5))).forEach(function (t) {
       items.push({ id: 'retest:' + t.learningLoop.learningId, kind: 'weakness-retest', refId: t.id, learningId: t.learningLoop.learningId,
@@ -43,10 +54,13 @@
     });
     var done = isObj(input.progress) && isObj(input.progress.done) ? input.progress.done : {};
     items.forEach(function (x) { x.done = !!done[x.id]; });
+    var counts = { due: 0, examRetest: 0, weaknessRetest: 0, fresh: 0 };
+    items.forEach(function (x) { if (x.kind === 'fsrs-due') counts.due++; else if (x.kind === 'exam-retest') counts.examRetest++;
+      else if (x.kind === 'weakness-retest') counts.weaknessRetest++; else if (x.kind === 'new') counts.fresh++; });
     return { id: 'today-' + new Date(now).toISOString().slice(0, 10) + '-' + minutes, minutes: minutes, budget: budget,
-      items: items, completed: items.filter(function (x) { return x.done; }).length,
-      total: items.length, safeFinish: true, localOnly: true,
-      emptyReason: items.length ? '' : 'لا بطاقات مستحقة أو جديدة ولا ضعف مثبت بعد؛ أضف مصدرًا أو بطاقات من المكتبة.' };
+      items: items, counts: counts, completed: items.filter(function (x) { return x.done; }).length,
+      total: items.length, safeFinish: true, localOnly: true, offline: true, oneButton: true,
+      emptyReason: items.length ? '' : 'لا بطاقات مستحقة ولا أخطاء امتحانات لإعادة اختبارها بعد؛ أضف مصدرًا أو بطاقات من المكتبة.' };
   }
   function completeSessionItem(session, itemId, progress) {
     var next = isObj(progress) ? JSON.parse(JSON.stringify(progress)) : {};
@@ -54,16 +68,138 @@
     next.sessionId = session && session.id; return next;
   }
 
+  /* Exam weakness from local attempts only (offline): answered-wrong
+   * questions ranked by misses; provenWeak needs >=2 misses, a single
+   * miss is labelled honestly as one miss, never as proven weakness. */
+  function examWeakness(attempts, questions, opts) {
+    opts = isObj(opts) ? opts : {};
+    var qById = {}; arr(questions).filter(isObj).forEach(function (q) { qById[q.id] = q; });
+    var byQ = {};
+    arr(attempts).filter(isObj).slice().sort(function (a, b) { return Number(a.ts || 0) - Number(b.ts || 0); })
+      .forEach(function (at) {
+        var snap = {}; arr(at.snapshot).filter(isObj).forEach(function (q) { snap[q.id] = q; });
+        arr(at.detail).filter(isObj).forEach(function (d) {
+          if (d.correct !== false || d.answer == null || d.answer === '') return;
+          var qid = trim(d.qid); if (!qid) return;
+          var row = byQ[qid] || (byQ[qid] = { qid: qid, misses: 0, lastTs: 0, examTitle: '', subjectId: at.subjectId || null, snapshotQ: null });
+          row.misses++; row.lastTs = Math.max(row.lastTs, Number(at.ts || 0));
+          row.examTitle = trim(at.title) || row.examTitle;
+          if (snap[qid]) row.snapshotQ = snap[qid];
+        });
+      });
+    var items = Object.keys(byQ).map(function (qid) {
+      var r = byQ[qid], q = qById[qid] || r.snapshotQ;
+      if (!q || !trim(q.text)) return null;
+      return { id: 'exam:' + qid, qid: qid, misses: r.misses, provenWeak: r.misses >= 2, lastTs: r.lastTs,
+        examTitle: r.examTitle, title: trim(q.text).slice(0, 240),
+        question: { id: q.id, text: q.text, type: q.type || 'mcq', options: arr(q.options), correct: q.correct,
+          answers: arr(q.answers), explanation: trim(q.explanation), citation: citationOf(q),
+          docId: q.docId || q.sourceDocId || null, page: q.page == null ? null : q.page,
+          subjectId: q.subjectId || r.subjectId || null } };
+    }).filter(Boolean).sort(function (a, b) {
+      return (b.provenWeak - a.provenWeak) || b.misses - a.misses || b.lastTs - a.lastTs;
+    });
+    if (opts.limit) items = items.slice(0, Math.max(0, Number(opts.limit) || 0));
+    return { items: items, total: items.length, provenCount: items.filter(function (x) { return x.provenWeak; }).length,
+      offline: true, localOnly: true };
+  }
+  function todaySessionPlan(data, state, opts) {
+    data = isObj(data) ? data : {}; state = isObj(state) ? state : {}; opts = isObj(opts) ? opts : {};
+    var weak = examWeakness(data.attempts, data.questions);
+    return buildTodaySession({ minutes: opts.minutes, now: opts.now, cards: data.cards,
+      examWeak: weak.items, weakTopics: opts.weakTopics || [], progress: state.todayProgress });
+  }
+
   /* 2) Error notebook inside Exams/Analytics: cause + confidence calibration. */
-  var ERROR_CAUSES = ['knowledge-gap', 'misread', 'recall-slip', 'reasoning', 'time', 'source-unclear'];
+  /* One-tap causes (v5.157): معرفة / فهم / تسرع / تفسير. Legacy codes from
+   * earlier cycles map onto them so old notebook entries stay readable. */
+  var ERROR_CAUSES = ['knowledge', 'understanding', 'rush', 'interpretation'];
+  var ERROR_CAUSE_AR = { knowledge: 'معرفة', understanding: 'فهم', rush: 'تسرع', interpretation: 'تفسير' };
+  var LEGACY_CAUSES = { 'knowledge-gap': 'knowledge', reasoning: 'understanding', time: 'rush',
+    'recall-slip': 'rush', misread: 'interpretation', 'source-unclear': 'interpretation' };
+  function normalizeCause(c) {
+    c = trim(c);
+    if (ERROR_CAUSES.indexOf(c) >= 0) return c;
+    if (LEGACY_CAUSES[c]) return LEGACY_CAUSES[c];
+    for (var k in ERROR_CAUSE_AR) if (ERROR_CAUSE_AR[k] === c) return k;
+    return 'knowledge';
+  }
+  var CONFIDENCE_GRADES = { low: { ar: 'منخفضة', value: 30 }, mid: { ar: 'متوسطة', value: 60 }, high: { ar: 'عالية', value: 90 } };
+  function normalizeConfidence(input) {
+    input = isObj(input) ? input : {};
+    var g = trim(input.confidenceGrade || input.grade);
+    for (var k in CONFIDENCE_GRADES) if (k === g || CONFIDENCE_GRADES[k].ar === g)
+      return { value: CONFIDENCE_GRADES[k].value, grade: k };
+    var value = clamp(input.confidence == null ? 60 : input.confidence, 0, 100);
+    return { value: value, grade: value >= 80 ? 'high' : value >= 50 ? 'mid' : 'low' };
+  }
+  function errorPriority(correct, confidence) {
+    return !correct && confidence >= 80 ? 'high-confidence-error' : !correct ? 'error' : 'correct';
+  }
   function recordError(input) {
     input = isObj(input) ? input : {};
-    var cause = ERROR_CAUSES.indexOf(input.cause) >= 0 ? input.cause : 'knowledge-gap';
-    var confidence = clamp(input.confidence, 0, 100);
-    return { id: 'err-' + hash([input.refId, input.at || '', cause, confidence].join('|')), refId: trim(input.refId),
-      topicId: trim(input.topicId), title: trim(input.title).slice(0, 240), cause: cause, confidence: confidence,
+    var cause = normalizeCause(input.cause);
+    var conf = normalizeConfidence(input);
+    return { id: 'err-' + hash([input.refId, input.at || '', cause, conf.value].join('|')), refId: trim(input.refId),
+      questionId: trim(input.questionId || input.refId), topicId: trim(input.topicId),
+      title: trim(input.title).slice(0, 240), cause: cause, causeAr: ERROR_CAUSE_AR[cause],
+      confidence: conf.value, confidenceGrade: conf.grade,
       correct: !!input.correct, at: Number(input.at) || Date.now(), citation: citationOf(input),
-      priority: !input.correct && confidence >= 80 ? 'high-confidence-error' : !input.correct ? 'error' : 'correct',
+      docId: input.docId || null, page: input.page == null ? null : input.page,
+      examTitle: trim(input.examTitle), cardId: input.cardId || null,
+      priority: errorPriority(!!input.correct, conf.value),
+      reviewState: 'unreviewed', medicalApproved: false };
+  }
+  /* One-tap classify: tap cause, tap confidence grade -> updated copy. */
+  function classifyError(errors, id, cause, grade) {
+    return arr(errors).map(function (e) {
+      if (!isObj(e) || e.id !== id) return e;
+      var c = normalizeCause(cause), conf = normalizeConfidence({ confidenceGrade: grade, confidence: e.confidence });
+      var next = Object.assign({}, e, { cause: c, causeAr: ERROR_CAUSE_AR[c], confidence: conf.value,
+        confidenceGrade: conf.grade, classifiedAt: Date.now() });
+      next.priority = errorPriority(!!next.correct, conf.value);
+      return next;
+    });
+  }
+  function escHtml(t) {
+    return str(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function correctAnswerText(q) {
+    q = isObj(q) ? q : {};
+    if ((q.type === 'mcq' || arr(q.options).length) && arr(q.options)[Number(q.correct)] != null)
+      return trim(q.options[Number(q.correct)]);
+    if (q.type === 'tf') return q.correct ? 'صح' : 'خطأ';
+    if (arr(q.answers).length) return q.answers.map(trim).filter(Boolean).join(' / ');
+    return trim(q.answer);
+  }
+  /* Convert a notebook error into a referenced FSRS card record (same shape
+   * index.html creates: basic card, escaped fields, new schedule). The
+   * reference (question/exam/source/page/cause/confidence) rides on the
+   * card and in `extra`; dedupeKey stops double conversion. Content is the
+   * student's own exam question, still unreviewed medically. */
+  function errorToCard(error, question, opts) {
+    error = isObj(error) ? error : {}; question = isObj(question) ? question : {}; opts = isObj(opts) ? opts : {};
+    var now = Number(opts.now) || Date.now();
+    var cause = normalizeCause(error.cause);
+    var conf = normalizeConfidence(error);
+    var cit = citationOf(question) || citationOf(error);
+    var refParts = ['دفتر الأخطاء', 'سبب: ' + ERROR_CAUSE_AR[cause],
+      'ثقة: ' + CONFIDENCE_GRADES[conf.grade].ar + ' (' + conf.value + '%)'];
+    if (trim(error.examTitle)) refParts.push('امتحان: ' + trim(error.examTitle));
+    if (citeLabel(cit)) refParts.push('مرجع: ' + citeLabel(cit));
+    else if (question.docId || error.docId) refParts.push('مصدر: ' + (question.docId || error.docId) +
+      ((question.page != null ? question.page : error.page) != null ? ' · صفحة ' + (question.page != null ? question.page : error.page) : ''));
+    var back = correctAnswerText(question);
+    if (trim(question.explanation)) back += (back ? '\n' : '') + trim(question.explanation);
+    var key = hash(error.id || error.refId || question.id || '');
+    return { deckId: opts.deckId || null, noteId: 'note-err-' + key, guid: 'err' + key, ord: 0, type: 'basic',
+      fields: { front: escHtml(plain(question.text) || error.title || ''), back: escHtml(back),
+        extra: escHtml(refParts.join(' · ')) },
+      tags: ['error-notebook', 'cause-' + cause], docId: question.docId || error.docId || null,
+      page: question.page != null ? question.page : (error.page == null ? null : error.page),
+      questionId: question.id || error.questionId || error.refId || null, errorId: error.id || null,
+      sourceKind: 'exam-error', citation: cit, dedupeKey: 'error-card:' + (error.id || key),
+      state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0,
       reviewState: 'unreviewed', medicalApproved: false };
   }
   function rankErrors(errors) {
@@ -191,6 +327,39 @@
     cur.reps = Number(cur.reps || 0) + 1; cur.lastGrade = grade; next[id] = cur; return next;
   }
 
+  /* BodyParts3D tap card: name + ar/en explanation built ONLY from the
+   * structured names.json fields (type / part-of chain / system / class).
+   * No invented function claims; shown after tap only (labels stay off). */
+  var ANATOMY_SYSTEMS = { skeleton: ['الهيكل العظمي', 'skeletal'], muscles: ['العضلي', 'muscular'],
+    cardio: ['القلبي الوعائي', 'cardiovascular'], nervous: ['العصبي', 'nervous'],
+    digestive: ['الهضمي', 'digestive'], respiratory: ['التنفسي', 'respiratory'],
+    urinary: ['البولي', 'urinary'], endocrine: ['الصماء', 'endocrine'],
+    joints: ['المفاصل', 'joints'], lymphatic: ['اللمفي', 'lymphatic'] };
+  function anatomyTouchCard(part) {
+    part = isObj(part) ? part : {};
+    var nameAr = trim(part.ar || part.labelAr), nameEn = trim(part.en || part.labelEn);
+    var parent = isObj(part.parent) ? part.parent : (arr(part.chain)[0] || null);
+    var sys = ANATOMY_SYSTEMS[trim(part.system || part.cat || part.layer)] || null;
+    var cls = arr(part.classes).filter(isObj)[0] || null;
+    var ar = [], en = [];
+    if (nameAr) ar.push(nameAr + (nameEn ? ' (' + nameEn + ')' : ''));
+    if (trim(part.type)) ar.push('نوعه: ' + trim(part.type));
+    if (parent && trim(parent.ar)) ar.push('جزء من ' + trim(parent.ar));
+    if (sys) ar.push('ضمن الجهاز ' + sys[0]);
+    if (trim(part.side)) ar.push('الجهة: ' + trim(part.side));
+    if (nameEn) en.push(nameEn + (nameAr ? ' (' + nameAr + ')' : ''));
+    if (cls && trim(cls.en)) en.push('classified as ' + trim(cls.en));
+    if (parent && trim(parent.en)) en.push('part of the ' + trim(parent.en));
+    if (sys) en.push('in the ' + sys[1] + ' system');
+    if (trim(part.side)) en.push('side: ' + trim(part.side));
+    return { valid: !!(nameAr || nameEn), nameAr: nameAr, nameEn: nameEn,
+      explainAr: ar.join('، ') + (ar.length ? '.' : ''), explainEn: en.join(', ') + (en.length ? '.' : ''),
+      noteAr: 'شرح موضعي من بيانات BodyParts3D (الاسم والانتماء والجهاز)؛ ليس شرح وظيفة ولا اعتمادًا طبيًا.',
+      noteEn: 'Positional explanation from BodyParts3D data (name, part-of, system); not a function claim or medical approval.',
+      attribution: 'BodyParts3D © DBCLS · CC BY 4.0', fma: trim(part.fma), review: trim(part.review),
+      reveal: 'after-tap-only', medicalApproved: false };
+  }
+
   /* 8–9) Cases + interleaved exam inside Exams. */
   function caseTrainer(input) {
     input = isObj(input) ? input : {};
@@ -297,7 +466,7 @@
     });
   }
   function loadData() {
-    var stores = ['cards', 'questions', 'documents', 'subjects', 'topics', 'evidence', 'tasks', 'stats'];
+    var stores = ['cards', 'questions', 'documents', 'subjects', 'topics', 'evidence', 'tasks', 'stats', 'attempts', 'decks'];
     return idb().then(function (db) {
       return Promise.all(stores.map(function (name) { return new Promise(function (resolve) {
         try {
@@ -307,6 +476,16 @@
         } catch (e) { resolve([name, []]); }
       }); })).then(function (pairs) { var out = {}; pairs.forEach(function (p) { out[p[0]] = p[1]; }); return out; });
     }).catch(function () { return {}; });
+  }
+
+  function putRecord(store, rec) {
+    return idb().then(function (db) { return new Promise(function (resolve) {
+      try {
+        var tx = db.transaction(store, 'readwrite');
+        tx.objectStore(store).put(rec);
+        tx.oncomplete = function () { resolve(true); }; tx.onerror = function () { resolve(false); };
+      } catch (e) { resolve(false); }
+    }); }).catch(function () { return false; });
   }
 
   /* ---------- UI: textContent only, mounted inside existing units ---------- */
@@ -325,26 +504,53 @@
   }
   function mountToday(host, data, state, save) {
     var analytics = analyticsFor(data);
-    var c = card('جلسة اليوم بضغطة واحدة', 'داخل مركز الدراسة والخطة: FSRS مستحق + إعادة اختبار ضعف مثبت + جديد. التقدم محفوظ محليًا والإنهاء آمن.');
+    var c = card('جلسة اليوم بضغطة واحدة', 'زر واحد يجمع بطاقات FSRS المستحقة وإعادة اختبار ضعف الامتحانات من محاولاتك المحلية. يعمل أوفلاين بالكامل؛ التقدم محفوظ على جهازك.');
+    var mins = document.createElement('select'); mins.setAttribute('aria-label', 'مدة الجلسة بالدقائق');
+    [15, 30, 60].forEach(function (m) { var o = el('option', '', m + ' دقيقة'); o.value = m; if (m === 30) o.selected = true; mins.append(o); });
+    var plan0 = todaySessionPlan(data, state, { minutes: 30, weakTopics: analytics ? analytics.weakTopics : [] });
+    line(c, 'المستحق الآن: FSRS ' + plan0.counts.due + ' · إعادة اختبار امتحانات ' + plan0.counts.examRetest +
+      ' · ضعف مثبت ' + plan0.counts.weaknessRetest + ' · جديد ' + plan0.counts.fresh + ' · أوفلاين ✓', 'small muted');
     var out = el('div');
-    [15, 30, 60].forEach(function (m) {
-      c.append(btn(m + ' دقيقة', function () {
-        var session = buildTodaySession({ minutes: m, cards: data.cards, weakTopics: analytics ? analytics.weakTopics : [], progress: state.todayProgress });
-        out.textContent = '';
-        line(out, 'الخطة: مستحق ' + session.budget.due + 'د · إعادة اختبار ' + session.budget.retest + 'د · جديد ' + session.budget.fresh + 'د · ' + session.completed + '/' + session.total);
-        if (!session.items.length) line(out, session.emptyReason, 'small muted');
-        session.items.forEach(function (item) {
-          var row = el('div', 'row wrap gap-s');
-          row.append(el('span', 'chip', item.kind), el('span', 'grow', item.title));
-          if (item.citation) row.append(el('span', 'small muted', citeLabel(item.citation)));
-          var doneBtn = btn(item.done ? 'تم ✓' : 'إنهاء', function () {
-            state.todayProgress = completeSessionItem(session, item.id, state.todayProgress); save(); doneBtn.textContent = 'تم ✓'; doneBtn.disabled = true;
-          }, item.done ? 'ghost' : '');
-          row.append(doneBtn); out.append(row);
-        });
-      }, 'ghost'));
+    var startBtn = btn('▶ ابدأ جلسة اليوم', function () {
+      var session = todaySessionPlan(data, state, { minutes: Number(mins.value), weakTopics: analytics ? analytics.weakTopics : [] });
+      out.textContent = '';
+      line(out, 'الخطة (' + session.minutes + 'د): مستحق ' + session.counts.due + ' · إعادة اختبار ' +
+        (session.counts.examRetest + session.counts.weaknessRetest) + ' · جديد ' + session.counts.fresh +
+        ' · أنجزت ' + session.completed + '/' + session.total + ' · أوفلاين ✓');
+      if (!session.items.length) line(out, session.emptyReason, 'small muted');
+      var dueLeft = session.items.filter(function (x) { return x.kind === 'fsrs-due' || x.kind === 'new'; }).length;
+      if (dueLeft) out.append(btn('راجع البطاقات المستحقة (' + dueLeft + ')', function () {
+        location.hash = '#/flashcards/review/all';
+      }));
+      session.items.forEach(function (item) {
+        var row = el('div', 'row wrap gap-s');
+        var kindAr = item.kind === 'fsrs-due' ? 'FSRS مستحق' : item.kind === 'exam-retest' ? 'إعادة اختبار' :
+          item.kind === 'weakness-retest' ? 'ضعف مثبت' : 'جديد';
+        row.append(el('span', 'chip', kindAr), el('span', 'grow', item.title));
+        if (item.kind === 'exam-retest') row.append(el('span', 'small muted',
+          item.provenWeak ? 'أخطأت فيها ' + item.misses + ' مرات' : 'خطأ واحد حتى الآن'));
+        if (item.citation) row.append(el('span', 'small muted', citeLabel(item.citation)));
+        var doneBtn = btn(item.done ? 'تم ✓' : 'إنهاء', function () {
+          state.todayProgress = completeSessionItem(session, item.id, state.todayProgress); save();
+          doneBtn.textContent = 'تم ✓'; doneBtn.disabled = true;
+        }, item.done ? 'ghost' : '');
+        if (item.done) doneBtn.disabled = true;
+        row.append(doneBtn); out.append(row);
+        if (item.kind === 'exam-retest' && item.question && arr(item.question.options).length) {
+          var qBox = el('div', 'small');
+          item.question.options.forEach(function (opt, oi) {
+            qBox.append(btn(opt, function () {
+              var ok = oi === Number(item.question.correct);
+              line(qBox, ok ? 'صحيح ✓' : 'خطأ — الصحيح: ' + correctAnswerText(item.question), 'small');
+              if (item.question.explanation) line(qBox, item.question.explanation, 'small muted');
+              if (ok && !item.done) doneBtn.click();
+            }, 'ghost'));
+          });
+          out.append(qBox);
+        }
+      });
     });
-    c.append(out); host.append(c);
+    c.append(mins, startBtn, out); host.append(c);
   }
   function mountBrain(host, data, state, save) {
     var analytics = analyticsFor(data);
@@ -352,24 +558,65 @@
     var c = card('دفتر الأخطاء ومعايرة الثقة', 'داخل الأسئلة والتحليلات: الخطأ عالي الثقة أولًا، مع سبب وأدلة وتراجع. لا اعتماد طبي تلقائي.');
     line(c, 'أخطاء مسجلة: ' + errors.length + ' · عالية الثقة: ' + cal.highConfidenceErrors + ' · ' + cal.verdict);
     cal.buckets.forEach(function (b) { line(c, 'ثقة ' + b.range + ': n=' + b.n + ' · دقة ' + (b.accuracy == null ? '—' : b.accuracy + '%'), 'small muted'); });
+    var qById = {}; arr(data.questions).forEach(function (q) { qById[q.id] = q; });
+    function convertBtn(e, row) {
+      if (e.cardId) return btn('بطاقة FSRS ✓', function () {}, 'ghost');
+      return btn('حوّل لبطاقة بمرجع', function () {
+        var q = qById[e.questionId || e.refId] || { id: e.refId, text: e.title, citation: e.citation, docId: e.docId, page: e.page };
+        var existing = arr(data.cards).find(function (x) { return x.errorId && x.errorId === e.id; });
+        var deck = arr(data.decks).find(function (d) { return d.name === 'دفتر الأخطاء'; }) ||
+          { id: 'deck-errors-' + hash('error-notebook'), name: 'دفتر الأخطاء', parentId: null, created: Date.now() };
+        var cardRec = errorToCard(e, q, { deckId: deck.id });
+        cardRec.id = 'card-' + hash(cardRec.dedupeKey);
+        var done = function (msg) {
+          e.cardId = cardRec.id; state.errors = rankErrors(state.errors || []); save();
+          line(row, msg, 'small muted');
+        };
+        if (existing) { done('البطاقة موجودة أصلًا في مجموعة «دفتر الأخطاء» — لم تُكرر.'); return; }
+        putRecord('decks', deck).then(function () { return putRecord('cards', cardRec); }).then(function (ok) {
+          if (ok) { data.cards = arr(data.cards).concat(cardRec); done('أُنشئت بطاقة FSRS بمرجعها في مجموعة «دفتر الأخطاء».'); }
+          else line(row, 'تعذر حفظ البطاقة محليًا؛ حاول مجددًا.', 'small muted');
+        });
+      }, 'ghost');
+    }
     errors.slice(0, 8).forEach(function (e) {
       var row = el('div', 'row wrap gap-s');
       row.append(el('span', 'chip ' + (e.priority === 'high-confidence-error' ? 'err' : ''), e.priority), el('span', 'grow', e.title || e.refId),
-        el('span', 'small muted', e.cause + ' · ثقة ' + e.confidence + '%'));
+        el('span', 'small muted', (e.causeAr || ERROR_CAUSE_AR[normalizeCause(e.cause)]) + ' · ثقة ' + e.confidence + '%'));
+      row.append(convertBtn(e, row));
       row.append(btn('تراجع', function () { state.errors = undoError(state.errors, e.id); save(); row.remove(); }, 'ghost'));
       c.append(row);
     });
-    var q = arr(data.questions)[0];
-    if (q) {
-      var cause = document.createElement('select'); cause.setAttribute('aria-label', 'سبب الخطأ');
-      ERROR_CAUSES.forEach(function (x) { var o = el('option', '', x); o.value = x; cause.append(o); });
-      var conf = document.createElement('input'); conf.type = 'range'; conf.min = 0; conf.max = 100; conf.value = 70; conf.setAttribute('aria-label', 'الثقة');
-      c.append(cause, conf, btn('سجّل خطأ في أول سؤال', function () {
-        state.errors = rankErrors((state.errors || []).concat(recordError({ refId: q.id, topicId: q.topicId || q.subjectId, title: q.text,
-          cause: cause.value, confidence: conf.value, correct: false, citation: q.citation })));
-        save(); line(c, 'سُجل محليًا؛ حدّث الصفحة لرؤية الترتيب الجديد.', 'small muted');
-      }));
-    }
+    var weak = examWeakness(data.attempts, data.questions, { limit: 6 });
+    if (weak.items.length) {
+      line(c, 'أخطاء امتحاناتك الأخيرة — صنّف بنقرة سبب + نقرة ثقة:', 'small');
+      weak.items.forEach(function (w) {
+        var row = el('div');
+        line(row, w.title + ' · ' + (w.provenWeak ? 'أخطأت ' + w.misses + ' مرات (ضعف مثبت)' : 'خطأ واحد') +
+          (w.examTitle ? ' · ' + w.examTitle : ''), 'small');
+        var picked = null, causeBtns = [];
+        ERROR_CAUSES.forEach(function (code) {
+          var b = btn(ERROR_CAUSE_AR[code], function () {
+            picked = code;
+            causeBtns.forEach(function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+          }, 'ghost');
+          b.setAttribute('aria-pressed', 'false'); causeBtns.push(b); row.append(b);
+        });
+        ['low', 'mid', 'high'].forEach(function (g) {
+          row.append(btn('ثقة ' + CONFIDENCE_GRADES[g].ar, function () {
+            if (!picked) { line(row, 'اختر سبب الخطأ أولًا (معرفة/فهم/تسرع/تفسير).', 'small muted'); return; }
+            var rec = recordError({ refId: w.qid, questionId: w.qid, title: w.title, cause: picked,
+              confidenceGrade: g, correct: false, at: w.lastTs || Date.now(), citation: w.question.citation,
+              docId: w.question.docId, page: w.question.page, examTitle: w.examTitle,
+              topicId: w.question.subjectId });
+            state.errors = rankErrors((state.errors || []).filter(function (x) { return x.id !== rec.id; }).concat(rec));
+            save();
+            line(row, 'سُجل: ' + rec.causeAr + ' · ثقة ' + CONFIDENCE_GRADES[g].ar + ' — حدّث الصفحة لرؤيته في الدفتر وتحويله لبطاقة.', 'small muted');
+          }, 'ghost'));
+        });
+        c.append(row);
+      });
+    } else line(c, 'لا أخطاء امتحانات مسجلة بعد؛ حل امتحانًا وستظهر أخطاؤه هنا للتصنيف بنقرة.', 'small muted');
     host.append(c);
     var map = buildCurriculumMap({ topics: data.topics, subjects: data.subjects, cards: data.cards, questions: data.questions,
       proposals: arr(data.stats).filter(function (r) { return String(r.key).indexOf('source') >= 0; }) });
@@ -503,8 +750,12 @@
     });
   }
 
-  var api = { VERSION: VERSION, ERROR_CAUSES: ERROR_CAUSES, buildTodaySession: buildTodaySession,
-    completeSessionItem: completeSessionItem, recordError: recordError, rankErrors: rankErrors,
+  var api = { VERSION: VERSION, ERROR_CAUSES: ERROR_CAUSES, ERROR_CAUSE_AR: ERROR_CAUSE_AR,
+    CONFIDENCE_GRADES: CONFIDENCE_GRADES, normalizeCause: normalizeCause, normalizeConfidence: normalizeConfidence,
+    buildTodaySession: buildTodaySession, examWeakness: examWeakness, todaySessionPlan: todaySessionPlan,
+    completeSessionItem: completeSessionItem, recordError: recordError, classifyError: classifyError,
+    correctAnswerText: correctAnswerText, errorToCard: errorToCard, anatomyTouchCard: anatomyTouchCard,
+    rankErrors: rankErrors,
     calibration: calibration, undoError: undoError, systemTags: systemTags, buildCurriculumMap: buildCurriculumMap,
     mechanismLab: mechanismLab, checkMechanismOrder: checkMechanismOrder, integrationLab: integrationLab,
     dataLab: dataLab, spotterPlan: spotterPlan, gradeSpotter: gradeSpotter, caseTrainer: caseTrainer,
