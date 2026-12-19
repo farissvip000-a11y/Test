@@ -1,0 +1,96 @@
+{
+  "criteria": [
+    {
+      "id": "citation-accuracy",
+      "labelAr": "دقة الإحالات",
+      "labelEn": "Citation accuracy",
+      "weight": 25
+    },
+    {
+      "id": "grounding",
+      "labelAr": "الالتزام بالمصدر بلا اختلاق",
+      "labelEn": "Source grounding, no fabrication",
+      "weight": 20
+    },
+    {
+      "id": "coverage",
+      "labelAr": "تغطية المحتوى",
+      "labelEn": "Content coverage",
+      "weight": 15
+    },
+    {
+      "id": "study-value",
+      "labelAr": "القيمة الدراسية والاسترجاع",
+      "labelEn": "Study and retrieval value",
+      "weight": 15
+    },
+    {
+      "id": "arabic-clarity",
+      "labelAr": "وضوح العربية والمصطلح",
+      "labelEn": "Arabic clarity and terminology",
+      "weight": 10
+    },
+    {
+      "id": "speed-offline",
+      "labelAr": "السرعة والأوفلاين والبيانات",
+      "labelEn": "Speed, offline and data use",
+      "weight": 10
+    },
+    {
+      "id": "export",
+      "labelAr": "جودة التصدير وإعادة الاستخدام",
+      "labelEn": "Export quality and reuse",
+      "weight": 5
+    }
+  ],
+  "tasks": [
+    {
+      "id": "qa-cited",
+      "labelAr": "أسئلة من المصدر مع إحالة صفحة/شريحة دقيقة",
+      "labelEn": "Source Q&A with exact page/slide citations",
+      "minSamples": 20
+    },
+    {
+      "id": "summary",
+      "labelAr": "ملخص فصل واحد",
+      "labelEn": "One-chapter summary",
+      "minSamples": 5
+    },
+    {
+      "id": "flashcards",
+      "labelAr": "بطاقات استرجاع من المصدر",
+      "labelEn": "Retrieval flashcards from source",
+      "minSamples": 20
+    },
+    {
+      "id": "questions",
+      "labelAr": "أسئلة امتحان مع إجابات مفسرة",
+      "labelEn": "Exam questions with explained answers",
+      "minSamples": 20
+    },
+    {
+      "id": "mindmap",
+      "labelAr": "خريطة ذهنية هيكلية",
+      "labelEn": "Structural mind map",
+      "minSamples": 5
+    },
+    {
+      "id": "ppt",
+      "labelAr": "عرض تقديمي متحرك بالصور والإحالات",
+      "labelEn": "Animated presentation with images and citations",
+      "minSamples": 3
+    },
+    {
+      "id": "audio",
+      "labelAr": "ملخص صوتي/محاضرة صوتية",
+      "labelEn": "Audio summary / audio lecture",
+      "minSamples": 3
+    },
+    {
+      "id": "conflict",
+      "labelAr": "كشف تعارض بين مصدرين دون حسم صامت",
+      "labelEn": "Source-conflict detection without silent resolution",
+      "minSamples": 5
+    }
+  ]
+}

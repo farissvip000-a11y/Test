@@ -328,3 +328,254 @@ label.row,.ds-check{min-height:48px!important}
 .wb-hit{width:48px!important;height:48px!important}
 /* text zoom 200% guard: never clip interactive labels */
 button,.btn,.tab,.chip{overflow-wrap:anywhere}
+
+/* ---------- design slice 2026-12-19: 5-destination nav, safe areas, grouped More ---------- */
+:root{--ds-canvas:var(--ds-bg);--ds-surface-raised:var(--ds-surface);--ds-info:#2563EB;--ds-safe-bottom:calc(132px + env(safe-area-inset-bottom))}
+#main{padding-bottom:var(--ds-safe-bottom)}
+#bottomnav button{flex:1 1 0;min-width:0;min-height:56px}
+#bottomnav button span{white-space:nowrap;overflow:visible;text-overflow:clip}
+.more-groups{display:grid;gap:20px}
+.more-group-title{font-size:14px;color:var(--ds-text-2);margin:0 0 8px}
+.more-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 12px;border:0;border-bottom:1px solid var(--ds-border);background:transparent;color:var(--ds-text);font:inherit;font-weight:700;text-align:start;cursor:pointer}
+.more-row:last-child{border-bottom:0}
+.more-row:hover{background:var(--ds-surface-2)}
+.empty{padding:32px 20px;text-align:center}
+.empty .btn{min-height:48px}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* ---------- design slice 2: reusable states + dense-screen guards ----------
+   Append-only layer. State colours are text-safe on --ds-surface in both
+   themes (verified in tests/design-slice.test.mjs): light success/danger/
+   warning/info/offline >= 5.1:1, dark >= 5.6:1, secondary text >= 4.58:1. */
+:root{
+  --ds-state-success:var(--ds-success-strong); --ds-state-error:var(--ds-danger-strong);
+  --ds-state-warning:#8A5A12; --ds-state-info:#1D4ED8; --ds-state-offline:#475569;
+  --ds-state-empty:var(--ds-text-2);
+  --ds-nav-h:56px; --ds-fab-clear:calc(136px + env(safe-area-inset-bottom));
+  --ds-safe-bottom:var(--ds-fab-clear);
+}
+:root[data-theme="dark"]{
+  --ds-state-warning:var(--ds-warning); --ds-state-info:#93C5FD; --ds-state-offline:#CBD5E1;
+}
+@media(max-width:900px){
+  /* bottom nav (56) + Zolai FAB / floating timer stacked above it */
+  :root{--ds-fab-clear:calc(172px + env(safe-area-inset-bottom))}
+}
+
+/* no page-level horizontal scroll; internal scrollers (tabs/tables) opt in */
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:clip}
+#app,#main,#view{min-width:0;max-width:100%}
+#main{scroll-padding-bottom:var(--ds-safe-bottom);scroll-padding-top:calc(12px + env(safe-area-inset-top))}
+img,video,canvas,iframe,svg{max-width:100%}
+img,video{height:auto}
+pre{max-width:100%;overflow:auto;overflow-wrap:anywhere}
+code{overflow-wrap:anywhere}
+h1,h2,h3,h4,.card-title,.t-title,.more-row,.list-item b{overflow-wrap:break-word;min-width:0}
+p,li,td,th,label{overflow-wrap:break-word}
+
+/* dense screens: nothing forces its container wider than the viewport */
+.grid>*,.dash>*,.split>*,.week>*,.cal>*{min-width:0}
+.row{flex-wrap:wrap;min-width:0}
+.row>*{min-width:0}
+.card,.tile,.task,.list-item,.banner,.modal,.ds-state{max-width:100%;min-width:0}
+.list-item{flex-wrap:wrap}
+.list-item .grow,.more-row .grow{flex:1 1 140px;min-width:0}
+.toolbar>*{min-width:0;max-width:100%}
+button,.btn{max-width:100%}
+input,select,textarea{max-width:100%;min-width:0;font-size:max(16px,1rem)}
+.field>input,.field>select,.field>textarea{width:100%}
+textarea{resize:vertical}
+select{text-overflow:ellipsis}
+.tabs,.ds-segmented{max-width:100%;overscroll-behavior-inline:contain;scroll-padding-inline:8px}
+.tab,.ds-seg-item{scroll-margin-inline:8px}
+.seg{max-width:100%}
+.chip{max-width:100%;overflow-wrap:anywhere;text-align:center}
+.qnum{max-width:100%}
+.cal .day{min-width:0;overflow-wrap:anywhere}
+.stat b{overflow-wrap:anywhere}
+
+/* tables scroll inside their own region, never the page */
+.ds-table-wrap,.table-wrap{display:block;max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;border-radius:var(--ds-r-sm)}
+.ds-table-wrap:focus-visible,.table-wrap:focus-visible{outline:3px solid var(--ds-focus);outline-offset:2px}
+table.t{max-width:100%}
+table.t th,table.t td{overflow-wrap:anywhere;vertical-align:top}
+.card:has(>table.t){overflow-x:auto;overscroll-behavior-inline:contain}
+
+/* ---------- reusable state component ----------
+   Usage: <div class="ds-state ds-state--error" role="alert">
+            <span class="ds-state__icon" aria-hidden="true">!</span>
+            <h3 class="ds-state__title">…</h3>
+            <p class="ds-state__body">…</p>
+            <div class="ds-state__actions"><button class="btn">…</button></div>
+          </div>
+   Variants: --empty --loading --error --offline --success --warning
+             --info --disabled (aliases: .is-empty, .is-loading, …). */
+.ds-state{
+  --_state:var(--ds-state-empty);
+  display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  padding:28px 20px;border:1.5px solid var(--ds-border);
+  border-inline-start:5px solid var(--_state);border-radius:var(--ds-r);
+  background:color-mix(in srgb,var(--_state) 7%,var(--ds-surface));color:var(--ds-text);
+}
+.ds-state__icon{
+  display:grid;place-items:center;width:52px;height:52px;flex:none;border-radius:50%;
+  background:color-mix(in srgb,var(--_state) 16%,var(--ds-surface));color:var(--_state);
+  font-size:24px;font-weight:800;line-height:1;
+}
+.ds-state__icon .ic{width:26px;height:26px}
+.ds-state__title{font-size:var(--ds-fs-card);font-weight:800;line-height:1.35;margin:0;overflow-wrap:break-word}
+.ds-state__body{color:var(--ds-text-2);margin:0;max-width:52ch;overflow-wrap:break-word}
+.ds-state__actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:8px;max-width:100%}
+.ds-state__actions .btn{min-height:48px}
+.ds-state--empty,.ds-state.is-empty{--_state:var(--ds-state-empty);border-style:dashed;border-inline-start-style:solid}
+.ds-state--loading,.ds-state.is-loading{--_state:var(--ds-state-info)}
+.ds-state--error,.ds-state.is-error{--_state:var(--ds-state-error)}
+.ds-state--offline,.ds-state.is-offline{--_state:var(--ds-state-offline)}
+.ds-state--success,.ds-state.is-success{--_state:var(--ds-state-success)}
+.ds-state--warning,.ds-state.is-warning{--_state:var(--ds-state-warning)}
+.ds-state--info,.ds-state.is-info{--_state:var(--ds-state-info)}
+.ds-state--disabled,.ds-state.is-disabled{--_state:var(--ds-state-empty);background:var(--ds-surface-2)}
+.ds-state--disabled .ds-state__title,.ds-state.is-disabled .ds-state__title{color:var(--ds-text-2)}
+.ds-state--compact{padding:16px;align-items:flex-start;text-align:start;flex-direction:row;flex-wrap:wrap}
+.ds-state--compact .ds-state__icon{width:48px;height:48px}
+.ds-state--compact .ds-state__actions{justify-content:flex-start}
+
+/* spinner + skeleton (loading) */
+.ds-spinner{
+  display:inline-block;width:22px;height:22px;flex:none;border-radius:50%;
+  border:3px solid color-mix(in srgb,var(--ds-state-info) 30%,transparent);
+  border-top-color:var(--ds-state-info);animation:ds-spin .7s linear infinite;
+}
+.ds-state--loading .ds-state__icon,.ds-state.is-loading .ds-state__icon{background:transparent}
+.ds-skeleton[aria-busy="true"]{min-height:72px}
+.ds-skel-line{height:14px;border-radius:7px;background:var(--ds-surface-2)}
+.ds-skel-line.short{width:55%}
+
+/* legacy state surfaces adopt the same language */
+.empty,.ds-error{border-radius:var(--ds-r);overflow-wrap:break-word}
+.empty .btn,.ds-error .btn{min-height:48px;margin-top:10px}
+.ds-error{border:1.5px solid color-mix(in srgb,var(--ds-state-error) 45%,var(--ds-border));background:color-mix(in srgb,var(--ds-state-error) 7%,var(--ds-surface));color:var(--ds-text)}
+.ds-success,.ds-offline{text-align:center;padding:32px 16px;border-radius:var(--ds-r);color:var(--ds-text)}
+.ds-success{border:1.5px solid color-mix(in srgb,var(--ds-state-success) 45%,var(--ds-border));background:color-mix(in srgb,var(--ds-state-success) 8%,var(--ds-surface))}
+.ds-offline{border:1.5px dashed color-mix(in srgb,var(--ds-state-offline) 55%,var(--ds-border));background:color-mix(in srgb,var(--ds-state-offline) 8%,var(--ds-surface))}
+.banner{overflow-wrap:break-word;border-inline-start:5px solid var(--ds-primary)}
+.banner.ok,.banner.success{border-inline-start-color:var(--ds-state-success);background:color-mix(in srgb,var(--ds-state-success) 12%,var(--ds-surface))}
+.banner.warn{border-inline-start-color:var(--ds-state-warning)}
+.banner.err,.banner.error{border-inline-start-color:var(--ds-state-error)}
+.banner.info{border-inline-start-color:var(--ds-state-info);background:color-mix(in srgb,var(--ds-state-info) 10%,var(--ds-surface))}
+.banner.offline{border-inline-start-color:var(--ds-state-offline);border-inline-start-style:dashed;background:color-mix(in srgb,var(--ds-state-offline) 10%,var(--ds-surface))}
+/* opaque soft fills (not transparent mixes) so contrast is predictable */
+.chip.ok{color:var(--ds-state-success);background:color-mix(in srgb,var(--ds-state-success) 7%,var(--ds-surface))}
+.chip.err{color:var(--ds-state-error);background:color-mix(in srgb,var(--ds-state-error) 7%,var(--ds-surface))}
+.chip.warn{color:var(--ds-state-warning);background:color-mix(in srgb,var(--ds-warning) 16%,var(--ds-surface))}
+.chip.info{color:var(--ds-state-info);background:color-mix(in srgb,var(--ds-state-info) 10%,var(--ds-surface))}
+.chip.offline{color:var(--ds-state-offline);background:color-mix(in srgb,var(--ds-state-offline) 10%,var(--ds-surface))}
+.toast{max-width:min(560px,calc(100vw - 32px));overflow-wrap:anywhere;text-align:center}
+.toast.warn{background:var(--ds-warning);color:#3A2A08}
+.toast.info{background:var(--ds-state-info);color:#fff}
+:root[data-theme="dark"] .toast.info{color:#0F1524}
+.toast.offline{background:var(--ds-state-offline);color:#fff}
+:root[data-theme="dark"] .toast.offline{color:#0F1524}
+
+/* disabled + busy + invalid: readable, not just faded */
+button:disabled,.btn:disabled,.btn[disabled],[aria-disabled="true"]{
+  background:var(--ds-surface-2);color:var(--ds-text-2);
+  border-color:var(--ds-border);box-shadow:none;opacity:1;cursor:not-allowed;
+}
+input:disabled,select:disabled,textarea:disabled{
+  background:var(--ds-surface-2);color:var(--ds-text-2);cursor:not-allowed;opacity:1;
+}
+[aria-busy="true"].btn,.btn.is-loading{cursor:progress}
+input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="true"]{
+  border-color:var(--ds-state-error);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--ds-state-error) 22%,transparent);
+}
+.ds-field-error{color:var(--ds-state-error);font-size:var(--ds-fs-small);font-weight:600;margin-top:6px;overflow-wrap:break-word}
+.ds-field-hint{color:var(--ds-text-2);font-size:var(--ds-fs-small);margin-top:6px;overflow-wrap:break-word}
+
+/* ---------- floating chrome must not cover the last content ---------- */
+#bottomnav{padding-bottom:env(safe-area-inset-bottom);max-width:100%}
+#bottomnav button{min-height:var(--ds-nav-h);height:auto;padding:6px 2px;font-size:.75rem;line-height:1.2}
+#bottomnav button span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:100%}
+body .zb-fab{
+  bottom:calc(var(--ds-nav-h) + 12px + env(safe-area-inset-bottom));
+  max-width:calc(100vw - 28px);min-height:48px;white-space:normal;text-align:center;
+}
+body .zb-sheet{max-height:calc(100dvh - env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}
+body .zb-head,body .zb-row{flex-wrap:wrap}
+body .zb-row textarea{min-width:min(180px,100%)}
+body .fp-root{max-width:calc(100vw - 16px)}
+body .fp-panel{min-width:min(220px,calc(100vw - 32px));max-width:calc(100vw - 32px)}
+body .fp-btns button{min-height:48px}
+#toasts{
+  bottom:calc(var(--ds-fab-clear) + 8px);max-width:100vw;
+  padding-inline:16px;box-sizing:border-box;
+}
+.ds-exam-bar{top:env(safe-area-inset-top);max-width:100%}
+.ds-exam-bar .row{flex-wrap:wrap}
+.ds-exam-bar h2{overflow-wrap:break-word;min-width:0}
+.timer{white-space:nowrap;flex:none}
+.modal-back{padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.modal{max-width:min(640px,100%);max-height:calc(100dvh - 32px - env(safe-area-inset-bottom));overflow-y:auto;overflow-wrap:break-word}
+
+/* ---------- small widths: 430 / 390 / 320 ---------- */
+@media(max-width:430px){
+  .card{padding:16px}
+  .hero{padding:20px 16px}
+  .fc-card{padding:22px 16px;min-height:240px}
+  .ds-state{padding:24px 16px}
+  .ds-state__actions .btn{flex:1 1 140px}
+  .page-head{gap:10px}
+  .toolbar .btn{flex:1 1 auto}
+  .modal{padding:20px 16px}
+}
+@media(max-width:390px){
+  #main{padding-inline:14px}
+  .grid{gap:12px}
+  .dash{gap:12px}
+  .list-item{padding:10px}
+  .q-opt{padding:13px 12px}
+  .tab,.ds-seg-item{padding-inline:12px}
+  table.t th,table.t td{padding:9px 8px}
+}
+@media(max-width:320px){
+  #main{padding-inline:10px}
+  .card{padding:14px 12px}
+  h1{font-size:21px}
+  .btn{padding-inline:12px}
+  .ds-state{padding:20px 12px}
+  .ds-state__actions .btn{flex-basis:100%}
+  .cal{gap:4px}
+  .cal .day{padding:4px;min-height:52px}
+  .rate{gap:8px}
+  body .zb-fab{inset-inline-end:10px;padding-inline:10px}
+}
+
+/* 200% text zoom: rem-based labels grow and wrap instead of clipping.
+   (px component sizes stay; layout above is fluid so nothing overflows.) */
+@media(max-width:600px){
+  .more-row{flex-wrap:wrap}
+  .ds-menu-item,.al-menu-item,.vt-menu-item{overflow-wrap:anywhere}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .ds-spinner,.btn.is-loading::after,.ds-skel{animation:none!important}
+  .ds-spinner{border-top-color:var(--ds-state-info)}
+}
+@media (forced-colors:active){
+  .ds-state,.banner,.ds-error,.ds-success,.ds-offline{border:1.5px solid CanvasText}
+  .ds-state__icon{border:1.5px solid CanvasText}
+  .ds-spinner{border-color:CanvasText;border-top-color:Highlight}
+  button:disabled,.btn:disabled{color:GrayText;border-color:GrayText}
+}
+
+/* coordinator QA fix: card header links are real touch targets */
+.card .row > a.small,.ds-link-action{display:inline-flex;align-items:center;min-height:48px;min-width:48px;padding-inline:8px}
+
+/* explicit global offline indicator: in-flow, never covers study content */
+#offline-indicator{margin:0 0 14px}
+#offline-indicator[hidden]{display:none!important}
+#offline-indicator .ds-state__title{font-size:1rem}

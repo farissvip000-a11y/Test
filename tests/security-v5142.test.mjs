@@ -1,8 +1,8 @@
-// APEX v5.142 security/reliability battery (deputy round-3 Phases A+B critical tests).
+// APEX security/reliability battery (origin v5.142; repointed to current root in v5.143 P2) (deputy round-3 Phases A+B critical tests).
 // Pure adversarial tests + headless browser checks (XSS non-execution, offline banner, zero console errors).
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const P = require('../publish-v5142/apex-bridge.js');
+const P = require('../apex-bridge.js');
 let pass = 0, fail = 0;
 const ok = (name, cond, extra = '') => { if (cond) { pass++; console.log('PASS', name); } else { fail++; console.log('FAIL', name, extra); } };
 const BANNED = /<\s*(script|iframe|svg|img|video|audio|object|embed|form|math|details|marquee|input|body)|<[^>]*\bon\w+\s*=|<a\b[^>]*href\s*=\s*["']?\s*javascript:/i; // tag-context vectors: bare text cannot execute when rendered as text
@@ -148,11 +148,11 @@ import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const stage = join(root, 'publish-v5142');
+const stage = root; // current root (was absent publish-v5142 staging)
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.mp4': 'video/mp4', '.mp3': 'audio/mpeg', '.md': 'text/markdown' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const profile = `/tmp/apex-sec142-${process.pid}-${Date.now()}`; mkdirSync(profile, { recursive: true });
-const chrome = spawn('/opt/meta-chromium/chrome', ['--headless=new', '--no-sandbox', `--user-data-dir=${profile}`, '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--hatch-webgl-allowed-domains-file=/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt', '--hatch-webgl-allowed-domains-sha256=8097045f0459c96c4cdc76e3a1af4e0f43f640b4b59c43d6db35e3641c0264c6', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-pipe', '--window-size=420,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+const chrome = spawn('/opt/hatch/bin/hatch-chromium-sandbox', ['--headless=new', '--no-sandbox', `--user-data-dir=${profile}`, '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-pipe', '--window-size=420,900', 'about:blank'], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
 let bid = 0; const pending = new Map(); const errs = []; let buf = ''; let SID = null;
 const send = (method, params = {}, sessionId) => new Promise((res) => { const i = ++bid; pending.set(i, res); const msg = { id: i, method, params }; if (sessionId) msg.sessionId = sessionId; chrome.stdio[3].write(JSON.stringify(msg) + '\0'); });
 const S = (m, p) => send(m, p, SID);
@@ -184,10 +184,16 @@ try {
   ok('browser: hostile reply import executes nothing', xss === 0, 'xss=' + xss);
   const reg = await ev(`(() => { const t = window.APEXBridge.registerTask({ id: 'bt1', text: 'اشرح' }); return t ? t.state : 'null'; })()`);
   ok('browser: task registry tracks state', reg === 'analyzing' || reg === 'offline_unavailable', 'state=' + reg);
+  await S('Network.enable');
+  await S('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   await ev(`window.ApexBridge.open()`);
   await sleep(500);
+  const onLine = await ev(`navigator.onLine`);
   const off = await ev(`(() => { const bar = document.querySelector('.zb-offbar'); return bar ? getComputedStyle(bar).display : 'missing'; })()`);
-  ok('browser: offline banner hidden while online', off === 'none', 'display=' + off);
+  // Banner must truthfully match navigator.onLine (sandbox Chromium may report offline with no interface).
+  ok('browser: offline banner matches navigator.onLine', onLine ? off === 'none' : off !== 'none', 'onLine=' + onLine + ' display=' + off);
+  const afterOnlineEvent = await ev(`(() => { window.dispatchEvent(new Event('online')); const bar = document.querySelector('.zb-offbar'); return bar ? getComputedStyle(bar).display : 'missing'; })()`);
+  ok('browser: online event hides offline banner immediately', afterOnlineEvent === 'none', 'display=' + afterOnlineEvent);
   await S('Network.enable');
   await S('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: 0, uploadThroughput: 0 });
   const t0 = Date.now();

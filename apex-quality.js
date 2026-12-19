@@ -1,4 +1,4 @@
-/* APEX 27 — quality, validation, scheduling and safety helpers (round 1).
+/* APEX 27 — quality, validation, scheduling and safety helpers (v5.143).
  * Plain script for the browser (window.ApexQuality) and Node-exportable pure
  * functions for tests. No DOM, no storage, no network: every function here is
  * deterministic given its inputs, so it can be unit-tested with node --test.
@@ -96,14 +96,17 @@
    * failure falls back to the legacy ?key= URL with a visible warning; the
    * URL itself is never logged (see redactWsUrl / redactSecrets). */
 
-  var LIVE_WS_KEY = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
-  var LIVE_WS_TOKEN = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained';
+  var LIVE_WS_ENDPOINT = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent';
+  var LIVE_WS_CONSTRAINED_ENDPOINT = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained';
   var AUTH_TOKENS_URL = 'https://generativelanguage.googleapis.com/v1alpha/auth_tokens';
 
-  // Build the Live WebSocket URL. `auth` is {token} (preferred) or {key} (fallback).
+  // Build the Live WebSocket URL. `auth` is {token} (preferred, ephemeral)
+  // or {key} (the student's own locally configured key). No credential is
+  // embedded in this file: with neither token nor key the feature is
+  // disabled and null is returned, so callers must not open a socket.
   function buildLiveWsUrl(auth) {
-    if (auth && auth.token) return LIVE_WS_TOKEN + '?access_token=' + encodeURIComponent(auth.token);
-    return LIVE_WS_KEY + '?key=' + encodeURIComponent((auth && auth.key) || '');
+    if (auth && auth.token) return LIVE_WS_CONSTRAINED_ENDPOINT + '?access_token=' + encodeURIComponent(auth.token);
+    return null; // never put the long-lived Gemini key in a WebSocket URL
   }
 
   // Strip credentials from a URL/error string before it can reach a log, toast or report.
@@ -137,11 +140,11 @@
     }).catch(function () { return null; });
   }
 
-  // Resolve socket auth for one connection attempt: ephemeral token first,
-  // legacy key only as an explicit fallback (caller must warn the student).
+  // Resolve socket auth for one connection attempt: ephemeral token only.
   function resolveLiveAuth(key, fetchImpl) {
+    if (!key) return Promise.resolve({ token: null, key: null, ephemeral: false, disabled: true, reason: 'missing_user_key' });
     return fetchEphemeralToken(key, fetchImpl).then(function (token) {
-      return token ? { token: token, ephemeral: true } : { key: key, ephemeral: false };
+      return token ? { token: token, ephemeral: true, disabled: false } : { token: null, key: null, ephemeral: false, disabled: true, reason: 'ephemeral_unavailable' };
     });
   }
 
@@ -915,7 +918,7 @@
     VERSION: '1.1.0',
     escapeHtml: escapeHtml, escapeAttr: escapeAttr, safeJsonParse: safeJsonParse,
     redactSecrets: redactSecrets, redactDeep: redactDeep,
-    buildLiveWsUrl: buildLiveWsUrl, redactWsUrl: redactWsUrl, fetchEphemeralToken: fetchEphemeralToken, resolveLiveAuth: resolveLiveAuth, LIVE_WS_KEY: LIVE_WS_KEY, LIVE_WS_TOKEN: LIVE_WS_TOKEN, AUTH_TOKENS_URL: AUTH_TOKENS_URL,
+    buildLiveWsUrl: buildLiveWsUrl, redactWsUrl: redactWsUrl, fetchEphemeralToken: fetchEphemeralToken, resolveLiveAuth: resolveLiveAuth, LIVE_WS_ENDPOINT: LIVE_WS_ENDPOINT, LIVE_WS_CONSTRAINED_ENDPOINT: LIVE_WS_CONSTRAINED_ENDPOINT, AUTH_TOKENS_URL: AUTH_TOKENS_URL,
     validateExamQuestion: validateExamQuestion, repairExamQuestion: repairExamQuestion,
     validateExamQuestions: validateExamQuestions,
     scoreExam: scoreExam, gradeOne: gradeOne, itemAnalysis: itemAnalysis, normText: normText,

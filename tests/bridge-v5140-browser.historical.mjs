@@ -1,3 +1,4 @@
+// HISTORICAL / NON-RUNNABLE in current checkout: references absent publish-v5140 staging and is superseded by bridge-v5141 + security + zolai-v5143 tests. Kept as evidence; do not count as passing.
 // APEX Bridge v5.140 headless battery (Fetch-interception harness, no localhost).
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';

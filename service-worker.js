@@ -1,12 +1,39 @@
-/* APEX 27 service worker: offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.142';  // bump this on every release; old caches are deleted on activate
-const FILES = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './whiteboard.js', './apex-quality.js', './apex-design.css', './wb-anatomy.js', './apex-bridge.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.allSettled(FILES.map((f) => c.add(f)))).then(() => self.skipWaiting())); });
-self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('apex-') && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+/* APEX 27 service worker (v5.143): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.143';  // bump this on every release; old apex-27-* caches are deleted on activate
+// Critical shell: install MUST fail loudly if any of these cannot be cached,
+// so a half-downloaded release never replaces a working offline copy.
+const CRITICAL = ['./', './index.html', './manifest.json', './apex-quality.js', './apex-bridge.js', './apex-studio.js', './apex-design.css'];
+// Everything cached for offline use (critical shell + optional modules/assets).
+// Optional entries are best-effort: one missing illustration must not block install.
+const FILES = [...CRITICAL, './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './whiteboard.js', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg'];
+self.addEventListener('install', (e) => {
+  e.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(CRITICAL); // rejects on any critical failure: install fails, skipWaiting never runs
+    const optional = FILES.filter((f) => CRITICAL.indexOf(f) === -1);
+    await Promise.allSettled(optional.map((f) => cache.add(f)));
+    await self.skipWaiting();
+  })());
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil((async () => {
+    // Delete old shell caches only after the new cache is verified complete,
+    // and only apex-27-* ones: apex-anatomy-* (3D viewer) and any other
+    // cache must survive an app update untouched.
+    const cache = await caches.open(CACHE);
+    const checks = await Promise.all(CRITICAL.map((f) => cache.match(f)));
+    const complete = checks.every(Boolean);
+    if (complete) {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((k) => k.startsWith('apex-27-') && k !== CACHE).map((k) => caches.delete(k)));
+    }
+    await self.clients.claim();
+  })());
+});
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return; // never touch AI API calls
-  if (u.pathname.indexOf('/anatomy/') !== -1) return; // big 3D models: the viewer keeps its own offline copy
+  if (u.pathname.indexOf('/anatomy/') !== -1 && u.pathname.indexOf('/anatomy/ppt-assets/') === -1) return; // big 3D models keep their own offline copy; small prepared PPT renders runtime-cache below
   if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media replies: stream direct, never cache (range requests + data saving)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

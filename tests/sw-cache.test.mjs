@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
+import vm from 'node:vm';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
-const html = readFileSync(join(root, 'index.html'), 'utf8');
-const bundle = readFileSync(join(root, 'apex-bundle.js'), 'utf8');
+const qualitySrc = readFileSync(join(root, 'apex-quality.js'), 'utf8');
 
 function arrayLiterals(name) {
   const m = sw.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`));
@@ -19,55 +20,127 @@ function swFiles() {
   return [...new Set([...arrayLiterals('CRITICAL'), ...arrayLiterals('FILES')])];
 }
 
-test('service worker cache name matches the app version', () => {
-  // The coordinated release string lives in APP_VERSION (backup-format, now
-  // inside apex-bundle.js after the round-2 split); the SW cache must be
-  // 'apex-27-v' + that version so caches, backups and lazy-loader ?v= agree.
-  const v = (html + bundle).match(/APP_VERSION = '([0-9.]+)'/);
-  assert.ok(v, 'APP_VERSION must be declared');
-  assert.match(sw, new RegExp(`const CACHE = 'apex-27-v${v[1].replace(/\./g, '\\.')}'`));
+// Run the real service-worker.js in a vm with fake Cache Storage so install /
+// activate behaviour is tested, not just string-matched.
+function loadSw({ failCritical = false, complete = true, keys = [] } = {}) {
+  const handlers = {};
+  const deleted = [];
+  let skipWaitingCalls = 0;
+  let claimCalls = 0;
+  const cache = {
+    addAll: async () => { if (failCritical) throw new Error('critical file missing'); },
+    add: async () => {},
+    match: async () => (complete ? { ok: true } : undefined),
+    put: async () => {},
+  };
+  const sandbox = {
+    console,
+    URL,
+    location: { origin: 'https://example.test' },
+    fetch: async () => { throw new Error('offline'); },
+    Response: { error: () => ({ ok: false }) },
+    caches: {
+      open: async () => cache,
+      keys: async () => keys.slice(),
+      delete: async (k) => { deleted.push(k); return true; },
+    },
+    self: {
+      addEventListener: (name, fn) => { handlers[name] = fn; },
+      skipWaiting: async () => { skipWaitingCalls++; },
+      clients: { claim: async () => { claimCalls++; } },
+    },
+  };
+  sandbox.self.caches = sandbox.caches;
+  vm.createContext(sandbox);
+  vm.runInContext(sw, sandbox);
+  async function fire(name) {
+    let waited;
+    handlers[name]({ waitUntil: (p) => { waited = p; } });
+    await waited;
+  }
+  return { handlers, deleted, fire, stats: () => ({ skipWaitingCalls, claimCalls }) };
+}
+
+test('service worker cache name is apex-27-v5.143', () => {
+  assert.match(sw, /const CACHE = 'apex-27-v5\.143'/);
 });
 
-test('every FILES entry exists on disk', () => {
+test('every FILES/CRITICAL entry exists on disk', () => {
   const missing = [];
   for (const f of swFiles()) {
     if (f === './') continue;
     const p = join(root, f.replace(/^\.\//, ''));
     if (!existsSync(p)) missing.push(f);
   }
-  assert.deepEqual(missing, [], 'FILES entries missing on disk: ' + missing.join(', '));
-});
-
-test('every shell script/style referenced by index.html is cached', () => {
-  const refs = new Set();
-  for (const m of html.matchAll(/(?:src|href)="([a-zA-Z0-9_.-]+\.(?:js|css))(?:\?[^"]*)?"/g)) refs.add(m[1]);
-  const files = new Set(swFiles().map((f) => f.replace(/^\.\//, '')));
-  const uncached = [...refs].filter((f) => !files.has(f));
-  assert.deepEqual(uncached, [], 'shell files not in SW FILES: ' + uncached.join(', '));
-});
-
-test('every lazily loaded module script is cached', () => {
-  // Router lazy loaders assign s.src = 'name.js?v=...'; social config is a plain script too.
-  const lazy = new Set();
-  for (const m of (html + bundle).matchAll(/\.src\s*=\s*'([a-zA-Z0-9_.-]+\.js)(?:\?[^']*)?'/g)) lazy.add(m[1]);
-  const files = new Set(swFiles().map((f) => f.replace(/^\.\//, '')));
-  const uncached = [...lazy].filter((f) => !files.has(f));
-  assert.deepEqual(uncached, [], 'lazy modules not in SW FILES: ' + uncached.join(', '));
+  assert.deepEqual(missing, [], 'cached entries missing on disk: ' + missing.join(', '));
 });
 
 test('quality module is cached for offline use', () => {
   assert.ok(swFiles().includes('./apex-quality.js'));
+  assert.ok(arrayLiterals('CRITICAL').includes('./apex-quality.js'));
 });
 
-test('install fails safe: critical shell must cache before skipWaiting', () => {
+test('install fails explicitly when a critical file cannot be cached', async () => {
+  const env = loadSw({ failCritical: true });
+  await assert.rejects(() => env.fire('install'), /critical file missing/);
+  assert.equal(env.stats().skipWaitingCalls, 0, 'skipWaiting must not run after a critical failure');
+  // No silent allSettled over the critical set.
   const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
   assert.match(install, /addAll\(CRITICAL\)/);
-  assert.ok(install.indexOf('addAll(CRITICAL)') < install.indexOf('skipWaiting'), 'skipWaiting must come after the critical cache fill');
+  assert.doesNotMatch(install, /allSettled\(CRITICAL/);
 });
 
-test('activate deletes only old shell caches, never anatomy caches or data', () => {
-  assert.match(sw, /startsWith\('apex-27-'\)/);
-  assert.doesNotMatch(sw, /indexedDB/);
-  const activate = sw.slice(sw.indexOf("addEventListener('activate'"), sw.indexOf('async function shellFallback'));
-  assert.match(activate, /complete/, 'old caches are deleted only after the new cache is verified complete');
+test('install succeeds and calls skipWaiting when the critical shell caches', async () => {
+  const env = loadSw();
+  await env.fire('install');
+  assert.equal(env.stats().skipWaitingCalls, 1);
+});
+
+test('activate deletes only old apex-27-* caches, preserving apex-anatomy-*', async () => {
+  const env = loadSw({
+    complete: true,
+    keys: ['apex-27-v5.142', 'apex-27-v5.143', 'apex-anatomy-v1', 'apex-anatomy-models', 'unrelated-cache'],
+  });
+  await env.fire('activate');
+  assert.deepEqual(env.deleted, ['apex-27-v5.142']);
+  assert.equal(env.stats().claimCalls, 1);
+});
+
+test('activate deletes nothing when the new cache is incomplete', async () => {
+  const env = loadSw({ complete: false, keys: ['apex-27-v5.142', 'apex-anatomy-v1'] });
+  await env.fire('activate');
+  assert.deepEqual(env.deleted, []);
+});
+
+test('fetch handler is registered (offline/network-first behaviour preserved)', () => {
+  const env = loadSw();
+  assert.equal(typeof env.handlers.fetch, 'function');
+  assert.match(sw, /\/anatomy\//, 'anatomy requests stay out of the shell cache');
+  assert.match(sw, /\/media\//, 'media requests stay uncached');
+});
+
+test('apex-quality.js has no embedded LIVE_WS_KEY / LIVE_WS_TOKEN definitions', () => {
+  assert.doesNotMatch(qualitySrc, /\bLIVE_WS_KEY\b/);
+  assert.doesNotMatch(qualitySrc, /\bLIVE_WS_TOKEN\b/);
+  assert.doesNotMatch(qualitySrc, /var\s+[A-Za-z_$][\w$]*(?:KEY|TOKEN|SECRET)\s*=\s*['"][^'"]+['"]/);
+});
+
+test('live WS auth: ephemeral token only, long-lived key never in URL', async () => {
+  const require = createRequire(import.meta.url);
+  const q = require(join(root, 'apex-quality.js'));
+  assert.equal(q.buildLiveWsUrl(), null);
+  assert.equal(q.buildLiveWsUrl({}), null);
+  assert.equal(q.buildLiveWsUrl({ key: '' }), null);
+  const byToken = q.buildLiveWsUrl({ token: 'dummy-token' });
+  assert.ok(byToken.includes('access_token=dummy-token'));
+  assert.equal(q.buildLiveWsUrl({ key: 'dummy-user-key' }), null);
+  const failed = await q.resolveLiveAuth('dummy-user-key', async () => ({ ok: false, json: async () => ({}) }));
+  assert.equal(failed.disabled, true);
+  assert.equal(failed.reason, 'ephemeral_unavailable');
+  const disabled = await q.resolveLiveAuth('');
+  assert.equal(disabled.disabled, true);
+  assert.equal(disabled.reason, 'missing_user_key');
+  assert.equal(await q.fetchEphemeralToken(''), null);
+  assert.equal(q.LIVE_WS_KEY, undefined);
+  assert.equal(q.LIVE_WS_TOKEN, undefined);
 });

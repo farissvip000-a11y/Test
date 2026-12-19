@@ -15,7 +15,7 @@ function jwt(sub) {
   return b64({ alg: 'none' }) + '.' + b64({ sub }) + '.sig';
 }
 
-function makeEnv() {
+function makeEnv(opts = {}) {
   const store = new Map();
   const localStorage = {
     getItem: (k) => (store.has(k) ? store.get(k) : null),
@@ -37,23 +37,24 @@ function makeEnv() {
   };
   const sandbox = {
     console, setTimeout, clearTimeout, setInterval, clearInterval,
-    URLSearchParams, TextEncoder, atob, btoa, Promise, JSON, Math, Date,
+    URL, URLSearchParams, TextEncoder, atob, btoa, Promise, JSON, Math, Date,
     crypto: globalThis.crypto,
     localStorage,
     navigator: { onLine: true },
     location: { search: '', pathname: '/index.html', hash: '', origin: 'https://preview.local', href: '' },
     history: { replaceState() {} },
-    document: { documentElement: { lang: 'ar' }, createElement: () => ({ style: {}, appendChild() {}, addEventListener() {} }), head: { appendChild() {} }, body: { appendChild() {} } },
+    document: { documentElement: { lang: 'ar' }, createElement: (tag) => ({ tagName: String(tag).toUpperCase(), style: {}, attrs: {}, children: [], listeners: {}, appendChild(c) { this.children.push(c); }, addEventListener(ev, fn) { this.listeners[ev] = fn; }, setAttribute(k, v) { this.attrs[k] = String(v); } }), createTextNode: (text) => ({ textContent: String(text) }), head: { appendChild() {} }, body: { appendChild() {} } },
     fetch: fetchMock,
     addEventListener() {},
     APEX_SOCIAL_CONFIG: { url: 'https://mock.supabase.co', anonKey: 'anon-key' },
+    __APEX_TEST__: opts.testSurface !== false,
   };
   sandbox.window = sandbox;
   sandbox.self = sandbox;
   vm.createContext(sandbox);
   vm.runInContext(SRC, sandbox);
   const T = sandbox.ApexSocial._test;
-  assert.ok(T, 'social.js exposes _test internals');
+  if (opts.testSurface !== false) assert.ok(T, 'social.js exposes _test internals only in tests');
   const signInAs = (sub, expiresInSec = 3600) => T.store({
     access_token: jwt(sub), refresh_token: 'refresh-' + sub,
     expires_at: Math.floor(Date.now() / 1000) + expiresInSec,
@@ -293,4 +294,54 @@ test('queue cap rejects new items beyond QUEUE_MAX', () => {
   const e = makeEnv(); e.signInAs('user-a');
   for (let i = 0; i < 100; i++) e.T.enqueue('send_dm', { p_user: 'b', p_body: 'm' + i }, 'c' + i);
   assert.throws(() => e.T.enqueue('send_dm', { p_user: 'b', p_body: 'overflow' }, 'cX'), /queue_full/);
+});
+
+
+test('production surface has no _test RPC/session escape hatch', () => {
+  const e = makeEnv({ testSurface: false });
+  assert.equal(e.sandbox.ApexSocial._test, undefined);
+});
+
+test('tampered offline queue cannot replay delete/admin RPCs or invalid messages', async () => {
+  const e = makeEnv(); e.signInAs('user-a');
+  e.store.set('apex_social_queue', JSON.stringify([
+    { cid: 'bad1', uid: 'user-a', fn: 'delete_my_account', body: { p_confirm: 'DELETE' } },
+    { cid: 'bad2', uid: 'user-a', fn: 'resolve_report', body: { p_action: 'hide' } },
+    { cid: 'bad3', uid: 'user-a', fn: 'send_dm', body: { p_user: 'b', p_body: 'x'.repeat(1001) } },
+    { cid: 'ok', uid: 'user-a', fn: 'send_dm', body: { p_user: 'b', p_body: '  سلام  ' } },
+  ]));
+  assert.deepEqual(e.T.readQueue().map((x) => x.cid), ['ok']);
+  e.setHandler(() => ({ status: 200, json: {} }));
+  await e.T.flush();
+  assert.equal(rpcCalls(e.calls, 'delete_my_account').length, 0);
+  assert.equal(rpcCalls(e.calls, 'resolve_report').length, 0);
+  assert.equal(rpcCalls(e.calls, 'send_dm').length, 1);
+  assert.throws(() => e.T.enqueue('delete_my_account', { p_confirm: 'DELETE' }), /queue_not_allowed/);
+  await assert.rejects(() => e.T.act('delete_my_account', { p_confirm: 'DELETE' }), /queue_not_allowed/);
+  await assert.rejects(() => e.T.sendMsg('delete_my_account', { p_body: 'x' }), /queue_not_allowed/);
+  await assert.rejects(() => e.T.sendMsg('send_dm', { p_user: 'b', p_body: '   ' }), /msg_empty/);
+});
+
+test('social el/avatar guards reject hostile URLs and inline handlers', () => {
+  const e = makeEnv();
+  const a = e.T.el('a', { href: 'javascript:alert(1)', onclick: 'alert(1)', srcdoc: '<script>1</script>', style: 'x' }, ['نص']);
+  assert.equal(a.attrs.href, undefined); assert.equal(a.attrs.onclick, undefined);
+  assert.equal(a.attrs.srcdoc, undefined); assert.equal(a.attrs.style, undefined);
+  const img = e.T.el('img', { src: 'https://user:pass@example.com/a.png', srcset: 'https://example.com/a.png 1x, javascript:alert(1) 2x' });
+  assert.equal(img.attrs.src, undefined); assert.equal(img.attrs.srcset, undefined);
+  const ok = e.T.el('img', { src: 'https://example.com/a.png', srcset: 'https://example.com/a.png 1x, https://example.com/b.png 2x' });
+  assert.match(ok.attrs.src, /^https:\/\/example\.com\/a\.png$/); assert.match(ok.attrs.srcset, /2x$/);
+  assert.equal(e.T.avatarEl('data:image/svg+xml;base64,PHN2Zz4=', 'ف').children.length, 0);
+  assert.equal(e.T.avatarEl('https://user:pass@example.com/a.png', 'ف').children.length, 0);
+  assert.equal(e.T.safeSupabaseUrl('https://user:pass@mock.supabase.co'), '');
+  assert.equal(e.T.safeSupabaseUrl('https://mock.supabase.co/path'), '');
+});
+
+test('admin hide and account delete require approval before any RPC', async () => {
+  const e = makeEnv(); e.signInAs('user-a');
+  e.setHandler(() => ({ status: 200, json: [] }));
+  assert.equal(await e.T.adminAct('message', 'r1', 'hide', { confirm: () => false }), false);
+  assert.equal(rpcCalls(e.calls, 'resolve_report').length, 0, 'refusal = zero RPC');
+  await assert.rejects(() => e.T.deleteAccount('delete'), /approval_required/);
+  assert.equal(rpcCalls(e.calls, 'delete_my_account').length, 0);
 });

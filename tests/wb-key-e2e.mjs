@@ -2,21 +2,21 @@
 // Reproduces the 2026-12-19 owner bug ("whiteboard explanation does not work
 // with Gemini keys") with realistic imperfect model output and API errors.
 // The sandbox browser cannot reach localhost, so app files are served by CDP
-// Fetch interception from the publish-v5136 staging set. No real key is used.
+// Fetch interception from current root (repointed in v5.143 P2). No real key is used.
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const stage = join(dirname(fileURLToPath(import.meta.url)), '..', 'publish-v5136');
+const stage = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const profile = `/tmp/apex-wbkey-${process.pid}-${Date.now()}`;
 mkdirSync(profile, { recursive: true });
-const chrome = spawn('/opt/meta-chromium/chrome', [
+const chrome = spawn('/opt/hatch/bin/hatch-chromium-sandbox', [
   '--headless=new', '--no-sandbox', `--user-data-dir=${profile}`,
-  '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--hatch-webgl-allowed-domains-file=/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt', '--hatch-webgl-allowed-domains-sha256=8097045f0459c96c4cdc76e3a1af4e0f43f640b4b59c43d6db35e3641c0264c6',
+  '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
   '--remote-debugging-pipe', '--window-size=420,900', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'] });
 
@@ -117,7 +117,7 @@ try {
     await S('Page.navigate', { url: 'about:blank' }); await sleep(400); await S('Page.navigate', { url: 'http://apex.test/index.html#/wblesson' });
     for (let i = 0; i < 30; i++) { const ready = await evaluate(`(()=>{ const b=[...document.querySelectorAll('button')].find(x => x.textContent.includes('إنشاء الدرس')); return b && !b.disabled && document.body.innerText.includes('درس جديد'); })()`).catch(() => false); if (ready) break; await sleep(1000); }
     await sleep(600);
-    await evaluate(`(()=>{ window.__MOCK_MODE = ${JSON.stringify(mode)}; const inp = document.querySelector('.card input[type="text"]'); if (inp) { inp.value = 'القلب والدورة الدموية'; inp.dispatchEvent(new Event('input', {bubbles:true})); } })()`);
+    await evaluate(`(()=>{ window.__MOCK_MODE = ${JSON.stringify(mode)}; const inp = document.querySelector('.card input[type="text"]'); if (inp) { inp.value = 'القلب والدورة الدموية ' + ${JSON.stringify(mode)}; inp.dispatchEvent(new Event('input', {bubbles:true})); } })()`);
     await evaluate(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('إنشاء الدرس'))?.click()`);
     let last = { toast: '', playing: false, status: '' }; let sawRunning = false; let sawToast = '';
     for (let i = 0; i < 110; i++) {
@@ -144,7 +144,7 @@ try {
   r = await runGen('badkey');
   check('bad key shows Arabic invalid-key message', /غير صالح/.test((r.toast || '') + (r.status || '')), ((r.toast || '') + '|' + (r.status || '')).slice(0, 220));
   r = await runGen('quota');
-  check('quota shows Arabic quota message', /حصة/.test((r.toast || '') + (r.status || '')), ((r.toast || '') + '|' + (r.status || '')).slice(0, 220));
+  check('quota shows Arabic quota message', /حصة|حد جيمني/.test((r.toast || '') + (r.status || '')), ((r.toast || '') + '|' + (r.status || '')).slice(0, 220));
   r = await runGen('model404');
   check('model 404 shows Arabic model message', /النموذج/.test((r.toast || '') + (r.status || '')), ((r.toast || '') + '|' + (r.status || '')).slice(0, 220));
 

@@ -1,11 +1,11 @@
-// v5.139 bilingual whiteboard: normalize/validate keep English narration, reference lessons are bilingual.
+// Bilingual whiteboard (repointed from absent publish-v5139 staging to current root in v5.143 P2): normalize/validate keep English narration, reference lessons are bilingual.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 
 globalThis.window = globalThis;
 const require = createRequire(import.meta.url);
-require('../publish-v5139/wb-anatomy.js');
+require('../wb-anatomy.js');
 const A = globalThis.ApexAnatomy;
 
 test('normalize preserves narrationEn and aligned sentenceStepsEn', () => {

@@ -1,19 +1,19 @@
 // E2E v5.139: classified Gemini transport + bilingual whiteboard + lesson cache.
-// Mock Gemini via fetch interception; app served by CDP Fetch from publish-v5139.
+// Mock Gemini via fetch interception; app served by CDP Fetch from current root (repointed in v5.143 P2).
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, existsSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const stage = join(dirname(fileURLToPath(import.meta.url)), '..', 'publish-v5139');
+const stage = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml', '.glb': 'model/gltf-binary' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const profile = `/tmp/apex-wb5139-${process.pid}-${Date.now()}`;
 mkdirSync(profile, { recursive: true });
-const chrome = spawn('/opt/meta-chromium/chrome', [
+const chrome = spawn('/opt/hatch/bin/hatch-chromium-sandbox', [
   '--headless=new', '--no-sandbox', `--user-data-dir=${profile}`,
-  '--enable-unsafe-swiftshader', '--use-angle=swiftshader', '--hatch-webgl-allowed-domains-file=/var/lib/hatch-browser/rootfs-base/usr/share/hatch/chromium/webgl-allowed-domains.txt', '--hatch-webgl-allowed-domains-sha256=8097045f0459c96c4cdc76e3a1af4e0f43f640b4b59c43d6db35e3641c0264c6',
+  '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
   '--remote-debugging-pipe', '--window-size=420,900', 'about:blank',
 ], { stdio: ['ignore', 'ignore', 'inherit', 'pipe', 'pipe'] });
 

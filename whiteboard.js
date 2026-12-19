@@ -2,7 +2,7 @@ __d['js/features/whiteboard/whiteboard.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 Object.defineProperty(exports,'_test',{enumerable:true,get:()=>_test});
 // ===================================================================================================================
-// APEX SMART WHITEBOARD (v5.128) — one self-contained module, loaded on demand by the router (whiteboard.js).
+// APEX SMART WHITEBOARD (v5.143) — one self-contained module, loaded on demand by the router (whiteboard.js).
 // One Canvas-2D engine serves every mode. AI is used ONLY to plan/explain and to produce small structured JSON; all drawing,
 // panning, zooming, erasing, selecting, undo/redo and saving run locally. Nothing from the model is ever executed or injected
 // as HTML: it is parsed, validated against a whitelist, clamped to the workspace and only then turned into elements.
@@ -109,7 +109,12 @@ function cleanDoc(raw) {
   for (const e of els) if (e.s && !sid.has(e.s)) delete e.s;
   const v = d.view && typeof d.view === 'object' ? { x: clamp(num(d.view.x), -1e5, 1e5), y: clamp(num(d.view.y), -1e5, 1e5), z: clamp(num(d.view.z, 1), 0.1, 5) } : null;
   const study = d.study && typeof d.study === 'object' ? { summary: str(d.study.summary, 4000), quiz: cleanQuiz(d.study.quiz) } : { summary: '', quiz: [] };
-  return { v: 1, els, steps, view: v, study, topic: str(d.topic, 300) };
+  const prov = d.provenance && typeof d.provenance === 'object' ? {
+    sourceRefs: (Array.isArray(d.provenance.sourceRefs) ? d.provenance.sourceRefs : []).slice(0, 50).map((r) => ({ id: str(r && r.id, 80), title: str(r && r.title, 240), page: Number.isInteger(r && r.page) && r.page > 0 ? r.page : null, locator: str(r && r.locator, 240) })).filter((r) => r.title || r.page || r.locator),
+    citationStatus: str(d.provenance.citationStatus, 60) || 'no-source-refs',
+    labelAr: str(d.provenance.labelAr, 300)
+  } : null;
+  return { v: 1, els, steps, view: v, study, topic: str(d.topic, 300), provenance: prov };
 }
 function cleanQuiz(q) {
   const out = []; for (const x of (Array.isArray(q) ? q : []).slice(0, 12)) {
@@ -331,7 +336,7 @@ function createEngine(host, cb) {
       if (e.hd) { const a = Math.atan2(q[1] - p[1], q[0] - p[0]), s = 11 + e.sw * 2.2; g.beginPath(); g.moveTo(q[0], q[1]); g.lineTo(q[0] - s * Math.cos(a - 0.45), q[1] - s * Math.sin(a - 0.45)); g.lineTo(q[0] - s * Math.cos(a + 0.45), q[1] - s * Math.sin(a + 0.45)); g.closePath(); g.fill(); }
       if (e.tx) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2; g.font = '600 17px ' + FONT; g.direction = isAr(e.tx) ? 'rtl' : 'ltr'; g.textAlign = 'center'; g.textBaseline = 'middle'; const tw = g.measureText(e.tx).width + 12; g.fillStyle = bg(); g.fillRect(mx - tw / 2, my - 12, tw, 24); g.fillStyle = ink(); g.fillText(e.tx, mx, my + 1); }
     } else if (e.t === 'image') {
-      let im = S.imgs.get(e.img); if (!im) { im = new Image(); im.decoding = 'async'; im.onload = req; im.src = e.img; S.imgs.set(e.img, im); }
+      let im = S.imgs.get(e.img); if (!im) { if (!/^data:image\/(png|jpeg|webp|gif);base64,/.test(e.img) || e.img.length > LIM.imgChars) { g.strokeStyle = col('auto'); g.strokeRect(e.x, e.y, e.w, e.h); g.restore(); return; } if (S.imgs.size >= LIM.imgs) S.imgs.delete(S.imgs.keys().next().value); im = new Image(); im.decoding = 'async'; im.onload = req; im.src = e.img; S.imgs.set(e.img, im); }
       if (im.complete && im.naturalWidth) g.drawImage(im, e.x, e.y, e.w, e.h); else { g.strokeStyle = col('auto'); g.strokeRect(e.x, e.y, e.w, e.h); }
     }
     g.restore();
@@ -718,9 +723,9 @@ function aiErr(e) {
   return L('فشل الذكاء الاصطناعي: ', 'AI failed: ') + m.slice(0, 160);
 }
 async function readImage(file) {
-  if (!file || file.size > 15e6) throw new Error('size');
+  if (!file || file.size > 15e6 || !/^image\/(jpeg|png|webp|gif)$/.test(file.type || '')) throw new Error('size');
   const url = URL.createObjectURL(file); const im = new Image();
-  try { await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error('img')); im.src = url; }); } finally { URL.revokeObjectURL(url); }
+  try { await new Promise((res, rej) => { im.onload = res; im.onerror = () => rej(new Error('img')); im.src = url; }); if (im.naturalWidth > 12000 || im.naturalHeight > 12000 || im.naturalWidth * im.naturalHeight > 40e6) throw new Error('size'); } finally { URL.revokeObjectURL(url); }
   let k = Math.min(1, 1024 / Math.max(im.naturalWidth, im.naturalHeight)); let w = Math.max(1, Math.round(im.naturalWidth * k)), hh = Math.max(1, Math.round(im.naturalHeight * k)); let d = '';
   for (let tries = 0; tries < 4; tries++) {
     const c = document.createElement('canvas'); c.width = w; c.height = hh; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, hh); g.drawImage(im, 0, 0, w, hh);
@@ -806,7 +811,8 @@ function mountBoard(root, o) {
   };
   E = createEngine(canvasHost, cb);
   const d0 = E.setDoc(o.doc); meta.n = E.S.els.length; paintEmpty();
-  const getState = () => ({ meta, doc: { ...E.serialize(), study: E.S.study || { summary: '', quiz: [] }, topic: topicIn.value.slice(0, 300) } });
+  let provenance = (o.doc && o.doc.provenance) || null;
+  const getState = () => ({ meta, doc: { ...E.serialize(), study: E.S.study || { summary: '', quiz: [] }, topic: topicIn.value.slice(0, 300), provenance } });
   E.cv.addEventListener('pointerdown', () => { if (editor) editor.commit(); menu.hidden = true; shapePop.hidden = true; }, true);
   function paintHist() { undoB.disabled = !E.S.undo.length; redoB.disabled = !E.S.redo.length; }
   function paintEmpty() { const off = !!E.S.els.length || !!E.S.live; emptyEl.hidden = off; emptyEl.style.display = off ? 'none' : ''; }
@@ -871,11 +877,11 @@ function mountBoard(root, o) {
     const key = [kind, getLang(), c.provider, c.model, topic, src].join('\u0001'); let raw = force ? null : aiCache.get(key);
     if (curCtl) curCtl.abort(); const ctl = new AbortController(); curCtl = ctl; genBtn.disabled = regenBtn.disabled = true; stopBtn.hidden = false;
     try {
-      if (!raw) { setStatus(aiStatus, L('يفكّر ويرسم…', 'Thinking and drawing…')); const out = await ai.callModel({ provider: c.provider, apiKey: c.apiKey, model: c.model, system: aiSystem(kind), prompt: 'Topic: ' + (topic || '(see source text)') + (src ? '\n\nSource text:\n' + src : ''), maxTokens: 2500, signal: ctl.signal, onStatus: (x) => { if (curCtl === ctl && typeof x === 'string') setStatus(aiStatus, x); } }); raw = typeof out === 'string' ? out : String((out && (out.text || out.content)) || ''); }
+      if (!raw) { setStatus(aiStatus, L('يفكّر ويرسم…', 'Thinking and drawing…')); const out = await ai.callModel({ provider: c.provider, apiKey: c.apiKey, model: c.model, system: aiSystem(kind), prompt: 'Topic: ' + (topic || '(see source text)') + (src ? '\n\nSource text:\n' + src : ''), maxTokens: 2500, signal: ctl.signal, zolai: { task: 'whiteboard-lesson', module: 'whiteboard' }, sourceRefs: src ? ([...new Set([...src.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: topic || 'pasted source', page: pg })) .length ? [...new Set([...src.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: topic || 'pasted source', page: pg })) : [{ id: 'SRC', title: topic || 'pasted source' }]) : [], onAttribution: (a) => { provenance = { sourceRefs: a.sourceRefs, citationStatus: a.citationStatus, labelAr: a.labelAr }; }, onStatus: (x) => { if (curCtl === ctl && typeof x === 'string') setStatus(aiStatus, x); } }); raw = typeof out === 'string' ? out : String((out && (out.text || out.content)) || ''); }
       if (ctl.signal.aborted) throw new DOMException('Aborted', 'AbortError');
       const res = aiToBoard(raw, kind); aiCache.set(key, raw); if (aiCache.size > 8) aiCache.delete(aiCache.keys().next().value);
       E.addBlock(res.els, res.steps, { replace: replaceCb.checked }); if (res.title && /^(لوحة|Board|Untitled|لوحة بلا اسم)/.test(meta.name)) { meta.name = res.title.slice(0, 80); nameIn.value = meta.name; o.onMeta(); }
-      o.onDirty(); setStatus(aiStatus, L('يرسم الآن بالقلم خطوة بخطوة مع الشرح.', 'Drawing now with the pen, step by step, with narration.'));
+      o.onDirty(); setStatus(aiStatus, L('يرسم الآن بالقلم خطوة بخطوة مع الشرح. · زولاي وجّه وتحقّق آليًا · النموذج ولّد المسودة', 'Drawing now step by step. · Directed and machine-checked by Zolai · model generated the draft'));
       if (res.steps.length) { panelTab = 'lecture'; panelOpen = true; paintPanel(); lecGo(0, 0); }
     } catch (e) { if (ctl.signal.aborted || (e && e.name === 'AbortError')) setStatus(aiStatus, L('أُلغي الطلب.', 'Cancelled.')); else setStatus(aiStatus, aiErr(e), true); }
     finally { if (curCtl === ctl) { curCtl = null; genBtn.disabled = regenBtn.disabled = false; stopBtn.hidden = true; } }
@@ -887,10 +893,10 @@ function mountBoard(root, o) {
     const lang = getLang() === 'ar' ? 'Arabic' : 'English'; const instr = act === 'explain' ? 'Explain this clearly for a student.' : act === 'simplify' ? 'Rewrite this in much simpler words, then give one everyday analogy.' : 'Answer this question using the text: ' + q;
     if (curCtl) curCtl.abort(); const ctl = new AbortController(); curCtl = ctl; selOut.hidden = false; selOut.textContent = ''; setStatus(aiStatus, L('جارٍ الإجابة…', 'Answering…'));
     try {
-      const out = await ai.callModel({ provider: c.provider, apiKey: c.apiKey, model: c.model, system: 'You are a concise tutor. Answer in ' + lang + ', plain text, at most 120 words, no markdown.', prompt: instr + '\n\nText:\n' + text, maxTokens: 700, signal: ctl.signal });
+      const out = await ai.callModel({ provider: c.provider, apiKey: c.apiKey, model: c.model, system: 'You are a concise tutor. Answer in ' + lang + ', plain text, at most 120 words, no markdown.', prompt: instr + '\n\nText:\n' + text, maxTokens: 700, signal: ctl.signal, zolai: { task: 'whiteboard-selection', module: 'whiteboard' }, sourceRefs: [{ id: 'BOARD', title: meta.name || 'whiteboard', locator: 'selected board text' }] });
       const ans = (typeof out === 'string' ? out : String((out && (out.text || out.content)) || '')).trim().slice(0, 1500); if (!ans) throw new ai.AiError('parse', 'empty');
       selOut.textContent = ''; selOut.append(h('div', { class: 'wb-pre' }, ans), h('div', { class: 'wb-row', style: { marginTop: '8px' } }, h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => { const v = E.S.view; E.setText(null, ans.slice(0, 600), { x: (E.S.W / 2 - v.x) / v.z - 200, y: (E.S.H / 2 - v.y) / v.z - 60 }); toast(L('أضيفت كنص على اللوحة', 'Added to the board'), ''); } }, L('أضِف إلى اللوحة', 'Add to board'))));
-      setStatus(aiStatus, '');
+      setStatus(aiStatus, L('زولاي وجّه وتحقّق آليًا · النموذج ولّد المسودة', 'Directed and machine-checked by Zolai · model generated the draft'));
     } catch (e) { selOut.hidden = true; if (ctl.signal.aborted || (e && e.name === 'AbortError')) setStatus(aiStatus, L('أُلغي الطلب.', 'Cancelled.')); else setStatus(aiStatus, aiErr(e), true); }
     finally { if (curCtl === ctl) curCtl = null; }
   }
@@ -983,7 +989,7 @@ function mountBoard(root, o) {
     const c = creds(studyStatus); if (!c) return; const text = collectText(); if (text.length < 20) { setStatus(studyStatus, L('أضف محتوى أو ولّد شرحاً أولاً.', 'Add content or generate an explanation first.'), true); return; }
     if (curCtl) curCtl.abort(); const ctl = new AbortController(); curCtl = ctl; setStatus(studyStatus, L('يُعدّ الملخص والاختبار…', 'Preparing summary and quiz…')); const lang = getLang() === 'ar' ? 'Arabic' : 'English';
     try {
-      const out = await ai.callModel({ provider: c.provider, apiKey: c.apiKey, model: c.model, system: 'You are a study coach. Reply with ONE compact JSON object only, no markdown. Language: ' + lang + '. Shape: {"summary":"6-10 short lines","quiz":[{"q":"","o":["","","",""],"a":0,"e":"short explanation"}]} with exactly 5 multiple-choice questions, "a" is the index of the correct option.', prompt: 'Study material:\n' + text, maxTokens: 2000, signal: ctl.signal });
+      const out = await ai.callModel({ provider: c.provider, apiKey: c.apiKey, model: c.model, system: 'You are a study coach. Reply with ONE compact JSON object only, no markdown. Language: ' + lang + '. Shape: {"summary":"6-10 short lines","quiz":[{"q":"","o":["","","",""],"a":0,"e":"short explanation"}]} with exactly 5 multiple-choice questions, "a" is the index of the correct option.', prompt: 'Study material:\n' + text, maxTokens: 2000, signal: ctl.signal, zolai: { task: 'whiteboard-study', module: 'whiteboard' } });
       const j = parseJson(typeof out === 'string' ? out : String((out && (out.text || out.content)) || '')); const study = { summary: str(j.summary, 4000), quiz: cleanQuiz(j.quiz) }; if (!study.summary && !study.quiz.length) throw new ai.AiError('parse', 'empty');
       E.S.study = study; quizState = null; o.onDirty(); setStatus(studyStatus, ''); paintPanel(true);
     } catch (e) { if (ctl.signal.aborted || (e && e.name === 'AbortError')) setStatus(studyStatus, L('أُلغي الطلب.', 'Cancelled.')); else setStatus(studyStatus, aiErr(e), true); }
