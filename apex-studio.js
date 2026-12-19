@@ -56,7 +56,8 @@
 
   // Placeholder citation tokens an LLM may emit; banned from final output.
   // Placeholder tokens banned from final output (v5.173/v5.175).
-  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+)[^\]]*\]|\{\{[^}]{1,60}\}\}|<(?:placeholder|insert[^>]*)>|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi;
+  // v5.176: '<name>', '___' and Arabic '[اسم العضو]' also passed as final.
+  var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|اسم|أدخل|ادخل)[^\]]*\]|\{\{[^}]{1,60}\}\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question)>|_{3,}|\b(?:TODO|TBD|XXX+)\b\s*[:\-]?|lorem\s+ipsum/gi;
   function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
   function stripPlaceholders(text) {
     return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
@@ -82,21 +83,17 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي' };
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي', 'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل' }; // v5.176 قلوب/عيون…
   var BROKEN_FORMS = {};
   Object.keys(BROKEN_PLURAL).forEach(function (pl) {
     (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
   });
-  // Very light English suffix folding so "pumps"/"pumping" match "pump".
-  // v5.165 Arabic light stemming: definite-article/clitic prefixes and
-  // common plural/pronoun suffixes are folded so a bare query («قلب»,
-  // «عضلة») matches library text («القلب», «العضلات») — previously the
-  // PDF-library search returned nothing for the natural query form.
-  // Guards keep >=3 stem chars so short words (e.g. «الى») are untouched.
+  // v5.165 light stemming: article/clitic/plural folds so «قلب» matches
+  // «القلب/العضلات»; guards keep >=3 stem chars («الى» untouched).
   function stemToken(tok) {
     if (/^[\u0600-\u06FF]+$/.test(tok)) {
       var t = tok;
-      t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BROKEN_FORMS[r] ? '' : m; }); // v5.176 السن
       // v5.174: broken plurals matched nothing in library search —
       // 'شريان/وريد/عظم/عصب/غدة/طبيب' vs 'الشرايين والأوردة…' was 0/6.
       if (BROKEN_PLURAL[t]) return BROKEN_PLURAL[t];
@@ -138,8 +135,10 @@
   var SOURCE_KINDS = {
     pdf: 'pdf', pptx: 'pptx', ppt: 'pptx', slides: 'pptx', docx: 'docx', doc: 'docx',
     txt: 'text', text: 'text', note: 'text', notes: 'text', md: 'text',
-    audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio',
-    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', image: 'image', png: 'image', jpg: 'image', jpeg: 'image',
+    audio: 'audio', mp3: 'audio', wav: 'audio', m4a: 'audio', ogg: 'audio', opus: 'audio', aac: 'audio',
+    video: 'video', mp4: 'video', mov: 'video', mkv: 'video', webm: 'video', avi: 'video',
+    // v5.176: phone scans (.webp/.heic/.gif) defaulted to text.
+    image: 'image', png: 'image', jpg: 'image', jpeg: 'image', webp: 'image', heic: 'image', heif: 'image', gif: 'image', bmp: 'image', svg: 'image',
     web: 'web', url: 'web', html: 'web'
   };
 
@@ -156,12 +155,8 @@
 
   function unitText(u) { return isObj(u) ? trim(u.text != null ? u.text : (u.content != null ? u.content : u.body)) : trim(u); }
 
-  // Normalise any caller-shaped source into one contract:
-  // { id, kind, title, lang, units:[{index,text,page?,slide?,startSec?,endSec?}],
-  //   text, charCount, valid, errors, warnings }
-  // Locators come only from the input (page/slide numbers, timestamps); when
-  // the caller supplies ordered pages/slides without numbers we number them
-  // by position, which is a fact about the supplied array, not an invention.
+  // Normalise any source to {id,kind,title,lang,units,text,charCount,
+  // valid,errors,warnings}; locators only from input (or array position).
   function normalizeSource(input, opts) {
     opts = opts || {};
     var errors = [], warnings = [];
@@ -214,12 +209,14 @@
       });
     } else {
       var whole = trim(input.text != null ? input.text : (input.content != null ? input.content : input.body));
-      var pp = whole ? whole.split(/^(?:-{2,}\s*)?(?:page|صفحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
-      if (pp && pp.length > 2) { if (trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
-        for (var pi = 1; pi < pp.length; pi += 2) {
-          var ptxt = trim(pp[pi + 1] || ''); if (!ptxt) continue;
-          var punit = { index: units.length, text: ptxt }, pnum = numOrNull(pp[pi]);
-          if (pnum > 0) punit.page = Math.round(pnum); units.push(punit); }
+      // v5.176: '--- slide N ---' / 'شريحة N:' markers lost slide
+      // locators and leaked into chunks (page markers fixed v5.175).
+      var pp = whole ? whole.split(/^(?:-{2,}\s*)?(page|صفحة|slide|شريحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
+      if (pp && pp.length > 3) { if (trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
+        for (var pi = 1; pi < pp.length; pi += 3) {
+          var ptxt = trim(pp[pi + 2] || ''); if (!ptxt) continue;
+          var punit = { index: units.length, text: ptxt }, pnum = numOrNull(pp[pi + 1]);
+          if (pnum > 0) punit[/slide|شريحة/.test(pp[pi]) ? 'slide' : 'page'] = Math.round(pnum); units.push(punit); }
       } else if (whole) {
         // Form-feed separated text is how several extractors join PDF pages.
         var parts = whole.split('\f');
@@ -319,11 +316,8 @@
     // were bypassing it and losing page/slide positions.
     var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function (u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
     var source = preNorm ? input : normalizeSource(input, opts);
-    // v5.170: an explicit small cap (maxChars:50) was overridden by a 120
-    // floor, handing callers chunks more than twice the size they asked
-    // for (same class as the v5.169 cited-excerpt cap). Respect an
-    // explicit finite cap down to 20; default 900, safety ceiling 8000.
-    // v5.172: maxChars:true floored to 20-char chunks; '٥٠٠' defaulted.
+    // v5.170/v5.172: explicit cap respected down to 20 (default 900,
+    // ceiling 8000); maxChars:true/'٥٠٠' handled, not floored/defaulted.
     var askedChars = typeof opts.maxChars === 'number' ? opts.maxChars
       : typeof opts.maxChars === 'string' && opts.maxChars.trim() !== '' ? Number(normalizeSearchText(opts.maxChars).trim()) : NaN;
     var maxChars = isFinite(askedChars) && askedChars > 0
@@ -515,13 +509,9 @@
     return (start > 0 ? '…' : '') + snip + (start + snip.length < raw.length ? '…' : '');
   }
 
-  // searchChunks(chunks, query, {limit, lang}) -> ranked
-  // [{chunkId, sourceId, score, matchedTerms, snippet, locator, label}]
-  // Fully local: normalised token overlap + phrase bonus, deterministic order.
-  // v5.169 perf: repeat searchChunks re-normalised + re-tokenised +
-  // re-stemmed every chunk (~380ms on 2000 chunks, every keystroke).
-  // WeakMap cache keyed by chunk object, verified against raw text/title
-  // so an edited chunk re-indexes (same stale rule as hybridSearch).
+  // searchChunks -> ranked [{chunkId,score,matchedTerms,snippet,locator,
+  // label}], local/deterministic. v5.169: WeakMap index cache (was ~380ms
+  // per keystroke on 2000 chunks), verified vs raw text/title.
   var chunkIndexCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
   function chunkIndex(chunk) {
     var hit = chunkIndexCache && chunkIndexCache.get(chunk);
@@ -1928,27 +1918,37 @@
     var NAMED = 'white:fff black:000 red:f00 green:008000 blue:00f';
     var named = /^[a-z]+$/i.test(trim(v)) && (NAMED.match(new RegExp('\\b' + trim(v).toLowerCase() + ':([0-9a-f]+)')) || [])[1];
     if (named) v = '#' + named;
-    var hsl = /^hsla?\(\s*(\d{1,3})(?:deg)?\s*,\s*(\d{1,3})%\s*,\s*(\d{1,3})%(?:\s*,[\d.]+)?\s*\)$/i.exec(trim(v));
+    // v5.176: alpha was ignored — rgba(0,0,0,.5) on white scored 21:1
+    // (real ~3.95) and passed the gate; rgb(0 0 0) space syntax was null.
+    var alpha = function (a) { var n = a == null ? 1 : parseFloat(a); return isFinite(n) ? Math.max(0, Math.min(1, /%$/.test(a) ? n / 100 : n)) : 1; };
+    var hsl = /^hsla?\(\s*(\d{1,3})(?:deg)?[\s,]+(\d{1,3})%[\s,]+(\d{1,3})%(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(trim(v));
     if (hsl) {
       var h = (Number(hsl[1]) % 360) / 60, sat = Math.min(100, +hsl[2]) / 100, li = Math.min(100, +hsl[3]) / 100;
       var c = (1 - Math.abs(2 * li - 1)) * sat, x = c * (1 - Math.abs(h % 2 - 1)), m = li - c / 2;
-      return [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][h | 0].map(function (v) { return v + m; });
+      var hslRgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][h | 0].map(function (v) { return v + m; });
+      hslRgb.push(alpha(hsl[4])); return hslRgb;
     }
-    var rgb = /^rgba?\(\s*(\d{1,3})(%?)\s*,\s*(\d{1,3})(%?)\s*,\s*(\d{1,3})(%?)(?:\s*,[\d.]+)?\s*\)$/i.exec(trim(v));
+    var rgb = /^rgba?\(\s*(\d{1,3})(%?)[\s,]+(\d{1,3})(%?)[\s,]+(\d{1,3})(%?)(?:\s*[,/]\s*([\d.]+%?))?\s*\)$/i.exec(trim(v));
     if (rgb) {
       var parts = [1, 3, 5].map(function (i) { return rgb[i + 1] ? Math.min(100, +rgb[i]) / 100 : +rgb[i] / 255; });
-      return parts.every(function (n) { return n >= 0 && n <= 1; }) ? parts : null;
+      if (!parts.every(function (n) { return n >= 0 && n <= 1; })) return null;
+      parts.push(alpha(rgb[7])); return parts;
     }
     var m = /^#?([0-9a-f]{3}|[0-9a-f]{4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(trim(v));
     if (!m) return null;
-    var h = m[1];
-    if (h.length === 4 || h.length === 8) h = h.slice(0, h.length === 4 ? 3 : 6); // alpha ignored for ratio
+    var h = m[1], ha = 1;
+    if (h.length === 4) { ha = parseInt(h[3] + h[3], 16) / 255; h = h.slice(0, 3); }
+    if (h.length === 8) { ha = parseInt(h.slice(6), 16) / 255; h = h.slice(0, 6); }
     if (h.length === 3) h = h.split('').map(function (c) { return c + c; }).join('');
-    return [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; });
+    var hexRgb = [0, 2, 4].map(function (i) { return parseInt(h.slice(i, i + 2), 16) / 255; });
+    hexRgb.push(ha); return hexRgb;
   }
   function contrastRatio(fg, bg) {
     var a = parseHexColor(fg), b = parseHexColor(bg);
     if (!a || !b) return null;
+    // v5.176: blend translucent fg over bg (bg alpha over white first).
+    if (b[3] < 1) b = b.slice(0, 3).map(function (c) { return c * b[3] + (1 - b[3]); });
+    if (a[3] < 1) a = a.slice(0, 3).map(function (c, i) { return c * a[3] + b[i] * (1 - a[3]); });
     function lum(rgb) {
       var lin = rgb.map(function (c) { return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); });
       return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2];
@@ -2221,12 +2221,8 @@
     });
   }
 
-  // normalizeDeck(deck, {templateMode, registry|sources+chunks, lang})
-  // Input: {title, templateMode?, slides:[...], links?} or a bare slide array.
-  // Output slides stay compatible with the existing pptx-writer fields
-  // (layout/title/bullets/notes/pg/citationStatus/images) and add the studio
-  // contract fields (kind, claim, citations, warnings, transition, stats,
-  // links, revealPending). Input is never mutated.
+  // normalizeDeck: pptx-writer fields + studio contract fields
+  // (kind/claim/citations/warnings/transition/stats/links); no mutation.
   function normalizeDeck(input, opts) {
     opts = opts || {};
     var warnings = [], errors = [];
@@ -2632,14 +2628,8 @@
       ? Math.max(0, Math.min(12000, Math.floor(Number(opts.maxChars)))) : 6000;
     var src = String(text || '');
     var pages = [];
-    // v5.166: Arabic-Indic page markers («[صفحة ٧]») were not recognised, so
-    // the citation degraded to "no page numbering" and the marker leaked
-    // into the excerpt; page 0 was kept as a fake page. Query scoring now
-    // uses the same Arabic normalisation as library search (a diacritic
-    // query «القَلْب» scored 0 and excerpts fell back to the first pages).
-    // v5.174: extractors also emit '--- page 3 ---' / 'Page 3:' /
-    // 'صفحة ٣:' line markers; only '[page 3]' was recognised, so the
-    // citation degraded to "no page numbering" and markers leaked in.
+    // v5.166/v5.174: '[صفحة ٧]', '--- page 3 ---', 'صفحة ٣:' markers
+    // recognised (page 0 dropped); query scored with library normalisation.
     var re = /\[(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)\]|(?:^|\n)[ \t]*(?:-{2,}[ \t]*)?(?:صفحة|page)\s*([0-9\u0660-\u0669\u06F0-\u06F9]+)[ \t]*(?:-{2,}|:)/gi, m, last = null;
     while ((m = re.exec(src))) { if (last) last.end = m.index; var pn = Number(normalizeSearchText(m[1] || m[2])); last = { page: pn > 0 ? pn : null, start: re.lastIndex, end: src.length }; pages.push(last); }
     if (!pages.length) pages = [{ page: null, start: 0, end: src.length }];

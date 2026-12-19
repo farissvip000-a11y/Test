@@ -45,7 +45,9 @@
     /("(?:apiKey|api_key|apikey|access_token|refresh_token|authorization|password|secret)"\s*:\s*")[^"]*(")/gi,
     // v5.175: Arabic-labelled secrets ('كلمة السر: …', 'المفتاح: …') and
     // bare 'password: …' leaked verbatim into logs/exports.
-    /((?:كلمة\s*(?:السر|المرور)|المفتاح|مفتاح\s*API|الرمز\s*السري|التوكن)\s*[:=]\s*)[^\s"',}]+/gi,
+    /((?:كلمة\s*(?:السر|المرور)|المفتاح|مفتاح\s*API|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن)\s*[:=]\s*)[^\s"',}]+/gi,
+    // v5.176: 'الرقم السري 123456' / 'رمز التحقق 123456' (no colon) leaked.
+    /((?:الرقم\s*السري|رمز\s*التحقق|كود\s*التحقق)\s+)[^\s"',}]+/gi,
     /((?:password|passwd|secret|token)\s*[:=]\s*)[^\s"',}]+/gi
   ];
 
@@ -242,7 +244,15 @@
     if (!q) return null;
     var v = q.correct != null ? q.correct : (q.answerIndex != null ? q.answerIndex : q.correctIndex);
     if (Array.isArray(v)) return v; // multi-answer marker: caller checks length
-    return optionIndex(v); // v5.174: letter-marked correct option
+    var n = optionIndex(v); // v5.174: letter-marked correct option
+    if (n != null) return n;
+    // v5.176: banks mark correct by option TEXT ('heart'); it graded
+    // wrong and validation rejected the import as missing_answer_index.
+    if (typeof v === 'string' && Array.isArray(q.options)) {
+      var want = answerNorm(v);
+      for (var i = 0; i < q.options.length; i++) if (want && answerNorm(q.options[i]) === want) return i;
+    }
+    return null;
   }
 
   /* validateExamQuestion(q, opts?) -> { valid, errors:[{code,message}], warnings:[...] }
@@ -342,6 +352,8 @@
         kept.push({ s: s, i: i });
       });
       var newAi = alias[ai] != null ? alias[ai] : -1;
+      if (newAi >= 0 && typeof q.correct === 'string' && optionIndex(q.correct) == null)
+        repairs.push('converted correct option text to index'); // v5.176
       out.options = kept.map(function (k) { return k.s; });
       if (newAi >= 0) { if (newAi !== ai) repairs.push('remapped answer index after dropping empty options'); out.correct = newAi; }
       else if (Number.isInteger(ai)) { out.correct = ai; /* stays invalid: validation will reject */ }
@@ -420,7 +432,12 @@
     var sup = { '⁰': '0', '¹': '1', '²': '2', '³': '3', '⁴': '4', '⁵': '5', '⁶': '6', '⁷': '7', '⁸': '8', '⁹': '9', '⁻': '-' };
     return normText(String(v == null ? '' : v)
       .replace(/([⁰¹²³⁴⁵⁶⁷⁸⁹⁻]+)/g, function (m) { return '^' + m.split('').map(function (c) { return sup[c]; }).join(''); })
-      .replace(/[µμ]/g, 'mc'))
+      .replace(/[µμ]/g, 'mc')
+      // v5.176: '3,5' (decimal comma; '1,000' thousands untouched),
+      // 'mg / kg' slash spacing, '37C'/'37 degrees C' vs '37°C' scored 0.
+      .replace(/(\d),(\d{1,2})(?!\d)/g, '$1.$2')
+      .replace(/\s*\/\s*/g, '/')
+      .replace(/°\s*/g, '').replace(/\bdegrees?\b/gi, '').replace(/\bcelsius\b/gi, 'c').replace(/\bfahrenheit\b/gi, 'f'))
       .replace(/[-\u2010-\u2015]/g, ' ')
       .replace(/(\d)([a-z\u0600-\u06FF%])/g, '$1 $2')
       .replace(/([a-z])(\d)/g, '$1 $2').split(' ').map(function (t) {
@@ -437,6 +454,11 @@
     if (type === 'mcq') {
       var ai = answerIndex(q); if (Array.isArray(ai)) ai = ai.length === 1 ? optionIndex(ai[0]) : null;
       var given = optionIndex(answer); // v5.174: letter answer ('B'/'ب')
+      // v5.176: student answers with the option text itself ('heart').
+      if (given == null && typeof answer === 'string' && Array.isArray(q.options)) {
+        var gw = answerNorm(answer);
+        for (var gi = 0; gi < q.options.length; gi++) if (gw && answerNorm(q.options[gi]) === gw) { given = gi; break; }
+      }
       // v5.170: correct:99 with 2 options graded answer 99 correct (100%
       // on a broken imported question); an index outside the options is
       // not a choice on either side.
@@ -747,10 +769,14 @@
   var BROKEN_PLURAL = { 'شرايين': 'شريان', 'اورده': 'وريد', 'عظام': 'عظم', 'اعصاب': 'عصب',
     'غدد': 'غده', 'اطباء': 'طبيب', 'امراض': 'مرض', 'اعضاء': 'عضو', 'انسجه': 'نسيج',
     'خلايا': 'خليه', 'ادويه': 'دواء', 'اعراض': 'عرض', 'اسباب': 'سبب', 'نتايج': 'نتيجه',
-    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي' };
+    'وظايف': 'وظيفه', 'كلي': 'كليه', 'عضل': 'عضله', 'اوعيه': 'وعاء', 'امعاء': 'معي',
+    // v5.176: قلوب/عيون/أسنان… matched nothing exact (5/18 fuzzy only).
+    'قلوب': 'قلب', 'عيون': 'عين', 'اسنان': 'سن', 'اضلاع': 'ضلع', 'مفاصل': 'مفصل', 'اربطه': 'رباط', 'اوتار': 'وتر', 'غضاريف': 'غضروف', 'اغشيه': 'غشاء', 'احماض': 'حمض', 'املاح': 'ملح', 'معادن': 'معدن', 'عناصر': 'عنصر', 'اكباد': 'كبد', 'ادمغه': 'دماغ', 'اذان': 'اذن', 'دهون': 'دهن', 'سوايل': 'سايل' };
+  var BP_SING = {}; Object.keys(BROKEN_PLURAL).forEach(function (k) { BP_SING[BROKEN_PLURAL[k]] = 1; });
   function stemSearchTok(t) {
     if (/^[\u0600-\u06FF]+$/.test(t)) {
-      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { return t.length - m.length >= 3 ? '' : m; });
+      // v5.176: 'السن' kept its article (2-char remainder) so أسنان missed.
+      var a = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function (m) { var r = t.slice(m.length); return r.length >= 3 || BP_SING[r] ? '' : m; });
       if (BROKEN_PLURAL[a]) return BROKEN_PLURAL[a];
       a = a.replace(/(ات|ون|ين|ها|هم|هن|ه)$/, function (m) { return a.length - m.length >= 3 ? '' : m; });
       return BROKEN_PLURAL[a] || a;

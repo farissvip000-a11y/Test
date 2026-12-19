@@ -1,4 +1,4 @@
-// v5.175 bundle: tf variants, MCQ letter index, Arabic decimal/thousands/
+// v5.176 bundle: tf variants, MCQ letter index, Arabic decimal/thousands/
 // percent + unit spacing, short ال answers, hamza-seat folding, normalised
 // duplicate options, Arabic difficulty, broken-plural search (hybrid/
 // searchChunks/snippet/wb), error-cause Arabic synonyms, correctAnswerText
@@ -166,11 +166,11 @@ test('wb searchAnatomyConcepts: broken-plural query finds singular part', () => 
   assert.equal(W.searchAnatomyConcepts(parts, 'كلية').length, 0);
 });
 
-test('version/cache 5.175 everywhere, modified modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.175');
-  assert.equal(T.version, '5.175');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.175'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.175'"));
+test('version/cache 5.176 everywhere, modified modules cache-busted', () => {
+  assert.equal(D.VERSION, '5.176');
+  assert.equal(T.version, '5.176');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.176'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.176'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-zolai-transport', 'apex-bridge', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.175'), m);
+    assert.ok(idx.includes(m + '.js?v=5.176'), m);
 });

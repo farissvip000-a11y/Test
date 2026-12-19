@@ -1,4 +1,4 @@
-// v5.175 bundle: MCQ bracket/option forms, hyphen/dash + micro/superscript
+// v5.176 bundle: MCQ bracket/option forms, hyphen/dash + micro/superscript
 // short answers, Arabic-labelled secret redaction (quality + transport),
 // placeholder forms, image/video source kinds, chunk page markers, studio
 // abbreviation chunking, Latin-plural searchChunks, named/hsl/rgb% contrast,
@@ -96,7 +96,7 @@ test('contrastRatio: named, hsl, rgb%, alpha hex', () => {
   assert.equal(S.contrastRatio('white', 'black'), 21);
   assert.equal(S.contrastRatio('hsl(0,0%,100%)', 'hsl(0,0%,0%)'), 21);
   assert.equal(S.contrastRatio('rgb(100%,100%,100%)', 'rgb(0,0,0)'), 21);
-  assert.equal(S.contrastRatio('#fff8', '#000'), 21);
+  assert.ok(S.contrastRatio('#fff8', '#000') < 21); // v5.176: alpha blended, was 21
   assert.equal(S.contrastRatio('banana', 'black'), null);
 });
 
@@ -179,11 +179,11 @@ test('wb: Latin plurals find singular parts; ellipsis not a sentence', () => {
     ['القلب... يضخ الدم.', 'الرئة تتنفس.']);
 });
 
-test('version/cache 5.175 everywhere, modified modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.175');
-  assert.equal(T.version, '5.175');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.175'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.175'"));
+test('version/cache 5.176 everywhere, modified modules cache-busted', () => {
+  assert.equal(D.VERSION, '5.176');
+  assert.equal(T.version, '5.176');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.176'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.176'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-zolai-transport', 'apex-bridge', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.175'), m);
+    assert.ok(idx.includes(m + '.js?v=5.176'), m);
 });

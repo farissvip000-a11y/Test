@@ -1,4 +1,4 @@
-/* APEX 27 v5.175 — decisive deepening of existing units.
+/* APEX 27 v5.176 — decisive deepening of existing units.
  * v5.163: offline readiness checklist (honest per-module state).
  * v5.162: clickable citations (safe in-app routes) + hybrid search wiring.
  * v5.161: presenter mode + editable transcript timestamps (10-item bundle).
@@ -16,7 +16,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.175';
+  var VERSION = '5.176';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -76,10 +76,8 @@
     var fresh = cards.filter(function (c) { return !c.suspended && !buried(c) && c.state === 'new'; });
     var examWeak = arr(input.examWeak).filter(isObj);
     var weak = arr(input.weakTopics).filter(function (t) { return t && t.learningLoop && t.learningLoop.retest; });
-    // v5.170: duplicate card ids (merged/imported decks) produced duplicate
-    // session items with the same id — counts inflated and one completion
-    // ticked both. Dedupe each source by its item identity, first wins,
-    // before budget slicing so slots are not wasted on copies.
+    // v5.170: duplicate card ids duplicated session items; dedupe by
+    // identity (first wins) before budget slicing.
     var dedupeBy = function (list, keyOf) {
       var seen = new Set();
       return list.filter(function (x) { var k = keyOf(x); if (seen.has(k)) return false; seen.add(k); return true; });
@@ -189,7 +187,10 @@
     'إهمال': 'rush', 'اهمال': 'rush', 'استعجال': 'rush', 'تسرع': 'rush', careless: 'rush', silly: 'rush',
     'سوء فهم': 'understanding', 'عدم فهم': 'understanding', concept: 'understanding',
     'قراءة خاطئة': 'interpretation', 'سوء قراءة': 'interpretation', misreading: 'interpretation',
-    'نسيان': 'knowledge', forget: 'knowledge', 'تخمين': 'knowledge', 'ضيق وقت': 'rush', 'نفاد الوقت': 'rush' };
+    'نسيان': 'knowledge', forget: 'knowledge', 'تخمين': 'knowledge', 'ضيق وقت': 'rush', 'نفاد الوقت': 'rush',
+    // v5.176: typed forms نسيت/قرأت غلط/غلط حساب/خلطت all blamed knowledge.
+    'نسيت': 'knowledge', 'ما عرفت': 'knowledge', 'قرأت غلط': 'interpretation', 'قرات غلط': 'interpretation',
+    'غلط حساب': 'rush', 'حساب': 'rush', 'خلطت': 'understanding', 'خلطت بين': 'understanding', 'ما فهمت': 'understanding' };
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -203,7 +204,9 @@
   function normalizeConfidence(input) {
     input = isObj(input) ? input : {};
     var g = trim(input.confidenceGrade || input.grade);
-    var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid' }[g];
+    // v5.176: متأكد/واثق/شاكك/نص نص read as mid.
+    var ga = { 'عالي': 'high', 'منخفض': 'low', 'متوسط': 'mid', 'متأكد': 'high', 'متاكد': 'high',
+      'واثق': 'high', 'شاكك': 'low', 'متردد': 'low', 'نص نص': 'mid' }[g];
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
@@ -325,13 +328,8 @@
   }
   function calibration(errors) {
     var rows = arr(errors).filter(isObj);
-    // v5.168: imported confidence 150/-20 fell outside every bucket (n=2,
-    // buckets all 0) while highConfidenceErrors still counted it. Clamp
-    // finite values into 0..100 like normalizeConfidence; non-finite rows
-    // stay unbucketed (no invented confidence).
-    // v5.170: missing/null/''/boolean confidence coerced to 0/1 and was
-    // bucketed as a real low-confidence attempt (invented evidence).
-    // Only a finite number or numeric string counts.
+    // v5.168/v5.170: clamp finite confidence to 0..100; missing/bool/''
+    // stays unbucketed (no invented evidence).
     var confOf = function (e) {
       var v = e.confidence;
       if (typeof v !== 'number' && !(typeof v === 'string' && v.trim() !== '')) return null;
@@ -357,11 +355,8 @@
   function undoError(errors, id) { return arr(errors).filter(function (e) { return e.id !== id; }); }
 
   /* 3) Curriculum/system map inside Library/Knowledge Map. */
-  // v5.173: the natural plural/definite forms matched NOTHING — «الكلى
-  // والشرايين والأوردة والعضلات والعظام والمفاصل والأعصاب والرئتين والغدد»
-  // returned [] and 'arteries/glands' missed too, so curriculum topics
-  // written normally were filed 'unclassified'. Match on Arabic-folded
-  // text (hamza/ta/ya) with plural stems included.
+  // v5.173: plural/definite forms («الكلى والشرايين…», arteries) matched
+  // nothing; match Arabic-folded text with plural stems.
   var SYSTEM_TAGS = [
     ['cardiovascular', /قلب|اوعيه|شريان|شرايين|وريد|اورده|cardio|heart|arter|vein/i],
     ['respiratory', /ريه|ريتين|ريات|تنفس|قصبه|lung|respir|bronch/i],
@@ -492,15 +487,8 @@
       .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x06F0); })
       // v5.171: Arabic decimal/thousands separators (٤٫٥ / ١٬٢٠٠) split values
       .replace(/\u066B/g, '.').replace(/\u066C/g, '');
-    // v5.171: an ISO date in the text became values [2026,-12,-19] and flipped the trend
-    // v5.172: a clock time (12:30) became values [12,30], a range (5-10)
-    // became [5,-10] and flipped the trend, thousands commas (1,200)
-    // split into [1,200], and a DMY date (19-12-2026) became three values.
-    // v5.173: BP pairs (120/80 130/85…) became a 6-value series with an
-    // invented trend; mean±SD (10 ± 2) counted the SD as a data point;
-    // p-values (p<0.05) and slash dates (19/12/2026) polluted the series;
-    // fractions (1/2 3/4) split into [1,2,3,4]. BP/date/p/SD are not
-    // series values; a small fraction is one value.
+    // v5.171-173: dates/times/ranges/BP/mean±SD/p-values are not series
+    // values (they flipped/invented trends); a small fraction is one value.
     var scan = text.replace(/\b\d{4}-\d{1,2}-\d{1,2}\b/g, ' ')
       .replace(/\b\d{1,2}-\d{1,2}-\d{4}\b/g, ' ')
       .replace(/\b\d{1,2}\/(?:\d{1,2}\/)?\d{4}\b/g, ' ')
@@ -1058,7 +1046,11 @@
           return { title: title, notes: trim(parts.slice(1).join('|')) };
         });
     var slides = raw.filter(isObj).map(function (s, i) {
-      return { index: i + 1, title: trim(s.title || s.text).slice(0, 300),
+      // v5.176: slides-array titles kept '• القلب' bullets (outline path
+      // stripped them since v5.174/v5.175).
+      var t = trim(s.title || s.text).replace(/^#{1,6}\s+/, '').replace(/^[-*•>]\s*/, '')
+        .replace(/^[\d\u0660-\u0669]{1,3}[.)]\s+/, '').replace(/^\*\*(.+)\*\*$/, '$1').trim();
+      return { index: i + 1, title: t.slice(0, 300),
         body: trim(s.body).slice(0, 1000), notes: trim(s.notes).slice(0, 1000) };
     }).filter(function (s) { return s.title || s.body; }).slice(0, 200);
     // v5.172: current:true opened on slide 2; bool is not an index.
@@ -1092,20 +1084,20 @@
     // v5.172: a 75-minute lecture stamped MM:SS ('75:30') was rejected
     // (minutes capped at 59), so its whole transcript imported as errors.
     // H:MM:SS keeps MM<60; bare MM:SS allows any minutes, SS<60 ('99:99' null).
-    var m = /^(\d+):([0-5]\d):([0-5]\d)$/.exec(folded);
-    if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]);
-    m = /^(\d+):([0-5]\d)$/.exec(folded);
-    if (!m) return null;
-    return Number(m[1]) * 60 + Number(m[2]);
+    var m = /^(\d+):([0-5]\d):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
+    if (m) return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + (m[4] ? Number('0.' + m[4]) : 0);
+    m = /^(\d+):([0-5]\d)(?:\.(\d{1,3}))?$/.exec(folded);
+    if (m) return Number(m[1]) * 60 + Number(m[2]) + (m[3] ? Number('0.' + m[3]) : 0);
+    // v5.176: '90s' / '1h2m' / '2m30s' stamps imported as errors.
+    m = /^(?:(\d+)\s*h)?\s*(?:(\d+)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s)?$/i.exec(folded);
+    if (m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
+    return null;
   }
   function parseTranscript(text) {
     var segments = [], errors = [];
     str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function (ln, i) {
-      // v5.172: capture the stamp token and let parseTimestamp judge it —
-      // the old pattern capped minutes at 59 ('75:30' line was an error).
-      // v5.174: '(00:05) text', '[00:09]: text' and fractional
-      // '00:11.500 text' (YouTube/SRT-style exports) imported as errors
-      // or leaked ': '/'.500' into the segment text.
+      // v5.172/v5.174: parseTimestamp judges the stamp; '(00:05)',
+      // '[00:09]:', fractional '00:11.500' forms accepted, no leak.
       var m = /^[\[(]?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})(?:\.(\d{1,3}))?[\])]?\s*[-–:]?\s*(.*)$/.exec(ln); // v5.167 Arabic digits
       if (!m || parseTimestamp(m[1]) == null) { errors.push({ line: i + 1, text: ln.slice(0, 80) }); return; }
       var sec = parseTimestamp(m[1]) + (m[2] ? Number('0.' + m[2]) : 0);

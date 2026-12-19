@@ -58,7 +58,7 @@ test('wiring: retention setting, bury/undo/leech UI, normalized search, v5.154',
   assert.ok(index.includes('undoLast') && index.includes('تراجع عن آخر تقييم'));
   assert.ok(index.includes('isLeech(current)'));
   assert.ok((index.match(/hybridSearch/g) || []).length >= 3); // v5.162 hybrid search wiring
-  assert.ok(index.includes("APP_VERSION = '5.175'"));
-  assert.ok(sw.includes('apex-27-v5.175') && sw.includes("'./pdfjs-src.js'"));
+  assert.ok(index.includes("APP_VERSION = '5.176'"));
+  assert.ok(sw.includes('apex-27-v5.176') && sw.includes("'./pdfjs-src.js'"));
   assert.ok(index.includes('./pdfjs-src.js?v=5.163'));
 });

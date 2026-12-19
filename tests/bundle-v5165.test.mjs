@@ -121,15 +121,15 @@ test('zolai honesty: ymdOf invalid, Gemini non-string rejected', () => {
 });
 
 test('version 5.165 wiring + changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.175');
-  assert.equal(T.version, '5.175');
-  assert.match(sw, /const CACHE = 'apex-27-v5.175'/);
+  assert.equal(D.VERSION, '5.176');
+  assert.equal(T.version, '5.176');
+  assert.match(sw, /const CACHE = 'apex-27-v5.176'/);
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge'])
-    assert.ok(idx.includes(m + '.js?v=5.175'), m);
-  assert.ok(idx.includes('apex-zolai-transport.js?v=5.175')); // updated in v5.167
-  assert.ok(idx.includes("const APP_VERSION = '5.175'"));
+    assert.ok(idx.includes(m + '.js?v=5.176'), m);
+  assert.ok(idx.includes('apex-zolai-transport.js?v=5.176')); // updated in v5.167
+  assert.ok(idx.includes("const APP_VERSION = '5.176'"));
   // unchanged modules keep their cache (no forced re-download on Fariss data)
-  assert.ok(idx.includes('wb-anatomy.js?v=5.175'));
+  assert.ok(idx.includes('wb-anatomy.js?v=5.176'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));
   assert.ok(idx.includes('audio-lecture.js?v=5.162'));

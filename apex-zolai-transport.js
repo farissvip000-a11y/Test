@@ -145,7 +145,8 @@
       .replace(/Bearer\s+\S+/gi, 'Bearer [redacted]')
       // v5.175: Arabic-labelled secrets ('كلمة السر …') leaked through
       // transport logs/errors (quality redactSecrets fixed separately).
-      .replace(/((?:كلمة\s*(?:السر|المرور)|المفتاح|الرمز\s*السري|التوكن|password|secret|token)\s*[:=]?\s+)\S+/gi, '$1[redacted]');
+      // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
+      .replace(/((?:كلمة\s*(?:السر|المرور)|المفتاح|الرمز(?:\s*السري)?|رمز\s*التحقق|كود\s*التحقق|الرقم\s*السري|التوكن|password|secret|token)\s*[:=]?\s+)\S+/gi, '$1[redacted]');
   }
 
   function createGitHubIssuesAdapter(opts) {
@@ -667,7 +668,7 @@
   }
 
   return {
-    version: '5.175',
+    version: '5.176',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
