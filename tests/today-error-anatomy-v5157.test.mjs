@@ -1,4 +1,4 @@
-// APEX v5.158: one-button today session (due FSRS + exam-weakness retest,
+// APEX v5.159: one-button today session (due FSRS + exam-weakness retest,
 // offline), one-tap error notebook (cause معرفة/فهم/تسرع/تفسير + confidence
 // grade, error -> referenced card), BodyParts3D tap card (name + ar/en
 // explanation only after tap). Inside existing units, no new navigation.
@@ -107,10 +107,10 @@ test('3 anatomy tap card: name + ar/en explanation from structured data only', (
   assert.equal(D.anatomyTouchCard({}).valid, false);
 });
 
-test('wiring: one start button, one-tap classify + convert, tap-only card, v5.158', () => {
-  assert.equal(D.VERSION, '5.158');
-  assert.ok(index.includes('apex-decisive.js?v=5.158'));
-  assert.ok(sw.includes('apex-27-v5.158') && sw.includes("'./apex-decisive.js'"));
+test('wiring: one start button, one-tap classify + convert, tap-only card, v5.159', () => {
+  assert.equal(D.VERSION, '5.159');
+  assert.ok(index.includes('apex-decisive.js?v=5.159'));
+  assert.ok(sw.includes('apex-27-v5.159') && sw.includes("'./apex-decisive.js'"));
   assert.ok(decisive.includes('▶ ابدأ جلسة اليوم'));
   assert.ok(decisive.includes('حوّل لبطاقة بمرجع'));
   assert.ok(decisive.includes('صنّف بنقرة سبب + نقرة ثقة'));

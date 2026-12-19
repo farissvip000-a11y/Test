@@ -1,4 +1,5 @@
-/* APEX 27 v5.158 — decisive deepening of existing units.
+/* APEX 27 v5.159 — decisive deepening of existing units.
+ * v5.159: image occlusion from 3D snapshots + cloze from highlights.
  * v5.158: exam-load simulator (day-by-day FSRS projection, scenarios,
  * recommended new/day) + backlog relief (preview/apply/undo) in Today.
  * v5.157: one-button today session (due FSRS + exam-weakness retest,
@@ -11,7 +12,7 @@
  */
 (function (global) {
   'use strict';
-  var VERSION = '5.158';
+  var VERSION = '5.159';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -544,6 +545,116 @@
     });
   }
 
+  /* 12) Image occlusion + cloze-from-highlight (v5.159).
+   * Masks are SVG rects (not inline styles) because the review sanitizer
+   * strips style attributes but keeps class + SVG geometry: the mask must
+   * survive sanitizeHtml or the answer would leak on the card front. */
+  function normalizeRect(r) {
+    r = isObj(r) ? r : {};
+    var x = clamp(r.x, 0, 1), y = clamp(r.y, 0, 1);
+    var w = clamp(r.w, 0, 1), h = clamp(r.h, 0, 1);
+    if (w < 0) { x += w; w = -w; } if (h < 0) { y += h; h = -h; }
+    x = clamp(x, 0, 0.98); y = clamp(y, 0, 0.98);
+    w = clamp(w, 0.02, 1 - x); h = clamp(h, 0.02, 1 - y);
+    return { x: +x.toFixed(4), y: +y.toFixed(4), w: +w.toFixed(4), h: +h.toFixed(4),
+      label: trim(r.label).slice(0, 120) };
+  }
+  function occlusionFront(imageDataUrl, rects, title) {
+    var masks = rects.map(function (r, i) {
+      var cx = ((r.x + r.w / 2) * 100).toFixed(1), cy = ((r.y + r.h / 2) * 100).toFixed(1);
+      return '<rect x="' + (r.x * 100).toFixed(1) + '" y="' + (r.y * 100).toFixed(1) +
+        '" width="' + (r.w * 100).toFixed(1) + '" height="' + (r.h * 100).toFixed(1) +
+        '" fill="#1f2430" opacity="0.94"></rect>' +
+        '<text x="' + cx + '" y="' + cy + '" fill="#ffffff" font-size="6" text-anchor="middle">' + (i + 1) + '؟</text>';
+    }).join('');
+    return '<div class="apex-occ-wrap"><img src="' + imageDataUrl + '" alt="' + escHtml(title || 'صورة مخفية الأجزاء') + '">' +
+      '<svg class="apex-occ-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + masks + '</svg></div>' +
+      '<p>' + escHtml(title || 'ما الأجزاء المخفية؟') + '</p>';
+  }
+  function occlusionCard(input) {
+    input = isObj(input) ? input : {};
+    var img = str(input.imageDataUrl);
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img))
+      return { valid: false, reason: 'الصورة غير صالحة؛ التقط لقطة 3D أو اختر صورة محلية.' };
+    if (img.length > 1200000)
+      return { valid: false, reason: 'الصورة كبيرة جدًا لبطاقة؛ صغّرها أولًا (تُضغط تلقائيًا في الواجهة).' };
+    var rects = arr(input.rects).map(normalizeRect).slice(0, 20);
+    if (!rects.length) return { valid: false, reason: 'ارسم مستطيل إخفاء واحدًا على الأقل.' };
+    var now = Number(input.now) || Date.now();
+    var title = trim(input.title).slice(0, 160) || 'ما الأجزاء المخفية؟';
+    var labels = rects.map(function (r, i) { return (i + 1) + '. ' + (r.label || 'جزء مخفي'); }).join('<br>');
+    var attribution = trim(input.attribution) || 'BodyParts3D © DBCLS · CC BY 4.0';
+    var key = hash(img.slice(0, 200) + JSON.stringify(rects));
+    return { valid: true, card: { deckId: input.deckId || null, noteId: 'note-occ-' + key,
+      guid: 'occ' + key, ord: 0, type: 'basic', imageCard: 1, occlusion: 1,
+      fields: { front: occlusionFront(img, rects, title),
+        back: '<div class="apex-occ-wrap"><img src="' + img + '" alt="' + escHtml(title) + '"></div><p>' + escHtml(labels).replace(/&lt;br&gt;/g, '<br>') + '</p>',
+        extra: escHtml(attribution + ' · إخفاء صورة من لقطة محلية؛ غير مراجع طبيًا.') },
+      tags: ['image-occlusion'], sourceKind: 'image-occlusion', occlusionRects: rects,
+      attribution: attribution, dedupeKey: 'occlusion:' + key,
+      state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0,
+      reviewState: 'unreviewed', medicalApproved: false } };
+  }
+  /* Deterministic cloze proposal from highlight text: numbers+units,
+   * Latin terms, quoted phrases, defined Arabic terms, long content words.
+   * Proposal only — the student edits before saving. */
+  var AR_STOP = { 'التي': 1, 'الذي': 1, 'هذا': 1, 'هذه': 1, 'على': 1, 'إلى': 1, 'من': 1, 'في': 1, 'أن': 1, 'إن': 1, 'ما': 1, 'لا': 1, 'لم': 1, 'هو': 1, 'هي': 1, 'كان': 1, 'يكون': 1, 'بين': 1, 'عند': 1, 'بعد': 1, 'قبل': 1, 'أيضا': 1, 'أيضًا': 1, 'كما': 1, 'عبر': 1, 'نحو': 1, 'ذو': 1, 'ذات': 1, 'كل': 1, 'أي': 1, 'غير': 1, 'لدى': 1 };
+  function highlightToCloze(text, opts) {
+    opts = isObj(opts) ? opts : {};
+    var src = trim(str(text).replace(/\{\{|\}\}/g, '')).slice(0, 2000);
+    var max = Math.round(clamp(opts.max || 3, 1, 6));
+    if (src.length < 12) return { valid: false, reason: 'النص قصير جدًا لاقتراح فراغات.', clozeText: src, terms: [] };
+    var found = [];
+    function add(term, score, why) {
+      term = trim(term).replace(/^[،؛:.()«»"']+|[،؛:.()«»"']+$/g, '');
+      if (term.length < 2 || term.length > 60) return;
+      var at = src.indexOf(term); if (at < 0) return;
+      if (found.some(function (f) { return f.term === term || f.term.indexOf(term) >= 0 || term.indexOf(f.term) >= 0; })) return;
+      found.push({ term: term, score: score, why: why, at: at });
+    }
+    (src.match(/\d+(?:[.,]\d+)?\s?(?:mmHg|mg\/dL|mmol\/L|g\/dL|bpm|%|ml|mL|L|kg|cm|mm|°C)/g) || [])
+      .forEach(function (t) { add(t, 90, 'قيمة ووحدة'); });
+    (src.match(/[«"“]([^»"”]{2,50})[»"”]/g) || []).forEach(function (t) { add(t.slice(1, -1), 80, 'مصطلح مقتبس'); });
+    (src.match(/\b[A-Z][a-z]+(?:\s[A-Z]?[a-z]+){0,2}\b/g) || []).forEach(function (t) { add(t, 70, 'مصطلح لاتيني'); });
+    var defRe = /(?:يسمى|تسمى|يُسمى|هو|هي|يعني|عبارة عن)\s+([\u0600-\u06FF]{3,}(?:\s+[\u0600-\u06FF]{3,})?)/g, m;
+    while ((m = defRe.exec(src))) add(m[1], 75, 'تعريف');
+    src.split(/\s+/).forEach(function (w) {
+      var clean = w.replace(/[^\u0600-\u06FF]/g, '');
+      if (clean.length >= 6 && !AR_STOP[clean]) add(clean, 40 + Math.min(20, clean.length), 'كلمة مفتاحية');
+    });
+    var picked = found.sort(function (a, b) { return b.score - a.score || a.at - b.at; }).slice(0, max)
+      .sort(function (a, b) { return a.at - b.at; });
+    if (!picked.length) return { valid: false, reason: 'لم أجد مصطلحًا واضحًا؛ حدّد الفراغ يدويًا.', clozeText: src, terms: [] };
+    var out = src;
+    picked.slice().sort(function (a, b) { return b.at - a.at; }).forEach(function (f) {
+      var n = picked.indexOf(f) + 1;
+      out = out.slice(0, f.at) + '{{c' + n + '::' + f.term + '::' + f.term.slice(0, 1) + '…}}' + out.slice(f.at + f.term.length);
+    });
+    return { valid: true, clozeText: out, terms: picked.map(function (f) { return { term: f.term, why: f.why }; }),
+      note: 'اقتراح حتمي بلا AI؛ عدّله قبل الحفظ.' };
+  }
+  function clozeCardsFromHighlight(input) {
+    input = isObj(input) ? input : {};
+    var hl = isObj(input.highlight) ? input.highlight : {};
+    var text = trim(input.clozeText || hl.text);
+    var nums = [], re = /\{\{c(\d+)::/g, m;
+    while ((m = re.exec(text))) if (nums.indexOf(+m[1]) < 0) nums.push(+m[1]);
+    if (!nums.length) return { valid: false, reason: 'لا فراغات {{c1::...}} في النص.', cards: [] };
+    var now = Number(input.now) || Date.now();
+    var ref = ['تظليل', input.docName ? 'مصدر: ' + trim(input.docName) : '',
+      hl.page != null ? 'صفحة ' + hl.page : ''].filter(Boolean).join(' · ');
+    var key = hash((hl.id || '') + text);
+    return { valid: true, cards: nums.sort(function (a, b) { return a - b; }).map(function (n) {
+      return { deckId: input.deckId || null, noteId: 'note-hlcloze-' + key, guid: 'hlc' + key, ord: n,
+        type: 'cloze', fields: { cloze: escHtml(text).replace(/\{\{c(\d+)::/g, '{{c$1::'), extra: escHtml(ref) },
+        tags: ['highlight', 'cloze'], docId: input.docId || hl.docId || null,
+        page: hl.page == null ? null : hl.page, hlId: hl.id || null, hlGroup: hl.group || null,
+        sourceKind: 'highlight-cloze', dedupeKey: 'hl-cloze:' + key + ':' + n,
+        state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0,
+        reviewState: 'unreviewed', medicalApproved: false };
+    }) };
+  }
+
   /* 10) Trust/data protection inside Backup/Settings/Export. */
   function trustAudit(input) {
     input = isObj(input) ? input : {};
@@ -836,6 +947,55 @@
     });
     if (analytics) line(mc, 'حلقات تعلم مثبتة الضعف: ' + analytics.weakTopics.length + ' (لا وصف ضعف قبل حد الأدلة).', 'small muted');
     host.append(mc);
+    mountHighlightCloze(host, data, state, save);
+  }
+  function mountHighlightCloze(host, data, state, save) {
+    var c = card('Cloze من التظليل بضغطة',
+      'يقترح فراغات حتميًا بلا AI من نص تظليلاتك (قيم ووحدات ومصطلحات وتعريفات)، تعدّلها ثم تحفظها بطاقات FSRS بمرجع المستند والصفحة.');
+    var area = document.createElement('textarea');
+    area.placeholder = 'الصق نص تظليل هنا، أو اختر من تظليلاتك بالأسفل';
+    area.setAttribute('aria-label', 'نص التظليل'); area.rows = 3;
+    var out = el('div'), picked = null;
+    function propose(text, hl, doc) {
+      picked = { hl: hl || {}, doc: doc || null };
+      var r = highlightToCloze(text);
+      area.value = r.clozeText;
+      out.textContent = '';
+      line(out, r.valid ? 'اقتراح: ' + r.terms.map(function (t) { return t.term + ' (' + t.why + ')'; }).join(' · ') + ' — ' + r.note
+        : r.reason, 'small muted');
+    }
+    c.append(area, btn('اقترح فراغات', function () { propose(area.value, picked && picked.hl, picked && picked.doc); }, 'ghost'),
+      btn('احفظ بطاقات Cloze', function () {
+        var deck = arr(data.decks).find(function (d) { return d.name === 'تظليلات'; }) ||
+          { id: 'deck-hl-' + hash('highlights'), name: 'تظليلات', parentId: null, created: Date.now() };
+        var made = clozeCardsFromHighlight({ clozeText: area.value, highlight: picked && picked.hl,
+          docId: picked && picked.doc && picked.doc.id, docName: picked && picked.doc && picked.doc.name, deckId: deck.id });
+        if (!made.valid) { line(out, made.reason, 'small'); return; }
+        var fresh = made.cards.filter(function (x) {
+          return !arr(data.cards).some(function (y) { return y.dedupeKey === x.dedupeKey; });
+        });
+        if (!fresh.length) { line(out, 'هذه البطاقات موجودة أصلًا — لم تُكرر.', 'small muted'); return; }
+        fresh.forEach(function (x) { x.id = 'card-' + hash(x.dedupeKey); });
+        putRecord('decks', deck).then(function () {
+          return Promise.all(fresh.map(function (x) { return putRecord('cards', x); }));
+        }).then(function (oks) {
+          if (oks.every(Boolean)) { data.cards = arr(data.cards).concat(fresh);
+            line(out, 'حُفظت ' + fresh.length + ' بطاقة Cloze بمرجعها في مجموعة «تظليلات».', 'small'); }
+          else line(out, 'تعذر حفظ بعض البطاقات.', 'small');
+        });
+      }), out);
+    var shown = 0;
+    arr(data.documents).forEach(function (doc) {
+      arr(doc.highlights).forEach(function (hl) {
+        if (!trim(hl.text) || shown >= 8) return; shown++;
+        var row = el('div', 'row wrap gap-s');
+        row.append(el('span', 'grow small', trim(hl.text).slice(0, 90) + (hl.page != null ? ' · ص' + hl.page : '')),
+          btn('Cloze', function () { propose(hl.text, hl, doc); }, 'ghost'));
+        c.append(row);
+      });
+    });
+    if (!shown) line(c, 'لا تظليلات محفوظة بعد؛ ظلّل في قارئ PDF أو الصق نصًا بالأعلى.', 'small muted');
+    host.append(c);
   }
   function mountLabs(host, ctx, state, save) {
     var chunks = citedChunks(ctx && ctx.chunks);
@@ -881,6 +1041,92 @@
       img.src = URL.createObjectURL(f); img.hidden = false; line(c, 'الصورة محلية في هذه الجلسة فقط ولم تُرفع.', 'small muted');
     });
     c.append(file, img); host.append(c);
+    mountOcclusion(host, data, state, save);
+  }
+  function downscaleToDataUrl(source, done) {
+    var img = new Image();
+    img.onload = function () {
+      var scale = Math.min(1, 900 / Math.max(1, img.naturalWidth));
+      var cv = document.createElement('canvas');
+      cv.width = Math.round(img.naturalWidth * scale); cv.height = Math.round(img.naturalHeight * scale);
+      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+      done(cv.toDataURL('image/jpeg', 0.82));
+    };
+    img.onerror = function () { done(null); };
+    img.src = source;
+  }
+  function mountOcclusion(host, data, state, save) {
+    var c = card('إخفاء صورة من لقطة 3D (Image Occlusion)',
+      'التقط لقطة من النموذج أعلاه (زر 📸) ثم حمّلها هنا، أو اختر صورة محلية. اسحب مستطيلات فوق الأسماء/الأجزاء، سمِّ كل مستطيل، واحفظ بطاقة FSRS: الوجه مخفي والظهر مكشوف مع إسناد BodyParts3D. كل شيء محلي.');
+    var wrap = el('div', 'apex-occ-wrap'); wrap.style.touchAction = 'none'; wrap.style.cursor = 'crosshair';
+    var img = document.createElement('img'); img.alt = 'لقطة للإخفاء'; img.style.maxWidth = '100%'; img.hidden = true;
+    var overlay = el('div'); overlay.style.cssText = 'position:absolute;inset:0;';
+    wrap.append(img, overlay);
+    var rects = [], dataUrl = null, drag = null;
+    var list = el('div'), out = el('div');
+    var titleInp = document.createElement('input'); titleInp.placeholder = 'سؤال البطاقة: ما الأجزاء المخفية؟';
+    titleInp.setAttribute('aria-label', 'سؤال بطاقة الإخفاء');
+    function drawRects() {
+      overlay.textContent = ''; list.textContent = '';
+      rects.forEach(function (r, i) {
+        var m = el('div', '', (i + 1) + '؟');
+        m.style.cssText = 'position:absolute;background:rgba(31,36,48,.94);color:#fff;display:flex;align-items:center;justify-content:center;border-radius:6px;left:' +
+          (r.x * 100) + '%;top:' + (r.y * 100) + '%;width:' + (r.w * 100) + '%;height:' + (r.h * 100) + '%;';
+        overlay.append(m);
+        var row = el('div', 'row wrap gap-s');
+        var lab = document.createElement('input'); lab.placeholder = 'اسم الجزء ' + (i + 1); lab.value = r.label || '';
+        lab.setAttribute('aria-label', 'اسم الجزء المخفي ' + (i + 1));
+        lab.addEventListener('input', function () { rects[i].label = lab.value; });
+        row.append(el('span', 'chip', String(i + 1)), lab, btn('حذف', function () { rects.splice(i, 1); drawRects(); }, 'ghost'));
+        list.append(row);
+      });
+    }
+    function pos(e) {
+      var b = wrap.getBoundingClientRect();
+      return { x: clamp((e.clientX - b.left) / Math.max(1, b.width), 0, 1),
+        y: clamp((e.clientY - b.top) / Math.max(1, b.height), 0, 1) };
+    }
+    wrap.addEventListener('pointerdown', function (e) { if (!dataUrl) return; drag = pos(e); wrap.setPointerCapture(e.pointerId); });
+    wrap.addEventListener('pointerup', function (e) {
+      if (!drag) return; var p = pos(e);
+      var r = normalizeRect({ x: Math.min(drag.x, p.x), y: Math.min(drag.y, p.y),
+        w: Math.abs(p.x - drag.x), h: Math.abs(p.y - drag.y), label: '' });
+      drag = null;
+      if (r.w > 0.03 && r.h > 0.03) { rects.push(r); drawRects(); }
+    });
+    function setImage(url, note) {
+      downscaleToDataUrl(url, function (small) {
+        if (!small) { line(out, 'تعذر قراءة الصورة.', 'small'); return; }
+        dataUrl = small; img.src = small; img.hidden = false; rects = []; drawRects();
+        line(out, note + ' اسحب مستطيلات فوق ما تريد إخفاءه.', 'small muted');
+      });
+    }
+    var file2 = document.createElement('input'); file2.type = 'file'; file2.accept = 'image/*';
+    file2.setAttribute('aria-label', 'صورة محلية للإخفاء');
+    file2.addEventListener('change', function () {
+      var f = file2.files && file2.files[0]; if (f) setImage(URL.createObjectURL(f), 'صورة محلية جاهزة.');
+    });
+    c.append(btn('حمّل آخر لقطة 3D', function () {
+      var snap = global.__apexLast3dSnapshot;
+      if (!snap || !snap.data) { line(out, 'لا لقطة بعد: اضغط 📸 التقط صورة من النموذج أولًا، ثم عد هنا.', 'small'); return; }
+      setImage(URL.createObjectURL(new Blob([snap.data], { type: snap.mime || 'image/png' })), 'لقطة 3D جاهزة.');
+    }, 'ghost'), file2, wrap, titleInp, list,
+      btn('احفظ بطاقة إخفاء FSRS', function () {
+        var deck = arr(data.decks).find(function (d) { return d.name === 'إخفاء الصور'; }) ||
+          { id: 'deck-occ-' + hash('image-occlusion'), name: 'إخفاء الصور', parentId: null, created: Date.now() };
+        var made = occlusionCard({ imageDataUrl: dataUrl, rects: rects, title: titleInp.value, deckId: deck.id });
+        if (!made.valid) { line(out, made.reason, 'small'); return; }
+        if (arr(data.cards).some(function (x) { return x.dedupeKey === made.card.dedupeKey; })) {
+          line(out, 'هذه البطاقة موجودة أصلًا — لم تُكرر.', 'small muted'); return;
+        }
+        made.card.id = 'card-' + hash(made.card.dedupeKey);
+        putRecord('decks', deck).then(function () { return putRecord('cards', made.card); }).then(function (ok) {
+          if (ok) { data.cards = arr(data.cards).concat(made.card);
+            line(out, 'حُفظت بطاقة الإخفاء في مجموعة «إخفاء الصور» وستظهر في مراجعة FSRS.', 'small'); }
+          else line(out, 'تعذر الحفظ محليًا.', 'small');
+        });
+      }), out);
+    host.append(c);
   }
   function mountExams(host, data, state, save) {
     var c = card('حالات متدرجة وتكامل داخل الامتحانات', '3 مراحل وrubric ومصادر وحدود استنتاج؛ اختبار متداخل متعدد الموضوعات قابل للاستئناف. لا تشخيص/علاج ولا تنبؤ بدرجة.');
@@ -970,6 +1216,8 @@
     interleavedExam: interleavedExam, examReport: examReport, trustAudit: trustAudit,
     examLoadSimulator: examLoadSimulator, backlogReliefPlan: backlogReliefPlan,
     applyReliefToCards: applyReliefToCards, undoRelief: undoRelief,
+    normalizeRect: normalizeRect, occlusionCard: occlusionCard,
+    highlightToCloze: highlightToCloze, clozeCardsFromHighlight: clozeCardsFromHighlight,
     loadState: loadState, saveState: saveState, mount: mount };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (global) global.ApexDecisive = api;
