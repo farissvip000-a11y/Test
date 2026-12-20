@@ -10,7 +10,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
@@ -103,7 +103,14 @@ async function launchBrowser() {
     return r.result?.result?.value;
   };
   return { evaluate, errors, navigate: (url) => S('Page.navigate', { url }),
-    close: async () => { try { chrome.kill('SIGKILL'); } catch {} } };
+    // v5.202b: leaked ~5MB profiles filled the 512MB /tmp tmpfs (138 dirs),
+    // IDB puts then failed with UnknownError and the queued send never
+    // flushed — always remove the profile after the browser exits.
+    close: async () => {
+      try { chrome.kill('SIGKILL'); } catch {}
+      await Promise.race([new Promise((r) => chrome.once('exit', r)), sleep(2000)]);
+      try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
+    } };
 }
 
 test('static: instant FAB, eager load, honest retry, SW freshness', () => {
@@ -160,6 +167,15 @@ test('headless: FAB fast, panel opens, queued w/o token, mock send + sync reply'
       r.onLine=navigator.onLine; r.msgId = window.ApexBridge._state.messages.filter(m => m.from === 'fariss')[0].id;
       return r;
     })()`);
+    // Condition wait, not a fixed sleep: the send must really happen, but
+    // slow headless IDB/fetch must not flake the exactly-one assertion.
+    for (let i = 0; i < 40 && gh.posts < 1; i++) await sleep(200);
+    if (gh.posts >= 1 && !/^sent:/.test(out.statusAfterSave[0] || '')) {
+      const again = await browser.evaluate(`({ configured1: window.ApexBridge.mailboxConfigured(),
+        statusAfterSave: window.ApexBridge._state.messages.filter(m => m.from === 'fariss').map(m => m.status + ':' + (m.transportRef || '')) })`);
+      out.configured1 = again.configured1; out.statusAfterSave = again.statusAfterSave;
+    }
+    await sleep(500); // duplicate-send window before the exactly-one check
     assert.equal(out.bootFabGone, true);
     assert.equal(out.panelOpen, true, 'panel opens on FAB click');
     assert.equal(out.setupOpen, true, 'setup auto-opens without token');
@@ -192,6 +208,9 @@ test('version 5.202 + boot gate <300KB raw and gzip', () => {
   assert.equal(T.version, '5.202');
   assert.ok(idx.includes("APP_VERSION = '5.202'"));
   assert.ok(sw.includes('apex-27-v5.202'));
+  // v5.202b hotfix cache-break (version stays 5.202): bridge + SW cache.
+  assert.ok(idx.includes('apex-bridge.js?v=5.202b'), 'bridge cache-break');
+  assert.ok(sw.includes("const CACHE = 'apex-27-v5.202b'"), 'SW cache-break');
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
     assert.ok(idx.includes(m + '.js?v=5.202'), m);

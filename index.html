@@ -4971,7 +4971,7 @@ async function collect(scope) {
     // every *BlobId reference in every store, plus unfinished-recording chunks
     // (rc_<recId>_c<i>) which have no blobId until the recording is finalized
     for (const rows of Object.values(stores)) for (const r of rows || []) { if (!r || typeof r !== 'object') continue;
-      for (const [k, v] of Object.entries(r)) if (/blobId$/i.test(k) && typeof v === 'string' && v) keep.add(v); // v5.202: was /BlobId$/ — lowercase blobId (documents/recordings) never matched, their blobs vanished from full backups }
+      for (const [k, v] of Object.entries(r)) if (/blobId$/i.test(k) && typeof v === 'string' && v) keep.add(v); } // v5.202: was /BlobId$/ — lowercase blobId (documents/recordings) never matched, their blobs vanished from full backups (closing brace must stay before this comment or the whole bundle fails to parse)
     const recIds = (stores.recordings || []).map((r) => r.id);
     blobs = (await db.getAll('blobs')).filter((b) => keep.has(b.id) || recIds.some((id) => String(b.id).startsWith('rc_' + id + '_c'))).map((b) => ({ id: b.id, blob: b.blob }));
     // v5.202 race: startup recovery can finalize a recording between the
@@ -24395,11 +24395,11 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
     loadOne('apex-zolai-transport.js?v=5.202' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.202' + q); })
+      .then(function () { return loadOne('apex-bridge.js?v=5.202b' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
           .then(function () { return loadOne('apex-zolai-transport.js?v=5.202&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.202&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-bridge.js?v=5.202b&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {

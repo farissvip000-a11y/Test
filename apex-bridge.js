@@ -3450,8 +3450,11 @@
         addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'حُفظ بريد زولاي على جهازك. أرسل الرسائل المنتظرة الآن عبر API صامت داخل APEX دون فتح واتساب أو GitHub.',status:'local'});
         renderMessages(); flushOutbox(); startMailboxPoll();
       }).catch(function (e) {
-        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر حفظ توكن البريد على الجهاز ('+((e&&e.name)||'خطأ')+'). أبقِ اللوحة مفتوحة وحاول «حفظ البريد» مرة أخرى؛ لم تُفتح أي صفحة خارجية.',status:'local'});
-        renderMessages();
+        // v5.202b: token is valid in memory even if IDB persist failed
+        // (quota/UnknownError) — queued mail must still flush now, not wait
+        // for a panel reopen; warn honestly it may not survive a reload.
+        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر حفظ توكن البريد على الجهاز ('+((e&&e.name)||'خطأ')+')، فالتوكن موجود في ذاكرة هذه الجلسة فقط وقد لا يبقى بعد إعادة التحميل. سأحاول إرسال الرسائل المنتظرة الآن عبر API صامت داخل APEX، وأعد «حفظ البريد» لاحقًا لتثبيته؛ لم تُفتح أي صفحة خارجية.',status:'local'});
+        renderMessages(); flushOutbox(); startMailboxPoll();
       });
     };
     var mbClear = el('button','zb-btn ghost','مسح التوكن');

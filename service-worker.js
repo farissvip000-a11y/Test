@@ -1,5 +1,5 @@
 /* APEX 27 service worker (v5.202): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.202';  // bump this on every release; old apex-27-* caches are deleted on activate
+const CACHE = 'apex-27-v5.202b';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
