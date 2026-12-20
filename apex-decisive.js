@@ -1,22 +1,22 @@
-/* APEX 27 v5.193 */
+/* APEX 27 v5.194 */
 (function(global) {
-  'use strict';
-  var VERSION = '5.193';
-  var STATE_KEY = 'decisive-state-v1';
-  function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
-  function arr(v) { return Array.isArray(v) ? v : []; }
-  function str(v) { return v == null ? '' : String(v); }
-  function trim(v) { return str(v).trim(); }
-  function clamp(n, a, b) { n = Number(n); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : a; }
-  function timeMs(v) {
+'use strict';
+var VERSION = '5.194';
+var STATE_KEY = 'decisive-state-v1';
+function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
+function arr(v) { return Array.isArray(v) ? v : []; }
+function str(v) { return v == null ? '' : String(v); }
+function trim(v) { return str(v).trim(); }
+function clamp(n, a, b) { n = Number(n); return Number.isFinite(n) ? Math.max(a, Math.min(b, n)) : a; }
+function timeMs(v) {
     if(v == null || v === '') return 0;
     if(v instanceof Date) return v.getTime();
     var n = Number(v);
     return isFinite(n) ? n : Date.parse(String(v));
-  }
-  function hash(text) { var h = 0x811c9dc5; text = str(text); for(var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
-  function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
-  function citeLabel(c) { if(!c) return ''; var l = trim(c.label || c.title || c.sourceTitle || c.sourceId); if(l) return l;
+}
+function hash(text) { var h = 0x811c9dc5; text = str(text); for(var i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); }
+function citationOf(rec) { return isObj(rec && rec.citation) ? rec.citation : null; }
+function citeLabel(c) { if(!c) return ''; var l = trim(c.label || c.title || c.sourceTitle || c.sourceId); if(l) return l;
     var loc = isObj(c.locator) ? c.locator : c;
     var rng = function(v) { var m = /^(\d+)\s*[-–]\s*(\d+)$/.exec(trim(v)); return m ? m[1] + '–' + m[2] : null; };
     if(rng(loc.page)) return 'صفحة ' + rng(loc.page); if(rng(loc.slide)) return 'شريحة ' + rng(loc.slide); if(/^(?:[0-9]+[a-z]|[a-z][0-9]+|[a-z]+-[0-9]+|[ivxlcdm]+)$/i.test(trim(loc.page))) return 'صفحة ' + trim(loc.page); if(/^(?:[0-9]+[a-z]|[a-z][0-9]+|[a-z]+-[0-9]+|[ivxlcdm]+)$/i.test(trim(loc.slide))) return 'شريحة ' + trim(loc.slide);
@@ -28,14 +28,14 @@
     if(rng(loc.chapter)) return 'فصل ' + rng(loc.chapter); if(loc.chapter > 0 || /^(?:[ivxlcdm]+|[0-9]+[a-z])$/i.test(trim(loc.chapter))) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if(trim(loc.section)) return 'قسم ' + (rng(loc.section) || trim(loc.section)); if(loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix);
     if(loc.session > 0) return 'جلسة ' + Math.round(loc.session); if(loc.lecture > 0) return 'محاضرة ' + Math.round(loc.lecture); if(loc.chart > 0) return 'مخطط ' + Math.round(loc.chart); if(loc.graph > 0) return 'رسم بياني ' + Math.round(loc.graph); if(loc.diagram > 0) return 'رسم توضيحي ' + Math.round(loc.diagram); if(loc.answer > 0) return 'إجابة ' + Math.round(loc.answer); if(loc.option > 0) return 'خيار ' + Math.round(loc.option); if(loc.note > 0) return 'ملاحظة ' + Math.round(loc.note); if(loc.book > 0) return 'كتاب ' + Math.round(loc.book); if(loc.author > 0) return 'مؤلف ' + Math.round(loc.author);
     if(loc.edition > 0) return 'طبعة ' + Math.round(loc.edition); if(loc.module > 0 || /^[a-z]$/i.test(trim(loc.module))) return 'وحدة تعليمية ' + trim(loc.module); if(loc.topic > 0) return 'موضوع ' + Math.round(loc.topic); if(loc.verse > 0) return 'آية ' + Math.round(loc.verse); if(loc.step > 0) return 'خطوة ' + Math.round(loc.step); if(loc.phase > 0) return 'طور ' + Math.round(loc.phase); if(loc.stage > 0) return 'مرحلة ' + Math.round(loc.stage); if(loc.level > 0) return 'مستوى ' + Math.round(loc.level); if(loc.grade > 0) return 'صف ' + Math.round(loc.grade); if(loc.term > 0 || loc.semester > 0) return 'فصل دراسي ' + Math.round(loc.term || loc.semester); if(loc.year > 0) return 'عام ' + Math.round(loc.year); if(loc.month > 0) return 'شهر ' + Math.round(loc.month); if(loc.hour > 0) return 'ساعة ' + Math.round(loc.hour); if(loc.image > 0) return 'صورة ' + Math.round(loc.image); if(loc.audio > 0) return 'مقطع صوتي ' + Math.round(loc.audio); if(loc.video > 0) return 'فيديو ' + Math.round(loc.video); if(loc.exercise > 0) return 'تمرين ' + Math.round(loc.exercise); if(loc.activity > 0) return 'نشاط ' + Math.round(loc.activity); if(loc.case > 0) return 'حالة ' + Math.round(loc.case); if(loc.example > 0) return 'مثال ' + Math.round(loc.example); if(loc.definition > 0) return 'تعريف ' + Math.round(loc.definition); if(loc.row > 0) return 'صف ' + Math.round(loc.row); if(loc.column > 0) return 'عمود ' + Math.round(loc.column); if(loc.word > 0) return 'كلمة ' + Math.round(loc.word); if(loc.file > 0 || trim(loc.file)) return 'ملف ' + trim(loc.file); if(loc.document > 0 || trim(loc.document)) return 'مستند ' + trim(loc.document); if(loc.version > 0 || trim(loc.version)) return 'إصدار ' + trim(loc.version); if(loc.citation > 0) return 'استشهاد ' + Math.round(loc.citation); if(loc.source > 0) return 'مصدر ' + Math.round(loc.source); if(loc.attachment > 0) return 'مرفق ' + Math.round(loc.attachment); if(loc.supplement > 0 || trim(loc.supplement)) return 'ملحق ' + trim(loc.supplement); if(loc.heading > 0 || trim(loc.heading)) return 'عنوان ' + trim(loc.heading); if(loc.sheet > 0 || trim(loc.sheet)) return 'ورقة ' + trim(loc.sheet); if(loc.cell > 0 || trim(loc.cell)) return 'خلية ' + trim(loc.cell); if(loc.tab > 0 || trim(loc.tab)) return 'تبويب ' + trim(loc.tab); if(loc.bookmark > 0) return 'إشارة مرجعية ' + Math.round(loc.bookmark); if(loc.highlight > 0) return 'تمييز ' + Math.round(loc.highlight); if(loc.comment > 0) return 'تعليق ' + Math.round(loc.comment); if(loc.bibliography > 0) return 'قائمة مراجع ' + Math.round(loc.bibliography); if(loc.block > 0) return 'كتلة ' + Math.round(loc.block); if(loc.item > 0) return 'عنصر ' + Math.round(loc.item); if(loc.entry > 0) return 'مدخل ' + Math.round(loc.entry); if(loc.record > 0) return 'سجل ' + Math.round(loc.record); if(loc.field > 0 || trim(loc.field)) return 'حقل ' + trim(loc.field); if(loc.panel > 0) return 'لوحة ' + Math.round(loc.panel); if(loc.box > 0) return 'مربع ' + Math.round(loc.box); if(loc.list > 0) return 'قائمة ' + Math.round(loc.list); if(loc.point > 0) return 'نقطة ' + Math.round(loc.point); if(loc.bullet > 0) return 'نقطة تعداد ' + Math.round(loc.bullet); if(loc.caption > 0 || trim(loc.caption)) return 'تعليق توضيحي ' + trim(loc.caption); if(loc.tag > 0 || trim(loc.tag)) return 'وسم ' + trim(loc.tag); if(loc.category > 0 || trim(loc.category)) return 'تصنيف ' + trim(loc.category); if(loc.group > 0 || trim(loc.group)) return 'مجموعة ' + trim(loc.group); if(loc.set > 0) return 'مجموعة ' + Math.round(loc.set); if(loc.series > 0) return 'سلسلة ' + Math.round(loc.series);
-    var extra188 = 'photo:صورة,endnote:حاشية أخيرة,folder:مجلد,card:بطاقة,choice:اختيار,subject:مادة,course:مقرر,exam:امتحان,quiz:اختبار,patient:مريض,visit:زيارة,date:تاريخ,rotation:دورة سريرية,ward:عنبر,bed:سرير,room:غرفة,floor:طابق,building:مبنى,hospital:مستشفى,clinic:عيادة,lab:مختبر,result:نتيجة,value:قيمة,reading:قراءة,measurement:قياس,dose:جرعة,drug:دواء,organ:عضو,system:جهاز,region:منطقة,side:جهة,surface:سطح,border:حد,nerve:عصب,artery:شريان,vein:وريد,muscle:عضلة,bone:عظم,joint:مفصل,ligament:رباط,tendon:وتر,gland:غدة,duct:قناة,lobe:فص,segment:قطاع,layer:طبقة,membrane:غشاء,cavity:تجويف,opening:فتحة,canal:قناة,tract:مسلك,pathway:مسار,center:مركز,nucleus:نواة,cortex:قشرة,medulla:لب,ganglion:عقدة,plexus:ضفيرة,fascia:لفافة,septum:حاجز,valve:صمام,chamber:حجرة,atrium:أذين,ventricle:بطين,bronchus:قصبة,alveolus:حويصلة,nephron:نفرون,glomerulus:كبيبة,tubule:أنبوب,villus:زغابة,crypt:خبية,follicle:جريب,islet:جزيرة,acinus:عنبة,lobule:فصيص,sinus:جيب,fossa:حفرة,foramen:ثقبة,meatus:صماخ,hiatus:فرجة,sulcus:تلم,gyrus:تلفيف,fig:شكل,picture:صورة,illustration:رسم توضيحي,journal:مجلة,article:مقال,paper:ورقة بحثية,study:دراسة,trial:تجربة سريرية,guideline:دليل إرشادي,protocol:بروتوكول,age:العمر,weight:الوزن,height:الطول,bmi:مؤشر كتلة الجسم,temperature:الحرارة,pulse:النبض,pressure:الضغط,rate:المعدل,score:النتيجة,attempt:المحاولة,explanation:الشرح,tissue:نسيج,protein:بروتين,gene:جين,enzyme:إنزيم,hormone:هرمون,receptor:مستقبل,channel:قناة أيونية,pump:مضخة,vessel:وعاء,capillary:شعيرة,lymph:لمف,node:عقدة لمفية,spleen:طحال,liver:كبد,kidney:كلية,heart:قلب,lung:رئة,brain:دماغ,skin:جلد,eye:عين,ear:أذن,tooth:سن,rib:ضلع,vertebra:فقرة,skull:جمجمة,pelvis:حوض,femur:عظم الفخذ,tibia:ظنبوب,humerus:عضد,radius:كعبرة,ulna:زند,carpal:رسغي,tarsal:رصغي,phalanx:سلامية,metacarpal:مشط اليد,metatarsal:مشط القدم,clavicle:ترقوة,scapula:لوح الكتف,sternum:قص,sacrum:عجز,coccyx:عصعص,patella:رضفة,fibula:شظية,mandible:فك سفلي,maxilla:فك علوي,zygomatic:وجني,temporal:صدغي,parietal:جداري,frontal:جبهي,occipital:قذالي,sphenoid:وتدي,ethmoid:غربالي,lacrimal:دمعي,nasal:أنفي,vomer:ميكعة,palatine:حنكي,turbinate:محارة,hyoid:لامي,malleus:مطرقة,incus:سندان,stapes:ركاب,sentence:جملة,chunk:مقطع,deck:مجموعة بطاقات,cartilage:غضروف,dermatome:قطاع جلدي,myotome:قطاع عضلي,suture:درز,fontanelle:يافوخ,meniscus:هلالة,labrum:شفة مفصلية,capsule:محفظة,bursa:جراب,aponeurosis:صفاق عضلي,retinaculum:قيد,perineum:عجان,diaphragm:حجاب حاجز,pleura:جنبة,pericardium:تامور,peritoneum:صفاق,omentum:ثرب,mesentery:مساريق,epicondyle:لقيمة,malleolus:كعب,olecranon:زج,acromion:أخرم,coracoid:غرابي,glenoid:حقاني,acetabulum:حق,trochlea:بكرة,capitulum:رؤيس,condyle:لقمة,tuberosity:أحدوبة,tubercle:حديبة,crest:عرف,spine:شوكة,process:ناتئ,apex:قمة,base:قاعدة,fundus:قاع,neck:عنق,body:جسم,head:رأس,tail:ذيل,root:جذر,trunk:جذع,branch:فرع,ramus:فرع,fasciculus:حزمة,lemniscus:فتيل,peduncle:سويقة,colliculus:أكيمة,thalamus:مهاد,hypothalamus:وطاء,cerebellum:مخيخ,pons:جسر,midbrain:دماغ أوسط,insula:جزيرة,cingulate:حزامي,hippocampus:حصين,amygdala:لوزة,striatum:مخطط,pallidum:شاحبة,putamen:بطامة,caudate:مذنبة,claustrum:عائق,trochanter:مدور,formula:صيغة,title:عنوان,legend:مفتاح الشكل,axis:محور,epiphysis:مشاشة,diaphysis:جسم العظم,metaphysis:كردوس,periosteum:سمحاق,endosteum:بطانة العظم,marrow:نخاع,synovium:غشاء زليلي,disc:قرص,systole:انقباض,diastole:انبساط,breath:نفس,heartbeat:نبضة قلب,cycle:دورة,subtopic:موضوع فرعي,concept:مفهوم,rule:قاعدة,law:قانون,principle:مبدأ,theory:نظرية,hypothesis:فرضية,conclusion:خاتمة,discussion:مناقشة,method:طريقة,abstract:ملخص,introduction:مقدمة,summary:ملخص,review:مراجعة,scenario:سيناريو,vignette:حالة سريرية,stem:نص السؤال,subheading:عنوان فرعي,map:خريطة,vital:علامة حيوية,finding:موجودة,symptom:عرض,sign:علامة,diagnosis:تشخيص,treatment:علاج,mechanism:آلية,type:نوع,class:صنف,annotation:تعليق توضيحي,window:نافذة,screen:شاشة'.split(',');
+    var extra188 = 'photo:صورة,endnote:حاشية أخيرة,folder:مجلد,card:بطاقة,choice:اختيار,subject:مادة,course:مقرر,exam:امتحان,quiz:اختبار,patient:مريض,visit:زيارة,date:تاريخ,rotation:دورة سريرية,ward:عنبر,bed:سرير,room:غرفة,floor:طابق,building:مبنى,hospital:مستشفى,clinic:عيادة,lab:مختبر,result:نتيجة,value:قيمة,reading:قراءة,measurement:قياس,dose:جرعة,drug:دواء,organ:عضو,system:جهاز,region:منطقة,side:جهة,surface:سطح,border:حد,nerve:عصب,artery:شريان,vein:وريد,muscle:عضلة,bone:عظم,joint:مفصل,ligament:رباط,tendon:وتر,gland:غدة,duct:قناة,lobe:فص,segment:قطاع,layer:طبقة,membrane:غشاء,cavity:تجويف,opening:فتحة,canal:قناة,tract:مسلك,pathway:مسار,center:مركز,nucleus:نواة,cortex:قشرة,medulla:لب,ganglion:عقدة,plexus:ضفيرة,fascia:لفافة,septum:حاجز,valve:صمام,chamber:حجرة,atrium:أذين,ventricle:بطين,bronchus:قصبة,alveolus:حويصلة,nephron:نفرون,glomerulus:كبيبة,tubule:أنبوب,villus:زغابة,crypt:خبية,follicle:جريب,islet:جزيرة,acinus:عنبة,lobule:فصيص,sinus:جيب,fossa:حفرة,foramen:ثقبة,meatus:صماخ,hiatus:فرجة,sulcus:تلم,gyrus:تلفيف,fig:شكل,picture:صورة,illustration:رسم توضيحي,journal:مجلة,article:مقال,paper:ورقة بحثية,study:دراسة,trial:تجربة سريرية,guideline:دليل إرشادي,protocol:بروتوكول,age:العمر,weight:الوزن,height:الطول,bmi:مؤشر كتلة الجسم,temperature:الحرارة,pulse:النبض,pressure:الضغط,rate:المعدل,score:النتيجة,attempt:المحاولة,explanation:الشرح,tissue:نسيج,protein:بروتين,gene:جين,enzyme:إنزيم,hormone:هرمون,receptor:مستقبل,channel:قناة أيونية,pump:مضخة,vessel:وعاء,capillary:شعيرة,lymph:لمف,node:عقدة لمفية,spleen:طحال,liver:كبد,kidney:كلية,heart:قلب,lung:رئة,brain:دماغ,skin:جلد,eye:عين,ear:أذن,tooth:سن,rib:ضلع,vertebra:فقرة,skull:جمجمة,pelvis:حوض,femur:عظم الفخذ,tibia:ظنبوب,humerus:عضد,radius:كعبرة,ulna:زند,carpal:رسغي,tarsal:رصغي,phalanx:سلامية,metacarpal:مشط اليد,metatarsal:مشط القدم,clavicle:ترقوة,scapula:لوح الكتف,sternum:قص,sacrum:عجز,coccyx:عصعص,patella:رضفة,fibula:شظية,mandible:فك سفلي,maxilla:فك علوي,zygomatic:وجني,temporal:صدغي,parietal:جداري,frontal:جبهي,occipital:قذالي,sphenoid:وتدي,ethmoid:غربالي,lacrimal:دمعي,nasal:أنفي,vomer:ميكعة,palatine:حنكي,turbinate:محارة,hyoid:لامي,malleus:مطرقة,incus:سندان,stapes:ركاب,sentence:جملة,chunk:مقطع,deck:مجموعة بطاقات,cartilage:غضروف,dermatome:قطاع جلدي,myotome:قطاع عضلي,suture:درز,fontanelle:يافوخ,meniscus:هلالة,labrum:شفة مفصلية,capsule:محفظة,bursa:جراب,aponeurosis:صفاق عضلي,retinaculum:قيد,perineum:عجان,diaphragm:حجاب حاجز,pleura:جنبة,pericardium:تامور,peritoneum:صفاق,omentum:ثرب,mesentery:مساريق,epicondyle:لقيمة,malleolus:كعب,olecranon:زج,acromion:أخرم,coracoid:غرابي,glenoid:حقاني,acetabulum:حق,trochlea:بكرة,capitulum:رؤيس,condyle:لقمة,tuberosity:أحدوبة,tubercle:حديبة,crest:عرف,spine:شوكة,process:ناتئ,apex:قمة,base:قاعدة,fundus:قاع,neck:عنق,body:جسم,head:رأس,tail:ذيل,root:جذر,trunk:جذع,branch:فرع,ramus:فرع,fasciculus:حزمة,lemniscus:فتيل,peduncle:سويقة,colliculus:أكيمة,thalamus:مهاد,hypothalamus:وطاء,cerebellum:مخيخ,pons:جسر,midbrain:دماغ أوسط,insula:جزيرة,cingulate:حزامي,hippocampus:حصين,amygdala:لوزة,striatum:مخطط,pallidum:شاحبة,putamen:بطامة,caudate:مذنبة,claustrum:عائق,trochanter:مدور,formula:صيغة,title:عنوان,legend:مفتاح الشكل,axis:محور,epiphysis:مشاشة,diaphysis:جسم العظم,metaphysis:كردوس,periosteum:سمحاق,endosteum:بطانة العظم,marrow:نخاع,synovium:غشاء زليلي,disc:قرص,systole:انقباض,diastole:انبساط,breath:نفس,heartbeat:نبضة قلب,cycle:دورة,subtopic:موضوع فرعي,concept:مفهوم,rule:قاعدة,law:قانون,principle:مبدأ,theory:نظرية,hypothesis:فرضية,conclusion:خاتمة,discussion:مناقشة,method:طريقة,abstract:ملخص,introduction:مقدمة,summary:ملخص,review:مراجعة,scenario:سيناريو,vignette:حالة سريرية,stem:نص السؤال,subheading:عنوان فرعي,map:خريطة,vital:علامة حيوية,finding:موجودة,symptom:عرض,sign:علامة,diagnosis:تشخيص,treatment:علاج,mechanism:آلية,type:نوع,class:صنف,annotation:تعليق توضيحي,window:نافذة,screen:شاشة,pages:صفحات,slides:شرائح,lines:أسطر,start:بداية,end:نهاية,notes:ملاحظات,doc:مستند,url:رابط,link:رابط,track:مسار صوتي,cue:إشارة,subtitle:ترجمة,frame:إطار,offset:إزاحة,position:موضع,index:فهرس,quote:اقتباس,excerpt:مقتطف,publisher:ناشر,isbn:ISBN,doi:DOI,pmid:PMID,arxiv:arXiv'.split(',');
     for(var ei = 0; ei < extra188.length; ei++) { var kv = extra188[ei].split(':'); if(trim(loc[kv[0]]) && trim(loc[kv[0]]) !== '0') return kv[1] + ' ' + trim(loc[kv[0]]); }
     if(loc.second != null && loc.second !== '' && isFinite(Number(loc.second)) && Number(loc.second) >= 0) return 'عند ' + formatTimestamp(Number(loc.second));
     if(loc.minute != null && loc.minute !== '' && isFinite(Number(loc.minute)) && Number(loc.minute) >= 0) return 'عند ' + formatTimestamp(Number(loc.minute) * 60);
     var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time);
     if(typeof sec === 'string' && sec.indexOf(':') >= 0) { var ps = parseTimestamp(sec); return ps != null ? 'عند ' + formatTimestamp(ps) : ''; }
     return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) + (loc.endSec > sec ? '–' + formatTimestamp(loc.endSec) : '') : ''; }
-  function citationTarget(c) {
+function citationTarget(c) {
     if(!isObj(c)) return null;
     var label = citeLabel(c);
     var route = trim(c.route);
@@ -55,9 +55,9 @@
     if(!docId || /[\s/\\?#]/.test(docId)) return null;
     return { route: 'library/doc/' + encodeURIComponent(docId) + (page ? '?page=' + page : ''),
       label: label, docId: docId, page: page };
-  }
-  function plain(html) { return trim(str(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')); }
-  function buildTodaySession(input) {
+}
+function plain(html) { return trim(str(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')); }
+function buildTodaySession(input) {
     input = isObj(input) ? input : {};
     var minutes = [15, 30, 60].indexOf(Number(input.minutes)) >= 0 ? Number(input.minutes) : 30;
     var now = Number(input.now) || Date.now();
@@ -104,15 +104,15 @@
       items: items, counts: counts, completed: items.filter(function(x) { return x.done; }).length,
       total: items.length, safeFinish: true, localOnly: true, offline: true, oneButton: true,
       emptyReason: items.length ? '' : 'لا بطاقات مستحقة ولا أخطاء امتحانات لإعادة اختبارها بعد؛ أضف مصدرًا أو بطاقات من المكتبة.' };
-  }
-  function completeSessionItem(session, itemId, progress) {
+}
+function completeSessionItem(session, itemId, progress) {
     var next = isObj(progress) ? JSON.parse(JSON.stringify(progress)) : {};
     next.done = isObj(next.done) ? next.done : {};
     Object.defineProperty(next.done, itemId, { value: true, enumerable: true, writable: true, configurable: true });
     next.updatedAt = Date.now();
     next.sessionId = session && session.id; return next;
-  }
-  function examWeakness(attempts, questions, opts) {
+}
+function examWeakness(attempts, questions, opts) {
     opts = isObj(opts) ? opts : {};
     var qById = Object.create(null); arr(questions).filter(isObj).forEach(function(q) { qById[q.id] = q; });
     var byQ = Object.create(null);
@@ -143,29 +143,29 @@
     if((typeof opts.limit === 'number' || (typeof opts.limit === 'string' && opts.limit.trim() !== '')) && isFinite(Number(opts.limit))) items = items.slice(0, Math.max(0, Number(opts.limit)));
     return { items: items, total: items.length, provenCount: items.filter(function(x) { return x.provenWeak; }).length,
       offline: true, localOnly: true };
-  }
-  function todaySessionPlan(data, state, opts) {
+}
+function todaySessionPlan(data, state, opts) {
     data = isObj(data) ? data : {}; state = isObj(state) ? state : {}; opts = isObj(opts) ? opts : {};
     var weak = examWeakness(data.attempts, data.questions);
     return buildTodaySession({ minutes: opts.minutes, now: opts.now, cards: data.cards,
       examWeak: weak.items, weakTopics: opts.weakTopics || [], progress: state.todayProgress });
-  }
-  var ERROR_CAUSES = ['knowledge', 'understanding', 'rush', 'interpretation'];
-  var ERROR_CAUSE_AR = { knowledge: 'معرفة', understanding: 'فهم', rush: 'تسرع', interpretation: 'تفسير' };
-  var LEGACY_CAUSES = {}; var LC191 = {knowledge:'knowledge-gap,نسيان,forget,تخمين,نسيت,ما عرفت,ما قريت,ما قريت الدرس,معلومة ناقصة,قلة مذاكرة,ما ذاكرت,not studied,forgot,did not study,never learned,ما درستها',understanding:'reasoning,سوء فهم,عدم فهم,concept,خلطت,خلطت بين,ما فهمت,حفظ بدون فهم,تشابه,أسماء متشابهة,mixed up,فهمت غلط,confused,misunderstood,confused terms,خلطت بين المصطلحات,similar options,خيارات متشابهة,خلط بين المفاهيم,conceptual error,misunderstood concept,confused two concepts,misconception,concept gap,weak basics,مفهوم خاطئ,ضعف أساسيات,التبس علي,تشابهت الخيارات,tricky option,confused two,swapped,reversed,عكست,قلبت,swapped sides,left right,يمين يسار,conceptual,مفهوم,confusion,خلط,similar,tricky,فهم خاطئ',rush:'time,recall-slip,إهمال,اهمال,استعجال,تسرع,careless,silly,ضيق وقت,نفاد الوقت,غلط حساب,حساب,بسرعة,جاوبت بسرعة,استعجلت,ترددت,غيرت إجابتي,تشتت,ما ركزت,حساب غلط,خطأ حسابي,تحويل وحدات,ضغط الوقت,توتر,قلق,قراءة سريعة,سرعة,عجلة,عدم تركيز,time pressure,ran out of time,خلص الوقت,انتهى الوقت,slip,زلة,misclick,ضغطت غلط,tired,تعبان,distracted,calculation,arithmetic error,panic,هلعت,anxious,توترت,overthinking,overthought,فكرت زيادة,second guessed,second-guessed myself,changed my answer,careless mistake,silly mistake,calculation error,time management,سهو,نفد الوقت,read too fast,rushed,in a hurry,silly error,careless error,math error,calculation mistake,تسرعت,قرأت بسرعة,unit error,decimal error,miscalculation,conversion error,حساب خاطئ,spelling error,spelling,typo,grammar error,punctuation,sign error,negative sign,transposed digits,copied wrong,transcription error,نسخ خاطئ,إشارة سالبة,خطأ إملائي,خطأ نحوي,anxiety,fatigue,sleepy,إرهاق,تعب,نعاس,جوع,صداع,عدم انتباه,blanked,brain freeze,تجمدت,لم يكف الوقت,lost focus,فقدت التركيز,changed answer,وحدات,decimal,فاصلة,إشارة,بدون تركيز,arithmetic,جمع,ضرب,قسمة,unit conversion,اخترت بالغلط,clicked wrong,stress,وقت,نوم,ملل,boredom,distraction,شرود,تفكير زائد,تغيير الإجابة,ذعر,خوف,عطش,ضوضاء,إزعاج,مقاطعة,هاتف,noise,interruption,phone,notification,hunger,thirst,headache,illness,sick,مرض,ألم,حمى,دوار,غثيان,إجهاد,skipped,تخطيت,تركت السؤال,إشعارات,انقطاع الكهرباء,power cut,internet,الإنترنت,زحمة,ازدحام,crowd,heat,حر,برد,cold,كسول,كسل,نعسان,جعان,عطشان,مرهق,مصدع,دوخة,قلقان,مشتت,سرحان,بطيء,إشارة خاطئة,وحدة خاطئة,lazy,bored,hungry,thirsty,exhausted,dizzy,stressed,nervous,daydreaming,slow,too slow,مريض,صداع شديد,ضغط نفسي,اكتئاب,قلة نوم,لم أنم,إرهاق ذهني,مشاكل عائلية,ظروف صعبة,انشغلت,تأخرت,زحمة مرور,نمت زيادة,جوع شديد,ألم شديد,حمى شديدة,sleepless,insomnia,migraine,fever,traffic,overslept',interpretation:'misread,source-unclear,قراءة خاطئة,سوء قراءة,misreading,قرأت غلط,قرات غلط,مشكلة ترجمة,ترجمة,ما فهمت السؤال,did not read,ما شفت السؤال,translation,language,لغة,مشكلة لغة,misread the question,قرأت السؤال خطأ,language barrier,language issue,حاجز اللغة,trick question,سؤال خادع,negation,نفي في السؤال,except question,سؤال الاستثناء,لم أقرأ الخيارات,did not read options,language difficulty,صعوبة اللغة,misread stem,misread options,did not read stem,english difficulty,صعوبة الإنجليزية,distractor,tricky wording,negation missed,except missed,did not read question,ambiguous,غامض,صياغة غامضة,poorly worded,خطأ في السؤال,wrong key,مفتاح خاطئ,misinterpreted,قرأت خطأ,قرأت السؤال غلط,فهمت السؤال غلط,wording,صياغة,english,خداع,فخ,trap,except,استثناء,نفي,ترجمة خاطئة'}; for(var lk in LC191) LC191[lk].split(',').forEach(function(x) { LEGACY_CAUSES[x] = lk; });
-  function normalizeCause(c) {
+}
+var ERROR_CAUSES = ['knowledge', 'understanding', 'rush', 'interpretation'];
+var ERROR_CAUSE_AR = { knowledge: 'معرفة', understanding: 'فهم', rush: 'تسرع', interpretation: 'تفسير' };
+var LEGACY_CAUSES = {}; var LC191 = {knowledge:'knowledge-gap,نسيان,forget,تخمين,نسيت,ما عرفت,ما قريت,ما قريت الدرس,معلومة ناقصة,قلة مذاكرة,ما ذاكرت,not studied,forgot,did not study,never learned,ما درستها',understanding:'reasoning,سوء فهم,عدم فهم,concept,خلطت,خلطت بين,ما فهمت,حفظ بدون فهم,تشابه,أسماء متشابهة,mixed up,فهمت غلط,confused,misunderstood,confused terms,خلطت بين المصطلحات,similar options,خيارات متشابهة,خلط بين المفاهيم,conceptual error,misunderstood concept,confused two concepts,misconception,concept gap,weak basics,مفهوم خاطئ,ضعف أساسيات,التبس علي,تشابهت الخيارات,tricky option,confused two,swapped,reversed,عكست,قلبت,swapped sides,left right,يمين يسار,conceptual,مفهوم,confusion,خلط,similar,tricky,فهم خاطئ',rush:'time,recall-slip,إهمال,اهمال,استعجال,تسرع,careless,silly,ضيق وقت,نفاد الوقت,غلط حساب,حساب,بسرعة,جاوبت بسرعة,استعجلت,ترددت,غيرت إجابتي,تشتت,ما ركزت,حساب غلط,خطأ حسابي,تحويل وحدات,ضغط الوقت,توتر,قلق,قراءة سريعة,سرعة,عجلة,عدم تركيز,time pressure,ran out of time,خلص الوقت,انتهى الوقت,slip,زلة,misclick,ضغطت غلط,tired,تعبان,distracted,calculation,arithmetic error,panic,هلعت,anxious,توترت,overthinking,overthought,فكرت زيادة,second guessed,second-guessed myself,changed my answer,careless mistake,silly mistake,calculation error,time management,سهو,نفد الوقت,read too fast,rushed,in a hurry,silly error,careless error,math error,calculation mistake,تسرعت,قرأت بسرعة,unit error,decimal error,miscalculation,conversion error,حساب خاطئ,spelling error,spelling,typo,grammar error,punctuation,sign error,negative sign,transposed digits,copied wrong,transcription error,نسخ خاطئ,إشارة سالبة,خطأ إملائي,خطأ نحوي,anxiety,fatigue,sleepy,إرهاق,تعب,نعاس,جوع,صداع,عدم انتباه,blanked,brain freeze,تجمدت,لم يكف الوقت,lost focus,فقدت التركيز,changed answer,وحدات,decimal,فاصلة,إشارة,بدون تركيز,arithmetic,جمع,ضرب,قسمة,unit conversion,اخترت بالغلط,clicked wrong,stress,وقت,نوم,ملل,boredom,distraction,شرود,تفكير زائد,تغيير الإجابة,ذعر,خوف,عطش,ضوضاء,إزعاج,مقاطعة,هاتف,noise,interruption,phone,notification,hunger,thirst,headache,illness,sick,مرض,ألم,حمى,دوار,غثيان,إجهاد,skipped,تخطيت,تركت السؤال,إشعارات,انقطاع الكهرباء,power cut,internet,الإنترنت,زحمة,ازدحام,crowd,heat,حر,برد,cold,كسول,كسل,نعسان,جعان,عطشان,مرهق,مصدع,دوخة,قلقان,مشتت,سرحان,بطيء,إشارة خاطئة,وحدة خاطئة,lazy,bored,hungry,thirsty,exhausted,dizzy,stressed,nervous,daydreaming,slow,too slow,مريض,صداع شديد,ضغط نفسي,اكتئاب,قلة نوم,لم أنم,إرهاق ذهني,مشاكل عائلية,ظروف صعبة,انشغلت,تأخرت,زحمة مرور,نمت زيادة,جوع شديد,ألم شديد,حمى شديدة,sleepless,insomnia,migraine,fever,traffic,overslept,ضغط,تردد,شك,حيرة,ارتباك,قيء,إسهال,سعال,زكام,afraid,pressured,hurried,hesitant,unsure,unfocused,busy,ill,feverish,nauseous,vomiting,diarrhea,cough,allergy,sloppy,procrastination,delay,late,fast,quick',interpretation:'misread,source-unclear,قراءة خاطئة,سوء قراءة,misreading,قرأت غلط,قرات غلط,مشكلة ترجمة,ترجمة,ما فهمت السؤال,did not read,ما شفت السؤال,translation,language,لغة,مشكلة لغة,misread the question,قرأت السؤال خطأ,language barrier,language issue,حاجز اللغة,trick question,سؤال خادع,negation,نفي في السؤال,except question,سؤال الاستثناء,لم أقرأ الخيارات,did not read options,language difficulty,صعوبة اللغة,misread stem,misread options,did not read stem,english difficulty,صعوبة الإنجليزية,distractor,tricky wording,negation missed,except missed,did not read question,ambiguous,غامض,صياغة غامضة,poorly worded,خطأ في السؤال,wrong key,مفتاح خاطئ,misinterpreted,قرأت خطأ,قرأت السؤال غلط,فهمت السؤال غلط,wording,صياغة,english,خداع,فخ,trap,except,استثناء,نفي,ترجمة خاطئة'}; for(var lk in LC191) LC191[lk].split(',').forEach(function(x) { LEGACY_CAUSES[x] = lk; });
+function normalizeCause(c) {
     c = trim(c);
     if(ERROR_CAUSES.indexOf(c) >= 0) return c;
     if(Object.prototype.hasOwnProperty.call(LEGACY_CAUSES, c)) return LEGACY_CAUSES[c];
     for(var k in ERROR_CAUSE_AR) if(ERROR_CAUSE_AR[k] === c) return k;
     return 'knowledge';
-  }
-  var CONFIDENCE_GRADES = { low: { ar: 'منخفضة', value: 30 }, mid: { ar: 'متوسطة', value: 60 }, high: { ar: 'عالية', value: 90 } };
-  function normalizeConfidence(input) {
+}
+var CONFIDENCE_GRADES = { low: { ar: 'منخفضة', value: 30 }, mid: { ar: 'متوسطة', value: 60 }, high: { ar: 'عالية', value: 90 } };
+function normalizeConfidence(input) {
     input = isObj(input) ? input : {};
     var g = trim(input.confidenceGrade || input.grade || (typeof input.confidence === 'string' ? input.confidence : ''));
     var g2 = g.replace(/\s*(جدًا|جدا|خالص)$/, '');
-    var ga = {}; var GC191 = {high:'عالي,متأكد,متاكد,أكيد,اكيد,واثق,عالية,ثقة عالية,high,sure,certain,confident,very sure,high confidence,متأكد تماما,متأكد تمامًا,definitely,full confidence,ثقة كاملة,very confident,absolutely sure,واثق تماما,واثق تمامًا,completely sure,100% sure,quite confident,extremely confident,totally sure,absolutely confident,100 percent sure,extremely sure,totally confident,completely confident,absolutely certain,100% confident,really confident,quite certain,super confident,highly confident,strongly confident,very certain,almost certain,nearly certain,واثق للغاية,totally certain,utterly confident,dead certain,100 percent certain,متأكد مئة بالمئة,واثق مئة بالمئة,ثقة تامة,يقين تام,completely certain,fully confident,positive,يقين,متيقن,certainty,بالتأكيد,super sure,really sure,ثقة كبيرة,ثقة قوية,متأكد مرة,يقين كامل,متيقن تماما,almost certainly,شبه مؤكد,مؤكد تقريبا,أظن بقوة',low:'منخفض,شاكك,شك,تخمين,متردد,مش متأكد,مو متأكد,مش واثق,غير متأكد,منخفضة,ثقة منخفضة,low,unsure,uncertain,hesitant,doubtful,not sure,low confidence,ما متأكد,not confident,no confidence,بدون ثقة,خمنت,خمّنت,guessing,pure guess,unlikely,not at all confident,zero confidence,صفر ثقة,no idea,لا أعرف,لا اعرف,غير واثق,not confident at all,very unsure,شك كبير,very uncertain,no confidence at all,zero percent,لا أعرف إطلاقا,لا اعرف اطلاقا,no clue,لا أدري,لا ادري,very doubtful,not very confident,a bit unsure,somewhat unsure,غير واثق إطلاقا,غير واثق إطلاقًا,clueless,not sure at all,rather unsure,totally unsure,completely lost,مش عارف خالص,مش عارف,ما عارف,غير واثق أبدا,wild guess,slightly unsure,not very sure,متشكك,doubt,guess,random,عشوائي,ما بعرف,خايف,قلق,بالحظ,حظ,عشوائيا,ما عندي فكرة,لا فكرة,no idea at all,extremely unsure,quite unsure,a little unsure,ثقة قليلة,ثقة ضعيفة,ما واثق,غير متأكد أبدا,ما عندي أي فكرة,تخمين كامل,بالصدفة,zero idea,total guess,pure luck,not really sure,barely sure,احتمال ضعيف,probably not',mid:'متوسط,نص نص,متوسطة,medium,almost sure,شبه متأكد,ثقة متوسطة,maybe,ربما,أظن,اظن,probably,likely,quite sure,fairly confident,somewhat sure,نص ونص,fairly sure,kind of sure,pretty confident,fifty fifty,coin flip,غالبا,على الأرجح'}; for(var gk in GC191) GC191[gk].split(',').forEach(function(x) { ga[x] = gk; }); ga = ga[g2];
+    var ga = {}; var GC191 = {high:'عالي,متأكد,متاكد,أكيد,اكيد,واثق,عالية,ثقة عالية,high,sure,certain,confident,very sure,high confidence,متأكد تماما,متأكد تمامًا,definitely,full confidence,ثقة كاملة,very confident,absolutely sure,واثق تماما,واثق تمامًا,completely sure,100% sure,quite confident,extremely confident,totally sure,absolutely confident,100 percent sure,extremely sure,totally confident,completely confident,absolutely certain,100% confident,really confident,quite certain,super confident,highly confident,strongly confident,very certain,almost certain,nearly certain,واثق للغاية,totally certain,utterly confident,dead certain,100 percent certain,متأكد مئة بالمئة,واثق مئة بالمئة,ثقة تامة,يقين تام,completely certain,fully confident,positive,يقين,متيقن,certainty,بالتأكيد,super sure,really sure,ثقة كبيرة,ثقة قوية,متأكد مرة,يقين كامل,متيقن تماما,almost certainly,شبه مؤكد,مؤكد تقريبا,أظن بقوة',low:'منخفض,شاكك,شك,تخمين,متردد,مش متأكد,مو متأكد,مش واثق,غير متأكد,منخفضة,ثقة منخفضة,low,unsure,uncertain,hesitant,doubtful,not sure,low confidence,ما متأكد,not confident,no confidence,بدون ثقة,خمنت,خمّنت,guessing,pure guess,unlikely,not at all confident,zero confidence,صفر ثقة,no idea,لا أعرف,لا اعرف,غير واثق,not confident at all,very unsure,شك كبير,very uncertain,no confidence at all,zero percent,لا أعرف إطلاقا,لا اعرف اطلاقا,no clue,لا أدري,لا ادري,very doubtful,not very confident,a bit unsure,somewhat unsure,غير واثق إطلاقا,غير واثق إطلاقًا,clueless,not sure at all,rather unsure,totally unsure,completely lost,مش عارف خالص,مش عارف,ما عارف,غير واثق أبدا,wild guess,slightly unsure,not very sure,متشكك,doubt,guess,random,عشوائي,ما بعرف,خايف,قلق,بالحظ,حظ,عشوائيا,ما عندي فكرة,لا فكرة,no idea at all,extremely unsure,quite unsure,a little unsure,ثقة قليلة,ثقة ضعيفة,ما واثق,غير متأكد أبدا,ما عندي أي فكرة,تخمين كامل,بالصدفة,zero idea,total guess,pure luck,not really sure,barely sure,احتمال ضعيف,probably not,لست متأكدا,لست واثقا,تردد كبير,حيرة كبيرة,quite uncertain,fairly unsure,somewhat uncertain,slightly confident,barely confident,hardly confident',mid:'متوسط,نص نص,متوسطة,medium,almost sure,شبه متأكد,ثقة متوسطة,maybe,ربما,أظن,اظن,probably,likely,quite sure,fairly confident,somewhat sure,نص ونص,fairly sure,kind of sure,pretty confident,fifty fifty,coin flip,غالبا,على الأرجح'}; for(var gk in GC191) GC191[gk].split(',').forEach(function(x) { ga[x] = gk; }); ga = ga[g2];
     if(ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
     for(var k in CONFIDENCE_GRADES) if(k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
       return { value: CONFIDENCE_GRADES[k].value, grade: k };
@@ -182,11 +182,11 @@
       : NaN;
     var value = clamp(Number.isFinite(rawConf) ? rawConf : 60, 0, 100);
     return { value: value, grade: value >= 80 ? 'high' : value >= 50 ? 'mid' : 'low' };
-  }
-  function errorPriority(correct, confidence) {
+}
+function errorPriority(correct, confidence) {
     return !correct && confidence >= 80 ? 'high-confidence-error' : !correct ? 'error' : 'correct';
-  }
-  function recordError(input) {
+}
+function recordError(input) {
     input = isObj(input) ? input : {};
     var cause = normalizeCause(input.cause);
     var conf = normalizeConfidence(input);
@@ -199,8 +199,8 @@
       examTitle: trim(input.examTitle), cardId: input.cardId || null,
       priority: errorPriority(!!input.correct, conf.value),
       reviewState: 'unreviewed', medicalApproved: false };
-  }
-  function classifyError(errors, id, cause, grade) {
+}
+function classifyError(errors, id, cause, grade) {
     return arr(errors).map(function(e) {
       if(!isObj(e) || e.id !== id) return e;
       var c = normalizeCause(cause), conf = normalizeConfidence({ confidenceGrade: grade, confidence: e.confidence });
@@ -209,11 +209,11 @@
       next.priority = errorPriority(!!next.correct, conf.value);
       return next;
     });
-  }
-  function escHtml(t) {
+}
+function escHtml(t) {
     return str(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  }
-  function correctAnswerText(q) {
+}
+function correctAnswerText(q) {
     q = isObj(q) ? q : {};
     var ci = typeof q.correct === 'number' && Number.isInteger(q.correct) ? q.correct
       : (typeof q.correct === 'string' && /^-?\d+$/.test(q.correct.trim()) ? Number(q.correct)
@@ -231,8 +231,8 @@
     }
     if(arr(q.answers).length) return q.answers.map(trim).filter(Boolean).join(' / ');
     return trim(q.answer);
-  }
-  function errorToCard(error, question, opts) {
+}
+function errorToCard(error, question, opts) {
     error = isObj(error) ? error : {}; question = isObj(question) ? question : {}; opts = isObj(opts) ? opts : {};
     var now = Number(opts.now) || Date.now();
     var cause = normalizeCause(error.cause);
@@ -257,8 +257,8 @@
       sourceKind: 'exam-error', citation: cit, dedupeKey: 'error-card:' + (error.id || key),
       state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0,
       reviewState: 'unreviewed', medicalApproved: false };
-  }
-  function rankErrors(errors) {
+}
+function rankErrors(errors) {
     return arr(errors).filter(isObj).slice().sort(function(a, b) {
       var pa = a.priority === 'high-confidence-error' ? 0 : a.correct ? 2 : 1;
       var pb = b.priority === 'high-confidence-error' ? 0 : b.correct ? 2 : 1;
@@ -266,8 +266,8 @@
       var at = function(e) { var t = timeMs(e.at); return isFinite(t) ? t : 0; };
       return pa - pb || conf(b) - conf(a) || at(b) - at(a);
     });
-  }
-  function calibration(errors) {
+}
+function calibration(errors) {
     var rows = arr(errors).filter(isObj);
     var confOf = function(e) {
       var v = e.confidence;
@@ -286,9 +286,9 @@
         return e.priority === 'high-confidence-error' || (!e.correct && c != null && c >= 80);
       }).length,
       verdict: evidenced < 10 ? 'أدلة غير كافية للمعايرة' : 'معايرة تقديرية من محاولاتك المحلية فقط' };
-  }
-  function undoError(errors, id) { return arr(errors).filter(function(e) { return e.id !== id; }); }
-  var SYSTEM_TAGS = [
+}
+function undoError(errors, id) { return arr(errors).filter(function(e) { return e.id !== id; }); }
+var SYSTEM_TAGS = [
     ['cardiovascular', /قلب|اوعيه|شريان|شرايين|وريد|اورده|cardio|heart|arter|vein/i],
     ['respiratory', /ريه|ريتين|ريات|تنفس|قصبه|lung|respir|bronch/i],
     ['nervous', /عصب|اعصاب|دماغ|نخاع|neuro|nerve|brain/i],
@@ -297,14 +297,14 @@
     ['renal', /كلي|بولي|renal|kidney|nephr/i],
     ['endocrine', /هرمون|غده|غدد|endocrine|hormone|gland/i],
     ['immune', /مناع|التهاب|immune|inflamm/i]
-  ];
-  function systemTags(text) {
+];
+function systemTags(text) {
     var folded = str(text).replace(/[\u064B-\u0652\u0670\u0640]/g, '')
       .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
       .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
     return SYSTEM_TAGS.filter(function(x) { return x[1].test(folded); }).map(function(x) { return x[0]; });
-  }
-  function buildCurriculumMap(input) {
+}
+function buildCurriculumMap(input) {
     input = isObj(input) ? input : {};
     var subjects = new Map();
     arr(input.subjects).filter(isObj).forEach(function(s) { subjects.set(s.id, s.name); });
@@ -361,33 +361,33 @@
     return { concepts: concepts, bySystem: bySystem, total: concepts.length,
       gaps: concepts.filter(function(c) { return !c.sourceIds.length || !c.cardIds.length || !c.questionIds.length; })
         .map(function(c) { return { id: c.id, name: c.name, missing: [!c.sourceIds.length && 'source', !c.cardIds.length && 'cards', !c.questionIds.length && 'questions'].filter(Boolean) }; }) };
-  }
-  function citedChunks(chunks) {
+}
+function citedChunks(chunks) {
     return arr(chunks).filter(function(c) { return isObj(c) && trim(c.text) && isObj(c.citation); }).slice(0, 40);
-  }
-  function sentencesOf(chunks) {
+}
+function sentencesOf(chunks) {
     var out = [];
     citedChunks(chunks).forEach(function(c) {
       trim(c.text).split(/(?<=[.!؟?])\s+|\n+/).map(trim).filter(function(s) { return s.length >= 18; })
         .slice(0, 8).forEach(function(s) { out.push({ text: s.slice(0, 500), citation: c.citation }); });
     });
     return out.slice(0, 60);
-  }
-  function mechanismLab(chunks) {
+}
+function mechanismLab(chunks) {
     var causal = sentencesOf(chunks).filter(function(s) { return /يؤدي|يسبب|بسبب|لذلك|ثم|يزيد|ينقص|يحفز|يثبط|because|therefore|causes|leads|increases|decreases|stimulates|inhibits/i.test(s.text); });
     var steps = (causal.length >= 3 ? causal : sentencesOf(chunks)).slice(0, 7)
       .map(function(s, i) { return { id: 'step-' + (i + 1), order: i + 1, text: s.text, citation: s.citation, hiddenByDefault: i > 0 }; });
     return { kind: 'mechanism', steps: steps, valid: steps.length >= 3,
       tasks: ['رتّب الخطوات', 'أخفِ خطوة واسترجعها', 'ماذا لو تغيّرت الخطوة الأولى؟ أجب من المصدر فقط'],
       disclaimer: 'سلسلة سببية تعليمية من المصدر، ليست محاكاة فسيولوجية ولا اعتمادًا طبيًا.', medicalApproved: false };
-  }
-  function checkMechanismOrder(lab, orderedIds) {
+}
+function checkMechanismOrder(lab, orderedIds) {
     var expected = arr(lab && lab.steps).map(function(s) { return s.id; });
     var got = arr(orderedIds);
     return { correct: expected.length > 0 && expected.length === got.length && expected.every(function(id, i) { return id === got[i]; }),
       score: expected.length ? got.filter(function(id, i) { return id === expected[i]; }).length + '/' + expected.length : '0/0' };
-  }
-  function integrationLab(chunks) {
+}
+function integrationLab(chunks) {
     var rows = sentencesOf(chunks);
     function pick(re) { return rows.find(function(s) { return re.test(s.text); }) || null; }
     var fields = [
@@ -399,8 +399,8 @@
       status: x[2] ? 'cited-unreviewed' : 'missing-from-source' }; });
     return { kind: 'integration-comparison', fields: fields, valid: fields.some(function(f) { return f.citation; }),
       disclaimer: 'كل حقل بإحالة أو موسوم مفقود؛ غير مراجع طبيًا ولا يصلح قرارًا علاجيًا.', medicalApproved: false };
-  }
-  function dataLab(input) {
+}
+function dataLab(input) {
     input = isObj(input) ? input : {};
     var text = trim(input.text).replace(/[\u0660-\u0669]/g, function(d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function(d) { return String(d.charCodeAt(0) - 0x06F0); })
@@ -428,8 +428,8 @@
       trend: trend, min: nums.length ? Math.min.apply(null, nums) : null, max: nums.length ? Math.max.apply(null, nums) : null,
       conclusionLimit: nums.length < 3 ? 'لا استنتاج من أقل من 3 قيم' : 'وصف اتجاه فقط؛ لا سببية دون تصميم دراسة مناسب',
       overclaim: overclaim, citation: citationOf(input), medicalApproved: false };
-  }
-  function spotterPlan(catalog, state) {
+}
+function spotterPlan(catalog, state) {
     var items = arr(catalog).filter(isObj).map(function(x) {
       var s = isObj(state) && Object.prototype.hasOwnProperty.call(state, x.id) && isObj(state[x.id]) ? state[x.id] : {};
       return { id: x.id, labelAr: x.labelAr, labelEn: x.labelEn, source: 'BodyParts3D', attribution: 'BodyParts3D © DBCLS · CC BY 4.0',
@@ -437,8 +437,8 @@
         intervalDays: Math.max(0, Number(s.intervalDays) || 0), reps: Math.max(0, Number(s.reps) || 0) };
     }).sort(function(a, b) { return a.due - b.due; }).slice(0, 50);
     return { items: items, timerSec: 60, aiAnatomyAllowed: false, uploadAllowed: false };
-  }
-  function gradeSpotter(state, id, grade, now) {
+}
+function gradeSpotter(state, id, grade, now) {
     var next = isObj(state) ? JSON.parse(JSON.stringify(state)) : {};
     if(['again', 'hard', 'good', 'easy'].indexOf(grade) < 0) return next;
     var own = Object.prototype.hasOwnProperty.call(next, id);
@@ -452,13 +452,13 @@
     cur.reps = (isFinite(prevReps) && prevReps > 0 ? Math.floor(prevReps) : 0) + 1; cur.lastGrade = grade;
     Object.defineProperty(next, id, { value: cur, enumerable: true, writable: true, configurable: true });
     return next;
-  }
-  var ANATOMY_SYSTEMS = { skeleton: ['الهيكل العظمي', 'skeletal'], muscles: ['العضلي', 'muscular'],
+}
+var ANATOMY_SYSTEMS = { skeleton: ['الهيكل العظمي', 'skeletal'], muscles: ['العضلي', 'muscular'],
     cardio: ['القلبي الوعائي', 'cardiovascular'], nervous: ['العصبي', 'nervous'],
     digestive: ['الهضمي', 'digestive'], respiratory: ['التنفسي', 'respiratory'],
     urinary: ['البولي', 'urinary'], endocrine: ['الصماء', 'endocrine'],
     joints: ['المفاصل', 'joints'], lymphatic: ['اللمفي', 'lymphatic'] };
-  function anatomyTouchCard(part) {
+function anatomyTouchCard(part) {
     part = isObj(part) ? part : {};
     var nameAr = trim(part.ar || part.labelAr), nameEn = trim(part.en || part.labelEn);
     var parent = isObj(part.parent) ? part.parent : (arr(part.chain)[0] || null);
@@ -482,8 +482,8 @@
       noteEn: 'Positional explanation from BodyParts3D data (name, part-of, system); not a function claim or medical approval.',
       attribution: 'BodyParts3D © DBCLS · CC BY 4.0', fma: trim(part.fma), review: trim(part.review),
       reveal: 'after-tap-only', medicalApproved: false };
-  }
-  function caseTrainer(input) {
+}
+function caseTrainer(input) {
     input = isObj(input) ? input : {};
     var chunks = citedChunks(input.chunks);
     var qs = arr(input.questions).filter(isObj).slice(0, 20);
@@ -496,13 +496,13 @@
       ],
       rubric: ['استخدم معطيات الحالة فقط', 'أحال كل ادعاء لمصدر', 'ذكر بديلًا أو عدم يقين', 'لم يدّع تشخيصًا/علاجًا'],
       questions: qs.map(function(q) { return q.id; }), disclaimer: 'تدريب تعليمي متدرج، ليس تشخيصًا أو علاجًا ولا اعتماد Gemini.', medicalApproved: false };
-  }
-  function seededOrder(items, seed) {
+}
+function seededOrder(items, seed) {
     return items.map(function(it, i) { return { it: it, i: i, h: hash(seed + it.id) }; })
       .sort(function(a, b) { return a.h.localeCompare(b.h) || a.i - b.i; })
       .map(function(r) { return r.it; });
-  }
-  function interleavedExam(input) {
+}
+function interleavedExam(input) {
     input = isObj(input) ? input : {};
     var minutes = clamp(input.minutes || 30, 5, 180);
     var pool = arr(input.questions).filter(function(q) { return isObj(q) && trim(q.text); });
@@ -527,8 +527,8 @@
       coverage: topics.map(function(t) { return { topic: t, selected: selectedCounts[t] || 0, available: byTopic[t].length }; }),
       answers: isObj(progress.answers) ? progress.answers : {}, current: clamp(progress.current || 0, 0, Math.max(0, selected.length - 1)),
       resumable: true, disclaimer: 'محاكاة تدريبية؛ لا تنبؤ بدرجة ولا ادعاء جاهزية.' };
-  }
-  function examReport(exam) {
+}
+function examReport(exam) {
     var qs = arr(exam && exam.questions), answers = isObj(exam && exam.answers) ? exam.answers : {};
     var rows = qs.filter(isObj).map(function(q) {
       var given = Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : undefined;
@@ -551,14 +551,14 @@
         if(!Object.prototype.hasOwnProperty.call(a, r.topic))
           Object.defineProperty(a, r.topic, { value: { total: 0, correct: 0 }, enumerable: true, writable: true, configurable: true });
         a[r.topic].total++; if(r.correct) a[r.topic].correct++; return a; }, {}) };
-  }
-  var DAY_MS = 86400000;
-  function activeCards(cards, now) {
+}
+var DAY_MS = 86400000;
+function activeCards(cards, now) {
     return arr(cards).filter(function(c) {
       return isObj(c) && !c.suspended && !(c.buriedUntil && timeMs(c.buriedUntil) > now);
     });
-  }
-  function simulateLoad(cards, opts) {
+}
+function simulateLoad(cards, opts) {
     var now = opts.now, horizon = opts.horizonDays;
     var dueByDay = [], i;
     for(i = 0; i <= horizon; i++) dueByDay.push([]);
@@ -589,8 +589,8 @@
       peakMinutes: peak, overloadDays: overloadDays,
       avgMinutes: days.length ? Math.round(days.reduce(function(a, x) { return a + x.minutes; }, 0) / days.length) : 0,
       freshRemaining: freshPool };
-  }
-  function examLoadSimulator(input) {
+}
+function examLoadSimulator(input) {
     input = isObj(input) ? input : {};
     var now = Number(input.now) || Date.now();
     var examAt = Number(input.examAt) || (input.examDate ? Date.parse(input.examDate) : NaN);
@@ -633,8 +633,8 @@
       assumptions: { secPerReview: base.secPerReview, secPerNew: base.secPerNew, growth: base.growth,
         model: 'مراجعة جيدة تنمّي الفاصل ×' + base.growth + '؛ الجديد يعود غدًا. تقدير عبء فقط، لا تنبؤ بدرجة.' },
       offline: true, localOnly: true };
-  }
-  function backlogReliefPlan(input) {
+}
+function backlogReliefPlan(input) {
     input = isObj(input) ? input : {};
     var now = Number(input.now) || Date.now();
     var cap = Math.round(clamp(input.dailyCap || 60, 5, 2000));
@@ -657,29 +657,29 @@
       perDay: perDay, updates: updates, moved: updates.length,
       staysToday: Math.min(cap, overdue.length),
       note: 'تأجيل موزّع للمتأخرات فقط؛ لا حذف ولا مساس بالجديد/الموقوف/المدفون، وقابل للتراجع.' };
-  }
-  function reliefById(plan) {
+}
+function reliefById(plan) {
     var m = new Map();
     arr(plan && plan.updates).forEach(function(u) { if(isObj(u) && u.id != null) m.set(typeof u.id + ':' + u.id, u); });
     return m;
-  }
-  function applyReliefToCards(cards, plan) {
+}
+function applyReliefToCards(cards, plan) {
     var byId = reliefById(plan);
     return arr(cards).map(function(c) {
       var u = isObj(c) ? byId.get(typeof c.id + ':' + c.id) : null;
       var to = u ? timeMs(u.toDue) : NaN;
       return u && isFinite(to) && to > 0 ? Object.assign({}, c, { due: to, reliefMovedAt: Date.now() }) : c;
     });
-  }
-  function undoRelief(cards, plan) {
+}
+function undoRelief(cards, plan) {
     var byId = reliefById(plan);
     return arr(cards).map(function(c) {
       var u = isObj(c) ? byId.get(typeof c.id + ':' + c.id) : null;
       var from = u ? timeMs(u.fromDue) : NaN;
       return u && isFinite(from) && from > 0 ? Object.assign({}, c, { due: from }) : c;
     });
-  }
-  function normalizeRect(r) {
+}
+function normalizeRect(r) {
     r = isObj(r) ? r : {};
     var num = function(v) {
       if(typeof v === 'number') return isFinite(v) ? v : 0;
@@ -696,8 +696,8 @@
     w = clamp(w, 0.02, 1 - x); h = clamp(h, 0.02, 1 - y);
     return { x: +x.toFixed(4), y: +y.toFixed(4), w: +w.toFixed(4), h: +h.toFixed(4),
       label: trim(r.label).slice(0, 120) };
-  }
-  function occlusionFront(imageDataUrl, rects, title) {
+}
+function occlusionFront(imageDataUrl, rects, title) {
     var masks = rects.map(function(r, i) {
       var cx = ((r.x + r.w / 2) * 100).toFixed(1), cy = ((r.y + r.h / 2) * 100).toFixed(1);
       return '<rect x="' + (r.x * 100).toFixed(1) + '" y="' + (r.y * 100).toFixed(1) +
@@ -708,8 +708,8 @@
     return '<div class="apex-occ-wrap"><img src="' + imageDataUrl + '" alt="' + escHtml(title || 'صورة مخفية الأجزاء') + '">' +
       '<svg class="apex-occ-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' + masks + '</svg></div>' +
       '<p>' + escHtml(title || 'ما الأجزاء المخفية؟') + '</p>';
-  }
-  function occlusionCard(input) {
+}
+function occlusionCard(input) {
     input = isObj(input) ? input : {};
     var img = str(input.imageDataUrl);
     if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img))
@@ -732,9 +732,9 @@
       attribution: attribution, dedupeKey: 'occlusion:' + key,
       state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0,
       reviewState: 'unreviewed', medicalApproved: false } };
-  }
-  var AR_STOP = { 'التي': 1, 'الذي': 1, 'هذا': 1, 'هذه': 1, 'على': 1, 'إلى': 1, 'من': 1, 'في': 1, 'أن': 1, 'إن': 1, 'ما': 1, 'لا': 1, 'لم': 1, 'هو': 1, 'هي': 1, 'كان': 1, 'يكون': 1, 'بين': 1, 'عند': 1, 'بعد': 1, 'قبل': 1, 'أيضا': 1, 'أيضًا': 1, 'كما': 1, 'عبر': 1, 'نحو': 1, 'ذو': 1, 'ذات': 1, 'كل': 1, 'أي': 1, 'غير': 1, 'لدى': 1 };
-  function highlightToCloze(text, opts) {
+}
+var AR_STOP = { 'التي': 1, 'الذي': 1, 'هذا': 1, 'هذه': 1, 'على': 1, 'إلى': 1, 'من': 1, 'في': 1, 'أن': 1, 'إن': 1, 'ما': 1, 'لا': 1, 'لم': 1, 'هو': 1, 'هي': 1, 'كان': 1, 'يكون': 1, 'بين': 1, 'عند': 1, 'بعد': 1, 'قبل': 1, 'أيضا': 1, 'أيضًا': 1, 'كما': 1, 'عبر': 1, 'نحو': 1, 'ذو': 1, 'ذات': 1, 'كل': 1, 'أي': 1, 'غير': 1, 'لدى': 1 };
+function highlightToCloze(text, opts) {
     opts = isObj(opts) ? opts : {};
     var src = trim(str(text).replace(/\{\{|\}\}/g, '')).slice(0, 2000);
     var max = Math.round(clamp(opts.max || 3, 1, 6));
@@ -768,8 +768,8 @@
     });
     return { valid: true, clozeText: out, terms: picked.map(function(f) { return { term: f.term, why: f.why }; }),
       note: 'اقتراح حتمي بلا AI؛ عدّله قبل الحفظ.' };
-  }
-  function clozeCardsFromHighlight(input) {
+}
+function clozeCardsFromHighlight(input) {
     input = isObj(input) ? input : {};
     var hl = isObj(input.highlight) ? input.highlight : {};
     var text = trim(input.clozeText || hl.text);
@@ -789,8 +789,8 @@
         state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0,
         reviewState: 'unreviewed', medicalApproved: false };
     }) };
-  }
-  function cardStemAnswer(c) {
+}
+function cardStemAnswer(c) {
     var f = isObj(c.fields) ? c.fields : {};
     if(c.type === 'cloze') {
       var text = plain(f.cloze || f.front);
@@ -803,8 +803,8 @@
     var front = plain(f.front), back = plain(f.back);
     if(front.length < 4 || back.length < 2 || back.length > 220) return null;
     return { stem: front, answer: back, kind: 'card' };
-  }
-  function buildOfflineQuiz(input) {
+}
+function buildOfflineQuiz(input) {
     input = isObj(input) ? input : {};
     var count = Math.round(clamp(input.count || 10, 1, 50));
     var seed = str(input.seed || 'apex-quiz');
@@ -866,8 +866,8 @@
         cloze: selected.filter(function(x) { return x.source === 'cloze'; }).length },
       emptyReason: selected.length ? '' : 'لا أسئلة كافية بعد: تحتاج بطاقات بوجه وظهر (3 على الأقل) أو أخطاء امتحانات سابقة. لا نولّد أسئلة بـAI هنا.',
       disclaimer: 'اختبار أوفلاين من موادك فقط؛ المشتتات من إجابات بطاقاتك الأخرى، بلا AI ولا محتوى جديد.' };
-  }
-  function gradeOfflineQuiz(quiz, answers) {
+}
+function gradeOfflineQuiz(quiz, answers) {
     answers = isObj(answers) ? answers : {};
     var rows = arr(quiz && quiz.items).filter(isObj).map(function(q) {
       var given = Object.prototype.hasOwnProperty.call(answers, q.id) ? answers[q.id] : undefined;
@@ -879,8 +879,8 @@
       correct: rows.filter(function(r) { return r.correct; }).length,
       wrong: rows.filter(function(r) { return r.answered && !r.correct; }),
       done: rows.length > 0 && rows.every(function(r) { return r.answered; }) };
-  }
-  function presenterSession(input) {
+}
+function presenterSession(input) {
     input = isObj(input) ? input : {};
     var raw = Array.isArray(input.slides) ? input.slides
       : str(input.outline).split(/\n+/).map(function(ln) {
@@ -899,21 +899,21 @@
       slide: slides[current] || null, next: slides[current + 1] || null,
       progress: slides.length ? Math.round(100 * (current + 1) / slides.length) : 0,
       reason: slides.length ? '' : 'الصق مخطط شرائح: سطر لكل شريحة، والملاحظات بعد |' };
-  }
-  function presenterMove(session, delta) {
+}
+function presenterMove(session, delta) {
     var total = session && session.total || 0;
     var step = typeof delta === 'number' || (typeof delta === 'string' && delta.trim() !== '') ? Number(delta) || 0 : 0;
     var cur0 = session && typeof session.current === 'number' ? session.current : 0;
     var current = Math.round(clamp(cur0 + step, 0, Math.max(0, total - 1)));
     return presenterSession({ slides: session && session.slides, current: current });
-  }
-  function formatTimestamp(sec) {
+}
+function formatTimestamp(sec) {
     sec = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0;
     var h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
     var mm = (m < 10 ? '0' : '') + m, ss = (s < 10 ? '0' : '') + s;
     return (h ? h + ':' : '') + mm + ':' + ss;
-  }
-  function parseTimestamp(text) {
+}
+function parseTimestamp(text) {
     var folded = trim(text).replace(/^\[\s*(.*?)\s*\]$|^\((.*?)\)$/, '$1$2')
       .replace(/[\u0660-\u0669]/g, function(d) { return String(d.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function(d) { return String(d.charCodeAt(0) - 0x06F0); })
@@ -926,8 +926,8 @@
     m = /^(?:(\d+(?:\.\d+)?)\s*h)?\s*(?:(\d+(?:\.\d+)?)\s*m(?:in)?)?\s*(?:(\d+(?:\.\d+)?)\s*s?)?$/i.exec(folded);
     if(m && (m[1] || m[2] || m[3])) return (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0);
     return null;
-  }
-  function parseTranscript(text) {
+}
+function parseTranscript(text) {
     var segments = [], errors = [];
     str(text).split(/\n+/).map(trim).filter(Boolean).slice(0, 500).forEach(function(ln, i) {
       var m = /^[\[(]?([\d\u0660-\u0669\u06F0-\u06F9]+(?::[\d\u0660-\u0669\u06F0-\u06F9]+){1,2})(?:\.(\d{1,3}))?[\])]?\s*[-–:]?\s*(.*)$/.exec(ln);
@@ -938,8 +938,8 @@
       segments.push({ startSec: sec, text: trim(m[3]).slice(0, 2000) });
     });
     return { segments: segments, errors: errors, valid: segments.length > 0 && !errors.some(function(e) { return e.reason === 'out-of-order'; }) };
-  }
-  function retimeTranscript(segments, edits) {
+}
+function retimeTranscript(segments, edits) {
     edits = isObj(edits) ? edits : {};
     var problems = [];
     var out = arr(segments).map(function(s, i) {
@@ -956,8 +956,8 @@
     });
     return { segments: out, problems: problems, valid: problems.length === 0,
       text: out.map(function(s) { return '[' + formatTimestamp(s.startSec) + '] ' + s.text; }).join('\n') };
-  }
-  function trustAudit(input) {
+}
+function trustAudit(input) {
     input = isObj(input) ? input : {};
     var records = arr(input.records).filter(isObj);
     var cited = records.filter(function(r) { return citationOf(r); }).length;
@@ -977,16 +977,16 @@
       exportReminder: ageDays == null || ageDays >= 7, exportAgeDays: ageDays,
       cleanImportChecklist: ['معاينة قبل التطبيق', 'استبعاد المفاتيح', 'فحص الإحالات والثنائيات المفقودة', 'تطبيق ذري وتراجع'],
       medicalApprovedByDefault: false };
-  }
-  function idb() {
+}
+function idb() {
     return new Promise(function(resolve, reject) {
       if(!global.indexedDB) return reject(new Error('IndexedDB unavailable'));
       var req = global.indexedDB.open('fariss-uni');
       req.onsuccess = function() { resolve(req.result); };
       req.onerror = function() { reject(req.error); };
     });
-  }
-  function loadState() {
+}
+function loadState() {
     return idb().then(function(db) { return new Promise(function(resolve) {
       try {
         var tx = db.transaction('stats', 'readonly'), req = tx.objectStore('stats').get(STATE_KEY);
@@ -996,8 +996,8 @@
     }); }).catch(function() {
       try { return JSON.parse(global.localStorage.getItem(STATE_KEY) || '{}'); } catch(e) { return {}; }
     });
-  }
-  function saveState(state) {
+}
+function saveState(state) {
     var clean = JSON.parse(JSON.stringify(state || {}));
     return idb().then(function(db) { return new Promise(function(resolve) {
       try {
@@ -1008,8 +1008,8 @@
     }); }).catch(function() {
       try { global.localStorage.setItem(STATE_KEY, JSON.stringify(clean)); return true; } catch(e) { return false; }
     });
-  }
-  function loadData() {
+}
+function loadData() {
     var stores = ['cards', 'questions', 'documents', 'subjects', 'topics', 'evidence', 'tasks', 'stats', 'attempts', 'decks'];
     return idb().then(function(db) {
       return Promise.all(stores.map(function(name) { return new Promise(function(resolve) {
@@ -1020,8 +1020,8 @@
         } catch(e) { resolve([name, []]); }
       }); })).then(function(pairs) { var out = {}; pairs.forEach(function(p) { out[p[0]] = p[1]; }); return out; });
     }).catch(function() { return {}; });
-  }
-  function putRecord(store, rec) {
+}
+function putRecord(store, rec) {
     return idb().then(function(db) { return new Promise(function(resolve) {
       try {
         var tx = db.transaction(store, 'readwrite');
@@ -1029,10 +1029,10 @@
         tx.oncomplete = function() { resolve(true); }; tx.onerror = function() { resolve(false); };
       } catch(e) { resolve(false); }
     }); }).catch(function() { return false; });
-  }
-  function el(tag, cls, text) { var n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
-  function btn(label, fn, cls) { var b = el('button', 'btn sm ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
-  function citeNode(citation) {
+}
+function el(tag, cls, text) { var n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+function btn(label, fn, cls) { var b = el('button', 'btn sm ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
+function citeNode(citation) {
     var label = citeLabel(citation);
     var target = citationTarget(citation);
     if(!target) { var sp = el('span', 'small muted', label); sp.dir = 'auto'; return sp; }
@@ -1040,19 +1040,19 @@
     b.setAttribute('aria-label', 'افتح المصدر: ' + label + (target.page ? ' — صفحة ' + target.page : ''));
     b.title = b.getAttribute('aria-label'); b.dir = 'auto';
     return b;
-  }
-  function card(title, note) {
+}
+function card(title, note) {
     var c = el('div', 'card mb'); c.append(el('div', 'card-title', title));
     if(note) { var d=el('details','small muted'); d.append(el('summary',null,'كيف يعمل؟'), el('p','small muted',note)); c.append(d); } return c;
-  }
-  function line(parent, text, cls) { var p = el('p', cls || 'small', text); p.dir = 'auto'; parent.append(p); return p; }
-  function analyticsFor(data) {
+}
+function line(parent, text, cls) { var p = el('p', cls || 'small', text); p.dir = 'auto'; parent.append(p); return p; }
+function analyticsFor(data) {
     if(!global.ApexStudio || !global.ApexStudio.analyzeLearning) return null;
     var proposals = arr(data.stats).filter(function(r) { return String(r.key).indexOf('source-link-proposal:') === 0 || String(r.key).indexOf('source-proposal:') === 0; });
     return global.ApexStudio.analyzeLearning({ topics: data.topics || [], cards: data.cards || [], questions: data.questions || [],
       proposals: proposals, tasks: data.tasks || [], dailyMinutes: 90 });
-  }
-  function mountToday(host, data, state, save) {
+}
+function mountToday(host, data, state, save) {
     var analytics = analyticsFor(data);
     var c = card('جلسة اليوم بضغطة واحدة', 'زر واحد يجمع بطاقات FSRS المستحقة وإعادة اختبار ضعف الامتحانات من محاولاتك المحلية. يعمل أوفلاين بالكامل؛ التقدم محفوظ على جهازك.');
     var mins = document.createElement('select'); mins.setAttribute('aria-label', 'مدة الجلسة بالدقائق');
@@ -1102,14 +1102,14 @@
     });
     c.append(mins, startBtn, out); host.append(c);
     mountExamLoad(host, data, state, save);
-  }
-  function numInput(label, value, min, max) {
+}
+function numInput(label, value, min, max) {
     var wrap = el('label', 'small'); wrap.append(el('span', '', label + ' '));
     var inp = document.createElement('input'); inp.type = 'number'; inp.value = value;
     inp.min = min; inp.max = max; inp.setAttribute('aria-label', label); inp.style.width = '5.5em';
     wrap.append(inp); return { wrap: wrap, inp: inp };
-  }
-  function mountExamLoad(host, data, state, save) {
+}
+function mountExamLoad(host, data, state, save) {
     var c = card('محاكي عبء الامتحان وتخفيف المتأخرات',
       'يحاكي عبء FSRS يومًا بيوم حتى الامتحان من مواعيد بطاقاتك الحقيقية، ويقترح سقف بطاقات جديدة يناسب وقتك. تقدير عبء بافتراضات معلنة، لا تنبؤ بدرجة. يعمل أوفلاين.');
     var saved = isObj(state.examLoad) ? state.examLoad : {};
@@ -1177,8 +1177,8 @@
       }));
     }, 'ghost'));
     c.append(reliefOut); host.append(c);
-  }
-  function mountBrain(host, data, state, save) {
+}
+function mountBrain(host, data, state, save) {
     var analytics = analyticsFor(data);
     var errors = rankErrors(state.errors || []), cal = calibration(state.errors || []);
     var c = card('دفتر الأخطاء ومعايرة الثقة', 'داخل الأسئلة والتحليلات: الخطأ عالي الثقة أولًا، مع سبب وأدلة وتراجع. لا اعتماد طبي تلقائي.');
@@ -1255,8 +1255,8 @@
     if(analytics) line(mc, 'حلقات تعلم مثبتة الضعف: ' + analytics.weakTopics.length + ' (لا وصف ضعف قبل حد الأدلة).', 'small muted');
     host.append(mc);
     mountHighlightCloze(host, data, state, save);
-  }
-  function mountHighlightCloze(host, data, state, save) {
+}
+function mountHighlightCloze(host, data, state, save) {
     var c = card('Cloze من التظليل بضغطة',
       'يقترح فراغات حتميًا بلا AI من نص تظليلاتك (قيم ووحدات ومصطلحات وتعريفات)، تعدّلها ثم تحفظها بطاقات FSRS بمرجع المستند والصفحة.');
     var area = document.createElement('textarea');
@@ -1303,8 +1303,8 @@
     });
     if(!shown) line(c, 'لا تظليلات محفوظة بعد؛ ظلّل في قارئ PDF أو الصق نصًا بالأعلى.', 'small muted');
     host.append(c);
-  }
-  function mountLabs(host, ctx, state, save) {
+}
+function mountLabs(host, ctx, state, save) {
     var chunks = citedChunks(ctx && ctx.chunks);
     var mech = mechanismLab(chunks), integ = integrationLab(chunks);
     var c = card('مختبرات المصدر داخل Studio/السبورة', 'آليات وربط علوم وتفسير بيانات من مقاطع موثقة فقط؛ لا محاكاة فسيولوجية ولا اعتماد طبي.');
@@ -1332,8 +1332,8 @@
     }), out);
     host.append(c);
     mountStudioTools(host, state, save);
-  }
-  function mountStudioTools(host, state, save) {
+}
+function mountStudioTools(host, state, save) {
     var c = card('وضع مقدم الشرائح',
       'سطر لكل شريحة والملاحظات بعد |. عرض كبير مع الشريحة التالية والملاحظات ومؤقت؛ الأسهم/المسافة للتنقل وEsc للخروج.');
     var outline = document.createElement('textarea'); outline.rows = 4;
@@ -1403,8 +1403,8 @@
       }));
     }, 'ghost'), rowsBox, tOut);
     host.append(tc);
-  }
-  function mountSpotter(host, data, state, save) {
+}
+function mountSpotter(host, data, state, save) {
     var catalog = global.ApexStudio && global.ApexStudio.anatomyCatalog ? global.ApexStudio.anatomyCatalog() : [];
     var plan = spotterPlan(catalog, state.spotter || {});
     var c = card('محطة Spotter داخل التشريح', 'BodyParts3D أو صورة فارس المحلية فقط؛ الاسم مخفي حتى الكشف، مؤقت 60 ثانية، جدولة FSRS محلية، لا رفع صور ولا تشريح AI.');
@@ -1427,8 +1427,8 @@
     });
     c.append(file, img); host.append(c);
     mountOcclusion(host, data, state, save);
-  }
-  function downscaleToDataUrl(source, done) {
+}
+function downscaleToDataUrl(source, done) {
     var img = new Image();
     img.onload = function() {
       var scale = Math.min(1, 900 / Math.max(1, img.naturalWidth));
@@ -1439,8 +1439,8 @@
     };
     img.onerror = function() { done(null); };
     img.src = source;
-  }
-  function mountOcclusion(host, data, state, save) {
+}
+function mountOcclusion(host, data, state, save) {
     var c = card('إخفاء صورة من لقطة 3D (Image Occlusion)',
       'التقط لقطة من النموذج أعلاه (زر 📸) ثم حمّلها هنا، أو اختر صورة محلية. اسحب مستطيلات فوق الأسماء/الأجزاء، سمِّ كل مستطيل، واحفظ بطاقة FSRS: الوجه مخفي والظهر مكشوف مع إسناد BodyParts3D. كل شيء محلي.');
     var wrap = el('div', 'apex-occ-wrap'); wrap.style.touchAction = 'none'; wrap.style.cursor = 'crosshair';
@@ -1512,8 +1512,8 @@
         });
       }), out);
     host.append(c);
-  }
-  function mountExams(host, data, state, save) {
+}
+function mountExams(host, data, state, save) {
     var c = card('حالات متدرجة وتكامل داخل الامتحانات', '3 مراحل وrubric ومصادر وحدود استنتاج؛ اختبار متداخل متعدد الموضوعات قابل للاستئناف. لا تشخيص/علاج ولا تنبؤ بدرجة.');
     var firstQ = arr(data.questions)[0];
     var trainer = caseTrainer({ stem: firstQ ? firstQ.text : '', questions: data.questions, citation: firstQ && firstQ.citation });
@@ -1545,8 +1545,8 @@
     });
     c.append(out); host.append(c);
     mountOfflineQuiz(host, data, state, save);
-  }
-  function mountOfflineQuiz(host, data, state, save) {
+}
+function mountOfflineQuiz(host, data, state, save) {
     var c = card('اختبار أوفلاين بلا AI',
       'أسئلة من أخطاء امتحاناتك وبطاقاتك فقط؛ المشتتات من إجابات بطاقاتك الأخرى. لا AI ولا إنترنت ولا محتوى جديد. أخطاؤك هنا تدخل دفتر الأخطاء.');
     var out = el('div');
@@ -1598,8 +1598,8 @@
       btn('جولة جديدة', function() { start('quiz-' + Date.now()); }, 'ghost'), out);
     if(isObj(state.offlineQuiz) && state.offlineQuiz.seed) start(state.offlineQuiz.seed);
     host.append(c);
-  }
-  function mountTrust(host, data, state, save) {
+}
+function mountTrust(host, data, state, save) {
     var records = arr(data.cards).concat(arr(data.questions));
     var c = card('طبقة الثقة وحماية البيانات', 'داخل الإعدادات والتصدير: مدقق أدلة وحالات مراجعة وحماية تخزين صادقة وتذكير تصدير واستيراد نظيف.');
     var out = el('div'); c.append(out);
@@ -1647,8 +1647,8 @@
       navigator.storage.persist().then(function(ok) { line(c, ok ? 'وافق المتصفح على التخزين الدائم.' : 'رفض المتصفح أو لم يضمن الديمومة؛ النسخ الاحتياطي ضروري.', 'small muted'); });
     }, 'ghost'), btn('سجّل أنني صدّرت الآن', function() { state.lastExportAt = Date.now(); save(); draw({}); }, 'ghost'));
     host.append(c);
-  }
-  function offlineReadiness(input) {
+}
+function offlineReadiness(input) {
     input = isObj(input) ? input : {};
     function item(id, ar, en, state, detail) {
       return { id: id, labelAr: ar, labelEn: en,
@@ -1682,8 +1682,8 @@
     return { items: items, ready: ready, total: items.length, missing: missing,
       score: Math.round((ready / items.length) * 100),
       online: input.online === true, allReady: missing.length === 0 && ready === items.length };
-  }
-  function mount(kind, host, ctx) {
+}
+function mount(kind, host, ctx) {
     if(!host || !document) return Promise.resolve(false);
     host.textContent = '';
     return Promise.all([loadData(), loadState()]).then(function(pair) {
@@ -1701,8 +1701,8 @@
       host.append(el('p', 'small muted', 'تعذر تحميل تعميق هذه الوحدة محليًا: ' + (e && e.message || e)));
       return false;
     });
-  }
-  var api = { VERSION: VERSION, ERROR_CAUSES: ERROR_CAUSES, ERROR_CAUSE_AR: ERROR_CAUSE_AR,
+}
+var api = { VERSION: VERSION, ERROR_CAUSES: ERROR_CAUSES, ERROR_CAUSE_AR: ERROR_CAUSE_AR,
     CONFIDENCE_GRADES: CONFIDENCE_GRADES, normalizeCause: normalizeCause, normalizeConfidence: normalizeConfidence,
     buildTodaySession: buildTodaySession, examWeakness: examWeakness, todaySessionPlan: todaySessionPlan,
     completeSessionItem: completeSessionItem, recordError: recordError, classifyError: classifyError,
@@ -1722,6 +1722,6 @@
     parseTranscript: parseTranscript, retimeTranscript: retimeTranscript,
     citeLabel: citeLabel, citationTarget: citationTarget, offlineReadiness: offlineReadiness,
     loadState: loadState, saveState: saveState, mount: mount };
-  if(typeof module !== 'undefined' && module.exports) module.exports = api;
-  if(global) global.ApexDecisive = api;
+if(typeof module !== 'undefined' && module.exports) module.exports = api;
+if(global) global.ApexDecisive = api;
 })(typeof window !== 'undefined' ? window : (typeof globalThis !== 'undefined' ? globalThis : this));

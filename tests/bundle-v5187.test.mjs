@@ -1,4 +1,4 @@
-// v5.193 bundle: British meagre/labelling/programme/-isation,
+// v5.194 bundle: British meagre/labelling/programme/-isation,
 // Arabic مئتا مليون/ثلاثة ملايين/خمسمئة ألف, session-cookie/الرمز
 // السري secrets (quality+transport) + innocent قصير/session-token-
 // invalid, cookie fields in redactDeep, رجلان/ألسنة search
@@ -183,14 +183,14 @@ test('stripHtml: &sol;/&Tab;/&NotEqual; entities decode', () => {
   assert.equal(B.stripHtml('&mu;&Mu;&larr;&lArr;'), 'μΜ←⇐');
 });
 
-test('version 5.193 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.193');
-  assert.equal(T.version, '5.193');
-  assert.ok(idx.includes("APP_VERSION = '5.193'"));
-  assert.ok(sw.includes('apex-27-v5.193'));
+test('version 5.194 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.194');
+  assert.equal(T.version, '5.194');
+  assert.ok(idx.includes("APP_VERSION = '5.194'"));
+  assert.ok(sw.includes('apex-27-v5.194'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.193'), m);
+    assert.ok(idx.includes(m + '.js?v=5.194'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),
