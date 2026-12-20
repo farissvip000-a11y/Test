@@ -16,7 +16,7 @@ for(const m of data.modules){
 }
 const ens=Object.values(names).map(v=>(v.en||'').toLowerCase());
 for(const m of data.modules) ok(m.keywords.some(k=>ens.some(en=>en.includes(k))),m.id+' has BodyParts3D match');
-ok(index.includes('lower-limb.json?v=5.213'),'lazy data');
+ok(index.includes('lower-limb.json?v=5.214'),'lazy data');
 ok(index.includes('🦵 الطرف السفلي'),'button');
 ok(index.includes('drawLowerModule')&&index.includes('بطاقات مراجعة'),'module+flashcards');
 ok(index.includes('lowerMatch(p)'),'tap enrichment');
@@ -27,4 +27,5 @@ ok(data.source.noteAr.includes('لا نسخ حرفي'),'copyright guard');
 ok(data.i18n && data.i18n.fallback==='ar','i18n fallback');
 ok(data.modules.every(m=>m.i18n.ar.title&&m.i18n.en.title&&m.questions.every(q=>q.i18n.ar.q)),'i18n strings');
 ok(index.includes('lowerText')&&index.includes('apex.lower.lang'),'i18n UI toggle');
+ok(index.includes('allowlist guard: skeleton-lower'),'contamination guard');
 console.log(`lower-limb-v5213 ${n}/${n}`);
