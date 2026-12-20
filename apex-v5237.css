@@ -1,0 +1,26 @@
+/* APEX v5.237 — weakest-anatomy treatment tools: menu grid, 44px inputs,
+   option stacks, coverage bars, list rows. Arabic/English, theme-aware. */
+.apex237-chip{border-color:color-mix(in srgb,var(--accent) 55%,var(--border));font-weight:700}
+.apex237-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.apex237-grid button{min-height:52px;text-align:start;line-height:1.35}
+.apex237-opts{flex-direction:column;align-items:stretch}
+.apex237-opts button{min-height:48px;text-align:start;width:100%}
+.apex237-wrong{border-color:#c62828!important;color:#c62828!important}
+.apex237-input{width:100%;min-height:48px;margin:6px 0;padding:8px 12px;font:inherit;
+  color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:12px;box-sizing:border-box}
+.apex237-field{display:block;margin-top:8px;font-weight:700}
+.apex237-list{display:flex;flex-direction:column;gap:6px;margin:8px 0;max-height:38dvh;overflow:auto}
+.apex237-row{display:flex;align-items:center;gap:10px;min-height:44px;padding:4px 8px;
+  border-bottom:1px solid var(--border)}
+.apex237-row b{min-width:96px}
+.apex237-row span{flex:1}
+.apex237-rowbtn{min-height:48px;text-align:start;width:100%;font:inherit;color:var(--text);
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:8px 12px;cursor:pointer}
+.apex237-cov{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:8px;margin:2px 0}
+.apex237-sheet input[type=range]{width:100%;min-height:44px;accent-color:var(--accent)}
+.apex237-sheet button:focus-visible,.apex237-sheet input:focus-visible,
+.apex237-sheet select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:420px){.apex237-grid{grid-template-columns:1fr}.apex237-cov{grid-template-columns:118px 1fr}}
+@media(prefers-reduced-motion:reduce){.apex237-sheet *{transition:none!important}}
+
+.apex237-sheet{z-index:95}
