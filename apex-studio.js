@@ -2056,12 +2056,12 @@ function normalizeDeck(input, opts) {
      adapts to content/target, duplicates drop, adjacent slides merge
      (overflow text moves to speaker notes, never deleted), and the
      final count equals the target exactly. Verbatim stays exempt. */
-  var targetSlides = (!verbatim && Number(opts.targetSlides) > 0) ? Math.round(Number(opts.targetSlides)) : 0;
-  var maxSlidesCap = (!verbatim && !targetSlides && Number(opts.maxSlides) > 0) ? Math.round(Number(opts.maxSlides)) : 0;
+  var targetSlides = (Number(opts.targetSlides) > 0) ? Math.round(Number(opts.targetSlides)) : 0; // v5.211 verbatim capped too (245-slide explosion)
+  var maxSlidesCap = (!targetSlides && Number(opts.maxSlides) > 0) ? Math.round(Number(opts.maxSlides)) : 0;
   if(maxSlidesCap) targetSlides = maxSlidesCap; // ceiling: merge down to it, never pad up (desired logic below only merges when over)
   if(targetSlides) {
   var totalWords = out.reduce(function(a, s) { return a + countSlideWords(s); }, 0);
-  var adaptive = Math.ceil(totalWords / Math.max(1, targetSlides - 2));
+  var adaptive = Math.max(verbatim ? 60 : 0, Math.ceil(totalWords / Math.max(1, targetSlides - 2))); // v5.211 verbatim budget never 25
   if(adaptive > wordBudget) {
     warnings.push(issue('exact_count_density',
       (lang === 'ar' ? 'العدد المطلوب ' + targetSlides + ' شريحة بالضبط: رُفعت ميزانية الكلمات إلى ~' + adaptive + ' للشريحة بدل تقسيمها إلى مئات الشرائح؛ الفائض في ملاحظات المتحدث.'
@@ -2081,7 +2081,7 @@ function normalizeDeck(input, opts) {
   /* Semantic dedupe (Fariss: 4-page source repeated into 241 slides):
      near-duplicates by word-set Jaccard >= 0.72 on title+claim+bullets
      collapse into the richer slide; unique bullets/notes are kept. */
-  var deduped = [];
+  var deduped = verbatim ? out.slice() : []; // v5.211 verbatim: no semantic dedupe, merge preserves text in notes
   function slideWordSet(s) {
     var txt = (trim(s.title) + ' ' + trim(s.claim) + ' ' + arr(s.bullets).map(function(b) { return str(isObj(b) ? (b.text || b.label) : b); }).join(' ')
       + ' ' + arr(s.items).map(function(x) { return str(isObj(x) ? ((x.en || '') + ' ' + (x.ar || x.text || x.label || '')) : x); }).join(' ')).toLowerCase();
@@ -2089,7 +2089,7 @@ function normalizeDeck(input, opts) {
     txt.split(/[^\p{L}\p{N}]+/u).forEach(function(w) { if(w.length > 2) set[w] = true; });
     return set;
   }
-  out.forEach(function(s) {
+  if(!verbatim) out.forEach(function(s) {
     if(s.kind === 'title' || s.kind === 'summary') { deduped.push(s); return; }
     var ws = slideWordSet(s), wn = Object.keys(ws).length;
     var dupOf = null;
@@ -2118,7 +2118,7 @@ function normalizeDeck(input, opts) {
     (lang === 'ar' ? 'حُذفت ' + (out.length - deduped.length) + ' شريحة مكررة حرفيًا.' : 'Removed ' + (out.length - deduped.length) + ' exact duplicate slide(s).'), {}));
   out = deduped;
   var hasSummary = out.some(function(s) { return s.kind === 'summary'; });
-  var desired = Math.max(1, targetSlides - (hasSummary ? 0 : 1)); // summary appended below
+  var desired = Math.max(1, targetSlides - ((hasSummary || verbatim) ? 0 : 1)); // v5.211 verbatim has no summary slide
   if(maxSlidesCap) desired = Math.min(desired, Math.max(1, preSplitLen)); // auto: ceiling only, never pad/split up to cap
   var guardMerge = 0;
   while(out.length > desired && guardMerge++ < 10000) {

@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.210">
+<link rel="stylesheet" href="apex-design.css?v=5.211">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -870,7 +870,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.210', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.211', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -2029,7 +2029,7 @@ async function registerSW() {
     try {
       const reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
       const check = () => reg.update().catch(() => {});
-      check(); // v5.210: Fariss stayed on a stale shell; check now, on reconnect, and on return to the app
+      check(); // v5.211: Fariss stayed on a stale shell; check now, on reconnect, and on return to the app
       window.addEventListener('online', check);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
       const conn = navigator.connection || {};
@@ -3972,11 +3972,11 @@ async function buildPptx(slides, opts = {}) {
       }
       return { ...s, citations };
     });
-    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim, targetSlides: opts.verbatim ? 0 : (Number(opts.targetSlides) > 0 ? Number(opts.targetSlides) : 0) });
+    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim, targetSlides: Number(opts.targetSlides) > 0 ? Number(opts.targetSlides) : 0 }); // v5.211 verbatim capped in build too
     if (normalized.slides.length) slides = normalized.slides;
   }
   slides = normalizeSlideTitles(slides);
-  slides = (opts.paginate === false || (!opts.verbatim && Number(opts.targetSlides) > 0)) ? slides : paginateSlides(slides, { fontScale: opts.fontScale }); // v5.208: paginate unless exact target (chair fix 5)
+  slides = (opts.paginate === false || Number(opts.targetSlides) > 0) ? slides : paginateSlides(slides, { fontScale: opts.fontScale }); // v5.211 capped decks never re-paginate
   // Lazy BodyParts3D asset pipeline: prepared 1600px renders are fetched only
   // for an anatomy slide, validated by ApexStudio, then embedded as PPTX media.
   // The service worker runtime-caches the fetched PNG for later offline reuse;
@@ -4087,7 +4087,7 @@ const { h, esc, apexSrcOptions } = __r('js/services/utils.js');
 const { t } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
 const { toast, modal, confirmDialog } = __r('js/components/ui.js');
-const askConfirm = async (msg, opts) => { if (typeof confirmDialog === 'function') return confirmDialog(msg, opts); return window.confirm(msg); }; // v5.210 belt-and-braces: never ReferenceError again, even on a stale/mixed shell
+const askConfirm = async (msg, opts) => { if (typeof confirmDialog === 'function') return confirmDialog(msg, opts); return window.confirm(msg); }; // v5.211 belt-and-braces: never ReferenceError again, even on a stale/mixed shell
 const { newSchedule } = __r('js/services/srs.js');
 const { go } = __r('js/router.js');
 const repo = __r('js/services/repo.js');
@@ -4356,6 +4356,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const snapSel = h('select', null, h('option', { value: 'img' }, L('الصور والجداول المصوّرة بدقتها الأصلية', 'Pictures and picture-tables at their original resolution')), h('option', { value: 'page' }, L('الصفحة كاملة (لقطة عالية الدقة) لكل صفحة فيها صورة أو جدول', 'The whole page (high-resolution snapshot) for every page with a picture or table')));
   const forceIn = h('input', { type: 'text', placeholder: L('صفحات تُنسخ كاملة كصور كما هي، مثال: 3, 7-9', 'Pages to copy whole as pictures, e.g. 3, 7-9'), style: { direction: 'ltr' } });
   const forceBox = h('div', { class: 'field', hidden: true }, h('label', null, L('نسخ صفحات معيّنة كصور (اختياري، للجداول والرسوم المتجهة)', 'Copy specific pages as pictures (optional, for vector tables and drawings)')), forceIn);
+  const appendixCb = h('input', { type: 'checkbox', checked: false });
+  const appendixBox = h('div', null, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, appendixCb, h('span', { class: 'small', dir: 'auto' }, L('شرائح ملحق اختيارية للنص الكامل (بدونها يبقى النص الكامل في ملاحظات المتحدث وعدد الشرائح مسقوف)', 'Optional appendix slides with the full text (without them the full text stays in speaker notes and the count stays capped)'))));
   const embedBox = h('div', { hidden: true }, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, embedCb, h('span', { class: 'small', dir: 'auto' }, L('انسخ صور المصدر وجداوله المصوّرة إلى ملف الـ PPT بنفس دقتها', 'Copy the source pictures and picture-tables into the PPT at the same resolution'))), h('div', { class: 'field' }, snapSel), forceBox, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, logoCb, h('span', { class: 'small', dir: 'auto' }, L('إظهار شعار APEX على كل شريحة', 'Show the APEX logo on every slide'))));
   const pFrom = h('input', { type: 'number', min: 1, placeholder: t('ai_page_from') }); const pTo = h('input', { type: 'number', min: 1, placeholder: t('ai_page_to') });
   const rangeBox = h('div', { class: 'field', hidden: true }, h('label', null, t('ai_pages')), h('div', { class: 'row gap-s' }, pFrom, h('span', { class: 'muted' }, '–'), pTo));
@@ -4392,7 +4394,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: run, html: icon('ai') + `<span>${L('ولّد الشرائح', 'Generate slides')}</span>` });
   const form = h('div', null, aiKeyBox2(ai, false), h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), topicBox, rangeBox,
     h('div', { class: 'grid cols-3' }, h('div', { class: 'field' }, h('label', null, L('عدد الشرائح', 'Slides')), count), h('div', { class: 'field' }, h('label', null, L('اللغة', 'Language')), langSel), h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel), h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel), h('div', { class: 'field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
-    anatomyBox, h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr), verbBox, embedBox, h('div', { class: 'row mt', style: { position: 'sticky', bottom: '0', zIndex: '2', background: 'var(--surface)', padding: '10px 0', margin: '0', gap: '10px', alignItems: 'center' } }, genBtn, cancelBtn, elapsedEl, h('span', { class: 'small muted', title: 'APEX version' }, 'v5.210')), status, out); // v5.210 visible version so Fariss can prove which shell his phone runs
+    anatomyBox, h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr), verbBox, appendixBox, embedBox, h('div', { class: 'row mt', style: { position: 'sticky', bottom: '0', zIndex: '2', background: 'var(--surface)', padding: '10px 0', margin: '0', gap: '10px', alignItems: 'center' } }, genBtn, cancelBtn, elapsedEl, h('span', { class: 'small muted', title: 'APEX version' }, 'v5.211')), status, out); // v5.211 visible version so Fariss can prove which shell his phone runs
   const m = modal({ title: L('توليد شرائح', 'Generate slides'), wide: true, body: form, actions: [{ label: t('close'), kind: 'ghost' }] });
   let ctl = null; const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
 
@@ -4439,12 +4441,16 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
           try { span = { lo: f1 || 1, hi: t1 || (isP ? Object.keys(zipV.files).filter((k) => /^ppt\/slides\/slide\d+\.xml$/.test(k)).length : await pdfPageCount(blobV)) }; } catch (e) { span = null; }
         }
       }
-      const wantN = verb ? 0 : (Number(count.value) || 0);
+      const srcWordsAll = text ? text.split(/\s+/).filter(Boolean).length : 0;
+      const capN = (Number(count.value) > 0) ? Number(count.value) : (text ? Math.max(8, Math.min(60, Math.ceil(srcWordsAll / 80))) : 0); // v5.211 hard cap incl. verbatim
+      const wantN = Number(count.value) || 0;
+      if (verb && text) { const est = Math.min(capN, Math.max(1, Math.ceil(srcWordsAll / 90))); const appEst = appendixCb.checked ? Math.ceil(srcWordsAll / 120) : 0;
+        if (!(await askConfirm(L(`معاينة قبل التوليد: نقل حرفي من ~${srcWordsAll} كلمة. العدد النهائي مسقوف عند ${capN} شريحة (متوقع ~${est}) ولن ينفجر لمئات؛ النص الكامل محفوظ في ملاحظات المتحدث${appEst ? ` + ~${appEst} شريحة ملحق اختيارية` : ''}. متابعة؟`, `Pre-generation preview: verbatim from ~${srcWordsAll} words. Final count is hard-capped at ${capN} (expected ~${est}), never hundreds; full text is kept in speaker notes${appEst ? ` + ~${appEst} optional appendix slides` : ''}. Continue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; } }
       if (wantN > 0 && text) { const srcWords = text.split(/\s+/).filter(Boolean).length; const dense = Math.ceil(srcWords / Math.max(1, wantN - 2));
         if (dense > 60 && !(await askConfirm(L(`معاينة العدد: طلبت ${wantN} شريحة بالضبط، والمصدر ~${srcWords} كلمة. سيُضغط المحتوى (~${dense} كلمة/شريحة والفائض في ملاحظات المتحدث) ولن يتجاوز العدد ${wantN} أبدًا. متابعة؟`, `Count preview: exactly ${wantN} slides from ~${srcWords} source words. Content will be compressed (~${dense} words/slide, overflow in speaker notes) and never exceed ${wantN}. Continue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
         status.textContent = L(`سيُنتج ${wantN} شريحة بالضبط…`, `Producing exactly ${wantN} slides…`); }
       if (instrText) { try { styleObj = await ai.resolveSlideStyle({ instructions: instrText, ...c, signal: ctl.signal }); if (styleObj && styleObj.fontScale != null) fsPrompt = styleObj.fontScale; } catch (e) { if (e && e.name === 'AbortError') throw e; } }
-      const deck = await ai.generateSlides({ text, topic: topicMode ? topic : null, n: verb ? 0 : (Number(count.value) || 0), lang, instructions: instrText, verbatim: verb, docName: src.name, pageImages, ...c, signal: ctl.signal, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working') + L(' (طلب واحد جارٍ…)', ' (single request running…)'); }, onStatus: (msg) => { if (msg) status.textContent = msg; } });
+      const deck = await ai.generateSlides({ text, topic: topicMode ? topic : null, n: capN, lang, instructions: instrText, verbatim: verb, docName: src.name, pageImages, ...c, signal: ctl.signal, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working') + L(' (طلب واحد جارٍ…)', ' (single request running…)'); }, onStatus: (msg) => { if (msg) status.textContent = msg; } });
       // v4.12: drop a content slide that only repeats the cover title (the source's own title slide), it adds nothing
       const nz = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); const t0 = deck[0] && deck[0].layout === 'title' ? nz(deck[0].title) : '';
       const base = t0 ? deck.filter((x, i) => !(i > 0 && x.layout === 'bilingual' && nz(x.title) === t0 && (x.items || []).length <= 1 && (x.items || []).every((it) => nz(it.en) === t0))) : deck;
@@ -4464,9 +4470,10 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         });
         const normalized = window.ApexStudio.normalizeDeck(
           { title: (rawSlides[0] && rawSlides[0].title) || src.name || 'APEX 27', templateMode: templateSel.value, slides: prepared },
-          { templateMode: templateSel.value, verbatim: verb, targetSlides: verb ? 0 : (Number(count.value) || 0), maxSlides: (!verb && !(Number(count.value) > 0) && text) ? Math.max(8, Math.min(60, Math.ceil(text.split(/\s+/).filter(Boolean).length / 80))) : 0 }); // v5.208 cap proportional to source (4 pages cannot become 241)
+          { templateMode: templateSel.value, verbatim: verb, targetSlides: wantN, maxSlides: wantN ? 0 : capN }); // v5.211 verbatim capped too
         deckWarnings = normalized.warnings || [];
-        slides = (verb || !(Number(count.value) > 0)) ? pw.paginateSlides(pw.normalizeSlideTitles(normalized.slides), { fontScale: effFontScale() }) : pw.normalizeSlideTitles(normalized.slides); // v5.208 exact count
+        slides = pw.normalizeSlideTitles(normalized.slides); // v5.211 never re-paginate a capped deck (that re-exploded verbatim)
+        if (appendixCb.checked && text) { const words = text.split(/\s+/).filter(Boolean); for (let i = 0; i < words.length; i += 120) slides.push({ layout: 'bullets', kind: 'content', title: L('ملحق: النص الكامل', 'Appendix: full text') + ' (' + (Math.floor(i / 120) + 1) + ')', bullets: [words.slice(i, i + 120).join(' ')], notes: '', pg: [] }); }
       } else {
         slides = pw.paginateSlides(pw.normalizeSlideTitles(rawSlides), { fontScale: effFontScale() });
       }
@@ -4481,7 +4488,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       else if (deck.coverage && deck.coverage.verbatim) warn.push(L('النقل الحرفي: تحقّق التطبيق أن كل جمل المصدر موجودة في الشرائح.', 'Verbatim: the app checked that every sentence of the source is present in the slides.'));
       if (assets.length) warn.push(L(`نُسخت ${assets.length} صورة/جدول من المصدر إلى الملف بدقتها الأصلية (${unitWord(src.kind, true)}: ${pageList([...new Set(assets.map((a) => a.n))])}).`, `${assets.length} picture(s)/table(s) were copied from the source into the file at their original resolution (${unitWord(src.kind, false)}: ${pageList([...new Set(assets.map((a) => a.n))])}).`));
       if (assets.failed && assets.failed.length) warn.push(L(`تعذّر نسخ صور الصفحات ${pageList(assets.failed)}؛ جرّب خيار «الصفحة كاملة».`, `Could not copy the pictures of pages ${pageList(assets.failed)}; try the "whole page" option.`));
-      if (verb && Number(count.value) > 0) warn.push(L('تم تجاهل عدد الشرائح المحدد لأن النقل الحرفي يحدّد العدد حسب المحتوى.', 'The chosen slide count was ignored: verbatim mode sets the count from the content.'));
+      if (verb) warn.push(L(`النقل الحرفي مسقوف عند ${capN} شريحة؛ النص الكامل في ملاحظات المتحدث${appendixCb.checked ? ' وشرائح الملحق' : ''} دون حذف.`, `Verbatim is capped at ${capN} slides; the full text is in speaker notes${appendixCb.checked ? ' and appendix slides' : ''}, nothing dropped.`));
       status.textContent = warn.join('\n'); preview(slides, src, verb);
     } catch (e) { if (e && e.name === 'AbortError') return; console.error(e); status.textContent = errMsg(e); }
     finally { genBtn.disabled = false; }
@@ -4497,7 +4504,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     const makeFile = async () => {
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
       if (!window.ApexStudio && window.__apexStudioLoad) { const okS = await window.__apexStudioLoad(); if (!okS) warnStudio(); }
-      const blob = await pw.buildPptx(pick, { targetSlides: verbatim ? 0 : pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
+      const blob = await pw.buildPptx(pick, { targetSlides: pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
       const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'slides';
       return new File([blob], base + '.pptx', { type: blob.type });
     };
@@ -12318,7 +12325,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.210)' : 'Check for update now (v5.210)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.211)' : 'Check for update now (v5.211)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14411,7 +14418,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.210'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.211'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14425,7 +14432,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.210'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.211'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16270,7 +16277,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.210';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.211';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20596,7 +20603,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.210';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.211';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
@@ -20604,7 +20611,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.210','apex-decisive.js?v=5.210'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.211','apex-decisive.js?v=5.211'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -20690,12 +20697,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.210' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.210' + q); })
+    loadOne('apex-zolai-transport.js?v=5.211' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.211' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.210&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.210&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.211&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.211&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
@@ -20712,7 +20719,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.addEventListener('controllerchange', function () {
-        // v5.210: old banner sat at the bottom behind modals and the listener
+        // v5.211: old banner sat at the bottom behind modals and the listener
         // was only armed if a controller already existed -> stale shell forever.
         var modalOpen = !!document.querySelector('.modal-backdrop,.modal,[role=dialog]');
         try {
