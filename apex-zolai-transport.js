@@ -157,7 +157,7 @@
       // transport logs/errors (quality redactSecrets fixed separately).
       // v5.176: 'الرمز: …' / 'رمز التحقق …' / 'الرقم السري …' leaked.
       // v5.177: الباسورد/otp/PIN leaked; 'password is x' redacted 'is' only.
-      .replace(/((?:كلمة\s+سر\s+(?:الواي\s*فاي|الوايفاي|wifi|البريد|الإيميل|الايميل|الحساب|البنك)|المفتاح\s+الخاص|مفتاح\s*API)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهم|مهمة|قوية|قوي|طويلة|طويل|منتهي|منتهية|مطلوب|مطلوبة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.194 مفتاح API مهم was redacted (v5.181 leak fix) كلمة سر الواي فاي/مفتاح API leaked
+      .replace(/((?:كلمة\s+سر\s+(?:الواي\s*فاي|الوايفاي|wifi|البريد|الإيميل|الايميل|الحساب|البنك)|المفتاح\s+الخاص|مفتاح\s*API)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهم|مهمة|قوية|قوي|طويلة|طويل|منتهي|منتهية|مطلوب|مطلوبة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.195 مفتاح API مهم was redacted (v5.181 leak fix) كلمة سر الواي فاي/مفتاح API leaked
       .replace(/((?:كلمة\s*(?:ال)?(?:سر|مرور)|المفتاح\s*السري|المفتاح|الرمز(?!\s+الجيني)(?!\s+السري\s+(?:قصير|قصيرة|جديد|جديدة|مكون|مكوّن|طويل|طويلة|مهم|مهمة)(?:\s|$))(?:\s*السري)?|رمز\s*(?:التحقق|الدخول)|كود\s*(?:التحقق|الدخول)|الرقم\s*السري|المفتاح\s*السري|التوكن|الباسورد)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:المؤقتة|مؤقتة|الجديدة|الحالية|القديمة|المؤقت|مهمة|مهم|قوية|قوي|طويلة|طويل|ضعيفة|سرية|خاصة|قصير|قصيرة|جديد|جديدة|مكون|مكوّن|الواي|الوايفاي|wifi|البريد|الإيميل|الايميل|الحساب|البنك|الخاص|انتهى|انتهت|منتهي|منتهية|خاطئ|خاطئة|مطلوب|مطلوبة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.189 رمز الدخول مطلوب was redacted
       .replace(/((?:password|passwd|passcode|secret|token)(?:\s+is\s+|\s*[:=]\s*|\s+))(?!(?:count|is|key|length|concept|expired|invalid|valid|policy|format|management|rotation|protection|handling|storage|word|rotated|required|missing|changed|updated|stored|weak|strong|short|long|new|old|wrong|correct|protected|encrypted|hashed|saved|shared|leaked|compromised|reset|revoked|disabled|enabled|active|inactive)\b)\S+/gi, '$1[redacted]') // v5.181 wi-fi password: leaked
       .replace(/((?:السر|سرّ?ي)\s*[:=]\s*)\S+/gi, '$1[redacted]') // v5.179 السر مهم was redacted
@@ -192,7 +192,8 @@
       .replace(/((?:cookie)\s+)(?!(?:expired|required|policy|format|banner|consent)\b)(?=[^\s]*\d)[^\s\"',}]+/gi, '$1[redacted]') // v5.192 bare cookie abc123 leaked
       .replace(/((?:session[_-]?id|session)\s*[:=]?\s*)(?!(?:expired|required|policy|format|management|timeout|duration|length|count|id)\b)(?=[^\s]*\d)(?=[^\s]*[a-z])[^\s"',}]+/gi, '$1[redacted]') // v5.193 session_id/session abc123 leaked
       .replace(/((?:رمز\s+تسجيل\s+الدخول)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهم|مهمة|منتهي|منتهية|خاطئ|مطلوب|مطلوبة|جديد|جديدة)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.193 رمز تسجيل الدخول leaked
-      .replace(/((?:private[_-]?key|رمز\s+(?:الاحتياط|احتياطي))(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:required|expired|important|missing|مهم|مهمة|منتهي|منتهية|مطلوب|مطلوبة|جديد|جديدة)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.194 private_key/رمز الاحتياط leaked
+      .replace(/((?:private[_-]?key|رمز\s+(?:الاحتياط|احتياطي))(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:required|expired|important|missing|مهم|مهمة|منتهي|منتهية|مطلوب|مطلوبة|جديد|جديدة)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.195 private_key/رمز الاحتياط leaked
+      .replace(/((?:api|encryption|signing|access|secret)[_-]key(?:\s+is)?\s*[:=]?\s+)(?!(?:required|expired|important|missing|rotated|invalid|valid)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.195 encryption_key/signing_key/access_key/secret_key/api_key leaked
       .replace(/((?:^|\s)سر\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]'); // v5.189 bare سر abc123 leaked
   }
 
@@ -715,7 +716,7 @@
   }
 
   return {
-    version: '5.194',
+    version: '5.195',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,

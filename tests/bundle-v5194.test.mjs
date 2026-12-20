@@ -1,4 +1,4 @@
-// v5.194 bundle: centralised/finalised + centralising/specialising
+// v5.195 bundle: centralised/finalised + centralising/specialising
 // British, مئتان واثنا عشر/ثلاثمئة وخمسة/ألف وخمسة Arabic compounds,
 // private_key + رمز الاحتياط secrets (quality+transport), مفتاح API
 // مهم innocent, politicalView/sexualOrientation/healthCondition/
@@ -203,14 +203,14 @@ test('normalizeConfidence: لست متأكدا/تردد كبير/slightly-confid
     assert.equal(g(c), 'mid', c);
 });
 
-test('version 5.194 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.194');
-  assert.equal(T.version, '5.194');
-  assert.ok(idx.includes("APP_VERSION = '5.194'"));
-  assert.ok(sw.includes('apex-27-v5.194'));
+test('version 5.195 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.195');
+  assert.equal(T.version, '5.195');
+  assert.ok(idx.includes("APP_VERSION = '5.195'"));
+  assert.ok(sw.includes('apex-27-v5.195'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.194'), m);
+    assert.ok(idx.includes(m + '.js?v=5.195'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),

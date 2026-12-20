@@ -1,4 +1,4 @@
-// v5.194 bundle: speciality/cauterise/anaesthetise, صفر/سالب/ثلثان/
+// v5.195 bundle: speciality/cauterise/anaesthetise, صفر/سالب/ثلثان/
 // واحد وثلاثة أرباع/أحد عشر ألف, كود سري/كلمه السر/بطاقة ائتمان/
 // secret-word secrets (quality+transport) + innocent مطلوب/passport
 // is on, routingNumber/ssn/fingerprint fields in redactDeep,
@@ -199,14 +199,14 @@ test('stripHtml: &shy;/&sun;/&aries;/&warning; entities decode', () => {
   assert.equal(B.stripHtml('&lt;tag&gt;'), '<tag>');
 });
 
-test('version 5.194 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.194');
-  assert.equal(T.version, '5.194');
-  assert.ok(idx.includes("APP_VERSION = '5.194'"));
-  assert.ok(sw.includes('apex-27-v5.194'));
+test('version 5.195 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.195');
+  assert.equal(T.version, '5.195');
+  assert.ok(idx.includes("APP_VERSION = '5.195'"));
+  assert.ok(sw.includes('apex-27-v5.195'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.194'), m);
+    assert.ok(idx.includes(m + '.js?v=5.195'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),
