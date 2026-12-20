@@ -1,0 +1,55 @@
+/* APEX v5.234 — anatomy fullscreen redesign (Fariss design score 0 -> rebuild).
+   Model owns the screen; every control is an overlay strip or a bottom
+   sheet with its own scroll. Nothing stacks over the model centre. */
+body.anatomy-route #apex-ai-fab,body.anatomy-route #zb-boot-fab,body.anatomy-route .zb-fab,
+body.anatomy-route .fp-root,body.anatomy-route #apex-excellence-fab{display:none!important}
+body.anatomy-route #main{padding:0!important;max-width:none!important}
+.an-root{height:100dvh!important;min-height:0!important;position:relative;overflow:hidden;background:var(--bg)}
+.an-root .an-nav{position:absolute;top:0;inset-inline:0;z-index:40;padding:calc(6px + env(safe-area-inset-top)) 8px 22px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 92%,transparent) 55%,transparent);pointer-events:none}
+.an-root .an-nav>*{pointer-events:auto}
+.an-root .an{position:absolute;inset:0;height:auto!important}
+.an-root .an-stage{position:absolute;inset:0;border:0;border-radius:0;min-height:0!important}
+.an-root .an-stage.an-split-stage{inset:0 0 auto 0;height:calc(100dvh - var(--an-panel-h,62dvh))}
+@media(min-width:760px){.an-root .an-stage.an-split-stage{inset:0 auto 0 0;width:48%;height:100dvh}}
+.an-root .an>.an-bar{position:absolute;inset-inline:0;bottom:calc(58px + env(safe-area-inset-bottom));z-index:38;
+  padding:6px 8px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;
+  background:linear-gradient(0deg,color-mix(in srgb,var(--bg) 88%,transparent) 60%,transparent)}
+.an-root .an>.an-bar::-webkit-scrollbar{display:none}
+.an-root .an>.an-bar>*{flex:none}
+.an-root .an>.an-bar input[type=search]{flex:1 0 150px}
+.an-root .an-studio{position:absolute;inset-inline:0;bottom:0;z-index:39;border:0;border-top:1px solid var(--border);
+  border-radius:0;background:color-mix(in srgb,var(--surface) 94%,transparent);
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom));min-height:52px}
+.an-root .an-foot{position:absolute;top:calc(104px + env(safe-area-inset-top));inset-inline-start:8px;z-index:5;
+  max-width:46vw;padding:2px 8px;border-radius:99px;background:color-mix(in srgb,var(--surface) 82%,transparent);
+  font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.an-root .an-views{top:calc(132px + env(safe-area-inset-top));inset-inline-start:8px;max-width:62vw}
+.an-root .an-cube-wrap{top:calc(132px + env(safe-area-inset-top));inset-inline-end:8px}
+.an-root .an-load-pill{bottom:calc(118px + env(safe-area-inset-bottom))}
+.an-root .an-card{inset-inline:8px;bottom:calc(118px + env(safe-area-inset-bottom));max-height:44dvh;overflow:auto;z-index:45}
+.an-root .an-list{position:fixed;inset:auto 0 0 0;width:auto;height:min(74dvh,640px);z-index:70;
+  border-inline-start:0;border-top:3px solid var(--accent);border-radius:18px 18px 0 0;
+  box-shadow:0 -12px 40px rgba(0,0,0,.35);overflow:auto;overscroll-behavior:contain;
+  padding-bottom:env(safe-area-inset-bottom)}
+.an-root .an-list.an-lower{height:100dvh;border-radius:0;border-top:0}
+.an-root .an-list.an-lower.an-sheet-mode{height:var(--an-panel-h,62dvh);border-radius:18px 18px 0 0;border-top:3px solid var(--accent)}
+.an-root .an-list.an-lower.an-blood-mode{inset:auto 0 0 0;height:50dvh;border-radius:18px 18px 0 0;
+  border-top:3px solid var(--accent);box-shadow:0 -12px 40px rgba(0,0,0,.35)}
+@media(min-width:760px){.an-root .an-list{inset-inline:auto 0;width:min(430px,44vw);height:100dvh;border-radius:0;border-top:0;border-inline-start:1px solid var(--border)}
+  .an-root .an-list.an-lower.an-blood-mode{height:100dvh;width:min(430px,44vw)}}
+.an-root #decisive-spotter{position:fixed;inset:auto 0 0 0;z-index:72;max-height:78dvh;overflow:auto;
+  background:var(--surface);border-top:3px solid var(--accent);border-radius:18px 18px 0 0;
+  box-shadow:0 -12px 40px rgba(0,0,0,.35);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
+.an-root #decisive-spotter[hidden]{display:none!important}
+.an-spotter-toggle{position:absolute;inset-inline-end:8px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:41;min-height:44px}
+.an-root .an-chip{min-height:44px}
+.an-root .an-row{min-height:52px}
+.an-root input[type=date]{direction:ltr;text-align:left}
+@media(max-width:480px){.an-root .an-views{max-width:56vw}.an-root .an-foot{display:none}}
+body.anatomy-route #sidebar,body.anatomy-route #bottomnav,body.anatomy-route #offline-indicator,
+body.anatomy-route #apex233-btn{display:none!important}
+body.anatomy-route #app{grid-template-columns:minmax(0,1fr)!important}
+.an-exit{position:absolute;bottom:calc(118px + env(safe-area-inset-bottom));inset-inline-start:8px;z-index:46;min-height:44px}
+/* studio backdrop: pale bone/muscle must read against deep navy, not white */
+.an-root .an-stage{background:radial-gradient(120% 90% at 50% 32%,#2a3560 0%,#141b38 55%,#0b1120 100%)!important}

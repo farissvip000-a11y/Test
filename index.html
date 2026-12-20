@@ -669,8 +669,9 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.233">
-<link rel="stylesheet" href="apex-v5233.css?v=5.233">
+<link rel="stylesheet" href="apex-design.css?v=5.234">
+<link rel="stylesheet" href="apex-v5233.css?v=5.234">
+<link rel="stylesheet" href="apex-v5234.css?v=5.234">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -2057,7 +2058,7 @@ async function registerSW() {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
       const conn = navigator.connection || {};
       const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
-      // v5.233 Fariss condition: after the first download everything
+      // v5.234 Fariss condition: after the first download everything
       // autosaves with NO extra steps. On first install the controller is
       // still null in this idle tick, so also fire on controllerchange and
       // via the active worker — otherwise whiteboard/lower-limb would wait
@@ -12369,7 +12370,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.233)' : 'Check for update now (v5.233)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.234)' : 'Check for update now (v5.234)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14309,7 +14310,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.233'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.234'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -14469,7 +14470,7 @@ let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.233'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.234'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
@@ -16321,7 +16322,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.233';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.234';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18471,12 +18472,12 @@ const SYSTEMS = [
   { k: 'digestive', n: ['الهضمي', 'Digestive'], pk: [{ id: 'digestive', n: ['الجهاز الهضمي', 'Digestive system'], f: ['digestive.glb'] }] },
   { k: 'respiratory', n: ['التنفسي', 'Respiratory'], pk: [{ id: 'respiratory', n: ['الجهاز التنفسي', 'Respiratory system'], f: ['respiratory.glb'] }] },
   { k: 'urinary', n: ['البولي', 'Urinary'], pk: [{ id: 'urinary', n: ['البولي والتناسلي', 'Urinary & genital'], f: ['urinary.glb'] }] },
-  { k: 'lymphatic', n: ['اللمفي', 'Lymphatic'], pk: [{ id: 'lymphatic', n: ['الجهاز اللمفي', 'Lymphatic system'], f: ['lymphatic.glb'] }] },
+  { k: 'lymphatic', n: ['اللمفي ⚠ 3 فقط', 'Lymphatic ⚠ 3 only'], pk: [{ id: 'lymphatic', n: ['الجهاز اللمفي', 'Lymphatic system'], f: ['lymphatic.glb'] }] },
   { k: 'sensory', n: ['الحسي', 'Sensory'], pk: [{ id: 'sensory', n: ['العين والأذن', 'Eye & ear'], f: ['sensory.glb'] }] },
   { k: 'endocrine', n: ['الصماء', 'Endocrine'], pk: [{ id: 'endocrine', n: ['الغدد الصماء', 'Endocrine glands'], f: ['endocrine.glb'] }] },
-  { k: 'skin', n: ['الجلد', 'Skin'], pk: [{ id: 'skin', n: ['الجلد والأنسجة الخارجية', 'Skin & external'], f: ['skin.glb'] }] },
+  { k: 'skin', n: ['الجلد ⚠ 3 فقط', 'Skin ⚠ 3 only'], pk: [{ id: 'skin', n: ['الجلد والأنسجة الخارجية', 'Skin & external'], f: ['skin.glb'] }] },
   { k: 'lower-exact', n: ['الطرف السفلي الدقيق', 'Lower exact'], pk: [{ id: 'lower-exact', n: ['أعصاب وأربطة وهلالات ولفافة وعقد', 'Nerves, ligaments, menisci, fascia, nodes'], f: ['lower-exact.glb'] }] },
-  // v5.233 real female (HRA/HuBMAP CC BY 4.0): 62 female-specific structures, lazy
+  // v5.234 real female (HRA/HuBMAP CC BY 4.0): 62 female-specific structures, lazy
   // pack (lod1 329KB) — NOT in SW core; first open downloads once, then autosaved
   // on device by loadPkg + SW anatomy cache-first (no extra step, offline after).
   { k: 'female-hra', n: ['♀ الأنثى (HRA)', '♀ Female (HRA)'], pk: [{ id: 'female-hra', n: ['تناسلي + ثدي + حوض أنثوي', 'Reproductive + breast + female pelvis'], f: ['female-hra.glb'], lazy: true }] },
@@ -18492,7 +18493,7 @@ const JOINT_PRESETS = [
   { id: 'ankle', n: ['الكاحل', 'Ankle'], kw: ['ankle', 'talocrural', 'deltoid ligament', 'calcaneofibular', 'talofibular', 'achilles'] },
   { id: 'wrist', n: ['الرسغ', 'Wrist'], kw: ['wrist', 'radiocarpal', 'carpal', 'triangular fibrocartilage', 'scaphoid', 'lunate'] },
   { id: 'spine', n: ['العمود الفقري', 'Spine'], kw: ['vertebra', 'intervertebral', 'sacroiliac', 'spinal', 'disc'] },
-  { id: 'tmj', n: ['مفصل الفك', 'Jaw joint'], kw: ['temporomandibular', 'mandibular'] },
+  { id: 'tmj', n: ['مفصل الفك', 'Jaw joint'], kw: ['temporomandibular', 'mandibular', 'mandible', 'temporal bone', 'articular disc', 'maxilla'] },
 ];
 
 // ---------------- names index (Arabic + English) ----------------
@@ -18860,8 +18861,8 @@ function finalizeParts(list) {
 }
 
 // ---------------- WebGL renderer ----------------
-const VS = 'attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}void main(){vc=col;vst=st;vrole=mot.y;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
-const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;float ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
+const VS = 'precision mediump float;attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}void main(){vc=col;vst=st;vrole=mot.y;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
+const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
 const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;uniform float clipY;uniform float clipOn;uniform float clipDir;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
 function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z) || 1; z = z.map((v) => v / l); let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x) || 1; x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
@@ -18974,7 +18975,7 @@ async function keepPkg(name, buf) { try { await (await caches.open(CACHE)).put(n
 async function getStats() { try { return (await db.kvGet('stats', STATS_KEY, {})) || {}; } catch (e) { return {}; } }
 
 async function render(root) {
-  css(); root.textContent = ''; root.style.display = 'flex'; root.style.flexDirection = 'column'; root.style.gap = '4px'; root.style.height = 'calc(100dvh - 112px)'; root.style.minHeight = '420px'; const nav = h('div', { class: 'an-nav' }); const wrap = h('div', { class: 'an' }); wrap.style.flex = '1'; wrap.style.minHeight = '0'; const decisiveSpotter = h('div', { id: 'decisive-spotter' }); root.append(nav, decisiveSpotter, wrap); if (window.ApexDecisive) window.ApexDecisive.mount('spotter', decisiveSpotter);
+  css(); root.textContent = ''; root.style.display = 'flex'; root.style.flexDirection = 'column'; root.style.gap = '4px'; root.classList.add('an-root'); root.style.height = 'calc(100dvh - 112px)'; root.style.minHeight = '420px'; const nav = h('div', { class: 'an-nav' }); const wrap = h('div', { class: 'an' }); wrap.style.flex = '1'; wrap.style.minHeight = '0'; const decisiveSpotter = h('div', { id: 'decisive-spotter' }); root.append(nav, decisiveSpotter, wrap); if (window.ApexDecisive) window.ApexDecisive.mount('spotter', decisiveSpotter);
   const sysBar = h('div', { class: 'an-bar' }); const subBar = h('div', { class: 'an-bar' }); nav.append(sysBar, subBar);
   let curSection = ''; let curSys = lastSys;
   let token = 0;
@@ -19012,8 +19013,8 @@ async function render(root) {
     // Progressive LOD: show the light LOD1 first, then swap in full quality in the background.
     let model = await loadModel(pk.f.map(lod1Of), true); if (my !== token) return;
     timing.fetchMs = performance.now() - timing.t0;
-    let needsUpgrade = !!(model && model.complete && !pk.lazy); // v5.233 lazy female pack: lod1 only, never auto-download full (data)
-    if (!needsUpgrade && !(pk.lazy && model && model.complete)) { const hi = await loadModel(pk.f, true); // v5.233 lazy pack: lod1 complete = done, no full download if (my !== token) return;
+    let needsUpgrade = !!(model && model.complete && !pk.lazy); // v5.234 lazy female pack: lod1 only, never auto-download full (data)
+    if (!needsUpgrade && !(pk.lazy && model && model.complete)) { const hi = await loadModel(pk.f, true); // v5.234 lazy pack: lod1 complete = done, no full download if (my !== token) return;
       if (hi && (hi.complete || !model)) { model = hi; needsUpgrade = false; } }
     timing.parseMs = performance.now() - timing.t0 - timing.fetchMs;
     if (model) { start(model);
@@ -19050,7 +19051,7 @@ async function render(root) {
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
     let allB = computeBounds();
-    const fitDist = () => { const asp = Math.max(0.3, (cv.clientWidth || 360) / Math.max(1, cv.clientHeight || 420)); const t = Math.tan(0.4); const dh = (allB.h / 2 + 0.02) / t; const dw = (allB.w / 2 + 0.02) / (t * asp); const dd = Math.hypot(allB.w, allB.h, allB.d) / 2 / Math.sin(0.4) * 0.5; return Math.max(0.85, Math.min(7, Math.max(dh, dw, dd))); }; // v5.220 model closer/bigger
+    const fitDist = () => { const asp = Math.max(0.3, (cv.clientWidth || 360) / Math.max(1, cv.clientHeight || 420)); const t = Math.tan(0.4); const dh = (allB.h / 2 + 0.02) / t; const dw = (allB.w / 2 + 0.02) / (t * asp); const dd = Math.hypot(allB.w, allB.h, allB.d) / 2 / Math.sin(0.4) * 0.5; return Math.max(0.85, Math.min(7, Math.max(dh, dw, dd) * 1.34)); }; // v5.234 fit inside overlay insets, head/feet never cropped
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
@@ -19084,7 +19085,7 @@ async function render(root) {
     };
     const layerBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { layerBar.hidden = !layerBar.hidden; e.currentTarget.setAttribute('aria-pressed', String(!layerBar.hidden)); } }, L('الطبقات', 'Layers'));
     const dlBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { dlPanel.hidden = !dlPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!dlPanel.hidden)); if (!dlPanel.hidden) drawDownloads(); } }, L('التنزيلات', 'Downloads'));
-    const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + quality; dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
+    const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + L({ low: 'خفيفة', med: 'متوسطة', high: 'عالية' }[quality], quality); dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
     layerBar.hidden = true;
     SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const on = !layerOn[sy.k]; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.disabled = true; try { await setLayer(sy.k, on); } finally { e.currentTarget.disabled = false; } } }, L(sy.n[0], sy.n[1])); layerBar.append(b); });
     // v5.152: capture a high-res PNG from the live 3D model (current angle/
@@ -19109,14 +19110,14 @@ async function render(root) {
       return { blob, img };
     };
     const snapBtn = h('button', { class: 'an-chip', type: 'button', title: L('التقط صورة PNG عالية الدقة من النموذج الحالي واحفظها في المكتبة', 'Capture a high-res PNG from the current model and save it to the library'), onclick: async (e) => {
-      e.currentTarget.disabled = true;
+      const btn = e.currentTarget; btn.disabled = true; const unlock = setTimeout(() => { btn.disabled = false; }, 7000); // v5.234 capture can never hang disabled
       try {
         const { blob } = await snapshot3d();
         const name = 'BodyParts3D-' + (curSection || 'anatomy').replace(/[^\w\u0600-\u06FF-]+/g, '-') + '-' + Date.now() + '.png';
         const repo = __r('js/services/repo.js');
         await repo.addDocumentFromFile(new File([blob], name, { type: 'image/png' }), { subjectId: null, folderId: null });
         toast(L('حُفظت لقطة 3D في المكتبة، وجاهزة للإدراج في الشرائح', '3D snapshot saved to library, ready to insert into slides'), 'ok');
-        // v5.233 medical Snap: the capture is tied to its reference lessons
+        // v5.234 medical Snap: the capture is tied to its reference lessons
         // (exact element-id match only), logged on-device, and turns into a
         // recall quiz / guided lesson instead of a dead picture.
         try { await loadLower(); const part = sel >= 0 ? parts[sel] : null;
@@ -19141,7 +19142,7 @@ async function render(root) {
           card.append(acts); dirty = true;
         } catch (e2) { /* snap already saved; context card is best-effort */ }
       } catch (err) { toast(L('تعذّرت اللقطة: ', 'Snapshot failed: ') + err.message, 'err'); }
-      finally { e.currentTarget.disabled = false; }
+      finally { clearTimeout(unlock); btn.disabled = false; }
     } }, L('📸 التقط صورة من النموذج', '📸 Capture model image'));
     const explodeSlider = h('input', { type: 'range', min: '0', max: '100', value: '0', step: '1',
       'aria-label': L('تباعد الأجزاء (وضع exploded)', 'Exploded view amount'),
@@ -19169,7 +19170,7 @@ async function render(root) {
       return lowerPromise;
     };
     const lowerLang = () => { try { return localStorage.getItem('apex.lower.lang') || getLang(); } catch (e) { return getLang(); } };
-    const lt = (ar, en) => lowerLang() === 'ar' ? ar : en;
+    const lt = (ar, en) => { const v = lowerLang() === 'ar' ? ar : en; return v == null || v === 'null' || v === 'undefined' ? '—' : v; }; // v5.234 null never reaches UI
     const lowerProgress = () => { try { return JSON.parse(localStorage.getItem('apex.lower.progress.v2') || '{"lessons":{},"last":null}'); } catch (e) { return { lessons: {}, last: null }; } };
     const saveLowerProgress = (v) => { try { localStorage.setItem('apex.lower.progress.v2', JSON.stringify(v)); } catch (e) {} };
     // v5.220 private verbatim sheet: the student's own PDF is chosen on this
@@ -19334,7 +19335,7 @@ async function render(root) {
       const host = h('div', { class: 'an-sheet-host' });
       const more = h('div', { class: 'an-more', hidden: true, role: 'dialog', 'aria-label': lt('خيارات الشيت', 'Sheet options') });
       const box = h('div', { class: 'an-sheet', 'aria-label': lt('المرجع والتشريح في شاشة واحدة', 'Reference + anatomy, one screen') });
-      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.233'; };
+      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.234'; };
       const splitBtn = h('button', { type: 'button', class: 'an-chip', 'aria-pressed': 'true',
         onclick: () => { const on = lowerPanel.classList.toggle('an-split-panel'); stage.classList.toggle('an-split-stage', on);
           if (sheetState) sheetState.split = on; splitBtn.textContent = on ? lt('موحدة ✓', 'Split ✓') : lt('موحدة', 'Split');
@@ -19428,7 +19429,7 @@ async function render(root) {
         for (const l of pageLessons) { if (!l.structures3d.length) counts.absent++; for (const st of l.structures3d) counts[st.status] = (counts[st.status] || 0) + 1; }
         const fid = m.fidelity; const fidBound = fid && (!fid.blobId || fid.blobId === m.blobId);
         const dyn = h('div', { class: 'an-sync' },
-          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.233', '📄 Private verbatim sheet — v5.233')),
+          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.234', '📄 Private verbatim sheet — v5.234')),
           h('span', { class: 'small muted', dir: 'auto' }, m.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار: لا يُرفع، لا يُنشر، لا يُرسل للذكاء، ولا يدخل النسخ الاحتياطي.', 'private on this device only, original page order, unabridged: never uploaded, published, sent to AI, or backed up.')),
           fidBound ? h('span', { class: 'small muted', 'data-fidelity': '1' }, lt('قياس الحرفية: العرض من ملفك الأصلي كما هو بلا إعادة كتابة؛ طبقة النص ', 'Fidelity measure: display is your original file as-is, no retyping; text layer ') + fid.textPages + '/' + fid.pages + lt(' صفحة، ', ' pages, ') + fid.chars + lt(' حرفًا، صفحات بلا نص: ', ' chars, no-text pages: ') + (fid.noTextPages.join(',') || '—') + lt('، حروف تالفة في الاستخراج: ', ', damaged chars in extraction: ') + (fid.replacement + fid.privateUse) + lt('، عناوين مستخرجة: ', ', extracted titles: ') + (fid.titles ?? '—') + (fid.titlesTruncated ? lt(' (زائدة فوق السقف غير محفوظة: ', ' (overflow above cap not stored: ') + fid.titlesOverflow + ')' : ''))
             : h('span', { class: 'small muted' }, fid ? lt('قياس حرفية قديم لملف آخر؛ لا يُعرض على هذا الملف.', 'Stale fidelity measure from another file; not shown for this file.') : lt('لا قياس حرفية محفوظ لهذا الملف بعد.', 'No fidelity measure stored for this file yet.')),
@@ -19478,7 +19479,7 @@ async function render(root) {
       } catch (e) { if (gen === sheetGen) host.append(h('p', null, lt('تعذّر عرض الشيت الخاص: ', 'Could not display private sheet: ') + e.message)); }
     };
     const lessonById = (id) => LOWER && LOWER.lessons.find((x) => x.id === id);
-    // v5.233 mastery engine: denominator-aware (actual questions/cards of the
+    // v5.234 mastery engine: denominator-aware (actual questions/cards of the
     // lesson, never a hardcoded 2), evidence levels, spaced-review due dates.
     // Weights: read 30% + exam questions 45% + retrieval cards 25%.
     const lessonEvidence = (id) => { const p = lowerProgress().lessons[id] || {}; const lesson = LOWER && LOWER.lessons.find((x) => x.id === id);
@@ -19619,14 +19620,14 @@ async function render(root) {
     };
     const syncLowerBtn = () => { const b = document.querySelector('[data-lower-btn]'); if (b) b.setAttribute('aria-pressed', String(!lowerPanel.hidden)); };
     const closeLower = () => { sheetGen++; disposePrivateViewer(); lowerPanel.hidden = true; // lastLowerView kept: reopening returns to the same place
-      lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false); syncLowerBtn(); };
+      lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode', 'an-blood-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false); syncLowerBtn(); };
     lowerPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLower(); });
     const lowerHeader = (title, redraw = null) => h('div', { class: 'an-lower-head' },
-      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.233'),
+      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.234'),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { try { localStorage.setItem('apex.lower.lang', lowerLang() === 'ar' ? 'en' : 'ar'); } catch (e) {} (redraw || drawLower)(); } }, lowerLang() === 'ar' ? 'English' : 'العربية'),
       h('button', { class: 'an-chip', type: 'button', 'aria-label': lt('إغلاق', 'Close'), onclick: closeLower }, '✕'));
     const drawLesson = (lesson) => {
-      sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false);
+      sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode', 'an-blood-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false);
       lastLowerView = { kind: 'lesson', lessonId: lesson.id }; // sheetState page preserved for return
       const prog = lowerProgress(); prog.last = lesson.id;
       prog.lessons[lesson.id] = { ...(prog.lessons[lesson.id] || {}), read: true }; saveLowerProgress(prog);
@@ -19729,7 +19730,7 @@ async function render(root) {
     const saveBlood = (v) => { try { localStorage.setItem('apex.blood.v1', JSON.stringify(v)); window.__apexAutosave && window.__apexAutosave('blood'); } catch(e){} };
     const stopBlood = () => { clearInterval(bloodTimer); bloodTimer = 0; clearInterval(mockTimer); mockTimer = 0; };
     const drawBloodJourney = async (routeId, stepIdx) => {
-      stopBlood(); sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel','an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false);
+      stopBlood(); sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel','an-sheet-mode'); lowerPanel.classList.add('an-blood-mode'); // v5.234 journey sheet, model stays visible stage.classList.remove('an-split-stage'); setSplitChrome(false);
       await loadLower(); if (!viewerAlive) return;
       const saved = bloodState(); const route = BLOOD_ROUTES.find(r=>r.id===(routeId||saved.route)) || BLOOD_ROUTES[0];
       let i = Math.max(0, Math.min(route.steps.length-1, stepIdx ?? (route.id===saved.route ? saved.step||0 : 0)));
@@ -19776,7 +19777,7 @@ async function render(root) {
       render();
     };
     const chapterMastery = (c) => { const ls=LOWER.lessons.filter(l=>l.chapter===c.chapter); return ls.length?Math.round(ls.reduce((s,l)=>s+lessonMastery(l.id),0)/ls.length):0; };
-    // v5.233 exam plan: quota/day from the real date, phase, blueprint by
+    // v5.234 exam plan: quota/day from the real date, phase, blueprint by
     // chapter weight, spaced-review queue, persisted daily checklist.
     // Readiness = mastery coverage of the student's own reference material;
     // it is NOT a predicted grade and never claims to be one.
@@ -19792,7 +19793,7 @@ async function render(root) {
       let examDate=''; try{examDate=localStorage.getItem('apex.exam.date')||'';}catch(e){}
       const days=examDate?Math.ceil((new Date(examDate+'T12:00:00')-Date.now())/86400000):null;
       const studyDays=days===null?null:Math.max(1,days-2); // last 2 days reserved for mocks/taper
-      const requiredQuota=days===null?5:Math.ceil(remaining.length/studyDays);const quota=Math.max(1,Math.min(15,requiredQuota));const planOverflow=days!==null&&requiredQuota>15?Math.ceil(remaining.length/15)-studyDays:0; // v5.233 explicit feasibility
+      const requiredQuota=days===null?5:Math.ceil(remaining.length/studyDays);const quota=Math.max(1,Math.min(15,requiredQuota));const planOverflow=days!==null&&requiredQuota>15?Math.ceil(remaining.length/15)-studyDays:0; // v5.234 explicit feasibility
       const phase=days===null?lt('حدّد تاريخ الامتحان لتظهر الخطة اليومية','Set the exam date to see the daily plan')
         :days<0?lt('التاريخ مضى — حدّثه لخطة جديدة','Date passed — update it for a new plan')
         :days===0?lt('اليوم الامتحان: مراجعة خفيفة وفخاخ فقط','Exam today: light review and traps only')
@@ -19800,14 +19801,14 @@ async function render(root) {
         :days<=7?lt('مرحلة المحاكاة: امتحان تجريبي يوميًا + علاج الأضعف','Mock phase: daily mock + fix the weakest')
         :days<=21?lt('مرحلة التثبيت: دروس ضعيفة + مراجعة متباعدة','Consolidation: weak lessons + spaced review')
         :lt('مرحلة البناء: أكمل الدروس بالترتيب مع الأسئلة','Building: finish lessons in order with questions');
-      const todayKey=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(); // v5.233 local day
+      const todayKey=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(); // v5.234 local day
       let plan={date:todayKey,done:{}}; try{const raw=JSON.parse(localStorage.getItem('apex.exam.plan.v1')||'null');if(raw&&raw.date===todayKey)plan=raw;}catch(e){}
       const savePlan=()=>{try{localStorage.setItem('apex.exam.plan.v1',JSON.stringify(plan));window.__apexAutosave&&window.__apexAutosave('exam-plan');}catch(e){}};
       const seen=new Set(); const todayList=[];
       for(const l of [...due,...remaining]){if(seen.has(l.id))continue;seen.add(l.id);todayList.push(l);if(todayList.length>=quota)break;}
       lowerPanel.textContent=''; lowerPanel.hidden=false; syncLowerBtn();
       const box=h('div',{class:'an-cov an-lesson','data-exam-command':'1'});
-      const dateIn=h('input',{type:'date',value:examDate,'aria-label':lt('تاريخ الامتحان','Exam date')});
+      const dateIn=h('input',{type:'date',value:examDate,dir:'ltr',lang:'en','aria-label':lt('تاريخ الامتحان','Exam date')});
       dateIn.addEventListener('change',()=>{try{localStorage.setItem('apex.exam.date',dateIn.value);window.__apexAutosave&&window.__apexAutosave('exam');}catch(e){} drawExamCommand();});
       box.append(lowerHeader(lt('🎯 مركز الامتحان — خطتك من مادتك','🎯 Exam Command — plan from your material'),()=>drawExamCommand()),
         h('button',{class:'an-chip',type:'button',onclick:()=>drawLower()},lt('← الفهرس','← Index')),
@@ -19834,7 +19835,7 @@ async function render(root) {
         box.append(h('p',{class:'small'},lt(c.titleAr,c.titleEn)+' · p.'+c.pages+' · '+lt('وزن ','weight ')+w+'% · '+m+'%'),h('div',{class:'an-mastery'},h('i',{style:{width:m+'%'}})));});
       lowerPanel.append(box); lowerPanel.scrollTop=0;
     };
-    // v5.233 mock: shuffled, stratified across chapters, answers feed the
+    // v5.234 mock: shuffled, stratified across chapters, answers feed the
     // mastery engine, result breaks down by chapter/type with lesson links.
     const drawMock = async () => {
       stopBlood(); clearInterval(mockTimer); await loadLower(); if(!viewerAlive)return;
@@ -19877,7 +19878,7 @@ async function render(root) {
         clearInterval(mockTimer); mockTimer=setInterval(()=>{left--; if(left<=0){i=qs.length;render();} else time.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');},1000);
       }; render();
     };
-    // v5.233 oral/Socratic: both retrieval cards of the weakest lessons,
+    // v5.234 oral/Socratic: both retrieval cards of the weakest lessons,
     // self-grading feeds mastery, Socratic hints climb the lesson's own
     // sections (relations -> neurovascular -> clinical -> trap), TTS reads
     // the question, speech recognition appends, reference page always shown.
@@ -19885,7 +19886,7 @@ async function render(root) {
       stopBlood(); clearInterval(mockTimer); await loadLower(); if(!viewerAlive)return;
       const weak=(onlyLessonId?LOWER.lessons.filter(l=>l.id===onlyLessonId):[...LOWER.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)).filter(l=>lessonMastery(l.id)<80));
       const src=(weak.length?weak:LOWER.lessons).slice(0,12);
-      const items=src.map(l=>({l,c:(l.cards||[])[0],ci:0})).filter(x=>x.c); // v5.233 one card per lesson = 12 different lessons
+      const items=src.map(l=>({l,c:(l.cards||[])[0],ci:0})).filter(x=>x.c); // v5.234 one card per lesson = 12 different lessons
       let i=0,known=0,partial=0,hintsUsed=0;const t0=Date.now();
       const speakQ=(txt)=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang=lowerLang()==='ar'?'ar-SA':'en-US';speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}};
       const render=()=>{
@@ -19918,7 +19919,7 @@ async function render(root) {
           hintBox.append(h('p',null,'💡 '+lt(sec.titleAr,sec.titleEn)+': '+lt(sec.ar,sec.en)));}},lt('تلميح من الدرس','Hint from the lesson')));
         box.append(tools);
         const grade=(g)=>{const p=lowerProgress();const rec=p.lessons[l.id]||(p.lessons[l.id]={});
-          rec.cards={...(rec.cards||{}),[ci]:g==='known'&&!revealed&&hintStep===0?true:g==='known'||g==='partial'?0.5:false}; // v5.233 partial/revealed/hinted capped at half
+          rec.cards={...(rec.cards||{}),[ci]:g==='known'&&!revealed&&hintStep===0?true:g==='known'||g==='partial'?0.5:false}; // v5.234 partial/revealed/hinted capped at half
           rec.oral={...(rec.oral||{}),[ci]:g};rec.ts=Date.now();saveLowerProgress(p);
           if(g==='known')known++;else if(g==='partial')partial++;i++;render();};
         box.append(h('div',{class:'an-act'},
@@ -19934,7 +19935,7 @@ async function render(root) {
     };
 
     const drawLower = async () => {
-      sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false);
+      sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode', 'an-blood-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false);
       lastLowerView = { kind: 'index' };
       lowerPanel.hidden = false; syncLowerBtn();
       lowerPanel.textContent = lt('جارٍ تحميل مسار الطرف السفلي…', 'Loading lower-limb path…');
@@ -20042,7 +20043,7 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 عربي/إنجليزي','🌐 Arabic/English')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.233 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.234 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -20055,7 +20056,7 @@ async function render(root) {
     const gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('experimental-webgl');
     if (!gl) { wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, L('جهازك لا يدعم WebGL المطلوب للعارض.', 'This device does not support WebGL.'))); return; }
     const u32 = gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint');
-    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.bindAttribLocation(p, 6, 'mot'); gl.linkProgram(p); return p; };
+    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('anatomy shader', gl.getShaderInfoLog(o)); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.bindAttribLocation(p, 6, 'mot'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('anatomy link', gl.getProgramInfoLog(p)); return p; };
     const P = prog(VS, FS), PI = prog(VS, FSID); const U = (p, n) => gl.getUniformLocation(p, n);
     const mkBuf = (t, data) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, data, gl.STATIC_DRAW); return b; };
     let totalTris = 0;
@@ -20178,7 +20179,7 @@ async function render(root) {
       const visBatches = batches.filter((b) => inView(b));
       if (idPass) { for (const b of visBatches) drawBatch(b); }
       else { gl.uniform1f(U(P, 'ghostPass'), 0); for (const b of visBatches) drawBatch(b);
-        const needGhost=parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); // v5.233 skip empty ghost pass
+        const needGhost=parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); // v5.234 skip empty ghost pass
         if(needGhost){gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true);} } };
 
     // ----- labels -----
@@ -20249,7 +20250,7 @@ async function render(root) {
         velYaw *= fr; velPitch *= fr; dirty = true; }
       if (Math.abs(explodeTarget - explode) > 0.0005) { explode += (explodeTarget - explode) * (1 - Math.exp(-dt / 70)); dirty = true; }
       else if (explode !== explodeTarget) { explode = explodeTarget; dirty = true; }
-      if (zoomTarget && Math.abs(zoomTarget - cam.dist) > 0.001) { cam.dist += (zoomTarget - cam.dist) * (1 - Math.exp(-dt / 65)); dirty = true; } // v5.233 frame-rate independent zoom else zoomTarget = 0;
+      if (zoomTarget && Math.abs(zoomTarget - cam.dist) > 0.001) { cam.dist += (zoomTarget - cam.dist) * (1 - Math.exp(-dt / 65)); dirty = true; } // v5.234 frame-rate independent zoom else zoomTarget = 0;
       if (anim) { const k = Math.min(1, (now - anim.t0) / anim.ms); const e2 = 1 - Math.pow(1 - k, 5); const f = anim.from, t = anim.to; cam.yaw = f.yaw + (t.yaw - f.yaw) * e2; cam.pitch = f.pitch + (t.pitch - f.pitch) * e2; cam.dist = f.dist + (t.dist - f.dist) * e2; cam.t = f.t.map((v, i) => v + (t.t[i] - v) * e2); if (k >= 1) anim = null; dirty = true; }
       if (dirty) { dirty = false; const t0 = performance.now(); frame(false); drawLabels();
         try { const dirs = ['A','R','P','L']; compass.textContent = dirs[Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4] + ' · ' + (cam.pitch > 0.7 ? 'S' : cam.pitch < -0.7 ? 'I' : '·');
@@ -20297,7 +20298,7 @@ async function render(root) {
       cam.yaw += dYaw; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + dPitch));
       const nowMs = performance.now(), pdt = Math.min(50, Math.max(4, nowMs - (p.t || nowMs)));
       const cap = (v) => Math.max(-0.006, Math.min(0.006, v));
-      const vk=1-Math.exp(-pdt/55);velYaw = cap(velYaw * (1-vk) + (dYaw / pdt) * vk); // v5.233 dt-aware inertia
+      const vk=1-Math.exp(-pdt/55);velYaw = cap(velYaw * (1-vk) + (dYaw / pdt) * vk); // v5.234 dt-aware inertia
       velPitch = cap(velPitch * (1-vk) + (dPitch / pdt) * vk);
       p.t = nowMs; lastMoveT = nowMs; dirty = true; };
     let hoverTimer = 0;
@@ -20366,7 +20367,7 @@ async function render(root) {
     // ----- joint focus -----
     function focusJoint(id) { const j = JOINT_PRESETS.find((x) => x.id === id); if (!j) return;
       const hits = parts.filter((p) => { const s = ((p.en || '') + ' ' + (p.concept || '') + ' ' + (p.group || '') + ' ' + (p.chain || []).map((c) => c.en).join(' ')).toLowerCase(); return j.kw.some((k) => s.includes(k)); });
-      if (!hits.length) { toast(L('لا أجزاء مطابقة في هذا القسم', 'No matching parts in this section'), 'err'); return; }
+      if (!hits.length) { if (id === 'tmj' && curSys !== 'skeleton') { toast(L('مفصل الفك في حزمة الجمجمة — جارٍ فتحها…', 'Jaw joint lives in the skull pack — opening…'), 'ok'); open('skeleton', 'skull'); let tries = 0; const iv = setInterval(() => { tries++; if (window.__anatomy && window.__anatomy.parts && window.__anatomy.parts.length && curSys === 'skeleton') { clearInterval(iv); focusJoint('tmj'); } else if (tries > 60) clearInterval(iv); }, 250); return; } toast(L('لا أجزاء مطابقة في هذا القسم', 'No matching parts in this section'), 'err'); return; }
       let a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of hits) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); }
       const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2]; const rad = Math.max(0.05, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2);
       const near = parts.filter((p) => hits.includes(p) || (p.bbox.a[0] < b[0] + 0.1 && p.bbox.b[0] > a[0] - 0.1 && p.bbox.a[1] < b[1] + 0.16 && p.bbox.b[1] > a[1] - 0.16 && p.bbox.a[2] < b[2] + 0.1 && p.bbox.b[2] > a[2] - 0.1));
@@ -20410,7 +20411,7 @@ async function render(root) {
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
     function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = !f ? parts.slice() : parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc).map((x)=>x.p); // v5.231 fuzzy ranked
       if (f) { const concepts = new Set(rows.map((p) => p.concept_ar || p.concept || p.fma).filter(Boolean)).size;
-        listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, rows.length + ' ' + L('جزءًا', 'parts') + ' · ' + concepts + ' ' + L('مفهومًا (FMA) في هذا القسم', 'concepts (FMA) in this section'))); }
+        const crossN = searchGlobal(q).hits.filter((e) => e.system !== curSys).length; listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, rows.length + ' ' + L('جزءًا هنا', 'parts here') + (crossN ? ' + ' + crossN + ' ' + L('في أنظمة أخرى', 'in other systems') : '') + ' · ' + concepts + ' ' + L('مفهومًا (FMA)', 'concepts (FMA)'))); }
       if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); rows.slice(0, 400).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, p.en)), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
       if (rows.length > 400) listPanel.append(h('div', { class: 'an-row muted' }, L(`و${rows.length - 400} نتيجة أخرى — ضيّق البحث`, `+${rows.length - 400} more — narrow the search`)));
       if (f) { // cross-system results: search covers every system, not just the loaded one
@@ -20427,7 +20428,7 @@ async function render(root) {
 
     // ----- quiz (Arabic + English options, recorded locally per part) -----
     const saveStats = () => { db.kvSet('stats', STATS_KEY, stats).catch(() => {}); };
-    function startQuiz(targetIdx) { const pool = parts.filter((p) => effVisible(p) && !p.landmark); if (pool.length < 4) { toast(L('أجزاء قليلة للاختبار', 'Too few parts for a quiz'), 'err'); return; }
+    function startQuiz(targetIdx) { const pool = parts.filter((p) => p.layer === curSys && effVisible(p) && !p.landmark); // v5.234 no cross-layer contamination if (pool.length < 4) { toast(L('أجزاء قليلة للاختبار', 'Too few parts for a quiz'), 'err'); return; }
       const weak = pool.filter((p) => stats[p.name] && stats[p.name].w > (stats[p.name].c || 0)); const src = weak.length && Math.random() < 0.5 ? weak : pool; const t = (targetIdx != null && parts[targetIdx]) ? parts[targetIdx] : src[Math.floor(Math.random() * src.length)];
       const relMode = !!(t.chain && t.chain.length && Math.random() < 0.4); // relations quiz: which larger part does it belong to?
       quiz = { target: t.i, dim: true, done: false, rel: relMode }; sel = -1; goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.45, t.radius * 5.4), t: t.center.slice() }); card.hidden = false; card.textContent = '';
@@ -20441,7 +20442,7 @@ async function render(root) {
         card.append(h('b', null, L('الجزء المضيء جزء من أيّ؟', 'The highlighted part belongs to which larger part?')), box, res);
       } else {
         const keyOf = (o) => (o.en + '|' + (o.side || '')).toLowerCase();
-        const optsSet = new Map([[keyOf(t), t]]); let guard = 0; while (optsSet.size < 4 && guard++ < 300) { const o = pool[Math.floor(Math.random() * pool.length)]; optsSet.set(keyOf(o), o); }
+        const optsSet = new Map([[keyOf(t), t]]); const sameGroup = pool.filter((o) => o !== t && ((t.group && o.group === t.group) || (t.concept && o.concept === t.concept))); let guard = 0; while (optsSet.size < 4 && guard++ < 300) { const srcPool = sameGroup.length >= 3 && guard < 120 ? sameGroup : pool; const o = srcPool[Math.floor(Math.random() * srcPool.length)]; optsSet.set(keyOf(o), o); }
         const opts = [...optsSet.values()].sort(() => Math.random() - 0.5);
         opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.i === t.i; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].i === t.i) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + dispName(t) + ' — ' + t.en; } }, getLang() === 'ar' ? (o.ar + ' — ' + o.en) : o.en)));
         card.append(h('b', null, L('ما اسم الجزء المضيء؟', 'Name the highlighted part')), box, res);
@@ -20465,7 +20466,7 @@ async function render(root) {
           h('button', { type: 'button', onclick: () => startTypeGame() }, L('التالي','Next')),
           h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء','End'))));
       setTimeout(() => inp.focus(), 50); dirty = true; }
-    // v5.233 guided lesson: walks the weakest reference lesson section by
+    // v5.234 guided lesson: walks the weakest reference lesson section by
     // section (objectives -> core -> relations -> neurovascular -> clinical
     // -> trap), then retrieval card, then exam questions; progress persisted,
     // 3D highlight + private sheet page linked at every step.
@@ -20515,7 +20516,7 @@ async function render(root) {
       show();
     }
     async function startCaseGame(onlyLessonId) { const data = await loadLower(); if (!data || !data.lessons.length) { toast(L('مسار الطرف السفلي غير محمّل','Lower limb path not loaded'),'err'); return; }
-      const lesson = (onlyLessonId&&data.lessons.find(l=>l.id===onlyLessonId))||data.lessons[Math.floor(Math.random() * data.lessons.length)]; // v5.233 chosen lesson
+      const lesson = (onlyLessonId&&data.lessons.find(l=>l.id===onlyLessonId))||data.lessons[Math.floor(Math.random() * data.lessons.length)]; // v5.234 chosen lesson
       const clinical = lesson.sections.find((x) => x.key === 'clinical'); const trap = lesson.sections.find((x) => x.key === 'trap');
       quiz = null; card.hidden = false; card.textContent = '';
       card.append(h('b', null, L('🩺 حالة مريض — ','🩺 Patient case — ') + lt(lesson.titleAr, lesson.titleEn) + ' · p.' + lesson.pages),
@@ -20696,7 +20697,7 @@ async function render(root) {
       h('div',{class:'small muted'},L('حوار مذيع/طالب مولّد من درسك وصفحة مرجعك، يعمل أوفلاين بصوت الجهاز بلا حصة.','Host/student dialogue generated from your lesson and reference page, offline on device voices, zero quota.')));
       paint();}
 
-    // v5.233 distinctive real lab apps (ar/en only): data-driven, reference-linked.
+    // v5.234 distinctive real lab apps (ar/en only): data-driven, reference-linked.
     const LAB_EXTRA = {
       dermatome:{ar:'🗺 القطاعات الجلدية',en:'🗺 Dermatomes',ch:16,rows:[['L1','المنطقة الإربية','Inguinal region'],['L2','منتصف أمام الفخذ','Mid anterior thigh'],['L3','الركبة','Knee'],['L4','إنسي الساق والقدم','Medial leg & foot'],['L5','ظهر القدم والإصبع الكبير','Dorsum of foot & great toe'],['S1','وحشي القدم وباطنها','Lateral foot & sole'],['S2','خلف الفخذ','Posterior thigh']],
         quiz:{qAr:'فقدان إحساس ظهر القدم والإصبع الكبير؟',qEn:'Sensory loss over dorsum of foot & great toe?',opts:['L4','L5','S1'],a:1}},
@@ -20736,7 +20737,7 @@ async function render(root) {
       const motionApps=MOTION_MOVES.map(m=>['💪 '+m.ar,'💪 '+m.en,()=>startMuscleMotion(m.id)]);const extraApps=Object.keys(LAB_EXTRA).map(k=>[LAB_EXTRA[k].ar,LAB_EXTRA[k].en,()=>startLabExtra(k)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['💪 عضلات أثناء العمل','Muscles in motion',()=>startMuscleMotion()],['🎧 بودكاست','Podcast',()=>startPodcast()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],['♀ الأنثى الحقيقية (HRA)','Real female (HRA)',()=>open('female-hra','female-hra')],...extraApps,...sysApps,...chapApps,...motionApps,...lessonApps];
       showAstraCard5228(L('🧪 مختبر طبي — '+apps.length+' تطبيقًا مصغرًا','🧪 Medical lab — '+apps.length+' mini apps'),h('div',{class:'an-act'},...apps.map(a=>h('button',{class:'an-chip',type:'button',onclick:a[2]},lt(a[0],a[1])))),
       h('div',{class:'small muted'},L(apps.length+' مدخلًا طبيًا حقيقيًا (أنظمة+فصول+حركات+تطبيقات مميزة+142 درسًا) مقابل 158 تطبيقًا عامًا عند Astra — كل مدخل يفتح محتوى فعليًا مربوطًا بمرجعك.','Real medical entries (systems+chapters+motions+142 lessons) vs Astra 158 general apps — every entry opens actual reference-linked content.')));}
-    // v5.233 Build-your-own: compose a mini-app from reference lessons
+    // v5.234 Build-your-own: compose a mini-app from reference lessons
     // (type + lesson + size), run it for real, export/import as JSON.
     // Everything stays on-device; imported JSON is validated, never executed.
     async function startBuildOwn(){const key='apex.anatomy.custom.v1';
@@ -20750,13 +20751,13 @@ async function render(root) {
          ['case','🩺 حالة مريض','🩺 Patient case'],['lesson','📖 درس وأسئلة','📖 Lesson & questions']]
         .map(([v,ar,en])=>h('option',{value:v},L(ar,en))));
       const lessonSel=h('select',{'aria-label':L('درس المرجع','Reference lesson')});
-      const weakest=data&&data.lessons.length?[...data.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)):[]; // v5.233 all 142 lessons
+      const weakest=data&&data.lessons.length?[...data.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)):[]; // v5.234 all 142 lessons
       weakest.forEach(l=>lessonSel.append(h('option',{value:l.id},l.id+' '+lt(l.titleAr,l.titleEn)+' · p.'+l.pages+' · '+lessonMastery(l.id)+'%')));
       if(!weakest.length)lessonSel.append(h('option',{value:''},L('لا دروس محملة','No lessons loaded')));
       const out=h('div',{class:'small'});
       const run=x=>{const l=lessonById(x.lessonId);
         if(x.type==='guided')return startGuidedLesson(x.lessonId);
-        if(x.type==='oral'||x.type==='socratic')return drawOral(x.type,x.lessonId); // v5.233 chosen lesson honoured
+        if(x.type==='oral'||x.type==='socratic')return drawOral(x.type,x.lessonId); // v5.234 chosen lesson honoured
         if(x.type==='case')return startCaseGame(x.lessonId);
         if(l)return drawLesson(l);toast(L('الدرس غير موجود','Lesson not found'),'err');};
       const render=()=>{out.textContent='';const v=list();
@@ -20809,7 +20810,7 @@ async function render(root) {
         {id:'neurovasc',ar:'عصبي وعائي',en:'Neurovascular',n:20,mins:25,ch:null,types:['neurovascular']},
         {id:'marathon',ar:'ماراثون 100 سؤال',en:'100-question marathon',n:100,mins:120,ch:null},
         {id:'weak',ar:'نقاط ضعفي (من تاريخي)',en:'My weak spots (from history)',n:20,mins:25,ch:null,weak:true}];
-      // v5.233: per-chapter exams for all 21 chapters + blueprint preview + resume.
+      // v5.234: per-chapter exams for all 21 chapters + blueprint preview + resume.
       (data.chapters||[]).forEach(c=>presets.push({id:'ch'+c.chapter,ar:'فصل '+c.chapter+': '+c.titleAr,en:'Chapter '+c.chapter+': '+c.titleEn,n:15,mins:15,ch:[c.chapter]}));
       const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
       const weakIds=()=>{try{const h=JSON.parse(localStorage.getItem('apex.exam.history.v1')||'[]');const m={};h.forEach(r=>(r.wrong||[]).forEach(id=>m[id]=(m[id]||0)+1));return m;}catch(e){return{};}};
@@ -20870,7 +20871,7 @@ async function render(root) {
       showAstraCard5228(L('🌐 مصطلحات عربي/إنجليزي فقط','🌐 Arabic/English terms only'),
       h('div',{style:{maxHeight:'42vh',overflow:'auto'}},...terms.map(t=>h('div',{class:'small',dir:'auto'},t[0]+' — '+t[1]))),
       h('div',{class:'small muted'},L('قرار فارس: عربي/إنجليزي فقط في الواجهة والمصطلحات — لا لغات أخرى.','Fariss decision: Arabic/English only in UI and terms — no other languages.')));}
-    async function startChallengeHub(){const key='apex.challenge.v1';const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const today=ymd(new Date()); // v5.233 local day
+    async function startChallengeHub(){const key='apex.challenge.v1';const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const today=ymd(new Date()); // v5.234 local day
       const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}');}catch(e){return{};}};
       const save=v=>{localStorage.setItem(key,JSON.stringify(v));window.__apexAutosave&&window.__apexAutosave('challenge');};
       let st=load();st.days=st.days||[];st.badges=st.badges||[];st.groups=st.groups||[];st.freezes=st.freezes||[];st.focusLog=st.focusLog||[];
@@ -22530,7 +22531,8 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
  addEventListener('hashchange',function(){setTimeout(lazyImgs,300);},{passive:true});
  window.__apexYield=function(){return (window.scheduler&&scheduler.yield)?scheduler.yield():new Promise(function(r){setTimeout(r,0);});};
 })();</script>
-<script defer src="apex-v5233.js?v=5.233"></script>
+<script defer src="apex-v5233.js?v=5.234"></script>
+<script defer src="apex-v5234.js?v=5.234"></script>
 </body>
 
 </html>

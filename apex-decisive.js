@@ -1410,13 +1410,24 @@ function mountSpotter(host, data, state, save) {
   var c = card('محطة Spotter داخل التشريح', 'BodyParts3D أو صورة فارس المحلية فقط؛ الاسم مخفي حتى الكشف، مؤقت 60 ثانية، جدولة FSRS محلية، لا رفع صور ولا تشريح AI.');
   var current = plan.items[0];
   if(current) {
+  var idx = 0;
   line(c, 'المحطة التالية: بنية BodyParts3D مخفية الاسم · ' + current.attribution);
   var timer = line(c, 'المؤقت: 60 ثانية', 'small muted'), left = 60, iv = null;
+  var nameLine = line(c, 'الاسم مخفي — حدّد البنية ثم اكشف', 'small muted');
+  var status = line(c, '', 'small muted');
+  function resetRound() { // v5.234 atomic reset: timer, name, station
+    if (iv) { clearInterval(iv); iv = null; }
+    left = 60; timer.textContent = 'المؤقت: 60 ثانية';
+    nameLine.textContent = 'الاسم مخفي — حدّد البنية ثم اكشف';
+  }
   c.append(btn('ابدأ المؤقت', function() {
   if(iv) return; iv = setInterval(function() { left--; timer.textContent = 'المؤقت: ' + Math.max(0, left) + ' ثانية'; if(left <= 0) { clearInterval(iv); iv = null; } }, 1000);
-  }, 'ghost'), btn('اكشف الاسم', function() { line(c, current.labelAr + ' · ' + current.labelEn); }, 'ghost'));
-  [['again', 'من جديد'], ['hard', 'صعب'], ['good', 'جيد'], ['easy', 'سهل']].forEach(function(pair) {
-  c.append(btn(pair[1], function() { state.spotter = gradeSpotter(state.spotter || {}, current.id, pair[0]); save(); line(c, 'سُجلت جدولة FSRS محلية: ' + pair[1], 'small muted'); }, 'ghost'));
+  }, 'ghost'), btn('اكشف الاسم', function() { nameLine.textContent = current.labelAr + ' · ' + current.labelEn; }, 'ghost'),
+  btn('محطة جديدة ↻', function() { idx = (idx + 1) % Math.max(1, plan.items.length); current = plan.items[idx] || current; resetRound(); status.textContent = 'محطة جديدة: المؤقت والاسم صُفّرا.'; }, 'ghost'));
+  [['again', 'أعدها قريبًا'], ['hard', 'صعب'], ['good', 'جيد'], ['easy', 'سهل']].forEach(function(pair) {
+  c.append(btn(pair[1], function() { state.spotter = gradeSpotter(state.spotter || {}, current.id, pair[0]); save();
+    idx = (idx + 1) % Math.max(1, plan.items.length); current = plan.items[idx] || current; resetRound();
+    status.textContent = 'سُجلت جدولة FSRS (' + pair[1] + ') وانتقلت للمحطة التالية بمؤقت مصفّر واسم مخفي.'; }, 'ghost'));
   });
   } else line(c, 'لا كتالوج BodyParts3D متاح بعد.', 'small muted');
   var file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.setAttribute('aria-label', 'صورة محلية للمحطة');
