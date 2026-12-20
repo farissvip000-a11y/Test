@@ -478,9 +478,9 @@ function anatomyTouchCard(part) {
   if(trim(part.side)) en.push('side: ' + trim(part.side));
   return { valid: !!(nameAr || nameEn), nameAr: nameAr, nameEn: nameEn,
   explainAr: ar.join('، ') + (ar.length ? '.' : ''), explainEn: en.join(', ') + (en.length ? '.' : ''),
-  noteAr: 'شرح موضعي من بيانات BodyParts3D (الاسم والانتماء والجهاز)؛ ليس شرح وظيفة ولا اعتمادًا طبيًا.',
-  noteEn: 'Positional explanation from BodyParts3D data (name, part-of, system); not a function claim or medical approval.',
-  attribution: 'BodyParts3D © DBCLS · CC BY 4.0', fma: trim(part.fma), review: trim(part.review),
+  noteAr: (sysKey === 'female-hra' || /^VH_F_/.test(trim(part.name))) ? 'شرح موضعي من بيانات Human Reference Atlas / HuBMAP الأنثوية (الاسم والجهاز)؛ ليس شرح وظيفة ولا اعتمادًا طبيًا.' : 'شرح موضعي من بيانات BodyParts3D (الاسم والانتماء والجهاز)؛ ليس شرح وظيفة ولا اعتمادًا طبيًا.',
+  noteEn: (sysKey === 'female-hra' || /^VH_F_/.test(trim(part.name))) ? 'Positional explanation from Human Reference Atlas / HuBMAP female data (name, system); not a function claim or medical approval.' : 'Positional explanation from BodyParts3D data (name, part-of, system); not a function claim or medical approval.',
+  attribution: (sysKey === 'female-hra' || /^VH_F_/.test(trim(part.name))) ? 'Human Reference Atlas / HuBMAP · CC BY 4.0 · DOI 10.48539/HBM352.BTSQ.586' : 'BodyParts3D © DBCLS · CC BY 4.0', fma: trim(part.fma), review: trim(part.review),
   reveal: 'after-tap-only', medicalApproved: false };
 }
 function caseTrainer(input) {

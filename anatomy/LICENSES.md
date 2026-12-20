@@ -39,3 +39,25 @@ Z-Anatomy is used only for the lower-limb exact pack below (owner order 2026-12-
 - ShareAlike: `lower-exact.glb` and `lower-exact-lod1.glb` are distributed under
   CC BY-SA 4.0. Application code is separate.
 - Build script: `bp3d/build_lower_exact.mjs`. Audit: `anatomy/lower-audit.json`.
+
+## Human Reference Atlas female pack (v5.232)
+
+- Pack: `anatomy/female-hra.glb` (735,792 B) + `anatomy/female-hra-lod1.glb`
+  (328,752 B, lazy — not in the service-worker core cache; downloaded only when
+  the female system is opened, then autosaved on device): 62 real female-specific
+  structures — reproductive tract and its ligaments, uterine arteries/veins,
+  mammary gland, and female pelvis bones (ilium/ischium/pubis/sacrum/coccyx).
+- Source: Human Reference Atlas / HuBMAP, *3D Reference Organ Set for Female
+  v1.5* (VH_F United), Kristen Browne and Heidi Schlehlein; Visible Human Female
+  (U.S. National Library of Medicine). DOI 10.48539/HBM352.BTSQ.586.
+  Original GLB: https://cdn.humanatlas.io/digital-objects/ref-organ/united-female/v1.5/assets/3d-vh-f-united.glb
+- License: Creative Commons Attribution 4.0 International (CC BY 4.0) —
+  https://creativecommons.org/licenses/by/4.0/
+- Modifications: subset extraction (62 of 888 source meshes), meshoptimizer
+  simplification (~15% full / ~5% lod1 of source triangles), quantization,
+  per-category vertex colours, meshopt compression. No anatomical reshaping.
+  Build script: `bp3d/build_female_hra.mjs`. Audit: `anatomy/female-hra-audit.json`.
+- Honest scope: this is NOT a complete female body. No openly licensed complete
+  female body of BodyParts3D completeness exists in checked sources; female
+  trunk/arm muscles and most female organs beyond the list above are absent and
+  declared in-app, not disguised with reshaped male geometry.

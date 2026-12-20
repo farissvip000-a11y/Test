@@ -931,7 +931,14 @@ function mountBoard(root, o) {
   }
 
   // ======================= lecture (speechSynthesis, data-synced) =======================
-  const lec = { i: 0, j: 0, state: 'stop', rate: 1, token: 0, timer: 0, guard: 0, fallback: false };
+  const lec = { i: 0, j: 0, state: 'stop', rate: 1, token: 0, timer: 0, guard: 0, fallback: false, loop: false, gap: 0, hide: false }; // v5.232 loop/think-gap/hide-text recall
+  // v5.232 autosave: lecture settings persist automatically, no save step.
+  try { const saved = JSON.parse(localStorage.getItem('apex.wb.lecture.v1') || 'null');
+    if (saved) { lec.rate = [0.75,1,1.25,1.5,2].includes(saved.rate) ? saved.rate : 1;
+      lec.loop = !!saved.loop; lec.gap = [0,2,5].includes(saved.gap) ? saved.gap : 0; lec.hide = !!saved.hide; } } catch (e) {}
+  const saveLec = () => { try { localStorage.setItem('apex.wb.lecture.v1',
+    JSON.stringify({ rate: lec.rate, loop: lec.loop, gap: lec.gap, hide: lec.hide }));
+    window.__apexAutosave && window.__apexAutosave('wb-lecture'); } catch (e) {} };
   const lecSteps = () => E.S.steps.filter((s) => (s.text || '').trim());
   const sentences = (txt) => (String(txt).replace(/\s+/g, ' ').trim().match(/[^.!?؟…\n]+[.!?؟…]*/g) || []).map((x) => x.trim()).filter(Boolean);
   const sy = () => (typeof window !== 'undefined' && window.speechSynthesis && typeof SpeechSynthesisUtterance !== 'undefined' ? window.speechSynthesis : null);
@@ -953,11 +960,14 @@ function mountBoard(root, o) {
   }
   function lecRun(tk) {
     if (tk !== lec.token) return; const steps = lecSteps(); if (lec.i >= steps.length) { lecStop(); return; }
-    const sents = sentences(steps[lec.i].text); if (lec.j === 0) lecFocus(lec.i); if (lec.j >= sents.length) { lec.i++; lec.j = 0; lecRun(tk); return; }
+    const sents = sentences(steps[lec.i].text); if (lec.j === 0) lecFocus(lec.i);
+    if (lec.j >= sents.length) { if (lec.loop) { lec.j = 0; lecRun(tk); return; } lec.i++; lec.j = 0; lecRun(tk); return; }
     const n = sents.length, sj = lec.j, sid = steps[lec.i].id;
     const dur = Math.max(900, sents[sj].split(/\s+/).length * 430 / lec.rate);
     E.revealTo(sid, sj / n, (sj + 1) / n, dur);
-    paintLecInfo(); speak(sents[sj], tk, () => { E.revealTo(sid, (sj + 1) / n, (sj + 1) / n, 0); lec.j++; lecRun(tk); });
+    paintLecInfo(); speak(sents[sj], tk, () => { E.revealTo(sid, (sj + 1) / n, (sj + 1) / n, 0);
+      const advance = () => { if (tk !== lec.token) return; lec.j++; lecRun(tk); };
+      if (lec.gap > 0 && sj < n - 1) lec.timer = setTimeout(advance, lec.gap * 1000); else advance(); });
   }
   function lecGo(i, j = 0) { killSpeech(); lec.token++; const n = lecSteps().length; if (!n) { toast(L('لا توجد خطوات بنص شرح', 'No steps with narration'), 'err'); return; } lec.i = Math.max(0, Math.min(n - 1, i)); lec.j = j; lec.state = 'play'; lec.fallback = false; paintLecInfo(); lecRun(lec.token); }
   function lecPause() { if (lec.state !== 'play') return; killSpeech(); E.revealFreeze(); lec.token++; lec.state = 'pause'; paintLecInfo(); }
@@ -965,19 +975,53 @@ function mountBoard(root, o) {
   let lecInfo = null;
   function paintLecInfo() {
     if (!lecInfo) return; const steps = lecSteps(); const st = steps[lec.i];
-    lecInfo.say.textContent = lec.state === 'stop' ? L('اضغط تشغيل لبدء الشرح الصوتي خطوة بخطوة.', 'Press play to start the step-by-step narration.') : (st ? st.text : '');
-    lecInfo.pos.textContent = steps.length ? (lec.state === 'stop' ? '0' : String(lec.i + 1)) + ' / ' + steps.length : '';
+    lecInfo.say.textContent = lec.state === 'stop' ? L('اضغط تشغيل لبدء الشرح الصوتي خطوة بخطوة.', 'Press play to start the step-by-step narration.')
+      : lec.hide ? L('🙈 النص مخفي — استمع ثم اكتب ما فهمته تحت وقارن.', '🙈 Text hidden — listen, write what you understood below, then compare.')
+      : (st ? st.text : '');
+    const remainWords = steps.slice(lec.i).reduce((a, x) => a + String(x.text || '').split(/\s+/).filter(Boolean).length, 0);
+    const remainMin = Math.max(1, Math.round(remainWords * 430 / lec.rate / 60000));
+    lecInfo.pos.textContent = steps.length ? (lec.state === 'stop' ? '0' : String(lec.i + 1)) + ' / ' + steps.length
+      + ' · ' + Math.round(100 * Math.min(lec.i, steps.length) / steps.length) + '% · ~' + remainMin + L(' دقيقة متبقية', ' min left') : '';
     lecInfo.note.textContent = lec.fallback ? L('تعذّر الصوت على هذا الجهاز؛ يظهر الشرح كنص مع توقيت تلقائي.', 'Voice unavailable here; the narration is shown as text with automatic timing.') : '';
     lecInfo.play.innerHTML = ic(lec.state === 'play' ? 'pause' : 'play'); lecInfo.play.title = lec.state === 'play' ? L('إيقاف مؤقت', 'Pause') : lec.state === 'pause' ? L('استئناف', 'Resume') : L('تشغيل', 'Play');
   }
   function lecturePane() {
     const steps = lecSteps(); const say = h('div', { class: 'wb-say', dir: 'auto' }), pos = h('span', { class: 'wb-badge' }), note = h('div', { class: 'wb-status' });
     const play = wbtn('play', L('تشغيل', 'Play'), () => { if (lec.state === 'play') lecPause(); else if (lec.state === 'pause') lecGo(lec.i, lec.j); else lecGo(0, 0); }, { cls: 'pri' });
-    const rate = h('select', { 'aria-label': L('السرعة', 'Speed'), onchange: () => { lec.rate = Number(rate.value) || 1; if (lec.state === 'play') lecGo(lec.i, lec.j); } }, [0.75, 1, 1.25, 1.5, 2].map((r) => h('option', { value: r, selected: r === lec.rate }, r + '×')));
+    const rate = h('select', { 'aria-label': L('السرعة', 'Speed'), onchange: () => { lec.rate = Number(rate.value) || 1; saveLec(); if (lec.state === 'play') lecGo(lec.i, lec.j); } }, [0.75, 1, 1.25, 1.5, 2].map((r) => h('option', { value: r, selected: r === lec.rate }, r + '×')));
     lecInfo = { say, pos, note, play };
     const wrap = h('div', { class: 'wb-lec' }, steps.length ? null : h('div', { class: 'wb-status err' }, L('لا توجد خطوات بنص شرح. ولّد شرحاً بالذكاء الاصطناعي أو أضف خطوات من تبويب «الخطوات».', 'No narrated steps. Generate an explanation with AI or add steps in the Steps tab.')),
       h('div', { class: 'wb-row' }, pos, h('span', { class: 'wb-status', style: { flex: '1' } }, L('يتزامن الإبراز مع الخطوة الحالية', 'The highlight follows the current step'))), say, note,
-      h('div', { class: 'wb-row' }, wbtn('prev', L('السابق', 'Previous'), () => lecGo(lec.i - 1, 0)), play, wbtn('next', L('التالي', 'Next'), () => lecGo(lec.i + 1, 0)), wbtn('stop', L('إيقاف', 'Stop'), () => lecStop()), h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => lecGo(0, 0) }, L('من البداية', 'Restart')), rate));
+      h('div', { class: 'wb-row' }, wbtn('prev', L('السابق', 'Previous'), () => lecGo(lec.i - 1, 0)), play, wbtn('next', L('التالي', 'Next'), () => lecGo(lec.i + 1, 0)), wbtn('stop', L('إيقاف', 'Stop'), () => lecStop()), h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => lecGo(0, 0) }, L('من البداية', 'Restart')), rate),
+      // v5.232 medical listening drills: repeat, loop, think-gap, hide-text recall, transcript
+      h('div', { class: 'wb-row' },
+        h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => lecGo(lec.i, lec.j) }, L('🔁 كرر الجملة', '🔁 Repeat sentence')),
+        h('button', { class: 'wb-btn ghost' + (lec.loop ? ' pri' : ''), type: 'button', 'aria-pressed': String(lec.loop),
+          onclick: (e) => { lec.loop = !lec.loop; saveLec(); e.currentTarget.setAttribute('aria-pressed', String(lec.loop)); e.currentTarget.classList.toggle('pri', lec.loop); } },
+          L('حلقة الخطوة', 'Loop step')),
+        h('select', { 'aria-label': L('وقفة تفكير بين الجمل', 'Think pause between sentences'),
+          onchange: (e) => { lec.gap = Number(e.currentTarget.value) || 0; saveLec(); } },
+          [[0, L('بلا وقفة', 'No pause')], [2, L('وقفة 2ث', 'Pause 2s')], [5, L('وقفة 5ث', 'Pause 5s')]]
+            .map(([v, lbl]) => h('option', { value: v, selected: v === lec.gap }, lbl))),
+        h('button', { class: 'wb-btn ghost' + (lec.hide ? ' pri' : ''), type: 'button', 'aria-pressed': String(lec.hide),
+          onclick: (e) => { lec.hide = !lec.hide; saveLec(); e.currentTarget.setAttribute('aria-pressed', String(lec.hide)); e.currentTarget.classList.toggle('pri', lec.hide); paintLecInfo(); } },
+          L('🙈 أخفِ النص', '🙈 Hide text')),
+        h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => {
+            const txt = lecSteps().map((x, i) => (i + 1) + '. ' + x.text).join('\n\n');
+            download(new Blob([txt], { type: 'text/plain;charset=utf-8' }), safeFileName(meta.name || 'whiteboard') + '-transcript.txt'); } },
+          L('⬇ نص المحاضرة', '⬇ Transcript'))),
+      (() => { const inp = h('textarea', { dir: 'auto', rows: 2, placeholder: L('استرجاع: اكتب ما سمعته من الخطوة الحالية…', 'Recall: write what you heard from the current step…') });
+        const res = h('div', { class: 'wb-status', dir: 'auto' });
+        const norm = (x) => String(x || '').toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter((w) => w.length > 2);
+        return h('div', { class: 'wb-field', style: { gap: '6px' } }, inp,
+          h('div', { class: 'wb-row' }, h('button', { class: 'wb-btn ghost', type: 'button', onclick: () => {
+            const st = lecSteps()[lec.i]; if (!st) { res.textContent = L('لا خطوة حالية.', 'No current step.'); return; }
+            const want = new Set(norm(st.text)); const got = norm(inp.value);
+            const hit = got.filter((w) => want.has(w)).length;
+            const pct = want.size ? Math.round(100 * new Set(got.filter((w) => want.has(w))).size / want.size) : 0;
+            res.textContent = L('تغطية كلمات الخطوة: ', 'Step word coverage: ') + pct + '% (' + hit + '/' + got.length + ')'
+              + (pct >= 60 ? L(' — استرجاع قوي ✓', ' — strong recall ✓') : L(' — أعد الاستماع ثم حاول', ' — listen again and retry'));
+          } }, L('قارن استرجاعي', 'Check my recall'))), res); })());
     setTimeout(paintLecInfo, 0); return wrap;
   }
 

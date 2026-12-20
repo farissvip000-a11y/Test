@@ -9,12 +9,12 @@ ok(s.includes('10.48539/HBM352.BTSQ.586'),'HRA DOI');ok(s.includes('humanatlas.i
 // lab expansion
 ok(s.includes('chapApps')&&s.includes('lessonApps')&&s.includes('motionApps'),'lab expanded entries');
 // languages 38
-ok(s.includes('38 لغة'),'38 languages');ok(s.includes('বাংলা'),'38th language present');
+ok(s.includes('عربي/إنجليزي فقط'),'ar/en only (Fariss decision)');
 // two-voice podcast
 ok(s.includes('بودكاست درس بصوتين'),'two-voice podcast');ok(s.includes('APEX-podcast-'),'transcript download');
 ok(s.includes('speechSynthesis.resume'),'podcast resume');
 // official-style exams
 ok(s.includes('apex.exam.history.v1'),'exam history');ok(s.includes('المحاكاة الكبرى'),'grand mock');
 ok(s.includes('لا امتحان رسمي منقول')||s.includes('ليست امتحانًا رسميًا منقولًا'),'honest exam label');
-ok(s.includes("'5.231'"),'version');
+ok(s.includes("'5.232'"),'version');
 console.log('astra-crush-v5231',n+'/'+n);

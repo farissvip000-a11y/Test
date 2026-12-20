@@ -681,3 +681,18 @@ button,a,.tile,.card{touch-action:manipulation}
 }
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 img{content-visibility:auto}
+
+/* ---------- visual P0/P1 general polish (ar/en UI only) ---------- */
+::selection{background:color-mix(in srgb,var(--ds-primary) 30%,transparent)}
+*{scrollbar-width:thin;scrollbar-color:var(--ds-border) transparent}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--ds-border);border-radius:99px}
+::-webkit-scrollbar-track{background:transparent}
+.chip[aria-pressed="true"],.an-chip[aria-pressed="true"]{box-shadow:0 4px 14px color-mix(in srgb,var(--ds-primary) 35%,transparent)}
+input[type=range]{accent-color:var(--ds-primary);cursor:pointer}
+@media(hover:hover){
+ .chip:hover{border-color:var(--ds-primary)}
+ .list-item:hover{border-color:var(--ds-primary)}
+}
+.tile:active,.list-item:active{transform:scale(.99)}
+@media(prefers-reduced-motion:reduce){.tile:active,.list-item:active{transform:none}}
