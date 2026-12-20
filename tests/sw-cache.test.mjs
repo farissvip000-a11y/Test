@@ -61,8 +61,8 @@ function loadSw({ failCritical = false, complete = true, keys = [] } = {}) {
   return { handlers, deleted, fire, stats: () => ({ skipWaitingCalls, claimCalls }) };
 }
 
-test('service worker cache name is apex-27-v5.191', () => {
-  assert.match(sw, /const CACHE = 'apex-27-v5.191'/);
+test('service worker cache name is apex-27-v5.192', () => {
+  assert.match(sw, /const CACHE = 'apex-27-v5.192'/);
 });
 
 test('every FILES/CRITICAL entry exists on disk', () => {

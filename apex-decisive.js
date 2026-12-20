@@ -1,7 +1,7 @@
-/* APEX 27 v5.191 */
+/* APEX 27 v5.192 */
 (function (global) {
   'use strict';
-  var VERSION = '5.191';
+  var VERSION = '5.192';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -28,7 +28,7 @@
     if (rng(loc.chapter)) return 'فصل ' + rng(loc.chapter); if (loc.chapter > 0 || /^(?:[ivxlcdm]+|[0-9]+[a-z])$/i.test(trim(loc.chapter))) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if (trim(loc.section)) return 'قسم ' + (rng(loc.section) || trim(loc.section)); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix);
     if (loc.session > 0) return 'جلسة ' + Math.round(loc.session); if (loc.lecture > 0) return 'محاضرة ' + Math.round(loc.lecture); if (loc.chart > 0) return 'مخطط ' + Math.round(loc.chart); if (loc.graph > 0) return 'رسم بياني ' + Math.round(loc.graph); if (loc.diagram > 0) return 'رسم توضيحي ' + Math.round(loc.diagram); if (loc.answer > 0) return 'إجابة ' + Math.round(loc.answer); if (loc.option > 0) return 'خيار ' + Math.round(loc.option); if (loc.note > 0) return 'ملاحظة ' + Math.round(loc.note); if (loc.book > 0) return 'كتاب ' + Math.round(loc.book); if (loc.author > 0) return 'مؤلف ' + Math.round(loc.author);
     if (loc.edition > 0) return 'طبعة ' + Math.round(loc.edition); if (loc.module > 0 || /^[a-z]$/i.test(trim(loc.module))) return 'وحدة تعليمية ' + trim(loc.module); if (loc.topic > 0) return 'موضوع ' + Math.round(loc.topic); if (loc.verse > 0) return 'آية ' + Math.round(loc.verse); if (loc.step > 0) return 'خطوة ' + Math.round(loc.step); if (loc.phase > 0) return 'طور ' + Math.round(loc.phase); if (loc.stage > 0) return 'مرحلة ' + Math.round(loc.stage); if (loc.level > 0) return 'مستوى ' + Math.round(loc.level); if (loc.grade > 0) return 'صف ' + Math.round(loc.grade); if (loc.term > 0 || loc.semester > 0) return 'فصل دراسي ' + Math.round(loc.term || loc.semester); if (loc.year > 0) return 'عام ' + Math.round(loc.year); if (loc.month > 0) return 'شهر ' + Math.round(loc.month); if (loc.hour > 0) return 'ساعة ' + Math.round(loc.hour); if (loc.image > 0) return 'صورة ' + Math.round(loc.image); if (loc.audio > 0) return 'مقطع صوتي ' + Math.round(loc.audio); if (loc.video > 0) return 'فيديو ' + Math.round(loc.video); if (loc.exercise > 0) return 'تمرين ' + Math.round(loc.exercise); if (loc.activity > 0) return 'نشاط ' + Math.round(loc.activity); if (loc.case > 0) return 'حالة ' + Math.round(loc.case); if (loc.example > 0) return 'مثال ' + Math.round(loc.example); if (loc.definition > 0) return 'تعريف ' + Math.round(loc.definition); if (loc.row > 0) return 'صف ' + Math.round(loc.row); if (loc.column > 0) return 'عمود ' + Math.round(loc.column); if (loc.word > 0) return 'كلمة ' + Math.round(loc.word); if (loc.file > 0 || trim(loc.file)) return 'ملف ' + trim(loc.file); if (loc.document > 0 || trim(loc.document)) return 'مستند ' + trim(loc.document); if (loc.version > 0 || trim(loc.version)) return 'إصدار ' + trim(loc.version); if (loc.citation > 0) return 'استشهاد ' + Math.round(loc.citation); if (loc.source > 0) return 'مصدر ' + Math.round(loc.source); if (loc.attachment > 0) return 'مرفق ' + Math.round(loc.attachment); if (loc.supplement > 0 || trim(loc.supplement)) return 'ملحق ' + trim(loc.supplement); if (loc.heading > 0 || trim(loc.heading)) return 'عنوان ' + trim(loc.heading); if (loc.sheet > 0 || trim(loc.sheet)) return 'ورقة ' + trim(loc.sheet); if (loc.cell > 0 || trim(loc.cell)) return 'خلية ' + trim(loc.cell); if (loc.tab > 0 || trim(loc.tab)) return 'تبويب ' + trim(loc.tab); if (loc.bookmark > 0) return 'إشارة مرجعية ' + Math.round(loc.bookmark); if (loc.highlight > 0) return 'تمييز ' + Math.round(loc.highlight); if (loc.comment > 0) return 'تعليق ' + Math.round(loc.comment); if (loc.bibliography > 0) return 'قائمة مراجع ' + Math.round(loc.bibliography); if (loc.block > 0) return 'كتلة ' + Math.round(loc.block); if (loc.item > 0) return 'عنصر ' + Math.round(loc.item); if (loc.entry > 0) return 'مدخل ' + Math.round(loc.entry); if (loc.record > 0) return 'سجل ' + Math.round(loc.record); if (loc.field > 0 || trim(loc.field)) return 'حقل ' + trim(loc.field); if (loc.panel > 0) return 'لوحة ' + Math.round(loc.panel); if (loc.box > 0) return 'مربع ' + Math.round(loc.box); if (loc.list > 0) return 'قائمة ' + Math.round(loc.list); if (loc.point > 0) return 'نقطة ' + Math.round(loc.point); if (loc.bullet > 0) return 'نقطة تعداد ' + Math.round(loc.bullet); if (loc.caption > 0 || trim(loc.caption)) return 'تعليق توضيحي ' + trim(loc.caption); if (loc.tag > 0 || trim(loc.tag)) return 'وسم ' + trim(loc.tag); if (loc.category > 0 || trim(loc.category)) return 'تصنيف ' + trim(loc.category); if (loc.group > 0 || trim(loc.group)) return 'مجموعة ' + trim(loc.group); if (loc.set > 0) return 'مجموعة ' + Math.round(loc.set); if (loc.series > 0) return 'سلسلة ' + Math.round(loc.series);
-    var extra188 = 'photo:صورة,endnote:حاشية أخيرة,folder:مجلد,card:بطاقة,choice:اختيار,subject:مادة,course:مقرر,exam:امتحان,quiz:اختبار,patient:مريض,visit:زيارة,date:تاريخ,rotation:دورة سريرية,ward:عنبر,bed:سرير,room:غرفة,floor:طابق,building:مبنى,hospital:مستشفى,clinic:عيادة,lab:مختبر,result:نتيجة,value:قيمة,reading:قراءة,measurement:قياس,dose:جرعة,drug:دواء,organ:عضو,system:جهاز,region:منطقة,side:جهة,surface:سطح,border:حد,nerve:عصب,artery:شريان,vein:وريد,muscle:عضلة,bone:عظم,joint:مفصل,ligament:رباط,tendon:وتر,gland:غدة,duct:قناة,lobe:فص,segment:قطاع,layer:طبقة,membrane:غشاء,cavity:تجويف,opening:فتحة,canal:قناة,tract:مسلك,pathway:مسار,center:مركز,nucleus:نواة,cortex:قشرة,medulla:لب,ganglion:عقدة,plexus:ضفيرة,fascia:لفافة,septum:حاجز,valve:صمام,chamber:حجرة,atrium:أذين,ventricle:بطين,bronchus:قصبة,alveolus:حويصلة,nephron:نفرون,glomerulus:كبيبة,tubule:أنبوب,villus:زغابة,crypt:خبية,follicle:جريب,islet:جزيرة,acinus:عنبة,lobule:فصيص,sinus:جيب,fossa:حفرة,foramen:ثقبة,meatus:صماخ,hiatus:فرجة,sulcus:تلم,gyrus:تلفيف,fig:شكل,picture:صورة,illustration:رسم توضيحي,journal:مجلة,article:مقال,paper:ورقة بحثية,study:دراسة,trial:تجربة سريرية,guideline:دليل إرشادي,protocol:بروتوكول,age:العمر,weight:الوزن,height:الطول,bmi:مؤشر كتلة الجسم,temperature:الحرارة,pulse:النبض,pressure:الضغط,rate:المعدل,score:النتيجة,attempt:المحاولة,explanation:الشرح,tissue:نسيج,protein:بروتين,gene:جين,enzyme:إنزيم,hormone:هرمون,receptor:مستقبل,channel:قناة أيونية,pump:مضخة,vessel:وعاء,capillary:شعيرة,lymph:لمف,node:عقدة لمفية,spleen:طحال,liver:كبد,kidney:كلية,heart:قلب,lung:رئة,brain:دماغ,skin:جلد,eye:عين,ear:أذن,tooth:سن,rib:ضلع,vertebra:فقرة,skull:جمجمة,pelvis:حوض,femur:عظم الفخذ,tibia:ظنبوب,humerus:عضد,radius:كعبرة,ulna:زند,carpal:رسغي,tarsal:رصغي,phalanx:سلامية,metacarpal:مشط اليد,metatarsal:مشط القدم,clavicle:ترقوة,scapula:لوح الكتف,sternum:قص,sacrum:عجز,coccyx:عصعص,patella:رضفة,fibula:شظية,mandible:فك سفلي,maxilla:فك علوي,zygomatic:وجني,temporal:صدغي,parietal:جداري,frontal:جبهي,occipital:قذالي,sphenoid:وتدي,ethmoid:غربالي,lacrimal:دمعي,nasal:أنفي,vomer:ميكعة,palatine:حنكي,turbinate:محارة,hyoid:لامي,malleus:مطرقة,incus:سندان,stapes:ركاب,sentence:جملة,chunk:مقطع,deck:مجموعة بطاقات,cartilage:غضروف,dermatome:قطاع جلدي,myotome:قطاع عضلي,suture:درز,fontanelle:يافوخ,meniscus:هلالة,labrum:شفة مفصلية,capsule:محفظة,bursa:جراب,aponeurosis:صفاق عضلي,retinaculum:قيد,perineum:عجان,diaphragm:حجاب حاجز,pleura:جنبة,pericardium:تامور,peritoneum:صفاق,omentum:ثرب,mesentery:مساريق,epicondyle:لقيمة,malleolus:كعب,olecranon:زج,acromion:أخرم,coracoid:غرابي,glenoid:حقاني,acetabulum:حق,trochlea:بكرة,capitulum:رؤيس,condyle:لقمة,tuberosity:أحدوبة,tubercle:حديبة,crest:عرف,spine:شوكة,process:ناتئ,apex:قمة,base:قاعدة,fundus:قاع,neck:عنق,body:جسم,head:رأس,tail:ذيل,root:جذر,trunk:جذع,branch:فرع,ramus:فرع,fasciculus:حزمة,lemniscus:فتيل,peduncle:سويقة,colliculus:أكيمة,thalamus:مهاد,hypothalamus:وطاء,cerebellum:مخيخ,pons:جسر,midbrain:دماغ أوسط,insula:جزيرة,cingulate:حزامي,hippocampus:حصين,amygdala:لوزة,striatum:مخطط,pallidum:شاحبة,putamen:بطامة,caudate:مذنبة,claustrum:عائق,trochanter:مدور,formula:صيغة,title:عنوان,legend:مفتاح الشكل,axis:محور,epiphysis:مشاشة,diaphysis:جسم العظم,metaphysis:كردوس,periosteum:سمحاق,endosteum:بطانة العظم,marrow:نخاع,synovium:غشاء زليلي,disc:قرص,systole:انقباض,diastole:انبساط,breath:نفس,heartbeat:نبضة قلب,cycle:دورة,subtopic:موضوع فرعي,concept:مفهوم,rule:قاعدة,law:قانون,principle:مبدأ,theory:نظرية,hypothesis:فرضية,conclusion:خاتمة,discussion:مناقشة,method:طريقة,abstract:ملخص,introduction:مقدمة,summary:ملخص,review:مراجعة,scenario:سيناريو,vignette:حالة سريرية,stem:نص السؤال'.split(','); // v5.190 sentence/cartilage/condyle/thalamus empty
+    var extra188 = 'photo:صورة,endnote:حاشية أخيرة,folder:مجلد,card:بطاقة,choice:اختيار,subject:مادة,course:مقرر,exam:امتحان,quiz:اختبار,patient:مريض,visit:زيارة,date:تاريخ,rotation:دورة سريرية,ward:عنبر,bed:سرير,room:غرفة,floor:طابق,building:مبنى,hospital:مستشفى,clinic:عيادة,lab:مختبر,result:نتيجة,value:قيمة,reading:قراءة,measurement:قياس,dose:جرعة,drug:دواء,organ:عضو,system:جهاز,region:منطقة,side:جهة,surface:سطح,border:حد,nerve:عصب,artery:شريان,vein:وريد,muscle:عضلة,bone:عظم,joint:مفصل,ligament:رباط,tendon:وتر,gland:غدة,duct:قناة,lobe:فص,segment:قطاع,layer:طبقة,membrane:غشاء,cavity:تجويف,opening:فتحة,canal:قناة,tract:مسلك,pathway:مسار,center:مركز,nucleus:نواة,cortex:قشرة,medulla:لب,ganglion:عقدة,plexus:ضفيرة,fascia:لفافة,septum:حاجز,valve:صمام,chamber:حجرة,atrium:أذين,ventricle:بطين,bronchus:قصبة,alveolus:حويصلة,nephron:نفرون,glomerulus:كبيبة,tubule:أنبوب,villus:زغابة,crypt:خبية,follicle:جريب,islet:جزيرة,acinus:عنبة,lobule:فصيص,sinus:جيب,fossa:حفرة,foramen:ثقبة,meatus:صماخ,hiatus:فرجة,sulcus:تلم,gyrus:تلفيف,fig:شكل,picture:صورة,illustration:رسم توضيحي,journal:مجلة,article:مقال,paper:ورقة بحثية,study:دراسة,trial:تجربة سريرية,guideline:دليل إرشادي,protocol:بروتوكول,age:العمر,weight:الوزن,height:الطول,bmi:مؤشر كتلة الجسم,temperature:الحرارة,pulse:النبض,pressure:الضغط,rate:المعدل,score:النتيجة,attempt:المحاولة,explanation:الشرح,tissue:نسيج,protein:بروتين,gene:جين,enzyme:إنزيم,hormone:هرمون,receptor:مستقبل,channel:قناة أيونية,pump:مضخة,vessel:وعاء,capillary:شعيرة,lymph:لمف,node:عقدة لمفية,spleen:طحال,liver:كبد,kidney:كلية,heart:قلب,lung:رئة,brain:دماغ,skin:جلد,eye:عين,ear:أذن,tooth:سن,rib:ضلع,vertebra:فقرة,skull:جمجمة,pelvis:حوض,femur:عظم الفخذ,tibia:ظنبوب,humerus:عضد,radius:كعبرة,ulna:زند,carpal:رسغي,tarsal:رصغي,phalanx:سلامية,metacarpal:مشط اليد,metatarsal:مشط القدم,clavicle:ترقوة,scapula:لوح الكتف,sternum:قص,sacrum:عجز,coccyx:عصعص,patella:رضفة,fibula:شظية,mandible:فك سفلي,maxilla:فك علوي,zygomatic:وجني,temporal:صدغي,parietal:جداري,frontal:جبهي,occipital:قذالي,sphenoid:وتدي,ethmoid:غربالي,lacrimal:دمعي,nasal:أنفي,vomer:ميكعة,palatine:حنكي,turbinate:محارة,hyoid:لامي,malleus:مطرقة,incus:سندان,stapes:ركاب,sentence:جملة,chunk:مقطع,deck:مجموعة بطاقات,cartilage:غضروف,dermatome:قطاع جلدي,myotome:قطاع عضلي,suture:درز,fontanelle:يافوخ,meniscus:هلالة,labrum:شفة مفصلية,capsule:محفظة,bursa:جراب,aponeurosis:صفاق عضلي,retinaculum:قيد,perineum:عجان,diaphragm:حجاب حاجز,pleura:جنبة,pericardium:تامور,peritoneum:صفاق,omentum:ثرب,mesentery:مساريق,epicondyle:لقيمة,malleolus:كعب,olecranon:زج,acromion:أخرم,coracoid:غرابي,glenoid:حقاني,acetabulum:حق,trochlea:بكرة,capitulum:رؤيس,condyle:لقمة,tuberosity:أحدوبة,tubercle:حديبة,crest:عرف,spine:شوكة,process:ناتئ,apex:قمة,base:قاعدة,fundus:قاع,neck:عنق,body:جسم,head:رأس,tail:ذيل,root:جذر,trunk:جذع,branch:فرع,ramus:فرع,fasciculus:حزمة,lemniscus:فتيل,peduncle:سويقة,colliculus:أكيمة,thalamus:مهاد,hypothalamus:وطاء,cerebellum:مخيخ,pons:جسر,midbrain:دماغ أوسط,insula:جزيرة,cingulate:حزامي,hippocampus:حصين,amygdala:لوزة,striatum:مخطط,pallidum:شاحبة,putamen:بطامة,caudate:مذنبة,claustrum:عائق,trochanter:مدور,formula:صيغة,title:عنوان,legend:مفتاح الشكل,axis:محور,epiphysis:مشاشة,diaphysis:جسم العظم,metaphysis:كردوس,periosteum:سمحاق,endosteum:بطانة العظم,marrow:نخاع,synovium:غشاء زليلي,disc:قرص,systole:انقباض,diastole:انبساط,breath:نفس,heartbeat:نبضة قلب,cycle:دورة,subtopic:موضوع فرعي,concept:مفهوم,rule:قاعدة,law:قانون,principle:مبدأ,theory:نظرية,hypothesis:فرضية,conclusion:خاتمة,discussion:مناقشة,method:طريقة,abstract:ملخص,introduction:مقدمة,summary:ملخص,review:مراجعة,scenario:سيناريو,vignette:حالة سريرية,stem:نص السؤال,subheading:عنوان فرعي,map:خريطة,vital:علامة حيوية,finding:موجودة,symptom:عرض,sign:علامة,diagnosis:تشخيص,treatment:علاج,mechanism:آلية,type:نوع,class:صنف'.split(','); // v5.192 subheading/map/symptom empty
     for (var ei = 0; ei < extra188.length; ei++) { var kv = extra188[ei].split(':'); if (trim(loc[kv[0]]) && trim(loc[kv[0]]) !== '0') return kv[1] + ' ' + trim(loc[kv[0]]); }
     if (loc.second != null && loc.second !== '' && isFinite(Number(loc.second)) && Number(loc.second) >= 0) return 'عند ' + formatTimestamp(Number(loc.second));
     if (loc.minute != null && loc.minute !== '' && isFinite(Number(loc.minute)) && Number(loc.minute) >= 0) return 'عند ' + formatTimestamp(Number(loc.minute) * 60);
@@ -57,7 +57,6 @@
       label: label, docId: docId, page: page };
   }
   function plain(html) { return trim(str(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')); }
-
   function buildTodaySession(input) {
     input = isObj(input) ? input : {};
     var minutes = [15, 30, 60].indexOf(Number(input.minutes)) >= 0 ? Number(input.minutes) : 30;
@@ -113,7 +112,6 @@
     next.updatedAt = Date.now();
     next.sessionId = session && session.id; return next;
   }
-
   function examWeakness(attempts, questions, opts) {
     opts = isObj(opts) ? opts : {};
     var qById = Object.create(null); arr(questions).filter(isObj).forEach(function (q) { qById[q.id] = q; });
@@ -152,10 +150,9 @@
     return buildTodaySession({ minutes: opts.minutes, now: opts.now, cards: data.cards,
       examWeak: weak.items, weakTopics: opts.weakTopics || [], progress: state.todayProgress });
   }
-
   var ERROR_CAUSES = ['knowledge', 'understanding', 'rush', 'interpretation'];
   var ERROR_CAUSE_AR = { knowledge: 'معرفة', understanding: 'فهم', rush: 'تسرع', interpretation: 'تفسير' };
-  var LEGACY_CAUSES = {}; var LC191 = {knowledge:'knowledge-gap,نسيان,forget,تخمين,نسيت,ما عرفت,ما قريت,ما قريت الدرس,معلومة ناقصة,قلة مذاكرة,ما ذاكرت,not studied,forgot,did not study,never learned,ما درستها',understanding:'reasoning,سوء فهم,عدم فهم,concept,خلطت,خلطت بين,ما فهمت,حفظ بدون فهم,تشابه,أسماء متشابهة,mixed up,فهمت غلط,confused,misunderstood,confused terms,خلطت بين المصطلحات,similar options,خيارات متشابهة,خلط بين المفاهيم,conceptual error,misunderstood concept,confused two concepts,misconception,concept gap,weak basics,مفهوم خاطئ,ضعف أساسيات,التبس علي,تشابهت الخيارات,tricky option,confused two,swapped,reversed,عكست,قلبت,swapped sides,left right,يمين يسار,conceptual,مفهوم,confusion,خلط,similar,tricky',rush:'time,recall-slip,إهمال,اهمال,استعجال,تسرع,careless,silly,ضيق وقت,نفاد الوقت,غلط حساب,حساب,بسرعة,جاوبت بسرعة,استعجلت,ترددت,غيرت إجابتي,تشتت,ما ركزت,حساب غلط,خطأ حسابي,تحويل وحدات,ضغط الوقت,توتر,قلق,قراءة سريعة,سرعة,عجلة,عدم تركيز,time pressure,ran out of time,خلص الوقت,انتهى الوقت,slip,زلة,misclick,ضغطت غلط,tired,تعبان,distracted,calculation,arithmetic error,panic,هلعت,anxious,توترت,overthinking,overthought,فكرت زيادة,second guessed,second-guessed myself,changed my answer,careless mistake,silly mistake,calculation error,time management,سهو,نفد الوقت,read too fast,rushed,in a hurry,silly error,careless error,math error,calculation mistake,تسرعت,قرأت بسرعة,unit error,decimal error,miscalculation,conversion error,حساب خاطئ,spelling error,spelling,typo,grammar error,punctuation,sign error,negative sign,transposed digits,copied wrong,transcription error,نسخ خاطئ,إشارة سالبة,خطأ إملائي,خطأ نحوي,anxiety,fatigue,sleepy,إرهاق,تعب,نعاس,جوع,صداع,عدم انتباه,blanked,brain freeze,تجمدت,لم يكف الوقت,lost focus,فقدت التركيز,changed answer,وحدات,decimal,فاصلة,إشارة,بدون تركيز,arithmetic,جمع,ضرب,قسمة,unit conversion,اخترت بالغلط,clicked wrong,stress,وقت,نوم,ملل,boredom,distraction,شرود,تفكير زائد,تغيير الإجابة,ذعر,خوف,عطش,ضوضاء,إزعاج,مقاطعة,هاتف,noise,interruption,phone,notification,hunger,thirst,headache,illness,sick,مرض,ألم,حمى,دوار,غثيان,إجهاد,skipped,تخطيت,تركت السؤال,إشعارات,انقطاع الكهرباء,power cut,internet,الإنترنت,زحمة,ازدحام,crowd,heat,حر,برد,cold',interpretation:'misread,source-unclear,قراءة خاطئة,سوء قراءة,misreading,قرأت غلط,قرات غلط,مشكلة ترجمة,ترجمة,ما فهمت السؤال,did not read,ما شفت السؤال,translation,language,لغة,مشكلة لغة,misread the question,قرأت السؤال خطأ,language barrier,language issue,حاجز اللغة,trick question,سؤال خادع,negation,نفي في السؤال,except question,سؤال الاستثناء,لم أقرأ الخيارات,did not read options,language difficulty,صعوبة اللغة,misread stem,misread options,did not read stem,english difficulty,صعوبة الإنجليزية,distractor,tricky wording,negation missed,except missed,did not read question,ambiguous,غامض,صياغة غامضة,poorly worded,خطأ في السؤال,wrong key,مفتاح خاطئ,misinterpreted,قرأت خطأ,قرأت السؤال غلط,فهمت السؤال غلط,wording,صياغة,english,خداع,فخ,trap,except,استثناء,نفي'}; for (var lk in LC191) LC191[lk].split(',').forEach(function (x) { LEGACY_CAUSES[x] = lk; }); // v5.191 عطش/ضوضاء/noise/skipped (grouped map: boot bytes)
+  var LEGACY_CAUSES = {}; var LC191 = {knowledge:'knowledge-gap,نسيان,forget,تخمين,نسيت,ما عرفت,ما قريت,ما قريت الدرس,معلومة ناقصة,قلة مذاكرة,ما ذاكرت,not studied,forgot,did not study,never learned,ما درستها',understanding:'reasoning,سوء فهم,عدم فهم,concept,خلطت,خلطت بين,ما فهمت,حفظ بدون فهم,تشابه,أسماء متشابهة,mixed up,فهمت غلط,confused,misunderstood,confused terms,خلطت بين المصطلحات,similar options,خيارات متشابهة,خلط بين المفاهيم,conceptual error,misunderstood concept,confused two concepts,misconception,concept gap,weak basics,مفهوم خاطئ,ضعف أساسيات,التبس علي,تشابهت الخيارات,tricky option,confused two,swapped,reversed,عكست,قلبت,swapped sides,left right,يمين يسار,conceptual,مفهوم,confusion,خلط,similar,tricky,فهم خاطئ',rush:'time,recall-slip,إهمال,اهمال,استعجال,تسرع,careless,silly,ضيق وقت,نفاد الوقت,غلط حساب,حساب,بسرعة,جاوبت بسرعة,استعجلت,ترددت,غيرت إجابتي,تشتت,ما ركزت,حساب غلط,خطأ حسابي,تحويل وحدات,ضغط الوقت,توتر,قلق,قراءة سريعة,سرعة,عجلة,عدم تركيز,time pressure,ran out of time,خلص الوقت,انتهى الوقت,slip,زلة,misclick,ضغطت غلط,tired,تعبان,distracted,calculation,arithmetic error,panic,هلعت,anxious,توترت,overthinking,overthought,فكرت زيادة,second guessed,second-guessed myself,changed my answer,careless mistake,silly mistake,calculation error,time management,سهو,نفد الوقت,read too fast,rushed,in a hurry,silly error,careless error,math error,calculation mistake,تسرعت,قرأت بسرعة,unit error,decimal error,miscalculation,conversion error,حساب خاطئ,spelling error,spelling,typo,grammar error,punctuation,sign error,negative sign,transposed digits,copied wrong,transcription error,نسخ خاطئ,إشارة سالبة,خطأ إملائي,خطأ نحوي,anxiety,fatigue,sleepy,إرهاق,تعب,نعاس,جوع,صداع,عدم انتباه,blanked,brain freeze,تجمدت,لم يكف الوقت,lost focus,فقدت التركيز,changed answer,وحدات,decimal,فاصلة,إشارة,بدون تركيز,arithmetic,جمع,ضرب,قسمة,unit conversion,اخترت بالغلط,clicked wrong,stress,وقت,نوم,ملل,boredom,distraction,شرود,تفكير زائد,تغيير الإجابة,ذعر,خوف,عطش,ضوضاء,إزعاج,مقاطعة,هاتف,noise,interruption,phone,notification,hunger,thirst,headache,illness,sick,مرض,ألم,حمى,دوار,غثيان,إجهاد,skipped,تخطيت,تركت السؤال,إشعارات,انقطاع الكهرباء,power cut,internet,الإنترنت,زحمة,ازدحام,crowd,heat,حر,برد,cold,كسول,كسل,نعسان,جعان,عطشان,مرهق,مصدع,دوخة,قلقان,مشتت,سرحان,بطيء,إشارة خاطئة,وحدة خاطئة,lazy,bored,hungry,thirsty,exhausted,dizzy,stressed,nervous,daydreaming,slow,too slow',interpretation:'misread,source-unclear,قراءة خاطئة,سوء قراءة,misreading,قرأت غلط,قرات غلط,مشكلة ترجمة,ترجمة,ما فهمت السؤال,did not read,ما شفت السؤال,translation,language,لغة,مشكلة لغة,misread the question,قرأت السؤال خطأ,language barrier,language issue,حاجز اللغة,trick question,سؤال خادع,negation,نفي في السؤال,except question,سؤال الاستثناء,لم أقرأ الخيارات,did not read options,language difficulty,صعوبة اللغة,misread stem,misread options,did not read stem,english difficulty,صعوبة الإنجليزية,distractor,tricky wording,negation missed,except missed,did not read question,ambiguous,غامض,صياغة غامضة,poorly worded,خطأ في السؤال,wrong key,مفتاح خاطئ,misinterpreted,قرأت خطأ,قرأت السؤال غلط,فهمت السؤال غلط,wording,صياغة,english,خداع,فخ,trap,except,استثناء,نفي,ترجمة خاطئة'}; for (var lk in LC191) LC191[lk].split(',').forEach(function (x) { LEGACY_CAUSES[x] = lk; }); // v5.192 كسول/نعسان/lazy
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -168,9 +165,8 @@
     input = isObj(input) ? input : {};
     var g = trim(input.confidenceGrade || input.grade || (typeof input.confidence === 'string' ? input.confidence : ''));
     var g2 = g.replace(/\s*(جدًا|جدا|خالص)$/, '');
-    var ga = {}; var GC191 = {high:'عالي,متأكد,متاكد,أكيد,اكيد,واثق,عالية,ثقة عالية,high,sure,certain,confident,very sure,high confidence,متأكد تماما,متأكد تمامًا,definitely,full confidence,ثقة كاملة,very confident,absolutely sure,واثق تماما,واثق تمامًا,completely sure,100% sure,quite confident,extremely confident,totally sure,absolutely confident,100 percent sure,extremely sure,totally confident,completely confident,absolutely certain,100% confident,really confident,quite certain,super confident,highly confident,strongly confident,very certain,almost certain,nearly certain,واثق للغاية,totally certain,utterly confident,dead certain,100 percent certain,متأكد مئة بالمئة,واثق مئة بالمئة,ثقة تامة,يقين تام,completely certain,fully confident,positive,يقين,متيقن,certainty,بالتأكيد,super sure,really sure,ثقة كبيرة,ثقة قوية',low:'منخفض,شاكك,شك,تخمين,متردد,مش متأكد,مو متأكد,مش واثق,غير متأكد,منخفضة,ثقة منخفضة,low,unsure,uncertain,hesitant,doubtful,not sure,low confidence,ما متأكد,not confident,no confidence,بدون ثقة,خمنت,خمّنت,guessing,pure guess,unlikely,not at all confident,zero confidence,صفر ثقة,no idea,لا أعرف,لا اعرف,غير واثق,not confident at all,very unsure,شك كبير,very uncertain,no confidence at all,zero percent,لا أعرف إطلاقا,لا اعرف اطلاقا,no clue,لا أدري,لا ادري,very doubtful,not very confident,a bit unsure,somewhat unsure,غير واثق إطلاقا,غير واثق إطلاقًا,clueless,not sure at all,rather unsure,totally unsure,completely lost,مش عارف خالص,مش عارف,ما عارف,غير واثق أبدا,wild guess,slightly unsure,not very sure,متشكك,doubt,guess,random,عشوائي,ما بعرف,خايف,قلق,بالحظ,حظ,عشوائيا,ما عندي فكرة,لا فكرة,no idea at all,extremely unsure,quite unsure,a little unsure,ثقة قليلة,ثقة ضعيفة,ما واثق',mid:'متوسط,نص نص,متوسطة,medium,almost sure,شبه متأكد,ثقة متوسطة,maybe,ربما,أظن,اظن,probably,likely,quite sure,fairly confident,somewhat sure,نص ونص,fairly sure,kind of sure,pretty confident,fifty fifty'}; for (var gk in GC191) GC191[gk].split(',').forEach(function (x) { ga[x] = gk; }); ga = ga[g2]; // v5.191 خايف/بالحظ/super sure (grouped map: boot bytes)
+    var ga = {}; var GC191 = {high:'عالي,متأكد,متاكد,أكيد,اكيد,واثق,عالية,ثقة عالية,high,sure,certain,confident,very sure,high confidence,متأكد تماما,متأكد تمامًا,definitely,full confidence,ثقة كاملة,very confident,absolutely sure,واثق تماما,واثق تمامًا,completely sure,100% sure,quite confident,extremely confident,totally sure,absolutely confident,100 percent sure,extremely sure,totally confident,completely confident,absolutely certain,100% confident,really confident,quite certain,super confident,highly confident,strongly confident,very certain,almost certain,nearly certain,واثق للغاية,totally certain,utterly confident,dead certain,100 percent certain,متأكد مئة بالمئة,واثق مئة بالمئة,ثقة تامة,يقين تام,completely certain,fully confident,positive,يقين,متيقن,certainty,بالتأكيد,super sure,really sure,ثقة كبيرة,ثقة قوية,متأكد مرة,يقين كامل,متيقن تماما',low:'منخفض,شاكك,شك,تخمين,متردد,مش متأكد,مو متأكد,مش واثق,غير متأكد,منخفضة,ثقة منخفضة,low,unsure,uncertain,hesitant,doubtful,not sure,low confidence,ما متأكد,not confident,no confidence,بدون ثقة,خمنت,خمّنت,guessing,pure guess,unlikely,not at all confident,zero confidence,صفر ثقة,no idea,لا أعرف,لا اعرف,غير واثق,not confident at all,very unsure,شك كبير,very uncertain,no confidence at all,zero percent,لا أعرف إطلاقا,لا اعرف اطلاقا,no clue,لا أدري,لا ادري,very doubtful,not very confident,a bit unsure,somewhat unsure,غير واثق إطلاقا,غير واثق إطلاقًا,clueless,not sure at all,rather unsure,totally unsure,completely lost,مش عارف خالص,مش عارف,ما عارف,غير واثق أبدا,wild guess,slightly unsure,not very sure,متشكك,doubt,guess,random,عشوائي,ما بعرف,خايف,قلق,بالحظ,حظ,عشوائيا,ما عندي فكرة,لا فكرة,no idea at all,extremely unsure,quite unsure,a little unsure,ثقة قليلة,ثقة ضعيفة,ما واثق,غير متأكد أبدا,ما عندي أي فكرة,تخمين كامل,بالصدفة,zero idea,total guess,pure luck,not really sure,barely sure',mid:'متوسط,نص نص,متوسطة,medium,almost sure,شبه متأكد,ثقة متوسطة,maybe,ربما,أظن,اظن,probably,likely,quite sure,fairly confident,somewhat sure,نص ونص,fairly sure,kind of sure,pretty confident,fifty fifty,coin flip,غالبا,على الأرجح'}; for (var gk in GC191) GC191[gk].split(',').forEach(function (x) { ga[x] = gk; }); ga = ga[g2]; // v5.192 يقين كامل/بالصدفة/coin flip
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
-
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
       return { value: CONFIDENCE_GRADES[k].value, grade: k };
     var cv = input.confidence;
@@ -292,7 +288,6 @@
       verdict: evidenced < 10 ? 'أدلة غير كافية للمعايرة' : 'معايرة تقديرية من محاولاتك المحلية فقط' };
   }
   function undoError(errors, id) { return arr(errors).filter(function (e) { return e.id !== id; }); }
-
   var SYSTEM_TAGS = [
     ['cardiovascular', /قلب|اوعيه|شريان|شرايين|وريد|اورده|cardio|heart|arter|vein/i],
     ['respiratory', /ريه|ريتين|ريات|تنفس|قصبه|lung|respir|bronch/i],
@@ -367,7 +362,6 @@
       gaps: concepts.filter(function (c) { return !c.sourceIds.length || !c.cardIds.length || !c.questionIds.length; })
         .map(function (c) { return { id: c.id, name: c.name, missing: [!c.sourceIds.length && 'source', !c.cardIds.length && 'cards', !c.questionIds.length && 'questions'].filter(Boolean) }; }) };
   }
-
   function citedChunks(chunks) {
     return arr(chunks).filter(function (c) { return isObj(c) && trim(c.text) && isObj(c.citation); }).slice(0, 40);
   }
@@ -435,7 +429,6 @@
       conclusionLimit: nums.length < 3 ? 'لا استنتاج من أقل من 3 قيم' : 'وصف اتجاه فقط؛ لا سببية دون تصميم دراسة مناسب',
       overclaim: overclaim, citation: citationOf(input), medicalApproved: false };
   }
-
   function spotterPlan(catalog, state) {
     var items = arr(catalog).filter(isObj).map(function (x) {
       var s = isObj(state) && Object.prototype.hasOwnProperty.call(state, x.id) && isObj(state[x.id]) ? state[x.id] : {};
@@ -460,7 +453,6 @@
     Object.defineProperty(next, id, { value: cur, enumerable: true, writable: true, configurable: true });
     return next;
   }
-
   var ANATOMY_SYSTEMS = { skeleton: ['الهيكل العظمي', 'skeletal'], muscles: ['العضلي', 'muscular'],
     cardio: ['القلبي الوعائي', 'cardiovascular'], nervous: ['العصبي', 'nervous'],
     digestive: ['الهضمي', 'digestive'], respiratory: ['التنفسي', 'respiratory'],
@@ -491,7 +483,6 @@
       attribution: 'BodyParts3D © DBCLS · CC BY 4.0', fma: trim(part.fma), review: trim(part.review),
       reveal: 'after-tap-only', medicalApproved: false };
   }
-
   function caseTrainer(input) {
     input = isObj(input) ? input : {};
     var chunks = citedChunks(input.chunks);
@@ -561,7 +552,6 @@
           Object.defineProperty(a, r.topic, { value: { total: 0, correct: 0 }, enumerable: true, writable: true, configurable: true });
         a[r.topic].total++; if (r.correct) a[r.topic].correct++; return a; }, {}) };
   }
-
   var DAY_MS = 86400000;
   function activeCards(cards, now) {
     return arr(cards).filter(function (c) {
@@ -689,7 +679,6 @@
       return u && isFinite(from) && from > 0 ? Object.assign({}, c, { due: from }) : c;
     });
   }
-
   function normalizeRect(r) {
     r = isObj(r) ? r : {};
     var num = function (v) {
@@ -801,7 +790,6 @@
         reviewState: 'unreviewed', medicalApproved: false };
     }) };
   }
-
   function cardStemAnswer(c) {
     var f = isObj(c.fields) ? c.fields : {};
     if (c.type === 'cloze') {
@@ -892,7 +880,6 @@
       wrong: rows.filter(function (r) { return r.answered && !r.correct; }),
       done: rows.length > 0 && rows.every(function (r) { return r.answered; }) };
   }
-
   function presenterSession(input) {
     input = isObj(input) ? input : {};
     var raw = Array.isArray(input.slides) ? input.slides
@@ -970,7 +957,6 @@
     return { segments: out, problems: problems, valid: problems.length === 0,
       text: out.map(function (s) { return '[' + formatTimestamp(s.startSec) + '] ' + s.text; }).join('\n') };
   }
-
   function trustAudit(input) {
     input = isObj(input) ? input : {};
     var records = arr(input.records).filter(isObj);
@@ -992,7 +978,6 @@
       cleanImportChecklist: ['معاينة قبل التطبيق', 'استبعاد المفاتيح', 'فحص الإحالات والثنائيات المفقودة', 'تطبيق ذري وتراجع'],
       medicalApprovedByDefault: false };
   }
-
   function idb() {
     return new Promise(function (resolve, reject) {
       if (!global.indexedDB) return reject(new Error('IndexedDB unavailable'));
@@ -1036,7 +1021,6 @@
       }); })).then(function (pairs) { var out = {}; pairs.forEach(function (p) { out[p[0]] = p[1]; }); return out; });
     }).catch(function () { return {}; });
   }
-
   function putRecord(store, rec) {
     return idb().then(function (db) { return new Promise(function (resolve) {
       try {
@@ -1046,7 +1030,6 @@
       } catch (e) { resolve(false); }
     }); }).catch(function () { return false; });
   }
-
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function btn(label, fn, cls) { var b = el('button', 'btn sm ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
   function citeNode(citation) {
@@ -1700,7 +1683,6 @@
       score: Math.round((ready / items.length) * 100),
       online: input.online === true, allReady: missing.length === 0 && ready === items.length };
   }
-
   function mount(kind, host, ctx) {
     if (!host || !document) return Promise.resolve(false);
     host.textContent = '';
@@ -1720,7 +1702,6 @@
       return false;
     });
   }
-
   var api = { VERSION: VERSION, ERROR_CAUSES: ERROR_CAUSES, ERROR_CAUSE_AR: ERROR_CAUSE_AR,
     CONFIDENCE_GRADES: CONFIDENCE_GRADES, normalizeCause: normalizeCause, normalizeConfidence: normalizeConfidence,
     buildTodaySession: buildTodaySession, examWeakness: examWeakness, todaySessionPlan: todaySessionPlan,

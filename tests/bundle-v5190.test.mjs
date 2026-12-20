@@ -1,4 +1,4 @@
-// v5.191 bundle: itemise/marginalise/colours British, ثلاثة أخماس/
+// v5.192 bundle: itemise/marginalise/colours British, ثلاثة أخماس/
 // واحد وثلث/أحد عشر ونصف/سالب مائة/مائة ألف Arabic numbers,
 // كلمة دخول/عبارة سرية/رقم الآيبان/pass-phrase secrets (quality+
 // transport) + innocent secret-is-rotated, dateOfBirth/patientId/
@@ -226,14 +226,14 @@ test('stripHtml: &heart;/&lock;/&exists; entities decode', () => {
   assert.equal(B.stripHtml('&lt;tag&gt;'), '<tag>');
 });
 
-test('version 5.191 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.191');
-  assert.equal(T.version, '5.191');
-  assert.ok(idx.includes("APP_VERSION = '5.191'"));
-  assert.ok(sw.includes('apex-27-v5.191'));
+test('version 5.192 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.192');
+  assert.equal(T.version, '5.192');
+  assert.ok(idx.includes("APP_VERSION = '5.192'"));
+  assert.ok(sw.includes('apex-27-v5.192'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.191'), m);
+    assert.ok(idx.includes(m + '.js?v=5.192'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),

@@ -171,7 +171,7 @@
       .replace(/((?:security\s+answer)\s+(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.183 security answer leaked
       .replace(/((?:مفتاح\s+الوصول)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|طويلة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.183 مفتاح الوصول leaked
       .replace(/((?:gpg|client)\s+key\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.184 gpg/client key leaked
-      .replace(/((?:confirmation|access)\s+code\s*(?:is\s+)?[:=]?\s*)\d{3,}/gi, '$1[redacted]') // v5.184 confirmation/access code leaked
+      .replace(/((?:confirmation|access)\s+code\s*(?:is\s+)?[:=]?\s*)(?:\d{3,}|(?=[^\s]*\d)[^\s\"',}]+)/gi, '$1[redacted]') // v5.184 confirmation/access code leaked
       .replace(/((?:مفتاح\s+التشفير)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهمة|مهم|قوية|طويلة)(?:\s|$))\S+/gi, '$1[redacted]') // v5.184 مفتاح التشفير leaked
       .replace(/((?:license\s+key|activation\s+code)\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.185 license-key/activation-code leaked
       .replace(/((?:reset|auth)\s+code\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.188 auth code abc123 leaked
@@ -186,8 +186,9 @@
       .replace(/((?:كلمة\s+(?:الدخول|دخول|العبور|عبور)|(?:ال)?عبارة\s+سرية|العبارة\s+السرية|توكن\s+(?:الدخول|الوصول)|مفتاح\s+المحفظة|عنوان\s+المحفظة)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:قصير|قصيرة|جديد|جديدة|مكون|مكوّن|طويل|طويلة|مهم|مهمة|انتهى|منتهي|منتهية|خاطئ|مطلوب|قوية|قوي)(?:\s|$))\S+/gi, '$1[redacted]') // v5.190 كلمة دخول/عبارة سرية/توكن الدخول leaked
       .replace(/((?:رقم\s+(?:الآيبان|الايبان|المحفظة)|الآيبان|الايبان)(?:\s+(?:هو|هي))?\s*[:=]?\s*)(?=[0-9A-Za-z -]*\d)[0-9A-Za-z][0-9A-Za-z -]{5,}/gi, '$1[redacted]') // v5.190 رقم الآيبان/المحفظة leaked
       .replace(/((?:pass\s+phrase|passphrase)\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s\"',}]+/gi, '$1[redacted]') // v5.190 pass phrase leaked
-      .replace(/((?:كلمة\s+التحقق|كلمة\s+السر\s+المؤقتة|كلمة\s+سر\s+مؤقتة|رمز\s+OTP|كود\s+OTP|توكن)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهم|مهمة|قصير|قصيرة|جديد|جديدة|طويل|طويلة|منتهي|منتهية|خاطئ|مطلوب|قوي|قوية|الدخول|الوصول)(?:\s|$))(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.191 كلمة التحقق/كلمة السر المؤقتة/توكن/رمز OTP leaked
+      .replace(/((?:كلمة\s+التحقق|كلمة\s+السر\s+المؤقتة|كلمة\s+المرور\s+المؤقتة|كلمة\s+سر\s+مؤقتة|رقم\s+التحقق|رمز\s+التفعيل|رمز\s+الاستعادة|رمز\s+OTP|كود\s+OTP|توكن)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهم|مهمة|قصير|قصيرة|جديد|جديدة|طويل|طويلة|منتهي|منتهية|خاطئ|مطلوب|قوي|قوية|الدخول|الوصول)(?:\s|$))(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.191 كلمة التحقق/كلمة السر المؤقتة/توكن/رمز OTP leaked
       .replace(/((?:seed|recovery|backup)\s+phrase\s*(?:is\s+)?[:=]?\s*)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]') // v5.191 seed/recovery phrase abc123 leaked
+      .replace(/((?:cookie)\s+)(?!(?:expired|required|policy|format|banner|consent)\b)(?=[^\s]*\d)[^\s\"',}]+/gi, '$1[redacted]') // v5.192 bare cookie abc123 leaked
       .replace(/((?:^|\s)سر\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]'); // v5.189 bare سر abc123 leaked
   }
 
@@ -710,7 +711,7 @@
   }
 
   return {
-    version: '5.191',
+    version: '5.192',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
