@@ -209,14 +209,14 @@ test('bytesFromBase64: urlsafe/no-pad decoded, junk empty; encodeWav16k null saf
 });
 
 test('version 5.177 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.198');
-  assert.equal(T.version, '5.198');
+  assert.equal(D.VERSION, '5.199');
+  assert.equal(T.version, '5.199');
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.198'), m);
-  assert.ok(idx.includes("const APP_VERSION = '5.198'"));
-  assert.ok(idx.includes("version: '5.198', policy: POLICY"));
-  assert.match(sw, /const CACHE = 'apex-27-v5\.198'/);
-  assert.ok(idx.includes('wb-anatomy.js?v=5.198'));
+    assert.ok(idx.includes(m + '.js?v=5.199'), m);
+  assert.ok(idx.includes("const APP_VERSION = '5.199'"));
+  assert.ok(idx.includes("version: '5.199', policy: POLICY"));
+  assert.match(sw, /const CACHE = 'apex-27-v5\.199'/);
+  assert.ok(idx.includes('wb-anatomy.js?v=5.199'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));
   assert.ok(idx.includes('audio-lecture.js?v=5.162'));

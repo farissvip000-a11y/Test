@@ -261,15 +261,15 @@ test('safeId: Arabic-only ids are distinct, punctuation still empty', () => {
 });
 
 test('version 5.177 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.198');
-  assert.equal(T.version, '5.198');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.198'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.198'"));
+  assert.equal(D.VERSION, '5.199');
+  assert.equal(T.version, '5.199');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.199'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.199'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-bridge', 'apex-zolai-transport']) {
-    assert.ok(idx.includes(m + '.js?v=5.198'), m);
+    assert.ok(idx.includes(m + '.js?v=5.199'), m);
   }
-  assert.ok(bridge.includes("version: '5.198'"));
-  assert.ok(transport.includes("version: '5.198'"));
+  assert.ok(bridge.includes("version: '5.199'"));
+  assert.ok(transport.includes("version: '5.199'"));
   assert.ok(idx.includes('pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('audio-lecture.js?v=5.162'));
 });
