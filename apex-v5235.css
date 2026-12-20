@@ -1,0 +1,36 @@
+/* APEX v5.235 — design: model-first phone layout, collapsible panel,
+   glass bottom sheets with own scroll, 44px targets, safe areas. */
+.an-root .an-studio .apex235-tools{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px}
+.an-root .an-studio .apex235-tools::-webkit-scrollbar{display:none}
+.an-root .an-studio .apex235-tools>*{flex:none;min-height:44px}
+.an-root .an-studio.apex235-collapsed>*:not(.apex235-tools){display:none!important}
+.an-root .an>.an-bar.apex235-collapsed{display:none!important}
+.an-root .an-studio.apex235-collapsed{min-height:0}
+.apex235-sheet{position:fixed;inset:auto 0 0 0;z-index:74;max-height:56dvh;display:flex;flex-direction:column;
+  background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(10px);
+  border-top:3px solid var(--accent);border-radius:20px 20px 0 0;box-shadow:0 -14px 44px rgba(0,0,0,.4);
+  padding:10px 14px calc(12px + env(safe-area-inset-bottom));color:var(--text)}
+@media(min-width:760px){.apex235-sheet{inset-inline:auto 0;width:min(440px,46vw);max-height:100dvh;border-radius:0;border-top:0;border-inline-start:1px solid var(--border)}}
+.apex235-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.apex235-head b{font-size:.95rem;line-height:1.35}
+.apex235-head button{min-height:44px;flex:none}
+.apex235-body{overflow:auto;overscroll-behavior:contain;padding-top:6px}
+.apex235-body h3{margin:6px 0 4px;font-size:1.05rem}
+.apex235-body p{line-height:1.65;margin:6px 0}
+.apex235-stage{font-weight:700;color:var(--accent)}
+.apex235-bar{height:8px;border-radius:99px;background:color-mix(in srgb,var(--border) 70%,transparent);overflow:hidden;margin:8px 0}
+.apex235-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#c62828,var(--accent));transition:width .35s ease}
+.apex235-trap{border-inline-start:4px solid #ef8f3c;background:color-mix(in srgb,#ef8f3c 12%,transparent);
+  padding:8px 10px;border-radius:0 10px 10px 0}
+.apex235-dots{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.apex235-dots button{min-width:44px;min-height:44px;border-radius:50%;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font-weight:700}
+.apex235-dots button.on{background:var(--accent);color:var(--on-accent,#fff);border-color:var(--accent)}
+.apex235-nav button{min-height:44px}
+.apex235-tube{display:flex;flex-direction:column-reverse;height:120px;width:64px;margin:8px auto;
+  border:2px solid var(--border);border-radius:10px 10px 22px 22px;overflow:hidden;background:var(--surface)}
+.apex235-tube i{display:block;width:100%}
+.apex235-sheet button:focus-visible,.an-root .apex235-tools button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.apex235-bar i{transition:none}}
+/* card sits above exit/spotter row — no overlap, model keeps the centre */
+.an-root .an-card{bottom:calc(172px + env(safe-area-inset-bottom));max-height:40dvh}
