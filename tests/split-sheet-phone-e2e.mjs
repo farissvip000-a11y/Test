@@ -157,7 +157,7 @@ try {
   assert(geo.stageH >= 300 && geo.stageH <= 345, `anatomy stage ~38dvh, got ${geo.stageH}`);
   assert(geo.panelScrollH <= geo.panelClientH + 1, `panel itself must not scroll (${geo.panelScrollH} vs ${geo.panelClientH})`);
   assert.equal(geo.barDisplay, 'none', 'PDF bar collapsed by default in split');
-  assert.match(geo.pageLbl, /v5\.222/, 'version visible in sheet header');
+  assert.match(geo.pageLbl, /v5\.224/, 'version visible in sheet header');
   assert.equal(geo.aiFab, 'none', 'AI fab hidden in split');
   assert(geo.zbFab === 'none' || geo.zbFab === 'absent', 'Zolai fab hidden in split: ' + geo.zbFab);
   assert(geo.fp === 'none' || geo.fp === 'absent', 'timer floater hidden in split: ' + geo.fp);

@@ -1,0 +1,1749 @@
+{
+ "version": "lower-page-audit-v1",
+ "generated": "2026-12-20",
+ "summary": {
+  "pdfPages": 139,
+  "totalChars": 217851,
+  "totalRawChars": 300259,
+  "pagesWithoutText": [
+   1,
+   139
+  ],
+  "coveredPrintedPages": [
+   3,
+   134
+  ],
+  "coveredPageCount": 132,
+  "uncoveredContentPages": [],
+  "lessons": {
+   "lessons": 142,
+   "actual": 133,
+   "proxy": 8,
+   "absent": 1,
+   "actualLinks": 387,
+   "proxyLinks": 11
+  },
+  "sourcePdfSha256": "5215a86658698a4b65136a05ab42a425286f5b39f9430739e6d238dae999adc1",
+  "note": "Metadata only (counts+hashes). Display on device is the original PDF blob; no book text in repo."
+ },
+ "pages": [
+  {
+   "pdfPage": 1,
+   "printedPage": 1,
+   "chars": 0,
+   "words": 0,
+   "textSha256": "e3b0c44298fc1c14",
+   "replacementChars": 0,
+   "lessons": [],
+   "status": "image-only"
+  },
+  {
+   "pdfPage": 2,
+   "printedPage": 2,
+   "chars": 356,
+   "words": 47,
+   "textSha256": "713743375a114735",
+   "replacementChars": 0,
+   "lessons": [],
+   "status": "front/back-matter"
+  },
+  {
+   "pdfPage": 3,
+   "printedPage": 3,
+   "chars": 1178,
+   "words": 202,
+   "textSha256": "03f60a16bdfaa129",
+   "replacementChars": 0,
+   "lessons": [
+    "1.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 4,
+   "printedPage": 4,
+   "chars": 919,
+   "words": 153,
+   "textSha256": "ccf07ba07049c61f",
+   "replacementChars": 0,
+   "lessons": [
+    "1.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 5,
+   "printedPage": 5,
+   "chars": 1764,
+   "words": 321,
+   "textSha256": "f49f66f3f65a35f3",
+   "replacementChars": 0,
+   "lessons": [
+    "1.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 6,
+   "printedPage": 6,
+   "chars": 1505,
+   "words": 270,
+   "textSha256": "6fc70b73a1ff9beb",
+   "replacementChars": 0,
+   "lessons": [
+    "1.3",
+    "1.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 7,
+   "printedPage": 7,
+   "chars": 1754,
+   "words": 323,
+   "textSha256": "0d7f2d2e514e765f",
+   "replacementChars": 0,
+   "lessons": [
+    "1.4",
+    "1.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 8,
+   "printedPage": 8,
+   "chars": 1468,
+   "words": 264,
+   "textSha256": "1102316c8996012d",
+   "replacementChars": 0,
+   "lessons": [
+    "1.5",
+    "1.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 9,
+   "printedPage": 9,
+   "chars": 1746,
+   "words": 293,
+   "textSha256": "6ec44eb2138037f3",
+   "replacementChars": 0,
+   "lessons": [
+    "1.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 10,
+   "printedPage": 10,
+   "chars": 2195,
+   "words": 366,
+   "textSha256": "f11c4aa8aeb891c7",
+   "replacementChars": 0,
+   "lessons": [
+    "1.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 11,
+   "printedPage": 11,
+   "chars": 891,
+   "words": 157,
+   "textSha256": "35daefe6744d7322",
+   "replacementChars": 0,
+   "lessons": [
+    "1.7",
+    "1.8"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 12,
+   "printedPage": 12,
+   "chars": 1576,
+   "words": 276,
+   "textSha256": "f654e5b2bb1d1edf",
+   "replacementChars": 0,
+   "lessons": [
+    "1.8"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 13,
+   "printedPage": 13,
+   "chars": 1715,
+   "words": 322,
+   "textSha256": "92f0ab82ff9dce15",
+   "replacementChars": 0,
+   "lessons": [
+    "1.9"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 14,
+   "printedPage": 14,
+   "chars": 1332,
+   "words": 229,
+   "textSha256": "83a26ba3ac722019",
+   "replacementChars": 0,
+   "lessons": [
+    "1.10"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 15,
+   "printedPage": 15,
+   "chars": 1515,
+   "words": 239,
+   "textSha256": "54d1e6ff540f94ea",
+   "replacementChars": 0,
+   "lessons": [
+    "1.11"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 16,
+   "printedPage": 16,
+   "chars": 1650,
+   "words": 276,
+   "textSha256": "c90485c3c2d75770",
+   "replacementChars": 0,
+   "lessons": [
+    "1.11"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 17,
+   "printedPage": 17,
+   "chars": 504,
+   "words": 71,
+   "textSha256": "09c35afa7d176fd3",
+   "replacementChars": 0,
+   "lessons": [
+    "1.11"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 18,
+   "printedPage": 18,
+   "chars": 1738,
+   "words": 297,
+   "textSha256": "3db4c542ebe2c409",
+   "replacementChars": 0,
+   "lessons": [
+    "1.11",
+    "1.12"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 19,
+   "printedPage": 19,
+   "chars": 1454,
+   "words": 253,
+   "textSha256": "0bff8349f5036ab1",
+   "replacementChars": 0,
+   "lessons": [
+    "1.13"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 20,
+   "printedPage": 20,
+   "chars": 834,
+   "words": 135,
+   "textSha256": "e8683b902bd5c780",
+   "replacementChars": 0,
+   "lessons": [
+    "1.14"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 21,
+   "printedPage": 21,
+   "chars": 1353,
+   "words": 216,
+   "textSha256": "2b4108698da98ebe",
+   "replacementChars": 0,
+   "lessons": [
+    "1.14"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 22,
+   "printedPage": 22,
+   "chars": 1529,
+   "words": 270,
+   "textSha256": "aa19d00bc5a58563",
+   "replacementChars": 0,
+   "lessons": [
+    "1.15"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 23,
+   "printedPage": 23,
+   "chars": 1687,
+   "words": 295,
+   "textSha256": "22f6dc227cf695b4",
+   "replacementChars": 0,
+   "lessons": [
+    "1.15",
+    "1.16"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 24,
+   "printedPage": 24,
+   "chars": 1558,
+   "words": 248,
+   "textSha256": "ae0ca5108ab6b990",
+   "replacementChars": 0,
+   "lessons": [
+    "1.17"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 25,
+   "printedPage": 25,
+   "chars": 782,
+   "words": 135,
+   "textSha256": "c248ca57e2045a38",
+   "replacementChars": 0,
+   "lessons": [
+    "1.18"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 26,
+   "printedPage": 26,
+   "chars": 1655,
+   "words": 298,
+   "textSha256": "83b31701c64e9a55",
+   "replacementChars": 0,
+   "lessons": [
+    "1.18"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 27,
+   "printedPage": 27,
+   "chars": 1637,
+   "words": 268,
+   "textSha256": "2dc865615321f491",
+   "replacementChars": 0,
+   "lessons": [
+    "1.18",
+    "1.19"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 28,
+   "printedPage": 28,
+   "chars": 1326,
+   "words": 222,
+   "textSha256": "4ec1f726c82abb27",
+   "replacementChars": 0,
+   "lessons": [
+    "1.19"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 29,
+   "printedPage": 29,
+   "chars": 1270,
+   "words": 219,
+   "textSha256": "f84f8a4731eb881e",
+   "replacementChars": 0,
+   "lessons": [
+    "1.20"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 30,
+   "printedPage": 30,
+   "chars": 1766,
+   "words": 313,
+   "textSha256": "e0911386bff3c0fc",
+   "replacementChars": 0,
+   "lessons": [
+    "1.20",
+    "1.21"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 31,
+   "printedPage": 31,
+   "chars": 1292,
+   "words": 226,
+   "textSha256": "26d00c88bae9660c",
+   "replacementChars": 0,
+   "lessons": [
+    "2.1",
+    "2.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 32,
+   "printedPage": 32,
+   "chars": 1546,
+   "words": 268,
+   "textSha256": "5766255fce8a21da",
+   "replacementChars": 0,
+   "lessons": [
+    "2.2",
+    "2.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 33,
+   "printedPage": 33,
+   "chars": 1476,
+   "words": 254,
+   "textSha256": "82f169e1523e8faf",
+   "replacementChars": 0,
+   "lessons": [
+    "2.4",
+    "2.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 34,
+   "printedPage": 34,
+   "chars": 1413,
+   "words": 239,
+   "textSha256": "a054ed2d629f5dc3",
+   "replacementChars": 0,
+   "lessons": [
+    "2.5",
+    "2.6",
+    "3.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 35,
+   "printedPage": 35,
+   "chars": 1443,
+   "words": 257,
+   "textSha256": "d40766789908b7f0",
+   "replacementChars": 0,
+   "lessons": [
+    "3.2",
+    "3.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 36,
+   "printedPage": 36,
+   "chars": 1111,
+   "words": 191,
+   "textSha256": "74c415275f89de08",
+   "replacementChars": 0,
+   "lessons": [
+    "3.3",
+    "3.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 37,
+   "printedPage": 37,
+   "chars": 1607,
+   "words": 287,
+   "textSha256": "ab441114031ffefb",
+   "replacementChars": 0,
+   "lessons": [
+    "3.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 38,
+   "printedPage": 38,
+   "chars": 688,
+   "words": 122,
+   "textSha256": "6a2757fad3a61974",
+   "replacementChars": 0,
+   "lessons": [
+    "3.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 39,
+   "printedPage": 39,
+   "chars": 1494,
+   "words": 260,
+   "textSha256": "131db6e9335aa81c",
+   "replacementChars": 0,
+   "lessons": [
+    "3.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 40,
+   "printedPage": 40,
+   "chars": 1537,
+   "words": 252,
+   "textSha256": "59162d4c51f55a95",
+   "replacementChars": 0,
+   "lessons": [
+    "3.7"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 41,
+   "printedPage": 41,
+   "chars": 2371,
+   "words": 416,
+   "textSha256": "364b812d037a0bc8",
+   "replacementChars": 0,
+   "lessons": [
+    "3.8"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 42,
+   "printedPage": 42,
+   "chars": 1707,
+   "words": 295,
+   "textSha256": "7fa0d1cf1731c8e2",
+   "replacementChars": 0,
+   "lessons": [
+    "4.1",
+    "4.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 43,
+   "printedPage": 43,
+   "chars": 1293,
+   "words": 226,
+   "textSha256": "9c0fca60ac52d1bf",
+   "replacementChars": 0,
+   "lessons": [
+    "4.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 44,
+   "printedPage": 44,
+   "chars": 1521,
+   "words": 273,
+   "textSha256": "fc6e873f9aa9cf28",
+   "replacementChars": 0,
+   "lessons": [
+    "4.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 45,
+   "printedPage": 45,
+   "chars": 1540,
+   "words": 265,
+   "textSha256": "90ac47749cef4afb",
+   "replacementChars": 0,
+   "lessons": [
+    "4.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 46,
+   "printedPage": 46,
+   "chars": 1241,
+   "words": 217,
+   "textSha256": "05707f342c41b477",
+   "replacementChars": 0,
+   "lessons": [
+    "5.1",
+    "5.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 47,
+   "printedPage": 47,
+   "chars": 1722,
+   "words": 309,
+   "textSha256": "f2c569d76bc580f6",
+   "replacementChars": 0,
+   "lessons": [
+    "5.2",
+    "5.3",
+    "5.4",
+    "5.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 48,
+   "printedPage": 48,
+   "chars": 1474,
+   "words": 254,
+   "textSha256": "18fcb2507bf9e6d2",
+   "replacementChars": 0,
+   "lessons": [
+    "5.5",
+    "5.6",
+    "5.7"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 49,
+   "printedPage": 49,
+   "chars": 1667,
+   "words": 293,
+   "textSha256": "d5a4c647a63e42a4",
+   "replacementChars": 0,
+   "lessons": [
+    "6.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 50,
+   "printedPage": 50,
+   "chars": 1224,
+   "words": 218,
+   "textSha256": "7724ad5c764730da",
+   "replacementChars": 0,
+   "lessons": [
+    "6.2",
+    "6.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 51,
+   "printedPage": 51,
+   "chars": 1070,
+   "words": 180,
+   "textSha256": "556de8eaf020971b",
+   "replacementChars": 0,
+   "lessons": [
+    "6.3",
+    "6.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 52,
+   "printedPage": 52,
+   "chars": 1614,
+   "words": 270,
+   "textSha256": "e55cc4fbc9991065",
+   "replacementChars": 0,
+   "lessons": [
+    "6.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 53,
+   "printedPage": 53,
+   "chars": 1296,
+   "words": 227,
+   "textSha256": "680484d8cbfba9c7",
+   "replacementChars": 0,
+   "lessons": [
+    "7.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 54,
+   "printedPage": 54,
+   "chars": 1238,
+   "words": 224,
+   "textSha256": "38ad17061a0f8017",
+   "replacementChars": 0,
+   "lessons": [
+    "7.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 55,
+   "printedPage": 55,
+   "chars": 1594,
+   "words": 279,
+   "textSha256": "a159d55cebd34dda",
+   "replacementChars": 0,
+   "lessons": [
+    "8.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 56,
+   "printedPage": 56,
+   "chars": 1791,
+   "words": 318,
+   "textSha256": "086ab5c4f9839d97",
+   "replacementChars": 0,
+   "lessons": [
+    "8.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 57,
+   "printedPage": 57,
+   "chars": 1234,
+   "words": 211,
+   "textSha256": "00a96840971f690c",
+   "replacementChars": 0,
+   "lessons": [
+    "9.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 58,
+   "printedPage": 58,
+   "chars": 1812,
+   "words": 317,
+   "textSha256": "2280d5e66048b810",
+   "replacementChars": 0,
+   "lessons": [
+    "9.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 59,
+   "printedPage": 59,
+   "chars": 1982,
+   "words": 329,
+   "textSha256": "401cc9610d537399",
+   "replacementChars": 0,
+   "lessons": [
+    "10.1",
+    "10.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 60,
+   "printedPage": 60,
+   "chars": 1269,
+   "words": 219,
+   "textSha256": "3c0362fec5e1679a",
+   "replacementChars": 0,
+   "lessons": [
+    "10.2",
+    "10.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 61,
+   "printedPage": 61,
+   "chars": 1329,
+   "words": 233,
+   "textSha256": "b4a9b8c8f0640413",
+   "replacementChars": 0,
+   "lessons": [
+    "10.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 62,
+   "printedPage": 62,
+   "chars": 1061,
+   "words": 177,
+   "textSha256": "e69876cf8fed2ad8",
+   "replacementChars": 0,
+   "lessons": [
+    "10.4",
+    "10.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 63,
+   "printedPage": 63,
+   "chars": 1499,
+   "words": 272,
+   "textSha256": "3fbf354e003d02b4",
+   "replacementChars": 0,
+   "lessons": [
+    "10.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 64,
+   "printedPage": 64,
+   "chars": 719,
+   "words": 123,
+   "textSha256": "d4a3f7a5ce17add1",
+   "replacementChars": 0,
+   "lessons": [
+    "10.5",
+    "10.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 65,
+   "printedPage": 65,
+   "chars": 1719,
+   "words": 310,
+   "textSha256": "15a2da101482fe33",
+   "replacementChars": 0,
+   "lessons": [
+    "10.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 66,
+   "printedPage": 66,
+   "chars": 1567,
+   "words": 289,
+   "textSha256": "202e4641547ab4d3",
+   "replacementChars": 0,
+   "lessons": [
+    "10.6",
+    "10.7"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 67,
+   "printedPage": 67,
+   "chars": 1991,
+   "words": 354,
+   "textSha256": "9026f6548be69fea",
+   "replacementChars": 0,
+   "lessons": [
+    "10.8",
+    "10.9"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 68,
+   "printedPage": 68,
+   "chars": 1807,
+   "words": 319,
+   "textSha256": "adf3e1695fcfab02",
+   "replacementChars": 0,
+   "lessons": [
+    "10.9",
+    "10.10",
+    "10.11"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 69,
+   "printedPage": 69,
+   "chars": 1739,
+   "words": 315,
+   "textSha256": "05667431bb2a0a69",
+   "replacementChars": 0,
+   "lessons": [
+    "11.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 70,
+   "printedPage": 70,
+   "chars": 1926,
+   "words": 334,
+   "textSha256": "ab54705696d05100",
+   "replacementChars": 0,
+   "lessons": [
+    "11.2",
+    "11.3",
+    "11.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 71,
+   "printedPage": 71,
+   "chars": 1787,
+   "words": 312,
+   "textSha256": "14797b0db2289b9c",
+   "replacementChars": 0,
+   "lessons": [
+    "12.1",
+    "12.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 72,
+   "printedPage": 72,
+   "chars": 1801,
+   "words": 302,
+   "textSha256": "634e86619123b8b0",
+   "replacementChars": 0,
+   "lessons": [
+    "12.2",
+    "12.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 73,
+   "printedPage": 73,
+   "chars": 1701,
+   "words": 310,
+   "textSha256": "6c2f0b128d11f8ef",
+   "replacementChars": 0,
+   "lessons": [
+    "12.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 74,
+   "printedPage": 74,
+   "chars": 1600,
+   "words": 279,
+   "textSha256": "2a7404f67aae5399",
+   "replacementChars": 0,
+   "lessons": [
+    "12.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 75,
+   "printedPage": 75,
+   "chars": 1566,
+   "words": 281,
+   "textSha256": "fb46c160a5d8a9d3",
+   "replacementChars": 0,
+   "lessons": [
+    "12.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 76,
+   "printedPage": 76,
+   "chars": 1479,
+   "words": 255,
+   "textSha256": "9a2fd8f596196734",
+   "replacementChars": 0,
+   "lessons": [
+    "13.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 77,
+   "printedPage": 77,
+   "chars": 1852,
+   "words": 308,
+   "textSha256": "c4a61c71a83e4e08",
+   "replacementChars": 0,
+   "lessons": [
+    "13.1",
+    "13.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 78,
+   "printedPage": 78,
+   "chars": 1689,
+   "words": 292,
+   "textSha256": "be63bc973f7b5142",
+   "replacementChars": 0,
+   "lessons": [
+    "13.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 79,
+   "printedPage": 79,
+   "chars": 2068,
+   "words": 354,
+   "textSha256": "0474a03ea881d5bc",
+   "replacementChars": 0,
+   "lessons": [
+    "13.3",
+    "13.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 80,
+   "printedPage": 80,
+   "chars": 1898,
+   "words": 319,
+   "textSha256": "2a6e64010509b567",
+   "replacementChars": 0,
+   "lessons": [
+    "13.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 81,
+   "printedPage": 81,
+   "chars": 1562,
+   "words": 275,
+   "textSha256": "5ad652908294e7ea",
+   "replacementChars": 0,
+   "lessons": [
+    "13.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 82,
+   "printedPage": 82,
+   "chars": 1808,
+   "words": 314,
+   "textSha256": "8126a5b073e743e0",
+   "replacementChars": 0,
+   "lessons": [
+    "13.6",
+    "13.7"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 83,
+   "printedPage": 83,
+   "chars": 1537,
+   "words": 282,
+   "textSha256": "2818a4dadf9cd44c",
+   "replacementChars": 0,
+   "lessons": [
+    "13.8"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 84,
+   "printedPage": 84,
+   "chars": 2200,
+   "words": 396,
+   "textSha256": "099776f4ff1222e6",
+   "replacementChars": 0,
+   "lessons": [
+    "13.8",
+    "13.9"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 85,
+   "printedPage": 85,
+   "chars": 1566,
+   "words": 289,
+   "textSha256": "a50600b944746bd3",
+   "replacementChars": 0,
+   "lessons": [
+    "13.10"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 86,
+   "printedPage": 86,
+   "chars": 1840,
+   "words": 322,
+   "textSha256": "a2b331e83f132365",
+   "replacementChars": 0,
+   "lessons": [
+    "13.10",
+    "13.11"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 87,
+   "printedPage": 87,
+   "chars": 1616,
+   "words": 292,
+   "textSha256": "b88388fb6cc62612",
+   "replacementChars": 0,
+   "lessons": [
+    "13.12"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 88,
+   "printedPage": 88,
+   "chars": 2069,
+   "words": 359,
+   "textSha256": "1ef01ee824b518e9",
+   "replacementChars": 0,
+   "lessons": [
+    "14.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 89,
+   "printedPage": 89,
+   "chars": 2056,
+   "words": 342,
+   "textSha256": "48635cc3b1fc480a",
+   "replacementChars": 0,
+   "lessons": [
+    "14.1",
+    "14.2",
+    "14.3"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 90,
+   "printedPage": 90,
+   "chars": 1767,
+   "words": 320,
+   "textSha256": "d674856faa8942b7",
+   "replacementChars": 0,
+   "lessons": [
+    "14.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 91,
+   "printedPage": 91,
+   "chars": 2077,
+   "words": 366,
+   "textSha256": "7f08783b58572e15",
+   "replacementChars": 0,
+   "lessons": [
+    "15.1",
+    "15.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 92,
+   "printedPage": 92,
+   "chars": 1090,
+   "words": 206,
+   "textSha256": "22189b935a33bd80",
+   "replacementChars": 0,
+   "lessons": [
+    "16.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 93,
+   "printedPage": 93,
+   "chars": 2040,
+   "words": 378,
+   "textSha256": "f58bb66d3b1d7ea2",
+   "replacementChars": 0,
+   "lessons": [
+    "16.1",
+    "16.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 94,
+   "printedPage": 94,
+   "chars": 1781,
+   "words": 333,
+   "textSha256": "9c17a8f4a5c3f073",
+   "replacementChars": 0,
+   "lessons": [
+    "16.3",
+    "16.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 95,
+   "printedPage": 95,
+   "chars": 1845,
+   "words": 335,
+   "textSha256": "3a1b3f6e0298389f",
+   "replacementChars": 0,
+   "lessons": [
+    "16.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 96,
+   "printedPage": 96,
+   "chars": 1762,
+   "words": 345,
+   "textSha256": "8310f4920f530ff9",
+   "replacementChars": 0,
+   "lessons": [
+    "16.5",
+    "16.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 97,
+   "printedPage": 97,
+   "chars": 1520,
+   "words": 267,
+   "textSha256": "63d6deb867ae25a6",
+   "replacementChars": 0,
+   "lessons": [
+    "16.7"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 98,
+   "printedPage": 98,
+   "chars": 2562,
+   "words": 442,
+   "textSha256": "b53f6ece8fc5f0b0",
+   "replacementChars": 0,
+   "lessons": [
+    "16.8"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 99,
+   "printedPage": 99,
+   "chars": 1884,
+   "words": 337,
+   "textSha256": "fc6f70577e730b19",
+   "replacementChars": 0,
+   "lessons": [
+    "16.9"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 100,
+   "printedPage": 100,
+   "chars": 1463,
+   "words": 258,
+   "textSha256": "23424ca470c06fb0",
+   "replacementChars": 0,
+   "lessons": [
+    "16.9",
+    "16.16"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 101,
+   "printedPage": 101,
+   "chars": 2147,
+   "words": 385,
+   "textSha256": "d73b8a67357204f2",
+   "replacementChars": 0,
+   "lessons": [
+    "16.10"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 102,
+   "printedPage": 102,
+   "chars": 1492,
+   "words": 286,
+   "textSha256": "60a44a1a8ca82611",
+   "replacementChars": 0,
+   "lessons": [
+    "16.11"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 103,
+   "printedPage": 103,
+   "chars": 1693,
+   "words": 315,
+   "textSha256": "d704ec22a6d27bde",
+   "replacementChars": 0,
+   "lessons": [
+    "16.12"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 104,
+   "printedPage": 104,
+   "chars": 1857,
+   "words": 334,
+   "textSha256": "24415fa6d61c93a5",
+   "replacementChars": 0,
+   "lessons": [
+    "16.13"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 105,
+   "printedPage": 105,
+   "chars": 1793,
+   "words": 315,
+   "textSha256": "f6225d5c83916576",
+   "replacementChars": 0,
+   "lessons": [
+    "16.14"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 106,
+   "printedPage": 106,
+   "chars": 1840,
+   "words": 338,
+   "textSha256": "9c6fc9e9a5eddd3b",
+   "replacementChars": 0,
+   "lessons": [
+    "16.14",
+    "16.15"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 107,
+   "printedPage": 107,
+   "chars": 1815,
+   "words": 323,
+   "textSha256": "0c6a472a66011be7",
+   "replacementChars": 0,
+   "lessons": [
+    "16.16",
+    "16.17"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 108,
+   "printedPage": 108,
+   "chars": 1672,
+   "words": 323,
+   "textSha256": "dd66055a9f64224f",
+   "replacementChars": 0,
+   "lessons": [
+    "16.17"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 109,
+   "printedPage": 109,
+   "chars": 1343,
+   "words": 249,
+   "textSha256": "f76221dd968247f9",
+   "replacementChars": 0,
+   "lessons": [
+    "16.18",
+    "17.1"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 110,
+   "printedPage": 110,
+   "chars": 2150,
+   "words": 365,
+   "textSha256": "68eb7a0c1366112d",
+   "replacementChars": 0,
+   "lessons": [
+    "17.1",
+    "17.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 111,
+   "printedPage": 111,
+   "chars": 1900,
+   "words": 341,
+   "textSha256": "24e99d4b23fd127f",
+   "replacementChars": 0,
+   "lessons": [
+    "17.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 112,
+   "printedPage": 112,
+   "chars": 1360,
+   "words": 219,
+   "textSha256": "0362dd584d3bc2b9",
+   "replacementChars": 0,
+   "lessons": [
+    "17.3",
+    "17.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 113,
+   "printedPage": 113,
+   "chars": 1913,
+   "words": 318,
+   "textSha256": "c625a5906fe804c7",
+   "replacementChars": 0,
+   "lessons": [
+    "17.4",
+    "17.5"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 114,
+   "printedPage": 114,
+   "chars": 1996,
+   "words": 344,
+   "textSha256": "d8ff38eea57230fe",
+   "replacementChars": 0,
+   "lessons": [
+    "17.5",
+    "17.6"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 115,
+   "printedPage": 115,
+   "chars": 2247,
+   "words": 355,
+   "textSha256": "7a11c2d40b769ad5",
+   "replacementChars": 0,
+   "lessons": [
+    "17.6",
+    "17.7"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 116,
+   "printedPage": 116,
+   "chars": 1752,
+   "words": 303,
+   "textSha256": "ba03fe4e1b283981",
+   "replacementChars": 0,
+   "lessons": [
+    "17.7"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 117,
+   "printedPage": 117,
+   "chars": 2160,
+   "words": 367,
+   "textSha256": "9c97a0a0d825cbcf",
+   "replacementChars": 0,
+   "lessons": [
+    "17.8"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 118,
+   "printedPage": 118,
+   "chars": 1828,
+   "words": 312,
+   "textSha256": "3ea0990221107461",
+   "replacementChars": 0,
+   "lessons": [
+    "17.9",
+    "17.10"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 119,
+   "printedPage": 119,
+   "chars": 1187,
+   "words": 175,
+   "textSha256": "b47b521b50089532",
+   "replacementChars": 0,
+   "lessons": [
+    "17.10"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 120,
+   "printedPage": 120,
+   "chars": 1606,
+   "words": 255,
+   "textSha256": "6bc03f1a8bb8cf21",
+   "replacementChars": 0,
+   "lessons": [
+    "17.11"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 121,
+   "printedPage": 121,
+   "chars": 1680,
+   "words": 267,
+   "textSha256": "75f7683f6f2d9d68",
+   "replacementChars": 0,
+   "lessons": [
+    "17.12",
+    "17.13"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 122,
+   "printedPage": 122,
+   "chars": 1363,
+   "words": 223,
+   "textSha256": "0542a5b1108553c2",
+   "replacementChars": 0,
+   "lessons": [
+    "17.14",
+    "17.15",
+    "17.16"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 123,
+   "printedPage": 123,
+   "chars": 1497,
+   "words": 259,
+   "textSha256": "a40eacf3b848eabf",
+   "replacementChars": 0,
+   "lessons": [
+    "17.16"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 124,
+   "printedPage": 124,
+   "chars": 998,
+   "words": 150,
+   "textSha256": "bd82db68473c6381",
+   "replacementChars": 0,
+   "lessons": [
+    "17.16"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 125,
+   "printedPage": 125,
+   "chars": 1571,
+   "words": 254,
+   "textSha256": "e4dd324013883db8",
+   "replacementChars": 0,
+   "lessons": [
+    "17.17"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 126,
+   "printedPage": 126,
+   "chars": 1041,
+   "words": 165,
+   "textSha256": "34a5c74352502600",
+   "replacementChars": 0,
+   "lessons": [
+    "17.17",
+    "17.18"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 127,
+   "printedPage": 127,
+   "chars": 1316,
+   "words": 225,
+   "textSha256": "1bfe223d97031892",
+   "replacementChars": 0,
+   "lessons": [
+    "17.18",
+    "17.19"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 128,
+   "printedPage": 128,
+   "chars": 1656,
+   "words": 292,
+   "textSha256": "ebaf2a7cb622ee28",
+   "replacementChars": 0,
+   "lessons": [
+    "17.20"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 129,
+   "printedPage": 129,
+   "chars": 1246,
+   "words": 229,
+   "textSha256": "a5b567165c3b8fb1",
+   "replacementChars": 0,
+   "lessons": [
+    "18.1",
+    "18.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 130,
+   "printedPage": 130,
+   "chars": 1219,
+   "words": 205,
+   "textSha256": "8c1c1556a00b244b",
+   "replacementChars": 0,
+   "lessons": [
+    "18.2"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 131,
+   "printedPage": 131,
+   "chars": 1280,
+   "words": 222,
+   "textSha256": "8b85b4cf92ba7f29",
+   "replacementChars": 0,
+   "lessons": [
+    "18.3",
+    "18.4"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 132,
+   "printedPage": 132,
+   "chars": 2201,
+   "words": 402,
+   "textSha256": "640e7c7fea33f962",
+   "replacementChars": 0,
+   "lessons": [
+    "19"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 133,
+   "printedPage": 133,
+   "chars": 1405,
+   "words": 256,
+   "textSha256": "ea34c382b98523f8",
+   "replacementChars": 0,
+   "lessons": [
+    "20"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 134,
+   "printedPage": 134,
+   "chars": 1533,
+   "words": 260,
+   "textSha256": "2e212923f01a5606",
+   "replacementChars": 0,
+   "lessons": [
+    "21"
+   ],
+   "status": "covered"
+  },
+  {
+   "pdfPage": 135,
+   "printedPage": 135,
+   "chars": 1299,
+   "words": 174,
+   "textSha256": "9cc8422855904307",
+   "replacementChars": 0,
+   "lessons": [],
+   "status": "front/back-matter"
+  },
+  {
+   "pdfPage": 136,
+   "printedPage": 136,
+   "chars": 2287,
+   "words": 95,
+   "textSha256": "a345b973bc566189",
+   "replacementChars": 0,
+   "lessons": [],
+   "status": "front/back-matter"
+  },
+  {
+   "pdfPage": 137,
+   "printedPage": 137,
+   "chars": 2661,
+   "words": 50,
+   "textSha256": "c1c39cff6f18aa7f",
+   "replacementChars": 0,
+   "lessons": [],
+   "status": "front/back-matter"
+  },
+  {
+   "pdfPage": 138,
+   "printedPage": 138,
+   "chars": 2080,
+   "words": 175,
+   "textSha256": "b69d267d3a8289f9",
+   "replacementChars": 1,
+   "lessons": [],
+   "status": "front/back-matter"
+  },
+  {
+   "pdfPage": 139,
+   "printedPage": 139,
+   "chars": 0,
+   "words": 0,
+   "textSha256": "e3b0c44298fc1c14",
+   "replacementChars": 0,
+   "lessons": [],
+   "status": "image-only"
+  }
+ ]
+}

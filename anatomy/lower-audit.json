@@ -397,6 +397,78 @@
      "status": "actual",
      "pack": "skeleton-lower",
      "elementId": "FJ3266"
+    },
+    {
+     "en": "distal phalanx of fourth toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3181"
+    },
+    {
+     "en": "distal phalanx of little toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3185"
+    },
+    {
+     "en": "distal phalanx of second toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3179"
+    },
+    {
+     "en": "distal phalanx of third toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3180"
+    },
+    {
+     "en": "middle phalanx of fourth toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3295"
+    },
+    {
+     "en": "middle phalanx of little toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3298"
+    },
+    {
+     "en": "middle phalanx of second toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3293"
+    },
+    {
+     "en": "middle phalanx of third toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3294"
+    },
+    {
+     "en": "proximal phalanx of fourth toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3312"
+    },
+    {
+     "en": "proximal phalanx of little toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3315"
+    },
+    {
+     "en": "proximal phalanx of second toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3319"
+    },
+    {
+     "en": "proximal phalanx of third toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3311"
     }
    ],
    "gap": ""
@@ -414,7 +486,7 @@
      "elementId": "FJ3259"
     }
    ],
-   "gap": "superficial fascia layers (tela subcutanea) have no separate mesh; femur is a stand-in"
+   "gap": "No exact mesh in checked licensed sources; shown stand-in is declared proxy, text is the reference."
   },
   {
    "id": "2.2",
@@ -450,22 +522,22 @@
    "id": "2.4",
    "titleEn": "Saphenous opening & cribriform fascia",
    "pages": "33",
-   "modelStatus": "actual",
+   "modelStatus": "proxy",
    "pieces": [
     {
      "en": "great saphenous vein",
-     "status": "actual",
+     "status": "proxy",
      "pack": "cardio-vessels",
      "elementId": "FJ2103"
     },
     {
      "en": "femoral vein",
-     "status": "actual",
+     "status": "proxy",
      "pack": "cardio-vessels",
      "elementId": "FJ2102"
     }
    ],
-   "gap": ""
+   "gap": "Saphenous opening/cribriform fascia have no mesh; veins are declared proxies."
   },
   {
    "id": "2.5",
@@ -663,16 +735,16 @@
    "id": "3.7",
    "titleEn": "Gluteal ligaments & sciatic foramina",
    "pages": "40",
-   "modelStatus": "actual",
+   "modelStatus": "proxy",
    "pieces": [
     {
      "en": "hip bone",
-     "status": "actual",
+     "status": "proxy",
      "pack": "skeleton-lower",
      "elementId": "FJ3152"
     }
    ],
-   "gap": ""
+   "gap": "Sacrotuberous/sacrospinous ligaments have no mesh; hip bone is a declared proxy."
   },
   {
    "id": "3.8",
@@ -990,37 +1062,37 @@
    "id": "6.4",
    "titleEn": "Femoral sheath",
    "pages": "51",
-   "modelStatus": "actual",
+   "modelStatus": "proxy",
    "pieces": [
     {
      "en": "femoral artery",
-     "status": "actual",
+     "status": "proxy",
      "pack": "cardio-vessels",
      "elementId": "FJ2074"
     },
     {
      "en": "femoral vein",
-     "status": "actual",
+     "status": "proxy",
      "pack": "cardio-vessels",
      "elementId": "FJ2102"
     }
    ],
-   "gap": ""
+   "gap": "Femoral sheath has no mesh; vessels are declared proxies."
   },
   {
    "id": "6.5",
    "titleEn": "Femoral canal & ring",
    "pages": "52",
-   "modelStatus": "actual",
+   "modelStatus": "proxy",
    "pieces": [
     {
      "en": "femoral vein",
-     "status": "actual",
+     "status": "proxy",
      "pack": "cardio-vessels",
      "elementId": "FJ2102"
     }
    ],
-   "gap": ""
+   "gap": "Femoral canal/ring have no mesh; femoral vein is a declared proxy."
   },
   {
    "id": "7.1",
@@ -1184,6 +1256,12 @@
    "pages": "59",
    "modelStatus": "actual",
    "pieces": [
+    {
+     "en": "crural fascia",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA067"
+    },
     {
      "en": "tibia",
      "status": "actual",
@@ -1461,7 +1539,7 @@
      "elementId": "FJ1410"
     }
    ],
-   "gap": "synovial tendon sheaths of ankle have no mesh; tendon muscles are stand-ins"
+   "gap": "No exact mesh in checked licensed sources; shown stand-in is declared proxy, text is the reference."
   },
   {
    "id": "12.1",
@@ -1702,9 +1780,21 @@
      "status": "actual",
      "pack": "cardio-vessels",
      "elementId": "FJ2057"
+    },
+    {
+     "en": "lateral circumflex femoral artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA147"
+    },
+    {
+     "en": "medial circumflex femoral artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA145"
     }
    ],
-   "gap": ""
+   "gap": "Circumflex branches actual; profunda femoris trunk itself has no mesh (partial)."
   },
   {
    "id": "13.4",
@@ -1712,24 +1802,6 @@
    "pages": "79",
    "modelStatus": "actual",
    "pieces": [
-    {
-     "en": "inferior gluteal vein",
-     "status": "actual",
-     "pack": "cardio-vessels",
-     "elementId": "FJ3513"
-    },
-    {
-     "en": "superior gluteal vein",
-     "status": "actual",
-     "pack": "cardio-vessels",
-     "elementId": "FJ3531"
-    },
-    {
-     "en": "obturator vein",
-     "status": "actual",
-     "pack": "cardio-vessels",
-     "elementId": "FJ3527"
-    },
     {
      "en": "superior gluteal artery",
      "status": "actual",
@@ -1749,7 +1821,7 @@
      "elementId": "ZA145"
     }
    ],
-   "gap": ""
+   "gap": "Gluteal/circumflex arteries actual; obturator artery has no mesh (partial)."
   },
   {
    "id": "13.5",
@@ -1899,16 +1971,16 @@
    "id": "13.11",
    "titleEn": "Fibular artery & ankle anastomosis",
    "pages": "86",
-   "modelStatus": "actual",
+   "modelStatus": "proxy",
    "pieces": [
     {
      "en": "fibular vein",
-     "status": "actual",
+     "status": "proxy",
      "pack": "cardio-vessels",
      "elementId": "FJ2184"
     }
    ],
-   "gap": ""
+   "gap": "Fibular artery has no mesh in licensed sources; fibular vein shown as declared proxy only."
   },
   {
    "id": "13.12",
@@ -1949,6 +2021,12 @@
    "pages": "88-89",
    "modelStatus": "actual",
    "pieces": [
+    {
+     "en": "dorsal venous arch of foot",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2061"
+    },
     {
      "en": "great saphenous vein",
      "status": "actual",
@@ -2247,7 +2325,7 @@
      "elementId": "FJ1427"
     }
    ],
-   "gap": "accessory obturator nerve is a variant, absent in model; pectineus is a stand-in"
+   "gap": "No exact mesh in checked licensed sources; shown stand-in is declared proxy, text is the reference."
   },
   {
    "id": "16.5",
@@ -2666,7 +2744,7 @@
    "pages": "109",
    "modelStatus": "absent",
    "pieces": [],
-   "gap": "dermatomes/myotomes/reflexes are functional maps, not structures"
+   "gap": "Dermatomes/myotomes/reflexes are functional maps, not represented as a model; text only, no invention."
   },
   {
    "id": "17.1",
@@ -3592,11 +3670,11 @@
  ],
  "summary": {
   "lessons": 142,
-  "actual": 138,
-  "proxy": 3,
+  "actual": 133,
+  "proxy": 8,
   "absent": 1,
-  "actualLinks": 381,
-  "proxyLinks": 4
+  "actualLinks": 387,
+  "proxyLinks": 11
  },
  "verbatim": {
   "sourcePdfPages": 139,
@@ -3610,6 +3688,6 @@
    139
   ],
   "replacementCharsInExtraction": 1,
-  "note": "titles extraction is heuristic (font size); page display itself is the original file"
+  "note": "titles extraction heuristic; chars/words by pdftotext -layout raw count (app fidelity on device is pdf.js count, differs by method); page display is original file"
  }
 }

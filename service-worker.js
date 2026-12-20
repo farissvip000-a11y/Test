@@ -1,5 +1,5 @@
-/* APEX 27 service worker (v5.223): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.223';  // bump this on every release; old apex-27-* caches are deleted on activate
+/* APEX 27 service worker (v5.224): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.224';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -30,9 +30,9 @@ async function cacheOptional(fetchMisses) {
   }));
 }
 const ANATOMY_CACHE = 'apex-anatomy-bp3d-v2';
-// v5.223: core anatomy (skeleton LOD1 set + lower-exact LOD1 + names, ~5MB)
+// v5.224: core anatomy (skeleton LOD1 set + lower-exact LOD1 + names, ~5MB)
 // autosaved in idle so offline anatomy/sheet-sync never demands a file.
-const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/skeleton-skull-lod1.glb', './anatomy/skeleton-spine-lod1.glb', './anatomy/skeleton-thorax-lod1.glb', './anatomy/skeleton-upper-lod1.glb', './anatomy/skeleton-lower-lod1.glb', './anatomy/lower-exact-lod1.glb'];
+const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/lower-limb.json', './anatomy/lower-audit.json', './anatomy/lower-page-audit.json', './anatomy/skeleton-skull-lod1.glb', './anatomy/skeleton-spine-lod1.glb', './anatomy/skeleton-thorax-lod1.glb', './anatomy/skeleton-upper-lod1.glb', './anatomy/skeleton-lower-lod1.glb', './anatomy/lower-exact-lod1.glb', './anatomy/muscles-leg-lod1.glb', './anatomy/cardio-vessels-lod1.glb', './anatomy/joints-lod1.glb', './anatomy/nervous-lod1.glb', './anatomy/lymphatic-lod1.glb', './anatomy/skin-lod1.glb']; // v5.224 lower-limb sync packs+audits offline too
 async function cacheAnatomyCore() {
   const cache = await caches.open(ANATOMY_CACHE);
   for (const f of ANATOMY_CORE) {
@@ -72,18 +72,18 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return; // never touch AI API calls
-  if (u.search.indexOf('probe=') !== -1) return; // v5.223 connectivity probe must hit network, never cache
+  if (u.search.indexOf('probe=') !== -1) return; // v5.224 connectivity probe must hit network, never cache
   if (u.pathname.indexOf('/anatomy/') !== -1 && u.pathname.indexOf('/anatomy/ppt-assets/') === -1) {
-    // v5.223: cache-first into the anatomy cache (bare-name key the viewer
+    // v5.224: cache-first into the anatomy cache (bare-name key the viewer
     // reads) so every model fetched once is autosaved for offline. The old
     // pass-through + viewer gate meant models were never saved at all.
     e.respondWith((async () => {
       const cache = await caches.open(ANATOMY_CACHE);
       const bare = u.pathname.split('/').pop();
       const hit = await cache.match(bare);
-      if (hit) return hit;
-      try { const res = await fetch(r); if (res.ok) e.waitUntil(cache.put(bare, res.clone()).catch(() => {})); return res; }
-      catch (err) { return Response.error(); }
+      if (hit && !bare.endsWith('.json')) return hit; // v5.224 models immutable; json data must refresh or audits/lower-limb go stale forever
+      try { const res = await fetch(r); if (res.ok) { e.waitUntil(cache.put(bare, res.clone()).catch(() => {})); return res; } if (hit) return hit; return res; }
+      catch (err) { return hit || Response.error(); }
     })());
     return;
   }
