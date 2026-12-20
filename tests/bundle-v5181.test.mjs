@@ -167,13 +167,13 @@ test('stripHtml laquo/phi/harr entities + fmtMB 0B', () => {
 });
 
 test('version/cache 5.198 + boot budget 300KB', () => {
-  assert.match(idx, /APP_VERSION = '5\.200'/);
-  assert.match(sw, /apex-27-v5\.200/);
-  assert.equal(D.VERSION, '5.200');
-  assert.equal(T.version, '5.200');
+  assert.match(idx, /APP_VERSION = '5\.201'/);
+  assert.match(sw, /apex-27-v5\.201/);
+  assert.equal(D.VERSION, '5.201');
+  assert.equal(T.version, '5.201');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.200'), f);
+    assert.ok(idx.includes(f + '?v=5.201'), f);
   assert.ok(size('apex-studio.js') + size('apex-decisive.js') < 300000,
     'boot ' + (size('apex-studio.js') + size('apex-decisive.js')));
 });

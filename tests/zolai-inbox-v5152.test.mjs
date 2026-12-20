@@ -117,8 +117,8 @@ test('wiring: manual check + approval, library save, dedupe, open, v5.154', () =
   assert.ok(bridge.includes('فتح الملف'));
   const openPanel = bridge.slice(bridge.indexOf('function openPanel()'), bridge.indexOf('function closePanel()'));
   assert.ok(!openPanel.includes('checkInbox'), 'no auto check/download on panel open');
-  assert.equal(T.version, '5.200');
-  assert.ok(index.includes('apex-bridge.js?v=5.200') && index.includes('apex-zolai-transport.js?v=5.200'));
-  assert.ok(sw.includes('apex-27-v5.200'));
-  assert.ok(bridge.includes("version: '5.200'"));
+  assert.equal(T.version, '5.201');
+  assert.ok(index.includes('apex-bridge.js?v=5.201') && index.includes('apex-zolai-transport.js?v=5.201'));
+  assert.ok(sw.includes('apex-27-v5.201'));
+  assert.ok(bridge.includes("version: '5.201'"));
 });

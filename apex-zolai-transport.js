@@ -193,7 +193,7 @@
       .replace(/((?:session[_-]?id|session)\s*[:=]?\s*)(?!(?:expired|required|policy|format|management|timeout|duration|length|count|id)\b)(?=[^\s]*\d)(?=[^\s]*[a-z])[^\s"',}]+/gi, '$1[redacted]') // v5.193 session_id/session abc123 leaked
       .replace(/((?:رمز\s+تسجيل\s+الدخول)(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:مهم|مهمة|منتهي|منتهية|خاطئ|مطلوب|مطلوبة|جديد|جديدة)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.193 رمز تسجيل الدخول leaked
       .replace(/((?:private[_-]?key|رمز\s+(?:الاحتياط|احتياطي))(?:\s+(?:هو|هي))?\s*[:=]?\s+)(?!(?:required|expired|important|missing|مهم|مهمة|منتهي|منتهية|مطلوب|مطلوبة|جديد|جديدة)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.195 private_key/رمز الاحتياط leaked
-      .replace(/((?:(?:api|encryption|decryption|signing|access|secret|master|session|auth|ssh|gpg|client|server|device|wallet|license|product|activation|registration|root|admin|service|refresh|jwt|vault|serial)[_-]key|(?:otp|pin|pass|recovery|backup|verification|login|security|confirm|activation|reset|invite|auth|access|private|secret)[_-]code|seed[_-]phrase|(?:private|secret)[_-]seed|mnemonic|magic[_-]link)(?:\s+is)?\s*[:=]?\s+)(?!(?:required|expired|important|missing|rotated|invalid|valid|policy|format|management)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.198 decryption/client/license _key, login/security _code, seed_phrase/mnemonic/magic_link leaked
+      .replace(/((?:(?:api|encryption|decryption|signing|access|secret|master|session|auth|ssh|gpg|client|server|device|wallet|license|product|activation|registration|root|admin|service|refresh|jwt|vault|serial|pgp|recovery|backup|deploy|release|consumer|merchant|payment|stripe|gemini|openai|supabase|firebase|aws|gcp|azure|heroku|cert|tls|ssl|hmac|nonce|iv)[_-]key|(?:otp|pin|pass|recovery|backup|verification|login|security|confirm|activation|reset|invite|auth|access|private|secret)[_-]code|seed[_-]phrase|(?:private|secret)[_-]seed|mnemonic|magic[_-]link)(?:\s+is)?\s*[:=]?\s+)(?!(?:required|expired|important|missing|rotated|invalid|valid|policy|format|management)(?:\s|$))[^\s"',}]+/gi, '$1[redacted]') // v5.198 decryption/client/license _key, login/security _code, seed_phrase/mnemonic/magic_link leaked
       .replace(/((?:^|\s)سر\s+)(?=[^\s]*\d)[^\s"',}]+/gi, '$1[redacted]'); // v5.189 bare سر abc123 leaked
   }
 
@@ -716,7 +716,7 @@
   }
 
   return {
-    version: '5.200',
+    version: '5.201',
     MAX_BODY_BYTES: MAX_BODY_BYTES,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
