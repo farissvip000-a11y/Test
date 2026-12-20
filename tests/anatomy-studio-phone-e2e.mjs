@@ -137,7 +137,7 @@ try {
     await A.startCaseGame(); await new Promise(x=>setTimeout(x,300));
     r.caseGame = /حالة مريض/.test(document.querySelector('.an-card')?.textContent||'');
     r.studioBtns = document.querySelectorAll('[data-anatomy-studio] button').length;
-    r.version = document.body.textContent.includes('v5.227');
+    r.version = document.body.textContent.includes('v5.228');
     return r; })()`);
   console.log(JSON.stringify(out));
   assert(out.parts > 50, 'parts loaded');
@@ -147,7 +147,7 @@ try {
   assert(Object.values(out.opacity).includes(0.4), 'opacity set');
   assert(out.explode === 0.6, 'explode set');
   assert(out.typeGame && out.guided && out.caseGame, 'games+lesson+case open');
-  assert(out.version, 'v5.227 visible');
+  assert(out.version, 'v5.228 visible');
   const errs = browser.errors.filter(e => !/favicon|404/.test(e));
   assert.equal(errs.length, 0, 'zero browser errors: ' + errs.slice(0,3).join(' | '));
   console.log('anatomy-studio phone e2e PASS 390x844');
