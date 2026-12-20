@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.208">
+<link rel="stylesheet" href="apex-design.css?v=5.209">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -870,7 +870,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.208', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.209', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -4083,7 +4083,7 @@ const db = __r('js/database/db.js');
 const { h, esc, apexSrcOptions } = __r('js/services/utils.js');
 const { t } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
-const { toast, modal } = __r('js/components/ui.js');
+const { toast, modal, confirmDialog } = __r('js/components/ui.js'); // v5.209: was missing -> ReferenceError on slide generation (live phone report)
 const { newSchedule } = __r('js/services/srs.js');
 const { go } = __r('js/router.js');
 const repo = __r('js/services/repo.js');
@@ -4412,7 +4412,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         const lo = Math.max(1, from || 1), hi = to || Infinity; if (hi < lo) { status.textContent = t('ai_bad_range'); return; }
         text = await rangeText(src, lo, hi); if (!text || !text.trim()) throw new ai.AiError('notext', 'no text in range');
       } else if (!topicMode) text = presetText || (src.kind === 'pptx' ? await rangeText(src, 1, 100000) : await docText(src, status, true));
-      if (!topicMode) { const reqs = ai.planSlideRequests(text, c.provider, verb, lang, c.apiKey); if (reqs > 1 && !(await confirmDialog(L(`الملف كبير ولا يكفيه طلب واحد لهذا المزوّد${verb ? ' (النقل الحرفي يقسّم النص إلى أجزاء صغيرة ليُنقل كاملاً)' : ''}؛ سيُنفَّذ على ${reqs} طلبات (دفعات) دون حذف أي محتوى. هل تريد المتابعة؟`, `This source is too large for a single request with this provider${verb ? ' (verbatim mode splits the text into small parts so it is carried completely)' : ''}; it will run in ${reqs} batches with no content dropped. Continue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; } }
+      if (!topicMode) { const reqs = ai.planSlideRequests(text, c.provider, verb, lang, c.apiKey); if (reqs > 1 && !(await confirmDialog(L(`الملف كبير ولا يكفيه طلب واحد لهذا المزوّد${verb ? ' (النقل الحرفي يقسّم النص إلى أجزاء صغيرة ليُنقل كاملاً)' : ''}؛ سيُنفَّذ على ${reqs} طلبات (دفعات) دون حذف أي محتوى. هل تريد المتابعة؟`, `This source is too large for a single request with this provider${verb ? ' (verbatim mode splits the text into small parts so it is carried completely)' : ''}; it will run in ${reqs} batches with no content dropped. Continue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; } }
       let pageImages = null; let assets = []; let span = null;
       if (!topicMode && (src.kind === 'pdf' || src.kind === 'pptx')) {
         const isP = src.kind === 'pptx'; const unitAr = isP ? 'شريحة' : 'صفحة'; const unitEn = isP ? 'slide(s)' : 'page(s)';
@@ -4424,10 +4424,10 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         if (vis.length) {
           const nums = vis.map((v) => v.n); const cap = ai.imageCap(c.provider);
           if (cap) {
-            if (!(await confirmDialog(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول ${isP ? '' : 'أو نص ممسوح '}غير قابلة للنسخ (${pageList(nums)}).\nسأرسل صورها إلى النموذج ضمن نفس طلبات التوليد (لا طلبات إضافية) ليقرأها ويحوّلها إلى شرائح وجداول.${copyAr}\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nTheir images will be sent to the model inside the same generation requests (no extra requests).${copyEn}\nContinue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
+            if (!(await confirmDialog(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول ${isP ? '' : 'أو نص ممسوح '}غير قابلة للنسخ (${pageList(nums)}).\nسأرسل صورها إلى النموذج ضمن نفس طلبات التوليد (لا طلبات إضافية) ليقرأها ويحوّلها إلى شرائح وجداول.${copyAr}\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nTheir images will be sent to the model inside the same generation requests (no extra requests).${copyEn}\nContinue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
             status.textContent = L('جاري تجهيز الصور…', 'Preparing images…');
             if (isP) { const r = await slideImagesJpeg(zipV, vis); pageImages = r.images; } else pageImages = await renderPagesJpeg(blobV, nums);
-          } else if (!(await confirmDialog(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول غير قابلة للنسخ (${pageList(nums)}).\nهذا المزوّد لا يقرأ الصور هنا، فلن يقرأها النموذج${embedCb.checked ? '، لكنها ستُنسخ إلى الملف كصور بدقتها الأصلية' : '، وستُهمل هذه الأجزاء من الشرائح'}${isP ? '' : ' (يمكنك تشغيل OCR عليها أولاً لتحويلها إلى نص)'}. استخدم جيمني أو Claude أو OpenRouter لقراءتها.\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nThis provider cannot read images here, so the model will not read them${embedCb.checked ? ', but they will be copied into the file as pictures at their original resolution' : ' and these parts will be left out'}. Use Gemini, Claude or OpenRouter to read them.\nContinue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
+          } else if (!(await confirmDialog(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول غير قابلة للنسخ (${pageList(nums)}).\nهذا المزوّد لا يقرأ الصور هنا، فلن يقرأها النموذج${embedCb.checked ? '، لكنها ستُنسخ إلى الملف كصور بدقتها الأصلية' : '، وستُهمل هذه الأجزاء من الشرائح'}${isP ? '' : ' (يمكنك تشغيل OCR عليها أولاً لتحويلها إلى نص)'}. استخدم جيمني أو Claude أو OpenRouter لقراءتها.\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nThis provider cannot read images here, so the model will not read them${embedCb.checked ? ', but they will be copied into the file as pictures at their original resolution' : ' and these parts will be left out'}. Use Gemini, Claude or OpenRouter to read them.\nContinue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
         }
         if (embedCb.checked && blobV) {
           status.textContent = L('جاري نسخ الصور والجداول من المصدر بدقتها الأصلية…', 'Copying the source pictures and tables at their original resolution…');
@@ -4437,7 +4437,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       }
       const wantN = verb ? 0 : (Number(count.value) || 0);
       if (wantN > 0 && text) { const srcWords = text.split(/\s+/).filter(Boolean).length; const dense = Math.ceil(srcWords / Math.max(1, wantN - 2));
-        if (dense > 60 && !(await confirmDialog(L(`معاينة العدد: طلبت ${wantN} شريحة بالضبط، والمصدر ~${srcWords} كلمة. سيُضغط المحتوى (~${dense} كلمة/شريحة والفائض في ملاحظات المتحدث) ولن يتجاوز العدد ${wantN} أبدًا. متابعة؟`, `Count preview: exactly ${wantN} slides from ~${srcWords} source words. Content will be compressed (~${dense} words/slide, overflow in speaker notes) and never exceed ${wantN}. Continue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
+        if (dense > 60 && !(await confirmDialog(L(`معاينة العدد: طلبت ${wantN} شريحة بالضبط، والمصدر ~${srcWords} كلمة. سيُضغط المحتوى (~${dense} كلمة/شريحة والفائض في ملاحظات المتحدث) ولن يتجاوز العدد ${wantN} أبدًا. متابعة؟`, `Count preview: exactly ${wantN} slides from ~${srcWords} source words. Content will be compressed (~${dense} words/slide, overflow in speaker notes) and never exceed ${wantN}. Continue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
         status.textContent = L(`سيُنتج ${wantN} شريحة بالضبط…`, `Producing exactly ${wantN} slides…`); }
       if (instrText) { try { styleObj = await ai.resolveSlideStyle({ instructions: instrText, ...c, signal: ctl.signal }); if (styleObj && styleObj.fontScale != null) fsPrompt = styleObj.fontScale; } catch (e) { if (e && e.name === 'AbortError') throw e; } }
       const deck = await ai.generateSlides({ text, topic: topicMode ? topic : null, n: verb ? 0 : (Number(count.value) || 0), lang, instructions: instrText, verbatim: verb, docName: src.name, pageImages, ...c, signal: ctl.signal, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working') + L(' (طلب واحد جارٍ…)', ' (single request running…)'); }, onStatus: (msg) => { if (msg) status.textContent = msg; } });
@@ -14407,7 +14407,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.208'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.209'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14421,7 +14421,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.208'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.209'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16266,7 +16266,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.208';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.209';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20592,7 +20592,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.208';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.209';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
@@ -20600,7 +20600,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.208','apex-decisive.js?v=5.208'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.209','apex-decisive.js?v=5.209'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -20686,12 +20686,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.208' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.208' + q); })
+    loadOne('apex-zolai-transport.js?v=5.209' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.209' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.208&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.208&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.209&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.209&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {

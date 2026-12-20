@@ -118,7 +118,7 @@ async function launchBrowser() {
       try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {}
     } };
 }
-const SRC = '[صفحة 1]\nHaematopoiesis is the formation of blood cells in the bone marrow. Red blood cells carry oxygen and live about 120 days. Platelets help clotting. White blood cells defend against infection. '.repeat(6);
+const SRC = '[صفحة 1]\nHaematopoiesis is the formation of blood cells in the bone marrow. Red blood cells carry oxygen and live about 120 days. Platelets help clotting. White blood cells defend against infection. '.repeat(24);
 async function seedAndOpen(browser) {
   await browser.send('Page.addScriptToEvaluateOnNewDocument', { source: "Object.defineProperty(navigator,'onLine',{get:()=>true}); window.__gemCalls=[]; const __of=window.fetch.bind(window); window.fetch=async(u,o={})=>{ const url=String(u&&u.url||u); if(!url.includes('generativelanguage.googleapis.com')) return __of(u,o); window.__gemCalls.push(url); const pd=String(o.body||''); let text='إجابة تجريبية من جيمني عن الملف.'; if(/flashcards/i.test(pd)) text=JSON.stringify([{front:'ما وظيفة كريات الدم الحمراء؟',back:'نقل الأكسجين'},{front:'أين يتكون الدم؟',back:'نقي العظم'},{front:'ما عمر كرية الدم؟',back:'120 يومًا'}]); else if(/exam questions/i.test(pd)) text=JSON.stringify([{type:'mcq',text:'أين يتكون الدم؟',options:['نقي العظم','الجلد','الرئة','القلب'],correct:0,explanation:'لأنه مصنع الدم',difficulty:'easy'}]); else if(/slides/i.test(pd)) text=JSON.stringify([{layout:'title',title:'تكوّن الدم',subtitle:'Haematopoiesis',notes:'مقدمة',pg:[1]},{layout:'bullets',title:'النقي',bullets:['يصنع خلايا الدم','في العظام'],notes:'شرح',pg:[1]}]); if(url.includes('streamGenerateContent')) return new Response('data: '+JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text}]}}]})+'\\n\\n',{status:200,headers:{'Content-Type':'text/event-stream'}}); return new Response(JSON.stringify({candidates:[{finishReason:'STOP',content:{parts:[{text:'OK'}]}}]}),{status:200,headers:{'Content-Type':'application/json'}}); }; try{Object.defineProperty(navigator,'serviceWorker',{value:{register:async()=>({update:async()=>{}}),controller:null,addEventListener:()=>{},getRegistrations:async()=>[]},configurable:true});}catch(e){}" });
   await browser.navigate('https://apex.test/index.html');
@@ -204,8 +204,17 @@ test('headless: every library AI menu option works + Gemini generation', async (
     await clickMenuItem(browser, 'شرائح');
     txt = await modalText(browser);
     assert.match(txt, /توليد شرائح/, 'slides modal opens: ' + txt.slice(0,120));
-    await browser.evaluate(`[...document.querySelectorAll('.modal-back button')].find(b=>b.textContent.includes('ولّد الشرائح')).click()`);
-    for(let i=0;i<60;i++){ await sleep(500); txt=await modalText(browser); if(/تنزيل|PPTX|راجع الشرائح/.test(txt) && !txt.includes('جارٍ')) break; }
+    // v5.209 regression: count=6 on a big source must show the in-app
+    // confirmDialog (dense preview / batches) — it used to crash with
+    // "confirmDialog is not defined" on Fariss's phone.
+    await browser.evaluate(`(() => { const sels=[...document.querySelectorAll('.modal-back select')]; const count=sels.find(s=>[...s.options].some(o=>o.value==='6') && [...s.options].some(o=>o.value==='100')); count.value='6'; [...document.querySelectorAll('.modal-back button')].find(b=>b.textContent.includes('ولّد الشرائح')).click(); })()`);
+    let confirmSeen=false;
+    for(let i=0;i<80;i++){ await sleep(500); txt=await browser.evaluate(`[...document.querySelectorAll('.modal-back')].map(m=>m.textContent).join(' | ')`);
+      if(/معاينة العدد|دفعات/.test(txt) && !/راجع الشرائح/.test(txt)){ confirmSeen=true;
+        await browser.evaluate(`(() => { const backs=[...document.querySelectorAll('.modal-back')]; const top=backs[backs.length-1]; [...top.querySelectorAll('button')].find(b=>/تأكيد|Confirm/.test(b.textContent))?.click(); })()`); continue; }
+      if(/تنزيل|PPTX|راجع الشرائح/.test(txt) && !txt.includes('جارٍ')) break; }
+    assert.ok(confirmSeen, 'confirmDialog shown during slide generation');
+    assert.ok(!/not defined/.test(txt), 'no confirmDialog ReferenceError: ' + txt.slice(0,200));
     assert.match(txt, /راجع الشرائح|تنزيل/, 'slides generated: ' + txt.slice(0,300));
     await closeModal(browser);
     // 5) Audio

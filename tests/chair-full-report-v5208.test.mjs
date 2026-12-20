@@ -28,5 +28,5 @@ ok(!seg.includes('window.confirm')&&(seg.match(/confirmDialog\(/g)||[]).length==
 ok(html.includes('__apexStudioReady')&&html.includes('await window.__apexStudioLoad()'),'studio ready');
 ok(html.split('}], opts)').length-1===3,'paginate opts x3');
 ok(html.includes('Number(opts.targetSlides) > 0)) ? slides : paginateSlides'),'pagination condition');
-ok(html.includes("APP_VERSION = '5.208'")&&sw.includes('apex-27-v5.208'),'version');
+ok(html.includes("APP_VERSION = '5.209'")&&sw.includes('apex-27-v5.209'),'version');
 console.log(n+'/'+n+' chair full report v5.208');
