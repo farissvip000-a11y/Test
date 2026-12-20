@@ -9,9 +9,9 @@ let n = 0;
 const ok = (c, m) => { assert(c, m); n++; };
 
 // Version / cache bump
-ok(index.includes("APP_VERSION = '5.221'"), 'app version 5.221');
-ok(index.includes('lower-limb.json?v=5.221'), 'lower data cache-busted');
-ok(sw.includes("apex-27-v5.221"), 'service worker cache 5.221');
+ok(index.includes("APP_VERSION = '5.222'"), 'app version 5.222');
+ok(index.includes('lower-limb.json?v=5.222'), 'lower data cache-busted');
+ok(sw.includes("apex-27-v5.222"), 'service worker cache 5.222');
 ok(!index.includes('?v=5.215'), 'no stale shell asset version');
 
 // Private import surface: choose from phone, validate, store device-only
