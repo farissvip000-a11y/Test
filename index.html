@@ -1964,7 +1964,7 @@ function paintOfflineIndicator(online = navigator.onLine) {
   if (body) body.textContent = ar ? 'المكتبة والبطاقات والبحث المحلي تعمل؛ مزايا Gemini والإرسال تنتظر عودة الاتصال.' : 'Library, cards and local search still work; Gemini and sending wait for connection.';
 }
 window.__apexPaintOffline = paintOfflineIndicator;
-// v5.229: navigator.onLine lies on Android (false while connected). Verify
+// v5.230: navigator.onLine lies on Android (false while connected). Verify
 // with a tiny same-origin probe before showing the offline banner.
 let __apexProbeAt = 0;
 async function __apexProbeOnline() { const now = Date.now(); if (now - __apexProbeAt < 8000) return; __apexProbeAt = now;
@@ -1974,7 +1974,7 @@ async function __apexProbeOnline() { const now = Date.now(); if (now - __apexPro
 window.addEventListener('online', () => paintOfflineIndicator(true));
 window.addEventListener('offline', () => { paintOfflineIndicator(false); __apexProbeOnline(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !navigator.onLine) __apexProbeOnline(); });
-// v5.229 visible autosave: every local write/model/sheet save shows proof.
+// v5.230 visible autosave: every local write/model/sheet save shows proof.
 window.__apexAutosave = (kind) => { try { localStorage.setItem('apex.autosave.at', String(Date.now())); } catch (e) {}
   let pill = document.getElementById('apex-autosave-pill');
   if (!pill) { pill = document.createElement('div'); pill.id = 'apex-autosave-pill'; pill.setAttribute('role', 'status');
@@ -2058,7 +2058,7 @@ async function registerSW() {
       const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
       if (!frugal && navigator.serviceWorker.controller) {
         navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-optional' }); // v5.205: fetch optional misses only in idle, never on saveData/2g
-        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-anatomy' }); // v5.229 core anatomy LOD1 autosaved offline in idle
+        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-anatomy' }); // v5.230 core anatomy LOD1 autosaved offline in idle
       }
     } catch (e) { console.warn('SW registration failed', e); }
   }, { timeout: 1000 });
@@ -2083,7 +2083,7 @@ async function boot() {
     document.body.dataset.device = getPrefs().deviceType || '';
     db.getAll('tasks').then(syncTaskReminders).catch(() => {});
     syncReviewReminder().catch(() => {});
-    db.onChange(({ store }) => { window.__apexAutosave && window.__apexAutosave(store); if (store === 'tasks') db.getAll('tasks').then(syncTaskReminders).catch(() => {}); }); // v5.229 visible autosave on every committed write
+    db.onChange(({ store }) => { window.__apexAutosave && window.__apexAutosave(store); if (store === 'tasks') db.getAll('tasks').then(syncTaskReminders).catch(() => {}); }); // v5.230 visible autosave on every committed write
   } catch (e) {
     console.error(e);
     msg.style.color = '#fecaca'; msg.style.cssText += ';opacity:1;max-width:480px;line-height:1.8;padding:0 16px';
@@ -2117,7 +2117,7 @@ const KEY = 'pomo-state', POS_KEY = 'apex_float_pos', ON_KEY = 'apex_float_on';
 const floatOn = () => localStorage.getItem(ON_KEY) !== '0';
 function applyVis() {
   // one switch for the whole page: a flag on <html> that a CSS rule uses to hide the bubble, plus the bubble's own style
-  const off = !floatOn() || onPomoPage() || document.body.classList.contains('an-split-on'); // v5.229 never float over the split sheet
+  const off = !floatOn() || onPomoPage() || document.body.classList.contains('an-split-on'); // v5.230 never float over the split sheet
   if (!document.getElementById('fp-hide-style')) { const s = document.createElement('style'); s.id = 'fp-hide-style'; s.textContent = 'html[data-fp-hidden="1"] .fp-root{display:none!important}'; document.head.append(s); }
   document.documentElement.dataset.fpHidden = off ? '1' : '';
   if (root) root.style.setProperty('display', off ? 'none' : 'block', 'important');
@@ -12358,7 +12358,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.229)' : 'Check for update now (v5.229)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.230)' : 'Check for update now (v5.230)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -16310,7 +16310,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.229';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.230';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18483,10 +18483,29 @@ const JOINT_PRESETS = [
 // ---------------- names index (Arabic + English) ----------------
 let NAMES = null; let namesPromise = null;
 const normAr = (s) => String(s || '').toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
-// v5.229 fuzzy anatomy search (ar/en/latin): exact > prefix > subsequence > edit-distance, so kidny finds kidney
+// v5.230 fuzzy anatomy search (ar/en/latin): exact > prefix > subsequence > edit-distance, so kidny finds kidney
 const _editDist = (a, b, cap) => { if (Math.abs(a.length - b.length) > cap) return cap + 1; let prev = Array.from({length:b.length+1},(_,i)=>i); for (let i=1;i<=a.length;i++){ let cur=[i], mn=i; for (let j=1;j<=b.length;j++){ cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); mn=Math.min(mn,cur[j]); } if (mn>cap) return cap+1; prev=cur; } return prev[b.length]; };
 const _subseq = (q, k) => { let i=0; for (const ch of k) if (ch===q[i]) i++; return i>=q.length; };
 const fuzzyScore = (q, key) => { const f=normAr(q); if (!f||!key) return 0; if (key.includes(f)) return 100 - Math.min(20, key.indexOf(f)); const toks=key.split(/[^\p{L}\p{N}]+/u).filter(Boolean); let best=0; for (const qt of f.split(' ')) { let bt=0; for (const t of toks) { if (t.startsWith(qt)) bt=Math.max(bt,82); else if (qt.length>=3 && _subseq(qt,t)) bt=Math.max(bt,58); else if (qt.length>=4) { const cap=qt.length>=8?2:1; const d=_editDist(qt,t,cap); if (d<=cap) bt=Math.max(bt,74-d*10); } } if (!bt) return 0; best+=bt; } return best / f.split(' ').length; };
+
+// v5.230 Hill-type muscle math (documented model, estimated parameters — not patient-specific):
+// activation first-order dynamics; force = a * fL(l) * fV(v) * cos(pennation); volume-preserving bulge.
+const __motionMath = (() => {
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const activationStep = (a, target, dtMs) => { const tau = target > a ? 40 : 65; return a + (target - a) * (1 - Math.exp(-Math.max(0, dtMs) / tau)); };
+  const forceLength = (l) => Math.exp(-Math.pow((l - 1) / 0.45, 2));
+  const forceVelocity = (vNorm) => { // vNorm>0 shortening, in optimal fiber lengths/s; vmax=10
+    const v = vNorm / 10; if (v >= 0) return Math.max(0.05, (1 - v) / (1 + v / 0.25));
+    return Math.min(1.45, 1 + 0.45 * (1 - Math.exp(v * 4))); }; // eccentric plateau ~1.45
+  const pennationDeg = (alpha0Deg, l) => Math.asin(Math.min(0.95, Math.sin(alpha0Deg * Math.PI / 180) / Math.max(0.4, l))) * 180 / Math.PI;
+  const bulgeMeters = (radiusM, l, act) => Math.min(0.014, radiusM * (Math.sqrt(1 / Math.max(0.55, Math.min(1.15, l))) - 1) * clamp01(act) * 1.6);
+  const momentArmCm = (peakCm, frac) => peakCm * (0.5 + 0.5 * Math.sin(Math.PI * clamp01(frac)));
+  const minimumJerk = (t) => { t = clamp01(t); return t * t * t * (10 - 15 * t + 6 * t * t); }; // bell-shaped velocity profile
+  const smoothWeight = (y, pivotY, band) => { const t = clamp01((pivotY + band - y) / (2 * band)); return t * t * (3 - 2 * t); };
+  return { activationStep, forceLength, forceVelocity, pennationDeg, bulgeMeters, momentArmCm, minimumJerk, smoothWeight };
+})();
+if (typeof window !== 'undefined') window.__apexMotionMath = __motionMath;
+
 async function loadNames() {
   if (NAMES) return NAMES; if (namesPromise) return namesPromise;
   namesPromise = (async () => {
@@ -18826,8 +18845,8 @@ function finalizeParts(list) {
 }
 
 // ---------------- WebGL renderer ----------------
-const VS = 'attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;uniform mat4 vp;uniform float explode;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;void main(){vn=n;vc=col;vst=st;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p+off*explode;wy=p.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.229 explode + axial section plane
-const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;float ghost=(vst>1.5&&vst<2.5)||vst>5.5;if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);float al=vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;float d=abs(dot(normalize(vn),ld));gl_FragColor=vec4(clamp(vc*(0.32+0.78*d)+tint,0.0,1.0),al);}';
+const VS = 'attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}void main(){vc=col;vst=st;vrole=mot.y;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.230 muscle motion skinning: distal rotation + belly bulge
+const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;float ghost=(vst>1.5&&vst<2.5)||vst>5.5;if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;float d=abs(dot(normalize(vn),ld));gl_FragColor=vec4(clamp(vc*(0.32+0.78*d)+tint,0.0,1.0),al);}';
 const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;uniform float clipY;uniform float clipOn;uniform float clipDir;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
 function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z) || 1; z = z.map((v) => v / l); let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x) || 1; x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
@@ -18898,7 +18917,7 @@ async function loadPkg(pk, onProg) {
   // Cache-first: the viewer's bare-name key, or the service worker's full-URL runtime key.
   if (c) for (const n of pk.f) { try { const hit = (await c.match(n)) || (await c.match('./anatomy/' + n)); if (hit) return { buf: await hit.arrayBuffer(), name: n }; } catch (e) { /* next */ } }
   for (const n of pk.f) for (const u of ['./anatomy/' + n, './' + n]) {
-    try { const buf = await fetchBuf(u, onProg); if (!buf) continue; if (c) { try { await c.put(n, new Response(buf.slice(0))); window.__apexAutosave && window.__apexAutosave('model'); } catch (e) { /* quota: model still opens */ } } return { buf, name: n }; } catch (e) { /* next */ } } // v5.229: ALWAYS autosave fetched model (SW excludes /anatomy/, old !swControlled gate meant nothing was ever cached)
+    try { const buf = await fetchBuf(u, onProg); if (!buf) continue; if (c) { try { await c.put(n, new Response(buf.slice(0))); window.__apexAutosave && window.__apexAutosave('model'); } catch (e) { /* quota: model still opens */ } } return { buf, name: n }; } catch (e) { /* next */ } } // v5.230: ALWAYS autosave fetched model (SW excludes /anatomy/, old !swControlled gate meant nothing was ever cached)
   return null;
 }
 async function keepPkg(name, buf) { try { await (await caches.open(CACHE)).put(name, new Response(buf)); } catch (e) { /* optional */ } }
@@ -18941,7 +18960,7 @@ async function render(root) {
     pick.addEventListener('change', async () => { const f = pick.files[0]; if (!f) return; try { const buf = await f.arrayBuffer(); const m = await parseGltf(buf); await keepPkg(pk.f[0], buf); start(m); toast(L('تم تحميل النموذج وحفظه للعمل بدون إنترنت', 'Model loaded and saved for offline use'), 'ok'); } catch (e) { toast(L('تعذّر قراءة الملف', 'Could not read the file'), 'err'); } });
     wrap.textContent = ''; const retryBtn = h('button', { class: 'btn', type: 'button', onclick: () => open(sk, pk.id) }, L('إعادة المحاولة', 'Retry'));
     const onOnlineRetry = () => { window.removeEventListener('online', onOnlineRetry); open(sk, pk.id); }; window.addEventListener('online', onOnlineRetry);
-    wrap.append(h('div', { class: 'card' }, h('h3', null, L('النموذج لم يُحفظ على جهازك بعد', 'This model is not saved on your device yet')), h('p', { class: 'small' }, L('أنت غير متصل الآن، وهذا النموذج (' + pk.f[0] + ') لم يصل جهازك من قبل. افتحه مرة واحدة وأنت متصل وسيُحفظ تلقائيًا للعمل بدون إنترنت بعدها — لا حاجة لأي ملف منك. سيُعاد التحميل تلقائيًا عند عودة الاتصال.', 'You are offline and this model (' + pk.f[0] + ') never reached your device. Open it once while online and it autosaves for offline use — no file needed from you. It will retry automatically when connection returns.')), retryBtn, h('button', { class: 'btn secondary', type: 'button', onclick: () => pick.click() }, L('أو اختر ملف GLB من جهازك (اختياري)', 'Or pick a GLB from your device (optional)')), pick, h('p', { class: 'an-foot' }, ATTRIBUTION))); // v5.229 honest offline state, no file demand
+    wrap.append(h('div', { class: 'card' }, h('h3', null, L('النموذج لم يُحفظ على جهازك بعد', 'This model is not saved on your device yet')), h('p', { class: 'small' }, L('أنت غير متصل الآن، وهذا النموذج (' + pk.f[0] + ') لم يصل جهازك من قبل. افتحه مرة واحدة وأنت متصل وسيُحفظ تلقائيًا للعمل بدون إنترنت بعدها — لا حاجة لأي ملف منك. سيُعاد التحميل تلقائيًا عند عودة الاتصال.', 'You are offline and this model (' + pk.f[0] + ') never reached your device. Open it once while online and it autosaves for offline use — no file needed from you. It will retry automatically when connection returns.')), retryBtn, h('button', { class: 'btn secondary', type: 'button', onclick: () => pick.click() }, L('أو اختر ملف GLB من جهازك (اختياري)', 'Or pick a GLB from your device (optional)')), pick, h('p', { class: 'an-foot' }, ATTRIBUTION))); // v5.230 honest offline state, no file demand
   }
   await open(lastSys, lastPk[lastSys]);
 
@@ -18952,7 +18971,7 @@ async function render(root) {
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
-    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = false; let hlSet = null; let explode = 0; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.229 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = false; let hlSet = null; let explode = 0; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.230 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
@@ -19063,7 +19082,7 @@ async function render(root) {
     const PRIVATE_SHEET_KEY = 'apex.lower.privateSheet.v1';
     const PRIVATE_SHEET_HL_KEY = 'apex.lower.privateSheet.highlights.v1';
     const PRIVATE_SHEET_TITLES_KEY = 'apex.lower.privateSheet.titles.v1';
-    let privateViewer = null; let sheetGen = 0; let sheetState = null; let lastLowerView = (() => { try { return JSON.parse(localStorage.getItem('apex.lower.view') || 'null'); } catch (e) { return null; } })(); // v5.229 place memory survives kill/reload
+    let privateViewer = null; let sheetGen = 0; let sheetState = null; let lastLowerView = (() => { try { return JSON.parse(localStorage.getItem('apex.lower.view') || 'null'); } catch (e) { return null; } })(); // v5.230 place memory survives kill/reload
     let syncTimer = 0; let syncSeq = 0; let lastSyncKey = ''; let viewerAlive = true;
     const disposePrivateViewer = () => { clearTimeout(syncTimer); syncSeq++; lastSyncKey = ''; try { privateViewer?.destroy?.(); } catch (e) {} privateViewer = null; };
     const setSplitChrome = (on) => { document.body.classList.toggle('an-split-on', !!on); // AI/Zolai/timer floaters never cover the sheet
@@ -19075,19 +19094,19 @@ async function render(root) {
     const applySplitPct = (pct) => { const v = Math.max(45, Math.min(78, Math.round(pct))); document.body.style.setProperty('--an-panel-h', v + 'dvh');
       try { localStorage.setItem('apex.lower.splitPct', String(v)); } catch (e) {} return v; };
     const privateSheetMeta = () => { try { const m = JSON.parse(localStorage.getItem(PRIVATE_SHEET_KEY) || 'null'); return m && m.blobId ? m : null; } catch (e) { return null; } };
-    const savePrivateSheetMeta = (m) => { try { if (m) { localStorage.setItem(PRIVATE_SHEET_KEY, JSON.stringify(m)); window.__apexAutosave && window.__apexAutosave('sheet'); } else localStorage.removeItem(PRIVATE_SHEET_KEY); return true; } catch (e) { return false; } }; // v5.229 sheet place/fidelity save shows autosave proof
+    const savePrivateSheetMeta = (m) => { try { if (m) { localStorage.setItem(PRIVATE_SHEET_KEY, JSON.stringify(m)); window.__apexAutosave && window.__apexAutosave('sheet'); } else localStorage.removeItem(PRIVATE_SHEET_KEY); return true; } catch (e) { return false; } }; // v5.230 sheet place/fidelity save shows autosave proof
     const privateSheetHighlights = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_HL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
     const privateSheetTitles = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_TITLES_KEY) || '[]');
       if (Array.isArray(a)) return a; // legacy v5.220 unbound format
       const m = privateSheetMeta(); return a && Array.isArray(a.titles) && m && a.blobId === m.blobId ? a.titles : []; } catch (e) { return []; } };
-    const commitSheetTitles = (blobId, titles, fid) => { // v5.229: written only after the blob save succeeded, bound to that file
+    const commitSheetTitles = (blobId, titles, fid) => { // v5.230: written only after the blob save succeeded, bound to that file
       try { localStorage.setItem(PRIVATE_SHEET_TITLES_KEY, JSON.stringify({ blobId, titles })); } catch (e) { return false; }
       const m = privateSheetMeta(); if (m && m.blobId === blobId && fid) { m.fidelity = { ...fid, blobId }; savePrivateSheetMeta(m); } return true; };
     // v5.220 book titles verbatim from the student's own file, extracted
     // ON-DEVICE from its text layer (large-font lines), stored privately,
     // never published or backed up. The book has no embedded outline, so
     // headings are detected by font size; the page itself stays verbatim.
-    const extractSheetTitles = async (pdf, say) => { // v5.229 pure extraction: caller commits after save; cap overflow is counted, never silent
+    const extractSheetTitles = async (pdf, say) => { // v5.230 pure extraction: caller commits after save; cap overflow is counted, never silent
       const titles = []; const CAP = 10000;
       const fid = { pages: pdf.numPages, textPages: 0, chars: 0, replacement: 0, privateUse: 0, noTextPages: [], titlesOverflow: 0 };
       for (let p = 1; p <= pdf.numPages; p++) {
@@ -19157,7 +19176,7 @@ async function render(root) {
         const check = await repo.getBlob(blobId).catch(() => null);
         if (!check || check.size !== file.size) throw new Error(lt('تعذّر التحقق من الحفظ على الجهاز؛ النسخة القديمة كما هي', 'Saved copy could not be verified on device; old copy untouched'));
         let persisted = false; try { persisted = !!(await navigator.storage?.persist?.()); } catch (e) {}
-        const fidelity = extracted ? { ...extracted.fid, blobId } : null; // v5.229 fidelity saved with the file, bound to its identity
+        const fidelity = extracted ? { ...extracted.fid, blobId } : null; // v5.230 fidelity saved with the file, bound to its identity
         if (!savePrivateSheetMeta({ blobId, name: file.name, size: file.size, pageCount, lastPage: old?.pageCount === pageCount ? (old.lastPage || 1) : 1, pageOffset: old?.pageCount === pageCount ? (old.pageOffset || 0) : 0, persisted, importedAt: Date.now(), private: true, source: 'device-only', fidelity }))
           throw new Error(lt('تعذّر حفظ بيانات الشيت؛ النسخة القديمة كما هي', 'Could not save sheet metadata; old copy untouched'));
         if (extracted) commitSheetTitles(blobId, extracted.titles, extracted.fid);
@@ -19206,7 +19225,7 @@ async function render(root) {
       const startAt = Math.min(Math.max(1, startPage || 1), meta.pageCount || 1);
       sheetState = { page: startAt, total: meta.pageCount || 0, lessonId: fromLesson?.id || sheetState?.lessonId || null, split: true };
       lastLowerView = { kind: 'sheet', page: startAt, lessonId: sheetState.lessonId };
-      applySplitPct(splitPct()); // v5.229 page-first: anatomy 38 / sheet 62 by default, drag handle adjusts
+      applySplitPct(splitPct()); // v5.230 page-first: anatomy 38 / sheet 62 by default, drag handle adjusts
       lowerPanel.textContent = ''; lowerPanel.hidden = false;
       lowerPanel.classList.add('an-split-panel', 'an-sheet-mode'); stage.classList.add('an-split-stage');
       setSplitChrome(true); syncLowerBtn(); dirty = true;
@@ -19217,7 +19236,7 @@ async function render(root) {
       const host = h('div', { class: 'an-sheet-host' });
       const more = h('div', { class: 'an-more', hidden: true, role: 'dialog', 'aria-label': lt('خيارات الشيت', 'Sheet options') });
       const box = h('div', { class: 'an-sheet', 'aria-label': lt('المرجع والتشريح في شاشة واحدة', 'Reference + anatomy, one screen') });
-      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.229'; };
+      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.230'; };
       const splitBtn = h('button', { type: 'button', class: 'an-chip', 'aria-pressed': 'true',
         onclick: () => { const on = lowerPanel.classList.toggle('an-split-panel'); stage.classList.toggle('an-split-stage', on);
           if (sheetState) sheetState.split = on; splitBtn.textContent = on ? lt('موحدة ✓', 'Split ✓') : lt('موحدة', 'Split');
@@ -19245,7 +19264,7 @@ async function render(root) {
         h('button', { type: 'button', class: 'an-chip', 'aria-label': lt('إغلاق', 'Close'), onclick: () => closeLower() }, '✕'));
       // Page -> terms bar (one horizontal row) + silent debounced anatomy sync.
       const scheduleSync = (pageLessons) => {
-        if (!lowerPanel.classList.contains('an-split-panel') || !pageLessons.length) { clearTimeout(syncTimer); syncSeq++; lastSyncKey = ''; return; } // v5.229 cover page cancels pending sync
+        if (!lowerPanel.classList.contains('an-split-panel') || !pageLessons.length) { clearTimeout(syncTimer); syncSeq++; lastSyncKey = ''; return; } // v5.230 cover page cancels pending sync
         const key = pageLessons.map((l) => l.id).join(',') + '@' + curSheetPage;
         if (key === lastSyncKey) return;
         clearTimeout(syncTimer); const seq = ++syncSeq;
@@ -19259,7 +19278,7 @@ async function render(root) {
       const drawMap = (page, total) => {
         curSheetPage = page; curTotal = total || curTotal;
         if (sheetState) { sheetState.page = page; sheetState.total = curTotal; }
-        if (lastLowerView?.kind === 'sheet') { lastLowerView.page = page; try { localStorage.setItem('apex.lower.view', JSON.stringify(lastLowerView)); } catch (e) {} } // v5.229 restore across kill/reload
+        if (lastLowerView?.kind === 'sheet') { lastLowerView.page = page; try { localStorage.setItem('apex.lower.view', JSON.stringify(lastLowerView)); } catch (e) {} } // v5.230 restore across kill/reload
         paintPage(); terms.textContent = '';
         const m0 = privateSheetMeta(); const offset = m0?.pageOffset || 0;
         const refPage = page + offset;
@@ -19311,14 +19330,14 @@ async function render(root) {
         for (const l of pageLessons) { if (!l.structures3d.length) counts.absent++; for (const st of l.structures3d) counts[st.status] = (counts[st.status] || 0) + 1; }
         const fid = m.fidelity; const fidBound = fid && (!fid.blobId || fid.blobId === m.blobId);
         const dyn = h('div', { class: 'an-sync' },
-          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.229', '📄 Private verbatim sheet — v5.229')),
+          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.230', '📄 Private verbatim sheet — v5.230')),
           h('span', { class: 'small muted', dir: 'auto' }, m.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار: لا يُرفع، لا يُنشر، لا يُرسل للذكاء، ولا يدخل النسخ الاحتياطي.', 'private on this device only, original page order, unabridged: never uploaded, published, sent to AI, or backed up.')),
           fidBound ? h('span', { class: 'small muted', 'data-fidelity': '1' }, lt('قياس الحرفية: العرض من ملفك الأصلي كما هو بلا إعادة كتابة؛ طبقة النص ', 'Fidelity measure: display is your original file as-is, no retyping; text layer ') + fid.textPages + '/' + fid.pages + lt(' صفحة، ', ' pages, ') + fid.chars + lt(' حرفًا، صفحات بلا نص: ', ' chars, no-text pages: ') + (fid.noTextPages.join(',') || '—') + lt('، حروف تالفة في الاستخراج: ', ', damaged chars in extraction: ') + (fid.replacement + fid.privateUse) + lt('، عناوين مستخرجة: ', ', extracted titles: ') + (fid.titles ?? '—') + (fid.titlesTruncated ? lt(' (زائدة فوق السقف غير محفوظة: ', ' (overflow above cap not stored: ') + fid.titlesOverflow + ')' : ''))
             : h('span', { class: 'small muted' }, fid ? lt('قياس حرفية قديم لملف آخر؛ لا يُعرض على هذا الملف.', 'Stale fidelity measure from another file; not shown for this file.') : lt('لا قياس حرفية محفوظ لهذا الملف بعد.', 'No fidelity measure stored for this file yet.')),
           h('span', { class: 'small muted' }, lt('روابط هذه الصفحة: فعلي ', 'This page links: actual ') + counts.actual + ' · ' + lt('بديل ', 'proxy ') + counts.proxy + ' · ' + lt('دروس غائبة ', 'absent lessons ') + counts.absent +
             lt(' — المطابقة بهوية دقيقة، والاسم في 3D بعد اللمس فقط.', ' — matched by exact identity; 3D name only after tap.') +
             (counts.proxy ? lt(' ⚠ بديل proxy = أقرب بنية محمّلة، ليس البنية نفسها.', ' ⚠ proxy = nearest loaded structure, not the structure itself.') : '')));
-        const auditBox = h('div', { class: 'small muted', 'data-lower-audit': '1' }); // v5.229 deputy gate: auditable evidence in-app, metadata only
+        const auditBox = h('div', { class: 'small muted', 'data-lower-audit': '1' }); // v5.230 deputy gate: auditable evidence in-app, metadata only
         const loadAudit = async (btn) => { btn.disabled = true; auditBox.textContent = lt('جارٍ تحميل تقرير المطابقة…', 'Loading matching report…');
           try { const [pa, la] = await Promise.all([fetch('./anatomy/lower-page-audit.json?v=5.227').then((r) => r.json()), fetch('./anatomy/lower-audit.json?v=5.227').then((r) => r.json())]);
             const row = pa.pages.find((x) => x.pdfPage === curSheetPage + offset);
@@ -19357,7 +19376,7 @@ async function render(root) {
         if (gen !== sheetGen || !viewerAlive) { try { viewer.destroy(); } catch (e) {} return; }
         privateViewer = viewer;
         const rootEl = host.querySelector('.pdf-viewer');
-        rootEl?.classList.add('tools-hidden'); rootEl?.classList.remove('rd-full'); // v5.229 PDF bar collapsed in split; basics in header, full bar via ⋯
+        rootEl?.classList.add('tools-hidden'); rootEl?.classList.remove('rd-full'); // v5.230 PDF bar collapsed in split; basics in header, full bar via ⋯
       } catch (e) { if (gen === sheetGen) host.append(h('p', null, lt('تعذّر عرض الشيت الخاص: ', 'Could not display private sheet: ') + e.message)); }
     };
     const lessonById = (id) => LOWER && LOWER.lessons.find((x) => x.id === id);
@@ -19368,7 +19387,7 @@ async function render(root) {
       return LOWER.lessons.filter((l) => l.structures3d.some((s) => s.allElementIds.includes(part.name)));
     };
     const PACK_TARGET = { 'skeleton-lower': ['skeleton', 'lower'], 'muscles-leg': ['muscles', 'leg'], 'cardio-vessels': ['cardiovascular', 'vessels'], 'joints': ['joints', 'joints'], 'nervous': ['nervous', 'nervous'], 'lower-exact': ['lower-exact', 'lower-exact'], 'lymphatic': ['lymphatic', 'lymphatic'], 'skin': ['skin', 'skin'] };
-    const layerInflight = new Map(); // v5.229 in-flight dedup shared by setLayer + ensurePackLayer
+    const layerInflight = new Map(); // v5.230 in-flight dedup shared by setLayer + ensurePackLayer
     const gentleGoto = (hits, camera, gentle) => {
       let a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30];
       for (const part of hits) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], part.bbox.a[k]); b[k] = Math.max(b[k], part.bbox.b[k]); }
@@ -19414,7 +19433,7 @@ async function render(root) {
       return true;
     };
     const ensurePackLayer = async (pack) => { // load another pack as a layer, keeping the sheet on screen
-      const key = 'pack:' + pack; layerOn[key] = true; // v5.229 pack layers participate in layerOn/rebuild like system layers
+      const key = 'pack:' + pack; layerOn[key] = true; // v5.230 pack layers participate in layerOn/rebuild like system layers
       if (layerParts.has(key)) { const inParts = new Set(parts.map((x) => x.name));
         if (layerParts.get(key).some((x) => !inParts.has(x.name))) rebuildParts(); return true; }
       if (layerInflight.has(key)) return layerInflight.get(key);
@@ -19433,7 +19452,7 @@ async function render(root) {
       const msg = lt('أُبرزت البنية المرتبطة', 'Linked structure highlighted') + ' (' + (st.status === 'proxy' ? lt('بديل', 'proxy') : lt('فعلي', 'actual')) + ')' +
         (st.status === 'proxy' ? lt(' — بديل أقرب محمّل، ليس البنية نفسها', ' — nearest loaded stand-in, not the structure itself') : lt('؛ اضغطه ليظهر اسمه', '; tap it to reveal its name'));
       const inSplit = !lowerPanel.hidden && lowerPanel.classList.contains('an-sheet-mode'); // sheet open (split or full): never open() over it
-      if (inSplit) { // v5.229 killer fix: in split, layer + highlight ONLY — never open(), never close the sheet
+      if (inSplit) { // v5.230 killer fix: in split, layer + highlight ONLY — never open(), never close the sheet
         if (!parts.some((x) => st.allElementIds.includes(x.name))) await ensurePackLayer(st.pack);
         if (!viewerAlive) return false;
         return highlightIds3d(new Set(st.allElementIds), lesson.camera, msg, { silent: true, gentle: true, onStatus: opts.onStatus });
@@ -19492,7 +19511,7 @@ async function render(root) {
       lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false); syncLowerBtn(); };
     lowerPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLower(); });
     const lowerHeader = (title, redraw = null) => h('div', { class: 'an-lower-head' },
-      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.229'),
+      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.230'),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { try { localStorage.setItem('apex.lower.lang', lowerLang() === 'ar' ? 'en' : 'ar'); } catch (e) {} (redraw || drawLower)(); } }, lowerLang() === 'ar' ? 'English' : 'العربية'),
       h('button', { class: 'an-chip', type: 'button', 'aria-label': lt('إغلاق', 'Close'), onclick: closeLower }, '✕'));
     const drawLesson = (lesson) => {
@@ -19570,7 +19589,7 @@ async function render(root) {
     };
     let lowerView = 'units';
 
-    // v5.229 BLOOD JOURNEY + EXAM COMMAND (legendary meeting): Astra-max inside
+    // v5.230 BLOOD JOURNEY + EXAM COMMAND (legendary meeting): Astra-max inside
     // APEX without distraction — one vessel, one name, one card, reference page
     // synced, exact 3D element highlighted; exam plan/mock/oral/Socratic/mastery
     // all local/offline from the student's own mapped material. No book text in repo.
@@ -19782,7 +19801,7 @@ async function render(root) {
         else if (v?.kind === 'lesson') { loadLower().then(() => { const l = lessonById(v.lessonId); if (l) drawLesson(l); else drawLower(); }); }
         else drawLower(); } }, L('🦵 الطرف السفلي', '🦵 Lower limb'));
 
-    // v5.229 Anatomy Studio (beat Astra): opacity/peel/section/games, offline, reference-linked
+    // v5.230 Anatomy Studio (beat Astra): opacity/peel/section/games, offline, reference-linked
     const compass = h('div', { class: 'an-compass', 'aria-label': 'orientation' }, 'A · R · S');
     stage.append(compass);
     const opVal = h('span', { class: 'small muted' }, '100%'); const opSlider = h('input', { type: 'range', min: '10', max: '100', step: '30', value: '100', 'aria-label': L('شفافية الطبقة الحالية','Current layer opacity'), oninput: (e) => { layerOpacity[curSys] = Number(e.currentTarget.value) / 100; opVal.textContent = e.currentTarget.value + '%'; dirty = true; } });
@@ -19805,7 +19824,7 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 لغات','🌐 Languages')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.229 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.230 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -19818,7 +19837,7 @@ async function render(root) {
     const gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('experimental-webgl');
     if (!gl) { wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, L('جهازك لا يدعم WebGL المطلوب للعارض.', 'This device does not support WebGL.'))); return; }
     const u32 = gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint');
-    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.linkProgram(p); return p; };
+    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.bindAttribLocation(p, 6, 'mot'); gl.linkProgram(p); return p; };
     const P = prog(VS, FS), PI = prog(VS, FSID); const U = (p, n) => gl.getUniformLocation(p, n);
     const mkBuf = (t, data) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, data, gl.STATIC_DRAW); return b; };
     let totalTris = 0;
@@ -19826,32 +19845,48 @@ async function render(root) {
     // Draw calls drop from per-part (~891 cardio) to 2 per chunk; picking stays exact via the id pass.
     let batches = [];
     const MAXV = u32 ? 400000 : 60000;
-    const stateOf = (p) => { if (!p.visible) return 0; const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (p.i === sel) return 3; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; const op = layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]; if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.229 per-layer opacity states
+    const stateOf = (p) => { if (!p.visible) return 0; const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (p.i === sel) return 3; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; const op = layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]; if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.230 per-layer opacity states
     const refreshStates = () => { for (const b of batches) { let changed = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } };
+    const applyMotionWeights = (mv, pivot, sideSign) => { motionSetup = { mv, pivot, sideSign };
+      for (const b of batches) { let touched = false;
+        for (const seg of b.segs) { const p = parts[seg.pi]; if (!p || !p.items || !p.items[0]) continue;
+          const en = p.en || '';
+          const role = mv.agonist.test(en) ? 1 : mv.antagonist.test(en) ? -1 : mv.synergist.test(en) ? 0.5 : 0;
+          const otherSide = Math.sign(p.center[0]) !== 0 && Math.sign(p.center[0]) !== sideSign && role === 0;
+          const pos = p.items[0].pos; const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
+          for (let v = 0; v < seg.vc; v++) { const y = pos[v * 3 + 1]; const o = (seg.v0 + v) * 4;
+            b.motArr[o] = otherSide ? 0 : __motionMath.smoothWeight(y, pivot[1], mv.band);
+            b.motArr[o + 1] = Math.sign(p.center[0]) === sideSign || role === 0 ? role : 0;
+            const t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
+            b.motArr[o + 2] = role !== 0 ? Math.pow(Math.sin(Math.PI * t), 0.7) : 0;
+            b.motArr[o + 3] = 0; }
+          touched = true; }
+        if (touched) { gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.motArr); } }
+    };
     const buildBatches = () => {
-      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); gl.deleteBuffer(b.ib); }
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); gl.deleteBuffer(b.ib); }
       batches = []; totalTris = 0;
       const order = parts.map((p, i) => i).sort((a, b2) => (parts[a].center[1] - parts[b2].center[1]) || (parts[a].center[0] - parts[b2].center[0]) || (parts[a].center[2] - parts[b2].center[2]));
       let cur = null;
       const flush = () => { if (!cur) return; const pos = new Float32Array(cur.vc * 3), nrm = new Float32Array(cur.vc * 3), col = new Float32Array(cur.vc * 3), pid = new Float32Array(cur.vc), stA = new Float32Array(cur.vc), offA = new Float32Array(cur.vc * 3);
-        const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
+        const motA = new Float32Array(cur.vc * 4); const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
         for (const seg of cur.segs) { const p = parts[seg.pi]; const it = p.items[0]; if (!it) continue; const vc = it.pos.length / 3;
           pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); p._off = [0, 1, 2].map((k) => (p.center[k] - allB.c[k]) * 0.55); for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
           for (let k = 0; k < it.idx.length; k++) idx[io + k] = it.idx[k] + vo;
           segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st }); vo += vc; io += it.idx.length; }
         const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
         const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
-        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius });
+        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius });
         totalTris += Math.floor(idx.length / 3); cur = null; };
       for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
-      flush(); };
+      flush(); if (motionSetup && motion.on) applyMotionWeights(motionSetup.mv, motionSetup.pivot, motionSetup.sideSign); };
     const buildDraw = () => {}; // legacy hook: geometry now lives in merged batches
     const reindex = () => { byName = new Map(); parts.forEach((p, i) => { p.i = i; if (!byName.has(p.name)) byName.set(p.name, []); byName.get(p.name).push(i); }); allB = computeBounds(); buildBatches(); };
     reindex();
     const upgrade = (hiParts) => { const byN = new Map(hiParts.map((p) => [p.name, p])); let n = 0;
       for (const p of parts) { const hp = byN.get(p.name); if (!hp) continue; p.items = hp.items; p.center = hp.center; p.radius = hp.radius; p.bbox = hp.bbox; n++; }
       if (n) { reindex(); dirty = true; toast(L('✓ جودة كاملة','✓ Full quality'),'ok'); } return n; };
-    const rebuildParts = () => { // v5.229 one rebuild for system + pack layers; sel/hl re-bound by name after sort; no duplicates
+    const rebuildParts = () => { // v5.230 one rebuild for system + pack layers; sel/hl re-bound by name after sort; no duplicates
       const selName = sel >= 0 && parts[sel] ? parts[sel].name : null;
       const hlNames = hlSet ? new Set([...hlSet].map((i) => parts[i]?.name).filter(Boolean)) : null;
       const seen = new Set(); const next = [];
@@ -19907,7 +19942,7 @@ async function render(root) {
       if (labCv.width !== cv.clientWidth || labCv.height !== cv.clientHeight) { labCv.width = cv.clientWidth; labCv.height = cv.clientHeight; } };
     let lastVP = null;
     const frame = (idPass) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
-      gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[1] + clipFrac * Math.max(0.001, allB.h)); gl.uniform1f(U(prg, 'clipDir'), clipDir); // v5.229 axial section
+      gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[1] + clipFrac * Math.max(0.001, allB.h)); gl.uniform1f(U(prg, 'clipDir'), clipDir); gl.uniform1f(U(prg, 'motOn'), motion.on); gl.uniform1f(U(prg, 'motAngle'), motion.angle); gl.uniform1f(U(prg, 'motTwist'), motion.twist); gl.uniform1f(U(prg, 'motBulge'), motion.bulge); gl.uniform1f(U(prg, 'motAct'), motion.act); gl.uniform3fv(U(prg, 'motPivot'), motion.pivot); gl.uniform3fv(U(prg, 'motAxis'), motion.axis); // v5.230 axial section + muscle motion
       if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); } else { gl.enable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); }
       refreshStates();
       const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) return false;
@@ -19919,6 +19954,7 @@ async function render(root) {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.pb); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.ob); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.n, b.t, 0); drawCalls++; };
       const visBatches = batches.filter((b) => inView(b));
       if (idPass) { for (const b of visBatches) drawBatch(b); }
@@ -19940,7 +19976,7 @@ async function render(root) {
         return; }
       const W = cv.clientWidth, H = cv.clientHeight; const cand = [];
       for (const p of parts) { if (!effVisible(p) || p.landmark) continue; if (clipOn && (p.center[1] - (allB.a[1] + clipFrac * allB.h)) * clipDir > 0) continue; const s = project(centerOf(p)); if (!s || s.z < -1 || s.z > 1 || s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) continue;
-        const sr = p.radius / Math.max(0.05, s.w) * H * 0.6; const minSr = cam.dist > 3 ? 14 : cam.dist > 1.6 ? 8 : 4; if (sr < minSr && p.i !== sel) continue; cand.push({ p, s, sr }); } // v5.229 zoom-tier smart labels
+        const sr = p.radius / Math.max(0.05, s.w) * H * 0.6; const minSr = cam.dist > 3 ? 14 : cam.dist > 1.6 ? 8 : 4; if (sr < minSr && p.i !== sel) continue; cand.push({ p, s, sr }); } // v5.230 zoom-tier smart labels
       cand.sort((a, b) => (b.p.i === sel) - (a.p.i === sel) || b.sr - a.sr);
       const placed = []; const chosen = [];
       const rtl = getComputedStyle(stage).direction === 'rtl';
@@ -19956,12 +19992,12 @@ async function render(root) {
     let raf = 0; let running = true; let lastT = performance.now(); let firstFrameDone = false;
     const onVis = () => { running = !document.hidden; if (running) { lastT = performance.now(); dirty = true; } };
     const dispose = () => {
-      viewerAlive = false; sheetGen++; disposePrivateViewer(); setSplitChrome(false); layerInflight.clear();
+      viewerAlive = false; if (motionRaf) cancelAnimationFrame(motionRaf); motion.on = 0; sheetGen++; disposePrivateViewer(); setSplitChrome(false); layerInflight.clear();
       cancelAnimationFrame(raf);
       try { ro.disconnect(); } catch (e) { /* ignore */ }
       try { io.disconnect(); } catch (e) { /* ignore */ }
       document.removeEventListener('visibilitychange', onVis);
-      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); gl.deleteBuffer(b.ib); } batches = [];
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); gl.deleteBuffer(b.ib); } batches = [];
       for (const pr of [P, PI]) { if (pr._sh) pr._sh.forEach((sh) => gl.deleteShader(sh)); gl.deleteProgram(pr); }
       try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* ignore */ }
     };
@@ -20001,7 +20037,7 @@ async function render(root) {
 
     // ----- UI -----
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
-    function choose(i, focus) { sel = i; const p = parts[i]; dimOthers = true; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.45, p.radius * 5.2), t: p.center.slice() }); showStudioCard(); drawList(); dirty = true; } // v5.229 ghost others + camera fly-to by default
+    function choose(i, focus) { sel = i; const p = parts[i]; dimOthers = true; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.45, p.radius * 5.2), t: p.center.slice() }); showStudioCard(); drawList(); dirty = true; } // v5.230 ghost others + camera fly-to by default
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
@@ -20032,10 +20068,10 @@ async function render(root) {
         if (near.length) { const nb = h('div', { class: 'small' }, h('b', null, L('جيران تشريحيون (قرب مكاني): ','Anatomical neighbours (spatial): ')));
           near.forEach(({x}) => nb.append(h('button', { type: 'button', class: 'an-crumb', onclick: () => choose(x.i, true) }, dispName(x)), ' '));
           card.append(nb); }
-        card.append(h('div', { class: 'small muted' }, L('النظام: ','System: ') + p.layer + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + L(' · المصدر: BodyParts3D CC BY 4.0',' · Source: BodyParts3D CC BY 4.0'))); } // v5.229 deep card
+        card.append(h('div', { class: 'small muted' }, L('النظام: ','System: ') + p.layer + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + L(' · المصدر: BodyParts3D CC BY 4.0',' · Source: BodyParts3D CC BY 4.0'))); } // v5.230 deep card
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
-    function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = !f ? parts.slice() : parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc).map((x)=>x.p); // v5.229 fuzzy ranked
+    function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = !f ? parts.slice() : parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc).map((x)=>x.p); // v5.230 fuzzy ranked
       if (f) { const concepts = new Set(rows.map((p) => p.concept_ar || p.concept || p.fma).filter(Boolean)).size;
         listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, rows.length + ' ' + L('جزءًا', 'parts') + ' · ' + concepts + ' ' + L('مفهومًا (FMA) في هذا القسم', 'concepts (FMA) in this section'))); }
       if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); rows.slice(0, 400).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, p.en)), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
@@ -20075,7 +20111,7 @@ async function render(root) {
       }
       card.append(h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: () => startQuiz() }, L('التالي', 'Next')), h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء', 'End')))); dirty = true; }
 
-    // v5.229 games + guided lesson + patient case (offline, autosaved score)
+    // v5.230 games + guided lesson + patient case (offline, autosaved score)
     const gameState = () => { try { return JSON.parse(localStorage.getItem('apex.anatomy.game.v1') || '{"score":0,"answered":0}'); } catch(e){ return {score:0,answered:0}; } };
     const saveGame = (v) => { try { localStorage.setItem('apex.anatomy.game.v1', JSON.stringify(v)); window.__apexAutosave && window.__apexAutosave('game'); } catch(e){} };
     function startTypeGame() { const pool = parts.filter((p) => effVisible(p) && !p.landmark); if (pool.length < 4) { toast(L('أجزاء قليلة','Too few parts'),'err'); return; }
@@ -20112,7 +20148,7 @@ async function render(root) {
           privateSheetMeta() ? h('button', { type: 'button', onclick: () => openPrivateSheet(lesson.pageList[0] - (privateSheetMeta().pageOffset || 0), lesson) }, L('📄 الشيت عند صفحة ','📄 Sheet at page ') + lesson.pageList[0]) : null,
           h('button', { type: 'button', onclick: () => startCaseGame() }, L('حالة أخرى','Another case')))); }
 
-    // v5.229 Astra-failure treatment: female declared, muscle motion, podcast, lab, build-own, ready exams, languages
+    // v5.230 Astra-failure treatment: female declared, muscle motion, podcast, lab, build-own, ready exams, languages
     const showAstraCard5228=(title,...kids)=>{quiz=null;card.hidden=false;card.textContent='';card.append(h('b',null,title),...kids);dirty=true;};
     function startSexPanel(){const cur=localStorage.getItem('apex.anatomy.sex')||'male';const fem=parts.filter(p=>/uterus|ovar|vagina|breast|fallopian/i.test(p.en||''));
       const set=v=>{localStorage.setItem('apex.anatomy.sex',v);window.__apexAutosave&&window.__apexAutosave('sex');startSexPanel();};
@@ -20120,12 +20156,124 @@ async function render(root) {
       h('div',{class:'small'},L('النموذج الكامل الحالي ذكر BodyParts3D. الأنثى: أعضاء أنثوية موجودة في البيانات ('+fem.length+' جزءًا) ومسار HRA CC BY 4.0 التركيبي معلن — لا ندّعي جسم أنثى كاملًا غير موجود.','Current full model is male BodyParts3D. Female organs exist in data ('+fem.length+' parts); HRA CC BY 4.0 composite path declared — no fake complete female body.')),
       h('div',{class:'an-act'},h('button',{type:'button',class:cur==='male'?'pri':'',onclick:()=>set('male')},L('ذكر','Male')),h('button',{type:'button',class:cur==='female'?'pri':'',onclick:()=>set('female')},L('أنثى (HRA معلن)','Female (HRA declared)')),
       fem.length?h('button',{type:'button',onclick:()=>choose(fem[0].i,true)},L('اعرض عضوًا أنثويًا','Show female organ')):null));}
-    function startMuscleMotion(){const moves=[['ثني الركبة','Knee flexion','hamstring|biceps femoris'],['بسط الركبة','Knee extension','quadriceps|rectus femoris'],['ثني الورك','Hip flexion','iliopsoas|psoas'],['رفع القدم','Dorsiflexion','tibialis anterior'],['دفع القدم','Plantarflexion','gastrocnemius|soleus']];let angle=0,timer=null;
-      const out=h('div',{class:'small'});const slider=h('input',{type:'range',min:'0',max:'120',value:'0','aria-label':L('زاوية الحركة','Movement angle')});
-      slider.addEventListener('input',()=>{angle=+slider.value;out.textContent=L('الزاوية ','Angle ')+angle+'°';});
-      const btns=moves.map(m=>h('button',{class:'an-chip',type:'button',onclick:()=>{const hit=parts.find(p=>new RegExp(m[2],'i').test(p.en||''));if(hit)choose(hit.i,true);out.textContent=lt(m[0],m[1])+' — '+(hit?dispName(hit)+' · '+hit.en:L('العضلة غير محمّلة في هذه الحزمة','Muscle not loaded in this pack'));}} ,lt(m[0],m[1])));
-      showAstraCard5228(L('💪 عضلات أثناء العمل','💪 Muscles in motion'),h('div',{class:'an-act'},...btns),slider,out,
-      h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:e=>{if(timer){clearInterval(timer);timer=null;e.currentTarget.textContent=L('شغّل الحركة','Play motion');return;}e.currentTarget.textContent=L('أوقف','Stop');timer=setInterval(()=>{angle=(angle+5)%121;slider.value=String(angle);slider.dispatchEvent(new Event('input'));},90);}},L('شغّل الحركة','Play motion'))));}
+    // v5.230 realistic muscle motion: joint-axis skinning of the distal segment on the
+    // real BodyParts3D geometry + Hill activation/force-length/force-velocity + volume bulge.
+    // ROM caps are AAOS clinical reference values; muscle parameters are documented estimates.
+    const MOTION_MOVES = [
+      { id:'knee-flex', ar:'ثني الركبة', en:'Knee flexion', pack:'leg', rom:135, from:0, sign:1, band:0.035, pivotFrac:0.10, twist:-8,
+        agonist:/biceps femoris|semitendinosus|semimembranosus/i, synergist:/gastrocnemius|sartorius|gracilis/i, antagonist:/quadriceps|rectus femoris|vastus/i,
+        fiberCm:9, penn:12, armCm:3.8, noteAr:'دوران داخلي مصاحب للساق + تراجع محور الركبة', noteEn:'Coupled tibial internal rotation + axis rollback' },
+      { id:'knee-ext', ar:'بسط الركبة', en:'Knee extension', pack:'leg', rom:90, from:90, to:0, sign:1, band:0.035, pivotFrac:0.06, twist:6,
+        agonist:/quadriceps|rectus femoris|vastus/i, synergist:/tensor fasciae/i, antagonist:/biceps femoris|semitendinosus|semimembranosus/i,
+        fiberCm:8, penn:15, armCm:4.6, noteAr:'آلية القفل اللولبي عند نهاية البسط', noteEn:'Screw-home locking near terminal extension' },
+      { id:'hip-flex', ar:'ثني الورك', en:'Hip flexion', pack:'leg', rom:120, from:0, sign:-1, band:0.05, pivotFrac:0.18, twist:0,
+        agonist:/iliopsoas|psoas major|iliacus/i, synergist:/rectus femoris|sartorius|tensor fasciae|pectineus/i, antagonist:/gluteus maximus|biceps femoris|semitendinosus/i,
+        fiberCm:10, penn:8, armCm:5.5, noteAr:'ذراع عزم أكبر في منتصف المدى', noteEn:'Moment arm peaks mid-range' },
+      { id:'hip-ext', ar:'بسط الورك', en:'Hip extension', pack:'leg', rom:25, from:0, sign:1, band:0.05, pivotFrac:0.30, twist:0,
+        agonist:/gluteus maximus/i, synergist:/biceps femoris|semitendinosus|semimembranosus|adductor magnus/i, antagonist:/iliopsoas|psoas|rectus femoris/i,
+        fiberCm:13, penn:5, armCm:6.5, noteAr:'المدى محدود بالأربطة الأمامية للورك', noteEn:'Range limited by anterior hip ligaments' },
+      { id:'ankle-dorsi', ar:'رفع القدم (ثني ظهري)', en:'Dorsiflexion', pack:'leg', rom:20, from:0, sign:-1, band:0.025, pivotFrac:0.04, twist:3, axisTilt:0.18,
+        agonist:/tibialis anterior/i, synergist:/extensor hallucis|extensor digitorum longus|fibularis tertius/i, antagonist:/gastrocnemius|soleus/i,
+        fiberCm:7, penn:10, armCm:3.5, noteAr:'محور كاحل مائل: رفع مع انقلاب خارجي خفيف', noteEn:'Oblique ankle axis: dorsiflexion + slight eversion' },
+      { id:'ankle-plantar', ar:'دفع القدم (ثني أخمصي)', en:'Plantarflexion', pack:'leg', rom:50, from:0, sign:1, band:0.025, pivotFrac:0.14, twist:-4, axisTilt:0.18,
+        agonist:/gastrocnemius|soleus/i, synergist:/fibularis longus|fibularis brevis|tibialis posterior/i, antagonist:/tibialis anterior/i,
+        fiberCm:5, penn:25, armCm:5.0, noteAr:'وتر أخيل مرن: الألياف تقصر أقل من حركة المفصل', noteEn:'Elastic Achilles tendon: fibers shorten less than joint moves' },
+      { id:'elbow-flex', ar:'ثني المرفق', en:'Elbow flexion', pack:'arm', rom:145, from:0, sign:-1, band:0.03, pivotFrac:0.08, twist:0,
+        agonist:/biceps brachii|brachialis/i, synergist:/brachioradialis/i, antagonist:/triceps brachii/i,
+        fiberCm:12, penn:0, armCm:4.5, noteAr:'ذراع عزم الذراعية تبلغ ذروتها قرب 90°', noteEn:'Biceps moment arm peaks near 90°' },
+      { id:'elbow-ext', ar:'بسط المرفق', en:'Elbow extension', pack:'arm', rom:120, from:120, to:0, sign:-1, band:0.03, pivotFrac:0.06, twist:0,
+        agonist:/triceps brachii/i, synergist:/anconeus/i, antagonist:/biceps brachii|brachialis/i,
+        fiberCm:9, penn:15, armCm:2.5, noteAr:'النتوء المرفقي يطيل ذراع العزم', noteEn:'Olecranon lengthens the moment arm' },
+    ];
+    const motionFind = (re, sideSign) => parts.filter((p) => re.test(p.en || ''))
+      .sort((a, b) => ((Math.sign(b.center[0]) === sideSign) - (Math.sign(a.center[0]) === sideSign)) || (b.radius - a.radius))[0] || null;
+    const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.angle = 0; motion.twist = 0; motion.act = 0; dirty = true; };
+    function startMuscleMotion(presetId) {
+      let sideSign = 1; let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
+      let joint = mv.from || 0; let load = 30; let speed = 1; let playing = false; let act = 0; let lastJoint = joint; let vel = 0;
+      const out = h('div', { class: 'small', 'data-motion-out': '1' });
+      const slider = h('input', { type: 'range', min: '0', max: String(mv.rom), value: String(joint), step: '1', 'aria-label': L('زاوية المفصل بالدرجات', 'Joint angle in degrees') });
+      const loadSlider = h('input', { type: 'range', min: '0', max: '100', value: '30', step: '5', 'aria-label': L('الحمل الخارجي', 'External load') });
+      const setup = () => {
+        const agonist = motionFind(mv.agonist, sideSign);
+        if (!agonist) { stopMotion(); out.textContent = L('جارٍ تحميل عضلات الطرف…', 'Loading limb muscles…');
+          window.__apexPendingMotion = mv.id; open('muscles', mv.pack); return null; }
+        const pivot = [agonist.center[0], agonist.bbox.a[1] + mv.pivotFrac * (agonist.bbox.b[1] - agonist.bbox.a[1]), agonist.center[2]];
+        applyMotionWeights(mv, pivot, sideSign);
+        motion.pivot = pivot;
+        const tilt = (mv.axisTilt || 0) * sideSign; const ax = [1, 0, tilt]; const m = Math.hypot(...ax);
+        motion.axis = ax.map((v) => v / m); motion.on = 1;
+        sel = agonist.i; dimOthers = false;
+        goto({ yaw: sideSign > 0 ? 0.7 : -0.7, pitch: 0.05, dist: Math.max(0.7, agonist.radius * 4.6), t: pivot.slice() });
+        return agonist;
+      };
+      let agonist = setup(); if (!agonist) return;
+      const render = (dtMs) => {
+        const frac = Math.max(0, Math.min(1, joint / mv.rom));
+        const arm = __motionMath.momentArmCm(mv.armCm, frac);
+        const excursionCm = arm * (joint * Math.PI / 180);
+        const l = Math.max(0.55, 1 - 0.55 * excursionCm / mv.fiberCm); // tendon compliance absorbs ~45%
+        const target = Math.max(0.08, Math.min(1, 0.18 + load / 130 + 0.35 * Math.sin(Math.PI * frac)));
+        act = __motionMath.activationStep(act, playing || joint !== (mv.from || 0) ? target : 0.05, dtMs || 16);
+        const fiberVel = (vel * Math.PI / 180) * arm / mv.fiberCm; // optimal lengths/s, + shortening
+        const fL = __motionMath.forceLength(l); const fV = __motionMath.forceVelocity(fiberVel);
+        const penn = __motionMath.pennationDeg(mv.penn, l);
+        const torque = act * fL * fV * Math.cos(penn * Math.PI / 180) * (arm / mv.armCm);
+        motion.angle = mv.sign * joint * Math.PI / 180;
+        motion.twist = (mv.twist || 0) * frac * sideSign * Math.PI / 180;
+        motion.act = act;
+        motion.bulge = __motionMath.bulgeMeters(Math.max(0.03, agonist.radius * 0.4), l, act);
+        const phase = Math.abs(vel) < 2 ? L('ثبات (أيزومتري)', 'Isometric hold')
+          : (vel > 0) === ((mv.to == null ? mv.rom : mv.to) > (mv.from || 0)) ? L('تقصير (مركزي)', 'Shortening (concentric)') : L('إطالة تحت حمل (لامركزي)', 'Lengthening under load (eccentric)');
+        out.textContent = lt(mv.ar, mv.en) + ' · ' + Math.round(joint) + '°/' + mv.rom + '° · ' + phase
+          + '\n' + L('العضلة: ', 'Muscle: ') + dispName(agonist) + ' · ' + agonist.en
+          + '\n' + L('تفعيل ', 'Activation ') + Math.round(act * 100) + '% · ' + L('طول الليف ', 'Fiber length ') + Math.round(l * 100) + '%'
+          + ' · fL ' + fL.toFixed(2) + ' · fV ' + fV.toFixed(2)
+          + '\n' + L('ذراع العزم ', 'Moment arm ') + arm.toFixed(1) + ' cm · ' + L('زاوية التريّش ', 'Pennation ') + Math.round(penn) + '°'
+          + ' · ' + L('عزم نسبي ', 'Relative torque ') + Math.round(torque * 100) + '%'
+          + '\n' + lt(mv.noteAr, mv.noteEn);
+        dirty = true;
+      };
+      slider.addEventListener('input', () => { const nj = +slider.value; vel = (nj - lastJoint) * 8; lastJoint = nj; joint = nj; render(50); });
+      loadSlider.addEventListener('input', () => { load = +loadSlider.value; render(50); });
+      const playBtn = h('button', { type: 'button', class: 'pri' }, L('▶ شغّل الحركة', '▶ Play motion'));
+      playBtn.addEventListener('click', () => {
+        if (playing) { playing = false; playBtn.textContent = L('▶ شغّل الحركة', '▶ Play motion'); return; }
+        playing = true; playBtn.textContent = L('⏸ أوقف', '⏸ Pause');
+        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const from = mv.from || 0; const to = mv.to == null ? mv.rom : mv.to;
+        const dur = (reduced ? 4200 : 2400) / speed; let t0 = performance.now(); let dir = 1; let prev = joint; let prevT = t0;
+        const step = (now) => { if (!playing || !card.isConnected) { playing = false; return; }
+          let k = (now - t0) / dur;
+          if (k >= 1) { dir = -dir; t0 = now; k = 0; if (dir > 0) { /* full cycle done, keep looping until pause */ } }
+          const e = __motionMath.minimumJerk(k);
+          joint = dir > 0 ? from + (to - from) * e : to + (from - to) * e;
+          const dt = Math.max(1, now - prevT); vel = (joint - prev) / dt * 1000; prev = joint; prevT = now;
+          slider.value = String(Math.round(joint)); render(dt);
+          motionRaf = requestAnimationFrame(step); };
+        motionRaf = requestAnimationFrame(step);
+      });
+      const moveBtns = MOTION_MOVES.map((m) => h('button', { class: 'an-chip', type: 'button', 'data-motion': m.id,
+        onclick: () => { playing = false; if (motionRaf) cancelAnimationFrame(motionRaf); mv = m; joint = m.from || 0; lastJoint = joint; act = 0;
+          slider.max = String(m.rom); slider.value = String(joint); agonist = setup(); if (agonist) render(50); } }, lt(m.ar, m.en)));
+      const sideBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { sideSign = -sideSign;
+        e.currentTarget.textContent = sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left');
+        agonist = setup(); if (agonist) render(50); } }, L('الجهة: يمين', 'Side: right'));
+      const speedBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { speed = speed >= 2 ? 0.5 : speed * 2;
+        e.currentTarget.textContent = L('السرعة ', 'Speed ') + speed + '×'; } }, L('السرعة 1×', 'Speed 1×'));
+      showAstraCard5228(L('💪 عضلات أثناء العمل — محاكاة واقعية', '💪 Muscles in motion — realistic simulation'),
+        h('div', { class: 'an-act' }, ...moveBtns),
+        h('div', { class: 'small muted' }, L('زاوية المفصل (مدى سريري مرجعي AAOS)', 'Joint angle (AAOS clinical ROM)')),
+        slider,
+        h('div', { class: 'small muted' }, L('الحمل الخارجي', 'External load')), loadSlider,
+        out,
+        h('div', { class: 'an-act' }, playBtn, sideBtn, speedBtn,
+          h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); joint = mv.from || 0; slider.value = String(joint); agonist = setup(); if (agonist) render(50); } }, L('تصفير', 'Reset')),
+          h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); card.hidden = true; } }, L('إنهاء', 'End'))),
+        h('div', { class: 'small muted' }, L('القطعة البعيدة تدور حول محور المفصل، بطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد — نموذج Hill بمعاملات تقديرية موثقة، لا محاكاة مريض بعينه ولا تشخيص.',
+          'Distal segment rotates about the joint axis, belly bulges volume-preserving, antagonist stretches — Hill model with documented estimated parameters, not patient-specific, not diagnosis.')));
+      render(50);
+    }
     async function startPodcast(){const data=await loadLower();const lesson=data?.lessons?.[Math.floor(Math.random()*data.lessons.length)];if(!lesson){toast(L('لا درس محمّل','No lesson loaded'),'err');return;}
       const script=[lt(lesson.titleAr,lesson.titleEn),...lesson.sections.slice(0,4).map(x=>lt(x.ar||'',x.en||''))].join('. ');
       const speak=()=>{try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(script);u.lang=getLang()==='ar'?'ar':'en';u.rate=0.95;speechSynthesis.speak(u);}catch(e){toast(L('النطق غير متاح في هذا المتصفح','Speech unavailable in this browser'),'err');}};
@@ -20171,7 +20319,8 @@ async function render(root) {
       h('button',{type:'button',onclick:async()=>{try{await navigator.clipboard.writeText(report());toast(L('نُسخ التقرير','Report copied'),'ok');}catch(e){toast(report(),'ok');}}},L('انسخ التقرير','Copy report'))),
       h('div',{class:'small muted'},L('المجموعات والتقارير محلية على جهازك؛ لا رفع ولا مشاركة تلقائية.','Groups and reports stay local; no automatic upload or sharing.')));
       render();renderGroups();}
-    window.__anatomy = { get parts() { return parts; }, choose, cam, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startSexPanel, startMuscleMotion, startPodcast, startLabApps, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, get quiz() { return quiz; }, frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
+    if (window.__apexPendingMotion) { const pm = window.__apexPendingMotion; window.__apexPendingMotion = null; setTimeout(() => startMuscleMotion(pm), 60); }
+    window.__anatomy = { get parts() { return parts; }, choose, cam, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startSexPanel, startMuscleMotion, startPodcast, startLabApps, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose,
       projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.1, Math.min(1, Number(v))); dirty = true; return layerOpacity[k]; }, layerOpacity: () => ({ ...layerOpacity }) };

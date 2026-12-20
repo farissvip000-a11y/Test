@@ -1,0 +1,25 @@
+import assert from 'node:assert'; import fs from 'node:fs';
+const s = fs.readFileSync('index.html', 'utf8'); let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+// extract and run the real Hill math shipped in index.html
+const block = s.match(/const __motionMath = \(\(\) => \{[\s\S]*?\n\}\)\(\);/)[0];
+const M = eval('(() => {' + block + '; return __motionMath; })()');
+ok(M.forceLength(1) === 1, 'fL peak at optimal length');
+ok(M.forceLength(0.6) < M.forceLength(0.85), 'fL falls when short');
+ok(M.forceVelocity(0) === 1, 'fV isometric = 1');
+ok(M.forceVelocity(5) < 0.6, 'concentric force falls with speed');
+ok(M.forceVelocity(-2) > 1 && M.forceVelocity(-2) <= 1.45, 'eccentric plateau');
+ok(M.activationStep(0, 1, 40) > 0.5 && M.activationStep(0, 1, 40) < 0.75, 'activation rise tau');
+ok(M.activationStep(1, 0, 65) < 0.45, 'deactivation slower');
+ok(M.pennationDeg(25, 0.7) > 25, 'pennation rises as fiber shortens');
+ok(M.bulgeMeters(0.05, 0.7, 1) > M.bulgeMeters(0.05, 0.95, 1), 'volume bulge grows when short');
+ok(M.bulgeMeters(0.05, 0.7, 0) === 0, 'no bulge without activation');
+ok(M.momentArmCm(5, 0.5) === 5 && M.momentArmCm(5, 0) === 2.5, 'moment arm curve');
+ok(Math.abs(M.minimumJerk(0.5) - 0.5) < 1e-9 && M.minimumJerk(0) === 0 && M.minimumJerk(1) === 1, 'minimum jerk profile');
+ok(M.smoothWeight(0, 0.5, 0.05) === 1 && M.smoothWeight(1, 0.5, 0.05) === 0, 'distal skinning weight');
+ok(s.includes('attribute vec4 mot'), 'shader skinning attribute');
+ok(s.includes('motBulge') && s.includes('motTwist'), 'bulge + coupled twist uniforms');
+ok((s.match(/id:'(knee|hip|ankle|elbow)-/g) || []).length === 8, '8 movements');
+ok(s.includes('rom:135') && s.includes('rom:20') && s.includes('rom:50') && s.includes('rom:120'), 'AAOS ROM caps');
+ok(s.includes('applyMotionWeights'), 'per-vertex weights');
+ok(s.includes("'5.230'"), 'version');
+console.log('motion-realism-v5230', n + '/' + n);
