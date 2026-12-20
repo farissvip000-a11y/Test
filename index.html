@@ -664,12 +664,23 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.203">
+<link rel="stylesheet" href="apex-design.css?v=5.204">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
-  <div style="text-align:center"><img src="icon-192.png" width="96" height="96" alt=""><h2 style="color:#fff;margin:14px 0 4px">APEX 27</h2><div id="boot-msg" style="opacity:.7">Loading…</div></div>
+  <div style="text-align:center"><img src="icon-192.png" width="96" height="96" alt=""><h2 style="color:#fff;margin:14px 0 4px">APEX 27</h2><div id="boot-msg" style="opacity:.85">جارٍ فتح APEX…</div></div>
 </div>
+<script>/* v5.204 boot watchdog (meeting 2026-12-20): the splash must never
+   hang silently. Staged Arabic status at 2.5s, honest retry at 6s; it does
+   NOT hide the splash early (empty library would look like lost data). */
+(function(){var t0=Date.now();window.__apexBootStart=t0;
+setTimeout(function(){var m=document.getElementById('boot-msg');if(m&&document.getElementById('boot'))m.textContent='جارٍ فتح مكتبتك المحلية…';},2500);
+setTimeout(function(){var b=document.getElementById('boot'),m=document.getElementById('boot-msg');
+if(b&&m&&!document.getElementById('boot-retry')){m.innerHTML='الفتح أخذ وقتًا أطول من المعتاد — بياناتك المحلية محفوظة.<br>';
+var r=document.createElement('button');r.id='boot-retry';r.textContent='إعادة المحاولة';
+r.style.cssText='margin-top:12px;background:#6948CC;color:#fff;border:0;border-radius:12px;padding:10px 22px;font-weight:800;font-family:inherit';
+r.onclick=function(){location.reload();};m.appendChild(r);}},6000);})();
+</script>
 <a class="skip-link" href="#main">تخطَّ إلى المحتوى · Skip to content</a>
 <div id="app">
   <aside id="sidebar" aria-label="Navigation"></aside>
@@ -859,7 +870,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.203', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.204', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -2010,7 +2021,21 @@ async function onboarding() {
 
 async function registerSW() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-  try { const reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }); reg.update(); } catch (e) { console.warn('SW registration failed', e); }
+  // v5.204: SW registration + update check run in idle time after first
+  // paint, never competing with boot on a weak network; the old code also
+  // called reg.update() immediately on top of register()'s own check.
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
+  idle(async () => {
+    try {
+      const reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
+      reg.update().catch(() => {}); // idle update discovery; new shell installs atomically, banner offers reload
+      const conn = navigator.connection || {};
+      const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
+      if (!frugal && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-optional' }); // v5.204: fetch optional misses only in idle, never on saveData/2g
+      }
+    } catch (e) { console.warn('SW registration failed', e); }
+  }, { timeout: 4000 });
 }
 
 async function boot() {
@@ -2022,9 +2047,10 @@ async function boot() {
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     document.body.dataset.ready = '1';
     await startRouter();
+    document.getElementById('boot')?.remove(); // v5.204: splash ends at first render, before secondary inits
+    window.__apexBootMs = Date.now() - (window.__apexBootStart || Date.now()); // v5.204 boot timing evidence
     try { __r('js/features/float/float-pomo.js').init(); } catch (e) { console.warn('float pomodoro', e); }
     try { __r('js/features/lectures/lectures.js').init(); } catch (e) { console.warn('lectures', e); }
-    document.getElementById('boot')?.remove();
     registerSW();
     (window.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { loadQuality().catch(() => {}); }); // quality helpers load lazily, off the first-paint path
     if (!getPrefs().onboarded) { await onboarding(); } else if (!getPrefs().deviceType) { await askDevice(); }
@@ -14521,7 +14547,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.203'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.204'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14535,7 +14561,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.203'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.204'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16352,7 +16378,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.203';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.204';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20697,7 +20723,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.203'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.204'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -24352,8 +24378,8 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.203" defer></script>
-<script src="apex-decisive.js?v=5.203" defer></script>
+<script src="apex-studio.js?v=5.204" defer></script>
+<script src="apex-decisive.js?v=5.204" defer></script>
 <script>/* v5.203 Zolai-first boot: the FAB is visible immediately (before the
    bridge parses), bridge+transport load eagerly instead of waiting for
    window load + idle (a hung resource or busy main thread hid Zolai
@@ -24432,12 +24458,12 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.203' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.203' + q); })
+    loadOne('apex-zolai-transport.js?v=5.204' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.204' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.203&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.203&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.204&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.204&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {

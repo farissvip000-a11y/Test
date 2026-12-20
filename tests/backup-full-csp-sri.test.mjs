@@ -182,7 +182,7 @@ test('full backup round-trip: side DBs + recording chunks + LS, secrets out', as
       zb.close(); al.close(); vt.close();
       return r;
     })()`);
-    // v5.203: startup recovery may finalize the seeded recording before/during
+    // v5.204: startup recovery may finalize the seeded recording before/during
     // collect — then chunks legitimately become one referenced blob. Either
     // form proves the audio is in the backup; neither form is data loss.
     assert.ok((out.blobIds.includes('rc_rec_t1_c0') && out.blobIds.includes('rc_rec_t1_c1'))

@@ -1,4 +1,4 @@
-// v5.203: floating AI button restored (Fariss screenshot: only the 25:00
+// v5.204: floating AI button restored (Fariss screenshot: only the 25:00
 // focus timer remained). AI stacks above Zolai; timer is opposite edge.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -37,8 +37,8 @@ test('AI FAB hides under panels/modals/AI page, shrinks on scroll', () => {
   assert.match(css, /@media print\{#apex-ai-fab\{display:none!important\}\}/);
 });
 
-test('v5.203 version + cache-break', () => {
-  assert.ok(idx.includes("const APP_VERSION = '5.203'"));
-  assert.ok(idx.includes('apex-design.css?v=5.203'));
-  assert.ok(sw.includes("const CACHE = 'apex-27-v5.203'"));
+test('v5.204 version + cache-break', () => {
+  assert.ok(idx.includes("const APP_VERSION = '5.204'"));
+  assert.ok(idx.includes('apex-design.css?v=5.204'));
+  assert.ok(sw.includes("const CACHE = 'apex-27-v5.204'"));
 });

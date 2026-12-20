@@ -227,13 +227,13 @@ test('stripHtml: &heart;/&lock;/&exists; entities decode', () => {
 });
 
 test('version 5.198 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.203');
-  assert.equal(T.version, '5.203');
-  assert.ok(idx.includes("APP_VERSION = '5.203'"));
-  assert.ok(sw.includes('apex-27-v5.203'));
+  assert.equal(D.VERSION, '5.204');
+  assert.equal(T.version, '5.204');
+  assert.ok(idx.includes("APP_VERSION = '5.204'"));
+  assert.ok(sw.includes('apex-27-v5.204'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.203'), m);
+    assert.ok(idx.includes(m + '.js?v=5.204'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),
