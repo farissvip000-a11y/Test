@@ -140,10 +140,16 @@ test('full backup round-trip: side DBs + recording chunks + LS, secrets out', as
       localStorage.setItem('apex_social_session', '{"access_token":"SECRET"}');
       localStorage.setItem('apex_social_verifier', 'VERIFIERSECRET');
 
-      const built = await fmt.buildBackup(await backup.collect('all'), { scope: 'all' });
+      const collected = await backup.collect('all');
+      const built = await fmt.buildBackup(collected, { scope: 'all' });
       const parsed = await fmt.parseBackup(built.bytes.buffer.slice(built.bytes.byteOffset, built.bytes.byteOffset + built.bytes.byteLength));
       const r = {};
       r.blobIds = parsed.blobIds.map((b) => b.id).sort();
+    const recRow = (parsed.stores.recordings || []).find((x) => x.id === 'rec_t1');
+    r.recStatus = recRow && recRow.status; r.recBlobId = recRow && recRow.blobId;
+    r.collectedBlobs = collected.blobs.map((b) => b.id);
+    r.dbBlobs = (await db.getAll('blobs')).map((b) => b.id);
+    r.dbRec = (await db.getAll('recordings')).map((x) => x.id + ':' + x.status + ':' + (x.blobId || ''));
       r.zolai = parsed.extras.zolai;
       r.alProjects = parsed.extras['audiolec-projects'].length;
       r.vtProjects = parsed.extras['videotr-projects'].length;
@@ -176,7 +182,12 @@ test('full backup round-trip: side DBs + recording chunks + LS, secrets out', as
       zb.close(); al.close(); vt.close();
       return r;
     })()`);
-    assert.ok(out.blobIds.includes('rc_rec_t1_c0') && out.blobIds.includes('rc_rec_t1_c1'), 'unfinished recording chunks backed up: ' + out.blobIds);
+    // v5.202: startup recovery may finalize the seeded recording before/during
+    // collect — then chunks legitimately become one referenced blob. Either
+    // form proves the audio is in the backup; neither form is data loss.
+    assert.ok((out.blobIds.includes('rc_rec_t1_c0') && out.blobIds.includes('rc_rec_t1_c1'))
+      || (out.recBlobId && out.blobIds.includes(out.recBlobId)),
+      'unfinished recording audio backed up (chunks or finalized blob): ' + out.blobIds + ' rec=' + out.recStatus + '/' + out.recBlobId + ' collected=' + out.collectedBlobs + ' dbBlobs=' + out.dbBlobs + ' dbRec=' + out.dbRec);
     assert.ok(!out.blobIds.includes('orphan_blob'), 'orphan blobs still excluded');
     assert.equal(out.zolai.length, 2);
     assert.equal(out.alProjects, 1); assert.equal(out.vtProjects, 1); assert.equal(out.vtTerms, 1);

@@ -859,7 +859,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.201', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.202', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -4971,9 +4971,28 @@ async function collect(scope) {
     // every *BlobId reference in every store, plus unfinished-recording chunks
     // (rc_<recId>_c<i>) which have no blobId until the recording is finalized
     for (const rows of Object.values(stores)) for (const r of rows || []) { if (!r || typeof r !== 'object') continue;
-      for (const [k, v] of Object.entries(r)) if (/BlobId$/.test(k) && typeof v === 'string' && v) keep.add(v); }
+      for (const [k, v] of Object.entries(r)) if (/blobId$/i.test(k) && typeof v === 'string' && v) keep.add(v); // v5.202: was /BlobId$/ — lowercase blobId (documents/recordings) never matched, their blobs vanished from full backups }
     const recIds = (stores.recordings || []).map((r) => r.id);
     blobs = (await db.getAll('blobs')).filter((b) => keep.has(b.id) || recIds.some((id) => String(b.id).startsWith('rc_' + id + '_c'))).map((b) => ({ id: b.id, blob: b.blob }));
+    // v5.202 race: startup recovery can finalize a recording between the
+    // stores snapshot and the blobs read (chunks deleted, new blobId not in
+    // keep) — its audio vanished from the backup (flaky round-trip test).
+    // Re-read recordings; if any changed, refresh the snapshot + merge blobs.
+    try { const fresh = await db.getAll('recordings');
+      const sig = (rows) => (rows || []).map((r) => r.id + ':' + (r.blobId || '') + ':' + (r.status || '')).sort().join('|');
+      if (sig(fresh) !== sig(stores.recordings)) {
+        const have = new Set(blobs.map((b) => b.id));
+        const want = []; fresh.forEach((r) => { if (r && r.blobId && !have.has(r.blobId)) want.push(r.blobId); });
+        for (const id of want) { // direct fetch + retry: a failed full re-read must not lose the audio silently
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try { const row = await db.get('blobs', id); if (row && row.blob) { blobs.push({ id: row.id, blob: row.blob }); break; } } catch (e) { /* retry */ }
+            await new Promise((r) => setTimeout(r, 120));
+          }
+        }
+        const fIds = fresh.map((r) => r.id);
+        try { (await db.getAll('blobs')).forEach((b) => { if (!blobs.some((x) => x.id === b.id) && fIds.some((id) => String(b.id).startsWith('rc_' + id + '_c'))) blobs.push({ id: b.id, blob: b.blob }); }); } catch (e) { /* chunks best-effort */ }
+        stores.recordings = fresh; }
+    } catch (e) { /* snapshot already collected; merge is best-effort */ }
     extras = await collectExtras(); }
   return { stores, blobs, extras };
 }
@@ -14502,7 +14521,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.201'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.202'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14516,7 +14535,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.201'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.202'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16333,7 +16352,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.201';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.202';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20678,7 +20697,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.201'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.202'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -24333,14 +24352,28 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.201" defer></script>
-<script src="apex-decisive.js?v=5.201" defer></script>
-<script>/* v5.165 boot perf: Zolai bridge+transport (251KB) no longer parse at
-   boot. They load sequentially on idle after window load (bounded 2.5s),
-   so the FAB/mailbox flush start moments later without blocking first
-   paint or study screens. Failure retries once, then reports honestly. */
+<script src="apex-studio.js?v=5.202" defer></script>
+<script src="apex-decisive.js?v=5.202" defer></script>
+<script>/* v5.202 Zolai-first boot: the FAB is visible immediately (before the
+   bridge parses), bridge+transport load eagerly instead of waiting for
+   window load + idle (a hung resource or busy main thread hid Zolai
+   entirely), a failed load is honest on the FAB itself with tap-to-retry
+   (cache-busting retry bypasses a stale SW entry), and a click during
+   loading opens the panel as soon as the bridge is ready. */
 (function () {
-  var started = false;
+  var started = false, failed = false, wantOpen = false;
+  var fab = document.createElement('button');
+  fab.id = 'zb-boot-fab'; fab.type = 'button'; fab.textContent = 'ز';
+  fab.title = 'مساعد زولاي — جارٍ التحميل…';
+  fab.setAttribute('aria-label', 'فتح مساعد زولاي — Zolai assistant');
+  fab.style.cssText = 'position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:50%;width:54px;height:54px;padding:0;font-weight:900;font-size:22px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;opacity:.75';
+  fab.onclick = function () {
+    if (window.ApexBridge && document.querySelector('.zb-panel')) { window.ApexBridge.open(); return; }
+    wantOpen = true;
+    if (failed) { failed = false; started = false; fab.textContent = 'ز'; fab.style.opacity = '.75'; fab.title = 'مساعد زولاي — جارٍ التحميل…'; loadBridge(true); }
+    else fab.title = 'مساعد زولاي — جارٍ التحميل، ستُفتح اللوحة فور الجاهزية…';
+  };
+  document.body.appendChild(fab);
   function loadOne(src) {
     return new Promise(function (res, rej) {
       var s = document.createElement('script'); s.src = src;
@@ -24348,25 +24381,51 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       document.head.appendChild(s);
     });
   }
-  function loadBridge() {
+  function ready() {
+    var tries = 0;
+    (function wait() {
+      if (document.querySelector('.zb-panel')) {
+        if (wantOpen && window.ApexBridge) window.ApexBridge.open();
+        return;
+      }
+      if (++tries < 40) setTimeout(wait, 250);
+    })();
+  }
+  function loadBridge(bust) {
     if (started) return; started = true;
-    loadOne('apex-zolai-transport.js?v=5.201')
-      .then(function () { return loadOne('apex-bridge.js?v=5.201'); })
+    var q = bust ? '&retry=' + Date.now() : '';
+    loadOne('apex-zolai-transport.js?v=5.202' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.202' + q); })
       .catch(function () {
-        return new Promise(function (r) { setTimeout(r, 1500); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.201'); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.201'); });
+        return new Promise(function (r) { setTimeout(r, 1200); })
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.202&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.202&retry=' + Date.now()); });
       })
+      .then(ready)
       .catch(function () {
-        try { console.warn('[apex] Zolai bridge failed to load; study features unaffected. Reload to retry.'); } catch (e) {}
+        failed = true; started = false;
+        fab.textContent = 'ز!'; fab.style.opacity = '1';
+        fab.title = 'تعذّر تحميل مساعد زولاي — اضغط لإعادة المحاولة (تحقق من النت)';
+        try { console.warn('[apex] Zolai bridge failed to load; FAB shows retry.'); } catch (e) {}
       });
   }
-  function schedule() {
-    if (window.requestIdleCallback) requestIdleCallback(loadBridge, { timeout: 2500 });
-    else setTimeout(loadBridge, 1200);
-  }
-  if (document.readyState === 'complete') schedule();
-  else window.addEventListener('load', schedule, { once: true });
+  if (window.requestIdleCallback) requestIdleCallback(function () { loadBridge(false); }, { timeout: 800 });
+  else setTimeout(function () { loadBridge(false); }, 50);
+  /* New SW took control: offer a reload instead of silently running the
+     old shell (old bridge/FAB) until the next cold open. */
+  try {
+    if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (document.getElementById('zb-sw-update')) return;
+        var bar = document.createElement('button');
+        bar.id = 'zb-sw-update'; bar.type = 'button';
+        bar.textContent = 'وصل تحديث APEX جديد — اضغط للتحديث الآن';
+        bar.style.cssText = 'position:fixed;inset-inline:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:10001;background:#5838B5;color:#fff;border:0;border-radius:14px;padding:12px 16px;font-weight:800;font-family:inherit;box-shadow:0 8px 24px rgba(40,20,90,.4)';
+        bar.onclick = function () { location.reload(); };
+        document.body.appendChild(bar);
+      });
+    }
+  } catch (e) { /* SW update banner is best-effort */ }
 })();
 </script>
 </body>

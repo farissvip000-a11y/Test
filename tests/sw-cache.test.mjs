@@ -39,6 +39,7 @@ function loadSw({ failCritical = false, complete = true, keys = [] } = {}) {
     location: { origin: 'https://example.test' },
     fetch: async () => { throw new Error('offline'); },
     Response: { error: () => ({ ok: false }) },
+    Request: class { constructor(url, opts) { this.url = url; this.cache = opts && opts.cache; } }, // v5.202: shell install uses cache:'reload' Requests
     caches: {
       open: async () => cache,
       keys: async () => keys.slice(),
@@ -61,8 +62,8 @@ function loadSw({ failCritical = false, complete = true, keys = [] } = {}) {
   return { handlers, deleted, fire, stats: () => ({ skipWaitingCalls, claimCalls }) };
 }
 
-test('service worker cache name is apex-27-v5.201', () => {
-  assert.match(sw, /const CACHE = 'apex-27-v5.201'/);
+test('service worker cache name is apex-27-v5.202', () => {
+  assert.match(sw, /const CACHE = 'apex-27-v5.202'/);
 });
 
 test('every FILES/CRITICAL entry exists on disk', () => {
@@ -86,7 +87,7 @@ test('install fails explicitly when a critical file cannot be cached', async () 
   assert.equal(env.stats().skipWaitingCalls, 0, 'skipWaiting must not run after a critical failure');
   // No silent allSettled over the critical set.
   const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
-  assert.match(install, /addAll\(CRITICAL\)/);
+  assert.match(install, /addAll\(CRITICAL\.map/); // v5.202 reload-Requests
   assert.doesNotMatch(install, /allSettled\(CRITICAL/);
 });
 

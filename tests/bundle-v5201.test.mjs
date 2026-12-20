@@ -1,4 +1,4 @@
-// v5.201 bundle: tens-thousands/millions + tail (عشرون ألفا ومئة،
+// v5.202 bundle: tens-thousands/millions + tail (عشرون ألفا ومئة،
 // خمسة ملايين ومئة، مئتا ألف ومئة، خمسون وعشرة آلاف، ألفاً),
 // pgp/recovery/deploy/consumer/stripe/gemini/aws/cert/hmac _key
 // secrets (quality+transport, public_key/policy innocent),
@@ -262,14 +262,14 @@ test('normalizeConfidence: really unsure/ambivalent/حيرة grades', () => {
     assert.equal(g(c), 'high', c);
 });
 
-test('version 5.201 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.201');
-  assert.equal(T.version, '5.201');
-  assert.ok(idx.includes("APP_VERSION = '5.201'"));
-  assert.ok(sw.includes('apex-27-v5.201'));
+test('version 5.202 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.202');
+  assert.equal(T.version, '5.202');
+  assert.ok(idx.includes("APP_VERSION = '5.202'"));
+  assert.ok(sw.includes('apex-27-v5.202'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.201'), m);
+    assert.ok(idx.includes(m + '.js?v=5.202'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),

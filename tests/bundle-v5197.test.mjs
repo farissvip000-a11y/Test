@@ -174,13 +174,13 @@ test('normalizeConfidence: wavering/torn/conflicted/شاك grades', () => {
 });
 
 test('version 5.198 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.201');
-  assert.equal(T.version, '5.201');
-  assert.ok(idx.includes("APP_VERSION = '5.201'"));
-  assert.ok(sw.includes('apex-27-v5.201'));
+  assert.equal(D.VERSION, '5.202');
+  assert.equal(T.version, '5.202');
+  assert.ok(idx.includes("APP_VERSION = '5.202'"));
+  assert.ok(sw.includes('apex-27-v5.202'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.201'), m);
+    assert.ok(idx.includes(m + '.js?v=5.202'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),

@@ -196,13 +196,13 @@ test('stripHtml upsih/ETH/iacute entities + ymdOf invalid time', () => {
 });
 
 test('version/cache 5.198 + boot budget 300KB raw and gzip', () => {
-  assert.match(idx, /APP_VERSION = '5\.201'/);
-  assert.match(sw, /apex-27-v5\.201/);
-  assert.equal(D.VERSION, '5.201');
-  assert.equal(T.version, '5.201');
+  assert.match(idx, /APP_VERSION = '5\.202'/);
+  assert.match(sw, /apex-27-v5\.202/);
+  assert.equal(D.VERSION, '5.202');
+  assert.equal(T.version, '5.202');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.201'), f);
+    assert.ok(idx.includes(f + '?v=5.202'), f);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = ['apex-studio.js', 'apex-decisive.js']
     .reduce((n, f) => n + gzipSync(readFileSync(new URL('../' + f, import.meta.url))).length, 0);
