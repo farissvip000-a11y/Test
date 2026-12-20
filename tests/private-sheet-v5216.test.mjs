@@ -9,9 +9,9 @@ let n = 0;
 const ok = (c, m) => { assert(c, m); n++; };
 
 // Version / cache bump
-ok(index.includes("APP_VERSION = '5.219'"), 'app version 5.219');
-ok(index.includes('lower-limb.json?v=5.219'), 'lower data cache-busted');
-ok(sw.includes("apex-27-v5.219"), 'service worker cache 5.219');
+ok(index.includes("APP_VERSION = '5.220'"), 'app version 5.220');
+ok(index.includes('lower-limb.json?v=5.220'), 'lower data cache-busted');
+ok(sw.includes("apex-27-v5.220"), 'service worker cache 5.220');
 ok(!index.includes('?v=5.215'), 'no stale shell asset version');
 
 // Private import surface: choose from phone, validate, store device-only
@@ -29,7 +29,7 @@ ok(index.includes('لا يُرفع، لا يُنشر، لا يُرسل للذك�
 // blob collection (referenced *BlobId only) cannot include it.
 ok((index.match(/startsWith\('apex\.lower\.privateSheet\.'\)/g) || []).length >= 3, 'private metadata excluded from backup paths');
 ok(index.includes('apex.lower.privateSheet.highlights.v1'), 'private highlights key');
-const privateCode = index.slice(index.indexOf('v5.219 private verbatim sheet'), index.indexOf('const lessonById'));
+const privateCode = index.slice(index.indexOf('v5.220 private verbatim sheet'), index.indexOf('const lessonById'));
 ok(!/fetch\(|XMLHttpRequest|sendBeacon|api\.github|generativelanguage/.test(privateCode), 'private sheet code has no upload/network path');
 ok(!privateCode.includes('addDocumentFromFile'), 'private sheet is not added as a library document');
 
