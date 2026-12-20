@@ -94,7 +94,7 @@ test('one Gemini model registry: ids live only in the registry block', () => {
   }
   assert.ok(index.includes("models: window.ApexGeminiModels.text"));
   assert.ok(index.includes('اختبر الذكاء'), 'settings test button');
-  assert.ok(sw.includes('apex-27-v5.195'));
+  assert.ok(sw.includes('apex-27-v5.196'));
 });
 
 test('registry, Arabic failures, consent gate, local fallback in browser', async (t) => {
