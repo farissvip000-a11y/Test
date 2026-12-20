@@ -141,12 +141,12 @@ test('parseTimestamp: 90s / 1h2m / 2m30s / fractional', () => {
 });
 
 test('version 5.177 wiring + boot budget (compressed, gate not raised)', () => {
-  assert.equal(D.VERSION, '5.204');
-  assert.equal(T.version, '5.204');
-  assert.match(sw, /const CACHE = 'apex-27-v5.204'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.204'"));
+  assert.equal(D.VERSION, '5.205');
+  assert.equal(T.version, '5.205');
+  assert.match(sw, /const CACHE = 'apex-27-v5.205'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.205'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.204'), m);
+    assert.ok(idx.includes(m + '.js?v=5.205'), m);
   const eager = size('apex-studio.js') + size('apex-decisive.js');
   assert.ok(eager < 300000, String(eager));
 });

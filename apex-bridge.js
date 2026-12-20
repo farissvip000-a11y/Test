@@ -713,7 +713,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.204',
+    version: '5.205',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -818,7 +818,7 @@
       if (upgrade) r.onupgradeneeded = function () { upgrade(r.result); };
       r.onsuccess = function () { res(r.result); };
       r.onerror = function () { rej(r.error); };
-      r.onblocked = function () { rej(new Error('indexeddb-blocked')); }; // v5.204: blocked upgrade hung loadState (and the FAB) forever
+      r.onblocked = function () { rej(new Error('indexeddb-blocked')); }; // v5.205: blocked upgrade hung loadState (and the FAB) forever
     });
   }
   function storeAll(db, store) {
@@ -2220,7 +2220,7 @@
         addMsg({ id: env.id, kind: 'msg', ts: env.ts, from: 'fariss', text: 'أرسلت البيانات المطلوبة لزولاي (' + kb + 'KB): ' + rec.tools.map(readToolLabel).join('، '), status: 'queued', envelope: env });
         rec.status = 'sent'; bPut(rec).catch(function () {});
         state.readReqs = state.readReqs.filter(function (x) { return x.id !== rec.id; });
-        deliver(env); // v5.204: navigator.onLine can lie (WebView/sandbox) — attempt, failure queues honestly
+        deliver(env); // v5.205: navigator.onLine can lie (WebView/sandbox) — attempt, failure queues honestly
         renderMessages();
       }).catch(function (e) {
         send.disabled = false; send.textContent = 'إرسال';
@@ -2357,7 +2357,7 @@
     // Primary send NEVER opens WhatsApp or a visible GitHub page. Without a
     // configured mailbox it stays queued in APEX and asks for the token here.
     setStatus(env.id, 'queued');
-    if (state.mailboxToken && !window.ApexZolaiTransport) { // v5.204: token saved but transport script failed — don't blame setup
+    if (state.mailboxToken && !window.ApexZolaiTransport) { // v5.205: token saved but transport script failed — don't blame setup
       addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'الرسالة محفوظة بالانتظار داخل APEX. التوكن محفوظ، لكن وحدة نقل زولاي لم تُحمّل بعد — أعد فتح APEX أو اضغط زر زولاي لإعادة التحميل، وستُرسل تلقائيًا.',status:'local'});
       return Promise.resolve('queued');
     }
@@ -2392,7 +2392,7 @@
     });
   }
   function flushOutbox() {
-    if (!mailboxConfigured()) return Promise.resolve(0); // v5.204: no onLine gate (it can lie); never auto-open WhatsApp fallback
+    if (!mailboxConfigured()) return Promise.resolve(0); // v5.205: no onLine gate (it can lie); never auto-open WhatsApp fallback
     return dedupe.run('flush-outbox', function () {
       var queued = state.messages.filter(function (m) { return m.status === 'queued' && m.envelope; }); // unknown: read-only check via poll, never auto-resend
       var chain = Promise.resolve();
@@ -2416,7 +2416,7 @@
         registerTask(env, { source: 'fariss', type: 'external', sharesData: !!ctx });
         var rec = { id: env.id, kind: 'msg', ts: env.ts, from: 'fariss', text: text, textHash: textHash, status: 'queued', envelope: env };
         addMsg(rec);
-        return deliver(env, { approved: true }).then(function () { return env; }); // v5.204: attempt even if onLine says false; failure stays queued
+        return deliver(env, { approved: true }).then(function () { return env; }); // v5.205: attempt even if onLine says false; failure stays queued
       });
     });
   }
@@ -2623,7 +2623,7 @@
     state.seenReplies.push(key); if(state.seenReplies.length>300) state.seenReplies=state.seenReplies.slice(-300);
     var rec={id:uid('msg'),kind:'msg',ts:Date.now(),from:'zolai',by:'zolai',text:reply.text,status:'answered',inert:true,replyTo:reply.replyTo};
     addMsg(rec);
-    if (!(ui.panel && ui.panel.classList.contains('open'))) { state.unreadReplies = (state.unreadReplies || 0) + 1; saveMeta(); updateBadge(); } // v5.204: reply while panel closed was invisible
+    if (!(ui.panel && ui.panel.classList.contains('open'))) { state.unreadReplies = (state.unreadReplies || 0) + 1; saveMeta(); updateBadge(); } // v5.205: reply while panel closed was invisible
     var orig=state.messages.filter(function(m){return m.id===reply.replyTo;})[0];
     if(orig) setStatus(orig.id,'replied');
     completeTaskFor({replyTo:reply.replyTo});
@@ -2640,7 +2640,7 @@
   function pollMailbox() { return dedupe.run('poll-mailbox', pollMailboxInner).then(function (r) { return r && r.deduped ? 0 : r; }); }
   function pollMailboxInner() {
     var tr=zolaiTransport();
-    if (!tr||!tr.configured()) return Promise.resolve(0); // v5.204: no onLine gate
+    if (!tr||!tr.configured()) return Promise.resolve(0); // v5.205: no onLine gate
     var pending=state.messages.filter(function(m){return m.from==='fariss'&&m.status!=='replied'&&m.status!=='answered'&&
         (m.status==='awaiting'||m.status==='sent'||m.status==='unknown'||!!m.transportRef);})
       .slice().reverse()
@@ -2708,7 +2708,7 @@
       addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'صندوق بريد زولاي غير مهيأ بعد: احفظ التوكن في الإعدادات ثم اضغط «مزامنة الردود».',status:'local'});
       showMailboxSetup(); return Promise.resolve(0);
     }
-    // v5.204: explicit sync always attempts; onLine can lie, failure is reported honestly.
+    // v5.205: explicit sync always attempts; onLine can lie, failure is reported honestly.
     if (ui.syncBtn) { ui.syncBtn.disabled = true; ui.syncBtn.textContent = 'جارٍ المزامنة…'; }
     return pollMailbox().then(function (n) {
       if (!n) addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:(state.lastSyncNote === 'لا رسالة معلقة للفحص' ? 'فحصت الحالة: لا رسالة معلقة بانتظار رد، فلا شيء جديدًا يُجلب الآن.' : 'زامنت صندوق البريد: لا رد جديد من زولاي بعد'+(state.lastMailboxDiag?(' (فحصت '+state.lastMailboxDiag.comments+' تعليقًا، علامات رد: '+state.lastMailboxDiag.markers+'، مطابقة: '+state.lastMailboxDiag.matched+')'):''))+'. الرد يظهر هنا عند وصوله أثناء فتح اللوحة، دون حافظة أو JSON.',status:'local'});
@@ -2799,7 +2799,7 @@
       var env = buildEnvelope(text, ctx, ['voice_reply']);
       addMsg({ id: env.id, kind: 'msg', ts: env.ts, from: 'fariss', text: text, status: 'queued', envelope: env });
       renderVoiceLog();
-      deliver(env); // v5.204: no onLine gate
+      deliver(env); // v5.205: no onLine gate
       startMailboxPoll();
     });
   }
@@ -3165,7 +3165,7 @@
       inboxStatus('احفظ توكن بريد زولاي في الإعدادات أولًا (لمستودع apex-mailbox وحده، Issues + Contents Read and write) ثم افحص من جديد.');
       return Promise.resolve(null);
     }
-    // v5.204: attempt inbox check even if onLine says false; failure is honest.
+    // v5.205: attempt inbox check even if onLine says false; failure is honest.
     if (inboxState.busy) { inboxStatus('فحص/تنزيل جارٍ أصلًا — انتظر اكتماله.'); return Promise.resolve(null); }
     inboxState.busy = true;
     if (ui.inboxBtn) { ui.inboxBtn.disabled = true; ui.inboxBtn.textContent = 'جارٍ الفحص…'; }
@@ -3328,7 +3328,7 @@
     if (ui.fab) ui.fab.setAttribute('aria-expanded', 'true');
     if (ui.offBar) ui.offBar.style.display = navigator.onLine ? 'none' : '';
     ui.panel.classList.add('open'); startMailboxPoll(); paintMailboxStatus();
-    if (!mailboxConfigured()) showMailboxSetup(); // v5.204: first open without token lands on setup, not a dead panel
+    if (!mailboxConfigured()) showMailboxSetup(); // v5.205: first open without token lands on setup, not a dead panel
     renderReport(); renderMessages();
     // P2 perf: share-select population + outbox flush are not needed for first paint.
     var later = function () { populateShareSelects(); refreshShareSize(); flushOutbox(); };
@@ -3337,7 +3337,7 @@
   function closePanel() { ui.panel.classList.remove('open'); if(!voice.open) stopMailboxPoll(); if (ui.fab) ui.fab.setAttribute('aria-expanded', 'false'); }
 
   function buildUi() {
-    var bootFab = document.getElementById('zb-boot-fab'); if (bootFab) bootFab.remove(); // v5.204: replace instant boot FAB
+    var bootFab = document.getElementById('zb-boot-fab'); if (bootFab) bootFab.remove(); // v5.205: replace instant boot FAB
     var style = el('style'); style.textContent = css; document.head.append(style);
     var fab = el('button', 'zb-fab', 'ز'); fab.title = 'مساعد زولاي — اسحبني لأي مكان';
     fab.type = 'button';
@@ -3391,10 +3391,10 @@
     addEventListener('scroll', onScrollFab, { passive: true, capture: true });
     var fabRoute = function () {
       var reader = /^#\/library\/doc\//.test(location.hash || '');
-      fab.classList.toggle('zb-mini', reader && !ui.panel.classList.contains('open')); // v5.204: reader hid the FAB entirely — shrink, stay tappable
+      fab.classList.toggle('zb-mini', reader && !ui.panel.classList.contains('open')); // v5.205: reader hid the FAB entirely — shrink, stay tappable
     };
     addEventListener('hashchange', fabRoute); fabRoute();
-    addEventListener('resize', function () { // v5.204: rotation/resize could strand the FAB off-screen
+    addEventListener('resize', function () { // v5.205: rotation/resize could strand the FAB off-screen
       if (!fab.style.left) return;
       fab.style.left = Math.max(4, Math.min(innerWidth - 58, parseFloat(fab.style.left) || 4)) + 'px';
       fab.style.top = Math.max(4, Math.min(innerHeight - 58, parseFloat(fab.style.top) || 4)) + 'px';
@@ -3450,7 +3450,7 @@
         addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'حُفظ بريد زولاي على جهازك. أرسل الرسائل المنتظرة الآن عبر API صامت داخل APEX دون فتح واتساب أو GitHub.',status:'local'});
         renderMessages(); flushOutbox(); startMailboxPoll();
       }).catch(function (e) {
-        // v5.204: token is valid in memory even if IDB persist failed
+        // v5.205: token is valid in memory even if IDB persist failed
         // (quota/UnknownError) — queued mail must still flush now, not wait
         // for a panel reopen; warn honestly it may not survive a reload.
         addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'تعذّر حفظ توكن البريد على الجهاز ('+((e&&e.name)||'خطأ')+')، فالتوكن موجود في ذاكرة هذه الجلسة فقط وقد لا يبقى بعد إعادة التحميل. سأحاول إرسال الرسائل المنتظرة الآن عبر API صامت داخل APEX، وأعد «حفظ البريد» لاحقًا لتثبيته؛ لم تُفتح أي صفحة خارجية.',status:'local'});
@@ -3545,7 +3545,7 @@
     window.addEventListener('online', function () { paintOffline(true); paintMailboxStatus(); flushOutbox(); startMailboxPoll(); renderMessages(); processJobs(); });
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible') { stopMailboxPoll(); return; }
-      startMailboxPoll(); flushOutbox(); // v5.204: queued sends retry on return, not only on panel open/online
+      startMailboxPoll(); flushOutbox(); // v5.205: queued sends retry on return, not only on panel open/online
       if (mailboxConfigured() && state.messages.some(function (m) { return m.from === 'fariss' && m.status !== 'replied' && m.status !== 'answered' && (['sent','awaiting','unknown'].indexOf(m.status) >= 0 || !!m.transportRef); }))
         pollMailbox().then(function () { updateBadge(); }).catch(function () {}); // one check on return; badge shows new replies
     });
@@ -3564,12 +3564,12 @@
         buildShareUi(); renderMessages(); paintMailboxStatus(); updateBadge();
       };
       loadState().then(function () { build(); refresh(); flushOutbox(); processJobs(); });
-      setTimeout(build, 1200); // v5.204: slow/blocked IDB must not hide the FAB/panel
+      setTimeout(build, 1200); // v5.205: slow/blocked IDB must not hide the FAB/panel
     } catch (e) { /* bridge must never break the app */ }
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.204', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.205', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,
@@ -3597,6 +3597,6 @@
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
         engine: function () { return voice.engine; }, pollMailbox: pollMailbox, _voice: voice, _recorder: recorder } };
     window.APEXBridge = window.ApexBridge;
-    init(); // v5.204: was idle-deferred up to 3s after an already-lazy load
+    init(); // v5.205: was idle-deferred up to 3s after an already-lazy load
   }
 })();

@@ -55,7 +55,7 @@ test('index wires fused template, snapshot button and PPT 3D button', () => {
   assert.match(html, /preserveDrawingBuffer: true/);
   assert.match(html, /صورة من 3D/);
   assert.match(html, /__apexLast3dSnapshot/);
-  assert.match(html, /APP_VERSION = '5.204'/);
+  assert.match(html, /APP_VERSION = '5.205'/);
 });
 
 test('Zolai FAB is compact, draggable, scroll-shrinking, reader-hidden', () => {

@@ -1,4 +1,4 @@
-// v5.204 bundle: reverse small sums (عشرة/خمسة وألفان، خمسة عشر/
+// v5.205 bundle: reverse small sums (عشرة/خمسة وألفان، خمسة عشر/
 // خمسة وعشرون وألفان، مئتان/ثلاثمئة وعشرة آلاف، عشرة وعشرون
 // ألفا), jwt/vault/serial _key + private/secret _seed secrets
 // (quality+transport, public_key/rotated/policy innocent),
@@ -194,14 +194,14 @@ test('normalizeConfidence: pretty unsure/zero certainty/حدس grades', () => {
     assert.equal(g(c), 'high', c);
 });
 
-test('version 5.204 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.204');
-  assert.equal(T.version, '5.204');
-  assert.ok(idx.includes("APP_VERSION = '5.204'"));
-  assert.ok(sw.includes('apex-27-v5.204'));
+test('version 5.205 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.205');
+  assert.equal(T.version, '5.205');
+  assert.ok(idx.includes("APP_VERSION = '5.205'"));
+  assert.ok(sw.includes('apex-27-v5.205'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.204'), m);
+    assert.ok(idx.includes(m + '.js?v=5.205'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),

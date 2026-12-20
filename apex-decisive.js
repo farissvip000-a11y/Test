@@ -1,7 +1,7 @@
-/* APEX 27 v5.204 */
+/* APEX 27 v5.205 */
 (function(global) {
 'use strict';
-var VERSION = '5.204';
+var VERSION = '5.205';
 var STATE_KEY = 'decisive-state-v1';
 function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
 function arr(v) { return Array.isArray(v) ? v : []; }

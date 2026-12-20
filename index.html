@@ -664,13 +664,13 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.204">
+<link rel="stylesheet" href="apex-design.css?v=5.205">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
   <div style="text-align:center"><img src="icon-192.png" width="96" height="96" alt=""><h2 style="color:#fff;margin:14px 0 4px">APEX 27</h2><div id="boot-msg" style="opacity:.85">جارٍ فتح APEX…</div></div>
 </div>
-<script>/* v5.204 boot watchdog (meeting 2026-12-20): the splash must never
+<script>/* v5.205 boot watchdog (meeting 2026-12-20): the splash must never
    hang silently. Staged Arabic status at 2.5s, honest retry at 6s; it does
    NOT hide the splash early (empty library would look like lost data). */
 (function(){var t0=Date.now();window.__apexBootStart=t0;
@@ -870,7 +870,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.204', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.205', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -899,7 +899,7 @@ window.ApexGeminiModels = Object.freeze({
     setGeminiKey: function (value, rememberLocally) {
       var v = String(value || '').trim();
       if (!v) { sessionKey = ''; set(KEY, ''); set(CONSENT, 'cleared'); return 'cleared'; }
-      if (rememberLocally === true) { sessionKey = ''; set(KEY, v); set(CONSENT, '1'); return 'local'; }
+      if (rememberLocally === true) { set(KEY, v); set(CONSENT, '1'); if (get(KEY) === v) { sessionKey = ''; return 'local'; } sessionKey = v; return 'session'; } // v5.205: verify the write; silent localStorage failure must not lose the key
       if (rememberLocally === false) { sessionKey = v; set(KEY, ''); set(CONSENT, 'cleared'); return 'session'; }
       if (get(CONSENT) === '1') { sessionKey = ''; set(KEY, v); return 'local'; }
       sessionKey = v; set(KEY, ''); return 'session';
@@ -2021,7 +2021,7 @@ async function onboarding() {
 
 async function registerSW() {
   if (!('serviceWorker' in navigator) || !/^https?:$/.test(location.protocol)) return;
-  // v5.204: SW registration + update check run in idle time after first
+  // v5.205: SW registration + update check run in idle time after first
   // paint, never competing with boot on a weak network; the old code also
   // called reg.update() immediately on top of register()'s own check.
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1500));
@@ -2032,7 +2032,7 @@ async function registerSW() {
       const conn = navigator.connection || {};
       const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
       if (!frugal && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-optional' }); // v5.204: fetch optional misses only in idle, never on saveData/2g
+        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-optional' }); // v5.205: fetch optional misses only in idle, never on saveData/2g
       }
     } catch (e) { console.warn('SW registration failed', e); }
   }, { timeout: 4000 });
@@ -2047,8 +2047,8 @@ async function boot() {
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     document.body.dataset.ready = '1';
     await startRouter();
-    document.getElementById('boot')?.remove(); // v5.204: splash ends at first render, before secondary inits
-    window.__apexBootMs = Date.now() - (window.__apexBootStart || Date.now()); // v5.204 boot timing evidence
+    document.getElementById('boot')?.remove(); // v5.205: splash ends at first render, before secondary inits
+    window.__apexBootMs = Date.now() - (window.__apexBootStart || Date.now()); // v5.205 boot timing evidence
     try { __r('js/features/float/float-pomo.js').init(); } catch (e) { console.warn('float pomodoro', e); }
     try { __r('js/features/lectures/lectures.js').init(); } catch (e) { console.warn('lectures', e); }
     registerSW();
@@ -2934,7 +2934,7 @@ Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 // AI Assistant. The core is local-only: a model slot is prepared (no cloud calls, no model shipped).
 // Without a model it offers real offline tools: key-term extraction from document text and placeholder flashcards.
 const db = __r('js/database/db.js');
-const { h, esc } = __r('js/services/utils.js');
+const { h, esc, apexSrcOptions } = __r('js/services/utils.js');
 const { t, getLang } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
 const { emptyState, pageHead, toast, modal } = __r('js/components/ui.js');
@@ -3225,15 +3225,6 @@ function aiHome(allDocs, nav) {
     h('div', { class: 'axh-sec' }, h('h3', null, m('المحادثات السابقة', 'Recent conversations'))), recents);
 }
 
-// Shared source list for every dropdown: sorted, clean names, file type shown once.
-function apexSrcLabel(d) {
-  const clean = String(d.name || '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
-  return clean + ' (' + String(d.kind || '').toUpperCase() + ')';
-}
-function apexSrcOptions(docs, selectedId) {
-  return [...docs].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).map((d) =>
-    h('option', { value: d.id, selected: !!selectedId && d.id === selectedId }, apexSrcLabel(d)));
-}
 function askCard(allDocs, opts = {}, back = null) {
   const ar = getLang() !== 'en', m = (a, e) => (ar ? a : e);
   const docSel = h('select', { 'aria-label': t('ai_source') }, h('option', { value: '' }, t('ai_paste_instead')), apexSrcOptions(allDocs));
@@ -4098,7 +4089,7 @@ Object.defineProperty(exports,'_visual',{enumerable:true,get:()=>({findVisualPag
 // AI entry points used across the app (library, flashcards, exams). Nothing here touches the network until the user clicks;
 // offline, the buttons just explain that AI needs internet and everything else keeps working.
 const db = __r('js/database/db.js');
-const { h, esc } = __r('js/services/utils.js');
+const { h, esc, apexSrcOptions } = __r('js/services/utils.js');
 const { t } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
 const { toast, modal } = __r('js/components/ui.js');
@@ -4112,7 +4103,7 @@ const KINDS = ['txt', 'docx', 'pptx', 'pdf'];
 const aiAvailable = (d) => !!d && KINDS.includes(d.kind);
 const online = () => navigator.onLine !== false;
 (function watchNet() { if (globalThis.__aiNet) return; globalThis.__aiNet = 1; const f = () => document.documentElement.classList.toggle('is-offline', !online()); window.addEventListener('online', f); window.addEventListener('offline', f); f(); })();
-const guard = () => { if (online()) return true; toast(t('ai_offline'), 'err'); return false; };
+const guard = () => true; // v5.205: navigator.onLine lies on Android/WebView and blocked all AI + local fallbacks; attempt the call, classify the real error in Arabic
 const errMsg = (e) => (e && /[\u0600-\u06FF]/.test(e.message || '') ? e.message : t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse', nokey: 'ai_err_auth', size: 'ai_err_generic', consent: 'ai_err_generic' }[e.code] || 'ai_err_generic', { msg: e.message }));
 const creds = () => { const provider = ai.getProvider(); return { provider, apiKey: ai.getKey(provider), model: ai.getModel(provider) }; };
 const needKey = (c) => !ai.PROVIDERS[c.provider].noKey && !c.apiKey;
@@ -4156,9 +4147,9 @@ function aiMenu(d, opts) {
     if (window.APEX_LIVE.active()) return;
     window.APEX_LIVE.open(null, { layout: 'dock', autostart: false, onMore: () => aiMenu(d, { legacy: true }), onText: () => aiAsk(d) }); return;
   }
-  const item = (ic, label, fn) => h('button', { class: 'btn secondary', type: 'button', style: { width: '100%', justifyContent: 'flex-start', marginBottom: '8px' }, onclick: () => { m.close(); fn(); }, html: icon(ic) + `<span>${esc(label)}</span>` });
+  const item = (ic, label, fn) => h('button', { class: 'btn secondary', type: 'button', style: { width: '100%', justifyContent: 'flex-start', marginBottom: '8px' }, onclick: () => { m.close(); Promise.resolve().then(fn).catch((e) => { console.error(e); toast(errMsg(e), 'err'); }); }, html: icon(ic) + `<span>${esc(label)}</span>` });
   const m = modal({ title: `${t('ai_btn')} — ${d.name}`, body: h('div', null,
-    item('ai', t('ai_menu_ask'), () => aiAsk(d)), item('cards', t('ai_menu_cards'), () => aiGenerate({ kind: 'cards', doc: d })), item('check', t('ai_menu_questions'), () => aiGenerate({ kind: 'questions', doc: d })), item('ai', (document.documentElement.lang || 'ar') !== 'en' ? 'توليد شرائح (PPTX)' : 'Generate slides (PPTX)', () => aiSlides({ doc: d })), item('ai', (document.documentElement.lang || 'ar') !== 'en' ? 'توليد شرح صوتي' : 'Audio explanation', () => { window.__alPreset = [d.id]; appGo('audiolec/new'); })),
+    item('ai', t('ai_menu_ask'), () => aiAsk(d)), item('cards', t('ai_menu_cards'), () => aiGenerate({ kind: 'cards', doc: d })), item('check', t('ai_menu_questions'), () => aiGenerate({ kind: 'questions', doc: d })), item('ai', (document.documentElement.lang || 'ar') !== 'en' ? 'توليد شرائح (PPTX)' : 'Generate slides (PPTX)', () => aiSlides({ doc: d })), item('ai', (document.documentElement.lang || 'ar') !== 'en' ? 'توليد شرح صوتي' : 'Audio explanation', () => { window.__alPreset = [d.id]; go('audiolec/new'); })),
     actions: [{ label: t('close'), kind: 'ghost' }] });
 }
 
@@ -4410,7 +4401,9 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
 
   const effFontScale = () => { const v = fontScaleOf(); if (v != null) return v; return fsPrompt != null ? fsPrompt : null; };
   async function run() {
-    if (!guard()) return; out.textContent = ''; const c = creds(); if (needKey(c)) { status.textContent = t('ai_need_key'); return; }
+    if (!guard()) return; out.textContent = ''; const c = creds();
+    // v5.205: no key + a source file = local extractive slides (labelled), not a dead end; topic mode truly needs a key.
+    if (needKey(c) && !presetText && docSel.value === '__topic__') { status.textContent = t('ai_need_key') + ' ' + L('أو اختر ملفًا لبناء شرائح محلية من مصدره بدون مفتاح.', 'Or pick a file to build local slides from its source without a key.'); return; }
     genBtn.disabled = true; status.textContent = t('ai_working'); ctl = new AbortController(); styleObj = null;
     try {
       const topicMode = !presetText && docSel.value === '__topic__'; const topic = topicMode ? topicIn.value.trim() : ''; fsPrompt = null;
@@ -4850,7 +4843,9 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
   const m = modal({ title: t(kind === 'cards' ? 'ai_gen_cards_btn' : 'ai_gen_q_btn'), wide: true, body: form, actions: [{ label: t('close'), kind: 'ghost' }] });
 
   async function run() {
-    if (!guard()) return; out.textContent = ''; const c = creds(); if (needKey(c)) { status.textContent = t('ai_need_key'); return; }
+    if (!guard()) return; out.textContent = ''; const c = creds();
+    // v5.205: cards fall back to local extraction without a key; questions explain clearly.
+    if (needKey(c) && kind !== 'cards') { status.textContent = t('ai_need_key') + ' ' + ((document.documentElement.lang || 'ar') !== 'en' ? 'أدخله في صندوق المزوّد أعلاه ثم اضغط «اختبار الاتصال بجيمني». البطاقات وحدها تعمل محليًا بدون مفتاح.' : 'Enter it in the provider box above, then tap Test Gemini connection. Cards alone work locally without a key.'); return; }
     genBtn.disabled = true; status.textContent = t('ai_working');
     try {
       let text; let src = null;
@@ -5273,7 +5268,7 @@ __d['js/features/exams/exams.js'] = function(exports){'use strict';
 const { aiAvailable, aiMenu, aiTileBtn, aiPageBtn, aiGenBtn, aiGenerate } = __r('js/features/ai/ai-actions.js');
 Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
 const db = __r('js/database/db.js');
-const { h, esc, minutesToHM, shuffle, sanitizeHtml, download } = __r('js/services/utils.js');
+const { h, esc, minutesToHM, shuffle, sanitizeHtml, download, apexSrcOptions } = __r('js/services/utils.js');
 const { t, getLang } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
 const { grade, pickQuestions, scoreAttempt, blanksOf, blankPrompt, DIFFS } = __r('js/services/exam-logic.js');
@@ -6048,7 +6043,7 @@ function actionSheet(title, items) {
   const m = modal({
     title, body: h('div', null, items.map((it) => h('button', {
       class: 'list-item', style: { width: '100%', textAlign: 'start' },
-      onclick: async () => { m.close(); await it.run(); }, html: icon(it.icon) + `<b class="${it.danger ? '' : ''}" style="${it.danger ? 'color:var(--err)' : ''}">${esc(it.label)}</b>`
+      onclick: async () => { m.close(); try { await it.run(); } catch (e) { console.error(e); toast(String((e && e.message) || e), 'err'); } }, html: icon(it.icon) + `<b class="${it.danger ? '' : ''}" style="${it.danger ? 'color:var(--err)' : ''}">${esc(it.label)}</b>`
     }))), actions: [{ label: t('close'), kind: 'ghost' }]
   });
 }
@@ -6175,6 +6170,7 @@ async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
   for (const d of docs) {
     const subj = subjects.find((s) => s.id === d.subjectId);
     const tile = h('div', { class: 'card tile click', onclick: () => go(`library/doc/${d.id}`) },
+      aiTileBtn(d), // v5.205: restore the AI sparkle button on every file tile
       h('div', { class: 'cover', style: await coverStyle(d, 'book'), html: d.coverBlobId || d.kind === 'image' ? '' : icon(KIND_ICON[d.kind] || 'file') }),
       d.favorite ? h('span', { class: 'fav-badge', 'aria-hidden': 'true', html: icon('star') }) : null,
       h('div', { class: 'body grow' }, h('div', { class: 'row' }, h('b', { class: 'ellipsis grow', style: { display: 'block' } }, d.name),
@@ -14547,7 +14543,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.204'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.205'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14561,7 +14557,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.204'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.205'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -15465,6 +15461,15 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
       if (signal && signal.aborted) throw e;
     }
   }
+  if (usedModel === null && genErr && ['bad', 'model'].includes(genErr.gemClass || '')) {
+    // v5.205: every configured model unavailable -> discover what this key can use and retry once.
+    const found = await discoverGeminiModel(pick.k);
+    if (found && !modelsToTry.includes(found)) {
+      if (onStatus) onStatus(aiMsg(`النموذج غير متاح لمفتاحك، وجدت ${found} وأجرّبه...`, `Model unavailable for your key; trying discovered ${found}...`));
+      try { text = await callGeminiStream({ apiKey: pick.k, model: found, prompt, maxTokens, signal, system, onText, simple: true, images, json, zolai: o.zolai, sourceRefs: o.sourceRefs }); usedModel = found; setModel(found, 'gemini'); }
+      catch (e2) { if (e2 && e2.name === 'AbortError') throw e2; lastErr = e2; }
+    }
+  }
   if (usedModel === null && genErr && !(images && images.length) && (['bad', 'model', 'parse'].includes(genErr.gemClass || '') || ['http', 'parse'].includes(genErr.code))) {
     if (onStatus) onStatus(aiMsg('أجرّب واجهة Interactions كملاذ أخير...', 'Trying the Interactions API as a last fallback...'));
     try { text = await callGeminiInteractions({ apiKey: pick.k, model: wanted, prompt, maxTokens, signal, system, onText, zolai: o.zolai, sourceRefs: o.sourceRefs }); usedModel = wanted; }
@@ -15484,6 +15489,25 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
   }
   throw lastKeyErr || aiFail('http');
 }
+// v5.205 model discovery: if the configured model id is unavailable for
+// this key/region/plan, ask Google which generateContent Flash models the
+// key can actually use, pick a free-tier-friendly one (never auto-pick a
+// paid/argon/pro model), save it, and tell Fariss it switched.
+async function discoverGeminiModel(apiKey) {
+  const key = gemKeyList(apiKey || getKey('gemini'))[0]; if (!key) return null;
+  try {
+    const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key }, signal: ctl.signal });
+    clearTimeout(tm); if (!res.ok) return null;
+    const j = await res.json().catch(() => ({}));
+    const ids = (j.models || [])
+      .filter((m) => (m.supportedGenerationMethods || []).includes('generateContent'))
+      .map((m) => String(m.name || '').replace(/^models\//, ''))
+      .filter((id) => /gemini/i.test(id) && /flash/i.test(id) && !/tts|image|live|embedding|argon|pro/i.test(id));
+    ids.sort((a, b) => (/lite/i.test(b) - /lite/i.test(a)) || b.localeCompare(a));
+    return ids[0] || null;
+  } catch (e) { return null; }
+}
 // Connection test: one plain request ("مرحبا") with the first key, same shape as AI Studio. Returns the reply or the exact error.
 async function geminiPing({ apiKey, model } = {}) {
   const keys = gemKeyList(apiKey || getKey('gemini'));
@@ -15494,11 +15518,24 @@ async function geminiPing({ apiKey, model } = {}) {
   const tc = thinkCfg(id);
   const body = { contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: OK' }] }], generationConfig: { maxOutputTokens: 256, ...(Object.keys(tc).length ? { thinkingConfig: tc } : {}) } };
   try {
-    const res = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(id)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }), { rounds: 1 });
+    const res = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(id)}:generateContent`, { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }), { rounds: 1 }); // v5.205: ping must not hang forever
     const j = await res.json().catch(() => ({}));
     const text = (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
     return { ok: !!text, ms: Date.now() - t0, text: `[${id}] generateContent: ${text ? '✔ ' + text.slice(0, 80) : (ar ? 'رد فارغ' : 'empty reply')}` };
   } catch (e) {
+    // v5.205: model unavailable for this key -> discover a working Flash model, save it, retest once.
+    if (e && (e.gemClass === 'bad' || e.gemClass === 'model')) {
+      const found = await discoverGeminiModel(keys.join(','));
+      if (found && found !== id) {
+        try {
+          const tc2 = thinkCfg(found);
+          const res2 = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(found)}:generateContent`, { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: body.contents, generationConfig: { maxOutputTokens: 256, ...(Object.keys(tc2).length ? { thinkingConfig: tc2 } : {}) } }) }), { rounds: 1 });
+          const j2 = await res2.json().catch(() => ({}));
+          const text2 = (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+          if (text2) { setModel(found, 'gemini'); return { ok: true, ms: Date.now() - t0, text: `[${found}] generateContent: ✔ ${text2.slice(0, 60)} — ` + (ar ? `النموذج ${id} غير متاح لمفتاحك، بدّلته تلقائيًا إلى ${found} وحفظته.` : `${id} is unavailable for your key; switched to ${found} and saved it.`) }; }
+        } catch (e3) { /* fall through */ }
+      }
+    }
     // Interactions is only a last fallback (new AQ. keys); otherwise report the classified generateContent error.
     if (e && (e.gemClass === 'bad' || e.gemClass === 'model')) {
       try { const t = await callGeminiInteractions({ apiKey: keys[0], model: id, prompt: 'Reply with exactly: OK', maxTokens: 256 }); if (t.trim()) return { ok: true, ms: Date.now() - t0, text: `[${id}] Interactions: ✔ ${t.slice(0, 80)}` }; } catch (e2) { /* fall through to the classified error */ }
@@ -15539,6 +15576,7 @@ Object.defineProperty(exports,'freeConsentOn',{enumerable:true,get:()=>freeConse
 Object.defineProperty(exports,'localSlidesFromText',{enumerable:true,get:()=>localSlidesFromText});
 Object.defineProperty(exports,'localCardsFromText',{enumerable:true,get:()=>localCardsFromText});
 Object.defineProperty(exports,'geminiPing',{enumerable:true,get:()=>geminiPing});
+Object.defineProperty(exports,'discoverGeminiModel',{enumerable:true,get:()=>discoverGeminiModel});
 Object.defineProperty(exports,'gemFetch',{enumerable:true,get:()=>gemFetch});
 Object.defineProperty(exports,'gemKeyList',{enumerable:true,get:()=>gemKeyList});
 Object.defineProperty(exports,'thinkCfg',{enumerable:true,get:()=>thinkCfg});
@@ -16378,7 +16416,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.204';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.205';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18321,6 +18359,8 @@ plan_for: 'Plan for', plan_due_cards: 'Due cards', plan_new_cards: 'New cards', 
 };
 __d['js/services/utils.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'h',{enumerable:true,get:()=>h});
+Object.defineProperty(exports,'apexSrcOptions',{enumerable:true,get:()=>apexSrcOptions});
+Object.defineProperty(exports,'apexSrcLabel',{enumerable:true,get:()=>apexSrcLabel});
 Object.defineProperty(exports,'esc',{enumerable:true,get:()=>esc});
 Object.defineProperty(exports,'pad',{enumerable:true,get:()=>pad});
 Object.defineProperty(exports,'ymd',{enumerable:true,get:()=>ymd});
@@ -18389,6 +18429,16 @@ function h(tag, attrs, ...children) {
   return el;
 }
 
+// v5.205: shared source dropdown (was defined inside assistant.js only,
+// so ai-actions/exams died with ReferenceError on every generation menu).
+function apexSrcLabel(d) {
+  const clean = String(d.name || '').replace(/_+/g, ' ').replace(/\s+/g, ' ').trim();
+  return clean + ' (' + String(d.kind || '').toUpperCase() + ')';
+}
+function apexSrcOptions(docs, selectedId) {
+  return [...docs].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).map((d) =>
+    h('option', { value: d.id, selected: !!selectedId && d.id === selectedId }, apexSrcLabel(d)));
+}
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Dates are handled in local time. "ymd" = YYYY-MM-DD.
@@ -20723,7 +20773,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.204'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.205'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -24378,8 +24428,8 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.204" defer></script>
-<script src="apex-decisive.js?v=5.204" defer></script>
+<script src="apex-studio.js?v=5.205" defer></script>
+<script src="apex-decisive.js?v=5.205" defer></script>
 <script>/* v5.203 Zolai-first boot: the FAB is visible immediately (before the
    bridge parses), bridge+transport load eagerly instead of waiting for
    window load + idle (a hung resource or busy main thread hid Zolai
@@ -24458,12 +24508,12 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.204' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.204' + q); })
+    loadOne('apex-zolai-transport.js?v=5.205' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.205' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.204&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.204&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.205&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.205&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
