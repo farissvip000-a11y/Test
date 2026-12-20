@@ -1,0 +1,133 @@
+/* APEX v5.238 — MODEL NEVER COVERED (Fariss complaint 2026-12-20 22:47:
+   "every time the buttons and the explanation beside the model cover it").
+   Radical layout change: the 3D stage owns a RESERVED grid row. Nav,
+   toolbars, studio, explanation card, lists, sheets, spotter, toasts and
+   modals live in their own reserved rows OUTSIDE the stage rectangle, or
+   fold away. Nothing is position:absolute/fixed over the canvas any more.
+   When a panel opens the stage SHRINKS and the camera refits — the model
+   is never underneath UI. Arabic/English only, 44px targets. */
+
+/* ---- root: reserved rows ---- */
+.an-root{display:grid!important;grid-template-rows:auto auto minmax(0,1fr) auto auto;
+  height:100dvh!important;min-height:0!important;overflow:hidden}
+.an-root>.apex238-top{grid-row:1}
+.an-root>.an-nav{grid-row:2;position:static!important;inset:auto!important;
+  padding:4px 8px!important;background:var(--surface);border-bottom:1px solid var(--border);
+  pointer-events:auto!important;max-height:96px;overflow:hidden}
+.an-root>.an{grid-row:3;position:static!important;inset:auto!important;height:auto!important;min-height:0}
+.an-root>.apex238-panel{grid-row:4}
+.an-root>.apex238-toasts{grid-row:5}
+
+/* top strip: exit + fold toggles, always reserved, never over the model */
+.apex238-top{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;
+  padding:calc(4px + env(safe-area-inset-top)) 8px 4px;background:var(--surface);
+  border-bottom:1px solid var(--border);min-height:52px}
+.apex238-top::-webkit-scrollbar{display:none}
+.apex238-top>*{flex:none}
+.apex238-top .apex238-title{font-weight:800;font-size:.9rem;margin-inline-end:auto;white-space:nowrap}
+.apex238-top button{min-height:44px}
+
+/* nav fold */
+.an-root.apex238-navfold>.an-nav{display:none!important}
+/* model-only: every dock folds, top strip stays (reserved) to reopen */
+.an-root.apex238-modelonly>.an-nav,
+.an-root.apex238-modelonly .an>.an-bar,
+.an-root.apex238-modelonly .an>.an-studio,
+.an-root.apex238-modelonly .an>.an-foot,
+.an-root.apex238-modelonly .apex238-viewdock{display:none!important}
+
+/* ---- wrap: stage row + dock rows, all reserved ---- */
+.an-root .an{display:grid!important;grid-template-rows:minmax(0,1fr) auto auto auto auto;
+  height:100%!important;min-height:0;gap:0!important}
+.an-root .an>.an-stage{grid-row:1;position:relative!important;inset:auto!important;
+  height:auto!important;min-height:150px!important;border:0;border-radius:0;overflow:hidden}
+.an-root .an>.an-stage.an-split-stage{position:relative!important;inset:auto!important;
+  width:auto!important;height:auto!important}
+.an-root .an>.apex238-viewdock{grid-row:2}
+.an-root .an>.an-bar{grid-row:3;position:static!important;inset:auto!important;
+  padding:4px 8px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;
+  background:var(--surface);border-top:1px solid var(--border)}
+.an-root .an>.an-bar::-webkit-scrollbar{display:none}
+.an-root .an>.an-bar>*{flex:none}
+.an-root .an>.an-bar input[type=search]{flex:1 0 140px;min-height:44px}
+.an-root .an>.an-studio{grid-row:4;position:static!important;inset:auto!important;
+  border:0;border-top:1px solid var(--border);border-radius:0;background:var(--surface);
+  padding:4px 8px calc(4px + env(safe-area-inset-bottom));min-height:0}
+.an-root .an>.an-foot{grid-row:5;position:static!important;inset:auto!important;
+  max-width:none;padding:2px 8px calc(2px + env(safe-area-inset-bottom));
+  background:var(--surface);font-size:.62rem;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;pointer-events:none;display:block!important}
+/* layer bar is a second .an-bar: keep it in the dock flow, foldable */
+.an-root .an>.an-bar.apex235-collapsed{display:none!important}
+.an-root .an-studio.apex235-collapsed{min-height:0}
+
+/* view dock: direction buttons + cube faces, reserved row, foldable */
+.apex238-viewdock{display:none;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;
+  padding:4px 8px;background:var(--surface);border-top:1px solid var(--border)}
+.apex238-viewdock::-webkit-scrollbar{display:none}
+.apex238-viewdock.open{display:flex}
+.apex238-viewdock .an-views{position:static!important;inset:auto!important;display:flex;
+  flex-direction:row;flex-wrap:nowrap;gap:6px;max-width:none}
+.apex238-viewdock .an-views button{min-height:44px;min-width:44px;flex:none}
+.apex238-viewdock .an-cube-wrap{position:static!important;inset:auto!important;
+  width:auto;height:auto;perspective:none;display:flex;align-items:center;gap:6px;flex:none}
+.apex238-viewdock .an-cube{position:static!important;inset:auto!important;transform:none!important;
+  display:flex;gap:6px;transform-style:flat}
+.apex238-viewdock .an-cube-face{position:static!important;inset:auto!important;transform:none!important;
+  min-width:48px;min-height:48px;padding:6px 10px;border-radius:12px}
+.apex238-viewdock .an-compass{position:static!important;inset:auto!important;flex:none}
+
+/* ---- explanation panel host: reserved row under the stage ---- */
+.apex238-panel{display:none;flex-direction:column;min-height:0;max-height:min(38dvh,320px);
+  background:var(--surface);border-top:3px solid var(--accent);
+  box-shadow:0 -8px 28px rgba(0,0,0,.18);overflow:hidden}
+.apex238-panel.has{display:flex}
+.an-root.apex238-panelfull .apex238-panel{max-height:min(52dvh,440px)}
+.an-root.apex238-panelopen .an>.an-foot{display:none!important}
+.an-root.apex238-panelopen>.an-nav{max-height:52px;overflow:hidden!important}
+.an-root.apex238-panelopen>.an-nav>*:nth-child(2){display:none!important}
+.apex238-panel>*{min-height:0;overflow:auto;overscroll-behavior:contain}
+.apex238-panel .an-card{position:static!important;inset:auto!important;max-height:none!important;
+  border:0;border-radius:0;box-shadow:none;animation:none}
+.apex238-panel .an-list{position:static!important;inset:auto!important;width:auto!important;
+  height:auto!important;max-height:none;border:0;border-radius:0;box-shadow:none}
+.apex238-panel .an-list.an-lower,.apex238-panel .an-list.an-lower.an-sheet-mode,
+.apex238-panel .an-list.an-lower.an-blood-mode{height:auto!important;max-height:none}
+.apex238-panel #decisive-spotter{position:static!important;inset:auto!important;
+  max-height:none;border:0;border-radius:0;box-shadow:none}
+.apex238-panel .apex235-sheet{position:static!important;inset:auto!important;width:auto!important;
+  max-height:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
+.apex238-panel .modal-back{position:static!important;inset:auto!important;background:none;
+  display:block;padding:0}
+.apex238-panel .modal{position:static!important;max-height:none;width:auto;margin:0;
+  border-radius:0;box-shadow:none}
+.apex238-panelbar{display:flex;gap:6px;align-items:center;flex:none;
+  padding:4px 8px;border-bottom:1px solid var(--border);background:var(--surface)}
+.apex238-panelbar b{margin-inline-end:auto;font-size:.85rem;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.apex238-panelbar button{min-height:44px;flex:none}
+
+/* toasts: reserved row, never floating over the model */
+.apex238-toasts{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.apex238-toasts:empty{display:none}
+body.anatomy-route #toasts{position:static!important;inset:auto!important;pointer-events:none}
+body.anatomy-route #toasts .toast{max-width:none;border-radius:0;text-align:center}
+
+/* labels annotate the model itself; they must not steal touch from it */
+.an-root .an-lab{pointer-events:none!important;max-width:34vw}
+.an-root .an-lab.sel{max-width:52vw}
+.an-root .an-load-pill{position:absolute;inset-inline:8px;bottom:8px;pointer-events:none}
+/* exit / spotter toggle now live in the reserved top strip */
+.apex238-top .an-exit,.apex238-top .an-spotter-toggle{position:static!important;inset:auto!important}
+
+/* wide screens: panel becomes a reserved side column, stage keeps the rest */
+@media(min-width:760px){
+  .an-root{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto auto minmax(0,1fr) auto}
+  .an-root>.apex238-top{grid-column:1/-1;grid-row:1}
+  .an-root>.an-nav{grid-column:1/-1;grid-row:2}
+  .an-root>.an{grid-column:1;grid-row:3}
+  .an-root>.apex238-panel{grid-column:2;grid-row:3;max-height:none;width:min(430px,44vw);
+    border-top:0;border-inline-start:3px solid var(--accent)}
+  .an-root>.apex238-toasts{grid-column:1/-1;grid-row:4}
+}
+@media(prefers-reduced-motion:reduce){.apex238-panel{box-shadow:none}}
