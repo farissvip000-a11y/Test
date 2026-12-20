@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.218">
+<link rel="stylesheet" href="apex-design.css?v=5.219">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -4959,7 +4959,7 @@ async function sideAll(def, store) { const d = await sideOpen(def); try { if (!d
 const LS_KEEP_RE = /^(apex|al_|fu\.|decisive-|pomo-state)/;
 const LS_SECRET_RE = /(key|token|secret|verifier|session|password)/i;
 function collectLocalStorage() { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
-  if (!k || k.startsWith('apex.lower.privateSheet.') || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.218 private sheet metadata never enters backups
+  if (!k || k.startsWith('apex.lower.privateSheet.') || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.219 private sheet metadata never enters backups
   const v = localStorage.getItem(k);
   if (v != null && v.length <= 2 * 1024 * 1024) out[k] = v; } } catch (e) { /* storage unavailable */ } return out; }
 async function collectExtras() {
@@ -5000,7 +5000,7 @@ async function applyExtras(p, mode) {
 
 async function collect(scope) {
   const stores = {}; for (const n of SCOPES[scope]) stores[n] = await db.getAll(n);
-  // v5.218 red-team: private-sheet viewer derivatives (OCR/ink/sheets/rot
+  // v5.219 red-team: private-sheet viewer derivatives (OCR/ink/sheets/rot
   // keyed by the private doc id in stats) never enter backups.
   if (stores.stats) stores.stats = stores.stats.filter((r) => !String(r?.key || r?.id || '').includes('lower-private-sheet-v1'));
   let blobs = []; let extras = [];
@@ -5145,7 +5145,7 @@ async function render(root) {
       // transaction. A failure mid-restore can no longer leave half-replaced data.
       const entries = [];
       if (mode === 'replace') { names.forEach((n) => entries.push({ store: n, clearStore: true })); entries.push({ store: 'blobs', clearStore: true }); if (!names.includes('search_index')) entries.push({ store: 'search_index', clearStore: true });
-        // v5.218: private sheet blob survives replace-restore (its metadata does)
+        // v5.219: private sheet blob survives replace-restore (its metadata does)
         try { const pm = JSON.parse(localStorage.getItem('apex.lower.privateSheet.v1') || 'null');
           if (pm?.blobId) { const rec = await db.get('blobs', pm.blobId); if (rec) entries.push({ store: 'blobs', record: rec }); } } catch (e) {} }
       for (const id of p.blobIds) { const exists = mode === 'merge' ? await db.get('blobs', id.id) : null; if (!exists) { const blob = await p.readBlob(id.id, id.type); entries.push({ store: 'blobs', record: { id: id.id, blob, size: blob.size, type: blob.type } }); } }
@@ -12335,7 +12335,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.218)' : 'Check for update now (v5.218)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.219)' : 'Check for update now (v5.219)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14428,7 +14428,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.218'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.219'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14442,7 +14442,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.218'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.219'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16287,7 +16287,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.218';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.219';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18805,7 +18805,7 @@ function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let 
   return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]; }
 
 function css() { if (document.getElementById('an-css')) return; const s = document.createElement('style'); s.id = 'an-css'; s.textContent = `
-.an{display:flex;flex-direction:column;gap:8px;height:100%;min-height:300px}
+.an{display:flex;flex-direction:column;gap:4px;height:100%;min-height:300px}.an-stage{flex:1;min-height:52dvh}.an-nav{gap:4px}.an-chip{padding:7px 11px}.an-bar input[type=search]{padding:8px 11px}.an-views{flex-direction:row;flex-wrap:wrap;max-width:76%}.an-views button{padding:6px 8px;font-size:.72rem}.an-card{bottom:88px;max-height:44%;overflow:auto}.an-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-end:84px;padding-bottom:2px}
 .an-nav{display:grid;gap:6px;flex:none}
 .an-nav .an-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .an-nav .an-bar::-webkit-scrollbar{display:none}
@@ -18828,7 +18828,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.68rem;border:1px solid var(--border);vertical-align:middle}
 .an-badge.ok{background:#e6f4ea;color:#14532d;border-color:#9fd3ae}.an-badge.std{background:#eef2ff;color:#26348a;border-color:#b9c4f5}.an-badge.warn{background:#fdf0e0;color:#7a4a00;border-color:#f2cf9a}
 .an-prov{font-size:.62rem;opacity:.75;border:1px solid var(--border);border-radius:6px;padding:0 4px;margin-inline-start:3px;vertical-align:super}
-.an-cov{padding:10px 12px;display:grid;gap:8px}.an-cov h4{margin:4px 0 0}.an-cov table{width:100%;border-collapse:collapse;font-size:.75rem}.an-cov td,.an-cov th{border-bottom:1px solid var(--border);padding:4px 2px;text-align:start}.an-cov .gap{color:#8a5a00}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}`; document.head.append(s); }
+.an-cov{padding:10px 12px;display:grid;gap:8px}.an-cov h4{margin:4px 0 0}.an-cov table{width:100%;border-collapse:collapse;font-size:.75rem}.an-cov td,.an-cov th{border-bottom:1px solid var(--border);padding:4px 2px;text-align:start}.an-cov .gap{color:#8a5a00}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}.an-views{flex-direction:row;flex-wrap:wrap;max-width:78%}.an-views button{padding:6px 9px;font-size:.72rem}.an-card{bottom:88px}.an-stage{min-height:52dvh}`; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
 async function fetchBuf(u, onProg) { const r = await fetch(u); if (!okBuf(r)) return null; const total = +r.headers.get('content-length') || 0;
@@ -18849,7 +18849,7 @@ async function keepPkg(name, buf) { try { await (await caches.open(CACHE)).put(n
 async function getStats() { try { return (await db.kvGet('stats', STATS_KEY, {})) || {}; } catch (e) { return {}; } }
 
 async function render(root) {
-  css(); root.textContent = ''; root.style.display = 'flex'; root.style.flexDirection = 'column'; root.style.gap = '8px'; root.style.height = 'calc(100dvh - 168px)'; root.style.minHeight = '420px'; const nav = h('div', { class: 'an-nav' }); const wrap = h('div', { class: 'an' }); wrap.style.flex = '1'; wrap.style.minHeight = '0'; const decisiveSpotter = h('div', { id: 'decisive-spotter' }); root.append(nav, decisiveSpotter, wrap); if (window.ApexDecisive) window.ApexDecisive.mount('spotter', decisiveSpotter);
+  css(); root.textContent = ''; root.style.display = 'flex'; root.style.flexDirection = 'column'; root.style.gap = '4px'; root.style.height = 'calc(100dvh - 112px)'; root.style.minHeight = '420px'; const nav = h('div', { class: 'an-nav' }); const wrap = h('div', { class: 'an' }); wrap.style.flex = '1'; wrap.style.minHeight = '0'; const decisiveSpotter = h('div', { id: 'decisive-spotter' }); root.append(nav, decisiveSpotter, wrap); if (window.ApexDecisive) window.ApexDecisive.mount('spotter', decisiveSpotter);
   const sysBar = h('div', { class: 'an-bar' }); const subBar = h('div', { class: 'an-bar' }); nav.append(sysBar, subBar);
   let curSection = ''; let curSys = lastSys;
   let token = 0;
@@ -18899,7 +18899,7 @@ async function render(root) {
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
     let allB = computeBounds();
-    const fitDist = () => { const asp = Math.max(0.3, (cv.clientWidth || 360) / Math.max(1, cv.clientHeight || 420)); const t = Math.tan(0.4); const dh = (allB.h / 2 + 0.06) / t; const dw = (allB.w / 2 + 0.06) / (t * asp); const dd = Math.hypot(allB.w, allB.h, allB.d) / 2 / Math.sin(0.4) * 0.62; return Math.max(1.2, Math.min(7, Math.max(dh, dw, dd))); };
+    const fitDist = () => { const asp = Math.max(0.3, (cv.clientWidth || 360) / Math.max(1, cv.clientHeight || 420)); const t = Math.tan(0.4); const dh = (allB.h / 2 + 0.02) / t; const dw = (allB.w / 2 + 0.02) / (t * asp); const dd = Math.hypot(allB.w, allB.h, allB.d) / 2 / Math.sin(0.4) * 0.5; return Math.max(0.85, Math.min(7, Math.max(dh, dw, dd))); }; // v5.219 model closer/bigger
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد', '3D anatomy model') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
@@ -18987,7 +18987,7 @@ async function render(root) {
     const loadLower = async () => {
       if (LOWER) return LOWER; if (lowerPromise) return lowerPromise;
       lowerPromise = (async () => {
-        try { const r = await fetch('./anatomy/lower-limb.json?v=5.218'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
+        try { const r = await fetch('./anatomy/lower-limb.json?v=5.219'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
         try { const c = await caches.open(CACHE); const hit = await c.match('lower-limb.json'); if (hit) { LOWER = await hit.json(); return LOWER; } } catch (e) {}
         LOWER = { lessons: [], units: [], chapters: [], tables: [] }; return LOWER;
       })();
@@ -18997,7 +18997,7 @@ async function render(root) {
     const lt = (ar, en) => lowerLang() === 'ar' ? ar : en;
     const lowerProgress = () => { try { return JSON.parse(localStorage.getItem('apex.lower.progress.v2') || '{"lessons":{},"last":null}'); } catch (e) { return { lessons: {}, last: null }; } };
     const saveLowerProgress = (v) => { try { localStorage.setItem('apex.lower.progress.v2', JSON.stringify(v)); } catch (e) {} };
-    // v5.218 private verbatim sheet: the student's own PDF is chosen on this
+    // v5.219 private verbatim sheet: the student's own PDF is chosen on this
     // device, stored only in this browser's IndexedDB, never uploaded,
     // published, sent to AI, or included in backups. The published lessons
     // remain original rephrasing; this viewer shows the student's file as-is,
@@ -19011,7 +19011,7 @@ async function render(root) {
     const savePrivateSheetMeta = (m) => { try { if (m) localStorage.setItem(PRIVATE_SHEET_KEY, JSON.stringify(m)); else localStorage.removeItem(PRIVATE_SHEET_KEY); } catch (e) {} };
     const privateSheetHighlights = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_HL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
     const privateSheetTitles = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_TITLES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
-    // v5.218 book titles verbatim from the student's own file, extracted
+    // v5.219 book titles verbatim from the student's own file, extracted
     // ON-DEVICE from its text layer (large-font lines), stored privately,
     // never published or backed up. The book has no embedded outline, so
     // headings are detected by font size; the page itself stays verbatim.
@@ -19208,7 +19208,7 @@ async function render(root) {
       toast(lt('أُبرزت بنى الدرس (' + lesson.modelStatus + ')؛ اضغط أي بنية ليظهر اسمها', 'Lesson structures highlighted (' + lesson.modelStatus + '); tap a structure to reveal its name'), 'ok');
       return true;
     };
-    // v5.218 term-level sync: page <-> lesson <-> term <-> BodyParts3D part,
+    // v5.219 term-level sync: page <-> lesson <-> term <-> BodyParts3D part,
     // matched by exact element id only. status is declared honestly:
     // actual = the structure itself; proxy = nearest loaded stand-in, NOT
     // the exact structure; absent = no model exists, text only.
@@ -19404,8 +19404,8 @@ async function render(root) {
       lowerPanel.append(box); lowerPanel.scrollTop = 0;
     };
     const lowerBtn = h('button', { class: 'an-chip', type: 'button', 'data-lower-btn': '1', 'aria-pressed': 'false', onclick: () => { if (lowerPanel.hidden) drawLower(); else closeLower(); } }, L('🦵 الطرف السفلي', '🦵 Lower limb'));
-    // v5.218 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, snapBtn, isolateBtn, explodeCtl, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    // v5.219 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -21055,7 +21055,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.218';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.219';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
@@ -21063,7 +21063,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.218','apex-decisive.js?v=5.218'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.219','apex-decisive.js?v=5.219'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -21149,12 +21149,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.218' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.218' + q); })
+    loadOne('apex-zolai-transport.js?v=5.219' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.219' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.218&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.218&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.219&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.219&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
