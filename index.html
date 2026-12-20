@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.206">
+<link rel="stylesheet" href="apex-design.css?v=5.207">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -870,7 +870,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.206', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.207', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -3425,7 +3425,7 @@ function generatorCard(allDocs) {
     } catch (e) {
       console.error(e);
       status.textContent = e.name === 'AbortError' ? '' : t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse', range: 'ai_bad_range' }[e.code] || 'ai_err_generic', { msg: e.message });
-    } finally { genBtn.disabled = false; }
+    } finally { clearInterval(__timer); elapsedEl.textContent = ''; cancelBtn.hidden = true; genBtn.disabled = false; }
   }
   // Attach a best-effort source location to AI questions. If the search index
   // has not been built yet, extract page-by-page text from the original file.
@@ -3683,13 +3683,13 @@ function paginateSlides(slides, opts) {
   for (const s of (slides || [])) {
     if (!s) continue;
     if (s.layout === 'bullets' || s.layout === 'summary') { const pg = pagesOfItems(s.bullets, 12.13 - 0.8 - 0.34, 5.1 - 0.4, S(16), 10); pg.forEach((p, k) => out.push(partOf(s, k, pg.length, { bullets: p }))); }
-    else if (s.layout === 'keypoint') { if (String(s.big || '').length > 420) out.push(...paginateSlides([{ layout: 'bullets', title: s.title, bullets: [s.big, ...(s.bullets || [])], pg: s.pg, notes: s.notes }])); else out.push(s); }
+    else if (s.layout === 'keypoint') { if (String(s.big || '').length > 420) out.push(...paginateSlides([{ layout: 'bullets', title: s.title, bullets: [s.big, ...(s.bullets || [])], pg: s.pg, notes: s.notes }], opts)); else out.push(s); }
     else if (s.layout === 'terms') {
-      if ((s.terms || []).some((t) => (t.term + t.def).length > 190 / Math.max(1, FS))) out.push(...paginateSlides([{ layout: 'bullets', title: s.title, bullets: s.terms.map((t) => `**${t.term}**: ${t.def}`), pg: s.pg, notes: s.notes }]));
+      if ((s.terms || []).some((t) => (t.term + t.def).length > 190 / Math.max(1, FS))) out.push(...paginateSlides([{ layout: 'bullets', title: s.title, bullets: s.terms.map((t) => `**${t.term}**: ${t.def}`), pg: s.pg, notes: s.notes }], opts));
       else { const per = FS >= 1.2 ? 4 : 6; const n = Math.max(1, Math.ceil(s.terms.length / per)); for (let k = 0; k < n; k++) out.push(partOf(s, k, n, { terms: s.terms.slice(k * per, k * per + per) })); }
     }
     else if (s.layout === 'steps') {
-      if ((s.steps || []).some((t) => (t.label + t.text).length > 260 / Math.max(1, FS))) out.push(...paginateSlides([{ layout: 'bullets', title: s.title, bullets: s.steps.map((t) => (t.text ? `**${t.label}**: ${t.text}` : t.label)), pg: s.pg, notes: s.notes }]));
+      if ((s.steps || []).some((t) => (t.label + t.text).length > 260 / Math.max(1, FS))) out.push(...paginateSlides([{ layout: 'bullets', title: s.title, bullets: s.steps.map((t) => (t.text ? `**${t.label}**: ${t.text}` : t.label)), pg: s.pg, notes: s.notes }], opts));
       else { const per = FS >= 1.2 ? 4 : 5; const n = Math.max(1, Math.ceil(s.steps.length / per)); for (let k = 0; k < n; k++) out.push(partOf(s, k, n, { steps: s.steps.slice(k * per, k * per + per) })); }
     }
     else if (s.layout === 'compare') {
@@ -3960,6 +3960,7 @@ function notesXml(text, rtl) {
 // slides: normalized objects ({layout, title, ...}); opts: { theme, title, rtl, JSZip }
 async function buildPptx(slides, opts = {}) {
   setFontScale(opts.fontScale);
+  if (!globalThis.ApexStudio && globalThis.__apexStudioLoad) { try { await globalThis.__apexStudioLoad(); } catch (e) { /* warned by caller */ } } // v5.207: never build template-B silently
   const JSZip = opts.JSZip || globalThis.JSZip; if (!JSZip) throw new Error('JSZip is not loaded');
   const studio = globalThis.ApexStudio || null;
   const templateMode = studio ? studio.normalizeTemplateMode(opts.templateMode || 'B') : 'B';
@@ -3978,11 +3979,11 @@ async function buildPptx(slides, opts = {}) {
       }
       return { ...s, citations };
     });
-    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim, targetSlides: opts.verbatim ? 0 : (opts.targetSlides || slides.length) });
+    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim, targetSlides: opts.verbatim ? 0 : (Number(opts.targetSlides) > 0 ? Number(opts.targetSlides) : 0) });
     if (normalized.slides.length) slides = normalized.slides;
   }
   slides = normalizeSlideTitles(slides);
-  slides = (opts.paginate === false || (!opts.verbatim && (opts.targetSlides || slides.length))) ? slides : paginateSlides(slides, { fontScale: opts.fontScale }); // v5.206: pagination must not break the exact count
+  slides = (opts.paginate === false || (!opts.verbatim && Number(opts.targetSlides) > 0)) ? slides : paginateSlides(slides, { fontScale: opts.fontScale }); // v5.207: paginate unless exact target (chair fix 5)
   // Lazy BodyParts3D asset pipeline: prepared 1600px renders are fetched only
   // for an anatomy slide, validated by ApexStudio, then embedded as PPTX media.
   // The service worker runtime-caches the fetched PNG for later offline reuse;
@@ -4392,30 +4393,36 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const instr = h('textarea', { rows: 3, placeholder: L('مثال: انقل كل النص بدون أي اختصار أو حذف / ركّز على الجداول / اللون كحلي والخط Cairo', 'e.g. carry over all the text with no shortening or omission / focus on the tables / navy colour, Cairo font'), style: { direction: 'auto' } });
   instr.addEventListener('input', () => { if (!verbTouched && ai.isVerbatimRequest(instr.value)) verbCb.checked = true; }); verbCb.addEventListener('change', () => { verbTouched = true; });
   const out = h('div', { class: 'mt' }); const status = h('div', { class: 'small muted mt-s', dir: 'auto', style: { whiteSpace: 'pre-wrap' } });
+  const cancelBtn = h('button', { class: 'btn ghost', type: 'button', hidden: true, onclick: () => { try { if (ctl) ctl.abort(); } catch (e) {} status.textContent = L('أُلغي التوليد بطلبك.', 'Generation cancelled by you.'); } }, L('إلغاء', 'Cancel'));
+  const elapsedEl = h('span', { class: 'small muted', 'aria-live': 'off' });
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: run, html: icon('ai') + `<span>${L('ولّد الشرائح', 'Generate slides')}</span>` });
   const form = h('div', null, aiKeyBox2(ai, false), h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), topicBox, rangeBox,
     h('div', { class: 'grid cols-3' }, h('div', { class: 'field' }, h('label', null, L('عدد الشرائح', 'Slides')), count), h('div', { class: 'field' }, h('label', null, L('اللغة', 'Language')), langSel), h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel), h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel), h('div', { class: 'field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
-    anatomyBox, h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr), verbBox, embedBox, h('div', { class: 'row mt', style: { position: 'sticky', bottom: '0', zIndex: '2', background: 'var(--surface)', padding: '10px 0', margin: '0' } }, genBtn), status, out);
+    anatomyBox, h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr), verbBox, embedBox, h('div', { class: 'row mt', style: { position: 'sticky', bottom: '0', zIndex: '2', background: 'var(--surface)', padding: '10px 0', margin: '0', gap: '10px', alignItems: 'center' } }, genBtn, cancelBtn, elapsedEl), status, out);
   const m = modal({ title: L('توليد شرائح', 'Generate slides'), wide: true, body: form, actions: [{ label: t('close'), kind: 'ghost' }] });
   let ctl = null; const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
 
+  let studioWarned = false; const warnStudio = () => { if (!studioWarned) { studioWarned = true; toast(L('تعذّر تحميل استوديو الشرائح: القالب والتشريح قد لا يُطبَّقا. تحقق من النت وأعد المحاولة.', 'Slide studio failed to load: template/anatomy may not apply. Check connection and retry.'), 'err'); } };
+  if (!window.ApexStudio && window.__apexStudioReady) window.__apexStudioReady.then((ok) => { if (ok && window.ApexStudio) { anatomySubject.textContent = ''; window.ApexStudio.anatomyCatalog().forEach((x) => anatomySubject.append(h('option', { value: x.id }, L(x.labelAr, x.labelEn) + ' · BodyParts3D'))); } });
   const effFontScale = () => { const v = fontScaleOf(); if (v != null) return v; return fsPrompt != null ? fsPrompt : null; };
   async function run() {
     if (!guard()) return; out.textContent = ''; const c = creds();
     // v5.205: no key + a source file = local extractive slides (labelled), not a dead end; topic mode truly needs a key.
     if (needKey(c) && !presetText && docSel.value === '__topic__') { status.textContent = t('ai_need_key') + ' ' + L('أو اختر ملفًا لبناء شرائح محلية من مصدره بدون مفتاح.', 'Or pick a file to build local slides from its source without a key.'); return; }
-    genBtn.disabled = true; status.textContent = t('ai_working'); ctl = new AbortController(); styleObj = null;
+    genBtn.disabled = true; cancelBtn.hidden = false; status.textContent = t('ai_working'); ctl = new AbortController(); styleObj = null;
+    const __t0 = Date.now(); const __tick = () => { const sec = Math.round((Date.now() - __t0) / 1000); elapsedEl.textContent = L(`⏱ ${sec} ثانية — الانتظار طبيعي عند ازدحام النموذج، والإلغاء متاح`, `⏱ ${sec}s — waiting is normal when the model is busy; cancel is available`); }; __tick(); const __timer = setInterval(__tick, 1000);
     try {
       const topicMode = !presetText && docSel.value === '__topic__'; const topic = topicMode ? topicIn.value.trim() : ''; fsPrompt = null;
       if (topicMode && !topic) { status.textContent = L('اكتب الموضوع أولاً', 'Enter a topic first'); return; }
       const src = presetText ? { name: name || 'text', kind: 'txt', subjectId: null, folderId: null } : topicMode ? { name: topic, subjectId: null, folderId: null } : docs.find((x) => x.id === docSel.value); if (!src) throw new ai.AiError('nosrc', 'no source');
+      if (!window.ApexStudio && window.__apexStudioLoad) { status.textContent = L('جاري تجهيز استوديو الشرائح…', 'Preparing slide studio…'); const okStudio = await window.__apexStudioLoad(); if (!okStudio) warnStudio(); }
       const verb = verbCb.checked && !topicMode; const lang = langSel.value; const instrText = instr.value.trim(); const warn = [];
       let text = ''; const from = Number(pFrom.value) || 0, to = Number(pTo.value) || 0;
       if (!rangeBox.hidden && (from || to)) {
         const lo = Math.max(1, from || 1), hi = to || Infinity; if (hi < lo) { status.textContent = t('ai_bad_range'); return; }
         text = await rangeText(src, lo, hi); if (!text || !text.trim()) throw new ai.AiError('notext', 'no text in range');
       } else if (!topicMode) text = presetText || (src.kind === 'pptx' ? await rangeText(src, 1, 100000) : await docText(src, status, true));
-      if (!topicMode) { const reqs = ai.planSlideRequests(text, c.provider, verb, lang, c.apiKey); if (reqs > 1 && !window.confirm(L(`الملف كبير ولا يكفيه طلب واحد لهذا المزوّد${verb ? ' (النقل الحرفي يقسّم النص إلى أجزاء صغيرة ليُنقل كاملاً)' : ''}؛ سيُنفَّذ على ${reqs} طلبات (دفعات) دون حذف أي محتوى. هل تريد المتابعة؟`, `This source is too large for a single request with this provider${verb ? ' (verbatim mode splits the text into small parts so it is carried completely)' : ''}; it will run in ${reqs} batches with no content dropped. Continue?`))) { status.textContent = ''; return; } }
+      if (!topicMode) { const reqs = ai.planSlideRequests(text, c.provider, verb, lang, c.apiKey); if (reqs > 1 && !(await confirmDialog(L(`الملف كبير ولا يكفيه طلب واحد لهذا المزوّد${verb ? ' (النقل الحرفي يقسّم النص إلى أجزاء صغيرة ليُنقل كاملاً)' : ''}؛ سيُنفَّذ على ${reqs} طلبات (دفعات) دون حذف أي محتوى. هل تريد المتابعة؟`, `This source is too large for a single request with this provider${verb ? ' (verbatim mode splits the text into small parts so it is carried completely)' : ''}; it will run in ${reqs} batches with no content dropped. Continue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; } }
       let pageImages = null; let assets = []; let span = null;
       if (!topicMode && (src.kind === 'pdf' || src.kind === 'pptx')) {
         const isP = src.kind === 'pptx'; const unitAr = isP ? 'شريحة' : 'صفحة'; const unitEn = isP ? 'slide(s)' : 'page(s)';
@@ -4427,10 +4434,10 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         if (vis.length) {
           const nums = vis.map((v) => v.n); const cap = ai.imageCap(c.provider);
           if (cap) {
-            if (!window.confirm(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول ${isP ? '' : 'أو نص ممسوح '}غير قابلة للنسخ (${pageList(nums)}).\nسأرسل صورها إلى النموذج ضمن نفس طلبات التوليد (لا طلبات إضافية) ليقرأها ويحوّلها إلى شرائح وجداول.${copyAr}\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nTheir images will be sent to the model inside the same generation requests (no extra requests).${copyEn}\nContinue?`))) { status.textContent = ''; return; }
+            if (!(await confirmDialog(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول ${isP ? '' : 'أو نص ممسوح '}غير قابلة للنسخ (${pageList(nums)}).\nسأرسل صورها إلى النموذج ضمن نفس طلبات التوليد (لا طلبات إضافية) ليقرأها ويحوّلها إلى شرائح وجداول.${copyAr}\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nTheir images will be sent to the model inside the same generation requests (no extra requests).${copyEn}\nContinue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
             status.textContent = L('جاري تجهيز الصور…', 'Preparing images…');
             if (isP) { const r = await slideImagesJpeg(zipV, vis); pageImages = r.images; } else pageImages = await renderPagesJpeg(blobV, nums);
-          } else if (!window.confirm(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول غير قابلة للنسخ (${pageList(nums)}).\nهذا المزوّد لا يقرأ الصور هنا، فلن يقرأها النموذج${embedCb.checked ? '، لكنها ستُنسخ إلى الملف كصور بدقتها الأصلية' : '، وستُهمل هذه الأجزاء من الشرائح'}${isP ? '' : ' (يمكنك تشغيل OCR عليها أولاً لتحويلها إلى نص)'}. استخدم جيمني أو Claude أو OpenRouter لقراءتها.\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nThis provider cannot read images here, so the model will not read them${embedCb.checked ? ', but they will be copied into the file as pictures at their original resolution' : ' and these parts will be left out'}. Use Gemini, Claude or OpenRouter to read them.\nContinue?`))) { status.textContent = ''; return; }
+          } else if (!(await confirmDialog(L(`وُجدت ${vis.length} ${unitAr} فيها صور أو جداول غير قابلة للنسخ (${pageList(nums)}).\nهذا المزوّد لا يقرأ الصور هنا، فلن يقرأها النموذج${embedCb.checked ? '، لكنها ستُنسخ إلى الملف كصور بدقتها الأصلية' : '، وستُهمل هذه الأجزاء من الشرائح'}${isP ? '' : ' (يمكنك تشغيل OCR عليها أولاً لتحويلها إلى نص)'}. استخدم جيمني أو Claude أو OpenRouter لقراءتها.\nمتابعة؟`, `${vis.length} ${unitEn} contain pictures or tables that cannot be copied (${pageList(nums)}).\nThis provider cannot read images here, so the model will not read them${embedCb.checked ? ', but they will be copied into the file as pictures at their original resolution' : ' and these parts will be left out'}. Use Gemini, Claude or OpenRouter to read them.\nContinue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
         }
         if (embedCb.checked && blobV) {
           status.textContent = L('جاري نسخ الصور والجداول من المصدر بدقتها الأصلية…', 'Copying the source pictures and tables at their original resolution…');
@@ -4440,10 +4447,10 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       }
       const wantN = verb ? 0 : (Number(count.value) || 0);
       if (wantN > 0 && text) { const srcWords = text.split(/\s+/).filter(Boolean).length; const dense = Math.ceil(srcWords / Math.max(1, wantN - 2));
-        if (dense > 60 && !window.confirm(L(`معاينة العدد: طلبت ${wantN} شريحة بالضبط، والمصدر ~${srcWords} كلمة. سيُضغط المحتوى (~${dense} كلمة/شريحة والفائض في ملاحظات المتحدث) ولن يتجاوز العدد ${wantN} أبدًا. متابعة؟`, `Count preview: exactly ${wantN} slides from ~${srcWords} source words. Content will be compressed (~${dense} words/slide, overflow in speaker notes) and never exceed ${wantN}. Continue?`))) { status.textContent = ''; return; }
+        if (dense > 60 && !(await confirmDialog(L(`معاينة العدد: طلبت ${wantN} شريحة بالضبط، والمصدر ~${srcWords} كلمة. سيُضغط المحتوى (~${dense} كلمة/شريحة والفائض في ملاحظات المتحدث) ولن يتجاوز العدد ${wantN} أبدًا. متابعة؟`, `Count preview: exactly ${wantN} slides from ~${srcWords} source words. Content will be compressed (~${dense} words/slide, overflow in speaker notes) and never exceed ${wantN}. Continue?`)))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
         status.textContent = L(`سيُنتج ${wantN} شريحة بالضبط…`, `Producing exactly ${wantN} slides…`); }
       if (instrText) { try { styleObj = await ai.resolveSlideStyle({ instructions: instrText, ...c, signal: ctl.signal }); if (styleObj && styleObj.fontScale != null) fsPrompt = styleObj.fontScale; } catch (e) { if (e && e.name === 'AbortError') throw e; } }
-      const deck = await ai.generateSlides({ text, topic: topicMode ? topic : null, n: verb ? 0 : (Number(count.value) || 0), lang, instructions: instrText, verbatim: verb, docName: src.name, pageImages, ...c, signal: ctl.signal, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working'); } });
+      const deck = await ai.generateSlides({ text, topic: topicMode ? topic : null, n: verb ? 0 : (Number(count.value) || 0), lang, instructions: instrText, verbatim: verb, docName: src.name, pageImages, ...c, signal: ctl.signal, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working') + L(' (طلب واحد جارٍ…)', ' (single request running…)'); }, onStatus: (msg) => { if (msg) status.textContent = msg; } });
       // v4.12: drop a content slide that only repeats the cover title (the source's own title slide), it adds nothing
       const nz = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); const t0 = deck[0] && deck[0].layout === 'title' ? nz(deck[0].title) : '';
       const base = t0 ? deck.filter((x, i) => !(i > 0 && x.layout === 'bilingual' && nz(x.title) === t0 && (x.items || []).length <= 1 && (x.items || []).every((it) => nz(it.en) === t0))) : deck;
@@ -4463,9 +4470,9 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         });
         const normalized = window.ApexStudio.normalizeDeck(
           { title: (rawSlides[0] && rawSlides[0].title) || src.name || 'APEX 27', templateMode: templateSel.value, slides: prepared },
-          { templateMode: templateSel.value, verbatim: verb, targetSlides: verb ? 0 : (Number(count.value) || 0), maxSlides: (!verb && !(Number(count.value) > 0) && text) ? Math.max(8, Math.min(60, Math.ceil(text.split(/\s+/).filter(Boolean).length / 80))) : 0 }); // v5.206 cap proportional to source (4 pages cannot become 241)
+          { templateMode: templateSel.value, verbatim: verb, targetSlides: verb ? 0 : (Number(count.value) || 0), maxSlides: (!verb && !(Number(count.value) > 0) && text) ? Math.max(8, Math.min(60, Math.ceil(text.split(/\s+/).filter(Boolean).length / 80))) : 0 }); // v5.207 cap proportional to source (4 pages cannot become 241)
         deckWarnings = normalized.warnings || [];
-        slides = (verb || !(Number(count.value) > 0)) ? pw.paginateSlides(pw.normalizeSlideTitles(normalized.slides), { fontScale: effFontScale() }) : pw.normalizeSlideTitles(normalized.slides); // v5.206 exact count
+        slides = (verb || !(Number(count.value) > 0)) ? pw.paginateSlides(pw.normalizeSlideTitles(normalized.slides), { fontScale: effFontScale() }) : pw.normalizeSlideTitles(normalized.slides); // v5.207 exact count
       } else {
         slides = pw.paginateSlides(pw.normalizeSlideTitles(rawSlides), { fontScale: effFontScale() });
       }
@@ -4495,7 +4502,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     const picked = () => boxes.filter((x) => x.cb.checked).map((x) => x.s);
     const makeFile = async () => {
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
-      const blob = await pw.buildPptx(pick, { templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
+      if (!window.ApexStudio && window.__apexStudioLoad) { const okS = await window.__apexStudioLoad(); if (!okS) warnStudio(); }
+      const blob = await pw.buildPptx(pick, { targetSlides: verbatim ? 0 : pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
       const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'slides';
       return new File([blob], base + '.pptx', { type: blob.type });
     };
@@ -14546,7 +14554,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.206'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.207'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14560,7 +14568,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.206'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.207'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -15931,7 +15939,7 @@ Rules: write only accurate, well-established facts about the topic; never invent
 TOPIC:
 ${topic}`;
 }
-async function generateTopicSlidesOne({ topic, n = 12, lang = 'auto', instructions = '', provider, apiKey, model, onProgress, signal }) {
+async function generateTopicSlidesOne({ topic, n = 12, lang = 'auto', instructions = '', provider, apiKey, model, onProgress, onStatus, signal }) {
   n = n > 0 ? n : 12; const BATCH = 6, parts = Math.max(1, Math.ceil(n / BATCH)); let all = []; let lastErr;
   const bodyCount = () => all.filter((x) => x.layout !== 'title' && x.layout !== 'summary').length;
   // Normal parts first; if the model returned fewer usable slides, up to two extra parts top the deck up.
@@ -15942,7 +15950,7 @@ async function generateTopicSlidesOne({ topic, n = 12, lang = 'auto', instructio
     const sofar = all.map((x) => x.title).filter(Boolean).slice(-30);
     try {
       const prompt = buildTopicSlidesPrompt(topic, { n: k, lang, instructions: String(instructions || ''), first: i === 0, last: i === parts - 1 && !extra, part: Math.min(i + 1, parts), parts, sofar });
-      const raw = await callModel({ provider, apiKey, model, prompt, signal, maxTokens: 6000, zolai: { task: 'ppt-topic-slides', module: 'ppt-studio-foundation', maxOutputChars: 300000 } });
+      const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, maxTokens: 6000, zolai: { task: 'ppt-topic-slides', module: 'ppt-studio-foundation', maxOutputChars: 300000 } });
       let got = normalizeSlides(extractJson(raw), []).map((x) => ({ ...x, citationStatus: 'no-source-refs', sourceRefs: [] }));
       if (i > 0) got = got.filter((x) => x.layout !== 'title');
       if (!(i === parts - 1 && !extra)) got = got.filter((x) => x.layout !== 'summary');
@@ -16094,7 +16102,7 @@ function splitBlocks(text, k) {
   if (cur.length) blocks.push(cur.join('\n'));
   const out = blocks.filter((b) => b.trim()); return out.length > 1 ? out : splitChunks(text, 6000, 100000);
 }
-async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = '', docName = '', provider, apiKey, model, onProgress, signal, pageImages = null, verbatim = false }) {
+async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = '', docName = '', provider, apiKey, model, onProgress, onStatus, signal, pageImages = null, verbatim = false }) {
   const keysN = provider === 'gemini' ? splitKeys(apiKey).length : 1; void keysN; // several Gemini keys: each block of ~10 slides goes to the next key
   const chunks = slideParts(text, provider, verbatim, lang, apiKey); const auto = verbatim || !(n > 0);
   const per = auto ? 0 : Math.max(3, Math.ceil(n / chunks.length)); const cap = imageCap(provider); let reqNo = 0;
@@ -16113,7 +16121,7 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const prompt = buildSlidesPrompt(part, { n: per, lang, instructions: String(instructions || ''), first, last, part: i + 1, parts, imagePages: imgList.map((x) => x.p), verbatim });
-        const raw = await callModel({ provider, apiKey, model, prompt, signal, keyIndex: provider === 'gemini' ? i : undefined, maxTokens: (verbatim || auto) && big ? 32000 : 8000, images: imgList.map((x) => x.b), zolai: { task: 'ppt-slides', module: 'ppt-studio-foundation', maxOutputChars: 600000, maxInputChars: 2000000 }, sourceRefs: [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg })) });
+        const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, keyIndex: provider === 'gemini' ? i : undefined, maxTokens: (verbatim || auto) && big ? 32000 : 8000, images: imgList.map((x) => x.b), zolai: { task: 'ppt-slides', module: 'ppt-studio-foundation', maxOutputChars: 600000, maxInputChars: 2000000 }, sourceRefs: [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg })) });
         const arr = extractJson(raw); let got = normalizeSlides(arr, [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].concat(imgList.map((x) => x.p)));
         if (!got.length && !arr.truncated) throw new AiError('parse', 'empty');
         if (!first) got = got.filter((x) => x.layout !== 'title');
@@ -16419,7 +16427,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.206';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.207';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20743,17 +20751,21 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
-<script>/* v5.206 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
+<script>/* v5.207 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.206';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.207';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
-<script>/* v5.206 perf (emergency lag meeting): studio+decisive (~297KB)
+<script>/* v5.207 perf (emergency lag meeting): studio+decisive (~297KB)
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
-(function(){var done=false;function load(){if(done)return;done=true;
- ['apex-studio.js?v=5.206','apex-decisive.js?v=5.206'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=res;s.onerror=res;document.head.appendChild(s);});});},Promise.resolve());}
+(function(){var started=null;function load(){if(started)return started;
+ started=['apex-studio.js?v=5.207','apex-decisive.js?v=5.207'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ window.__apexStudioReady=started;return started;}
+ window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
+ var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
+ window.__apexStudioLoad=load;
  addEventListener('pointerdown',load,{once:true,passive:true});
  if(window.requestIdleCallback)requestIdleCallback(load,{timeout:3000});else setTimeout(load,1500);})();</script>
 <script>/* v5.203 Zolai-first boot: the FAB is visible immediately (before the
@@ -20791,7 +20803,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
     };
     var aiQueued = false;
     var aiQueue = function () { if (aiQueued) return; aiQueued = true; requestAnimationFrame(function () { aiQueued = false; aiSync(); }); };
-    try { new MutationObserver(aiQueue).observe(document.body, { childList: true }); } catch (e) { /* v5.206: subtree+class observer fired on every DOM write */ }
+    try { new MutationObserver(aiQueue).observe(document.body, { childList: true }); } catch (e) { /* v5.207: subtree+class observer fired on every DOM write */ }
     addEventListener('click', function () { setTimeout(aiSync, 60); }, { passive: true, capture: true });
     addEventListener('hashchange', aiSync); aiSync();
     /* Shrink (never hide) while scrolling, like the Zolai FAB. */
@@ -20835,12 +20847,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.206' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.206' + q); })
+    loadOne('apex-zolai-transport.js?v=5.207' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.207' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.206&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.206&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.207&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.207&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
@@ -20869,7 +20881,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   } catch (e) { /* SW update banner is best-effort */ }
 })();
 </script>
-<script>/* v5.206 perf diagnostics + lazy media (emergency lag meeting):
+<script>/* v5.207 perf diagnostics + lazy media (emergency lag meeting):
    long-task ledger stays on-device (window.__apexPerf), images decode
    async/lazy, and heavy secondary work yields to input. */
 (function(){try{window.__apexPerf={longTasks:0,longTaskMs:0,worst:0};

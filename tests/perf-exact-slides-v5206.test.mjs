@@ -1,4 +1,4 @@
-// v5.206: emergency lag meeting + exact slide count (asked 12, got 200+)
+// v5.207: emergency lag meeting + exact slide count (asked 12, got 200+)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
@@ -29,7 +29,7 @@ test('exact count: few slides split up to target, duplicates dropped', () => {
 
 test('perf: RUN extracted + lazy, studio/decisive idle, observer narrowed', () => {
   assert.ok(existsSync(new URL('../apex-run.js', import.meta.url)));
-  assert.ok(idx.includes("apex-run.js?v=5.206"));
+  assert.ok(idx.includes("apex-run.js?v=5.207"));
   assert.ok(!idx.includes('APEX RUN bridge at top level'));
   assert.ok(idx.includes('requestIdleCallback(load'));
   assert.ok(idx.includes('observe(document.body, { childList: true })'));
