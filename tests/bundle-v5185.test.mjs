@@ -1,4 +1,4 @@
-// v5.190 bundle: British organised/honour/travelled/cheque, Arabic
+// v5.191 bundle: British organised/honour/travelled/cheque, Arabic
 // ثلاث عشرة/مليار/مليونان, license-key/activation-code/reset-code
 // secrets (quality+transport) + innocent رمز التحقق قصير, plurals
 // أذرع/أعين/أجفان… (hybrid+studio+wb), details-pending/الاسم هنا
@@ -144,14 +144,14 @@ test('stripHtml: &Tau;/&OElig; keep case, lowercase stays lowercase', () => {
   assert.equal(B.stripHtml('&tau; &oelig;'), 'τ œ');
 });
 
-test('version/cache 5.190 + boot budget 300KB raw and gzip', () => {
-  assert.match(idx, /APP_VERSION = '5\.190'/);
-  assert.match(sw, /apex-27-v5\.190/);
-  assert.equal(D.VERSION, '5.190');
-  assert.equal(T.version, '5.190');
+test('version/cache 5.191 + boot budget 300KB raw and gzip', () => {
+  assert.match(idx, /APP_VERSION = '5\.191'/);
+  assert.match(sw, /apex-27-v5\.191/);
+  assert.equal(D.VERSION, '5.191');
+  assert.equal(T.version, '5.191');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.190'), f);
+    assert.ok(idx.includes(f + '?v=5.191'), f);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = ['apex-studio.js', 'apex-decisive.js']
     .reduce((n, f) => n + gzipSync(readFileSync(new URL('../' + f, import.meta.url))).length, 0);

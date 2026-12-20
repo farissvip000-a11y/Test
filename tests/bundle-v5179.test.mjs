@@ -1,4 +1,4 @@
-// v5.190 bundle: British spellings/Arabic number words+ordinals/time units
+// v5.191 bundle: British spellings/Arabic number words+ordinals/time units
 // short answers, OTP-is/هو/CVV/api-key secrets (quality+transport) +
 // cvv/otpCode fields, broken plurals التهابات/ألياف/مراحل… (hybrid +
 // studio + wb), [topic]/[answer]/[your answer] placeholders (studio +
@@ -139,14 +139,14 @@ test('stripHtml latin entities + fmtMB KB precision', () => {
   assert.equal(B.fmtMB(500), '500B');
 });
 
-test('version/cache 5.190 + boot budget 300KB', () => {
-  assert.match(idx, /APP_VERSION = '5\.190'/);
-  assert.match(sw, /apex-27-v5\.190/);
-  assert.equal(D.VERSION, '5.190');
-  assert.equal(T.version, '5.190');
+test('version/cache 5.191 + boot budget 300KB', () => {
+  assert.match(idx, /APP_VERSION = '5\.191'/);
+  assert.match(sw, /apex-27-v5\.191/);
+  assert.equal(D.VERSION, '5.191');
+  assert.equal(T.version, '5.191');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.190'), f);
+    assert.ok(idx.includes(f + '?v=5.191'), f);
   assert.ok(size('apex-studio.js') + size('apex-decisive.js') < 300000,
     'boot ' + (size('apex-studio.js') + size('apex-decisive.js')));
 });
