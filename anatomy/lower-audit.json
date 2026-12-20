@@ -1,0 +1,3615 @@
+{
+ "version": "lower-audit-v1",
+ "generated": "2026-12-20",
+ "lessons": [
+  {
+   "id": "1.1",
+   "titleEn": "Hip bone: overview & side determination",
+   "pages": "3",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.2",
+   "titleEn": "Ilium: parts, borders & surfaces",
+   "pages": "4-5",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.3",
+   "titleEn": "Pubis: body & rami",
+   "pages": "6",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.4",
+   "titleEn": "Ischium: body, tuberosity & ramus",
+   "pages": "6-7",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.5",
+   "titleEn": "Acetabulum & obturator foramen/canal",
+   "pages": "7-8",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.6",
+   "titleEn": "Muscle & ligament attachments on hip bone",
+   "pages": "8-10",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.7",
+   "titleEn": "Joints of the hip bone in brief",
+   "pages": "11",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    },
+    {
+     "en": "articular disk of symphysis",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3211"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.8",
+   "titleEn": "Femur: upper end & head blood supply",
+   "pages": "11-12",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.9",
+   "titleEn": "Femoral shaft & linea aspera",
+   "pages": "13",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.10",
+   "titleEn": "Lower end of femur",
+   "pages": "14",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.11",
+   "titleEn": "Femoral attachments",
+   "pages": "15-18",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.12",
+   "titleEn": "Femoral angles & ossification",
+   "pages": "18",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.13",
+   "titleEn": "Patella",
+   "pages": "19",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "patella",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3275"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.14",
+   "titleEn": "Tibia: upper end",
+   "pages": "20-21",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.15",
+   "titleEn": "Tibial shaft",
+   "pages": "22-23",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.16",
+   "titleEn": "Lower tibia & ossification",
+   "pages": "23",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.17",
+   "titleEn": "Tibial attachments",
+   "pages": "24",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.18",
+   "titleEn": "Fibula: overview, upper end & shaft",
+   "pages": "25-27",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.19",
+   "titleEn": "Lower fibula & attachments",
+   "pages": "27-28",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.20",
+   "titleEn": "The seven tarsal bones",
+   "pages": "29-30",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "talus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3280"
+    },
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    },
+    {
+     "en": "navicular bone of foot",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3307"
+    },
+    {
+     "en": "cuboid bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3258"
+    },
+    {
+     "en": "medial cuneiform bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3271"
+    },
+    {
+     "en": "intermediate cuneiform bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3264"
+    },
+    {
+     "en": "lateral cuneiform bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3267"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "1.21",
+   "titleEn": "Metatarsals & phalanges",
+   "pages": "30",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "first metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3241"
+    },
+    {
+     "en": "second metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3244"
+    },
+    {
+     "en": "third metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3247"
+    },
+    {
+     "en": "fourth metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3250"
+    },
+    {
+     "en": "fifth metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3253"
+    },
+    {
+     "en": "proximal phalanx of big toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3310"
+    },
+    {
+     "en": "distal phalanx of big toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3182"
+    },
+    {
+     "en": "sesamoid bone of foot",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3266"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "2.1",
+   "titleEn": "Superficial fascia of thigh & its layers",
+   "pages": "31",
+   "modelStatus": "proxy",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "proxy",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    }
+   ],
+   "gap": "superficial fascia layers (tela subcutanea) have no separate mesh; femur is a stand-in"
+  },
+  {
+   "id": "2.2",
+   "titleEn": "Deep fascia / fascia lata",
+   "pages": "31-32",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "fascia lata",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA061"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "2.3",
+   "titleEn": "Iliotibial tract",
+   "pages": "32",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "iliotibial tract",
+     "status": "actual",
+     "pack": "nervous",
+     "elementId": "FJ1423"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "2.4",
+   "titleEn": "Saphenous opening & cribriform fascia",
+   "pages": "33",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "great saphenous vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2103"
+    },
+    {
+     "en": "femoral vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2102"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "2.5",
+   "titleEn": "Intermuscular septa of thigh",
+   "pages": "33-34",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "lateral femoral intermuscular septum",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA063"
+    },
+    {
+     "en": "medial femoral intermuscular septum",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA065"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "2.6",
+   "titleEn": "Thigh compartments: muscles & nerves",
+   "pages": "34",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "rectus femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1433"
+    },
+    {
+     "en": "adductor longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1402"
+    },
+    {
+     "en": "semitendinosus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1436"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.1",
+   "titleEn": "Cutaneous nerves of gluteal region",
+   "pages": "34",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "posterior femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA029"
+    },
+    {
+     "en": "lateral femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA009"
+    },
+    {
+     "en": "gluteal region of skin",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA163"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.2",
+   "titleEn": "Gluteal classification & tensor fasciae latae",
+   "pages": "35",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tensor fasciae latae",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1438"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.3",
+   "titleEn": "Gluteus maximus",
+   "pages": "35-36",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "gluteus maximus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1418"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.4",
+   "titleEn": "Structures deep to gluteus maximus",
+   "pages": "36",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "gluteus maximus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1418"
+    },
+    {
+     "en": "piriformis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1428"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.5",
+   "titleEn": "Gluteus medius & minimus",
+   "pages": "37",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "gluteus medius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1419"
+    },
+    {
+     "en": "gluteus minimus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1420"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.6",
+   "titleEn": "The six lateral rotators",
+   "pages": "38-39",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "piriformis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1428"
+    },
+    {
+     "en": "obturator internus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1426"
+    },
+    {
+     "en": "obturator externus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1425"
+    },
+    {
+     "en": "gemellus superior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1417"
+    },
+    {
+     "en": "gemellus inferior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1416"
+    },
+    {
+     "en": "quadratus femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1432"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.7",
+   "titleEn": "Gluteal ligaments & sciatic foramina",
+   "pages": "40",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "3.8",
+   "titleEn": "Contents of sciatic foramina",
+   "pages": "41",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "piriformis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1428"
+    },
+    {
+     "en": "obturator internus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1426"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "4.1",
+   "titleEn": "Psoas major",
+   "pages": "42",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "psoas major",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1431"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "4.2",
+   "titleEn": "Iliacus",
+   "pages": "42",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "iliacus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1422"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "4.3",
+   "titleEn": "Sartorius & guy ropes",
+   "pages": "43",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "sartorius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1434"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "4.4",
+   "titleEn": "Quadriceps: four heads",
+   "pages": "44",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "rectus femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1433"
+    },
+    {
+     "en": "vastus lateralis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1442"
+    },
+    {
+     "en": "vastus medialis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1443"
+    },
+    {
+     "en": "vastus intermedius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1441"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "4.5",
+   "titleEn": "Quadriceps insertion, nerve, action & articularis genu",
+   "pages": "45",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "rectus femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1433"
+    },
+    {
+     "en": "patella",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3275"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "5.1",
+   "titleEn": "Medial thigh: three layers",
+   "pages": "46",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "adductor longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1402"
+    },
+    {
+     "en": "gracilis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1421"
+    },
+    {
+     "en": "pectineus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1427"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "5.2",
+   "titleEn": "Gracilis",
+   "pages": "46-47",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "gracilis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1421"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "5.3",
+   "titleEn": "Pectineus",
+   "pages": "47",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "pectineus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1427"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "5.4",
+   "titleEn": "Adductor longus",
+   "pages": "47",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "adductor longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1402"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "5.5",
+   "titleEn": "Adductor brevis",
+   "pages": "47-48",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "adductor brevis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1401"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "5.6",
+   "titleEn": "Adductor magnus: two parts",
+   "pages": "48",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "adductor magnus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1403"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "5.7",
+   "titleEn": "Obturator externus",
+   "pages": "48",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "obturator externus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1425"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "6.1",
+   "titleEn": "Femoral triangle: borders & roof",
+   "pages": "49",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "sartorius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1434"
+    },
+    {
+     "en": "adductor longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1402"
+    },
+    {
+     "en": "femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2074"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "6.2",
+   "titleEn": "Femoral triangle: floor, groove & communications",
+   "pages": "50",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "iliacus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1422"
+    },
+    {
+     "en": "psoas major",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1431"
+    },
+    {
+     "en": "pectineus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1427"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "6.3",
+   "titleEn": "Femoral triangle contents",
+   "pages": "50-51",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2074"
+    },
+    {
+     "en": "femoral vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2102"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "6.4",
+   "titleEn": "Femoral sheath",
+   "pages": "51",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2074"
+    },
+    {
+     "en": "femoral vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2102"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "6.5",
+   "titleEn": "Femoral canal & ring",
+   "pages": "52",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2102"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "7.1",
+   "titleEn": "Adductor canal: site & walls",
+   "pages": "53",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "sartorius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1434"
+    },
+    {
+     "en": "vastus medialis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1443"
+    },
+    {
+     "en": "adductor longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1402"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "7.2",
+   "titleEn": "Adductor canal contents",
+   "pages": "54",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2074"
+    },
+    {
+     "en": "femoral vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2102"
+    },
+    {
+     "en": "sartorius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1434"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "8.1",
+   "titleEn": "Back of thigh & biceps femoris",
+   "pages": "55",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "long head of biceps femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1395"
+    },
+    {
+     "en": "short head of biceps femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1444"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "8.2",
+   "titleEn": "Semitendinosus & semimembranosus",
+   "pages": "56",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "semitendinosus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1436"
+    },
+    {
+     "en": "semimembranosus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1435"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "9.1",
+   "titleEn": "Popliteal fossa: borders, roof, floor, contents",
+   "pages": "57",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "popliteal artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2086"
+    },
+    {
+     "en": "popliteal vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2117"
+    },
+    {
+     "en": "semimembranosus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1435"
+    },
+    {
+     "en": "long head of biceps femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1395"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "9.2",
+   "titleEn": "Popliteal contents in detail",
+   "pages": "58",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "popliteal artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2086"
+    },
+    {
+     "en": "popliteal vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2117"
+    },
+    {
+     "en": "small saphenous vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2121"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.1",
+   "titleEn": "Fascia cruris & three leg compartments",
+   "pages": "59",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    },
+    {
+     "en": "interosseous membrane of leg",
+     "status": "actual",
+     "pack": "joints",
+     "elementId": "FJ1392"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.2",
+   "titleEn": "Anterior compartment & tibialis anterior",
+   "pages": "59-60",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibialis anterior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1439"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.3",
+   "titleEn": "Extensor hallucis & digitorum longus",
+   "pages": "60-61",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "extensor hallucis longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1408"
+    },
+    {
+     "en": "extensor digitorum longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1406"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.4",
+   "titleEn": "Fibularis (peroneus) tertius",
+   "pages": "62",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "fibularis tertius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1411"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.5",
+   "titleEn": "Lateral compartment: fibularis longus & brevis",
+   "pages": "62-64",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "fibularis longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1410"
+    },
+    {
+     "en": "fibularis brevis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1409"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.6",
+   "titleEn": "Superficial posterior: gastrocnemius & plantaris",
+   "pages": "64-66",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "medial head of gastrocnemius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1397"
+    },
+    {
+     "en": "lateral head of gastrocnemius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1394"
+    },
+    {
+     "en": "plantaris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1429"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.7",
+   "titleEn": "Soleus & tendo calcaneus",
+   "pages": "66",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "soleus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1437"
+    },
+    {
+     "en": "calcaneal tendon",
+     "status": "actual",
+     "pack": "joints",
+     "elementId": "FJ1405"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.8",
+   "titleEn": "Deep posterior: popliteus",
+   "pages": "67",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "popliteus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1430"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.9",
+   "titleEn": "Tibialis posterior",
+   "pages": "67-68",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibialis posterior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1440"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.10",
+   "titleEn": "Flexor hallucis longus",
+   "pages": "68",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "flexor hallucis longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1415"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "10.11",
+   "titleEn": "Flexor digitorum longus",
+   "pages": "68",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "flexor digitorum longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1414"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "11.1",
+   "titleEn": "Extensor retinacula of ankle",
+   "pages": "69",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "superior extensor retinaculum of ankle",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA069"
+    },
+    {
+     "en": "inferior extensor retinaculum of ankle",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA071"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "11.2",
+   "titleEn": "Fibular (peroneal) retinacula",
+   "pages": "70",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "superior fibular retinaculum",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA073"
+    },
+    {
+     "en": "inferior fibular retinaculum",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA075"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "11.3",
+   "titleEn": "Flexor retinaculum & tarsal tunnel",
+   "pages": "70",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "flexor retinaculum of ankle",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA077"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "11.4",
+   "titleEn": "Synovial sheaths of ankle tendons",
+   "pages": "70",
+   "modelStatus": "proxy",
+   "pieces": [
+    {
+     "en": "flexor hallucis longus",
+     "status": "proxy",
+     "pack": "muscles-leg",
+     "elementId": "FJ1415"
+    },
+    {
+     "en": "fibularis longus",
+     "status": "proxy",
+     "pack": "muscles-leg",
+     "elementId": "FJ1410"
+    }
+   ],
+   "gap": "synovial tendon sheaths of ankle have no mesh; tendon muscles are stand-ins"
+  },
+  {
+   "id": "12.1",
+   "titleEn": "Foot functions & dorsum",
+   "pages": "71",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "extensor digitorum longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1406"
+    },
+    {
+     "en": "extensor hallucis brevis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1407"
+    },
+    {
+     "en": "dorsalis pedis artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2055"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "12.2",
+   "titleEn": "Plantar aponeurosis & functions",
+   "pages": "71-72",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "plantar aponeurosis",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA079"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "12.3",
+   "titleEn": "First plantar layer",
+   "pages": "72",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "abductor hallucis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1400"
+    },
+    {
+     "en": "flexor digitorum brevis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1413"
+    },
+    {
+     "en": "abductor digiti minimi of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1390"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "12.4",
+   "titleEn": "Second plantar layer",
+   "pages": "73",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "flexor accessorius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1412"
+    },
+    {
+     "en": "first lumbrical of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1383"
+    },
+    {
+     "en": "second lumbrical of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1385"
+    },
+    {
+     "en": "third lumbrical of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1387"
+    },
+    {
+     "en": "fourth lumbrical of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1389"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "12.5",
+   "titleEn": "Third plantar layer",
+   "pages": "74",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "medial head of flexor hallucis brevis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1396"
+    },
+    {
+     "en": "lateral head of flexor hallucis brevis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1393"
+    },
+    {
+     "en": "oblique head of adductor hallucis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1398"
+    },
+    {
+     "en": "transverse head of adductor hallucis",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1445"
+    },
+    {
+     "en": "flexor digiti minimi brevis of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1391"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "12.6",
+   "titleEn": "Fourth plantar layer",
+   "pages": "75",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "first plantar interosseous of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1384"
+    },
+    {
+     "en": "second plantar interosseous of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1386"
+    },
+    {
+     "en": "third plantar interosseous of foot",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1388"
+    },
+    {
+     "en": "fibularis longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1410"
+    },
+    {
+     "en": "tibialis posterior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1440"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.1",
+   "titleEn": "Femoral artery: course, relations, surface anatomy",
+   "pages": "76-77",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2074"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.2",
+   "titleEn": "Femoral artery branches",
+   "pages": "77",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2074"
+    },
+    {
+     "en": "descending genicular artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2069"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.3",
+   "titleEn": "Profunda femoris & branches",
+   "pages": "78-79",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "lateral circumflex femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2078"
+    },
+    {
+     "en": "descending branch of lateral circumflex femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2057"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.4",
+   "titleEn": "Other thigh & gluteal arteries",
+   "pages": "79",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "inferior gluteal vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ3513"
+    },
+    {
+     "en": "superior gluteal vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ3531"
+    },
+    {
+     "en": "obturator vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ3527"
+    },
+    {
+     "en": "superior gluteal artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA141"
+    },
+    {
+     "en": "inferior gluteal artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA143"
+    },
+    {
+     "en": "medial circumflex femoral artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA145"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.5",
+   "titleEn": "Collateral anastomoses around hip/trochanter",
+   "pages": "80",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "lateral circumflex femoral artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2078"
+    },
+    {
+     "en": "superior gluteal artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA141"
+    },
+    {
+     "en": "inferior gluteal artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA143"
+    },
+    {
+     "en": "medial circumflex femoral artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA145"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.6",
+   "titleEn": "Popliteal artery",
+   "pages": "81-82",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "popliteal artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2086"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.7",
+   "titleEn": "Genicular anastomosis & application",
+   "pages": "82",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "inferior lateral genicular artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2076"
+    },
+    {
+     "en": "inferior medial genicular artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2077"
+    },
+    {
+     "en": "lateral superior genicular artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2080"
+    },
+    {
+     "en": "medial superior genicular artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2083"
+    },
+    {
+     "en": "middle genicular artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2084"
+    },
+    {
+     "en": "descending genicular artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2069"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.8",
+   "titleEn": "Anterior tibial artery & branches",
+   "pages": "83-84",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "anterior tibial artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2065"
+    },
+    {
+     "en": "anterior tibial recurrent artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2066"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.9",
+   "titleEn": "Dorsalis pedis artery",
+   "pages": "84",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "dorsalis pedis artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2055"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.10",
+   "titleEn": "Posterior tibial artery & branches",
+   "pages": "85-86",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "posterior tibial artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2087"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.11",
+   "titleEn": "Fibular artery & ankle anastomosis",
+   "pages": "86",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "fibular vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2184"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "13.12",
+   "titleEn": "Plantar arteries & plantar arch",
+   "pages": "87",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "medial plantar artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2082"
+    },
+    {
+     "en": "lateral plantar artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2079"
+    },
+    {
+     "en": "plantar arch",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2085"
+    },
+    {
+     "en": "deep plantar artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2068"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "14.1",
+   "titleEn": "Dorsal venous arch & great saphenous vein",
+   "pages": "88-89",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "great saphenous vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2103"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "14.2",
+   "titleEn": "Small saphenous vein",
+   "pages": "89",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "small saphenous vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2121"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "14.3",
+   "titleEn": "Perforating veins, varicosities & valves",
+   "pages": "89",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "set of perforating veins",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2100"
+    },
+    {
+     "en": "great saphenous vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2103"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "14.4",
+   "titleEn": "Deep veins",
+   "pages": "90",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2102"
+    },
+    {
+     "en": "popliteal vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2117"
+    },
+    {
+     "en": "deep femoral vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2099"
+    },
+    {
+     "en": "anterior tibial vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2097"
+    },
+    {
+     "en": "posterior tibial vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2118"
+    },
+    {
+     "en": "fibular vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2184"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "15.1",
+   "titleEn": "Superficial & deep lymph drainage",
+   "pages": "91",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "superomedial superficial inguinal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA149"
+    },
+    {
+     "en": "superolateral superficial inguinal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA151"
+    },
+    {
+     "en": "inferior superficial inguinal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA153"
+    },
+    {
+     "en": "superficial popliteal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA159"
+    },
+    {
+     "en": "deep popliteal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA161"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "15.2",
+   "titleEn": "Lymph nodes: inguinal & popliteal",
+   "pages": "91",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "superomedial superficial inguinal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA149"
+    },
+    {
+     "en": "superolateral superficial inguinal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA151"
+    },
+    {
+     "en": "inferior superficial inguinal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA153"
+    },
+    {
+     "en": "proximal deep inguinal node",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA155"
+    },
+    {
+     "en": "intermediate deep inguinal node",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA157"
+    },
+    {
+     "en": "superficial popliteal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA159"
+    },
+    {
+     "en": "deep popliteal nodes",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA161"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.1",
+   "titleEn": "Lumbar plexus: formation, branches, emergence",
+   "pages": "92-93",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "iliohypogastric nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA001"
+    },
+    {
+     "en": "genitofemoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA003"
+    },
+    {
+     "en": "lateral femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA009"
+    },
+    {
+     "en": "obturator nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA011"
+    },
+    {
+     "en": "femoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA017"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.2",
+   "titleEn": "Small lumbar plexus branches",
+   "pages": "93",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "iliohypogastric nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA001"
+    },
+    {
+     "en": "genitofemoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA003"
+    },
+    {
+     "en": "femoral branch of genitofemoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA005"
+    },
+    {
+     "en": "genital branch of genitofemoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA007"
+    },
+    {
+     "en": "lateral femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA009"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.3",
+   "titleEn": "Obturator nerve",
+   "pages": "94",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "obturator nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA011"
+    },
+    {
+     "en": "anterior branch of obturator nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA013"
+    },
+    {
+     "en": "posterior branch of obturator nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA015"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.4",
+   "titleEn": "Accessory obturator nerve",
+   "pages": "94",
+   "modelStatus": "proxy",
+   "pieces": [
+    {
+     "en": "pectineus",
+     "status": "proxy",
+     "pack": "muscles-leg",
+     "elementId": "FJ1427"
+    }
+   ],
+   "gap": "accessory obturator nerve is a variant, absent in model; pectineus is a stand-in"
+  },
+  {
+   "id": "16.5",
+   "titleEn": "Femoral nerve & muscular/articular branches",
+   "pages": "95-96",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA017"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.6",
+   "titleEn": "Femoral cutaneous branches, saphenous & patellar plexus",
+   "pages": "96",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "great saphenous vein",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2103"
+    },
+    {
+     "en": "anterior cutaneous branches of femoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA019"
+    },
+    {
+     "en": "saphenous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA021"
+    },
+    {
+     "en": "infrapatellar branch of saphenous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA023"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.7",
+   "titleEn": "Sacral plexus: formation, site, relations",
+   "pages": "97",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "sciatic nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA037"
+    },
+    {
+     "en": "superior gluteal nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA027"
+    },
+    {
+     "en": "posterior femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA029"
+    },
+    {
+     "en": "pudendal nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA031"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.8",
+   "titleEn": "Important sacral plexus branches",
+   "pages": "98",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "superior gluteal nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA027"
+    },
+    {
+     "en": "posterior femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA029"
+    },
+    {
+     "en": "pudendal nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA031"
+    },
+    {
+     "en": "nerve to piriformis",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA033"
+    },
+    {
+     "en": "nerve to quadratus femoris",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA035"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.9",
+   "titleEn": "Sciatic nerve",
+   "pages": "99-100",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "sciatic nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA037"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.10",
+   "titleEn": "Tibial nerve in popliteal fossa",
+   "pages": "101",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "popliteal artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2086"
+    },
+    {
+     "en": "tibial nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA039"
+    },
+    {
+     "en": "medial sural cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA041"
+    },
+    {
+     "en": "sural nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA043"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.11",
+   "titleEn": "Posterior tibial nerve",
+   "pages": "102",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "posterior tibial artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2087"
+    },
+    {
+     "en": "tibial nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA039"
+    },
+    {
+     "en": "medial plantar nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA045"
+    },
+    {
+     "en": "lateral plantar nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA047"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.12",
+   "titleEn": "Medial & lateral plantar nerves",
+   "pages": "103",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "medial plantar nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA045"
+    },
+    {
+     "en": "lateral plantar nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA047"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.13",
+   "titleEn": "Common fibular (peroneal) nerve",
+   "pages": "104",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    },
+    {
+     "en": "common fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA049"
+    },
+    {
+     "en": "sural communicating branch of common fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA051"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.14",
+   "titleEn": "Deep fibular (anterior tibial) nerve",
+   "pages": "105-106",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "anterior tibial artery",
+     "status": "actual",
+     "pack": "cardio-vessels",
+     "elementId": "FJ2065"
+    },
+    {
+     "en": "deep fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA053"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.15",
+   "titleEn": "Superficial fibular nerve",
+   "pages": "106",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "superficial fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA055"
+    },
+    {
+     "en": "medial dorsal cutaneous nerve of foot",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA057"
+    },
+    {
+     "en": "intermediate dorsal cutaneous nerve of foot",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA059"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.16",
+   "titleEn": "Nerve lesions & foot drop",
+   "pages": "100,107",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "common fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA049"
+    },
+    {
+     "en": "deep fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA053"
+    },
+    {
+     "en": "superficial fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA055"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.17",
+   "titleEn": "Cutaneous supply region by region",
+   "pages": "107-108",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "lateral femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA009"
+    },
+    {
+     "en": "anterior cutaneous branches of femoral nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA019"
+    },
+    {
+     "en": "posterior femoral cutaneous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA029"
+    },
+    {
+     "en": "saphenous nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA021"
+    },
+    {
+     "en": "sural nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA043"
+    },
+    {
+     "en": "superficial fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA055"
+    },
+    {
+     "en": "deep fibular nerve",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA053"
+    },
+    {
+     "en": "anterior region of thigh skin",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA165"
+    },
+    {
+     "en": "posterior region of thigh skin",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA167"
+    },
+    {
+     "en": "anterior region of leg skin",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA169"
+    },
+    {
+     "en": "posterior region of leg skin",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA171"
+    },
+    {
+     "en": "dorsum of foot skin",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA173"
+    },
+    {
+     "en": "sole of foot skin",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA175"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "16.18",
+   "titleEn": "Dermatomes, myotomes & reflexes",
+   "pages": "109",
+   "modelStatus": "absent",
+   "pieces": [],
+   "gap": "dermatomes/myotomes/reflexes are functional maps, not structures"
+  },
+  {
+   "id": "17.1",
+   "titleEn": "Hip joint: type & articular surfaces",
+   "pages": "109-110",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    },
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.2",
+   "titleEn": "Hip capsule & ligaments",
+   "pages": "110-111",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "articular capsule of hip joint",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA097"
+    },
+    {
+     "en": "acetabular labrum",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA099"
+    },
+    {
+     "en": "descending part of iliofemoral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA101"
+    },
+    {
+     "en": "transverse part of iliofemoral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA103"
+    },
+    {
+     "en": "pubofemoral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA105"
+    },
+    {
+     "en": "ischiofemoral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA107"
+    },
+    {
+     "en": "ligament of head of femur",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA109"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.3",
+   "titleEn": "Hip synovium & relations",
+   "pages": "112",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "articular capsule of hip joint",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA097"
+    },
+    {
+     "en": "iliopectineal bursa",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA091"
+    },
+    {
+     "en": "ligament of head of femur",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA109"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.4",
+   "titleEn": "Hip movements & muscles",
+   "pages": "112-113",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "gluteus medius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1419"
+    },
+    {
+     "en": "gluteus maximus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1418"
+    },
+    {
+     "en": "iliacus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1422"
+    },
+    {
+     "en": "adductor magnus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1403"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.5",
+   "titleEn": "Hip supply & clinical points",
+   "pages": "113-114",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "medial circumflex femoral artery",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA145"
+    },
+    {
+     "en": "ligament of head of femur",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA109"
+    },
+    {
+     "en": "articular capsule of hip joint",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA097"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.6",
+   "titleEn": "Knee joint: type & surfaces",
+   "pages": "114-115",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    },
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "patella",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3275"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.7",
+   "titleEn": "Knee capsule & extrinsic ligaments",
+   "pages": "115-116",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "patella",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3275"
+    },
+    {
+     "en": "articular capsule of knee joint",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA111"
+    },
+    {
+     "en": "superficial part of tibial collateral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA113"
+    },
+    {
+     "en": "deep part of tibial collateral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA115"
+    },
+    {
+     "en": "fibular collateral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA117"
+    },
+    {
+     "en": "oblique popliteal ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA119"
+    },
+    {
+     "en": "arcuate popliteal ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA121"
+    },
+    {
+     "en": "medial patellar retinaculum",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA093"
+    },
+    {
+     "en": "lateral patellar retinaculum",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA095"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.8",
+   "titleEn": "Menisci & coronary ligaments",
+   "pages": "117",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "medial meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA123"
+    },
+    {
+     "en": "lateral meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA125"
+    },
+    {
+     "en": "anterior meniscotibial ligament of medial meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA127"
+    },
+    {
+     "en": "posterior meniscotibial ligament of medial meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA129"
+    },
+    {
+     "en": "anterior meniscotibial ligament of lateral meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA131"
+    },
+    {
+     "en": "posterior meniscotibial ligament of lateral meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA133"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.9",
+   "titleEn": "Cruciate/transverse ligaments & popliteus tendon",
+   "pages": "118",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "popliteus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1430"
+    },
+    {
+     "en": "anterior cruciate ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA135"
+    },
+    {
+     "en": "posterior cruciate ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA137"
+    },
+    {
+     "en": "transverse ligament of knee",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA139"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.10",
+   "titleEn": "Knee bursae & relations",
+   "pages": "118-119",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "patella",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3275"
+    },
+    {
+     "en": "suprapatellar bursa",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA081"
+    },
+    {
+     "en": "subcutaneous prepatellar bursa",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA083"
+    },
+    {
+     "en": "deep infrapatellar bursa",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA085"
+    },
+    {
+     "en": "subcutaneous infrapatellar bursa",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA087"
+    },
+    {
+     "en": "semimembranosus bursa",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA089"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.11",
+   "titleEn": "Knee movements, locking & unlocking",
+   "pages": "120",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    },
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "popliteus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1430"
+    },
+    {
+     "en": "rectus femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1433"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.12",
+   "titleEn": "Knee stability & clinical points",
+   "pages": "121",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "anterior cruciate ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA135"
+    },
+    {
+     "en": "posterior cruciate ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA137"
+    },
+    {
+     "en": "superficial part of tibial collateral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA113"
+    },
+    {
+     "en": "fibular collateral ligament",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA117"
+    },
+    {
+     "en": "medial meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA123"
+    },
+    {
+     "en": "lateral meniscus",
+     "status": "actual",
+     "pack": "lower-exact",
+     "elementId": "ZA125"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.13",
+   "titleEn": "Superior tibiofibular joint",
+   "pages": "121",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.14",
+   "titleEn": "Interosseous membrane of leg",
+   "pages": "122",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "interosseous membrane of leg",
+     "status": "actual",
+     "pack": "joints",
+     "elementId": "FJ1392"
+    },
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.15",
+   "titleEn": "Inferior tibiofibular joint",
+   "pages": "122",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    },
+    {
+     "en": "interosseous membrane of leg",
+     "status": "actual",
+     "pack": "joints",
+     "elementId": "FJ1392"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.16",
+   "titleEn": "Ankle joint",
+   "pages": "122-124",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "fibula",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3260"
+    },
+    {
+     "en": "talus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3280"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.17",
+   "titleEn": "Subtalar, talocalcaneonavicular & calcaneocuboid joints",
+   "pages": "125-126",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "talus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3280"
+    },
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    },
+    {
+     "en": "navicular bone of foot",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3307"
+    },
+    {
+     "en": "cuboid bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3258"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.18",
+   "titleEn": "Inversion/eversion: axis, mechanism, muscles",
+   "pages": "126-127",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "talus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3280"
+    },
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    },
+    {
+     "en": "tibialis posterior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1440"
+    },
+    {
+     "en": "fibularis longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1410"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.19",
+   "titleEn": "Remaining foot joints",
+   "pages": "127",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "first metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3241"
+    },
+    {
+     "en": "fifth metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3253"
+    },
+    {
+     "en": "proximal phalanx of big toe",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3310"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "17.20",
+   "titleEn": "Foot ligaments",
+   "pages": "128",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    },
+    {
+     "en": "navicular bone of foot",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3307"
+    },
+    {
+     "en": "cuboid bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3258"
+    },
+    {
+     "en": "long plantar ligament",
+     "status": "actual",
+     "pack": "joints",
+     "elementId": "FJ1424"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "18.1",
+   "titleEn": "Foot arches: definition, types, functions",
+   "pages": "129",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    },
+    {
+     "en": "talus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3280"
+    },
+    {
+     "en": "navicular bone of foot",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3307"
+    },
+    {
+     "en": "first metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3241"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "18.2",
+   "titleEn": "Medial longitudinal arch",
+   "pages": "129-130",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    },
+    {
+     "en": "talus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3280"
+    },
+    {
+     "en": "navicular bone of foot",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3307"
+    },
+    {
+     "en": "medial cuneiform bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3271"
+    },
+    {
+     "en": "first metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3241"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "18.3",
+   "titleEn": "Lateral longitudinal arch",
+   "pages": "131",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    },
+    {
+     "en": "cuboid bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3258"
+    },
+    {
+     "en": "fifth metatarsal bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3253"
+    },
+    {
+     "en": "long plantar ligament",
+     "status": "actual",
+     "pack": "joints",
+     "elementId": "FJ1424"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "18.4",
+   "titleEn": "Transverse arch",
+   "pages": "131",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "medial cuneiform bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3271"
+    },
+    {
+     "en": "intermediate cuneiform bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3264"
+    },
+    {
+     "en": "lateral cuneiform bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3267"
+    },
+    {
+     "en": "cuboid bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3258"
+    },
+    {
+     "en": "fibularis longus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1410"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "19",
+   "titleEn": "Mechanism of weight transmission",
+   "pages": "132",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "hip bone",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3152"
+    },
+    {
+     "en": "femur",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3259"
+    },
+    {
+     "en": "tibia",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3282"
+    },
+    {
+     "en": "talus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3280"
+    },
+    {
+     "en": "calcaneus",
+     "status": "actual",
+     "pack": "skeleton-lower",
+     "elementId": "FJ3256"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "20",
+   "titleEn": "Mechanism of walking (gait)",
+   "pages": "133",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "gluteus medius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1419"
+    },
+    {
+     "en": "soleus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1437"
+    },
+    {
+     "en": "tibialis anterior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1439"
+    },
+    {
+     "en": "rectus femoris",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1433"
+    }
+   ],
+   "gap": ""
+  },
+  {
+   "id": "21",
+   "titleEn": "Muscles keeping balance in standing",
+   "pages": "134",
+   "modelStatus": "actual",
+   "pieces": [
+    {
+     "en": "soleus",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1437"
+    },
+    {
+     "en": "tibialis anterior",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1439"
+    },
+    {
+     "en": "gluteus medius",
+     "status": "actual",
+     "pack": "muscles-leg",
+     "elementId": "FJ1419"
+    }
+   ],
+   "gap": ""
+  }
+ ],
+ "summary": {
+  "lessons": 142,
+  "actual": 138,
+  "proxy": 3,
+  "absent": 1,
+  "actualLinks": 381,
+  "proxyLinks": 4
+ },
+ "verbatim": {
+  "sourcePdfPages": 139,
+  "sourcePdfBytes": 18407507,
+  "sourcePdfSha256": "5215a86658698a4b65136a05ab42a425286f5b39f9430739e6d238dae999adc1",
+  "display": "original PDF blob shown as-is on device; no retyping",
+  "textLayerChars": 300398,
+  "textLayerWords": 36995,
+  "pagesWithoutTextLayer": [
+   1,
+   139
+  ],
+  "replacementCharsInExtraction": 1,
+  "note": "titles extraction is heuristic (font size); page display itself is the original file"
+ }
+}

@@ -52,7 +52,7 @@ for (const l of data.lessons) {
 ok(data.stats.actual > 100 && data.stats.proxy > 0 && data.stats.absent > 0, 'actual/proxy/absent mix ' + JSON.stringify(data.stats));
 
 // UI wiring: no substring matching, no name-before-tap in lower path, continue/search/progress
-ok(index.includes('lower-limb.json?v=5.220'), 'lazy lower data');
+ok(index.includes('lower-limb.json?v=5.221'), 'lazy lower data');
 ok(index.includes('أكمل من حيث وقفت') && index.includes('الفصول 21 بصفحاتها') && index.includes('سجل تغطية الصفحات'), 'continue/chapters/register UI');
 ok(index.includes('allElementIds.includes(part.name)'), 'exact element matching');
 ok(!index.includes('mo.keywords') && !index.includes('drawLowerModule'), 'substring module matching removed');

@@ -1,6 +1,6 @@
 # Anatomy data licenses
 
-## BodyParts3D (sole anatomical source)
+## BodyParts3D (primary anatomical source)
 
 BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.
 
@@ -19,4 +19,23 @@ BodyParts3D, © The Database Center for Life Science licensed under CC Attributi
 - Arabic names are APEX 27 translations (dictionary + reviewed overrides + machine-suggested entries flagged `machine_suggested` in `names.json`); they are not part of BodyParts3D and are not medically certified.
 - 8 aggregate "set of …" elements whose individual members exist as separate elements, and 2 non-structural space elements, are excluded from geometry (records retained in the build report).
 
-Z-Anatomy is NOT used in this build (removed at the owner's direction).
+Z-Anatomy is used only for the lower-limb exact pack below (owner order 2026-12-20: find exact matches).
+
+## Z-Anatomy lower-limb exact pack (v5.221)
+
+- Pack: `anatomy/lower-exact.glb` (+ `-lod1`): 176 structures (88 concepts x 2 sides) —
+  peripheral nerves, joint capsules/ligaments/menisci, fascia/retinacula/bursae,
+  gluteal/circumflex arteries, inguinal/popliteal lymph nodes, skin regions.
+- Source: Z-Anatomy — The libre 3D atlas of anatomy, CC BY-SA 4.0
+  (https://github.com/Z-Anatomy/Models-of-human-anatomy), derived from BodyParts3D
+  © The Database Center for Life Science. Geometry obtained from the CC BY-SA 4.0
+  converted GLB packs published at humanbodyatlas.com (SHA-256 verified against its
+  sources page), extracted and adapted by APEX 27.
+- Attribution: "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan"
+  and "Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0".
+- Modifications: subset extraction, node renaming to ZA ids, alignment transform into
+  the BodyParts3D frame (mirror x, y-0.06m, z+0.10m; landmark residual ~1-2cm),
+  per-category vertex colors, simplification, meshopt compression.
+- ShareAlike: `lower-exact.glb` and `lower-exact-lod1.glb` are distributed under
+  CC BY-SA 4.0. Application code is separate.
+- Build script: `bp3d/build_lower_exact.mjs`. Audit: `anatomy/lower-audit.json`.

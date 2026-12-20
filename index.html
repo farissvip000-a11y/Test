@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.220">
+<link rel="stylesheet" href="apex-design.css?v=5.221">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -12335,7 +12335,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.220)' : 'Check for update now (v5.220)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.221)' : 'Check for update now (v5.221)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14428,7 +14428,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.220'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.221'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14442,7 +14442,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.220'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.221'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16287,7 +16287,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.220';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.221';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18403,10 +18403,10 @@ const { h } = __r('js/services/utils.js');
 const { getLang } = __r('js/services/i18n.js');
 const { toast } = __r('js/components/ui.js');
 const L = (a, e) => (getLang() === 'ar' ? a : e);
-const CATS = { skeleton: ['الهيكل العظمي', 'Skeleton'], muscles: ['العضلات', 'Muscles'], joints: ['المفاصل والأربطة', 'Joints & ligaments'], cardiovascular: ['القلب والأوعية', 'Heart & vessels'], nervous: ['الجهاز العصبي', 'Nervous system'], digestive: ['الجهاز الهضمي', 'Digestive'], respiratory: ['الجهاز التنفسي', 'Respiratory'], urinary: ['البولي والتناسلي', 'Urinary & genital'], lymphatic: ['الجهاز اللمفي', 'Lymphatic'], sensory: ['الأعضاء الحسية', 'Sensory organs'], endocrine: ['الغدد الصماء', 'Endocrine'], skin: ['الجلد والأنسجة الخارجية', 'Skin & external'], other: ['أجزاء', 'Parts'] };
+const CATS = { skeleton: ['الهيكل العظمي', 'Skeleton'], muscles: ['العضلات', 'Muscles'], joints: ['المفاصل والأربطة', 'Joints & ligaments'], cardiovascular: ['القلب والأوعية', 'Heart & vessels'], nervous: ['الجهاز العصبي', 'Nervous system'], digestive: ['الجهاز الهضمي', 'Digestive'], respiratory: ['الجهاز التنفسي', 'Respiratory'], urinary: ['البولي والتناسلي', 'Urinary & genital'], lymphatic: ['الجهاز اللمفي', 'Lymphatic'], sensory: ['الأعضاء الحسية', 'Sensory organs'], endocrine: ['الغدد الصماء', 'Endocrine'], skin: ['الجلد والأنسجة الخارجية', 'Skin & external'], 'lower-exact': ['الطرف السفلي الدقيق', 'Lower limb exact'], other: ['أجزاء', 'Parts'] };
 const GENERIC = /^(grp|group|mesh|object|node|scene|auxscene|root|default)[\s_-]*\d*$/i;
 const CACHE = 'apex-anatomy-bp3d-v2'; const STATS_KEY = 'apex.anatomy.stats'; // BodyParts3D direct build; older Z-Anatomy caches are stale
-const ATTRIBUTION = 'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International.';
+const ATTRIBUTION = 'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Lower-limb exact pack: Z-Anatomy, CC BY-SA 4.0 (adapted).';
 // Quality tiers. Geometry is pre-decimated per system at build time (triangle budgets:
 // skeleton<=400k, muscles<=450k, joints<=200k, cardio<=280k, nervous<=250k, digestive<=180k,
 // respiratory<=160k, urinary<=160k, lymphatic<=140k, sensory<=100k; LOD1 ~38%), so a tier caps pixel ratio + label density
@@ -18441,6 +18441,7 @@ const SYSTEMS = [
   { k: 'sensory', n: ['الحسي', 'Sensory'], pk: [{ id: 'sensory', n: ['العين والأذن', 'Eye & ear'], f: ['sensory.glb'] }] },
   { k: 'endocrine', n: ['الصماء', 'Endocrine'], pk: [{ id: 'endocrine', n: ['الغدد الصماء', 'Endocrine glands'], f: ['endocrine.glb'] }] },
   { k: 'skin', n: ['الجلد', 'Skin'], pk: [{ id: 'skin', n: ['الجلد والأنسجة الخارجية', 'Skin & external'], f: ['skin.glb'] }] },
+  { k: 'lower-exact', n: ['الطرف السفلي الدقيق', 'Lower exact'], pk: [{ id: 'lower-exact', n: ['أعصاب وأربطة وهلالات ولفافة وعقد', 'Nerves, ligaments, menisci, fascia, nodes'], f: ['lower-exact.glb'] }] },
 ];
 let lastSys = 'skeleton'; const lastPk = {};
 const lod1Of = (fn) => fn.replace(/\.glb$/i, '-lod1.glb');
@@ -18766,7 +18767,7 @@ function orientUp(list) {
   const hi = [[], [], []], lo = [[], [], []];
   list.forEach((p, i) => { const nm = enNameOf(p); const t = HI_RE.test(nm) ? hi : LO_RE.test(nm) ? lo : null; if (t) for (let k = 0; k < 3; k++) t[k].push(centers[i][k]); });
   let upAxis = 1, upSign = 1, best = -1;
-  const isBP3D = list.length && /^FJ\d/.test(list[0].name);
+  const isBP3D = list.length && /^(FJ\d|ZA\d)/.test(list[0].name);
   if (isBP3D) { // BodyParts3D packs are baked Y-up; never guess another axis (a heart-only pack would misrotate)
     upAxis = 1; upSign = (hi[1].length >= 2 && lo[1].length >= 2 && median(hi[1]) < median(lo[1])) ? -1 : 1;
   } else if (hi[0].length >= 2 && lo[0].length >= 2) {
@@ -18787,7 +18788,7 @@ function finalizeParts(list) {
   const hiY = [], loY = [];
   list.forEach((p, i) => { const nm = enNameOf(p); if (HI_RE.test(nm)) hiY.push(centers[i][1]); else if (LO_RE.test(nm)) loY.push(centers[i][1]); });
   if (hiY.length >= 2 && loY.length >= 2 && median(hiY) < median(loY)) for (const p of list) for (const it of p.items) for (let v = 0; v < it.pos.length; v += 3) { it.pos[v + 1] = -it.pos[v + 1]; it.pos[v + 2] = -it.pos[v + 2]; it.nrm[v + 1] = -it.nrm[v + 1]; it.nrm[v + 2] = -it.nrm[v + 2]; }
-  const isBP3D = list.length && /^FJ\d/.test(list[0].name);
+  const isBP3D = list.length && /^(FJ\d|ZA\d)/.test(list[0].name);
   const mn = [1e30, 1e30, 1e30], mx = [-1e30, -1e30, -1e30];
   for (const p of list) for (const it of p.items) for (let v = 0; v < it.pos.length; v += 3) for (let k = 0; k < 3; k++) { const q = it.pos[v + k]; if (q < mn[k]) mn[k] = q; if (q > mx[k]) mx[k] = q; }
   const c = isBP3D ? BP3D_FRAME.c : [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2]; const size = Math.max(mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]) || 1; const s = isBP3D ? BP3D_FRAME.s : 2 / size;
@@ -18828,7 +18829,12 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.68rem;border:1px solid var(--border);vertical-align:middle}
 .an-badge.ok{background:#e6f4ea;color:#14532d;border-color:#9fd3ae}.an-badge.std{background:#eef2ff;color:#26348a;border-color:#b9c4f5}.an-badge.warn{background:#fdf0e0;color:#7a4a00;border-color:#f2cf9a}
 .an-prov{font-size:.62rem;opacity:.75;border:1px solid var(--border);border-radius:6px;padding:0 4px;margin-inline-start:3px;vertical-align:super}
-.an-cov{padding:10px 12px;display:grid;gap:8px}.an-cov h4{margin:4px 0 0}.an-cov table{width:100%;border-collapse:collapse;font-size:.75rem}.an-cov td,.an-cov th{border-bottom:1px solid var(--border);padding:4px 2px;text-align:start}.an-cov .gap{color:#8a5a00}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}.an-views{flex-direction:row;flex-wrap:wrap;max-width:78%}.an-views button{padding:6px 9px;font-size:.72rem}.an-card{bottom:88px}.an-stage{min-height:52dvh}`; document.head.append(s); }
+.an-cov{padding:10px 12px;display:grid;gap:8px}.an-cov h4{margin:4px 0 0}.an-cov table{width:100%;border-collapse:collapse;font-size:.75rem}.an-cov td,.an-cov th{border-bottom:1px solid var(--border);padding:4px 2px;text-align:start}.an-cov .gap{color:#8a5a00}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}.an-views{flex-direction:row;flex-wrap:wrap;max-width:78%}.an-views button{padding:6px 9px;font-size:.72rem}.an-card{bottom:88px}.an-stage{min-height:52dvh}
+.an-stage.an-split-stage{position:fixed;inset:0 0 auto 0;height:43dvh;min-height:0;z-index:59;border-radius:0}
+.an-lower.an-split-panel{inset:auto 0 0 0;height:57dvh;border-top:3px solid var(--accent);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.an-lower.an-split-panel .an-private .pdf-viewer{height:calc(57dvh - 190px);min-height:220px}
+.an-split-bar{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:6px 2px}
+@media (min-width:760px){.an-lower.an-split-panel{inset:0 0 0 auto;width:52%;height:100dvh;border-radius:0}.an-lower.an-split-panel .an-private .pdf-viewer{height:calc(100dvh - 260px)}}`; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
 async function fetchBuf(u, onProg) { const r = await fetch(u); if (!okBuf(r)) return null; const total = +r.headers.get('content-length') || 0;
@@ -18987,7 +18993,7 @@ async function render(root) {
     const loadLower = async () => {
       if (LOWER) return LOWER; if (lowerPromise) return lowerPromise;
       lowerPromise = (async () => {
-        try { const r = await fetch('./anatomy/lower-limb.json?v=5.220'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
+        try { const r = await fetch('./anatomy/lower-limb.json?v=5.221'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
         try { const c = await caches.open(CACHE); const hit = await c.match('lower-limb.json'); if (hit) { LOWER = await hit.json(); return LOWER; } } catch (e) {}
         LOWER = { lessons: [], units: [], chapters: [], tables: [] }; return LOWER;
       })();
@@ -19016,11 +19022,13 @@ async function render(root) {
     // never published or backed up. The book has no embedded outline, so
     // headings are detected by font size; the page itself stays verbatim.
     const extractSheetTitles = async (pdf, say) => {
-      const titles = [];
+      const titles = []; const fid = { pages: pdf.numPages, textPages: 0, chars: 0, replacement: 0, privateUse: 0, noTextPages: [] };
       for (let p = 1; p <= pdf.numPages && titles.length < 800; p++) {
         if (say && p % 20 === 0) say(lt('استخراج عناوين الكتاب على جهازك… ', 'Extracting book titles on your device… ') + p + '/' + pdf.numPages);
         try {
           const page = await pdf.getPage(p); const tc = await page.getTextContent();
+          let pageChars = 0; for (const it of tc.items) { pageChars += (it.str || '').length; fid.replacement += ((it.str || '').match(/\uFFFD/g) || []).length; fid.privateUse += ((it.str || '').match(/[\uE000-\uF8FF]/g) || []).length; }
+          fid.chars += pageChars; if (pageChars > 20) fid.textPages++; else fid.noTextPages.push(p);
           const lines = new Map();
           for (const it of tc.items) {
             const size = Math.abs(it.transform?.[3] || it.height || 0);
@@ -19040,7 +19048,8 @@ async function render(root) {
           }
         } catch (e) { /* page without text layer: skip, page still verbatim */ }
       }
-      try { localStorage.setItem(PRIVATE_SHEET_TITLES_KEY, JSON.stringify(titles)); } catch (e) {}
+      fid.titles = titles.length;
+      try { localStorage.setItem(PRIVATE_SHEET_TITLES_KEY, JSON.stringify(titles)); const m = privateSheetMeta(); if (m) { m.fidelity = fid; savePrivateSheetMeta(m); } } catch (e) {}
       return titles;
     };
     const ensureSheetTitles = async (say) => {
@@ -19119,7 +19128,7 @@ async function render(root) {
     const openPrivateSheet = async (startPage = 1, fromLesson = null) => {
       const meta = privateSheetMeta(); if (!meta) { toast(lt('اختر ملف PDF من هاتفك أولًا', 'Choose the PDF from your phone first'), 'err'); return; }
       await loadLower(); disposePrivateViewer();
-      lowerPanel.textContent = ''; lowerPanel.hidden = false; syncLowerBtn();
+      lowerPanel.textContent = ''; lowerPanel.hidden = false; lowerPanel.classList.add('an-split-panel'); stage.classList.add('an-split-stage'); syncLowerBtn(); dirty = true;
       const box = h('div', { class: 'an-cov an-lesson an-private' });
       const map = h('div', { class: 'an-private-map', role: 'status' });
       const host = h('div');
@@ -19164,12 +19173,17 @@ async function render(root) {
           map.append(h('button', { type: 'button', class: 'an-chip', onclick: () => drawLesson(l) }, l.id + ' ' + lt(l.titleAr, l.titleEn)),
             h('button', { type: 'button', class: 'an-chip', title: lt('إبراز بنى الدرس في BodyParts3D؛ الاسم بعد اللمس', 'Highlight lesson structures in BodyParts3D; name after tap'), onclick: () => jumpLower3d(l) }, '3D')); }
         map.append(syncSection(pageLessons, lt('مزامنة هذه الصفحة مع التشريح — اضغط أي مصطلح لإبراز البنية المرتبطة به:', 'Sync this page with anatomy — tap any term to highlight its linked structure:')));
+        if (lowerPanel.classList.contains('an-split-panel') && pageLessons.length) jumpLower3d(pageLessons[0]).catch(() => {});
       };
-      box.append(lowerHeader(lt('📄 الشيت الخاص الحرفي', '📄 Private verbatim sheet')),
+      const splitBar = h('div', { class: 'an-split-bar' },
+        h('b', { class: 'small' }, lt('المرجع والتشريح في شاشة واحدة', 'Reference + anatomy, one screen')),
+        h('button', { type: 'button', class: 'an-chip', 'aria-pressed': 'true', onclick: (e) => { const on = lowerPanel.classList.toggle('an-split-panel'); stage.classList.toggle('an-split-stage', on); e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.textContent = on ? lt('شاشة موحدة ✓', 'Split ✓') : lt('شاشة موحدة', 'Split'); dirty = true; } }, lt('شاشة موحدة ✓', 'Split ✓')));
+      box.append(splitBar, lowerHeader(lt('📄 الشيت الخاص الحرفي', '📄 Private verbatim sheet')),
         h('div', { class: 'an-act' },
           h('button', { type: 'button', onclick: () => drawLower() }, lt('← فهرس الطرف السفلي', '← Lower Limb index')),
           fromLesson ? h('button', { type: 'button', onclick: () => drawLesson(fromLesson) }, lt('رجوع للدرس ', 'Back to lesson ') + fromLesson.id) : null),
         h('p', { class: 'small muted', dir: 'auto' }, meta.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار', 'private on this device only, original page order, unabridged')),
+        meta.fidelity ? h('p', { class: 'small muted', 'data-fidelity': '1' }, lt('قياس الحرفية: العرض من ملفك الأصلي كما هو بلا إعادة كتابة؛ طبقة النص ', 'Fidelity measure: display is your original file as-is, no retyping; text layer ') + meta.fidelity.textPages + '/' + meta.fidelity.pages + lt(' صفحة، ', ' pages, ') + meta.fidelity.chars + lt(' حرفًا، صفحات بلا نص: ', ' chars, no-text pages: ') + (meta.fidelity.noTextPages.join(',') || '—') + lt('، حروف تالفة في الاستخراج: ', ', damaged chars in extraction: ') + (meta.fidelity.replacement + meta.fidelity.privateUse)) : null,
         map, host, titlesBox);
       lowerPanel.append(box); lowerPanel.scrollTop = 0; drawTitles();
       try {
@@ -19193,8 +19207,8 @@ async function render(root) {
       if (!LOWER || !part) return [];
       return LOWER.lessons.filter((l) => l.structures3d.some((s) => s.allElementIds.includes(part.name)));
     };
-    const PACK_TARGET = { 'skeleton-lower': ['skeleton', 'lower'], 'muscles-leg': ['muscles', 'leg'], 'cardio-vessels': ['cardiovascular', 'vessels'], 'joints': ['joints', 'joints'], 'nervous': ['nervous', 'nervous'] };
-    const highlightLesson3d = (lesson) => {
+    const PACK_TARGET = { 'skeleton-lower': ['skeleton', 'lower'], 'muscles-leg': ['muscles', 'leg'], 'cardio-vessels': ['cardiovascular', 'vessels'], 'joints': ['joints', 'joints'], 'nervous': ['nervous', 'nervous'], 'lower-exact': ['lower-exact', 'lower-exact'], 'lymphatic': ['lymphatic', 'lymphatic'], 'skin': ['skin', 'skin'] };
+    const highlightLesson3d = (lesson, silent = false) => {
       const ids = new Set(lesson.structures3d.flatMap((s) => s.allElementIds));
       const hits = parts.filter((part) => ids.has(part.name));
       if (!hits.length) { toast(lt('البنى غير موجودة في الحزمة المحملة؛ الشرح النصي فقط دون اختراع نموذج', 'Structures not in loaded pack; text only, no invented model'), 'err'); return false; }
@@ -19204,8 +19218,8 @@ async function render(root) {
       const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
       const rad = Math.max(0.05, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2);
       goto({ yaw: lesson.camera.yaw, pitch: 0.12, dist: Math.max(0.5, rad * 3.4), t: c });
-      lowerPanel.hidden = true; syncLowerBtn(); dirty = true;
-      toast(lt('أُبرزت بنى الدرس (' + lesson.modelStatus + ')؛ اضغط أي بنية ليظهر اسمها', 'Lesson structures highlighted (' + lesson.modelStatus + '); tap a structure to reveal its name'), 'ok');
+      if (!lowerPanel.classList.contains('an-split-panel')) { lowerPanel.hidden = true; syncLowerBtn(); } dirty = true;
+      if (!silent) toast(lt('أُبرزت بنى الدرس (' + lesson.modelStatus + ')؛ اضغط أي بنية ليظهر اسمها', 'Lesson structures highlighted (' + lesson.modelStatus + '); tap a structure to reveal its name'), 'ok');
       return true;
     };
     // v5.220 term-level sync: page <-> lesson <-> term <-> BodyParts3D part,
@@ -19223,12 +19237,25 @@ async function render(root) {
       const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
       const rad = Math.max(0.05, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2);
       goto({ yaw: camera?.yaw || 0, pitch: 0.12, dist: Math.max(0.5, rad * 3.4), t: c });
-      lowerPanel.hidden = true; syncLowerBtn(); dirty = true;
+      if (!lowerPanel.classList.contains('an-split-panel')) { lowerPanel.hidden = true; syncLowerBtn(); } dirty = true;
       toast(doneMsg + lt(' — أُبرز ', ' — highlighted ') + hits.length + '/' + ids.size, 'ok'); return true;
+    };
+    const ensurePackLayer = async (pack) => { // load another pack as a layer, keeping the sheet on screen
+      if (layerParts.has('pack:' + pack)) return true;
+      const merged = [];
+      for (const fn of [pack + '-lod1.glb', pack + '.glb']) { const g = await loadPkg({ f: [fn] }, null); if (!g) continue;
+        try { const m = await parseGltf(g.buf, true); merged.push(...m.parts); break; } catch (e) { /* try full */ } }
+      if (!merged.length) return false;
+      const fp = finalizeParts(merged); fp.forEach((p) => initPart(p, 'pack:' + pack)); layerParts.set('pack:' + pack, fp);
+      const have = new Set(parts.map((p) => p.name));
+      for (const p of fp) if (!have.has(p.name)) parts.push(p);
+      parts.sort((x, y) => x.name.localeCompare(y.name)); reindex(); return true;
     };
     const jumpStructure3d = async (st, lesson) => {
       const target = PACK_TARGET[st.pack];
-      if (target && (target[0] !== curSys || target[1] !== lastPk[curSys])) {
+      if (lowerPanel.classList.contains('an-split-panel') && !parts.some((p) => st.allElementIds.includes(p.name))) {
+        if (await ensurePackLayer(st.pack)) { /* fall through to highlight, sheet stays */ }
+      } else if (target && (target[0] !== curSys || target[1] !== lastPk[curSys])) {
         try { localStorage.setItem('apex.lower.open3dStruct', JSON.stringify({ lessonId: lesson.id, elementId: st.elementId, ts: Date.now() })); } catch (e) {}
         await open(target[0], target[1]); return;
       }
@@ -19258,7 +19285,10 @@ async function render(root) {
     const jumpLower3d = async (lesson) => {
       if (!lesson.structures3d.length) { toast(lt(lesson.modelNoteAr, lesson.modelNoteEn), 'err'); return; }
       const target = PACK_TARGET[lesson.structures3d[0].pack];
-      if (target && (target[0] !== curSys || target[1] !== lastPk[curSys])) {
+      if (lowerPanel.classList.contains('an-split-panel')) {
+        for (const pack of new Set(lesson.structures3d.map((x) => x.pack)))
+          if (!parts.some((p) => lesson.structures3d.some((x) => x.pack === pack && x.allElementIds.includes(p.name)))) await ensurePackLayer(pack);
+      } else if (target && (target[0] !== curSys || target[1] !== lastPk[curSys])) {
         try { localStorage.setItem('apex.lower.open3d', lesson.id); } catch (e) {}
         await open(target[0], target[1]); return;
       }
@@ -19267,14 +19297,14 @@ async function render(root) {
         toast(lt('تنبيه: بنى هذا الدرس في ', 'Note: this lesson\'s structures span ') + packs.size + lt(' حزم؛ أُبرزت بنى الحزمة الحالية فقط — اضغط مصطلحًا من حزمة أخرى للانتقال إليها', ' packs; only current-pack structures highlighted — tap a term from another pack to switch'), 'err');
     };
     const syncLowerBtn = () => { const b = document.querySelector('[data-lower-btn]'); if (b) b.setAttribute('aria-pressed', String(!lowerPanel.hidden)); };
-    const closeLower = () => { disposePrivateViewer(); lowerPanel.hidden = true; syncLowerBtn(); };
+    const closeLower = () => { disposePrivateViewer(); lowerPanel.hidden = true; lowerPanel.classList.remove('an-split-panel'); stage.classList.remove('an-split-stage'); syncLowerBtn(); };
     lowerPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLower(); });
     const lowerHeader = (title) => h('div', { class: 'an-lower-head' },
       h('b', null, title),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { try { localStorage.setItem('apex.lower.lang', lowerLang() === 'ar' ? 'en' : 'ar'); } catch (e) {} drawLower(); } }, lowerLang() === 'ar' ? 'English' : 'العربية'),
       h('button', { class: 'an-chip', type: 'button', 'aria-label': lt('إغلاق', 'Close'), onclick: closeLower }, '✕'));
     const drawLesson = (lesson) => {
-      disposePrivateViewer();
+      disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel'); stage.classList.remove('an-split-stage');
       const prog = lowerProgress(); prog.last = lesson.id;
       prog.lessons[lesson.id] = { ...(prog.lessons[lesson.id] || {}), read: true }; saveLowerProgress(prog);
       lowerPanel.textContent = ''; lowerPanel.hidden = false; syncLowerBtn();
@@ -19344,7 +19374,7 @@ async function render(root) {
     };
     let lowerView = 'units';
     const drawLower = async () => {
-      disposePrivateViewer();
+      disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel'); stage.classList.remove('an-split-stage');
       lowerPanel.hidden = false; syncLowerBtn();
       lowerPanel.textContent = lt('جارٍ تحميل مسار الطرف السفلي…', 'Loading lower-limb path…');
       const data = await loadLower();
@@ -21055,7 +21085,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.220';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.221';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
@@ -21063,7 +21093,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.220','apex-decisive.js?v=5.220'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.221','apex-decisive.js?v=5.221'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -21149,12 +21179,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.220' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.220' + q); })
+    loadOne('apex-zolai-transport.js?v=5.221' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.221' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.220&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.220&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.221&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.221&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
