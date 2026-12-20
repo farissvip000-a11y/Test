@@ -2056,10 +2056,20 @@ async function registerSW() {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
       const conn = navigator.connection || {};
       const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
-      if (!frugal && navigator.serviceWorker.controller) {
-        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-optional' }); // v5.205: fetch optional misses only in idle, never on saveData/2g
-        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-anatomy' }); // v5.231 core anatomy LOD1 autosaved offline in idle
-      }
+      // v5.232 Fariss condition: after the first download everything
+      // autosaves with NO extra steps. On first install the controller is
+      // still null in this idle tick, so also fire on controllerchange and
+      // via the active worker — otherwise whiteboard/lower-limb would wait
+      // for a manual reload. saveData/2g still defers the heavy packs.
+      const sendCacheMsgs = () => {
+        if (frugal) return;
+        const w = navigator.serviceWorker.controller || reg.active;
+        if (!w) return;
+        w.postMessage({ type: 'apex-cache-optional' });
+        w.postMessage({ type: 'apex-cache-anatomy' });
+      };
+      sendCacheMsgs();
+      navigator.serviceWorker.addEventListener('controllerchange', sendCacheMsgs, { once: true });
     } catch (e) { console.warn('SW registration failed', e); }
   }, { timeout: 1000 });
 }
@@ -12358,7 +12368,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.231)' : 'Check for update now (v5.231)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.232)' : 'Check for update now (v5.232)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14298,7 +14308,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.154'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.232'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -14458,7 +14468,7 @@ let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.154'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.232'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
@@ -16310,7 +16320,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.231';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.232';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18426,10 +18436,10 @@ const { h } = __r('js/services/utils.js');
 const { getLang } = __r('js/services/i18n.js');
 const { toast } = __r('js/components/ui.js');
 const L = (a, e) => (getLang() === 'ar' ? a : e);
-const CATS = { skeleton: ['الهيكل العظمي', 'Skeleton'], muscles: ['العضلات', 'Muscles'], joints: ['المفاصل والأربطة', 'Joints & ligaments'], cardiovascular: ['القلب والأوعية', 'Heart & vessels'], nervous: ['الجهاز العصبي', 'Nervous system'], digestive: ['الجهاز الهضمي', 'Digestive'], respiratory: ['الجهاز التنفسي', 'Respiratory'], urinary: ['البولي والتناسلي', 'Urinary & genital'], lymphatic: ['الجهاز اللمفي', 'Lymphatic'], sensory: ['الأعضاء الحسية', 'Sensory organs'], endocrine: ['الغدد الصماء', 'Endocrine'], skin: ['الجلد والأنسجة الخارجية', 'Skin & external'], 'lower-exact': ['الطرف السفلي الدقيق', 'Lower limb exact'], other: ['أجزاء', 'Parts'] };
+const CATS = { skeleton: ['الهيكل العظمي', 'Skeleton'], muscles: ['العضلات', 'Muscles'], joints: ['المفاصل والأربطة', 'Joints & ligaments'], cardiovascular: ['القلب والأوعية', 'Heart & vessels'], nervous: ['الجهاز العصبي', 'Nervous system'], digestive: ['الجهاز الهضمي', 'Digestive'], respiratory: ['الجهاز التنفسي', 'Respiratory'], urinary: ['البولي والتناسلي', 'Urinary & genital'], lymphatic: ['الجهاز اللمفي', 'Lymphatic'], sensory: ['الأعضاء الحسية', 'Sensory organs'], endocrine: ['الغدد الصماء', 'Endocrine'], skin: ['الجلد والأنسجة الخارجية', 'Skin & external'], 'lower-exact': ['الطرف السفلي الدقيق', 'Lower limb exact'], 'female-hra': ['الأنثى الحقيقية (HRA)', 'Real female (HRA)'], other: ['أجزاء', 'Parts'] };
 const GENERIC = /^(grp|group|mesh|object|node|scene|auxscene|root|default)[\s_-]*\d*$/i;
 const CACHE = 'apex-anatomy-bp3d-v2'; const STATS_KEY = 'apex.anatomy.stats'; // BodyParts3D direct build; older Z-Anatomy caches are stale
-const ATTRIBUTION = 'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Lower-limb exact pack: Z-Anatomy, CC BY-SA 4.0 (adapted).';
+const ATTRIBUTION = 'BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International. Lower-limb exact pack: Z-Anatomy, CC BY-SA 4.0 (adapted). Female pack: Human Reference Atlas / HuBMAP Female v1.5, CC BY 4.0, DOI 10.48539/HBM352.BTSQ.586 (subset, simplified).';
 // Quality tiers. Geometry is pre-decimated per system at build time (triangle budgets:
 // skeleton<=400k, muscles<=450k, joints<=200k, cardio<=280k, nervous<=250k, digestive<=180k,
 // respiratory<=160k, urinary<=160k, lymphatic<=140k, sensory<=100k; LOD1 ~38%), so a tier caps pixel ratio + label density
@@ -18465,6 +18475,10 @@ const SYSTEMS = [
   { k: 'endocrine', n: ['الصماء', 'Endocrine'], pk: [{ id: 'endocrine', n: ['الغدد الصماء', 'Endocrine glands'], f: ['endocrine.glb'] }] },
   { k: 'skin', n: ['الجلد', 'Skin'], pk: [{ id: 'skin', n: ['الجلد والأنسجة الخارجية', 'Skin & external'], f: ['skin.glb'] }] },
   { k: 'lower-exact', n: ['الطرف السفلي الدقيق', 'Lower exact'], pk: [{ id: 'lower-exact', n: ['أعصاب وأربطة وهلالات ولفافة وعقد', 'Nerves, ligaments, menisci, fascia, nodes'], f: ['lower-exact.glb'] }] },
+  // v5.232 real female (HRA/HuBMAP CC BY 4.0): 62 female-specific structures, lazy
+  // pack (lod1 329KB) — NOT in SW core; first open downloads once, then autosaved
+  // on device by loadPkg + SW anatomy cache-first (no extra step, offline after).
+  { k: 'female-hra', n: ['♀ الأنثى (HRA)', '♀ Female (HRA)'], pk: [{ id: 'female-hra', n: ['تناسلي + ثدي + حوض أنثوي', 'Reproductive + breast + female pelvis'], f: ['female-hra.glb'], lazy: true }] },
 ];
 let lastSys = 'skeleton'; const lastPk = {};
 const lod1Of = (fn) => fn.replace(/\.glb$/i, '-lod1.glb');
@@ -18846,7 +18860,7 @@ function finalizeParts(list) {
 
 // ---------------- WebGL renderer ----------------
 const VS = 'attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}void main(){vc=col;vst=st;vrole=mot.y;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
-const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;float ghost=(vst>1.5&&vst<2.5)||vst>5.5;if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif)+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
+const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;float ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
 const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;uniform float clipY;uniform float clipOn;uniform float clipDir;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
 function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z) || 1; z = z.map((v) => v / l); let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x) || 1; x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
@@ -18904,7 +18918,42 @@ body.an-focus-on .an-studio,body.an-focus-on .an-bar{opacity:.25;pointer-events:
 .an-more .an-act button{min-height:44px}
 .an-titles-list{display:grid;gap:4px;max-height:38dvh;overflow:auto}
 body.an-split-on #apex-ai-fab,body.an-split-on #zb-boot-fab,body.an-split-on .zb-fab,body.an-split-on .fp-root{display:none!important}
-@media (min-width:760px){.an-lower.an-sheet-mode{inset:0 0 0 auto;width:52%;height:100dvh;border-radius:0}.an-stage.an-split-stage{inset:0 auto 0 0;width:48%;height:100dvh}.an-sheet-handle{display:none}}`; document.head.append(s); }
+@media (min-width:760px){.an-lower.an-sheet-mode{inset:0 0 0 auto;width:52%;height:100dvh;border-radius:0}.an-stage.an-split-stage{inset:0 auto 0 0;width:48%;height:100dvh}.an-sheet-handle{display:none}}
+/* visual P0/P1: progress, skeleton, glass views, cube, load pill, labels */
+.an-prog{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;border:1px solid var(--border);margin:10px 0}
+.an-prog i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),#16a68a);transition:width .25s ease}
+.an-skel{height:220px;border-radius:16px;margin-top:10px;background:linear-gradient(100deg,var(--surface2) 40%,var(--surface) 50%,var(--surface2) 60%);background-size:200% 100%;animation:an-shimmer 1.4s ease-in-out infinite}
+@keyframes an-shimmer{from{background-position:180% 0}to{background-position:-20% 0}}
+.an-stage{background:radial-gradient(120% 90% at 50% 30%,var(--surface) 0%,var(--surface2) 78%);box-shadow:inset 0 0 0 1px var(--border),inset 0 -28px 44px rgba(23,37,84,.08)}
+.an-stage canvas.gl{cursor:grab;outline:none}
+.an-stage canvas.gl.an-dragging{cursor:grabbing}
+.an-stage canvas.gl:focus-visible{box-shadow:inset 0 0 0 3px var(--accent)}
+.an-views button{background:color-mix(in srgb,var(--surface) 88%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-radius:12px;font-weight:700;transition:transform .15s ease,background .15s ease,border-color .15s ease}
+.an-views button:active,.an-chip:active{transform:scale(.96)}
+.an-chip{transition:transform .15s ease,background .15s ease,border-color .15s ease}
+@media(hover:hover){.an-chip:hover,.an-views button:hover{border-color:var(--accent)}}
+.an-chip input[type=range]{width:110px;min-height:32px;padding:0;border:0;background:transparent;accent-color:var(--accent);cursor:pointer}
+.an-studio input[type=range]{accent-color:var(--accent);cursor:pointer}
+.an-lab{font-weight:600;transition:left .07s linear,top .07s linear;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.an-lab.sel{box-shadow:0 4px 14px rgba(105,72,204,.4)}
+.an-card{animation:an-rise .22s ease}
+@keyframes an-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.an-cube-wrap{position:absolute;top:8px;inset-inline-end:8px;z-index:3;width:64px;height:64px;perspective:340px}
+.an-cube{position:absolute;inset:6px;transform-style:preserve-3d}
+.an-cube-face{position:absolute;inset:0;display:grid;place-items:center;font-size:.72rem;font-weight:800;color:var(--text);background:color-mix(in srgb,var(--surface) 86%,transparent);border:1.5px solid var(--border);border-radius:9px;backface-visibility:hidden;-webkit-backface-visibility:hidden;cursor:pointer;padding:0;min-height:0}
+.an-cube-face.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.an-cube-face[data-face=front]{transform:translateZ(26px)}
+.an-cube-face[data-face=back]{transform:rotateY(180deg) translateZ(26px)}
+.an-cube-face[data-face=right]{transform:rotateY(90deg) translateZ(26px)}
+.an-cube-face[data-face=left]{transform:rotateY(-90deg) translateZ(26px)}
+.an-cube-face[data-face=top]{transform:rotateX(90deg) translateZ(26px)}
+.an-cube-face[data-face=bottom]{transform:rotateX(-90deg) translateZ(26px)}
+.an-cube-wrap .an-compass{position:absolute;top:66px;inset-inline:0;text-align:center;padding:2px 4px;font-size:.62rem;opacity:.9}
+.an-load-pill{position:absolute;bottom:8px;inset-inline-start:8px;z-index:3;background:color-mix(in srgb,var(--surface) 92%,transparent);border:1px solid var(--border);border-radius:99px;padding:5px 12px;font-size:.72rem;font-weight:700;box-shadow:var(--shadow);pointer-events:none}
+.an-load-pill[hidden]{display:none!important}
+@media(hover:none) and (pointer:coarse){.an-views button,.an-lab{backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.an-skel,.an-card{animation:none}.an-lab,.an-prog i,.an-chip,.an-views button{transition:none}}
+`; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
 async function fetchBuf(u, onProg) { const r = await fetch(u); if (!okBuf(r)) return null; const total = +r.headers.get('content-length') || 0;
@@ -18936,25 +18985,49 @@ async function render(root) {
   async function open(sk, pid) {
     const S = SYSTEMS.find((x) => x.k === sk) || SYSTEMS[0]; const pk = S.pk.find((p) => p.id === pid) || S.pk[0]; lastSys = S.k; curSys = S.k; curSection = S.n[0] + (S.pk.length > 1 ? ' — ' + pk.n[0] : ''); lastPk[S.k] = pk.id; drawNav(S.k, pk.id); const my = ++token;
     const progBar = h('i'); const progTxt = h('p', { class: 'small muted' }, L('جارٍ التحميل…', 'Loading…'));
-    wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, h('p', null, L('جارٍ تحميل ', 'Loading ') + L(pk.n[0], pk.n[1]) + '…'), h('div', { class: 'an-prog' }, progBar), progTxt));
+    wrap.textContent = ''; wrap.append(h('div', { class: 'card', role: 'status', 'aria-live': 'polite' }, h('p', null, L('جارٍ تحميل ', 'Loading ') + L(pk.n[0], pk.n[1]) + '…'), h('div', { class: 'an-prog' }, progBar), progTxt, h('div', { class: 'an-skel', 'aria-hidden': 'true' })));
     await loadNames(); if (my !== token) return;
     timing = { t0: performance.now() };
+    // Progressive: fetch packs in parallel, parse one-by-one yielding to the
+    // UI between files so the progress bar/skeleton actually paint; a model
+    // with missing files is reported incomplete, never silently partial.
     const loadModel = async (files, withProg) => {
-      const merged = []; let doneF = 0;
-      for (const fn of files) { const g = await loadPkg({ f: [fn] }, withProg ? (f, gotB) => { if (f >= 0) { progBar.style.width = Math.round(((doneF + f) / files.length) * 100) + '%'; progTxt.textContent = Math.round(((doneF + f) / files.length) * 100) + '% · ' + (gotB / 1048576).toFixed(1) + ' MB'; } } : null); if (my !== token) return null; if (!g) continue;
-        try { const m = await parseGltf(g.buf, true); merged.push(...m.parts); } catch (e) { /* skip bad file */ }
-        doneF++; progBar.style.width = Math.round(doneF / files.length * 100) + '%'; progTxt.textContent = doneF + ' / ' + files.length; }
+      const frac = new Array(files.length).fill(0);
+      const paint = () => { if (!withProg) return; const f = frac.reduce((a, b) => a + b, 0) / Math.max(1, files.length);
+        progBar.style.width = Math.round(f * 100) + '%';
+        progTxt.textContent = Math.round(f * 100) + '% · ' + frac.filter((x) => x >= 1).length + ' / ' + files.length; };
+      paint();
+      const bufs = await Promise.all(files.map(async (fn, i) => {
+        const g = await loadPkg({ f: [fn] }, withProg ? (f) => { if (f >= 0) { frac[i] = Math.max(frac[i], Math.min(1, f)); paint(); } } : null);
+        frac[i] = 1; paint(); return g; }));
+      if (my !== token) return null;
+      const merged = []; let missing = 0;
+      for (const g of bufs) { if (!g) { missing++; continue; }
+        try { const m = await parseGltf(g.buf, true); merged.push(...m.parts); } catch (e) { missing++; }
+        await new Promise((r) => setTimeout(r, 0)); if (my !== token) return null; }
       if (!merged.length) return null;
-      const fp = finalizeParts(merged); return { parts: fp, orient: fp.orient };
+      const fp = finalizeParts(merged); return { parts: fp, orient: fp.orient, complete: missing === 0, missing };
     };
     // Progressive LOD: show the light LOD1 first, then swap in full quality in the background.
     let model = await loadModel(pk.f.map(lod1Of), true); if (my !== token) return;
     timing.fetchMs = performance.now() - timing.t0;
-    if (!model) { model = await loadModel(pk.f, true); if (my !== token) return; }
+    let needsUpgrade = !!(model && model.complete && !pk.lazy); // v5.232 lazy female pack: lod1 only, never auto-download full (data)
+    if (!needsUpgrade && !(pk.lazy && model && model.complete)) { const hi = await loadModel(pk.f, true); // v5.232 lazy pack: lod1 complete = done, no full download if (my !== token) return;
+      if (hi && (hi.complete || !model)) { model = hi; needsUpgrade = false; } }
     timing.parseMs = performance.now() - timing.t0 - timing.fetchMs;
     if (model) { start(model);
-      (async () => { const hi = await loadModel(pk.f, false); if (!hi || my !== token) return;
-        if (window.__anatomy && window.__anatomy.upgrade) window.__anatomy.upgrade(hi.parts); timing.lod0Ms = performance.now() - timing.t0; })();
+      if (needsUpgrade) { // full quality in idle time only; never on data-saver/2g
+        const conn = navigator.connection; const saveData = !!(conn && (conn.saveData || /2g/.test(conn.effectiveType || '')));
+        const upgradeJob = async () => { if (my !== token) return;
+          window.__anatomy?.setLoadStatus?.(L('جارٍ تحسين الجودة…', 'Enhancing quality…'));
+          const hi = await loadModel(pk.f, false);
+          if (!hi || !hi.complete || my !== token) { window.__anatomy?.setLoadStatus?.(''); return; }
+          if (window.__anatomy && window.__anatomy.upgrade) window.__anatomy.upgrade(hi.parts);
+          timing.lod0Ms = performance.now() - timing.t0;
+          window.__anatomy?.setLoadStatus?.(L('✓ جودة كاملة', '✓ Full quality'), 2600); };
+        if (saveData) window.__anatomy?.setLoadStatus?.(L('وضع توفير البيانات: جودة خفيفة', 'Data saver: light quality'), 3400);
+        else if (window.requestIdleCallback) requestIdleCallback(() => upgradeJob(), { timeout: 2500 });
+        else setTimeout(upgradeJob, 900); }
       return; }
     const pick = h('input', { type: 'file', accept: '.glb,.gltf,model/gltf-binary,model/gltf+json', hidden: true });
     pick.addEventListener('change', async () => { const f = pick.files[0]; if (!f) return; try { const buf = await f.arrayBuffer(); const m = await parseGltf(buf); await keepPkg(pk.f[0], buf); start(m); toast(L('تم تحميل النموذج وحفظه للعمل بدون إنترنت', 'Model loaded and saved for offline use'), 'ok'); } catch (e) { toast(L('تعذّر قراءة الملف', 'Could not read the file'), 'err'); } });
@@ -18971,14 +19044,14 @@ async function render(root) {
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
-    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = false; let hlSet = null; let explode = 0; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = false; let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
     let allB = computeBounds();
     const fitDist = () => { const asp = Math.max(0.3, (cv.clientWidth || 360) / Math.max(1, cv.clientHeight || 420)); const t = Math.tan(0.4); const dh = (allB.h / 2 + 0.02) / t; const dw = (allB.w / 2 + 0.02) / (t * asp); const dd = Math.hypot(allB.w, allB.h, allB.d) / 2 / Math.sin(0.4) * 0.5; return Math.max(0.85, Math.min(7, Math.max(dh, dw, dd))); }; // v5.220 model closer/bigger
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
-    const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد', '3D anatomy model') });
+    const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
     const labPool = []; for (let i = 0; i < 18; i++) { const d = h('div', { class: 'an-lab', hidden: true }); d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
@@ -19042,13 +19115,37 @@ async function render(root) {
         const repo = __r('js/services/repo.js');
         await repo.addDocumentFromFile(new File([blob], name, { type: 'image/png' }), { subjectId: null, folderId: null });
         toast(L('حُفظت لقطة 3D في المكتبة، وجاهزة للإدراج في الشرائح', '3D snapshot saved to library, ready to insert into slides'), 'ok');
+        // v5.232 medical Snap: the capture is tied to its reference lessons
+        // (exact element-id match only), logged on-device, and turns into a
+        // recall quiz / guided lesson instead of a dead picture.
+        try { await loadLower(); const part = sel >= 0 ? parts[sel] : null;
+          const lessons = part ? lowerMatch(part) : [];
+          const logKey = 'apex.snap.log.v1'; let log = [];
+          try { log = JSON.parse(localStorage.getItem(logKey) || '[]'); } catch (e2) {}
+          log.push({ ts: Date.now(), ar: part ? part.ar : '', en: part ? part.en : curSection,
+            lessons: lessons.map((l) => l.id), pages: lessons.map((l) => l.pages) });
+          localStorage.setItem(logKey, JSON.stringify(log.slice(-50)));
+          window.__apexAutosave && window.__apexAutosave('snap');
+          quiz = null; card.hidden = false; card.textContent = '';
+          card.append(h('b', null, L('📸 Snap طبي — ','📸 Medical Snap — ') + (part ? (getLang() === 'ar' ? part.ar + ' · ' + part.en : part.en) : curSection)),
+            h('div', { class: 'small' }, lessons.length
+              ? L('مربوط بمرجعك: ','Linked to your reference: ') + lessons.map((l) => l.id + ' (p.' + l.pages + ')').join(' · ')
+              : L('لا درس مرجعي مطابق بهوية دقيقة لهذا الجزء؛ اللقطة محفوظة في المكتبة فقط.','No exact reference lesson for this part; snapshot saved to library only.')));
+          const acts = h('div', { class: 'an-act' });
+          lessons.slice(0, 3).forEach((l) => acts.append(
+            h('button', { type: 'button', onclick: () => drawLesson(l) }, L('افتح الدرس ','Open lesson ') + l.id),
+            h('button', { type: 'button', onclick: () => startGuidedLesson(l.id) }, L('🎓 درس موجّه ','🎓 Guided ') + l.id)));
+          if (part) acts.append(h('button', { type: 'button', class: 'pri', onclick: () => startQuiz(part.i) }, L('اختبرني في اللقطة','Quiz me on this snap')));
+          acts.append(h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق','Close')));
+          card.append(acts); dirty = true;
+        } catch (e2) { /* snap already saved; context card is best-effort */ }
       } catch (err) { toast(L('تعذّرت اللقطة: ', 'Snapshot failed: ') + err.message, 'err'); }
       finally { e.currentTarget.disabled = false; }
     } }, L('📸 التقط صورة من النموذج', '📸 Capture model image'));
-    const explodeSlider = h('input', { type: 'range', min: '0', max: '100', value: '0', step: '5',
+    const explodeSlider = h('input', { type: 'range', min: '0', max: '100', value: '0', step: '1',
       'aria-label': L('تباعد الأجزاء (وضع exploded)', 'Exploded view amount'),
       title: L('باعد الأجزاء عن المركز للدراسة؛ الأسماء تظهر بعد اللمس فقط', 'Spread parts from the centre to study; names still appear only after a tap'),
-      oninput: (e) => { explode = Number(e.currentTarget.value) / 100; dirty = true; } });
+      oninput: (e) => { explodeTarget = Number(e.currentTarget.value) / 100; if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) explode = explodeTarget; dirty = true; } });
     let isolated = false;
     const isolateBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false',
       title: L('اعزل نظام هذا القسم: أخفِ طبقات الأنظمة الأخرى', 'Isolate this system: hide other system layers'),
@@ -19236,7 +19333,7 @@ async function render(root) {
       const host = h('div', { class: 'an-sheet-host' });
       const more = h('div', { class: 'an-more', hidden: true, role: 'dialog', 'aria-label': lt('خيارات الشيت', 'Sheet options') });
       const box = h('div', { class: 'an-sheet', 'aria-label': lt('المرجع والتشريح في شاشة واحدة', 'Reference + anatomy, one screen') });
-      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.231'; };
+      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.232'; };
       const splitBtn = h('button', { type: 'button', class: 'an-chip', 'aria-pressed': 'true',
         onclick: () => { const on = lowerPanel.classList.toggle('an-split-panel'); stage.classList.toggle('an-split-stage', on);
           if (sheetState) sheetState.split = on; splitBtn.textContent = on ? lt('موحدة ✓', 'Split ✓') : lt('موحدة', 'Split');
@@ -19330,7 +19427,7 @@ async function render(root) {
         for (const l of pageLessons) { if (!l.structures3d.length) counts.absent++; for (const st of l.structures3d) counts[st.status] = (counts[st.status] || 0) + 1; }
         const fid = m.fidelity; const fidBound = fid && (!fid.blobId || fid.blobId === m.blobId);
         const dyn = h('div', { class: 'an-sync' },
-          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.231', '📄 Private verbatim sheet — v5.231')),
+          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.232', '📄 Private verbatim sheet — v5.232')),
           h('span', { class: 'small muted', dir: 'auto' }, m.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار: لا يُرفع، لا يُنشر، لا يُرسل للذكاء، ولا يدخل النسخ الاحتياطي.', 'private on this device only, original page order, unabridged: never uploaded, published, sent to AI, or backed up.')),
           fidBound ? h('span', { class: 'small muted', 'data-fidelity': '1' }, lt('قياس الحرفية: العرض من ملفك الأصلي كما هو بلا إعادة كتابة؛ طبقة النص ', 'Fidelity measure: display is your original file as-is, no retyping; text layer ') + fid.textPages + '/' + fid.pages + lt(' صفحة، ', ' pages, ') + fid.chars + lt(' حرفًا، صفحات بلا نص: ', ' chars, no-text pages: ') + (fid.noTextPages.join(',') || '—') + lt('، حروف تالفة في الاستخراج: ', ', damaged chars in extraction: ') + (fid.replacement + fid.privateUse) + lt('، عناوين مستخرجة: ', ', extracted titles: ') + (fid.titles ?? '—') + (fid.titlesTruncated ? lt(' (زائدة فوق السقف غير محفوظة: ', ' (overflow above cap not stored: ') + fid.titlesOverflow + ')' : ''))
             : h('span', { class: 'small muted' }, fid ? lt('قياس حرفية قديم لملف آخر؛ لا يُعرض على هذا الملف.', 'Stale fidelity measure from another file; not shown for this file.') : lt('لا قياس حرفية محفوظ لهذا الملف بعد.', 'No fidelity measure stored for this file yet.')),
@@ -19380,8 +19477,21 @@ async function render(root) {
       } catch (e) { if (gen === sheetGen) host.append(h('p', null, lt('تعذّر عرض الشيت الخاص: ', 'Could not display private sheet: ') + e.message)); }
     };
     const lessonById = (id) => LOWER && LOWER.lessons.find((x) => x.id === id);
-    const lessonMastery = (id) => { const p = lowerProgress().lessons[id] || {}; const ans = Object.values(p.answers || {}); const cards = Object.values(p.cards || {});
-      return Math.round(100 * ((p.read ? 0.4 : 0) + (ans.length ? 0.4 * ans.filter(Boolean).length / 2 : 0) + (cards.length ? 0.2 * cards.filter(Boolean).length / 2 : 0))); };
+    // v5.232 mastery engine: denominator-aware (actual questions/cards of the
+    // lesson, never a hardcoded 2), evidence levels, spaced-review due dates.
+    // Weights: read 30% + exam questions 45% + retrieval cards 25%.
+    const lessonEvidence = (id) => { const p = lowerProgress().lessons[id] || {}; const lesson = LOWER && LOWER.lessons.find((x) => x.id === id);
+      const ans = Object.values(p.answers || {}); const cards = Object.values(p.cards || {});
+      return { read: !!p.read, ansOk: ans.filter(Boolean).length, ansN: ans.length, qn: lesson ? (lesson.questions || []).length : 2,
+        cardOk: cards.filter(Boolean).length, cardN: cards.length, cn: lesson ? (lesson.cards || []).length : 2, ts: p.ts || 0 }; };
+    const lessonMastery = (id) => { const e = lessonEvidence(id);
+      return Math.min(100, Math.round(100 * ((e.read ? 0.3 : 0) + 0.45 * (e.qn ? e.ansOk / e.qn : 0) + 0.25 * (e.cn ? e.cardOk / e.cn : 0)))); };
+    const masteryBand = (m) => m >= 80 ? lt('متقن', 'Mastered') : m >= 60 ? lt('قريب من الإتقان', 'Near mastery') : m >= 40 ? lt('قيد البناء', 'Building') : m > 0 ? lt('بداية', 'Started') : lt('بلا أدلة بعد', 'No evidence yet');
+    const reviewIntervalDays = (m) => m >= 95 ? 14 : m >= 80 ? 7 : m >= 60 ? 4 : m >= 40 ? 2 : 1;
+    const reviewDue = (id) => { const e = lessonEvidence(id); if (!e.read && !e.ansN && !e.cardN) return false;
+      const m = lessonMastery(id); if (m >= 95) return false;
+      return !e.ts || (Date.now() - e.ts) >= reviewIntervalDays(m) * 86400000; };
+    const stampLesson = (id) => { const p = lowerProgress(); const rec = p.lessons[id] || (p.lessons[id] = {}); rec.ts = Date.now(); saveLowerProgress(p); };
     const lowerMatch = (part) => { // exact element identity only — no substring, no first-match guessing
       if (!LOWER || !part) return [];
       return LOWER.lessons.filter((l) => l.structures3d.some((s) => s.allElementIds.includes(part.name)));
@@ -19511,7 +19621,7 @@ async function render(root) {
       lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false); syncLowerBtn(); };
     lowerPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLower(); });
     const lowerHeader = (title, redraw = null) => h('div', { class: 'an-lower-head' },
-      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.231'),
+      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.232'),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { try { localStorage.setItem('apex.lower.lang', lowerLang() === 'ar' ? 'en' : 'ar'); } catch (e) {} (redraw || drawLower)(); } }, lowerLang() === 'ar' ? 'English' : 'العربية'),
       h('button', { class: 'an-chip', type: 'button', 'aria-label': lt('إغلاق', 'Close'), onclick: closeLower }, '✕'));
     const drawLesson = (lesson) => {
@@ -19552,7 +19662,7 @@ async function render(root) {
       flash.addEventListener('click', () => { flipped = !flipped; drawFlash(); });
       flash.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipped = !flipped; drawFlash(); } });
       const rate = (known) => { const p = lowerProgress(); const rec = p.lessons[lesson.id] || (p.lessons[lesson.id] = {});
-        rec.cards = { ...(rec.cards || {}), [cardI]: known }; saveLowerProgress(p);
+        rec.cards = { ...(rec.cards || {}), [cardI]: known }; rec.ts = Date.now(); saveLowerProgress(p);
         cardI = (cardI + 1) % lesson.cards.length; flipped = false; drawFlash(); };
       drawFlash();
       box.append(h('h4', null, lt('بطاقات استرجاع', 'Retrieval cards')), flash, h('div', { class: 'an-act' },
@@ -19572,7 +19682,7 @@ async function render(root) {
             if (!ok) e.currentTarget.classList.add('bad');
             res.textContent = (ok ? '✓ ' : '✗ ') + lt(qq.explainAr, qq.explainEn);
             const p = lowerProgress(); const rec = p.lessons[lesson.id] || (p.lessons[lesson.id] = {});
-            rec.answers = { ...(rec.answers || {}), [qi]: ok }; saveLowerProgress(p);
+            rec.answers = { ...(rec.answers || {}), [qi]: ok }; rec.ts = Date.now(); saveLowerProgress(p);
             try { __r('js/services/academic-core.js').emit('ANATOMY_ANSWERED', { part: lesson.id, section: 'lower-limb', correct: ok, ts: Date.now(), eventId: 'lower:' + lesson.id + ':' + qi + ':' + Date.now() }); } catch (err) {}
           } }, op);
           if (qi in prev) { btn.disabled = true; if (oi === qq.answer) btn.classList.add('ok'); }
@@ -19665,13 +19775,35 @@ async function render(root) {
       render();
     };
     const chapterMastery = (c) => { const ls=LOWER.lessons.filter(l=>l.chapter===c.chapter); return ls.length?Math.round(ls.reduce((s,l)=>s+lessonMastery(l.id),0)/ls.length):0; };
+    // v5.232 exam plan: quota/day from the real date, phase, blueprint by
+    // chapter weight, spaced-review queue, persisted daily checklist.
+    // Readiness = mastery coverage of the student's own reference material;
+    // it is NOT a predicted grade and never claims to be one.
     const drawExamCommand = async () => {
-      stopBlood(); sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel','an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false);
+      stopBlood(); clearInterval(mockTimer); sheetGen++; disposePrivateViewer(); lowerPanel.classList.remove('an-split-panel','an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false);
       await loadLower(); if(!viewerAlive)return;
       const weak=[...LOWER.chapters].sort((a,b)=>chapterMastery(a)-chapterMastery(b));
-      const today=LOWER.lessons.filter(l=>lessonMastery(l.id)<80).slice(0,5);
+      const sortedWeak=[...LOWER.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id));
+      const remaining=sortedWeak.filter(l=>lessonMastery(l.id)<80);
+      const mastered=LOWER.lessons.length-remaining.length;
+      const overall=LOWER.lessons.length?Math.round(LOWER.lessons.reduce((x,l)=>x+lessonMastery(l.id),0)/LOWER.lessons.length):0;
+      const due=LOWER.lessons.filter(l=>reviewDue(l.id)).sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id));
       let examDate=''; try{examDate=localStorage.getItem('apex.exam.date')||'';}catch(e){}
       const days=examDate?Math.ceil((new Date(examDate+'T12:00:00')-Date.now())/86400000):null;
+      const studyDays=days===null?null:Math.max(1,days-2); // last 2 days reserved for mocks/taper
+      const quota=days===null?5:Math.max(1,Math.min(15,Math.ceil(remaining.length/studyDays)));
+      const phase=days===null?lt('حدّد تاريخ الامتحان لتظهر الخطة اليومية','Set the exam date to see the daily plan')
+        :days<0?lt('التاريخ مضى — حدّثه لخطة جديدة','Date passed — update it for a new plan')
+        :days===0?lt('اليوم الامتحان: مراجعة خفيفة وفخاخ فقط','Exam today: light review and traps only')
+        :days<=2?lt('مرحلة التهدئة: محاكاة قصيرة + أضعف الفخاخ','Taper: short mocks + weakest traps')
+        :days<=7?lt('مرحلة المحاكاة: امتحان تجريبي يوميًا + علاج الأضعف','Mock phase: daily mock + fix the weakest')
+        :days<=21?lt('مرحلة التثبيت: دروس ضعيفة + مراجعة متباعدة','Consolidation: weak lessons + spaced review')
+        :lt('مرحلة البناء: أكمل الدروس بالترتيب مع الأسئلة','Building: finish lessons in order with questions');
+      const todayKey=new Date().toISOString().slice(0,10);
+      let plan={date:todayKey,done:{}}; try{const raw=JSON.parse(localStorage.getItem('apex.exam.plan.v1')||'null');if(raw&&raw.date===todayKey)plan=raw;}catch(e){}
+      const savePlan=()=>{try{localStorage.setItem('apex.exam.plan.v1',JSON.stringify(plan));window.__apexAutosave&&window.__apexAutosave('exam-plan');}catch(e){}};
+      const seen=new Set(); const todayList=[];
+      for(const l of [...due,...remaining]){if(seen.has(l.id))continue;seen.add(l.id);todayList.push(l);if(todayList.length>=quota)break;}
       lowerPanel.textContent=''; lowerPanel.hidden=false; syncLowerBtn();
       const box=h('div',{class:'an-cov an-lesson','data-exam-command':'1'});
       const dateIn=h('input',{type:'date',value:examDate,'aria-label':lt('تاريخ الامتحان','Exam date')});
@@ -19679,55 +19811,123 @@ async function render(root) {
       box.append(lowerHeader(lt('🎯 مركز الامتحان — خطتك من مادتك','🎯 Exam Command — plan from your material'),()=>drawExamCommand()),
         h('button',{class:'an-chip',type:'button',onclick:()=>drawLower()},lt('← الفهرس','← Index')),
         h('p',null,lt('تاريخ الامتحان: ','Exam date: '),dateIn, days===null?'':(' · '+lt('متبقي ','')+days+lt(' يوم',' days left'))),
+        h('p',{class:'small'},'🧭 '+phase),
+        h('p',{class:'small'},lt('جاهزية المادة: ','Material readiness: ')+overall+'% · '+lt('دروس متقنة ','mastered ')+mastered+'/'+LOWER.lessons.length+' · '+lt('متبقٍ ','remaining ')+remaining.length+(days===null?'':' · '+lt('حصتك اليومية ','daily quota ')+quota+lt(' درسًا',' lessons'))),
+        h('p',{class:'small muted'},lt('الجاهزية قياس لتغطيتك لمادتك المرجعية، وليست توقعًا لدرجتك.','Readiness measures coverage of your reference material, not a predicted grade.')),
         h('div',{class:'an-act'},
           h('button',{type:'button',class:'pri',onclick:()=>drawBloodJourney()},lt('🩸 رحلة الدم','🩸 Blood journey')),
           h('button',{type:'button',onclick:()=>drawMock()},lt('⏱ امتحان تجريبي 10 أسئلة','⏱ Mock exam 10Q')),
           h('button',{type:'button',onclick:()=>drawOral('oral')},lt('🎙 امتحان شفوي','🎙 Oral exam')),
-          h('button',{type:'button',onclick:()=>drawOral('socratic')},lt('🧭 وضع سقراطي','🧭 Socratic mode'))),
-        h('h4',null,lt('جلسة اليوم — أضعف الدروس أولًا','Today — weakest lessons first')));
-      today.forEach(l=>box.append(h('button',{class:'an-row an-lesson-row',type:'button',onclick:()=>drawLesson(l)},l.id+' '+lt(l.titleAr,l.titleEn)+' · '+lessonMastery(l.id)+'%')));
-      box.append(h('h4',null,lt('إتقان الفصول — الأضعف أولًا','Chapter mastery — weakest first')));
-      weak.slice(0,7).forEach(c=>{const m=chapterMastery(c);box.append(h('p',{class:'small'},lt(c.titleAr,c.titleEn)+' · '+m+'%'),h('div',{class:'an-mastery'},h('i',{style:{width:m+'%'}})));});
+          h('button',{type:'button',onclick:()=>drawOral('socratic')},lt('🧭 وضع سقراطي','🧭 Socratic mode')),
+          h('button',{type:'button',onclick:()=>startGuidedLesson()},lt('🎓 درس موجّه','🎓 Guided lesson')),
+          h('button',{type:'button',onclick:()=>startChallengeHub()},lt('🏆 سلسلة وتركيز ومجموعات','🏆 Streak, focus & groups'))),
+        h('h4',null,lt('جلسة اليوم — مستحق المراجعة ثم الأضعف','Today — review-due first, then weakest')+' ('+todayList.filter(l=>plan.done[l.id]).length+'/'+todayList.length+')'));
+      if(!todayList.length)box.append(h('p',{class:'small'},lt('كل الدروس متقنة حسب أدلتك الحالية. حافظ عليها بالمراجعة المتباعدة.','All lessons mastered on current evidence. Maintain with spaced review.')));
+      todayList.forEach(l=>{const cb=h('input',{type:'checkbox',checked:!!plan.done[l.id],'aria-label':lt('أنجزت ','Done ')+l.id});
+        cb.addEventListener('change',()=>{plan.done[l.id]=cb.checked;savePlan();drawExamCommand();});
+        box.append(h('div',{class:'row gap-s'},cb,
+          h('button',{class:'an-row an-lesson-row',type:'button',onclick:()=>drawLesson(l)},l.id+' '+lt(l.titleAr,l.titleEn)+' · p.'+l.pages+' · '+lessonMastery(l.id)+'% · '+masteryBand(lessonMastery(l.id))+(reviewDue(l.id)?' · ⏰ '+lt('مراجعة مستحقة','review due'):''))));});
+      box.append(h('h4',null,lt('مخطط الفصول — الوزن من عدد الدروس، الأضعف أولًا','Chapter blueprint — weight by lesson count, weakest first')));
+      weak.slice(0,7).forEach(c=>{const m=chapterMastery(c);const w=LOWER.lessons.length?Math.round(100*(c.lessonIds||[]).length/LOWER.lessons.length):0;
+        box.append(h('p',{class:'small'},lt(c.titleAr,c.titleEn)+' · p.'+c.pages+' · '+lt('وزن ','weight ')+w+'% · '+m+'%'),h('div',{class:'an-mastery'},h('i',{style:{width:m+'%'}})));});
       lowerPanel.append(box); lowerPanel.scrollTop=0;
     };
+    // v5.232 mock: shuffled, stratified across chapters, answers feed the
+    // mastery engine, result breaks down by chapter/type with lesson links.
     const drawMock = async () => {
-      stopBlood(); await loadLower(); if(!viewerAlive)return;
-      const pool=LOWER.lessons.filter(l=>lessonMastery(l.id)<80).flatMap(l=>l.questions.map(q=>({l,q})));
-      const qs=(pool.length?pool:LOWER.lessons.flatMap(l=>l.questions.map(q=>({l,q})))).slice(0,10);
-      let i=0,score=0,left=600,locked=false;
+      stopBlood(); clearInterval(mockTimer); await loadLower(); if(!viewerAlive)return;
+      const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+      let pool=LOWER.lessons.filter(l=>lessonMastery(l.id)<80).flatMap(l=>l.questions.map((q,qi)=>({l,q,qi})));
+      if(pool.length<10)pool=LOWER.lessons.flatMap(l=>l.questions.map((q,qi)=>({l,q,qi})));
+      const byCh={};shuffle(pool).forEach(x=>{(byCh[x.l.chapter]=byCh[x.l.chapter]||[]).push(x);});
+      const qs=[];let guard=0;
+      while(qs.length<Math.min(10,pool.length)&&guard++<500){for(const c of Object.keys(byCh)){const x=byCh[c].shift();if(x)qs.push(x);if(qs.length>=10)break;}}
+      let i=0,score=0,left=600,locked=false;const wrong=[];
       const render=()=>{ lowerPanel.textContent=''; lowerPanel.hidden=false;
         const box=h('div',{class:'an-cov an-lesson','data-mock':'1'});
-        if(i>=qs.length){ stopBlood(); try{localStorage.setItem('apex.mock.last',JSON.stringify({score,total:qs.length,ts:Date.now()}));window.__apexAutosave&&window.__apexAutosave('mock');}catch(e){}
+        if(i>=qs.length){ clearInterval(mockTimer); stopBlood();
+          const byChapter={},byType={};
+          qs.forEach((x,k)=>{const ok=!wrong.includes(k);
+            const c=byChapter[x.l.chapter]=byChapter[x.l.chapter]||{n:0,ok:0};c.n++;if(ok)c.ok++;
+            const t=byType[x.q.type]=byType[x.q.type]||{n:0,ok:0};t.n++;if(ok)t.ok++;});
+          try{localStorage.setItem('apex.mock.last',JSON.stringify({score,total:qs.length,ts:Date.now(),wrong:wrong.map(k=>qs[k].l.id)}));window.__apexAutosave&&window.__apexAutosave('mock');}catch(e){}
           box.append(lowerHeader(lt('نتيجة الامتحان التجريبي','Mock result')),h('h3',null,score+'/'+qs.length),
-            h('button',{class:'btn pri',type:'button',onclick:()=>drawExamCommand()},lt('ارجع لمركز الامتحان','Back to Exam Command'))); lowerPanel.append(box); return; }
-        const {l,q}=qs[i]; locked=false;
+            h('p',{class:'small'},lt('حسب الفصل: ','By chapter: ')+Object.entries(byChapter).map(([c,v])=>c+': '+v.ok+'/'+v.n).join(' · ')),
+            h('p',{class:'small'},lt('حسب النوع: ','By type: ')+Object.entries(byType).map(([c,v])=>c+': '+v.ok+'/'+v.n).join(' · ')));
+          if(wrong.length){box.append(h('h4',null,lt('راجع أخطاءك في المرجع','Review your misses in the reference')));
+            wrong.forEach(k=>{const x=qs[k];box.append(h('button',{class:'an-row an-lesson-row',type:'button',onclick:()=>drawLesson(x.l)},
+              x.l.id+' '+lt(x.l.titleAr,x.l.titleEn)+' · p.'+x.l.pages+' · '+x.q.type));});}
+          box.append(h('div',{class:'an-act'},
+            h('button',{class:'btn pri',type:'button',onclick:()=>drawMock()},lt('محاكاة أخرى','Another mock')),
+            h('button',{class:'btn',type:'button',onclick:()=>drawExamCommand()},lt('ارجع لمركز الامتحان','Back to Exam Command'))));
+          lowerPanel.append(box); return; }
+        const {l,q,qi}=qs[i]; locked=false;
         const time=h('b',null,'⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0'));
-        box.append(lowerHeader(lt('امتحان تجريبي','Mock exam')),h('p',null,time,' · '+(i+1)+'/'+qs.length+' · '+l.id),
+        box.append(lowerHeader(lt('امتحان تجريبي','Mock exam')),h('p',null,time,' · '+(i+1)+'/'+qs.length+' · '+l.id+' · p.'+l.pages),
           h('h3',{dir:'auto'},lt(q.qAr,q.qEn)));
         const opts=lt(q.optionsAr,q.optionsEn);
-        opts.forEach((o,oi)=>box.append(h('button',{class:'an-row an-lesson-row',type:'button',onclick:(e)=>{ if(locked)return; locked=true; const ok=oi===q.answer; if(ok)score++;
+        opts.forEach((o,oi)=>box.append(h('button',{class:'an-row an-lesson-row',type:'button',onclick:(e)=>{ if(locked)return; locked=true; const ok=oi===q.answer; if(ok)score++; else wrong.push(i);
+          const p=lowerProgress();const rec=p.lessons[l.id]||(p.lessons[l.id]={});
+          rec.answers={...(rec.answers||{}),[qi]:ok};rec.ts=Date.now();saveLowerProgress(p);
           e.currentTarget.textContent=(ok?'✓ ':'✗ ')+o; box.append(h('p',{dir:'auto'},lt(q.explainAr,q.explainEn)),
             h('button',{class:'btn pri',type:'button',onclick:()=>{i++;render();}},lt('التالي','Next'))); }},o)));
         lowerPanel.append(box);
         clearInterval(mockTimer); mockTimer=setInterval(()=>{left--; if(left<=0){i=qs.length;render();} else time.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');},1000);
       }; render();
     };
+    // v5.232 oral/Socratic: both retrieval cards of the weakest lessons,
+    // self-grading feeds mastery, Socratic hints climb the lesson's own
+    // sections (relations -> neurovascular -> clinical -> trap), TTS reads
+    // the question, speech recognition appends, reference page always shown.
     const drawOral = async (mode) => {
-      stopBlood(); await loadLower(); if(!viewerAlive)return;
-      let i=0; const ls=LOWER.lessons.filter(l=>lessonMastery(l.id)<80); const list=ls.length?ls:LOWER.lessons;
-      const render=()=>{ const l=list[i%list.length]; const c=l.cards[0];
+      stopBlood(); clearInterval(mockTimer); await loadLower(); if(!viewerAlive)return;
+      const weak=[...LOWER.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)).filter(l=>lessonMastery(l.id)<80);
+      const src=(weak.length?weak:LOWER.lessons).slice(0,12);
+      const items=src.flatMap(l=>(l.cards||[]).map((c,ci)=>({l,c,ci}))).slice(0,12);
+      let i=0,known=0,partial=0,hintsUsed=0;const t0=Date.now();
+      const speakQ=(txt)=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang=lowerLang()==='ar'?'ar-SA':'en-US';speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}};
+      const render=()=>{
         lowerPanel.textContent=''; lowerPanel.hidden=false;
         const box=h('div',{class:'an-cov an-lesson','data-oral':mode});
+        if(i>=items.length){const mins=Math.max(1,Math.round((Date.now()-t0)/60000));
+          try{localStorage.setItem('apex.oral.last',JSON.stringify({mode,known,partial,total:items.length,hintsUsed,ts:Date.now()}));window.__apexAutosave&&window.__apexAutosave('oral');}catch(e){}
+          box.append(lowerHeader(mode==='oral'?lt('🎙 نتيجة الشفوي','🎙 Oral result'):lt('🧭 نتيجة السقراطي','🧭 Socratic result')),
+            h('h3',null,known+'/'+items.length+' · '+lt('جزئي ','partial ')+partial+' · '+lt('تلميحات ','hints ')+hintsUsed+' · '+mins+lt(' دقيقة',' min')),
+            h('p',{class:'small'},lt('درجاتك الذاتية حدّثت إتقان الدروس؛ راجع الأضعف في خطة الامتحان.','Your self-grades updated lesson mastery; review the weakest in the exam plan.')),
+            h('div',{class:'an-act'},
+              h('button',{type:'button',class:'pri',onclick:()=>drawOral(mode)},lt('جولة أخرى','Another round')),
+              h('button',{type:'button',onclick:()=>drawExamCommand()},lt('مركز الامتحان','Exam Command'))));
+          lowerPanel.append(box);return;}
+        const {l,c,ci}=items[i];let hintStep=0,revealed=false;
         const ans=h('textarea',{rows:'4',style:{width:'100%'},placeholder:lt('جاوب بصوتك أو اكتب…','Answer aloud or type…'),'aria-label':lt('إجابتك','Your answer')});
+        const hintBox=h('div',{class:'small',dir:'auto'});
+        const ladder=['relations','neurovascular','clinical','trap'].map(k=>(l.sections||[]).find(x=>x.key===k)).filter(Boolean);
         box.append(lowerHeader(mode==='oral'?lt('🎙 امتحان شفوي','🎙 Oral exam'):lt('🧭 وضع سقراطي','🧭 Socratic mode')),
-          h('p',{class:'small muted'},l.id+' · p.'+l.pages),h('h3',{dir:'auto'},lt(c.frontAr,c.frontEn)),ans);
+          h('p',{class:'small muted'},(i+1)+'/'+items.length+' · '+l.id+' · p.'+l.pages+' · '+lt(l.titleAr,l.titleEn)+' · '+lessonMastery(l.id)+'%'),
+          h('div',{class:'an-mastery'},h('i',{style:{width:Math.round(100*i/Math.max(1,items.length))+'%'}})),
+          h('h3',{dir:'auto'},lt(c.frontAr,c.frontEn)),ans,hintBox);
         const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-        if(SR) box.append(h('button',{class:'an-chip',type:'button',onclick:()=>{try{const r=new SR();r.lang=lowerLang()==='ar'?'ar-EG':'en-US';r.onresult=(e)=>{ans.value=e.results[0][0].transcript;};r.start();}catch(e){}}},lt('🎙 تحدث','🎙 Speak')));
-        if(mode==='socratic') box.append(h('button',{class:'an-chip',type:'button',onclick:(e)=>{e.currentTarget.after(h('p',{class:'small'},lt('تلميح: فكر في الموقع ثم العلاقات ثم الوظيفة ثم السريري.','Hint: site, relations, function, clinical.')));}},lt('تلميح','Hint')));
+        const tools=h('div',{class:'an-act'},
+          h('button',{class:'an-chip',type:'button',onclick:()=>speakQ(lt(c.frontAr,c.frontEn))},lt('🔊 اقرأ السؤال','🔊 Read question')));
+        if(SR)tools.append(h('button',{class:'an-chip',type:'button',onclick:()=>{try{const r=new SR();r.lang=lowerLang()==='ar'?'ar-EG':'en-US';r.onresult=(e)=>{ans.value=(ans.value?ans.value+' ':'')+e.results[0][0].transcript;};r.start();}catch(e){}}},lt('🎙 تحدث','🎙 Speak')));
+        if(mode==='socratic')tools.append(h('button',{class:'an-chip',type:'button',onclick:()=>{
+          if(hintStep>=ladder.length){hintBox.append(h('p',null,lt('انتهت التلميحات؛ اكشف الإجابة وقارن.','No more hints; reveal and compare.')));return;}
+          const sec=ladder[hintStep++];hintsUsed++;
+          hintBox.append(h('p',null,'💡 '+lt(sec.titleAr,sec.titleEn)+': '+lt(sec.ar,sec.en)));}},lt('تلميح من الدرس','Hint from the lesson')));
+        box.append(tools);
+        const grade=(g)=>{const p=lowerProgress();const rec=p.lessons[l.id]||(p.lessons[l.id]={});
+          rec.cards={...(rec.cards||{}),[ci]:g==='known'};
+          rec.oral={...(rec.oral||{}),[ci]:g};rec.ts=Date.now();saveLowerProgress(p);
+          if(g==='known')known++;else if(g==='partial')partial++;i++;render();};
         box.append(h('div',{class:'an-act'},
-          h('button',{type:'button',class:'pri',onclick:(e)=>{e.currentTarget.after(h('p',{dir:'auto'},lt(c.backAr,c.backEn)));}},lt('اكشف الإجابة النموذجية','Reveal model answer')),
-          h('button',{type:'button',onclick:()=>{i++;render();}},lt('التالي','Next')),
-          h('button',{type:'button',onclick:()=>drawExamCommand()},lt('مركز الامتحان','Exam Command'))));
+          h('button',{type:'button',onclick:(e)=>{if(revealed)return;revealed=true;e.currentTarget.after(h('p',{dir:'auto'},lt(c.backAr,c.backEn)));}},lt('اكشف الإجابة النموذجية','Reveal model answer')),
+          h('button',{type:'button',class:'pri',onclick:()=>grade('known')},lt('أتقنت ✓','Mastered ✓')),
+          h('button',{type:'button',onclick:()=>grade('partial')},lt('جزئي','Partial')),
+          h('button',{type:'button',onclick:()=>grade('no')},lt('لم أعرف بعد','Not yet'))),
+          h('div',{class:'an-act'},
+            h('button',{class:'an-chip',type:'button',onclick:()=>drawLesson(l)},lt('افتح الدرس','Open lesson')),
+            privateSheetMeta()?h('button',{class:'an-chip',type:'button',onclick:()=>openPrivateSheet(l.pageList[0]-(privateSheetMeta().pageOffset||0),l)},lt('📄 الشيت ص ','📄 Sheet p.')+l.pages):null,
+            h('button',{class:'an-chip',type:'button',onclick:()=>drawExamCommand()},lt('مركز الامتحان','Exam Command'))));
         lowerPanel.append(box); }; render();
     };
 
@@ -19802,8 +20002,24 @@ async function render(root) {
         else drawLower(); } }, L('🦵 الطرف السفلي', '🦵 Lower limb'));
 
     // v5.231 Anatomy Studio (beat Astra): opacity/peel/section/games, offline, reference-linked
-    const compass = h('div', { class: 'an-compass', 'aria-label': 'orientation' }, 'A · R · S');
-    stage.append(compass);
+    // Orientation cube (Astra parity): live-synced to the camera, every face
+    // is a bilingual button flying to that anatomical view.
+    const compass = h('div', { class: 'an-compass', 'aria-hidden': 'true' }, 'A · R · S');
+    const cubeWrap = h('div', { class: 'an-cube-wrap', role: 'group', 'aria-label': L('مكعب الاتجاه التشريحي', 'Anatomical orientation cube') });
+    const cube = h('div', { class: 'an-cube' });
+    [['front', 'A', 'أمامي', 'Front', 0, 0.12], ['back', 'P', 'خلفي', 'Back', Math.PI, 0.12],
+     ['right', 'R', 'أيمن', 'Right', Math.PI / 2, 0.12], ['left', 'L', 'أيسر', 'Left', -Math.PI / 2, 0.12],
+     ['top', 'S', 'علوي', 'Top', 0, 1.45], ['bottom', 'I', 'سفلي', 'Bottom', 0, -1.45]
+    ].forEach(([face, letter, ar, en, yaw, pitch]) => cube.append(h('button',
+      { type: 'button', class: 'an-cube-face', 'data-face': face, title: L(ar, en), 'aria-label': L('عرض ' + ar, en + ' view'),
+        onclick: () => goto({ yaw, pitch, dist: sel >= 0 ? Math.max(0.35, parts[sel].radius * 4.2) : fitDist(), t: sel >= 0 ? centerOf(parts[sel]) : allB.c.slice() }) }, letter)));
+    cubeWrap.append(cube, compass); stage.append(cubeWrap);
+    const loadPill = h('div', { class: 'an-load-pill', role: 'status', 'aria-live': 'polite', hidden: true }); stage.append(loadPill);
+    let loadPillTimer = 0;
+    const setLoadStatus = (msg, ms = 0) => { clearTimeout(loadPillTimer);
+      if (!msg) { loadPill.hidden = true; return; }
+      loadPill.textContent = msg; loadPill.hidden = false;
+      if (ms) loadPillTimer = setTimeout(() => { loadPill.hidden = true; }, ms); };
     const opVal = h('span', { class: 'small muted' }, '100%'); const opSlider = h('input', { type: 'range', min: '10', max: '100', step: '30', value: '100', 'aria-label': L('شفافية الطبقة الحالية','Current layer opacity'), oninput: (e) => { layerOpacity[curSys] = Number(e.currentTarget.value) / 100; opVal.textContent = e.currentTarget.value + '%'; dirty = true; } });
     const clipSlider = h('input', { type: 'range', min: '0', max: '100', value: '50', 'aria-label': L('مستوى المقطع المحوري','Axial section level'), oninput: (e) => { clipFrac = Number(e.currentTarget.value) / 100; clipOn = true; dirty = true; } });
     const studioBar = h('div', { class: 'an-studio', 'data-anatomy-studio': '1' },
@@ -19822,9 +20038,9 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLabApps() }, L('🧪 مختبر طبي','🧪 Medical lab')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startBuildOwn() }, L('🛠 اصنع تطبيقك','🛠 Build your own')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
-      h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 لغات','🌐 Languages')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
+      h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 عربي/إنجليزي','🌐 Arabic/English')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.231 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.232 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -19845,7 +20061,7 @@ async function render(root) {
     // Draw calls drop from per-part (~891 cardio) to 2 per chunk; picking stays exact via the id pass.
     let batches = [];
     const MAXV = u32 ? 400000 : 60000;
-    const stateOf = (p) => { if (!p.visible) return 0; const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (p.i === sel) return 3; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; const op = layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]; if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
+    const stateOf = (p) => { if (!p.visible) return 0; const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (p.i === sel) return 3; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; if (p.i === hover) return 9; const op = layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]; if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
     const refreshStates = () => { for (const b of batches) { let changed = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } };
     const applyMotionWeights = (mv, pivot, sideSign) => { motionSetup = { mv, pivot, sideSign };
       for (const b of batches) { let touched = false;
@@ -19871,12 +20087,12 @@ async function render(root) {
       const flush = () => { if (!cur) return; const pos = new Float32Array(cur.vc * 3), nrm = new Float32Array(cur.vc * 3), col = new Float32Array(cur.vc * 3), pid = new Float32Array(cur.vc), stA = new Float32Array(cur.vc), offA = new Float32Array(cur.vc * 3);
         const motA = new Float32Array(cur.vc * 4); const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
         for (const seg of cur.segs) { const p = parts[seg.pi]; const it = p.items[0]; if (!it) continue; const vc = it.pos.length / 3;
-          pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); p._off = [0, 1, 2].map((k) => (p.center[k] - allB.c[k]) * 0.55); for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
+          pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); { const d = [0, 1, 2].map((k) => p.center[k] - allB.c[k]); const len = Math.hypot(d[0], d[1], d[2]); const ga = seg.pi * 2.399963; const dir = len > 0.03 ? d.map((v) => v / len) : [Math.cos(ga) * 0.8, Math.sin(ga * 1.7) * 0.45, Math.sin(ga) * 0.8]; const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1; const mag = Math.min(0.6, 0.1 + len * 0.45); p._off = dir.map((v) => v / dl * mag); } for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
           for (let k = 0; k < it.idx.length; k++) idx[io + k] = it.idx[k] + vo;
           segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st }); vo += vc; io += it.idx.length; }
         const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
         const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
-        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius });
+        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
         totalTris += Math.floor(idx.length / 3); cur = null; };
       for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
       flush(); if (motionSetup && motion.on) applyMotionWeights(motionSetup.mv, motionSetup.pivot, motionSetup.sideSign); };
@@ -19885,7 +20101,7 @@ async function render(root) {
     reindex();
     const upgrade = (hiParts) => { const byN = new Map(hiParts.map((p) => [p.name, p])); let n = 0;
       for (const p of parts) { const hp = byN.get(p.name); if (!hp) continue; p.items = hp.items; p.center = hp.center; p.radius = hp.radius; p.bbox = hp.bbox; n++; }
-      if (n) { reindex(); dirty = true; toast(L('✓ جودة كاملة','✓ Full quality'),'ok'); } return n; };
+      if (n) { reindex(); dirty = true; } return n; };
     const rebuildParts = () => { // v5.231 one rebuild for system + pack layers; sel/hl re-bound by name after sort; no duplicates
       const selName = sel >= 0 && parts[sel] ? parts[sel].name : null;
       const hlNames = hlSet ? new Set([...hlSet].map((i) => parts[i]?.name).filter(Boolean)) : null;
@@ -19930,16 +20146,17 @@ async function render(root) {
 
     // ----- camera + adaptive resolution -----
     const cam = { yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }; let anim = null; let dirty = true;
-    let dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); let dprScale = dprMax; let frameEma = 16; let slowFrames = 0; let drawCalls = 0; let velYaw = 0, velPitch = 0, zoomTarget = 0; // v5.231 inertia state (declared before goto use)
+    let dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); let dprScale = dprMax; let frameEma = 16; let slowFrames = 0; let dprCooldown = 0; let drawCalls = 0; let velYaw = 0, velPitch = 0, zoomTarget = 0; // v5.231 inertia state (declared before goto use)
     const eyeOf = () => { const y = cam.yaw + flip * Math.PI, cp = Math.cos(cam.pitch); return [cam.t[0] + cam.dist * Math.sin(y) * cp, cam.t[1] + cam.dist * Math.sin(cam.pitch), cam.t[2] + cam.dist * Math.cos(y) * cp]; };
-    const goto = (to, ms = 680) => { let dy = to.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); anim = { from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, to: { ...to, yaw: cam.yaw + dy }, t0: performance.now(), ms }; velYaw = velPitch = 0; dirty = true; }; // v5.231 cinematic fly-to: shortest arc, easeOutQuint in loop
+    const goto = (to, ms = 680) => { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1; zoomTarget = 0; let dy = to.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); anim = { from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, to: { ...to, yaw: cam.yaw + dy }, t0: performance.now(), ms }; velYaw = velPitch = 0; dirty = true; }; // v5.231 cinematic fly-to: shortest arc, easeOutQuint in loop
     const PRE = { front: [0, 0.12], back: [Math.PI, 0.12], right: [Math.PI / 2, 0.12], left: [-Math.PI / 2, 0.12], top: [0, 1.45] };
-    [['front', L('أمامي', 'Front')], ['back', L('خلفي', 'Back')], ['right', L('جانب', 'Side')], ['top', L('علوي', 'Top')]].forEach(([k, l]) => views.append(h('button', { type: 'button', onclick: () => goto({ yaw: PRE[k][0], pitch: PRE[k][1], dist: sel >= 0 ? Math.max(0.35, parts[sel].radius * 4.2) : fitDist(), t: sel >= 0 ? parts[sel].center : allB.c.slice() }) }, l)));
-    views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeSlider.value = '0'; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
+    [['front', L('أمامي', 'Front')], ['back', L('خلفي', 'Back')], ['right', L('جانب', 'Side')], ['top', L('علوي', 'Top')]].forEach(([k, l]) => views.append(h('button', { type: 'button', onclick: () => goto({ yaw: PRE[k][0], pitch: PRE[k][1], dist: sel >= 0 ? Math.max(0.35, parts[sel].radius * 4.2) : fitDist(), t: sel >= 0 ? centerOf(parts[sel]) : allB.c.slice() }) }, l)));
+    views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeTarget = 0; explodeSlider.value = '0'; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
 
     const effVisible = (p) => p.visible;
     const resize = () => { const w = Math.max(1, Math.floor(cv.clientWidth * dprScale)), hh = Math.max(1, Math.floor(cv.clientHeight * dprScale)); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; dirty = true; }
-      if (labCv.width !== cv.clientWidth || labCv.height !== cv.clientHeight) { labCv.width = cv.clientWidth; labCv.height = cv.clientHeight; } };
+      const lw = Math.max(1, Math.floor(cv.clientWidth * dprScale)), lh = Math.max(1, Math.floor(cv.clientHeight * dprScale));
+      if (labCv.width !== lw || labCv.height !== lh) { labCv.width = lw; labCv.height = lh; } };
     let lastVP = null;
     const frame = (idPass) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
       gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[1] + clipFrac * Math.max(0.001, allB.h)); gl.uniform1f(U(prg, 'clipDir'), clipDir); gl.uniform1f(U(prg, 'motOn'), motion.on); gl.uniform1f(U(prg, 'motAngle'), motion.angle); gl.uniform1f(U(prg, 'motTwist'), motion.twist); gl.uniform1f(U(prg, 'motBulge'), motion.bulge); gl.uniform1f(U(prg, 'motAct'), motion.act); gl.uniform3fv(U(prg, 'motPivot'), motion.pivot); gl.uniform3fv(U(prg, 'motAxis'), motion.axis); // v5.231 axial section + muscle motion
@@ -19947,7 +20164,7 @@ async function render(root) {
       refreshStates();
       const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) return false;
         const x = (m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / w, y = (m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w;
-        const mg = 1.15 + (p.radius * 2.2) / w; return x > -mg && x < mg && y > -mg && y < mg; };
+        const mg = 1.15 + ((p.radius + explode * (p.maxOff || 0)) * 2.2) / w; return x > -mg && x < mg && y > -mg && y < mg; }; // explode-aware margin
       const drawBatch = (b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.nb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.cb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
@@ -19966,24 +20183,41 @@ async function render(root) {
     const project = (pt) => { if (!lastVP) return null; const m = lastVP; const x = m[0] * pt[0] + m[4] * pt[1] + m[8] * pt[2] + m[12], y = m[1] * pt[0] + m[5] * pt[1] + m[9] * pt[2] + m[13], z = m[2] * pt[0] + m[6] * pt[1] + m[10] * pt[2] + m[14], w = m[3] * pt[0] + m[7] * pt[1] + m[11] * pt[2] + m[15];
       if (w <= 0) return null; return { x: (x / w * 0.5 + 0.5) * cv.clientWidth, y: (0.5 - y / w * 0.5) * cv.clientHeight, z: z / w, w }; };
     function drawLabels() {
-      const ctx = labCv.getContext('2d'); ctx.clearRect(0, 0, labCv.width, labCv.height);
+      const ctx = labCv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, labCv.width, labCv.height);
+      ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0); // crisp leader lines on retina
       if (quiz) { labPool.forEach((d) => { d.hidden = true; }); return; }
       if (!labelsOn) { // owner rule: names only after tap -> show just the tapped part's name tag
         labPool.forEach((d) => { d.hidden = true; });
         if (sel >= 0 && effVisible(parts[sel])) { const s = project(centerOf(parts[sel])); if (s) { const W = cv.clientWidth, H = cv.clientHeight; const lx = Math.max(46, Math.min(W - 46, s.x + (s.x < W / 2 ? -34 : 34))); const ly = Math.max(16, Math.min(H - 16, s.y - 22));
           const d = labPool[0]; d.hidden = false; d.dataset.i = sel; d.textContent = dispName(parts[sel]); d.classList.add('sel'); d.style.left = lx + 'px'; d.style.top = ly + 'px';
-          ctx.strokeStyle = 'rgba(120,120,120,0.85)'; ctx.fillStyle = 'rgba(120,120,120,0.9)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s.x, s.y); ctx.stroke(); ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill(); } }
+          ctx.strokeStyle = 'rgba(105,72,204,0.8)'; ctx.fillStyle = 'rgba(105,72,204,0.95)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s.x, s.y); ctx.stroke(); ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill(); } }
         return; }
       const W = cv.clientWidth, H = cv.clientHeight; const cand = [];
-      for (const p of parts) { if (!effVisible(p) || p.landmark) continue; if (clipOn && (p.center[1] - (allB.a[1] + clipFrac * allB.h)) * clipDir > 0) continue; const s = project(centerOf(p)); if (!s || s.z < -1 || s.z > 1 || s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) continue;
+      const eye = eyeOf(); const vd = [eye[0] - cam.t[0], eye[1] - cam.t[1], eye[2] - cam.t[2]];
+      const vl = Math.hypot(vd[0], vd[1], vd[2]) || 1; vd[0] /= vl; vd[1] /= vl; vd[2] /= vl;
+      for (const p of parts) { if (!effVisible(p) || p.landmark) continue; if (clipOn && (p.center[1] - (allB.a[1] + clipFrac * allB.h)) * clipDir > 0) continue; const cc = centerOf(p);
+        // Back-hemisphere cull: no labels shining through the body (selected exempt).
+        if (p.i !== sel && (cc[0] - cam.t[0]) * vd[0] + (cc[1] - cam.t[1]) * vd[1] + (cc[2] - cam.t[2]) * vd[2] < -p.radius * 0.6) continue;
+        const s = project(cc); if (!s || s.z < -1 || s.z > 1 || s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) continue;
         const sr = p.radius / Math.max(0.05, s.w) * H * 0.6; const minSr = cam.dist > 3 ? 14 : cam.dist > 1.6 ? 8 : 4; if (sr < minSr && p.i !== sel) continue; cand.push({ p, s, sr }); } // v5.231 zoom-tier smart labels
       cand.sort((a, b) => (b.p.i === sel) - (a.p.i === sel) || b.sr - a.sr);
       const placed = []; const chosen = [];
       const rtl = getComputedStyle(stage).direction === 'rtl';
-      const zoomCap = cam.dist > 3 ? Math.min(6, labelCap) : cam.dist > 1.6 ? Math.min(12, labelCap) : labelCap; for (const c of cand) { if (chosen.length >= zoomCap) break; if (c.p.i !== sel && c.s.y < 215 && (rtl ? c.s.x > W - 105 : c.s.x < 105)) continue; if (placed.some((q) => Math.hypot(q.x - c.s.x, q.y - c.s.y) < 60)) continue; placed.push(c.s); chosen.push(c); }
-      if (sel >= 0 && !chosen.some((c) => c.p.i === sel)) { const s = project(centerOf(parts[sel])); if (s) chosen.unshift({ p: parts[sel], s, sr: 10 }); }
-      ctx.strokeStyle = 'rgba(120,120,120,0.85)'; ctx.fillStyle = 'rgba(120,120,120,0.9)'; ctx.lineWidth = 1;
-      chosen.forEach((c, i) => { const d = labPool[i]; if (!d) return; const lx = Math.max(46, Math.min(W - 46, c.s.x + (c.s.x < W / 2 ? -34 : 34))); const ly = Math.max(16, Math.min(H - 16, c.s.y - 22));
+      const zoomCap = cam.dist > 3 ? Math.min(6, labelCap) : cam.dist > 1.6 ? Math.min(12, labelCap) : labelCap;
+      // Rect collision by estimated label width (Arabic names are long):
+      // a fixed 60px circle let long labels overlap each other.
+      for (const c of cand) { if (chosen.length >= zoomCap) break;
+        if (c.p.i !== sel && c.s.y < 215 && (rtl ? c.s.x > W - 105 : c.s.x < 105)) continue;
+        const lw = Math.min(150, 22 + dispName(c.p).length * 7);
+        c.lx = Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, c.s.x + (c.s.x < W / 2 ? -38 : 38)));
+        c.ly = Math.max(16, Math.min(H - 16, c.s.y - 24)); c.lw = lw;
+        if (c.p.i !== sel && placed.some((q) => Math.abs(q.lx - c.lx) < (q.lw + lw) / 2 + 4 && Math.abs(q.ly - c.ly) < 34)) continue;
+        placed.push(c); chosen.push(c); }
+      if (sel >= 0 && !chosen.some((c) => c.p.i === sel)) { const s = project(centerOf(parts[sel]));
+        if (s) { const lw = Math.min(150, 22 + dispName(parts[sel]).length * 7);
+          chosen.unshift({ p: parts[sel], s, sr: 10, lw, lx: Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, s.x + (s.x < W / 2 ? -38 : 38))), ly: Math.max(16, Math.min(H - 16, s.y - 24)) }); } }
+      ctx.strokeStyle = 'rgba(105,72,204,0.8)'; ctx.fillStyle = 'rgba(105,72,204,0.95)'; ctx.lineWidth = 1;
+      chosen.forEach((c, i) => { const d = labPool[i]; if (!d) return; const lx = c.lx, ly = c.ly;
         d.hidden = false; d.dataset.i = c.p.i; d.textContent = dispName(c.p); d.classList.toggle('sel', c.p.i === sel); d.style.left = lx + 'px'; d.style.top = ly + 'px';
         ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(c.s.x, c.s.y); ctx.stroke(); ctx.beginPath(); ctx.arc(c.s.x, c.s.y, 2.2, 0, 7); ctx.fill(); });
       for (let i = chosen.length; i < labPool.length; i++) labPool[i].hidden = true;
@@ -20004,29 +20238,127 @@ async function render(root) {
     activeDispose = dispose;
     const loop = () => { if (!cv.isConnected) { dispose(); return; }
       if (!running) { raf = requestAnimationFrame(loop); return; }
-      const now = performance.now(); const dt = now - lastT; lastT = now;
-      if (!anim && (Math.abs(velYaw) > 0.00004 || Math.abs(velPitch) > 0.00004)) { cam.yaw += velYaw * dt; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + velPitch * dt)); const fr = Math.pow(0.0018, dt / 1000); velYaw *= fr; velPitch *= fr; dirty = true; }
+      const now = performance.now(); const dt = Math.min(50, Math.max(0, now - lastT)); lastT = now;
+      if (!anim && (Math.abs(velYaw) > 0.00004 || Math.abs(velPitch) > 0.00004)) { // analytic decay: frame-rate independent glide
+        const tau = 190, fr = Math.exp(-dt / tau), step = tau * (1 - fr);
+        cam.yaw += velYaw * step; const np = Math.max(-1.5, Math.min(1.5, cam.pitch + velPitch * step));
+        if (np !== cam.pitch + velPitch * step) velPitch = 0; cam.pitch = np;
+        velYaw *= fr; velPitch *= fr; dirty = true; }
+      if (Math.abs(explodeTarget - explode) > 0.0005) { explode += (explodeTarget - explode) * (1 - Math.exp(-dt / 90)); dirty = true; }
+      else if (explode !== explodeTarget) { explode = explodeTarget; dirty = true; }
       if (zoomTarget && Math.abs(zoomTarget - cam.dist) > 0.001) { cam.dist += (zoomTarget - cam.dist) * Math.min(1, dt / 90); dirty = true; } else zoomTarget = 0;
       if (anim) { const k = Math.min(1, (now - anim.t0) / anim.ms); const e2 = 1 - Math.pow(1 - k, 5); const f = anim.from, t = anim.to; cam.yaw = f.yaw + (t.yaw - f.yaw) * e2; cam.pitch = f.pitch + (t.pitch - f.pitch) * e2; cam.dist = f.dist + (t.dist - f.dist) * e2; cam.t = f.t.map((v, i) => v + (t.t[i] - v) * e2); if (k >= 1) anim = null; dirty = true; }
-      if (dirty) { dirty = false; const t0 = performance.now(); frame(false); drawLabels(); try { const dirs = ['A','R','P','L']; compass.textContent = dirs[Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4] + ' · ' + (cam.pitch > 0.7 ? 'S' : cam.pitch < -0.7 ? 'I' : '·'); } catch(e){} const ft = performance.now() - t0; frameEma = frameEma * 0.85 + ft * 0.15;
+      if (dirty) { dirty = false; const t0 = performance.now(); frame(false); drawLabels();
+        try { const dirs = ['A','R','P','L']; compass.textContent = dirs[Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4] + ' · ' + (cam.pitch > 0.7 ? 'S' : cam.pitch < -0.7 ? 'I' : '·');
+          cube.style.transform = 'rotateX(' + cam.pitch.toFixed(4) + 'rad) rotateY(' + (-(cam.yaw + flip * Math.PI)).toFixed(4) + 'rad)';
+          const face = cam.pitch > 1.05 ? 'top' : cam.pitch < -1.05 ? 'bottom' : ['front','right','back','left'][Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4];
+          if (cube.dataset.face !== face) { cube.dataset.face = face; cube.querySelectorAll('.an-cube-face').forEach((f) => f.classList.toggle('on', f.dataset.face === face)); } } catch(e){}
+        const ft = performance.now() - t0; frameEma = frameEma * 0.85 + ft * 0.15;
         if (!firstFrameDone) { firstFrameDone = true; timing.firstFrameMs = performance.now() - (timing.t0 || performance.now()); }
-        if (frameEma > 26 && dprScale > 1) { if (++slowFrames > 20) { dprScale = Math.max(1, dprScale - 0.25); slowFrames = 0; dirty = true; } } else if (frameEma < 11 && dprScale < dprMax) { dprScale = Math.min(dprMax, dprScale + 0.25); dirty = true; } else slowFrames = 0; }
+        if (dprCooldown > 0) dprCooldown--;
+        else if (frameEma > 26 && dprScale > 1) { if (++slowFrames > 20) { dprScale = Math.max(1, dprScale - 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
+        else if (frameEma < 10 && dprScale < dprMax) { if (++slowFrames > 45) { dprScale = Math.min(dprMax, dprScale + 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
+        else slowFrames = 0; }
       raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
     const ro = new ResizeObserver(() => { dirty = true; }); ro.observe(cv);
     const io = new IntersectionObserver((es) => { running = es.some((e) => e.isIntersecting) && !document.hidden; if (running) { lastT = performance.now(); dirty = true; } }, { threshold: 0.02 }); io.observe(cv);
     document.addEventListener('visibilitychange', onVis);
 
-    // ----- interaction -----
-    const ptrs = new Map(); let down = null;
-    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() }); down = { x: e.clientX, y: e.clientY, t: performance.now(), n: ptrs.size, moved: false }; anim = null; velYaw = velPitch = 0; zoomTarget = 0; });
-    cv.addEventListener('pointermove', (e) => { const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) down.moved = true;
-      if (ptrs.size === 1) { const dYaw = -dx * 0.008 * (flip ? -1 : 1), dPitch = dy * 0.008; cam.yaw += dYaw; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + dPitch)); const pdt = Math.max(1, performance.now() - (p.t || performance.now())); velYaw = velYaw * 0.55 + (dYaw / pdt) * 0.45; velPitch = velPitch * 0.55 + (dPitch / pdt) * 0.45; p.t = performance.now(); } else if (ptrs.size === 2) { const o = [...ptrs.entries()].find(([id]) => id !== e.pointerId)[1]; const d0 = Math.hypot(p.x - o.x, p.y - o.y), d1 = Math.hypot(e.clientX - o.x, e.clientY - o.y); if (d0 > 0) cam.dist = Math.max(0.15, Math.min(8, cam.dist * d0 / d1)); const k = cam.dist * 0.0012; cam.t[1] += dy * k * 0.5; cam.t[0] -= dx * k * 0.5 * Math.cos(cam.yaw + flip * Math.PI); cam.t[2] += dx * k * 0.5 * Math.sin(cam.yaw + flip * Math.PI); }
-      p.x = e.clientX; p.y = e.clientY; if (ptrs.size !== 1) p.t = performance.now(); dirty = true; });
-    const up = (e) => { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) velYaw = velPitch = 0; const had = ptrs.delete(e.pointerId); if (had && down && !down.moved && down.n === 1 && performance.now() - down.t < 450) tap(e.clientX, e.clientY); if (!ptrs.size) down = null; };
-    cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); });
-    cv.addEventListener('wheel', (e) => { e.preventDefault(); const base = zoomTarget || cam.dist; zoomTarget = Math.max(0.15, Math.min(8, base * Math.exp(e.deltaY * 0.0012))); dirty = true; }, { passive: false }); // v5.231 smooth inertial zoom
-    function tap(cx, cy) { const r = cv.getBoundingClientRect(); const x = Math.floor((cx - r.left) * cv.width / r.width), y = Math.floor((r.bottom - cy) * cv.height / r.height); frame(true); const px = new Uint8Array(4); gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); dirty = true; const k = px[0] + (px[1] << 8) + (px[2] << 16) - 1;
-      if (k >= 0 && k < parts.length && px[3] === 255) { if (quiz && !quiz.done) return; choose(k, true); } else if (!quiz) { sel = -1; card.hidden = true; drawList(); } }
+    // ----- interaction: rotate / pinch / pan / hover / tap-pick -----
+    const ptrs = new Map(); let down = null; let pinchPrev = null; let panMode = false; let lastMoveT = 0;
+    const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    const panBy = (dx, dy) => { const k = cam.dist * 0.0016, y = cam.yaw + flip * Math.PI;
+      cam.t[1] += dy * k; cam.t[0] -= dx * k * Math.cos(y); cam.t[2] += dx * k * Math.sin(y); };
+    cv.addEventListener('pointerdown', (e) => { try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, t: performance.now() });
+      panMode = e.button === 1 || e.button === 2 || e.shiftKey;
+      down = { x: e.clientX, y: e.clientY, t: performance.now(), n: ptrs.size, moved: false, pan: panMode };
+      pinchPrev = null; anim = null; velYaw = velPitch = 0; zoomTarget = 0; lastMoveT = performance.now();
+      if (hover >= 0) { hover = -1; dirty = true; }
+      cv.classList.add('an-dragging'); });
+    const moveOne = (e) => { const p = ptrs.get(e.pointerId); if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) down.moved = true;
+      p.x = e.clientX; p.y = e.clientY;
+      if (ptrs.size === 2) { // pinch: zoom by finger distance, pan by midpoint (no drift/jitter)
+        const [a, b] = [...ptrs.values()];
+        const d = Math.hypot(a.x - b.x, a.y - b.y), mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        if (pinchPrev && pinchPrev.d > 0 && d > 0) {
+          cam.dist = Math.max(0.15, Math.min(8, cam.dist * pinchPrev.d / d));
+          panBy(mid.x - pinchPrev.mid.x, mid.y - pinchPrev.mid.y); }
+        pinchPrev = { d, mid }; velYaw = velPitch = 0; dirty = true; return; }
+      if (ptrs.size !== 1) return;
+      if (panMode) { panBy(dx, dy); dirty = true; return; }
+      const sensX = 2.4 / Math.max(280, cv.clientWidth), sensY = 2.4 / Math.max(280, cv.clientHeight);
+      const dYaw = -dx * sensX * (flip ? -1 : 1), dPitch = dy * sensY;
+      cam.yaw += dYaw; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + dPitch));
+      const nowMs = performance.now(), pdt = Math.min(50, Math.max(4, nowMs - (p.t || nowMs)));
+      const cap = (v) => Math.max(-0.006, Math.min(0.006, v));
+      velYaw = cap(velYaw * 0.55 + (dYaw / pdt) * 0.45);
+      velPitch = cap(velPitch * 0.55 + (dPitch / pdt) * 0.45);
+      p.t = nowMs; lastMoveT = nowMs; dirty = true; };
+    let hoverTimer = 0;
+    cv.addEventListener('pointermove', (e) => {
+      if (!ptrs.has(e.pointerId)) { // desktop hover highlight, throttled
+        if (e.pointerType === 'mouse' && !e.buttons && !quiz) {
+          clearTimeout(hoverTimer);
+          hoverTimer = setTimeout(() => { const k = pickAt(e.clientX, e.clientY, 6);
+            if (k !== hover) { hover = k; cv.style.cursor = k >= 0 ? 'pointer' : ''; dirty = true; } }, 55); }
+        return; }
+      const evs = (e.getCoalescedEvents && e.getCoalescedEvents()) || [e];
+      for (const ev of evs) moveOne(ev); });
+    cv.addEventListener('pointerleave', () => { if (hover >= 0) { hover = -1; cv.style.cursor = ''; dirty = true; } });
+    const up = (e) => { const had = ptrs.delete(e.pointerId); pinchPrev = null;
+      if (!ptrs.size) cv.classList.remove('an-dragging');
+      // No fling if the finger rested before lifting; none under reduced motion.
+      if (reducedMotion() || performance.now() - lastMoveT > 90 || down?.pan) velYaw = velPitch = 0;
+      if (had && down && !down.moved && !down.pan && down.n === 1 && performance.now() - down.t < 500) tap(e.clientX, e.clientY);
+      if (!ptrs.size) { down = null; panMode = false; } };
+    cv.addEventListener('pointerup', up);
+    cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); pinchPrev = null; velYaw = velPitch = 0;
+      if (!ptrs.size) { down = null; panMode = false; cv.classList.remove('an-dragging'); } });
+    cv.addEventListener('contextmenu', (e) => e.preventDefault());
+    cv.addEventListener('wheel', (e) => { e.preventDefault(); const base = zoomTarget || cam.dist;
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); // lines/pages -> px
+      zoomTarget = Math.max(0.15, Math.min(8, base * Math.exp(delta * (e.ctrlKey ? 0.01 : 0.0012))));
+      dirty = true; }, { passive: false });
+    cv.addEventListener('dblclick', (e) => { e.preventDefault();
+      const fit = fitDist();
+      goto({ yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist > fit * 0.8 ? Math.max(0.3, fit * 0.55) : fit, t: cam.t.slice() }, 420); });
+    cv.addEventListener('keydown', (e) => { const step = 0.22; let handled = true;
+      if (e.key === 'ArrowLeft') goto({ yaw: cam.yaw + step, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, 260);
+      else if (e.key === 'ArrowRight') goto({ yaw: cam.yaw - step, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, 260);
+      else if (e.key === 'ArrowUp') goto({ yaw: cam.yaw, pitch: Math.min(1.5, cam.pitch + step), dist: cam.dist, t: cam.t.slice() }, 260);
+      else if (e.key === 'ArrowDown') goto({ yaw: cam.yaw, pitch: Math.max(-1.5, cam.pitch - step), dist: cam.dist, t: cam.t.slice() }, 260);
+      else if (e.key === '+' || e.key === '=') zoomTarget = Math.max(0.15, (zoomTarget || cam.dist) * 0.8);
+      else if (e.key === '-' || e.key === '_') zoomTarget = Math.min(8, (zoomTarget || cam.dist) * 1.25);
+      else if (e.key === '0') goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() });
+      else handled = false;
+      if (handled) { e.preventDefault(); dirty = true; } });
+    // Neighbourhood pick: nearest part pixel within a finger-sized radius,
+    // so thin vessels/nerves are tappable (exact 1px picking missed them).
+    function pickAt(cx, cy, radiusCss = 14) { const r = cv.getBoundingClientRect();
+      const sx = cv.width / Math.max(1, r.width), sy = cv.height / Math.max(1, r.height);
+      const cxd = Math.floor((cx - r.left) * sx), cyd = Math.floor((r.bottom - cy) * sy);
+      const rd = Math.max(1, Math.round(radiusCss * sx));
+      const x0 = Math.max(0, cxd - rd), y0 = Math.max(0, cyd - rd);
+      const w = Math.min(cv.width - x0, rd * 2 + 1), hgt = Math.min(cv.height - y0, rd * 2 + 1);
+      if (w <= 0 || hgt <= 0) return -1;
+      frame(true);
+      const px = new Uint8Array(w * hgt * 4);
+      gl.readPixels(x0, y0, w, hgt, gl.RGBA, gl.UNSIGNED_BYTE, px); dirty = true;
+      let best = -1, bestD = Infinity;
+      for (let yy = 0; yy < hgt; yy++) for (let xx = 0; xx < w; xx++) {
+        const o = (yy * w + xx) * 4; if (px[o + 3] !== 255) continue;
+        const k = px[o] + (px[o + 1] << 8) + (px[o + 2] << 16) - 1;
+        if (k < 0 || k >= parts.length) continue;
+        const ddx = (x0 + xx - cxd) / sx, ddy = (y0 + yy - cyd) / sy;
+        const d2 = ddx * ddx + ddy * ddy;
+        if (d2 < bestD) { bestD = d2; best = k; } }
+      return bestD <= radiusCss * radiusCss ? best : -1; }
+    function tap(cx, cy) { const k = pickAt(cx, cy, 14);
+      if (k >= 0) { if (quiz && !quiz.done) return; choose(k, true); }
+      else if (!quiz) { sel = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
 
     // ----- joint focus -----
     function focusJoint(id) { const j = JOINT_PRESETS.find((x) => x.id === id); if (!j) return;
@@ -20039,7 +20371,7 @@ async function render(root) {
 
     // ----- UI -----
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
-    function choose(i, focus) { sel = i; const p = parts[i]; dimOthers = true; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.45, p.radius * 5.2), t: p.center.slice() }); showStudioCard(); drawList(); dirty = true; } // v5.231 ghost others + camera fly-to by default
+    function choose(i, focus) { sel = i; const p = parts[i]; dimOthers = true; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.32, Math.min(3.2, p.radius * 5.2)), t: centerOf(p).slice() }); showStudioCard(); drawList(); dirty = true; } // v5.231 ghost others + camera fly-to by default
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
@@ -20130,14 +20462,55 @@ async function render(root) {
           h('button', { type: 'button', onclick: () => startTypeGame() }, L('التالي','Next')),
           h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء','End'))));
       setTimeout(() => inp.focus(), 50); dirty = true; }
-    function startGuidedLesson() { const pool = parts.filter((p) => effVisible(p) && !p.landmark).sort((a,b)=>b.radius-a.radius).slice(0,5); if (!pool.length) return; let step = 0;
-      const show = () => { const t = pool[step]; quiz = null; choose(t.i, true);
-        card.append(h('div', { class: 'small muted' }, L('🎓 درس موجّه ','🎓 Guided lesson ') + (step+1) + '/' + pool.length),
-          h('div', { class: 'an-act' },
-            h('button', { type: 'button', disabled: step===0, onclick: () => { step--; show(); } }, L('السابق','Prev')),
-            step < pool.length-1 ? h('button', { class: 'pri', type: 'button', onclick: () => { step++; show(); } }, L('التالي','Next'))
-              : h('button', { class: 'pri', type: 'button', onclick: () => startQuiz(pool[pool.length-1].i) }, L('اختبرني الآن','Quiz me now')))); };
-      show(); }
+    // v5.232 guided lesson: walks the weakest reference lesson section by
+    // section (objectives -> core -> relations -> neurovascular -> clinical
+    // -> trap), then retrieval card, then exam questions; progress persisted,
+    // 3D highlight + private sheet page linked at every step.
+    async function startGuidedLesson(lessonId) {
+      const data = await loadLower();
+      if (!data || !data.lessons.length) { // honest fallback: biggest visible parts tour
+        const pool = parts.filter((x) => effVisible(x) && !x.landmark).sort((a,b)=>b.radius-a.radius).slice(0,5);
+        if (!pool.length) return; let step = 0;
+        const show = () => { const t = pool[step]; quiz = null; choose(t.i, true);
+          card.append(h('div', { class: 'small muted' }, L('🎓 درس موجّه ','🎓 Guided lesson ') + (step+1) + '/' + pool.length),
+            h('div', { class: 'an-act' },
+              h('button', { type: 'button', disabled: step===0, onclick: () => { step--; show(); } }, L('السابق','Prev')),
+              step < pool.length-1 ? h('button', { class: 'pri', type: 'button', onclick: () => { step++; show(); } }, L('التالي','Next'))
+                : h('button', { class: 'pri', type: 'button', onclick: () => startQuiz(pool[pool.length-1].i) }, L('اختبرني الآن','Quiz me now')))); };
+        show(); return;
+      }
+      const lesson = (lessonId && lessonById(lessonId))
+        || [...data.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)).find((l)=>lessonMastery(l.id)<80)
+        || data.lessons[0];
+      const order = ['objectives','core','components','relations','function','neurovascular','clinical','trap'];
+      const steps = order.map((k)=>(lesson.sections||[]).find((x)=>x.key===k)).filter(Boolean)
+        .map((sec)=>({ title: lt(sec.titleAr, sec.titleEn), body: lt(sec.ar, sec.en) }));
+      steps.push({ title: lt('استرجاع نشط','Active recall'), body: lt((lesson.cards[0]||{}).frontAr||'', (lesson.cards[0]||{}).frontEn||''),
+        answer: lt((lesson.cards[0]||{}).backAr||'', (lesson.cards[0]||{}).backEn||'') });
+      steps.push({ title: lt('أسئلة الامتحان','Exam questions'), body: lt('الآن أجب أسئلة الدرس؛ إجاباتك تحدّث إتقانك وخطة امتحانك.','Now answer the lesson questions; your answers update mastery and your exam plan.') });
+      let saved = null; try { saved = JSON.parse(localStorage.getItem('apex.guided.v1')||'null'); } catch(e){}
+      let step = saved && saved.lessonId === lesson.id ? Math.min(saved.step||0, steps.length-1) : 0;
+      const persist = (done) => { try { localStorage.setItem('apex.guided.v1', JSON.stringify({ lessonId: lesson.id, step, done: !!done, ts: Date.now() }));
+        window.__apexAutosave && window.__apexAutosave('guided'); } catch(e){} };
+      const show = () => { quiz = null; card.hidden = false; card.textContent = ''; persist(step >= steps.length-1);
+        const st = steps[step];
+        card.append(h('b', null, lt('🎓 درس موجّه — ','🎓 Guided lesson — ') + lesson.id + ' ' + lt(lesson.titleAr, lesson.titleEn)),
+          h('div', { class: 'small muted' }, lt('المرجع ص ','Reference p.') + lesson.pages + ' · ' + (step+1) + '/' + steps.length + ' · ' + lt('إتقانك ','mastery ') + lessonMastery(lesson.id) + '%'),
+          h('div', { class: 'an-mastery' }, h('i', { style: { width: Math.round(100*(step+1)/steps.length)+'%' } })),
+          h('h4', { dir: 'auto' }, st.title), h('div', { class: 'small', dir: 'auto' }, st.body));
+        if (st.answer) card.append(h('button', { class: 'an-chip', type: 'button',
+          onclick: (e)=>{ e.currentTarget.replaceWith(h('div',{class:'small',dir:'auto'}, st.answer)); } }, lt('اكشف الإجابة','Reveal answer')));
+        card.append(h('div', { class: 'an-act' },
+          h('button', { type: 'button', onclick: ()=>highlightLesson3d(lesson) }, lt('🧊 أبرز في 3D','🧊 Highlight in 3D')),
+          privateSheetMeta() ? h('button', { type: 'button', onclick: ()=>openPrivateSheet(lesson.pageList[0]-(privateSheetMeta().pageOffset||0), lesson) },
+            lt('📄 الشيت ص ','📄 Sheet p.') + lesson.pages) : null,
+          h('button', { type: 'button', disabled: step===0, onclick: ()=>{ step--; show(); } }, lt('السابق','Prev')),
+          step < steps.length-1
+            ? h('button', { class: 'pri', type: 'button', onclick: ()=>{ step++; show(); } }, lt('التالي','Next'))
+            : h('button', { class: 'pri', type: 'button', onclick: ()=>{ stampLesson(lesson.id); persist(true); drawLesson(lesson); } }, lt('إلى أسئلة الدرس','To lesson questions'))));
+        dirty = true; };
+      show();
+    }
     async function startCaseGame() { const data = await loadLower(); if (!data || !data.lessons.length) { toast(L('مسار الطرف السفلي غير محمّل','Lower limb path not loaded'),'err'); return; }
       const lesson = data.lessons[Math.floor(Math.random() * data.lessons.length)];
       const clinical = lesson.sections.find((x) => x.key === 'clinical'); const trap = lesson.sections.find((x) => x.key === 'trap');
@@ -20152,13 +20525,12 @@ async function render(root) {
 
     // v5.231 Astra-failure treatment: female declared, muscle motion, podcast, lab, build-own, ready exams, languages
     const showAstraCard5228=(title,...kids)=>{quiz=null;card.hidden=false;card.textContent='';card.append(h('b',null,title),...kids);dirty=true;};
-    function startSexPanel(){const cur=localStorage.getItem('apex.anatomy.sex')||'male';const fem=parts.filter(p=>/uterus|ovar|vagina|breast|fallopian|uterine/i.test(p.en||''));
-      const set=v=>{localStorage.setItem('apex.anatomy.sex',v);window.__apexAutosave&&window.__apexAutosave('sex');startSexPanel();};
-      showAstraCard5228(L('♀ ذكر/أنثى — تغطية معلنة بصدق','♀ Male/Female — honest coverage'),
-      h('div',{class:'small'},L('الذكر: نموذج BodyParts3D الكامل (CC BY 4.0). الأنثى: لا يوجد جسم أنثى كامل مفتوح الترخيص بنفس الاكتمال في أي مصدر مفحوص — Astra نفسها تستعمل MakeHuman CC0 سطحيًا. عندنا: أعضاء أنثوية في البيانات ('+fem.length+' جزءًا في هذا القسم) + مسار تركيبي موثق من Human Reference Atlas / HuBMAP (CC BY 4.0، DOI 10.48539/HBM352.BTSQ.586) — معلن، لا متنكر.','Male: full BodyParts3D model (CC BY 4.0). Female: no openly-licensed complete female body of equal completeness exists in any checked source — Astra itself uses surface MakeHuman CC0. Ours: female organs in data ('+fem.length+' parts here) + documented composite path from Human Reference Atlas / HuBMAP (CC BY 4.0, DOI 10.48539/HBM352.BTSQ.586) — declared, not disguised.')),
-      h('div',{class:'small'},L('التغطية: هيكل/عضلات/أعضاء مشتركة ✓ · حوض وأعضاء تناسلية أنثوية: HRA ✓ · عضلات جذع أنثوية خاصة: غير موجودة مفتوحة ✗ (معلنة)','Coverage: shared skeleton/muscles/organs ✓ · female pelvis & reproductive organs: HRA ✓ · female-specific trunk muscles: no open data ✗ (declared)')),
-      h('div',{class:'an-act'},h('button',{type:'button',class:cur==='male'?'pri':'',onclick:()=>set('male')},L('ذكر','Male')),h('button',{type:'button',class:cur==='female'?'pri':'',onclick:()=>set('female')},L('أنثى (HRA معلن)','Female (HRA declared)')),
-      fem.length?h('button',{type:'button',onclick:()=>choose(fem[0].i,true)},L('اعرض عضوًا أنثويًا','Show female organ')):null,
+    function startSexPanel(){const cur=localStorage.getItem('apex.anatomy.sex')||'male';
+      const set=v=>{localStorage.setItem('apex.anatomy.sex',v);window.__apexAutosave&&window.__apexAutosave('sex');if(v==='female'){open('female-hra','female-hra');}else{open('skeleton',lastPk.skeleton);}};
+      showAstraCard5228(L('♀ ذكر/أنثى — أنثى حقيقية بترخيص','♀ Male/Female — real licensed female'),
+      h('div',{class:'small'},L('الأنثى الآن حقيقية: 62 جزءًا أنثويًا فعليًا من Human Reference Atlas / HuBMAP (CC BY 4.0، DOI 10.48539/HBM352.BTSQ.586) — الجهاز التناسلي وأربطته وأوعية الرحم والغدة الثديية وعظام الحوض الأنثوي. حزمة كسولة صغيرة (329KB خفيفة): تُنزَّل أول مرة فقط عند الفتح ثم تُحفظ تلقائيًا على جهازك وتعمل أوفلاين بلا أي خطوة إضافية.','The female is now real: 62 actual female structures from the Human Reference Atlas / HuBMAP (CC BY 4.0, DOI 10.48539/HBM352.BTSQ.586) — reproductive tract + ligaments, uterine vessels, mammary gland, female pelvis bones. Small lazy pack (329KB light): downloaded only on first open, then autosaved on your device and works offline with no extra step.')),
+      h('div',{class:'small'},L('حدّ الصدق: ليست جسم أنثى كاملًا — لا يوجد جسم أنثى كامل مفتوح الترخيص باكتمال BodyParts3D؛ عضلات جذع/ذراع أنثوية خاصة غائبة ومعلنة، ولا نتنكر بتشكيل جسم ذكر. الذكر: BodyParts3D الكامل (CC BY 4.0).','Honest limit: not a complete female body — no openly licensed complete female body of BodyParts3D completeness exists; female trunk/arm muscles are absent and declared, never disguised by reshaping a male body. Male: full BodyParts3D (CC BY 4.0).')),
+      h('div',{class:'an-act'},h('button',{type:'button',class:cur==='male'?'pri':'',onclick:()=>set('male')},L('ذكر','Male')),h('button',{type:'button',class:cur==='female'?'pri':'',onclick:()=>set('female')},L('♀ افتح الأنثى الحقيقية','♀ Open real female')),
       h('a',{href:'https://humanatlas.io/3d-reference-library',target:'_blank',rel:'noopener',class:'an-chip'},L('مصدر HRA والترخيص','HRA source & licence'))));}
     // v5.231 realistic muscle motion: joint-axis skinning of the distal segment on the
     // real BodyParts3D geometry + Hill activation/force-length/force-velocity + volume bulge.
@@ -20320,18 +20692,98 @@ async function render(root) {
         h('button',{type:'button',onclick:()=>startPodcast()},L('درس آخر','Another lesson'))),
       h('div',{class:'small muted'},L('حوار مذيع/طالب مولّد من درسك وصفحة مرجعك، يعمل أوفلاين بصوت الجهاز بلا حصة.','Host/student dialogue generated from your lesson and reference page, offline on device voices, zero quota.')));
       paint();}
+
+    // v5.232 distinctive real lab apps (ar/en only): data-driven, reference-linked.
+    const LAB_EXTRA = {
+      dermatome:{ar:'🗺 القطاعات الجلدية',en:'🗺 Dermatomes',ch:16,rows:[['L1','المنطقة الإربية','Inguinal region'],['L2','منتصف أمام الفخذ','Mid anterior thigh'],['L3','الركبة','Knee'],['L4','إنسي الساق والقدم','Medial leg & foot'],['L5','ظهر القدم والإصبع الكبير','Dorsum of foot & great toe'],['S1','وحشي القدم وباطنها','Lateral foot & sole'],['S2','خلف الفخذ','Posterior thigh']],
+        quiz:{qAr:'فقدان إحساس ظهر القدم والإصبع الكبير؟',qEn:'Sensory loss over dorsum of foot & great toe?',opts:['L4','L5','S1'],a:1}},
+      reflex:{ar:'🔨 المنعكسات الوترية',en:'🔨 Tendon reflexes',ch:16,rows:[['منعكس الركبة','Knee jerk','L3–L4'],['منعكس الكاحل','Ankle jerk','S1–S2'],['المنعكس الأخمصي','Plantar reflex','S1'],['منعكس العضلة ذات الرأسين الفخذية','Biceps femoris','S1–S2']],
+        quiz:{qAr:'غياب منعكس الكاحل يشير غالبًا إلى؟',qEn:'Absent ankle jerk most often points to?',opts:['L3','L5','S1'],a:2}},
+      compartment:{ar:'🦵 حجرات الساق والمتلازمة',en:'🦵 Leg compartments & syndrome',ch:10,rows:[['الأمامية','Anterior','العصب الشظوي العميق + الشريان الظنبوبي الأمامي / Deep fibular n. + anterior tibial a.'],['الوحشية','Lateral','العصب الشظوي السطحي / Superficial fibular n.'],['الخلفية السطحية','Superficial posterior','العصب الظنبوبي / Tibial n.'],['الخلفية العميقة','Deep posterior','العصب الظنبوبي + الشريان الظنبوبي الخلفي / Tibial n. + posterior tibial a.'],['علامات الخطر','Danger signs','ألم شديد عند الشد السلبي + حجرة مشدودة + ألم خارج النسبة — طارئ جراحي / Pain on passive stretch + tense compartment — surgical emergency']],
+        quiz:{qAr:'أهم علامة مبكرة لمتلازمة الحجرة؟',qEn:'Earliest key sign of compartment syndrome?',opts:['نبض غائب / Absent pulse','ألم عند الشد السلبي / Pain on passive stretch','شحوب / Pallor'],a:1}},
+      gait:{ar:'🚶 مختبر المشي',en:'🚶 Gait lab',ch:20,rows:[['طور الوقوف','Stance phase','≈60% من الدورة / ≈60% of cycle'],['طور التأرجح','Swing phase','≈40% من الدورة / ≈40% of cycle'],['ضربة الكعب','Heel strike','بداية الوقوف / Start of stance'],['دفع الأصابع','Toe-off','نهاية الوقوف / End of stance'],['مشية ترندلنبرغ','Trendelenburg gait','ضعف المبعدات (العصب الألوي العلوي) / Weak abductors (superior gluteal n.)'],['مشية سقوط القدم','Foot-drop gait','ضعف العصب الشظوي المشترك / Common fibular n. weakness']],
+        quiz:{qAr:'طور الوقوف يمثل تقريبًا؟',qEn:'Stance phase is about?',opts:['40%','60%','80%'],a:1}},
+      nerveLesion:{ar:'⚡ محدد آفة العصب',en:'⚡ Nerve lesion localizer',ch:16,rows:[['سقوط القدم','Foot drop','العصب الشظوي المشترك عند عنق الشظية / Common fibular n. at fibular neck'],['لا يستطيع بسط الركبة','Cannot extend knee','العصب الفخذي L2–L4 / Femoral n. L2–L4'],['لا يستطيع تقريب الفخذ','Cannot adduct thigh','العصب السدادي L2–L4 / Obturator n. L2–L4'],['لا يستطيع الثني الأخمصي','Cannot plantarflex','العصب الظنبوبي / Tibial n.'],['ترندلنبرغ موجب','Positive Trendelenburg','العصب الألوي العلوي L4–S1 / Superior gluteal n. L4–S1']],
+        quiz:{qAr:'سقوط قدم بعد كسر عنق الشظية؟',qEn:'Foot drop after fibular neck fracture?',opts:['الظنبوبي / Tibial','الشظوي المشترك / Common fibular','الفخذي / Femoral'],a:1}},
+      lymph:{ar:'💧 مسار التصريف اللمفي',en:'💧 Lymph drainage route',ch:15,rows:[['معظم الطرف السفلي','Most of lower limb','العقد الإربية السطحية ← الحرقفية الخارجية / Superficial inguinal → external iliac nodes'],['وحشي القدم والأنسجة العميقة','Lateral foot & deep tissues','العقد المأبضية أولًا / Popliteal nodes first'],['الجلد أسفل السرة','Skin below umbilicus','العقد الإربية السطحية / Superficial inguinal nodes']],
+        quiz:{qAr:'لمف وحشي القدم يذهب أولًا إلى؟',qEn:'Lymph from lateral foot first drains to?',opts:['الإربية / Inguinal','المأبضية / Popliteal','الحرقفية / Iliac'],a:1}},
+      surface:{ar:'📍 معالم سطحية ونبض',en:'📍 Surface landmarks & pulses',ch:13,rows:[['النبض الفخذي','Femoral pulse','منتصف الرباط الإربي (منتصف المسافة الشوكة الحرقفية–الارتفاق) / Mid-inguinal point'],['نبض ظهر القدم','Dorsalis pedis','وحشي وتر باسطة الإصبع الكبير الطويلة / Lateral to extensor hallucis longus'],['النبض الظنبوبي الخلفي','Posterior tibial pulse','خلف الكعب الإنسي / Behind medial malleolus'],['العصب الشظوي المشترك','Common fibular nerve','يلتف حول عنق الشظية / Winds round fibular neck']],
+        quiz:{qAr:'أين يُجس النبض الظنبوبي الخلفي؟',qEn:'Where is posterior tibial pulse felt?',opts:['أمام الكعب الوحشي / Front of lateral malleolus','خلف الكعب الإنسي / Behind medial malleolus','ظهر القدم / Dorsum of foot'],a:1}},
+      rom:{ar:'📐 مدى حركة المفاصل',en:'📐 Joint range of motion',ch:17,rows:[['ثني الورك','Hip flexion','≈120°'],['بسط الورك','Hip extension','≈30°'],['إبعاد الورك','Hip abduction','≈45°'],['ثني الركبة','Knee flexion','≈135°'],['الثني الظهري للكاحل','Ankle dorsiflexion','≈20°'],['الثني الأخمصي','Ankle plantarflexion','≈50°']],
+        quiz:{qAr:'الثني الظهري الطبيعي للكاحل تقريبًا؟',qEn:'Normal ankle dorsiflexion is about?',opts:['20°','50°','90°'],a:0}},
+      venous:{ar:'🩸 مضخة الوريد العضلية',en:'🩸 Venous muscle pump',ch:14,rows:[['انقباض عضلة الساق','Calf contraction','يضغط الأوردة العميقة ويدفع الدم لأعلى / Compresses deep veins, pushes blood up'],['الصمامات','Valves','تمنع الرجوع / Prevent backflow'],['الوقوف الطويل','Prolonged standing','يرفع الضغط الوريدي — حرّك الكاحل / Raises venous pressure — move the ankle']],
+        quiz:{qAr:'ما الذي يمنع رجوع الدم الوريدي؟',qEn:'What prevents venous backflow?',opts:['الصمامات / Valves','اللفافة / Fascia','الجلد / Skin'],a:0}},
+      arches:{ar:'🦶 أقواس القدم',en:'🦶 Foot arches',ch:18,rows:[['القوس الطولي الإنسي','Medial longitudinal arch','الأعلى — العظم الزورقي حجر العقد / Highest — navicular is keystone'],['القوس الطولي الوحشي','Lateral longitudinal arch','أخفض وأصلب / Lower & stiffer'],['القوس المستعرض','Transverse arch','عبر العظام الإسفينية والمشطية / Across cuneiforms & metatarsals'],['دعم القوس','Arch support','اللفافة الأخمصية + الظنبوبية الخلفية / Plantar fascia + tibialis posterior']],
+        quiz:{qAr:'حجر عقد القوس الإنسي؟',qEn:'Keystone of medial arch?',opts:['العقبي / Calcaneus','الزورقي / Navicular','المكعب / Cuboid'],a:1}},
+    };
+    async function startLabExtra(kind){const app=LAB_EXTRA[kind];if(!app)return;
+      const out=h('div',{class:'small'});
+      const quizBox=h('div',null,h('b',{class:'small'},L(app.quiz.qAr,app.quiz.qEn)),
+        h('div',{class:'an-act'},...app.quiz.opts.map((o,i)=>h('button',{type:'button',onclick:e=>{const ok=i===app.quiz.a;e.currentTarget.classList.add(ok?'pri':'');out.textContent=ok?L('✅ صحيح','✅ Correct'):L('❌ حاول تاني','❌ Try again');}},o))),out);
+      showAstraCard5228(lt(app.ar,app.en),
+        h('div',{style:{maxHeight:'38vh',overflow:'auto'}},...app.rows.map(r=>h('div',{class:'small',dir:'auto',style:{padding:'4px 0',borderTop:'1px solid var(--border,#ddd)'}},lt(r[0],r[1])+' — '+r[2]))),
+        quizBox,
+        h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:async()=>{const d=await loadLower();const l=d&&d.lessons.find(x=>x.chapter===app.ch);if(l)drawLesson(l);}},L('📖 درس المرجع (فصل '+app.ch+')','📖 Reference lesson (ch. '+app.ch+')')),
+        h('button',{type:'button',onclick:()=>startLabApps()},L('🧪 كل المختبر','🧪 All lab'))),
+        h('div',{class:'small muted'},L('قيم مرجعية تعليمية تقريبية، مربوطة بدرس مرجعك — ليست تشخيصًا.','Approximate educational reference values, linked to your reference lesson — not diagnosis.')));}
     async function startLabApps(){const sysApps=Object.keys(CATS).filter(k=>k!=='other').map(k=>[CATS[k][0],CATS[k][1],()=>open(k)]);
       const data=await loadLower();const chapApps=[];const lessonApps=[];
       if(data){const seen=new Set();data.lessons.forEach(l=>{if(!seen.has(l.chapter)){seen.add(l.chapter);chapApps.push(['📖 فصل '+l.chapter+': '+l.titleAr,'📖 Chapter '+l.chapter+': '+l.titleEn,()=>drawLesson(l)]);}
         lessonApps.push(['🦵 '+l.id+' '+l.titleAr,'🦵 '+l.id+' '+l.titleEn,()=>drawLesson(l)]);});}
-      const motionApps=MOTION_MOVES.map(m=>['💪 '+m.ar,'💪 '+m.en,()=>startMuscleMotion(m.id)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['💪 عضلات أثناء العمل','Muscles in motion',()=>startMuscleMotion()],['🎧 بودكاست','Podcast',()=>startPodcast()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],['♀ ذكر/أنثى','Male/Female',()=>startSexPanel()],...sysApps,...chapApps,...motionApps,...lessonApps];
+      const motionApps=MOTION_MOVES.map(m=>['💪 '+m.ar,'💪 '+m.en,()=>startMuscleMotion(m.id)]);const extraApps=Object.keys(LAB_EXTRA).map(k=>[LAB_EXTRA[k].ar,LAB_EXTRA[k].en,()=>startLabExtra(k)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['💪 عضلات أثناء العمل','Muscles in motion',()=>startMuscleMotion()],['🎧 بودكاست','Podcast',()=>startPodcast()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],['♀ الأنثى الحقيقية (HRA)','Real female (HRA)',()=>open('female-hra','female-hra')],...extraApps,...sysApps,...chapApps,...motionApps,...lessonApps];
       showAstraCard5228(L('🧪 مختبر طبي — '+apps.length+' تطبيقًا مصغرًا','🧪 Medical lab — '+apps.length+' mini apps'),h('div',{class:'an-act'},...apps.map(a=>h('button',{class:'an-chip',type:'button',onclick:a[2]},lt(a[0],a[1])))),
-      h('div',{class:'small muted'},L(apps.length+' مدخلًا طبيًا حقيقيًا (أنظمة+فصول+حركات+142 درسًا) مقابل 158 تطبيقًا عامًا عند Astra — كل مدخل يفتح محتوى فعليًا مربوطًا بمرجعك.','Real medical entries (systems+chapters+motions+142 lessons) vs Astra 158 general apps — every entry opens actual reference-linked content.')));}
-    function startBuildOwn(){const key='apex.anatomy.custom.v1';const list=()=>{try{return JSON.parse(localStorage.getItem(key)||'[]');}catch(e){return[];}};
-      const title=h('input',{type:'text',placeholder:L('اسم تطبيقك/درسك','Your app/lesson name')});const note=h('input',{type:'text',placeholder:L('هدف التعلم','Learning goal')});const out=h('div',{class:'small'});
-      const render=()=>{out.textContent=list().map((x,i)=>(i+1)+'. '+x.title+' — '+x.note).join('\n')||L('لا تطبيقات محفوظة بعد','No saved apps yet');};
-      showAstraCard5228(L('🛠 اصنع تطبيقك التعليمي','🛠 Build your learning app'),title,note,out,
-      h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:()=>{if(!title.value.trim())return;const v=list();v.push({title:title.value.trim(),note:note.value.trim(),ts:Date.now()});localStorage.setItem(key,JSON.stringify(v));window.__apexAutosave&&window.__apexAutosave('custom-app');render();}},L('احفظ على جهازي','Save on my device'))));render();}
+      h('div',{class:'small muted'},L(apps.length+' مدخلًا طبيًا حقيقيًا (أنظمة+فصول+حركات+تطبيقات مميزة+142 درسًا) مقابل 158 تطبيقًا عامًا عند Astra — كل مدخل يفتح محتوى فعليًا مربوطًا بمرجعك.','Real medical entries (systems+chapters+motions+142 lessons) vs Astra 158 general apps — every entry opens actual reference-linked content.')));}
+    // v5.232 Build-your-own: compose a mini-app from reference lessons
+    // (type + lesson + size), run it for real, export/import as JSON.
+    // Everything stays on-device; imported JSON is validated, never executed.
+    async function startBuildOwn(){const key='apex.anatomy.custom.v1';
+      const list=()=>{try{const v=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}};
+      const saveList=v=>{localStorage.setItem(key,JSON.stringify(v.slice(-30)));window.__apexAutosave&&window.__apexAutosave('custom-app');};
+      const data=await loadLower();
+      const title=h('input',{type:'text',placeholder:L('اسم تطبيقك/درسك','Your app/lesson name'),'aria-label':L('اسم التطبيق','App name')});
+      const goal=h('input',{type:'text',placeholder:L('هدف التعلم','Learning goal'),'aria-label':L('هدف التعلم','Learning goal')});
+      const typeSel=h('select',{'aria-label':L('نوع التطبيق','App type')},
+        [['guided','🎓 درس موجّه','🎓 Guided lesson'],['oral','🎙 شفوي','🎙 Oral'],['socratic','🧭 سقراطي','🧭 Socratic'],
+         ['case','🩺 حالة مريض','🩺 Patient case'],['lesson','📖 درس وأسئلة','📖 Lesson & questions']]
+        .map(([v,ar,en])=>h('option',{value:v},L(ar,en))));
+      const lessonSel=h('select',{'aria-label':L('درس المرجع','Reference lesson')});
+      const weakest=data&&data.lessons.length?[...data.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)).slice(0,30):[];
+      weakest.forEach(l=>lessonSel.append(h('option',{value:l.id},l.id+' '+lt(l.titleAr,l.titleEn)+' · p.'+l.pages+' · '+lessonMastery(l.id)+'%')));
+      if(!weakest.length)lessonSel.append(h('option',{value:''},L('لا دروس محملة','No lessons loaded')));
+      const out=h('div',{class:'small'});
+      const run=x=>{const l=lessonById(x.lessonId);
+        if(x.type==='guided')return startGuidedLesson(x.lessonId);
+        if(x.type==='oral'||x.type==='socratic')return drawOral(x.type);
+        if(x.type==='case')return startCaseGame();
+        if(l)return drawLesson(l);toast(L('الدرس غير موجود','Lesson not found'),'err');};
+      const render=()=>{out.textContent='';const v=list();
+        if(!v.length){out.append(h('div',null,L('لا تطبيقات محفوظة بعد','No saved apps yet')));return;}
+        v.forEach((x,i)=>{const l=lessonById(x.lessonId);
+          out.append(h('div',{class:'row gap-s'},h('span',{class:'grow',dir:'auto'},
+            (i+1)+'. '+x.title+' — '+(x.goal||'')+' · '+x.type+' · '+(l?l.id+' p.'+l.pages:x.lessonId)),
+            h('button',{class:'an-chip',type:'button',onclick:()=>run(x)},L('▶ شغّل','▶ Run')),
+            h('button',{class:'an-chip',type:'button','aria-label':L('حذف','Delete'),onclick:()=>{const vv=list();vv.splice(i,1);saveList(vv);render();}},'✕')));});};
+      const fileIn=h('input',{type:'file',accept:'application/json',style:{display:'none'}});
+      fileIn.addEventListener('change',async()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;
+        try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:[j];
+          const clean=arr.filter(x=>x&&typeof x.title==='string'&&typeof x.lessonId==='string'
+            &&['guided','oral','socratic','case','lesson'].includes(x.type))
+            .map(x=>({title:String(x.title).slice(0,80),goal:String(x.goal||'').slice(0,120),type:x.type,lessonId:x.lessonId,ts:Date.now()}));
+          if(!clean.length)throw new Error('empty');
+          saveList([...list(),...clean]);render();toast(L('استُورد ','Imported ')+clean.length,'ok');
+        }catch(e){toast(L('ملف غير صالح','Invalid file'),'err');}fileIn.value='';});
+      showAstraCard5228(L('🛠 اصنع تطبيقك التعليمي — من مرجعك','🛠 Build your learning app — from your reference'),title,goal,typeSel,lessonSel,out,fileIn,
+      h('div',{class:'an-act'},
+        h('button',{type:'button',class:'pri',onclick:()=>{if(!title.value.trim()){toast(L('اكتب اسمًا أولًا','Write a name first'),'err');return;}
+          const v=list();v.push({title:title.value.trim().slice(0,80),goal:goal.value.trim().slice(0,120),
+            type:typeSel.value,lessonId:lessonSel.value,ts:Date.now()});saveList(v);render();
+          toast(L('حُفظ على جهازك','Saved on your device'),'ok');}},L('احفظ على جهازي','Save on my device')),
+        h('button',{type:'button',onclick:()=>{const a=document.createElement('a');
+          a.href=URL.createObjectURL(new Blob([JSON.stringify(list(),null,2)],{type:'application/json'}));
+          a.download='apex-my-apps.json';a.click();}},L('⬇ صدّر JSON','⬇ Export JSON')),
+        h('button',{type:'button',onclick:()=>fileIn.click()},L('⬆ استورد JSON','⬆ Import JSON'))),
+      h('div',{class:'small muted'},L('تطبيقاتك محلية؛ التشغيل يفتح درس المرجع الحقيقي بصفحته وأسئلته.','Your apps stay local; running opens the real reference lesson with its page and questions.')));
+      render();}
     async function startReadyExam(){const data=await loadLower();if(!data){toast(L('لا بيانات','No data'),'err');return;}
       // v5.231 official-STYLE exam engine: blueprint, timer, navigator, flags, breakdown.
       // Questions are original, from the student's own reference — never copied official exams.
@@ -20342,9 +20794,23 @@ async function render(root) {
         {id:'joints',ar:'امتحان المفاصل',en:'Joints exam',n:20,mins:20,ch:[17]},
         {id:'full',ar:'الطرف السفلي الشامل',en:'Full lower limb',n:40,mins:45,ch:null},
         {id:'grand',ar:'المحاكاة الكبرى',en:'Grand mock',n:60,mins:75,ch:null},
-        {id:'clinical',ar:'سريري وفخاخ',en:'Clinical & traps',n:20,mins:25,ch:null,types:['clinical','trap','neurovascular']}];
+        {id:'clinical',ar:'سريري وفخاخ',en:'Clinical & traps',n:20,mins:25,ch:null,types:['clinical','trap','neurovascular']},
+        {id:'bones',ar:'امتحان العظام',en:'Bones exam',n:20,mins:20,ch:[1]},
+        {id:'gluteal-thigh',ar:'الألوية والفخذ',en:'Gluteal & thigh',n:25,mins:30,ch:[2,3,4,5,6,7,8,9]},
+        {id:'leg-foot',ar:'الساق والقدم',en:'Leg & foot',n:25,mins:30,ch:[10,11,12,18]},
+        {id:'lymph',ar:'اللمفي والوريدي',en:'Lymphatic & venous',n:15,mins:15,ch:[14,15]},
+        {id:'gait',ar:'المشي والتوازن والأقواس',en:'Gait, balance & arches',n:15,mins:15,ch:[18,19,20,21]},
+        {id:'recall',ar:'استرجاع سريع',en:'Recall drill',n:30,mins:20,ch:null,types:['recall']},
+        {id:'relations',ar:'علاقات تشريحية',en:'Relations exam',n:20,mins:25,ch:null,types:['relations']},
+        {id:'traps',ar:'فخاخ الامتحان',en:'Exam traps',n:20,mins:25,ch:null,types:['trap']},
+        {id:'neurovasc',ar:'عصبي وعائي',en:'Neurovascular',n:20,mins:25,ch:null,types:['neurovascular']},
+        {id:'marathon',ar:'ماراثون 100 سؤال',en:'100-question marathon',n:100,mins:120,ch:null},
+        {id:'weak',ar:'نقاط ضعفي (من تاريخي)',en:'My weak spots (from history)',n:20,mins:25,ch:null,weak:true}];
+      // v5.232: per-chapter exams for all 21 chapters + blueprint preview + resume.
+      (data.chapters||[]).forEach(c=>presets.push({id:'ch'+c.chapter,ar:'فصل '+c.chapter+': '+c.titleAr,en:'Chapter '+c.chapter+': '+c.titleEn,n:15,mins:15,ch:[c.chapter]}));
       const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
-      const buildPool=pr=>{let pool=[];data.lessons.filter(l=>!pr.ch||pr.ch.includes(l.chapter)).forEach(l=>(l.questions||[]).forEach(q=>{if(!pr.types||pr.types.includes(q.type))pool.push({q,lesson:l});}));
+      const weakIds=()=>{try{const h=JSON.parse(localStorage.getItem('apex.exam.history.v1')||'[]');const m={};h.forEach(r=>(r.wrong||[]).forEach(id=>m[id]=(m[id]||0)+1));return m;}catch(e){return{};}};
+      const buildPool=pr=>{let pool=[];const wk=pr.weak?weakIds():null;data.lessons.filter(l=>(!pr.ch||pr.ch.includes(l.chapter))&&(!wk||wk[l.id])).forEach(l=>(l.questions||[]).forEach(q=>{if(!pr.types||pr.types.includes(q.type))pool.push({q,lesson:l});}));
         // stratified by chapter weight, max 1 per lesson first pass
         const byCh={};pool.forEach(x=>{(byCh[x.lesson.chapter]=byCh[x.lesson.chapter]||[]).push(x);});
         Object.values(byCh).forEach(a=>{const s=shuffle(a);a.length=0;a.push(...s);});
@@ -20355,8 +20821,8 @@ async function render(root) {
           optionsAr:order.map(i=>x.q.optionsAr[i]),optionsEn:order.map(i=>x.q.optionsEn[i]),
           answer:order.indexOf(x.q.answer),explainAr:x.q.explainAr,explainEn:x.q.explainEn};});};
       const hist=()=>{try{return JSON.parse(localStorage.getItem('apex.exam.history.v1')||'[]');}catch(e){return[];}};
-      const runExam=pr=>{const qs=buildPool(pr);let cur=0;const ans=new Array(qs.length).fill(-1);const flags=new Set();
-        let left=pr.mins*60;let timer=null;const t0=Date.now();
+      const runExam=(pr,restored)=>{const qs=restored?restored.qs.map(q=>({...q,lesson:data.lessons.find(l=>l.id===q.lessonId)||{id:q.lessonId,chapter:0,titleAr:'',titleEn:'',pages:''}})):buildPool(pr);let cur=restored?Math.min(restored.cur||0,qs.length-1):0;const ans=restored?restored.ans.slice():new Array(qs.length).fill(-1);const flags=new Set(restored?restored.flags||[]:[]);
+        let left=restored&&restored.left>0?restored.left:pr.mins*60;let timer=null;const t0=Date.now();
         const head=h('b',null,'');const nav=h('div',{class:'an-act'});const body=h('div',null);
         const finish=()=>{if(timer)clearInterval(timer);
           let score=0;const byCh={},byType={};
@@ -20364,7 +20830,7 @@ async function render(root) {
             const c=byCh[q.lesson.chapter]=byCh[q.lesson.chapter]||{n:0,ok:0};c.n++;if(ok)c.ok++;
             const t=byType[q.type]=byType[q.type]||{n:0,ok:0};t.n++;if(ok)t.ok++;});
           const pct=Math.round(score/qs.length*100);
-          const rec={preset:pr.id,score,total:qs.length,pct,ts:Date.now(),secs:Math.round((Date.now()-t0)/1000)};
+          const rec={preset:pr.id,score,total:qs.length,pct,ts:Date.now(),secs:Math.round((Date.now()-t0)/1000),wrong:qs.filter((q,i)=>ans[i]!==q.answer).map(q=>q.lesson.id)};try{localStorage.removeItem('apex.exam.resume.v1');}catch(e){}
           try{const hh=hist();hh.push(rec);localStorage.setItem('apex.exam.history.v1',JSON.stringify(hh.slice(-50)));window.__apexAutosave&&window.__apexAutosave('exam');}catch(e){}
           showAstraCard5228(L('📝 نتيجة ','📝 Result ')+lt(pr.ar,pr.en)+' — '+score+'/'+qs.length+' ('+pct+'%)',
             h('div',{class:'small'},(pct>=60?L('✅ فوق هدفك 60% (هدفك أنت، لا علامة رسمية)','✅ Above your 60% target (your target, not an official pass mark)'):L('دون هدفك 60% — راجع الأضعف تحت','Below your 60% target — review weakest below'))),
@@ -20374,7 +20840,7 @@ async function render(root) {
               (ans[i]===q.answer?'✅ ':'❌ ')+(i+1)+'. '+lt(q.qAr,q.qEn)+' — '+L('الصحيح: ','Correct: ')+lt(q.optionsAr[q.answer],q.optionsEn[q.answer])+' · '+lt(q.explainAr,q.explainEn)+' [p.'+q.lesson.pages+']',
               h('button',{type:'button',class:'an-chip',onclick:()=>drawLesson(q.lesson)},L('افتح الدرس','Open lesson'))))),
             h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:()=>startReadyExam()},L('امتحان آخر','Another exam'))));};
-        const paint=()=>{const q=qs[cur];const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
+        const paint=()=>{try{localStorage.setItem('apex.exam.resume.v1',JSON.stringify({preset:pr.id,qs:qs.map(q=>({lessonId:q.lesson.id,type:q.type,qAr:q.qAr,qEn:q.qEn,optionsAr:q.optionsAr,optionsEn:q.optionsEn,answer:q.answer,explainAr:q.explainAr,explainEn:q.explainEn})),ans,flags:[...flags],cur,left}));window.__apexAutosave&&window.__apexAutosave('exam-resume');}catch(e){}const q=qs[cur];const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
           head.textContent='📝 '+lt(pr.ar,pr.en)+' · '+(cur+1)+'/'+qs.length+' · ⏱ '+mm+':'+ss+(left<=300?' ⚠️':'');
           nav.textContent='';qs.forEach((_,i)=>nav.append(h('button',{type:'button',class:'an-chip'+(i===cur?' pri':''),onclick:()=>{cur=i;paint();}},String(i+1)+(ans[i]>=0?'✓':'')+(flags.has(i)?'🚩':''))));
           body.textContent='';body.append(
@@ -20389,43 +20855,136 @@ async function render(root) {
         showAstraCard5228('',head,nav,body,
           h('div',{class:'small muted'},L('أسئلة أصلية من مرجعك بنمط رسمي (مخطط+مؤقت+تحليل) — ليست امتحانًا رسميًا منقولًا، ولا تغذية راجعة قبل التسليم.','Original questions from your reference in official style (blueprint+timer+analysis) — not a copied official exam, no feedback before submit.')));
         paint();timer=setInterval(()=>{left--;if(left<=0){left=0;finish();return;}paint();},1000);};
-      const hh=hist();
-      showAstraCard5228(L('📝 امتحانات بنمط رسمي','📝 Official-style exams'),
+      const hh=hist();let resume=null;try{resume=JSON.parse(localStorage.getItem('apex.exam.resume.v1')||'null');}catch(e){}
+      const blueprint=pr=>{const pool=data.lessons.filter(l=>!pr.ch||pr.ch.includes(l.chapter));const qs=pool.reduce((n,l)=>n+(l.questions||[]).filter(q=>!pr.types||pr.types.includes(q.type)).length,0);return L('بنك ','bank ')+qs+L(' سؤالًا من ', ' questions from ')+pool.length+L(' درسًا',' lessons');};
+      showAstraCard5228(L('📝 امتحانات بنمط رسمي — '+presets.length+' نمطًا','📝 Official-style exams — '+presets.length+' presets'),
+        resume&&presets.some(x=>x.id===resume.preset)?h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:()=>runExam(presets.find(x=>x.id===resume.preset),resume)},L('▶ استئناف امتحان محفوظ تلقائيًا ('+resume.ans.filter(a=>a>=0).length+'/'+resume.qs.length+' مجاب)','▶ Resume autosaved exam ('+resume.ans.filter(a=>a>=0).length+'/'+resume.qs.length+' answered)')),
+        h('button',{type:'button',onclick:()=>{try{localStorage.removeItem('apex.exam.resume.v1');}catch(e){}startReadyExam();}},L('تجاهل المحفوظ','Discard saved'))):'',
         h('div',{class:'an-act'},...presets.map(pr=>{const best=hh.filter(x=>x.preset===pr.id).sort((a,b)=>b.pct-a.pct)[0];
-          return h('button',{type:'button',class:'an-chip',onclick:()=>runExam(pr)},lt(pr.ar,pr.en)+' · '+pr.n+'Q/'+pr.mins+'m'+(best?' · '+L('الأفضل ','best ')+best.pct+'%':''));})),
-        h('div',{class:'small muted'},L('مخطط موزع على الفصول وأنواع الأسئلة، خيارات مخلوطة، مؤقت وتسليم تلقائي وتحليل فصل/نوع. من مرجعك نفسه — لا امتحان رسمي منقول.','Blueprint across chapters and question types, shuffled options, timer, auto-submit, chapter/type analysis. From your own reference — not copied official exams.')));}
-    function startLanguages(){const langs=['العربية','English','Français','Español','Deutsch','Türkçe','اردو','فارسی','Italiano','Português','Русский','中文','日本語','한국어','हिन्दी','Bahasa Indonesia','Nederlands','Polski','Українська','Ελληνικά','Svenska','Norsk','Dansk','Suomi','Čeština','Magyar','Română','Български','Hrvatski','Srpski','Slovenčina','Lietuvių','Latviešu','Eesti','Català','Tiếng Việt','ไทย','বাংলা'];
-      const terms=[['عضلة','Muscle','Muscle','Músculo','Muskel','Kas','عضلہ','عضله','Muscolo','Músculo','Мышца','肌肉','筋肉','근육','मांसपेशी','Otot','Spier','Mięsień','М’яз','Μυς' ,'Muskel','Muskel','Muskel','Lihas','Sval','Izom','Mușchi','Мускул','Mišić','Mišić','Sval','Raumuo','Muskulis','Lihas','Múscul','Cơ','กล้ามเนื้อ','পেশী'],['عظم','Bone','Os','Hueso','Knochen','Kemik','ہڈی','استخوان','Osso','Osso','Кость','骨','骨','뼈','हड्डी','Tulang','Bot','Kość','Кістка','Οστό' ,'Ben','Bein','Knogle','Luukko','Kost','Csont','Os','Кост','Kost','Kost','Kosť','Kaulas','Kauls','Luu','Os','Xương','กระดูก','হাড়'],['قلب','Heart','Cœur','Corazón','Herz','Kalp','دل','قلب','Cuore','Coração','Сердце','心脏','心臓','심장','हृदय','Jantung','Hart','Serce','Серце','Καρδιά' ,'Hjärta','Hjerte','Hjerte','Sydän','Srdce','Szív','Inimă','Сърце','Srce','Srce','Srdce','Širdis','Sirds','Süda','Cor','Tim','หัวใจ','হৃদয়'],['دماغ','Brain','Cerveau','Cerebro','Gehirn','Beyin','دماغ','مغز','Cervello','Cérebro','Мозг','大脑','脳','뇌','मस्तिष्क','Otak','Hersenen','Mózg','Мозок','Εγκέφαλος' ,'Hjärna','Hjerne','Hjerne','Aivot','Mozek','Agy','Creier','Мозък','Mozak','Mozak','Mozog','Smegenys','Smadzenes','Aju','Cervell','Não','สมอง','মস্তিষ্ক']];
-      showAstraCard5228(L('🌐 لغات المصطلحات — 38 لغة','🌐 Term languages — 38 languages'),h('div',{class:'small'},langs.join(' · ')),
-      ...terms.map(t=>h('div',{class:'small',dir:'auto'},t.join(' · '))),
-      h('div',{class:'small muted'},L('واجهة عربي/إنجليزي كاملة + مصطلحات 38 لغة (ترجمة مصطلحات آلية موسومة، بانتظار مراجعة بشرية)؛ لا ندّعي واجهة كاملة بـ38 لغة.','Full Arabic/English UI + terms in 38 languages (machine term translations, pending human review); no fake full 38-language UI claim.')));}
-    function startChallengeHub(){const key='apex.challenge.v1';const today=new Date().toISOString().slice(0,10);const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}');}catch(e){return{};}};const save=v=>{localStorage.setItem(key,JSON.stringify(v));window.__apexAutosave&&window.__apexAutosave('challenge');};
-      let st=load();st.days=st.days||[];st.badges=st.badges||[];st.groups=st.groups||[];
-      const streak=()=>{let n=0;const set=new Set(st.days);let d=new Date();if(!set.has(today))d.setDate(d.getDate()-1);while(set.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1);}return n;};
-      const award=()=>{const gs=gameState();const rules=[['first-step',st.days.length>=1,'الخطوة الأولى','First step'],['streak-3',streak()>=3,'سلسلة 3 أيام','3-day streak'],['streak-7',streak()>=7,'سلسلة 7 أيام','7-day streak'],['score-500',gs.score>=500,'500 نقطة','500 points'],['puzzle',!!st.puzzleDone,'لغز اليوم','Daily puzzle']];rules.forEach(r=>{if(r[1]&&!st.badges.includes(r[0]))st.badges.push(r[0]);});save(st);return rules.filter(r=>st.badges.includes(r[0]));};
-      const out=h('div',{class:'small'});const render=()=>{const b=award();out.textContent='🔥 '+L('سلسلة الدراسة: ','Streak: ')+streak()+' '+L('يوم','days')+' · 🏅 '+b.map(x=>lt(x[2],x[3])).join('، ')+(b.length?'':L('لا شارات بعد','No badges yet'));};
+          return h('button',{type:'button',class:'an-chip',title:blueprint(pr),onclick:()=>runExam(pr)},lt(pr.ar,pr.en)+' · '+pr.n+'Q/'+pr.mins+'m'+(best?' · '+L('الأفضل ','best ')+best.pct+'%':''));})),
+        h('div',{class:'small muted'},L('مخطط موزع على الفصول وأنواع الأسئلة (مرّر/اضغط مطولًا لمعاينة بنك كل نمط)، خيارات مخلوطة، مؤقت وتسليم تلقائي، حفظ تلقائي للاستئناف بعد الإغلاق، وتحليل فصل/نوع ونقاط ضعف من تاريخك. من مرجعك نفسه — لا امتحان رسمي منقول.','Blueprint across chapters and question types (long-press a preset to preview its question bank), shuffled options, timer, auto-submit, autosaved resume after closing, chapter/type analysis and weak spots from your history. From your own reference — not copied official exams.')));}
+    function startLanguages(){const terms=[['عضلة','Muscle'],['عظم','Bone'],['قلب','Heart'],['شريان','Artery'],['وريد','Vein'],['عصب','Nerve'],['مفصل','Joint'],['رباط','Ligament'],['وتر','Tendon'],['رحم','Uterus'],['مبيض','Ovary'],['قناة الرحم','Uterine tube'],['مهبل','Vagina'],['غدة ثديية','Mammary gland'],['حوض','Pelvis'],['عجز','Sacrum'],['حرقفة','Ilium'],['إسك','Ischium'],['عانة','Pubis'],['فخذ','Femur / thigh'],['ساق','Leg'],['ركبة','Knee'],['كاحل','Ankle'],['قدم','Foot'],['لفافة','Fascia'],['جلد','Skin'],['دم','Blood'],['لمف','Lymph'],['غضروف','Cartilage'],['هلالة','Meniscus']];
+      showAstraCard5228(L('🌐 مصطلحات عربي/إنجليزي فقط','🌐 Arabic/English terms only'),
+      h('div',{style:{maxHeight:'42vh',overflow:'auto'}},...terms.map(t=>h('div',{class:'small',dir:'auto'},t[0]+' — '+t[1]))),
+      h('div',{class:'small muted'},L('قرار فارس: عربي/إنجليزي فقط في الواجهة والمصطلحات — لا لغات أخرى.','Fariss decision: Arabic/English only in UI and terms — no other languages.')));}
+    async function startChallengeHub(){const key='apex.challenge.v1';const today=new Date().toISOString().slice(0,10);
+      const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}');}catch(e){return{};}};
+      const save=v=>{localStorage.setItem(key,JSON.stringify(v));window.__apexAutosave&&window.__apexAutosave('challenge');};
+      let st=load();st.days=st.days||[];st.badges=st.badges||[];st.groups=st.groups||[];st.freezes=st.freezes||[];st.focusLog=st.focusLog||[];
+      const data=await loadLower();
+      const weakest=data&&data.lessons.length?[...data.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id))[0]:null;
+      // real activity today (mock/oral/exam timestamps) counts as study
+      const activityToday=()=>{try{const m=JSON.parse(localStorage.getItem('apex.mock.last')||'null');
+        const o=JSON.parse(localStorage.getItem('apex.oral.last')||'null');
+        const hist=JSON.parse(localStorage.getItem('apex.exam.history.v1')||'[]');
+        const ts=[m&&m.ts,o&&o.ts,...hist.map(x=>x.ts)].filter(Boolean);
+        return ts.some(t=>new Date(t).toISOString().slice(0,10)===today);}catch(e){return false;}};
+      if(activityToday()&&!st.days.includes(today)){st.days.push(today);save(st);}
+      const streak=()=>{let n=0;const set=new Set([...st.days,...st.freezes]);let d=new Date();
+        if(!set.has(today))d.setDate(d.getDate()-1);
+        while(set.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1);}return n;};
+      const weekDays=()=>{const set=new Set(st.days);let n=0;const d=new Date();
+        for(let i=0;i<7;i++){if(set.has(d.toISOString().slice(0,10)))n++;d.setDate(d.getDate()-1);}return n;};
+      const freezeAvailable=()=>{const wk=today.slice(0,4)+'-W'+Math.ceil((new Date(today)-new Date(today.slice(0,4)+'-01-01'))/604800000);
+        return !st.freezes.some(f=>f.startsWith('freeze:'+wk));};
+      const award=()=>{const gs=gameState();const rules=[['first-step',st.days.length>=1,'الخطوة الأولى','First step'],['streak-3',streak()>=3,'سلسلة 3 أيام','3-day streak'],['streak-7',streak()>=7,'سلسلة 7 أيام','7-day streak'],['score-500',gs.score>=500,'500 نقطة','500 points'],['puzzle',!!st.puzzleDone,'لغز اليوم','Daily puzzle'],['week-5',weekDays()>=5,'5 أيام هذا الأسبوع','5 days this week'],['focus-100',st.focusLog.reduce((a,x)=>a+x.mins,0)>=100,'100 دقيقة تركيز','100 focus minutes']];
+        rules.forEach(r=>{if(r[1]&&!st.badges.includes(r[0]))st.badges.push(r[0]);});save(st);return rules.filter(r=>st.badges.includes(r[0]));};
+      const out=h('div',{class:'small'});
+      const render=()=>{const b=award();const focusTotal=st.focusLog.reduce((a,x)=>a+x.mins,0);
+        out.textContent='🔥 '+L('سلسلة الدراسة: ','Streak: ')+streak()+' '+L('يوم','days')
+          +' · '+L('هذا الأسبوع ','this week ')+weekDays()+'/7'
+          +' · 🎯 '+L('تركيز كلي ','focus total ')+focusTotal+L(' دقيقة',' min')
+          +' · 🏅 '+(b.map(x=>lt(x[2],x[3])).join('، ')||L('لا شارات بعد','No badges yet'));};
       const pool=parts.filter(p=>effVisible(p)&&!p.landmark);const seed=[...today].reduce((a,c)=>a+c.charCodeAt(0),0);const target=pool.length?pool[seed%pool.length]:null;
       const puzzleIn=h('input',{type:'text',dir:'auto',placeholder:L('لغز اليوم: اكتب اسم الجزء المضيء','Daily puzzle: type the highlighted part')});
-      const groupIn=h('input',{type:'text',placeholder:L('اسم مجموعة المعلم','Teacher group name')});const memberIn=h('input',{type:'text',placeholder:L('اسم طالب','Student name')});
-      const groupsOut=h('div',{class:'small'});const renderGroups=()=>{groupsOut.textContent=st.groups.map(g=>'👥 '+g.name+' ('+g.code+'): '+(g.members.join('، ')||'—')).join('\n')||L('لا مجموعات بعد','No groups yet');};
-      let focusTimer=null,focusLeft=25*60;const focusOut=h('div',{class:'small'},'25:00');
-      const report=()=>{const gs=gameState();return 'APEX Report '+today+'\nStreak: '+streak()+'\nScore: '+gs.score+' Answered: '+gs.answered+'\nBadges: '+st.badges.join(', ')+'\nGroups: '+st.groups.map(g=>g.name+'['+g.members.length+']').join(', ');};
+      const groupIn=h('input',{type:'text',placeholder:L('اسم مجموعة المعلم','Teacher group name')});
+      const memberIn=h('input',{type:'text',placeholder:L('اسم طالب','Student name')});
+      const groupsOut=h('div',{class:'small'});
+      const renderGroups=()=>{groupsOut.textContent='';
+        if(!st.groups.length){groupsOut.append(h('div',null,L('لا مجموعات بعد','No groups yet')));return;}
+        st.groups.forEach((g,gi)=>{g.done=g.done||{};
+          groupsOut.append(h('div',null,'👥 '+g.name+' ('+g.code+')'
+            +(g.lessonId?' · 📖 '+g.lessonId+(g.pages?' p.'+g.pages:''):'')+':'));
+          (g.members||[]).forEach(m=>{const cb=h('input',{type:'checkbox',checked:!!g.done[m],'aria-label':m});
+            cb.addEventListener('change',()=>{g.done[m]=cb.checked;save(st);renderGroups();});
+            groupsOut.append(h('div',{class:'row gap-s'},cb,h('span',{dir:'auto'},m+(g.done[m]?' ✓':''))));});
+          groupsOut.append(h('div',{class:'an-act'},
+            weakest?h('button',{class:'an-chip',type:'button',onclick:()=>{g.lessonId=weakest.id;g.pages=weakest.pages;g.done={};save(st);renderGroups();
+              toast(L('عُيّن درس المجموعة: ','Group lesson set: ')+weakest.id,'ok');}},L('عيّن أضعف درس','Assign weakest lesson')):null,
+            g.lessonId?h('button',{class:'an-chip',type:'button',onclick:()=>startGuidedLesson(g.lessonId)},L('🎓 ادرس درس المجموعة','🎓 Study group lesson')):null,
+            h('button',{class:'an-chip',type:'button',onclick:()=>{const name=memberIn.value.trim();if(!name)return;
+              g.members=g.members||[];if(!g.members.includes(name))g.members.push(name);save(st);renderGroups();}},L('+ عضو','+ Member'))));});};
+      let focusTimer=null,focusLeft=25*60,focusPreset=25,focusBreak=false;
+      const focusOut=h('div',{class:'small'},'25:00');
+      const paintFocus=()=>{focusOut.textContent=(focusBreak?'☕ ':'🎯 ')+String(Math.floor(focusLeft/60)).padStart(2,'0')+':'+String(focusLeft%60).padStart(2,'0')
+        +(weakest&&!focusBreak?' · '+L('هدف الجلسة: ','session goal: ')+weakest.id+' '+lt(weakest.titleAr,weakest.titleEn)+' p.'+weakest.pages:'');};
+      const report=()=>{const gs=gameState();
+        const overall=data&&data.lessons.length?Math.round(data.lessons.reduce((x,l)=>x+lessonMastery(l.id),0)/data.lessons.length):0;
+        return 'APEX Report '+today+'\nStreak: '+streak()+' · Week: '+weekDays()+'/7'
+          +'\nScore: '+gs.score+' Answered: '+gs.answered
+          +'\nMastery (reference): '+overall+'%'+(weakest?'\nWeakest: '+weakest.id+' '+weakest.titleEn+' p.'+weakest.pages:'')
+          +'\nFocus minutes: '+st.focusLog.reduce((a,x)=>a+x.mins,0)
+          +'\nBadges: '+st.badges.join(', ')
+          +'\nGroups: '+st.groups.map(g=>g.name+'['+(g.members||[]).length+(g.lessonId?' lesson '+g.lessonId:'')+']').join(', ');};
+      const fileIn=h('input',{type:'file',accept:'application/json',style:{display:'none'}});
+      fileIn.addEventListener('change',async()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;
+        try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:(j.groups||[]);
+          const clean=arr.filter(g=>g&&typeof g.name==='string').map(g=>({name:String(g.name).slice(0,60),
+            code:String(g.code||('APX-'+Math.random().toString(36).slice(2,7).toUpperCase())).slice(0,12),
+            members:(Array.isArray(g.members)?g.members:[]).map(m=>String(m).slice(0,40)).slice(0,60),
+            lessonId:typeof g.lessonId==='string'?g.lessonId:null,pages:g.pages||null,done:{}}));
+          if(!clean.length)throw new Error('empty');
+          st.groups.push(...clean);save(st);renderGroups();toast(L('استُوردت مجموعات: ','Groups imported: ')+clean.length,'ok');
+        }catch(e){toast(L('ملف غير صالح','Invalid file'),'err');}fileIn.value='';});
       showAstraCard5228(L('🏆 تحديات وتركيز ومجموعات','🏆 Challenges, focus & groups'),out,
-      h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:()=>{if(!st.days.includes(today))st.days.push(today);save(st);render();}},L('سجّل دراسة اليوم','Check in today'))),
+      h('div',{class:'an-act'},
+        h('button',{type:'button',class:'pri',onclick:()=>{if(!st.days.includes(today))st.days.push(today);save(st);render();}},L('سجّل دراسة اليوم','Check in today')),
+        h('button',{type:'button',onclick:()=>{if(!freezeAvailable()){toast(L('استعملت حماية هذا الأسبوع','Weekly freeze already used'),'err');return;}
+          const wk=today.slice(0,4)+'-W'+Math.ceil((new Date(today)-new Date(today.slice(0,4)+'-01-01'))/604800000);
+          const y=new Date();y.setDate(y.getDate()-1);const yk=y.toISOString().slice(0,10);
+          if(st.days.includes(today)||st.days.includes(yk)){toast(L('سلسلتك سليمة؛ احفظ الحماية ليوم فائت','Streak intact; save the freeze for a missed day'),'err');return;}
+          st.freezes.push('freeze:'+wk,yk);save(st);render();toast(L('حُميت سلسلتك ليوم أمس','Streak frozen for yesterday'),'ok');}},
+          L('🧊 حماية يوم (مرة أسبوعيًا)','🧊 Freeze a day (once a week)'))),
       target?h('div',{class:'small'},L('🧩 لغز اليوم جاهز — الجزء مضيء في النموذج','🧩 Daily puzzle ready — part highlighted')):null,puzzleIn,
-      h('div',{class:'an-act'},h('button',{type:'button',onclick:()=>{if(target)choose(target.i,true);}},L('اعرض اللغز','Show puzzle')),h('button',{type:'button',onclick:()=>{if(!target)return;const ok=Math.max(fuzzyScore(puzzleIn.value,normAr(target.ar)),fuzzyScore(puzzleIn.value,target.en.toLowerCase()))>=70;if(ok){st.puzzleDone=today;if(!st.days.includes(today))st.days.push(today);const gs=gameState();gs.score+=100;gs.answered++;saveGame(gs);}save(st);render();toast(ok?L('صحيح +100','Correct +100'):L('حاول تاني','Try again'),ok?'ok':'err');}},L('تحقق من اللغز','Check puzzle'))),
-      focusOut,h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:e=>{if(focusTimer){clearInterval(focusTimer);focusTimer=null;document.body.classList.remove('an-focus-on');e.currentTarget.textContent=L('ابدأ تركيز 25د','Start 25m focus');return;}document.body.classList.add('an-focus-on');e.currentTarget.textContent=L('أوقف التركيز','Stop focus');focusTimer=setInterval(()=>{focusLeft=Math.max(0,focusLeft-1);focusOut.textContent=String(Math.floor(focusLeft/60)).padStart(2,'0')+':'+String(focusLeft%60).padStart(2,'0');if(!focusLeft){clearInterval(focusTimer);focusTimer=null;document.body.classList.remove('an-focus-on');if(!st.days.includes(today))st.days.push(today);save(st);render();toast(L('اكتمل التركيز','Focus complete'),'ok');}},1000);}},L('ابدأ تركيز 25د','Start 25m focus'))),
-      groupIn,memberIn,groupsOut,
-      h('div',{class:'an-act'},h('button',{type:'button',onclick:()=>{if(!groupIn.value.trim())return;st.groups.push({name:groupIn.value.trim(),code:'APX-'+Math.random().toString(36).slice(2,7).toUpperCase(),members:memberIn.value.trim()?[memberIn.value.trim()]:[]});save(st);renderGroups();}},L('أنشئ مجموعة معلم','Create teacher group')),
-      h('button',{type:'button',onclick:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([report()],{type:'text/plain'}));a.download='apex-report-'+today+'.txt';a.click();}},L('📋 تقرير للمعلم/الأهل','📋 Teacher/parent report')),
-      h('button',{type:'button',onclick:async()=>{try{await navigator.clipboard.writeText(report());toast(L('نُسخ التقرير','Report copied'),'ok');}catch(e){toast(report(),'ok');}}},L('انسخ التقرير','Copy report'))),
-      h('div',{class:'small muted'},L('المجموعات والتقارير محلية على جهازك؛ لا رفع ولا مشاركة تلقائية.','Groups and reports stay local; no automatic upload or sharing.')));
-      render();renderGroups();}
+      h('div',{class:'an-act'},h('button',{type:'button',onclick:()=>{if(target)choose(target.i,true);}},L('اعرض اللغز','Show puzzle')),
+        h('button',{type:'button',onclick:()=>{if(!target)return;const ok=Math.max(fuzzyScore(puzzleIn.value,normAr(target.ar)),fuzzyScore(puzzleIn.value,target.en.toLowerCase()))>=70;
+          if(ok){st.puzzleDone=today;if(!st.days.includes(today))st.days.push(today);const gs=gameState();gs.score+=100;gs.answered++;saveGame(gs);}
+          save(st);render();toast(ok?L('صحيح +100','Correct +100'):L('حاول تاني','Try again'),ok?'ok':'err');}},L('تحقق من اللغز','Check puzzle'))),
+      focusOut,
+      h('div',{class:'an-act'},[15,25,50].map(m=>h('button',{class:'an-chip',type:'button',onclick:()=>{if(focusTimer)return;focusPreset=m;focusLeft=m*60;focusBreak=false;paintFocus();}},m+L('د','m'))),
+        h('button',{type:'button',class:'pri',onclick:e=>{
+          if(focusTimer){clearInterval(focusTimer);focusTimer=null;document.body.classList.remove('an-focus-on');
+            e.currentTarget.textContent=L('ابدأ التركيز','Start focus');return;}
+          document.body.classList.add('an-focus-on');e.currentTarget.textContent=L('أوقف التركيز','Stop focus');
+          focusTimer=setInterval(()=>{focusLeft=Math.max(0,focusLeft-1);paintFocus();
+            if(!focusLeft){if(!focusBreak){st.focusLog.push({date:today,mins:focusPreset,lessonId:weakest?weakest.id:null});
+                if(!st.days.includes(today))st.days.push(today);save(st);render();
+                toast(L('اكتمل التركيز — استراحة 5 دقائق','Focus complete — 5 minute break'),'ok');
+                focusBreak=true;focusLeft=5*60;paintFocus();}
+              else{clearInterval(focusTimer);focusTimer=null;focusBreak=false;focusLeft=focusPreset*60;
+                document.body.classList.remove('an-focus-on');paintFocus();
+                toast(L('انتهت الاستراحة','Break over'),'ok');}}},1000);}},L('ابدأ التركيز','Start focus')),
+        weakest?h('button',{type:'button',onclick:()=>startGuidedLesson(weakest.id)},L('🎓 ادرس هدف الجلسة','🎓 Study session goal')):null),
+      groupIn,memberIn,groupsOut,fileIn,
+      h('div',{class:'an-act'},
+        h('button',{type:'button',onclick:()=>{if(!groupIn.value.trim())return;
+          st.groups.push({name:groupIn.value.trim(),code:'APX-'+Math.random().toString(36).slice(2,7).toUpperCase(),
+            members:memberIn.value.trim()?[memberIn.value.trim()]:[],
+            lessonId:weakest?weakest.id:null,pages:weakest?weakest.pages:null,done:{}});
+          save(st);renderGroups();}},L('أنشئ مجموعة معلم','Create teacher group')),
+        h('button',{type:'button',onclick:()=>{const a=document.createElement('a');
+          a.href=URL.createObjectURL(new Blob([JSON.stringify(st.groups,null,2)],{type:'application/json'}));
+          a.download='apex-groups.json';a.click();}},L('⬇ صدّر المجموعات','⬇ Export groups')),
+        h('button',{type:'button',onclick:()=>fileIn.click()},L('⬆ استورد مجموعات','⬆ Import groups')),
+        h('button',{type:'button',onclick:()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([report()],{type:'text/plain'}));a.download='apex-report-'+today+'.txt';a.click();}},L('📋 تقرير للمعلم/الأهل','📋 Teacher/parent report')),
+        h('button',{type:'button',onclick:async()=>{try{await navigator.clipboard.writeText(report());toast(L('نُسخ التقرير','Report copied'),'ok');}catch(e){toast(report(),'ok');}}},L('انسخ التقرير','Copy report'))),
+      h('div',{class:'small muted'},L('المجموعات والتقارير محلية على جهازك؛ لا رفع ولا مشاركة تلقائية، ولا ترتيب وهمي.','Groups and reports stay local; no automatic upload or sharing, and no fake leaderboard.')));
+      render();renderGroups();paintFocus();}
     if (window.__apexPendingMotion) { const pm = window.__apexPendingMotion; window.__apexPendingMotion = null; setTimeout(() => startMuscleMotion(pm), 60); }
-    window.__anatomy = { get parts() { return parts; }, choose, cam, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startSexPanel, startMuscleMotion, startPodcast, startLabApps, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
+    window.__anatomy = { get parts() { return parts; }, choose, cam, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startSexPanel, startMuscleMotion, startPodcast, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
-      timing: () => ({ ...timing }), searchGlobal, dispose,
-      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.1, Math.min(1, Number(v))); dirty = true; return layerOpacity[k]; }, layerOpacity: () => ({ ...layerOpacity }) };
+      timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
+      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.1, Math.min(1, Number(v))); dirty = true; return layerOpacity[k]; }, layerOpacity: () => ({ ...layerOpacity }) };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
   }
 }
