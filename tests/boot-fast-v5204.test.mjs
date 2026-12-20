@@ -1,4 +1,4 @@
-// v5.205 boot meeting: splash was slow ONLINE because SW navigation was
+// v5.206 boot meeting: splash was slow ONLINE because SW navigation was
 // network-first (full 4.47MB index download every open). Cache-first now.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -68,7 +68,7 @@ test('install caches critical only, no ./ duplicate, optional deferred', () => {
   assert.match(install, /addAll\(CRITICAL\.map/);
   assert.doesNotMatch(install, /cacheOptional|allSettled\(optional/);
   assert.match(sw, /apex-cache-optional/);
-  assert.match(sw, /const CACHE = 'apex-27-v5\.205'/);
+  assert.match(sw, /const CACHE = 'apex-27-v5\.206'/);
 });
 
 test('boot watchdog, Arabic splash, idle SW registration, version', () => {
@@ -79,6 +79,6 @@ test('boot watchdog, Arabic splash, idle SW registration, version', () => {
   assert.ok(idx.includes('apex-cache-optional'));
   assert.ok(idx.includes('saveData'));
   assert.ok(!idx.includes("reg.update(); } catch"), 'no duplicate immediate update');
-  assert.ok(idx.includes("APP_VERSION = '5.205'"));
-  assert.ok(idx.includes('apex-design.css?v=5.205'));
+  assert.ok(idx.includes("APP_VERSION = '5.206'"));
+  assert.ok(idx.includes('apex-design.css?v=5.206'));
 });

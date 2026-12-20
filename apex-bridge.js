@@ -713,7 +713,7 @@
 
   /* ---- Zolai Orchestration Layer (pure policy/router/attribution) ---- */
   var ZOLAI_POLICY = {
-    version: '5.205',
+    version: '5.206',
     hierarchy: ['fariss', 'zolai', 'gemini', 'local_logic'],
     ranks: { fariss: 100, zolai: 90, gemini: 40, local_logic: 80 },
     routes: ['local', 'gemini', 'external', 'owner'],
@@ -3551,7 +3551,7 @@
     });
     window.addEventListener('offline', function () { paintOffline(false); paintMailboxStatus(); renderMessages(); });
     function paintOffline(forceOnline) { try { if (ui.offBar) ui.offBar.style.display = (forceOnline === true || (forceOnline !== false && navigator.onLine)) ? 'none' : ''; } catch (e) { /* noop */ } }
-    var _tick=0; setInterval(function () { paintOffline(); if ((++_tick % 5) === 0 && ui.panel && ui.panel.classList.contains('open')) paintMailboxStatus(); }, 1000); paintOffline(); paintMailboxStatus();
+    var _tick=0; setInterval(function () { if (document.hidden) return; paintOffline(); if ((++_tick % 3) === 0 && ui.panel && ui.panel.classList.contains('open')) paintMailboxStatus(); }, 2000); /* v5.206 perf: was 1s forever */ paintOffline(); paintMailboxStatus();
   }
 
   function init() {
@@ -3569,7 +3569,7 @@
   }
   if (typeof window !== 'undefined') {
     window.ApexZolai = {
-      version: '5.205', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
+      version: '5.206', policy: ZOLAI_POLICY, routeTask: routeZolaiTask,
       attributionLabel: attributionLabel, validateGeminiOutput: validateGeminiOutput,
       requiresApproval: requiresApproval, proposalFingerprint: proposalFingerprint,
       registerTask: registerTask, completeTaskFor: completeTaskFor, failTask: failTask,

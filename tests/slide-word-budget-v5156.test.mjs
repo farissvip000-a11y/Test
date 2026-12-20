@@ -145,7 +145,7 @@ test('question slide stays whole; reveal splits within budget', () => {
 test('generation path: preview and file creation both go through normalizeDeck', () => {
   // aiSlides preview: normalize before paginate/preview, warnings surfaced
   assert.match(index, /window\.ApexStudio\.normalizeDeck\(\s*\{ title: \(rawSlides\[0\]/);
-  assert.match(index, /verbatim: verb \}\)/);
+  assert.match(index, /verbatim: verb, targetSlides:/);
   assert.match(index, /split_word_budget/);
   assert.match(index, /missing_visual/);
   assert.match(index, /preview\(slides, src, verb\)/);

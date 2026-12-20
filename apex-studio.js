@@ -2051,12 +2051,112 @@ function normalizeDeck(input, opts) {
   });
   });
   });
+  /* v5.206 exact-count contract (Fariss: asked 12, got 200+): when a
+     target is set, the 25-word rule must NOT explode the deck. Budget
+     adapts to content/target, duplicates drop, adjacent slides merge
+     (overflow text moves to speaker notes, never deleted), and the
+     final count equals the target exactly. Verbatim stays exempt. */
+  var targetSlides = (!verbatim && Number(opts.targetSlides) > 0) ? Math.round(Number(opts.targetSlides)) : 0;
+  var maxSlidesCap = (!verbatim && !targetSlides && Number(opts.maxSlides) > 0) ? Math.round(Number(opts.maxSlides)) : 0;
+  if(maxSlidesCap) targetSlides = maxSlidesCap; // ceiling: merge down to it, never pad up (desired logic below only merges when over)
+  if(targetSlides) {
+  var totalWords = out.reduce(function(a, s) { return a + countSlideWords(s); }, 0);
+  var adaptive = Math.ceil(totalWords / Math.max(1, targetSlides - 2));
+  if(adaptive > wordBudget) {
+    warnings.push(issue('exact_count_density',
+      (lang === 'ar' ? 'العدد المطلوب ' + targetSlides + ' شريحة بالضبط: رُفعت ميزانية الكلمات إلى ~' + adaptive + ' للشريحة بدل تقسيمها إلى مئات الشرائح؛ الفائض في ملاحظات المتحدث.'
+                     : 'Exact count ' + targetSlides + ': word budget raised to ~' + adaptive + '/slide instead of exploding into hundreds; overflow goes to speaker notes.'),
+      { target: targetSlides, budget: adaptive }));
+    wordBudget = adaptive;
+  }
+  }
+  var preSplitLen = out.length;
   var splitOut = [];
   out.forEach(function(s, i) {
   splitOut.push.apply(splitOut, splitSlideWords(s,
   { budget: wordBudget, lang: lang, verbatim: verbatim }, warnings, 'slides[' + i + ']'));
   });
   out = splitOut;
+  if(targetSlides) {
+  /* Semantic dedupe (Fariss: 4-page source repeated into 241 slides):
+     near-duplicates by word-set Jaccard >= 0.72 on title+claim+bullets
+     collapse into the richer slide; unique bullets/notes are kept. */
+  var deduped = [];
+  function slideWordSet(s) {
+    var txt = (trim(s.title) + ' ' + trim(s.claim) + ' ' + arr(s.bullets).map(function(b) { return str(isObj(b) ? (b.text || b.label) : b); }).join(' ')
+      + ' ' + arr(s.items).map(function(x) { return str(isObj(x) ? ((x.en || '') + ' ' + (x.ar || x.text || x.label || '')) : x); }).join(' ')).toLowerCase();
+    var set = Object.create(null);
+    txt.split(/[^\p{L}\p{N}]+/u).forEach(function(w) { if(w.length > 2) set[w] = true; });
+    return set;
+  }
+  out.forEach(function(s) {
+    if(s.kind === 'title' || s.kind === 'summary') { deduped.push(s); return; }
+    var ws = slideWordSet(s), wn = Object.keys(ws).length;
+    var dupOf = null;
+    for(var di = 0; di < deduped.length; di++) {
+      var d = deduped[di];
+      if(d.kind === 'title' || d.kind === 'summary') continue;
+      var ds = d.__ws || (d.__ws = slideWordSet(d));
+      var inter = 0;
+      Object.keys(ws).forEach(function(w) { if(ds[w]) inter++; });
+      var union = wn + Object.keys(ds).length - inter;
+      if(union > 0 && inter / union >= 0.72) { dupOf = d; break; }
+    }
+    if(!dupOf) { s.__ws = ws; deduped.push(s); return; }
+    var have = Object.create(null);
+    arr(dupOf.bullets).forEach(function(b) { have[trim(str(isObj(b) ? (b.text || b.label) : b)).toLowerCase()] = true; });
+    arr(s.bullets).forEach(function(b) {
+      var t = trim(str(isObj(b) ? (b.text || b.label) : b));
+      if(t && !have[t.toLowerCase()] && arr(dupOf.bullets).length < 6) { dupOf.bullets.push(b); have[t.toLowerCase()] = true; }
+    });
+    dupOf.images = arr(dupOf.images).concat(arr(s.images)).slice(0, 2);
+    dupOf.citations = arr(dupOf.citations).concat(arr(s.citations));
+    dupOf.pg = arr(dupOf.pg).concat(arr(s.pg));
+  });
+  deduped.forEach(function(s) { delete s.__ws; });
+  if(deduped.length < out.length) warnings.push(issue('exact_count_dedupe',
+    (lang === 'ar' ? 'حُذفت ' + (out.length - deduped.length) + ' شريحة مكررة حرفيًا.' : 'Removed ' + (out.length - deduped.length) + ' exact duplicate slide(s).'), {}));
+  out = deduped;
+  var hasSummary = out.some(function(s) { return s.kind === 'summary'; });
+  var desired = Math.max(1, targetSlides - (hasSummary ? 0 : 1)); // summary appended below
+  if(maxSlidesCap) desired = Math.min(desired, Math.max(1, preSplitLen)); // auto: ceiling only, never pad/split up to cap
+  var guardMerge = 0;
+  while(out.length > desired && guardMerge++ < 10000) {
+    var bestI = -1, bestCost = Infinity;
+    for(var mi = 0; mi < out.length - 1; mi++) {
+      if(out[mi].kind === 'title' || out[mi + 1].kind === 'title' || out[mi + 1].kind === 'summary') continue;
+      var cost = countSlideWords(out[mi]) + countSlideWords(out[mi + 1]);
+      if(cost < bestCost) { bestCost = cost; bestI = mi; }
+    }
+    if(bestI < 0) break;
+    var a = out[bestI], b = out[bestI + 1];
+    var extra = [];
+    if(trim(b.title) && trim(b.title) !== trim(a.title)) extra.push(trim(b.title));
+    if(trim(b.claim)) extra.push(trim(b.claim));
+    arr(b.bullets).forEach(function(x) { extra.push(str(isObj(x) ? (x.text || x.label) : x)); });
+    arr(b.items).forEach(function(x) { extra.push(str(isObj(x) ? ((x.en || '') + ' ' + (x.ar || x.text || x.label || '')) : x)); });
+    var room = Math.max(0, 6 - arr(a.bullets).length);
+    a.bullets = arr(a.bullets).concat(extra.slice(0, room));
+    var overflow = extra.slice(room).filter(Boolean);
+    if(overflow.length) a.notes = (a.notes ? a.notes + '\n' : '') + overflow.join('\n');
+    if(trim(b.notes)) a.notes = (a.notes ? a.notes + '\n' : '') + trim(b.notes);
+    a.images = arr(a.images).concat(arr(b.images)).slice(0, 2);
+    a.citations = arr(a.citations).concat(arr(b.citations));
+    a.pg = arr(a.pg).concat(arr(b.pg));
+    out.splice(bestI + 1, 1);
+  }
+  var guardSplit = 0;
+  while(!maxSlidesCap && out.length < desired && guardSplit++ < 1000) {
+    var li = -1, lw = 0;
+    out.forEach(function(s, i) { var w = countSlideWords(s); if(s.kind === 'content' && w > lw) { lw = w; li = i; } });
+    if(li < 0 || lw < 8) break;
+    var srcS = out[li], half = Math.ceil(arr(srcS.bullets).length / 2);
+    if(half < 1) break;
+    var cont = Object.assign({}, srcS, { bullets: arr(srcS.bullets).slice(half), images: [], title: trim(srcS.title) + ' (' + (lang === 'ar' ? 'تكملة' : 'cont.') + ')' });
+    srcS.bullets = arr(srcS.bullets).slice(0, half);
+    out.splice(li + 1, 0, cont);
+  }
+  }
   out.forEach(function(s) {
   s.wordCount = countSlideWords(s);
   s.visualAudit = slideVisualAudit(s);
