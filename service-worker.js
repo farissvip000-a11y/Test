@@ -1,5 +1,5 @@
-/* APEX 27 service worker (v5.222): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.222';  // bump this on every release; old apex-27-* caches are deleted on activate
+/* APEX 27 service worker (v5.223): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.223';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -29,8 +29,21 @@ async function cacheOptional(fetchMisses) {
     if (fetchMisses) await cache.add(new Request(f, { cache: 'reload' }));
   }));
 }
+const ANATOMY_CACHE = 'apex-anatomy-bp3d-v2';
+// v5.223: core anatomy (skeleton LOD1 set + lower-exact LOD1 + names, ~5MB)
+// autosaved in idle so offline anatomy/sheet-sync never demands a file.
+const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/skeleton-skull-lod1.glb', './anatomy/skeleton-spine-lod1.glb', './anatomy/skeleton-thorax-lod1.glb', './anatomy/skeleton-upper-lod1.glb', './anatomy/skeleton-lower-lod1.glb', './anatomy/lower-exact-lod1.glb'];
+async function cacheAnatomyCore() {
+  const cache = await caches.open(ANATOMY_CACHE);
+  for (const f of ANATOMY_CORE) {
+    const bare = f.split('/').pop();
+    if (await cache.match(bare)) continue;
+    try { const res = await fetch(f); if (res.ok) await cache.put(bare, res); } catch (err) { /* offline: retry next idle */ }
+  }
+}
 self.addEventListener('message', (e) => {
   if (e.data && e.data.type === 'apex-cache-optional') e.waitUntil(cacheOptional(true));
+  if (e.data && e.data.type === 'apex-cache-anatomy') e.waitUntil(cacheAnatomyCore());
 });
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
@@ -59,7 +72,21 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
   if (r.method !== 'GET' || u.origin !== location.origin) return; // never touch AI API calls
-  if (u.pathname.indexOf('/anatomy/') !== -1 && u.pathname.indexOf('/anatomy/ppt-assets/') === -1) return; // big 3D models keep their own offline copy; small prepared PPT renders runtime-cache below
+  if (u.search.indexOf('probe=') !== -1) return; // v5.223 connectivity probe must hit network, never cache
+  if (u.pathname.indexOf('/anatomy/') !== -1 && u.pathname.indexOf('/anatomy/ppt-assets/') === -1) {
+    // v5.223: cache-first into the anatomy cache (bare-name key the viewer
+    // reads) so every model fetched once is autosaved for offline. The old
+    // pass-through + viewer gate meant models were never saved at all.
+    e.respondWith((async () => {
+      const cache = await caches.open(ANATOMY_CACHE);
+      const bare = u.pathname.split('/').pop();
+      const hit = await cache.match(bare);
+      if (hit) return hit;
+      try { const res = await fetch(r); if (res.ok) e.waitUntil(cache.put(bare, res.clone()).catch(() => {})); return res; }
+      catch (err) { return Response.error(); }
+    })());
+    return;
+  }
   if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media replies: stream direct, never cache (range requests + data saving)
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

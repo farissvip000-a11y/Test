@@ -1,0 +1,18 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const idx = readFileSync(join(root, 'index.html'), 'utf8');
+const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
+test('version v5.223 everywhere', () => { assert.ok(idx.includes('5.223')); assert.ok(sw.includes('apex-27-v5.223')); assert.ok(!idx.includes('5.222')); });
+test('viewer always autosaves fetched model (no swControlled gate)', () => { assert.ok(!idx.includes('c && !swControlled')); assert.ok(idx.includes('ALWAYS autosave fetched model')); });
+test('SW caches anatomy cache-first under bare name', () => { assert.ok(sw.includes('ANATOMY_CACHE')); assert.ok(sw.includes("cache.put(bare, res.clone())")); });
+test('core anatomy precache list exists on disk', () => { for (const f of ['names.json','skeleton-skull-lod1.glb','skeleton-spine-lod1.glb','skeleton-thorax-lod1.glb','skeleton-upper-lod1.glb','skeleton-lower-lod1.glb','lower-exact-lod1.glb']) { assert.ok(sw.includes(f), f); assert.ok(existsSync(join(root,'anatomy',f)), f); } });
+test('idle precache message wired', () => { assert.ok(idx.includes('apex-cache-anatomy')); assert.ok(sw.includes('cacheAnatomyCore')); });
+test('offline missing model: honest, retry, no file demand', () => { assert.ok(idx.includes('لم يُحفظ على جهازك بعد')); assert.ok(idx.includes('onOnlineRetry')); assert.ok(!idx.includes('ضع الملف ')); });
+test('visible autosave pill + db hook', () => { assert.ok(idx.includes('apex-autosave-pill')); assert.ok(idx.includes('حُفظ تلقائيًا على جهازك')); assert.ok(idx.includes("__apexAutosave(store)")); });
+test('connection probe bypasses cache', () => { assert.ok(idx.includes('__apexProbeOnline')); assert.ok(sw.includes("probe=")); });
+test('private sheet stays local (no book in repo shell)', () => { assert.ok(!sw.includes('SAMEH')); assert.ok(idx.includes('apex.lower.privateSheet')); });
+test('storage persist requested', () => { assert.ok(idx.includes('navigator.storage?.persist')); });

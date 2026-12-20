@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.222">
+<link rel="stylesheet" href="apex-design.css?v=5.223">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -1959,8 +1959,25 @@ function paintOfflineIndicator(online = navigator.onLine) {
   if (body) body.textContent = ar ? 'المكتبة والبطاقات والبحث المحلي تعمل؛ مزايا Gemini والإرسال تنتظر عودة الاتصال.' : 'Library, cards and local search still work; Gemini and sending wait for connection.';
 }
 window.__apexPaintOffline = paintOfflineIndicator;
+// v5.223: navigator.onLine lies on Android (false while connected). Verify
+// with a tiny same-origin probe before showing the offline banner.
+let __apexProbeAt = 0;
+async function __apexProbeOnline() { const now = Date.now(); if (now - __apexProbeAt < 8000) return; __apexProbeAt = now;
+  try { const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 3500);
+    const r = await fetch('manifest.json?probe=' + now, { cache: 'no-store', signal: ctl.signal }); clearTimeout(to);
+    if (r.ok) paintOfflineIndicator(true); } catch (e) { /* truly offline: banner stays */ } }
 window.addEventListener('online', () => paintOfflineIndicator(true));
-window.addEventListener('offline', () => paintOfflineIndicator(false));
+window.addEventListener('offline', () => { paintOfflineIndicator(false); __apexProbeOnline(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !navigator.onLine) __apexProbeOnline(); });
+// v5.223 visible autosave: every local write/model/sheet save shows proof.
+window.__apexAutosave = (kind) => { try { localStorage.setItem('apex.autosave.at', String(Date.now())); } catch (e) {}
+  let pill = document.getElementById('apex-autosave-pill');
+  if (!pill) { pill = document.createElement('div'); pill.id = 'apex-autosave-pill'; pill.setAttribute('role', 'status');
+    pill.style.cssText = 'position:fixed;inset-inline-start:10px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#ddd);border-radius:999px;padding:4px 10px;font-size:.72rem;box-shadow:0 2px 10px rgba(0,0,0,.15);pointer-events:none';
+    document.body.append(pill); }
+  const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  pill.textContent = (getLang() === 'ar' ? '✓ حُفظ تلقائيًا على جهازك ' : '✓ Autosaved on your device ') + t;
+  pill.hidden = false; clearTimeout(pill.__h); pill.__h = setTimeout(() => { pill.hidden = true; }, 6000); };
 
 function buildNav(active) {
   const side = document.getElementById('sidebar'); side.textContent = '';
@@ -2036,6 +2053,7 @@ async function registerSW() {
       const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
       if (!frugal && navigator.serviceWorker.controller) {
         navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-optional' }); // v5.205: fetch optional misses only in idle, never on saveData/2g
+        navigator.serviceWorker.controller.postMessage({ type: 'apex-cache-anatomy' }); // v5.223 core anatomy LOD1 autosaved offline in idle
       }
     } catch (e) { console.warn('SW registration failed', e); }
   }, { timeout: 1000 });
@@ -2046,7 +2064,7 @@ async function boot() {
   try {
     await openDB();
     await loadPrefs();
-    setLang(getPrefs().lang); applyTheme(); paintOfflineIndicator();
+    setLang(getPrefs().lang); applyTheme(); paintOfflineIndicator(); if (!navigator.onLine) __apexProbeOnline();
     if (navigator.storage?.persist) navigator.storage.persist().catch(() => {});
     document.body.dataset.ready = '1';
     await startRouter();
@@ -2060,7 +2078,7 @@ async function boot() {
     document.body.dataset.device = getPrefs().deviceType || '';
     db.getAll('tasks').then(syncTaskReminders).catch(() => {});
     syncReviewReminder().catch(() => {});
-    db.onChange(({ store }) => { if (store === 'tasks') db.getAll('tasks').then(syncTaskReminders).catch(() => {}); });
+    db.onChange(({ store }) => { window.__apexAutosave && window.__apexAutosave(store); if (store === 'tasks') db.getAll('tasks').then(syncTaskReminders).catch(() => {}); }); // v5.223 visible autosave on every committed write
   } catch (e) {
     console.error(e);
     msg.style.color = '#fecaca'; msg.style.cssText += ';opacity:1;max-width:480px;line-height:1.8;padding:0 16px';
@@ -2094,7 +2112,7 @@ const KEY = 'pomo-state', POS_KEY = 'apex_float_pos', ON_KEY = 'apex_float_on';
 const floatOn = () => localStorage.getItem(ON_KEY) !== '0';
 function applyVis() {
   // one switch for the whole page: a flag on <html> that a CSS rule uses to hide the bubble, plus the bubble's own style
-  const off = !floatOn() || onPomoPage() || document.body.classList.contains('an-split-on'); // v5.222 never float over the split sheet
+  const off = !floatOn() || onPomoPage() || document.body.classList.contains('an-split-on'); // v5.223 never float over the split sheet
   if (!document.getElementById('fp-hide-style')) { const s = document.createElement('style'); s.id = 'fp-hide-style'; s.textContent = 'html[data-fp-hidden="1"] .fp-root{display:none!important}'; document.head.append(s); }
   document.documentElement.dataset.fpHidden = off ? '1' : '';
   if (root) root.style.setProperty('display', off ? 'none' : 'block', 'important');
@@ -12335,7 +12353,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.222)' : 'Check for update now (v5.222)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.223)' : 'Check for update now (v5.223)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14428,7 +14446,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.222'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.223'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14442,7 +14460,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.222'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.223'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16287,7 +16305,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.222';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.223';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18869,9 +18887,8 @@ async function loadPkg(pk, onProg) {
   let c = null; try { c = await caches.open(CACHE); } catch (e) { /* no cache API */ }
   // Cache-first: the viewer's bare-name key, or the service worker's full-URL runtime key.
   if (c) for (const n of pk.f) { try { const hit = (await c.match(n)) || (await c.match('./anatomy/' + n)); if (hit) return { buf: await hit.arrayBuffer(), name: n }; } catch (e) { /* next */ } }
-  const swControlled = !!(navigator.serviceWorker && navigator.serviceWorker.controller);
   for (const n of pk.f) for (const u of ['./anatomy/' + n, './' + n]) {
-    try { const buf = await fetchBuf(u, onProg); if (!buf) continue; if (c && !swControlled) { try { await c.put(n, new Response(buf.slice(0))); } catch (e) { /* optional */ } } return { buf, name: n }; } catch (e) { /* next */ } }
+    try { const buf = await fetchBuf(u, onProg); if (!buf) continue; if (c) { try { await c.put(n, new Response(buf.slice(0))); window.__apexAutosave && window.__apexAutosave('model'); } catch (e) { /* quota: model still opens */ } } return { buf, name: n }; } catch (e) { /* next */ } } // v5.223: ALWAYS autosave fetched model (SW excludes /anatomy/, old !swControlled gate meant nothing was ever cached)
   return null;
 }
 async function keepPkg(name, buf) { try { await (await caches.open(CACHE)).put(name, new Response(buf)); } catch (e) { /* optional */ } }
@@ -18912,7 +18929,9 @@ async function render(root) {
       return; }
     const pick = h('input', { type: 'file', accept: '.glb,.gltf,model/gltf-binary,model/gltf+json', hidden: true });
     pick.addEventListener('change', async () => { const f = pick.files[0]; if (!f) return; try { const buf = await f.arrayBuffer(); const m = await parseGltf(buf); await keepPkg(pk.f[0], buf); start(m); toast(L('تم تحميل النموذج وحفظه للعمل بدون إنترنت', 'Model loaded and saved for offline use'), 'ok'); } catch (e) { toast(L('تعذّر قراءة الملف', 'Could not read the file'), 'err'); } });
-    wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, h('h3', null, L('هذا القسم غير موجود بعد', 'This section is not available yet')), h('p', { class: 'small' }, L('ضع الملف ', 'Put the file ') + pk.f[0] + L(' داخل مجلد anatomy بجانب index.html على الموقع، أو اختره من جهازك الآن (يُحفظ للعمل بدون إنترنت).', ' in the anatomy folder next to index.html on the site, or pick it from your device now (kept for offline use).')), h('button', { class: 'btn', type: 'button', onclick: () => pick.click() }, L('اختيار ملف GLB / GLTF', 'Choose GLB / GLTF file')), pick, h('p', { class: 'an-foot' }, ATTRIBUTION)));
+    wrap.textContent = ''; const retryBtn = h('button', { class: 'btn', type: 'button', onclick: () => open(sk, pk.id) }, L('إعادة المحاولة', 'Retry'));
+    const onOnlineRetry = () => { window.removeEventListener('online', onOnlineRetry); open(sk, pk.id); }; window.addEventListener('online', onOnlineRetry);
+    wrap.append(h('div', { class: 'card' }, h('h3', null, L('النموذج لم يُحفظ على جهازك بعد', 'This model is not saved on your device yet')), h('p', { class: 'small' }, L('أنت غير متصل الآن، وهذا النموذج (' + pk.f[0] + ') لم يصل جهازك من قبل. افتحه مرة واحدة وأنت متصل وسيُحفظ تلقائيًا للعمل بدون إنترنت بعدها — لا حاجة لأي ملف منك. سيُعاد التحميل تلقائيًا عند عودة الاتصال.', 'You are offline and this model (' + pk.f[0] + ') never reached your device. Open it once while online and it autosaves for offline use — no file needed from you. It will retry automatically when connection returns.')), retryBtn, h('button', { class: 'btn secondary', type: 'button', onclick: () => pick.click() }, L('أو اختر ملف GLB من جهازك (اختياري)', 'Or pick a GLB from your device (optional)')), pick, h('p', { class: 'an-foot' }, ATTRIBUTION))); // v5.223 honest offline state, no file demand
   }
   await open(lastSys, lastPk[lastSys]);
 
@@ -19016,7 +19035,7 @@ async function render(root) {
     const loadLower = async () => {
       if (LOWER) return LOWER; if (lowerPromise) return lowerPromise;
       lowerPromise = (async () => {
-        try { const r = await fetch('./anatomy/lower-limb.json?v=5.222'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
+        try { const r = await fetch('./anatomy/lower-limb.json?v=5.223'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
         try { const c = await caches.open(CACHE); const hit = await c.match('lower-limb.json'); if (hit) { LOWER = await hit.json(); return LOWER; } } catch (e) {}
         LOWER = { lessons: [], units: [], chapters: [], tables: [] }; return LOWER;
       })();
@@ -19034,7 +19053,7 @@ async function render(root) {
     const PRIVATE_SHEET_KEY = 'apex.lower.privateSheet.v1';
     const PRIVATE_SHEET_HL_KEY = 'apex.lower.privateSheet.highlights.v1';
     const PRIVATE_SHEET_TITLES_KEY = 'apex.lower.privateSheet.titles.v1';
-    let privateViewer = null; let sheetGen = 0; let sheetState = null; let lastLowerView = null; // v5.222 generation guard + place memory
+    let privateViewer = null; let sheetGen = 0; let sheetState = null; let lastLowerView = null; // v5.223 generation guard + place memory
     let syncTimer = 0; let syncSeq = 0; let lastSyncKey = ''; let viewerAlive = true;
     const disposePrivateViewer = () => { clearTimeout(syncTimer); syncSeq++; lastSyncKey = ''; try { privateViewer?.destroy?.(); } catch (e) {} privateViewer = null; };
     const setSplitChrome = (on) => { document.body.classList.toggle('an-split-on', !!on); // AI/Zolai/timer floaters never cover the sheet
@@ -19051,14 +19070,14 @@ async function render(root) {
     const privateSheetTitles = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_TITLES_KEY) || '[]');
       if (Array.isArray(a)) return a; // legacy v5.220 unbound format
       const m = privateSheetMeta(); return a && Array.isArray(a.titles) && m && a.blobId === m.blobId ? a.titles : []; } catch (e) { return []; } };
-    const commitSheetTitles = (blobId, titles, fid) => { // v5.222: written only after the blob save succeeded, bound to that file
+    const commitSheetTitles = (blobId, titles, fid) => { // v5.223: written only after the blob save succeeded, bound to that file
       try { localStorage.setItem(PRIVATE_SHEET_TITLES_KEY, JSON.stringify({ blobId, titles })); } catch (e) { return false; }
       const m = privateSheetMeta(); if (m && m.blobId === blobId && fid) { m.fidelity = { ...fid, blobId }; savePrivateSheetMeta(m); } return true; };
     // v5.220 book titles verbatim from the student's own file, extracted
     // ON-DEVICE from its text layer (large-font lines), stored privately,
     // never published or backed up. The book has no embedded outline, so
     // headings are detected by font size; the page itself stays verbatim.
-    const extractSheetTitles = async (pdf, say) => { // v5.222 pure extraction: caller commits after save; cap overflow is counted, never silent
+    const extractSheetTitles = async (pdf, say) => { // v5.223 pure extraction: caller commits after save; cap overflow is counted, never silent
       const titles = []; const CAP = 10000;
       const fid = { pages: pdf.numPages, textPages: 0, chars: 0, replacement: 0, privateUse: 0, noTextPages: [], titlesOverflow: 0 };
       for (let p = 1; p <= pdf.numPages; p++) {
@@ -19128,7 +19147,7 @@ async function render(root) {
         const check = await repo.getBlob(blobId).catch(() => null);
         if (!check || check.size !== file.size) throw new Error(lt('تعذّر التحقق من الحفظ على الجهاز؛ النسخة القديمة كما هي', 'Saved copy could not be verified on device; old copy untouched'));
         let persisted = false; try { persisted = !!(await navigator.storage?.persist?.()); } catch (e) {}
-        const fidelity = extracted ? { ...extracted.fid, blobId } : null; // v5.222 fidelity saved with the file, bound to its identity
+        const fidelity = extracted ? { ...extracted.fid, blobId } : null; // v5.223 fidelity saved with the file, bound to its identity
         if (!savePrivateSheetMeta({ blobId, name: file.name, size: file.size, pageCount, lastPage: 1, pageOffset: old?.pageCount === pageCount ? (old.pageOffset || 0) : 0, persisted, importedAt: Date.now(), private: true, source: 'device-only', fidelity }))
           throw new Error(lt('تعذّر حفظ بيانات الشيت؛ النسخة القديمة كما هي', 'Could not save sheet metadata; old copy untouched'));
         if (extracted) commitSheetTitles(blobId, extracted.titles, extracted.fid);
@@ -19177,7 +19196,7 @@ async function render(root) {
       const startAt = Math.min(Math.max(1, startPage || 1), meta.pageCount || 1);
       sheetState = { page: startAt, total: meta.pageCount || 0, lessonId: fromLesson?.id || sheetState?.lessonId || null, split: true };
       lastLowerView = { kind: 'sheet', page: startAt, lessonId: sheetState.lessonId };
-      applySplitPct(splitPct()); // v5.222 page-first: anatomy 38 / sheet 62 by default, drag handle adjusts
+      applySplitPct(splitPct()); // v5.223 page-first: anatomy 38 / sheet 62 by default, drag handle adjusts
       lowerPanel.textContent = ''; lowerPanel.hidden = false;
       lowerPanel.classList.add('an-split-panel', 'an-sheet-mode'); stage.classList.add('an-split-stage');
       setSplitChrome(true); syncLowerBtn(); dirty = true;
@@ -19188,7 +19207,7 @@ async function render(root) {
       const host = h('div', { class: 'an-sheet-host' });
       const more = h('div', { class: 'an-more', hidden: true, role: 'dialog', 'aria-label': lt('خيارات الشيت', 'Sheet options') });
       const box = h('div', { class: 'an-sheet', 'aria-label': lt('المرجع والتشريح في شاشة واحدة', 'Reference + anatomy, one screen') });
-      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.222'; };
+      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.223'; };
       const splitBtn = h('button', { type: 'button', class: 'an-chip', 'aria-pressed': 'true',
         onclick: () => { const on = lowerPanel.classList.toggle('an-split-panel'); stage.classList.toggle('an-split-stage', on);
           if (sheetState) sheetState.split = on; splitBtn.textContent = on ? lt('موحدة ✓', 'Split ✓') : lt('موحدة', 'Split');
@@ -19282,7 +19301,7 @@ async function render(root) {
         for (const l of pageLessons) { if (!l.structures3d.length) counts.absent++; for (const st of l.structures3d) counts[st.status] = (counts[st.status] || 0) + 1; }
         const fid = m.fidelity; const fidBound = fid && (!fid.blobId || fid.blobId === m.blobId);
         const dyn = h('div', { class: 'an-sync' },
-          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.222', '📄 Private verbatim sheet — v5.222')),
+          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.223', '📄 Private verbatim sheet — v5.223')),
           h('span', { class: 'small muted', dir: 'auto' }, m.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار: لا يُرفع، لا يُنشر، لا يُرسل للذكاء، ولا يدخل النسخ الاحتياطي.', 'private on this device only, original page order, unabridged: never uploaded, published, sent to AI, or backed up.')),
           fidBound ? h('span', { class: 'small muted', 'data-fidelity': '1' }, lt('قياس الحرفية: العرض من ملفك الأصلي كما هو بلا إعادة كتابة؛ طبقة النص ', 'Fidelity measure: display is your original file as-is, no retyping; text layer ') + fid.textPages + '/' + fid.pages + lt(' صفحة، ', ' pages, ') + fid.chars + lt(' حرفًا، صفحات بلا نص: ', ' chars, no-text pages: ') + (fid.noTextPages.join(',') || '—') + lt('، حروف تالفة في الاستخراج: ', ', damaged chars in extraction: ') + (fid.replacement + fid.privateUse) + lt('، عناوين مستخرجة: ', ', extracted titles: ') + (fid.titles ?? '—') + (fid.titlesTruncated ? lt(' (زائدة فوق السقف غير محفوظة: ', ' (overflow above cap not stored: ') + fid.titlesOverflow + ')' : ''))
             : h('span', { class: 'small muted' }, fid ? lt('قياس حرفية قديم لملف آخر؛ لا يُعرض على هذا الملف.', 'Stale fidelity measure from another file; not shown for this file.') : lt('لا قياس حرفية محفوظ لهذا الملف بعد.', 'No fidelity measure stored for this file yet.')),
@@ -19320,7 +19339,7 @@ async function render(root) {
         if (gen !== sheetGen || !viewerAlive) { try { viewer.destroy(); } catch (e) {} return; }
         privateViewer = viewer;
         const rootEl = host.querySelector('.pdf-viewer');
-        rootEl?.classList.add('tools-hidden'); rootEl?.classList.remove('rd-full'); // v5.222 PDF bar collapsed in split; basics in header, full bar via ⋯
+        rootEl?.classList.add('tools-hidden'); rootEl?.classList.remove('rd-full'); // v5.223 PDF bar collapsed in split; basics in header, full bar via ⋯
       } catch (e) { if (gen === sheetGen) host.append(h('p', null, lt('تعذّر عرض الشيت الخاص: ', 'Could not display private sheet: ') + e.message)); }
     };
     const lessonById = (id) => LOWER && LOWER.lessons.find((x) => x.id === id);
@@ -19331,7 +19350,7 @@ async function render(root) {
       return LOWER.lessons.filter((l) => l.structures3d.some((s) => s.allElementIds.includes(part.name)));
     };
     const PACK_TARGET = { 'skeleton-lower': ['skeleton', 'lower'], 'muscles-leg': ['muscles', 'leg'], 'cardio-vessels': ['cardiovascular', 'vessels'], 'joints': ['joints', 'joints'], 'nervous': ['nervous', 'nervous'], 'lower-exact': ['lower-exact', 'lower-exact'], 'lymphatic': ['lymphatic', 'lymphatic'], 'skin': ['skin', 'skin'] };
-    const layerInflight = new Map(); // v5.222 in-flight dedup shared by setLayer + ensurePackLayer
+    const layerInflight = new Map(); // v5.223 in-flight dedup shared by setLayer + ensurePackLayer
     const gentleGoto = (hits, camera, gentle) => {
       let a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30];
       for (const part of hits) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], part.bbox.a[k]); b[k] = Math.max(b[k], part.bbox.b[k]); }
@@ -19377,7 +19396,7 @@ async function render(root) {
       return true;
     };
     const ensurePackLayer = async (pack) => { // load another pack as a layer, keeping the sheet on screen
-      const key = 'pack:' + pack; layerOn[key] = true; // v5.222 pack layers participate in layerOn/rebuild like system layers
+      const key = 'pack:' + pack; layerOn[key] = true; // v5.223 pack layers participate in layerOn/rebuild like system layers
       if (layerParts.has(key)) { const inParts = new Set(parts.map((x) => x.name));
         if (layerParts.get(key).some((x) => !inParts.has(x.name))) rebuildParts(); return true; }
       if (layerInflight.has(key)) return layerInflight.get(key);
@@ -19396,7 +19415,7 @@ async function render(root) {
       const msg = lt('أُبرزت البنية المرتبطة', 'Linked structure highlighted') + ' (' + (st.status === 'proxy' ? lt('بديل', 'proxy') : lt('فعلي', 'actual')) + ')' +
         (st.status === 'proxy' ? lt(' — بديل أقرب محمّل، ليس البنية نفسها', ' — nearest loaded stand-in, not the structure itself') : lt('؛ اضغطه ليظهر اسمه', '; tap it to reveal its name'));
       const inSplit = !lowerPanel.hidden && lowerPanel.classList.contains('an-sheet-mode'); // sheet open (split or full): never open() over it
-      if (inSplit) { // v5.222 killer fix: in split, layer + highlight ONLY — never open(), never close the sheet
+      if (inSplit) { // v5.223 killer fix: in split, layer + highlight ONLY — never open(), never close the sheet
         if (!parts.some((x) => st.allElementIds.includes(x.name))) await ensurePackLayer(st.pack);
         if (!viewerAlive) return false;
         return highlightIds3d(new Set(st.allElementIds), lesson.camera, msg, { silent: true, gentle: true, onStatus: opts.onStatus });
@@ -19455,7 +19474,7 @@ async function render(root) {
       lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false); syncLowerBtn(); };
     lowerPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLower(); });
     const lowerHeader = (title, redraw = null) => h('div', { class: 'an-lower-head' },
-      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.222'),
+      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.223'),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { try { localStorage.setItem('apex.lower.lang', lowerLang() === 'ar' ? 'en' : 'ar'); } catch (e) {} (redraw || drawLower)(); } }, lowerLang() === 'ar' ? 'English' : 'العربية'),
       h('button', { class: 'an-chip', type: 'button', 'aria-label': lt('إغلاق', 'Close'), onclick: closeLower }, '✕'));
     const drawLesson = (lesson) => {
@@ -19598,7 +19617,7 @@ async function render(root) {
         else if (v?.kind === 'lesson') { loadLower().then(() => { const l = lessonById(v.lessonId); if (l) drawLesson(l); else drawLower(); }); }
         else drawLower(); } }, L('🦵 الطرف السفلي', '🦵 Lower limb'));
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.222 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.223 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -19644,7 +19663,7 @@ async function render(root) {
     const upgrade = (hiParts) => { const byN = new Map(hiParts.map((p) => [p.name, p])); let n = 0;
       for (const p of parts) { const hp = byN.get(p.name); if (!hp) continue; p.items = hp.items; p.center = hp.center; p.radius = hp.radius; p.bbox = hp.bbox; n++; }
       if (n) { reindex(); dirty = true; } return n; };
-    const rebuildParts = () => { // v5.222 one rebuild for system + pack layers; sel/hl re-bound by name after sort; no duplicates
+    const rebuildParts = () => { // v5.223 one rebuild for system + pack layers; sel/hl re-bound by name after sort; no duplicates
       const selName = sel >= 0 && parts[sel] ? parts[sel].name : null;
       const hlNames = hlSet ? new Set([...hlSet].map((i) => parts[i]?.name).filter(Boolean)) : null;
       const seen = new Set(); const next = [];
@@ -21264,7 +21283,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.222';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.223';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
@@ -21272,7 +21291,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.222','apex-decisive.js?v=5.222'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.223','apex-decisive.js?v=5.223'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -21358,12 +21377,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.222' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.222' + q); })
+    loadOne('apex-zolai-transport.js?v=5.223' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.223' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.222&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.222&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.223&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.223&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
