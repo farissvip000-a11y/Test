@@ -1,4 +1,4 @@
-// v5.189 bundle: British gonorrhoea/bacteraemia/faeces…, Arabic teens/tens/
+// v5.190 bundle: British gonorrhoea/bacteraemia/faeces…, Arabic teens/tens/
 // directions/units, pin-code/recovery/session-id/seed-phrase/account/wifi
 // secrets (quality+transport) + redactDeep fields + كلمة السر مهمة innocent,
 // broken plurals نوى/شفاه/خدود/جفون… (hybrid+studio+wb), coming-soon/قيد
@@ -166,14 +166,14 @@ test('stripHtml laquo/phi/harr entities + fmtMB 0B', () => {
   assert.equal(B.fmtMB(512), '512B');
 });
 
-test('version/cache 5.189 + boot budget 300KB', () => {
-  assert.match(idx, /APP_VERSION = '5\.189'/);
-  assert.match(sw, /apex-27-v5\.189/);
-  assert.equal(D.VERSION, '5.189');
-  assert.equal(T.version, '5.189');
+test('version/cache 5.190 + boot budget 300KB', () => {
+  assert.match(idx, /APP_VERSION = '5\.190'/);
+  assert.match(sw, /apex-27-v5\.190/);
+  assert.equal(D.VERSION, '5.190');
+  assert.equal(T.version, '5.190');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.189'), f);
+    assert.ok(idx.includes(f + '?v=5.190'), f);
   assert.ok(size('apex-studio.js') + size('apex-decisive.js') < 300000,
     'boot ' + (size('apex-studio.js') + size('apex-decisive.js')));
 });

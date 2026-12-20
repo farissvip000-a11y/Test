@@ -1,4 +1,4 @@
-// v5.189 bundle: British neighbour/labour/theatre/sulphate, Arabic
+// v5.190 bundle: British neighbour/labour/theatre/sulphate, Arabic
 // ستمئة/ألف وخمسمئة/مئة وواحد/اثنتا عشرة, في نفس الجانب/أوسط, units
 // مليغرام/ديسيلتر/هرتز/باسكال/سعرة, consumer/api-secret/gpg-key/
 // db-password/id-token/confirmation-code/passcode/مفتاح التشفير secrets
@@ -195,14 +195,14 @@ test('stripHtml upsih/ETH/iacute entities + ymdOf invalid time', () => {
   assert.equal(B.ymdOf('2024-02-29'), '2024-02-29');
 });
 
-test('version/cache 5.189 + boot budget 300KB raw and gzip', () => {
-  assert.match(idx, /APP_VERSION = '5\.189'/);
-  assert.match(sw, /apex-27-v5\.189/);
-  assert.equal(D.VERSION, '5.189');
-  assert.equal(T.version, '5.189');
+test('version/cache 5.190 + boot budget 300KB raw and gzip', () => {
+  assert.match(idx, /APP_VERSION = '5\.190'/);
+  assert.match(sw, /apex-27-v5\.190/);
+  assert.equal(D.VERSION, '5.190');
+  assert.equal(T.version, '5.190');
   for (const f of ['apex-studio.js', 'apex-decisive.js', 'apex-quality.js',
     'apex-bridge.js', 'apex-zolai-transport.js', 'wb-anatomy.js'])
-    assert.ok(idx.includes(f + '?v=5.189'), f);
+    assert.ok(idx.includes(f + '?v=5.190'), f);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = ['apex-studio.js', 'apex-decisive.js']
     .reduce((n, f) => n + gzipSync(readFileSync(new URL('../' + f, import.meta.url))).length, 0);

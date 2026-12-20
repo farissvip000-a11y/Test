@@ -1,4 +1,4 @@
-// v5.189 bundle: British -lling/-lled/-ller/-lment, Arabic عشرون
+// v5.190 bundle: British -lling/-lled/-ller/-lment, Arabic عشرون
 // ألفا/أحد عشر ألفا/تريليون/مليون ونصف, كلمه المرور/رقم سري/auth-code/
 // recovery-phrase secrets (quality+transport) + innocent رمز التحقق
 // انتهى, authCode/passphrase fields in redactDeep, أجوبة/دروس/كتب/
@@ -208,14 +208,14 @@ test('stripHtml: &nsubseteq;/&frac13;/&sub1; entities decode', () => {
   assert.equal(B.stripHtml('&mu;&Mu;&larr;&lArr;'), 'μΜ←⇐');
 });
 
-test('version 5.189 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.189');
-  assert.equal(T.version, '5.189');
-  assert.ok(idx.includes("APP_VERSION = '5.189'"));
-  assert.ok(sw.includes('apex-27-v5.189'));
+test('version 5.190 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.190');
+  assert.equal(T.version, '5.190');
+  assert.ok(idx.includes("APP_VERSION = '5.190'"));
+  assert.ok(sw.includes('apex-27-v5.190'));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.189'), m);
+    assert.ok(idx.includes(m + '.js?v=5.190'), m);
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([
     readFileSync(new URL('../apex-studio.js', import.meta.url)),
