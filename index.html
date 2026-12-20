@@ -669,10 +669,11 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.235">
-<link rel="stylesheet" href="apex-v5233.css?v=5.235">
-<link rel="stylesheet" href="apex-v5234.css?v=5.235">
-<link rel="stylesheet" href="apex-v5235.css?v=5.235">
+<link rel="stylesheet" href="apex-design.css?v=5.236">
+<link rel="stylesheet" href="apex-v5233.css?v=5.236">
+<link rel="stylesheet" href="apex-v5234.css?v=5.236">
+<link rel="stylesheet" href="apex-v5235.css?v=5.236">
+<link rel="stylesheet" href="apex-v5236.css?v=5.236">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -12371,7 +12372,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.235)' : 'Check for update now (v5.235)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.236)' : 'Check for update now (v5.236)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14311,7 +14312,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.235'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.236'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -14471,7 +14472,7 @@ let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.235'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.236'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
@@ -16323,7 +16324,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.235';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.236';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20038,7 +20039,7 @@ async function render(root) {
       if (!msg) { loadPill.hidden = true; return; }
       loadPill.textContent = msg; loadPill.hidden = false;
       if (ms) loadPillTimer = setTimeout(() => { loadPill.hidden = true; }, ms); };
-    const opVal = h('span', { class: 'small muted' }, '100%'); const opSlider = h('input', { type: 'range', min: '10', max: '100', step: '30', value: '100', 'aria-label': L('شفافية الطبقة الحالية','Current layer opacity'), oninput: (e) => { layerOpacity[curSys] = Number(e.currentTarget.value) / 100; opVal.textContent = e.currentTarget.value + '%'; dirty = true; } });
+    const opVal = h('span', { class: 'small muted' }, '100%'); const opSlider = h('input', { type: 'range', min: '5', max: '100', step: '5' /* v5.236 fine transparency */, value: '100', 'aria-label': L('شفافية الطبقة الحالية','Current layer opacity'), oninput: (e) => { layerOpacity[curSys] = Number(e.currentTarget.value) / 100; opVal.textContent = e.currentTarget.value + '%'; dirty = true; } });
     const clipSlider = h('input', { type: 'range', min: '0', max: '100', value: '50', 'aria-label': L('مستوى المقطع المحوري','Axial section level'), oninput: (e) => { clipFrac = Number(e.currentTarget.value) / 100; clipOn = true; dirty = true; } });
     const studioBar = h('div', { class: 'an-studio', 'data-anatomy-studio': '1' },
       h('b', { class: 'small' }, L('🧭 استوديو التشريح','🧭 Anatomy Studio')),
@@ -20058,7 +20059,7 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 عربي/إنجليزي','🌐 Arabic/English')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.235 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.236 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -20153,17 +20154,42 @@ async function render(root) {
       if (!lowerPanel.classList.contains('an-split-panel')) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: fitDist(), t: allB.c.slice() });
       dirty = true; };
     let MANIFEST = null;
-    const drawDownloads = async () => { dlPanel.textContent = ''; dlPanel.append(h('div', { class: 'an-row muted' }, L('تنزيل الأنظمة للعمل دون إنترنت', 'Download systems for offline use')));
+    const drawDownloads = async () => { /* v5.236 honest downloads: stated size = bytes actually fetched (LOD1+full, lazy=female LOD1 only); 'downloaded' only when EVERY file is cached; partial shown as n/m; failures reported, never silent */
+      dlPanel.textContent = ''; dlPanel.append(h('div', { class: 'an-row muted' }, L('تنزيل الأنظمة للعمل دون إنترنت — الحجم المعروض هو ما سيُستهلك فعلًا', 'Download systems for offline use — shown size is what will actually be used')));
       if (!MANIFEST) { try { const r = await fetch('./anatomy/manifest.json'); if (r.ok) MANIFEST = await r.json(); } catch (e) { /* offline */ } }
       let cache = null; try { cache = await caches.open(CACHE); } catch (e) { /* ignore */ }
-      for (const sy of SYSTEMS) { const packs = MANIFEST ? MANIFEST.packs.filter((p) => p.system === sy.k && !p.pack.endsWith('-lod1')) : []; const bytes = packs.reduce((s, p) => s + (p.bytes || 0), 0);
-        const files = sy.pk[0].f; let have = false; if (cache) { try { have = !!(await cache.match(files[0])); } catch (e) { /* ignore */ } }
-        const row = h('div', { class: 'an-row' }, h('span', { class: 'grow' }, L(sy.n[0], sy.n[1]), h('span', { class: 'en' }, bytes ? (bytes / 1048576).toFixed(1) + ' MB' : '')), h('span', { class: 'muted' }, have ? L('محمّل ✓', 'Offline ✓') : L('غير محمّل', 'Not downloaded')));
-        const btn = h('button', { type: 'button', onclick: async () => { btn.disabled = true; btn.textContent = '…';
-          if (have) { if (cache) for (const f of files) { await cache.delete(f); await cache.delete(lod1Of(f)); } }
-          else { for (const f of files) { for (const ff of [lod1Of(f), f]) { const buf = await fetchBuf('./anatomy/' + ff, null); if (buf) await keepPkg(ff, buf); } } }
-          drawDownloads(); } }, have ? L('حذف', 'Delete') : L('تنزيل', 'Download'));
-        row.append(btn); dlPanel.append(row); } };
+      const bytesOf = (fn) => { const pk = MANIFEST && MANIFEST.packs.find((x) => x.file === fn); return pk ? (pk.bytes || 0) : 0; };
+      const mb = (b) => b ? (b / 1048576).toFixed(2) + ' MB' : L('حجم غير معروف', 'size unknown');
+      let totalAll = 0, totalHave = 0; const rowsData = [];
+      for (const sy of SYSTEMS) {
+        const lazy = sy.pk[0].lazy; const files = [];
+        for (const f of sy.pk[0].f) { files.push(lod1Of(f)); if (!lazy) files.push(f); }
+        const bytes = files.reduce((t, f) => t + bytesOf(f), 0);
+        let haveN = 0, haveBytes = 0;
+        if (cache) for (const f of files) { try { if (await cache.match(f)) { haveN++; haveBytes += bytesOf(f); } } catch (e) { /* ignore */ } }
+        totalAll += bytes; totalHave += haveBytes; rowsData.push({ sy, files, bytes, haveN, lazy });
+      }
+      let storageTxt = '';
+      try { if (navigator.storage && navigator.storage.estimate) { const est = await navigator.storage.estimate(); if (est && est.quota) storageTxt = ' · ' + L('مساحة المتصفح المستخدمة ', 'Browser storage used ') + (est.usage / 1048576).toFixed(1) + ' / ' + (est.quota / 1048576).toFixed(0) + ' MB'; } } catch (e) { /* ignore */ }
+      dlPanel.append(h('div', { class: 'an-row', role: 'status' }, L('المحمّل على جهازك: ', 'On your device: ') + mb(totalHave) + ' / ' + mb(totalAll) + storageTxt));
+      dlPanel.append(h('div', { class: 'an-row muted small' }, L('الأساسيات تُحفظ تلقائيًا بعد أول فتح؛ الأنثى (HRA) خفيفة فقط ولا تُنزَّل إلا عند فتحها توفيرًا لبياناتك.', 'Core packs autosave after first open; female (HRA) is light-only and downloads only when opened, to save your data.')));
+      for (const d of rowsData) {
+        const all = d.haveN === d.files.length, partial = d.haveN > 0 && !all;
+        const status = all ? L('محمّل كاملًا ✓', 'Fully offline ✓') : partial ? L(`جزئي ${d.haveN}/${d.files.length} ملفات`, `Partial ${d.haveN}/${d.files.length} files`) : L('غير محمّل', 'Not downloaded');
+        const row = h('div', { class: 'an-row' }, h('span', { class: 'grow' }, L(d.sy.n[0], d.sy.n[1]), h('span', { class: 'en' }, mb(d.bytes) + (d.lazy ? L(' (خفيف فقط)', ' (light only)') : L(' (خفيف+كامل)', ' (light+full)')))), h('span', { class: 'muted' }, status));
+        const btn = h('button', { type: 'button', onclick: async () => {
+          btn.disabled = true; let failed = 0, done = 0;
+          if (all) { if (cache) for (const f of d.files) await cache.delete(f); }
+          else for (const f of d.files) {
+            btn.textContent = L('ينزّل ', 'Downloading ') + (++done) + '/' + d.files.length + '…';
+            let ok = false; try { if (cache && await cache.match(f)) ok = true; } catch (e) { /* ignore */ }
+            if (!ok) { const buf = await fetchBuf('./anatomy/' + f, null).catch(() => null); if (buf) { await keepPkg(f, buf); ok = true; } }
+            if (!ok) failed++;
+          }
+          if (failed) toast(L(`فشل تنزيل ${failed} ملف — تحقق من الاتصال وحاول تاني`, `${failed} file(s) failed — check connection and retry`), 'err');
+          drawDownloads(); } }, all ? L('حذف', 'Delete') : partial ? L('أكمل التنزيل', 'Complete download') : L('تنزيل', 'Download'));
+        row.append(btn); dlPanel.append(row);
+      } };
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     // ----- camera + adaptive resolution -----
@@ -20428,11 +20454,12 @@ async function render(root) {
         card.append(h('div', { class: 'small muted' }, L('النظام: ','System: ') + p.layer + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + L(' · المصدر: BodyParts3D CC BY 4.0',' · Source: BodyParts3D CC BY 4.0'))); } // v5.231 deep card
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
+    let listShown = 400; /* v5.236 list pages beyond the old hard 400 cap */
     function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = !f ? parts.slice() : parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc).map((x)=>x.p); // v5.231 fuzzy ranked
       if (f) { const concepts = new Set(rows.map((p) => p.concept_ar || p.concept || p.fma).filter(Boolean)).size;
         const crossN = searchGlobal(q).hits.filter((e) => e.system !== curSys).length; listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, rows.length + ' ' + L('جزءًا هنا', 'parts here') + (crossN ? ' + ' + crossN + ' ' + L('في أنظمة أخرى', 'in other systems') : '') + ' · ' + concepts + ' ' + L('مفهومًا (FMA)', 'concepts (FMA)'))); }
-      if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); rows.slice(0, 400).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, p.en)), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
-      if (rows.length > 400) listPanel.append(h('div', { class: 'an-row muted' }, L(`و${rows.length - 400} نتيجة أخرى — ضيّق البحث`, `+${rows.length - 400} more — narrow the search`)));
+      if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, L('يعرض ', 'Showing ') + Math.min(listShown, rows.length) + ' / ' + rows.length + L(' جزءًا', ' parts'))); rows.slice(0, listShown).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, p.en)), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
+      if (rows.length > listShown) listPanel.append(h('button', { class: 'an-row apex236-more', type: 'button', onclick: () => { listShown += 400; drawList(); } }, L(`عرض 400 أخرى (تبقّى ${rows.length - listShown})`, `Show 400 more (${rows.length - listShown} left)`))); /* v5.236 no dead-end cap */
       if (f) { // cross-system results: search covers every system, not just the loaded one
         const cross = searchGlobal(q).hits.filter((e) => e.system !== curSys).slice(0, 30);
         if (cross.length) {
@@ -20442,7 +20469,7 @@ async function render(root) {
             h('span', { class: 'muted' }, CATS[e.system] ? L(CATS[e.system][0], CATS[e.system][1]) : e.system))));
         }
       } }
-    search.addEventListener('input', () => { q = search.value; if (listPanel.hidden && q) { listPanel.hidden = false; } drawList(); });
+    search.addEventListener('input', () => { q = search.value; listShown = 400; /* v5.236 reset page on new search */ if (listPanel.hidden && q) { listPanel.hidden = false; } drawList(); });
     search.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const hit = parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc)[0]?.p; if (hit) choose(hit.i, true); } });
 
     // ----- quiz (Arabic + English options, recorded locally per part) -----
@@ -20471,17 +20498,18 @@ async function render(root) {
     // v5.231 games + guided lesson + patient case (offline, autosaved score)
     const gameState = () => { try { return JSON.parse(localStorage.getItem('apex.anatomy.game.v1') || '{"score":0,"answered":0}'); } catch(e){ return {score:0,answered:0}; } };
     const saveGame = (v) => { try { localStorage.setItem('apex.anatomy.game.v1', JSON.stringify(v)); window.__apexAutosave && window.__apexAutosave('game'); } catch(e){} };
-    function startTypeGame() { const pool = parts.filter((p) => effVisible(p) && !p.landmark); if (pool.length < 4) { toast(L('أجزاء قليلة','Too few parts'),'err'); return; }
-      const t = pool[Math.floor(Math.random() * pool.length)]; quiz = { target: t.i, dim: true, done: false, type: true }; sel = -1;
+    function startTypeGame() { const pool = parts.filter((p) => p.layer === curSys && effVisible(p) && !p.landmark); /* v5.236 no cross-layer targets */ if (pool.length < 4) { toast(L('أجزاء قليلة','Too few parts'),'err'); return; }
+      const weakT = pool.filter((p) => stats[p.name] && stats[p.name].w > (stats[p.name].c || 0)); const t = (weakT.length && Math.random() < 0.5) ? weakT[Math.floor(Math.random() * weakT.length)] : pool[Math.floor(Math.random() * pool.length)]; quiz = { target: t.i, dim: true, done: false, type: true }; /* v5.236 weak parts return */ sel = -1;
       goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.45, t.radius * 5.4), t: t.center.slice() });
       card.hidden = false; card.textContent = ''; const inp = h('input', { type: 'text', dir: 'auto', placeholder: L('اكتب الاسم بالعربية أو الإنجليزية','Type the name in Arabic or English'), 'aria-label': L('اكتب الاسم','Type the name') });
       const res = h('div', { class: 'small' }); const gs = gameState();
-      const check = () => { if (quiz.done) return; const ok = Math.max(fuzzyScore(inp.value, normAr(t.ar)), fuzzyScore(inp.value, t.en.toLowerCase())) >= 70; quiz.done = true; gs.answered++; if (ok) gs.score += 100; saveGame(gs);
+      let hinted = false; const check = () => { if (quiz.done) return; const cands = [t.ar, t.concept_ar, t.en, t.concept].filter(Boolean); const ok = Math.max(...cands.map((c) => fuzzyScore(inp.value, normAr(String(c).toLowerCase())))) >= 70; quiz.done = true; gs.answered++; if (ok) gs.score += hinted ? 50 : 100; saveGame(gs); /* v5.236 concept names accepted, hint halves points */
         const st = stats[t.name] || (stats[t.name] = { c: 0, w: 0 }); if (ok) st.c++; else st.w++; saveStats();
-        res.textContent = (ok ? L('صحيح +100','Correct +100') : L('الصحيح: ','Correct: ') + dispName(t) + ' — ' + t.en) + ' · ' + L('نقاطك ','Score ') + gs.score; dirty = true; };
+        res.textContent = (ok ? L('صحيح +','Correct +') + (hinted ? 50 : 100) : L('الصحيح: ','Correct: ') + dispName(t) + ' — ' + t.en) + ' · ' + L('نقاطك ','Score ') + gs.score; dirty = true; };
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });
       card.append(h('b', null, L('⌨️ اكتب اسم الجزء المضيء','⌨️ Type the highlighted part')), inp, res,
         h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: check }, L('تحقق','Check')),
+          h('button', { type: 'button', onclick: () => { hinted = true; const par = t.chain && t.chain[0]; res.textContent = L('تلميح: يبدأ بـ«','Hint: starts with “') + String(getLang() === 'ar' ? t.ar : t.en).charAt(0) + '»' + (par ? ' · ' + L('جزء من: ','Part of: ') + (getLang() === 'ar' ? par.ar : par.en) : ''); inp.focus(); } }, L('💡 تلميح','💡 Hint')),
           h('button', { type: 'button', onclick: () => startTypeGame() }, L('التالي','Next')),
           h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء','End'))));
       setTimeout(() => inp.focus(), 50); dirty = true; }
@@ -21011,7 +21039,7 @@ async function render(root) {
     window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startSexPanel, startMuscleMotion, startPodcast, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
-      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.1, Math.min(1, Number(v))); dirty = true; return layerOpacity[k]; }, layerOpacity: () => ({ ...layerOpacity }) };
+      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(1, Number(v))); if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; } /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }) };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
   }
 }
@@ -22554,9 +22582,10 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
  addEventListener('hashchange',function(){setTimeout(lazyImgs,300);},{passive:true});
  window.__apexYield=function(){return (window.scheduler&&scheduler.yield)?scheduler.yield():new Promise(function(r){setTimeout(r,0);});};
 })();</script>
-<script defer src="apex-v5233.js?v=5.235"></script>
-<script defer src="apex-v5234.js?v=5.235"></script>
-<script defer src="apex-v5235.js?v=5.235"></script>
+<script defer src="apex-v5233.js?v=5.236"></script>
+<script defer src="apex-v5234.js?v=5.236"></script>
+<script defer src="apex-v5235.js?v=5.236"></script>
+<script defer src="apex-v5236.js?v=5.236"></script>
 </body>
 
 </html>
