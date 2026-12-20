@@ -143,11 +143,11 @@ test('visual audit integrated into normalizeDeck warnings + summary', () => {
 });
 
 test('version 5.163 wiring + changed modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.202');
-  assert.match(sw, /const CACHE = 'apex-27-v5.202'/);
-  assert.match(idx, /apex-decisive\.js\?v=5.202/);
-  assert.match(idx, /apex-studio\.js\?v=5.202/);
-  assert.match(idx, /apex-quality\.js\?v=5.202/);
+  assert.equal(D.VERSION, '5.203');
+  assert.match(sw, /const CACHE = 'apex-27-v5.203'/);
+  assert.match(idx, /apex-decisive\.js\?v=5.203/);
+  assert.match(idx, /apex-studio\.js\?v=5.203/);
+  assert.match(idx, /apex-quality\.js\?v=5.203/);
   assert.match(idx, /audio-lecture\.js\?v=5\.162/);
   assert.match(idx, /wb-anatomy\.js\?v=5\.202/);
   assert.ok(!idx.includes('5.161') && !sw.includes('5.161'));

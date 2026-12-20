@@ -655,3 +655,12 @@ input,select,textarea{border-radius:12px}
 .skip-link:focus{top:0}
 mark{background:color-mix(in srgb,var(--accent,#f59e0b) 38%,transparent);color:inherit;border-radius:3px;padding:0 2px}
 .search-snippet{margin-top:6px;line-height:1.7;overflow-wrap:anywhere}
+
+/* ---------- v5.203 floating AI button (restored) ---------- */
+/* Stacked above the Zolai FAB on the same edge; the focus timer is on
+   the opposite edge, so AI / Zolai / timer never overlap. */
+#apex-ai-fab:focus-visible{outline:3px solid var(--ds-focus,#38BDF8);outline-offset:3px}
+#apex-ai-fab:active{transform:scale(.94)}
+@media(max-width:320px){#apex-ai-fab{inset-inline-end:10px}}
+@media(prefers-reduced-motion:reduce){#apex-ai-fab{transition:none!important}}
+@media print{#apex-ai-fab{display:none!important}}

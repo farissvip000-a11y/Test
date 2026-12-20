@@ -1,4 +1,4 @@
-// v5.202 bundle: Zolai-in-APEX must work now. Instant boot FAB (was: lazy
+// v5.203 bundle: Zolai-in-APEX must work now. Instant boot FAB (was: lazy
 // load after window load + idle, invisible for seconds/forever on failure),
 // eager bridge load with honest tap-to-retry, init without waiting on IDB,
 // reader shrinks instead of hiding the FAB, first-open token setup, unread
@@ -103,7 +103,7 @@ async function launchBrowser() {
     return r.result?.result?.value;
   };
   return { evaluate, errors, navigate: (url) => S('Page.navigate', { url }),
-    // v5.202b: leaked ~5MB profiles filled the 512MB /tmp tmpfs (138 dirs),
+    // v5.203: leaked ~5MB profiles filled the 512MB /tmp tmpfs (138 dirs),
     // IDB puts then failed with UnknownError and the queued send never
     // flushed — always remove the profile after the browser exits.
     close: async () => {
@@ -203,17 +203,17 @@ test('headless: FAB fast, panel opens, queued w/o token, mock send + sync reply'
   } finally { await browser.close(); }
 });
 
-test('version 5.202 + boot gate <300KB raw and gzip', () => {
-  assert.equal(D.VERSION, '5.202');
-  assert.equal(T.version, '5.202');
-  assert.ok(idx.includes("APP_VERSION = '5.202'"));
-  assert.ok(sw.includes('apex-27-v5.202'));
-  // v5.202b hotfix cache-break (version stays 5.202): bridge + SW cache.
-  assert.ok(idx.includes('apex-bridge.js?v=5.202b'), 'bridge cache-break');
-  assert.ok(sw.includes("const CACHE = 'apex-27-v5.202b'"), 'SW cache-break');
+test('version 5.203 + boot gate <300KB raw and gzip', () => {
+  assert.equal(D.VERSION, '5.203');
+  assert.equal(T.version, '5.203');
+  assert.ok(idx.includes("APP_VERSION = '5.203'"));
+  assert.ok(sw.includes('apex-27-v5.203'));
+  // v5.203 hotfix cache-break (version stays 5.203): bridge + SW cache.
+  assert.ok(idx.includes('apex-bridge.js?v=5.203'), 'bridge cache-break');
+  assert.ok(sw.includes("const CACHE = 'apex-27-v5.203'"), 'SW cache-break');
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive',
     'apex-bridge', 'apex-zolai-transport', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.202'), m);
+    assert.ok(idx.includes(m + '.js?v=5.203'), m);
   const size = (f) => statSync(join(root, f)).size;
   const raw = size('apex-studio.js') + size('apex-decisive.js');
   const gz = gzipSync(Buffer.concat([

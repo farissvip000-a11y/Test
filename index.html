@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.163">
+<link rel="stylesheet" href="apex-design.css?v=5.203">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -859,7 +859,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.202', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.203', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -4971,10 +4971,10 @@ async function collect(scope) {
     // every *BlobId reference in every store, plus unfinished-recording chunks
     // (rc_<recId>_c<i>) which have no blobId until the recording is finalized
     for (const rows of Object.values(stores)) for (const r of rows || []) { if (!r || typeof r !== 'object') continue;
-      for (const [k, v] of Object.entries(r)) if (/blobId$/i.test(k) && typeof v === 'string' && v) keep.add(v); } // v5.202: was /BlobId$/ — lowercase blobId (documents/recordings) never matched, their blobs vanished from full backups (closing brace must stay before this comment or the whole bundle fails to parse)
+      for (const [k, v] of Object.entries(r)) if (/blobId$/i.test(k) && typeof v === 'string' && v) keep.add(v); } // v5.203: was /BlobId$/ — lowercase blobId (documents/recordings) never matched, their blobs vanished from full backups (closing brace must stay before this comment or the whole bundle fails to parse)
     const recIds = (stores.recordings || []).map((r) => r.id);
     blobs = (await db.getAll('blobs')).filter((b) => keep.has(b.id) || recIds.some((id) => String(b.id).startsWith('rc_' + id + '_c'))).map((b) => ({ id: b.id, blob: b.blob }));
-    // v5.202 race: startup recovery can finalize a recording between the
+    // v5.203 race: startup recovery can finalize a recording between the
     // stores snapshot and the blobs read (chunks deleted, new blobId not in
     // keep) — its audio vanished from the backup (flaky round-trip test).
     // Re-read recordings; if any changed, refresh the snapshot + merge blobs.
@@ -14521,7 +14521,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.202'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.203'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14535,7 +14535,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.202'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.203'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16352,7 +16352,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.202';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.203';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20697,7 +20697,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
       // Round 1: the game must always start. With an empty/unusable bank, fall back
       // to built-in sample medical questions (real bank questions win when present).
       if (!out.length && !window.ApexQuality) {
-        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.202'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
+        try { await new Promise(function (res, rej) { var s = document.createElement('script'); s.src = 'apex-quality.js?v=5.203'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); } catch (e) { /* samples unavailable: game reports the empty bank */ }
       }
       if (!out.length && window.ApexQuality) {
         (window.ApexQuality.SAMPLE_QUESTIONS || []).forEach(function (q) {
@@ -24352,15 +24352,53 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 })();
 
 </script>
-<script src="apex-studio.js?v=5.202" defer></script>
-<script src="apex-decisive.js?v=5.202" defer></script>
-<script>/* v5.202 Zolai-first boot: the FAB is visible immediately (before the
+<script src="apex-studio.js?v=5.203" defer></script>
+<script src="apex-decisive.js?v=5.203" defer></script>
+<script>/* v5.203 Zolai-first boot: the FAB is visible immediately (before the
    bridge parses), bridge+transport load eagerly instead of waiting for
    window load + idle (a hung resource or busy main thread hid Zolai
    entirely), a failed load is honest on the FAB itself with tap-to-retry
    (cache-busting retry bypasses a stale SW entry), and a click during
    loading opens the panel as soon as the bridge is ready. */
 (function () {
+  /* v5.203: restore the floating AI button (Fariss: it vanished, only the
+     25:00 focus timer remained). It is created at boot beside the Zolai
+     FAB, stacked above it on the same edge; the timer lives on the
+     opposite edge, so none of the three overlap. */
+  if (!document.getElementById('apex-ai-fab')) {
+    var aiFab = document.createElement('button');
+    aiFab.id = 'apex-ai-fab'; aiFab.type = 'button';
+    aiFab.innerHTML = '<span aria-hidden="true" style="font-size:15px;line-height:1">✦</span><span style="font-size:13px;line-height:1">AI</span>';
+    var aiEn = (document.documentElement.lang || 'ar') === 'en';
+    aiFab.title = aiEn ? 'AI assistant' : 'مساعد الذكاء الاصطناعي';
+    aiFab.setAttribute('aria-label', aiEn ? 'Open AI assistant' : 'فتح مساعد الذكاء الاصطناعي');
+    aiFab.style.cssText = 'position:fixed;inset-inline-end:14px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:9997;display:flex!important;visibility:visible!important;opacity:1;pointer-events:auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:54px;height:54px;min-width:54px;min-height:54px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:linear-gradient(145deg,#0EA5E9,#2563EB 55%,#4C1D95);color:#fff;font-weight:900;font-family:inherit;box-shadow:0 8px 24px rgba(14,80,160,.4);cursor:pointer;touch-action:manipulation;transition:transform .25s ease,opacity .25s ease';
+    aiFab.onclick = function () {
+      if ((location.hash || '') === '#/ai') { window.dispatchEvent(new HashChangeEvent('hashchange')); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else location.hash = '#/ai';
+    };
+    document.body.appendChild(aiFab);
+    /* Never cover an open panel/modal/voice stage or duplicate the AI
+       page itself; reappear the moment they close. */
+    var aiSync = function () {
+      var blocked = (location.hash || '') === '#/ai' ||
+        !!document.querySelector('.zb-panel.open,.modal-back,.axv');
+      aiFab.style.setProperty('display', blocked ? 'none' : 'flex', 'important');
+      aiFab.setAttribute('aria-hidden', blocked ? 'true' : 'false');
+      aiFab.tabIndex = blocked ? -1 : 0;
+    };
+    var aiQueued = false;
+    var aiQueue = function () { if (aiQueued) return; aiQueued = true; requestAnimationFrame(function () { aiQueued = false; aiSync(); }); };
+    try { new MutationObserver(aiQueue).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] }); } catch (e) { /* observer optional */ }
+    addEventListener('hashchange', aiSync); aiSync();
+    /* Shrink (never hide) while scrolling, like the Zolai FAB. */
+    var aiMini = null;
+    addEventListener('scroll', function () {
+      aiFab.style.transform = 'scale(.82)'; aiFab.style.opacity = '.72';
+      clearTimeout(aiMini);
+      aiMini = setTimeout(function () { aiFab.style.transform = ''; aiFab.style.opacity = '1'; }, 900);
+    }, { passive: true, capture: true });
+  }
   var started = false, failed = false, wantOpen = false;
   var fab = document.createElement('button');
   fab.id = 'zb-boot-fab'; fab.type = 'button'; fab.textContent = 'ز';
@@ -24394,12 +24432,12 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.202' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.202b' + q); })
+    loadOne('apex-zolai-transport.js?v=5.203' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.203' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.202&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.202b&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.203&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.203&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
