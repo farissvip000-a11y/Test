@@ -1543,7 +1543,7 @@ function mergeLinks(a, b) {
   return a;
 }
 function linkCount(links) { return links.flashcards.length + links.exam.length + links.anatomy.length; }
-var MAX_SLIDE_WORDS = 25;
+var MAX_SLIDE_WORDS = 70; // v5.212 leadership decision: 25-word hard rule abolished; soft budget, count cap is law
 function countWordsIn(text) {
   return str(text).replace(/\*\*/g, '').split(/\s+/).filter(function(w) {
   return /[\p{L}\p{N}]/u.test(w);
@@ -2059,9 +2059,10 @@ function normalizeDeck(input, opts) {
   var targetSlides = (Number(opts.targetSlides) > 0) ? Math.round(Number(opts.targetSlides)) : 0; // v5.211 verbatim capped too (245-slide explosion)
   var maxSlidesCap = (!targetSlides && Number(opts.maxSlides) > 0) ? Math.round(Number(opts.maxSlides)) : 0;
   if(maxSlidesCap) targetSlides = maxSlidesCap; // ceiling: merge down to it, never pad up (desired logic below only merges when over)
+  if(!targetSlides) { var __tw = out.reduce(function(a, s) { return a + countSlideWords(s); }, 0); maxSlidesCap = Math.max(8, Math.min(60, Math.ceil(__tw / 80))); targetSlides = maxSlidesCap; } // v5.212 universal cap: no path explodes
   if(targetSlides) {
   var totalWords = out.reduce(function(a, s) { return a + countSlideWords(s); }, 0);
-  var adaptive = Math.max(verbatim ? 60 : 0, Math.ceil(totalWords / Math.max(1, targetSlides - 2))); // v5.211 verbatim budget never 25
+  var adaptive = Math.max(70, Math.ceil(totalWords / Math.max(1, targetSlides - 2))); // v5.212 soft budget 70+, never 25-word splitting
   if(adaptive > wordBudget) {
     warnings.push(issue('exact_count_density',
       (lang === 'ar' ? 'العدد المطلوب ' + targetSlides + ' شريحة بالضبط: رُفعت ميزانية الكلمات إلى ~' + adaptive + ' للشريحة بدل تقسيمها إلى مئات الشرائح؛ الفائض في ملاحظات المتحدث.'
