@@ -100,7 +100,7 @@ test('10 trust audit evidence states, storage honesty, export reminder', () => {
 test('integration: deepening mounts inside existing units, no new nav, v5.154 cache', () => {
   for (const id of ['decisive-today', 'decisive-brain', 'decisive-labs', 'decisive-spotter', 'decisive-exams', 'decisive-trust'])
     assert.ok(index.includes(id), id);
-  assert.ok(index.includes('apex-decisive.js?v=5.192'));
-  assert.ok(sw.includes("apex-27-v5.192") && sw.includes("'./apex-decisive.js'"));
+  assert.ok(index.includes('apex-decisive.js?v=5.193'));
+  assert.ok(sw.includes("apex-27-v5.193") && sw.includes("'./apex-decisive.js'"));
   assert.ok(!index.includes("go('decisive')") && !index.includes('#/decisive'));
 });

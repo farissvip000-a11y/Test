@@ -119,14 +119,14 @@ test('attribution: gemini/system not labelled as local logic', () => {
 });
 
 test('version 5.168 wiring + changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.192');
-  assert.equal(T.version, '5.192'); // transport unchanged this cycle
+  assert.equal(D.VERSION, '5.193');
+  assert.equal(T.version, '5.193'); // transport unchanged this cycle
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge'])
-    assert.ok(idx.includes(m + '.js?v=5.192'), m);
-  assert.ok(idx.includes('apex-zolai-transport.js?v=5.192'));
-  assert.ok(idx.includes("const APP_VERSION = '5.192'"));
-  assert.match(sw, /const CACHE = 'apex-27-v5.192'/);
-  assert.ok(idx.includes('wb-anatomy.js?v=5.192'));
+    assert.ok(idx.includes(m + '.js?v=5.193'), m);
+  assert.ok(idx.includes('apex-zolai-transport.js?v=5.193'));
+  assert.ok(idx.includes("const APP_VERSION = '5.193'"));
+  assert.match(sw, /const CACHE = 'apex-27-v5.193'/);
+  assert.ok(idx.includes('wb-anatomy.js?v=5.193'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));
   assert.ok(idx.includes('audio-lecture.js?v=5.162'));
