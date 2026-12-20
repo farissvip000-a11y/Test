@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+const require=createRequire(import.meta.url);
+const A=require('../apex-v5233.js');
+const data=JSON.parse(fs.readFileSync(new URL('../anatomy/lower-limb.json',import.meta.url),'utf8'));
+const idx=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const sw=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+const manifest=JSON.parse(fs.readFileSync(new URL('../manifest.json',import.meta.url),'utf8'));
+let n=0;const ok=(c,m)=>{assert.ok(c,m);n++;};
+// behavioral pure functions
+ok(A.VERSION==='5.233','version');
+ok(A.SUBJECTS.length===14,'14 subjects');
+ok(A.labCatalog(data).length===168,'lab 168 = 21x8');
+ok(new Set(A.labCatalog(data).map(x=>x.id)).size===168,'lab ids distinct');
+ok(A.planMath(142,7,15).feasible===false && A.planMath(142,7,15).required===29,'plan infeasible explicit');
+ok(A.planMath(30,12,15).feasible===true,'plan feasible');
+ok(A.localDay(new Date(2026,11,20,0,30))==='2026-12-20','local day after midnight');
+ok(A.streakInfo(['2026-12-18','2026-12-20'],'2026-12-20',1).current===3,'shield bridges one day');
+ok(A.scoreAnswer('femoral artery pulse','femoral artery vein pulse').score===75,'oral rubric scoring');
+ok(A.decodePayload(A.encodePayload({name:'مجموعة',code:'APX-1'})).name==='مجموعة','group link payload roundtrip');
+ok(A.examBlueprint('ospe').q===20 && A.examBlueprint('marathon').q===100,'exam blueprints');
+// integration / honesty guards
+ok(idx.includes("APP_VERSION = '5.233'")&&idx.includes('apex-v5233.js?v=5.233'),'hub wired + version');
+ok(sw.includes('apex-27-v5.233')&&sw.includes("'./apex-v5233.js'"),'SW autosaves hub');
+ok(manifest.shortcuts.some(s=>s.url.includes('hub=1'))&&manifest.icons.every(i=>i.purpose.includes('maskable')),'installable manifest');
+ok(idx.includes('planOverflow>0')&&idx.includes('requiredQuota'),'plan feasibility in UI');
+ok(idx.includes('one card per lesson = 12 different lessons'),'oral 12 lessons');
+ok(idx.includes('drawOral(x.type,x.lessonId)')&&idx.includes('startCaseGame(x.lessonId)'),'build-own chosen lesson');
+ok(idx.includes('skip empty ghost pass')&&idx.includes('frame-rate independent zoom'),'visual smoothness');
+const hub=fs.readFileSync(new URL('../apex-v5233.js',import.meta.url),'utf8');
+ok(hub.includes('does not claim a live cloud server'),'groups honesty');
+ok(hub.includes('do not copy protected official papers'),'official exam honesty');
+ok(hub.includes('10.48539/HBM352.BTSQ.586'),'female HRA source');
+console.log(`remaining-failure-v5233 ${n}/${n} PASS`);

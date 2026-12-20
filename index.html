@@ -669,7 +669,8 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.227">
+<link rel="stylesheet" href="apex-design.css?v=5.233">
+<link rel="stylesheet" href="apex-v5233.css?v=5.233">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -2056,7 +2057,7 @@ async function registerSW() {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
       const conn = navigator.connection || {};
       const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || '');
-      // v5.232 Fariss condition: after the first download everything
+      // v5.233 Fariss condition: after the first download everything
       // autosaves with NO extra steps. On first install the controller is
       // still null in this idle tick, so also fire on controllerchange and
       // via the active worker — otherwise whiteboard/lower-limb would wait
@@ -12368,7 +12369,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.232)' : 'Check for update now (v5.232)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.233)' : 'Check for update now (v5.233)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14308,7 +14309,7 @@ async function render(root, { params }) {
     host.style.cssText = 'position:relative;min-height:520px;border:1px solid var(--border,#E3E7EF);border-radius:16px;overflow:hidden';
     body.append(host);
     try {
-      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.232'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
+      await new Promise((res, rej) => { if (window.__wbLoaded) return res(); const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.233'; s.onload = () => { window.__wbLoaded = true; res(); }; s.onerror = rej; document.head.appendChild(s); });
       const mod = __r('js/features/whiteboard/whiteboard.js');
       const res = await mod.render(host, { args: ['embed-list'], params: { __embed: 1 } });
       if (typeof res === 'function') cleanup = res;
@@ -14468,7 +14469,7 @@ let _wbLoad = null;
 function loadWhiteboard() {
   if (_wbLoad) return _wbLoad;
   if (__d['js/features/whiteboard/whiteboard.js']) return (_wbLoad = Promise.resolve());
-  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.232'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
+  _wbLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'whiteboard.js?v=5.233'; s.onload = () => res(); s.onerror = () => { _wbLoad = null; rej(new Error('whiteboard.js failed to load')); }; document.head.append(s); });
   return _wbLoad;
 }
 let _qLoad = null;
@@ -16320,7 +16321,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.232';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.233';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18475,7 +18476,7 @@ const SYSTEMS = [
   { k: 'endocrine', n: ['الصماء', 'Endocrine'], pk: [{ id: 'endocrine', n: ['الغدد الصماء', 'Endocrine glands'], f: ['endocrine.glb'] }] },
   { k: 'skin', n: ['الجلد', 'Skin'], pk: [{ id: 'skin', n: ['الجلد والأنسجة الخارجية', 'Skin & external'], f: ['skin.glb'] }] },
   { k: 'lower-exact', n: ['الطرف السفلي الدقيق', 'Lower exact'], pk: [{ id: 'lower-exact', n: ['أعصاب وأربطة وهلالات ولفافة وعقد', 'Nerves, ligaments, menisci, fascia, nodes'], f: ['lower-exact.glb'] }] },
-  // v5.232 real female (HRA/HuBMAP CC BY 4.0): 62 female-specific structures, lazy
+  // v5.233 real female (HRA/HuBMAP CC BY 4.0): 62 female-specific structures, lazy
   // pack (lod1 329KB) — NOT in SW core; first open downloads once, then autosaved
   // on device by loadPkg + SW anatomy cache-first (no extra step, offline after).
   { k: 'female-hra', n: ['♀ الأنثى (HRA)', '♀ Female (HRA)'], pk: [{ id: 'female-hra', n: ['تناسلي + ثدي + حوض أنثوي', 'Reproductive + breast + female pelvis'], f: ['female-hra.glb'], lazy: true }] },
@@ -19011,8 +19012,8 @@ async function render(root) {
     // Progressive LOD: show the light LOD1 first, then swap in full quality in the background.
     let model = await loadModel(pk.f.map(lod1Of), true); if (my !== token) return;
     timing.fetchMs = performance.now() - timing.t0;
-    let needsUpgrade = !!(model && model.complete && !pk.lazy); // v5.232 lazy female pack: lod1 only, never auto-download full (data)
-    if (!needsUpgrade && !(pk.lazy && model && model.complete)) { const hi = await loadModel(pk.f, true); // v5.232 lazy pack: lod1 complete = done, no full download if (my !== token) return;
+    let needsUpgrade = !!(model && model.complete && !pk.lazy); // v5.233 lazy female pack: lod1 only, never auto-download full (data)
+    if (!needsUpgrade && !(pk.lazy && model && model.complete)) { const hi = await loadModel(pk.f, true); // v5.233 lazy pack: lod1 complete = done, no full download if (my !== token) return;
       if (hi && (hi.complete || !model)) { model = hi; needsUpgrade = false; } }
     timing.parseMs = performance.now() - timing.t0 - timing.fetchMs;
     if (model) { start(model);
@@ -19115,7 +19116,7 @@ async function render(root) {
         const repo = __r('js/services/repo.js');
         await repo.addDocumentFromFile(new File([blob], name, { type: 'image/png' }), { subjectId: null, folderId: null });
         toast(L('حُفظت لقطة 3D في المكتبة، وجاهزة للإدراج في الشرائح', '3D snapshot saved to library, ready to insert into slides'), 'ok');
-        // v5.232 medical Snap: the capture is tied to its reference lessons
+        // v5.233 medical Snap: the capture is tied to its reference lessons
         // (exact element-id match only), logged on-device, and turns into a
         // recall quiz / guided lesson instead of a dead picture.
         try { await loadLower(); const part = sel >= 0 ? parts[sel] : null;
@@ -19333,7 +19334,7 @@ async function render(root) {
       const host = h('div', { class: 'an-sheet-host' });
       const more = h('div', { class: 'an-more', hidden: true, role: 'dialog', 'aria-label': lt('خيارات الشيت', 'Sheet options') });
       const box = h('div', { class: 'an-sheet', 'aria-label': lt('المرجع والتشريح في شاشة واحدة', 'Reference + anatomy, one screen') });
-      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.232'; };
+      const paintPage = () => { pageLbl.textContent = lt('صفحة ', 'Page ') + curSheetPage + '/' + (curTotal || '…') + ' · v5.233'; };
       const splitBtn = h('button', { type: 'button', class: 'an-chip', 'aria-pressed': 'true',
         onclick: () => { const on = lowerPanel.classList.toggle('an-split-panel'); stage.classList.toggle('an-split-stage', on);
           if (sheetState) sheetState.split = on; splitBtn.textContent = on ? lt('موحدة ✓', 'Split ✓') : lt('موحدة', 'Split');
@@ -19427,7 +19428,7 @@ async function render(root) {
         for (const l of pageLessons) { if (!l.structures3d.length) counts.absent++; for (const st of l.structures3d) counts[st.status] = (counts[st.status] || 0) + 1; }
         const fid = m.fidelity; const fidBound = fid && (!fid.blobId || fid.blobId === m.blobId);
         const dyn = h('div', { class: 'an-sync' },
-          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.232', '📄 Private verbatim sheet — v5.232')),
+          h('b', { class: 'small' }, lt('📄 الشيت الخاص الحرفي — v5.233', '📄 Private verbatim sheet — v5.233')),
           h('span', { class: 'small muted', dir: 'auto' }, m.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار: لا يُرفع، لا يُنشر، لا يُرسل للذكاء، ولا يدخل النسخ الاحتياطي.', 'private on this device only, original page order, unabridged: never uploaded, published, sent to AI, or backed up.')),
           fidBound ? h('span', { class: 'small muted', 'data-fidelity': '1' }, lt('قياس الحرفية: العرض من ملفك الأصلي كما هو بلا إعادة كتابة؛ طبقة النص ', 'Fidelity measure: display is your original file as-is, no retyping; text layer ') + fid.textPages + '/' + fid.pages + lt(' صفحة، ', ' pages, ') + fid.chars + lt(' حرفًا، صفحات بلا نص: ', ' chars, no-text pages: ') + (fid.noTextPages.join(',') || '—') + lt('، حروف تالفة في الاستخراج: ', ', damaged chars in extraction: ') + (fid.replacement + fid.privateUse) + lt('، عناوين مستخرجة: ', ', extracted titles: ') + (fid.titles ?? '—') + (fid.titlesTruncated ? lt(' (زائدة فوق السقف غير محفوظة: ', ' (overflow above cap not stored: ') + fid.titlesOverflow + ')' : ''))
             : h('span', { class: 'small muted' }, fid ? lt('قياس حرفية قديم لملف آخر؛ لا يُعرض على هذا الملف.', 'Stale fidelity measure from another file; not shown for this file.') : lt('لا قياس حرفية محفوظ لهذا الملف بعد.', 'No fidelity measure stored for this file yet.')),
@@ -19477,7 +19478,7 @@ async function render(root) {
       } catch (e) { if (gen === sheetGen) host.append(h('p', null, lt('تعذّر عرض الشيت الخاص: ', 'Could not display private sheet: ') + e.message)); }
     };
     const lessonById = (id) => LOWER && LOWER.lessons.find((x) => x.id === id);
-    // v5.232 mastery engine: denominator-aware (actual questions/cards of the
+    // v5.233 mastery engine: denominator-aware (actual questions/cards of the
     // lesson, never a hardcoded 2), evidence levels, spaced-review due dates.
     // Weights: read 30% + exam questions 45% + retrieval cards 25%.
     const lessonEvidence = (id) => { const p = lowerProgress().lessons[id] || {}; const lesson = LOWER && LOWER.lessons.find((x) => x.id === id);
@@ -19621,7 +19622,7 @@ async function render(root) {
       lowerPanel.classList.remove('an-split-panel', 'an-sheet-mode'); stage.classList.remove('an-split-stage'); setSplitChrome(false); syncLowerBtn(); };
     lowerPanel.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeLower(); });
     const lowerHeader = (title, redraw = null) => h('div', { class: 'an-lower-head' },
-      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.232'),
+      h('b', null, title), h('span', { class: 'an-sheet-ver' }, 'v5.233'),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { try { localStorage.setItem('apex.lower.lang', lowerLang() === 'ar' ? 'en' : 'ar'); } catch (e) {} (redraw || drawLower)(); } }, lowerLang() === 'ar' ? 'English' : 'العربية'),
       h('button', { class: 'an-chip', type: 'button', 'aria-label': lt('إغلاق', 'Close'), onclick: closeLower }, '✕'));
     const drawLesson = (lesson) => {
@@ -19775,7 +19776,7 @@ async function render(root) {
       render();
     };
     const chapterMastery = (c) => { const ls=LOWER.lessons.filter(l=>l.chapter===c.chapter); return ls.length?Math.round(ls.reduce((s,l)=>s+lessonMastery(l.id),0)/ls.length):0; };
-    // v5.232 exam plan: quota/day from the real date, phase, blueprint by
+    // v5.233 exam plan: quota/day from the real date, phase, blueprint by
     // chapter weight, spaced-review queue, persisted daily checklist.
     // Readiness = mastery coverage of the student's own reference material;
     // it is NOT a predicted grade and never claims to be one.
@@ -19791,7 +19792,7 @@ async function render(root) {
       let examDate=''; try{examDate=localStorage.getItem('apex.exam.date')||'';}catch(e){}
       const days=examDate?Math.ceil((new Date(examDate+'T12:00:00')-Date.now())/86400000):null;
       const studyDays=days===null?null:Math.max(1,days-2); // last 2 days reserved for mocks/taper
-      const quota=days===null?5:Math.max(1,Math.min(15,Math.ceil(remaining.length/studyDays)));
+      const requiredQuota=days===null?5:Math.ceil(remaining.length/studyDays);const quota=Math.max(1,Math.min(15,requiredQuota));const planOverflow=days!==null&&requiredQuota>15?Math.ceil(remaining.length/15)-studyDays:0; // v5.233 explicit feasibility
       const phase=days===null?lt('حدّد تاريخ الامتحان لتظهر الخطة اليومية','Set the exam date to see the daily plan')
         :days<0?lt('التاريخ مضى — حدّثه لخطة جديدة','Date passed — update it for a new plan')
         :days===0?lt('اليوم الامتحان: مراجعة خفيفة وفخاخ فقط','Exam today: light review and traps only')
@@ -19799,7 +19800,7 @@ async function render(root) {
         :days<=7?lt('مرحلة المحاكاة: امتحان تجريبي يوميًا + علاج الأضعف','Mock phase: daily mock + fix the weakest')
         :days<=21?lt('مرحلة التثبيت: دروس ضعيفة + مراجعة متباعدة','Consolidation: weak lessons + spaced review')
         :lt('مرحلة البناء: أكمل الدروس بالترتيب مع الأسئلة','Building: finish lessons in order with questions');
-      const todayKey=new Date().toISOString().slice(0,10);
+      const todayKey=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})(); // v5.233 local day
       let plan={date:todayKey,done:{}}; try{const raw=JSON.parse(localStorage.getItem('apex.exam.plan.v1')||'null');if(raw&&raw.date===todayKey)plan=raw;}catch(e){}
       const savePlan=()=>{try{localStorage.setItem('apex.exam.plan.v1',JSON.stringify(plan));window.__apexAutosave&&window.__apexAutosave('exam-plan');}catch(e){}};
       const seen=new Set(); const todayList=[];
@@ -19814,6 +19815,7 @@ async function render(root) {
         h('p',{class:'small'},'🧭 '+phase),
         h('p',{class:'small'},lt('جاهزية المادة: ','Material readiness: ')+overall+'% · '+lt('دروس متقنة ','mastered ')+mastered+'/'+LOWER.lessons.length+' · '+lt('متبقٍ ','remaining ')+remaining.length+(days===null?'':' · '+lt('حصتك اليومية ','daily quota ')+quota+lt(' درسًا',' lessons'))),
         h('p',{class:'small muted'},lt('الجاهزية قياس لتغطيتك لمادتك المرجعية، وليست توقعًا لدرجتك.','Readiness measures coverage of your reference material, not a predicted grade.')),
+        planOverflow>0?h('p',{class:'small'},'⚠ '+lt('الخطة غير ممكنة بحصة 15/يوم: المطلوب '+requiredQuota+'/يوم وستنتهي بعد الامتحان بنحو '+planOverflow+' يوم — زد الحصة أو قلّص النطاق للأضعف.','Not feasible at 15/day: required '+requiredQuota+'/day, finishing ~'+planOverflow+' days after the exam — raise quota or narrow scope.')):null,
         h('div',{class:'an-act'},
           h('button',{type:'button',class:'pri',onclick:()=>drawBloodJourney()},lt('🩸 رحلة الدم','🩸 Blood journey')),
           h('button',{type:'button',onclick:()=>drawMock()},lt('⏱ امتحان تجريبي 10 أسئلة','⏱ Mock exam 10Q')),
@@ -19832,7 +19834,7 @@ async function render(root) {
         box.append(h('p',{class:'small'},lt(c.titleAr,c.titleEn)+' · p.'+c.pages+' · '+lt('وزن ','weight ')+w+'% · '+m+'%'),h('div',{class:'an-mastery'},h('i',{style:{width:m+'%'}})));});
       lowerPanel.append(box); lowerPanel.scrollTop=0;
     };
-    // v5.232 mock: shuffled, stratified across chapters, answers feed the
+    // v5.233 mock: shuffled, stratified across chapters, answers feed the
     // mastery engine, result breaks down by chapter/type with lesson links.
     const drawMock = async () => {
       stopBlood(); clearInterval(mockTimer); await loadLower(); if(!viewerAlive)return;
@@ -19875,22 +19877,22 @@ async function render(root) {
         clearInterval(mockTimer); mockTimer=setInterval(()=>{left--; if(left<=0){i=qs.length;render();} else time.textContent='⏱ '+Math.floor(left/60)+':'+String(left%60).padStart(2,'0');},1000);
       }; render();
     };
-    // v5.232 oral/Socratic: both retrieval cards of the weakest lessons,
+    // v5.233 oral/Socratic: both retrieval cards of the weakest lessons,
     // self-grading feeds mastery, Socratic hints climb the lesson's own
     // sections (relations -> neurovascular -> clinical -> trap), TTS reads
     // the question, speech recognition appends, reference page always shown.
-    const drawOral = async (mode) => {
+    const drawOral = async (mode, onlyLessonId) => {
       stopBlood(); clearInterval(mockTimer); await loadLower(); if(!viewerAlive)return;
-      const weak=[...LOWER.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)).filter(l=>lessonMastery(l.id)<80);
+      const weak=(onlyLessonId?LOWER.lessons.filter(l=>l.id===onlyLessonId):[...LOWER.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)).filter(l=>lessonMastery(l.id)<80));
       const src=(weak.length?weak:LOWER.lessons).slice(0,12);
-      const items=src.flatMap(l=>(l.cards||[]).map((c,ci)=>({l,c,ci}))).slice(0,12);
+      const items=src.map(l=>({l,c:(l.cards||[])[0],ci:0})).filter(x=>x.c); // v5.233 one card per lesson = 12 different lessons
       let i=0,known=0,partial=0,hintsUsed=0;const t0=Date.now();
       const speakQ=(txt)=>{try{const u=new SpeechSynthesisUtterance(txt);u.lang=lowerLang()==='ar'?'ar-SA':'en-US';speechSynthesis.cancel();speechSynthesis.speak(u);}catch(e){}};
       const render=()=>{
         lowerPanel.textContent=''; lowerPanel.hidden=false;
         const box=h('div',{class:'an-cov an-lesson','data-oral':mode});
         if(i>=items.length){const mins=Math.max(1,Math.round((Date.now()-t0)/60000));
-          try{localStorage.setItem('apex.oral.last',JSON.stringify({mode,known,partial,total:items.length,hintsUsed,ts:Date.now()}));window.__apexAutosave&&window.__apexAutosave('oral');}catch(e){}
+          try{const rec={mode,known,partial,total:items.length,hintsUsed,ts:Date.now()};localStorage.setItem('apex.oral.last',JSON.stringify(rec));const hh=JSON.parse(localStorage.getItem('apex.oral.history.v1')||'[]');hh.push(rec);localStorage.setItem('apex.oral.history.v1',JSON.stringify(hh.slice(-50)));window.__apexAutosave&&window.__apexAutosave('oral');}catch(e){}
           box.append(lowerHeader(mode==='oral'?lt('🎙 نتيجة الشفوي','🎙 Oral result'):lt('🧭 نتيجة السقراطي','🧭 Socratic result')),
             h('h3',null,known+'/'+items.length+' · '+lt('جزئي ','partial ')+partial+' · '+lt('تلميحات ','hints ')+hintsUsed+' · '+mins+lt(' دقيقة',' min')),
             h('p',{class:'small'},lt('درجاتك الذاتية حدّثت إتقان الدروس؛ راجع الأضعف في خطة الامتحان.','Your self-grades updated lesson mastery; review the weakest in the exam plan.')),
@@ -19909,14 +19911,14 @@ async function render(root) {
         const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
         const tools=h('div',{class:'an-act'},
           h('button',{class:'an-chip',type:'button',onclick:()=>speakQ(lt(c.frontAr,c.frontEn))},lt('🔊 اقرأ السؤال','🔊 Read question')));
-        if(SR)tools.append(h('button',{class:'an-chip',type:'button',onclick:()=>{try{const r=new SR();r.lang=lowerLang()==='ar'?'ar-EG':'en-US';r.onresult=(e)=>{ans.value=(ans.value?ans.value+' ':'')+e.results[0][0].transcript;};r.start();}catch(e){}}},lt('🎙 تحدث','🎙 Speak')));
+        if(SR)tools.append(h('button',{class:'an-chip',type:'button',onclick:()=>{try{const r=new SR();r.lang=lowerLang()==='ar'?'ar-SA':'en-US';r.onerror=(e)=>toast(lt('فشل التعرف الصوتي: ','Speech recognition failed: ')+e.error,'err');r.onresult=(e)=>{ans.value=(ans.value?ans.value+' ':'')+e.results[0][0].transcript;};r.start();}catch(e){}}},lt('🎙 تحدث','🎙 Speak')));
         if(mode==='socratic')tools.append(h('button',{class:'an-chip',type:'button',onclick:()=>{
           if(hintStep>=ladder.length){hintBox.append(h('p',null,lt('انتهت التلميحات؛ اكشف الإجابة وقارن.','No more hints; reveal and compare.')));return;}
           const sec=ladder[hintStep++];hintsUsed++;
           hintBox.append(h('p',null,'💡 '+lt(sec.titleAr,sec.titleEn)+': '+lt(sec.ar,sec.en)));}},lt('تلميح من الدرس','Hint from the lesson')));
         box.append(tools);
         const grade=(g)=>{const p=lowerProgress();const rec=p.lessons[l.id]||(p.lessons[l.id]={});
-          rec.cards={...(rec.cards||{}),[ci]:g==='known'};
+          rec.cards={...(rec.cards||{}),[ci]:g==='known'&&!revealed&&hintStep===0?true:g==='known'||g==='partial'?0.5:false}; // v5.233 partial/revealed/hinted capped at half
           rec.oral={...(rec.oral||{}),[ci]:g};rec.ts=Date.now();saveLowerProgress(p);
           if(g==='known')known++;else if(g==='partial')partial++;i++;render();};
         box.append(h('div',{class:'an-act'},
@@ -20040,7 +20042,7 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 عربي/إنجليزي','🌐 Arabic/English')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.232 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.233 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -20176,7 +20178,8 @@ async function render(root) {
       const visBatches = batches.filter((b) => inView(b));
       if (idPass) { for (const b of visBatches) drawBatch(b); }
       else { gl.uniform1f(U(P, 'ghostPass'), 0); for (const b of visBatches) drawBatch(b);
-        gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true); } };
+        const needGhost=parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); // v5.233 skip empty ghost pass
+        if(needGhost){gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true);} } };
 
     // ----- labels -----
     const centerOf = (p) => (explode && p._off) ? [p.center[0] + p._off[0] * explode, p.center[1] + p._off[1] * explode, p.center[2] + p._off[2] * explode] : p.center;
@@ -20240,13 +20243,13 @@ async function render(root) {
       if (!running) { raf = requestAnimationFrame(loop); return; }
       const now = performance.now(); const dt = Math.min(50, Math.max(0, now - lastT)); lastT = now;
       if (!anim && (Math.abs(velYaw) > 0.00004 || Math.abs(velPitch) > 0.00004)) { // analytic decay: frame-rate independent glide
-        const tau = 190, fr = Math.exp(-dt / tau), step = tau * (1 - fr);
+        const tau = 235, fr = Math.exp(-dt / tau), step = tau * (1 - fr);
         cam.yaw += velYaw * step; const np = Math.max(-1.5, Math.min(1.5, cam.pitch + velPitch * step));
         if (np !== cam.pitch + velPitch * step) velPitch = 0; cam.pitch = np;
         velYaw *= fr; velPitch *= fr; dirty = true; }
-      if (Math.abs(explodeTarget - explode) > 0.0005) { explode += (explodeTarget - explode) * (1 - Math.exp(-dt / 90)); dirty = true; }
+      if (Math.abs(explodeTarget - explode) > 0.0005) { explode += (explodeTarget - explode) * (1 - Math.exp(-dt / 70)); dirty = true; }
       else if (explode !== explodeTarget) { explode = explodeTarget; dirty = true; }
-      if (zoomTarget && Math.abs(zoomTarget - cam.dist) > 0.001) { cam.dist += (zoomTarget - cam.dist) * Math.min(1, dt / 90); dirty = true; } else zoomTarget = 0;
+      if (zoomTarget && Math.abs(zoomTarget - cam.dist) > 0.001) { cam.dist += (zoomTarget - cam.dist) * (1 - Math.exp(-dt / 65)); dirty = true; } // v5.233 frame-rate independent zoom else zoomTarget = 0;
       if (anim) { const k = Math.min(1, (now - anim.t0) / anim.ms); const e2 = 1 - Math.pow(1 - k, 5); const f = anim.from, t = anim.to; cam.yaw = f.yaw + (t.yaw - f.yaw) * e2; cam.pitch = f.pitch + (t.pitch - f.pitch) * e2; cam.dist = f.dist + (t.dist - f.dist) * e2; cam.t = f.t.map((v, i) => v + (t.t[i] - v) * e2); if (k >= 1) anim = null; dirty = true; }
       if (dirty) { dirty = false; const t0 = performance.now(); frame(false); drawLabels();
         try { const dirs = ['A','R','P','L']; compass.textContent = dirs[Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4] + ' · ' + (cam.pitch > 0.7 ? 'S' : cam.pitch < -0.7 ? 'I' : '·');
@@ -20294,8 +20297,8 @@ async function render(root) {
       cam.yaw += dYaw; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + dPitch));
       const nowMs = performance.now(), pdt = Math.min(50, Math.max(4, nowMs - (p.t || nowMs)));
       const cap = (v) => Math.max(-0.006, Math.min(0.006, v));
-      velYaw = cap(velYaw * 0.55 + (dYaw / pdt) * 0.45);
-      velPitch = cap(velPitch * 0.55 + (dPitch / pdt) * 0.45);
+      const vk=1-Math.exp(-pdt/55);velYaw = cap(velYaw * (1-vk) + (dYaw / pdt) * vk); // v5.233 dt-aware inertia
+      velPitch = cap(velPitch * (1-vk) + (dPitch / pdt) * vk);
       p.t = nowMs; lastMoveT = nowMs; dirty = true; };
     let hoverTimer = 0;
     cv.addEventListener('pointermove', (e) => {
@@ -20462,7 +20465,7 @@ async function render(root) {
           h('button', { type: 'button', onclick: () => startTypeGame() }, L('التالي','Next')),
           h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء','End'))));
       setTimeout(() => inp.focus(), 50); dirty = true; }
-    // v5.232 guided lesson: walks the weakest reference lesson section by
+    // v5.233 guided lesson: walks the weakest reference lesson section by
     // section (objectives -> core -> relations -> neurovascular -> clinical
     // -> trap), then retrieval card, then exam questions; progress persisted,
     // 3D highlight + private sheet page linked at every step.
@@ -20511,8 +20514,8 @@ async function render(root) {
         dirty = true; };
       show();
     }
-    async function startCaseGame() { const data = await loadLower(); if (!data || !data.lessons.length) { toast(L('مسار الطرف السفلي غير محمّل','Lower limb path not loaded'),'err'); return; }
-      const lesson = data.lessons[Math.floor(Math.random() * data.lessons.length)];
+    async function startCaseGame(onlyLessonId) { const data = await loadLower(); if (!data || !data.lessons.length) { toast(L('مسار الطرف السفلي غير محمّل','Lower limb path not loaded'),'err'); return; }
+      const lesson = (onlyLessonId&&data.lessons.find(l=>l.id===onlyLessonId))||data.lessons[Math.floor(Math.random() * data.lessons.length)]; // v5.233 chosen lesson
       const clinical = lesson.sections.find((x) => x.key === 'clinical'); const trap = lesson.sections.find((x) => x.key === 'trap');
       quiz = null; card.hidden = false; card.textContent = '';
       card.append(h('b', null, L('🩺 حالة مريض — ','🩺 Patient case — ') + lt(lesson.titleAr, lesson.titleEn) + ' · p.' + lesson.pages),
@@ -20693,7 +20696,7 @@ async function render(root) {
       h('div',{class:'small muted'},L('حوار مذيع/طالب مولّد من درسك وصفحة مرجعك، يعمل أوفلاين بصوت الجهاز بلا حصة.','Host/student dialogue generated from your lesson and reference page, offline on device voices, zero quota.')));
       paint();}
 
-    // v5.232 distinctive real lab apps (ar/en only): data-driven, reference-linked.
+    // v5.233 distinctive real lab apps (ar/en only): data-driven, reference-linked.
     const LAB_EXTRA = {
       dermatome:{ar:'🗺 القطاعات الجلدية',en:'🗺 Dermatomes',ch:16,rows:[['L1','المنطقة الإربية','Inguinal region'],['L2','منتصف أمام الفخذ','Mid anterior thigh'],['L3','الركبة','Knee'],['L4','إنسي الساق والقدم','Medial leg & foot'],['L5','ظهر القدم والإصبع الكبير','Dorsum of foot & great toe'],['S1','وحشي القدم وباطنها','Lateral foot & sole'],['S2','خلف الفخذ','Posterior thigh']],
         quiz:{qAr:'فقدان إحساس ظهر القدم والإصبع الكبير؟',qEn:'Sensory loss over dorsum of foot & great toe?',opts:['L4','L5','S1'],a:1}},
@@ -20733,7 +20736,7 @@ async function render(root) {
       const motionApps=MOTION_MOVES.map(m=>['💪 '+m.ar,'💪 '+m.en,()=>startMuscleMotion(m.id)]);const extraApps=Object.keys(LAB_EXTRA).map(k=>[LAB_EXTRA[k].ar,LAB_EXTRA[k].en,()=>startLabExtra(k)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['💪 عضلات أثناء العمل','Muscles in motion',()=>startMuscleMotion()],['🎧 بودكاست','Podcast',()=>startPodcast()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],['♀ الأنثى الحقيقية (HRA)','Real female (HRA)',()=>open('female-hra','female-hra')],...extraApps,...sysApps,...chapApps,...motionApps,...lessonApps];
       showAstraCard5228(L('🧪 مختبر طبي — '+apps.length+' تطبيقًا مصغرًا','🧪 Medical lab — '+apps.length+' mini apps'),h('div',{class:'an-act'},...apps.map(a=>h('button',{class:'an-chip',type:'button',onclick:a[2]},lt(a[0],a[1])))),
       h('div',{class:'small muted'},L(apps.length+' مدخلًا طبيًا حقيقيًا (أنظمة+فصول+حركات+تطبيقات مميزة+142 درسًا) مقابل 158 تطبيقًا عامًا عند Astra — كل مدخل يفتح محتوى فعليًا مربوطًا بمرجعك.','Real medical entries (systems+chapters+motions+142 lessons) vs Astra 158 general apps — every entry opens actual reference-linked content.')));}
-    // v5.232 Build-your-own: compose a mini-app from reference lessons
+    // v5.233 Build-your-own: compose a mini-app from reference lessons
     // (type + lesson + size), run it for real, export/import as JSON.
     // Everything stays on-device; imported JSON is validated, never executed.
     async function startBuildOwn(){const key='apex.anatomy.custom.v1';
@@ -20747,14 +20750,14 @@ async function render(root) {
          ['case','🩺 حالة مريض','🩺 Patient case'],['lesson','📖 درس وأسئلة','📖 Lesson & questions']]
         .map(([v,ar,en])=>h('option',{value:v},L(ar,en))));
       const lessonSel=h('select',{'aria-label':L('درس المرجع','Reference lesson')});
-      const weakest=data&&data.lessons.length?[...data.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)).slice(0,30):[];
+      const weakest=data&&data.lessons.length?[...data.lessons].sort((a,b)=>lessonMastery(a.id)-lessonMastery(b.id)):[]; // v5.233 all 142 lessons
       weakest.forEach(l=>lessonSel.append(h('option',{value:l.id},l.id+' '+lt(l.titleAr,l.titleEn)+' · p.'+l.pages+' · '+lessonMastery(l.id)+'%')));
       if(!weakest.length)lessonSel.append(h('option',{value:''},L('لا دروس محملة','No lessons loaded')));
       const out=h('div',{class:'small'});
       const run=x=>{const l=lessonById(x.lessonId);
         if(x.type==='guided')return startGuidedLesson(x.lessonId);
-        if(x.type==='oral'||x.type==='socratic')return drawOral(x.type);
-        if(x.type==='case')return startCaseGame();
+        if(x.type==='oral'||x.type==='socratic')return drawOral(x.type,x.lessonId); // v5.233 chosen lesson honoured
+        if(x.type==='case')return startCaseGame(x.lessonId);
         if(l)return drawLesson(l);toast(L('الدرس غير موجود','Lesson not found'),'err');};
       const render=()=>{out.textContent='';const v=list();
         if(!v.length){out.append(h('div',null,L('لا تطبيقات محفوظة بعد','No saved apps yet')));return;}
@@ -20766,7 +20769,7 @@ async function render(root) {
       const fileIn=h('input',{type:'file',accept:'application/json',style:{display:'none'}});
       fileIn.addEventListener('change',async()=>{const f=fileIn.files&&fileIn.files[0];if(!f)return;
         try{const j=JSON.parse(await f.text());const arr=Array.isArray(j)?j:[j];
-          const clean=arr.filter(x=>x&&typeof x.title==='string'&&typeof x.lessonId==='string'
+          const clean=arr.filter(x=>x&&typeof x.title==='string'&&x.title.trim()&&typeof x.lessonId==='string'&&lessonById(x.lessonId)
             &&['guided','oral','socratic','case','lesson'].includes(x.type))
             .map(x=>({title:String(x.title).slice(0,80),goal:String(x.goal||'').slice(0,120),type:x.type,lessonId:x.lessonId,ts:Date.now()}));
           if(!clean.length)throw new Error('empty');
@@ -20806,7 +20809,7 @@ async function render(root) {
         {id:'neurovasc',ar:'عصبي وعائي',en:'Neurovascular',n:20,mins:25,ch:null,types:['neurovascular']},
         {id:'marathon',ar:'ماراثون 100 سؤال',en:'100-question marathon',n:100,mins:120,ch:null},
         {id:'weak',ar:'نقاط ضعفي (من تاريخي)',en:'My weak spots (from history)',n:20,mins:25,ch:null,weak:true}];
-      // v5.232: per-chapter exams for all 21 chapters + blueprint preview + resume.
+      // v5.233: per-chapter exams for all 21 chapters + blueprint preview + resume.
       (data.chapters||[]).forEach(c=>presets.push({id:'ch'+c.chapter,ar:'فصل '+c.chapter+': '+c.titleAr,en:'Chapter '+c.chapter+': '+c.titleEn,n:15,mins:15,ch:[c.chapter]}));
       const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
       const weakIds=()=>{try{const h=JSON.parse(localStorage.getItem('apex.exam.history.v1')||'[]');const m={};h.forEach(r=>(r.wrong||[]).forEach(id=>m[id]=(m[id]||0)+1));return m;}catch(e){return{};}};
@@ -20867,7 +20870,7 @@ async function render(root) {
       showAstraCard5228(L('🌐 مصطلحات عربي/إنجليزي فقط','🌐 Arabic/English terms only'),
       h('div',{style:{maxHeight:'42vh',overflow:'auto'}},...terms.map(t=>h('div',{class:'small',dir:'auto'},t[0]+' — '+t[1]))),
       h('div',{class:'small muted'},L('قرار فارس: عربي/إنجليزي فقط في الواجهة والمصطلحات — لا لغات أخرى.','Fariss decision: Arabic/English only in UI and terms — no other languages.')));}
-    async function startChallengeHub(){const key='apex.challenge.v1';const today=new Date().toISOString().slice(0,10);
+    async function startChallengeHub(){const key='apex.challenge.v1';const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const today=ymd(new Date()); // v5.233 local day
       const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}');}catch(e){return{};}};
       const save=v=>{localStorage.setItem(key,JSON.stringify(v));window.__apexAutosave&&window.__apexAutosave('challenge');};
       let st=load();st.days=st.days||[];st.badges=st.badges||[];st.groups=st.groups||[];st.freezes=st.freezes||[];st.focusLog=st.focusLog||[];
@@ -20878,13 +20881,13 @@ async function render(root) {
         const o=JSON.parse(localStorage.getItem('apex.oral.last')||'null');
         const hist=JSON.parse(localStorage.getItem('apex.exam.history.v1')||'[]');
         const ts=[m&&m.ts,o&&o.ts,...hist.map(x=>x.ts)].filter(Boolean);
-        return ts.some(t=>new Date(t).toISOString().slice(0,10)===today);}catch(e){return false;}};
+        return ts.some(t=>ymd(new Date(t))===today);}catch(e){return false;}};
       if(activityToday()&&!st.days.includes(today)){st.days.push(today);save(st);}
       const streak=()=>{let n=0;const set=new Set([...st.days,...st.freezes]);let d=new Date();
         if(!set.has(today))d.setDate(d.getDate()-1);
-        while(set.has(d.toISOString().slice(0,10))){n++;d.setDate(d.getDate()-1);}return n;};
+        while(set.has(ymd(d))){n++;d.setDate(d.getDate()-1);}return n;};
       const weekDays=()=>{const set=new Set(st.days);let n=0;const d=new Date();
-        for(let i=0;i<7;i++){if(set.has(d.toISOString().slice(0,10)))n++;d.setDate(d.getDate()-1);}return n;};
+        for(let i=0;i<7;i++){if(set.has(ymd(d)))n++;d.setDate(d.getDate()-1);}return n;};
       const freezeAvailable=()=>{const wk=today.slice(0,4)+'-W'+Math.ceil((new Date(today)-new Date(today.slice(0,4)+'-01-01'))/604800000);
         return !st.freezes.some(f=>f.startsWith('freeze:'+wk));};
       const award=()=>{const gs=gameState();const rules=[['first-step',st.days.length>=1,'الخطوة الأولى','First step'],['streak-3',streak()>=3,'سلسلة 3 أيام','3-day streak'],['streak-7',streak()>=7,'سلسلة 7 أيام','7-day streak'],['score-500',gs.score>=500,'500 نقطة','500 points'],['puzzle',!!st.puzzleDone,'لغز اليوم','Daily puzzle'],['week-5',weekDays()>=5,'5 أيام هذا الأسبوع','5 days this week'],['focus-100',st.focusLog.reduce((a,x)=>a+x.mins,0)>=100,'100 دقيقة تركيز','100 focus minutes']];
@@ -20941,7 +20944,7 @@ async function render(root) {
         h('button',{type:'button',class:'pri',onclick:()=>{if(!st.days.includes(today))st.days.push(today);save(st);render();}},L('سجّل دراسة اليوم','Check in today')),
         h('button',{type:'button',onclick:()=>{if(!freezeAvailable()){toast(L('استعملت حماية هذا الأسبوع','Weekly freeze already used'),'err');return;}
           const wk=today.slice(0,4)+'-W'+Math.ceil((new Date(today)-new Date(today.slice(0,4)+'-01-01'))/604800000);
-          const y=new Date();y.setDate(y.getDate()-1);const yk=y.toISOString().slice(0,10);
+          const y=new Date();y.setDate(y.getDate()-1);const yk=ymd(y);
           if(st.days.includes(today)||st.days.includes(yk)){toast(L('سلسلتك سليمة؛ احفظ الحماية ليوم فائت','Streak intact; save the freeze for a missed day'),'err');return;}
           st.freezes.push('freeze:'+wk,yk);save(st);render();toast(L('حُميت سلسلتك ليوم أمس','Streak frozen for yesterday'),'ok');}},
           L('🧊 حماية يوم (مرة أسبوعيًا)','🧊 Freeze a day (once a week)'))),
@@ -22527,6 +22530,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
  addEventListener('hashchange',function(){setTimeout(lazyImgs,300);},{passive:true});
  window.__apexYield=function(){return (window.scheduler&&scheduler.yield)?scheduler.yield():new Promise(function(r){setTimeout(r,0);});};
 })();</script>
+<script defer src="apex-v5233.js?v=5.233"></script>
 </body>
 
 </html>
