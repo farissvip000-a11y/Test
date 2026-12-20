@@ -62,8 +62,8 @@ function loadSw({ failCritical = false, complete = true, keys = [] } = {}) {
   return { handlers, deleted, fire, stats: () => ({ skipWaitingCalls, claimCalls }) };
 }
 
-test('service worker cache name is apex-27-v5.209', () => {
-  assert.match(sw, /const CACHE = 'apex-27-v5.209'/);
+test('service worker cache name is apex-27-v5.210', () => {
+  assert.match(sw, /const CACHE = 'apex-27-v5.210'/);
 });
 
 test('every FILES/CRITICAL entry exists on disk', () => {
@@ -78,7 +78,7 @@ test('every FILES/CRITICAL entry exists on disk', () => {
 
 test('quality module is cached for offline use', () => {
   assert.ok(swFiles().includes('./apex-quality.js'));
-  assert.ok(arrayLiterals('CRITICAL').includes('./apex-quality.js'));
+  assert.ok(arrayLiterals('FILES').includes('./apex-quality.js')); // v5.210 slim CRITICAL, modules best-effort
 });
 
 test('install fails explicitly when a critical file cannot be cached', async () => {

@@ -29,7 +29,7 @@ test('exact count: few slides split up to target, duplicates dropped', () => {
 
 test('perf: RUN extracted + lazy, studio/decisive idle, observer narrowed', () => {
   assert.ok(existsSync(new URL('../apex-run.js', import.meta.url)));
-  assert.ok(idx.includes("apex-run.js?v=5.209"));
+  assert.ok(idx.includes("apex-run.js?v=5.210"));
   assert.ok(!idx.includes('APEX RUN bridge at top level'));
   assert.ok(idx.includes('requestIdleCallback(load'));
   assert.ok(idx.includes('observe(document.body, { childList: true })'));

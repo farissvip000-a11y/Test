@@ -1,5 +1,5 @@
-/* APEX 27 service worker (v5.209): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.209';  // bump this on every release; old apex-27-* caches are deleted on activate
+/* APEX 27 service worker (v5.210): offline support with fresh app shell. */
+const CACHE = 'apex-27-v5.210';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -7,10 +7,10 @@ const CACHE = 'apex-27-v5.209';  // bump this on every release; old apex-27-* ca
 // (best-effort) so offline PDF still works after a normal install.
 // v5.205: './' duplicate removed from CRITICAL — it re-downloaded the
 // 4.47MB index a second time on every update.
-const CRITICAL = ['./index.html', './manifest.json', './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './apex-design.css'];
+const CRITICAL = ['./index.html', './manifest.json', './apex-design.css']; // v5.210 slim: on Fariss weak net one failed module aborted the whole update, leaving the broken shell forever; versioned modules fetch/copy best-effort below
 // Everything cached for offline use (critical shell + optional modules/assets).
 // Optional entries are best-effort: one missing illustration must not block install.
-const FILES = [...CRITICAL, './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './apex-run.js', './whiteboard.js', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg'];
+const FILES = [...CRITICAL, './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './apex-run.js', './whiteboard.js', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg'];
 // v5.205 (boot meeting 2026-12-20): optional files (~3.2MB incl. pdfjs)
 // no longer block install/activation. Activate copies them from the old
 // cache (zero network); the page asks for network misses in idle time
@@ -36,6 +36,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CRITICAL.map((f) => new Request(f, { cache: 'reload' }))); // bypass HTTP cache so a stale bridge never enters the new shell cache; rejects on any critical failure
+    await cacheOptional(false).catch(() => {}); // v5.210 copy modules from old cache, zero network
     await self.skipWaiting();
   })());
 });

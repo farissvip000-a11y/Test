@@ -66,9 +66,9 @@ test('install caches critical only, no ./ duplicate, optional deferred', () => {
   assert.ok(!crit.includes("'./'"), 'no duplicate ./ entry');
   const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
   assert.match(install, /addAll\(CRITICAL\.map/);
-  assert.doesNotMatch(install, /cacheOptional|allSettled\(optional/);
+  assert.match(install, /cacheOptional\(false\)/); // v5.210 zero-network copy from old cache
   assert.match(sw, /apex-cache-optional/);
-  assert.match(sw, /const CACHE = 'apex-27-v5.209'/);
+  assert.match(sw, /const CACHE = 'apex-27-v5.210'/);
 });
 
 test('boot watchdog, Arabic splash, idle SW registration, version', () => {
@@ -78,7 +78,7 @@ test('boot watchdog, Arabic splash, idle SW registration, version', () => {
   assert.ok(idx.includes('__apexBootMs'));
   assert.ok(idx.includes('apex-cache-optional'));
   assert.ok(idx.includes('saveData'));
-  assert.ok(!idx.includes("reg.update(); } catch"), 'no duplicate immediate update');
-  assert.ok(idx.includes("APP_VERSION = '5.209'"));
-  assert.ok(idx.includes('apex-design.css?v=5.209'));
+  assert.ok(idx.includes("addEventListener('online', check)"), 'v5.210 update recheck on reconnect');
+  assert.ok(idx.includes("APP_VERSION = '5.210'"));
+  assert.ok(idx.includes('apex-design.css?v=5.210'));
 });

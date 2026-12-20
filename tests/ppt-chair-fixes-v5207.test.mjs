@@ -25,5 +25,5 @@ ok(html.split('}], opts)').length-1===3,'paginate opts');
 ok(html.includes("Number(opts.targetSlides) > 0)) ? slides : paginateSlides"),'paginate condition');
 ok(!html.includes('opts.targetSlides || slides.length'),'no circular target');
 ok(html.includes('targetSlides: verbatim ? 0 : pick.length'),'makeFile target');
-ok(html.includes("APP_VERSION = '5.209'")&&sw.includes('apex-27-v5.209'),'version');
+ok(html.includes("APP_VERSION = '5.210'")&&sw.includes('apex-27-v5.210'),'version');
 console.log(n+'/'+n+' chair fixes v5.207');

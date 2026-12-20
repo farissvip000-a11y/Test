@@ -1,4 +1,4 @@
-// v5.209: live phone error "confirmDialog is not defined" in slide generation.
+// v5.210: live phone error "confirmDialog is not defined" in slide generation.
 // ai-actions used confirmDialog 4x but never imported it. Audit EVERY module:
 // any ui export called must be imported or locally defined in that module.
 import fs from 'node:fs'; import assert from 'node:assert';
@@ -52,15 +52,15 @@ ok(true, 'all ui exports audited across modules');
 const aiActions = mods.find((x) => x.name === 'js/features/ai/ai-actions.js');
 ok(/const \{ toast, modal, confirmDialog \} = __r\('js\/components\/ui\.js'\)/.test(aiActions.body), 'ai-actions imports confirmDialog');
 const seg = html.slice(html.indexOf('async function aiSlides'), html.indexOf('const LAYOUT_NAME'));
-ok((seg.match(/confirmDialog\(/g) || []).length === 4, '4 slide prompts');
+ok((seg.match(/askConfirm\(/g) || []).length === 4, '4 slide prompts via askConfirm (v5.210)');
 ok((seg.match(/\{ danger: false \}/g) || []).length === 4, 'continue prompts are not danger-red');
-ok(!seg.includes('window.confirm'), 'no window.confirm in slides');
+ok(html.includes('const askConfirm') && html.includes('window.confirm(msg)'), 'askConfirm native fallback only');
 
 // external lazy file that uses it imports it too
 const wb = fs.readFileSync('whiteboard.js', 'utf8');
 ok(/\{[^}]*\bconfirmDialog\b[^}]*\} = __r\('js\/components\/ui\.js'\)/.test(wb), 'whiteboard.js imports confirmDialog');
 
 // version + cache bust
-ok(html.includes("APP_VERSION = '5.209'") && sw.includes('apex-27-v5.209'), 'version 5.209');
+ok(html.includes("APP_VERSION = '5.210'") && sw.includes('apex-27-v5.210'), 'version 5.210');
 ok(!html.includes('?v=5.208'), 'no stale 5.208 asset queries');
-console.log(n + '/' + n + ' confirm-dialog v5.209');
+console.log(n + '/' + n + ' confirm-dialog v5.210');

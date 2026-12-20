@@ -204,7 +204,7 @@ test('headless: every library AI menu option works + Gemini generation', async (
     await clickMenuItem(browser, 'شرائح');
     txt = await modalText(browser);
     assert.match(txt, /توليد شرائح/, 'slides modal opens: ' + txt.slice(0,120));
-    // v5.209 regression: count=6 on a big source must show the in-app
+    // v5.210 regression: count=6 on a big source must show the in-app
     // confirmDialog (dense preview / batches) — it used to crash with
     // "confirmDialog is not defined" on Fariss's phone.
     await browser.evaluate(`(() => { const sels=[...document.querySelectorAll('.modal-back select')]; const count=sels.find(s=>[...s.options].some(o=>o.value==='6') && [...s.options].some(o=>o.value==='100')); count.value='6'; [...document.querySelectorAll('.modal-back button')].find(b=>b.textContent.includes('ولّد الشرائح')).click(); })()`);
