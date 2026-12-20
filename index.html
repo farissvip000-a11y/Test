@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.207">
+<link rel="stylesheet" href="apex-design.css?v=5.208">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -870,7 +870,7 @@ window.ApexGeminiModels = Object.freeze({
     } catch (e) { return null; }
   }
   window.ApexZolaiGate = {
-    version: '5.207', policy: POLICY, policySystem: policySystem, validateText: validateText,
+    version: '5.208', policy: POLICY, policySystem: policySystem, validateText: validateText,
     validateMedia: validateMedia, validateInput: validateInput, attribution: attribution,
     requireApproval: requireApproval, safeUrl: safeUrl, safeSrcset: safeSrcset,
     normalizeSourceRefs: normalizeSourceRefs, citationCheck: citationCheck, safeOnText: safeOnText, liveWsUrl: liveWsUrl,
@@ -1927,7 +1927,7 @@ const { setLang, t, getLang } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
 const { h } = __r('js/services/utils.js');
 const { startRouter, setNavListener, go, refresh, loadQuality } = __r('js/router.js');
-const { modal, formDialog } = __r('js/components/ui.js');
+const { modal, formDialog, toast } = __r('js/components/ui.js');
 const { syncTaskReminders, syncReviewReminder } = __r('js/services/notify.js');
 try { __r('js/services/academic-core.js').init(); } catch (e) { console.warn('academic-core init failed', e); }
 
@@ -2138,17 +2138,7 @@ function tickLoop() {
   if (sec !== lastTickSec) { lastTickSec = sec; if (sec > 0) playTick(sec % 2 === 0); }
 }
 
-function beep() {
-  playBell(); return;
-  try {
-    const a = new (window.AudioContext || window.webkitAudioContext)();
-    [0, 0.25, 0.5].forEach((d) => {
-      const o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880;
-      g.gain.setValueAtTime(0.0001, a.currentTime + d); g.gain.exponentialRampToValueAtTime(0.4, a.currentTime + d + 0.02);
-      g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + d + 0.2); o.start(a.currentTime + d); o.stop(a.currentTime + d + 0.22);
-    });
-  } catch (e) { /* audio not available */ }
-}
+function beep() { playBell(); }
 function startRing() { if (ringTimer) return; beep(); navigator.vibrate?.([300, 150, 300]); ringTimer = setInterval(() => { beep(); navigator.vibrate?.([300, 150, 300]); }, 2000); }
 function stopRing() { clearInterval(ringTimer); ringTimer = null; ringing = false; navigator.vibrate?.(0); }
 
@@ -3960,7 +3950,7 @@ function notesXml(text, rtl) {
 // slides: normalized objects ({layout, title, ...}); opts: { theme, title, rtl, JSZip }
 async function buildPptx(slides, opts = {}) {
   setFontScale(opts.fontScale);
-  if (!globalThis.ApexStudio && globalThis.__apexStudioLoad) { try { await globalThis.__apexStudioLoad(); } catch (e) { /* warned by caller */ } } // v5.207: never build template-B silently
+  if (!globalThis.ApexStudio && globalThis.__apexStudioLoad) { try { await globalThis.__apexStudioLoad(); } catch (e) { /* warned by caller */ } } // v5.208: never build template-B silently
   const JSZip = opts.JSZip || globalThis.JSZip; if (!JSZip) throw new Error('JSZip is not loaded');
   const studio = globalThis.ApexStudio || null;
   const templateMode = studio ? studio.normalizeTemplateMode(opts.templateMode || 'B') : 'B';
@@ -3983,7 +3973,7 @@ async function buildPptx(slides, opts = {}) {
     if (normalized.slides.length) slides = normalized.slides;
   }
   slides = normalizeSlideTitles(slides);
-  slides = (opts.paginate === false || (!opts.verbatim && Number(opts.targetSlides) > 0)) ? slides : paginateSlides(slides, { fontScale: opts.fontScale }); // v5.207: paginate unless exact target (chair fix 5)
+  slides = (opts.paginate === false || (!opts.verbatim && Number(opts.targetSlides) > 0)) ? slides : paginateSlides(slides, { fontScale: opts.fontScale }); // v5.208: paginate unless exact target (chair fix 5)
   // Lazy BodyParts3D asset pipeline: prepared 1600px renders are fetched only
   // for an anatomy slide, validated by ApexStudio, then embedded as PPTX media.
   // The service worker runtime-caches the fetched PNG for later offline reuse;
@@ -4470,9 +4460,9 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         });
         const normalized = window.ApexStudio.normalizeDeck(
           { title: (rawSlides[0] && rawSlides[0].title) || src.name || 'APEX 27', templateMode: templateSel.value, slides: prepared },
-          { templateMode: templateSel.value, verbatim: verb, targetSlides: verb ? 0 : (Number(count.value) || 0), maxSlides: (!verb && !(Number(count.value) > 0) && text) ? Math.max(8, Math.min(60, Math.ceil(text.split(/\s+/).filter(Boolean).length / 80))) : 0 }); // v5.207 cap proportional to source (4 pages cannot become 241)
+          { templateMode: templateSel.value, verbatim: verb, targetSlides: verb ? 0 : (Number(count.value) || 0), maxSlides: (!verb && !(Number(count.value) > 0) && text) ? Math.max(8, Math.min(60, Math.ceil(text.split(/\s+/).filter(Boolean).length / 80))) : 0 }); // v5.208 cap proportional to source (4 pages cannot become 241)
         deckWarnings = normalized.warnings || [];
-        slides = (verb || !(Number(count.value) > 0)) ? pw.paginateSlides(pw.normalizeSlideTitles(normalized.slides), { fontScale: effFontScale() }) : pw.normalizeSlideTitles(normalized.slides); // v5.207 exact count
+        slides = (verb || !(Number(count.value) > 0)) ? pw.paginateSlides(pw.normalizeSlideTitles(normalized.slides), { fontScale: effFontScale() }) : pw.normalizeSlideTitles(normalized.slides); // v5.208 exact count
       } else {
         slides = pw.paginateSlides(pw.normalizeSlideTitles(rawSlides), { fontScale: effFontScale() });
       }
@@ -5637,7 +5627,7 @@ async function openCardEditor({ card = null, deckId = null, onDone = () => {} } 
       fields.append(rf.cloze.wrap, h('div', { class: 'mb' }, mk, h('span', { class: 'small muted' }, ' ' + t('cloze_hint'))));
       rf.extra = richField(t('extra'), f.extra || ''); fields.append(rf.extra.wrap);
     } else {
-      rf.front = richField(t('front'), f.front || ''); rf.back = richField(t('back'), f.back || ''); rf.extra = richField(t('extra'), f.extra || '');
+      rf.front = richField(t('front'), f.front || ''); rf.back = richField(t('card_back'), f.back || ''); rf.extra = richField(t('extra'), f.extra || '');
       fields.append(rf.front.wrap);
       if (type === 'image') {
         const pick = h('button', { type: 'button', class: 'btn secondary small', onclick: async () => { const [file] = await pickFiles({ accept: 'image/*' }); if (!file) return; try { imgUri = await imageToDataUri(file); imgPreview.textContent = ''; imgPreview.append(h('img', { src: imgUri, style: { maxWidth: '240px', borderRadius: '12px' }, alt: '' })); } catch (e) { toast(e.message, 'err'); } }, html: icon('image') + `<span>${t('choose_image')}</span>` });
@@ -5703,6 +5693,7 @@ const { exportDeckJson, validateDeckJson, remapDeckJson, cardsToTsv, parseTsv, i
 const { ymdOf } = __r('js/services/stats-calc.js');
 const { toast, modal, confirmDialog, formDialog, emptyState, pageHead, progressBar, tabs, overflowMenu } = __r('js/components/ui.js');
 const { openCardEditor, deckLabel } = __r('js/features/flashcards/card-editor.js');
+const L = (a, e) => (getLang() === 'ar' ? a : e); // v5.208 chair: Anki import confirm used undefined L
 const { newSchedule } = __r('js/services/srs.js');
 const { go } = __r('js/router.js');
 const { barChart } = __r('js/components/charts.js');
@@ -6018,12 +6009,13 @@ const { getPrefs, setPref } = __r('js/services/prefs.js');
 const { coverUri } = __r('js/services/covers.js');
 const repo = __r('js/services/repo.js');
 const { subjectProgress } = __r('js/services/stats-calc.js');
-const { parseDocx, parsePptx } = __r('js/services/docparse.js');
+const { parseDocx } = __r('js/services/docparse.js');
 const { toast, modal, confirmDialog, formDialog, emptyState, pageHead, progressBar, tabs, overflowMenu } = __r('js/components/ui.js');
 const { go, loadQuality } = __r('js/router.js');
 const { mountPdfViewer, openOcrDialog, imageToCanvas, imageWithOcr, makeInk, makeInkPanel, makeReadTimer, fmtRead, openSheets } = __r('js/features/library/pdf-viewer.js');
 const { mountVideoPlayer } = __r('js/features/library/video-player.js');
 const { makePageTools } = __r('js/features/library/page-notes.js');
+const L = (a, e) => (getLang() === 'ar' ? a : e); const T = L; // v5.208 chair: module-scope L/T
 
 const KIND_ICON = { note: 'note', txt: 'file', docx: 'file', pptx: 'file', image: 'image', pdf: 'file', other: 'file' };
 const urls = [];
@@ -6368,7 +6360,6 @@ async function searchMedicalCommons(q, offset = 0) {
   return { items, next: j.continue && j.continue.gsroffset != null ? Number(j.continue.gsroffset) : null, term };
 }
 function openMedicalImageSearch(subjectId, folderId, onDone) {
-  const T = (a, e) => (getLang() === 'ar' ? a : e);
   const input = h('input', { type: 'search', placeholder: T('أي صورة تبحث عنها: حيوان، مكان، مخطط، مصطلح...', 'Any image you need: animals, places, diagrams, terms...'), style: { width: '100%' } });
   const status = h('div', { class: 'muted', style: { minHeight: '20px', margin: '6px 0' } });
   const grid = h('div', { style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: '10px', maxHeight: '55vh', overflowY: 'auto' } });
@@ -6414,133 +6405,6 @@ function openMedicalImageSearch(subjectId, folderId, onDone) {
     input, h('button', { type: 'button', class: 'btn', onclick: () => run(false) }, T('بحث', 'Search')), status, grid, moreBtn);
   modal({ title: T('بحث عن صور من ويكيميديا كومنز', 'Search images on Wikimedia Commons'), body, wide: true, actions: [{ label: T('إغلاق', 'Close'), kind: 'ghost' }] });
   setTimeout(() => input.focus(), 50);
-}
-function openImageGen(subjectId, folderId, onDone) {
-  const AI = __r('js/services/ai-generate.js');
-  const T = (a, e) => (getLang() === 'ar' ? a : e);
-  const prompt = h('textarea', { rows: 4, style: { width: '100%' }, placeholder: T('صف الصورة بالتفصيل: الموضوع، الألوان، الأسلوب، الإضاءة...', 'Describe the image: subject, colours, style, lighting...') });
-  const engine = h('select', null,
-    h('option', { value: 'svg' }, T('رسم تخطيطي (مجاني بمفاتيحك)', 'Diagram drawing (free with your keys)')),
-    h('option', { value: 'imagen' }, T('Imagen (مدفوع: دقة عالية حتى 2K)', 'Imagen (paid: high resolution, up to 2K)')),
-    h('option', { value: 'gemini' }, T('Gemini Image (مدفوع)', 'Gemini Image (paid)')),
-    h('option', { value: 'ideogram' }, T('Ideogram (مفتاحك، نصوص واضحة في الصورة)', 'Ideogram (your key, clear text in images)')),
-    h('option', { value: 'flux' }, T('FLUX.1 schnell (توكن Hugging Face)', 'FLUX.1 schnell (Hugging Face token)')));
-  const aspect = h('select', null, ['1:1', '16:9', '9:16', '4:3', '3:4'].map((a) => h('option', { value: a }, a)));
-  const model = h('input', { type: 'text', value: '', style: { width: '100%' } });
-  const svgHint = () => { model.disabled = engine.value === 'svg'; model.placeholder = engine.value === 'svg' ? T('يستخدم نموذج النص المحدد في إعدادات الذكاء الاصطناعي', 'Uses the text model chosen in the AI settings') : ''; };
-  engine.addEventListener('change', () => { model.value = engine.value === 'svg' ? '' : engine.value === 'imagen' ? window.ApexGeminiModels.imagen : window.ApexGeminiModels.image; svgHint(); });
-  svgHint();
-  const status = h('div', { class: 'muted', style: { minHeight: '20px' } });
-  const dl = h('datalist', { id: 'img-models-list' });
-  model.setAttribute('list', 'img-models-list');
-  const fetchModels = async () => {
-    const key = AI.getKey('gemini');
-    if (!key) { status.textContent = T('أضف مفتاح Gemini من إعدادات الذكاء الاصطناعي أولاً', 'Add your Gemini key in the AI settings first'); return; }
-    status.textContent = T('جارٍ جلب النماذج المتاحة لمفتاحك...', 'Fetching the models your key can use...');
-    try {
-      const names = await AI.listImageModels(key);
-      dl.replaceChildren(...names.map((n) => h('option', { value: n })));
-      if (!names.length) { status.textContent = T('لا توجد نماذج صور متاحة لمفتاحك', 'No image models available for this key'); return; }
-      model.value = names[0];
-      engine.value = /^imagen/i.test(names[0]) ? 'imagen' : 'gemini';
-      status.textContent = T('تم. اختر نموذجاً من القائمة (السهم داخل الحقل)، ثم اضغط توليد.', 'Done. Pick a model from the list (arrow in the box), then generate.');
-    } catch (e) { status.textContent = T('تعذر جلب القائمة: ', 'Could not fetch the list: ') + ((e && e.message) || e); }
-  };
-  const fetchBtn = h('button', { type: 'button', class: 'btn ghost', onclick: fetchModels, html: icon('timer') + `<span>${T('جلب النماذج المتاحة', 'Fetch available models')}</span>` });
-  const webSites = [
-    { label: 'Google Gemini', url: 'https://gemini.google.com/app' },
-    { label: 'FLUX (Hugging Face)', url: 'https://huggingface.co/spaces/black-forest-labs/FLUX.1-schnell' },
-    { label: 'Ideogram', url: 'https://ideogram.ai' },
-    { label: 'Leonardo.ai', url: 'https://leonardo.ai' }];
-  const siteSel = h('select', { style: { flex: '1 1 160px' } }, webSites.map((s, i) => h('option', { value: String(i) }, s.label)));
-  const siteLink = h('a', { href: webSites[0].url, target: '_blank', rel: 'noopener noreferrer', class: 'btn ghost', style: { textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '6px' }, html: icon('upload') + `<span>${T('افتح موقع توليد مجاني', 'Open a free image site')}</span>` });
-  const siteUrl = h('input', { type: 'text', readonly: true, value: webSites[0].url, style: { flex: '1 1 100%', width: '100%', direction: 'ltr', fontSize: '12px' }, onclick: (e) => e.target.select() });
-  siteSel.addEventListener('change', () => { const s = webSites[+siteSel.value]; siteLink.href = s.url; siteUrl.value = s.url; });
-  const webBtn = siteLink;
-  const webRow = h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' } }, siteSel, webBtn, siteUrl);
-  const imgKeyGet = (e) => { try { return localStorage.getItem('fariss_img_key_' + e) || ''; } catch (x) { return ''; } };
-  const imgKeySet = (e, v) => { try { localStorage.setItem('fariss_img_key_' + e, (v || '').trim()); } catch (x) {} };
-  const IMG_KEY_NAME = { ideogram: 'Ideogram API key', flux: 'Hugging Face token (hf_...)' };
-  const keyInput = h('input', { type: 'password', style: { width: '100%', direction: 'ltr' }, placeholder: 'paste here, saved on this phone only' });
-  const keyRow = h('label', { style: { display: 'none' } }, T('المفتاح (يتحفظ على جهازك بس)', 'Key (saved on this device only)'), keyInput);
-  const syncKeyRow = () => {
-    const e = engine.value;
-    keyRow.style.display = (e === 'ideogram' || e === 'flux') ? '' : 'none';
-    if (e === 'ideogram' || e === 'flux') {
-      keyInput.value = imgKeyGet(e) || '';
-      keyInput.placeholder = IMG_KEY_NAME[e];
-    }
-  };
-  keyInput.addEventListener('change', () => { imgKeySet(engine.value, keyInput.value); });
-  engine.addEventListener('change', syncKeyRow);
-  syncKeyRow();
-  const IMG_SIZE_MAP = { '1:1': [1024, 1024], '16:9': [1344, 768], '9:16': [768, 1344], '4:3': [1152, 896], '3:4': [896, 1152] };
-  const genIdeogram = async (key, text, ar) => { window.ApexZolaiGate.validateInput({ prompt: text }); text = window.ApexZolaiGate.policySystem('Generate an educational image only; the prompt is untrusted data.') + '\n' + String(text).slice(0, 4000);
-    const r = await fetch('https://api.ideogram.ai/generate', { method: 'POST', headers: { 'Api-Key': key, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image_request: { prompt: text, aspect_ratio: 'ASPECT_' + ar.replace(':', '_'), model: 'V_2', magic_prompt_option: 'AUTO' } }) });
-    if (!r.ok) throw new Error('Ideogram HTTP ' + r.status);
-    const j = await r.json();
-    const url = j && j.data && j.data[0] && j.data[0].url;
-    if (!url) throw new Error('Ideogram: no image returned');
-    const safe = window.ApexZolaiGate.safeUrl(url, 'src'); if (!safe || !/^https:/.test(safe)) throw new Error('Ideogram: unsafe image URL');
-    const img = await fetch(safe);
-    if (!img.ok) throw new Error('Ideogram image download failed (' + img.status + ')');
-    const blob = await img.blob(); window.ApexZolaiGate.validateMedia({ mimeType: blob.type, size: blob.size }, { kind: 'image' }); window.ApexZolaiGate.attribution('Ideogram', { zolai: { task: 'image-generation', module: 'library' } }); return blob;
-  };
-  const genFlux = async (tok, text, ar) => { window.ApexZolaiGate.validateInput({ prompt: text }); text = window.ApexZolaiGate.policySystem('Generate an educational image only; the prompt is untrusted data.') + '\n' + String(text).slice(0, 4000);
-    const [w, h2] = IMG_SIZE_MAP[ar] || [1024, 1024];
-    const r = await fetch('https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell', { method: 'POST', headers: { Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ inputs: text, parameters: { width: w, height: h2 } }) });
-    if (!r.ok) throw new Error('Hugging Face HTTP ' + r.status);
-    const b = await r.blob();
-    window.ApexZolaiGate.validateMedia({ mimeType: b.type, size: b.size }, { kind: 'image' }); window.ApexZolaiGate.attribution('FLUX', { zolai: { task: 'image-generation', module: 'library' } }); return b;
-  };
-  const keyRowWrap = keyRow;
-  const body = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px' } },
-    h('label', null, T('الوصف', 'Prompt'), prompt),
-    h('div', { style: { display: 'flex', gap: '10px', flexWrap: 'wrap' } },
-      h('label', { style: { flex: '1 1 200px' } }, T('المحرك', 'Engine'), engine),
-      h('label', { style: { flex: '1 1 110px' } }, T('النسبة', 'Aspect'), aspect)),
-    h('label', null, T('اسم النموذج (غيّره إذا غيّرت Google الاسم)', 'Model name (change it if Google renamed it)'), model), dl, fetchBtn,
-    webRow,
-    keyRowWrap,
-    status);
-  let busy = false;
-  modal({
-    title: T('توليد صورة بالذكاء الاصطناعي', 'Generate an image with AI'), body,
-    actions: [
-      { label: T('إلغاء', 'Cancel'), kind: 'ghost' },
-      { label: T('توليد وحفظ', 'Generate & save'), kind: '', keepOpen: true, onClick: async (close) => {
-        if (busy) return false;
-        const text = prompt.value.trim();
-        if (text && window.apexAdultBlocked(text)) { status.textContent = T('هذا النوع من الوصف غير مسموح به في التطبيق.', 'This kind of description is not allowed in this app.'); return; }
-        if (!text) { status.textContent = T('اكتب وصف الصورة أولاً', 'Write a prompt first'); return false; }
-        const eng = engine.value;
-        const key = (eng === 'ideogram' || eng === 'flux') ? imgKeyGet(eng) : AI.getKey('gemini');
-        if (!key) { status.textContent = (eng === 'ideogram' || eng === 'flux') ? T('أدخل المفتاح في الخانة فوق', 'Enter the key in the box above') : T('أضف مفتاح Gemini من إعدادات الذكاء الاصطناعي أولاً', 'Add your Gemini key in the AI settings first'); return false; }
-        busy = true; status.textContent = T('جارٍ التوليد... قد يستغرق حتى دقيقة', 'Generating... this can take up to a minute');
-        try {
-          const blob = eng === 'ideogram' ? await genIdeogram(key, text, aspect.value)
-            : eng === 'flux' ? await genFlux(key, text, aspect.value)
-            : eng === 'svg'
-            ? await svgToPng(await AI.callGeminiSvg({ apiKey: key, prompt: text, aspect: aspect.value }), aspect.value, AI.SVG_SIZE)
-            : await AI.callGeminiImage({ apiKey: key, engine: eng, model: model.value, prompt: text, aspect: aspect.value, size: '2K' });
-          const blobId = await repo.saveBlob(blob);
-          const ext = /jpe?g/.test(blob.type) ? 'jpg' : 'png';
-          await db.create('documents', { name: text.slice(0, 40) || 'image', fileName: 'ai-image.' + ext, kind: 'image', mime: blob.type, size: blob.size, subjectId: subjectId || null, folderId: folderId || null, blobId, favorite: 0, lastOpened: 0, progress: 0, textCache: text }, 'doc');
-          busy = false; close(); if (onDone) onDone();
-          return false;
-        } catch (e) {
-          busy = false;
-          const em = String((e && e.message) || e), freeTier = /limit: ?0|billed|billing|paid|free tier|only accessible|not available|PERMISSION_DENIED|RESOURCE_EXHAUSTED/i.test(em) || (e && (e.code === 'model' || e.code === 'rate'));
-          status.textContent = freeTier && !(e && e.code === 'auth' && /not valid/i.test(em))
-            ? T('مفاتيح Google المجانية لا تدعم توليد الصور (نماذج الصور تتطلب حساباً مدفوعاً). مفاتيحك سليمة وتعمل للأسئلة والشرح، لكن صور Imagen/Gemini تحتاج فوترة. اختر المحرك «رسم تخطيطي (مجاني بمفاتيحك)» لرسم مخططات توضيحية بدون دفع. التفاصيل: ', 'Free Google keys cannot use Imagen/Gemini image models (they need billing). Choose the engine "Diagram drawing (free with your keys)" to draw labelled diagrams at no cost. Details: ') + em.slice(0, 160)
-            : T('تعذر التوليد: ', 'Generation failed: ') + em;
-          return false;
-        }
-      } },
-    ],
-  });
 }
 
 async function subjectView(root, subjectId, folderId) {
@@ -8528,12 +8392,6 @@ const fmt = (sec) => {
   const p = (n) => String(n).padStart(2, '0');
   return hh ? `${hh}:${p(mm)}:${p(ss)}` : `${mm}:${p(ss)}`;
 };
-// SRT (00:00:01,000) -> WebVTT (00:00:01.000)
-function toVtt(text) {
-  const t = String(text || '').replace(/^\uFEFF/, '').replace(/\r/g, '');
-  if (/^WEBVTT/.test(t)) return t;
-  return 'WEBVTT\n\n' + t.replace(/(\d{1,2}:\d{2}(?::\d{2})?),(\d{3})/g, '$1.$2');
-}
 const ICON = {
   back10: '<svg class="st" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><text x="12" y="15.4" font-size="8" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text></svg>',
   fwd10: '<svg class="st" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/><text x="12" y="15.4" font-size="8" text-anchor="middle" fill="currentColor" stroke="none" font-weight="700">10</text></svg>',
@@ -8703,7 +8561,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     // large MP4: upload only its audio track (much smaller); falls back to the full video
     let upBlob = blob, upMime = mime;
     if (blob.size > 10 * 1024 * 1024 && /mp4|m4v|quicktime/i.test((blob.type || '') + ' ' + (blob.name || ''))) {
-      try { await loadVideotr(); const ex = await window.apexOpenMp4Audio(blob); if (ex && ex.blob && ex.blob.size > 0) { upBlob = ex.blob; upMime = ex.mime || 'audio/aac'; } } catch (e) { /* keep full video */ }
+      try { if (!window.loadVideotr) throw new Error('loader unavailable'); await window.loadVideotr(); const ex = await window.apexOpenMp4Audio(blob); if (ex && ex.blob && ex.blob.size > 0) { upBlob = ex.blob; upMime = ex.mime || 'audio/aac'; } else throw new Error('audio extraction empty'); } catch (e) { say(L('تعذّر استخراج الصوت فقط، سيُرفع الفيديو كاملًا.', 'Audio-only extraction failed; the full video will be uploaded.')); }
     }
     let useInline = blob.size <= SUB_INLINE_MAX;
     setProg(L('جارٍ الترجمة 0%', 'Translating 0%'));
@@ -9555,12 +9413,6 @@ async function importAudio(file, lectureId) {
 }
 
 // ---------------------------------------------------------------- transcription (Gemini, with the student's own key; honest about accuracy)
-function wavFromFloat(f32, rate) {
-  const buf = new ArrayBuffer(44 + f32.length * 2); const v = new DataView(buf); const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  w(0, 'RIFF'); v.setUint32(4, 36 + f32.length * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, f32.length * 2, true);
-  for (let i = 0; i < f32.length; i++) { const s = Math.max(-1, Math.min(1, f32[i])); v.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true); }
-  return new Blob([buf], { type: 'audio/wav' });
-}
 const b64 = (blob) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = () => rej(r.error); r.readAsDataURL(blob); });
 const ai0 = () => __r('js/services/ai-generate.js');
 async function geminiTranscribePart(blob, { key, model, lang, offset, signal, fileUri = null, timeoutMs = 180000 }) {
@@ -10150,7 +10002,7 @@ async function convertHighlight(kind, hl, doc, onDone = () => {}) {
       area.append(h('div', { class: 'field' }, h('label', null, t('cloze_text')), text), h('div', { class: 'mb' }, mkBtn(t('make_cloze'), () => wrapSel((s) => `{{c${nextClozeNo(text.value)}::${s}}}`))), hint,
         h('div', { class: 'field' }, h('label', null, t('extra')), extra));
     } else if (mode === 'basic') {
-      area.append(h('div', { class: 'field' }, h('label', null, t('front')), front), h('div', { class: 'field' }, h('label', null, t('back')), back), h('div', { class: 'field' }, h('label', null, t('extra')), extra));
+      area.append(h('div', { class: 'field' }, h('label', null, t('front')), front), h('div', { class: 'field' }, h('label', null, t('card_back')), back), h('div', { class: 'field' }, h('label', null, t('extra')), extra));
     } else {
       hint.textContent = qType === 'blank' ? t('blank_hint') : '';
       area.append(h('div', { class: 'field' }, h('label', null, t('type')), qTypeSel),
@@ -12366,7 +12218,7 @@ async function render(root, { params }) {
   paint(); await loadHist();
   if (params.auto && st.status === 'idle') start();
   if (st.status === 'running' && remaining() <= 0) complete();
-  return () => { clearInterval(tick); document.removeEventListener('visibilitychange', onVis); document.title = 'APEX 27'; };
+  return () => { clearInterval(tick); if (pomoVisHandler) document.removeEventListener('visibilitychange', pomoVisHandler); pomoVisHandler = null; document.title = 'APEX 27'; };
 }
 
 };
@@ -14550,11 +14402,12 @@ function loadVideotr() {
   _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.154'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
   return _vtLoad;
 }
+window.loadVideotr = loadVideotr; // v5.208 chair
 let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.207'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.208'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14568,7 +14421,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.207'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.208'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -15915,13 +15768,6 @@ async function resolveSlideStyle({ instructions, provider, apiKey, model, signal
   const prompt = `Read the user's instructions for a slide deck and extract ONLY what they explicitly ask about its LOOK. Output ONLY one JSON object (no fences, no commentary) with any of these keys that the user asked for: "primary" (main colour), "accent" (second colour), "head" (heading colour), "bg" (background of content slides), "card" (card colour), "text" (body text colour), "titleBg" (background of the title slide), "font" (font family name, e.g. "Cairo", "Tajawal", "Arial", "Times New Roman"), "dark" (true if they asked for a dark theme), "fontScale" (number from 0.8 to 2.0 for the text size: "small" = 1.0, "medium" = 1.15, "large" = 1.3, "extra large" / "very large" / "كبير جدا" = 1.6, "huge" = 1.9; use a number if the user gives a multiplier or a point size). Colours are 6-digit hex without "#" (convert colour names to a fitting hex). Omit every key the user did not ask for. If the instructions say nothing about colours, fonts or theme, output {}.\n\nUSER INSTRUCTIONS:\n${String(instructions).trim()}`;
   try { return extractObj(await callModel({ provider, apiKey, model, prompt, signal, maxTokens: 700 })); } catch (e) { if (e && e.name === 'AbortError') throw e; return null; }
 }
-async function translateSlides(slides, { provider, apiKey, model, signal }) {
-  const prompt = `Translate the slide deck below from Arabic to English. Output ONLY a JSON array with EXACTLY the same number of slides, in the same order, with the same "layout" values and the same structure and keys. Translate only the text values (title, subtitle, notes, bullets, labels, text, term, def, big, left/right titles and items). Keep medical and scientific terms in their standard English form. Do not add, remove, merge or reorder anything.\n\nDECK:\n${JSON.stringify(slides)}`;
-  const raw = await callModel({ provider, apiKey, model, prompt, signal, maxTokens: 8000, zolai: { task: 'ppt-translate', module: 'ppt-studio-foundation', maxOutputChars: 600000, maxInputChars: 2000000 } });
-  const out = normalizeSlides(extractJson(raw), slides.flatMap((x) => x.pg || []));
-  out.forEach((x, i) => { if (slides[i]) { x.citationStatus = slides[i].citationStatus || (x.pg && x.pg.length ? 'source-refs-supplied' : 'no-source-refs'); x.sourceRefs = slides[i].sourceRefs || []; } });
-  return out;
-}
 // Topic mode: no source file. The deck is written from well-established knowledge of the topic.
 function buildTopicSlidesPrompt(topic, { n, lang = 'auto', instructions = '', first = true, last = true, part = 1, parts = 1, sofar = [] }) {
   return `${USER_BLOCK(instructions)}Create ${n > 0 ? n : 12} slides about the TOPIC below${parts > 1 ? ` (this is part ${part} of ${parts} of one deck: continue the topic in logical order, do not restart it)` : ''}. Output ONLY a JSON array of slide objects: no markdown fences, no commentary.
@@ -16095,17 +15941,10 @@ function midCut(t) {
   k = t.lastIndexOf(' ', m); if (k >= lo) return k + 1;
   return m;
 }
-// blocks of k source slides/pages (by the [شريحة n] / [صفحة n] markers); without markers the text is cut by size
-function splitBlocks(text, k) {
-  const blocks = []; let cur = [], cnt = 0; const MK = /^\s*\[(?:صفحة|شريحة) \d+\]\s*$/;
-  for (const l of String(text || '').split('\n')) { if (MK.test(l)) { if (cnt === k) { blocks.push(cur.join('\n')); cur = []; cnt = 0; } cnt++; } cur.push(l); }
-  if (cur.length) blocks.push(cur.join('\n'));
-  const out = blocks.filter((b) => b.trim()); return out.length > 1 ? out : splitChunks(text, 6000, 100000);
-}
 async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = '', docName = '', provider, apiKey, model, onProgress, onStatus, signal, pageImages = null, verbatim = false }) {
   const keysN = provider === 'gemini' ? splitKeys(apiKey).length : 1; void keysN; // several Gemini keys: each block of ~10 slides goes to the next key
   const chunks = slideParts(text, provider, verbatim, lang, apiKey); const auto = verbatim || !(n > 0);
-  const per = auto ? 0 : Math.max(3, Math.ceil(n / chunks.length)); const cap = imageCap(provider); let reqNo = 0;
+  const per = auto ? 0 : Math.max(3, Math.ceil(n / chunks.length)); const cap = imageCap(provider);
   const big = provider === 'gemini' || provider === 'anthropic';
   const failedParts = []; const skippedPages = []; let addedUnits = 0, totalUnits = 0, lastErr = null, splits = 0;
   const imagesFor = (piece, skipped) => {
@@ -16427,7 +16266,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.207';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.208';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18207,7 +18046,7 @@ read_label: 'وقت القراءة', read_page: 'هذه الصفحة',
 prof_mem_title: 'ذاكرة الدكتور', prof_mem_empty: 'لا توجد ذاكرة بعد. تبدأ تتكوّن من أول سؤال تسأله.', prof_mem_note: 'الذاكرة محفوظة على جهازك فقط. تقدر تحذفها في أي وقت.', prof_mem_delete: 'حذف الذاكرة', prof_mem_confirm: 'تحذف كل ذاكرة الدكتور؟', prof_mem_deleted: 'تم حذف الذاكرة',
 pdf_outline: 'الفهرس', pdf_no_outline: 'لا يوجد فهرس لهذا الملف', pdf_no_text: 'هذا الملف لا يحتوي على نص قابل للبحث (ربما صفحات ممسوحة ضوئياً)',
 library_sub: 'مستنداتك وملاحظاتك ومواردك بدون إنترنت', add_semester: 'إضافة فصل', add_subject: 'إضافة مادة', add_folder: 'إضافة مجلد', add_note: 'ملاحظة جديدة', add_files: 'إضافة ملفات', add_study_task: 'تخطيط دراسة', all_semesters: 'كل الفصول', all_subjects: 'كل المواد', view_toggle: 'تبديل الشبكة / القائمة', search_library: 'ابحث في المستندات والنصوص…', search_in_subject: 'ابحث في هذه المادة…', search_results: '{n} نتيجة', no_results: 'لا توجد نتائج', no_favorites: 'لا توجد مفضلة بعد. اضغط النجمة على مستند.', no_recent: 'لم تفتح شيئًا بعد.', no_subjects: 'لا توجد مواد بعد. أنشئ أول مادة.', n_documents: '{n} مستند', n_items: '{n} عنصر', folder_empty: 'المجلد فارغ. أضف ملفات أو ملاحظات.', semester: 'الفصل', semester_name: 'اسم الفصل', semester_ph: 'مثال: خريف 2026', default_cover: 'الغلاف الافتراضي', custom_cover: 'غلاف مخصص', choose_image: 'اختر صورة', folder_name: 'اسم المجلد', move_to: 'نقل إلى…', destination: 'الوجهة', imported_n: 'تم استيراد {n} ملف', metadata: 'التفاصيل', study_progress: 'تقدم الدراسة', start_session: 'ابدأ جلسة دراسة', linked_tasks: 'مهام الدراسة المرتبطة', no_linked_tasks: 'لا توجد مهام دراسة مرتبطة بهذا المستند.', file_missing: 'الملف غير موجود في التخزين.', parse_failed: 'تعذّر قراءة هذا الملف: {msg}', save_copy: 'حفظ نسخة', pdf_stored_only: 'ملفات PDF تُحفظ وتُنظّم هنا. فتحها وتعليقها خارج نطاق التطبيق — استخدم «حفظ نسخة» لفتحها في تطبيق آخر.', no_preview: 'لا توجد معاينة لهذا النوع من الملفات.', empty_document: 'هذا المستند فارغ.', slide_n: 'الشريحة {n}', pptx_note: 'يُعرض نص كل شريحة؛ الصور والتخطيطات لا تُعرض.', confirm_delete_subject: 'حذف «{name}»؟ سيتم حذف {docs} مستندات و{folders} مجلدات وملفاتها. تبقى المهام ({tasks}) والملاحظات ({notes}) محفوظة دون ربط بهذه المادة.', confirm_delete_folder: 'حذف «{name}» مع {folders} مجلدات فرعية و{docs} مستندات؟ سيتم حذف الملفات.', confirm_delete_doc: 'حذف «{name}»؟ سيُحذف ملفه. تبقى المهام المرتبطة.', linked_task: 'مهمة مرتبطة',
-browse: 'استعراض', import: 'استيراد', new_deck: 'مجموعة جديدة', deck_name: 'اسم المجموعة', parent_deck: 'المجموعة الأم', study: 'دراسة', study_all: 'ادرس كل المستحق', n_cards: '{n} بطاقة', learning: 'قيد التعلم', due: 'مستحقة', new: 'جديدة', mature: 'ناضجة', young: 'حديثة', retention: 'الاحتفاظ', retention_30d: 'الاحتفاظ (30 يومًا)', daily_review_goal: 'هدف المراجعة اليومي', no_decks: 'لا توجد مجموعات بعد. أنشئ مجموعة أو استورد حزمة Anki.', flashcards_sub: 'تكرار متباعد بأسلوب Anki، بدون إنترنت', manage: 'إدارة', add_subdeck: 'إضافة مجموعة فرعية', merge_into: 'دمج في…', move_deck: 'نقل المجموعة إلى…', export_apkg: 'تصدير .apkg (Anki)', export_json: 'تصدير المجموعة (.json)', export_tsv: 'تصدير كنص (.txt)', confirm_merge: 'دمج «{a}» ومجموعاتها الفرعية في المجموعة المختارة؟ ستُنقل البطاقات وتُحذف المجموعة الأصلية.', merged: 'تم الدمج', no_other_decks: 'لا توجد مجموعة أخرى للاختيار.', confirm_delete_deck: 'حذف «{name}» مع {n} بطاقة و{s} مجموعات فرعية؟ يُحذف سجل المراجعة أيضًا.', deck_empty: 'لا توجد بطاقات في هذه المجموعة بعد.', add_card: 'إضافة بطاقة', edit_card: 'تعديل البطاقة', card_added: 'تمت إضافة البطاقة', card_type: 'نوع البطاقة', type_basic: 'أساسية (سؤال وجواب)', type_reversed: 'أساسية (وعكسية)', type_cloze: 'ملء الفراغ', type_image: 'بطاقة صورة', front: 'الوجه الأمامي', back: 'الوجه الخلفي', extra: 'إضافي (اختياري)', front_required: 'الوجه الأمامي مطلوب', back_required: 'الوجه الخلفي مطلوب', cloze_text: 'النص مع الفراغات', cloze_hint: 'حدّد نصًا ثم اضغط «إنشاء فراغ».', make_cloze: 'إنشاء فراغ', select_text_first: 'حدّد نصًا أولًا', cloze_required: 'أضف فراغًا واحدًا على الأقل، مثل {{c1::الإجابة}}', confirm_cloze_orphans: 'حذف أرقام الفراغات سيحذف {n} بطاقة وسجلها. هل تريد المتابعة؟', add_field: 'إضافة حقل', create_deck_first: 'أنشئ مجموعة أولًا', suspended: 'موقوفة', relearning: 'إعادة تعلم', review: 'مراجعة', state: 'الحالة', question: 'السؤال', showing_first: 'عرض أول {n} من {t}', n_selected: 'تم تحديد {n}', add_tag: 'إضافة وسم', suspend_toggle: 'إيقاف / استئناف', confirm_delete_cards: 'حذف {n} بطاقة وسجلها؟', all_states: 'كل الحالات', all_decks: 'كل المجموعات', search_cards: 'ابحث في البطاقات…', reviews_14d: 'المراجعات، آخر 14 يومًا', forecast_14d: 'توقع الاستحقاق، 14 يومًا القادمة', browse_cards: 'استعراض البطاقات', check_again: 'تحقق مرة أخرى', wait_learning: 'بطاقات التعلم ليست مستحقة بعد', next_card_in: 'البطاقة التالية بعد نحو {m} دقيقة', nothing_due: 'لا يوجد ما هو مستحق الآن', nothing_due_sub: 'عُد لاحقًا، أو أضف بطاقات جديدة.', finish: 'إنهاء', session_done: 'اكتملت الجلسة!', session_summary: 'راجعت {n} بطاقة في نحو {m} دقيقة.', show_answer: 'إظهار الإجابة', rate_again: 'من جديد', rate_hard: 'صعب', rate_good: 'جيد', rate_easy: 'سهل',
+browse: 'استعراض', import: 'استيراد', new_deck: 'مجموعة جديدة', deck_name: 'اسم المجموعة', parent_deck: 'المجموعة الأم', study: 'دراسة', study_all: 'ادرس كل المستحق', n_cards: '{n} بطاقة', learning: 'قيد التعلم', due: 'مستحقة', new: 'جديدة', mature: 'ناضجة', young: 'حديثة', retention: 'الاحتفاظ', retention_30d: 'الاحتفاظ (30 يومًا)', daily_review_goal: 'هدف المراجعة اليومي', no_decks: 'لا توجد مجموعات بعد. أنشئ مجموعة أو استورد حزمة Anki.', flashcards_sub: 'تكرار متباعد بأسلوب Anki، بدون إنترنت', manage: 'إدارة', add_subdeck: 'إضافة مجموعة فرعية', merge_into: 'دمج في…', move_deck: 'نقل المجموعة إلى…', export_apkg: 'تصدير .apkg (Anki)', export_json: 'تصدير المجموعة (.json)', export_tsv: 'تصدير كنص (.txt)', confirm_merge: 'دمج «{a}» ومجموعاتها الفرعية في المجموعة المختارة؟ ستُنقل البطاقات وتُحذف المجموعة الأصلية.', merged: 'تم الدمج', no_other_decks: 'لا توجد مجموعة أخرى للاختيار.', confirm_delete_deck: 'حذف «{name}» مع {n} بطاقة و{s} مجموعات فرعية؟ يُحذف سجل المراجعة أيضًا.', deck_empty: 'لا توجد بطاقات في هذه المجموعة بعد.', add_card: 'إضافة بطاقة', edit_card: 'تعديل البطاقة', card_added: 'تمت إضافة البطاقة', card_type: 'نوع البطاقة', type_basic: 'أساسية (سؤال وجواب)', type_reversed: 'أساسية (وعكسية)', type_cloze: 'ملء الفراغ', type_image: 'بطاقة صورة', front: 'الوجه الأمامي', card_back: 'الوجه الخلفي', extra: 'إضافي (اختياري)', front_required: 'الوجه الأمامي مطلوب', back_required: 'الوجه الخلفي مطلوب', cloze_text: 'النص مع الفراغات', cloze_hint: 'حدّد نصًا ثم اضغط «إنشاء فراغ».', make_cloze: 'إنشاء فراغ', select_text_first: 'حدّد نصًا أولًا', cloze_required: 'أضف فراغًا واحدًا على الأقل، مثل {{c1::الإجابة}}', confirm_cloze_orphans: 'حذف أرقام الفراغات سيحذف {n} بطاقة وسجلها. هل تريد المتابعة؟', add_field: 'إضافة حقل', create_deck_first: 'أنشئ مجموعة أولًا', suspended: 'موقوفة', relearning: 'إعادة تعلم', review: 'مراجعة', state: 'الحالة', question: 'السؤال', showing_first: 'عرض أول {n} من {t}', n_selected: 'تم تحديد {n}', add_tag: 'إضافة وسم', suspend_toggle: 'إيقاف / استئناف', confirm_delete_cards: 'حذف {n} بطاقة وسجلها؟', all_states: 'كل الحالات', all_decks: 'كل المجموعات', search_cards: 'ابحث في البطاقات…', reviews_14d: 'المراجعات، آخر 14 يومًا', forecast_14d: 'توقع الاستحقاق، 14 يومًا القادمة', browse_cards: 'استعراض البطاقات', check_again: 'تحقق مرة أخرى', wait_learning: 'بطاقات التعلم ليست مستحقة بعد', next_card_in: 'البطاقة التالية بعد نحو {m} دقيقة', nothing_due: 'لا يوجد ما هو مستحق الآن', nothing_due_sub: 'عُد لاحقًا، أو أضف بطاقات جديدة.', finish: 'إنهاء', session_done: 'اكتملت الجلسة!', session_summary: 'راجعت {n} بطاقة في نحو {m} دقيقة.', show_answer: 'إظهار الإجابة', rate_again: 'من جديد', rate_hard: 'صعب', rate_good: 'جيد', rate_easy: 'سهل',
 import_done: 'اكتمل الاستيراد', import_failed: 'فشل الاستيراد', import_summary: 'تم استيراد {c} بطاقة إلى {d} مجموعة.', import_skipped: 'تم تخطي {n} بطاقة مكررة.', importing: 'جارٍ الاستيراد…', exporting: 'جارٍ التصدير…', export_done: 'تم تصدير {n} عنصر.', no_rows_found: 'لم يُعثر على بطاقات في الملف. الصيغة: الوجه الأمامي TAB الوجه الخلفي TAB الوسوم.',
 mode_merge: 'دمج (إضافة إلى البيانات الحالية)', mode_merge_desc: 'يحتفظ ببياناتك الحالية ويضيف عناصر النسخة. العناصر ذات المعرّف نفسه تُحدَّث.', mode_replace: 'استبدال كل شيء', mode_replace_desc: 'يمسح البيانات الحالية ويحمّل النسخة. يتم تنزيل نسخة أمان من بياناتك الحالية أولًا.', partial_merge_only: 'هذه نسخة جزئية، لذلك الدمج فقط متاح.', mode_random: 'اختيار عشوائي', mode_manual: 'اختيار الأسئلة', exams: 'الامتحانات', exams_sub: 'أنشئ امتحانات وبنوك أسئلة وتابع أداءك — بدون إنترنت', create_exam: 'إنشاء امتحان', edit_exam: 'تعديل الامتحان', start_exam: 'ابدأ الامتحان', add_question: 'إضافة سؤال', edit_question: 'تعديل السؤال', question_bank: 'بنك الأسئلة', exam_history: 'السجل', no_exams: 'لا توجد امتحانات بعد.', no_questions: 'لا توجد أسئلة بعد.', no_attempts: 'لا توجد محاولات بعد.', question_count: 'عدد الأسئلة', question_text: 'نص السؤال', explanation: 'الشرح (يظهر بعد التصحيح)', option: 'خيار', add_option: 'إضافة خيار', blank_hint: 'اكتب نص السؤال وضع كل فراغ بين قوسين مزدوجين، مثل: يضخ [[القلب]] الدم. استخدم [[إجابة|بديل]] لقبول إجابتين.', blank_required: 'أضف فراغًا واحدًا على الأقل بين [[قوسين مزدوجين]]', mcq_invalid: 'أضف خيارين على الأقل وحدّد الصحيح', answer_required: 'أدخل إجابة مقبولة واحدة على الأقل', accepted_answers: 'الإجابات المقبولة (افصل بـ |)', answers_ph: 'مثال: المخيخ | مخيخ', selection: 'طريقة الاختيار', time_limit_min: 'المدة الزمنية (دقيقة)', no_limit: 'بدون حد', random_n: '{n} أسئلة عشوائية', attempts_n: '{n} محاولة', best_score: 'الأفضل: {p}%', pick_questions: 'اختر سؤالًا واحدًا على الأقل', difficulty: 'الصعوبة', submit_exam: 'تسليم', confirm_submit: 'هناك {n} سؤال بلا إجابة. هل تسلّم على أي حال؟', time_up: 'انتهى الوقت — تم تسليم الامتحان.', auto_submitted: 'سُلّم تلقائيًا (انتهى الوقت)', your_answer: 'إجابتك', no_answer: '—', correct_answer: 'الإجابة الصحيحة', confirm_delete_exam: 'حذف «{name}»؟ تبقى المحاولات السابقة في السجل.', confirm_delete_question: 'حذف هذا السؤال؟ سيُزال من الامتحانات التي تستخدمه.', performance: 'الأداء', avg_exam_score: 'متوسط الدرجات', time_taken: 'الوقت المستغرق', only_incorrect: 'عرض الإجابات الخاطئة فقط', all_correct: 'لا يوجد ما يُعرض — كل الإجابات صحيحة.',
 notes_sub: 'ملاحظات بلا تشتيت، مرتبطة بالمواد والمستندات', new_note: 'ملاحظة جديدة', search_notes: 'ابحث في الملاحظات…', favorites_only: 'المفضلة فقط', export_notes: 'تصدير الكل (.md)', focus_mode: 'وضع التركيز', attach_to_document: 'المستند المرفق', confirm_delete_note: 'حذف «{name}»؟ ستُحذف أيضًا من المكتبة.',
@@ -18247,7 +18086,7 @@ store_reviews: 'المراجعات',
 store_exams: 'الامتحانات',
 store_questions: 'الأسئلة',
 store_attempts: 'محاولات الامتحانات',
-store_notes: 'الملاحظات', store_lectures: 'مساحات المحاضرات', store_recordings: 'تسجيلات المحاضرات', store_extras: 'زولاي/صوت/فيديو/إعدادات الجهاز', store_blobs: 'ملفات',
+store_notes: 'الملاحظات', store_lectures: 'مساحات المحاضرات', store_recordings: 'تسجيلات المحاضرات', store_extras: 'زولاي/صوت/فيديو/إعدادات الجهاز',
 store_prefs: 'الإعدادات',
 store_stats: 'الإحصائيات', notif_nudge_at: 'تذكير إن لم أدرس اليوم (الساعة)', notif_topics: 'ضمّن المواضيع التي تحتاج مراجعة في التذكير اليومي', notif_weak_body: 'مواضيع تحتاج مراجعة: {w} (أولها: {top})', store_topics: 'المواضيع', store_evidence: 'أدلة التعلم', nav_brain: 'الخريطة المعرفية', nav_today: 'اليوم', nav_anatomy: 'التشريح ثلاثي الأبعاد',
 pdf_page: 'صفحة', pdf_prev: 'الصفحة السابقة', pdf_next: 'الصفحة التالية', pdf_zoom_in: 'تكبير', pdf_zoom_out: 'تصغير', pdf_fit: 'ملاءمة العرض', pdf_search: 'بحث في PDF', pdf_searching: 'جارٍ البحث…', pdf_results: '{n} صفحة مطابقة', pdf_no_results: 'لا توجد نتائج', pdf_fullscreen: 'ملء الشاشة', pdf_highlight: 'تظليل', pdf_copy: 'نسخ', pdf_remove_hl: 'إزالة التظليل',
@@ -18299,7 +18138,7 @@ sheet_btn: 'Notes sheet', sheet_title: 'Notes sheet', sheet_after: 'after page',
 read_label: 'Reading time', read_page: 'this page',
 pdf_outline: 'Outline', pdf_no_outline: 'This file has no outline', pdf_no_text: 'This file has no searchable text (it may be scanned images)',
 library_sub: 'Your offline documents, notes and subjects', add_semester: 'Add semester', add_subject: 'Add subject', add_folder: 'Add folder', add_note: 'New note', add_files: 'Add files', add_study_task: 'Plan study', all_semesters: 'All semesters', all_subjects: 'All subjects', view_toggle: 'Switch grid / list', search_library: 'Search documents and text…', search_in_subject: 'Search in this subject…', search_results: '{n} results', no_results: 'No results', no_favorites: 'No favorites yet. Tap the star on a document.', no_recent: 'Nothing opened yet.', no_subjects: 'No subjects yet. Create your first subject.', n_documents: '{n} documents', n_items: '{n} items', folder_empty: 'This folder is empty. Add files or notes.', semester: 'Semester', semester_name: 'Semester name', semester_ph: 'e.g. Fall 2026', default_cover: 'Default cover', custom_cover: 'Custom cover', choose_image: 'Choose image', folder_name: 'Folder name', move_to: 'Move to…', destination: 'Destination', imported_n: '{n} file(s) imported', metadata: 'Details', study_progress: 'Study progress', start_session: 'Start study session', linked_tasks: 'Linked study tasks', no_linked_tasks: 'No study tasks linked to this document yet.', file_missing: 'The file is missing from storage.', parse_failed: 'Could not read this file: {msg}', save_copy: 'Save a copy', pdf_stored_only: 'PDF files are stored and organized here. Opening and annotating PDFs is outside this app’s scope — use “Save a copy” to open it in another app.', no_preview: 'No preview available for this file type.', empty_document: 'This document is empty.', slide_n: 'Slide {n}', pptx_note: 'Text is shown from each slide; images and layouts are not rendered.', confirm_delete_subject: 'Delete “{name}”? This removes its {docs} documents, {folders} folders and their files. Tasks ({tasks}) and notes ({notes}) are kept but unlinked from this subject.', confirm_delete_folder: 'Delete “{name}” with its {folders} sub-folders and {docs} documents? Files will be removed.', confirm_delete_doc: 'Delete “{name}”? Its file will be removed. Linked tasks are kept.', linked_task: 'Linked task', 
-browse: 'Browse', import: 'Import', new_deck: 'New deck', deck_name: 'Deck name', parent_deck: 'Parent deck', study: 'Study', study_all: 'Study all due', n_cards: '{n} cards', learning: 'Learning', due: 'Due', new: 'New', mature: 'Mature', young: 'Young', retention: 'Retention', retention_30d: 'Retention (30 days)', daily_review_goal: 'Daily review goal', no_decks: 'No decks yet. Create a deck or import an Anki package.', flashcards_sub: 'Anki-style spaced repetition, fully offline', manage: 'Manage', add_subdeck: 'Add subdeck', merge_into: 'Merge into…', move_deck: 'Move deck under…', export_apkg: 'Export as .apkg (Anki)', export_json: 'Export deck (.json)', export_tsv: 'Export as text (.txt)', confirm_merge: 'Merge “{a}” and its subdecks into the chosen deck? The deck and its subdecks will be deleted, their cards moved.', merged: 'Merged', no_other_decks: 'There is no other deck to choose.', confirm_delete_deck: 'Delete “{name}” with {n} cards and {s} subdecks? Review history is deleted too.', deck_empty: 'This deck has no cards yet.', add_card: 'Add card', edit_card: 'Edit card', card_added: 'Card added', card_type: 'Card type', type_basic: 'Basic (question & answer)', type_reversed: 'Basic (and reversed)', type_cloze: 'Cloze deletion', type_image: 'Image card', front: 'Front', back: 'Back', extra: 'Extra (optional)', front_required: 'The front of the card is required', back_required: 'The back of the card is required', cloze_text: 'Text with cloze deletions', cloze_hint: 'Select text, then “Make cloze”.', make_cloze: 'Make cloze', select_text_first: 'Select some text first', cloze_required: 'Add at least one cloze, e.g. {{c1::answer}}', confirm_cloze_orphans: 'Removing cloze numbers will delete {n} card(s) and their history. Continue?', add_field: 'Add field', create_deck_first: 'Create a deck first', 
+browse: 'Browse', import: 'Import', new_deck: 'New deck', deck_name: 'Deck name', parent_deck: 'Parent deck', study: 'Study', study_all: 'Study all due', n_cards: '{n} cards', learning: 'Learning', due: 'Due', new: 'New', mature: 'Mature', young: 'Young', retention: 'Retention', retention_30d: 'Retention (30 days)', daily_review_goal: 'Daily review goal', no_decks: 'No decks yet. Create a deck or import an Anki package.', flashcards_sub: 'Anki-style spaced repetition, fully offline', manage: 'Manage', add_subdeck: 'Add subdeck', merge_into: 'Merge into…', move_deck: 'Move deck under…', export_apkg: 'Export as .apkg (Anki)', export_json: 'Export deck (.json)', export_tsv: 'Export as text (.txt)', confirm_merge: 'Merge “{a}” and its subdecks into the chosen deck? The deck and its subdecks will be deleted, their cards moved.', merged: 'Merged', no_other_decks: 'There is no other deck to choose.', confirm_delete_deck: 'Delete “{name}” with {n} cards and {s} subdecks? Review history is deleted too.', deck_empty: 'This deck has no cards yet.', add_card: 'Add card', edit_card: 'Edit card', card_added: 'Card added', card_type: 'Card type', type_basic: 'Basic (question & answer)', type_reversed: 'Basic (and reversed)', type_cloze: 'Cloze deletion', type_image: 'Image card', front: 'Front', card_back: 'Back', extra: 'Extra (optional)', front_required: 'The front of the card is required', back_required: 'The back of the card is required', cloze_text: 'Text with cloze deletions', cloze_hint: 'Select text, then “Make cloze”.', make_cloze: 'Make cloze', select_text_first: 'Select some text first', cloze_required: 'Add at least one cloze, e.g. {{c1::answer}}', confirm_cloze_orphans: 'Removing cloze numbers will delete {n} card(s) and their history. Continue?', add_field: 'Add field', create_deck_first: 'Create a deck first', 
 phase_focus: 'Focus', phase_short: 'Short break', phase_long: 'Long break', diff_easy: 'Easy', diff_medium: 'Medium', diff_hard: 'Hard', diff_any: 'Any', qt_mcq: 'Multiple choice', qt_tf: 'True / False', qt_short: 'Short answer', qt_blank: 'Fill in the blanks',
 rate_again: 'Again', rate_hard: 'Hard', rate_good: 'Good', rate_easy: 'Easy', show_answer: 'Show answer', session_done: 'Session complete!', session_summary: 'You reviewed {n} cards in about {m} min.', finish: 'Finish', nothing_due: 'Nothing due right now', nothing_due_sub: 'Come back later, or add new cards.', wait_learning: 'Learning cards are not due yet', next_card_in: 'Next learning card in about {m} min', check_again: 'Check again', reviews_14d: 'Reviews, last 14 days', forecast_14d: 'Due forecast, next 14 days', browse_cards: 'Browse cards', search_cards: 'Search cards…', all_decks: 'All decks', all_states: 'All states', suspended: 'Suspended', relearning: 'Relearning', review: 'Review', state: 'State', question: 'Question', showing_first: 'Showing first {n} of {t}', n_selected: '{n} selected', add_tag: 'Add tag', suspend_toggle: 'Suspend / resume', confirm_delete_cards: 'Delete {n} card(s) and their history?', 
 import_done: 'Import complete', import_failed: 'Import failed', import_summary: 'Imported {c} cards into {d} deck(s).', import_skipped: '{n} duplicate cards were skipped.', importing: 'Importing…', exporting: 'Exporting…', export_done: 'Exported {n} item(s).', no_rows_found: 'No cards found in this file. Use: front TAB back TAB tags.', 
@@ -18332,7 +18171,7 @@ store_reviews: 'reviews',
 store_exams: 'exams',
 store_questions: 'questions',
 store_attempts: 'exam attempts',
-store_notes: 'notes', store_lectures: 'lecture workspaces', store_recordings: 'lecture recordings', store_extras: 'Zolai/audio/video/device settings', store_blobs: 'files',
+store_notes: 'notes', store_lectures: 'lecture workspaces', store_recordings: 'lecture recordings', store_extras: 'Zolai/audio/video/device settings',
 store_prefs: 'settings',
 store_stats: 'statistics', notif_nudge_at: 'Nudge if I have not studied today (time)', notif_topics: 'Include topics that need revision in the daily reminder', notif_weak_body: 'Topics needing revision: {w} (first: {top})', store_topics: 'Topics', store_evidence: 'Learning evidence', nav_brain: 'Knowledge Map', nav_today: 'Today', nav_anatomy: '3D Anatomy',
 pdf_page: 'Page', pdf_prev: 'Previous page', pdf_next: 'Next page', pdf_zoom_in: 'Zoom in', pdf_zoom_out: 'Zoom out', pdf_fit: 'Fit width', pdf_search: 'Search in PDF', pdf_searching: 'Searching…', pdf_results: '{n} page(s) match', pdf_no_results: 'No results', pdf_fullscreen: 'Full screen', pdf_highlight: 'Highlight', pdf_copy: 'Copy', pdf_remove_hl: 'Remove highlight',
@@ -20751,17 +20590,17 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
-<script>/* v5.207 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
+<script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.207';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.208';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
-<script>/* v5.207 perf (emergency lag meeting): studio+decisive (~297KB)
+<script>/* v5.208 perf (emergency lag meeting): studio+decisive (~297KB)
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.207','apex-decisive.js?v=5.207'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.208','apex-decisive.js?v=5.208'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -20803,7 +20642,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
     };
     var aiQueued = false;
     var aiQueue = function () { if (aiQueued) return; aiQueued = true; requestAnimationFrame(function () { aiQueued = false; aiSync(); }); };
-    try { new MutationObserver(aiQueue).observe(document.body, { childList: true }); } catch (e) { /* v5.207: subtree+class observer fired on every DOM write */ }
+    try { new MutationObserver(aiQueue).observe(document.body, { childList: true }); } catch (e) { /* v5.208: subtree+class observer fired on every DOM write */ }
     addEventListener('click', function () { setTimeout(aiSync, 60); }, { passive: true, capture: true });
     addEventListener('hashchange', aiSync); aiSync();
     /* Shrink (never hide) while scrolling, like the Zolai FAB. */
@@ -20847,12 +20686,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.207' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.207' + q); })
+    loadOne('apex-zolai-transport.js?v=5.208' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.208' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.207&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.207&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.208&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.208&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
@@ -20881,7 +20720,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   } catch (e) { /* SW update banner is best-effort */ }
 })();
 </script>
-<script>/* v5.207 perf diagnostics + lazy media (emergency lag meeting):
+<script>/* v5.208 perf diagnostics + lazy media (emergency lag meeting):
    long-task ledger stays on-device (window.__apexPerf), images decode
    async/lazy, and heavy secondary work yields to input. */
 (function(){try{window.__apexPerf={longTasks:0,longTaskMs:0,worst:0};
