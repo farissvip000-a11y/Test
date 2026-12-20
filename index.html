@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.217">
+<link rel="stylesheet" href="apex-design.css?v=5.218">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -4959,7 +4959,7 @@ async function sideAll(def, store) { const d = await sideOpen(def); try { if (!d
 const LS_KEEP_RE = /^(apex|al_|fu\.|decisive-|pomo-state)/;
 const LS_SECRET_RE = /(key|token|secret|verifier|session|password)/i;
 function collectLocalStorage() { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
-  if (!k || k === 'apex.lower.privateSheet.v1' || k === 'apex.lower.privateSheet.highlights.v1' || k === 'apex.lower.privateSheet.titles.v1' || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.217 private sheet metadata never enters backups
+  if (!k || k.startsWith('apex.lower.privateSheet.') || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.218 private sheet metadata never enters backups
   const v = localStorage.getItem(k);
   if (v != null && v.length <= 2 * 1024 * 1024) out[k] = v; } } catch (e) { /* storage unavailable */ } return out; }
 async function collectExtras() {
@@ -4993,13 +4993,16 @@ async function applyExtras(p, mode) {
       tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('audio restore aborted')); });
   } finally { d.close(); } }
   if (ex.localstorage && typeof ex.localstorage === 'object') { try {
-    if (mode === 'replace') { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k !== 'apex.lower.privateSheet.v1' && k !== 'apex.lower.privateSheet.highlights.v1' && k !== 'apex.lower.privateSheet.titles.v1' && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k)) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); }
-    for (const [k, v] of Object.entries(ex.localstorage)) if (k !== 'apex.lower.privateSheet.v1' && k !== 'apex.lower.privateSheet.highlights.v1' && k !== 'apex.lower.privateSheet.titles.v1' && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && typeof v === 'string' && v.length <= 2 * 1024 * 1024) localStorage.setItem(k, v);
+    if (mode === 'replace') { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !k.startsWith('apex.lower.privateSheet.') && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k)) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); }
+    for (const [k, v] of Object.entries(ex.localstorage)) if (!k.startsWith('apex.lower.privateSheet.') && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && typeof v === 'string' && v.length <= 2 * 1024 * 1024) localStorage.setItem(k, v);
   } catch (e) { /* storage full/unavailable: main restore already applied */ } }
 }
 
 async function collect(scope) {
   const stores = {}; for (const n of SCOPES[scope]) stores[n] = await db.getAll(n);
+  // v5.218 red-team: private-sheet viewer derivatives (OCR/ink/sheets/rot
+  // keyed by the private doc id in stats) never enter backups.
+  if (stores.stats) stores.stats = stores.stats.filter((r) => !String(r?.key || r?.id || '').includes('lower-private-sheet-v1'));
   let blobs = []; let extras = [];
   if (scope === 'all') { const keep = new Set();
     // every *BlobId reference in every store, plus unfinished-recording chunks
@@ -5007,7 +5010,7 @@ async function collect(scope) {
     for (const rows of Object.values(stores)) for (const r of rows || []) { if (!r || typeof r !== 'object') continue;
       for (const [k, v] of Object.entries(r)) if (/blobId$/i.test(k) && typeof v === 'string' && v) keep.add(v); } // v5.203: was /BlobId$/ — lowercase blobId (documents/recordings) never matched, their blobs vanished from full backups (closing brace must stay before this comment or the whole bundle fails to parse)
     const recIds = (stores.recordings || []).map((r) => r.id);
-    blobs = (await db.getAll('blobs')).filter((b) => keep.has(b.id) || recIds.some((id) => String(b.id).startsWith('rc_' + id + '_c'))).map((b) => ({ id: b.id, blob: b.blob }));
+    blobs = (await db.getAll('blobs')).filter((b) => !b.private && (keep.has(b.id) || recIds.some((id) => String(b.id).startsWith('rc_' + id + '_c')))).map((b) => ({ id: b.id, blob: b.blob }));
     // v5.203 race: startup recovery can finalize a recording between the
     // stores snapshot and the blobs read (chunks deleted, new blobId not in
     // keep) — its audio vanished from the backup (flaky round-trip test).
@@ -5141,7 +5144,10 @@ async function render(root) {
       // v5.150: read every blob first, then apply stores+blobs in ONE IndexedDB
       // transaction. A failure mid-restore can no longer leave half-replaced data.
       const entries = [];
-      if (mode === 'replace') { names.forEach((n) => entries.push({ store: n, clearStore: true })); entries.push({ store: 'blobs', clearStore: true }); if (!names.includes('search_index')) entries.push({ store: 'search_index', clearStore: true }); }
+      if (mode === 'replace') { names.forEach((n) => entries.push({ store: n, clearStore: true })); entries.push({ store: 'blobs', clearStore: true }); if (!names.includes('search_index')) entries.push({ store: 'search_index', clearStore: true });
+        // v5.218: private sheet blob survives replace-restore (its metadata does)
+        try { const pm = JSON.parse(localStorage.getItem('apex.lower.privateSheet.v1') || 'null');
+          if (pm?.blobId) { const rec = await db.get('blobs', pm.blobId); if (rec) entries.push({ store: 'blobs', record: rec }); } } catch (e) {} }
       for (const id of p.blobIds) { const exists = mode === 'merge' ? await db.get('blobs', id.id) : null; if (!exists) { const blob = await p.readBlob(id.id, id.type); entries.push({ store: 'blobs', record: { id: id.id, blob, size: blob.size, type: blob.type } }); } }
       names.forEach((n, i) => { (p.stores[n] || []).forEach((record) => entries.push({ store: n, record })); setP((i + 1) / names.length * 0.9); });
       await db.writeManyAtomic(entries); setP(0.95);
@@ -11686,6 +11692,9 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     }
   }
   function doConvert(kind, hl) {
+    if (doc?.id === 'lower-private-sheet-v1' && !window.confirm(getLang() === 'ar'
+      ? 'تحذير خصوصية: هذا التظليل من الشيت الخاص الحرفي؛ تحويله لبطاقة/سؤال سيخرج نصه من الخصوصية إلى البطاقات والنسخ الاحتياطي والتصدير. متابعة؟'
+      : 'Privacy warning: this highlight is from your private verbatim sheet; converting it moves its text into cards, backups and exports. Continue?')) return;
     convertHighlight(kind, { text: hlText(hl), page: hl.page, id: hl.id, group: hl.group || null }, doc, () => { hl.done = { ...(hl.done || {}), [kind]: true }; groupOf(hl).forEach((x) => { x.done = hl.done; }); saveHl(); });
   }
   async function copyAllHl() {
@@ -12326,7 +12335,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.217)' : 'Check for update now (v5.217)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.218)' : 'Check for update now (v5.218)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14419,7 +14428,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.217'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.218'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14433,7 +14442,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.217'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.218'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16278,7 +16287,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.217';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.218';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -17559,7 +17568,7 @@ const { readFileAsText } = __r('js/services/utils.js');
 const listSubjects = async () => (await db.getAll('subjects')).sort((a, b) => (a.name || '').localeCompare(b.name || ''));
 const listSemesters = async () => (await db.getAll('semesters')).sort((a, b) => (a.order || 0) - (b.order || 0));
 
-async function saveBlob(blob) { const rec = await db.put('blobs', { id: db.uid('blob'), blob, size: blob.size, type: blob.type }, { validate: false }); return rec.id; }
+async function saveBlob(blob, opts) { const rec = await db.put('blobs', { id: db.uid('blob'), blob, size: blob.size, type: blob.type, ...(opts?.private ? { private: true } : {}) }, { validate: false }); return rec.id; }
 async function getBlob(id) { if (!id) return null; const r = await db.get('blobs', id); return r ? r.blob : null; }
 async function blobUrl(id) { const b = await getBlob(id); return b ? URL.createObjectURL(b) : null; }
 
@@ -18811,7 +18820,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-card{position:absolute;inset-inline:8px;bottom:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);display:grid;gap:6px;z-index:2}
 .an-card b{font-size:1.05rem}.an-card .en{direction:ltr;text-align:start;opacity:.8;font-size:.85rem}.an-act{display:flex;gap:6px;flex-wrap:wrap}.an-act button{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}.an-act button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-list{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(330px,86%);background:var(--surface);border-inline-start:1px solid var(--border);overflow:auto;z-index:3}
-.an-lower{position:fixed;inset:0;width:100%;height:100dvh;z-index:60;background:var(--surface);overflow-x:hidden}.an-lower .an-lesson{max-width:100%;box-sizing:border-box}.an-sync,.an-private-map{min-width:0;overflow-wrap:anywhere}.an-sync>*{min-width:0}.an-lower-head{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);padding:6px 0;z-index:7}.an-lower-head .an-chip{white-space:nowrap;flex:none}.an-lesson{max-width:860px;margin:auto}.an-lesson h3{margin:8px 0 2px}.an-lesson h4{margin:16px 0 4px}.an-lesson p{line-height:1.9;margin:4px 0}.an-lesson table{width:100%;border-collapse:collapse;font-size:.85rem}.an-lesson td,.an-lesson th{border:1px solid var(--border);padding:6px;text-align:start;vertical-align:top}.an-continue{width:100%;padding:14px;font-size:1rem}.an-lower-search{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px;margin:10px 0}.an-unit{border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:8px}.an-unit summary{cursor:pointer;font-weight:700;padding:6px}.an-lesson-row{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);text-align:start;min-height:48px}.an-flash{padding:16px;cursor:pointer;min-height:96px}.an-page-grid{display:flex;flex-wrap:wrap;gap:6px}.an-private{border:2px solid var(--accent);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--accent-soft)}.an-private h4{margin:0}.an-private .pdf-viewer{height:calc(100dvh - 285px);min-height:360px}.an-private .pdf-viewer.rd-full{position:relative!important;inset:auto;z-index:auto;height:calc(100dvh - 285px)!important}.an-private .rd-float{display:none!important}.an-private-map{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:6;background:var(--surface);padding:8px 0;max-height:46dvh;overflow:auto;border-bottom:1px solid var(--border)}.an-sync{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid var(--border);padding-top:8px}.an-sync .an-sync-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.an-sync button[disabled]{opacity:.55;cursor:not-allowed}.an-sync .an-chip,.an-private-map .an-chip{min-height:44px}.an-private-map .an-chip{padding:6px 10px}.an-lower button:focus-visible,.an-lower summary:focus-visible,.an-flash:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.an-lower{position:fixed;inset:0;width:100%;height:100dvh;z-index:60;background:var(--surface);overflow-x:hidden}.an-lower .an-lesson{max-width:100%;box-sizing:border-box}.an-sync,.an-private-map{min-width:0;overflow-wrap:anywhere}.an-sync>*{min-width:0}.an-lower-head{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);padding:6px 0;z-index:7}.an-lower-head .an-chip{white-space:nowrap;flex:none}.an-lesson{max-width:860px;margin:auto}.an-lesson h3{margin:8px 0 2px}.an-lesson h4{margin:16px 0 4px}.an-lesson p{line-height:1.9;margin:4px 0}.an-lesson table{width:100%;border-collapse:collapse;font-size:.85rem}.an-lesson td,.an-lesson th{border:1px solid var(--border);padding:6px;text-align:start;vertical-align:top}.an-continue{width:100%;padding:14px;font-size:1rem}.an-lower-search{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px;margin:10px 0}.an-unit{border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:8px}.an-unit summary{cursor:pointer;font-weight:700;padding:6px}.an-lesson-row{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);text-align:start;min-height:48px}.an-flash{padding:16px;cursor:pointer;min-height:96px}.an-page-grid{display:flex;flex-wrap:wrap;gap:6px}.an-private{border:2px solid var(--accent);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--accent-soft)}.an-private h4{margin:0}.an-private .pdf-viewer{height:calc(100dvh - 285px);min-height:360px}.an-private .pdf-viewer.rd-full{position:relative!important;inset:auto;z-index:auto;height:calc(100dvh - 285px)!important}.an-private .rd-float{display:none!important}.an-private-map{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:6;background:var(--surface);padding:8px 0;max-height:34dvh;overflow:auto;border-bottom:1px solid var(--border)}.an-private .pdf-bar{flex-wrap:wrap}.an-private .pdf-page-input{width:64px;flex:none}.an-private .pdf-bar button{white-space:nowrap}.an .an-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.an .an-bar::-webkit-scrollbar{display:none}.an .an-bar>*{flex:none}.an .an-bar input[type=search]{flex:1 0 160px}.an-lower .an-lesson{padding-bottom:110px}.an-private>p.small.muted{display:none}.an-private .pdf-tools-strip{display:none!important}.an-private .pdf-bar{gap:4px;padding:6px}.an-private .pdf-bar button{min-height:40px;padding:6px 10px}.an-private .an-act button{min-height:40px}.an-sync{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid var(--border);padding-top:8px}.an-sync .an-sync-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.an-sync button[disabled]{opacity:.55;cursor:not-allowed}.an-sync .an-chip,.an-private-map .an-chip{min-height:44px}.an-private-map .an-chip{padding:6px 10px}.an-lower button:focus-visible,.an-lower summary:focus-visible,.an-flash:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .an-row{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer}.an-row[aria-selected=true]{background:var(--accent-soft)}.an-row span.grow{flex:1}.an-row .en{display:block;direction:ltr;text-align:start;font-size:.72rem;opacity:.7}.an-row button{border:0;background:none;color:var(--text);font-size:1.1rem}
 .an-opts{display:grid;gap:6px}.an-opts button{padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);text-align:start}.an-opts button.ok{background:#1a7f4b;color:#fff}.an-opts button.bad{background:#b3261e;color:#fff}
 .an-crumb{border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 2px;font-size:.85rem;text-decoration:underline}
@@ -18978,7 +18987,7 @@ async function render(root) {
     const loadLower = async () => {
       if (LOWER) return LOWER; if (lowerPromise) return lowerPromise;
       lowerPromise = (async () => {
-        try { const r = await fetch('./anatomy/lower-limb.json?v=5.217'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
+        try { const r = await fetch('./anatomy/lower-limb.json?v=5.218'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
         try { const c = await caches.open(CACHE); const hit = await c.match('lower-limb.json'); if (hit) { LOWER = await hit.json(); return LOWER; } } catch (e) {}
         LOWER = { lessons: [], units: [], chapters: [], tables: [] }; return LOWER;
       })();
@@ -18988,7 +18997,7 @@ async function render(root) {
     const lt = (ar, en) => lowerLang() === 'ar' ? ar : en;
     const lowerProgress = () => { try { return JSON.parse(localStorage.getItem('apex.lower.progress.v2') || '{"lessons":{},"last":null}'); } catch (e) { return { lessons: {}, last: null }; } };
     const saveLowerProgress = (v) => { try { localStorage.setItem('apex.lower.progress.v2', JSON.stringify(v)); } catch (e) {} };
-    // v5.217 private verbatim sheet: the student's own PDF is chosen on this
+    // v5.218 private verbatim sheet: the student's own PDF is chosen on this
     // device, stored only in this browser's IndexedDB, never uploaded,
     // published, sent to AI, or included in backups. The published lessons
     // remain original rephrasing; this viewer shows the student's file as-is,
@@ -19002,7 +19011,7 @@ async function render(root) {
     const savePrivateSheetMeta = (m) => { try { if (m) localStorage.setItem(PRIVATE_SHEET_KEY, JSON.stringify(m)); else localStorage.removeItem(PRIVATE_SHEET_KEY); } catch (e) {} };
     const privateSheetHighlights = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_HL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
     const privateSheetTitles = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_TITLES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
-    // v5.217 book titles verbatim from the student's own file, extracted
+    // v5.218 book titles verbatim from the student's own file, extracted
     // ON-DEVICE from its text layer (large-font lines), stored privately,
     // never published or backed up. The book has no embedded outline, so
     // headings are detected by font size; the page itself stays verbatim.
@@ -19067,7 +19076,7 @@ async function render(root) {
       const repo = __r('js/services/repo.js'); const db = __r('js/database/db.js');
       const old = privateSheetMeta(); let blobId = null;
       try {
-        blobId = await repo.saveBlob(file);
+        blobId = await repo.saveBlob(file, { private: true });
         let persisted = false; try { persisted = !!(await navigator.storage?.persist?.()); } catch (e) {}
         savePrivateSheetMeta({ blobId, name: file.name, size: file.size, pageCount, lastPage: 1, pageOffset: old?.pageCount === pageCount ? (old.pageOffset || 0) : 0, persisted, importedAt: Date.now(), private: true, source: 'device-only' });
         if (old?.blobId && old.blobId !== blobId) { await db.remove('blobs', old.blobId).catch(() => {});
@@ -19087,6 +19096,8 @@ async function render(root) {
       const stillThere = await __r('js/services/repo.js').getBlob(meta.blobId).catch(() => null);
       if (stillThere) { toast(lt('تعذّر حذف النسخة الخاصة فعليًا من الجهاز؛ أعد المحاولة', 'Private copy could not actually be deleted from device; retry'), 'err'); return; }
       savePrivateSheetMeta(null);
+      try { const db2 = __r('js/database/db.js'); const rows = await db2.getAll('stats');
+        for (const r of rows) if (String(r?.key || '').includes('lower-private-sheet-v1')) await db2.remove('stats', r.key).catch(() => {}); } catch (e) {}
       try { localStorage.removeItem(PRIVATE_SHEET_HL_KEY); localStorage.removeItem(PRIVATE_SHEET_TITLES_KEY); } catch (e) {}
       toast(lt('حُذفت النسخة الخاصة من الجهاز', 'Private copy deleted from device'), 'ok'); drawLower();
     };
@@ -19152,14 +19163,14 @@ async function render(root) {
         for (const l of pageLessons) {
           map.append(h('button', { type: 'button', class: 'an-chip', onclick: () => drawLesson(l) }, l.id + ' ' + lt(l.titleAr, l.titleEn)),
             h('button', { type: 'button', class: 'an-chip', title: lt('إبراز بنى الدرس في BodyParts3D؛ الاسم بعد اللمس', 'Highlight lesson structures in BodyParts3D; name after tap'), onclick: () => jumpLower3d(l) }, '3D')); }
-        map.append(syncSection(pageLessons, lt('مزامنة هذه الصفحة مع التشريح — اضغط أي مصطلح لإبراز جزئه بالضبط:', 'Sync this page with anatomy — tap any term to highlight its exact part:')));
+        map.append(syncSection(pageLessons, lt('مزامنة هذه الصفحة مع التشريح — اضغط أي مصطلح لإبراز البنية المرتبطة به:', 'Sync this page with anatomy — tap any term to highlight its linked structure:')));
       };
       box.append(lowerHeader(lt('📄 الشيت الخاص الحرفي', '📄 Private verbatim sheet')),
         h('div', { class: 'an-act' },
           h('button', { type: 'button', onclick: () => drawLower() }, lt('← فهرس الطرف السفلي', '← Lower Limb index')),
           fromLesson ? h('button', { type: 'button', onclick: () => drawLesson(fromLesson) }, lt('رجوع للدرس ', 'Back to lesson ') + fromLesson.id) : null),
         h('p', { class: 'small muted', dir: 'auto' }, meta.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار', 'private on this device only, original page order, unabridged')),
-        map, titlesBox, host);
+        map, host, titlesBox);
       lowerPanel.append(box); lowerPanel.scrollTop = 0; drawTitles();
       try {
         const blob = await __r('js/services/repo.js').getBlob(meta.blobId);
@@ -19187,7 +19198,7 @@ async function render(root) {
       const ids = new Set(lesson.structures3d.flatMap((s) => s.allElementIds));
       const hits = parts.filter((part) => ids.has(part.name));
       if (!hits.length) { toast(lt('البنى غير موجودة في الحزمة المحملة؛ الشرح النصي فقط دون اختراع نموذج', 'Structures not in loaded pack; text only, no invented model'), 'err'); return false; }
-      hlSet = new Set(hits.map((part) => part.i)); sel = -1; card.hidden = true; // no choose(): name only after student tap
+      hits.forEach((part) => { part.visible = true; }); hlSet = new Set(hits.map((part) => part.i)); sel = -1; card.hidden = true; // no choose(): name only after student tap
       let a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30];
       for (const part of hits) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], part.bbox.a[k]); b[k] = Math.max(b[k], part.bbox.b[k]); }
       const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
@@ -19197,7 +19208,7 @@ async function render(root) {
       toast(lt('أُبرزت بنى الدرس (' + lesson.modelStatus + ')؛ اضغط أي بنية ليظهر اسمها', 'Lesson structures highlighted (' + lesson.modelStatus + '); tap a structure to reveal its name'), 'ok');
       return true;
     };
-    // v5.217 term-level sync: page <-> lesson <-> term <-> BodyParts3D part,
+    // v5.218 term-level sync: page <-> lesson <-> term <-> BodyParts3D part,
     // matched by exact element id only. status is declared honestly:
     // actual = the structure itself; proxy = nearest loaded stand-in, NOT
     // the exact structure; absent = no model exists, text only.
@@ -19206,7 +19217,7 @@ async function render(root) {
     const highlightIds3d = (ids, camera, doneMsg) => {
       const hits = parts.filter((part) => ids.has(part.name));
       if (!hits.length) { toast(lt('البنية غير موجودة في الحزمة المحملة؛ الشرح النصي فقط دون اختراع نموذج', 'Structure not in loaded pack; text only, no invented model'), 'err'); return false; }
-      hlSet = new Set(hits.map((part) => part.i)); sel = -1; card.hidden = true; // name only after student tap
+      hits.forEach((part) => { part.visible = true; }); hlSet = new Set(hits.map((part) => part.i)); sel = -1; card.hidden = true; // name only after student tap; unhide so highlight is visible
       let a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30];
       for (const part of hits) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], part.bbox.a[k]); b[k] = Math.max(b[k], part.bbox.b[k]); }
       const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
@@ -19222,7 +19233,7 @@ async function render(root) {
         await open(target[0], target[1]); return;
       }
       highlightIds3d(new Set(st.allElementIds), lesson.camera,
-        lt('أُبرزت البنية ', 'Structure highlighted ') + st.elementId + ' (' + st.status + ')' +
+        lt('أُبرزت البنية المرتبطة', 'Linked structure highlighted') + ' (' + (st.status === 'proxy' ? lt('بديل', 'proxy') : lt('فعلي', 'actual')) + ')' +
         (st.status === 'proxy' ? lt(' — بديل أقرب محمّل، ليس البنية نفسها', ' — nearest loaded stand-in, not the structure itself') : lt('؛ اضغطه ليظهر اسمه', '; tap it to reveal its name')));
     };
     const syncSection = (lessons, title) => {
@@ -19230,8 +19241,8 @@ async function render(root) {
       const counts = { actual: 0, proxy: 0, absent: 0 };
       for (const l of lessons) { if (!l.structures3d.length) counts.absent++; for (const st of l.structures3d) counts[st.status] = (counts[st.status] || 0) + 1; }
       wrapS.append(h('b', { class: 'small' }, title),
-        h('span', { class: 'small muted' }, lt('فعلي ', 'actual ') + counts.actual + ' · ' + lt('بديل ', 'proxy ') + counts.proxy + ' · ' + lt('غائب ', 'absent ') + counts.absent +
-          lt(' — المطابقة بهوية العنصر الدقيقة elementId، والاسم في 3D بعد اللمس فقط.', ' — matched by exact elementId; 3D name only after tap.')));
+        h('span', { class: 'small muted' }, lt('روابط فعلي ', 'actual links ') + counts.actual + ' · ' + lt('بديل ', 'proxy ') + counts.proxy + ' · ' + lt('دروس غائبة ', 'absent lessons ') + counts.absent +
+          lt(' — المطابقة بهوية دقيقة، والاسم في 3D بعد اللمس فقط.', ' — matched by exact identity; 3D name only after tap.')));
       if (counts.proxy) wrapS.append(h('span', { class: 'small muted' }, lt('⚠ بديل proxy = أقرب بنية محمّلة، ليس البنية نفسها.', '⚠ proxy = nearest loaded structure, not the structure itself.')));
       for (const l of lessons) {
         const row = h('div', { class: 'an-sync-row' }, h('span', { class: 'small muted' }, l.id + ' · p.' + l.pages));
@@ -19280,7 +19291,7 @@ async function render(root) {
       box.append(h('h4', null, lt(lesson.table.titleAr, lesson.table.titleEn)), tb);
       box.append(h('p', { class: 'small' }, lt(lesson.modelNoteAr, lesson.modelNoteEn)),
         h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: () => jumpLower3d(lesson) }, lt('اعرض في 3D (الاسم بعد اللمس)', 'Show in 3D (name after tap)'))));
-      box.append(syncSection([lesson], lt('مزامنة مصطلحات الدرس مع التشريح — اضغط مصطلحًا لإبراز جزئه بالضبط:', 'Sync lesson terms with anatomy — tap a term to highlight its exact part:')));
+      box.append(syncSection([lesson], lt('مزامنة مصطلحات الدرس مع التشريح — اضغط مصطلحًا لإبراز البنية المرتبطة به:', 'Sync lesson terms with anatomy — tap a term to highlight its linked structure:')));
       const lessonTitles = privateSheetTitles().filter((t) => lesson.pageList.includes(t.page));
       if (lessonTitles.length) box.append(h('div', { class: 'an-sync' },
         h('b', { class: 'small' }, lt('📑 عناوين الشيت كما هي في صفحات هذا الدرس:', '📑 Sheet titles verbatim on this lesson\'s pages:')),
@@ -19393,7 +19404,7 @@ async function render(root) {
       lowerPanel.append(box); lowerPanel.scrollTop = 0;
     };
     const lowerBtn = h('button', { class: 'an-chip', type: 'button', 'data-lower-btn': '1', 'aria-pressed': 'false', onclick: () => { if (lowerPanel.hidden) drawLower(); else closeLower(); } }, L('🦵 الطرف السفلي', '🦵 Lower limb'));
-    // v5.217 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
+    // v5.218 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
     wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, snapBtn, isolateBtn, explodeCtl, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
@@ -19451,6 +19462,7 @@ async function render(root) {
       for (const [k, lp] of layerParts) { if (!layerOn[k]) continue; for (const p of lp) { parts.push(p); } }
       parts.sort((x, y) => x.name.localeCompare(y.name)); reindex();
       sel = selName ? parts.findIndex((p) => p.name === selName) : -1; if (sel >= 0) showCard(); else card.hidden = true;
+      if (hlSet) { const names = new Set([...hlSet].map((i) => base[i]?.name).filter(Boolean)); hlSet = new Set(parts.filter((p) => names.has(p.name)).map((p) => p.i)); if (!hlSet.size) hlSet = null; }
       goto({ yaw: cam.yaw, pitch: cam.pitch, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; };
     let MANIFEST = null;
     const drawDownloads = async () => { dlPanel.textContent = ''; dlPanel.append(h('div', { class: 'an-row muted' }, L('تنزيل الأنظمة للعمل دون إنترنت', 'Download systems for offline use')));
@@ -21043,7 +21055,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.217';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.218';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
@@ -21051,7 +21063,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.217','apex-decisive.js?v=5.217'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.218','apex-decisive.js?v=5.218'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -21137,12 +21149,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.217' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.217' + q); })
+    loadOne('apex-zolai-transport.js?v=5.218' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.218' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.217&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.217&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.218&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.218&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {

@@ -9,9 +9,9 @@ let n = 0;
 const ok = (c, m) => { assert(c, m); n++; };
 
 // Version / cache bump
-ok(index.includes("APP_VERSION = '5.217'"), 'app version 5.217');
-ok(index.includes('lower-limb.json?v=5.217'), 'lower data cache-busted');
-ok(sw.includes("apex-27-v5.217"), 'service worker cache 5.217');
+ok(index.includes("APP_VERSION = '5.218'"), 'app version 5.218');
+ok(index.includes('lower-limb.json?v=5.218'), 'lower data cache-busted');
+ok(sw.includes("apex-27-v5.218"), 'service worker cache 5.218');
 ok(!index.includes('?v=5.215'), 'no stale shell asset version');
 
 // Private import surface: choose from phone, validate, store device-only
@@ -19,7 +19,7 @@ ok(index.includes("accept: 'application/pdf,.pdf'"), 'PDF file picker');
 ok(index.includes("head.includes('%PDF-')"), 'PDF magic validation');
 ok(index.includes('file.size > 200 * 1024 * 1024'), 'size guard');
 ok(index.includes('task.onPassword = () => task.destroy()'), 'password PDF rejected clearly');
-ok(index.includes('repo.saveBlob(file)'), 'stored in local IndexedDB blobs');
+ok(index.includes('repo.saveBlob(file, { private: true })'), 'stored in local IndexedDB blobs');
 ok(index.includes("source: 'device-only'"), 'device-only metadata');
 ok(index.includes('navigator.storage?.persist?.()'), 'persistent storage requested');
 ok(index.includes('لا يُرفع، لا يُنشر، لا يُرسل للذكاء، ولا يدخل النسخ الاحتياطي'), 'privacy promise in UI');
@@ -27,9 +27,9 @@ ok(index.includes('لا يُرفع، لا يُنشر، لا يُرسل للذك�
 // Backup exclusion: metadata/highlights skipped on collect, replace and restore;
 // the blob itself is unreferenced by any document record, so full-backup
 // blob collection (referenced *BlobId only) cannot include it.
-ok((index.match(/apex\.lower\.privateSheet\.v1/g) || []).length >= 4, 'private metadata excluded from backup paths');
-ok((index.match(/apex\.lower\.privateSheet\.highlights\.v1/g) || []).length >= 4, 'private highlights excluded from backup paths');
-const privateCode = index.slice(index.indexOf('v5.217 private verbatim sheet'), index.indexOf('const lessonById'));
+ok((index.match(/startsWith\('apex\.lower\.privateSheet\.'\)/g) || []).length >= 3, 'private metadata excluded from backup paths');
+ok(index.includes('apex.lower.privateSheet.highlights.v1'), 'private highlights key');
+const privateCode = index.slice(index.indexOf('v5.218 private verbatim sheet'), index.indexOf('const lessonById'));
 ok(!/fetch\(|XMLHttpRequest|sendBeacon|api\.github|generativelanguage/.test(privateCode), 'private sheet code has no upload/network path');
 ok(!privateCode.includes('addDocumentFromFile'), 'private sheet is not added as a library document');
 
@@ -64,7 +64,7 @@ ok(/wrap\.append\(h\('div', \{ class: 'an-bar' \}, search, lowerBtn/.test(index)
 ok(/افتح الشيت عند صفحة/.test(index), 'reverse sync part->sheet page');
 ok(index.includes('extractSheetTitles'), 'on-device verbatim titles extraction');
 ok(index.includes('apex.lower.privateSheet.titles.v1'), 'titles private key');
-ok((index.match(/privateSheet\.titles\.v1/g)||[]).length>=4, 'titles excluded from backup paths');
+ok(index.includes('apex.lower.privateSheet.titles.v1'), 'titles private key present');
 ok(index.includes('data-sheet-title'), 'titles jump to page');
 ok(index.includes('عناوين الكتاب كما هي'), 'book titles verbatim UI');
 ok(index.includes('pageOffset'), 'page calibration offset');
@@ -74,4 +74,10 @@ ok(index.includes('stillThere'), 'delete verified');
 ok(index.includes('أُبرز '), 'partial highlight announced n/m');
 ok(index.includes('120000'), 'pending structure expiry');
 ok(index.includes('min-height:44px'), 'touch targets 44px');
+ok(index.includes("startsWith('apex.lower.privateSheet.')"), 'prefix exclusion');
+ok(index.includes('lower-private-sheet-v1') && index.includes('stores.stats = stores.stats.filter'), 'derivatives excluded from backup');
+ok(index.includes('private: true') && index.includes('!b.private'), 'private blob flag + collect filter');
+ok(index.includes('private sheet blob survives replace-restore'), 'replace-restore preserves sheet');
+ok(index.includes('تحذير خصوصية'), 'highlight convert privacy warning');
+ok(index.includes('part.visible = true'), 'highlight unhides parts');
 console.log(`private-sheet-v5217 ${n}/${n}`);

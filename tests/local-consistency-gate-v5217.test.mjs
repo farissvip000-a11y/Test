@@ -40,13 +40,13 @@ crit('honest-absent', absent.every((l) => l.modelStatus === 'absent') && index.i
 // 6. Private verbatim import: picker+validation+device-only storage
 crit('private-verbatim-import',
   index.includes("accept: 'application/pdf,.pdf'") && index.includes("head.includes('%PDF-')") &&
-  index.includes('repo.saveBlob(file)') && index.includes('device-only'),
+  index.includes('repo.saveBlob(file, { private: true })') && index.includes('device-only'),
   'phone picker, PDF validation, IndexedDB device-only');
 // 7. Privacy: meta+highlights+titles excluded from all backup paths
 crit('privacy-backup-exclusion',
-  (index.match(/privateSheet\.titles\.v1/g) || []).length >= 4 &&
-  (index.match(/privateSheet\.highlights\.v1/g) || []).length >= 4,
-  'meta/highlights/titles excluded from collect+replace+restore');
+  (index.match(/startsWith\('apex\.lower\.privateSheet\.'\)/g) || []).length >= 3 &&
+  index.includes('stores.stats = stores.stats.filter') && index.includes('!b.private'),
+  'prefix exclusion + derivatives + private blob excluded from backups');
 // 8. Book titles verbatim on-device: extraction + jump UI
 crit('book-titles-verbatim-local',
   index.includes('extractSheetTitles') && index.includes('data-sheet-title') && index.includes('عناوين الكتاب كما هي'),
