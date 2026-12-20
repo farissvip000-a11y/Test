@@ -1,4 +1,4 @@
-/* APEX 27 v5.196 */
+/* APEX 27 v5.197 */
 (function(global) {
 'use strict';
 var VERSION = '1.0.0';
@@ -9,803 +9,803 @@ function arr(v) { return Array.isArray(v) ? v : (v == null ? [] : [v]); }
 function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
 function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined; }
 function hashId(text) {
-    var h = 0x811c9dc5, s = str(text);
-    for(var i = 0; i < s.length; i++) {
-     h ^= s.charCodeAt(i);
-     h = Math.imul(h, 0x01000193) >>> 0;
-    }
-    return ('0000000' + h.toString(16)).slice(-8);
+   var h = 0x811c9dc5, s = str(text);
+   for(var i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+   }
+   return ('0000000' + h.toString(16)).slice(-8);
 }
 function escapeXml(s) {
-    return str(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
-     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-     .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+   return str(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 function issue(code, message, extra) {
-    var o = { code: code, message: message };
-    if(extra) Object.keys(extra).forEach(function(k) { o[k] = extra[k]; });
-    return o;
+   var o = { code: code, message: message };
+   if(extra) Object.keys(extra).forEach(function(k) { o[k] = extra[k]; });
+   return o;
 }
-var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|title|text|content|description|summary|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO(?!\s+list\b)|TBD|XXX+(?!\s+(?:chromosome|syndrome)\b))\b\s*[:\-]?|lorem\s+ipsum(?!\s+is\b)|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|(?<!\bis\s)placeholder\s+text(?!\s+is\b)|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا(?!\s+اسمك)|نص\s+(?:تجريبي(?!\s+(?:ناجح|ناجحة|مفيد))|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text(?!\s+(?:is|analysis)\b)|fill\s+in\s+the\s+blank|your\s+text\s+here(?!\s+is\b)|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا(?!\s+(?:تظهر|توضح|تبين|تعرض))|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي|(?:content|details)\s+to\s+follow|more\s+to\s+come|will\s+be\s+(?:added|updated)\s+soon|(?:section|page)\s+incomplete|to\s+be\s+(?:confirmed|decided|reviewed)|(?:pending|awaiting)\s+(?:review|approval)|(?:image|figure|diagram)\s+missing|(?:chart|table|diagram|graph|video|audio|link)\s+here|(?:dummy|sample)\s+content|(?:example|test)\s+text|صورة\s+مفقودة|الشكل\s+مفقود|(?:جدول|رسم|مخطط|فيديو|رابط)\s+هنا|بانتظار\s+(?:المراجعة|الاعتماد)|(?:محتوى|قسم|صفحة)\s+ناقص(?:ة)?|(?:details|information)\s+pending|to\s+be\s+inserted|insert\s+content|add\s+content\s+here|(?:write|type)\s+here(?!\s+is\b)|enter\s+text\s+here|(?:your\s+answer|answer|name|date|title|description|summary)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|ضع\s+النص\s+هنا|(?:الاسم|التاريخ|العنوان|ملخص|وصف)\s+هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|إجابتك\s+هنا|أضف\s+المحتوى|سيتم\s+الإعلان\s+لاحق|لم\s+يتوفر\s+بعد|insert\s+(?:text|title)(?!\s+into\b)|enter\s+name(?!\s+of\b)|type\s+your\s+answer|to\s+be\s+specified|(?:أدخل|ادخل)\s+(?:النص|العنوان)|(?:عنوان|اسم)\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين|غني))|سيتم\s+تحديث(?:ه|ها)|قيد\s+التحديث|لم\s+يحدد\s+بعد|يحدد\s+لاحق|صورة\s+توضيحية\s+هنا|نموذج\s+إجابة\s+هنا|محتوى\s+هنا(?!\s+(?:غني|واضح|دقيق|يوضح|يشرح|يبين))|(?:عنوان|اسم|وصف|ملخص)\s+(?:\S+\s+)?هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|insert\s+image(?!\s+of)|enter\s+title(?!\s+of\b)|enter\s+text(?!\s+(?:into|in|of)\b)|add\s+text\s+here(?!\s+to\b)|(?:title|text|content)\s+goes\s+here(?!\s+in\b)|(?:النص|المحتوى)\s+(?:يأتي\s+)?هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر))|(?:عنوان|اسم|وصف|ملخص)\s+تجريبي|(?:headline|caption|label|note|notes|example|sample)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|(?:heading|caption|label)\s+goes\s+here|your\s+headline\s+here|insert\s+heading\s+here(?!\s+into\b)|dolor\s+sit\s+amet|\btba\b(?!\s+is\b)|(?:عنوان|محتوى|نص|صورة)\s+مؤقت[ةه]?(?!\s+(?:للتجربة|يوضح|يشرح))|(?:عنوان|نص)\s+الشريحة(?=\s*(?:$|\n))|ضع\s+وصف[اًا]?\s+هنا|(?:شرح|ملاحظة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين))|(?:text|content|conclusion|introduction|body|footer|header|bullet)\s+here(?!\s+(?:is|describes|marks|shows|that|to)\b)|filler\s+text(?!\s+is\b)|عنوان\s+(?:فرعي|رئيسي)(?=\s*(?:$|\n))|(?:نص|مقدمة|خاتمة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر|دقيق))|click\s+to\s+add\s+(?:title|text)(?!\s+attribute\b)|heading\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|sample\s+title(?!\s+(?:is|analysis)\b)|(?:^|\n)\s*placeholder\s*(?=$|\n)|(?:^|\n)\s*\?{3,}\s*(?=$|\n)|النقطة\s+(?:الأولى|الثانية|الثالثة)(?=\s*(?:$|\n))|مثال\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين))|(?:نص|عنوان|محتوى)\s+افتراضي[ةه]?(?!\s+(?:ناجح|ناجحة|مفيد))|(?:نص\s+الشرح|شرح\s+الشريحة)(?=\s*(?:$|\n))|click here to add(?: (?:title|text))?|double click to edit|edit this text(?! is\b)|\bFIXME\b(?! list\b)|(?:^|\n)\s*(?:untitled(?: slide)?|new slide|slide title|\.{3,}|-{3,}|\*{3,})\s*(?=$|\n)|(?:أضف|اضف) (?:عنوان|نص)ا?ً?(?=\s*(?:$|\n))|اكتب (?:العنوان|النص)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:عنوان جديد|نص جديد|بدون عنوان|شريحة بدون عنوان)\s*(?=$|\n)|(?:click|tap) to edit(?=\s*(?:$|\n))|edit title(?=\s*(?:$|\n))|add subtitle(?=\s*(?:$|\n))|سيتم الإضافة(?=\s*(?:$|\n))|لا يوجد عنوان(?=\s*(?:$|\n))|(?:اضغط|انقر)\s+هنا\s+للإضافة(?=\s*(?:$|\n))|انقر\s+لإضافة\s+عنوان(?=\s*(?:$|\n))|(?:أضف|اضف)\s+(?:وصف|ملخص)ا?ً?(?=\s*(?:$|\n))|لم\s+يتم\s+الإضافة(?=\s*(?:$|\n))|بانتظار\s+الإضافة(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+وصف(?=\s*(?:$|\n))|اكتب\s+الوصف(?=\s*(?:$|\n))|سيتم\s+الإضافة\s+لاحق[اًا]?(?=\s*(?:$|\n))|(?:tap|press) to add(?=\s*(?:$|\n))|add (?:text|content|image|photo|file|link)(?=\s*(?:$|\n))|(?:insert|enter) description(?=\s*(?:$|\n))|no (?:title|description|content)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:empty|blank|draft)\s*(?=$|\n)|(?:اضغط|انقر)\s+للإضافة(?=\s*(?:$|\n))|(?:أضف|اضف)\s+محتوى(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+(?:عنوان|نص)(?=\s*(?:$|\n))|بدون\s+وصف(?=\s*(?:$|\n))|مثال\s+نصي(?=\s*(?:$|\n))|سيتم\s+الاضافة(?:\s+لاحق[اًا]?)?(?=\s*(?:$|\n))|لم\s+يتم\s+الاضافة(?=\s*(?:$|\n))|بانتظار\s+الاضافة(?=\s*(?:$|\n))|(?:^|\n)\s*N\/A\s*(?=$|\n)/gi; // v5.196 tap to add/add text/no title/اضغط للإضافة/سيتم الاضافة //v193 click/tap to edit
+var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|title|text|content|description|summary|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO(?!\s+list\b)|TBD|XXX+(?!\s+(?:chromosome|syndrome)\b))\b\s*[:\-]?|lorem\s+ipsum(?!\s+is\b)|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|(?<!\bis\s)placeholder\s+text(?!\s+is\b)|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا(?!\s+اسمك)|نص\s+(?:تجريبي(?!\s+(?:ناجح|ناجحة|مفيد))|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text(?!\s+(?:is|analysis)\b)|fill\s+in\s+the\s+blank|your\s+text\s+here(?!\s+is\b)|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا(?!\s+(?:تظهر|توضح|تبين|تعرض))|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي|(?:content|details)\s+to\s+follow|more\s+to\s+come|will\s+be\s+(?:added|updated)\s+soon|(?:section|page)\s+incomplete|to\s+be\s+(?:confirmed|decided|reviewed)|(?:pending|awaiting)\s+(?:review|approval)|(?:image|figure|diagram)\s+missing|(?:chart|table|diagram|graph|video|audio|link)\s+here|(?:dummy|sample)\s+content|(?:example|test)\s+text|صورة\s+مفقودة|الشكل\s+مفقود|(?:جدول|رسم|مخطط|فيديو|رابط)\s+هنا|بانتظار\s+(?:المراجعة|الاعتماد)|(?:محتوى|قسم|صفحة)\s+ناقص(?:ة)?|(?:details|information)\s+pending|to\s+be\s+inserted|insert\s+content|add\s+content\s+here|(?:write|type)\s+here(?!\s+is\b)|enter\s+text\s+here|(?:your\s+answer|answer|name|date|title|description|summary)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|ضع\s+النص\s+هنا|(?:الاسم|التاريخ|العنوان|ملخص|وصف)\s+هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|إجابتك\s+هنا|أضف\s+المحتوى|سيتم\s+الإعلان\s+لاحق|لم\s+يتوفر\s+بعد|insert\s+(?:text|title)(?!\s+into\b)|enter\s+name(?!\s+of\b)|type\s+your\s+answer|to\s+be\s+specified|(?:أدخل|ادخل)\s+(?:النص|العنوان)|(?:عنوان|اسم)\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين|غني))|سيتم\s+تحديث(?:ه|ها)|قيد\s+التحديث|لم\s+يحدد\s+بعد|يحدد\s+لاحق|صورة\s+توضيحية\s+هنا|نموذج\s+إجابة\s+هنا|محتوى\s+هنا(?!\s+(?:غني|واضح|دقيق|يوضح|يشرح|يبين))|(?:عنوان|اسم|وصف|ملخص)\s+(?:\S+\s+)?هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|insert\s+image(?!\s+of)|enter\s+title(?!\s+of\b)|enter\s+text(?!\s+(?:into|in|of)\b)|add\s+text\s+here(?!\s+to\b)|(?:title|text|content)\s+goes\s+here(?!\s+in\b)|(?:النص|المحتوى)\s+(?:يأتي\s+)?هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر))|(?:عنوان|اسم|وصف|ملخص)\s+تجريبي|(?:headline|caption|label|note|notes|example|sample)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|(?:heading|caption|label)\s+goes\s+here|your\s+headline\s+here|insert\s+heading\s+here(?!\s+into\b)|dolor\s+sit\s+amet|\btba\b(?!\s+is\b)|(?:عنوان|محتوى|نص|صورة)\s+مؤقت[ةه]?(?!\s+(?:للتجربة|يوضح|يشرح))|(?:عنوان|نص)\s+الشريحة(?=\s*(?:$|\n))|ضع\s+وصف[اًا]?\s+هنا|(?:شرح|ملاحظة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين))|(?:text|content|conclusion|introduction|body|footer|header|bullet)\s+here(?!\s+(?:is|describes|marks|shows|that|to)\b)|filler\s+text(?!\s+is\b)|عنوان\s+(?:فرعي|رئيسي)(?=\s*(?:$|\n))|(?:نص|مقدمة|خاتمة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر|دقيق))|click\s+to\s+add\s+(?:title|text)(?!\s+attribute\b)|heading\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|sample\s+title(?!\s+(?:is|analysis)\b)|(?:^|\n)\s*placeholder\s*(?=$|\n)|(?:^|\n)\s*\?{3,}\s*(?=$|\n)|النقطة\s+(?:الأولى|الثانية|الثالثة)(?=\s*(?:$|\n))|مثال\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين))|(?:نص|عنوان|محتوى)\s+افتراضي[ةه]?(?!\s+(?:ناجح|ناجحة|مفيد))|(?:نص\s+الشرح|شرح\s+الشريحة)(?=\s*(?:$|\n))|click here to add(?: (?:title|text))?|double click to edit|edit this text(?! is\b)|\bFIXME\b(?! list\b)|(?:^|\n)\s*(?:untitled(?: slide)?|new slide|slide title|\.{3,}|-{3,}|\*{3,})\s*(?=$|\n)|(?:أضف|اضف) (?:عنوان|نص)ا?ً?(?=\s*(?:$|\n))|اكتب (?:العنوان|النص)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:عنوان جديد|نص جديد|بدون عنوان|شريحة بدون عنوان)\s*(?=$|\n)|(?:click|tap) to edit(?=\s*(?:$|\n))|edit title(?=\s*(?:$|\n))|add subtitle(?=\s*(?:$|\n))|سيتم الإضافة(?=\s*(?:$|\n))|لا يوجد عنوان(?=\s*(?:$|\n))|(?:اضغط|انقر)\s+هنا\s+للإضافة(?=\s*(?:$|\n))|انقر\s+لإضافة\s+عنوان(?=\s*(?:$|\n))|(?:أضف|اضف)\s+(?:وصف|ملخص)ا?ً?(?=\s*(?:$|\n))|لم\s+يتم\s+الإضافة(?=\s*(?:$|\n))|بانتظار\s+الإضافة(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+وصف(?=\s*(?:$|\n))|اكتب\s+الوصف(?=\s*(?:$|\n))|سيتم\s+الإضافة\s+لاحق[اًا]?(?=\s*(?:$|\n))|(?:tap|press) to add(?=\s*(?:$|\n))|add (?:text|content|image|photo|file|link)(?=\s*(?:$|\n))|(?:insert|enter) description(?=\s*(?:$|\n))|no (?:title|description|content)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:empty|blank|draft)\s*(?=$|\n)|(?:اضغط|انقر)\s+للإضافة(?=\s*(?:$|\n))|(?:أضف|اضف)\s+محتوى(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+(?:عنوان|نص)(?=\s*(?:$|\n))|بدون\s+وصف(?=\s*(?:$|\n))|مثال\s+نصي(?=\s*(?:$|\n))|سيتم\s+الاضافة(?:\s+لاحق[اًا]?)?(?=\s*(?:$|\n))|لم\s+يتم\s+الاضافة(?=\s*(?:$|\n))|بانتظار\s+الاضافة(?=\s*(?:$|\n))|(?:click to add|tap here|press here|add here|enter here|wip|to do|tbd|todo)(?=\s*(?:$|\n))|(?:اضغط هنا|انقر هنا|قيد الإضافة|قيد الاضافة|يضاف لاحق(?:ًا|اً|ا)?)(?=\s*(?:$|\n))|(?:^|\n)\s*N\/A\s*(?=$|\n)/gi; // v5.197 click-to-add/tap-here/wip/to-do/اضغط هنا/قيد الإضافة // v5.196 tap to add //v193 click/tap to edit
 function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
 function stripPlaceholders(text) {
-    return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
+   return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
 }
 function normalizeSearchText(text) {
-    return str(text)
-     .replace(/[\u064B-\u0652\u0670\u0640]/g, '')          // harakat + tatweel
-     .replace(/[إأآٱ]/g, 'ا')
-     .replace(/ة/g, 'ه')
-     .replace(/ى/g, 'ي')
-     .replace(/ؤ/g, 'و')
-     .replace(/ئ/g, 'ي')
-     .replace(/[\u0660-\u0669]/g, function(d) { return String(d.charCodeAt(0) - 0x0660); })
-     .replace(/[\u06F0-\u06F9]/g, function(d) { return String(d.charCodeAt(0) - 0x06F0); })
-     .toLowerCase();
+   return str(text)
+    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')          // harakat + tatweel
+    .replace(/[إأآٱ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ؤ/g, 'و')
+    .replace(/ئ/g, 'ي')
+    .replace(/[\u0660-\u0669]/g, function(d) { return String(d.charCodeAt(0) - 0x0660); })
+    .replace(/[\u06F0-\u06F9]/g, function(d) { return String(d.charCodeAt(0) - 0x06F0); })
+    .toLowerCase();
 }
-var BROKEN_PLURAL = {}; 'شرايين:شريان,رجلان:رجل,رجلين:رجل,السنه:لسان,اورده:وريد,عظام:عظم,اعصاب:عصب,غدد:غده,اطباء:طبيب,امراض:مرض,اعضاء:عضو,انسجه:نسيج,خلايا:خليه,ادويه:دواء,اعراض:عرض,اسباب:سبب,نتايج:نتيجه,وظايف:وظيفه,كلي:كليه,عضل:عضله,اوعيه:وعاء,امعاء:معي,قلوب:قلب,عيون:عين,اسنان:سن,اضلاع:ضلع,مفاصل:مفصل,اربطه:رباط,اوتار:وتر,غضاريف:غضروف,اغشيه:غشاء,احماض:حمض,املاح:ملح,معادن:معدن,عناصر:عنصر,اكباد:كبد,ادمغه:دماغ,اذان:اذن,دهون:دهن,سوايل:سايل,ضغوط:ضغط,كليتين:كليه,كليتان:كليه,ريتين:ريه,ريتان:ريه,عينين:عين,يدين:يد,فحوصات:فحص,تحاليل:تحليل,فطريات:فطر,كسور:كسر,جروح:جرح,حروق:حرق,بكتيريا:بكتيري,اورام:ورم,مناعه:مناعي,التهابات:التهاب,تهابات:التهاب,الياف:ليفه,ياف:ليف,اجهزه:جهاز,مراحل:مرحله,مخاطر:خطر,عوامل:عامل,اسيله:سوال,مراجع:مرجع,مصادر:مصدر,رسومات:رسم,جداول:جدول,لقاحات:لقاح,بطينات:بطين,فقرات:فقره,انواع:نوع,اشكال:شكل,اسباب:سبب,محاليل:محلول,صفايح:صفيحه,تجاويف:تجويف,قنوات:قناه,فتحات:فتحه,جدران:جدار,اسطح:سطح,حواف:حافه,زوايا:زاويه,فروع:فرع,جذور:جذر,سيقان:ساق,رووس:راس,اعناق:عنق,اجسام:جسم,ذيول:ذيل,اجنحه:جناح,قرون:قرن,حبال:حبل,شرايط:شريط,اكياس:كيس,جيوب:جيب,ثقوب:ثقب,شقوق:شق,اخاديد:اخدود,نوي:نواه,شفاه:شفه,خدود:خد,جفون:جفن,رموش:رمش,حواجب:حاجب,كواحل:كاحل,معاصم:معصم,صدور:صدر,بطون:بطن,ظهور:ظهر,رقاب:رقبه,وجوه:وجه,جباه:جبهه,انوف:انف,حناجر:حنجره,اطحله:طحال,مبايض:مبيض,اثداء:ثدي,اطراف:طرف,اصابع:اصبع,اظافر:ظفر,اكتاف:كتف,اقدام:قدم,ارحام:رحم,ضلوع:ضلع,احشاء:حشا,اهداب:هدب,سموم:سم,جراثيم:جرثومه,ديدان:دوده,وجنتان:وجنه,فخذان:فخذ,ساقان:ساق,ذراعان:ذراع,ركبتان:ركبه,شفتان:شفه,خصيتان:خصيه,مبيضان:مبيض,عينان:عين,اذنان:اذن,يدان:يد,قدمان:قدم,كتفان:كتف,ثنايا:ثنيه,تلافيف:تلفيف,بطينان:بطين,اذينان:اذين,حاجبان:حاجب,جفنان:جفن,منخران:منخر,وركان:ورك,ابهامان:ابهام,فكان:فك,خدان:خد,صدغان:صدغ,كوعان:كوع,رسغان:رسغ,كاحلان:كاحل,وجنتين:وجنه,شفتين:شفه,خصيتين:خصيه,ركبتين:ركبه,فخذين:فخذ,بطينين:بطين,وركين:ورك,اشواك:شوكه,انياب:ناب,اضراس:ضرس,قواطع:قاطع,اشعار:شعر,اظلاف:ظلف,حوافر:حافر,مخالب:مخلب,مناقير:منقار,قشور:قشره,زعانف:زعنفه,خياشيم:خيشوم,ايدي:يد,ارجل:رجل,افخاذ:فخذ,كعوب:كعب,اكف:كف,مرافق:مرفق,ابطان:ابط,اباط:ابط,احبال:حبل,جماجم:جمجمه,فكوك:فك,وجنات:وجنه,مناخر:منخر,ريات:ريه,قضبان:قضيب,مهابل:مهبل,اذرع:ذراع,اشرطه:شريط,اياد:يد,اعين:عين,اذيال:ذيل,اجفان:جفن,انويه:نواه,اشفار:شفر,اصداغ:صدغ,اكواع:كوع,ارساغ:رسغ,اكواحل:كاحل,اوراك:ورك,اضلع:ضلع,اقفاص:قفص,احواض:حوض,اجساد:جسد,ارواح:روح,انفس:نفس,اكبد:كبد,اطحال:طحال,اروس:راس,ضلعان:ضلع,شريانان:شريان,وريدان:وريد,عصبان:عصب,غدتان:غده,خليتان:خليه,نسيجان:نسيج,عظمان:عظم,صمامان:صمام,قصبتان:قصبه,حويصلتان:حويصله,كبيبتان:كبيبه,ضلعين:ضلع,شريانين:شريان,وريدين:وريد,عصبين:عصب,غدتين:غده,خليتين:خليه,نسيجين:نسيج,عظمين:عظم,صمامين:صمام,قصبتين:قصبه,حويصلتين:حويصله,كبيبتين:كبيبه,اجوبه:جواب,دروس:درس,كتب:كتاب,رسوم:رسم,امثله:مثال,مرضي:مريض,طلاب:طالب,سنوات:سنه,ايام:يوم,دقايق:دقيقه,ثواني:ثانيه,اقسام:قسم,اجزاء:جزء,فصول:فصل,ابواب:باب,عناوين:عنوان,وحدات:وحده,اسابيع:اسبوع,شهور:شهر,ليالي:ليله,مرات:مره,اخطاء:خطا,خصايص:خاصيه,طرق:طريقه,وسايل:وسيله,ادوات:اداه,مراكز:مركز,انابيب:انبوب,فصوص:فص,اسماء:اسم,تمارين:تمرين,مواضيع:موضوع,نقاط:نقطه,افكار:فكره,مفاهيم:مفهوم,قوانين:قانون,الوان:لون,احجام:حجم,اوزان:وزن,اطوال:طول,خطوط:خط,دواير:دايره,روابط:رابط,شرايح:شريحه,قوايم:قايمه,اوراق:ورقه,بذور:بذره,ثمار:ثمره,ازهار:زهره,جوانب:جانب,جلود:جلد,عروق:عرق,مجاري:مجري,مسالك:مسلك,مدارس:مدرسه,صيادله:صيدلي,اساتذه:استاذ,تلاميذ:تلميذ,زملاء:زميل,اصدقاء:صديق,ابناء:ابن,بنات:بنت,نساء:مراه,رجال:رجل,اطفال:طفل,علماء:عالم,ادباء:اديب,شعراء:شاعر,اخوه:اخ,شيوخ:شيخ,قراء:قاري,مصاعد:مصعد,نوافذ:نافذه,مفاتيح:مفتاح,اقفال:قفل,حقايب:حقيبه,اقلام:قلم,دفاتر:دفتر,كراسي:كرسي,وسايد:وساده,اغطيه:غطاء,احذيه:حذاء,هواتف:هاتف,حواسيب:حاسوب,ازرار:زر,اسلاك:سلك,مصابيح:مصباح,مراوح:مروحه,سلالم:سلم,سفن:سفينه,جسور:جسر,انهار:نهر,بحار:بحر,جبال:جبل,وديان:وادي,صحاري:صحراء,حدايق:حديقه,اشجار:شجره,ورود:ورده,فواكه:فاكهه,ثياب:ثوب,ملابس:ملبس,محامون:محامي,قضاه:قاضي,وزراء:وزير,روساء:رييس,ملوك:ملك,امراء:امير,جنود:جندي,ضباط:ضابط,عمال:عامل,تجار:تاجر,باحثون:باحث,لاعبون:لاعب,فاعلون:فاعل,واصلون:واصل,فايزون:فايز,بايعون:بايع,لاجيون:لاجي,والدون:والد,فلاحون:فلاح,والدات:والده,امهات:ام,اباء:اب,اخوات:اخت,اعمام:عم,عمات:عمه,اخوال:خال,خالات:خاله,اجداد:جد,جدات:جده,احفاد:حفيد,ازواج:زوج,ايتام:يتيم,ارامل:ارمله,اقارب:قريب,جيران:جار,ضيوف:ضيف,جرحي:جريح,قتلي:قتيل,اسري:اسير,فقراء:فقير,اغنياء:غني,اهداف:هدف,اماكن:مكان,اوقات:وقت,قواعد:قاعده,زوار:زاير,عملاء:عميل,زباين:زبون,خبراء:خبير'.split(',').forEach(function(p) { var i = p.indexOf(':'); BROKEN_PLURAL[p.slice(0, i)] = p.slice(i + 1); });
+var BROKEN_PLURAL = {}; 'شرايين:شريان,رجلان:رجل,رجلين:رجل,السنه:لسان,اورده:وريد,عظام:عظم,اعصاب:عصب,غدد:غده,اطباء:طبيب,امراض:مرض,اعضاء:عضو,انسجه:نسيج,خلايا:خليه,ادويه:دواء,اعراض:عرض,اسباب:سبب,نتايج:نتيجه,وظايف:وظيفه,كلي:كليه,عضل:عضله,اوعيه:وعاء,امعاء:معي,قلوب:قلب,عيون:عين,اسنان:سن,اضلاع:ضلع,مفاصل:مفصل,اربطه:رباط,اوتار:وتر,غضاريف:غضروف,اغشيه:غشاء,احماض:حمض,املاح:ملح,معادن:معدن,عناصر:عنصر,اكباد:كبد,ادمغه:دماغ,اذان:اذن,دهون:دهن,سوايل:سايل,ضغوط:ضغط,كليتين:كليه,كليتان:كليه,ريتين:ريه,ريتان:ريه,عينين:عين,يدين:يد,فحوصات:فحص,تحاليل:تحليل,فطريات:فطر,كسور:كسر,جروح:جرح,حروق:حرق,بكتيريا:بكتيري,اورام:ورم,مناعه:مناعي,التهابات:التهاب,تهابات:التهاب,الياف:ليفه,ياف:ليف,اجهزه:جهاز,مراحل:مرحله,مخاطر:خطر,عوامل:عامل,اسيله:سوال,مراجع:مرجع,مصادر:مصدر,رسومات:رسم,جداول:جدول,لقاحات:لقاح,بطينات:بطين,فقرات:فقره,انواع:نوع,اشكال:شكل,اسباب:سبب,محاليل:محلول,صفايح:صفيحه,تجاويف:تجويف,قنوات:قناه,فتحات:فتحه,جدران:جدار,اسطح:سطح,حواف:حافه,زوايا:زاويه,فروع:فرع,جذور:جذر,سيقان:ساق,رووس:راس,اعناق:عنق,اجسام:جسم,ذيول:ذيل,اجنحه:جناح,قرون:قرن,حبال:حبل,شرايط:شريط,اكياس:كيس,جيوب:جيب,ثقوب:ثقب,شقوق:شق,اخاديد:اخدود,نوي:نواه,شفاه:شفه,خدود:خد,جفون:جفن,رموش:رمش,حواجب:حاجب,كواحل:كاحل,معاصم:معصم,صدور:صدر,بطون:بطن,ظهور:ظهر,رقاب:رقبه,وجوه:وجه,جباه:جبهه,انوف:انف,حناجر:حنجره,اطحله:طحال,مبايض:مبيض,اثداء:ثدي,اطراف:طرف,اصابع:اصبع,اظافر:ظفر,اكتاف:كتف,اقدام:قدم,ارحام:رحم,ضلوع:ضلع,احشاء:حشا,اهداب:هدب,سموم:سم,جراثيم:جرثومه,ديدان:دوده,وجنتان:وجنه,فخذان:فخذ,ساقان:ساق,ذراعان:ذراع,ركبتان:ركبه,شفتان:شفه,خصيتان:خصيه,مبيضان:مبيض,عينان:عين,اذنان:اذن,يدان:يد,قدمان:قدم,كتفان:كتف,ثنايا:ثنيه,تلافيف:تلفيف,بطينان:بطين,اذينان:اذين,حاجبان:حاجب,جفنان:جفن,منخران:منخر,وركان:ورك,ابهامان:ابهام,فكان:فك,خدان:خد,صدغان:صدغ,كوعان:كوع,رسغان:رسغ,كاحلان:كاحل,وجنتين:وجنه,شفتين:شفه,خصيتين:خصيه,ركبتين:ركبه,فخذين:فخذ,بطينين:بطين,وركين:ورك,اشواك:شوكه,انياب:ناب,اضراس:ضرس,قواطع:قاطع,اشعار:شعر,اظلاف:ظلف,حوافر:حافر,مخالب:مخلب,مناقير:منقار,قشور:قشره,زعانف:زعنفه,خياشيم:خيشوم,ايدي:يد,ارجل:رجل,افخاذ:فخذ,كعوب:كعب,اكف:كف,مرافق:مرفق,ابطان:ابط,اباط:ابط,احبال:حبل,جماجم:جمجمه,فكوك:فك,وجنات:وجنه,مناخر:منخر,ريات:ريه,قضبان:قضيب,مهابل:مهبل,اذرع:ذراع,اشرطه:شريط,اياد:يد,اعين:عين,اذيال:ذيل,اجفان:جفن,انويه:نواه,اشفار:شفر,اصداغ:صدغ,اكواع:كوع,ارساغ:رسغ,اكواحل:كاحل,اوراك:ورك,اضلع:ضلع,اقفاص:قفص,احواض:حوض,اجساد:جسد,ارواح:روح,انفس:نفس,اكبد:كبد,اطحال:طحال,اروس:راس,ضلعان:ضلع,شريانان:شريان,وريدان:وريد,عصبان:عصب,غدتان:غده,خليتان:خليه,نسيجان:نسيج,عظمان:عظم,صمامان:صمام,قصبتان:قصبه,حويصلتان:حويصله,كبيبتان:كبيبه,ضلعين:ضلع,شريانين:شريان,وريدين:وريد,عصبين:عصب,غدتين:غده,خليتين:خليه,نسيجين:نسيج,عظمين:عظم,صمامين:صمام,قصبتين:قصبه,حويصلتين:حويصله,كبيبتين:كبيبه,اجوبه:جواب,دروس:درس,كتب:كتاب,رسوم:رسم,امثله:مثال,مرضي:مريض,طلاب:طالب,سنوات:سنه,ايام:يوم,دقايق:دقيقه,ثواني:ثانيه,اقسام:قسم,اجزاء:جزء,فصول:فصل,ابواب:باب,عناوين:عنوان,وحدات:وحده,اسابيع:اسبوع,شهور:شهر,ليالي:ليله,مرات:مره,اخطاء:خطا,خصايص:خاصيه,طرق:طريقه,وسايل:وسيله,ادوات:اداه,مراكز:مركز,انابيب:انبوب,فصوص:فص,اسماء:اسم,تمارين:تمرين,مواضيع:موضوع,نقاط:نقطه,افكار:فكره,مفاهيم:مفهوم,قوانين:قانون,الوان:لون,احجام:حجم,اوزان:وزن,اطوال:طول,خطوط:خط,دواير:دايره,روابط:رابط,شرايح:شريحه,قوايم:قايمه,اوراق:ورقه,بذور:بذره,ثمار:ثمره,ازهار:زهره,جوانب:جانب,جلود:جلد,عروق:عرق,مجاري:مجري,مسالك:مسلك,مدارس:مدرسه,صيادله:صيدلي,اساتذه:استاذ,تلاميذ:تلميذ,زملاء:زميل,اصدقاء:صديق,ابناء:ابن,بنات:بنت,نساء:مراه,رجال:رجل,اطفال:طفل,علماء:عالم,ادباء:اديب,شعراء:شاعر,اخوه:اخ,شيوخ:شيخ,قراء:قاري,مصاعد:مصعد,نوافذ:نافذه,مفاتيح:مفتاح,اقفال:قفل,حقايب:حقيبه,اقلام:قلم,دفاتر:دفتر,كراسي:كرسي,وسايد:وساده,اغطيه:غطاء,احذيه:حذاء,هواتف:هاتف,حواسيب:حاسوب,ازرار:زر,اسلاك:سلك,مصابيح:مصباح,مراوح:مروحه,سلالم:سلم,سفن:سفينه,جسور:جسر,انهار:نهر,بحار:بحر,جبال:جبل,وديان:وادي,صحاري:صحراء,حدايق:حديقه,اشجار:شجره,ورود:ورده,فواكه:فاكهه,ثياب:ثوب,ملابس:ملبس,محامون:محامي,قضاه:قاضي,وزراء:وزير,روساء:رييس,ملوك:ملك,امراء:امير,جنود:جندي,ضباط:ضابط,عمال:عامل,تجار:تاجر,باحثون:باحث,لاعبون:لاعب,فاعلون:فاعل,واصلون:واصل,فايزون:فايز,بايعون:بايع,لاجيون:لاجي,والدون:والد,فلاحون:فلاح,والدات:والده,امهات:ام,اباء:اب,اخوات:اخت,اعمام:عم,عمات:عمه,اخوال:خال,خالات:خاله,اجداد:جد,جدات:جده,احفاد:حفيد,ازواج:زوج,ايتام:يتيم,ارامل:ارمله,اقارب:قريب,جيران:جار,ضيوف:ضيف,جرحي:جريح,قتلي:قتيل,اسري:اسير,فقراء:فقير,اغنياء:غني,اهداف:هدف,اماكن:مكان,اوقات:وقت,قواعد:قاعده,زوار:زاير,عملاء:عميل,زباين:زبون,خبراء:خبير,حكماء:حكيم,مكاتب:مكتب,شوارع:شارع,خضروات:خضار,اطعمه:طعام,اولاد:ولد,اسقف:سقف'.split(',').forEach(function(p) { var i = p.indexOf(':'); BROKEN_PLURAL[p.slice(0, i)] = p.slice(i + 1); });
 var BROKEN_FORMS = {};
 Object.keys(BROKEN_PLURAL).forEach(function(pl) {
-    (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
+   (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
 });
 function stemToken(tok) {
-    if(/^[\u0600-\u06FF]+$/.test(tok)) {
-     var t = tok;
-     t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function(m) { var r = t.slice(m.length); return BROKEN_PLURAL[t] ? m : (r.length >= 3 || BROKEN_FORMS[r] || BROKEN_PLURAL[r] ? '' : m); });
-     if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t];
-     else { if(!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; }
-     for(var i = 0; i < 3; i++) { var b = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function(m) { return t.length - m.length >= 3 ? '' : m; }); if(b === t) break; t = BROKEN_PLURAL[b] || b; }
-     return t;
-    }
-    if(!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
-    if(/ies$/.test(tok)) return tok.slice(0, -3) + 'y';
-    if(/(?:s|x|z|ch|sh)es$/.test(tok)) return tok.slice(0, -2);
-    if(/ss$/.test(tok)) return tok; // 'class' is not a plural of 'clas'
-    return tok.replace(/(ing|edly|ed|s)$/, function(m, suf, off, whole) {
-     return whole.length - suf.length >= 3 ? '' : m;
-    });
+   if(/^[\u0600-\u06FF]+$/.test(tok)) {
+    var t = tok;
+    t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function(m) { var r = t.slice(m.length); return BROKEN_PLURAL[t] ? m : (r.length >= 3 || BROKEN_FORMS[r] || BROKEN_PLURAL[r] ? '' : m); });
+    if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t];
+    else { if(!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; }
+    for(var i = 0; i < 3; i++) { var b = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function(m) { return t.length - m.length >= 3 ? '' : m; }); if(b === t) break; t = BROKEN_PLURAL[b] || b; }
+    return t;
+   }
+   if(!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
+   if(/ies$/.test(tok)) return tok.slice(0, -3) + 'y';
+   if(/(?:s|x|z|ch|sh)es$/.test(tok)) return tok.slice(0, -2);
+   if(/ss$/.test(tok)) return tok; // 'class' is not a plural of 'clas'
+   return tok.replace(/(ing|edly|ed|s)$/, function(m, suf, off, whole) {
+    return whole.length - suf.length >= 3 ? '' : m;
+   });
 }
 var _stemCache = typeof Map !== 'undefined' ? new Map() : null;
 function stemCached(tok) {
-    if(!_stemCache) return stemToken(tok);
-    var hit = _stemCache.get(tok);
-    if(hit !== undefined) return hit;
-    var out = stemToken(tok);
-    if(_stemCache.size > 20000) _stemCache.clear();
-    _stemCache.set(tok, out);
-    return out;
+   if(!_stemCache) return stemToken(tok);
+   var hit = _stemCache.get(tok);
+   if(hit !== undefined) return hit;
+   var out = stemToken(tok);
+   if(_stemCache.size > 20000) _stemCache.clear();
+   _stemCache.set(tok, out);
+   return out;
 }
 function tokenize(text) {
-    return normalizeSearchText(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stemCached);
+   return normalizeSearchText(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean).map(stemCached);
 }
 var SOURCE_KINDS = {
-    pdf:'pdf',pptx:'pptx',ppt:'pptx',slides:'pptx',docx:'docx',doc:'docx',
-    txt:'text',text:'text',note:'text',notes:'text',md:'text',
-    audio:'audio',mp3:'audio',wav:'audio',m4a:'audio',ogg:'audio',opus:'audio',aac:'audio',flac:'audio',wma:'audio',
-    video:'video',mp4:'video',mov:'video',mkv:'video',webm:'video',avi:'video',m4v:'video','3gp':'video',wmv:'video',flv:'video',mpeg:'video',mpg:'video',
-    image:'image',png:'image',jpg:'image',jpeg:'image',webp:'image',heic:'image',heif:'image',gif:'image',bmp:'image',svg:'image',tiff:'image',tif:'image',jfif:'image',avif:'image',ico:'image',dcm:'image',nii:'image',
-    epub:'text',csv:'text',tsv:'text',xls:'text',xlsx:'text',odt:'text',rtf:'text',srt:'text',vtt:'text',json:'text',
-    web:'web',url:'web',html:'web',htm:'web',xml:'text',yaml:'text',yml:'text',odp:'pptx',key:'pptx',ods:'text',numbers:'text',pages:'docx',djvu:'text',mobi:'text',azw3:'text',oga:'audio',fb2:'text',azw:'text',tex:'text',ipynb:'text',cbz:'image',cbr:'image',psd:'image',eps:'image',chm:'web',xps:'pdf',ps:'pdf',mid:'audio',midi:'audio',aiff:'audio',aif:'audio',amr:'audio',mhtml:'web',mht:'web',webloc:'web',eml:'text',ics:'text',vcf:'text',bib:'text',ris:'text',nbib:'text',log:'text',ini:'text',py:'text',js:'text',lit:'text',pdb:'text',xmind:'text',colpkg:'text',geojson:'text',one:'text',msg:'text',indd:'text',pub:'text',kml:'text',gpx:'text',glb:'image',gltf:'image',stl:'image',obj:'image',cb7:'image',cbt:'image',nrrd:'image',mha:'image',vtk:'image',ply:'image',drawio:'image',ai:'image',sketch:'image',oxps:'pdf',rst:'text',adoc:'text',fasta:'text',cif:'text',parquet:'text',sqlite:'text',avro:'text',fastq:'text',qmd:'text',toml:'text',sqlite3:'text',dicom:'image',hdf5:'text',bam:'text',org:'text',fig:'image',vsdx:'image',cba:'image',xd:'image',blend:'image',fbx:'image',dae:'image','3ds':'image',hdr:'image',exr:'image',raw:'image',cr2:'image',nef:'image',dng:'image',tga:'image',ppm:'image',pgm:'image',pbm:'image',pnm:'image',xbm:'image',xpm:'image',dds:'image',ktx:'image',ktx2:'image',jxl:'image',emf:'image',wmf:'image',ora:'image',kra:'image',xcf:'image',cdr:'image',skp:'image',dwg:'image',dxf:'image',step:'image',stp:'image',iges:'image',igs:'image',usd:'image',usdz:'image',max:'image',c4d:'image',nifti:'image',mrc:'image',jp2:'image',j2k:'image',jpf:'image',jpx:'image',jpm:'image',mj2:'image',apng:'image',flif:'image',bpg:'image',pcx:'image',sgi:'image',sun:'image',ras:'image',xwd:'image',cin:'image',dpx:'image',fits:'image',fit:'image',fts:'image',cur:'image',ani:'image',icns:'image',pam:'image',basis:'image',astc:'image',pvr:'image',mng:'image','3g2':'video',f4v:'video',rm:'video',rmvb:'video',asf:'video',vob:'video',mts:'video',m2ts:'video',ogv:'video',awb:'audio',dvf:'audio',ra:'audio',voc:'audio',vox:'audio',cda:'audio',aa:'audio',aax:'audio',act:'audio',alac:'audio',ape:'audio',au:'audio',dss:'audio',gsm:'audio',mmf:'audio',mpc:'audio',mogg:'audio',rf64:'audio',shn:'audio',tta:'audio',wv:'audio',markdown:'text',arrow:'text',feather:'text',h5:'text',mat:'text',sav:'text',dta:'text',por:'text',sas7bdat:'text',pst:'text',db:'text',sql:'text',ts:'text',css:'text',sh:'text',r:'text',jl:'text',graphql:'text',ass:'text',lrc:'text',sam:'text',gff:'text',bed:'text',wig:'text',bigwig:'text',cram:'text',tbi:'text',orc:'text',proto:'text',x3d:'text',vrml:'text',cdf:'text',nc:'text',grib:'text',he5:'text',root:'text',crai:'text',fa:'text',fq:'text',mol:'text',sdf:'text',xyz:'text',smi:'text',gff3:'text',gtf:'text',bedgraph:'text',bw:'text',faa:'text',fna:'text',embl:'text',gb:'text',gbk:'text',onnx:'text',pt:'text',pth:'text',ckpt:'text',safetensors:'text',gguf:'text',mdb:'text',accdb:'text',xpt:'text'
+   pdf:'pdf',pptx:'pptx',ppt:'pptx',slides:'pptx',docx:'docx',doc:'docx',
+   txt:'text',text:'text',note:'text',notes:'text',md:'text',
+   audio:'audio',mp3:'audio',wav:'audio',m4a:'audio',ogg:'audio',opus:'audio',aac:'audio',flac:'audio',wma:'audio',
+   video:'video',mp4:'video',mov:'video',mkv:'video',webm:'video',avi:'video',m4v:'video','3gp':'video',wmv:'video',flv:'video',mpeg:'video',mpg:'video',
+   image:'image',png:'image',jpg:'image',jpeg:'image',webp:'image',heic:'image',heif:'image',gif:'image',bmp:'image',svg:'image',tiff:'image',tif:'image',jfif:'image',avif:'image',ico:'image',dcm:'image',nii:'image',
+   epub:'text',csv:'text',tsv:'text',xls:'text',xlsx:'text',odt:'text',rtf:'text',srt:'text',vtt:'text',json:'text',
+   web:'web',url:'web',html:'web',htm:'web',xml:'text',yaml:'text',yml:'text',odp:'pptx',key:'pptx',ods:'text',numbers:'text',pages:'docx',djvu:'text',mobi:'text',azw3:'text',oga:'audio',fb2:'text',azw:'text',tex:'text',ipynb:'text',cbz:'image',cbr:'image',psd:'image',eps:'image',chm:'web',xps:'pdf',ps:'pdf',mid:'audio',midi:'audio',aiff:'audio',aif:'audio',amr:'audio',mhtml:'web',mht:'web',webloc:'web',eml:'text',ics:'text',vcf:'text',bib:'text',ris:'text',nbib:'text',log:'text',ini:'text',py:'text',js:'text',lit:'text',pdb:'text',xmind:'text',colpkg:'text',geojson:'text',one:'text',msg:'text',indd:'text',pub:'text',kml:'text',gpx:'text',glb:'image',gltf:'image',stl:'image',obj:'image',cb7:'image',cbt:'image',nrrd:'image',mha:'image',vtk:'image',ply:'image',drawio:'image',ai:'image',sketch:'image',oxps:'pdf',rst:'text',adoc:'text',fasta:'text',cif:'text',parquet:'text',sqlite:'text',avro:'text',fastq:'text',qmd:'text',toml:'text',sqlite3:'text',dicom:'image',hdf5:'text',bam:'text',org:'text',fig:'image',vsdx:'image',cba:'image',xd:'image',blend:'image',fbx:'image',dae:'image','3ds':'image',hdr:'image',exr:'image',raw:'image',cr2:'image',nef:'image',dng:'image',tga:'image',ppm:'image',pgm:'image',pbm:'image',pnm:'image',xbm:'image',xpm:'image',dds:'image',ktx:'image',ktx2:'image',jxl:'image',emf:'image',wmf:'image',ora:'image',kra:'image',xcf:'image',cdr:'image',skp:'image',dwg:'image',dxf:'image',step:'image',stp:'image',iges:'image',igs:'image',usd:'image',usdz:'image',max:'image',c4d:'image',nifti:'image',mrc:'image',jp2:'image',j2k:'image',jpf:'image',jpx:'image',jpm:'image',mj2:'image',apng:'image',flif:'image',bpg:'image',pcx:'image',sgi:'image',sun:'image',ras:'image',xwd:'image',cin:'image',dpx:'image',fits:'image',fit:'image',fts:'image',cur:'image',ani:'image',icns:'image',pam:'image',basis:'image',astc:'image',pvr:'image',mng:'image','3g2':'video',f4v:'video',rm:'video',rmvb:'video',asf:'video',vob:'video',mts:'video',m2ts:'video',ogv:'video',awb:'audio',dvf:'audio',ra:'audio',voc:'audio',vox:'audio',cda:'audio',aa:'audio',aax:'audio',act:'audio',alac:'audio',ape:'audio',au:'audio',dss:'audio',gsm:'audio',mmf:'audio',mpc:'audio',mogg:'audio',rf64:'audio',shn:'audio',tta:'audio',wv:'audio',markdown:'text',arrow:'text',feather:'text',h5:'text',mat:'text',sav:'text',dta:'text',por:'text',sas7bdat:'text',pst:'text',db:'text',sql:'text',ts:'text',css:'text',sh:'text',r:'text',jl:'text',graphql:'text',ass:'text',lrc:'text',sam:'text',gff:'text',bed:'text',wig:'text',bigwig:'text',cram:'text',tbi:'text',orc:'text',proto:'text',x3d:'text',vrml:'text',cdf:'text',nc:'text',grib:'text',he5:'text',root:'text',crai:'text',fa:'text',fq:'text',mol:'text',sdf:'text',xyz:'text',smi:'text',gff3:'text',gtf:'text',bedgraph:'text',bw:'text',faa:'text',fna:'text',embl:'text',gb:'text',gbk:'text',onnx:'text',pt:'text',pth:'text',ckpt:'text',safetensors:'text',gguf:'text',mdb:'text',accdb:'text',xpt:'text'
 };
-'lock,env,gitignore,dockerfile,makefile,license,readme,cfg,mjs,cjs,json5,woff,woff2,ttf,otf,eot,less,scss,sass,vue,jsx,tsx,php,rb,go,rs,java,c,cpp,h,swift,kt,scala,pl,lua,cs,asp,aspx,jsp,erb,ejs,hbs,twig,jinja,conf,config,properties,gradle,cmake,tf,tfvars,hcl,gql,prisma,patch,diff,wiki,textile,creole,mediawiki,opml,atom,rss,sbv,ttml,dfxp,sami,nfo,diz,asc,faq,textbundle,fountain,shortcut,asciidoc,bat,ps1,ssa,sub,musicxml,kar'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'text'; }); 'mgz,czi,lif,nd2,svs'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'image'; });
+'lock,env,gitignore,dockerfile,makefile,license,readme,cfg,mjs,cjs,json5,woff,woff2,ttf,otf,eot,less,scss,sass,vue,jsx,tsx,php,rb,go,rs,java,c,cpp,h,swift,kt,scala,pl,lua,cs,asp,aspx,jsp,erb,ejs,hbs,twig,jinja,conf,config,properties,gradle,cmake,tf,tfvars,hcl,gql,prisma,patch,diff,wiki,textile,creole,mediawiki,opml,atom,rss,sbv,ttml,dfxp,sami,nfo,diz,asc,faq,textbundle,fountain,shortcut,asciidoc,bat,ps1,ssa,sub,musicxml,kar,hpp,zsh,fish,rmd'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'text'; }); 'mgz,czi,lif,nd2,svs'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'image'; });
 function numOrNull(v) {
-    if(typeof v === 'number') return Number.isFinite(v) ? v : null;
-    if(typeof v === 'string' && v.trim() !== '') {
-     var n = Number(normalizeSearchText(v).trim());
-     return Number.isFinite(n) ? n : null;
-    }
-    return null;
+   if(typeof v === 'number') return Number.isFinite(v) ? v : null;
+   if(typeof v === 'string' && v.trim() !== '') {
+    var n = Number(normalizeSearchText(v).trim());
+    return Number.isFinite(n) ? n : null;
+   }
+   return null;
 }
 function unitText(u) { return isObj(u) ? trim(u.text != null ? u.text : (u.content != null ? u.content : u.body)) : trim(u); }
 function normalizeSource(input, opts) {
-    opts = opts || {};
-    var errors = [], warnings = [];
-    if(!isObj(input)) {
-     return { id: '', kind: 'text', title: '', lang: '', units: [], text: '', charCount: 0,
-     valid: false, errors: [issue('source_not_object', 'Source must be an object.')], warnings: warnings };
+   opts = opts || {};
+   var errors = [], warnings = [];
+   if(!isObj(input)) {
+    return { id: '', kind: 'text', title: '', lang: '', units: [], text: '', charCount: 0,
+    valid: false, errors: [issue('source_not_object', 'Source must be an object.')], warnings: warnings };
+   }
+   var kind = own(SOURCE_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
+   if(!kind) {
+    var hint = trim(input.url || input.fileName || input.filename || input.name || input.title).toLowerCase();
+    var ext = (hint.match(/\.([a-z0-9]{1,16})(?:[?#].*)?$/) || [])[1] || hint.split('/').pop(); // v5.189 .r (1 char) never matched
+    kind = own(SOURCE_KINDS, ext) || (/youtube\.com|youtu\.be|vimeo\.com/.test(hint) ? 'video' : '');
+    if(kind) warnings.push(issue('kind_inferred', 'Source kind inferred as ' + kind + ' from its name/URL.'));
+   }
+   if(!kind) { kind = 'text'; warnings.push(issue('unknown_kind_defaulted', 'Unknown source kind; treated as text.')); }
+   var title = stripPlaceholders(trim(input.title || input.name || opts.title || ''));
+   if(!title) warnings.push(issue('missing_title', 'Source has no title; citations will use its id.'));
+   var rawUnits = null, unitKind = 'offset';
+   if(Array.isArray(input.pages)) { rawUnits = input.pages; unitKind = 'page'; }
+   else if(Array.isArray(input.slides)) { rawUnits = input.slides; unitKind = 'slide'; }
+   else if(Array.isArray(input.segments)) { rawUnits = input.segments; unitKind = 'time'; }
+   else if(Array.isArray(input.units)) { rawUnits = input.units; unitKind = kind === 'pdf' ? 'page' : (kind === 'pptx' ? 'slide' : ((kind === 'audio' || kind === 'video') ? 'time' : 'offset')); }
+   var units = [];
+   if(rawUnits) {
+    rawUnits.forEach(function(u, i) {
+    var text = unitText(u);
+    if(!text) { warnings.push(issue('empty_unit_skipped', 'Empty unit skipped.', { unitIndex: i })); return; }
+    var unit = { index: units.length, text: text };
+    var o = isObj(u) ? u : {};
+    var nested = isObj(o.locator) ? o.locator : {};
+    var page = numOrNull(o.page != null ? o.page : (o.pageNumber != null ? o.pageNumber : nested.page));
+    var slide = numOrNull(o.slide != null ? o.slide : (o.slideNumber != null ? o.slideNumber : nested.slide));
+    var start = numOrNull(o.startSec != null ? o.startSec : (o.start != null ? o.start : (o.fromSec != null ? o.fromSec : nested.startSec)));
+    var end = numOrNull(o.endSec != null ? o.endSec : (o.end != null ? o.end : (o.toSec != null ? o.toSec : nested.endSec)));
+    if(unitKind === 'page') unit.page = page != null && page > 0 ? Math.round(page) : i + 1;
+    if(unitKind === 'slide') unit.slide = slide != null && slide > 0 ? Math.round(slide) : i + 1;
+    if(page != null && page > 0 && unit.page == null) unit.page = Math.round(page);
+    if(slide != null && slide > 0 && unit.slide == null) unit.slide = Math.round(slide);
+    if(start != null && start >= 0) unit.startSec = start;
+    if(end != null && (unit.startSec == null || end >= unit.startSec)) unit.endSec = end;
+    else if(end != null) warnings.push(issue('end_before_start_dropped', 'Segment end before start; end dropped.', { unitIndex: i }));
+    units.push(unit);
+    });
+   }else{
+    var whole = trim(input.text != null ? input.text : (input.content != null ? input.content : input.body));
+    var pp = whole ? whole.split(/^(?:-{2,}\s*)?(page|صفحة|slide|شريحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
+    if(pp && pp.length > 3) { if(trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
+    for(var pi = 1; pi < pp.length; pi += 3) {
+      var ptxt = trim(pp[pi + 2] || ''); if(!ptxt) continue;
+      var punit = { index: units.length, text: ptxt }, pnum = numOrNull(pp[pi + 1]);
+      if(pnum > 0) punit[/slide|شريحة/.test(pp[pi]) ? 'slide' : 'page'] = Math.round(pnum); units.push(punit); }
+    } else if(whole) {
+    var parts = whole.split('\f');
+    parts.forEach(function(p, i) {
+      var text = trim(p);
+      if(!text) return;
+      var unit = { index: units.length, text: text };
+      if(kind === 'pdf' && parts.length > 1) unit.page = i + 1;
+      if(kind === 'pptx' && parts.length > 1) unit.slide = i + 1;
+      units.push(unit);
+    });
     }
-    var kind = own(SOURCE_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
-    if(!kind) {
-     var hint = trim(input.url || input.fileName || input.filename || input.name || input.title).toLowerCase();
-     var ext = (hint.match(/\.([a-z0-9]{1,16})(?:[?#].*)?$/) || [])[1] || hint.split('/').pop(); // v5.189 .r (1 char) never matched
-     kind = own(SOURCE_KINDS, ext) || (/youtube\.com|youtu\.be|vimeo\.com/.test(hint) ? 'video' : '');
-     if(kind) warnings.push(issue('kind_inferred', 'Source kind inferred as ' + kind + ' from its name/URL.'));
-    }
-    if(!kind) { kind = 'text'; warnings.push(issue('unknown_kind_defaulted', 'Unknown source kind; treated as text.')); }
-    var title = stripPlaceholders(trim(input.title || input.name || opts.title || ''));
-    if(!title) warnings.push(issue('missing_title', 'Source has no title; citations will use its id.'));
-    var rawUnits = null, unitKind = 'offset';
-    if(Array.isArray(input.pages)) { rawUnits = input.pages; unitKind = 'page'; }
-    else if(Array.isArray(input.slides)) { rawUnits = input.slides; unitKind = 'slide'; }
-    else if(Array.isArray(input.segments)) { rawUnits = input.segments; unitKind = 'time'; }
-    else if(Array.isArray(input.units)) { rawUnits = input.units; unitKind = kind === 'pdf' ? 'page' : (kind === 'pptx' ? 'slide' : ((kind === 'audio' || kind === 'video') ? 'time' : 'offset')); }
-    var units = [];
-    if(rawUnits) {
-     rawUnits.forEach(function(u, i) {
-     var text = unitText(u);
-     if(!text) { warnings.push(issue('empty_unit_skipped', 'Empty unit skipped.', { unitIndex: i })); return; }
-     var unit = { index: units.length, text: text };
-     var o = isObj(u) ? u : {};
-     var nested = isObj(o.locator) ? o.locator : {};
-     var page = numOrNull(o.page != null ? o.page : (o.pageNumber != null ? o.pageNumber : nested.page));
-     var slide = numOrNull(o.slide != null ? o.slide : (o.slideNumber != null ? o.slideNumber : nested.slide));
-     var start = numOrNull(o.startSec != null ? o.startSec : (o.start != null ? o.start : (o.fromSec != null ? o.fromSec : nested.startSec)));
-     var end = numOrNull(o.endSec != null ? o.endSec : (o.end != null ? o.end : (o.toSec != null ? o.toSec : nested.endSec)));
-     if(unitKind === 'page') unit.page = page != null && page > 0 ? Math.round(page) : i + 1;
-     if(unitKind === 'slide') unit.slide = slide != null && slide > 0 ? Math.round(slide) : i + 1;
-     if(page != null && page > 0 && unit.page == null) unit.page = Math.round(page);
-     if(slide != null && slide > 0 && unit.slide == null) unit.slide = Math.round(slide);
-     if(start != null && start >= 0) unit.startSec = start;
-     if(end != null && (unit.startSec == null || end >= unit.startSec)) unit.endSec = end;
-     else if(end != null) warnings.push(issue('end_before_start_dropped', 'Segment end before start; end dropped.', { unitIndex: i }));
-     units.push(unit);
-     });
-    }else{
-     var whole = trim(input.text != null ? input.text : (input.content != null ? input.content : input.body));
-     var pp = whole ? whole.split(/^(?:-{2,}\s*)?(page|صفحة|slide|شريحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
-     if(pp && pp.length > 3) { if(trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
-     for(var pi = 1; pi < pp.length; pi += 3) {
-       var ptxt = trim(pp[pi + 2] || ''); if(!ptxt) continue;
-       var punit = { index: units.length, text: ptxt }, pnum = numOrNull(pp[pi + 1]);
-       if(pnum > 0) punit[/slide|شريحة/.test(pp[pi]) ? 'slide' : 'page'] = Math.round(pnum); units.push(punit); }
-     } else if(whole) {
-     var parts = whole.split('\f');
-     parts.forEach(function(p, i) {
-       var text = trim(p);
-       if(!text) return;
-       var unit = { index: units.length, text: text };
-       if(kind === 'pdf' && parts.length > 1) unit.page = i + 1;
-       if(kind === 'pptx' && parts.length > 1) unit.slide = i + 1;
-       units.push(unit);
-     });
-     }
-    }
-    if(!units.length) errors.push(issue('source_empty', 'Source has no readable text.'));
-    var text2 = units.map(function(u) { return u.text; }).join('\n\n');
-    var id = trim(input.id || input.sourceId) || ('src-' + hashId(kind + '|' + title + '|' + text2.slice(0, 4000) + '|' + text2.length));
-    var lang = trim(input.lang || input.language) || (/[\u0600-\u06FF]/.test(text2) ? 'ar' : 'en');
-    return {
-     id: id, kind: kind, title: title || id, lang: lang, units: units,
-     text: text2, charCount: text2.length,
-     valid: errors.length === 0, errors: errors, warnings: warnings
-    };
+   }
+   if(!units.length) errors.push(issue('source_empty', 'Source has no readable text.'));
+   var text2 = units.map(function(u) { return u.text; }).join('\n\n');
+   var id = trim(input.id || input.sourceId) || ('src-' + hashId(kind + '|' + title + '|' + text2.slice(0, 4000) + '|' + text2.length));
+   var lang = trim(input.lang || input.language) || (/[\u0600-\u06FF]/.test(text2) ? 'ar' : 'en');
+   return {
+    id: id, kind: kind, title: title || id, lang: lang, units: units,
+    text: text2, charCount: text2.length,
+    valid: errors.length === 0, errors: errors, warnings: warnings
+   };
 }
 function splitSentences(text) {
-    var guarded = str(text).replace(/\b(e)\.(g)\.|\b(i)\.(e)\./g, '$1$3\u0001$2$4\u0001')
-     .replace(/\b(Dr|Mr|Mrs|Ms|Prof|vs|etc|Fig|No)\./g, '$1\u0001').replace(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1\u0001');
-    var parts = guarded.match(/[^.!?؟\n]+[.!?؟]*\s*/g);
-    if(parts) parts = parts.map(function(p) { return p.replace(/\u0001/g, '.'); });
-    return (parts || [str(text)]).map(function(p) { return p; }).filter(function(p) { return trim(p); });
+   var guarded = str(text).replace(/\b(e)\.(g)\.|\b(i)\.(e)\./g, '$1$3\u0001$2$4\u0001')
+    .replace(/\b(Dr|Mr|Mrs|Ms|Prof|vs|etc|Fig|No)\./g, '$1\u0001').replace(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1\u0001');
+   var parts = guarded.match(/[^.!?؟\n]+[.!?؟]*\s*/g);
+   if(parts) parts = parts.map(function(p) { return p.replace(/\u0001/g, '.'); });
+   return (parts || [str(text)]).map(function(p) { return p; }).filter(function(p) { return trim(p); });
 }
 function splitUnitText(text, maxChars) {
-    var pieces = [], buf = '', bufStart = 0, cursor = 0;
-    function flush() { if(trim(buf)) pieces.push({ text: trim(buf), charStart: bufStart, charEnd: bufStart + buf.length }); buf = ''; }
-    var segments = [];
-    str(text).split(/\n{2,}/).forEach(function(para) {
-     splitSentences(para).forEach(function(s) { segments.push(s); });
-    });
-    segments.forEach(function(seg) {
-     var at = str(text).indexOf(seg.trim().slice(0, 40), cursor);
-     var segStart = at >= 0 ? at : cursor;
-     cursor = segStart + seg.trim().length;
-     if(seg.length > maxChars) {           // one huge sentence: hard-split
-     flush();
-     var rest = seg.trim(), base = segStart;
-     while(rest.length > maxChars) {
-       var cut = rest.lastIndexOf(' ', maxChars);
-       if(cut < maxChars * 0.4) cut = maxChars;
-       pieces.push({ text: trim(rest.slice(0, cut)), charStart: base, charEnd: base + cut });
-       base += cut; rest = rest.slice(cut).trim();
-     }
-     if(rest) { buf = rest; bufStart = base; }
-     return;
-     }
-     if(buf && buf.length + seg.length > maxChars) flush();
-     if(!buf) bufStart = segStart;
-     buf += seg;
-    });
+   var pieces = [], buf = '', bufStart = 0, cursor = 0;
+   function flush() { if(trim(buf)) pieces.push({ text: trim(buf), charStart: bufStart, charEnd: bufStart + buf.length }); buf = ''; }
+   var segments = [];
+   str(text).split(/\n{2,}/).forEach(function(para) {
+    splitSentences(para).forEach(function(s) { segments.push(s); });
+   });
+   segments.forEach(function(seg) {
+    var at = str(text).indexOf(seg.trim().slice(0, 40), cursor);
+    var segStart = at >= 0 ? at : cursor;
+    cursor = segStart + seg.trim().length;
+    if(seg.length > maxChars) {           // one huge sentence: hard-split
     flush();
-    return pieces;
+    var rest = seg.trim(), base = segStart;
+    while(rest.length > maxChars) {
+      var cut = rest.lastIndexOf(' ', maxChars);
+      if(cut < maxChars * 0.4) cut = maxChars;
+      pieces.push({ text: trim(rest.slice(0, cut)), charStart: base, charEnd: base + cut });
+      base += cut; rest = rest.slice(cut).trim();
+    }
+    if(rest) { buf = rest; bufStart = base; }
+    return;
+    }
+    if(buf && buf.length + seg.length > maxChars) flush();
+    if(!buf) bufStart = segStart;
+    buf += seg;
+   });
+   flush();
+   return pieces;
 }
 function locatorOf(source, unit, piece) {
-    var loc = { type: 'offset', unitIndex: unit.index, charStart: piece.charStart, charEnd: piece.charEnd };
-    if(unit.page != null) { loc.type = 'page'; loc.page = unit.page; }
-    else if(unit.slide != null) { loc.type = 'slide'; loc.slide = unit.slide; }
-    else if(unit.startSec != null) {
-     loc.type = 'time';
-     var span = Math.max(1, unit.text.length);
-     var dur = unit.endSec != null ? Math.max(0, unit.endSec - unit.startSec) : null;
-     if(dur != null && (piece.charStart > 0 || piece.charEnd < unit.text.length)) {
-     loc.startSec = Math.round((unit.startSec + dur * (piece.charStart / span)) * 10) / 10;
-     loc.endSec = Math.round((unit.startSec + dur * (piece.charEnd / span)) * 10) / 10;
-     loc.timeEstimated = true;
-     }else{
-     loc.startSec = unit.startSec;
-     if(unit.endSec != null) loc.endSec = unit.endSec;
-     }
+   var loc = { type: 'offset', unitIndex: unit.index, charStart: piece.charStart, charEnd: piece.charEnd };
+   if(unit.page != null) { loc.type = 'page'; loc.page = unit.page; }
+   else if(unit.slide != null) { loc.type = 'slide'; loc.slide = unit.slide; }
+   else if(unit.startSec != null) {
+    loc.type = 'time';
+    var span = Math.max(1, unit.text.length);
+    var dur = unit.endSec != null ? Math.max(0, unit.endSec - unit.startSec) : null;
+    if(dur != null && (piece.charStart > 0 || piece.charEnd < unit.text.length)) {
+    loc.startSec = Math.round((unit.startSec + dur * (piece.charStart / span)) * 10) / 10;
+    loc.endSec = Math.round((unit.startSec + dur * (piece.charEnd / span)) * 10) / 10;
+    loc.timeEstimated = true;
+    }else{
+    loc.startSec = unit.startSec;
+    if(unit.endSec != null) loc.endSec = unit.endSec;
     }
-    return loc;
+   }
+   return loc;
 }
 function chunkSource(input, opts) {
-    opts = opts || {};
-    var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function(u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
-    var source = preNorm ? input : normalizeSource(input, opts);
-    var askedChars = typeof opts.maxChars === 'number' ? opts.maxChars
-     : typeof opts.maxChars === 'string' && opts.maxChars.trim() !== '' ? Number(normalizeSearchText(opts.maxChars).trim()) : NaN;
-    var maxChars = isFinite(askedChars) && askedChars > 0
-     ? Math.max(20, Math.min(8000, Math.round(askedChars))) : 900;
-    var chunks = [];
-    (source.units || []).forEach(function(unit) {
-     splitUnitText(unit.text, maxChars).forEach(function(piece) {
-     var idx = chunks.length;
-     chunks.push({
-       id: source.id + '#c' + idx,
-       sourceId: source.id,
-       sourceTitle: source.title,
-       index: idx,
-       text: piece.text,
-       locator: locatorOf(source, unit, piece)
-     });
-     });
+   opts = opts || {};
+   var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function(u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
+   var source = preNorm ? input : normalizeSource(input, opts);
+   var askedChars = typeof opts.maxChars === 'number' ? opts.maxChars
+    : typeof opts.maxChars === 'string' && opts.maxChars.trim() !== '' ? Number(normalizeSearchText(opts.maxChars).trim()) : NaN;
+   var maxChars = isFinite(askedChars) && askedChars > 0
+    ? Math.max(20, Math.min(8000, Math.round(askedChars))) : 900;
+   var chunks = [];
+   (source.units || []).forEach(function(unit) {
+    splitUnitText(unit.text, maxChars).forEach(function(piece) {
+    var idx = chunks.length;
+    chunks.push({
+      id: source.id + '#c' + idx,
+      sourceId: source.id,
+      sourceTitle: source.title,
+      index: idx,
+      text: piece.text,
+      locator: locatorOf(source, unit, piece)
     });
-    return chunks;
+    });
+   });
+   return chunks;
 }
 function formatTime(sec) {
-    var s = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0;
-    var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
-    var mm = (h && m < 10 ? '0' : '') + m, ss = (r < 10 ? '0' : '') + r;
-    return h ? h + ':' + mm + ':' + ss : m + ':' + ss;
+   var s = (typeof sec === 'number' || (typeof sec === 'string' && sec.trim() !== '')) && isFinite(Number(sec)) ? Math.max(0, Math.round(Number(sec))) : 0;
+   var h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+   var mm = (h && m < 10 ? '0' : '') + m, ss = (r < 10 ? '0' : '') + r;
+   return h ? h + ':' + mm + ':' + ss : m + ':' + ss;
 }
 function validPosInt(v) { var n = numOrNull(v); return n != null && Number.isInteger(n) && n > 0 ? n : null; }
 function cleanLocator(locator) {
-    var loc = isObj(locator) ? clone(locator) : {};
-    if(loc.page != null) { var pg = validPosInt(loc.page); if(pg) loc.page = pg; else delete loc.page; }
-    if(loc.slide != null) { var sl = validPosInt(loc.slide); if(sl) loc.slide = sl; else delete loc.slide; }
-    if(loc.startSec != null) { var ss = numOrNull(loc.startSec); if(ss != null && ss >= 0) loc.startSec = ss; else delete loc.startSec; }
-    if(loc.endSec != null) { var es = numOrNull(loc.endSec); if(es != null && es >= 0) loc.endSec = es; else delete loc.endSec; }
-    if(loc.startSec != null && loc.endSec != null && Number(loc.endSec) < Number(loc.startSec)) delete loc.endSec;
-    if(loc.type === 'page' && loc.page == null) loc.type = 'offset';
-    if(loc.type === 'slide' && loc.slide == null) loc.type = 'offset';
-    return loc;
+   var loc = isObj(locator) ? clone(locator) : {};
+   if(loc.page != null) { var pg = validPosInt(loc.page); if(pg) loc.page = pg; else delete loc.page; }
+   if(loc.slide != null) { var sl = validPosInt(loc.slide); if(sl) loc.slide = sl; else delete loc.slide; }
+   if(loc.startSec != null) { var ss = numOrNull(loc.startSec); if(ss != null && ss >= 0) loc.startSec = ss; else delete loc.startSec; }
+   if(loc.endSec != null) { var es = numOrNull(loc.endSec); if(es != null && es >= 0) loc.endSec = es; else delete loc.endSec; }
+   if(loc.startSec != null && loc.endSec != null && Number(loc.endSec) < Number(loc.startSec)) delete loc.endSec;
+   if(loc.type === 'page' && loc.page == null) loc.type = 'offset';
+   if(loc.type === 'slide' && loc.slide == null) loc.type = 'offset';
+   return loc;
 }
 function formatLocator(locator, lang) {
-    var loc = cleanLocator(locator);
-    var ar = lang === 'ar';
-    if(loc.page != null) return ar ? 'ص ' + loc.page : 'p. ' + loc.page;
-    if(loc.slide != null) return ar ? 'شريحة ' + loc.slide : 'slide ' + loc.slide;
-    if(loc.startSec != null) {
-     var t = formatTime(loc.startSec) + (loc.endSec != null ? '–' + formatTime(loc.endSec) : '');
-     return (ar ? 'عند ' : 'at ') + t + (loc.timeEstimated ? (ar ? ' (تقريبي)' : ' (approx.)') : '');
-    }
-    if(trim(loc.section)) return ar ? 'قسم ' + trim(loc.section) : 'section ' + trim(loc.section);
-    if(loc.chapter != null && trim(loc.chapter) !== '') return ar ? 'فصل ' + trim(loc.chapter) : 'chapter ' + trim(loc.chapter);
-    if(loc.unitIndex != null) return ar ? 'موضع ' + (loc.unitIndex + 1) : 'section ' + (loc.unitIndex + 1);
-    return ar ? 'موضع غير محدد' : 'position unspecified';
+   var loc = cleanLocator(locator);
+   var ar = lang === 'ar';
+   if(loc.page != null) return ar ? 'ص ' + loc.page : 'p. ' + loc.page;
+   if(loc.slide != null) return ar ? 'شريحة ' + loc.slide : 'slide ' + loc.slide;
+   if(loc.startSec != null) {
+    var t = formatTime(loc.startSec) + (loc.endSec != null ? '–' + formatTime(loc.endSec) : '');
+    return (ar ? 'عند ' : 'at ') + t + (loc.timeEstimated ? (ar ? ' (تقريبي)' : ' (approx.)') : '');
+   }
+   if(trim(loc.section)) return ar ? 'قسم ' + trim(loc.section) : 'section ' + trim(loc.section);
+   if(loc.chapter != null && trim(loc.chapter) !== '') return ar ? 'فصل ' + trim(loc.chapter) : 'chapter ' + trim(loc.chapter);
+   if(loc.unitIndex != null) return ar ? 'موضع ' + (loc.unitIndex + 1) : 'section ' + (loc.unitIndex + 1);
+   return ar ? 'موضع غير محدد' : 'position unspecified';
 }
 function makeCitation(chunk, opts) {
-    opts = opts || {};
-    if(!isObj(chunk) || !trim(chunk.sourceId) || !isObj(chunk.locator)) return null;
-    var lang = opts.lang || (/[\u0600-\u06FF]/.test(str(chunk.sourceTitle)) ? 'ar' : 'en');
-    var title = stripPlaceholders(trim(chunk.sourceTitle || opts.title || chunk.sourceId));
-    var loc = cleanLocator(chunk.locator);
-    var citation = {
-     id: 'cit-' + hashId(chunk.sourceId + '|' + str(chunk.id) + '|' + JSON.stringify(loc)),
-     sourceId: chunk.sourceId,
-     chunkId: trim(chunk.id) || null,
-     title: title,
-     locator: loc,
-     label: title + ' — ' + formatLocator(loc, lang),
-     lang: lang
-    };
-    citation.openTarget = openTarget(citation);
-    return citation;
+   opts = opts || {};
+   if(!isObj(chunk) || !trim(chunk.sourceId) || !isObj(chunk.locator)) return null;
+   var lang = opts.lang || (/[\u0600-\u06FF]/.test(str(chunk.sourceTitle)) ? 'ar' : 'en');
+   var title = stripPlaceholders(trim(chunk.sourceTitle || opts.title || chunk.sourceId));
+   var loc = cleanLocator(chunk.locator);
+   var citation = {
+    id: 'cit-' + hashId(chunk.sourceId + '|' + str(chunk.id) + '|' + JSON.stringify(loc)),
+    sourceId: chunk.sourceId,
+    chunkId: trim(chunk.id) || null,
+    title: title,
+    locator: loc,
+    label: title + ' — ' + formatLocator(loc, lang),
+    lang: lang
+   };
+   citation.openTarget = openTarget(citation);
+   return citation;
 }
 function openTarget(citation) {
-    if(!isObj(citation) || !trim(citation.sourceId) || !isObj(citation.locator)) return null;
-    return {
-     type: 'source',
-     action: 'open-source',
-     sourceId: citation.sourceId,
-     chunkId: citation.chunkId || null,
-     locator: clone(citation.locator),
-     executed: false
-    };
+   if(!isObj(citation) || !trim(citation.sourceId) || !isObj(citation.locator)) return null;
+   return {
+    type: 'source',
+    action: 'open-source',
+    sourceId: citation.sourceId,
+    chunkId: citation.chunkId || null,
+    locator: clone(citation.locator),
+    executed: false
+   };
 }
 function registryMaps(registry) {
-    var sources = [], chunks = [];
-    if(Array.isArray(registry)) chunks = registry;
-    else if(isObj(registry)) {
-     sources = arr(registry.sources);
-     chunks = arr(registry.chunks);
-     sources.forEach(function(s) { if(s && Array.isArray(s.chunks)) chunks = chunks.concat(s.chunks); });
-    }
-    var bySource = Object.create(null), byChunk = Object.create(null);
-    sources.forEach(function(s) { if(s && s.id) bySource[s.id] = s; });
-    chunks.forEach(function(c) {
-     if(!c) return;
-     if(c.id) byChunk[c.id] = c;
-     if(c.sourceId && !bySource[c.sourceId]) bySource[c.sourceId] = { id: c.sourceId, title: c.sourceTitle || '' };
-    });
-    return { bySource: bySource, byChunk: byChunk, hasChunks: chunks.length > 0 };
+   var sources = [], chunks = [];
+   if(Array.isArray(registry)) chunks = registry;
+   else if(isObj(registry)) {
+    sources = arr(registry.sources);
+    chunks = arr(registry.chunks);
+    sources.forEach(function(s) { if(s && Array.isArray(s.chunks)) chunks = chunks.concat(s.chunks); });
+   }
+   var bySource = Object.create(null), byChunk = Object.create(null);
+   sources.forEach(function(s) { if(s && s.id) bySource[s.id] = s; });
+   chunks.forEach(function(c) {
+    if(!c) return;
+    if(c.id) byChunk[c.id] = c;
+    if(c.sourceId && !bySource[c.sourceId]) bySource[c.sourceId] = { id: c.sourceId, title: c.sourceTitle || '' };
+   });
+   return { bySource: bySource, byChunk: byChunk, hasChunks: chunks.length > 0 };
 }
 function locatorMatches(cited, real) {
-    if(!isObj(cited) || !isObj(real)) return false;
-    if(real.page != null) return numOrNull(cited.page) != null && numOrNull(cited.page) === numOrNull(real.page);
-    if(real.slide != null) return numOrNull(cited.slide) != null && numOrNull(cited.slide) === numOrNull(real.slide);
-    if(real.startSec != null) {
-     var s = Number(cited.startSec);
-     if(!Number.isFinite(s)) return false;
-     var lo = real.startSec - 1, hi = (real.endSec != null ? real.endSec : real.startSec) + 1;
-     return s >= lo && s <= hi;
-    }
-    return Number(cited.unitIndex) === Number(real.unitIndex);
+   if(!isObj(cited) || !isObj(real)) return false;
+   if(real.page != null) return numOrNull(cited.page) != null && numOrNull(cited.page) === numOrNull(real.page);
+   if(real.slide != null) return numOrNull(cited.slide) != null && numOrNull(cited.slide) === numOrNull(real.slide);
+   if(real.startSec != null) {
+    var s = Number(cited.startSec);
+    if(!Number.isFinite(s)) return false;
+    var lo = real.startSec - 1, hi = (real.endSec != null ? real.endSec : real.startSec) + 1;
+    return s >= lo && s <= hi;
+   }
+   return Number(cited.unitIndex) === Number(real.unitIndex);
 }
 function validateCitation(citation, registry) {
-    var errors = [];
-    if(!isObj(citation)) return { valid: false, errors: [issue('citation_not_object', 'Citation must be an object.')] };
-    if(hasPlaceholder(citation.label) || hasPlaceholder(citation.title)) {
-     errors.push(issue('placeholder_citation', 'Placeholder citation like [S1] is not a real citation.'));
+   var errors = [];
+   if(!isObj(citation)) return { valid: false, errors: [issue('citation_not_object', 'Citation must be an object.')] };
+   if(hasPlaceholder(citation.label) || hasPlaceholder(citation.title)) {
+    errors.push(issue('placeholder_citation', 'Placeholder citation like [S1] is not a real citation.'));
+   }
+   if(!trim(citation.sourceId)) errors.push(issue('missing_source_id', 'Citation has no sourceId.'));
+   if(!isObj(citation.locator)) errors.push(issue('missing_locator', 'Citation has no locator.'));
+   if(errors.length) return { valid: false, errors: errors };
+   var maps = registryMaps(registry);
+   var source = maps.bySource[citation.sourceId];
+   if(!source) {
+    errors.push(issue('unknown_source', 'Cited source is not in the registry (invented citation).', { sourceId: citation.sourceId }));
+    return { valid: false, errors: errors };
+   }
+   if(citation.chunkId) {
+    var chunk = maps.byChunk[citation.chunkId];
+    if(!chunk) {
+    errors.push(issue('unknown_chunk', 'Cited chunk is not in the registry (invented citation).', { chunkId: citation.chunkId }));
+    }else{
+    if(chunk.sourceId !== citation.sourceId) {
+      errors.push(issue('chunk_source_mismatch', 'Cited chunk belongs to a different source.'));
     }
-    if(!trim(citation.sourceId)) errors.push(issue('missing_source_id', 'Citation has no sourceId.'));
-    if(!isObj(citation.locator)) errors.push(issue('missing_locator', 'Citation has no locator.'));
-    if(errors.length) return { valid: false, errors: errors };
-    var maps = registryMaps(registry);
-    var source = maps.bySource[citation.sourceId];
-    if(!source) {
-     errors.push(issue('unknown_source', 'Cited source is not in the registry (invented citation).', { sourceId: citation.sourceId }));
-     return { valid: false, errors: errors };
+    if(!locatorMatches(citation.locator, chunk.locator)) {
+      errors.push(issue('locator_mismatch', 'Cited locator does not match the chunk locator (invented position).'));
     }
-    if(citation.chunkId) {
-     var chunk = maps.byChunk[citation.chunkId];
-     if(!chunk) {
-     errors.push(issue('unknown_chunk', 'Cited chunk is not in the registry (invented citation).', { chunkId: citation.chunkId }));
-     }else{
-     if(chunk.sourceId !== citation.sourceId) {
-       errors.push(issue('chunk_source_mismatch', 'Cited chunk belongs to a different source.'));
-     }
-     if(!locatorMatches(citation.locator, chunk.locator)) {
-       errors.push(issue('locator_mismatch', 'Cited locator does not match the chunk locator (invented position).'));
-     }
-     }
-    } else if(maps.hasChunks) {
-     var landed = Object.keys(maps.byChunk).some(function(id) {
-     var c = maps.byChunk[id];
-     return c.sourceId === citation.sourceId && locatorMatches(citation.locator, c.locator);
-     });
-     if(!landed) errors.push(issue('locator_not_in_source', 'Cited locator does not exist in the source (invented position).'));
     }
-    return { valid: errors.length === 0, errors: errors };
+   } else if(maps.hasChunks) {
+    var landed = Object.keys(maps.byChunk).some(function(id) {
+    var c = maps.byChunk[id];
+    return c.sourceId === citation.sourceId && locatorMatches(citation.locator, c.locator);
+    });
+    if(!landed) errors.push(issue('locator_not_in_source', 'Cited locator does not exist in the source (invented position).'));
+   }
+   return { valid: errors.length === 0, errors: errors };
 }
 function snippetFor(text, queryTokens, maxLen) {
-    var raw = str(text);
-    var norm = normalizeSearchText(raw);
-    var at = -1;
-    queryTokens.forEach(function(t) {
-     var i = norm.indexOf(t);
-     if(i >= 0 && (at < 0 || i < at)) at = i;
-    });
-    if(at < 0) at = 0;
-    var start = Math.max(0, at - 60);
-    var snip = raw.slice(start, start + (maxLen || 220)).trim();
-    return (start > 0 ? '…' : '') + snip + (start + snip.length < raw.length ? '…' : '');
+   var raw = str(text);
+   var norm = normalizeSearchText(raw);
+   var at = -1;
+   queryTokens.forEach(function(t) {
+    var i = norm.indexOf(t);
+    if(i >= 0 && (at < 0 || i < at)) at = i;
+   });
+   if(at < 0) at = 0;
+   var start = Math.max(0, at - 60);
+   var snip = raw.slice(start, start + (maxLen || 220)).trim();
+   return (start > 0 ? '…' : '') + snip + (start + snip.length < raw.length ? '…' : '');
 }
 var chunkIndexCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
 function chunkIndex(chunk) {
-    var hit = chunkIndexCache && chunkIndexCache.get(chunk);
-    if(hit && hit.text === chunk.text && hit.title === (chunk.sourceTitle || '')) return hit;
-    var norm = normalizeSearchText(chunk.text);
-    var freq = Object.create(null);
-    norm.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(function(t) {
-     var s = stemCached(t); freq[s] = (freq[s] || 0) + 1;
-    });
-    var entry = { text: chunk.text, title: chunk.sourceTitle || '', norm: norm, freq: freq,
-     titleTokens: chunk.sourceTitle ? tokenize(chunk.sourceTitle) : [] };
-    if(chunkIndexCache) chunkIndexCache.set(chunk, entry);
-    return entry;
+   var hit = chunkIndexCache && chunkIndexCache.get(chunk);
+   if(hit && hit.text === chunk.text && hit.title === (chunk.sourceTitle || '')) return hit;
+   var norm = normalizeSearchText(chunk.text);
+   var freq = Object.create(null);
+   norm.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(function(t) {
+    var s = stemCached(t); freq[s] = (freq[s] || 0) + 1;
+   });
+   var entry = { text: chunk.text, title: chunk.sourceTitle || '', norm: norm, freq: freq,
+    titleTokens: chunk.sourceTitle ? tokenize(chunk.sourceTitle) : [] };
+   if(chunkIndexCache) chunkIndexCache.set(chunk, entry);
+   return entry;
 }
 function searchChunks(chunks, query, opts) {
-    opts = opts || {};
-    var qTokens = tokenize(query);
-    if(!qTokens.length || !Array.isArray(chunks)) return [];
-    var qSet = Object.create(null);
-    qTokens.forEach(function(t) { qSet[t] = true; });
-    var phrase = normalizeSearchText(trim(query));
-    if(opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
-    var limit = Math.max(1, Math.min(100, Math.round(typeof opts.limit === 'boolean' ? NaN : Number(opts.limit)) || 10));
-    var results = [];
-    chunks.forEach(function(chunk, i) {
-     if(!isObj(chunk) || !trim(chunk.text)) return;
-     var ix = chunkIndex(chunk);
-     var norm = ix.norm;
-     var anyStem = false;
-     for(var qi = 0; qi < qTokens.length; qi++) { if(norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
-     if(!anyStem) {
-     for(var qj = 0; qj < qTokens.length && !anyStem; qj++) {
-       var qt = qTokens[qj], forms = (BROKEN_FORMS[qt] || []).concat(/^[a-z]+$/.test(qt) ? [qt + 's', qt + 'es', qt.replace(/y$/, 'ies')] : []);
-       for(var fi = 0; fi < forms.length; fi++) if(norm.indexOf(forms[fi]) >= 0) { anyStem = true; break; }
-     }
-     }
-     if(!anyStem) return;
-     var matched = [], seenTok = Object.create(null);
-     qTokens.forEach(function(t) { if(ix.freq[t] && !seenTok[t]) { seenTok[t] = true; matched.push(t); } });
-     if(!matched.length) return;
-     var score = 0;
-     matched.forEach(function(t) { score += 2 + Math.min(3, ix.freq[t] - 1) * 0.5; });
-     score += (matched.length / qTokens.length) * 4;              // coverage
-     if(phrase.length > 2 && norm.indexOf(phrase) >= 0) score += 5;
-     if(ix.titleTokens.some(function(t) { return qSet[t]; })) score += 1;
-     results.push({ chunk: chunk, score: Math.round(score * 100) / 100,
-     matchedTerms: matched, _order: typeof chunk.index === 'number' ? chunk.index : i });
-    });
-    results.sort(function(a, b) { return b.score - a.score || a._order - b._order; });
-    return results.slice(0, limit).map(function(r) {
-     var citation = makeCitation(r.chunk, opts);
-     return {
-     chunkId: r.chunk.id || null, sourceId: r.chunk.sourceId,
-     score: r.score, matchedTerms: r.matchedTerms,
-     snippet: snippetFor(r.chunk.text, qTokens),
-     locator: clone(r.chunk.locator),
-     label: citation ? citation.label : formatLocator(r.chunk.locator, opts.lang)
-     };
-    });
+   opts = opts || {};
+   var qTokens = tokenize(query);
+   if(!qTokens.length || !Array.isArray(chunks)) return [];
+   var qSet = Object.create(null);
+   qTokens.forEach(function(t) { qSet[t] = true; });
+   var phrase = normalizeSearchText(trim(query));
+   if(opts.limit != null && isFinite(Number(opts.limit)) && Number(opts.limit) <= 0) return [];
+   var limit = Math.max(1, Math.min(100, Math.round(typeof opts.limit === 'boolean' ? NaN : Number(opts.limit)) || 10));
+   var results = [];
+   chunks.forEach(function(chunk, i) {
+    if(!isObj(chunk) || !trim(chunk.text)) return;
+    var ix = chunkIndex(chunk);
+    var norm = ix.norm;
+    var anyStem = false;
+    for(var qi = 0; qi < qTokens.length; qi++) { if(norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
+    if(!anyStem) {
+    for(var qj = 0; qj < qTokens.length && !anyStem; qj++) {
+      var qt = qTokens[qj], forms = (BROKEN_FORMS[qt] || []).concat(/^[a-z]+$/.test(qt) ? [qt + 's', qt + 'es', qt.replace(/y$/, 'ies')] : []);
+      for(var fi = 0; fi < forms.length; fi++) if(norm.indexOf(forms[fi]) >= 0) { anyStem = true; break; }
+    }
+    }
+    if(!anyStem) return;
+    var matched = [], seenTok = Object.create(null);
+    qTokens.forEach(function(t) { if(ix.freq[t] && !seenTok[t]) { seenTok[t] = true; matched.push(t); } });
+    if(!matched.length) return;
+    var score = 0;
+    matched.forEach(function(t) { score += 2 + Math.min(3, ix.freq[t] - 1) * 0.5; });
+    score += (matched.length / qTokens.length) * 4;              // coverage
+    if(phrase.length > 2 && norm.indexOf(phrase) >= 0) score += 5;
+    if(ix.titleTokens.some(function(t) { return qSet[t]; })) score += 1;
+    results.push({ chunk: chunk, score: Math.round(score * 100) / 100,
+    matchedTerms: matched, _order: typeof chunk.index === 'number' ? chunk.index : i });
+   });
+   results.sort(function(a, b) { return b.score - a.score || a._order - b._order; });
+   return results.slice(0, limit).map(function(r) {
+    var citation = makeCitation(r.chunk, opts);
+    return {
+    chunkId: r.chunk.id || null, sourceId: r.chunk.sourceId,
+    score: r.score, matchedTerms: r.matchedTerms,
+    snippet: snippetFor(r.chunk.text, qTokens),
+    locator: clone(r.chunk.locator),
+    label: citation ? citation.label : formatLocator(r.chunk.locator, opts.lang)
+    };
+   });
 }
 var PROPOSAL_KINDS = { card: 'flashcard', flashcard: 'flashcard', cards: 'flashcard',
-    question: 'exam-question', 'exam-question': 'exam-question', exam: 'exam-question', mcq: 'exam-question',
-    anatomy: 'anatomy', structure: 'anatomy' };
+   question: 'exam-question', 'exam-question': 'exam-question', exam: 'exam-question', mcq: 'exam-question',
+   anatomy: 'anatomy', structure: 'anatomy' };
 function linkProposal(input) {
-    input = isObj(input) ? input : {};
-    var errors = [];
-    var kind = own(PROPOSAL_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
-    if(!kind) errors.push(issue('unknown_proposal_kind', 'Proposal kind must be card, question or anatomy.'));
-    var citation = isObj(input.citation) ? clone(input.citation)
-     : (isObj(input.chunk) ? makeCitation(input.chunk, input) : null);
-    if(!citation) errors.push(issue('missing_citation', 'Proposal needs a chunk or citation so it stays source-grounded.'));
-    else if(input.registry) {
-     var v = validateCitation(citation, input.registry);
-     if(!v.valid) errors = errors.concat(v.errors);
-    }
-    var payload = isObj(input.payload) ? clone(input.payload) : {};
-    if(kind === 'flashcard' && !trim(payload.front || payload.question)) {
-     errors.push(issue('missing_card_front', 'Flashcard proposal needs payload.front.'));
-    }
-    if(kind === 'exam-question' && !trim(payload.text || payload.question)) {
-     errors.push(issue('missing_question_text', 'Exam-question proposal needs payload.text.'));
-    }
-    if(kind === 'anatomy' && !trim(payload.structureId || payload.structure || payload.name)) {
-     errors.push(issue('missing_structure', 'Anatomy proposal needs payload.structureId.'));
-    }
-    return {
-     id: 'prop-' + hashId(kind + '|' + JSON.stringify(citation) + '|' + JSON.stringify(payload)),
-     kind: kind || trim(input.kind || input.type).toLowerCase(),
-     status: 'awaiting-approval',
-     requiresApproval: true,
-     autoExecute: false,
-     executed: false,
-     citation: citation,
-     payload: payload,
-     valid: errors.length === 0,
-     errors: errors
-    };
+   input = isObj(input) ? input : {};
+   var errors = [];
+   var kind = own(PROPOSAL_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
+   if(!kind) errors.push(issue('unknown_proposal_kind', 'Proposal kind must be card, question or anatomy.'));
+   var citation = isObj(input.citation) ? clone(input.citation)
+    : (isObj(input.chunk) ? makeCitation(input.chunk, input) : null);
+   if(!citation) errors.push(issue('missing_citation', 'Proposal needs a chunk or citation so it stays source-grounded.'));
+   else if(input.registry) {
+    var v = validateCitation(citation, input.registry);
+    if(!v.valid) errors = errors.concat(v.errors);
+   }
+   var payload = isObj(input.payload) ? clone(input.payload) : {};
+   if(kind === 'flashcard' && !trim(payload.front || payload.question)) {
+    errors.push(issue('missing_card_front', 'Flashcard proposal needs payload.front.'));
+   }
+   if(kind === 'exam-question' && !trim(payload.text || payload.question)) {
+    errors.push(issue('missing_question_text', 'Exam-question proposal needs payload.text.'));
+   }
+   if(kind === 'anatomy' && !trim(payload.structureId || payload.structure || payload.name)) {
+    errors.push(issue('missing_structure', 'Anatomy proposal needs payload.structureId.'));
+   }
+   return {
+    id: 'prop-' + hashId(kind + '|' + JSON.stringify(citation) + '|' + JSON.stringify(payload)),
+    kind: kind || trim(input.kind || input.type).toLowerCase(),
+    status: 'awaiting-approval',
+    requiresApproval: true,
+    autoExecute: false,
+    executed: false,
+    citation: citation,
+    payload: payload,
+    valid: errors.length === 0,
+    errors: errors
+   };
 }
 var STUDIO_OUTPUT_KINDS = {
-    report: 'report', summary: 'summary', flashcards: 'flashcards', cards: 'flashcards',
-    questions: 'questions', exam: 'questions', mindmap: 'mindmap', 'mind-map': 'mindmap', map: 'mindmap',
-    audio: 'audio', 'audio-summary': 'audio', podcast: 'audio',
-    video: 'video', 'video-summary': 'video',
-    infographic: 'infographic', info: 'infographic', poster: 'infographic'
+   report: 'report', summary: 'summary', flashcards: 'flashcards', cards: 'flashcards',
+   questions: 'questions', exam: 'questions', mindmap: 'mindmap', 'mind-map': 'mindmap', map: 'mindmap',
+   audio: 'audio', 'audio-summary': 'audio', podcast: 'audio',
+   video: 'video', 'video-summary': 'video',
+   infographic: 'infographic', info: 'infographic', poster: 'infographic'
 };
 var MEDIA_LIMITS = {
-    audio: { maxItems: 12, maxChars: 9000, maxDurationSec: 900, maxBytes: 25 * 1024 * 1024, memoryBudgetBytes: 32 * 1024 * 1024 },
-    video: { maxItems: 8, maxChars: 5200, maxDurationSec: 480, maxBytes: 50 * 1024 * 1024, memoryBudgetBytes: 64 * 1024 * 1024, width: 640, height: 360, fps: 10 },
-    infographic: { maxItems: 8, maxChars: 3600, maxBytes: 512 * 1024, memoryBudgetBytes: 4 * 1024 * 1024, width: 1080, maxHeight: 1920 }
+   audio: { maxItems: 12, maxChars: 9000, maxDurationSec: 900, maxBytes: 25 * 1024 * 1024, memoryBudgetBytes: 32 * 1024 * 1024 },
+   video: { maxItems: 8, maxChars: 5200, maxDurationSec: 480, maxBytes: 50 * 1024 * 1024, memoryBudgetBytes: 64 * 1024 * 1024, width: 640, height: 360, fps: 10 },
+   infographic: { maxItems: 8, maxChars: 3600, maxBytes: 512 * 1024, memoryBudgetBytes: 4 * 1024 * 1024, width: 1080, maxHeight: 1920 }
 };
 function wrapSvgText(text, maxChars, maxLines) {
-    var words = trim(text).split(/\s+/).filter(Boolean), lines = [], line = '';
-    words.forEach(function(w) {
-     if((line + ' ' + w).trim().length > maxChars && line) { lines.push(line); line = w; }
-     else line = (line + ' ' + w).trim();
-    });
-    if(line) lines.push(line);
-    return lines.slice(0, maxLines || 4);
+   var words = trim(text).split(/\s+/).filter(Boolean), lines = [], line = '';
+   words.forEach(function(w) {
+    if((line + ' ' + w).trim().length > maxChars && line) { lines.push(line); line = w; }
+    else line = (line + ' ' + w).trim();
+   });
+   if(line) lines.push(line);
+   return lines.slice(0, maxLines || 4);
 }
 function infographicSvg(title, items, lang) {
-    var width = MEDIA_LIMITS.infographic.width;
-    var cardH = 178, height = Math.min(MEDIA_LIMITS.infographic.maxHeight, 190 + items.length * cardH + 70);
-    var rtl = lang === 'ar';
-    var parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img">',
-     '<rect width="100%" height="100%" fill="#f7f5ff"/>',
-     '<text x="' + (rtl ? width - 56 : 56) + '" y="78" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(title).slice(0, 90)) + '</text>',
-     '<text x="' + (rtl ? width - 56 : 56) + '" y="122" font-family="Arial, sans-serif" font-size="24" fill="#5b5470" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(rtl ? 'مستخرج محليًا من المصدر مع إحالات' : 'Extracted locally from source with citations') + '</text>'];
-    items.forEach(function(item, i) {
-     var y = 160 + i * cardH;
-     parts.push('<rect x="48" y="' + y + '" width="' + (width - 96) + '" height="' + (cardH - 22) + '" rx="24" fill="#ffffff" stroke="#ddd6fe"/>');
-     parts.push('<circle cx="' + (rtl ? width - 96 : 96) + '" cy="' + (y + 48) + '" r="28" fill="#6d28d9"/><text x="' + (rtl ? width - 96 : 96) + '" y="' + (y + 57) + '" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">' + (i + 1) + '</text>');
-     wrapSvgText(item.text || item.body || '', 58, 3).forEach(function(line, j) {
-     parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + 48 + j * 34) + '" font-family="Arial, sans-serif" font-size="27" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(line) + '</text>');
-     });
-     parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + cardH - 42) + '" font-family="Arial, sans-serif" font-size="21" fill="#6d28d9" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(item.citation && item.citation.label).slice(0, 110)) + '</text>');
+   var width = MEDIA_LIMITS.infographic.width;
+   var cardH = 178, height = Math.min(MEDIA_LIMITS.infographic.maxHeight, 190 + items.length * cardH + 70);
+   var rtl = lang === 'ar';
+   var parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img">',
+    '<rect width="100%" height="100%" fill="#f7f5ff"/>',
+    '<text x="' + (rtl ? width - 56 : 56) + '" y="78" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(title).slice(0, 90)) + '</text>',
+    '<text x="' + (rtl ? width - 56 : 56) + '" y="122" font-family="Arial, sans-serif" font-size="24" fill="#5b5470" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(rtl ? 'مستخرج محليًا من المصدر مع إحالات' : 'Extracted locally from source with citations') + '</text>'];
+   items.forEach(function(item, i) {
+    var y = 160 + i * cardH;
+    parts.push('<rect x="48" y="' + y + '" width="' + (width - 96) + '" height="' + (cardH - 22) + '" rx="24" fill="#ffffff" stroke="#ddd6fe"/>');
+    parts.push('<circle cx="' + (rtl ? width - 96 : 96) + '" cy="' + (y + 48) + '" r="28" fill="#6d28d9"/><text x="' + (rtl ? width - 96 : 96) + '" y="' + (y + 57) + '" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">' + (i + 1) + '</text>');
+    wrapSvgText(item.text || item.body || '', 58, 3).forEach(function(line, j) {
+    parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + 48 + j * 34) + '" font-family="Arial, sans-serif" font-size="27" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(line) + '</text>');
     });
-    parts.push('<text x="56" y="' + (height - 28) + '" font-family="Arial, sans-serif" font-size="20" fill="#5b5470">APEX 27 · Zolai directed · local extractive · human medical review: no</text></svg>');
-    return parts.join('');
+    parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + cardH - 42) + '" font-family="Arial, sans-serif" font-size="21" fill="#6d28d9" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(item.citation && item.citation.label).slice(0, 110)) + '</text>');
+   });
+   parts.push('<text x="56" y="' + (height - 28) + '" font-family="Arial, sans-serif" font-size="20" fill="#5b5470">APEX 27 · Zolai directed · local extractive · human medical review: no</text></svg>');
+   return parts.join('');
 }
 function outputSentences(chunks, maxItems) {
-    var seen = {}, out = [];
-    (chunks || []).forEach(function(chunk) {
-     if(!isObj(chunk) || !trim(chunk.text)) return;
-     splitSentences(chunk.text).forEach(function(sent) {
-     var t = stripPlaceholders(trim(sent));
-     if(t.length < 25 || t.length > 420) return;
-     var key = normalizeSearchText(t).slice(0, 80);
-     if(seen[key]) return;
-     seen[key] = true;
-     out.push({ text: t, chunk: chunk });
-     });
+   var seen = {}, out = [];
+   (chunks || []).forEach(function(chunk) {
+    if(!isObj(chunk) || !trim(chunk.text)) return;
+    splitSentences(chunk.text).forEach(function(sent) {
+    var t = stripPlaceholders(trim(sent));
+    if(t.length < 25 || t.length > 420) return;
+    var key = normalizeSearchText(t).slice(0, 80);
+    if(seen[key]) return;
+    seen[key] = true;
+    out.push({ text: t, chunk: chunk });
     });
-    out.sort(function(a, b) {
-     var score = function(x) {
-     return (/\d/.test(x.text) ? 2 : 0) + (/[:：]/.test(x.text) ? 1 : 0) +
-       (/(هو|هي|يعني|is|are|means|defined)/i.test(x.text) ? 1 : 0) + Math.min(2, x.text.length / 160);
-     };
-     return score(b) - score(a);
-    });
-    return out.slice(0, maxItems);
+   });
+   out.sort(function(a, b) {
+    var score = function(x) {
+    return (/\d/.test(x.text) ? 2 : 0) + (/[:：]/.test(x.text) ? 1 : 0) +
+      (/(هو|هي|يعني|is|are|means|defined)/i.test(x.text) ? 1 : 0) + Math.min(2, x.text.length / 160);
+    };
+    return score(b) - score(a);
+   });
+   return out.slice(0, maxItems);
 }
 function keyTermOf(text) {
-    var m = trim(text).match(/^([^:：\-–—]{2,60})[:：\-–—]\s*(.+)$/);
-    if(m) return { term: trim(m[1]), rest: trim(m[2]) };
-    var words = trim(text).split(/\s+/).filter(function(w) { return w.length > 3; });
-    return { term: words.slice(0, 3).join(' '), rest: trim(text) };
+   var m = trim(text).match(/^([^:：\-–—]{2,60})[:：\-–—]\s*(.+)$/);
+   if(m) return { term: trim(m[1]), rest: trim(m[2]) };
+   var words = trim(text).split(/\s+/).filter(function(w) { return w.length > 3; });
+   return { term: words.slice(0, 3).join(' '), rest: trim(text) };
 }
 function buildStudioOutput(input) {
-    input = isObj(input) ? input : {};
-    var kind = own(STUDIO_OUTPUT_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
-    var errors = [];
-    if(!kind) errors.push(issue('unknown_output_kind', 'Studio output kind must be report, summary, flashcards, questions, mindmap, audio, video or infographic.'));
-    var chunks = Array.isArray(input.chunks) ? input.chunks
-     : (input.source ? chunkSource(input.source, input) : []);
-    chunks = chunks.filter(function(c) { return isObj(c) && trim(c.text) && trim(c.sourceId) && isObj(c.locator); });
-    if(!chunks.length) errors.push(issue('no_source_chunks', 'Studio output needs real source chunks with locators; nothing is invented.'));
-    var maxItems = Math.max(1, Math.min(40, Math.round(typeof input.maxItems === 'boolean' ? NaN : Number(input.maxItems)) || 12));
-    var lang = input.lang || 'ar';
-    var title = stripPlaceholders(trim(input.title || (chunks[0] && chunks[0].sourceTitle) || 'Studio output'));
-    var items = [];
-    if(kind && chunks.length) {
-     if(kind === 'report') {
-     chunks.slice(0, maxItems).forEach(function(chunk, i) {
-       var sents = outputSentences([chunk], 4);
-       if(!sents.length) return;
-       items.push({ heading: (lang === 'ar' ? 'قسم ' : 'Section ') + (i + 1) + ' — ' + formatLocator(chunk.locator, lang),
-         body: sents.map(function(s) { return s.text; }).join(' '), citation: makeCitation(chunk, { lang: lang }) });
-     });
-     } else if(kind === 'summary') {
-     outputSentences(chunks, maxItems).forEach(function(s) {
-       items.push({ text: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
-     });
-     } else if(kind === 'flashcards') {
-     outputSentences(chunks, maxItems).forEach(function(s) {
-       var kt = keyTermOf(s.text);
-       items.push({ front: kt.term, back: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
-     });
-     } else if(kind === 'questions') {
-     var sents = outputSentences(chunks, maxItems + 6);
-     sents.slice(0, maxItems).forEach(function(s, i) {
-       var kt = keyTermOf(s.text);
-       var distractors = [];
-       for(var j = 0; j < sents.length && distractors.length < 3; j++) {
-         var other = keyTermOf(sents[(i + 1 + j) % sents.length].text).term;
-         if(other && other !== kt.term && distractors.indexOf(other) < 0) distractors.push(other);
-       }
-       var options = [kt.term].concat(distractors);
-       var pos = parseInt(hashId(s.text), 16) % options.length;
-       options.splice(0, 1); options.splice(pos, 0, kt.term);
-       items.push({ text: (lang === 'ar' ? 'حسب المصدر، ما المصطلح الذي ينطبق عليه: ' : 'According to the source, which term fits: ') + kt.rest.slice(0, 220),
-         options: options, correct: pos, explanation: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
-     });
-     } else if(kind === 'mindmap') {
-     chunks.slice(0, Math.min(8, maxItems)).forEach(function(chunk) {
-       var sents = outputSentences([chunk], 3);
-       if(!sents.length) return;
-       items.push({ heading: formatLocator(chunk.locator, lang),
-         children: sents.map(function(s) { return keyTermOf(s.text).term; }),
-         citation: makeCitation(chunk, { lang: lang }) });
-     });
-     } else if(kind === 'audio' || kind === 'video' || kind === 'infographic') {
-     var limit = MEDIA_LIMITS[kind];
-     var mediaMax = Math.min(maxItems, limit.maxItems);
-     var usedChars = 0;
-     outputSentences(chunks, mediaMax * 2).forEach(function(s) {
-       if(items.length >= mediaMax || usedChars + s.text.length > limit.maxChars) return;
-       usedChars += s.text.length;
-       var seconds = Math.max(4, Math.min(90, Math.ceil(s.text.length / 13)));
-       items.push({
-         heading: (kind === 'audio' ? (lang === 'ar' ? 'مقطع صوتي ' : 'Audio segment ') : kind === 'video' ? (lang === 'ar' ? 'مشهد ' : 'Scene ') : (lang === 'ar' ? 'بطاقة ' : 'Card ')) + (items.length + 1),
-         text: s.text, body: s.text, script: s.text, narration: s.text,
-         durationSec: seconds, citation: makeCitation(s.chunk, { lang: lang })
-       });
-     });
-     }
+   input = isObj(input) ? input : {};
+   var kind = own(STUDIO_OUTPUT_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
+   var errors = [];
+   if(!kind) errors.push(issue('unknown_output_kind', 'Studio output kind must be report, summary, flashcards, questions, mindmap, audio, video or infographic.'));
+   var chunks = Array.isArray(input.chunks) ? input.chunks
+    : (input.source ? chunkSource(input.source, input) : []);
+   chunks = chunks.filter(function(c) { return isObj(c) && trim(c.text) && trim(c.sourceId) && isObj(c.locator); });
+   if(!chunks.length) errors.push(issue('no_source_chunks', 'Studio output needs real source chunks with locators; nothing is invented.'));
+   var maxItems = Math.max(1, Math.min(40, Math.round(typeof input.maxItems === 'boolean' ? NaN : Number(input.maxItems)) || 12));
+   var lang = input.lang || 'ar';
+   var title = stripPlaceholders(trim(input.title || (chunks[0] && chunks[0].sourceTitle) || 'Studio output'));
+   var items = [];
+   if(kind && chunks.length) {
+    if(kind === 'report') {
+    chunks.slice(0, maxItems).forEach(function(chunk, i) {
+      var sents = outputSentences([chunk], 4);
+      if(!sents.length) return;
+      items.push({ heading: (lang === 'ar' ? 'قسم ' : 'Section ') + (i + 1) + ' — ' + formatLocator(chunk.locator, lang),
+        body: sents.map(function(s) { return s.text; }).join(' '), citation: makeCitation(chunk, { lang: lang }) });
+    });
+    } else if(kind === 'summary') {
+    outputSentences(chunks, maxItems).forEach(function(s) {
+      items.push({ text: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
+    });
+    } else if(kind === 'flashcards') {
+    outputSentences(chunks, maxItems).forEach(function(s) {
+      var kt = keyTermOf(s.text);
+      items.push({ front: kt.term, back: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
+    });
+    } else if(kind === 'questions') {
+    var sents = outputSentences(chunks, maxItems + 6);
+    sents.slice(0, maxItems).forEach(function(s, i) {
+      var kt = keyTermOf(s.text);
+      var distractors = [];
+      for(var j = 0; j < sents.length && distractors.length < 3; j++) {
+        var other = keyTermOf(sents[(i + 1 + j) % sents.length].text).term;
+        if(other && other !== kt.term && distractors.indexOf(other) < 0) distractors.push(other);
+      }
+      var options = [kt.term].concat(distractors);
+      var pos = parseInt(hashId(s.text), 16) % options.length;
+      options.splice(0, 1); options.splice(pos, 0, kt.term);
+      items.push({ text: (lang === 'ar' ? 'حسب المصدر، ما المصطلح الذي ينطبق عليه: ' : 'According to the source, which term fits: ') + kt.rest.slice(0, 220),
+        options: options, correct: pos, explanation: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
+    });
+    } else if(kind === 'mindmap') {
+    chunks.slice(0, Math.min(8, maxItems)).forEach(function(chunk) {
+      var sents = outputSentences([chunk], 3);
+      if(!sents.length) return;
+      items.push({ heading: formatLocator(chunk.locator, lang),
+        children: sents.map(function(s) { return keyTermOf(s.text).term; }),
+        citation: makeCitation(chunk, { lang: lang }) });
+    });
+    } else if(kind === 'audio' || kind === 'video' || kind === 'infographic') {
+    var limit = MEDIA_LIMITS[kind];
+    var mediaMax = Math.min(maxItems, limit.maxItems);
+    var usedChars = 0;
+    outputSentences(chunks, mediaMax * 2).forEach(function(s) {
+      if(items.length >= mediaMax || usedChars + s.text.length > limit.maxChars) return;
+      usedChars += s.text.length;
+      var seconds = Math.max(4, Math.min(90, Math.ceil(s.text.length / 13)));
+      items.push({
+        heading: (kind === 'audio' ? (lang === 'ar' ? 'مقطع صوتي ' : 'Audio segment ') : kind === 'video' ? (lang === 'ar' ? 'مشهد ' : 'Scene ') : (lang === 'ar' ? 'بطاقة ' : 'Card ')) + (items.length + 1),
+        text: s.text, body: s.text, script: s.text, narration: s.text,
+        durationSec: seconds, citation: makeCitation(s.chunk, { lang: lang })
+      });
+    });
     }
-    if(kind && chunks.length && !items.length) {
-     errors.push(issue('no_extractable_items', 'No extractable items were found in the source chunks.'));
-    }
-    var mediaPlan = null, svg = '';
-    if(own(MEDIA_LIMITS, kind)) {
-     var ml = MEDIA_LIMITS[kind];
-     var totalChars = items.reduce(function(a, item) { return a + trim(item.text || item.body).length; }, 0);
-     var duration = items.reduce(function(a, item) { return a + (Number(item.durationSec) || 0); }, 0);
-     if(kind === 'infographic') svg = infographicSvg(title, items, lang);
-     mediaPlan = {
-     renderer: kind === 'audio' ? 'local-speech-or-existing-tts-after-approval' : kind === 'video' ? 'local-canvas-mediarecorder-after-approval' : 'local-svg-after-approval',
-     requiresApprovalBeforeSave: true, requiresApprovalBeforeSend: true, externalSend: false,
-     itemCount: items.length, totalChars: totalChars,
-     estimatedDurationSec: kind === 'infographic' ? 0 : duration,
-     estimatedBytes: kind === 'infographic' ? svg.length : kind === 'audio' ? Math.min(ml.maxBytes, duration * 16000) : Math.min(ml.maxBytes, duration * 180000),
-     limits: clone(ml)
-     };
-    }
-    var output = {
-     id: 'studio-' + hashId(kind + '|' + title + '|' + chunks.map(function(c) { return c.id; }).join(',')),
-     kind: kind || trim(input.kind || input.type).toLowerCase(),
-     title: title, lang: lang, items: items, mediaPlan: mediaPlan, svg: svg || undefined,
-     status: 'awaiting-approval', requiresApproval: true,
-     autoExecute: false, executed: false, externalSend: false,
-     attribution: { directedBy: 'Zolai', producedBy: 'local-extractive', humanMedicalReview: false, externalReview: false },
-     valid: errors.length === 0, errors: errors
+   }
+   if(kind && chunks.length && !items.length) {
+    errors.push(issue('no_extractable_items', 'No extractable items were found in the source chunks.'));
+   }
+   var mediaPlan = null, svg = '';
+   if(own(MEDIA_LIMITS, kind)) {
+    var ml = MEDIA_LIMITS[kind];
+    var totalChars = items.reduce(function(a, item) { return a + trim(item.text || item.body).length; }, 0);
+    var duration = items.reduce(function(a, item) { return a + (Number(item.durationSec) || 0); }, 0);
+    if(kind === 'infographic') svg = infographicSvg(title, items, lang);
+    mediaPlan = {
+    renderer: kind === 'audio' ? 'local-speech-or-existing-tts-after-approval' : kind === 'video' ? 'local-canvas-mediarecorder-after-approval' : 'local-svg-after-approval',
+    requiresApprovalBeforeSave: true, requiresApprovalBeforeSend: true, externalSend: false,
+    itemCount: items.length, totalChars: totalChars,
+    estimatedDurationSec: kind === 'infographic' ? 0 : duration,
+    estimatedBytes: kind === 'infographic' ? svg.length : kind === 'audio' ? Math.min(ml.maxBytes, duration * 16000) : Math.min(ml.maxBytes, duration * 180000),
+    limits: clone(ml)
     };
-    if(input.registry) {
-     var v = validateStudioOutput(output, input.registry);
-     if(!v.valid) { output.valid = false; output.errors = output.errors.concat(v.errors); }
-    }
-    return output;
+   }
+   var output = {
+    id: 'studio-' + hashId(kind + '|' + title + '|' + chunks.map(function(c) { return c.id; }).join(',')),
+    kind: kind || trim(input.kind || input.type).toLowerCase(),
+    title: title, lang: lang, items: items, mediaPlan: mediaPlan, svg: svg || undefined,
+    status: 'awaiting-approval', requiresApproval: true,
+    autoExecute: false, executed: false, externalSend: false,
+    attribution: { directedBy: 'Zolai', producedBy: 'local-extractive', humanMedicalReview: false, externalReview: false },
+    valid: errors.length === 0, errors: errors
+   };
+   if(input.registry) {
+    var v = validateStudioOutput(output, input.registry);
+    if(!v.valid) { output.valid = false; output.errors = output.errors.concat(v.errors); }
+   }
+   return output;
 }
 function validateStudioOutput(output, registry) {
-    var errors = [];
-    if(!isObj(output)) return { valid: false, errors: [issue('output_not_object', 'Studio output must be an object.')] };
-    if(!own(STUDIO_OUTPUT_KINDS, trim(output.kind).toLowerCase())) {
-     errors.push(issue('unknown_output_kind', 'Unknown studio output kind.'));
+   var errors = [];
+   if(!isObj(output)) return { valid: false, errors: [issue('output_not_object', 'Studio output must be an object.')] };
+   if(!own(STUDIO_OUTPUT_KINDS, trim(output.kind).toLowerCase())) {
+    errors.push(issue('unknown_output_kind', 'Unknown studio output kind.'));
+   }
+   if(output.externalSend !== false) errors.push(issue('external_send_not_allowed', 'Studio outputs must never auto-send externally.'));
+   var items = arr(output.items);
+   if(!items.length) errors.push(issue('no_items', 'Studio output has no items.'));
+   if(items.length > 40) errors.push(issue('too_many_items', 'Studio output exceeds the 40-item cap.'));
+   items.forEach(function(item, i) {
+    if(!isObj(item)) { errors.push(issue('item_not_object', 'Studio output item must be an object.', { index: i })); return; }
+    var text = [item.text, item.body, item.front, item.back, item.heading].filter(Boolean).join(' ');
+    if(hasPlaceholder(text)) errors.push(issue('placeholder_in_output', 'Placeholder citation in studio output item.', { index: i }));
+    if(!isObj(item.citation)) {
+    errors.push(issue('item_without_citation', 'Every studio output item must carry a source citation.', { index: i }));
+    } else if(registry) {
+    var v = validateCitation(item.citation, registry);
+    if(!v.valid) errors = errors.concat(v.errors);
     }
-    if(output.externalSend !== false) errors.push(issue('external_send_not_allowed', 'Studio outputs must never auto-send externally.'));
-    var items = arr(output.items);
-    if(!items.length) errors.push(issue('no_items', 'Studio output has no items.'));
-    if(items.length > 40) errors.push(issue('too_many_items', 'Studio output exceeds the 40-item cap.'));
-    items.forEach(function(item, i) {
-     if(!isObj(item)) { errors.push(issue('item_not_object', 'Studio output item must be an object.', { index: i })); return; }
-     var text = [item.text, item.body, item.front, item.back, item.heading].filter(Boolean).join(' ');
-     if(hasPlaceholder(text)) errors.push(issue('placeholder_in_output', 'Placeholder citation in studio output item.', { index: i }));
-     if(!isObj(item.citation)) {
-     errors.push(issue('item_without_citation', 'Every studio output item must carry a source citation.', { index: i }));
-     } else if(registry) {
-     var v = validateCitation(item.citation, registry);
-     if(!v.valid) errors = errors.concat(v.errors);
-     }
-     if(output.kind === 'questions' && (!Array.isArray(item.options) || item.options.length < 2 || !item.options[item.correct])) {
-     errors.push(issue('bad_question_options', 'Question item needs at least two options and a valid correct index.', { index: i }));
-     }
-    });
-    if(own(MEDIA_LIMITS, output.kind)) {
-     var ml = MEDIA_LIMITS[output.kind], plan = output.mediaPlan;
-     if(!isObj(plan)) errors.push(issue('missing_media_plan', 'Media output needs a bounded local media plan.'));
-     else {
-     if(plan.externalSend !== false || plan.requiresApprovalBeforeSave !== true || plan.requiresApprovalBeforeSend !== true) {
-       errors.push(issue('media_approval_gate_missing', 'Media output must require approval before save/send and never auto-send.'));
-     }
-     if(items.length > ml.maxItems) errors.push(issue('media_too_many_items', 'Media output exceeds its item cap.'));
-     if(Number(plan.totalChars) > ml.maxChars) errors.push(issue('media_text_too_large', 'Media script exceeds its character cap.'));
-     if(Number(plan.estimatedDurationSec) > ml.maxDurationSec) errors.push(issue('media_duration_too_large', 'Media output exceeds its duration cap.'));
-     if(Number(plan.estimatedBytes) > ml.maxBytes) errors.push(issue('media_bytes_too_large', 'Media output exceeds its byte cap.'));
-     }
-     if(output.kind === 'infographic') {
-     var svg = str(output.svg);
-     if(!/^<svg[\s>]/.test(svg) || svg.length > ml.maxBytes) errors.push(issue('bad_infographic_svg', 'Infographic SVG is missing or exceeds its byte cap.'));
-     if(/<\s*(script|foreignObject|iframe|object|embed|image|a)\b|\son\w+\s*=|(?:xlink:)?href\s*=\s*["'](?!#)/i.test(svg)) {
-       errors.push(issue('unsafe_infographic_svg', 'Infographic SVG contains executable or external content.'));
-     }
-     }
+    if(output.kind === 'questions' && (!Array.isArray(item.options) || item.options.length < 2 || !item.options[item.correct])) {
+    errors.push(issue('bad_question_options', 'Question item needs at least two options and a valid correct index.', { index: i }));
     }
-    return { valid: errors.length === 0, errors: errors };
+   });
+   if(own(MEDIA_LIMITS, output.kind)) {
+    var ml = MEDIA_LIMITS[output.kind], plan = output.mediaPlan;
+    if(!isObj(plan)) errors.push(issue('missing_media_plan', 'Media output needs a bounded local media plan.'));
+    else {
+    if(plan.externalSend !== false || plan.requiresApprovalBeforeSave !== true || plan.requiresApprovalBeforeSend !== true) {
+      errors.push(issue('media_approval_gate_missing', 'Media output must require approval before save/send and never auto-send.'));
+    }
+    if(items.length > ml.maxItems) errors.push(issue('media_too_many_items', 'Media output exceeds its item cap.'));
+    if(Number(plan.totalChars) > ml.maxChars) errors.push(issue('media_text_too_large', 'Media script exceeds its character cap.'));
+    if(Number(plan.estimatedDurationSec) > ml.maxDurationSec) errors.push(issue('media_duration_too_large', 'Media output exceeds its duration cap.'));
+    if(Number(plan.estimatedBytes) > ml.maxBytes) errors.push(issue('media_bytes_too_large', 'Media output exceeds its byte cap.'));
+    }
+    if(output.kind === 'infographic') {
+    var svg = str(output.svg);
+    if(!/^<svg[\s>]/.test(svg) || svg.length > ml.maxBytes) errors.push(issue('bad_infographic_svg', 'Infographic SVG is missing or exceeds its byte cap.'));
+    if(/<\s*(script|foreignObject|iframe|object|embed|image|a)\b|\son\w+\s*=|(?:xlink:)?href\s*=\s*["'](?!#)/i.test(svg)) {
+      errors.push(issue('unsafe_infographic_svg', 'Infographic SVG contains executable or external content.'));
+    }
+    }
+   }
+   return { valid: errors.length === 0, errors: errors };
 }
 function approveStudioOutput(output, opts) {
-    opts = opts || {};
-    if(!isObj(output) || output.status !== 'awaiting-approval') {
-     return { valid: false, errors: [issue('not_awaiting_approval', 'Only an awaiting-approval output can be approved.')] };
-    }
-    var approved = clone(output);
-    approved.status = 'approved';
-    approved.approvedBy = trim(opts.approvedBy) || 'Fariss in-app';
-    approved.savePlan = approved.kind === 'flashcards' ? 'deck+cards'
-     : approved.kind === 'questions' ? 'questions'
-     : own(MEDIA_LIMITS, approved.kind) ? 'media-note' : 'note';
-    return approved;
+   opts = opts || {};
+   if(!isObj(output) || output.status !== 'awaiting-approval') {
+    return { valid: false, errors: [issue('not_awaiting_approval', 'Only an awaiting-approval output can be approved.')] };
+   }
+   var approved = clone(output);
+   approved.status = 'approved';
+   approved.approvedBy = trim(opts.approvedBy) || 'Fariss in-app';
+   approved.savePlan = approved.kind === 'flashcards' ? 'deck+cards'
+    : approved.kind === 'questions' ? 'questions'
+    : own(MEDIA_LIMITS, approved.kind) ? 'media-note' : 'note';
+   return approved;
 }
 function rejectStudioOutput(output) {
-    if(!isObj(output)) return { valid: false, errors: [issue('output_not_object', 'Studio output must be an object.')] };
-    var rejected = clone(output);
-    rejected.status = 'rejected'; rejected.executed = false;
-    return rejected;
+   if(!isObj(output)) return { valid: false, errors: [issue('output_not_object', 'Studio output must be an object.')] };
+   var rejected = clone(output);
+   rejected.status = 'rejected'; rejected.executed = false;
+   return rejected;
 }
 var LEARNING_EVIDENCE_THRESHOLD = { minAttempts: 5, minDays: 2, minItems: 3 };
 function learningIdFor(input) {
-    input = isObj(input) ? input : {};
-    var anchor = [trim(input.sourceId || input.docId || input.documentId), trim(input.objectiveId || input.objective || input.topicId || input.id), trim(input.topicId || input.id || input.name)].join('|');
-    return 'learn-' + hashId(anchor || 'unanchored');
+   input = isObj(input) ? input : {};
+   var anchor = [trim(input.sourceId || input.docId || input.documentId), trim(input.objectiveId || input.objective || input.topicId || input.id), trim(input.topicId || input.id || input.name)].join('|');
+   return 'learn-' + hashId(anchor || 'unanchored');
 }
 function normalizeAttempts(topic, input) {
-    var raw = arr(topic.evidence).concat(arr(topic.attempts));
-    if(input && Array.isArray(input.evidence)) raw = raw.concat(input.evidence.filter(function(e) { return e && e.topicId === topic.id; }));
-    if(input && Array.isArray(input.attempts)) raw = raw.concat(input.attempts.filter(function(e) { return e && (e.topicId === topic.id || e.learningId === topic.learningId); }));
-    var seen = {};
-    return raw.filter(isObj).map(function(e) {
-     var ref = isObj(e.ref) ? e.ref : {};
-     var ts = Number(e.ts || e.at || e.created || e.updated) || 0;
-     var itemId = trim(e.itemId || e.cardId || e.questionId || ref.id || e.id);
-     var ok = typeof e.ok === 'boolean' ? e.ok : typeof e.correct === 'boolean' ? e.correct : Number(e.rating) >= 3 ? true : Number(e.rating) === 1 || Number(e.rating) === 2 ? false : null;
-     return { id: trim(e.id) || ('attempt-' + hashId(topic.id + '|' + itemId + '|' + ts)), itemId: itemId, kind: trim(e.kind || ref.type || 'attempt'),
-     ok: ok, ts: ts, day: ts ? new Date(ts).toISOString().slice(0, 10) : '', sourceId: trim(e.sourceId || ref.sourceId || topic.docId), page: e.page || ref.page || null,
-     phase: trim(e.phase || e.stage), interventionId: trim(e.interventionId) };
-    }).filter(function(e) { return e.ok !== null && e.ts > 0 && e.kind !== 'read'; })
-     .sort(function(a, b) { return a.ts - b.ts; })
-     .filter(function(e) { if(seen[e.id]) return false; seen[e.id] = 1; return true; }).slice(-500);
+   var raw = arr(topic.evidence).concat(arr(topic.attempts));
+   if(input && Array.isArray(input.evidence)) raw = raw.concat(input.evidence.filter(function(e) { return e && e.topicId === topic.id; }));
+   if(input && Array.isArray(input.attempts)) raw = raw.concat(input.attempts.filter(function(e) { return e && (e.topicId === topic.id || e.learningId === topic.learningId); }));
+   var seen = {};
+   return raw.filter(isObj).map(function(e) {
+    var ref = isObj(e.ref) ? e.ref : {};
+    var ts = Number(e.ts || e.at || e.created || e.updated) || 0;
+    var itemId = trim(e.itemId || e.cardId || e.questionId || ref.id || e.id);
+    var ok = typeof e.ok === 'boolean' ? e.ok : typeof e.correct === 'boolean' ? e.correct : Number(e.rating) >= 3 ? true : Number(e.rating) === 1 || Number(e.rating) === 2 ? false : null;
+    return { id: trim(e.id) || ('attempt-' + hashId(topic.id + '|' + itemId + '|' + ts)), itemId: itemId, kind: trim(e.kind || ref.type || 'attempt'),
+    ok: ok, ts: ts, day: ts ? new Date(ts).toISOString().slice(0, 10) : '', sourceId: trim(e.sourceId || ref.sourceId || topic.docId), page: e.page || ref.page || null,
+    phase: trim(e.phase || e.stage), interventionId: trim(e.interventionId) };
+   }).filter(function(e) { return e.ok !== null && e.ts > 0 && e.kind !== 'read'; })
+    .sort(function(a, b) { return a.ts - b.ts; })
+    .filter(function(e) { if(seen[e.id]) return false; seen[e.id] = 1; return true; }).slice(-500);
 }
 function evidenceSummary(attempts, mastery) {
-    var days = {}, items = {}, correct = 0;
-    attempts.forEach(function(a) { if(a.day) days[a.day] = 1; if(a.itemId) items[a.itemId] = 1; if(a.ok) correct++; });
-    var n = attempts.length, dayCount = Object.keys(days).length, itemCount = Object.keys(items).length;
-    var thresholdMet = n >= LEARNING_EVIDENCE_THRESHOLD.minAttempts && dayCount >= LEARNING_EVIDENCE_THRESHOLD.minDays && itemCount >= LEARNING_EVIDENCE_THRESHOLD.minItems;
-    var confidence = n >= 12 && dayCount >= 4 && itemCount >= 6 ? 'high' : thresholdMet ? 'medium' : 'low';
-    return { attempts: n, correct: correct, mistakes: n - correct, accuracy: n ? Math.round(1000 * correct / n) / 1000 : null,
-     days: dayCount, distinctItems: itemCount, firstAt: n ? attempts[0].ts : null, lastAt: n ? attempts[n - 1].ts : null,
-     threshold: clone(LEARNING_EVIDENCE_THRESHOLD), thresholdMet: thresholdMet, confidence: confidence,
-     sourceIds: Array.from(new Set(attempts.map(function(a) { return a.sourceId; }).filter(Boolean))).slice(0, 10),
-     masteryAttempts: Math.max(0, Number(mastery && mastery.n) || 0) };
+   var days = {}, items = {}, correct = 0;
+   attempts.forEach(function(a) { if(a.day) days[a.day] = 1; if(a.itemId) items[a.itemId] = 1; if(a.ok) correct++; });
+   var n = attempts.length, dayCount = Object.keys(days).length, itemCount = Object.keys(items).length;
+   var thresholdMet = n >= LEARNING_EVIDENCE_THRESHOLD.minAttempts && dayCount >= LEARNING_EVIDENCE_THRESHOLD.minDays && itemCount >= LEARNING_EVIDENCE_THRESHOLD.minItems;
+   var confidence = n >= 12 && dayCount >= 4 && itemCount >= 6 ? 'high' : thresholdMet ? 'medium' : 'low';
+   return { attempts: n, correct: correct, mistakes: n - correct, accuracy: n ? Math.round(1000 * correct / n) / 1000 : null,
+    days: dayCount, distinctItems: itemCount, firstAt: n ? attempts[0].ts : null, lastAt: n ? attempts[n - 1].ts : null,
+    threshold: clone(LEARNING_EVIDENCE_THRESHOLD), thresholdMet: thresholdMet, confidence: confidence,
+    sourceIds: Array.from(new Set(attempts.map(function(a) { return a.sourceId; }).filter(Boolean))).slice(0, 10),
+    masteryAttempts: Math.max(0, Number(mastery && mastery.n) || 0) };
 }
 function classifyWeakness(attempts, summary, mastery, now) {
-    if(!summary.thresholdMet) return { label: 'insufficient-evidence', isWeak: false, cause: 'unknown',
-     reason: 'Not enough attempts/days/items to label weakness honestly.' };
-    var recent = attempts.slice(-5), recentAcc = recent.filter(function(a) { return a.ok; }).length / Math.max(1, recent.length);
-    var lastThreeWrong = attempts.length >= 3 && attempts.slice(-3).every(function(a) { return !a.ok; });
-    var isWeak = summary.accuracy < 0.7 || recentAcc < 0.6 || lastThreeWrong || mastery.state === 'needs_revision';
-    if(!isWeak) return { label: 'not-weak', isWeak: false, cause: 'none', reason: 'Evidence threshold met and recent retrieval is adequate.' };
-    var firstSuccess = attempts.findIndex(function(a) { return a.ok; });
-    var successesBeforeRecent = attempts.slice(0, Math.max(0, attempts.length - 3)).filter(function(a) { return a.ok; }).length;
-    var gapDays = attempts.length > 1 ? (attempts[attempts.length - 1].ts - attempts[attempts.length - 2].ts) / 86400000 : 0;
-    var staleDays = summary.lastAt ? (now - summary.lastAt) / 86400000 : 0;
-    var cause = 'mixed';
-    if(successesBeforeRecent >= 2 && (gapDays >= 7 || staleDays >= 7 || (mastery.retention != null && mastery.retention < 0.6))) cause = 'forgetting';
-    else if(firstSuccess < 0 || successesBeforeRecent === 0 || summary.accuracy < 0.45) cause = 'comprehension';
-    return { label: 'weak', isWeak: true, cause: cause, recentAccuracy: Math.round(1000 * recentAcc) / 1000,
-     reason: cause === 'forgetting' ? 'Previously correct, then failed after a gap/low retention.' :
-     cause === 'comprehension' ? 'Repeated failure without established prior success.' : 'Mixed evidence; repair concept then retest.' };
+   if(!summary.thresholdMet) return { label: 'insufficient-evidence', isWeak: false, cause: 'unknown',
+    reason: 'Not enough attempts/days/items to label weakness honestly.' };
+   var recent = attempts.slice(-5), recentAcc = recent.filter(function(a) { return a.ok; }).length / Math.max(1, recent.length);
+   var lastThreeWrong = attempts.length >= 3 && attempts.slice(-3).every(function(a) { return !a.ok; });
+   var isWeak = summary.accuracy < 0.7 || recentAcc < 0.6 || lastThreeWrong || mastery.state === 'needs_revision';
+   if(!isWeak) return { label: 'not-weak', isWeak: false, cause: 'none', reason: 'Evidence threshold met and recent retrieval is adequate.' };
+   var firstSuccess = attempts.findIndex(function(a) { return a.ok; });
+   var successesBeforeRecent = attempts.slice(0, Math.max(0, attempts.length - 3)).filter(function(a) { return a.ok; }).length;
+   var gapDays = attempts.length > 1 ? (attempts[attempts.length - 1].ts - attempts[attempts.length - 2].ts) / 86400000 : 0;
+   var staleDays = summary.lastAt ? (now - summary.lastAt) / 86400000 : 0;
+   var cause = 'mixed';
+   if(successesBeforeRecent >= 2 && (gapDays >= 7 || staleDays >= 7 || (mastery.retention != null && mastery.retention < 0.6))) cause = 'forgetting';
+   else if(firstSuccess < 0 || successesBeforeRecent === 0 || summary.accuracy < 0.45) cause = 'comprehension';
+   return { label: 'weak', isWeak: true, cause: cause, recentAccuracy: Math.round(1000 * recentAcc) / 1000,
+    reason: cause === 'forgetting' ? 'Previously correct, then failed after a gap/low retention.' :
+    cause === 'comprehension' ? 'Repeated failure without established prior success.' : 'Mixed evidence; repair concept then retest.' };
 }
 function beforeAfterOutcome(attempts, interventionAt) {
-    var split = Number(interventionAt) || 0;
-    if(!split) {
-     var marked = attempts.filter(function(a) { return a.phase === 'retest' || a.phase === 'after'; });
-     if(marked.length) split = marked[0].ts - 1;
-    }
-    if(!split) return { status: 'awaiting-retest', before: null, after: null, delta: null, verdict: 'insufficient' };
-    function side(rows) { return rows.length ? { attempts: rows.length, accuracy: Math.round(1000 * rows.filter(function(a) { return a.ok; }).length / rows.length) / 1000,
-     days: new Set(rows.map(function(a) { return a.day; })).size } : null; }
-    var before = side(attempts.filter(function(a) { return a.ts <= split; }));
-    var after = side(attempts.filter(function(a) { return a.ts > split; }));
-    if(!before || !after || before.attempts < 3 || after.attempts < 3) return { status: 'insufficient-retest-evidence', interventionAt: split, before: before, after: after, delta: null, verdict: 'insufficient' };
-    var delta = Math.round(1000 * (after.accuracy - before.accuracy)) / 1000;
-    return { status: 'measured', interventionAt: split, before: before, after: after, delta: delta,
-     verdict: delta >= 0.15 ? 'improved' : delta <= -0.15 ? 'regressed' : 'no-clear-change' };
+   var split = Number(interventionAt) || 0;
+   if(!split) {
+    var marked = attempts.filter(function(a) { return a.phase === 'retest' || a.phase === 'after'; });
+    if(marked.length) split = marked[0].ts - 1;
+   }
+   if(!split) return { status: 'awaiting-retest', before: null, after: null, delta: null, verdict: 'insufficient' };
+   function side(rows) { return rows.length ? { attempts: rows.length, accuracy: Math.round(1000 * rows.filter(function(a) { return a.ok; }).length / rows.length) / 1000,
+    days: new Set(rows.map(function(a) { return a.day; })).size } : null; }
+   var before = side(attempts.filter(function(a) { return a.ts <= split; }));
+   var after = side(attempts.filter(function(a) { return a.ts > split; }));
+   if(!before || !after || before.attempts < 3 || after.attempts < 3) return { status: 'insufficient-retest-evidence', interventionAt: split, before: before, after: after, delta: null, verdict: 'insufficient' };
+   var delta = Math.round(1000 * (after.accuracy - before.accuracy)) / 1000;
+   return { status: 'measured', interventionAt: split, before: before, after: after, delta: delta,
+    verdict: delta >= 0.15 ? 'improved' : delta <= -0.15 ? 'regressed' : 'no-clear-change' };
 }
 function buildLearningLoop(topic, links, tasks, now) {
-    var learningId = topic.learningId || learningIdFor(topic);
-    var attempts = normalizeAttempts(Object.assign({}, topic, { learningId: learningId }), topic._input);
-    var summary = evidenceSummary(attempts, topic.mastery);
-    var diagnosis = classifyWeakness(attempts, summary, topic.mastery, now);
-    var relatedLinks = arr(links).filter(function(l) { return l.learningId === learningId || (topic.docId && l.sourceId === topic.docId); });
-    var planActions = arr(tasks).filter(isObj).filter(function(t) { return t.learningId === learningId || t.topicId === topic.id; }).slice(0, 20)
-     .map(function(t) { return { id: trim(t.id), title: trim(t.title), date: trim(t.date), done: !!t.done, action: trim(t.target || t.action) }; });
-    var interventionAt = topic.interventionAt || (planActions.find(function(t) { return t.done; }) || {}).completedAt || 0;
-    var outcome = beforeAfterOutcome(attempts, interventionAt);
-    var retestInDays = diagnosis.cause === 'comprehension' ? 1 : diagnosis.cause === 'forgetting' ? 3 : 2;
-    var retest = diagnosis.isWeak ? { id: 'retest-' + hashId(learningId + '|' + summary.lastAt + '|' + diagnosis.cause), learningId: learningId,
-     topicId: topic.id, dueInDays: retestInDays, action: diagnosis.cause === 'comprehension' ? 'source-whiteboard-then-retest' : 'retrieval-retest',
-     requiresApproval: true, autoExecute: false, status: outcome.status === 'measured' ? 'completed' : 'proposed' } : null;
+   var learningId = topic.learningId || learningIdFor(topic);
+   var attempts = normalizeAttempts(Object.assign({}, topic, { learningId: learningId }), topic._input);
+   var summary = evidenceSummary(attempts, topic.mastery);
+   var diagnosis = classifyWeakness(attempts, summary, topic.mastery, now);
+   var relatedLinks = arr(links).filter(function(l) { return l.learningId === learningId || (topic.docId && l.sourceId === topic.docId); });
+   var planActions = arr(tasks).filter(isObj).filter(function(t) { return t.learningId === learningId || t.topicId === topic.id; }).slice(0, 20)
+    .map(function(t) { return { id: trim(t.id), title: trim(t.title), date: trim(t.date), done: !!t.done, action: trim(t.target || t.action) }; });
+   var interventionAt = topic.interventionAt || (planActions.find(function(t) { return t.done; }) || {}).completedAt || 0;
+   var outcome = beforeAfterOutcome(attempts, interventionAt);
+   var retestInDays = diagnosis.cause === 'comprehension' ? 1 : diagnosis.cause === 'forgetting' ? 3 : 2;
+   var retest = diagnosis.isWeak ? { id: 'retest-' + hashId(learningId + '|' + summary.lastAt + '|' + diagnosis.cause), learningId: learningId,
+    topicId: topic.id, dueInDays: retestInDays, action: diagnosis.cause === 'comprehension' ? 'source-whiteboard-then-retest' : 'retrieval-retest',
+    requiresApproval: true, autoExecute: false, status: outcome.status === 'measured' ? 'completed' : 'proposed' } : null;
     var estimate = summary.accuracy == null ? null : Math.max(0, Math.min(1,
      summary.accuracy * 0.7 + (outcome.delta == null ? 0 : outcome.delta * 0.3) + (topic.mastery.retention == null ? 0 : topic.mastery.retention * 0.3)));
     return { learningId: learningId, topicId: topic.id, objective: topic.name, sourceId: topic.docId || summary.sourceIds[0] || null,

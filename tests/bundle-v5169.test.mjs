@@ -148,7 +148,7 @@ test('recordBenchmarkScore: __proto__ label rejected, partial run repaired', () 
 
 test('open export appVersion is live, never stale hardcoded', () => {
   assert.equal(S.buildOpenExport({ stores: {} }).appVersion, 'unknown');
-  assert.equal(S.buildOpenExport({ stores: {}, appVersion: '5.196' }).appVersion, '5.196');
+  assert.equal(S.buildOpenExport({ stores: {}, appVersion: '5.197' }).appVersion, '5.197');
   assert.ok(idx.includes('window.ApexDecisive.VERSION'));
   assert.ok(!idx.includes("appVersion: '5.153'"));
 });
@@ -190,14 +190,14 @@ test('safeId: separator variants distinct, clean ids and round-trip stable', () 
 });
 
 test('version 5.177 wiring + all changed modules cache-busted, unchanged kept', () => {
-  assert.equal(D.VERSION, '5.196');
-  assert.equal(T.version, '5.196');
+  assert.equal(D.VERSION, '5.197');
+  assert.equal(T.version, '5.197');
   for (const m of ['apex-decisive', 'apex-studio', 'apex-quality', 'apex-bridge', 'apex-zolai-transport'])
-    assert.ok(idx.includes(m + '.js?v=5.196'), m);
-  assert.ok(idx.includes("const APP_VERSION = '5.196'"));
-  assert.ok(idx.includes("version: '5.196', policy: POLICY")); // Zolai gate identity was stuck at 5.154
-  assert.match(sw, /const CACHE = 'apex-27-v5.196'/);
-  assert.ok(idx.includes('wb-anatomy.js?v=5.196'));
+    assert.ok(idx.includes(m + '.js?v=5.197'), m);
+  assert.ok(idx.includes("const APP_VERSION = '5.197'"));
+  assert.ok(idx.includes("version: '5.197', policy: POLICY")); // Zolai gate identity was stuck at 5.154
+  assert.match(sw, /const CACHE = 'apex-27-v5.197'/);
+  assert.ok(idx.includes('wb-anatomy.js?v=5.197'));
   assert.ok(idx.includes('./pdfjs-src.js?v=5.163'));
   assert.ok(idx.includes('apex-design.css?v=5.163'));
   assert.ok(idx.includes('audio-lecture.js?v=5.162'));
