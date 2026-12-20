@@ -1,4 +1,4 @@
-// v5.226 Anatomy Studio vs Astra: ghost+camera, fuzzy ar/en/latin search,
+// v5.227 Anatomy Studio vs Astra: ghost+camera, fuzzy ar/en/latin search,
 // explode+opacity/peel, zoom-tier labels, deep card, axial section, games.
 import fs from 'node:fs';
 import assert from 'node:assert';
@@ -7,8 +7,8 @@ const index = fs.readFileSync(root + 'index.html', 'utf8');
 const sw = fs.readFileSync(root + 'service-worker.js', 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-ok(index.includes("APP_VERSION = '5.226'") && sw.includes('apex-27-v5.226'), 'version 5.226 everywhere');
-ok(!index.includes('5.225') && !sw.includes('5.225'), 'no stale 5.225 shell');
+ok(index.includes("APP_VERSION = '5.227'") && sw.includes('apex-27-v5.227'), 'version 5.227 everywhere');
+ok(!index.includes('5.226') && !sw.includes('5.226'), 'no stale 5.226 shell');
 
 // Fuzzy search actually works (extract + run the shipped functions)
 const seg = index.slice(index.indexOf('const normAr'), index.indexOf('async function loadNames'));
@@ -25,7 +25,7 @@ ok(index.includes('dimOthers = true; if (focus) goto('), 'choose ghosts others +
 ok(index.includes("explodeSlider") && index.includes('setExplode'), 'explode slider kept');
 ok(index.includes('layerOpacity[curSys]') && index.includes('return 8') && index.includes('vst>7.5?0.22'), 'per-layer opacity states in shader');
 ok(index.includes('peeled.push(k)') && index.includes('استعد الطبقات'), 'peel + restore layers');
-ok(index.includes('clipOn>0.5&&wy>clipY') && index.includes('setClip'), 'axial section clip in both passes');
+ok(index.includes('(wy-clipY)*clipDir') && index.includes('setClip'), 'axial section clip in both passes');
 ok(index.includes('zoomCap') && index.includes('minSr'), 'zoom-tier smart labels');
 ok(index.includes('an-compass') && index.includes("dirs[Math.round"), 'orientation compass');
 
@@ -39,4 +39,9 @@ ok(index.includes('data-anatomy-studio'), 'studio bar mounted');
 ok(index.includes('رحلة الدم') || index.includes('blood'), 'blood journey retained');
 ok(index.includes('مركز الامتحان'), 'exam command retained');
 
-console.log(`anatomy-studio-v5226: ${n}/${n} PASS`);
+ok(index.includes("k !== curSys") && index.includes('لا طبقة مضافة'), 'peel trap fixed');
+ok(index.includes('clipDir') && index.includes('اقلب المقطع'), 'section flip');
+ok(index.includes("step: '30'") && index.includes('opVal'), 'opacity real steps + readout');
+ok(index.includes('اكشف الفخ الامتحاني'), 'case trap hidden until reveal');
+ok(index.includes('min-height:44px'), 'touch targets 44px');
+console.log(`anatomy-studio-v5227: ${n}/${n} PASS`);
