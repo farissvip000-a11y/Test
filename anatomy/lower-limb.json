@@ -1,0 +1,1482 @@
+{
+ "source": {
+  "title": "Sameh Doss — Lower Limb (Computer Version)",
+  "pages": 139,
+  "noteAr": "شرح مُعاد صياغته للدراسة مع إحالة لصفحات المرجع؛ لا نسخ حرفي، والهندسة BodyParts3D فقط. أجزاء غير موجودة في النموذج تُشرح نصيًا ولا تُخترع.",
+  "noteEn": "Rephrased study explanations with source-page references; no verbatim copying. Geometry is BodyParts3D only; absent structures are explained in text, never invented."
+ },
+ "modules": [
+  {
+   "id": "bones-hip-femur",
+   "titleAr": "عظم الحوض والفخذ",
+   "titleEn": "Hip bone & femur",
+   "pages": "3-18",
+   "system": "skeleton",
+   "pack": "lower",
+   "keywords": [
+    "hip bone",
+    "femur",
+    "ilium",
+    "ischium",
+    "pubis",
+    "acetabulum"
+   ],
+   "explainAr": "يتكوّن عظم الحوض من الحرقفة والإسك والعانة وتلتقي في الحق. الفخذ أطول عظم، ورأسه وعنقه ينقلان وزن الجسم إلى الساق، وخطه الخشن مرساة لعضلات الفخذ.",
+   "explainEn": "The hip bone is ilium, ischium and pubis meeting at the acetabulum. The femur is the longest bone; its head and neck transmit body weight, and linea aspera anchors thigh muscles.",
+   "points": [
+    [
+     "الحق: حرقفة 2/5، إسك 2/5، عانة 1/5",
+     "Acetabulum: ilium 2/5, ischium 2/5, pubis 1/5"
+    ],
+    [
+     "زاوية عنق الفخذ تسمح بالحركة وتنقل الحمل",
+     "Femoral neck angle permits movement and load transfer"
+    ],
+    [
+     "المدور الكبير مرساة مبعدات الورك",
+     "Greater trochanter anchors hip abductors"
+    ]
+   ],
+   "clinical": [
+    "كسر عنق الفخذ قد يهدد تروية الرأس عبر الأوعية الشبكية.",
+    "Femoral neck fracture can threaten head perfusion via retinacular vessels."
+   ],
+   "questions": [
+    {
+     "q": "أي جزء يكوّن 1/5 الحق؟",
+     "options": [
+      "الحرقفة",
+      "الإسك",
+      "العانة",
+      "العجز"
+     ],
+     "answer": 2,
+     "explain": "العانة تكوّن الخمس الأمامي السفلي من الحق.",
+     "i18n": {
+      "ar": {
+       "q": "أي جزء يكوّن 1/5 الحق؟",
+       "options": [
+        "الحرقفة",
+        "الإسك",
+        "العانة",
+        "العجز"
+       ],
+       "explain": "العانة تكوّن الخمس الأمامي السفلي من الحق."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "أين ترتكز العضلات المبعدة للورك أساسًا؟",
+     "options": [
+      "المدور الصغير",
+      "المدور الكبير",
+      "الخط الخشن",
+      "اللقمة الإنسية"
+     ],
+     "answer": 1,
+     "explain": "المبعدات ترتكز على المدور الكبير.",
+     "i18n": {
+      "ar": {
+       "q": "أين ترتكز العضلات المبعدة للورك أساسًا؟",
+       "options": [
+        "المدور الصغير",
+        "المدور الكبير",
+        "الخط الخشن",
+        "اللقمة الإنسية"
+       ],
+       "explain": "المبعدات ترتكز على المدور الكبير."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "عظم الحوض والفخذ",
+     "explain": "يتكوّن عظم الحوض من الحرقفة والإسك والعانة وتلتقي في الحق. الفخذ أطول عظم، ورأسه وعنقه ينقلان وزن الجسم إلى الساق، وخطه الخشن مرساة لعضلات الفخذ.",
+     "clinical": "كسر عنق الفخذ قد يهدد تروية الرأس عبر الأوعية الشبكية."
+    },
+    "en": {
+     "title": "Hip bone & femur",
+     "explain": "The hip bone is ilium, ischium and pubis meeting at the acetabulum. The femur is the longest bone; its head and neck transmit body weight, and linea aspera anchors thigh muscles.",
+     "clinical": "Femoral neck fracture can threaten head perfusion via retinacular vessels."
+    }
+   }
+  },
+  {
+   "id": "bones-leg-foot",
+   "titleAr": "الرضفة والساق والقدم",
+   "titleEn": "Patella, tibia, fibula & foot",
+   "pages": "19-30",
+   "system": "skeleton",
+   "pack": "lower",
+   "keywords": [
+    "patella",
+    "tibia",
+    "fibula",
+    "talus",
+    "calcaneus",
+    "metatarsal",
+    "cuboid",
+    "cuneiform"
+   ],
+   "explainAr": "الرضفة عظم سمسمي يحسّن ذراع العضلة الرباعية. الظنبوب يحمل الوزن، والشظية تثبّت الكاحل وترتكز عليها العضلات، وعظام الرصغ توزع الحمل على القدم.",
+   "explainEn": "The patella improves quadriceps leverage. Tibia bears weight, fibula stabilizes the ankle and anchors muscles, and tarsals distribute load through the foot.",
+   "points": [
+    [
+     "رأس الشظية قرب العصب الشظوي المشترك",
+     "Fibular head lies near common fibular nerve"
+    ],
+    [
+     "الكعب الإنسي من الظنبوب والوحشي من الشظية",
+     "Medial malleolus is tibial; lateral is fibular"
+    ],
+    [
+     "سبعة عظام رصغية",
+     "Seven tarsal bones"
+    ]
+   ],
+   "clinical": [
+    "كسر عنق الشظية قد يصيب العصب الشظوي المشترك ويسبب سقوط القدم.",
+    "Fibular neck fracture may injure common fibular nerve and cause foot drop."
+   ],
+   "questions": [
+    {
+     "q": "أي عظم يحمل معظم وزن الساق؟",
+     "options": [
+      "الشظية",
+      "الظنبوب",
+      "الرضفة",
+      "القعب"
+     ],
+     "answer": 1,
+     "explain": "الظنبوب هو عظم الحمل الرئيسي.",
+     "i18n": {
+      "ar": {
+       "q": "أي عظم يحمل معظم وزن الساق؟",
+       "options": [
+        "الشظية",
+        "الظنبوب",
+        "الرضفة",
+        "القعب"
+       ],
+       "explain": "الظنبوب هو عظم الحمل الرئيسي."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "سقوط القدم بعد كسر عنق الشظية بسبب إصابة؟",
+     "options": [
+      "العصب الظنبوبي",
+      "العصب الشظوي المشترك",
+      "العصب الفخذي",
+      "العصب السدادي"
+     ],
+     "answer": 1,
+     "explain": "العصب يلتف حول عنق الشظية.",
+     "i18n": {
+      "ar": {
+       "q": "سقوط القدم بعد كسر عنق الشظية بسبب إصابة؟",
+       "options": [
+        "العصب الظنبوبي",
+        "العصب الشظوي المشترك",
+        "العصب الفخذي",
+        "العصب السدادي"
+       ],
+       "explain": "العصب يلتف حول عنق الشظية."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "الرضفة والساق والقدم",
+     "explain": "الرضفة عظم سمسمي يحسّن ذراع العضلة الرباعية. الظنبوب يحمل الوزن، والشظية تثبّت الكاحل وترتكز عليها العضلات، وعظام الرصغ توزع الحمل على القدم.",
+     "clinical": "كسر عنق الشظية قد يصيب العصب الشظوي المشترك ويسبب سقوط القدم."
+    },
+    "en": {
+     "title": "Patella, tibia, fibula & foot",
+     "explain": "The patella improves quadriceps leverage. Tibia bears weight, fibula stabilizes the ankle and anchors muscles, and tarsals distribute load through the foot.",
+     "clinical": "Fibular neck fracture may injure common fibular nerve and cause foot drop."
+    }
+   }
+  },
+  {
+   "id": "gluteal",
+   "titleAr": "اللفافة العريضة والألوية",
+   "titleEn": "Fascia lata & gluteal region",
+   "pages": "31-41",
+   "system": "muscles",
+   "pack": "leg",
+   "keywords": [
+    "gluteus",
+    "piriformis",
+    "tensor fasciae",
+    "iliotibial"
+   ],
+   "explainAr": "اللفافة العريضة تغلف الفخذ ويقوّيها الشريط الحرقفي الظنبوبي. عضلات الألوية تمد الورك وتبعده وتثبت الحوض، والكمثرية علامة تقسم الثقبة الوركية الكبيرة.",
+   "explainEn": "Fascia lata encloses the thigh and is reinforced by the iliotibial tract. Glutei extend, abduct and stabilize the pelvis; piriformis divides the greater sciatic foramen.",
+   "points": [
+    [
+     "الألوية الكبرى: بسط الورك",
+     "Gluteus maximus extends hip"
+    ],
+    [
+     "الوسطى والصغرى: إبعاد وتثبيت الحوض",
+     "Medius/minimus abduct and stabilize pelvis"
+    ],
+    [
+     "ست مدورات وحشية عميقة",
+     "Six deep lateral rotators"
+    ]
+   ],
+   "clinical": [
+    "ضعف الألوية الوسطى أو عصبها يسبب علامة ترندلنبرغ.",
+    "Gluteus medius or superior gluteal nerve weakness causes Trendelenburg sign."
+   ],
+   "questions": [
+    {
+     "q": "عضلة علامة ترندلنبرغ؟",
+     "options": [
+      "الألوية الكبرى",
+      "الألوية الوسطى",
+      "الكمثرية",
+      "الخياطية"
+     ],
+     "answer": 1,
+     "explain": "تثبت الحوض عند الوقوف على رجل واحدة.",
+     "i18n": {
+      "ar": {
+       "q": "عضلة علامة ترندلنبرغ؟",
+       "options": [
+        "الألوية الكبرى",
+        "الألوية الوسطى",
+        "الكمثرية",
+        "الخياطية"
+       ],
+       "explain": "تثبت الحوض عند الوقوف على رجل واحدة."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "الكمثرية تقسم؟",
+     "options": [
+      "الثقبة السدادية",
+      "الثقبة الوركية الكبيرة",
+      "قناة المقربات",
+      "الحفرة المأبضية"
+     ],
+     "answer": 1,
+     "explain": "تخرج عبر الثقبة الوركية الكبيرة.",
+     "i18n": {
+      "ar": {
+       "q": "الكمثرية تقسم؟",
+       "options": [
+        "الثقبة السدادية",
+        "الثقبة الوركية الكبيرة",
+        "قناة المقربات",
+        "الحفرة المأبضية"
+       ],
+       "explain": "تخرج عبر الثقبة الوركية الكبيرة."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "اللفافة العريضة والألوية",
+     "explain": "اللفافة العريضة تغلف الفخذ ويقوّيها الشريط الحرقفي الظنبوبي. عضلات الألوية تمد الورك وتبعده وتثبت الحوض، والكمثرية علامة تقسم الثقبة الوركية الكبيرة.",
+     "clinical": "ضعف الألوية الوسطى أو عصبها يسبب علامة ترندلنبرغ."
+    },
+    "en": {
+     "title": "Fascia lata & gluteal region",
+     "explain": "Fascia lata encloses the thigh and is reinforced by the iliotibial tract. Glutei extend, abduct and stabilize the pelvis; piriformis divides the greater sciatic foramen.",
+     "clinical": "Gluteus medius or superior gluteal nerve weakness causes Trendelenburg sign."
+    }
+   }
+  },
+  {
+   "id": "thigh-front-medial",
+   "titleAr": "أمامي وإنسي الفخذ",
+   "titleEn": "Front & medial thigh",
+   "pages": "42-48",
+   "system": "muscles",
+   "pack": "leg",
+   "keywords": [
+    "iliacus",
+    "psoas",
+    "sartorius",
+    "rectus femoris",
+    "vastus",
+    "adductor",
+    "gracilis",
+    "pectineus"
+   ],
+   "explainAr": "الأمامي يثني الورك ويبسط الركبة غالبًا بالعصب الفخذي، والإنسي يقرب الفخذ بالعصب السدادي. العضلة المقربة الكبيرة مزدوجة الأصل والإدخال والعصب والفعل.",
+   "explainEn": "Anterior thigh mainly flexes hip and extends knee via femoral nerve; medial thigh adducts via obturator nerve. Adductor magnus is dual in origin, insertion, nerve and action.",
+   "points": [
+    [
+     "الرباعية تبسط الركبة",
+     "Quadriceps extends knee"
+    ],
+    [
+     "المستقيمة الفخذية تعبر مفصلين",
+     "Rectus femoris crosses two joints"
+    ],
+    [
+     "المقربات بالعصب السدادي غالبًا",
+     "Adductors are mainly obturator-supplied"
+    ]
+   ],
+   "clinical": [
+    "فقدان بسط الركبة يشير للعصب الفخذي أو الرباعية.",
+    "Loss of knee extension points to femoral nerve or quadriceps."
+   ],
+   "questions": [
+    {
+     "q": "أي عضلة تعبر الورك والركبة؟",
+     "options": [
+      "المتسعة الوحشية",
+      "المستقيمة الفخذية",
+      "المقربة الطويلة",
+      "الرشيقة فقط"
+     ],
+     "answer": 1,
+     "explain": "تثني الورك وتبسط الركبة.",
+     "i18n": {
+      "ar": {
+       "q": "أي عضلة تعبر الورك والركبة؟",
+       "options": [
+        "المتسعة الوحشية",
+        "المستقيمة الفخذية",
+        "المقربة الطويلة",
+        "الرشيقة فقط"
+       ],
+       "explain": "تثني الورك وتبسط الركبة."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "عصب معظم المقربات؟",
+     "options": [
+      "الفخذي",
+      "السدادي",
+      "الوركي",
+      "الألوي العلوي"
+     ],
+     "answer": 1,
+     "explain": "العصب السدادي يغذي حجرة المقربات.",
+     "i18n": {
+      "ar": {
+       "q": "عصب معظم المقربات؟",
+       "options": [
+        "الفخذي",
+        "السدادي",
+        "الوركي",
+        "الألوي العلوي"
+       ],
+       "explain": "العصب السدادي يغذي حجرة المقربات."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "أمامي وإنسي الفخذ",
+     "explain": "الأمامي يثني الورك ويبسط الركبة غالبًا بالعصب الفخذي، والإنسي يقرب الفخذ بالعصب السدادي. العضلة المقربة الكبيرة مزدوجة الأصل والإدخال والعصب والفعل.",
+     "clinical": "فقدان بسط الركبة يشير للعصب الفخذي أو الرباعية."
+    },
+    "en": {
+     "title": "Front & medial thigh",
+     "explain": "Anterior thigh mainly flexes hip and extends knee via femoral nerve; medial thigh adducts via obturator nerve. Adductor magnus is dual in origin, insertion, nerve and action.",
+     "clinical": "Loss of knee extension points to femoral nerve or quadriceps."
+    }
+   }
+  },
+  {
+   "id": "femoral-triangle",
+   "titleAr": "المثلث والغمد والقناة الفخذية",
+   "titleEn": "Femoral triangle, sheath & canal",
+   "pages": "49-52",
+   "system": "cardiovascular",
+   "pack": "vessels",
+   "keywords": [
+    "femoral artery",
+    "femoral vein",
+    "great saphenous"
+   ],
+   "explainAr": "المثلث الفخذي بوابة الأوعية والعصب إلى الفخذ. من الوحشي للإنسي: عصب، شريان، وريد، ثم قناة لمفية. القناة الفخذية إنسي الوريد وطريق الفتق الفخذي.",
+   "explainEn": "The femoral triangle is the gateway to the thigh. Lateral to medial: nerve, artery, vein, then lymphatic canal. The femoral canal lies medial to the vein and transmits femoral hernia.",
+   "points": [
+    [
+     "السقف لفافة، والأرض عضلات",
+     "Roof is fascia; floor is muscular"
+    ],
+    [
+     "NAVY من الوحشي للإنسي",
+     "NAVY lateral to medial"
+    ],
+    [
+     "الفتق أسفل الرباط الإربي وإنسي الوريد",
+     "Hernia is below inguinal ligament and medial to vein"
+    ]
+   ],
+   "clinical": [
+    "الفتق الفخذي ضيق العنق وسريع الاختناق.",
+    "Femoral hernia has a narrow neck and strangulates readily."
+   ],
+   "questions": [
+    {
+     "q": "ترتيب المثلث من الوحشي؟",
+     "options": [
+      "وريد شريان عصب",
+      "عصب شريان وريد",
+      "شريان عصب وريد",
+      "قناة وريد شريان"
+     ],
+     "answer": 1,
+     "explain": "NAVY.",
+     "i18n": {
+      "ar": {
+       "q": "ترتيب المثلث من الوحشي؟",
+       "options": [
+        "وريد شريان عصب",
+        "عصب شريان وريد",
+        "شريان عصب وريد",
+        "قناة وريد شريان"
+       ],
+       "explain": "NAVY."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "الفتق الفخذي يمر؟",
+     "options": [
+      "وحشي الشريان",
+      "إنسي الوريد",
+      "خلف العصب",
+      "داخل الشريان"
+     ],
+     "answer": 1,
+     "explain": "عبر القناة الفخذية إنسي الوريد.",
+     "i18n": {
+      "ar": {
+       "q": "الفتق الفخذي يمر؟",
+       "options": [
+        "وحشي الشريان",
+        "إنسي الوريد",
+        "خلف العصب",
+        "داخل الشريان"
+       ],
+       "explain": "عبر القناة الفخذية إنسي الوريد."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "المثلث والغمد والقناة الفخذية",
+     "explain": "المثلث الفخذي بوابة الأوعية والعصب إلى الفخذ. من الوحشي للإنسي: عصب، شريان، وريد، ثم قناة لمفية. القناة الفخذية إنسي الوريد وطريق الفتق الفخذي.",
+     "clinical": "الفتق الفخذي ضيق العنق وسريع الاختناق."
+    },
+    "en": {
+     "title": "Femoral triangle, sheath & canal",
+     "explain": "The femoral triangle is the gateway to the thigh. Lateral to medial: nerve, artery, vein, then lymphatic canal. The femoral canal lies medial to the vein and transmits femoral hernia.",
+     "clinical": "Femoral hernia has a narrow neck and strangulates readily."
+    }
+   }
+  },
+  {
+   "id": "adductor-hamstrings",
+   "titleAr": "قناة المقربات والعضلات الخلفية",
+   "titleEn": "Adductor canal & hamstrings",
+   "pages": "53-56",
+   "system": "muscles",
+   "pack": "leg",
+   "keywords": [
+    "adductor magnus",
+    "biceps femoris",
+    "semitendinosus",
+    "semimembranosus",
+    "sartorius"
+   ],
+   "explainAr": "قناة المقربات تحت الخياطية تنقل الشريان والوريد الفخذيين والعصب الصافن إلى فتحة المقربة الكبيرة. الخلفية تمد الورك وتثني الركبة.",
+   "explainEn": "The subsartorial adductor canal carries femoral vessels and saphenous nerve to the adductor hiatus. Hamstrings extend hip and flex knee.",
+   "points": [
+    [
+     "العصب الصافن لا يمر عبر فتحة المقربة",
+     "Saphenous nerve does not pass through hiatus"
+    ],
+    [
+     "أصل الخلفية أحدوبة الإسك عدا الرأس القصير",
+     "Hamstrings arise from ischial tuberosity except short head"
+    ],
+    [
+     "الرأس القصير بالفرع الشظوي",
+     "Short head is fibular division"
+    ]
+   ],
+   "clinical": [
+    "إصابة الخلفية شائعة في العدو والثني القوي.",
+    "Hamstring injury is common in sprinting."
+   ],
+   "questions": [
+    {
+     "q": "أي بنية لا تعبر فتحة المقربة؟",
+     "options": [
+      "الشريان الفخذي",
+      "الوريد الفخذي",
+      "العصب الصافن",
+      "لا شيء"
+     ],
+     "answer": 2,
+     "explain": "يخرج العصب الصافن قبل الفتحة.",
+     "i18n": {
+      "ar": {
+       "q": "أي بنية لا تعبر فتحة المقربة؟",
+       "options": [
+        "الشريان الفخذي",
+        "الوريد الفخذي",
+        "العصب الصافن",
+        "لا شيء"
+       ],
+       "explain": "يخرج العصب الصافن قبل الفتحة."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "العضلة الخلفية التي لا تعبر الورك؟",
+     "options": [
+      "نصف الوترية",
+      "نصف الغشائية",
+      "الرأس القصير لذات الرأسين",
+      "الرأس الطويل"
+     ],
+     "answer": 2,
+     "explain": "ينشأ من الفخذ.",
+     "i18n": {
+      "ar": {
+       "q": "العضلة الخلفية التي لا تعبر الورك؟",
+       "options": [
+        "نصف الوترية",
+        "نصف الغشائية",
+        "الرأس القصير لذات الرأسين",
+        "الرأس الطويل"
+       ],
+       "explain": "ينشأ من الفخذ."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "قناة المقربات والعضلات الخلفية",
+     "explain": "قناة المقربات تحت الخياطية تنقل الشريان والوريد الفخذيين والعصب الصافن إلى فتحة المقربة الكبيرة. الخلفية تمد الورك وتثني الركبة.",
+     "clinical": "إصابة الخلفية شائعة في العدو والثني القوي."
+    },
+    "en": {
+     "title": "Adductor canal & hamstrings",
+     "explain": "The subsartorial adductor canal carries femoral vessels and saphenous nerve to the adductor hiatus. Hamstrings extend hip and flex knee.",
+     "clinical": "Hamstring injury is common in sprinting."
+    }
+   }
+  },
+  {
+   "id": "popliteal",
+   "titleAr": "الحفرة المأبضية",
+   "titleEn": "Popliteal fossa",
+   "pages": "57-58",
+   "system": "cardiovascular",
+   "pack": "vessels",
+   "keywords": [
+    "popliteal artery",
+    "popliteal vein"
+   ],
+   "explainAr": "الحفرة المأبضية خلف الركبة، محتوياتها من السطحي للعميق: عصب ثم وريد ثم شريان. الشريان عميق وملاصق للمفصل لذلك يتأذى في الخلع.",
+   "explainEn": "The popliteal fossa lies behind the knee; superficial to deep are nerve, vein, artery. The artery is deep against the joint and vulnerable in dislocation.",
+   "points": [
+    [
+     "السقف لفافة وجلد",
+     "Roof is skin and fascia"
+    ],
+    [
+     "الأرض فخذ ومأبضية",
+     "Floor is femur and popliteus"
+    ],
+    [
+     "العصب الظنبوبي الأكثر سطحية",
+     "Tibial nerve is most superficial"
+    ]
+   ],
+   "clinical": [
+    "خلع الركبة يستلزم فحص الشريان المأبضي فورًا.",
+    "Knee dislocation requires immediate popliteal artery assessment."
+   ],
+   "questions": [
+    {
+     "q": "أعمق محتويات الحفرة؟",
+     "options": [
+      "العصب",
+      "الوريد",
+      "الشريان",
+      "العقد اللمفية"
+     ],
+     "answer": 2,
+     "explain": "الشريان الأعمق.",
+     "i18n": {
+      "ar": {
+       "q": "أعمق محتويات الحفرة؟",
+       "options": [
+        "العصب",
+        "الوريد",
+        "الشريان",
+        "العقد اللمفية"
+       ],
+       "explain": "الشريان الأعمق."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "أخطر إصابة مصاحبة لخلع الركبة؟",
+     "options": [
+      "الشريان المأبضي",
+      "الوريد الصافن",
+      "العصب السدادي",
+      "الشريان السدادي"
+     ],
+     "answer": 0,
+     "explain": "لقربه من المفصل.",
+     "i18n": {
+      "ar": {
+       "q": "أخطر إصابة مصاحبة لخلع الركبة؟",
+       "options": [
+        "الشريان المأبضي",
+        "الوريد الصافن",
+        "العصب السدادي",
+        "الشريان السدادي"
+       ],
+       "explain": "لقربه من المفصل."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "الحفرة المأبضية",
+     "explain": "الحفرة المأبضية خلف الركبة، محتوياتها من السطحي للعميق: عصب ثم وريد ثم شريان. الشريان عميق وملاصق للمفصل لذلك يتأذى في الخلع.",
+     "clinical": "خلع الركبة يستلزم فحص الشريان المأبضي فورًا."
+    },
+    "en": {
+     "title": "Popliteal fossa",
+     "explain": "The popliteal fossa lies behind the knee; superficial to deep are nerve, vein, artery. The artery is deep against the joint and vulnerable in dislocation.",
+     "clinical": "Knee dislocation requires immediate popliteal artery assessment."
+    }
+   }
+  },
+  {
+   "id": "leg-compartments",
+   "titleAr": "حجرات الساق",
+   "titleEn": "Leg compartments",
+   "pages": "59-68",
+   "system": "muscles",
+   "pack": "leg",
+   "keywords": [
+    "tibialis anterior",
+    "extensor digitorum longus",
+    "extensor hallucis longus",
+    "fibularis",
+    "gastrocnemius",
+    "soleus",
+    "tibialis posterior",
+    "flexor digitorum longus",
+    "flexor hallucis longus"
+   ],
+   "explainAr": "الأمامية تبسط القدم للأعلى بالعصب الشظوي العميق، والوحشية تقلبها للخارج بالسطحي، والخلفية تثنيها للأسفل بالظنبوبي. النعلية مضخة وريدية مهمة.",
+   "explainEn": "Anterior compartment dorsiflexes via deep fibular nerve, lateral everts via superficial fibular, posterior plantarflexes via tibial. Soleus is a venous pump.",
+   "points": [
+    [
+     "أمامي = رفع القدم",
+     "Anterior = dorsiflexion"
+    ],
+    [
+     "وحشي = قلب للخارج",
+     "Lateral = eversion"
+    ],
+    [
+     "خلفي = دفع للأسفل",
+     "Posterior = plantarflexion"
+    ]
+   ],
+   "clinical": [
+    "متلازمة الحجرة الأمامية تهدد العضلات والعصب العميق.",
+    "Anterior compartment syndrome threatens muscle and deep nerve."
+   ],
+   "questions": [
+    {
+     "q": "عصب الحجرة الأمامية؟",
+     "options": [
+      "الظنبوبي",
+      "الشظوي العميق",
+      "الشظوي السطحي",
+      "الصافن"
+     ],
+     "answer": 1,
+     "explain": "يغذي الباسطات.",
+     "i18n": {
+      "ar": {
+       "q": "عصب الحجرة الأمامية؟",
+       "options": [
+        "الظنبوبي",
+        "الشظوي العميق",
+        "الشظوي السطحي",
+        "الصافن"
+       ],
+       "explain": "يغذي الباسطات."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "عضلة القلب الثاني؟",
+     "options": [
+      "الساقية",
+      "النعلية",
+      "المأبضية",
+      "الظنبوبية الأمامية"
+     ],
+     "answer": 1,
+     "explain": "تضخ الدم الوريدي.",
+     "i18n": {
+      "ar": {
+       "q": "عضلة القلب الثاني؟",
+       "options": [
+        "الساقية",
+        "النعلية",
+        "المأبضية",
+        "الظنبوبية الأمامية"
+       ],
+       "explain": "تضخ الدم الوريدي."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "حجرات الساق",
+     "explain": "الأمامية تبسط القدم للأعلى بالعصب الشظوي العميق، والوحشية تقلبها للخارج بالسطحي، والخلفية تثنيها للأسفل بالظنبوبي. النعلية مضخة وريدية مهمة.",
+     "clinical": "متلازمة الحجرة الأمامية تهدد العضلات والعصب العميق."
+    },
+    "en": {
+     "title": "Leg compartments",
+     "explain": "Anterior compartment dorsiflexes via deep fibular nerve, lateral everts via superficial fibular, posterior plantarflexes via tibial. Soleus is a venous pump.",
+     "clinical": "Anterior compartment syndrome threatens muscle and deep nerve."
+    }
+   }
+  },
+  {
+   "id": "retinacula-foot",
+   "titleAr": "القيود وباطن القدم",
+   "titleEn": "Retinacula & sole",
+   "pages": "69-75",
+   "system": "muscles",
+   "pack": "leg",
+   "keywords": [
+    "abductor hallucis",
+    "flexor digitorum brevis",
+    "abductor digiti minimi of foot",
+    "lumbrical of foot",
+    "interosseous of foot"
+   ],
+   "explainAr": "القيود تثبت الأوتار حول الكاحل. خلف الكعب الإنسي الترتيب: ظنبوبية خلفية، قابضة الأصابع الطويلة، أوعية وعصب ظنبوبي، قابضة الإبهام الطويلة. باطن القدم أربع طبقات.",
+   "explainEn": "Retinacula hold tendons around ankle. Behind medial malleolus: tibialis posterior, flexor digitorum longus, tibial vessels/nerve, flexor hallucis longus. Sole has four layers.",
+   "points": [
+    [
+     "Tom Dick And Harry",
+     "Tom, Dick And Harry"
+    ],
+    [
+     "الصفاق الأخمصي يدعم القوس",
+     "Plantar aponeurosis supports arch"
+    ],
+    [
+     "أربع طبقات عضلية",
+     "Four muscle layers"
+    ]
+   ],
+   "clinical": [
+    "انضغاط العصب الظنبوبي خلف الكعب يسبب ألم وحرقان باطن القدم.",
+    "Tibial nerve compression causes sole pain and burning."
+   ],
+   "questions": [
+    {
+     "q": "أول وتر خلف الكعب الإنسي؟",
+     "options": [
+      "قابضة الإبهام",
+      "الظنبوبية الخلفية",
+      "قابضة الأصابع",
+      "الشظوية الطويلة"
+     ],
+     "answer": 1,
+     "explain": "Tom أولًا.",
+     "i18n": {
+      "ar": {
+       "q": "أول وتر خلف الكعب الإنسي؟",
+       "options": [
+        "قابضة الإبهام",
+        "الظنبوبية الخلفية",
+        "قابضة الأصابع",
+        "الشظوية الطويلة"
+       ],
+       "explain": "Tom أولًا."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "كم طبقة في باطن القدم؟",
+     "options": [
+      "2",
+      "3",
+      "4",
+      "5"
+     ],
+     "answer": 2,
+     "explain": "أربع طبقات.",
+     "i18n": {
+      "ar": {
+       "q": "كم طبقة في باطن القدم؟",
+       "options": [
+        "2",
+        "3",
+        "4",
+        "5"
+       ],
+       "explain": "أربع طبقات."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "القيود وباطن القدم",
+     "explain": "القيود تثبت الأوتار حول الكاحل. خلف الكعب الإنسي الترتيب: ظنبوبية خلفية، قابضة الأصابع الطويلة، أوعية وعصب ظنبوبي، قابضة الإبهام الطويلة. باطن القدم أربع طبقات.",
+     "clinical": "انضغاط العصب الظنبوبي خلف الكعب يسبب ألم وحرقان باطن القدم."
+    },
+    "en": {
+     "title": "Retinacula & sole",
+     "explain": "Retinacula hold tendons around ankle. Behind medial malleolus: tibialis posterior, flexor digitorum longus, tibial vessels/nerve, flexor hallucis longus. Sole has four layers.",
+     "clinical": "Tibial nerve compression causes sole pain and burning."
+    }
+   }
+  },
+  {
+   "id": "arteries",
+   "titleAr": "شرايين الطرف السفلي",
+   "titleEn": "Lower-limb arteries",
+   "pages": "76-87",
+   "system": "cardiovascular",
+   "pack": "vessels",
+   "keywords": [
+    "femoral artery",
+    "popliteal artery",
+    "anterior tibial artery",
+    "posterior tibial artery",
+    "dorsalis pedis",
+    "plantar"
+   ],
+   "explainAr": "الشريان الفخذي يكمل الحرقفي الخارجي، والعميق يغذي الفخذ، ثم المأبضي ينقسم لظنبوبي أمامي وخلفي. الأمامي يصبح شريان ظهر القدم، والخلفي يكوّن قوس باطن القدم.",
+   "explainEn": "Femoral continues external iliac, profunda supplies thigh, popliteal divides into anterior and posterior tibial. Anterior becomes dorsalis pedis; posterior forms plantar arch.",
+   "points": [
+    [
+     "العميق تروية الفخذ الحقيقية",
+     "Profunda is main thigh supply"
+    ],
+    [
+     "ظهر القدم بين باسطة الإبهام وباسطة الأصابع",
+     "Dorsalis pedis between EHL and EDL"
+    ],
+    [
+     "قوس أخمصي من الظنبوبي الخلفي",
+     "Plantar arch from posterior tibial"
+    ]
+   ],
+   "clinical": [
+    "غياب نبض ظهر القدم علامة مهمة في نقص التروية.",
+    "Absent dorsalis pedis pulse matters in ischemia."
+   ],
+   "questions": [
+    {
+     "q": "الشريان المغذي الرئيسي لعضلات الفخذ؟",
+     "options": [
+      "السدادي",
+      "الفخذي العميق",
+      "المأبضي",
+      "الظنبوبي الأمامي"
+     ],
+     "answer": 1,
+     "explain": "Profunda femoris.",
+     "i18n": {
+      "ar": {
+       "q": "الشريان المغذي الرئيسي لعضلات الفخذ؟",
+       "options": [
+        "السدادي",
+        "الفخذي العميق",
+        "المأبضي",
+        "الظنبوبي الأمامي"
+       ],
+       "explain": "Profunda femoris."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "استمرار الظنبوبي الأمامي؟",
+     "options": [
+      "الأخمصي الإنسي",
+      "ظهر القدم",
+      "الشظوي",
+      "الصافن"
+     ],
+     "answer": 1,
+     "explain": "Dorsalis pedis.",
+     "i18n": {
+      "ar": {
+       "q": "استمرار الظنبوبي الأمامي؟",
+       "options": [
+        "الأخمصي الإنسي",
+        "ظهر القدم",
+        "الشظوي",
+        "الصافن"
+       ],
+       "explain": "Dorsalis pedis."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "شرايين الطرف السفلي",
+     "explain": "الشريان الفخذي يكمل الحرقفي الخارجي، والعميق يغذي الفخذ، ثم المأبضي ينقسم لظنبوبي أمامي وخلفي. الأمامي يصبح شريان ظهر القدم، والخلفي يكوّن قوس باطن القدم.",
+     "clinical": "غياب نبض ظهر القدم علامة مهمة في نقص التروية."
+    },
+    "en": {
+     "title": "Lower-limb arteries",
+     "explain": "Femoral continues external iliac, profunda supplies thigh, popliteal divides into anterior and posterior tibial. Anterior becomes dorsalis pedis; posterior forms plantar arch.",
+     "clinical": "Absent dorsalis pedis pulse matters in ischemia."
+    }
+   }
+  },
+  {
+   "id": "veins-lymph",
+   "titleAr": "الأوردة واللمف",
+   "titleEn": "Veins & lymphatics",
+   "pages": "88-91",
+   "system": "cardiovascular",
+   "pack": "vessels",
+   "keywords": [
+    "great saphenous vein",
+    "small saphenous vein",
+    "femoral vein",
+    "popliteal vein"
+   ],
+   "explainAr": "الصافن الكبير إنسي الساق والفخذ ويصب في الفخذي، والصغير خلفي ويصب في المأبضي. الصمامات والعضلات والأوردة الثاقبة تعيد الدم ضد الجاذبية.",
+   "explainEn": "Great saphenous runs medially to femoral vein; small saphenous runs posteriorly to popliteal vein. Valves, muscle pump and perforators return blood against gravity.",
+   "points": [
+    [
+     "الكبير أمام الكعب الإنسي",
+     "Great saphenous anterior to medial malleolus"
+    ],
+    [
+     "الصغير خلف الكعب الوحشي",
+     "Small saphenous behind lateral malleolus"
+    ],
+    [
+     "عقد إربية سطحية تصرف الجلد",
+     "Superficial inguinal nodes drain skin"
+    ]
+   ],
+   "clinical": [
+    "قصور الصمامات والثاقبات يسبب الدوالي.",
+    "Valve/perforator incompetence causes varicose veins."
+   ],
+   "questions": [
+    {
+     "q": "أين يصب الصافن الكبير؟",
+     "options": [
+      "المأبضي",
+      "الفخذي",
+      "الحرقفي الداخلي",
+      "الظنبوبي"
+     ],
+     "answer": 1,
+     "explain": "عبر الفتحة الصافنة.",
+     "i18n": {
+      "ar": {
+       "q": "أين يصب الصافن الكبير؟",
+       "options": [
+        "المأبضي",
+        "الفخذي",
+        "الحرقفي الداخلي",
+        "الظنبوبي"
+       ],
+       "explain": "عبر الفتحة الصافنة."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "أين يصب الصافن الصغير؟",
+     "options": [
+      "الفخذي",
+      "المأبضي",
+      "السدادي",
+      "الكلوي"
+     ],
+     "answer": 1,
+     "explain": "خلف الركبة.",
+     "i18n": {
+      "ar": {
+       "q": "أين يصب الصافن الصغير؟",
+       "options": [
+        "الفخذي",
+        "المأبضي",
+        "السدادي",
+        "الكلوي"
+       ],
+       "explain": "خلف الركبة."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "الأوردة واللمف",
+     "explain": "الصافن الكبير إنسي الساق والفخذ ويصب في الفخذي، والصغير خلفي ويصب في المأبضي. الصمامات والعضلات والأوردة الثاقبة تعيد الدم ضد الجاذبية.",
+     "clinical": "قصور الصمامات والثاقبات يسبب الدوالي."
+    },
+    "en": {
+     "title": "Veins & lymphatics",
+     "explain": "Great saphenous runs medially to femoral vein; small saphenous runs posteriorly to popliteal vein. Valves, muscle pump and perforators return blood against gravity.",
+     "clinical": "Valve/perforator incompetence causes varicose veins."
+    }
+   }
+  },
+  {
+   "id": "lumbar-plexus",
+   "titleAr": "الضفيرة القطنية",
+   "titleEn": "Lumbar plexus",
+   "pages": "92-96",
+   "system": "muscles",
+   "pack": "leg",
+   "keywords": [
+    "iliacus",
+    "psoas",
+    "sartorius",
+    "rectus femoris",
+    "adductor"
+   ],
+   "explainAr": "الضفيرة القطنية L1-L4. الفخذي من القسم الظهري ويغذي الأمامي وبسط الركبة، والسدادي من البطني ويغذي المقربات. الصافن فرع حسي طويل للفخذي.",
+   "explainEn": "Lumbar plexus is L1-L4. Femoral is dorsal division to anterior thigh/knee extension; obturator is ventral division to adductors. Saphenous is a long sensory femoral branch.",
+   "points": [
+    [
+     "فخذي L2-L4 ظهري",
+     "Femoral L2-L4 dorsal"
+    ],
+    [
+     "سدادي L2-L4 بطني",
+     "Obturator L2-L4 ventral"
+    ],
+    [
+     "صافن حسي إنسي الساق",
+     "Saphenous sensory to medial leg"
+    ]
+   ],
+   "clinical": [
+    "إصابة الفخذي تضعف بسط الركبة ومنعكس الرضفة.",
+    "Femoral injury weakens knee extension and patellar reflex."
+   ],
+   "questions": [
+    {
+     "q": "جذور العصب الفخذي؟",
+     "options": [
+      "L1-L3",
+      "L2-L4",
+      "L4-S1",
+      "S1-S3"
+     ],
+     "answer": 1,
+     "explain": "من الضفيرة القطنية.",
+     "i18n": {
+      "ar": {
+       "q": "جذور العصب الفخذي؟",
+       "options": [
+        "L1-L3",
+        "L2-L4",
+        "L4-S1",
+        "S1-S3"
+       ],
+       "explain": "من الضفيرة القطنية."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "العصب الحسي إنسي الساق؟",
+     "options": [
+      "السدادي",
+      "الصافن",
+      "الربلي",
+      "الأخمصي"
+     ],
+     "answer": 1,
+     "explain": "فرع الفخذي.",
+     "i18n": {
+      "ar": {
+       "q": "العصب الحسي إنسي الساق؟",
+       "options": [
+        "السدادي",
+        "الصافن",
+        "الربلي",
+        "الأخمصي"
+       ],
+       "explain": "فرع الفخذي."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "الضفيرة القطنية",
+     "explain": "الضفيرة القطنية L1-L4. الفخذي من القسم الظهري ويغذي الأمامي وبسط الركبة، والسدادي من البطني ويغذي المقربات. الصافن فرع حسي طويل للفخذي.",
+     "clinical": "إصابة الفخذي تضعف بسط الركبة ومنعكس الرضفة."
+    },
+    "en": {
+     "title": "Lumbar plexus",
+     "explain": "Lumbar plexus is L1-L4. Femoral is dorsal division to anterior thigh/knee extension; obturator is ventral division to adductors. Saphenous is a long sensory femoral branch.",
+     "clinical": "Femoral injury weakens knee extension and patellar reflex."
+    }
+   }
+  },
+  {
+   "id": "sacral-sciatic",
+   "titleAr": "الضفيرة العجزية والوركي",
+   "titleEn": "Sacral plexus & sciatic nerve",
+   "pages": "97-109",
+   "system": "muscles",
+   "pack": "leg",
+   "keywords": [
+    "gluteus",
+    "biceps femoris",
+    "semitendinosus",
+    "gastrocnemius",
+    "soleus",
+    "tibialis anterior",
+    "fibularis"
+   ],
+   "explainAr": "الوركي أكبر عصب ويخرج أسفل الكمثرية ثم ينقسم لظنبوبي وشظوي مشترك. الظنبوبي للخلفية وباطن القدم، والشظوي للأمامية والوحشية ورفع القدم.",
+   "explainEn": "Sciatic is the largest nerve, exits below piriformis, then divides into tibial and common fibular. Tibial supplies posterior leg/sole; fibular supplies anterior/lateral leg and dorsiflexion.",
+   "points": [
+    [
+     "الوركي أسفل الكمثرية غالبًا",
+     "Sciatic usually below piriformis"
+    ],
+    [
+     "شظوي مشترك حول عنق الشظية",
+     "Common fibular winds around fibular neck"
+    ],
+    [
+     "ظنبوبي خلف الكعب الإنسي",
+     "Tibial behind medial malleolus"
+    ]
+   ],
+   "clinical": [
+    "خلع الورك الخلفي قد يصيب الوركي ويسبب سقوط القدم.",
+    "Posterior hip dislocation may injure sciatic nerve and cause foot drop."
+   ],
+   "questions": [
+    {
+     "q": "أي فرع مسؤول عن رفع القدم؟",
+     "options": [
+      "الظنبوبي",
+      "الشظوي العميق",
+      "السدادي",
+      "الألوي السفلي"
+     ],
+     "answer": 1,
+     "explain": "يغذي الباسطات.",
+     "i18n": {
+      "ar": {
+       "q": "أي فرع مسؤول عن رفع القدم؟",
+       "options": [
+        "الظنبوبي",
+        "الشظوي العميق",
+        "السدادي",
+        "الألوي السفلي"
+       ],
+       "explain": "يغذي الباسطات."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "الوركي يخرج غالبًا؟",
+     "options": [
+      "فوق الكمثرية",
+      "أسفل الكمثرية",
+      "عبر السدادية",
+      "أمام الحوض"
+     ],
+     "answer": 1,
+     "explain": "عبر الثقبة الوركية الكبيرة.",
+     "i18n": {
+      "ar": {
+       "q": "الوركي يخرج غالبًا؟",
+       "options": [
+        "فوق الكمثرية",
+        "أسفل الكمثرية",
+        "عبر السدادية",
+        "أمام الحوض"
+       ],
+       "explain": "عبر الثقبة الوركية الكبيرة."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "الضفيرة العجزية والوركي",
+     "explain": "الوركي أكبر عصب ويخرج أسفل الكمثرية ثم ينقسم لظنبوبي وشظوي مشترك. الظنبوبي للخلفية وباطن القدم، والشظوي للأمامية والوحشية ورفع القدم.",
+     "clinical": "خلع الورك الخلفي قد يصيب الوركي ويسبب سقوط القدم."
+    },
+    "en": {
+     "title": "Sacral plexus & sciatic nerve",
+     "explain": "Sciatic is the largest nerve, exits below piriformis, then divides into tibial and common fibular. Tibial supplies posterior leg/sole; fibular supplies anterior/lateral leg and dorsiflexion.",
+     "clinical": "Posterior hip dislocation may injure sciatic nerve and cause foot drop."
+    }
+   }
+  },
+  {
+   "id": "hip-knee-joints",
+   "titleAr": "مفصلا الورك والركبة",
+   "titleEn": "Hip & knee joints",
+   "pages": "109-121",
+   "system": "skeleton",
+   "pack": "lower",
+   "keywords": [
+    "femur",
+    "hip bone",
+    "patella",
+    "tibia"
+   ],
+   "explainAr": "الورك كروي عميق ثابت بالأربطة، والحرقفي الفخذي يمنع فرط البسط. الركبة رزية معدلة تثبتها الصليبيات والجانبيات والهلاليان، والمأبضية تفك قفلها.",
+   "explainEn": "Hip is a deep stable ball-and-socket; iliofemoral ligament prevents hyperextension. Knee is modified hinge stabilized by cruciates, collaterals and menisci; popliteus unlocks it.",
+   "points": [
+    [
+     "صليبي أمامي يمنع تقدم الظنبوب",
+     "ACL prevents anterior tibial translation"
+    ],
+    [
+     "هلالي إنسي أثبت وأكثر إصابة",
+     "Medial meniscus is less mobile and more injured"
+    ],
+    [
+     "مأبضية تفك قفل الركبة",
+     "Popliteus unlocks knee"
+    ]
+   ],
+   "clinical": [
+    "الثالوث التعيس: صليبي أمامي وجانبي إنسي وهلالي إنسي.",
+    "Unhappy triad: ACL, MCL and medial meniscus."
+   ],
+   "questions": [
+    {
+     "q": "رباط منع فرط بسط الورك؟",
+     "options": [
+      "العاني الفخذي",
+      "الحرقفي الفخذي",
+      "الإسكي الفخذي",
+      "المستدير"
+     ],
+     "answer": 1,
+     "explain": "أقوى أربطة الورك.",
+     "i18n": {
+      "ar": {
+       "q": "رباط منع فرط بسط الورك؟",
+       "options": [
+        "العاني الفخذي",
+        "الحرقفي الفخذي",
+        "الإسكي الفخذي",
+        "المستدير"
+       ],
+       "explain": "أقوى أربطة الورك."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "عضلة فك قفل الركبة؟",
+     "options": [
+      "النعلية",
+      "المأبضية",
+      "الساقية",
+      "الخياطية"
+     ],
+     "answer": 1,
+     "explain": "تدير الظنبوب إنسيًا.",
+     "i18n": {
+      "ar": {
+       "q": "عضلة فك قفل الركبة؟",
+       "options": [
+        "النعلية",
+        "المأبضية",
+        "الساقية",
+        "الخياطية"
+       ],
+       "explain": "تدير الظنبوب إنسيًا."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "مفصلا الورك والركبة",
+     "explain": "الورك كروي عميق ثابت بالأربطة، والحرقفي الفخذي يمنع فرط البسط. الركبة رزية معدلة تثبتها الصليبيات والجانبيات والهلاليان، والمأبضية تفك قفلها.",
+     "clinical": "الثالوث التعيس: صليبي أمامي وجانبي إنسي وهلالي إنسي."
+    },
+    "en": {
+     "title": "Hip & knee joints",
+     "explain": "Hip is a deep stable ball-and-socket; iliofemoral ligament prevents hyperextension. Knee is modified hinge stabilized by cruciates, collaterals and menisci; popliteus unlocks it.",
+     "clinical": "Unhappy triad: ACL, MCL and medial meniscus."
+    }
+   }
+  },
+  {
+   "id": "ankle-arch-gait",
+   "titleAr": "الكاحل والأقواس والمشي",
+   "titleEn": "Ankle, arches & gait",
+   "pages": "121-134",
+   "system": "skeleton",
+   "pack": "lower",
+   "keywords": [
+    "talus",
+    "calcaneus",
+    "cuboid",
+    "cuneiform",
+    "metatarsal",
+    "tibia",
+    "fibula"
+   ],
+   "explainAr": "الكاحل رزي للرفع والدفع، وتحت القعب للقلب للداخل والخارج. الرباط الدالي الإنسي قوي، والوحشي أضعف لذلك الالتواء الانقلابي أشيع. القوس الطولي الإنسي مرن ويدعمه الرباط النابضي.",
+   "explainEn": "Ankle is hinge for dorsiflexion/plantarflexion; subtalar permits inversion/eversion. Strong deltoid medially, weaker lateral ligaments make inversion sprain common. Medial longitudinal arch is elastic and spring-ligament supported.",
+   "points": [
+    [
+     "قلب للداخل تحت القعب",
+     "Inversion mainly subtalar"
+    ],
+    [
+     "دالي إنسي قوي",
+     "Deltoid ligament is strong"
+    ],
+    [
+     "قوس إنسي للدفع المرن",
+     "Medial arch for elastic propulsion"
+    ]
+   ],
+   "clinical": [
+    "الالتواء الانقلابي يمزق غالبًا الكاحلي الشظوي الأمامي.",
+    "Inversion sprain commonly tears anterior talofibular ligament."
+   ],
+   "questions": [
+    {
+     "q": "أول رباط يتمزق في الالتواء الانقلابي؟",
+     "options": [
+      "الدالي",
+      "الكاحلي الشظوي الأمامي",
+      "العقبي الشظوي",
+      "النابضي"
+     ],
+     "answer": 1,
+     "explain": "أضعف الأربطة الوحشية.",
+     "i18n": {
+      "ar": {
+       "q": "أول رباط يتمزق في الالتواء الانقلابي؟",
+       "options": [
+        "الدالي",
+        "الكاحلي الشظوي الأمامي",
+        "العقبي الشظوي",
+        "النابضي"
+       ],
+       "explain": "أضعف الأربطة الوحشية."
+      },
+      "en": null
+     }
+    },
+    {
+     "q": "مفصل القلب للداخل والخارج؟",
+     "options": [
+      "الكاحل",
+      "تحت القعب",
+      "الركبة",
+      "المشطي السلامي"
+     ],
+     "answer": 1,
+     "explain": "بين القعب والعقبي.",
+     "i18n": {
+      "ar": {
+       "q": "مفصل القلب للداخل والخارج؟",
+       "options": [
+        "الكاحل",
+        "تحت القعب",
+        "الركبة",
+        "المشطي السلامي"
+       ],
+       "explain": "بين القعب والعقبي."
+      },
+      "en": null
+     }
+    }
+   ],
+   "i18n": {
+    "ar": {
+     "title": "الكاحل والأقواس والمشي",
+     "explain": "الكاحل رزي للرفع والدفع، وتحت القعب للقلب للداخل والخارج. الرباط الدالي الإنسي قوي، والوحشي أضعف لذلك الالتواء الانقلابي أشيع. القوس الطولي الإنسي مرن ويدعمه الرباط النابضي.",
+     "clinical": "الالتواء الانقلابي يمزق غالبًا الكاحلي الشظوي الأمامي."
+    },
+    "en": {
+     "title": "Ankle, arches & gait",
+     "explain": "Ankle is hinge for dorsiflexion/plantarflexion; subtalar permits inversion/eversion. Strong deltoid medially, weaker lateral ligaments make inversion sprain common. Medial longitudinal arch is elastic and spring-ligament supported.",
+     "clinical": "Inversion sprain commonly tears anterior talofibular ligament."
+    }
+   }
+  }
+ ],
+ "i18n": {
+  "schemaVersion": 1,
+  "locales": [
+   "ar",
+   "en"
+  ],
+  "fallback": "ar",
+  "note": "Add a locale by adding i18n.<locale> objects; legacy *Ar/*En fields remain for compatibility. Missing strings fall back without breaking content."
+ }
+}
