@@ -167,10 +167,10 @@ test('wb searchAnatomyConcepts: broken-plural query finds singular part', () => 
 });
 
 test('version/cache 5.177 everywhere, modified modules cache-busted', () => {
-  assert.equal(D.VERSION, '5.199');
-  assert.equal(T.version, '5.199');
-  assert.match(sw, /const CACHE = 'apex-27-v5\.199'/);
-  assert.ok(idx.includes("const APP_VERSION = '5.199'"));
+  assert.equal(D.VERSION, '5.200');
+  assert.equal(T.version, '5.200');
+  assert.match(sw, /const CACHE = 'apex-27-v5\.200'/);
+  assert.ok(idx.includes("const APP_VERSION = '5.200'"));
   for (const m of ['apex-quality', 'apex-studio', 'apex-decisive', 'apex-zolai-transport', 'apex-bridge', 'wb-anatomy'])
-    assert.ok(idx.includes(m + '.js?v=5.199'), m);
+    assert.ok(idx.includes(m + '.js?v=5.200'), m);
 });
