@@ -9,9 +9,9 @@ let n = 0;
 const ok = (c, m) => { assert(c, m); n++; };
 
 // Version / cache bump
-ok(index.includes("APP_VERSION = '5.216'"), 'app version 5.216');
-ok(index.includes('lower-limb.json?v=5.216'), 'lower data cache-busted');
-ok(sw.includes("apex-27-v5.216"), 'service worker cache 5.216');
+ok(index.includes("APP_VERSION = '5.217'"), 'app version 5.217');
+ok(index.includes('lower-limb.json?v=5.217'), 'lower data cache-busted');
+ok(sw.includes("apex-27-v5.217"), 'service worker cache 5.217');
 ok(!index.includes('?v=5.215'), 'no stale shell asset version');
 
 // Private import surface: choose from phone, validate, store device-only
@@ -29,7 +29,7 @@ ok(index.includes('لا يُرفع، لا يُنشر، لا يُرسل للذك�
 // blob collection (referenced *BlobId only) cannot include it.
 ok((index.match(/apex\.lower\.privateSheet\.v1/g) || []).length >= 4, 'private metadata excluded from backup paths');
 ok((index.match(/apex\.lower\.privateSheet\.highlights\.v1/g) || []).length >= 4, 'private highlights excluded from backup paths');
-const privateCode = index.slice(index.indexOf('v5.216 private verbatim sheet'), index.indexOf('const lessonById'));
+const privateCode = index.slice(index.indexOf('v5.217 private verbatim sheet'), index.indexOf('const lessonById'));
 ok(!/fetch\(|XMLHttpRequest|sendBeacon|api\.github|generativelanguage/.test(privateCode), 'private sheet code has no upload/network path');
 ok(!privateCode.includes('addDocumentFromFile'), 'private sheet is not added as a library document');
 
@@ -42,7 +42,7 @@ ok(index.includes('disposePrivateViewer()'), 'viewer disposed on leave');
 
 // Page <-> lesson <-> anatomy linking
 ok(data.coverageRegister.length === 132 && data.coverageRegister[0].page === 3 && data.coverageRegister.at(-1).page === 134, 'coverage pages 3-134');
-ok(index.includes('coverageRegister?.find((r) => r.page === page)'), 'current sheet page mapped to lessons');
+ok(index.includes('coverageRegister?.find((r) => r.page === refPage)'), 'current sheet page mapped to lessons');
 ok(index.includes('onclick: () => drawLesson(l)'), 'page opens linked lesson');
 ok(index.includes('onclick: () => jumpLower3d(l)'), 'page highlights linked BodyParts3D');
 ok(index.includes('privateSheetCard(lesson)'), 'lesson opens sheet at its page');
@@ -62,4 +62,16 @@ ok(/غائب absent|absent/.test(index), 'absent declared');
 ok(/بديل أقرب محمّل، ليس البنية نفسها/.test(index), 'proxy honesty');
 ok(/wrap\.append\(h\('div', \{ class: 'an-bar' \}, search, lowerBtn/.test(index), 'toolbar assembly restored');
 ok(/افتح الشيت عند صفحة/.test(index), 'reverse sync part->sheet page');
-console.log(`private-sheet-v5216 ${n}/${n}`);
+ok(index.includes('extractSheetTitles'), 'on-device verbatim titles extraction');
+ok(index.includes('apex.lower.privateSheet.titles.v1'), 'titles private key');
+ok((index.match(/privateSheet\.titles\.v1/g)||[]).length>=4, 'titles excluded from backup paths');
+ok(index.includes('data-sheet-title'), 'titles jump to page');
+ok(index.includes('عناوين الكتاب كما هي'), 'book titles verbatim UI');
+ok(index.includes('pageOffset'), 'page calibration offset');
+ok(index.includes('pageCount !== 139'), 'page identity warning');
+ok(index.includes('storage?.estimate'), 'storage quota check');
+ok(index.includes('stillThere'), 'delete verified');
+ok(index.includes('أُبرز '), 'partial highlight announced n/m');
+ok(index.includes('120000'), 'pending structure expiry');
+ok(index.includes('min-height:44px'), 'touch targets 44px');
+console.log(`private-sheet-v5217 ${n}/${n}`);

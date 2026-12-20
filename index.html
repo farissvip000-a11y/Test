@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.216">
+<link rel="stylesheet" href="apex-design.css?v=5.217">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -4959,7 +4959,7 @@ async function sideAll(def, store) { const d = await sideOpen(def); try { if (!d
 const LS_KEEP_RE = /^(apex|al_|fu\.|decisive-|pomo-state)/;
 const LS_SECRET_RE = /(key|token|secret|verifier|session|password)/i;
 function collectLocalStorage() { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
-  if (!k || k === 'apex.lower.privateSheet.v1' || k === 'apex.lower.privateSheet.highlights.v1' || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.216 private sheet metadata never enters backups
+  if (!k || k === 'apex.lower.privateSheet.v1' || k === 'apex.lower.privateSheet.highlights.v1' || k === 'apex.lower.privateSheet.titles.v1' || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.217 private sheet metadata never enters backups
   const v = localStorage.getItem(k);
   if (v != null && v.length <= 2 * 1024 * 1024) out[k] = v; } } catch (e) { /* storage unavailable */ } return out; }
 async function collectExtras() {
@@ -4993,8 +4993,8 @@ async function applyExtras(p, mode) {
       tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('audio restore aborted')); });
   } finally { d.close(); } }
   if (ex.localstorage && typeof ex.localstorage === 'object') { try {
-    if (mode === 'replace') { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k !== 'apex.lower.privateSheet.v1' && k !== 'apex.lower.privateSheet.highlights.v1' && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k)) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); }
-    for (const [k, v] of Object.entries(ex.localstorage)) if (k !== 'apex.lower.privateSheet.v1' && k !== 'apex.lower.privateSheet.highlights.v1' && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && typeof v === 'string' && v.length <= 2 * 1024 * 1024) localStorage.setItem(k, v);
+    if (mode === 'replace') { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k !== 'apex.lower.privateSheet.v1' && k !== 'apex.lower.privateSheet.highlights.v1' && k !== 'apex.lower.privateSheet.titles.v1' && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k)) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); }
+    for (const [k, v] of Object.entries(ex.localstorage)) if (k !== 'apex.lower.privateSheet.v1' && k !== 'apex.lower.privateSheet.highlights.v1' && k !== 'apex.lower.privateSheet.titles.v1' && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && typeof v === 'string' && v.length <= 2 * 1024 * 1024) localStorage.setItem(k, v);
   } catch (e) { /* storage full/unavailable: main restore already applied */ } }
 }
 
@@ -12326,7 +12326,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.216)' : 'Check for update now (v5.216)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.217)' : 'Check for update now (v5.217)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -14419,7 +14419,7 @@ let _wbaLoad = null;
 function loadAnatomyWb() {
   if (_wbaLoad) return _wbaLoad;
   if (window.ApexAnatomy) return (_wbaLoad = Promise.resolve());
-  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.216'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
+  _wbaLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'wb-anatomy.js?v=5.217'; s.onload = () => res(); s.onerror = () => { _wbaLoad = null; rej(new Error('wb-anatomy.js failed to load')); }; document.head.appendChild(s); });
   return _wbaLoad;
 }
 let _wbLoad = null;
@@ -14433,7 +14433,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.216'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.217'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 const ROUTES = {
@@ -16278,7 +16278,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.216';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.217';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -18811,7 +18811,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-card{position:absolute;inset-inline:8px;bottom:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);display:grid;gap:6px;z-index:2}
 .an-card b{font-size:1.05rem}.an-card .en{direction:ltr;text-align:start;opacity:.8;font-size:.85rem}.an-act{display:flex;gap:6px;flex-wrap:wrap}.an-act button{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}.an-act button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-list{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(330px,86%);background:var(--surface);border-inline-start:1px solid var(--border);overflow:auto;z-index:3}
-.an-lower{width:100%;inset-inline:0;z-index:4}.an-lower-head{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);padding:6px 0;z-index:1}.an-lesson{max-width:860px;margin:auto}.an-lesson h3{margin:8px 0 2px}.an-lesson h4{margin:16px 0 4px}.an-lesson p{line-height:1.9;margin:4px 0}.an-lesson table{width:100%;border-collapse:collapse;font-size:.85rem}.an-lesson td,.an-lesson th{border:1px solid var(--border);padding:6px;text-align:start;vertical-align:top}.an-continue{width:100%;padding:14px;font-size:1rem}.an-lower-search{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px;margin:10px 0}.an-unit{border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:8px}.an-unit summary{cursor:pointer;font-weight:700;padding:6px}.an-lesson-row{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);text-align:start;min-height:48px}.an-flash{padding:16px;cursor:pointer;min-height:96px}.an-page-grid{display:flex;flex-wrap:wrap;gap:6px}.an-private{border:2px solid var(--accent);border-radius:14px;padding:12px;display:grid;gap:8px;background:var(--accent-soft)}.an-private h4{margin:0}.an-private .pdf-viewer{height:calc(100dvh - 285px);min-height:360px}.an-private-map{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.an-sync{flex-basis:100%;display:grid;gap:6px;border-top:1px solid var(--border);padding-top:8px}.an-sync .an-sync-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.an-sync button[disabled]{opacity:.55;cursor:not-allowed}.an-private-map .an-chip{padding:6px 10px}.an-lower button:focus-visible,.an-lower summary:focus-visible,.an-flash:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.an-lower{position:fixed;inset:0;width:100%;height:100dvh;z-index:60;background:var(--surface);overflow-x:hidden}.an-lower .an-lesson{max-width:100%;box-sizing:border-box}.an-sync,.an-private-map{min-width:0;overflow-wrap:anywhere}.an-sync>*{min-width:0}.an-lower-head{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);padding:6px 0;z-index:7}.an-lower-head .an-chip{white-space:nowrap;flex:none}.an-lesson{max-width:860px;margin:auto}.an-lesson h3{margin:8px 0 2px}.an-lesson h4{margin:16px 0 4px}.an-lesson p{line-height:1.9;margin:4px 0}.an-lesson table{width:100%;border-collapse:collapse;font-size:.85rem}.an-lesson td,.an-lesson th{border:1px solid var(--border);padding:6px;text-align:start;vertical-align:top}.an-continue{width:100%;padding:14px;font-size:1rem}.an-lower-search{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px;margin:10px 0}.an-unit{border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:8px}.an-unit summary{cursor:pointer;font-weight:700;padding:6px}.an-lesson-row{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);text-align:start;min-height:48px}.an-flash{padding:16px;cursor:pointer;min-height:96px}.an-page-grid{display:flex;flex-wrap:wrap;gap:6px}.an-private{border:2px solid var(--accent);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--accent-soft)}.an-private h4{margin:0}.an-private .pdf-viewer{height:calc(100dvh - 285px);min-height:360px}.an-private .pdf-viewer.rd-full{position:relative!important;inset:auto;z-index:auto;height:calc(100dvh - 285px)!important}.an-private .rd-float{display:none!important}.an-private-map{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:6;background:var(--surface);padding:8px 0;max-height:46dvh;overflow:auto;border-bottom:1px solid var(--border)}.an-sync{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid var(--border);padding-top:8px}.an-sync .an-sync-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.an-sync button[disabled]{opacity:.55;cursor:not-allowed}.an-sync .an-chip,.an-private-map .an-chip{min-height:44px}.an-private-map .an-chip{padding:6px 10px}.an-lower button:focus-visible,.an-lower summary:focus-visible,.an-flash:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .an-row{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer}.an-row[aria-selected=true]{background:var(--accent-soft)}.an-row span.grow{flex:1}.an-row .en{display:block;direction:ltr;text-align:start;font-size:.72rem;opacity:.7}.an-row button{border:0;background:none;color:var(--text);font-size:1.1rem}
 .an-opts{display:grid;gap:6px}.an-opts button{padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);text-align:start}.an-opts button.ok{background:#1a7f4b;color:#fff}.an-opts button.bad{background:#b3261e;color:#fff}
 .an-crumb{border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 2px;font-size:.85rem;text-decoration:underline}
@@ -18978,7 +18978,7 @@ async function render(root) {
     const loadLower = async () => {
       if (LOWER) return LOWER; if (lowerPromise) return lowerPromise;
       lowerPromise = (async () => {
-        try { const r = await fetch('./anatomy/lower-limb.json?v=5.216'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
+        try { const r = await fetch('./anatomy/lower-limb.json?v=5.217'); if (r.ok) { const t = await r.text(); LOWER = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('lower-limb.json', new Response(t)); } catch (e) {} return LOWER; } } catch (e) {}
         try { const c = await caches.open(CACHE); const hit = await c.match('lower-limb.json'); if (hit) { LOWER = await hit.json(); return LOWER; } } catch (e) {}
         LOWER = { lessons: [], units: [], chapters: [], tables: [] }; return LOWER;
       })();
@@ -18988,18 +18988,62 @@ async function render(root) {
     const lt = (ar, en) => lowerLang() === 'ar' ? ar : en;
     const lowerProgress = () => { try { return JSON.parse(localStorage.getItem('apex.lower.progress.v2') || '{"lessons":{},"last":null}'); } catch (e) { return { lessons: {}, last: null }; } };
     const saveLowerProgress = (v) => { try { localStorage.setItem('apex.lower.progress.v2', JSON.stringify(v)); } catch (e) {} };
-    // v5.216 private verbatim sheet: the student's own PDF is chosen on this
+    // v5.217 private verbatim sheet: the student's own PDF is chosen on this
     // device, stored only in this browser's IndexedDB, never uploaded,
     // published, sent to AI, or included in backups. The published lessons
     // remain original rephrasing; this viewer shows the student's file as-is,
     // in original page order, linked page <-> lesson <-> BodyParts3D.
     const PRIVATE_SHEET_KEY = 'apex.lower.privateSheet.v1';
     const PRIVATE_SHEET_HL_KEY = 'apex.lower.privateSheet.highlights.v1';
+    const PRIVATE_SHEET_TITLES_KEY = 'apex.lower.privateSheet.titles.v1';
     let privateViewer = null;
     const disposePrivateViewer = () => { try { privateViewer?.destroy?.(); } catch (e) {} privateViewer = null; };
     const privateSheetMeta = () => { try { const m = JSON.parse(localStorage.getItem(PRIVATE_SHEET_KEY) || 'null'); return m && m.blobId ? m : null; } catch (e) { return null; } };
     const savePrivateSheetMeta = (m) => { try { if (m) localStorage.setItem(PRIVATE_SHEET_KEY, JSON.stringify(m)); else localStorage.removeItem(PRIVATE_SHEET_KEY); } catch (e) {} };
     const privateSheetHighlights = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_HL_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    const privateSheetTitles = () => { try { const a = JSON.parse(localStorage.getItem(PRIVATE_SHEET_TITLES_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+    // v5.217 book titles verbatim from the student's own file, extracted
+    // ON-DEVICE from its text layer (large-font lines), stored privately,
+    // never published or backed up. The book has no embedded outline, so
+    // headings are detected by font size; the page itself stays verbatim.
+    const extractSheetTitles = async (pdf, say) => {
+      const titles = [];
+      for (let p = 1; p <= pdf.numPages && titles.length < 800; p++) {
+        if (say && p % 20 === 0) say(lt('استخراج عناوين الكتاب على جهازك… ', 'Extracting book titles on your device… ') + p + '/' + pdf.numPages);
+        try {
+          const page = await pdf.getPage(p); const tc = await page.getTextContent();
+          const lines = new Map();
+          for (const it of tc.items) {
+            const size = Math.abs(it.transform?.[3] || it.height || 0);
+            const y = Math.round(it.transform?.[5] || 0);
+            const key = y + ':' + Math.round(size);
+            if (!lines.has(key)) lines.set(key, { y, size, text: '' });
+            lines.get(key).text += (lines.get(key).text && !lines.get(key).text.endsWith(' ') ? ' ' : '') + it.str;
+          }
+          const sorted = [...lines.values()].sort((a, b) => b.y - a.y);
+          for (const ln of sorted) {
+            const text = ln.text.replace(/\s+/g, ' ').trim();
+            if (ln.size < 13.5 || text.length < 3 || text.length > 90) continue;
+            if ((text.match(/[A-Za-z\u0600-\u06FF]/g) || []).length < 3) continue;
+            if (titles.length && titles[titles.length - 1].title === text) continue;
+            titles.push({ page: p, title: text, size: Math.round(ln.size * 10) / 10 });
+            if (titles.length >= 800) break;
+          }
+        } catch (e) { /* page without text layer: skip, page still verbatim */ }
+      }
+      try { localStorage.setItem(PRIVATE_SHEET_TITLES_KEY, JSON.stringify(titles)); } catch (e) {}
+      return titles;
+    };
+    const ensureSheetTitles = async (say) => {
+      const have = privateSheetTitles(); if (have.length) return have;
+      const meta = privateSheetMeta(); if (!meta) return [];
+      try {
+        const blob = await __r('js/services/repo.js').getBlob(meta.blobId); if (!blob) return [];
+        const { loadPdfjs } = __r('js/services/pdfjs-loader.js'); const pdfjs = await loadPdfjs();
+        const task = pdfjs.getDocument({ data: new Uint8Array(await blob.arrayBuffer()), isEvalSupported: false });
+        const pdf = await task.promise; const titles = await extractSheetTitles(pdf, say); await task.destroy(); return titles;
+      } catch (e) { return []; }
+    };
     const fmtSheetBytes = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
     const importPrivateSheet = async (file, statusEl) => {
       if (!file) return false;
@@ -19013,17 +19057,21 @@ async function render(root) {
         const { loadPdfjs } = __r('js/services/pdfjs-loader.js'); const pdfjs = await loadPdfjs();
         const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
         task.onPassword = () => task.destroy();
-        const pdf = await task.promise; pageCount = pdf.numPages; await task.destroy();
+        const pdf = await task.promise; pageCount = pdf.numPages; await extractSheetTitles(pdf, say); await task.destroy();
       } catch (e) { toast(lt('تعذّر فتح PDF (قد يكون محميًا بكلمة سر): ', 'Could not open PDF (it may be password-protected): ') + e.message, 'err'); say(''); return false; }
       if (!pageCount) { toast(lt('PDF بلا صفحات', 'PDF has no pages'), 'err'); say(''); return false; }
+      if (pageCount !== 139) toast(lt('تنبيه معايرة: ملفك ', 'Calibration warning: your file has ') + pageCount + lt(' صفحة، والمرجع المعروف 139؛ إن انزاحت الصفحات اضبط «إزاحة الصفحات» داخل الشيت.', ' pages; the known reference has 139. If pages are shifted, adjust page offset inside the sheet.'), 'err');
+      try { const est = await navigator.storage?.estimate?.();
+        if (est && est.quota && est.quota - (est.usage || 0) < file.size * 1.2) { toast(lt('مساحة التخزين على الجهاز لا تكفي للنسخة الخاصة؛ حرّر مساحة ثم أعد المحاولة', 'Not enough device storage for the private copy; free space and retry'), 'err'); say(''); return false; } } catch (e) {}
       say(lt('جارٍ الحفظ الخاص على هذا الجهاز فقط…', 'Saving privately on this device only…'));
       const repo = __r('js/services/repo.js'); const db = __r('js/database/db.js');
       const old = privateSheetMeta(); let blobId = null;
       try {
         blobId = await repo.saveBlob(file);
-        try { await navigator.storage?.persist?.(); } catch (e) {}
-        savePrivateSheetMeta({ blobId, name: file.name, size: file.size, pageCount, lastPage: 1, importedAt: Date.now(), private: true, source: 'device-only' });
-        if (old?.blobId && old.blobId !== blobId) await db.remove('blobs', old.blobId).catch(() => {});
+        let persisted = false; try { persisted = !!(await navigator.storage?.persist?.()); } catch (e) {}
+        savePrivateSheetMeta({ blobId, name: file.name, size: file.size, pageCount, lastPage: 1, pageOffset: old?.pageCount === pageCount ? (old.pageOffset || 0) : 0, persisted, importedAt: Date.now(), private: true, source: 'device-only' });
+        if (old?.blobId && old.blobId !== blobId) { await db.remove('blobs', old.blobId).catch(() => {});
+          try { localStorage.removeItem(PRIVATE_SHEET_HL_KEY); } catch (e) {} } // highlights belong to the old file identity
       } catch (e) {
         if (blobId) await db.remove('blobs', blobId).catch(() => {});
         toast(lt('تعذّر الحفظ على الجهاز (مساحة التخزين؟): ', 'Could not save on device (storage space?): ') + e.message, 'err'); say(''); return false;
@@ -19036,8 +19084,10 @@ async function render(root) {
       if (!window.confirm(lt('حذف نسخة الشيت الخاصة من هذا الجهاز؟ ملفك الأصلي خارج APEX لن يتأثر.', 'Delete the private sheet copy from this device? Your original file outside APEX is unaffected.'))) return;
       disposePrivateViewer();
       try { await __r('js/database/db.js').remove('blobs', meta.blobId); } catch (e) {}
+      const stillThere = await __r('js/services/repo.js').getBlob(meta.blobId).catch(() => null);
+      if (stillThere) { toast(lt('تعذّر حذف النسخة الخاصة فعليًا من الجهاز؛ أعد المحاولة', 'Private copy could not actually be deleted from device; retry'), 'err'); return; }
       savePrivateSheetMeta(null);
-      try { localStorage.removeItem(PRIVATE_SHEET_HL_KEY); } catch (e) {}
+      try { localStorage.removeItem(PRIVATE_SHEET_HL_KEY); localStorage.removeItem(PRIVATE_SHEET_TITLES_KEY); } catch (e) {}
       toast(lt('حُذفت النسخة الخاصة من الجهاز', 'Private copy deleted from device'), 'ok'); drawLower();
     };
     const privateSheetCard = (lesson = null) => {
@@ -19047,9 +19097,9 @@ async function render(root) {
       const card = h('section', { class: 'an-private', 'aria-label': lt('الشيت الخاص الحرفي', 'Private verbatim sheet') },
         h('h4', null, lt('📄 شيت سامح دوز — نسختك الخاصة الحرفية', '📄 Sameh Doss sheet — your private verbatim copy')),
         h('p', { class: 'small' }, lt('اختر ملف PDF من هاتفك مرة واحدة. يبقى على هذا الجهاز فقط داخل APEX: لا يُرفع، لا يُنشر، لا يُرسل للذكاء، ولا يدخل النسخ الاحتياطي. يُعرض كما هو بنفس ترتيب الصفحات بدون اختصار، وكل صفحة مربوطة بدروسها والتشريح.', 'Choose the PDF from your phone once. It stays on this device only inside APEX: never uploaded, published, sent to AI, or included in backups. It is shown as-is in original page order without abridgement, each page linked to its lessons and anatomy.')));
-      if (meta) card.append(h('p', { class: 'small muted', dir: 'auto' }, meta.name + ' · ' + meta.pageCount + lt(' صفحة', ' pages') + ' · ' + fmtSheetBytes(meta.size) + ' · ' + lt('آخر صفحة ', 'last page ') + (meta.lastPage || 1)));
+      if (meta) card.append(h('p', { class: 'small muted', dir: 'auto' }, meta.name + ' · ' + meta.pageCount + lt(' صفحة', ' pages') + ' · ' + fmtSheetBytes(meta.size) + ' · ' + lt('آخر صفحة ', 'last page ') + (meta.lastPage || 1) + (meta.persisted ? lt(' · تخزين محمي ✓', ' · persistent storage ✓') : lt(' · التخزين غير محمي من الإخلاء', ' · storage not eviction-protected'))));
       const actions = h('div', { class: 'an-act' });
-      if (meta) actions.append(h('button', { type: 'button', class: 'pri', onclick: () => openPrivateSheet(lesson?.pageList?.[0] || meta.lastPage || 1, lesson) },
+      if (meta) actions.append(h('button', { type: 'button', class: 'pri', onclick: () => openPrivateSheet(lesson ? lesson.pageList[0] - (meta.pageOffset || 0) : meta.lastPage || 1, lesson) },
         lesson ? lt('افتح الشيت عند صفحة الدرس ', 'Open sheet at lesson page ') + lesson.pageList[0] : lt('افتح الشيت الخاص', 'Open private sheet')));
       actions.append(h('button', { type: 'button', onclick: () => input.click() }, meta ? lt('استبدال الملف من الهاتف', 'Replace file from phone') : lt('اختيار PDF من الهاتف', 'Choose PDF from phone')));
       if (meta) actions.append(h('button', { type: 'button', onclick: deletePrivateSheet }, lt('حذف النسخة الخاصة', 'Delete private copy')));
@@ -19062,10 +19112,41 @@ async function render(root) {
       const box = h('div', { class: 'an-cov an-lesson an-private' });
       const map = h('div', { class: 'an-private-map', role: 'status' });
       const host = h('div');
+      const titlesBox = h('div', { class: 'an-sync' });
+      const drawTitles = async () => {
+        titlesBox.textContent = '';
+        const status = h('span', { class: 'small muted', role: 'status' }, lt('جارٍ تجهيز عناوين الكتاب من ملفك…', 'Preparing book titles from your file…'));
+        titlesBox.append(status);
+        const titles = await ensureSheetTitles((m) => { status.textContent = m; });
+        titlesBox.textContent = '';
+        if (!titles.length) { titlesBox.append(h('span', { class: 'small muted' }, lt('لا عناوين قابلة للاستخراج من طبقة النص؛ الصفحات نفسها حرفية كما هي.', 'No extractable titles in the text layer; pages themselves remain verbatim.'))); return; }
+        const list = h('div', { hidden: true, style: { display: 'grid', gap: '4px', maxHeight: '45dvh', overflow: 'auto' } });
+        const searchIn = h('input', { type: 'search', class: 'an-lower-search', placeholder: lt('ابحث في عناوين الكتاب…', 'Search book titles…'), 'aria-label': lt('بحث في عناوين الكتاب', 'Search book titles') });
+        const paint = () => { const q = searchIn.value.trim().toLowerCase(); list.textContent = '';
+          titles.filter((t) => !q || t.title.toLowerCase().includes(q)).slice(0, 400).forEach((t) =>
+            list.append(h('button', { type: 'button', class: 'an-lesson-row', 'data-sheet-title': t.page, onclick: () => { privateViewer?.goTo?.(t.page); list.hidden = true; } },
+              h('span', { class: 'small muted' }, 'p.' + t.page + ' · '), h('span', { dir: 'auto' }, t.title)))); };
+        searchIn.addEventListener('input', paint); paint();
+        titlesBox.append(h('div', { class: 'an-sync-row' },
+          h('button', { type: 'button', class: 'an-chip', 'aria-expanded': 'false', onclick: (e) => { list.hidden = !list.hidden; searchIn.hidden = list.hidden; e.currentTarget.setAttribute('aria-expanded', String(!list.hidden)); } },
+            lt('📑 عناوين الكتاب كما هي (', '📑 Book titles verbatim (') + titles.length + ')'),
+          h('span', { class: 'small muted' }, lt('مستخرجة من ملفك على جهازك؛ اضغط عنوانًا للقفز لصفحته', 'extracted from your file on-device; tap a title to jump to its page'))),
+          searchIn, list);
+        searchIn.hidden = true;
+      };
+      let curSheetPage = startPage;
       const drawMap = (page, total) => {
+        curSheetPage = page;
         map.textContent = '';
-        const reg = LOWER?.coverageRegister?.find((r) => r.page === page);
-        map.append(h('b', null, lt('صفحة الشيت ', 'Sheet page ') + page + '/' + total));
+        const m0 = privateSheetMeta(); const offset = m0?.pageOffset || 0;
+        const refPage = page + offset;
+        const reg = LOWER?.coverageRegister?.find((r) => r.page === refPage);
+        map.append(h('b', null, lt('صفحة الشيت ', 'Sheet page ') + page + '/' + total + (offset ? lt(' = مرجعية ', ' = reference ') + refPage : '')));
+        const setOffset = (d) => { const m = privateSheetMeta(); if (!m) return; m.pageOffset = (m.pageOffset || 0) + d; savePrivateSheetMeta(m); drawMap(curSheetPage, total); };
+        map.append(h('span', { class: 'small muted' }, lt('إزاحة الصفحات:', 'Page offset:')),
+          h('button', { type: 'button', class: 'an-chip', 'aria-label': lt('إنقاص الإزاحة', 'Decrease offset'), onclick: () => setOffset(-1) }, '−'),
+          h('b', null, String(offset)),
+          h('button', { type: 'button', class: 'an-chip', 'aria-label': lt('زيادة الإزاحة', 'Increase offset'), onclick: () => setOffset(1) }, '+'));
         if (!reg) { map.append(h('span', { class: 'small muted' }, lt('غلاف/فهرس/ملحق خارج دروس 3–134', 'Cover/index/appendix outside lessons 3-134'))); return; }
         const pageLessons = reg.lessonIds.map(lessonById).filter(Boolean);
         for (const l of pageLessons) {
@@ -19078,8 +19159,8 @@ async function render(root) {
           h('button', { type: 'button', onclick: () => drawLower() }, lt('← فهرس الطرف السفلي', '← Lower Limb index')),
           fromLesson ? h('button', { type: 'button', onclick: () => drawLesson(fromLesson) }, lt('رجوع للدرس ', 'Back to lesson ') + fromLesson.id) : null),
         h('p', { class: 'small muted', dir: 'auto' }, meta.name + ' · ' + lt('خاص على هذا الجهاز فقط، بترتيب الصفحات الأصلي وبدون اختصار', 'private on this device only, original page order, unabridged')),
-        map, host);
-      lowerPanel.append(box); lowerPanel.scrollTop = 0;
+        map, titlesBox, host);
+      lowerPanel.append(box); lowerPanel.scrollTop = 0; drawTitles();
       try {
         const blob = await __r('js/services/repo.js').getBlob(meta.blobId);
         if (!blob) { savePrivateSheetMeta(null); host.append(h('p', null, lt('النسخة الخاصة غير موجودة على الجهاز؛ اختر الملف من جديد.', 'Private copy missing on device; choose the file again.')), privateSheetCard(fromLesson)); return; }
@@ -19091,6 +19172,7 @@ async function render(root) {
           onHighlights: (arr) => { try { localStorage.setItem(PRIVATE_SHEET_HL_KEY, JSON.stringify(arr || [])); } catch (e) {} },
           onPage: (page, total) => { const m = privateSheetMeta(); if (m) { m.lastPage = page; m.pageCount = total; savePrivateSheetMeta(m); } drawMap(page, total); }
         });
+        host.querySelector('.pdf-viewer')?.classList.remove('tools-hidden', 'rd-full'); // sync map/titles must stay reachable; no auto-fullscreen in private sheet
       } catch (e) { host.append(h('p', null, lt('تعذّر عرض الشيت الخاص: ', 'Could not display private sheet: ') + e.message)); }
     };
     const lessonById = (id) => LOWER && LOWER.lessons.find((x) => x.id === id);
@@ -19115,7 +19197,7 @@ async function render(root) {
       toast(lt('أُبرزت بنى الدرس (' + lesson.modelStatus + ')؛ اضغط أي بنية ليظهر اسمها', 'Lesson structures highlighted (' + lesson.modelStatus + '); tap a structure to reveal its name'), 'ok');
       return true;
     };
-    // v5.216 term-level sync: page <-> lesson <-> term <-> BodyParts3D part,
+    // v5.217 term-level sync: page <-> lesson <-> term <-> BodyParts3D part,
     // matched by exact element id only. status is declared honestly:
     // actual = the structure itself; proxy = nearest loaded stand-in, NOT
     // the exact structure; absent = no model exists, text only.
@@ -19131,16 +19213,16 @@ async function render(root) {
       const rad = Math.max(0.05, Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2);
       goto({ yaw: camera?.yaw || 0, pitch: 0.12, dist: Math.max(0.5, rad * 3.4), t: c });
       lowerPanel.hidden = true; syncLowerBtn(); dirty = true;
-      toast(doneMsg, 'ok'); return true;
+      toast(doneMsg + lt(' — أُبرز ', ' — highlighted ') + hits.length + '/' + ids.size, 'ok'); return true;
     };
     const jumpStructure3d = async (st, lesson) => {
       const target = PACK_TARGET[st.pack];
       if (target && (target[0] !== curSys || target[1] !== lastPk[curSys])) {
-        try { localStorage.setItem('apex.lower.open3dStruct', JSON.stringify({ lessonId: lesson.id, elementId: st.elementId })); } catch (e) {}
+        try { localStorage.setItem('apex.lower.open3dStruct', JSON.stringify({ lessonId: lesson.id, elementId: st.elementId, ts: Date.now() })); } catch (e) {}
         await open(target[0], target[1]); return;
       }
       highlightIds3d(new Set(st.allElementIds), lesson.camera,
-        lt('أُبرز: ', 'Highlighted: ') + lt(st.ar, st.en) + ' · ' + st.elementId + ' (' + st.status + ')' +
+        lt('أُبرزت البنية ', 'Structure highlighted ') + st.elementId + ' (' + st.status + ')' +
         (st.status === 'proxy' ? lt(' — بديل أقرب محمّل، ليس البنية نفسها', ' — nearest loaded stand-in, not the structure itself') : lt('؛ اضغطه ليظهر اسمه', '; tap it to reveal its name')));
     };
     const syncSection = (lessons, title) => {
@@ -19150,9 +19232,10 @@ async function render(root) {
       wrapS.append(h('b', { class: 'small' }, title),
         h('span', { class: 'small muted' }, lt('فعلي ', 'actual ') + counts.actual + ' · ' + lt('بديل ', 'proxy ') + counts.proxy + ' · ' + lt('غائب ', 'absent ') + counts.absent +
           lt(' — المطابقة بهوية العنصر الدقيقة elementId، والاسم في 3D بعد اللمس فقط.', ' — matched by exact elementId; 3D name only after tap.')));
+      if (counts.proxy) wrapS.append(h('span', { class: 'small muted' }, lt('⚠ بديل proxy = أقرب بنية محمّلة، ليس البنية نفسها.', '⚠ proxy = nearest loaded structure, not the structure itself.')));
       for (const l of lessons) {
         const row = h('div', { class: 'an-sync-row' }, h('span', { class: 'small muted' }, l.id + ' · p.' + l.pages));
-        if (!l.structures3d.length) row.append(h('button', { type: 'button', class: 'an-chip', disabled: true, title: lt(l.modelNoteAr, l.modelNoteEn) },
+        if (!l.structures3d.length) row.append(h('button', { type: 'button', class: 'an-chip', 'aria-disabled': 'true', onclick: () => toast(lt(l.modelNoteAr, l.modelNoteEn), 'err') },
           lt(l.titleAr, l.titleEn) + ' — ', statusBadge('absent'), lt(' لا نموذج؛ نص فقط', ' no model; text only')));
         for (const st of l.structures3d) row.append(h('button', { type: 'button', class: 'an-chip', 'data-sync-term': st.elementId,
           title: (st.fma ? st.fma + ' · ' : '') + st.elementId + ' · ' + (st.status === 'proxy' ? lt('بديل أقرب محمّل، ليس البنية نفسها', 'nearest loaded stand-in, not the structure itself') : lt('البنية نفسها في BodyParts3D', 'the structure itself in BodyParts3D')),
@@ -19168,7 +19251,9 @@ async function render(root) {
         try { localStorage.setItem('apex.lower.open3d', lesson.id); } catch (e) {}
         await open(target[0], target[1]); return;
       }
-      highlightLesson3d(lesson);
+      const packs = new Set(lesson.structures3d.map((x) => x.pack));
+      if (highlightLesson3d(lesson) && packs.size > 1)
+        toast(lt('تنبيه: بنى هذا الدرس في ', 'Note: this lesson\'s structures span ') + packs.size + lt(' حزم؛ أُبرزت بنى الحزمة الحالية فقط — اضغط مصطلحًا من حزمة أخرى للانتقال إليها', ' packs; only current-pack structures highlighted — tap a term from another pack to switch'), 'err');
     };
     const syncLowerBtn = () => { const b = document.querySelector('[data-lower-btn]'); if (b) b.setAttribute('aria-pressed', String(!lowerPanel.hidden)); };
     const closeLower = () => { disposePrivateViewer(); lowerPanel.hidden = true; syncLowerBtn(); };
@@ -19196,6 +19281,11 @@ async function render(root) {
       box.append(h('p', { class: 'small' }, lt(lesson.modelNoteAr, lesson.modelNoteEn)),
         h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: () => jumpLower3d(lesson) }, lt('اعرض في 3D (الاسم بعد اللمس)', 'Show in 3D (name after tap)'))));
       box.append(syncSection([lesson], lt('مزامنة مصطلحات الدرس مع التشريح — اضغط مصطلحًا لإبراز جزئه بالضبط:', 'Sync lesson terms with anatomy — tap a term to highlight its exact part:')));
+      const lessonTitles = privateSheetTitles().filter((t) => lesson.pageList.includes(t.page));
+      if (lessonTitles.length) box.append(h('div', { class: 'an-sync' },
+        h('b', { class: 'small' }, lt('📑 عناوين الشيت كما هي في صفحات هذا الدرس:', '📑 Sheet titles verbatim on this lesson\'s pages:')),
+        h('div', { class: 'an-sync-row' }, ...lessonTitles.map((t) =>
+          h('button', { type: 'button', class: 'an-chip', 'data-sheet-title': t.page, onclick: () => openPrivateSheet(t.page, lesson) }, 'p.' + t.page + ' · ' + t.title)))));
       box.append(privateSheetCard(lesson));
       // retrieval cards
       let cardI = 0; let flipped = false;
@@ -19303,11 +19393,12 @@ async function render(root) {
       lowerPanel.append(box); lowerPanel.scrollTop = 0;
     };
     const lowerBtn = h('button', { class: 'an-chip', type: 'button', 'data-lower-btn': '1', 'aria-pressed': 'false', onclick: () => { if (lowerPanel.hidden) drawLower(); else closeLower(); } }, L('🦵 الطرف السفلي', '🦵 Lower limb'));
-    // v5.216 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
+    // v5.217 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
     wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, snapBtn, isolateBtn, explodeCtl, labBtn, layerBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
-      if (pend && LOWER) { const pl = lessonById(pend.lessonId); const pst = pl && pl.structures3d.find((x) => x.elementId === pend.elementId);
+      if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
+      else if (pend && LOWER) { const pl = lessonById(pend.lessonId); const pst = pl && pl.structures3d.find((x) => x.elementId === pend.elementId);
         const pt = pst && PACK_TARGET[pst.pack];
         if (pst && pt && pt[0] === curSys && pt[1] === lastPk[curSys]) { localStorage.removeItem('apex.lower.open3dStruct'); jumpStructure3d(pst, pl); return; } }
       const oid = localStorage.getItem('apex.lower.open3d'); if (oid && LOWER) { const lesson = lessonById(oid); const target = lesson && lesson.structures3d[0] && PACK_TARGET[lesson.structures3d[0].pack]; if (lesson && target && target[0] === curSys && target[1] === lastPk[curSys]) { localStorage.removeItem('apex.lower.open3d'); highlightLesson3d(lesson); } } } catch (e) {} });
@@ -19504,8 +19595,11 @@ async function render(root) {
       else if (p.parent) card.append(h('div', { class: 'small' }, L('جزء من: ', 'Part of: ') + (getLang() === 'ar' ? p.parent.ar : p.parent.en) + (parentIdx.length > 1 ? ' · ' + parentIdx.length + ' ' + L('أجزاء', 'parts') : '')));
       if (p.classes && p.classes.length) card.append(h('div', { class: 'small muted' }, L('تصنيف: ', 'Class: ') + p.classes.map((c) => (getLang() === 'ar' ? c.ar : c.en)).join(' · ')));
       const lowerLessons = lowerMatch(p);
-      if (lowerLessons.length) { const l0 = lowerLessons[0]; card.append(h('div', { class: 'small', dir: 'auto' }, h('b', null, L('من مسار الطرف السفلي: ', 'From Lower Limb path: ') + l0.id + ' ' + lt(l0.titleAr, l0.titleEn) + ' · p.' + l0.pages + (lowerLessons.length > 1 ? ' (+' + (lowerLessons.length - 1) + ')' : '')), h('div', null, lt(l0.sections[1].ar, l0.sections[1].en)), h('button', { type: 'button', class: 'an-chip', onclick: () => drawLesson(l0) }, L('افتح الدرس والأسئلة', 'Open lesson & questions')),
-        privateSheetMeta() ? h('button', { type: 'button', class: 'an-chip', onclick: () => openPrivateSheet(l0.pageList[0], l0) }, L('📄 افتح الشيت عند صفحة ', '📄 Open sheet at page ') + l0.pageList[0]) : null)); }
+      if (lowerLessons.length) { const box2 = h('div', { class: 'small', dir: 'auto' }, h('b', null, L('من مسار الطرف السفلي:', 'From Lower Limb path:')));
+        for (const l0 of lowerLessons) box2.append(h('div', null, l0.id + ' ' + lt(l0.titleAr, l0.titleEn) + ' · p.' + l0.pages),
+          h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'an-chip', onclick: () => drawLesson(l0) }, L('افتح الدرس والأسئلة', 'Open lesson & questions')),
+            privateSheetMeta() ? h('button', { type: 'button', class: 'an-chip', onclick: () => openPrivateSheet(l0.pageList[0] - (privateSheetMeta().pageOffset || 0), l0) }, L('📄 افتح الشيت عند صفحة ', '📄 Open sheet at page ') + l0.pageList[0]) : null));
+        card.append(box2); }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
     function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = parts.filter((p) => !f || p.searchKey.includes(f));
@@ -20949,7 +21043,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.216';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.217';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>
@@ -20957,7 +21051,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.216','apex-decisive.js?v=5.216'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+ started=['apex-studio.js?v=5.217','apex-decisive.js?v=5.217'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -21043,12 +21137,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.216' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.216' + q); })
+    loadOne('apex-zolai-transport.js?v=5.217' + q)
+      .then(function () { return loadOne('apex-bridge.js?v=5.217' + q); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.216&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.216&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-zolai-transport.js?v=5.217&retry=' + Date.now()); })
+          .then(function () { return loadOne('apex-bridge.js?v=5.217&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
