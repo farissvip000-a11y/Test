@@ -1,4 +1,4 @@
-/* APEX 27 v5.197 */
+/* APEX 27 v5.198 */
 (function(global) {
 'use strict';
 var VERSION = '1.0.0';
@@ -11,58 +11,58 @@ function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ?
 function hashId(text) {
    var h = 0x811c9dc5, s = str(text);
    for(var i = 0; i < s.length; i++) {
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
+   h ^= s.charCodeAt(i);
+   h = Math.imul(h, 0x01000193) >>> 0;
    }
    return ('0000000' + h.toString(16)).slice(-8);
 }
 function escapeXml(s) {
    return str(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
-    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+   .replace(/"/g, '&quot;').replace(/'/g, '&apos;');
 }
 function issue(code, message, extra) {
    var o = { code: code, message: message };
    if(extra) Object.keys(extra).forEach(function(k) { o[k] = extra[k]; });
    return o;
 }
-var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|title|text|content|description|summary|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO(?!\s+list\b)|TBD|XXX+(?!\s+(?:chromosome|syndrome)\b))\b\s*[:\-]?|lorem\s+ipsum(?!\s+is\b)|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|(?<!\bis\s)placeholder\s+text(?!\s+is\b)|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا(?!\s+اسمك)|نص\s+(?:تجريبي(?!\s+(?:ناجح|ناجحة|مفيد))|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text(?!\s+(?:is|analysis)\b)|fill\s+in\s+the\s+blank|your\s+text\s+here(?!\s+is\b)|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا(?!\s+(?:تظهر|توضح|تبين|تعرض))|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي|(?:content|details)\s+to\s+follow|more\s+to\s+come|will\s+be\s+(?:added|updated)\s+soon|(?:section|page)\s+incomplete|to\s+be\s+(?:confirmed|decided|reviewed)|(?:pending|awaiting)\s+(?:review|approval)|(?:image|figure|diagram)\s+missing|(?:chart|table|diagram|graph|video|audio|link)\s+here|(?:dummy|sample)\s+content|(?:example|test)\s+text|صورة\s+مفقودة|الشكل\s+مفقود|(?:جدول|رسم|مخطط|فيديو|رابط)\s+هنا|بانتظار\s+(?:المراجعة|الاعتماد)|(?:محتوى|قسم|صفحة)\s+ناقص(?:ة)?|(?:details|information)\s+pending|to\s+be\s+inserted|insert\s+content|add\s+content\s+here|(?:write|type)\s+here(?!\s+is\b)|enter\s+text\s+here|(?:your\s+answer|answer|name|date|title|description|summary)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|ضع\s+النص\s+هنا|(?:الاسم|التاريخ|العنوان|ملخص|وصف)\s+هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|إجابتك\s+هنا|أضف\s+المحتوى|سيتم\s+الإعلان\s+لاحق|لم\s+يتوفر\s+بعد|insert\s+(?:text|title)(?!\s+into\b)|enter\s+name(?!\s+of\b)|type\s+your\s+answer|to\s+be\s+specified|(?:أدخل|ادخل)\s+(?:النص|العنوان)|(?:عنوان|اسم)\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين|غني))|سيتم\s+تحديث(?:ه|ها)|قيد\s+التحديث|لم\s+يحدد\s+بعد|يحدد\s+لاحق|صورة\s+توضيحية\s+هنا|نموذج\s+إجابة\s+هنا|محتوى\s+هنا(?!\s+(?:غني|واضح|دقيق|يوضح|يشرح|يبين))|(?:عنوان|اسم|وصف|ملخص)\s+(?:\S+\s+)?هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|insert\s+image(?!\s+of)|enter\s+title(?!\s+of\b)|enter\s+text(?!\s+(?:into|in|of)\b)|add\s+text\s+here(?!\s+to\b)|(?:title|text|content)\s+goes\s+here(?!\s+in\b)|(?:النص|المحتوى)\s+(?:يأتي\s+)?هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر))|(?:عنوان|اسم|وصف|ملخص)\s+تجريبي|(?:headline|caption|label|note|notes|example|sample)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|(?:heading|caption|label)\s+goes\s+here|your\s+headline\s+here|insert\s+heading\s+here(?!\s+into\b)|dolor\s+sit\s+amet|\btba\b(?!\s+is\b)|(?:عنوان|محتوى|نص|صورة)\s+مؤقت[ةه]?(?!\s+(?:للتجربة|يوضح|يشرح))|(?:عنوان|نص)\s+الشريحة(?=\s*(?:$|\n))|ضع\s+وصف[اًا]?\s+هنا|(?:شرح|ملاحظة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين))|(?:text|content|conclusion|introduction|body|footer|header|bullet)\s+here(?!\s+(?:is|describes|marks|shows|that|to)\b)|filler\s+text(?!\s+is\b)|عنوان\s+(?:فرعي|رئيسي)(?=\s*(?:$|\n))|(?:نص|مقدمة|خاتمة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر|دقيق))|click\s+to\s+add\s+(?:title|text)(?!\s+attribute\b)|heading\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|sample\s+title(?!\s+(?:is|analysis)\b)|(?:^|\n)\s*placeholder\s*(?=$|\n)|(?:^|\n)\s*\?{3,}\s*(?=$|\n)|النقطة\s+(?:الأولى|الثانية|الثالثة)(?=\s*(?:$|\n))|مثال\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين))|(?:نص|عنوان|محتوى)\s+افتراضي[ةه]?(?!\s+(?:ناجح|ناجحة|مفيد))|(?:نص\s+الشرح|شرح\s+الشريحة)(?=\s*(?:$|\n))|click here to add(?: (?:title|text))?|double click to edit|edit this text(?! is\b)|\bFIXME\b(?! list\b)|(?:^|\n)\s*(?:untitled(?: slide)?|new slide|slide title|\.{3,}|-{3,}|\*{3,})\s*(?=$|\n)|(?:أضف|اضف) (?:عنوان|نص)ا?ً?(?=\s*(?:$|\n))|اكتب (?:العنوان|النص)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:عنوان جديد|نص جديد|بدون عنوان|شريحة بدون عنوان)\s*(?=$|\n)|(?:click|tap) to edit(?=\s*(?:$|\n))|edit title(?=\s*(?:$|\n))|add subtitle(?=\s*(?:$|\n))|سيتم الإضافة(?=\s*(?:$|\n))|لا يوجد عنوان(?=\s*(?:$|\n))|(?:اضغط|انقر)\s+هنا\s+للإضافة(?=\s*(?:$|\n))|انقر\s+لإضافة\s+عنوان(?=\s*(?:$|\n))|(?:أضف|اضف)\s+(?:وصف|ملخص)ا?ً?(?=\s*(?:$|\n))|لم\s+يتم\s+الإضافة(?=\s*(?:$|\n))|بانتظار\s+الإضافة(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+وصف(?=\s*(?:$|\n))|اكتب\s+الوصف(?=\s*(?:$|\n))|سيتم\s+الإضافة\s+لاحق[اًا]?(?=\s*(?:$|\n))|(?:tap|press) to add(?=\s*(?:$|\n))|add (?:text|content|image|photo|file|link)(?=\s*(?:$|\n))|(?:insert|enter) description(?=\s*(?:$|\n))|no (?:title|description|content)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:empty|blank|draft)\s*(?=$|\n)|(?:اضغط|انقر)\s+للإضافة(?=\s*(?:$|\n))|(?:أضف|اضف)\s+محتوى(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+(?:عنوان|نص)(?=\s*(?:$|\n))|بدون\s+وصف(?=\s*(?:$|\n))|مثال\s+نصي(?=\s*(?:$|\n))|سيتم\s+الاضافة(?:\s+لاحق[اًا]?)?(?=\s*(?:$|\n))|لم\s+يتم\s+الاضافة(?=\s*(?:$|\n))|بانتظار\s+الاضافة(?=\s*(?:$|\n))|(?:click to add|tap here|press here|add here|enter here|wip|to do|tbd|todo)(?=\s*(?:$|\n))|(?:اضغط هنا|انقر هنا|قيد الإضافة|قيد الاضافة|يضاف لاحق(?:ًا|اً|ا)?)(?=\s*(?:$|\n))|(?:^|\n)\s*N\/A\s*(?=$|\n)/gi; // v5.197 click-to-add/tap-here/wip/to-do/اضغط هنا/قيد الإضافة // v5.196 tap to add //v193 click/tap to edit
+var PLACEHOLDER_RE = /\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|title|text|content|description|summary|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO(?!\s+list\b)|TBD|XXX+(?!\s+(?:chromosome|syndrome)\b))\b\s*[:\-]?|lorem\s+ipsum(?!\s+is\b)|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|(?<!\bis\s)placeholder\s+text(?!\s+is\b)|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا(?!\s+اسمك)|نص\s+(?:تجريبي(?!\s+(?:ناجح|ناجحة|مفيد))|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text(?!\s+(?:is|analysis)\b)|fill\s+in\s+the\s+blank|your\s+text\s+here(?!\s+is\b)|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا(?!\s+(?:تظهر|توضح|تبين|تعرض))|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي|(?:content|details)\s+to\s+follow|more\s+to\s+come|will\s+be\s+(?:added|updated)\s+soon|(?:section|page)\s+incomplete|to\s+be\s+(?:confirmed|decided|reviewed)|(?:pending|awaiting)\s+(?:review|approval)|(?:image|figure|diagram)\s+missing|(?:chart|table|diagram|graph|video|audio|link)\s+here|(?:dummy|sample)\s+content|(?:example|test)\s+text|صورة\s+مفقودة|الشكل\s+مفقود|(?:جدول|رسم|مخطط|فيديو|رابط)\s+هنا|بانتظار\s+(?:المراجعة|الاعتماد)|(?:محتوى|قسم|صفحة)\s+ناقص(?:ة)?|(?:details|information)\s+pending|to\s+be\s+inserted|insert\s+content|add\s+content\s+here|(?:write|type)\s+here(?!\s+is\b)|enter\s+text\s+here|(?:your\s+answer|answer|name|date|title|description|summary)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|ضع\s+النص\s+هنا|(?:الاسم|التاريخ|العنوان|ملخص|وصف)\s+هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|إجابتك\s+هنا|أضف\s+المحتوى|سيتم\s+الإعلان\s+لاحق|لم\s+يتوفر\s+بعد|insert\s+(?:text|title)(?!\s+into\b)|enter\s+name(?!\s+of\b)|type\s+your\s+answer|to\s+be\s+specified|(?:أدخل|ادخل)\s+(?:النص|العنوان)|(?:عنوان|اسم)\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين|غني))|سيتم\s+تحديث(?:ه|ها)|قيد\s+التحديث|لم\s+يحدد\s+بعد|يحدد\s+لاحق|صورة\s+توضيحية\s+هنا|نموذج\s+إجابة\s+هنا|محتوى\s+هنا(?!\s+(?:غني|واضح|دقيق|يوضح|يشرح|يبين))|(?:عنوان|اسم|وصف|ملخص)\s+(?:\S+\s+)?هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|insert\s+image(?!\s+of)|enter\s+title(?!\s+of\b)|enter\s+text(?!\s+(?:into|in|of)\b)|add\s+text\s+here(?!\s+to\b)|(?:title|text|content)\s+goes\s+here(?!\s+in\b)|(?:النص|المحتوى)\s+(?:يأتي\s+)?هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر))|(?:عنوان|اسم|وصف|ملخص)\s+تجريبي|(?:headline|caption|label|note|notes|example|sample)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|(?:heading|caption|label)\s+goes\s+here|your\s+headline\s+here|insert\s+heading\s+here(?!\s+into\b)|dolor\s+sit\s+amet|\btba\b(?!\s+is\b)|(?:عنوان|محتوى|نص|صورة)\s+مؤقت[ةه]?(?!\s+(?:للتجربة|يوضح|يشرح))|(?:عنوان|نص)\s+الشريحة(?=\s*(?:$|\n))|ضع\s+وصف[اًا]?\s+هنا|(?:شرح|ملاحظة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين))|(?:text|content|conclusion|introduction|body|footer|header|bullet)\s+here(?!\s+(?:is|describes|marks|shows|that|to)\b)|filler\s+text(?!\s+is\b)|عنوان\s+(?:فرعي|رئيسي)(?=\s*(?:$|\n))|(?:نص|مقدمة|خاتمة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر|دقيق))|click\s+to\s+add\s+(?:title|text)(?!\s+attribute\b)|heading\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|sample\s+title(?!\s+(?:is|analysis)\b)|(?:^|\n)\s*placeholder\s*(?=$|\n)|(?:^|\n)\s*\?{3,}\s*(?=$|\n)|النقطة\s+(?:الأولى|الثانية|الثالثة)(?=\s*(?:$|\n))|مثال\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين))|(?:نص|عنوان|محتوى)\s+افتراضي[ةه]?(?!\s+(?:ناجح|ناجحة|مفيد))|(?:نص\s+الشرح|شرح\s+الشريحة)(?=\s*(?:$|\n))|click here to add(?: (?:title|text))?|double click to edit|edit this text(?! is\b)|\bFIXME\b(?! list\b)|(?:^|\n)\s*(?:untitled(?: slide)?|new slide|slide title|\.{3,}|-{3,}|\*{3,})\s*(?=$|\n)|(?:أضف|اضف) (?:عنوان|نص)ا?ً?(?=\s*(?:$|\n))|اكتب (?:العنوان|النص)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:عنوان جديد|نص جديد|بدون عنوان|شريحة بدون عنوان)\s*(?=$|\n)|(?:click|tap) to edit(?=\s*(?:$|\n))|edit title(?=\s*(?:$|\n))|add subtitle(?=\s*(?:$|\n))|سيتم الإضافة(?=\s*(?:$|\n))|لا يوجد عنوان(?=\s*(?:$|\n))|(?:اضغط|انقر)\s+هنا\s+للإضافة(?=\s*(?:$|\n))|انقر\s+لإضافة\s+عنوان(?=\s*(?:$|\n))|(?:أضف|اضف)\s+(?:وصف|ملخص)ا?ً?(?=\s*(?:$|\n))|لم\s+يتم\s+الإضافة(?=\s*(?:$|\n))|بانتظار\s+الإضافة(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+وصف(?=\s*(?:$|\n))|اكتب\s+الوصف(?=\s*(?:$|\n))|سيتم\s+الإضافة\s+لاحق[اًا]?(?=\s*(?:$|\n))|(?:tap|press) to add(?=\s*(?:$|\n))|add (?:text|content|image|photo|file|link)(?=\s*(?:$|\n))|(?:insert|enter) description(?=\s*(?:$|\n))|no (?:title|description|content)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:empty|blank|draft)\s*(?=$|\n)|(?:اضغط|انقر)\s+للإضافة(?=\s*(?:$|\n))|(?:أضف|اضف)\s+محتوى(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+(?:عنوان|نص)(?=\s*(?:$|\n))|بدون\s+وصف(?=\s*(?:$|\n))|مثال\s+نصي(?=\s*(?:$|\n))|سيتم\s+الاضافة(?:\s+لاحق[اًا]?)?(?=\s*(?:$|\n))|لم\s+يتم\s+الاضافة(?=\s*(?:$|\n))|بانتظار\s+الاضافة(?=\s*(?:$|\n))|(?:click to add|tap here|press here|add here|enter here|wip|to do|tbd|todo)(?=\s*(?:$|\n))|(?:اضغط هنا|انقر هنا|قيد الإضافة|قيد الاضافة|يضاف لاحق(?:ًا|اً|ا)?)(?=\s*(?:$|\n))|(?:قريب(?:ًا|اً|ا)?|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)|محتوى\s+قادم|قيد\s+العمل|جار(?:ي|ٍ)?\s+العمل|in progress|fill in|fill me|edit me|change me|replace me|(?<![A-Za-z])xxx)(?=\s*(?:$|\n))|(?:^|\n)\s*N\/A\s*(?=$|\n)/gi; // v5.198 click-to-add/tap-here/wip/to-do/اضغط هنا/قيد الإضافة // v5.196 tap to add //v193 click/tap to edit
 function hasPlaceholder(text) { PLACEHOLDER_RE.lastIndex = 0; return PLACEHOLDER_RE.test(str(text)); }
 function stripPlaceholders(text) {
    return str(text).replace(PLACEHOLDER_RE, '').replace(/[ \t]{2,}/g, ' ').replace(/\s+([.,;:!?؟،؛])/g, '$1').trim();
 }
 function normalizeSearchText(text) {
    return str(text)
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, '')          // harakat + tatweel
-    .replace(/[إأآٱ]/g, 'ا')
-    .replace(/ة/g, 'ه')
-    .replace(/ى/g, 'ي')
-    .replace(/ؤ/g, 'و')
-    .replace(/ئ/g, 'ي')
-    .replace(/[\u0660-\u0669]/g, function(d) { return String(d.charCodeAt(0) - 0x0660); })
-    .replace(/[\u06F0-\u06F9]/g, function(d) { return String(d.charCodeAt(0) - 0x06F0); })
-    .toLowerCase();
+   .replace(/[\u064B-\u0652\u0670\u0640]/g, '')          // harakat + tatweel
+   .replace(/[إأآٱ]/g, 'ا')
+   .replace(/ة/g, 'ه')
+   .replace(/ى/g, 'ي')
+   .replace(/ؤ/g, 'و')
+   .replace(/ئ/g, 'ي')
+   .replace(/[\u0660-\u0669]/g, function(d) { return String(d.charCodeAt(0) - 0x0660); })
+   .replace(/[\u06F0-\u06F9]/g, function(d) { return String(d.charCodeAt(0) - 0x06F0); })
+   .toLowerCase();
 }
-var BROKEN_PLURAL = {}; 'شرايين:شريان,رجلان:رجل,رجلين:رجل,السنه:لسان,اورده:وريد,عظام:عظم,اعصاب:عصب,غدد:غده,اطباء:طبيب,امراض:مرض,اعضاء:عضو,انسجه:نسيج,خلايا:خليه,ادويه:دواء,اعراض:عرض,اسباب:سبب,نتايج:نتيجه,وظايف:وظيفه,كلي:كليه,عضل:عضله,اوعيه:وعاء,امعاء:معي,قلوب:قلب,عيون:عين,اسنان:سن,اضلاع:ضلع,مفاصل:مفصل,اربطه:رباط,اوتار:وتر,غضاريف:غضروف,اغشيه:غشاء,احماض:حمض,املاح:ملح,معادن:معدن,عناصر:عنصر,اكباد:كبد,ادمغه:دماغ,اذان:اذن,دهون:دهن,سوايل:سايل,ضغوط:ضغط,كليتين:كليه,كليتان:كليه,ريتين:ريه,ريتان:ريه,عينين:عين,يدين:يد,فحوصات:فحص,تحاليل:تحليل,فطريات:فطر,كسور:كسر,جروح:جرح,حروق:حرق,بكتيريا:بكتيري,اورام:ورم,مناعه:مناعي,التهابات:التهاب,تهابات:التهاب,الياف:ليفه,ياف:ليف,اجهزه:جهاز,مراحل:مرحله,مخاطر:خطر,عوامل:عامل,اسيله:سوال,مراجع:مرجع,مصادر:مصدر,رسومات:رسم,جداول:جدول,لقاحات:لقاح,بطينات:بطين,فقرات:فقره,انواع:نوع,اشكال:شكل,اسباب:سبب,محاليل:محلول,صفايح:صفيحه,تجاويف:تجويف,قنوات:قناه,فتحات:فتحه,جدران:جدار,اسطح:سطح,حواف:حافه,زوايا:زاويه,فروع:فرع,جذور:جذر,سيقان:ساق,رووس:راس,اعناق:عنق,اجسام:جسم,ذيول:ذيل,اجنحه:جناح,قرون:قرن,حبال:حبل,شرايط:شريط,اكياس:كيس,جيوب:جيب,ثقوب:ثقب,شقوق:شق,اخاديد:اخدود,نوي:نواه,شفاه:شفه,خدود:خد,جفون:جفن,رموش:رمش,حواجب:حاجب,كواحل:كاحل,معاصم:معصم,صدور:صدر,بطون:بطن,ظهور:ظهر,رقاب:رقبه,وجوه:وجه,جباه:جبهه,انوف:انف,حناجر:حنجره,اطحله:طحال,مبايض:مبيض,اثداء:ثدي,اطراف:طرف,اصابع:اصبع,اظافر:ظفر,اكتاف:كتف,اقدام:قدم,ارحام:رحم,ضلوع:ضلع,احشاء:حشا,اهداب:هدب,سموم:سم,جراثيم:جرثومه,ديدان:دوده,وجنتان:وجنه,فخذان:فخذ,ساقان:ساق,ذراعان:ذراع,ركبتان:ركبه,شفتان:شفه,خصيتان:خصيه,مبيضان:مبيض,عينان:عين,اذنان:اذن,يدان:يد,قدمان:قدم,كتفان:كتف,ثنايا:ثنيه,تلافيف:تلفيف,بطينان:بطين,اذينان:اذين,حاجبان:حاجب,جفنان:جفن,منخران:منخر,وركان:ورك,ابهامان:ابهام,فكان:فك,خدان:خد,صدغان:صدغ,كوعان:كوع,رسغان:رسغ,كاحلان:كاحل,وجنتين:وجنه,شفتين:شفه,خصيتين:خصيه,ركبتين:ركبه,فخذين:فخذ,بطينين:بطين,وركين:ورك,اشواك:شوكه,انياب:ناب,اضراس:ضرس,قواطع:قاطع,اشعار:شعر,اظلاف:ظلف,حوافر:حافر,مخالب:مخلب,مناقير:منقار,قشور:قشره,زعانف:زعنفه,خياشيم:خيشوم,ايدي:يد,ارجل:رجل,افخاذ:فخذ,كعوب:كعب,اكف:كف,مرافق:مرفق,ابطان:ابط,اباط:ابط,احبال:حبل,جماجم:جمجمه,فكوك:فك,وجنات:وجنه,مناخر:منخر,ريات:ريه,قضبان:قضيب,مهابل:مهبل,اذرع:ذراع,اشرطه:شريط,اياد:يد,اعين:عين,اذيال:ذيل,اجفان:جفن,انويه:نواه,اشفار:شفر,اصداغ:صدغ,اكواع:كوع,ارساغ:رسغ,اكواحل:كاحل,اوراك:ورك,اضلع:ضلع,اقفاص:قفص,احواض:حوض,اجساد:جسد,ارواح:روح,انفس:نفس,اكبد:كبد,اطحال:طحال,اروس:راس,ضلعان:ضلع,شريانان:شريان,وريدان:وريد,عصبان:عصب,غدتان:غده,خليتان:خليه,نسيجان:نسيج,عظمان:عظم,صمامان:صمام,قصبتان:قصبه,حويصلتان:حويصله,كبيبتان:كبيبه,ضلعين:ضلع,شريانين:شريان,وريدين:وريد,عصبين:عصب,غدتين:غده,خليتين:خليه,نسيجين:نسيج,عظمين:عظم,صمامين:صمام,قصبتين:قصبه,حويصلتين:حويصله,كبيبتين:كبيبه,اجوبه:جواب,دروس:درس,كتب:كتاب,رسوم:رسم,امثله:مثال,مرضي:مريض,طلاب:طالب,سنوات:سنه,ايام:يوم,دقايق:دقيقه,ثواني:ثانيه,اقسام:قسم,اجزاء:جزء,فصول:فصل,ابواب:باب,عناوين:عنوان,وحدات:وحده,اسابيع:اسبوع,شهور:شهر,ليالي:ليله,مرات:مره,اخطاء:خطا,خصايص:خاصيه,طرق:طريقه,وسايل:وسيله,ادوات:اداه,مراكز:مركز,انابيب:انبوب,فصوص:فص,اسماء:اسم,تمارين:تمرين,مواضيع:موضوع,نقاط:نقطه,افكار:فكره,مفاهيم:مفهوم,قوانين:قانون,الوان:لون,احجام:حجم,اوزان:وزن,اطوال:طول,خطوط:خط,دواير:دايره,روابط:رابط,شرايح:شريحه,قوايم:قايمه,اوراق:ورقه,بذور:بذره,ثمار:ثمره,ازهار:زهره,جوانب:جانب,جلود:جلد,عروق:عرق,مجاري:مجري,مسالك:مسلك,مدارس:مدرسه,صيادله:صيدلي,اساتذه:استاذ,تلاميذ:تلميذ,زملاء:زميل,اصدقاء:صديق,ابناء:ابن,بنات:بنت,نساء:مراه,رجال:رجل,اطفال:طفل,علماء:عالم,ادباء:اديب,شعراء:شاعر,اخوه:اخ,شيوخ:شيخ,قراء:قاري,مصاعد:مصعد,نوافذ:نافذه,مفاتيح:مفتاح,اقفال:قفل,حقايب:حقيبه,اقلام:قلم,دفاتر:دفتر,كراسي:كرسي,وسايد:وساده,اغطيه:غطاء,احذيه:حذاء,هواتف:هاتف,حواسيب:حاسوب,ازرار:زر,اسلاك:سلك,مصابيح:مصباح,مراوح:مروحه,سلالم:سلم,سفن:سفينه,جسور:جسر,انهار:نهر,بحار:بحر,جبال:جبل,وديان:وادي,صحاري:صحراء,حدايق:حديقه,اشجار:شجره,ورود:ورده,فواكه:فاكهه,ثياب:ثوب,ملابس:ملبس,محامون:محامي,قضاه:قاضي,وزراء:وزير,روساء:رييس,ملوك:ملك,امراء:امير,جنود:جندي,ضباط:ضابط,عمال:عامل,تجار:تاجر,باحثون:باحث,لاعبون:لاعب,فاعلون:فاعل,واصلون:واصل,فايزون:فايز,بايعون:بايع,لاجيون:لاجي,والدون:والد,فلاحون:فلاح,والدات:والده,امهات:ام,اباء:اب,اخوات:اخت,اعمام:عم,عمات:عمه,اخوال:خال,خالات:خاله,اجداد:جد,جدات:جده,احفاد:حفيد,ازواج:زوج,ايتام:يتيم,ارامل:ارمله,اقارب:قريب,جيران:جار,ضيوف:ضيف,جرحي:جريح,قتلي:قتيل,اسري:اسير,فقراء:فقير,اغنياء:غني,اهداف:هدف,اماكن:مكان,اوقات:وقت,قواعد:قاعده,زوار:زاير,عملاء:عميل,زباين:زبون,خبراء:خبير,حكماء:حكيم,مكاتب:مكتب,شوارع:شارع,خضروات:خضار,اطعمه:طعام,اولاد:ولد,اسقف:سقف'.split(',').forEach(function(p) { var i = p.indexOf(':'); BROKEN_PLURAL[p.slice(0, i)] = p.slice(i + 1); });
+var BROKEN_PLURAL = {}; 'شرايين:شريان,رجلان:رجل,رجلين:رجل,السنه:لسان,اورده:وريد,عظام:عظم,اعصاب:عصب,غدد:غده,اطباء:طبيب,امراض:مرض,اعضاء:عضو,انسجه:نسيج,خلايا:خليه,ادويه:دواء,اعراض:عرض,اسباب:سبب,نتايج:نتيجه,وظايف:وظيفه,كلي:كليه,عضل:عضله,اوعيه:وعاء,امعاء:معي,قلوب:قلب,عيون:عين,اسنان:سن,اضلاع:ضلع,مفاصل:مفصل,اربطه:رباط,اوتار:وتر,غضاريف:غضروف,اغشيه:غشاء,احماض:حمض,املاح:ملح,معادن:معدن,عناصر:عنصر,اكباد:كبد,ادمغه:دماغ,اذان:اذن,دهون:دهن,سوايل:سايل,ضغوط:ضغط,كليتين:كليه,كليتان:كليه,ريتين:ريه,ريتان:ريه,عينين:عين,يدين:يد,فحوصات:فحص,تحاليل:تحليل,فطريات:فطر,كسور:كسر,جروح:جرح,حروق:حرق,بكتيريا:بكتيري,اورام:ورم,مناعه:مناعي,التهابات:التهاب,تهابات:التهاب,الياف:ليفه,ياف:ليف,اجهزه:جهاز,مراحل:مرحله,مخاطر:خطر,عوامل:عامل,اسيله:سوال,مراجع:مرجع,مصادر:مصدر,رسومات:رسم,جداول:جدول,لقاحات:لقاح,بطينات:بطين,فقرات:فقره,انواع:نوع,اشكال:شكل,اسباب:سبب,محاليل:محلول,صفايح:صفيحه,تجاويف:تجويف,قنوات:قناه,فتحات:فتحه,جدران:جدار,اسطح:سطح,حواف:حافه,زوايا:زاويه,فروع:فرع,جذور:جذر,سيقان:ساق,رووس:راس,اعناق:عنق,اجسام:جسم,ذيول:ذيل,اجنحه:جناح,قرون:قرن,حبال:حبل,شرايط:شريط,اكياس:كيس,جيوب:جيب,ثقوب:ثقب,شقوق:شق,اخاديد:اخدود,نوي:نواه,شفاه:شفه,خدود:خد,جفون:جفن,رموش:رمش,حواجب:حاجب,كواحل:كاحل,معاصم:معصم,صدور:صدر,بطون:بطن,ظهور:ظهر,رقاب:رقبه,وجوه:وجه,جباه:جبهه,انوف:انف,حناجر:حنجره,اطحله:طحال,مبايض:مبيض,اثداء:ثدي,اطراف:طرف,اصابع:اصبع,اظافر:ظفر,اكتاف:كتف,اقدام:قدم,ارحام:رحم,ضلوع:ضلع,احشاء:حشا,اهداب:هدب,سموم:سم,جراثيم:جرثومه,ديدان:دوده,وجنتان:وجنه,فخذان:فخذ,ساقان:ساق,ذراعان:ذراع,ركبتان:ركبه,شفتان:شفه,خصيتان:خصيه,مبيضان:مبيض,عينان:عين,اذنان:اذن,يدان:يد,قدمان:قدم,كتفان:كتف,ثنايا:ثنيه,تلافيف:تلفيف,بطينان:بطين,اذينان:اذين,حاجبان:حاجب,جفنان:جفن,منخران:منخر,وركان:ورك,ابهامان:ابهام,فكان:فك,خدان:خد,صدغان:صدغ,كوعان:كوع,رسغان:رسغ,كاحلان:كاحل,وجنتين:وجنه,شفتين:شفه,خصيتين:خصيه,ركبتين:ركبه,فخذين:فخذ,بطينين:بطين,وركين:ورك,اشواك:شوكه,انياب:ناب,اضراس:ضرس,قواطع:قاطع,اشعار:شعر,اظلاف:ظلف,حوافر:حافر,مخالب:مخلب,مناقير:منقار,قشور:قشره,زعانف:زعنفه,خياشيم:خيشوم,ايدي:يد,ارجل:رجل,افخاذ:فخذ,كعوب:كعب,اكف:كف,مرافق:مرفق,ابطان:ابط,اباط:ابط,احبال:حبل,جماجم:جمجمه,فكوك:فك,وجنات:وجنه,مناخر:منخر,ريات:ريه,قضبان:قضيب,مهابل:مهبل,اذرع:ذراع,اشرطه:شريط,اياد:يد,اعين:عين,اذيال:ذيل,اجفان:جفن,انويه:نواه,اشفار:شفر,اصداغ:صدغ,اكواع:كوع,ارساغ:رسغ,اكواحل:كاحل,اوراك:ورك,اضلع:ضلع,اقفاص:قفص,احواض:حوض,اجساد:جسد,ارواح:روح,انفس:نفس,اكبد:كبد,اطحال:طحال,اروس:راس,ضلعان:ضلع,شريانان:شريان,وريدان:وريد,عصبان:عصب,غدتان:غده,خليتان:خليه,نسيجان:نسيج,عظمان:عظم,صمامان:صمام,قصبتان:قصبه,حويصلتان:حويصله,كبيبتان:كبيبه,ضلعين:ضلع,شريانين:شريان,وريدين:وريد,عصبين:عصب,غدتين:غده,خليتين:خليه,نسيجين:نسيج,عظمين:عظم,صمامين:صمام,قصبتين:قصبه,حويصلتين:حويصله,كبيبتين:كبيبه,اجوبه:جواب,دروس:درس,كتب:كتاب,رسوم:رسم,امثله:مثال,مرضي:مريض,طلاب:طالب,سنوات:سنه,ايام:يوم,دقايق:دقيقه,ثواني:ثانيه,اقسام:قسم,اجزاء:جزء,فصول:فصل,ابواب:باب,عناوين:عنوان,وحدات:وحده,اسابيع:اسبوع,شهور:شهر,ليالي:ليله,مرات:مره,اخطاء:خطا,خصايص:خاصيه,طرق:طريقه,وسايل:وسيله,ادوات:اداه,مراكز:مركز,انابيب:انبوب,فصوص:فص,اسماء:اسم,تمارين:تمرين,مواضيع:موضوع,نقاط:نقطه,افكار:فكره,مفاهيم:مفهوم,قوانين:قانون,الوان:لون,احجام:حجم,اوزان:وزن,اطوال:طول,خطوط:خط,دواير:دايره,روابط:رابط,شرايح:شريحه,قوايم:قايمه,اوراق:ورقه,بذور:بذره,ثمار:ثمره,ازهار:زهره,جوانب:جانب,جلود:جلد,عروق:عرق,مجاري:مجري,مسالك:مسلك,مدارس:مدرسه,صيادله:صيدلي,اساتذه:استاذ,تلاميذ:تلميذ,زملاء:زميل,اصدقاء:صديق,ابناء:ابن,بنات:بنت,نساء:مراه,رجال:رجل,اطفال:طفل,علماء:عالم,ادباء:اديب,شعراء:شاعر,اخوه:اخ,شيوخ:شيخ,قراء:قاري,مصاعد:مصعد,نوافذ:نافذه,مفاتيح:مفتاح,اقفال:قفل,حقايب:حقيبه,اقلام:قلم,دفاتر:دفتر,كراسي:كرسي,وسايد:وساده,اغطيه:غطاء,احذيه:حذاء,هواتف:هاتف,حواسيب:حاسوب,ازرار:زر,اسلاك:سلك,مصابيح:مصباح,مراوح:مروحه,سلالم:سلم,سفن:سفينه,جسور:جسر,انهار:نهر,بحار:بحر,جبال:جبل,وديان:وادي,صحاري:صحراء,حدايق:حديقه,اشجار:شجره,ورود:ورده,فواكه:فاكهه,ثياب:ثوب,ملابس:ملبس,محامون:محامي,قضاه:قاضي,وزراء:وزير,روساء:رييس,ملوك:ملك,امراء:امير,جنود:جندي,ضباط:ضابط,عمال:عامل,تجار:تاجر,باحثون:باحث,لاعبون:لاعب,فاعلون:فاعل,واصلون:واصل,فايزون:فايز,بايعون:بايع,لاجيون:لاجي,والدون:والد,فلاحون:فلاح,والدات:والده,امهات:ام,اباء:اب,اخوات:اخت,اعمام:عم,عمات:عمه,اخوال:خال,خالات:خاله,اجداد:جد,جدات:جده,احفاد:حفيد,ازواج:زوج,ايتام:يتيم,ارامل:ارمله,اقارب:قريب,جيران:جار,ضيوف:ضيف,جرحي:جريح,قتلي:قتيل,اسري:اسير,فقراء:فقير,اغنياء:غني,اهداف:هدف,اماكن:مكان,اوقات:وقت,قواعد:قاعده,زوار:زاير,عملاء:عميل,زباين:زبون,خبراء:خبير,حكماء:حكيم,مكاتب:مكتب,شوارع:شارع,خضروات:خضار,اطعمه:طعام,اولاد:ولد,اسقف:سقف,اشعه:شعاع,سكريات:سكر,افواه:فم,مواد:ماده,جزييات:جزيء'.split(',').forEach(function(p) { var i = p.indexOf(':'); BROKEN_PLURAL[p.slice(0, i)] = p.slice(i + 1); });
 var BROKEN_FORMS = {};
 Object.keys(BROKEN_PLURAL).forEach(function(pl) {
    (BROKEN_FORMS[BROKEN_PLURAL[pl]] = BROKEN_FORMS[BROKEN_PLURAL[pl]] || []).push(pl);
 });
 function stemToken(tok) {
    if(/^[\u0600-\u06FF]+$/.test(tok)) {
-    var t = tok;
-    t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function(m) { var r = t.slice(m.length); return BROKEN_PLURAL[t] ? m : (r.length >= 3 || BROKEN_FORMS[r] || BROKEN_PLURAL[r] ? '' : m); });
-    if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t];
-    else { if(!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; }
-    for(var i = 0; i < 3; i++) { var b = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function(m) { return t.length - m.length >= 3 ? '' : m; }); if(b === t) break; t = BROKEN_PLURAL[b] || b; }
-    return t;
+   var t = tok;
+   t = t.replace(/^(وال|فال|بال|كال|لل|ال)/, function(m) { var r = t.slice(m.length); return BROKEN_PLURAL[t] ? m : (r.length >= 3 || BROKEN_FORMS[r] || BROKEN_PLURAL[r] ? '' : m); });
+   if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t];
+   else { if(!BROKEN_FORMS[t]) t = t.replace(/^(و|ف|ب|ل)(?=[\u0600-\u06FF]{4,})/, ''); if(BROKEN_PLURAL[t]) t = BROKEN_PLURAL[t]; }
+   for(var i = 0; i < 3; i++) { var b = t.replace(/(ات|ون|ين|ها|هم|هن|نا|كم|كن|ه)$/, function(m) { return t.length - m.length >= 3 ? '' : m; }); if(b === t) break; t = BROKEN_PLURAL[b] || b; }
+   return t;
    }
    if(!/^[a-z][a-z'-]*$/.test(tok) || tok.length < 5) return tok;
    if(/ies$/.test(tok)) return tok.slice(0, -3) + 'y';
    if(/(?:s|x|z|ch|sh)es$/.test(tok)) return tok.slice(0, -2);
    if(/ss$/.test(tok)) return tok; // 'class' is not a plural of 'clas'
    return tok.replace(/(ing|edly|ed|s)$/, function(m, suf, off, whole) {
-    return whole.length - suf.length >= 3 ? '' : m;
+   return whole.length - suf.length >= 3 ? '' : m;
    });
 }
 var _stemCache = typeof Map !== 'undefined' ? new Map() : null;
@@ -87,12 +87,12 @@ var SOURCE_KINDS = {
    epub:'text',csv:'text',tsv:'text',xls:'text',xlsx:'text',odt:'text',rtf:'text',srt:'text',vtt:'text',json:'text',
    web:'web',url:'web',html:'web',htm:'web',xml:'text',yaml:'text',yml:'text',odp:'pptx',key:'pptx',ods:'text',numbers:'text',pages:'docx',djvu:'text',mobi:'text',azw3:'text',oga:'audio',fb2:'text',azw:'text',tex:'text',ipynb:'text',cbz:'image',cbr:'image',psd:'image',eps:'image',chm:'web',xps:'pdf',ps:'pdf',mid:'audio',midi:'audio',aiff:'audio',aif:'audio',amr:'audio',mhtml:'web',mht:'web',webloc:'web',eml:'text',ics:'text',vcf:'text',bib:'text',ris:'text',nbib:'text',log:'text',ini:'text',py:'text',js:'text',lit:'text',pdb:'text',xmind:'text',colpkg:'text',geojson:'text',one:'text',msg:'text',indd:'text',pub:'text',kml:'text',gpx:'text',glb:'image',gltf:'image',stl:'image',obj:'image',cb7:'image',cbt:'image',nrrd:'image',mha:'image',vtk:'image',ply:'image',drawio:'image',ai:'image',sketch:'image',oxps:'pdf',rst:'text',adoc:'text',fasta:'text',cif:'text',parquet:'text',sqlite:'text',avro:'text',fastq:'text',qmd:'text',toml:'text',sqlite3:'text',dicom:'image',hdf5:'text',bam:'text',org:'text',fig:'image',vsdx:'image',cba:'image',xd:'image',blend:'image',fbx:'image',dae:'image','3ds':'image',hdr:'image',exr:'image',raw:'image',cr2:'image',nef:'image',dng:'image',tga:'image',ppm:'image',pgm:'image',pbm:'image',pnm:'image',xbm:'image',xpm:'image',dds:'image',ktx:'image',ktx2:'image',jxl:'image',emf:'image',wmf:'image',ora:'image',kra:'image',xcf:'image',cdr:'image',skp:'image',dwg:'image',dxf:'image',step:'image',stp:'image',iges:'image',igs:'image',usd:'image',usdz:'image',max:'image',c4d:'image',nifti:'image',mrc:'image',jp2:'image',j2k:'image',jpf:'image',jpx:'image',jpm:'image',mj2:'image',apng:'image',flif:'image',bpg:'image',pcx:'image',sgi:'image',sun:'image',ras:'image',xwd:'image',cin:'image',dpx:'image',fits:'image',fit:'image',fts:'image',cur:'image',ani:'image',icns:'image',pam:'image',basis:'image',astc:'image',pvr:'image',mng:'image','3g2':'video',f4v:'video',rm:'video',rmvb:'video',asf:'video',vob:'video',mts:'video',m2ts:'video',ogv:'video',awb:'audio',dvf:'audio',ra:'audio',voc:'audio',vox:'audio',cda:'audio',aa:'audio',aax:'audio',act:'audio',alac:'audio',ape:'audio',au:'audio',dss:'audio',gsm:'audio',mmf:'audio',mpc:'audio',mogg:'audio',rf64:'audio',shn:'audio',tta:'audio',wv:'audio',markdown:'text',arrow:'text',feather:'text',h5:'text',mat:'text',sav:'text',dta:'text',por:'text',sas7bdat:'text',pst:'text',db:'text',sql:'text',ts:'text',css:'text',sh:'text',r:'text',jl:'text',graphql:'text',ass:'text',lrc:'text',sam:'text',gff:'text',bed:'text',wig:'text',bigwig:'text',cram:'text',tbi:'text',orc:'text',proto:'text',x3d:'text',vrml:'text',cdf:'text',nc:'text',grib:'text',he5:'text',root:'text',crai:'text',fa:'text',fq:'text',mol:'text',sdf:'text',xyz:'text',smi:'text',gff3:'text',gtf:'text',bedgraph:'text',bw:'text',faa:'text',fna:'text',embl:'text',gb:'text',gbk:'text',onnx:'text',pt:'text',pth:'text',ckpt:'text',safetensors:'text',gguf:'text',mdb:'text',accdb:'text',xpt:'text'
 };
-'lock,env,gitignore,dockerfile,makefile,license,readme,cfg,mjs,cjs,json5,woff,woff2,ttf,otf,eot,less,scss,sass,vue,jsx,tsx,php,rb,go,rs,java,c,cpp,h,swift,kt,scala,pl,lua,cs,asp,aspx,jsp,erb,ejs,hbs,twig,jinja,conf,config,properties,gradle,cmake,tf,tfvars,hcl,gql,prisma,patch,diff,wiki,textile,creole,mediawiki,opml,atom,rss,sbv,ttml,dfxp,sami,nfo,diz,asc,faq,textbundle,fountain,shortcut,asciidoc,bat,ps1,ssa,sub,musicxml,kar,hpp,zsh,fish,rmd'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'text'; }); 'mgz,czi,lif,nd2,svs'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'image'; });
+'lock,env,gitignore,dockerfile,makefile,license,readme,cfg,mjs,cjs,json5,woff,woff2,ttf,otf,eot,less,scss,sass,vue,jsx,tsx,php,rb,go,rs,java,c,cpp,h,swift,kt,scala,pl,lua,cs,asp,aspx,jsp,erb,ejs,hbs,twig,jinja,conf,config,properties,gradle,cmake,tf,tfvars,hcl,gql,prisma,patch,diff,wiki,textile,creole,mediawiki,opml,atom,rss,sbv,ttml,dfxp,sami,nfo,diz,asc,faq,textbundle,fountain,shortcut,asciidoc,bat,ps1,ssa,sub,musicxml,kar,hpp,zsh,fish,rmd,hs,ml,clj,ex,erl,dart,svelte,bash,nb'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'text'; }); 'mgz,czi,lif,nd2,svs'.split(',').forEach(function(e) { SOURCE_KINDS[e] = 'image'; });
 function numOrNull(v) {
    if(typeof v === 'number') return Number.isFinite(v) ? v : null;
    if(typeof v === 'string' && v.trim() !== '') {
-    var n = Number(normalizeSearchText(v).trim());
-    return Number.isFinite(n) ? n : null;
+   var n = Number(normalizeSearchText(v).trim());
+   return Number.isFinite(n) ? n : null;
    }
    return null;
 }
@@ -101,15 +101,15 @@ function normalizeSource(input, opts) {
    opts = opts || {};
    var errors = [], warnings = [];
    if(!isObj(input)) {
-    return { id: '', kind: 'text', title: '', lang: '', units: [], text: '', charCount: 0,
-    valid: false, errors: [issue('source_not_object', 'Source must be an object.')], warnings: warnings };
+   return { id: '', kind: 'text', title: '', lang: '', units: [], text: '', charCount: 0,
+   valid: false, errors: [issue('source_not_object', 'Source must be an object.')], warnings: warnings };
    }
    var kind = own(SOURCE_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
    if(!kind) {
-    var hint = trim(input.url || input.fileName || input.filename || input.name || input.title).toLowerCase();
-    var ext = (hint.match(/\.([a-z0-9]{1,16})(?:[?#].*)?$/) || [])[1] || hint.split('/').pop(); // v5.189 .r (1 char) never matched
-    kind = own(SOURCE_KINDS, ext) || (/youtube\.com|youtu\.be|vimeo\.com/.test(hint) ? 'video' : '');
-    if(kind) warnings.push(issue('kind_inferred', 'Source kind inferred as ' + kind + ' from its name/URL.'));
+   var hint = trim(input.url || input.fileName || input.filename || input.name || input.title).toLowerCase();
+   var ext = (hint.match(/\.([a-z0-9]{1,16})(?:[?#].*)?$/) || [])[1] || hint.split('/').pop(); // v5.189 .r (1 char) never matched
+   kind = own(SOURCE_KINDS, ext) || (/youtube\.com|youtu\.be|vimeo\.com/.test(hint) ? 'video' : '');
+   if(kind) warnings.push(issue('kind_inferred', 'Source kind inferred as ' + kind + ' from its name/URL.'));
    }
    if(!kind) { kind = 'text'; warnings.push(issue('unknown_kind_defaulted', 'Unknown source kind; treated as text.')); }
    var title = stripPlaceholders(trim(input.title || input.name || opts.title || ''));
@@ -121,58 +121,58 @@ function normalizeSource(input, opts) {
    else if(Array.isArray(input.units)) { rawUnits = input.units; unitKind = kind === 'pdf' ? 'page' : (kind === 'pptx' ? 'slide' : ((kind === 'audio' || kind === 'video') ? 'time' : 'offset')); }
    var units = [];
    if(rawUnits) {
-    rawUnits.forEach(function(u, i) {
-    var text = unitText(u);
-    if(!text) { warnings.push(issue('empty_unit_skipped', 'Empty unit skipped.', { unitIndex: i })); return; }
-    var unit = { index: units.length, text: text };
-    var o = isObj(u) ? u : {};
-    var nested = isObj(o.locator) ? o.locator : {};
-    var page = numOrNull(o.page != null ? o.page : (o.pageNumber != null ? o.pageNumber : nested.page));
-    var slide = numOrNull(o.slide != null ? o.slide : (o.slideNumber != null ? o.slideNumber : nested.slide));
-    var start = numOrNull(o.startSec != null ? o.startSec : (o.start != null ? o.start : (o.fromSec != null ? o.fromSec : nested.startSec)));
-    var end = numOrNull(o.endSec != null ? o.endSec : (o.end != null ? o.end : (o.toSec != null ? o.toSec : nested.endSec)));
-    if(unitKind === 'page') unit.page = page != null && page > 0 ? Math.round(page) : i + 1;
-    if(unitKind === 'slide') unit.slide = slide != null && slide > 0 ? Math.round(slide) : i + 1;
-    if(page != null && page > 0 && unit.page == null) unit.page = Math.round(page);
-    if(slide != null && slide > 0 && unit.slide == null) unit.slide = Math.round(slide);
-    if(start != null && start >= 0) unit.startSec = start;
-    if(end != null && (unit.startSec == null || end >= unit.startSec)) unit.endSec = end;
-    else if(end != null) warnings.push(issue('end_before_start_dropped', 'Segment end before start; end dropped.', { unitIndex: i }));
-    units.push(unit);
-    });
+   rawUnits.forEach(function(u, i) {
+   var text = unitText(u);
+   if(!text) { warnings.push(issue('empty_unit_skipped', 'Empty unit skipped.', { unitIndex: i })); return; }
+   var unit = { index: units.length, text: text };
+   var o = isObj(u) ? u : {};
+   var nested = isObj(o.locator) ? o.locator : {};
+   var page = numOrNull(o.page != null ? o.page : (o.pageNumber != null ? o.pageNumber : nested.page));
+   var slide = numOrNull(o.slide != null ? o.slide : (o.slideNumber != null ? o.slideNumber : nested.slide));
+   var start = numOrNull(o.startSec != null ? o.startSec : (o.start != null ? o.start : (o.fromSec != null ? o.fromSec : nested.startSec)));
+   var end = numOrNull(o.endSec != null ? o.endSec : (o.end != null ? o.end : (o.toSec != null ? o.toSec : nested.endSec)));
+   if(unitKind === 'page') unit.page = page != null && page > 0 ? Math.round(page) : i + 1;
+   if(unitKind === 'slide') unit.slide = slide != null && slide > 0 ? Math.round(slide) : i + 1;
+   if(page != null && page > 0 && unit.page == null) unit.page = Math.round(page);
+   if(slide != null && slide > 0 && unit.slide == null) unit.slide = Math.round(slide);
+   if(start != null && start >= 0) unit.startSec = start;
+   if(end != null && (unit.startSec == null || end >= unit.startSec)) unit.endSec = end;
+   else if(end != null) warnings.push(issue('end_before_start_dropped', 'Segment end before start; end dropped.', { unitIndex: i }));
+   units.push(unit);
+   });
    }else{
-    var whole = trim(input.text != null ? input.text : (input.content != null ? input.content : input.body));
-    var pp = whole ? whole.split(/^(?:-{2,}\s*)?(page|صفحة|slide|شريحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
-    if(pp && pp.length > 3) { if(trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
-    for(var pi = 1; pi < pp.length; pi += 3) {
-      var ptxt = trim(pp[pi + 2] || ''); if(!ptxt) continue;
-      var punit = { index: units.length, text: ptxt }, pnum = numOrNull(pp[pi + 1]);
-      if(pnum > 0) punit[/slide|شريحة/.test(pp[pi]) ? 'slide' : 'page'] = Math.round(pnum); units.push(punit); }
-    } else if(whole) {
-    var parts = whole.split('\f');
-    parts.forEach(function(p, i) {
-      var text = trim(p);
-      if(!text) return;
-      var unit = { index: units.length, text: text };
-      if(kind === 'pdf' && parts.length > 1) unit.page = i + 1;
-      if(kind === 'pptx' && parts.length > 1) unit.slide = i + 1;
-      units.push(unit);
-    });
-    }
+   var whole = trim(input.text != null ? input.text : (input.content != null ? input.content : input.body));
+   var pp = whole ? whole.split(/^(?:-{2,}\s*)?(page|صفحة|slide|شريحة)\s*([\d\u0660-\u0669]+)\s*(?:-{2,}|[:\-])?\s*$/im) : null;
+   if(pp && pp.length > 3) { if(trim(pp[0])) units.push({ index: 0, text: trim(pp[0]) });
+   for(var pi = 1; pi < pp.length; pi += 3) {
+     var ptxt = trim(pp[pi + 2] || ''); if(!ptxt) continue;
+     var punit = { index: units.length, text: ptxt }, pnum = numOrNull(pp[pi + 1]);
+     if(pnum > 0) punit[/slide|شريحة/.test(pp[pi]) ? 'slide' : 'page'] = Math.round(pnum); units.push(punit); }
+   } else if(whole) {
+   var parts = whole.split('\f');
+   parts.forEach(function(p, i) {
+     var text = trim(p);
+     if(!text) return;
+     var unit = { index: units.length, text: text };
+     if(kind === 'pdf' && parts.length > 1) unit.page = i + 1;
+     if(kind === 'pptx' && parts.length > 1) unit.slide = i + 1;
+     units.push(unit);
+   });
+   }
    }
    if(!units.length) errors.push(issue('source_empty', 'Source has no readable text.'));
    var text2 = units.map(function(u) { return u.text; }).join('\n\n');
    var id = trim(input.id || input.sourceId) || ('src-' + hashId(kind + '|' + title + '|' + text2.slice(0, 4000) + '|' + text2.length));
    var lang = trim(input.lang || input.language) || (/[\u0600-\u06FF]/.test(text2) ? 'ar' : 'en');
    return {
-    id: id, kind: kind, title: title || id, lang: lang, units: units,
-    text: text2, charCount: text2.length,
-    valid: errors.length === 0, errors: errors, warnings: warnings
+   id: id, kind: kind, title: title || id, lang: lang, units: units,
+   text: text2, charCount: text2.length,
+   valid: errors.length === 0, errors: errors, warnings: warnings
    };
 }
 function splitSentences(text) {
    var guarded = str(text).replace(/\b(e)\.(g)\.|\b(i)\.(e)\./g, '$1$3\u0001$2$4\u0001')
-    .replace(/\b(Dr|Mr|Mrs|Ms|Prof|vs|etc|Fig|No)\./g, '$1\u0001').replace(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1\u0001');
+   .replace(/\b(Dr|Mr|Mrs|Ms|Prof|vs|etc|Fig|No)\./g, '$1\u0001').replace(/\b([A-Z])\.(?=\s+[A-Z])/g, '$1\u0001');
    var parts = guarded.match(/[^.!?؟\n]+[.!?؟]*\s*/g);
    if(parts) parts = parts.map(function(p) { return p.replace(/\u0001/g, '.'); });
    return (parts || [str(text)]).map(function(p) { return p; }).filter(function(p) { return trim(p); });
@@ -182,27 +182,27 @@ function splitUnitText(text, maxChars) {
    function flush() { if(trim(buf)) pieces.push({ text: trim(buf), charStart: bufStart, charEnd: bufStart + buf.length }); buf = ''; }
    var segments = [];
    str(text).split(/\n{2,}/).forEach(function(para) {
-    splitSentences(para).forEach(function(s) { segments.push(s); });
+   splitSentences(para).forEach(function(s) { segments.push(s); });
    });
    segments.forEach(function(seg) {
-    var at = str(text).indexOf(seg.trim().slice(0, 40), cursor);
-    var segStart = at >= 0 ? at : cursor;
-    cursor = segStart + seg.trim().length;
-    if(seg.length > maxChars) {           // one huge sentence: hard-split
-    flush();
-    var rest = seg.trim(), base = segStart;
-    while(rest.length > maxChars) {
-      var cut = rest.lastIndexOf(' ', maxChars);
-      if(cut < maxChars * 0.4) cut = maxChars;
-      pieces.push({ text: trim(rest.slice(0, cut)), charStart: base, charEnd: base + cut });
-      base += cut; rest = rest.slice(cut).trim();
-    }
-    if(rest) { buf = rest; bufStart = base; }
-    return;
-    }
-    if(buf && buf.length + seg.length > maxChars) flush();
-    if(!buf) bufStart = segStart;
-    buf += seg;
+   var at = str(text).indexOf(seg.trim().slice(0, 40), cursor);
+   var segStart = at >= 0 ? at : cursor;
+   cursor = segStart + seg.trim().length;
+   if(seg.length > maxChars) {           // one huge sentence: hard-split
+   flush();
+   var rest = seg.trim(), base = segStart;
+   while(rest.length > maxChars) {
+     var cut = rest.lastIndexOf(' ', maxChars);
+     if(cut < maxChars * 0.4) cut = maxChars;
+     pieces.push({ text: trim(rest.slice(0, cut)), charStart: base, charEnd: base + cut });
+     base += cut; rest = rest.slice(cut).trim();
+   }
+   if(rest) { buf = rest; bufStart = base; }
+   return;
+   }
+   if(buf && buf.length + seg.length > maxChars) flush();
+   if(!buf) bufStart = segStart;
+   buf += seg;
    });
    flush();
    return pieces;
@@ -212,17 +212,17 @@ function locatorOf(source, unit, piece) {
    if(unit.page != null) { loc.type = 'page'; loc.page = unit.page; }
    else if(unit.slide != null) { loc.type = 'slide'; loc.slide = unit.slide; }
    else if(unit.startSec != null) {
-    loc.type = 'time';
-    var span = Math.max(1, unit.text.length);
-    var dur = unit.endSec != null ? Math.max(0, unit.endSec - unit.startSec) : null;
-    if(dur != null && (piece.charStart > 0 || piece.charEnd < unit.text.length)) {
-    loc.startSec = Math.round((unit.startSec + dur * (piece.charStart / span)) * 10) / 10;
-    loc.endSec = Math.round((unit.startSec + dur * (piece.charEnd / span)) * 10) / 10;
-    loc.timeEstimated = true;
-    }else{
-    loc.startSec = unit.startSec;
-    if(unit.endSec != null) loc.endSec = unit.endSec;
-    }
+   loc.type = 'time';
+   var span = Math.max(1, unit.text.length);
+   var dur = unit.endSec != null ? Math.max(0, unit.endSec - unit.startSec) : null;
+   if(dur != null && (piece.charStart > 0 || piece.charEnd < unit.text.length)) {
+   loc.startSec = Math.round((unit.startSec + dur * (piece.charStart / span)) * 10) / 10;
+   loc.endSec = Math.round((unit.startSec + dur * (piece.charEnd / span)) * 10) / 10;
+   loc.timeEstimated = true;
+   }else{
+   loc.startSec = unit.startSec;
+   if(unit.endSec != null) loc.endSec = unit.endSec;
+   }
    }
    return loc;
 }
@@ -231,22 +231,22 @@ function chunkSource(input, opts) {
    var preNorm = input && Array.isArray(input.units) && input.id && input.units.every(function(u) { return isObj(u) && typeof u.index === 'number' && typeof u.text === 'string'; });
    var source = preNorm ? input : normalizeSource(input, opts);
    var askedChars = typeof opts.maxChars === 'number' ? opts.maxChars
-    : typeof opts.maxChars === 'string' && opts.maxChars.trim() !== '' ? Number(normalizeSearchText(opts.maxChars).trim()) : NaN;
+   : typeof opts.maxChars === 'string' && opts.maxChars.trim() !== '' ? Number(normalizeSearchText(opts.maxChars).trim()) : NaN;
    var maxChars = isFinite(askedChars) && askedChars > 0
-    ? Math.max(20, Math.min(8000, Math.round(askedChars))) : 900;
+   ? Math.max(20, Math.min(8000, Math.round(askedChars))) : 900;
    var chunks = [];
    (source.units || []).forEach(function(unit) {
-    splitUnitText(unit.text, maxChars).forEach(function(piece) {
-    var idx = chunks.length;
-    chunks.push({
-      id: source.id + '#c' + idx,
-      sourceId: source.id,
-      sourceTitle: source.title,
-      index: idx,
-      text: piece.text,
-      locator: locatorOf(source, unit, piece)
-    });
-    });
+   splitUnitText(unit.text, maxChars).forEach(function(piece) {
+   var idx = chunks.length;
+   chunks.push({
+     id: source.id + '#c' + idx,
+     sourceId: source.id,
+     sourceTitle: source.title,
+     index: idx,
+     text: piece.text,
+     locator: locatorOf(source, unit, piece)
+   });
+   });
    });
    return chunks;
 }
@@ -274,8 +274,8 @@ function formatLocator(locator, lang) {
    if(loc.page != null) return ar ? 'ص ' + loc.page : 'p. ' + loc.page;
    if(loc.slide != null) return ar ? 'شريحة ' + loc.slide : 'slide ' + loc.slide;
    if(loc.startSec != null) {
-    var t = formatTime(loc.startSec) + (loc.endSec != null ? '–' + formatTime(loc.endSec) : '');
-    return (ar ? 'عند ' : 'at ') + t + (loc.timeEstimated ? (ar ? ' (تقريبي)' : ' (approx.)') : '');
+   var t = formatTime(loc.startSec) + (loc.endSec != null ? '–' + formatTime(loc.endSec) : '');
+   return (ar ? 'عند ' : 'at ') + t + (loc.timeEstimated ? (ar ? ' (تقريبي)' : ' (approx.)') : '');
    }
    if(trim(loc.section)) return ar ? 'قسم ' + trim(loc.section) : 'section ' + trim(loc.section);
    if(loc.chapter != null && trim(loc.chapter) !== '') return ar ? 'فصل ' + trim(loc.chapter) : 'chapter ' + trim(loc.chapter);
@@ -289,13 +289,13 @@ function makeCitation(chunk, opts) {
    var title = stripPlaceholders(trim(chunk.sourceTitle || opts.title || chunk.sourceId));
    var loc = cleanLocator(chunk.locator);
    var citation = {
-    id: 'cit-' + hashId(chunk.sourceId + '|' + str(chunk.id) + '|' + JSON.stringify(loc)),
-    sourceId: chunk.sourceId,
-    chunkId: trim(chunk.id) || null,
-    title: title,
-    locator: loc,
-    label: title + ' — ' + formatLocator(loc, lang),
-    lang: lang
+   id: 'cit-' + hashId(chunk.sourceId + '|' + str(chunk.id) + '|' + JSON.stringify(loc)),
+   sourceId: chunk.sourceId,
+   chunkId: trim(chunk.id) || null,
+   title: title,
+   locator: loc,
+   label: title + ' — ' + formatLocator(loc, lang),
+   lang: lang
    };
    citation.openTarget = openTarget(citation);
    return citation;
@@ -303,28 +303,28 @@ function makeCitation(chunk, opts) {
 function openTarget(citation) {
    if(!isObj(citation) || !trim(citation.sourceId) || !isObj(citation.locator)) return null;
    return {
-    type: 'source',
-    action: 'open-source',
-    sourceId: citation.sourceId,
-    chunkId: citation.chunkId || null,
-    locator: clone(citation.locator),
-    executed: false
+   type: 'source',
+   action: 'open-source',
+   sourceId: citation.sourceId,
+   chunkId: citation.chunkId || null,
+   locator: clone(citation.locator),
+   executed: false
    };
 }
 function registryMaps(registry) {
    var sources = [], chunks = [];
    if(Array.isArray(registry)) chunks = registry;
    else if(isObj(registry)) {
-    sources = arr(registry.sources);
-    chunks = arr(registry.chunks);
-    sources.forEach(function(s) { if(s && Array.isArray(s.chunks)) chunks = chunks.concat(s.chunks); });
+   sources = arr(registry.sources);
+   chunks = arr(registry.chunks);
+   sources.forEach(function(s) { if(s && Array.isArray(s.chunks)) chunks = chunks.concat(s.chunks); });
    }
    var bySource = Object.create(null), byChunk = Object.create(null);
    sources.forEach(function(s) { if(s && s.id) bySource[s.id] = s; });
    chunks.forEach(function(c) {
-    if(!c) return;
-    if(c.id) byChunk[c.id] = c;
-    if(c.sourceId && !bySource[c.sourceId]) bySource[c.sourceId] = { id: c.sourceId, title: c.sourceTitle || '' };
+   if(!c) return;
+   if(c.id) byChunk[c.id] = c;
+   if(c.sourceId && !bySource[c.sourceId]) bySource[c.sourceId] = { id: c.sourceId, title: c.sourceTitle || '' };
    });
    return { bySource: bySource, byChunk: byChunk, hasChunks: chunks.length > 0 };
 }
@@ -333,10 +333,10 @@ function locatorMatches(cited, real) {
    if(real.page != null) return numOrNull(cited.page) != null && numOrNull(cited.page) === numOrNull(real.page);
    if(real.slide != null) return numOrNull(cited.slide) != null && numOrNull(cited.slide) === numOrNull(real.slide);
    if(real.startSec != null) {
-    var s = Number(cited.startSec);
-    if(!Number.isFinite(s)) return false;
-    var lo = real.startSec - 1, hi = (real.endSec != null ? real.endSec : real.startSec) + 1;
-    return s >= lo && s <= hi;
+   var s = Number(cited.startSec);
+   if(!Number.isFinite(s)) return false;
+   var lo = real.startSec - 1, hi = (real.endSec != null ? real.endSec : real.startSec) + 1;
+   return s >= lo && s <= hi;
    }
    return Number(cited.unitIndex) === Number(real.unitIndex);
 }
@@ -344,7 +344,7 @@ function validateCitation(citation, registry) {
    var errors = [];
    if(!isObj(citation)) return { valid: false, errors: [issue('citation_not_object', 'Citation must be an object.')] };
    if(hasPlaceholder(citation.label) || hasPlaceholder(citation.title)) {
-    errors.push(issue('placeholder_citation', 'Placeholder citation like [S1] is not a real citation.'));
+   errors.push(issue('placeholder_citation', 'Placeholder citation like [S1] is not a real citation.'));
    }
    if(!trim(citation.sourceId)) errors.push(issue('missing_source_id', 'Citation has no sourceId.'));
    if(!isObj(citation.locator)) errors.push(issue('missing_locator', 'Citation has no locator.'));
@@ -352,27 +352,27 @@ function validateCitation(citation, registry) {
    var maps = registryMaps(registry);
    var source = maps.bySource[citation.sourceId];
    if(!source) {
-    errors.push(issue('unknown_source', 'Cited source is not in the registry (invented citation).', { sourceId: citation.sourceId }));
-    return { valid: false, errors: errors };
+   errors.push(issue('unknown_source', 'Cited source is not in the registry (invented citation).', { sourceId: citation.sourceId }));
+   return { valid: false, errors: errors };
    }
    if(citation.chunkId) {
-    var chunk = maps.byChunk[citation.chunkId];
-    if(!chunk) {
-    errors.push(issue('unknown_chunk', 'Cited chunk is not in the registry (invented citation).', { chunkId: citation.chunkId }));
-    }else{
-    if(chunk.sourceId !== citation.sourceId) {
-      errors.push(issue('chunk_source_mismatch', 'Cited chunk belongs to a different source.'));
-    }
-    if(!locatorMatches(citation.locator, chunk.locator)) {
-      errors.push(issue('locator_mismatch', 'Cited locator does not match the chunk locator (invented position).'));
-    }
-    }
+   var chunk = maps.byChunk[citation.chunkId];
+   if(!chunk) {
+   errors.push(issue('unknown_chunk', 'Cited chunk is not in the registry (invented citation).', { chunkId: citation.chunkId }));
+   }else{
+   if(chunk.sourceId !== citation.sourceId) {
+     errors.push(issue('chunk_source_mismatch', 'Cited chunk belongs to a different source.'));
+   }
+   if(!locatorMatches(citation.locator, chunk.locator)) {
+     errors.push(issue('locator_mismatch', 'Cited locator does not match the chunk locator (invented position).'));
+   }
+   }
    } else if(maps.hasChunks) {
-    var landed = Object.keys(maps.byChunk).some(function(id) {
-    var c = maps.byChunk[id];
-    return c.sourceId === citation.sourceId && locatorMatches(citation.locator, c.locator);
-    });
-    if(!landed) errors.push(issue('locator_not_in_source', 'Cited locator does not exist in the source (invented position).'));
+   var landed = Object.keys(maps.byChunk).some(function(id) {
+   var c = maps.byChunk[id];
+   return c.sourceId === citation.sourceId && locatorMatches(citation.locator, c.locator);
+   });
+   if(!landed) errors.push(issue('locator_not_in_source', 'Cited locator does not exist in the source (invented position).'));
    }
    return { valid: errors.length === 0, errors: errors };
 }
@@ -381,8 +381,8 @@ function snippetFor(text, queryTokens, maxLen) {
    var norm = normalizeSearchText(raw);
    var at = -1;
    queryTokens.forEach(function(t) {
-    var i = norm.indexOf(t);
-    if(i >= 0 && (at < 0 || i < at)) at = i;
+   var i = norm.indexOf(t);
+   if(i >= 0 && (at < 0 || i < at)) at = i;
    });
    if(at < 0) at = 0;
    var start = Math.max(0, at - 60);
@@ -396,10 +396,10 @@ function chunkIndex(chunk) {
    var norm = normalizeSearchText(chunk.text);
    var freq = Object.create(null);
    norm.split(/[^\p{L}\p{N}]+/u).filter(Boolean).forEach(function(t) {
-    var s = stemCached(t); freq[s] = (freq[s] || 0) + 1;
+   var s = stemCached(t); freq[s] = (freq[s] || 0) + 1;
    });
    var entry = { text: chunk.text, title: chunk.sourceTitle || '', norm: norm, freq: freq,
-    titleTokens: chunk.sourceTitle ? tokenize(chunk.sourceTitle) : [] };
+   titleTokens: chunk.sourceTitle ? tokenize(chunk.sourceTitle) : [] };
    if(chunkIndexCache) chunkIndexCache.set(chunk, entry);
    return entry;
 }
@@ -414,39 +414,39 @@ function searchChunks(chunks, query, opts) {
    var limit = Math.max(1, Math.min(100, Math.round(typeof opts.limit === 'boolean' ? NaN : Number(opts.limit)) || 10));
    var results = [];
    chunks.forEach(function(chunk, i) {
-    if(!isObj(chunk) || !trim(chunk.text)) return;
-    var ix = chunkIndex(chunk);
-    var norm = ix.norm;
-    var anyStem = false;
-    for(var qi = 0; qi < qTokens.length; qi++) { if(norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
-    if(!anyStem) {
-    for(var qj = 0; qj < qTokens.length && !anyStem; qj++) {
-      var qt = qTokens[qj], forms = (BROKEN_FORMS[qt] || []).concat(/^[a-z]+$/.test(qt) ? [qt + 's', qt + 'es', qt.replace(/y$/, 'ies')] : []);
-      for(var fi = 0; fi < forms.length; fi++) if(norm.indexOf(forms[fi]) >= 0) { anyStem = true; break; }
-    }
-    }
-    if(!anyStem) return;
-    var matched = [], seenTok = Object.create(null);
-    qTokens.forEach(function(t) { if(ix.freq[t] && !seenTok[t]) { seenTok[t] = true; matched.push(t); } });
-    if(!matched.length) return;
-    var score = 0;
-    matched.forEach(function(t) { score += 2 + Math.min(3, ix.freq[t] - 1) * 0.5; });
-    score += (matched.length / qTokens.length) * 4;              // coverage
-    if(phrase.length > 2 && norm.indexOf(phrase) >= 0) score += 5;
-    if(ix.titleTokens.some(function(t) { return qSet[t]; })) score += 1;
-    results.push({ chunk: chunk, score: Math.round(score * 100) / 100,
-    matchedTerms: matched, _order: typeof chunk.index === 'number' ? chunk.index : i });
+   if(!isObj(chunk) || !trim(chunk.text)) return;
+   var ix = chunkIndex(chunk);
+   var norm = ix.norm;
+   var anyStem = false;
+   for(var qi = 0; qi < qTokens.length; qi++) { if(norm.indexOf(qTokens[qi]) >= 0) { anyStem = true; break; } }
+   if(!anyStem) {
+   for(var qj = 0; qj < qTokens.length && !anyStem; qj++) {
+     var qt = qTokens[qj], forms = (BROKEN_FORMS[qt] || []).concat(/^[a-z]+$/.test(qt) ? [qt + 's', qt + 'es', qt.replace(/y$/, 'ies')] : []);
+     for(var fi = 0; fi < forms.length; fi++) if(norm.indexOf(forms[fi]) >= 0) { anyStem = true; break; }
+   }
+   }
+   if(!anyStem) return;
+   var matched = [], seenTok = Object.create(null);
+   qTokens.forEach(function(t) { if(ix.freq[t] && !seenTok[t]) { seenTok[t] = true; matched.push(t); } });
+   if(!matched.length) return;
+   var score = 0;
+   matched.forEach(function(t) { score += 2 + Math.min(3, ix.freq[t] - 1) * 0.5; });
+   score += (matched.length / qTokens.length) * 4;              // coverage
+   if(phrase.length > 2 && norm.indexOf(phrase) >= 0) score += 5;
+   if(ix.titleTokens.some(function(t) { return qSet[t]; })) score += 1;
+   results.push({ chunk: chunk, score: Math.round(score * 100) / 100,
+   matchedTerms: matched, _order: typeof chunk.index === 'number' ? chunk.index : i });
    });
    results.sort(function(a, b) { return b.score - a.score || a._order - b._order; });
    return results.slice(0, limit).map(function(r) {
-    var citation = makeCitation(r.chunk, opts);
-    return {
-    chunkId: r.chunk.id || null, sourceId: r.chunk.sourceId,
-    score: r.score, matchedTerms: r.matchedTerms,
-    snippet: snippetFor(r.chunk.text, qTokens),
-    locator: clone(r.chunk.locator),
-    label: citation ? citation.label : formatLocator(r.chunk.locator, opts.lang)
-    };
+   var citation = makeCitation(r.chunk, opts);
+   return {
+   chunkId: r.chunk.id || null, sourceId: r.chunk.sourceId,
+   score: r.score, matchedTerms: r.matchedTerms,
+   snippet: snippetFor(r.chunk.text, qTokens),
+   locator: clone(r.chunk.locator),
+   label: citation ? citation.label : formatLocator(r.chunk.locator, opts.lang)
+   };
    });
 }
 var PROPOSAL_KINDS = { card: 'flashcard', flashcard: 'flashcard', cards: 'flashcard',
@@ -458,33 +458,33 @@ function linkProposal(input) {
    var kind = own(PROPOSAL_KINDS, trim(input.kind || input.type).toLowerCase()) || '';
    if(!kind) errors.push(issue('unknown_proposal_kind', 'Proposal kind must be card, question or anatomy.'));
    var citation = isObj(input.citation) ? clone(input.citation)
-    : (isObj(input.chunk) ? makeCitation(input.chunk, input) : null);
+   : (isObj(input.chunk) ? makeCitation(input.chunk, input) : null);
    if(!citation) errors.push(issue('missing_citation', 'Proposal needs a chunk or citation so it stays source-grounded.'));
    else if(input.registry) {
-    var v = validateCitation(citation, input.registry);
-    if(!v.valid) errors = errors.concat(v.errors);
+   var v = validateCitation(citation, input.registry);
+   if(!v.valid) errors = errors.concat(v.errors);
    }
    var payload = isObj(input.payload) ? clone(input.payload) : {};
    if(kind === 'flashcard' && !trim(payload.front || payload.question)) {
-    errors.push(issue('missing_card_front', 'Flashcard proposal needs payload.front.'));
+   errors.push(issue('missing_card_front', 'Flashcard proposal needs payload.front.'));
    }
    if(kind === 'exam-question' && !trim(payload.text || payload.question)) {
-    errors.push(issue('missing_question_text', 'Exam-question proposal needs payload.text.'));
+   errors.push(issue('missing_question_text', 'Exam-question proposal needs payload.text.'));
    }
    if(kind === 'anatomy' && !trim(payload.structureId || payload.structure || payload.name)) {
-    errors.push(issue('missing_structure', 'Anatomy proposal needs payload.structureId.'));
+   errors.push(issue('missing_structure', 'Anatomy proposal needs payload.structureId.'));
    }
    return {
-    id: 'prop-' + hashId(kind + '|' + JSON.stringify(citation) + '|' + JSON.stringify(payload)),
-    kind: kind || trim(input.kind || input.type).toLowerCase(),
-    status: 'awaiting-approval',
-    requiresApproval: true,
-    autoExecute: false,
-    executed: false,
-    citation: citation,
-    payload: payload,
-    valid: errors.length === 0,
-    errors: errors
+   id: 'prop-' + hashId(kind + '|' + JSON.stringify(citation) + '|' + JSON.stringify(payload)),
+   kind: kind || trim(input.kind || input.type).toLowerCase(),
+   status: 'awaiting-approval',
+   requiresApproval: true,
+   autoExecute: false,
+   executed: false,
+   citation: citation,
+   payload: payload,
+   valid: errors.length === 0,
+   errors: errors
    };
 }
 var STUDIO_OUTPUT_KINDS = {
@@ -502,8 +502,8 @@ var MEDIA_LIMITS = {
 function wrapSvgText(text, maxChars, maxLines) {
    var words = trim(text).split(/\s+/).filter(Boolean), lines = [], line = '';
    words.forEach(function(w) {
-    if((line + ' ' + w).trim().length > maxChars && line) { lines.push(line); line = w; }
-    else line = (line + ' ' + w).trim();
+   if((line + ' ' + w).trim().length > maxChars && line) { lines.push(line); line = w; }
+   else line = (line + ' ' + w).trim();
    });
    if(line) lines.push(line);
    return lines.slice(0, maxLines || 4);
@@ -513,17 +513,17 @@ function infographicSvg(title, items, lang) {
    var cardH = 178, height = Math.min(MEDIA_LIMITS.infographic.maxHeight, 190 + items.length * cardH + 70);
    var rtl = lang === 'ar';
    var parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '" role="img">',
-    '<rect width="100%" height="100%" fill="#f7f5ff"/>',
-    '<text x="' + (rtl ? width - 56 : 56) + '" y="78" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(title).slice(0, 90)) + '</text>',
-    '<text x="' + (rtl ? width - 56 : 56) + '" y="122" font-family="Arial, sans-serif" font-size="24" fill="#5b5470" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(rtl ? 'مستخرج محليًا من المصدر مع إحالات' : 'Extracted locally from source with citations') + '</text>'];
+   '<rect width="100%" height="100%" fill="#f7f5ff"/>',
+   '<text x="' + (rtl ? width - 56 : 56) + '" y="78" font-family="Arial, sans-serif" font-size="42" font-weight="700" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(title).slice(0, 90)) + '</text>',
+   '<text x="' + (rtl ? width - 56 : 56) + '" y="122" font-family="Arial, sans-serif" font-size="24" fill="#5b5470" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(rtl ? 'مستخرج محليًا من المصدر مع إحالات' : 'Extracted locally from source with citations') + '</text>'];
    items.forEach(function(item, i) {
-    var y = 160 + i * cardH;
-    parts.push('<rect x="48" y="' + y + '" width="' + (width - 96) + '" height="' + (cardH - 22) + '" rx="24" fill="#ffffff" stroke="#ddd6fe"/>');
-    parts.push('<circle cx="' + (rtl ? width - 96 : 96) + '" cy="' + (y + 48) + '" r="28" fill="#6d28d9"/><text x="' + (rtl ? width - 96 : 96) + '" y="' + (y + 57) + '" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">' + (i + 1) + '</text>');
-    wrapSvgText(item.text || item.body || '', 58, 3).forEach(function(line, j) {
-    parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + 48 + j * 34) + '" font-family="Arial, sans-serif" font-size="27" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(line) + '</text>');
-    });
-    parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + cardH - 42) + '" font-family="Arial, sans-serif" font-size="21" fill="#6d28d9" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(item.citation && item.citation.label).slice(0, 110)) + '</text>');
+   var y = 160 + i * cardH;
+   parts.push('<rect x="48" y="' + y + '" width="' + (width - 96) + '" height="' + (cardH - 22) + '" rx="24" fill="#ffffff" stroke="#ddd6fe"/>');
+   parts.push('<circle cx="' + (rtl ? width - 96 : 96) + '" cy="' + (y + 48) + '" r="28" fill="#6d28d9"/><text x="' + (rtl ? width - 96 : 96) + '" y="' + (y + 57) + '" font-family="Arial, sans-serif" font-size="26" font-weight="700" fill="#ffffff" text-anchor="middle">' + (i + 1) + '</text>');
+   wrapSvgText(item.text || item.body || '', 58, 3).forEach(function(line, j) {
+   parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + 48 + j * 34) + '" font-family="Arial, sans-serif" font-size="27" fill="#241b4d" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(line) + '</text>');
+   });
+   parts.push('<text x="' + (rtl ? width - 150 : 150) + '" y="' + (y + cardH - 42) + '" font-family="Arial, sans-serif" font-size="21" fill="#6d28d9" text-anchor="' + (rtl ? 'end' : 'start') + '">' + escapeXml(trim(item.citation && item.citation.label).slice(0, 110)) + '</text>');
    });
    parts.push('<text x="56" y="' + (height - 28) + '" font-family="Arial, sans-serif" font-size="20" fill="#5b5470">APEX 27 · Zolai directed · local extractive · human medical review: no</text></svg>');
    return parts.join('');
@@ -531,22 +531,22 @@ function infographicSvg(title, items, lang) {
 function outputSentences(chunks, maxItems) {
    var seen = {}, out = [];
    (chunks || []).forEach(function(chunk) {
-    if(!isObj(chunk) || !trim(chunk.text)) return;
-    splitSentences(chunk.text).forEach(function(sent) {
-    var t = stripPlaceholders(trim(sent));
-    if(t.length < 25 || t.length > 420) return;
-    var key = normalizeSearchText(t).slice(0, 80);
-    if(seen[key]) return;
-    seen[key] = true;
-    out.push({ text: t, chunk: chunk });
-    });
+   if(!isObj(chunk) || !trim(chunk.text)) return;
+   splitSentences(chunk.text).forEach(function(sent) {
+   var t = stripPlaceholders(trim(sent));
+   if(t.length < 25 || t.length > 420) return;
+   var key = normalizeSearchText(t).slice(0, 80);
+   if(seen[key]) return;
+   seen[key] = true;
+   out.push({ text: t, chunk: chunk });
+   });
    });
    out.sort(function(a, b) {
-    var score = function(x) {
-    return (/\d/.test(x.text) ? 2 : 0) + (/[:：]/.test(x.text) ? 1 : 0) +
-      (/(هو|هي|يعني|is|are|means|defined)/i.test(x.text) ? 1 : 0) + Math.min(2, x.text.length / 160);
-    };
-    return score(b) - score(a);
+   var score = function(x) {
+   return (/\d/.test(x.text) ? 2 : 0) + (/[:：]/.test(x.text) ? 1 : 0) +
+     (/(هو|هي|يعني|is|are|means|defined)/i.test(x.text) ? 1 : 0) + Math.min(2, x.text.length / 160);
+   };
+   return score(b) - score(a);
    });
    return out.slice(0, maxItems);
 }
@@ -562,7 +562,7 @@ function buildStudioOutput(input) {
    var errors = [];
    if(!kind) errors.push(issue('unknown_output_kind', 'Studio output kind must be report, summary, flashcards, questions, mindmap, audio, video or infographic.'));
    var chunks = Array.isArray(input.chunks) ? input.chunks
-    : (input.source ? chunkSource(input.source, input) : []);
+   : (input.source ? chunkSource(input.source, input) : []);
    chunks = chunks.filter(function(c) { return isObj(c) && trim(c.text) && trim(c.sourceId) && isObj(c.locator); });
    if(!chunks.length) errors.push(issue('no_source_chunks', 'Studio output needs real source chunks with locators; nothing is invented.'));
    var maxItems = Math.max(1, Math.min(40, Math.round(typeof input.maxItems === 'boolean' ? NaN : Number(input.maxItems)) || 12));
@@ -570,91 +570,91 @@ function buildStudioOutput(input) {
    var title = stripPlaceholders(trim(input.title || (chunks[0] && chunks[0].sourceTitle) || 'Studio output'));
    var items = [];
    if(kind && chunks.length) {
-    if(kind === 'report') {
-    chunks.slice(0, maxItems).forEach(function(chunk, i) {
-      var sents = outputSentences([chunk], 4);
-      if(!sents.length) return;
-      items.push({ heading: (lang === 'ar' ? 'قسم ' : 'Section ') + (i + 1) + ' — ' + formatLocator(chunk.locator, lang),
-        body: sents.map(function(s) { return s.text; }).join(' '), citation: makeCitation(chunk, { lang: lang }) });
-    });
-    } else if(kind === 'summary') {
-    outputSentences(chunks, maxItems).forEach(function(s) {
-      items.push({ text: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
-    });
-    } else if(kind === 'flashcards') {
-    outputSentences(chunks, maxItems).forEach(function(s) {
-      var kt = keyTermOf(s.text);
-      items.push({ front: kt.term, back: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
-    });
-    } else if(kind === 'questions') {
-    var sents = outputSentences(chunks, maxItems + 6);
-    sents.slice(0, maxItems).forEach(function(s, i) {
-      var kt = keyTermOf(s.text);
-      var distractors = [];
-      for(var j = 0; j < sents.length && distractors.length < 3; j++) {
-        var other = keyTermOf(sents[(i + 1 + j) % sents.length].text).term;
-        if(other && other !== kt.term && distractors.indexOf(other) < 0) distractors.push(other);
-      }
-      var options = [kt.term].concat(distractors);
-      var pos = parseInt(hashId(s.text), 16) % options.length;
-      options.splice(0, 1); options.splice(pos, 0, kt.term);
-      items.push({ text: (lang === 'ar' ? 'حسب المصدر، ما المصطلح الذي ينطبق عليه: ' : 'According to the source, which term fits: ') + kt.rest.slice(0, 220),
-        options: options, correct: pos, explanation: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
-    });
-    } else if(kind === 'mindmap') {
-    chunks.slice(0, Math.min(8, maxItems)).forEach(function(chunk) {
-      var sents = outputSentences([chunk], 3);
-      if(!sents.length) return;
-      items.push({ heading: formatLocator(chunk.locator, lang),
-        children: sents.map(function(s) { return keyTermOf(s.text).term; }),
-        citation: makeCitation(chunk, { lang: lang }) });
-    });
-    } else if(kind === 'audio' || kind === 'video' || kind === 'infographic') {
-    var limit = MEDIA_LIMITS[kind];
-    var mediaMax = Math.min(maxItems, limit.maxItems);
-    var usedChars = 0;
-    outputSentences(chunks, mediaMax * 2).forEach(function(s) {
-      if(items.length >= mediaMax || usedChars + s.text.length > limit.maxChars) return;
-      usedChars += s.text.length;
-      var seconds = Math.max(4, Math.min(90, Math.ceil(s.text.length / 13)));
-      items.push({
-        heading: (kind === 'audio' ? (lang === 'ar' ? 'مقطع صوتي ' : 'Audio segment ') : kind === 'video' ? (lang === 'ar' ? 'مشهد ' : 'Scene ') : (lang === 'ar' ? 'بطاقة ' : 'Card ')) + (items.length + 1),
-        text: s.text, body: s.text, script: s.text, narration: s.text,
-        durationSec: seconds, citation: makeCitation(s.chunk, { lang: lang })
-      });
-    });
-    }
+   if(kind === 'report') {
+   chunks.slice(0, maxItems).forEach(function(chunk, i) {
+     var sents = outputSentences([chunk], 4);
+     if(!sents.length) return;
+     items.push({ heading: (lang === 'ar' ? 'قسم ' : 'Section ') + (i + 1) + ' — ' + formatLocator(chunk.locator, lang),
+       body: sents.map(function(s) { return s.text; }).join(' '), citation: makeCitation(chunk, { lang: lang }) });
+   });
+   } else if(kind === 'summary') {
+   outputSentences(chunks, maxItems).forEach(function(s) {
+     items.push({ text: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
+   });
+   } else if(kind === 'flashcards') {
+   outputSentences(chunks, maxItems).forEach(function(s) {
+     var kt = keyTermOf(s.text);
+     items.push({ front: kt.term, back: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
+   });
+   } else if(kind === 'questions') {
+   var sents = outputSentences(chunks, maxItems + 6);
+   sents.slice(0, maxItems).forEach(function(s, i) {
+     var kt = keyTermOf(s.text);
+     var distractors = [];
+     for(var j = 0; j < sents.length && distractors.length < 3; j++) {
+       var other = keyTermOf(sents[(i + 1 + j) % sents.length].text).term;
+       if(other && other !== kt.term && distractors.indexOf(other) < 0) distractors.push(other);
+     }
+     var options = [kt.term].concat(distractors);
+     var pos = parseInt(hashId(s.text), 16) % options.length;
+     options.splice(0, 1); options.splice(pos, 0, kt.term);
+     items.push({ text: (lang === 'ar' ? 'حسب المصدر، ما المصطلح الذي ينطبق عليه: ' : 'According to the source, which term fits: ') + kt.rest.slice(0, 220),
+       options: options, correct: pos, explanation: s.text, citation: makeCitation(s.chunk, { lang: lang }) });
+   });
+   } else if(kind === 'mindmap') {
+   chunks.slice(0, Math.min(8, maxItems)).forEach(function(chunk) {
+     var sents = outputSentences([chunk], 3);
+     if(!sents.length) return;
+     items.push({ heading: formatLocator(chunk.locator, lang),
+       children: sents.map(function(s) { return keyTermOf(s.text).term; }),
+       citation: makeCitation(chunk, { lang: lang }) });
+   });
+   } else if(kind === 'audio' || kind === 'video' || kind === 'infographic') {
+   var limit = MEDIA_LIMITS[kind];
+   var mediaMax = Math.min(maxItems, limit.maxItems);
+   var usedChars = 0;
+   outputSentences(chunks, mediaMax * 2).forEach(function(s) {
+     if(items.length >= mediaMax || usedChars + s.text.length > limit.maxChars) return;
+     usedChars += s.text.length;
+     var seconds = Math.max(4, Math.min(90, Math.ceil(s.text.length / 13)));
+     items.push({
+       heading: (kind === 'audio' ? (lang === 'ar' ? 'مقطع صوتي ' : 'Audio segment ') : kind === 'video' ? (lang === 'ar' ? 'مشهد ' : 'Scene ') : (lang === 'ar' ? 'بطاقة ' : 'Card ')) + (items.length + 1),
+       text: s.text, body: s.text, script: s.text, narration: s.text,
+       durationSec: seconds, citation: makeCitation(s.chunk, { lang: lang })
+     });
+   });
+   }
    }
    if(kind && chunks.length && !items.length) {
-    errors.push(issue('no_extractable_items', 'No extractable items were found in the source chunks.'));
+   errors.push(issue('no_extractable_items', 'No extractable items were found in the source chunks.'));
    }
    var mediaPlan = null, svg = '';
    if(own(MEDIA_LIMITS, kind)) {
-    var ml = MEDIA_LIMITS[kind];
-    var totalChars = items.reduce(function(a, item) { return a + trim(item.text || item.body).length; }, 0);
-    var duration = items.reduce(function(a, item) { return a + (Number(item.durationSec) || 0); }, 0);
-    if(kind === 'infographic') svg = infographicSvg(title, items, lang);
-    mediaPlan = {
-    renderer: kind === 'audio' ? 'local-speech-or-existing-tts-after-approval' : kind === 'video' ? 'local-canvas-mediarecorder-after-approval' : 'local-svg-after-approval',
-    requiresApprovalBeforeSave: true, requiresApprovalBeforeSend: true, externalSend: false,
-    itemCount: items.length, totalChars: totalChars,
-    estimatedDurationSec: kind === 'infographic' ? 0 : duration,
-    estimatedBytes: kind === 'infographic' ? svg.length : kind === 'audio' ? Math.min(ml.maxBytes, duration * 16000) : Math.min(ml.maxBytes, duration * 180000),
-    limits: clone(ml)
-    };
+   var ml = MEDIA_LIMITS[kind];
+   var totalChars = items.reduce(function(a, item) { return a + trim(item.text || item.body).length; }, 0);
+   var duration = items.reduce(function(a, item) { return a + (Number(item.durationSec) || 0); }, 0);
+   if(kind === 'infographic') svg = infographicSvg(title, items, lang);
+   mediaPlan = {
+   renderer: kind === 'audio' ? 'local-speech-or-existing-tts-after-approval' : kind === 'video' ? 'local-canvas-mediarecorder-after-approval' : 'local-svg-after-approval',
+   requiresApprovalBeforeSave: true, requiresApprovalBeforeSend: true, externalSend: false,
+   itemCount: items.length, totalChars: totalChars,
+   estimatedDurationSec: kind === 'infographic' ? 0 : duration,
+   estimatedBytes: kind === 'infographic' ? svg.length : kind === 'audio' ? Math.min(ml.maxBytes, duration * 16000) : Math.min(ml.maxBytes, duration * 180000),
+   limits: clone(ml)
+   };
    }
    var output = {
-    id: 'studio-' + hashId(kind + '|' + title + '|' + chunks.map(function(c) { return c.id; }).join(',')),
-    kind: kind || trim(input.kind || input.type).toLowerCase(),
-    title: title, lang: lang, items: items, mediaPlan: mediaPlan, svg: svg || undefined,
-    status: 'awaiting-approval', requiresApproval: true,
-    autoExecute: false, executed: false, externalSend: false,
-    attribution: { directedBy: 'Zolai', producedBy: 'local-extractive', humanMedicalReview: false, externalReview: false },
-    valid: errors.length === 0, errors: errors
+   id: 'studio-' + hashId(kind + '|' + title + '|' + chunks.map(function(c) { return c.id; }).join(',')),
+   kind: kind || trim(input.kind || input.type).toLowerCase(),
+   title: title, lang: lang, items: items, mediaPlan: mediaPlan, svg: svg || undefined,
+   status: 'awaiting-approval', requiresApproval: true,
+   autoExecute: false, executed: false, externalSend: false,
+   attribution: { directedBy: 'Zolai', producedBy: 'local-extractive', humanMedicalReview: false, externalReview: false },
+   valid: errors.length === 0, errors: errors
    };
    if(input.registry) {
-    var v = validateStudioOutput(output, input.registry);
-    if(!v.valid) { output.valid = false; output.errors = output.errors.concat(v.errors); }
+   var v = validateStudioOutput(output, input.registry);
+   if(!v.valid) { output.valid = false; output.errors = output.errors.concat(v.errors); }
    }
    return output;
 }
@@ -662,59 +662,59 @@ function validateStudioOutput(output, registry) {
    var errors = [];
    if(!isObj(output)) return { valid: false, errors: [issue('output_not_object', 'Studio output must be an object.')] };
    if(!own(STUDIO_OUTPUT_KINDS, trim(output.kind).toLowerCase())) {
-    errors.push(issue('unknown_output_kind', 'Unknown studio output kind.'));
+   errors.push(issue('unknown_output_kind', 'Unknown studio output kind.'));
    }
    if(output.externalSend !== false) errors.push(issue('external_send_not_allowed', 'Studio outputs must never auto-send externally.'));
    var items = arr(output.items);
    if(!items.length) errors.push(issue('no_items', 'Studio output has no items.'));
    if(items.length > 40) errors.push(issue('too_many_items', 'Studio output exceeds the 40-item cap.'));
    items.forEach(function(item, i) {
-    if(!isObj(item)) { errors.push(issue('item_not_object', 'Studio output item must be an object.', { index: i })); return; }
-    var text = [item.text, item.body, item.front, item.back, item.heading].filter(Boolean).join(' ');
-    if(hasPlaceholder(text)) errors.push(issue('placeholder_in_output', 'Placeholder citation in studio output item.', { index: i }));
-    if(!isObj(item.citation)) {
-    errors.push(issue('item_without_citation', 'Every studio output item must carry a source citation.', { index: i }));
-    } else if(registry) {
-    var v = validateCitation(item.citation, registry);
-    if(!v.valid) errors = errors.concat(v.errors);
-    }
-    if(output.kind === 'questions' && (!Array.isArray(item.options) || item.options.length < 2 || !item.options[item.correct])) {
-    errors.push(issue('bad_question_options', 'Question item needs at least two options and a valid correct index.', { index: i }));
-    }
+   if(!isObj(item)) { errors.push(issue('item_not_object', 'Studio output item must be an object.', { index: i })); return; }
+   var text = [item.text, item.body, item.front, item.back, item.heading].filter(Boolean).join(' ');
+   if(hasPlaceholder(text)) errors.push(issue('placeholder_in_output', 'Placeholder citation in studio output item.', { index: i }));
+   if(!isObj(item.citation)) {
+   errors.push(issue('item_without_citation', 'Every studio output item must carry a source citation.', { index: i }));
+   } else if(registry) {
+   var v = validateCitation(item.citation, registry);
+   if(!v.valid) errors = errors.concat(v.errors);
+   }
+   if(output.kind === 'questions' && (!Array.isArray(item.options) || item.options.length < 2 || !item.options[item.correct])) {
+   errors.push(issue('bad_question_options', 'Question item needs at least two options and a valid correct index.', { index: i }));
+   }
    });
    if(own(MEDIA_LIMITS, output.kind)) {
-    var ml = MEDIA_LIMITS[output.kind], plan = output.mediaPlan;
-    if(!isObj(plan)) errors.push(issue('missing_media_plan', 'Media output needs a bounded local media plan.'));
-    else {
-    if(plan.externalSend !== false || plan.requiresApprovalBeforeSave !== true || plan.requiresApprovalBeforeSend !== true) {
-      errors.push(issue('media_approval_gate_missing', 'Media output must require approval before save/send and never auto-send.'));
-    }
-    if(items.length > ml.maxItems) errors.push(issue('media_too_many_items', 'Media output exceeds its item cap.'));
-    if(Number(plan.totalChars) > ml.maxChars) errors.push(issue('media_text_too_large', 'Media script exceeds its character cap.'));
-    if(Number(plan.estimatedDurationSec) > ml.maxDurationSec) errors.push(issue('media_duration_too_large', 'Media output exceeds its duration cap.'));
-    if(Number(plan.estimatedBytes) > ml.maxBytes) errors.push(issue('media_bytes_too_large', 'Media output exceeds its byte cap.'));
-    }
-    if(output.kind === 'infographic') {
-    var svg = str(output.svg);
-    if(!/^<svg[\s>]/.test(svg) || svg.length > ml.maxBytes) errors.push(issue('bad_infographic_svg', 'Infographic SVG is missing or exceeds its byte cap.'));
-    if(/<\s*(script|foreignObject|iframe|object|embed|image|a)\b|\son\w+\s*=|(?:xlink:)?href\s*=\s*["'](?!#)/i.test(svg)) {
-      errors.push(issue('unsafe_infographic_svg', 'Infographic SVG contains executable or external content.'));
-    }
-    }
+   var ml = MEDIA_LIMITS[output.kind], plan = output.mediaPlan;
+   if(!isObj(plan)) errors.push(issue('missing_media_plan', 'Media output needs a bounded local media plan.'));
+   else {
+   if(plan.externalSend !== false || plan.requiresApprovalBeforeSave !== true || plan.requiresApprovalBeforeSend !== true) {
+     errors.push(issue('media_approval_gate_missing', 'Media output must require approval before save/send and never auto-send.'));
+   }
+   if(items.length > ml.maxItems) errors.push(issue('media_too_many_items', 'Media output exceeds its item cap.'));
+   if(Number(plan.totalChars) > ml.maxChars) errors.push(issue('media_text_too_large', 'Media script exceeds its character cap.'));
+   if(Number(plan.estimatedDurationSec) > ml.maxDurationSec) errors.push(issue('media_duration_too_large', 'Media output exceeds its duration cap.'));
+   if(Number(plan.estimatedBytes) > ml.maxBytes) errors.push(issue('media_bytes_too_large', 'Media output exceeds its byte cap.'));
+   }
+   if(output.kind === 'infographic') {
+   var svg = str(output.svg);
+   if(!/^<svg[\s>]/.test(svg) || svg.length > ml.maxBytes) errors.push(issue('bad_infographic_svg', 'Infographic SVG is missing or exceeds its byte cap.'));
+   if(/<\s*(script|foreignObject|iframe|object|embed|image|a)\b|\son\w+\s*=|(?:xlink:)?href\s*=\s*["'](?!#)/i.test(svg)) {
+     errors.push(issue('unsafe_infographic_svg', 'Infographic SVG contains executable or external content.'));
+   }
+   }
    }
    return { valid: errors.length === 0, errors: errors };
 }
 function approveStudioOutput(output, opts) {
    opts = opts || {};
    if(!isObj(output) || output.status !== 'awaiting-approval') {
-    return { valid: false, errors: [issue('not_awaiting_approval', 'Only an awaiting-approval output can be approved.')] };
+   return { valid: false, errors: [issue('not_awaiting_approval', 'Only an awaiting-approval output can be approved.')] };
    }
    var approved = clone(output);
    approved.status = 'approved';
    approved.approvedBy = trim(opts.approvedBy) || 'Fariss in-app';
    approved.savePlan = approved.kind === 'flashcards' ? 'deck+cards'
-    : approved.kind === 'questions' ? 'questions'
-    : own(MEDIA_LIMITS, approved.kind) ? 'media-note' : 'note';
+   : approved.kind === 'questions' ? 'questions'
+   : own(MEDIA_LIMITS, approved.kind) ? 'media-note' : 'note';
    return approved;
 }
 function rejectStudioOutput(output) {
@@ -735,16 +735,16 @@ function normalizeAttempts(topic, input) {
    if(input && Array.isArray(input.attempts)) raw = raw.concat(input.attempts.filter(function(e) { return e && (e.topicId === topic.id || e.learningId === topic.learningId); }));
    var seen = {};
    return raw.filter(isObj).map(function(e) {
-    var ref = isObj(e.ref) ? e.ref : {};
-    var ts = Number(e.ts || e.at || e.created || e.updated) || 0;
-    var itemId = trim(e.itemId || e.cardId || e.questionId || ref.id || e.id);
-    var ok = typeof e.ok === 'boolean' ? e.ok : typeof e.correct === 'boolean' ? e.correct : Number(e.rating) >= 3 ? true : Number(e.rating) === 1 || Number(e.rating) === 2 ? false : null;
-    return { id: trim(e.id) || ('attempt-' + hashId(topic.id + '|' + itemId + '|' + ts)), itemId: itemId, kind: trim(e.kind || ref.type || 'attempt'),
-    ok: ok, ts: ts, day: ts ? new Date(ts).toISOString().slice(0, 10) : '', sourceId: trim(e.sourceId || ref.sourceId || topic.docId), page: e.page || ref.page || null,
-    phase: trim(e.phase || e.stage), interventionId: trim(e.interventionId) };
+   var ref = isObj(e.ref) ? e.ref : {};
+   var ts = Number(e.ts || e.at || e.created || e.updated) || 0;
+   var itemId = trim(e.itemId || e.cardId || e.questionId || ref.id || e.id);
+   var ok = typeof e.ok === 'boolean' ? e.ok : typeof e.correct === 'boolean' ? e.correct : Number(e.rating) >= 3 ? true : Number(e.rating) === 1 || Number(e.rating) === 2 ? false : null;
+   return { id: trim(e.id) || ('attempt-' + hashId(topic.id + '|' + itemId + '|' + ts)), itemId: itemId, kind: trim(e.kind || ref.type || 'attempt'),
+   ok: ok, ts: ts, day: ts ? new Date(ts).toISOString().slice(0, 10) : '', sourceId: trim(e.sourceId || ref.sourceId || topic.docId), page: e.page || ref.page || null,
+   phase: trim(e.phase || e.stage), interventionId: trim(e.interventionId) };
    }).filter(function(e) { return e.ok !== null && e.ts > 0 && e.kind !== 'read'; })
-    .sort(function(a, b) { return a.ts - b.ts; })
-    .filter(function(e) { if(seen[e.id]) return false; seen[e.id] = 1; return true; }).slice(-500);
+   .sort(function(a, b) { return a.ts - b.ts; })
+   .filter(function(e) { if(seen[e.id]) return false; seen[e.id] = 1; return true; }).slice(-500);
 }
 function evidenceSummary(attempts, mastery) {
    var days = {}, items = {}, correct = 0;
@@ -753,14 +753,14 @@ function evidenceSummary(attempts, mastery) {
    var thresholdMet = n >= LEARNING_EVIDENCE_THRESHOLD.minAttempts && dayCount >= LEARNING_EVIDENCE_THRESHOLD.minDays && itemCount >= LEARNING_EVIDENCE_THRESHOLD.minItems;
    var confidence = n >= 12 && dayCount >= 4 && itemCount >= 6 ? 'high' : thresholdMet ? 'medium' : 'low';
    return { attempts: n, correct: correct, mistakes: n - correct, accuracy: n ? Math.round(1000 * correct / n) / 1000 : null,
-    days: dayCount, distinctItems: itemCount, firstAt: n ? attempts[0].ts : null, lastAt: n ? attempts[n - 1].ts : null,
-    threshold: clone(LEARNING_EVIDENCE_THRESHOLD), thresholdMet: thresholdMet, confidence: confidence,
-    sourceIds: Array.from(new Set(attempts.map(function(a) { return a.sourceId; }).filter(Boolean))).slice(0, 10),
-    masteryAttempts: Math.max(0, Number(mastery && mastery.n) || 0) };
+   days: dayCount, distinctItems: itemCount, firstAt: n ? attempts[0].ts : null, lastAt: n ? attempts[n - 1].ts : null,
+   threshold: clone(LEARNING_EVIDENCE_THRESHOLD), thresholdMet: thresholdMet, confidence: confidence,
+   sourceIds: Array.from(new Set(attempts.map(function(a) { return a.sourceId; }).filter(Boolean))).slice(0, 10),
+   masteryAttempts: Math.max(0, Number(mastery && mastery.n) || 0) };
 }
 function classifyWeakness(attempts, summary, mastery, now) {
    if(!summary.thresholdMet) return { label: 'insufficient-evidence', isWeak: false, cause: 'unknown',
-    reason: 'Not enough attempts/days/items to label weakness honestly.' };
+   reason: 'Not enough attempts/days/items to label weakness honestly.' };
    var recent = attempts.slice(-5), recentAcc = recent.filter(function(a) { return a.ok; }).length / Math.max(1, recent.length);
    var lastThreeWrong = attempts.length >= 3 && attempts.slice(-3).every(function(a) { return !a.ok; });
    var isWeak = summary.accuracy < 0.7 || recentAcc < 0.6 || lastThreeWrong || mastery.state === 'needs_revision';
@@ -773,24 +773,24 @@ function classifyWeakness(attempts, summary, mastery, now) {
    if(successesBeforeRecent >= 2 && (gapDays >= 7 || staleDays >= 7 || (mastery.retention != null && mastery.retention < 0.6))) cause = 'forgetting';
    else if(firstSuccess < 0 || successesBeforeRecent === 0 || summary.accuracy < 0.45) cause = 'comprehension';
    return { label: 'weak', isWeak: true, cause: cause, recentAccuracy: Math.round(1000 * recentAcc) / 1000,
-    reason: cause === 'forgetting' ? 'Previously correct, then failed after a gap/low retention.' :
-    cause === 'comprehension' ? 'Repeated failure without established prior success.' : 'Mixed evidence; repair concept then retest.' };
+   reason: cause === 'forgetting' ? 'Previously correct, then failed after a gap/low retention.' :
+   cause === 'comprehension' ? 'Repeated failure without established prior success.' : 'Mixed evidence; repair concept then retest.' };
 }
 function beforeAfterOutcome(attempts, interventionAt) {
    var split = Number(interventionAt) || 0;
    if(!split) {
-    var marked = attempts.filter(function(a) { return a.phase === 'retest' || a.phase === 'after'; });
-    if(marked.length) split = marked[0].ts - 1;
+   var marked = attempts.filter(function(a) { return a.phase === 'retest' || a.phase === 'after'; });
+   if(marked.length) split = marked[0].ts - 1;
    }
    if(!split) return { status: 'awaiting-retest', before: null, after: null, delta: null, verdict: 'insufficient' };
    function side(rows) { return rows.length ? { attempts: rows.length, accuracy: Math.round(1000 * rows.filter(function(a) { return a.ok; }).length / rows.length) / 1000,
-    days: new Set(rows.map(function(a) { return a.day; })).size } : null; }
+   days: new Set(rows.map(function(a) { return a.day; })).size } : null; }
    var before = side(attempts.filter(function(a) { return a.ts <= split; }));
    var after = side(attempts.filter(function(a) { return a.ts > split; }));
    if(!before || !after || before.attempts < 3 || after.attempts < 3) return { status: 'insufficient-retest-evidence', interventionAt: split, before: before, after: after, delta: null, verdict: 'insufficient' };
    var delta = Math.round(1000 * (after.accuracy - before.accuracy)) / 1000;
    return { status: 'measured', interventionAt: split, before: before, after: after, delta: delta,
-    verdict: delta >= 0.15 ? 'improved' : delta <= -0.15 ? 'regressed' : 'no-clear-change' };
+   verdict: delta >= 0.15 ? 'improved' : delta <= -0.15 ? 'regressed' : 'no-clear-change' };
 }
 function buildLearningLoop(topic, links, tasks, now) {
    var learningId = topic.learningId || learningIdFor(topic);
@@ -799,616 +799,616 @@ function buildLearningLoop(topic, links, tasks, now) {
    var diagnosis = classifyWeakness(attempts, summary, topic.mastery, now);
    var relatedLinks = arr(links).filter(function(l) { return l.learningId === learningId || (topic.docId && l.sourceId === topic.docId); });
    var planActions = arr(tasks).filter(isObj).filter(function(t) { return t.learningId === learningId || t.topicId === topic.id; }).slice(0, 20)
-    .map(function(t) { return { id: trim(t.id), title: trim(t.title), date: trim(t.date), done: !!t.done, action: trim(t.target || t.action) }; });
+   .map(function(t) { return { id: trim(t.id), title: trim(t.title), date: trim(t.date), done: !!t.done, action: trim(t.target || t.action) }; });
    var interventionAt = topic.interventionAt || (planActions.find(function(t) { return t.done; }) || {}).completedAt || 0;
    var outcome = beforeAfterOutcome(attempts, interventionAt);
    var retestInDays = diagnosis.cause === 'comprehension' ? 1 : diagnosis.cause === 'forgetting' ? 3 : 2;
    var retest = diagnosis.isWeak ? { id: 'retest-' + hashId(learningId + '|' + summary.lastAt + '|' + diagnosis.cause), learningId: learningId,
-    topicId: topic.id, dueInDays: retestInDays, action: diagnosis.cause === 'comprehension' ? 'source-whiteboard-then-retest' : 'retrieval-retest',
-    requiresApproval: true, autoExecute: false, status: outcome.status === 'measured' ? 'completed' : 'proposed' } : null;
-    var estimate = summary.accuracy == null ? null : Math.max(0, Math.min(1,
-     summary.accuracy * 0.7 + (outcome.delta == null ? 0 : outcome.delta * 0.3) + (topic.mastery.retention == null ? 0 : topic.mastery.retention * 0.3)));
-    return { learningId: learningId, topicId: topic.id, objective: topic.name, sourceId: topic.docId || summary.sourceIds[0] || null,
-     sourceIds: summary.sourceIds, cardIds: relatedLinks.filter(function(l) { return l.kind === 'card'; }).map(function(l) { return l.recordId; }),
-     questionIds: relatedLinks.filter(function(l) { return l.kind === 'question'; }).map(function(l) { return l.recordId; }),
-     anatomyStructureIds: relatedLinks.filter(function(l) { return l.structureId; }).map(function(l) { return l.structureId; }),
-     whiteboardAction: diagnosis.cause === 'comprehension' ? 'explain-source-then-retrieve' : null,
-     attempts: attempts, evidence: summary, diagnosis: diagnosis, planActions: planActions, retest: retest,
-     beforeAfter: outcome, updatedEstimate: estimate == null ? null : Math.round(1000 * estimate) / 1000,
-     stage: outcome.status === 'measured' ? 'proved' : diagnosis.isWeak ? 'repair-retest' : summary.thresholdMet ? 'retain' : 'gather-evidence' };
+   topicId: topic.id, dueInDays: retestInDays, action: diagnosis.cause === 'comprehension' ? 'source-whiteboard-then-retest' : 'retrieval-retest',
+   requiresApproval: true, autoExecute: false, status: outcome.status === 'measured' ? 'completed' : 'proposed' } : null;
+   var estimate = summary.accuracy == null ? null : Math.max(0, Math.min(1,
+    summary.accuracy * 0.7 + (outcome.delta == null ? 0 : outcome.delta * 0.3) + (topic.mastery.retention == null ? 0 : topic.mastery.retention * 0.3)));
+   return { learningId: learningId, topicId: topic.id, objective: topic.name, sourceId: topic.docId || summary.sourceIds[0] || null,
+    sourceIds: summary.sourceIds, cardIds: relatedLinks.filter(function(l) { return l.kind === 'card'; }).map(function(l) { return l.recordId; }),
+    questionIds: relatedLinks.filter(function(l) { return l.kind === 'question'; }).map(function(l) { return l.recordId; }),
+    anatomyStructureIds: relatedLinks.filter(function(l) { return l.structureId; }).map(function(l) { return l.structureId; }),
+    whiteboardAction: diagnosis.cause === 'comprehension' ? 'explain-source-then-retrieve' : null,
+    attempts: attempts, evidence: summary, diagnosis: diagnosis, planActions: planActions, retest: retest,
+    beforeAfter: outcome, updatedEstimate: estimate == null ? null : Math.round(1000 * estimate) / 1000,
+    stage: outcome.status === 'measured' ? 'proved' : diagnosis.isWeak ? 'repair-retest' : summary.thresholdMet ? 'retain' : 'gather-evidence' };
 }
 function analyzeLearning(input) {
-    input = isObj(input) ? input : {};
-    var now = Number(input.now) || Date.now();
-    var topics = arr(input.topics).filter(isObj).slice(0, 500).map(function(t) {
-     var m = isObj(t.mastery) ? t.mastery : {};
-     return {
-     id: trim(t.id || t.name), name: trim(t.name || t.title || t.id), subjectId: t.subjectId || null,
-     subjectName: trim(t.subjectName), docId: t.docId || null, docs: arr(t.docs).slice(0, 20),
-     cards: Math.max(0, Number(t.cards) || 0), questions: Math.max(0, Number(t.questions) || 0),
-     notes: Math.max(0, Number(t.notes) || 0), evidence: arr(t.evidence).slice(0, 500), attempts: arr(t.attempts).slice(0, 500), objective: trim(t.objective || t.name), interventionAt: Number(t.interventionAt) || 0, learningId: trim(t.learningId) || learningIdFor(t), _input: input,
-     mastery: {
-       state: trim(m.state) || 'not_studied', n: Math.max(0, Number(m.n) || 0),
-       acc: Number.isFinite(Number(m.acc)) && m.acc != null ? Math.max(0, Math.min(1, Number(m.acc))) : null,
-       retention: Number.isFinite(Number(m.retention)) && m.retention != null ? Math.max(0, Math.min(1, Number(m.retention))) : null,
-       mistakes: Math.max(0, Number(m.mistakes) || 0), confidence: trim(m.confidence) || 'low'
-     }
-     };
-    }).filter(function(t) { return t.id && t.name; });
-    var stateWeight = { needs_revision: 100, learning: 75, developing: 60, introduced: 45, not_studied: 35, proficient: 15, mastered: 0 };
-    topics.forEach(function(t) {
-     var m = t.mastery;
-     t.weaknessScore = Math.round((stateWeight[m.state] != null ? stateWeight[m.state] : 40)
-     + (m.acc == null ? 8 : (1 - m.acc) * 35)
-     + (m.retention == null ? 4 : (1 - m.retention) * 20)
-     + Math.min(10, m.mistakes));
-    });
-    var weak = [];
-    var counts = {};
-    topics.forEach(function(t) { counts[t.mastery.state] = (counts[t.mastery.state] || 0) + 1; });
-    var evidenced = topics.filter(function(t) { return t.mastery.n >= 3; });
-    var masteryPercent = topics.length ? Math.round(100 * topics.reduce(function(a, t) {
-     var base = { mastered: 1, proficient: 0.82, developing: 0.62, learning: 0.38, introduced: 0.18, needs_revision: 0.3, not_studied: 0 }[t.mastery.state] || 0;
-     return a + base * (t.mastery.retention == null ? 1 : Math.max(0.35, t.mastery.retention));
-    }, 0) / topics.length) : 0;
-    var links = [];
-    function addLink(kind, rec, label) {
-     if(!isObj(rec)) return;
-     var citation = isObj(rec.citation) ? rec.citation : null;
-     var sourceId = trim(rec.sourceDocId || rec.documentId || rec.docId || (citation && citation.sourceId));
-     var structureId = trim(rec.structureId || rec.anatomyStructureId || (isObj(rec.payload) ? (rec.payload.structureId || rec.payload.structure) : ''));
-     if(!sourceId && !citation && !structureId) return;
-     links.push({
-     id: 'link-' + hashId(kind + '|' + trim(rec.id || rec.key) + '|' + sourceId + '|' + structureId),
-     kind: kind, recordId: trim(rec.id || rec.key), label: trim(label || rec.title || rec.name || rec.text).slice(0, 160),
-     sourceId: sourceId || null, citation: citation ? clone(citation) : null,
-     structureId: structureId || null, learningId: trim(rec.learningId) || learningIdFor({ sourceId: sourceId, topicId: rec.topicId || rec.id, objective: rec.objective }), status: trim(rec.status) || 'linked'
-     });
-    }
-    arr(input.cards).slice(0, 5000).forEach(function(c) { addLink('card', c, isObj(c.fields) && (c.fields.front || c.fields.Front)); });
-    arr(input.questions).slice(0, 5000).forEach(function(q) { addLink('question', q, q.text); });
-    arr(input.proposals).slice(0, 1000).forEach(function(p) {
-     var v = isObj(p.value) ? p.value : p;
-     addLink(trim(v.kind) === 'anatomy' ? 'anatomy' : trim(v.kind) || 'proposal', Object.assign({}, v, { id: v.id || p.key }), v.payload && (v.payload.front || v.payload.text || v.payload.structureId));
-    });
-    arr(input.links).slice(0, 5000).forEach(function(l) { addLink(trim(l.kind) || 'link', l, l.label); });
-    var seenLinks = {};
-    links = links.filter(function(l) { if(seenLinks[l.id]) return false; seenLinks[l.id] = 1; return true; }).slice(0, 1000);
-    topics.forEach(function(t) { t.learningLoop = buildLearningLoop(t, links, arr(input.tasks), now); delete t._input; });
-    weak = topics.filter(function(t) { return t.learningLoop.diagnosis.isWeak; })
-     .sort(function(a, b) { return b.weaknessScore - a.weaknessScore || a.name.localeCompare(b.name); }).slice(0, 12);
-    var start = input.startDate && /^\d{4}-\d{2}-\d{2}$/.test(input.startDate)
-     ? new Date(input.startDate + 'T12:00:00') : new Date(now);
-    var dailyMinutes = Math.max(20, Math.min(240, Math.round(Number(input.dailyMinutes) || 90)));
-    var candidates = topics.slice().sort(function(a, b) { return Number(b.learningLoop.diagnosis.isWeak) - Number(a.learningLoop.diagnosis.isWeak) || b.weaknessScore - a.weaknessScore || a.name.localeCompare(b.name); })
-     .filter(function(t) { return t.mastery.state !== 'mastered'; });
-    var weeklyPlan = [];
-    for(var d = 0; d < 7; d++) {
-     var date = new Date(start.getTime() + d * 86400000);
-     var ymd = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
-     var sessions = [];
-     var slots = candidates.length ? Math.min(3, Math.max(1, Math.floor(dailyMinutes / 30))) : 0;
-     for(var j = 0; j < slots; j++) {
-     var topic = candidates[(d * slots + j) % candidates.length];
-     if(sessions.some(function(x) { return x.topicId === topic.id; })) continue;
-     sessions.push({
-       id: 'analytics-' + ymd + '-' + hashId(topic.id),
-       topicId: topic.id, title: topic.name, date: ymd,
-       minutes: 0, priority: topic.mastery.state === 'needs_revision' ? 'high' : 'med',
-       subjectId: topic.subjectId, documentId: topic.docId || topic.docs[0] || null,
-       reason: topic.mastery.state, weaknessScore: topic.weaknessScore,
-       learningId: topic.learningId, loopStage: topic.learningLoop.stage, diagnosis: topic.learningLoop.diagnosis, evidence: topic.learningLoop.evidence, retest: topic.learningLoop.retest, action: topic.learningLoop.retest ? topic.learningLoop.retest.action : topic.cards ? 'review-cards' : topic.questions ? 'answer-questions' : 'read-source-then-retrieve'
-     });
-     }
-     sessions.forEach(function(x) { x.minutes = Math.round(dailyMinutes / Math.max(1, sessions.length)); });
-     weeklyPlan.push({ date: ymd, minutes: sessions.reduce(function(a, x) { return a + x.minutes; }, 0), sessions: sessions });
-    }
+   input = isObj(input) ? input : {};
+   var now = Number(input.now) || Date.now();
+   var topics = arr(input.topics).filter(isObj).slice(0, 500).map(function(t) {
+    var m = isObj(t.mastery) ? t.mastery : {};
     return {
-     generatedAt: new Date(now).toISOString(), localOnly: true, externalTracking: false,
-     requiresApprovalBeforePlanSave: true,
-     totals: {
-     topics: topics.length, evidencedTopics: evidenced.length,
-     coveragePercent: topics.length ? Math.round(100 * evidenced.length / topics.length) : 0,
-     masteryPercent: masteryPercent,
-     cards: topics.reduce(function(a, t) { return a + t.cards; }, 0),
-     questions: topics.reduce(function(a, t) { return a + t.questions; }, 0),
-     links: links.length
-     },
-     masteryCounts: counts, weakTopics: weak, topics: topics, learningLoops: topics.map(function(t) { return t.learningLoop; }), evidenceThreshold: clone(LEARNING_EVIDENCE_THRESHOLD),
-     weeklyPlan: weeklyPlan, sourceLinks: links,
-     linkCounts: {
-     cards: links.filter(function(l) { return l.kind === 'card' || l.kind === 'flashcard'; }).length,
-     questions: links.filter(function(l) { return l.kind === 'question' || l.kind === 'exam-question'; }).length,
-     anatomy: links.filter(function(l) { return l.kind === 'anatomy' || l.structureId; }).length
-     },
-     limits: ['Mastery is an estimate from local retrieval evidence, not a guarantee.',
-     'Topics without retrieval evidence are not counted as mastered.',
-     'No analytics data leaves the device from this function.']
+    id: trim(t.id || t.name), name: trim(t.name || t.title || t.id), subjectId: t.subjectId || null,
+    subjectName: trim(t.subjectName), docId: t.docId || null, docs: arr(t.docs).slice(0, 20),
+    cards: Math.max(0, Number(t.cards) || 0), questions: Math.max(0, Number(t.questions) || 0),
+    notes: Math.max(0, Number(t.notes) || 0), evidence: arr(t.evidence).slice(0, 500), attempts: arr(t.attempts).slice(0, 500), objective: trim(t.objective || t.name), interventionAt: Number(t.interventionAt) || 0, learningId: trim(t.learningId) || learningIdFor(t), _input: input,
+    mastery: {
+      state: trim(m.state) || 'not_studied', n: Math.max(0, Number(m.n) || 0),
+      acc: Number.isFinite(Number(m.acc)) && m.acc != null ? Math.max(0, Math.min(1, Number(m.acc))) : null,
+      retention: Number.isFinite(Number(m.retention)) && m.retention != null ? Math.max(0, Math.min(1, Number(m.retention))) : null,
+      mistakes: Math.max(0, Number(m.mistakes) || 0), confidence: trim(m.confidence) || 'low'
+    }
     };
+   }).filter(function(t) { return t.id && t.name; });
+   var stateWeight = { needs_revision: 100, learning: 75, developing: 60, introduced: 45, not_studied: 35, proficient: 15, mastered: 0 };
+   topics.forEach(function(t) {
+    var m = t.mastery;
+    t.weaknessScore = Math.round((stateWeight[m.state] != null ? stateWeight[m.state] : 40)
+    + (m.acc == null ? 8 : (1 - m.acc) * 35)
+    + (m.retention == null ? 4 : (1 - m.retention) * 20)
+    + Math.min(10, m.mistakes));
+   });
+   var weak = [];
+   var counts = {};
+   topics.forEach(function(t) { counts[t.mastery.state] = (counts[t.mastery.state] || 0) + 1; });
+   var evidenced = topics.filter(function(t) { return t.mastery.n >= 3; });
+   var masteryPercent = topics.length ? Math.round(100 * topics.reduce(function(a, t) {
+    var base = { mastered: 1, proficient: 0.82, developing: 0.62, learning: 0.38, introduced: 0.18, needs_revision: 0.3, not_studied: 0 }[t.mastery.state] || 0;
+    return a + base * (t.mastery.retention == null ? 1 : Math.max(0.35, t.mastery.retention));
+   }, 0) / topics.length) : 0;
+   var links = [];
+   function addLink(kind, rec, label) {
+    if(!isObj(rec)) return;
+    var citation = isObj(rec.citation) ? rec.citation : null;
+    var sourceId = trim(rec.sourceDocId || rec.documentId || rec.docId || (citation && citation.sourceId));
+    var structureId = trim(rec.structureId || rec.anatomyStructureId || (isObj(rec.payload) ? (rec.payload.structureId || rec.payload.structure) : ''));
+    if(!sourceId && !citation && !structureId) return;
+    links.push({
+    id: 'link-' + hashId(kind + '|' + trim(rec.id || rec.key) + '|' + sourceId + '|' + structureId),
+    kind: kind, recordId: trim(rec.id || rec.key), label: trim(label || rec.title || rec.name || rec.text).slice(0, 160),
+    sourceId: sourceId || null, citation: citation ? clone(citation) : null,
+    structureId: structureId || null, learningId: trim(rec.learningId) || learningIdFor({ sourceId: sourceId, topicId: rec.topicId || rec.id, objective: rec.objective }), status: trim(rec.status) || 'linked'
+    });
+   }
+   arr(input.cards).slice(0, 5000).forEach(function(c) { addLink('card', c, isObj(c.fields) && (c.fields.front || c.fields.Front)); });
+   arr(input.questions).slice(0, 5000).forEach(function(q) { addLink('question', q, q.text); });
+   arr(input.proposals).slice(0, 1000).forEach(function(p) {
+    var v = isObj(p.value) ? p.value : p;
+    addLink(trim(v.kind) === 'anatomy' ? 'anatomy' : trim(v.kind) || 'proposal', Object.assign({}, v, { id: v.id || p.key }), v.payload && (v.payload.front || v.payload.text || v.payload.structureId));
+   });
+   arr(input.links).slice(0, 5000).forEach(function(l) { addLink(trim(l.kind) || 'link', l, l.label); });
+   var seenLinks = {};
+   links = links.filter(function(l) { if(seenLinks[l.id]) return false; seenLinks[l.id] = 1; return true; }).slice(0, 1000);
+   topics.forEach(function(t) { t.learningLoop = buildLearningLoop(t, links, arr(input.tasks), now); delete t._input; });
+   weak = topics.filter(function(t) { return t.learningLoop.diagnosis.isWeak; })
+    .sort(function(a, b) { return b.weaknessScore - a.weaknessScore || a.name.localeCompare(b.name); }).slice(0, 12);
+   var start = input.startDate && /^\d{4}-\d{2}-\d{2}$/.test(input.startDate)
+    ? new Date(input.startDate + 'T12:00:00') : new Date(now);
+   var dailyMinutes = Math.max(20, Math.min(240, Math.round(Number(input.dailyMinutes) || 90)));
+   var candidates = topics.slice().sort(function(a, b) { return Number(b.learningLoop.diagnosis.isWeak) - Number(a.learningLoop.diagnosis.isWeak) || b.weaknessScore - a.weaknessScore || a.name.localeCompare(b.name); })
+    .filter(function(t) { return t.mastery.state !== 'mastered'; });
+   var weeklyPlan = [];
+   for(var d = 0; d < 7; d++) {
+    var date = new Date(start.getTime() + d * 86400000);
+    var ymd = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    var sessions = [];
+    var slots = candidates.length ? Math.min(3, Math.max(1, Math.floor(dailyMinutes / 30))) : 0;
+    for(var j = 0; j < slots; j++) {
+    var topic = candidates[(d * slots + j) % candidates.length];
+    if(sessions.some(function(x) { return x.topicId === topic.id; })) continue;
+    sessions.push({
+      id: 'analytics-' + ymd + '-' + hashId(topic.id),
+      topicId: topic.id, title: topic.name, date: ymd,
+      minutes: 0, priority: topic.mastery.state === 'needs_revision' ? 'high' : 'med',
+      subjectId: topic.subjectId, documentId: topic.docId || topic.docs[0] || null,
+      reason: topic.mastery.state, weaknessScore: topic.weaknessScore,
+      learningId: topic.learningId, loopStage: topic.learningLoop.stage, diagnosis: topic.learningLoop.diagnosis, evidence: topic.learningLoop.evidence, retest: topic.learningLoop.retest, action: topic.learningLoop.retest ? topic.learningLoop.retest.action : topic.cards ? 'review-cards' : topic.questions ? 'answer-questions' : 'read-source-then-retrieve'
+    });
+    }
+    sessions.forEach(function(x) { x.minutes = Math.round(dailyMinutes / Math.max(1, sessions.length)); });
+    weeklyPlan.push({ date: ymd, minutes: sessions.reduce(function(a, x) { return a + x.minutes; }, 0), sessions: sessions });
+   }
+   return {
+    generatedAt: new Date(now).toISOString(), localOnly: true, externalTracking: false,
+    requiresApprovalBeforePlanSave: true,
+    totals: {
+    topics: topics.length, evidencedTopics: evidenced.length,
+    coveragePercent: topics.length ? Math.round(100 * evidenced.length / topics.length) : 0,
+    masteryPercent: masteryPercent,
+    cards: topics.reduce(function(a, t) { return a + t.cards; }, 0),
+    questions: topics.reduce(function(a, t) { return a + t.questions; }, 0),
+    links: links.length
+    },
+    masteryCounts: counts, weakTopics: weak, topics: topics, learningLoops: topics.map(function(t) { return t.learningLoop; }), evidenceThreshold: clone(LEARNING_EVIDENCE_THRESHOLD),
+    weeklyPlan: weeklyPlan, sourceLinks: links,
+    linkCounts: {
+    cards: links.filter(function(l) { return l.kind === 'card' || l.kind === 'flashcard'; }).length,
+    questions: links.filter(function(l) { return l.kind === 'question' || l.kind === 'exam-question'; }).length,
+    anatomy: links.filter(function(l) { return l.kind === 'anatomy' || l.structureId; }).length
+    },
+    limits: ['Mastery is an estimate from local retrieval evidence, not a guarantee.',
+    'Topics without retrieval evidence are not counted as mastered.',
+    'No analytics data leaves the device from this function.']
+   };
 }
 var OPEN_EXPORT_STORES = ['subjects','semesters','folders','documents','tasks','decks','cards','reviews','exams','questions','attempts','notes','lectures','topics','evidence','whiteboards','wbdocs','stats'];
 var OPEN_EXPORT_LIMITS = { maxRecords: 20000, maxBytes: 25 * 1024 * 1024, maxLinks: 5000 };
 var SECRET_KEY_RE = /(api[_-]?key|fariss_ai_key|gemini[_-]?key|private[_-]?key|token$|secret(?:[_-]|$)|password|passwd)/i;
 var SECRET_VAL_RE = /AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;
 function stripOpenSecrets(value) {
-    if(typeof value === 'string') return value.replace(SECRET_VAL_RE, '[redacted]');
-    if(Array.isArray(value)) return value.map(stripOpenSecrets);
-    if(isObj(value)) {
-     var out = {};
-     Object.keys(value).forEach(function(k) {
-     if(SECRET_KEY_RE.test(k) || k === 'blob' || k === 'arrayBuffer' || k === '__proto__' || k === 'constructor' || k === 'prototype') return;
-     out[k] = stripOpenSecrets(value[k]);
-     });
-     return out;
-    }
-    return value;
+   if(typeof value === 'string') return value.replace(SECRET_VAL_RE, '[redacted]');
+   if(Array.isArray(value)) return value.map(stripOpenSecrets);
+   if(isObj(value)) {
+    var out = {};
+    Object.keys(value).forEach(function(k) {
+    if(SECRET_KEY_RE.test(k) || k === 'blob' || k === 'arrayBuffer' || k === '__proto__' || k === 'constructor' || k === 'prototype') return;
+    out[k] = stripOpenSecrets(value[k]);
+    });
+    return out;
+   }
+   return value;
 }
 function recordKey(store, rec) { return trim(rec && (store === 'stats' || store === 'prefs' ? rec.key : rec.id)); }
 function stableStringify(value) {
-    if(Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
-    if(isObj(value)) return '{' + Object.keys(value).sort().map(function(k) {
-     return JSON.stringify(k) + ':' + stableStringify(value[k]);
-    }).join(',') + '}';
-    return JSON.stringify(value);
+   if(Array.isArray(value)) return '[' + value.map(stableStringify).join(',') + ']';
+   if(isObj(value)) return '{' + Object.keys(value).sort().map(function(k) {
+    return JSON.stringify(k) + ':' + stableStringify(value[k]);
+   }).join(',') + '}';
+   return JSON.stringify(value);
 }
 function stableRecordText(rec) {
-    var clean = stripOpenSecrets(clone(rec || {}));
-    delete clean.updated; delete clean.created;
-    return stableStringify(clean);
+   var clean = stripOpenSecrets(clone(rec || {}));
+   delete clean.updated; delete clean.created;
+   return stableStringify(clean);
 }
 function deriveOpenLinks(stores) {
-    var links = [];
-    function push(kind, rec, label) {
-     var citation = isObj(rec.citation) ? rec.citation : null;
-     var sourceId = trim(rec.sourceDocId || rec.documentId || rec.docId || (citation && citation.sourceId));
-     var structureId = trim(rec.structureId || rec.anatomyStructureId || (isObj(rec.payload) ? (rec.payload.structureId || rec.payload.structure) : ''));
-     if(!sourceId && !citation && !structureId) return;
-     links.push({ id: 'link-' + hashId(kind + '|' + trim(rec.id || rec.key) + '|' + sourceId + '|' + structureId),
-     kind: kind, recordId: trim(rec.id || rec.key), label: trim(label).slice(0, 160),
-     sourceId: sourceId || null, citation: citation ? clone(citation) : null, structureId: structureId || null });
-    }
-    arr(stores.cards).forEach(function(c) { push('card', c, isObj(c.fields) && c.fields.front); });
-    arr(stores.questions).forEach(function(q) { push('question', q, q.text); });
-    arr(stores.notes).forEach(function(n) { push('note', n, n.title); });
-    arr(stores.stats).forEach(function(row) {
-     var v = isObj(row.value) ? row.value : {};
-     if(String(row.key).indexOf('studio-output:') === 0) {
-     arr(v.items).forEach(function(item, i) { push('studio-' + trim(v.kind), { id: trim(v.id) + ':' + i, citation: item.citation }, item.heading || item.text); });
-     } else if(v.kind) push(trim(v.kind), Object.assign({}, v, { id: v.id || row.key }), v.payload && (v.payload.front || v.payload.text || v.payload.structureId));
-    });
-    var seen = {};
-    return links.filter(function(l) { if(seen[l.id]) return false; seen[l.id] = 1; return true; }).slice(0, OPEN_EXPORT_LIMITS.maxLinks);
+   var links = [];
+   function push(kind, rec, label) {
+    var citation = isObj(rec.citation) ? rec.citation : null;
+    var sourceId = trim(rec.sourceDocId || rec.documentId || rec.docId || (citation && citation.sourceId));
+    var structureId = trim(rec.structureId || rec.anatomyStructureId || (isObj(rec.payload) ? (rec.payload.structureId || rec.payload.structure) : ''));
+    if(!sourceId && !citation && !structureId) return;
+    links.push({ id: 'link-' + hashId(kind + '|' + trim(rec.id || rec.key) + '|' + sourceId + '|' + structureId),
+    kind: kind, recordId: trim(rec.id || rec.key), label: trim(label).slice(0, 160),
+    sourceId: sourceId || null, citation: citation ? clone(citation) : null, structureId: structureId || null });
+   }
+   arr(stores.cards).forEach(function(c) { push('card', c, isObj(c.fields) && c.fields.front); });
+   arr(stores.questions).forEach(function(q) { push('question', q, q.text); });
+   arr(stores.notes).forEach(function(n) { push('note', n, n.title); });
+   arr(stores.stats).forEach(function(row) {
+    var v = isObj(row.value) ? row.value : {};
+    if(String(row.key).indexOf('studio-output:') === 0) {
+    arr(v.items).forEach(function(item, i) { push('studio-' + trim(v.kind), { id: trim(v.id) + ':' + i, citation: item.citation }, item.heading || item.text); });
+    } else if(v.kind) push(trim(v.kind), Object.assign({}, v, { id: v.id || row.key }), v.payload && (v.payload.front || v.payload.text || v.payload.structureId));
+   });
+   var seen = {};
+   return links.filter(function(l) { if(seen[l.id]) return false; seen[l.id] = 1; return true; }).slice(0, OPEN_EXPORT_LIMITS.maxLinks);
 }
 var BINARY_FIELDS = ['blobId', 'coverBlobId', 'audioBlobId', 'videoBlobId', 'imageBlobId', 'fileBlobId'];
 function deriveBinaryManifest(src) {
-    var out = [], seen = {};
-    Object.keys(isObj(src) ? src : {}).sort().forEach(function(store) {
-     arr(src[store]).filter(isObj).forEach(function(rec) {
-     BINARY_FIELDS.forEach(function(field) {
-       var blobId = trim(rec[field]); if(!blobId) return;
-       var key = store + '|' + trim(rec.id || rec.key) + '|' + field + '|' + blobId;
-       if(seen[key]) return; seen[key] = 1;
-       out.push({ store: store, recordId: trim(rec.id || rec.key), field: field, blobId: blobId,
-         included: false, missingOnImport: true,
-         warning: 'Attachment binary is not included in open JSON; use full .fubackup to restore it.' });
-     });
-     });
+   var out = [], seen = {};
+   Object.keys(isObj(src) ? src : {}).sort().forEach(function(store) {
+    arr(src[store]).filter(isObj).forEach(function(rec) {
+    BINARY_FIELDS.forEach(function(field) {
+      var blobId = trim(rec[field]); if(!blobId) return;
+      var key = store + '|' + trim(rec.id || rec.key) + '|' + field + '|' + blobId;
+      if(seen[key]) return; seen[key] = 1;
+      out.push({ store: store, recordId: trim(rec.id || rec.key), field: field, blobId: blobId,
+        included: false, missingOnImport: true,
+        warning: 'Attachment binary is not included in open JSON; use full .fubackup to restore it.' });
     });
-    return out.slice(0, 5000);
+    });
+   });
+   return out.slice(0, 5000);
 }
 function buildOpenExport(input) {
-    input = isObj(input) ? input : {};
-    var src = isObj(input.stores) ? input.stores : {};
-    var stores = {}, counts = {}, total = 0, warnings = [];
-    OPEN_EXPORT_STORES.forEach(function(name) {
-     var rows = arr(src[name]).filter(isObj);
-     if(name === 'stats') rows = rows.filter(function(r) {
-     return /^(studio-output:|source-link-proposal:|benchmark:|open-import-rollback:)/.test(String(r.key || ''));
-     });
-     rows = rows.map(function(r) { return stripOpenSecrets(clone(r)); })
-     .filter(function(r) { return recordKey(name, r); })
-     .sort(function(a, b) { return recordKey(name, a).localeCompare(recordKey(name, b)); });
-     if(rows.length) { stores[name] = rows; counts[name] = rows.length; total += rows.length; }
+   input = isObj(input) ? input : {};
+   var src = isObj(input.stores) ? input.stores : {};
+   var stores = {}, counts = {}, total = 0, warnings = [];
+   OPEN_EXPORT_STORES.forEach(function(name) {
+    var rows = arr(src[name]).filter(isObj);
+    if(name === 'stats') rows = rows.filter(function(r) {
+    return /^(studio-output:|source-link-proposal:|benchmark:|open-import-rollback:)/.test(String(r.key || ''));
     });
-    if(arr(stores.documents).some(function(d) { return d.blobId || d.coverBlobId; })) {
-     warnings.push('Binary document/recordings blobs are not included in open JSON export; metadata, citations and blobId references are preserved. Use full .fubackup for binaries.');
-    }
-    var links = deriveOpenLinks(stores);
-    var binaries = deriveBinaryManifest(src);
-    var pkg = {
-     format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || 'unknown',
-     exportedAt: input.exportedAt || new Date().toISOString(), secretFree: true, externalSend: false,
-     stores: stores, links: links, binaries: binaries, warnings: warnings,
-     manifest: { counts: counts, totalRecords: total, linkCount: links.length,
-     citationCount: links.filter(function(l) { return l.citation; }).length, binaryCount: binaries.length, missingBinaryCount: binaries.length, fingerprint: '' }
-    };
-    pkg.manifest.fingerprint = 'open-' + hashId(JSON.stringify({ stores: stores, links: links, binaries: binaries }));
-    var bytes = JSON.stringify(pkg).length;
-    pkg.manifest.bytes = bytes;
-    pkg.valid = total <= OPEN_EXPORT_LIMITS.maxRecords && bytes <= OPEN_EXPORT_LIMITS.maxBytes;
-    pkg.errors = pkg.valid ? [] : [issue('open_export_too_large', 'Open export exceeds record or byte limits.')];
-    return pkg;
+    rows = rows.map(function(r) { return stripOpenSecrets(clone(r)); })
+    .filter(function(r) { return recordKey(name, r); })
+    .sort(function(a, b) { return recordKey(name, a).localeCompare(recordKey(name, b)); });
+    if(rows.length) { stores[name] = rows; counts[name] = rows.length; total += rows.length; }
+   });
+   if(arr(stores.documents).some(function(d) { return d.blobId || d.coverBlobId; })) {
+    warnings.push('Binary document/recordings blobs are not included in open JSON export; metadata, citations and blobId references are preserved. Use full .fubackup for binaries.');
+   }
+   var links = deriveOpenLinks(stores);
+   var binaries = deriveBinaryManifest(src);
+   var pkg = {
+    format: 'apex-open-export', version: 1, app: 'APEX 27', appVersion: trim(input.appVersion) || 'unknown',
+    exportedAt: input.exportedAt || new Date().toISOString(), secretFree: true, externalSend: false,
+    stores: stores, links: links, binaries: binaries, warnings: warnings,
+    manifest: { counts: counts, totalRecords: total, linkCount: links.length,
+    citationCount: links.filter(function(l) { return l.citation; }).length, binaryCount: binaries.length, missingBinaryCount: binaries.length, fingerprint: '' }
+   };
+   pkg.manifest.fingerprint = 'open-' + hashId(JSON.stringify({ stores: stores, links: links, binaries: binaries }));
+   var bytes = JSON.stringify(pkg).length;
+   pkg.manifest.bytes = bytes;
+   pkg.valid = total <= OPEN_EXPORT_LIMITS.maxRecords && bytes <= OPEN_EXPORT_LIMITS.maxBytes;
+   pkg.errors = pkg.valid ? [] : [issue('open_export_too_large', 'Open export exceeds record or byte limits.')];
+   return pkg;
 }
 function validateOpenExport(pkg) {
-    var errors = [];
-    if(!isObj(pkg)) return { valid: false, errors: [issue('open_export_not_object', 'Open export must be an object.')] };
-    if(pkg.format !== 'apex-open-export') errors.push(issue('open_export_format', 'Unknown open export format.'));
-    if(Number(pkg.version) !== 1) errors.push(issue('open_export_version', 'Unsupported open export version.'));
-    if(!isObj(pkg.stores)) errors.push(issue('open_export_stores', 'Open export stores are missing.'));
-    var total = 0, seen = {};
-    Object.keys(pkg.stores || {}).forEach(function(name) {
-     if(OPEN_EXPORT_STORES.indexOf(name) < 0) { errors.push(issue('open_export_store_not_allowed', 'Store is not allowed in open export: ' + name)); return; }
-     if(!Array.isArray(pkg.stores[name])) { errors.push(issue('open_export_store_not_array', 'Store must be an array: ' + name)); return; }
-     pkg.stores[name].forEach(function(rec) {
-     total++;
-     var key = recordKey(name, rec);
-     if(!key) errors.push(issue('open_export_record_without_key', 'Record without id/key in ' + name));
-     var seenKey = name + ':' + key;
-     if(seen[seenKey]) errors.push(issue('open_export_duplicate_record', 'Duplicate record ' + seenKey));
-     seen[seenKey] = 1;
-     if(JSON.stringify(rec).match(SECRET_VAL_RE)) errors.push(issue('open_export_secret_value', 'Secret-shaped value found in ' + seenKey));
-     });
+   var errors = [];
+   if(!isObj(pkg)) return { valid: false, errors: [issue('open_export_not_object', 'Open export must be an object.')] };
+   if(pkg.format !== 'apex-open-export') errors.push(issue('open_export_format', 'Unknown open export format.'));
+   if(Number(pkg.version) !== 1) errors.push(issue('open_export_version', 'Unsupported open export version.'));
+   if(!isObj(pkg.stores)) errors.push(issue('open_export_stores', 'Open export stores are missing.'));
+   var total = 0, seen = {};
+   Object.keys(pkg.stores || {}).forEach(function(name) {
+    if(OPEN_EXPORT_STORES.indexOf(name) < 0) { errors.push(issue('open_export_store_not_allowed', 'Store is not allowed in open export: ' + name)); return; }
+    if(!Array.isArray(pkg.stores[name])) { errors.push(issue('open_export_store_not_array', 'Store must be an array: ' + name)); return; }
+    pkg.stores[name].forEach(function(rec) {
+    total++;
+    var key = recordKey(name, rec);
+    if(!key) errors.push(issue('open_export_record_without_key', 'Record without id/key in ' + name));
+    var seenKey = name + ':' + key;
+    if(seen[seenKey]) errors.push(issue('open_export_duplicate_record', 'Duplicate record ' + seenKey));
+    seen[seenKey] = 1;
+    if(JSON.stringify(rec).match(SECRET_VAL_RE)) errors.push(issue('open_export_secret_value', 'Secret-shaped value found in ' + seenKey));
     });
-    if(total > OPEN_EXPORT_LIMITS.maxRecords) errors.push(issue('open_export_too_many_records', 'Open export exceeds record cap.'));
-    if(JSON.stringify(pkg).length > OPEN_EXPORT_LIMITS.maxBytes) errors.push(issue('open_export_too_large', 'Open export exceeds byte cap.'));
-    arr(pkg.links).forEach(function(l, i) {
-     if(l.citation && hasPlaceholder(JSON.stringify(l.citation))) errors.push(issue('open_export_placeholder_citation', 'Placeholder citation in link ' + i));
+   });
+   if(total > OPEN_EXPORT_LIMITS.maxRecords) errors.push(issue('open_export_too_many_records', 'Open export exceeds record cap.'));
+   if(JSON.stringify(pkg).length > OPEN_EXPORT_LIMITS.maxBytes) errors.push(issue('open_export_too_large', 'Open export exceeds byte cap.'));
+   arr(pkg.links).forEach(function(l, i) {
+    if(l.citation && hasPlaceholder(JSON.stringify(l.citation))) errors.push(issue('open_export_placeholder_citation', 'Placeholder citation in link ' + i));
+   });
+   if(arr(pkg.links).length > OPEN_EXPORT_LIMITS.maxLinks) errors.push(issue('open_export_too_many_links', 'Open export exceeds link cap.'));
+   arr(pkg.links).forEach(function(l, i) {
+    if(l.citation && l.sourceId && l.citation.sourceId && trim(l.citation.sourceId) !== trim(l.sourceId)) {
+    errors.push(issue('open_export_citation_source_mismatch', 'Citation source does not match link source at link ' + i));
+    }
+   });
+   Object.keys(pkg.stores || {}).forEach(function(name) {
+    arr(pkg.stores[name]).forEach(function(rec) {
+    var cited = isObj(rec.citation) ? trim(rec.citation.sourceId) : '';
+    var owned = trim(rec.sourceDocId || rec.documentId || rec.docId);
+    if(cited && owned && cited !== owned) errors.push(issue('open_export_record_citation_mismatch', 'Record citation source mismatch in ' + name + ':' + recordKey(name, rec)));
     });
-    if(arr(pkg.links).length > OPEN_EXPORT_LIMITS.maxLinks) errors.push(issue('open_export_too_many_links', 'Open export exceeds link cap.'));
-    arr(pkg.links).forEach(function(l, i) {
-     if(l.citation && l.sourceId && l.citation.sourceId && trim(l.citation.sourceId) !== trim(l.sourceId)) {
-     errors.push(issue('open_export_citation_source_mismatch', 'Citation source does not match link source at link ' + i));
-     }
+   });
+   arr(pkg.binaries).forEach(function(b, i) {
+    if(!isObj(b) || !trim(b.blobId) || b.included !== false || b.missingOnImport !== true) {
+    errors.push(issue('open_export_binary_manifest_bad', 'Binary manifest entry must declare excluded/missing attachment at ' + i));
+    }
+   });
+   (function scan(value, depth) {
+    if(depth > 14) { errors.push(issue('open_export_too_deep', 'Open export nesting exceeds safe depth.')); return; }
+    if(Array.isArray(value)) { value.slice(0, 20000).forEach(function(v) { scan(v, depth + 1); }); return; }
+    if(isObj(value)) Object.keys(value).forEach(function(k) {
+    if(k === '__proto__' || k === 'constructor' || k === 'prototype') errors.push(issue('open_export_dangerous_key', 'Dangerous key rejected: ' + k));
+    scan(value[k], depth + 1);
     });
-    Object.keys(pkg.stores || {}).forEach(function(name) {
-     arr(pkg.stores[name]).forEach(function(rec) {
-     var cited = isObj(rec.citation) ? trim(rec.citation.sourceId) : '';
-     var owned = trim(rec.sourceDocId || rec.documentId || rec.docId);
-     if(cited && owned && cited !== owned) errors.push(issue('open_export_record_citation_mismatch', 'Record citation source mismatch in ' + name + ':' + recordKey(name, rec)));
-     });
-    });
-    arr(pkg.binaries).forEach(function(b, i) {
-     if(!isObj(b) || !trim(b.blobId) || b.included !== false || b.missingOnImport !== true) {
-     errors.push(issue('open_export_binary_manifest_bad', 'Binary manifest entry must declare excluded/missing attachment at ' + i));
-     }
-    });
-    (function scan(value, depth) {
-     if(depth > 14) { errors.push(issue('open_export_too_deep', 'Open export nesting exceeds safe depth.')); return; }
-     if(Array.isArray(value)) { value.slice(0, 20000).forEach(function(v) { scan(v, depth + 1); }); return; }
-     if(isObj(value)) Object.keys(value).forEach(function(k) {
-     if(k === '__proto__' || k === 'constructor' || k === 'prototype') errors.push(issue('open_export_dangerous_key', 'Dangerous key rejected: ' + k));
-     scan(value[k], depth + 1);
-     });
-    })(pkg, 0);
-    return { valid: errors.length === 0, errors: errors, totalRecords: total };
+   })(pkg, 0);
+   return { valid: errors.length === 0, errors: errors, totalRecords: total };
 }
 function previewOpenImport(pkg, existing) {
-    var validation = validateOpenExport(pkg);
-    existing = isObj(existing) ? existing : {};
-    var summary = { valid: validation.valid, errors: validation.errors, fingerprint: pkg && pkg.manifest && pkg.manifest.fingerprint || '',
-     totalRecords: validation.totalRecords || 0, newRecords: 0, updates: 0, unchanged: 0,
-     linkCount: arr(pkg && pkg.links).length,
-     citationCount: arr(pkg && pkg.links).filter(function(l) { return l.citation; }).length,
-     warnings: arr(pkg && pkg.warnings).concat(arr(pkg && pkg.binaries).length ? ['Missing attachments: ' + arr(pkg.binaries).length + ' binary file(s) are listed in the manifest but not included; metadata/citations will import, binaries need full .fubackup.'] : []), missingBinaries: arr(pkg && pkg.binaries), missingBinaryCount: arr(pkg && pkg.binaries).length, requiresApproval: true, externalSend: false, byStore: {} };
-    Object.keys((pkg && pkg.stores) || {}).forEach(function(name) {
-     var current = {};
-     arr(existing[name]).forEach(function(r) { current[recordKey(name, r)] = r; });
-     var row = { total: 0, newRecords: 0, updates: 0, unchanged: 0 };
-     arr(pkg.stores[name]).forEach(function(rec) {
-     row.total++;
-     var old = current[recordKey(name, rec)];
-     if(!old) row.newRecords++;
-     else if(stableRecordText(old) === stableRecordText(rec)) row.unchanged++;
-     else row.updates++;
-     });
-     summary.byStore[name] = row;
-     summary.newRecords += row.newRecords; summary.updates += row.updates; summary.unchanged += row.unchanged;
+   var validation = validateOpenExport(pkg);
+   existing = isObj(existing) ? existing : {};
+   var summary = { valid: validation.valid, errors: validation.errors, fingerprint: pkg && pkg.manifest && pkg.manifest.fingerprint || '',
+    totalRecords: validation.totalRecords || 0, newRecords: 0, updates: 0, unchanged: 0,
+    linkCount: arr(pkg && pkg.links).length,
+    citationCount: arr(pkg && pkg.links).filter(function(l) { return l.citation; }).length,
+    warnings: arr(pkg && pkg.warnings).concat(arr(pkg && pkg.binaries).length ? ['Missing attachments: ' + arr(pkg.binaries).length + ' binary file(s) are listed in the manifest but not included; metadata/citations will import, binaries need full .fubackup.'] : []), missingBinaries: arr(pkg && pkg.binaries), missingBinaryCount: arr(pkg && pkg.binaries).length, requiresApproval: true, externalSend: false, byStore: {} };
+   Object.keys((pkg && pkg.stores) || {}).forEach(function(name) {
+    var current = {};
+    arr(existing[name]).forEach(function(r) { current[recordKey(name, r)] = r; });
+    var row = { total: 0, newRecords: 0, updates: 0, unchanged: 0 };
+    arr(pkg.stores[name]).forEach(function(rec) {
+    row.total++;
+    var old = current[recordKey(name, rec)];
+    if(!old) row.newRecords++;
+    else if(stableRecordText(old) === stableRecordText(rec)) row.unchanged++;
+    else row.updates++;
     });
-    summary.idempotentNoop = summary.valid && summary.newRecords === 0 && summary.updates === 0;
-    return summary;
+    summary.byStore[name] = row;
+    summary.newRecords += row.newRecords; summary.updates += row.updates; summary.unchanged += row.unchanged;
+   });
+   summary.idempotentNoop = summary.valid && summary.newRecords === 0 && summary.updates === 0;
+   return summary;
 }
 function planOpenImport(pkg, existing) {
-    var preview = previewOpenImport(pkg, existing);
-    if(!preview.valid) return { valid: false, preview: preview, entries: [], rollbackEntries: [], errors: preview.errors };
-    existing = isObj(existing) ? existing : {};
-    var entries = [], rollbackEntries = [];
-    Object.keys(pkg.stores || {}).sort().forEach(function(name) {
-     var current = {};
-     arr(existing[name]).forEach(function(r) { current[recordKey(name, r)] = r; });
-     arr(pkg.stores[name]).slice().sort(function(a, b) { return recordKey(name, a).localeCompare(recordKey(name, b)); }).forEach(function(rec) {
-     var key = recordKey(name, rec), old = current[key];
-     if(old && stableRecordText(old) === stableRecordText(rec)) return;
-     entries.push({ store: name, record: stripOpenSecrets(clone(rec)) });
-     rollbackEntries.push(old ? { store: name, record: clone(old) } : { store: name, deleteKey: key });
-     });
+   var preview = previewOpenImport(pkg, existing);
+   if(!preview.valid) return { valid: false, preview: preview, entries: [], rollbackEntries: [], errors: preview.errors };
+   existing = isObj(existing) ? existing : {};
+   var entries = [], rollbackEntries = [];
+   Object.keys(pkg.stores || {}).sort().forEach(function(name) {
+    var current = {};
+    arr(existing[name]).forEach(function(r) { current[recordKey(name, r)] = r; });
+    arr(pkg.stores[name]).slice().sort(function(a, b) { return recordKey(name, a).localeCompare(recordKey(name, b)); }).forEach(function(rec) {
+    var key = recordKey(name, rec), old = current[key];
+    if(old && stableRecordText(old) === stableRecordText(rec)) return;
+    entries.push({ store: name, record: stripOpenSecrets(clone(rec)) });
+    rollbackEntries.push(old ? { store: name, record: clone(old) } : { store: name, deleteKey: key });
     });
-    return { valid: true, preview: preview, entries: entries, rollbackEntries: rollbackEntries,
-     fingerprint: preview.fingerprint, requiresApproval: true, externalSend: false,
-     idempotentNoop: entries.length === 0 };
+   });
+   return { valid: true, preview: preview, entries: entries, rollbackEntries: rollbackEntries,
+    fingerprint: preview.fingerprint, requiresApproval: true, externalSend: false,
+    idempotentNoop: entries.length === 0 };
 }
 var BENCHMARK_CRITERIA = [
-    { id: 'citation-accuracy', labelAr: 'دقة الإحالات', labelEn: 'Citation accuracy', weight: 25 },
-    { id: 'grounding', labelAr: 'الالتزام بالمصدر بلا اختلاق', labelEn: 'Source grounding, no fabrication', weight: 20 },
-    { id: 'coverage', labelAr: 'تغطية المحتوى', labelEn: 'Content coverage', weight: 15 },
-    { id: 'study-value', labelAr: 'القيمة الدراسية والاسترجاع', labelEn: 'Study and retrieval value', weight: 15 },
-    { id: 'arabic-clarity', labelAr: 'وضوح العربية والمصطلح', labelEn: 'Arabic clarity and terminology', weight: 10 },
-    { id: 'speed-offline', labelAr: 'السرعة والأوفلاين والبيانات', labelEn: 'Speed, offline and data use', weight: 10 },
-    { id: 'export', labelAr: 'جودة التصدير وإعادة الاستخدام', labelEn: 'Export quality and reuse', weight: 5 }
+   { id: 'citation-accuracy', labelAr: 'دقة الإحالات', labelEn: 'Citation accuracy', weight: 25 },
+   { id: 'grounding', labelAr: 'الالتزام بالمصدر بلا اختلاق', labelEn: 'Source grounding, no fabrication', weight: 20 },
+   { id: 'coverage', labelAr: 'تغطية المحتوى', labelEn: 'Content coverage', weight: 15 },
+   { id: 'study-value', labelAr: 'القيمة الدراسية والاسترجاع', labelEn: 'Study and retrieval value', weight: 15 },
+   { id: 'arabic-clarity', labelAr: 'وضوح العربية والمصطلح', labelEn: 'Arabic clarity and terminology', weight: 10 },
+   { id: 'speed-offline', labelAr: 'السرعة والأوفلاين والبيانات', labelEn: 'Speed, offline and data use', weight: 10 },
+   { id: 'export', labelAr: 'جودة التصدير وإعادة الاستخدام', labelEn: 'Export quality and reuse', weight: 5 }
 ];
 var BENCHMARK_TASKS = [
-    { id: 'qa-cited', labelAr: 'أسئلة من المصدر مع إحالة صفحة/شريحة دقيقة', labelEn: 'Source Q&A with exact page/slide citations', minSamples: 20 },
-    { id: 'summary', labelAr: 'ملخص فصل واحد', labelEn: 'One-chapter summary', minSamples: 5 },
-    { id: 'flashcards', labelAr: 'بطاقات استرجاع من المصدر', labelEn: 'Retrieval flashcards from source', minSamples: 20 },
-    { id: 'questions', labelAr: 'أسئلة امتحان مع إجابات مفسرة', labelEn: 'Exam questions with explained answers', minSamples: 20 },
-    { id: 'mindmap', labelAr: 'خريطة ذهنية هيكلية', labelEn: 'Structural mind map', minSamples: 5 },
-    { id: 'ppt', labelAr: 'عرض تقديمي متحرك بالصور والإحالات', labelEn: 'Animated presentation with images and citations', minSamples: 3 },
-    { id: 'audio', labelAr: 'ملخص صوتي/محاضرة صوتية', labelEn: 'Audio summary / audio lecture', minSamples: 3 },
-    { id: 'conflict', labelAr: 'كشف تعارض بين مصدرين دون حسم صامت', labelEn: 'Source-conflict detection without silent resolution', minSamples: 5 }
+   { id: 'qa-cited', labelAr: 'أسئلة من المصدر مع إحالة صفحة/شريحة دقيقة', labelEn: 'Source Q&A with exact page/slide citations', minSamples: 20 },
+   { id: 'summary', labelAr: 'ملخص فصل واحد', labelEn: 'One-chapter summary', minSamples: 5 },
+   { id: 'flashcards', labelAr: 'بطاقات استرجاع من المصدر', labelEn: 'Retrieval flashcards from source', minSamples: 20 },
+   { id: 'questions', labelAr: 'أسئلة امتحان مع إجابات مفسرة', labelEn: 'Exam questions with explained answers', minSamples: 20 },
+   { id: 'mindmap', labelAr: 'خريطة ذهنية هيكلية', labelEn: 'Structural mind map', minSamples: 5 },
+   { id: 'ppt', labelAr: 'عرض تقديمي متحرك بالصور والإحالات', labelEn: 'Animated presentation with images and citations', minSamples: 3 },
+   { id: 'audio', labelAr: 'ملخص صوتي/محاضرة صوتية', labelEn: 'Audio summary / audio lecture', minSamples: 3 },
+   { id: 'conflict', labelAr: 'كشف تعارض بين مصدرين دون حسم صامت', labelEn: 'Source-conflict detection without silent resolution', minSamples: 5 }
 ];
 function createBenchmarkRun(opts) {
-    opts = opts || {};
-    var seed = trim(opts.seed) || 'apex-blind-1';
-    var apexIsA = parseInt(hashId(seed), 16) % 2 === 0;
-    return {
-     id: 'bench-' + hashId(seed + '|' + arr(opts.sourceIds).join(',')),
-     seed: seed,
-     sourceIds: arr(opts.sourceIds).map(function(x) { return trim(x); }).filter(Boolean),
-     criteria: clone(BENCHMARK_CRITERIA),
-     tasks: clone(BENCHMARK_TASKS),
-     blindLabels: apexIsA ? { A: 'APEX', B: 'NotebookLM' } : { A: 'NotebookLM', B: 'APEX' },
-     scores: { A: {}, B: {} },
-     samples: { A: {}, B: {} },
-     status: 'prepared', externalUpload: false, superiorityClaim: false
-    };
+   opts = opts || {};
+   var seed = trim(opts.seed) || 'apex-blind-1';
+   var apexIsA = parseInt(hashId(seed), 16) % 2 === 0;
+   return {
+    id: 'bench-' + hashId(seed + '|' + arr(opts.sourceIds).join(',')),
+    seed: seed,
+    sourceIds: arr(opts.sourceIds).map(function(x) { return trim(x); }).filter(Boolean),
+    criteria: clone(BENCHMARK_CRITERIA),
+    tasks: clone(BENCHMARK_TASKS),
+    blindLabels: apexIsA ? { A: 'APEX', B: 'NotebookLM' } : { A: 'NotebookLM', B: 'APEX' },
+    scores: { A: {}, B: {} },
+    samples: { A: {}, B: {} },
+    status: 'prepared', externalUpload: false, superiorityClaim: false
+   };
 }
 function recordBenchmarkScore(run, label, taskId, criterionScores, samples) {
-    if(label !== 'A' && label !== 'B') return { valid: false, errors: [issue('unknown_blind_label', 'Blind label must be A or B.')] };
-    if(!isObj(run)) return { valid: false, errors: [issue('benchmark_run_not_object', 'Benchmark run must be an object.')] };
-    var next = clone(run);
-    if(!isObj(next.scores)) next.scores = {};
-    if(!isObj(next.samples)) next.samples = {};
-    ['A', 'B'].forEach(function(l) {
-     if(!isObj(next.scores[l])) next.scores[l] = {};
-     if(!isObj(next.samples[l])) next.samples[l] = {};
-    });
-    if(!BENCHMARK_TASKS.some(function(t) { return t.id === taskId; })) {
-     return { valid: false, errors: [issue('unknown_benchmark_task', 'Unknown benchmark task.')] };
-    }
-    next.scores[label][taskId] = {};
-    BENCHMARK_CRITERIA.forEach(function(c) {
-     var v = Number(criterionScores && criterionScores[c.id]);
-     if(Number.isFinite(v)) next.scores[label][taskId][c.id] = Math.max(0, Math.min(10, v));
-    });
-    next.samples[label][taskId] = Math.max(0, Math.round(Number(samples)) || 0);
-    next.status = 'scoring';
-    return next;
+   if(label !== 'A' && label !== 'B') return { valid: false, errors: [issue('unknown_blind_label', 'Blind label must be A or B.')] };
+   if(!isObj(run)) return { valid: false, errors: [issue('benchmark_run_not_object', 'Benchmark run must be an object.')] };
+   var next = clone(run);
+   if(!isObj(next.scores)) next.scores = {};
+   if(!isObj(next.samples)) next.samples = {};
+   ['A', 'B'].forEach(function(l) {
+    if(!isObj(next.scores[l])) next.scores[l] = {};
+    if(!isObj(next.samples[l])) next.samples[l] = {};
+   });
+   if(!BENCHMARK_TASKS.some(function(t) { return t.id === taskId; })) {
+    return { valid: false, errors: [issue('unknown_benchmark_task', 'Unknown benchmark task.')] };
+   }
+   next.scores[label][taskId] = {};
+   BENCHMARK_CRITERIA.forEach(function(c) {
+    var v = Number(criterionScores && criterionScores[c.id]);
+    if(Number.isFinite(v)) next.scores[label][taskId][c.id] = Math.max(0, Math.min(10, v));
+   });
+   next.samples[label][taskId] = Math.max(0, Math.round(Number(samples)) || 0);
+   next.status = 'scoring';
+   return next;
 }
 function scoreBenchmark(run) {
-    run = isObj(run) ? run : {};
-    var scores = isObj(run.scores) ? run.scores : {};
-    var samples = isObj(run.samples) ? run.samples : {};
-    var blindLabels = isObj(run.blindLabels) ? run.blindLabels : {};
-    var totals = { A: 0, B: 0 }, complete = { A: true, B: true }, enough = { A: true, B: true };
-    ['A', 'B'].forEach(function(label) {
-     var taskScores = [];
-     var labelScores = isObj(scores[label]) ? scores[label] : {};
-     var labelSamples = isObj(samples[label]) ? samples[label] : {};
-     BENCHMARK_TASKS.forEach(function(task) {
-     var s = labelScores[task.id];
-     if(!isObj(s) || BENCHMARK_CRITERIA.some(function(c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; enough[label] = false; return; }
-     if((labelSamples[task.id] || 0) < task.minSamples) enough[label] = false;
-     var weighted = 0;
-     BENCHMARK_CRITERIA.forEach(function(c) { weighted += s[c.id] * c.weight / 100; });
-     taskScores.push(weighted);
-     });
-     totals[label] = taskScores.length
-     ? Math.round(taskScores.reduce(function(a, b) { return a + b; }, 0) / taskScores.length * 100) / 100 : 0;
+   run = isObj(run) ? run : {};
+   var scores = isObj(run.scores) ? run.scores : {};
+   var samples = isObj(run.samples) ? run.samples : {};
+   var blindLabels = isObj(run.blindLabels) ? run.blindLabels : {};
+   var totals = { A: 0, B: 0 }, complete = { A: true, B: true }, enough = { A: true, B: true };
+   ['A', 'B'].forEach(function(label) {
+    var taskScores = [];
+    var labelScores = isObj(scores[label]) ? scores[label] : {};
+    var labelSamples = isObj(samples[label]) ? samples[label] : {};
+    BENCHMARK_TASKS.forEach(function(task) {
+    var s = labelScores[task.id];
+    if(!isObj(s) || BENCHMARK_CRITERIA.some(function(c) { return !Number.isFinite(s[c.id]); })) { complete[label] = false; enough[label] = false; return; }
+    if((labelSamples[task.id] || 0) < task.minSamples) enough[label] = false;
+    var weighted = 0;
+    BENCHMARK_CRITERIA.forEach(function(c) { weighted += s[c.id] * c.weight / 100; });
+    taskScores.push(weighted);
     });
-    var bothComplete = complete.A && complete.B, bothEnough = enough.A && enough.B;
-    var margin = Math.round(Math.abs(totals.A - totals.B) * 100) / 100;
-    var winnerLabel = totals.A === totals.B ? null : (totals.A > totals.B ? 'A' : 'B');
-    var claimAllowed = bothComplete && bothEnough && margin >= 0.5;
-    return {
-     totals: totals, complete: complete, enoughSamples: enough, margin: margin,
-     winner: claimAllowed ? (blindLabels[winnerLabel] || winnerLabel) : null,
-     superiorityClaim: claimAllowed,
-     verdict: claimAllowed
-     ? (blindLabels[winnerLabel] || winnerLabel) + ' ahead by ' + margin + '/10 in this blind run'
-     : 'Inconclusive: no superiority claim without complete blind scoring, minimum samples and a >=0.5 margin.'
-    };
+    totals[label] = taskScores.length
+    ? Math.round(taskScores.reduce(function(a, b) { return a + b; }, 0) / taskScores.length * 100) / 100 : 0;
+   });
+   var bothComplete = complete.A && complete.B, bothEnough = enough.A && enough.B;
+   var margin = Math.round(Math.abs(totals.A - totals.B) * 100) / 100;
+   var winnerLabel = totals.A === totals.B ? null : (totals.A > totals.B ? 'A' : 'B');
+   var claimAllowed = bothComplete && bothEnough && margin >= 0.5;
+   return {
+    totals: totals, complete: complete, enoughSamples: enough, margin: margin,
+    winner: claimAllowed ? (blindLabels[winnerLabel] || winnerLabel) : null,
+    superiorityClaim: claimAllowed,
+    verdict: claimAllowed
+    ? (blindLabels[winnerLabel] || winnerLabel) + ' ahead by ' + margin + '/10 in this blind run'
+    : 'Inconclusive: no superiority claim without complete blind scoring, minimum samples and a >=0.5 margin.'
+   };
 }
 function benchmarkPacket(run) {
-    run = isObj(run) ? run : {};
-    var lines = ['# Blind benchmark packet — APEX vs NotebookLM', '',
-     'Run: ' + (run.id || 'unassigned') + ' · Sources (ids only, nothing uploaded): ' + ((Array.isArray(run.sourceIds) ? run.sourceIds.join(', ') : '') || 'to be filled by Fariss'),
-     'Blind labels are sealed in the run record; scorers see only A and B.', '',
-     '## Tasks'];
-    BENCHMARK_TASKS.forEach(function(t) { lines.push('- ' + t.id + ': ' + t.labelEn + ' (min samples ' + t.minSamples + ')'); });
-    lines.push('', '## Criteria (0-10 each)');
-    BENCHMARK_CRITERIA.forEach(function(c) { lines.push('- ' + c.id + ' (' + c.weight + '%): ' + c.labelEn); });
-    lines.push('', 'Rules: same sources and prompts for both systems; scorers blind to identity;',
-     'fabricated citation scores 0 on citation-accuracy and grounding for that sample;',
-     'no superiority claim without complete scoring, minimum samples and margin >= 0.5/10.');
-    return lines.join('\n');
+   run = isObj(run) ? run : {};
+   var lines = ['# Blind benchmark packet — APEX vs NotebookLM', '',
+    'Run: ' + (run.id || 'unassigned') + ' · Sources (ids only, nothing uploaded): ' + ((Array.isArray(run.sourceIds) ? run.sourceIds.join(', ') : '') || 'to be filled by Fariss'),
+    'Blind labels are sealed in the run record; scorers see only A and B.', '',
+    '## Tasks'];
+   BENCHMARK_TASKS.forEach(function(t) { lines.push('- ' + t.id + ': ' + t.labelEn + ' (min samples ' + t.minSamples + ')'); });
+   lines.push('', '## Criteria (0-10 each)');
+   BENCHMARK_CRITERIA.forEach(function(c) { lines.push('- ' + c.id + ' (' + c.weight + '%): ' + c.labelEn); });
+   lines.push('', 'Rules: same sources and prompts for both systems; scorers blind to identity;',
+    'fabricated citation scores 0 on citation-accuracy and grounding for that sample;',
+    'no superiority claim without complete scoring, minimum samples and margin >= 0.5/10.');
+   return lines.join('\n');
 }
 var TEMPLATE_MODES = {
-    A: { id: 'A', labelEn: 'Medical Cinematic Dark', labelAr: 'سينمائي طبي داكن', layout: 'bullets', transition: 'fade', maxBullets: 5, animation: 'sequential-fade', theme: 'studioA' },
-    B: { id: 'B', labelEn: 'Clean Clinical Light', labelAr: 'سريري فاتح نظيف', layout: 'bullets', transition: 'push', maxBullets: 3, animation: 'sequential-fade', theme: 'studioB', isDefault: true },
-    C: { id: 'C', labelEn: 'Anatomy Atlas Editorial', labelAr: 'أطلس تشريح تحريري', layout: 'bullets', transition: 'wipe', maxBullets: 4, animation: 'sequential-fade', theme: 'studioC' },
-    D: { id: 'D', labelEn: 'Interactive Whiteboard', labelAr: 'سبورة تفاعلية', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' },
-    E: { id: 'E', labelEn: 'Fused Night Theatre', labelAr: 'مسرح ليلي مدموج', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true }
+   A: { id: 'A', labelEn: 'Medical Cinematic Dark', labelAr: 'سينمائي طبي داكن', layout: 'bullets', transition: 'fade', maxBullets: 5, animation: 'sequential-fade', theme: 'studioA' },
+   B: { id: 'B', labelEn: 'Clean Clinical Light', labelAr: 'سريري فاتح نظيف', layout: 'bullets', transition: 'push', maxBullets: 3, animation: 'sequential-fade', theme: 'studioB', isDefault: true },
+   C: { id: 'C', labelEn: 'Anatomy Atlas Editorial', labelAr: 'أطلس تشريح تحريري', layout: 'bullets', transition: 'wipe', maxBullets: 4, animation: 'sequential-fade', theme: 'studioC' },
+   D: { id: 'D', labelEn: 'Interactive Whiteboard', labelAr: 'سبورة تفاعلية', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' },
+   E: { id: 'E', labelEn: 'Fused Night Theatre', labelAr: 'مسرح ليلي مدموج', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true }
 };
 var DEFAULT_TEMPLATE_MODE = 'B';
 function normalizeTemplateMode(mode) {
-    var m = trim(mode).toUpperCase();
-    return TEMPLATE_MODES[m] ? m : DEFAULT_TEMPLATE_MODE;
+   var m = trim(mode).toUpperCase();
+   return TEMPLATE_MODES[m] ? m : DEFAULT_TEMPLATE_MODE;
 }
 var PRIMITIVE_RE = /(primitive|schematic|pillow|hand[- ]?drawn|sketch|doodle|clip[- ]?art|رسم بدائي|تخطيطي)/i;
 var AI_IMAGE_RE = /(ai[- ]?generated|generated by ai|dall[- ]?e|midjourney|stable diffusion|imagen|gemini image|مولّد بالذكاء|مولد بالذكاء)/i;
 function isAnatomyImage(img) {
-    if(!isObj(img)) return false;
-    var kind = trim(img.kind || img.type || img.category).toLowerCase();
-    return img.anatomy === true || kind === 'anatomy' || kind === 'organ' || kind === 'structure';
+   if(!isObj(img)) return false;
+   var kind = trim(img.kind || img.type || img.category).toLowerCase();
+   return img.anatomy === true || kind === 'anatomy' || kind === 'organ' || kind === 'structure';
 }
 function validateAnatomyImage(img) {
-    var errors = [];
-    if(!isObj(img)) return { valid: false, errors: [issue('image_not_object', 'Image must be an object.')] };
-    var provider = trim(img.provider || img.source || img.origin);
-    var attribution = trim(img.attribution || img.credit);
-    var haystack = [provider, attribution, trim(img.alt), trim(img.kind), trim(img.generator)].join(' ');
-    if(img.aiGenerated === true || AI_IMAGE_RE.test(haystack)) {
-     errors.push(issue('ai_anatomy_rejected', 'AI-generated anatomy imagery is not allowed; use BodyParts3D.'));
+   var errors = [];
+   if(!isObj(img)) return { valid: false, errors: [issue('image_not_object', 'Image must be an object.')] };
+   var provider = trim(img.provider || img.source || img.origin);
+   var attribution = trim(img.attribution || img.credit);
+   var haystack = [provider, attribution, trim(img.alt), trim(img.kind), trim(img.generator)].join(' ');
+   if(img.aiGenerated === true || AI_IMAGE_RE.test(haystack)) {
+    errors.push(issue('ai_anatomy_rejected', 'AI-generated anatomy imagery is not allowed; use BodyParts3D.'));
+   }
+   if(img.primitive === true || PRIMITIVE_RE.test(haystack)) {
+    errors.push(issue('primitive_anatomy_rejected', 'Primitive/schematic organ drawings are not allowed; use BodyParts3D.'));
+   }
+   if(!/bodyparts3d|bp3d/i.test(provider)) {
+    errors.push(issue('anatomy_provider_not_bodyparts3d', 'Anatomy images must come from BodyParts3D.', { provider: provider || null }));
+   }
+   if(!attribution) {
+    errors.push(issue('missing_attribution', 'BodyParts3D imagery requires attribution.'));
+   } else if(!/bodyparts3d|bp3d/i.test(attribution)) {
+    errors.push(issue('attribution_must_name_bodyparts3d', 'Attribution must name BodyParts3D.'));
+   }
+   if(!trim(img.src || img.url || img.data || img.path || img.structureId || img.assetId)) {
+    errors.push(issue('missing_image_ref', 'Anatomy image needs src/url/data, a BodyParts3D structureId, or a prepared assetId.'));
+   }
+   if(img.assetId || img.width || img.height || img.cropPct != null) {
+    if(Math.max(Number(img.width) || 0, Number(img.height) || 0) < 1600) {
+    errors.push(issue('anatomy_image_too_small', 'Prepared BodyParts3D PPT imagery must be at least 1600px on its long edge.'));
     }
-    if(img.primitive === true || PRIMITIVE_RE.test(haystack)) {
-     errors.push(issue('primitive_anatomy_rejected', 'Primitive/schematic organ drawings are not allowed; use BodyParts3D.'));
+    if(!(Number(img.cropPct) >= 55)) {
+    errors.push(issue('anatomy_crop_too_wide', 'Prepared BodyParts3D PPT imagery must use a close crop (subject >=55%).'));
     }
-    if(!/bodyparts3d|bp3d/i.test(provider)) {
-     errors.push(issue('anatomy_provider_not_bodyparts3d', 'Anatomy images must come from BodyParts3D.', { provider: provider || null }));
+    if(Number(img.bytes) > 700000) {
+    errors.push(issue('anatomy_image_too_heavy', 'Prepared BodyParts3D PPT imagery must stay under 700 KB per lazy fetch.'));
     }
-    if(!attribution) {
-     errors.push(issue('missing_attribution', 'BodyParts3D imagery requires attribution.'));
-    } else if(!/bodyparts3d|bp3d/i.test(attribution)) {
-     errors.push(issue('attribution_must_name_bodyparts3d', 'Attribution must name BodyParts3D.'));
-    }
-    if(!trim(img.src || img.url || img.data || img.path || img.structureId || img.assetId)) {
-     errors.push(issue('missing_image_ref', 'Anatomy image needs src/url/data, a BodyParts3D structureId, or a prepared assetId.'));
-    }
-    if(img.assetId || img.width || img.height || img.cropPct != null) {
-     if(Math.max(Number(img.width) || 0, Number(img.height) || 0) < 1600) {
-     errors.push(issue('anatomy_image_too_small', 'Prepared BodyParts3D PPT imagery must be at least 1600px on its long edge.'));
-     }
-     if(!(Number(img.cropPct) >= 55)) {
-     errors.push(issue('anatomy_crop_too_wide', 'Prepared BodyParts3D PPT imagery must use a close crop (subject >=55%).'));
-     }
-     if(Number(img.bytes) > 700000) {
-     errors.push(issue('anatomy_image_too_heavy', 'Prepared BodyParts3D PPT imagery must stay under 700 KB per lazy fetch.'));
-     }
-    }
-    return { valid: errors.length === 0, errors: errors };
+   }
+   return { valid: errors.length === 0, errors: errors };
 }
 var ANATOMY_ATTRIBUTION = 'BodyParts3D © DBCLS · CC BY 4.0';
 var ANATOMY_ASSETS = {};
 ['A', 'B', 'C', 'D', 'E'].forEach(function(mode) { const fileMode = mode === 'E' ? 'A' : mode;
-    ANATOMY_ASSETS['rotator-cuff-' + mode + '-hero'] = {
-     id: 'rotator-cuff-' + mode + '-hero', kind: 'anatomy', provider: 'BodyParts3D',
-     attribution: ANATOMY_ATTRIBUTION, templateMode: mode, view: 'hero',
-     path: 'anatomy/ppt-assets/' + fileMode + '-hero-bodyparts3d.png',
-     width: 1600, height: 1400, cropPct: 100, mime: 'image/png',
-     structureIds: ['FJ1506', 'FJ1500', 'FJ1508'],
-     alt: 'BodyParts3D rotator cuff, posterior-lateral view: supraspinatus, infraspinatus and teres minor highlighted with faded deltoid context'
-    };
-    ANATOMY_ASSETS['rotator-cuff-' + mode + '-diagram'] = {
-     id: 'rotator-cuff-' + mode + '-diagram', kind: 'anatomy', provider: 'BodyParts3D',
-     attribution: ANATOMY_ATTRIBUTION, templateMode: mode, view: 'diagram',
-     path: 'anatomy/ppt-assets/' + fileMode + '-diagram-bodyparts3d.png',
-     width: 1600, height: 1160, cropPct: 100, mime: 'image/png',
-     structureIds: ['FJ1504', 'FJ1506'],
-     alt: 'BodyParts3D rotator cuff, anterior-lateral view: subscapularis highlighted with faded deltoid context'
-    };
+   ANATOMY_ASSETS['rotator-cuff-' + mode + '-hero'] = {
+    id: 'rotator-cuff-' + mode + '-hero', kind: 'anatomy', provider: 'BodyParts3D',
+    attribution: ANATOMY_ATTRIBUTION, templateMode: mode, view: 'hero',
+    path: 'anatomy/ppt-assets/' + fileMode + '-hero-bodyparts3d.png',
+    width: 1600, height: 1400, cropPct: 100, mime: 'image/png',
+    structureIds: ['FJ1506', 'FJ1500', 'FJ1508'],
+    alt: 'BodyParts3D rotator cuff, posterior-lateral view: supraspinatus, infraspinatus and teres minor highlighted with faded deltoid context'
+   };
+   ANATOMY_ASSETS['rotator-cuff-' + mode + '-diagram'] = {
+    id: 'rotator-cuff-' + mode + '-diagram', kind: 'anatomy', provider: 'BodyParts3D',
+    attribution: ANATOMY_ATTRIBUTION, templateMode: mode, view: 'diagram',
+    path: 'anatomy/ppt-assets/' + fileMode + '-diagram-bodyparts3d.png',
+    width: 1600, height: 1160, cropPct: 100, mime: 'image/png',
+    structureIds: ['FJ1504', 'FJ1506'],
+    alt: 'BodyParts3D rotator cuff, anterior-lateral view: subscapularis highlighted with faded deltoid context'
+   };
 });
 var ANATOMY_SUBJECTS = {
-    'rotator-cuff': { id: 'rotator-cuff', labelAr: 'الكفة المدورة', labelEn: 'Rotator cuff', sourceModels: ['anatomy/muscles-arm.glb', 'anatomy/skeleton-upper.glb'], themed: true,
-     structures: [{ id: 'FJ1506', label: 'Supraspinatus' }, { id: 'FJ1500', label: 'Infraspinatus' }, { id: 'FJ1508', label: 'Teres minor' }, { id: 'FJ1504', label: 'Subscapularis' }] },
-    heart: { id: 'heart', labelAr: 'القلب', labelEn: 'Heart', sourceModels: ['anatomy/cardio-heart.glb'],
-     structures: [{ id: 'FJ2422', label: 'cavity of ventricle' }, { id: 'FJ2420', label: 'anterior leaflet of mitral valve' }],
-     views: { hero: { width: 1600, height: 1400, bytes: 166324 }, diagram: { width: 1600, height: 1160, bytes: 127252 } } },
-    skull: { id: 'skull', labelAr: 'الجمجمة', labelEn: 'Skull', sourceModels: ['anatomy/skeleton-skull.glb'],
-     structures: [{ id: 'FJ1254', label: 'lower first secondary molar tooth' }],
-     views: { hero: { width: 1600, height: 1400, bytes: 196137 }, diagram: { width: 1600, height: 1160, bytes: 165735 } } },
-    spine: { id: 'spine', labelAr: 'العمود الفقري', labelEn: 'Vertebral column', sourceModels: ['anatomy/skeleton-spine.glb'],
-     structures: [{ id: 'FJ3158', label: 'first thoracic vertebra' }, { id: 'FJ3157', label: 'first lumbar vertebra' }],
-     views: { hero: { width: 1160, height: 1600, bytes: 124416 }, diagram: { width: 1100, height: 1600, bytes: 137022 } } },
-    thorax: { id: 'thorax', labelAr: 'القفص الصدري', labelEn: 'Thoracic cage', sourceModels: ['anatomy/skeleton-thorax.glb'],
-     structures: [{ id: 'FJ3178', label: 'body of sternum' }, { id: 'FJ3228', label: 'first rib' }],
-     views: { hero: { width: 1600, height: 1400, bytes: 237160 }, diagram: { width: 1600, height: 1160, bytes: 189340 } } },
-    respiratory: { id: 'respiratory', labelAr: 'الشجرة القصبية والحجاب الحاجز', labelEn: 'Bronchial tree and diaphragm', sourceModels: ['anatomy/respiratory.glb'],
-     structures: [{ id: 'FJ2440', label: 'cricoid cartilage' }, { id: 'FJ2443', label: 'anterior segmental bronchial tree' }],
-     views: { hero: { width: 1160, height: 1600, bytes: 175981 }, diagram: { width: 1100, height: 1600, bytes: 158505 } } },
-    digestive: { id: 'digestive', labelAr: 'القناة الهضمية', labelEn: 'Digestive tract', sourceModels: ['anatomy/digestive.glb'],
-     structures: [{ id: 'FJ1252', label: 'gingiva of upper jaw' }],
-     views: { hero: { width: 1160, height: 1600, bytes: 105579 }, diagram: { width: 1100, height: 1600, bytes: 99613 } } }
+   'rotator-cuff': { id: 'rotator-cuff', labelAr: 'الكفة المدورة', labelEn: 'Rotator cuff', sourceModels: ['anatomy/muscles-arm.glb', 'anatomy/skeleton-upper.glb'], themed: true,
+    structures: [{ id: 'FJ1506', label: 'Supraspinatus' }, { id: 'FJ1500', label: 'Infraspinatus' }, { id: 'FJ1508', label: 'Teres minor' }, { id: 'FJ1504', label: 'Subscapularis' }] },
+   heart: { id: 'heart', labelAr: 'القلب', labelEn: 'Heart', sourceModels: ['anatomy/cardio-heart.glb'],
+    structures: [{ id: 'FJ2422', label: 'cavity of ventricle' }, { id: 'FJ2420', label: 'anterior leaflet of mitral valve' }],
+    views: { hero: { width: 1600, height: 1400, bytes: 166324 }, diagram: { width: 1600, height: 1160, bytes: 127252 } } },
+   skull: { id: 'skull', labelAr: 'الجمجمة', labelEn: 'Skull', sourceModels: ['anatomy/skeleton-skull.glb'],
+    structures: [{ id: 'FJ1254', label: 'lower first secondary molar tooth' }],
+    views: { hero: { width: 1600, height: 1400, bytes: 196137 }, diagram: { width: 1600, height: 1160, bytes: 165735 } } },
+   spine: { id: 'spine', labelAr: 'العمود الفقري', labelEn: 'Vertebral column', sourceModels: ['anatomy/skeleton-spine.glb'],
+    structures: [{ id: 'FJ3158', label: 'first thoracic vertebra' }, { id: 'FJ3157', label: 'first lumbar vertebra' }],
+    views: { hero: { width: 1160, height: 1600, bytes: 124416 }, diagram: { width: 1100, height: 1600, bytes: 137022 } } },
+   thorax: { id: 'thorax', labelAr: 'القفص الصدري', labelEn: 'Thoracic cage', sourceModels: ['anatomy/skeleton-thorax.glb'],
+    structures: [{ id: 'FJ3178', label: 'body of sternum' }, { id: 'FJ3228', label: 'first rib' }],
+    views: { hero: { width: 1600, height: 1400, bytes: 237160 }, diagram: { width: 1600, height: 1160, bytes: 189340 } } },
+   respiratory: { id: 'respiratory', labelAr: 'الشجرة القصبية والحجاب الحاجز', labelEn: 'Bronchial tree and diaphragm', sourceModels: ['anatomy/respiratory.glb'],
+    structures: [{ id: 'FJ2440', label: 'cricoid cartilage' }, { id: 'FJ2443', label: 'anterior segmental bronchial tree' }],
+    views: { hero: { width: 1160, height: 1600, bytes: 175981 }, diagram: { width: 1100, height: 1600, bytes: 158505 } } },
+   digestive: { id: 'digestive', labelAr: 'القناة الهضمية', labelEn: 'Digestive tract', sourceModels: ['anatomy/digestive.glb'],
+    structures: [{ id: 'FJ1252', label: 'gingiva of upper jaw' }],
+    views: { hero: { width: 1160, height: 1600, bytes: 105579 }, diagram: { width: 1100, height: 1600, bytes: 99613 } } }
 };
 Object.keys(ANATOMY_SUBJECTS).forEach(function(sid) {
-    var s = ANATOMY_SUBJECTS[sid];
-    if(s.themed) return;
-    ['hero', 'diagram'].forEach(function(view) {
-     var v = s.views[view];
-     ANATOMY_ASSETS[sid + '-' + view] = {
-     id: sid + '-' + view, kind: 'anatomy', provider: 'BodyParts3D',
-     attribution: ANATOMY_ATTRIBUTION, subject: sid, view: view,
-     path: 'anatomy/ppt-assets/' + sid + '-' + view + '.png',
-     width: v.width, height: v.height, bytes: v.bytes, cropPct: 92, mime: 'image/png',
-     structureIds: s.structures.map(function(x) { return x.id; }),
-     alt: 'BodyParts3D ' + s.labelEn + ' (' + view + ' view), real 3D render with close framing'
-     };
-    });
+   var s = ANATOMY_SUBJECTS[sid];
+   if(s.themed) return;
+   ['hero', 'diagram'].forEach(function(view) {
+    var v = s.views[view];
+    ANATOMY_ASSETS[sid + '-' + view] = {
+    id: sid + '-' + view, kind: 'anatomy', provider: 'BodyParts3D',
+    attribution: ANATOMY_ATTRIBUTION, subject: sid, view: view,
+    path: 'anatomy/ppt-assets/' + sid + '-' + view + '.png',
+    width: v.width, height: v.height, bytes: v.bytes, cropPct: 92, mime: 'image/png',
+    structureIds: s.structures.map(function(x) { return x.id; }),
+    alt: 'BodyParts3D ' + s.labelEn + ' (' + view + ' view), real 3D render with close framing'
+    };
+   });
 });
 function anatomyCatalog() {
-    return Object.keys(ANATOMY_SUBJECTS).map(function(sid) {
-     var s = ANATOMY_SUBJECTS[sid];
-     return { id: s.id, labelAr: s.labelAr, labelEn: s.labelEn, sourceModels: s.sourceModels.slice(),
-     views: ['hero', 'diagram'], structures: clone(s.structures) };
-    });
+   return Object.keys(ANATOMY_SUBJECTS).map(function(sid) {
+    var s = ANATOMY_SUBJECTS[sid];
+    return { id: s.id, labelAr: s.labelAr, labelEn: s.labelEn, sourceModels: s.sourceModels.slice(),
+    views: ['hero', 'diagram'], structures: clone(s.structures) };
+   });
 }
 var ANATOMY_ALIASES = {
-    'الكفة المدورة':'rotator-cuff','الكفه المدوره':'rotator-cuff','rotator cuff':'rotator-cuff','shoulder':'rotator-cuff','الكتف':'rotator-cuff',
-    'القلب': 'heart', 'قلب': 'heart',
-    'الجمجمة': 'skull', 'جمجمة': 'skull', 'الجمجمه': 'skull',
-    'العمود الفقري': 'spine', 'العمود الفقرى': 'spine', 'vertebral column': 'spine', 'الظهر': 'spine',
-    'القفص الصدري':'thorax','القفص الصدرى':'thorax','thoracic cage':'thorax','الصدر':'thorax','chest':'thorax',
-    'الشجرة القصبية والحجاب الحاجز':'respiratory','الجهاز التنفسي':'respiratory','التنفسي':'respiratory','الرئتين':'respiratory','lungs':'respiratory','diaphragm':'respiratory','الحجاب الحاجز':'respiratory',
-    'القناة الهضمية': 'digestive', 'الجهاز الهضمي': 'digestive', 'الهضمي': 'digestive', 'gut': 'digestive'
+   'الكفة المدورة':'rotator-cuff','الكفه المدوره':'rotator-cuff','rotator cuff':'rotator-cuff','shoulder':'rotator-cuff','الكتف':'rotator-cuff',
+   'القلب': 'heart', 'قلب': 'heart',
+   'الجمجمة': 'skull', 'جمجمة': 'skull', 'الجمجمه': 'skull',
+   'العمود الفقري': 'spine', 'العمود الفقرى': 'spine', 'vertebral column': 'spine', 'الظهر': 'spine',
+   'القفص الصدري':'thorax','القفص الصدرى':'thorax','thoracic cage':'thorax','الصدر':'thorax','chest':'thorax',
+   'الشجرة القصبية والحجاب الحاجز':'respiratory','الجهاز التنفسي':'respiratory','التنفسي':'respiratory','الرئتين':'respiratory','lungs':'respiratory','diaphragm':'respiratory','الحجاب الحاجز':'respiratory',
+   'القناة الهضمية': 'digestive', 'الجهاز الهضمي': 'digestive', 'الهضمي': 'digestive', 'gut': 'digestive'
 };
 function normalizeAnatomySubject(subject) {
-    var sid = trim(subject).toLowerCase();
-    if(Object.prototype.hasOwnProperty.call(ANATOMY_SUBJECTS, sid)) return sid;
-    if(Object.prototype.hasOwnProperty.call(ANATOMY_ALIASES, sid)) return ANATOMY_ALIASES[sid];
-    var folded = normalizeSearchText(sid).replace(/\s+/g, ' ');
-    var aliasKeys = Object.keys(ANATOMY_ALIASES);
-    for(var i = 0; i < aliasKeys.length; i++) {
-     if(normalizeSearchText(aliasKeys[i]).replace(/\s+/g, ' ') === folded) return ANATOMY_ALIASES[aliasKeys[i]];
-    }
-    var hit = null;
-    Object.keys(ANATOMY_SUBJECTS).forEach(function(k) {
-     var s = ANATOMY_SUBJECTS[k];
-     if(folded === normalizeSearchText(s.labelAr).replace(/\s+/g, ' ') ||
-       folded === normalizeSearchText(s.labelEn).replace(/\s+/g, ' ')) hit = k;
-    });
-    return hit;
+   var sid = trim(subject).toLowerCase();
+   if(Object.prototype.hasOwnProperty.call(ANATOMY_SUBJECTS, sid)) return sid;
+   if(Object.prototype.hasOwnProperty.call(ANATOMY_ALIASES, sid)) return ANATOMY_ALIASES[sid];
+   var folded = normalizeSearchText(sid).replace(/\s+/g, ' ');
+   var aliasKeys = Object.keys(ANATOMY_ALIASES);
+   for(var i = 0; i < aliasKeys.length; i++) {
+    if(normalizeSearchText(aliasKeys[i]).replace(/\s+/g, ' ') === folded) return ANATOMY_ALIASES[aliasKeys[i]];
+   }
+   var hit = null;
+   Object.keys(ANATOMY_SUBJECTS).forEach(function(k) {
+    var s = ANATOMY_SUBJECTS[k];
+    if(folded === normalizeSearchText(s.labelAr).replace(/\s+/g, ' ') ||
+      folded === normalizeSearchText(s.labelEn).replace(/\s+/g, ' ')) hit = k;
+   });
+   return hit;
 }
 function anatomyAsset(templateMode, view, subject) {
-    var mode = normalizeTemplateMode(templateMode);
-    var v = trim(view).toLowerCase() === 'diagram' ? 'diagram' : 'hero';
-    if(subject != null && trim(subject) && !normalizeAnatomySubject(subject)) return null;
-    var sid = normalizeAnatomySubject(subject) || 'rotator-cuff';
-    var asset = sid === 'rotator-cuff'
-     ? ANATOMY_ASSETS['rotator-cuff-' + mode + '-' + v]
-     : ANATOMY_ASSETS[sid + '-' + v];
-    return Object.assign({}, asset, { assetId: asset.id, subject: sid });
+   var mode = normalizeTemplateMode(templateMode);
+   var v = trim(view).toLowerCase() === 'diagram' ? 'diagram' : 'hero';
+   if(subject != null && trim(subject) && !normalizeAnatomySubject(subject)) return null;
+   var sid = normalizeAnatomySubject(subject) || 'rotator-cuff';
+   var asset = sid === 'rotator-cuff'
+    ? ANATOMY_ASSETS['rotator-cuff-' + mode + '-' + v]
+    : ANATOMY_ASSETS[sid + '-' + v];
+   return Object.assign({}, asset, { assetId: asset.id, subject: sid });
 }
 function anatomySlide(templateMode, opts) {
-    opts = opts || {};
-    var unknown = opts.subject != null && trim(opts.subject) && !normalizeAnatomySubject(opts.subject);
-    var sid = normalizeAnatomySubject(opts.subject) || 'rotator-cuff';
-    var subj = ANATOMY_SUBJECTS[sid];
-    var asset = unknown ? null : anatomyAsset(templateMode, opts.view, sid);
-    return {
-     kind: 'anatomy', layout: 'image',
-     title: opts.title || (unknown ? 'تشريح | Anatomy' : (subj.labelAr + ' | ' + subj.labelEn)),
-     claim: opts.claim || '',
-     bullets: arr(opts.bullets),
-     images: asset ? [asset] : [],
-     warnings: unknown ? [issue('unknown_anatomy_subject', 'No BodyParts3D asset for subject "' + trim(opts.subject) + '"; slide left without an anatomy image rather than showing the wrong organ.')] : [],
-     citations: arr(opts.citations),
-     pg: arr(opts.pg),
-     notes: opts.notes || 'صورة تشريح حقيقية من BodyParts3D. الأسماء في البطاقات طبقة تعليمية؛ داخل عارض التشريح تظهر الأسماء بعد اللمس فقط. تحتاج مراجعة طبية بشرية قبل الاعتماد النهائي.',
-     links: { anatomy: unknown ? [] : clone(subj.structures) }
-    };
+   opts = opts || {};
+   var unknown = opts.subject != null && trim(opts.subject) && !normalizeAnatomySubject(opts.subject);
+   var sid = normalizeAnatomySubject(opts.subject) || 'rotator-cuff';
+   var subj = ANATOMY_SUBJECTS[sid];
+   var asset = unknown ? null : anatomyAsset(templateMode, opts.view, sid);
+   return {
+    kind: 'anatomy', layout: 'image',
+    title: opts.title || (unknown ? 'تشريح | Anatomy' : (subj.labelAr + ' | ' + subj.labelEn)),
+    claim: opts.claim || '',
+    bullets: arr(opts.bullets),
+    images: asset ? [asset] : [],
+    warnings: unknown ? [issue('unknown_anatomy_subject', 'No BodyParts3D asset for subject "' + trim(opts.subject) + '"; slide left without an anatomy image rather than showing the wrong organ.')] : [],
+    citations: arr(opts.citations),
+    pg: arr(opts.pg),
+    notes: opts.notes || 'صورة تشريح حقيقية من BodyParts3D. الأسماء في البطاقات طبقة تعليمية؛ داخل عارض التشريح تظهر الأسماء بعد اللمس فقط. تحتاج مراجعة طبية بشرية قبل الاعتماد النهائي.',
+    links: { anatomy: unknown ? [] : clone(subj.structures) }
+   };
 }
 function fusedSceneSvg(seedText, index) {
-    var seed = 2166136261;
-    var str = String(seedText || '') + '#' + (index || 0);
-    for(var i = 0; i < str.length; i++) { seed ^= str.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+   var seed = 2166136261;
+   var str = String(seedText || '') + '#' + (index || 0);
+   for(var i = 0; i < str.length; i++) { seed ^= str.charCodeAt(i); seed = Math.imul(seed, 16777619); }
     var rnd = function() { seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed ^= seed >>> 13; return ((seed >>> 0) % 10000) / 10000; };
     var hues = [[124, 108, 240], [45, 212, 191], [244, 114, 182], [56, 189, 248]];
     var accent = hues[Math.floor(rnd() * hues.length)];
