@@ -1,7 +1,7 @@
-/* APEX 27 v5.188 — decisive deepening (today/er */
+/* APEX 27 v5.189 — decisive deepening (today/er */
 (function (global) {
   'use strict';
-  var VERSION = '5.188';
+  var VERSION = '5.189';
   var STATE_KEY = 'decisive-state-v1';
   function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(v); }
   function arr(v) { return Array.isArray(v) ? v : []; }
@@ -28,14 +28,13 @@
     if (rng(loc.chapter)) return 'فصل ' + rng(loc.chapter); if (loc.chapter > 0 || /^(?:[ivxlcdm]+|[0-9]+[a-z])$/i.test(trim(loc.chapter))) return 'فصل ' + trim(loc.chapter) + (loc.chapterEnd > loc.chapter ? '–' + trim(loc.chapterEnd) : ''); if (trim(loc.section)) return 'قسم ' + (rng(loc.section) || trim(loc.section)); if (loc.appendix > 0 || trim(loc.appendix)) return 'ملحق ' + trim(loc.appendix);
     if (loc.session > 0) return 'جلسة ' + Math.round(loc.session); if (loc.lecture > 0) return 'محاضرة ' + Math.round(loc.lecture); if (loc.chart > 0) return 'مخطط ' + Math.round(loc.chart); if (loc.graph > 0) return 'رسم بياني ' + Math.round(loc.graph); if (loc.diagram > 0) return 'رسم توضيحي ' + Math.round(loc.diagram); if (loc.answer > 0) return 'إجابة ' + Math.round(loc.answer); if (loc.option > 0) return 'خيار ' + Math.round(loc.option); if (loc.note > 0) return 'ملاحظة ' + Math.round(loc.note); if (loc.book > 0) return 'كتاب ' + Math.round(loc.book); if (loc.author > 0) return 'مؤلف ' + Math.round(loc.author);
     if (loc.edition > 0) return 'طبعة ' + Math.round(loc.edition); if (loc.module > 0 || /^[a-z]$/i.test(trim(loc.module))) return 'وحدة تعليمية ' + trim(loc.module); if (loc.topic > 0) return 'موضوع ' + Math.round(loc.topic); if (loc.verse > 0) return 'آية ' + Math.round(loc.verse); if (loc.step > 0) return 'خطوة ' + Math.round(loc.step); if (loc.phase > 0) return 'طور ' + Math.round(loc.phase); if (loc.stage > 0) return 'مرحلة ' + Math.round(loc.stage); if (loc.level > 0) return 'مستوى ' + Math.round(loc.level); if (loc.grade > 0) return 'صف ' + Math.round(loc.grade); if (loc.term > 0 || loc.semester > 0) return 'فصل دراسي ' + Math.round(loc.term || loc.semester); if (loc.year > 0) return 'عام ' + Math.round(loc.year); if (loc.month > 0) return 'شهر ' + Math.round(loc.month); if (loc.hour > 0) return 'ساعة ' + Math.round(loc.hour); if (loc.image > 0) return 'صورة ' + Math.round(loc.image); if (loc.audio > 0) return 'مقطع صوتي ' + Math.round(loc.audio); if (loc.video > 0) return 'فيديو ' + Math.round(loc.video); if (loc.exercise > 0) return 'تمرين ' + Math.round(loc.exercise); if (loc.activity > 0) return 'نشاط ' + Math.round(loc.activity); if (loc.case > 0) return 'حالة ' + Math.round(loc.case); if (loc.example > 0) return 'مثال ' + Math.round(loc.example); if (loc.definition > 0) return 'تعريف ' + Math.round(loc.definition); if (loc.row > 0) return 'صف ' + Math.round(loc.row); if (loc.column > 0) return 'عمود ' + Math.round(loc.column); if (loc.word > 0) return 'كلمة ' + Math.round(loc.word); if (loc.file > 0 || trim(loc.file)) return 'ملف ' + trim(loc.file); if (loc.document > 0 || trim(loc.document)) return 'مستند ' + trim(loc.document); if (loc.version > 0 || trim(loc.version)) return 'إصدار ' + trim(loc.version); if (loc.citation > 0) return 'استشهاد ' + Math.round(loc.citation); if (loc.source > 0) return 'مصدر ' + Math.round(loc.source); if (loc.attachment > 0) return 'مرفق ' + Math.round(loc.attachment); if (loc.supplement > 0 || trim(loc.supplement)) return 'ملحق ' + trim(loc.supplement); if (loc.heading > 0 || trim(loc.heading)) return 'عنوان ' + trim(loc.heading); if (loc.sheet > 0 || trim(loc.sheet)) return 'ورقة ' + trim(loc.sheet); if (loc.cell > 0 || trim(loc.cell)) return 'خلية ' + trim(loc.cell); if (loc.tab > 0 || trim(loc.tab)) return 'تبويب ' + trim(loc.tab); if (loc.bookmark > 0) return 'إشارة مرجعية ' + Math.round(loc.bookmark); if (loc.highlight > 0) return 'تمييز ' + Math.round(loc.highlight); if (loc.comment > 0) return 'تعليق ' + Math.round(loc.comment); if (loc.bibliography > 0) return 'قائمة مراجع ' + Math.round(loc.bibliography); if (loc.block > 0) return 'كتلة ' + Math.round(loc.block); if (loc.item > 0) return 'عنصر ' + Math.round(loc.item); if (loc.entry > 0) return 'مدخل ' + Math.round(loc.entry); if (loc.record > 0) return 'سجل ' + Math.round(loc.record); if (loc.field > 0 || trim(loc.field)) return 'حقل ' + trim(loc.field); if (loc.panel > 0) return 'لوحة ' + Math.round(loc.panel); if (loc.box > 0) return 'مربع ' + Math.round(loc.box); if (loc.list > 0) return 'قائمة ' + Math.round(loc.list); if (loc.point > 0) return 'نقطة ' + Math.round(loc.point); if (loc.bullet > 0) return 'نقطة تعداد ' + Math.round(loc.bullet); if (loc.caption > 0 || trim(loc.caption)) return 'تعليق توضيحي ' + trim(loc.caption); if (loc.tag > 0 || trim(loc.tag)) return 'وسم ' + trim(loc.tag); if (loc.category > 0 || trim(loc.category)) return 'تصنيف ' + trim(loc.category); if (loc.group > 0 || trim(loc.group)) return 'مجموعة ' + trim(loc.group); if (loc.set > 0) return 'مجموعة ' + Math.round(loc.set); if (loc.series > 0) return 'سلسلة ' + Math.round(loc.series);
-    var extra188 = 'photo:صورة,endnote:حاشية أخيرة,folder:مجلد,card:بطاقة,choice:اختيار,subject:مادة,course:مقرر,exam:امتحان,quiz:اختبار,patient:مريض,visit:زيارة,date:تاريخ,rotation:دورة سريرية,ward:عنبر,bed:سرير,room:غرفة,floor:طابق,building:مبنى,hospital:مستشفى,clinic:عيادة,lab:مختبر,result:نتيجة,value:قيمة,reading:قراءة,measurement:قياس,dose:جرعة,drug:دواء,organ:عضو,system:جهاز,region:منطقة,side:جهة,surface:سطح,border:حد,nerve:عصب,artery:شريان,vein:وريد,muscle:عضلة,bone:عظم,joint:مفصل,ligament:رباط,tendon:وتر,gland:غدة,duct:قناة,lobe:فص,segment:قطاع,layer:طبقة,membrane:غشاء,cavity:تجويف,opening:فتحة,canal:قناة,tract:مسلك,pathway:مسار,center:مركز,nucleus:نواة,cortex:قشرة,medulla:لب,ganglion:عقدة,plexus:ضفيرة,fascia:لفافة,septum:حاجز,valve:صمام,chamber:حجرة,atrium:أذين,ventricle:بطين,bronchus:قصبة,alveolus:حويصلة,nephron:نفرون,glomerulus:كبيبة,tubule:أنبوب,villus:زغابة,crypt:خبية,follicle:جريب,islet:جزيرة,acinus:عنبة,lobule:فصيص,sinus:جيب,fossa:حفرة,foramen:ثقبة,meatus:صماخ,hiatus:فرجة,sulcus:تلم,gyrus:تلفيف'.split(','); // v5.188 photo/ward/organ/nerve labels were empty
+    var extra188 = 'photo:صورة,endnote:حاشية أخيرة,folder:مجلد,card:بطاقة,choice:اختيار,subject:مادة,course:مقرر,exam:امتحان,quiz:اختبار,patient:مريض,visit:زيارة,date:تاريخ,rotation:دورة سريرية,ward:عنبر,bed:سرير,room:غرفة,floor:طابق,building:مبنى,hospital:مستشفى,clinic:عيادة,lab:مختبر,result:نتيجة,value:قيمة,reading:قراءة,measurement:قياس,dose:جرعة,drug:دواء,organ:عضو,system:جهاز,region:منطقة,side:جهة,surface:سطح,border:حد,nerve:عصب,artery:شريان,vein:وريد,muscle:عضلة,bone:عظم,joint:مفصل,ligament:رباط,tendon:وتر,gland:غدة,duct:قناة,lobe:فص,segment:قطاع,layer:طبقة,membrane:غشاء,cavity:تجويف,opening:فتحة,canal:قناة,tract:مسلك,pathway:مسار,center:مركز,nucleus:نواة,cortex:قشرة,medulla:لب,ganglion:عقدة,plexus:ضفيرة,fascia:لفافة,septum:حاجز,valve:صمام,chamber:حجرة,atrium:أذين,ventricle:بطين,bronchus:قصبة,alveolus:حويصلة,nephron:نفرون,glomerulus:كبيبة,tubule:أنبوب,villus:زغابة,crypt:خبية,follicle:جريب,islet:جزيرة,acinus:عنبة,lobule:فصيص,sinus:جيب,fossa:حفرة,foramen:ثقبة,meatus:صماخ,hiatus:فرجة,sulcus:تلم,gyrus:تلفيف,fig:شكل,picture:صورة,illustration:رسم توضيحي,journal:مجلة,article:مقال,paper:ورقة بحثية,study:دراسة,trial:تجربة سريرية,guideline:دليل إرشادي,protocol:بروتوكول,age:العمر,weight:الوزن,height:الطول,bmi:مؤشر كتلة الجسم,temperature:الحرارة,pulse:النبض,pressure:الضغط,rate:المعدل,score:النتيجة,attempt:المحاولة,explanation:الشرح,tissue:نسيج,protein:بروتين,gene:جين,enzyme:إنزيم,hormone:هرمون,receptor:مستقبل,channel:قناة أيونية,pump:مضخة,vessel:وعاء,capillary:شعيرة,lymph:لمف,node:عقدة لمفية,spleen:طحال,liver:كبد,kidney:كلية,heart:قلب,lung:رئة,brain:دماغ,skin:جلد,eye:عين,ear:أذن,tooth:سن,rib:ضلع,vertebra:فقرة,skull:جمجمة,pelvis:حوض,femur:عظم الفخذ,tibia:ظنبوب,humerus:عضد,radius:كعبرة,ulna:زند,carpal:رسغي,tarsal:رصغي,phalanx:سلامية,metacarpal:مشط اليد,metatarsal:مشط القدم,clavicle:ترقوة,scapula:لوح الكتف,sternum:قص,sacrum:عجز,coccyx:عصعص,patella:رضفة,fibula:شظية,mandible:فك سفلي,maxilla:فك علوي,zygomatic:وجني,temporal:صدغي,parietal:جداري,frontal:جبهي,occipital:قذالي,sphenoid:وتدي,ethmoid:غربالي,lacrimal:دمعي,nasal:أنفي,vomer:ميكعة,palatine:حنكي,turbinate:محارة,hyoid:لامي,malleus:مطرقة,incus:سندان,stapes:ركاب'.split(',');
     for (var ei = 0; ei < extra188.length; ei++) { var kv = extra188[ei].split(':'); if (trim(loc[kv[0]]) && trim(loc[kv[0]]) !== '0') return kv[1] + ' ' + trim(loc[kv[0]]); }
     if (loc.second != null && loc.second !== '' && isFinite(Number(loc.second)) && Number(loc.second) >= 0) return 'عند ' + formatTimestamp(Number(loc.second));
     if (loc.minute != null && loc.minute !== '' && isFinite(Number(loc.minute)) && Number(loc.minute) >= 0) return 'عند ' + formatTimestamp(Number(loc.minute) * 60);
     var sec = loc.startSec != null ? loc.startSec : (loc.timestamp != null ? loc.timestamp : loc.time);
     if (typeof sec === 'string' && sec.indexOf(':') >= 0) { var ps = parseTimestamp(sec); return ps != null ? 'عند ' + formatTimestamp(ps) : ''; }
     return sec >= 0 && sec != null && sec !== '' ? 'عند ' + formatTimestamp(sec) + (loc.endSec > sec ? '–' + formatTimestamp(loc.endSec) : '') : ''; }
-  /* Clickable citations (v5.162): resolve a citat */
   function citationTarget(c) {
     if (!isObj(c)) return null;
     var label = citeLabel(c);
@@ -59,7 +58,6 @@
   }
   function plain(html) { return trim(str(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ')); }
 
-  /* 1) Today session inside Study Hub/Plan: due F */
   function buildTodaySession(input) {
     input = isObj(input) ? input : {};
     var minutes = [15, 30, 60].indexOf(Number(input.minutes)) >= 0 ? Number(input.minutes) : 30;
@@ -116,7 +114,6 @@
     next.sessionId = session && session.id; return next;
   }
 
-  /* Exam weakness from local attempts only (offli */
   function examWeakness(attempts, questions, opts) {
     opts = isObj(opts) ? opts : {};
     var qById = Object.create(null); arr(questions).filter(isObj).forEach(function (q) { qById[q.id] = q; });
@@ -156,8 +153,6 @@
       examWeak: weak.items, weakTopics: opts.weakTopics || [], progress: state.todayProgress });
   }
 
-  /* 2) Error notebook inside Exams/Analytics: cau */
-  /* One-tap causes (v5.157): معرفة / فهم / تسرع / */
   var ERROR_CAUSES = ['knowledge', 'understanding', 'rush', 'interpretation'];
   var ERROR_CAUSE_AR = { knowledge: 'معرفة', understanding: 'فهم', rush: 'تسرع', interpretation: 'تفسير' };
   var LEGACY_CAUSES = { 'knowledge-gap': 'knowledge', reasoning: 'understanding', time: 'rush',
@@ -179,7 +174,7 @@
     'time pressure': 'rush', 'ran out of time': 'rush', 'خلص الوقت': 'rush', 'انتهى الوقت': 'rush', slip: 'rush', 'زلة': 'rush', misclick: 'rush', 'ضغطت غلط': 'rush', tired: 'rush', 'تعبان': 'rush', distracted: 'rush', calculation: 'rush', 'arithmetic error': 'rush',
     'confused terms': 'understanding', 'خلطت بين المصطلحات': 'understanding', 'similar options': 'understanding', 'خيارات متشابهة': 'understanding', translation: 'interpretation', language: 'interpretation', 'لغة': 'interpretation', 'مشكلة لغة': 'interpretation', 'did not study': 'knowledge', 'never learned': 'knowledge', 'ما درستها': 'knowledge',
     panic: 'rush', 'هلعت': 'rush', anxious: 'rush', 'توترت': 'rush', overthinking: 'rush', overthought: 'rush', 'فكرت زيادة': 'rush', 'second guessed': 'rush', 'second-guessed myself': 'rush', 'changed my answer': 'rush',
-    'misread the question': 'interpretation', 'قرأت السؤال خطأ': 'interpretation', 'language barrier': 'interpretation', 'language issue': 'interpretation', 'حاجز اللغة': 'interpretation', 'trick question': 'interpretation', 'سؤال خادع': 'interpretation', negation: 'interpretation', 'نفي في السؤال': 'interpretation', 'except question': 'interpretation', 'سؤال الاستثناء': 'interpretation', 'careless mistake': 'rush', 'silly mistake': 'rush', 'calculation error': 'rush', 'time management': 'rush', 'سهو': 'rush', 'نفد الوقت': 'rush', 'لم أقرأ الخيارات': 'interpretation', 'did not read options': 'interpretation', 'خلط بين المفاهيم': 'understanding', 'conceptual error': 'understanding', 'misunderstood concept': 'understanding', 'language difficulty': 'interpretation', 'صعوبة اللغة': 'interpretation', 'misread stem': 'interpretation', 'misread options': 'interpretation', 'did not read stem': 'interpretation', 'read too fast': 'rush', rushed: 'rush', 'in a hurry': 'rush', 'silly error': 'rush', 'careless error': 'rush', 'math error': 'rush', 'calculation mistake': 'rush', 'english difficulty': 'interpretation', 'صعوبة الإنجليزية': 'interpretation', 'تسرعت': 'rush', 'قرأت بسرعة': 'rush', 'confused two concepts': 'understanding', distractor: 'interpretation', 'tricky wording': 'interpretation', 'negation missed': 'interpretation', 'except missed': 'interpretation', 'unit error': 'rush', 'decimal error': 'rush', miscalculation: 'rush', 'conversion error': 'rush', 'حساب خاطئ': 'rush', 'spelling error': 'rush', spelling: 'rush', typo: 'rush', 'grammar error': 'rush', punctuation: 'rush', 'sign error': 'rush', 'negative sign': 'rush', 'transposed digits': 'rush', 'copied wrong': 'rush', 'transcription error': 'rush', 'نسخ خاطئ': 'rush', 'إشارة سالبة': 'rush', 'خطأ إملائي': 'rush', 'خطأ نحوي': 'rush', anxiety: 'rush', fatigue: 'rush', sleepy: 'rush', 'إرهاق': 'rush', 'تعب': 'rush', 'نعاس': 'rush', 'جوع': 'rush', 'صداع': 'rush', 'عدم انتباه': 'rush', 'did not read question': 'interpretation', misconception: 'understanding', 'concept gap': 'understanding', 'weak basics': 'understanding', 'مفهوم خاطئ': 'understanding', 'ضعف أساسيات': 'understanding', blanked: 'rush', 'brain freeze': 'rush', 'تجمدت': 'rush', 'التبس علي': 'understanding', 'تشابهت الخيارات': 'understanding', 'tricky option': 'understanding', 'confused two': 'understanding', swapped: 'understanding', reversed: 'understanding', 'عكست': 'understanding', 'قلبت': 'understanding', 'swapped sides': 'understanding', 'left right': 'understanding', 'يمين يسار': 'understanding', ambiguous: 'interpretation', 'غامض': 'interpretation', 'صياغة غامضة': 'interpretation', 'poorly worded': 'interpretation', 'خطأ في السؤال': 'interpretation', 'wrong key': 'interpretation', 'مفتاح خاطئ': 'interpretation', misinterpreted: 'interpretation', 'قرأت خطأ': 'interpretation', 'لم يكف الوقت': 'rush', 'lost focus': 'rush', 'فقدت التركيز': 'rush', 'changed answer': 'rush', 'وحدات': 'rush', decimal: 'rush', 'فاصلة': 'rush', 'إشارة': 'rush' }; // v5.188 التبس/غامض/لم يكف الوقت
+    'misread the question': 'interpretation', 'قرأت السؤال خطأ': 'interpretation', 'language barrier': 'interpretation', 'language issue': 'interpretation', 'حاجز اللغة': 'interpretation', 'trick question': 'interpretation', 'سؤال خادع': 'interpretation', negation: 'interpretation', 'نفي في السؤال': 'interpretation', 'except question': 'interpretation', 'سؤال الاستثناء': 'interpretation', 'careless mistake': 'rush', 'silly mistake': 'rush', 'calculation error': 'rush', 'time management': 'rush', 'سهو': 'rush', 'نفد الوقت': 'rush', 'لم أقرأ الخيارات': 'interpretation', 'did not read options': 'interpretation', 'خلط بين المفاهيم': 'understanding', 'conceptual error': 'understanding', 'misunderstood concept': 'understanding', 'language difficulty': 'interpretation', 'صعوبة اللغة': 'interpretation', 'misread stem': 'interpretation', 'misread options': 'interpretation', 'did not read stem': 'interpretation', 'read too fast': 'rush', rushed: 'rush', 'in a hurry': 'rush', 'silly error': 'rush', 'careless error': 'rush', 'math error': 'rush', 'calculation mistake': 'rush', 'english difficulty': 'interpretation', 'صعوبة الإنجليزية': 'interpretation', 'تسرعت': 'rush', 'قرأت بسرعة': 'rush', 'confused two concepts': 'understanding', distractor: 'interpretation', 'tricky wording': 'interpretation', 'negation missed': 'interpretation', 'except missed': 'interpretation', 'unit error': 'rush', 'decimal error': 'rush', miscalculation: 'rush', 'conversion error': 'rush', 'حساب خاطئ': 'rush', 'spelling error': 'rush', spelling: 'rush', typo: 'rush', 'grammar error': 'rush', punctuation: 'rush', 'sign error': 'rush', 'negative sign': 'rush', 'transposed digits': 'rush', 'copied wrong': 'rush', 'transcription error': 'rush', 'نسخ خاطئ': 'rush', 'إشارة سالبة': 'rush', 'خطأ إملائي': 'rush', 'خطأ نحوي': 'rush', anxiety: 'rush', fatigue: 'rush', sleepy: 'rush', 'إرهاق': 'rush', 'تعب': 'rush', 'نعاس': 'rush', 'جوع': 'rush', 'صداع': 'rush', 'عدم انتباه': 'rush', 'did not read question': 'interpretation', misconception: 'understanding', 'concept gap': 'understanding', 'weak basics': 'understanding', 'مفهوم خاطئ': 'understanding', 'ضعف أساسيات': 'understanding', blanked: 'rush', 'brain freeze': 'rush', 'تجمدت': 'rush', 'التبس علي': 'understanding', 'تشابهت الخيارات': 'understanding', 'tricky option': 'understanding', 'confused two': 'understanding', swapped: 'understanding', reversed: 'understanding', 'عكست': 'understanding', 'قلبت': 'understanding', 'swapped sides': 'understanding', 'left right': 'understanding', 'يمين يسار': 'understanding', ambiguous: 'interpretation', 'غامض': 'interpretation', 'صياغة غامضة': 'interpretation', 'poorly worded': 'interpretation', 'خطأ في السؤال': 'interpretation', 'wrong key': 'interpretation', 'مفتاح خاطئ': 'interpretation', misinterpreted: 'interpretation', 'قرأت خطأ': 'interpretation', 'لم يكف الوقت': 'rush', 'lost focus': 'rush', 'فقدت التركيز': 'rush', 'changed answer': 'rush', 'وحدات': 'rush', decimal: 'rush', 'فاصلة': 'rush', 'إشارة': 'rush', conceptual: 'understanding', 'مفهوم': 'understanding', 'بدون تركيز': 'rush', 'قرأت السؤال غلط': 'interpretation', 'فهمت السؤال غلط': 'interpretation', wording: 'interpretation', 'صياغة': 'interpretation', english: 'interpretation', arithmetic: 'rush', 'جمع': 'rush', 'ضرب': 'rush', 'قسمة': 'rush', 'unit conversion': 'rush', 'اخترت بالغلط': 'rush', 'clicked wrong': 'rush', stress: 'rush', 'وقت': 'rush' };
   function normalizeCause(c) {
     c = trim(c);
     if (ERROR_CAUSES.indexOf(c) >= 0) return c;
@@ -196,7 +191,7 @@
       'واثق': 'high', 'شاكك': 'low', 'شك': 'low', 'تخمين': 'low', 'متردد': 'low', 'نص نص': 'mid',
       'مش متأكد': 'low', 'مو متأكد': 'low', 'مش واثق': 'low', 'غير متأكد': 'low',
       'عالية': 'high', 'منخفضة': 'low', 'متوسطة': 'mid', 'ثقة عالية': 'high', 'ثقة منخفضة': 'low', high: 'high', low: 'low', medium: 'mid', sure: 'high', certain: 'high', unsure: 'low', uncertain: 'low', hesitant: 'low', confident: 'high', doubtful: 'low', 'very sure': 'high', 'almost sure': 'mid', 'not sure': 'low', 'high confidence': 'high', 'low confidence': 'low', 'ما متأكد': 'low', 'شبه متأكد': 'mid', 'ثقة متوسطة': 'mid',
-      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low', 'very confident': 'high', 'absolutely sure': 'high', 'واثق تماما': 'high', 'واثق تمامًا': 'high', 'not at all confident': 'low', 'zero confidence': 'low', 'صفر ثقة': 'low', 'no idea': 'low', 'لا أعرف': 'low', 'لا اعرف': 'low', 'fairly sure': 'mid', 'kind of sure': 'mid', 'pretty confident': 'mid', 'completely sure': 'high', '100% sure': 'high', 'غير واثق': 'low', 'not confident at all': 'low', 'very unsure': 'low', 'شك كبير': 'low', 'quite confident': 'high', 'extremely confident': 'high', 'totally sure': 'high', 'absolutely confident': 'high', '100 percent sure': 'high', 'very uncertain': 'low', 'no confidence at all': 'low', 'zero percent': 'low', 'لا أعرف إطلاقا': 'low', 'لا اعرف اطلاقا': 'low', 'extremely sure': 'high', 'totally confident': 'high', 'completely confident': 'high', 'absolutely certain': 'high', '100% confident': 'high', 'no clue': 'low', 'لا أدري': 'low', 'لا ادري': 'low', 'very doubtful': 'low', 'really confident': 'high', 'quite certain': 'high', 'super confident': 'high', 'highly confident': 'high', 'strongly confident': 'high', 'very certain': 'high', 'almost certain': 'high', 'nearly certain': 'high', 'واثق للغاية': 'high', 'not very confident': 'low', 'a bit unsure': 'low', 'somewhat unsure': 'low', 'غير واثق إطلاقا': 'low', 'غير واثق إطلاقًا': 'low', 'totally certain': 'high', clueless: 'low', 'not sure at all': 'low', 'rather unsure': 'low', 'totally unsure': 'low', 'completely lost': 'low', 'utterly confident': 'high', 'dead certain': 'high', '100 percent certain': 'high', 'متأكد مئة بالمئة': 'high', 'واثق مئة بالمئة': 'high', 'مش عارف خالص': 'low', 'مش عارف': 'low', 'ما عارف': 'low', 'غير واثق أبدا': 'low', 'ثقة تامة': 'high', 'يقين تام': 'high', 'completely certain': 'high', 'fully confident': 'high', positive: 'high', 'wild guess': 'low', 'slightly unsure': 'low', 'not very sure': 'low' }[g2]; // v5.188 completely-certain/wild-guess
+      'متأكد تماما': 'high', 'متأكد تمامًا': 'high', definitely: 'high', 'full confidence': 'high', 'ثقة كاملة': 'high', maybe: 'mid', 'ربما': 'mid', 'أظن': 'mid', 'اظن': 'mid', probably: 'mid', likely: 'mid', 'quite sure': 'mid', 'fairly confident': 'mid', 'somewhat sure': 'mid', 'نص ونص': 'mid', 'not confident': 'low', 'no confidence': 'low', 'بدون ثقة': 'low', 'خمنت': 'low', 'خمّنت': 'low', guessing: 'low', 'pure guess': 'low', unlikely: 'low', 'very confident': 'high', 'absolutely sure': 'high', 'واثق تماما': 'high', 'واثق تمامًا': 'high', 'not at all confident': 'low', 'zero confidence': 'low', 'صفر ثقة': 'low', 'no idea': 'low', 'لا أعرف': 'low', 'لا اعرف': 'low', 'fairly sure': 'mid', 'kind of sure': 'mid', 'pretty confident': 'mid', 'completely sure': 'high', '100% sure': 'high', 'غير واثق': 'low', 'not confident at all': 'low', 'very unsure': 'low', 'شك كبير': 'low', 'quite confident': 'high', 'extremely confident': 'high', 'totally sure': 'high', 'absolutely confident': 'high', '100 percent sure': 'high', 'very uncertain': 'low', 'no confidence at all': 'low', 'zero percent': 'low', 'لا أعرف إطلاقا': 'low', 'لا اعرف اطلاقا': 'low', 'extremely sure': 'high', 'totally confident': 'high', 'completely confident': 'high', 'absolutely certain': 'high', '100% confident': 'high', 'no clue': 'low', 'لا أدري': 'low', 'لا ادري': 'low', 'very doubtful': 'low', 'really confident': 'high', 'quite certain': 'high', 'super confident': 'high', 'highly confident': 'high', 'strongly confident': 'high', 'very certain': 'high', 'almost certain': 'high', 'nearly certain': 'high', 'واثق للغاية': 'high', 'not very confident': 'low', 'a bit unsure': 'low', 'somewhat unsure': 'low', 'غير واثق إطلاقا': 'low', 'غير واثق إطلاقًا': 'low', 'totally certain': 'high', clueless: 'low', 'not sure at all': 'low', 'rather unsure': 'low', 'totally unsure': 'low', 'completely lost': 'low', 'utterly confident': 'high', 'dead certain': 'high', '100 percent certain': 'high', 'متأكد مئة بالمئة': 'high', 'واثق مئة بالمئة': 'high', 'مش عارف خالص': 'low', 'مش عارف': 'low', 'ما عارف': 'low', 'غير واثق أبدا': 'low', 'ثقة تامة': 'high', 'يقين تام': 'high', 'completely certain': 'high', 'fully confident': 'high', positive: 'high', 'wild guess': 'low', 'slightly unsure': 'low', 'not very sure': 'low', 'يقين': 'high', 'متيقن': 'high', 'متشكك': 'low', doubt: 'low' }[g2];
     if (ga) return { value: CONFIDENCE_GRADES[ga].value, grade: ga };
 
     for (var k in CONFIDENCE_GRADES) if (k === g.toLowerCase() || CONFIDENCE_GRADES[k].ar === g)
@@ -231,7 +226,6 @@
       priority: errorPriority(!!input.correct, conf.value),
       reviewState: 'unreviewed', medicalApproved: false };
   }
-  /* One-tap classify: tap cause, tap confidence g */
   function classifyError(errors, id, cause, grade) {
     return arr(errors).map(function (e) {
       if (!isObj(e) || e.id !== id) return e;
@@ -264,7 +258,6 @@
     if (arr(q.answers).length) return q.answers.map(trim).filter(Boolean).join(' / ');
     return trim(q.answer);
   }
-  /* Convert a notebook error into a referenced FS */
   function errorToCard(error, question, opts) {
     error = isObj(error) ? error : {}; question = isObj(question) ? question : {}; opts = isObj(opts) ? opts : {};
     var now = Number(opts.now) || Date.now();
@@ -322,7 +315,6 @@
   }
   function undoError(errors, id) { return arr(errors).filter(function (e) { return e.id !== id; }); }
 
-  /* 3) Curriculum/system map inside Library/Knowl */
   var SYSTEM_TAGS = [
     ['cardiovascular', /قلب|اوعيه|شريان|شرايين|وريد|اورده|cardio|heart|arter|vein/i],
     ['respiratory', /ريه|ريتين|ريات|تنفس|قصبه|lung|respir|bronch/i],
@@ -398,7 +390,6 @@
         .map(function (c) { return { id: c.id, name: c.name, missing: [!c.sourceIds.length && 'source', !c.cardIds.length && 'cards', !c.questionIds.length && 'questions'].filter(Boolean) }; }) };
   }
 
-  /* 4–6) Labs inside Search/Studio/Whiteboard, fr */
   function citedChunks(chunks) {
     return arr(chunks).filter(function (c) { return isObj(c) && trim(c.text) && isObj(c.citation); }).slice(0, 40);
   }
@@ -467,7 +458,6 @@
       overclaim: overclaim, citation: citationOf(input), medicalApproved: false };
   }
 
-  /* 7) Spotter inside Anatomy: BodyParts3D catalo */
   function spotterPlan(catalog, state) {
     var items = arr(catalog).filter(isObj).map(function (x) {
       var s = isObj(state) && Object.prototype.hasOwnProperty.call(state, x.id) && isObj(state[x.id]) ? state[x.id] : {};
@@ -493,7 +483,6 @@
     return next;
   }
 
-  /* BodyParts3D tap card: name + ar/en explanatio */
   var ANATOMY_SYSTEMS = { skeleton: ['الهيكل العظمي', 'skeletal'], muscles: ['العضلي', 'muscular'],
     cardio: ['القلبي الوعائي', 'cardiovascular'], nervous: ['العصبي', 'nervous'],
     digestive: ['الهضمي', 'digestive'], respiratory: ['التنفسي', 'respiratory'],
@@ -525,7 +514,6 @@
       reveal: 'after-tap-only', medicalApproved: false };
   }
 
-  /* 8–9) Cases + interleaved exam inside Exams. */
   function caseTrainer(input) {
     input = isObj(input) ? input : {};
     var chunks = citedChunks(input.chunks);
@@ -596,7 +584,6 @@
         a[r.topic].total++; if (r.correct) a[r.topic].correct++; return a; }, {}) };
   }
 
-  /* 11) Exam-load simulator + backlog relief (v5. */
   var DAY_MS = 86400000;
   function activeCards(cards, now) {
     return arr(cards).filter(function (c) {
@@ -619,7 +606,6 @@
       var reviews = dueByDay[d].length;
       var fresh = d < horizon ? Math.min(opts.newPerDay, freshPool) : 0;
       freshPool -= fresh;
-      /* Reviewed cards return after interval*growth ( */
       dueByDay[d].forEach(function (ivl) {
         var next = d + Math.max(1, Math.round(ivl * opts.growth));
         if (next <= horizon) dueByDay[next].push(Math.max(1, Math.round(ivl * opts.growth)));
@@ -662,7 +648,6 @@
         overloadDays: r.overloadDays, totalReviews: r.totalReviews, totalNew: r.totalNew,
         fits: r.overloadDays === 0 });
     });
-    /* Recommended ceiling: largest new/day (binary  */
     var lo = 0, hi = 500, recommended = 0;
     if (run(0).peakMinutes <= base.dailyMinutes) {
       while (lo <= hi) { var mid = Math.floor((lo + hi) / 2);
@@ -681,7 +666,6 @@
         model: 'مراجعة جيدة تنمّي الفاصل ×' + base.growth + '؛ الجديد يعود غدًا. تقدير عبء فقط، لا تنبؤ بدرجة.' },
       offline: true, localOnly: true };
   }
-  /* Backlog relief: spread overdue review cards o */
   function backlogReliefPlan(input) {
     input = isObj(input) ? input : {};
     var now = Number(input.now) || Date.now();
@@ -728,7 +712,6 @@
     });
   }
 
-  /* 12) Image occlusion + cloze-from-highlight (v */
   function normalizeRect(r) {
     r = isObj(r) ? r : {};
     var num = function (v) {
@@ -783,7 +766,6 @@
       state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0,
       reviewState: 'unreviewed', medicalApproved: false } };
   }
-  /* Deterministic cloze proposal from highlight t */
   var AR_STOP = { 'التي': 1, 'الذي': 1, 'هذا': 1, 'هذه': 1, 'على': 1, 'إلى': 1, 'من': 1, 'في': 1, 'أن': 1, 'إن': 1, 'ما': 1, 'لا': 1, 'لم': 1, 'هو': 1, 'هي': 1, 'كان': 1, 'يكون': 1, 'بين': 1, 'عند': 1, 'بعد': 1, 'قبل': 1, 'أيضا': 1, 'أيضًا': 1, 'كما': 1, 'عبر': 1, 'نحو': 1, 'ذو': 1, 'ذات': 1, 'كل': 1, 'أي': 1, 'غير': 1, 'لدى': 1 };
   function highlightToCloze(text, opts) {
     opts = isObj(opts) ? opts : {};
@@ -842,7 +824,6 @@
     }) };
   }
 
-  /* 13) Offline quiz, no AI (v5.160, inside Exams */
   function cardStemAnswer(c) {
     var f = isObj(c.fields) ? c.fields : {};
     if (c.type === 'cloze') {
@@ -934,7 +915,6 @@
       done: rows.length > 0 && rows.every(function (r) { return r.answered; }) };
   }
 
-  /* 14) Slide presenter + editable transcript tim */
   function presenterSession(input) {
     input = isObj(input) ? input : {};
     var raw = Array.isArray(input.slides) ? input.slides
@@ -1013,7 +993,6 @@
       text: out.map(function (s) { return '[' + formatTimestamp(s.startSec) + '] ' + s.text; }).join('\n') };
   }
 
-  /* 10) Trust/data protection inside Backup/Setti */
   function trustAudit(input) {
     input = isObj(input) ? input : {};
     var records = arr(input.records).filter(isObj);
@@ -1036,7 +1015,6 @@
       medicalApprovedByDefault: false };
   }
 
-  /* local state (IndexedDB stats; localStorage fa */
   function idb() {
     return new Promise(function (resolve, reject) {
       if (!global.indexedDB) return reject(new Error('IndexedDB unavailable'));
@@ -1091,10 +1069,8 @@
     }); }).catch(function () { return false; });
   }
 
-  /* UI: textContent only, mounted inside existing */
   function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
   function btn(label, fn, cls) { var b = el('button', 'btn sm ' + (cls || ''), label); b.type = 'button'; b.addEventListener('click', fn); return b; }
-  /* Citation as a real button when it can open it */
   function citeNode(citation) {
     var label = citeLabel(citation);
     var target = citationTarget(citation);
@@ -1208,7 +1184,6 @@
       line(out, r.assumptions.model + ' افتراض: مراجعة ' + r.assumptions.secPerReview + 'ث، جديد ' + r.assumptions.secPerNew + 'ث.', 'small muted');
     }));
     c.append(row, out);
-    /* Relief: preview -> apply (writes due dates) - */
     var reliefOut = el('div');
     if (isObj(state.reliefUndo) && arr(state.reliefUndo.updates).length) {
       reliefOut.append(btn('تراجع عن آخر تخفيف (' + state.reliefUndo.updates.length + ' بطاقة)', function () {
@@ -1398,7 +1373,6 @@
     mountStudioTools(host, state, save);
   }
   function mountStudioTools(host, state, save) {
-    /* Presenter */
     var c = card('وضع مقدم الشرائح',
       'سطر لكل شريحة والملاحظات بعد |. عرض كبير مع الشريحة التالية والملاحظات ومؤقت؛ الأسهم/المسافة للتنقل وEsc للخروج.');
     var outline = document.createElement('textarea'); outline.rows = 4;
@@ -1436,7 +1410,6 @@
       if (stage.requestFullscreen) stage.requestFullscreen().catch(function () {});
     }), stage, pOut);
     host.append(c);
-    /* Editable transcript timestamps */
     var tc = card('تفريغ بطوابع زمنية قابلة للتحرير',
       'الصق أسطرًا بصيغة [mm:ss] نص، عدّل أي طابع، وسيتحقق من الترتيب الزمني ويصدّر النص المصحح للنسخ.');
     var tArea = document.createElement('textarea'); tArea.rows = 5;
@@ -1714,9 +1687,6 @@
     }, 'ghost'), btn('سجّل أنني صدّرت الآن', function () { state.lastExportAt = Date.now(); save(); draw({}); }, 'ghost'));
     host.append(c);
   }
-  /* Offline readiness checklist (v5.163): one honest view of what works
-   * with no connection. Input is measured state only (cache hits, counts);
-   * unknown stays 'unknown', never claimed ready. Pure + testable. */
   function offlineReadiness(input) {
     input = isObj(input) ? input : {};
     function item(id, ar, en, state, detail) {

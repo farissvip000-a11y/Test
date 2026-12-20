@@ -126,8 +126,8 @@ test('wiring: UI button, confirm with size/data, v5.154 identity', () => {
   assert.match(bridge, /إرسال مرجع المكتبة المحدد لزولاي مرة واحدة/);
   assert.match(bridge, /استهلاك النت المتوقع/);
   assert.match(bridge, /startReferenceUpload/);
-  assert.match(index, /apex-bridge\.js\?v=5.188/);
-  assert.match(index, /apex-zolai-transport\.js\?v=5.188/);
-  assert.match(sw, /apex-27-v5.188/);
-  assert.equal(T.version, '5.188');
+  assert.match(index, /apex-bridge\.js\?v=5.189/);
+  assert.match(index, /apex-zolai-transport\.js\?v=5.189/);
+  assert.match(sw, /apex-27-v5.189/);
+  assert.equal(T.version, '5.189');
 });
