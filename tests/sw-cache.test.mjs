@@ -94,7 +94,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   ok(await shell.match(SCOPE + 'index.html'), 'shell has index');
   const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
   assert.equal(status.optionalMissing.length, 0); pass++;
-  assert.equal(status.downloaded, 46, 'fresh: 2 shell + 21 critical + 24 optional (1 alias) — v5.260'); pass++;
+  assert.equal(status.downloaded, 47, 'fresh: 2 shell + 22 critical + 24 optional (1 alias) — v5.261'); pass++;
   console.log('1 fresh install downloaded=', status.downloaded, 'bytes=', status.bytes);
 }
 // 2) Light update: old v5.254 cache (untagged) donates identical files -> only changed download

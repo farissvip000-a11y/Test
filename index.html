@@ -631,7 +631,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5238.css?v=5.240">
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
-<link rel="stylesheet" href="apex-v5251.css?v=5.260">
+<link rel="stylesheet" href="apex-v5251.css?v=5.261">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -12437,7 +12437,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.260)' : 'Check for update now (v5.260)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.261)' : 'Check for update now (v5.261)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -15408,7 +15408,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.260';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.261';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20311,6 +20311,7 @@ async function render(root) {
       h('div',{class:'small muted'},L('المجموعات والتقارير محلية على جهازك؛ لا رفع ولا مشاركة تلقائية، ولا ترتيب وهمي.','Groups and reports stay local; no automatic upload or sharing, and no fake leaderboard.')));
       render();renderGroups();paintFocus();}
     if (window.__apexPendingMotion) { const pm = window.__apexPendingMotion; window.__apexPendingMotion = null; setTimeout(() => startMuscleMotion(pm), 60); }
+    window.__apexHeart240 = { open: function () { open('cardiovascular', 'heart'); var pump = function () { var A = window.__anatomy; return (A && A.startHeartPump) ? A.startHeartPump({}) : startHeartPump({}); }; var r = pump(); if (r && r.ok) return r; var tries = 0; var iv = setInterval(function () { var rr = pump(); if ((rr && rr.ok) || ++tries > 240) clearInterval(iv); }, 250); return { ok: true, pending: true }; } };
     window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startSexPanel, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
@@ -21863,11 +21864,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5236.js?v=5.240"></script>
 <script defer src="apex-v5237.js?v=5.240"></script>
 <script defer src="apex-v5238.js?v=5.240"></script>
+<script defer src="apex-device-functions.js?v=5.261"></script>
 <script defer src="apex-v5241.js?v=5.241"></script>
 <script defer src="apex-v5244.js?v=5.244"></script>
-<script defer src="apex-v5251.js?v=5.260"></script>
-<script defer src="apex-v5254.js?v=5.260"></script>
-<script defer src="apex-v5259.js?v=5.260"></script>
+<script defer src="apex-v5251.js?v=5.261"></script>
+<script defer src="apex-v5254.js?v=5.261"></script>
+<script defer src="apex-v5259.js?v=5.261"></script>
 </body>
 
 </html>

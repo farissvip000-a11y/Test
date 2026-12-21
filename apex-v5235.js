@@ -185,7 +185,7 @@
       }));
     });
     quiz.append(qr, out);
-    body.append(tube, row, el('h3', null, L(cur.ar, cur.en)), el('p', null, L(cur.bodyAr, cur.bodyEn)),
+    body.append(tube, el('p', 'small muted', L('شريحة البيضاء والصفائح مكبّرة بصريًا للرؤية؛ النسب الحقيقية 0.7% و0.3%.', 'WBC/platelet bands are enlarged for visibility; true shares are 0.7% and 0.3%.')), row, el('h3', null, L(cur.ar, cur.en)), el('p', null, L(cur.bodyAr, cur.bodyEn)),
       el('p', 'apex235-trap', L(cur.trapAr, cur.trapEn)), quiz,
       el('p', 'small muted', L('مديات مرجعية تعليمية — تختلف قليلًا بين المختبرات، ليست تشخيصًا.', 'Educational reference ranges — vary slightly by lab, not diagnosis.')));
   }

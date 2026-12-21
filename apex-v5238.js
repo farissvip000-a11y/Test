@@ -542,7 +542,20 @@
     SYSTEMS_FN.forEach(function (s) {
       grid.append(btn(L(s[1], s[2]), function () {
         detail.textContent = '';
-        detail.append(el('h3', null, L(s[1], s[2])), livingCanvas(s[0]),
+        var stageEls = [];
+        if (window.ApexDeviceFn && ApexDeviceFn.systemStage) {
+          try {
+            stageEls = [0, 1, 2].map(function (i) {
+              var r = ApexDeviceFn.systemStage(s[0], i, {});
+              if (!r) return el('p', 'small', '');
+              var line = r.outputs.map(function (o) { return o.label + ' ' + o.value + ' ' + o.unit; }).join(' · ');
+              return el('p', 'small', '🔢 ' + L(r.ar, r.en) + ': ' + line);
+            });
+          } catch (e) { stageEls = []; }
+        }
+        detail.append(el('h3', null, L(s[1], s[2])), livingCanvas(s[0]));
+        stageEls.forEach(function (x) { detail.append(x); });
+        detail.append(
           el('p', null, L(s[3], s[4])),
           el('p', 'small', '🔢 ' + s[5]),
           el('p', 'apex235-trap', '⚠ ' + L(s[6], s[7])),
