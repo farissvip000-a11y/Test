@@ -4,10 +4,10 @@
  "report_committed_at": "2026-12-21T17:45:18Z",
  "report_content_sha": "bc0786543a0981ea693917d193743a96e702144d5954b25402db9d763a924041",
  "report_blob_sha": "7fdd05196169ddcb671c55c5000dbd8ad477f841",
- "gate_checked_at": "2026-12-21T21:32:07.994455+02:00",
+ "gate_checked_at": "2026-12-21T21:37:01.358341+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate)",
- "version": "vgate-sha-unify",
- "base_commit": "c8edbbd549151dd17c404616da3d2cd7f5fbe22b",
+ "version": "vgate-watchdog4",
+ "base_commit": "e54e011682f032eae03fb1096b0c632a888baae9",
  "build_identity": {
   "living_version": "v6.10.2",
   "living_build_id": "v6.10.2-bright-20261221",

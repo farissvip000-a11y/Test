@@ -58,7 +58,8 @@ jobs:
               const bi = mirror.build_identity || {};
               if (!bi.living_version || !bi.living_build_id || !bi.main_sw_version) { await deny(pr, 'build identity null/null rejected.'); continue; }
               if (!mirror.cache_checks || mirror.cache_checks.living_keep_includes_living !== true) { await deny(pr, 'cache/SW checks missing or failing in mirror.'); continue; }
-              if (!mirror.zolai_report_committed_at || !mirror.base_commit) { await deny(pr, 'report timing/base linkage missing in mirror.'); continue; }
+              if (!mirror.report_committed_at || !mirror.base_commit) { await deny(pr, 'report timing/base linkage missing in mirror.'); continue; }
+              if (mirror.report_committed_at > pr.created_at) { await deny(pr, 'late report: report committed ' + mirror.report_committed_at + ' after PR creation ' + pr.created_at + '.'); continue; }
               core.info('PR #' + pr.number + ' passes watchdog deep checks');
             }
             // Direct-push audit: flag main commits without report linkage.
