@@ -3,13 +3,13 @@
  "zolai_report_path": "outbox/report-52-v5270-governance-2026-12-21.md",
  "report_committed_at": "2026-12-21T17:45:18Z",
  "report_content_sha": "7fdd05196169ddcb671c55c5000dbd8ad477f841",
- "gate_checked_at": "2026-12-21T20:41:59.019182+02:00",
+ "gate_checked_at": "2026-12-21T20:58:05.088077+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate)",
- "version": "vgate61-positive",
- "base_commit": "c29b8dc5890b2640c205ba75901d39b62f5d2155",
+ "version": "vgate64-positive",
+ "base_commit": "57d22cde0afb3765925e16566414558958017880",
  "build_identity": {
-  "living_version": null,
-  "living_build_id": null,
+  "living_version": "v6.10.2",
+  "living_build_id": "v6.10.2-bright-20261221",
   "main_sw_version": "5.270"
  },
  "cache_checks": {
