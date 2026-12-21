@@ -490,7 +490,7 @@ function linkProposal(input) {
 var STUDIO_OUTPUT_KINDS = {
   report: 'report', summary: 'summary', flashcards: 'flashcards', cards: 'flashcards',
   questions: 'questions', exam: 'questions', mindmap: 'mindmap', 'mind-map': 'mindmap', map: 'mindmap',
-  audio: 'audio', 'audio-summary': 'audio', podcast: 'audio',
+  audio: 'audio', 'audio-summary': 'audio',
   video: 'video', 'video-summary': 'video',
   infographic: 'infographic', info: 'infographic', poster: 'infographic'
 };

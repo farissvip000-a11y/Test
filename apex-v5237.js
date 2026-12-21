@@ -1,9 +1,9 @@
 /* APEX v5.237 — interactive treatment of the weakest anatomy items
-   (strict eval 6.8/10): lymph/skin 2.5, terminology 3.5, joints/podcast/
+   (strict eval 6.8/10): lymph/skin 2.5, terminology 3.5, joints/
    build-your-app 4, female/blood 4.5, downloads/coverage/Spotter/inside
    organs 5, lab/transparency/explode/list 5.5, search/exams 6.
    Tools, not just text: trainers, calculators, timed Spotter, global
-   search over all 2,462 names, mixed exam, podcast player, app builder.
+   search over all 2,462 names, mixed exam, app builder.
    Arabic/English only. Progress autosaves on device after first download. */
 (function () {
   'use strict';
@@ -260,76 +260,6 @@
     show(JOINTS.filter(function (j) { return j.id === load().joint; })[0] || JOINTS[0]);
   }
 
-  /* ---------- 4) Podcast two voices (4) + 5) Build your app (4) ---------- */
-  var PODCASTS = {
-    lymph: { ar: 'الجهاز اللمفي', en: 'Lymphatic system', lines: [
-      ['أهلًا بكم. اليوم نسأل: لماذا لا نتورم كل يوم؟', 'Welcome. Today we ask: why do we not swell up every day?'],
-      ['لأن اللمف يجمع السائل المتسرب من الشعيرات ويعيده للدم، نحو لترين إلى ثلاثة يوميًا.', 'Because lymph collects leaked capillary fluid and returns it to blood, about two to three litres daily.'],
-      ['ومروره بالعقد اللمفية ليس صدفة؛ هناك تُفحص الميكروبات وتبدأ الاستجابة المناعية.', 'Passing through nodes is no accident; microbes are screened there and immunity begins.'],
-      ['تذكّر الفخ: الطرفان السفليان معًا إلى القناة الصدرية، والتقسيم بالربع العلوي فقط.', 'Remember the trap: both lower limbs drain to the thoracic duct; the split is upper-quadrant only.']] },
-    skin: { ar: 'الجلد', en: 'Skin', lines: [
-      ['الجلد أكبر عضو في الجسم، لكنه ليس غلافًا فقط.', 'Skin is the largest organ, but not just wrapping.'],
-      ['البشرة حاجز بلا أوعية، والأدمة تحتها فيها الأوعية والغدد والمستقبلات.', 'The epidermis is an avascular barrier; the dermis below holds vessels, glands and receptors.'],
-      ['والقطاعات الجلدية خريطة سريرية: السرة عند T10 والحلمة عند T4.', 'Dermatomes are a clinical map: umbilicus T10, nipple T4.'],
-      ['لذلك ألم الزائدة يبدأ حول السرة قبل أن يستقر يمينًا.', 'That is why appendicitis pain starts around the umbilicus before settling on the right.']] },
-    joints: { ar: 'المفاصل والركبة', en: 'Joints and the knee', lines: [
-      ['الركبة تبدو مفصلًا بسيطًا، لكن ثباتها قصة أربطة وهلالات.', 'The knee looks simple, but its stability is a story of ligaments and menisci.'],
-      ['الصليبي الأمامي يمنع الظنبوب من الانزلاق للأمام، والخلفي يمنعه للخلف.', 'The ACL stops the tibia sliding forward; the PCL stops it backward.'],
-      ['والهلالان يوزعان الحمل كوسادتين غضروفيتين.', 'The menisci distribute load like two cartilage cushions.'],
-      ['فرقعة ثم تورم سريع بعد التواء؟ فكّر في الصليبي الأمامي أولًا.', 'A pop then rapid swelling after a twist? Think ACL first.']] },
-    female: { ar: 'تشريح الأنثى', en: 'Female anatomy', lines: [
-      ['في APEX أجزاء أنثوية حقيقية من HRA: رحم ومبيضان وثدي وحوض.', 'APEX has real HRA female parts: uterus, ovaries, breast and pelvis.'],
-      ['الإخصاب غالبًا في أمبولة الأنبوب، أوسع أجزائه.', 'Fertilization usually occurs in the ampulla, the widest part of the tube.'],
-      ['والشريان الرحمي يعبر فوق الحالب: الماء تحت الجسر.', 'The uterine artery crosses over the ureter: water under the bridge.'],
-      ['وتصريف الثدي اللمفي للإبط يفسر فحص عقدة الحارس هناك.', 'Breast lymph drainage to the axilla explains sentinel-node biopsy there.']] },
-    blood: { ar: 'مكونات الدم', en: 'Blood components', lines: [
-      ['صورة الدم CBC تُقرأ بأنماط لا بأرقام منفردة.', 'A CBC is read by patterns, not isolated numbers.'],
-      ['كريات صغيرة مع RDW مرتفع؟ فكّر في نقص الحديد.', 'Small cells with high RDW? Think iron deficiency.'],
-      ['كريات كبيرة؟ نقص B12 أو فولات حتى يثبت العكس.', 'Large cells? B12 or folate deficiency until proven otherwise.'],
-      ['ونقص الصفائح ينزف سطحيًا، بينما نقص عوامل التجلط ينزف عميقًا في المفاصل.', 'Low platelets bleed superficially; clotting-factor deficiency bleeds deep into joints.']] }
-  };
-  function podcast() {
-    var body = openSheet(L('🎙 بودكاست بصوتين', '🎙 Two-voice podcast'), 'podcast');
-    var sel = el('select', 'apex237-input'); sel.setAttribute('aria-label', L('موضوع البودكاست', 'Podcast topic'));
-    Object.keys(PODCASTS).forEach(function (k) {
-      var o = el('option', null, L(PODCASTS[k].ar, PODCASTS[k].en)); o.value = k; sel.append(o);
-    });
-    sel.value = load().podcast || 'lymph';
-    var script = el('div', 'apex237-list');
-    var rate = el('input'); rate.type = 'range'; rate.min = '70'; rate.max = '130'; rate.value = String(load().podRate || 95);
-    rate.setAttribute('aria-label', L('سرعة الصوت', 'Voice speed'));
-    function draw() {
-      script.textContent = '';
-      PODCASTS[sel.value].lines.forEach(function (ln, i) {
-        script.append(el('p', 'small', (i % 2 ? '🎙2: ' : '🎙1: ') + L(ln[0], ln[1])));
-      });
-      save({ podcast: sel.value });
-    }
-    sel.onchange = draw; draw();
-    var row = el('div', 'an-act');
-    row.append(
-      btn(L('▶ تشغيل', '▶ Play'), function () {
-        if (!window.speechSynthesis) { script.append(el('p', 'small', L('المتصفح لا يدعم النطق — اقرأ النص أعلاه.', 'No speech support — read the script above.'))); return; }
-        speechSynthesis.cancel();
-        PODCASTS[sel.value].lines.forEach(function (ln, i) {
-          speak(L(ln[0], ln[1]), lang(), Number(rate.value) / 100, i % 2 ? 1.25 : 0.85);
-        });
-        save({ podRate: Number(rate.value) });
-      }, 'pri'),
-      btn(L('⏸ إيقاف مؤقت/استئناف', '⏸ Pause/resume'), function () {
-        if (!window.speechSynthesis) return;
-        if (speechSynthesis.paused) speechSynthesis.resume(); else speechSynthesis.pause();
-      }),
-      btn(L('⏹ إيقاف', '⏹ Stop'), function () { if (window.speechSynthesis) speechSynthesis.cancel(); }),
-      btn(L('⬇ تنزيل النص', '⬇ Download script'), function () {
-        var p = PODCASTS[sel.value];
-        download('apex-podcast-' + sel.value + '.txt',
-          L(p.ar, p.en) + '\n\n' + p.lines.map(function (ln, i) { return (i % 2 ? 'Voice 2: ' : 'Voice 1: ') + L(ln[0], ln[1]); }).join('\n'));
-      }));
-    body.append(sel, el('p', 'small', L('سرعة الصوت', 'Voice speed')), rate, script, row,
-      el('p', 'small muted', L('صوت الجهاز (TTS) بلا موسيقى؛ جودة الصوت العربي تعتمد على جهازك — النص الكامل ظاهر ومحفوظ اختيارك.',
-        'Device TTS, no music; Arabic voice quality depends on your device — full script shown, choice autosaved.')));
-  }
   var EXAM_Q = WEAK_Q.concat([
     Q('Female', 'الإخصاب يحدث غالبًا في؟', 'Fertilization usually occurs in?',
       [['الرحم', 'Uterus'], ['أمبولة الأنبوب', 'Ampulla of the tube'], ['عنق الرحم', 'Cervix']], 1,
@@ -847,7 +777,6 @@
     ['🌿 لمفي/جلد/مفاصل — مدرب', '🌿 Lymph/skin/joints trainer', weakTrainer],
     ['🔤 فكّك المصطلحات', '🔤 Terminology decoder', terms],
     ['🦴 مختبر المفاصل', '🦴 Joints lab', jointsLab],
-    ['🎙 بودكاست بصوتين', '🎙 Two-voice podcast', podcast],
     ['🛠 اصنع تطبيقك', '🛠 Build your app', buildApp],
     ['♀ الدورة والأنثى', '♀ Cycle & female', femaleCycle],
     ['🩸 مكونات الدم والتوافق', '🩸 Blood & compatibility', bloodCalc],
@@ -908,7 +837,7 @@
   function boot() { ensureTools(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
   window.__apexV5237 = { menu: menu, weakTrainer: weakTrainer, terms: terms, jointsLab: jointsLab,
-    podcast: podcast, buildApp: buildApp, femaleCycle: femaleCycle, bloodCalc: bloodCalc,
+    buildApp: buildApp, femaleCycle: femaleCycle, bloodCalc: bloodCalc,
     downloadsDash: downloadsDash, coverage: coverage, spotter: spotter, organsFlow: organsFlow,
     labABG: labABG, displayPlus: displayPlus, listPlus: listPlus, globalSearch: globalSearch,
     mixedExam: mixedExam, closeSheet: closeSheet, MODULES: MODULES, EXAM_Q: EXAM_Q, ROOTS: ROOTS,

@@ -82,7 +82,7 @@ async function waitFor(label, expr, timeout = 90000) {
   throw new Error('timeout: ' + label + ' diag=' + JSON.stringify(diag) + ' errors=' + browser.errors.slice(0, 4).join(' | '));
 }
 async function openAnatomy() {
-  await waitFor('boot', `!!(window.ApexBridge && document.querySelectorAll('#bottomnav button').length === 5)`);
+  await waitFor('boot', `!!(window.ApexBridge && document.querySelectorAll('#bottomnav button').length === 4)`);
   for (let i = 0; i < 6; i++) {
     const acted = await ev(`(() => { const m = document.querySelector('.modal-back'); if (!m) return false;
       const btns = [...m.querySelectorAll('button')];
@@ -105,7 +105,7 @@ try {
     const V = window.__apexV5237;
     out.modules = V.MODULES.length; out.examQ = V.EXAM_Q.length; out.roots = V.ROOTS.length;
     out.chips = [...document.querySelectorAll('.apex237-chip')].map(b=>b.textContent);
-    // menu: all 16 tools
+    // menu: all 15 tools (podcast removed v5.258)
     V.menu(); await wait(300);
     out.menuBtns = document.querySelectorAll('.apex237-grid button').length;
     out.menuText = document.querySelector('.apex237-sheet').textContent.slice(0,300);
@@ -121,9 +121,8 @@ try {
     // joints lab
     V.jointsLab(); await wait(2500);
     out.joints = document.querySelector('.apex237-sheet').textContent.slice(0,400);
-    // podcast script + build app
-    V.podcast(); await wait(300);
-    out.podcast = document.querySelector('.apex237-sheet').textContent.slice(0,400);
+    // podcast removed (owner decision 2026-12-21 16:32 CAT, v5.258) + build app
+    out.podcastGone = !V.podcast && !document.body.textContent.includes('بودكاست');
     V.buildApp(); await wait(300);
     out.build = document.querySelector('.apex237-sheet').textContent.slice(0,400);
     // female cycle day 14 default
@@ -181,14 +180,14 @@ try {
     out.version = document.body.textContent.includes('v5.237');
     return out; })()`);
   console.log('v5237', JSON.stringify(r, null, 1));
-  assert(r.modules === 16, '16 modules');
-  assert(r.examQ === 20 && r.roots >= 30, 'exam bank 20, roots 30+');
-  assert(r.chips.length === 4, 'entry chips: '+r.chips.join('|'));
-  assert(r.menuBtns === 16 && /6\.8/.test(r.menuText), 'menu lists all tools + honest score');
+  assert(r.modules === 15, '15 modules (podcast removed v5.258)');
+  assert(r.examQ === 40 && r.roots >= 30, 'exam bank 40, roots 30+');
+  assert(r.chips.length === 6, 'entry chips: '+r.chips.join('|'));
+  assert(r.menuBtns === 15 && /6\.8/.test(r.menuText), 'menu lists all tools + honest score');
   assert(/✅|❌/.test(r.weak), 'weak trainer explains');
   assert(/cardio/.test(r.terms), 'terms search cardio');
   assert(/ACL|صليبي|ركبة|Knee/.test(r.joints), 'joints lab knee');
-  assert(/🎙1/.test(r.podcast), 'podcast two-voice script');
+  assert(r.podcastGone === true, 'podcast module + entry removed');
   assert(/HTML/.test(r.build), 'build your app download');
   assert(/14\/28/.test(r.female), 'female cycle day 14: '+r.female.slice(0,120));
   assert(/O-/.test(r.blood) && /✅/.test(r.blood), 'blood compatibility O-->AB+');
@@ -203,7 +202,7 @@ try {
   assert(/MB|ملف|cache|ذاكرة|حفظ/.test(r.downloads), 'downloads dashboard: '+r.downloads.slice(0,200));
   assert(/1\/10/.test(r.spotterHead) && r.spotterOpts === 4, 'spotter timed 1/10, 4 opts: '+r.spotterHead);
   assert(/✅|❌/.test(r.spotterAfter), 'spotter reveals answer');
-  assert(/1\/20/.test(r.examHead) && /✅|❌/.test(r.examAfter), 'mixed exam 1/20 + explanation');
+  assert(/1\/40/.test(r.examHead) && /✅|❌/.test(r.examAfter), 'mixed exam 1/40 + explanation');
   assert(r.saved.cycleDay === 14 && r.saved.coverageSeen === 2462, 'autosave progress: '+JSON.stringify(r.saved).slice(0,200));
   assert(r.overflow, 'no horizontal overflow at 390');
   const shot = await browser.S('Page.captureScreenshot', { format: 'png' });
