@@ -1,0 +1,10 @@
+import fs from 'node:fs';let p=0,f=0;const t=(n,c)=>{c?p++:(f++,console.log('FAIL',n))};
+const a=fs.readFileSync(new URL('../apex-v5259.js',import.meta.url),'utf8');
+const o=fs.readFileSync(new URL('../apex-anatomy-overlay.js',import.meta.url),'utf8');
+const sw=fs.readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+t('run bottom',a.includes('ax273-run'));t('brain',a.includes("go('brain')"));t('videotr',a.includes("go('videotr')"));
+t('lab',a.includes('ax273-lab'));t('study',a.includes('ax273-study'));t('hub',a.includes('hub=1'));
+t('no observer',!a.includes('new MutationObserver'));t('48px',a.includes('min-height:48px'));
+t('ppt save kept',/حفظ \/ مشاركة|share/i.test(a));t('pixel cap',o.includes('1.25'));
+t('sw version',sw.includes("'5.273'"));t('colored bones kept',/2e7cd6|e4572e/i.test(o));
+console.log(`v5273 ${p}/${p+f} PASS`);process.exit(f?1:0);

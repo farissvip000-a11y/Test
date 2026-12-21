@@ -612,7 +612,7 @@
       var THREE = T.THREE;
       if (!S.renderer) {
         S.renderer = new T.THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-        S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25) /* v5.273 triangle/memory cap */);
         S.renderer.setClearColor(0x000000, 0); // background 100% transparent; organ itself opaque
         S.renderer.outputColorSpace = THREE.SRGBColorSpace;
         S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.0; // keep textbook colours saturated, not washed grey
