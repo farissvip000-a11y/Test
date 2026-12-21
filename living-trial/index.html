@@ -6,19 +6,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>APEX — المجسم الحي (تجريبي)</title>
 <style>
-  :root{--bg:#0b1220;--panel:#121c2e;--ink:#eaf2ff;--mut:#9db4d4;--acc:#ff5d6c;--acc2:#57c8ff;--ok:#57e6a9}
+  :root{--bg:#0b1220;--panel:#121c2e;--ink:#eaf2ff;--mut:#9db4d4;--acc:#ff5d6c;--acc-fill:#d92b3a;--r:14px;--line:#22385c;--acc2:#57c8ff;--ok:#57e6a9}
   *{box-sizing:border-box} body{margin:0;background:radial-gradient(120% 90% at 50% 30%,#16263f 0%,#0b1220 55%,#060b16 100%);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;overflow:hidden;height:100dvh;display:grid;grid-template-rows:minmax(0,62dvh) 48px minmax(0,1fr)}
-  #app{position:relative;min-height:0;overflow:hidden;background:#0b1220} #app canvas{width:100%;height:100%} canvas.webgl{display:block}
+  #app{position:relative;min-height:0;overflow:hidden;background:radial-gradient(120% 90% at 50% 30%,#1a2c4a 0%,#0b1220 55%,#060b16 100%)} #app canvas{width:100%;height:100%} canvas.webgl{display:block}
   .hud{background:transparent;border:0;padding:2px 2px;max-width:none}
   #panel>.row:first-child{margin-top:0} .hud .row{margin-top:4px}
   .hud h1{font-size:16px;margin:0 0 2px} .hud p{margin:2px 0;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
-  .chip{background:#0e1830;border:1px solid #27406b;border-radius:999px;padding:4px 10px;font-size:12px}
+  .chip{background:#0e1830;border:1px solid #27406b;border-radius:999px;padding:4px 10px;font-size:13px;font-variant-numeric:tabular-nums}
   .chip b{color:var(--ok)}
   #beatDot{display:inline-block;color:var(--acc);will-change:transform}
   label{font-size:12px;color:var(--mut)} input[type=range]{accent-color:var(--acc)}
   button{background:#1b2c4d;color:var(--ink);border:1px solid #2c4a7d;border-radius:10px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:48px;min-width:48px} button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px} input[type=range]{min-height:48px;flex:1}
-  button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+  button.on{background:var(--acc-fill);border-color:var(--acc-fill);color:#fff;font-weight:700;box-shadow:inset 0 -3px 0 rgba(255,255,255,.85)} button:active{filter:brightness(1.15)}
   #ecgWrap{background:rgba(18,28,46,.88);border:1px solid #22385c;border-radius:14px;padding:8px 10px;width:100%}
   #ecgWrap .t{font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
   #phase{color:var(--acc2);font-weight:700}
@@ -38,13 +38,13 @@
   #panel{overflow-y:auto;padding:4px 12px 24px;display:flex;flex-direction:column;gap:8px;background:#0d1729}
   body.panel-collapsed{grid-template-rows:minmax(0,1fr) 48px 0} body.panel-collapsed #panel{display:none}
   @media(min-width:900px){body{grid-template-rows:48px minmax(0,1fr);grid-template-columns:minmax(0,1fr) 400px} #app{grid-row:2;grid-column:1} #stageBar{grid-row:1;grid-column:1/-1} #panel{grid-row:2;grid-column:2} body.panel-collapsed{grid-template-columns:minmax(0,1fr) 0}}
-  .station.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  .station.on{background:var(--acc-fill);color:#fff;border-color:var(--acc-fill);font-weight:700}
   .bloodT.on,.sys.on{background:var(--acc2);border-color:var(--acc2);color:#06202f}
   #loadBarWrap{height:6px;background:#0e1830;border:1px solid #27406b;border-radius:99px;overflow:hidden}#loadBar{height:100%;width:0;background:linear-gradient(90deg,#57c8ff,#57e6a9)}
   .small{font-size:12px;color:var(--mut);line-height:1.7}
   #stageBar{height:48px;padding-block:0} #stageBar button,#stageBar a{min-height:48px}
   @media(max-width:560px){#stageNote{display:none} .hud p[data-i18n=subtitle]{display:none}}
-  .secTitle{font-size:13px;color:var(--acc2);font-weight:700;margin:2px 0 -2px}
+  .secTitle{font-size:14px;color:var(--acc2);font-weight:700;margin:2px 0 -2px}
   #nameCard{display:block;text-align:start} #nameCard .ar{font-size:16px}
   #condLadder{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
   .condStep{background:#0e1830;border:1px solid #27406b;border-radius:8px;padding:6px 2px;font-size:12px;font-weight:600;line-height:1.35;text-align:center;color:var(--ink);min-height:48px;display:flex;align-items:center;justify-content:center}
@@ -69,7 +69,7 @@
   #bladderBar{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#57c8ff,#ffd166)} [dir=rtl] #bladderBar{transform-origin:right center}
   #urgeBar{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#57e6a9,#ff5d6c)} [dir=rtl] #urgeBar{transform-origin:right center}
   #digestNar{background:rgba(18,28,46,.9);border:1px solid #2c4a7d;border-radius:12px;padding:6px 10px;font-size:13px}
-  #mealBtn{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+  #mealBtn{background:var(--acc-fill);border-color:var(--acc);color:#fff;font-weight:700}
 
   details.grp{padding:6px 10px 10px} details.grp>summary{font-size:15px;color:var(--ink);gap:8px;list-style:none}
   details.grp>summary::-webkit-details-marker{display:none}
@@ -95,7 +95,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.8 · إصلاح انفجار الهندسة (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.9 · وظائف أعضاء حية + عمق بصري (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">—</b><span data-i18n="perMin">/د</span></span>
@@ -170,6 +170,18 @@
 <div class="read"><span data-i18n="rBladder">المثانة</span><b id="rBladder">—</b><div class="barWrap"><div id="bladderBar"></div></div></div>
 <div class="read"><span data-i18n="rUrge">إحساس التبول</span><b id="rUrge">—</b><div class="barWrap"><div id="urgeBar"></div></div></div>
 </div>
+<div class="secTitle">وظائف الأعضاء الحية بالأرقام — محاكاة تعليمية لبالغ طبيعي</div>
+<div class="readGrid">
+<div class="read"><span>الكلية: ترشيح GFR</span><b id="rGFR">125 mL/min</b></div>
+<div class="read"><span>الكلية: دم داخل RBF</span><b id="rRBF">1100 mL/min</b></div>
+<div class="read"><span>الكلية: إعادة امتصاص</span><b id="rReabs">178.5 L/day · 99%</b></div>
+<div class="read"><span>الكلية: بول خارج</span><b id="rUrine">1.5 L/day</b></div>
+<div class="read"><span>الرئة: تهوية سنخية</span><b id="rAlv">4.2 L/min</b></div>
+<div class="read"><span>الرئة: أكسجين DO₂</span><b id="rDO2">1000 mL/min</b></div>
+<div class="read"><span>الكبد: تدفق دم</span><b id="rLiver">1500 mL/min</b></div>
+<div class="read"><span>الكبد: جلوكوز صائم</span><b id="rGluc">140 mg/min</b></div>
+</div>
+<p class="small">الكلية: صوديوم مرشّح 25,200 ← مُخرج ~150 mmol/day (99.4% يرجع)، جلوكوز مرشّح 160–180 g/day يرجع 100%، أسمولية قشرة 300 ← نخاع 1200 mOsm/kg. الرئة: PAO₂≈100، PaCO₂≈40، SpO₂ 97–99%. الكبد: بابي ~1100 + شرياني ~400 mL/min، صفراء 0.5–1 L/day، ألبومين 10–15 g/day. قيم تعليمية — لا للتشخيص.</p>
 <p class="small" id="digestNote"></p>
 <p class="small" id="condTxt"></p>
 <p class="small" id="dataTxt"></p>
@@ -1278,7 +1290,7 @@ renderer.domElement.className = 'webgl';
 app.appendChild(renderer.domElement);
 { const spc=renderer.domElement.setPointerCapture.bind(renderer.domElement); renderer.domElement.setPointerCapture=(id)=>{ try{spc(id);}catch(e){} }; const rpc=renderer.domElement.releasePointerCapture.bind(renderer.domElement); renderer.domElement.releasePointerCapture=(id)=>{ try{rpc(id);}catch(e){} }; } // synthetic/test pointers must not throw
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0b1220);
+scene.background = null; // v6.9: CSS gradient depth behind canvas, zero occlusion
 const camera = new THREE.PerspectiveCamera(42, (app.clientWidth||innerWidth) / Math.max(1,app.clientHeight||innerHeight), 0.01, 50);
 camera.position.set(0.34, 1.36, 0.88);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -1333,7 +1345,7 @@ async function loadPack(keyName){
   const root = gltf.scene; root.name = pack; root.visible=false; body.add(root); groups[keyName] = root; // v6.8: never show a pack before its setup/merge finishes (shard race)
   const meshes = [];
   root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  meshes.forEach((m, i) => { if(m.geometry) dequantizeGeom(m.geometry); if(m.geometry&&m.geometry.morphAttributes&&m.geometry.morphAttributes.position&&m.geometry.morphAttributes.position.length) registerCpuMorph(m); // v6.8: zero GPU morphs from the first frame m.userData.pack = pack; m.userData.packKey = keyName; m.userData.idx = i; let o=m; while(o){ if(o.name&&/^(FJ\d+|LIVER_ENV)$/.test(o.name)){ m.userData.fj=o.name; break; } o=o.parent; } raycastTargets.push(m); });
+  meshes.forEach((m, i) => { if(m.geometry) dequantizeGeom(m.geometry); if(m.geometry&&m.geometry.morphAttributes&&m.geometry.morphAttributes.position&&m.geometry.morphAttributes.position.length) registerCpuMorph(m); m.userData.pack = pack; m.userData.packKey = keyName; m.userData.idx = i; let o=m; while(o){ if(o.name&&/^(FJ\d+|LIVER_ENV)$/.test(o.name)){ m.userData.fj=o.name; break; } o=o.parent; } raycastTargets.push(m); });
   body.updateMatrixWorld(true); const _bb=new THREE.Box3().setFromObject(root); const _sz=_bb.getSize(new THREE.Vector3());
   if(![_sz.x,_sz.y,_sz.z].every(Number.isFinite)||Math.max(_sz.x,_sz.y,_sz.z)>3){ root.visible=false; if(!failedPacks.includes(keyName)) failedPacks.push(keyName); console.warn('[v6.7] pack hidden: implausible bbox',keyName,_sz); }
   return meshes;
@@ -2507,7 +2519,7 @@ async function checkOffline(tries=0){
   try{
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
-    const cache=await caches.open('apex-living-v6.8'); const keys=await cache.keys();
+    const cache=await caches.open('apex-living-v6.9'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
     const shellNeed=['index.html','names-min.json','names-phase2.json','names-v6.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','respiratory','lungs-derived','skeleton-thorax'];
     const packNeed=['cardio-vessels','digestive','urinary','head-chew','respiratory-ext'];
@@ -2684,6 +2696,18 @@ $('copyMeasureBtn').onclick=()=>v62CopyReport();
 
 applyLang(); animate();
 init().catch(err=>{ $('loadMsg').textContent=t('loadError')+err.message; $('retryBtn').style.display=''; console.error(err); });
+</script>
+<script>
+/* v6.9 organ live numbers: derived from HR/RR sliders, panel only */
+(function(){var t0=Date.now();function n(id){var e=document.getElementById(id);return e?+e.value:0}
+function set(id,v){var e=document.getElementById(id);if(e)e.textContent=v}
+function tick(){var hr=n('hr')||72,rr=n('rr')||14,edv=n('edv')||120,esv=n('esv')||50;
+var co=Math.max(0,(edv-esv))*hr/1000, k=co/5.04;
+set('rGFR',Math.round(125*Math.min(1.15,Math.max(.7,k)))+' mL/min · '+(2.08*Math.min(1.15,Math.max(.7,k))).toFixed(2)+' mL/s');
+set('rRBF',Math.round(1100*k)+' mL/min'); set('rUrine',(1.5*k).toFixed(2)+' L/day');
+set('rAlv',((500-150)*rr/1000).toFixed(1)+' L/min'); set('rDO2',Math.round(co*200)+' mL/min');
+set('rLiver',Math.round(1500*k)+' mL/min');}
+setInterval(tick,1000);tick();})();
 </script>
 </body>
 </html>
