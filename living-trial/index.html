@@ -32,7 +32,7 @@
 <div id="app"></div>
 <div class="hud">
   <h1>🫀 المجسم الحي — طبقة الحياة <span class="trial">(تجريبي)</span></h1>
-  <p>المرحلة 1: ساعة فسيولوجيا واحدة — قلب ينبض، رئتين تتنفس، دم يتدفق. الهندسة BodyParts3D كما هي، الحركة فوقها.</p>
+  <p>المرحلة 1: ساعة فسيولوجيا واحدة — قلب ينبض، رئتين تتنفس، دم يتدفق. الهندسة BodyParts3D كما هي، الحركة فوقها. أسطح الرئتين مشتقة من هندسة المصدر (شجرة قصبية وأوعية كل فص) لأن المصدر بلا أسطح رئتين.</p>
   <div class="row">
     <span class="chip">النبض <b id="hrVal">72</b>/د</span>
     <span class="chip">التنفس <b id="rrVal">14</b>/د</span>
@@ -47,6 +47,7 @@
     <button data-sys="heart" class="sys on">القلب</button>
     <button data-sys="vessels" class="sys on">الأوعية</button>
     <button data-sys="resp" class="sys on">التنفس</button>
+    <button data-sys="lungs" class="sys on">الرئتان</button>
     <button data-sys="thorax" class="sys on">القفص الصدري</button>
   </div>
   <p id="loadMsg">جارٍ تحميل المجسمات…</p>
@@ -107,17 +108,18 @@ app.appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1220);
 const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.01, 50);
-camera.position.set(0.34, 1.42, 0.58);
+camera.position.set(0.36, 1.40, 0.68);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.3, 0); controls.enableDamping = true; controls.minDistance = 0.15; controls.maxDistance = 2.5;
+controls.target.set(0, 1.25, 0); controls.enableDamping = true; controls.minDistance = 0.15; controls.maxDistance = 2.5;
 scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a2438, 1.1));
 const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(1.5, 2.5, 2); scene.add(key);
 const rim = new THREE.DirectionalLight(0x88bbff, 0.7); rim.position.set(-2, 1.5, -2); scene.add(rim);
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax' };
+const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived' };
 const groups = {}, pivots = { ventricle: [], atrium: [], av: [], sl: [], ribs: [] };
 let diaphragmPivot = null, respPivot = null, vesselPivot = null, heartCenter = new THREE.Vector3(0, 1.35, 0);
+let lungPivots = [];
 let names = {};
 const raycastTargets = [];
 
@@ -148,7 +150,27 @@ async function init(){
   const heartMeshes = await loadPack('heart');
   await loadPack('vessels');
   const respMeshes = await loadPack('resp');
+  const lungMeshes = await loadPack('lungs');
   const thoraxMeshes = await loadPack('thorax');
+
+  // الرئتان: أسطح فصوص مشتقة من هندسة BodyParts3D نفسها (الشجرة القصبية والأوعية القطعية لكل فص)
+  // لأن المصدر لا يحوي أسطح رئتين — لون تشريحي صلب واضح، وتمدد تنفس لكل جهة حول مركزها
+  const lungMat = new THREE.MeshStandardMaterial({ color: 0xc96f7d, roughness: 0.62, metalness: 0.0 });
+  const lungMatL = new THREE.MeshStandardMaterial({ color: 0xd17f8c, roughness: 0.62, metalness: 0.0 });
+  lungMeshes.forEach(m => {
+    const box = new THREE.Box3().setFromObject(m);
+    m.material = box.getCenter(new THREE.Vector3()).x >= 0 ? lungMat : lungMatL;
+  });
+  const lungSide = { R: [], L: [] };
+  lungMeshes.forEach(m => {
+    const box = new THREE.Box3().setFromObject(m);
+    (box.getCenter(new THREE.Vector3()).x >= 0 ? lungSide.R : lungSide.L).push(m);
+  });
+  for (const side of ['R', 'L']) {
+    const holder = new THREE.Group(); groups.lungs.add(holder);
+    lungSide[side].forEach(m => holder.attach(m));
+    lungPivots.push(makePivot(holder));
+  }
 
   // تصنيف عناصر القلب (ترتيب عناصر BodyParts3D في الحزمة)
   const VENT = [1,2,5,6,11,12,13,20], ATR = [7,8,21,22], AV = [3,4,15,16,19], SL = [0,9,10,14,17,18];
@@ -216,7 +238,11 @@ function animate(){
   pivots.av.forEach(p => { p.rotation.x = 0.55 * av; const s = 1 - 0.12 * (1 - av); p.scale.set(s, s, s); });
   pivots.sl.forEach(p => { p.rotation.x = -0.5 * sl; const s = 1 - 0.1 * (1 - sl); p.scale.set(s, s, s); });
   if (vesselPivot){ const s = 1 + 0.012 * pu; vesselPivot.scale.set(s, 1 + 0.004 * pu, s); }
-  if (respPivot) respPivot.scale.set(1 + 0.04 * bv, 1 + 0.022 * bv, 1 + 0.05 * bv);
+  if (respPivot) respPivot.scale.set(1 + 0.05 * bv, 1 + 0.028 * bv, 1 + 0.058 * bv);
+  lungPivots.forEach(p => {
+    p.scale.set(1 + 0.055 * bv, 1 + 0.03 * bv, 1 + 0.06 * bv);
+    p.position.y = p.userData.center.y - 0.006 * bv;
+  });
   if (diaphragmPivot) diaphragmPivot.position.y = diaphragmPivot.userData.center.y - 0.015 * bv;
   pivots.ribs.forEach(p => { p.rotation.z = p.userData.side * -0.045 * bv; p.position.y = p.userData.center.y + 0.006 * bv; });
   if (flow && flow.points.visible){
@@ -288,7 +314,10 @@ window.__living = {
       diaphragmY: diaphragmPivot ? diaphragmPivot.position.y : null,
       diaphragmBaseY: diaphragmPivot ? diaphragmPivot.userData.center.y : null,
       respScaleX: respPivot ? respPivot.scale.x : null, fps: fpsShown,
-      counts: { ventricle: pivots.ventricle.length, atrium: pivots.atrium.length, av: pivots.av.length, sl: pivots.sl.length, ribs: pivots.ribs.length }
+      lungScaleX: lungPivots[0] ? lungPivots[0].scale.x : null,
+      lungVisible: groups.lungs ? groups.lungs.visible : null,
+      lungNames: (names['lungs-derived'] || []).map(e => e.ar),
+      counts: { ventricle: pivots.ventricle.length, atrium: pivots.atrium.length, av: pivots.av.length, sl: pivots.sl.length, ribs: pivots.ribs.length, lungs: lungPivots.length, lungMeshes: (names['lungs-derived'] || []).length }
     };
   }
 };
