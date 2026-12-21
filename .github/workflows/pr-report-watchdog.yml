@@ -10,6 +10,11 @@ on:
     workflows: [pr-report-policy]
     types: [completed]
   workflow_dispatch:
+  # pull_request runs the head-inherited copy for immediacy; the schedule
+  # run (default-branch copy) is the trusted backstop if a PR neutralizes
+  # this file too (its own policy-touch check covers this file).
+  pull_request:
+    types: [opened, reopened, synchronize]
   push:
     branches: [main, gate-test-main]
 permissions:
