@@ -47,7 +47,19 @@ jobs:
               if (!m) { await deny(pr, 'missing zolai-report trailer (no pre-publish report).'); continue; }
               const mirrorPath = 'publish-reports/' + m[1] + '.json';
               if (!names.includes(mirrorPath)) { await deny(pr, 'report mirror ' + mirrorPath + ' not in PR (unlinked report).'); continue; }
-              core.info('PR #' + pr.number + ' passes watchdog basics');
+              // Deep mirror verification (#73: PR13 fake ref passed basics).
+              let mirror = null;
+              try {
+                const mf = await github.rest.repos.getContent({owner, repo, path: mirrorPath, ref: pr.head.sha});
+                mirror = JSON.parse(Buffer.from(mf.data.content, 'base64').toString('utf8'));
+              } catch (e) { await deny(pr, 'report mirror unreadable: ' + e.message); continue; }
+              if (mirror.zolai_report_commit !== m[1]) { await deny(pr, 'fake report reference: mirror zolai_report_commit=' + mirror.zolai_report_commit + ' != trailer ' + m[1] + '.'); continue; }
+              if (!/^[0-9a-f]{64}$/.test(mirror.report_content_sha || '')) { await deny(pr, 'report mirror lacks valid report_content_sha (unverifiable report).'); continue; }
+              const bi = mirror.build_identity || {};
+              if (!bi.living_version || !bi.living_build_id || !bi.main_sw_version) { await deny(pr, 'build identity null/null rejected.'); continue; }
+              if (!mirror.cache_checks || mirror.cache_checks.living_keep_includes_living !== true) { await deny(pr, 'cache/SW checks missing or failing in mirror.'); continue; }
+              if (!mirror.zolai_report_committed_at || !mirror.base_commit) { await deny(pr, 'report timing/base linkage missing in mirror.'); continue; }
+              core.info('PR #' + pr.number + ' passes watchdog deep checks');
             }
             // Direct-push audit: flag main commits without report linkage.
             const commits = await github.rest.repos.listCommits({owner, repo, sha: 'main', per_page: 15});
