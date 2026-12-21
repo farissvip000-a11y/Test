@@ -3,10 +3,10 @@
  "zolai_report_path": "outbox/report-52-v5270-governance-2026-12-21.md",
  "report_committed_at": "2026-12-21T17:45:18Z",
  "report_content_sha": "7fdd05196169ddcb671c55c5000dbd8ad477f841",
- "gate_checked_at": "2026-12-21T21:09:35.712611+02:00",
+ "gate_checked_at": "2026-12-21T21:19:32.820161+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate)",
- "version": "vgate-watchdog",
- "base_commit": "0f7af28d0d14c3893464dd94786945b0ad745011",
+ "version": "vgate-watchdog2",
+ "base_commit": "d1e6e1ab22cd719350d23098c4eef4500ef13ba5",
  "build_identity": {
   "living_version": "v6.10.2",
   "living_build_id": "v6.10.2-bright-20261221",
