@@ -1,0 +1,4 @@
+/* APEX v5.251 — anatomy exit/back: chips in reserved strip, never over model */
+.apex238-top .an-exit,.apex238-top .an-menu251{position:static!important;inset:auto!important;min-height:48px;flex:none}
+.an-root>.an-exit,.an-root>.an-menu251{position:static!important;inset:auto!important;min-height:48px}
+.an-menu251{font-weight:800}

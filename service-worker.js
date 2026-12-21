@@ -1,5 +1,5 @@
 /* APEX 27 service worker (v5.224): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.250';  // bump this on every release; old apex-27-* caches are deleted on activate
+const CACHE = 'apex-27-v5.251';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -7,7 +7,7 @@ const CACHE = 'apex-27-v5.250';  // bump this on every release; old apex-27-* ca
 // (best-effort) so offline PDF still works after a normal install.
 // v5.205: './' duplicate removed from CRITICAL — it re-downloaded the
 // 4.47MB index a second time on every update.
-const CRITICAL = ['./index.html', './manifest.json', './apex-design.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js', './apex-v5244.css', './apex-v5244.js']; // v5.233 hub autosaved with shell // v5.220 slim: on Fariss weak net one failed module aborted the whole update, leaving the broken shell forever; versioned modules fetch/copy best-effort below
+const CRITICAL = ['./index.html', './manifest.json', './apex-design.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js', './apex-v5244.css', './apex-v5244.js', './apex-v5251.css', './apex-v5251.js']; // v5.233 hub autosaved with shell // v5.220 slim: on Fariss weak net one failed module aborted the whole update, leaving the broken shell forever; versioned modules fetch/copy best-effort below
 // Everything cached for offline use (critical shell + optional modules/assets).
 // Optional entries are best-effort: one missing illustration must not block install.
 const FILES = [...CRITICAL, './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './apex-run.js', './whiteboard.js', './apex-v5233.js', './apex-v5233.css', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg'];
