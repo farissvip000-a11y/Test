@@ -1,0 +1,58 @@
+name: pr-report-watchdog
+# Trusted-source enforcement (#68): schedule/workflow_run/dispatch runs use
+# the DEFAULT-branch (main) version of this file, independent of any PR
+# head. Needed because pull_request_target runs startup_failure repo-wide
+# (proven by prt-probe) and pull_request runs the head copy.
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_run:
+    workflows: [pr-report-policy]
+    types: [completed]
+  workflow_dispatch:
+  push:
+    branches: [main, gate-test-main]
+permissions:
+  pull-requests: write
+  issues: write
+  contents: read
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner, repo = context.repo.repo;
+            const POLICY_FILES = ['.github/workflows/pr-report-policy.yml', '.github/workflows/pr-report-watchdog.yml', '.github/CODEOWNERS'];
+            async function deny(pr, reason) {
+              await github.rest.issues.createComment({owner, repo, issue_number: pr.number, body: '⛔ Publish policy (watchdog, trusted main copy): ' + reason + ' Closed by pr-report-watchdog.'});
+              await github.rest.pulls.update({owner, repo, pull_number: pr.number, state: 'closed'});
+              core.info('denied PR #' + pr.number + ': ' + reason);
+            }
+            const prs = await github.paginate(github.rest.pulls.list, {owner, repo, state: 'open', per_page: 50});
+            for (const pr of prs) {
+              if (!['main', 'gate-test-main'].includes(pr.base.ref)) continue;
+              const files = await github.paginate(github.rest.pulls.listFiles, {owner, repo, pull_number: pr.number, per_page: 100});
+              const names = files.map(f => f.filename);
+              const touchesPolicy = names.some(n => POLICY_FILES.includes(n));
+              if (touchesPolicy && !pr.head.ref.startsWith('publish/')) { await deny(pr, 'PR modifies publish-policy files outside the publish/* path (disable attempt).'); continue; }
+              const body = pr.body || '';
+              const m = body.match(/zolai-report:\s*([0-9a-f]{40})/);
+              if (!m) { await deny(pr, 'missing zolai-report trailer (no pre-publish report).'); continue; }
+              const mirrorPath = 'publish-reports/' + m[1] + '.json';
+              if (!names.includes(mirrorPath)) { await deny(pr, 'report mirror ' + mirrorPath + ' not in PR (unlinked report).'); continue; }
+              core.info('PR #' + pr.number + ' passes watchdog basics');
+            }
+            // Direct-push audit: flag main commits without report linkage.
+            const commits = await github.rest.repos.listCommits({owner, repo, sha: 'main', per_page: 15});
+            for (const c of commits.data) {
+              const msg = c.commit.message || '';
+              const isMerge = (c.parents || []).length > 1;
+              if (isMerge || msg.includes('zolai-report:')) continue;
+              const title = '⛔ Unreported main commit ' + c.sha.slice(0, 12);
+              const found = await github.rest.search.issuesAndPullRequests({q: 'repo:' + owner + '/' + repo + ' in:title "' + title + '"'});
+              if (found.data.total_count > 0) continue;
+              await github.rest.issues.create({owner, repo, title, body: 'Watchdog detected a main commit with no zolai-report linkage and no publish-PR merge: `' + c.sha + '` at ' + c.commit.committer.date + '.\n\nMessage: ' + msg.split('\n')[0] + '\n\nThis is recorded as a publish-gate violation (detection, not prevention — server-side prevention requires branch protection, blocked on PAT Administration).'});
+              core.info('flagged unreported main commit ' + c.sha);
+            }
