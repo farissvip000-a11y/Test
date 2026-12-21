@@ -1,0 +1,31 @@
+name: pr-report-policy
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+permissions:
+  pull-requests: write
+  issues: write
+jobs:
+  report-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const body = pr.body || '';
+            const hasTrailer = /zolai-report:\s*[0-9a-f]{40}/.test(body);
+            if (!hasTrailer) {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner, repo: context.repo.repo,
+                issue_number: pr.number,
+                body: '⛔ Publish policy: this PR lacks a `zolai-report: <sha>` trailer (pre-publish zolai report). Closed by server policy pr-report-policy. Use the gated publish path.'
+              });
+              await github.rest.pulls.update({
+                owner: context.repo.owner, repo: context.repo.repo,
+                pull_number: pr.number, state: 'closed'
+              });
+              core.setFailed('Missing zolai-report trailer');
+            } else {
+              core.info('zolai-report trailer present');
+            }
