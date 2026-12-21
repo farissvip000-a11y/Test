@@ -6,7 +6,7 @@
 <title>APEX — المجسم الحي (تجريبي)</title>
 <style>
   :root{--bg:#0b1220;--panel:#121c2e;--ink:#eaf2ff;--mut:#9db4d4;--acc:#ff5d6c;--acc2:#57c8ff;--ok:#57e6a9}
-  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
+  *{box-sizing:border-box} body{margin:0;background:radial-gradient(120% 90% at 50% 30%,#16263f 0%,#0b1220 55%,#060b16 100%);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
   #app{position:fixed;inset:0} canvas.webgl{display:block}
   .hud{position:absolute;inset-inline-start:10px;top:10px;background:rgba(18,28,46,.88);border:1px solid #22385c;border-radius:14px;padding:10px 12px;max-width:min(92vw,340px);backdrop-filter:blur(4px)}
   .hud h1{font-size:16px;margin:0 0 2px} .hud p{margin:2px 0;font-size:12px;color:var(--mut)}
@@ -26,6 +26,11 @@
   #hint{position:absolute;bottom:12px;inset-inline-start:10px;font-size:12px;color:var(--mut);background:rgba(18,28,46,.7);padding:6px 10px;border-radius:10px}
   #fps{color:var(--ok)}
   .trial{color:#ffd166;font-weight:700}
+  #narrate{position:absolute;bottom:12px;inset-inline-end:10px;background:rgba(18,28,46,.9);border:1px solid #2c4a7d;border-radius:12px;padding:8px 12px;font-size:13px;max-width:min(60vw,320px)}
+  #narrate b{color:var(--acc2)}
+  #breathBarWrap{height:8px;background:#0e1830;border:1px solid #27406b;border-radius:99px;overflow:hidden;margin-top:4px}
+  #breathBar{height:100%;width:0%;background:linear-gradient(90deg,#57c8ff,#57e6a9);transition:width .12s linear}
+  .preset.on{background:var(--acc2);border-color:var(--acc2);color:#06202f}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
@@ -33,7 +38,7 @@
 <div id="app"></div>
 <div class="hud">
   <h1>🫀 المجسم الحي — طبقة الحياة <span class="trial">(تجريبي)</span></h1>
-  <p>المرحلة 1: ساعة فسيولوجيا واحدة — قلب ينبض ويلتوي، موجة نبض تسري في الأوعية، رئتين تتنفس بوقفة طبيعية، دم يتدفق. الهندسة BodyParts3D كما هي، الحركة فوقها ومضخّمة بصريًا للتوضيح (الأرقام فسيولوجية). أسطح الرئتين مشتقة من هندسة المصدر لأن المصدر بلا أسطح رئتين، والشقوق بين الفصوص تقريبية.</p>
+  <p>المرحلة 1 — جولة 5: نبض بتقلّب طبيعي (ما مترونوم)، توهّج قلب وومضات صمامات مع صوتي القلب، تمايل وقفي خفيف، رئة يمنى أكبر قليلًا، أوضاع راحة/تمرين/نوم، وشرح حي للي بيحصل الآن. الهندسة BodyParts3D كما هي، الحركة فوقها ومضخّمة بصريًا للتوضيح (الأرقام فسيولوجية). أسطح الرئتين مشتقة من هندسة المصدر لأن المصدر بلا أسطح رئتين، والشقوق بين الفصوص تقريبية.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> النبض <b id="hrVal">72</b>/د</span>
     <span class="chip">التنفس <b id="rrVal">14</b>/د</span>
@@ -50,6 +55,12 @@
     <button id="soundBtn">🔇 صوت النبض</button>
   </div>
   <div class="row">
+    <button data-preset="rest" class="preset on">🧘 راحة</button>
+    <button data-preset="exercise" class="preset">🏃 تمرين</button>
+    <button data-preset="sleep" class="preset">😴 نوم</button>
+  </div>
+  <div class="row"><label>حجم النفس</label><div id="breathBarWrap" style="flex:1"><div id="breathBar"></div></div></div>
+  <div class="row">
     <button data-sys="heart" class="sys on">القلب</button>
     <button data-sys="vessels" class="sys on">الأوعية</button>
     <button data-sys="resp" class="sys on">التنفس</button>
@@ -61,6 +72,7 @@
 <div id="ecgWrap"><div class="t"><span>ECG متزامن مع النبض</span><span id="phase">—</span></div><canvas id="ecg" width="560" height="128"></canvas></div>
 <div id="nameCard"><div class="ar"></div><div class="en"></div></div>
 <div id="hint">اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه</div>
+<div id="narrate"><b>الآن:</b> <span id="narrateTxt">—</span></div>
 
 <script type="module">
 import * as THREE from 'three';
@@ -83,13 +95,15 @@ function bump(p, a, peak, b){
   return (1 - Math.cos(Math.PI * s)) / 2;
 }
 const Physio = {
-  hr: 72, hrTarget: 72, hrEff: 72, rr: 14, rrTarget: 14,
+  hr: 72, hrTarget: 72, hrEff: 72, hrv: 0, rr: 14, rrTarget: 14,
   depth: 1.0, motion: 1.25, speed: 1,
   cp: 0.55, bp: 0.85, t: 0, frozen: null,
   advance(dt){
     if (this.frozen) return;
     const bv = this.breathValue();
-    this.hrEff = this.hr + 3 * (2 * bv - 1); // RSA: ±3/د مع النفس
+    // تقلّب طبيعي (HRV): انحراف بطيء غير منتظم عشان النبض ما يبقى مترونوم
+    this.hrv = 1.6 * Math.sin(this.t * 0.23) + 1.1 * Math.sin(this.t * 0.071 + 1.7) + 0.6 * Math.sin(this.t * 0.53 + 0.4);
+    this.hrEff = this.hr + 3 * (2 * bv - 1) + this.hrv; // RSA + HRV
     this.cp = (this.cp + dt * this.speed * this.hrEff / 60) % 1;
     this.bp = (this.bp + dt * this.speed * this.rr / 60) % 1;
     this.t += dt * this.speed;
@@ -142,7 +156,8 @@ const Physio = {
 
 /* ---------- المشهد ---------- */
 const app = document.getElementById('app');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 let pixelRatio = Math.min(devicePixelRatio, 2);
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(innerWidth, innerHeight);
@@ -154,9 +169,18 @@ const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.01, 5
 camera.position.set(0.36, 1.40, 0.68);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 1.25, 0); controls.enableDamping = true; controls.minDistance = 0.15; controls.maxDistance = 2.5;
-scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a2438, 1.1));
-const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(1.5, 2.5, 2); scene.add(key);
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a2438, 0.85));
+const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(1.5, 2.5, 2); scene.add(key);
 const rim = new THREE.DirectionalLight(0x88bbff, 0.7); rim.position.set(-2, 1.5, -2); scene.add(rim);
+const body = new THREE.Group(); scene.add(body);
+const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLight);
+{ // ظل تلامس ناعم تحت المجسم (عمق بصري)
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d'); const gr = g.createRadialGradient(64,64,4,64,64,64);
+  gr.addColorStop(0,'rgba(0,0,0,0.55)'); gr.addColorStop(1,'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0,0,128,128);
+  const sh = new THREE.Mesh(new THREE.PlaneGeometry(0.85,0.85), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false }));
+  sh.rotation.x = -Math.PI/2; sh.position.set(0, 0.92, 0); scene.add(sh);
+}
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived' };
@@ -184,7 +208,7 @@ async function loadPack(keyName){
   const buf = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   const gltf = await loader.parseAsync(buf.buffer, '');
-  const root = gltf.scene; root.name = pack; scene.add(root); groups[keyName] = root;
+  const root = gltf.scene; root.name = pack; body.add(root); groups[keyName] = root;
   const meshes = [];
   root.traverse(o => { if (o.isMesh) meshes.push(o); });
   meshes.forEach((m, i) => { m.userData.pack = pack; m.userData.idx = i; raycastTargets.push(m); });
@@ -236,6 +260,17 @@ async function init(){
     else if (SL.includes(i)) pivots.sl.push(makePivot(m));
   });
   heartPivot = makePivot(groups.heart);
+  heartLight.position.copy(heartCenter);
+  const heartGlowMats = [], avFlashMats = [], slFlashMats = [];
+  heartMeshes.forEach((m, i) => {
+    m.material = m.material.clone();
+    m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0;
+    if (VENT.includes(i)) heartGlowMats.push({ mat: m.material, gain: 0.30 });
+    else if (ATR.includes(i)) heartGlowMats.push({ mat: m.material, gain: 0.14, atrial: true });
+    else if (AV.includes(i)) avFlashMats.push(m.material);
+    else if (SL.includes(i)) slFlashMats.push(m.material);
+  });
+  window.__heartGlowMats = heartGlowMats; window.__avFlashMats = avFlashMats; window.__slFlashMats = slFlashMats;
 
   // الأوعية: محور لكل عنصر + تأخير موجة حسب البعد عن القلب + خامات نطاقات للمعة النبض
   const matCache = new Map();
@@ -331,7 +366,7 @@ function thump(freq, gain, dur){
 
 /* ---------- الحلقة ---------- */
 const clock = new THREE.Clock();
-let fpsAcc = 0, fpsN = 0, fpsShown = 0, prevCp = 0, beatFlash = 0, adaptAcc = 0;
+let fpsAcc = 0, fpsN = 0, fpsShown = 0, prevCp = 0, beatFlash = 0, adaptAcc = 0, s1Flash = 0, s2Flash = 0, lastNarrate = '';
 function crossed(prev, now, mark){ return prev < mark && now >= mark || (now < prev && (mark > prev || mark <= now)); }
 function animate(){
   requestAnimationFrame(animate);
@@ -344,11 +379,11 @@ function animate(){
   const atr = Physio.atrium(cp), av = Physio.avOpen(cp), sl = Physio.slOpen(cp);
 
   if (!Physio.frozen) {
-    if (crossed(prevCp, cp, 0.16)) { beatFlash = 1; if (soundOn) thump(85, 0.5, 0.14); }
-    if (crossed(prevCp, cp, 0.52)) { if (soundOn) thump(110, 0.3, 0.09); }
+    if (crossed(prevCp, cp, 0.16)) { beatFlash = 1; s1Flash = 1; if (soundOn) thump(85, 0.5, 0.14); }
+    if (crossed(prevCp, cp, 0.52)) { s2Flash = 1; if (soundOn) thump(110, 0.3, 0.09); }
   }
   prevCp = cp;
-  beatFlash = Math.max(0, beatFlash - dt * 3.5);
+  beatFlash = Math.max(0, beatFlash - dt * 3.5); s1Flash = Math.max(0, s1Flash - dt * 6); s2Flash = Math.max(0, s2Flash - dt * 6);
 
   pivots.ventricle.forEach(p => {
     const s = 1 - 0.15 * M * vent;
@@ -364,11 +399,19 @@ function animate(){
   pivots.sl.forEach(p => { p.rotation.x = -0.75 * sl; const s = 1 - 0.12 * (1 - sl); p.scale.set(s, s, s); });
   if (heartPivot) {
     const c0 = heartPivot.userData.center;
-    heartPivot.position.y = c0.y - 0.005 * M * ventPos - 0.006 * bv;
-    heartPivot.position.z = c0.z + 0.003 * M * ventPos;
-    heartPivot.rotation.z = 0.035 * M * ventPos;
+    heartPivot.position.y = c0.y - 0.006 * M * ventPos - 0.006 * bv;
+    heartPivot.position.z = c0.z + 0.006 * M * ventPos; // دفعة القمة للأمام (نبضة القمة)
+    heartPivot.rotation.z = 0.04 * M * ventPos;
     heartPivot.rotation.x = 0.02 * bv;
   }
+  for (const g of (window.__heartGlowMats || [])) g.mat.emissiveIntensity = g.gain * (g.atrial ? atr : ventPos);
+  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.55 * s1Flash;   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
+  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.55 * s2Flash;   // صوت القلب الثاني: إغلاق الهلالية
+  heartLight.intensity = 0.35 * ventPos + 0.08;
+  // تمايل وقفي خفيف + ارتفاع الصدر مع النفس: إحساس «جسم حي» لا نموذج جامد
+  body.rotation.z = 0.004 * Math.sin(Physio.t * 0.45) + 0.002 * Math.sin(Physio.t * 0.13);
+  body.position.y = 0.0022 * bv;
+  if (groups.thorax) groups.thorax.position.y = 0.004 * M * bv;
   pulseMax = 0; vesselScaleMax = 1;
   for (const v of pivots.vessels) {
     const pv = Physio.pulse(cp, v.delay);
@@ -380,7 +423,8 @@ function animate(){
   for (const b of bandMats) b.mat.emissiveIntensity = b.gain * Physio.pulse(cp, b.delay);
   if (respPivot) respPivot.scale.set(1 + 0.07 * M * bv, 1 + 0.04 * M * bv, 1 + 0.08 * M * bv);
   lungPivots.forEach(p => {
-    p.scale.set(1 + 0.085 * M * bv, 1 + 0.05 * M * bv, 1 + 0.095 * M * bv);
+    const asym = p.userData.side > 0 ? 1.06 : 0.95; // الرئة اليمنى أكبر قليلًا
+    p.scale.set(1 + 0.085 * M * bv * asym, 1 + 0.05 * M * bv, 1 + 0.095 * M * bv * asym);
     p.position.y = p.userData.center.y - 0.010 * M * bv;
     p.position.x = p.userData.center.x + p.userData.side * 0.005 * M * bv;
   });
@@ -400,6 +444,11 @@ function animate(){
     flow.points.geometry.attributes.position.needsUpdate = true;
   }
   drawECG(cp);
+  document.getElementById('breathBar').style.width = Math.round(Math.min(1, bv) * 100) + '%';
+  const narr = cp < 0.14 ? 'الأذينان ينقبضان — دفعة أخيرة لملء البطينين'
+    : cp < 0.52 ? 'البطينان ينقبضان ويلتويان — الدم يُقذف في الأورطا والشريان الرئوي'
+    : (bp < 0.4 ? 'القلب يرتخي ويمتلئ… والحجاب ينزل: شهيق' : bp < 0.85 ? 'القلب يمتلئ… والحجاب يرتفع: زفير' : 'وقفة نهاية الزفير — الجسم يستعد للنفس التالي');
+  if (narr !== lastNarrate) { lastNarrate = narr; document.getElementById('narrateTxt').textContent = narr; }
   document.getElementById('phase').textContent = Physio.phaseName(cp);
   document.getElementById('breathPhase').textContent = Physio.breathName(bp);
   document.getElementById('hrVal').textContent = Math.round(Physio.frozen ? Physio.hr : Physio.hrEff);
@@ -455,6 +504,15 @@ $('soundBtn').onclick = () => {
   $('soundBtn').classList.toggle('on', soundOn);
 };
 document.querySelectorAll('.sys').forEach(b => b.onclick = () => { const g = groups[b.dataset.sys]; if (g){ g.visible = !g.visible; b.classList.toggle('on', g.visible); } });
+const PRESETS = { rest: { hr: 72, rr: 14, depth: 100 }, exercise: { hr: 132, rr: 26, depth: 135 }, sleep: { hr: 54, rr: 11, depth: 85 } };
+let currentPreset = 'rest';
+document.querySelectorAll('.preset').forEach(b => b.onclick = () => {
+  const p = PRESETS[b.dataset.preset]; if (!p) return;
+  currentPreset = b.dataset.preset;
+  Physio.hrTarget = p.hr; Physio.rrTarget = p.rr; Physio.depth = p.depth / 100;
+  $('hr').value = p.hr; $('rr').value = p.rr; $('depth').value = p.depth; $('rrVal').textContent = p.rr;
+  document.querySelectorAll('.preset').forEach(x => x.classList.toggle('on', x === b));
+});
 
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = 0;
 renderer.domElement.addEventListener('pointerdown', () => downAt = Date.now());
@@ -493,7 +551,9 @@ window.__living = {
       lungScaleX: lungPivots[0] ? lungPivots[0].scale.x : null,
       lungVisible: groups.lungs ? groups.lungs.visible : null,
       lungNames: (names['lungs-derived'] || []).map(e => e.ar),
-      flowCount: flow ? flow.N : 0,
+      flowCount: flow ? flow.N : 0, hrv: Physio.hrv, preset: currentPreset,
+      heartGlow: (window.__heartGlowMats && window.__heartGlowMats[0]) ? window.__heartGlowMats[0].mat.emissiveIntensity : null,
+      s1Flash, s2Flash, sway: body.rotation.z, narrate: lastNarrate,
       counts: { ventricle: pivots.ventricle.length, atrium: pivots.atrium.length, av: pivots.av.length, sl: pivots.sl.length, ribs: pivots.ribs.length, lungs: lungPivots.length, lungMeshes: (names['lungs-derived'] || []).length, vessels: pivots.vessels.length }
     };
   }
