@@ -119,7 +119,7 @@
 <div class="row"><button id="liverSegBtn" aria-pressed="false" data-i18n="liverSeg">قطاعات الكبد</button><button id="peritBtn" aria-pressed="false" data-i18n="perit">الصفاق</button></div>
 <p class="small" id="digestNote"></p>
 
-<div class="row"><span class="chip" id="svChip">SV 70 mL</span><span class="chip" id="coChip">CO 5.0 L/min</span><span class="chip" id="efChip">EF 58%</span></div>
+<div class="row"><span class="chip" id="svChip">SV 70 mL</span><span class="chip" id="coChip">CO 5.0 L/min</span><span class="chip" id="efChip">EF 58%</span><span class="chip" id="bpChip">BP 120/80</span></div>
 <div class="sliderGrid">
 <label><span>EDV <b id="edvVal">120</b> mL</span><input id="edv" type="range" min="80" max="160" value="120"></label>
 <label><span>ESV <b id="esvVal">50</b> mL</span><input id="esv" type="range" min="25" max="110" value="50"></label>
@@ -184,486 +184,813 @@ function bump(p, a, peak, b){
   const s = p < peak ? (p - a) / (peak - a) : 1 - (p - peak) / (b - peak);
   return (1 - Math.cos(Math.PI * s)) / 2;
 }
+/* ===== نواة الفسيولوجيا الموحدة v6 (ساعة واحدة، خطوة ثابتة 2ms، deterministic) ===== */
+// params-registry.js — سجل معاملات نواة الفسيولوجيا v6 (APEX 27 Living Body)
+// كل معامل: id, nameAr, nameEn, unit, range (مجال طبيعي/مرجعي), equation, source, testId, value
+// النواة تستورد القيم الافتراضية من هذا السجل — السجل هو مصدر الحقيقة الوحيد.
+// المصادر صياغات عامة موثقة لمراجع فسيولوجية معروفة؛ القيم الوسطية موسومة "educational approx"
+// والأشكال/الأمبليتودات العرضية موسومة "schematic" — لا أرقام مخترعة بلا وسم.
+
+const PARAM_REGISTRY = [
+  // ===== النواة الزمنية =====
+  { id:'kernelDtS', nameAr:'خطوة التكامل الثابتة', nameEn:'Fixed integration timestep', unit:'s', range:'0.001–0.005 (اختيار عددي)', equation:'t += dt كل خطوة؛ تراكم delta-time من العارض', source:'اختيار عددي موثق: dt=2ms يعطي دقة توقيت <1.3% على فترة PR=160ms', testId:'T-K01', value:0.002 },
+  { id:'slowTimeScale', nameAr:'ضغط زمن الأنظمة البطيئة (عرض فقط)', nameEn:'Slow-system display time compression', unit:'×', range:'1 (حقيقي) – 240 (عرض)', equation:'t_slow += dt × slowTimeScale للهضم/البول فقط', source:'خيار عرض تعليمي موسوم؛ القيم الفسيولوجية نفسها لا تتغير', testId:'T-K02', value:1 },
+
+  // ===== كهرباء القلب =====
+  { id:'saToAtrialS', nameAr:'زمن انتشار الإشارة من SA عبر الأذينين', nameEn:'SA-to-atrial spread time', unit:'s', range:'0.02–0.04', equation:'t_atrialActivation = t_SA + saToAtrialS', source:'Guyton & Hall: انتشار الإشارة عبر الأذينين خلال ~0.03s قبل تأخير AV', testId:'T-C01', value:0.02 },
+  { id:'avNodalDelayS', nameAr:'تأخير العقدة الأذينية البطينية', nameEn:'AV nodal delay', unit:'s', range:'0.09–0.13', equation:'t_AVexit = t_atrialActivation + avNodalDelayS', source:'Guyton & Hall: تأخير AV node ~0.09s + تأخير العقدة البطينية ~0.04s (إجمالي ~0.13s)', testId:'T-C02', value:0.11 },
+  { id:'hisPurkinjeS', nameAr:'زمن التوصيل His–Purkinje', nameEn:'His-Purkinje conduction time', unit:'s', range:'0.02–0.04', equation:'t_ventActivation = t_AVexit + hisPurkinjeS', source:'Guyton & Hall: انتشار Purkinje السريع ~0.03s لتفعيل البطينين شبه المتزامن', testId:'T-C03', value:0.03 },
+  { id:'prIntervalS', nameAr:'فترة PR (مشتقة)', nameEn:'PR interval (derived)', unit:'s', range:'0.12–0.20 (طبيعي)', equation:'PR = saToAtrialS + avNodalDelayS + hisPurkinjeS', source:'Ganong / Guyton: فترة PR الطبيعية 0.12–0.20s؛ الهدف 0.16s', testId:'T-C04', value:0.16, derived:true },
+  { id:'atrialEmdS', nameAr:'التأخير الكهروميكانيكي الأذيني', nameEn:'Atrial electromechanical delay', unit:'s', range:'0.01–0.03 (schematic)', equation:'t_atrialContraction = t_atrialActivation + atrialEmdS', source:'schematic: تأخير قصير بين التفعيل الكهربائي وبدء الانقباض', testId:'T-C05', value:0.02 },
+  { id:'ventricularEmdS', nameAr:'التأخير الكهروميكانيكي البطيني', nameEn:'Ventricular electromechanical delay', unit:'s', range:'0.005–0.02 (schematic)', equation:'t_ventContraction = t_ventActivation + ventricularEmdS', source:'schematic: بدء ارتفاع الإلاستان البطيني بعد التفعيل مباشرة', testId:'T-C06', value:0.01 },
+  { id:'qrsDurationS', nameAr:'مدة QRS (مرجعية للعرض)', nameEn:'QRS duration (reference)', unit:'s', range:'<0.12 (طبيعي)', equation:'مدة تفعيل البطينين عبر Purkinje', source:'Guyton & Hall: QRS طبيعي <0.12s', testId:'T-C07', value:0.08 },
+  { id:'systoleDurationRefS', nameAr:'مدة الانقباض البطيني المرجعية عند HR72', nameEn:'Ventricular systole duration at HR 72', unit:'s', range:'0.33–0.40 (QS2)', equation:'Tsys(HR) = systoleDurationRefS × sqrt(72/HR)', source:'Guyton & Hall: الانقباض الميكانيكي (QS2) ~0.35s عند 72/د ويقصر مع ارتفاع HR؛ الصيغة educational approx', testId:'T-C08', value:0.46 },
+  { id:'ejectionTimeRefS', nameAr:'زمن القذف المرجعي LVET عند HR72', nameEn:'LV ejection time reference at HR 72', unit:'s', range:'0.26–0.31', equation:'LVET = t_aorticClose − t_aorticOpen (ناتج من فروق الضغط)', source:'Ganong: زمن قذف البطين الأيسر ~0.28s عند HR~72', testId:'T-C09', value:0.28 },
+
+  // ===== ميكانيكا القلب (إلاستان متغير زمنيًا) =====
+  { id:'emaxLV', nameAr:'أقصى إلاستان بطين أيسر', nameEn:'LV max elastance', unit:'mmHg/mL', range:'1.5–3.0', equation:'P_LV = E_LV(t) × (V_LV − V0_LV)', source:'Guyton & Hall / نموذج الإلاستان المتغيرة (Suga): Emax LV ~2 mmHg/mL', testId:'T-C10', value:2.7, activityValues:{rest:2.7, exercise:3.9, sleep:2.5, recovery:3.1} },
+  { id:'eminLV', nameAr:'أدنى إلاستان بطين أيسر (انبساطي)', nameEn:'LV min elastance', unit:'mmHg/mL', range:'0.05–0.10', equation:'P_LV,diastolic = eminLV × (V_LV − V0_LV)', source:'نموذج الإلاستان: Emin يعطي LVEDP ~8–12 mmHg عند EDV~120mL', testId:'T-C11', value:0.075 },
+  { id:'v0LV', nameAr:'حجم تقاطع الضغط صفر للبطين الأيسر', nameEn:'LV zero-pressure volume', unit:'mL', range:'0–15', equation:'P = E × (V − v0LV)', source:'نموذج الإلاستان المتغيرة: V0 صغير موجب', testId:'T-C12', value:8 },
+  { id:'emaxRV', nameAr:'أقصى إلاستان بطين أيمن', nameEn:'RV max elastance', unit:'mmHg/mL', range:'0.5–1.0', equation:'P_RV = E_RV(t) × (V_RV − V0_RV)', source:'نموذج الإلاستان: ضغوط يمنى ~25/5 mmHg', testId:'T-C13', value:0.75, activityValues:{rest:0.75, exercise:1.15, sleep:0.7, recovery:0.9} },
+  { id:'eminRV', nameAr:'أدنى إلاستان بطين أيمن', nameEn:'RV min elastance', unit:'mmHg/mL', range:'0.03–0.07', equation:'P_RV,diastolic = eminRV × (V_RV − V0_RV)', source:'نموذج الإلاستان: RVEDP ~5 mmHg', testId:'T-C14', value:0.05 },
+  { id:'v0RV', nameAr:'حجم تقاطع الضغط صفر للبطين الأيمن', nameEn:'RV zero-pressure volume', unit:'mL', range:'0–15', equation:'P = E × (V − v0RV)', source:'نموذج الإلاستان المتغيرة', testId:'T-C15', value:8 },
+  { id:'emaxLA', nameAr:'أقصى إلاستان أذين أيسر', nameEn:'LA max elastance', unit:'mmHg/mL', range:'0.2–0.5', equation:'P_LA = E_LA(t) × (V_LA − V0_LA)', source:'نموذج الإلاستان: موجة a الأذينية ~10 mmHg', testId:'T-C16', value:0.24 },
+  { id:'eminLA', nameAr:'أدنى إلاستان أذين أيسر', nameEn:'LA min elastance', unit:'mmHg/mL', range:'0.10–0.20', equation:'P_LA,passive = eminLA × (V_LA − V0_LA)', source:'نموذج الإلاستان: موجة v أذينية ~12–15 mmHg تدفع الامتلاء السريع؛ متوسط LA ~8–10', testId:'T-C17', value:0.16 },
+  { id:'v0LA', nameAr:'حجم تقاطع الضغط صفر للأذين الأيسر', nameEn:'LA zero-pressure volume', unit:'mL', range:'0–10', equation:'P = E × (V − v0LA)', source:'نموذج الإلاستان المتغيرة', testId:'T-C18', value:5 },
+  { id:'emaxRA', nameAr:'أقصى إلاستان أذين أيمن', nameEn:'RA max elastance', unit:'mmHg/mL', range:'0.15–0.4', equation:'P_RA = E_RA(t) × (V_RA − V0_RA)', source:'نموذج الإلاستان: متوسط ضغط RA ~3–5 mmHg', testId:'T-C19', value:0.25 },
+  { id:'eminRA', nameAr:'أدنى إلاستان أذين أيمن', nameEn:'RA min elastance', unit:'mmHg/mL', range:'0.04–0.10', equation:'P_RA,passive = eminRA × (V_RA − V0_RA)', source:'نموذج الإلاستان المتغيرة', testId:'T-C20', value:0.06 },
+  { id:'v0RA', nameAr:'حجم تقاطع الضغط صفر للأذين الأيمن', nameEn:'RA zero-pressure volume', unit:'mL', range:'0–10', equation:'P = E × (V − v0RA)', source:'نموذج الإلاستان المتغيرة', testId:'T-C21', value:5 },
+  { id:'atrialKickFrac', nameAr:'مساهمة الانقباض الأذيني في الامتلاء', nameEn:'Atrial kick fraction of filling', unit:'—', range:'0.15–0.30', equation:'V_kick / SV (ناتجة من النموذج، تُقاس)', source:'Guyton & Hall: الانقباض الأذيني يضيف ~20% من امتلاء البطين', testId:'T-C22', value:0.20, derived:true },
+
+  // ===== الصمامات (تفتح بفرق الضغط) =====
+  { id:'rMitral', nameAr:'مقاومة الصمام التاجي', nameEn:'Mitral valve resistance', unit:'mmHg·s/mL', range:'0.005–0.02 (schematic عددي)', equation:'Q_mitral = max(0, P_LA−P_LV)/rMitral', source:'schematic عددي: صمام مثالي أحادي الاتجاه؛ الفتح/الإغلاق بفرق الضغط حصرًا', testId:'T-C23', value:0.010 },
+  { id:'rAortic', nameAr:'مقاومة الصمام الأورطي', nameEn:'Aortic valve resistance', unit:'mmHg·s/mL', range:'0.003–0.015 (schematic عددي)', equation:'Q_aortic = max(0, P_LV−P_aorta)/rAortic', source:'schematic عددي: تدرج قذف صغير طبيعي', testId:'T-C24', value:0.012 },
+  { id:'rTricuspid', nameAr:'مقاومة الصمام ثلاثي الشرفات', nameEn:'Tricuspid valve resistance', unit:'mmHg·s/mL', range:'0.005–0.02 (schematic عددي)', equation:'Q_tricuspid = max(0, P_RA−P_RV)/rTricuspid', source:'schematic عددي: صمام مثالي أحادي الاتجاه', testId:'T-C25', value:0.010 },
+  { id:'rPulmonic', nameAr:'مقاومة الصمام الرئوي', nameEn:'Pulmonic valve resistance', unit:'mmHg·s/mL', range:'0.003–0.015 (schematic عددي)', equation:'Q_pulmonic = max(0, P_RV−P_PA)/rPulmonic', source:'schematic عددي: صمام مثالي أحادي الاتجاه', testId:'T-C26', value:0.012 },
+  { id:'valveSmoothS', nameAr:'زمن تنعيم فتح الصمام للعرض', nameEn:'Valve open-fraction smoothing time', unit:'s', range:'0.01–0.03 (schematic)', equation:'open01 يقترب من حالة فرق الضغط بثابت زمني valveSmoothS', source:'schematic: انتقال بصري ناعم؛ التدفق نفسه يتبع فرق الضغط فورًا', testId:'T-C27', value:0.015 },
+
+  // ===== الدورة الجهازية =====
+  { id:'caSystemic', nameAr:'المطاوعة الشريانية الجهازية', nameEn:'Systemic arterial compliance', unit:'mL/mmHg', range:'1.0–2.0', equation:'dP_a/dt = (Q_aortic − Q_sys)/caSystemic', source:'Guyton & Hall: مطاوعة شريانية كلية ~1.5 mL/mmHg؛ ضغط النبض ≈ SV/Ca', testId:'T-C28', value:1.35 },
+  { id:'rpSystemic', nameAr:'المقاومة الطرفية الجهازية', nameEn:'Systemic peripheral resistance', unit:'mmHg·s/mL', range:'0.8–1.3 راحة', equation:'Q_sys = (P_a − P_v)/rpSystemic؛ MAP ≈ CO × Rp + P_v', source:'Guyton & Hall: TPR ~18 mmHg·min/L عند راحة (MAP~93, CO~5)', testId:'T-C29', value:1.0, activityValues:{rest:1.0, exercise:0.45, sleep:1.1, recovery:0.68} },
+  { id:'cvSystemic', nameAr:'المطاوعة الوريدية الجهازية', nameEn:'Systemic venous compliance', unit:'mL/mmHg', range:'50–100', equation:'P_v = (V_v − V_v,unstressed)/cvSystemic', source:'Guyton & Hall: الأوردة خزان عالي المطاوعة (~70 mL/mmHg)', testId:'T-C30', value:70 },
+  { id:'rVenousReturn', nameAr:'مقاومة العود الوريدي', nameEn:'Venous return resistance', unit:'mmHg·s/mL', range:'0.03–0.08 (schematic عددي)', equation:'Q_vr = (P_v − P_RA,eff)/rVenousReturn', source:'Guyton & Hall: العود الوريدي = (P_msf − P_RA)/R_vr', testId:'T-C31', value:0.060, activityValues:{rest:0.060, exercise:0.032, sleep:0.065, recovery:0.045} },
+  { id:'meanSystemicFillingP', nameAr:'ضغط الامتلاء الجهازي المتوسط', nameEn:'Mean systemic filling pressure', unit:'mmHg', range:'6–8', equation:'P_v عند Q=0 (ناتج من الحجم غير المشدود)', source:'Guyton & Hall: P_msf ~7 mmHg', testId:'T-C32', value:7, derived:true },
+  { id:'venousToneShiftMl', nameAr:'انزياح الحجم الوريدي غير المشدود (انقباض وريدي)', nameEn:'Venous tone unstressed-volume shift', unit:'mL', range:'0 راحة؛ 300–600 تمرين (schematic)', equation:'P_v = (V_v − V_v,unstressed + venousToneShiftMl)/cvSystemic', source:'Guyton & Hall: الانقباض الوريدي ومضخة العضلات يرفعان العود الوريدي في التمرين؛ الحجم schematic', testId:'T-C53', value:0, activityValues:{rest:0, exercise:450, sleep:-50, recovery:200} },
+  { id:'pwvMS', nameAr:'سرعة موجة النبض الأورطية', nameEn:'Aortic pulse wave velocity', unit:'m/s', range:'4–6 (شباب أصحاء)', equation:'t_arrival(site) = distance(site)/pwvMS', source:'Guyton & Hall: PWV أورطية ~4–6 m/s عند الشباب', testId:'T-C33', value:5, activityValues:{rest:5, exercise:6, sleep:4.8, recovery:5.4} },
+  { id:'distCarotidM', nameAr:'مسافة موضع السباتي من الأورطي', nameEn:'Carotid site distance', unit:'m', range:'0.2–0.3 (schematic تشريحي)', equation:'t_carotid = distCarotidM/pwvMS', source:'schematic تشريحي: مسافة تقريبية للعرض التعليمي', testId:'T-C34', value:0.25 },
+  { id:'distBrachialM', nameAr:'مسافة موضع العضدي', nameEn:'Brachial site distance', unit:'m', range:'0.5–0.7 (schematic)', equation:'t_brachial = distBrachialM/pwvMS', source:'schematic تشريحي تقريبي', testId:'T-C35', value:0.60 },
+  { id:'distRadialM', nameAr:'مسافة موضع الكعبري', nameEn:'Radial site distance', unit:'m', range:'0.7–0.9 (schematic)', equation:'t_radial = distRadialM/pwvMS', source:'schematic تشريحي تقريبي', testId:'T-C36', value:0.80 },
+  { id:'distFemoralM', nameAr:'مسافة موضع الفخذي', nameEn:'Femoral site distance', unit:'m', range:'0.8–1.0 (schematic)', equation:'t_femoral = distFemoralM/pwvMS', source:'schematic تشريحي تقريبي', testId:'T-C37', value:0.90 },
+  { id:'distPedalM', nameAr:'مسافة موضع ظهر القدم', nameEn:'Dorsalis pedis site distance', unit:'m', range:'1.3–1.5 (schematic)', equation:'t_pedal = distPedalM/pwvMS', source:'schematic تشريحي تقريبي', testId:'T-C38', value:1.40 },
+  { id:'notchAmpMmHg', nameAr:'سعة الثلمة الثنائية (انعكاس موجة)', nameEn:'Dicrotic notch amplitude (wave reflection)', unit:'mmHg', range:'1–4 (schematic)', equation:'P_notch(t) = A·e^(−(t−t_close)/τ)·sin(2πf(t−t_close)) بعد إغلاق الصمام الأورطي', source:'schematic: الثلمة مرتبطة بإغلاق الصمام الأورطي وانعكاس الموجة (Guyton: dicrotic notch عند إغلاق الصمام)', testId:'T-C39', value:2.5 },
+  { id:'notchTauS', nameAr:'ثابت اضمحلال الثلمة', nameEn:'Dicrotic notch decay constant', unit:'s', range:'0.05–0.15 (schematic)', equation:'اضمحلال أسي بعد t_close', source:'schematic: شكل موجة انعكاس تعليمي', testId:'T-C40', value:0.09 },
+
+  // ===== الدورة الرئوية =====
+  { id:'cpPulmonary', nameAr:'المطاوعة الشريانية الرئوية', nameEn:'Pulmonary arterial compliance', unit:'mL/mmHg', range:'3–5', equation:'dP_PA/dt = (Q_pulmonic − Q_pulm)/cpPulmonary', source:'Guyton & Hall: ضغط رئوي 25/10، مطاوعة أعلى نسبيًا من الجهازية', testId:'T-C41', value:4.0 },
+  { id:'rpPulmonary', nameAr:'المقاومة الوعائية الرئوية', nameEn:'Pulmonary vascular resistance', unit:'mmHg·s/mL', range:'0.06–0.12', equation:'Q_pulm = (P_PA − P_LA)/rpPulmonary', source:'Guyton & Hall: PVR منخفضة (~1–2 Wood units)', testId:'T-C42', value:0.085 },
+
+  // ===== مخرجات قلبية مشتقة =====
+  { id:'edvMl', nameAr:'الحجم نهاية الانبساط', nameEn:'End-diastolic volume', unit:'mL', range:'110–130 (راحة)', equation:'EDV = max(V_LV) في النبضة', source:'Guyton & Hall: EDV ~120 mL', testId:'T-C43', value:120, derived:true },
+  { id:'esvMl', nameAr:'الحجم نهاية الانقباض', nameEn:'End-systolic volume', unit:'mL', range:'40–60 (راحة)', equation:'ESV = min(V_LV) في النبضة', source:'Guyton & Hall: ESV ~50 mL', testId:'T-C44', value:50, derived:true },
+  { id:'svMl', nameAr:'حجم الضربة', nameEn:'Stroke volume', unit:'mL', range:'60–80 (راحة)', equation:'SV = EDV − ESV', source:'Guyton & Hall: SV ~70 mL', testId:'T-C45', value:70, derived:true },
+  { id:'efPct', nameAr:'الكسر القذفي', nameEn:'Ejection fraction', unit:'%', range:'55–70 (طبيعي)', equation:'EF = SV/EDV × 100', source:'Guyton & Hall / Ganong: EF طبيعي 55–70%', testId:'T-C46', value:58, derived:true },
+  { id:'coLMin', nameAr:'النتاج القلبي', nameEn:'Cardiac output', unit:'L/min', range:'4.5–5.5 (راحة)', equation:'CO = HR × SV / 1000', source:'Guyton & Hall: CO ~5 L/min راحة', testId:'T-C47', value:5.0, derived:true },
+  { id:'mapMmHg', nameAr:'الضغط الشرياني المتوسط', nameEn:'Mean arterial pressure', unit:'mmHg', range:'85–100 (راحة)', equation:'MAP ≈ DBP + (SBP−DBP)/3', source:'Guyton & Hall: MAP ~93 mmHg', testId:'T-C48', value:93, derived:true },
+  { id:'sbpMmHg', nameAr:'الضغط الانقباضي', nameEn:'Systolic pressure', unit:'mmHg', range:'110–130 (راحة)', equation:'SBP = max(P_a) في النبضة', source:'Guyton & Hall: ~120 mmHg', testId:'T-C49', value:120, derived:true },
+  { id:'dbpMmHg', nameAr:'الضغط الانبساطي', nameEn:'Diastolic pressure', unit:'mmHg', range:'70–85 (راحة)', equation:'DBP = min(P_a) في النبضة', source:'Guyton & Hall: ~80 mmHg', testId:'T-C50', value:80, derived:true },
+  { id:'bloodVolumeMl', nameAr:'حجم الدم الكلي', nameEn:'Total blood volume', unit:'mL', range:'4500–5500', equation:'مجموع حجوم الحجرات والأوعية (محفوظ في الحلقة المغلقة)', source:'Guyton & Hall: حجم الدم ~5 L', testId:'T-C51', value:5000 },
+
+  // ===== التنفس: ميكانيكا =====
+  { id:'respRatePerMin', nameAr:'معدل التنفس', nameEn:'Respiratory rate', unit:'/min', range:'12–20 (راحة)', equation:'T_tot = 60/respRatePerMin', source:'Guyton & Hall: 12–20/دقيقة راحة', testId:'T-R01', value:14, activityValues:{rest:14, exercise:30, sleep:12, recovery:20} },
+  { id:'tidalVolumeMl', nameAr:'الحجم المدّي', nameEn:'Tidal volume', unit:'mL', range:'400–600 (راحة)', equation:'VT = V_max − V_min في النفس (ناتج من الميكانيكا)', source:'Guyton & Hall: VT ~500 mL', testId:'T-R02', value:500, derived:true },
+  { id:'inspFraction', nameAr:'كسر زمن الشهيق من الدورة', nameEn:'Inspiratory time fraction', unit:'—', range:'0.30–0.40', equation:'T_i = inspFraction × T_tot (I:E ~1:2)', source:'Guyton & Hall: نسبة شهيق:زفير ~1:2 راحة', testId:'T-R03', value:0.33, activityValues:{rest:0.33, exercise:0.42, sleep:0.33, recovery:0.38} },
+  { id:'cLungMlCmH2O', nameAr:'مطاوعة الرئة', nameEn:'Lung compliance', unit:'mL/cmH2O', range:'150–250', equation:'P_tp = V/cLung + 5 (عند FRC)', source:'Guyton & Hall: مطاوعة رئة ~200 mL/cmH2O', testId:'T-R04', value:200 },
+  { id:'cChestWallMlCmH2O', nameAr:'مطاوعة جدار الصدر', nameEn:'Chest wall compliance', unit:'mL/cmH2O', range:'150–250', equation:'1/C_rs = 1/cLung + 1/cChestWall', source:'Guyton & Hall: مطاوعة صدر ~200 mL/cmH2O؛ الكلية ~100', testId:'T-R05', value:200 },
+  { id:'rAirwayCmH2OLs', nameAr:'مقاومة المجرى الهوائي', nameEn:'Airway resistance', unit:'cmH2O/(L/s)', range:'1–5', equation:'Flow = (P_atm − P_alv)/rAirway', source:'Guyton & Hall: مقاومة مجرى ~2 cmH2O/(L/s)؛ 3 educational approx مع مقاومة نسيج', testId:'T-R06', value:3 },
+  { id:'pMusMaxCmH2O', nameAr:'أقصى ضغط عضلات التنفس', nameEn:'Max respiratory muscle pressure', unit:'cmH2O', range:'4–8 راحة', equation:'P_mus(t) = pMusMax × shape(phase)؛ P_mus = V/C_rs + R·dV/dt', source:'معادلة حركة الجهاز التنفسي (Guyton): مضبوطة لتحقيق VT 400–600 راحة', testId:'T-R07', value:5.6, activityValues:{rest:5.6, exercise:19, sleep:5.2, recovery:9.5} },
+  { id:'frcMl', nameAr:'السعة الوظيفية المتبقية', nameEn:'Functional residual capacity', unit:'mL', range:'2200–2600', equation:'V_lung = frcMl + V_relative', source:'Guyton & Hall: FRC ~2300 mL', testId:'T-R08', value:2300 },
+  { id:'pleuralBaseCmH2O', nameAr:'الضغط الجنبي عند FRC', nameEn:'Pleural pressure at FRC', unit:'cmH2O', range:'−6…−4', equation:'P_pl = P_alv − (5 + V/cLung)', source:'Guyton & Hall: P_pl ~−5 cmH2O عند FRC، يصل ~−7.5 نهاية شهيق هادئ', testId:'T-R09', value:-5 },
+  { id:'diaphragmFraction', nameAr:'مساهمة الحجاب في الحجم المدّي', nameEn:'Diaphragm fraction of tidal volume', unit:'—', range:'0.6–0.8 (تنفس هادئ)', equation:'V_diaphragm = diaphragmFraction × V', source:'Guyton & Hall: الحجاب مسؤول عن ~70% من التنفس الهادئ', testId:'T-R10', value:0.70, activityValues:{rest:0.70, exercise:0.55, sleep:0.72, recovery:0.62} },
+  { id:'diaphragmAreaCm2', nameAr:'المساحة الفعالة للحجاب', nameEn:'Effective diaphragm area', unit:'cm²', range:'250–320 (schematic)', equation:'descent_mm = (diaphragmFraction × V_mL / diaphragmAreaCm2) × 10', source:'schematic: نزول حجاب ~1–2 cm في التنفس الهادئ (Guyton)', testId:'T-R11', value:280 },
+  { id:'ribExpansionFactor', nameAr:'عامل توسع القفص الصدري', nameEn:'Rib cage expansion factor', unit:'mm/mL (schematic)', equation:'ribMm = (1−diaphragmFraction) × V_mL × ribExpansionFactor', source:'schematic: توسع قفص مرئي متناسب مع حصة الأضلاع من VT', testId:'T-R12', value:0.02 },
+  { id:'deadSpaceMl', nameAr:'الحيز الميت التشريحي', nameEn:'Anatomic dead space', unit:'mL', range:'140–160', equation:'V_A = (VT − deadSpaceMl) × RR', source:'Guyton & Hall: حيز ميت ~150 mL', testId:'T-R13', value:150 },
+  { id:'minuteVentLMin', nameAr:'التهوية الدقيقة', nameEn:'Minute ventilation', unit:'L/min', range:'6–8 (راحة)', equation:'V_E = VT × RR / 1000', source:'Guyton & Hall: ~7 L/min راحة', testId:'T-R14', value:7.0, derived:true },
+
+  // ===== التنفس: تبادل غازي تعليمي + اقتران =====
+  { id:'piO2MmHg', nameAr:'ضغط الأكسجين المستنشق (نموذج تعليمي)', nameEn:'Inspired PO2 (educational model)', unit:'mmHg', range:'~149 عند سطح البحر', equation:'P_iO2 = 0.21 × (760 − 47)', source:'Guyton & Hall: معادلة الغاز السنخي؛ نموذج تعليمي لا قياس حقيقي', testId:'T-R15', value:149 },
+  { id:'respQuotient', nameAr:'الحاصل التنفسي (نموذج تعليمي)', nameEn:'Respiratory quotient (educational)', unit:'—', range:'0.75–0.85', equation:'P_AO2 = P_iO2 − P_aCO2/respQuotient', source:'Guyton & Hall: RQ ~0.8 لوجبة مختلطة', testId:'T-R16', value:0.8 },
+  { id:'vco2MlMin', nameAr:'إنتاج CO2 (نموذج تعليمي)', nameEn:'CO2 production (educational)', unit:'mL/min', range:'180–260 راحة', equation:'P_aCO2 = 0.863 × vco2MlMin / V_A(L/min)', source:'Guyton & Hall: معادلة التهوية السنخية؛ نموذج تعليمي', testId:'T-R17', value:230, activityValues:{rest:230, exercise:1600, sleep:190, recovery:620} },
+  { id:'vo2MlMin', nameAr:'استهلاك الأكسجين (نموذج تعليمي)', nameEn:'O2 consumption (educational)', unit:'mL/min', range:'220–300 راحة', equation:'C_aO2 − C_vO2 = vo2MlMin/CO (Fick)', source:'Guyton & Hall: VO2 راحة ~250 mL/min؛ نموذج تعليمي', testId:'T-R18', value:250, activityValues:{rest:250, exercise:1750, sleep:210, recovery:600} },
+  { id:'p50MmHg', nameAr:'P50 منحنى تفكك الأكسجين (تعليمي)', nameEn:'O2 dissociation P50 (educational)', unit:'mmHg', range:'26–28', equation:'S = P^n/(P^n + p50^n)', source:'Guyton & Hall: P50 ~26.6 mmHg', testId:'T-R19', value:26.6 },
+  { id:'hillN', nameAr:'معامل هيل (تعليمي)', nameEn:'Hill coefficient (educational)', unit:'—', range:'2.5–2.9', equation:'S = P^hillN/(P^hillN + P50^hillN)', source:'Guyton & Hall: منحنى سيني بمعامل ~2.7', testId:'T-R20', value:2.7 },
+  { id:'hbGDl', nameAr:'الهيموغلوبين (نموذج تعليمي)', nameEn:'Hemoglobin (educational)', unit:'g/dL', range:'13–16', equation:'C_O2 = 1.34 × hbGDl × S + 0.003 × P_O2', source:'Guyton & Hall: سعة حمل O2 = 1.34 mL/g Hb', testId:'T-R21', value:15 },
+  { id:'rsaAmpBpm', nameAr:'سعة عدم انتظام الجيب التنفسي', nameEn:'Respiratory sinus arrhythmia amplitude', unit:'bpm', range:'3–8 راحة (تعليمي)', equation:'HR_inst = HR_base + rsaAmpBpm × sin(2π·respPhase − rsaPhaseShift)', source:'Guyton & Hall: HR يرتفع مع الشهيق وينخفض مع الزفير (RSA)؛ سعة تعليمية', testId:'T-R22', value:5, activityValues:{rest:5, exercise:1.5, sleep:6, recovery:3} },
+  { id:'rsaPhaseShiftRad', nameAr:'إزاحة طور RSA', nameEn:'RSA phase shift', unit:'rad', range:'0–1 (schematic)', equation:'ذروة HR في أواخر الشهيق', source:'schematic: توقيت ذروة HR قرب نهاية الشهيق', testId:'T-R23', value:0.6 },
+
+  // ===== المضغ والبلع =====
+  { id:'chewFreqHz', nameAr:'تردد المضغ', nameEn:'Chewing frequency', unit:'Hz', range:'1–2', equation:'jawAngle = jawMax × (0.5−0.5cos(2π·chewFreqHz·t))', source:'OpenStax/Guyton: إيقاع مضغ ~1–2 Hz؛ 1.5 educational approx', testId:'T-D01', value:1.5 },
+  { id:'jawMaxAngleDeg', nameAr:'أقصى زاوية فتح الفك', nameEn:'Max jaw opening angle', unit:'°', range:'15–25 (schematic عرض)', equation:'jawAngleDeg = jawOpen01 × jawMaxAngleDeg', source:'schematic: أمبليتود عرض مرئية حول محور TMJ', testId:'T-D02', value:18 },
+  { id:'jawLateralMm', nameAr:'الحركة الجانبية للفك', nameEn:'Jaw lateral excursion', unit:'mm', range:'2–6 (schematic)', equation:'jawLateralMm(t) = jawLateralMm × sin(2π·chewPhase − π/2)', source:'schematic: حركة طحن جانبية', testId:'T-D03', value:4 },
+  { id:'chewBoutS', nameAr:'مدة نوبة المضغ قبل البلع', nameEn:'Chew bout before swallow', unit:'s', range:'15–30 (schematic تعليمي)', equation:'بلع كل chewBoutS أثناء الأكل', source:'schematic: حلقة أكل تعليمية', testId:'T-D04', value:20 },
+  { id:'bolusVolumeMl', nameAr:'حجم البلعة', nameEn:'Bolus volume', unit:'mL', range:'5–20', equation:'كل بلع ينقل bolusVolumeMl من الفم للمعدة عبر المريء', source:'Guyton & Hall: بلعة 5–20 mL؛ 12.5 educational approx', testId:'T-D05', value:12.5 },
+  { id:'oralPhaseS', nameAr:'الطور الفموي للبلع', nameEn:'Oral swallow phase duration', unit:'s', range:'0.3–0.7 (schematic)', equation:'تحضير ودفع البلعة باللسان', source:'schematic ضمن مراحل البلع الموثقة (فموي/بلعومي/مريئي — Guyton)', testId:'T-D06', value:0.5 },
+  { id:'pharyngealS', nameAr:'الطور البلعومي للبلع', nameEn:'Pharyngeal swallow phase', unit:'s', range:'0.8–1.2', equation:'موجة بلعومية ~1s مع إغلاق مجرى الهواء', source:'Guyton & Hall / OpenStax: الطور البلعومي ~1s', testId:'T-D07', value:1.0 },
+  { id:'esophagusLengthCm', nameAr:'طول المريء', nameEn:'Esophagus length', unit:'cm', range:'23–27', equation:'t_esoph = esophagusLengthCm/esophagealSpeedCmS', source:'OpenStax: المريء ~25 cm', testId:'T-D08', value:25 },
+  { id:'esophagealSpeedCmS', nameAr:'سرعة التمعج المريئي', nameEn:'Esophageal peristalsis speed', unit:'cm/s', range:'3–4', equation:'bolusCm(t) = esophagealSpeedCmS × t_esoph', source:'Guyton & Hall: موجة تمعج أولية 3–4 cm/s', testId:'T-D09', value:3.5 },
+
+  // ===== الهضم =====
+  { id:'mealVolumeMl', nameAr:'حجم الوجبة', nameEn:'Meal volume', unit:'mL', range:'400–800 (تعليمي)', equation:'كتلة داخلة عبر البلعات حتى mealVolumeMl', source:'educational approx: وجبة متوسطة؛ المعدة تتسع ~1L براحة (Guyton)', testId:'T-D10', value:600 },
+  { id:'gastricRestingMl', nameAr:'حجم المعدة عند الصيام', nameEn:'Fasting gastric volume', unit:'mL', range:'40–60', equation:'V_stomach,baseline = gastricRestingMl', source:'Guyton & Hall: حجم معدة صائم ~50 mL', testId:'T-D11', value:50 },
+  { id:'gastricHalfTimeS', nameAr:'نصف زمن إفراغ المعدة', nameEn:'Gastric emptying half-time', unit:'s', range:'3600–7200 (وجبة مختلطة)', equation:'dV/dt = −(ln2/gastricHalfTimeS) × (V − V_rest)', source:'Guyton/OpenStax: وجبة صلبة مختلطة تفرغ خلال 2–4h؛ نصف زمن ~90min educational approx', testId:'T-D12', value:5400 },
+  { id:'gastricWavePerMin', nameAr:'موجة المعدة البطيئة', nameEn:'Gastric slow wave frequency', unit:'/min', range:'~3', equation:'phase = (t × gastricWavePerMin/60) mod 1', source:'Guyton & Hall: موجات بطيئة معدية 3/min', testId:'T-D13', value:3 },
+  { id:'siLengthCm', nameAr:'طول الأمعاء الدقيقة', nameEn:'Small intestine length', unit:'cm', range:'300–600', equation:'موضع جبهة الكيموس على siLengthCm', source:'OpenStax: ~6m تشريحيًا (أقصر حيويًا) — educational approx', testId:'T-D14', value:600 },
+  { id:'siTransitS', nameAr:'زمن عبور الأمعاء الدقيقة', nameEn:'Small intestinal transit time', unit:'s', range:'10800–18000 (3–5h)', equation:'k_transit = 1/siTransitS (عبور أسي تقريبي)', source:'Guyton & Hall: عبور SI خلال 3–5h؛ 4h educational approx', testId:'T-D15', value:14400 },
+  { id:'siAbsorbFrac', nameAr:'كسر الامتصاص المعوي', nameEn:'Intestinal absorption fraction', unit:'—', range:'0.85–0.95', equation:'k_abs/(k_abs+k_transit) = siAbsorbFrac', source:'Guyton & Hall: امتصاص ~90%+ من المحتوى في SI', testId:'T-D16', value:0.90 },
+  { id:'siSegDuodenumPerMin', nameAr:'تقطيع الاثني عشر', nameEn:'Duodenal segmentation frequency', unit:'/min', range:'~12', equation:'تردد تقطيع يتناقص 12←8 على طول SI', source:'Guyton & Hall: تقطيع ~12/min اثني عشر', testId:'T-D17', value:12 },
+  { id:'siSegIleumPerMin', nameAr:'تقطيع اللفائفي', nameEn:'Ileal segmentation frequency', unit:'/min', range:'~8', equation:'segFreq(front01) = 12 + (8−12)×front01', source:'Guyton & Hall: تقطيع ~8/min لفائفي طرفي', testId:'T-D18', value:8 },
+  { id:'colonTransitS', nameAr:'زمن عبور القولون', nameEn:'Colonic transit time', unit:'s', range:'43200–172800 (12–48h)', equation:'k_fecal = 1/colonTransitS', source:'Guyton/OpenStax: عبور قولون 12–48h؛ 24h educational approx', testId:'T-D19', value:86400 },
+  { id:'massMovementsPerDay', nameAr:'الحركات الكتلية للقولون', nameEn:'Colonic mass movements', unit:'/day', range:'1–3', equation:'حدث كل 86400/massMovementsPerDay', source:'Guyton & Hall: حركات كتلية 1–3 مرات/يوم', testId:'T-D20', value:3 },
+  { id:'gallbladderFullMl', nameAr:'سعة المرارة', nameEn:'Gallbladder capacity', unit:'mL', range:'30–50', equation:'V_gb يفرغ كسر gallbladderEjectionFrac بعد الوجبة', source:'Guyton & Hall: المرارة تحمل 30–50 mL', testId:'T-D21', value:40 },
+  { id:'gallbladderEjectionFrac', nameAr:'كسر قذف المرارة', nameEn:'Gallbladder ejection fraction', unit:'—', range:'0.50–0.75', equation:'V_gb,min = gallbladderFullMl × (1−gallbladderEjectionFrac)', source:'Guyton & Hall: CCK يقذف 50–75% بعد الوجبة', testId:'T-D22', value:0.65 },
+
+  // ===== البولي =====
+  { id:'gfrMlMin', nameAr:'معدل الترشيح الكبيبي (تعليمي)', nameEn:'Glomerular filtration rate (educational)', unit:'mL/min', range:'110–130', equation:'urineRate = gfrMlMin × (1 − reabsFrac)', source:'Guyton & Hall: GFR ~125 mL/min؛ نموذج تعليمي مبسط', testId:'T-U01', value:125 },
+  { id:'tubularReabsFrac', nameAr:'كسر إعادة الامتصاص الأنبوبي (تعليمي)', nameEn:'Tubular reabsorption fraction (educational)', unit:'—', range:'0.99–0.995', equation:'urineRate = GFR × (1−tubularReabsFrac) ≈ 1 mL/min', source:'Guyton & Hall: إعادة امتصاص ~99% من الرشاحة؛ نموذج تعليمي', testId:'T-U02', value:0.992 },
+  { id:'urineRateMlMin', nameAr:'معدل إنتاج البول (مشتق)', nameEn:'Urine production rate (derived)', unit:'mL/min', range:'0.8–1.2 (~1500 mL/day)', equation:'urineRateMlMin = gfrMlMin × (1−tubularReabsFrac)', source:'Guyton & Hall: إخراج بول ~1500 mL/day', testId:'T-U03', value:1.0, derived:true },
+  { id:'bladderFirstSensationMl', nameAr:'حجم أول إحساس بالتبول', nameEn:'First sensation volume', unit:'mL', range:'150–200', equation:'urge01 = (V−bladderFirstSensationMl)/(threshold−first)', source:'Guyton & Hall: أول رغبة ~150–200 mL', testId:'T-U04', value:175 },
+  { id:'bladderVoidTriggerMl', nameAr:'عتبة التبول', nameEn:'Micturition threshold volume', unit:'mL', range:'300–400', equation:'تبول تلقائي عند V ≥ bladderVoidTriggerMl', source:'Guyton & Hall: منعكس التبول عند 300–400 mL؛ 380 educational approx', testId:'T-U05', value:380 },
+  { id:'bladderResidualMl', nameAr:'البقايا بعد التبول', nameEn:'Post-void residual', unit:'mL', range:'0–10', equation:'يتوقف التدفق عند V = bladderResidualMl', source:'educational approx: بقايا طبيعية <10 mL', testId:'T-U06', value:5 },
+  { id:'voidFlowPeakMlS', nameAr:'ذروة تدفق التبول', nameEn:'Peak voiding flow', unit:'mL/s', range:'15–25', equation:'flow(t) = voidFlowPeakMlS × shape(u) (صعود/هبوط schematic)', source:'educational approx: ذروة تدفق طبيعية 15–25 mL/s', testId:'T-U07', value:20 },
+  { id:'ureterLengthCm', nameAr:'طول الحالب', nameEn:'Ureter length', unit:'cm', range:'23–27', equation:'موضع بلعة الحالب على ureterLengthCm', source:'OpenStax: الحالب ~25 cm', testId:'T-U08', value:25 },
+  { id:'ureterPeristalsisPerMin', nameAr:'تمعج الحالب', nameEn:'Ureteral peristalsis frequency', unit:'/min', range:'2–3', equation:'موجة كل 60/ureterPeristalsisPerMin', source:'Guyton & Hall: انقباضات حالب 2–3/min', testId:'T-U09', value:2.5 },
+  { id:'ureterBolusCmS', nameAr:'سرعة بلعة الحالب', nameEn:'Ureteral bolus speed', unit:'cm/s', range:'2–6', equation:'bolusCm(t) = ureterBolusCmS × t_wave', source:'Guyton & Hall: بلعة حالب 2–6 cm/s؛ 3 educational approx', testId:'T-U10', value:3 },
+
+  // ===== حالات النشاط =====
+  { id:'hrBaseBpm', nameAr:'معدل القلب الأساسي حسب النشاط', nameEn:'Base heart rate by activity', unit:'bpm', range:'55–160 حسب الحالة', equation:'HR_inst = hrBaseBpm + RSA(t)؛ RR = 60/HR_inst', source:'Guyton & Hall: راحة 60–100، نوم أبطأ، تمرين حتى ~180؛ قيم تعليمية لكل حالة', testId:'T-A01', value:72, activityValues:{rest:72, exercise:150, sleep:55, recovery:95} },
+  { id:'activityTauS', nameAr:'ثابت انتقال حالة النشاط', nameEn:'Activity transition time constant', unit:'s', range:'5–20 (schematic)', equation:'param += (target−param) × dt/activityTauS', source:'schematic: انتقال سلس بين حالات النشاط دون قفزات', testId:'T-A02', value:8 },
+  { id:'coronaryDiastolicDominance', nameAr:'هيمنة التدفق التاجي الانبساطية', nameEn:'Coronary diastolic flow dominance', unit:'—', range:'تدفق انبساطي > انقباضي', equation:'Q_cor ∝ (P_a − P_LV) موجبًا (انضغاط انقباضي)', source:'Guyton & Hall: تدفق تاجي مهيمن انبساطيًا بسبب الانضغاط الانقباضي', testId:'T-C52', value:1, derived:true },
+];
+
+const ACTIVITY_PRESETS = {
+  rest:     { nameAr:'راحة', description:'HR72, RR14, VT~500mL, CO~5L/min' },
+  exercise: { nameAr:'تمرين', description:'HR150, RR30, VT~1.8L, CO مرتفع، مقاومة طرفية منخفضة' },
+  sleep:    { nameAr:'نوم', description:'HR55, RR12, VT~420mL، RSA أوضح' },
+  recovery: { nameAr:'استشفاء', description:'HR95, RR20, VT~800mL بين التمرين والراحة' },
+};
+
+function registryDefaults() {
+  const out = {};
+  for (const p of PARAM_REGISTRY) out[p.id] = p.value;
+  return out;
+}
+
+function activityParams(activity) {
+  const out = {};
+  for (const p of PARAM_REGISTRY) {
+    if (p.activityValues && p.activityValues[activity] !== undefined) out[p.id] = p.activityValues[activity];
+  }
+  return out;
+}
+
+// physio-kernel.js — نواة محاكاة فسيولوجية موحدة (Living Body v6, APEX 27)
+// JS مستقل عن Three.js: النواة تنتج حالة (state snapshot) والعارض يستهلكها فقط.
+//
+// المبادئ:
+//  - ساعة فسيولوجية واحدة: كل الأنظمة تتقدم بنفس الخطوة الثابتة dt=2ms.
+//  - تكامل بخطوة ثابتة مع تراكم delta-time: النتائج مستقلة عن fps العارض.
+//  - Deterministic: لا Math.random ولا Date — نفس المدخلات = نفس النتائج.
+//  - الصمامات تفتح/تغلق بفروق الضغط حصرًا (لا جدول زمني ثابت).
+//  - الأحداث (events) موقوتة بدقة تحت-خطوية (استيفاء خطي لعبور الصفر).
+//  - كل معامل من params-registry.js (مصدر الحقيقة الوحيد).
+//  - التبادل الغازي نموذج تعليمي موسوم — لا ادعاء قياس حقيقي.
+
+
+const kClamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
+const kClamp01 = (x) => kClamp(x, 0, 1);
+const kSmooth = (u) => { u = kClamp01(u); return u * u * (3 - 2 * u); };
+// منحنى تفعيل الإلاستان: صعود سريع، ذروة قرب 45%، هبوط تدريجي
+const kActivation = (tau, dur) => {
+  if (tau <= 0 || tau >= dur) return 0;
+  const u = tau / dur;
+  if (u < 0.35) return kSmooth(u / 0.35);          // صعود
+  if (u < 0.70) return 1;                          // هضبة قذف
+  return 1 - kSmooth((u - 0.70) / 0.30);            // هبوط
+};
+
+function createPhysioKernel(options = {}) {
+  const dt = 0.002; // kernelDtS — ثابت عددي (انظر السجل T-K01)
+  let slowTimeScale = options.slowTimeScale ?? 1;
+  const autoVoid = options.autoVoid ?? true;
+  const autoMeal = options.autoMeal ?? true;
+
+  const base = registryDefaults();
+  let activity = options.activity ?? 'rest';
+  let target = { ...base, ...activityParams(activity) };
+  let cur = { ...target }; // معاملات مُنعّمة نحو الهدف (انتقال نشاط سلس)
+
+  // ---------- الحالة ----------
+  let t, acc, stepCount;
+  let LV, LA, RV, RA;           // حجوم الحجرات mL
+  let Pa, Ppa;                  // ضغطا الأورطي والشريان الرئوي mmHg
+  let Vv;                       // حجم الدم الوريدي الجهازي mL
+  let VaU, VpaU, VvU;           // حجوم غير مشدودة
+  let tSA, tAtrialAct, tAvExit, tVentAct, nextSA, rrInterval, hrAtBeat;
+  let beatLvMax, beatLvMin, beatPaMax, beatPaMin, beatPaInt, beatPaN, beatCount;
+  let beat;                     // مقاييس آخر نبضة مكتملة
+  let valvePrev;                // فروق ضغط الصمامات في الخطوة السابقة
+  let valveOpen01;              // كسر فتح مُنعّم للعرض
+  let aorticOpenT, lastAorticCloseT, ejectionTimeS;
+  let flows;                    // آخر تدفقات محسوبة
+  let corSysInt, corDiaInt, corSysN, corDiaN;
+  let paHist, paHistIdx;        // تاريخ ضغط الأورطي لموجة النبض
+  let respPhase, respV, breathVMax, breathVMin, lastVT, breathCount, prevRespPhase;
+  let gas;                      // حالة غازية تعليمية مُنعّمة
+  let mouthMl, stomachMl, siMl, colonMl, absorbedMl, fecalMl, intakeCumMl, mealRemainingMl;
+  let boluses, chewTimer, chewPhaseAcc, eating, gbMl, gbDelayTimer, siInflowCumMl;
+  let bladderMl, producedCumMl, voidedCumMl, voiding, voidStartV, bladderInitMl;
+  let massMovementTimer;
+  let eventQueue, eventLog;
+  let initialDigestiveTotal;
+
+  const SITES = [
+    ['carotid', 'distCarotidM'], ['brachial', 'distBrachialM'], ['radial', 'distRadialM'],
+    ['femoral', 'distFemoralM'], ['dorsalisPedis', 'distPedalM'],
+  ];
+
+  function emit(type, time, data = {}) {
+    const ev = { type, t: time, ...data };
+    eventQueue.push(ev);
+    eventLog.push(ev);
+    if (eventLog.length > 4000) eventLog.splice(0, eventLog.length - 4000);
+  }
+
+  function initState() {
+    t = 0; acc = 0; stepCount = 0;
+    LV = 115; LA = 42; RV = 125; RA = 48;
+    Pa = 85; Ppa = 14;
+    VaU = 700; VpaU = 200;
+    const Va = VaU + cur.caSystemic * Pa;
+    const Vpa = VpaU + cur.cpPulmonary * Ppa;
+    Vv = cur.bloodVolumeMl - Va - Vpa - (LV + LA + RV + RA);
+    VvU = Vv - cur.cvSystemic * cur.meanSystemicFillingP;
+    // كهرباء: أول SA عند t=0
+    tSA = 0; tAtrialAct = cur.saToAtrialS; tAvExit = tAtrialAct + cur.avNodalDelayS;
+    tVentAct = tAvExit + cur.hisPurkinjeS;
+    hrAtBeat = cur.hrBaseBpm; rrInterval = 60 / hrAtBeat; nextSA = rrInterval;
+    beatLvMax = LV; beatLvMin = LV; beatPaMax = Pa; beatPaMin = Pa; beatPaInt = 0; beatPaN = 0; beatCount = 0;
+    beat = { edvMl: 120, esvMl: 50, svMl: 70, efPct: 58, coLMin: 5, sbpMmHg: 120, dbpMmHg: 80, mapMmHg: 93, hrBpm: hrAtBeat, ejectionTimeS: 0.28 };
+    valvePrev = { mitral: 0, aortic: 0, tricuspid: 0, pulmonic: 0 };
+    valveOpen01 = { mitral: 0, aortic: 0, tricuspid: 0, pulmonic: 0 };
+    aorticOpenT = -1; lastAorticCloseT = -10; ejectionTimeS = 0.28;
+    flows = { mitral: 0, aortic: 0, tricuspid: 0, pulmonic: 0, systemic: 0, venousReturn: 0, pulmonary: 0, coronary: 0 };
+    corSysInt = 0; corDiaInt = 0; corSysN = 0; corDiaN = 0;
+    const histLen = Math.ceil(0.4 / dt) + 4;
+    paHist = new Array(histLen).fill(Pa); paHistIdx = 0;
+    respPhase = 0; respV = 0; breathVMax = 0; breathVMin = 0; lastVT = 0.5; breathCount = 0; prevRespPhase = 0;
+    gas = { paco2: 40, pao2: 100, sao2: 97, svo2: 75 };
+    mouthMl = 0; stomachMl = cur.gastricRestingMl; siMl = 0; colonMl = 0;
+    absorbedMl = 0; fecalMl = 0; intakeCumMl = 0; mealRemainingMl = 0;
+    boluses = []; chewTimer = 0; chewPhaseAcc = 0; eating = false;
+    gbMl = cur.gallbladderFullMl; gbDelayTimer = -1; siInflowCumMl = 0;
+    bladderInitMl = cur.bladderResidualMl; bladderMl = bladderInitMl;
+    producedCumMl = 0; voidedCumMl = 0; voiding = false; voidStartV = 0;
+    massMovementTimer = 0;
+    eventQueue = []; eventLog = [];
+    initialDigestiveTotal = stomachMl;
+    emit('SA_FIRE', 0, { beat: 0 });
+    if (autoMeal) startMeal(cur.mealVolumeMl);
+  }
+
+  // ---------- واجهة التحكم ----------
+  function setActivity(name) {
+    if (!ACTIVITY_PRESETS[name]) throw new Error(`unknown activity: ${name}`);
+    activity = name;
+    target = { ...base, ...activityParams(name) };
+    emit('ACTIVITY_CHANGE', t, { activity: name });
+  }
+  function startMeal(volumeMl = cur.mealVolumeMl) {
+    mealRemainingMl += volumeMl; eating = true;
+    emit('MEAL_START', t, { volumeMl });
+  }
+  function triggerVoid() {
+    if (!voiding && bladderMl > cur.bladderResidualMl + 1) {
+      voiding = true; voidStartV = bladderMl;
+      emit('VOID_START', t, { bladderMl });
+    }
+  }
+  function reset() { cur = { ...target }; initState(); }
+
+  // ---------- خطوة واحدة ----------
+  function step() {
+    const tPrev = t;
+    t += dt; stepCount++;
+    const dtSlow = dt * slowTimeScale;
+
+    // تنعيم معاملات النشاط
+    const kAct = dt / cur.activityTauS;
+    for (const k in target) cur[k] += (target[k] - cur[k]) * kAct;
+
+    // ===== التنفس (أولًا: الضغط الجنبي يغذي العود الوريدي) =====
+    const Ttot = 60 / cur.respRatePerMin;
+    prevRespPhase = respPhase;
+    respPhase += dt / Ttot;
+    if (respPhase >= 1) {
+      respPhase -= 1; breathCount++;
+      lastVT = breathVMax - breathVMin;
+      breathVMax = respV; breathVMin = respV;
+      emit('INHALE_START', t, { breath: breathCount, tidalVolumeMl: lastVT * 1000 });
+    }
+    if (prevRespPhase < cur.inspFraction && respPhase >= cur.inspFraction) emit('EXHALE_START', t, { breath: breathCount });
+    let pMus;
+    if (respPhase < cur.inspFraction) {
+      const u = respPhase / cur.inspFraction;
+      pMus = cur.pMusMaxCmH2O * Math.pow(Math.sin(Math.PI / 2 * u), 1.1);
+    } else {
+      pMus = cur.pMusMaxCmH2O * Math.exp(-(respPhase - cur.inspFraction) * Ttot / 0.25);
+    }
+    const Ers = 1000 * (1 / cur.cLungMlCmH2O + 1 / cur.cChestWallMlCmH2O); // cmH2O/L
+    const respFlow = (pMus - Ers * respV) / cur.rAirwayCmH2OLs;            // L/s (+ شهيق)
+    respV += respFlow * dt;
+    if (respV > breathVMax) breathVMax = respV;
+    if (respV < breathVMin) breathVMin = respV;
+    const pAlv = -cur.rAirwayCmH2OLs * respFlow;                            // cmH2O
+    const pPl = pAlv - (5 + respV * 1000 / cur.cLungMlCmH2O);               // cmH2O
+
+    // ===== كهرباء القلب =====
+    if (t >= nextSA) {
+      // إنهاء النبضة السابقة
+      const edv = beatLvMax, esv = beatLvMin, sv = edv - esv;
+      beat = {
+        edvMl: edv, esvMl: esv, svMl: sv, efPct: edv > 0 ? sv / edv * 100 : 0,
+        coLMin: hrAtBeat * sv / 1000, hrBpm: hrAtBeat,
+        sbpMmHg: beatPaMax, dbpMmHg: beatPaMin, mapMmHg: beatPaN ? beatPaInt / beatPaN : Pa,
+        ejectionTimeS,
+      };
+      beatCount++;
+      // SA جديد: RR من HR لحظي مع RSA
+      const hrInst = cur.hrBaseBpm + cur.rsaAmpBpm * Math.sin(2 * Math.PI * respPhase - cur.rsaPhaseShiftRad);
+      hrAtBeat = hrInst; rrInterval = 60 / hrInst;
+      tSA = nextSA;
+      tAtrialAct = tSA + cur.saToAtrialS;
+      tAvExit = tAtrialAct + cur.avNodalDelayS;
+      tVentAct = tAvExit + cur.hisPurkinjeS;
+      nextSA = tSA + rrInterval;
+      beatLvMax = LV; beatLvMin = LV; beatPaMax = Pa; beatPaMin = Pa; beatPaInt = 0; beatPaN = 0;
+      corSysInt = 0; corDiaInt = 0; corSysN = 0; corDiaN = 0;
+      emit('SA_FIRE', tSA, { beat: beatCount, hrBpm: hrInst, rrIntervalS: rrInterval });
+    }
+    if (tPrev < tAtrialAct && t >= tAtrialAct) emit('ATRIAL_ACTIVATION', tAtrialAct, {});
+    if (tPrev < tAvExit && t >= tAvExit) emit('AV_EXIT', tAvExit, {});
+    if (tPrev < tVentAct && t >= tVentAct) emit('VENTRICULAR_ACTIVATION', tVentAct, { prIntervalS: tVentAct - tSA });
+
+    const tAtrialContract = tAtrialAct + cur.atrialEmdS;
+    const tVentContract = tVentAct + cur.ventricularEmdS;
+    const sysDur = cur.systoleDurationRefS * Math.sqrt(72 / hrAtBeat);
+    const eA = kActivation(t - tAtrialContract, 0.12);
+    const eV = kActivation(t - tVentContract, sysDur);
+    const E_LV = cur.eminLV + (cur.emaxLV - cur.eminLV) * eV;
+    const E_RV = cur.eminRV + (cur.emaxRV - cur.eminRV) * eV;
+    const E_LA = cur.eminLA + (cur.emaxLA - cur.eminLA) * eA;
+    const E_RA = cur.eminRA + (cur.emaxRA - cur.eminRA) * eA;
+    const P_LV = E_LV * (LV - cur.v0LV);
+    const P_RV = E_RV * (RV - cur.v0RV);
+    const P_LA = E_LA * (LA - cur.v0LA);
+    const P_RA = E_RA * (RA - cur.v0RA);
+    const P_v = (Vv - VvU + cur.venousToneShiftMl) / cur.cvSystemic;
+    const P_RAeff = P_RA + (pPl - cur.pleuralBaseCmH2O) * 0.7355; // اقتران تنفسي
+
+    // ===== الصمامات: تدفق بفرق الضغط فقط =====
+    const grad = { mitral: P_LA - P_LV, aortic: P_LV - Pa, tricuspid: P_RA - P_RV, pulmonic: P_RV - Ppa };
+    const R = { mitral: cur.rMitral, aortic: cur.rAortic, tricuspid: cur.rTricuspid, pulmonic: cur.rPulmonic };
+    const Q = {};
+    for (const v of ['mitral', 'aortic', 'tricuspid', 'pulmonic']) {
+      Q[v] = grad[v] > 0 ? grad[v] / R[v] : 0;
+      const targetOpen = grad[v] > 0 ? 1 : 0;
+      valveOpen01[v] += (targetOpen - valveOpen01[v]) * Math.min(1, dt / cur.valveSmoothS);
+      // حدث فتح/إغلاق مع توقيت تحت-خطوي
+      if (valvePrev[v] <= 0 && grad[v] > 0 || valvePrev[v] > 0 && grad[v] <= 0) {
+        const frac = valvePrev[v] / (valvePrev[v] - grad[v]);
+        const te = tPrev + kClamp01(frac) * dt;
+        if (grad[v] > 0) {
+          emit('VALVE_OPEN', te, { valve: v, gradientMmHg: grad[v] });
+          if (v === 'aortic') aorticOpenT = te;
+        } else {
+          emit('VALVE_CLOSE', te, { valve: v, gradientMmHg: grad[v] });
+          if (v === 'aortic') {
+            lastAorticCloseT = te;
+            if (aorticOpenT > 0) ejectionTimeS = te - aorticOpenT;
+            emit('AORTIC_NOTCH', te, { ejectionTimeS });
+          }
+        }
+      }
+      valvePrev[v] = grad[v];
+    }
+    const Qsys = (Pa - P_v) / cur.rpSystemic;
+    const Qvr = Math.max(0, (P_v - P_RAeff) / cur.rVenousReturn);
+    const Qpulm = (Ppa - P_LA) / cur.rpPulmonary;
+    const Qcor = Math.max(0, Pa - P_LV) * 0.05; // mL/s: موصلية تاجية schematic تعطي ~250mL/min راحة (هيمنة انبساطية)
+    flows = { ...Q, systemic: Qsys, venousReturn: Qvr, pulmonary: Qpulm, coronary: Qcor };
+    if (eV > 0.3) { corSysInt += Qcor; corSysN++; } else { corDiaInt += Qcor; corDiaN++; }
+
+    // ===== تكامل الحجوم والضغوط (تدفقات متماثلة = حفظ حجم الدم) =====
+    LV += (Q.mitral - Q.aortic) * dt;
+    LA += (Qpulm - Q.mitral) * dt;
+    RV += (Q.tricuspid - Q.pulmonic) * dt;
+    RA += (Qvr - Q.tricuspid) * dt;
+    Pa += (Q.aortic - Qsys) / cur.caSystemic * dt;
+    Ppa += (Q.pulmonic - Qpulm) / cur.cpPulmonary * dt;
+    Vv += (Qsys - Qvr) * dt;
+    if (LV > beatLvMax) beatLvMax = LV;
+    if (LV < beatLvMin) beatLvMin = LV;
+    if (Pa > beatPaMax) beatPaMax = Pa;
+    if (Pa < beatPaMin) beatPaMin = Pa;
+    beatPaInt += Pa; beatPaN++;
+
+    // تاريخ الأورطي (مع الثلمة) لموجة النبض
+    paHistIdx = (paHistIdx + 1) % paHist.length;
+    paHist[paHistIdx] = aorticPressureDisplay();
+
+    // ===== تبادل غازي تعليمي (مُنعّم) =====
+    const vtMl = lastVT * 1000;
+    const vaLMin = Math.max(0.5, (vtMl - cur.deadSpaceMl) * cur.respRatePerMin / 1000);
+    const paco2T = kClamp(0.863 * cur.vco2MlMin / vaLMin, 15, 90);
+    const pao2T = kClamp(cur.piO2MmHg - paco2T / cur.respQuotient, 30, 140);
+    const hill = (p) => Math.pow(p, cur.hillN) / (Math.pow(p, cur.hillN) + Math.pow(cur.p50MmHg, cur.hillN));
+    const sao2T = hill(pao2T) * 100;
+    const caO2 = 1.34 * cur.hbGDl * sao2T / 100 + 0.003 * pao2T;
+    const cvO2 = Math.max(2, caO2 - cur.vo2MlMin / Math.max(10, beat.coLMin * 10));
+    const svo2T = kClamp(cvO2 / (1.34 * cur.hbGDl) * 100, 20, 95);
+    const kg = dt / 10;
+    gas.paco2 += (paco2T - gas.paco2) * kg;
+    gas.pao2 += (pao2T - gas.pao2) * kg;
+    gas.sao2 += (sao2T - gas.sao2) * kg;
+    gas.svo2 += (svo2T - gas.svo2) * kg;
+
+    // ===== مضغ وبلع (زمن حقيقي) =====
+    chewPhaseAcc += dt * cur.chewFreqHz;
+    if (eating && mealRemainingMl > 0) {
+      const intake = Math.min(mealRemainingMl, cur.bolusVolumeMl / cur.chewBoutS * dt);
+      mouthMl += intake; mealRemainingMl -= intake; intakeCumMl += intake;
+      chewTimer += dt;
+      if (chewTimer >= cur.chewBoutS && mouthMl >= cur.bolusVolumeMl * 0.5) {
+        chewTimer = 0;
+        const vol = Math.min(cur.bolusVolumeMl, mouthMl);
+        mouthMl -= vol;
+        boluses.push({ volMl: vol, phaseT: 0, phase: 'oral', posCm: -1 });
+        emit('SWALLOW_START', t, { bolusMl: vol });
+      }
+      if (mealRemainingMl <= 0 && mouthMl < cur.bolusVolumeMl * 0.5 && boluses.length === 0) eating = false;
+    }
+    for (let i = boluses.length - 1; i >= 0; i--) {
+      const b = boluses[i];
+      b.phaseT += dt;
+      if (b.phase === 'oral' && b.phaseT >= cur.oralPhaseS) {
+        b.phase = 'pharyngeal'; b.phaseT = 0; emit('SWALLOW_PHARYNGEAL', t, {});
+      } else if (b.phase === 'pharyngeal' && b.phaseT >= cur.pharyngealS) {
+        b.phase = 'esophageal'; b.phaseT = 0; b.posCm = 0; emit('SWALLOW_ESOPHAGEAL', t, {});
+      } else if (b.phase === 'esophageal') {
+        b.posCm = b.phaseT * cur.esophagealSpeedCmS;
+        if (b.posCm >= cur.esophagusLengthCm) {
+          stomachMl += b.volMl;
+          if (gbDelayTimer < 0) gbDelayTimer = 0;
+          emit('BOLUS_TO_STOMACH', t, { bolusMl: b.volMl, stomachMl });
+          boluses.splice(i, 1);
+        }
+      }
+    }
+
+    // ===== هضم (زمن بطيء) =====
+    const kG = Math.LN2 / cur.gastricHalfTimeS;
+    const gOut = kG * Math.max(0, stomachMl - cur.gastricRestingMl) * dtSlow;
+    stomachMl -= gOut; siMl += gOut; siInflowCumMl += gOut;
+    const kTr = 1 / cur.siTransitS;
+    const kAbs = kTr * cur.siAbsorbFrac / (1 - cur.siAbsorbFrac);
+    const siAbs = kAbs * siMl * dtSlow;
+    const siTr = kTr * siMl * dtSlow;
+    siMl -= siAbs + siTr; absorbedMl += siAbs; colonMl += siTr;
+    const fec = colonMl / cur.colonTransitS * dtSlow;
+    colonMl -= fec; fecalMl += fec;
+    // مرارة
+    if (gbDelayTimer >= 0) gbDelayTimer += dtSlow;
+    const gbMin = cur.gallbladderFullMl * (1 - cur.gallbladderEjectionFrac);
+    const gbTarget = (gbDelayTimer > 600 && stomachMl > cur.gastricRestingMl + 30) ? gbMin : cur.gallbladderFullMl;
+    gbMl += (gbTarget - gbMl) * Math.min(1, dtSlow / 900);
+    massMovementTimer += dtSlow;
+
+    // ===== بولي (زمن بطيء) =====
+    const urineRate = cur.gfrMlMin * (1 - cur.tubularReabsFrac); // mL/min
+    const urineIn = urineRate / 60 * dtSlow;
+    bladderMl += urineIn; producedCumMl += urineIn;
+    let urineFlow = 0;
+    if (!voiding && autoVoid && bladderMl >= cur.bladderVoidTriggerMl) triggerVoid();
+    if (voiding) {
+      const frac = kClamp01((voidStartV - bladderMl) / Math.max(1, voidStartV - cur.bladderResidualMl));
+      urineFlow = cur.voidFlowPeakMlS * Math.pow(Math.sin(Math.PI * kClamp(frac, 0.02, 0.98)), 0.6);
+      let out = urineFlow * dtSlow;
+      if (bladderMl - out <= cur.bladderResidualMl) {
+        out = bladderMl - cur.bladderResidualMl;
+        bladderMl = cur.bladderResidualMl; voidedCumMl += out; voiding = false;
+        emit('VOID_END', t, { bladderMl, voidedCumMl });
+      } else { bladderMl -= out; voidedCumMl += out; }
+    }
+    step._urineFlow = urineFlow;
+    step._resp = { pMus, respFlow, pAlv, pPl, eA, eV, eVRate: (eV - (step._prevEV ?? eV)) / dt, E_LV, P_LV, P_RV, P_LA, P_RA, P_v, grad };
+    step._prevEV = eV;
+  }
+
+  function aorticPressureDisplay() {
+    const x = t - lastAorticCloseT;
+    let notch = 0;
+    if (x >= 0 && x < 0.35) notch = -cur.notchAmpMmHg * Math.sin(2 * Math.PI * 6 * x) * Math.exp(-x / cur.notchTauS);
+    return Pa + notch;
+  }
+
+  function sitePressure(delayS) {
+    const back = delayS / dt;
+    const i0 = Math.floor(back), f = back - i0;
+    const n = paHist.length;
+    const a = paHist[((paHistIdx - i0) % n + n) % n];
+    const b = paHist[((paHistIdx - i0 - 1) % n + n) % n];
+    return a + (b - a) * f;
+  }
+
+  // ---------- تقدم بتراكم delta-time ----------
+  function advance(frameDtS) {
+    if (!(frameDtS >= 0)) throw new Error('advance: frameDt must be >= 0');
+    acc += frameDtS;
+    let n = Math.floor(acc / dt + 1e-9);
+    acc -= n * dt;
+    if (acc < 0 && acc > -1e-9) acc = 0;
+    const executed = n;
+    while (n-- > 0) step();
+    return executed;
+  }
+
+  // ---------- لقطة الحالة للعارض ----------
+  function getState() {
+    const r = step._resp || { pMus: 0, respFlow: 0, pAlv: 0, pPl: -5, eA: 0, eV: 0, P_LV: 0, P_RV: 0, P_LA: 0, P_RA: 0, P_v: 7, grad: valvePrev };
+    const cycleT = t - tSA;
+    const vtMl = lastVT * 1000;
+    const vaLMin = Math.max(0, (vtMl - cur.deadSpaceMl) * cur.respRatePerMin / 1000);
+    const color01 = (sat) => kClamp01((sat - 50) / 50);
+    const vessel = (sat) => ({ satPct: sat, color01: color01(sat) });
+    const sites = {};
+    for (const [name, pid] of SITES) {
+      const delayS = cur[pid] / cur.pwvMS;
+      sites[name] = { distanceM: cur[pid], delayS, pressureMmHg: sitePressure(delayS) };
+    }
+    const bolus = boluses[0] || null;
+    const transitMl = boluses.reduce((s, b) => s + b.volMl, 0);
+    const compartmentsMl = mouthMl + transitMl + stomachMl + siMl + colonMl;
+    const massErrorMl = (intakeCumMl + initialDigestiveTotal) - (compartmentsMl + absorbedMl + fecalMl);
+    const front01 = kClamp01(siInflowCumMl / Math.max(1, cur.mealVolumeMl * 0.9));
+    const segFreq = cur.siSegDuodenumPerMin + (cur.siSegIleumPerMin - cur.siSegDuodenumPerMin) * front01;
+    const gastricPhase = (t * slowTimeScale * cur.gastricWavePerMin / 60) % 1;
+    const massPeriod = 86400 / cur.massMovementsPerDay;
+    const massT = massMovementTimer % massPeriod;
+    const chewingNow = eating && mealRemainingMl > 0;
+    const chewPhase = chewPhaseAcc % 1;
+    const jawOpen01 = chewingNow ? (0.5 - 0.5 * Math.cos(2 * Math.PI * chewPhase)) : 0;
+    const totalBlood = LV + LA + RV + RA + (VaU + cur.caSystemic * Pa) + (VpaU + cur.cpPulmonary * Ppa) + Vv;
+    let phaseName;
+    if (flows.aortic > 1) phaseName = 'ejection';
+    else if ((r.eVRate ?? 0) > 0.1 && flows.mitral <= 1) phaseName = 'isovolumicContraction';
+    else if ((r.eVRate ?? 0) < -0.1 && flows.mitral <= 1) phaseName = 'isovolumicRelaxation';
+    else if (r.eA > 0.15) phaseName = 'atrialSystole';
+    else if (flows.mitral > 20) phaseName = 'rapidFilling';
+    else phaseName = 'diastasis';
+
+    return {
+      t, activity, stepCount, dtS: dt, slowTimeScale,
+      cardiac: {
+        phase: phaseName, cycleTimeS: cycleT, rrIntervalS: rrInterval,
+        hrBpm: hrAtBeat, hrBaseBpm: cur.hrBaseBpm,
+        electrical: {
+          saTimeS: tSA, atrialActivationS: tAtrialAct, avExitS: tAvExit, ventricularActivationS: tVentAct,
+          prIntervalS: tVentAct - tSA, qrsDurationS: cur.qrsDurationS,
+          atrialContraction01: r.eA, ventricularContraction01: r.eV,
+        },
+        chambers: {
+          lv: { volumeMl: LV, pressureMmHg: r.P_LV, contraction01: r.eV },
+          la: { volumeMl: LA, pressureMmHg: r.P_LA, contraction01: r.eA },
+          rv: { volumeMl: RV, pressureMmHg: r.P_RV, contraction01: r.eV },
+          ra: { volumeMl: RA, pressureMmHg: r.P_RA, contraction01: r.eA },
+        },
+        valves: {
+          mitral: { open01: valveOpen01.mitral, flowMlS: flows.mitral, gradientMmHg: valvePrev.mitral },
+          aortic: { open01: valveOpen01.aortic, flowMlS: flows.aortic, gradientMmHg: valvePrev.aortic },
+          tricuspid: { open01: valveOpen01.tricuspid, flowMlS: flows.tricuspid, gradientMmHg: valvePrev.tricuspid },
+          pulmonic: { open01: valveOpen01.pulmonic, flowMlS: flows.pulmonic, gradientMmHg: valvePrev.pulmonic },
+        },
+        pressures: { aorticMmHg: aorticPressureDisplay(), aorticRawMmHg: Pa, pulmonaryMmHg: Ppa, systemicVenousMmHg: r.P_v },
+        beat: { ...beat, beatCount },
+        pulseWave: { pwvMS: cur.pwvMS, sites },
+        coronaryFlowMlS: flows.coronary,
+        coronaryMeanSystoleMlS: corSysN ? corSysInt / corSysN : 0,
+        coronaryMeanDiastoleMlS: corDiaN ? corDiaInt / corDiaN : 0,
+        bloodVolumeMl: totalBlood,
+        systemicFlowMlS: flows.systemic, venousReturnMlS: flows.venousReturn, pulmonaryFlowMlS: flows.pulmonary,
+      },
+      respiration: {
+        phase: respPhase, phaseName: respPhase < cur.inspFraction ? 'inhale' : 'exhale',
+        ratePerMin: cur.respRatePerMin, lungVolumeMl: cur.frcMl + respV * 1000, volumeAboveFrcMl: respV * 1000,
+        tidalVolumeMl: vtMl, flowLs: r.respFlow, flowMlS: r.respFlow * 1000,
+        alveolarPressureCmH2O: r.pAlv, pleuralPressureCmH2O: r.pPl, musclePressureCmH2O: r.pMus,
+        diaphragmDescentMm: cur.diaphragmFraction * respV * 1000 / cur.diaphragmAreaCm2 * 10,
+        ribExpansionMm: (1 - cur.diaphragmFraction) * respV * 1000 * cur.ribExpansionFactor,
+        intercostal01: kClamp01(r.pMus / Math.max(1, cur.pMusMaxCmH2O)) * (1 - cur.diaphragmFraction) * 2,
+        minuteVentilationLMin: vtMl * cur.respRatePerMin / 1000, alveolarVentilationLMin: vaLMin,
+        breathCount,
+      },
+      gas: {
+        educationalModel: true, label: 'نموذج تعليمي — لا قياس حقيقي',
+        pao2MmHg: gas.pao2, paco2MmHg: gas.paco2, sao2Pct: gas.sao2, svo2Pct: gas.svo2,
+        vessels: {
+          aorta: vessel(gas.sao2), carotid: vessel(gas.sao2), femoral: vessel(gas.sao2),
+          pulmonaryVein: vessel(gas.sao2), leftHeart: vessel(gas.sao2),
+          pulmonaryArtery: vessel(gas.svo2), rightHeart: vessel(gas.svo2), venaCava: vessel(gas.svo2),
+          coronarySinus: vessel(kClamp(gas.svo2 - 15, 15, 90)), portalVein: vessel(kClamp(gas.svo2 + 5, 20, 95)),
+        },
+      },
+      digestion: {
+        eating, chewing: chewingNow, chewPhase, chewFreqHz: cur.chewFreqHz,
+        jawAngleDeg: jawOpen01 * cur.jawMaxAngleDeg, jawOpen01,
+        jawLateralMm: chewingNow ? Math.sin(2 * Math.PI * chewPhase - Math.PI / 2) * cur.jawLateralMm : 0,
+        swallow: bolus ? {
+          phase: bolus.phase, bolusPositionCm: bolus.phase === 'esophageal' ? bolus.posCm : 0,
+          lesOpen01: bolus.phase === 'esophageal' ? kSmooth((bolus.posCm / cur.esophagusLengthCm - 0.8) / 0.2) : 0,
+          bolusMl: bolus.volMl,
+        } : { phase: 'none', bolusPositionCm: -1, lesOpen01: 0, bolusMl: 0 },
+        stomach: {
+          volumeMl: stomachMl, wavePhase: gastricPhase,
+          antralContraction01: Math.pow(0.5 - 0.5 * Math.cos(2 * Math.PI * gastricPhase), 1.5),
+          emptyingMlMin: Math.LN2 / cur.gastricHalfTimeS * Math.max(0, stomachMl - cur.gastricRestingMl) * 60,
+        },
+        gallbladder: { volumeMl: gbMl, contract01: kClamp01((cur.gallbladderFullMl - gbMl) / (cur.gallbladderFullMl * cur.gallbladderEjectionFrac)) },
+        intestine: {
+          volumeMl: siMl, chymeFrontCm: front01 * cur.siLengthCm, chymeFront01: front01,
+          segmentationFreqPerMin: segFreq, segmentation01: 0.5 - 0.5 * Math.cos(2 * Math.PI * ((t * slowTimeScale * segFreq / 60) % 1)),
+        },
+        colon: { volumeMl: colonMl, massMovement01: massT < 900 ? kSmooth(Math.min(massT, 900 - massT) / 225) : 0 },
+        massBalance: {
+          intakeCumMl, absorbedCumMl: absorbedMl, fecalCumMl: fecalMl,
+          mouthMl, transitMl, stomachMl, siMl, colonMl, compartmentsMl,
+          initialMl: initialDigestiveTotal, errorMl: massErrorMl,
+        },
+      },
+      urinary: {
+        gfrMlMin: cur.gfrMlMin, urineRateMlMin: cur.gfrMlMin * (1 - cur.tubularReabsFrac),
+        bladderVolumeMl: bladderMl, bladderFill01: kClamp01(bladderMl / cur.bladderVoidTriggerMl),
+        urge01: kClamp01((bladderMl - cur.bladderFirstSensationMl) / (cur.bladderVoidTriggerMl - cur.bladderFirstSensationMl)),
+        voiding, urineFlowMlS: step._urineFlow || 0,
+        producedCumMl, voidedCumMl, balanceErrorMl: producedCumMl - ((bladderMl - bladderInitMl) + voidedCumMl),
+        ureterLeft: ureterAt(0), ureterRight: ureterAt(0.5),
+      },
+    };
+  }
+
+  function ureterAt(offset01) {
+    const period = 60 / cur.ureterPeristalsisPerMin;
+    const transit = cur.ureterLengthCm / cur.ureterBolusCmS;
+    const pt = ((t / period + offset01) % 1) * period;
+    return { bolusCm: pt < transit ? pt * cur.ureterBolusCmS : -1, phase: pt / period };
+  }
+
+  initState();
+
+  return {
+    advance, getState, setActivity, startMeal, triggerVoid, reset,
+    setSlowTimeScale(x) { slowTimeScale = x; }, getSlowTimeScale() { return slowTimeScale; },
+    drainEvents() { const e = eventQueue; eventQueue = []; return e; },
+    getEventLog() { return [...eventLog]; },
+    getParams() { return { ...cur }; },
+    getActivity() { return activity; },
+    dtS: dt,
+    registry: PARAM_REGISTRY,
+  };
+}
+
+
+
+const kernel = createPhysioKernel({ slowTimeScale: 120, activity: 'rest' });
+let KS = kernel.getState();
+const paHistA = []; // تاريخ ضغط الأورطي لموجة النبض المنتقلة
+const pvHist = [];  // تاريخ حجم/ضغط البطين الأيسر لحلقة PV الحقيقية
 const Physio = {
   hr: 72, hrTarget: 72, hrEff: 72, hrv: 0, rr: 14, rrTarget: 14,
   depth: 1.0, motion: 1.2, speed: 1,
-  cp: 0.55, bp: 0.85, t: 0, frozen: null,
+  cp: 0.55, bp: 0.85, t: 0, frozen: null, kernel,
+  s1Pending: false, s2Pending: false,
+  get state(){ return KS; },
   advance(dt){
     if (this.frozen) return;
-    const bv = this.breathValue();
-    // تقلّب طبيعي (HRV): انحراف بطيء غير منتظم عشان النبض ما يبقى مترونوم
-    this.hrv = 1.6 * Math.sin(this.t * 0.23) + 1.1 * Math.sin(this.t * 0.071 + 1.7) + 0.6 * Math.sin(this.t * 0.53 + 0.4);
-    this.hrEff = this.hr + 3 * (2 * bv - 1) + this.hrv; // RSA + HRV
-    this.cp = (this.cp + dt * this.speed * this.hrEff / 60) % 1;
-    this.bp = (this.bp + dt * this.speed * this.rr / 60) % 1;
-    this.t += dt * this.speed;
-    const k = Math.min(1, dt * 3);
-    this.hr += (this.hrTarget - this.hr) * k;
-    this.rr += (this.rrTarget - this.rr) * k;
+    kernel.advance(dt * this.speed);
+    KS = kernel.getState();
+    this.t = KS.t;
+    this.hrEff = KS.cardiac.hrBpm; this.hr = this.hrEff;
+    this.rr = KS.respiration.ratePerMin;
+    this.cp = Math.min(0.999, KS.cardiac.cycleTimeS / KS.cardiac.rrIntervalS);
+    this.bp = KS.respiration.phase;
+    this.hrv = this.hrEff - KS.cardiac.hrBaseBpm;
+    for (const ev of kernel.drainEvents()){
+      if (ev.type === 'VALVE_CLOSE' && ev.valve === 'mitral') this.s1Pending = true;
+      if (ev.type === 'VALVE_CLOSE' && ev.valve === 'aortic') this.s2Pending = true;
+    }
+    paHistA.push({ t: KS.t, p: KS.cardiac.pressures.aorticMmHg });
+    while (paHistA.length && paHistA[0].t < KS.t - 1.2) paHistA.shift();
+    pvHist.push({ v: KS.cardiac.chambers.lv.volumeMl, p: KS.cardiac.chambers.lv.pressureMmHg, t: KS.t });
+    while (pvHist.length && pvHist[0].t < KS.t - 2.5) pvHist.shift();
   },
   cardiacPhase(){ return this.frozen ? this.frozen.cardiac : this.cp; },
   breathPhase(){ return this.frozen ? this.frozen.breath : this.bp; },
-  // موجة النفس: شهيق 0..0.4، زفير 0.4..0.85، وقفة نهاية زفير 0.85..1
-  breathValue(p = this.breathPhase()){
-    if (p < 0.4) return smooth(p / 0.4);
-    if (p < 0.85) return 1 - smooth((p - 0.4) / 0.45);
-    return 0;
+  breathValue(){ const r = KS.respiration; return Math.max(0, Math.min(1, r.volumeAboveFrcMl / Math.max(1, r.tidalVolumeMl || 500))); },
+  breathName(){ return KS.respiration.phaseName === 'inhale' ? t('inhale') : t('exhale'); },
+  cycleSec(){ return KS.cardiac.rrIntervalS; },
+  systoleScale(){ return Math.min(1.08, Math.max(0.62, this.cycleSec() / 0.8333)); },
+  tSec(p = this.cardiacPhase()){ return p * this.cycleSec(); },
+  xOf(p = this.cardiacPhase()){ return this.tSec(p) / this.systoleScale(); },
+  phaseOfX(x){ return Math.min(0.99, (x * this.systoleScale()) / this.cycleSec()); },
+  eventPhase(sec){ return this.phaseOfX(sec / this.systoleScale()); },
+  conductionStep(){
+    const ct = KS.cardiac.cycleTimeS, e = KS.cardiac.electrical;
+    const aA = e.atrialActivationS - e.saTimeS, aV = e.avExitS - e.saTimeS, vA = e.ventricularActivationS - e.saTimeS;
+    return ct < 0.02 ? 0 : ct < aA ? 1 : ct < aV ? 2 : ct < vA ? 3 : ct < vA + 0.28 ? 4 : ct < vA + 0.44 ? 5 : -1;
   },
-  breathName(p = this.breathPhase()){ return p<0.4?t('inhale'):p<0.85?t('exhale'):t('breathPause'); },
-  cycleSec(){ return 60/Math.max(30,this.hrEff||this.hr||72); },
-  systoleScale(){ return Math.min(1.08,Math.max(0.62,this.cycleSec()/0.8333)); },
-  tSec(p=this.cardiacPhase()){ return p*this.cycleSec(); },
-  // v5.250: diastole compression — systole keeps its timing, diastole [0.57,xmax] stretches to [0.57,0.833]
-  // so AV reopening + filling survive HR140 (old 0.62 floor made xmax<0.70 and AV never reopened).
-  xOf(p=this.cardiacPhase()){ const raw=this.tSec(p)/this.systoleScale(); const xmax=this.cycleSec()/this.systoleScale();
-    if(raw<=0.57||xmax>=0.833) return raw; return 0.57+(raw-0.57)*(0.833-0.57)/(xmax-0.57); },
-  phaseOfX(x){ const xmax=this.cycleSec()/this.systoleScale(); const raw=(x<=0.57||xmax>=0.833)?x:0.57+(x-0.57)*(xmax-0.57)/(0.833-0.57);
-    return Math.min(0.99,(raw*this.systoleScale())/this.cycleSec()); },
-  eventPhase(sec){ return this.phaseOfX(sec/this.systoleScale()); },
-  conductionStep(p=this.cardiacPhase()){ const x=this.xOf(p); return x<0.04?0:x<0.14?1:x<0.20?2:x<0.28?3:x<0.42?4:x<0.58?5:-1; }, // بطينان 0.28-0.42، T إعادة استقطاب 0.42-0.58، ثم لا خطوة
-  conductionProgress(p=this.cardiacPhase()){ const x=this.xOf(p); const B=[0,0.04,0.14,0.20,0.28,0.42,0.58];
-    const step=this.conductionStep(p); if(step<0) return {step:-1,frac:0,overall:1,x};
-    return {step,frac:Math.min(1,Math.max(0,(x-B[step])/(B[step+1]-B[step]))),overall:Math.min(1,x/0.58),x}; },
-  ventricle(p = this.cardiacPhase()){ const x=this.xOf(p);
-    if(x<0.20)return 0; if(x<0.34)return smooth((x-0.20)/0.14); if(x<0.46)return 1;
-    if(x<0.62)return 1-smooth((x-0.46)/0.16); return -0.06*bump(x,0.62,0.70,0.80); },
-  atrium(p = this.cardiacPhase()){ const x=this.xOf(p); return bump(x,0.06,0.13,0.22); },
-  avOpen(p = this.cardiacPhase()){ const x=this.xOf(p);
-    if(x<0.16)return 1; if(x<0.20)return 1-smooth((x-0.16)/0.04); if(x<0.70)return 0; if(x<0.76)return smooth((x-0.70)/0.06); return 1; },
-  slOpen(p = this.cardiacPhase()){ const x=this.xOf(p);
-    if(x<0.29)return 0; if(x<0.34)return smooth((x-0.29)/0.05); if(x<0.54)return 1; if(x<0.57)return 1-smooth((x-0.54)/0.03); return 0; },
-  pulse(p = this.cardiacPhase(), delay = 0){ const q=((p-delay)%1+1)%1; return bump(q,this.eventPhase(0.28),this.eventPhase(0.38),this.eventPhase(0.55)) + 0.28*bump(q,this.eventPhase(0.56),this.eventPhase(0.61),this.eventPhase(0.72)); },
-  phaseKey(p = this.cardiacPhase()){ const x=this.xOf(p);
-    return x<0.20?'phAtrial':x<0.29?'phIsoC':x<0.57?'phEject':x<0.70?'phIsoR':'phFill'; },
-  phaseName(p = this.cardiacPhase()){ return t(this.phaseKey(p)); },
-  ecg(p){ const x=this.xOf(p); const g=(c,w,a)=>a*Math.exp(-((x-c)**2)/(2*w*w));
-    return g(0.07,0.025,0.16)+g(0.185,0.008,-0.12)+g(0.205,0.010,1)+g(0.228,0.009,-0.25)+g(0.48,0.045,0.3); }
+  conductionProgress(){
+    const ct = KS.cardiac.cycleTimeS, e = KS.cardiac.electrical;
+    const aA = e.atrialActivationS - e.saTimeS, aV = e.avExitS - e.saTimeS, vA = e.ventricularActivationS - e.saTimeS;
+    const B = [0, 0.02, aA, aV, vA, vA + 0.28, vA + 0.44];
+    const step = this.conductionStep();
+    if (step < 0) return { step: -1, frac: 0, overall: 1, x: ct / this.systoleScale() };
+    return { step, frac: Math.min(1, Math.max(0, (ct - B[step]) / (B[step + 1] - B[step]))), overall: Math.min(1, ct / (vA + 0.44)), x: ct / this.systoleScale() };
+  },
+  ventricle(p){
+    if (p === undefined || Math.abs(p - this.cp) < 0.03) return KS.cardiac.electrical.ventricularContraction01;
+    const x = this.xOf(p);
+    if (x < 0.20) return 0; if (x < 0.34) return smooth((x - 0.20) / 0.14); if (x < 0.46) return 1;
+    if (x < 0.62) return 1 - smooth((x - 0.46) / 0.16); return 0;
+  },
+  atrium(p){
+    if (p === undefined || Math.abs(p - this.cp) < 0.03) return KS.cardiac.electrical.atrialContraction01;
+    return bump(this.xOf(p), 0.06, 0.13, 0.22);
+  },
+  avOpen(){ return (KS.cardiac.valves.mitral.open01 + KS.cardiac.valves.tricuspid.open01) / 2; },
+  slOpen(){ return KS.cardiac.valves.aortic.open01; },
+  pulse(p, delay = 0){
+    const b = KS.cardiac.beat; const tt = KS.t - delay * this.cycleSec();
+    let pv = KS.cardiac.pressures.aorticMmHg;
+    for (let i = paHistA.length - 1; i >= 0; i--){ if (paHistA[i].t <= tt){ pv = paHistA[i].p; break; } }
+    return Math.max(0, Math.min(1.3, (pv - b.dbpMmHg) / Math.max(1, b.sbpMmHg - b.dbpMmHg)));
+  },
+  phaseKey(){
+    const ph = KS.cardiac.phase;
+    return ph === 'atrialSystole' ? 'phAtrial' : ph === 'isovolumicContraction' ? 'phIsoC' : ph === 'ejection' ? 'phEject' : ph === 'isovolumicRelaxation' ? 'phIsoR' : 'phFill';
+  },
+  phaseName(){ return t(this.phaseKey()); },
+  ecg(p){
+    const ct = (p === undefined ? KS.cardiac.cycleTimeS : this.tSec(p));
+    const e = KS.cardiac.electrical;
+    const aA = e.atrialActivationS - e.saTimeS, vA = e.ventricularActivationS - e.saTimeS;
+    const g = (c, w, a) => a * Math.exp(-((ct - c) ** 2) / (2 * w * w));
+    return g(aA + 0.03, 0.02, 0.16) + g(vA - 0.01, 0.006, -0.12) + g(vA + 0.01, 0.008, 1) + g(vA + 0.03, 0.007, -0.25) + g(vA + 0.26, 0.035, 0.3);
+  }
 };
 
-/* ===== وحدة محاكاة الفسيولوجيا (مرحلة 2) — مضغ/بلع/هضم/تبول/دم، معاملات موثقة المصدر ===== */
-// physio-systems.js — Visible whole-body physiology simulation for APEX 27
-// living model, Phase 2 (Fariss order 2026-12-21: full visible physiology —
-// chewing, digestion, urination, flowing blood, all systems — to 10/10).
-//
-// Design: every subsystem is a PURE function of time t (seconds), like
-// physio-clock.js. No mutable state, no build step. The viewer samples
-// state(t) each frame and drives jaw/bowl/bladder/vessel meshes + colors.
-//
-// Integration with the existing physiology clock: pass a clock created by
-// createPhysioClock() (life-layer-phase1/physio/physio-clock.js). Blood
-// pulsatility then follows clock.ventricularSystole/phaseAt (72 bpm) and
-// venous/oxygen modulation follows clock.breathAt (14/min). Without a clock,
-// an internal fallback at the same 72/14 rates is used (labeled fallback).
-//
-// Time scales (honest labeling): fast systems (chewing, swallowing,
-// esophageal transit, ureteral waves, blood) run in REAL seconds. Slow
-// systems (gastric emptying over hours, intestinal transit, bladder filling
-// at ~1 mL/min) are physiologically correct in state(t) real-time mode, and
-// state(t, { timeScale }) compresses ONLY the slow systems so a viewer can
-// show a full meal/bladder cycle in minutes. The compression factor is an
-// educational display choice, never a physiological claim.
-//
-// Grounding policy (same as physio-clock.js): every numeric parameter is in
-// PARAMS with a matching entry in PARAM_SOURCES: "Guyton" / "OpenStax"
-// (documented textbook value or range), "schematic" (shape/timing detail
-// with no direct textbook number), or "educational approx" (a mid-range
-// value chosen inside a documented range). No unlabeled invented numbers.
-
-const PARAMS = {
-  // ---- Oral: chewing & swallowing ----------------------------------------
-  chewFreqHz: 1.5,            // chewing cycle ~1.5 Hz (see source)
-  jawMaxAngleDeg: 18,         // schematic: visible jaw opening amplitude
-  jawLateralMm: 4,            // schematic: lateral grinding excursion
-  chewBoutS: 20,              // schematic: chewing bout before a swallow (demo loop)
-  swallowIntervalS: 30,       // schematic: one swallow per 30 s eating loop
-  bolusVolumeMl: 12.5,        // educational approx: liquid/solid bolus ~10-20 mL
-  pharyngealS: 1.0,           // pharyngeal phase of swallowing ~1 s
-  esophagusLengthCm: 25,      // esophagus length ~25 cm
-  esophagealSpeedCmS: 3.5,    // primary peristaltic wave 3-4 cm/s
-
-  // ---- Stomach ------------------------------------------------------------
-  gastricWavePerMin: 3,       // gastric slow-wave / peristalsis 3/min
-  mealVolumeMl: 600,          // educational approx: moderate meal + secretions
-  mealIntakeS: 1200,          // schematic: 20 min meal intake window
-  gastricHalfTimeS: 5400,     // educational approx: mixed-meal half-time ~90 min
-  mealCycleS: 28800,          // schematic: 8 h meal-to-meal educational loop (fits emptying + SI transit)
-  gastricRestingMl: 50,       // resting gastric volume ~50 mL
-
-  // ---- Small intestine ------------------------------------------------------
-  siLengthCm: 600,            // small intestine ~6 m (in vivo ~3-5 m; see source)
-  siTransitS: 14400,          // chyme transit 3-5 h (4 h used)
-  siSegDuodenumPerMin: 12,    // segmentation ~12/min in duodenum
-  siSegIleumPerMin: 8,        // segmentation ~8/min in terminal ileum
-  siPeristalticCmS: 1.0,      // educational approx: peristaltic wave ~0.5-2 cm/s
-
-  // ---- Colon ----------------------------------------------------------------
-  colonTransitS: 86400,       // colonic transit ~12-48 h (24 h used)
-  massMovementsPerDay: 3,     // mass movements 1-3/day (3 used)
-  massMovementS: 900,         // schematic: 15 min mass-movement event window
-  haustralPerMin: 1.5,        // educational approx: slow haustral segmentation
-
-  // ---- Gallbladder ------------------------------------------------------------
-  gallbladderFullMl: 40,      // gallbladder capacity ~30-50 mL
-  gallbladderEjectionFrac: 0.65, // post-meal ejection fraction ~50-75%
-  gallbladderEmptyS: 2700,    // educational approx: empties over ~30-60 min
-  gallbladderDelayS: 600,     // schematic: CCK-driven emptying starts ~10 min into meal
-
-  // ---- Urinary ------------------------------------------------------------------
-  urineRateMlMin: 1.0,        // urine production ~1 mL/min (~1500 mL/day)
-  bladderFirstSensationMl: 175, // first urge sensation ~150-200 mL
-  bladderVoidTriggerMl: 380,  // micturition threshold ~300-400 mL (380 used)
-  bladderResidualMl: 5,       // post-void residual ~0-10 mL (5 used)
-  voidFlowMlS: 20,            // peak voiding flow ~15-25 mL/s
-  ureterLengthCm: 25,         // ureter length ~25 cm
-  ureterPeristalsisPerMin: 2.5, // ureteral peristalsis 2-3/min
-  ureterBolusCmS: 3,          // ureteral bolus speed ~2-6 cm/s
-
-  // ---- Blood (visible flow) -------------------------------------------------------
-  arterialSatPct: 97,         // arterial O2 saturation ~97%
-  venousSatPct: 75,           // mixed venous O2 saturation ~75%
-  satBreathSwingPct: 1.5,     // schematic: small respiratory modulation of displayed saturation
-  pulseWaveMS: 5,             // aortic pulse-wave velocity ~5 m/s
-  // Mean/peak velocities cm/s per vessel (educational approx within
-  // documented Doppler ranges; relative pattern is the teaching point):
-  aortaMeanCmS: 25, aortaPeakCmS: 120,
-  carotidMeanCmS: 30, carotidPeakCmS: 100,
-  femoralMeanCmS: 12, femoralPeakCmS: 60,
-  pulmonaryMeanCmS: 15, pulmonaryPeakCmS: 80,
-  venaCavaMeanCmS: 15,        // venous: low, respiratory-modulated (no systolic peak)
-  portalMeanCmS: 18,          // portal vein ~15-20 cm/s, near-steady
-  coronaryMeanCmS: 20,        // coronary: diastolic-dominant (see source)
-};
-
-const PARAM_SOURCES = {
-  chewFreqHz: 'OpenStax/Guyton: mastication rhythm ~1-2 Hz (chewing cycles); 1.5 Hz mid-range — educational approx',
-  jawMaxAngleDeg: 'schematic: display amplitude for visible jaw motion',
-  jawLateralMm: 'schematic: display amplitude for lateral grinding',
-  chewBoutS: 'schematic: educational eating-loop timing',
-  swallowIntervalS: 'schematic: educational eating-loop timing',
-  bolusVolumeMl: 'educational approx: swallowed bolus commonly 5-20 mL (Guyton swallowing ch.)',
-  pharyngealS: 'Guyton/OpenStax: pharyngeal stage of swallowing ~1 s',
-  esophagusLengthCm: 'OpenStax: esophagus ~25 cm long',
-  esophagealSpeedCmS: 'Guyton: primary esophageal peristaltic wave 3-4 cm/s; 3.5 used',
-  gastricWavePerMin: 'Guyton: gastric slow waves 3/min drive antral peristalsis',
-  mealVolumeMl: 'educational approx: stomach comfortably holds ~1 L; 600 mL moderate meal',
-  mealIntakeS: 'schematic: 20 min meal window for the educational loop',
-  gastricHalfTimeS: 'Guyton/OpenStax: mixed solid meal empties over ~2-4 h; half-time ~90 min — educational approx',
-  mealCycleS: 'schematic: 8 h educational meal loop',
-  gastricRestingMl: 'Guyton: fasting gastric volume ~50 mL',
-  siLengthCm: 'OpenStax: small intestine ~6 m (cadaveric); in-vivo shorter — educational approx',
-  siTransitS: 'Guyton: small-intestinal transit 3-5 h; 4 h used — educational approx',
-  siSegDuodenumPerMin: 'Guyton: segmentation frequency ~12/min duodenum',
-  siSegIleumPerMin: 'Guyton: segmentation frequency ~8/min terminal ileum',
-  siPeristalticCmS: 'educational approx: SI peristaltic waves ~0.5-2 cm/s (Guyton range)',
-  colonTransitS: 'Guyton/OpenStax: colonic transit 12-48 h; 24 h used — educational approx',
-  massMovementsPerDay: 'Guyton: mass movements 1-3 times/day',
-  massMovementS: 'schematic: event window for display',
-  haustralPerMin: 'educational approx: slow haustral contractions (Guyton: minutes-long rhythm)',
-  gallbladderFullMl: 'Guyton: gallbladder holds ~30-50 mL bile',
-  gallbladderEjectionFrac: 'Guyton: CCK contracts gallbladder, ejecting ~50-75% post-meal',
-  gallbladderEmptyS: 'educational approx: emptying over ~30-60 min after fatty meal',
-  gallbladderDelayS: 'schematic: CCK rise after chyme reaches duodenum',
-  urineRateMlMin: 'Guyton: urine output ~1500 mL/day ≈ 1 mL/min',
-  bladderFirstSensationMl: 'Guyton: first desire to void ~150-200 mL',
-  bladderVoidTriggerMl: 'Guyton: micturition reflex threshold ~300-400 mL; 380 used — educational approx',
-  bladderResidualMl: 'educational approx: normal post-void residual <10 mL',
-  voidFlowMlS: 'educational approx: normal peak urinary flow 15-25 mL/s',
-  ureterLengthCm: 'OpenStax: ureter ~25 cm',
-  ureterPeristalsisPerMin: 'Guyton: ureteral peristaltic contractions 2-3/min',
-  ureterBolusCmS: 'Guyton: ureteral bolus propagates ~2-6 cm/s; 3 used',
-  arterialSatPct: 'Guyton: arterial hemoglobin saturation ~97%',
-  venousSatPct: 'Guyton: mixed venous saturation ~75%',
-  satBreathSwingPct: 'schematic: display modulation synced to breathing',
-  pulseWaveMS: 'Guyton: aortic pulse-wave velocity ~4-6 m/s',
-  aortaMeanCmS: 'educational approx: aortic mean velocity (Doppler ranges)',
-  aortaPeakCmS: 'educational approx: aortic peak systolic velocity ~100-150 cm/s',
-  carotidMeanCmS: 'educational approx: carotid mean velocity (Doppler ranges)',
-  carotidPeakCmS: 'educational approx: carotid peak systolic ~80-120 cm/s',
-  femoralMeanCmS: 'educational approx: femoral mean velocity (Doppler ranges)',
-  femoralPeakCmS: 'educational approx: femoral peak systolic (Doppler ranges)',
-  pulmonaryMeanCmS: 'educational approx: pulmonary artery mean velocity',
-  pulmonaryPeakCmS: 'educational approx: pulmonary peak systolic ~60-90 cm/s',
-  venaCavaMeanCmS: 'educational approx: vena cava mean velocity, respiratory-phasic',
-  portalMeanCmS: 'educational approx: portal vein ~15-20 cm/s',
-  coronaryMeanCmS: 'Guyton: coronary flow is diastolic-dominant (systolic compression); mean value educational approx',
-};
-
-const sysClamp01 = (x) => (x < 0 ? 0 : x > 1 ? 1 : x);
-const sysMod = (a, n) => ((a % n) + n) % n;
-const sysSmooth = (u) => { u = sysClamp01(u); return u * u * (3 - 2 * u); };
-
-// Internal fallback clock at the same resting rates as physio-clock.js
-// (72 bpm / 14 per min, Guyton) — used ONLY when no clock is injected.
-function fallbackClock() {
-  const T = 60 / 72, TR = 60 / 14;
-  return {
-    heartRate: 72, respRate: 14, periodS: T, respPeriodS: TR,
-    phaseAt(t) {
-      const c = sysMod(t, T) / T;
-      const name = c < 0.375 ? 'ejection' : c < 0.45 ? 'isovolumicRelaxation' : 'diastasis';
-      return { phase: name, phaseT: c, cycleT: c, cycleTimeS: sysMod(t, T), periodS: T };
-    },
-    ventricularSystole(t) {
-      const c = sysMod(t, T) / T;
-      return c < 0.375 ? sysSmooth(c / 0.08) * (c > 0.3 ? 1 - sysSmooth((c - 0.3) / 0.075) : 1) : 0;
-    },
-    breathAt(t) {
-      const tb = sysMod(t, TR), inh = TR / 3;
-      const depth = tb < inh ? 0.5 - 0.5 * Math.cos(Math.PI * tb / inh)
-        : Math.exp(-2.8 * (tb - inh) / (TR - inh));
-      return { phase: tb < inh ? 'inhale' : 'exhale', depth, cycleT: tb / TR, breathTimeS: tb, periodS: TR };
-    },
-  };
-}
-
-function createPhysioSystems({ clock = null, params = {} } = {}) {
-  const P = { ...PARAMS, ...params };
-  const clk = clock || fallbackClock();
-  const usingFallbackClock = !clock;
-
-  // Derived constants
-  const esophagealTransitS = P.esophagusLengthCm / P.esophagealSpeedCmS; // ~7.14 s
-  const swallowTotalS = P.pharyngealS + esophagealTransitS;              // ~8.14 s
-  const gastricK = Math.LN2 / P.gastricHalfTimeS;                        // emptying rate /s
-  const bladderFillS = ((P.bladderVoidTriggerMl - P.bladderResidualMl) / P.urineRateMlMin) * 60;
-  const voidDurationS = (P.bladderVoidTriggerMl - P.bladderResidualMl) / P.voidFlowMlS;
-  const bladderCycleS = bladderFillS + voidDurationS;
-  const ureterTransitS = P.ureterLengthCm / P.ureterBolusCmS;
-
-  // ---- Oral: chewing + swallowing (real-time) ------------------------------
-  function oralAt(t) {
-    const cyc = sysMod(t, P.swallowIntervalS);
-    const chewing = cyc < P.chewBoutS;
-    const chewPhase = sysMod(t * P.chewFreqHz, 1); // 0..1 within one chew cycle
-    // Jaw opens/closes once per chew cycle; amplitude ramps in/out of bout.
-    const boutEnv = chewing ? sysSmooth(Math.min(cyc, P.chewBoutS - cyc) / 1.0) : 0;
-    const jawOpen = (0.5 - 0.5 * Math.cos(2 * Math.PI * chewPhase)) * boutEnv;
-    const jawAngleDeg = jawOpen * P.jawMaxAngleDeg;
-    const jawLateralMm = Math.sin(2 * Math.PI * chewPhase - Math.PI / 2) * P.jawLateralMm * boutEnv;
-
-    // Swallow starts at end of chew bout.
-    const sinceSwallow = cyc - P.chewBoutS;
-    let swallowPhase = 'none', swallowWave = 0, bolusCm = -1, lesOpen = 0;
-    if (sinceSwallow >= 0 && sinceSwallow < swallowTotalS) {
-      if (sinceSwallow < P.pharyngealS) {
-        swallowPhase = 'pharyngeal';
-        swallowWave = sinceSwallow / P.pharyngealS; // pharyngeal wave 0..1
-        bolusCm = 0;
-      } else {
-        const te = sinceSwallow - P.pharyngealS;
-        swallowPhase = 'esophageal';
-        bolusCm = Math.min(P.esophagusLengthCm, te * P.esophagealSpeedCmS);
-        swallowWave = 1 + bolusCm / P.esophagusLengthCm; // 1..2 = esophageal progress
-        lesOpen = sysSmooth((bolusCm / P.esophagusLengthCm - 0.8) / 0.2); // LES relaxes as bolus arrives
-      }
-    } else if (sinceSwallow >= swallowTotalS) {
-      swallowPhase = 'delivered';
-      swallowWave = 2;
-      bolusCm = P.esophagusLengthCm;
+/* ===== محوّل أنظمة الجسم فوق نواة v6 (مضغ/بلع/هضم/بول/دم بأكسجة) ===== */
+const sys = {
+  derived: { bladderFillS: 20000 },
+  state(tt){
+    if (typeof tt === 'number'){
+      if (tt < KS.t - 0.001){ kernel.reset(); KS = kernel.getState(); }
+      if (tt > KS.t + 0.001){ kernel.advance(tt - KS.t); KS = kernel.getState(); }
     }
+    const d = KS.digestion, u = KS.urinary, g = KS.gas;
+    const sw = d.swallow;
+    const swallowWave = sw.phase === 'pharyngeal' ? 0.5 : (sw.phase === 'esophageal' ? Math.min(1, sw.bolusPositionCm / 25) : 0);
+    const ure = (x) => ({ bolusCm: x.bolusCm, wave01: x.bolusCm >= 0 ? 0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, x.bolusCm / 25)) : 0 });
     return {
-      chewing, chewPhase, jawAngleDeg, jawLateralMm, jawOpen01: jawOpen,
-      swallowPhase, swallowWave, bolusPositionCm: bolusCm, lesOpen,
-      secondsSinceSwallow: sinceSwallow >= 0 ? sinceSwallow : null,
-    };
-  }
-
-  // ---- Stomach + gallbladder (slow; meal cycle) -----------------------------
-  function stomachAt(ts) { // ts = slow time (s within meal cycle)
-    const mt = sysMod(ts, P.mealCycleS);
-    let volumeMl;
-    if (mt < P.mealIntakeS) {
-      volumeMl = P.gastricRestingMl + (P.mealVolumeMl - P.gastricRestingMl) * sysSmooth(mt / P.mealIntakeS);
-    } else {
-      const peak = P.mealVolumeMl;
-      volumeMl = P.gastricRestingMl + (peak - P.gastricRestingMl) * Math.exp(-gastricK * (mt - P.mealIntakeS));
-    }
-    const phase = sysMod(ts * P.gastricWavePerMin / 60, 1); // 3/min peristaltic wave phase
-    // Contraction wave travels fundus->pylorus; amplitude scales with content.
-    const content01 = sysClamp01((volumeMl - P.gastricRestingMl) / (P.mealVolumeMl - P.gastricRestingMl));
-    const wavePosition01 = phase; // wave front position along stomach 0..1
-    const antralContraction01 = Math.pow(0.5 - 0.5 * Math.cos(2 * Math.PI * phase), 1.5) * (0.35 + 0.65 * content01);
-    const emptyingMlMin = mt >= P.mealIntakeS ? (volumeMl - P.gastricRestingMl) * gastricK * 60 : 0;
-    return {
-      stomachVolumeMl: volumeMl, stomachPhase: phase, stomachWave01: wavePosition01,
-      antralContraction01, gastricEmptyingMlMin: emptyingMlMin, mealCycleT: mt / P.mealCycleS,
-      eating: mt < P.mealIntakeS,
-    };
-  }
-
-  function gallbladderAt(ts) {
-    const mt = sysMod(ts, P.mealCycleS);
-    const start = P.gallbladderDelayS;
-    const end = start + P.gallbladderEmptyS;
-    const minMl = P.gallbladderFullMl * (1 - P.gallbladderEjectionFrac);
-    let volumeMl;
-    if (mt < start) volumeMl = P.gallbladderFullMl;
-    else if (mt < end) volumeMl = P.gallbladderFullMl - (P.gallbladderFullMl - minMl) * sysSmooth((mt - start) / P.gallbladderEmptyS);
-    else { // slow refill over remaining cycle
-      const u = (mt - end) / (P.mealCycleS - end);
-      volumeMl = minMl + (P.gallbladderFullMl - minMl) * sysSmooth(u);
-    }
-    return {
-      gallbladderVolumeMl: volumeMl,
-      gallbladderEjecting: mt >= start && mt < end,
-      gallbladderContract01: sysClamp01((P.gallbladderFullMl - volumeMl) / (P.gallbladderFullMl - minMl)),
-    };
-  }
-
-  // ---- Intestines (slow) ------------------------------------------------------
-  function intestinesAt(ts) {
-    const mt = sysMod(ts, P.mealCycleS);
-    // Chyme front enters SI after gastric emptying begins; front advances
-    // across the full SI over siTransitS, then colon phase takes over.
-    const siElapsed = Math.max(0, mt - P.mealIntakeS);
-    const chymeFront01 = sysClamp01(siElapsed / P.siTransitS);
-    const chymeFrontCm = chymeFront01 * P.siLengthCm;
-    // Segmentation frequency declines duodenum -> ileum (Guyton 12 -> 8/min).
-    const segFreqPerMin = P.siSegDuodenumPerMin + (P.siSegIleumPerMin - P.siSegDuodenumPerMin) * chymeFront01;
-    const segPhase = sysMod(ts * segFreqPerMin / 60, 1);
-    const segmentation01 = 0.5 - 0.5 * Math.cos(2 * Math.PI * segPhase);
-    const peristalticPhase = sysMod(ts / (P.siLengthCm / P.siPeristalticCmS) * 8, 1); // 8 visible waves along SI (schematic count)
-    // Colon: haustral rhythm + mass movements 3/day.
-    const haustralPhase = sysMod(ts * P.haustralPerMin / 60, 1);
-    const massPeriodS = 86400 / P.massMovementsPerDay;
-    const massT = sysMod(ts, massPeriodS);
-    const massMovement01 = massT < P.massMovementS ? sysSmooth(Math.min(massT, P.massMovementS - massT) / (P.massMovementS * 0.25)) : 0;
-    const colonProgress01 = sysClamp01((mt - P.mealIntakeS - P.siTransitS) / P.colonTransitS);
-    return {
-      chymeFrontCm, chymeFront01, segmentationFreqPerMin: segFreqPerMin,
-      segmentation01, siPeristalticPhase: peristalticPhase,
-      haustralPhase, haustral01: 0.5 - 0.5 * Math.cos(2 * Math.PI * haustralPhase),
-      massMovement01, colonProgress01,
-    };
-  }
-
-  // ---- Urinary (slow fill; ureter waves real-time) ------------------------------
-  function bladderAt(ts) {
-    const bt = sysMod(ts, bladderCycleS);
-    let volumeMl, voiding = false, flowMlS = 0;
-    if (bt < bladderFillS) {
-      volumeMl = P.bladderResidualMl + (P.urineRateMlMin / 60) * bt;
-    } else {
-      const vt = bt - bladderFillS;
-      voiding = true;
-      flowMlS = P.voidFlowMlS * sysSmooth(Math.min(vt, voidDurationS - vt) / 2 + 0.5); // ramp in/out (schematic shape)
-      volumeMl = Math.max(P.bladderResidualMl, P.bladderVoidTriggerMl - P.voidFlowMlS * vt);
-    }
-    const urge01 = sysClamp01((volumeMl - P.bladderFirstSensationMl) / (P.bladderVoidTriggerMl - P.bladderFirstSensationMl));
-    return {
-      bladderVolumeMl: volumeMl, bladderFill01: sysClamp01(volumeMl / P.bladderVoidTriggerMl),
-      urge01, voiding, urineFlowMlS: flowMlS,
-      detrusor01: voiding ? 1 : urge01 * 0.3, // detrusor contracts at voiding (schematic coupling)
-      sphincterOpen: voiding ? 1 : 0,
-    };
-  }
-
-  function ureterAt(t, sideOffset01) {
-    const periodS = 60 / P.ureterPeristalsisPerMin;
-    const phase = sysMod(t / periodS + sideOffset01, 1);
-    const bolusCm = phase * P.ureterLengthCm; // bolus travels kidney->bladder each wave
-    return { phase, bolusCm, wave01: 0.5 - 0.5 * Math.cos(2 * Math.PI * phase) };
-  }
-
-  // ---- Blood: visible flow synced to cardiac + respiratory clock -----------------
-  function bloodAt(t) {
-    const phase = clk.phaseAt(t);
-    const vent = clk.ventricularSystole(t);            // 0..1 systolic contraction
-    const breath = clk.breathAt(t);
-    // Arterial flow: systolic surge during ejection, low diastolic runoff.
-    const ejectPulse = phase.phase === 'ejection' ? Math.sin(Math.PI * sysClamp01(phase.phaseT)) : 0;
-    const arterial01 = sysClamp01(0.18 + 0.82 * Math.max(ejectPulse, vent * 0.85));
-    // Coronary: diastolic-dominant (Guyton) — peaks when ventricles relax.
-    const coronary01 = sysClamp01(0.25 + 0.75 * (1 - vent) * (phase.phase === 'diastasis' || phase.phase === 'rapidFilling' ? 1 : 0.55));
-    // Venous return: rises with inhalation (respiratory pump).
-    const venous01 = sysClamp01(0.45 + 0.45 * breath.depth);
-    const v = (mean, peak, u) => mean + (peak - mean) * u;
-    // Oxygenation color factors for the renderer (0 = venous dark, 1 = arterial bright).
-    const arterialSat = P.arterialSatPct + P.satBreathSwingPct * (breath.depth - 0.5);
-    const venousSat = P.venousSatPct - P.satBreathSwingPct * (breath.depth - 0.5);
-    return {
-      cardiacPhase: phase.phase, cardiacCycleT: phase.cycleT,
-      arterialFlow01: arterial01, venousFlow01: venous01, coronaryFlow01: coronary01,
-      breathDepth: breath.depth, breathPhase: breath.phase,
-      vessels: {
-        aortaCmS: v(P.aortaMeanCmS, P.aortaPeakCmS, arterial01),
-        carotidCmS: v(P.carotidMeanCmS, P.carotidPeakCmS, arterial01),
-        femoralCmS: v(P.femoralMeanCmS, P.femoralPeakCmS, arterial01),
-        pulmonaryCmS: v(P.pulmonaryMeanCmS, P.pulmonaryPeakCmS, arterial01),
-        coronaryCmS: P.coronaryMeanCmS * (0.4 + 1.1 * coronary01),
-        venaCavaCmS: P.venaCavaMeanCmS * (0.55 + 0.9 * venous01),
-        portalCmS: P.portalMeanCmS * (0.9 + 0.2 * venous01),
+      t: KS.t, eating: d.eating, chewing: d.chewing, chewPhase: d.chewPhase,
+      jawAngleDeg: d.jawAngleDeg, jawOpen01: d.jawOpen01, jawLateralMm: d.jawLateralMm,
+      swallowPhase: sw.phase, swallowWave, bolusPositionCm: sw.bolusPositionCm, lesOpen: sw.lesOpen01,
+      stomachVolumeMl: d.stomach.volumeMl, stomachPhase: d.stomach.wavePhase,
+      antralContraction01: d.stomach.antralContraction01, gastricEmptyingMlMin: d.stomach.emptyingMlMin,
+      gallbladderVolumeMl: d.gallbladder.volumeMl, gallbladderEjecting: d.gallbladder.contract01 > 0.05,
+      chymeFrontCm: d.intestine.chymeFrontCm, chymeFront01: d.intestine.chymeFront01,
+      segmentation01: d.intestine.segmentation01, segmentationFreqPerMin: d.intestine.segmentationFreqPerMin,
+      siPeristalticPhase: (KS.t * kernel.getSlowTimeScale() * d.intestine.segmentationFreqPerMin / 60) % 1,
+      colonProgress01: Math.min(1, d.colon.volumeMl / 400), massMovement01: d.colon.massMovement01, haustral01: 0.4,
+      bladderVolumeMl: u.bladderVolumeMl, urge01: u.urge01, voiding: u.voiding, urineFlowMlS: u.urineFlowMlS,
+      detrusor01: u.voiding ? 1 : u.urge01 * 0.3,
+      ureterLeft: ure(u.ureterLeft), ureterRight: ure(u.ureterRight),
+      blood: {
+        arterialColor01: g.vessels.aorta.color01, venousColor01: g.vessels.venaCava.color01,
+        arterialFlow01: Math.max(0, Math.min(1, KS.cardiac.systemicFlowMlS / 120)),
+        sao2Pct: g.sao2Pct, svo2Pct: g.svo2Pct
       },
-      arterialSatPct: arterialSat, venousSatPct: venousSat,
-      arterialColor01: sysClamp01((arterialSat - 70) / 30), // renderer lerp factor
-      venousColor01: sysClamp01((venousSat - 70) / 30),
-      pulseWaveMS: P.pulseWaveMS,
+      kernel: KS
     };
   }
-
-  // ---- Unified state ---------------------------------------------------------------
-  // state(t): real-time physiology. state(t, { timeScale: 120 }): slow
-  // systems compressed 120x for display (educational), fast systems real-time.
-  function state(t, { timeScale = 1 } = {}) {
-    const ts = t * timeScale; // slow-system clock
-    const oral = oralAt(t);
-    const stomach = stomachAt(ts);
-    const gb = gallbladderAt(ts);
-    const intestines = intestinesAt(ts);
-    const bladder = bladderAt(ts);
-    const ureterL = ureterAt(t, 0);
-    const ureterR = ureterAt(t, 0.5); // sides offset (schematic phase offset)
-    const blood = bloodAt(t);
-    return {
-      t, timeScale,
-      // Oral / swallow
-      jawAngleDeg: oral.jawAngleDeg, jawLateralMm: oral.jawLateralMm, jawOpen01: oral.jawOpen01,
-      chewing: oral.chewing, chewPhase: oral.chewPhase,
-      swallowPhase: oral.swallowPhase, swallowWave: oral.swallowWave,
-      bolusPositionCm: oral.bolusPositionCm, lesOpen: oral.lesOpen,
-      // Digestion
-      stomachPhase: stomach.stomachPhase, stomachVolumeMl: stomach.stomachVolumeMl,
-      stomachWave01: stomach.stomachWave01, antralContraction01: stomach.antralContraction01,
-      gastricEmptyingMlMin: stomach.gastricEmptyingMlMin, eating: stomach.eating,
-      gallbladderVolumeMl: gb.gallbladderVolumeMl, gallbladderContract01: gb.gallbladderContract01,
-      gallbladderEjecting: gb.gallbladderEjecting,
-      chymeFrontCm: intestines.chymeFrontCm, chymeFront01: intestines.chymeFront01,
-      segmentation01: intestines.segmentation01, segmentationFreqPerMin: intestines.segmentationFreqPerMin,
-      siPeristalticPhase: intestines.siPeristalticPhase,
-      haustral01: intestines.haustral01, massMovement01: intestines.massMovement01,
-      colonProgress01: intestines.colonProgress01,
-      // Urinary
-      bladderVolumeMl: bladder.bladderVolumeMl, bladderFill01: bladder.bladderFill01,
-      urge01: bladder.urge01, voiding: bladder.voiding, urineFlowMlS: bladder.urineFlowMlS,
-      detrusor01: bladder.detrusor01, sphincterOpen: bladder.sphincterOpen,
-      ureterLeft: ureterL, ureterRight: ureterR,
-      // Blood
-      blood,
-      // Grouped views for the renderer
-      oral, stomach, gallbladder: gb, intestines, bladder,
-    };
-  }
-
-  return {
-    params: P, paramSources: PARAM_SOURCES, usingFallbackClock,
-    derived: { esophagealTransitS, swallowTotalS, bladderFillS, voidDurationS, bladderCycleS, ureterTransitS },
-    state,
-    oralAt, stomachAt, gallbladderAt, intestinesAt, bladderAt, ureterAt, bloodAt,
-  };
-}
-
-
-
-/* محوّل ساعة: يربط محاكاة الأنظمة بساعة العارض القائمة (نبض وتنفس حقيقيان من Physio) */
-const sysClockAdapter={
-  phaseAt(t){ const cp=Physio.cardiacPhase(); const k=Physio.phaseKey(cp); const x=Physio.xOf(cp);
-    const map={phEject:'ejection',phFill:(x<0.76?'rapidFilling':'diastasis'),phAtrial:'atrialSystole',phIsoC:'isovolumicContraction',phIsoR:'isovolumicRelaxation'};
-    let pt=0; if(k==='phEject') pt=Math.min(1,Math.max(0,(x-0.29)/0.28)); else if(k==='phFill') pt=Math.min(1,Math.max(0,(x-0.70)/0.133));
-    return {phase:map[k]||'diastasis',phaseT:pt,cycleT:cp,cycleTimeS:Physio.tSec(cp),periodS:Physio.cycleSec()}; },
-  ventricularSystole(t){ return Math.min(1,Math.max(0,Physio.ventricle())); },
-  breathAt(t){ const bp=Physio.breathPhase(); return {phase:bp<0.4?'inhale':'exhale',depth:Physio.breathValue(bp),cycleT:bp,breathTimeS:bp*60/Math.max(6,Physio.rr),periodS:60/Math.max(6,Physio.rr)}; }
 };
-const sys=createPhysioSystems({clock:sysClockAdapter});
 let sysT=0, sysTimeScale=120, sysFrozen=false, sysState=null, mealCount=1;
 
 /* ---------- المشهد ---------- */
@@ -696,7 +1023,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
 }
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary' };
+const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew' };
 const groups = {}, pivots = { ventricle: [], atrium: [], av: [], sl: [], ribs: [], vessels: [] };
 let diaphragmPivot = null, respPivot = null, heartPivot = null, heartCenter = new THREE.Vector3(0, 1.35, 0);
 let lungPivots = [];
@@ -714,7 +1041,7 @@ function makePivot(obj){
   pivot.userData.center = center.clone();
   return pivot;
 }
-const desiredVisible={heart:true,vessels:true,resp:true,lungs:true,thorax:true,digestive:true,urinary:true}; const failedPacks=[];
+const desiredVisible={heart:true,vessels:true,resp:true,lungs:true,thorax:true,digestive:true,urinary:true,head:true}; const failedPacks=[];
 async function fetchOk(url,ms=20000){ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),ms);
   try{ const r=await fetch(url,{signal:ctl.signal}); if(!r.ok) throw new Error(url+' '+r.status); return r; } finally{ clearTimeout(to); } }
 async function loadPack(keyName){
@@ -760,8 +1087,9 @@ function mergeInto(meshes,parentGroup,pivotCenter){
    الفك FJ3289 عند محور TMJ المحسوب من هندسته؛ مورف المثانة fill على ابن FJ3149؛
    تمعج الأمعاء بسلسلة peristalsis_chain وطبقات BFS من المانيفست؛ مسارات البلعة
    والبول مشتقة من هندسة الأعضاء نفسها (مراكز شرائح) — موسومة تعليمية. */
-let names2={digestive:{},urinary:{}};
-const fjNodes={digestive:{},urinary:{}};
+let names2={digestive:{},urinary:{},head:{}};
+const fjNodes={digestive:{},urinary:{},head:{}};
+const suprahyoidMorphs=[]; // {mesh, idx} — عضلات فوق اللامي تفتح الفك
 let jawNode=null, jawBasePos=null, tonguePivot=null, esoPivot=null, stomachPivot=null, gallPivot=null, gallMat=null;
 let bladderMesh=null, bladderFillIdx=-1, bladderMat=null;
 const ureterPivots={}, ureterDots={};
@@ -815,8 +1143,10 @@ function advanceDots(d,speed,visible){ if(!d) return; d.pts.visible=!!visible; i
   d.geo.attributes.position.needsUpdate=true; }
 function setupDigestiveUrinary(dMeshes,uMeshes){
   body.updateMatrixWorld(true);
-  for(const pack of ['digestive','urinary']){ const root=groups[pack]; if(!root) continue;
+  for(const pack of ['digestive','urinary','head']){ const root=groups[pack]; if(!root) continue;
     root.traverse(o=>{ if(o.name&&/^(FJ\d+|LIVER_ENV)$/.test(o.name)) fjNodes[pack][o.name]=o; }); }
+  // عضلات فوق اللامي (digastric/mylohyoid/geniohyoid/stylohyoid): مورف contract مشتق موسوم — ينقبض مع فتح الفك
+  if(groups.head) groups.head.traverse(o=>{ if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetDictionary['contract']!==undefined) suprahyoidMorphs.push({mesh:o,idx:o.morphTargetDictionary['contract']}); });
   const grp=fj=>groupOf('digestive',fj);
   const pick=f=>dMeshes.filter(m=>m.userData.fj&&f(m.userData.fj));
   jawNode=fjNodes.digestive['FJ3289']||null;
@@ -901,6 +1231,8 @@ function updateSysSystems(dt){
   const s=sys.state(sysT,{timeScale:sysTimeScale}); sysState=s;
   const M=Math.min(1.6,Physio.motion);
   if(jawNode){ jawNode.rotation.x=THREE.MathUtils.degToRad(s.jawAngleDeg);
+  const jawOpen01=Math.max(0,Math.min(1,(s.jawOpen01!==undefined?s.jawOpen01:s.jawAngleDeg/18)));
+  for(const sm of suprahyoidMorphs) sm.mesh.morphTargetInfluences[sm.idx]=jawOpen01;
     jawNode.position.x=jawBasePos.x+s.jawLateralMm/1000; }
   if(tonguePivot&&jawNode) tonguePivot.rotation.x=jawNode.rotation.x*0.4;
   if(bolusMesh&&esoCurve){ let u=-1;
@@ -964,14 +1296,14 @@ function updateSysReadouts(){
   $('digestNar').textContent=nar;
 }
 
-let loadDone=0; const LOAD_TOTAL=9;
+let loadDone=0; const LOAD_TOTAL=10;
 function loadProgress(label){ loadDone++; const bar=document.getElementById('loadBar'); if(bar) bar.style.width=Math.round(loadDone/LOAD_TOTAL*100)+'%';
   document.getElementById('loadMsg').textContent=t('loading')+loadDone+'/'+LOAD_TOTAL+' — '+label; }
 async function init(){
   try{ names=await (await fetchOk('./names-min.json')).json(); }catch(e){ names={}; failedPacks.push('names'); } loadProgress('names');
-  try{ names2=await (await fetchOk('./names-phase2.json')).json(); }catch(e){ names2={digestive:{},urinary:{}}; failedPacks.push('names2'); } loadProgress('names2');
-  const [heartMeshes, vesselMeshes, respMeshes, lungMeshes, thoraxMeshes, digestiveMeshes, urinaryMeshes] = await Promise.all(
-    ['heart','vessels','resp','lungs','thorax','digestive','urinary'].map(async k=>{ const m=await loadPack(k); loadProgress(k); return m; }));
+  try{ names2=await (await fetchOk('./names-phase2.json')).json(); }catch(e){ names2={digestive:{},urinary:{},head:{}}; failedPacks.push('names2'); } loadProgress('names2');
+  const [heartMeshes, vesselMeshes, respMeshes, lungMeshes, thoraxMeshes, digestiveMeshes, urinaryMeshes, headMeshes] = await Promise.all(
+    ['heart','vessels','resp','lungs','thorax','digestive','urinary','head'].map(async k=>{ const m=await loadPack(k); loadProgress(k); return m; }));
 
   const hBox = new THREE.Box3().setFromObject(groups.heart);
   heartCenter = hBox.getCenter(new THREE.Vector3());
@@ -1223,8 +1555,8 @@ function animate(){
   const atr = Physio.atrium(cp), av = Physio.avOpen(cp), sl = Physio.slOpen(cp);
 
   if (!Physio.frozen) {
-    if (crossed(prevCp, cp, Physio.eventPhase(0.22))) { beatFlash = 1; s1Flash = 1; if (soundOn) thump(85, 0.5, 0.14); }
-    if (crossed(prevCp, cp, Physio.eventPhase(0.57))) { s2Flash = 1; if (soundOn) thump(110, 0.3, 0.09); }
+    if (Physio.s1Pending) { Physio.s1Pending = false; beatFlash = 1; s1Flash = 1; if (soundOn) thump(85, 0.5, 0.14); }
+    if (Physio.s2Pending) { Physio.s2Pending = false; s2Flash = 1; if (soundOn) thump(110, 0.3, 0.09); }
   }
   prevCp = cp;
   beatFlash = Math.max(0, beatFlash - dt * 3.5); s1Flash = Math.max(0, s1Flash - dt * 6); s2Flash = Math.max(0, s2Flash - dt * 6);
@@ -1372,13 +1704,12 @@ function drawPV(cp){ const cv=document.getElementById('pv'); if(!cv) return; con
   for(let y=20;y<H-30;y+=40){g.beginPath();g.moveTo(60,y);g.lineTo(W-20,y);g.stroke();}
   const edv=window.__edv||120, esv=window.__esv||50;
   const X=v=>60+(v-20)/(170-20)*(W-90), Y=p=>H-30-(p/140)*(H-50);
-  const volAt=q=>{ const v=Physio.ventricle(q); return edv-(edv-esv)*Math.max(0,Math.min(1,v)); };
-  const prAt=q=>{ const k=Physio.phaseKey(q); const v=Math.max(0,Physio.ventricle(q));
-    return k==='phFill'?8+6*v:k==='phAtrial'?12:k==='phIsoC'?20+80*v:k==='phEject'?95+25*Math.sin(Math.PI*v):90-70*v; };
   g.strokeStyle='#57c8ff'; g.lineWidth=2.5; g.beginPath();
-  for(let i=0;i<=120;i++){ const q=i/120; const x=X(volAt(q)),y=Y(prAt(q)); i?g.lineTo(x,y):g.moveTo(x,y); }
-  g.closePath(); g.stroke();
-  g.fillStyle='#ff5d6c'; g.beginPath(); g.arc(X(volAt(cp)),Y(prAt(cp)),6,0,Math.PI*2); g.fill();
+  const hist=pvHist.filter(h=>h.t>KS.t-KS.cardiac.rrIntervalS*1.05);
+  hist.forEach((h,i)=>{ const x=X(h.v),y=Y(h.p); i?g.lineTo(x,y):g.moveTo(x,y); });
+  g.stroke();
+  const lvNow=KS.cardiac.chambers.lv;
+  g.fillStyle='#ff5d6c'; g.beginPath(); g.arc(X(lvNow.volumeMl),Y(lvNow.pressureMmHg),6,0,Math.PI*2); g.fill();
   g.fillStyle='#9db4d4'; g.font='20px system-ui'; g.fillText('ESV '+esv, X(esv)-24, H-6); g.fillText('EDV '+edv, X(edv)-24, H-6);
   g.fillText('P mmHg', 4, 24); g.fillText('V mL', W-64, H-6);
 }
@@ -1468,10 +1799,10 @@ function syncTsBtns(){ const e=$('tsEduBtn'),r=$('tsRealBtn'); if(!e||!r) return
   e.classList.toggle('on',sysTimeScale!==1); e.setAttribute('aria-pressed',String(sysTimeScale!==1));
   r.classList.toggle('on',sysTimeScale===1); r.setAttribute('aria-pressed',String(sysTimeScale===1));
   $('tsNote').textContent=sysTimeScale===1?t('tsNoteReal'):t('tsNoteEdu'); }
-$('mealBtn').onclick=()=>{ sysT=0; mealCount++; sysFrozen=false; };
-$('tsEduBtn').onclick=()=>{ sysTimeScale=120; syncTsBtns(); };
-$('tsRealBtn').onclick=()=>{ sysTimeScale=1; syncTsBtns(); };
-$('voidBtn').onclick=()=>{ sysT=(sys.derived.bladderFillS+1)/sysTimeScale; sysFrozen=false; };
+$('mealBtn').onclick=()=>{ kernel.startMeal(); mealCount++; sysFrozen=false; };
+$('tsEduBtn').onclick=()=>{ sysTimeScale=120; kernel.setSlowTimeScale(120); syncTsBtns(); };
+$('tsRealBtn').onclick=()=>{ sysTimeScale=1; kernel.setSlowTimeScale(1); syncTsBtns(); };
+$('voidBtn').onclick=()=>{ kernel.triggerVoid(); sysFrozen=false; };
 $('liverSegBtn').onclick=e=>{ if(!liverSegMesh) return; const on=!liverSegMesh.visible; liverSegMesh.visible=on;
   e.currentTarget.classList.toggle('on',on); e.currentTarget.setAttribute('aria-pressed',String(on));
   liverSegMeshes.forEach(m=>{ const i=raycastTargets.indexOf(m); if(on&&i<0) raycastTargets.push(m); if(!on&&i>=0) raycastTargets.splice(i,1); }); };
@@ -1493,16 +1824,19 @@ document.querySelectorAll('.sys').forEach(b=>b.onclick=()=>{ const k=b.dataset.s
 const PRESETS={rest:{hr:72,rr:14,depth:100,edv:120,esv:50},exercise:{hr:132,rr:26,depth:135,edv:135,esv:45},sleep:{hr:54,rr:11,depth:85,edv:115,esv:55}};
 let currentPreset='rest';
 document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{ const p=PRESETS[b.dataset.preset]; if(!p)return; currentPreset=b.dataset.preset;
-  Physio.hrTarget=p.hr; Physio.rrTarget=p.rr; Physio.depth=p.depth/100;
+  kernel.setActivity(b.dataset.preset==='exercise'?'exercise':b.dataset.preset==='sleep'?'sleep':'rest'); Physio.hrTarget=p.hr; Physio.rrTarget=p.rr; Physio.depth=p.depth/100;
   $('hr').value=p.hr; $('rr').value=p.rr; $('depth').value=p.depth; $('rrVal').textContent=p.rr;
   $('edv').value=p.edv; $('esv').value=p.esv; updateSV();
   document.querySelectorAll('.preset').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));}); });
-function updateSV(){ let edv=+$('edv').value, esv=+$('esv').value;
-  esv=Math.min(Math.round(edv*0.75),Math.max(Math.round(edv*0.25),esv)); $('esv').value=esv;
+function updateSV(){ const b=KS.cardiac.beat;
+  const edv=Math.round(b.edvMl), esv=Math.round(b.esvMl);
+  $('edv').value=Math.max(80,Math.min(160,edv)); $('esv').value=Math.max(20,Math.min(120,esv));
   $('edvVal').textContent=edv; $('esvVal').textContent=esv;
-  const sv=edv-esv; window.__edv=edv; window.__esv=esv; window.__efFrac=sv/edv; $('svChip').textContent='SV '+sv+' mL';
-  $('efChip').textContent='EF '+Math.round(sv/edv*100)+'%';
-  $('coChip').textContent='CO '+(Physio.hrEff*sv/1000).toFixed(1)+' L/min'; }
+  window.__edv=edv; window.__esv=esv; window.__efFrac=b.efPct/100;
+  $('svChip').textContent='SV '+Math.round(b.svMl)+' mL';
+  $('efChip').textContent='EF '+Math.round(b.efPct)+'%';
+  $('coChip').textContent='CO '+b.coLMin.toFixed(1)+' L/min';
+  const bp=$('bpChip'); if(bp) bp.textContent='BP '+Math.round(b.sbpMmHg)+'/'+Math.round(b.dbpMmHg); }
 window.updateSV=updateSV;
 $('edv').oninput=updateSV; $('esv').oninput=updateSV; updateSV();
 function setGroupOpacity(g,op){ if(!g)return; g.traverse(o=>{ if(o.isMesh){ o.material.transparent=op<1; o.material.opacity=op; o.material.depthWrite=op>=1; } }); }
@@ -1524,7 +1858,7 @@ function fitCamera(keepDir=true){
   else { box=new THREE.Box3(); ['thorax','lungs','heart'].forEach(k=>{ if(groups[k]) box.union(new THREE.Box3().setFromObject(groups[k])); }); box.union(sysBox('digestive')); box.union(sysBox('urinary')); }
   fitToBox(box,keepDir);
 }
-function focusPart(fj){ const nd=fjNodes.digestive[fj]||fjNodes.urinary[fj]; if(!nd) return false;
+function focusPart(fj){ const nd=fjNodes.digestive[fj]||fjNodes.urinary[fj]||fjNodes.head[fj]; if(!nd) return false;
   userMoved=false; fitToBox(new THREE.Box3().setFromObject(nd),false); return true; }
 function setJawFade(on){ [[pharynxMat,0.35],[teethMat,0.55]].forEach(([m,op])=>{ if(!m) return; m.transparent=on; m.opacity=on?op:1; m.depthWrite=!on; }); }
 function syncFocusBtns(){ [['focusHeart','heart'],['focusBody','body'],['focusDigest','digest'],['focusJaw','jaw']].forEach(([id,k])=>{ const b=$(id); if(b) b.setAttribute('aria-pressed',String(FOCUS===k)); }); }
@@ -1558,7 +1892,7 @@ renderer.domElement.addEventListener('pointerup',e=>{
   if(hit){
     let e2=(names[hit.object.userData.pack]||[])[hit.object.userData.idx]||{};
     const pk2=hit.object.userData.packKey, fj2=hit.object.userData.fj;
-    if((pk2==='digestive'||pk2==='urinary')&&fj2){ const n2=(names2[pk2]||{})[fj2]; const nd=fjNodes[pk2][fj2]; const ex=nd?nd.userData:{}; e2={fj:fj2,ar:(n2&&n2.ar)||ex.ar||'',en:(n2&&n2.en)||ex.en||'',fma:(n2&&n2.fma)||ex.fma||'',group:(n2&&n2.group)||ex.group||''}; }
+    if((pk2==='digestive'||pk2==='urinary'||pk2==='head')&&fj2){ const n2=(names2[pk2]||{})[fj2]; const nd=fjNodes[pk2][fj2]; const ex=nd?nd.userData:{}; e2={fj:fj2,ar:(n2&&n2.ar)||ex.ar||'',en:(n2&&n2.en)||ex.en||'',fma:(n2&&n2.fma)||ex.fma||'',group:(n2&&n2.group)||ex.group||''}; }
     showSelected(e2);
     const mesh=hit.object; if(mesh.material&&mesh.material.emissive){ if(!mesh.userData.ownMat){ mesh.material=mesh.material.clone(); mesh.userData.ownMat=true; }
       selected=mesh; selectedRestore={intensity:mesh.material.emissiveIntensity||0,color:mesh.material.emissive.getHex()}; mesh.material.emissive=new THREE.Color(0x57c8ff); mesh.material.emissiveIntensity=0.85; }
@@ -1593,7 +1927,7 @@ async function checkOffline(tries=0){
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
     const cache=await caches.open('apex-living-v5.250'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
-    const need=['index.html','names-min.json','names-phase2.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','cardio-vessels','respiratory','lungs-derived','skeleton-thorax','digestive','urinary'];
+    const need=['index.html','names-min.json','names-phase2.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','cardio-vessels','respiratory','lungs-derived','skeleton-thorax','digestive','urinary','head-chew'];
     const ok=need.every(n=>urls.some(u=>u.includes(n)));
     el.textContent=(ok?t('offlineSaved'):t('offlinePending'))+' ('+keys.length+'/15)'; el.dataset.saved=String(ok); el.dataset.count=String(keys.length);
     if(!ok&&tries<15) setTimeout(()=>checkOffline(tries+1),2000);
@@ -1637,6 +1971,7 @@ window.__living={
   setSysState(o){ if(o&&typeof o.t==='number') sysT=o.t; if(o&&o.timeScale) sysTimeScale=o.timeScale; sysFrozen=true; updateSysSystems(0); },
   resumeSys(){ sysFrozen=false; },
   focusPart, sys, sysState:()=>sysState,
+  kernelState(){ return KS; },
   state(){ const cp=Physio.cardiacPhase(),bp=Physio.breathPhase();
     return {cardiac:cp,breath:Physio.breathValue(bp),breathPhase:bp,breathName:Physio.breathName(bp),
       ventricle:Physio.ventricle(cp),atrium:Physio.atrium(cp),avOpen:Physio.avOpen(cp),slOpen:Physio.slOpen(cp),
@@ -1655,7 +1990,7 @@ window.__living={
       failedPacks:[...failedPacks],offlineSaved:$('offlineStatus').dataset.saved==='true',offlineCount:Number($('offlineStatus').dataset.count||0),
       cameraDistance:camera.position.distanceTo(controls.target),cameraPos:camera.position.toArray(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
       sys:sysState?{t:sysT,timeScale:sysTimeScale,sysFrozen,mealCount,jawAngleDeg:sysState.jawAngleDeg,jawRotX:jawNode?jawNode.rotation.x:null,jawLateralMm:sysState.jawLateralMm,chewing:sysState.chewing,swallowPhase:sysState.swallowPhase,bolusCm:sysState.bolusPositionCm,bolusVisible:bolusMesh?bolusMesh.visible:null,lesOpen:sysState.lesOpen,stomachVolumeMl:sysState.stomachVolumeMl,stomachScaleX:stomachPivot?stomachPivot.scale.x:null,chymeVisible:chymeMesh?chymeMesh.visible:null,chymeFrontCm:sysState.chymeFrontCm,gallbladderVolumeMl:sysState.gallbladderVolumeMl,bladderVolumeMl:sysState.bladderVolumeMl,bladderMorph:(bladderMesh&&bladderFillIdx>=0)?bladderMesh.morphTargetInfluences[bladderFillIdx]:null,urge01:sysState.urge01,voiding:sysState.voiding,urineFlowMlS:sysState.urineFlowMlS,ureterLeftCm:sysState.ureterLeft.bolusCm,ureterRightCm:sysState.ureterRight.bolusCm,arterialColor01:sysState.blood.arterialColor01,venousColor01:sysState.blood.venousColor01,arterialFlow01:sysState.blood.arterialFlow01}:null,
-      sysCounts:{digestiveNodes:Object.keys(fjNodes.digestive).length,urinaryNodes:Object.keys(fjNodes.urinary).length,siPivots:siPivots.length,colonPivots:colonPivots.length,bladderFillIdx,names2Digestive:Object.keys(names2.digestive||{}).length,names2Urinary:Object.keys(names2.urinary||{}).length}};
+      sysCounts:{digestiveNodes:Object.keys(fjNodes.digestive).length,urinaryNodes:Object.keys(fjNodes.urinary).length,siPivots:siPivots.length,colonPivots:colonPivots.length,bladderFillIdx,names2Digestive:Object.keys(names2.digestive||{}).length,names2Urinary:Object.keys(names2.urinary||{}).length,headNodes:Object.keys(fjNodes.head||{}).length,names2Head:Object.keys(names2.head||{}).length,suprahyoidMorphs:suprahyoidMorphs.length}};
   }
 };
 applyLang(); animate();
