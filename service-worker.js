@@ -1,4 +1,4 @@
-/* APEX 27 service worker v5.264 — light updates + separated caches.
+/* APEX 27 service worker v5.267 — light updates + separated caches.
  * v5.258: podcast feature removed entirely (owner decision 2026-12-21 16:32 CAT);
  * single-voice audio lectures and lecture recording/transcription unchanged.
  * v5.257: smart whiteboard removed entirely (owner decision 2026-12-21); v5.256 handshake activation preserved.
@@ -33,7 +33,7 @@
  *   immediately; an update announces itself and activates itself unless
  *   a banner-capable page holds it for Fariss's tap ('apex-skip-waiting').
  */
-const SW_VERSION = '5.264';
+const SW_VERSION = '5.267';
 const CACHES = {
   shell: 'apex-shell-v' + SW_VERSION,
   critical: 'apex-critical-v' + SW_VERSION,
