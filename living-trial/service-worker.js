@@ -1,7 +1,7 @@
-/* APEX living model SW v6.1-perf: core shell+packs precached (heart+breathing);
+/* APEX living model SW v6.3-meshopt: core shell+packs precached (heart+breathing);
    vessels/digestive/urinary cached at runtime on first load (lazy per system). */
-const CACHE = 'apex-living-v6.1-perf';
-const PRECACHE = ['./index.html', './names-min.json', './vendor/three.module.js',
+const CACHE = 'apex-living-v6.3-meshopt';
+const PRECACHE = ['./index.html', './names-min.json', './names-phase2.json', './names-v6.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
   './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js',  './models/cardio-heart-lod1.glb', './models/respiratory-lod1.glb',
   './models/lungs-derived-lod1.glb', './models/skeleton-thorax-lod1.glb'];
