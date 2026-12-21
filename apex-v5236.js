@@ -62,11 +62,11 @@
     var go = function (i) {
       st.i = i; var patch = {}; patch[saveKey] = i; save(patch);
       var s = cfg.stations[i];
-      var body = openSheet(cfg.icon + ' ' + L(cfg.ar, cfg.en), saveKey);
+      var body = openSheet(cfg.icon + ' ' + cfg.en, saveKey);
       if (cfg.picker) body.append(cfg.picker());
       body.append(
         el('div', 'apex235-stage', L('محطة ', 'Station ') + (i + 1) + '/' + cfg.stations.length),
-        el('h3', null, L(s.ar, s.en)), el('p', null, L(s.bodyAr, s.bodyEn)));
+        el('h3', null, s.en), el('p', null, L(s.bodyAr, s.bodyEn)));
       if (s.trapAr) body.append(el('p', 'apex235-trap', L(s.trapAr, s.trapEn)));
       if (cfg.limitAr) body.append(el('p', 'small muted', L(cfg.limitAr, cfg.limitEn)));
       var dots = el('div', 'apex235-dots');
@@ -164,7 +164,7 @@
   function weakPicker(cur) {
     var row = el('div', 'an-act');
     Object.keys(WEAK).forEach(function (k) {
-      row.append(btn(WEAK[k].icon + ' ' + L(WEAK[k].ar.split(' —')[0], WEAK[k].en.split(' —')[0]),
+      row.append(btn(WEAK[k].icon + ' ' + WEAK[k].en.split(' —')[0],
         function () { weakSystem(k, 0); }, k === cur ? 'pri' : 'an-chip'));
     });
     return row;
@@ -325,7 +325,7 @@
   function organs2Picker(cur) {
     var row = el('div', 'an-act');
     Object.keys(ORGANS2).forEach(function (k) {
-      row.append(btn(ORGANS2[k].icon + ' ' + L(ORGANS2[k].ar.replace('داخل ', ''), ORGANS2[k].en.replace('Inside the ', '').replace('Inside ', '')),
+      row.append(btn(ORGANS2[k].icon + ' ' + ORGANS2[k].en.replace('Inside the ', '').replace('Inside ', ''),
         function () { organ2(k, 0); }, k === cur ? 'pri' : 'an-chip'));
     });
     return row;

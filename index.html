@@ -4555,7 +4555,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const anatomyView = h('select', { 'aria-label': L('زاوية صورة التشريح', 'Anatomy view') }, h('option', { value: 'hero' }, L('زاوية رئيسية', 'Hero view')), h('option', { value: 'diagram' }, L('زاوية ثانية', 'Second view')));
   const anatomySubject = h('select', { 'aria-label': L('موضوع التشريح BodyParts3D', 'BodyParts3D anatomy subject') },
     (window.ApexStudio ? window.ApexStudio.anatomyCatalog() : [{ id: 'rotator-cuff', labelAr: 'الكفة المدورة', labelEn: 'Rotator cuff' }])
-      .map((x) => h('option', { value: x.id }, L(x.labelAr, x.labelEn) + ' · BodyParts3D')));
+      .map((x) => h('option', { value: x.id }, x.labelEn + ' · BodyParts3D')));
   const snap3dCb = h('input', { type: 'checkbox', checked: false, 'aria-label': L('استخدم لقطتي من نموذج 3D', 'Use my 3D model snapshot') });
   const snap3dBtn = h('button', { class: 'btn secondary', type: 'button', onclick: () => {
     if (window.__apexLast3dSnapshot) { snap3dCb.checked = true; toast(L('ستُدرج لقطتك من 3D في الشرائح', 'Your 3D snapshot will be inserted into the slides'), 'ok'); }
@@ -4575,7 +4575,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   let ctl = null; const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
 
   let studioWarned = false; const warnStudio = () => { if (!studioWarned) { studioWarned = true; toast(L('تعذّر تحميل استوديو الشرائح: القالب والتشريح قد لا يُطبَّقا. تحقق من النت وأعد المحاولة.', 'Slide studio failed to load: template/anatomy may not apply. Check connection and retry.'), 'err'); } };
-  if (!window.ApexStudio && window.__apexStudioReady) window.__apexStudioReady.then((ok) => { if (ok && window.ApexStudio) { anatomySubject.textContent = ''; window.ApexStudio.anatomyCatalog().forEach((x) => anatomySubject.append(h('option', { value: x.id }, L(x.labelAr, x.labelEn) + ' · BodyParts3D'))); } });
+  if (!window.ApexStudio && window.__apexStudioReady) window.__apexStudioReady.then((ok) => { if (ok && window.ApexStudio) { anatomySubject.textContent = ''; window.ApexStudio.anatomyCatalog().forEach((x) => anatomySubject.append(h('option', { value: x.id }, x.labelEn + ' · BodyParts3D'))); } });
   const effFontScale = () => { const v = fontScaleOf(); if (v != null) return v; return fsPrompt != null ? fsPrompt : null; };
   async function run() {
     if (!guard()) return; out.textContent = ''; const c = creds();
@@ -12567,7 +12567,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.264)' : 'Check for update now (v5.264)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.265)' : 'Check for update now (v5.265)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -17898,7 +17898,9 @@ function searchGlobal(q) {
   return { hits: scored.slice(0,200), ms: performance.now() - t0 };
 }
 const sysTarget = (e) => { const pk = e.pack || ''; const pid = pk.replace(/^(skeleton|muscles|cardio)-/, ''); const S = SYSTEMS.find((x) => x.k === e.system); if (S && S.pk.some((p) => p.id === pid)) return [e.system, pid]; return [e.system, undefined]; };
-const dispName = (p) => { const m = nameOf(p); return getLang() === 'ar' ? m.ar : m.en; };
+const dispName = (p) => { const m = nameOf(p); return m.en || p.name; }; // EN-names decision (Fariss 2026-12-21 18:42 CAT): structure names always English (BP3D/FMA); Arabic stays in data for search only, never displayed
+const TYPE_EN = { 'وعاء/قلب': 'Vessel / heart', 'عضلة': 'Muscle', 'عضو تنفسي': 'Respiratory organ', 'عظم': 'Bone', 'عصب/جهاز عصبي': 'Nerve / nervous system', 'عضو هضمي': 'Digestive organ', 'جزء أنثوي (HRA)': 'Female part (HRA)', 'عصب': 'Nerve', 'عضو حسي': 'Sensory organ', 'مفصل/رباط': 'Joint / ligament', 'رباط': 'Ligament', 'عضو بولي/تناسلي': 'Urinary / genital organ', 'قيد': 'Retinaculum', 'عقدة لمفية': 'Lymph node', 'منطقة جلد': 'Skin region', 'غدة صماء': 'Endocrine gland', 'جراب': 'Bursa', 'شريان': 'Artery', 'لفافة': 'Fascia', 'حاجز': 'Septum', 'محفظة': 'Capsule', 'هلال': 'Meniscus', 'عضو لمفي': 'Lymphatic organ', 'جلد/نسيج خارجي': 'Skin / external tissue', 'صفاق': 'Peritoneum', 'غضروف': 'Cartilage' };
+const typeEn = (ty) => TYPE_EN[ty] || '';
 
 // ---------------- glTF / GLB parsing (meshopt + quantization + vertex colors) ----------------
 const CT = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array };
@@ -18325,14 +18327,14 @@ async function render(root) {
   let curSection = ''; let curSys = lastSys;
   let token = 0;
   const drawNav = (sk, pid) => {
-    sysBar.textContent = ''; SYSTEMS.forEach((sy) => sysBar.append(h('button', { class: 'an-chip', type: 'button', 'aria-pressed': String(sy.k === sk), onclick: () => open(sy.k, lastPk[sy.k]) }, L(sy.n[0], sy.n[1]))));
-    subBar.textContent = ''; const S = SYSTEMS.find((x) => x.k === sk); if (S.pk.length > 1) S.pk.forEach((p) => subBar.append(h('button', { class: 'an-chip', type: 'button', 'aria-pressed': String(p.id === pid), onclick: () => open(sk, p.id) }, L(p.n[0], p.n[1]))));
-    if (sk === 'joints' || sk === 'skeleton' || sk === 'muscles') JOINT_PRESETS.forEach((j) => subBar.append(h('button', { class: 'an-chip', type: 'button', onclick: () => { if (window.__anatomy && window.__anatomy.focusJoint) window.__anatomy.focusJoint(j.id); } }, '🦴 ' + L(j.n[0], j.n[1]))));
+    sysBar.textContent = ''; SYSTEMS.forEach((sy) => sysBar.append(h('button', { class: 'an-chip', type: 'button', 'aria-pressed': String(sy.k === sk), onclick: () => open(sy.k, lastPk[sy.k]) }, sy.n[1])));
+    subBar.textContent = ''; const S = SYSTEMS.find((x) => x.k === sk); if (S.pk.length > 1) S.pk.forEach((p) => subBar.append(h('button', { class: 'an-chip', type: 'button', 'aria-pressed': String(p.id === pid), onclick: () => open(sk, p.id) }, p.n[1])));
+    if (sk === 'joints' || sk === 'skeleton' || sk === 'muscles') JOINT_PRESETS.forEach((j) => subBar.append(h('button', { class: 'an-chip', type: 'button', onclick: () => { if (window.__anatomy && window.__anatomy.focusJoint) window.__anatomy.focusJoint(j.id); } }, '🦴 ' + j.n[1])));
   };
   async function open(sk, pid) {
-    const S = SYSTEMS.find((x) => x.k === sk) || SYSTEMS[0]; const pk = S.pk.find((p) => p.id === pid) || S.pk[0]; lastSys = S.k; curSys = S.k; curSection = S.n[0] + (S.pk.length > 1 ? ' — ' + pk.n[0] : ''); lastPk[S.k] = pk.id; drawNav(S.k, pk.id); const my = ++token;
+    const S = SYSTEMS.find((x) => x.k === sk) || SYSTEMS[0]; const pk = S.pk.find((p) => p.id === pid) || S.pk[0]; lastSys = S.k; curSys = S.k; curSection = S.n[1] + (S.pk.length > 1 ? ' — ' + pk.n[1] : ''); lastPk[S.k] = pk.id; drawNav(S.k, pk.id); const my = ++token;
     const progBar = h('i'); const progTxt = h('p', { class: 'small muted' }, L('جارٍ التحميل…', 'Loading…'));
-    wrap.textContent = ''; wrap.append(h('div', { class: 'card', role: 'status', 'aria-live': 'polite' }, h('p', null, L('جارٍ تحميل ', 'Loading ') + L(pk.n[0], pk.n[1]) + '…'), h('div', { class: 'an-prog' }, progBar), progTxt, h('div', { class: 'an-skel', 'aria-hidden': 'true' })));
+    wrap.textContent = ''; wrap.append(h('div', { class: 'card', role: 'status', 'aria-live': 'polite' }, h('p', null, L('جارٍ تحميل ', 'Loading ') + pk.n[1] + '…'), h('div', { class: 'an-prog' }, progBar), progTxt, h('div', { class: 'an-skel', 'aria-hidden': 'true' })));
     await loadNames(); if (my !== token) return;
     timing = { t0: performance.now() };
     // Progressive: fetch packs in parallel, parse one-by-one yielding to the
@@ -18424,7 +18426,7 @@ async function render(root) {
       box.append(h('h4', null, L('عن البيانات والتغطية', 'About data & coverage')));
       box.append(h('p', { class: 'small' }, ar ? COVERAGE.model_ar : COVERAGE.model_en));
       const tb = h('table'); tb.append(h('tr', null, h('th', null, L('النظام', 'System')), h('th', null, L('أجزاء', 'Parts')), h('th', null, L('مفاهيم FMA', 'FMA concepts')), h('th', null, L('ملاحظات', 'Notes'))));
-      for (const row of COVERAGE.systems) { const sy = SYSTEMS.find((x) => x.k === row.system); tb.append(h('tr', null, h('td', null, sy ? L(sy.n[0], sy.n[1]) : row.system), h('td', null, String(row.elements)), h('td', null, String(row.concepts)), h('td', { class: row.gaps && row.gaps.length ? 'gap' : '' }, (ar ? row.note_ar : row.note_en) || ''))); }
+      for (const row of COVERAGE.systems) { const sy = SYSTEMS.find((x) => x.k === row.system); tb.append(h('tr', null, h('td', null, sy ? sy.n[1] : row.system), h('td', null, String(row.elements)), h('td', null, String(row.concepts)), h('td', { class: row.gaps && row.gaps.length ? 'gap' : '' }, (ar ? row.note_ar : row.note_en) || ''))); }
       box.append(tb);
       box.append(h('h4', null, L('ما لا يشمله النموذج', 'What the model does not include')));
       const ul = h('ul'); for (const g of COVERAGE.gaps) ul.append(h('li', { class: 'small' }, ar ? g.ar : g.en)); box.append(ul);
@@ -18438,7 +18440,7 @@ async function render(root) {
     const dlBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { dlPanel.hidden = !dlPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!dlPanel.hidden)); if (!dlPanel.hidden) drawDownloads(); } }, L('التنزيلات', 'Downloads'));
     const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + L({ low: 'خفيفة', med: 'متوسطة', high: 'عالية' }[quality], quality); dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
     layerBar.hidden = true;
-    SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const on = !layerOn[sy.k]; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.disabled = true; try { await setLayer(sy.k, on); } finally { e.currentTarget.disabled = false; } } }, L(sy.n[0], sy.n[1])); layerBar.append(b); });
+    SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const on = !layerOn[sy.k]; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.disabled = true; try { await setLayer(sy.k, on); } finally { e.currentTarget.disabled = false; } } }, sy.n[1]); layerBar.append(b); });
     // v5.152: capture a high-res PNG from the live 3D model (current angle/
     // highlight; name burned in only if a part was tapped — tap-to-name rule).
     const snapshot3d = async () => {
@@ -18449,7 +18451,7 @@ async function render(root) {
       g.drawImage(cv, 0, 0, W, H);
       if (labelsOn && labCv.width) { try { g.drawImage(labCv, 0, 0, W, H); } catch (e) { /* labels optional */ } }
       g.fillStyle = '#F1F5FF'; g.font = '600 30px sans-serif'; g.textAlign = 'left';
-      const selName = sel >= 0 && parts[sel] ? (getLang() === 'ar' ? parts[sel].ar + ' · ' + parts[sel].en : parts[sel].en) : curSection;
+      const selName = sel >= 0 && parts[sel] ? parts[sel].en : curSection;
       g.fillText(selName || 'BodyParts3D', 28, H + 42);
       g.font = '24px sans-serif'; g.fillStyle = '#B9C4DE'; g.textAlign = 'right';
       g.fillText('BodyParts3D © DBCLS · CC BY 4.0', W - 28, H + 42);
@@ -18480,7 +18482,7 @@ async function render(root) {
           localStorage.setItem(logKey, JSON.stringify(log.slice(-50)));
           window.__apexAutosave && window.__apexAutosave('snap');
           quiz = null; card.hidden = false; card.textContent = '';
-          card.append(h('b', null, L('📸 Snap طبي — ','📸 Medical Snap — ') + (part ? (getLang() === 'ar' ? part.ar + ' · ' + part.en : part.en) : curSection)),
+          card.append(h('b', null, L('📸 Snap طبي — ','📸 Medical Snap — ') + (part ? part.en : curSection)),
             h('div', { class: 'small' }, lessons.length
               ? L('مربوط بمرجعك: ','Linked to your reference: ') + lessons.map((l) => l.id + ' (p.' + l.pages + ')').join(' · ')
               : L('لا درس مرجعي مطابق بهوية دقيقة لهذا الجزء؛ اللقطة محفوظة في المكتبة فقط.','No exact reference lesson for this part; snapshot saved to library only.')));
@@ -18743,7 +18745,7 @@ async function render(root) {
             lt(l.titleAr, l.titleEn) + ' — ', statusBadge('absent')));
           for (const st of l.structures3d) terms.append(h('button', { type: 'button', class: 'an-chip', 'data-sync-term': st.elementId,
             title: (st.fma ? st.fma + ' · ' : '') + st.elementId + ' · ' + (st.status === 'proxy' ? lt('بديل أقرب محمّل، ليس البنية نفسها', 'nearest loaded stand-in, not the structure itself') : lt('البنية نفسها', 'the structure itself')),
-            onclick: () => jumpStructure3d(st, l, { onStatus: (m) => { statusLbl.textContent = m; } }) }, '🦴 ' + lt(st.ar, st.en) + ' ', statusBadge(st.status)));
+            onclick: () => jumpStructure3d(st, l, { onStatus: (m) => { statusLbl.textContent = m; } }) }, '🦴 ' + st.en + ' ', statusBadge(st.status)));
         }
         terms.append(statusLbl);
         scheduleSync(pageLessons);
@@ -18941,7 +18943,7 @@ async function render(root) {
           lt(l.titleAr, l.titleEn) + ' — ', statusBadge('absent'), lt(' لا نموذج؛ نص فقط', ' no model; text only')));
         for (const st of l.structures3d) row.append(h('button', { type: 'button', class: 'an-chip', 'data-sync-term': st.elementId,
           title: (st.fma ? st.fma + ' · ' : '') + st.elementId + ' · ' + (st.status === 'proxy' ? lt('بديل أقرب محمّل، ليس البنية نفسها', 'nearest loaded stand-in, not the structure itself') : lt('البنية نفسها في BodyParts3D', 'the structure itself in BodyParts3D')),
-          onclick: () => jumpStructure3d(st, l) }, '🦴 ' + lt(st.ar, st.en) + ' ', statusBadge(st.status)));
+          onclick: () => jumpStructure3d(st, l) }, '🦴 ' + st.en + ' ', statusBadge(st.status)));
         wrapS.append(row);
       }
       return wrapS;
@@ -19094,19 +19096,19 @@ async function render(root) {
         const box=h('div',{class:'an-cov an-lesson'});
         box.append(lowerHeader(lt('رحلة النبضة — تتبع الدم','Pulse Journey — blood tracking'),()=>drawBloodJourney(route.id,i)),
           h('button',{class:'an-chip',type:'button',onclick:()=>{stopBlood();drawLower();}},lt('← الفهرس','← Index')),
-          h('div',{class:'an-act'},...BLOOD_ROUTES.map(r=>h('button',{type:'button',class:r.id===route.id?'pri':'','aria-pressed':String(r.id===route.id),onclick:()=>drawBloodJourney(r.id,0)},lt(r.ar,r.en)))));
+          h('div',{class:'an-act'},...BLOOD_ROUTES.map(r=>h('button',{type:'button',class:r.id===route.id?'pri':'','aria-pressed':String(r.id===route.id),onclick:()=>drawBloodJourney(r.id,0)},r.en))));
         const card=h('div',{class:'an-blood','data-blood-journey':route.id});
         card.append(h('div',{class:'drop','aria-hidden':'true'},route.id==='venous'?'🔵':'🩸'),
           h('b',null,lt('محطة ','Station ')+(i+1)+'/'+route.steps.length),
           h('div',{class:'an-blood-bar',role:'progressbar','aria-valuenow':String(i+1),'aria-valuemax':String(route.steps.length)},h('i',{style:{width:Math.round((i+1)/route.steps.length*100)+'%'}})),
-          h('h3',null, revealed&&st?lt(st.ar,st.en):lt('خمّن الوعاء التالي…','Guess the next vessel…')),
+          h('h3',null, revealed&&st?st.en:lt('خمّن الوعاء التالي…','Guess the next vessel…')),
           revealed?h('p',{class:'small muted'},lt(lesson.titleAr,lesson.titleEn)+' · '+lt('سامح دوز ص ','Sameh Doss p.')+lesson.pages+' · '+(st?st.status:'')):null,
           revealed?h('p',null,lt(noteAr,noteEn)):null);
         if (guess && !revealed && st) {
           const opts=[route.steps[i],route.steps[(i+1)%route.steps.length],route.steps[(i+2)%route.steps.length]];
           const row=h('div',{class:'an-act'});
           opts.forEach((o,oi)=>{ const ol=lessonById(o[0]); const os=ol?.structures3d.find(x=>x.en===o[1]);
-            row.append(h('button',{type:'button',onclick:()=>{ const b=bloodState(); b.answered=(b.answered||0)+1; if(oi===0)b.score=(b.score||0)+1; saveBlood(b); revealed=true; render(); }},os?lt(os.ar,os.en):o[1])); });
+            row.append(h('button',{type:'button',onclick:()=>{ const b=bloodState(); b.answered=(b.answered||0)+1; if(oi===0)b.score=(b.score||0)+1; saveBlood(b); revealed=true; render(); }},os?os.en:o[1])); });
           card.append(row);
         }
         const dots=h('div',{class:'an-blood-dots','aria-label':lt('محطات الرحلة','Journey stations')});
@@ -19621,7 +19623,7 @@ async function render(root) {
       for (const d of rowsData) {
         const all = d.haveN === d.files.length, partial = d.haveN > 0 && !all;
         const status = all ? L('محمّل كاملًا ✓', 'Fully offline ✓') : partial ? L(`جزئي ${d.haveN}/${d.files.length} ملفات`, `Partial ${d.haveN}/${d.files.length} files`) : L('غير محمّل', 'Not downloaded');
-        const row = h('div', { class: 'an-row' }, h('span', { class: 'grow' }, L(d.sy.n[0], d.sy.n[1]), h('span', { class: 'en' }, mb(d.bytes) + (d.lazy ? L(' (خفيف فقط)', ' (light only)') : L(' (خفيف+كامل)', ' (light+full)')))), h('span', { class: 'muted' }, status));
+        const row = h('div', { class: 'an-row' }, h('span', { class: 'grow' }, d.sy.n[1], h('span', { class: 'en' }, mb(d.bytes) + (d.lazy ? L(' (خفيف فقط)', ' (light only)') : L(' (خفيف+كامل)', ' (light+full)')))), h('span', { class: 'muted' }, status));
         const btn = h('button', { type: 'button', onclick: async () => {
           btn.disabled = true; let failed = 0, done = 0;
           if (all) { if (cache) for (const f of d.files) await cache.delete(f); }
@@ -19871,9 +19873,9 @@ async function render(root) {
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
-        : p.review === 'composed_standard' ? h('span', { class: 'an-badge std', title: L('مركّب بقواعد التسمية التشريحية العربية القياسية، بانتظار مراجعة بشرية', 'Composed by standard Arabic anatomical naming rules; pending human review') }, L('مصطلح قياسي مركّب', 'Standard composed term'))
+        : p.review === 'composed_standard' ? h('span', { class: 'an-badge std', title: L('مركّب بقواعد التسمية التشريحية القياسية، بانتظار مراجعة بشرية', 'Composed by standard anatomical naming rules; pending human review') }, L('مصطلح قياسي مركّب', 'Standard composed term'))
         : p.review === 'machine_suggested' ? h('span', { class: 'an-badge warn', title: L('لم يُراجع طبيًا بعد', 'Not yet medically reviewed') }, L('مقترح آلي — لم يُراجع طبيًا', 'Machine-suggested — not medically reviewed')) : null;
-      card.append(h('b', null, dispName(p)), h('div', { class: 'en' }, p.en + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '')), h('div', { class: 'small muted' }, (p.type || (CATS[curSys] ? L(CATS[curSys][0], CATS[curSys][1]) : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
+      card.append(h('b', null, dispName(p)), h('div', { class: 'en' }, (p.side ? p.side : '') + (p.fma ? (p.side ? ' · ' : '') + p.fma : '')), h('div', { class: 'small muted' }, (typeEn(p.type) || (CATS[curSys] ? CATS[curSys][1] : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
       // v5.157 tap card: name + ar/en positional explanation, only here after
       // tap/selection (labels stay off by default; nothing shown pre-tap).
       const touch = window.ApexDecisive && window.ApexDecisive.anatomyTouchCard ? window.ApexDecisive.anatomyTouchCard(p) : null;
@@ -19883,11 +19885,11 @@ async function render(root) {
       if (p.chain && p.chain.length) { const crumb = h('div', { class: 'small' }, L('جزء من: ', 'Part of: '));
         const provLbl = (pr) => pr === 'official_partof' ? L('رسمي', 'official') : pr === 'derived_transitive' ? L('مشتق', 'derived') : L('تصفحي', 'browsing');
         const provTitle = (pr) => pr === 'official_partof' ? L('علاقة «جزء من» رسمية من BodyParts3D', 'Official BodyParts3D part-of relation') : pr === 'derived_transitive' ? L('مشتقة بالعبور من علاقات رسمية موثقة', 'Derived transitively from documented official relations') : L('تجميع تصفحي لتنظيم العرض، ليس علاقة رسمية', 'Browsing grouping for display, not an official relation');
-        p.chain.slice(0, 5).forEach((c, ci) => { if (ci) crumb.append(' ← '); crumb.append(h('button', { type: 'button', class: 'an-crumb', title: c.fma + ' · ' + provTitle(c.provenance), onclick: () => { const idxs = parts.filter((x) => (x.chain || []).some((cc) => cc.fma === c.fma)).map((x) => x.i); if (idxs.length) { hlSet = new Set(idxs); dirty = true; toast(idxs.length + ' ' + L('جزءًا ضمن', 'parts in') + ' ' + (getLang() === 'ar' ? c.ar : c.en), 'ok'); } else toast(L('لا أجزاء محمّلة ضمن هذا المفهوم', 'No loaded parts under this concept'), 'err'); } }, getLang() === 'ar' ? c.ar : c.en), h('span', { class: 'an-prov', title: provTitle(c.provenance) }, provLbl(c.provenance))); });
+        p.chain.slice(0, 5).forEach((c, ci) => { if (ci) crumb.append(' ← '); crumb.append(h('button', { type: 'button', class: 'an-crumb', title: c.fma + ' · ' + provTitle(c.provenance), onclick: () => { const idxs = parts.filter((x) => (x.chain || []).some((cc) => cc.fma === c.fma)).map((x) => x.i); if (idxs.length) { hlSet = new Set(idxs); dirty = true; toast(idxs.length + ' ' + L('جزءًا ضمن', 'parts in') + ' ' + c.en, 'ok'); } else toast(L('لا أجزاء محمّلة ضمن هذا المفهوم', 'No loaded parts under this concept'), 'err'); } }, c.en), h('span', { class: 'an-prov', title: provTitle(c.provenance) }, provLbl(c.provenance))); });
         card.append(crumb);
         card.append(h('div', { class: 'small muted' }, L('مصدر العلاقة: رسمي = من BodyParts3D، مشتق = عبور موثق، تصفحي = تجميع للعرض. التصنيف (IS-A) يظهر منفصلًا ولا يُعرض كعلاقة جزء.', 'Relation source: official = BodyParts3D, derived = documented transitive closure, browsing = display grouping. IS-A classification is shown separately, never as part-of.'))); }
-      else if (p.parent) card.append(h('div', { class: 'small' }, L('جزء من: ', 'Part of: ') + (getLang() === 'ar' ? p.parent.ar : p.parent.en) + (parentIdx.length > 1 ? ' · ' + parentIdx.length + ' ' + L('أجزاء', 'parts') : '')));
-      if (p.classes && p.classes.length) card.append(h('div', { class: 'small muted' }, L('تصنيف: ', 'Class: ') + p.classes.map((c) => (getLang() === 'ar' ? c.ar : c.en)).join(' · ')));
+      else if (p.parent) card.append(h('div', { class: 'small' }, L('جزء من: ', 'Part of: ') + p.parent.en + (parentIdx.length > 1 ? ' · ' + parentIdx.length + ' ' + L('أجزاء', 'parts') : '')));
+      if (p.classes && p.classes.length) card.append(h('div', { class: 'small muted' }, L('تصنيف: ', 'Class: ') + p.classes.map((c) => c.en).join(' · ')));
       const lowerLessons = lowerMatch(p);
       if (lowerLessons.length) { const box2 = h('div', { class: 'small', dir: 'auto' }, h('b', null, L('من مسار الطرف السفلي:', 'From Lower Limb path:')));
         for (const l0 of lowerLessons) box2.append(h('div', null, l0.id + ' ' + lt(l0.titleAr, l0.titleEn) + ' · p.' + l0.pages),
@@ -19905,15 +19907,15 @@ async function render(root) {
     function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = !f ? parts.slice() : parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc).map((x)=>x.p); // v5.231 fuzzy ranked
       if (f) { const concepts = new Set(rows.map((p) => p.concept_ar || p.concept || p.fma).filter(Boolean)).size;
         const crossN = searchGlobal(q).hits.filter((e) => e.system !== curSys).length; listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, rows.length + ' ' + L('جزءًا هنا', 'parts here') + (crossN ? ' + ' + crossN + ' ' + L('في أنظمة أخرى', 'in other systems') : '') + ' · ' + concepts + ' ' + L('مفهومًا (FMA)', 'concepts (FMA)'))); }
-      if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, L('يعرض ', 'Showing ') + Math.min(listShown, rows.length) + ' / ' + rows.length + L(' جزءًا', ' parts'))); rows.slice(0, listShown).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, p.en)), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
+      if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, L('يعرض ', 'Showing ') + Math.min(listShown, rows.length) + ' / ' + rows.length + L(' جزءًا', ' parts'))); rows.slice(0, listShown).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, (p.side ? p.side + ' · ' : '') + (p.fma || ''))), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
       if (rows.length > listShown) listPanel.append(h('button', { class: 'an-row apex236-more', type: 'button', onclick: () => { listShown += 400; drawList(); } }, L(`عرض 400 أخرى (تبقّى ${rows.length - listShown})`, `Show 400 more (${rows.length - listShown} left)`))); /* v5.236 no dead-end cap */
       if (f) { // cross-system results: search covers every system, not just the loaded one
         const cross = searchGlobal(q).hits.filter((e) => e.system !== curSys).slice(0, 30);
         if (cross.length) {
           listPanel.append(h('div', { class: 'an-row muted' }, L('في أنظمة أخرى:', 'In other systems:')));
           cross.forEach((e) => listPanel.append(h('div', { class: 'an-row', onclick: () => { pendingSelect = e.name; const tg = sysTarget(e); open(tg[0], tg[1]); } },
-            h('span', { class: 'grow' }, getLang() === 'ar' ? e.ar : e.en, h('span', { class: 'en' }, e.en)),
-            h('span', { class: 'muted' }, CATS[e.system] ? L(CATS[e.system][0], CATS[e.system][1]) : e.system))));
+            h('span', { class: 'grow' }, e.en, h('span', { class: 'en' }, e.fma || '')),
+            h('span', { class: 'muted' }, CATS[e.system] ? CATS[e.system][1] : e.system))));
         }
       } }
     search.addEventListener('input', () => { q = search.value; listShown = 400; /* v5.236 reset page on new search */ if (listPanel.hidden && q) { listPanel.hidden = false; } drawList(); });
@@ -19931,13 +19933,13 @@ async function render(root) {
         const correct = t.chain[0]; const optsMap = new Map([[correct.fma, correct]]); let guard = 0;
         while (optsMap.size < 4 && guard++ < 300) { const o = pool[Math.floor(Math.random() * pool.length)]; if (o.chain && o.chain.length) optsMap.set(o.chain[0].fma, o.chain[0]); }
         const opts = [...optsMap.values()].sort(() => Math.random() - 0.5);
-        opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.fma === correct.fma; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].fma === correct.fma) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + (getLang() === 'ar' ? correct.ar : correct.en) + ' — ' + dispName(t); } }, getLang() === 'ar' ? (o.ar + ' — ' + o.en) : o.en)));
+        opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.fma === correct.fma; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].fma === correct.fma) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + correct.en + ' — ' + dispName(t); } }, o.en)));
         card.append(h('b', null, L('الجزء المضيء جزء من أيّ؟', 'The highlighted part belongs to which larger part?')), box, res);
       } else {
         const keyOf = (o) => (o.en + '|' + (o.side || '')).toLowerCase();
         const optsSet = new Map([[keyOf(t), t]]); const sameGroup = pool.filter((o) => o !== t && ((t.group && o.group === t.group) || (t.concept && o.concept === t.concept))); let guard = 0; while (optsSet.size < 4 && guard++ < 300) { const srcPool = sameGroup.length >= 3 && guard < 120 ? sameGroup : pool; const o = srcPool[Math.floor(Math.random() * srcPool.length)]; optsSet.set(keyOf(o), o); }
         const opts = [...optsSet.values()].sort(() => Math.random() - 0.5);
-        opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.i === t.i; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].i === t.i) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + dispName(t) + ' — ' + t.en; } }, getLang() === 'ar' ? (o.ar + ' — ' + o.en) : o.en)));
+        opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.i === t.i; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].i === t.i) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + dispName(t); } }, o.en)));
         card.append(h('b', null, L('ما اسم الجزء المضيء؟', 'Name the highlighted part')), box, res);
       }
       card.append(h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: () => startQuiz() }, L('التالي', 'Next')), h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء', 'End')))); dirty = true; }
@@ -19948,15 +19950,15 @@ async function render(root) {
     function startTypeGame() { const pool = parts.filter((p) => p.layer === curSys && effVisible(p) && !p.landmark); /* v5.236 no cross-layer targets */ if (pool.length < 4) { toast(L('أجزاء قليلة','Too few parts'),'err'); return; }
       const weakT = pool.filter((p) => stats[p.name] && stats[p.name].w > (stats[p.name].c || 0)); const t = (weakT.length && Math.random() < 0.5) ? weakT[Math.floor(Math.random() * weakT.length)] : pool[Math.floor(Math.random() * pool.length)]; quiz = { target: t.i, dim: true, done: false, type: true }; /* v5.236 weak parts return */ sel = -1;
       goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.45, t.radius * 5.4), t: t.center.slice() });
-      card.hidden = false; card.textContent = ''; const inp = h('input', { type: 'text', dir: 'auto', placeholder: L('اكتب الاسم بالعربية أو الإنجليزية','Type the name in Arabic or English'), 'aria-label': L('اكتب الاسم','Type the name') });
+      card.hidden = false; card.textContent = ''; const inp = h('input', { type: 'text', dir: 'auto', placeholder: L('اكتب الاسم بالإنجليزية','Type the name in English'), 'aria-label': L('اكتب الاسم','Type the name') });
       const res = h('div', { class: 'small' }); const gs = gameState();
       let hinted = false; const check = () => { if (quiz.done) return; const cands = [t.ar, t.concept_ar, t.en, t.concept].filter(Boolean); const ok = Math.max(...cands.map((c) => fuzzyScore(inp.value, normAr(String(c).toLowerCase())))) >= 70; quiz.done = true; gs.answered++; if (ok) gs.score += hinted ? 50 : 100; saveGame(gs); /* v5.236 concept names accepted, hint halves points */
         const st = stats[t.name] || (stats[t.name] = { c: 0, w: 0 }); if (ok) st.c++; else st.w++; saveStats();
-        res.textContent = (ok ? L('صحيح +','Correct +') + (hinted ? 50 : 100) : L('الصحيح: ','Correct: ') + dispName(t) + ' — ' + t.en) + ' · ' + L('نقاطك ','Score ') + gs.score; dirty = true; };
+        res.textContent = (ok ? L('صحيح +','Correct +') + (hinted ? 50 : 100) : L('الصحيح: ','Correct: ') + dispName(t)) + ' · ' + L('نقاطك ','Score ') + gs.score; dirty = true; };
       inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') check(); });
       card.append(h('b', null, L('⌨️ اكتب اسم الجزء المضيء','⌨️ Type the highlighted part')), inp, res,
         h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: check }, L('تحقق','Check')),
-          h('button', { type: 'button', onclick: () => { hinted = true; const par = t.chain && t.chain[0]; res.textContent = L('تلميح: يبدأ بـ«','Hint: starts with “') + String(getLang() === 'ar' ? t.ar : t.en).charAt(0) + '»' + (par ? ' · ' + L('جزء من: ','Part of: ') + (getLang() === 'ar' ? par.ar : par.en) : ''); inp.focus(); } }, L('💡 تلميح','💡 Hint')),
+          h('button', { type: 'button', onclick: () => { hinted = true; const par = t.chain && t.chain[0]; res.textContent = L('تلميح: يبدأ بـ«','Hint: starts with “') + String(t.en || '').charAt(0) + '»' + (par ? ' · ' + L('جزء من: ','Part of: ') + par.en : ''); inp.focus(); } }, L('💡 تلميح','💡 Hint')),
           h('button', { type: 'button', onclick: () => startTypeGame() }, L('التالي','Next')),
           h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء','End'))));
       setTimeout(() => inp.focus(), 50); dirty = true; }
@@ -20100,8 +20102,8 @@ async function render(root) {
         motion.bulge = __motionMath.bulgeMeters(Math.max(0.03, agonist.radius * 0.4), l, act);
         const phase = Math.abs(vel) < 2 ? L('ثبات (أيزومتري)', 'Isometric hold')
           : (vel > 0) === ((mv.to == null ? mv.rom : mv.to) > (mv.from || 0)) ? L('تقصير (مركزي)', 'Shortening (concentric)') : L('إطالة تحت حمل (لامركزي)', 'Lengthening under load (eccentric)');
-        out.textContent = lt(mv.ar, mv.en) + ' · ' + Math.round(joint) + '°/' + mv.rom + '° · ' + phase
-          + '\n' + L('العضلة: ', 'Muscle: ') + dispName(agonist) + ' · ' + agonist.en
+        out.textContent = mv.en + ' · ' + Math.round(joint) + '°/' + mv.rom + '° · ' + phase
+          + '\n' + L('العضلة: ', 'Muscle: ') + dispName(agonist)
           + '\n' + L('تفعيل ', 'Activation ') + Math.round(act * 100) + '% · ' + L('طول الليف ', 'Fiber length ') + Math.round(l * 100) + '%'
           + ' · fL ' + fL.toFixed(2) + ' · fV ' + fV.toFixed(2)
           + ' · ' + L('قوة سلبية ', 'Passive ') + fP.toFixed(2) + ' · ' + L('قوة كلية ', 'Total force ') + Math.round(fTot * 100) + '%'
@@ -20133,7 +20135,7 @@ async function render(root) {
       });
       const moveBtns = MOTION_MOVES.map((m) => h('button', { class: 'an-chip', type: 'button', 'data-motion': m.id,
         onclick: () => { playing = false; if (motionRaf) cancelAnimationFrame(motionRaf); mv = m; joint = m.from || 0; lastJoint = joint; act = 0;
-          slider.max = String(m.rom); slider.value = String(joint); agonist = setup(); if (agonist) render(50); } }, lt(m.ar, m.en)));
+          slider.max = String(m.rom); slider.value = String(joint); agonist = setup(); if (agonist) render(50); } }, m.en));
       const sideBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { sideSign = -sideSign;
         e.currentTarget.textContent = sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left');
         agonist = setup(); if (agonist) render(50); } }, L('الجهة: يمين', 'Side: right'));
@@ -20186,11 +20188,11 @@ async function render(root) {
         h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:async()=>{const d=await loadLower();const l=d&&d.lessons.find(x=>x.chapter===app.ch);if(l)drawLesson(l);}},L('📖 درس المرجع (فصل '+app.ch+')','📖 Reference lesson (ch. '+app.ch+')')),
         h('button',{type:'button',onclick:()=>startLabApps()},L('🧪 كل المختبر','🧪 All lab'))),
         h('div',{class:'small muted'},L('قيم مرجعية تعليمية تقريبية، مربوطة بدرس مرجعك — ليست تشخيصًا.','Approximate educational reference values, linked to your reference lesson — not diagnosis.')));}
-    async function startLabApps(){const sysApps=Object.keys(CATS).filter(k=>k!=='other').map(k=>[CATS[k][0],CATS[k][1],()=>open(k)]);
+    async function startLabApps(){const sysApps=Object.keys(CATS).filter(k=>k!=='other').map(k=>[CATS[k][1],CATS[k][1],()=>open(k)]);
       const data=await loadLower();const chapApps=[];const lessonApps=[];
       if(data){const seen=new Set();data.lessons.forEach(l=>{if(!seen.has(l.chapter)){seen.add(l.chapter);chapApps.push(['📖 فصل '+l.chapter+': '+l.titleAr,'📖 Chapter '+l.chapter+': '+l.titleEn,()=>drawLesson(l)]);}
         lessonApps.push(['🦵 '+l.id+' '+l.titleAr,'🦵 '+l.id+' '+l.titleEn,()=>drawLesson(l)]);});}
-      const motionApps=MOTION_MOVES.map(m=>['💪 '+m.ar,'💪 '+m.en,()=>startMuscleMotion(m.id)]);const extraApps=Object.keys(LAB_EXTRA).map(k=>[LAB_EXTRA[k].ar,LAB_EXTRA[k].en,()=>startLabExtra(k)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['💪 عضلات أثناء العمل','Muscles in motion',()=>startMuscleMotion()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],['♀ الأنثى الحقيقية (HRA)','Real female (HRA)',()=>open('female-hra','female-hra')],...extraApps,...sysApps,...chapApps,...motionApps,...lessonApps];
+      const motionApps=MOTION_MOVES.map(m=>['💪 '+m.en,'💪 '+m.en,()=>startMuscleMotion(m.id)]);const extraApps=Object.keys(LAB_EXTRA).map(k=>[LAB_EXTRA[k].ar,LAB_EXTRA[k].en,()=>startLabExtra(k)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['💪 عضلات أثناء العمل','Muscles in motion',()=>startMuscleMotion()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],['♀ الأنثى الحقيقية (HRA)','Real female (HRA)',()=>open('female-hra','female-hra')],...extraApps,...sysApps,...chapApps,...motionApps,...lessonApps];
       showAstraCard5228(L('🧪 مختبر طبي — '+apps.length+' تطبيقًا مصغرًا','🧪 Medical lab — '+apps.length+' mini apps'),h('div',{class:'an-act'},...apps.map(a=>h('button',{class:'an-chip',type:'button',onclick:a[2]},lt(a[0],a[1])))),
       h('div',{class:'small muted'},L(apps.length+' مدخلًا طبيًا حقيقيًا (أنظمة+فصول+حركات+تطبيقات مميزة+142 درسًا) مقابل 158 تطبيقًا عامًا عند Astra — كل مدخل يفتح محتوى فعليًا مربوطًا بمرجعك.','Real medical entries (systems+chapters+motions+142 lessons) vs Astra 158 general apps — every entry opens actual reference-linked content.')));}
     // v5.235 Build-your-own: compose a mini-app from reference lessons
@@ -20324,9 +20326,9 @@ async function render(root) {
           const bankN=data.lessons.filter(l=>(!pr.ch||pr.ch.includes(l.chapter))&&(!pr.weak||weakIds()[l.id])).reduce((nn,l)=>nn+(l.questions||[]).filter(q=>!pr.types||pr.types.includes(q.type)).length,0);const runN=Math.min(pr.n,bankN);return h('button',{type:'button',class:'an-chip',title:blueprint(pr),onclick:()=>runExam(pr)},lt(pr.ar,pr.en)+' · '+(runN<pr.n?runN+'/'+pr.n+'Q':pr.n+'Q')+'/'+pr.mins+'m'+(runN<pr.n?' · '+L('بنك محدود','limited bank'):'')+(best?' · '+L('الأفضل ','best ')+best.pct+'%':''));})),
         h('div',{class:'small muted'},L('مخطط موزع على الفصول وأنواع الأسئلة (مرّر/اضغط مطولًا لمعاينة بنك كل نمط)، خيارات مخلوطة، مؤقت وتسليم تلقائي، حفظ تلقائي للاستئناف بعد الإغلاق، وتحليل فصل/نوع ونقاط ضعف من تاريخك. من مرجعك نفسه — لا امتحان رسمي منقول.','Blueprint across chapters and question types (long-press a preset to preview its question bank), shuffled options, timer, auto-submit, autosaved resume after closing, chapter/type analysis and weak spots from your history. From your own reference — not copied official exams.')));}
     function startLanguages(){const terms=[['عضلة','Muscle'],['عظم','Bone'],['قلب','Heart'],['شريان','Artery'],['وريد','Vein'],['عصب','Nerve'],['مفصل','Joint'],['رباط','Ligament'],['وتر','Tendon'],['رحم','Uterus'],['مبيض','Ovary'],['قناة الرحم','Uterine tube'],['مهبل','Vagina'],['غدة ثديية','Mammary gland'],['حوض','Pelvis'],['عجز','Sacrum'],['حرقفة','Ilium'],['إسك','Ischium'],['عانة','Pubis'],['فخذ','Femur / thigh'],['ساق','Leg'],['ركبة','Knee'],['كاحل','Ankle'],['قدم','Foot'],['لفافة','Fascia'],['جلد','Skin'],['دم','Blood'],['لمف','Lymph'],['غضروف','Cartilage'],['هلالة','Meniscus']];
-      showAstraCard5228(L('🌐 مصطلحات عربي/إنجليزي فقط','🌐 Arabic/English terms only'),
-      h('div',{style:{maxHeight:'42vh',overflow:'auto'}},...terms.map(t=>h('div',{class:'small',dir:'auto'},t[0]+' — '+t[1]))),
-      h('div',{class:'small muted'},L('قرار فارس: عربي/إنجليزي فقط في الواجهة والمصطلحات — لا لغات أخرى.','Fariss decision: Arabic/English only in UI and terms — no other languages.')));}
+      showAstraCard5228(L('🌐 مصطلحات إنجليزية','🌐 English terms'),
+      h('div',{style:{maxHeight:'42vh',overflow:'auto'}},...terms.map(t=>h('div',{class:'small',dir:'auto'},t[1]))),
+      h('div',{class:'small muted'},L('قرار فارس (2026-12-21): أسماء التشريح بالإنجليزية.','Fariss decision (2026-12-21): anatomy names in English.')));}
     async function startChallengeHub(){const key='apex.challenge.v1';const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');const today=ymd(new Date()); // v5.235 local day
       const load=()=>{try{return JSON.parse(localStorage.getItem(key)||'{}');}catch(e){return{};}};
       const save=v=>{localStorage.setItem(key,JSON.stringify(v));window.__apexAutosave&&window.__apexAutosave('challenge');};

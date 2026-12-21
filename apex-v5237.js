@@ -242,7 +242,7 @@
     var out = el('div');
     function show(j) {
       out.textContent = '';
-      out.append(el('h3', null, L(j.ar, j.en) + ' — ' + L(j.typeAr, j.typeEn)),
+      out.append(el('h3', null, j.en + ' — ' + j.typeEn),
         el('p', null, L('الحركات: ', 'Movements: ') + L(j.moveAr, j.moveEn)),
         el('p', null, L('الثبات: ', 'Stability: ') + L(j.stabAr, j.stabEn)),
         el('p', 'small muted', L('حد معلن: قسم المفاصل العام 35 عنصرًا؛ أربطة الركبة حقيقية في الطرف الدقيق، وكتف/ورك بلا أربطة مفصلة في المصدر.',
@@ -250,7 +250,7 @@
       jump(j.sys, j.pack, j.re);
     }
     var row = el('div', 'an-act');
-    JOINTS.forEach(function (j) { row.append(btn(L(j.ar, j.en), function () { show(j); save({ joint: j.id }); })); });
+    JOINTS.forEach(function (j) { row.append(btn(j.en, function () { show(j); save({ joint: j.id }); })); });
     var nav = el('div', 'an-act');
     nav.append(btn(L('🎯 اختبار مفاصل', '🎯 Joints quiz'), function () {
       quizSheet(L('🦴 اختبار المفاصل', '🦴 Joints quiz'), 'joints-quiz',
@@ -516,13 +516,13 @@
         if (done) return; done = true; clearInterval(timer); timer = 0;
         if (ok) score++;
         var c = document.querySelector('.an-card'); if (c) c.style.visibility = '';
-        out.textContent = (ok ? '✅ ' : '❌ ') + L(target.ar || target.en, target.en || target.ar) +
+        out.textContent = (ok ? '✅ ' : '❌ ') + target.en +
           (target.concept && target.concept !== target.en ? ' · ' + target.concept : '');
         row.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
         nav.hidden = false;
       }
       opts.forEach(function (p) {
-        row.append(btn(L(p.ar || p.en, p.en || p.ar), function () { finish(p.i === target.i); }));
+        row.append(btn(p.en, function () { finish(p.i === target.i); }));
       });
       var nav = el('div', 'an-act apex235-nav'); nav.hidden = true;
       nav.append(btn(round === total ? L('النتيجة', 'Result') : L('التالي', 'Next'), next, 'pri'));
@@ -560,17 +560,17 @@
     function play(key) {
       var f = FLOWS[key], picked = [];
       out.textContent = '';
-      out.append(el('h3', null, L(f.ar, f.en)),
+      out.append(el('h3', null, f.en),
         el('p', 'small', L('اضغط الخطوات بالترتيب الصحيح.', 'Tap the steps in the correct order.')));
       var status = el('div', 'small'); var row = el('div', 'an-act apex237-opts');
       shuffle(f.steps.map(function (s, i) { return { s: s, i: i }; })).forEach(function (x) {
-        row.append(btn(L(x.s[0], x.s[1]), function () {
+        row.append(btn(x.s[1], function () {
           if (x.i === picked.length) {
             picked.push(x.i); this.disabled = true; this.classList.add('pri');
             status.textContent = '✅ ' + picked.length + '/' + f.steps.length;
             if (picked.length === f.steps.length) {
               status.textContent = L('🏆 ترتيب كامل صحيح: ', '🏆 Perfect order: ') +
-                f.steps.map(function (s) { return L(s[0], s[1]); }).join(' ← ');
+                f.steps.map(function (s) { return s[1]; }).join(' ← ');
               var prev = load(); var done = prev.flowsDone || {}; done[key] = true; save({ flowsDone: done });
             }
           } else {
@@ -582,7 +582,7 @@
       save({ flowLast: key });
     }
     var row = el('div', 'an-act');
-    Object.keys(FLOWS).forEach(function (k) { row.append(btn(L(FLOWS[k].ar, FLOWS[k].en), function () { play(k); })); });
+    Object.keys(FLOWS).forEach(function (k) { row.append(btn(FLOWS[k].en, function () { play(k); })); });
     body.append(row, out,
       el('p', 'small muted', L('حد معلن: البنى المجهرية (حويصلات/نفرونات) غير منمذجة كاملة — الترتيب هنا تعليمي والقفز ثلاثي الأبعاد من «أعضاء أكثر».',
         'Declared limit: microscopic structures are not fully modeled — ordering is educational; 3D jumps live under More organs.')));
@@ -686,12 +686,12 @@
       });
       rows.sort(function (a, b) {
         if (sort.value === 'layer') return String(a.layer).localeCompare(String(b.layer)) || String(a.en).localeCompare(String(b.en));
-        return String(L(a.ar, a.en)).localeCompare(String(L(b.ar, b.en)));
+        return String(a.en).localeCompare(String(b.en));
       });
       head.textContent = L('عرض ', 'Showing ') + Math.min(shown, rows.length) + '/' + rows.length;
       list.textContent = '';
       rows.slice(0, shown).forEach(function (p) {
-        var r = btn(L(p.ar || p.en, p.en || p.ar) + ' · ' + (p.layer || ''), function () {
+        var r = btn(p.en + ' · ' + (p.layer || ''), function () {
           window.__anatomy.choose(p.i, true);
         }, 'apex237-rowbtn');
         list.append(r);
@@ -735,12 +735,12 @@
         .slice(0, 40);
       status.textContent = hits.length + L(' نتيجة (أفضل 40)', ' results (top 40)');
       hits.forEach(function (n) {
-        list.append(btn(L(n.ar || n.en, n.en || n.ar) + ' · ' + n.system, function () {
+        list.append(btn(n.en + ' · ' + n.system, function () {
           var rec = [raw].concat(recent.filter(function (x) { return x !== raw; })).slice(0, 8);
           save({ recentSearch: rec }); recent = rec;
           var re = new RegExp('^' + n.en.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
           jump(n.system, n.pack, re).then(function () {
-            status.textContent = '✅ ' + L(n.ar || n.en, n.en || n.ar);
+            status.textContent = '✅ ' + n.en;
           });
         }, 'apex237-rowbtn'));
       });

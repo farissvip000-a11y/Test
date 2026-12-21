@@ -132,7 +132,7 @@
       bar.setAttribute('aria-valuenow', String(i + 1)); bar.setAttribute('aria-valuemax', String(JOURNEY.length));
       var fill = el('i'); fill.style.width = Math.round((i + 1) / JOURNEY.length * 100) + '%'; bar.append(fill);
       body.append(el('div', 'apex235-stage', s.icon + ' ' + L('محطة ', 'Station ') + (i + 1) + '/' + JOURNEY.length), bar,
-        el('h3', null, L(s.ar, s.en)), el('p', null, L(s.bodyAr, s.bodyEn)),
+        el('h3', null, s.en), el('p', null, L(s.bodyAr, s.bodyEn)),
         el('p', 'apex235-trap', L(s.trapAr, s.trapEn)), dots(JOURNEY.length, i, go), nav(i, JOURNEY.length, go, st),
         el('p', 'small muted', L('محفوظ تلقائيًا على جهازك — يعمل أوفلاين بعد أول تنزيل.', 'Autosaved on your device — offline after first download.')));
       jump(s.sys, s.pack, s.re);
@@ -167,25 +167,25 @@
     var tube = el('div', 'apex235-tube'); tube.setAttribute('aria-hidden', 'true');
     COMPONENTS.forEach(function (c) {
       var seg = el('i'); seg.style.height = Math.max(2, c.pct) + '%'; seg.style.background = c.color;
-      seg.title = L(c.ar, c.en) + ' ' + c.pct + '%'; tube.append(seg);
+      seg.title = c.en + ' ' + c.pct + '%'; tube.append(seg);
     });
     var row = el('div', 'an-act');
     COMPONENTS.forEach(function (c) {
-      row.append(btn(L(c.ar, c.en) + ' · ' + c.pct + '%', function () { bloodComponents(c.id); }, c.id === cur.id ? 'pri' : 'an-chip'));
+      row.append(btn(c.en + ' · ' + c.pct + '%', function () { bloodComponents(c.id); }, c.id === cur.id ? 'pri' : 'an-chip'));
     });
     var out = el('div', 'small');
     var quiz = el('div', null);
     quiz.append(el('b', 'small', L('اختبر نفسك: أي مكوّن بلا نواة وعمره 120 يومًا؟', 'Test yourself: which component has no nucleus and lives 120 days?')));
     var qr = el('div', 'an-act');
     COMPONENTS.forEach(function (c) {
-      qr.append(btn(L(c.ar, c.en), function () {
+      qr.append(btn(c.en, function () {
         var ok = c.id === 'rbc'; var p = load();
         save({ score: (p.score || 0) + (ok ? 1 : 0), answered: (p.answered || 0) + 1 });
         out.textContent = ok ? L('✅ صحيح', '✅ Correct') : L('❌ حاول تاني', '❌ Try again');
       }));
     });
     quiz.append(qr, out);
-    body.append(tube, el('p', 'small muted', L('شريحة البيضاء والصفائح مكبّرة بصريًا للرؤية؛ النسب الحقيقية 0.7% و0.3%.', 'WBC/platelet bands are enlarged for visibility; true shares are 0.7% and 0.3%.')), row, el('h3', null, L(cur.ar, cur.en)), el('p', null, L(cur.bodyAr, cur.bodyEn)),
+    body.append(tube, el('p', 'small muted', L('شريحة البيضاء والصفائح مكبّرة بصريًا للرؤية؛ النسب الحقيقية 0.7% و0.3%.', 'WBC/platelet bands are enlarged for visibility; true shares are 0.7% and 0.3%.')), row, el('h3', null, cur.en), el('p', null, L(cur.bodyAr, cur.bodyEn)),
       el('p', 'apex235-trap', L(cur.trapAr, cur.trapEn)), quiz,
       el('p', 'small muted', L('مديات مرجعية تعليمية — تختلف قليلًا بين المختبرات، ليست تشخيصًا.', 'Educational reference ranges — vary slightly by lab, not diagnosis.')));
   }
@@ -233,11 +233,11 @@
     var go = function (i) {
       st.i = i; save({ organ: id, organStep: i });
       var s = organ.steps[i];
-      var body = openSheet(organ.icon + ' ' + L(organ.ar, organ.en));
+      var body = openSheet(organ.icon + ' ' + organ.en);
       body.dataset.apex235 = 'organ-' + id;
       var picker = el('div', 'an-act');
       Object.keys(ORGANS).forEach(function (k) {
-        picker.append(btn(ORGANS[k].icon + ' ' + L(ORGANS[k].ar.replace('داخل ', '').replace(' — الوظيفة', ''), ORGANS[k].en.replace('Inside the ', '').replace(' — function', '')),
+        picker.append(btn(ORGANS[k].icon + ' ' + ORGANS[k].en.replace('Inside the ', '').replace(' — function', ''),
           function () { insideOrgan(k, 0); }, k === id ? 'pri' : 'an-chip'));
       });
       body.append(picker, el('div', 'apex235-stage', L('خطوة ', 'Step ') + (i + 1) + '/' + organ.steps.length),

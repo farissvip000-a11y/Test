@@ -201,7 +201,7 @@
       const run=app=>{const lessons=app.lessonIds.map(id=>d.lessons.find(l=>l.id===id)).filter(Boolean);const l=lessons[(done[app.id]||0)%lessons.length];const secKey={relations:'relations',neurovascular:'neurovascular',clinical:'clinical',trap:'trap'}[app.mode];const sec=l.sections.find(s=>s.key===secKey);
         let body='';if(app.mode==='cards')body=l.cards.map(c=>`<p><b>${esc(lang==='ar'?c.frontAr:c.frontEn)}</b><br>${esc(lang==='ar'?c.backAr:c.backEn)}</p>`).join('');
         else if(app.mode==='table')body='<table class="a233-table">'+(lang==='ar'?l.table.rowsAr:l.table.rowsEn).map(r=>'<tr>'+r.map(c=>`<td>${esc(c)}</td>`).join('')+'</tr>').join('')+'</table>';
-        else if(app.mode==='identity')body=l.structures3d.map(s=>`<p>${esc(lang==='ar'?s.ar:s.en)} · ${esc(s.elementId)} · ${esc(s.status)}</p>`).join('')||note(L('لا هوية 3D لهذا الدرس.','No 3D identity for this lesson.'));
+        else if(app.mode==='identity')body=l.structures3d.map(s=>`<p>${esc(s.en)} · ${esc(s.elementId)} · ${esc(s.status)}</p>`).join('')||note(L('لا هوية 3D لهذا الدرس.','No 3D identity for this lesson.'));
         else if(sec)body=`<p>${esc(lang==='ar'?sec.ar:sec.en)}</p>`;
         else body=l.questions.map(q=>`<p><b>${esc(lang==='ar'?q.qAr:q.qEn)}</b></p>`+(lang==='ar'?q.optionsAr:q.optionsEn).map(o=>`<label class="a233-check"><input type="radio" name="labq"> ${esc(o)}</label>`).join('')).join('');
         box.querySelector('#l-run').innerHTML=`<h4>${esc(lang==='ar'?app.titleAr:app.titleEn)}</h4><p class="a233-muted">${esc(lessonTitle(l))}</p>${body}`;

@@ -95,7 +95,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10.2 · صمام داخل القلب وسطوع معاير (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10.4 · أسماء تشريح إنجليزية + صمام داخل القلب (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="small" id="buildId" dir="ltr" style="text-align:left"></div>
   <div class="row">
@@ -116,18 +116,18 @@
 </details>
 <details class="grp" id="grpSys" open><summary><span data-i18n="grpSys">🧩 الأنظمة</span></summary>
 <div id="sysGrid">
-<button data-sys="heart" class="sys on" aria-pressed="true" data-i18n="sysHeart">القلب</button>
-<button data-sys="vessels" class="sys on" aria-pressed="true" data-i18n="sysVessels">الأوعية</button>
-<button data-sys="resp" class="sys on" aria-pressed="true" data-i18n="sysResp">التنفس</button>
-<button data-sys="lungs" class="sys on" aria-pressed="true" data-i18n="sysLungs">الرئتان</button>
-<button data-sys="thorax" class="sys on" aria-pressed="true" data-i18n="sysThorax">القفص الصدري</button>
-<button data-sys="digestive" class="sys on" aria-pressed="true" data-i18n="sysDigest">الهضمي</button>
-<button data-sys="urinary" class="sys on" aria-pressed="true" data-i18n="sysUrinary">البولي</button>
+<button data-sys="heart" class="sys on" aria-pressed="true" data-i18n="sysHeart">Heart</button>
+<button data-sys="vessels" class="sys on" aria-pressed="true" data-i18n="sysVessels">Vessels</button>
+<button data-sys="resp" class="sys on" aria-pressed="true" data-i18n="sysResp">Airways</button>
+<button data-sys="lungs" class="sys on" aria-pressed="true" data-i18n="sysLungs">Lungs</button>
+<button data-sys="thorax" class="sys on" aria-pressed="true" data-i18n="sysThorax">Thoracic cage</button>
+<button data-sys="digestive" class="sys on" aria-pressed="true" data-i18n="sysDigest">Digestive</button>
+<button data-sys="urinary" class="sys on" aria-pressed="true" data-i18n="sysUrinary">Urinary</button>
 </div>
-<div class="secTitle" data-i18n="blood">مكونات الدم</div>
+<div class="secTitle" data-i18n="blood">Blood components</div>
 <div class="row" id="bloodRow" aria-label="مكونات الدم"></div>
 <p class="small" id="bloodNote"></p>
-<div class="row"><button id="liverSegBtn" aria-pressed="false" data-i18n="liverSeg">قطاعات الكبد</button><button id="peritBtn" aria-pressed="false" data-i18n="perit">الصفاق</button></div>
+<div class="row"><button id="liverSegBtn" aria-pressed="false" data-i18n="liverSeg">Liver segments</button><button id="peritBtn" aria-pressed="false" data-i18n="perit">Peritoneum</button></div>
 </details>
 <details class="grp" id="grpMotion"><summary><span data-i18n="grpMotion">🏃 الحركة والفسيولوجيا</span></summary>
 <div class="row"><button id="mealBtn" data-i18n="mealBtn">🍽 وجبة جديدة</button><button id="voidBtn" data-i18n="voidBtn">تبول الآن (تعليمي)</button></div>
@@ -161,7 +161,7 @@
 <div id="ecgWrap"><div class="t"><span data-i18n="ecg">ECG متزامن مع النبض</span><span id="phase">—</span></div><canvas id="ecg" width="560" height="128"></canvas>
 <div class="small" id="ecgCal">Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية</div><div class="small" data-i18n="condTitle">سلّم التوصيل التعليمي (رسم تخطيطي في اللوحة، ليس هندسة النموذج)</div>
 <div id="condLadder" aria-label="conduction ladder">
-<span class="condStep" data-cond="0">SA</span><span class="condStep" data-cond="1" data-i18n="condAtrial">أذينان · P</span><span class="condStep" data-cond="2" data-i18n="condAV">تأخير AV</span><span class="condStep" data-cond="3">His/Purkinje · QRS</span><span class="condStep" data-cond="4" data-i18n="condVent">بطينان</span><span class="condStep" data-cond="5" data-i18n="condT">T · إعادة استقطاب</span>
+<span class="condStep" data-cond="0">SA</span><span class="condStep" data-cond="1" data-i18n="condAtrial">Atria · P</span><span class="condStep" data-cond="2" data-i18n="condAV">AV delay</span><span class="condStep" data-cond="3">His/Purkinje · QRS</span><span class="condStep" data-cond="4" data-i18n="condVent">Ventricles</span><span class="condStep" data-cond="5" data-i18n="condT">T · repolarization</span>
 </div><div id="condBarWrap" aria-hidden="true"><div id="condBar"></div></div><div id="condNarrate" aria-live="off">—</div></div>
 <div class="row"><span class="chip" id="svChip">SV —</span><span class="chip" id="coChip">CO —</span><span class="chip" id="efChip">EF —</span><span class="chip" id="bpChip">BP —</span></div>
 <p class="small" id="chipSrc">…</p>
@@ -227,7 +227,8 @@ Object.assign(I18N.ar,{grpView:'👁 العرض والتركيز',grpSys:'🧩 �
 Object.assign(I18N.en,{grpView:'👁 View & focus',grpSys:'🧩 Systems',grpMotion:'🏃 Motion & physiology',grpMeas:'📈 Measurements',preparing:'Preparing system… ',digestTitle:'Digestion & urination — living physiology',mealBtn:'🍽 New meal',voidBtn:'Void now (educational)',tsEdu:'Educational speed ×120',tsReal:'Real time ×1',tsNoteEdu:'Educational label: slow systems (gastric emptying, bladder filling) compressed ×120; chewing, swallowing and ureteral waves run in real seconds.',tsNoteReal:'Real time: gastric emptying over hours, bladder filling ~1 mL/min as in the body.',rMouth:'Mouth & swallow',rStomach:'Stomach',rGall:'Gallbladder',rIntest:'Intestines',rBladder:'Bladder',rUrge:'Urge to void',liverSeg:'Liver segments',perit:'Peritoneum',sysDigest:'Digestive',sysUrinary:'Urinary',focusDigest:'🍽 Digest & urinary',focusJaw:'🦷 Jaw & chewing',digestNote:'Geometry: BodyParts3D. The liver envelope and bladder fill morph are labeled derivations from source geometry (source has no single liver surface and no morph). Bolus and flow dots are educational graphics on paths derived from the organs’ own geometry. Names appear only after tapping.'});
 
 I18N.en.subtitle='Beating heart, breathing lungs, chewing jaw, digesting stomach, filling bladder — living educational physiology.';
-const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k;
+const ANAT_EN_KEYS=new Set(['sysHeart','sysVessels','sysResp','sysLungs','sysThorax','sysDigest','sysUrinary','condAtrial','condAV','condVent','condT','phAtrial','phIsoC','phEject','phIsoR','phFill','inhale','exhale','breathPause','rMouth','rStomach','rGall','rIntest','rBladder','rUrge','liverSeg','perit','blood']); // anatomical term labels always English (Fariss 2026-12-21); prose/UI chrome stays bilingual
+const t=k=>ANAT_EN_KEYS.has(k)?(I18N.en[k]||k):((I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k);
 const L=(ar,en)=>LANG==='ar'?ar:en;
 window.__bloodShow=window.__bloodShow||{rbc:true,wbc:true,plt:true,plasma:true};
 function smooth(x){ x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
@@ -1324,7 +1325,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
   sh.rotation.x = -Math.PI/2; sh.position.set(0, 0.92, 0); scene.add(sh);
 }
 
-const BUILD = { version:'v6.10.2', buildId:'v6.10.2-bright-20261221', codeCommit:'9a744897', builtAt:'2026-12-21 18:25 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.2' };
+const BUILD = { version:'v6.10.4', buildId:'v6.10.4-en-names-20261221', codeCommit:'9a744897', builtAt:'2026-12-21 19:00 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.4' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
@@ -1931,7 +1932,7 @@ async function setupHeart(heartMeshes){
   }
   const restHeart = heartMeshes.filter((m, i) => !VENT.includes(i) && !ATR.includes(i) && !AV.includes(i) && !SL.includes(i));
   const rm = await mergeBatch(restHeart, groups.heart, { renderOrder: 0 });
-  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.22; } // v6.10.2
+  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.22; } // v6.10.4
   heartPivot = makePivot(groups.heart);
   // v6.10.1 containment guard: largest hinge factor whose rotated bbox stays inside the heart anatomy box
   { const guardBox=heartAnatomyBox.clone().expandByScalar(-0.0015);
@@ -2246,17 +2247,17 @@ function animate(){
   for (const g of (window.__heartGlowMats || [])) {
     if (g.atrial) { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===0 ? 0.35+0.65*condProg.frac : condStepNow===1 ? 0.35+0.65*Math.sin(Math.PI*condProg.frac) : 0;
-      g.mat.emissiveIntensity = 0.18 + 0.9 * g.gain * Math.max(atr, wave); // v6.10.2 base floor (moderated: light carries shading)
+      g.mat.emissiveIntensity = 0.18 + 0.9 * g.gain * Math.max(atr, wave); // v6.10.4 base floor (moderated: light carries shading)
     } else if (condStepNow===5) { g.mat.emissive.setHex(0x2a7fff); // T: cool repolarization colour
-      g.mat.emissiveIntensity = 0.18 + 0.30 * Math.sin(Math.PI*condProg.frac); // v6.10.2: keep T-wave readable, not dark
+      g.mat.emissiveIntensity = 0.18 + 0.30 * Math.sin(Math.PI*condProg.frac); // v6.10.4: keep T-wave readable, not dark
     } else { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===3 ? 0.25+0.75*condProg.frac : condStepNow===4 ? 0.85-0.35*condProg.frac : 0;
-      g.mat.emissiveIntensity = 0.20 + 0.9 * g.gain * Math.max(ventPos, wave); // v6.10.2 base floor (moderated: light carries shading)
+      g.mat.emissiveIntensity = 0.20 + 0.9 * g.gain * Math.max(ventPos, wave); // v6.10.4 base floor (moderated: light carries shading)
     }
   }
-  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.12 + 0.55 * s1Flash; // v6.10.2 floor   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
-  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.12 + 0.55 * s2Flash; // v6.10.2 floor   // صوت القلب الثاني: إغلاق الهلالية
-  heartLight.intensity = 0.85 * ventPos + 0.55; // v6.10.2: device-calibrated brightness (Fariss: heart too dark on v6.10.1); point light only, no additive glow
+  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.12 + 0.55 * s1Flash; // v6.10.4 floor   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
+  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.12 + 0.55 * s2Flash; // v6.10.4 floor   // صوت القلب الثاني: إغلاق الهلالية
+  heartLight.intensity = 0.85 * ventPos + 0.55; // v6.10.4: device-calibrated brightness (Fariss: heart too dark on v6.10.1); point light only, no additive glow
   // تمايل وقفي خفيف + ارتفاع الصدر مع النفس: إحساس «جسم حي» لا نموذج جامد
   body.rotation.z = 0.004 * Math.sin(Physio.t * 0.45) + 0.002 * Math.sin(Physio.t * 0.13);
   body.position.y = 0.0022 * bv;
@@ -2412,8 +2413,9 @@ function partFunction(e2){ const n=((e2&&e2.en)||'').toLowerCase();
   if(/pharynx|palate|salivary|submandibular|sublingual/.test(n)) return L('بلعوم/غدد لعابية: ترطيب الطعام وبدء البلع.','Pharynx/salivary glands: moisten food and start swallowing.');
   return L('جزء تشريحي من نموذج مرخص؛ اضغط أجزاء أخرى للمقارنة.','Anatomical part from the licensed model; tap other parts to compare.'); }
 function showSelected(e2){ selectedEntry=e2; const card=$('nameCard');
-  card.querySelector('.ar').textContent=LANG==='ar'?(e2.ar||t('part')):(e2.en||t('part'));
-  card.querySelector('.en').textContent=LANG==='ar'?((e2.en||'')+(e2.fj?' • '+e2.fj:'')):((e2.ar||'')+(e2.fj?' • '+e2.fj:''));
+  // EN-names decision (Fariss 2026-12-21 18:42 CAT): structure name always English (BP3D/FMA); Arabic stays in data only, never displayed. Names appear only after tap (showSelected is called from the tap handler only).
+  const nameEl=card.querySelector('.ar'); nameEl.textContent=e2.en||I18N.en.part; nameEl.setAttribute('dir','ltr');
+  card.querySelector('.en').textContent=((e2.fma||'')+(e2.fj?(e2.fma?' • ':'')+e2.fj:''));
   card.querySelector('.fn').textContent=partFunction(e2); card.style.display='block'; }
 const STATIONS=[
  {sec:0.13,ar:'1 الأذينان',en:'1 Atria',nar:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين',nen:'Atria contract — final filling push'},
@@ -2448,17 +2450,17 @@ function gotoStation(i,fromQuiz){
         try{localStorage.setItem('apex.living.quiz',String(quiz.score));localStorage.setItem('apex.living.quizAt',String(quiz.lastScore));}catch(e){}
         $('narrateTxt').textContent=t('quizCorrect')+lastNarrate;
       } else $('narrateTxt').textContent=t('quizAlready')+lastNarrate;
-    } else $('narrateTxt').textContent=t('quizWrong')+L(STATIONS[quiz.target].ar,STATIONS[quiz.target].en);
+    } else $('narrateTxt').textContent=t('quizWrong')+STATIONS[quiz.target].en;
     quiz.on=false; setQuizScore();
   }
   return i;
 }
-STATIONS.forEach((st,i)=>{ const b=document.createElement('button'); b.className='station'; b.textContent=L(st.ar,st.en);
+STATIONS.forEach((st,i)=>{ const b=document.createElement('button'); b.className='station'; b.textContent=st.en;
   b.setAttribute('aria-pressed','false'); b.onclick=()=>gotoStation(i); $('stationRow').append(b); });
 const resumeBtn=document.createElement('button'); resumeBtn.id='resumeBtn'; resumeBtn.textContent=t('resume'); if(selectedEntry) showSelected(selectedEntry); const ec=$('ecgCal'); if(ec) ec.textContent=t('ecgCal');
 resumeBtn.onclick=resumeMotion; $('stationRow').append(resumeBtn);
 const BLOOD=[['rbc','🔴 كريات حمراء','🔴 RBC'],['wbc','⚪ بيضاء','⚪ WBC'],['plt','🟡 صفائح','🟡 Platelets'],['plasma','🟠 بلازما','🟠 Plasma']];
-BLOOD.forEach(([k,ar,en])=>{ const b=document.createElement('button'); b.className='bloodT on'; b.textContent=L(ar,en); b.dataset.k=k; b.setAttribute('aria-pressed','true');
+BLOOD.forEach(([k,ar,en])=>{ const b=document.createElement('button'); b.className='bloodT on'; b.textContent=en; b.dataset.k=k; b.setAttribute('aria-pressed','true');
   b.onclick=()=>{ window.__bloodShow[k]=!window.__bloodShow[k]; b.classList.toggle('on',window.__bloodShow[k]); b.setAttribute('aria-pressed',String(window.__bloodShow[k])); };
   $('bloodRow').append(b); });
 $('quizBtn').onclick=()=>{
@@ -2600,8 +2602,8 @@ function applyLang(){
   document.querySelectorAll('[data-i18n]').forEach(n=>n.textContent=t(n.dataset.i18n));
   $('langBtn').textContent=LANG==='ar'?'EN':'عربي'; $('stageNote').textContent=t('stageNote'); $('nowLbl').textContent=t('now');
   $('panelBtn').textContent=document.body.classList.contains('panel-collapsed')?t('show'):t('fold');
-  document.querySelectorAll('.station').forEach((b,i)=>b.textContent=L(STATIONS[i].ar,STATIONS[i].en));
-  document.querySelectorAll('.bloodT').forEach(b=>{ const x=BLOOD.find(y=>y[0]===b.dataset.k); if(x)b.textContent=L(x[1],x[2]); });
+  document.querySelectorAll('.station').forEach((b,i)=>b.textContent=STATIONS[i].en);
+  document.querySelectorAll('.bloodT').forEach(b=>{ const x=BLOOD.find(y=>y[0]===b.dataset.k); if(x)b.textContent=x[2]; });
   resumeBtn.textContent=t('resume'); if(selectedEntry) showSelected(selectedEntry); const ec=$('ecgCal'); if(ec) ec.textContent=t('ecgCal'); $('bloodNote').textContent=t('bloodNote'); $('condTxt').textContent=t('condTxt'); $('dataTxt').textContent=t('dataTxt');
   syncPauseBtn(); $('soundBtn').textContent=(soundOn?'🔊 ':'🔇 ')+t('sound'); setQuizScore(); lastNarrate=''; lastCondNar=''; syncCondLadder(Physio.cardiacPhase());
   $('phase').textContent=Physio.phaseName(); $('breathPhase').textContent=Physio.breathName(); syncTsBtns(); $('digestNote').textContent=t('digestNote'); updateSysReadouts();
@@ -2616,7 +2618,7 @@ async function checkOffline(tries=0){
   try{
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
-    const cache=await caches.open('apex-living-v6.10.2'); const keys=await cache.keys();
+    const cache=await caches.open('apex-living-v6.10.4'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
     const shellNeed=['index.html','names-min.json','names-phase2.json','names-v6.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','respiratory','lungs-derived','skeleton-thorax'];
     const packNeed=['cardio-vessels','digestive','urinary','head-chew','respiratory-ext'];

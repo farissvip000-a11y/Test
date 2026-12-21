@@ -1401,7 +1401,7 @@ function anatomySlide(templateMode, opts) {
   var asset = unknown ? null : anatomyAsset(templateMode, opts.view, sid);
   return {
   kind: 'anatomy', layout: 'image',
-  title: opts.title || (unknown ? 'تشريح | Anatomy' : (subj.labelAr + ' | ' + subj.labelEn)),
+  title: opts.title || (unknown ? 'Anatomy' : (subj.labelEn + ' | BodyParts3D')), // EN-names decision 2026-12-21
   claim: opts.claim || '',
   bullets: arr(opts.bullets),
   images: asset ? [asset] : [],

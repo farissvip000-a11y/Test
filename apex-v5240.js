@@ -49,11 +49,11 @@
     var row = el('div', 'an-act'); row.append(playBtn);
     var stationRow = el('div', 'an-act');
     STATIONS.forEach(function (s, i) {
-      stationRow.append(btn((i + 1) + ' · ' + L(s[1].split(' — ')[0], s[2].split(' — ')[0]), function () {
+      stationRow.append(btn((i + 1) + ' · ' + s[2].split(' — ')[0], function () {
         var A = window.__anatomy; if (!A) return;
         A.setHeartPlaying(false); A.setHeartPhase(s[0]);
         playBtn.textContent = L('▶ تشغيل النبض', '▶ Play beat');
-        status.textContent = L(s[1], s[2]);
+        status.textContent = s[2];
         sync();
       }));
     });
@@ -61,7 +61,7 @@
     [['rbc', '🔴 كريات حمراء', '🔴 RBC'], ['wbc', '⚪ كريات بيضاء', '⚪ WBC'],
      ['plt', '🟡 صفائح', '🟡 Platelets'], ['plasma', '🟠 بلازما', '🟠 Plasma']].forEach(function (c) {
       var on = true;
-      var b = btn(L(c[1], c[2]), function () {
+      var b = btn(c[2], function () {
         on = !on; b.setAttribute('aria-pressed', String(on)); b.style.opacity = on ? '1' : '.45';
         if (window.__anatomy) window.__anatomy.setBloodShow(c[0], on);
       });

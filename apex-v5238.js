@@ -522,7 +522,7 @@
     [['rbc', '🔴 كريات حمراء 45%', '🔴 RBC 45%'], ['wbc', '⚪ كريات بيضاء <1%', '⚪ WBC <1%'],
      ['plt', '🟡 صفائح <1%', '🟡 Platelets <1%'], ['plasma', '🟠 بلازما 55%', '🟠 Plasma 55%']
     ].forEach(function (c) {
-      var b = btn(L(c[1], c[2]), function () {
+      var b = btn(c[2], function () {
         st.show[c[0]] = !st.show[c[0]];
         b.setAttribute('aria-pressed', String(st.show[c[0]]));
         b.style.opacity = st.show[c[0]] ? '1' : '.45';
@@ -540,7 +540,7 @@
     var grid = el('div', 'apex237-grid');
     var detail = el('div', 'apex235-body');
     SYSTEMS_FN.forEach(function (s) {
-      grid.append(btn(L(s[1], s[2]), function () {
+      grid.append(btn(s[2], function () {
         detail.textContent = '';
         var stageEls = [];
         if (window.ApexDeviceFn && ApexDeviceFn.systemStage) {
@@ -549,11 +549,11 @@
               var r = ApexDeviceFn.systemStage(s[0], i, {});
               if (!r) return el('p', 'small', '');
               var line = r.outputs.map(function (o) { return o.label + ' ' + o.value + ' ' + o.unit; }).join(' · ');
-              return el('p', 'small', '🔢 ' + L(r.ar, r.en) + ': ' + line);
+              return el('p', 'small', '🔢 ' + r.en + ': ' + line);
             });
           } catch (e) { stageEls = []; }
         }
-        detail.append(el('h3', null, L(s[1], s[2])), livingCanvas(s[0]));
+        detail.append(el('h3', null, s[2]), livingCanvas(s[0]));
         stageEls.forEach(function (x) { detail.append(x); });
         detail.append(
           el('p', null, L(s[3], s[4])),
@@ -635,7 +635,7 @@
       }
       g.stroke();
       var s = stationAt(st.t);
-      var statusText = L(s[1], s[2]) + ' · ' + st.bpm + ' bpm · ' +
+      var statusText = s[2] + ' · ' + st.bpm + ' bpm · ' +
         L('نتاج القلب ≈', 'Cardiac output ≈') + (st.bpm * 0.07).toFixed(1) + L(' لتر/دقيقة', ' L/min');
       if (status.textContent !== statusText) status.textContent = statusText;
       raf = requestAnimationFrame(draw);
