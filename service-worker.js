@@ -1,4 +1,4 @@
-/* APEX 27 service worker v5.265 — light updates + separated caches.
+/* APEX 27 service worker v5.264 — light updates + separated caches.
  * v5.258: podcast feature removed entirely (owner decision 2026-12-21 16:32 CAT);
  * single-voice audio lectures and lecture recording/transcription unchanged.
  * v5.257: smart whiteboard removed entirely (owner decision 2026-12-21); v5.256 handshake activation preserved.
@@ -41,7 +41,7 @@ const CACHES = {
 };
 const ANATOMY_CACHE = 'apex-anatomy-bp3d-v2'; // viewer-owned; survives app updates
 const LIVING_CACHE = 'apex-living-v5.250';    // main-SW living fallback store; survives app updates
-const LIVING_KEEP = ['apex-living-v5.250', 'apex-living-v6.10', 'apex-living-v6.10.1', 'apex-living-v6.10.2','apex-living-v6.10.4']; // living-trial own SW cache (v6.10) must also survive (order #23 rule 2)
+const LIVING_KEEP = ['apex-living-v5.250', 'apex-living-v6.10', 'apex-living-v6.10.1', 'apex-living-v6.10.2', 'apex-living-v6.10.3']; // v6.10.3: keep living v6.10.3 cache across app updates // living-trial own SW cache (v6.10) must also survive (order #23 rule 2)
 const HASH_HEADER = 'x-apex-sha256';
 const FETCH_TIMEOUT_MS = 15000;
 const FETCH_RETRIES = 3;
