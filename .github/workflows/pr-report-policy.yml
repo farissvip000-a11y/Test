@@ -50,7 +50,7 @@ jobs:
             try { mirror = JSON.parse(await headFile('publish-reports/' + sha + '.json')); }
             catch (e) { await deny('report mirror publish-reports/' + sha + '.json not found — report existence unproven.'); return; }
             if (mirror.zolai_report_commit !== sha) { await deny('mirror linkage mismatch: mirror commit != trailer commit.'); return; }
-            if (!/^[0-9a-f]{40}$/.test(mirror.report_content_sha || '') || !mirror.gate_checked_at) { await deny('direct zolai verification record missing (report_content_sha/gate_checked_at).'); return; }
+            if (!/^[0-9a-f]{64}$/.test(mirror.report_content_sha || '') || !mirror.gate_checked_at) { await deny('direct zolai verification record missing (report_content_sha sha256-64hex/gate_checked_at).'); return; }
             const commits = await github.paginate(github.rest.pulls.listCommits, {owner: context.repo.owner, repo: context.repo.repo, pull_number: pr.number, per_page: 100});
             const firstCommitAt = commits.map(x => x.commit.committer.date).sort()[0];
             if (!(mirror.report_committed_at < firstCommitAt)) { await deny('late report: report committed at ' + mirror.report_committed_at + ' is not before first PR commit ' + firstCommitAt + '.'); return; }
