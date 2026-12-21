@@ -1,137 +1,261 @@
-/* APEX 27 service worker (v5.224): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.255';  // bump this on every release; old apex-27-* caches are deleted on activate
-// Critical shell: install MUST fail loudly if any of these cannot be cached,
-// so a half-downloaded release never replaces a working offline copy.
-// v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
-// PDF open, so install/boot never wait for it; it stays in FILES below
-// (best-effort) so offline PDF still works after a normal install.
-// v5.205: './' duplicate removed from CRITICAL — it re-downloaded the
-// 4.47MB index a second time on every update.
-const CRITICAL = ['./index.html', './manifest.json', './apex-design.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js', './apex-v5244.css', './apex-v5244.js', './apex-v5251.css', './apex-v5251.js', './apex-v5254.js', './apex-v5255.js']; // v5.233 hub autosaved with shell // v5.220 slim: on Fariss weak net one failed module aborted the whole update, leaving the broken shell forever; versioned modules fetch/copy best-effort below
-// Everything cached for offline use (critical shell + optional modules/assets).
-// Optional entries are best-effort: one missing illustration must not block install.
-const FILES = [...CRITICAL, './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './apex-run.js', './whiteboard.js', './apex-v5233.js', './apex-v5233.css', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg'];
-// v5.205 (boot meeting 2026-12-20): optional files (~3.2MB incl. pdfjs)
-// no longer block install/activation. Activate copies them from the old
-// cache (zero network); the page asks for network misses in idle time
-// (respecting saveData/2g) via the message handler below.
-async function cacheOptional(fetchMisses) {
-  const cache = await caches.open(CACHE);
-  const optional = FILES.filter((f) => CRITICAL.indexOf(f) === -1);
-  const oldKeys = (await caches.keys()).filter((k) => k.startsWith('apex-27-') && k !== CACHE);
-  const oldCaches = await Promise.all(oldKeys.map((k) => caches.open(k)));
-  await Promise.allSettled(optional.map(async (f) => {
-    if (await cache.match(f, { ignoreSearch: true })) return;
-    for (const oc of oldCaches) {
-      const hit = await oc.match(f, { ignoreSearch: true });
-      if (hit) { await cache.put(f, hit); return; }
+/* APEX 27 service worker v5.255 — light updates + separated caches.
+ *
+ * Design (Master Execution Prompt PART 2):
+ * - Five separated stores: shell / critical / optional / anatomy / living.
+ *   User data lives in IndexedDB and is NEVER touched here.
+ * - Light update: every precached file carries a SHA-256 in PRECACHE.
+ *   Install reuses any byte-identical copy already on the device (old
+ *   version caches included) and downloads ONLY files whose hash changed.
+ *   Unchanged immutable modules (apex-v52xx, design CSS) cost 0 network.
+ * - No incomplete activation: shell+critical must verify (hash) before
+ *   install succeeds; on any critical failure the partial new caches are
+ *   deleted and the previous worker keeps serving untouched. Optional
+ *   failures are recorded, never fatal.
+ * - Resume: re-running install reuses hash-verified entries already staged
+ *   in the new caches, so an interrupted download continues, not restarts.
+ * - Anti-poisoning: network bytes enter a precache store only after their
+ *   SHA-256 matches the manifest; runtime caching refuses non-OK,
+ *   Set-Cookie, non-GET, cross-origin and secret-bearing URLs.
+ * - Activation is page-controlled when an older worker is active (banner
+ *   -> 'apex-skip-waiting'); first install activates immediately.
+ */
+const SW_VERSION = '5.255';
+const CACHES = {
+  shell: 'apex-shell-v' + SW_VERSION,
+  critical: 'apex-critical-v' + SW_VERSION,
+  optional: 'apex-optional-v' + SW_VERSION,
+};
+const ANATOMY_CACHE = 'apex-anatomy-bp3d-v2'; // viewer-owned; survives app updates
+const LIVING_CACHE = 'apex-living-v5.250';    // living-trial store; survives app updates
+const HASH_HEADER = 'x-apex-sha256';
+const FETCH_TIMEOUT_MS = 15000;
+const FETCH_RETRIES = 3;
+
+/*__PRECACHE__*/
+const PRECACHE = [{"u":"./index.html","h":"7b4d8bd6ebb80bdef9b0e9fd7e2053ffb8ac6b3166cf4ef2f1e57f59e26f8cca","s":3404420,"g":"shell"},{"u":"./manifest.json","h":"b354e44511a43e8d7e4ae0e65412c10df2a8754eb33e3a442bf39631f315605e","s":1528,"g":"shell"},{"u":"./apex-design.css","h":"36bc8bf85916b57bed5b132e793446048af3ae28086dd0894e5ce852c5b38f56","s":42399,"g":"critical"},{"u":"./apex-v5233.css","h":"86aa6d16828c4cc5f43f572a23a94330391163df5de8215372b7a6bc259e61d6","s":5847,"g":"critical"},{"u":"./apex-v5233.js","h":"2ff8c747172c8e6fb90cb3a16f12479a7b40b8915a05cc07e0dad48531f8018d","s":45726,"g":"critical"},{"u":"./apex-v5234.css","h":"35fa8148da9e42f68f114ae1e369ad98b9d86d3293998b908c58a61c5f0db6b8","s":4849,"g":"critical"},{"u":"./apex-v5234.js","h":"5485ea948d5794e1198027aed2ad1d1cdb1828f0349bd80a6079867a50459aa2","s":3368,"g":"critical"},{"u":"./apex-v5235.css","h":"f8ae78876d01d2d26766b9a61808dba4a2338998deb1902c05c4edaf939e02e5","s":2993,"g":"critical"},{"u":"./apex-v5235.js","h":"a6f866f1f7ba0f4ce81862d96fb67eb3a4b49be3f2a5c782b83f949eee85b0ad","s":26391,"g":"critical"},{"u":"./apex-v5236.css","h":"87b41437ece79f73e2318dc192def27669278e73646f7887e9810fc18afa1a86","s":1580,"g":"critical"},{"u":"./apex-v5236.js","h":"da02b4612c91459415b8f33ca517a2e24d8fd71cd6c57dea2a1c156ff5be0e40","s":48446,"g":"critical"},{"u":"./apex-v5237.css","h":"9c8686f66ed209f0b1eea65089b76d1310e0b3461a595c2fb78c39ceda1b255a","s":1919,"g":"critical"},{"u":"./apex-v5237.js","h":"587ef9b8c7bc57d0758f447046fe2f4da61acbce2176b14cbad3148d28c80107","s":69747,"g":"critical"},{"u":"./apex-v5238.css","h":"6ad78f181311b6fd29617c3f397768f8882d87cce1b769d169c7beb6f7dfe75a","s":9128,"g":"critical"},{"u":"./apex-v5238.js","h":"16bbaf9029dbb6f211640ab7b979ee91070f87775b0f3c879d62efee07c4697e","s":50976,"g":"critical"},{"u":"./apex-v5241.css","h":"847a033ba67667a800ff3ec08a42588788a15a6ca521c78812a22e848d918ac0","s":489,"g":"critical"},{"u":"./apex-v5241.js","h":"dd5ebd8645e5ff48b79d182c32c55abf113e0d7a3d9d403c769d05bb265d3cfe","s":14489,"g":"critical"},{"u":"./apex-v5244.css","h":"d269779bdcff358bca44f071429f6c83f8818d0ccb50dd27f62192e65b693299","s":98,"g":"critical"},{"u":"./apex-v5244.js","h":"6eecf75872547cd69f0bc9a8d065d473920467b5b42090a9a582832e5e464d5e","s":1927,"g":"critical"},{"u":"./apex-v5251.css","h":"ac262bbabc9da283120475121dce8cc1e8bfccbca935ac2a09dab7669d9741d4","s":336,"g":"critical"},{"u":"./apex-v5251.js","h":"86749ec1ab9d7e436bbae63dbc63eb81131b45e5a6c045881304310082e1f483","s":8032,"g":"critical"},{"u":"./apex-v5254.js","h":"0cd76fc90425de80171eb1d98ffc92cb73dacf657e4ae4aad378c6b4d5001dea","s":45589,"g":"critical"},{"u":"./apex-v5255.js","h":"592afff4c6a3bb6dab2e286338e45babfb58d02034d1244da76bd55d1c28548e","s":24362,"g":"critical"},{"u":"./apex-quality.js","h":"8c36f3cbabbb283e8f1264a55dd13994cd1cafb4b581c353933af3bcd48af2fa","s":180256,"g":"optional"},{"u":"./apex-zolai-transport.js","h":"e314a3b6c696fe6c4416d9048407b68605a9dc4e06d4fa978ef247bb833c28fb","s":53189,"g":"optional"},{"u":"./apex-bridge.js","h":"f08b7783c1cf76478260192371e7ff9de4789fab61503f14bef8a32cb3a4d472","s":254774,"g":"optional"},{"u":"./apex-studio.js","h":"c1d0bf60d0b401aaa408bd61aa8fed14d03806ca2757fe7484781f06b08e0b98","s":164267,"g":"optional"},{"u":"./apex-decisive.js","h":"d18726e4be8c21e22a447c5918c305bf65991ee45f37ad7f7f0fd9d46c7596da","s":142262,"g":"optional"},{"u":"./pdfjs-src.js","h":"ffa4959cba521cc38906577aa37f29a1d6de753c22efb06fc41ee0d5c590cbbe","s":2433396,"g":"optional"},{"u":"./icon-192.png","h":"75ff45f0052605a1e84309014819539c74f6443bdc01ad63b5646c8cdfef5ec6","s":43473,"g":"optional"},{"u":"./icon-512.png","h":"5f50abb18ef664853ca8838968bcb6a3f9f8bc5d73e2ceec817a54451946b3f5","s":229880,"g":"optional"},{"u":"./video-translator.js","h":"a81f2cc8752ac3e233b7b7abe10dec842ff6ce35964de167133efd5eaa687d08","s":146725,"g":"optional"},{"u":"./audio-lecture.js","h":"cc8bca0dd95dd79a7e805c4ff61cd594fe9a4224953e5424cc7f1e18c6b18548","s":94009,"g":"optional"},{"u":"./social.js","h":"676bb4c22746d49a9cf46fcf9a103c45eb745a545986945a63e002cdead1c3c8","s":116189,"g":"optional"},{"u":"./social-config.js","h":"f5a20feefae2e01484fabb610d884ebdbdb1a1f67020000dcc7e612b755bcbde","s":293,"g":"optional"},{"u":"./audio-split.js","h":"fa5900828ba9f18fad57c04cac8c750ed3ee8be1ce77365126140f081959699f","s":1053,"g":"optional"},{"u":"./build-run.js","h":"84f967f76eec517cbb65b9c7306db1c7697e311f325f7da53973c08090193ab4","s":862,"g":"optional"},{"u":"./apex-run.js","h":"fcbdfc4f43df64a370f4a90b63c56d607894cfcc52f70a15106198c405067430","s":1309389,"g":"optional"},{"u":"./whiteboard.js","h":"5ab872137eaddd9c6cd17d5c660f78406e1976cdc3bd046fdb2c653f053d4a0d","s":130627,"g":"optional"},{"u":"./wb-anatomy.js","h":"ad1bec427be31adf2408b32f644e14ce5e315a8b00c26b6f29c63937740658f0","s":229279,"g":"optional"},{"u":"./assets/illustrations/board.svg","h":"8e0aa6b0155626282f7eb03dfd9f46456bf6c0f084cd9c7783d1e82595d7d877","s":421,"g":"optional"},{"u":"./assets/illustrations/empty-generic.svg","h":"b031a7ed943b8bf8f6d266df85b1fb712be5f39d1f0ecbe875ac18a3b13f8fe0","s":261,"g":"optional"},{"u":"./assets/illustrations/empty-library.svg","h":"ca41aa1ba4e4ccf3d36109f8de36d551ab459f9e74c71976792d7bc44ce1e0c1","s":338,"g":"optional"},{"u":"./assets/illustrations/empty-flashcards.svg","h":"daa121057489de43022d8d314f4349afe7edca30ac0ab9f0518f5d22bc3b7899","s":377,"g":"optional"},{"u":"./assets/illustrations/empty-planner.svg","h":"2c65555b0238e725298f0efcbac1d0d17a0fc824e8574be27c07e46693527fed","s":342,"g":"optional"},{"u":"./assets/illustrations/achievement.svg","h":"92b72a3343b427a1e0b3bb24993e782341d5b8ac1b04539fd0276a6b108edaa6","s":342,"g":"optional"},{"u":"./assets/illustrations/pomodoro.svg","h":"ac55aaa77668180617fcda146399be30e7e90a2473574c5b4613066cd6a69cf1","s":308,"g":"optional"},{"u":"./assets/illustrations/welcome.svg","h":"7d22c0c6e5ac68322babd56d8b56d4da54d0b32dffd0e7d855dc26efc75cfd38","s":325,"g":"optional"},{"u":"./assets/icons/icon.svg","h":"93a4873bf5b0a3fb389e61573c7e28de9dffa59f2d973800383a650b3d7a626f","s":246,"g":"optional"},{"u":"./assets/icons/logo.svg","h":"93a4873bf5b0a3fb389e61573c7e28de9dffa59f2d973800383a650b3d7a626f","s":246,"g":"optional","aliasOf":"./assets/icons/icon.svg"},{"u":"./anatomy/names.json","h":"cd758553c5094bf7fc61fe8cd8c68b1c39731f21b195ea4796381196f90dfa0f","s":3858301,"g":"anatomy"},{"u":"./anatomy/coverage.json","h":"7b0d3337c5e82227fe106a49e69ea63cc31d12615672014701d7ede74439f91f","s":10294,"g":"anatomy"},{"u":"./anatomy/manifest.json","h":"234dcbdbba99ba8eefb42e5ec12024f35b58f86c31cdb073d62a7fb43329f87f","s":11272,"g":"anatomy"},{"u":"./anatomy/lower-limb.json","h":"d3467cbb33c611eb39f4df352f3bd686f58b885e4a08774988e985b998825074","s":1307751,"g":"anatomy"},{"u":"./anatomy/lower-audit.json","h":"e4d10144643b18e24c32fca53d02245a123f42a1199f9773f0d180ea337f42f6","s":74526,"g":"anatomy"},{"u":"./anatomy/lower-page-audit.json","h":"8c056dfef4a1eedb3c1017f996136009a4064cb2beeef29f2ccd9770c953df94","s":29586,"g":"anatomy"},{"u":"./anatomy/skeleton-skull-lod1.glb","h":"4b7110bd6e6b6e06a9b90bba1fd407a9d2ee6aeb4a3e5182ed0ea66e4fadea06","s":221348,"g":"anatomy"},{"u":"./anatomy/skeleton-spine-lod1.glb","h":"61d998c389b064611a03252a8f84bba424b6151836483b56de4b2efbdfde4da2","s":145480,"g":"anatomy"},{"u":"./anatomy/skeleton-thorax-lod1.glb","h":"ed893530c33e5edac182d448687fe9745a8c808316bbf235985cb4f654051428","s":75188,"g":"anatomy"},{"u":"./anatomy/skeleton-upper-lod1.glb","h":"ccd2fb660beaa502c90bf7e98e4b3cf724ed2bf615357354228779041b9107a2","s":97336,"g":"anatomy"},{"u":"./anatomy/skeleton-lower-lod1.glb","h":"78dcc19fa1cf34554f7b6ccb05d427bedfc76cdb0911d8f50cedcb2ec79faedb","s":152772,"g":"anatomy"},{"u":"./anatomy/lower-exact-lod1.glb","h":"b795a006eb732e8597fdde5a61e2bf96b01e870737047db097632b12f093708a","s":683556,"g":"anatomy"},{"u":"./anatomy/muscles-leg-lod1.glb","h":"b2b680323beb7575cdc6753a0617279def4118f5e7eae29192ba995b47c22155","s":320352,"g":"anatomy"},{"u":"./anatomy/cardio-vessels-lod1.glb","h":"bdf4150bbd364f333086b574839e3af3bafaab424af9709db550bb65d0d46185","s":771448,"g":"anatomy"},{"u":"./anatomy/joints-lod1.glb","h":"31dcc752e68a7729668f41359816239dff45d55a808f0e6a488980443df1cbf3","s":187488,"g":"anatomy"},{"u":"./anatomy/nervous-lod1.glb","h":"52b5954845f5bc8bc2afdfa00ba8d5df23ac710e5ba49c3d64b93c7f3f963369","s":375204,"g":"anatomy"},{"u":"./anatomy/lymphatic-lod1.glb","h":"af03dc873fd20c684b9e533e781d47d43761ccac2603b1e83115af09888256b3","s":13652,"g":"anatomy"},{"u":"./anatomy/skin-lod1.glb","h":"0576e895671d1290c6618392b95515792fd1b1f847dce0e6e179a0eb0d1fe7ba","s":79120,"g":"anatomy"},{"u":"./anatomy/cardio-heart-lod1.glb","h":"6b76a53158ecec519bec53da2275e137f5cd779b87122d358949ac1e4350ee3b","s":112348,"g":"anatomy"},{"u":"./anatomy/respiratory-lod1.glb","h":"daed1329d48a0a7b0d815010ec82815fc64b18fbc51f19fed99c71fb2e2acded","s":396584,"g":"anatomy"},{"u":"./anatomy/urinary-lod1.glb","h":"c492da449bcf517f11957466028a18a512f7826390557b9eace15bde4b22f47f","s":64592,"g":"anatomy"},{"u":"./anatomy/digestive-lod1.glb","h":"cc91445e2d163a0070d472909baf3a7a0be4be35c29f1bd6ae1838649916fbee","s":282188,"g":"anatomy"},{"u":"./anatomy/muscles-arm-lod1.glb","h":"872153f02ed5a5a45e230c839a09b9d7d25256399e0c23e0742857d8f9e22c92","s":199460,"g":"anatomy"},{"u":"./anatomy/skeleton-skull.glb","h":"ac3a6a2cb224b24c82d1b9e0bf78cebed769ded710e871629792e6bd77b5be63","s":486456,"g":"anatomy"},{"u":"./anatomy/skeleton-spine.glb","h":"e13e40ef266b5a45cab646e652767156d856660c3cbbd225dae4969f96711c62","s":290472,"g":"anatomy"},{"u":"./anatomy/skeleton-thorax.glb","h":"414d65b95629325d69c63f9a39658e3a2d1b898afb9df2f867b471276aa2084c","s":153332,"g":"anatomy"},{"u":"./anatomy/skeleton-upper.glb","h":"c5eb041af48739f4975b476c61fa831c61a0beeb83bdf3d6c60ad5ee7f0cfad6","s":211256,"g":"anatomy"},{"u":"./anatomy/skeleton-lower.glb","h":"8f5a3a081e87c4f5b939d3b4aae880d9582fd5dafd17284adf4f843864b3e158","s":269372,"g":"anatomy"},{"u":"./anatomy/lower-exact.glb","h":"05ee4d62d7f247e43b6267ed47018851238716e8bea2b53d25c660358c1740c6","s":784272,"g":"anatomy"},{"u":"./anatomy/muscles-leg.glb","h":"081f4edd7824ee2038f9dfbaf7b7b7e1b3d71d99ca89b6f43614ba3a789ba1a7","s":613976,"g":"anatomy"},{"u":"./anatomy/cardio-vessels.glb","h":"f44517d1ad1a50240eac24964c79f886a3033635f9e0fc38a933557377a31a4f","s":1123596,"g":"anatomy"},{"u":"./anatomy/joints.glb","h":"f1483b7a83ba1ad143ad7631894e3b6878c3efa6ad52e587b55e48d8a4424dd8","s":252608,"g":"anatomy"},{"u":"./anatomy/nervous.glb","h":"1c164a7fe34588d8b95160612778e5f376b9325bc1c8a9c6001b58fba8004243","s":788644,"g":"anatomy"},{"u":"./anatomy/lymphatic.glb","h":"af03dc873fd20c684b9e533e781d47d43761ccac2603b1e83115af09888256b3","s":13652,"g":"anatomy"},{"u":"./anatomy/skin.glb","h":"9ece7b0639ccc65c11500ee9ab617d98bdbc7aa0d36f37c01b3cc939c58b9224","s":194552,"g":"anatomy"},{"u":"./anatomy/cardio-heart.glb","h":"8f84e34ca1188f68d3a22bef9fc19af65c4608ef198b50c8b4f7753ecda94057","s":240352,"g":"anatomy"},{"u":"./anatomy/respiratory.glb","h":"9c4eb97307e082106985f206b88aa97e53fa3c06acf3fbac5110ad7b5cd2786a","s":683284,"g":"anatomy"},{"u":"./anatomy/urinary.glb","h":"c492da449bcf517f11957466028a18a512f7826390557b9eace15bde4b22f47f","s":64592,"g":"anatomy"},{"u":"./anatomy/digestive.glb","h":"ed77aa8851f93e3ea6650c69149e57fa1ebdeb9c39b4ad5d8f843fb054385f59","s":526412,"g":"anatomy"},{"u":"./anatomy/muscles-arm.glb","h":"0c2590ee42c6fab8ac7c1acc57d56118d037bb947c76776f6bf159e7991a2536","s":292604,"g":"anatomy"}];
+/*__/PRECACHE__*/
+
+const byPath = new Map();
+for (const e of PRECACHE) byPath.set(new URL(e.u, self.registration.scope).pathname, e);
+const abs = (u) => new URL(u, self.registration.scope).href;
+
+async function sha256Hex(buf) {
+  const d = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+async function responseMatches(res, hash) {
+  if (!res || !res.ok) return false;
+  const tagged = res.headers.get(HASH_HEADER);
+  if (tagged) return tagged === hash;
+  try { return (await sha256Hex(await res.clone().arrayBuffer())) === hash; } catch (e) { return false; }
+}
+async function taggedPut(cache, url, res, hash) {
+  const body = await res.clone().arrayBuffer();
+  const headers = new Headers(res.headers);
+  headers.set(HASH_HEADER, hash);
+  await cache.put(url, new Response(body, { status: res.status, statusText: res.statusText, headers }));
+}
+function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  return fetch(new Request(url, { cache: 'reload', signal: ctrl.signal })).finally(() => clearTimeout(t));
+}
+async function fetchVerified(entry) {
+  let lastErr = null;
+  for (let i = 0; i < FETCH_RETRIES; i++) {
+    try {
+      const res = await fetchWithTimeout(abs(entry.u), FETCH_TIMEOUT_MS);
+      if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + entry.u);
+      if (res.headers.get('set-cookie')) throw new Error('refusing Set-Cookie response for ' + entry.u);
+      const buf = await res.clone().arrayBuffer();
+      if ((await sha256Hex(buf)) !== entry.h) throw new Error('hash mismatch for ' + entry.u);
+      return res;
+    } catch (e) {
+      lastErr = e;
+      if (i < FETCH_RETRIES - 1) await new Promise((r) => setTimeout(r, 500 * (i + 1) * (i + 1)));
     }
-    if (fetchMisses) await cache.add(new Request(f, { cache: 'reload' }));
-  }));
-}
-const ANATOMY_CACHE = 'apex-anatomy-bp3d-v2';
-// v5.224: core anatomy (skeleton LOD1 set + lower-exact LOD1 + names, ~5MB)
-// autosaved in idle so offline anatomy/sheet-sync never demands a file.
-const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/coverage.json', './anatomy/manifest.json', './anatomy/lower-limb.json', './anatomy/lower-audit.json', './anatomy/lower-page-audit.json', './anatomy/skeleton-skull-lod1.glb', './anatomy/skeleton-spine-lod1.glb', './anatomy/skeleton-thorax-lod1.glb', './anatomy/skeleton-upper-lod1.glb', './anatomy/skeleton-lower-lod1.glb', './anatomy/lower-exact-lod1.glb', './anatomy/muscles-leg-lod1.glb', './anatomy/cardio-vessels-lod1.glb', './anatomy/joints-lod1.glb', './anatomy/nervous-lod1.glb', './anatomy/lymphatic-lod1.glb', './anatomy/skin-lod1.glb', './anatomy/cardio-heart-lod1.glb', './anatomy/respiratory-lod1.glb', './anatomy/urinary-lod1.glb', './anatomy/digestive-lod1.glb', './anatomy/muscles-arm-lod1.glb']; // v5.224 lower-limb sync packs+audits offline too
-async function cacheAnatomyCore() {
-  const cache = await caches.open(ANATOMY_CACHE);
-  for (const f of ANATOMY_CORE) {
-    const bare = f.split('/').pop();
-    if (await cache.match(bare)) continue;
-    try { const res = await fetch(f); if (res.ok) await cache.put(bare, res); } catch (err) { /* offline: retry next idle */ }
   }
+  throw lastErr || new Error('fetch failed for ' + entry.u);
 }
-self.addEventListener('message', (e) => {
-  if (e.data && e.data.type === 'apex-cache-optional') e.waitUntil(cacheOptional(true));
-  if (e.data && e.data.type === 'apex-cache-anatomy') e.waitUntil(cacheAnatomyCore());
-});
+// Find a hash-verified copy in any existing apex cache (resume + reuse).
+async function findReusable(entry) {
+  const keys = await caches.keys();
+  for (const k of keys) {
+    if (!k.startsWith('apex-')) continue;
+    const c = await caches.open(k);
+    const hit = await c.match(abs(entry.u), { ignoreSearch: true });
+    if (hit && (await responseMatches(hit, entry.h))) return hit;
+  }
+  return null;
+}
+async function ensureEntry(entry, stats) {
+  const cacheName = entry.g === 'anatomy' ? ANATOMY_CACHE : CACHES[entry.g];
+  const cache = await caches.open(cacheName);
+  const key = entry.g === 'anatomy' ? entry.u.split('/').pop() : abs(entry.u);
+  const staged = await cache.match(key, { ignoreSearch: true });
+  if (staged && (await responseMatches(staged, entry.h))) { stats.reused++; return; }
+  if (entry.aliasOf) {
+    const donor = await findReusable({ u: entry.aliasOf, h: entry.h });
+    if (donor) { await taggedPut(cache, key, donor, entry.h); stats.reused++; return; }
+  }
+  const donor = await findReusable(entry);
+  if (donor) { await taggedPut(cache, key, donor, entry.h); stats.reused++; return; }
+  const res = await fetchVerified(entry);
+  await taggedPut(cache, key, res, entry.h);
+  stats.downloaded++; stats.bytes += entry.s;
+}
+async function installAll() {
+  const stats = { reused: 0, downloaded: 0, bytes: 0, optionalMissing: [] };
+  const required = PRECACHE.filter((e) => e.g === 'shell' || e.g === 'critical');
+  const optional = PRECACHE.filter((e) => e.g === 'optional');
+  try {
+    for (const e of required) await ensureEntry(e, stats);
+  } catch (err) {
+    // Roll back the partial new version; the running version is untouched.
+    await Promise.all(Object.values(CACHES).map((k) => caches.delete(k).catch(() => {})));
+    throw err;
+  }
+  for (const e of optional) {
+    try { await ensureEntry(e, stats); } catch (err) { stats.optionalMissing.push(e.u); }
+  }
+  const meta = await caches.open(CACHES.shell);
+  await meta.put(abs('./__apex_update_status__'), new Response(JSON.stringify({ version: SW_VERSION, ...stats }), { headers: { 'Content-Type': 'application/json' } }));
+  return stats;
+}
+async function verifyRequired() {
+  for (const e of PRECACHE) {
+    if (e.g !== 'shell' && e.g !== 'critical') continue;
+    const c = await caches.open(CACHES[e.g]);
+    const hit = await c.match(abs(e.u), { ignoreSearch: true });
+    if (!hit || !(await responseMatches(hit, e.h))) return false;
+  }
+  return true;
+}
+async function cacheAnatomyCore() {
+  const stats = { reused: 0, downloaded: 0, bytes: 0 };
+  for (const e of PRECACHE.filter((x) => x.g === 'anatomy')) {
+    try { await ensureEntry(e, stats); } catch (err) { /* offline: retry next idle */ }
+  }
+  return stats;
+}
+async function cacheOptionalMisses() {
+  const stats = { reused: 0, downloaded: 0, bytes: 0, optionalMissing: [] };
+  for (const e of PRECACHE.filter((x) => x.g === 'optional')) {
+    try { await ensureEntry(e, stats); } catch (err) { stats.optionalMissing.push(e.u); }
+  }
+  return stats;
+}
 self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
-    const cache = await caches.open(CACHE);
-    await cache.addAll(CRITICAL.map((f) => new Request(f, { cache: 'reload' }))); // bypass HTTP cache so a stale bridge never enters the new shell cache; rejects on any critical failure
-    await cacheOptional(false).catch(() => {}); // v5.220 copy modules from old cache, zero network
-    await self.skipWaiting();
+    await installAll();
+    // First install: activate now. Update: wait for the page banner so the
+    // running version keeps serving until Fariss accepts the switch.
+    if (!self.registration.active) await self.skipWaiting();
   })());
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {
-    // Delete old shell caches only after the new cache is verified complete,
-    // and only apex-27-* ones: apex-anatomy-* (3D viewer) and any other
-    // cache must survive an app update untouched.
-    const cache = await caches.open(CACHE);
-    const checks = await Promise.all(CRITICAL.map((f) => cache.match(f)));
-    const complete = checks.every(Boolean);
+    const complete = await verifyRequired();
     if (complete) {
+      const keep = new Set([...Object.values(CACHES), ANATOMY_CACHE, LIVING_CACHE]);
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith('apex-27-') && k !== CACHE).map((k) => caches.delete(k))); // v5.255: never delete apex-living-* (living SW owns its caches)
+      await Promise.all(keys
+        .filter((k) => /^apex-(27|shell|critical|optional)-/.test(k) && !keep.has(k))
+        .map((k) => caches.delete(k)));
     }
-    await self.clients.claim(); // v5.205: claim before optional copy so the page is usable immediately
-    await cacheOptional(false); // zero-network copy from previous cache; misses wait for idle message
+    await self.clients.claim();
+    const clients = await self.clients.matchAll({ type: 'window' });
+    for (const c of clients) c.postMessage({ type: 'apex-sw-activated', version: SW_VERSION, complete });
   })());
 });
+self.addEventListener('message', (e) => {
+  const t = e.data && e.data.type;
+  if (t === 'apex-skip-waiting') e.waitUntil(self.skipWaiting());
+  if (t === 'apex-cache-optional') e.waitUntil(cacheOptionalMisses());
+  if (t === 'apex-cache-anatomy') e.waitUntil(cacheAnatomyCore());
+  if (t === 'apex-get-status' && e.ports && e.ports[0]) {
+    e.waitUntil((async () => {
+      const c = await caches.open(CACHES.shell);
+      const r = await c.match(abs('./__apex_update_status__'));
+      e.ports[0].postMessage(r ? await r.json() : { version: SW_VERSION });
+    })());
+  }
+});
+const SECRET_PARAM = /[?&](token|key|secret|auth|password|api[_-]?key)=/i;
+function cacheable(res) { return res && res.ok && !res.headers.get('set-cookie'); }
 self.addEventListener('fetch', (e) => {
   const r = e.request; const u = new URL(r.url);
-  if (r.method !== 'GET' || u.origin !== location.origin) return; // never touch AI API calls
-  if (u.search.indexOf('probe=') !== -1) return; // v5.224 connectivity probe must hit network, never cache
+  if (r.method !== 'GET' || u.origin !== location.origin) return; // never touch AI APIs / writes
+  if (u.search.indexOf('probe=') !== -1) return; // connectivity probe must hit network
+  if (SECRET_PARAM.test(u.search)) return; // never cache secret-bearing URLs
+  if (r.headers.get('range')) return; // media streaming stays direct
+  if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media: stream, never cache
   if (u.pathname.indexOf('/anatomy/') !== -1 && u.pathname.indexOf('/anatomy/ppt-assets/') === -1) {
-    // v5.224: cache-first into the anatomy cache (bare-name key the viewer
-    // reads) so every model fetched once is autosaved for offline. The old
-    // pass-through + viewer gate meant models were never saved at all.
     e.respondWith((async () => {
       const cache = await caches.open(ANATOMY_CACHE);
       const bare = u.pathname.split('/').pop();
       const hit = await cache.match(bare);
-      if (hit && !bare.endsWith('.json')) return hit; // v5.224 models immutable; json data must refresh or audits/lower-limb go stale forever
-      try { const res = await fetch(r); if (res.ok) { e.waitUntil(cache.put(bare, res.clone()).catch(() => {})); return res; } if (hit) return hit; return res; }
-      catch (err) { return hit || Response.error(); }
+      if (hit) return hit; // cache-first (v5.224 behaviour): zero network for cached anatomy; updates arrive hash-verified via cacheAnatomyCore on every load
+      try {
+        const res = await fetch(r);
+        if (cacheable(res)) e.waitUntil(cache.put(bare, res.clone()).catch(() => {}));
+        return res;
+      } catch (err) { return Response.error(); }
     })());
     return;
   }
-  if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media replies: stream direct, never cache (range requests + data saving)
-  if (u.pathname.indexOf('/living-trial/') !== -1) return; // v5.255: living model has its own SW; main SW must not serve a stale v5.250 shell over it
+  if (u.pathname.indexOf('/living-trial/') !== -1) {
+    e.respondWith((async () => {
+      const c = await caches.open(LIVING_CACHE);
+      const key = r.mode === 'navigate' ? abs('living-trial/index.html') : r;
+      const hit = await c.match(key, { ignoreSearch: true }); if (hit) return hit;
+      try { const res = await fetch(r); if (cacheable(res)) e.waitUntil(c.put(key, res.clone()).catch(() => {})); return res; }
+      catch (err) { return (await c.match(abs('living-trial/index.html'), { ignoreSearch: true })) || Response.error(); }
+    })());
+    return;
+  }
+  const entry = byPath.get(u.pathname);
   e.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    // v5.205 BOOT FIX (Fariss: splash takes very long when online):
-    // navigation is CACHE-FIRST. The old network-first waited for the full
-    // 4.47MB index download (2.06MB gzip) on every online open, so online
-    // was slower than offline. Now a cached shell opens instantly and the
-    // network is not touched at all for navigation; updates are discovered
-    // by the idle SW update check and installed atomically into a new
-    // cache (never overwritten into the running version — no version mix),
-    // with the in-page "update arrived" banner telling Fariss.
     if (r.mode === 'navigate') {
-      const hit = await cache.match('./index.html');
-      if (hit) return hit;
-      try { const res = await fetch(r, { cache: 'no-cache' }); if (res.ok) e.waitUntil(cache.put('./index.html', res.clone()).catch(() => {})); return res; }
-      catch (err) { return Response.error(); }
+      const shell = await caches.open(CACHES.shell);
+      const hit = await shell.match(abs('./index.html'));
+      if (hit) return hit; // cache-first shell: instant open, updates install atomically aside
+      const donor = await findReusable({ u: './index.html', h: (PRECACHE.find((x) => x.u === './index.html') || {}).h || '' });
+      if (donor) return donor;
+      try {
+        const res = await fetch(r, { cache: 'no-cache' });
+        if (cacheable(res)) e.waitUntil(shell.put(abs('./index.html'), res.clone()).catch(() => {}));
+        return res;
+      } catch (err) { return Response.error(); }
     }
-    // Versioned assets (?v=X.Y) are immutable -> cache-first.
-    if (/[?&]v=/.test(u.search)) {
-      const hit = await cache.match(r, { ignoreSearch: false });
-      if (hit) return hit;
-      try { const res = await fetch(r); if (res.ok) e.waitUntil(cache.put(r, res.clone()).catch(() => {})); return res; }
-      catch (err) { return (await cache.match(r, { ignoreSearch: true })) || Response.error(); }
+    if (entry) {
+      const cache = await caches.open(CACHES[entry.g] || CACHES.optional);
+      const hit = await cache.match(abs(entry.u), { ignoreSearch: true });
+      if (hit && (await responseMatches(hit, entry.h))) return hit;
+      // Missing or poisoned: repair from network, verify before storing.
+      try {
+        const res = await fetchVerified(entry);
+        e.waitUntil(taggedPut(cache, abs(entry.u), res.clone(), entry.h).catch(() => {}));
+        return res;
+      } catch (err) { return hit || Response.error(); }
     }
-    // v5.205: unversioned static assets (boot icon, manifest, illustrations)
-    // cache-first with background revalidation — they used to hit the
-    // network on every open and compete with first paint.
+    // Unversioned static assets: cache-first + background revalidation.
     if (/\.(png|svg|ico|json|css|woff2?)$/.test(u.pathname)) {
+      const cache = await caches.open(CACHES.optional);
       const hit = await cache.match(r, { ignoreSearch: true });
       if (hit) {
-        e.waitUntil(fetch(r, { cache: 'no-cache' }).then((res) => { if (res.ok) return cache.put(r, res); }).catch(() => {}));
+        e.waitUntil(fetch(r, { cache: 'no-cache' }).then((res) => { if (cacheable(res)) return cache.put(r, res); }).catch(() => {}));
         return hit;
       }
-      try { const res = await fetch(r); if (res.ok) e.waitUntil(cache.put(r, res.clone()).catch(() => {})); return res; }
+      try { const res = await fetch(r); if (cacheable(res)) e.waitUntil(cache.put(r, res.clone()).catch(() => {})); return res; }
       catch (err) { return Response.error(); }
     }
-    // v5.205: unversioned JS modules — network-first but with a 1.2s race:
-    // slow network falls back to the cached copy instead of hanging a lazy
-    // load; cache.put never blocks the response (waitUntil).
+    // Unversioned JS: network-first with 1.2s race to cache (v5.205 boot fix).
+    const cache = await caches.open(CACHES.optional);
     const hit = await cache.match(r, { ignoreSearch: true });
-    const net = fetch(r).then((res) => { if (res.ok) e.waitUntil(cache.put(r, res.clone()).catch(() => {})); return res; });
+    const net = fetch(r).then((res) => { if (cacheable(res)) e.waitUntil(cache.put(r, res.clone()).catch(() => {})); return res; });
     if (!hit) { try { return await net; } catch (err) { return Response.error(); } }
-    try {
-      return await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1200))]);
-    } catch (err) { e.waitUntil(net.catch(() => {})); return hit; }
+    try { return await Promise.race([net, new Promise((_, rej) => setTimeout(() => rej(new Error('slow')), 1200))]); }
+    catch (err) { e.waitUntil(net.catch(() => {})); return hit; }
   })());
 });

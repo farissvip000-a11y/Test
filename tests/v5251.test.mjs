@@ -8,9 +8,9 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const index = readFileSync(join(root, 'index.html'), 'utf8');
 const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
-assert(index.includes('apex-v5251.js?v=5.253') && index.includes('apex-v5251.css?v=5.253'), 'registered');
-assert(index.includes("APP_VERSION = '5.253'"), 'APP_VERSION');
-assert(sw.includes('apex-27-v5.253') && sw.includes('./apex-v5251.js'), 'SW');
+assert(index.includes('apex-v5251.js?v=5.255') && index.includes('apex-v5251.css?v=5.255'), 'registered'); // pins updated at v5.255 merge
+assert(index.includes("APP_VERSION = '5.255'"), 'APP_VERSION');
+assert(sw.includes("SW_VERSION = '5.255'") && sw.includes('./apex-v5251.js'), 'SW');
 class El {
   constructor(cls=''){Object.defineProperty(this,'className',{get:()=>[...this.classList._s].join(' '),set:v=>{this.classList._s=new Set(String(v).split(' ').filter(Boolean));}});this.classList={_s:new Set(cls.split(' ').filter(Boolean)),add:(...c)=>c.forEach(x=>this.classList._s.add(x)),remove:(...c)=>c.forEach(x=>this.classList._s.delete(x)),contains:c=>this.classList._s.has(c)};this.children=[];this.dataset={};this.attrs={};this.textContent='';this.hidden=false;this.parent=null;}
   appendChild(c){c.parent=this;this.children.push(c);return c;}

@@ -1,3 +1,5 @@
+// APEX v5.253 EMERGENCY freeze regression test — version pins updated to
+// v5.255 at merge (team-offline v5253-v5255); freeze-fix assertions unchanged.
 // APEX v5.253 EMERGENCY freeze regression test.
 // v5.252 froze Fariss's phone: body MutationObserver -> ensureChips ->
 // syncExit unconditionally wrote x.textContent; that write is a childList
@@ -14,9 +16,9 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const index = readFileSync(join(root, 'index.html'), 'utf8');
 const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
 const src = readFileSync(join(root, 'apex-v5251.js'), 'utf8');
-assert(index.includes('apex-v5251.js?v=5.253'), 'script registered v5.253');
-assert(index.includes("APP_VERSION = '5.253'"), 'APP_VERSION 5.253');
-assert(sw.includes('apex-27-v5.253') && sw.includes('./apex-v5251.js'), 'SW cache v5.253');
+assert(index.includes('apex-v5251.js?v=5.255'), 'script registered v5.253');
+assert(index.includes("APP_VERSION = '5.255'"), 'APP_VERSION 5.253');
+assert(sw.includes("SW_VERSION = '5.255'") && sw.includes('./apex-v5251.js'), 'SW cache v5.253');
 assert(!/x\.textContent = menu/.test(src), 'no unconditional textContent write remains');
 
 let writes = 0, observerCb = null, pending = [];

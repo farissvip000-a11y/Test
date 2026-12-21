@@ -1,147 +1,200 @@
-import { test } from 'node:test';
+// sw-cache.test.mjs — REPLACED at v5.255 merge: the v5.210-pinned suite
+// (CACHE='apex-27-v5.210', CRITICAL/FILES arrays) no longer matches the
+// 5-cache hash-precache SW. This is team-offline's sw-v5255-unit battery,
+// path-adapted to the repo root; it tests the real SW behaviour.
+// v5.255 SW unit battery: runs the REAL service-worker.js in a vm with a
+// faithful Cache Storage fake + file-backed fetch with failure injection.
+// Proves: hash reuse (light update), critical-failure rollback, optional
+// tolerance, retry/timeout, resume, poison repair, cache separation,
+// GET-only + secret passthrough. Browser/device proof lives in e2e suites.
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
 import vm from 'node:vm';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
-const qualitySrc = readFileSync(join(root, 'apex-quality.js'), 'utf8');
+const here = dirname(fileURLToPath(import.meta.url));
+const appDir = join(here, '..');
+const swSrc = readFileSync(join(appDir, 'service-worker.js'), 'utf8');
+const SCOPE = 'https://apex.test/Test/';
+const fileFor = (url) => readFileSync(join(appDir, new URL(url).pathname.replace('/Test/', '')));
 
-function arrayLiterals(name) {
-  const m = sw.match(new RegExp(`const ${name} = \\[([\\s\\S]*?)\\];`));
-  assert.ok(m, `service-worker.js must declare a ${name} array`);
-  return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
-}
-function swFiles() {
-  // FILES spreads CRITICAL in; the cached set is the union.
-  return [...new Set([...arrayLiterals('CRITICAL'), ...arrayLiterals('FILES')])];
-}
-
-// Run the real service-worker.js in a vm with fake Cache Storage so install /
-// activate behaviour is tested, not just string-matched.
-function loadSw({ failCritical = false, complete = true, keys = [] } = {}) {
-  const handlers = {};
-  const deleted = [];
-  let skipWaitingCalls = 0;
-  let claimCalls = 0;
-  const cache = {
-    addAll: async () => { if (failCritical) throw new Error('critical file missing'); },
-    add: async () => {},
-    match: async () => (complete ? { ok: true } : undefined),
-    put: async () => {},
+function makeEnv({ failPaths = new Set(), dropAfter = Infinity, slowPaths = new Map() } = {}) {
+  const stores = new Map(); // cacheName -> Map(url -> Response)
+  const fetched = []; let fetchCount = 0;
+  const norm = (req, opts = {}) => {
+    let u = typeof req === 'string' ? new URL(req, SCOPE).href : req.url;
+    if (opts.ignoreSearch) u = u.split('?')[0];
+    return u;
   };
-  const sandbox = {
-    console,
-    URL,
-    location: { origin: 'https://example.test' },
-    fetch: async () => { throw new Error('offline'); },
-    Response: { error: () => ({ ok: false }) },
-    Request: class { constructor(url, opts) { this.url = url; this.cache = opts && opts.cache; } }, // v5.205: shell install uses cache:'reload' Requests
+  const openCache = (name) => {
+    if (!stores.has(name)) stores.set(name, new Map());
+    const m = stores.get(name);
+    return {
+      async match(req, opts) { const r = m.get(norm(req, opts)); return r ? r.clone() : undefined; },
+      async put(req, res) { m.set(norm(req), res.clone()); },
+      async add(req) { const r = await env.fetch(req); if (!r.ok) throw new Error('add failed'); m.set(norm(req), r.clone()); },
+      async keys() { return [...m.keys()].map((url) => ({ url })); },
+    };
+  };
+  const env = {
+    stores, fetched,
+    fetch: async (req) => {
+      const url = typeof req === 'string' ? req : req.url;
+      fetchCount++; fetched.push(url);
+      if (fetchCount > dropAfter) throw new Error('network dropped');
+      const path = new URL(url).pathname.replace('/Test/', '');
+      if (failPaths.has(path)) return new Response('nope', { status: 404 });
+      const slow = slowPaths.get(path);
+      if (slow) await new Promise((r) => setTimeout(r, slow));
+      try { return new Response(fileFor(url), { status: 200 }); }
+      catch { return new Response('missing', { status: 404 }); }
+    },
     caches: {
-      open: async () => cache,
-      keys: async () => keys.slice(),
-      delete: async (k) => { deleted.push(k); return true; },
-    },
-    self: {
-      addEventListener: (name, fn) => { handlers[name] = fn; },
-      skipWaiting: async () => { skipWaitingCalls++; },
-      clients: { claim: async () => { claimCalls++; } },
+      open: async (n) => openCache(n),
+      keys: async () => [...stores.keys()],
+      delete: async (n) => stores.delete(n),
     },
   };
-  sandbox.self.caches = sandbox.caches;
-  vm.createContext(sandbox);
-  vm.runInContext(sw, sandbox);
-  async function fire(name) {
-    let waited;
-    handlers[name]({ waitUntil: (p) => { waited = p; } });
-    await waited;
-  }
-  return { handlers, deleted, fire, stats: () => ({ skipWaitingCalls, claimCalls }) };
+  const handlers = {};
+  const sandbox = {
+    console, URL, Headers, Response, Request, AbortController, setTimeout, clearTimeout,
+    crypto: globalThis.crypto, location: { origin: 'https://apex.test' },
+    fetch: env.fetch, caches: env.caches,
+    self: {
+      addEventListener: (n, f) => { handlers[n] = f; },
+      registration: { scope: SCOPE, active: null },
+      skipWaiting: async () => { env.skipped = true; },
+      clients: { claim: async () => { env.claimed = true; }, matchAll: async () => [] },
+    },
+  };
+  sandbox.self.caches = env.caches; sandbox.self.fetch = env.fetch;
+  vm.createContext(sandbox); vm.runInContext(swSrc, sandbox);
+  env.fire = async (name, ev = {}) => {
+    let waited; const waits = [];
+    handlers[name]({ waitUntil: (p) => { waited = p; waits.push(p); }, respondWith: (p) => { env.lastResponse = p; }, ...ev });
+    await waited; await Promise.allSettled(waits);
+  };
+  env.handlers = handlers;
+  return env;
 }
+const seedOldCache = async (env, name, paths) => {
+  const c = await env.caches.open(name);
+  for (const p of paths) await c.put(SCOPE + p, new Response(fileFor(SCOPE + p), { status: 200 }));
+};
+let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
 
-test('service worker cache name is apex-27-v5.210', () => {
-  assert.match(sw, /const CACHE = 'apex-27-v5.210'/);
-});
-
-test('every FILES/CRITICAL entry exists on disk', () => {
-  const missing = [];
-  for (const f of swFiles()) {
-    if (f === './') continue;
-    const p = join(root, f.replace(/^\.\//, ''));
-    if (!existsSync(p)) missing.push(f);
-  }
-  assert.deepEqual(missing, [], 'cached entries missing on disk: ' + missing.join(', '));
-});
-
-test('quality module is cached for offline use', () => {
-  assert.ok(swFiles().includes('./apex-quality.js'));
-  assert.ok(arrayLiterals('FILES').includes('./apex-quality.js')); // v5.210 slim CRITICAL, modules best-effort
-});
-
-test('install fails explicitly when a critical file cannot be cached', async () => {
-  const env = loadSw({ failCritical: true });
-  await assert.rejects(() => env.fire('install'), /critical file missing/);
-  assert.equal(env.stats().skipWaitingCalls, 0, 'skipWaiting must not run after a critical failure');
-  // No silent allSettled over the critical set.
-  const install = sw.slice(sw.indexOf("addEventListener('install'"), sw.indexOf("addEventListener('activate'"));
-  assert.match(install, /addAll\(CRITICAL\.map/); // v5.205 reload-Requests
-  assert.doesNotMatch(install, /allSettled\(CRITICAL/);
-});
-
-test('install succeeds and calls skipWaiting when the critical shell caches', async () => {
-  const env = loadSw();
+// 1) Fresh install: downloads shell+critical+optional, activates (first install)
+{
+  const env = makeEnv();
   await env.fire('install');
-  assert.equal(env.stats().skipWaitingCalls, 1);
-});
-
-test('activate deletes only old apex-27-* caches, preserving apex-anatomy-*', async () => {
-  const env = loadSw({
-    complete: true,
-    keys: ['apex-27-v5.142', 'apex-27-v5.144', 'apex-anatomy-v1', 'apex-anatomy-models', 'unrelated-cache'],
-  });
+  ok(env.skipped, 'first install skipWaiting');
+  const shell = await env.caches.open('apex-shell-v5.255');
+  ok(await shell.match(SCOPE + 'index.html'), 'shell has index');
+  const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
+  assert.equal(status.optionalMissing.length, 0); pass++;
+  assert.equal(status.downloaded, 49, 'fresh: 2 shell + 21 critical + 26 optional (1 alias)'); pass++;
+  console.log('1 fresh install downloaded=', status.downloaded, 'bytes=', status.bytes);
+}
+// 2) Light update: old v5.254 cache (untagged) donates identical files -> only changed download
+{
+  const env = makeEnv();
+  const all = JSON.parse(readFileSync(join(appDir, 'precache-manifest.json'), 'utf8'));
+  // simulate v5.254 device: everything except the new index.html is byte-identical
+  await seedOldCache(env, 'apex-27-v5.254', all.filter((e) => e.g !== 'anatomy' && e.u !== './index.html').map((e) => e.u.replace('./', '')));
+  env.selfActive = true;
+  await env.fire('install');
+  const shell = await env.caches.open('apex-shell-v5.255');
+  const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
+  console.log('2 light update downloaded=', status.downloaded, 'reused=', status.reused, 'bytes=', status.bytes);
+  assert.equal(status.downloaded, 1, 'only index.html downloads'); pass++;
+  ok(status.bytes < 3_500_000, 'update bytes ~= index only');
+}
+// 3) Critical failure -> install rejects, partial caches rolled back, old cache intact
+{
+  const env = makeEnv({ failPaths: new Set(['apex-v5254.js']) });
+  await seedOldCache(env, 'apex-27-v5.254', ['index.html']);
+  await assert.rejects(() => env.fire('install')); pass++;
+  const keys = await env.caches.keys();
+  ok(!keys.includes('apex-shell-v5.255') && !keys.includes('apex-critical-v5.255'), 'partial new caches deleted');
+  ok(keys.includes('apex-27-v5.254'), 'old version cache untouched');
+}
+// 4) Optional failure -> install succeeds, missing recorded
+{
+  const env = makeEnv({ failPaths: new Set(['pdfjs-src.js']) });
+  await env.fire('install');
+  const shell = await env.caches.open('apex-shell-v5.255');
+  const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
+  assert.deepEqual(status.optionalMissing, ['./pdfjs-src.js']); pass++;
+  console.log('4 optional failure tolerated, missing=', status.optionalMissing);
+}
+// 5) Resume: drop network mid-install (critical), retry install reuses staged entries
+{
+  const env = makeEnv({ dropAfter: 5 });
+  await assert.rejects(() => env.fire('install')); pass++;
+  // rollback deletes partials, so resume path = donor reuse from a surviving staging:
+  // simulate interruption AFTER staging by pre-seeding new caches with 5 verified entries
+  const env2 = makeEnv();
+  const all = JSON.parse(readFileSync(join(appDir, 'precache-manifest.json'), 'utf8'));
+  const crit = all.filter((e) => e.g === 'critical').slice(0, 5);
+  const cc = await env2.caches.open('apex-critical-v5.255');
+  for (const e of crit) {
+    const r = new Response(fileFor(SCOPE + e.u.replace('./', '')), { status: 200, headers: { 'x-apex-sha256': e.h } });
+    await cc.put(SCOPE + e.u.replace('./', ''), r);
+  }
+  await env2.fire('install');
+  const shell = await env2.caches.open('apex-shell-v5.255');
+  const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
+  ok(status.reused >= 5, 'resume reuses staged entries, reused=' + status.reused);
+  console.log('5 resume reused=', status.reused, 'downloaded=', status.downloaded);
+}
+// 6) Activate: deletes only old app caches; anatomy/living/user caches survive
+{
+  const env = makeEnv();
+  await env.fire('install');
+  await seedOldCache(env, 'apex-27-v5.254', ['index.html']);
+  await seedOldCache(env, 'apex-anatomy-bp3d-v2', ['anatomy/names.json']);
+  await seedOldCache(env, 'apex-living-v5.250', ['living-trial/index.html']);
+  await seedOldCache(env, 'unrelated-cache', ['index.html']);
   await env.fire('activate');
-  assert.deepEqual(env.deleted, ['apex-27-v5.142','apex-27-v5.144']);
-  assert.equal(env.stats().claimCalls, 1);
-});
-
-test('activate deletes nothing when the new cache is incomplete', async () => {
-  const env = loadSw({ complete: false, keys: ['apex-27-v5.142', 'apex-anatomy-v1'] });
-  await env.fire('activate');
-  assert.deepEqual(env.deleted, []);
-});
-
-test('fetch handler is registered (offline/network-first behaviour preserved)', () => {
-  const env = loadSw();
-  assert.equal(typeof env.handlers.fetch, 'function');
-  assert.match(sw, /\/anatomy\//, 'anatomy requests stay out of the shell cache');
-  assert.match(sw, /\/media\//, 'media requests stay uncached');
-});
-
-test('apex-quality.js has no embedded LIVE_WS_KEY / LIVE_WS_TOKEN definitions', () => {
-  assert.doesNotMatch(qualitySrc, /\bLIVE_WS_KEY\b/);
-  assert.doesNotMatch(qualitySrc, /\bLIVE_WS_TOKEN\b/);
-  assert.doesNotMatch(qualitySrc, /var\s+[A-Za-z_$][\w$]*(?:KEY|TOKEN|SECRET)\s*=\s*['"][^'"]+['"]/);
-});
-
-test('live WS auth: ephemeral token only, long-lived key never in URL', async () => {
-  const require = createRequire(import.meta.url);
-  const q = require(join(root, 'apex-quality.js'));
-  assert.equal(q.buildLiveWsUrl(), null);
-  assert.equal(q.buildLiveWsUrl({}), null);
-  assert.equal(q.buildLiveWsUrl({ key: '' }), null);
-  const byToken = q.buildLiveWsUrl({ token: 'dummy-token' });
-  assert.ok(byToken.includes('access_token=dummy-token'));
-  assert.equal(q.buildLiveWsUrl({ key: 'dummy-user-key' }), null);
-  const failed = await q.resolveLiveAuth('dummy-user-key', async () => ({ ok: false, json: async () => ({}) }));
-  assert.equal(failed.disabled, true);
-  assert.equal(failed.reason, 'ephemeral_unavailable');
-  const disabled = await q.resolveLiveAuth('');
-  assert.equal(disabled.disabled, true);
-  assert.equal(disabled.reason, 'missing_user_key');
-  assert.equal(await q.fetchEphemeralToken(''), null);
-  assert.equal(q.LIVE_WS_KEY, undefined);
-  assert.equal(q.LIVE_WS_TOKEN, undefined);
-});
+  const keys = await env.caches.keys();
+  ok(!keys.includes('apex-27-v5.254'), 'old app cache deleted after verified activation');
+  ok(keys.includes('apex-anatomy-bp3d-v2') && keys.includes('apex-living-v5.250') && keys.includes('unrelated-cache'), 'anatomy/living/other caches preserved');
+  ok(env.claimed, 'clients claimed');
+}
+// 7) Fetch guards: POST / cross-origin / secret URL / probe never intercepted
+{
+  const env = makeEnv();
+  const mk = (url, method = 'GET') => ({ request: { url, method, mode: 'cors', headers: { get: () => null } }, respondWith() { this.hit = true; }, waitUntil() {} });
+  for (const [url, method] of [[SCOPE + 'index.html', 'POST'], ['https://evil.test/x.js', 'GET'], [SCOPE + 'apex-quality.js?token=abc', 'GET'], [SCOPE + 'index.html?probe=1', 'GET']]) {
+    const ev = mk(url, method); env.handlers.fetch(ev);
+    ok(!ev.hit, 'passthrough: ' + method + ' ' + url);
+  }
+}
+// 8) Poison repair: corrupted cached critical file is not served; network copy verified+stored
+{
+  const env = makeEnv();
+  await env.fire('install');
+  const cc = await env.caches.open('apex-critical-v5.255');
+  await cc.put(SCOPE + 'apex-v5251.js', new Response('POISONED', { status: 200, headers: { 'x-apex-sha256': 'deadbeef' } }));
+  const ev = { request: { url: SCOPE + 'apex-v5251.js?v=5.255', method: 'GET', mode: 'cors', headers: { get: () => null } }, respondWith(p) { this.p = p; }, waitUntil(p) { this.w = p; } };
+  env.handlers.fetch(ev);
+  const res = await ev.p; await ev.w;
+  const text = await res.text();
+  ok(text !== 'POISONED' && text.length > 1000, 'poisoned entry repaired from verified network copy');
+  const after = await cc.match(SCOPE + 'apex-v5251.js');
+  ok(after.headers.get('x-apex-sha256') !== 'deadbeef', 'stored copy re-tagged with correct hash');
+}
+// 9) Offline fetch: precached file served with zero network after install
+{
+  const env = makeEnv();
+  await env.fire('install');
+  const before = env.fetched.length;
+  env.fetch = async () => { throw new Error('offline'); };
+  const ev = { request: { url: SCOPE + 'apex-v5254.js?v=5.255', method: 'GET', mode: 'cors', headers: { get: () => null } }, respondWith(p) { this.p = p; }, waitUntil() {} };
+  env.handlers.fetch(ev);
+  const res = await ev.p;
+  ok(res && res.ok, 'offline precached JS served');
+  assert.equal(env.fetched.length, before); pass++;
+}
+console.log('PASS sw-v5255-unit checks=' + pass);

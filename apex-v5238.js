@@ -34,7 +34,11 @@
   }
 
   function ensureChrome(root) {
-    if (root.dataset.apex238) return;
+    if (root.dataset.apex238 && root._apex238) return;
+    // v5.255 merge fix: the dataset flag was set BEFORE the chrome was built;
+    // any interruption left dataset set with _apex238 undefined, and sync()
+    // then threw on ui.top forever (14 offline-e2e exceptions). Flag now
+    // requires the built object, so a half-built chrome self-heals.
     root.dataset.apex238 = '1';
     var pref = load();
     var top = el('div', 'apex238-top');
@@ -102,6 +106,7 @@
     try {
       ensureChrome(root);
       var ui = root._apex238;
+      if (!ui || !ui.top || !ui.panel) return; // chrome not built yet; next mutation retries
       var dock = ensureViewDock(root);
       // view buttons + cube + exit + spotter toggle: reserved rows only
       if (dock) root.querySelectorAll('.an-stage .an-views,.an-stage .an-cube-wrap').forEach(function (n) { dock.append(n); });
