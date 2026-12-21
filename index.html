@@ -631,7 +631,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5238.css?v=5.240">
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
-<link rel="stylesheet" href="apex-v5251.css?v=5.258">
+<link rel="stylesheet" href="apex-v5251.css?v=5.259">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -6042,11 +6042,12 @@ async function reviewView(root, deckId) {
     const revId = db.uid('rev'); lastUndo = { card: c, revId, rating }; try { await db.writeManyAtomic([{ store: 'cards', record: upd }, { store: 'reviews', record: { id: revId, cardId: c.id, ts: nowTs, rating, prevState: c.state, prevInterval: c.interval || 0, interval: upd.interval, ease: upd.ease, ...(upd.fsrs ? { stability: upd.fsrs.stability, difficulty: upd.fsrs.difficulty } : {}), subjectId: null, duration: 0 } }]); }
     catch (e) { ratingBusy = false; throw e; }
     try { __r('js/services/academic-core.js').emit('CARD_REVIEWED', { card: c, rating, ts: nowTs, eventId: c.id + ':' + nowTs }); } catch (e) { /* never block a review */ }
+    try { window.ApexCardsBridge && ApexCardsBridge.onReviewed(c, rating, nowTs); } catch (e) { /* never block a review */ }
     queue = queue.filter((x) => x.id !== c.id); if (upd.state === 'learning' || upd.state === 'relearning') queue.push(upd); done++; stats[rating === 1 ? 'again' : 'good']++; ratingBusy = false; next();
   }
   function draw() {
     stage.textContent = ''; if (!current) { const waiting = queue.length; if (!waiting) return finish(); const soon = Math.min(...queue.map((c) => c.due)); clearWait(); waitTimer = setTimeout(next, Math.min(Math.max(1000, soon - Date.now()), 2147483000)); stage.append(h('div', { class: 'card empty' }, h('h2', null, t('wait_learning')), h('p', { class: 'muted' }, t('next_card_in', { m: Math.max(1, Math.ceil((soon - Date.now()) / 60000)) })), h('div', { class: 'row mt', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: next }, t('check_again')), h('button', { class: 'btn ghost', onclick: () => go('flashcards') }, t('finish'))))); return; }
-    const r = renderCard(current); const pct = Math.round(100 * done / Math.max(1, done + queue.length));
+    const r = renderCard(getLang() === 'en' && current.frontEn ? { ...current, fields: { ...current.fields, front: current.frontEn, back: current.backEn || current.fields.back } } : current); const pct = Math.round(100 * done / Math.max(1, done + queue.length));
     stage.append(h('div', { class: 'row mb', style: { maxWidth: '760px', margin: '0 auto 14px' } }, h('div', { class: 'grow' }, progressBar(pct)), h('span', { class: 'chip' }, `${done}/${done + queue.length}`), h('span', { class: 'chip ' + (current.state === 'new' ? '' : current.state === 'review' ? 'ok' : 'err') }, t(current.state)),
       overflowMenu([{ icon: 'edit', label: t('edit'), run: () => openCardEditor({ card: current, onDone: async () => { const fresh = await db.get('cards', current.id); if (fresh) { queue = queue.map((x) => (x.id === fresh.id ? fresh : x)); current = fresh; draw(); } } }) }])));
     const card = h('div', { class: 'fc-card selectable' + (showing ? ' flip-in' : ''), dir: 'auto' }); card.innerHTML = sanitizeHtml(r.question);
@@ -6055,6 +6056,7 @@ async function reviewView(root, deckId) {
     if (!showing) stage.append(h('div', { style: { maxWidth: '760px', margin: '18px auto 0' } }, h('button', { class: 'btn btn-primary', 'data-primary': '1', style: { width: '100%', minHeight: '56px', fontSize: '1.1rem' }, onclick: reveal }, t('show_answer'))));
     else {
       const refChip = hlRefChip(current); if (refChip) stage.append(refChip);
+      const samehChip = window.ApexCardsBridge && ApexCardsBridge.sourceChip(current, h, getLang()); if (samehChip) stage.append(samehChip);
       const postponeRow = h('div', { class: 'row mt hidden', style: { maxWidth: '760px', margin: '12px auto 0', justifyContent: 'center', flexWrap: 'wrap' } },
         h('span', { class: 'small muted' }, getLang() === 'ar' ? 'أعِد عرضها بعد:' : 'Show again after:'),
         [[1, 'د 1', '1 min'], [5, 'د 5', '5 min'], [10, 'د 10', '10 min'], [30, 'د 30', '30 min'], [60, 'ساعة', '1 hour'], [1440, 'يوم', '1 day']].map(([m, ar, en]) => h('button', { class: 'btn ghost small', onclick: () => postpone(m) }, getLang() === 'ar' ? ar : en)));
@@ -12387,7 +12389,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.258)' : 'Check for update now (v5.258)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.259)' : 'Check for update now (v5.259)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -15358,7 +15360,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.258';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.259';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -21693,8 +21695,9 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5238.js?v=5.240"></script>
 <script defer src="apex-v5241.js?v=5.241"></script>
 <script defer src="apex-v5244.js?v=5.244"></script>
-<script defer src="apex-v5251.js?v=5.258"></script>
-<script defer src="apex-v5254.js?v=5.258"></script>
+<script defer src="apex-v5251.js?v=5.259"></script>
+<script defer src="apex-v5254.js?v=5.259"></script>
+<script defer src="apex-v5259.js?v=5.259"></script>
 </body>
 
 </html>

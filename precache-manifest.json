@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "317c05fc118910a2d9b332cb9cff8ef525418424b66baf27050bfb66b81b9e4b",
-  "s": 3309498,
-  "gz": 1411546,
+  "h": "c427d8551244e702c93dbf397714382cf6d28141b420f539655e0aa731733d51",
+  "s": 3309973,
+  "gz": 1411682,
   "g": "shell"
  },
  {
@@ -148,9 +148,16 @@
  },
  {
   "u": "./apex-v5254.js",
-  "h": "0cd76fc90425de80171eb1d98ffc92cb73dacf657e4ae4aad378c6b4d5001dea",
-  "s": 45589,
-  "gz": 14290,
+  "h": "c1e461aba403f8cc3c7a5a02b11e04bbdcaf2b67d604a74d908cc5c8acf2993c",
+  "s": 45400,
+  "gz": 14184,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-v5259.js",
+  "h": "372da636966093d743be205110a155a8b4bb1738fd1a456b5ff8b40c8aad27a4",
+  "s": 9673,
+  "gz": 3578,
   "g": "critical"
  },
  {
