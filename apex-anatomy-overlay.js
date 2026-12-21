@@ -1,4 +1,4 @@
-/* APEX 27 — Anatomy Overlay (reader summon) v1.1 — transparent-space entity · 2026-12-21
+/* APEX 27 — Anatomy Overlay (reader summon) v1.2 — transparent-space entity · 2026-12-21
  * Fariss decision 2026-12-21 18:46 CAT: from inside the PDF/PPT reader, one
  * tap summons an anatomical structure from the anatomy packs and shows it
  * floating above the document — free 360° orbit, zoom, no reader freeze.
@@ -91,19 +91,44 @@
 
   // ---------------------------------------------------------- three loader
   var threePromise = null;
+  function engineUrls() {
+    return [url(CFG.vendor + 'three.module.js'), url(CFG.vendor + 'addons/loaders/GLTFLoader.js'),
+      url(CFG.vendor + 'addons/controls/OrbitControls.js'), url(CFG.vendor + 'addons/libs/meshopt_decoder.module.js'),
+      url(CFG.vendor + 'addons/utils/BufferGeometryUtils.js')];
+  }
+  async function engineMissing() {
+    if (!window.caches) return [];
+    var missing = [];
+    for (var i = 0, urls = engineUrls(); i < urls.length; i++) {
+      try { if (!(await caches.match(urls[i], { ignoreSearch: true }))) missing.push(urls[i]); }
+      catch (e) { missing.push(urls[i]); }
+    }
+    return missing;
+  }
   function loadThree() {
     if (threePromise) return threePromise;
     threePromise = (async function () {
+      var missing = await engineMissing();
+      if (missing.length && !navigator.onLine) {
+        throw new Error(L('محرك التشريح غير محفوظ على الجهاز بعد (' + missing.length + '/5) — افتح التطبيق مرة واحدة بالنت ليُحفظ في المكتبة، وبعدها الاستدعاء يشتغل من المنزل بدون نت.',
+          'Anatomy engine not saved on this device yet (' + missing.length + '/5) — open the app once online so it is saved, then summoning works offline.'));
+      }
       if (!document.querySelector('script[type="importmap"][data-axo]') && !document.querySelector('script[type="importmap"]')) {
         var im = document.createElement('script'); im.type = 'importmap'; im.dataset.axo = '1';
         im.textContent = JSON.stringify({ imports: { three: url(CFG.vendor + 'three.module.js'), 'three/addons/': url(CFG.vendor + 'addons/') } });
         document.head.appendChild(im);
       }
-      var THREE = await import('three');
-      var GL = await import('three/addons/loaders/GLTFLoader.js');
-      var OC = await import('three/addons/controls/OrbitControls.js');
-      var MD = await import('three/addons/libs/meshopt_decoder.module.js');
-      return { THREE: THREE, GLTFLoader: GL.GLTFLoader, OrbitControls: OC.OrbitControls, MeshoptDecoder: MD.MeshoptDecoder };
+      var mods = await Promise.race([
+        (async function () {
+          var THREE = await import('three');
+          var GL = await import('three/addons/loaders/GLTFLoader.js');
+          var OC = await import('three/addons/controls/OrbitControls.js');
+          var MD = await import('three/addons/libs/meshopt_decoder.module.js');
+          return { THREE: THREE, GLTFLoader: GL.GLTFLoader, OrbitControls: OC.OrbitControls, MeshoptDecoder: MD.MeshoptDecoder };
+        })(),
+        new Promise(function (_, rej) { setTimeout(function () { rej(new Error(L('انتهت مهلة تحميل محرك التشريح (15 ثانية) — أعد المحاولة.', 'Anatomy engine load timed out (15s) — retry.'))); }, 15000); })
+      ]);
+      return mods;
     })();
     threePromise.catch(function () { threePromise = null; });
     return threePromise;
@@ -146,6 +171,11 @@
       '.axo-root.axo-picking .axo-sheet{background:var(--surface,#fff);width:100%;height:94dvh;margin:0;border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.35);pointer-events:auto}',
       '@media(min-width:760px){.axo-root.axo-picking{align-items:center;padding:18px}.axo-root.axo-picking .axo-sheet{max-width:1080px;height:min(92dvh,860px);border-radius:20px}}',
       '.axo-head{display:flex;align-items:center;gap:6px;padding:6px;flex:none;flex-wrap:wrap;pointer-events:auto}'+
+      '.axo-head.axo-hidden{display:none}'+
+      '.axo-sheet{position:relative}'+
+      '.axo-root.axo-picking .axo-sheet{transform:none!important}'+
+      '.axo-grip{touch-action:none;cursor:grab}'+
+      '.axo-toggle{position:absolute;top:6px;inset-inline-start:6px;z-index:6;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--border,#e5e7eb);background:var(--surface2,#f3f4f6);color:var(--text,#111);cursor:pointer;pointer-events:auto}'+
       '.axo-root:not(.axo-picking) .axo-title{display:none}'+
       '.axo-root:not(.axo-picking) .axo-head .axo-btn{background:color-mix(in srgb,var(--surface,#fff) 88%,transparent)}',
       '.axo-title{flex:1;min-width:120px;font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -283,6 +313,42 @@
     return { restored: true, page: sn.page, st: sn.st };
   }
 
+  function setHeadHidden(hidden) {
+    if (!els.head) return;
+    els.head.classList.toggle('axo-hidden', !!hidden);
+    if (els.toggleBtn) { els.toggleBtn.setAttribute('aria-expanded', String(!hidden)); els.toggleBtn.textContent = hidden ? '⌄' : '⌃'; }
+    try { sessionStorage.setItem('apex.axo.headHidden', hidden ? '1' : '0'); } catch (e) {}
+  }
+  function applyPos(dx, dy) { if (els.sheet) els.sheet.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+  function restorePos() {
+    try {
+      var p = JSON.parse(localStorage.getItem('apex.axo.pos') || 'null');
+      if (p && isFinite(p.dx) && isFinite(p.dy)) applyPos(p.dx, p.dy);
+      if (sessionStorage.getItem('apex.axo.headHidden') === '1') setHeadHidden(true);
+    } catch (e) {}
+  }
+  function wireDrag() {
+    var start = null;
+    els.gripBtn.addEventListener('pointerdown', function (e) {
+      var m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(els.sheet.style.transform || '');
+      start = { x: e.clientX, y: e.clientY, dx: m ? +m[1] : 0, dy: m ? +m[2] : 0 };
+      els.gripBtn.setPointerCapture(e.pointerId); e.preventDefault();
+    });
+    els.gripBtn.addEventListener('pointermove', function (e) {
+      if (!start) return;
+      var dx = start.dx + e.clientX - start.x, dy = start.dy + e.clientY - start.y;
+      dx = Math.max(-window.innerWidth + 90, Math.min(60, dx));
+      dy = Math.max(-window.innerHeight + 90, Math.min(60, dy));
+      applyPos(dx, dy); start.cur = { dx: dx, dy: dy };
+    });
+    var end = function () {
+      if (start && start.cur) { try { localStorage.setItem('apex.axo.pos', JSON.stringify(start.cur)); } catch (e) {} }
+      start = null;
+    };
+    els.gripBtn.addEventListener('pointerup', end);
+    els.gripBtn.addEventListener('pointercancel', end);
+  }
+
   function buildShell() {
     if (els.root) return;
     css();
@@ -295,7 +361,10 @@
     els.structsBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('البنى', 'Structures'), onclick: function () { els.structs.hidden = !els.structs.hidden; } });
     els.minBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تصغير', 'Minimize'), text: '–', onclick: function () { minimize(); } });
     els.closeBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إغلاق والعودة للقراءة', 'Close and return to reading'), text: '✕', onclick: function () { close(); } });
-    var head = h('div', { class: 'axo-head' }, els.title, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.minBtn, els.closeBtn);
+    els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: '⠿' });
+    els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.title, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.minBtn, els.closeBtn);
+    var head = els.head;
+    els.toggleBtn = h('button', { class: 'axo-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': L('إخفاء الخيارات', 'Hide options'), text: '⌃', onclick: function () { setHeadHidden(!els.head.classList.contains('axo-hidden')); } });
 
     els.nameChip = h('div', { class: 'axo-name', hidden: '' });
     els.hint = h('div', { class: 'axo-hint', text: L('اسحب للتدوير 360° · قرّب بإصبعين أو عجلة الفأرة · اضغط على العضو لإظهار اسمه', 'Drag to orbit 360° · pinch or scroll to zoom · tap the structure to reveal its name') });
@@ -320,7 +389,8 @@
     els.text = h('div', { class: 'axo-text', hidden: '' });
 
     els.foot = h('div', { class: 'axo-foot', text: 'BodyParts3D © DBCLS · CC BY 4.0' });
-    var sheet = h('div', { class: 'axo-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('عارض التشريح', 'Anatomy viewer') }, head, els.pick, els.text, els.stage, els.foot);
+    var sheet = h('div', { class: 'axo-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('عارض التشريح', 'Anatomy viewer') }, els.toggleBtn, head, els.pick, els.text, els.stage, els.foot);
+    els.sheet = sheet; restorePos(); wireDrag();
     els.root = h('div', { class: 'axo-root', hidden: '' }, sheet);
     els.mini = h('button', { class: 'axo-mini', type: 'button', hidden: '', text: L('🦴 العودة للعضو', '🦴 Back to structure'), onclick: function () { restore(); } });
     document.body.append(els.root, els.mini);
@@ -351,6 +421,10 @@
     } else els.nameChip.hidden = true;
   }
   function showError(msg, retryFn) {
+    if (/Failed to fetch|dynamically imported|NetworkError|Load failed/i.test(String(msg))) {
+      msg = L('تعذّر استدعاء العضو من مكتبة الجهاز — افتح التطبيق مرة واحدة بالنت ليُحفظ المحرك، وبعدها يشتغل بدون نت.',
+              'Could not summon from the on-device library — open the app once online to save the engine, then it works offline.');
+    }
     els.err.textContent = '';
     els.err.append(h('span', { text: msg }));
     if (retryFn) els.err.append(h('button', { class: 'axo-btn', type: 'button', text: L('إعادة المحاولة', 'Retry'), onclick: function () { els.err.hidden = true; retryFn(); } }));
@@ -826,18 +900,20 @@
     css(); scan();
     mo.observe(document.body, { childList: true, subtree: true });
     loadIndex().catch(function () { /* picker retries on open */ });
+    var warm = function () { if (navigator.onLine) loadThree().catch(function () { /* summon retries */ }); };
+    if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 8000 }); else setTimeout(warm, 4000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 
   window.addEventListener('apex:summon-anatomy', function (e) { open(e.detail || {}); });
 
   window.ApexAnatomyOverlay = {
-    version: '1.1', open: open, close: close, minimize: minimize, restore: restore,
+    version: '1.2', open: open, close: close, minimize: minimize, restore: restore,
     summon: function (fjs) { open({ fjs: Array.isArray(fjs) ? fjs : [fjs] }); },
     summonQuery: function (q) { open({ query: q }); },
     state: state, rotateBy: rotateBy, zoomBy: zoomBy, resetView: resetView,
     setNameShown: setNameShown, search: search, resolve: resolve,
-    ready: function () { return loadIndex(); }, _scan: scan,
+    ready: function () { return loadIndex().then(function () { return engineMissing(); }).then(function (m) { return { index: true, engineMissing: m.length }; }); }, _scan: scan,
     openSameh: openSameh, resolveSameh: function (id) { return loadSameh().then(function () { return resolveSameh(id); }); },
     samehForPage: function (p) { return loadSameh().then(function () { return samehForPage(p); }); },
     setSide: function (side) { if (S.sameh) { S.side = side; summon(fjsForSide(S.sameh, side), { primaryFj: S.sameh.primary }); } },
