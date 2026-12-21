@@ -1324,7 +1324,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
   sh.rotation.x = -Math.PI/2; sh.position.set(0, 0.92, 0); scene.add(sh);
 }
 
-const BUILD = { version:'v6.10.1', buildId:'v6.10.1-valvefix-20261221', codeCommit:'__CODE_COMMIT__', builtAt:'2026-12-21 17:52 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.1' };
+const BUILD = { version:'v6.10.1', buildId:'v6.10.1-valvefix-20261221', codeCommit:'8f448f4b', builtAt:'2026-12-21 17:52 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.1' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
