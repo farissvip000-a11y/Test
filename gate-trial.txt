@@ -1,1 +1,1 @@
-synchronize retest #20
+synchronize retest #20 under main policy
