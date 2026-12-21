@@ -1,4 +1,4 @@
-/* APEX v5.246 — emergency meeting treatment.
+/* APEX v5.247 — emergency meeting treatment.
    1) Occlusion audit no longer blind to stage children: buttons/inputs/cards
       inside .an-stage are audited too (canvas + pointer-transparent labels excluded, declared).
    2) Living-model entry labelled with data cost + autosave promise. */
@@ -20,12 +20,12 @@
     };
     document.querySelectorAll('a[href="living-trial/"]').forEach(function(a){
       if(a.dataset.apex244) return; a.dataset.apex244='1';
-      a.textContent='🫀 المجسم الحي v5.246 — قلب ورئتان وهيكل (أول تنزيل ~3.5MB ثم أوفلاين)';
+      a.textContent='🫀 المجسم الحي v5.247 — قلب ورئتان وهيكل (أول تنزيل ~4.5MB ثم أوفلاين)';
       a.setAttribute('aria-label',a.textContent);
     });
   }
   var mo=new MutationObserver(wrap);
   function boot(){ wrap(); mo.observe(document.body,{childList:true,subtree:true}); }
   if(document.readyState==='loading') addEventListener('DOMContentLoaded',boot); else boot();
-  window.__apexV5244={version:'5.246'};
+  window.__apexV5244={version:'5.247'};
 })();

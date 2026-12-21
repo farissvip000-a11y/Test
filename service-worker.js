@@ -1,5 +1,5 @@
 /* APEX 27 service worker (v5.224): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.246';  // bump this on every release; old apex-27-* caches are deleted on activate
+const CACHE = 'apex-27-v5.247';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -63,7 +63,7 @@ self.addEventListener('activate', (e) => {
     const complete = checks.every(Boolean);
     if (complete) {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => k.startsWith('apex-27-') && k !== CACHE).map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => (k.startsWith('apex-27-') && k !== CACHE) || (k.startsWith('apex-living-') && k !== 'apex-living-v5.247')).map((k) => caches.delete(k)));
     }
     await self.clients.claim(); // v5.205: claim before optional copy so the page is usable immediately
     await cacheOptional(false); // zero-network copy from previous cache; misses wait for idle message
@@ -88,8 +88,8 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media replies: stream direct, never cache (range requests + data saving)
-  if (u.pathname.indexOf('/living-trial/') !== -1) { // v5.246: living model autosaves after first download; never serve APEX shell for it
-    e.respondWith((async () => { const c = await caches.open('apex-living-v5.246'); const hit = await c.match(e.request);
+  if (u.pathname.indexOf('/living-trial/') !== -1) { // v5.247: living model autosaves after first download; never serve APEX shell for it
+    e.respondWith((async () => { const c = await caches.open('apex-living-v5.247'); const hit = await c.match(e.request);
       if (hit) return hit; const r = await fetch(e.request); if (r && r.ok) e.waitUntil(c.put(e.request, r.clone())); return r; })()); return; }
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
