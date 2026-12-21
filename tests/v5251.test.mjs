@@ -1,4 +1,4 @@
-// APEX v5.252 exit/back no-loop: deterministic DOM unit test + static checks.
+// APEX v5.253 exit/back no-loop: deterministic DOM unit test + static checks.
 // Full-index phone e2e timed out in sandbox (declared); Fariss phone is gate.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,9 +8,9 @@ import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const index = readFileSync(join(root, 'index.html'), 'utf8');
 const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
-assert(index.includes('apex-v5251.js?v=5.252') && index.includes('apex-v5251.css?v=5.252'), 'registered');
-assert(index.includes("APP_VERSION = '5.252'"), 'APP_VERSION');
-assert(sw.includes('apex-27-v5.252') && sw.includes('./apex-v5251.js'), 'SW');
+assert(index.includes('apex-v5251.js?v=5.253') && index.includes('apex-v5251.css?v=5.253'), 'registered');
+assert(index.includes("APP_VERSION = '5.253'"), 'APP_VERSION');
+assert(sw.includes('apex-27-v5.253') && sw.includes('./apex-v5251.js'), 'SW');
 class El {
   constructor(cls=''){Object.defineProperty(this,'className',{get:()=>[...this.classList._s].join(' '),set:v=>{this.classList._s=new Set(String(v).split(' ').filter(Boolean));}});this.classList={_s:new Set(cls.split(' ').filter(Boolean)),add:(...c)=>c.forEach(x=>this.classList._s.add(x)),remove:(...c)=>c.forEach(x=>this.classList._s.delete(x)),contains:c=>this.classList._s.has(c)};this.children=[];this.dataset={};this.attrs={};this.textContent='';this.hidden=false;this.parent=null;}
   appendChild(c){c.parent=this;this.children.push(c);return c;}
@@ -35,7 +35,7 @@ const sandbox={console,setTimeout,innerHeight:844,
   addEventListener:(t,f)=>{listeners[t]=f;},scrollTo:()=>{}};
 sandbox.window=sandbox; vm.createContext(sandbox);
 vm.runInContext(readFileSync(join(root,'apex-v5251.js'),'utf8'),sandbox);
-const V=sandbox.__apexV5251; assert(V&&V.version==='5.252','module');
+const V=sandbox.__apexV5251; assert(V&&V.version==='5.253','module');
 const out={}; out.entryNav=V.navVisible(anRoot); out.menuChip=!!anRoot.querySelector('.an-menu251'); out.entryLabel=exitBtn.textContent;
 anRoot.classList.add('apex238-modelonly'); spotter.hidden=false; out.trappedNav=V.navVisible(anRoot);
 out.exit1=V.exitStep(); out.afterExit1Hash=sandbox.location.hash; out.afterExit1Nav=V.navVisible(anRoot); out.afterExit1Label=exitBtn.textContent;
