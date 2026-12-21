@@ -1,6 +1,6 @@
-/* APEX living model SW v6.4-uifix (on v6.3-meshopt): core shell+packs precached (heart+breathing);
+/* APEX living model SW v6.4: core shell+packs precached (heart+breathing);
    vessels/digestive/urinary cached at runtime on first load (lazy per system). */
-const CACHE = 'apex-living-v6.4-uifix';
+const CACHE = 'apex-living-v6.5';
 const PRECACHE = ['./index.html', './names-min.json', './names-phase2.json', './names-v6.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
   './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js',  './models/cardio-heart-lod1.glb', './models/respiratory-lod1.glb',
@@ -45,8 +45,7 @@ self.addEventListener('fetch', (e) => {
     })());
     return;
   }
-  const lazyPrefix = u.pathname.includes('/explain/') || u.pathname.includes('/audio/');
-  if (!ALLOW.has(u.href) && !lazyPrefix) return;
+  if (!ALLOW.has(u.href)) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(r);

@@ -80,6 +80,11 @@
   button.loading{opacity:.55;pointer-events:none}
   button.loading::after{content:' …'}
   #fpsVal{color:var(--ok)}
+#panel{max-height:52vh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#panel button{min-height:44px}
+.secDiv{border-top:1px solid rgba(128,128,128,.35);margin:10px 0 6px;padding-top:8px}
+#sysGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+@media (max-width:430px){#sysGrid{grid-template-columns:repeat(3,1fr)}}
 </style>
 <script>window.__livingSW=('serviceWorker' in navigator)?navigator.serviceWorker.register('./service-worker.js').catch(function(e){window.__livingSWError=String(e&&e.message||e);return null;}):Promise.resolve(null);</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
@@ -89,13 +94,12 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.4 · واجهة منظمة + إصلاح لاغ (تجريبي)</span></h1>
-  <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — توقيت تعليمي، حركة مضخّمة للتوضيح.</p>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.5 · إصلاح جهاز + واجهة منظمة (تجريبي)</span></h1>
+  <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="row">
-    <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">72</b><span data-i18n="perMin">/د</span></span>
-    <span class="chip"><span data-i18n="breathing">التنفس</span> <b id="rrVal">14</b><span data-i18n="perMin">/د</span></span>
-    <span class="chip"><span id="breathPhase">—</span></span>
-    <span class="chip">FPS <b id="fpsVal">—</b></span><span id="offlineStatus">…</span><button id="retryBtn" data-i18n="retry">إعادة المحاولة</button>
+    <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">—</b><span data-i18n="perMin">/د</span></span>
+    <span class="chip"><span data-i18n="breathing">التنفس</span> <b id="rrVal">—</b><span data-i18n="perMin">/د</span></span>
+    <span class="chip"><span id="breathPhase">—</span></span><span id="offlineStatus">…</span><button id="retryBtn" data-i18n="retry">إعادة المحاولة</button>
   </div>
   <p id="loadMsg">جارٍ تحميل المجسمات…</p>
   <div id="loadBarWrap"><div id="loadBar"></div></div>
@@ -136,6 +140,10 @@
 <div class="row"><button id="pauseBtn" aria-pressed="false">⏸ إيقاف</button><button id="slowBtn" aria-pressed="false" data-i18n="slow">🐢 بطيء تعليمي</button><button id="soundBtn" aria-pressed="false">🔇 صوت النبض</button></div>
 <div class="row"><button data-preset="rest" class="preset on" aria-pressed="true" data-i18n="rest">🧘 راحة</button><button data-preset="exercise" class="preset" aria-pressed="false" data-i18n="exercise">🏃 تمرين</button><button data-preset="sleep" class="preset" aria-pressed="false" data-i18n="sleep">😴 نوم</button></div>
 <div class="row"><label data-i18n="breathVolume">حجم النفس</label><div id="breathBarWrap" style="flex:1"><div id="breathBar"></div></div></div>
+
+<div class="row"><button id="measureBtn" aria-pressed="false" data-i18n="measure">📐 قياس</button><button id="copyMeasureBtn" disabled data-i18n="copyMeasure">نسخ تقرير القياس</button></div>
+<p class="small" data-i18n="measureNote"></p>
+<div id="measurePanel" hidden style="background:#0b1424;border:1px solid #27406b;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.9;direction:ltr;text-align:left;white-space:pre-wrap"></div>
 <div id="hint" data-i18n="hint">اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه</div>
 </details>
 <details class="grp" id="grpMeas"><summary><span data-i18n="grpMeas">📈 القياسات</span></summary>
@@ -144,7 +152,8 @@
 <div id="condLadder" aria-label="conduction ladder">
 <span class="condStep" data-cond="0">SA</span><span class="condStep" data-cond="1" data-i18n="condAtrial">أذينان · P</span><span class="condStep" data-cond="2" data-i18n="condAV">تأخير AV</span><span class="condStep" data-cond="3">His/Purkinje · QRS</span><span class="condStep" data-cond="4" data-i18n="condVent">بطينان</span><span class="condStep" data-cond="5" data-i18n="condT">T · إعادة استقطاب</span>
 </div><div id="condBarWrap" aria-hidden="true"><div id="condBar"></div></div><div id="condNarrate" aria-live="off">—</div></div>
-<div class="row"><span class="chip" id="svChip">SV 70 mL</span><span class="chip" id="coChip">CO 5.0 L/min</span><span class="chip" id="efChip">EF 58%</span><span class="chip" id="bpChip">BP 120/80</span></div>
+<div class="row"><span class="chip" id="svChip">SV —</span><span class="chip" id="coChip">CO —</span><span class="chip" id="efChip">EF —</span><span class="chip" id="bpChip">BP —</span></div>
+<p class="small" id="chipSrc">…</p>
 <div class="sliderGrid">
 <label><span>EDV <b id="edvVal">120</b> mL</span><input id="edv" type="range" min="80" max="160" value="120"></label>
 <label><span>ESV <b id="esvVal">50</b> mL</span><input id="esv" type="range" min="25" max="110" value="50"></label>
@@ -181,15 +190,19 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
    - موجة نبض شريانية مسافرة: تأخير حسب البعد عن القلب + لمعة
    - تنفس بوقفة نهاية زفير، حجاب وأضلاع ورئتين بحركة أوضح
    - عدم انتظام جيبي تنفسي: النبض يزيد قليلًا مع الشهيق
-   الحركة مضخّمة بصريًا بمعامل motion (افتراضي 1.25) للتوضيح التعليمي. */
+   قوة الحركة قابلة للضبط بمعامل motion ضمن محاكاة تعليمية ميكانيكية مترابطة (coupled mechanical educational simulation) — للتعليم لا للتشخيص. */
 let LANG='ar'; try{ LANG=localStorage.getItem('apex.living.lang')==='en'?'en':'ar'; }catch(e){}
 const I18N={
-ar:{title:'🫀 المجسم الحي — طبقة الحياة',subtitle:'قلب ينبض ورئتان تتنفسان — توقيت تعليمي، حركة واقعية افتراضيًا وقابلة للتضخيم.',pulse:'النبض',breathing:'التنفس',perMin:'/د',retry:'إعادة المحاولة',tapName:'اضغط أي جزء لعرض اسمه',stations:'محطات النبضة',focusHeart:'❤️ إبراز القلب',focusBody:'🧍 الصدر والقلب',resetView:'إعادة العرض',ecg:'ECG متزامن مع النبض',condTitle:'جهاز التوصيل داخل القلب: SA ← أذينان ← تأخير AV ← His ← حزمتان ← Purkinje',condAtrial:'أذينان · P',condAV:'تأخير AV',condVent:'بطينان',condT:'T · إعادة استقطاب',condNar0:'SA: العقدة الجيبية تطلق الشرارة',condNar1:'الانتشار الأذيني — موجة P',condNar2:'تأخير AV: البطينان يمتلئان قبل الانقباض',condNar3:'His/Purkinje — مركب QRS',condNar4:'انقباض البطينين والقذف',condNar5:'إعادة الاستقطاب — موجة T (لون بارد)',condNarIdle:'راحة كهربائية حتى النبضة التالية',quiz:'🎯 اختبرني: ما المحطة التالية؟',blood:'مكونات الدم',edvNote:'EDV/ESV: حجما البطين الأيسر نهاية الانبساط/الانقباض — قيم تعليمية تقريبية (SV=EDV−ESV، EF=SV÷EDV).',credit:'الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0. للتعليم فقط — لا للتشخيص أو العلاج.',advanced:'تحكم متقدم',breathDepth:'عمق النفس',motion:'قوة الحركة',slow:'🐢 بطيء تعليمي',rest:'🧘 راحة',exercise:'🏃 تمرين',sleep:'😴 نوم',breathVolume:'حجم النفس',sysHeart:'القلب',sysVessels:'الأوعية',sysResp:'التنفس',sysLungs:'الرئتان',sysThorax:'القفص الصدري',hint:'اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه',now:'الآن:',fold:'طي اللوحة',show:'إظهار اللوحة',stageNote:'لا شيء يغطي المجسم',pause:'⏸ إيقاف',play:'▶ تشغيل',sound:'صوت النبض',resume:'▶ استئناف الحركة',score:'النقاط ',loading:'جارٍ التحميل ',ready:'جاهز — الجسم يتنفس وينبض. اضغط أي جزء لاسمه.',loadError:'خطأ في التحميل: ',partial:'جاهز جزئيًا — غابت حزمة، جرّب إعادة المحاولة.',offlineSaved:'محفوظ أوفلاين ✓',offlinePending:'الحفظ الأوفلاين لم يكتمل بعد',bloodNote:'الدم دورة مغلقة كاملة داخل الحجرات والأوعية: أذين أيمن ← بطين أيمن ← رئة (أكسجة 70٪←98٪) ← أذين أيسر ← بطين أيسر ← أورطا ← جسم (98٪←70٪) ← أجوفان ← أذين أيمن. النسب بالحجم: بلازما 55٪، حمراء 44٪، بيضاء/صفائح أقل من 1٪؛ حجم النقاط مكبّر للرؤية فقط.',condTxt:'جهاز التوصيل مرسوم داخل القلب نفسه: عقدة SA، مسارات بين عقدية، عقدة AV بتأخيرها، حزمة His، الحزمتان اليمنى واليسرى، وشبكة Purkinje تنتشر في جداري البطينين، والموجة تسري فيه بتوقيت فسيولوجي (PR ‏120–200ms، QRS أقل من 120ms). نموذج تعليمي لبالغ طبيعي، لا للتشخيص.',dataTxt:'أول تنزيل (قلب + تنفس) نحو 0.62MB بعد ضغط Meshopt، وباقي الأجهزة تُنزّل عند تشغيلها فقط ثم تُحفظ للعمل دون نت. الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية. للتعليم فقط — لا للتشخيص أو العلاج.',inhale:'شهيق',exhale:'زفير',breathPause:'وقفة',phAtrial:'انقباض أذيني',phIsoC:'انقباض متساوي الحجم',phEject:'قذف بطيني',phIsoR:'ارتخاء متساوي الحجم',phFill:'انبساط — امتلاء',narAtrial:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين',narIsoC:'البطينان ينقبضان والصمامات مغلقة — S1',narEject:'البطينان يقذفان الدم في الأورطا والشريان الرئوي',narIsoR:'الهلالية تغلق — S2، والقلب يرتخي قبل الامتلاء',narFillIn:'القلب يمتلئ… والحجاب ينزل: شهيق',narFillOut:'القلب يمتلئ… والحجاب يرتفع: زفير',narFillPause:'وقفة نهاية الزفير — الجسم يستعد للنفس التالي',quizQ:'ما المحطة التالية بعد هذه؟ اضغط زر محطة.',quizCorrect:'صح +10 — ',quizAlready:'صح — النقاط محسوبة قبل قليل، بلا تكرار. ',quizWrong:'لا — الصحيحة: ',part:'جزء تشريحي',pvTitle:'حلقة ضغط–حجم PV (تعليمية، متزامنة)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية تقريبية'},
-en:{title:'🫀 Living model — life layer',subtitle:'Beating heart, breathing lungs — educational timing, realistic motion by default, adjustable.',pulse:'Pulse',breathing:'Breathing',perMin:'/min',retry:'Retry',tapName:'Tap any part to see its name',stations:'Beat stations',focusHeart:'❤️ Focus heart',focusBody:'🧍 Chest & heart',resetView:'Reset view',ecg:'ECG synced to pulse',condTitle:'Conduction system inside the heart: SA → atria → AV delay → His → bundle branches → Purkinje',condAtrial:'Atria · P',condAV:'AV delay',condVent:'Ventricles',condT:'T · repolarization',condNar0:'SA node fires the spark',condNar1:'Atrial spread — P wave',condNar2:'AV delay: ventricles fill before contracting',condNar3:'His/Purkinje — QRS complex',condNar4:'Ventricular contraction and ejection',condNar5:'Repolarization — T wave (cool colour)',condNarIdle:'Electrical rest until the next beat',quiz:'🎯 Quiz me: next station?',blood:'Blood components',edvNote:'EDV/ESV: left-ventricular end-diastolic/end-systolic volumes — approximate educational values (SV=EDV−ESV, EF=SV÷EDV).',credit:'Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0. For education only — not for diagnosis or treatment.',advanced:'Advanced controls',breathDepth:'Breath depth',motion:'Motion strength',slow:'🐢 Teaching slow',rest:'🧘 Rest',exercise:'🏃 Exercise',sleep:'😴 Sleep',breathVolume:'Breath volume',sysHeart:'Heart',sysVessels:'Vessels',sysResp:'Airways',sysLungs:'Lungs',sysThorax:'Thoracic cage',hint:'Drag to rotate • Pinch to zoom • Tap any part for its name',now:'Now:',fold:'Fold panel',show:'Show panel',stageNote:'Nothing covers the model',pause:'⏸ Pause',play:'▶ Play',sound:'Pulse sound',resume:'▶ Resume motion',score:'Score ',loading:'Loading ',ready:'Ready — the body breathes and beats. Tap any part for its name.',loadError:'Loading error: ',partial:'Partially ready — a pack is missing; try retry.',offlineSaved:'Saved offline ✓',offlinePending:'Offline saving not complete yet',bloodNote:'Blood runs a complete closed loop through chambers and vessels: RA → RV → lungs (oxygenation 70%→98%) → LA → LV → aorta → body (98%→70%) → venae cavae → RA. By volume: plasma 55%, red cells 44%, white cells/platelets under 1%; dot size is enlarged for visibility only.',condTxt:'The conduction system is drawn inside the heart itself: SA node, internodal tracts, AV node with its delay, His bundle, right and left bundle branches, and a Purkinje network spreading through both ventricular walls; the wave travels it with physiological timing (PR 120–200 ms, QRS under 120 ms). Educational model of a normal adult, not for diagnosis.',dataTxt:'First download (heart + breathing) is about 0.62 MB after Meshopt compression; other systems download right after the first frame, then are saved automatically for offline use. Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0; lung surfaces are derived from source geometry and fissures are approximate. For education only — not for diagnosis or treatment.',inhale:'Inhale',exhale:'Exhale',breathPause:'Pause',phAtrial:'Atrial contraction',phIsoC:'Isovolumic contraction',phEject:'Ventricular ejection',phIsoR:'Isovolumic relaxation',phFill:'Diastole — filling',narAtrial:'Atria contract — final push to fill the ventricles',narIsoC:'Ventricles contract with valves closed — S1',narEject:'Ventricles eject into the aorta and pulmonary artery',narIsoR:'Semilunar valves close — S2; relaxation before filling',narFillIn:'Heart fills… diaphragm descends: inhale',narFillOut:'Heart fills… diaphragm rises: exhale',narFillPause:'End-expiratory pause — ready for the next breath',quizQ:'What station comes next? Tap a station button.',quizCorrect:'Correct +10 — ',quizAlready:'Correct — already scored recently, no repeat. ',quizWrong:'No — correct: ',part:'Anatomical part',pvTitle:'Pressure–volume loop (educational, synced)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · approximate educational PR/QRS/QT'}};
+ar:{title:'🫀 المجسم الحي — طبقة الحياة',subtitle:'قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.',pulse:'النبض',breathing:'التنفس',perMin:'/د',retry:'إعادة المحاولة',tapName:'اضغط أي جزء لعرض اسمه',stations:'محطات النبضة',focusHeart:'❤️ إبراز القلب',focusBody:'🧍 الصدر والقلب',resetView:'إعادة العرض',ecg:'ECG متزامن مع النبض',condTitle:'جهاز التوصيل داخل القلب: SA ← أذينان ← تأخير AV ← His ← حزمتان ← Purkinje',condAtrial:'أذينان · P',condAV:'تأخير AV',condVent:'بطينان',condT:'T · إعادة استقطاب',condNar0:'SA: العقدة الجيبية تطلق الشرارة',condNar1:'الانتشار الأذيني — موجة P',condNar2:'تأخير AV: البطينان يمتلئان قبل الانقباض',condNar3:'His/Purkinje — مركب QRS',condNar4:'انقباض البطينين والقذف',condNar5:'إعادة الاستقطاب — موجة T (لون بارد)',condNarIdle:'راحة كهربائية حتى النبضة التالية',quiz:'🎯 اختبرني: ما المحطة التالية؟',blood:'مكونات الدم',edvNote:'EDV/ESV: حجما البطين الأيسر نهاية الانبساط/الانقباض — قيم تعليمية تقريبية (SV=EDV−ESV، EF=SV÷EDV).',credit:'الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0. للتعليم فقط — لا للتشخيص أو العلاج.',advanced:'تحكم متقدم',breathDepth:'عمق النفس',motion:'قوة الحركة',slow:'🐢 بطيء تعليمي',rest:'🧘 راحة',exercise:'🏃 تمرين',sleep:'😴 نوم',breathVolume:'حجم النفس',sysHeart:'القلب',sysVessels:'الأوعية',sysResp:'التنفس',sysLungs:'الرئتان',sysThorax:'القفص الصدري',hint:'اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه',now:'الآن:',fold:'طي اللوحة',show:'إظهار اللوحة',stageNote:'لا شيء يغطي المجسم',pause:'⏸ إيقاف',play:'▶ تشغيل',sound:'صوت النبض',resume:'▶ استئناف الحركة',score:'النقاط ',loading:'جارٍ التحميل ',ready:'جاهز — الجسم يتنفس وينبض. اضغط أي جزء لاسمه.',loadError:'خطأ في التحميل: ',partial:'جاهز جزئيًا — غابت حزمة، جرّب إعادة المحاولة.',offlineSaved:'محفوظ أوفلاين ✓',offlinePending:'الحفظ الأوفلاين لم يكتمل بعد',bloodNote:'الدم دورة مغلقة كاملة داخل الحجرات والأوعية: أذين أيمن ← بطين أيمن ← رئة (أكسجة 70٪←98٪) ← أذين أيسر ← بطين أيسر ← أورطا ← جسم (98٪←70٪) ← أجوفان ← أذين أيمن. النسب بالحجم: بلازما 55٪، حمراء 44٪، بيضاء/صفائح أقل من 1٪؛ حجم النقاط مكبّر للرؤية فقط.',condTxt:'جهاز التوصيل مرسوم داخل القلب نفسه: عقدة SA، مسارات بين عقدية، عقدة AV بتأخيرها، حزمة His، الحزمتان اليمنى واليسرى، وشبكة Purkinje تنتشر في جداري البطينين، والموجة تسري فيه بتوقيت فسيولوجي (PR ‏120–200ms، QRS أقل من 120ms). نموذج تعليمي لبالغ طبيعي، لا للتشخيص.',dataTxt:'أول تنزيل (قلب + تنفس) نحو 0.62MB بعد ضغط Meshopt، وباقي الأجهزة تُنزّل عند تشغيلها فقط ثم تُحفظ للعمل دون نت. الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية. للتعليم فقط — لا للتشخيص أو العلاج.',inhale:'شهيق',exhale:'زفير',breathPause:'وقفة',phAtrial:'انقباض أذيني',phIsoC:'انقباض متساوي الحجم',phEject:'قذف بطيني',phIsoR:'ارتخاء متساوي الحجم',phFill:'انبساط — امتلاء',narAtrial:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين',narIsoC:'البطينان ينقبضان والصمامات مغلقة — S1',narEject:'البطينان يقذفان الدم في الأورطا والشريان الرئوي',narIsoR:'الهلالية تغلق — S2، والقلب يرتخي قبل الامتلاء',narFillIn:'القلب يمتلئ… والحجاب ينزل: شهيق',narFillOut:'القلب يمتلئ… والحجاب يرتفع: زفير',narFillPause:'وقفة نهاية الزفير — الجسم يستعد للنفس التالي',quizQ:'ما المحطة التالية بعد هذه؟ اضغط زر محطة.',quizCorrect:'صح +10 — ',quizAlready:'صح — النقاط محسوبة قبل قليل، بلا تكرار. ',quizWrong:'لا — الصحيحة: ',part:'جزء تشريحي',pvTitle:'حلقة ضغط–حجم PV (تعليمية، متزامنة)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية تقريبية'},
+en:{title:'🫀 Living model — life layer',subtitle:'Beating heart, breathing lungs — coupled mechanical educational simulation. For education, not for diagnosis.',pulse:'Pulse',breathing:'Breathing',perMin:'/min',retry:'Retry',tapName:'Tap any part to see its name',stations:'Beat stations',focusHeart:'❤️ Focus heart',focusBody:'🧍 Chest & heart',resetView:'Reset view',ecg:'ECG synced to pulse',condTitle:'Conduction system inside the heart: SA → atria → AV delay → His → bundle branches → Purkinje',condAtrial:'Atria · P',condAV:'AV delay',condVent:'Ventricles',condT:'T · repolarization',condNar0:'SA node fires the spark',condNar1:'Atrial spread — P wave',condNar2:'AV delay: ventricles fill before contracting',condNar3:'His/Purkinje — QRS complex',condNar4:'Ventricular contraction and ejection',condNar5:'Repolarization — T wave (cool colour)',condNarIdle:'Electrical rest until the next beat',quiz:'🎯 Quiz me: next station?',blood:'Blood components',edvNote:'EDV/ESV: left-ventricular end-diastolic/end-systolic volumes — approximate educational values (SV=EDV−ESV, EF=SV÷EDV).',credit:'Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0. For education only — not for diagnosis or treatment.',advanced:'Advanced controls',breathDepth:'Breath depth',motion:'Motion strength',slow:'🐢 Teaching slow',rest:'🧘 Rest',exercise:'🏃 Exercise',sleep:'😴 Sleep',breathVolume:'Breath volume',sysHeart:'Heart',sysVessels:'Vessels',sysResp:'Airways',sysLungs:'Lungs',sysThorax:'Thoracic cage',hint:'Drag to rotate • Pinch to zoom • Tap any part for its name',now:'Now:',fold:'Fold panel',show:'Show panel',stageNote:'Nothing covers the model',pause:'⏸ Pause',play:'▶ Play',sound:'Pulse sound',resume:'▶ Resume motion',score:'Score ',loading:'Loading ',ready:'Ready — the body breathes and beats. Tap any part for its name.',loadError:'Loading error: ',partial:'Partially ready — a pack is missing; try retry.',offlineSaved:'Saved offline ✓',offlinePending:'Offline saving not complete yet',bloodNote:'Blood runs a complete closed loop through chambers and vessels: RA → RV → lungs (oxygenation 70%→98%) → LA → LV → aorta → body (98%→70%) → venae cavae → RA. By volume: plasma 55%, red cells 44%, white cells/platelets under 1%; dot size is enlarged for visibility only.',condTxt:'The conduction system is drawn inside the heart itself: SA node, internodal tracts, AV node with its delay, His bundle, right and left bundle branches, and a Purkinje network spreading through both ventricular walls; the wave travels it with physiological timing (PR 120–200 ms, QRS under 120 ms). Educational model of a normal adult, not for diagnosis.',dataTxt:'First download (heart + breathing) is about 0.62 MB after Meshopt compression; other systems download when enabled, then are saved automatically for offline use. Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0; lung surfaces are derived from source geometry and fissures are approximate. For education only — not for diagnosis or treatment.',inhale:'Inhale',exhale:'Exhale',breathPause:'Pause',phAtrial:'Atrial contraction',phIsoC:'Isovolumic contraction',phEject:'Ventricular ejection',phIsoR:'Isovolumic relaxation',phFill:'Diastole — filling',narAtrial:'Atria contract — final push to fill the ventricles',narIsoC:'Ventricles contract with valves closed — S1',narEject:'Ventricles eject into the aorta and pulmonary artery',narIsoR:'Semilunar valves close — S2; relaxation before filling',narFillIn:'Heart fills… diaphragm descends: inhale',narFillOut:'Heart fills… diaphragm rises: exhale',narFillPause:'End-expiratory pause — ready for the next breath',quizQ:'What station comes next? Tap a station button.',quizCorrect:'Correct +10 — ',quizAlready:'Correct — already scored recently, no repeat. ',quizWrong:'No — correct: ',part:'Anatomical part',pvTitle:'Pressure–volume loop (educational, synced)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · approximate educational PR/QRS/QT'}};
 
+Object.assign(I18N.ar,{measure:'📐 قياس',copyMeasure:'نسخ تقرير القياس',copied:'تم النسخ ✓',chipSrcInit:'المصدر: قيمة نواة ابتدائية محسوبة (قبل أول نبضة مكتملة) — محاكاة تعليمية ميكانيكية مترابطة، للتعليم لا للتشخيص',chipSrcLive:'المصدر: مخرجات النواة حرفيًا — نبضة مكتملة #',measureNote:'أدوات قياس فارس: أرقام وقت التشغيل من هذا الجهاز، تُنسخ ليرسلها.',digestTitle:'الهضم والتبول — فسيولوجيا حية',mealBtn:'🍽 وجبة جديدة',voidBtn:'تبول الآن (تعليمي)',tsEdu:'سرعة تعليمية ×120',tsReal:'زمن حقيقي ×1',tsNoteEdu:'موسوم تعليميًا: الأنظمة البطيئة (إفراغ المعدة وامتلاء المثانة) مضغوطة ×120؛ المضغ والبلع والتمعج الحالبي بالثواني الحقيقية.',tsNoteReal:'زمن حقيقي: إفراغ المعدة بالساعات وامتلاء المثانة نحو 1 مل/دقيقة كما في الجسم.',rMouth:'الفم والبلع',rStomach:'المعدة',rGall:'المرارة',rIntest:'الأمعاء',rBladder:'المثانة',rUrge:'إحساس التبول',liverSeg:'قطاعات الكبد',perit:'الصفاق',sysDigest:'الهضمي',sysUrinary:'البولي',focusDigest:'🍽 الهضم والبول',focusJaw:'🦷 الفك والمضغ',digestNote:'الهندسة BodyParts3D: غلاف الكبد ومورف امتلاء المثانة مشتقان موسومان من هندسة المصدر (المصدر بلا سطح كبد واحد وبلا مورف). البلعة ونقاط التدفق رسوم تعليمية على مسارات مشتقة من هندسة الأعضاء نفسها. الأسماء تظهر بعد الضغط فقط.'});
+Object.assign(I18N.en,{measure:'📐 Measure',copyMeasure:'Copy measurement report',copied:'Copied ✓',chipSrcInit:'Source: calculated kernel initial value (before first completed beat) — coupled mechanical educational simulation, for education not diagnosis',chipSrcLive:'Source: kernel outputs verbatim — completed beat #',measureNote:'Fariss measurement tools: runtime numbers from this device, copy to send.',digestTitle:'Digestion & urination — living physiology',mealBtn:'🍽 New meal',voidBtn:'Void now (educational)',tsEdu:'Educational speed ×120',tsReal:'Real time ×1',tsNoteEdu:'Educational label: slow systems (gastric emptying, bladder filling) compressed ×120; chewing, swallowing and ureteral waves run in real seconds.',tsNoteReal:'Real time: gastric emptying over hours, bladder filling ~1 mL/min as in the body.',rMouth:'Mouth & swallow',rStomach:'Stomach',rGall:'Gallbladder',rIntest:'Intestines',rBladder:'Bladder',rUrge:'Urge to void',liverSeg:'Liver segments',perit:'Peritoneum',sysDigest:'Digestive',sysUrinary:'Urinary',focusDigest:'🍽 Digest & urinary',focusJaw:'🦷 Jaw & chewing',digestNote:'Geometry: BodyParts3D. The liver envelope and bladder fill morph are labeled derivations from source geometry (source has no single liver surface and no morph). Bolus and flow dots are educational graphics on paths derived from the organs’ own geometry. Names appear only after tapping.'});
+I18N.ar.subtitle='قلب ينبض، رئتان تتنفسان، فك يمضغ، معدة تهضم، مثانة تمتلئ وتفرغ — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.';
+I18N.en.subtitle='Beating heart, breathing lungs, chewing jaw, digesting stomach, filling bladder — coupled mechanical educational simulation. For education, not for diagnosis.';
 Object.assign(I18N.ar,{grpView:'👁 العرض والتركيز',grpSys:'🧩 الأنظمة',grpMotion:'🏃 الحركة والفسيولوجيا',grpMeas:'📈 القياسات',preparing:'جارٍ تجهيز النظام… ',digestTitle:'الهضم والتبول — فسيولوجيا حية',mealBtn:'🍽 وجبة جديدة',voidBtn:'تبول الآن (تعليمي)',tsEdu:'سرعة تعليمية ×120',tsReal:'زمن حقيقي ×1',tsNoteEdu:'موسوم تعليميًا: الأنظمة البطيئة (إفراغ المعدة وامتلاء المثانة) مضغوطة ×120؛ المضغ والبلع والتمعج الحالبي بالثواني الحقيقية.',tsNoteReal:'زمن حقيقي: إفراغ المعدة بالساعات وامتلاء المثانة نحو 1 مل/دقيقة كما في الجسم.',rMouth:'الفم والبلع',rStomach:'المعدة',rGall:'المرارة',rIntest:'الأمعاء',rBladder:'المثانة',rUrge:'إحساس التبول',liverSeg:'قطاعات الكبد',perit:'الصفاق',sysDigest:'الهضمي',sysUrinary:'البولي',focusDigest:'🍽 الهضم والبول',focusJaw:'🦷 الفك والمضغ',digestNote:'الهندسة BodyParts3D: غلاف الكبد ومورف امتلاء المثانة مشتقان موسومان من هندسة المصدر (المصدر بلا سطح كبد واحد وبلا مورف). البلعة ونقاط التدفق رسوم تعليمية على مسارات مشتقة من هندسة الأعضاء نفسها. الأسماء تظهر بعد الضغط فقط.'});
 Object.assign(I18N.en,{grpView:'👁 View & focus',grpSys:'🧩 Systems',grpMotion:'🏃 Motion & physiology',grpMeas:'📈 Measurements',preparing:'Preparing system… ',digestTitle:'Digestion & urination — living physiology',mealBtn:'🍽 New meal',voidBtn:'Void now (educational)',tsEdu:'Educational speed ×120',tsReal:'Real time ×1',tsNoteEdu:'Educational label: slow systems (gastric emptying, bladder filling) compressed ×120; chewing, swallowing and ureteral waves run in real seconds.',tsNoteReal:'Real time: gastric emptying over hours, bladder filling ~1 mL/min as in the body.',rMouth:'Mouth & swallow',rStomach:'Stomach',rGall:'Gallbladder',rIntest:'Intestines',rBladder:'Bladder',rUrge:'Urge to void',liverSeg:'Liver segments',perit:'Peritoneum',sysDigest:'Digestive',sysUrinary:'Urinary',focusDigest:'🍽 Digest & urinary',focusJaw:'🦷 Jaw & chewing',digestNote:'Geometry: BodyParts3D. The liver envelope and bladder fill morph are labeled derivations from source geometry (source has no single liver surface and no morph). Bolus and flow dots are educational graphics on paths derived from the organs’ own geometry. Names appear only after tapping.'});
-I18N.ar.subtitle='قلب ينبض، رئتان تتنفسان، فك يمضغ، معدة تهضم، مثانة تمتلئ وتفرغ — فسيولوجيا حية تعليمية.';
+
 I18N.en.subtitle='Beating heart, breathing lungs, chewing jaw, digesting stomach, filling bladder — living educational physiology.';
 const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k;
 const L=(ar,en)=>LANG==='ar'?ar:en;
@@ -200,7 +213,7 @@ function bump(p, a, peak, b){
   const s = p < peak ? (p - a) / (peak - a) : 1 - (p - peak) / (b - peak);
   return (1 - Math.cos(Math.PI * s)) / 2;
 }
-/* ===== نواة الفسيولوجيا الموحدة v6 (ساعة واحدة، خطوة ثابتة 2ms، deterministic) ===== */
+/* ===== نواة الفسيولوجيا الموحدة v6.2 (ساعة واحدة، خطوة ثابتة 2ms، deterministic؛ بطينان مستقلان + باروريسيبتور) ===== */
 // params-registry.js — سجل معاملات نواة الفسيولوجيا v6 (APEX 27 Living Body)
 // كل معامل: id, nameAr, nameEn, unit, range (مجال طبيعي/مرجعي), equation, source, testId, value
 // النواة تستورد القيم الافتراضية من هذا السجل — السجل هو مصدر الحقيقة الوحيد.
@@ -218,17 +231,27 @@ const PARAM_REGISTRY = [
   { id:'hisPurkinjeS', nameAr:'زمن التوصيل His–Purkinje', nameEn:'His-Purkinje conduction time', unit:'s', range:'0.02–0.04', equation:'t_ventActivation = t_AVexit + hisPurkinjeS', source:'Guyton & Hall: انتشار Purkinje السريع ~0.03s لتفعيل البطينين شبه المتزامن', testId:'T-C03', value:0.03 },
   { id:'prIntervalS', nameAr:'فترة PR (مشتقة)', nameEn:'PR interval (derived)', unit:'s', range:'0.12–0.20 (طبيعي)', equation:'PR = saToAtrialS + avNodalDelayS + hisPurkinjeS', source:'Ganong / Guyton: فترة PR الطبيعية 0.12–0.20s؛ الهدف 0.16s', testId:'T-C04', value:0.16, derived:true },
   { id:'atrialEmdS', nameAr:'التأخير الكهروميكانيكي الأذيني', nameEn:'Atrial electromechanical delay', unit:'s', range:'0.01–0.03 (schematic)', equation:'t_atrialContraction = t_atrialActivation + atrialEmdS', source:'schematic: تأخير قصير بين التفعيل الكهربائي وبدء الانقباض', testId:'T-C05', value:0.02 },
-  { id:'ventricularEmdS', nameAr:'التأخير الكهروميكانيكي البطيني', nameEn:'Ventricular electromechanical delay', unit:'s', range:'0.005–0.02 (schematic)', equation:'t_ventContraction = t_ventActivation + ventricularEmdS', source:'schematic: بدء ارتفاع الإلاستان البطيني بعد التفعيل مباشرة', testId:'T-C06', value:0.01 },
+  { id:'ventricularEmdS', nameAr:'التأخير الكهروميكانيكي للبطين الأيسر', nameEn:'LV electromechanical delay', unit:'s', range:'0.005–0.02 (schematic)', equation:'t_LVcontraction = t_ventActivation + ventricularEmdS', source:'schematic: بدء ارتفاع إلاستان LV بعد التفعيل مباشرة؛ مستقل عن RV في v6.2', testId:'T-C06', value:0.01 },
+  { id:'ventricularEmdRVS', nameAr:'التأخير الكهروميكانيكي للبطين الأيمن', nameEn:'RV electromechanical delay', unit:'s', range:'0.005–0.02 (schematic)', equation:'t_RVcontraction = t_ventActivation + ventricularEmdRVS', source:'schematic: تفعيل جدار RV الحر يكتمل بعد الحاجز بقليل، لكن قذفه يبدأ قبل LV لقصر زمن انقباضه متساوي الحجم أمام ضغط رئوي أدنى (Guyton: قذف RV يبدأ قبل LV وينتهي بعده)', testId:'T-C58', value:0.005 },
   { id:'qrsDurationS', nameAr:'مدة QRS (مرجعية للعرض)', nameEn:'QRS duration (reference)', unit:'s', range:'<0.12 (طبيعي)', equation:'مدة تفعيل البطينين عبر Purkinje', source:'Guyton & Hall: QRS طبيعي <0.12s', testId:'T-C07', value:0.08 },
-  { id:'systoleDurationRefS', nameAr:'مدة الانقباض البطيني المرجعية عند HR72', nameEn:'Ventricular systole duration at HR 72', unit:'s', range:'0.33–0.40 (QS2)', equation:'Tsys(HR) = systoleDurationRefS × sqrt(72/HR)', source:'Guyton & Hall: الانقباض الميكانيكي (QS2) ~0.35s عند 72/د ويقصر مع ارتفاع HR؛ الصيغة educational approx', testId:'T-C08', value:0.46 },
+  { id:'systoleDurationRefS', nameAr:'مدة انقباض البطين الأيسر المرجعية عند HR72', nameEn:'LV systole duration at HR 72', unit:'s', range:'0.42–0.52 (منحنى تفعيل؛ QS2 الناتج 0.33–0.40)', equation:'TsysLV(HR) = systoleDurationRefS × sqrt(72/HR)', source:'Guyton & Hall: الانقباض الميكانيكي (QS2) ~0.35s عند 72/د ويقصر مع ارتفاع HR؛ مدة منحنى التفعيل أطول من QS2 لأن القذف ينتهي أثناء هبوط المنحنى — educational approx', testId:'T-C08', value:0.459 },
+  { id:'systoleDurationRefRVS', nameAr:'مدة انقباض البطين الأيمن المرجعية عند HR72', nameEn:'RV systole duration at HR 72', unit:'s', range:'0.38–0.55 (منحنى تفعيل)', equation:'TsysRV(HR) = systoleDurationRefRVS × sqrt(72/HR)', source:'Guyton & Hall / Ganong: انقباض RV الميكانيكي أطول من LV وقذفه ينتهي بعده (انقسام S2 فسيولوجي A2 قبل P2)؛ القيمة educational approx مضبوطة لتعطي RVET>LVET', testId:'T-C59', value:0.475 },
   { id:'ejectionTimeRefS', nameAr:'زمن القذف المرجعي LVET عند HR72', nameEn:'LV ejection time reference at HR 72', unit:'s', range:'0.26–0.31', equation:'LVET = t_aorticClose − t_aorticOpen (ناتج من فروق الضغط)', source:'Ganong: زمن قذف البطين الأيسر ~0.28s عند HR~72', testId:'T-C09', value:0.28 },
+  { id:'rvetRefS', nameAr:'زمن قذف البطين الأيمن المرجعي RVET عند HR72', nameEn:'RV ejection time reference at HR 72', unit:'s', range:'0.28–0.33', equation:'RVET = t_pulmonicClose − t_pulmonicOpen (ناتج من فروق الضغط)', source:'Ganong educational approx: فترة قذف RV أطول من LV بنحو 20–30ms عند الراحة (ضغط رئوي أدنى وامتثال أعلى)', testId:'T-C60', value:0.31 },
+  { id:'splitS2RefS', nameAr:'انقسام الصوت الثاني A2–P2 (مشتق)', nameEn:'Physiological S2 split A2-P2 (derived)', unit:'s', range:'0.01–0.04 راحة', equation:'splitS2 = t_pulmonicClose − t_aorticClose (ناتج من فروق الضغط)', source:'Guyton & Hall: انقسام فسيولوجي للصوت الثاني يتسع مع الشهيق لازدياد عود RV وامتلائه', testId:'T-C62', value:0.025, derived:true },
+  { id:'qtIntervalRefS', nameAr:'فترة QT المرجعية عند HR72', nameEn:'QT interval reference at HR 72', unit:'s', range:'0.32–0.44', equation:'QT = qtIntervalRefS × sqrt(RR/(60/72)) (Bazett educational approx)؛ T_WAVE عند t_QRS+QT', source:'Guyton & Hall: موجة T إعادة استقطاب بطيني؛ QT ~0.35s عند 72/د ويقصر مع ارتفاع HR', testId:'T-C61', value:0.36 },
+  { id:'lvActRiseFrac', nameAr:'كسر صعود منحنى تفعيل LV', nameEn:'LV activation rise fraction', unit:'—', range:'0.30–0.40 (schematic)', equation:'eLV يصعد خلال lvActRiseFrac من مدة الانقباض', source:'schematic: موجة ضغط LV أقرب للمربعة (صعود سريع وهضبة) — منحنيات ضغط Guyton', testId:'T-C67', value:0.30 },
+  { id:'lvActFallStartFrac', nameAr:'بدء هبوط منحنى تفعيل LV', nameEn:'LV activation fall-start fraction', unit:'—', range:'0.65–0.75 (schematic)', equation:'eLV يهبط بعد lvActFallStartFrac من مدة الانقباض', source:'schematic: هضبة قذف LV ثم استرخاء — منحنيات ضغط Guyton', testId:'T-C68', value:0.70 },
+  { id:'rvActRiseFrac', nameAr:'كسر صعود منحنى تفعيل RV', nameEn:'RV activation rise fraction', unit:'—', range:'0.28–0.50 (schematic)', equation:'eRV يصعد خلال rvActRiseFrac من مدة انقباض RV', source:'schematic: موجة ضغط RV مستديرة؛ الصعود مضبوط أسرع من التقدير الأول حتى يبقى زمن انقباض RV متساوي الحجم أقصر من LV رغم Emax أدنى (قذف RV يبدأ أولًا — Guyton)', testId:'T-C69', value:0.30 },
+  { id:'rvPreloadEjectGain', nameAr:'كسب إطالة قذف RV بالتحميل المسبق', nameEn:'RV preload ejection-prolongation gain', unit:'—', range:'0.2–0.8 (schematic)', equation:'TsysRV_eff = TsysRV × (1 + rvPreloadEjectGain×(RV-EDV−120)/120)', source:'schematic بآلية موثقة: ازدياد امتلاء RV شهيقيًا يطيل قذفه فيتسع انقسام S2 (Guyton)', testId:'T-C71', value:0.5 },
+  { id:'rvActFallStartFrac', nameAr:'بدء هبوط منحنى تفعيل RV', nameEn:'RV activation fall-start fraction', unit:'—', range:'0.70–0.80 (schematic)', equation:'eRV يهبط بعد rvActFallStartFrac من مدة انقباض RV', source:'schematic: قذف RV يمتد بعد LV — منحنيات ضغط Guyton', testId:'T-C70', value:0.72 },
 
   // ===== ميكانيكا القلب (إلاستان متغير زمنيًا) =====
   { id:'emaxLV', nameAr:'أقصى إلاستان بطين أيسر', nameEn:'LV max elastance', unit:'mmHg/mL', range:'1.5–3.0', equation:'P_LV = E_LV(t) × (V_LV − V0_LV)', source:'Guyton & Hall / نموذج الإلاستان المتغيرة (Suga): Emax LV ~2 mmHg/mL', testId:'T-C10', value:2.7, activityValues:{rest:2.7, exercise:3.9, sleep:2.5, recovery:3.1} },
   { id:'eminLV', nameAr:'أدنى إلاستان بطين أيسر (انبساطي)', nameEn:'LV min elastance', unit:'mmHg/mL', range:'0.05–0.10', equation:'P_LV,diastolic = eminLV × (V_LV − V0_LV)', source:'نموذج الإلاستان: Emin يعطي LVEDP ~8–12 mmHg عند EDV~120mL', testId:'T-C11', value:0.075 },
   { id:'v0LV', nameAr:'حجم تقاطع الضغط صفر للبطين الأيسر', nameEn:'LV zero-pressure volume', unit:'mL', range:'0–15', equation:'P = E × (V − v0LV)', source:'نموذج الإلاستان المتغيرة: V0 صغير موجب', testId:'T-C12', value:8 },
-  { id:'emaxRV', nameAr:'أقصى إلاستان بطين أيمن', nameEn:'RV max elastance', unit:'mmHg/mL', range:'0.5–1.0', equation:'P_RV = E_RV(t) × (V_RV − V0_RV)', source:'نموذج الإلاستان: ضغوط يمنى ~25/5 mmHg', testId:'T-C13', value:0.75, activityValues:{rest:0.75, exercise:1.15, sleep:0.7, recovery:0.9} },
-  { id:'eminRV', nameAr:'أدنى إلاستان بطين أيمن', nameEn:'RV min elastance', unit:'mmHg/mL', range:'0.03–0.07', equation:'P_RV,diastolic = eminRV × (V_RV − V0_RV)', source:'نموذج الإلاستان: RVEDP ~5 mmHg', testId:'T-C14', value:0.05 },
+  { id:'emaxRV', nameAr:'أقصى إلاستان بطين أيمن', nameEn:'RV max elastance', unit:'mmHg/mL', range:'0.4–1.0', equation:'P_RV = E_RV(t) × (V_RV − V0_RV)', source:'نموذج الإلاستان: ضغوط يمنى ~25/5 mmHg؛ القيمة مضبوطة في v6.2 لتعطي RV-ESV/EF فسيولوجيين مع منحنى تفعيل مستقل', testId:'T-C13', value:0.46, activityValues:{rest:0.46, exercise:0.71, sleep:0.43, recovery:0.55} },
+  { id:'eminRV', nameAr:'أدنى إلاستان بطين أيمن', nameEn:'RV min elastance', unit:'mmHg/mL', range:'0.03–0.07', equation:'P_RV,diastolic = eminRV × (V_RV − V0_RV)', source:'نموذج الإلاستان: RVEDP ~5 mmHg', testId:'T-C14', value:0.035 },
   { id:'v0RV', nameAr:'حجم تقاطع الضغط صفر للبطين الأيمن', nameEn:'RV zero-pressure volume', unit:'mL', range:'0–15', equation:'P = E × (V − v0RV)', source:'نموذج الإلاستان المتغيرة', testId:'T-C15', value:8 },
   { id:'emaxLA', nameAr:'أقصى إلاستان أذين أيسر', nameEn:'LA max elastance', unit:'mmHg/mL', range:'0.2–0.5', equation:'P_LA = E_LA(t) × (V_LA − V0_LA)', source:'نموذج الإلاستان: موجة a الأذينية ~10 mmHg', testId:'T-C16', value:0.24 },
   { id:'eminLA', nameAr:'أدنى إلاستان أذين أيسر', nameEn:'LA min elastance', unit:'mmHg/mL', range:'0.10–0.20', equation:'P_LA,passive = eminLA × (V_LA − V0_LA)', source:'نموذج الإلاستان: موجة v أذينية ~12–15 mmHg تدفع الامتلاء السريع؛ متوسط LA ~8–10', testId:'T-C17', value:0.16 },
@@ -275,6 +298,23 @@ const PARAM_REGISTRY = [
   { id:'sbpMmHg', nameAr:'الضغط الانقباضي', nameEn:'Systolic pressure', unit:'mmHg', range:'110–130 (راحة)', equation:'SBP = max(P_a) في النبضة', source:'Guyton & Hall: ~120 mmHg', testId:'T-C49', value:120, derived:true },
   { id:'dbpMmHg', nameAr:'الضغط الانبساطي', nameEn:'Diastolic pressure', unit:'mmHg', range:'70–85 (راحة)', equation:'DBP = min(P_a) في النبضة', source:'Guyton & Hall: ~80 mmHg', testId:'T-C50', value:80, derived:true },
   { id:'bloodVolumeMl', nameAr:'حجم الدم الكلي', nameEn:'Total blood volume', unit:'mL', range:'4500–5500', equation:'مجموع حجوم الحجرات والأوعية (محفوظ في الحلقة المغلقة)', source:'Guyton & Hall: حجم الدم ~5 L', testId:'T-C51', value:5000 },
+  { id:'rvEdvMl', nameAr:'حجم البطين الأيمن نهاية الانبساط (مشتق)', nameEn:'RV end-diastolic volume (derived)', unit:'mL', range:'105–140 (راحة)', equation:'RV-EDV = max(V_RV) في النبضة', source:'Guyton & Hall educational approx: حجوم RV أكبر قليلًا من LV وكسر قذفه أدنى؛ القيمة مقيسة من النموذج المجمّع', testId:'T-C63', value:117, derived:true },
+  { id:'rvEsvMl', nameAr:'حجم البطين الأيمن نهاية الانقباض (مشتق)', nameEn:'RV end-systolic volume (derived)', unit:'mL', range:'40–70 (راحة)', equation:'RV-ESV = min(V_RV) في النبضة', source:'Guyton & Hall educational approx: RV-ESV أكبر من LV-ESV؛ القيمة مقيسة من النموذج', testId:'T-C64', value:49, derived:true },
+  { id:'rvSvMl', nameAr:'حجم ضربة البطين الأيمن (مشتق)', nameEn:'RV stroke volume (derived)', unit:'mL', range:'60–80 (راحة)', equation:'RV-SV = RV-EDV − RV-ESV؛ متوسطه = LV-SV في الحالة المستقرة (دورتان على التوالي)', source:'Guyton & Hall: نتاج البطينين متساوٍ في المتوسط وإلا تراكم الدم في دورة', testId:'T-C65', value:68, derived:true },
+  { id:'rvEfPct', nameAr:'الكسر القذفي للبطين الأيمن (مشتق)', nameEn:'RV ejection fraction (derived)', unit:'%', range:'45–65 (طبيعي)', equation:'RV-EF = RV-SV/RV-EDV × 100', source:'Guyton & Hall educational approx: كسر قذف RV أدنى قليلًا من LV؛ القيمة مقيسة من النموذج', testId:'T-C66', value:58, derived:true },
+
+  // ===== باروريسيبتور (حلقة تنظيم مغلقة) =====
+  { id:'baroP50MmHg', nameAr:'منتصف منحنى إطلاق الباروريسيبتور', nameEn:'Baroreceptor sigmoid midpoint pressure', unit:'mmHg', range:'90–110', equation:'F = 1/(1+exp(−(MAP_sensed−baroP50MmHg)/baroSlopeKMmHg))', source:'Guyton & Hall: إطلاق الباروريسيبتور سيجمويدي مع الضغط (عتبة ~60 وتشبع ~180 mmHg)؛ المنتصف educational approx', testId:'T-B01', value:100 },
+  { id:'baroSlopeKMmHg', nameAr:'ميل منحنى الباروريسيبتور', nameEn:'Baroreceptor sigmoid slope constant', unit:'mmHg', range:'8–20 (schematic)', equation:'F = 1/(1+exp(−(P−P50)/k))', source:'schematic: حدة السيجمويد حول نقطة التشغيل — شكل منحنى Guyton', testId:'T-B02', value:15 },
+  { id:'baroSetpointMmHg', nameAr:'نقطة تشغيل الباروريسيبتور حسب النشاط', nameEn:'Baroreflex operating point by activity', unit:'mmHg', range:'85–115 حسب الحالة', equation:'عند MAP=setpoint تكون المضاعفات الذاتية = 1', source:'Guyton & Hall: القيادة المركزية في التمرين تعيد ضبط نقطة تشغيل الباروريسيبتور لأعلى فلا يعارض ارتفاع الضغط التمريني', testId:'T-B03', value:93, activityValues:{rest:93, exercise:115, sleep:85, recovery:100} },
+  { id:'baroSenseTauS', nameAr:'ثابت إحساس ضغط الباروريسيبتور', nameEn:'Baroreceptor pressure-sensing time constant', unit:'s', range:'0.5–3 (educational approx)', equation:'MAP_sensed يقترب من P_a بثابت baroSenseTauS (متوسط عبر نبضات)', source:'educational approx: الإطلاق يتبع الضغط النبضي ومتوسطه؛ تنعيم عبر ~نبضة-نبضتين', testId:'T-B04', value:1.5 },
+  { id:'baroVagalTauS', nameAr:'ثابت النغمة المبهمية', nameEn:'Vagal tone time constant', unit:'s', range:'0.3–1.5', equation:'vagal يقترب من F بثابت baroVagalTauS', source:'Guyton & Hall: التأثير المبهمي على القلب يظهر خلال نبضة-نبضتين (سريع)', testId:'T-B05', value:0.8 },
+  { id:'baroSympTauS', nameAr:'ثابت النغمة الودية', nameEn:'Sympathetic tone time constant', unit:'s', range:'5–15', equation:'symp يقترب من (1−F) بثابت baroSympTauS', source:'Guyton & Hall: التأثير الودي يبدأ خلال 1–3s ويكتمل خلال 5–10s؛ الوعائي أبطأ', testId:'T-B06', value:9 },
+  { id:'baroHrVagalGain', nameAr:'كسب مبهمي على معدل القلب', nameEn:'Vagal gain on heart rate', unit:'—', range:'0.5–1.2 (educational approx)', equation:'hrMult = 1 + sympGain·Δsymp − vagalGain·Δvagal', source:'educational approx: المبهم مهيمن على HR عند الراحة (Guyton: تحفيز مبهمي يبطئ القلب بقوة وسرعة)', testId:'T-B07', value:0.85 },
+  { id:'baroHrSympGain', nameAr:'كسب ودي على معدل القلب', nameEn:'Sympathetic gain on heart rate', unit:'—', range:'0.2–0.7 (educational approx)', equation:'hrMult = 1 + sympGain·Δsymp − vagalGain·Δvagal', source:'educational approx: تسارع ودي أبطأ وأصغر من الكبح المبهمي لحظيًا (Guyton)', testId:'T-B08', value:0.45 },
+  { id:'baroRpGain', nameAr:'كسب ودي على المقاومة الوعائية', nameEn:'Sympathetic gain on systemic resistance', unit:'—', range:'0.3–1.2 (educational approx)', equation:'rpMult = 1 + baroRpGain·Δsymp؛ Rp_eff = Rp·rpMult', source:'educational approx: انقباض/اتساع وعائي ودي يصحح MAP جزئيًا (Guyton: منعكس الباروريسيبتور قصير المدى)', testId:'T-B09', value:0.7 },
+  { id:'baroEmaxGain', nameAr:'كسب ودي على قابلية الانقباض', nameEn:'Sympathetic gain on contractility (Emax)', unit:'—', range:'0.2–0.9 (educational approx)', equation:'emaxMult = 1 + baroEmaxGain·Δsymp؛ Emax_eff = Emax·emaxMult', source:'educational approx: الودي يرفع قوة الانقباض (Guyton: تأثير إينوتروبي ودي)', testId:'T-B10', value:0.5 },
+  { id:'baroVenousGainMl', nameAr:'كسب ودي على النغمة الوريدية', nameEn:'Sympathetic venomotor volume shift gain', unit:'mL', range:'200–800 (schematic)', equation:'venousShift_eff = venousToneShiftMl + baroVenousGainMl·Δsymp', source:'schematic: انقباض وريدي ودي ينقل الدم نحو الدورة المركزية (Guyton)', testId:'T-B11', value:500 },
 
   // ===== التنفس: ميكانيكا =====
   { id:'respRatePerMin', nameAr:'معدل التنفس', nameEn:'Respiratory rate', unit:'/min', range:'12–20 (راحة)', equation:'T_tot = 60/respRatePerMin', source:'Guyton & Hall: 12–20/دقيقة راحة', testId:'T-R01', value:14, activityValues:{rest:14, exercise:30, sleep:12, recovery:20} },
@@ -291,6 +331,10 @@ const PARAM_REGISTRY = [
   { id:'ribExpansionFactor', nameAr:'عامل توسع القفص الصدري', nameEn:'Rib cage expansion factor', unit:'mm/mL (schematic)', range:'0.01–0.04 (schematic)', equation:'ribMm = (1−diaphragmFraction) × V_mL × ribExpansionFactor', source:'schematic: توسع قفص مرئي متناسب مع حصة الأضلاع من VT', testId:'T-R12', value:0.02 },
   { id:'deadSpaceMl', nameAr:'الحيز الميت التشريحي', nameEn:'Anatomic dead space', unit:'mL', range:'140–160', equation:'V_A = (VT − deadSpaceMl) × RR', source:'Guyton & Hall: حيز ميت ~150 mL', testId:'T-R13', value:150 },
   { id:'minuteVentLMin', nameAr:'التهوية الدقيقة', nameEn:'Minute ventilation', unit:'L/min', range:'6–8 (راحة)', equation:'V_E = VT × RR / 1000', source:'Guyton & Hall: ~7 L/min راحة', testId:'T-R14', value:7.0, derived:true },
+  { id:'cRsTotalMlCmH2O', nameAr:'المطاوعة الكلية للجهاز التنفسي (مشتقة)', nameEn:'Total respiratory system compliance (derived)', unit:'mL/cmH2O', range:'80–120', equation:'1/C_rs = 1/cLung + 1/cChestWall (على التوالي)', source:'Guyton & Hall: مطاوعة كلية ~100 mL/cmH2O من مطاوعتين ~200 على التوالي', testId:'T-R35', value:100, derived:true },
+  { id:'ersTotalCmH2OL', nameAr:'إلاستان الجهاز التنفسي الكلي (مشتق)', nameEn:'Total respiratory elastance (derived)', unit:'cmH2O/L', range:'8–12', equation:'E_rs = 1000/C_rs', source:'Guyton & Hall: معادلة حركة الجهاز التنفسي P = E·V + R·dV/dt', testId:'T-R36', value:10, derived:true },
+  { id:'respTimeConstantS', nameAr:'الثابت الزمني التنفسي (مشتق)', nameEn:'Respiratory time constant (derived)', unit:'s', range:'0.2–0.5', equation:'tau = rAirway × C_rs(L/cmH2O)', source:'Guyton & Hall educational approx: ثابت زمني = مقاومة × مطاوعة يحكم سرعة الامتلاء/الإفراغ', testId:'T-R37', value:0.3, derived:true },
+  { id:'maxRespFlowLs', nameAr:'حد فيزيائي لتدفق التنفس في النموذج', nameEn:'Model respiratory flow bound', unit:'L/s', range:'ذروة هادئ ~0.5؛ تمرين ~2.5؛ حد النموذج 4', equation:'|dV/dt| ≤ maxRespFlowLs؛ |ΔV| لكل خطوة ≤ maxRespFlowLs×dt', source:'educational bound: ذروات تدفق تنفس هادئ/تمرين متوسط أدنى بكثير من ذروة الزفير القسري؛ حد تحقق عددي موثق', testId:'T-R38', value:4 },
 
   // ===== التنفس: تبادل غازي تعليمي + اقتران =====
   { id:'piO2MmHg', nameAr:'ضغط الأكسجين المستنشق (نموذج تعليمي)', nameEn:'Inspired PO2 (educational model)', unit:'mmHg', range:'~149 عند سطح البحر', equation:'P_iO2 = 0.21 × (760 − 47)', source:'Guyton & Hall: معادلة الغاز السنخي؛ نموذج تعليمي لا قياس حقيقي', testId:'T-R15', value:149 },
@@ -302,6 +346,13 @@ const PARAM_REGISTRY = [
   { id:'hbGDl', nameAr:'الهيموغلوبين (نموذج تعليمي)', nameEn:'Hemoglobin (educational)', unit:'g/dL', range:'13–16', equation:'C_O2 = 1.34 × hbGDl × S + 0.003 × P_O2', source:'Guyton & Hall: سعة حمل O2 = 1.34 mL/g Hb', testId:'T-R21', value:15 },
   { id:'rsaAmpBpm', nameAr:'سعة عدم انتظام الجيب التنفسي', nameEn:'Respiratory sinus arrhythmia amplitude', unit:'bpm', range:'3–8 راحة (تعليمي)', equation:'HR_inst = HR_base + rsaAmpBpm × sin(2π·respPhase − rsaPhaseShift)', source:'Guyton & Hall: HR يرتفع مع الشهيق وينخفض مع الزفير (RSA)؛ سعة تعليمية', testId:'T-R22', value:5, activityValues:{rest:5, exercise:1.5, sleep:6, recovery:3} },
   { id:'rsaPhaseShiftRad', nameAr:'إزاحة طور RSA', nameEn:'RSA phase shift', unit:'rad', range:'0–1 (schematic)', equation:'ذروة HR في أواخر الشهيق', source:'schematic: توقيت ذروة HR قرب نهاية الشهيق', testId:'T-R23', value:0.6 },
+  { id:'chemSetpointPaCO2MmHg', nameAr:'نقطة ضبط PaCO2 للكيموريسيبتور (تعليمي)', nameEn:'Chemoreflex PaCO2 setpoint (educational)', unit:'mmHg', range:'35–45', equation:'دفع التنفس يُعدَّل حتى PaCO2 = chemSetpointPaCO2MmHg', source:'Guyton & Hall: الكيموريسيبتورات المركزية/المحيطية تثبّت PaCO2 قرب 40 mmHg بتعديل التهوية؛ نموذج تعليمي', testId:'T-R30', value:40 },
+  { id:'chemTauS', nameAr:'ثابت زمن الكيموريسيبتور (تعليمي)', nameEn:'Chemoreflex time constant (educational)', unit:'s', range:'15–40', equation:'d(driveMult)/dt = chemGain × (PaCO2−setpoint)/setpoint / chemTauS', source:'educational approx: الاستجابة المركزية لـCO2 أبطأ من المحيطية (عشرات الثواني)', testId:'T-R31', value:25 },
+  { id:'chemGain', nameAr:'كسب الكيموريسيبتور (تعليمي)', nameEn:'Chemoreflex integral gain (educational)', unit:'—', range:'1–4 (educational approx)', equation:'d(driveMult)/dt = chemGain × خطأ PaCO2 النسبي / chemTauS', source:'educational approx: متحكم تكاملي يلغي خطأ الحالة المستقرة في PaCO2', testId:'T-R32', value:2.0 },
+  { id:'driveMultMin', nameAr:'أدنى مضاعف دفع تنفسي', nameEn:'Min respiratory drive multiplier', unit:'—', range:'0.3–0.6 (schematic حد)', equation:'driveMult محصور بين driveMultMin وdriveMultMax', source:'schematic: حدود أمان عددية لدفع عضلات التنفس', testId:'T-R33', value:0.4 },
+  { id:'driveMultMax', nameAr:'أقصى مضاعف دفع تنفسي', nameEn:'Max respiratory drive multiplier', unit:'—', range:'2–3 (schematic حد)', equation:'driveMult محصور بين driveMultMin وdriveMultMax', source:'schematic: حدود أمان عددية لدفع عضلات التنفس', testId:'T-R34', value:2.5 },
+  { id:'aaGradientMmHg', nameAr:'تدرج الأكسجين السنخي-الشرياني (تعليمي)', nameEn:'Alveolar-arterial O2 gradient (educational)', unit:'mmHg', range:'2–10 (شباب أصحاء)', equation:'P_aO2,arterial = P_AO2 − aaGradientMmHg', source:'Guyton & Hall: تدرج A–a صغير عند الأصحاء؛ نموذج تعليمي موسوم (الحقل الرئيسي pao2MmHg يبقى ناتج معادلة الغاز السنخي كما في v6)', testId:'T-R39', value:4 },
+  { id:'do2RefMlMin', nameAr:'توصيل الأكسجين (مشتق تعليمي)', nameEn:'Oxygen delivery (derived, educational)', unit:'mL/min', range:'900–1100 راحة', equation:'DO2 = CO(L/min) × CaO2(mL/dL) × 10', source:'Guyton & Hall: DO2 راحة ~1000 mL/min؛ نموذج تعليمي', testId:'T-R40', value:1000, derived:true },
 
   // ===== المضغ والبلع =====
   { id:'chewFreqHz', nameAr:'تردد المضغ', nameEn:'Chewing frequency', unit:'Hz', range:'1–2', equation:'jawAngle = jawMax × (0.5−0.5cos(2π·chewFreqHz·t))', source:'OpenStax/Guyton: إيقاع مضغ ~1–2 Hz؛ 1.5 educational approx', testId:'T-D01', value:1.5 },
@@ -340,6 +391,14 @@ const PARAM_REGISTRY = [
   { id:'ureterLengthCm', nameAr:'طول الحالب', nameEn:'Ureter length', unit:'cm', range:'23–27', equation:'موضع بلعة الحالب على ureterLengthCm', source:'OpenStax: الحالب ~25 cm', testId:'T-U08', value:25 },
   { id:'ureterPeristalsisPerMin', nameAr:'تمعج الحالب', nameEn:'Ureteral peristalsis frequency', unit:'/min', range:'2–3', equation:'موجة كل 60/ureterPeristalsisPerMin', source:'Guyton & Hall: انقباضات حالب 2–3/min', testId:'T-U09', value:2.5 },
   { id:'ureterBolusCmS', nameAr:'سرعة بلعة الحالب', nameEn:'Ureteral bolus speed', unit:'cm/s', range:'2–6', equation:'bolusCm(t) = ureterBolusCmS × t_wave', source:'Guyton & Hall: بلعة حالب 2–6 cm/s؛ 3 educational approx', testId:'T-U10', value:3 },
+  { id:'renalFractionCO', nameAr:'كسر تدفق الدم الكلوي من النتاج القلبي (تعليمي)', nameEn:'Renal fraction of cardiac output (educational)', unit:'—', range:'0.19–0.23', equation:'RBF = renalFractionCO × CO (يُعدَّل وديًا)', source:'Guyton & Hall: الكليتان تتلقيان ~22% من النتاج القلبي (~1100 mL/min)؛ نموذج تعليمي', testId:'T-U13', value:0.23 },
+  { id:'renalAutoregLowMmHg', nameAr:'الحد الأدنى لهضبة التنظيم الذاتي الكلوي (تعليمي)', nameEn:'Renal autoregulation lower limit (educational)', unit:'mmHg', range:'75–85', equation:'GFR ثابت فوق هذا الحد حتى الحد الأعلى', source:'Guyton & Hall: تنظيم ذاتي كلوي يثبّت RBF/GFR بين ضغط شرياني ~80–180 mmHg؛ نموذج تعليمي', testId:'T-U14', value:80 },
+  { id:'renalAutoregHighMmHg', nameAr:'الحد الأعلى لهضبة التنظيم الذاتي الكلوي (تعليمي)', nameEn:'Renal autoregulation upper limit (educational)', unit:'mmHg', range:'170–190', equation:'فوقه يرتفع GFR ببطء مع الضغط', source:'Guyton & Hall: هضبة التنظيم الذاتي الكلوي حتى ~180 mmHg؛ نموذج تعليمي', testId:'T-U15', value:180 },
+  { id:'renalAutoregSlopeBelow', nameAr:'ميل هبوط GFR دون الهضبة (تعليمي)', nameEn:'GFR fall slope below autoregulation plateau (educational)', unit:'1/mmHg', range:'0.008–0.02 (educational approx)', equation:'autoregFactor = 1 − (80−MAP)×renalAutoregSlopeBelow دون الهضبة', source:'educational approx: دون ~80 mmHg يهبط الترشيح مع الضغط (Guyton: انخفاض حاد في إخراج البول عند هبوط الضغط)', testId:'T-U16', value:0.012 },
+  { id:'filtrationFractionRef', nameAr:'كسر الترشيح المرجعي (مشتق تعليمي)', nameEn:'Filtration fraction reference (derived, educational)', unit:'—', range:'0.15–0.25', equation:'FF = GFR/RPF', source:'Guyton & Hall: كسر ترشيح ~0.2 من البلازما الكلوية؛ نموذج تعليمي', testId:'T-U17', value:0.20, derived:true },
+  { id:'renalSympGain', nameAr:'كسب ودي على تدفق الدم الكلوي (تعليمي)', nameEn:'Sympathetic gain on renal blood flow (educational)', unit:'—', range:'0.2–0.5 (educational approx)', equation:'renalFrac_eff = renalFractionCO × (1 − renalSympGain·Δsymp)', source:'educational approx: انقباض وعائي كلوي ودي في التمرين/نقص الحجم (Guyton)', testId:'T-U18', value:0.35 },
+  { id:'renalCentralGain', nameAr:'كسب القيادة المركزية على تدفق الدم الكلوي (تعليمي)', nameEn:'Central-command gain on renal blood flow (educational)', unit:'—', range:'0.2–0.6 (educational approx)', equation:'renalFrac_eff = renalFractionCO × (1 − renalSympGain·Δsymp − renalCentralGain·centralDrive)؛ centralDrive من إعادة ضبط نقطة تشغيل الباروريسيبتور', source:'Guyton & Hall: في التمرين ينخفض كسر تدفق الدم الكلوي بانقباض ودي من القيادة المركزية مع بقاء GFR بالتنظيم الذاتي؛ نموذج تعليمي', testId:'T-U20', value:0.45 },
+  { id:'hematocritFrac', nameAr:'الهيماتوكريت (تعليمي)', nameEn:'Hematocrit (educational)', unit:'—', range:'0.40–0.50', equation:'RPF = RBF × (1 − hematocritFrac)', source:'Guyton & Hall: هيماتوكريت ~0.45؛ نموذج تعليمي', testId:'T-U19', value:0.45 },
 
   // ===== حالات النشاط =====
   { id:'hrBaseBpm', nameAr:'معدل القلب الأساسي حسب النشاط', nameEn:'Base heart rate by activity', unit:'bpm', range:'55–160 حسب الحالة', equation:'HR_inst = hrBaseBpm + RSA(t)؛ RR = 60/HR_inst', source:'Guyton & Hall: راحة 60–100، نوم أبطأ، تمرين حتى ~180؛ قيم تعليمية لكل حالة', testId:'T-A01', value:72, activityValues:{rest:72, exercise:150, sleep:55, recovery:95} },
@@ -368,7 +427,10 @@ function activityParams(activity) {
   return out;
 }
 
-// physio-kernel.js — نواة محاكاة فسيولوجية موحدة (Living Body v6, APEX 27)
+// physio-kernel.js — نواة محاكاة فسيولوجية موحدة (Living Body v6.2.2, APEX 27)
+// v6.2: بطينان مستقلان ميكانيكيًا (eLV/eRV)، حلقة باروريسيبتور مغلقة،
+//       دفع تنفسي بكيموريسيبتور (PaCO2)، ترشيح كلوي مرتبط بتدفق/ضغط (تنظيم ذاتي)،
+//       سجل أحداث موسّع (كهربائي/ميكانيكي/وعائي) بمقاييس نبضة لكل بطين.
 // JS مستقل عن Three.js: النواة تنتج حالة (state snapshot) والعارض يستهلكها فقط.
 //
 // المبادئ:
@@ -384,14 +446,22 @@ function activityParams(activity) {
 const kClamp = (x, lo, hi) => (x < lo ? lo : x > hi ? hi : x);
 const kClamp01 = (x) => kClamp(x, 0, 1);
 const kSmooth = (u) => { u = kClamp01(u); return u * u * (3 - 2 * u); };
-// منحنى تفعيل الإلاستان: صعود سريع، ذروة قرب 45%، هبوط تدريجي
-const kActivation = (tau, dur) => {
+// منحنى تفعيل الإلاستان: صعود، هضبة قذف، هبوط — الشكل بمعاملات لكل بطين
+// (LV موجة ضغط أقرب للمربعة؛ RV مثلثة/مستديرة أكثر — معاملات شكل في السجل)
+const kActivation = (tau, dur, riseFrac = 0.35, fallStartFrac = 0.70) => {
   if (tau <= 0 || tau >= dur) return 0;
   const u = tau / dur;
-  if (u < 0.35) return kSmooth(u / 0.35);          // صعود
-  if (u < 0.70) return 1;                          // هضبة قذف
-  return 1 - kSmooth((u - 0.70) / 0.30);            // هبوط
+  if (u < riseFrac) return kSmooth(u / riseFrac);            // صعود
+  if (u < fallStartFrac) return 1;                           // هضبة قذف
+  return 1 - kSmooth((u - fallStartFrac) / (1 - fallStartFrac)); // هبوط
 };
+// استيفاء مكافئ لزمن ذروة من ثلاث عينات متتالية (تحت-خطوي)
+function parabolicPeakT(t1, p0, p1, p2, dt) {
+  const denom = p0 - 2 * p1 + p2;
+  if (!(denom < 0)) return t1;
+  const shift = 0.5 * (p0 - p2) / denom; // بوحدة الخطوات، ضمن [-1,1]
+  return t1 + kClamp(shift, -1, 1) * dt;
+}
 
 function createPhysioKernel(options = {}) {
   const dt = 0.002; // kernelDtS — ثابت عددي (انظر السجل T-K01)
@@ -412,11 +482,23 @@ function createPhysioKernel(options = {}) {
   let Vv;                       // حجم الدم الوريدي الجهازي mL
   let VaU, VpaU, VvU;           // حجوم غير مشدودة
   let tSA, tAtrialAct, tAvExit, tVentAct, nextSA, rrInterval, hrAtBeat;
-  let beatLvMax, beatLvMin, beatPaMax, beatPaMin, beatPaInt, beatPaN, beatCount;
-  let beat;                     // مقاييس آخر نبضة مكتملة
+  let tLvContract, tRvContract, tTWave, qtIntervalS; // توقيتات ميكانيكية/إعادة استقطاب للنبضة الحالية
+  let beatLvMax, beatLvMin, beatRvMax, beatRvMin, beatPaMax, beatPaMin, beatPaInt, beatPaN, beatCount;
+  let beat;                     // مقاييس آخر نبضة مكتملة (LV في الحقول العليا + lv/rv مفصلة)
   let valvePrev;                // فروق ضغط الصمامات في الخطوة السابقة
   let valveOpen01;              // كسر فتح مُنعّم للعرض
   let aorticOpenT, lastAorticCloseT, ejectionTimeS;
+  let pulmonicOpenT, rvetS;     // زمن قذف البطين الأيمن
+  let vtCur;                    // أزمنة فتح/غلق الصمامات الأربعة للنبضة الجارية
+  let peakHist;                 // عينات ضغط أخيرة لكشف الذروات باستيفاء مكافئ
+  let pendingArrivals;          // وصولات موجة نبض مجدولة لمواضع وعائية
+  // باروريسيبتور (حلقة مغلقة)
+  let mapSensed, baroFiring, sympTone, vagalTone, hrMult, rpMult, emaxMult;
+  let disturbanceRpFactor, baroreflexEnabled;
+  // تنفس/كيموريسيبتور
+  let rrEff, driveMult, respRateOverride, breathFlowMaxAbs;
+  // كلية
+  let gfrEff, rbfMlMin, rpfMlMin, filtrationFraction, autoregFactor;
   let flows;                    // آخر تدفقات محسوبة
   let corSysInt, corDiaInt, corSysN, corDiaN;
   let paHist, paHistIdx;        // تاريخ ضغط الأورطي لموجة النبض
@@ -450,15 +532,40 @@ function createPhysioKernel(options = {}) {
     const Vpa = VpaU + cur.cpPulmonary * Ppa;
     Vv = cur.bloodVolumeMl - Va - Vpa - (LV + LA + RV + RA);
     VvU = Vv - cur.cvSystemic * cur.meanSystemicFillingP;
+    // باروريسيبتور: بدء عند نقطة تشغيل النشاط الحالي (مضاعفات = 1)
+    mapSensed = cur.baroSetpointMmHg;
+    const f0 = 1 / (1 + Math.exp(-(cur.baroSetpointMmHg - cur.baroP50MmHg) / cur.baroSlopeKMmHg));
+    baroFiring = f0; sympTone = 1 - f0; vagalTone = f0;
+    hrMult = 1; rpMult = 1; emaxMult = 1;
+    disturbanceRpFactor = 1; baroreflexEnabled = true;
+    // تنفس/كلية
+    rrEff = cur.respRatePerMin; driveMult = 1; respRateOverride = null; breathFlowMaxAbs = 0;
+    gfrEff = cur.gfrMlMin; rbfMlMin = 0; rpfMlMin = 0; filtrationFraction = 0; autoregFactor = 1;
     // كهرباء: أول SA عند t=0
     tSA = 0; tAtrialAct = cur.saToAtrialS; tAvExit = tAtrialAct + cur.avNodalDelayS;
     tVentAct = tAvExit + cur.hisPurkinjeS;
     hrAtBeat = cur.hrBaseBpm; rrInterval = 60 / hrAtBeat; nextSA = rrInterval;
-    beatLvMax = LV; beatLvMin = LV; beatPaMax = Pa; beatPaMin = Pa; beatPaInt = 0; beatPaN = 0; beatCount = 0;
-    beat = { edvMl: 120, esvMl: 50, svMl: 70, efPct: 58, coLMin: 5, sbpMmHg: 120, dbpMmHg: 80, mapMmHg: 93, hrBpm: hrAtBeat, ejectionTimeS: 0.28 };
+    tLvContract = tVentAct + cur.ventricularEmdS;
+    tRvContract = tVentAct + cur.ventricularEmdRVS;
+    qtIntervalS = cur.qtIntervalRefS * Math.sqrt(rrInterval / (60 / 72));
+    tTWave = tVentAct + qtIntervalS;
+    beatLvMax = LV; beatLvMin = LV; beatRvMax = RV; beatRvMin = RV;
+    beatPaMax = Pa; beatPaMin = Pa; beatPaInt = 0; beatPaN = 0; beatCount = 0;
+    beat = {
+      edvMl: 120, esvMl: 50, svMl: 70, efPct: 58, coLMin: 5, sbpMmHg: 120, dbpMmHg: 80, mapMmHg: 93,
+      hrBpm: hrAtBeat, ejectionTimeS: 0.28, lvetS: 0.28, rvetS: 0.305,
+      lv: { edvMl: 120, esvMl: 50, svMl: 70, efPct: 58, ejectionTimeS: 0.28, ictS: 0.05 },
+      rv: { edvMl: 135, esvMl: 66, svMl: 69, efPct: 51, ejectionTimeS: 0.305, ictS: 0.025 },
+      valveTimesS: { mitralOpen: 0, mitralClose: 0, aorticOpen: 0, aorticClose: 0, tricuspidOpen: 0, tricuspidClose: 0, pulmonicOpen: 0, pulmonicClose: 0 },
+      ejectionStartDeltaS: 0.02, splitS2S: 0.025,
+    };
     valvePrev = { mitral: 0, aortic: 0, tricuspid: 0, pulmonic: 0 };
     valveOpen01 = { mitral: 0, aortic: 0, tricuspid: 0, pulmonic: 0 };
     aorticOpenT = -1; lastAorticCloseT = -10; ejectionTimeS = 0.28;
+    pulmonicOpenT = -1; rvetS = 0.305;
+    vtCur = { mitralOpen: -1, mitralClose: -1, aorticOpen: -1, aorticClose: -1, tricuspidOpen: -1, tricuspidClose: -1, pulmonicOpen: -1, pulmonicClose: -1 };
+    peakHist = { lv: [], rv: [], ao: [] };
+    pendingArrivals = [];
     flows = { mitral: 0, aortic: 0, tricuspid: 0, pulmonic: 0, systemic: 0, venousReturn: 0, pulmonary: 0, coronary: 0 };
     corSysInt = 0; corDiaInt = 0; corSysN = 0; corDiaN = 0;
     const histLen = Math.ceil(0.4 / dt) + 4;
@@ -496,6 +603,20 @@ function createPhysioKernel(options = {}) {
     }
   }
   function reset() { cur = { ...target }; initState(); }
+  // مداخل اضطراب/اختبار (ليست معاملات فسيولوجية): تغيير مقاومة جهازية لاختبار الباروريسيبتور،
+  // تعطيل الصادر العصبي للمقارنة مفتوح/مغلق الحلقة، وفرض معدل تنفس لاختبار الكيموريسيبتور.
+  function perturbResistance(factor) {
+    if (!(factor > 0.2 && factor < 4)) throw new Error('perturbResistance: factor out of range');
+    disturbanceRpFactor = factor;
+    emit('BARO_DISTURBANCE', t, { rpFactor: factor });
+  }
+  function clearDisturbance() { disturbanceRpFactor = 1; emit('BARO_DISTURBANCE', t, { rpFactor: 1 }); }
+  function setBaroreflexEnabled(on) { baroreflexEnabled = !!on; emit('BAROREFLEX_TOGGLE', t, { enabled: baroreflexEnabled }); }
+  function setRespRateOverride(ratePerMin) {
+    respRateOverride = (ratePerMin === null || ratePerMin === undefined) ? null : ratePerMin;
+    if (respRateOverride !== null && !(respRateOverride >= 4 && respRateOverride <= 60)) throw new Error('setRespRateOverride: out of range');
+    emit('RESP_RATE_OVERRIDE', t, { respRatePerMin: respRateOverride });
+  }
 
   // ---------- خطوة واحدة ----------
   function step() {
@@ -507,26 +628,47 @@ function createPhysioKernel(options = {}) {
     const kAct = dt / cur.activityTauS;
     for (const k of SMOOTH_KEYS) cur[k] += (target[k] - cur[k]) * kAct;
 
+    // ===== باروريسيبتور: MAP محسوس ← إطلاق سيجمويدي ← نغمة ودية/مبهمية ← HR/مقاومة/انقباض =====
+    // نقطة التشغيل (setpoint) تُعاد ضبطها مركزيًا مع النشاط (تمرين أعلى) — Guyton.
+    mapSensed += (Pa - mapSensed) * dt / cur.baroSenseTauS;
+    baroFiring = 1 / (1 + Math.exp(-(mapSensed - cur.baroP50MmHg) / cur.baroSlopeKMmHg));
+    const f0 = 1 / (1 + Math.exp(-(cur.baroSetpointMmHg - cur.baroP50MmHg) / cur.baroSlopeKMmHg));
+    sympTone += ((1 - baroFiring) - sympTone) * dt / cur.baroSympTauS;
+    vagalTone += (baroFiring - vagalTone) * dt / cur.baroVagalTauS;
+    const dSymp = sympTone - (1 - f0), dVag = vagalTone - f0;
+    if (baroreflexEnabled) {
+      hrMult = kClamp(1 + cur.baroHrSympGain * dSymp - cur.baroHrVagalGain * dVag, 0.45, 2.2);
+      rpMult = kClamp(1 + cur.baroRpGain * dSymp, 0.45, 2.4);
+      emaxMult = kClamp(1 + cur.baroEmaxGain * dSymp, 0.55, 2.0);
+    } else { hrMult = 1; rpMult = 1; emaxMult = 1; }
+    const rpEff = cur.rpSystemic * rpMult * disturbanceRpFactor;
+    const venousShiftEff = cur.venousToneShiftMl + (baroreflexEnabled ? cur.baroVenousGainMl * dSymp : 0);
+
     // ===== التنفس (أولًا: الضغط الجنبي يغذي العود الوريدي) =====
-    const Ttot = 60 / cur.respRatePerMin;
+    rrEff = respRateOverride !== null ? respRateOverride : cur.respRatePerMin;
+    const Ttot = 60 / rrEff;
     prevRespPhase = respPhase;
     respPhase += dt / Ttot;
     if (respPhase >= 1) {
       respPhase -= 1; breathCount++;
       lastVT = breathVMax - breathVMin;
       breathVMax = respV; breathVMin = respV;
-      emit('INHALE_START', t, { breath: breathCount, tidalVolumeMl: lastVT * 1000 });
+      emit('INHALE_START', t, { breath: breathCount, tidalVolumeMl: lastVT * 1000, maxFlowLs: breathFlowMaxAbs });
+      breathFlowMaxAbs = 0;
     }
     if (prevRespPhase < cur.inspFraction && respPhase >= cur.inspFraction) emit('EXHALE_START', t, { breath: breathCount });
+    // دفع عضلي مضروب بمضاعف الكيموريسيبتور (يُحدّث في كتلة الغاز)
+    const pMusAmp = cur.pMusMaxCmH2O * driveMult;
     let pMus;
     if (respPhase < cur.inspFraction) {
       const u = respPhase / cur.inspFraction;
-      pMus = cur.pMusMaxCmH2O * Math.pow(Math.sin(Math.PI / 2 * u), 1.1);
+      pMus = pMusAmp * Math.pow(Math.sin(Math.PI / 2 * u), 1.1);
     } else {
-      pMus = cur.pMusMaxCmH2O * Math.exp(-(respPhase - cur.inspFraction) * Ttot / 0.25);
+      pMus = pMusAmp * Math.exp(-(respPhase - cur.inspFraction) * Ttot / 0.25);
     }
     const Ers = 1000 * (1 / cur.cLungMlCmH2O + 1 / cur.cChestWallMlCmH2O); // cmH2O/L
     const respFlow = (pMus - Ers * respV) / cur.rAirwayCmH2OLs;            // L/s (+ شهيق)
+    if (Math.abs(respFlow) > breathFlowMaxAbs) breathFlowMaxAbs = Math.abs(respFlow);
     respV += respFlow * dt;
     if (respV > breathVMax) breathVMax = respV;
     if (respV < breathVMin) breathVMin = respV;
@@ -535,45 +677,71 @@ function createPhysioKernel(options = {}) {
 
     // ===== كهرباء القلب =====
     if (t >= nextSA) {
-      // إنهاء النبضة السابقة
+      // إنهاء النبضة السابقة: مقاييس منفصلة لكل بطين + أزمنة صمامات النبضة
       const edv = beatLvMax, esv = beatLvMin, sv = edv - esv;
+      const rEdv = beatRvMax, rEsv = beatRvMin, rSv = rEdv - rEsv;
+      const vt = { ...vtCur };
+      const ictLv = (vt.aorticOpen > 0 && vt.mitralClose > 0) ? vt.aorticOpen - vt.mitralClose : 0;
+      const ictRv = (vt.pulmonicOpen > 0 && vt.tricuspidClose > 0) ? vt.pulmonicOpen - vt.tricuspidClose : 0;
       beat = {
         edvMl: edv, esvMl: esv, svMl: sv, efPct: edv > 0 ? sv / edv * 100 : 0,
         coLMin: hrAtBeat * sv / 1000, hrBpm: hrAtBeat,
         sbpMmHg: beatPaMax, dbpMmHg: beatPaMin, mapMmHg: beatPaN ? beatPaInt / beatPaN : Pa,
-        ejectionTimeS,
+        ejectionTimeS, lvetS: ejectionTimeS, rvetS,
+        lv: { edvMl: edv, esvMl: esv, svMl: sv, efPct: edv > 0 ? sv / edv * 100 : 0, ejectionTimeS, ictS: ictLv },
+        rv: { edvMl: rEdv, esvMl: rEsv, svMl: rSv, efPct: rEdv > 0 ? rSv / rEdv * 100 : 0, ejectionTimeS: rvetS, ictS: ictRv },
+        valveTimesS: vt,
+        ejectionStartDeltaS: (vt.aorticOpen > 0 && vt.pulmonicOpen > 0) ? vt.aorticOpen - vt.pulmonicOpen : 0,
+        splitS2S: (vt.pulmonicClose > 0 && vt.aorticClose > 0) ? vt.pulmonicClose - vt.aorticClose : 0,
       };
       beatCount++;
-      // SA جديد: RR من HR لحظي مع RSA
-      const hrInst = cur.hrBaseBpm + cur.rsaAmpBpm * Math.sin(2 * Math.PI * respPhase - cur.rsaPhaseShiftRad);
+      // SA جديد: HR أساسي النشاط × مضاعف الباروريسيبتور + RSA (مبهمي الوساطة: يتناسب مع النغمة المبهمية)
+      const rsaEff = cur.rsaAmpBpm * kClamp(vagalTone / Math.max(0.05, f0), 0.3, 2.0);
+      const hrInst = kClamp(cur.hrBaseBpm * hrMult + rsaEff * Math.sin(2 * Math.PI * respPhase - cur.rsaPhaseShiftRad), 25, 210);
       hrAtBeat = hrInst; rrInterval = 60 / hrInst;
       tSA = nextSA;
       tAtrialAct = tSA + cur.saToAtrialS;
       tAvExit = tAtrialAct + cur.avNodalDelayS;
       tVentAct = tAvExit + cur.hisPurkinjeS;
+      tLvContract = tVentAct + cur.ventricularEmdS;
+      tRvContract = tVentAct + cur.ventricularEmdRVS;
+      qtIntervalS = cur.qtIntervalRefS * Math.sqrt(rrInterval / (60 / 72));
+      tTWave = tVentAct + qtIntervalS;
       nextSA = tSA + rrInterval;
-      beatLvMax = LV; beatLvMin = LV; beatPaMax = Pa; beatPaMin = Pa; beatPaInt = 0; beatPaN = 0;
+      beatLvMax = LV; beatLvMin = LV; beatRvMax = RV; beatRvMin = RV;
+      beatPaMax = Pa; beatPaMin = Pa; beatPaInt = 0; beatPaN = 0;
+      vtCur = { mitralOpen: -1, mitralClose: -1, aorticOpen: -1, aorticClose: -1, tricuspidOpen: -1, tricuspidClose: -1, pulmonicOpen: -1, pulmonicClose: -1 };
       corSysInt = 0; corDiaInt = 0; corSysN = 0; corDiaN = 0;
-      emit('SA_FIRE', tSA, { beat: beatCount, hrBpm: hrInst, rrIntervalS: rrInterval });
+      emit('SA_FIRE', tSA, { beat: beatCount, hrBpm: hrInst, rrIntervalS: rrInterval, hrMult, sympTone, vagalTone });
     }
     if (tPrev < tAtrialAct && t >= tAtrialAct) emit('ATRIAL_ACTIVATION', tAtrialAct, {});
+    if (tPrev < tAtrialAct + cur.atrialEmdS && t >= tAtrialAct + cur.atrialEmdS) emit('ATRIAL_CONTRACTION_START', tAtrialAct + cur.atrialEmdS, {});
     if (tPrev < tAvExit && t >= tAvExit) emit('AV_EXIT', tAvExit, {});
-    if (tPrev < tVentAct && t >= tVentAct) emit('VENTRICULAR_ACTIVATION', tVentAct, { prIntervalS: tVentAct - tSA });
+    if (tPrev < tVentAct && t >= tVentAct) {
+      emit('VENTRICULAR_ACTIVATION', tVentAct, { prIntervalS: tVentAct - tSA });
+      emit('QRS_ONSET', tVentAct, { qrsDurationS: cur.qrsDurationS, prIntervalS: tVentAct - tSA });
+    }
+    if (tPrev < tLvContract && t >= tLvContract) emit('LV_CONTRACTION_START', tLvContract, { emdS: cur.ventricularEmdS });
+    if (tPrev < tRvContract && t >= tRvContract) emit('RV_CONTRACTION_START', tRvContract, { emdS: cur.ventricularEmdRVS });
+    if (tPrev < tTWave && t >= tTWave) emit('T_WAVE', tTWave, { qtIntervalS });
 
     const tAtrialContract = tAtrialAct + cur.atrialEmdS;
-    const tVentContract = tVentAct + cur.ventricularEmdS;
-    const sysDur = cur.systoleDurationRefS * Math.sqrt(72 / hrAtBeat);
+    const hrScale = Math.sqrt(72 / hrAtBeat);
+    const sysDurLV = cur.systoleDurationRefS * hrScale;
+    const sysDurRV = cur.systoleDurationRefRVS * hrScale * kClamp(1 + cur.rvPreloadEjectGain * (beatRvMax - 120) / 120, 0.9, 1.15);
     const eA = kActivation(t - tAtrialContract, 0.12);
-    const eV = kActivation(t - tVentContract, sysDur);
-    const E_LV = cur.eminLV + (cur.emaxLV - cur.eminLV) * eV;
-    const E_RV = cur.eminRV + (cur.emaxRV - cur.eminRV) * eV;
+    const eLV = kActivation(t - tLvContract, sysDurLV, cur.lvActRiseFrac, cur.lvActFallStartFrac);
+    const eRV = kActivation(t - tRvContract, sysDurRV, cur.rvActRiseFrac, cur.rvActFallStartFrac);
+    const eV = eLV; // توافق واجهة v6: التفعيل البطيني المعروض = LV
+    const E_LV = cur.eminLV + (cur.emaxLV * emaxMult - cur.eminLV) * eLV;
+    const E_RV = cur.eminRV + (cur.emaxRV * emaxMult - cur.eminRV) * eRV;
     const E_LA = cur.eminLA + (cur.emaxLA - cur.eminLA) * eA;
     const E_RA = cur.eminRA + (cur.emaxRA - cur.eminRA) * eA;
     const P_LV = E_LV * (LV - cur.v0LV);
     const P_RV = E_RV * (RV - cur.v0RV);
     const P_LA = E_LA * (LA - cur.v0LA);
     const P_RA = E_RA * (RA - cur.v0RA);
-    const P_v = (Vv - VvU + cur.venousToneShiftMl) / cur.cvSystemic;
+    const P_v = (Vv - VvU + venousShiftEff) / cur.cvSystemic;
     const P_RAeff = P_RA + (pPl - cur.pleuralBaseCmH2O) * 0.7355; // اقتران تنفسي
 
     // ===== الصمامات: تدفق بفرق الضغط فقط =====
@@ -590,19 +758,27 @@ function createPhysioKernel(options = {}) {
         const te = tPrev + kClamp01(frac) * dt;
         if (grad[v] > 0) {
           emit('VALVE_OPEN', te, { valve: v, gradientMmHg: grad[v] });
-          if (v === 'aortic') aorticOpenT = te;
+          vtCur[v + 'Open'] = te;
+          if (v === 'aortic') {
+            aorticOpenT = te;
+            // موجة النبض تنطلق من فتح الصمام الأورطي: وصول مجدول لكل موضع = te + مسافة/PWV
+            for (const [site, pid] of SITES) pendingArrivals.push({ t: te + cur[pid] / cur.pwvMS, site, delayS: cur[pid] / cur.pwvMS });
+          }
+          if (v === 'pulmonic') pulmonicOpenT = te;
         } else {
           emit('VALVE_CLOSE', te, { valve: v, gradientMmHg: grad[v] });
+          vtCur[v + 'Close'] = te;
           if (v === 'aortic') {
             lastAorticCloseT = te;
             if (aorticOpenT > 0) ejectionTimeS = te - aorticOpenT;
             emit('AORTIC_NOTCH', te, { ejectionTimeS });
           }
+          if (v === 'pulmonic' && pulmonicOpenT > 0) rvetS = te - pulmonicOpenT;
         }
       }
       valvePrev[v] = grad[v];
     }
-    const Qsys = (Pa - P_v) / cur.rpSystemic;
+    const Qsys = (Pa - P_v) / rpEff;
     const Qvr = Math.max(0, (P_v - P_RAeff) / cur.rVenousReturn);
     const Qpulm = (Ppa - P_LA) / cur.rpPulmonary;
     const Qcor = Math.max(0, Pa - P_LV) * 0.05; // mL/s: موصلية تاجية schematic تعطي ~250mL/min راحة (هيمنة انبساطية)
@@ -619,18 +795,38 @@ function createPhysioKernel(options = {}) {
     Vv += (Qsys - Qvr) * dt;
     if (LV > beatLvMax) beatLvMax = LV;
     if (LV < beatLvMin) beatLvMin = LV;
+    if (RV > beatRvMax) beatRvMax = RV;
+    if (RV < beatRvMin) beatRvMin = RV;
     if (Pa > beatPaMax) beatPaMax = Pa;
     if (Pa < beatPaMin) beatPaMin = Pa;
     beatPaInt += Pa; beatPaN++;
 
+    // ذروات ضغط لكل بطين والأورطي: كشف بثلاث عينات + استيفاء مكافئ تحت-خطوي
+    const peakCheck = (key, pNow, thresh, type, label) => {
+      const h = peakHist[key]; h.push(pNow); if (h.length > 3) h.shift();
+      if (h.length === 3 && h[1] >= h[0] && h[1] > h[2] && h[1] > thresh) {
+        emit(type, parabolicPeakT(t - dt, h[0], h[1], h[2], dt), { chamber: label, peakMmHg: h[1] });
+      }
+    };
+    peakCheck('lv', P_LV, 60, 'LV_PEAK_PRESSURE', 'lv');
+    peakCheck('rv', P_RV, 12, 'RV_PEAK_PRESSURE', 'rv');
+    peakCheck('ao', Pa, 80, 'AORTIC_PEAK_PRESSURE', 'aorta');
+
     // تاريخ الأورطي (مع الثلمة) لموجة النبض
     paHistIdx = (paHistIdx + 1) % paHist.length;
     paHist[paHistIdx] = aorticPressureDisplay();
+    // أحداث وصول موجة النبض لمواضع القياس (أزمنة تحليلية تحت-خطوية)
+    for (let i = pendingArrivals.length - 1; i >= 0; i--) {
+      if (t >= pendingArrivals[i].t) {
+        emit('PULSE_ARRIVAL', pendingArrivals[i].t, { site: pendingArrivals[i].site, delayS: pendingArrivals[i].delayS });
+        pendingArrivals.splice(i, 1);
+      }
+    }
 
-    // ===== تبادل غازي تعليمي (مُنعّم؛ أهداف تُحسب كل 25 خطوة) =====
+    // ===== تبادل غازي تعليمي + كيموريسيبتور (مُنعّم؛ أهداف تُحسب كل 25 خطوة) =====
     if (stepCount % 25 === 0) {
     const vtMl = lastVT * 1000;
-    const vaLMin = Math.max(0.5, (vtMl - cur.deadSpaceMl) * cur.respRatePerMin / 1000);
+    const vaLMin = Math.max(0.5, (vtMl - cur.deadSpaceMl) * rrEff / 1000);
     const paco2T = kClamp(0.863 * cur.vco2MlMin / vaLMin, 15, 90);
     const pao2T = kClamp(cur.piO2MmHg - paco2T / cur.respQuotient, 30, 140);
     const hill = (p) => Math.pow(p, cur.hillN) / (Math.pow(p, cur.hillN) + Math.pow(cur.p50MmHg, cur.hillN));
@@ -643,6 +839,9 @@ function createPhysioKernel(options = {}) {
     gas.pao2 += (pao2T - gas.pao2) * kg;
     gas.sao2 += (sao2T - gas.sao2) * kg;
     gas.svo2 += (svo2T - gas.svo2) * kg;
+    // كيموريسيبتور: متحكم تكاملي على دفع عضلات التنفس يثبّت PaCO2 عند نقطة الضبط (Guyton)
+    const chemErr = (gas.paco2 - cur.chemSetpointPaCO2MmHg) / cur.chemSetpointPaCO2MmHg;
+    driveMult = kClamp(driveMult + chemErr * cur.chemGain * (dt * 25) / cur.chemTauS, cur.driveMultMin, cur.driveMultMax);
     }
 
     // ===== مضغ وبلع (زمن حقيقي) =====
@@ -696,8 +895,19 @@ function createPhysioKernel(options = {}) {
     gbMl += (gbTarget - gbMl) * Math.min(1, dtSlow / 900);
     massMovementTimer += dtSlow;
 
-    // ===== بولي (زمن بطيء) =====
-    const urineRate = cur.gfrMlMin * (1 - cur.tubularReabsFrac); // mL/min
+    // ===== بولي (زمن بطيء): ترشيح كلوي تعليمي مرتبط بتدفق الدم الكلوي والضغط =====
+    // تدفق دم كلوي = كسر من النتاج القلبي يقل بالانقباض الوعائي الودي؛
+    // GFR ثابت داخل هضبة التنظيم الذاتي (80–180 mmHg) وينخفض دونها (Guyton).
+    const centralDrive = kClamp((cur.baroSetpointMmHg - 93) / 22, 0, 1);
+    const renalFracEff = cur.renalFractionCO * kClamp(1 - cur.renalSympGain * (sympTone - (1 - f0)) - cur.renalCentralGain * centralDrive, 0.25, 1.3);
+    rbfMlMin = beat.coLMin * 1000 * renalFracEff;
+    rpfMlMin = rbfMlMin * (1 - cur.hematocritFrac);
+    if (mapSensed < cur.renalAutoregLowMmHg) autoregFactor = kClamp(1 - (cur.renalAutoregLowMmHg - mapSensed) * cur.renalAutoregSlopeBelow, 0.1, 1);
+    else if (mapSensed > cur.renalAutoregHighMmHg) autoregFactor = 1 + (mapSensed - cur.renalAutoregHighMmHg) * 0.004;
+    else autoregFactor = 1;
+    gfrEff = cur.gfrMlMin * autoregFactor;
+    filtrationFraction = rpfMlMin > 0 ? gfrEff / rpfMlMin : 0;
+    const urineRate = gfrEff * (1 - cur.tubularReabsFrac); // mL/min
     const urineIn = urineRate / 60 * dtSlow;
     bladderMl += urineIn; producedCumMl += urineIn;
     let urineFlow = 0;
@@ -713,8 +923,8 @@ function createPhysioKernel(options = {}) {
       } else { bladderMl -= out; voidedCumMl += out; }
     }
     step._urineFlow = urineFlow;
-    step._resp = { pMus, respFlow, pAlv, pPl, eA, eV, eVRate: (eV - (step._prevEV ?? eV)) / dt, E_LV, P_LV, P_RV, P_LA, P_RA, P_v, grad };
-    step._prevEV = eV;
+    step._resp = { pMus, respFlow, pAlv, pPl, eA, eV, eLV, eRV, eVRate: (eLV - (step._prevEV ?? eLV)) / dt, E_LV, P_LV, P_RV, P_LA, P_RA, P_v, grad };
+    step._prevEV = eLV;
   }
 
   function aorticPressureDisplay() {
@@ -747,10 +957,14 @@ function createPhysioKernel(options = {}) {
 
   // ---------- لقطة الحالة للعارض ----------
   function getState() {
-    const r = step._resp || { pMus: 0, respFlow: 0, pAlv: 0, pPl: -5, eA: 0, eV: 0, P_LV: 0, P_RV: 0, P_LA: 0, P_RA: 0, P_v: 7, grad: valvePrev };
+    const r = step._resp || { pMus: 0, respFlow: 0, pAlv: 0, pPl: -5, eA: 0, eV: 0, eLV: 0, eRV: 0, P_LV: 0, P_RV: 0, P_LA: 0, P_RA: 0, P_v: 7, grad: valvePrev };
     const cycleT = t - tSA;
     const vtMl = lastVT * 1000;
-    const vaLMin = Math.max(0, (vtMl - cur.deadSpaceMl) * cur.respRatePerMin / 1000);
+    const vaLMin = Math.max(0, (vtMl - cur.deadSpaceMl) * rrEff / 1000);
+    const vaRequiredLMin = 0.863 * cur.vco2MlMin / cur.chemSetpointPaCO2MmHg;
+    const vtRequiredMl = cur.deadSpaceMl + vaRequiredLMin * 1000 / Math.max(1, rrEff);
+    const caO2Now = 1.34 * cur.hbGDl * gas.sao2 / 100 + 0.003 * gas.pao2;
+    const cvO2Now = Math.max(2, caO2Now - cur.vo2MlMin / Math.max(10, beat.coLMin * 10));
     const color01 = (sat) => kClamp01((sat - 50) / 50);
     const vessel = (sat) => ({ satPct: sat, color01: color01(sat) });
     const sites = {};
@@ -786,14 +1000,23 @@ function createPhysioKernel(options = {}) {
         hrBpm: hrAtBeat, hrBaseBpm: cur.hrBaseBpm,
         electrical: {
           saTimeS: tSA, atrialActivationS: tAtrialAct, avExitS: tAvExit, ventricularActivationS: tVentAct,
-          prIntervalS: tVentAct - tSA, qrsDurationS: cur.qrsDurationS,
-          atrialContraction01: r.eA, ventricularContraction01: r.eV,
+          prIntervalS: tVentAct - tSA, qrsDurationS: cur.qrsDurationS, qrsOnsetS: tVentAct,
+          tWaveS: tTWave, qtIntervalS, lvContractionStartS: tLvContract, rvContractionStartS: tRvContract,
+          atrialContraction01: r.eA, ventricularContraction01: r.eLV,
+          lvContraction01: r.eLV, rvContraction01: r.eRV,
         },
         chambers: {
-          lv: { volumeMl: LV, pressureMmHg: r.P_LV, contraction01: r.eV },
+          lv: { volumeMl: LV, pressureMmHg: r.P_LV, contraction01: r.eLV },
           la: { volumeMl: LA, pressureMmHg: r.P_LA, contraction01: r.eA },
-          rv: { volumeMl: RV, pressureMmHg: r.P_RV, contraction01: r.eV },
+          rv: { volumeMl: RV, pressureMmHg: r.P_RV, contraction01: r.eRV },
           ra: { volumeMl: RA, pressureMmHg: r.P_RA, contraction01: r.eA },
+        },
+        autonomic: {
+          baroreflexEnabled, mapSensedMmHg: mapSensed, baroFiring01: baroFiring,
+          sympathetic01: sympTone, vagal01: vagalTone, setpointMmHg: cur.baroSetpointMmHg,
+          hrMultiplier: hrMult, rpMultiplier: rpMult, emaxMultiplier: emaxMult,
+          rpEffectiveMmHgSMl: cur.rpSystemic * rpMult * disturbanceRpFactor,
+          disturbanceRpFactor,
         },
         valves: {
           mitral: { open01: valveOpen01.mitral, flowMlS: flows.mitral, gradientMmHg: valvePrev.mitral },
@@ -812,18 +1035,36 @@ function createPhysioKernel(options = {}) {
       },
       respiration: {
         phase: respPhase, phaseName: respPhase < cur.inspFraction ? 'inhale' : 'exhale',
-        ratePerMin: cur.respRatePerMin, lungVolumeMl: cur.frcMl + respV * 1000, volumeAboveFrcMl: respV * 1000,
+        ratePerMin: rrEff, lungVolumeMl: cur.frcMl + respV * 1000, volumeAboveFrcMl: respV * 1000,
         tidalVolumeMl: vtMl, flowLs: r.respFlow, flowMlS: r.respFlow * 1000,
         alveolarPressureCmH2O: r.pAlv, pleuralPressureCmH2O: r.pPl, musclePressureCmH2O: r.pMus,
         diaphragmDescentMm: cur.diaphragmFraction * respV * 1000 / cur.diaphragmAreaCm2 * 10,
         ribExpansionMm: (1 - cur.diaphragmFraction) * respV * 1000 * cur.ribExpansionFactor,
-        intercostal01: kClamp01(r.pMus / Math.max(1, cur.pMusMaxCmH2O)) * (1 - cur.diaphragmFraction) * 2,
-        minuteVentilationLMin: vtMl * cur.respRatePerMin / 1000, alveolarVentilationLMin: vaLMin,
+        intercostal01: kClamp01(r.pMus / Math.max(1, cur.pMusMaxCmH2O * driveMult)) * (1 - cur.diaphragmFraction) * 2,
+        minuteVentilationLMin: vtMl * rrEff / 1000, alveolarVentilationLMin: vaLMin,
+        complianceMlCmH2O: {
+          lung: cur.cLungMlCmH2O, chestWall: cur.cChestWallMlCmH2O,
+          total: 1 / (1 / cur.cLungMlCmH2O + 1 / cur.cChestWallMlCmH2O),
+        },
+        airwayResistanceCmH2OLs: cur.rAirwayCmH2OLs,
+        elastanceTotalCmH2OL: 1000 * (1 / cur.cLungMlCmH2O + 1 / cur.cChestWallMlCmH2O),
+        timeConstantS: cur.rAirwayCmH2OLs * (1 / (1 / cur.cLungMlCmH2O + 1 / cur.cChestWallMlCmH2O)) / 1000,
+        driveMultiplier: driveMult,
+        chemoreflex: {
+          educationalModel: true, setpointPaCO2MmHg: cur.chemSetpointPaCO2MmHg,
+          errorMmHg: gas.paco2 - cur.chemSetpointPaCO2MmHg,
+          requiredAlveolarVentilationLMin: vaRequiredLMin, requiredTidalVolumeMl: vtRequiredMl,
+        },
+        maxFlowThisBreathLs: breathFlowMaxAbs, flowBoundLs: cur.maxRespFlowLs,
         breathCount,
       },
       gas: {
         educationalModel: true, label: 'نموذج تعليمي — لا قياس حقيقي',
         pao2MmHg: gas.pao2, paco2MmHg: gas.paco2, sao2Pct: gas.sao2, svo2Pct: gas.svo2,
+        alveolarPo2MmHg: gas.pao2, arterialPo2MmHg: gas.pao2 - cur.aaGradientMmHg, aaGradientMmHg: cur.aaGradientMmHg,
+        caO2MlDl: caO2Now, cvO2MlDl: cvO2Now,
+        do2MlMin: beat.coLMin * caO2Now * 10,
+        o2ExtractionRatio: caO2Now > 0 ? (caO2Now - cvO2Now) / caO2Now : 0,
         vessels: {
           aorta: vessel(gas.sao2), carotid: vessel(gas.sao2), femoral: vessel(gas.sao2),
           pulmonaryVein: vessel(gas.sao2), leftHeart: vessel(gas.sao2),
@@ -858,7 +1099,11 @@ function createPhysioKernel(options = {}) {
         },
       },
       urinary: {
-        gfrMlMin: cur.gfrMlMin, urineRateMlMin: cur.gfrMlMin * (1 - cur.tubularReabsFrac),
+        gfrMlMin: gfrEff, urineRateMlMin: gfrEff * (1 - cur.tubularReabsFrac),
+        renal: {
+          educationalModel: true, rbfMlMin, rpfMlMin, filtrationFraction, autoregFactor,
+          gfrReferenceMlMin: cur.gfrMlMin, mapSensedMmHg: mapSensed,
+        },
         bladderVolumeMl: bladderMl, bladderFill01: kClamp01(bladderMl / cur.bladderVoidTriggerMl),
         urge01: kClamp01((bladderMl - cur.bladderFirstSensationMl) / (cur.bladderVoidTriggerMl - cur.bladderFirstSensationMl)),
         voiding, urineFlowMlS: step._urineFlow || 0,
@@ -880,6 +1125,7 @@ function createPhysioKernel(options = {}) {
   return {
     advance, getState, setActivity, startMeal, triggerVoid, reset,
     setSlowTimeScale(x) { slowTimeScale = x; }, getSlowTimeScale() { return slowTimeScale; },
+    perturbResistance, clearDisturbance, setBaroreflexEnabled, setRespRateOverride,
     drainEvents() { const e = eventQueue.sort((a, b) => a.t - b.t); eventQueue = []; return e; },
     getEventLog() { return [...eventLog].sort((a, b) => a.t - b.t); },
     getParams() { return { ...cur }; },
@@ -903,7 +1149,7 @@ const Physio = {
   get state(){ return KS; },
   advance(dt){
     if (this.frozen) return;
-    kernel.advance(dt * this.speed);
+    kernel.advance(Math.min(dt,0.12) * this.speed);
     KS = kernel.getState();
     this.t = KS.t;
     this.hrEff = KS.cardiac.hrBpm; this.hr = this.hrEff;
@@ -1079,7 +1325,7 @@ async function loadPack(keyName){
   const root = gltf.scene; root.name = pack; root.visible=desiredVisible[keyName]; body.add(root); groups[keyName] = root;
   const meshes = [];
   root.traverse(o => { if (o.isMesh) meshes.push(o); });
-  meshes.forEach((m, i) => { m.userData.pack = pack; m.userData.packKey = keyName; m.userData.idx = i; let o=m; while(o){ if(o.name&&/^(FJ\d+|LIVER_ENV)$/.test(o.name)){ m.userData.fj=o.name; break; } o=o.parent; } raycastTargets.push(m); });
+  meshes.forEach((m, i) => { if(m.geometry) dequantizeGeom(m.geometry); m.userData.pack = pack; m.userData.packKey = keyName; m.userData.idx = i; let o=m; while(o){ if(o.name&&/^(FJ\d+|LIVER_ENV)$/.test(o.name)){ m.userData.fj=o.name; break; } o=o.parent; } raycastTargets.push(m); });
   return meshes;
 }
 
@@ -1177,7 +1423,9 @@ let names2={digestive:{},urinary:{},head:{}};
 const fjNodes={digestive:{},urinary:{},head:{},respExt:{}};
 const suprahyoidMorphs=[]; // {mesh, idx} — عضلات فوق اللامي تفتح الفك
 let jawNode=null, jawBasePos=null, tonguePivot=null, esoPivot=null, stomachPivot=null, gallPivot=null, gallMat=null;
-let bladderMesh=null, bladderFillIdx=-1, bladderMat=null;
+let bladderMo=null; let bladderMesh=null, bladderFillIdx=-1, bladderMat=null;
+    const _bRec = bladderMesh ? (cpuMorphs.get(bladderMesh)||registerCpuMorph(bladderMesh)) : null;
+    bladderMo = (_bRec && _bRec.dict.fill!==undefined) ? {mesh:bladderMesh, rec:_bRec, idx:_bRec.dict.fill} : null;
 const ureterPivots={}, ureterDots={};
 const siPivots=[], colonPivots=[];
 let liverSegMesh=null, peritMesh=null, liverSegMeshes=[], peritMeshes=[];
@@ -1217,7 +1465,58 @@ function advanceDots(d,speed,visible){ if(!d) return; d.pts.visible=!!visible; i
    المضغ: دوران فك FJ3289 أمام قحف ثابت + انقباض عضلات فوق اللامي الحقيقية (فتح).
    الحجاب: مورف contract مشتق موسوم (هبوط قبة 12.36مم) يقوده نزول الحجاب من النواة. */
 let supraMorphs=[], diaMorph=null, interMorphs=[], respMuscleMorphs=[];
-function morphOf(mesh){ const d=mesh&&mesh.morphTargetDictionary; if(!d||d.contract===undefined) return null; return {mesh, idx:d.contract}; }
+
+/* ===== P0 device fix: CPU morphs — GPU morph-texture path removed (device GPU explosion) ===== */
+const cpuMorphs = new Map();
+function dequantizeGeom(g){
+  const a=g.getAttribute('position'); if(!a) return;
+  if(a.isInterleavedBufferAttribute||!(a.array instanceof Float32Array)){
+    const P=new Float32Array(a.count*3);
+    for(let i=0;i<a.count;i++){ P[i*3]=a.getX(i); P[i*3+1]=a.getY(i); P[i*3+2]=a.getZ(i); }
+    g.setAttribute('position',new THREE.BufferAttribute(P,3));
+  }
+}
+function attrToFloat32(a){
+  const P=new Float32Array(a.count*3);
+  for(let i=0;i<a.count;i++){ P[i*3]=a.getX(i); P[i*3+1]=a.getY(i); P[i*3+2]=a.getZ(i); }
+  return P;
+}
+function registerCpuMorph(mesh){
+  if(cpuMorphs.has(mesh)) return cpuMorphs.get(mesh);
+  const g=mesh.geometry; if(!g||!g.morphAttributes||!g.morphAttributes.position||!g.morphAttributes.position.length) return null;
+  mesh.updateWorldMatrix(true,false);
+  const ws=new THREE.Vector3(); mesh.matrixWorld.decompose(new THREE.Vector3(),new THREE.Quaternion(),ws);
+  const wScale=Math.max(Math.abs(ws.x),Math.abs(ws.y),Math.abs(ws.z))||1;
+  const pos=g.getAttribute('position'), nor=g.getAttribute('normal');
+  const basePos=attrToFloat32(pos), baseNor=nor?attrToFloat32(nor):null;
+  const deltas=g.morphAttributes.position.map(a=>attrToFloat32(a));
+  let maxDisp=0, bad=false, nanFixed=0;
+  deltas.forEach(d=>{ for(let i=0;i<d.length;i++){ if(!Number.isFinite(d[i])){ d[i]=0; nanFixed++; } } for(let i=0;i<d.length;i+=3){ const l=Math.hypot(d[i],d[i+1],d[i+2]); if(l>maxDisp)maxDisp=l; } });
+  if(nanFixed) console.warn('[P0] sanitized NaN morph delta components:',nanFixed,mesh.name||'');
+  const maxWorldDisp=maxDisp*wScale;
+  const rec={basePos,baseNor,deltas,maxWorldDisp,dict:Object.assign({},mesh.morphTargetDictionary||{}),disabled:false,cur:new Float32Array(deltas.length)};
+  if(maxWorldDisp>0.08){ rec.disabled=true; console.warn('[P0] morph disabled (unsafe displacement)',mesh.name||'',maxWorldDisp); }
+  cpuMorphs.set(mesh,rec);
+  g.morphAttributes={};
+  mesh.morphTargetInfluences=null;
+  (Array.isArray(mesh.material)?mesh.material:[mesh.material]).forEach(mm=>{if(mm)mm.needsUpdate=true;});
+  return rec;
+}
+function setMorphVal(mo,value){
+  if(!mo||!mo.rec||mo.rec.disabled) return;
+  const rec=mo.rec, idx=mo.idx;
+  let v=Number(value); if(!Number.isFinite(v)) v=0;
+  v=Math.max(0,Math.min(1,v));
+  if(Math.abs(v-rec.cur[idx])<0.002) return;
+  rec.cur[idx]=v;
+  const g=mo.mesh.geometry, pos=g.getAttribute('position'), nor=g.getAttribute('normal');
+  const bp=rec.basePos, pa=pos.array;
+  for(let i=0;i<pa.length;i++){ let s=bp[i]; for(let k=0;k<rec.deltas.length;k++){ const c=rec.cur[k]; if(c) s+=c*rec.deltas[k][i]; } pa[i]=Number.isFinite(s)?s:bp[i]; }
+  pos.needsUpdate=true;
+  if(nor&&rec.baseNor){ nor.needsUpdate=true; }
+  g.computeBoundingSphere();
+}
+function morphOf(mesh){ const rec=cpuMorphs.get(mesh)||registerCpuMorph(mesh); if(!rec) return null; const idx=rec.dict.contract; if(idx===undefined) return null; return {mesh, rec, idx}; }
 /* دمج شبكات مورف تشترك في إشارة انقباض واحدة: هندسة مفهرسة + ألوان رؤوس مخبوزة + دلتا مورف مدمجة.
    الأصول تبقى للمس فقط (visible=false). يقلل draw calls دون فقدان الحركة أو التسمية. */
 function mergeMorphBatch(meshes, parentGroup){
@@ -1229,18 +1528,19 @@ function mergeMorphBatch(meshes, parentGroup){
   const ranges=new Map();
   for(const m of list){
     const g=m.geometry, pos=g.getAttribute('position'), nor=g.getAttribute('normal'), col=g.getAttribute('color');
-    const delta=g.morphAttributes.position[m.morphTargetDictionary.contract];
+    const _rec=cpuMorphs.get(m); const delta=(g.morphAttributes.position&&g.morphAttributes.position[m.morphTargetDictionary.contract])||(_rec?{getX:i=>_rec.deltas[_rec.dict.contract][i*3],getY:i=>_rec.deltas[_rec.dict.contract][i*3+1],getZ:i=>_rec.deltas[_rec.dict.contract][i*3+2]}:null);
     const mat=Array.isArray(m.material)?m.material[0]:m.material;
     const baseCol=(mat&&mat.color)?mat.color:new THREE.Color(0xffffff);
     const mx=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);
-    const nm=new THREE.Matrix3().getNormalMatrix(mx); const _m3=new THREE.Matrix3();
+    const mxLin=mx.clone(); mxLin.setPosition(0,0,0); // linear part only: morph deltas keep node scale (transformDirection would normalize it away -> vertex explosion)
+    const nm=new THREE.Matrix3().getNormalMatrix(mx);
     const v=new THREE.Vector3(), nv=new THREE.Vector3();
     const start=vOff;
     for(let i=0;i<pos.count;i++){
       v.set(pos.getX(i),pos.getY(i),pos.getZ(i)).applyMatrix4(mx); P.push(v.x,v.y,v.z);
       if(nor){ nv.set(nor.getX(i),nor.getY(i),nor.getZ(i)).applyMatrix3(nm).normalize(); N.push(nv.x,nv.y,nv.z); } else N.push(0,1,0);
       if(col) C.push(col.getX(i)*baseCol.r,col.getY(i)*baseCol.g,col.getZ(i)*baseCol.b); else C.push(baseCol.r,baseCol.g,baseCol.b);
-      if(delta){ v.set(delta.getX(i),delta.getY(i),delta.getZ(i)).applyMatrix3(_m3.setFromMatrix4(mx)); D.push(v.x,v.y,v.z); } else D.push(0,0,0); // uifix P0: full linear transform incl. scale (was transformDirection x local len = x33k-77k displacement)
+      if(delta){ v.set(delta.getX(i),delta.getY(i),delta.getZ(i)).applyMatrix4(mxLin); D.push(Number.isFinite(v.x)?v.x:0,Number.isFinite(v.y)?v.y:0,Number.isFinite(v.z)?v.z:0); } else D.push(0,0,0);
     }
     const idx=g.index;
     if(idx){ for(let i=0;i<idx.count;i++) I.push(idx.getX(i)+vOff); }
@@ -1263,7 +1563,8 @@ function mergeMorphBatch(meshes, parentGroup){
   mm.userData.mergedRender=true; mm.frustumCulled=false; // uifix: morph displacement not in bounding sphere
   list.forEach(m=>{ m.userData.mergedRef=mm; });
   parentGroup.add(mm);
-  return [{mesh:mm, idx:0}];
+  const rec=registerCpuMorph(mm);
+  return rec?[{mesh:mm, rec, idx:0}]:[];
 }
 async function setupHeadPack(meshes){
   const root=groups.head; if(!root) return;
@@ -1288,16 +1589,16 @@ async function setupRespExtPack(meshes){
   // إخفاء نسخة الحجاب الساكنة داخل حزمة التنفس القديمة (المورف هو الفعّال)
   if(groups.resp){ groups.resp.traverse(o=>{ if(o.name==='FJ3131'){ o.visible=false; o.traverse(x=>{ if(x.isMesh){ const i=raycastTargets.indexOf(x); if(i>=0) raycastTargets.splice(i,1); } }); } }); }
 }
-function setMorph(mo,v){ const cur=mo.mesh.morphTargetInfluences[mo.idx]; if(Math.abs(cur-v)>0.002) mo.mesh.morphTargetInfluences[mo.idx]=v; }
+/* v6.5: CPU setMorphVal above is the single morph writer (GPU morph path removed) */
 function updateV6Morphs(){
   const d=KS.digestion, r=KS.respiration;
   const jawOpen=d.jawOpen01||0;
-  supraMorphs.forEach(mo=>setMorph(mo,jawOpen));
-  if(diaMorph) setMorph(diaMorph,Math.max(0,Math.min(1.0,(r.diaphragmDescentMm/12.36)*Math.min(1.6,Physio.motion))));
-  interMorphs.forEach(mo=>setMorph(mo,Math.max(0,Math.min(1,r.intercostal01))));
+  supraMorphs.forEach(mo=>setMorphVal(mo,jawOpen));
+  if(diaMorph) setMorphVal(diaMorph,Math.max(0,Math.min(1,(r.diaphragmDescentMm/12.36)*Math.min(1.6,Physio.motion))));
+  interMorphs.forEach(mo=>setMorphVal(mo,Math.max(0,Math.min(1,r.intercostal01))));
   const pMax=(kernel.getParams().pMusMaxCmH2O||10);
   const act=Math.max(0,Math.min(1,r.musclePressureCmH2O/pMax));
-  respMuscleMorphs.forEach(mo=>setMorph(mo,act*0.85));
+  respMuscleMorphs.forEach(mo=>setMorphVal(mo,act*0.85));
 }
 
 async function setupDigestiveUrinary(dMeshes,uMeshes){
@@ -1305,7 +1606,7 @@ async function setupDigestiveUrinary(dMeshes,uMeshes){
   for(const pack of ['digestive','urinary','head']){ const root=groups[pack]; if(!root) continue;
     root.traverse(o=>{ if(o.name&&/^(FJ\d+|LIVER_ENV)$/.test(o.name)) fjNodes[pack][o.name]=o; }); }
   // عضلات فوق اللامي (digastric/mylohyoid/geniohyoid/stylohyoid): مورف contract مشتق موسوم — ينقبض مع فتح الفك
-  if(groups.head) groups.head.traverse(o=>{ if(o.isMesh&&o.morphTargetDictionary&&o.morphTargetDictionary['contract']!==undefined) suprahyoidMorphs.push({mesh:o,idx:o.morphTargetDictionary['contract']}); });
+  if(groups.head) groups.head.traverse(o=>{ if(o.isMesh){ const mo=morphOf(o); if(mo) suprahyoidMorphs.push(mo); } });
   const grp=fj=>groupOf('digestive',fj);
   const pick=f=>dMeshes.filter(m=>m.userData.fj&&f(m.userData.fj));
   jawNode=fjNodes.digestive['FJ3289']||null;
@@ -1410,7 +1711,7 @@ function updateSysSystems(dt){
   const M=Math.min(1.6,Physio.motion);
   if(jawNode){ jawNode.rotation.x=THREE.MathUtils.degToRad(s.jawAngleDeg);
   const jawOpen01=Math.max(0,Math.min(1,(s.jawOpen01!==undefined?s.jawOpen01:s.jawAngleDeg/18)));
-  for(const sm of suprahyoidMorphs) sm.mesh.morphTargetInfluences[sm.idx]=jawOpen01;
+  for(const sm of suprahyoidMorphs) setMorphVal(sm,jawOpen01);
     jawNode.position.x=jawBasePos.x+s.jawLateralMm/1000; }
   if(tonguePivot&&jawNode) tonguePivot.rotation.x=jawNode.rotation.x*0.4;
   if(bolusMesh&&esoCurve){ let u=-1;
@@ -1441,7 +1742,7 @@ function updateSysSystems(dt){
     const mass=s.massMovement01*Math.pow(0.5+0.5*Math.cos(2*Math.PI*(u-s.colonProgress01)),2);
     const sc=1-0.07*s.haustral01*M-0.18*mass*M; it.pivot.scale.set(sc,sc,sc);
     it.mat.emissiveIntensity=0.3*mass+0.12*s.colonProgress01; });
-  if(bladderMesh&&bladderFillIdx>=0) bladderMesh.morphTargetInfluences[bladderFillIdx]=Math.max(0,Math.min(1,s.bladderVolumeMl/450));
+  if(bladderMesh&&bladderFillIdx>=0) setMorphVal(bladderMo,Math.max(0,Math.min(1,s.bladderVolumeMl/450)));
   if(bladderMat) bladderMat.emissiveIntensity=0.5*s.detrusor01+0.15*s.urge01;
   [['FJ3144',s.ureterLeft],['FJ3146',s.ureterRight]].forEach(([fj,u])=>{ const it=ureterPivots[fj]; if(!it) return;
     it.mat.emissiveIntensity=0.3*u.wave01; const sc=1-0.10*u.wave01*M; it.pivot.scale.set(sc,1,sc);
@@ -1554,7 +1855,7 @@ async function setupLungs(lungMeshes){
     const holder = new THREE.Group(); groups.lungs.add(holder);
     lungSide[side].forEach(m => holder.attach(m));
     const mm = await mergeBatch(lungSide[side], holder, { renderOrder: 2 }); // one draw per lung, lobe tints baked
-    if (mm) { mm.material.transparent = true; mm.material.opacity = 0.10; mm.material.depthWrite = false; }
+    if (mm) { mm.material.transparent = true; mm.material.opacity = 0.35; mm.material.depthWrite = true; }
     const p = makePivot(holder);
     p.userData.side = side === 'R' ? 1 : -1;
     lungPivots.push(p);
@@ -1562,8 +1863,8 @@ async function setupLungs(lungMeshes){
 }
 async function setupRespThorax(respMeshes, thoraxMeshes){
   diaphragmPivot = makePivot(respMeshes[respMeshes.length - 1]);
-  { const dm = respMeshes[respMeshes.length-1]; dm.material = dm.material.clone(); dm.material.transparent = true; dm.material.opacity = 0.15; dm.material.depthWrite = false; dm.renderOrder = 2; }
-  await mergeBatch(respMeshes.slice(0,-1), groups.resp, { renderOrder: 4 });
+  { const dm = respMeshes[respMeshes.length-1]; dm.material = dm.material.clone(); dm.material.transparent = true; dm.material.opacity = 0.30; dm.material.depthWrite = true; dm.renderOrder = 2; }
+  mergeBatch(respMeshes.slice(0,-1), groups.resp, { renderOrder: 4 });
   respPivot = makePivot(groups.resp);
   // ribs: 31 pivots -> 4 batches (side x height); same breathing formula per batch pivot
   const ribInfo = [];
@@ -1576,12 +1877,12 @@ async function setupRespThorax(respMeshes, thoraxMeshes){
       const holder = new THREE.Group(); groups.thorax.add(holder);
       const ms = band.map(r => r.m); ms.forEach(m => holder.attach(m));
       const mm = await mergeBatch(ms, holder, { renderOrder: 3 });
-      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.12; mm.material.depthWrite = false; }
+      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.30; mm.material.depthWrite = true; }
       const p = makePivot(holder); p.userData.side = side; pivots.ribs.push(p);
     }
   }
   const tm = await mergeBatch(thoraxMeshes.filter((m,i)=>!((i>=1&&i<=12)||(i>=20&&i<=38))), groups.thorax, { renderOrder: 3 });
-  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.12; tm.material.depthWrite = false; }
+  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.30; tm.material.depthWrite = true; }
 }
 async function setupVessels(vesselMeshes){
   const matCache = new Map();
@@ -1599,8 +1900,8 @@ async function setupVessels(vesselMeshes){
       mat.metalness = 0; // dielectric vessels (see mergeBatch note)
       mat.emissive = new THREE.Color(isVein ? 0x2244aa : 0xff2233);
       mat.emissiveIntensity = 0;
-      mat.transparent = true; mat.opacity = 0.12; mat.depthWrite = false;
-      const entry = { mat, delay: (band + 0.5) / BANDS * 0.35, gain: isVein ? 0.12 : 0.38 };
+      mat.transparent = true; mat.opacity = 0.55; mat.depthWrite = true;
+      const entry = { mat, delay: (band + 0.5) / BANDS * 0.35, gain: isVein ? 0.06 : 0.18 };
       matCache.set(cacheKey, entry);
       bandMats.push(entry);
     }
@@ -1771,6 +2072,7 @@ function crossed(prev, now, mark){ return prev < mark && now >= mark || (now < p
 function animate(){
   requestAnimationFrame(animate); if(document.hidden){ clock.getDelta(); return; }
   const rawDt = clock.getDelta(); const dt = Math.min(rawDt, 0.034); // uifix: bound kernel substeps under lag
+  __v62Frame(rawDt);
   Physio.advance(dt);
   const cp = Physio.cardiacPhase(), bp = Physio.breathPhase();
   const M = Physio.motion;
@@ -1811,17 +2113,17 @@ function animate(){
   for (const g of (window.__heartGlowMats || [])) {
     if (g.atrial) { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===0 ? 0.35+0.65*condProg.frac : condStepNow===1 ? 0.35+0.65*Math.sin(Math.PI*condProg.frac) : 0;
-      g.mat.emissiveIntensity = g.gain * Math.max(atr, wave);
+      g.mat.emissiveIntensity = 0.5 * g.gain * Math.max(atr, wave);
     } else if (condStepNow===5) { g.mat.emissive.setHex(0x2a7fff); // T: cool repolarization colour
       g.mat.emissiveIntensity = 0.30 * Math.sin(Math.PI*condProg.frac);
     } else { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===3 ? 0.25+0.75*condProg.frac : condStepNow===4 ? 0.85-0.35*condProg.frac : 0;
-      g.mat.emissiveIntensity = g.gain * Math.max(ventPos, wave);
+      g.mat.emissiveIntensity = 0.5 * g.gain * Math.max(ventPos, wave);
     }
   }
   for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.55 * s1Flash;   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
   for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.55 * s2Flash;   // صوت القلب الثاني: إغلاق الهلالية
-  heartLight.intensity = 0.20 * ventPos + 0.05; // uifix: calmer glow (Fariss: screen glows)
+  heartLight.intensity = 0.16 * ventPos + 0.03;
   // تمايل وقفي خفيف + ارتفاع الصدر مع النفس: إحساس «جسم حي» لا نموذج جامد
   body.rotation.z = 0.004 * Math.sin(Physio.t * 0.45) + 0.002 * Math.sin(Physio.t * 0.13);
   body.position.y = 0.0022 * bv;
@@ -2071,7 +2373,12 @@ document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{ const p=PRESETS[
   $('hr').value=p.hr; $('rr').value=p.rr; $('depth').value=p.depth; $('rrVal').textContent=p.rr;
   $('edv').value=p.edv; $('esv').value=p.esv; updateSV();
   document.querySelectorAll('.preset').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-pressed',String(on));}); });
-function updateSV(){ const b=KS.cardiac.beat;
+/* v6.2: قراءات الواجهة = مخرجات النواة حرفيًا (KS.cardiac.beat: svMl/efPct/coLMin/sbpMmHg/dbpMmHg/edvMl/esvMl).
+   قبل أول نبضة مكتملة (beatCount<1) تُعرض قيمة نواة ابتدائية محسوبة: نواة مسبار بنفس المعاملات تُقدَّم 3 نبضات، وتُوسم كمصدر ابتدائي. لا أرقام ثابتة في HTML. */
+let __probeBeat=null, __chipSource='kernel-init', __chipBeat=null;
+function kernelInitBeat(){ if(!__probeBeat){ const p=createPhysioKernel({slowTimeScale:120,activity:'rest',autoMeal:false}); let g=0; while(p.getState().cardiac.beat.beatCount<3&&g++<60) p.advance(0.25); __probeBeat={...p.getState().cardiac.beat}; } return __probeBeat; }
+function chipBeat(){ const b=KS.cardiac.beat; if(b&&b.beatCount>=1){ __chipSource='kernel-beat'; return b; } __chipSource='kernel-init'; return kernelInitBeat(); }
+function updateSV(){ const b=chipBeat(); __chipBeat=b;
   const edv=Math.round(b.edvMl), esv=Math.round(b.esvMl);
   $('edv').value=Math.max(80,Math.min(160,edv)); $('esv').value=Math.max(20,Math.min(120,esv));
   $('edvVal').textContent=edv; $('esvVal').textContent=esv;
@@ -2079,10 +2386,12 @@ function updateSV(){ const b=KS.cardiac.beat;
   $('svChip').textContent='SV '+Math.round(b.svMl)+' mL';
   $('efChip').textContent='EF '+Math.round(b.efPct)+'%';
   $('coChip').textContent='CO '+b.coLMin.toFixed(1)+' L/min';
-  const bp=$('bpChip'); if(bp) bp.textContent='BP '+Math.round(b.sbpMmHg)+'/'+Math.round(b.dbpMmHg); }
+  const bp=$('bpChip'); if(bp) bp.textContent='BP '+Math.round(b.sbpMmHg)+'/'+Math.round(b.dbpMmHg);
+  ['svChip','coChip','efChip','bpChip'].forEach(id=>{ const el=$(id); if(el){ el.dataset.source=__chipSource; el.dataset.beat=String(KS.cardiac.beat.beatCount); } });
+  const src=$('chipSrc'); if(src) src.textContent=__chipSource==='kernel-beat'?t('chipSrcLive')+KS.cardiac.beat.beatCount:t('chipSrcInit'); }
 window.updateSV=updateSV;
 $('edv').oninput=updateSV; $('esv').oninput=updateSV; updateSV();
-function setGroupOpacity(g,op){ if(!g)return; g.traverse(o=>{ if(o.isMesh){ const m=o.material; if(m.userData._baseOp===undefined){ m.userData._baseOp=m.opacity; m.userData._baseTr=m.transparent; m.userData._baseDw=m.depthWrite; } m.transparent=op<1; m.opacity=op; m.depthWrite=op>=1; } }); }
+function setGroupOpacity(g,op){ if(!g)return; g.traverse(o=>{ if(o.isMesh){ const m=o.material; if(m.userData._baseOp===undefined){ m.userData._baseOp=m.opacity; m.userData._baseTr=m.transparent; m.userData._baseDw=m.depthWrite; } m.transparent=op<1; m.opacity=op; m.depthWrite=true; } }); }
 function restoreGroupOpacity(g){ if(!g)return; g.traverse(o=>{ if(o.isMesh&&o.material.userData._baseOp!==undefined){ const m=o.material; m.opacity=m.userData._baseOp; m.transparent=m.userData._baseTr; m.depthWrite=m.userData._baseDw; } }); }
 function fitToBox(box,keepDir=true){
   if(!box||box.isEmpty()) return;
@@ -2113,7 +2422,7 @@ function setJawFade(on){ [[pharynxMat,0.35],[teethMat,0.55]].forEach(([m,op])=>{
 function syncFocusBtns(){ [['focusHeart','heart'],['focusBody','body'],['focusDigest','digest'],['focusJaw','jaw']].forEach(([id,k])=>{ const b=$(id); if(b) b.setAttribute('aria-pressed',String(FOCUS===k)); }); }
 $('focusHeart').onclick=()=>{ FOCUS='heart'; setJawFade(false); desiredVisible.heart=true; if(groups.heart)groups.heart.visible=true;
   document.querySelector('[data-sys="heart"]').classList.add('on'); document.querySelector('[data-sys="heart"]').setAttribute('aria-pressed','true');
-  setGroupOpacity(groups.lungs,0.10); setGroupOpacity(groups.thorax,0.08); setGroupOpacity(groups.vessels,0.12);
+  setGroupOpacity(groups.lungs,0.35); setGroupOpacity(groups.thorax,0.30); setGroupOpacity(groups.vessels,0.55);
   applyFocusVisibility(); syncFocusBtns(); userMoved=false; fitCamera(false); };
 $('focusBody').onclick=async()=>{ FOCUS='body'; setJawFade(false); restoreGroupOpacity(groups.lungs); restoreGroupOpacity(groups.thorax); restoreGroupOpacity(groups.vessels);
   applyFocusVisibility(); syncFocusBtns(); userMoved=false; await showSystems(['vessels','respExt','head','digestive','urinary']); applyFocusVisibility(); if(FOCUS==='body'){ setGroupOpacity(groups.thorax,0.10); setGroupOpacity(groups.vessels,0.16); fitCamera(false); } };
@@ -2245,11 +2554,110 @@ window.__living={
       counts:{ventricle:pivots.ventricle.length,atrium:pivots.atrium.length,av:pivots.av.length,sl:pivots.sl.length,ribs:pivots.ribs.length,lungs:lungPivots.length,lungMeshes:(names['lungs-derived']||[]).length,vessels:pivots.vessels.length},
       fps:fpsShown,pixelRatio,focus:FOCUS,failedPacks:[...failedPacks],packsLoaded:Object.keys(packState).filter(k=>packState[k].loaded),offlineSaved:$('offlineStatus').dataset.saved==='true',offlineCount:Number($('offlineStatus').dataset.count||0),
       cameraDistance:camera.position.distanceTo(controls.target),cameraPos:camera.position.toArray(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
-      sys:sysState?{t:sysT,timeScale:sysTimeScale,sysFrozen,mealCount,jawAngleDeg:sysState.jawAngleDeg,jawRotX:jawNode?jawNode.rotation.x:null,jawLateralMm:sysState.jawLateralMm,chewing:sysState.chewing,swallowPhase:sysState.swallowPhase,bolusCm:sysState.bolusPositionCm,bolusVisible:bolusMesh?bolusMesh.visible:null,lesOpen:sysState.lesOpen,stomachVolumeMl:sysState.stomachVolumeMl,stomachScaleX:stomachPivot?stomachPivot.scale.x:null,chymeVisible:chymeMesh?chymeMesh.visible:null,chymeFrontCm:sysState.chymeFrontCm,gallbladderVolumeMl:sysState.gallbladderVolumeMl,bladderVolumeMl:sysState.bladderVolumeMl,bladderMorph:(bladderMesh&&bladderFillIdx>=0)?bladderMesh.morphTargetInfluences[bladderFillIdx]:null,urge01:sysState.urge01,voiding:sysState.voiding,urineFlowMlS:sysState.urineFlowMlS,ureterLeftCm:sysState.ureterLeft.bolusCm,ureterRightCm:sysState.ureterRight.bolusCm,arterialColor01:sysState.blood.arterialColor01,venousColor01:sysState.blood.venousColor01,arterialFlow01:sysState.blood.arterialFlow01}:null,
-      v6:{headNodes:Object.keys(fjNodes.head).length,respExtNodes:Object.keys(fjNodes.respExt).length,supraMorphs:supraMorphs.length,interMorphs:interMorphs.length,respMuscleMorphs:respMuscleMorphs.length,diaMorph:diaMorph?diaMorph.mesh.morphTargetInfluences[diaMorph.idx]:null,supraMax:supraMorphs.length?Math.max(...supraMorphs.map(m=>m.mesh.morphTargetInfluences[m.idx])):null,interMax:interMorphs.length?Math.max(...interMorphs.map(m=>m.mesh.morphTargetInfluences[m.idx])):null,staticDiaHidden:(()=>{let h=null; if(groups.resp) groups.resp.traverse(o=>{if(o.name==='FJ3131')h=!o.visible;}); return h;})()},
+      sys:sysState?{t:sysT,timeScale:sysTimeScale,sysFrozen,mealCount,jawAngleDeg:sysState.jawAngleDeg,jawRotX:jawNode?jawNode.rotation.x:null,jawLateralMm:sysState.jawLateralMm,chewing:sysState.chewing,swallowPhase:sysState.swallowPhase,bolusCm:sysState.bolusPositionCm,bolusVisible:bolusMesh?bolusMesh.visible:null,lesOpen:sysState.lesOpen,stomachVolumeMl:sysState.stomachVolumeMl,stomachScaleX:stomachPivot?stomachPivot.scale.x:null,chymeVisible:chymeMesh?chymeMesh.visible:null,chymeFrontCm:sysState.chymeFrontCm,gallbladderVolumeMl:sysState.gallbladderVolumeMl,bladderVolumeMl:sysState.bladderVolumeMl,bladderMorph:bladderMo?bladderMo.rec.cur[bladderMo.idx]:null,urge01:sysState.urge01,voiding:sysState.voiding,urineFlowMlS:sysState.urineFlowMlS,ureterLeftCm:sysState.ureterLeft.bolusCm,ureterRightCm:sysState.ureterRight.bolusCm,arterialColor01:sysState.blood.arterialColor01,venousColor01:sysState.blood.venousColor01,arterialFlow01:sysState.blood.arterialFlow01}:null,
+      v6:{headNodes:Object.keys(fjNodes.head).length,respExtNodes:Object.keys(fjNodes.respExt).length,supraMorphs:supraMorphs.length,interMorphs:interMorphs.length,respMuscleMorphs:respMuscleMorphs.length,diaMorph:diaMorph?diaMorph.rec.cur[diaMorph.idx]:null,supraMax:supraMorphs.length?Math.max(...supraMorphs.map(m=>m.rec.cur[m.idx])):null,interMax:interMorphs.length?Math.max(...interMorphs.map(m=>m.rec.cur[m.idx])):null,staticDiaHidden:(()=>{let h=null; if(groups.resp) groups.resp.traverse(o=>{if(o.name==='FJ3131')h=!o.visible;}); return h;})()},
       sysCounts:{digestiveNodes:Object.keys(fjNodes.digestive).length,urinaryNodes:Object.keys(fjNodes.urinary).length,siPivots:siPivots.length,colonPivots:colonPivots.length,bladderFillIdx,names2Digestive:Object.keys(names2.digestive||{}).length,names2Urinary:Object.keys(names2.urinary||{}).length,headNodes:Object.keys(fjNodes.head||{}).length,names2Head:Object.keys(names2.head||{}).length,suprahyoidMorphs:suprahyoidMorphs.length}};
   }
 };
+/* ================= v6.2 UI: أدوات قياس فارس + واجهة اختبار آلي =================
+   القياس مطفي افتراضيًا. عند الإطفاء: عدّاد إطارات خفيف فقط (totalFrames++) بلا حسابات في الحلقة.
+   عند التفعيل: حلقة زمن إطار متدحرجة 300 إطار، تحديث لوحة كل 0.5s، ذاكرة WebGL كل 2s.
+   الذاكرة الفعلية وقت التشغيل: بايتات الهندسات من BufferAttribute.array.byteLength الفعلية للهندسات المرئية،
+   والخامات من byteLength المضغوط أو أبعاد الصورة الفعلية ×4 (RGBA8)، مع وسم مصدر كل رقم. */
+const V62={on:false,totalFrames:0,ring:new Float32Array(300),head:0,n:0,taps:0,names:0,namesBeforeTap:0,nameLog:[],lastMem:null,lastMemAt:0,panelAcc:0};
+function __v62Frame(rawDt){ V62.totalFrames++; if(!V62.on) return; const ms=rawDt*1000; if(!(ms>0)) return; /* لا سقف أعلى: الإطارات البطيئة تُحسب بصدق في P95/P99 */
+  V62.ring[V62.head]=ms; V62.head=(V62.head+1)%300; if(V62.n<300)V62.n++;
+  V62.panelAcc+=rawDt; if(V62.panelAcc>=0.5){ V62.panelAcc=0; renderMeasurePanel(); } }
+function v62FrameTimes(){ const out=[]; const start=V62.n<300?0:V62.head; for(let i=0;i<V62.n;i++) out.push(V62.ring[(start+i)%300]); return out; }
+function v62FpsStats(){ const a=v62FrameTimes();
+  if(!a.length) return {enabled:V62.on,frames:0,totalFrames:V62.totalFrames,fps:null,avgMs:null,p95Ms:null,p99Ms:null,minMs:null,maxMs:null,window:300,percentileMethod:'nearest-rank'};
+  const s=[...a].sort((x,y)=>x-y); const avg=a.reduce((x,y)=>x+y,0)/a.length;
+  const pct=p=>s[Math.min(s.length-1,Math.max(0,Math.ceil(p/100*s.length)-1))];
+  return {enabled:V62.on,frames:a.length,totalFrames:V62.totalFrames,fps:1000/avg,avgMs:avg,p95Ms:pct(95),p99Ms:pct(99),minMs:s[0],maxMs:s[s.length-1],window:300,percentileMethod:'nearest-rank'}; }
+function v62WebglMemory(){
+  const info=renderer.info; const geosVis=new Set(), geosAll=new Set(), texs=new Set(), bufs=new Set();
+  let geoBytesVis=0, geoBytesAll=0, attrCount=0;
+  function geoBytes(g){ let b=0; const addAttr=a=>{ if(!a) return; attrCount++;
+      if(a.isInterleavedBufferAttribute){ const d=a.data; if(d&&d.array&&!bufs.has(d)){ bufs.add(d); b+=d.array.byteLength; } }
+      else if(a.array){ b+=a.array.byteLength; } };
+    for(const k in g.attributes) addAttr(g.attributes[k]);
+    if(g.index) addAttr(g.index);
+    if(g.morphAttributes) for(const k in g.morphAttributes) for(const a of g.morphAttributes[k]) addAttr(a);
+    return b; }
+  (function walk(o,vis){ const v=vis&&o.visible!==false;
+    if(o.geometry){ if(!geosAll.has(o.geometry)){ geosAll.add(o.geometry); const b=geoBytes(o.geometry); geoBytesAll+=b; if(v){ geosVis.add(o.geometry); geoBytesVis+=b; } }
+      else if(v&&!geosVis.has(o.geometry)){ geosVis.add(o.geometry); geoBytesVis+=geoBytes(o.geometry); } }
+    if(o.isInstancedMesh&&o.instanceMatrix&&o.instanceMatrix.array) { geoBytesAll+=o.instanceMatrix.array.byteLength; if(v) geoBytesVis+=o.instanceMatrix.array.byteLength; }
+    const mats=Array.isArray(o.material)?o.material:(o.material?[o.material]:[]);
+    for(const m of mats){ for(const k in m){ const val=m[k]; if(val&&val.isTexture) texs.add(val); } if(m.uniforms){ for(const k in m.uniforms){ const val=m.uniforms[k]&&m.uniforms[k].value; if(val&&val.isTexture) texs.add(val); } } }
+    (o.children||[]).forEach(c=>walk(c,v)); })(scene,true);
+  let texBytes=0; const texDetail=[];
+  for(const tx of texs){ let b=0,how=''; const img=tx.image;
+    if(tx.isCompressedTexture||(tx.mipmaps&&tx.mipmaps.length&&tx.mipmaps[0]&&tx.mipmaps[0].data)){ b=(tx.mipmaps||[]).reduce((s2,mm)=>s2+(mm.data?mm.data.byteLength:0),0); how='compressed mipmaps byteLength (actual)'; }
+    else if(img&&img.width&&img.height){ const mip=(tx.generateMipmaps&&tx.minFilter!==THREE.NearestFilter&&tx.minFilter!==THREE.LinearFilter)?4/3:1; b=Math.round(img.width*img.height*4*mip); how='image '+img.width+'x'+img.height+' RGBA8'+(mip>1?' +mipmaps x4/3':''); }
+    else { b=0; how='no image data yet'; }
+    texBytes+=b; texDetail.push({bytes:b,how}); }
+  const gl=renderer.getContext(); const fbW=gl.drawingBufferWidth, fbH=gl.drawingBufferHeight;
+  const fbBytes=fbW*fbH*8;
+  const heap=(typeof performance!=='undefined'&&performance.memory)?{used:performance.memory.usedJSHeapSize,total:performance.memory.totalJSHeapSize,limit:performance.memory.jsHeapSizeLimit,source:'performance.memory'}:null;
+  return { geometries:{rendererInfoCount:info.memory.geometries,traversedVisible:geosVis.size,traversedAll:geosAll.size,bytes:geoBytesVis,bytesAllTraversed:geoBytesAll,attributes:attrCount,source:'visible geometries: BufferAttribute.array.byteLength (actual arrays uploaded to GPU); renderer.info.memory.geometries is the GPU-resident count'},
+    textures:{rendererInfoCount:info.memory.textures,traversedUnique:texs.size,bytes:texBytes,source:'per texture: compressed mipmaps byteLength (actual) or image w*h*4 RGBA8 from actual dimensions',detail:texDetail.slice(0,40)},
+    drawingBuffer:{width:fbW,height:fbH,bytes:fbBytes,source:'drawingBuffer w*h*8 (RGBA8 color + depth/stencil estimate)'},
+    totalWebGLBytes:geoBytesVis+texBytes+fbBytes,
+    drawCalls:info.render.calls,triangles:info.render.triangles,programs:info.programs?info.programs.length:null,
+    jsHeap:heap,jsHeapSource:heap?'performance.memory':'unavailable on this browser',
+    at:new Date().toISOString() }; }
+function v62mb(b){ return b==null?'—':(b/1048576).toFixed(2)+' MB'; }
+function renderMeasurePanel(){ const el=$('measurePanel'); if(!el||!V62.on) return; const f=v62FpsStats();
+  if(!V62.lastMem||Date.now()-V62.lastMemAt>2000){ V62.lastMem=v62WebglMemory(); V62.lastMemAt=Date.now(); }
+  const m=V62.lastMem;
+  el.textContent=[
+   'FPS '+(f.fps?f.fps.toFixed(1):'—')+' | frame avg '+(f.avgMs?f.avgMs.toFixed(2):'—')+'ms P95 '+(f.p95Ms?f.p95Ms.toFixed(2):'—')+' P99 '+(f.p99Ms?f.p99Ms.toFixed(2):'—')+' (n='+f.frames+'/300)',
+   'drawCalls '+m.drawCalls+' | triangles '+m.triangles.toLocaleString('en-US')+' | programs '+m.programs,
+   'WebGL geo '+v62mb(m.geometries.bytes)+' ('+m.geometries.traversedVisible+' visible / info '+m.geometries.rendererInfoCount+') [attr byteLength]',
+   'WebGL tex '+v62mb(m.textures.bytes)+' ('+m.textures.traversedUnique+' / info '+m.textures.rendererInfoCount+') [image/compressed]',
+   'framebuffer '+v62mb(m.drawingBuffer.bytes)+' '+m.drawingBuffer.width+'x'+m.drawingBuffer.height+' [w*h*8 est]',
+   'WebGL total '+v62mb(m.totalWebGLBytes),
+   'JS heap '+(m.jsHeap?v62mb(m.jsHeap.used)+' / '+v62mb(m.jsHeap.total)+' [performance.memory]':'unavailable'),
+   'taps '+V62.taps+' | names '+V62.names+' | namesBeforeTap '+V62.namesBeforeTap,
+   'DPR '+devicePixelRatio+' | pixelRatio '+pixelRatio+' | '+innerWidth+'x'+innerHeight
+  ].join('\n'); }
+function v62SetMeasure(on){ V62.on=!!on; const b=$('measureBtn'),p=$('measurePanel'),c=$('copyMeasureBtn');
+  if(b){ b.setAttribute('aria-pressed',String(V62.on)); b.classList.toggle('on',V62.on); }
+  if(p) p.hidden=!V62.on; if(c) c.disabled=!V62.on;
+  if(V62.on){ V62.head=0; V62.n=0; V62.lastMem=null; renderMeasurePanel(); } }
+function v62Report(){ const f=v62FpsStats(); const m=v62WebglMemory(); const b=chipBeat(); const live=KS.cardiac.beat;
+  return ['تقرير قياس المجسم الحي — APEX 27 v6.2',
+   'الوقت: '+new Date().toLocaleString('ar-EG'),
+   'FPS: '+(f.fps?f.fps.toFixed(1):'—')+' | متوسط الإطار: '+(f.avgMs?f.avgMs.toFixed(2):'—')+'ms | P95: '+(f.p95Ms?f.p95Ms.toFixed(2):'—')+'ms | P99: '+(f.p99Ms?f.p99Ms.toFixed(2):'—')+'ms (عينة '+f.frames+' إطار)',
+   'رسم: draw calls '+m.drawCalls+' | مثلثات '+m.triangles,
+   'ذاكرة WebGL وقت التشغيل: هندسات '+v62mb(m.geometries.bytes)+' + خامات '+v62mb(m.textures.bytes)+' + إطار '+v62mb(m.drawingBuffer.bytes)+' = '+v62mb(m.totalWebGLBytes),
+   'ذاكرة JS heap: '+(m.jsHeap?v62mb(m.jsHeap.used):'غير متاحة في هذا المتصفح'),
+   'قراءات النواة: SV '+Math.round(b.svMl)+' mL | EF '+Math.round(b.efPct)+'% | CO '+b.coLMin.toFixed(2)+' L/min | BP '+Math.round(b.sbpMmHg)+'/'+Math.round(b.dbpMmHg)+' (مصدر: '+(__chipSource==='kernel-beat'?('نبضة مكتملة #'+live.beatCount):'قيمة نواة ابتدائية محسوبة')+')',
+   'لمسات: '+V62.taps+' | أسماء ظهرت: '+V62.names+' | قبل أول لمس: '+V62.namesBeforeTap,
+   'الشاشة: '+innerWidth+'×'+innerHeight+' | DPR '+devicePixelRatio+' | الجهاز: '+navigator.userAgent].join('\n'); }
+async function v62CopyReport(){ const txt=v62Report(); let ok=false;
+  try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(e2){} }
+  const c=$('copyMeasureBtn'); if(c){ const old=c.textContent; c.textContent=ok?t('copied'):txt.slice(0,0)+'—'; setTimeout(()=>{ c.textContent=t('copyMeasure'); },1800); }
+  return ok; }
+renderer.domElement.addEventListener('pointerdown',()=>{ V62.taps++; });
+const __showSelectedOrig=showSelected;
+showSelected=function(e2){ V62.names++; if(V62.taps===0)V62.namesBeforeTap++; V62.nameLog.push({t:Date.now(),taps:V62.taps,ar:e2&&e2.ar,en:e2&&e2.en}); if(V62.nameLog.length>50)V62.nameLog.shift(); __showSelectedOrig(e2); };
+window.__v62={ version:'6.4-p0', cpuMorphs:()=>({count:cpuMorphs.size,disabled:[...cpuMorphs.values()].filter(r=>r.disabled).length,maxWorldDisp:[...cpuMorphs.values()].map(r=>+r.maxWorldDisp.toFixed(4))}), scanNaN:()=>{ let scanned=0,nanGeos=0; const names=[]; body.traverse(o=>{ if(o.isMesh&&o.geometry){ const p=o.geometry.getAttribute('position'); if(!p)return; scanned++; const a=p.array; let bad=false; for(let i=0;i<a.length;i++){ if(!Number.isFinite(a[i])){bad=true;break;} } if(bad){nanGeos++; names.push((o.name||'')+'|'+(o.userData?.fj||'')+'|'+(o.userData?.pack||'')+'|vis='+o.visible+'|merged='+!!o.userData.mergedRender);} } }); return {scanned,nanGeos,names:names.slice(0,12)}; },
+  fpsStats:v62FpsStats, frameTimes:v62FrameTimes, webglMemory:v62WebglMemory,
+  get tapCount(){ return V62.taps; }, get namesShownBeforeTap(){ return V62.namesBeforeTap; },
+  get namesShown(){ return V62.names; }, get measureOn(){ return V62.on; },
+  setMeasure:v62SetMeasure, measureReport:v62Report, copyReport:v62CopyReport,
+  chipReadings(){ const b=chipBeat(); const live=KS.cardiac.beat;
+    return { source:__chipSource, liveBeatCount:live.beatCount,
+      kernel:{svMl:b.svMl,efPct:b.efPct,coLMin:b.coLMin,sbpMmHg:b.sbpMmHg,dbpMmHg:b.dbpMmHg,edvMl:b.edvMl,esvMl:b.esvMl,beatCount:b.beatCount},
+      liveKernel:{svMl:live.svMl,efPct:live.efPct,coLMin:live.coLMin,sbpMmHg:live.sbpMmHg,dbpMmHg:live.dbpMmHg,edvMl:live.edvMl,esvMl:live.esvMl},
+      displayed:{sv:$('svChip').textContent,co:$('coChip').textContent,ef:$('efChip').textContent,bp:$('bpChip').textContent,chipSrc:$('chipSrc')?$('chipSrc').textContent:''} }; },
+  namesVisibleNow(){ return !!(selectedEntry&&$('nameCard').style.display!=='none'); },
+  resetCounters(){ V62.taps=0; V62.names=0; V62.namesBeforeTap=0; V62.nameLog.length=0; } };
+$('measureBtn').onclick=()=>v62SetMeasure(!V62.on);
+$('copyMeasureBtn').onclick=()=>v62CopyReport();
+
 applyLang(); animate();
 init().catch(err=>{ $('loadMsg').textContent=t('loadError')+err.message; $('retryBtn').style.display=''; console.error(err); });
 </script>
