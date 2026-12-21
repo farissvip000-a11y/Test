@@ -631,7 +631,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5238.css?v=5.240">
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
-<link rel="stylesheet" href="apex-v5251.css?v=5.259">
+<link rel="stylesheet" href="apex-v5251.css?v=5.260">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -5343,7 +5343,7 @@ const db = __r('js/database/db.js');
 const { h, esc, minutesToHM, shuffle, sanitizeHtml, download, apexSrcOptions } = __r('js/services/utils.js');
 const { t, getLang } = __r('js/services/i18n.js');
 const { icon } = __r('js/services/icons.js');
-const { grade, pickQuestions, scoreAttempt, blanksOf, blankPrompt, DIFFS } = __r('js/services/exam-logic.js');
+const { grade, pickQuestions, scoreAttempt, blanksOf, blankPrompt, DIFFS, documented, createSession, serializeSession, restoreSession, sessionLeftMs, beginSubmit, cancelSubmit, completeSubmit } = __r('js/services/exam-logic.js');
 const { listSubjects } = __r('js/services/repo.js');
 const { toast, modal, confirmDialog, emptyState, pageHead, tabs, progressBar, overflowMenu, bottomSheet } = __r('js/components/ui.js');
 const { lineChart } = __r('js/components/charts.js');
@@ -5570,46 +5570,96 @@ async function importQuestionsTxt(onDone) {
 async function takeExam(root, id) {
   const exam = await db.get('exams', id); if (!exam) { root.append(emptyState(t('not_found'), 'empty-generic')); return; }
   const bank = await db.getAll('questions');
-  const draftKey = 'apex-exam-draft:' + exam.id;
-  let draft = null; try { draft = JSON.parse(localStorage.getItem(draftKey) || 'null'); if (draft && Date.now() - (draft.savedAt || 0) >= 7 * 86400000) { localStorage.removeItem(draftKey); draft = null; } } catch (e) { draft = null; }
-  let qs = (draft && Array.isArray(draft.qs) && draft.qs.length) ? draft.qs : exam.mode === 'manual' ? exam.questionIds.map((qid) => bank.find((q) => q.id === qid)).filter(Boolean) : pickQuestions(exam.documentId ? bank.filter((q) => q.sourceDocId === exam.documentId) : bank, { count: exam.count, difficulty: exam.difficulty, subjectId: exam.subjectId });
-  const Q = window.ApexQuality;
-  if (Q && qs.length) { const v = Q.validateExamQuestions(qs, { requireExplanation: false, requireTopic: false }); if (v.rejected.length) toast(getLang() === 'ar' ? `تم استبعاد ${v.rejected.length} سؤال غير صالح من هذا الامتحان` : `${v.rejected.length} invalid question(s) were excluded from this exam`, 'err'); qs = v.accepted; }
+  const SKEY = 'apex.exam.session.v1:' + exam.id;
+  const saveSession = () => { try { localStorage.setItem(SKEY, serializeSession(session)); } catch (e) { /* storage full: exam continues in memory */ } };
+  const clearSession = () => { try { localStorage.removeItem(SKEY); } catch (e) {} };
+
+  // Restore a previous in-progress session for this exam, if any.
+  let restored = null, restoredExpired = false;
+  try { const r = restoreSession(localStorage.getItem(SKEY), Date.now()); restored = r.state; restoredExpired = r.expired; } catch (e) {}
+  if (!restored) {
+    try {
+      const dk = 'apex-exam-draft:' + exam.id;
+      const draft = JSON.parse(localStorage.getItem(dk) || 'null');
+      if (draft && Array.isArray(draft.qs) && draft.qs.length && Date.now() - (draft.savedAt || 0) < 7 * 86400000) {
+        const startedAt = draft.startedAt || Date.now();
+        restored = { v: 1, examId: exam.id, qids: draft.qs.map((q) => q.id), orders: draft.qs.map((q) => (Array.isArray(q._order) ? q._order : null)), answers: draft.answers || {}, flags: draft.flagged || [], idx: draft.idx || 0, startedAt, endAt: (exam.minutes || 0) > 0 ? startedAt + exam.minutes * 60000 : null, submitting: false, done: false };
+        restoredExpired = restored.endAt != null && Date.now() >= restored.endAt;
+        localStorage.removeItem(dk);
+      }
+    } catch (e) { /* draft unreadable: fresh session */ }
+  }
+
+  let qs;
+  if (restored) {
+    const byId = new Map(bank.map((q) => [q.id, q]));
+    qs = restored.qids.map((qid, i) => { const q = byId.get(qid); return q ? (restored.orders[i] ? { ...q, _order: restored.orders[i] } : q) : null; }).filter(Boolean);
+    if (!qs.length) { restored = null; clearSession(); }
+  }
+  if (!restored) {
+    qs = exam.mode === 'manual' ? exam.questionIds.map((qid) => bank.find((q) => q.id === qid)).filter(Boolean) : pickQuestions(exam.documentId ? bank.filter((q) => q.sourceDocId === exam.documentId) : bank, { count: exam.count, difficulty: exam.difficulty, subjectId: exam.subjectId });
+    const Q = window.ApexQuality;
+    if (Q && qs.length) { const v = Q.validateExamQuestions(qs, { requireExplanation: false, requireTopic: false }); if (v.rejected.length) toast(getLang() === 'ar' ? `تم استبعاد ${v.rejected.length} سؤال غير صالح من هذا الامتحان` : `${v.rejected.length} invalid question(s) were excluded from this exam`, 'err'); qs = v.accepted; }
+    // R4: source-or-documentation gate (PART 7 acceptance).
+    const undoc = qs.filter((q) => !documented(q));
+    if (undoc.length) { toast(getLang() === 'ar' ? `تم استبعاد ${undoc.length} سؤال بلا مصدر أو شرح موثق` : `${undoc.length} question(s) without a source or explanation were excluded`, 'err'); qs = qs.filter((q) => documented(q)); }
+    qs = qs.map((q) => (q.type === 'mcq' ? { ...q, _order: shuffle(q.options.map((_, i) => i)) } : q)); // shuffle display order only; stored index stays valid
+  }
   if (!qs.length) { root.append(emptyState(t('no_questions'), 'empty-generic', h('button', { class: 'btn', onclick: () => go('exams') }, t('back')))); return; }
-  qs = qs.map((q) => (q.type === 'mcq' && !q._order ? { ...q, _order: shuffle(q.options.map((_, i) => i)) } : q)); // shuffle display order only; stored index stays valid
-  const answers = {}; const flagged = new Set(); let idx = 0; let t0 = Date.now(); const limit = (exam.minutes || 0) * 60000; let finished = false; let timerId = null;
-  // v5.150: an in-progress exam survives reload/close. Draft is local-only,
-  // keyed by exam + exact question set, cleared on submit.
-  const saveDraft = () => { try { localStorage.setItem(draftKey, JSON.stringify({ qs, answers, flagged: [...flagged], idx, startedAt: t0, savedAt: Date.now() })); } catch (e) { /* storage full: exam continues in memory */ } };
-  if (draft) { Object.assign(answers, draft.answers || {}); (draft.flagged || []).forEach((x) => flagged.add(x)); idx = Math.min(Math.max(0, draft.idx || 0), qs.length - 1); if (draft.startedAt) t0 = draft.startedAt;
-    if (Object.keys(answers).length) toast(getLang() === 'ar' ? 'استُعيدت إجابات امتحانك غير المكتمل.' : 'Your unfinished exam answers were restored.', 'ok'); }
+
+  const session = restored || createSession({ examId: exam.id, qs, minutes: exam.minutes || 0, now: Date.now() });
+  const answers = session.answers; const flagged = new Set(session.flags); let idx = Math.min(session.idx || 0, qs.length - 1);
+  const t0 = session.startedAt; let timerId = null;
+  const sync = () => { session.answers = answers; session.flags = [...flagged]; session.idx = idx; saveSession(); };
+  if (restored && !restoredExpired) toast(getLang() === 'ar' ? `استُؤنف امتحانك المحفوظ: ${Object.keys(answers).length} إجابة محفوظة` : `Resumed your saved exam: ${Object.keys(answers).length} answer(s) kept`, 'ok');
+
   const stage = h('div'); const timerEl = h('span', { class: 'timer' }); const nav = h('div', { class: 'qnum', role: 'navigation', 'aria-label': getLang() === 'ar' ? 'التنقل بين الأسئلة' : 'Question navigation' });
   const progFill = h('i', { style: { width: '0%' } }); const progLbl = h('span', { class: 'small muted' });
-  root.append(h('div', { class: 'ds-exam-bar' }, h('div', { class: 'row wrap' }, h('div', { class: 'grow' }, h('h2', null, exam.title), progLbl), limit ? h('div', { class: 'row', html: icon('clock') + ' ' }, timerEl) : null), h('div', { class: 'progress mt-s', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(qs.length) }, progFill)), stage);
+  root.append(h('div', { class: 'ds-exam-bar' }, h('div', { class: 'row wrap' }, h('div', { class: 'grow' }, h('h2', null, exam.title), progLbl), session.endAt ? h('div', { class: 'row', html: icon('clock') + ' ' }, timerEl) : null), h('div', { class: 'progress mt-s', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(qs.length) }, progFill)), stage);
   const answered = (q) => { const a = answers[q.id]; return Array.isArray(a) ? a.some((x) => x && String(x).trim()) : a !== undefined && a !== null && String(a).trim() !== ''; };
-  function draw() { saveDraft(); const q = qs[idx]; stage.textContent = ''; nav.textContent = ''; const doneN = qs.filter((x) => answered(x)).length; progFill.style.width = `${Math.round(100 * doneN / qs.length)}%`; progLbl.textContent = (getLang() === 'ar' ? `أجبت عن ${doneN} من ${qs.length}` : `Answered ${doneN} of ${qs.length}`) + (flagged.size ? (getLang() === 'ar' ? ` · معلّمة للمراجعة: ${flagged.size}` : ` · marked: ${flagged.size}`) : ''); qs.forEach((x, i) => nav.append(h('button', { class: (i === idx ? 'cur ' : '') + (answered(x) ? 'ans ' : '') + (flagged.has(x.id) ? 'flagged' : ''), 'aria-label': (getLang() === 'ar' ? 'السؤال ' : 'Question ') + (i + 1) + (answered(x) ? (getLang() === 'ar' ? ' — تمت الإجابة' : ' — answered') : '') + (flagged.has(x.id) ? (getLang() === 'ar' ? ' — معلّم للمراجعة' : ' — marked for review') : ''), 'aria-current': i === idx ? 'true' : null, title: flagged.has(x.id) ? (getLang() === 'ar' ? 'معلّم للمراجعة' : 'Marked for review') : '', onclick: () => { idx = i; draw(); } }, i + 1)));
+  function draw() { const q = qs[idx]; stage.textContent = ''; nav.textContent = ''; const doneN = qs.filter((x) => answered(x)).length; progFill.style.width = `${Math.round(100 * doneN / qs.length)}%`; progLbl.textContent = (getLang() === 'ar' ? `أجبت عن ${doneN} من ${qs.length}` : `Answered ${doneN} of ${qs.length}`) + (flagged.size ? (getLang() === 'ar' ? ` · معلّمة للمراجعة: ${flagged.size}` : ` · marked: ${flagged.size}`) : ''); qs.forEach((x, i) => nav.append(h('button', { class: (i === idx ? 'cur ' : '') + (answered(x) ? 'ans ' : '') + (flagged.has(x.id) ? 'flagged' : ''), 'aria-label': (getLang() === 'ar' ? 'السؤال ' : 'Question ') + (i + 1) + (answered(x) ? (getLang() === 'ar' ? ' — تمت الإجابة' : ' — answered') : '') + (flagged.has(x.id) ? (getLang() === 'ar' ? ' — معلّم للمراجعة' : ' — marked for review') : ''), 'aria-current': i === idx ? 'true' : null, title: flagged.has(x.id) ? (getLang() === 'ar' ? 'معلّم للمراجعة' : 'Marked for review') : '', onclick: () => { idx = i; sync(); draw(); } }, i + 1)));
     const card = h('div', { class: 'card' }, h('div', { class: 'row mb' }, h('span', { class: 'chip' }, `${idx + 1}/${qs.length}`), h('span', { class: 'chip' }, typeLabel(q.type)), h('span', { class: 'chip' }, t('diff_' + q.difficulty))));
     if (q.type === 'blank') {
       const parts = q.text.split(/\[\[[\s\S]*?\]\]/); const n = blanksOf(q.text).length; const line = h('div', { class: 'selectable', style: { fontSize: '1.25rem', lineHeight: '2.4' }, dir: 'auto' }); answers[q.id] = Array.isArray(answers[q.id]) ? answers[q.id] : Array(n).fill('');
-      parts.forEach((p, i) => { line.append(p); if (i < n) line.append(h('input', { style: { width: '150px', display: 'inline-block', margin: '0 6px' }, value: answers[q.id][i] || '', oninput: (e) => { answers[q.id][i] = e.target.value; saveDraft(); } })); }); card.append(line);
+      parts.forEach((p, i) => { line.append(p); if (i < n) line.append(h('input', { style: { width: '150px', display: 'inline-block', margin: '0 6px' }, value: answers[q.id][i] || '', oninput: (e) => { answers[q.id][i] = e.target.value; sync(); } })); }); card.append(line);
     } else {
       card.append(h('p', { class: 'selectable', style: { fontSize: '1.25rem', marginBottom: '16px' }, dir: 'auto' }, q.text));
-      if (q.type === 'mcq') q._order.forEach((oi) => card.append(h('button', { class: 'q-opt' + (answers[q.id] === oi ? ' sel' : ''), onclick: () => { answers[q.id] = oi; draw(); } }, h('span', null, q.options[oi]))));
-      else if (q.type === 'tf') [[true, t('true')], [false, t('false')]].forEach(([v, l]) => card.append(h('button', { class: 'q-opt' + (answers[q.id] === v ? ' sel' : ''), onclick: () => { answers[q.id] = v; draw(); } }, l)));
-      else card.append(h('input', { value: answers[q.id] || '', placeholder: t('your_answer'), oninput: (e) => { answers[q.id] = e.target.value; saveDraft(); } }));
+      if (q.type === 'mcq') q._order.forEach((oi) => card.append(h('button', { class: 'q-opt' + (answers[q.id] === oi ? ' sel' : ''), onclick: () => { answers[q.id] = oi; sync(); draw(); } }, h('span', null, q.options[oi]))));
+      else if (q.type === 'tf') [[true, t('true')], [false, t('false')]].forEach(([v, l]) => card.append(h('button', { class: 'q-opt' + (answers[q.id] === v ? ' sel' : ''), onclick: () => { answers[q.id] = v; sync(); draw(); } }, l)));
+      else card.append(h('input', { value: answers[q.id] || '', placeholder: t('your_answer'), oninput: (e) => { answers[q.id] = e.target.value; sync(); } }));
     }
-    stage.append(card, h('div', { class: 'ds-exam-nav' }, h('button', { class: 'btn secondary', disabled: idx === 0, onclick: () => { idx--; draw(); } }, t('previous')), h('button', { class: 'btn secondary', disabled: idx === qs.length - 1, onclick: () => { idx++; draw(); } }, t('next')), h('button', { class: flagged.has(q.id) ? 'btn secondary' : 'btn tertiary', 'aria-pressed': String(flagged.has(q.id)), onclick: () => { flagged.has(q.id) ? flagged.delete(q.id) : flagged.add(q.id); draw(); }, html: icon('star') + `<span>${flagged.has(q.id) ? (getLang() === 'ar' ? 'إزالة العلامة' : 'Unmark') : (getLang() === 'ar' ? 'علّم للمراجعة' : 'Mark for review')}</span>` }), h('span', { class: 'grow' }), h('button', { class: 'btn ok', 'data-primary': '1', onclick: () => submit(false), html: icon('check') + `<span>${t('submit_exam')}</span>` })), h('div', { class: 'mt' }, nav)); }
-  let submitting = false;
+    stage.append(card, h('div', { class: 'ds-exam-nav' }, h('button', { class: 'btn secondary', disabled: idx === 0, onclick: () => { idx--; sync(); draw(); } }, t('previous')), h('button', { class: 'btn secondary', disabled: idx === qs.length - 1, onclick: () => { idx++; sync(); draw(); } }, t('next')), h('button', { class: flagged.has(q.id) ? 'btn secondary' : 'btn tertiary', 'aria-pressed': String(flagged.has(q.id)), onclick: () => { flagged.has(q.id) ? flagged.delete(q.id) : flagged.add(q.id); sync(); draw(); }, html: icon('star') + `<span>${flagged.has(q.id) ? (getLang() === 'ar' ? 'إزالة العلامة' : 'Unmark') : (getLang() === 'ar' ? 'علّم للمراجعة' : 'Mark for review')}</span>` }), h('span', { class: 'grow' }), h('button', { class: 'btn ok', 'data-primary': '1', onclick: () => submit(false), html: icon('check') + `<span>${t('submit_exam')}</span>` })), h('div', { class: 'mt' }, nav)); }
   async function submit(auto) {
-    if (finished || submitting) return; submitting = true; const un = qs.filter((q) => !answered(q)).length;
-    if (!auto && !(await confirmDialog(un ? t('confirm_submit', { n: un }) : (getLang() === 'ar' ? 'أجبت عن كل الأسئلة. هل تريد تسليم الامتحان الآن؟' : 'You answered every question. Submit the exam now?'), { danger: false }))) { submitting = false; return; } finished = true; clearInterval(timerId); try { localStorage.removeItem(draftKey); } catch (e) {}
-    const r = scoreAttempt(qs, answers); const rec = await db.create('attempts', { examId: exam.id, title: exam.title, subjectId: exam.subjectId || null, ts: Date.now(), durationMs: Date.now() - t0, score: r.score, total: r.total, detail: r.detail, snapshot: qs.map((q) => { const { _order, ...rest } = q; return rest; }), autoSubmitted: !!auto, flaggedQuestionIds: [...flagged] }, 'att'); try { __r('js/services/academic-core.js').emit('EXAM_COMPLETED', { attemptId: rec.id, detail: r.detail, snapshot: rec.snapshot, ts: rec.ts }); } catch (e) { /* never block submitting */ } go(`exams/result/${rec.id}`);
+    if (!beginSubmit(session)) return; // R2: guard before any await
+    const un = qs.filter((q) => !answered(q)).length;
+    if (!auto && !(await confirmDialog(un ? t('confirm_submit', { n: un }) : (getLang() === 'ar' ? 'أجبت عن كل الأسئلة. هل تريد تسليم الامتحان الآن؟' : 'You answered every question. Submit the exam now?'), { danger: false }))) { cancelSubmit(session); return; }
+    clearInterval(timerId);
+    const r = scoreAttempt(qs, answers);
+    let rec;
+    try {
+      rec = await db.create('attempts', { examId: exam.id, title: exam.title, subjectId: exam.subjectId || null, ts: Date.now(), durationMs: Date.now() - t0, score: r.score, total: r.total, detail: r.detail, snapshot: qs.map((q) => { const { _order, ...rest } = q; return rest; }), autoSubmitted: !!auto, flaggedQuestionIds: [...flagged] }, 'att');
+    } catch (e) {
+      // R3: keep the session and answers; the student can retry the submit.
+      cancelSubmit(session); saveSession();
+      toast(getLang() === 'ar' ? 'تعذّر حفظ النتيجة — إجاباتك محفوظة، حاول التسليم مجددًا' : 'Could not save the result — your answers are kept, please submit again', 'err');
+      return;
+    }
+    completeSubmit(session); clearSession();
+    try { __r('js/services/academic-core.js').emit('EXAM_COMPLETED', { attemptId: rec.id, detail: r.detail, snapshot: rec.snapshot, ts: rec.ts }); } catch (e) { /* never block submitting */ } go(`exams/result/${rec.id}`);
   }
-  if (limit) { const tick = () => { const left = Math.max(0, limit - (Date.now() - t0)); timerEl.textContent = `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`; timerEl.style.color = left < 60000 ? 'var(--err)' : ''; if (left <= 0) { toast(t('time_up'), 'err'); submit(true); } }; tick(); timerId = setInterval(tick, 500); }
-  draw(); return () => clearInterval(timerId);
+  if (session.endAt) { const tick = () => { const left = sessionLeftMs(session, Date.now()); timerEl.textContent = `${String(Math.floor(left / 60000)).padStart(2, '0')}:${String(Math.floor(left / 1000) % 60).padStart(2, '0')}`; timerEl.style.color = left < 60000 ? 'var(--err)' : ''; if (left <= 0) { toast(t('time_up'), 'err'); submit(true); } }; tick(); timerId = setInterval(tick, 500); }
+  sync(); draw();
+  if (restoredExpired) { toast(getLang() === 'ar' ? 'انتهى وقت الامتحان أثناء إغلاق التطبيق — سُلّمت إجاباتك المحفوظة' : 'Exam time ended while the app was closed — your saved answers were submitted', 'err'); submit(true); }
+  return () => clearInterval(timerId);
 }
 
-// ============ RESULT / REVIEW ============
+function analysisSnippetPatch(an, a, ar) {
+  const mine = new Set(a.snapshot.map((q) => String(q.id)));
+  const hard = an.hardest.filter((x) => mine.has(String(x.qid)) && x.pValue != null).slice(0, 5);
+  const weak = an.weakTopics.filter((x) => x.sufficient && x.accuracy < 0.7).slice(0, 3);
+  return { hard, weak };
+}
+
 async function resultView(root, id) {
   const a = await db.get('attempts', id); if (!a) { root.append(emptyState(t('not_found'), 'empty-generic')); return; }
   const pct = a.total ? Math.round(100 * a.score / a.total) : 0; let only = false; const list = h('div');
@@ -5630,9 +5680,7 @@ async function resultView(root, id) {
       const ar = getLang() === 'ar';
       const allAttempts = await db.getAll('attempts');
       const an = Q.itemAnalysis(allAttempts.length ? allAttempts : [a]);
-      const mine = new Set(a.snapshot.map((q) => String(q.id)));
-      const hard = an.hardest.filter((x) => mine.has(String(x.qid))).slice(0, 5);
-      const weak = an.weakTopics.filter((x) => x.accuracy < 0.7).slice(0, 3);
+      const { hard, weak } = analysisSnippetPatch(an, a, ar);
       if (hard.length || weak.length) {
         analysisCard = h('div', { class: 'card mb' }, h('h3', { class: 'mb' }, ar ? 'تحليل الأسئلة' : 'Item analysis'),
           weak.length ? h('div', { class: 'mb' }, h('b', null, ar ? 'مواضيع تحتاج مراجعة: ' : 'Topics to review: '), weak.map((w) => h('span', { class: 'chip err', style: { marginInlineEnd: '6px' } }, `${w.topic} · ${Math.round(w.accuracy * 100)}%`))) : null,
@@ -12389,7 +12437,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.259)' : 'Check for update now (v5.259)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.260)' : 'Check for update now (v5.260)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -15360,7 +15408,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.259';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.260';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -16190,41 +16238,121 @@ const kindFromFile = (name, mime = '') => {
 
 };
 __d['js/services/exam-logic.js'] = function(exports){'use strict';
+// STAGING replacement for js/services/exam-logic.js in apex-bundle.js (v5.254 L14116-14168).
+// Exams team, PART 7. Fixes: G1 (null MCQ scored correct), G2 (tf junk=0 scored
+// correct), G3/G3b/G4 (norm divergence vs apex-quality: Arabic-Indic digits,
+// hamza seats, definite article), plus session persistence helpers for R1/R2
+// (resume after close, deadline timer, double-submit guard) and documented()
+// for R4 (source-or-documentation gate). Pure; no DOM, no storage access here —
+// takeExam owns localStorage and passes plain data.
 Object.defineProperty(exports,'QTYPES',{enumerable:true,get:()=>QTYPES});
 Object.defineProperty(exports,'DIFFS',{enumerable:true,get:()=>DIFFS});
 Object.defineProperty(exports,'norm',{enumerable:true,get:()=>norm});
+Object.defineProperty(exports,'answerMatch',{enumerable:true,get:()=>answerMatch});
 Object.defineProperty(exports,'blanksOf',{enumerable:true,get:()=>blanksOf});
 Object.defineProperty(exports,'blankPrompt',{enumerable:true,get:()=>blankPrompt});
 Object.defineProperty(exports,'grade',{enumerable:true,get:()=>grade});
 Object.defineProperty(exports,'pickQuestions',{enumerable:true,get:()=>pickQuestions});
 Object.defineProperty(exports,'scoreAttempt',{enumerable:true,get:()=>scoreAttempt});
+Object.defineProperty(exports,'documented',{enumerable:true,get:()=>documented});
+Object.defineProperty(exports,'createSession',{enumerable:true,get:()=>createSession});
+Object.defineProperty(exports,'serializeSession',{enumerable:true,get:()=>serializeSession});
+Object.defineProperty(exports,'restoreSession',{enumerable:true,get:()=>restoreSession});
+Object.defineProperty(exports,'sessionLeftMs',{enumerable:true,get:()=>sessionLeftMs});
+Object.defineProperty(exports,'beginSubmit',{enumerable:true,get:()=>beginSubmit});
+Object.defineProperty(exports,'cancelSubmit',{enumerable:true,get:()=>cancelSubmit});
+Object.defineProperty(exports,'completeSubmit',{enumerable:true,get:()=>completeSubmit});
 // Exam grading + selection. Pure.
 const QTYPES = ['mcq', 'tf', 'short', 'blank'];
 const DIFFS = ['easy', 'medium', 'hard'];
 
-// Normalize free text for forgiving comparison: case, spaces, Arabic diacritics (tashkeel), alef/ya/ta-marbuta variants.
+// Normalize free text for forgiving comparison. Aligned with apex-quality
+// normText/answerNorm (v5.255): case, Arabic diacritics, alef/ya/ta-marbuta,
+// hamza seats, Arabic-Indic/Persian digits + Arabic decimal separator,
+// decimal-point protection, definite-article folding (القلب ~ قلب).
 function norm(s) {
-  return String(s ?? '').normalize('NFKC').toLowerCase()
+  let out = String(s ?? '').normalize('NFKC').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
     .replace(/[ً-ٰٟـ]/g, '')
     .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-    .replace(/[.,;:!?؟،؛"'()\[\]{}]/g, ' ').replace(/\s+/g, ' ').trim();
+    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06F0))
+    .replace(/\u066B/g, '.').replace(/(\d)\u066C(?=\d)/g, '$1').replace(/\u066A/g, '%')
+    .replace(/(\d),(?=\d{3}(?!\d))/g, '$1')
+    .replace(/(\d)\.(?=\d)/g, '$1\u0001')
+    .replace(/[.,;:!?؟،؛"'()\[\]{}]/g, ' ').replace(/\u0001/g, '.')
+    .replace(/\s+/g, ' ').trim();
+  // Definite-article folding per token (length-guarded; الله/الذي stay).
+  const KEEP = { 'الله': 1, 'الذي': 1, 'التي': 1, 'الان': 1, 'اللذان': 1, 'اللتان': 1, 'الذين': 1 };
+  out = out.split(' ').map((t) => {
+    if (KEEP[t]) return t;
+    if (t.startsWith('وال') && t.length >= 6) return t.slice(3);
+    if (t.startsWith('ال') && t.length >= 5) return t.slice(2);
+    return t;
+  }).join(' ');
+  return out;
+}
+
+// Hamza-seat variants (مسؤول/مسئول) match via a seat-unified form (ؤ/ئ -> ء);
+// مؤمن/مومن still matches via the primary form. Mirrors apex-quality.
+function answerVariants(v) {
+  const raw = String(v ?? '');
+  const a = norm(raw);
+  const b = norm(raw.replace(/ؤ/g, 'ء').replace(/ئ/g, 'ء'));
+  return a === b ? [a] : [a, b];
+}
+function answerMatch(given, accepted) {
+  const gv = answerVariants(given);
+  if (!gv[0] && !gv[1]) return false;
+  return (accepted || []).some((acc) => {
+    const av = answerVariants(acc);
+    return gv.some((g) => g && av.includes(g));
+  });
 }
 
 // Blank syntax in question text: "The [[heart]] pumps [[blood]]" -> answers ["heart","blood"] (alternatives: [[a|b]])
 function blanksOf(text) { const out = []; const re = /\[\[([\s\S]*?)\]\]/g; let m; while ((m = re.exec(text || ''))) out.push(m[1].split('|').map((x) => x.trim())); return out; }
 const blankPrompt = (text) => String(text || '').replace(/\[\[[\s\S]*?\]\]/g, '_____');
 
+// Only a real true/false counts, on either side (mirrors apex-quality tfValue).
+function tfValue(v) {
+  if (v === true || v === false) return v;
+  if (typeof v === 'string') {
+    const t = norm(v);
+    if (['true', 'صح', 'صحيح', 'صواب', 'نعم', 'yes'].includes(t)) return true;
+    if (['false', 'خطا', 'خاطي', 'غلط', 'لا', 'no'].includes(t)) return false;
+  }
+  return null;
+}
+
 // Returns { correct:boolean|null, points, max } ; for multiple blanks gives partial credit.
 function grade(q, answer) {
-  if (q.type === 'mcq') { const ok = Number(answer) === Number(q.correct); return { correct: ok, points: ok ? 1 : 0, max: 1 }; }
-  if (q.type === 'tf') { const ok = (answer === true || answer === 'true') === !!q.correct && answer !== undefined && answer !== null && answer !== ''; return { correct: ok, points: ok ? 1 : 0, max: 1 }; }
+  if (q.type === 'mcq') {
+    // v5.255: Number(null)===0 made an unanswered MCQ score correct when
+    // correct===0. Only an integer index inside the options range counts.
+    const nOpts = Array.isArray(q.options) ? q.options.length : 0;
+    const given = typeof answer === 'number' && Number.isInteger(answer) ? answer
+      : typeof answer === 'string' && /^-?\d+$/.test(answer.trim()) ? parseInt(answer, 10) : null;
+    const want = typeof q.correct === 'number' && Number.isInteger(q.correct) ? q.correct : null;
+    const ok = given != null && want != null && given === want && want >= 0 && (nOpts === 0 || want < nOpts) && given >= 0 && (nOpts === 0 || given < nOpts);
+    return { correct: ok, points: ok ? 1 : 0, max: 1 };
+  }
+  if (q.type === 'tf') {
+    // v5.255: junk answers (0, 'banana') previously counted as "false".
+    const want = tfValue(q.correct != null ? q.correct : q.answer);
+    const got = tfValue(answer);
+    const ok = want != null && got != null && got === want;
+    return { correct: ok, points: ok ? 1 : 0, max: 1 };
+  }
   if (q.type === 'short') {
-    const accepted = (q.answers || [q.answer]).filter(Boolean).map(norm); const a = norm(answer);
-    const ok = !!a && accepted.includes(a); return { correct: ok, points: ok ? 1 : 0, max: 1 };
+    const accepted = (q.answers || [q.answer]).filter(Boolean);
+    const ok = answerMatch(answer, accepted);
+    return { correct: ok, points: ok ? 1 : 0, max: 1 };
   }
   if (q.type === 'blank') {
     const bl = blanksOf(q.text); const given = Array.isArray(answer) ? answer : [answer];
-    let pts = 0; bl.forEach((alts, i) => { if (alts.map(norm).includes(norm(given[i]))) pts++; });
+    let pts = 0; bl.forEach((alts, i) => { if (answerMatch(given[i], alts)) pts++; });
     return { correct: bl.length > 0 && pts === bl.length, points: bl.length ? pts / bl.length : 0, max: 1 };
   }
   return { correct: null, points: 0, max: 1 };
@@ -16241,6 +16369,48 @@ function scoreAttempt(questions, answers) {
   return { score: Math.round(score * 100) / 100, total: questions.length, detail };
 }
 
+// PART 7 acceptance: a question enters an exam only with a source or
+// documentation (explanation, source document, or explicit source field).
+function documented(q) {
+  if (!q) return false;
+  if (String(q.explanation || '').trim()) return true;
+  if (q.sourceDocId) return true;
+  if (q.source && (q.source.lesson || q.source.pages || q.source.docId)) return true;
+  if (String(q.explainAr || '').trim() || String(q.explainEn || '').trim()) return true;
+  return false;
+}
+
+// ---- In-progress exam session (resume after close; deadline-based timer) ----
+// State is plain JSON. takeExam persists serializeSession() output on every
+// answer/flag/navigation change and restores it on entry. The deadline is an
+// absolute timestamp, so time spent with the app closed still counts, and a
+// session restored after its deadline is reported expired (caller auto-submits
+// the saved answers instead of discarding them).
+function createSession({ examId, qs, minutes, now }) {
+  const startedAt = now;
+  return {
+    v: 1, examId,
+    qids: qs.map((q) => q.id),
+    orders: qs.map((q) => (Array.isArray(q._order) ? q._order.slice() : null)),
+    answers: {}, flags: [], idx: 0,
+    startedAt, endAt: minutes > 0 ? startedAt + minutes * 60000 : null,
+    submitting: false, done: false,
+  };
+}
+function serializeSession(s) { return JSON.stringify(s); }
+function restoreSession(json, now) {
+  let s = null;
+  try { s = JSON.parse(json); } catch (e) { return { state: null, expired: false }; }
+  if (!s || s.v !== 1 || !Array.isArray(s.qids) || s.done) return { state: null, expired: false };
+  s.submitting = false; // a submit interrupted by close must be retryable
+  return { state: s, expired: s.endAt != null && now >= s.endAt };
+}
+function sessionLeftMs(s, now) { return s && s.endAt != null ? Math.max(0, s.endAt - now) : null; }
+// Double-submit guard: beginSubmit succeeds exactly once until cancelled;
+// completeSubmit seals the session so no second attempt can be created.
+function beginSubmit(s) { if (!s || s.done || s.submitting) return false; s.submitting = true; return true; }
+function cancelSubmit(s) { if (s && !s.done) s.submitting = false; }
+function completeSubmit(s) { if (s) { s.done = true; s.submitting = false; } }
 };
 __d['js/services/i18n.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'getLang',{enumerable:true,get:()=>getLang});
@@ -19981,16 +20151,16 @@ async function render(root) {
           optionsAr:order.map(i=>x.q.optionsAr[i]),optionsEn:order.map(i=>x.q.optionsEn[i]),
           answer:order.indexOf(x.q.answer),explainAr:x.q.explainAr,explainEn:x.q.explainEn};});};
       const hist=()=>{try{return JSON.parse(localStorage.getItem('apex.exam.history.v1')||'[]');}catch(e){return[];}};
-      const runExam=(pr,restored)=>{const qs=restored?restored.qs.map(q=>({...q,lesson:data.lessons.find(l=>l.id===q.lessonId)||{id:q.lessonId,chapter:0,titleAr:'',titleEn:'',pages:''}})):buildPool(pr);let cur=restored?Math.min(restored.cur||0,qs.length-1):0;const ans=restored?restored.ans.slice():new Array(qs.length).fill(-1);const flags=new Set(restored?restored.flags||[]:[]);
-        let left=restored&&restored.left>0?restored.left:pr.mins*60;let timer=null;const t0=Date.now();
+      const runExam=(pr,restored)=>{const qs=restored?restored.qs.map(q=>({...q,lesson:data.lessons.find(l=>l.id===q.lessonId)||{id:q.lessonId,chapter:0,titleAr:'',titleEn:'',pages:''}})):buildPool(pr);if(!qs.length){toast(L('لا أسئلة متاحة لهذا النمط بعد — أكمل امتحانًا أولًا لتتولد نقاط ضعف، أو اختر نمطًا آخر','No questions available for this preset yet — finish an exam first so weak spots exist, or pick another preset'),'err');return;}let cur=restored?Math.min(restored.cur||0,qs.length-1):0;const ans=restored?restored.ans.slice():new Array(qs.length).fill(-1);const flags=new Set(restored?restored.flags||[]:[]);
+        const startedAt=restored&&restored.startedAt?restored.startedAt:Date.now();const endAt=restored&&restored.endAt?restored.endAt:startedAt+pr.mins*60000;let left=Math.max(0,Math.round((endAt-Date.now())/1000));let timer=null;let done=false;
         const head=h('b',null,'');const nav=h('div',{class:'an-act'});const body=h('div',null);
-        const finish=()=>{if(timer)clearInterval(timer);
+        const finish=()=>{if(done)return;done=true;if(timer)clearInterval(timer);
           let score=0;const byCh={},byType={};
           qs.forEach((q,i)=>{const ok=ans[i]===q.answer;if(ok)score++;
             const c=byCh[q.lesson.chapter]=byCh[q.lesson.chapter]||{n:0,ok:0};c.n++;if(ok)c.ok++;
             const t=byType[q.type]=byType[q.type]||{n:0,ok:0};t.n++;if(ok)t.ok++;});
           const pct=Math.round(score/qs.length*100);
-          const rec={preset:pr.id,score,total:qs.length,pct,ts:Date.now(),secs:Math.round((Date.now()-t0)/1000),wrong:qs.filter((q,i)=>ans[i]!==q.answer).map(q=>q.lesson.id)};try{localStorage.removeItem('apex.exam.resume.v1');}catch(e){}
+          const rec={preset:pr.id,score,total:qs.length,pct,ts:Date.now(),secs:Math.round((Date.now()-startedAt)/1000),wrong:qs.filter((q,i)=>ans[i]!==q.answer).map(q=>q.lesson.id)};try{localStorage.removeItem('apex.exam.resume.v1');}catch(e){}
           try{const hh=hist();hh.push(rec);localStorage.setItem('apex.exam.history.v1',JSON.stringify(hh.slice(-50)));window.__apexAutosave&&window.__apexAutosave('exam');}catch(e){}
           showAstraCard5228(L('📝 نتيجة ','📝 Result ')+lt(pr.ar,pr.en)+' — '+score+'/'+qs.length+' ('+pct+'%)',
             h('div',{class:'small'},(pct>=60?L('✅ فوق هدفك 60% (هدفك أنت، لا علامة رسمية)','✅ Above your 60% target (your target, not an official pass mark)'):L('دون هدفك 60% — راجع الأضعف تحت','Below your 60% target — review weakest below'))),
@@ -20000,11 +20170,11 @@ async function render(root) {
               (ans[i]===q.answer?'✅ ':'❌ ')+(i+1)+'. '+lt(q.qAr,q.qEn)+' — '+L('الصحيح: ','Correct: ')+lt(q.optionsAr[q.answer],q.optionsEn[q.answer])+' · '+lt(q.explainAr,q.explainEn)+' [p.'+q.lesson.pages+']',
               h('button',{type:'button',class:'an-chip',onclick:()=>drawLesson(q.lesson)},L('افتح الدرس','Open lesson'))))),
             h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:()=>startReadyExam()},L('امتحان آخر','Another exam'))));};
-        const paint=()=>{try{localStorage.setItem('apex.exam.resume.v1',JSON.stringify({preset:pr.id,qs:qs.map(q=>({lessonId:q.lesson.id,type:q.type,qAr:q.qAr,qEn:q.qEn,optionsAr:q.optionsAr,optionsEn:q.optionsEn,answer:q.answer,explainAr:q.explainAr,explainEn:q.explainEn})),ans,flags:[...flags],cur,left}));window.__apexAutosave&&window.__apexAutosave('exam-resume');}catch(e){}const q=qs[cur];const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
+        const paint=()=>{try{localStorage.setItem('apex.exam.resume.v1',JSON.stringify({preset:pr.id,qs:qs.map(q=>({lessonId:q.lesson.id,type:q.type,qAr:q.qAr,qEn:q.qEn,optionsAr:q.optionsAr,optionsEn:q.optionsEn,answer:q.answer,explainAr:q.explainAr,explainEn:q.explainEn})),ans,flags:[...flags],cur,left,endAt,startedAt}));window.__apexAutosave&&window.__apexAutosave('exam-resume');}catch(e){}const q=qs[cur];const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');
           head.textContent='📝 '+lt(pr.ar,pr.en)+' · '+(cur+1)+'/'+qs.length+' · ⏱ '+mm+':'+ss+(left<=300?' ⚠️':'');
           nav.textContent='';qs.forEach((_,i)=>nav.append(h('button',{type:'button',class:'an-chip'+(i===cur?' pri':''),onclick:()=>{cur=i;paint();}},String(i+1)+(ans[i]>=0?'✓':'')+(flags.has(i)?'🚩':''))));
           body.textContent='';body.append(
-            h('div',{class:'small muted'},lt(q.lesson.titleAr,q.lesson.titleEn)+' · p.'+q.lesson.pages+' · '+q.type),
+            h('div',{class:'small muted'},lt(q.lesson.titleAr,q.lesson.titleEn)+' · p.'+q.lesson.pages),
             h('div',{dir:'auto'},lt(q.qAr,q.qEn)),
             h('div',{class:'an-act'},...lt(q.optionsAr,q.optionsEn).map((o,i)=>h('button',{type:'button',class:ans[cur]===i?'pri':'',onclick:()=>{ans[cur]=i;paint();}},'ABCD'[i]+'. '+o))),
             h('div',{class:'an-act'},
@@ -20014,14 +20184,14 @@ async function render(root) {
               h('button',{type:'button',class:'pri',onclick:()=>{const un=ans.filter(a=>a<0).length;if(un&&!confirm(L('عندك '+un+' سؤال بلا إجابة. تسليم؟','You have '+un+' unanswered. Submit?')))return;finish();}},L('تسليم','Submit'))));};
         showAstraCard5228('',head,nav,body,
           h('div',{class:'small muted'},L('أسئلة أصلية من مرجعك بنمط رسمي (مخطط+مؤقت+تحليل) — ليست امتحانًا رسميًا منقولًا، ولا تغذية راجعة قبل التسليم.','Original questions from your reference in official style (blueprint+timer+analysis) — not a copied official exam, no feedback before submit.')));
-        paint();timer=setInterval(()=>{left--;if(left<=0){left=0;finish();return;}paint();},1000);};
+        paint();timer=setInterval(()=>{left=Math.max(0,Math.round((endAt-Date.now())/1000));const mm=String(Math.floor(left/60)).padStart(2,'0'),ss=String(left%60).padStart(2,'0');head.textContent='📝 '+lt(pr.ar,pr.en)+' · '+(cur+1)+'/'+qs.length+' · ⏱ '+mm+':'+ss+(left<=300?' ⚠️':'');if(left<=0){finish();return;}},1000);if(left<=0)finish();};
       const hh=hist();let resume=null;try{resume=JSON.parse(localStorage.getItem('apex.exam.resume.v1')||'null');}catch(e){}
       const blueprint=pr=>{const pool=data.lessons.filter(l=>!pr.ch||pr.ch.includes(l.chapter));const qs=pool.reduce((n,l)=>n+(l.questions||[]).filter(q=>!pr.types||pr.types.includes(q.type)).length,0);return L('بنك ','bank ')+qs+L(' سؤالًا من ', ' questions from ')+pool.length+L(' درسًا',' lessons');};
       showAstraCard5228(L('📝 امتحانات بنمط رسمي — '+presets.length+' نمطًا','📝 Official-style exams — '+presets.length+' presets'),
         resume&&presets.some(x=>x.id===resume.preset)?h('div',{class:'an-act'},h('button',{type:'button',class:'pri',onclick:()=>runExam(presets.find(x=>x.id===resume.preset),resume)},L('▶ استئناف امتحان محفوظ تلقائيًا ('+resume.ans.filter(a=>a>=0).length+'/'+resume.qs.length+' مجاب)','▶ Resume autosaved exam ('+resume.ans.filter(a=>a>=0).length+'/'+resume.qs.length+' answered)')),
         h('button',{type:'button',onclick:()=>{try{localStorage.removeItem('apex.exam.resume.v1');}catch(e){}startReadyExam();}},L('تجاهل المحفوظ','Discard saved'))):'',
         h('div',{class:'an-act'},...presets.map(pr=>{const best=hh.filter(x=>x.preset===pr.id).sort((a,b)=>b.pct-a.pct)[0];
-          return h('button',{type:'button',class:'an-chip',title:blueprint(pr),onclick:()=>runExam(pr)},lt(pr.ar,pr.en)+' · '+pr.n+'Q/'+pr.mins+'m'+(best?' · '+L('الأفضل ','best ')+best.pct+'%':''));})),
+          const bankN=data.lessons.filter(l=>(!pr.ch||pr.ch.includes(l.chapter))&&(!pr.weak||weakIds()[l.id])).reduce((nn,l)=>nn+(l.questions||[]).filter(q=>!pr.types||pr.types.includes(q.type)).length,0);const runN=Math.min(pr.n,bankN);return h('button',{type:'button',class:'an-chip',title:blueprint(pr),onclick:()=>runExam(pr)},lt(pr.ar,pr.en)+' · '+(runN<pr.n?runN+'/'+pr.n+'Q':pr.n+'Q')+'/'+pr.mins+'m'+(runN<pr.n?' · '+L('بنك محدود','limited bank'):'')+(best?' · '+L('الأفضل ','best ')+best.pct+'%':''));})),
         h('div',{class:'small muted'},L('مخطط موزع على الفصول وأنواع الأسئلة (مرّر/اضغط مطولًا لمعاينة بنك كل نمط)، خيارات مخلوطة، مؤقت وتسليم تلقائي، حفظ تلقائي للاستئناف بعد الإغلاق، وتحليل فصل/نوع ونقاط ضعف من تاريخك. من مرجعك نفسه — لا امتحان رسمي منقول.','Blueprint across chapters and question types (long-press a preset to preview its question bank), shuffled options, timer, auto-submit, autosaved resume after closing, chapter/type analysis and weak spots from your history. From your own reference — not copied official exams.')));}
     function startLanguages(){const terms=[['عضلة','Muscle'],['عظم','Bone'],['قلب','Heart'],['شريان','Artery'],['وريد','Vein'],['عصب','Nerve'],['مفصل','Joint'],['رباط','Ligament'],['وتر','Tendon'],['رحم','Uterus'],['مبيض','Ovary'],['قناة الرحم','Uterine tube'],['مهبل','Vagina'],['غدة ثديية','Mammary gland'],['حوض','Pelvis'],['عجز','Sacrum'],['حرقفة','Ilium'],['إسك','Ischium'],['عانة','Pubis'],['فخذ','Femur / thigh'],['ساق','Leg'],['ركبة','Knee'],['كاحل','Ankle'],['قدم','Foot'],['لفافة','Fascia'],['جلد','Skin'],['دم','Blood'],['لمف','Lymph'],['غضروف','Cartilage'],['هلالة','Meniscus']];
       showAstraCard5228(L('🌐 مصطلحات عربي/إنجليزي فقط','🌐 Arabic/English terms only'),
@@ -21695,9 +21865,9 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5238.js?v=5.240"></script>
 <script defer src="apex-v5241.js?v=5.241"></script>
 <script defer src="apex-v5244.js?v=5.244"></script>
-<script defer src="apex-v5251.js?v=5.259"></script>
-<script defer src="apex-v5254.js?v=5.259"></script>
-<script defer src="apex-v5259.js?v=5.259"></script>
+<script defer src="apex-v5251.js?v=5.260"></script>
+<script defer src="apex-v5254.js?v=5.260"></script>
+<script defer src="apex-v5259.js?v=5.260"></script>
 </body>
 
 </html>

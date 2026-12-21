@@ -75,23 +75,31 @@ test('scoreExam is deterministic across answer shapes', () => {
   assert.equal(Q.scoreExam(qs, { q1: 1 }).score, 1);
 });
 
-test('itemAnalysis computes p-values and withholds discrimination on thin data', () => {
+test('itemAnalysis withholds p-values and discrimination on thin data (PART 7: >=10 attempts)', () => {
   const mk = (correctIds) => ({ detail: ['a', 'b', 'c'].map((id) => ({ qid: id, correct: correctIds.includes(id), points: correctIds.includes(id) ? 1 : 0, topic: id === 'c' ? 'hard-topic' : 'easy-topic' })) });
   const few = Q.itemAnalysis([mk(['a', 'b']), mk(['a'])]);
   const a = few.items.find((i) => i.qid === 'a');
-  assert.equal(a.pValue, 1);
+  assert.equal(a.pValue, null); // v5.255: p-values publish only at >=10 attempts
+  assert.equal(a.correctCount, 2); // raw counts stay visible
   assert.equal(a.discrimination, null);
   assert.equal(a.reason, 'insufficient_data');
+  assert.equal(few.hardest.length, 0);
   assert.equal(few.weakTopics[0].topic, 'hard-topic');
+  assert.equal(few.weakTopics[0].sufficient, false);
 });
 
 test('itemAnalysis discriminates when data suffices', () => {
   const attempts = [];
   for (let i = 0; i < 40; i++) {
     const strong = i < 20;
+    // v5.255: rest-score items correlate with strength so the CORRECTED
+    // point-biserial (item vs rest-of-test) is meaningful; the old 3-item
+    // fixture only passed via part-whole inflation.
     attempts.push({ detail: [
       { qid: 'easy', correct: true, points: 1, topic: 't1' },
       { qid: 'disc', correct: strong, points: strong ? 1 : 0, topic: 't1' },
+      { qid: 's1', correct: strong, points: strong ? 1 : 0, topic: 't1' },
+      { qid: 's2', correct: strong || i % 4 === 0, points: strong || i % 4 === 0 ? 1 : 0, topic: 't1' },
       { qid: 'noise', correct: i % 2 === 0, points: i % 2 === 0 ? 1 : 0, topic: 't2' }
     ] });
   }
@@ -99,7 +107,7 @@ test('itemAnalysis discriminates when data suffices', () => {
   const disc = r.items.find((i) => i.qid === 'disc');
   assert.equal(disc.pValue, 0.5);
   assert.ok(disc.discrimination > 0.8, 'D=' + disc.discrimination);
-  assert.ok(disc.pointBiserial > 0.5);
+  assert.ok(disc.pointBiserial > 0.5, 'corrected PB=' + disc.pointBiserial);
   assert.equal(r.hardest[0].qid, 'disc');
 });
 

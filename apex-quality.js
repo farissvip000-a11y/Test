@@ -568,6 +568,24 @@
     var syn = { 'صح': 'true', 'صحيح': 'true', 'صواب': 'true', 'خطا': 'false', 'خاطي': 'false', 'غلط': 'false', 'نعم': 'yes', 'لا': 'no', yeah: 'yes', yup: 'yes', nope: 'no', 'ايوه': 'yes', 'ايوة': 'yes' }; // v5.179 أيوه // v5.178 غلط/yeah/nope
     return syn[out] || out;
   }
+  // v5.255 (exams team): hamza-seat variants of the same word (مسؤول/مسئول)
+  // graded wrong in BOTH engines: normText folds ؤ->و and ئ->ي separately,
+  // so the pair never meets. Accept when either the primary form or the
+  // seat-unified form (ؤ/ئ -> ء) matches; مؤمن/مومن still matches via primary.
+  function answerVariants(v) {
+    var raw = String(v == null ? '' : v);
+    var a = answerNorm(raw);
+    var b = answerNorm(raw.replace(/ؤ/g, 'ء').replace(/ئ/g, 'ء'));
+    return a === b ? [a] : [a, b];
+  }
+  function answerMatch(given, accepted) {
+    var gv = answerVariants(given);
+    if (!gv[0] && !gv[1]) return false;
+    return accepted.some(function (acc) {
+      var av = answerVariants(acc);
+      return gv.some(function (g) { return g && av.indexOf(g) >= 0; });
+    });
+  }
   function gradeOne(q, answer) {
     var type = qType(q);
     if (type === 'mcq') {
@@ -595,9 +613,8 @@
       return { correct: ok2, points: ok2 ? 1 : 0, max: 1 };
     }
     if (type === 'short') {
-      var accepted = (Array.isArray(q.answers) ? q.answers : [q.answer]).filter(Boolean).map(answerNorm);
-      var a = answerNorm(answer);
-      var ok3 = !!a && accepted.indexOf(a) >= 0;
+      var accepted = (Array.isArray(q.answers) ? q.answers : [q.answer]).filter(Boolean);
+      var ok3 = answerMatch(answer, accepted);
       return { correct: ok3, points: ok3 ? 1 : 0, max: 1 };
     }
     if (type === 'blank') {
@@ -607,8 +624,7 @@
       // v5.169: an empty alternative ([[ ]]) matched an empty answer and
       // auto-passed the blank; empty alternatives/answers never score.
       bl.forEach(function (alts, i) {
-        var accepted = alts.map(answerNorm).filter(Boolean), g = answerNorm(given[i]);
-        if (g && accepted.indexOf(g) >= 0) pts++;
+        if (answerMatch(given[i], alts)) pts++;
       });
       return { correct: bl.length > 0 && pts === bl.length, points: bl.length ? pts / bl.length : 0, max: 1 };
     }
@@ -688,8 +704,11 @@
     });
 
     // Upper/lower 27% groups by attempt total (only meaningful with enough attempts).
+    // v5.255 (exams team, PART 7): discrimination is due at >=10 attempts;
+    // floor(0.27*10)=2 made the effective threshold 12. Minimum group 2,
+    // flagged lowN when <3 so the UI can label it provisional.
     var order = perAttempt.map(function (a, i) { return i; }).sort(function (x, y) { return perAttempt[y].total - perAttempt[x].total; });
-    var groupSize = Math.floor(order.length * 0.27);
+    var groupSize = Math.max(2, Math.floor(order.length * 0.27));
     var upper = {}, lower = {};
     order.slice(0, groupSize).forEach(function (i) { upper[i] = true; });
     order.slice(order.length - groupSize).forEach(function (i) { lower[i] = true; });
@@ -697,42 +716,56 @@
     var items = Object.keys(byQ).map(function (k) {
       var q = byQ[k], rows = q.rows, n = rows.length;
       var mean = rows.reduce(function (s, r) { return s + r.points; }, 0) / n;
+      // v5.255 (PART 7): p-values are published only at >=10 attempts on
+      // the item; below that pValue/difficultyLabel stay null with a reason
+      // (correctCount and n remain visible as raw counts).
+      var sufficient = n >= 10;
       var out = {
         qid: q.qid, topic: q.topic, text: q.text, n: n,
         correctCount: rows.filter(function (r) { return r.correct; }).length,
-        pValue: Math.round(mean * 1000) / 1000,
-        difficultyLabel: mean >= 0.8 ? 'easy' : mean >= 0.5 ? 'medium' : mean >= 0.3 ? 'hard' : 'very_hard',
-        discrimination: null, pointBiserial: null, reason: null
+        pValue: sufficient ? Math.round(mean * 1000) / 1000 : null,
+        difficultyLabel: sufficient ? (mean >= 0.8 ? 'easy' : mean >= 0.5 ? 'medium' : mean >= 0.3 ? 'hard' : 'very_hard') : null,
+        discrimination: null, pointBiserial: null, reason: null, lowN: false
       };
-      if (n < 10 || groupSize < 3) { out.reason = 'insufficient_data'; return out; }
+      if (!sufficient) { out.reason = 'insufficient_data'; return out; }
       var up = rows.filter(function (r) { return upper[r.ai]; }), lo = rows.filter(function (r) { return lower[r.ai]; });
-      if (up.length < 3 || lo.length < 3) { out.reason = 'insufficient_data'; return out; }
+      if (up.length < 2 || lo.length < 2) { out.reason = 'insufficient_data'; return out; }
+      out.lowN = groupSize < 3;
       var pu = up.reduce(function (s, r) { return s + r.points; }, 0) / up.length;
       var pl = lo.reduce(function (s, r) { return s + r.points; }, 0) / lo.length;
       out.discrimination = Math.round((pu - pl) * 1000) / 1000;
-      // Point-biserial-lite: Pearson r between item points and total test score
-      // (classic point-biserial definition; the upper/lower D index above is the
-      // rest-score-style check that does not include the item itself).
-      var mx = mean, my = rows.reduce(function (s, r) { return s + r.attemptTotal; }, 0) / n;
+      // Corrected point-biserial: Pearson r between item points and the
+      // REST score (total minus this item). v5.255: the previous form used
+      // the total including the item, inflating r (part-whole correlation);
+      // restTotal was already computed per row but unused.
+      var mx = mean, my = rows.reduce(function (s, r) { return s + r.restTotal; }, 0) / n;
       var sxy = 0, sxx = 0, syy = 0;
-      rows.forEach(function (r) { sxy += (r.points - mx) * (r.attemptTotal - my); sxx += (r.points - mx) * (r.points - mx); syy += (r.attemptTotal - my) * (r.attemptTotal - my); });
+      rows.forEach(function (r) { sxy += (r.points - mx) * (r.restTotal - my); sxx += (r.points - mx) * (r.points - mx); syy += (r.restTotal - my) * (r.restTotal - my); });
       if (sxx <= 0 || syy <= 0) { out.reason = 'no_variance'; return out; }
       out.pointBiserial = Math.round((sxy / Math.sqrt(sxx * syy)) * 1000) / 1000;
       return out;
-    }).sort(function (a, b) { return a.pValue - b.pValue || b.n - a.n; });
+    }).sort(function (a, b) { return (a.pValue == null ? 2 : a.pValue) - (b.pValue == null ? 2 : b.pValue) || b.n - a.n; });
 
+    // Weak topics: accuracy is computed from raw points (not the gated
+    // pValue), and `sufficient` requires >=10 ATTEMPTS overall — topic n
+    // counts item-responses, which masked thin data (2 attempts x 5 items
+    // read as n=10). Consumers must only label a topic weak when sufficient.
     var byTopic = Object.create(null); // v5.171: topic '__proto__' polluted Object.prototype (n:NaN) and vanished
-    items.forEach(function (it) {
-      var t = it.topic || 'general';
-      if (!byTopic[t]) byTopic[t] = { topic: t, n: 0, points: 0, items: 0 };
-      byTopic[t].n += it.n; byTopic[t].points += it.pValue * it.n; byTopic[t].items++;
+    perAttempt.forEach(function (a) {
+      a.items.forEach(function (it) {
+        var t = it.topic || 'general';
+        if (!byTopic[t]) byTopic[t] = { topic: t, n: 0, points: 0, itemSet: Object.create(null) };
+        byTopic[t].n++; byTopic[t].points += it.points; byTopic[t].itemSet[String(it.qid)] = true;
+      });
     });
     var weakTopics = Object.keys(byTopic).map(function (t) {
       var x = byTopic[t];
-      return { topic: t, n: x.n, items: x.items, accuracy: x.n ? Math.round(1000 * x.points / x.n) / 1000 : 0 };
+      return { topic: t, n: x.n, items: Object.keys(x.itemSet).length, attempts: perAttempt.length, sufficient: perAttempt.length >= 10, accuracy: x.n ? Math.round(1000 * x.points / x.n) / 1000 : 0 };
     }).sort(function (a, b) { return a.accuracy - b.accuracy; });
 
-    return { items: items, hardest: items.slice(0, 10), weakTopics: weakTopics, nAttempts: perAttempt.length };
+    // Hardest: only items with a published pValue (>=10 attempts).
+    var hardest = items.filter(function (it) { return it.pValue != null; }).slice(0, 10);
+    return { items: items, hardest: hardest, weakTopics: weakTopics, nAttempts: perAttempt.length };
   }
 
   /* ---------------- FSRS-lite spaced repetition ---------------- */

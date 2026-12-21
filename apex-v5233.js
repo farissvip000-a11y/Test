@@ -216,32 +216,80 @@
       <option value="rapid">${L('سريع','Rapid')}</option><option value="marathon">${L('ماراثون','Marathon')}</option></select></label>
       <div class="a233-row"></div><div id="e-run"></div>`;
       main.append(card(L('محاكاة بنمط رسمي — أسئلة أصلية من مرجعك','Official-style simulation — original questions from your reference'),box),
-      card(L('حد الصدق','Honesty limit'),note(L('لا ننسخ أوراق امتحانات رسمية محمية؛ النمط والمخطط والتوقيت والتحليل رسمية الأسلوب، والأسئلة من مادتك.','We do not copy protected official papers; blueprint, timing and analysis are official-style, questions come from your material.'))));
+      card(L('حد الصدق','Honesty limit'),note(L('لا ننسخ أوراق امتحانات رسمية محمية؛ النمط والمخطط والتوقيت والتحليل رسمية الأسلوب، والأسئلة من مادتك. Viva تقييم ذاتي بعد كشف النموذج، لا تصحيح آلي صوتي.','We do not copy protected official papers; blueprint, timing and analysis are official-style, questions come from your material. Viva is self-graded after revealing the model answer, not automatic voice grading.'))));
+      // v5.255 (exams team): stratified random selection (round-robin by
+      // chapter, max 1 per lesson first pass) + shuffled options, replacing
+      // the deterministic (i*37+11)%pool pick with unshuffled options that
+      // exposed the bank's type->position cue.
+      const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
+      const buildQs=(bp)=>{
+        const byCh={};d.lessons.forEach(l=>l.questions.forEach((q,qi)=>{(byCh[l.chapter]=byCh[l.chapter]||[]).push({l,q,qi});}));
+        Object.values(byCh).forEach(a=>{const sh=shuffle(a);a.length=0;a.push(...sh);});
+        const chapters=Object.keys(byCh),picked=[],used=new Set();let guard=0;
+        while(picked.length<bp.q&&guard++<5000){let progressed=false;for(const c of chapters){const cand=byCh[c].find(x=>!picked.includes(x)&&!used.has(x.l.id));if(cand){picked.push(cand);used.add(cand.l.id);progressed=true;if(picked.length>=bp.q)break;}}if(!progressed)break;}
+        if(picked.length<bp.q){for(const x of shuffle(d.lessons.flatMap(l=>l.questions.map((q,qi)=>({l,q,qi}))))){if(picked.length>=bp.q)break;if(!picked.includes(x))picked.push(x);}}
+        return shuffle(picked).map(x=>{const order=shuffle([0,1,2,3]);return{lessonId:x.l.id,chapter:x.l.chapter,pages:x.l.pages,type:x.q.type,qAr:x.q.qAr,qEn:x.q.qEn,optionsAr:order.map(i=>x.q.optionsAr[i]),optionsEn:order.map(i=>x.q.optionsEn[i]),answer:order.indexOf(x.q.answer),explainAr:x.q.explainAr,explainEn:x.q.explainEn};});
+      };
       let timer=null;
       box.querySelector('.a233-row').append(btn(L('ابدأ بمراقبة ذاتية','Start proctored-style'),()=>{
-        const mode=box.querySelector('#e-mode').value,bp=examBlueprint(mode);const pool=d.lessons.flatMap(l=>l.questions.map((q,qi)=>({l,q,qi})));
-        const qs=[];for(let i=0;i<bp.q;i++)qs.push(pool[(i*37+11)%pool.length]);let left=bp.min*60;const answers=store.get('examResume',null);
-        const state=answers&&answers.mode===mode?answers:{mode,answers:{},flags:{},started:Date.now()};
-        const out=box.querySelector('#e-run');const paintTime=()=>{const t=out.querySelector('#e-time');if(t)t.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');};
-        out.innerHTML=`<p><b>${bp.q} ${L('سؤالًا','questions')} · ${bp.sections} ${L('أقسام','sections')} · ⏱ <span id="e-time"></span></b></p>`+
-        qs.map((x,i)=>`<div class="a233-q"><p><b>${i+1}.</b> ${esc(lang==='ar'?x.q.qAr:x.q.qEn)} <small>${esc(x.l.id)} p.${esc(x.l.pages)}</small>
-        <button type="button" class="a233-btn" data-flag="${i}">🚩</button></p>${(lang==='ar'?x.q.optionsAr:x.q.optionsEn).map((o,oi)=>`<label class="a233-check"><input type="radio" name="eq${i}" value="${oi}" ${state.answers[i]==oi?'checked':''}> ${esc(o)}</label>`).join('')}</div>`).join('')+
-        `<div class="a233-row"><button type="button" class="a233-btn pri" id="e-submit">${L('سلّم وحلّل','Submit & analyse')}</button></div><div id="e-result"></div>`;
-        paintTime();clearInterval(timer);timer=setInterval(()=>{left--;paintTime();if(left<=0){clearInterval(timer);out.querySelector('#e-submit').click();}},1000);
-        out.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{state.answers[r.name.slice(2)]=+r.value;store.set('examResume',state);});
-        out.querySelectorAll('[data-flag]').forEach(b=>b.onclick=()=>{state.flags[b.dataset.flag]=!state.flags[b.dataset.flag];b.textContent=state.flags[b.dataset.flag]?'🚩✓':'🚩';store.set('examResume',state);});
-        out.querySelector('#e-submit').onclick=()=>{clearInterval(timer);let correct=0;const byChapter={};qs.forEach((x,i)=>{const ok=state.answers[i]===x.q.answer;if(ok)correct++;byChapter[x.l.chapter]=byChapter[x.l.chapter]||[0,0];byChapter[x.l.chapter][1]++;if(ok)byChapter[x.l.chapter][0]++;});
-          const pct=Math.round(100*correct/qs.length);out.querySelector('#e-result').innerHTML=`<h4>${pct}% (${correct}/${qs.length})</h4>`+Object.entries(byChapter).map(([c,v])=>`<p>${L('فصل','Chapter')} ${c}: ${v[0]}/${v[1]}</p>`).join('');
+        const mode=box.querySelector('#e-mode').value,bp=examBlueprint(mode);
+        const saved=store.get('examResume',null);
+        // Resume: same mode, unfinished, deadline not passed. Deadline is
+        // absolute (endAt) so closed-app time counts; an expired saved
+        // session is auto-submitted with its saved answers, never discarded.
+        let state=null,expired=false;
+        if(saved&&saved.mode===mode&&saved.v===2&&Array.isArray(saved.qs)&&saved.qs.length){state=saved;expired=Date.now()>=saved.endAt;}
+        if(!state){const qs=buildQs(bp);const now=Date.now();state={v:2,mode,qs,answers:{},flags:{},selfGrades:{},startedAt:now,endAt:now+bp.min*60000,done:false};store.set('examResume',state);}
+        const qs=state.qs;
+        const perSection=Math.ceil(qs.length/bp.sections);
+        const sectionOf=i=>Math.min(bp.sections-1,Math.floor(i/perSection));
+        const stationMs=(bp.min*60000)/bp.sections; // OSPE: equal station time
+        const out=box.querySelector('#e-run');
+        const leftMs=()=>Math.max(0,state.endAt-Date.now());
+        const currentStation=()=>Math.min(bp.sections-1,Math.floor((Date.now()-state.startedAt)/stationMs));
+        const paintTime=()=>{const t=out.querySelector('#e-time');if(t){const left=Math.floor(leftMs()/1000);t.textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');}const st=out.querySelector('#e-station');if(st&&mode==='ospe')st.textContent=L('محطة','Station')+' '+(currentStation()+1)+'/'+bp.sections;};
+        const save=()=>store.set('examResume',state);
+        const submit=()=>{
+          if(state.done)return;state.done=true;clearInterval(timer);
+          let score=0;const byChapter={};qs.forEach((x,i)=>{let pts=0;
+            if(mode==='viva')pts=state.selfGrades[i]||0;else pts=state.answers[i]===x.answer?1:0;
+            score+=pts;byChapter[x.chapter]=byChapter[x.chapter]||[0,0];byChapter[x.chapter][1]++;byChapter[x.chapter][0]+=pts;});
+          const pct=Math.round(100*score/qs.length);
+          out.querySelector('#e-result').innerHTML=`<h4>${pct}% (${score}/${qs.length})${mode==='viva'?' · '+L('تقييم ذاتي','self-graded'):''}</h4>`+Object.entries(byChapter).map(([c,v])=>`<p>${L('فصل','Chapter')} ${c}: ${v[0]}/${v[1]}</p>`).join('')+qs.map((x,i)=>`<p class="a233-small">${i+1}. ${esc(lang==='ar'?x.qAr:x.qEn)} — ${L('الصحيح','Correct')}: ${esc(lang==='ar'?x.optionsAr[x.answer]:x.optionsEn[x.answer])} · ${esc(lang==='ar'?x.explainAr:x.explainEn)} [p.${esc(x.pages)}]</p>`).join('');
           const hist=store.get('examHistory',[]);hist.push({mode,pct,day:localDay()});store.set('examHistory',hist.slice(-50));store.set('examResume',null);activity('exam');};
+        // Render grouped by section; OSPE locks stations already passed.
+        let html=`<p><b>${qs.length} ${L('سؤالًا','questions')} · ${bp.sections} ${L('أقسام','sections')} · ⏱ <span id="e-time"></span> <span id="e-station"></span></b></p>`;
+        if(qs.length<bp.q)html+=note(L(`بنك الأسئلة المتاح ${qs.length} فقط من ${bp.q} المطلوبة — الامتحان يعمل بالمتاح ومعلن هنا.` ,`Only ${qs.length} of ${bp.q} requested questions are in the bank — running with what exists, declared here.`));
+        let lastSec=-1;
+        qs.forEach((x,i)=>{const sec=sectionOf(i);if(sec!==lastSec){html+=`<h4>${mode==='ospe'?L('محطة','Station'):L('قسم','Section')} ${sec+1}/${bp.sections}</h4>`;lastSec=sec;}
+          if(mode==='viva'){html+=`<div class="a233-q" data-q="${i}"><p><b>${i+1}.</b> ${esc(lang==='ar'?x.qAr:x.qEn)} <small>${esc(x.lessonId)} p.${esc(x.pages)}</small></p><textarea rows="3" data-viva="${i}" placeholder="${L('اكتب إجابتك الشفوية','Type your spoken answer')}"></textarea><div class="a233-row"><button type="button" class="a233-btn" data-reveal="${i}">${L('اكشف النموذج','Reveal model')}</button><span data-model="${i}" hidden>${esc(lang==='ar'?x.optionsAr[x.answer]:x.optionsEn[x.answer])} — ${esc(lang==='ar'?x.explainAr:x.explainEn)}</span></div><div class="a233-row" data-grade="${i}" hidden><button type="button" class="a233-btn" data-g="1">✅ ${L('صح','Correct')}</button><button type="button" class="a233-btn" data-g="0.5">◐ ${L('جزئي','Partial')}</button><button type="button" class="a233-btn" data-g="0">❌ ${L('خطأ','Wrong')}</button></div></div>`;}
+          else{html+=`<div class="a233-q" data-q="${i}"><p><b>${i+1}.</b> ${esc(lang==='ar'?x.qAr:x.qEn)} <small>${esc(x.lessonId)} p.${esc(x.pages)}</small> <button type="button" class="a233-btn" data-flag="${i}">${state.flags[i]?'🚩✓':'🚩'}</button></p>${(lang==='ar'?x.optionsAr:x.optionsEn).map((o,oi)=>`<label class="a233-check"><input type="radio" name="eq${i}" value="${oi}" ${state.answers[i]==oi?'checked':''}> ${esc(o)}</label>`).join('')}</div>`;}
+        });
+        html+=`<div class="a233-row"><button type="button" class="a233-btn pri" id="e-submit">${L('سلّم وحلّل','Submit & analyse')}</button></div><div id="e-result"></div>`;
+        out.innerHTML=html;paintTime();
+        const lockStations=()=>{if(mode!=='ospe')return;const cur=currentStation();out.querySelectorAll('[data-q]').forEach(elq=>{const i=+elq.dataset.q;const locked=sectionOf(i)<cur;elq.querySelectorAll('input').forEach(inp=>inp.disabled=locked);elq.style.opacity=locked?'0.55':'';});};
+        lockStations();
+        clearInterval(timer);timer=setInterval(()=>{paintTime();lockStations();if(leftMs()<=0){clearInterval(timer);submit();}},1000);
+        out.querySelectorAll('input[type=radio]').forEach(r=>r.onchange=()=>{state.answers[r.name.slice(2)]=+r.value;save();});
+        out.querySelectorAll('[data-flag]').forEach(b=>b.onclick=()=>{state.flags[b.dataset.flag]=!state.flags[b.dataset.flag];b.textContent=state.flags[b.dataset.flag]?'🚩✓':'🚩';save();});
+        out.querySelectorAll('[data-reveal]').forEach(b=>b.onclick=()=>{const i=b.dataset.reveal;out.querySelector(`[data-model="${i}"]`).hidden=false;out.querySelector(`[data-grade="${i}"]`).hidden=false;});
+        out.querySelectorAll('[data-grade]').forEach(row=>row.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{state.selfGrades[row.dataset.grade]=+b.dataset.g;save();row.querySelectorAll('[data-g]').forEach(x=>x.classList.toggle('pri',x===b));}));
+        out.querySelector('#e-submit').onclick=submit;
+        if(expired)submit();
         try{out.requestFullscreen&&out.requestFullscreen();}catch(e){}
       },'pri'));}
 
     function subjects(){const prog=store.get('subjectProgress',{});main.innerHTML='';
+      // v5.255 (exams team, PART 7 exam center): the anatomy mastery bar is
+      // computed from real lesson-mastery activity (apex.lower.progress.v2),
+      // not a manual slider; other subjects stay manual and are labeled
+      // self-estimated, since no activity source exists for them yet.
+      let anatPct=null;try{const lp=JSON.parse(localStorage.getItem('apex.lower.progress.v2')||'{}').lessons||{};const vals=Object.values(lp).map(x=>x&&typeof x.mastery==='number'?x.mastery:null).filter(v=>v!=null);if(vals.length)anatPct=Math.round(100*vals.reduce((a,b)=>a+b,0)/vals.length);}catch(e){}
       main.append(card(L('14 مادة طبية — خطة وتقدم لكل مادة','14 medical subjects — plan and progress each'),
-      `<div class="a233-grid">${SUBJECTS.map(s=>`<div class="a233-subject"><b>${esc(lang==='ar'?s.ar:s.en)}</b><small>${esc(lang==='ar'?s.focusAr:s.focusEn)}</small>
-      <input type="range" min="0" max="100" value="${prog[s.id]||0}" data-sub="${s.id}" aria-label="${esc(lang==='ar'?s.ar:s.en)}"><span>${prog[s.id]||0}%</span></div>`).join('')}</div>`+
-      note(L('التشريح مربوط بمرجع الطرف السفلي كاملًا؛ بقية المواد إطار دراسة وتقدم يربطه الطالب بمراجعه، بلا ادعاء محتوى غير موجود.','Anatomy is fully linked to the lower-limb reference; other subjects are a study/progress framework for the student’s own references, with no invented content claim.'))));
-      main.querySelectorAll('[data-sub]').forEach(r=>r.oninput=()=>{prog[r.dataset.sub]=+r.value;r.nextElementSibling.textContent=r.value+'%';store.set('subjectProgress',prog);});}
+      `<div class="a233-grid">${SUBJECTS.map(s=>s.id==='anatomy'&&anatPct!=null?`<div class="a233-subject"><b>${esc(lang==='ar'?s.ar:s.en)}</b><small>${esc(lang==='ar'?s.focusAr:s.focusEn)}</small><div class="a233-bar"><i style="width:${anatPct}%"></i></div><span>${anatPct}% · ${L('محسوب من نشاط الدروس','computed from lesson activity')}</span></div>`:`<div class="a233-subject"><b>${esc(lang==='ar'?s.ar:s.en)}</b><small>${esc(lang==='ar'?s.focusAr:s.focusEn)}</small>
+      <input type="range" min="0" max="100" value="${prog[s.id]||0}" data-sub="${s.id}" aria-label="${esc(lang==='ar'?s.ar:s.en)}"><span>${prog[s.id]||0}% · ${L('تقدير ذاتي','self-estimated')}</span></div>`).join('')}</div>`+
+      note(L('التشريح مربوط بمرجع الطرف السفلي كاملًا وشريط إتقانه محسوب من نشاط الدروس الفعلي؛ بقية المواد إطار دراسة وتقدم ذاتي يربطه الطالب بمراجعه، بلا ادعاء محتوى غير موجود.','Anatomy is fully linked to the lower-limb reference and its mastery bar is computed from real lesson activity; other subjects are a self-estimated study/progress framework for the student’s own references, with no invented content claim.'))));
+      main.querySelectorAll('[data-sub]').forEach(r=>r.oninput=()=>{prog[r.dataset.sub]=+r.value;r.nextElementSibling.textContent=r.value+'% · '+L('تقدير ذاتي','self-estimated');store.set('subjectProgress',prog);});}
 
     function install(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
       main.innerHTML='';const box=el('div',null,`<p>${standalone?'✅ '+L('مثبت كتطبيق الآن','Installed as an app now'):L('قابل للتثبيت كتطبيق PWA من المتصفح، ويعمل أوفلاين بعد أول تنزيل.','Installable as a PWA from the browser; works offline after first download.')}</p>
