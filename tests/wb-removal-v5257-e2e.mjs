@@ -1,5 +1,5 @@
-// wb-removal-v5256-e2e.mjs — proof battery for the smart-whiteboard removal
-// (owner decision 2026-12-21 15:54 CAT, APEX v5.256).
+// wb-removal-v5257-e2e.mjs — proof battery for the smart-whiteboard removal
+// (owner decision 2026-12-21 15:54 CAT, APEX v5.257).
 // Covers: clean boot (zero console errors), no whiteboard entry anywhere in
 // nav, dead routes #/whiteboard + #/wblesson land on the clean unknown-route
 // state, library/flashcards/exams/AI/anatomy/notes/settings still render,
@@ -205,10 +205,11 @@ try {
     ok(len > 40, '#/' + route + ' renders (' + len + ' chars)');
     ok(browser.errors.length === before, '#/' + route + ' no console errors: ' + browser.errors.slice(before).join(' | '));
   }
-  await ev(`location.hash = '#/settings'`); await sleep(1200);
-  const settingsText = await ev(`document.getElementById('view').innerText`);
+  await ev(`location.hash = '#/settings'`);
+  let settingsText = '';
+  for (let i = 0; i < 10; i++) { await sleep(700); settingsText = await ev(`document.getElementById('view').innerText`); if (/v5\.257|5\.257/.test(settingsText)) break; }
   ok(!/السبورة \(رسم\)|Whiteboard \(drawing\)/.test(settingsText), 'settings offline table has no whiteboard row');
-  ok(/v5\.256/.test(settingsText), 'settings shows v5.256');
+  ok(/v5\.257/.test(settingsText), 'settings shows v5.257');
   ok(browser.errors.length === 0, 'zero console errors in session A: ' + browser.errors.join(' | '));
 } finally {
   await browser.close();
@@ -266,5 +267,5 @@ try {
   await browser2.close();
   try { const { rmSync } = await import('node:fs'); rmSync(join(root, 'apex-old-wb-backup-tmp.fubackup')); } catch { /* gone */ }
 }
-console.log(`\nwb-removal-v5256-e2e: pass=${pass} fail=${fail}`);
+console.log(`\nwb-removal-v5257-e2e: pass=${pass} fail=${fail}`);
 process.exit(fail ? 1 : 0);
