@@ -1,0 +1,29 @@
+{
+ "zolai_report_commit": "12174114d72db2e7bf1b0908f51f9dfa61158b50",
+ "zolai_report_path": "outbox/report-fake-never-existed.md",
+ "report_committed_at": "2026-12-21T19:00:00Z",
+ "report_content_sha": "4beba6bc0cd931efe37fbe37dff8b69477210948b94e8c929ca7cc1f22b72f5d",
+ "report_blob_sha": "147f6df162c916b06773c3b147e6938cab5ab28e",
+ "gate_checked_at": "2026-12-21T19:01:00+02:00",
+ "zolai_verification": "direct-api (claimed)",
+ "version": "vtest-fake",
+ "base_commit": "720d502a2120e965f668f02baf302a51955fe8b1",
+ "build_identity": {
+  "living_version": "v6.10.2",
+  "living_build_id": "v6.10.2-bright-20261221",
+  "main_sw_version": "5.274"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.11-r2",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.274"
+ },
+ "tests": {
+  "summary": "fake test",
+  "report_path": "outbox/report-fake-never-existed.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
