@@ -1,0 +1,790 @@
+/* APEX 27 — Anatomy Overlay (reader summon) v1.0 · 2026-12-21
+ * Fariss decision 2026-12-21 18:46 CAT: from inside the PDF/PPT reader, one
+ * tap summons an anatomical structure from the anatomy packs and shows it
+ * floating above the document — free 360° orbit, zoom, no reader freeze.
+ *
+ * Design contract (deputy acceptance criteria, applied literally):
+ *  - Summon button in BOTH the PDF and the PPT reader (bar + tools strip +
+ *    the floating rd-float handle phones see when tools are hidden).
+ *  - The correct chosen structure is summoned (FJ id -> exactly one LOD1 pack).
+ *  - Independent layer above the document: the reader is never unmounted;
+ *    reading position (page + scroll + tools state) is snapshotted on open
+ *    and restored+verified on close.
+ *  - 360° orbit + zoom in/out; English name only after tapping the model.
+ *  - Async single-pack load with progress; WebGL fully disposed on close.
+ *
+ * Integration: ONE <script defer src="apex-anatomy-overlay.js"> tag. The
+ * module self-injects its buttons via MutationObserver — no reader code is
+ * modified. Public API: window.ApexAnatomyOverlay {open, summon, close,
+ * minimize, restore, state, rotateBy, zoomBy, search, ready}.
+ * Other teams can summon via: dispatchEvent(new CustomEvent(
+ *   'apex:summon-anatomy', {detail:{fj:'FJ3259'}}))  // or {fjs:[...]} / {query:'femur'}
+ *
+ * Geometry source: BodyParts3D 4.0 packs (CC BY 4.0, DBCLS). Default pack
+ * dir is ./anatomy/ (the same packs the APEX anatomy viewer uses, already
+ * in the device anatomy cache, full musculoskeletal coverage); falls back
+ * to ./living-trial/models/. Three.js is lazy-imported from
+ * ./living-trial/vendor/ — nothing 3D loads until the first summon.
+ */
+(function () {
+  'use strict';
+  if (window.ApexAnatomyOverlay) return;
+
+  var CFG = Object.assign({
+    base: './',
+    vendor: 'living-trial/vendor/',
+    index: 'apex-anatomy-overlay-index.json',
+    packDirs: ['anatomy/', 'living-trial/models/'],
+    cacheName: 'apex-anatomy-bp3d-v2',
+    samehMap: 'sameh-overlay-map.json'
+  }, window.APEX_ANATOMY_OVERLAY_CONFIG || {});
+  try {
+    var cs = document.currentScript;
+    if (cs && cs.src && !window.APEX_ANATOMY_OVERLAY_CONFIG) CFG.base = cs.src.replace(/[^/]*$/, '');
+  } catch (e) { /* keep default */ }
+  var url = function (p) { return new URL(p, new URL(CFG.base, location.href)).href; };
+  var ar = function () { return (document.documentElement.lang || 'ar') !== 'en'; };
+  var L = function (a, e) { return ar() ? a : e; };
+
+  // ---------------------------------------------------------- index/search
+  var INDEX = null, indexPromise = null, byFj = new Map();
+  function loadIndex() {
+    if (INDEX) return Promise.resolve(INDEX);
+    if (indexPromise) return indexPromise;
+    indexPromise = (async function () {
+      var txt = null;
+      try { var r = await fetch(url(CFG.index)); if (r.ok) txt = await r.text(); } catch (e) { /* cache below */ }
+      if (!txt) { try { var c = await caches.open(CFG.cacheName); var hit = await c.match(CFG.index); if (hit) txt = await hit.text(); } catch (e) { /* ignore */ } }
+      if (!txt) throw new Error(L('تعذّر تحميل فهرس البنى', 'Could not load the structure index'));
+      var doc = JSON.parse(txt);
+      INDEX = doc.items.map(function (it) {
+        return { fj: it[0], en: it[1], ar: it[2], side: it[3], sys: it[4], pack: doc.packs[it[5]] };
+      });
+      byFj = new Map(INDEX.map(function (x) { return [x.fj, x]; }));
+      try { var c2 = await caches.open(CFG.cacheName); await c2.put(CFG.index, new Response(txt)); } catch (e) { /* optional */ }
+      return INDEX;
+    })();
+    indexPromise.catch(function () { indexPromise = null; });
+    return indexPromise;
+  }
+  function norm(s) { return String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').trim(); }
+  function search(q, limit) {
+    if (!INDEX) return [];
+    q = norm(q); if (!q) return INDEX.slice(0, limit || 60);
+    var toks = q.split(/\s+/), out = [];
+    for (var i = 0; i < INDEX.length; i++) {
+      var x = INDEX[i], hay = norm(x.en) + ' ' + norm(x.ar) + ' ' + x.fj.toLowerCase();
+      var ok = true, score = 0;
+      for (var t = 0; t < toks.length; t++) { var p = hay.indexOf(toks[t]); if (p < 0) { ok = false; break; } score += 100 - Math.min(40, p); }
+      if (ok) out.push({ x: x, s: score + (norm(x.en).indexOf(q) === 0 ? 50 : 0) });
+    }
+    out.sort(function (a, b) { return b.s - a.s || a.x.en.localeCompare(b.x.en); });
+    return out.slice(0, limit || 60).map(function (o) { return o.x; });
+  }
+  function resolve(q) { // fj id, exact EN, or best search hit
+    if (!q) return null;
+    if (byFj.has(q)) return byFj.get(q);
+    var nq = norm(q);
+    var exact = INDEX && INDEX.find(function (x) { return norm(x.en) === nq; });
+    return exact || (search(q, 1)[0] || null);
+  }
+
+  // ---------------------------------------------------------- three loader
+  var threePromise = null;
+  function loadThree() {
+    if (threePromise) return threePromise;
+    threePromise = (async function () {
+      if (!document.querySelector('script[type="importmap"][data-axo]') && !document.querySelector('script[type="importmap"]')) {
+        var im = document.createElement('script'); im.type = 'importmap'; im.dataset.axo = '1';
+        im.textContent = JSON.stringify({ imports: { three: url(CFG.vendor + 'three.module.js'), 'three/addons/': url(CFG.vendor + 'addons/') } });
+        document.head.appendChild(im);
+      }
+      var THREE = await import('three');
+      var GL = await import('three/addons/loaders/GLTFLoader.js');
+      var OC = await import('three/addons/controls/OrbitControls.js');
+      var MD = await import('three/addons/libs/meshopt_decoder.module.js');
+      return { THREE: THREE, GLTFLoader: GL.GLTFLoader, OrbitControls: OC.OrbitControls, MeshoptDecoder: MD.MeshoptDecoder };
+    })();
+    threePromise.catch(function () { threePromise = null; });
+    return threePromise;
+  }
+  async function fetchPack(pack, onProg) {
+    var file = pack + '.glb';
+    try {
+      var c = await caches.open(CFG.cacheName);
+      var hit = (await c.match(file)) || (await c.match('./anatomy/' + file)) || (await c.match(url('anatomy/' + file)));
+      if (hit) { if (onProg) onProg(1); return { buf: await hit.arrayBuffer(), from: 'cache' }; }
+    } catch (e) { /* no cache API */ }
+    var lastErr = null;
+    for (var d = 0; d < CFG.packDirs.length; d++) {
+      try {
+        var r = await fetch(url(CFG.packDirs[d] + file));
+        if (!r.ok || /text\/html/.test(r.headers.get('content-type') || '')) continue;
+        var total = +r.headers.get('content-length') || 0, buf;
+        if (r.body && r.body.getReader) {
+          var rd = r.body.getReader(), chunks = [], got = 0;
+          for (;;) { var step = await rd.read(); if (step.done) break; chunks.push(step.value); got += step.value.length; if (onProg) onProg(total ? got / total : -1); }
+          var out = new Uint8Array(got), o = 0; chunks.forEach(function (ch) { out.set(ch, o); o += ch.length; }); buf = out.buffer;
+        } else buf = await r.arrayBuffer();
+        try { var c2 = await caches.open(CFG.cacheName); await c2.put(file, new Response(buf.slice(0))); } catch (e) { /* quota: still opens */ }
+        return { buf: buf, from: CFG.packDirs[d] };
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error(L('تعذّر تحميل حزمة ', 'Could not load pack ') + pack);
+  }
+
+  // ---------------------------------------------------------- styles / DOM
+  function css() {
+    if (document.getElementById('axo-css')) return;
+    var s = document.createElement('style'); s.id = 'axo-css';
+    s.textContent = [
+      '.axo-summon{font-weight:800!important}',
+      '.axo-root{position:fixed;inset:0;z-index:99995;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,8,24,.55);backdrop-filter:blur(3px)}',
+      '.axo-root[hidden]{display:none!important}',
+      '.axo-sheet{background:var(--surface,#fff);color:var(--text,#111);width:100%;height:94dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.35)}',
+      '@media(min-width:760px){.axo-root{align-items:center;padding:18px}.axo-sheet{max-width:1080px;height:min(92dvh,860px);border-radius:20px}}',
+      '.axo-head{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;border-bottom:1px solid var(--border,#e5e7eb);flex:none;flex-wrap:wrap}',
+      '.axo-title{flex:1;min-width:120px;font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.axo-title small{display:block;font-weight:500;font-size:.72rem;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.axo-btn{min-height:44px;min-width:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--border,#e5e7eb);background:var(--surface2,#f3f4f6);color:var(--text,#111);font-size:.9rem;cursor:pointer}',
+      '.axo-btn[aria-pressed="true"]{background:var(--accent,#6d28d9);color:#fff;border-color:var(--accent,#6d28d9)}',
+      '.axo-btn:focus-visible,.axo-chip:focus-visible,.axo-row:focus-visible{outline:3px solid var(--accent,#6d28d9);outline-offset:2px}',
+      '.axo-stage{position:relative;flex:1;min-height:0;background:radial-gradient(120% 90% at 50% 28%,var(--surface,#fff) 0%,var(--surface2,#eef0f6) 80%)}',
+      '.axo-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}',
+      '.axo-stage canvas:active{cursor:grabbing}',
+      '.axo-name{position:absolute;top:10px;inset-inline-start:10px;max-width:78%;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:3}',
+      '.axo-name b{direction:ltr;display:block;font-size:1.05rem}.axo-name span{font-size:.75rem;opacity:.75}',
+      '.axo-name[hidden]{display:none!important}',
+      '.axo-hint{position:absolute;bottom:10px;inset-inline:0;text-align:center;font-size:.78rem;opacity:.75;pointer-events:none;z-index:2;padding:0 12px}',
+      '.axo-tools{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));inset-inline-end:10px;display:flex;flex-direction:column;gap:6px;z-index:3}',
+      '.axo-tools .axo-btn{border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.16)}',
+      '.axo-load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:color-mix(in srgb,var(--surface,#fff) 82%,transparent)}',
+      '.axo-load[hidden]{display:none!important}',
+      '.axo-loadbox{width:min(420px,86%);display:grid;gap:10px;text-align:center}',
+      '.axo-bar{height:10px;border-radius:99px;background:var(--surface2,#e5e7eb);overflow:hidden}.axo-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent,#6d28d9),#16a68a);transition:width .2s}',
+      '.axo-err{position:absolute;inset:auto 12px 12px 12px;z-index:5;background:#fdf0f0;border:1px solid #e5a3a3;color:#7a1010;border-radius:12px;padding:10px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
+      '.axo-err[hidden]{display:none!important}',
+      '.axo-pick{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:10px}',
+      '.axo-pick[hidden]{display:none!important}',
+      '.axo-search{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--border,#e5e7eb);border-radius:12px;background:var(--surface,#fff);color:var(--text,#111);font-size:16px;box-sizing:border-box}',
+      '.axo-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}.axo-chips::-webkit-scrollbar{display:none}',
+      '.axo-chip{flex:none;min-height:40px;padding:6px 12px;border-radius:99px;border:1px solid var(--border,#e5e7eb);background:var(--surface2,#f3f4f6);color:var(--text,#111);cursor:pointer;font-size:.85rem}',
+      '.axo-chip[aria-pressed="true"]{background:var(--accent,#6d28d9);color:#fff;border-color:var(--accent,#6d28d9)}',
+      '.axo-list{flex:1;min-height:0;overflow:auto;border:1px solid var(--border,#e5e7eb);border-radius:12px}',
+      '.axo-row{display:flex;gap:8px;align-items:center;width:100%;text-align:start;padding:10px 12px;border:0;border-bottom:1px solid var(--border,#e5e7eb);background:none;color:var(--text,#111);cursor:pointer;min-height:48px;box-sizing:border-box}',
+      '.axo-row:hover{background:var(--surface2,#f3f4f6)}',
+      '.axo-row .en{direction:ltr;font-weight:700;display:block}.axo-row .meta{font-size:.72rem;opacity:.7;display:block}',
+      '.axo-row .fj{margin-inline-start:auto;font-size:.7rem;opacity:.6;direction:ltr;flex:none}',
+      '.axo-foot{flex:none;padding:6px 12px calc(8px + env(safe-area-inset-bottom,0px));font-size:.72rem;opacity:.75;border-top:1px solid var(--border,#e5e7eb);display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
+      '.axo-mini{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));inset-inline-end:14px;z-index:99994;min-height:52px;padding:10px 16px;border-radius:99px;border:0;background:var(--accent,#6d28d9);color:#fff;font-weight:800;box-shadow:0 10px 28px rgba(40,20,90,.45);cursor:pointer}',
+      '.axo-mini[hidden]{display:none!important}',
+      '.axo-banner{position:absolute;top:10px;inset-inline:10px;z-index:4;display:grid;gap:6px}',
+      '.axo-banner div{border-radius:12px;padding:8px 12px;font-size:.85rem;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.15)}',
+      '.axo-banner .proxy{background:#fdf0e0;border:1px solid #e8b26a;color:#7a4a00}',
+      '.axo-banner .partial{background:#eef2ff;border:1px solid #b9c4f5;color:#26348a}',
+      '.axo-banner .scaffold{background:var(--surface,#fff);border:1px dashed var(--border,#ccc);color:var(--text,#111);font-weight:500;font-size:.75rem}',
+      '.axo-banner[hidden]{display:none!important}',
+      '.axo-structs{position:absolute;inset:auto 0 0 0;max-height:46%;overflow:auto;background:var(--surface,#fff);border-top:2px solid var(--accent,#6d28d9);border-radius:16px 16px 0 0;z-index:5;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))}',
+      '.axo-structs[hidden]{display:none!important}',
+      '.axo-text{flex:1;min-height:0;overflow:auto;padding:18px;display:grid;gap:10px;align-content:start}',
+      '.axo-text[hidden]{display:none!important}',
+      '.axo-sameh{border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:10px;display:grid;gap:8px}',
+      '.axo-sameh[hidden]{display:none!important}',
+      '@media(prefers-reduced-motion:reduce){.axo-bar i{transition:none}}'
+    ].join('\n');
+    document.head.appendChild(s);
+  }
+  function h(tag, attrs) {
+    var el = document.createElement(tag);
+    if (attrs) for (var k in attrs) { if (k === 'text') el.textContent = attrs[k]; else if (k === 'onclick') el.onclick = attrs[k]; else el.setAttribute(k, attrs[k]); }
+    for (var i = 2; i < arguments.length; i++) { var c = arguments[i]; if (c) el.append(c.nodeType ? c : document.createTextNode(c)); }
+    return el;
+  }
+
+  // ---------------------------------------------------------- viewer state
+  var S = {
+    open: false, minimized: false, mode: 'pick', items: [], nameShown: false,
+    snapshot: null, loadMs: null, tris: 0, packFrom: null, token: 0,
+    three: null, renderer: null, scene: null, camera: null, controls: null,
+    group: null, ghost: null, raf: 0, lastPack: null, lastScene: null, autoRotate: false, sameh: null, side: 'pair', exactFjs: []
+  };
+  var els = {};
+  var QUICK = ['femur', 'humerus', 'kidney', 'spleen', 'gastrocnemius', 'mitral valve', 'sternum', 'scapula', 'tibia', 'liver', 'heart', 'patella'];
+
+  function recents() { try { return JSON.parse(localStorage.getItem('apex.axo.recents') || '[]'); } catch (e) { return []; } }
+  function pushRecent(fj) { try { var r = [fj].concat(recents().filter(function (x) { return x !== fj; })).slice(0, 8); localStorage.setItem('apex.axo.recents', JSON.stringify(r)); } catch (e) { /* ignore */ } }
+
+  function snapshotReader(root) {
+    var scroller = root ? root.querySelector('.pdf-scroll, .ppt-stage') : null;
+    var cur = window.APEX_CURSOR || {};
+    return {
+      root: root, kind: root && root.classList.contains('ppt-viewer') ? 'pptx' : 'pdf',
+      page: cur.page || null, total: cur.total || null,
+      st: scroller ? scroller.scrollTop : 0, sl: scroller ? scroller.scrollLeft : 0,
+      toolsHidden: root ? root.classList.contains('tools-hidden') : false,
+      focus: document.activeElement
+    };
+  }
+  function restoreReader() {
+    var sn = S.snapshot; if (!sn || !sn.root || !sn.root.isConnected) return { restored: false };
+    var scroller = sn.root.querySelector('.pdf-scroll, .ppt-stage');
+    var cur = window.APEX_CURSOR || {};
+    if (sn.page && cur.page && cur.page !== sn.page && typeof cur.goto === 'function') { try { cur.goto(sn.page); } catch (e) { /* ignore */ } }
+    if (scroller) { scroller.scrollTop = sn.st; scroller.scrollLeft = sn.sl; }
+    if (sn.focus && sn.focus.isConnected && sn.focus.focus) { try { sn.focus.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+    // verify after the reader settles (smooth goTo may still be animating) —
+    // but never fight the reader: if they scrolled on purpose after close, leave it.
+    if (scroller) {
+      var userMoved = false;
+      var onScroll = function () { if (Math.abs(scroller.scrollTop - sn.st) > 24) userMoved = true; };
+      scroller.addEventListener('scroll', onScroll, { passive: true });
+      setTimeout(function () {
+        scroller.removeEventListener('scroll', onScroll);
+        if (!userMoved && sn.root.isConnected && Math.abs(scroller.scrollTop - sn.st) > 4) scroller.scrollTop = sn.st;
+      }, 450);
+    }
+    return { restored: true, page: sn.page, st: sn.st };
+  }
+
+  function buildShell() {
+    if (els.root) return;
+    css();
+    els.title = h('div', { class: 'axo-title' });
+    els.sub = h('small'); els.title.append(els.sub);
+    els.pickBtn = h('button', { class: 'axo-btn', type: 'button', text: L('بنية أخرى', 'Another'), onclick: function () { showPicker(); } });
+    els.nameBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-pressed': 'false', text: L('الاسم', 'Name'), onclick: function () { setNameShown(!S.nameShown); } });
+    els.ghostBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-pressed': 'false', text: L('السياق', 'Context'), onclick: function () { toggleGhost(); } });
+    els.sideBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('الجهة: زوج', 'Side: pair'), onclick: function () { cycleSide(); } });
+    els.structsBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('البنى', 'Structures'), onclick: function () { els.structs.hidden = !els.structs.hidden; } });
+    els.minBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تصغير', 'Minimize'), text: '–', onclick: function () { minimize(); } });
+    els.closeBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إغلاق والعودة للقراءة', 'Close and return to reading'), text: '✕', onclick: function () { close(); } });
+    var head = h('div', { class: 'axo-head' }, els.title, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.minBtn, els.closeBtn);
+
+    els.nameChip = h('div', { class: 'axo-name', hidden: '' });
+    els.hint = h('div', { class: 'axo-hint', text: L('اسحب للتدوير 360° · قرّب بإصبعين أو عجلة الفأرة · اضغط على العضو لإظهار اسمه', 'Drag to orbit 360° · pinch or scroll to zoom · tap the structure to reveal its name') });
+    els.loadBar = h('i'); els.loadTxt = h('div', { text: L('جارٍ التحميل…', 'Loading…') });
+    els.load = h('div', { class: 'axo-load', hidden: '' }, h('div', { class: 'axo-loadbox' }, els.loadTxt, h('div', { class: 'axo-bar' }, els.loadBar)));
+    els.err = h('div', { class: 'axo-err', hidden: '', role: 'alert' });
+    var tools = h('div', { class: 'axo-tools' },
+      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تكبير', 'Zoom in'), text: '+', onclick: function () { zoomBy(1.25); } }),
+      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تصغير', 'Zoom out'), text: '−', onclick: function () { zoomBy(0.8); } }),
+      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تدوير تلقائي', 'Auto-rotate'), text: '⟳', onclick: function (e) { S.autoRotate = !S.autoRotate; if (S.controls) S.controls.autoRotate = S.autoRotate; e.currentTarget.setAttribute('aria-pressed', String(S.autoRotate)); } }),
+      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إعادة العرض', 'Reset view'), text: '⌂', onclick: function () { resetView(); } }));
+    els.banner = h('div', { class: 'axo-banner', hidden: '' });
+    els.structs = h('div', { class: 'axo-structs', hidden: '' });
+    els.stage = h('div', { class: 'axo-stage' }, els.banner, els.nameChip, els.hint, tools, els.load, els.err, els.structs);
+
+    els.search = h('input', { class: 'axo-search', type: 'search', placeholder: L('ابحث بالإنجليزية أو العربية… femur / عظم الفخذ', 'Search in English or Arabic… femur'), 'aria-label': L('بحث عن بنية تشريحية', 'Search anatomical structures') });
+    els.chips = h('div', { class: 'axo-chips' });
+    els.list = h('div', { class: 'axo-list', role: 'listbox', 'aria-label': L('قائمة البنى', 'Structure list') });
+    els.count = h('div', { style: 'font-size:.78rem;opacity:.75' });
+    els.samehBox = h('div', { class: 'axo-sameh', hidden: '' });
+    els.pick = h('div', { class: 'axo-pick', hidden: '' }, els.samehBox, els.search, els.chips, els.count, els.list);
+    els.text = h('div', { class: 'axo-text', hidden: '' });
+
+    els.foot = h('div', { class: 'axo-foot', text: 'BodyParts3D © DBCLS · CC BY 4.0' });
+    var sheet = h('div', { class: 'axo-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('عارض التشريح', 'Anatomy viewer') }, head, els.pick, els.text, els.stage, els.foot);
+    els.root = h('div', { class: 'axo-root', hidden: '' }, sheet);
+    els.mini = h('button', { class: 'axo-mini', type: 'button', hidden: '', text: L('🦴 العودة للعضو', '🦴 Back to structure'), onclick: function () { restore(); } });
+    document.body.append(els.root, els.mini);
+    els.search.addEventListener('input', function () { renderList(els.search.value); });
+    els.root.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { e.stopPropagation(); close(); }
+      else if (S.mode === 'view' && e.key === 'ArrowLeft') rotateBy(-15);
+      else if (S.mode === 'view' && e.key === 'ArrowRight') rotateBy(15);
+      else if (S.mode === 'view' && (e.key === '+' || e.key === '=')) zoomBy(1.2);
+      else if (S.mode === 'view' && e.key === '-') zoomBy(0.85);
+    });
+  }
+
+  function setTitle(main, sub) {
+    els.title.childNodes[0] && els.title.childNodes[0].remove();
+    els.title.prepend(document.createTextNode(main)); els.sub.textContent = sub || '';
+  }
+  function setNameShown(v) {
+    S.nameShown = !!v;
+    els.nameBtn.setAttribute('aria-pressed', String(S.nameShown));
+    if (S.nameShown && S.items.length) {
+      els.nameChip.textContent = '';
+      S.items.forEach(function (x) {
+        els.nameChip.append(h('b', { text: x.en + (x.side ? ' — ' + x.side : '') }),
+          h('span', { text: (x.ar ? x.ar + ' · ' : '') + x.fj + ' · ' + x.pack }));
+      });
+      els.nameChip.hidden = false;
+    } else els.nameChip.hidden = true;
+  }
+  function showError(msg, retryFn) {
+    els.err.textContent = '';
+    els.err.append(h('span', { text: msg }));
+    if (retryFn) els.err.append(h('button', { class: 'axo-btn', type: 'button', text: L('إعادة المحاولة', 'Retry'), onclick: function () { els.err.hidden = true; retryFn(); } }));
+    els.err.append(h('button', { class: 'axo-btn', type: 'button', text: L('اختيار بنية أخرى', 'Pick another'), onclick: function () { els.err.hidden = true; showPicker(); } }));
+    els.err.hidden = false;
+  }
+
+  // ---------------------------------------------------------- picker
+  var activeSys = '';
+  function renderChips() {
+    els.chips.textContent = '';
+    var systems = ['', 'skeleton', 'muscles', 'joints', 'cardiovascular', 'nervous', 'respiratory', 'digestive', 'urinary', 'sensory', 'endocrine', 'lymphatic', 'skin', 'lower-exact', 'female-hra'];
+    systems.forEach(function (sys) {
+      els.chips.append(h('button', { class: 'axo-chip', type: 'button', 'aria-pressed': String(activeSys === sys), text: sys || L('الكل', 'All'), onclick: function () { activeSys = sys; renderChips(); renderList(els.search.value); } }));
+    });
+    QUICK.forEach(function (q) {
+      els.chips.append(h('button', { class: 'axo-chip', type: 'button', text: q, onclick: function () { var x = resolve(q); if (x) summon([x.fj]); } }));
+    });
+  }
+  function renderList(q) {
+    var hits = search(q, 400);
+    if (activeSys) hits = hits.filter(function (x) { return x.sys === activeSys; });
+    var total = hits.length; hits = hits.slice(0, 80);
+    els.count.textContent = L('نتائج: ', 'Results: ') + total + (total > hits.length ? L(' (يظهر أول ', ' (showing first ') + hits.length + ')' : '');
+    els.list.textContent = '';
+    var rec = recents().map(function (fj) { return byFj.get(fj); }).filter(Boolean);
+    var rows = (!q && !activeSys && rec.length) ? rec.concat(hits.filter(function (x) { return rec.indexOf(x) < 0; })) : hits;
+    if (!rows.length) { els.list.append(h('div', { style: 'padding:16px', text: L('لا نتائج — جرّب كلمة إنجليزية مثل femur', 'No results — try an English term like femur') })); return; }
+    rows.forEach(function (x) {
+      var row = h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-fj': x.fj, onclick: function () { summon([x.fj]); } },
+        h('span', {}, h('span', { class: 'en', text: x.en + (x.side ? ' — ' + x.side : '') }),
+          h('span', { class: 'meta', text: (x.ar ? x.ar + ' · ' : '') + x.sys + ' · ' + x.pack })),
+        h('span', { class: 'fj', text: x.fj }));
+      els.list.append(row);
+    });
+  }
+  async function showPicker() {
+    S.mode = 'pick'; S.sameh = null; els.banner.hidden = true; els.sideBtn.hidden = true; els.structsBtn.hidden = true;
+    els.stage.hidden = true; els.text.hidden = true; els.pick.hidden = false;
+    setTitle(L('استدعاء بنية تشريحية', 'Summon a structure'), L('اختر عضوا ليظهر فوق المستند', 'Pick a structure to float above the document'));
+    setNameShown(false);
+    try { await loadIndex(); renderChips(); renderList(els.search.value); renderSamehBox(); setTimeout(function () { els.search.focus({ preventScroll: true }); }, 60); }
+    catch (e) { showError(e.message, showPicker); }
+  }
+
+  // ---------------------------------------------------------- 3D viewer
+  function disposeScene() {
+    cancelAnimationFrame(S.raf); S.raf = 0;
+    if (S.scene) S.scene.traverse(function (o) {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.map) m.map.dispose(); m.dispose(); });
+    });
+    if (S.controls) S.controls.dispose();
+    if (S.renderer) { S.renderer.dispose(); if (S.renderer.domElement.parentNode) S.renderer.domElement.remove(); }
+    S.scene = S.camera = S.controls = S.renderer = S.group = S.ghost = null;
+    S.lastScene = null; S.lastPack = null;
+  }
+  function frameCamera(THREE, obj) {
+    // obj may be S.group (root) or a structure clone inside it: always shift
+    // the GROUP so obj's world centre lands on the origin (ghost follows).
+    var box = new THREE.Box3().setFromObject(obj);
+    var size = box.getSize(new THREE.Vector3()), center = box.getCenter(new THREE.Vector3());
+    if (obj === S.group) obj.position.sub(center);
+    else if (S.group) S.group.position.sub(center);
+    if (S.ghost && S.group) S.ghost.position.copy(S.group.position);
+    var radius = Math.max(size.x, size.y, size.z) / 2 || 1;
+    var dist = radius / Math.tan((S.camera.fov * Math.PI / 180) / 2) * 1.35;
+    S.camera.position.set(dist * 0.55, dist * 0.35, dist * 0.85);
+    S.camera.near = Math.max(0.001, dist / 100); S.camera.far = dist * 30; S.camera.updateProjectionMatrix();
+    S.controls.target.set(0, 0, 0);
+    S.controls.minDistance = radius * 0.35; S.controls.maxDistance = radius * 14;
+    S.controls.update();
+    return radius;
+  }
+  function resetView() { if (S.three && S.group) frameCamera(S.three.THREE, S.group); }
+  function rotateBy(deg) {
+    if (!S.controls || !S.camera) return;
+    var THREE = S.three.THREE, off = S.camera.position.clone().sub(S.controls.target);
+    off.applyAxisAngle(new THREE.Vector3(0, 1, 0), deg * Math.PI / 180);
+    S.camera.position.copy(S.controls.target).add(off); S.controls.update();
+  }
+  function zoomBy(f) {
+    if (!S.controls || !S.camera) return;
+    var off = S.camera.position.clone().sub(S.controls.target);
+    var len = Math.min(S.controls.maxDistance, Math.max(S.controls.minDistance, off.length() / f));
+    off.setLength(len); S.camera.position.copy(S.controls.target).add(off); S.controls.update();
+  }
+  function toggleGhost() {
+    if (!S.ghost) return;
+    S.ghost.visible = !S.ghost.visible;
+    els.ghostBtn.setAttribute('aria-pressed', String(S.ghost.visible));
+  }
+  function loop() {
+    if (!S.open || S.minimized || document.hidden) { S.raf = 0; return; }
+    S.raf = requestAnimationFrame(loop);
+    if (S.controls) S.controls.update();
+    if (S.renderer && S.scene && S.camera) S.renderer.render(S.scene, S.camera);
+  }
+  function ensureLoop() { if (!S.raf && S.open && !S.minimized) loop(); }
+  document.addEventListener('visibilitychange', function () { ensureLoop(); });
+
+  async function summon(fjs, opts) {
+    opts = opts || {};
+    var items = (fjs || []).map(function (fj) { return typeof fj === 'string' ? byFj.get(fj) : fj; }).filter(Boolean);
+    if (!items.length) { showError(L('بنية غير معروفة', 'Unknown structure')); return; }
+    var my = ++S.token, t0 = performance.now();
+    S.mode = 'view'; S.items = items; S.tris = 0; S.loadMs = null; S.exactFjs = items.map(function (x) { return x.fj; }); setNameShown(false);
+    els.pick.hidden = true; els.text.hidden = true; els.stage.hidden = false; els.err.hidden = true; els.structs.hidden = true;
+    els.load.hidden = false; els.loadBar.style.width = '4%';
+    setTitle(L('جارٍ استدعاء العضو…', 'Summoning structure…'), items.map(function (x) { return x.pack; }).join(' · '));
+    try {
+      var T = await loadThree(); if (my !== S.token) return;
+      S.three = T;
+      var THREE = T.THREE;
+      if (!S.renderer) {
+        S.renderer = new T.THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+        S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        S.renderer.outputColorSpace = THREE.SRGBColorSpace;
+        S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.15;
+        els.stage.prepend(S.renderer.domElement);
+        S.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
+        S.controls = new T.OrbitControls(S.camera, S.renderer.domElement);
+        S.controls.enableDamping = true; S.controls.dampingFactor = 0.08;
+        S.controls.enablePan = true; S.controls.autoRotateSpeed = 2.2;
+        new ResizeObserver(function () {
+          var w = els.stage.clientWidth, hgt = els.stage.clientHeight; if (!w || !hgt) return;
+          S.renderer.setSize(w, hgt); S.camera.aspect = w / hgt; S.camera.updateProjectionMatrix();
+        }).observe(els.stage);
+        var downAt = null;
+        S.renderer.domElement.addEventListener('pointerdown', function (e) { downAt = [e.clientX, e.clientY, performance.now()]; });
+        S.renderer.domElement.addEventListener('pointerup', function (e) {
+          if (!downAt || !S.group) return;
+          var moved = Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]);
+          downAt = null;
+          if (moved > 7) return; // it was a drag, not a tap
+          var r = S.renderer.domElement.getBoundingClientRect();
+          var nd = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+          var ray = new THREE.Raycaster(); ray.setFromCamera(nd, S.camera);
+          var hit = ray.intersectObject(S.group, true)[0];
+          if (hit) { if (S.sameh && hit.object.userData.fj) showStructName(hit.object.userData.fj); else setNameShown(true); flash(hit.object); }
+        });
+      }
+      // fresh scene per summon (previous pack geometries disposed)
+      if (S.scene) { S.scene.traverse(function (o) { if (o.geometry) o.geometry.dispose(); if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { m.dispose(); }); }); }
+      S.scene = new THREE.Scene();
+      S.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a90a8, 1.15));
+      var key = new THREE.DirectionalLight(0xffffff, 2.0); key.position.set(2.5, 3.5, 3); S.scene.add(key);
+      var fill = new THREE.DirectionalLight(0xdfe8ff, 0.8); fill.position.set(-3, 1, -2.5); S.scene.add(fill);
+      S.group = new THREE.Group(); S.scene.add(S.group);
+      S.ghost = new THREE.Group(); S.ghost.visible = false; S.scene.add(S.ghost);
+      els.ghostBtn.setAttribute('aria-pressed', 'false');
+
+      var packs = [...new Set(items.map(function (x) { return x.pack; }))];
+      var tris = 0;
+      for (var pi = 0; pi < packs.length; pi++) {
+        var pack = packs[pi];
+        els.loadTxt.textContent = L('جارٍ تحميل ', 'Loading ') + pack + '…';
+        var got = await fetchPack(pack, function (f) { if (f >= 0) els.loadBar.style.width = Math.round(8 + 70 * ((pi + f) / packs.length)) + '%'; });
+        if (my !== S.token) return;
+        S.packFrom = got.from;
+        var loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder);
+        var gltf = await loader.parseAsync(got.buf, '');
+        if (my !== S.token) return;
+        // ghost context = whole pack, faint
+        var ghostClone = gltf.scene.clone(true);
+        ghostClone.traverse(function (o) { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0x9aa4c0, transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.9 }); } });
+        S.ghost.add(ghostClone);
+        // isolate the requested structures only
+        items.filter(function (x) { return x.pack === pack; }).forEach(function (x) {
+          var node = null;
+          gltf.scene.traverse(function (o) { if (!node && o.name === x.fj) node = o; });
+          if (!node) throw new Error(L('لم توجد البنية ', 'Structure not found in pack: ') + x.fj);
+          var clone = node.clone(true); clone.userData.fj = x.fj; clone.traverse(function (o) { o.userData.fj = x.fj; });
+          clone.traverse(function (o) {
+            if (o.isMesh) {
+              o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(function (m) { var c = m.clone(); c.side = THREE.DoubleSide; return c; });
+              if (o.material.length === 1) o.material = o.material[0];
+              var g = o.geometry; tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
+            }
+          });
+          S.group.add(clone);
+        });
+      }
+      els.loadBar.style.width = '100%';
+      frameCamera(THREE, S.group);
+      if (opts.primaryFj) {
+        var prim = null; S.group.traverse(function (o) { if (!prim && o.userData.fj === opts.primaryFj) prim = o; });
+        if (prim) { frameCamera(THREE, prim); prim.traverse(function (o) { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.emissive) m.emissive.setHex(0x2a1650); }); }); }
+      }
+      if (opts.yaw) rotateBy(opts.yaw);
+      S.tris = Math.round(tris);
+      S.loadMs = Math.round(performance.now() - t0);
+      els.load.hidden = true;
+      setTitle(L('عضو مستدعى — اضغطه لإظهار الاسم', 'Structure summoned — tap it to reveal its name'),
+        items.map(function (x) { return x.fj; }).join(', ') + ' · ' + packs.join(' · ') + ' · ' + S.loadMs + 'ms · ' + S.tris.toLocaleString() + ' tris');
+      els.foot.textContent = 'BodyParts3D © DBCLS · CC BY 4.0 · ' + L('المصدر: ', 'from: ') + (S.packFrom || '') + ' · ' + S.loadMs + 'ms';
+      items.forEach(function (x) { pushRecent(x.fj); });
+      ensureLoop();
+      window.dispatchEvent(new CustomEvent('apex:anatomy-summon', { detail: { fjs: items.map(function (x) { return x.fj; }), loadMs: S.loadMs } }));
+    } catch (e) {
+      if (my !== S.token) return;
+      els.load.hidden = true;
+      showError(String(e && e.message || e), function () { summon(fjs, opts); });
+    }
+  }
+  function flash(obj) {
+    if (!obj || !obj.material) return;
+    var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+    mats.forEach(function (m) { if (m.emissive) { var old = m.emissive.getHex(); m.emissive.setHex(0x5533aa); setTimeout(function () { m.emissive.setHex(old); }, 450); } });
+  }
+
+
+  // ---------------------------------------------------------- Sameh bridge (§5 click contract)
+  var SAMEH = null, samehPromise = null, samehById = new Map(), samehByPage = new Map();
+  function loadSameh() {
+    if (SAMEH) return Promise.resolve(SAMEH);
+    if (samehPromise) return samehPromise;
+    samehPromise = (async function () {
+      var txt = null;
+      try { var r = await fetch(url(CFG.samehMap)); if (r.ok) txt = await r.text(); } catch (e) { /* cache below */ }
+      if (!txt) { try { var c = await caches.open(CFG.cacheName); var hit = await c.match(CFG.samehMap); if (hit) txt = await hit.text(); } catch (e) { /* ignore */ } }
+      if (!txt) throw new Error(L('تعذّر تحميل خريطة سامح', 'Could not load the Sameh map'));
+      SAMEH = JSON.parse(txt);
+      SAMEH.entries.forEach(function (e) {
+        samehById.set(e.id, e);
+        var pg = e.pdfPage != null ? e.pdfPage : e.page;
+        if (!samehByPage.has(pg)) samehByPage.set(pg, []);
+        samehByPage.get(pg).push(e);
+      });
+      try { var c2 = await caches.open(CFG.cacheName); await c2.put(CFG.samehMap, new Response(txt)); } catch (e) { /* optional */ }
+      return SAMEH;
+    })();
+    samehPromise.catch(function () { samehPromise = null; });
+    return samehPromise;
+  }
+  function resolveSameh(imageId) { return samehById.get(imageId) || null; }
+  function samehForPage(page) { return samehByPage.get(page) || []; }
+  function isSamehDoc(root) {
+    var cur = window.APEX_CURSOR || {};
+    if (/sameh|سامح|lower.?limb/i.test(String(cur.name || ''))) return true;
+    if (root && root.closest && root.closest('.an-private')) return true;
+    return false;
+  }
+  function fjsForSide(entry, side) {
+    var out = [];
+    entry.structures.forEach(function (st) {
+      if (st.altOf) return; // alternate mesh (13.3 ZA147) never shown alongside its primary
+      if (side === 'pair' || !st.sides.length) { out.push.apply(out, st.all); return; }
+      var hit = st.sides.filter(function (x) { return x.side === side; });
+      if (hit.length) out.push.apply(out, hit.map(function (x) { return x.fj; }));
+      else out.push.apply(out, st.all); // midline/group structures stay as-is
+    });
+    return out;
+  }
+  function cycleSide() {
+    if (!S.sameh) return;
+    S.side = S.side === 'pair' ? 'left' : S.side === 'left' ? 'right' : 'pair';
+    els.sideBtn.textContent = L('الجهة: ', 'Side: ') + (S.side === 'pair' ? L('زوج', 'pair') : S.side === 'left' ? L('يسار', 'left') : L('يمين', 'right'));
+    summon(fjsForSide(S.sameh, S.side), { primaryFj: S.sameh.primary });
+  }
+  function structLabel(st, fj) {
+    var mesh = byFj.get(fj) || {};
+    var fma = st.fma || ((st.sides.find(function (x) { return x.fj === fj; }) || {}).fma);
+    var fmaTxt = fma ? ' · ' + fma : (st.fmaCross ? ' · FMA cross-ref: ' + st.fmaCross : (/^ZA/.test(fj) ? ' · ZA (no FMA)' : ''));
+    if (st.status === 'proxy') return 'بديل معلن (mesh): ' + (mesh.en || fj) + ' — ليست البنية المسماة نفسها · Declared proxy mesh — not the named structure itself · ' + fj + fmaTxt;
+    return (mesh.en || st.en || fj) + (mesh.side ? ' — ' + mesh.side : '') + ' · ' + fj + fmaTxt;
+  }
+  function showStructName(fj) {
+    if (!S.sameh) { setNameShown(true); return; }
+    var st = S.sameh.structures.find(function (x) { return x.all.indexOf(fj) >= 0; });
+    els.nameChip.textContent = '';
+    els.nameChip.append(h('b', { text: st ? structLabel(st, fj) : fj }));
+    if (st && st.ar) els.nameChip.append(h('span', { text: st.ar }));
+    els.nameChip.hidden = false; S.nameShown = true;
+    els.nameBtn.setAttribute('aria-pressed', 'true');
+  }
+  function renderStructList(entry) {
+    els.structs.textContent = '';
+    els.structs.append(h('div', { style: 'font-weight:800;padding:4px 2px', text: entry.id + ' · ' + (entry.titleEn || '') }));
+    entry.structures.forEach(function (st) {
+      if (st.altOf) return;
+      st.all.forEach(function (fj) {
+        if (S.exactFjs.indexOf(fj) < 0) return;
+        var row = h('button', { class: 'axo-row', type: 'button', 'data-fj': fj, onclick: function () { focusFj(fj); } },
+          h('span', {}, h('span', { class: 'en', text: structLabel(st, fj) }), h('span', { class: 'meta', text: (st.ar || '') + (fj === entry.primary ? ' · ★ ' + L('الأساسي', 'primary') : '') })),
+          h('span', { class: 'fj', text: fj }));
+        els.structs.append(row);
+      });
+    });
+    if (entry.cards && entry.cards.length) {
+      els.structs.append(h('button', { class: 'axo-btn', type: 'button', text: L('بطاقات الدرس ', 'Lesson cards ') + entry.cards.join(' · '), onclick: function () { window.dispatchEvent(new CustomEvent('apex:sameh-cards', { detail: { guids: entry.cards, imageId: entry.id } })); } }));
+    }
+  }
+  function focusFj(fj) {
+    if (!S.group || !S.three) return;
+    var node = null; S.group.traverse(function (o) { if (!node && o.userData.fj === fj && o.children.length) node = o; });
+    if (node) frameCamera(S.three.THREE, node);
+    showStructName(fj);
+  }
+  function samehBanners(entry) {
+    els.banner.textContent = '';
+    var hasProxy = entry.structures.some(function (x) { return x.status === 'proxy'; }) || entry.model === 'proxy';
+    if (hasProxy) els.banner.append(h('div', { class: 'proxy', text: '⚠ بديل معلن — النموذج المعروض بديل مصرح به وليس البنية المسماة نفسها؛ نص الدرس هو المرجع. · Declared proxy — the mesh shown is a declared substitute, not the named structure itself; the lesson text is primary. ' + (entry.titleEn || '') }));
+    if (entry.partial) els.banner.append(h('div', { class: 'partial', text: L(entry.partial.ar, entry.partial.en) }));
+    if (!entry.verified) els.banner.append(h('div', { class: 'scaffold', text: L('ربط موضوعي من خريطة سامح — الصورة الحقيقية لم تُتحقق بعد من الـPDF الأصلي على جهازك.', 'Topic-level link from the Sameh map — the real figure is not yet verified against the original PDF on your device.') }));
+    els.banner.hidden = !els.banner.children.length;
+  }
+  async function openSameh(imageId, opts) {
+    opts = opts || {};
+    buildShell();
+    if (!S.open) {
+      S.snapshot = snapshotReader(opts.root || document.querySelector('.pdf-viewer, .ppt-viewer'));
+      S.open = true; S.minimized = false; els.root.hidden = false; els.mini.hidden = true;
+      document.documentElement.style.overflow = 'hidden';
+    }
+    try {
+      await loadIndex(); await loadSameh();
+      var entry = resolveSameh(imageId);
+      if (!entry) { showPicker(); showError(L('خانة غير معروفة: ', 'Unknown slot: ') + imageId); return; }
+      S.sameh = entry; S.side = 'pair';
+      els.sideBtn.hidden = false; els.structsBtn.hidden = false;
+      els.sideBtn.textContent = L('الجهة: زوج', 'Side: pair');
+      if (entry.model === 'absent' || !entry.structures.length) {
+        // §5 rule 4: absent -> text-only panel, NO model call
+        S.mode = 'text'; S.items = []; S.exactFjs = []; S.tris = 0; S.loadMs = null; S.packFrom = null;
+        els.pick.hidden = true; els.stage.hidden = true; els.text.hidden = false;
+        setTitle(entry.id + ' · ' + (entry.lesson || ''), entry.titleEn || '');
+        els.text.textContent = '';
+        els.text.append(
+          h('h3', { style: 'margin:0', text: (entry.titleAr || '') + (entry.titleEn ? ' — ' + entry.titleEn : '') }),
+          h('p', { text: L('لا نموذج ثلاثي لهذا الدرس (absent) — لوحة نصية فقط، لم يُستدعَ أي نموذج.', 'No 3D model exists for this lesson (absent) — text-only panel; no model was summoned.') }),
+          h('p', { style: 'opacity:.75', text: L('ربط موضوعي بانتظار التحقق من الصورة في الـPDF الأصلي على جهازك.', 'Topic-level link pending figure verification against the original PDF on your device.') }));
+        if (entry.cards && entry.cards.length) els.text.append(h('button', { class: 'axo-btn', type: 'button', text: L('بطاقات الدرس ', 'Lesson cards ') + entry.cards.join(' · '), onclick: function () { window.dispatchEvent(new CustomEvent('apex:sameh-cards', { detail: { guids: entry.cards, imageId: entry.id } })); } }));
+        return;
+      }
+      var prim = entry.structures.find(function (x) { return x.fj === entry.primary; });
+      var yaw = prim && prim.view ? (prim.view.yaw || 0) : 0;
+      samehBanners(entry);
+      await summon(fjsForSide(entry, 'pair'), { primaryFj: entry.primary, yaw: yaw });
+      setTitle(entry.id + ' · ' + (entry.lesson || '') + ' — ' + (entry.titleEn || ''), els.sub.textContent);
+      renderStructList(entry);
+      window.dispatchEvent(new CustomEvent('apex:sameh-summon', { detail: { imageId: entry.id, lesson: entry.lesson, fjs: S.exactFjs.slice(), model: entry.model } }));
+    } catch (e) { showError(String(e && e.message || e), function () { openSameh(imageId, opts); }); }
+  }
+  function renderSamehBox() {
+    var root = S.snapshot && S.snapshot.root;
+    if (!isSamehDoc(root)) { els.samehBox.hidden = true; return; }
+    loadSameh().then(function () {
+      var page = (window.APEX_CURSOR || {}).page;
+      var slots = page ? samehForPage(page) : [];
+      els.samehBox.textContent = '';
+      els.samehBox.append(h('div', { style: 'font-weight:800', text: L('سامح — الطرف السفلي · صفحة ', 'Sameh — Lower limb · page ') + (page || '?') }));
+      if (!slots.length) els.samehBox.append(h('div', { style: 'opacity:.75;font-size:.85rem', text: L('لا خانات مرتبطة بهذه الصفحة (المدى المغطى 3–134).', 'No slots linked to this page (covered range 3–134).') }));
+      slots.forEach(function (e) {
+        els.samehBox.append(h('button', { class: 'axo-row', type: 'button', 'data-sameh': e.id, onclick: function () { openSameh(e.id); } },
+          h('span', {}, h('span', { class: 'en', text: e.id + ' · ' + (e.lesson || '') + ' — ' + (e.titleEn || '') }),
+            h('span', { class: 'meta', text: (e.titleAr || '') + (e.model === 'proxy' ? ' · ⚠ proxy' : e.model === 'absent' ? ' · ' + L('نصي فقط', 'text only') : '') })),
+          h('span', { class: 'fj', text: e.primary || '—' })));
+      });
+      els.samehBox.hidden = false;
+    }).catch(function () { els.samehBox.hidden = true; });
+  }
+
+  // ---------------------------------------------------------- open/close
+  function open(opts) {
+    opts = opts || {};
+    buildShell();
+    if (!S.open) {
+      S.snapshot = snapshotReader(opts.root || document.querySelector('.pdf-viewer, .ppt-viewer'));
+      S.open = true; S.minimized = false;
+      els.root.hidden = false; els.mini.hidden = true;
+      document.documentElement.style.overflow = 'hidden';
+    }
+    if (opts.sameh || opts.imageId) { openSameh(opts.sameh || opts.imageId, opts); return; }
+    if (opts.fj || opts.fjs || opts.query) {
+      loadIndex().then(function () {
+        var list = opts.fjs || (opts.fj ? [opts.fj] : []);
+        if (opts.query) { var x = resolve(opts.query); if (x) list = [x.fj]; }
+        if (list.length) summon(list); else showPicker();
+      }).catch(function (e) { showPicker(); showError(e.message); });
+    } else showPicker();
+    ensureLoop();
+  }
+  function minimize() {
+    if (!S.open) return;
+    S.minimized = true; cancelAnimationFrame(S.raf); S.raf = 0;
+    els.root.hidden = true; els.mini.hidden = false;
+    document.documentElement.style.overflow = '';
+    restoreReader();
+  }
+  function restore() {
+    if (!S.open) return;
+    S.minimized = false;
+    S.snapshot = snapshotReader(S.snapshot && S.snapshot.root);
+    els.root.hidden = false; els.mini.hidden = true;
+    document.documentElement.style.overflow = 'hidden';
+    ensureLoop();
+  }
+  function close() {
+    if (!S.open) return;
+    S.token++;
+    var res = restoreReader();
+    S.open = false; S.minimized = false;
+    els.root.hidden = true; els.mini.hidden = true;
+    document.documentElement.style.overflow = '';
+    disposeScene();
+    S.items = []; S.exactFjs = []; S.sameh = null; S.nameShown = false; S.snapshot = null; els.banner.hidden = true;
+    window.dispatchEvent(new CustomEvent('apex:anatomy-close', { detail: res }));
+  }
+  function state() {
+    return {
+      open: S.open, minimized: S.minimized, mode: S.mode, nameShown: S.nameShown,
+      fjs: S.items.map(function (x) { return x.fj; }), ens: S.items.map(function (x) { return x.en; }),
+      packs: [...new Set(S.items.map(function (x) { return x.pack; }))],
+      loadMs: S.loadMs, tris: S.tris, packFrom: S.packFrom,
+      cam: S.camera ? S.camera.position.toArray().map(function (v) { return +v.toFixed(3); }) : null,
+      dist: (S.camera && S.controls) ? +S.camera.position.distanceTo(S.controls.target).toFixed(3) : null,
+      ghost: !!(S.ghost && S.ghost.visible),
+      snapshot: S.snapshot ? { kind: S.snapshot.kind, page: S.snapshot.page, st: S.snapshot.st } : null,
+      canvas: !!(S.renderer && S.renderer.domElement.isConnected),
+      exactFjs: S.exactFjs.slice(), side: S.side,
+      sameh: S.sameh ? { id: S.sameh.id, lesson: S.sameh.lesson, model: S.sameh.model, primary: S.sameh.primary, proxy: S.sameh.structures.some(function (x) { return x.status === 'proxy'; }), banner: !els.banner.hidden } : null
+    };
+  }
+
+  // ---------------------------------------------------------- button injection
+  function makeBtn(kind) {
+    var b = h('button', { class: 'btn ghost sm axo-summon', type: 'button', 'aria-label': L('استدعاء عضو من التشريح', 'Summon anatomy structure'), title: L('استدعاء عضو من التشريح فوق المستند', 'Summon an anatomy structure above the document') });
+    b.textContent = kind === 'float' ? '🦴' : L('🦴 تشريح', '🦴 Anatomy');
+    b.onclick = function (e) {
+      e.stopPropagation();
+      open({ root: b.closest('.pdf-viewer, .ppt-viewer') });
+    };
+    return b;
+  }
+  function inject(root) {
+    if (!root || root.dataset.axo) { /* still may need rd-float later */ }
+    else {
+      root.dataset.axo = '1';
+      var bar = root.querySelector('.pdf-bar');
+      if (bar && !bar.querySelector('.axo-summon')) {
+        var grow = bar.querySelector('.grow');
+        bar.insertBefore(makeBtn('bar'), grow || null);
+      }
+      var strip = root.querySelector('.pdf-tools-strip');
+      if (strip && !strip.querySelector('.axo-summon')) strip.append(makeBtn('strip'));
+    }
+    var fl = root.querySelector('.rd-float');
+    if (fl && !fl.querySelector('.axo-summon')) fl.append(makeBtn('float'));
+  }
+  function scan() { document.querySelectorAll('.pdf-viewer, .ppt-viewer').forEach(inject); }
+  var mo = new MutationObserver(function () { scan(); });
+  function start() {
+    css(); scan();
+    mo.observe(document.body, { childList: true, subtree: true });
+    loadIndex().catch(function () { /* picker retries on open */ });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+
+  window.addEventListener('apex:summon-anatomy', function (e) { open(e.detail || {}); });
+
+  window.ApexAnatomyOverlay = {
+    version: '1.0', open: open, close: close, minimize: minimize, restore: restore,
+    summon: function (fjs) { open({ fjs: Array.isArray(fjs) ? fjs : [fjs] }); },
+    summonQuery: function (q) { open({ query: q }); },
+    state: state, rotateBy: rotateBy, zoomBy: zoomBy, resetView: resetView,
+    setNameShown: setNameShown, search: search, resolve: resolve,
+    ready: function () { return loadIndex(); }, _scan: scan,
+    openSameh: openSameh, resolveSameh: function (id) { return loadSameh().then(function () { return resolveSameh(id); }); },
+    samehForPage: function (p) { return loadSameh().then(function () { return samehForPage(p); }); },
+    setSide: function (side) { if (S.sameh) { S.side = side; summon(fjsForSide(S.sameh, side), { primaryFj: S.sameh.primary }); } },
+    focusFj: focusFj
+  };
+})();
