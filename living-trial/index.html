@@ -242,7 +242,7 @@ const PARAM_REGISTRY = [
   { id:'distRadialM', nameAr:'مسافة موضع الكعبري', nameEn:'Radial site distance', unit:'m', range:'0.7–0.9 (schematic)', equation:'t_radial = distRadialM/pwvMS', source:'schematic تشريحي تقريبي', testId:'T-C36', value:0.80 },
   { id:'distFemoralM', nameAr:'مسافة موضع الفخذي', nameEn:'Femoral site distance', unit:'m', range:'0.8–1.0 (schematic)', equation:'t_femoral = distFemoralM/pwvMS', source:'schematic تشريحي تقريبي', testId:'T-C37', value:0.90 },
   { id:'distPedalM', nameAr:'مسافة موضع ظهر القدم', nameEn:'Dorsalis pedis site distance', unit:'m', range:'1.3–1.5 (schematic)', equation:'t_pedal = distPedalM/pwvMS', source:'schematic تشريحي تقريبي', testId:'T-C38', value:1.40 },
-  { id:'notchAmpMmHg', nameAr:'سعة الثلمة الثنائية (انعكاس موجة)', nameEn:'Dicrotic notch amplitude (wave reflection)', unit:'mmHg', range:'1–4 (schematic)', equation:'P_notch(t) = A·e^(−(t−t_close)/τ)·sin(2πf(t−t_close)) بعد إغلاق الصمام الأورطي', source:'schematic: الثلمة مرتبطة بإغلاق الصمام الأورطي وانعكاس الموجة (Guyton: dicrotic notch عند إغلاق الصمام)', testId:'T-C39', value:2.5 },
+  { id:'notchAmpMmHg', nameAr:'سعة الثلمة الثنائية (انعكاس موجة)', nameEn:'Dicrotic notch amplitude (wave reflection)', unit:'mmHg', range:'1–4 (schematic)', equation:'P_notch(t) = A·e^(−(t−t_close)/τ)·sin(2πf(t−t_close)) بعد إغلاق الصمام الأورطي', source:'schematic: الثلمة مرتبطة بإغلاق الصمام الأورطي وانعكاس الموجة (Guyton: dicrotic notch عند إغلاق الصمام)', testId:'T-C39', value:4.0 },
   { id:'notchTauS', nameAr:'ثابت اضمحلال الثلمة', nameEn:'Dicrotic notch decay constant', unit:'s', range:'0.05–0.15 (schematic)', equation:'اضمحلال أسي بعد t_close', source:'schematic: شكل موجة انعكاس تعليمي', testId:'T-C40', value:0.09 },
 
   // ===== الدورة الرئوية =====
@@ -272,7 +272,7 @@ const PARAM_REGISTRY = [
   { id:'pleuralBaseCmH2O', nameAr:'الضغط الجنبي عند FRC', nameEn:'Pleural pressure at FRC', unit:'cmH2O', range:'−6…−4', equation:'P_pl = P_alv − (5 + V/cLung)', source:'Guyton & Hall: P_pl ~−5 cmH2O عند FRC، يصل ~−7.5 نهاية شهيق هادئ', testId:'T-R09', value:-5 },
   { id:'diaphragmFraction', nameAr:'مساهمة الحجاب في الحجم المدّي', nameEn:'Diaphragm fraction of tidal volume', unit:'—', range:'0.6–0.8 (تنفس هادئ)', equation:'V_diaphragm = diaphragmFraction × V', source:'Guyton & Hall: الحجاب مسؤول عن ~70% من التنفس الهادئ', testId:'T-R10', value:0.70, activityValues:{rest:0.70, exercise:0.55, sleep:0.72, recovery:0.62} },
   { id:'diaphragmAreaCm2', nameAr:'المساحة الفعالة للحجاب', nameEn:'Effective diaphragm area', unit:'cm²', range:'250–320 (schematic)', equation:'descent_mm = (diaphragmFraction × V_mL / diaphragmAreaCm2) × 10', source:'schematic: نزول حجاب ~1–2 cm في التنفس الهادئ (Guyton)', testId:'T-R11', value:280 },
-  { id:'ribExpansionFactor', nameAr:'عامل توسع القفص الصدري', nameEn:'Rib cage expansion factor', unit:'mm/mL (schematic)', equation:'ribMm = (1−diaphragmFraction) × V_mL × ribExpansionFactor', source:'schematic: توسع قفص مرئي متناسب مع حصة الأضلاع من VT', testId:'T-R12', value:0.02 },
+  { id:'ribExpansionFactor', nameAr:'عامل توسع القفص الصدري', nameEn:'Rib cage expansion factor', unit:'mm/mL (schematic)', range:'0.01–0.04 (schematic)', equation:'ribMm = (1−diaphragmFraction) × V_mL × ribExpansionFactor', source:'schematic: توسع قفص مرئي متناسب مع حصة الأضلاع من VT', testId:'T-R12', value:0.02 },
   { id:'deadSpaceMl', nameAr:'الحيز الميت التشريحي', nameEn:'Anatomic dead space', unit:'mL', range:'140–160', equation:'V_A = (VT − deadSpaceMl) × RR', source:'Guyton & Hall: حيز ميت ~150 mL', testId:'T-R13', value:150 },
   { id:'minuteVentLMin', nameAr:'التهوية الدقيقة', nameEn:'Minute ventilation', unit:'L/min', range:'6–8 (راحة)', equation:'V_E = VT × RR / 1000', source:'Guyton & Hall: ~7 L/min راحة', testId:'T-R14', value:7.0, derived:true },
 
@@ -384,6 +384,7 @@ function createPhysioKernel(options = {}) {
   const autoMeal = options.autoMeal ?? true;
 
   const base = registryDefaults();
+  const SMOOTH_KEYS = PARAM_REGISTRY.filter(p => p.activityValues).map(p => p.id);
   let activity = options.activity ?? 'rest';
   let target = { ...base, ...activityParams(activity) };
   let cur = { ...target }; // معاملات مُنعّمة نحو الهدف (انتقال نشاط سلس)
@@ -421,7 +422,7 @@ function createPhysioKernel(options = {}) {
     const ev = { type, t: time, ...data };
     eventQueue.push(ev);
     eventLog.push(ev);
-    if (eventLog.length > 4000) eventLog.splice(0, eventLog.length - 4000);
+    if (eventLog.length > 60000) eventLog.splice(0, eventLog.length - 60000);
   }
 
   function initState() {
@@ -486,9 +487,9 @@ function createPhysioKernel(options = {}) {
     t += dt; stepCount++;
     const dtSlow = dt * slowTimeScale;
 
-    // تنعيم معاملات النشاط
+    // تنعيم معاملات النشاط (فقط المعاملات المتغيرة بالنشاط — بقية السجل ثابت)
     const kAct = dt / cur.activityTauS;
-    for (const k in target) cur[k] += (target[k] - cur[k]) * kAct;
+    for (const k of SMOOTH_KEYS) cur[k] += (target[k] - cur[k]) * kAct;
 
     // ===== التنفس (أولًا: الضغط الجنبي يغذي العود الوريدي) =====
     const Ttot = 60 / cur.respRatePerMin;
@@ -610,7 +611,8 @@ function createPhysioKernel(options = {}) {
     paHistIdx = (paHistIdx + 1) % paHist.length;
     paHist[paHistIdx] = aorticPressureDisplay();
 
-    // ===== تبادل غازي تعليمي (مُنعّم) =====
+    // ===== تبادل غازي تعليمي (مُنعّم؛ أهداف تُحسب كل 25 خطوة) =====
+    if (stepCount % 25 === 0) {
     const vtMl = lastVT * 1000;
     const vaLMin = Math.max(0.5, (vtMl - cur.deadSpaceMl) * cur.respRatePerMin / 1000);
     const paco2T = kClamp(0.863 * cur.vco2MlMin / vaLMin, 15, 90);
@@ -620,11 +622,12 @@ function createPhysioKernel(options = {}) {
     const caO2 = 1.34 * cur.hbGDl * sao2T / 100 + 0.003 * pao2T;
     const cvO2 = Math.max(2, caO2 - cur.vo2MlMin / Math.max(10, beat.coLMin * 10));
     const svo2T = kClamp(cvO2 / (1.34 * cur.hbGDl) * 100, 20, 95);
-    const kg = dt / 10;
+    const kg = (dt * 25) / 10;
     gas.paco2 += (paco2T - gas.paco2) * kg;
     gas.pao2 += (pao2T - gas.pao2) * kg;
     gas.sao2 += (sao2T - gas.sao2) * kg;
     gas.svo2 += (svo2T - gas.svo2) * kg;
+    }
 
     // ===== مضغ وبلع (زمن حقيقي) =====
     chewPhaseAcc += dt * cur.chewFreqHz;
@@ -701,7 +704,7 @@ function createPhysioKernel(options = {}) {
   function aorticPressureDisplay() {
     const x = t - lastAorticCloseT;
     let notch = 0;
-    if (x >= 0 && x < 0.35) notch = -cur.notchAmpMmHg * Math.sin(2 * Math.PI * 6 * x) * Math.exp(-x / cur.notchTauS);
+    if (x >= 0 && x < 0.35) notch = -cur.notchAmpMmHg * Math.sin(2 * Math.PI * 7 * x) * Math.exp(-x / cur.notchTauS);
     return Pa + notch;
   }
 
@@ -861,8 +864,8 @@ function createPhysioKernel(options = {}) {
   return {
     advance, getState, setActivity, startMeal, triggerVoid, reset,
     setSlowTimeScale(x) { slowTimeScale = x; }, getSlowTimeScale() { return slowTimeScale; },
-    drainEvents() { const e = eventQueue; eventQueue = []; return e; },
-    getEventLog() { return [...eventLog]; },
+    drainEvents() { const e = eventQueue.sort((a, b) => a.t - b.t); eventQueue = []; return e; },
+    getEventLog() { return [...eventLog].sort((a, b) => a.t - b.t); },
     getParams() { return { ...cur }; },
     getActivity() { return activity; },
     dtS: dt,
@@ -1023,7 +1026,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
 }
 
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew' };
+const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
 const groups = {}, pivots = { ventricle: [], atrium: [], av: [], sl: [], ribs: [], vessels: [] };
 let diaphragmPivot = null, respPivot = null, heartPivot = null, heartCenter = new THREE.Vector3(0, 1.35, 0);
 let lungPivots = [];
@@ -1088,7 +1091,7 @@ function mergeInto(meshes,parentGroup,pivotCenter){
    تمعج الأمعاء بسلسلة peristalsis_chain وطبقات BFS من المانيفست؛ مسارات البلعة
    والبول مشتقة من هندسة الأعضاء نفسها (مراكز شرائح) — موسومة تعليمية. */
 let names2={digestive:{},urinary:{},head:{}};
-const fjNodes={digestive:{},urinary:{},head:{}};
+const fjNodes={digestive:{},urinary:{},head:{},respExt:{}};
 const suprahyoidMorphs=[]; // {mesh, idx} — عضلات فوق اللامي تفتح الفك
 let jawNode=null, jawBasePos=null, tonguePivot=null, esoPivot=null, stomachPivot=null, gallPivot=null, gallMat=null;
 let bladderMesh=null, bladderFillIdx=-1, bladderMat=null;
@@ -1141,6 +1144,43 @@ function makeDots(n,color,size,curve,parent){
 function advanceDots(d,speed,visible){ if(!d) return; d.pts.visible=!!visible; if(!visible) return;
   d.us.forEach((u,i)=>{ d.us[i]=(u+speed)%1; const p=d.curve.getPoint(d.us[i]); d.pos[i*3]=p.x;d.pos[i*3+1]=p.y;d.pos[i*3+2]=p.z; });
   d.geo.attributes.position.needsUpdate=true; }
+
+/* ===== v6: حزمتا الرأس/المضغ والتنفس الموسعة (تدقيق BodyParts3D 4.0) =====
+   عضلات إغلاق الفك (masseter/temporalis/pterygoids) غائبة من المصدر — موثقة، لا اختراع.
+   المضغ: دوران فك FJ3289 أمام قحف ثابت + انقباض عضلات فوق اللامي الحقيقية (فتح).
+   الحجاب: مورف contract مشتق موسوم (هبوط قبة 12.36مم) يقوده نزول الحجاب من النواة. */
+let supraMorphs=[], diaMorph=null, interMorphs=[], respMuscleMorphs=[];
+function morphOf(mesh){ const d=mesh&&mesh.morphTargetDictionary; if(!d||d.contract===undefined) return null; return {mesh, idx:d.contract}; }
+function setupHeadPack(meshes){
+  const root=groups.head; if(!root) return;
+  root.traverse(o=>{ if(o.name&&/^FJ\d+$/.test(o.name)) fjNodes.head[o.name]=o; });
+  const supra=new Set(['FJ1555','FJ1556','FJ1560','FJ1578','FJ1579','FJ1562','FJ1583','FJ1559','FJ1576','FJ1577']);
+  meshes.forEach(m=>{ const fj=m.userData.fj; if(supra.has(fj)){ const mo=morphOf(m); if(mo) supraMorphs.push(mo); } });
+  const boneMeshes=meshes.filter(m=>{ const g=(names2.head[m.userData.fj]||{}).group; return g==='cranium'||g==='upper-jaw'; });
+  const bm=mergeInto2(boneMeshes, groups.head);
+  if(bm){ bm.material.color.setHex(0xd8cfc0); bm.material.roughness=0.9; }
+}
+function setupRespExtPack(meshes){
+  const root=groups.respExt; if(!root) return;
+  root.traverse(o=>{ if(o.name&&/^FJ\d+M?$/.test(o.name)) fjNodes.respExt[o.name]=o; });
+  meshes.forEach(m=>{ const fj=m.userData.fj||''; const mo=morphOf(m); if(!mo) return;
+    if(fj==='FJ3131') diaMorph=mo;
+    else if(/^FJ145[145]M?$/.test(fj)) interMorphs.push(mo);
+    else respMuscleMorphs.push(mo); });
+  // إخفاء نسخة الحجاب الساكنة داخل حزمة التنفس القديمة (المورف هو الفعّال)
+  if(groups.resp){ groups.resp.traverse(o=>{ if(o.name==='FJ3131'){ o.visible=false; o.traverse(x=>{ if(x.isMesh){ const i=raycastTargets.indexOf(x); if(i>=0) raycastTargets.splice(i,1); } }); } }); }
+}
+function updateV6Morphs(){
+  const d=KS.digestion, r=KS.respiration;
+  const jawOpen=d.jawOpen01||0;
+  supraMorphs.forEach(mo=>{ mo.mesh.morphTargetInfluences[mo.idx]=jawOpen; });
+  if(diaMorph) diaMorph.mesh.morphTargetInfluences[diaMorph.idx]=Math.max(0,Math.min(1.15,(r.diaphragmDescentMm/12.36)*Math.min(1.6,Physio.motion)));
+  interMorphs.forEach(mo=>{ mo.mesh.morphTargetInfluences[mo.idx]=Math.max(0,Math.min(1,r.intercostal01)); });
+  const pMax=(kernel.getParams().pMusMaxCmH2O||10);
+  const act=Math.max(0,Math.min(1,r.musclePressureCmH2O/pMax));
+  respMuscleMorphs.forEach(mo=>{ mo.mesh.morphTargetInfluences[mo.idx]=act*0.85; });
+}
+
 function setupDigestiveUrinary(dMeshes,uMeshes){
   body.updateMatrixWorld(true);
   for(const pack of ['digestive','urinary','head']){ const root=groups[pack]; if(!root) continue;
@@ -1228,6 +1268,7 @@ function buildDigestFx(){
 }
 function updateSysSystems(dt){
   if(!sysFrozen&&!paused&&!Physio.frozen) sysT+=dt*Physio.speed;
+  updateV6Morphs();
   const s=sys.state(sysT,{timeScale:sysTimeScale}); sysState=s;
   const M=Math.min(1.6,Physio.motion);
   if(jawNode){ jawNode.rotation.x=THREE.MathUtils.degToRad(s.jawAngleDeg);
@@ -1302,6 +1343,7 @@ function loadProgress(label){ loadDone++; const bar=document.getElementById('loa
 async function init(){
   try{ names=await (await fetchOk('./names-min.json')).json(); }catch(e){ names={}; failedPacks.push('names'); } loadProgress('names');
   try{ names2=await (await fetchOk('./names-phase2.json')).json(); }catch(e){ names2={digestive:{},urinary:{},head:{}}; failedPacks.push('names2'); } loadProgress('names2');
+  try{ const nv6=await (await fetchOk('./names-v6.json')).json(); names2.head=nv6.head||{}; names2.respExt=nv6.respExt||{}; }catch(e){ failedPacks.push('names-v6'); }
   const [heartMeshes, vesselMeshes, respMeshes, lungMeshes, thoraxMeshes, digestiveMeshes, urinaryMeshes, headMeshes] = await Promise.all(
     ['heart','vessels','resp','lungs','thorax','digestive','urinary','head'].map(async k=>{ const m=await loadPack(k); loadProgress(k); return m; }));
 
@@ -1395,6 +1437,8 @@ async function init(){
   mergeInto(respMeshes.slice(0,-1),groups.resp);
   mergeInto(thoraxMeshes.filter((m,i)=>!((i>=1&&i<=12)||(i>=20&&i<=38))),groups.thorax);
   setupDigestiveUrinary(digestiveMeshes,urinaryMeshes); buildFlow(); buildConduction(); fitCamera(false);
+  loadPack('head').then(ms=>setupHeadPack(ms)).catch(()=>{});
+  loadPack('respExt').then(ms=>setupRespExtPack(ms)).catch(()=>{});
   document.getElementById('loadMsg').textContent = failedPacks.length?t('partial'):t('ready'); if(!failedPacks.length){document.getElementById('loadMsg').style.display='none';document.getElementById('loadBarWrap').style.display='none';}
   document.getElementById('retryBtn').style.display=failedPacks.length?'':'none';
   window.__living.ready = true; checkOffline();
@@ -1820,7 +1864,9 @@ $('soundBtn').onclick=()=>{ soundOn=!soundOn;
   if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume();
   $('soundBtn').textContent=(soundOn?'🔊 ':'🔇 ')+t('sound'); $('soundBtn').classList.toggle('on',soundOn); $('soundBtn').setAttribute('aria-pressed',String(soundOn)); };
 document.querySelectorAll('.sys').forEach(b=>b.onclick=()=>{ const k=b.dataset.sys; desiredVisible[k]=!desiredVisible[k];
-  if(groups[k]) groups[k].visible=desiredVisible[k]; b.classList.toggle('on',desiredVisible[k]); b.setAttribute('aria-pressed',String(desiredVisible[k])); });
+  if(groups[k]) groups[k].visible=desiredVisible[k]; b.classList.toggle('on',desiredVisible[k]); b.setAttribute('aria-pressed',String(desiredVisible[k]));
+  if(k==='digestive'&&groups.head) groups.head.visible=desiredVisible[k];
+  if(k==='resp'&&groups.respExt) groups.respExt.visible=desiredVisible[k]; });
 const PRESETS={rest:{hr:72,rr:14,depth:100,edv:120,esv:50},exercise:{hr:132,rr:26,depth:135,edv:135,esv:45},sleep:{hr:54,rr:11,depth:85,edv:115,esv:55}};
 let currentPreset='rest';
 document.querySelectorAll('.preset').forEach(b=>b.onclick=()=>{ const p=PRESETS[b.dataset.preset]; if(!p)return; currentPreset=b.dataset.preset;
@@ -1927,7 +1973,7 @@ async function checkOffline(tries=0){
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
     const cache=await caches.open('apex-living-v5.250'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
-    const need=['index.html','names-min.json','names-phase2.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','cardio-vessels','respiratory','lungs-derived','skeleton-thorax','digestive','urinary','head-chew'];
+    const need=['index.html','names-min.json','names-phase2.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','cardio-vessels','respiratory','lungs-derived','skeleton-thorax','digestive','urinary','head-chew','respiratory-ext','names-v6.json'];
     const ok=need.every(n=>urls.some(u=>u.includes(n)));
     el.textContent=(ok?t('offlineSaved'):t('offlinePending'))+' ('+keys.length+'/15)'; el.dataset.saved=String(ok); el.dataset.count=String(keys.length);
     if(!ok&&tries<15) setTimeout(()=>checkOffline(tries+1),2000);
@@ -1990,6 +2036,7 @@ window.__living={
       failedPacks:[...failedPacks],offlineSaved:$('offlineStatus').dataset.saved==='true',offlineCount:Number($('offlineStatus').dataset.count||0),
       cameraDistance:camera.position.distanceTo(controls.target),cameraPos:camera.position.toArray(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
       sys:sysState?{t:sysT,timeScale:sysTimeScale,sysFrozen,mealCount,jawAngleDeg:sysState.jawAngleDeg,jawRotX:jawNode?jawNode.rotation.x:null,jawLateralMm:sysState.jawLateralMm,chewing:sysState.chewing,swallowPhase:sysState.swallowPhase,bolusCm:sysState.bolusPositionCm,bolusVisible:bolusMesh?bolusMesh.visible:null,lesOpen:sysState.lesOpen,stomachVolumeMl:sysState.stomachVolumeMl,stomachScaleX:stomachPivot?stomachPivot.scale.x:null,chymeVisible:chymeMesh?chymeMesh.visible:null,chymeFrontCm:sysState.chymeFrontCm,gallbladderVolumeMl:sysState.gallbladderVolumeMl,bladderVolumeMl:sysState.bladderVolumeMl,bladderMorph:(bladderMesh&&bladderFillIdx>=0)?bladderMesh.morphTargetInfluences[bladderFillIdx]:null,urge01:sysState.urge01,voiding:sysState.voiding,urineFlowMlS:sysState.urineFlowMlS,ureterLeftCm:sysState.ureterLeft.bolusCm,ureterRightCm:sysState.ureterRight.bolusCm,arterialColor01:sysState.blood.arterialColor01,venousColor01:sysState.blood.venousColor01,arterialFlow01:sysState.blood.arterialFlow01}:null,
+      v6:{headNodes:Object.keys(fjNodes.head).length,respExtNodes:Object.keys(fjNodes.respExt).length,supraMorphs:supraMorphs.length,interMorphs:interMorphs.length,respMuscleMorphs:respMuscleMorphs.length,diaMorph:diaMorph?diaMorph.mesh.morphTargetInfluences[diaMorph.idx]:null,supraMax:supraMorphs.length?Math.max(...supraMorphs.map(m=>m.mesh.morphTargetInfluences[m.idx])):null,interMax:interMorphs.length?Math.max(...interMorphs.map(m=>m.mesh.morphTargetInfluences[m.idx])):null,staticDiaHidden:(()=>{let h=null; if(groups.resp) groups.resp.traverse(o=>{if(o.name==='FJ3131')h=!o.visible;}); return h;})()},
       sysCounts:{digestiveNodes:Object.keys(fjNodes.digestive).length,urinaryNodes:Object.keys(fjNodes.urinary).length,siPivots:siPivots.length,colonPivots:colonPivots.length,bladderFillIdx,names2Digestive:Object.keys(names2.digestive||{}).length,names2Urinary:Object.keys(names2.urinary||{}).length,headNodes:Object.keys(fjNodes.head||{}).length,names2Head:Object.keys(names2.head||{}).length,suprahyoidMorphs:suprahyoidMorphs.length}};
   }
 };
