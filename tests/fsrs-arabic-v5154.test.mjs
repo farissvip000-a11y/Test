@@ -58,7 +58,7 @@ test('wiring: retention setting, bury/undo/leech UI, normalized search, v5.154',
   assert.ok(index.includes('undoLast') && index.includes('تراجع عن آخر تقييم'));
   assert.ok(index.includes('isLeech(current)'));
   assert.ok((index.match(/hybridSearch/g) || []).length >= 3); // v5.162 hybrid search wiring
-  assert.ok(index.includes("APP_VERSION = '5.263'")); // pin updated at v5.255 merge (was stale 5.205, failing since before v5.254)
-  assert.ok(sw.includes("SW_VERSION = '5.263'") && sw.includes('"u":"./pdfjs-src.js"')); // pdfjs now in hash precache (optional group)
+  assert.ok(index.includes("APP_VERSION = '5.264'")); // pin updated at v5.255 merge (was stale 5.205, failing since before v5.254)
+  assert.ok(sw.includes("SW_VERSION = '5.264'") && sw.includes('"u":"./pdfjs-src.js"')); // pdfjs now in hash precache (optional group)
   assert.ok(index.includes('./pdfjs-src.js?v=5.163'));
 });
