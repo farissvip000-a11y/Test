@@ -95,7 +95,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10.1 · صمام وتوصيل داخل القلب (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10.2 · صمام داخل القلب وسطوع معاير (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="small" id="buildId" dir="ltr" style="text-align:left"></div>
   <div class="row">
@@ -1311,8 +1311,8 @@ const camera = new THREE.PerspectiveCamera(42, (app.clientWidth||innerWidth) / M
 camera.position.set(0.34, 1.36, 0.88);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 1.26, 0); controls.enableDamping = true; controls.minDistance = 0.32; // uifix: keep camera outside the body (Fariss screenshots: camera inside chest) controls.maxDistance = 2.5;
-scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a2438, 0.85));
-const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(1.5, 2.5, 2); scene.add(key);
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a2438, 1.05));
+const key = new THREE.DirectionalLight(0xffffff, 1.5); key.position.set(1.5, 2.5, 2); scene.add(key);
 const rim = new THREE.DirectionalLight(0x88bbff, 0.7); rim.position.set(-2, 1.5, -2); scene.add(rim);
 const body = new THREE.Group(); scene.add(body);
 const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLight);
@@ -1324,7 +1324,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
   sh.rotation.x = -Math.PI/2; sh.position.set(0, 0.92, 0); scene.add(sh);
 }
 
-const BUILD = { version:'v6.10.1', buildId:'v6.10.1-valvefix-20261221', codeCommit:'8f448f4b', builtAt:'2026-12-21 17:52 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.1' };
+const BUILD = { version:'v6.10.2', buildId:'v6.10.2-bright-20261221', codeCommit:'8f448f4b', builtAt:'2026-12-21 18:25 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.2' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
@@ -1931,7 +1931,7 @@ async function setupHeart(heartMeshes){
   }
   const restHeart = heartMeshes.filter((m, i) => !VENT.includes(i) && !ATR.includes(i) && !AV.includes(i) && !SL.includes(i));
   const rm = await mergeBatch(restHeart, groups.heart, { renderOrder: 0 });
-  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.14; }
+  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.22; } // v6.10.2
   heartPivot = makePivot(groups.heart);
   // v6.10.1 containment guard: largest hinge factor whose rotated bbox stays inside the heart anatomy box
   { const guardBox=heartAnatomyBox.clone().expandByScalar(-0.0015);
@@ -2246,17 +2246,17 @@ function animate(){
   for (const g of (window.__heartGlowMats || [])) {
     if (g.atrial) { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===0 ? 0.35+0.65*condProg.frac : condStepNow===1 ? 0.35+0.65*Math.sin(Math.PI*condProg.frac) : 0;
-      g.mat.emissiveIntensity = 0.5 * g.gain * Math.max(atr, wave);
+      g.mat.emissiveIntensity = 0.18 + 0.9 * g.gain * Math.max(atr, wave); // v6.10.2 base floor (moderated: light carries shading)
     } else if (condStepNow===5) { g.mat.emissive.setHex(0x2a7fff); // T: cool repolarization colour
-      g.mat.emissiveIntensity = 0.30 * Math.sin(Math.PI*condProg.frac);
+      g.mat.emissiveIntensity = 0.18 + 0.30 * Math.sin(Math.PI*condProg.frac); // v6.10.2: keep T-wave readable, not dark
     } else { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===3 ? 0.25+0.75*condProg.frac : condStepNow===4 ? 0.85-0.35*condProg.frac : 0;
-      g.mat.emissiveIntensity = 0.5 * g.gain * Math.max(ventPos, wave);
+      g.mat.emissiveIntensity = 0.20 + 0.9 * g.gain * Math.max(ventPos, wave); // v6.10.2 base floor (moderated: light carries shading)
     }
   }
-  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.55 * s1Flash;   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
-  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.55 * s2Flash;   // صوت القلب الثاني: إغلاق الهلالية
-  heartLight.intensity = 0.24 * ventPos + 0.12; // v6.10.1: restore heart brightness >= v6.8 without glow distortion
+  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.12 + 0.55 * s1Flash; // v6.10.2 floor   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
+  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.12 + 0.55 * s2Flash; // v6.10.2 floor   // صوت القلب الثاني: إغلاق الهلالية
+  heartLight.intensity = 0.85 * ventPos + 0.55; // v6.10.2: device-calibrated brightness (Fariss: heart too dark on v6.10.1); point light only, no additive glow
   // تمايل وقفي خفيف + ارتفاع الصدر مع النفس: إحساس «جسم حي» لا نموذج جامد
   body.rotation.z = 0.004 * Math.sin(Physio.t * 0.45) + 0.002 * Math.sin(Physio.t * 0.13);
   body.position.y = 0.0022 * bv;
@@ -2616,7 +2616,7 @@ async function checkOffline(tries=0){
   try{
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
-    const cache=await caches.open('apex-living-v6.10.1'); const keys=await cache.keys();
+    const cache=await caches.open('apex-living-v6.10.2'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
     const shellNeed=['index.html','names-min.json','names-phase2.json','names-v6.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','respiratory','lungs-derived','skeleton-thorax'];
     const packNeed=['cardio-vessels','digestive','urinary','head-chew','respiratory-ext'];
