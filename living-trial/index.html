@@ -94,7 +94,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.6 · TMJ دوران+انزلاق (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.7 · قبول نواة كامل (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">—</b><span data-i18n="perMin">/د</span></span>
@@ -240,11 +240,11 @@ const PARAM_REGISTRY = [
   { id:'rvetRefS', nameAr:'زمن قذف البطين الأيمن المرجعي RVET عند HR72', nameEn:'RV ejection time reference at HR 72', unit:'s', range:'0.28–0.33', equation:'RVET = t_pulmonicClose − t_pulmonicOpen (ناتج من فروق الضغط)', source:'Ganong educational approx: فترة قذف RV أطول من LV بنحو 20–30ms عند الراحة (ضغط رئوي أدنى وامتثال أعلى)', testId:'T-C60', value:0.31 },
   { id:'splitS2RefS', nameAr:'انقسام الصوت الثاني A2–P2 (مشتق)', nameEn:'Physiological S2 split A2-P2 (derived)', unit:'s', range:'0.01–0.04 راحة', equation:'splitS2 = t_pulmonicClose − t_aorticClose (ناتج من فروق الضغط)', source:'Guyton & Hall: انقسام فسيولوجي للصوت الثاني يتسع مع الشهيق لازدياد عود RV وامتلائه', testId:'T-C62', value:0.025, derived:true },
   { id:'qtIntervalRefS', nameAr:'فترة QT المرجعية عند HR72', nameEn:'QT interval reference at HR 72', unit:'s', range:'0.32–0.44', equation:'QT = qtIntervalRefS × sqrt(RR/(60/72)) (Bazett educational approx)؛ T_WAVE عند t_QRS+QT', source:'Guyton & Hall: موجة T إعادة استقطاب بطيني؛ QT ~0.35s عند 72/د ويقصر مع ارتفاع HR', testId:'T-C61', value:0.36 },
-  { id:'lvActRiseFrac', nameAr:'كسر صعود منحنى تفعيل LV', nameEn:'LV activation rise fraction', unit:'—', range:'0.30–0.40 (schematic)', equation:'eLV يصعد خلال lvActRiseFrac من مدة الانقباض', source:'schematic: موجة ضغط LV أقرب للمربعة (صعود سريع وهضبة) — منحنيات ضغط Guyton', testId:'T-C67', value:0.30 },
-  { id:'lvActFallStartFrac', nameAr:'بدء هبوط منحنى تفعيل LV', nameEn:'LV activation fall-start fraction', unit:'—', range:'0.65–0.75 (schematic)', equation:'eLV يهبط بعد lvActFallStartFrac من مدة الانقباض', source:'schematic: هضبة قذف LV ثم استرخاء — منحنيات ضغط Guyton', testId:'T-C68', value:0.70 },
-  { id:'rvActRiseFrac', nameAr:'كسر صعود منحنى تفعيل RV', nameEn:'RV activation rise fraction', unit:'—', range:'0.28–0.50 (schematic)', equation:'eRV يصعد خلال rvActRiseFrac من مدة انقباض RV', source:'schematic: موجة ضغط RV مستديرة؛ الصعود مضبوط أسرع من التقدير الأول حتى يبقى زمن انقباض RV متساوي الحجم أقصر من LV رغم Emax أدنى (قذف RV يبدأ أولًا — Guyton)', testId:'T-C69', value:0.30 },
+  { id:'lvActRiseFrac', nameAr:'كسر صعود منحنى تفعيل LV', nameEn:'LV activation rise fraction', unit:'—', range:'0.15–0.40 (schematic)', equation:'eLV يصعد خلال lvActRiseFrac من مدة الانقباض', source:'schematic: موجة ضغط LV أقرب للمربعة؛ 0.18 يضع ICT_LV ضمن 30–50ms الفسيولوجي (قبول T2)', testId:'T-C67', value:0.15 },
+  { id:'lvActFallStartFrac', nameAr:'بدء هبوط منحنى تفعيل LV', nameEn:'LV activation fall-start fraction', unit:'—', range:'0.65–0.75 (schematic)', equation:'eLV يهبط بعد lvActFallStartFrac من مدة الانقباض', source:'schematic: هضبة قذف LV ثم استرخاء — منحنيات ضغط Guyton', testId:'T-C68', value:0.650 },
+  { id:'rvActRiseFrac', nameAr:'كسر صعود منحنى تفعيل RV', nameEn:'RV activation rise fraction', unit:'—', range:'0.12–0.50 (schematic)', equation:'eRV يصعد خلال rvActRiseFrac من مدة انقباض RV', source:'schematic: 0.15 يضع ICT_RV ضمن 15–35ms وأقصر من LV (قبول T2؛ قذف RV يبدأ أولًا — Guyton)', testId:'T-C69', value:0.10 },
   { id:'rvPreloadEjectGain', nameAr:'كسب إطالة قذف RV بالتحميل المسبق', nameEn:'RV preload ejection-prolongation gain', unit:'—', range:'0.2–0.8 (schematic)', equation:'TsysRV_eff = TsysRV × (1 + rvPreloadEjectGain×(RV-EDV−120)/120)', source:'schematic بآلية موثقة: ازدياد امتلاء RV شهيقيًا يطيل قذفه فيتسع انقسام S2 (Guyton)', testId:'T-C71', value:0.5 },
-  { id:'rvActFallStartFrac', nameAr:'بدء هبوط منحنى تفعيل RV', nameEn:'RV activation fall-start fraction', unit:'—', range:'0.70–0.80 (schematic)', equation:'eRV يهبط بعد rvActFallStartFrac من مدة انقباض RV', source:'schematic: قذف RV يمتد بعد LV — منحنيات ضغط Guyton', testId:'T-C70', value:0.72 },
+  { id:'rvActFallStartFrac', nameAr:'بدء هبوط منحنى تفعيل RV', nameEn:'RV activation fall-start fraction', unit:'—', range:'0.70–0.80 (schematic)', equation:'eRV يهبط بعد rvActFallStartFrac من مدة انقباض RV', source:'schematic: قذف RV يمتد بعد LV — منحنيات ضغط Guyton', testId:'T-C70', value:0.68 },
 
   // ===== ميكانيكا القلب (إلاستان متغير زمنيًا) =====
   { id:'emaxLV', nameAr:'أقصى إلاستان بطين أيسر', nameEn:'LV max elastance', unit:'mmHg/mL', range:'1.5–3.0', equation:'P_LV = E_LV(t) × (V_LV − V0_LV)', source:'Guyton & Hall / نموذج الإلاستان المتغيرة (Suga): Emax LV ~2 mmHg/mL', testId:'T-C10', value:2.7, activityValues:{rest:2.7, exercise:3.9, sleep:2.5, recovery:3.1} },
@@ -525,7 +525,7 @@ function createPhysioKernel(options = {}) {
     const ev = { type, t: time, ...data };
     eventQueue.push(ev);
     eventLog.push(ev);
-    if (eventLog.length > 60000) eventLog.splice(0, eventLog.length - 60000);
+    if (eventLog.length > 3000) eventLog.splice(0, eventLog.length - 3000); // v6.7: ring cap 3000 (T5 memory acceptance)
   }
 
   function initState() {
