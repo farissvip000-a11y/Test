@@ -1,5 +1,5 @@
-/* APEX living model SW v5.247: independent precache so first direct open autosaves offline. */
-const CACHE = 'apex-living-v5.247';
+/* APEX living model SW v5.248: independent precache so first direct open autosaves offline. */
+const CACHE = 'apex-living-v5.248';
 const CRITICAL = ['./index.html', './names-min.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
   './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js'];
@@ -10,7 +10,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     await cache.addAll(CRITICAL.map((f) => new Request(f, { cache: 'reload' })));
-    await Promise.allSettled(MODELS.map((f) => cache.add(new Request(f, { cache: 'reload' }))));
+    await cache.addAll(MODELS.map((f) => new Request(f, { cache: 'reload' }))); // v5.248: no silent partial offline
     await self.skipWaiting();
   })());
 });
