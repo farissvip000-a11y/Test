@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "c1305550dfc19fb3e7c8028969ac4db5a70f562f",
+ "zolai_report_path": "outbox/report-54-governance-anchor-2026-12-21.md",
+ "report_committed_at": "2026-12-21T20:03:02Z",
+ "report_content_sha": "bda0984e55df7a5a14b78c742fd0308dc579e1533b492d1105e172b71c574590",
+ "report_blob_sha": "7c2989af4b20fe28ce2deef86d11fc41b0330ad5",
+ "gate_checked_at": "2026-12-21T22:03:17.262803+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
