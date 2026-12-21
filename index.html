@@ -631,7 +631,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5238.css?v=5.240">
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
-<link rel="stylesheet" href="apex-v5251.css?v=5.262">
+<link rel="stylesheet" href="apex-v5251.css?v=5.263">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -12567,7 +12567,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.262)' : 'Check for update now (v5.262)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.263)' : 'Check for update now (v5.263)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -15538,7 +15538,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.262';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.263';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -21940,6 +21940,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
     var q = bust ? '&retry=' + Date.now() : '';
     loadOne('apex-zolai-transport.js?v=5.227' + q)
       .then(function () { return loadOne('apex-bridge.js?v=5.227' + q); })
+      .then(function () { return loadOne('apex-teacher-local.js?v=5.263' + q).catch(function () { return null; }); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
           .then(function () { return loadOne('apex-zolai-transport.js?v=5.227&retry=' + Date.now()); })
@@ -21994,12 +21995,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5236.js?v=5.240"></script>
 <script defer src="apex-v5237.js?v=5.240"></script>
 <script defer src="apex-v5238.js?v=5.240"></script>
-<script defer src="apex-device-functions.js?v=5.262"></script>
+<script defer src="apex-device-functions.js?v=5.263"></script>
 <script defer src="apex-v5241.js?v=5.241"></script>
 <script defer src="apex-v5244.js?v=5.244"></script>
-<script defer src="apex-v5251.js?v=5.262"></script>
-<script defer src="apex-v5254.js?v=5.262"></script>
-<script defer src="apex-v5259.js?v=5.262"></script>
+<script defer src="apex-v5251.js?v=5.263"></script>
+<script defer src="apex-v5254.js?v=5.263"></script>
+<script defer src="apex-v5259.js?v=5.263"></script>
 </body>
 
 </html>

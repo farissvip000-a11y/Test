@@ -578,6 +578,8 @@
 
   /* Snapshot shaping with hard byte cap (pure; data supplied by adapter). */
   function shapeSnapshot(raw) {
+    var TL1 = ((typeof window !== 'undefined' && window.ApexTeacherLocal) || null);
+    if (TL1 && TL1.shapeSnapshotFixed) return TL1.shapeSnapshotFixed(raw); // T1: 4096 cap guaranteed (stats7 rebuilt from numeric fields only)
     raw = raw && typeof raw === 'object' ? raw : {}; // v5.172: null threw
     var rows = function (v) { return (Array.isArray(v) ? v : []).filter(function (x) { return x && typeof x === 'object'; }); };
     var snap = {
@@ -623,7 +625,8 @@
   }
   /* Sensitive operations always need explicit approval (never silent). */
   var SENSITIVE_OPS = { delete_card_set: 1, delete_media: 1, replace_plan: 1, set_plan: 1, change_settings: 1,
-    send_external: 1, social_publish: 1, create_cards: 1, create_exam: 1, modify_exam: 1, import_data: 1, read_file_text: 1 };
+    send_external: 1, social_publish: 1, create_cards: 1, create_exam: 1, modify_exam: 1, import_data: 1, read_file_text: 1,
+    reveal_key: 1, export_key: 1, change_key: 1, grant_permission: 1, run_command: 1, publish: 1, delete: 1 }; // T4: key/permission ops are sensitive
   function requiresApproval(op) { return !!own(SENSITIVE_OPS, String(op || '')); }
   /* Link protocol allowlist for anything rendered as a link/media src. */
   function safeLinkUrl(url) {
@@ -691,6 +694,8 @@
     // v5.177: {name}/__name__/[الاسم هنا]/(اسم الطالب)/%s passed as final.
     if (/\[\s*S\s*\d+\s*\]|\[\s*(?:source|citation|ref(?:erence)?|insert[^\]]*|todo|tbd|xxx+|your\s+[^\]]*|name\s+here|placeholder|date|topic|answer|organ|student[^\]]*|image|figure|title|text|content|description|summary|اسم|أدخل|ادخل|الاسم|التاريخ)[^\]]*\]|\{\{[^}]{1,60}\}\}|\{(?:name|title|organ|topic|text|value|answer|question|student|patient|insert|\d+)\}|<(?:placeholder|insert[^>]*|name|title|organ|topic|text|value|answer|question|الاسم|اسم[^>]*)>|_{2,}[a-zA-Z][\w]*_{2,}|_{3,}|\(\s*(?:اسم\s+(?:الطالب|الطالبة)|your\s+name[^)]*)\s*\)|اكتب\s+اسمك\s+هنا|(?:ادخل|أدخل)\s+(?:الاسم|اسمك)|%\d+\$[sd]|%[sd]\b|\b(?:TODO|TBD)\b\s*[:\-]|lorem\s+ipsum(?!\s+is\b)|coming\s+soon|under\s+construction|to\s+be\s+(?:added|completed|filled)|insert\s+here|(?<!\bis\s)placeholder\s+text(?!\s+is\b)|قيد\s+(?:الإنشاء|الانشاء|التطوير|الإعداد)|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)\s+لاحق|(?:أدخل|ادخل|اكتب)\s+هنا(?!\s+اسمك)|نص\s+(?:تجريبي(?!\s+(?:ناجح|ناجحة|مفيد))|نائب)|work\s+in\s+progress|under\s+development|to\s+be\s+(?:determined|announced)|coming\s+later|draft\s+only|sample\s+text(?!\s+(?:is|analysis)\b)|fill\s+in\s+the\s+blank|your\s+text\s+here(?!\s+is\b)|قريباً|قريبا|سيضاف\s+لاحق|لم\s+يكتمل|غير\s+مكتمل|مسودة\s+أولية|نموذج\s+تجريبي|محتوى\s+تجريبي|املأ\s+الفراغ|اكتب\s+إجابتك\s+هنا|to\s+be\s+written|not\s+yet\s+available|(?:insert|add)\s+image\s+here|awaiting\s+content|content\s+pending|(?:image|figure)\s+placeholder|placeholder\s+image|dummy\s+text|صورة\s+هنا(?!\s+(?:تظهر|توضح|تبين|تعرض))|الشكل\s+هنا|(?:أضف|اضف|أدرج|ادرج)\s+صورة|غير\s+متوفر\s+حالي|لم\s+يضف\s+بعد|نص\s+وهمي|(?:content|details)\s+to\s+follow|more\s+to\s+come|will\s+be\s+(?:added|updated)\s+soon|(?:section|page)\s+incomplete|to\s+be\s+(?:confirmed|decided|reviewed)|(?:pending|awaiting)\s+(?:review|approval)|(?:image|figure|diagram)\s+missing|(?:chart|table|diagram|graph|video|audio|link)\s+here|(?:dummy|sample)\s+content|(?:example|test)\s+text|صورة\s+مفقودة|الشكل\s+مفقود|(?:جدول|رسم|مخطط|فيديو|رابط)\s+هنا|بانتظار\s+(?:المراجعة|الاعتماد)|(?:محتوى|قسم|صفحة)\s+ناقص(?:ة)?|(?:details|information)\s+pending|to\s+be\s+inserted|insert\s+content|add\s+content\s+here|(?:write|type)\s+here(?!\s+is\b)|enter\s+text\s+here|(?:your\s+answer|answer|name|date|title|description|summary)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|ضع\s+النص\s+هنا|(?:الاسم|التاريخ|العنوان|ملخص|وصف)\s+هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|إجابتك\s+هنا|أضف\s+المحتوى|سيتم\s+الإعلان\s+لاحق|لم\s+يتوفر\s+بعد|insert\s+(?:text|title)(?!\s+into\b)|enter\s+name(?!\s+of\b)|type\s+your\s+answer|to\s+be\s+specified|(?:أدخل|ادخل)\s+(?:النص|العنوان)|(?:عنوان|اسم)\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين|غني))|سيتم\s+تحديث(?:ه|ها)|قيد\s+التحديث|لم\s+يحدد\s+بعد|يحدد\s+لاحق|صورة\s+توضيحية\s+هنا|نموذج\s+إجابة\s+هنا|محتوى\s+هنا(?!\s+(?:غني|واضح|دقيق|يوضح|يشرح|يبين))|(?:عنوان|اسم|وصف|ملخص)\s+(?:\S+\s+)?هنا(?!\s+(?:دقيق|يوضح|يشرح|يبين|واضح))|insert\s+image(?!\s+of)|enter\s+title(?!\s+of\b)|enter\s+text(?!\s+(?:into|in|of)\b)|add\s+text\s+here(?!\s+to\b)|(?:title|text|content)\s+goes\s+here(?!\s+in\b)|(?:النص|المحتوى)\s+(?:يأتي\s+)?هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر))|(?:عنوان|اسم|وصف|ملخص)\s+تجريبي|(?:headline|caption|label|note|notes|example|sample)\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|(?:heading|caption|label)\s+goes\s+here|your\s+headline\s+here|insert\s+heading\s+here(?!\s+into\b)|dolor\s+sit\s+amet|\btba\b(?!\s+is\b)|(?:عنوان|محتوى|نص|صورة)\s+مؤقت[ةه]?(?!\s+(?:للتجربة|يوضح|يشرح))|(?:عنوان|نص)\s+الشريحة(?=\s*(?:$|\n))|ضع\s+وصف[اًا]?\s+هنا|(?:شرح|ملاحظة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين))|(?:text|content|conclusion|introduction|body|footer|header|bullet)\s+here(?!\s+(?:is|describes|marks|shows|that|to)\b)|filler\s+text(?!\s+is\b)|عنوان\s+(?:فرعي|رئيسي)(?=\s*(?:$|\n))|(?:نص|مقدمة|خاتمة)\s+هنا(?!\s+(?:يوضح|يشرح|يبين|تظهر|دقيق))|click\s+to\s+add\s+(?:title|text)(?!\s+attribute\b)|heading\s+here(?!\s+(?:is|describes|marks|shows|that)\b)|sample\s+title(?!\s+(?:is|analysis)\b)|(?:^|\n)\s*placeholder\s*(?=$|\n)|(?:^|\n)\s*\?{3,}\s*(?=$|\n)|النقطة\s+(?:الأولى|الثانية|الثالثة)(?=\s*(?:$|\n))|مثال\s+هنا(?!\s+(?:واضح|دقيق|يوضح|يشرح|يبين))|(?:نص|عنوان|محتوى)\s+افتراضي[ةه]?(?!\s+(?:ناجح|ناجحة|مفيد))|(?:نص\s+الشرح|شرح\s+الشريحة)(?=\s*(?:$|\n))|click here to add(?: (?:title|text))?|double click to edit|edit this text(?! is\b)|\bFIXME\b(?! list\b)|(?:^|\n)\s*(?:untitled(?: slide)?|new slide|slide title|\.{3,}|-{3,}|\*{3,})\s*(?=$|\n)|(?:أضف|اضف) (?:عنوان|نص)ا?ً?(?=\s*(?:$|\n))|اكتب (?:العنوان|النص)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:عنوان جديد|نص جديد|بدون عنوان|شريحة بدون عنوان)\s*(?=$|\n)|(?:click|tap) to edit(?=\s*(?:$|\n))|edit title(?=\s*(?:$|\n))|add subtitle(?=\s*(?:$|\n))|سيتم الإضافة(?=\s*(?:$|\n))|لا يوجد عنوان(?=\s*(?:$|\n))|(?:اضغط|انقر)\s+هنا\s+للإضافة(?=\s*(?:$|\n))|انقر\s+لإضافة\s+عنوان(?=\s*(?:$|\n))|(?:أضف|اضف)\s+(?:وصف|ملخص)ا?ً?(?=\s*(?:$|\n))|لم\s+يتم\s+الإضافة(?=\s*(?:$|\n))|بانتظار\s+الإضافة(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+وصف(?=\s*(?:$|\n))|اكتب\s+الوصف(?=\s*(?:$|\n))|سيتم\s+الإضافة\s+لاحق[اًا]?(?=\s*(?:$|\n))|(?:tap|press) to add(?=\s*(?:$|\n))|add (?:text|content|image|photo|file|link)(?=\s*(?:$|\n))|(?:insert|enter) description(?=\s*(?:$|\n))|no (?:title|description|content)(?=\s*(?:$|\n))|(?:^|\n)\s*(?:empty|blank|draft)\s*(?=$|\n)|(?:اضغط|انقر)\s+للإضافة(?=\s*(?:$|\n))|(?:أضف|اضف)\s+محتوى(?=\s*(?:$|\n))|(?:أدخل|ادخل)\s+(?:عنوان|نص)(?=\s*(?:$|\n))|بدون\s+وصف(?=\s*(?:$|\n))|مثال\s+نصي(?=\s*(?:$|\n))|سيتم\s+الاضافة(?:\s+لاحق[اًا]?)?(?=\s*(?:$|\n))|لم\s+يتم\s+الاضافة(?=\s*(?:$|\n))|بانتظار\s+الاضافة(?=\s*(?:$|\n))|(?:click to add|tap here|press here|add here|enter here|wip|to do|tbd|todo)(?=\s*(?:$|\n))|(?:اضغط هنا|انقر هنا|قيد الإضافة|قيد الاضافة|يضاف لاحق(?:ًا|اً|ا)?)(?=\s*(?:$|\n))|(?:قريب(?:ًا|اً|ا)?|سيتم\s+(?:إضافته|اضافته|إضافتها|اضافتها)|محتوى\s+قادم|قيد\s+(?:العمل|التحضير|التجهيز)|جار(?:ي|ٍ)?\s+(?:العمل|الإعداد|التحضير)|تحت\s+(?:الإعداد|الاعداد)|سيتم\s+(?:الرفع|النشر)|يُ?رفع\s+لاحق(?:ًا|اً|ا)?|المحتوى\s+غير\s+جاهز|غير\s+جاهز\s+بعد|لم\s+يجهز\s+بعد|نعمل\s+عليه|يتم\s+(?:إعداده|اعداده)|in progress|fill in|fill me|edit me|change me|replace me|stay tuned|watch this space|more details soon|to be uploaded|will be uploaded|upload pending|pending upload|not ready yet|not yet ready|under preparation|in preparation|being prepared|being written|being drafted|coming up|content coming|more soon|available soon|soon available|work pending|تحت التطوير|جار التطوير|جاري التطوير|يتم التحضير|يتم التجهيز|سيتم الإعداد|سيتم التحضير|لا يوجد محتوى بعد|لا محتوى بعد|فارغ حاليا|فارغ حاليًا|انتظرونا|ترقبوا|in development|being developed|being built|no content yet|awaiting upload|will be added|added soon|check back later|check back soon|coming shortly|arriving soon|launching soon|opening soon|under maintenance|maintenance mode|temporarily unavailable|service unavailable|قيد البناء|يتم الإعداد|يتم البناء|سيتم البناء|سيتم الإنشاء|سيتم التطوير|ستتم الإضافة|سوف يتم الإعداد|لم يتم الإعداد بعد|غير متوفر بعد|غير متاح بعد|لا يوجد شيء بعد|لا شيء هنا بعد|صفحة فارغة|محتوى فارغ|بدون محتوى|انتظر قليلا|انتظر قليلاً|لحظة من فضلك|جاري التحميل|يتم التحميل|جار التحميل|please wait|wait a moment|one moment|just a moment|hold on|not available yet|being created|being made|being updated|being revised|being reviewed|under review|under revision|stay tuned for more|check again later|try again later|come back later|come back soon|visit again later|temporarily down|temporarily closed|closed for maintenance|down for maintenance|scheduled maintenance|system maintenance|site maintenance|page not found|not found|no results|no results found|nothing found|nothing here|empty page|no data|no data available|data not available|information not available|full details soon|(?<![A-Za-z])xxx)(?=\s*(?:$|\n))|(?:^|\n)\s*N\/A\s*(?=$|\n)/i.test(t) || /\b(?:XXX+(?!\s+(?:chromosome|syndrome)\b)|TBD|TODO(?!\s+list\b))\b/.test(t)) // v5.188 النص هنا/title goes here/bare TODO passed // v5.180 bare XXX/TBD/<placeholder> passed (todo list innocent) [your name]/[الاسم]/{0}/%1$s passed
       return { ok: false, reason: 'رد جيمني يحتوي إحالة وهمية (placeholder) — رُفض' };
+    var TL3 = ((typeof window !== 'undefined' && window.ApexTeacherLocal) || null);
+    if (TL3 && TL3.gateGeminiOutput) { var g3 = TL3.gateGeminiOutput(t); if (!g3.ok) return { ok: false, reason: g3.reason }; if (g3.flaggedCommand) return { ok: true, text: stripHtml(t), flaggedCommand: true }; } // T3: identity/secret rejected; commands flagged, never executed
     return { ok: true, text: stripHtml(t) }; /* plain-text explanations only: tags never survive */
   }
   /* Double-tap / in-flight dedupe guard. */
@@ -738,6 +743,8 @@
       ? ZOLAI_POLICY.attribution[by] : ZOLAI_POLICY.attribution.local;
   }
   function routeZolaiTask(input) {
+    var TL4 = ((typeof window !== 'undefined' && window.ApexTeacherLocal) || null);
+    if (TL4 && TL4.routeTaskFixed) return TL4.routeTaskFixed(input); // T4: default-deny unknown ops -> owner
     var task = input || {};
     var type = String(task.type || task.want || 'question');
     var op = String(task.op || '');
@@ -2199,7 +2206,7 @@
         addMsg({ id: env.id, kind: 'msg', ts: env.ts, from: 'fariss', text: 'أرسلت البيانات المطلوبة لزولاي (' + kb + 'KB): ' + rec.tools.map(readToolLabel).join('، '), status: 'queued', envelope: env });
         rec.status = 'sent'; bPut(rec).catch(function () {});
         state.readReqs = state.readReqs.filter(function (x) { return x.id !== rec.id; });
-        deliver(env); // v5.205: navigator.onLine can lie (WebView/sandbox) — attempt, failure queues honestly
+        deliver(env, { approved: true }); // user clicked send (T5 explicit approval); v5.205: attempt, failure queues honestly
         renderMessages();
       }).catch(function (e) {
         send.disabled = false; send.textContent = 'إرسال';
@@ -2269,19 +2276,27 @@
     Promise.all([APEX.snapshot(), appDb().then(function (db) {
       return Promise.all([storeAll(db, 'tasks'), storeAll(db, 'reviews')]).then(function (r) { return { tasks: r[0], reviews: r[1] }; });
     })]).then(function (r) {
-      var snap = r[0], d = r[1], now = Date.now(), today = ymdOf(now), yest = ymdOf(now - DAY);
-      var estMin = Math.max(1, Math.round(snap.due * 0.4));
-      var yTasks = d.tasks.filter(function (k) { return k.date === yest; });
-      var yDone = yTasks.filter(function (k) { return k.done; }).length;
-      var yRevs = d.reviews.filter(function (x) { return ymdOf(x.ts) === yest; }).length;
-      var lines = [];
-      lines.push('📋 تقرير اليوم');
-      lines.push('بطاقات مستحقة: ' + snap.due + ' (≈' + estMin + ' دقيقة)');
-      lines.push('أمس: مهام ' + yDone + '/' + yTasks.length + ' · مراجعات ' + yRevs);
-      lines.push('أضعف المواضيع: ' + (snap.weak.length ? snap.weak.map(function (w) { return w.topic + ' ' + w.acc + '%'; }).join(' · ') : 'لا بيانات كافية بعد'));
-      lines.push(snap.nextExam ? ('الامتحان القادم: ' + snap.nextExam.title + ' — بعد ' + snap.nextExam.days + ' يوم (' + snap.nextExam.date + ')') : 'لم يُضبط تاريخ امتحان في المخطط بعد');
-      var weak1 = snap.weak[0] ? snap.weak[0].topic : 'الموسكلو';
-      lines.push('خطة اليوم: ١) مراجعة المستحقة ' + estMin + 'د ٢) أسئلة على ' + weak1 + ' ٢٥د ٣) قراءة/سبورة ٢٠د');
+      var snap = r[0], d = r[1];
+      var TL2 = ((typeof window !== 'undefined' && window.ApexTeacherLocal) || null);
+      var lines;
+      if (TL2 && TL2.buildDailyReport) {
+        // T2: fixed report — no whiteboard line (owner-deleted), no invented weak topic
+        var rawSnap = { due: snap.due, dueTop: snap.dueTop || [], weak: (snap.weak || []).map(function (w) { return { topic: w.topic, acc: (w.acc || 0) / 100, n: w.n || 0 }; }), mistakes: snap.mistakes || [], stats7: snap.stats7 || {}, nextExam: snap.nextExam || null };
+        lines = TL2.buildDailyReport({ snapshot: rawSnap, tasks: d.tasks, reviews: d.reviews }, Date.now()).lines;
+      } else {
+        var now = Date.now(), yest = ymdOf(now - DAY);
+        var estMin = Math.max(1, Math.round(snap.due * 0.4));
+        var yTasks = d.tasks.filter(function (k) { return k.date === yest; });
+        var yDone = yTasks.filter(function (k) { return k.done; }).length;
+        var yRevs = d.reviews.filter(function (x) { return ymdOf(x.ts) === yest; }).length;
+        lines = [];
+        lines.push('📋 تقرير اليوم');
+        lines.push('بطاقات مستحقة: ' + snap.due + ' (≈' + estMin + ' دقيقة)');
+        lines.push('أمس: مهام ' + yDone + '/' + yTasks.length + ' · مراجعات ' + yRevs);
+        lines.push('أضعف المواضيع: ' + (snap.weak.length ? snap.weak.map(function (w) { return w.topic + ' ' + w.acc + '%'; }).join(' · ') : 'لا بيانات كافية بعد'));
+        lines.push(snap.nextExam ? ('الامتحان القادم: ' + snap.nextExam.title + ' — بعد ' + snap.nextExam.days + ' يوم (' + snap.nextExam.date + ')') : 'لم يُضبط تاريخ امتحان في المخطط بعد');
+        lines.push('خطة اليوم: مراجعة المستحقة ' + estMin + 'د · درس موجّه أو قراءة مركزة ٢٠د');
+      }
       ui.report.textContent = '';
       lines.forEach(function (l, i) { var p = el(i === 0 ? 'b' : 'div', null, l); ui.report.append(p); });
       var btn = el('button', 'zb-btn', 'ابدأ المراجعة');
@@ -2310,7 +2325,13 @@
     return 'تعذّر إرسال بريد زولاي الآن — الرسالة محفوظة داخل APEX وستُعاد تلقائيًا. تحقق من النت ومستودع البريد والتوكن المحلي (Issues فقط).';
   }
   function deliver(env, options) {
-    if (!assertApproval('send_external', options && options.approved ? options : { approved: true })) return Promise.resolve('blocked');
+    // T5: external send needs explicit approval from the user's own click;
+    // background/other callers without it are blocked, never auto-approved.
+    if (!(options && options.approved === true)) {
+      addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', text: 'أوقفت الإرسال: الإرسال الخارجي يحتاج نقرتك الصريحة. الرسالة محفوظة داخل APEX ولم تُرسل.', status: 'local' });
+      return Promise.resolve('blocked');
+    }
+    if (!assertApproval('send_external', options)) return Promise.resolve('blocked');
     return dedupe.run('deliver:' + env.id, function () { return deliverInner(env); });
   }
   function deliverInner(env) {
@@ -2778,7 +2799,7 @@
       var env = buildEnvelope(text, ctx, ['voice_reply']);
       addMsg({ id: env.id, kind: 'msg', ts: env.ts, from: 'fariss', text: text, status: 'queued', envelope: env });
       renderVoiceLog();
-      deliver(env); // v5.205: no onLine gate
+      deliver(env, { approved: true }); // user spoke the message (T5 explicit approval); v5.205: no onLine gate
       startMailboxPoll();
     });
   }
@@ -3465,7 +3486,73 @@
     ui.shareBox = el('div', 'zb-card');
     ui.jobsBox = el('div', 'zb-card');
     ui.list = el('div'); ui.list.style.display = 'flex'; ui.list.style.flexDirection = 'column'; ui.list.style.gap = '10px';
-    ui.body.append(ui.report, ui.mediaBox, ui.shareBox, ui.jobsBox, ui.list);
+    ui.teacherBox = el('div', 'zb-card');
+    (function buildTeacherBox() {
+      var TL = (typeof window !== 'undefined' && window.ApexTeacherLocal) || null;
+      ui.teacherBox.append(el('b', null, 'المدرس المحلي — يعمل بلا مفتاح'));
+      ui.teacherBox.append(el('div', 'zb-st', 'أسئلة وخطة وشرح ذاتي من دروسك ونشاطك الفعلي، كلها على الجهاز. الشرح الحر بجيمني: غير متاح حتى مفتاح جديد صالح وموافقتك.'));
+      var tOut = el('div', 'zb-st'); tOut.style.whiteSpace = 'pre-wrap';
+      var tRow = el('div', 'zb-row');
+      function lessonNow() {
+        return fetch('anatomy/lower-limb.json').then(function (r) { return r.json(); }).then(function (j) {
+          var view = null; try { view = JSON.parse(localStorage.getItem('apex.lower.view') || 'null'); } catch (e) {}
+          var l = (j.lessons || []).filter(function (x) { return view && x.id === view.lessonId; })[0] || (j.lessons || [])[0];
+          if (!l) return null;
+          var secs = (l.sections || []).map(function (sec) { return { title: sec.titleAr || sec.titleEn || '', text: sec.ar || sec.en || sec.text || '', page: (l.pageList || [])[0] || null }; });
+          var rows = (l.table && l.table.rowsAr) || [];
+          if (rows.length > 1) secs.push({ title: 'جدول الدرس', text: rows.slice(1).map(function (r) { return r[0] + ': ' + r[1]; }).join('. '), page: (l.pageList || [])[0] || null }); // real term:definition pairs from the lesson's own table
+          return { title: l.titleAr || l.titleEn || '', sections: secs };
+        });
+      }
+      function tBtn(label, fn) { var b = el('button', 'zb-btn ghost', label); b.type = 'button'; b.onclick = function () { TL = (typeof window !== 'undefined' && window.ApexTeacherLocal) || TL; if (!TL) { tOut.textContent = 'المحرك المحلي غير محمّل بعد — أعد فتح اللوحة.'; return; } fn(); }; tRow.append(b); return b; }
+      tBtn('أسئلة من الدرس', function () {
+        lessonNow().then(function (lesson) {
+          if (!lesson) { tOut.textContent = 'لا درس متاح الآن.'; return; }
+          var r = TL.localQuestionsFromLesson(lesson, 10);
+          if (!r.items.length) { tOut.textContent = r.note; return; }
+          var added = ingestProposals([{ type: 'create_exam', title: 'أسئلة محلية: ' + lesson.title, items: r.items }]);
+          tOut.textContent = r.note + ' — أُضيف مقترح امتحان (' + r.items.length + ' أسئلة) بانتظار موافقتك أسفل اللوحة.' + (added.length ? '' : ' (موجود مسبقًا)');
+          renderMessages();
+        }).catch(function () { tOut.textContent = 'تعذّر تحميل الدرس الآن.'; });
+      });
+      tBtn('خطة ١٤ يومًا', function () {
+        APEX.snapshot().then(function (snap) {
+          var rawSnap = { due: snap.due, dueTop: snap.dueTop || [], weak: (snap.weak || []).map(function (w) { return { topic: w.topic, acc: (w.acc || 0) / 100, n: w.n || 0 }; }), mistakes: snap.mistakes || [], stats7: snap.stats7 || {}, nextExam: snap.nextExam || null };
+          var plan = TL.buildPlan14(rawSnap, ymdOf(Date.now()), {});
+          var v = validatePlan(plan, ymdOf(Date.now()));
+          if (!v.ok) { tOut.textContent = 'الخطة المحلية لم تجتز التحقق: ' + v.reason; return; }
+          ingestProposals([plan]);
+          tOut.textContent = plan.note + ' — أُضيف مقترح خطة ١٤ يومًا بانتظار موافقتك أسفل اللوحة.';
+          renderMessages();
+        }).catch(function () { tOut.textContent = 'تعذّر بناء الخطة الآن.'; });
+      });
+      var tbBox = el('textarea'); tbBox.placeholder = 'علّمني من جديد: اشرح الدرس بكلماتك هنا ثم قيّم شرحك'; tbBox.style.minHeight = '44px';
+      tBtn('قيّم شرحي', function () {
+        lessonNow().then(function (lesson) {
+          if (!lesson) { tOut.textContent = 'لا درس متاح الآن.'; return; }
+          var pts = [];
+          lesson.sections.forEach(function (sec) { String(sec.text || '').split(/(?<=[.!؟\n])\s+/).forEach(function (sent) { var t = sent.trim(); if (t.length >= 25 && t.length <= 200 && pts.length < 6) pts.push(t); }); });
+          var r = TL.teachBackScore(tbBox.value || '', pts);
+          tOut.textContent = r.ok ? (r.feedback + ' (تغطية ' + Math.round(r.ratio * 100) + '% — تقييم محلي تقريبي بالنقاط، لا فهم دلالي)' + (r.missing.length ? '\nنقاط ناقصة: ' + r.missing.slice(0, 2).join(' · ') : '')) : r.reason;
+        }).catch(function () { tOut.textContent = 'تعذّر تحميل الدرس الآن.'; });
+      });
+      tBtn('تلميحات سقراطية', function () {
+        lessonNow().then(function (lesson) {
+          if (!lesson) { tOut.textContent = 'لا درس متاح الآن.'; return; }
+          var r = TL.socraticHints(lesson, 0);
+          tOut.textContent = r.ok ? r.hints.map(function (h) { return 'درجة ' + h.level + ': ' + h.text; }).join('\n') : r.reason;
+        }).catch(function () { tOut.textContent = 'تعذّر تحميل الدرس الآن.'; });
+      });
+      tBtn('حالة سريرية', function () {
+        lessonNow().then(function (lesson) {
+          if (!lesson) { tOut.textContent = 'لا درس متاح الآن.'; return; }
+          var r = TL.caseFromLesson(lesson);
+          tOut.textContent = r.ok ? (r.label + '\n' + r.steps.map(function (st) { return st.step + ') ' + st.prompt; }).join('\n') + '\nالنص المرجعي: ' + r.reference) : r.reason;
+        }).catch(function () { tOut.textContent = 'تعذّر تحميل الدرس الآن.'; });
+      });
+      ui.teacherBox.append(tRow, tbBox, tOut);
+    })();
+    ui.body.append(ui.report, ui.teacherBox, ui.mediaBox, ui.shareBox, ui.jobsBox, ui.list);
     buildShareUi(); renderJobs();
 
     var importRow = el('div', 'zb-row');

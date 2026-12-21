@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "4e4498ea068b773aee085cf360b5e7e9deeca082ca21f3c2d7061002bbc3830b",
-  "s": 3329596,
-  "gz": 1418564,
+  "h": "ca650822552cfe332f31acc8981b2986a9b9098679a5719749cac0fd99cf4788",
+  "s": 3329714,
+  "gz": 1418588,
   "g": "shell"
  },
  {
@@ -154,6 +154,13 @@
   "g": "critical"
  },
  {
+  "u": "./apex-teacher-local.js",
+  "h": "d4eb7bfde73a294f9ebf06d7623e7d05447c4a126d65c13d10b941fa90ddf18a",
+  "s": 22292,
+  "gz": 8426,
+  "g": "critical"
+ },
+ {
   "u": "./apex-device-functions.js",
   "h": "321e2eb8f4646438833939b5c851cff5071ed053442e336ea011ab77f8aae52e",
   "s": 49888,
@@ -183,9 +190,9 @@
  },
  {
   "u": "./apex-bridge.js",
-  "h": "41ae8e5126e0b9bf8f81462dd4befa9dedf0cf39f6ac2bc0d9fa5a1a5a572936",
-  "s": 253497,
-  "gz": 72317,
+  "h": "3139efad635996bb626cb29c2da0bfb84ba56fea3e82ff93320a332ee9674caa",
+  "s": 261429,
+  "gz": 74536,
   "g": "optional"
  },
  {
