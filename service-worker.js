@@ -41,7 +41,7 @@ const CACHES = {
 };
 const ANATOMY_CACHE = 'apex-anatomy-bp3d-v2'; // viewer-owned; survives app updates
 const LIVING_CACHE = 'apex-living-v5.250';    // main-SW living fallback store; survives app updates
-const LIVING_KEEP = ['apex-living-v5.250', 'apex-living-v6.10']; // living-trial own SW cache (v6.10) must also survive (order #23 rule 2)
+const LIVING_KEEP = ['apex-living-v5.250', 'apex-living-v6.10', 'apex-living-v6.10.1']; // living-trial own SW cache (v6.10) must also survive (order #23 rule 2)
 const HASH_HEADER = 'x-apex-sha256';
 const FETCH_TIMEOUT_MS = 15000;
 const FETCH_RETRIES = 3;
@@ -242,6 +242,12 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const c = await caches.open(LIVING_CACHE);
       const key = r.mode === 'navigate' ? abs('living-trial/index.html') : r;
+      if (r.mode === 'navigate') { // v6.10.1 (order #23/#26): living shell network-first so fixes reach the phone; cache is the offline fallback
+        try { const res = await Promise.race([fetch(r, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(rej, 2500))]);
+          if (res && res.ok) { if (cacheable(res)) e.waitUntil(c.put(key, res.clone()).catch(() => {})); return res; }
+          const hit0 = await c.match(key, { ignoreSearch: true }); if (hit0) return hit0; return res;
+        } catch (err) { return (await c.match(key, { ignoreSearch: true })) || Response.error(); }
+      }
       const hit = await c.match(key, { ignoreSearch: true }); if (hit) return hit;
       try { const res = await fetch(r); if (cacheable(res)) e.waitUntil(c.put(key, res.clone()).catch(() => {})); return res; }
       catch (err) { return (await c.match(abs('living-trial/index.html'), { ignoreSearch: true })) || Response.error(); }

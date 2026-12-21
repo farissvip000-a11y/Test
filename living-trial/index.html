@@ -87,7 +87,7 @@
 #sysGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 @media (max-width:430px){#sysGrid{grid-template-columns:repeat(4,1fr)} #sysGrid button{padding:6px 2px;font-size:12.5px}}
 </style>
-<script>window.__livingSW=('serviceWorker' in navigator)?navigator.serviceWorker.register('./service-worker.js').catch(function(e){window.__livingSWError=String(e&&e.message||e);return null;}):Promise.resolve(null);</script>
+<script>window.__livingSW=('serviceWorker' in navigator)?navigator.serviceWorker.register('./service-worker.js',{updateViaCache:'none'}).then(function(r){r.update&&r.update();return r;}).catch(function(e){window.__livingSWError=String(e&&e.message||e);return null;}):Promise.resolve(null);</script>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
@@ -95,8 +95,9 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10 · صمامات بمفصلة حلقة لا تخرج من القلب (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10.1 · صمام وتوصيل داخل القلب (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
+  <div class="small" id="buildId" dir="ltr" style="text-align:left"></div>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">—</b><span data-i18n="perMin">/د</span></span>
     <span class="chip"><span data-i18n="breathing">التنفس</span> <b id="rrVal">—</b><span data-i18n="perMin">/د</span></span>
@@ -145,6 +146,15 @@
 <div class="row"><button id="measureBtn" aria-pressed="false" data-i18n="measure">📐 قياس</button><button id="copyMeasureBtn" disabled data-i18n="copyMeasure">نسخ تقرير القياس</button></div>
 <p class="small" data-i18n="measureNote"></p>
 <div id="measurePanel" hidden style="background:#0b1424;border:1px solid #27406b;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.9;direction:ltr;text-align:left;white-space:pre-wrap"></div>
+<details class="grp" id="acceptGrp"><summary>✅ نموذج إثبات قبول الجهاز (فارس)</summary>
+<div class="small">بعد تجربة المجسم على جهازك: اختر من كل قائمة ثم انسخ التقرير وارسله.</div>
+<div class="row"><label>الجهاز جهازي؟ <select id="accDevice"><option value="نعم — جهازي">نعم — جهازي</option><option value="لا — جهاز آخر">لا — جهاز آخر</option></select></label></div>
+<div class="row"><label>السلاسة <select id="accFps"><option value="سلسة">سلسة</option><option value="تقطيع بسيط">تقطيع بسيط</option><option value="لاغ قوي">لاغ قوي</option><option value="لم أقِس">لم أقِس</option></select></label></div>
+<div class="row"><label>سلامة المجسم <select id="accGeom"><option value="سليم — لا شيء خارج القلب">سليم — لا شيء خارج القلب</option><option value="عيوب بسيطة">عيوب بسيطة</option><option value="تشوه قائم">تشوه قائم</option><option value="لم أختبر">لم أختبر</option></select></label></div>
+<div class="row"><label>الواجهة واللمس <select id="accUi"><option value="منظمة واللمس يعمل">منظمة واللمس يعمل</option><option value="مشاكل بسيطة">مشاكل بسيطة</option><option value="أزرار جايطة/تعليق">أزرار جايطة/تعليق</option></select></label></div>
+<div class="row"><label>تقييمي /10 <select id="accRating"><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label></div>
+<div class="row"><button id="accCopyBtn">نسخ تقرير القبول</button></div>
+</details>
 <div id="hint" data-i18n="hint">اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه</div>
 </details>
 <details class="grp" id="grpMeas"><summary><span data-i18n="grpMeas">📈 القياسات</span></summary>
@@ -240,14 +250,14 @@ const PARAM_REGISTRY = [
 
   // ===== كهرباء القلب =====
   { id:'saToAtrialS', nameAr:'زمن انتشار الإشارة من SA عبر الأذينين', nameEn:'SA-to-atrial spread time', unit:'s', range:'0.02–0.04', equation:'t_atrialActivation = t_SA + saToAtrialS', source:'Guyton & Hall: انتشار الإشارة عبر الأذينين خلال ~0.03s قبل تأخير AV', testId:'T-C01', value:0.02 },
-  { id:'avNodalDelayS', nameAr:'تأخير العقدة الأذينية البطينية', nameEn:'AV nodal delay', unit:'s', range:'0.09–0.13', equation:'t_AVexit = t_atrialActivation + avNodalDelayS', source:'Guyton & Hall: تأخير AV node ~0.09s + تأخير العقدة البطينية ~0.04s (إجمالي ~0.13s)', testId:'T-C02', value:0.11 },
+  { id:'avNodalDelayS', nameAr:'تأخير العقدة الأذينية البطينية', nameEn:'AV nodal delay', unit:'s', range:'0.09–0.13', equation:'t_AVexit = t_atrialActivation + avNodalDelayS × clamp(sqrt(72/HR), 0.7, 1.0) — تسارع عقدي مع HR (v6.10.1)', source:'Guyton & Hall: تأخير AV node ~0.09s + تأخير العقدة البطينية ~0.04s (إجمالي ~0.13s)', testId:'T-C02', value:0.11 },
   { id:'hisPurkinjeS', nameAr:'زمن التوصيل His–Purkinje', nameEn:'His-Purkinje conduction time', unit:'s', range:'0.02–0.04', equation:'t_ventActivation = t_AVexit + hisPurkinjeS', source:'Guyton & Hall: انتشار Purkinje السريع ~0.03s لتفعيل البطينين شبه المتزامن', testId:'T-C03', value:0.03 },
-  { id:'prIntervalS', nameAr:'فترة PR (مشتقة)', nameEn:'PR interval (derived)', unit:'s', range:'0.12–0.20 (طبيعي)', equation:'PR = saToAtrialS + avNodalDelayS + hisPurkinjeS', source:'Ganong / Guyton: فترة PR الطبيعية 0.12–0.20s؛ الهدف 0.16s', testId:'T-C04', value:0.16, derived:true },
+  { id:'prIntervalS', nameAr:'فترة PR (مشتقة)', nameEn:'PR interval (derived)', unit:'s', range:'0.12–0.20 (طبيعي)', equation:'PR(HR) = saToAtrialS + avNodalDelayS×clamp(sqrt(72/HR),0.7,1) + hisPurkinjeS — يقصر مع HR (v6.10.1)', source:'Ganong / Guyton: فترة PR الطبيعية 0.12–0.20s؛ الهدف 0.16s', testId:'T-C04', value:0.16, derived:true },
   { id:'atrialEmdS', nameAr:'التأخير الكهروميكانيكي الأذيني', nameEn:'Atrial electromechanical delay', unit:'s', range:'0.01–0.03 (schematic)', equation:'t_atrialContraction = t_atrialActivation + atrialEmdS', source:'schematic: تأخير قصير بين التفعيل الكهربائي وبدء الانقباض', testId:'T-C05', value:0.02 },
   { id:'ventricularEmdS', nameAr:'التأخير الكهروميكانيكي للبطين الأيسر', nameEn:'LV electromechanical delay', unit:'s', range:'0.005–0.02 (schematic)', equation:'t_LVcontraction = t_ventActivation + ventricularEmdS', source:'schematic: بدء ارتفاع إلاستان LV بعد التفعيل مباشرة؛ مستقل عن RV في v6.2', testId:'T-C06', value:0.01 },
   { id:'ventricularEmdRVS', nameAr:'التأخير الكهروميكانيكي للبطين الأيمن', nameEn:'RV electromechanical delay', unit:'s', range:'0.005–0.02 (schematic)', equation:'t_RVcontraction = t_ventActivation + ventricularEmdRVS', source:'schematic: تفعيل جدار RV الحر يكتمل بعد الحاجز بقليل، لكن قذفه يبدأ قبل LV لقصر زمن انقباضه متساوي الحجم أمام ضغط رئوي أدنى (Guyton: قذف RV يبدأ قبل LV وينتهي بعده)', testId:'T-C58', value:0.005 },
   { id:'qrsDurationS', nameAr:'مدة QRS (مرجعية للعرض)', nameEn:'QRS duration (reference)', unit:'s', range:'<0.12 (طبيعي)', equation:'مدة تفعيل البطينين عبر Purkinje', source:'Guyton & Hall: QRS طبيعي <0.12s', testId:'T-C07', value:0.08 },
-  { id:'systoleDurationRefS', nameAr:'مدة انقباض البطين الأيسر المرجعية عند HR72', nameEn:'LV systole duration at HR 72', unit:'s', range:'0.42–0.52 (منحنى تفعيل؛ QS2 الناتج 0.33–0.40)', equation:'TsysLV(HR) = systoleDurationRefS × sqrt(72/HR)', source:'Guyton & Hall: الانقباض الميكانيكي (QS2) ~0.35s عند 72/د ويقصر مع ارتفاع HR؛ مدة منحنى التفعيل أطول من QS2 لأن القذف ينتهي أثناء هبوط المنحنى — educational approx', testId:'T-C08', value:0.459 },
+  { id:'systoleDurationRefS', nameAr:'مدة انقباض البطين الأيسر المرجعية عند HR72', nameEn:'LV systole duration at HR 72', unit:'s', range:'0.42–0.52 (منحنى تفعيل؛ QS2 الناتج 0.33–0.40)', equation:'TsysLV(HR) = systoleDurationRefS × (72/HR)^0.72 (v6.10.1: يكمل التفعيل داخل RR عند HR مرتفع)', source:'Guyton & Hall: الانقباض الميكانيكي (QS2) ~0.35s عند 72/د ويقصر مع ارتفاع HR؛ مدة منحنى التفعيل أطول من QS2 لأن القذف ينتهي أثناء هبوط المنحنى — educational approx', testId:'T-C08', value:0.459 },
   { id:'systoleDurationRefRVS', nameAr:'مدة انقباض البطين الأيمن المرجعية عند HR72', nameEn:'RV systole duration at HR 72', unit:'s', range:'0.38–0.55 (منحنى تفعيل)', equation:'TsysRV(HR) = systoleDurationRefRVS × sqrt(72/HR)', source:'Guyton & Hall / Ganong: انقباض RV الميكانيكي أطول من LV وقذفه ينتهي بعده (انقسام S2 فسيولوجي A2 قبل P2)؛ القيمة educational approx مضبوطة لتعطي RVET>LVET', testId:'T-C59', value:0.475 },
   { id:'ejectionTimeRefS', nameAr:'زمن القذف المرجعي LVET عند HR72', nameEn:'LV ejection time reference at HR 72', unit:'s', range:'0.26–0.31', equation:'LVET = t_aorticClose − t_aorticOpen (ناتج من فروق الضغط)', source:'Ganong: زمن قذف البطين الأيسر ~0.28s عند HR~72', testId:'T-C09', value:0.28 },
   { id:'rvetRefS', nameAr:'زمن قذف البطين الأيمن المرجعي RVET عند HR72', nameEn:'RV ejection time reference at HR 72', unit:'s', range:'0.28–0.33', equation:'RVET = t_pulmonicClose − t_pulmonicOpen (ناتج من فروق الضغط)', source:'Ganong educational approx: فترة قذف RV أطول من LV بنحو 20–30ms عند الراحة (ضغط رئوي أدنى وامتثال أعلى)', testId:'T-C60', value:0.31 },
@@ -500,7 +510,8 @@ function createPhysioKernel(options = {}) {
   let Vv;                       // حجم الدم الوريدي الجهازي mL
   let VaU, VpaU, VvU;           // حجوم غير مشدودة
   let tSA, tAtrialAct, tAvExit, tVentAct, nextSA, rrInterval, hrAtBeat;
-  let tLvContract, tRvContract, tTWave, qtIntervalS; // توقيتات ميكانيكية/إعادة استقطاب للنبضة الحالية
+  let tLvContract, tRvContract, tTWave, qtIntervalS;
+  let tLvContractPrev=-10, tRvContractPrev=-10, sysDurLVPrev=0.3, sysDurRVPrev=0.33, splitS2Cur=0.025; // v6.10.1 D-EX1: ejection-paired S2 split + activation continuity // توقيتات ميكانيكية/إعادة استقطاب للنبضة الحالية
   let beatLvMax, beatLvMin, beatRvMax, beatRvMin, beatPaMax, beatPaMin, beatPaInt, beatPaN, beatCount;
   let beat;                     // مقاييس آخر نبضة مكتملة (LV في الحقول العليا + lv/rv مفصلة)
   let valvePrev;                // فروق ضغط الصمامات في الخطوة السابقة
@@ -710,7 +721,7 @@ function createPhysioKernel(options = {}) {
         rv: { edvMl: rEdv, esvMl: rEsv, svMl: rSv, efPct: rEdv > 0 ? rSv / rEdv * 100 : 0, ejectionTimeS: rvetS, ictS: ictRv },
         valveTimesS: vt,
         ejectionStartDeltaS: (vt.aorticOpen > 0 && vt.pulmonicOpen > 0) ? vt.aorticOpen - vt.pulmonicOpen : 0,
-        splitS2S: (vt.pulmonicClose > 0 && vt.aorticClose > 0) ? vt.pulmonicClose - vt.aorticClose : 0,
+        splitS2S: splitS2Cur, // v6.10.1: paired by ejection (aortic close of same ejection), valid across SA boundary
       };
       beatCount++;
       // SA جديد: HR أساسي النشاط × مضاعف الباروريسيبتور + RSA (مبهمي الوساطة: يتناسب مع النغمة المبهمية)
@@ -719,8 +730,11 @@ function createPhysioKernel(options = {}) {
       hrAtBeat = hrInst; rrInterval = 60 / hrInst;
       tSA = nextSA;
       tAtrialAct = tSA + cur.saToAtrialS;
-      tAvExit = tAtrialAct + cur.avNodalDelayS;
+      tAvExit = tAtrialAct + cur.avNodalDelayS * kClamp(Math.sqrt(72 / hrAtBeat), 0.7, 1.0); // v6.10.1: AV nodal acceleration at high HR (PR shortening)
       tVentAct = tAvExit + cur.hisPurkinjeS;
+      tLvContractPrev = tLvContract; tRvContractPrev = tRvContract;
+      sysDurLVPrev = cur.systoleDurationRefS * Math.pow(72 / hrAtBeat, 0.72);
+      sysDurRVPrev = cur.systoleDurationRefRVS * Math.pow(72 / hrAtBeat, 0.72) * kClamp(1 + cur.rvPreloadEjectGain * (beatRvMax - 120) / 120, 0.9, 1.15);
       tLvContract = tVentAct + cur.ventricularEmdS;
       tRvContract = tVentAct + cur.ventricularEmdRVS;
       qtIntervalS = cur.qtIntervalRefS * Math.sqrt(rrInterval / (60 / 72));
@@ -744,12 +758,14 @@ function createPhysioKernel(options = {}) {
     if (tPrev < tTWave && t >= tTWave) emit('T_WAVE', tTWave, { qtIntervalS });
 
     const tAtrialContract = tAtrialAct + cur.atrialEmdS;
-    const hrScale = Math.sqrt(72 / hrAtBeat);
+    const hrScale = Math.pow(72 / hrAtBeat, 0.72); // v6.10.1: systole shortening exponent 0.72 (activation completes within RR at high HR)
     const sysDurLV = cur.systoleDurationRefS * hrScale;
     const sysDurRV = cur.systoleDurationRefRVS * hrScale * kClamp(1 + cur.rvPreloadEjectGain * (beatRvMax - 120) / 120, 0.9, 1.15);
     const eA = kActivation(t - tAtrialContract, 0.12);
-    const eLV = kActivation(t - tLvContract, sysDurLV, cur.lvActRiseFrac, cur.lvActFallStartFrac);
-    const eRV = kActivation(t - tRvContract, sysDurRV, cur.rvActRiseFrac, cur.rvActFallStartFrac);
+    const riseLvEff = kClamp(cur.lvActRiseFrac * Math.sqrt(cur.systoleDurationRefS / Math.max(0.05, sysDurLV)), cur.lvActRiseFrac, 0.30); // v6.10.1: rise-time floor keeps ICT physiological at high HR
+    const eLV = Math.max(kActivation(t - tLvContract, sysDurLV, riseLvEff, cur.lvActFallStartFrac), kActivation(t - tLvContractPrev, sysDurLVPrev, riseLvEff, cur.lvActFallStartFrac));
+    const riseRvEff = kClamp(cur.rvActRiseFrac * Math.sqrt(cur.systoleDurationRefRVS / Math.max(0.05, sysDurRV)), cur.rvActRiseFrac, 0.30);
+    const eRV = Math.max(kActivation(t - tRvContract, sysDurRV, riseRvEff, cur.rvActFallStartFrac), kActivation(t - tRvContractPrev, sysDurRVPrev, riseRvEff, cur.rvActFallStartFrac));
     const eV = eLV; // توافق واجهة v6: التفعيل البطيني المعروض = LV
     const E_LV = cur.eminLV + (cur.emaxLV * emaxMult - cur.eminLV) * eLV;
     const E_RV = cur.eminRV + (cur.emaxRV * emaxMult - cur.eminRV) * eRV;
@@ -791,7 +807,7 @@ function createPhysioKernel(options = {}) {
             if (aorticOpenT > 0) ejectionTimeS = te - aorticOpenT;
             emit('AORTIC_NOTCH', te, { ejectionTimeS });
           }
-          if (v === 'pulmonic' && pulmonicOpenT > 0) rvetS = te - pulmonicOpenT;
+          if (v === 'pulmonic' && pulmonicOpenT > 0) { rvetS = te - pulmonicOpenT; if (lastAorticCloseT > 0 && te > lastAorticCloseT && te - lastAorticCloseT < 0.15) splitS2Cur = te - lastAorticCloseT; }
         }
       }
       valvePrev[v] = grad[v];
@@ -1290,7 +1306,7 @@ renderer.domElement.className = 'webgl';
 app.appendChild(renderer.domElement);
 { const spc=renderer.domElement.setPointerCapture.bind(renderer.domElement); renderer.domElement.setPointerCapture=(id)=>{ try{spc(id);}catch(e){} }; const rpc=renderer.domElement.releasePointerCapture.bind(renderer.domElement); renderer.domElement.releasePointerCapture=(id)=>{ try{rpc(id);}catch(e){} }; } // synthetic/test pointers must not throw
 const scene = new THREE.Scene();
-scene.background = null; // v6.10 valve hinge; v6.9: CSS gradient depth behind canvas, zero occlusion
+scene.background = new THREE.Color(0x0b1220); // v6.10.1: restore v6.8 background brightness (v6.9 gradient read darker on Fariss device)
 const camera = new THREE.PerspectiveCamera(42, (app.clientWidth||innerWidth) / Math.max(1,app.clientHeight||innerHeight), 0.01, 50);
 camera.position.set(0.34, 1.36, 0.88);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -1308,10 +1324,13 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
   sh.rotation.x = -Math.PI/2; sh.position.set(0, 0.92, 0); scene.add(sh);
 }
 
+const BUILD = { version:'v6.10.1', buildId:'v6.10.1-valvefix-20261221', codeCommit:'__CODE_COMMIT__', builtAt:'2026-12-21 17:52 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.1' };
+{ const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
 const groups = {}, pivots = { ventricle: [], atrium: [], av: [], sl: [], ribs: [], vessels: [] };
 let diaphragmPivot = null, respPivot = null, heartPivot = null, heartCenter = new THREE.Vector3(0, 1.35, 0);
+let heartAnatomyBox=null, ventAnatomyBox=null, atrAnatomyBox=null, heartFlowBox=null; // v6.10.1
 let lungPivots = [];
 let names = {};
 const raycastTargets = [];
@@ -1348,7 +1367,7 @@ function makeValvePivot(obj, annulusCenter, kind, valveKey){
   return pivot;
 }
 function setValveOpen(p, open01, maxRad){
-  const a=p.userData.sign*maxRad*Math.max(0,Math.min(1,open01));
+  const a=p.userData.sign*maxRad*(p.userData.radFactor ?? 1)*Math.max(0,Math.min(1,open01)); // v6.10.1: containment-factored hinge
   p.rotation.x=p.userData.axis==='x'?a:0;
   p.rotation.z=p.userData.axis==='z'?a:0;
   p.scale.set(1,1,1); // v6.10: no whole-leaflet shrink (was 0.85-1, messy)
@@ -1653,6 +1672,9 @@ async function setupDigestiveUrinary(dMeshes,uMeshes){
     root.traverse(o=>{ if(o.name&&/^(FJ\d+|LIVER_ENV)$/.test(o.name)) fjNodes[pack][o.name]=o; }); }
   // عضلات فوق اللامي (digastric/mylohyoid/geniohyoid/stylohyoid): مورف contract مشتق موسوم — ينقبض مع فتح الفك
   if(groups.head) groups.head.traverse(o=>{ if(o.isMesh){ const mo=morphOf(o); if(mo) suprahyoidMorphs.push(mo); } });
+  // v6.10.1 P4: merge static skull meshes (no morph) into one batch — draw calls down, tap ranges preserved by mergeBatch
+  if(groups.head){ const skullStatic=[]; groups.head.traverse(o=>{ if(o.isMesh && !morphOf(o)) skullStatic.push(o); });
+    if(skullStatic.length>1) await mergeInto2(skullStatic, groups.head); }
   const grp=fj=>groupOf('digestive',fj);
   const pick=f=>dMeshes.filter(m=>m.userData.fj&&f(m.userData.fj));
   jawNode=fjNodes.digestive['FJ3289']||null;
@@ -1885,22 +1907,39 @@ async function setupHeart(heartMeshes){
     body.updateMatrixWorld(true); ms.forEach(m => holder.attach(m));
     const mm = await mergeBatch(ms, holder, { renderOrder: 0 });
     const p = makePivot(holder);
-    if (mm) { mm.material.emissive = new THREE.Color(0xff3b30); mm.material.emissiveIntensity = 0.08; heartGlowMats.push({ mat: mm.material, gain, atrial: !!atrial }); }
+    if (mm) { mm.material.emissive = new THREE.Color(0xff3b30); mm.material.emissiveIntensity = 0.14; heartGlowMats.push({ mat: mm.material, gain, atrial: !!atrial }); }
     return p;
   };
   pivots.ventricle.push(await groupMerge(VENT, 0.30, false));
   pivots.atrium.push(await groupMerge(ATR, 0.14, true));
   const annulusOf=(idxs)=>{ const b=new THREE.Box3(); idxs.forEach(i=>{ if(heartMeshes[i]) b.union(new THREE.Box3().setFromObject(heartMeshes[i])); }); return b.getCenter(new THREE.Vector3()); };
-  const annMitral=annulusOf([3,15]), annTricuspid=annulusOf([4,16,19]), annAortic=annulusOf([9,14,18]), annPulmonary=annulusOf([0,10,17]);
-  const annFor=(i)=>[3,15].includes(i)?[annMitral,'mitral']:[4,16,19].includes(i)?[annTricuspid,'tricuspid']:[9,14,18].includes(i)?[annAortic,'aortic']:[annPulmonary,'pulmonic'];
-  heartMeshes.forEach((m, i) => {
-    if (AV.includes(i)) { pivots.av.push(makeValvePivot(m, annFor(i)[0], 'av', annFor(i)[1])); m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0.08; avFlashMats.push(m.material); }
-    else if (SL.includes(i)) { pivots.sl.push(makeValvePivot(m, annFor(i)[0], 'sl', annFor(i)[1])); m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0.08; slFlashMats.push(m.material); }
-  });
+  // v6.10.1: anatomy boxes from the actual pack (conduction + containment derive from these)
+  const boxOfIdxs = idxs => { const b=new THREE.Box3(); idxs.forEach(i=>{ if(heartMeshes[i]) b.union(new THREE.Box3().setFromObject(heartMeshes[i],true)); }); return b; };
+  heartAnatomyBox = boxOfIdxs(heartMeshes.map((_,i)=>i));
+  ventAnatomyBox = boxOfIdxs(VENT); atrAnatomyBox = boxOfIdxs(ATR);
+  heartFlowBox = heartAnatomyBox.clone().expandByScalar(0.015);
+  // per-valve merged hinge groups (4 draws instead of 11; per-element tap ranges preserved)
+  const VALVES=[{idxs:[3,15],kind:'av',key:'mitral'},{idxs:[4,16,19],kind:'av',key:'tricuspid'},{idxs:[9,14,18],kind:'sl',key:'aortic'},{idxs:[0,10,17],kind:'sl',key:'pulmonic'}];
+  for (const v of VALVES){
+    const ms=v.idxs.map(i=>heartMeshes[i]).filter(Boolean);
+    const holder=new THREE.Group(); groups.heart.add(holder);
+    body.updateMatrixWorld(true); ms.forEach(m=>holder.attach(m));
+    const mm=await mergeBatch(ms, holder, { renderOrder: 0 });
+    const piv=makeValvePivot(holder, annulusOf(v.idxs), v.kind, v.key);
+    if (mm){ mm.material.emissive=new THREE.Color(0xff3b30); mm.material.emissiveIntensity=0.08; (v.kind==='av'?avFlashMats:slFlashMats).push(mm.material); }
+    (v.kind==='av'?pivots.av:pivots.sl).push(piv);
+  }
   const restHeart = heartMeshes.filter((m, i) => !VENT.includes(i) && !ATR.includes(i) && !AV.includes(i) && !SL.includes(i));
   const rm = await mergeBatch(restHeart, groups.heart, { renderOrder: 0 });
-  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.08; }
+  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.14; }
   heartPivot = makePivot(groups.heart);
+  // v6.10.1 containment guard: largest hinge factor whose rotated bbox stays inside the heart anatomy box
+  { const guardBox=heartAnatomyBox.clone().expandByScalar(-0.0015);
+    const fits=(piv,maxRad,f)=>{ setValveOpen(piv,1,maxRad*f); body.updateMatrixWorld(true);
+      const b=new THREE.Box3().setFromObject(piv,true); setValveOpen(piv,0,maxRad); body.updateMatrixWorld(true); return guardBox.containsBox(b); };
+    const factorFor=(piv,maxRad)=>{ let lo=0,hi=1; for(let k=0;k<14;k++){ const mid=(lo+hi)/2; if(fits(piv,maxRad,mid)) lo=mid; else hi=mid; } return lo; };
+    pivots.av.forEach(pv=>{ pv.userData.radFactor=factorFor(pv,0.30); });
+    pivots.sl.forEach(pv=>{ pv.userData.radFactor=factorFor(pv,0.24); }); }
   heartLight.position.copy(heartCenter);
   window.__heartGlowMats = heartGlowMats; window.__avFlashMats = avFlashMats; window.__slFlashMats = slFlashMats;
 }
@@ -1995,7 +2034,7 @@ async function init(){
    كل رأس يحمل aT0/aT1 (زمن التنشيط بثواني الحدث) فتسري الموجة فعليًا.
    الدم: حلقة CatmullRom مغلقة واحدة RA→RV→PA→lung→PV→LA→LV→aorta→body→cavae→RA
    ببوابات صمامية عند حدود المحطات وأكسجة 70→98 في الرئة و98→70 في الجسم. */
-let flow = null, conduction = null;
+let flow = null, conduction = null; const _flowTmp=new THREE.Vector3();
 const COND_SEGMENTS = [
   {name:'SA node', t0:0.00, t1:0.04}, {name:'Internodal tracts', t0:0.04, t1:0.14},
   {name:'AV node delay', t0:0.14, t1:0.20}, {name:'His bundle', t0:0.20, t1:0.23},
@@ -2003,9 +2042,17 @@ const COND_SEGMENTS = [
   {name:'Repolarization T', t0:0.42, t1:0.58}];
 function condActiveAt(x){ return COND_SEGMENTS.filter(g=>x>=g.t0&&x<g.t1).map(g=>g.name); }
 function buildConduction(){
-  const c = heartCenter, V=(x,y,z)=>new THREE.Vector3(c.x+x,c.y+y,c.z+z);
-  const SA=V(0.048,0.058,0.018), AV=V(0.012,0.008,0.012), HIS0=V(0.008,-0.006,0.010), HIS1=V(0.000,-0.038,0.012);
-  const geos=[];
+  // v6.9: conduction geometry derived from the ACTUAL heart anatomy boxes (BP3D pack),
+  // not fixed offsets. Every control point is clamped into its chamber ellipsoid and a
+  // final vertex guard clamps the merged mesh into the heart ellipsoid, so no conduction
+  // element can render outside the heart silhouette in any view or state.
+  const hb=heartAnatomyBox, vb=ventAnatomyBox, ab=atrAnatomyBox;
+  const L=(b,fx,fy,fz)=>new THREE.Vector3(b.min.x+(b.max.x-b.min.x)*fx, b.min.y+(b.max.y-b.min.y)*fy, b.min.z+(b.max.z-b.min.z)*fz);
+  const clampEll=(pt,b,f)=>{ const c=b.getCenter(new THREE.Vector3()); const sz=b.getSize(new THREE.Vector3());
+    const r=new THREE.Vector3(sz.x/2*f,sz.y/2*f,sz.z/2*f); const q=new THREE.Vector3((pt.x-c.x)/r.x,(pt.y-c.y)/r.y,(pt.z-c.z)/r.z);
+    const len=q.length(); if(len>1){ q.multiplyScalar(1/len); return new THREE.Vector3(c.x+q.x*r.x, c.y+q.y*r.y, c.z+q.z*r.z); } return pt.clone(); };
+  const SA=L(ab,0.74,0.78,0.58), AV=L(hb,0.52,0.46,0.55), HIS0=L(vb,0.50,0.97,0.52), HIS1=L(vb,0.50,0.80,0.52);
+  const geosA=[], geosV=[]; let geos=geosA;
   const addTube=(pts,radius,t0,t1)=>{
     const curve=new THREE.CatmullRomCurve3(pts);
     const g=new THREE.TubeGeometry(curve,24,radius,6,false).toNonIndexed();
@@ -2019,24 +2066,35 @@ function buildConduction(){
     const n=g.getAttribute('position').count, aT=new Float32Array(n);
     for(let i=0;i<n;i++) aT[i]=t0+(t1-t0)*((i%12)/11);
     g.setAttribute('aT',new THREE.BufferAttribute(aT,1)); g.deleteAttribute('uv'); geos.push(g); };
-  addNode(SA,0.006,0.00,0.04);                                   // SA node
-  addTube([SA,V(0.040,0.035,0.022),V(0.026,0.016,0.018),AV],0.0022,0.04,0.14);   // anterior internodal
-  addTube([SA,V(0.052,0.030,0.004),V(0.034,0.012,0.006),AV],0.0022,0.04,0.14);   // middle internodal
-  addTube([SA,V(0.046,0.028,-0.014),V(0.028,0.010,-0.006),AV],0.0022,0.04,0.14); // posterior internodal
-  addTube([SA,V(0.020,0.062,0.010),V(-0.012,0.058,0.008),V(-0.038,0.046,0.006)],0.0018,0.04,0.12); // Bachmann to LA
-  addNode(AV,0.005,0.14,0.20);                                   // AV node (delay)
-  addTube([AV,HIS0,HIS1],0.0028,0.20,0.23);                      // His bundle
-  const apexR=V(0.034,-0.088,0.020), apexL=V(-0.030,-0.092,0.016);
-  addTube([HIS1,V(0.016,-0.058,0.018),apexR],0.0022,0.23,0.26); // right bundle branch
-  addTube([HIS1,V(-0.014,-0.056,0.014),apexL],0.0022,0.23,0.26);// left bundle branch
-  for(const side of [1,-1]){                                     // Purkinje fan in both ventricular walls
+  addNode(SA,0.005,0.00,0.04);                                   // SA node
+  addTube([SA,L(ab,0.70,0.62,0.60),L(ab,0.60,0.42,0.56),AV],0.0020,0.04,0.14);   // anterior internodal
+  addTube([SA,L(ab,0.84,0.58,0.42),L(ab,0.66,0.36,0.46),AV],0.0020,0.04,0.14);   // middle internodal
+  addTube([SA,L(ab,0.78,0.55,0.30),L(ab,0.62,0.34,0.36),AV],0.0020,0.04,0.14);   // posterior internodal
+  addTube([SA,L(ab,0.55,0.88,0.50),L(ab,0.22,0.78,0.46)],0.0016,0.04,0.12);     // Bachmann to LA (inside atrial box)
+  addNode(AV,0.0042,0.14,0.20);                                  // AV node (delay)
+  addTube([AV,HIS0],0.0025,0.20,0.215);                          // AV->His entry (atrial group)
+  geos=geosV;
+  addTube([HIS0,HIS1],0.0025,0.215,0.23);                        // His bundle (ventricular group)
+  const apexR=L(vb,0.68,0.14,0.55), apexL=L(vb,0.30,0.12,0.52);
+  addTube([HIS1,L(vb,0.60,0.45,0.55),apexR],0.0020,0.23,0.26); // right bundle branch
+  addTube([HIS1,L(vb,0.40,0.45,0.52),apexL],0.0020,0.23,0.26);// left bundle branch
+  const vH=vb.max.y-vb.min.y;
+  for(const side of [1,-1]){                                     // Purkinje fan inside ventricular ellipsoid
     const apex=side>0?apexR:apexL;
-    for(let i=0;i<9;i++){ const a=(i/8-0.5)*1.9, up=0.030+0.028*Math.cos(a);
-      const end=V(apex.x-c.x+side*0.030*Math.sin(a)*1.6, apex.y-c.y+up, 0.020+0.016*Math.sin(a*1.7));
-      const mid=apex.clone().lerp(end,0.5); mid.z+=0.006;
-      addTube([apex,mid,end],0.0011,0.26,0.30); } }
-  const merged=mergeGeometries(geos,false);
-  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,
+    for(let i=0;i<9;i++){ const a=(i/8-0.5)*1.9;
+      const dir=new THREE.Vector3(side*Math.sin(a)*0.85, Math.cos(a)*0.55+0.30, Math.sin(a*1.7)*0.30).normalize();
+      const end=clampEll(apex.clone().add(dir.multiplyScalar(vH*0.66)), vb, 0.85);
+      const mid=clampEll(apex.clone().lerp(end,0.5).add(new THREE.Vector3(0,0,0.003)), vb, 0.87);
+      addTube([apex,mid,end],0.0010,0.26,0.30); } }
+  // v6.9: two meshes parented to atrium/ventricle pivots so conduction contracts WITH the walls
+  const guardClamp=(g,box,f)=>{ const pos=g.getAttribute('position'); let cl=0; const tmp=new THREE.Vector3();
+    for(let i=0;i<pos.count;i++){ tmp.fromBufferAttribute(pos,i); const c2=clampEll(tmp,box,f);
+      if(c2.distanceToSquared(tmp)>1e-12){ cl++; pos.setXYZ(i,c2.x,c2.y,c2.z); } }
+    pos.needsUpdate=true; return cl; };
+  const mergedA=mergeGeometries(geosA,false), mergedV=mergeGeometries(geosV,false);
+  const clamped=guardClamp(mergedA,ab,0.95)+guardClamp(mergedV,vb,0.95)+guardClamp(mergedA,hb,0.93)+guardClamp(mergedV,hb,0.93);
+  const totalVerts=mergedA.getAttribute('position').count+mergedV.getAttribute('position').count;
+  const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,
     uniforms:{uX:{value:0}},
     vertexShader:'attribute float aT; varying float vT; void main(){ vT=aT; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
     fragmentShader:'uniform float uX; varying float vT; void main(){'+
@@ -2046,10 +2104,18 @@ function buildConduction(){
       ' vec3 base=vec3(0.85,0.62,0.10); vec3 hot=vec3(1.0,0.92,0.35); vec3 cool=vec3(0.25,0.55,1.0);'+
       ' vec3 col=mix(base,hot,clamp(wave+done,0.0,1.0)); col=mix(col,cool,repol*0.7);'+
       ' gl_FragColor=vec4(col,0.55+0.45*clamp(wave+done+repol,0.0,1.0)); }'});
-  const mesh=new THREE.Mesh(merged,mat); mesh.renderOrder=6; mesh.frustumCulled=false;
-  (groups.heart||scene).add(mesh);
-  const box=new THREE.Box3().setFromBufferAttribute(merged.getAttribute('position'));
-  conduction={mesh,mat,segments:COND_SEGMENTS.length,box,sa:SA,av:AV};
+  const meshA=new THREE.Mesh(mergedA,mat); meshA.renderOrder=6; meshA.frustumCulled=false;
+  const meshV=new THREE.Mesh(mergedV,mat); meshV.renderOrder=6; meshV.frustumCulled=false;
+  // attach at pivot rest transform (animate may have scaled/rotated pivots mid-init;
+  // attaching under a live scale would bake 1/s into the mesh and push verts out at rest)
+  const attachRest=(piv,mesh)=>{ if(!piv){ (groups.heart||scene).add(mesh); return; }
+    const sv={s:piv.scale.clone(),r:piv.rotation.clone(),p:piv.position.clone()};
+    piv.scale.set(1,1,1); piv.rotation.set(0,0,0); body.updateMatrixWorld(true); piv.attach(mesh);
+    piv.scale.copy(sv.s); piv.rotation.copy(sv.r); piv.position.copy(sv.p); body.updateMatrixWorld(true); };
+  attachRest(pivots.atrium[0], meshA);
+  attachRest(pivots.ventricle[0], meshV);
+  const box=new THREE.Box3().setFromBufferAttribute(mergedV.getAttribute('position')).union(new THREE.Box3().setFromBufferAttribute(mergedA.getAttribute('position')));
+  conduction={mesh:meshV,meshes:[meshA,meshV],mat,segments:COND_SEGMENTS.length,box,sa:SA,av:AV,guard:{clamped,total:totalVerts,heartBox:{min:hb.min.toArray(),max:hb.max.toArray()},ventBox:{min:vb.min.toArray(),max:vb.max.toArray()},atrBox:{min:ab.min.toArray(),max:ab.max.toArray()}}};
 }
 const BLOOD_STATIONS=['RA','Tricuspid','RV','Pulmonary valve','Pulmonary artery','Lung capillaries','Pulmonary vein','LA','Mitral','LV','Aortic valve','Aorta','Body capillaries','Venae cavae'];
 function buildFlow(){
@@ -2190,7 +2256,7 @@ function animate(){
   }
   for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.55 * s1Flash;   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
   for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.55 * s2Flash;   // صوت القلب الثاني: إغلاق الهلالية
-  heartLight.intensity = 0.16 * ventPos + 0.03;
+  heartLight.intensity = 0.24 * ventPos + 0.12; // v6.10.1: restore heart brightness >= v6.8 without glow distortion
   // تمايل وقفي خفيف + ارتفاع الصدر مع النفس: إحساس «جسم حي» لا نموذج جامد
   body.rotation.z = 0.004 * Math.sin(Physio.t * 0.45) + 0.002 * Math.sin(Physio.t * 0.13);
   body.position.y = 0.0022 * bv;
@@ -2236,8 +2302,9 @@ function animate(){
         sd.u=(sd.u+du)%1;
       }
       const v=flow.pts[Math.floor(sd.u*(flow.pts.length-1))];
-      const show=(window.__bloodShow||{})[sd.type]!==false;
-      flow.pos[i*3]=show?v.x+sd.off:999; flow.pos[i*3+1]=show?v.y+sd.off*0.6:999; flow.pos[i*3+2]=show?v.z:999;
+      const px=v.x+sd.off, py=v.y+sd.off*0.6, pz=v.z;
+      const show=(window.__bloodShow||{})[sd.type]!==false && (FOCUS!=='heart' || !heartFlowBox || heartFlowBox.containsPoint(_flowTmp.set(px,py,pz))); // v6.10.1: containment on final rendered position
+      flow.pos[i*3]=show?px:999; flow.pos[i*3+1]=show?py:999; flow.pos[i*3+2]=show?pz:999;
       if(sd.type==='rbc'){ const k0=(flow.satAt(sd.u)-70)/28; const k=sysState?(sysState.blood.venousColor01+(sysState.blood.arterialColor01-sysState.blood.venousColor01)*k0):k0; // تشبع محلي × عوامل لون المحاكاة (شرياني/وريدي معدل بالتنفس)
         flow.col[i*3]=flow.cVen.r+(flow.cArt.r-flow.cVen.r)*k;
         flow.col[i*3+1]=flow.cVen.g+(flow.cArt.g-flow.cVen.g)*k;
@@ -2480,6 +2547,7 @@ function focusPart(fj){ const nd=fjNodes.digestive[fj]||fjNodes.urinary[fj]||fjN
   userMoved=false; fitToBox(new THREE.Box3().setFromObject(nd),false); return true; }
 const FOCUS_HIDE={heart:['lungs','thorax','resp','respExt'],body:[],digest:['lungs','resp','respExt'],jaw:['lungs','resp','respExt','vessels']};
 function applyFocusVisibility(){ const hide=FOCUS_HIDE[FOCUS]||[]; const ready=k=>!packState[k]||packState[k].ready;
+  if(conduction&&conduction.mat){ const dt=(FOCUS!=='heart'); if(conduction.mat.depthTest!==dt){ conduction.mat.depthTest=dt; conduction.mat.needsUpdate=true; } } // v6.10.1: x-ray only in heart focus, always inside heart ellipsoid
   for(const k of ['heart','vessels','resp','lungs','thorax','digestive','urinary']){ if(groups[k]) groups[k].visible=!!desiredVisible[k]&&!hide.includes(k)&&ready(k); }
   if(groups.respExt) groups.respExt.visible=!!desiredVisible.resp&&!hide.includes('respExt')&&ready('respExt');
   if(groups.head) groups.head.visible=!!desiredVisible.digestive&&!hide.includes('head')&&ready('head'); }
@@ -2548,7 +2616,7 @@ async function checkOffline(tries=0){
   try{
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
-    const cache=await caches.open('apex-living-v6.10'); const keys=await cache.keys();
+    const cache=await caches.open('apex-living-v6.10.1'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
     const shellNeed=['index.html','names-min.json','names-phase2.json','names-v6.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','respiratory','lungs-derived','skeleton-thorax'];
     const packNeed=['cardio-vessels','digestive','urinary','head-chew','respiratory-ext'];
@@ -2612,7 +2680,7 @@ window.__living={
       diaphragmY:diaphragmPivot?diaphragmPivot.position.y:null,diaphragmBaseY:diaphragmPivot?diaphragmPivot.userData.center.y:null,
       respScaleX:respPivot?respPivot.scale.x:null,fps:fpsShown,lungScaleX:lungPivots[0]?lungPivots[0].scale.x:null,
       lungVisible:groups.lungs?groups.lungs.visible:null,lungNames:(names['lungs-derived']||[]).map(e=>e.ar),
-      flowCount:flow?flow.N:0,bloodLoop:flow?{stations:flow.stations,closedGap:flow.closedGap,satLungIn:flow.satAt(flow.lungU[0]),satLungOut:flow.satAt(flow.lungU[1]),satBodyOut:flow.satAt(flow.bodyU[1]),gates:flow.gates.length}:null,conductionNet:conduction?{segments:conduction.segments,active:condActiveAt(Physio.xOf(cp)),box:{min:conduction.box.min.toArray(),max:conduction.box.max.toArray()}}:null,condProgress:Physio.conductionProgress(cp),flowGate:{av:Physio.avOpen(cp),sl:Physio.slOpen(cp)},mergedVesselScale:mergedVesselMeshes[0]?mergedVesselMeshes[0].scale.x:null,mergedVessels:mergedVesselMeshes.length,hrv:Physio.hrv,preset:currentPreset,
+      flowCount:flow?flow.N:0,bloodLoop:flow?{stations:flow.stations,closedGap:flow.closedGap,satLungIn:flow.satAt(flow.lungU[0]),satLungOut:flow.satAt(flow.lungU[1]),satBodyOut:flow.satAt(flow.bodyU[1]),gates:flow.gates.length}:null,conductionNet:conduction?{segments:conduction.segments,active:condActiveAt(Physio.xOf(cp)),box:{min:conduction.box.min.toArray(),max:conduction.box.max.toArray()},guard:conduction.guard}:null,condProgress:Physio.conductionProgress(cp),flowGate:{av:Physio.avOpen(cp),sl:Physio.slOpen(cp)},mergedVesselScale:mergedVesselMeshes[0]?mergedVesselMeshes[0].scale.x:null,mergedVessels:mergedVesselMeshes.length,hrv:Physio.hrv,preset:currentPreset,
       heartGlow:(window.__heartGlowMats&&window.__heartGlowMats[0])?window.__heartGlowMats[0].mat.emissiveIntensity:null,
       s1Flash,s2Flash,sway:body.rotation.z,narrate:lastNarrate,focus:FOCUS,occlusion:occlusionAudit(),lang:LANG,
       quizScore:quiz.score,bloodShow:{...(window.__bloodShow||{})},
@@ -2693,7 +2761,7 @@ function v62SetMeasure(on){ V62.on=!!on; const b=$('measureBtn'),p=$('measurePan
   if(p) p.hidden=!V62.on; if(c) c.disabled=!V62.on;
   if(V62.on){ V62.head=0; V62.n=0; V62.lastMem=null; renderMeasurePanel(); } }
 function v62Report(){ const f=v62FpsStats(); const m=v62WebglMemory(); const b=chipBeat(); const live=KS.cardiac.beat;
-  return ['تقرير قياس المجسم الحي — APEX 27 v6.2',
+  return ['تقرير قياس المجسم الحي — APEX 27 '+BUILD.version+' ('+BUILD.buildId+', commit '+BUILD.codeCommit+')',
    'الوقت: '+new Date().toLocaleString('ar-EG'),
    'FPS: '+(f.fps?f.fps.toFixed(1):'—')+' | متوسط الإطار: '+(f.avgMs?f.avgMs.toFixed(2):'—')+'ms | P95: '+(f.p95Ms?f.p95Ms.toFixed(2):'—')+'ms | P99: '+(f.p99Ms?f.p99Ms.toFixed(2):'—')+'ms (عينة '+f.frames+' إطار)',
    'رسم: draw calls '+m.drawCalls+' | مثلثات '+m.triangles,
@@ -2709,7 +2777,7 @@ async function v62CopyReport(){ const txt=v62Report(); let ok=false;
 renderer.domElement.addEventListener('pointerdown',()=>{ V62.taps++; });
 const __showSelectedOrig=showSelected;
 showSelected=function(e2){ V62.names++; if(V62.taps===0)V62.namesBeforeTap++; V62.nameLog.push({t:Date.now(),taps:V62.taps,ar:e2&&e2.ar,en:e2&&e2.en}); if(V62.nameLog.length>50)V62.nameLog.shift(); __showSelectedOrig(e2); };
-window.__v62={ version:'6.10-valve-hinge', cpuMorphs:()=>({count:cpuMorphs.size,disabled:[...cpuMorphs.values()].filter(r=>r.disabled).length,maxWorldDisp:[...cpuMorphs.values()].map(r=>+r.maxWorldDisp.toFixed(4))}), scanNaN:()=>{ let scanned=0,nanGeos=0; const names=[]; body.traverse(o=>{ if(o.isMesh&&o.geometry){ const p=o.geometry.getAttribute('position'); if(!p)return; scanned++; const a=p.array; let bad=false; for(let i=0;i<a.length;i++){ if(!Number.isFinite(a[i])){bad=true;break;} } if(bad){nanGeos++; names.push((o.name||'')+'|'+(o.userData?.fj||'')+'|'+(o.userData?.pack||'')+'|vis='+o.visible+'|merged='+!!o.userData.mergedRender);} } }); return {scanned,nanGeos,names:names.slice(0,12)}; },
+window.__v62={ version:'6.10.1-valve-fix', cpuMorphs:()=>({count:cpuMorphs.size,disabled:[...cpuMorphs.values()].filter(r=>r.disabled).length,maxWorldDisp:[...cpuMorphs.values()].map(r=>+r.maxWorldDisp.toFixed(4))}), scanNaN:()=>{ let scanned=0,nanGeos=0; const names=[]; body.traverse(o=>{ if(o.isMesh&&o.geometry){ const p=o.geometry.getAttribute('position'); if(!p)return; scanned++; const a=p.array; let bad=false; for(let i=0;i<a.length;i++){ if(!Number.isFinite(a[i])){bad=true;break;} } if(bad){nanGeos++; names.push((o.name||'')+'|'+(o.userData?.fj||'')+'|'+(o.userData?.pack||'')+'|vis='+o.visible+'|merged='+!!o.userData.mergedRender);} } }); return {scanned,nanGeos,names:names.slice(0,12)}; },
   fpsStats:v62FpsStats, frameTimes:v62FrameTimes, webglMemory:v62WebglMemory,
   get tapCount(){ return V62.taps; }, get namesShownBeforeTap(){ return V62.namesBeforeTap; },
   get namesShown(){ return V62.names; }, get measureOn(){ return V62.on; },
@@ -2721,6 +2789,20 @@ window.__v62={ version:'6.10-valve-hinge', cpuMorphs:()=>({count:cpuMorphs.size,
       displayed:{sv:$('svChip').textContent,co:$('coChip').textContent,ef:$('efChip').textContent,bp:$('bpChip').textContent,chipSrc:$('chipSrc')?$('chipSrc').textContent:''} }; },
   namesVisibleNow(){ return !!(selectedEntry&&$('nameCard').style.display!=='none'); },
   resetCounters(){ V62.taps=0; V62.names=0; V62.namesBeforeTap=0; V62.nameLog.length=0; } };
+const __sessionStart=Date.now();
+function acceptanceReport(){ const f=v62FpsStats(); const mins=((Date.now()-__sessionStart)/60000).toFixed(1);
+  return ['نموذج إثبات قبول جهاز فارس — المجسم الحي '+BUILD.version,
+   'Build: '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · SW '+BUILD.swCache,
+   'الجهاز: '+$('accDevice').value+' | '+navigator.userAgent,
+   'FPS مقيس: '+(f.fps?f.fps.toFixed(1):'لم يُقَس')+' | P95: '+(f.p95Ms?f.p95Ms.toFixed(1)+'ms':'—')+' | P99: '+(f.p99Ms?f.p99Ms.toFixed(1)+'ms':'—')+' | إحساس السلاسة: '+$('accFps').value,
+   'سلامة المجسم: '+$('accGeom').value,
+   'الواجهة واللمس: '+$('accUi').value+' | لمسات: '+V62.taps+' | أسماء قبل اللمس: '+V62.namesBeforeTap,
+   'مدة الجلسة: '+mins+' دقيقة',
+   'تقييم فارس: '+$('accRating').value+'/10'].join('\n'); }
+$('accCopyBtn').onclick=async()=>{ const txt=acceptanceReport(); let ok=false;
+  try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(e2){} }
+  const b=$('accCopyBtn'); const old=b.textContent; b.textContent=ok?t('copied'):'تعذّر النسخ'; setTimeout(()=>{ b.textContent=old; },1800); };
+window.__living.build=BUILD; window.__living.acceptanceReport=acceptanceReport;
 $('measureBtn').onclick=()=>v62SetMeasure(!V62.on);
 $('copyMeasureBtn').onclick=()=>v62CopyReport();
 
