@@ -678,7 +678,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5238.css?v=5.240">
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
-<link rel="stylesheet" href="apex-v5251.css?v=5.251">
+<link rel="stylesheet" href="apex-v5251.css?v=5.252">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -12377,7 +12377,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.251)' : 'Check for update now (v5.251)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (reg) await reg.update(); } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.252)' : 'Check for update now (v5.252)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -16329,7 +16329,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.251';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.252';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -20065,7 +20065,7 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 عربي/إنجليزي','🌐 Arabic/English')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.251 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.252 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -22709,7 +22709,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5238.js?v=5.240"></script>
 <script defer src="apex-v5241.js?v=5.241"></script>
 <script defer src="apex-v5244.js?v=5.244"></script>
-<script defer src="apex-v5251.js?v=5.251"></script>
+<script defer src="apex-v5251.js?v=5.252"></script>
 </body>
 
 </html>

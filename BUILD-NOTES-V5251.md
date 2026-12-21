@@ -11,3 +11,6 @@
 10. علم reset في sessionStorage عند الخروج الكامل.
 11. أزرار 48px في شريط محجوز، صفر حجب للمجسم.
 12. تسجيل apex-v5251.js/css في index وSW CRITICAL وكاش apex-27-v5.251.
+
+## v5.252
+13. مسح طيّ navFold/modelOnly المحفوظ في localStorage (apex.v5238.layout) عند إظهار القائمة — سبب الحلقة الجذري.

@@ -33,6 +33,11 @@
   function showMenu(r) {
     if (!r) return false;
     r.classList.remove('apex238-modelonly', 'apex238-navfold', 'apex238-panelopen', 'apex238-panelfull');
+    // Root cause (slice 1): v5238 persists navFold/modelOnly in localStorage
+    // and reapplies on every new root — clear the persisted fold too.
+    try { var lay = JSON.parse(localStorage.getItem('apex.v5238.layout') || '{}');
+      lay.navFold = false; lay.modelOnly = false;
+      localStorage.setItem('apex.v5238.layout', JSON.stringify(lay)); } catch (e) { /* noop */ }
     var spot = document.getElementById('decisive-spotter');
     if (spot) spot.hidden = true;
     var tog = r.querySelector('.an-spotter-toggle');
@@ -108,5 +113,5 @@
   }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot);
   else boot();
-  window.__apexV5251 = { version: '5.251', showMenu: showMenu, exitStep: exitStep, navVisible: navVisible, syncExit: syncExit };
+  window.__apexV5251 = { version: '5.252', showMenu: showMenu, exitStep: exitStep, navVisible: navVisible, syncExit: syncExit };
 })();
