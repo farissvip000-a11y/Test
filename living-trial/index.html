@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' data: blob:; media-src 'self' blob:; object-src 'none'; base-uri 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>APEX — المجسم الحي (تجريبي)</title>
 <style>
@@ -47,7 +48,15 @@
   #nameCard{display:block;text-align:start} #nameCard .ar{font-size:16px}
   #condLadder{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:8px}
   .condStep{background:#0e1830;border:1px solid #27406b;border-radius:8px;padding:6px 2px;font-size:12px;font-weight:600;line-height:1.35;text-align:center;color:var(--ink);min-height:48px;display:flex;align-items:center;justify-content:center}
-  .condStep.on{background:#5b2330;border-color:var(--acc);color:#fff;box-shadow:0 0 0 2px rgba(255,93,108,.35)}
+  .condStep{background-image:linear-gradient(90deg,rgba(255,93,108,.55) var(--p,0%),transparent var(--p,0%))}
+  .condStep.on{background-color:#5b2330;border-color:var(--acc);color:#fff;box-shadow:0 0 0 2px rgba(255,93,108,.35)}
+  .condStep[data-cond="5"]{background-image:linear-gradient(90deg,rgba(87,200,255,.55) var(--p,0%),transparent var(--p,0%))}
+  .condStep[data-cond="5"].on{background-color:#123a5b;border-color:var(--acc2);box-shadow:0 0 0 2px rgba(87,200,255,.4)}
+  #condBarWrap{height:8px;background:#0e1830;border:1px solid #27406b;border-radius:99px;overflow:hidden;margin-top:6px}
+  #condBar{height:100%;width:100%;transform:scaleX(0);transform-origin:left center;background:linear-gradient(90deg,#ff5d6c,#ffd166,#57c8ff)}
+  [dir=rtl] #condBar{transform-origin:right center}
+  #condNarrate{font-size:13px;line-height:1.7;color:var(--ink);margin-top:4px;min-height:22px}
+  @media(max-width:560px){#condLadder{grid-template-columns:repeat(3,1fr)}}
   details{background:#101b2e;border:1px solid #22385c;border-radius:14px;padding:8px 10px} summary{cursor:pointer;min-height:48px;display:flex;align-items:center;font-weight:700}
   .sliderGrid{display:grid;grid-template-columns:1fr;gap:2px} .sliderGrid label{display:flex;justify-content:space-between;align-items:center;gap:8px}
   #breathBar{transform-origin:left center} [dir=rtl] #breathBar{transform-origin:right center}
@@ -60,9 +69,9 @@
 <div id="app" aria-label="المجسم الحي"></div>
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
-<div class="row"><button id="focusHeart" aria-pressed="false" data-i18n="focusHeart">❤️ إبراز القلب</button><button id="focusBody" aria-pressed="true" data-i18n="focusBody">🧍 الجسم كامل</button><button id="resetView" data-i18n="resetView">إعادة العرض</button></div>
+<div class="row"><button id="focusHeart" aria-pressed="true" data-i18n="focusHeart">❤️ إبراز القلب</button><button id="focusBody" aria-pressed="false" data-i18n="focusBody">🧍 الجسم كامل</button><button id="resetView" data-i18n="resetView">إعادة العرض</button></div>
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v5.248</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v5.249</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — توقيت تعليمي، حركة مضخّمة للتوضيح.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">72</b><span data-i18n="perMin">/د</span></span>
@@ -80,7 +89,7 @@
 <div class="small" id="ecgCal">Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية</div><div class="small" data-i18n="condTitle">سلّم التوصيل التعليمي (رسم تخطيطي في اللوحة، ليس هندسة النموذج)</div>
 <div id="condLadder" aria-label="conduction ladder">
 <span class="condStep" data-cond="0">SA</span><span class="condStep" data-cond="1" data-i18n="condAtrial">أذينان · P</span><span class="condStep" data-cond="2" data-i18n="condAV">تأخير AV</span><span class="condStep" data-cond="3">His/Purkinje · QRS</span><span class="condStep" data-cond="4" data-i18n="condVent">بطينان</span><span class="condStep" data-cond="5" data-i18n="condT">T · إعادة استقطاب</span>
-</div></div>
+</div><div id="condBarWrap" aria-hidden="true"><div id="condBar"></div></div><div id="condNarrate" aria-live="off">—</div></div>
 <div class="row"><button id="quizBtn" data-i18n="quiz">🎯 اختبرني: ما المحطة التالية؟</button><span class="chip" id="quizScore">النقاط 0</span></div>
 <div class="secTitle" data-i18n="blood">مكونات الدم</div>
 <div class="row" id="bloodRow" aria-label="مكونات الدم"></div>
@@ -132,8 +141,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
    الحركة مضخّمة بصريًا بمعامل motion (افتراضي 1.25) للتوضيح التعليمي. */
 let LANG='ar'; try{ LANG=localStorage.getItem('apex.living.lang')==='en'?'en':'ar'; }catch(e){}
 const I18N={
-ar:{title:'🫀 المجسم الحي — طبقة الحياة',subtitle:'قلب ينبض ورئتان تتنفسان — توقيت تعليمي، حركة واقعية افتراضيًا وقابلة للتضخيم.',pulse:'النبض',breathing:'التنفس',perMin:'/د',retry:'إعادة المحاولة',tapName:'اضغط أي جزء لعرض اسمه',stations:'محطات النبضة',focusHeart:'❤️ إبراز القلب',focusBody:'🧍 الصدر والقلب',resetView:'إعادة العرض',ecg:'ECG متزامن مع النبض',condTitle:'سلّم التوصيل التعليمي (رسم تخطيطي في اللوحة، ليس هندسة النموذج)',condAtrial:'أذينان · P',condAV:'تأخير AV',condVent:'بطينان',condT:'T · إعادة استقطاب',quiz:'🎯 اختبرني: ما المحطة التالية؟',blood:'مكونات الدم',edvNote:'EDV/ESV: حجما البطين الأيسر نهاية الانبساط/الانقباض — قيم تعليمية تقريبية (SV=EDV−ESV، EF=SV÷EDV).',credit:'الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0. للتعليم فقط — لا للتشخيص أو العلاج.',advanced:'تحكم متقدم',breathDepth:'عمق النفس',motion:'قوة الحركة',slow:'🐢 بطيء تعليمي',rest:'🧘 راحة',exercise:'🏃 تمرين',sleep:'😴 نوم',breathVolume:'حجم النفس',sysHeart:'القلب',sysVessels:'الأوعية',sysResp:'التنفس',sysLungs:'الرئتان',sysThorax:'القفص الصدري',hint:'اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه',now:'الآن:',fold:'طي اللوحة',show:'إظهار اللوحة',stageNote:'لا شيء يغطي المجسم',pause:'⏸ إيقاف',play:'▶ تشغيل',sound:'صوت النبض',resume:'▶ استئناف الحركة',score:'النقاط ',loading:'جارٍ التحميل ',ready:'جاهز — الجسم يتنفس وينبض. اضغط أي جزء لاسمه.',loadError:'خطأ في التحميل: ',partial:'جاهز جزئيًا — غابت حزمة، جرّب إعادة المحاولة.',offlineSaved:'محفوظ أوفلاين ✓',offlinePending:'الحفظ الأوفلاين لم يكتمل بعد',bloodNote:'نسب الدم بالحجم تقريبًا: بلازما 55%، حمراء 44%، وطبقة بيضاء/صفائح أقل من 1% — النقاط رمزية ومكبّرة للرؤية، ومسارات التدفق تخطيطية لا تمر داخل الحجرات.',condTxt:'التوصيل تعليمي: SA ثم انتشار أذيني/P ثم تأخير AV ثم His/Purkinje/QRS ثم بطينان (0.28–0.42) ثم إعادة استقطاب T (0.42–0.58)، وبعدها لا خطوة حتى النبضة التالية. جهاز التوصيل غير موجود في هندسة النموذج؛ السلّم والإضاءة وظيفيان تقريبيان.',dataTxt:'أول تنزيل للمجسم الحي نحو 4.5MB ثم يُحفظ تلقائيًا للعمل دون نت. الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية. للتعليم فقط — لا للتشخيص أو العلاج.',inhale:'شهيق',exhale:'زفير',breathPause:'وقفة',phAtrial:'انقباض أذيني',phIsoC:'انقباض متساوي الحجم',phEject:'قذف بطيني',phIsoR:'ارتخاء متساوي الحجم',phFill:'انبساط — امتلاء',narAtrial:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين',narIsoC:'البطينان ينقبضان والصمامات مغلقة — S1',narEject:'البطينان يقذفان الدم في الأورطا والشريان الرئوي',narIsoR:'الهلالية تغلق — S2، والقلب يرتخي قبل الامتلاء',narFillIn:'القلب يمتلئ… والحجاب ينزل: شهيق',narFillOut:'القلب يمتلئ… والحجاب يرتفع: زفير',narFillPause:'وقفة نهاية الزفير — الجسم يستعد للنفس التالي',quizQ:'ما المحطة التالية بعد هذه؟ اضغط زر محطة.',quizCorrect:'صح +10 — ',quizAlready:'صح — النقاط محسوبة قبل قليل، بلا تكرار. ',quizWrong:'لا — الصحيحة: ',part:'جزء تشريحي',pvTitle:'حلقة ضغط–حجم PV (تعليمية، متزامنة)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية تقريبية'},
-en:{title:'🫀 Living model — life layer',subtitle:'Beating heart, breathing lungs — educational timing, realistic motion by default, adjustable.',pulse:'Pulse',breathing:'Breathing',perMin:'/min',retry:'Retry',tapName:'Tap any part to see its name',stations:'Beat stations',focusHeart:'❤️ Focus heart',focusBody:'🧍 Chest & heart',resetView:'Reset view',ecg:'ECG synced to pulse',condTitle:'Educational conduction ladder (panel schematic, not model geometry)',condAtrial:'Atria · P',condAV:'AV delay',condVent:'Ventricles',condT:'T · repolarization',quiz:'🎯 Quiz me: next station?',blood:'Blood components',edvNote:'EDV/ESV: left-ventricular end-diastolic/end-systolic volumes — approximate educational values (SV=EDV−ESV, EF=SV÷EDV).',credit:'Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0. For education only — not for diagnosis or treatment.',advanced:'Advanced controls',breathDepth:'Breath depth',motion:'Motion strength',slow:'🐢 Teaching slow',rest:'🧘 Rest',exercise:'🏃 Exercise',sleep:'😴 Sleep',breathVolume:'Breath volume',sysHeart:'Heart',sysVessels:'Vessels',sysResp:'Airways',sysLungs:'Lungs',sysThorax:'Thoracic cage',hint:'Drag to rotate • Pinch to zoom • Tap any part for its name',now:'Now:',fold:'Fold panel',show:'Show panel',stageNote:'Nothing covers the model',pause:'⏸ Pause',play:'▶ Play',sound:'Pulse sound',resume:'▶ Resume motion',score:'Score ',loading:'Loading ',ready:'Ready — the body breathes and beats. Tap any part for its name.',loadError:'Loading error: ',partial:'Partially ready — a pack is missing; try retry.',offlineSaved:'Saved offline ✓',offlinePending:'Offline saving not complete yet',bloodNote:'Blood by volume, approx.: plasma 55%, red cells 44%, white-cell/platelet layer under 1%. Dots are symbolic and enlarged; flow paths are schematic and do not pass through chambers.',condTxt:'Educational conduction: SA, atrial spread/P, AV delay, His/Purkinje/QRS, ventricles (0.28–0.42), then T repolarization (0.42–0.58), then no step until the next beat. The conduction system is absent from model geometry; ladder and glow are approximate function.',dataTxt:'First living-model download is about 4.5 MB, then it is saved automatically for offline use. Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0; lung surfaces are derived from source geometry and fissures are approximate. For education only — not for diagnosis or treatment.',inhale:'Inhale',exhale:'Exhale',breathPause:'Pause',phAtrial:'Atrial contraction',phIsoC:'Isovolumic contraction',phEject:'Ventricular ejection',phIsoR:'Isovolumic relaxation',phFill:'Diastole — filling',narAtrial:'Atria contract — final push to fill the ventricles',narIsoC:'Ventricles contract with valves closed — S1',narEject:'Ventricles eject into the aorta and pulmonary artery',narIsoR:'Semilunar valves close — S2; relaxation before filling',narFillIn:'Heart fills… diaphragm descends: inhale',narFillOut:'Heart fills… diaphragm rises: exhale',narFillPause:'End-expiratory pause — ready for the next breath',quizQ:'What station comes next? Tap a station button.',quizCorrect:'Correct +10 — ',quizAlready:'Correct — already scored recently, no repeat. ',quizWrong:'No — correct: ',part:'Anatomical part',pvTitle:'Pressure–volume loop (educational, synced)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · approximate educational PR/QRS/QT'}};
+ar:{title:'🫀 المجسم الحي — طبقة الحياة',subtitle:'قلب ينبض ورئتان تتنفسان — توقيت تعليمي، حركة واقعية افتراضيًا وقابلة للتضخيم.',pulse:'النبض',breathing:'التنفس',perMin:'/د',retry:'إعادة المحاولة',tapName:'اضغط أي جزء لعرض اسمه',stations:'محطات النبضة',focusHeart:'❤️ إبراز القلب',focusBody:'🧍 الصدر والقلب',resetView:'إعادة العرض',ecg:'ECG متزامن مع النبض',condTitle:'سلّم التوصيل التعليمي (رسم تخطيطي في اللوحة، ليس هندسة النموذج)',condAtrial:'أذينان · P',condAV:'تأخير AV',condVent:'بطينان',condT:'T · إعادة استقطاب',condNar0:'SA: العقدة الجيبية تطلق الشرارة',condNar1:'الانتشار الأذيني — موجة P',condNar2:'تأخير AV: البطينان يمتلئان قبل الانقباض',condNar3:'His/Purkinje — مركب QRS',condNar4:'انقباض البطينين والقذف',condNar5:'إعادة الاستقطاب — موجة T (لون بارد)',condNarIdle:'راحة كهربائية حتى النبضة التالية',quiz:'🎯 اختبرني: ما المحطة التالية؟',blood:'مكونات الدم',edvNote:'EDV/ESV: حجما البطين الأيسر نهاية الانبساط/الانقباض — قيم تعليمية تقريبية (SV=EDV−ESV، EF=SV÷EDV).',credit:'الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0. للتعليم فقط — لا للتشخيص أو العلاج.',advanced:'تحكم متقدم',breathDepth:'عمق النفس',motion:'قوة الحركة',slow:'🐢 بطيء تعليمي',rest:'🧘 راحة',exercise:'🏃 تمرين',sleep:'😴 نوم',breathVolume:'حجم النفس',sysHeart:'القلب',sysVessels:'الأوعية',sysResp:'التنفس',sysLungs:'الرئتان',sysThorax:'القفص الصدري',hint:'اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه',now:'الآن:',fold:'طي اللوحة',show:'إظهار اللوحة',stageNote:'لا شيء يغطي المجسم',pause:'⏸ إيقاف',play:'▶ تشغيل',sound:'صوت النبض',resume:'▶ استئناف الحركة',score:'النقاط ',loading:'جارٍ التحميل ',ready:'جاهز — الجسم يتنفس وينبض. اضغط أي جزء لاسمه.',loadError:'خطأ في التحميل: ',partial:'جاهز جزئيًا — غابت حزمة، جرّب إعادة المحاولة.',offlineSaved:'محفوظ أوفلاين ✓',offlinePending:'الحفظ الأوفلاين لم يكتمل بعد',bloodNote:'نسب الدم بالحجم تقريبًا: بلازما 55%، حمراء 44%، وطبقة بيضاء/صفائح أقل من 1% — النقاط رمزية ومكبّرة للرؤية، ومسارات التدفق تخطيطية لا تمر داخل الحجرات.',condTxt:'التوصيل تعليمي: SA ثم انتشار أذيني/P ثم تأخير AV ثم His/Purkinje/QRS ثم بطينان (0.28–0.42) ثم إعادة استقطاب T (0.42–0.58)، وبعدها لا خطوة حتى النبضة التالية. جهاز التوصيل غير موجود في هندسة النموذج؛ السلّم والإضاءة وظيفيان تقريبيان.',dataTxt:'أول تنزيل للمجسم الحي نحو 4.5MB ثم يُحفظ تلقائيًا للعمل دون نت. الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية. للتعليم فقط — لا للتشخيص أو العلاج.',inhale:'شهيق',exhale:'زفير',breathPause:'وقفة',phAtrial:'انقباض أذيني',phIsoC:'انقباض متساوي الحجم',phEject:'قذف بطيني',phIsoR:'ارتخاء متساوي الحجم',phFill:'انبساط — امتلاء',narAtrial:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين',narIsoC:'البطينان ينقبضان والصمامات مغلقة — S1',narEject:'البطينان يقذفان الدم في الأورطا والشريان الرئوي',narIsoR:'الهلالية تغلق — S2، والقلب يرتخي قبل الامتلاء',narFillIn:'القلب يمتلئ… والحجاب ينزل: شهيق',narFillOut:'القلب يمتلئ… والحجاب يرتفع: زفير',narFillPause:'وقفة نهاية الزفير — الجسم يستعد للنفس التالي',quizQ:'ما المحطة التالية بعد هذه؟ اضغط زر محطة.',quizCorrect:'صح +10 — ',quizAlready:'صح — النقاط محسوبة قبل قليل، بلا تكرار. ',quizWrong:'لا — الصحيحة: ',part:'جزء تشريحي',pvTitle:'حلقة ضغط–حجم PV (تعليمية، متزامنة)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية تقريبية'},
+en:{title:'🫀 Living model — life layer',subtitle:'Beating heart, breathing lungs — educational timing, realistic motion by default, adjustable.',pulse:'Pulse',breathing:'Breathing',perMin:'/min',retry:'Retry',tapName:'Tap any part to see its name',stations:'Beat stations',focusHeart:'❤️ Focus heart',focusBody:'🧍 Chest & heart',resetView:'Reset view',ecg:'ECG synced to pulse',condTitle:'Educational conduction ladder (panel schematic, not model geometry)',condAtrial:'Atria · P',condAV:'AV delay',condVent:'Ventricles',condT:'T · repolarization',condNar0:'SA node fires the spark',condNar1:'Atrial spread — P wave',condNar2:'AV delay: ventricles fill before contracting',condNar3:'His/Purkinje — QRS complex',condNar4:'Ventricular contraction and ejection',condNar5:'Repolarization — T wave (cool colour)',condNarIdle:'Electrical rest until the next beat',quiz:'🎯 Quiz me: next station?',blood:'Blood components',edvNote:'EDV/ESV: left-ventricular end-diastolic/end-systolic volumes — approximate educational values (SV=EDV−ESV, EF=SV÷EDV).',credit:'Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0. For education only — not for diagnosis or treatment.',advanced:'Advanced controls',breathDepth:'Breath depth',motion:'Motion strength',slow:'🐢 Teaching slow',rest:'🧘 Rest',exercise:'🏃 Exercise',sleep:'😴 Sleep',breathVolume:'Breath volume',sysHeart:'Heart',sysVessels:'Vessels',sysResp:'Airways',sysLungs:'Lungs',sysThorax:'Thoracic cage',hint:'Drag to rotate • Pinch to zoom • Tap any part for its name',now:'Now:',fold:'Fold panel',show:'Show panel',stageNote:'Nothing covers the model',pause:'⏸ Pause',play:'▶ Play',sound:'Pulse sound',resume:'▶ Resume motion',score:'Score ',loading:'Loading ',ready:'Ready — the body breathes and beats. Tap any part for its name.',loadError:'Loading error: ',partial:'Partially ready — a pack is missing; try retry.',offlineSaved:'Saved offline ✓',offlinePending:'Offline saving not complete yet',bloodNote:'Blood by volume, approx.: plasma 55%, red cells 44%, white-cell/platelet layer under 1%. Dots are symbolic and enlarged; flow paths are schematic and do not pass through chambers.',condTxt:'Educational conduction: SA, atrial spread/P, AV delay, His/Purkinje/QRS, ventricles (0.28–0.42), then T repolarization (0.42–0.58), then no step until the next beat. The conduction system is absent from model geometry; ladder and glow are approximate function.',dataTxt:'First living-model download is about 4.5 MB, then it is saved automatically for offline use. Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0; lung surfaces are derived from source geometry and fissures are approximate. For education only — not for diagnosis or treatment.',inhale:'Inhale',exhale:'Exhale',breathPause:'Pause',phAtrial:'Atrial contraction',phIsoC:'Isovolumic contraction',phEject:'Ventricular ejection',phIsoR:'Isovolumic relaxation',phFill:'Diastole — filling',narAtrial:'Atria contract — final push to fill the ventricles',narIsoC:'Ventricles contract with valves closed — S1',narEject:'Ventricles eject into the aorta and pulmonary artery',narIsoR:'Semilunar valves close — S2; relaxation before filling',narFillIn:'Heart fills… diaphragm descends: inhale',narFillOut:'Heart fills… diaphragm rises: exhale',narFillPause:'End-expiratory pause — ready for the next breath',quizQ:'What station comes next? Tap a station button.',quizCorrect:'Correct +10 — ',quizAlready:'Correct — already scored recently, no repeat. ',quizWrong:'No — correct: ',part:'Anatomical part',pvTitle:'Pressure–volume loop (educational, synced)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · approximate educational PR/QRS/QT'}};
 const t=k=>(I18N[LANG]&&I18N[LANG][k])||I18N.ar[k]||k;
 const L=(ar,en)=>LANG==='ar'?ar:en;
 window.__bloodShow=window.__bloodShow||{rbc:true,wbc:true,plt:true,plasma:true};
@@ -172,7 +181,7 @@ const Physio = {
   cycleSec(){ return 60/Math.max(30,this.hrEff||this.hr||72); },
   systoleScale(){ return Math.min(1.08,Math.max(0.62,this.cycleSec()/0.8333)); },
   tSec(p=this.cardiacPhase()){ return p*this.cycleSec(); },
-  // v5.248: diastole compression — systole keeps its timing, diastole [0.57,xmax] stretches to [0.57,0.833]
+  // v5.249: diastole compression — systole keeps its timing, diastole [0.57,xmax] stretches to [0.57,0.833]
   // so AV reopening + filling survive HR140 (old 0.62 floor made xmax<0.70 and AV never reopened).
   xOf(p=this.cardiacPhase()){ const raw=this.tSec(p)/this.systoleScale(); const xmax=this.cycleSec()/this.systoleScale();
     if(raw<=0.57||xmax>=0.833) return raw; return 0.57+(raw-0.57)*(0.833-0.57)/(xmax-0.57); },
@@ -180,6 +189,9 @@ const Physio = {
     return Math.min(0.99,(raw*this.systoleScale())/this.cycleSec()); },
   eventPhase(sec){ return this.phaseOfX(sec/this.systoleScale()); },
   conductionStep(p=this.cardiacPhase()){ const x=this.xOf(p); return x<0.04?0:x<0.14?1:x<0.20?2:x<0.28?3:x<0.42?4:x<0.58?5:-1; }, // بطينان 0.28-0.42، T إعادة استقطاب 0.42-0.58، ثم لا خطوة
+  conductionProgress(p=this.cardiacPhase()){ const x=this.xOf(p); const B=[0,0.04,0.14,0.20,0.28,0.42,0.58];
+    const step=this.conductionStep(p); if(step<0) return {step:-1,frac:0,overall:1,x};
+    return {step,frac:Math.min(1,Math.max(0,(x-B[step])/(B[step+1]-B[step]))),overall:Math.min(1,x/0.58),x}; },
   ventricle(p = this.cardiacPhase()){ const x=this.xOf(p);
     if(x<0.20)return 0; if(x<0.34)return smooth((x-0.20)/0.14); if(x<0.46)return 1;
     if(x<0.62)return 1-smooth((x-0.46)/0.16); return -0.06*bump(x,0.62,0.70,0.80); },
@@ -200,7 +212,7 @@ const Physio = {
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
-let pixelRatio = Math.min(devicePixelRatio, 1.5); // v5.248 weak-phone fill-rate cap
+let pixelRatio = Math.min(devicePixelRatio, 1.5); // v5.249 weak-phone fill-rate cap
 renderer.setPixelRatio(pixelRatio);
 renderer.setSize(app.clientWidth||innerWidth, app.clientHeight||innerHeight);
 renderer.domElement.className = 'webgl';
@@ -263,7 +275,8 @@ async function loadPack(keyName){
 }
 
 
-function mergeInto(meshes,parentGroup){
+const mergedVesselMeshes=[];
+function mergeInto(meshes,parentGroup,pivotCenter){
   if(!meshes.length||!parentGroup) return 0;
   body.updateMatrixWorld(true); parentGroup.updateWorldMatrix(true,false);
   const inv=new THREE.Matrix4().copy(parentGroup.matrixWorld).invert();
@@ -280,7 +293,7 @@ function mergeInto(meshes,parentGroup){
     byMat.get(mat).push(ng); m.visible=false; m.userData.renderMerged=true; });
   let made=0;
   byMat.forEach((geos,mat)=>{ const merged=mergeGeometries(geos,false);
-    if(merged){ const mm=new THREE.Mesh(merged,mat); mm.renderOrder=4; mm.userData.mergedRender=true; parentGroup.add(mm); made++; } });
+    if(merged){ if(pivotCenter) merged.translate(-pivotCenter.x,-pivotCenter.y,-pivotCenter.z); const mm=new THREE.Mesh(merged,mat); if(pivotCenter){mm.position.copy(pivotCenter); mergedVesselMeshes.push(mm);} mm.renderOrder=4; mm.userData.mergedRender=true; parentGroup.add(mm); made++; } });
   if(!made) meshes.forEach(m=>{m.visible=true;m.userData.renderMerged=false;});
   return made;
 }
@@ -365,14 +378,14 @@ async function init(){
   });
 
   // الحجاب الحاجز: آخر عنصر في حزمة التنفس (FJ3131)
-  diaphragmPivot = makePivot(respMeshes[respMeshes.length - 1]); { const dm=respMeshes[respMeshes.length-1]; dm.material=dm.material.clone(); dm.material.transparent=true; dm.material.opacity=0.38; dm.material.depthWrite=false; dm.renderOrder=2; } // diaphragm translucent, never hides heart/lungs
+  diaphragmPivot = makePivot(respMeshes[respMeshes.length - 1]); { const dm=respMeshes[respMeshes.length-1]; dm.material=dm.material.clone(); dm.material.transparent=true; dm.material.opacity=0.15; dm.material.depthWrite=false; dm.renderOrder=2; } // diaphragm translucent, never hides heart/lungs
   respPivot = makePivot(groups.resp);
 
   // القفص الصدري شبه شفاف افتراضيًا عشان القلب والرئتين يبانوا وهم شغالين
   thoraxMeshes.forEach(m => { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.12; m.material.depthWrite = false; m.renderOrder=3; });
-  lungMeshes.forEach(m=>{ m.material.transparent=true; m.material.opacity=0.18; m.material.depthWrite=false; m.renderOrder=2; });
-  vesselMeshes.forEach(m=>{ if(m.material){ m.material.transparent=true; m.material.opacity=0.20; m.material.depthWrite=false; m.renderOrder=4; } });
-  mergeInto(vesselMeshes,groups.vessels);
+  lungMeshes.forEach(m=>{ m.material.transparent=true; m.material.opacity=0.10; m.material.depthWrite=false; m.renderOrder=2; });
+  vesselMeshes.forEach(m=>{ if(m.material){ m.material.transparent=true; m.material.opacity=0.12; m.material.depthWrite=false; m.renderOrder=4; } });
+  mergeInto(vesselMeshes,groups.vessels,heartCenter);
   thoraxMeshes.forEach((m, i) => {
     if ((i >= 1 && i <= 12) || (i >= 20 && i <= 38)) {
       const p = makePivot(m); p.userData.side = p.position.x >= 0 ? 1 : -1; pivots.ribs.push(p);
@@ -412,7 +425,7 @@ function buildFlow(){
   const N = 420, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), seed = [];
   const cArt = new THREE.Color(0xff7a5e), cPulm = new THREE.Color(0x57c8ff), cVen = new THREE.Color(0x7aa2ff);
   const typeCol = { rbc:null, wbc:new THREE.Color(0xf5f7ff), plt:new THREE.Color(0xffd166), plasma:new THREE.Color(0xff9f43) };
-  const typeSize = { rbc:5, wbc:8, plt:3.5, plasma:6 };
+  const typeSize = { rbc:3.8, wbc:6, plt:2.6, plasma:3.0 }; // plasma dots smaller than RBC
   window.__bloodShow = window.__bloodShow || { rbc:true, wbc:true, plt:true, plasma:true };
   for (let i = 0; i < N; i++) {
     const kind = i % 10; const curveIdx = kind < 5 ? 0 : kind < 7 ? 1 : kind < 9 ? 2 : 3;
@@ -426,10 +439,10 @@ function buildFlow(){
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setAttribute('psize', new THREE.BufferAttribute(siz, 1));
   const mat = new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
-    vertexShader:'attribute float psize; varying vec3 vc; void main(){ vc=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(psize*1.15/max(0.35,-mv.z),1.5,6.0); gl_Position=projectionMatrix*mv; }',
-    fragmentShader:'varying vec3 vc; void main(){ vec2 d=gl_PointCoord-vec2(0.5); if(length(d)>0.5) discard; gl_FragColor=vec4(vc,0.42); }',
+    vertexShader:'attribute float psize; varying vec3 vc; void main(){ vc=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(psize*0.9/max(0.35,-mv.z),1.2,4.5); gl_Position=projectionMatrix*mv; }',
+    fragmentShader:'varying vec3 vc; void main(){ vec2 d=gl_PointCoord-vec2(0.5); if(length(d)>0.5) discard; gl_FragColor=vec4(vc,0.30); }',
     vertexColors:true });
-  flow = { points: new THREE.Points(geo, mat), seed, pos, N }; flow.points.renderOrder=5;
+  flow = { points: new THREE.Points(geo, mat), seed, pos, col, cArt, cPulm, N }; flow.points.renderOrder=5;
   (groups.vessels || scene).add(flow.points);
 }
 
@@ -494,7 +507,18 @@ function animate(){
     heartPivot.rotation.x = 0.02 * bv;
   }
   const condStepNow = Physio.conductionStep(cp);
-  for (const g of (window.__heartGlowMats || [])) g.mat.emissiveIntensity = g.gain * (g.atrial ? Math.max(atr, condStepNow===1?0.9:0) : Math.max(ventPos, condStepNow===3?0.85:condStepNow===4?0.6:0)); // conduction wave glow synced to ladder
+  const condProg = Physio.conductionProgress(cp);
+  for (const g of (window.__heartGlowMats || [])) {
+    if (g.atrial) { g.mat.emissive.setHex(0xff3b30);
+      const wave = condStepNow===0 ? 0.35+0.65*condProg.frac : condStepNow===1 ? 0.35+0.65*Math.sin(Math.PI*condProg.frac) : 0;
+      g.mat.emissiveIntensity = g.gain * Math.max(atr, wave);
+    } else if (condStepNow===5) { g.mat.emissive.setHex(0x2a7fff); // T: cool repolarization colour
+      g.mat.emissiveIntensity = 0.30 * Math.sin(Math.PI*condProg.frac);
+    } else { g.mat.emissive.setHex(0xff3b30);
+      const wave = condStepNow===3 ? 0.25+0.75*condProg.frac : condStepNow===4 ? 0.85-0.35*condProg.frac : 0;
+      g.mat.emissiveIntensity = g.gain * Math.max(ventPos, wave);
+    }
+  }
   for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = 0.55 * s1Flash;   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
   for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = 0.55 * s2Flash;   // صوت القلب الثاني: إغلاق الهلالية
   heartLight.intensity = 0.35 * ventPos + 0.08;
@@ -510,6 +534,7 @@ function animate(){
     if (s > vesselScaleMax) vesselScaleMax = s;
     v.pivot.scale.set(s, 1 + 0.012 * M * pv, s);
   }
+  for (const mm of mergedVesselMeshes) { const ms=1+0.035*M*pulseMax; mm.scale.set(ms,1+0.008*M*pulseMax,ms); } // visible merged vessels dilate with pulse (uniform, schematic)
   for (const b of bandMats) b.mat.emissiveIntensity = b.gain * Physio.pulse(cp, b.delay);
   if (respPivot) respPivot.scale.set(1 + 0.07 * M * bv, 1 + 0.04 * M * bv, 1 + 0.08 * M * bv);
   lungPivots.forEach(p => {
@@ -526,13 +551,20 @@ function animate(){
   });
   if (flow) {
     flow.seed.forEach((s, i) => {
-      const mult = s.kind === 2 ? (0.45 + 0.55 * bv) : s.kind===3 ? (0.35+0.9*av) : (0.25 + 1.65 * sl);
+      const mult = s.kind === 2 ? (0.10 + 0.45 * bv) * (0.30 + 0.70 * av)   // cava: low while AV closed
+                 : s.kind === 3 ? 0.08 + 1.10 * av                          // pulmonary vein: low while AV closed
+                 : 0.02 + 1.90 * sl * sl;                                   // aorta/pulmonary: ~zero while semilunar closed
       if (!Physio.frozen) s.u = (s.u + dt * Physio.speed * s.sp * mult) % 1;
       const v = s.pts[Math.floor(s.u*(s.pts.length-1))];
       const show = (window.__bloodShow || {})[s.type] !== false;
       flow.pos[i * 3] = show ? v.x : 999; flow.pos[i * 3 + 1] = show ? v.y : 999; flow.pos[i * 3 + 2] = show ? v.z : 999;
+      if (s.type==='rbc' && s.kind===1) { const k=s.u*s.u; // lung segment: blue -> red oxygenation gradient (schematic)
+        flow.col[i*3]=flow.cPulm.r+(flow.cArt.r-flow.cPulm.r)*k;
+        flow.col[i*3+1]=flow.cPulm.g+(flow.cArt.g-flow.cPulm.g)*k;
+        flow.col[i*3+2]=flow.cPulm.b+(flow.cArt.b-flow.cPulm.b)*k; }
     });
     flow.points.geometry.attributes.position.needsUpdate = true;
+    flow.points.geometry.attributes.color.needsUpdate = true;
   }
   domAcc += rawDt;
   if(domAcc>=0.066){ domAcc=0; drawECG(cp); drawPV(cp);
@@ -542,9 +574,9 @@ function animate(){
     document.getElementById('phase').textContent=Physio.phaseName(cp);
     document.getElementById('breathPhase').textContent=Physio.breathName(bp);
     document.getElementById('hrVal').textContent=Math.round(Physio.frozen?Physio.hr:Physio.hrEff);
-    syncCondLadder(cp);
     if(window.updateSV) updateSV();
   }
+  syncCondLadder(cp); // every frame: faster than the 66ms DOM throttle
   document.getElementById('breathBar').style.transform='scaleX('+Math.min(1,bv)+')';
   document.getElementById('beatDot').style.transform = `scale(${1 + 0.45 * Math.max(beatFlash, ventPos)})`;
   fpsAcc += rawDt; fpsN++; adaptAcc += dt;
@@ -596,9 +628,9 @@ function drawPV(cp){ const cv=document.getElementById('pv'); if(!cv) return; con
   g.fillStyle='#9db4d4'; g.font='20px system-ui'; g.fillText('ESV '+esv, X(esv)-24, H-6); g.fillText('EDV '+edv, X(edv)-24, H-6);
   g.fillText('P mmHg', 4, 24); g.fillText('V mL', W-64, H-6);
 }
-/* ---------- واجهة v5.248 ---------- */
+/* ---------- واجهة v5.249 ---------- */
 const $ = id => document.getElementById(id);
-let paused=false, userMoved=false, FOCUS='body', selected=null, selectedRestore=null, selectedEntry=null;
+let paused=false, userMoved=false, FOCUS='heart', selected=null, selectedRestore=null, selectedEntry=null;
 function partFunction(e2){ const n=((e2&&e2.en)||'').toLowerCase();
   if(/atrium|ventricle|heart|cardiac/.test(n)) return L('حجرة/جزء قلبي: يستقبل الدم أو يضخه ضمن الدورة القلبية.','Cardiac chamber/part: receives or pumps blood in the cardiac cycle.');
   if(/valve|cusp|leaflet/.test(n)) return L('صمام: يسمح بالتدفق باتجاه واحد ويمنع الرجوع.','Valve: allows one-way flow and prevents backflow.');
@@ -622,8 +654,13 @@ let quiz={on:false,target:-1,score:0,lastScore:0,question:0};
 try{ quiz.score=Number(localStorage.getItem('apex.living.quiz')||0); quiz.lastScore=Number(localStorage.getItem('apex.living.quizAt')||0); }catch(e){}
 function setQuizScore(){ $('quizScore').textContent=t('score')+quiz.score; }
 function syncPauseBtn(){ $('pauseBtn').textContent=paused?t('play'):t('pause'); $('pauseBtn').setAttribute('aria-pressed',String(paused)); }
-function syncCondLadder(cp){ const step=Physio.conductionStep(cp);
-  document.querySelectorAll('.condStep').forEach((n,i)=>n.classList.toggle('on',i===step)); }
+let lastCondNar='';
+function syncCondLadder(cp){ const pr=Physio.conductionProgress(cp);
+  document.querySelectorAll('.condStep').forEach((n,i)=>{ n.classList.toggle('on',i===pr.step);
+    n.style.setProperty('--p',(i<pr.step?100:i===pr.step?Math.round(pr.frac*100):0)+'%'); });
+  const bar=$('condBar'); if(bar) bar.style.transform='scaleX('+pr.overall+')';
+  const nar=t(pr.step<0?'condNarIdle':'condNar'+pr.step);
+  if(nar!==lastCondNar){ lastCondNar=nar; const el=$('condNarrate'); if(el) el.textContent=nar; } }
 function clearStations(){ document.querySelectorAll('.station').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');}); }
 function resumeMotion(){ Physio.frozen=null; paused=false; clearStations(); syncPauseBtn(); }
 function gotoStation(i,fromQuiz){
@@ -696,9 +733,9 @@ function fitCamera(keepDir=true){
 }
 $('focusHeart').onclick=()=>{ FOCUS='heart'; desiredVisible.heart=true; if(groups.heart)groups.heart.visible=true;
   document.querySelector('[data-sys="heart"]').classList.add('on'); document.querySelector('[data-sys="heart"]').setAttribute('aria-pressed','true');
-  setGroupOpacity(groups.lungs,0.14); setGroupOpacity(groups.thorax,0.08); setGroupOpacity(groups.vessels,0.18);
+  setGroupOpacity(groups.lungs,0.10); setGroupOpacity(groups.thorax,0.08); setGroupOpacity(groups.vessels,0.12);
   $('focusHeart').setAttribute('aria-pressed','true'); $('focusBody').setAttribute('aria-pressed','false'); userMoved=false; fitCamera(false); };
-$('focusBody').onclick=()=>{ FOCUS='body'; setGroupOpacity(groups.lungs,0.18); setGroupOpacity(groups.thorax,0.12); setGroupOpacity(groups.vessels,0.20);
+$('focusBody').onclick=()=>{ FOCUS='body'; setGroupOpacity(groups.lungs,0.14); setGroupOpacity(groups.thorax,0.10); setGroupOpacity(groups.vessels,0.16);
   $('focusHeart').setAttribute('aria-pressed','false'); $('focusBody').setAttribute('aria-pressed','true'); userMoved=false; fitCamera(false); };
 $('resetView').onclick=()=>{ userMoved=false; fitCamera(false); };
 controls.addEventListener('start',()=>userMoved=true);
@@ -736,7 +773,7 @@ function applyLang(){
   document.querySelectorAll('.station').forEach((b,i)=>b.textContent=L(STATIONS[i].ar,STATIONS[i].en));
   document.querySelectorAll('.bloodT').forEach(b=>{ const x=BLOOD.find(y=>y[0]===b.dataset.k); if(x)b.textContent=L(x[1],x[2]); });
   resumeBtn.textContent=t('resume'); if(selectedEntry) showSelected(selectedEntry); const ec=$('ecgCal'); if(ec) ec.textContent=t('ecgCal'); $('bloodNote').textContent=t('bloodNote'); $('condTxt').textContent=t('condTxt'); $('dataTxt').textContent=t('dataTxt');
-  syncPauseBtn(); $('soundBtn').textContent=(soundOn?'🔊 ':'🔇 ')+t('sound'); setQuizScore(); lastNarrate='';
+  syncPauseBtn(); $('soundBtn').textContent=(soundOn?'🔊 ':'🔇 ')+t('sound'); setQuizScore(); lastNarrate=''; lastCondNar=''; syncCondLadder(Physio.cardiacPhase());
   $('phase').textContent=Physio.phaseName(); $('breathPhase').textContent=Physio.breathName();
   $('narrateTxt').textContent=t(Physio.phaseKey()==='phAtrial'?'narAtrial':Physio.phaseKey()==='phIsoC'?'narIsoC':Physio.phaseKey()==='phEject'?'narEject':Physio.phaseKey()==='phIsoR'?'narIsoR':'narFillIn');
   if(window.__living&&window.__living.ready) $('loadMsg').textContent=failedPacks.length?t('partial'):t('ready');
@@ -749,7 +786,7 @@ async function checkOffline(tries=0){
   try{
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
-    const cache=await caches.open('apex-living-v5.248'); const keys=await cache.keys();
+    const cache=await caches.open('apex-living-v5.249'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
     const need=['index.html','names-min.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','cardio-vessels','respiratory','lungs-derived','skeleton-thorax'];
     const ok=need.every(n=>urls.some(u=>u.includes(n)));
@@ -799,7 +836,7 @@ window.__living={
       diaphragmY:diaphragmPivot?diaphragmPivot.position.y:null,diaphragmBaseY:diaphragmPivot?diaphragmPivot.userData.center.y:null,
       respScaleX:respPivot?respPivot.scale.x:null,fps:fpsShown,lungScaleX:lungPivots[0]?lungPivots[0].scale.x:null,
       lungVisible:groups.lungs?groups.lungs.visible:null,lungNames:(names['lungs-derived']||[]).map(e=>e.ar),
-      flowCount:flow?flow.N:0,hrv:Physio.hrv,preset:currentPreset,
+      flowCount:flow?flow.N:0,condProgress:Physio.conductionProgress(cp),flowGate:{aorta:0.02+1.90*Physio.slOpen(cp)**2,pulmVein:0.08+1.10*Physio.avOpen(cp)},mergedVesselScale:mergedVesselMeshes[0]?mergedVesselMeshes[0].scale.x:null,mergedVessels:mergedVesselMeshes.length,hrv:Physio.hrv,preset:currentPreset,
       heartGlow:(window.__heartGlowMats&&window.__heartGlowMats[0])?window.__heartGlowMats[0].mat.emissiveIntensity:null,
       s1Flash,s2Flash,sway:body.rotation.z,narrate:lastNarrate,focus:FOCUS,occlusion:occlusionAudit(),lang:LANG,
       quizScore:quiz.score,bloodShow:{...(window.__bloodShow||{})},
