@@ -154,7 +154,7 @@ function bump(p, a, peak, b){
 }
 const Physio = {
   hr: 72, hrTarget: 72, hrEff: 72, hrv: 0, rr: 14, rrTarget: 14,
-  depth: 1.0, motion: 1.0, speed: 1,
+  depth: 1.0, motion: 1.2, speed: 1,
   cp: 0.55, bp: 0.85, t: 0, frozen: null,
   advance(dt){
     if (this.frozen) return;
@@ -200,7 +200,7 @@ const Physio = {
     if(x<0.16)return 1; if(x<0.20)return 1-smooth((x-0.16)/0.04); if(x<0.70)return 0; if(x<0.76)return smooth((x-0.70)/0.06); return 1; },
   slOpen(p = this.cardiacPhase()){ const x=this.xOf(p);
     if(x<0.29)return 0; if(x<0.34)return smooth((x-0.29)/0.05); if(x<0.54)return 1; if(x<0.57)return 1-smooth((x-0.54)/0.03); return 0; },
-  pulse(p = this.cardiacPhase(), delay = 0){ const q=((p-delay)%1+1)%1; return bump(q,this.eventPhase(0.28),this.eventPhase(0.42),this.eventPhase(0.68)); },
+  pulse(p = this.cardiacPhase(), delay = 0){ const q=((p-delay)%1+1)%1; return bump(q,this.eventPhase(0.28),this.eventPhase(0.38),this.eventPhase(0.55)) + 0.28*bump(q,this.eventPhase(0.56),this.eventPhase(0.61),this.eventPhase(0.72)); },
   phaseKey(p = this.cardiacPhase()){ const x=this.xOf(p);
     return x<0.20?'phAtrial':x<0.29?'phIsoC':x<0.57?'phEject':x<0.70?'phIsoR':'phFill'; },
   phaseName(p = this.cardiacPhase()){ return t(this.phaseKey(p)); },
@@ -615,7 +615,7 @@ function animate(){
   if (respPivot) respPivot.scale.set(1 + 0.07 * M * bv, 1 + 0.04 * M * bv, 1 + 0.08 * M * bv);
   lungPivots.forEach(p => {
     const asym = p.userData.side > 0 ? 1.06 : 0.95; // الرئة اليمنى أكبر قليلًا
-    p.scale.set(1 + 0.085 * M * bv * asym, 1 + 0.05 * M * bv, 1 + 0.095 * M * bv * asym);
+    p.scale.set(1 + 0.095 * M * bv * asym, 1 + 0.055 * M * bv, 1 + 0.105 * M * bv * asym);
     p.position.y = p.userData.center.y - 0.010 * M * bv;
     p.position.x = p.userData.center.x + p.userData.side * 0.005 * M * bv;
   });
