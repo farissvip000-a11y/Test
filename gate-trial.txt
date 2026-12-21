@@ -1,1 +1,1 @@
-sync to trigger watchdog
+sync2 watchdog immediacy
