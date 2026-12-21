@@ -33,7 +33,7 @@
 <div id="app"></div>
 <div class="hud">
   <h1>🫀 المجسم الحي — طبقة الحياة <span class="trial">(تجريبي)</span></h1>
-  <p>المرحلة 1: ساعة فسيولوجيا واحدة — قلب ينبض ويلتوي، موجة نبض تسري في الأوعية، رئتين تتنفس بوقفة طبيعية، دم يتدفق. الهندسة BodyParts3D كما هي، الحركة فوقها ومضخّمة بصريًا للتوضيح (الأرقام فسيولوجية). أسطح الرئتين مشتقة من هندسة المصدر لأن المصدر بلا أسطح رئتين.</p>
+  <p>المرحلة 1: ساعة فسيولوجيا واحدة — قلب ينبض ويلتوي، موجة نبض تسري في الأوعية، رئتين تتنفس بوقفة طبيعية، دم يتدفق. الهندسة BodyParts3D كما هي، الحركة فوقها ومضخّمة بصريًا للتوضيح (الأرقام فسيولوجية). أسطح الرئتين مشتقة من هندسة المصدر لأن المصدر بلا أسطح رئتين، والشقوق بين الفصوص تقريبية.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> النبض <b id="hrVal">72</b>/د</span>
     <span class="chip">التنفس <b id="rrVal">14</b>/د</span>
@@ -203,11 +203,16 @@ async function init(){
   heartCenter = hBox.getCenter(new THREE.Vector3());
 
   // الرئتان: أسطح فصوص مشتقة من هندسة BodyParts3D نفسها لأن المصدر لا يحوي أسطح رئتين
-  const lungMat = new THREE.MeshStandardMaterial({ color: 0xc96f7d, roughness: 0.62, metalness: 0.0 });
-  const lungMatL = new THREE.MeshStandardMaterial({ color: 0xd17f8c, roughness: 0.62, metalness: 0.0 });
+  // تدرّج لوني خفيف لكل فص عشان الشقوق تقرأ بوضوح (الفصوص مشتقة والشقوق تقريبية)
+  const lobeTint = { FMA7333: 0xd07c88, FMA7383: 0xc96f7d, FMA7337: 0xc26472, FMA7370: 0xd68a94, FMA7371: 0xcc7c88 };
+  const lungMat = new THREE.MeshStandardMaterial({ color: 0xc96f7d, roughness: 0.58, metalness: 0.0, side: THREE.DoubleSide });
+  const lungMatL = new THREE.MeshStandardMaterial({ color: 0xd17f8c, roughness: 0.58, metalness: 0.0, side: THREE.DoubleSide });
   lungMeshes.forEach(m => {
     const box = new THREE.Box3().setFromObject(m);
-    m.material = box.getCenter(new THREE.Vector3()).x >= 0 ? lungMat : lungMatL;
+    const tintByIdx = [0xd07c88, 0xc96f7d, 0xc26472, 0xd68a94, 0xcc7c88];
+    const tint = lobeTint[m.name] ?? tintByIdx[m.userData.idx];
+    m.material = tint ? new THREE.MeshStandardMaterial({ color: tint, roughness: 0.58, metalness: 0.0, side: THREE.DoubleSide })
+                      : (box.getCenter(new THREE.Vector3()).x >= 0 ? lungMat : lungMatL);
   });
   const lungSide = { R: [], L: [] };
   lungMeshes.forEach(m => {
@@ -303,7 +308,7 @@ function buildFlow(){
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   const mat = new THREE.PointsMaterial({ size: 0.0065, transparent: true, opacity: 0.85, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false });
   flow = { points: new THREE.Points(geo, mat), seed, pos, N };
-  scene.add(flow.points);
+  (groups.vessels || scene).add(flow.points);
 }
 
 /* صوت نبض اختياري (لوب-دب مولّد محليًا، متوقف افتراضيًا) */
