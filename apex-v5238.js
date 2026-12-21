@@ -460,6 +460,7 @@
     return wrap;
   }
   function openHeart() {
+    if (window.__apexHeart240) return window.__apexHeart240.open(); /* v5.240 real human heart, no boxes */
     cancelAnimationFrame(raf);
     var root = document.querySelector('.an-root') || document.body;
     var old = root.querySelector('.apex238-heart'); if (old) old.remove();
