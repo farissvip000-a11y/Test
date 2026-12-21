@@ -1,4 +1,9 @@
-/* APEX 27 — Anatomy Overlay (reader summon) v1.2 — transparent-space entity · 2026-12-21
+/* APEX 27 — Anatomy Overlay (reader summon) v1.3 — Sameh Doss coloured bones · 2026-12-21
+ * v1.3 (Fariss 2026-12-21 20:41 CAT): bones are COLOURED, never grey — each
+ * bone/part gets its own saturated textbook colour (Sameh Doss style: blue
+ * ilium, red-orange ischium, teal sacrum…) with dark-rim shading, instead of
+ * the grey material baked into the GLB packs. Background stays 100%
+ * transparent and the organ opaque; offline summon unchanged.
  * Fariss decision 2026-12-21 18:46 CAT: from inside the PDF/PPT reader, one
  * tap summons an anatomical structure from the anatomy packs and shows it
  * floating above the document — free 360° orbit, zoom, no reader freeze.
@@ -87,6 +92,71 @@
     var nq = norm(q);
     var exact = INDEX && INDEX.find(function (x) { return norm(x.en) === nq; });
     return exact || (search(q, 1)[0] || null);
+  }
+
+  // ---------------------------------------------------------- Sameh Doss colours
+  // Textbook palette: every bone/part its own saturated colour, fixed per
+  // bone on every screen; right/left share the colour (side shown by name).
+  var BONE_COLORS = [
+    [/ilium|iliac/i, '#2e7cd6'], [/ischium|ischial/i, '#e4572e'],
+    [/pubis|pubic/i, '#e8a100'], [/sacrum|sacral/i, '#17a398'],
+    [/coccyx|coccygeal/i, '#7c4dbd'], [/femur|femoral/i, '#3fa7d6'],
+    [/patella/i, '#e63946'], [/tibia|tibial/i, '#2a9d8f'],
+    [/fibula|fibular|perone/i, '#f4842c'], [/talus|talar/i, '#4361ee'],
+    [/calcane/i, '#d90429'], [/navicular/i, '#00a6a6'],
+    [/cuboid/i, '#e8a100'], [/medial cuneiform/i, '#8ac926'],
+    [/intermediate cuneiform/i, '#2e7d32'], [/lateral cuneiform/i, '#5e9b3a'],
+    [/cuneiform/i, '#5e9b3a'], [/sesamoid/i, '#ff70a6'],
+    [/metatars/i, '#ef476f'], [/phalan/i, '#118ab2'],
+    [/acetabul/i, '#00a6a6'], [/hip bone|innominate|pelvic bone/i, '#2e7cd6'],
+    [/humerus|humeral/i, '#2e7cd6'], [/radius|radial/i, '#e4572e'],
+    [/ulna|ulnar/i, '#17a398'], [/scapula|scapular/i, '#f4842c'],
+    [/clavicle|clavicular/i, '#7c4dbd'], [/sternum|sternal/i, '#e63946'],
+    [/rib|costal/i, '#3fa7d6'], [/vertebr/i, '#2a9d8f'],
+    [/skull|cranium|cranial/i, '#e8a100'], [/mandible|mandibular/i, '#ef476f'],
+    [/maxilla|maxillary/i, '#118ab2'], [/carpal|metacarp/i, '#5e9b3a'],
+    [/zygomatic/i, '#06d6a0'], [/temporal/i, '#8338ec'],
+    [/parietal/i, '#fb5607'], [/frontal/i, '#e8a100'],
+    [/occipital/i, '#3a86ff'], [/sphenoid/i, '#ff006e'],
+    [/ethmoid/i, '#00b4a2'], [/hyoid/i, '#ff70a6'],
+    [/tarsal/i, '#4361ee']
+  ];
+  var BONE_CYCLE = ['#2e7cd6', '#e4572e', '#17a398', '#e8a100', '#7c4dbd', '#3fa7d6', '#e63946', '#2a9d8f', '#f4842c', '#4361ee', '#ef476f', '#118ab2'];
+  function isBone(x) {
+    return !!x && (x.sys === 'skeleton' || x.sys === 'lower-exact' || /skeleton|lower-exact/.test(String(x.pack || '')));
+  }
+  function boneColor(x) {
+    var name = String((x && x.en) || '');
+    for (var i = 0; i < BONE_COLORS.length; i++) if (BONE_COLORS[i][0].test(name)) return BONE_COLORS[i][1];
+    var hsh = 0, s = name + '|' + ((x && x.fj) || '');
+    for (var j = 0; j < s.length; j++) hsh = (hsh * 31 + s.charCodeAt(j)) >>> 0;
+    return BONE_CYCLE[hsh % BONE_CYCLE.length];
+  }
+  function paintBone(THREE, mesh, x, partIdx) {
+    var base = new THREE.Color(boneColor(x));
+    // parts of one bone: textbook shade steps so borders/parts read apart
+    var shade = [0, 0.09, -0.09, 0.16, -0.16, 0.05, -0.05][partIdx % 7];
+    var col = base.clone().offsetHSL(0, 0, shade);
+    mesh.material = new THREE.MeshStandardMaterial({
+      color: col, roughness: 0.58, metalness: 0, flatShading: true,
+      side: THREE.DoubleSide, emissive: col.clone().multiplyScalar(0.10)
+    });
+    mesh.userData.boneColor = '#' + col.getHexString();
+    // dark textbook outline (inverted hull about the part's own centre)
+    try {
+      if (!mesh.userData.axoOutline && mesh.geometry) {
+        mesh.geometry.computeBoundingBox();
+        var bb = mesh.geometry.boundingBox;
+        if (bb && isFinite(bb.min.x)) {
+          var ctr = bb.getCenter(new THREE.Vector3()), sc = 1.035;
+          var hull = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x1b2430, side: THREE.BackSide }));
+          hull.scale.setScalar(sc);
+          hull.position.copy(ctr).multiplyScalar(1 - sc);
+          hull.renderOrder = -1; hull.raycast = function () {};
+          mesh.add(hull); mesh.userData.axoOutline = true;
+        }
+      }
+    } catch (e) { /* colour still applies without outline */ }
   }
 
   // ---------------------------------------------------------- three loader
@@ -414,8 +484,9 @@
     if (S.nameShown && S.items.length) {
       els.nameChip.textContent = '';
       S.items.forEach(function (x) {
-        els.nameChip.append(h('b', { text: x.en + (x.side ? ' — ' + x.side : '') }),
-          h('span', { text: x.fj + ' · ' + x.pack }));
+        var dot = isBone(x) ? h('span', { style: 'display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #1b2430;background:' + boneColor(x) + ';vertical-align:-2px;margin-inline-end:6px' }) : null;
+        var title = h('b', {}); if (dot) title.append(dot); title.append(document.createTextNode(x.en + (x.side ? ' — ' + x.side : '')));
+        els.nameChip.append(title, h('span', { text: x.fj + ' · ' + x.pack }));
       });
       els.nameChip.hidden = false;
     } else els.nameChip.hidden = true;
@@ -544,7 +615,7 @@
         S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         S.renderer.setClearColor(0x000000, 0); // background 100% transparent; organ itself opaque
         S.renderer.outputColorSpace = THREE.SRGBColorSpace;
-        S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.15;
+        S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.0; // keep textbook colours saturated, not washed grey
         els.stage.prepend(S.renderer.domElement);
         S.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
         S.controls = new T.OrbitControls(S.camera, S.renderer.domElement);
@@ -599,10 +670,14 @@
           gltf.scene.traverse(function (o) { if (!node && o.name === x.fj) node = o; });
           if (!node) throw new Error(L('لم توجد البنية ', 'Structure not found in pack: ') + x.fj);
           var clone = node.clone(true); clone.userData.fj = x.fj; clone.traverse(function (o) { o.userData.fj = x.fj; });
+          var partIdx = 0;
           clone.traverse(function (o) {
             if (o.isMesh) {
-              o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(function (m) { var c = m.clone(); c.side = THREE.DoubleSide; return c; });
-              if (o.material.length === 1) o.material = o.material[0];
+              if (isBone(x)) paintBone(THREE, o, x, partIdx++);
+              else {
+                o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(function (m) { var c = m.clone(); c.side = THREE.DoubleSide; return c; });
+                if (o.material.length === 1) o.material = o.material[0];
+              }
               var g = o.geometry; tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
             }
           });
@@ -613,7 +688,7 @@
       frameCamera(THREE, S.group);
       if (opts.primaryFj) {
         var prim = null; S.group.traverse(function (o) { if (!prim && o.userData.fj === opts.primaryFj) prim = o; });
-        if (prim) { frameCamera(THREE, prim); prim.traverse(function (o) { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.emissive) m.emissive.setHex(0x2a1650); }); }); }
+        if (prim) { frameCamera(THREE, prim); prim.traverse(function (o) { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.emissive && m.color) m.emissive.copy(m.color).multiplyScalar(0.22); }); }); }
       }
       if (opts.yaw) rotateBy(opts.yaw);
       S.tris = Math.round(tris);
@@ -635,7 +710,7 @@
   function flash(obj) {
     if (!obj || !obj.material) return;
     var mats = Array.isArray(obj.material) ? obj.material : [obj.material];
-    mats.forEach(function (m) { if (m.emissive) { var old = m.emissive.getHex(); m.emissive.setHex(0x5533aa); setTimeout(function () { m.emissive.setHex(old); }, 450); } });
+    mats.forEach(function (m) { if (m.emissive) { var old = m.emissive.getHex(); m.emissive.copy(m.color).multiplyScalar(0.55); setTimeout(function () { m.emissive.setHex(old); }, 450); } });
   }
 
 
@@ -908,7 +983,7 @@
   window.addEventListener('apex:summon-anatomy', function (e) { open(e.detail || {}); });
 
   window.ApexAnatomyOverlay = {
-    version: '1.2', open: open, close: close, minimize: minimize, restore: restore,
+    version: '1.3', boneColor: boneColor, isBone: isBone, open: open, close: close, minimize: minimize, restore: restore,
     summon: function (fjs) { open({ fjs: Array.isArray(fjs) ? fjs : [fjs] }); },
     summonQuery: function (q) { open({ query: q }); },
     state: state, rotateBy: rotateBy, zoomBy: zoomBy, resetView: resetView,
