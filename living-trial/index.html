@@ -95,7 +95,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10.5 · أسماء إنجليزية + سطوع أقوى ومنزلق (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10.6 · أسماء إنجليزية + سطوع أقوى ومنزلق (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="small" id="buildId" dir="ltr" style="text-align:left"></div>
   <div class="row">
@@ -1301,11 +1301,11 @@ let sysT=0, sysTimeScale=120, sysFrozen=false, sysState=null, mealCount=1;
 const app = document.getElementById('app');
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.30;
-/* v6.10.5 user brightness (Fariss device 18:47 CAT: v6.10.2 +47.9% still too dark).
+/* v6.10.6 user brightness (Fariss device 18:47 CAT: v6.10.2 +47.9% still too dark).
    BRIGHT scales exposure, heart point light, heart emissive floors/peaks and heart
    diffuse gain (vertex-colour multiplier >1 keeps shading variation). Default 1.0 =
    new stronger baseline; slider 0.5..2.5 persisted in localStorage apex.living.bright. */
-let BRIGHT = 1.3; try { const _b = parseFloat(localStorage.getItem('apex.living.bright')); if (_b >= 0.5 && _b <= 2.5) BRIGHT = _b; } catch(e){} // v6.10.5 default 130%: Fariss device read darker than lab render at v6.10.1 and v6.10.2
+let BRIGHT = 1.3; try { const _b = parseFloat(localStorage.getItem('apex.living.bright')); if (_b >= 0.5 && _b <= 2.5) BRIGHT = _b; } catch(e){} // v6.10.6 default 130%: Fariss device read darker than lab render at v6.10.1 and v6.10.2
 function applyBrightness(){
   renderer.toneMappingExposure = Math.min(3.2, Math.max(0.5, 1.30 * Math.pow(BRIGHT, 0.7)));
   const cg = 1.30 * BRIGHT;
@@ -1340,7 +1340,8 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
   sh.rotation.x = -Math.PI/2; sh.position.set(0, 0.92, 0); scene.add(sh);
 }
 
-const BUILD = { version:'v6.10.5', buildId:'v6.10.5-en-bright-20261221', codeCommit:'e40ad861', builtAt:'2026-12-21 19:05 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.5' };
+const ANATOMY_NAMES_EN = true; // Fariss 2026-12-21: anatomy display names in English, after tap only
+const BUILD = { version:'v6.10.6', buildId:'v6.10.6-en-canon-20261221', codeCommit:'pending', builtAt:'2026-12-21 19:15 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.6' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
@@ -1947,7 +1948,7 @@ async function setupHeart(heartMeshes){
   }
   const restHeart = heartMeshes.filter((m, i) => !VENT.includes(i) && !ATR.includes(i) && !AV.includes(i) && !SL.includes(i));
   const rm = await mergeBatch(restHeart, groups.heart, { renderOrder: 0 });
-  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.40 * BRIGHT; window.__restHeartMat = rm.material; } // v6.10.5
+  if (rm) { rm.material.emissive = new THREE.Color(0xff3b30); rm.material.emissiveIntensity = 0.40 * BRIGHT; window.__restHeartMat = rm.material; } // v6.10.6
   heartPivot = makePivot(groups.heart);
   // v6.10.1 containment guard: largest hinge factor whose rotated bbox stays inside the heart anatomy box
   { const guardBox=heartAnatomyBox.clone().expandByScalar(-0.0015);
@@ -1957,7 +1958,7 @@ async function setupHeart(heartMeshes){
     pivots.av.forEach(pv=>{ pv.userData.radFactor=factorFor(pv,0.30); });
     pivots.sl.forEach(pv=>{ pv.userData.radFactor=factorFor(pv,0.24); }); }
   heartLight.position.copy(heartCenter);
-  window.__heartGlowMats = heartGlowMats; window.__avFlashMats = avFlashMats; window.__slFlashMats = slFlashMats; applyBrightness(); // v6.10.5: diffuse gain on heart mats
+  window.__heartGlowMats = heartGlowMats; window.__avFlashMats = avFlashMats; window.__slFlashMats = slFlashMats; applyBrightness(); // v6.10.6: diffuse gain on heart mats
 }
 async function setupLungs(lungMeshes){
   const lobeTint = { FMA7333: 0xd07c88, FMA7383: 0xc96f7d, FMA7337: 0xc26472, FMA7370: 0xd68a94, FMA7371: 0xcc7c88 };
@@ -2262,17 +2263,17 @@ function animate(){
   for (const g of (window.__heartGlowMats || [])) {
     if (g.atrial) { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===0 ? 0.35+0.65*condProg.frac : condStepNow===1 ? 0.35+0.65*Math.sin(Math.PI*condProg.frac) : 0;
-      g.mat.emissiveIntensity = (0.36 + 1.05 * g.gain * Math.max(atr, wave)) * BRIGHT; // v6.10.5 stronger floor x user brightness
+      g.mat.emissiveIntensity = (0.36 + 1.05 * g.gain * Math.max(atr, wave)) * BRIGHT; // v6.10.6 stronger floor x user brightness
     } else if (condStepNow===5) { g.mat.emissive.setHex(0x2a7fff); // T: cool repolarization colour
-      g.mat.emissiveIntensity = (0.34 + 0.35 * Math.sin(Math.PI*condProg.frac)) * BRIGHT; // v6.10.5
+      g.mat.emissiveIntensity = (0.34 + 0.35 * Math.sin(Math.PI*condProg.frac)) * BRIGHT; // v6.10.6
     } else { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===3 ? 0.25+0.75*condProg.frac : condStepNow===4 ? 0.85-0.35*condProg.frac : 0;
-      g.mat.emissiveIntensity = (0.40 + 1.05 * g.gain * Math.max(ventPos, wave)) * BRIGHT; // v6.10.5 stronger floor x user brightness
+      g.mat.emissiveIntensity = (0.40 + 1.05 * g.gain * Math.max(ventPos, wave)) * BRIGHT; // v6.10.6 stronger floor x user brightness
     }
   }
-  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s1Flash) * BRIGHT; // v6.10.5 floor   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
-  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s2Flash) * BRIGHT; // v6.10.5 floor   // صوت القلب الثاني: إغلاق الهلالية
-  heartLight.intensity = (1.60 * ventPos + 1.05) * BRIGHT; // v6.10.5: stronger heart light x user brightness (Fariss: v6.10.2 still too dark); point light only, no additive glow
+  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s1Flash) * BRIGHT; // v6.10.6 floor   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
+  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s2Flash) * BRIGHT; // v6.10.6 floor   // صوت القلب الثاني: إغلاق الهلالية
+  heartLight.intensity = (1.60 * ventPos + 1.05) * BRIGHT; // v6.10.6: stronger heart light x user brightness (Fariss: v6.10.2 still too dark); point light only, no additive glow
   // تمايل وقفي خفيف + ارتفاع الصدر مع النفس: إحساس «جسم حي» لا نموذج جامد
   body.rotation.z = 0.004 * Math.sin(Physio.t * 0.45) + 0.002 * Math.sin(Physio.t * 0.13);
   body.position.y = 0.0022 * bv;
@@ -2501,7 +2502,7 @@ $('peritBtn').onclick=async e=>{ const btn=e.currentTarget; await showSystems(['
   e.currentTarget.classList.toggle('on',on); e.currentTarget.setAttribute('aria-pressed',String(on));
   peritMeshes.forEach(m=>{ const i=raycastTargets.indexOf(m); if(on&&i<0) raycastTargets.push(m); if(!on&&i>=0) raycastTargets.splice(i,1); }); };
 $('hr').oninput=e=>{ Physio.hrTarget=+e.target.value; };
-{ const bs=$('bright'); if(bs){ bs.value=Math.round(BRIGHT*100); bs.oninput=e=>{ BRIGHT=Math.min(2.5,Math.max(0.5,(+e.target.value)/100)); applyBrightness(); try{localStorage.setItem('apex.living.bright',String(BRIGHT));}catch(err){} }; } applyBrightness(); } // v6.10.5 brightness slider (persisted)
+{ const bs=$('bright'); if(bs){ bs.value=Math.round(BRIGHT*100); bs.oninput=e=>{ BRIGHT=Math.min(2.5,Math.max(0.5,(+e.target.value)/100)); applyBrightness(); try{localStorage.setItem('apex.living.bright',String(BRIGHT));}catch(err){} }; } applyBrightness(); } // v6.10.6 brightness slider (persisted)
 $('rr').oninput=e=>{ Physio.rrTarget=+e.target.value; $('rrVal').textContent=Physio.rrTarget; };
 $('depth').oninput=e=>{ Physio.depth=+e.target.value/100; };
 $('motion').oninput=e=>{ Physio.motion=+e.target.value/100; };
@@ -2634,7 +2635,7 @@ async function checkOffline(tries=0){
   try{
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
-    const cache=await caches.open('apex-living-v6.10.5'); const keys=await cache.keys();
+    const cache=await caches.open('apex-living-v6.10.6'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
     const shellNeed=['index.html','names-min.json','names-phase2.json','names-v6.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','respiratory','lungs-derived','skeleton-thorax'];
     const packNeed=['cardio-vessels','digestive','urinary','head-chew','respiratory-ext'];
