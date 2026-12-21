@@ -1,5 +1,5 @@
-/* APEX living model SW v5.249: strict-allowlist precache (12 files) so first direct open autosaves offline. */
-const CACHE = 'apex-living-v5.249';
+/* APEX living model SW v5.250: strict-allowlist precache (12 files) so first direct open autosaves offline. */
+const CACHE = 'apex-living-v5.250';
 const PRECACHE = ['./index.html', './names-min.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
   './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js',
