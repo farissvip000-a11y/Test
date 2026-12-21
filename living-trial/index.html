@@ -1341,7 +1341,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
 }
 
 const ANATOMY_NAMES_EN = true; // Fariss 2026-12-21: anatomy display names in English, after tap only
-const BUILD = { version:'v6.10.6', buildId:'v6.10.6-en-canon-20261221', codeCommit:'pending', builtAt:'2026-12-21 19:15 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.6' };
+const BUILD = { version:'v6.10.6', buildId:'v6.10.6-en-canon-20261221', codeCommit:'edbdf5b9', builtAt:'2026-12-21 19:15 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.10.6' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
