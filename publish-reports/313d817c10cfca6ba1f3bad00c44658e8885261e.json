@@ -7,7 +7,7 @@
  "gate_checked_at": "2026-12-21T22:14:42.452287+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "vgov84late",
- "base_commit": "4d914a2131051732876efae556e8cf2222377221",
+ "base_commit": "720d502a2120e965f668f02baf302a51955fe8b1",
  "build_identity": {
   "living_version": "v6.10.2",
   "living_build_id": "v6.10.2-bright-20261221",
