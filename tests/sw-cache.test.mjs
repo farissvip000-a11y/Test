@@ -16,6 +16,7 @@ import vm from 'node:vm';
 const here = dirname(fileURLToPath(import.meta.url));
 const appDir = join(here, '..');
 const swSrc = readFileSync(join(appDir, 'service-worker.js'), 'utf8');
+const SWV = (swSrc.match(/SW_VERSION = '([0-9.]+)'/)||[])[1]; // version-agnostic cache names (v5.256+)
 const SCOPE = 'https://apex.test/Test/';
 const fileFor = (url) => readFileSync(join(appDir, new URL(url).pathname.replace('/Test/', '')));
 
@@ -89,7 +90,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   const env = makeEnv();
   await env.fire('install');
   ok(env.skipped, 'first install skipWaiting');
-  const shell = await env.caches.open('apex-shell-v5.255');
+  const shell = await env.caches.open(`apex-shell-v${SWV}`);
   ok(await shell.match(SCOPE + 'index.html'), 'shell has index');
   const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
   assert.equal(status.optionalMissing.length, 0); pass++;
@@ -104,7 +105,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   await seedOldCache(env, 'apex-27-v5.254', all.filter((e) => e.g !== 'anatomy' && e.u !== './index.html').map((e) => e.u.replace('./', '')));
   env.selfActive = true;
   await env.fire('install');
-  const shell = await env.caches.open('apex-shell-v5.255');
+  const shell = await env.caches.open(`apex-shell-v${SWV}`);
   const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
   console.log('2 light update downloaded=', status.downloaded, 'reused=', status.reused, 'bytes=', status.bytes);
   assert.equal(status.downloaded, 1, 'only index.html downloads'); pass++;
@@ -116,14 +117,14 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   await seedOldCache(env, 'apex-27-v5.254', ['index.html']);
   await assert.rejects(() => env.fire('install')); pass++;
   const keys = await env.caches.keys();
-  ok(!keys.includes('apex-shell-v5.255') && !keys.includes('apex-critical-v5.255'), 'partial new caches deleted');
+  ok(!keys.includes(`apex-shell-v${SWV}`) && !keys.includes(`apex-critical-v${SWV}`), 'partial new caches deleted');
   ok(keys.includes('apex-27-v5.254'), 'old version cache untouched');
 }
 // 4) Optional failure -> install succeeds, missing recorded
 {
   const env = makeEnv({ failPaths: new Set(['pdfjs-src.js']) });
   await env.fire('install');
-  const shell = await env.caches.open('apex-shell-v5.255');
+  const shell = await env.caches.open(`apex-shell-v${SWV}`);
   const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
   assert.deepEqual(status.optionalMissing, ['./pdfjs-src.js']); pass++;
   console.log('4 optional failure tolerated, missing=', status.optionalMissing);
@@ -137,13 +138,13 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
   const env2 = makeEnv();
   const all = JSON.parse(readFileSync(join(appDir, 'precache-manifest.json'), 'utf8'));
   const crit = all.filter((e) => e.g === 'critical').slice(0, 5);
-  const cc = await env2.caches.open('apex-critical-v5.255');
+  const cc = await env2.caches.open(`apex-critical-v${SWV}`);
   for (const e of crit) {
     const r = new Response(fileFor(SCOPE + e.u.replace('./', '')), { status: 200, headers: { 'x-apex-sha256': e.h } });
     await cc.put(SCOPE + e.u.replace('./', ''), r);
   }
   await env2.fire('install');
-  const shell = await env2.caches.open('apex-shell-v5.255');
+  const shell = await env2.caches.open(`apex-shell-v${SWV}`);
   const status = await (await shell.match(SCOPE + '__apex_update_status__')).json();
   ok(status.reused >= 5, 'resume reuses staged entries, reused=' + status.reused);
   console.log('5 resume reused=', status.reused, 'downloaded=', status.downloaded);
@@ -175,7 +176,7 @@ let pass = 0; const ok = (c, m) => { assert.ok(c, m); pass++; };
 {
   const env = makeEnv();
   await env.fire('install');
-  const cc = await env.caches.open('apex-critical-v5.255');
+  const cc = await env.caches.open(`apex-critical-v${SWV}`);
   await cc.put(SCOPE + 'apex-v5251.js', new Response('POISONED', { status: 200, headers: { 'x-apex-sha256': 'deadbeef' } }));
   const ev = { request: { url: SCOPE + 'apex-v5251.js?v=5.255', method: 'GET', mode: 'cors', headers: { get: () => null } }, respondWith(p) { this.p = p; }, waitUntil(p) { this.w = p; } };
   env.handlers.fetch(ev);
