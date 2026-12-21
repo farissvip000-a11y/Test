@@ -48,7 +48,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1>🫀 المجسم الحي — طبقة الحياة <span class="trial">v5.245</span></h1>
+  <h1>🫀 المجسم الحي — طبقة الحياة <span class="trial">v5.246</span></h1>
   <p>قلب ينبض ورئتان تتنفسان بهندسة BodyParts3D المرخصة. الحركة مضخّمة بصريًا للتوضيح والأرقام فسيولوجية.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> النبض <b id="hrVal">72</b>/د</span>
@@ -88,8 +88,11 @@
 <div class="row" id="stationRow" aria-label="محطات النبضة"></div>
 <div class="row" id="bloodRow" aria-label="مكونات الدم"></div>
 <div class="row"><button id="quizBtn">🎯 اختبرني: ما المحطة التالية؟</button><span class="chip" id="quizScore">النقاط 0</span></div>
+<div class="row"><span class="chip" id="svChip">SV 70 mL</span><span class="chip" id="coChip">CO 5.0 L/min</span><span class="chip" id="efChip">EF 58%</span></div>
+<div class="row"><label>EDV</label><input id="edv" type="range" min="80" max="160" value="120"><label>ESV</label><input id="esv" type="range" min="30" max="90" value="50"></div>
+<p class="small" id="bloodNote">نسب الدم بالحجم تقريبًا: بلازما 55%، حمراء 40%، صفائح 3%، بيضاء 2% — البيضاء والصفائح مكبّرة بصريًا للرؤية.</p>
 <p class="small" id="condTxt">التوصيل تعليمي: SA ← AV (تأخير) ← His/Purkinje ← بطينان · P ثم QRS ثم T · S1 إغلاق AV · S2 إغلاق الهلالية. جهاز التوصيل غير موجود في هندسة النموذج.</p>
-<p class="small" id="dataTxt">أول تنزيل للمجسم الحي نحو 3.5MB ثم يُحفظ تلقائيًا للعمل دون نت. الهندسة BodyParts3D CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية.</p>
+<p class="small" id="dataTxt">أول تنزيل للمجسم الحي نحو 4.5MB ثم يُحفظ تلقائيًا للعمل دون نت. الهندسة BodyParts3D CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية.</p>
 <div id="loadBarWrap"><div id="loadBar"></div></div>
 </aside>
 
@@ -401,7 +404,7 @@ let fpsAcc = 0, fpsN = 0, fpsShown = 0, prevCp = 0, beatFlash = 0, adaptAcc = 0,
 function crossed(prev, now, mark){ return prev < mark && now >= mark || (now < prev && (mark > prev || mark <= now)); }
 function animate(){
   requestAnimationFrame(animate);
-  const dt = Math.min(clock.getDelta(), 0.05);
+  const rawDt = clock.getDelta(); const dt = Math.min(rawDt, 0.05);
   Physio.advance(dt);
   const cp = Physio.cardiacPhase(), bp = Physio.breathPhase();
   const M = Physio.motion;
@@ -485,7 +488,7 @@ function animate(){
   document.getElementById('breathPhase').textContent = Physio.breathName(bp);
   document.getElementById('hrVal').textContent = Math.round(Physio.frozen ? Physio.hr : Physio.hrEff);
   document.getElementById('beatDot').style.transform = `scale(${1 + 0.45 * Math.max(beatFlash, ventPos)})`;
-  fpsAcc += dt; fpsN++; adaptAcc += dt;
+  fpsAcc += rawDt; fpsN++; adaptAcc += dt;
   if (fpsAcc >= 0.5) {
     fpsShown = Math.round(fpsN / fpsAcc);
     document.getElementById('fps').textContent = fpsShown;
@@ -552,7 +555,8 @@ renderer.domElement.addEventListener('pointerup', e => {
   if (Date.now() - downAt > 250) return;
   const rct=renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX-rct.left)/rct.width*2-1, -((e.clientY-rct.top)/rct.height)*2+1);
   ray.setFromCamera(ptr, camera);
-  const hit = ray.intersectObjects(raycastTargets.filter(m => { let o = m; while (o){ if (!o.visible) return false; o = o.parent; } return true; }), false)[0];
+  const hits = ray.intersectObjects(raycastTargets.filter(m => { let o = m; while (o){ if (!o.visible) return false; o = o.parent; } return true; }), false);
+  const hit = hits.find(h=>/cardio-heart|lungs-derived/.test(h.object.userData.pack||'')) || hits[0];
   const card = $('nameCard');
   if (hit){
     const e2 = (names[hit.object.userData.pack] || [])[hit.object.userData.idx] || {};
@@ -565,7 +569,7 @@ function fitStage(){ const w=Math.max(1,app.clientWidth),h=Math.max(1,app.client
 addEventListener('resize', fitStage); new ResizeObserver(fitStage).observe(app);
 
 
-/* ---------- v5.245: محطات + مكونات دم + اختبار + لغة + تدقيق حجب ---------- */
+/* ---------- v5.246: محطات + مكونات دم + اختبار + لغة + تدقيق حجب ---------- */
 let LANG = 'ar'; const L = (ar,en)=> LANG==='ar'?ar:en;
 const STATIONS = [
  {cp:0.07, ar:'1 الأذينان', en:'1 Atria', nar:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين', nen:'Atria contract — final filling push'},
@@ -580,7 +584,7 @@ function gotoStation(i, fromQuiz){
   document.querySelectorAll('.station').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',String(j===i));});
   lastNarrate = L(st.nar, st.nen); document.getElementById('narrateTxt').textContent = lastNarrate;
   if (quiz.on && !fromQuiz){
-    if (i===quiz.target){ quiz.score+=10; localStorage.setItem('apex.living.quiz',String(quiz.score));
+    if (i===quiz.target && Date.now()-(quiz.lastScore||0)>60000){ quiz.lastScore=Date.now(); quiz.score+=10; localStorage.setItem('apex.living.quiz',String(quiz.score));
       document.getElementById('narrateTxt').textContent = L('صح +10 — ','Correct +10 — ')+lastNarrate; }
     else document.getElementById('narrateTxt').textContent = L('لا — الصحيحة: ','No — correct: ')+L(STATIONS[quiz.target].ar,STATIONS[quiz.target].en);
     quiz.on=false; setQuizScore();
@@ -593,6 +597,11 @@ STATIONS.forEach((st,i)=>{ const b=document.createElement('button'); b.className
   const b=document.createElement('button'); b.className='bloodT on'; b.textContent=ar; b.dataset.k=k; b.setAttribute('aria-pressed','true');
   b.onclick=()=>{ window.__bloodShow[k]=!window.__bloodShow[k]; b.classList.toggle('on',window.__bloodShow[k]); b.setAttribute('aria-pressed',String(window.__bloodShow[k])); };
   document.getElementById('bloodRow').append(b); });
+document.getElementById('pauseBtn').addEventListener('click',()=>{ if(Physio.frozen && paused===false){} });
+const resumeBtn=document.createElement('button'); resumeBtn.textContent='▶ استئناف الحركة'; resumeBtn.id='resumeBtn';
+resumeBtn.onclick=()=>{ Physio.frozen=null; paused=false; document.getElementById('pauseBtn').textContent='⏸ إيقاف';
+  document.querySelectorAll('.station').forEach(b=>{b.classList.remove('on');b.setAttribute('aria-pressed','false');}); };
+document.getElementById('stationRow').append(resumeBtn);
 document.getElementById('quizBtn').onclick=()=>{
   const cur=STATIONS.reduce((best,st,i)=> Math.abs(st.cp-Physio.cardiacPhase())<Math.abs(STATIONS[best].cp-Physio.cardiacPhase())?i:best,0);
   quiz.target=(cur+1)%STATIONS.length; quiz.on=true; gotoStation(cur,true);
@@ -605,6 +614,12 @@ document.getElementById('focusHeart').onclick=()=>{ FOCUS='heart'; setGroupOpaci
 document.getElementById('focusBody').onclick=()=>{ FOCUS='body'; setGroupOpacity(groups.lungs,0.38); setGroupOpacity(groups.thorax,0.16);
   camera.position.set(0.34,1.36,0.88); controls.target.set(0,1.26,0); };
 setQuizScore();
+function updateSV(){ let edv=+document.getElementById('edv').value, esv=+document.getElementById('esv').value;
+  if(esv>=edv-5){ esv=edv-5; document.getElementById('esv').value=esv; }
+  const sv=edv-esv; document.getElementById('svChip').textContent='SV '+sv+' mL';
+  document.getElementById('efChip').textContent='EF '+Math.round(sv/edv*100)+'%';
+  document.getElementById('coChip').textContent='CO '+(Physio.hrEff*sv/1000).toFixed(1)+' L/min'; }
+document.getElementById('edv').oninput=updateSV; document.getElementById('esv').oninput=updateSV; updateSV();
 { const panel=document.getElementById('panel');
   ['narrate','stationRow','bloodRow','ecgWrap','nameCard','hint'].forEach(id=>{ const n=document.getElementById(id); if(n) panel.append(n); });
   const hud=panel.querySelector('.hud'); panel.prepend(hud);
@@ -621,7 +636,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches){ Physio.motion=0.55;
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) clock.getDelta(); });
 function occlusionAudit(){
   const cv=renderer.domElement.getBoundingClientRect(); const bad=[];
-  document.querySelectorAll('#panel button,#panel input,#panel a,#stageBar button,#stageBar a').forEach(n=>{
+  document.querySelectorAll('#panel *,#stageBar *').forEach(n=>{
     const r=n.getBoundingClientRect(); if(!r.width||!r.height) return;
     const ix=Math.max(0,Math.min(r.right,cv.right)-Math.max(r.left,cv.left));
     const iy=Math.max(0,Math.min(r.bottom,cv.bottom)-Math.max(r.top,cv.top));
@@ -629,7 +644,7 @@ function occlusionAudit(){
   const cx=cv.left+cv.width/2, cy=cv.top+cv.height/2;
   const hit=document.elementFromPoint(cx,cy);
   return { ok:bad.length===0, bad, canvas:{w:Math.round(cv.width),h:Math.round(cv.height),top:Math.round(cv.top),bottom:Math.round(cv.bottom)},
-    centerHitsCanvas: hit===renderer.domElement, panelCollapsed:document.body.classList.contains('panel-collapsed') };
+    centerHitsCanvas: hit===renderer.domElement, pointsHitCanvas: [[0.25,0.25],[0.75,0.25],[0.25,0.75],[0.75,0.75]].every(([fx,fy])=>document.elementFromPoint(cv.left+cv.width*fx,cv.top+cv.height*fy)===renderer.domElement), panelCollapsed:document.body.classList.contains('panel-collapsed') };
 }
 
 /* واجهة اختبار آلي */
@@ -660,6 +675,7 @@ window.__living = {
   }
 };
 init().then(animate).catch(err => { document.getElementById('loadMsg').textContent = 'خطأ في التحميل: ' + err.message; console.error(err); });
+if('serviceWorker' in navigator) navigator.serviceWorker.register('../service-worker.js').catch(()=>{});
 </script>
 </body>
 </html>

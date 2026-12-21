@@ -1,5 +1,5 @@
 /* APEX 27 service worker (v5.224): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.245';  // bump this on every release; old apex-27-* caches are deleted on activate
+const CACHE = 'apex-27-v5.246';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -88,9 +88,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media replies: stream direct, never cache (range requests + data saving)
-  if (u.pathname.indexOf('/living-trial/') !== -1) { // v5.245: living model autosaves after first download; never serve APEX shell for it
-    e.respondWith((async () => { const c = await caches.open('apex-living-v1'); const hit = await c.match(e.request);
-      if (hit) return hit; const r = await fetch(e.request); if (r && r.ok) c.put(e.request, r.clone()); return r; })()); return; }
+  if (u.pathname.indexOf('/living-trial/') !== -1) { // v5.246: living model autosaves after first download; never serve APEX shell for it
+    e.respondWith((async () => { const c = await caches.open('apex-living-v5.246'); const hit = await c.match(e.request);
+      if (hit) return hit; const r = await fetch(e.request); if (r && r.ok) e.waitUntil(c.put(e.request, r.clone())); return r; })()); return; }
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // v5.205 BOOT FIX (Fariss: splash takes very long when online):
