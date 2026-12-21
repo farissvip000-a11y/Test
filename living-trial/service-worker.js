@@ -1,6 +1,6 @@
-/* APEX living model SW v6.4: core shell+packs precached (heart+breathing);
+/* APEX living model SW v6.8: core shell+packs precached (heart+breathing);
    vessels/digestive/urinary cached at runtime on first load (lazy per system). */
-const CACHE = 'apex-living-v6.7';
+const CACHE = 'apex-living-v6.8';
 const PRECACHE = ['./index.html', './names-min.json', './names-phase2.json', './names-v6.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
   './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js',  './models/cardio-heart-lod1.glb', './models/respiratory-lod1.glb',
@@ -15,8 +15,9 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     for (const f of PRECACHE) {
-      if (await cache.match(f)) continue;
-      await cache.add(f);
+      const res = await fetch(new Request(f, { cache: 'reload' })); // v6.8: never precache the old shell from the old SW cache
+      if (!res.ok) throw new Error('precache fetch failed: ' + f + ' ' + res.status);
+      await cache.put(f, res);
     }
     const have = new Set((await cache.keys()).map((r) => r.url));
     const missing = PRECACHE.filter((f) => !have.has(new URL(f, self.location.href).href));
@@ -40,11 +41,15 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const shell = await cache.match(SHELL);
-      if (shell) return shell;
-      try { return await fetch(r); } catch (err) { return Response.error(); }
+      try { // v6.8: network-first shell so fixes reach the phone; cached shell is the offline/weak-net fallback
+        const res = await Promise.race([fetch(r, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(rej, 2500))]);
+        if (res && res.ok) { e.waitUntil(cache.put(SHELL, res.clone()).catch(() => {})); return res; }
+        if (shell) return shell; return res;
+      } catch (err) { return shell || Response.error(); }
     })());
     return;
   }
+  if (r.cache === 'reload' || r.cache === 'no-cache') return; // precache freshness: straight to network
   if (!ALLOW.has(u.href)) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);

@@ -1,5 +1,5 @@
 /* APEX 27 service worker (v5.224): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.254';  // bump this on every release; old apex-27-* caches are deleted on activate
+const CACHE = 'apex-27-v5.255';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -63,7 +63,7 @@ self.addEventListener('activate', (e) => {
     const complete = checks.every(Boolean);
     if (complete) {
       const keys = await caches.keys();
-      await Promise.all(keys.filter((k) => (k.startsWith('apex-27-') && k !== CACHE) || (k.startsWith('apex-living-') && k !== 'apex-living-v5.250')).map((k) => caches.delete(k)));
+      await Promise.all(keys.filter((k) => k.startsWith('apex-27-') && k !== CACHE).map((k) => caches.delete(k))); // v5.255: never delete apex-living-* (living SW owns its caches)
     }
     await self.clients.claim(); // v5.205: claim before optional copy so the page is usable immediately
     await cacheOptional(false); // zero-network copy from previous cache; misses wait for idle message
@@ -88,12 +88,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media replies: stream direct, never cache (range requests + data saving)
-  if (u.pathname.indexOf('/living-trial/') !== -1) { // v5.250: living model autosaves after first download; never serve APEX shell for it
-    e.respondWith((async () => { const c = await caches.open('apex-living-v5.250');
-      const key = e.request.mode === 'navigate' ? new URL('living-trial/index.html', self.registration.scope).href : e.request;
-      const hit = await c.match(key, { ignoreSearch: true }); if (hit) return hit;
-      try { const r = await fetch(e.request); if (r && r.ok) e.waitUntil(c.put(key, r.clone()).catch(() => {})); return r; }
-      catch (err) { const shell = await c.match(new URL('living-trial/index.html', self.registration.scope).href, { ignoreSearch: true }); return shell || Response.error(); } })()); return; }
+  if (u.pathname.indexOf('/living-trial/') !== -1) return; // v5.255: living model has its own SW; main SW must not serve a stale v5.250 shell over it
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // v5.205 BOOT FIX (Fariss: splash takes very long when online):
