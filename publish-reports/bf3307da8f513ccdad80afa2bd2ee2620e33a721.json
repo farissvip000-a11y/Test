@@ -3,14 +3,14 @@
  "zolai_report_path": "outbox/report-52-v5270-governance-2026-12-21.md",
  "report_committed_at": "2026-12-21T17:45:18Z",
  "report_content_sha": "7fdd05196169ddcb671c55c5000dbd8ad477f841",
- "gate_checked_at": "2026-12-21T20:43:32.664952+02:00",
+ "gate_checked_at": "2026-12-21T20:57:53.231603+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate)",
- "version": "vgate-policy-main",
- "base_commit": "0a696cb477c18362a55e91e671b6f3b10dba2bbd",
+ "version": "vgate-policy-probe",
+ "base_commit": "3251019d492d11f35f0515cdd3a15bef4d05e2a7",
  "build_identity": {
-  "living_version": null,
-  "living_build_id": null,
-  "main_sw_version": "5.270"
+  "living_version": "v6.10.2",
+  "living_build_id": "v6.10.2-bright-20261221",
+  "main_sw_version": "5.273"
  },
  "cache_checks": {
   "living_cache": "apex-living-v6.11-r2",
@@ -26,7 +26,7 @@
    "apex-living-v6.11-r2"
   ],
   "living_keep_includes_living": true,
-  "main_sw_version": "5.270"
+  "main_sw_version": "5.273"
  },
  "tests": {
   "summary": "see zolai report",

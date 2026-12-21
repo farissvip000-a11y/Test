@@ -1,0 +1,11 @@
+name: prt-probe
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+permissions:
+  pull-requests: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo prt-probe-ok
