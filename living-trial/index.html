@@ -6,39 +6,50 @@
 <title>APEX — المجسم الحي (تجريبي)</title>
 <style>
   :root{--bg:#0b1220;--panel:#121c2e;--ink:#eaf2ff;--mut:#9db4d4;--acc:#ff5d6c;--acc2:#57c8ff;--ok:#57e6a9}
-  *{box-sizing:border-box} body{margin:0;background:radial-gradient(120% 90% at 50% 30%,#16263f 0%,#0b1220 55%,#060b16 100%);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;overflow:hidden}
-  #app{position:fixed;inset:0} canvas.webgl{display:block}
-  .hud{position:absolute;inset-inline-start:10px;top:10px;background:rgba(18,28,46,.88);border:1px solid #22385c;border-radius:14px;padding:10px 12px;max-width:min(92vw,340px);backdrop-filter:blur(4px)}
+  *{box-sizing:border-box} body{margin:0;background:radial-gradient(120% 90% at 50% 30%,#16263f 0%,#0b1220 55%,#060b16 100%);color:var(--ink);font-family:system-ui,"Segoe UI",Tahoma,sans-serif;overflow:hidden;height:100dvh;display:grid;grid-template-rows:minmax(0,56dvh) 48px minmax(0,1fr)}
+  #app{position:relative;min-height:0;overflow:hidden;background:#0b1220} #app canvas{width:100%;height:100%} canvas.webgl{display:block}
+  .hud{background:transparent;border:0;padding:4px 2px;max-width:none}
   .hud h1{font-size:16px;margin:0 0 2px} .hud p{margin:2px 0;font-size:12px;color:var(--mut)}
   .row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
   .chip{background:#0e1830;border:1px solid #27406b;border-radius:999px;padding:4px 10px;font-size:12px}
   .chip b{color:var(--ok)}
   #beatDot{display:inline-block;color:var(--acc);will-change:transform}
-  label{font-size:12px;color:var(--mut)} input[type=range]{accent-color:var(--acc);width:110px}
-  button{background:#1b2c4d;color:var(--ink);border:1px solid #2c4a7d;border-radius:10px;padding:6px 12px;font-size:13px;cursor:pointer}
+  label{font-size:12px;color:var(--mut)} input[type=range]{accent-color:var(--acc)}
+  button{background:#1b2c4d;color:var(--ink);border:1px solid #2c4a7d;border-radius:10px;padding:6px 12px;font-size:13px;cursor:pointer;min-height:48px;min-width:48px} button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc2);outline-offset:2px} input[type=range]{min-height:48px;flex:1}
   button.on{background:var(--acc);border-color:var(--acc);color:#fff}
-  #ecgWrap{position:absolute;inset-inline-end:10px;top:10px;background:rgba(18,28,46,.88);border:1px solid #22385c;border-radius:14px;padding:8px 10px;width:min(46vw,300px)}
+  #ecgWrap{background:rgba(18,28,46,.88);border:1px solid #22385c;border-radius:14px;padding:8px 10px;width:100%}
   #ecgWrap .t{font-size:12px;color:var(--mut);display:flex;justify-content:space-between}
   #phase{color:var(--acc2);font-weight:700}
   #ecg{width:100%;height:64px;display:block}
-  #nameCard{position:absolute;bottom:12px;inset-inline-start:50%;transform:translateX(50%);background:rgba(18,28,46,.92);border:1px solid #2c4a7d;border-radius:14px;padding:10px 16px;text-align:center;display:none;max-width:92vw}
+  #nameCard{background:rgba(18,28,46,.92);border:1px solid #2c4a7d;border-radius:14px;padding:10px 16px;text-align:center;display:none;width:100%}
   #nameCard .ar{font-size:17px;font-weight:700} #nameCard .en{font-size:12px;color:var(--mut)}
-  #hint{position:absolute;bottom:12px;inset-inline-start:10px;font-size:12px;color:var(--mut);background:rgba(18,28,46,.7);padding:6px 10px;border-radius:10px}
+  #hint{font-size:12px;color:var(--mut);background:rgba(18,28,46,.7);padding:6px 10px;border-radius:10px}
   #fps{color:var(--ok)}
   .trial{color:#ffd166;font-weight:700}
-  #narrate{position:absolute;bottom:12px;inset-inline-end:10px;background:rgba(18,28,46,.9);border:1px solid #2c4a7d;border-radius:12px;padding:8px 12px;font-size:13px;max-width:min(60vw,320px)}
+  #narrate{background:rgba(18,28,46,.9);border:1px solid #2c4a7d;border-radius:12px;padding:8px 12px;font-size:14px;line-height:1.7}
   #narrate b{color:var(--acc2)}
   #breathBarWrap{height:8px;background:#0e1830;border:1px solid #27406b;border-radius:99px;overflow:hidden;margin-top:4px}
   #breathBar{height:100%;width:0%;background:linear-gradient(90deg,#57c8ff,#57e6a9);transition:width .12s linear}
   .preset.on{background:var(--acc2);border-color:var(--acc2);color:#06202f}
+
+  #stageBar{display:flex;gap:8px;align-items:center;padding:4px 10px;background:#0e1830;border-block:1px solid #22385c;overflow-x:auto;white-space:nowrap}
+  #stageBar a{color:var(--ink);text-decoration:none;background:#1b2c4d;border:1px solid #2c4a7d;border-radius:10px;padding:12px;min-height:48px;display:inline-flex;align-items:center}
+  #panel{overflow-y:auto;padding:10px 12px 24px;display:flex;flex-direction:column;gap:10px;background:#0d1729}
+  body.panel-collapsed{grid-template-rows:minmax(0,1fr) 48px 0} body.panel-collapsed #panel{display:none}
+  @media(min-width:900px){body{grid-template-rows:48px minmax(0,1fr);grid-template-columns:minmax(0,1fr) 400px} #app{grid-row:2;grid-column:1} #stageBar{grid-row:1;grid-column:1/-1} #panel{grid-row:2;grid-column:2} body.panel-collapsed{grid-template-columns:minmax(0,1fr) 0}}
+  .station.on,.bloodT.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+  #loadBarWrap{height:10px;background:#0e1830;border:1px solid #27406b;border-radius:99px;overflow:hidden}#loadBar{height:100%;width:0;background:linear-gradient(90deg,#57c8ff,#57e6a9)}
+  .small{font-size:12px;color:var(--mut);line-height:1.7}
 </style>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 </head>
 <body>
-<div id="app"></div>
+<div id="app" aria-label="المجسم الحي"></div>
+<div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
+<aside id="panel">
 <div class="hud">
-  <h1>🫀 المجسم الحي — طبقة الحياة <span class="trial">(تجريبي)</span></h1>
-  <p>المرحلة 1 — جولة 5: نبض بتقلّب طبيعي (ما مترونوم)، توهّج قلب وومضات صمامات مع صوتي القلب، تمايل وقفي خفيف، رئة يمنى أكبر قليلًا، أوضاع راحة/تمرين/نوم، وشرح حي للي بيحصل الآن. الهندسة BodyParts3D كما هي، الحركة فوقها ومضخّمة بصريًا للتوضيح (الأرقام فسيولوجية). أسطح الرئتين مشتقة من هندسة المصدر لأن المصدر بلا أسطح رئتين، والشقوق بين الفصوص تقريبية.</p>
+  <h1>🫀 المجسم الحي — طبقة الحياة <span class="trial">v5.245</span></h1>
+  <p>قلب ينبض ورئتان تتنفسان بهندسة BodyParts3D المرخصة. الحركة مضخّمة بصريًا للتوضيح والأرقام فسيولوجية.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> النبض <b id="hrVal">72</b>/د</span>
     <span class="chip">التنفس <b id="rrVal">14</b>/د</span>
@@ -72,7 +83,15 @@
 <div id="ecgWrap"><div class="t"><span>ECG متزامن مع النبض</span><span id="phase">—</span></div><canvas id="ecg" width="560" height="128"></canvas></div>
 <div id="nameCard"><div class="ar"></div><div class="en"></div></div>
 <div id="hint">اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه</div>
-<div id="narrate"><b>الآن:</b> <span id="narrateTxt">—</span></div>
+<div id="narrate"><b id="nowLbl">الآن:</b> <span id="narrateTxt">—</span></div>
+<div class="row"><button id="focusHeart">❤️ إبراز القلب</button><button id="focusBody">🧍 الجسم كامل</button></div>
+<div class="row" id="stationRow" aria-label="محطات النبضة"></div>
+<div class="row" id="bloodRow" aria-label="مكونات الدم"></div>
+<div class="row"><button id="quizBtn">🎯 اختبرني: ما المحطة التالية؟</button><span class="chip" id="quizScore">النقاط 0</span></div>
+<p class="small" id="condTxt">التوصيل تعليمي: SA ← AV (تأخير) ← His/Purkinje ← بطينان · P ثم QRS ثم T · S1 إغلاق AV · S2 إغلاق الهلالية. جهاز التوصيل غير موجود في هندسة النموذج.</p>
+<p class="small" id="dataTxt">أول تنزيل للمجسم الحي نحو 3.5MB ثم يُحفظ تلقائيًا للعمل دون نت. الهندسة BodyParts3D CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية.</p>
+<div id="loadBarWrap"><div id="loadBar"></div></div>
+</aside>
 
 <script type="module">
 import * as THREE from 'three';
@@ -160,15 +179,16 @@ const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 let pixelRatio = Math.min(devicePixelRatio, 2);
 renderer.setPixelRatio(pixelRatio);
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(app.clientWidth||innerWidth, app.clientHeight||innerHeight);
 renderer.domElement.className = 'webgl';
 app.appendChild(renderer.domElement);
+{ const spc=renderer.domElement.setPointerCapture.bind(renderer.domElement); renderer.domElement.setPointerCapture=(id)=>{ try{spc(id);}catch(e){} }; const rpc=renderer.domElement.releasePointerCapture.bind(renderer.domElement); renderer.domElement.releasePointerCapture=(id)=>{ try{rpc(id);}catch(e){} }; } // synthetic/test pointers must not throw
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1220);
-const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.01, 50);
-camera.position.set(0.36, 1.40, 0.68);
+const camera = new THREE.PerspectiveCamera(42, (app.clientWidth||innerWidth) / Math.max(1,app.clientHeight||innerHeight), 0.01, 50);
+camera.position.set(0.34, 1.36, 0.88);
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 1.25, 0); controls.enableDamping = true; controls.minDistance = 0.15; controls.maxDistance = 2.5;
+controls.target.set(0, 1.26, 0); controls.enableDamping = true; controls.minDistance = 0.15; controls.maxDistance = 2.5;
 scene.add(new THREE.HemisphereLight(0xdfeaff, 0x1a2438, 0.85));
 const key = new THREE.DirectionalLight(0xffffff, 1.2); key.position.set(1.5, 2.5, 2); scene.add(key);
 const rim = new THREE.DirectionalLight(0x88bbff, 0.7); rim.position.set(-2, 1.5, -2); scene.add(rim);
@@ -215,13 +235,13 @@ async function loadPack(keyName){
   return meshes;
 }
 
+let loadDone=0; const LOAD_TOTAL=6;
+function loadProgress(label){ loadDone++; const bar=document.getElementById('loadBar'); if(bar) bar.style.width=Math.round(loadDone/LOAD_TOTAL*100)+'%';
+  document.getElementById('loadMsg').textContent='جارٍ التحميل '+loadDone+'/'+LOAD_TOTAL+' — '+label; }
 async function init(){
-  names = await (await fetch('./names-min.json')).json();
-  const heartMeshes = await loadPack('heart');
-  const vesselMeshes = await loadPack('vessels');
-  const respMeshes = await loadPack('resp');
-  const lungMeshes = await loadPack('lungs');
-  const thoraxMeshes = await loadPack('thorax');
+  names = await (await fetch('./names-min.json')).json(); loadProgress('الأسماء');
+  const [heartMeshes, vesselMeshes, respMeshes, lungMeshes, thoraxMeshes] = await Promise.all(
+    ['heart','vessels','resp','lungs','thorax'].map(async k=>{ const m=await loadPack(k); loadProgress(k); return m; }));
 
   const hBox = new THREE.Box3().setFromObject(groups.heart);
   heartCenter = hBox.getCenter(new THREE.Vector3());
@@ -264,7 +284,7 @@ async function init(){
   const heartGlowMats = [], avFlashMats = [], slFlashMats = [];
   heartMeshes.forEach((m, i) => {
     m.material = m.material.clone();
-    m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0;
+    m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0.08;
     if (VENT.includes(i)) heartGlowMats.push({ mat: m.material, gain: 0.30 });
     else if (ATR.includes(i)) heartGlowMats.push({ mat: m.material, gain: 0.14, atrial: true });
     else if (AV.includes(i)) avFlashMats.push(m.material);
@@ -300,7 +320,9 @@ async function init(){
   respPivot = makePivot(groups.resp);
 
   // القفص الصدري شبه شفاف افتراضيًا عشان القلب والرئتين يبانوا وهم شغالين
-  thoraxMeshes.forEach(m => { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.35; m.material.depthWrite = false; });
+  thoraxMeshes.forEach(m => { m.material = m.material.clone(); m.material.transparent = true; m.material.opacity = 0.16; m.material.depthWrite = false; });
+  lungMeshes.forEach(m=>{ m.material.transparent=true; m.material.opacity=0.38; m.material.depthWrite=false; });
+  vesselMeshes.forEach(m=>{ if(m.material){ m.material.transparent=true; m.material.opacity=0.42; } });
   thoraxMeshes.forEach((m, i) => {
     if ((i >= 1 && i <= 12) || (i >= 20 && i <= 38)) {
       const p = makePivot(m); p.userData.side = p.position.x >= 0 ? 1 : -1; pivots.ribs.push(p);
@@ -329,19 +351,28 @@ function buildFlow(){
     new THREE.Vector3(c.x + 0.03, c.y - 0.34, c.z - 0.01), new THREE.Vector3(c.x + 0.035, c.y - 0.15, c.z),
     new THREE.Vector3(c.x + 0.03, c.y - 0.02, c.z + 0.01)
   ]);
-  const N = 260, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), seed = [];
+  const N = 320, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), seed = [];
   const cArt = new THREE.Color(0xff7a5e), cPulm = new THREE.Color(0x57c8ff), cVen = new THREE.Color(0x7aa2ff);
+  const typeCol = { rbc:null, wbc:new THREE.Color(0xf5f7ff), plt:new THREE.Color(0xffd166), plasma:new THREE.Color(0xff9f43) };
+  const typeSize = { rbc:5, wbc:8, plt:3.5, plasma:6 };
+  window.__bloodShow = window.__bloodShow || { rbc:true, wbc:true, plt:true, plasma:true };
   for (let i = 0; i < N; i++) {
     const kind = i % 5;
     const curve = kind < 3 ? aorta : (kind === 3 ? pulm : cava);
-    const cc = kind < 3 ? cArt : (kind === 3 ? cPulm : cVen);
-    seed.push({ curve, kind, u: Math.random(), sp: 0.22 + Math.random() * 0.18 });
-    col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b;
+    // volume proportions approx: plasma 55%, RBC 40%, platelets 3%, WBC 2% (WBC/platelets enlarged for visibility, declared in panel)
+    const r = (i * 37 % 100); const type = r < 55 ? 'plasma' : r < 95 ? 'rbc' : r < 98 ? 'plt' : 'wbc';
+    const cc = type === 'rbc' ? (kind < 3 ? cArt : kind === 3 ? cPulm : cVen) : typeCol[type];
+    seed.push({ curve, kind, type, u: (i * 0.61803) % 1, sp: 0.22 + (i % 17) / 17 * 0.18 });
+    col[i * 3] = cc.r; col[i * 3 + 1] = cc.g; col[i * 3 + 2] = cc.b; siz[i] = typeSize[type];
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const mat = new THREE.PointsMaterial({ size: 0.0065, transparent: true, opacity: 0.85, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false });
+  geo.setAttribute('psize', new THREE.BufferAttribute(siz, 1));
+  const mat = new THREE.ShaderMaterial({ transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:'attribute float psize; varying vec3 vc; void main(){ vc=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(psize*1.4/max(0.35,-mv.z),2.0,8.0); gl_Position=projectionMatrix*mv; }',
+    fragmentShader:'varying vec3 vc; void main(){ vec2 d=gl_PointCoord-vec2(0.5); if(length(d)>0.5) discard; gl_FragColor=vec4(vc,0.72); }',
+    vertexColors:true });
   flow = { points: new THREE.Points(geo, mat), seed, pos, N };
   (groups.vessels || scene).add(flow.points);
 }
@@ -437,9 +468,10 @@ function animate(){
   if (flow) {
     flow.seed.forEach((s, i) => {
       const mult = s.kind === 4 ? (0.5 + 0.5 * bv) : (0.3 + 1.7 * sl);
-      s.u = (s.u + dt * Physio.speed * s.sp * mult) % 1;
+      if (!Physio.frozen) s.u = (s.u + dt * Physio.speed * s.sp * mult) % 1;
       const v = s.curve.getPoint(s.u);
-      flow.pos[i * 3] = v.x; flow.pos[i * 3 + 1] = v.y; flow.pos[i * 3 + 2] = v.z;
+      const show = (window.__bloodShow || {})[s.type] !== false;
+      flow.pos[i * 3] = show ? v.x : 999; flow.pos[i * 3 + 1] = show ? v.y : 999; flow.pos[i * 3 + 2] = show ? v.z : 999;
     });
     flow.points.geometry.attributes.position.needsUpdate = true;
   }
@@ -518,7 +550,7 @@ const ray = new THREE.Raycaster(), ptr = new THREE.Vector2(); let downAt = 0;
 renderer.domElement.addEventListener('pointerdown', () => downAt = Date.now());
 renderer.domElement.addEventListener('pointerup', e => {
   if (Date.now() - downAt > 250) return;
-  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  const rct=renderer.domElement.getBoundingClientRect(); ptr.set((e.clientX-rct.left)/rct.width*2-1, -((e.clientY-rct.top)/rct.height)*2+1);
   ray.setFromCamera(ptr, camera);
   const hit = ray.intersectObjects(raycastTargets.filter(m => { let o = m; while (o){ if (!o.visible) return false; o = o.parent; } return true; }), false)[0];
   const card = $('nameCard');
@@ -529,11 +561,80 @@ renderer.domElement.addEventListener('pointerup', e => {
     card.style.display = 'block';
   } else card.style.display = 'none';
 });
-addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+function fitStage(){ const w=Math.max(1,app.clientWidth),h=Math.max(1,app.clientHeight); camera.aspect=w/h; camera.updateProjectionMatrix(); renderer.setSize(w,h); }
+addEventListener('resize', fitStage); new ResizeObserver(fitStage).observe(app);
+
+
+/* ---------- v5.245: محطات + مكونات دم + اختبار + لغة + تدقيق حجب ---------- */
+let LANG = 'ar'; const L = (ar,en)=> LANG==='ar'?ar:en;
+const STATIONS = [
+ {cp:0.07, ar:'1 الأذينان', en:'1 Atria', nar:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين', nen:'Atria contract — final filling push'},
+ {cp:0.16, ar:'2 إغلاق AV · S1', en:'2 AV close · S1', nar:'الصمامات الأذينية البطينية تغلق — صوت القلب الأول S1', nen:'AV valves close — first heart sound S1'},
+ {cp:0.30, ar:'3 قذف البطينين', en:'3 Ventricular ejection', nar:'البطينان ينقبضان ويلتويان — الدم يُقذف في الأورطا والشريان الرئوي', nen:'Ventricles contract and twist — ejection into aorta and pulmonary artery'},
+ {cp:0.52, ar:'4 إغلاق الهلالية · S2', en:'4 Semilunar close · S2', nar:'الصمامات الهلالية تغلق — صوت القلب الثاني S2', nen:'Semilunar valves close — second heart sound S2'},
+ {cp:0.72, ar:'5 امتلاء', en:'5 Filling', nar:'القلب يرتخي ويمتلئ من الأجوفين والأوردة الرئوية', nen:'Relaxation and filling from cavae and pulmonary veins'}];
+let quiz = { on:false, target:-1, score:Number(localStorage.getItem('apex.living.quiz')||0) };
+function setQuizScore(){ document.getElementById('quizScore').textContent = L('النقاط ','Score ')+quiz.score; }
+function gotoStation(i, fromQuiz){
+  const st=STATIONS[i]; Physio.frozen={cardiac:st.cp, breath:Physio.breathPhase()};
+  document.querySelectorAll('.station').forEach((b,j)=>{b.classList.toggle('on',j===i);b.setAttribute('aria-pressed',String(j===i));});
+  lastNarrate = L(st.nar, st.nen); document.getElementById('narrateTxt').textContent = lastNarrate;
+  if (quiz.on && !fromQuiz){
+    if (i===quiz.target){ quiz.score+=10; localStorage.setItem('apex.living.quiz',String(quiz.score));
+      document.getElementById('narrateTxt').textContent = L('صح +10 — ','Correct +10 — ')+lastNarrate; }
+    else document.getElementById('narrateTxt').textContent = L('لا — الصحيحة: ','No — correct: ')+L(STATIONS[quiz.target].ar,STATIONS[quiz.target].en);
+    quiz.on=false; setQuizScore();
+  }
+  return i;
+}
+STATIONS.forEach((st,i)=>{ const b=document.createElement('button'); b.className='station'; b.textContent=st.ar;
+  b.setAttribute('aria-pressed','false'); b.onclick=()=>gotoStation(i); document.getElementById('stationRow').append(b); });
+[['rbc','🔴 كريات حمراء','🔴 RBC'],['wbc','⚪ بيضاء','⚪ WBC'],['plt','🟡 صفائح','🟡 Platelets'],['plasma','🟠 بلازما','🟠 Plasma']].forEach(([k,ar,en])=>{
+  const b=document.createElement('button'); b.className='bloodT on'; b.textContent=ar; b.dataset.k=k; b.setAttribute('aria-pressed','true');
+  b.onclick=()=>{ window.__bloodShow[k]=!window.__bloodShow[k]; b.classList.toggle('on',window.__bloodShow[k]); b.setAttribute('aria-pressed',String(window.__bloodShow[k])); };
+  document.getElementById('bloodRow').append(b); });
+document.getElementById('quizBtn').onclick=()=>{
+  const cur=STATIONS.reduce((best,st,i)=> Math.abs(st.cp-Physio.cardiacPhase())<Math.abs(STATIONS[best].cp-Physio.cardiacPhase())?i:best,0);
+  quiz.target=(cur+1)%STATIONS.length; quiz.on=true; gotoStation(cur,true);
+  document.getElementById('narrateTxt').textContent=L('ما المحطة التالية بعد هذه؟ اضغط زر محطة.','What station comes next? Tap a station button.'); };
+
+let FOCUS='body';
+function setGroupOpacity(g,op){ if(!g) return; g.traverse(o=>{ if(o.isMesh){ o.material.transparent=op<1; o.material.opacity=op; o.material.depthWrite=op>=1; } }); }
+document.getElementById('focusHeart').onclick=()=>{ FOCUS='heart'; setGroupOpacity(groups.lungs,0.18); setGroupOpacity(groups.thorax,0.12);
+  camera.position.set(heartCenter.x+0.16,heartCenter.y+0.05,heartCenter.z+0.42); controls.target.copy(heartCenter); };
+document.getElementById('focusBody').onclick=()=>{ FOCUS='body'; setGroupOpacity(groups.lungs,0.38); setGroupOpacity(groups.thorax,0.16);
+  camera.position.set(0.34,1.36,0.88); controls.target.set(0,1.26,0); };
+setQuizScore();
+{ const panel=document.getElementById('panel');
+  ['narrate','stationRow','bloodRow','ecgWrap','nameCard','hint'].forEach(id=>{ const n=document.getElementById(id); if(n) panel.append(n); });
+  const hud=panel.querySelector('.hud'); panel.prepend(hud);
+  // move narration+stations right after hud title block by re-inserting before ecg
+  const ecg=document.getElementById('ecgWrap'); ['narrate','stationRow','bloodRow'].forEach(id=>panel.insertBefore(document.getElementById(id),ecg)); }
+document.getElementById('panelBtn').onclick=(e)=>{ const c=document.body.classList.toggle('panel-collapsed');
+  e.currentTarget.setAttribute('aria-pressed',String(!c)); e.currentTarget.textContent=c?L('إظهار اللوحة','Show panel'):L('طي اللوحة','Fold panel'); setTimeout(fitStage,60); };
+document.getElementById('langBtn').onclick=(e)=>{ LANG = LANG==='ar'?'en':'ar';
+  document.documentElement.lang=LANG; document.documentElement.dir=LANG==='ar'?'rtl':'ltr'; e.currentTarget.textContent=LANG==='ar'?'EN':'عربي';
+  document.querySelectorAll('.station').forEach((b,i)=>b.textContent=L(STATIONS[i].ar,STATIONS[i].en));
+  document.getElementById('stageNote').textContent=L('لا شيء يغطي المجسم','Nothing covers the model');
+  document.getElementById('nowLbl').textContent=L('الآن:','Now:'); setQuizScore(); };
+if (matchMedia('(prefers-reduced-motion: reduce)').matches){ Physio.motion=0.55; const m=document.getElementById('motion'); if(m)m.value=55; }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) clock.getDelta(); });
+function occlusionAudit(){
+  const cv=renderer.domElement.getBoundingClientRect(); const bad=[];
+  document.querySelectorAll('#panel button,#panel input,#panel a,#stageBar button,#stageBar a').forEach(n=>{
+    const r=n.getBoundingClientRect(); if(!r.width||!r.height) return;
+    const ix=Math.max(0,Math.min(r.right,cv.right)-Math.max(r.left,cv.left));
+    const iy=Math.max(0,Math.min(r.bottom,cv.bottom)-Math.max(r.top,cv.top));
+    if(ix>2&&iy>2) bad.push({text:(n.textContent||'').trim().slice(0,30),area:Math.round(ix*iy)}); });
+  const cx=cv.left+cv.width/2, cy=cv.top+cv.height/2;
+  const hit=document.elementFromPoint(cx,cy);
+  return { ok:bad.length===0, bad, canvas:{w:Math.round(cv.width),h:Math.round(cv.height),top:Math.round(cv.top),bottom:Math.round(cv.bottom)},
+    centerHitsCanvas: hit===renderer.domElement, panelCollapsed:document.body.classList.contains('panel-collapsed') };
+}
 
 /* واجهة اختبار آلي */
 window.__living = {
-  ready: false, Physio,
+  ready: false, Physio, occlusionAudit, gotoStation, stations: STATIONS.length,
   freeze(cardiac, breath){ Physio.frozen = { cardiac, breath }; },
   unfreeze(){ Physio.frozen = null; },
   state(){
@@ -554,7 +655,7 @@ window.__living = {
       flowCount: flow ? flow.N : 0, hrv: Physio.hrv, preset: currentPreset,
       heartGlow: (window.__heartGlowMats && window.__heartGlowMats[0]) ? window.__heartGlowMats[0].mat.emissiveIntensity : null,
       s1Flash, s2Flash, sway: body.rotation.z, narrate: lastNarrate,
-      counts: { ventricle: pivots.ventricle.length, atrium: pivots.atrium.length, av: pivots.av.length, sl: pivots.sl.length, ribs: pivots.ribs.length, lungs: lungPivots.length, lungMeshes: (names['lungs-derived'] || []).length, vessels: pivots.vessels.length }
+      focus: FOCUS, occlusion: occlusionAudit(), lang: LANG, quizScore: quiz.score, bloodShow: {...(window.__bloodShow||{})}, flowTypes: flow ? flow.seed.reduce((a,x)=>(a[x.type]=(a[x.type]||0)+1,a),{}) : {}, counts: { ventricle: pivots.ventricle.length, atrium: pivots.atrium.length, av: pivots.av.length, sl: pivots.sl.length, ribs: pivots.ribs.length, lungs: lungPivots.length, lungMeshes: (names['lungs-derived'] || []).length, vessels: pivots.vessels.length }
     };
   }
 };

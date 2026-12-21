@@ -1,5 +1,5 @@
 /* APEX 27 service worker (v5.224): offline support with fresh app shell. */
-const CACHE = 'apex-27-v5.243';  // bump this on every release; old apex-27-* caches are deleted on activate
+const CACHE = 'apex-27-v5.245';  // bump this on every release; old apex-27-* caches are deleted on activate
 // Critical shell: install MUST fail loudly if any of these cannot be cached,
 // so a half-downloaded release never replaces a working offline copy.
 // v5.163: pdfjs-src.js (2.4MB) left CRITICAL — it is lazy-loaded on first
@@ -7,7 +7,7 @@ const CACHE = 'apex-27-v5.243';  // bump this on every release; old apex-27-* ca
 // (best-effort) so offline PDF still works after a normal install.
 // v5.205: './' duplicate removed from CRITICAL — it re-downloaded the
 // 4.47MB index a second time on every update.
-const CRITICAL = ['./index.html', './manifest.json', './apex-design.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js']; // v5.233 hub autosaved with shell // v5.220 slim: on Fariss weak net one failed module aborted the whole update, leaving the broken shell forever; versioned modules fetch/copy best-effort below
+const CRITICAL = ['./index.html', './manifest.json', './apex-design.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js', './apex-v5244.css', './apex-v5244.js']; // v5.233 hub autosaved with shell // v5.220 slim: on Fariss weak net one failed module aborted the whole update, leaving the broken shell forever; versioned modules fetch/copy best-effort below
 // Everything cached for offline use (critical shell + optional modules/assets).
 // Optional entries are best-effort: one missing illustration must not block install.
 const FILES = [...CRITICAL, './apex-quality.js', './apex-zolai-transport.js', './apex-bridge.js', './apex-studio.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './build-run.js', './apex-run.js', './whiteboard.js', './apex-v5233.js', './apex-v5233.css', './wb-anatomy.js', './assets/illustrations/board.svg', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg'];
@@ -88,7 +88,9 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (u.pathname.indexOf('/media/') !== -1) return; // Zolai media replies: stream direct, never cache (range requests + data saving)
-  if (u.pathname.indexOf('/living-trial/') !== -1) return; // v5.243: living-trial is its own page — never serve the APEX shell for it (the navigation fallback below returned cached index.html for every navigation, trapping the living-model button on the app shell); go to network direct
+  if (u.pathname.indexOf('/living-trial/') !== -1) { // v5.245: living model autosaves after first download; never serve APEX shell for it
+    e.respondWith((async () => { const c = await caches.open('apex-living-v1'); const hit = await c.match(e.request);
+      if (hit) return hit; const r = await fetch(e.request); if (r && r.ok) c.put(e.request, r.clone()); return r; })()); return; }
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     // v5.205 BOOT FIX (Fariss: splash takes very long when online):
