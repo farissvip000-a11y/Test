@@ -1236,7 +1236,8 @@ var TEMPLATE_MODES = {
   B: { id: 'B', labelEn: 'Clean Clinical Light', labelAr: 'سريري فاتح نظيف', layout: 'bullets', transition: 'push', maxBullets: 3, animation: 'sequential-fade', theme: 'studioB', isDefault: true },
   C: { id: 'C', labelEn: 'Anatomy Atlas Editorial', labelAr: 'أطلس تشريح تحريري', layout: 'bullets', transition: 'wipe', maxBullets: 4, animation: 'sequential-fade', theme: 'studioC' },
   D: { id: 'D', labelEn: 'Interactive Whiteboard', labelAr: 'سبورة تفاعلية', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' },
-  E: { id: 'E', labelEn: 'Fused Night Theatre', labelAr: 'مسرح ليلي مدموج', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true }
+  E: { id: 'E', labelEn: 'Fused Night Theatre', labelAr: 'مسرح ليلي مدموج', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true },
+  F: { id: 'F', labelEn: 'Source Scene (no template)', labelAr: 'مشهد من المصدر (بلا قالب)', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true, sourceScene: true }
 };
 var DEFAULT_TEMPLATE_MODE = 'B';
 function normalizeTemplateMode(mode) {
@@ -1415,32 +1416,183 @@ function anatomySlide(templateMode, opts) {
   links: { anatomy: unknown ? [] : clone(subj.structures) }
   };
 }
-function fusedSceneSvg(seedText, index) {
-  var seed = 2166136261;
-  var str = String(seedText || '') + '#' + (index || 0);
-  for(var i = 0; i < str.length; i++) { seed ^= str.charCodeAt(i); seed = Math.imul(seed, 16777619); }
-  var rnd = function() { seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed ^= seed >>> 13; return ((seed >>> 0) % 10000) / 10000; };
-  var hues = [[124, 108, 240], [45, 212, 191], [244, 114, 182], [56, 189, 248]];
-  var accent = hues[Math.floor(rnd() * hues.length)];
-  var orbs = '', waves = '', stars = '';
-  for(var o = 0; o < 5; o++) {
-  var cx = 120 + rnd() * 560, cy = 80 + rnd() * 740, r = 90 + rnd() * 260;
-  orbs += '<circle cx="' + cx.toFixed(0) + '" cy="' + cy.toFixed(0) + '" r="' + r.toFixed(0) + '" fill="url(#glow)"/>';
+// ---------- v5.274: source-scene engine (no ready templates) ----------
+// Every slide background is generated from that slide's own source content:
+// concepts + numbers + anatomical relations -> deterministic seed -> motif
+// grammar + Sameh-Doss-anchored palette. Same content = same scene on any
+// device (offline, no AI dependency); different content = different scene.
+var SCENE_STOP = {};
+('the and for with from that this are was were has have had not but all can its into than then them they their there these those which while about between through during each other more most such only also when where what how why who whom been being will would should could may might must shall per via etc ' +
+ 'في من إلى على عن أن إن ما لا لم لن هو هي كان كانت يكون تكون هذا هذه ذلك تلك التي الذي مع بعد قبل عند لدى بين غير كل أي أيضا كما لكن بل أو ثم حتى إذا لو كي لما مما فيه فيها منه منها عليه عليها به بها له لها يتم تم قد لقد ذات نفس نحو ضمن خلال أمام خلف فوق تحت لدى').split(/\s+/).forEach(function(w) { SCENE_STOP[w] = 1; });
+var SCENE_RELATIONS = [
+  ['fracture', /(fracture|broken bone|كسر|كسور|انكسار)/i],
+  ['pair', /(bilateral|pair|paired|both sides|زوج|ثنائي|الجانبين|مزدوج)/i],
+  ['flow', /(origin|insertion|منشأ|منشا|مرتكز|ارتكاز|يمتد|يسير)/i],
+  ['branch', /(nerve|branch|plexus|عصب|أعصاب|اعصاب|فرع|فروع|ضفيرة|تفرع)/i],
+  ['vessel', /(artery|arterial|vein|venous|شريان|شرايين|وريد|أوردة|اوردة|دم)/i],
+  ['joint', /(joint|articulation|acetabulum|مفصل|مفاصل|تمفصل|حق)/i],
+  ['action', /(flexion|extension|abduction|adduction|rotation|muscle|عضلة|عضلات|ثني|بسط|تبعيد|تقريب|دوران|انقباض)/i],
+  ['deep', /(superficial|deep|layer|طبقة|طبقات|سطحي|عميق|غائر)/i],
+  ['canal', /(foramen|canal|opening|ثقب|ثقوب|قناة|فتحة|ممر)/i],
+  ['ligament', /(ligament|رباط|أربطة|اربطة)/i],
+  ['direction', /(medial|lateral|anterior|posterior|superior|inferior|إنسي|انسي|وحشي|أمامي|امامي|خلفي|علوي|سفلي|يمين|يسار)/i]
+];
+// Sameh Doss coloured-bone anchors (hue degrees): ilium blue, ischium
+// red-orange, pubis gold, sacrum teal, femur sky, patella red, fibula orange.
+var SCENE_HUES = [210, 16, 42, 174, 199, 355, 28, 262, 140, 320];
+function sceneSlideText(slide, deckTitle) {
+  var parts = [];
+  function push(v) {
+    if (v == null) return;
+    if (typeof v === 'string') { parts.push(v); return; }
+    if (Array.isArray(v)) { v.forEach(push); return; }
+    if (typeof v === 'object') { ['title', 'subtitle', 'en', 'ar', 'label', 'text', 'term', 'def', 'big', 'claim'].forEach(function(k) { push(v[k]); }); }
   }
-  for(var w = 0; w < 4; w++) {
-  var y = 560 + w * 90 + rnd() * 40, amp = 40 + rnd() * 70;
-  waves += '<path d="M-40 ' + y.toFixed(0) + ' C 320 ' + (y - amp).toFixed(0) + ', 640 ' + (y + amp).toFixed(0) + ', 980 ' + (y - amp * 0.6).toFixed(0) + ' S 1520 ' + (y + amp * 0.5).toFixed(0) + ', 1660 ' + y.toFixed(0) + '" fill="none" stroke="rgb(' + accent.join(',') + ')" stroke-opacity="' + (0.34 - w * 0.07).toFixed(2) + '" stroke-width="' + (3 - w * 0.5) + '"/>';
+  if (typeof slide === 'string') parts.push(slide);
+  else if (slide && typeof slide === 'object') {
+    ['title', 'subtitle', 'big', 'claim', 'explanation', 'bullets', 'items', 'steps', 'terms', 'left', 'right', 'headers', 'rows'].forEach(function(k) { push(slide[k]); });
   }
-  for(var st = 0; st < 70; st++) {
-  stars += '<circle cx="' + (rnd() * 1600).toFixed(0) + '" cy="' + (rnd() * 900).toFixed(0) + '" r="' + (0.8 + rnd() * 1.8).toFixed(1) + '" fill="#FFFFFF" fill-opacity="' + (0.15 + rnd() * 0.5).toFixed(2) + '"/>';
-  }
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">'
-  + '<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#070D1C"/><stop offset="0.55" stop-color="#0B1120"/><stop offset="1" stop-color="#131A33"/></linearGradient>'
-  + '<radialGradient id="glow"><stop offset="0" stop-color="rgb(' + accent.join(',') + ')" stop-opacity="0.5"/><stop offset="1" stop-color="rgb(' + accent.join(',') + ')" stop-opacity="0"/></radialGradient>'
-  + '<linearGradient id="scrim" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="#05080F" stop-opacity="0.88"/><stop offset="0.55" stop-color="#05080F" stop-opacity="0.62"/><stop offset="1" stop-color="#05080F" stop-opacity="0"/></linearGradient></defs>'
-  + '<rect width="1600" height="900" fill="url(#bg)"/>' + orbs + stars + waves
-  + '<rect width="1600" height="900" fill="url(#scrim)"/></svg>';
+  if (!parts.join(' ').trim() && deckTitle) parts.push(String(deckTitle));
+  return parts.join(' \n ');
 }
+function extractSlideFeatures(slide, deckTitle) {
+  var text = sceneSlideText(slide, deckTitle);
+  var norm = text.toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/ـ/g, '')
+    .replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  var words = norm.match(/[a-z][a-z-]{2,}|[؀-ۿ]{3,}/g) || [];
+  var freq = {};
+  words.forEach(function(w) { if (!SCENE_STOP[w]) freq[w] = (freq[w] || 0) + 1; });
+  var concepts = Object.keys(freq).sort(function(a, b) { return freq[b] - freq[a] || (a < b ? -1 : 1); }).slice(0, 8);
+  var numbers = (text.match(/\d+(?:[.,]\d+)?(?:\s*\/\s*\d+)?%?/g) || []).slice(0, 8);
+  var relations = [];
+  SCENE_RELATIONS.forEach(function(r) {
+    var m = text.match(new RegExp(r[1].source, 'gi'));
+    if (m) relations.push({ id: r[0], hits: m.length });
+  });
+  relations.sort(function(a, b) { return b.hits - a.hits; });
+  var items = slide && Array.isArray(slide.items) ? slide.items.length
+    : slide && Array.isArray(slide.bullets) ? slide.bullets.length
+    : slide && Array.isArray(slide.steps) ? slide.steps.length : 0;
+  return { text: text, concepts: concepts, numbers: numbers, relations: relations, items: items, chars: text.length };
+}
+function sceneSeed(features) {
+  var canon = features.concepts.slice().sort().join('|') + '#' + features.numbers.join(',') + '#'
+    + features.relations.map(function(r) { return r.id + ':' + r.hits; }).join('|') + '#' + features.items;
+  var seed = 2166136261;
+  for (var i = 0; i < canon.length; i++) { seed ^= canon.charCodeAt(i); seed = Math.imul(seed, 16777619); }
+  return seed >>> 0;
+}
+function hslHex(h, s, l) {
+  h = ((h % 360) + 360) % 360; s /= 100; l /= 100;
+  var c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2, r = 0, g = 0, b = 0;
+  if (h < 60) { r = c; g = x; } else if (h < 120) { r = x; g = c; } else if (h < 180) { g = c; b = x; }
+  else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
+  return [r, g, b].map(function(v) { return Math.round((v + m) * 255).toString(16).padStart(2, '0'); }).join('').toUpperCase();
+}
+function sourceScene(slide, deckTitle) {
+  var f = extractSlideFeatures(slide, deckTitle);
+  var seed0 = sceneSeed(f), seed = seed0;
+  var rnd = function() { seed = Math.imul(seed ^ (seed >>> 15), 2246822519); seed ^= seed >>> 13; return ((seed >>> 0) % 100000) / 100000; };
+  var motif = f.relations.length ? f.relations[0].id : 'constellation';
+  var motif2 = f.relations.length > 1 ? f.relations[1].id : (f.numbers.length ? 'numbers' : 'constellation');
+  // Semantic identity colours win over hash: artery red / vein blue / nerve gold.
+  var hue = motif === 'vessel' ? 355 : motif === 'branch' ? 46 : SCENE_HUES[seed0 % SCENE_HUES.length] + Math.floor(rnd() * 24) - 12;
+  var hue2 = hue + 130 + Math.floor(rnd() * 60);
+  var pal = {
+    primary: hslHex(hue, 78, 58), accent: hslHex(hue2, 85, 62),
+    deep: hslHex(hue, 58, 13), deep2: hslHex(hue + 18, 55, 21),
+    soft: hslHex(hue, 42, 27), line: hslHex(hue, 35, 38), sub: hslHex(hue2, 80, 80)
+  };
+  var side = motif === 'direction' ? (/(lateral|وحشي|يمين)/i.test(f.text) ? 1 : 0) : (rnd() > 0.5 ? 1 : 0);
+  var cx = side ? 1180 : 420, cy = 300 + rnd() * 300; // motif centre; text scrim opposite
+  var P = '#' + pal.primary, A = '#' + pal.accent;
+  var art = '';
+  function path(d, stroke, w, op) { return '<path d="' + d + '" fill="none" stroke="' + stroke + '" stroke-opacity="' + op + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
+  function motifArt(id, ox, oy, scale, op) {
+    var s = '', i, j;
+    if (id === 'fracture') {
+      var branches = 3 + Math.min(5, f.numbers.length + f.relations[0].hits);
+      for (i = 0; i < branches; i++) {
+        var ang = (i / branches) * Math.PI * 2 + rnd(), x = ox, y = oy, d = 'M' + x.toFixed(0) + ' ' + y.toFixed(0);
+        for (j = 0; j < 5; j++) { x += Math.cos(ang + (rnd() - 0.5)) * 90 * scale; y += Math.sin(ang + (rnd() - 0.5)) * 70 * scale; d += ' L' + x.toFixed(0) + ' ' + y.toFixed(0); }
+        s += path(d, i % 2 ? A : P, 3.5, op);
+      }
+    } else if (id === 'pair') {
+      for (i = 0; i < 4; i++) { var r = (70 + i * 62) * scale;
+        s += path('M' + (ox - r) + ' ' + (oy + r * 0.7) + ' A' + r + ' ' + r + ' 0 0 1 ' + (ox + r) + ' ' + (oy + r * 0.7), i % 2 ? A : P, 4, op - i * 0.08); }
+      s += path('M' + ox + ' ' + (oy - 260 * scale) + ' L' + ox + ' ' + (oy + 260 * scale), A, 2, op * 0.7);
+    } else if (id === 'flow' || id === 'action') {
+      var n = 5 + Math.min(6, f.items + 2);
+      for (i = 0; i < n; i++) { var yy = oy - 240 * scale + i * (480 * scale / n), amp = 30 + rnd() * 70;
+        s += path('M' + (ox - 420 * scale) + ' ' + yy.toFixed(0) + ' C ' + (ox - 140 * scale) + ' ' + (yy - amp).toFixed(0) + ', ' + (ox + 140 * scale) + ' ' + (yy + amp).toFixed(0) + ', ' + (ox + 420 * scale) + ' ' + (yy - amp * 0.4).toFixed(0), i % 2 ? A : P, 3, op - i * 0.03); }
+    } else if (id === 'branch') {
+      (function branch(x, y, ang, len, depth) {
+        if (!depth || len < 14) return;
+        var x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len;
+        s += path('M' + x.toFixed(0) + ' ' + y.toFixed(0) + ' L' + x2.toFixed(0) + ' ' + y2.toFixed(0), depth % 2 ? A : P, Math.max(1.5, depth), op);
+        s += '<circle cx="' + x2.toFixed(0) + '" cy="' + y2.toFixed(0) + '" r="' + (2 + depth) + '" fill="' + A + '" fill-opacity="' + op + '"/>';
+        branch(x2, y2, ang - 0.42 - rnd() * 0.25, len * 0.72, depth - 1);
+        branch(x2, y2, ang + 0.42 + rnd() * 0.25, len * 0.72, depth - 1);
+      })(ox - 320 * scale, oy + 220 * scale, -0.7, 190 * scale, 5);
+    } else if (id === 'vessel') {
+      for (i = 0; i < 3; i++) { var off = (i - 1) * 46 * scale;
+        s += path('M' + (ox - 440 * scale) + ' ' + (oy + off + 120) + ' C ' + (ox - 120 * scale) + ' ' + (oy + off - 160) + ', ' + (ox + 160 * scale) + ' ' + (oy + off + 180) + ', ' + (ox + 440 * scale) + ' ' + (oy + off - 80), '#E63946', 7 - i, op);
+        s += path('M' + (ox - 440 * scale) + ' ' + (oy + off + 170) + ' C ' + (ox - 100 * scale) + ' ' + (oy + off - 90) + ', ' + (ox + 180 * scale) + ' ' + (oy + off + 230) + ', ' + (ox + 440 * scale) + ' ' + (oy + off - 30), '#2E7CD6', 6 - i, op * 0.9); }
+    } else if (id === 'joint' || id === 'canal') {
+      var rings = id === 'canal' ? 6 : 4;
+      for (i = 0; i < rings; i++) { var rr = (46 + i * 52) * scale;
+        s += '<circle cx="' + (ox + i * 14 * scale) + '" cy="' + (oy - i * 8 * scale) + '" r="' + rr.toFixed(0) + '" fill="none" stroke="' + (i % 2 ? A : P) + '" stroke-opacity="' + (op - i * 0.07).toFixed(2) + '" stroke-width="4"/>'; }
+      s += '<circle cx="' + ox + '" cy="' + oy + '" r="' + (20 * scale) + '" fill="' + A + '" fill-opacity="' + op + '"/>';
+    } else if (id === 'deep') {
+      var layers = 4 + Math.min(4, f.items);
+      for (i = 0; i < layers; i++) { var ly = oy - 230 * scale + i * (460 * scale / layers);
+        s += '<path d="M' + (ox - 460 * scale) + ' ' + ly.toFixed(0) + ' C ' + (ox - 150 * scale) + ' ' + (ly - 46 - rnd() * 40).toFixed(0) + ', ' + (ox + 150 * scale) + ' ' + (ly + 46 + rnd() * 40).toFixed(0) + ', ' + (ox + 460 * scale) + ' ' + ly.toFixed(0) + ' L' + (ox + 460 * scale) + ' 900 L' + (ox - 460 * scale) + ' 900 Z" fill="' + (i % 2 ? A : P) + '" fill-opacity="' + (0.10 + i * 0.05).toFixed(2) + '"/>'; }
+    } else if (id === 'ligament') {
+      for (i = 0; i < 6; i++) { var lx = ox - 300 * scale + i * 60 * scale;
+        s += path('M' + lx + ' ' + (oy - 260 * scale) + ' C ' + (lx + 130 * scale) + ' ' + (oy - 80 * scale) + ', ' + (lx - 130 * scale) + ' ' + (oy + 90 * scale) + ', ' + (lx + 40 * scale) + ' ' + (oy + 270 * scale), i % 2 ? A : P, 3.5, op); }
+    } else if (id === 'numbers') {
+      var vals = f.numbers.map(function(v) { return parseFloat(String(v).replace(',', '.')) || 1; });
+      var mx = Math.max.apply(null, vals.concat([1]));
+      vals.forEach(function(v, k) { var bh = 60 + (v / mx) * 320 * scale, bx = ox - 320 * scale + k * 92 * scale;
+        s += '<rect x="' + bx.toFixed(0) + '" y="' + (oy + 220 * scale - bh).toFixed(0) + '" width="' + (52 * scale) + '" height="' + bh.toFixed(0) + '" rx="10" fill="' + (k % 2 ? A : P) + '" fill-opacity="' + op + '"/>'; });
+    } else { // constellation: one node per extracted concept, linked in order
+      var pts = f.concepts.map(function(c, k) {
+        var a2 = (k / Math.max(1, f.concepts.length)) * Math.PI * 2 + rnd() * 0.6, rad = (120 + rnd() * 210) * scale;
+        return [ox + Math.cos(a2) * rad * 1.35, oy + Math.sin(a2) * rad];
+      });
+      pts.forEach(function(p, k) { if (k) s += path('M' + pts[k - 1][0].toFixed(0) + ' ' + pts[k - 1][1].toFixed(0) + ' L' + p[0].toFixed(0) + ' ' + p[1].toFixed(0), P, 2, op * 0.75); });
+      pts.forEach(function(p, k) { s += '<circle cx="' + p[0].toFixed(0) + '" cy="' + p[1].toFixed(0) + '" r="' + (9 + (f.concepts[k].length % 5) * 3) + '" fill="' + (k % 2 ? A : P) + '" fill-opacity="' + op + '"/>'; });
+    }
+    return s;
+  }
+  var orbs = '', grain = '', i2;
+  for (i2 = 0; i2 < 5; i2++) orbs += '<circle cx="' + (rnd() * 1600).toFixed(0) + '" cy="' + (rnd() * 900).toFixed(0) + '" r="' + (120 + rnd() * 300).toFixed(0) + '" fill="url(#glow)"/>';
+  var grainN = 30 + f.concepts.length * 6;
+  for (i2 = 0; i2 < grainN; i2++) grain += '<circle cx="' + (rnd() * 1600).toFixed(0) + '" cy="' + (rnd() * 900).toFixed(0) + '" r="' + (0.8 + rnd() * 1.9).toFixed(1) + '" fill="#FFFFFF" fill-opacity="' + (0.10 + rnd() * 0.4).toFixed(2) + '"/>';
+  art = motifArt(motif2, side ? 330 : 1270, 760, 0.55, 0.45) + motifArt(motif, cx, cy, 1.15, 0.95)
+    + motifArt('constellation', cx, cy, 0.8, 0.55);
+  // broad colour ribbons derived from concept count: depth like a designed scene
+  var ribbons = '';
+  for (var rb = 0; rb < 3 + (f.concepts.length % 3); rb++) {
+    var ry = 120 + rb * 150 + rnd() * 60;
+    ribbons += '<path d="M-60 ' + ry.toFixed(0) + ' C 420 ' + (ry - 130 - rnd() * 90).toFixed(0) + ', 980 ' + (ry + 130 + rnd() * 90).toFixed(0) + ', 1660 ' + (ry - 60).toFixed(0) + ' L1660 ' + (ry + 90).toFixed(0) + ' C 980 ' + (ry + 210).toFixed(0) + ', 420 ' + (ry - 40).toFixed(0) + ', -60 ' + (ry + 150).toFixed(0) + ' Z" fill="' + (rb % 2 ? A : P) + '" fill-opacity="' + (0.10 + rb * 0.035).toFixed(3) + '"/>';
+  }
+  art = ribbons + art;
+  var scrimX1 = side ? 0 : 1, scrimX2 = side ? 1 : 0;
+  var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">'
+    + '<defs><linearGradient id="bg" x1="0" y1="0" x2="' + (0.4 + rnd() * 0.6).toFixed(2) + '" y2="1"><stop offset="0" stop-color="#' + pal.deep + '"/><stop offset="0.55" stop-color="#' + pal.deep2 + '"/><stop offset="1" stop-color="#' + hslHex(hue + 30, 55, 7) + '"/></linearGradient>'
+    + '<radialGradient id="glow"><stop offset="0" stop-color="' + P + '" stop-opacity="0.60"/><stop offset="1" stop-color="' + P + '" stop-opacity="0"/></radialGradient>'
+    + '<linearGradient id="scrim" x1="' + scrimX1 + '" y1="0" x2="' + scrimX2 + '" y2="0"><stop offset="0" stop-color="#04070D" stop-opacity="0.82"/><stop offset="0.55" stop-color="#04070D" stop-opacity="0.52"/><stop offset="1" stop-color="#04070D" stop-opacity="0.08"/></linearGradient></defs>'
+    + '<rect width="1600" height="900" fill="url(#bg)"/>' + orbs + grain + art
+    + '<rect width="1600" height="900" fill="url(#scrim)"/></svg>';
+  return { svg: svg, palette: pal, motif: motif, motif2: motif2, concepts: f.concepts, numbers: f.numbers, relations: f.relations, seed: seed0, side: side };
+}
+function fusedSceneSvg(seedText, index) {
+  // Back-compat wrapper: old callers pass a title string; content still rules.
+  void index;
+  return sourceScene(typeof seedText === 'string' ? { title: seedText } : seedText).svg;
+}
+
 var KNOWN_LAYOUTS = { title: 1, bullets: 1, summary: 1, steps: 1, compare: 1, terms: 1, keypoint: 1, table: 1, image: 1, bilingual: 1, twoUp: 1 };
 function cleanText(v, warnings, where) {
   var t = trim(v);
@@ -2657,13 +2809,14 @@ function timingXml(shapeIds, opts) {
   var nextId = 1;
   function nid() { return nextId++; }
   var rootId = nid(), seqId = nid();
-  var groups = ids.map(function(spid) {
+  var auto = opts.auto === true;
+  var groups = ids.map(function(spid, gi) {
   var parId = nid(), innerParId = nid(), effectId = nid(), setId = nid(), animId = nid();
   return '<p:par><p:cTn id="' + parId + '" fill="hold">'
-  + '<p:stCondLst><p:cond delay="indefinite" evt="onClick"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:stCondLst>'
+  + (auto ? '<p:stCondLst><p:cond delay="' + (gi * 140) + '"/></p:stCondLst>' : '<p:stCondLst><p:cond delay="indefinite" evt="onClick"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:stCondLst>')
   + '<p:childTnLst><p:par><p:cTn id="' + innerParId + '" fill="hold">'
   + '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
-  + '<p:childTnLst><p:par><p:cTn id="' + effectId + '" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="clickEffect">'
+  + '<p:childTnLst><p:par><p:cTn id="' + effectId + '" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="' + (auto ? 'afterEffect' : 'clickEffect') + '">'
   + '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
   + '<p:childTnLst>'
   + '<p:set><p:cBhvr><p:cTn id="' + setId + '" dur="1" fill="hold">'
@@ -2785,6 +2938,8 @@ var api = {
   DEFAULT_TEMPLATE_MODE: DEFAULT_TEMPLATE_MODE,
   normalizeTemplateMode: normalizeTemplateMode,
   fusedSceneSvg: fusedSceneSvg,
+  sourceScene: sourceScene,
+  extractSlideFeatures: extractSlideFeatures,
   normalizeDeck: normalizeDeck,
   validateDeck: validateDeck,
   countSlideWords: countSlideWords,

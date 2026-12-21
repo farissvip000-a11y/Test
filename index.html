@@ -4163,18 +4163,21 @@ async function buildPptx(slides, opts = {}) {
   zip.file('ppt/slideLayouts/_rels/slideLayout1.xml.rels', rels([['rId1', 'slideMaster', '../slideMasters/slideMaster1.xml']]));
   zip.file('ppt/notesMasters/notesMaster1.xml', notesMasterXml());
   zip.file('ppt/notesMasters/_rels/notesMaster1.xml.rels', rels([['rId1', 'theme', '../theme/theme2.xml']]));
-  // Template E fused scenes: deterministic local SVG -> full-bleed PNG per slide.
-  const fusedBgs = [];
-  if (templateMode === 'E' && studio && studio.fusedSceneSvg && typeof document !== 'undefined') {
+  // v5.274 source scenes: every slide background is generated from that
+  // slide's own source content (concepts/numbers/relations), no ready
+  // template, deterministic and offline. JPEG keeps the file light.
+  const fusedBgs = [], sceneMeta = [];
+  if (studio && studio.sourceScene && typeof document !== 'undefined' && opts.sourceScene !== false) {
     for (let i = 0; i < slides.length; i++) {
       try {
-        const svg = studio.fusedSceneSvg((slides[i] && slides[i].title) || deckTitle, i);
-        const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+        const scene = studio.sourceScene(slides[i], deckTitle);
+        sceneMeta[i] = scene;
+        const url = URL.createObjectURL(new Blob([scene.svg], { type: 'image/svg+xml' }));
         const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
         const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 900;
         cv.getContext('2d').drawImage(img, 0, 0, 1600, 900); URL.revokeObjectURL(url);
-        fusedBgs[i] = await new Promise((res) => cv.toBlob(async (b) => res(b ? await b.arrayBuffer() : null), 'image/png'));
-      } catch (e) { fusedBgs[i] = null; }
+        fusedBgs[i] = await new Promise((res) => cv.toBlob(async (b) => res(b ? await b.arrayBuffer() : null), 'image/jpeg', 0.82));
+      } catch (e) { fusedBgs[i] = null; sceneMeta[i] = null; }
     }
   }
   // Logo variants: LOGO_PNG ships only a few tints. For any other theme
@@ -4207,7 +4210,7 @@ async function buildPptx(slides, opts = {}) {
     return logoData[key];
   }
   if (opts.logo !== false) {
-    const keys = [...new Set(['FFFFFF', th.logo || 'FFFFFF'])];
+    const keys = [...new Set(['FFFFFF', th.logo || 'FFFFFF'])]; // scene slides use the white logo
     for (const k of keys) zip.file(`ppt/media/apex-logo-${k}.png`, await prepareLogo(k), { base64: true });
   }
   // Resolve real image dimensions + transcode WebP before layout.
@@ -4222,18 +4225,21 @@ async function buildPptx(slides, opts = {}) {
   slides.forEach((s, i) => {
     const strs = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strs) : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const srtl = isBi(s) ? false : (opts.rtl != null ? rtl : detectRtl(strs(s))); // direction is per slide by default: one bilingual slide must not flip an Arabic deck to LTR
-    const c = { rtl: srtl, th, id: 2, imgRids: [], nextId() { return ++this.id; } };
+    const sc = sceneMeta[i];
+    const thS = (sc && fusedBgs[i]) ? { ...th, fused: true, bg: sc.palette.deep, card: sc.palette.deep2, primary: sc.palette.primary, accent: sc.palette.accent, head: 'FFFFFF', text: 'F1F5FF', muted: 'B9C4DE', titleBg: sc.palette.deep, titleText: 'FFFFFF', sub: sc.palette.sub, soft: sc.palette.soft, line: sc.palette.line, onP: 'FFFFFF', onA: '06251F', logo: 'FFFFFF' } : th;
+    const c = { rtl: srtl, th: thS, id: 2, imgRids: [], nextId() { return ++this.id; } };
     const build = BUILD[s.layout] || BUILD.bullets; const idx = i + 1; const title = s.layout === 'title';
-    const bg = title ? th.titleBg : th.bg; const logoKey = title ? 'FFFFFF' : (th.logo || 'FFFFFF'); c.imgRids = (s.images || []).map((_, k) => 'rId' + (4 + k)); (s.images || []).forEach((im, k) => zip.file(`ppt/media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`, im.data, { compression: 'STORE' })); const fusedRid = fusedBgs[i] ? 'rId' + (4 + (s.images || []).length) : null; if (fusedBgs[i]) zip.file(`ppt/media/fused-${idx}.png`, fusedBgs[i], { compression: 'STORE' }); const shapes = (fusedRid ? picXml(c, fusedRid, 0, 0, 13.333, 7.5, 'Fused night theatre scene') : '') + build(c, s, idx, deckTitle) + (opts.logo === false ? '' : logoPic(c, 'rId3'));
+    const bg = title ? thS.titleBg : thS.bg; const logoKey = title ? 'FFFFFF' : (thS.logo || 'FFFFFF'); c.imgRids = (s.images || []).map((_, k) => 'rId' + (4 + k)); (s.images || []).forEach((im, k) => zip.file(`ppt/media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`, im.data, { compression: 'STORE' })); const fusedRid = fusedBgs[i] ? 'rId' + (4 + (s.images || []).length) : null; if (fusedBgs[i]) zip.file(`ppt/media/fused-${idx}.jpg`, fusedBgs[i], { compression: 'STORE' }); const shapes = (fusedRid ? picXml(c, fusedRid, 0, 0, 13.333, 7.5, 'Source scene background') : '') + build(c, s, idx, deckTitle) + (opts.logo === false ? '' : logoPic(c, 'rId3'));
     let slideXml = `${HDR}<p:sld ${NS}><p:cSld><p:bg><p:bgPr>${fill(bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grp}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
     if (studio && opts.animate !== false) {
       const contentIds = [...shapes.matchAll(/<p:cNvPr id="(\d+)" name="([^"]*)"/g)]
         .filter((m) => !/^(Accent|Footer|Number|Decor|Brand|APEX logo|Picture frame|Header band|Band rule|Side rail|Title rule|Pair bar|Step line)/.test(m[2]))
         .map((m) => Number(m[1]));
-      slideXml = studio.injectSlideAnimation(slideXml, { transition: s.transition || templateMode, shapeIds: contentIds });
+      const motifTrans = sc ? ({ fracture: 'wipe', pair: 'cover', flow: 'push', branch: 'wipe', vessel: 'push', joint: 'cover', action: 'push', deep: 'wipe', canal: 'cover', ligament: 'fade', direction: 'push', constellation: 'fade' }[sc.motif] || 'fade') : null;
+      slideXml = studio.injectSlideAnimation(slideXml, { transition: s.transition || motifTrans || templateMode, shapeIds: contentIds, auto: !!sc, dir: sc && sc.side ? 'r' : 'l' });
     }
     zip.file(`ppt/slides/slide${idx}.xml`, slideXml);
-    zip.file(`ppt/slides/_rels/slide${idx}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', `../notesSlides/notesSlide${idx}.xml`], ['rId3', 'image', `../media/apex-logo-${logoKey}.png`], ...(s.images || []).map((im, k) => ['rId' + (4 + k), 'image', `../media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`]), ...(fusedBgs[i] ? [['rId' + (4 + (s.images || []).length), 'image', `../media/fused-${idx}.png`]] : [])]));
+    zip.file(`ppt/slides/_rels/slide${idx}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', `../notesSlides/notesSlide${idx}.xml`], ['rId3', 'image', `../media/apex-logo-${logoKey}.png`], ...(s.images || []).map((im, k) => ['rId' + (4 + k), 'image', `../media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`]), ...(fusedBgs[i] ? [['rId' + (4 + (s.images || []).length), 'image', `../media/fused-${idx}.jpg`]] : [])]));
     zip.file(`ppt/notesSlides/notesSlide${idx}.xml`, notesXml([s.notes || '', s.warning || '', s.citations && s.citations.length ? `الإحالات: ${s.citations.map((c) => c.label || c.title || c.sourceId).join('؛ ')}` : (s.pg && s.pg.length ? `المصدر: صفحة/شريحة ${s.pg.join('، ')}` : (s.citationStatus === 'warning-no-valid-citation' ? 'بلا إحالة مصدرية صالحة — شرح عام يحتاج مراجعة' : '')), s.links && (s.links.flashcards.length || s.links.exam.length || s.links.anatomy.length) ? `روابط الدراسة: ${[...s.links.flashcards.map((x) => 'بطاقة: ' + (x.label || x.id)), ...s.links.exam.map((x) => 'امتحان: ' + (x.label || x.id)), ...s.links.anatomy.map((x) => 'تشريح: ' + (x.label || x.id))].join('؛ ')}` : '', 'زولاي وجّه وتحقّق آليًا · بلا مراجعة طبية بشرية'].filter(Boolean).join('\n'), srtl));
     zip.file(`ppt/notesSlides/_rels/notesSlide${idx}.xml.rels`, rels([['rId1', 'notesMaster', '../notesMasters/notesMaster1.xml'], ['rId2', 'slide', `../slides/slide${idx}.xml`]]));
   });
@@ -4544,7 +4550,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const fontSel = h('select', null, h('option', { value: '1.3', selected: true }, L('كبير (افتراضي، مناسب للموبايل)', 'Large (default, phone-friendly)')), h('option', { value: '1.55' }, L('كبير جداً', 'Extra large')), h('option', { value: '1.0' }, L('متوسط', 'Medium')), h('option', { value: 'auto' }, L('تلقائي حسب كمية المحتوى', 'Auto (by amount of content)')));
   const fontScaleOf = () => (fontSel.value === 'auto' ? null : Number(fontSel.value));
   const templateSel = h('select', null,
-    h('option', { value: 'B', selected: true }, L('B · سريري فاتح نظيف (افتراضي)', 'B · Clean Clinical Light (default)')),
+    h('option', { value: 'F', selected: true }, L('F · مشهد من المصدر بلا قالب (افتراضي)', 'F · Source scene, no template (default)')),
+    h('option', { value: 'B' }, L('B · سريري فاتح نظيف', 'B · Clean Clinical Light')),
     h('option', { value: 'A' }, L('A · سينمائي طبي داكن', 'A · Medical Cinematic Dark')),
     h('option', { value: 'C' }, L('C · أطلس تشريح تحريري', 'C · Anatomy Atlas Editorial')),
     h('option', { value: 'D' }, L('D · سبورة تفاعلية', 'D · Interactive Whiteboard')),
