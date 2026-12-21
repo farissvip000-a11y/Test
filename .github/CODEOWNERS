@@ -1,0 +1,4 @@
+# Publish policy files require owner review (governance #64).
+.github/workflows/pr-report-policy.yml @farissvip000-a11y
+.github/CODEOWNERS @farissvip000-a11y
+publish-reports/ @farissvip000-a11y
