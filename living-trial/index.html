@@ -94,7 +94,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.5 · إصلاح جهاز + واجهة منظمة (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.6 · TMJ دوران+انزلاق (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">—</b><span data-i18n="perMin">/د</span></span>
@@ -358,6 +358,11 @@ const PARAM_REGISTRY = [
   { id:'chewFreqHz', nameAr:'تردد المضغ', nameEn:'Chewing frequency', unit:'Hz', range:'1–2', equation:'jawAngle = jawMax × (0.5−0.5cos(2π·chewFreqHz·t))', source:'OpenStax/Guyton: إيقاع مضغ ~1–2 Hz؛ 1.5 educational approx', testId:'T-D01', value:1.5 },
   { id:'jawMaxAngleDeg', nameAr:'أقصى زاوية فتح الفك', nameEn:'Max jaw opening angle', unit:'°', range:'15–25 (schematic عرض)', equation:'jawAngleDeg = jawOpen01 × jawMaxAngleDeg', source:'schematic: أمبليتود عرض مرئية حول محور TMJ', testId:'T-D02', value:18 },
   { id:'jawLateralMm', nameAr:'الحركة الجانبية للفك', nameEn:'Jaw lateral excursion', unit:'mm', range:'2–6 (schematic)', equation:'jawLateralMm(t) = jawLateralMm × sin(2π·chewPhase − π/2)', source:'schematic: حركة طحن جانبية', testId:'T-D03', value:4 },
+  { id:'jawTranslationMaxMm', nameAr:'انزلاق اللقمة الأقصى', nameEn:'Max condylar translation', unit:'mm', range:'10–15', equation:'jawTranslationMm = jawTranslationMaxMm × min(1, jawAngleDeg/jawTranslationRefDeg)', source:'أدبيات TMJ: انزلاق أمامي-سفلي 10–12مم عند أقصى فتح (قياس مفصلي 13.1±4.2مم)؛ 12 اسمي', testId:'T-D03b', value:12 },
+  { id:'jawTranslationSlopeDeg', nameAr:'ميل مسار الانزلاق', nameEn:'Condylar translation slope', unit:'°', range:'25–35', equation:'T = s×(0,−sin(slope),+cos(slope)) على الحدبة المفصلية', source:'ميل الحدبة المفصلية 25–35° (حتى 60° ببعض المراجع)؛ 30° مقيس القبول هندسيًا', testId:'T-D03c', value:30 },
+  { id:'jawTranslationRefDeg', nameAr:'زاوية مرجع الانزلاق الكامل', nameEn:'Translation reference angle', unit:'°', range:'20–30', equation:'انزلاق كامل عند دوران لقمي 25° (أقصى فتح فسيولوجي)', source:'دوران لقمي ~25° عند أقصى فتح؛ اقتران خطي ~0.3مم انزلاق/مم فتح (تتبع حركة 2024)', testId:'T-D03d', value:25 },
+  { id:'jawBennettMm', nameAr:'إزاحة Bennett الجانبية', nameEn:'Bennett lateral shift', unit:'mm', range:'0–1.5', equation:'إزاحة جانبية كلية نحو الجهة العاملة أثناء الانحراف الجانبي', source:'Bennett movement: إزاحة جانبية فورية ~0.5–1مم؛ 0.75 اسمي', testId:'T-D03e', value:0.75 },
+  { id:'jawLatOpenDamp', nameAr:'تخميد الجانبي مع الفتح', nameEn:'Lateral damping with opening', unit:'—', range:'0–0.5', equation:'latEff = lat × (1 − jawLatOpenDamp×min(1,θ/18°))', source:'طحن جانبي يتركز قرب الإطباق؛ مقيس: يبقي تماس اللقمة ≤3مم عند أقصى فتح', testId:'T-D03f', value:0.35 },
   { id:'chewBoutS', nameAr:'مدة نوبة المضغ قبل البلع', nameEn:'Chew bout before swallow', unit:'s', range:'15–30 (schematic تعليمي)', equation:'بلع كل chewBoutS أثناء الأكل', source:'schematic: حلقة أكل تعليمية', testId:'T-D04', value:20 },
   { id:'bolusVolumeMl', nameAr:'حجم البلعة', nameEn:'Bolus volume', unit:'mL', range:'5–20', equation:'كل بلع ينقل bolusVolumeMl من الفم للمعدة عبر المريء', source:'Guyton & Hall: بلعة 5–20 mL؛ 12.5 educational approx', testId:'T-D05', value:12.5 },
   { id:'oralPhaseS', nameAr:'الطور الفموي للبلع', nameEn:'Oral swallow phase duration', unit:'s', range:'0.3–0.7 (schematic)', equation:'تحضير ودفع البلعة باللسان', source:'schematic ضمن مراحل البلع الموثقة (فموي/بلعومي/مريئي — Guyton)', testId:'T-D06', value:0.5 },
@@ -1075,6 +1080,7 @@ function createPhysioKernel(options = {}) {
       digestion: {
         eating, chewing: chewingNow, chewPhase, chewFreqHz: cur.chewFreqHz,
         jawAngleDeg: jawOpen01 * cur.jawMaxAngleDeg, jawOpen01,
+        jawTranslationMm: cur.jawTranslationMaxMm * Math.min(1, jawOpen01 * cur.jawMaxAngleDeg / cur.jawTranslationRefDeg),
         jawLateralMm: chewingNow ? Math.sin(2 * Math.PI * chewPhase - Math.PI / 2) * cur.jawLateralMm : 0,
         swallow: bolus ? {
           phase: bolus.phase, bolusPositionCm: bolus.phase === 'esophageal' ? bolus.posCm : 0,
@@ -1237,7 +1243,7 @@ const sys = {
     const ure = (x) => ({ bolusCm: x.bolusCm, wave01: x.bolusCm >= 0 ? 0.5 + 0.5 * Math.sin(Math.PI * Math.min(1, x.bolusCm / 25)) : 0 });
     return {
       t: KS.t, eating: d.eating, chewing: d.chewing, chewPhase: d.chewPhase,
-      jawAngleDeg: d.jawAngleDeg, jawOpen01: d.jawOpen01, jawLateralMm: d.jawLateralMm,
+      jawAngleDeg: d.jawAngleDeg, jawOpen01: d.jawOpen01, jawLateralMm: d.jawLateralMm, jawTranslationMm: d.jawTranslationMm,
       swallowPhase: sw.phase, swallowWave, bolusPositionCm: sw.bolusPositionCm, lesOpen: sw.lesOpen01,
       stomachVolumeMl: d.stomach.volumeMl, stomachPhase: d.stomach.wavePhase,
       antralContraction01: d.stomach.antralContraction01, gastricEmptyingMlMin: d.stomach.emptyingMlMin,
@@ -1611,7 +1617,8 @@ async function setupDigestiveUrinary(dMeshes,uMeshes){
   const pick=f=>dMeshes.filter(m=>m.userData.fj&&f(m.userData.fj));
   jawNode=fjNodes.digestive['FJ3289']||null;
   const jawFjs=new Set();
-  if(jawNode){ jawBasePos=jawNode.position.clone();
+  if(jawNode){ jawBasePos=jawNode.position.clone(); jawNode.rotation.order='YXZ';
+    jawNode.userData.tmj={ wL:new THREE.Vector3(-0.04310,0.00009,0.00022), wR:new THREE.Vector3(0.04560,0.00000,0.00011), chinLeverM:0.0788, interM:0.08870 };
     jawNode.traverse(o=>{ if(o.name&&/^FJ\d+$/.test(o.name)) jawFjs.add(o.name); });
     const jawMeshes=[]; jawNode.traverse(o=>{ if(o.isMesh) jawMeshes.push(o); });
     const jm=await mergeInto2(jawMeshes,jawNode); if(jm){ jm.material.color.setHex(0xa8a8a8); jm.material.roughness=0.95; } }
@@ -1709,11 +1716,26 @@ function updateSysSystems(dt){
   updateV6Morphs();
   const s=sys.state(sysT,{timeScale:sysTimeScale}); sysState=s;
   const M=Math.min(1.6,Physio.motion);
-  if(jawNode){ jawNode.rotation.x=THREE.MathUtils.degToRad(s.jawAngleDeg);
+  if(jawNode){ const th=THREE.MathUtils.degToRad(s.jawAngleDeg);
   const jawOpen01=Math.max(0,Math.min(1,(s.jawOpen01!==undefined?s.jawOpen01:s.jawAngleDeg/18)));
   for(const sm of suprahyoidMorphs) setMorphVal(sm,jawOpen01);
-    jawNode.position.x=jawBasePos.x+s.jawLateralMm/1000; }
-  if(tonguePivot&&jawNode) tonguePivot.rotation.x=jawNode.rotation.x*0.4;
+  const P=kernel.getParams(), tmj=jawNode.userData.tmj;
+  const sMm=(s.jawTranslationMm!==undefined?s.jawTranslationMm:0), sl=THREE.MathUtils.degToRad(P.jawTranslationSlopeDeg);
+  const T=new THREE.Vector3(0,-sMm*Math.sin(sl)/1000,sMm*Math.cos(sl)/1000);
+  const qx=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),th);
+  let q=new THREE.Quaternion().copy(qx), pos=jawBasePos.clone().add(T);
+  const latEff=s.jawLateralMm*(1-P.jawLatOpenDamp*Math.min(1,s.jawAngleDeg/18));
+  if(tmj&&latEff!==0){ const sgn=latEff>0?1:-1, w=sgn>0?tmj.wR:tmj.wL;
+    const wLocal=w.clone().applyQuaternion(qx), workT=jawBasePos.clone().add(wLocal).add(T);
+    const phi=Math.asin(Math.min(0.99,Math.abs(latEff)/1000/tmj.chinLeverM));
+    const psi=Math.asin(Math.min(0.99,Math.sin(phi)*Math.tan(sl)));
+    const qy=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),sgn*phi);
+    const qz=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),sgn*psi);
+    const qyz=qz.multiply(qy); q=qyz.clone().multiply(qx);
+    pos=workT.clone().sub(wLocal.clone().applyQuaternion(qyz)); pos.x+=sgn*P.jawBennettMm/1000; }
+  jawNode.quaternion.copy(q); jawNode.position.copy(pos); jawNode.userData.tmjS=sMm; }
+  if(tonguePivot&&jawNode){ tonguePivot.rotation.x=jawNode.rotation.x*0.4;
+    tonguePivot.position.copy(jawNode.position); }
   if(bolusMesh&&esoCurve){ let u=-1;
     if(s.swallowPhase==='pharyngeal') u=0.03+0.10*s.swallowWave;
     else if(s.swallowPhase==='esophageal') u=0.13+0.87*(s.bolusPositionCm/25);
@@ -1771,7 +1793,7 @@ function updateSysReadouts(){
   const nar=s.voiding?L('الآن: تبول — عضلة المثانة تنقبض والبول يتدفق عبر الإحليل.','Now: voiding — detrusor contracts, urine flows through the urethra.')
     :s.swallowPhase==='esophageal'?L('الآن: البلعة تنزل المريء بموجة تمعجية نحو المعدة.','Now: the bolus travels down the esophagus by peristalsis.')
     :s.swallowPhase==='pharyngeal'?L('الآن: البلع — البلعوم يدفع البلعة ويحمي مجرى الهواء.','Now: swallowing — pharynx pushes the bolus and protects the airway.')
-    :s.chewing?L('الآن: مضغ — الفك يدور حول مفصله واللسان يقلب الطعام.','Now: chewing — jaw rotates at the TMJ, tongue manipulates food.')
+    :s.chewing?L('الآن: مضغ — الفك يدور وينزلق للأمام عند مفصله واللسان يقلب الطعام.','Now: chewing — jaw rotates and slides forward at the TMJ, tongue manipulates food.')
     :s.urge01>0.6?L('الآن: المثانة ممتلئة — إحساس قوي بالتبول يقترب.','Now: bladder nearly full — strong urge approaching.')
     :s.eating?L('الآن: المعدة تستقبل الوجبة وتخلطها بموجات 3/دقيقة.','Now: stomach receives the meal, churning at 3 waves/min.')
     :L('الآن: المعدة تفرغ تدريجيًا، والكيموس يتقدم في الأمعاء، والمثانة تمتلئ ببطء.','Now: stomach empties gradually, chyme advances, bladder slowly fills.');
@@ -2263,7 +2285,7 @@ function partFunction(e2){ const n=((e2&&e2.en)||'').toLowerCase();
   
   if(/stomach|gastric/.test(n)) return L('المعدة: تخزن الطعام وتمزجه بالعصارة وتفرغه تدريجيًا إلى الاثنا عشر بموجات 3/دقيقة.','Stomach: stores and churns food, emptying gradually into the duodenum with 3/min waves.');
   if(/esophagus|oesophagus/.test(n)) return L('المريء: ينقل البلعة بموجة تمعجية 3–4 سم/ث إلى المعدة.','Esophagus: carries the bolus to the stomach with a 3–4 cm/s peristaltic wave.');
-  if(/mandible/.test(n)) return L('الفك السفلي: يدور حول مفصل الفك الصدغي أثناء المضغ (نحو 1.5 دورة/ث).','Mandible: rotates about the TMJ during chewing (~1.5 cycles/s).');
+  if(/mandible/.test(n)) return L('الفك السفلي: يدور وينزلق أماميًا عند المفصل الصدغي الفكي أثناء المضغ (نحو 1.5 دورة/ث). قرص المفصل وعضلات إغلاق الفك غير موجودة في مصدر BodyParts3D — موثقة، لا اختراع.','Mandible: rotates and slides forward at the TMJ during chewing (~1.5 cycles/s). The TMJ disc and jaw-closing muscles are absent from the BodyParts3D source — documented, not invented.');
   if(/tooth|molar|incisor|canine|premolar|gingiva/.test(n)) return L('سن/لثة: تقطع الطعام وتطحنه أثناء المضغ.','Tooth/gingiva: cuts and grinds food during chewing.');
   if(/tongue/.test(n)) return L('اللسان: يقلب الطعام ويشكل البلعة ويدفعها للبلع.','Tongue: manipulates food, forms the bolus and pushes it into swallowing.');
   if(/gallbladder|cystic|bile|biliary|hepatic duct/.test(n)) return L('المرارة والقنوات الصفراوية: تخزن الصفراء وتفرغها بعد الوجبة لهضم الدهون.','Gallbladder/bile ducts: store bile and eject it after meals for fat digestion.');
@@ -2554,7 +2576,7 @@ window.__living={
       counts:{ventricle:pivots.ventricle.length,atrium:pivots.atrium.length,av:pivots.av.length,sl:pivots.sl.length,ribs:pivots.ribs.length,lungs:lungPivots.length,lungMeshes:(names['lungs-derived']||[]).length,vessels:pivots.vessels.length},
       fps:fpsShown,pixelRatio,focus:FOCUS,failedPacks:[...failedPacks],packsLoaded:Object.keys(packState).filter(k=>packState[k].loaded),offlineSaved:$('offlineStatus').dataset.saved==='true',offlineCount:Number($('offlineStatus').dataset.count||0),
       cameraDistance:camera.position.distanceTo(controls.target),cameraPos:camera.position.toArray(),drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,
-      sys:sysState?{t:sysT,timeScale:sysTimeScale,sysFrozen,mealCount,jawAngleDeg:sysState.jawAngleDeg,jawRotX:jawNode?jawNode.rotation.x:null,jawLateralMm:sysState.jawLateralMm,chewing:sysState.chewing,swallowPhase:sysState.swallowPhase,bolusCm:sysState.bolusPositionCm,bolusVisible:bolusMesh?bolusMesh.visible:null,lesOpen:sysState.lesOpen,stomachVolumeMl:sysState.stomachVolumeMl,stomachScaleX:stomachPivot?stomachPivot.scale.x:null,chymeVisible:chymeMesh?chymeMesh.visible:null,chymeFrontCm:sysState.chymeFrontCm,gallbladderVolumeMl:sysState.gallbladderVolumeMl,bladderVolumeMl:sysState.bladderVolumeMl,bladderMorph:bladderMo?bladderMo.rec.cur[bladderMo.idx]:null,urge01:sysState.urge01,voiding:sysState.voiding,urineFlowMlS:sysState.urineFlowMlS,ureterLeftCm:sysState.ureterLeft.bolusCm,ureterRightCm:sysState.ureterRight.bolusCm,arterialColor01:sysState.blood.arterialColor01,venousColor01:sysState.blood.venousColor01,arterialFlow01:sysState.blood.arterialFlow01}:null,
+      sys:sysState?{t:sysT,timeScale:sysTimeScale,sysFrozen,mealCount,jawAngleDeg:sysState.jawAngleDeg,jawRotX:jawNode?jawNode.rotation.x:null,jawLateralMm:sysState.jawLateralMm,jawTranslationMm:sysState.jawTranslationMm,jawPosY:jawNode?jawNode.position.y:null,jawPosZ:jawNode?jawNode.position.z:null,chewing:sysState.chewing,swallowPhase:sysState.swallowPhase,bolusCm:sysState.bolusPositionCm,bolusVisible:bolusMesh?bolusMesh.visible:null,lesOpen:sysState.lesOpen,stomachVolumeMl:sysState.stomachVolumeMl,stomachScaleX:stomachPivot?stomachPivot.scale.x:null,chymeVisible:chymeMesh?chymeMesh.visible:null,chymeFrontCm:sysState.chymeFrontCm,gallbladderVolumeMl:sysState.gallbladderVolumeMl,bladderVolumeMl:sysState.bladderVolumeMl,bladderMorph:bladderMo?bladderMo.rec.cur[bladderMo.idx]:null,urge01:sysState.urge01,voiding:sysState.voiding,urineFlowMlS:sysState.urineFlowMlS,ureterLeftCm:sysState.ureterLeft.bolusCm,ureterRightCm:sysState.ureterRight.bolusCm,arterialColor01:sysState.blood.arterialColor01,venousColor01:sysState.blood.venousColor01,arterialFlow01:sysState.blood.arterialFlow01}:null,
       v6:{headNodes:Object.keys(fjNodes.head).length,respExtNodes:Object.keys(fjNodes.respExt).length,supraMorphs:supraMorphs.length,interMorphs:interMorphs.length,respMuscleMorphs:respMuscleMorphs.length,diaMorph:diaMorph?diaMorph.rec.cur[diaMorph.idx]:null,supraMax:supraMorphs.length?Math.max(...supraMorphs.map(m=>m.rec.cur[m.idx])):null,interMax:interMorphs.length?Math.max(...interMorphs.map(m=>m.rec.cur[m.idx])):null,staticDiaHidden:(()=>{let h=null; if(groups.resp) groups.resp.traverse(o=>{if(o.name==='FJ3131')h=!o.visible;}); return h;})()},
       sysCounts:{digestiveNodes:Object.keys(fjNodes.digestive).length,urinaryNodes:Object.keys(fjNodes.urinary).length,siPivots:siPivots.length,colonPivots:colonPivots.length,bladderFillIdx,names2Digestive:Object.keys(names2.digestive||{}).length,names2Urinary:Object.keys(names2.urinary||{}).length,headNodes:Object.keys(fjNodes.head||{}).length,names2Head:Object.keys(names2.head||{}).length,suprahyoidMorphs:suprahyoidMorphs.length}};
   }
