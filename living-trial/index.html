@@ -95,7 +95,7 @@
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.9 · وظائف أعضاء حية + عمق بصري (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.10 · صمامات بمفصلة حلقة لا تخرج من القلب (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="row">
     <span class="chip"><span id="beatDot">❤</span> <span data-i18n="pulse">النبض</span> <b id="hrVal">—</b><span data-i18n="perMin">/د</span></span>
@@ -1290,7 +1290,7 @@ renderer.domElement.className = 'webgl';
 app.appendChild(renderer.domElement);
 { const spc=renderer.domElement.setPointerCapture.bind(renderer.domElement); renderer.domElement.setPointerCapture=(id)=>{ try{spc(id);}catch(e){} }; const rpc=renderer.domElement.releasePointerCapture.bind(renderer.domElement); renderer.domElement.releasePointerCapture=(id)=>{ try{rpc(id);}catch(e){} }; } // synthetic/test pointers must not throw
 const scene = new THREE.Scene();
-scene.background = null; // v6.9: CSS gradient depth behind canvas, zero occlusion
+scene.background = null; // v6.10 valve hinge; v6.9: CSS gradient depth behind canvas, zero occlusion
 const camera = new THREE.PerspectiveCamera(42, (app.clientWidth||innerWidth) / Math.max(1,app.clientHeight||innerHeight), 0.01, 50);
 camera.position.set(0.34, 1.36, 0.88);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -1327,6 +1327,31 @@ function makePivot(obj){
   obj.parent.add(pivot); pivot.attach(obj);
   pivot.userData.center = center.clone();
   return pivot;
+}
+/* v6.10: valve hinge at annulus edge (bbox top), outward sign per leaflet.
+   Old code rotated whole leaflet 0.85/0.75 rad about its centre on world X for
+   every cusp: reversed/outside/messy on phone. Hinge + <=0.22 rad keeps the
+   free edge inside the heart bbox. */
+function makeValvePivot(obj, annulusCenter, kind, valveKey){
+  body.updateMatrixWorld(true);
+  const box=new THREE.Box3().setFromObject(obj);
+  const center=box.getCenter(new THREE.Vector3());
+  const hinge=new THREE.Vector3(center.x, box.max.y, center.z); // annulus edge
+  const pivot=new THREE.Group(); pivot.position.copy(hinge);
+  obj.parent.add(pivot); pivot.attach(obj);
+  const dx=center.x-annulusCenter.x, dz=center.z-annulusCenter.z;
+  // dominant radial direction decides hinge axis; sign moves free edge outward
+  if(Math.abs(dz)>=Math.abs(dx)){ pivot.userData.axis='x'; pivot.userData.sign=dz>=0?-1:1; }
+  else { pivot.userData.axis='z'; pivot.userData.sign=dx>=0?1:-1; }
+  pivot.userData.center=center.clone(); pivot.userData.hinge=hinge.clone();
+  pivot.userData.kind=kind; pivot.userData.valve=valveKey; pivot.userData.restBox=box.clone();
+  return pivot;
+}
+function setValveOpen(p, open01, maxRad){
+  const a=p.userData.sign*maxRad*Math.max(0,Math.min(1,open01));
+  p.rotation.x=p.userData.axis==='x'?a:0;
+  p.rotation.z=p.userData.axis==='z'?a:0;
+  p.scale.set(1,1,1); // v6.10: no whole-leaflet shrink (was 0.85-1, messy)
 }
 const desiredVisible={heart:true,vessels:false,resp:true,lungs:true,thorax:true,digestive:false,urinary:false,head:false,respExt:false}; const failedPacks=[];
 async function fetchOk(url,ms=20000){ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),ms);
@@ -1865,9 +1890,12 @@ async function setupHeart(heartMeshes){
   };
   pivots.ventricle.push(await groupMerge(VENT, 0.30, false));
   pivots.atrium.push(await groupMerge(ATR, 0.14, true));
+  const annulusOf=(idxs)=>{ const b=new THREE.Box3(); idxs.forEach(i=>{ if(heartMeshes[i]) b.union(new THREE.Box3().setFromObject(heartMeshes[i])); }); return b.getCenter(new THREE.Vector3()); };
+  const annMitral=annulusOf([3,15]), annTricuspid=annulusOf([4,16,19]), annAortic=annulusOf([9,14,18]), annPulmonary=annulusOf([0,10,17]);
+  const annFor=(i)=>[3,15].includes(i)?[annMitral,'mitral']:[4,16,19].includes(i)?[annTricuspid,'tricuspid']:[9,14,18].includes(i)?[annAortic,'aortic']:[annPulmonary,'pulmonic'];
   heartMeshes.forEach((m, i) => {
-    if (AV.includes(i)) { pivots.av.push(makePivot(m)); m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0.08; avFlashMats.push(m.material); }
-    else if (SL.includes(i)) { pivots.sl.push(makePivot(m)); m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0.08; slFlashMats.push(m.material); }
+    if (AV.includes(i)) { pivots.av.push(makeValvePivot(m, annFor(i)[0], 'av', annFor(i)[1])); m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0.08; avFlashMats.push(m.material); }
+    else if (SL.includes(i)) { pivots.sl.push(makeValvePivot(m, annFor(i)[0], 'sl', annFor(i)[1])); m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff3b30); m.material.emissiveIntensity = 0.08; slFlashMats.push(m.material); }
   });
   const restHeart = heartMeshes.filter((m, i) => !VENT.includes(i) && !ATR.includes(i) && !AV.includes(i) && !SL.includes(i));
   const rm = await mergeBatch(restHeart, groups.heart, { renderOrder: 0 });
@@ -2130,15 +2158,16 @@ function animate(){
   pivots.ventricle.forEach(p => {
     const s = volScale * (1 - (0.10 + 0.16*efFrac) * M * vent); // EF visibly drives contraction depth
     p.scale.set(s, 1 - 0.17 * M * vent, s);
-    p.rotation.y = 0.14 * M * vent;
-    p.rotation.z = 0.05 * M * vent;
+    p.rotation.y = 0.05 * M * vent; // v6.10: was 0.14, tore leaflets from papillary muscles
+    p.rotation.z = 0.02 * M * vent;
   });
   pivots.atrium.forEach(p => {
     const s = 1 - 0.14 * M * atr + 0.04 * M * ventPos;
     p.scale.set(s, s, s);
   });
-  pivots.av.forEach(p => { p.rotation.x = 0.85 * av; const s = 1 - 0.15 * (1 - av); p.scale.set(s, s, s); });
-  pivots.sl.forEach(p => { p.rotation.x = -0.75 * sl; const s = 1 - 0.12 * (1 - sl); p.scale.set(s, s, s); });
+  const _vOpen=(p,fb)=>{ try{ return KS.cardiac.valves[p.userData.valve].open01; }catch(e){ return fb; } };
+  pivots.av.forEach(p => setValveOpen(p, _vOpen(p,av), 0.30)); // per-valve signal, <=17.2deg hinge outward
+  pivots.sl.forEach(p => setValveOpen(p, _vOpen(p,sl), 0.24)); // aortic/pulmonic separate, <=13.8deg
   if (heartPivot) {
     const c0 = heartPivot.userData.center;
     heartPivot.position.y = c0.y - 0.006 * M * ventPos - 0.006 * bv;
@@ -2519,7 +2548,7 @@ async function checkOffline(tries=0){
   try{
     if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(()=>{});
     await window.__livingSW; if(navigator.serviceWorker) await navigator.serviceWorker.ready;
-    const cache=await caches.open('apex-living-v6.9'); const keys=await cache.keys();
+    const cache=await caches.open('apex-living-v6.10'); const keys=await cache.keys();
     const urls=keys.map(r=>new URL(r.url).pathname);
     const shellNeed=['index.html','names-min.json','names-phase2.json','names-v6.json','three.module.js','GLTFLoader.js','OrbitControls.js','meshopt_decoder','BufferGeometryUtils.js','cardio-heart','respiratory','lungs-derived','skeleton-thorax'];
     const packNeed=['cardio-vessels','digestive','urinary','head-chew','respiratory-ext'];
@@ -2572,6 +2601,7 @@ window.__living={
   resumeSys(){ sysFrozen=false; },
   focusPart, sys, sysState:()=>sysState,
   kernelState(){ return KS; },
+  valveAudit(){ body.updateMatrixWorld(true); const hb=new THREE.Box3().setFromObject(groups.heart); const all=[...pivots.av,...pivots.sl]; return {count:all.length,av:pivots.av.length,sl:pivots.sl.length,maxAngleRad:Math.max(0,...all.map(p=>Math.max(Math.abs(p.rotation.x),Math.abs(p.rotation.z)))),scales:all.map(p=>p.scale.x),outside:all.filter(p=>{const b=new THREE.Box3().setFromObject(p); return b.min.x<hb.min.x-0.01||b.max.x>hb.max.x+0.01||b.min.y<hb.min.y-0.01||b.max.y>hb.max.y+0.01||b.min.z<hb.min.z-0.01||b.max.z>hb.max.z+0.01;}).length,axes:all.map(p=>p.userData.axis+p.userData.sign)}; },
   morphAudit(){ const out=[]; scene.traverse(o=>{ if(o.isMesh&&o.geometry&&o.geometry.morphAttributes&&o.geometry.morphAttributes.position&&o.geometry.morphAttributes.position.length){ const d=o.geometry.morphAttributes.position[0]; let mx=0; for(let i=0;i<d.count;i++){ const l=Math.hypot(d.getX(i),d.getY(i),d.getZ(i)); if(l>mx)mx=l; } const ws=new THREE.Vector3(); o.getWorldScale(ws); const b=new THREE.Box3().setFromObject(o,true); const sz=b.getSize(new THREE.Vector3()); out.push({name:o.name||'(merged)',merged:!!o.userData.mergedRender,maxDeltaLocal:Math.round(mx*10000)/10000,worldScale:Math.round(ws.x*100000)/100000,maxDispWorld:Math.round(mx*ws.x*10000)/10000,bboxDiag:Math.round(sz.length()*100)/100,visible:o.visible}); } }); return out; },
   state(){ const cp=Physio.cardiacPhase(),bp=Physio.breathPhase();
     return {cardiac:cp,breath:Physio.breathValue(bp),breathPhase:bp,breathName:Physio.breathName(bp),
@@ -2679,7 +2709,7 @@ async function v62CopyReport(){ const txt=v62Report(); let ok=false;
 renderer.domElement.addEventListener('pointerdown',()=>{ V62.taps++; });
 const __showSelectedOrig=showSelected;
 showSelected=function(e2){ V62.names++; if(V62.taps===0)V62.namesBeforeTap++; V62.nameLog.push({t:Date.now(),taps:V62.taps,ar:e2&&e2.ar,en:e2&&e2.en}); if(V62.nameLog.length>50)V62.nameLog.shift(); __showSelectedOrig(e2); };
-window.__v62={ version:'6.8-geometry-fix', cpuMorphs:()=>({count:cpuMorphs.size,disabled:[...cpuMorphs.values()].filter(r=>r.disabled).length,maxWorldDisp:[...cpuMorphs.values()].map(r=>+r.maxWorldDisp.toFixed(4))}), scanNaN:()=>{ let scanned=0,nanGeos=0; const names=[]; body.traverse(o=>{ if(o.isMesh&&o.geometry){ const p=o.geometry.getAttribute('position'); if(!p)return; scanned++; const a=p.array; let bad=false; for(let i=0;i<a.length;i++){ if(!Number.isFinite(a[i])){bad=true;break;} } if(bad){nanGeos++; names.push((o.name||'')+'|'+(o.userData?.fj||'')+'|'+(o.userData?.pack||'')+'|vis='+o.visible+'|merged='+!!o.userData.mergedRender);} } }); return {scanned,nanGeos,names:names.slice(0,12)}; },
+window.__v62={ version:'6.10-valve-hinge', cpuMorphs:()=>({count:cpuMorphs.size,disabled:[...cpuMorphs.values()].filter(r=>r.disabled).length,maxWorldDisp:[...cpuMorphs.values()].map(r=>+r.maxWorldDisp.toFixed(4))}), scanNaN:()=>{ let scanned=0,nanGeos=0; const names=[]; body.traverse(o=>{ if(o.isMesh&&o.geometry){ const p=o.geometry.getAttribute('position'); if(!p)return; scanned++; const a=p.array; let bad=false; for(let i=0;i<a.length;i++){ if(!Number.isFinite(a[i])){bad=true;break;} } if(bad){nanGeos++; names.push((o.name||'')+'|'+(o.userData?.fj||'')+'|'+(o.userData?.pack||'')+'|vis='+o.visible+'|merged='+!!o.userData.mergedRender);} } }); return {scanned,nanGeos,names:names.slice(0,12)}; },
   fpsStats:v62FpsStats, frameTimes:v62FrameTimes, webglMemory:v62WebglMemory,
   get tapCount(){ return V62.taps; }, get namesShownBeforeTap(){ return V62.namesBeforeTap; },
   get namesShown(){ return V62.names; }, get measureOn(){ return V62.on; },

@@ -1,6 +1,6 @@
-/* APEX living model SW v6.9: core shell+packs precached (heart+breathing);
+/* APEX living model SW v6.10: core shell+packs precached (heart+breathing);
    vessels/digestive/urinary cached at runtime on first load (lazy per system). */
-const CACHE = 'apex-living-v6.9';
+const CACHE = 'apex-living-v6.10';
 const PRECACHE = ['./index.html', './names-min.json', './names-phase2.json', './names-v6.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
   './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js',  './models/cardio-heart-lod1.glb', './models/respiratory-lod1.glb',
@@ -15,7 +15,7 @@ self.addEventListener('install', (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(CACHE);
     for (const f of PRECACHE) {
-      const res = await fetch(new Request(f, { cache: 'reload' })); // v6.9: never precache the old shell from the old SW cache
+      const res = await fetch(new Request(f, { cache: 'reload' })); // v6.10: never precache the old shell from the old SW cache
       if (!res.ok) throw new Error('precache fetch failed: ' + f + ' ' + res.status);
       await cache.put(f, res);
     }
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
     e.respondWith((async () => {
       const cache = await caches.open(CACHE);
       const shell = await cache.match(SHELL);
-      try { // v6.9: network-first shell so fixes reach the phone; cached shell is the offline/weak-net fallback
+      try { // v6.10: network-first shell so fixes reach the phone; cached shell is the offline/weak-net fallback
         const res = await Promise.race([fetch(r, { cache: 'no-cache' }), new Promise((_, rej) => setTimeout(rej, 2500))]);
         if (res && res.ok) { e.waitUntil(cache.put(SHELL, res.clone()).catch(() => {})); return res; }
         if (shell) return shell; return res;

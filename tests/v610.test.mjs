@@ -1,0 +1,16 @@
+import fs from 'node:fs';
+const s=fs.readFileSync(new URL('../living-trial/index.html',import.meta.url),'utf8');
+const sw=fs.readFileSync(new URL('../living-trial/service-worker.js',import.meta.url),'utf8');
+let pass=0,fail=0; const t=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL'),n)};
+t('version v6.10',s.includes('v6.10 · صمامات بمفصلة'));
+t('cache v6.10',sw.includes("apex-living-v6.10")&&s.includes("apex-living-v6.10"));
+t('no old whole-leaflet rotation',!s.includes('0.85 * av')&&!s.includes('-0.75 * sl'));
+t('hinge at annulus edge',s.includes('box.max.y')&&s.includes('makeValvePivot'));
+t('outward sign per leaflet',s.includes("pivot.userData.sign=dz>=0?-1:1")&&s.includes("pivot.userData.sign=dx>=0?1:-1"));
+t('angle caps AV0.30 SL0.24 per-valve',s.includes('setValveOpen(p, _vOpen(p,av), 0.30)')&&s.includes('setValveOpen(p, _vOpen(p,sl), 0.24)'));
+t('no leaflet shrink',s.includes('p.scale.set(1,1,1)'));
+t('vent twist reduced',s.includes('p.rotation.y = 0.05 * M * vent'));
+t('annulus groups 4',s.includes('annMitral')&&s.includes('annTricuspid')&&s.includes('annAortic')&&s.includes('annPulmonary'));
+t('valveAudit outside count',s.includes('valveAudit()')&&s.includes('outside:'));
+t('buttons >=30 static', (s.match(/<button/g)||[]).length>=30);
+console.log(`v610 ${pass}/${pass+fail}`); if(fail)process.exit(1);
