@@ -1,12 +1,14 @@
-/* APEX living model SW v6.0: shell precache (7 files); packs cached at runtime on first load (lazy per system). */
-const CACHE = 'apex-living-v6.0';
+/* APEX living model SW v6.1-perf: core shell+packs precached (heart+breathing);
+   vessels/digestive/urinary cached at runtime on first load (lazy per system). */
+const CACHE = 'apex-living-v6.1-perf';
 const PRECACHE = ['./index.html', './names-min.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
-  './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js', './physio-systems.js'];
-const PACKS = ['./models/cardio-heart-lod1.glb.b64', './models/cardio-vessels-lod1.glb.b64',
-  './models/respiratory-lod1.glb.b64', './models/lungs-derived-lod1.glb.b64',
-  './models/skeleton-thorax-lod1.glb.b64', './models/digestive-lod1.glb.b64',
-  './models/urinary-lod1.glb.b64'];
+  './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js',  './models/cardio-heart-lod1.glb', './models/respiratory-lod1.glb',
+  './models/lungs-derived-lod1.glb', './models/skeleton-thorax-lod1.glb'];
+const PACKS = ['./models/cardio-heart-lod1.glb', './models/cardio-vessels-lod1.glb',
+  './models/respiratory-lod1.glb', './models/lungs-derived-lod1.glb',
+  './models/skeleton-thorax-lod1.glb', './models/digestive-lod1.glb',
+  './models/urinary-lod1.glb', './models/head-chew-lod1.glb', './models/respiratory-ext-lod1.glb', './names-phase2.json', './names-v6.json'];
 const ALLOW = new Set([...PRECACHE, ...PACKS].map((f) => new URL(f, self.location.href).href));
 const SHELL = new URL('./index.html', self.location.href).href;
 self.addEventListener('install', (e) => {
@@ -49,7 +51,7 @@ self.addEventListener('fetch', (e) => {
     const hit = await cache.match(r);
     if (hit) return hit;
     const res = await fetch(r);
-    if (res.ok) cache.put(r, res.clone()); // runtime-cache packs on first load for offline
+    if (res.ok) cache.put(r, res.clone()); // runtime-cache lazy packs on first load for offline
     return res;
   })());
 });
