@@ -106,6 +106,9 @@
       // view buttons + cube + exit + spotter toggle: reserved rows only
       if (dock) root.querySelectorAll('.an-stage .an-views,.an-stage .an-cube-wrap').forEach(function (n) { dock.append(n); });
       root.querySelectorAll(':scope > .an-exit,:scope > .an-spotter-toggle').forEach(function (n) { ui.top.append(n); });
+      // load pill: out of the stage, into the reserved top strip
+      var pill = root.querySelector('.an-load-pill');
+      if (pill && pill.parentElement !== ui.top) ui.top.append(pill);
       // toasts: reserved row
       var toasts = document.getElementById('toasts');
       if (toasts && toasts.parentElement !== ui.toasts) ui.toasts.append(toasts);
@@ -147,9 +150,24 @@
       .forEach(function (n) {
         if (!visible(n) || n.closest('.an-stage')) return;
         var r = n.getBoundingClientRect();
+        // Clipped by an overflow ancestor = not actually covering the model.
+        var anc = n.parentElement, clipped = false;
+        while (anc && anc !== document.body) {
+          var cs = getComputedStyle(anc);
+          if (/(hidden|auto|scroll)/.test(cs.overflowY + cs.overflowX)) {
+            var ar = anc.getBoundingClientRect();
+            if (r.bottom <= ar.top + 1 || r.top >= ar.bottom - 1 ||
+                r.right <= ar.left + 1 || r.left >= ar.right - 1) { clipped = true; break; }
+            // partial clip: shrink rect to the visible part
+            r = { top: Math.max(r.top, ar.top), bottom: Math.min(r.bottom, ar.bottom),
+                  left: Math.max(r.left, ar.left), right: Math.min(r.right, ar.right) };
+          }
+          anc = anc.parentElement;
+        }
+        if (clipped) return;
         var ix = Math.max(0, Math.min(r.right, c.right) - Math.max(r.left, c.left));
         var iy = Math.max(0, Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top));
-        if (ix > 2 && iy > 2) bad.push({ el: n.className || n.tagName, text: (n.textContent || '').trim().slice(0, 40), area: Math.round(ix * iy) });
+        if (ix > 2 && iy > 2) bad.push({ el: n.className || n.tagName, text: (n.textContent || '').trim().slice(0, 40), area: Math.round(ix * iy), top: Math.round(r.top), bottom: Math.round(r.bottom), left: Math.round(r.left), right: Math.round(r.right) });
       });
     var stage = document.querySelector('.an-stage').getBoundingClientRect();
     return { ok: bad.length === 0, bad: bad.slice(0, 20),
