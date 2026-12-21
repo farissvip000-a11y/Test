@@ -1335,7 +1335,7 @@ function animate(){
   document.getElementById('beatDot').style.transform = `scale(${1 + 0.45 * Math.max(beatFlash, ventPos)})`;
   fpsAcc += rawDt; fpsN++; adaptAcc += dt;
   if (fpsAcc >= 0.5) {
-    fpsShown = Math.round(fpsN / fpsAcc);
+    fpsShown = Math.max(1, Math.round(fpsN / fpsAcc));
     fpsAcc = 0; fpsN = 0;
     if (flow) flow.points.geometry.setDrawRange(0, flow.N); // keep blood proportions honest at low FPS
   }
