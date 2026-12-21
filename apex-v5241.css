@@ -1,0 +1,7 @@
+/* APEX v5.241 real human heart controls — reserved panel only, never over the model */
+.apex241-heart .apex241-status{font-weight:800;line-height:1.7}
+.apex241-heart input[type=range]{width:100%;min-height:44px}
+.apex241-heart .an-act button{min-height:44px}
+.apex241-heart details summary{min-height:44px;font-weight:800;cursor:pointer}
+.apex241-ecg{background:rgba(225,29,72,.06);border-radius:12px;padding:4px 6px}
+.apex241-heart button[aria-pressed=true]{outline:3px solid #e11d48}
