@@ -16,7 +16,8 @@ test('in-progress exam draft autosaves locally and clears on submit', () => {
 });
 
 test('full backup includes search_index and restore applies atomically', () => {
-  assert.match(idx, /'whiteboards', 'wbdocs', 'search_index', 'prefs', 'stats'/);
+  assert.match(idx, /'evidence', 'search_index', 'prefs', 'stats'/); // v5.256: whiteboard stores removed from backup scope
+  assert.doesNotMatch(idx, /'whiteboards', 'wbdocs', 'search_index'/);
   assert.match(idx, /clearStore: true/);
   assert.match(idx, /await db\.writeManyAtomic\(entries\)/);
 });

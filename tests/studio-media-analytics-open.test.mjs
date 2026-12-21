@@ -149,7 +149,7 @@ test('open export/import: citations/links preserved, secrets excluded, idempoten
 });
 
 test('Gemini key policy in source: no embedded production key, consent + clear UI', () => {
-  const files = ['index.html', 'apex-bridge.js', 'audio-lecture.js', 'video-translator.js', 'whiteboard.js', 'apex-studio.js'];
+  const files = ['index.html', 'apex-bridge.js', 'audio-lecture.js', 'video-translator.js', 'apex-studio.js'];
   for (const fn of files) {
     const text = readFileSync(join(root, fn), 'utf8');
     assert.doesNotMatch(text, /AIza[0-9A-Za-z_-]{20,}/, fn);

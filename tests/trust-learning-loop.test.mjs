@@ -31,7 +31,7 @@ test('learning loop: comprehension vs forgetting, unified id, retest, before/aft
     cards:[{id:'c1',docId:'doc-comp',fields:{front:'Q'},citation:{sourceId:'doc-comp',locator:{page:1},label:'Doc — p.1'}}],
     questions:[{id:'q1',text:'Q?',sourceDocId:'doc-comp',citation:{sourceId:'doc-comp',locator:{page:1},label:'Doc — p.1'}}],
     proposals:[{id:'p1',kind:'anatomy',citation:{sourceId:'doc-comp',locator:{page:1},label:'Doc — p.1'},payload:{structureId:'FJ1506'}}],
-    tasks:[{id:'task-comp',title:'Repair comp',date:'2026-12-19',topicId:'comp',learningId:S.learningIdFor(comp),done:false,target:'source-whiteboard-then-retest'}] });
+    tasks:[{id:'task-comp',title:'Repair comp',date:'2026-12-19',topicId:'comp',learningId:S.learningIdFor(comp),done:false,target:'source-review-then-retest'}] });
   const byId=Object.fromEntries(a.learningLoops.map(x=>[x.topicId,x]));
   assert.equal(byId.comp.diagnosis.cause,'comprehension');
   assert.equal(byId.forg.diagnosis.cause,'forgetting');
@@ -39,7 +39,7 @@ test('learning loop: comprehension vs forgetting, unified id, retest, before/aft
   assert.equal(byId.comp.planActions[0].id,'task-comp');
   assert.ok(byId.comp.cardIds.includes('c1') && byId.comp.questionIds.includes('q1'));
   assert.ok(byId.comp.anatomyStructureIds.includes('FJ1506'));
-  assert.equal(byId.comp.whiteboardAction,'explain-source-then-retrieve');
+  assert.equal(byId.comp.reviewAction,'explain-source-then-retrieve');
   assert.equal(byId.comp.retest.requiresApproval,true);
   assert.equal(byId.comp.retest.autoExecute,false);
   assert.equal(byId.imp.beforeAfter.verdict,'improved');

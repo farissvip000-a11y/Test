@@ -32,7 +32,7 @@ for (const mod of mods) {
   const defined = /function confirmDialog\s*\(/.test(mod.body);
   ok(imported || defined, mod.name + ' uses confirmDialog x' + uses + ' without import');
 }
-ok(confirmUsers >= 12, 'confirmDialog modules audited: ' + confirmUsers);
+ok(confirmUsers >= 11, 'confirmDialog modules audited: ' + confirmUsers); // v5.256: wblesson module removed (was 12)
 
 // general: no ui export called unimported (excluding __r('...ui.js').name() form)
 for (const mod of mods) {
@@ -57,8 +57,8 @@ ok((seg.match(/\{ danger: false \}/g) || []).length === 4, 'continue prompts are
 ok(html.includes('const askConfirm') && html.includes('window.confirm(msg)'), 'askConfirm native fallback only');
 
 // external lazy file that uses it imports it too
-const wb = fs.readFileSync('whiteboard.js', 'utf8');
-ok(/\{[^}]*\bconfirmDialog\b[^}]*\} = __r\('js\/components\/ui\.js'\)/.test(wb), 'whiteboard.js imports confirmDialog');
+// v5.256: whiteboard.js removed entirely (owner decision 2026-12-21) — its confirmDialog import assertion is retired.
+ok(!fs.existsSync('whiteboard.js'), 'whiteboard.js removed in v5.256');
 
 // version + cache bust
 ok(html.includes("APP_VERSION = '5.210'") && sw.includes('apex-27-v5.210'), 'version 5.210');

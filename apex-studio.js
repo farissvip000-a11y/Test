@@ -804,7 +804,7 @@ function buildLearningLoop(topic, links, tasks, now) {
   var outcome = beforeAfterOutcome(attempts, interventionAt);
   var retestInDays = diagnosis.cause === 'comprehension' ? 1 : diagnosis.cause === 'forgetting' ? 3 : 2;
   var retest = diagnosis.isWeak ? { id: 'retest-' + hashId(learningId + '|' + summary.lastAt + '|' + diagnosis.cause), learningId: learningId,
-  topicId: topic.id, dueInDays: retestInDays, action: diagnosis.cause === 'comprehension' ? 'source-whiteboard-then-retest' : 'retrieval-retest',
+  topicId: topic.id, dueInDays: retestInDays, action: diagnosis.cause === 'comprehension' ? 'source-review-then-retest' : 'retrieval-retest',
   requiresApproval: true, autoExecute: false, status: outcome.status === 'measured' ? 'completed' : 'proposed' } : null;
   var estimate = summary.accuracy == null ? null : Math.max(0, Math.min(1,
   summary.accuracy * 0.7 + (outcome.delta == null ? 0 : outcome.delta * 0.3) + (topic.mastery.retention == null ? 0 : topic.mastery.retention * 0.3)));
@@ -812,7 +812,7 @@ function buildLearningLoop(topic, links, tasks, now) {
   sourceIds: summary.sourceIds, cardIds: relatedLinks.filter(function(l) { return l.kind === 'card'; }).map(function(l) { return l.recordId; }),
   questionIds: relatedLinks.filter(function(l) { return l.kind === 'question'; }).map(function(l) { return l.recordId; }),
   anatomyStructureIds: relatedLinks.filter(function(l) { return l.structureId; }).map(function(l) { return l.structureId; }),
-  whiteboardAction: diagnosis.cause === 'comprehension' ? 'explain-source-then-retrieve' : null,
+  reviewAction: diagnosis.cause === 'comprehension' ? 'explain-source-then-retrieve' : null,
   attempts: attempts, evidence: summary, diagnosis: diagnosis, planActions: planActions, retest: retest,
   beforeAfter: outcome, updatedEstimate: estimate == null ? null : Math.round(1000 * estimate) / 1000,
   stage: outcome.status === 'measured' ? 'proved' : diagnosis.isWeak ? 'repair-retest' : summary.thresholdMet ? 'retain' : 'gather-evidence' };
@@ -926,7 +926,7 @@ function analyzeLearning(input) {
   'No analytics data leaves the device from this function.']
   };
 }
-var OPEN_EXPORT_STORES = ['subjects','semesters','folders','documents','tasks','decks','cards','reviews','exams','questions','attempts','notes','lectures','topics','evidence','whiteboards','wbdocs','stats'];
+var OPEN_EXPORT_STORES = ['subjects','semesters','folders','documents','tasks','decks','cards','reviews','exams','questions','attempts','notes','lectures','topics','evidence','stats'];
 var OPEN_EXPORT_LIMITS = { maxRecords: 20000, maxBytes: 25 * 1024 * 1024, maxLinks: 5000 };
 var SECRET_KEY_RE = /(api[_-]?key|fariss_ai_key|gemini[_-]?key|private[_-]?key|token$|secret(?:[_-]|$)|password|passwd)/i;
 var SECRET_VAL_RE = /AIza[0-9A-Za-z_-]{20,}|AQ\.[A-Za-z0-9_-]{20,}|sk-[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|hf_[A-Za-z0-9]{20,}|sb_secret_[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g;

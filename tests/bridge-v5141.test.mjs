@@ -533,27 +533,26 @@ try {
       { id: 'rec2', name: 'محاضرة قديمة', lectureId: '', created: now - 86400000, duration: 120, blobId: 'blob_rec1', mime: 'audio/mpeg', size: mp3Blob.size, chunks: 0, events: [], marks: [], status: 'ready',
         transcript: { lang: 'auto', createdAt: now, approx: true, segments: [{ start: 0, text: 'مفصل الركبة أكبر مفصل' }, { start: 5, text: 'يتكون من عظم الفخذ والساق' }] } },
     ]);
-    const wb = await new Promise((res, rej) => { const r = indexedDB.open('apex-wb-cache', 1); r.onupgradeneeded = () => r.result.createObjectStore('lessons', { keyPath: 'k' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    await new Promise((res, rej) => { const tx = wb.transaction('lessons', 'readwrite'); tx.objectStore('lessons').put({ k: 'wb_test1', ts: now, title: 'مفصل الركبة', hasEn: true, text: JSON.stringify({ title: 'مفصل الركبة', scenes: [{ narration: 'الركبة مفصل زلالي', narrationEn: 'The knee is a synovial joint' }] }) }); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    // v5.256: whiteboard lessons removed — no apex-wb-cache seeding anymore
     return 'seeded2';
   })()`);
-  ok('seed files/recordings/lessons', seeded2 === 'seeded2', JSON.stringify(seeded2));
+  ok('seed files/recordings', seeded2 === 'seeded2', JSON.stringify(seeded2));
   const reads = await ev(`(async () => {
     const files = await window.ApexBridge.APEX.get_files({});
     const big = files.find(f => f.id === 'doc_big');
     const ft = await window.ApexBridge.APEX.get_file_text('doc_big', 2000);
     const recs = await window.ApexBridge.APEX.get_recordings();
     const tr = await window.ApexBridge.APEX.get_recording_transcript('rec2');
-    const lessons = await window.ApexBridge.APEX.get_lessons();
+    const lessonsType = typeof window.ApexBridge.APEX.get_lessons; // v5.256: tool removed with the whiteboard
     return { nFiles: files.length, bigPages: big && big.pages, bigSize: big && big.size, excerptLen: ft && ft.text.length,
       nRecs: recs.length, rec2Has: (recs.find(r => r.id === 'rec2') || {}).hasTranscript,
-      trText: tr && tr.text, lessonTitle: lessons[0] && lessons[0].title, narration: lessons[0] && lessons[0].narration };
+      trText: tr && tr.text, lessonsType };
   })()`);
   ok('get_files returns seeded docs with pages/size', reads.nFiles >= 2 && reads.bigPages === 1 && reads.bigSize === 100 * 1024 * 1024, JSON.stringify(reads));
   ok('get_file_text excerpt ≤2000', reads.excerptLen > 0 && reads.excerptLen <= 2000, JSON.stringify(reads));
   ok('get_recordings + hasTranscript', reads.nRecs === 2 && reads.rec2Has === true, JSON.stringify(reads));
   ok('get_recording_transcript returns segments text', /مفصل الركبة أكبر مفصل/.test(reads.trText || ''), reads.trText);
-  ok('get_lessons returns narration', reads.lessonTitle === 'مفصل الركبة' && /الركبة مفصل زلالي/.test(reads.narration || ''), JSON.stringify(reads));
+  ok('get_lessons removed with whiteboard (v5.256)', reads.lessonsType === 'undefined', JSON.stringify(reads));
   const extraction = await ev(`(async () => {
     const doc = { id: 'doc_real', name: 'test-lecture.pdf', kind: 'pdf', size: 57575, blobId: 'blob_real' };
     const text = await window.ApexBridge.extractFileText(doc);

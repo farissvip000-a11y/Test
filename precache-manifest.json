@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "d73d5a5eef952b3acde98b37205b63747ca13bed4137720494bb79fd2fe4367f",
-  "s": 3407752,
-  "gz": 1441019,
+  "h": "5efcc6dc655dd7bdfa8b17d2de3713452ae26966081f742e4950856c270bacf0",
+  "s": 3312079,
+  "gz": 1412459,
   "g": "shell"
  },
  {
@@ -15,9 +15,9 @@
  },
  {
   "u": "./apex-design.css",
-  "h": "36bc8bf85916b57bed5b132e793446048af3ae28086dd0894e5ce852c5b38f56",
-  "s": 42399,
-  "gz": 10847,
+  "h": "38b36d098efb9a817ffc81b51683bed974afedafc61d8cd1df5193de62b2e753",
+  "s": 42312,
+  "gz": 10826,
   "g": "critical"
  },
  {
@@ -154,13 +154,6 @@
   "g": "critical"
  },
  {
-  "u": "./apex-v5255.js",
-  "h": "592afff4c6a3bb6dab2e286338e45babfb58d02034d1244da76bd55d1c28548e",
-  "s": 24362,
-  "gz": 8583,
-  "g": "critical"
- },
- {
   "u": "./apex-quality.js",
   "h": "8c36f3cbabbb283e8f1264a55dd13994cd1cafb4b581c353933af3bcd48af2fa",
   "s": 180256,
@@ -176,16 +169,16 @@
  },
  {
   "u": "./apex-bridge.js",
-  "h": "f08b7783c1cf76478260192371e7ff9de4789fab61503f14bef8a32cb3a4d472",
-  "s": 254774,
-  "gz": 72625,
+  "h": "41ae8e5126e0b9bf8f81462dd4befa9dedf0cf39f6ac2bc0d9fa5a1a5a572936",
+  "s": 253497,
+  "gz": 72317,
   "g": "optional"
  },
  {
   "u": "./apex-studio.js",
-  "h": "c1d0bf60d0b401aaa408bd61aa8fed14d03806ca2757fe7484781f06b08e0b98",
-  "s": 164267,
-  "gz": 49915,
+  "h": "26ae14c37ac2dcb97a951d96123bfb564aa3d7582e359479d1ec93677f1fc9f4",
+  "s": 164236,
+  "gz": 49896,
   "g": "optional"
  },
  {
@@ -263,27 +256,6 @@
   "h": "fcbdfc4f43df64a370f4a90b63c56d607894cfcc52f70a15106198c405067430",
   "s": 1309389,
   "gz": 689629,
-  "g": "optional"
- },
- {
-  "u": "./whiteboard.js",
-  "h": "5ab872137eaddd9c6cd17d5c660f78406e1976cdc3bd046fdb2c653f053d4a0d",
-  "s": 130627,
-  "gz": 40867,
-  "g": "optional"
- },
- {
-  "u": "./wb-anatomy.js",
-  "h": "ad1bec427be31adf2408b32f644e14ce5e315a8b00c26b6f29c63937740658f0",
-  "s": 229279,
-  "gz": 67178,
-  "g": "optional"
- },
- {
-  "u": "./assets/illustrations/board.svg",
-  "h": "8e0aa6b0155626282f7eb03dfd9f46456bf6c0f084cd9c7783d1e82595d7d877",
-  "s": 421,
-  "gz": 277,
   "g": "optional"
  },
  {

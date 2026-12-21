@@ -195,7 +195,7 @@
       recordingId: clip(String(t.recordingId || ''), 80), fileId: clip(String(t.fileId || ''), 80), dir: dir } };
   }
   /* Zolai read requests: panel asks Fariss to approve each read. */
-  var READ_TOOL_RE = /^(get_files|get_recordings|get_lessons|get_file_text:.{1,80}|get_transcript:.{1,80})$/;
+  var READ_TOOL_RE = /^(get_files|get_recordings|get_file_text:.{1,80}|get_transcript:.{1,80})$/;
   function validateReadRequest(rr) {
     if (!rr || typeof rr !== 'object' || !Array.isArray(rr.tools) || !rr.tools.length) return { ok: false, reason: 'طلب القراءة بلا أدوات' };
     var tools = [];
@@ -286,15 +286,12 @@
           out[k].text = out[k].text.slice(0, Math.max(500, Math.floor(out[k].text.length * ratio)));
         }
       });
-      [['files', 5], ['lessons', 3], ['recordings', 5]].forEach(function (pair) {
+      [['files', 5], ['recordings', 5]].forEach(function (pair) {
         var list = out[pair[0]];
         if (Array.isArray(list) && list.length > pair[1]) {
           list.splice(Math.max(pair[1], Math.floor(list.length * ratio)));
         }
       });
-    }
-    if (Array.isArray(out.lessons)) {
-      out.lessons.forEach(function (l) { if (l && l.narration) l.narration = clip(l.narration, 2000); });
     }
     return shrinkToCap(out, cap); // v5.168 generic cap for unknown fields
   }
@@ -483,7 +480,7 @@
       '  "gemini_task": {"title": "عنوان المهمة", "prompt": "نص الطلب لجيمني", "want": "explanation"|"questions"|"cards"|"exam"|"audio_script"|"transcribe"|"translate"|"summarize", "system": "توجيه اختياري", "recordingId": "للتفريغ", "fileId": "للتلخيص", "dir": "auto"|"ar-en"|"en-ar"}',
       'APEX renders «مهمة لجيمني من زولاي» with a «نفّذ بجيمني المحلي» button; execution uses the app key pool locally. cards/exam/questions results return as proposals (preview + «طبّق»); explanation/audio_script render as text (audio_script gets a «استمع» button). Results are badged «نفّذه جيمني بإشراف زولاي».',
       'Read access (Fariss granted Zolai permission to read APEX files, transcribe and translate; he approves each read in the panel):',
-      '  "read_request": {"tools": ["get_files"|"get_recordings"|"get_lessons"|"get_file_text:<id>"|"get_transcript:<id>"]}',
+      '  "read_request": {"tools": ["get_files"|"get_recordings"|"get_file_text:<id>"|"get_transcript:<id>"]}',
       'On «إرسال» APEX returns an envelope {type:"read_result", ctx:{readResult:{...}}} capped at 60KB. Fariss can also attach sharing ctx per message (summary / file list / file text / recordings / transcript) from the «مشاركة مع زولاي» section.'
     ].join('\n');
   }
@@ -1089,11 +1086,6 @@
       .then(function (rec) { return rec ? (rec.blob || rec.data || rec) : null; });
   }
   function pageTextOf(p) { return typeof p === 'string' ? p : (p && p.text) || ''; }
-  function wbLessons() {
-    return idbOpen('apex-wb-cache', 1, function (db) {
-      if (!db.objectStoreNames.contains('lessons')) db.createObjectStore('lessons', { keyPath: 'k' });
-    }).then(function (db) { return storeAll(db, 'lessons'); }).catch(function () { return []; });
-  }
   var APEX = {
     get_due_cards: function (limit, topic) {
       limit = Math.min(50, Math.max(1, limit || 50));
@@ -1221,18 +1213,6 @@
         if (!r || !r.transcript || !Array.isArray(r.transcript.segments)) return null;
         var text = r.transcript.segments.map(function (s) { return '[' + fmtDuration(s.start || 0) + '] ' + (s.text || ''); }).join('\n');
         return { id: r.id, title: clip(r.name || 'تسجيل', 120), segments: r.transcript.segments.length, text: clip(text, 20000) };
-      });
-    },
-    get_lessons: function () {
-      return wbLessons().then(function (rows) {
-        return rows.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).slice(0, 30).map(function (r) {
-          var narration = '';
-          try {
-            var lesson = salvageJson(r.text || '');
-            if (lesson && Array.isArray(lesson.scenes)) narration = lesson.scenes.map(function (s) { return s.narration || ''; }).join(' ');
-          } catch (e) { /* narration optional */ }
-          return { id: r.k, title: clip(r.title || 'درس سبورة', 120), ts: r.ts || null, hasEn: !!r.hasEn, narration: clip(narration, 4000) };
-        });
       });
     }
   };
@@ -1735,7 +1715,6 @@
       chain = chain.then(function () {
         if (t === 'get_files') return APEX.get_files({ withText: true }).then(function (r) { out.files = r; });
         if (t === 'get_recordings') return APEX.get_recordings().then(function (r) { out.recordings = r; });
-        if (t === 'get_lessons') return APEX.get_lessons().then(function (r) { out.lessons = r; });
         if (t.indexOf('get_file_text:') === 0) return APEX.get_file_text(t.slice(14), 8000).then(function (r) { out.fileText = r; });
         if (t.indexOf('get_transcript:') === 0) return APEX.get_recording_transcript(t.slice(15)).then(function (r) { out.transcript = r; });
         return null;
@@ -2196,7 +2175,7 @@
     });
   }
   /* ---- Zolai read requests (Fariss approves each read) ---- */
-  var READ_LABELS = { get_files: 'قائمة الملفات', get_recordings: 'قائمة التسجيلات', get_lessons: 'دروس السبورة' };
+  var READ_LABELS = { get_files: 'قائمة الملفات', get_recordings: 'قائمة التسجيلات' };
   function readToolLabel(t) {
     if (t.indexOf('get_file_text:') === 0) return 'نص ملف (' + t.slice(14) + ')';
     if (t.indexOf('get_transcript:') === 0) return 'تفريغ تسجيل (' + t.slice(15) + ')';

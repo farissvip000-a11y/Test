@@ -1,13 +1,13 @@
 import test from 'node:test'; import assert from 'node:assert'; import fs from 'node:fs'; import vm from 'node:vm';
 const idx = fs.readFileSync('index.html', 'utf8');
-const wb = fs.readFileSync('whiteboard.js', 'utf8');
+const wb = fs.existsSync('whiteboard.js') ? fs.readFileSync('whiteboard.js', 'utf8') : ''; // v5.256: whiteboard removed (owner decision 2026-12-21)
 const sw = fs.readFileSync('service-worker.js', 'utf8');
 const lower = JSON.parse(fs.readFileSync('anatomy/lower-limb.json', 'utf8'));
 
 test('version v5.232 visible places + SW cache', () => {
   assert.ok(idx.includes("APP_VERSION = '5.232'"));
   assert.ok(sw.includes('apex-27-v5.232'));
-  assert.ok(idx.includes('whiteboard.js?v=5.232'));
+  assert.ok(!idx.includes('whiteboard.js?v='), 'whiteboard loader removed in v5.256');
 });
 
 test('mastery engine denominator-aware + spaced review', () => {
@@ -59,22 +59,21 @@ test('streak/focus/groups: freeze, focus log+break, group lesson assignment', ()
     'no fake leaderboard', 'activityToday']) assert.ok(idx.includes(x), x);
 });
 
-test('audio whiteboard: loop, think-gap, hide-text recall, transcript', () => {
-  for (const x of ['Loop step', 'Think pause between sentences', 'Hide text',
-    'Check my recall', '-transcript.txt', 'Repeat sentence']) assert.ok(wb.includes(x), x);
-  new vm.Script(wb); // syntax
+test('audio whiteboard removed in v5.256 (owner decision 2026-12-21)', () => {
+  assert.equal(wb, '', 'whiteboard.js must not exist');
+  assert.ok(!idx.includes('js/features/wblesson'), 'wblesson module removed');
 });
 
 test('autosave after first download, no extra steps (Fariss condition)', () => {
   // first-install controller gap fixed: fire now + on controllerchange
   assert.ok(idx.includes("addEventListener('controllerchange', sendCacheMsgs"));
   assert.ok(idx.includes("'apex-cache-optional'") && idx.includes("'apex-cache-anatomy'"));
-  // SW precaches shell + whiteboard; anatomy core includes lower-limb reference
-  assert.ok(sw.includes("'./whiteboard.js'") && sw.includes("'./anatomy/lower-limb.json'"));
+  // SW precaches shell; anatomy core includes lower-limb reference (whiteboard precache removed v5.256)
+  assert.ok(!sw.includes('whiteboard.js') && sw.includes('"u":"./anatomy/lower-limb.json"')); // v5.255+ precache is JSON
   // every new feature state writes synchronously + visible autosave pill
   for (const k of ['apex.exam.plan.v1', 'apex.guided.v1', 'apex.oral.last', 'apex.snap.log.v1'])
     assert.ok(idx.includes(k), k);
-  assert.ok(wb.includes('apex.wb.lecture.v1') && wb.includes('saveLec'));
+  assert.ok(idx.includes('apex.wb.lecture.v1'), 'boot cleanup removes the old whiteboard lecture key');
   assert.ok(idx.includes('__apexAutosave'));
 });
 

@@ -133,18 +133,18 @@ test('source contracts: v5.154 assets present and referenced', () => {
 test('boot: app renders, bridge+zolai up, no page exceptions', async () => {
   const r = await ev(`(()=>({title:document.title,viewLen:(document.getElementById('view').innerText||'').length,nav:document.querySelectorAll('#bottomnav button').length}))()`);
   assert.ok(r.viewLen > 100, 'home view nearly empty: ' + JSON.stringify(r));
-  assert.equal(r.nav, 5);
+  assert.equal(r.nav, 4); // v5.256: whiteboard removed — 3 main + More
   assert.deepEqual(browser.errors, [], 'page exceptions/console errors: ' + browser.errors.join(' | '));
 });
 
 test('five-destination navigation reaches each route; More opens grouped sheet', async (t) => {
-  const routes = [[0, '#/home'], [1, '#/library'], [2, '#/flashcards'], [3, '#/wblesson']];
+  const routes = [[0, '#/home'], [1, '#/library'], [2, '#/flashcards']]; // v5.256: no whiteboard destination
   for (const [i, hash] of routes) {
     await goNav(i, hash);
     const len = await ev(`(document.getElementById('view').innerText||'').length`);
     assert.ok(len > 50, hash + ' rendered only ' + len + ' chars');
   }
-  await goNav(4, null);
+  await goNav(3, null);
   const more = await ev(`(()=>{const rows=[...document.querySelectorAll('.more-row')].filter(x=>x.getBoundingClientRect().height>0);
     return {visibleRows:rows.length,totalRows:document.querySelectorAll('.more-row').length,
       groups:[...document.querySelectorAll('.more-group-title')].filter(x=>x.getBoundingClientRect().height>0).length}})()`);
@@ -224,7 +224,7 @@ test('touch targets: nav + FAB >= 48px; visible view targets >= 24px (WCAG 2.5.8
 
 test('last content is not covered by bottom nav / FAB after scrolling to end', async (t) => {
   let checked = 0;
-  for (const [i, hash] of [[3, '#/wblesson'], [0, '#/home'], [2, '#/flashcards']]) {
+  for (const [i, hash] of [[1, '#/library'], [0, '#/home'], [2, '#/flashcards']]) { // v5.256: wblesson replaced by library
     await goNav(i, hash);
     const r = await ev(`(async()=>{const scrollers=[document.documentElement,document.body];
       let n=document.getElementById('view');while(n){scrollers.push(n);n=n.parentElement}
@@ -270,7 +270,7 @@ test('error state: unknown route falls back without blank screen or crash', asyn
     nav:document.querySelectorAll('#bottomnav button').length,
     explicitError:/غير موجود|not found|404|خطأ/i.test(document.getElementById('view').innerText||'')}))()`);
   t.diagnostic('unknown route -> ' + JSON.stringify(r) + ' (explicit error UI present: ' + r.explicitError + ')');
-  assert.ok(r.len > 50 && r.nav === 5, 'unknown route broke the shell: ' + JSON.stringify(r));
+  assert.ok(r.len > 50 && r.nav === 4, 'unknown route broke the shell (v5.256: 3 main + More): ' + JSON.stringify(r));
   assert.equal(browser.errors.length, beforeErrors, 'unknown route threw: ' + browser.errors.slice(beforeErrors).join(' | '));
   await goNav(0, '#/home');
 });
