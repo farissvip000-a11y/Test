@@ -1,4 +1,4 @@
-/* APEX 27 — Anatomy Overlay (reader summon) v1.0 · 2026-12-21
+/* APEX 27 — Anatomy Overlay (reader summon) v1.1 — transparent-space entity · 2026-12-21
  * Fariss decision 2026-12-21 18:46 CAT: from inside the PDF/PPT reader, one
  * tap summons an anatomical structure from the anatomy packs and shows it
  * floating above the document — free 360° orbit, zoom, no reader freeze.
@@ -139,17 +139,22 @@
     var s = document.createElement('style'); s.id = 'axo-css';
     s.textContent = [
       '.axo-summon{font-weight:800!important}',
-      '.axo-root{position:fixed;inset:0;z-index:99995;display:flex;align-items:flex-end;justify-content:center;background:rgba(10,8,24,.55);backdrop-filter:blur(3px)}',
+      '.axo-root{position:fixed;inset:0;z-index:99995;display:flex;align-items:flex-end;justify-content:flex-end;background:transparent;pointer-events:none}',
       '.axo-root[hidden]{display:none!important}',
-      '.axo-sheet{background:var(--surface,#fff);color:var(--text,#111);width:100%;height:94dvh;border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.35)}',
-      '@media(min-width:760px){.axo-root{align-items:center;padding:18px}.axo-sheet{max-width:1080px;height:min(92dvh,860px);border-radius:20px}}',
-      '.axo-head{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;border-bottom:1px solid var(--border,#e5e7eb);flex:none;flex-wrap:wrap}',
+      '.axo-sheet{background:transparent;color:var(--text,#111);width:min(64vw,430px);height:min(58dvh,520px);margin:0 8px calc(64px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;overflow:visible;pointer-events:none}'+
+      '.axo-root.axo-picking{align-items:flex-end;justify-content:center;background:rgba(10,8,24,.55);pointer-events:auto}'+
+      '.axo-root.axo-picking .axo-sheet{background:var(--surface,#fff);width:100%;height:94dvh;margin:0;border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.35);pointer-events:auto}',
+      '@media(min-width:760px){.axo-root.axo-picking{align-items:center;padding:18px}.axo-root.axo-picking .axo-sheet{max-width:1080px;height:min(92dvh,860px);border-radius:20px}}',
+      '.axo-head{display:flex;align-items:center;gap:6px;padding:6px;flex:none;flex-wrap:wrap;pointer-events:auto}'+
+      '.axo-root:not(.axo-picking) .axo-title{display:none}'+
+      '.axo-root:not(.axo-picking) .axo-head .axo-btn{background:color-mix(in srgb,var(--surface,#fff) 88%,transparent)}',
       '.axo-title{flex:1;min-width:120px;font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.axo-title small{display:block;font-weight:500;font-size:.72rem;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
       '.axo-btn{min-height:44px;min-width:44px;padding:6px 12px;border-radius:12px;border:1px solid var(--border,#e5e7eb);background:var(--surface2,#f3f4f6);color:var(--text,#111);font-size:.9rem;cursor:pointer}',
       '.axo-btn[aria-pressed="true"]{background:var(--accent,#6d28d9);color:#fff;border-color:var(--accent,#6d28d9)}',
       '.axo-btn:focus-visible,.axo-chip:focus-visible,.axo-row:focus-visible{outline:3px solid var(--accent,#6d28d9);outline-offset:2px}',
-      '.axo-stage{position:relative;flex:1;min-height:0;background:radial-gradient(120% 90% at 50% 28%,var(--surface,#fff) 0%,var(--surface2,#eef0f6) 80%)}',
+      '.axo-stage{position:relative;flex:1;min-height:0;background:transparent;pointer-events:none}'+
+      '.axo-stage canvas{pointer-events:auto}',
       '.axo-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}',
       '.axo-stage canvas:active{cursor:grabbing}',
       '.axo-name{position:absolute;top:10px;inset-inline-start:10px;max-width:78%;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:3}',
@@ -158,7 +163,7 @@
       '.axo-hint{position:absolute;bottom:10px;inset-inline:0;text-align:center;font-size:.78rem;opacity:.75;pointer-events:none;z-index:2;padding:0 12px}',
       '.axo-tools{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));inset-inline-end:10px;display:flex;flex-direction:column;gap:6px;z-index:3}',
       '.axo-tools .axo-btn{border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.16)}',
-      '.axo-load{position:absolute;inset:0;display:grid;place-items:center;z-index:4;background:color-mix(in srgb,var(--surface,#fff) 82%,transparent)}',
+      '.axo-load{position:absolute;inset:auto 8px 8px 8px;display:grid;place-items:center;z-index:4;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);border-radius:12px;padding:8px;pointer-events:auto}',
       '.axo-load[hidden]{display:none!important}',
       '.axo-loadbox{width:min(420px,86%);display:grid;gap:10px;text-align:center}',
       '.axo-bar{height:10px;border-radius:99px;background:var(--surface2,#e5e7eb);overflow:hidden}.axo-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent,#6d28d9),#16a68a);transition:width .2s}',
@@ -175,7 +180,7 @@
       '.axo-row:hover{background:var(--surface2,#f3f4f6)}',
       '.axo-row .en{direction:ltr;font-weight:700;display:block}.axo-row .meta{font-size:.72rem;opacity:.7;display:block}',
       '.axo-row .fj{margin-inline-start:auto;font-size:.7rem;opacity:.6;direction:ltr;flex:none}',
-      '.axo-foot{flex:none;padding:6px 12px calc(8px + env(safe-area-inset-bottom,0px));font-size:.72rem;opacity:.75;border-top:1px solid var(--border,#e5e7eb);display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
+      '.axo-foot{flex:none;padding:2px 8px;font-size:.66rem;opacity:.8;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none;text-shadow:0 1px 2px var(--surface,#fff)}',
       '.axo-mini{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));inset-inline-end:14px;z-index:99994;min-height:52px;padding:10px 16px;border-radius:99px;border:0;background:var(--accent,#6d28d9);color:#fff;font-weight:800;box-shadow:0 10px 28px rgba(40,20,90,.45);cursor:pointer}',
       '.axo-mini[hidden]{display:none!important}',
       '.axo-banner{position:absolute;top:10px;inset-inline:10px;z-index:4;display:grid;gap:6px}',
@@ -211,6 +216,38 @@
   var els = {};
   var QUICK = ['femur', 'humerus', 'kidney', 'spleen', 'gastrocnemius', 'mitral valve', 'sternum', 'scapula', 'tibia', 'liver', 'heart', 'patella'];
 
+
+  // ---- saved summon linked to document+page (Fariss: next time it appears with the page)
+  var dismissedKey = null, autoKey = null;
+  function docKey(root) {
+    var cur = window.APEX_CURSOR || {};
+    var name = cur.id || cur.name || cur.title || (root && (root.dataset.docId || root.dataset.title)) || location.hash || 'doc';
+    return String(name).slice(0, 160);
+  }
+  function pageLinkKey(root) {
+    var cur = window.APEX_CURSOR || {};
+    var page = cur.page || (S.snapshot && S.snapshot.page) || null;
+    if (!page) return null;
+    var kind = root && root.classList.contains('ppt-viewer') ? 'pptx' : 'pdf';
+    return kind + '|' + docKey(root) + '|' + page;
+  }
+  function pageLinks() { try { return JSON.parse(localStorage.getItem('apex.axo.pageLinks') || '{}'); } catch (e) { return {}; } }
+  function savePageLink(fjs, samehId) {
+    try {
+      var root = S.snapshot && S.snapshot.root;
+      var key = pageLinkKey(root); if (!key) return;
+      var all = pageLinks();
+      all[key] = { fjs: fjs, samehId: samehId || null, ts: Date.now() };
+      var keys = Object.keys(all);
+      if (keys.length > 300) keys.sort(function (a, b) { return all[a].ts - all[b].ts; }).slice(0, keys.length - 300).forEach(function (k) { delete all[k]; });
+      localStorage.setItem('apex.axo.pageLinks', JSON.stringify(all));
+    } catch (e) { /* storage full: summon still works */ }
+  }
+  function savedForPage(root) {
+    var key = pageLinkKey(root); if (!key) return null;
+    var hit = pageLinks()[key];
+    return hit ? { key: key, fjs: hit.fjs || [], samehId: hit.samehId || null } : null;
+  }
   function recents() { try { return JSON.parse(localStorage.getItem('apex.axo.recents') || '[]'); } catch (e) { return []; } }
   function pushRecent(fj) { try { var r = [fj].concat(recents().filter(function (x) { return x !== fj; })).slice(0, 8); localStorage.setItem('apex.axo.recents', JSON.stringify(r)); } catch (e) { /* ignore */ } }
 
@@ -308,7 +345,7 @@
       els.nameChip.textContent = '';
       S.items.forEach(function (x) {
         els.nameChip.append(h('b', { text: x.en + (x.side ? ' — ' + x.side : '') }),
-          h('span', { text: (x.ar ? x.ar + ' · ' : '') + x.fj + ' · ' + x.pack }));
+          h('span', { text: x.fj + ' · ' + x.pack }));
       });
       els.nameChip.hidden = false;
     } else els.nameChip.hidden = true;
@@ -345,13 +382,13 @@
     rows.forEach(function (x) {
       var row = h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-fj': x.fj, onclick: function () { summon([x.fj]); } },
         h('span', {}, h('span', { class: 'en', text: x.en + (x.side ? ' — ' + x.side : '') }),
-          h('span', { class: 'meta', text: (x.ar ? x.ar + ' · ' : '') + x.sys + ' · ' + x.pack })),
+          h('span', { class: 'meta', text: x.sys + ' · ' + x.pack })),
         h('span', { class: 'fj', text: x.fj }));
       els.list.append(row);
     });
   }
   async function showPicker() {
-    S.mode = 'pick'; S.sameh = null; els.banner.hidden = true; els.sideBtn.hidden = true; els.structsBtn.hidden = true;
+    S.mode = 'pick'; if (els.root) els.root.classList.add('axo-picking'); S.sameh = null; els.banner.hidden = true; els.sideBtn.hidden = true; els.structsBtn.hidden = true;
     els.stage.hidden = true; els.text.hidden = true; els.pick.hidden = false;
     setTitle(L('استدعاء بنية تشريحية', 'Summon a structure'), L('اختر عضوا ليظهر فوق المستند', 'Pick a structure to float above the document'));
     setNameShown(false);
@@ -420,7 +457,7 @@
     var items = (fjs || []).map(function (fj) { return typeof fj === 'string' ? byFj.get(fj) : fj; }).filter(Boolean);
     if (!items.length) { showError(L('بنية غير معروفة', 'Unknown structure')); return; }
     var my = ++S.token, t0 = performance.now();
-    S.mode = 'view'; S.items = items; S.tris = 0; S.loadMs = null; S.exactFjs = items.map(function (x) { return x.fj; }); setNameShown(false);
+    S.mode = 'view'; if (els.root) els.root.classList.remove('axo-picking'); S.items = items; S.tris = 0; S.loadMs = null; S.exactFjs = items.map(function (x) { return x.fj; }); setNameShown(false);
     els.pick.hidden = true; els.text.hidden = true; els.stage.hidden = false; els.err.hidden = true; els.structs.hidden = true;
     els.load.hidden = false; els.loadBar.style.width = '4%';
     setTitle(L('جارٍ استدعاء العضو…', 'Summoning structure…'), items.map(function (x) { return x.pack; }).join(' · '));
@@ -431,6 +468,7 @@
       if (!S.renderer) {
         S.renderer = new T.THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
         S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        S.renderer.setClearColor(0x000000, 0); // background 100% transparent; organ itself opaque
         S.renderer.outputColorSpace = THREE.SRGBColorSpace;
         S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.15;
         els.stage.prepend(S.renderer.domElement);
@@ -511,6 +549,7 @@
         items.map(function (x) { return x.fj; }).join(', ') + ' · ' + packs.join(' · ') + ' · ' + S.loadMs + 'ms · ' + S.tris.toLocaleString() + ' tris');
       els.foot.textContent = 'BodyParts3D © DBCLS · CC BY 4.0 · ' + L('المصدر: ', 'from: ') + (S.packFrom || '') + ' · ' + S.loadMs + 'ms';
       items.forEach(function (x) { pushRecent(x.fj); });
+      if (!opts.noSave) savePageLink(items.map(function (x) { return x.fj; }), S.sameh ? S.sameh.id : null);
       ensureLoop();
       window.dispatchEvent(new CustomEvent('apex:anatomy-summon', { detail: { fjs: items.map(function (x) { return x.fj; }), loadMs: S.loadMs } }));
     } catch (e) {
@@ -586,7 +625,7 @@
     var st = S.sameh.structures.find(function (x) { return x.all.indexOf(fj) >= 0; });
     els.nameChip.textContent = '';
     els.nameChip.append(h('b', { text: st ? structLabel(st, fj) : fj }));
-    if (st && st.ar) els.nameChip.append(h('span', { text: st.ar }));
+    /* English name only (Fariss ruling) */
     els.nameChip.hidden = false; S.nameShown = true;
     els.nameBtn.setAttribute('aria-pressed', 'true');
   }
@@ -598,7 +637,7 @@
       st.all.forEach(function (fj) {
         if (S.exactFjs.indexOf(fj) < 0) return;
         var row = h('button', { class: 'axo-row', type: 'button', 'data-fj': fj, onclick: function () { focusFj(fj); } },
-          h('span', {}, h('span', { class: 'en', text: structLabel(st, fj) }), h('span', { class: 'meta', text: (st.ar || '') + (fj === entry.primary ? ' · ★ ' + L('الأساسي', 'primary') : '') })),
+          h('span', {}, h('span', { class: 'en', text: structLabel(st, fj) }), h('span', { class: 'meta', text: (fj === entry.primary ? '★ primary' : '') })),
           h('span', { class: 'fj', text: fj }));
         els.structs.append(row);
       });
@@ -627,7 +666,7 @@
     if (!S.open) {
       S.snapshot = snapshotReader(opts.root || document.querySelector('.pdf-viewer, .ppt-viewer'));
       S.open = true; S.minimized = false; els.root.hidden = false; els.mini.hidden = true;
-      document.documentElement.style.overflow = 'hidden';
+      /* reader stays scrollable: organ floats in transparent space */
     }
     try {
       await loadIndex(); await loadSameh();
@@ -638,7 +677,7 @@
       els.sideBtn.textContent = L('الجهة: زوج', 'Side: pair');
       if (entry.model === 'absent' || !entry.structures.length) {
         // §5 rule 4: absent -> text-only panel, NO model call
-        S.mode = 'text'; S.items = []; S.exactFjs = []; S.tris = 0; S.loadMs = null; S.packFrom = null;
+        S.mode = 'text'; if (els.root) els.root.classList.add('axo-picking'); S.items = []; S.exactFjs = []; S.tris = 0; S.loadMs = null; S.packFrom = null;
         els.pick.hidden = true; els.stage.hidden = true; els.text.hidden = false;
         setTitle(entry.id + ' · ' + (entry.lesson || ''), entry.titleEn || '');
         els.text.textContent = '';
@@ -685,7 +724,7 @@
       S.snapshot = snapshotReader(opts.root || document.querySelector('.pdf-viewer, .ppt-viewer'));
       S.open = true; S.minimized = false;
       els.root.hidden = false; els.mini.hidden = true;
-      document.documentElement.style.overflow = 'hidden';
+      /* reader stays scrollable: organ floats in transparent space */
     }
     if (opts.sameh || opts.imageId) { openSameh(opts.sameh || opts.imageId, opts); return; }
     if (opts.fj || opts.fjs || opts.query) {
@@ -694,7 +733,13 @@
         if (opts.query) { var x = resolve(opts.query); if (x) list = [x.fj]; }
         if (list.length) summon(list); else showPicker();
       }).catch(function (e) { showPicker(); showError(e.message); });
-    } else showPicker();
+    } else {
+      var saved = savedForPage(S.snapshot && S.snapshot.root);
+      if (saved && (saved.samehId || saved.fjs.length)) {
+        if (saved.samehId) openSameh(saved.samehId, opts);
+        else loadIndex().then(function () { summon(saved.fjs); }).catch(function () { showPicker(); });
+      } else showPicker();
+    }
     ensureLoop();
   }
   function minimize() {
@@ -709,11 +754,12 @@
     S.minimized = false;
     S.snapshot = snapshotReader(S.snapshot && S.snapshot.root);
     els.root.hidden = false; els.mini.hidden = true;
-    document.documentElement.style.overflow = 'hidden';
+    /* reader stays scrollable: organ floats in transparent space */
     ensureLoop();
   }
   function close() {
     if (!S.open) return;
+    try { dismissedKey = pageLinkKey(S.snapshot && S.snapshot.root); } catch (e) { dismissedKey = null; }
     S.token++;
     var res = restoreReader();
     S.open = false; S.minimized = false;
@@ -764,7 +810,17 @@
     var fl = root.querySelector('.rd-float');
     if (fl && !fl.querySelector('.axo-summon')) fl.append(makeBtn('float'));
   }
-  function scan() { document.querySelectorAll('.pdf-viewer, .ppt-viewer').forEach(inject); }
+  function scan() {
+    document.querySelectorAll('.pdf-viewer, .ppt-viewer').forEach(inject);
+    if (S.open) return;
+    var root = document.querySelector('.pdf-viewer, .ppt-viewer');
+    if (!root) { autoKey = null; return; }
+    var saved = savedForPage(root);
+    if (dismissedKey && (!saved || saved.key !== dismissedKey)) dismissedKey = null;
+    if (!saved || saved.key === dismissedKey || saved.key === autoKey) return;
+    autoKey = saved.key;
+    open({ root: root });
+  }
   var mo = new MutationObserver(function () { scan(); });
   function start() {
     css(); scan();
@@ -776,7 +832,7 @@
   window.addEventListener('apex:summon-anatomy', function (e) { open(e.detail || {}); });
 
   window.ApexAnatomyOverlay = {
-    version: '1.0', open: open, close: close, minimize: minimize, restore: restore,
+    version: '1.1', open: open, close: close, minimize: minimize, restore: restore,
     summon: function (fjs) { open({ fjs: Array.isArray(fjs) ? fjs : [fjs] }); },
     summonQuery: function (q) { open({ query: q }); },
     state: state, rotateBy: rotateBy, zoomBy: zoomBy, resetView: resetView,
