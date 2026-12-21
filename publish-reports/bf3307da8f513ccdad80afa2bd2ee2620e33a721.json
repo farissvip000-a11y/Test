@@ -2,8 +2,11 @@
  "zolai_report_commit": "bf3307da8f513ccdad80afa2bd2ee2620e33a721",
  "zolai_report_path": "outbox/report-52-v5270-governance-2026-12-21.md",
  "report_committed_at": "2026-12-21T17:45:18Z",
- "version": "vgate-policy-install",
- "base_commit": "a98632840efc18b9eb42ec1db9ea17bc952c0fff",
+ "report_content_sha": "7fdd05196169ddcb671c55c5000dbd8ad477f841",
+ "gate_checked_at": "2026-12-21T20:33:15.060190+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate)",
+ "version": "vgate-policy-v31",
+ "base_commit": "e10e918fcac781d5155087fe5dda28de9a10ed66",
  "build_identity": {
   "living_version": null,
   "living_build_id": null,
