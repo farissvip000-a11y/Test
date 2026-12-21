@@ -68,6 +68,7 @@ jobs:
             if (!keep.includes(cacheM[1])) { await deny('LIVING_KEEP at head does not include living cache ' + cacheM[1] + '.'); return; }
             if (!swvM || cc.main_sw_version !== swvM[1]) { await deny('SW version claim mismatch: mirror=' + cc.main_sw_version + ' vs head=' + (swvM && swvM[1]) + '.'); return; }
             const bi = mirror.build_identity || {};
+            if (!bi.living_version || !bi.living_build_id || !bi.main_sw_version) { await deny('build identity null/null rejected: mirror build_identity incomplete.'); return; }
             if (!buildM || bi.living_version !== buildM[1] || bi.living_build_id !== buildM[2]) { await deny('build identity mismatch: mirror=' + bi.living_version + '/' + bi.living_build_id + ' vs head=' + (buildM && buildM[1] + '/' + buildM[2]) + '.'); return; }
             if (!mirror.tests || mirror.tests.report_path !== mirror.zolai_report_path) { await deny('tests evidence not linked to the report.'); return; }
             core.info('Policy PASS: report ' + sha + ' at ' + mirror.report_committed_at + ' < first commit ' + firstCommitAt + '; cache/SW/build claims match head files.');
