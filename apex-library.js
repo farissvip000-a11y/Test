@@ -2346,7 +2346,7 @@ async function viewDoc(root, id, params = {}) {
     }
   }
 
-  const side = h('div', { class: 'grid' },
+  const side = h('div', { class: 'grid doc-side' },
     h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon('info') + `<h3>${t('metadata')}</h3>` }),
       h('table', { class: 't' }, [[t('type'), d.kind.toUpperCase()], [t('size'), fmtBytes(d.size || 0)], [t('added'), fmtDate(new Date(d.created), getLang(), { dateStyle: 'medium' })],
         [t('subject'), subject?.name || '—'], [t('folder'), path.map((p) => p.name).join(' / ') || '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, b))))),

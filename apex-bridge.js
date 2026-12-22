@@ -3334,7 +3334,7 @@
     var later = function () { populateShareSelects(); refreshShareSize(); flushOutbox(); };
     if (window.requestIdleCallback) requestIdleCallback(later, { timeout: 800 }); else setTimeout(later, 0);
   }
-  function closePanel() { ui.panel.classList.remove('open'); if(!voice.open) stopMailboxPoll(); if (ui.fab) ui.fab.setAttribute('aria-expanded', 'false'); }
+  function closePanel() { if (!ui.panel) return; ui.panel.classList.remove('open'); if(!voice.open) stopMailboxPoll(); if (ui.fab) ui.fab.setAttribute('aria-expanded', 'false'); }
 
   function buildUi() {
     var bootFab = document.getElementById('zb-boot-fab'); if (bootFab) bootFab.remove(); // v5.205: replace instant boot FAB
@@ -3391,7 +3391,7 @@
     addEventListener('scroll', onScrollFab, { passive: true, capture: true });
     var fabRoute = function () {
       var reader = /^#\/library\/doc\//.test(location.hash || '');
-      fab.classList.toggle('zb-mini', reader && !ui.panel.classList.contains('open')); // v5.205: reader hid the FAB entirely — shrink, stay tappable
+      fab.classList.toggle('zb-mini', reader && !(ui.panel && ui.panel.classList.contains('open'))); // v5.300: fabRoute runs before ui.panel exists when booting on a reader route — unguarded read threw and the panel never built (Fariss 2026-12-22 classList toast) // v5.205: reader hid the FAB entirely — shrink, stay tappable
     };
     addEventListener('hashchange', fabRoute); fabRoute();
     addEventListener('resize', function () { // v5.205: rotation/resize could strand the FAB off-screen
