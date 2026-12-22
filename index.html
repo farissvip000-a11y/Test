@@ -4577,9 +4577,10 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: run, html: icon('ai') + `<span>${L('ولّد الشرائح', 'Generate slides')}</span>` });
   const form = h('div', null, aiKeyBox2(ai, false), h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), topicBox, rangeBox,
     h('div', { class: 'grid cols-3' }, h('div', { class: 'field' }, h('label', null, L('عدد الشرائح', 'Slides')), count), h('div', { class: 'field' }, h('label', null, L('اللغة', 'Language')), langSel), h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel), h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel), h('div', { class: 'field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
-    anatomyBox, h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr), verbBox, appendixBox, embedBox, h('div', { class: 'row mt', style: { position: 'sticky', bottom: '0', zIndex: '2', background: 'var(--surface)', padding: '10px 0', margin: '0', gap: '10px', alignItems: 'center' } }, genBtn, cancelBtn, elapsedEl, h('span', { class: 'small muted', title: 'APEX version' }, 'v5.215')), status, out); // v5.215 visible version so Fariss can prove which shell his phone runs
+    anatomyBox, h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr), verbBox, appendixBox, embedBox, h('div', { class: 'row mt', style: { position: 'sticky', bottom: '0', zIndex: '2', background: 'var(--surface)', padding: '10px 0', margin: '0', gap: '10px', alignItems: 'center' } }, genBtn, cancelBtn, elapsedEl, h('span', { class: 'small muted', title: 'APEX version' }, (() => { try { return 'v' + __r('js/services/backup-format.js').APP_VERSION; } catch (e) { return 'APEX'; } })())), status, out); // visible version so Fariss can prove which shell his phone runs
   const m = modal({ title: L('توليد شرائح', 'Generate slides'), wide: true, body: form, actions: [{ label: t('close'), kind: 'ghost' }] });
-  let ctl = null; const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
+  let ctl = null; let span = null; // v5.277: span lives in aiSlides scope so preview()/makeFile can read sourcePageCount (was run()-local -> 'span is not defined' on save/download)
+  const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
 
   let studioWarned = false; const warnStudio = () => { if (!studioWarned) { studioWarned = true; toast(L('تعذّر تحميل استوديو الشرائح: القالب والتشريح قد لا يُطبَّقا. تحقق من النت وأعد المحاولة.', 'Slide studio failed to load: template/anatomy may not apply. Check connection and retry.'), 'err'); } };
   if (!window.ApexStudio && window.__apexStudioReady) window.__apexStudioReady.then((ok) => { if (ok && window.ApexStudio) { anatomySubject.textContent = ''; window.ApexStudio.anatomyCatalog().forEach((x) => anatomySubject.append(h('option', { value: x.id }, x.labelEn + ' · BodyParts3D'))); } });
@@ -4602,7 +4603,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         text = await rangeText(src, lo, hi); if (!text || !text.trim()) throw new ai.AiError('notext', 'no text in range');
       } else if (!topicMode) text = presetText || (src.kind === 'pptx' ? await rangeText(src, 1, 100000) : await docText(src, status, true));
       if (!topicMode) { const reqs = ai.planSlideRequests(text, c.provider, verb, lang, c.apiKey); if (reqs > 1 && !(await askConfirm(L(`الملف كبير ولا يكفيه طلب واحد لهذا المزوّد${verb ? ' (النقل الحرفي يقسّم النص إلى أجزاء صغيرة ليُنقل كاملاً)' : ''}؛ سيُنفَّذ على ${reqs} طلبات (دفعات) دون حذف أي محتوى. هل تريد المتابعة؟`, `This source is too large for a single request with this provider${verb ? ' (verbatim mode splits the text into small parts so it is carried completely)' : ''}; it will run in ${reqs} batches with no content dropped. Continue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; } }
-      let pageImages = null; let assets = []; let span = null;
+      let pageImages = null; let assets = []; span = null;
       if (!topicMode && (src.kind === 'pdf' || src.kind === 'pptx')) {
         const isP = src.kind === 'pptx'; const unitAr = isP ? 'شريحة' : 'صفحة'; const unitEn = isP ? 'slide(s)' : 'page(s)';
         status.textContent = L('جاري فحص الصور والجداول غير القابلة للنسخ…', 'Checking pictures and tables that cannot be copied…');
@@ -12579,7 +12580,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.271)' : 'Check for update now (v5.271)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v' + APP_VERSION + ')' : 'Check for update now (v' + APP_VERSION + ')'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -15550,7 +15551,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.276';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.277';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -21914,7 +21915,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null,attempts=0;function load(){if(started)return started;attempts++;
  var bust=attempts>1?('&r='+attempts+'-'+Date.now()):'';
- started=['apex-studio.js?v=5.276'+bust,'apex-decisive.js?v=5.276'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
+ started=['apex-studio.js?v=5.277'+bust,'apex-decisive.js?v=5.277'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -22063,7 +22064,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5251.js?v=5.268"></script>
 <script defer src="apex-v5254.js?v=5.268"></script>
 <script defer src="apex-v5259.js?v=5.268"></script>
-<script defer src="apex-anatomy-overlay.js?v=5.276"></script>
+<script defer src="apex-anatomy-overlay.js?v=5.277"></script>
 </body>
 
 </html>
