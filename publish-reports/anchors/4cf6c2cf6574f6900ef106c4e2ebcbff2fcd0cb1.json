@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "4cf6c2cf6574f6900ef106c4e2ebcbff2fcd0cb1",
+ "zolai_report_path": "outbox/publish-report-v5.308-2026-12-22.md",
+ "report_committed_at": "2026-12-22T21:50:09Z",
+ "report_content_sha": "dd7ac0404286e7c06c3cd9efac672f1ad354cf9062aa076a890809ac0ea6d4e9",
+ "report_blob_sha": "b674cf41e8afe9f41d799f583fccb58f931500f5",
+ "gate_checked_at": "2026-12-22T23:50:11.908208+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
