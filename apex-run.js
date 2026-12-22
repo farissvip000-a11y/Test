@@ -2295,7 +2295,7 @@
     } else {
       var px = S ? (S.camX || 0) : 0;
       camSmoothX += (px * 0.55 - camSmoothX) * Math.min(1, (dt || 0.016) * 6);
-      cx = camSmoothX + shakeX; cy = CAMY + shakeY; cz = CAMD; lx = camSmoothX * 0.85; ly = 1.95; lz = -20;
+      cx = camSmoothX + shakeX; cy = CAMY + shakeY; cz = CAMD; lx = camSmoothX * 0.85; ly = 2.02; lz = -20;   // R3 keep close/low camera, a touch more road ahead
       if (S && S.dying) { var k = Math.min(1, S.deathT / 1.2); cz = CAMD - 3 * k; cy = CAMY - 1.2 * k; }
     }
     CAMPOS.x = cx; CAMPOS.y = cy; CAMPOS.z = cz; CAM.x = cx; CAM.y = cy; CAM.z = cz;
@@ -2325,7 +2325,8 @@
     for (var zc = first; zc < pz + 170; zc += segLen) {
       var glz = -(zc + segLen / 2 - pz), idx = Math.round(zc / segLen), alt = idx & 1;
       var col = alt ? gb : g;
-      gmat.color = [col[0] * 0.92 + 0.015, col[1] * 0.92 + 0.015, col[2] * 1.0 + 0.025];   // v5.282 darker track: player silhouette separates gmat.tex = TEX.ground; gmat.uv = [roadW / 4, segLen / 4, 0, 0]; gmat.emis = [0.012, 0.012, 0.02]; gmat.env = 0.22; gmat.spec = 0.45; gmat.shine = 40;
+      gmat.color = [col[0] * 0.92 + 0.015, col[1] * 0.92 + 0.015, col[2] * 1.0 + 0.025];   // v5.282 darker track: player silhouette separates
+      gmat.tex = TEX.ground; gmat.uv = [roadW / 4, segLen / 4, 0, 0]; gmat.emis = [0.012, 0.012, 0.02]; gmat.env = 0.22; gmat.spec = 0.45; gmat.shine = 40;
       drawMesh(MESH.ground, 0, 0, glz, 0, 0, 0, roadW, 1, segLen, gmat);
       // outer ground (sidewalks / floor) on both sides, darker
       gmat.color = [col[0] * 0.6 + 0.012, col[1] * 0.6 + 0.012, col[2] * 0.68 + 0.018]; gmat.uv = [10, segLen / 4, 0, 0]; gmat.env = 0.05; gmat.spec = 0.1; gmat.emis = [0, 0, 0];
@@ -2336,18 +2337,18 @@
       M1.color = kc; M1.emis = [0, 0, 0]; M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.4; M1.shine = 30; M1.env = 0.15; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false;
       drawMesh(MESH.box, -(roadW / 2 + 0.2), 0.18, glz, 0, 0, 0, 0.5, 0.4, segLen, M1);
       drawMesh(MESH.box, (roadW / 2 + 0.2), 0.18, glz, 0, 0, 0, 0.5, 0.4, segLen, M1);
-      fxFlat(-(roadW / 2 - 0.05), 0.04, glz, 0.34, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.9 * PAL.glow);
-      fxFlat((roadW / 2 - 0.05), 0.04, glz, 0.34, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.9 * PAL.glow);
+      fxFlat(-(roadW / 2 - 0.05), 0.04, glz, 0.34, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.5 * PAL.glow);   // R3 side light never outshines player/markers
+      fxFlat((roadW / 2 - 0.05), 0.04, glz, 0.34, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.5 * PAL.glow);
       // soft glow wash over the road edges, so the track reads as lit rather than flat
-      fxFlat(-(roadW / 2 - 0.9), 0.05, glz, 1.8, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.16 * PAL.glow);
-      fxFlat((roadW / 2 - 0.9), 0.05, glz, 1.8, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.16 * PAL.glow);
-      fxFlat(-(roadW / 2 - 0.55), 0.055, glz, 0.18, segLen, 1, 0.8, 0.15, 0.8);
-      fxFlat((roadW / 2 - 0.55), 0.055, glz, 0.18, segLen, 1, 0.8, 0.15, 0.8);
+      fxFlat(-(roadW / 2 - 0.9), 0.05, glz, 1.8, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.09 * PAL.glow);
+      fxFlat((roadW / 2 - 0.9), 0.05, glz, 1.8, segLen, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.09 * PAL.glow);
+      fxFlat(-(roadW / 2 - 0.55), 0.055, glz, 0.18, segLen, 1, 0.8, 0.15, 0.45);
+      fxFlat((roadW / 2 - 0.55), 0.055, glz, 0.18, segLen, 1, 0.8, 0.15, 0.45);
       // subway track: sleepers + shiny rails per lane
       M1.tex = null; M1.uv = null; M1.alpha = 1; M1.emis = [0, 0, 0]; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false;
       var slpStep = (S && S.lowPerf) ? 4.8 : 2.4;
       for (var slp = 0; slp < segLen; slp += slpStep) { M1.color = [0.23, 0.19, 0.16]; M1.spec = 0.05; M1.shine = 8; M1.env = 0.05; drawMesh(MESH.box, 0, 0.025, glz - segLen / 2 + slp + 1.2, 0, 0, 0, roadW - 1.1, 0.05, 0.52, M1); }
-      M1.color = [0.78, 0.82, 0.88]; M1.spec = 0.95; M1.shine = 80; M1.env = 0.6;
+      M1.color = [0.4, 0.44, 0.5]; M1.spec = 0.7;   // R3 rails dimmer: fewer competing white lines M1.shine = 80; M1.env = 0.6;
       for (var li2 = 0; li2 < NL; li2++) { var lx2 = laneX(li2); drawMesh(MESH.box, lx2 - 0.72, 0.06, glz, 0, 0, 0, 0.1, 0.07, segLen, M1); drawMesh(MESH.box, lx2 + 0.72, 0.06, glz, 0, 0, 0, 0.1, 0.07, segLen, M1); }
     }
     // light posts along both edges: post, lamp head and a glow halo (gives depth and a sense of speed)
@@ -2358,17 +2359,17 @@
         var px2 = sd * (roadW / 2 + 0.75);
         M1.tex = null; M1.uv = null; M1.alpha = 1; M1.color = [0.12, 0.14, 0.24]; M1.emis = [0, 0, 0]; M1.spec = 0.6; M1.shine = 40; M1.env = 0.25; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false;
         drawMesh(MESH.box, px2, 0.95, plz, 0, 0, 0, 0.26, 1.9, 0.26, M1);
-        fxQuad(px2, 1.95, plz + 0.2, 2.4, 2.4, pc[0], pc[1], pc[2], 0.38 * PAL.glow);
-        fxFlat(sd * (roadW / 2 - 0.9), 0.06, plz, 2.6, 2.6, pc[0], pc[1], pc[2], 0.22 * PAL.glow);
+        fxQuad(px2, 1.95, plz + 0.2, 2.4, 2.4, pc[0], pc[1], pc[2], 0.24 * PAL.glow);
+        fxFlat(sd * (roadW / 2 - 0.9), 0.06, plz, 2.6, 2.6, pc[0], pc[1], pc[2], 0.12 * PAL.glow);
       }
       // thin cross light on the road surface
-      fxFlat(0, 0.045, plz, roadW - 0.6, 0.12, pc[0], pc[1], pc[2], 0.18 * PAL.glow);
+      fxFlat(0, 0.045, plz, roadW - 0.6, 0.12, pc[0], pc[1], pc[2], 0.09 * PAL.glow);
     }
     // lane dividers: moving dashes
     var dash = 6, off = ((pz % dash) + dash) % dash;
     for (var d = -dash; d < 160; d += dash) {
       var zz = -(d - off) - 1.5;
-      dividerXs().forEach(function (x) { fxFlat(x, 0.035, zz, 0.2, 3, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.55); });
+      dividerXs().forEach(function (x) { fxFlat(x, 0.035, zz, 0.13, 3, PAL.neon[0], PAL.neon[1], PAL.neon[2], 0.22); });   // R3 thinner, dimmer dividers
     }
   }
 
@@ -2529,31 +2530,10 @@
     P(MESH.box, x, hY - 0.12, hZ - 0.21, 0, 0, 0, face === 'win' || face === 'happy' ? 0.14 : 0.07, 0.035, 0.03, dark, null, { unlit: true });
     // aura / boost trail + magnet ring
     var boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
-    fxQuad(x, yB + 1.2, 0.5, 2.9, 2.9, glowc[0], glowc[1], glowc[2], 0.14 * pulse);   // v5.282 halo no longer washes the silhouette
+    fxQuad(x, yB + 1.2, 0.5, 2.3, 2.3, glowc[0], glowc[1], glowc[2], 0.07 * pulse);   // R3 halo faint: silhouette edges stay crisp
     if (!preview && S.state === 'run' && !S.dying) {
-      var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
-      var gy2 = groundYAt(S.x, S.z);
-      // v5.282 amber ground speed streaks streaming BEHIND the player: motion direction reads instantly
-      for (var sd2 = -1; sd2 <= 1; sd2 += 2) fxFlat(x + sd2 * 1.15, gy2 + 0.05, 2.8, 0.3, 5.6, 1, 0.62, 0.1, 0.42 * vv + (boost ? 0.25 : 0));
-      if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
-      // v5.282 pulsing amber chevrons on the ground AHEAD, pointing away from camera (run direction)
-      for (var ci = 0; ci < 3; ci++) {
-        var cz2 = -3.1 - ci * 1.65, pu = 0.8 + 0.35 * Math.sin(S.t * 7 - ci * 1.1);
-        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
-        M1.color = [pu, 0.62 * pu, 0.1 * pu]; M1.emis = M1.color;
-        drawMesh(MESH.box, x - 0.58, gy2 + 0.05, cz2 + 0.42, 0, -0.72, 0, 1.5, 0.07, 0.42, M1);
-        drawMesh(MESH.box, x + 0.58, gy2 + 0.05, cz2 + 0.42, 0, 0.72, 0, 1.5, 0.07, 0.42, M1);
-      }
-      // v5.282 glowing medical-cross back panel: the BACK is unmistakable from behind
-      if (S.slideT <= 0) {
-        var lean2 = S.grounded ? 0.17 : 0.1, by = yB + 1.5 - (S.grounded ? 0 : 0.35), bz = 0.58 - Math.sin(lean2) * 0.7;
-        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.3; M1.shine = 30; M1.env = 0.1; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
-        M1.color = [0.05, 0.3, 0.38]; M1.emis = [0.01, 0.1, 0.13];
-        drawMesh(MESH.box, x, by, bz, lean2, 0, -S.lean * 0.45, 0.8, 0.98, 0.2, M1);
-        M1.unlit = true; M1.color = [1, 1, 1]; M1.emis = [0.85, 0.85, 0.85];
-        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.22, 0.66, 0.06, M1);
-        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.6, 0.22, 0.06, M1);
-      }
+      drawDirMarkers(x, groundYAt(S.x, S.z), boost);   // R3 shared layout: ahead in run/jump/slide
+      drawBackPanel(x, yB);                            // R3 medic backpack, visible in every state
     }
     if (!preview && S.magnetT > 0) { var rs = 3.6 + Math.sin(S.t * 8) * 0.2; P(MESH.torus, x, yB + 0.95, 0, Math.PI / 2, S.t * 3, 0, rs, rs, rs, [1, 0.3, 0.4], [1, 0.3, 0.4], { unlit: true }); }
   }
@@ -2812,7 +2792,7 @@
     var skin = TEX.skin;
     var jacket = skin.jacketRGB || (skin.jacketRGB = hex3(skin.body[1]));
     var accent = skin.lineRGB || (skin.lineRGB = hex3(skin.line));
-    var tint = [1.1 + (jacket[0] - 1) * 0.16, 1.1 + (jacket[1] - 1) * 0.16, 1.1 + (jacket[2] - 1) * 0.16];   // v5.282 player pops, less cyan grade   // subtle grade toward the skin colour
+    var tint = [1.16 + (jacket[0] - 1) * 0.22, 1.16 + (jacket[1] - 1) * 0.22, 1.16 + (jacket[2] - 1) * 0.22];   // R3 stronger material contrast, size unchanged
     m4model(MODEL, x, yB, 0, rx, ry, rz, sxz, sy, sxz);
     if (CHAR_GPU) {
       gl.useProgram(SKINP);
@@ -2857,6 +2837,69 @@
     curMesh = null;
     useMain();   // restore the main program + environment uniforms for the rest of the frame
   }
+
+  /* R3 direction markers: ONE layout for every state (run/jump/slide, GLB + legacy).
+     Forward is -z (away from camera). Tips sit in the road AHEAD of the player,
+     never around the feet or under the body; in the air they shift ahead of the
+     predicted landing point, and during a lane change they lead into the target lane. */
+  function dirMarkerLayout(x) {
+    var lead = clamp(S.tx - S.x, -1.7, 1.7) * 0.55;
+    var shift = 0, landZ = 0;
+    if (!S.grounded) {
+      var tLand = (S.vy + Math.sqrt(S.vy * S.vy + 2 * GRAV * Math.max(0, S.y))) / GRAV;
+      landZ = -S.v * tLand;
+      shift = clamp(-landZ - 3.0, 2.5, 9);   // first tip lands ~2.4 ahead of touchdown
+    }
+    var tips = [];
+    for (var ci = 0; ci < 3; ci++) tips.push(-5.4 - shift - ci * 2.3);
+    return { x: x, mx: x + lead, shift: shift, landZ: landZ, tips: tips };
+  }
+  function drawDirMarkers(x, gy2, boost) {
+    var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
+    for (var sd2 = -1; sd2 <= 1; sd2 += 2) fxFlat(x + sd2 * 1.15, gy2 + 0.05, 2.8, 0.3, 5.6, 1, 0.62, 0.1, 0.34 * vv + (boost ? 0.25 : 0));
+    if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, S.y + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
+    var L = dirMarkerLayout(x);
+    if (!S.grounded) {   // landing ring: where he will touch down, markers stay beyond it
+      M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+      M1.color = [1, 0.85, 0.4]; M1.emis = M1.color;
+      drawMesh(MESH.torus, L.mx, gy2 + 0.07, L.landZ, Math.PI / 2, 0, 0, 1.9, 1.9, 1.9, M1);
+    }
+    for (var ci = 0; ci < 3; ci++) {
+      var tipZ = L.tips[ci], pu = 0.85 + 0.4 * Math.sin(S.t * 8 - ci * 1.4);
+      M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+      M1.color = [0.08, 0.05, 0.02]; M1.emis = M1.color;   // dark outline underlay: contrast on any track colour
+      drawMesh(MESH.box, L.mx - 0.52, gy2 + 0.045, tipZ + 0.7, 0, 0.94, 0, 1.78, 0.06, 0.68, M1);
+      drawMesh(MESH.box, L.mx + 0.52, gy2 + 0.045, tipZ + 0.7, 0, -0.94, 0, 1.78, 0.06, 0.68, M1);
+      M1.color = [pu, 0.62 * pu, 0.08 * pu]; M1.emis = M1.color;
+      drawMesh(MESH.box, L.mx - 0.48, gy2 + 0.075, tipZ + 0.65, 0, 0.94, 0, 1.62, 0.07, 0.5, M1);
+      drawMesh(MESH.box, L.mx + 0.48, gy2 + 0.075, tipZ + 0.65, 0, -0.94, 0, 1.62, 0.07, 0.5, M1);
+    }
+    return L;
+  }
+  /* R3 back panel as a coherent medic backpack: body + top flap + side pockets +
+     shoulder straps + white cross, hugging the torso (also visible mid-slide). */
+  function drawBackPanel(x, yB) {
+    var slide = S.slideT > 0;
+    var lean2 = slide ? -0.85 : (S.grounded ? 0.17 : 0.1);
+    var by = yB + (slide ? 0.88 : 1.42) - (!S.grounded && !slide ? 0.3 : 0);
+    var bz = slide ? 0.55 : 0.5 - Math.sin(lean2) * 0.55;
+    var rz2 = -S.lean * 0.45;
+    M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.35; M1.shine = 30; M1.env = 0.1; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+    M1.color = [0.04, 0.34, 0.42]; M1.emis = [0.01, 0.11, 0.14];
+    drawMesh(MESH.box, x, by, bz, lean2, 0, rz2, 0.72, 0.88, 0.2, M1);                       // pack body
+    M1.color = [0.03, 0.24, 0.3]; M1.emis = [0.01, 0.08, 0.1];
+    drawMesh(MESH.box, x, by + 0.4, bz + 0.01, lean2, 0, rz2, 0.76, 0.2, 0.23, M1);           // top flap
+    drawMesh(MESH.box, x - 0.43, by - 0.12, bz, lean2, 0, rz2, 0.16, 0.42, 0.24, M1);         // side pockets
+    drawMesh(MESH.box, x + 0.43, by - 0.12, bz, lean2, 0, rz2, 0.16, 0.42, 0.24, M1);
+    M1.color = [0.05, 0.07, 0.16]; M1.emis = [0, 0, 0];
+    drawMesh(MESH.box, x - 0.24, by + 0.18, bz - 0.17, lean2 + 0.5, 0, rz2, 0.13, 0.95, 0.06, M1);   // shoulder straps over the torso
+    drawMesh(MESH.box, x + 0.24, by + 0.18, bz - 0.17, lean2 + 0.5, 0, rz2, 0.13, 0.95, 0.06, M1);
+    M1.unlit = true; M1.color = [1, 0.62, 0.1]; M1.emis = [0.7, 0.42, 0.06];
+    drawMesh(MESH.box, x, by - 0.38, bz + 0.11, lean2, 0, rz2, 0.72, 0.09, 0.05, M1);         // amber base stripe
+    M1.color = [1, 1, 1]; M1.emis = [0.85, 0.85, 0.85];
+    drawMesh(MESH.box, x, by + 0.04, bz + 0.13, lean2, 0, rz2, 0.2, 0.58, 0.06, M1);          // white cross
+    drawMesh(MESH.box, x, by + 0.04, bz + 0.13, lean2, 0, rz2, 0.52, 0.2, 0.06, M1);
+  }
   function drawBall(pz, t, preview) {
     if (!CHAR_OK) { drawBallLegacy(pz, t, preview); return; }
     if (!preview && S.inv > 0 && Math.floor(S.t * 18) % 2 === 0 && S.shieldPop <= 0) { drawShadow(S.x, S, null); return; }
@@ -2865,31 +2908,10 @@
     var skin = TEX.skin, glowc = skin.glowRGB || (skin.glowRGB = hex3(skin.glow));
     var x = preview ? 0 : S.x, yB = preview ? 0.02 : S.y;
     var boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
-    fxQuad(x, yB + 1.2, 0.5, 2.9, 2.9, glowc[0], glowc[1], glowc[2], 0.14 * pulse);   // v5.282 halo no longer washes the silhouette
+    fxQuad(x, yB + 1.2, 0.5, 2.3, 2.3, glowc[0], glowc[1], glowc[2], 0.07 * pulse);   // R3 halo faint: silhouette edges stay crisp
     if (!preview && S.state === 'run' && !S.dying) {
-      var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
-      var gy2 = groundYAt(S.x, S.z);
-      // v5.282 amber ground speed streaks streaming BEHIND the player: motion direction reads instantly
-      for (var sd2 = -1; sd2 <= 1; sd2 += 2) fxFlat(x + sd2 * 1.15, gy2 + 0.05, 2.8, 0.3, 5.6, 1, 0.62, 0.1, 0.42 * vv + (boost ? 0.25 : 0));
-      if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
-      // v5.282 pulsing amber chevrons on the ground AHEAD, pointing away from camera (run direction)
-      for (var ci = 0; ci < 3; ci++) {
-        var cz2 = -3.1 - ci * 1.65, pu = 0.8 + 0.35 * Math.sin(S.t * 7 - ci * 1.1);
-        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
-        M1.color = [pu, 0.62 * pu, 0.1 * pu]; M1.emis = M1.color;
-        drawMesh(MESH.box, x - 0.58, gy2 + 0.05, cz2 + 0.42, 0, -0.72, 0, 1.5, 0.07, 0.42, M1);
-        drawMesh(MESH.box, x + 0.58, gy2 + 0.05, cz2 + 0.42, 0, 0.72, 0, 1.5, 0.07, 0.42, M1);
-      }
-      // v5.282 glowing medical-cross back panel: the BACK is unmistakable from behind
-      if (S.slideT <= 0) {
-        var lean2 = S.grounded ? 0.17 : 0.1, by = yB + 1.5 - (S.grounded ? 0 : 0.35), bz = 0.58 - Math.sin(lean2) * 0.7;
-        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.3; M1.shine = 30; M1.env = 0.1; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
-        M1.color = [0.05, 0.3, 0.38]; M1.emis = [0.01, 0.1, 0.13];
-        drawMesh(MESH.box, x, by, bz, lean2, 0, -S.lean * 0.45, 0.8, 0.98, 0.2, M1);
-        M1.unlit = true; M1.color = [1, 1, 1]; M1.emis = [0.85, 0.85, 0.85];
-        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.22, 0.66, 0.06, M1);
-        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.6, 0.22, 0.06, M1);
-      }
+      drawDirMarkers(x, groundYAt(S.x, S.z), boost);   // R3 shared layout: ahead in run/jump/slide
+      drawBackPanel(x, yB);                            // R3 medic backpack, visible in every state
     }
     if (!preview && S.magnetT > 0) {
       var rs = 3.6 + Math.sin(S.t * 8) * 0.2;
@@ -2909,7 +2931,7 @@
     gl.depthMask(true); depthOff = false;
     gl.clearColor(PAL.fog[0], PAL.fog[1], PAL.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     drawCalls = 0; curTex = null; cullOff = false; gl.enable(gl.CULL_FACE);
-    ENVIRO.fogN = camMode === 'showcase' ? 60 : 30; ENVIRO.fogF = camMode === 'showcase' ? 160 : 118;   // v5.282 calmer distance
+    ENVIRO.fogN = camMode === 'showcase' ? 60 : 44; ENVIRO.fogF = camMode === 'showcase' ? 160 : 142;   // R3 less horizon fog: depth stays readable
     drawSky(skyParams(), S.t);
     useMain(); fxBegin();
     if (camMode !== 'showcase') {
@@ -3720,7 +3742,7 @@
     render: function () { renderScene(0.016); renderOverlay(); updateHud(); }, laneMove: laneMove, jump: doJump, slide: doSlide, pause: togglePause,
     start: startGame, sfxLog: function () { return SFXLOG; }, startQuestion: startQuestion, calls: function () { return drawCalls; }, buildRound: buildRound, buildGroups: buildGroups,
     levelOf: levelOf, comboMult: comboMult, loop: function (on) { if (!on) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); },
-    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, charOff: function () { CHAR_OK = false; },
+    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; }, charOff: function () { CHAR_OK = false; },
     setWorld: function (i) { S.worldStarts = [[-1e9, i]]; S.worldIdx = i; S.worldPrev = i; S.worldT = 1; S.unlockedSeen = worldsUnlockedCount(); resetScenery(); sceneryFill(S.z, 150); },
     worlds: function () { return { unlocked: worldsUnlockedCount(), next: nextUnlockInfo(), total: WORLDS.length }; },
     showcase: function () { startShowcase(); }, home: function () { showHome(); }, setup: function () { showSetup(); }, character: function () { showCharacter(); }
