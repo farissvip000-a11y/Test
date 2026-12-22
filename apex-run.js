@@ -1392,15 +1392,17 @@
     D2(MESH.box, x, 0.06, gz + hl, hw * 2, 0.05, th, col, col, { unlit: true });
     D2(MESH.box, x, 0.06, gz - hl, hw * 2, 0.05, th, col, col, { unlit: true });
     var dist = Math.max(0, -gz), gs = clamp(dist / 20, 1, 3.5);
-    var gy = Math.min(o.y1, 2.6) + 0.55 * gs, fz = gz + hl + 0.25;
-    D2(MESH.box, x, gy, fz - 0.06, 1.15 * gs, 1.15 * gs, 0.05, [0.04, 0.03, 0.1], [0.02, 0.02, 0.05], { unlit: true });
+    // R7: plate/glyph +18% — measured 20px @15/30m in 360x640, below the
+    // R6 21-24px claim; now >=21px across 15/30/50/80m (test-r7 P2).
+    var gy = Math.min(o.y1, 2.6) + 0.68 * gs, fz = gz + hl + 0.25;
+    D2(MESH.box, x, gy, fz - 0.06, 1.36 * gs, 1.36 * gs, 0.05, [0.04, 0.03, 0.1], [0.02, 0.02, 0.05], { unlit: true });
     if (beat === 'lane') {
-      D2(MESH.box, x, gy, fz, 0.18 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: 0.78 });
-      D2(MESH.box, x, gy, fz, 0.18 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: -0.78 });
+      D2(MESH.box, x, gy, fz, 0.21 * gs, 1.18 * gs, 0.08, col, col, { unlit: true, rz: 0.78 });
+      D2(MESH.box, x, gy, fz, 0.21 * gs, 1.18 * gs, 0.08, col, col, { unlit: true, rz: -0.78 });
     } else {
       var sgn = beat === 'jump' ? 1 : -1;
-      D2(MESH.box, x - 0.3 * gs, gy, fz, 0.18 * gs, 0.85 * gs, 0.08, col, col, { unlit: true, rz: sgn * 0.72 });
-      D2(MESH.box, x + 0.3 * gs, gy, fz, 0.18 * gs, 0.85 * gs, 0.08, col, col, { unlit: true, rz: -sgn * 0.72 });
+      D2(MESH.box, x - 0.35 * gs, gy, fz, 0.21 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: sgn * 0.72 });
+      D2(MESH.box, x + 0.35 * gs, gy, fz, 0.21 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: -sgn * 0.72 });
     }
     CUE_COUNT++;
   }
@@ -1978,7 +1980,7 @@
   var BLOCKERS_BY_WORLD = [[T_TRAIN, T_PILLAR], [T_LAB, T_PILLAR], [T_PILLAR, T_TRAIN], [T_TRAIN, T_LAB], [T_PILLAR, T_TRAIN, T_LAB], [T_TRAIN, T_PILLAR, T_LAB], [T_TRAIN, T_PILLAR], [T_PILLAR, T_TRAIN, T_LAB]];
   function pickFrom(a) { return a[Math.floor(Math.random() * a.length)]; }
   function addObs(t, lane, z, extra) {
-    var d = OBS[t], o = { t: t, lane: lane, x: laneX(lane), z: z, len: d.lenMin + (d.lenMax - d.lenMin) * Math.random(), hw: d.hw, y0: d.y0, y1: d.y1, hit: false, hitT: 0, w: worldAtZ(z), vz: 0, phase: Math.random() * 6 };
+    var d = OBS[t], o = { t: t, lane: lane, x: laneX(lane), z: z, len: d.lenMin + (d.lenMax - d.lenMin) * Math.random(), hw: d.hw, y0: d.y0, y1: d.y1, hit: false, hitT: 0, w: worldAtZ(z), vz: 0, phase: Math.random() * 6, pat: S ? S.patternCount : 0 };   // R7: pat tags the owning pattern for fairness measurement
     if (extra) for (var k in extra) o[k] = extra[k];
     S.obs.push(o); return o;
   }
@@ -1991,6 +1993,12 @@
     var kind = pickFrom(kinds);
     if (S.patternCount <= 2) kind = 'jump';
     var z = S.obsNextZ;
+    var obsBefore = S.obs.length;
+    // R7 fairness (front-edge to front-edge, the time between obstacle fronts
+    // reaching the player): second row centre offset 0.55s of travel + 0.8m
+    // depth margin, so Row Offset >= 0.55s at any speed. R6 centre-only
+    // offset measured 0.524s front-to-front @17 — a real fail, fixed here.
+    var rowOff = cruiseSpeed() * 0.55 + 0.8;
     // path lane: neighbour of the previous one, so the player can always reach it in time
     var p = clamp(S.pathLane + pickFrom([-1, 0, 0, 1]), 0, NL - 1);
     var free = allLanes().filter(function (l) { return l !== p; });
@@ -1998,7 +2006,7 @@
     if (kind === 'block') {
       var bt = pickFrom(BLOCKERS_BY_WORLD[world % BLOCKERS_BY_WORLD.length]), cnt = Math.random() < 0.35 + diff * 0.3 ? 2 : 1;
       shuffle(free).slice(0, cnt).forEach(function (l) { addObs(bt === T_TRAIN ? T_PILLAR : bt, l, z); });
-      if (Math.random() < 0.35) addObs(T_LOW, p, z + Math.max(3, cruiseSpeed() * 0.55));   // R6: >=0.45s after the blocker row at any speed
+      if (Math.random() < 0.35) addObs(T_LOW, p, z + Math.max(3, rowOff));   // R7: Row Offset >=0.55s front-to-front
     } else if (kind === 'train') {
       var tl = rnd(9, 15), lane = pickFrom(free), o = addObs(T_TRAIN, lane, z + tl / 2, { len: tl, vz: world >= 2 && Math.random() < 0.4 ? rnd(4, 6) : 0, ramp: Math.random() < 0.55 });
       if (o.ramp) {
@@ -2006,7 +2014,7 @@
         for (ci = 0; ci < 6; ci++) S.picks.push({ kind: 'coin', x: laneX(lane), y: ROOF_Y + 0.95 + Math.sin(ci / 5 * Math.PI) * 0.35, z: z + 1.2 + ci * (tl - 2.4) / 5, taken: false });   // roof arc
       }
       len = tl + 6;
-      if (Math.random() < 0.6) { var l2 = free.filter(function (l) { return l !== lane; })[0]; if (l2 !== undefined) addObs(T_BARRIER, l2, z + Math.max(2, cruiseSpeed() * 0.55)); }   // R6 fairness offset
+      if (Math.random() < 0.6) { var l2 = free.filter(function (l) { return l !== lane; })[0]; if (l2 !== undefined) addObs(T_BARRIER, l2, z + Math.max(2, rowOff)); }   // R7: Row Offset >=0.55s front-to-front
     } else if (kind === 'jump') {
       var jt = pickFrom([T_BARRIER, T_CRATE, T_LOW]), lanes = Math.random() < 0.5 ? allLanes() : shuffle(allLanes()).slice(0, 2);
       lanes.forEach(function (l) { addObs(jt, l, z); });
@@ -2014,7 +2022,7 @@
       (Math.random() < 0.6 ? allLanes() : shuffle(allLanes()).slice(0, 2)).forEach(function (l) { addObs(T_ENERGY, l, z); });
     } else if (kind === 'mixed') {
       addObs(pickFrom(BLOCKERS_BY_WORLD[world % BLOCKERS_BY_WORLD.length]) === T_TRAIN ? T_PILLAR : T_LAB, pickFrom(free), z);
-      var row2 = Math.max(4, cruiseSpeed() * 0.55);   // R6: second row >=0.55s later, never a surprise at high speed
+      var row2 = Math.max(4, rowOff);   // R7: Row Offset >=0.55s front-to-front, never a surprise at high speed
       free.forEach(function (l) { if (Math.random() < 0.7) addObs(pickFrom([T_BARRIER, T_CRATE]), l, z + row2); });
       len = row2 + 4;
     } else if (kind === 'platform') {
@@ -2041,7 +2049,13 @@
       S.picks.push({ kind: pickFrom(kinds2), x: laneX(pickFrom(free)), y: 1.3, z: z + len * 0.5, taken: false });
     } else if (Math.random() < 0.3) S.picks.push({ kind: 'crystal', x: laneX(pickFrom(free)), y: 1.2, z: z + len * 0.5 + 3, taken: false });
     var gap = cruiseSpeed() * Math.max(1.0, rnd(0.95, 1.5) * (1 - diff * 0.18));   // R6: >=1.0s between patterns at any speed/difficulty
-    S.obsNextZ = z + len + gap;
+    // R7: enforce Pattern Gap >= 1.0s front-edge to front-edge (last row front
+    // of this pattern -> first row front of the next). R6's len+gap spacing let
+    // a late second row (block T_LOW / train barrier at high speed) shrink the
+    // front-to-front gap below 1.0s; the max() below closes that hole.
+    var lastFront = z;
+    for (var oi = obsBefore; oi < S.obs.length; oi++) lastFront = Math.max(lastFront, S.obs[oi].z - S.obs[oi].len / 2);
+    S.obsNextZ = Math.max(z + len + gap, lastFront + cruiseSpeed() * 1.0 + 1.2);
   }
 
   /* ---------- crash handling ---------- */
@@ -3099,7 +3113,7 @@
       if (hb) {
         var beat2 = (OBS[hb.t] || {}).beat, hp = proj(hb.x, Math.min(hb.y1, 2.6) + 1.5, -(hb.z - pz));
         if (hp && beat2) {
-          var bob = Math.sin(S.t * 9) * 4, hy = Math.max(76, hp.y + bob);
+          var bob = Math.sin(S.t * 9) * 4, hy = Math.max(132, hp.y + bob);   // R7: below measured HUD bottom (124px @360x640); R6 clamp 76 sat inside HUD zone
           c.font = '900 ' + Math.round(clamp(RW * 0.08, 22, 40)) + 'px system-ui'; c.lineWidth = 6; c.strokeStyle = 'rgba(8,4,30,.9)';
           c.fillStyle = beat2 === 'slide' ? '#67e8f9' : (beat2 === 'jump' ? '#fde68a' : '#fda4af');
           var ar = beat2 === 'slide' ? '▼' : (beat2 === 'jump' ? '▲' : '✕');
