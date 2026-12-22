@@ -5463,13 +5463,33 @@ async function render(root, { args }) { return args[0] ? editor(root, args[0]) :
 
 async function list(root) {
   let q = ''; let subj = ''; let fav = false; const body = h('div');
-  root.append(pageHead(t('nav_notes'), t('notes_sub'), h('button', { class: 'btn ghost', onclick: exportAll, html: icon('download') + `<span>${t('export_notes')}</span>` }), h('button', { class: 'btn', onclick: newNote, html: icon('plus') + `<span>${t('new_note')}</span>` })), body);
+  const tplBtn = h('button', { class: 'btn ghost', onclick: newFromTemplate }, getLang() === 'ar' ? 'قالب' : 'Template');
+  root.append(pageHead(t('nav_notes'), t('notes_sub'), h('button', { class: 'btn ghost', onclick: exportAll, html: icon('download') + `<span>${t('export_notes')}</span>` }), tplBtn, h('button', { class: 'btn', onclick: newNote, html: icon('plus') + `<span>${t('new_note')}</span>` })), body);
+  async function newFromTemplate() {
+    const NL = window.ApexNotesLinks; if (!NL) return newNote();
+    const keys = Object.keys(NL.TEMPLATES);
+    const r = await formDialog({ title: getLang() === 'ar' ? 'ملاحظة من قالب' : 'Note from template', fields: [{ name: 'tpl', label: getLang() === 'ar' ? 'القالب' : 'Template', type: 'select', value: keys[0], options: keys.map((k) => ({ value: k, label: NL.TEMPLATES[k].name })) }] });
+    if (!r) return; const tpl = NL.TEMPLATES[r.tpl];
+    const n = await db.create('notes', { title: tpl.name, body: tpl.body, subjectId: null, documentId: null, tags: tpl.tags || [], favorite: 0, templateId: r.tpl }, 'note');
+    go(`notes/${n.id}`);
+  }
   async function draw() {
     const [notes, subjects] = await Promise.all([db.getAll('notes'), listSubjects()]); body.textContent = '';
     body.append(h('div', { class: 'toolbar' }, h('input', { type: 'search', placeholder: t('search_notes'), value: q, oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) }),
       h('select', { style: { maxWidth: '220px' }, onchange: (e) => { subj = e.target.value; draw(); } }, h('option', { value: '' }, t('all_subjects')), subjects.map((s) => h('option', { value: s.id, selected: s.id === subj }, s.name))),
       h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: fav, onchange: (e) => { fav = e.target.checked; draw(); } }), t('favorites_only'))));
-    const ql = q.toLowerCase(); const out = notes.filter((n) => (!subj || n.subjectId === subj) && (!fav || n.favorite) && (!ql || (n.title + ' ' + stripHtml(n.body || '') + ' ' + (n.tags || []).join(' ')).toLowerCase().includes(ql))).sort((a, b) => b.updated - a.updated);
+    // v5.305 parity: Arabic-normalized search (همزة/ة/ى/تشكيل) + tag:x operator
+    const NL = window.ApexNotesLinks;
+    let pool = notes.filter((n) => (!subj || n.subjectId === subj) && (!fav || n.favorite));
+    let out;
+    if (q && NL) {
+      const items = NL.collectSearchItems({ notes: pool });
+      const hitIds = new Set(NL.searchItems(items, q, 500).map((i) => i.id));
+      out = pool.filter((n) => hitIds.has(n.id)).sort((a, b) => b.updated - a.updated);
+    } else if (q) {
+      const ql = q.toLowerCase();
+      out = pool.filter((n) => (n.title + ' ' + stripHtml(n.body || '') + ' ' + (n.tags || []).join(' ')).toLowerCase().includes(ql)).sort((a, b) => b.updated - a.updated);
+    } else out = pool.sort((a, b) => b.updated - a.updated);
     if (!out.length) return body.append(emptyState(notes.length ? t('no_results') : t('no_notes'), 'empty-generic', notes.length ? null : h('button', { class: 'btn', onclick: newNote, html: icon('plus') + `<span>${t('new_note')}</span>` })));
     const grid = h('div', { class: 'grid auto' });
     out.forEach((n) => grid.append(h('div', { class: 'card click note-card', onclick: () => go(`notes/${n.id}`) }, h('div', { class: 'row' }, h('b', { class: 'grow ellipsis' }, n.title || t('untitled')), h('button', { class: 'btn small icon ghost', 'aria-label': t('favorite'), style: { color: n.favorite ? 'var(--warn)' : '' }, onclick: async (e) => { e.stopPropagation(); await db.put('notes', { ...n, favorite: n.favorite ? 0 : 1 }); draw(); }, html: icon('star') })),
@@ -5477,11 +5497,13 @@ async function list(root) {
     body.append(grid);
   }
   async function newNote() { const n = await db.create('notes', { title: '', body: '', subjectId: null, documentId: null, tags: [], favorite: 0 }, 'note'); go(`notes/${n.id}`); }
-  async function exportAll() { const notes = await db.getAll('notes'); if (!notes.length) return toast(t('no_notes'), 'err'); download(new Blob([notes.map(toMarkdown).join('\n\n---\n\n')], { type: 'text/markdown;charset=utf-8' }), 'fariss-notes.md'); toast(t('export_done', { n: notes.length }), 'ok'); }
+  async function exportAll() { const notes = await db.getAll('notes'); if (!notes.length) return toast(t('no_notes'), 'err'); download(new Blob([notes.map(toMarkdown).join('\n\n')], { type: 'text/markdown;charset=utf-8' }), 'fariss-notes.md'); toast(t('export_done', { n: notes.length }), 'ok'); }
   await draw();
 }
 
 function toMarkdown(n) {
+  // v5.305 parity: Obsidian-compatible frontmatter, [[links]] and source anchors kept
+  if (window.ApexNotesLinks) return window.ApexNotesLinks.noteToMarkdown(n);
   const md = String(n.body || '').replace(/<h[1-3][^>]*>(.*?)<\/h[1-3]>/gi, '\n## $1\n').replace(/<(b|strong)>(.*?)<\/\1>/gi, '**$2**').replace(/<(i|em)>(.*?)<\/\1>/gi, '*$2*').replace(/<li>(.*?)<\/li>/gi, '- $1\n').replace(/<br\s*\/?>|<\/p>|<\/div>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim();
   return `# ${n.title || ''}\n\n${(n.tags || []).length ? 'Tags: ' + n.tags.map((x) => '#' + x).join(' ') + '\n\n' : ''}${md}`;
 }
@@ -5491,15 +5513,20 @@ async function editor(root, id) {
   const [subjects, docs] = await Promise.all([listSubjects(), db.getAll('documents')]); let dirty = false; const status = h('span', { class: 'small muted' });
   const title = h('input', { class: 'editor-title', value: n.title, placeholder: t('untitled'), dir: 'auto' }); const ed = h('div', { class: 'editor selectable', contenteditable: 'true', dir: 'auto', html: sanitizeHtml(n.body || '') });
   const tags = h('input', { value: (n.tags || []).join(' '), placeholder: t('tags_ph') });
+  const aliases = h('input', { value: (n.aliases || []).join('، '), placeholder: getLang() === 'ar' ? 'أسماء بديلة للروابط [[...]] مفصولة بفاصلة' : 'Aliases for [[...]] links, comma separated', dir: 'auto' });
+  const wordCount = h('span', { class: 'small muted' });
   const subjSel = h('select', { onchange: () => { fillDocs(); mark(); } }, h('option', { value: '' }, t('none')), subjects.map((s) => h('option', { value: s.id, selected: s.id === n.subjectId }, s.name)));
   const docSel = h('select', { onchange: mark }); const fillDocs = () => { const keep = docSel.value || n.documentId || ''; docSel.textContent = ''; docSel.append(h('option', { value: '' }, t('none'))); docs.filter((d) => d.kind !== 'note' && (!subjSel.value || d.subjectId === subjSel.value)).forEach((d) => docSel.append(h('option', { value: d.id, selected: d.id === keep }, d.name))); }; fillDocs();
   let favorite = !!n.favorite; const favBtn = h('button', { class: 'btn ghost', onclick: () => { favorite = !favorite; favBtn.style.color = favorite ? 'var(--warn)' : ''; mark(); }, html: icon('star') + `<span>${t('favorite')}</span>`, style: { color: favorite ? 'var(--warn)' : '' } });
-  const save = async () => { const cur = await db.get('notes', id); if (!cur) return; await db.put('notes', { ...cur, title: title.value.trim(), body: sanitizeHtml(ed.innerHTML), subjectId: subjSel.value || null, documentId: docSel.value || null, tags: uniq(tags.value.split(/[\s,،]+/).filter(Boolean).map((x) => x.replace(/^#/, ''))), favorite: favorite ? 1 : 0, updated: Date.now() });
+  const save = async () => { const cur = await db.get('notes', id); if (!cur) return; await db.put('notes', { ...cur, title: title.value.trim(), body: sanitizeHtml(ed.innerHTML), subjectId: subjSel.value || null, documentId: docSel.value || null, tags: uniq(tags.value.split(/[\s,،]+/).filter(Boolean).map((x) => x.replace(/^#/, ''))), aliases: uniq(aliases.value.split(/[,،]+/).map((x) => x.trim()).filter(Boolean)), favorite: favorite ? 1 : 0, updated: Date.now() });
+    if (window.ApexParity && (ed.innerHTML.includes('[[') || title.value)) window.ApexParity.mountNoteLinks(linksHost, id, go).catch(() => {});
     // keep the library entry of this note (if created from the library) in sync
     const linked = (await db.getAll('documents')).find((d) => d.kind === 'note' && d.noteId === id); if (linked) await db.put('documents', { ...linked, name: title.value.trim() || t('untitled'), subjectId: subjSel.value || linked.subjectId });
     dirty = false; status.textContent = t('saved'); };
   const autosave = debounce(save, 700); function mark() { dirty = true; status.textContent = '…'; autosave(); }
-  [title, tags].forEach((e) => e.addEventListener('input', mark)); ed.addEventListener('input', mark);
+  const linksHost = h('div');
+  const countWords = () => { const w = stripHtml(ed.innerHTML).trim().split(/\s+/).filter(Boolean).length; wordCount.textContent = (getLang() === 'ar' ? w + ' كلمة' : w + ' words'); };
+  [title, tags, aliases].forEach((e) => e.addEventListener('input', mark)); ed.addEventListener('input', () => { mark(); countWords(); }); countWords();
   ed.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
   const cmd = (c, ic, arg) => h('button', { class: 'btn small icon ghost', type: 'button', title: c, onmousedown: (e) => e.preventDefault(), onclick: () => { ed.focus(); document.execCommand(c, false, arg); mark(); }, html: icon(ic) });
   const flush = () => { if (dirty) save(); }; window.addEventListener('beforeunload', flush); window.addEventListener('pagehide', flush);
@@ -5508,7 +5535,11 @@ async function editor(root, id) {
     h('button', { class: 'btn ghost', onclick: async () => { await save(); download(new Blob([toMarkdown(await db.get('notes', id))], { type: 'text/markdown;charset=utf-8' }), safeFileName(title.value || 'note') + '.md'); }, html: icon('download') + `<span>${t('export')}</span>` }),
     h('button', { class: 'btn ghost', style: { color: 'var(--err)' }, onclick: async () => { if (await confirmDialog(t('confirm_delete_note', { name: title.value || t('untitled') }))) { dirty = false; for (const d of (await db.getAll('documents')).filter((d) => d.kind === 'note' && d.noteId === id)) await db.remove('documents', d.id); await db.remove('notes', id); toast(t('deleted')); go('notes'); } }, html: icon('trash') })),
     title, h('div', { class: 'fmt' }, cmd('bold', 'bold'), cmd('italic', 'italic'), cmd('underline', 'underline'), cmd('insertUnorderedList', 'ul'), cmd('formatBlock', 'heading', 'h2')), ed,
-    h('div', { class: 'card mt' }, h('div', { class: 'grid cols-3' }, h('div', null, h('label', null, t('subject')), subjSel), h('div', null, h('label', null, t('attach_to_document')), docSel), h('div', null, h('label', null, t('tags')), tags)))));
+    h('div', { class: 'card mt' }, h('div', { class: 'grid cols-3' }, h('div', null, h('label', null, t('subject')), subjSel), h('div', null, h('label', null, t('attach_to_document')), docSel), h('div', null, h('label', null, t('tags')), tags)),
+      h('div', { class: 'mt-s' }, h('label', null, getLang() === 'ar' ? 'أسماء بديلة' : 'Aliases'), aliases),
+      h('div', { class: 'row mt-s' }, wordCount, h('span', { class: 'small muted' }, getLang() === 'ar' ? 'اكتب [[عنوان ملاحظة]] للربط، و#وسم للوسوم داخل النص' : 'Write [[note title]] to link, #tag for inline tags'))),
+    linksHost));
+  if (window.ApexParity) window.ApexParity.mountNoteLinks(linksHost, id, go).catch(() => {});
   return () => { flush(); window.removeEventListener('beforeunload', flush); window.removeEventListener('pagehide', flush); document.body.classList.remove('focus-mode'); };
 }
 
@@ -5576,7 +5607,7 @@ async function indexDocument(d, cancelled = () => false) {
 }
 
 const KIND_ICON = { pdf: 'file', docx: 'file', pptx: 'file', txt: 'file', image: 'image', note: 'note' };
-const FILTERS = [['all', 'srch_all'], ['docs', 'srch_docs'], ['content', 'srch_content'], ['hl', 'srch_hl'], ['notes', 'srch_notes'], ['cards', 'srch_cards'], ['questions', 'srch_questions'], ['tasks', 'srch_tasks']];
+const FILTERS = [['all', 'srch_all'], ['docs', 'srch_docs'], ['content', 'srch_content'], ['hl', 'srch_hl'], ['notes', 'srch_notes'], ['pagenotes', 'srch_pagenotes'], ['sheets', 'srch_sheets'], ['mind', 'srch_mind'], ['cards', 'srch_cards'], ['questions', 'srch_questions'], ['tasks', 'srch_tasks']];
 
 async function render(root, { params } = {}) {
   let cancelled = false; let filter = 'all'; let timer = 0; let query = params?.q || '';
@@ -5601,14 +5632,37 @@ async function render(root, { params } = {}) {
   const cardTxt = cards.map((c) => { const f = c.fields || {}; const parts = [f.front, f.back, f.cloze, f.extra, ...(f.more || []).map((m) => `${m.name} ${m.value}`)]; return { c, text: plain(parts.filter(Boolean).join(' ')) }; });
   const qTxt = questions.map((q) => ({ q, text: [q.text, ...(q.options || []), ...(q.answers || []), q.explanation].filter(Boolean).join(' ') }));
   const hlTxt = []; for (const d of docs) for (const hl of d.highlights || []) if (hl.text) hlTxt.push({ d, hl });
+  // v5.305 parity: page/slide notes, text sheets and mind-map nodes were
+  // invisible to global search. Sheets live in stats as sheets:<docId>;
+  // private-sheet derivatives stay excluded exactly like backups.
+  const pageNoteTxt = []; for (const d of docs) for (const pn of d.pageNotes || []) if (pn.text) pageNoteTxt.push({ d, pn, text: pn.text });
+  let sheetTxt = []; let mindTxt = [];
+  try {
+    const statRows = await db.getAll('stats');
+    for (const r of statRows) {
+      const k = String(r.key || '');
+      if (!k.startsWith('sheets:') || k.includes('lower-private-sheet-v1')) continue;
+      const d = docById.get(k.slice(7)); if (!d || !Array.isArray(r.value)) continue;
+      for (const sh of r.value) if ((sh.text || '').trim()) sheetTxt.push({ d, sh, text: sh.text });
+    }
+  } catch (e) { /* sheets are best-effort in search */ }
+  try {
+    if (window.ApexParity && window.ApexNotesLinks) {
+      const maps = await window.ApexParity.loadMindMaps();
+      mindTxt = window.ApexNotesLinks.collectSearchItems({ mindmaps: maps })
+        .map((i) => ({ item: i, text: i.text }));
+    }
+  } catch (e) { /* mind nodes are best-effort in search */ }
   const norm = (arr) => arr.map((x) => ({ ...x, nt: normFast(x.text) }));
   const notesN = noteTxt.map((x) => ({ ...x, nt: normFast(x.title + ' ' + x.text) })); const cardsN = norm(cardTxt); const qsN = norm(qTxt); const hlN = hlTxt.map((x) => ({ ...x, nt: normFast(x.hl.text) }));
   const tasksN = tasks.map((k) => ({ k, nt: normFast([k.title, k.target, k.documentName].filter(Boolean).join(' ')) }));
+  const pageNotesN = norm(pageNoteTxt); const sheetsN = norm(sheetTxt); const mindN = norm(mindTxt);
 
   function search(q) {
-    const tokens = normFast(q).split(/\s+/).filter(Boolean); const res = { docs: [], content: [], hl: [], notes: [], cards: [], questions: [], tasks: [] };
+    const tokens = normFast(q).split(/\s+/).filter(Boolean); const res = { docs: [], content: [], hl: [], notes: [], pagenotes: [], sheets: [], mind: [], cards: [], questions: [], tasks: [] };
     if (!tokens.length) return { tokens, res };
-    const all = (s) => tokens.every((tk) => s.includes(tk));
+    const all = (s) => tokens.every((tk) => s.includes(tk)
+      || (tk.startsWith('ال') && tk.length > 4 && s.includes(tk.slice(2))));
     for (const d of docs) { if (all(normFast(d.name))) res.docs.push({ d }); }
     for (const s of subjects) { if (all(normFast(s.name))) res.docs.push({ s }); }
     for (const [id, pgs] of normPages) {
@@ -5621,6 +5675,9 @@ async function render(root, { params } = {}) {
     for (const x of cardsN) if (all(x.nt)) res.cards.push(x);
     for (const x of qsN) if (all(x.nt)) res.questions.push(x);
     for (const x of tasksN) if (all(x.nt)) res.tasks.push(x);
+    for (const x of pageNotesN) if (all(x.nt)) res.pagenotes.push(x);
+    for (const x of sheetsN) if (all(x.nt)) res.sheets.push(x);
+    for (const x of mindN) if (all(normFast(x.item.title) + ' ' + x.nt)) res.mind.push(x);
     return { tokens, res };
   }
 
@@ -5950,7 +6007,7 @@ async function render(root, { params } = {}) {
   function draw() {
     out.textContent = ''; const q = box.value.trim(); query = q;
     const { tokens, res } = search(q);
-    const counts = { docs: res.docs.length, content: res.content.length, hl: res.hl.length, notes: res.notes.length, cards: res.cards.length, questions: res.questions.length, tasks: res.tasks.length };
+    const counts = { docs: res.docs.length, content: res.content.length, hl: res.hl.length, notes: res.notes.length, pagenotes: res.pagenotes.length, sheets: res.sheets.length, mind: res.mind.length, cards: res.cards.length, questions: res.questions.length, tasks: res.tasks.length };
     const total = Object.values(counts).reduce((a, b) => a + b, 0);
     chips.textContent = '';
     FILTERS.forEach(([id, key]) => { const n = id === 'all' ? total : counts[id]; chips.append(h('button', { class: 'chip' + (filter === id ? ' sel' : ''), type: 'button', onclick: () => { filter = id; draw(); } }, `${t(key)}${q ? ' ' + n : ''}`)); });
@@ -5978,6 +6035,9 @@ async function render(root, { params } = {}) {
     if (show('cards') && res.cards.length) out.append(section(t('srch_cards'), res.cards.length, [...res.cards.slice(0, CAP).map((x) => row('cards', snippetHtml(x.text, tk, 140), deckName.get(x.c.deckId) || '', '', () => editCard(x.c))), ...more(res.cards, res.cards.length)]));
     if (show('questions') && res.questions.length) out.append(section(t('srch_questions'), res.questions.length, [...res.questions.slice(0, CAP).map((x) => row('exam', snippetHtml(x.q.text, tk, 140), t('qt_' + x.q.type), '', () => showQuestion(x.q))), ...more(res.questions, res.questions.length)]));
     if (show('tasks') && res.tasks.length) out.append(section(t('srch_tasks'), res.tasks.length, [...res.tasks.slice(0, CAP).map((x) => row('planner', snippetHtml(x.k.title, tk, 120), `${x.k.date}${x.k.start ? ' ' + x.k.start : ''}`, '', () => go(`planner?date=${x.k.date}`))), ...more(res.tasks, res.tasks.length)]));
+    if (show('pagenotes') && res.pagenotes.length) out.append(section(t('srch_pagenotes'), res.pagenotes.length, [...res.pagenotes.slice(0, CAP).map((x) => row('note', snippetHtml(x.text, tk), `${x.d.name} — ${t('pdf_page')} ${x.pn.page}`, '', () => go(`library/doc/${x.d.id}?page=${x.pn.page}`))), ...more(res.pagenotes, res.pagenotes.length)]));
+    if (show('sheets') && res.sheets.length) out.append(section(t('srch_sheets'), res.sheets.length, [...res.sheets.slice(0, CAP).map((x) => row('note', snippetHtml(x.text, tk), `${x.d.name} — ${t('pdf_page')} ${x.sh.after || 0}`, '', () => go(`library/doc/${x.d.id}?page=${x.sh.after || 1}`))), ...more(res.sheets, res.sheets.length)]));
+    if (show('mind') && res.mind.length) out.append(section(t('srch_mind'), res.mind.length, [...res.mind.slice(0, CAP).map((x) => row('folder', snippetHtml(x.text, tk), x.item.title || '', '', () => window.open('mind-studio.html?map=' + encodeURIComponent(x.item.mapId || ''), '_blank', 'noopener'))), ...more(res.mind, res.mind.length)]));
   }
 
   const redraw = () => { clearTimeout(timer); timer = setTimeout(draw, 160); };

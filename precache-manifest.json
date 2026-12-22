@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "be8c5a231afa60c5e3038491a0b75e6afcd52a30277ca422b8a804507e5ef7ea",
-  "s": 120611,
-  "gz": 35336,
+  "h": "438c01456b0cbf98865e885593a9ba75c1331262535a11ec9a0c9b4a94cb1853",
+  "s": 120664,
+  "gz": 35343,
   "g": "shell"
  },
  {
@@ -182,6 +182,13 @@
   "g": "critical"
  },
  {
+  "u": "./apex-parity.js",
+  "h": "312f6acf1c9d245dcad09a737cfb08f29a17d2bb12f62aef964554dfa6d81f78",
+  "s": 72746,
+  "gz": 22157,
+  "g": "critical"
+ },
+ {
   "u": "./apex-anatomy-studio.js",
   "h": "bdff174024dfb7beabb17a5d1894c8a5bdf8cc4d4417e7c6df199bdfb41e69cd",
   "s": 66824,
@@ -218,23 +225,23 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "1afd02a7526766c4099890c42414e88550c86890e5edbdf131f61089c38d7fba",
-  "s": 278041,
-  "gz": 88866,
+  "h": "7369431ba25d4293054481cc7339c0161505c6afb1e4b26871ee75a697da1129",
+  "s": 278786,
+  "gz": 89095,
   "g": "critical"
  },
  {
   "u": "./apex-library.js",
-  "h": "8d7177833b5b6eca3502ec3b431e51f7ba5c5db56be98bac7ecfdfb1aa3b7d74",
-  "s": 517302,
-  "gz": 156394,
+  "h": "14e2c0e6c840c4a644ed180dbaff29acb6b07e8f80e3d8f0367a8f082849558d",
+  "s": 522881,
+  "gz": 157983,
   "g": "critical"
  },
  {
   "u": "./apex-study.js",
-  "h": "9abc48553fc67b47ef81ee94febc038ba6796154df9f7f5d03de724bedf8a542",
-  "s": 317431,
-  "gz": 93515,
+  "h": "767c1720aa216902ebe66d7d0d5f37027974ff6b1b9cb167f05151c577da954f",
+  "s": 325552,
+  "gz": 95758,
   "g": "critical"
  },
  {
@@ -519,9 +526,16 @@
  },
  {
   "u": "./mind-studio.html",
-  "h": "7853ec5ce7f9603d621beab8975b2e1631e39895e3705d7a2a1191b9439db319",
-  "s": 67359,
-  "gz": 21739,
+  "h": "4ce4b949283701c8e55d975803d04c109ef4ea96a813688a41ef40e54e657cb5",
+  "s": 78799,
+  "gz": 25187,
+  "g": "optional"
+ },
+ {
+  "u": "./mind-parity-core.js",
+  "h": "28f2da4651102657a94cef3c58b86b0f4d3d9d5a1e405b466694e8461225c040",
+  "s": 12297,
+  "gz": 4892,
   "g": "optional"
  },
  {
