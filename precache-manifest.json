@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "0521361b0bb8fcff686691f24def77889833cd662cd14b7bbd34dba7eb668339",
-  "s": 118959,
-  "gz": 34948,
+  "h": "5032e4ee8d6e73fe1e263939ab84deabf410e383928abb6ea6ec7d9eefd904c7",
+  "s": 120307,
+  "gz": 35241,
   "g": "shell"
  },
  {
@@ -218,14 +218,14 @@
  },
  {
   "u": "./apex-library.js",
-  "h": "bed8a6b4393c53a2f801ae9357f7aaf420cd3bc922db5b0d2618c8a6eefbccc4",
-  "s": 517293,
-  "gz": 156387,
+  "h": "21d2d32b439c5dc0e6a4951d8773ebe1540924a7c30603561391842ad8c412e0",
+  "s": 517302,
+  "gz": 156392,
   "g": "critical"
  },
  {
   "u": "./apex-study.js",
-  "h": "3753164746eb9c97a63d5d718a22614e1757a8c7238a46ed4a36771b20a1ea47",
+  "h": "f5c4245e56a61189af60e44e475e1414f0352b6e989b20ab95d78c4c4bce4f3c",
   "s": 317431,
   "gz": 93515,
   "g": "critical"
@@ -337,9 +337,9 @@
  },
  {
   "u": "./apex-bridge.js",
-  "h": "3139efad635996bb626cb29c2da0bfb84ba56fea3e82ff93320a332ee9674caa",
-  "s": 261429,
-  "gz": 74536,
+  "h": "f644760465632b4c65ace543655546448f28d18587ba87d2e9b59890e2310212",
+  "s": 261632,
+  "gz": 74634,
   "g": "optional"
  },
  {

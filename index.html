@@ -383,6 +383,23 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 @media (min-width:901px) and (orientation:portrait){ .dash .s3{grid-column:span 6} .dash .s7,.dash .s8{grid-column:span 12} }
 @media (max-width:600px){ .grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:minmax(0,1fr)} .cal .day{min-height:64px} .cal .pill{display:none} .rate{grid-template-columns:repeat(2,minmax(0,1fr))} h1{font-size:1.4rem} }
 @media (min-width:901px) and (max-width:1250px) and (orientation:landscape){ :root{--sidebar-w:210px} #main{padding:22px 22px 32px} .dash .s3{grid-column:span 6} }
+/* v5.300 landscape tablet reader: slide takes the screen (Fariss 2026-12-22
+   «المساحة بتضيع ساي»). Only while a PPT/PDF reader is open: sidebar folds
+   to an icon rail, details/progress move below the slide. */
+@media (min-width:901px) and (orientation:landscape){
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #app{grid-template-columns:76px minmax(0,1fr)}
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar{padding:14px 8px;align-items:center}
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .brand{justify-content:center;padding:6px 0 14px}
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .brand div,
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .nav-item span,
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .nav-label{display:none}
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .nav-item{justify-content:center;padding:12px 4px}
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #main{padding:14px 16px 24px}
+  body:has(.doc-split .ppt-card, .doc-split .pdf-card) .page-head{margin-bottom:10px}
+  .split.doc-split:has(.ppt-card, .pdf-card){grid-template-columns:minmax(0,1fr);gap:14px}
+  .split.doc-split:has(.ppt-card, .pdf-card) .doc-side{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+}
+
 
 </style>
 <style>
@@ -1297,8 +1314,8 @@ window.__apexReading = function (root, setOpen) {
 
 <script src="apex-vendor.js?v=5.292"></script>
 <script src="apex-core.js?v=5.299"></script>
-<script src="apex-library.js?v=5.298"></script>
-<script src="apex-study.js?v=5.299"></script>
+<script src="apex-library.js?v=5.300"></script>
+<script src="apex-study.js?v=5.300"></script>
 <script src="apex-ai.js?v=5.298"></script>
 <script src="apex-pptx.js?v=5.298"></script>
 <script>__r('js/app.js');</script>
@@ -1404,12 +1421,12 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
     loadOne('apex-zolai-transport.js?v=5.227' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.227' + q); })
+      .then(function () { return loadOne('apex-bridge.js?v=5.300' + q); })
       .then(function () { return loadOne('apex-teacher-local.js?v=5.268' + q).catch(function () { return null; }); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
           .then(function () { return loadOne('apex-zolai-transport.js?v=5.227&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.227&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-bridge.js?v=5.300&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
