@@ -695,3 +695,287 @@ input[type=range]{accent-color:var(--ds-primary);cursor:pointer}
 }
 .tile:active,.list-item:active{transform:scale(.99)}
 @media(prefers-reduced-motion:reduce){.tile:active,.list-item:active{transform:none}}
+
+/* =====================================================================
+   v5.309 — ChatGPT atlas design-consistency upgrade (one batch).
+   Report: CHATGPT-APEX-ATLAS-REPORT-2026-12-22 (7.2/10 -> target 9/10).
+   This layer + moving this sheet to load LAST in index.html unifies:
+   tokens, 5 button types, one icon language, 3 card levels, spacing,
+   floating stack, compact update pill, long-form bottom sheets with
+   sticky save/cancel, navigation, sections, device responsiveness,
+   empty/loading/error/success states.
+   Identity preserved: navy/purple APEX palette, feature order, and the
+   personalities of RUN / Mind Studio / anatomy / voice — their internal
+   canvases and engines are NOT restyled here; only shared chrome
+   (buttons, icons, focus, sheets) is unified. Readers (PDF/PPT) keep
+   their compact toolbars; controls-max 44px touch floor stays.
+   ===================================================================== */
+
+/* ---------- 1. extended tokens (spacing/type/elevation/layers) ---------- */
+:root{
+  --ds-sp-7:40px; --ds-sp-8:56px;
+  --ds-r-xs:8px; --ds-r-xl:24px; --ds-r-pill:999px;
+  --ds-fs-xs:12px; --ds-fs-title:20px; --ds-fs-hero:30px;
+  --ds-lh-tight:1.3; --ds-lh:1.55; --ds-lh-loose:1.8;
+  --ds-elev-1:0 1px 2px rgba(37,51,74,.06),0 4px 14px rgba(37,51,74,.06);
+  --ds-elev-2:0 2px 6px rgba(37,51,74,.08),0 10px 28px rgba(37,51,74,.10);
+  --ds-elev-3:0 16px 48px rgba(37,51,74,.20);
+  --ds-z-nav:60; --ds-z-fab:9990; --ds-z-sheet:100; --ds-z-toast:200;
+  --ds-z-update:100001;
+  /* one floating stack, inline-end edge, measured slots (54px FABs):
+     slot0 Zolai, slot1 AI, slot2 Excellence pill; features pill and
+     focus timer share the inline-start edge so nothing competes. */
+  --ds-fab-size:54px; --ds-fab-gap:10px; --ds-fab-edge:14px;
+  --ds-fab-base:calc(var(--bottom-h,68px) + 16px + env(safe-area-inset-bottom));
+  --ds-fab-slot-1:calc(var(--ds-fab-base) + var(--ds-fab-size) + var(--ds-fab-gap));
+  --ds-fab-slot-2:calc(var(--ds-fab-slot-1) + var(--ds-fab-size) + var(--ds-fab-gap));
+  --ds-content-clear:calc(var(--ds-fab-slot-1) + 8px);
+}
+:root[data-theme="dark"]{
+  --ds-elev-1:0 1px 2px rgba(0,0,0,.4),0 4px 14px rgba(0,0,0,.3);
+  --ds-elev-2:0 2px 6px rgba(0,0,0,.45),0 10px 28px rgba(0,0,0,.4);
+  --ds-elev-3:0 16px 48px rgba(0,0,0,.6);
+}
+/* desktop / landscape tablet: no bottom nav, stack sits lower */
+@media(min-width:901px) and (orientation:landscape){
+  :root{--ds-fab-base:calc(20px + env(safe-area-inset-bottom));
+        --ds-content-clear:calc(var(--ds-fab-slot-1) + 8px)}
+}
+
+/* ---------- 2. buttons: exactly five types, every legacy alias mapped ---
+   1 primary   .btn / .btn.primary / .btn.pri      (one per work area)
+   2 secondary .btn.secondary                      (soft purple)
+   3 ghost     .btn.ghost / .btn.tertiary          (outlined, quiet)
+   4 danger    .btn.danger                         (destructive only)
+   5 icon      .btn.icon                           (square, aria-label)
+   Semantic .btn.ok stays as the success fill of type 1.
+   Sizes: .small/.sm (44px floor), default 48px, .lg 54px, .block full. */
+body .btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:48px;padding:10px 20px;border-radius:14px;border:1.5px solid transparent;
+  background:var(--ds-primary);color:var(--ds-on-primary);
+  font-weight:700;font-size:15px;line-height:1.25;text-align:center;
+  box-shadow:var(--ds-elev-1);white-space:normal;overflow-wrap:anywhere;
+  transition:transform var(--ds-t-fast),filter var(--ds-t-fast),background var(--ds-t-fast),box-shadow var(--ds-t-fast);
+}
+body .btn.primary,body .btn.pri{background:var(--ds-primary);color:var(--ds-on-primary)}
+body .btn:hover{filter:brightness(1.07);box-shadow:var(--ds-elev-2)}
+body .btn:active{transform:scale(.97);filter:brightness(.96)}
+body .btn.secondary{background:var(--ds-primary-soft);color:var(--ds-primary);box-shadow:none}
+body .btn.secondary:hover{filter:none;background:color-mix(in srgb,var(--ds-primary) 16%,var(--ds-surface))}
+body .btn.ghost,body .btn.tertiary{background:var(--ds-surface);color:var(--ds-text);border-color:var(--ds-border);box-shadow:none}
+body .btn.ghost:hover,body .btn.tertiary:hover{filter:none;border-color:var(--ds-primary);color:var(--ds-primary)}
+body .btn.danger{background:var(--ds-danger-strong);color:#fff}
+body .btn.ok{background:var(--ds-success-strong);color:#fff}
+body .btn.icon{width:48px;min-width:48px;padding:0;border-radius:14px;background:var(--ds-surface);color:var(--ds-text);border-color:var(--ds-border);box-shadow:none}
+body .btn.icon:hover{border-color:var(--ds-primary);color:var(--ds-primary);filter:none}
+body .btn.small,body .btn.sm{min-height:44px;padding:8px 14px;font-size:14px;border-radius:12px}
+body .btn.small.icon,body .btn.sm.icon{width:44px;min-width:44px;padding:0}
+body .btn.lg{min-height:54px;padding:14px 26px;font-size:16px;border-radius:16px}
+body .btn.block{display:flex;width:100%}
+body .btn:disabled,body .btn[disabled],body .btn[aria-disabled="true"]{
+  background:var(--ds-surface-2);color:var(--ds-text-2);border-color:var(--ds-border);
+  box-shadow:none;transform:none;filter:none;cursor:not-allowed}
+body .btn:focus-visible,button:focus-visible,a:focus-visible,[role="button"]:focus-visible,
+[role="tab"]:focus-visible,summary:focus-visible{
+  outline:3px solid var(--ds-focus);outline-offset:2px}
+/* reader toolbars keep their compact-but-44px controls (controls-max) */
+body .pdf-bar .btn,body .ppt-bar .btn{min-height:44px;padding:6px 12px;font-size:14px;border-radius:10px;box-shadow:none}
+
+/* ---------- 3. one icon language ---------------------------------------
+   SVG line icons (existing icon() set): one stroke, three sizes,
+   optically centred in buttons/nav/cards. Emoji glyphs used as icons
+   get the same box via .ic-emoji (JS normalizer tags them). */
+svg.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;vertical-align:-4px}
+svg.ic.ic-sm{width:18px;height:18px} svg.ic.ic-lg{width:28px;height:28px}
+.btn svg.ic,.nav-item svg.ic,#bottomnav svg.ic{width:22px;height:22px}
+.btn.small svg.ic,.btn.sm svg.ic{width:19px;height:19px}
+.card-title svg.ic{color:var(--ds-primary)}
+.list-item .ico svg.ic{width:22px;height:22px}
+.ic-emoji{display:inline-grid;place-items:center;width:1.5em;height:1.5em;flex:none;font-size:1.05em;line-height:1;font-style:normal}
+#bottomnav button svg.ic,#bottomnav button .ic-emoji{width:24px;height:24px;font-size:20px}
+
+/* ---------- 4. cards: three levels -------------------------------------
+   L1 flat (lists/settings) · L2 raised (default .card) · L3 hero/feature */
+.card{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r-lg);box-shadow:var(--ds-elev-1);padding:20px}
+.card.flat,.card.level-1{box-shadow:none;background:var(--ds-surface)}
+.card.level-2{box-shadow:var(--ds-elev-2)}
+.card.raised,.card.level-3{box-shadow:var(--ds-elev-3);border-color:color-mix(in srgb,var(--ds-primary) 28%,var(--ds-border))}
+.card-title{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-weight:800}
+.tile,.deck-row,.task,.pf-item,.note-card{border-radius:var(--ds-r-lg)}
+.list-item{border-radius:14px}
+@media(hover:hover){
+  a.card:hover,.card.click:hover{transform:translateY(-2px);box-shadow:var(--ds-elev-2);border-color:color-mix(in srgb,var(--ds-primary) 35%,var(--ds-border))}
+}
+@media(hover:none){a.card:hover,.card.click:hover{transform:none}}
+
+/* ---------- 5. spacing, sections, navigation --------------------------- */
+#main{padding:28px 32px var(--ds-content-clear);scroll-padding-bottom:var(--ds-content-clear)}
+#view{max-width:1280px;margin-inline:auto}
+.page-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+.page-head h1{margin:0}
+.page-head .sub{color:var(--ds-text-2);margin-top:4px}
+.dash-sec,.section-title{font-weight:800;font-size:15px;color:var(--ds-text-2);margin:26px 2px 12px;letter-spacing:.2px}
+.dash-sec:first-child,.section-title:first-child{margin-top:0}
+.grid{gap:18px}.toolbar{gap:10px;margin-bottom:16px}
+.crumbs{margin-bottom:14px;gap:6px}
+.nav-item{border-radius:14px;padding:12px 14px;gap:12px;min-height:48px;position:relative}
+.nav-item.active{background:var(--nav-active);color:#fff}
+.nav-item.active::before{content:"";position:absolute;inset-inline-start:0;top:20%;bottom:20%;width:4px;border-radius:99px;background:var(--ds-primary)}
+#bottomnav{box-shadow:0 -4px 20px rgba(37,51,74,.08);z-index:var(--ds-z-nav)}
+#bottomnav button{position:relative;gap:3px;border-radius:14px;margin:4px 2px}
+#bottomnav button.active{color:var(--ds-primary);background:var(--ds-primary-soft)}
+.tabs{border-radius:14px;padding:5px;gap:6px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{min-height:44px;padding:9px 16px;border-radius:10px}
+.chip{min-height:36px;padding:6px 13px;font-size:13px}
+button.chip{min-height:44px}
+
+/* ---------- 6. floating stack: unified slots, no competition ----------- */
+body #zb-boot-fab,body .zb-fab{
+  inset-inline-end:var(--ds-fab-edge)!important;
+  bottom:var(--ds-fab-base)!important;z-index:var(--ds-z-fab)!important;
+  width:var(--ds-fab-size);height:var(--ds-fab-size);box-shadow:var(--ds-elev-3)}
+body #apex-ai-fab{
+  inset-inline-end:var(--ds-fab-edge)!important;
+  bottom:var(--ds-fab-slot-1)!important;z-index:calc(var(--ds-z-fab) - 1)!important;
+  width:var(--ds-fab-size);height:var(--ds-fab-size);box-shadow:var(--ds-elev-3)}
+body .a233-launch{ /* Excellence pill: slot 2, same edge, never on a FAB */
+  inset-inline-end:var(--ds-fab-edge)!important;
+  bottom:var(--ds-fab-slot-2)!important;z-index:calc(var(--ds-z-fab) - 2)!important;
+  min-height:48px;box-shadow:var(--ds-elev-2)}
+body #apex-f100-btn{ /* features pill: opposite edge, above the timer */
+  inset-inline-start:var(--ds-fab-edge)!important;inset-inline-end:auto!important;
+  bottom:var(--ds-fab-slot-1)!important;z-index:calc(var(--ds-z-fab) - 3)!important;
+  min-height:48px;border-radius:var(--ds-r-pill);box-shadow:var(--ds-elev-2)}
+body .fp-root{ /* focus timer: inline-start slot 0 */
+  inset-inline-start:var(--ds-fab-edge);inset-inline-end:auto;
+  bottom:var(--ds-fab-base);z-index:calc(var(--ds-z-fab) - 4)}
+body .axo-mini{bottom:var(--ds-fab-base)!important;z-index:calc(var(--ds-z-fab) - 5)!important}
+/* any open sheet/panel: the whole stack steps aside (extends controls-max) */
+body:has(.modal-back) #apex-f100-btn,body:has(.modal-back) .a233-launch,
+body:has(.zb-panel.open) #apex-f100-btn,body:has(.zb-panel.open) .a233-launch,
+body:has(.zb-panel.open) .fp-root{display:none!important}
+#toasts{bottom:calc(var(--ds-fab-slot-2) + 56px);z-index:var(--ds-z-toast)}
+
+/* ---------- 7. compact, dismissible update pill (was a big bar) -------- */
+body #apex-update-banner,body #apex-updated-note,body #zb-sw-update{
+  position:fixed!important;top:calc(10px + env(safe-area-inset-top))!important;bottom:auto!important;
+  inset-inline:12px!important;margin-inline:auto;width:fit-content;max-width:min(560px,calc(100vw - 24px));
+  display:flex!important;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;
+  padding:8px 10px 8px 16px!important;border-radius:var(--ds-r-pill)!important;
+  font-size:14px;font-weight:700;line-height:1.35;text-align:center;
+  box-shadow:var(--ds-elev-3);z-index:var(--ds-z-update)!important}
+body #apex-update-banner{background:var(--ds-navy)!important;color:#fff!important}
+:root[data-theme="dark"] body #apex-update-banner{background:var(--ds-surface-2)!important;color:var(--ds-text)!important;border:1px solid var(--ds-border)}
+body #apex-updated-note{background:var(--ds-success-strong)!important;color:#fff!important}
+body #zb-sw-update{background:var(--ds-primary)!important;color:var(--ds-on-primary)!important;cursor:pointer;border:0;font-family:inherit}
+body #apex-update-banner .btn,body #apex-updated-note .btn{min-height:44px;padding:8px 16px;border-radius:var(--ds-r-pill);font-size:14px}
+body .apex-update-x{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;color:inherit;opacity:.85;font-size:16px;background:transparent;border:0;cursor:pointer}
+body .apex-update-x:hover{opacity:1;background:rgba(127,127,127,.25)}
+
+/* ---------- 8. long forms: bottom sheet + sticky save/cancel ----------- */
+.modal-back{z-index:var(--ds-z-sheet);background:rgba(10,16,32,.55)}
+.modal{border-radius:var(--ds-r-xl);padding:24px;box-shadow:var(--ds-elev-3)}
+.modal.wide{width:min(860px,100%)}
+.modal>h2{position:sticky;top:-24px;z-index:2;background:var(--ds-surface);
+  margin:-24px -24px 16px;padding:20px 24px 12px;border-radius:var(--ds-r-xl) var(--ds-r-xl) 0 0}
+.modal .actions,.form-actions{
+  position:sticky;bottom:-24px;z-index:2;display:flex;gap:10px;flex-wrap:wrap;
+  justify-content:flex-end;margin:20px -24px -24px;padding:14px 24px calc(14px + env(safe-area-inset-bottom));
+  background:color-mix(in srgb,var(--ds-surface) 92%,transparent);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  border-top:1px solid var(--ds-border);border-radius:0 0 var(--ds-r-xl) var(--ds-r-xl)}
+.modal .actions .btn,.form-actions .btn{min-height:50px;flex:0 1 auto}
+@media(max-width:640px){
+  .modal-back{align-items:end;justify-items:stretch;padding:0}
+  .modal,.modal.wide{width:100%;max-width:100%;max-height:92dvh;
+    border-radius:24px 24px 0 0;padding:14px 18px 18px}
+  .modal::before{content:"";display:block;width:44px;height:5px;border-radius:99px;
+    background:var(--ds-border);margin:2px auto 12px}
+  .modal>h2{top:-14px;margin:0 -18px 14px;padding:10px 18px 10px;border-radius:0}
+  .modal .actions,.form-actions{bottom:-18px;margin:18px -18px -18px;
+    padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-radius:0}
+  .modal .actions .btn,.form-actions .btn{flex:1 1 130px}
+}
+/* form structure: groups, fields, hints — extra fields fold away */
+.field{margin-bottom:16px}
+.field label,.field>label{margin-bottom:7px;font-size:14px}
+.field-group,fieldset.field-group{border:1px solid var(--ds-border);border-radius:var(--ds-r);padding:16px;margin:0 0 16px;background:var(--ds-surface)}
+.field-group>legend,.field-group-title{font-weight:800;font-size:15px;padding-inline:6px;margin-bottom:10px}
+.field-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media(max-width:560px){.field-row{grid-template-columns:minmax(0,1fr)}}
+details.field-more{border:1px dashed var(--ds-border);border-radius:var(--ds-r);padding:6px 14px;margin-bottom:16px}
+details.field-more>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--ds-primary)}
+input,select,textarea{min-height:48px;border-radius:12px;padding:11px 14px}
+textarea{min-height:96px;line-height:var(--ds-lh)}
+input:focus,select:focus,textarea:focus{border-color:var(--ds-primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--ds-primary) 22%,transparent);outline:none}
+
+/* ---------- 9. states: empty / loading / error / success --------------- */
+.empty{padding:36px 20px}
+.empty img{width:170px;max-width:62%;margin-bottom:12px}
+.empty h3,.ds-state__title{margin-bottom:6px}
+.ds-skel-line{position:relative;overflow:hidden}
+.ds-skel-line::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--ds-surface) 65%,transparent),transparent);
+  animation:ds-shimmer 1.4s ease-in-out infinite}
+@keyframes ds-shimmer{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
+[dir="ltr"] .ds-skel-line::after{animation-direction:reverse}
+.toast{border-radius:14px;padding:13px 18px;font-weight:600}
+.banner{border-radius:14px;padding:13px 16px}
+
+/* ---------- 10. device responsiveness (no stretched phone layout) ------ */
+@media(max-width:380px){ /* small phone */
+  #main{padding-inline:12px} .card{padding:15px} h1{font-size:22px}
+  .page-head{gap:10px;margin-bottom:16px} .grid{gap:13px}
+  :root{--ds-fab-edge:10px}
+}
+@media(min-width:641px) and (max-width:1100px) and (orientation:portrait){ /* tablet portrait */
+  #main{padding:24px 28px var(--ds-content-clear)}
+  #view{max-width:920px}
+  .grid.cols-3,.grid.cols-4{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .dash .s3,.dash .s4{grid-column:span 6} .dash .s5,.dash .s6,.dash .s7,.dash .s8{grid-column:span 12}
+  .modal{width:min(640px,100%)}
+}
+@media(min-width:901px) and (max-width:1250px) and (orientation:landscape){ /* tablet landscape */
+  :root{--sidebar-w:216px}
+  #main{padding:22px 24px var(--ds-content-clear)}
+  .dash .s3{grid-column:span 6}
+}
+@media(min-width:1400px){ /* desktop: breathe, don't stretch */
+  #main{padding-inline:44px} #view{max-width:1320px}
+  .grid.auto{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+}
+@media(orientation:landscape) and (max-height:520px){ /* short landscape */
+  .modal{max-height:94dvh} .hero{padding:16px 20px}
+  :root{--ds-fab-base:calc(12px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){
+  .ds-skel-line::after{animation:none}
+  body .btn,.card{transition:none}
+}
+@media print{
+  #zb-boot-fab,.zb-fab,#apex-ai-fab,.a233-launch,#apex-f100-btn,.fp-root,
+  #apex-update-banner,#zb-sw-update,#toasts{display:none!important}
+  #main{padding-bottom:24px}
+}
+
+/* ---------- 11. section polish, same language everywhere --------------- */
+.hero{border-radius:var(--ds-r-xl);box-shadow:var(--ds-elev-3);margin-bottom:22px}
+.tile .cover{border-radius:var(--ds-r-lg) var(--ds-r-lg) 0 0}
+.tile .body{padding:14px 16px}
+.fc-card{border-radius:var(--ds-r-xl);box-shadow:var(--ds-elev-2);border:1px solid var(--ds-border)}
+.rate button{min-height:60px;border-radius:16px}
+.q-opt{border-radius:14px;padding:15px 16px;min-height:54px}
+.qnum button{border-radius:11px}
+.task{padding:14px;margin-bottom:12px}
+.cal .day{border-radius:14px}
+.week .col{border-radius:var(--ds-r-lg)}
+.pf-item{padding:14px;margin-bottom:12px}
+.slide{border-radius:var(--ds-r-lg)}
+.toolbar input[type=search]{min-height:48px;border-radius:var(--ds-r-pill);padding-inline:18px}
+.seg{gap:8px}
+.stat b{font-variant-numeric:tabular-nums}
+.progress{height:10px;border-radius:var(--ds-r-pill)}
+table.t th,table.t td{padding:11px 12px}

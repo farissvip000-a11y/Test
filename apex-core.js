@@ -293,10 +293,14 @@ async function registerSW() {
         if (!worker || document.getElementById('apex-update-banner')) return;
         const ar = getLang() === 'ar';
         const vtxt = ver ? (' v' + ver) : '';
-        const bar = h('div', { id: 'apex-update-banner', style: { position: 'fixed', insetInline: '12px', bottom: '76px', zIndex: '9999', background: '#172554', color: '#fff', borderRadius: '14px', padding: '12px 14px', display: 'flex', gap: '10px', alignItems: 'center', boxShadow: '0 8px 30px rgba(0,0,0,.35)' } },
-          h('span', { style: { flex: '1', fontSize: '14px' } }, ar ? ('وصل تحديث APEX' + vtxt + ' — بياناتك محفوظة كما هي.') : ('APEX update' + vtxt + ' is ready — your data stays untouched.')),
-          h('button', { class: 'btn', type: 'button', style: { minHeight: '48px', padding: '0 18px' }, onclick: () => { apexUpdateAccepted = true; worker.postMessage({ type: 'apex-skip-waiting' }); } }, ar ? 'حدّث الآن' : 'Update now'),
-          h('button', { class: 'btn secondary', type: 'button', style: { minHeight: '48px', padding: '0 14px' }, onclick: () => { bar.remove(); setTimeout(() => showUpdateBanner(worker, ver), 600000); } }, ar ? 'لاحقًا' : 'Later'));
+        /* v5.309: compact dismissible pill (design.css positions it);
+           handshake/accept/later/auto-accept behaviour unchanged. */
+        const later = () => { bar.remove(); setTimeout(() => showUpdateBanner(worker, ver), 600000); };
+        const bar = h('div', { id: 'apex-update-banner', role: 'status' },
+          h('span', null, ar ? ('وصل تحديث APEX' + vtxt + ' — بياناتك محفوظة.') : ('APEX update' + vtxt + ' ready — data untouched.')),
+          h('button', { class: 'btn', type: 'button', onclick: () => { apexUpdateAccepted = true; worker.postMessage({ type: 'apex-skip-waiting' }); } }, ar ? 'حدّث الآن' : 'Update now'),
+          h('button', { class: 'btn secondary', type: 'button', onclick: later }, ar ? 'لاحقًا' : 'Later'),
+          h('button', { class: 'apex-update-x', type: 'button', 'aria-label': ar ? 'إخفاء تنبيه التحديث' : 'Dismiss update notice', onclick: later }, '✕'));
         document.body.append(bar);
       };
       navigator.serviceWorker.addEventListener('message', (e) => {
@@ -331,9 +335,9 @@ async function registerSW() {
             const isUpdate = (seen && seen !== ver) || (!seen && e.data && e.data.reused > 0);
             if (isUpdate && !document.getElementById('apex-updated-note')) {
               const ar = getLang() === 'ar';
-              const note = h('div', { id: 'apex-updated-note', style: { position: 'fixed', insetInline: '12px', bottom: '76px', zIndex: '9999', background: '#14532d', color: '#fff', borderRadius: '14px', padding: '12px 14px', display: 'flex', gap: '10px', alignItems: 'center', boxShadow: '0 8px 30px rgba(0,0,0,.35)' } },
-                h('span', { style: { flex: '1', fontSize: '14px' } }, ar ? ('تم التحديث إلى APEX v' + ver + ' — بياناتك سليمة.') : ('Updated to APEX v' + ver + ' — your data is intact.')),
-                h('button', { class: 'btn secondary', type: 'button', style: { minHeight: '44px', padding: '0 14px' }, onclick: () => note.remove() }, ar ? 'حسنًا' : 'OK'));
+              const note = h('div', { id: 'apex-updated-note', role: 'status' },
+                h('span', null, ar ? ('تم التحديث إلى APEX v' + ver + ' — بياناتك سليمة.') : ('Updated to APEX v' + ver + ' — your data is intact.')),
+                h('button', { class: 'apex-update-x', type: 'button', 'aria-label': ar ? 'إغلاق' : 'Close', onclick: () => note.remove() }, '✕'));
               document.body.append(note);
               setTimeout(() => { try { note.remove(); } catch (e) {} }, 12000);
             }
@@ -820,11 +824,13 @@ function modal({ title, body, actions = [], wide = false, onClose }) {
   const entry = { title, close: null };
   const close = () => { const i = _modalStack.indexOf(entry); if (i >= 0) _modalStack.splice(i, 1); back.remove(); onClose && onClose(); };
   entry.close = close; _modalStack.push(entry);
-  const bar = h('div', { class: 'actions' }, actions.map((a) => h('button', {
+  /* v5.309: .form-actions = sticky save/cancel bar (bottom sheet on
+     phones, sticky footer on desktop) — long forms never bury Save. */
+  const bar = h('div', { class: 'actions form-actions' }, actions.map((a) => h('button', {
     class: 'btn ' + (a.kind || ''), type: 'button',
     onclick: async (ev) => { const b = ev.currentTarget; if (b.disabled) return; b.disabled = true; b.classList.add('is-loading'); try { if (a.onClick) { const r = await a.onClick(close); if (r === false) return; } if (!a.keepOpen) close(); } finally { b.disabled = false; b.classList.remove('is-loading'); } }
   }, a.label)));
-  const box = h('div', { class: 'modal' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true' }, title ? h('h2', null, title) : null, body, bar);
+  const box = h('div', { class: 'modal' + (wide ? ' wide' : ''), role: 'dialog', 'aria-modal': 'true', 'aria-label': title || undefined }, title ? h('h2', null, title) : null, body, bar);
   back.append(box);
   back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
   document.body.append(back);

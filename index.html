@@ -650,7 +650,6 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-design.css?v=5.240">
 <link rel="stylesheet" href="apex-v5233.css?v=5.240">
 <link rel="stylesheet" href="apex-v5234.css?v=5.307">
 <link rel="stylesheet" href="apex-v5235.css?v=5.307">
@@ -661,6 +660,9 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
 <link rel="stylesheet" href="apex-v5251.css?v=5.268">
 <link rel="stylesheet" href="apex-controls-max.css?v=5.280">
+<!-- v5.309: design system loads LAST (its original intent) so the unified
+     tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
+<link rel="stylesheet" href="apex-design.css?v=5.309">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -1605,6 +1607,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-anatomy-overlay.js?v=5.308"></script>
 <script defer src="apex-parity.js?v=5.305"></script>
 <script defer src="apex-features100.js?v=5.306"></script>
+<script defer src="apex-design-system.js?v=5.309"></script>
 </body>
 
 </html>
