@@ -388,6 +388,11 @@ function richField(label, html = '', { rtl = true } = {}) {
 
 // existing: a card (edit mode: edits the whole note) or null; opts: {deckId}
 async function openCardEditor({ card = null, deckId = null, onDone = () => {} } = {}) {
+  // v5.305: occlusion notes edit in their studio (basic editor would drop masks)
+  if (card && card.type === 'occlusion') {
+    if (window.ApexParity) return window.ApexParity.openOcclusionStudio({ editCard: card, onDone });
+    toast('Image Occlusion editor is not loaded', 'err'); return;
+  }
   const decks = (await db.getAll('decks')).sort((a, b) => a.name.localeCompare(b.name));
   if (!decks.length) { toast(t('create_deck_first'), 'err'); return; }
   const noteCards = card ? (await db.byIndex('cards', 'noteId', card.noteId)) : [];
@@ -423,11 +428,14 @@ async function openCardEditor({ card = null, deckId = null, onDone = () => {} } 
   }
   redraw();
 
-  const body = h('div', null, h('div', { class: 'grid cols-2' }, h('div', { class: 'field' }, h('label', null, t('card_type')), typeSel), h('div', { class: 'field' }, h('label', null, t('deck')), deckSel)), fields, h('div', { class: 'field mt' }, h('label', null, t('tags')), tags));
+  const typeInBox = h('input', { type: 'checkbox', checked: !!(f.typeIn) });
+  const body = h('div', null, h('div', { class: 'grid cols-2' }, h('div', { class: 'field' }, h('label', null, t('card_type')), typeSel), h('div', { class: 'field' }, h('label', null, t('deck')), deckSel)), fields, h('div', { class: 'field mt' }, h('label', null, t('tags')), tags),
+    h('label', { class: 'row mt-s' }, typeInBox, document.documentElement.lang === 'ar' ? 'كتابة الإجابة قبل الكشف (تعادل Anki)' : 'Type the answer before reveal (Anki parity)'));
 
   const save = async (close, again) => {
     const get = (k) => (rf[k] ? rf[k].get() : '');
     const nf = type === 'cloze' ? { cloze: get('cloze'), extra: get('extra') } : { front: get('front'), back: get('back'), extra: get('extra') };
+    if (typeInBox.checked) nf.typeIn = 1;
     if (type === 'image' && imgUri && !/<img/i.test(nf.front)) nf.front = `<img src="${imgUri}">` + (nf.front || '');
     else if (type === 'image' && imgUri) nf.front = nf.front.replace(/<img[^>]*>/i, `<img src="${imgUri}">`);
     if (type !== 'cloze') { const mm = more.filter((m) => m.name.trim() || m.value.trim()).map((m) => ({ name: m.name.trim() || t('field'), value: sanitizeHtml(m.value) })); if (mm.length) nf.more = mm; }
@@ -499,6 +507,7 @@ async function decksView(root) {
       { icon: 'plus', label: t('new_deck'), run: () => newDeck(null) },
       { icon: 'ai', label: t('ai_gen_cards_btn'), run: () => aiGenerate({ kind: 'cards', onDone: () => draw() }) },
       { icon: 'search', label: t('browse'), run: () => go('flashcards/browse') },
+      { icon: 'image', label: L('إخفاء صورة (تشريح)', 'Image Occlusion (anatomy)'), run: () => window.ApexParity && window.ApexParity.openOcclusionStudio({ onDone: draw }) },
       { icon: 'upload', label: t('import'), run: importFlow }
     ]),
     primaryBtn), body);
@@ -584,6 +593,7 @@ async function deckView(root, id) {
       overflowMenu([
         { icon: 'edit', label: t('manage'), run: menu },
         { icon: 'list', label: t('browse'), run: () => go(`flashcards/browse?deck=${id}`) },
+        { icon: 'image', label: L('إخفاء صورة (تشريح)', 'Image Occlusion (anatomy)'), run: () => window.ApexParity && window.ApexParity.openOcclusionStudio({ deckId: id, onDone: draw }) },
         { icon: 'ai', label: t('ai_gen_cards_btn'), run: () => aiGenerate({ kind: 'cards', deckId: id, onDone: () => draw() }) }
       ]),
       h('button', { class: 'btn secondary', onclick: () => openCardEditor({ deckId: id, onDone: draw }), html: icon('plus') + `<span>${t('add_card')}</span>` }),
@@ -602,6 +612,7 @@ async function deckView(root, id) {
     body.append(h('div', { class: 'grid cols-2' }, h('div', { class: 'card' }, h('h3', { class: 'mb' }, t('reviews_14d')), barChart(days.map((d) => ({ label: d.slice(8), value: counts[d] || 0 })), { label: t('reviews_14d') })),
       h('div', { class: 'card' }, h('h3', { class: 'mb' }, t('forecast_14d')), barChart(dueFwd, { label: t('forecast_14d') }))),
       h('div', { class: 'card mt' }, h('div', { class: 'row wrap' }, h('div', { class: 'stat' }, h('b', null, dc.mature), h('span', null, t('mature'))), h('div', { class: 'stat' }, h('b', null, dc.young), h('span', null, t('young'))), h('div', { class: 'stat' }, h('b', null, ret === null ? '—' : `${Math.round(ret * 100)}%`), h('span', null, t('retention'))), h('div', { class: 'stat' }, h('b', null, rev.length), h('span', null, t('total_reviews'))))));
+    if (window.ApexParity) { const pc = window.ApexParity.statsCard(h, mine, rev, { newPerDay: prefs.newPerDay }); if (pc) body.append(pc); }
     if (!mine.length) body.append(emptyState(t('deck_empty'), 'empty-flashcards'));
   }
   async function menu() {
@@ -652,7 +663,13 @@ async function browseView(root, params) {
     const [decks, cards] = await Promise.all([db.getAll('decks'), db.getAll('cards')]); const ids = deckFilter ? descendants(decks, deckFilter) : null; const ql = q.toLowerCase();
     const strip = (s) => String(s || '').replace(/<[^>]*>/g, ' ');
     let list = cards.filter((c) => (!ids || ids.has(c.deckId)) && (!stateF || (stateF === 'suspended' ? c.suspended : c.state === stateF)));
-    if (ql) { // v5.162 hybrid search over card fields+tags, relevance-ranked
+    let searchErrors = [];
+    if (ql && window.ApexAnkiParity && /(^|\s)-?(tag|deck|is|prop):/.test(q)) {
+      // v5.305 Anki parity: tag:x is:due is:leech prop:ivl>=21 -term "phrase"
+      const deckNames = {}; decks.forEach((d) => { deckNames[d.id] = deckLabel(d, decks); });
+      const r = window.ApexAnkiParity.searchCards(list, q, { deckNames });
+      list = r.list; searchErrors = r.errors;
+    } else if (ql) { // v5.162 hybrid search over card fields+tags, relevance-ranked
       const Q = window.ApexQuality;
       list = Q && Q.hybridSearch
         ? Q.hybridSearch(list, q, { limit: 500, title: (c) => strip((c.fields && (c.fields.front || c.fields.text)) || ''), body: (c) => strip(Object.values(c.fields || {}).filter((v) => typeof v === 'string').join(' ')) }).map((r) => r.item)
@@ -660,7 +677,7 @@ async function browseView(root, params) {
     } else list.sort((a, b) => (b.updated || 0) - (a.updated || 0));
     const total = list.length; list = list.slice(0, 200);
     body.textContent = '';
-    const search = h('input', { type: 'search', value: q, placeholder: t('search_cards'), 'aria-label': t('search_cards'), dir: 'auto', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 250) });
+    const search = h('input', { type: 'search', value: q, placeholder: t('search_cards') + ' · tag:anatomy is:due', 'aria-label': t('search_cards'), dir: 'auto', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 250) });
     body.append(h('div', { class: 'toolbar' }, search,
       h('select', { style: { maxWidth: '240px' }, onchange: (e) => { deckFilter = e.target.value; draw(); } }, h('option', { value: '' }, t('all_decks')), decks.sort((a, b) => a.name.localeCompare(b.name)).map((d) => h('option', { value: d.id, selected: d.id === deckFilter }, deckLabel(d, decks)))),
       h('select', { style: { maxWidth: '180px' }, onchange: (e) => { stateF = e.target.value; draw(); } }, [['', t('all_states')], ['new', t('new')], ['learning', t('learning')], ['review', t('review')], ['relearning', t('relearning')], ['suspended', t('suspended')]].map(([v, l]) => h('option', { value: v, selected: v === stateF }, l)))));
@@ -674,7 +691,9 @@ async function browseView(root, params) {
         h('td', null, h('span', { class: 'chip ' + (c.suspended ? 'warn' : '') }, c.suspended ? t('suspended') : t(c.state))), h('td', { class: 'small' }, c.state === 'new' ? '—' : new Date(c.due).toLocaleDateString(getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US')),
         h('td', null, h('button', { class: 'btn small icon ghost', 'aria-label': t('edit'), onclick: () => openCardEditor({ card: c, onDone: draw }), html: icon('edit') }))));
     });
-    tbl.append(tb); body.append(h('div', { class: 'card', style: { overflowX: 'auto' } }, list.length ? tbl : emptyState(t('no_results'), 'empty-flashcards')), total > 200 ? h('p', { class: 'muted small mt-s' }, t('showing_first', { n: 200, t: total })) : null);
+    tbl.append(tb); body.append(h('div', { class: 'card', style: { overflowX: 'auto' } }, list.length ? tbl : emptyState(t('no_results'), 'empty-flashcards')), total > 200 ? h('p', { class: 'muted small mt-s' }, t('showing_first', { n: 200, t: total })) : null,
+      searchErrors.length ? h('p', { class: 'banner warn mt-s' }, L('عوامل بحث غير معروفة: ', 'Unknown search operators: ') + searchErrors.join('، ')) : null,
+      h('p', { class: 'muted small mt-s' }, L('بحث Anki: tag:وسم · is:due/new/learning/review/leech/suspended/buried · deck:اسم · prop:ivl>=21 · -استبعاد · "عبارة"', 'Anki search: tag:x · is:due/new/learning/review/leech/suspended/buried · deck:name · prop:ivl>=21 · -exclude · "phrase"')));
   }
   async function moveSel() { const decks = await db.getAll('decks'); const r = await formDialog({ title: t('move'), fields: [{ name: 'to', label: t('destination'), type: 'select', options: decks.map((d) => ({ value: d.id, label: deckLabel(d, decks) })) }] }); if (!r) return; for (const id of sel) { const c = await db.get('cards', id); if (c) await db.put('cards', { ...c, deckId: r.to, updated: Date.now() }); } sel.clear(); draw(); }
   async function tagSel() { const r = await formDialog({ title: t('add_tag'), fields: [{ name: 'tag', label: t('tags'), required: true }] }); if (!r) return; for (const id of sel) { const c = await db.get('cards', id); if (c) await db.put('cards', { ...c, tags: [...new Set([...(c.tags || []), ...r.tag.split(/\s+/).filter(Boolean)])], updated: Date.now() }); } draw(); }
@@ -747,14 +766,22 @@ async function reviewView(root, deckId) {
   const finish = () => { stage.textContent = ''; stage.append(h('div', { class: 'card empty' }, h('img', { src: 'assets/illustrations/achievement.svg', alt: '' }), h('h2', null, t('session_done')), h('p', { class: 'muted' }, t('session_summary', { n: done, m: Math.max(1, Math.round((Date.now() - sessionStart) / 60000)) })), h('div', { class: 'row mt', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: () => go(deck ? `flashcards/deck/${deckId}` : 'flashcards') }, t('finish')), h('button', { class: 'btn ghost', onclick: () => go('stats') }, t('nav_stats'))))); };
   const reveal = () => { showing = true; draw(); };
   let ratingBusy = false; let lastUndo = null;
-  async function undoLast() { if (!lastUndo || ratingBusy) return; ratingBusy = true; const u = lastUndo; lastUndo = null; try { await db.put('cards', u.card); if (db.remove) await db.remove('reviews', u.revId); queue = queue.filter((x) => x.id !== u.card.id); queue.unshift(u.card); done = Math.max(0, done - 1); } finally { ratingBusy = false; next(); } }
+  async function undoLast() { if (!lastUndo || ratingBusy) return; ratingBusy = true; const u = lastUndo; lastUndo = null; try { await db.put('cards', u.card); if (db.remove) await db.remove('reviews', u.revId); if (u.buried && window.ApexParity) await window.ApexParity.unbury(u.buried); queue = queue.filter((x) => x.id !== u.card.id); queue.unshift(u.card); done = Math.max(0, done - 1); } finally { ratingBusy = false; next(); } }
   async function rate(rating) {
     if (!showing || !current || ratingBusy) return; ratingBusy = true; const c = current; const nowTs = Date.now(); const Q = window.ApexQuality; const upd = Q ? { ...Q.fsrsSchedule(c, rating, nowTs, { desiredRetention: Number(localStorage.getItem('apex_desired_retention')) || 0.9 }), updated: nowTs } : { ...answer(c, rating, nowTs, DEFAULT_CFG), updated: nowTs };
     const revId = db.uid('rev'); lastUndo = { card: c, revId, rating }; try { await db.writeManyAtomic([{ store: 'cards', record: upd }, { store: 'reviews', record: { id: revId, cardId: c.id, ts: nowTs, rating, prevState: c.state, prevInterval: c.interval || 0, interval: upd.interval, ease: upd.ease, ...(upd.fsrs ? { stability: upd.fsrs.stability, difficulty: upd.fsrs.difficulty } : {}), subjectId: null, duration: 0 } }]); }
     catch (e) { ratingBusy = false; throw e; }
     try { __r('js/services/academic-core.js').emit('CARD_REVIEWED', { card: c, rating, ts: nowTs, eventId: c.id + ':' + nowTs }); } catch (e) { /* never block a review */ }
     try { window.ApexCardsBridge && ApexCardsBridge.onReviewed(c, rating, nowTs); } catch (e) { /* never block a review */ }
-    queue = queue.filter((x) => x.id !== c.id); if (upd.state === 'learning' || upd.state === 'relearning') queue.push(upd); done++; stats[rating === 1 ? 'again' : 'good']++; ratingBusy = false; next();
+    queue = queue.filter((x) => x.id !== c.id); if (upd.state === 'learning' || upd.state === 'relearning') queue.push(upd);
+    // v5.305 Anki parity: bury same-note siblings until tomorrow (no answer leak)
+    try {
+      if (window.ApexParity && c.noteId) {
+        const buried = await window.ApexParity.burySiblings(cards, c);
+        if (buried.length) { const bids = new Set(buried.map((b) => b.id)); queue = queue.filter((x) => !bids.has(x.id)); if (lastUndo) lastUndo.buried = buried; }
+      }
+    } catch (e) { /* burying never blocks a review */ }
+    done++; stats[rating === 1 ? 'again' : 'good']++; ratingBusy = false; next();
   }
   function draw() {
     stage.textContent = ''; if (!current) { const waiting = queue.length; if (!waiting) return finish(); const soon = Math.min(...queue.map((c) => c.due)); clearWait(); waitTimer = setTimeout(next, Math.min(Math.max(1000, soon - Date.now()), 2147483000)); stage.append(h('div', { class: 'card empty' }, h('h2', null, t('wait_learning')), h('p', { class: 'muted' }, t('next_card_in', { m: Math.max(1, Math.ceil((soon - Date.now()) / 60000)) })), h('div', { class: 'row mt', style: { justifyContent: 'center' } }, h('button', { class: 'btn', onclick: next }, t('check_again')), h('button', { class: 'btn ghost', onclick: () => go('flashcards') }, t('finish'))))); return; }
@@ -762,11 +789,42 @@ async function reviewView(root, deckId) {
     stage.append(h('div', { class: 'row mb', style: { maxWidth: '760px', margin: '0 auto 14px' } }, h('div', { class: 'grow' }, progressBar(pct)), h('span', { class: 'chip' }, `${done}/${done + queue.length}`), h('span', { class: 'chip ' + (current.state === 'new' ? '' : current.state === 'review' ? 'ok' : 'err') }, t(current.state)),
       overflowMenu([{ icon: 'edit', label: t('edit'), run: () => openCardEditor({ card: current, onDone: async () => { const fresh = await db.get('cards', current.id); if (fresh) { queue = queue.map((x) => (x.id === fresh.id ? fresh : x)); current = fresh; draw(); } } }) }])));
     const card = h('div', { class: 'fc-card selectable' + (showing ? ' flip-in' : ''), dir: 'auto' }); card.innerHTML = sanitizeHtml(r.question);
-    if (showing) card.append(h('div', { class: 'ans', html: sanitizeHtml(r.answer) }));
+    if (showing && current.type === 'occlusion') card.innerHTML = sanitizeHtml(r.answer);
+    else if (showing) card.append(h('div', { class: 'ans', html: sanitizeHtml(r.answer) }));
     stage.append(h('div', { class: 'fc-stage' }, card));
+    // v5.305 type-in-the-answer (fields.typeIn): grade before reveal, verdict after
+    const typeInWanted = !!(current.fields && current.fields.typeIn) && window.ApexAnkiParity && window.ApexOcclusion;
+    if (typeInWanted && !showing) {
+      const inp = h('input', { type: 'text', dir: 'auto', autocomplete: 'off', 'aria-label': L('اكتب إجابتك', 'Type your answer'),
+        placeholder: L('اكتب إجابتك ثم اكشف', 'Type your answer, then reveal'),
+        value: current._typed || '', oninput: (e) => { current._typed = e.target.value; },
+        onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); reveal(); } } });
+      stage.append(h('div', { class: 'apex-typein' }, inp));
+      setTimeout(() => { try { inp.focus(); } catch (e) { /* ignore */ } }, 60);
+    }
+    if (typeInWanted && showing) {
+      const expected = window.ApexOcclusion.expectedAnswer(current);
+      const g = window.ApexAnkiParity.gradeTyped(current._typed || '', expected);
+      const label = g.verdict === 'correct' ? L('✓ إجابتك صحيحة', '✓ Correct')
+        : g.verdict === 'close' ? L('قريبة جدًا — راجع الإملاء', 'Very close — check spelling')
+        : g.verdict === 'empty' ? L('لم تكتب إجابة', 'No typed answer')
+        : L('✗ إجابتك مختلفة', '✗ Different answer');
+      stage.append(h('div', { class: 'apex-typein' },
+        h('span', { class: 'chip ' + (g.verdict === 'correct' ? 'ok' : g.verdict === 'close' ? 'warn' : 'err') },
+          label + (current._typed ? ' · «' + current._typed + '»' : '') + (expected ? ' ← ' + expected : ''))));
+    }
     if (!showing) stage.append(h('div', { style: { maxWidth: '760px', margin: '18px auto 0' } }, h('button', { class: 'btn btn-primary', 'data-primary': '1', style: { width: '100%', minHeight: '56px', fontSize: '1.1rem' }, onclick: reveal }, t('show_answer'))));
     else {
       const refChip = hlRefChip(current); if (refChip) stage.append(refChip);
+      // v5.305 occlusion source link (document/page/structure), after reveal only
+      const occSrc = current.type === 'occlusion' && current.fields && current.fields.occlusion && current.fields.occlusion.source;
+      if (occSrc && (occSrc.docId || occSrc.label)) {
+        const doc = occSrc.docId ? docsById.get(occSrc.docId) : null;
+        const label = L('المصدر: ', 'Source: ') + [doc ? doc.name : '', occSrc.page ? L('صفحة ', 'page ') + occSrc.page : '', occSrc.label || ''].filter(Boolean).join(' · ');
+        stage.append(h('div', { style: { maxWidth: '760px', margin: '12px auto 0', textAlign: 'center' } },
+          doc ? h('button', { class: 'btn tertiary small', type: 'button', onclick: () => go(`library/doc/${encodeURIComponent(occSrc.docId)}${occSrc.page ? '?page=' + occSrc.page : ''}`) }, label)
+              : h('span', { class: 'chip warn' }, label + L(' (المستند غير موجود على الجهاز)', ' (document not on device)'))));
+      }
       const samehChip = window.ApexCardsBridge && ApexCardsBridge.sourceChip(current, h, getLang()); if (samehChip) stage.append(samehChip);
       const postponeRow = h('div', { class: 'row mt hidden', style: { maxWidth: '760px', margin: '12px auto 0', justifyContent: 'center', flexWrap: 'wrap' } },
         h('span', { class: 'small muted' }, getLang() === 'ar' ? 'أعِد عرضها بعد:' : 'Show again after:'),
@@ -1446,7 +1504,10 @@ const stamp = () => new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
 const SIDE_DBS = [
   { name: 'apex-bridge', stores: { apex_bridge: { keyPath: 'id' } } },
   { name: 'apex-audiolec', stores: { projects: { keyPath: 'id' }, audio: {} } },
-  { name: 'apex-videotr', stores: { projects: { keyPath: 'id' }, terms: { keyPath: 'key' } } }
+  { name: 'apex-videotr', stores: { projects: { keyPath: 'id' }, terms: { keyPath: 'key' } } },
+  // v5.305 parity: mind maps were outside the full backup entirely
+  { name: 'apex-mindmaps', stores: { maps: { keyPath: 'id' }, meta: { keyPath: 'k' } } },
+  { name: 'apex-mind-studio', stores: { maps: { keyPath: 'id' }, blobs: {} } }
 ];
 function sideOpen(def) { return new Promise((res, rej) => { const r = indexedDB.open(def.name, 1);
   r.onupgradeneeded = () => { for (const [s, o] of Object.entries(def.stores)) if (!r.result.objectStoreNames.contains(s)) r.result.createObjectStore(s, o.keyPath ? { keyPath: o.keyPath } : undefined); };
@@ -1470,6 +1531,11 @@ async function collectExtras() {
   audio.keys.forEach((k, i) => { const b = audio.values[i]; if (b && typeof b.arrayBuffer === 'function') extras.push({ path: 'extras/audiolec-audio/' + encodeURIComponent(String(k)), blob: b }); });
   extras.push({ path: 'extras/videotr-projects.json', data: (await sideAll(SIDE_DBS[2], 'projects')).values });
   extras.push({ path: 'extras/videotr-terms.json', data: (await sideAll(SIDE_DBS[2], 'terms')).values });
+  extras.push({ path: 'extras/mindmaps.json', data: (await sideAll(SIDE_DBS[3], 'maps')).values });
+  extras.push({ path: 'extras/mindmaps-meta.json', data: (await sideAll(SIDE_DBS[3], 'meta')).values });
+  extras.push({ path: 'extras/mind-studio.json', data: (await sideAll(SIDE_DBS[4], 'maps')).values });
+  const mindBlobs = await sideAll(SIDE_DBS[4], 'blobs');
+  mindBlobs.keys.forEach((k, i) => { const b = mindBlobs.values[i]; if (b && typeof b.arrayBuffer === 'function') extras.push({ path: 'extras/mind-studio-blobs/' + encodeURIComponent(String(k)), blob: b }); });
   extras.push({ path: 'extras/localstorage.json', data: collectLocalStorage() });
   return extras;
 }
@@ -1484,9 +1550,20 @@ async function applyExtras(p, mode) {
   if (ex['audiolec-projects']) await putAll(SIDE_DBS[1], 'projects', ex['audiolec-projects']);
   if (ex['videotr-projects']) await putAll(SIDE_DBS[2], 'projects', ex['videotr-projects']);
   if (ex['videotr-terms']) await putAll(SIDE_DBS[2], 'terms', ex['videotr-terms']);
+  if (ex.mindmaps) await putAll(SIDE_DBS[3], 'maps', ex.mindmaps);
+  if (ex['mindmaps-meta']) await putAll(SIDE_DBS[3], 'meta', ex['mindmaps-meta']);
+  if (ex['mind-studio']) await putAll(SIDE_DBS[4], 'maps', ex['mind-studio']);
+  const mindBlobRows = (p.extraBlobs || []).filter((b) => b.path.startsWith('extras/mind-studio-blobs/'));
+  if (mindBlobRows.length || (mode === 'replace' && ex['mind-studio'])) { const d = await sideOpen(SIDE_DBS[4]); try {
+    const have = mode === 'merge' ? new Set((await sideReq(d.transaction('blobs', 'readonly').objectStore('blobs').getAllKeys())).map(String)) : new Set();
+    const rows = []; for (const b of mindBlobRows) if (!have.has(b.key)) rows.push([b.key, await p.readExtraBlob(b.path, b.type)]);
+    await new Promise((res, rej) => { const tx = d.transaction('blobs', 'readwrite'); const os = tx.objectStore('blobs');
+      if (mode === 'replace') os.clear(); rows.forEach(([k, blob]) => os.put(blob, k));
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('mind blob restore aborted')); });
+  } finally { d.close(); } }
   if ((p.extraBlobs || []).length || mode === 'replace') { const d = await sideOpen(SIDE_DBS[1]); try {
     const have = mode === 'merge' ? new Set((await sideReq(d.transaction('audio', 'readonly').objectStore('audio').getAllKeys())).map(String)) : new Set();
-    const rows = []; for (const b of p.extraBlobs || []) if (!have.has(b.key)) rows.push([b.key, await p.readExtraBlob(b.path, b.type)]);
+    const rows = []; for (const b of p.extraBlobs || []) if (b.path.startsWith('extras/audiolec-audio/') && !have.has(b.key)) rows.push([b.key, await p.readExtraBlob(b.path, b.type)]);
     await new Promise((res, rej) => { const tx = d.transaction('audio', 'readwrite'); const os = tx.objectStore('audio');
       if (mode === 'replace') os.clear(); rows.forEach(([k, blob]) => os.put(blob, k));
       tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('audio restore aborted')); });
@@ -1499,6 +1576,13 @@ async function applyExtras(p, mode) {
 
 async function collect(scope) {
   const stores = {}; for (const n of SCOPES[scope]) stores[n] = await db.getAll(n);
+  // v5.305 parity: notes-only backup now also carries page notes/highlights
+  // (annotated documents only) and ink/text sheets (stats ink:/sheets: only).
+  // Private-sheet derivatives stay excluded; merge-only restore (partial scope).
+  if (scope === 'notes') {
+    if (stores.documents) stores.documents = stores.documents.filter((d) => (d.pageNotes && d.pageNotes.length) || (d.highlights && d.highlights.length));
+    if (stores.stats) stores.stats = stores.stats.filter((r) => /^(ink|sheets):/.test(String(r?.key || '')) && !String(r?.key || '').includes('lower-private-sheet-v1'));
+  }
   // v5.220 red-team: private-sheet viewer derivatives (OCR/ink/sheets/rot
   // keyed by the private doc id in stats) never enter backups.
   if (stores.stats) stores.stats = stores.stats.filter((r) => !String(r?.key || r?.id || '').includes('lower-private-sheet-v1'));
@@ -1674,10 +1758,10 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.304';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.305';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
-  notes: ['notes'],
+  notes: ['notes', 'documents', 'stats'],
   stats: ['sessions', 'pomodoros', 'reviews', 'attempts', 'tasks'],
   settings: ['prefs']
 };
@@ -1699,7 +1783,7 @@ function stripSecrets(value) {
 // Zolai bridge messages/tasks, audio-lecture projects+audio, video-translator
 // projects/terms, and non-secret localStorage. Paths are allowlisted below;
 // secrets are stripped from every JSON payload exactly like main stores.
-const EXTRA_PATH_RE = /^extras\/(zolai|audiolec-projects|videotr-projects|videotr-terms|localstorage)\.json$|^extras\/audiolec-audio\/[A-Za-z0-9._~%-]+$/;
+const EXTRA_PATH_RE = /^extras\/(zolai|audiolec-projects|videotr-projects|videotr-terms|mindmaps|mindmaps-meta|mind-studio|localstorage)\.json$|^extras\/(audiolec-audio|mind-studio-blobs)\/[A-Za-z0-9._~%-]+$/;
 async function buildBackup(src, { scope = 'all', onProgress = () => {} } = {}) {
   const zip = new (JSZ())(); const files = {}; const counts = {}; const names = Object.keys(src.stores); let i = 0; const extras = scope === 'all' ? (src.extras || []) : []; const total = names.length + (src.blobs?.length || 0) + extras.length || 1;
   for (const n of names) { const u8 = enc.encode(JSON.stringify(stripSecrets(src.stores[n]))); zip.file(`data/${n}.json`, u8); files[`data/${n}.json`] = { sha256: await sha256(u8), size: u8.length }; counts[n] = src.stores[n].length; onProgress(++i / total * 0.9); }
@@ -1730,7 +1814,8 @@ async function parseBackup(buffer, { onProgress = () => {} } = {}) {
   // v5.150: reject incomplete/oversized backups before any write (zip-bomb guard).
   const totalDeclared = entries.reduce((a, [, m]) => a + (Number(m && m.size) || 0), 0);
   if (entries.length > 5000 || totalDeclared > 512 * 1024 * 1024) throw new Error('Backup is too large to restore safely. Nothing was changed.');
-  const expectedStores = SCOPES[manifest.scope] || [];
+  // v5.305: old notes-scope backups contain only notes; documents/stats optional there
+  const expectedStores = manifest.scope === 'notes' ? ['notes'] : (SCOPES[manifest.scope] || []);
   for (const n of expectedStores) if (!manifest.files[`data/${n}.json`]) problems.push(`missing store ${n} for scope ${manifest.scope}`);
   for (const [path, meta] of entries) {
     const f = zip.file(path); if (!f) { problems.push(`missing file ${path}`); continue; }
@@ -1743,7 +1828,7 @@ async function parseBackup(buffer, { onProgress = () => {} } = {}) {
     } else if (path.startsWith('extras/')) {
       if (!EXTRA_PATH_RE.test(path)) { problems.push(`unknown extra ${path}`); continue; }
       if (path.endsWith('.json')) { try { extras[path.slice(7, -5)] = stripSecrets(JSON.parse(dec.decode(u8))); } catch { problems.push(`unreadable extra ${path}`); continue; } }
-      else extraBlobs.push({ path, key: decodeURIComponent(path.slice('extras/audiolec-audio/'.length)), type: meta.type || '' });
+      else extraBlobs.push({ path, key: decodeURIComponent(path.slice(path.lastIndexOf('/') + 1)), type: meta.type || '' });
     }
     onProgress(++i / entries.length);
   }

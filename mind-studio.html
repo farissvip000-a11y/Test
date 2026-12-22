@@ -140,13 +140,17 @@ body.focus #focusExit{display:block}
 .stat{background:var(--panel2);border-radius:14px;padding:14px;text-align:center}
 .stat b{font-size:24px;display:block}
 .stat small{display:block;margin-top:2px}
+.ol-row{display:flex;align-items:center;gap:6px;padding:4px 0;border-bottom:1px solid var(--line)}
+.ol-row .num{color:var(--muted);font-size:12px;min-width:38px;text-align:center;flex:none}
+.ol-row input{flex:1;min-height:40px;padding:6px 10px}
+.ol-row.sel input{border-color:var(--accent)}
 </style>
 </head>
 <body>
 <div id="app">
   <!-- ===== workspace ===== -->
   <section id="home">
-    <span class="badge">نموذج مرحلة صفر — للتجربة وتأكيد الفهم، ليس النسخة الكاملة</span>
+    <span class="badge">v5.305 — حفظ دائم على الجهاز (IndexedDB) + تخطيطات + مخطط Outline</span>
     <div class="home-head">
       <h1>خرائطي الذهنية</h1>
       <button class="primary" data-act="newMap">＋ خريطة فارغة</button>
@@ -195,11 +199,14 @@ body.focus #focusExit{display:block}
 <div id="overlay"></div>
 <div id="toast" role="status"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden />
+<script src="mind-parity-core.js?v=5.305"></script>
 <script>
 "use strict";
-/* ================= APEX Mind Studio — stage-zero interactive prototype =================
-   Single file, no libraries. Session autosave in memory; durable keeping via
-   JSON export/import (the full APEX build will use on-device storage). */
+/* ================= APEX Mind Studio v5.305 — parity build =================
+   Durable IndexedDB storage (apex-mind-studio via mind-parity-core.js),
+   layouts (radial/tree/org/free), Outline view, styles, OPML/Markdown/print
+   export. JSON export/import remains for portability. DEVICE UNVERIFIED. */
+const MP=window.MindParity||null;
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const uid=()=>Math.random().toString(36).slice(2,9);
 const safeColor=c=>/^#[0-9a-fA-F]{3,8}$/.test(c||"")?c:"#a7a7b4";
@@ -210,9 +217,11 @@ function toast(msg,ms=3200){const t=$("#toast");t.textContent=msg;t.classList.ad
 
 /* ---------- data model ---------- */
 function mkNode(text,parent,color){return{id:uid(),text,parent:parent||null,children:[],x:0,y:0,
-  color:color||"#4f6df5",shape:parent?"pill":"pill",notes:"",tasks:[],collapsed:false,w:130,h:46};}
+  color:color||"#4f6df5",shape:parent?"pill":"pill",notes:"",tasks:[],collapsed:false,w:130,h:46,
+  check:null,progress:null,attachments:[],numbered:false};}
 function buildMap(title,tree){
-  const m={id:uid(),title,updated:Date.now(),nodes:{},roots:[],relations:[]};
+  const m={id:uid(),title,updated:Date.now(),nodes:{},roots:[],relations:[],
+    layout:"radial",styleId:"fariss-dark",boundaries:[],schema:2};
   function add(spec,parent,color){
     const text=Array.isArray(spec)?spec[0]:spec.t, kids=Array.isArray(spec)?(spec[1]||[]):(spec.c||[]);
     const n=mkNode(text,parent,(!Array.isArray(spec)&&spec.color)||color);
@@ -291,6 +300,15 @@ function visibleSet(m){const s=new Set();const walk=id=>{s.add(id);if(!m.nodes[i
 function measure(m,id){const n=m.nodes[id];if(n.collapsed||!n.children.length)return 1;
   return n.children.reduce((a,c)=>a+measure(m,c),0);}
 function layout(m){
+  // v5.305: tree/org/free via parity core; radial keeps the studio tuning
+  const kind=m.layout||"radial";
+  if(MP&&kind==="free")return;
+  if(MP&&(kind==="tree-right"||kind==="tree-left"||kind==="org")){
+    MP.layout(m,kind,{gapX:196,gapY:56});return;
+  }
+  layoutRadial(m);
+}
+function layoutRadial(m){
   const GAP_Y=54, GAP_X=178;
   function place(id,x,y,dir){
     const n=m.nodes[id]; n.x=x; n.y=y;
@@ -329,7 +347,8 @@ function sizeNode(m,n){
 function nodeSVG(m,n){
   sizeNode(m,n);
   const root=!n.parent, selNow=n.id===sel;
-  const fill=root?"#1c2140":"#1a1a1e";
+  const sty=MP?MP.STYLES.find(x=>x.id===(m.styleId||"fariss-dark")):null;
+  const fill=sty?sty.nodeBg:(root?"#1c2140":"#1a1a1e");
   const stroke=selNow?"#ffffff":n.color, sw=selNow?2.6:1.5;
   let shape="";
   if(n.shape==="ellipse")shape=`<ellipse cx="0" cy="0" rx="${n.w/2}" ry="${n.h/2+4}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
@@ -337,7 +356,7 @@ function nodeSVG(m,n){
   else if(n.shape==="plain")shape=`<line x1="${-n.w/2}" y1="${n.h/2-4}" x2="${n.w/2}" y2="${n.h/2-4}" stroke="${stroke}" stroke-width="${sw}"/>`;
   else shape=`<rect x="${-n.w/2}" y="${-n.h/2}" width="${n.w}" height="${n.h}" rx="${n.shape==="rect"?9:n.h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
   const fs=root?15:13.5, lh=18, y0=-(n._lines.length-1)*lh/2;
-  const texts=n._lines.map((l,i)=>`<text x="0" y="${y0+i*lh}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="${root||depthOf(m,n.id)===1?700:500}" fill="#f4f4f6">${esc(l)}</text>`).join("");
+  const texts=n._lines.map((l,i)=>`<text x="0" y="${y0+i*lh}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="${root||depthOf(m,n.id)===1?700:500}" fill="${sty?sty.text:"#f4f4f6"}">${esc(l)}</text>`).join("");
   let badge="";
   if(n.collapsed&&n.children.length)badge=`<g transform="translate(${n.w/2},${-n.h/2})"><circle r="11" fill="${safeColor(n.color)}"/><text y="1" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="800" fill="#141416">+${descendants(m,n.id,false).length}</text></g>`;
   else if(n.tasks.some(t=>!t.done))badge=`<circle cx="${n.w/2}" cy="${-n.h/2}" r="5" fill="#e8b23a"/>`;
@@ -371,7 +390,10 @@ function render(){
   $("#nodes").innerHTML=[...vis].map(id=>nodeSVG(m,m.nodes[id])).join("");
   applyView();
   $("#mapTitle").value=m.title;
-  $("#saveState").textContent="حُفظ ✓";$("#saveState").title="آخر حفظ تلقائي "+new Date(m.updated).toLocaleTimeString("ar-EG");
+  const sty=MP?MP.STYLES.find(x=>x.id===(m.styleId||"fariss-dark")):null;
+  if(sty)$("#canvasWrap").style.backgroundColor=sty.bg;
+  if(!savingNow){$("#saveState").textContent="حُفظ "+new Date(m.updated||Date.now()).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"});
+  $("#saveState").title="محفوظ على الجهاز (IndexedDB) — يعمل دون إنترنت";}
   lastRenderMs=Math.max(1,Math.round(performance.now()-t0));
 }
 function applyView(){$("#viewport").setAttribute("transform",`translate(${view.x},${view.y}) scale(${view.k})`);}
@@ -397,20 +419,36 @@ function centerOn(id,k){
 }
 
 /* ---------- history + autosave (session) ---------- */
-function snapshot(){const m=cur();return JSON.stringify({title:m.title,nodes:m.nodes,roots:m.roots,relations:m.relations});}
+function snapshot(){const m=cur();return JSON.stringify({title:m.title,nodes:m.nodes,roots:m.roots,relations:m.relations,layout:m.layout,styleId:m.styleId,boundaries:m.boundaries});}
 function restore(snap){const m=cur(),d=JSON.parse(snap);
   m.title=d.title;m.nodes=d.nodes;m.roots=d.roots;m.relations=d.relations;
+  if(d.layout)m.layout=d.layout; if(d.styleId)m.styleId=d.styleId; if(d.boundaries)m.boundaries=d.boundaries;
   if(sel&&!m.nodes[sel])sel=m.roots[0]; render();}
+/* ---------- durable storage (v5.305): IndexedDB autosave ---------- */
+let savingNow=false;
+const autosaveMap=MP?MP.autosaver(async m=>{
+  try{await MP.store.save(m);savingNow=false;
+    if(cur()&&cur().id===m.id)render();
+  }catch(e){savingNow=false;$("#saveState").textContent="تعذّر الحفظ";
+    toast("تعذّر الحفظ على الجهاز — صدّر JSON احتياطيًا");}
+},400):null;
+function persist(m){
+  if(!MP||studyMode)return;
+  const map=m||cur(); if(!map)return;
+  savingNow=true; $("#saveState").textContent="يُحفظ…";
+  autosaveMap(map);
+}
+function persistNow(m){ if(MP&&m)MP.store.save(m).catch(()=>toast("تعذّر الحفظ على الجهاز")); }
 function mutate(fn,opts={}){
   undoStack.push(snapshot()); if(undoStack.length>70)undoStack.shift(); redoStack=[];
   fn(); const m=cur(); m.updated=Date.now();
   if(autoLayout&&opts.layout!==false)layout(m);
-  render();
+  render(); persist(m);
 }
 function undo(){if(!undoStack.length)return toast("لا شيء للتراجع عنه");
-  redoStack.push(snapshot());restore(undoStack.pop());toast("تم التراجع");}
+  redoStack.push(snapshot());restore(undoStack.pop());persist();toast("تم التراجع");}
 function redo(){if(!redoStack.length)return toast("لا شيء لإعادته");
-  undoStack.push(snapshot());restore(redoStack.pop());toast("تمت الإعادة");}
+  undoStack.push(snapshot());restore(redoStack.pop());persist();toast("تمت الإعادة");}
 
 /* ---------- editing operations ---------- */
 function needSel(){if(!sel||!nd(sel)){toast("اضغط عقدة أولًا لتحديدها");return false;}return true;}
@@ -459,11 +497,21 @@ const ACTIONS=[
  {id:"delete",ic:"🗑",label:"حذف",run:deleteNode},
  {id:"focus",ic:"⛶",label:"تركيز",run:()=>{document.body.classList.add("focus");toast("وضع التركيز — اضغط ✕ للخروج");}},
  {id:"export",ic:"⇩",label:"تصدير",run:openExport},
+ {id:"outline",ic:"☰",label:"مخطط",run:openOutline},
+ {id:"layouts",ic:"✦",label:"تخطيط",run:openLayouts},
+ {id:"styles",ic:"◑",label:"نمط",run:openStyles},
 ];
 const actById=id=>ACTIONS.find(a=>a.id===id);
 function defaultCfg(){return{order:ACTIONS.map(a=>a.id),
-  hidden:["present","study","root","search","layout","collapse","delete","focus","export"],pinned:[]};}
-let cfg=defaultCfg();
+  hidden:["present","study","root","search","layout","collapse","delete","focus","export","styles"],pinned:[]};}
+let cfg=(()=>{try{const raw=JSON.parse(localStorage.getItem("apex.mindstudio.buttons.v1")||"null");
+  if(raw&&Array.isArray(raw.order)){const known=ACTIONS.map(a=>a.id);
+    const order=raw.order.filter(id=>known.includes(id));
+    known.forEach(id=>{if(!order.includes(id))order.push(id);});
+    return{order,hidden:(raw.hidden||[]).filter(id=>known.includes(id)),
+      pinned:(raw.pinned||[]).filter(id=>known.includes(id))};}}catch(e){}
+  return defaultCfg();})();
+function saveCfg(){try{localStorage.setItem("apex.mindstudio.buttons.v1",JSON.stringify(cfg));}catch(e){}}
 function toolbarIds(){
   const visible=cfg.order.filter(id=>!cfg.hidden.includes(id));
   const pinned=cfg.pinned.filter(id=>visible.includes(id));
@@ -490,10 +538,51 @@ function openMore(){
    <div class="toggle-row"><div class="grow"><b>سحب عقدة وحدها</b><small>مطفأ: السحب يحرّك الفرع كاملًا. مشغّل: تتحرك العقدة وحدها وتبقى فروعها.</small></div>
      <button class="switch ${dragFree?"on":""}" data-act="tglDrag" aria-label="سحب حر"></button></div>
    <div class="list-row"><div class="grow"><b>تخصيص الأزرار</b><small style="display:block">إخفاء، إظهار، ترتيب، تثبيت، استعادة</small></div><button data-act="customize">فتح</button></div>
-   <div class="list-row"><div class="grow"><b>تصدير واستيراد</b><small style="display:block">JSON لإعادة الفتح، PNG وSVG للصورة</small></div><button data-act="export">فتح</button></div>
+   <div class="list-row"><div class="grow"><b>تخطيط الخريطة</b><small style="display:block">شعاعي، شجرة يمين/يسار، تنظيمي، حر</small></div><button data-act="layouts">فتح</button></div>
+   <div class="list-row"><div class="grow"><b>مخطط Outline</b><small style="display:block">قائمة مرقمة قابلة للتحرير</small></div><button data-act="outline">فتح</button></div>
+   <div class="list-row"><div class="grow"><b>طيّ لعمق</b><small style="display:block">طيّ ١ / طيّ ٢ / فتح الكل</small></div>
+     <button data-act="collapse1">١</button><button data-act="collapse2">٢</button><button data-act="expandAll">فتح الكل</button></div>
+   <div class="list-row"><div class="grow"><b>نمط الألوان</b><small style="display:block">٦ أنماط جاهزة</small></div><button data-act="styles">فتح</button></div>
+   <div class="list-row"><div class="grow"><b>تصدير واستيراد</b><small style="display:block">JSON وOPML وMarkdown وPNG وSVG وطباعة PDF</small></div><button data-act="export">فتح</button></div>
    <div class="list-row"><div class="grow"><b>قياس الأداء</b><small style="display:block">زمن الرسم وعدد العقد وإطارات الحركة</small></div><button data-act="perf">فتح</button></div>
    <div class="list-row"><div class="grow"><b>دليل الرحلات الخمس</b><small style="display:block">كيف تجرّب النموذج خطوة بخطوة</small></div><button data-act="guide">فتح</button></div>
    <p class="kbd-hint">لمس: اسحب الخلفية للتحريك، قرّب بإصبعين للتكبير، اسحب عقدة لتحريك فرعها، ضغطتان على عقدة لتحريرها. لوحة مفاتيح: Tab ابن، Enter أخ، Delete حذف، Ctrl+Z تراجع.</p>`);
+}
+const LAYOUTS=[["radial","شعاعي","فروع يمينًا ويسارًا حول المركز"],
+ ["tree-right","شجرة لليمين","كل الفروع في جهة واحدة"],
+ ["tree-left","شجرة لليسار","كل الفروع في الجهة الأخرى"],
+ ["org","تنظيمي","من الأعلى للأسفل كهيكل إداري"],
+ ["free","حر","مواضعك كما سحبتها — لا يُعاد ترتيبها أبدًا"]];
+function openLayouts(){
+  const m=cur();
+  openSheet(sheetHead("تخطيط الخريطة")+LAYOUTS.map(([id,name,desc])=>
+   `<div class="list-row"><div class="grow"><b>${name}${(m.layout||"radial")===id?" ✓":""}</b><small style="display:block">${desc}</small></div>
+    <button data-act="setLayout" data-id="${id}">تطبيق</button></div>`).join("")
+   +`<p class="kbd-hint">التخطيط يُحفظ مع الخريطة على الجهاز. «حر» يحفظ مواضع السحب كما هي.</p>`);
+}
+function openStyles(){
+  const m=cur();
+  if(!MP)return toast("وحدة الأنماط غير جاهزة");
+  openSheet(sheetHead("نمط الألوان")+MP.STYLES.map(st=>
+   `<div class="list-row"><div class="grow"><b>${esc(st.name)}${(m.styleId||"fariss-dark")===st.id?" ✓":""}</b>
+    <small style="display:block">خلفية ${st.bg} · عقدة ${st.nodeBg}</small></div>
+    <button data-act="setStyle" data-id="${st.id}" style="background:${st.bg};color:${st.text};border:1px solid var(--line)">تطبيق</button></div>`).join("")
+   +`<p class="kbd-hint">النمط لا يغيّر ألوان الفروع التي اخترتها يدويًا.</p>`);
+}
+function openOutline(){
+  const m=cur();
+  if(!MP)return toast("وحدة المخطط غير جاهزة");
+  const rows=MP.outline(m);
+  openSheet(sheetHead("مخطط Outline — "+esc(m.title))
+   +`<p class="kbd-hint">حرّر النص مباشرة. Enter = أخ جديد. الأزرار: طيّ/فتح، ＋ ابن، اذهب للعقدة.</p>`
+   +rows.map(r=>`<div class="ol-row ${r.id===sel?"sel":""}" style="padding-inline-start:${r.depth*18}px">
+      <span class="num">${r.number}</span>
+      <input class="ol-text" data-id="${esc(r.id)}" dir="auto" value="${esc(r.text)}" aria-label="نص العقدة ${r.number}" />
+      ${r.progress!=null?`<span class="num">${r.progress}%</span>`:""}
+      ${r.hasChildren?`<button class="mini" data-act="outlineToggle" data-id="${esc(r.id)}" aria-label="طي أو فتح">${r.collapsed?"⊞":"⊟"}</button>`:""}
+      <button class="mini" data-act="outlineChild" data-id="${esc(r.id)}" aria-label="إضافة ابن">＋</button>
+      <button class="mini" data-act="gotoNode" data-id="${esc(r.id)}" aria-label="اذهب">◎</button>
+    </div>`).join(""));
 }
 function openCustomize(){
   openSheet(sheetHead("تخصيص الأزرار")+`<p class="kbd-hint">الشريط العلوي يعرض ٥ أزرار + «المزيد». العين 👁 تخفي الزر من الشريط فيبقى في «المزيد»، والمثبّت 📌 يبقى في المقدمة دائمًا.</p>`
@@ -557,9 +646,12 @@ function openSearch(){
 function openExport(){
   const m=cur();
   openSheet(sheetHead("تصدير واستيراد")+`
-   <p class="kbd-hint">الحفظ التلقائي يعمل داخل جلسة النموذج. للاحتفاظ الدائم وإعادة الفتح أوفلاين في أي وقت: صدّر JSON ثم استورده هنا — يرجع بكل العقد والألوان والعلاقات والمهام. في نسخة APEX الكاملة سيُحفظ على الجهاز نفسه تلقائيًا.</p>
+   <p class="kbd-hint">الخريطة محفوظة تلقائيًا على الجهاز (IndexedDB) وتفتح دون إنترنت. التصدير للنقل والمشاركة: JSON لإعادة الفتح الكاملة، OPML/Markdown لتطبيقات أخرى، طباعة لحفظ PDF من المتصفح.</p>
    <div class="grid-actions">
      <button data-act="expJSON"><span class="ic">⇩</span>JSON<br><small>إعادة فتح كاملة</small></button>
+     <button data-act="expOPML"><span class="ic">⇩</span>OPML<br><small>SimpleMind وغيره</small></button>
+     <button data-act="expMD"><span class="ic">⇩</span>Markdown<br><small>نص منظم</small></button>
+     <button data-act="expPrint"><span class="ic">⎙</span>طباعة/PDF<br><small>حفظ من المتصفح</small></button>
      <button data-act="expPNG"><span class="ic">▦</span>PNG<br><small>صورة عالية الدقة</small></button>
      <button data-act="expSVG"><span class="ic">⬢</span>SVG<br><small>رسم متجهي</small></button>
      <button data-act="impJSON"><span class="ic">⇪</span>استيراد<br><small>افتح ملف JSON</small></button>
@@ -635,7 +727,7 @@ function startStudy(){
 function exitStudy(){
   const m=cur();studyMode=false;
   if(studyPrev)Object.values(m.nodes).forEach(n=>{if(n.id in studyPrev)n.collapsed=studyPrev[n.id];});
-  studyPrev=null;$("#modeBanner").classList.remove("on");if(autoLayout)layout(m);render();fit(true);
+  studyPrev=null;$("#modeBanner").classList.remove("on");if(autoLayout)layout(m);render();fit(true);persist(m);
 }
 let deck=[],deckIdx=0,deckFlip=false,deckKnow=0;
 function startFlash(){
@@ -694,6 +786,17 @@ function standaloneSVG(){
   return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${maxX-minX} ${maxY-minY}" width="${Math.round(maxX-minX)}" height="${Math.round(maxY-minY)}" font-family="Segoe UI,Tahoma,sans-serif"><rect x="${minX}" y="${minY}" width="${maxX-minX}" height="${maxY-minY}" fill="#141416"/>${edges}${nodes}</svg>`,
     w:maxX-minX,h:maxY-minY};
 }
+function exportOPML(){if(!MP)return toast("غير جاهز");
+  download(cur().title.replace(/[\\/:*?"<>|]/g,"-")+".opml",
+    new Blob([MP.toOPML(cur())],{type:"text/x-opml;charset=utf-8"}));toast("نزّل ملف OPML");}
+function exportMD(){if(!MP)return toast("غير جاهز");
+  download(cur().title.replace(/[\\/:*?"<>|]/g,"-")+".md",
+    new Blob([MP.toMarkdown(cur())],{type:"text/markdown;charset=utf-8"}));toast("نزّل ملف Markdown");}
+function exportPrint(){if(!MP)return toast("غير جاهز");
+  const{svg}=standaloneSVG();
+  const w=window.open("","_blank");
+  if(!w)return toast("المتصفح منع نافذة الطباعة");
+  w.document.write(MP.toPrintHTML(cur(),svg));w.document.close();}
 function exportSVG(){const{svg}=standaloneSVG();
   download(cur().title.replace(/[\\/:*?"<>|]/g,"-")+".svg",new Blob([svg],{type:"image/svg+xml"}));
   toast("نزّل ملف SVG");}
@@ -727,7 +830,10 @@ function sanitizeMap(raw){
       side:["left","right"].includes(n.side)?n.side:undefined,
       notes:String(n.notes??"").slice(0,5000),
       tasks:Array.isArray(n.tasks)?n.tasks.slice(0,100).map(t=>({t:String((t&&t.t)??"").slice(0,300),done:!!(t&&t.done)})):[],
-      collapsed:!!n.collapsed,w:130,h:46};
+      collapsed:!!n.collapsed,w:130,h:46,
+      check:n.check&&typeof n.check==="object"?{done:!!n.check.done}:null,
+      progress:typeof n.progress==="number"?Math.max(0,Math.min(1,n.progress)):null,
+      attachments:[],numbered:!!n.numbered};
   });
   const roots=raw.roots.filter(r=>idMap[r]&&nodes[idMap[r]]).map(r=>idMap[r]);
   if(!roots.length)return null;
@@ -735,14 +841,17 @@ function sanitizeMap(raw){
     .filter(r=>r&&idMap[r.from]&&idMap[r.to])
     .map(r=>({id:uid(),from:idMap[r.from],to:idMap[r.to],label:String(r.label??"يرتبط بـ").slice(0,80)}));
   return{id:uid(),title:String(raw.title??"خريطة مستوردة").slice(0,200),
-    updated:Date.now(),nodes,roots,relations};
+    updated:Date.now(),nodes,roots,relations,
+    layout:["radial","tree-right","tree-left","org","free"].includes(raw.layout)?raw.layout:"radial",
+    styleId:typeof raw.styleId==="string"?raw.styleId.slice(0,40):"fariss-dark",
+    boundaries:[],schema:2};
 }
 function importJSON(file){
   file.text().then(txt=>{
     try{const d=JSON.parse(txt),m=sanitizeMap(d.map||d);
       if(!m)throw new Error("bad");
-      maps.unshift(m);openMap(m.id);
-      toast("استُوردت الخريطة كاملة — "+Object.keys(m.nodes).length+" عقدة");
+      maps.unshift(m);persistNow(m);openMap(m.id);
+      toast("استُوردت الخريطة كاملة وحُفظت على الجهاز — "+Object.keys(m.nodes).length+" عقدة");
     }catch(e){toast("الملف ليس خريطة JSON صالحة");}
   });
 }
@@ -755,7 +864,7 @@ function renderHome(){
   const list=maps.filter(m=>!q||m.title.toLowerCase().includes(q));
   $("#mapList").innerHTML=list.map(m=>`<div class="map-card">
     <div class="grow"><b>${esc(m.title)}</b>
-    <small>${Object.keys(m.nodes).length} عقدة · ${m.roots.length} جذر · آخر حفظ ${new Date(m.updated).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})}</small></div>
+    <small>${Object.keys(m.nodes).length} عقدة · ${m.roots.length} جذر · آخر حفظ ${new Date(m.updated||m.updatedAt||Date.now()).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div>
     <button class="icon-btn" data-act="dupMap" data-id="${esc(m.id)}" aria-label="نسخ ${esc(m.title)}">⧉</button>
     <button class="icon-btn" data-act="delMap" data-id="${esc(m.id)}" aria-label="حذف ${esc(m.title)}">🗑</button>
     <button class="primary" data-act="openMap" data-id="${esc(m.id)}">افتح</button></div>`).join("")
@@ -828,7 +937,7 @@ function endPointer(e){
   if(pointers.size<2)pinch=null;
   if(drag){
     const{id,moved,snap}=drag;drag=null;
-    if(moved){undoStack.push(snap);redoStack=[];cur().updated=Date.now();render();}
+    if(moved){undoStack.push(snap);redoStack=[];cur().updated=Date.now();render();persist();}
     else{
       const now=Date.now();
       if(lastTap.id===id&&now-lastTap.t<380){sel=id;render();openEdit();}
@@ -863,18 +972,20 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("[data-act]");if(!b)return;
   const act=b.dataset.act,id=b.dataset.id;
   const keepSheet=["color","shape","taskToggle","taskDel","taskAdd","relAdd","relDel",
-    "custUp","custDown","custPin","custEye","custReset","tglLayout","tglDrag","fps"];
+    "custUp","custDown","custPin","custEye","custReset","tglLayout","tglDrag","fps",
+    "setLayout","setStyle","outlineToggle","outlineChild","collapse1","collapse2","expandAll","layouts","outline","styles"];
   if(act==="tool"){closeSheet();actById(id).run();return;}
   if(!keepSheet.includes(act)&&act!=="more")closeSheet();
   switch(act){
-    case "newMap":{const m=TEMPLATES[1].make();maps.unshift(m);openMap(m.id);
+    case "newMap":{const m=TEMPLATES[1].make();maps.unshift(m);persistNow(m);openMap(m.id);
       toast("خريطة فارغة — حدّد الفكرة المركزية واضغط «＋ ابن»");break;}
-    case "template":{const t=TEMPLATES.find(x=>x.id===id);const m=t.make();maps.unshift(m);openMap(m.id);break;}
+    case "template":{const t=TEMPLATES.find(x=>x.id===id);const m=t.make();maps.unshift(m);persistNow(m);openMap(m.id);break;}
     case "openMap":openMap(id);break;
     case "dupMap":{const src=maps.find(m=>m.id===id);
       const copy=JSON.parse(JSON.stringify(src));copy.id=uid();copy.title=src.title+" — نسخة";copy.updated=Date.now();
-      maps.unshift(copy);renderHome();toast("نُسخت الخريطة");break;}
-    case "delMap":maps=maps.filter(m=>m.id!==id);renderHome();toast("حُذفت الخريطة من المساحة");break;
+      maps.unshift(copy);persistNow(copy);renderHome();toast("نُسخت الخريطة وحُفظت");break;}
+    case "delMap":maps=maps.filter(m=>m.id!==id);if(MP)MP.store.remove(id).catch(()=>{});
+      renderHome();toast("حُذفت الخريطة من الجهاز");break;
     case "back":backHome();break;
     case "guide":openGuide();break;
     case "more":openMore();break;
@@ -891,12 +1002,29 @@ document.addEventListener("click",e=>{
     case "tglDrag":dragFree=!dragFree;openMore();
       toast(dragFree?"السحب يحرّك العقدة وحدها":"السحب يحرّك الفرع كاملًا");break;
     case "custUp":case "custDown":{const i=cfg.order.indexOf(id),j=act==="custUp"?i-1:i+1;
-      [cfg.order[i],cfg.order[j]]=[cfg.order[j],cfg.order[i]];renderToolbar();openCustomize();break;}
+      [cfg.order[i],cfg.order[j]]=[cfg.order[j],cfg.order[i]];saveCfg();renderToolbar();openCustomize();break;}
     case "custPin":cfg.pinned=cfg.pinned.includes(id)?cfg.pinned.filter(x=>x!==id):[...cfg.pinned,id];
-      renderToolbar();openCustomize();break;
+      saveCfg();renderToolbar();openCustomize();break;
     case "custEye":cfg.hidden=cfg.hidden.includes(id)?cfg.hidden.filter(x=>x!==id):[...cfg.hidden,id];
-      renderToolbar();openCustomize();break;
-    case "custReset":cfg=defaultCfg();renderToolbar();openCustomize();toast("رجعت الأزرار للافتراضي: ٥ + المزيد");break;
+      saveCfg();renderToolbar();openCustomize();break;
+    case "custReset":cfg=defaultCfg();saveCfg();renderToolbar();openCustomize();toast("رجعت الأزرار للافتراضي: ٥ + المزيد");break;
+    case "layouts":openLayouts();break;
+    case "outline":openOutline();break;
+    case "styles":openStyles();break;
+    case "setLayout":mutate(()=>{cur().layout=id;});fit(true);openLayouts();
+      toast("طُبّق التخطيط وحُفظ مع الخريطة");break;
+    case "setStyle":mutate(()=>{cur().styleId=id;},{layout:false});openStyles();break;
+    case "collapse1":case "collapse2":if(MP)mutate(()=>MP.collapseToDepth(cur(),act==="collapse1"?1:2));
+      closeSheet();fit(true);break;
+    case "expandAll":if(MP)mutate(()=>MP.expandAll(cur()));closeSheet();fit(true);break;
+    case "outlineToggle":mutate(()=>{const n=nd(id);n.collapsed=!n.collapsed;});openOutline();break;
+    case "outlineChild":{sel=id;const p=nd(id);let nid;
+      mutate(()=>{const n=mkNode("فرع جديد",p.id,p.parent?p.color:PALETTE[p.children.length%PALETTE.length]);
+        if(!p.parent)n.side=p.children.length%2?"left":"right";
+        cur().nodes[n.id]=n;p.children.push(n.id);p.collapsed=false;nid=n.id;});
+      sel=nid;openOutline();
+      setTimeout(()=>{const inp=document.querySelector(`.ol-text[data-id="${nid}"]`);
+        if(inp){inp.focus();inp.select();}},50);break;}
     case "color":{const c=b.dataset.c;mutate(()=>{const old=nd(sel).color;
         descendants(cur(),sel,true).forEach(i=>{if(i===sel||nd(i).color===old)nd(i).color=c;});},{layout:false});
       openEdit();break;}
@@ -913,10 +1041,13 @@ document.addEventListener("click",e=>{
       while(p){nd(p).collapsed=false;p=nd(p).parent;}
       render();centerOn(id,Math.max(view.k,.9));toast("«"+nd(id).text+"»");break;}
     case "expJSON":exportJSON();break;
+    case "expOPML":exportOPML();break;
+    case "expMD":exportMD();break;
+    case "expPrint":exportPrint();break;
     case "expPNG":exportPNG();break;
     case "expSVG":exportSVG();break;
     case "impJSON":$("#importFile").click();break;
-    case "bigMap":{const m=makeBigMap();maps.unshift(m);openMap(m.id);break;}
+    case "bigMap":{const m=makeBigMap();maps.unshift(m);persistNow(m);openMap(m.id);break;}
     case "fps":{let frames=0;const t0=performance.now();
       const step=()=>{frames++;if(performance.now()-t0<1000)requestAnimationFrame(step);
         else{lastFps=frames;const el=$("#fpsVal");if(el)el.textContent=frames+" fps";
@@ -932,6 +1063,24 @@ document.addEventListener("click",e=>{
     case "studyExit":exitStudy();break;
   }
 });
+document.addEventListener("change",e=>{
+  const inp=e.target.closest?e.target.closest(".ol-text"):null;if(!inp||!cur())return;
+  const n=nd(inp.dataset.id);if(!n)return;
+  const v=inp.value.trim();if(v&&v!==n.text)mutate(()=>{n.text=v;});
+});
+document.addEventListener("keydown",e=>{
+  const inp=e.target.closest?e.target.closest(".ol-text"):null;if(!inp||!cur())return;
+  if(e.key==="Enter"){e.preventDefault();inp.blur();
+    const s=nd(inp.dataset.id);sel=s.id;
+    if(!s.parent){addChild();return;}
+    let nid;mutate(()=>{const p=nd(s.parent);const n=mkNode("فرع جديد",p.id,s.color);n.side=s.side;
+      cur().nodes[n.id]=n;p.children.splice(p.children.indexOf(s.id)+1,0,n.id);nid=n.id;});
+    sel=nid;openOutline();
+    setTimeout(()=>{const el=document.querySelector(`.ol-text[data-id="${nid}"]`);
+      if(el){el.focus();el.select();}},50);}
+  else if(e.key==="Tab"){e.preventDefault();inp.blur();sel=inp.dataset.id;
+    document.querySelector('[data-act="outlineChild"][data-id="'+inp.dataset.id+'"]')?.click();}
+});
 $("#sheetWrap").addEventListener("click",e=>{if(e.target.id==="sheetWrap")closeSheet();});
 $("#mapSearch").addEventListener("input",renderHome);
 $("#mapTitle").addEventListener("change",e=>{const v=e.target.value.trim();
@@ -939,8 +1088,8 @@ $("#mapTitle").addEventListener("change",e=>{const v=e.target.value.trim();
 $("#importFile").addEventListener("change",e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value="";});
 window.addEventListener("resize",()=>{if(cur()&&$("#editor").classList.contains("on"))applyView();});
 
-/* ---------- seed workspace ---------- */
-(function init(){
+/* ---------- workspace: durable load, first-run seed only ---------- */
+function seedMaps(){
   const germ=buildMap("Derivatives of the three germ layers",GERM_TREE);
   const week=TEMPLATES.find(t=>t.id==="week").make();week.title="خطة مذاكرة الأسبوع";
   const project=buildMap("مشروع APEX",["APEX 27",[
@@ -951,8 +1100,26 @@ window.addEventListener("resize",()=>{if(cur()&&$("#editor").classList.contains(
   const relFrom=Object.values(project.nodes).find(n=>n.text==="الخرائط الذهنية");
   const relTo=Object.values(project.nodes).find(n=>n.text==="التشريح");
   project.relations.push({id:uid(),from:relFrom.id,to:relTo.id,label:"تخدم مذاكرة"});
-  maps=[germ,week,project];
+  return [germ,week,project];
+}
+(async function init(){
+  try{
+    if(MP){
+      const list=await MP.store.list();
+      if(list.length){
+        maps=[];
+        for(const meta of list){const m=await MP.store.load(meta.id);
+          if(m){m.relations=m.relations||[];m.updated=m.updated||m.updatedAt||Date.now();maps.push(m);}}
+      }else if(!localStorage.getItem("apex.mindstudio.seeded")){
+        maps=seedMaps();
+        for(const m of maps)await MP.store.save(m);
+        localStorage.setItem("apex.mindstudio.seeded","1");
+      }else maps=[];
+    }else maps=seedMaps();
+  }catch(e){maps=seedMaps();toast("التخزين الدائم غير متاح هنا — صدّر JSON للاحتفاظ");}
   renderHome();
+  const want=new URLSearchParams(location.search).get("map");
+  if(want&&maps.some(m=>m.id===want))openMap(want);
 })();
 </script>
 </body>
