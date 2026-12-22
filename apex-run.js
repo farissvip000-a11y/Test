@@ -86,7 +86,7 @@
     // --- question timing (seconds) ---
     previewSec: 3.2,                                    // minimum reading time (auto: 3.2 s .. 8 s by question length)
     readSec: 0,                                         // fixed reading time (s); 0 = automatic from the question length
-    qTime: 10,                                          // decision window (s); -1 = by difficulty; 0 = no timer (gate waits)
+    qTime: 8,                                          // decision window (s); -1 = by difficulty; 0 = no timer (gate waits)
     expl: 'wrong',                                      // explanation card after answering: 'all' | 'wrong' | 'end'
     ctrl: true,                                         // on-screen lane buttons
     speedLvl: 1,                                        // 0.85 slow / 1 normal / 1.2 fast
@@ -96,7 +96,7 @@
     commitSec: 2,                                       // final approach length (only used when laneLock is on)
     laneLock: false,                                    // false = no lane lock: the ball stays free until the gate, the answer is the lane it is in when it crosses
     optStyle: 'mix',                                    // answer-option look: 'float' (labels above the gates) | 'panel' (big boxes) | 'mix' (alternates between questions)
-    assistWin: 1.0,                                     // auto-timed jump/slide only helps when the obstacle is closer than this (s); farther away the move starts at once
+    assistWin: 1.2,                                     // auto-timed jump/slide only helps when the obstacle is closer than this (s); farther away the move starts at once
     resultSec: 1,                                       // feedback after the gate
     answerTimeByDiff: { 1: 8, 2: 7, 3: 6, 4: 5 },       // decision window by difficulty (easy..expert)
     longQuestionChars: 110,                             // above this the question counts as "long"
@@ -105,9 +105,9 @@
     unanswered: 'wrong',                                // 'wrong' = lose a heart, 'free' = no penalty
     settleSec: 0.9,                                    // ball must rest in a lane this long to "select" it
     // --- speed (u/s) ---
-    baseSpeed: 17,
-    speedSteps: [[0, 1.0], [3, 1.1], [6, 1.2], [10, 1.3], [15, 1.4], [20, 1.5]],   // answered questions -> multiplier
-    readDistance: 46,                                   // gates become readable at this distance
+    baseSpeed: 15,
+    speedSteps: [[0, 1.0], [3, 1.07], [6, 1.14], [10, 1.21], [15, 1.28], [20, 1.35]],   // answered questions -> multiplier
+    readDistance: 76,   // v5.291: gate farther so choose speed stays runner-like                                   // gates become readable at this distance
     // --- scoring ---
     pointsCorrect: 100,
     comboSteps: [[10, 4], [5, 3], [3, 2]],              // streak -> multiplier (hard cap = maxMult)
@@ -124,7 +124,7 @@
     questionsPerWorld: 5
   };
 
-  var LANE_W = 3.4, BALL_R = 0.9;
+  var LANE_W = 2.7, BALL_R = 0.9;   // v5.291: 4 lanes fit portrait width (was 3.4: edge lanes off-screen)
   var NL = 4, MID = (NL - 1) / 2, LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];   // number of parallel lanes: change NL only
   function allLanes() { var a = []; for (var i = 0; i < NL; i++) a.push(i); return a; }
   function dividerXs() { var a = []; for (var k = 0; k < NL - 1; k++) a.push((k - MID + 0.5) * LANE_W); return a; }
@@ -1754,7 +1754,7 @@
     resetFx();
     var s = {
       cfg: cfg, qs: round.qs, rng: round.rng, qi: -1, Q: null, round: round,
-      state: 'countdown', countdown: 3.4, paused: false, over: false, reason: '', t: 0, tReal: 0,
+      state: 'countdown', countdown: 1.6, paused: false, over: false, reason: '', t: 0, tReal: 0,
       z: 0, v: 0, x: laneX(1), lane: 1, tx: laneX(1), y: 0, vy: 0, grounded: true, slideT: 0, jumpBuf: 0, roll: 0, squash: 0, lean: 0, bounceT: 0, inv: 0,
       hearts: CFG.hearts, shield: 0, boostT: 0, magnetT: 0, multT: 0,
       score: 0, combo: 0, bestCombo: 0, correct: 0, wrong: 0, timeouts: 0, coins: 0, crystals: 0, xp: 0, dist: 0,
@@ -1955,7 +1955,7 @@
     var Qn = S.Q;
     if (Qn && ((CFG.laneLock && Qn.phase === 'commit') || (Qn.phase === 'result' && Qn.pt < 0.25 && Qn.gate && Qn.gate.outcome !== 'soft' ))) { if (Qn.phase === 'commit') { S.lockShake = 0.25; sfx('ui'); } return false; }
     var nl = clamp(S.lane + dir, 0, NL - 1);
-    if (nl === S.lane) { S.bump = dir * 0.25; return false; }
+    if (nl === S.lane) { S.bump = dir * 0.35; sfx('ui'); return false; }   // v5.291: edge press is heard/felt, not silent
     S.lane = nl; S.tx = laneX(nl); S.settleT = 0; S.sel = -1; S.laneTick = S.t; S.moved = true;
     S.face = dir < 0 ? 'left' : 'right'; S.faceT = 0.4;
     if (!S.cfg.silentMove) sfx('slide');
@@ -2022,19 +2022,19 @@
   }
   function patternLength(kind) { return kind === 'train' ? 17 : (kind === 'platform' ? 6 : 6); }
   function spawnPattern() {
-    var diff = Math.min(1, S.patternCount / 40 + S.answered / 60);       // difficulty director: more variety / tighter gaps as the run goes on
+    var diff = Math.min(1, S.patternCount / 60 + S.answered / 80);       // difficulty director: more variety / tighter gaps as the run goes on
     S.patternCount++;
     var world = worldAtZ(S.obsNextZ), kinds = ['block', 'jump', 'slide', 'mixed', 'train', 'jump', 'block'];
     if (world >= 2) kinds.push('platform');
     var kind = pickFrom(kinds);
-    if (S.patternCount <= 2) kind = 'jump';
+    if (S.patternCount <= 4) kind = 'jump';   // v5.291: first 4 patterns teach jump only
     var z = S.obsNextZ;
     var obsBefore = S.obs.length;
     // R7 fairness (front-edge to front-edge, the time between obstacle fronts
     // reaching the player): second row centre offset 0.55s of travel + 0.8m
     // depth margin, so Row Offset >= 0.55s at any speed. R6 centre-only
     // offset measured 0.524s front-to-front @17 — a real fail, fixed here.
-    var rowOff = cruiseSpeed() * 0.58 + 0.8;   // R8: internal safety margin above the 0.55s Row Offset minimum (limit unchanged)
+    var rowOff = cruiseSpeed() * 0.68 + 0.8;   // R8: internal safety margin above the 0.55s Row Offset minimum (limit unchanged)
     // path lane: neighbour of the previous one, so the player can always reach it in time
     var p = clamp(S.pathLane + pickFrom([-1, 0, 0, 1]), 0, NL - 1);
     var free = allLanes().filter(function (l) { return l !== p; });
@@ -2084,14 +2084,14 @@
       var kinds2 = ['shield', 'boost', 'magnet', 'mult', 'crystal', 'crystal'];
       S.picks.push({ kind: pickFrom(kinds2), x: laneX(pickFrom(free)), y: 1.3, z: z + len * 0.5, taken: false });
     } else if (Math.random() < 0.3) S.picks.push({ kind: 'crystal', x: laneX(pickFrom(free)), y: 1.2, z: z + len * 0.5 + 3, taken: false });
-    var gap = cruiseSpeed() * Math.max(1.08, rnd(0.95, 1.5) * (1 - diff * 0.18));   // R8: >=1.08s target, 1.0s Pattern Gap minimum unchanged, margin vs rounding/timing
+    var gap = cruiseSpeed() * Math.max(1.25, rnd(1.1, 1.65) * (1 - diff * 0.18));   // R8: >=1.08s target, 1.0s Pattern Gap minimum unchanged, margin vs rounding/timing
     // R7: enforce Pattern Gap >= 1.0s front-edge to front-edge (last row front
     // of this pattern -> first row front of the next). R6's len+gap spacing let
     // a late second row (block T_LOW / train barrier at high speed) shrink the
     // front-to-front gap below 1.0s; the max() below closes that hole.
     var lastFront = z;
     for (var oi = obsBefore; oi < S.obs.length; oi++) lastFront = Math.max(lastFront, S.obs[oi].z - S.obs[oi].len / 2);
-    S.obsNextZ = Math.max(z + len + gap, lastFront + cruiseSpeed() * 1.08 + 1.2);   // R8: enforcement target 1.08s front-to-front (was exactly 1.000, no margin)
+    S.obsNextZ = Math.max(z + len + gap, lastFront + cruiseSpeed() * 1.25 + 1.2);   // R8: enforcement target 1.08s front-to-front (was exactly 1.000, no margin)
   }
 
   /* ---------- crash handling ---------- */
@@ -2162,14 +2162,16 @@
     if (S.queued && S.t >= S.queued.at) { var qk = S.queued.kind; S.queued = null; if (qk === 'jump') realJump(); else realSlide(); }
     // --- speed controller ---
     var vc = cruiseSpeed(), vt = vc, Qn = S.Q;
-    if (S.qi < 0 && S.state === 'run') { S.startDelay = (S.startDelay || 0) + dt; if (S.startDelay > 1.2) startQuestion(); }
+    if (Qn && Qn.phase === 'preview') vt = vc * 0.7;        // v5.291: reading slow-mo, obstacles still dodgeable
+    else if (Qn && Qn.phase === 'setup') vt = vc * 0.85;
+    if (S.qi < 0 && S.state === 'run') { S.startDelay = (S.startDelay || 0) + dt; if (S.startDelay > 0.6) startQuestion(); }
     if (Qn && Qn.phase === 'choose' && Qn.noTimer && Qn.released && Qn.gate && !Qn.gate.done) vt = vc;
     else if (Qn && Qn.phase === 'choose' && Qn.noTimer && Qn.gate && !Qn.gate.done) vt = Qn.released ? vc : clamp((Qn.gate.z - S.z - CFG.holdDist) * 1.1, 0, vc);
     else if (Qn && (Qn.phase === 'choose' || Qn.phase === 'commit') && Qn.gate && !Qn.gate.done) {
       var cs = CFG.laneLock ? CFG.commitSec : 0;
       var remain = Qn.phase === 'choose' ? (Qn.choose - Qn.pt) + cs : Math.max(0.2, cs - Qn.pt);
       // the commit zone is exactly CFG.commitSec long at the reading speed; keep that relationship
-      vt = clamp((Qn.gate.z - S.z) / Math.max(0.25, remain), 2.5, vc);
+      vt = clamp((Qn.gate.z - S.z) / Math.max(0.25, remain), Math.max(2.5, vc * 0.55), vc);   // v5.291: floor 55% cruise, gate may arrive before timer ends
     }
     if (S.slowT > 0) { S.slowT -= dt; vt *= 0.35; }   // wrong-gate slow-mo (speed only; timers untouched)
     var acc = vt > S.v ? 26 : 30;
@@ -2369,7 +2371,7 @@
      ===================================================================== */
   var RW = 360, RH = 640, RDPR = 1, FOCAL = 540;
   var cvs = null, ovl = null, octx = null, root = null;
-  var CAMD = 11.6, CAMY = 4.7;   // v5.282 direction readability: closer+lower, player big in frame
+  var CAMD = 12.4, CAMY = 5.2;   // v5.282 direction readability: closer+lower, player big in frame
   var camMode = 'game';        // 'game' | 'showcase'
   var showcaseT = 0;
   var gateEls = null, qEl = null;          // DOM labels for the three gate lanes
@@ -2386,8 +2388,8 @@
     cvs.width = Math.floor(RW * RDPR); cvs.height = Math.floor(RH * RDPR);
     ovl.width = Math.floor(RW * Math.min(RDPR, 1.5)); ovl.height = Math.floor(RH * Math.min(RDPR, 1.5));
     // equal lane spacing on every aspect ratio: horizontal span at the ball's depth is about 3.9 lanes
-    FOCAL = Math.min(RW * (CAMD / (LANE_W * (NL + 0.9))) * 0.5 * 2 / 2 * 1.0, RH * 0.98);
-    FOCAL = Math.min(RW * 1.42, RH * 0.98);
+    // v5.291: hard fit — edge lane centre + player half-width must stay inside RW/2 at player depth
+    FOCAL = Math.min(RW * 1.42, RH * 0.98, (RW / 2) * CAMD / (MID * LANE_W + 0.85));
   }
 
   var CAMPOS = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0 };
@@ -2406,7 +2408,7 @@
       // centring (he still sits off-centre, lane-change feel survives) and
       // no camera jump: the follow rate grows with the lag and the lag
       // itself is clamped, so the correction is always smooth.
-      var camTarget = px * 0.55 + (px < 0 ? -1 : 1) * Math.max(0, Math.abs(px) - LANE_W * 0.5) * 0.42;
+      var camTarget = px * 0.35 + (px < 0 ? -1 : 1) * Math.max(0, Math.abs(px) - LANE_W * 0.5) * 0.25;   // v5.291: gentler sway, road already fits
       var camDiff = camTarget - camSmoothX;
       camSmoothX += camDiff * Math.min(1, (dt || 0.016) * (8 + 16 * Math.min(1, Math.abs(camDiff) / 2.2)));
       if (Math.abs(camTarget - camSmoothX) > 0.85) camSmoothX = camTarget - (camTarget > camSmoothX ? 0.85 : -0.85);
@@ -2578,7 +2580,7 @@
       face = S.face; if (S.blink > 0 && (face === 'run' || face === 'idle' || face === 'focus' || face === 'left' || face === 'right')) face = 'blink';
       if (S.state === 'countdown') face = S.countdown < 0.7 ? 'focus' : 'idle';
       if (S.dying) face = 'tired'; else if (S.hurtT > 0.3 && S.hurtT < 0.9 && S.face === 'run') face = 'sad';
-      if (S.inv > 0 && Math.floor(S.t * 18) % 2 === 0 && S.shieldPop <= 0) { drawShadow(x, S, null); return; }
+      /* v5.291: no inv-blink invisibility (player vanished ~50% of 2s after a crash) */
     }
     drawShadow(x, preview ? null : S, null);
     var jacket = skin.jacketRGB || (skin.jacketRGB = hex3(skin.body[1]));
@@ -3077,7 +3079,7 @@
   }
   function drawBall(pz, t, preview) {
     if (!CHAR_OK) { drawBallLegacy(pz, t, preview); return; }
-    if (!preview && S.inv > 0 && Math.floor(S.t * 18) % 2 === 0 && S.shieldPop <= 0) { drawShadow(S.x, S, null); return; }
+    /* v5.291: player always drawn during invincibility */
     drawShadow(preview ? 0 : S.x, preview ? null : S, null);
     drawCharGLB(pz, t, preview);
     var skin = TEX.skin, glowc = skin.glowRGB || (skin.glowRGB = hex3(skin.glow));
@@ -3325,7 +3327,7 @@
     '.arun-hud button{pointer-events:auto}',
     '.arun-chipbox{background:rgba(12,8,34,.72);border:1px solid rgba(192,132,252,.35);border-radius:13px;padding:5px 9px;font:700 12.5px system-ui,Tahoma;color:#fff;display:flex;gap:6px;align-items:center;white-space:nowrap;margin-bottom:5px}',
     '.arun-col{display:flex;flex-direction:column}',
-    '.arun-q{position:absolute;left:10px;right:10px;top:78px;padding:9px 12px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(20,12,50,.88),rgba(20,12,50,.66));border:1px solid rgba(168,85,247,.6);box-shadow:0 0 24px rgba(124,58,237,.28);font:700 15px/1.45 system-ui,Tahoma;text-align:center;z-index:6;max-height:30vh;overflow:hidden;transition:opacity .25s,transform .25s}',
+    '.arun-q{position:absolute;left:10px;right:10px;top:78px;padding:9px 12px 10px;border-radius:16px;background:linear-gradient(180deg,rgba(20,12,50,.88),rgba(20,12,50,.66));border:1px solid rgba(168,85,247,.6);box-shadow:0 0 24px rgba(124,58,237,.28);font:700 15px/1.45 system-ui,Tahoma;text-align:center;z-index:6;max-height:22vh;overflow:hidden;transition:opacity .25s,transform .25s}',
     '.arun-q.long{font-size:13.5px}.arun-q.big{max-height:60vh;overflow:auto;pointer-events:auto}',
     '.arun-q small{display:block;font-size:10px;letter-spacing:2px;color:#c4b5fd;margin-bottom:3px;font-weight:600}',
     '.arun-q.hide{opacity:0;transform:translateY(-10px)}',
@@ -3363,7 +3365,7 @@
     '.arun-input{width:100%;padding:12px;border-radius:12px;border:1px solid rgba(168,85,247,.6);background:rgba(10,6,30,.8);color:#fff;font:700 16px system-ui;text-align:center;letter-spacing:3px}',
     '.arun-badge{display:inline-block;font-size:10px;letter-spacing:1px;padding:2px 8px;border-radius:999px;background:rgba(253,230,138,.15);color:#fde68a;border:1px solid rgba(253,230,138,.4);margin-inline-start:6px}',
     '.arun-ach{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(124,58,237,.25);font-size:14px}.arun-ach.off{opacity:.4}',
-    '.arun-hint2{position:absolute;left:0;right:0;bottom:70px;text-align:center;font:700 13px system-ui;color:#e9d5ff;z-index:7;pointer-events:none;text-shadow:0 2px 8px #000}'
+    '.arun-hint2{position:absolute;left:0;right:0;bottom:88px;text-align:center;font:700 13px system-ui;color:#e9d5ff;z-index:7;pointer-events:none;text-shadow:0 2px 8px #000}'
   ].join('\n');
   function injectCss() { if (CSS_DONE) return; CSS_DONE = true; var st = document.createElement('style'); st.setAttribute('data-arun', '1'); st.textContent = CSS; document.head.appendChild(st); }
 
@@ -3718,7 +3720,7 @@
   }
 
   /* ---------- input ---------- */
-  var SWIPE = 22;
+  var SWIPE = 18;
   function onKey(e) {
     if (!root || !S || e.repeat) return; var k = e.key;   // R5: one press = one action, no auto-repeat chaining
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { laneMove(-1); e.preventDefault(); }
@@ -3732,10 +3734,15 @@
   function onPointerMove(e) {
     if (!pointer || pointer.done || !S || S.demo) return; var dx = e.clientX - pointer.x, dy = e.clientY - pointer.y;
     var adx = Math.abs(dx), ady = Math.abs(dy);
-    if (ady > 18 && ady >= adx * 0.7) { if (dy < 0) doJump(); else doSlide(); pointer.done = true; }   // vertical first: diagonal up-swipes jump instead of changing lane
-    else if (adx > SWIPE && adx > ady * 0.8) { laneMove(dx < 0 ? -1 : 1); pointer.done = true; }
+    if (ady > 24 && ady > adx * 1.15) { if (dy < 0) doJump(); else doSlide(); pointer.done = true; }   // v5.291: clear vertical only; diagonals change lane
+    else if (adx > SWIPE && adx >= ady) { if (laneMove(dx < 0 ? -1 : 1)) { pointer.x = e.clientX; pointer.y = e.clientY; } else pointer.done = true; }   // v5.291: re-anchor, one drag crosses 2-3 lanes
   }
-  function onPointerUp() { pointer = null; }
+  function onPointerUp(e) {   // v5.291: quick tap on lower left/right third = lane move (buttons stay primary)
+    if (pointer && !pointer.done && e && performance.now() - pointer.t < 250 && Math.abs(e.clientX - pointer.x) < 10 && Math.abs(e.clientY - pointer.y) < 10 && S && !S.demo && e.clientY > RH * 0.55) {
+      if (e.clientX < RW * 0.38) laneMove(-1); else if (e.clientX > RW * 0.62) laneMove(1);
+    }
+    pointer = null;
+  }
 
   /* ---------- pause ---------- */
   function togglePause() {
@@ -3770,11 +3777,11 @@
   // on-screen lane buttons (optional)
   function buildPad() {
     var pad = cls('div', 'arun-pad'); pad.setAttribute('data-pad', '1');
-    function pb(t, fn, big) { var b = cls('button', 'arun-pill', t); b.type = 'button'; var sz = big ? 68 : 56; b.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;font-size:' + (big ? 26 : 20) + 'px;opacity:.85;pointer-events:auto;border-radius:18px' + (big ? ';background:linear-gradient(180deg,#fde68a,#f59e0b);color:#3b1d00;border-color:#fde68a' : ''); b.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); if (S && !S.demo) fn(); }); return b; }
+    function pb(t, fn, big) { var b = cls('button', 'arun-pill', t); b.type = 'button'; var sz = big ? 68 : 64; b.style.cssText = 'width:' + sz + 'px;height:' + sz + 'px;font-size:' + (big ? 26 : 24) + 'px;opacity:.92;pointer-events:auto;border-radius:18px' + (big ? ';background:linear-gradient(180deg,#fde68a,#f59e0b);color:#3b1d00;border-color:#fde68a' : ''); b.addEventListener('pointerdown', function (e) { e.stopPropagation(); e.preventDefault(); if (S && !S.demo) fn(); }); return b; }
     var left = cls('div', ''); left.style.cssText = 'display:flex;gap:10px;align-items:flex-end';
     var right = cls('div', ''); right.style.cssText = 'display:flex;gap:10px;align-items:flex-end';
     left.appendChild(pb('◀', function () { laneMove(-1); })); left.appendChild(pb('▼', doSlide));
-    right.appendChild(pb('▶', function () { laneMove(1); })); right.appendChild(pb('▲', doJump, true));   // big jump button under the right thumb
+    right.appendChild(pb('▲', doJump, true)); right.appendChild(pb('▶', function () { laneMove(1); }));   // v5.291: ▶ at right edge, symmetric with ◀   // big jump button under the right thumb
     pad.appendChild(left); pad.appendChild(right);
     pad.style.cssText = 'position:absolute;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:none;justify-content:space-between;padding:0 12px;z-index:7;direction:ltr;pointer-events:none';
     root.appendChild(pad); hudEls.pad = pad;

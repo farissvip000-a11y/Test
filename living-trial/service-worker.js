@@ -1,6 +1,6 @@
-/* APEX living model SW v6.10: core shell+packs precached (heart+breathing);
+/* APEX living model SW v6.15 (v5.291: cache bump only; precache set unchanged so airplane mode cannot regress; vessels/digestive/urinary/head/respExt runtime-cache on first auto-load): core shell+packs precached (heart+breathing);
    vessels/digestive/urinary cached at runtime on first load (lazy per system). */
-const CACHE = 'apex-living-v6.14';
+const CACHE = 'apex-living-v6.15';
 const PRECACHE = ['./index.html', './names-min.json', './names-phase2.json', './names-v6.json', './vendor/three.module.js',
   './vendor/addons/loaders/GLTFLoader.js', './vendor/addons/controls/OrbitControls.js',
   './vendor/addons/libs/meshopt_decoder.module.js', './vendor/addons/utils/BufferGeometryUtils.js',  './models/cardio-heart-lod1.glb', './models/respiratory-lod1.glb',

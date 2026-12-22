@@ -64,7 +64,7 @@
   .isoBtn.on{background:var(--acc2);border-color:var(--acc2);color:#06202f}
   .condStep{min-width:48px}
   #breathBar{transform-origin:left center} [dir=rtl] #breathBar{transform-origin:right center}
-  #offlineStatus{font-size:12px;color:var(--ok)} #retryBtn{display:none} #stageMsg{position:absolute;inset-inline:12px;top:64px;z-index:5;background:rgba(10,20,40,.88);border:1px solid #2c4a7d;border-radius:12px;padding:10px 14px;font-size:15px;text-align:center} #stageMsg button{margin-inline-start:10px}
+  #offlineStatus{font-size:12px;color:var(--ok)} #retryBtn{display:none} #stageMsg{position:static;background:rgba(10,20,40,.88);border:1px solid #2c4a7d;border-radius:12px;padding:10px 14px;font-size:15px;text-align:center} #stageMsg button{margin-inline-start:10px}
 
   .readGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .read{background:#0e1830;border:1px solid #27406b;border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mut)}
@@ -97,10 +97,10 @@
 <body>
 <div id="app" aria-label="المجسم الحي"></div>
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
-<div id="stageMsg">جارٍ تحميل الأعضاء…</div>
 <aside id="panel">
+<div id="stageMsg">جارٍ تحميل الأعضاء…</div>
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.14 · أعضاء ظاهرة مضيئة عند الفتح (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.15 · أنظمة ظاهرة 9/9 ودم موسوم (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="small" id="buildId" dir="ltr" style="text-align:left"></div>
   <div class="row">
@@ -115,7 +115,7 @@
 <div id="narrate"><b id="nowLbl">الآن:</b> <span id="narrateTxt">—</span></div>
 <details class="grp" id="grpView"><summary><span data-i18n="grpView">👁 العرض والتركيز</span></summary>
 <div class="row"><button id="focusHeart" aria-pressed="false" data-i18n="focusHeart">❤️ إبراز القلب</button><button id="focusBody" aria-pressed="true" data-i18n="focusBody">🧍 الجسم كامل</button><button id="focusDigest" aria-pressed="false" data-i18n="focusDigest">🍽 الهضم والبول</button><button id="focusJaw" aria-pressed="false" data-i18n="focusJaw">🦷 الفك والمضغ</button><button id="resetView" data-i18n="resetView">إعادة العرض</button></div>
-<div class="row"><label><span data-i18n="brightness">☀️ سطوع المجسم</span><input id="bright" type="range" min="50" max="300" step="5" value="180"><b id="brightVal">180%</b></label></div>
+<div class="row"><label><span data-i18n="brightness">☀️ سطوع المجسم</span><input id="bright" type="range" min="50" max="300" step="5" value="135"><b id="brightVal">135%</b></label></div>
 <div class="secTitle" data-i18n="vmTitle">فكّك، اقطع، اشفف</div>
 <div class="vmGrid">
 <label><span data-i18n="vmExplode">تفكيك الأنظمة</span><input id="explode" type="range" min="0" max="100" value="0"></label>
@@ -135,12 +135,12 @@
 <details class="grp" id="grpSys" open><summary><span data-i18n="grpSys">🧩 الأنظمة</span></summary>
 <div id="sysGrid">
 <button data-sys="heart" class="sys on" aria-pressed="true" data-i18n="sysHeart">Heart</button>
-<button data-sys="vessels" class="sys" aria-pressed="false" data-i18n="sysVessels">Vessels</button>
+<button data-sys="vessels" class="sys on" aria-pressed="true" data-i18n="sysVessels">Vessels</button>
 <button data-sys="resp" class="sys on" aria-pressed="true" data-i18n="sysResp">Airways</button>
 <button data-sys="lungs" class="sys on" aria-pressed="true" data-i18n="sysLungs">Lungs</button>
 <button data-sys="thorax" class="sys on" aria-pressed="true" data-i18n="sysThorax">Thoracic cage</button>
-<button data-sys="digestive" class="sys" aria-pressed="false" data-i18n="sysDigest">Digestive</button>
-<button data-sys="urinary" class="sys" aria-pressed="false" data-i18n="sysUrinary">Urinary</button>
+<button data-sys="digestive" class="sys on" aria-pressed="true" data-i18n="sysDigest">Digestive</button>
+<button data-sys="urinary" class="sys on" aria-pressed="true" data-i18n="sysUrinary">Urinary</button>
 </div>
 <div class="secTitle" data-i18n="blood">Blood components</div>
 <div class="row" id="bloodRow" aria-label="مكونات الدم"></div>
@@ -235,8 +235,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
    قوة الحركة قابلة للضبط بمعامل motion ضمن محاكاة تعليمية ميكانيكية مترابطة (coupled mechanical educational simulation) — للتعليم لا للتشخيص. */
 let LANG='ar'; try{ LANG=localStorage.getItem('apex.living.lang')==='en'?'en':'ar'; }catch(e){}
 const I18N={
-ar:{title:'🫀 المجسم الحي — طبقة الحياة',subtitle:'قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.',pulse:'النبض',breathing:'التنفس',perMin:'/د',retry:'إعادة المحاولة',tapName:'اضغط أي جزء لعرض اسمه',stations:'محطات النبضة',focusHeart:'❤️ إبراز القلب',focusBody:'🧍 الصدر والقلب',resetView:'إعادة العرض',ecg:'ECG متزامن مع النبض',condTitle:'جهاز التوصيل داخل القلب: SA ← أذينان ← تأخير AV ← His ← حزمتان ← Purkinje',condAtrial:'أذينان · P',condAV:'تأخير AV',condVent:'بطينان',condT:'T · إعادة استقطاب',condNar0:'SA: العقدة الجيبية تطلق الشرارة',condNar1:'الانتشار الأذيني — موجة P',condNar2:'تأخير AV: البطينان يمتلئان قبل الانقباض',condNar3:'His/Purkinje — مركب QRS',condNar4:'انقباض البطينين والقذف',condNar5:'إعادة الاستقطاب — موجة T (لون بارد)',condNarIdle:'راحة كهربائية حتى النبضة التالية',quiz:'🎯 اختبرني: ما المحطة التالية؟',blood:'مكونات الدم',edvNote:'EDV/ESV: حجما البطين الأيسر نهاية الانبساط/الانقباض — قيم تعليمية تقريبية (SV=EDV−ESV، EF=SV÷EDV).',credit:'الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0. للتعليم فقط — لا للتشخيص أو العلاج.',advanced:'تحكم متقدم',breathDepth:'عمق النفس',motion:'قوة الحركة',brightness:'☀️ سطوع المجسم',slow:'🐢 بطيء تعليمي',rest:'🧘 راحة',exercise:'🏃 تمرين',sleep:'😴 نوم',breathVolume:'حجم النفس',sysHeart:'القلب',sysVessels:'الأوعية',sysResp:'التنفس',sysLungs:'الرئتان',sysThorax:'القفص الصدري',hint:'اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه',now:'الآن:',fold:'طي اللوحة',show:'إظهار اللوحة',stageNote:'لا شيء يغطي المجسم',pause:'⏸ إيقاف',play:'▶ تشغيل',sound:'صوت النبض',resume:'▶ استئناف الحركة',score:'النقاط ',loading:'جارٍ التحميل ',ready:'جاهز — الجسم يتنفس وينبض. اضغط أي جزء لاسمه.',loadError:'خطأ في التحميل: ',partial:'جاهز جزئيًا — غابت حزمة، جرّب إعادة المحاولة.',offlineSaved:'محفوظ أوفلاين ✓',offlinePending:'الحفظ الأوفلاين لم يكتمل بعد',bloodNote:'الدم دورة مغلقة كاملة داخل الحجرات والأوعية: أذين أيمن ← بطين أيمن ← رئة (أكسجة 70٪←98٪) ← أذين أيسر ← بطين أيسر ← أورطا ← جسم (98٪←70٪) ← أجوفان ← أذين أيمن. النسب بالحجم: بلازما 55٪، حمراء 44٪، بيضاء/صفائح أقل من 1٪؛ حجم النقاط مكبّر للرؤية فقط.',condTxt:'جهاز التوصيل مرسوم داخل القلب نفسه: عقدة SA، مسارات بين عقدية، عقدة AV بتأخيرها، حزمة His، الحزمتان اليمنى واليسرى، وشبكة Purkinje تنتشر في جداري البطينين، والموجة تسري فيه بتوقيت فسيولوجي (PR ‏120–200ms، QRS أقل من 120ms). نموذج تعليمي لبالغ طبيعي، لا للتشخيص.',dataTxt:'أول تنزيل (قلب + تنفس) نحو 0.62MB بعد ضغط Meshopt، وباقي الأجهزة تُنزّل عند تشغيلها فقط ثم تُحفظ للعمل دون نت. الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية. للتعليم فقط — لا للتشخيص أو العلاج.',inhale:'شهيق',exhale:'زفير',breathPause:'وقفة',phAtrial:'انقباض أذيني',phIsoC:'انقباض متساوي الحجم',phEject:'قذف بطيني',phIsoR:'ارتخاء متساوي الحجم',phFill:'انبساط — امتلاء',narAtrial:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين',narIsoC:'البطينان ينقبضان والصمامات مغلقة — S1',narEject:'البطينان يقذفان الدم في الأورطا والشريان الرئوي',narIsoR:'الهلالية تغلق — S2، والقلب يرتخي قبل الامتلاء',narFillIn:'القلب يمتلئ… والحجاب ينزل: شهيق',narFillOut:'القلب يمتلئ… والحجاب يرتفع: زفير',narFillPause:'وقفة نهاية الزفير — الجسم يستعد للنفس التالي',quizQ:'ما المحطة التالية بعد هذه؟ اضغط زر محطة.',quizCorrect:'صح +10 — ',quizAlready:'صح — النقاط محسوبة قبل قليل، بلا تكرار. ',quizWrong:'لا — الصحيحة: ',part:'جزء تشريحي',pvTitle:'حلقة ضغط–حجم PV (تعليمية، متزامنة)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية تقريبية'},
-en:{title:'🫀 Living model — life layer',subtitle:'Beating heart, breathing lungs — coupled mechanical educational simulation. For education, not for diagnosis.',pulse:'Pulse',breathing:'Breathing',perMin:'/min',retry:'Retry',tapName:'Tap any part to see its name',stations:'Beat stations',focusHeart:'❤️ Focus heart',focusBody:'🧍 Chest & heart',resetView:'Reset view',ecg:'ECG synced to pulse',condTitle:'Conduction system inside the heart: SA → atria → AV delay → His → bundle branches → Purkinje',condAtrial:'Atria · P',condAV:'AV delay',condVent:'Ventricles',condT:'T · repolarization',condNar0:'SA node fires the spark',condNar1:'Atrial spread — P wave',condNar2:'AV delay: ventricles fill before contracting',condNar3:'His/Purkinje — QRS complex',condNar4:'Ventricular contraction and ejection',condNar5:'Repolarization — T wave (cool colour)',condNarIdle:'Electrical rest until the next beat',quiz:'🎯 Quiz me: next station?',blood:'Blood components',edvNote:'EDV/ESV: left-ventricular end-diastolic/end-systolic volumes — approximate educational values (SV=EDV−ESV, EF=SV÷EDV).',credit:'Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0. For education only — not for diagnosis or treatment.',advanced:'Advanced controls',breathDepth:'Breath depth',motion:'Motion strength',brightness:'☀️ Heart brightness',slow:'🐢 Teaching slow',rest:'🧘 Rest',exercise:'🏃 Exercise',sleep:'😴 Sleep',breathVolume:'Breath volume',sysHeart:'Heart',sysVessels:'Vessels',sysResp:'Airways',sysLungs:'Lungs',sysThorax:'Thoracic cage',hint:'Drag to rotate • Pinch to zoom • Tap any part for its name',now:'Now:',fold:'Fold panel',show:'Show panel',stageNote:'Nothing covers the model',pause:'⏸ Pause',play:'▶ Play',sound:'Pulse sound',resume:'▶ Resume motion',score:'Score ',loading:'Loading ',ready:'Ready — the body breathes and beats. Tap any part for its name.',loadError:'Loading error: ',partial:'Partially ready — a pack is missing; try retry.',offlineSaved:'Saved offline ✓',offlinePending:'Offline saving not complete yet',bloodNote:'Blood runs a complete closed loop through chambers and vessels: RA → RV → lungs (oxygenation 70%→98%) → LA → LV → aorta → body (98%→70%) → venae cavae → RA. By volume: plasma 55%, red cells 44%, white cells/platelets under 1%; dot size is enlarged for visibility only.',condTxt:'The conduction system is drawn inside the heart itself: SA node, internodal tracts, AV node with its delay, His bundle, right and left bundle branches, and a Purkinje network spreading through both ventricular walls; the wave travels it with physiological timing (PR 120–200 ms, QRS under 120 ms). Educational model of a normal adult, not for diagnosis.',dataTxt:'First download (heart + breathing) is about 0.62 MB after Meshopt compression; other systems download when enabled, then are saved automatically for offline use. Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0; lung surfaces are derived from source geometry and fissures are approximate. For education only — not for diagnosis or treatment.',inhale:'Inhale',exhale:'Exhale',breathPause:'Pause',phAtrial:'Atrial contraction',phIsoC:'Isovolumic contraction',phEject:'Ventricular ejection',phIsoR:'Isovolumic relaxation',phFill:'Diastole — filling',narAtrial:'Atria contract — final push to fill the ventricles',narIsoC:'Ventricles contract with valves closed — S1',narEject:'Ventricles eject into the aorta and pulmonary artery',narIsoR:'Semilunar valves close — S2; relaxation before filling',narFillIn:'Heart fills… diaphragm descends: inhale',narFillOut:'Heart fills… diaphragm rises: exhale',narFillPause:'End-expiratory pause — ready for the next breath',quizQ:'What station comes next? Tap a station button.',quizCorrect:'Correct +10 — ',quizAlready:'Correct — already scored recently, no repeat. ',quizWrong:'No — correct: ',part:'Anatomical part',pvTitle:'Pressure–volume loop (educational, synced)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · approximate educational PR/QRS/QT'}};
+ar:{title:'🫀 المجسم الحي — طبقة الحياة',subtitle:'قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.',pulse:'النبض',breathing:'التنفس',perMin:'/د',retry:'إعادة المحاولة',tapName:'اضغط أي جزء لعرض اسمه',stations:'محطات النبضة',focusHeart:'❤️ إبراز القلب',focusBody:'🧍 الصدر والقلب',resetView:'إعادة العرض',ecg:'ECG متزامن مع النبض',condTitle:'جهاز التوصيل داخل القلب: SA ← أذينان ← تأخير AV ← His ← حزمتان ← Purkinje',condAtrial:'أذينان · P',condAV:'تأخير AV',condVent:'بطينان',condT:'T · إعادة استقطاب',condNar0:'SA: العقدة الجيبية تطلق الشرارة',condNar1:'الانتشار الأذيني — موجة P',condNar2:'تأخير AV: البطينان يمتلئان قبل الانقباض',condNar3:'His/Purkinje — مركب QRS',condNar4:'انقباض البطينين والقذف',condNar5:'إعادة الاستقطاب — موجة T (لون بارد)',condNarIdle:'راحة كهربائية حتى النبضة التالية',quiz:'🎯 اختبرني: ما المحطة التالية؟',blood:'مكونات الدم',edvNote:'EDV/ESV: حجما البطين الأيسر نهاية الانبساط/الانقباض — قيم تعليمية تقريبية (SV=EDV−ESV، EF=SV÷EDV).',credit:'الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0. للتعليم فقط — لا للتشخيص أو العلاج.',advanced:'تحكم متقدم',breathDepth:'عمق النفس',motion:'قوة الحركة',brightness:'☀️ سطوع المجسم',slow:'🐢 بطيء تعليمي',rest:'🧘 راحة',exercise:'🏃 تمرين',sleep:'😴 نوم',breathVolume:'حجم النفس',sysHeart:'القلب',sysVessels:'الأوعية',sysResp:'التنفس',sysLungs:'الرئتان',sysThorax:'القفص الصدري',hint:'اسحب للتدوير • قرّب بإصبعين • اضغط أي جزء عشان يظهر اسمه',now:'الآن:',fold:'طي اللوحة',show:'إظهار اللوحة',stageNote:'لا شيء يغطي المجسم',pause:'⏸ إيقاف',play:'▶ تشغيل',sound:'صوت النبض',resume:'▶ استئناف الحركة',score:'النقاط ',loading:'جارٍ التحميل ',ready:'جاهز — الجسم يتنفس وينبض. اضغط أي جزء لاسمه.',loadError:'خطأ في التحميل: ',partial:'جاهز جزئيًا — غابت حزمة، جرّب إعادة المحاولة.',offlineSaved:'محفوظ أوفلاين ✓',offlinePending:'الحفظ الأوفلاين لم يكتمل بعد',bloodNote:'الدم دورة مغلقة كاملة داخل الحجرات والأوعية: أذين أيمن ← بطين أيمن ← رئة (أكسجة 70٪←98٪) ← أذين أيسر ← بطين أيسر ← أورطا ← جسم (98٪←70٪) ← أجوفان ← أذين أيمن. النسب بالحجم: بلازما 55٪، حمراء 44٪، بيضاء/صفائح أقل من 1٪؛ عدد نقاط البيضاء/الصفائح وحجم النقاط مكبّر للرؤية فقط (تخطيطي).',condTxt:'جهاز التوصيل مرسوم داخل القلب نفسه: عقدة SA، مسارات بين عقدية، عقدة AV بتأخيرها، حزمة His، الحزمتان اليمنى واليسرى، وشبكة Purkinje تنتشر في جداري البطينين، والموجة تسري فيه بتوقيت فسيولوجي (PR ‏120–200ms، QRS أقل من 120ms). نموذج تعليمي لبالغ طبيعي، لا للتشخيص.',dataTxt:'أول تنزيل (قلب + تنفس) نحو 0.62MB بعد ضغط Meshopt، وباقي الأجهزة تُنزّل عند تشغيلها فقط ثم تُحفظ للعمل دون نت. الهندسة: BodyParts3D, © The Database Center for Life Science (DBCLS)، مرخصة CC BY 4.0؛ أسطح الرئتين مشتقة من هندسة المصدر والشقوق تقريبية. للتعليم فقط — لا للتشخيص أو العلاج.',inhale:'شهيق',exhale:'زفير',breathPause:'وقفة',phAtrial:'انقباض أذيني',phIsoC:'انقباض متساوي الحجم',phEject:'قذف بطيني',phIsoR:'ارتخاء متساوي الحجم',phFill:'انبساط — امتلاء',narAtrial:'الأذينان ينقبضان — دفعة أخيرة لملء البطينين',narIsoC:'البطينان ينقبضان والصمامات مغلقة — S1',narEject:'البطينان يقذفان الدم في الأورطا والشريان الرئوي',narIsoR:'الهلالية تغلق — S2، والقلب يرتخي قبل الامتلاء',narFillIn:'القلب يمتلئ… والحجاب ينزل: شهيق',narFillOut:'القلب يمتلئ… والحجاب يرتفع: زفير',narFillPause:'وقفة نهاية الزفير — الجسم يستعد للنفس التالي',quizQ:'ما المحطة التالية بعد هذه؟ اضغط زر محطة.',quizCorrect:'صح +10 — ',quizAlready:'صح — النقاط محسوبة قبل قليل، بلا تكرار. ',quizWrong:'لا — الصحيحة: ',part:'جزء تشريحي',pvTitle:'حلقة ضغط–حجم PV (تعليمية، متزامنة)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · PR/QRS/QT تعليمية تقريبية'},
+en:{title:'🫀 Living model — life layer',subtitle:'Beating heart, breathing lungs — coupled mechanical educational simulation. For education, not for diagnosis.',pulse:'Pulse',breathing:'Breathing',perMin:'/min',retry:'Retry',tapName:'Tap any part to see its name',stations:'Beat stations',focusHeart:'❤️ Focus heart',focusBody:'🧍 Chest & heart',resetView:'Reset view',ecg:'ECG synced to pulse',condTitle:'Conduction system inside the heart: SA → atria → AV delay → His → bundle branches → Purkinje',condAtrial:'Atria · P',condAV:'AV delay',condVent:'Ventricles',condT:'T · repolarization',condNar0:'SA node fires the spark',condNar1:'Atrial spread — P wave',condNar2:'AV delay: ventricles fill before contracting',condNar3:'His/Purkinje — QRS complex',condNar4:'Ventricular contraction and ejection',condNar5:'Repolarization — T wave (cool colour)',condNarIdle:'Electrical rest until the next beat',quiz:'🎯 Quiz me: next station?',blood:'Blood components',edvNote:'EDV/ESV: left-ventricular end-diastolic/end-systolic volumes — approximate educational values (SV=EDV−ESV, EF=SV÷EDV).',credit:'Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0. For education only — not for diagnosis or treatment.',advanced:'Advanced controls',breathDepth:'Breath depth',motion:'Motion strength',brightness:'☀️ Heart brightness',slow:'🐢 Teaching slow',rest:'🧘 Rest',exercise:'🏃 Exercise',sleep:'😴 Sleep',breathVolume:'Breath volume',sysHeart:'Heart',sysVessels:'Vessels',sysResp:'Airways',sysLungs:'Lungs',sysThorax:'Thoracic cage',hint:'Drag to rotate • Pinch to zoom • Tap any part for its name',now:'Now:',fold:'Fold panel',show:'Show panel',stageNote:'Nothing covers the model',pause:'⏸ Pause',play:'▶ Play',sound:'Pulse sound',resume:'▶ Resume motion',score:'Score ',loading:'Loading ',ready:'Ready — the body breathes and beats. Tap any part for its name.',loadError:'Loading error: ',partial:'Partially ready — a pack is missing; try retry.',offlineSaved:'Saved offline ✓',offlinePending:'Offline saving not complete yet',bloodNote:'Blood runs a complete closed loop through chambers and vessels: RA → RV → lungs (oxygenation 70%→98%) → LA → LV → aorta → body (98%→70%) → venae cavae → RA. By volume: plasma 55%, red cells 44%, white cells/platelets under 1%; white-cell/platelet dot count and dot size are enlarged for visibility only (schematic).',condTxt:'The conduction system is drawn inside the heart itself: SA node, internodal tracts, AV node with its delay, His bundle, right and left bundle branches, and a Purkinje network spreading through both ventricular walls; the wave travels it with physiological timing (PR 120–200 ms, QRS under 120 ms). Educational model of a normal adult, not for diagnosis.',dataTxt:'First download (heart + breathing) is about 0.62 MB after Meshopt compression; other systems download when enabled, then are saved automatically for offline use. Geometry: BodyParts3D, © The Database Center for Life Science (DBCLS), licensed under CC BY 4.0; lung surfaces are derived from source geometry and fissures are approximate. For education only — not for diagnosis or treatment.',inhale:'Inhale',exhale:'Exhale',breathPause:'Pause',phAtrial:'Atrial contraction',phIsoC:'Isovolumic contraction',phEject:'Ventricular ejection',phIsoR:'Isovolumic relaxation',phFill:'Diastole — filling',narAtrial:'Atria contract — final push to fill the ventricles',narIsoC:'Ventricles contract with valves closed — S1',narEject:'Ventricles eject into the aorta and pulmonary artery',narIsoR:'Semilunar valves close — S2; relaxation before filling',narFillIn:'Heart fills… diaphragm descends: inhale',narFillOut:'Heart fills… diaphragm rises: exhale',narFillPause:'End-expiratory pause — ready for the next breath',quizQ:'What station comes next? Tap a station button.',quizCorrect:'Correct +10 — ',quizAlready:'Correct — already scored recently, no repeat. ',quizWrong:'No — correct: ',part:'Anatomical part',pvTitle:'Pressure–volume loop (educational, synced)',ecgCal:'Lead II · 25 mm/s · 10 mm/mV · approximate educational PR/QRS/QT'}};
 
 Object.assign(I18N.ar,{measure:'📊 الإحصائيات والقياس',copyMeasure:'نسخ تقرير القياس',copied:'تم النسخ ✓',chipSrcInit:'المصدر: قيمة نواة ابتدائية محسوبة (قبل أول نبضة مكتملة) — محاكاة تعليمية ميكانيكية مترابطة، للتعليم لا للتشخيص',chipSrcLive:'المصدر: مخرجات النواة حرفيًا — نبضة مكتملة #',measureNote:'أدوات قياس فارس: أرقام وقت التشغيل من هذا الجهاز، تُنسخ ليرسلها.',digestTitle:'الهضم والتبول — فسيولوجيا حية',mealBtn:'🍽 وجبة جديدة',voidBtn:'تبول الآن (تعليمي)',tsEdu:'سرعة تعليمية ×120',tsReal:'زمن حقيقي ×1',tsNoteEdu:'موسوم تعليميًا: الأنظمة البطيئة (إفراغ المعدة وامتلاء المثانة) مضغوطة ×120؛ المضغ والبلع والتمعج الحالبي بالثواني الحقيقية.',tsNoteReal:'زمن حقيقي: إفراغ المعدة بالساعات وامتلاء المثانة نحو 1 مل/دقيقة كما في الجسم.',rMouth:'الفم والبلع',rStomach:'المعدة',rGall:'المرارة',rIntest:'الأمعاء',rBladder:'المثانة',rUrge:'إحساس التبول',liverSeg:'قطاعات الكبد',perit:'الصفاق',sysDigest:'الهضمي',sysUrinary:'البولي',focusDigest:'🍽 الهضم والبول',focusJaw:'🦷 الفك والمضغ',digestNote:'الهندسة BodyParts3D: غلاف الكبد ومورف امتلاء المثانة مشتقان موسومان من هندسة المصدر (المصدر بلا سطح كبد واحد وبلا مورف). البلعة ونقاط التدفق رسوم تعليمية على مسارات مشتقة من هندسة الأعضاء نفسها. الأسماء تظهر بعد الضغط فقط.'});
 Object.assign(I18N.en,{measure:'📊 Statistics & measure',copyMeasure:'Copy measurement report',copied:'Copied ✓',chipSrcInit:'Source: calculated kernel initial value (before first completed beat) — coupled mechanical educational simulation, for education not diagnosis',chipSrcLive:'Source: kernel outputs verbatim — completed beat #',measureNote:'Fariss measurement tools: runtime numbers from this device, copy to send.',digestTitle:'Digestion & urination — living physiology',mealBtn:'🍽 New meal',voidBtn:'Void now (educational)',tsEdu:'Educational speed ×120',tsReal:'Real time ×1',tsNoteEdu:'Educational label: slow systems (gastric emptying, bladder filling) compressed ×120; chewing, swallowing and ureteral waves run in real seconds.',tsNoteReal:'Real time: gastric emptying over hours, bladder filling ~1 mL/min as in the body.',rMouth:'Mouth & swallow',rStomach:'Stomach',rGall:'Gallbladder',rIntest:'Intestines',rBladder:'Bladder',rUrge:'Urge to void',liverSeg:'Liver segments',perit:'Peritoneum',sysDigest:'Digestive',sysUrinary:'Urinary',focusDigest:'🍽 Digest & urinary',focusJaw:'🦷 Jaw & chewing',digestNote:'Geometry: BodyParts3D. The liver envelope and bladder fill morph are labeled derivations from source geometry (source has no single liver surface and no morph). Bolus and flow dots are educational graphics on paths derived from the organs’ own geometry. Names appear only after tapping.'});
@@ -1326,12 +1326,12 @@ renderer.localClippingEnabled = true; // جولة 2: مستويات قطع مح�
    BRIGHT scales exposure, heart point light, heart emissive floors/peaks and heart
    diffuse gain (vertex-colour multiplier >1 keeps shading variation). Default 1.0 =
    new stronger baseline; slider 0.5..2.5 persisted in localStorage apex.living.bright. */
-let BRIGHT = 2.1; try { const _b = parseFloat(localStorage.getItem('apex.living.bright3')); if (_b >= 0.5 && _b <= 3.0) BRIGHT = _b; } catch(e){} // v6.12 default 180% whole-scene (Fariss 2026-12-22: ribcage+everything very dark despite slider; new storage key so old 130% cannot choke it)
+let BRIGHT = 1.35; try { const _b = parseFloat(localStorage.getItem('apex.living.bright4')); if (_b >= 0.5 && _b <= 3.0) BRIGHT = _b; } catch(e){} // v6.12 default 180% whole-scene (Fariss 2026-12-22: ribcage+everything very dark despite slider; new storage key so old 130% cannot choke it)
 function applyBrightness(){
-  renderer.toneMappingExposure = Math.min(4.2, Math.max(0.5, 1.15 * Math.pow(BRIGHT, 0.85)));
+  renderer.toneMappingExposure = Math.min(3.2, Math.max(0.5, 1.02 * Math.pow(BRIGHT, 0.70)));
   if (window.__sceneLights) { const L = window.__sceneLights; L.hemi.intensity = 1.55 * Math.pow(BRIGHT, 0.55); L.key.intensity = 2.30 * Math.pow(BRIGHT, 0.55); L.rim.intensity = 1.00 * Math.pow(BRIGHT, 0.55); }
   if (window.__sceneBg) { const t = Math.min(1, Math.max(0, (BRIGHT - 0.5) / 2.5)); scene.background.copy(window.__sceneBg.dark).lerp(window.__sceneBg.light, t); }
-  const cg = 1.30 * BRIGHT;
+  const cg = Math.min(1.85, 1.15 * BRIGHT);
   for (const g of (window.__heartGlowMats || [])) g.mat.color.setRGB(cg, cg, cg);
   for (const m of [...(window.__avFlashMats || []), ...(window.__slFlashMats || [])]) m.color.setRGB(cg, cg, cg);
   if (window.__restHeartMat) { window.__restHeartMat.color.setRGB(cg, cg, cg); window.__restHeartMat.emissiveIntensity = 0.40 * BRIGHT; }
@@ -1365,7 +1365,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
 }
 
 const ANATOMY_NAMES_EN = true; // Fariss 2026-12-21: anatomy display names in English, after tap only
-const BUILD = { version:'v6.14', buildId:'v6.14-sameh-colours-20261222', codeCommit:'PENDING', builtAt:'2026-12-22 08:20 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.14' };
+const BUILD = { version:'v6.15', buildId:'v6.15-living-female-ppt-run-20261222', codeCommit:'PENDING', builtAt:'2026-12-22 08:20 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.15' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
@@ -1413,7 +1413,7 @@ function setValveOpen(p, open01, maxRad){
   p.rotation.z=p.userData.axis==='z'?a:0;
   p.scale.set(1,1,1); // v6.10: no whole-leaflet shrink (was 0.85-1, messy)
 }
-const desiredVisible={heart:true,vessels:false,resp:true,lungs:true,thorax:true,digestive:false,urinary:false,head:false,respExt:false}; const failedPacks=[];
+const desiredVisible={heart:true,vessels:true,resp:true,lungs:true,thorax:true,digestive:true,urinary:true,head:true,respExt:true}; const failedPacks=[]; // v5.291: every living system visible at open (Fariss living 3/10: only chest showed)
 async function fetchOk(url,ms=20000){ const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),ms);
   try{ const r=await fetch(url,{signal:ctl.signal}); if(!r.ok) throw new Error(url+' '+r.status); return r; } finally{ clearTimeout(to); } }
 async function loadPack(keyName){
@@ -1588,7 +1588,7 @@ const ureterPivots={}, ureterDots={};
 const siPivots=[], colonPivots=[];
 let liverSegMesh=null, peritMesh=null, liverSegMeshes=[], peritMeshes=[];
 let bolusMesh=null, bolusGlow=null, lesRing=null, esoCurve=null, chymeMesh=null;
-let gastricDots=null, bileDots=null, urineDots=null;
+let gastricDots=null, bileDots=null, urineDots=null; const renalDots=[]; // v5.291 kidney filtration streams
 let pharynxMat=null, esoMat=null, stomachMat=null, teethMat=null;
 const CHAIN_ORDER=["FJ2573", "FJ2606", "FJ2617", "FJ2622", "FJ2623", "FJ2625", "FJ2624", "FJ2626", "FJ2627", "FJ2628", "FJ2607", "FJ2608", "FJ2609", "FJ2610", "FJ2611", "FJ2613", "FJ2612", "FJ2614", "FJ2615", "FJ2616", "FJ2619", "FJ2621", "FJ2620", "FJ2618", "FJ2574", "FJ2585", "FJ2596", "FJ2600", "FJ2601", "FJ2578", "FJ2587", "FJ2588", "FJ2589", "FJ2590", "FJ2591", "FJ2592", "FJ2593", "FJ2595", "FJ2594", "FJ2597", "FJ2580", "FJ2581", "FJ2582", "FJ2583", "FJ2584", "FJ2586", "FJ2579", "FJ2577", "FJ2576", "FJ2575", "FJ2605", "FJ2604", "FJ2603", "FJ2602", "FJ2598", "FJ2599"];
 const BLADDER_NECK=new THREE.Vector3(-0.0002,0.7915,0.0829);
@@ -1865,6 +1865,19 @@ function buildDigestFx(){
     dot.renderOrder=6; groups.urinary.add(dot); ureterDots[fj]=dot; }
   const urC=fjNodes.urinary['FJ3148']?centerOfNode(fjNodes.urinary['FJ3148']):BLADDER_NECK.clone().add(new THREE.Vector3(0,-0.03,0.05));
   urineDots=makeDots(22,0xffd166,0.005,new THREE.CatmullRomCurve3([BLADDER_NECK.clone(),urC,urC.clone().add(new THREE.Vector3(0,-0.055,0.008))]),groups.urinary);
+  // v5.291: visible kidney filtration — red stream medial->kidney (renal blood in, ~1100 mL/min both kidneys),
+  // yellow stream kidney->ureter top (filtrate/urine out, ~1 mL/min). Paths derive from the actual
+  // kidney node centres + ureter slice paths; educational schematic, no invented anatomy.
+  for(const [kFj,uFj] of [['FJ3145','FJ3144'],['FJ3147','FJ3146']]){
+    const kNode=fjNodes.urinary[kFj]; if(!kNode) continue;
+    const kc=centerOfNode(kNode);
+    const medial=new THREE.Vector3(kc.x*0.25,kc.y+0.012,kc.z);
+    const inCurve=new THREE.CatmullRomCurve3([medial,medial.clone().lerp(kc,0.55),kc.clone()]);
+    renalDots.push(makeDots(10,0xff4a3a,0.006,inCurve,groups.urinary));
+    const uTop=(ureterPivots[uFj]&&ureterPivots[uFj].path)?ureterPivots[uFj].path.getPoint(0):kc.clone().add(new THREE.Vector3(0,-0.05,0));
+    const outCurve=new THREE.CatmullRomCurve3([kc.clone(),kc.clone().lerp(uTop,0.5),uTop]);
+    renalDots.push(makeDots(8,0xffd166,0.0055,outCurve,groups.urinary));
+  }
 }
 function updateSysSystems(dt){
   if(!sysFrozen&&!paused&&!Physio.frozen) sysT+=dt*Physio.speed;
@@ -1927,6 +1940,7 @@ function updateSysSystems(dt){
   advanceDots(gastricDots,dt*(s.gastricEmptyingMlMin>0.3?0.25+0.02*s.gastricEmptyingMlMin:0),s.gastricEmptyingMlMin>0.3);
   advanceDots(bileDots,dt*(s.gallbladderEjecting?0.35:0),s.gallbladderEjecting);
   advanceDots(urineDots,dt*(s.voiding?0.4+1.6*(s.urineFlowMlS/20):0),s.voiding);
+  for(const rd of renalDots) advanceDots(rd,dt*0.22,true); // v5.291: filtration always visibly flowing
 }
 const _txtCache={}, _barCache={};
 function setTxt(id,v){ if(_txtCache[id]!==v){ _txtCache[id]=v; const el=$(id); if(el) el.textContent=v; } }
@@ -2053,7 +2067,7 @@ async function setupLungs(lungMeshes){
     const holder = new THREE.Group(); groups.lungs.add(holder);
     body.updateMatrixWorld(true); lungSide[side].forEach(m => holder.attach(m));
     const mm = await mergeBatch(lungSide[side], holder, { renderOrder: 2 }); // one draw per lung, lobe tints baked
-    if (mm) { mm.material.transparent = true; mm.material.opacity = 0.65; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x6e2432); mm.material.emissiveIntensity = 1.0; } // v6.13: lungs clearly visible at open (was 0.35, invisible on Fariss device)
+    if (mm) { mm.material.transparent = true; mm.material.opacity = 0.55; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x6e2432); mm.material.emissiveIntensity = 0.55; } // v5.291: heart/blood readable through lungs; v6.13: lungs clearly visible at open (was 0.35, invisible on Fariss device)
     const p = makePivot(holder);
     p.userData.side = side === 'R' ? 1 : -1;
     lungPivots.push(p);
@@ -2075,12 +2089,12 @@ async function setupRespThorax(respMeshes, thoraxMeshes){
       const holder = new THREE.Group(); groups.thorax.add(holder);
       const ms = band.map(r => r.m); body.updateMatrixWorld(true); ms.forEach(m => holder.attach(m));
       const mm = await mergeBatch(ms, holder, { renderOrder: 3 });
-      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.45; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x1b2430); mm.material.emissiveIntensity = 0.6; } // v6.13: ribcage visible at open (was 0.30)
+      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.38; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x1b2430); mm.material.emissiveIntensity = 0.6; } // v6.13: ribcage visible at open (was 0.30)
       const p = makePivot(holder); p.userData.side = side; pivots.ribs.push(p);
     }
   }
   const tm = await mergeBatch(thoraxMeshes.filter((m,i)=>!((i>=1&&i<=12)||(i>=20&&i<=38))), groups.thorax, { renderOrder: 3 });
-  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.45; tm.material.depthWrite = false; tm.material.emissive = new THREE.Color(0x1b2430); tm.material.emissiveIntensity = 0.6; }
+  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.38; tm.material.depthWrite = false; tm.material.emissive = new THREE.Color(0x1b2430); tm.material.emissiveIntensity = 0.6; }
 }
 async function setupVessels(vesselMeshes){
   const matCache = new Map();
@@ -2098,7 +2112,7 @@ async function setupVessels(vesselMeshes){
       mat.metalness = 0; // dielectric vessels (see mergeBatch note)
       mat.emissive = new THREE.Color(isVein ? 0x2244aa : 0xff2233);
       mat.emissiveIntensity = 0;
-      mat.transparent = true; mat.opacity = 0.55; mat.depthWrite = true;
+      mat.transparent = true; mat.opacity = 0.55; mat.depthWrite = false; // v5.291: transparent vessels must not depth-occlude the blood particles inside them
       const entry = { mat, delay: (band + 0.5) / BANDS * 0.35, gain: isVein ? 0.06 : 0.18 };
       matCache.set(cacheKey, entry);
       bandMats.push(entry);
@@ -2123,6 +2137,12 @@ async function init(){
       sm.innerHTML='⚠️ لم تصل حزمة: '+coreFailed.map(k=>namesAr[k]).join('، ')+' — تحقق من النت ثم <button onclick="location.reload()">إعادة المحاولة</button>';
     } else sm.style.display='none'; } } // v6.13: honest stage banner, never silent empty scene
   window.__living.ready = true; checkOffline();
+  // v5.291: load remaining living packs SEQUENTIALLY at idle (never parallel: phone-freeze guard),
+  // so blood/kidney/digestion/jaw/diaphragm are alive at open without blocking first frame.
+  // First online open runtime-caches them in the SW; airplane mode then keeps all 9 packs.
+  (async()=>{ const idle=()=>new Promise(r=>{ if(window.requestIdleCallback) requestIdleCallback(()=>r(),{timeout:1500}); else setTimeout(r,250); });
+    for(const k of ['vessels','urinary','digestive','head','respExt']){ await idle(); try{ await ensurePack(k); }catch(e){} applyFocusVisibility(); }
+    if(!userMoved && FOCUS==='body') fitCamera(false); checkOffline(); })();
   // v6.3-meshopt: لا تنزيل تلقائي بعد أول إطار — الحزم غير الأساسية تُنزّل عند طلبها فقط (زر جهاز/تركيز/وجبة) ثم تُحفظ أوفلاين.
 }
 
@@ -2251,13 +2271,13 @@ function buildFlow(){
     if(u<bodyU[0]) return 98;
     if(u<bodyU[1]) return 98-28*smooth((u-bodyU[0])/(bodyU[1]-bodyU[0]));
     return 70; };
-  const N=520,pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N),seed=[];
+  const N=900,pos=new Float32Array(N*3),col=new Float32Array(N*3),siz=new Float32Array(N),seed=[];
   const cArt=new THREE.Color(0xff4a3a),cVen=new THREE.Color(0x5a7fe8);
   const typeCol={wbc:new THREE.Color(0xf5f7ff),plt:new THREE.Color(0xffd166),plasma:new THREE.Color(0xff9f43)};
-  const typeSize={rbc:3.8,wbc:6,plt:2.6,plasma:3.0};
+  const typeSize={rbc:5.2,wbc:8,plt:3.6,plasma:4.0};
   window.__bloodShow=window.__bloodShow||{rbc:true,wbc:true,plt:true,plasma:true};
   for(let i=0;i<N;i++){
-    const r=(i*613)%1000; const type=r<550?'plasma':r<990?'rbc':r<995?'plt':'wbc';
+    const r=(i*613)%1000; const type=r<400?'plasma':r<880?'rbc':r<950?'plt':'wbc'; // v5.291 visible mix (schematic exaggeration of plt/wbc, labelled in bloodNote)
     seed.push({type,u:(i*0.61803)%1,sp:0.030+(i%13)/13*0.012,off:((i*37)%10-5)*0.0016});
     siz[i]=typeSize[type];
   }
@@ -2266,8 +2286,8 @@ function buildFlow(){
   geo.setAttribute('color',new THREE.BufferAttribute(col,3));
   geo.setAttribute('psize',new THREE.BufferAttribute(siz,1));
   const mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    vertexShader:'attribute float psize; varying vec3 vc; void main(){ vc=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(psize*0.9/max(0.35,-mv.z),1.2,4.5); gl_Position=projectionMatrix*mv; }',
-    fragmentShader:'varying vec3 vc; void main(){ vec2 d=gl_PointCoord-vec2(0.5); if(length(d)>0.5) discard; gl_FragColor=vec4(vc,0.34); }',
+    vertexShader:'attribute float psize; varying vec3 vc; void main(){ vc=color; vec4 mv=modelViewMatrix*vec4(position,1.0); gl_PointSize=clamp(psize*0.9/max(0.35,-mv.z),2.0,7.0); gl_Position=projectionMatrix*mv; }',
+    fragmentShader:'varying vec3 vc; void main(){ vec2 d=gl_PointCoord-vec2(0.5); if(length(d)>0.5) discard; gl_FragColor=vec4(vc,0.85); }',
     vertexColors:true});
   flow={points:new THREE.Points(geo,mat),seed,pos,col,cArt,cVen,N,pts,gates,lungU,bodyU,satAt,
     stations:BLOOD_STATIONS,closedGap:pts[0].distanceTo(pts[pts.length-1]),curve};
@@ -2344,17 +2364,17 @@ function animate(){
   for (const g of (window.__heartGlowMats || [])) {
     if (g.atrial) { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===0 ? 0.35+0.65*condProg.frac : condStepNow===1 ? 0.35+0.65*Math.sin(Math.PI*condProg.frac) : 0;
-      g.mat.emissiveIntensity = (0.36 + 1.05 * g.gain * Math.max(atr, wave)) * BRIGHT; // v6.10.6 stronger floor x user brightness
+      g.mat.emissiveIntensity = (0.36 + 1.05 * g.gain * Math.max(atr, wave)) * Math.min(BRIGHT,1.4); // v5.291: capped, was washed out at 210%
     } else if (condStepNow===5) { g.mat.emissive.setHex(0x2a7fff); // T: cool repolarization colour
       g.mat.emissiveIntensity = (0.34 + 0.35 * Math.sin(Math.PI*condProg.frac)) * BRIGHT; // v6.10.6
     } else { g.mat.emissive.setHex(0xff3b30);
       const wave = condStepNow===3 ? 0.25+0.75*condProg.frac : condStepNow===4 ? 0.85-0.35*condProg.frac : 0;
-      g.mat.emissiveIntensity = (0.40 + 1.05 * g.gain * Math.max(ventPos, wave)) * BRIGHT; // v6.10.6 stronger floor x user brightness
+      g.mat.emissiveIntensity = (0.40 + 1.05 * g.gain * Math.max(ventPos, wave)) * Math.min(BRIGHT,1.4); // v5.291: capped, was washed out at 210%
     }
   }
-  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s1Flash) * BRIGHT; // v6.10.6 floor   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
-  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s2Flash) * BRIGHT; // v6.10.6 floor   // صوت القلب الثاني: إغلاق الهلالية
-  heartLight.intensity = (1.60 * ventPos + 1.05) * BRIGHT; // v6.10.6: stronger heart light x user brightness (Fariss: v6.10.2 still too dark); point light only, no additive glow
+  for (const m of (window.__avFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s1Flash) * Math.min(BRIGHT,1.4); // v6.10.6 floor   // صوت القلب الأول: إغلاق الصمامات الأذينية-البطينية
+  for (const m of (window.__slFlashMats || [])) m.emissiveIntensity = (0.22 + 0.60 * s2Flash) * Math.min(BRIGHT,1.4); // v6.10.6 floor   // صوت القلب الثاني: إغلاق الهلالية
+  heartLight.intensity = (1.60 * ventPos + 1.05) * Math.min(BRIGHT, 1.5); // v6.10.6: stronger heart light x user brightness (Fariss: v6.10.2 still too dark); point light only, no additive glow
   // تمايل وقفي خفيف + ارتفاع الصدر مع النفس: إحساس «جسم حي» لا نموذج جامد
   body.rotation.z = 0.004 * Math.sin(Physio.t * 0.45) + 0.002 * Math.sin(Physio.t * 0.13);
   body.position.y = 0.0022 * bv;
@@ -2583,7 +2603,7 @@ $('peritBtn').onclick=async e=>{ const btn=e.currentTarget; await showSystems(['
   e.currentTarget.classList.toggle('on',on); e.currentTarget.setAttribute('aria-pressed',String(on));
   peritMeshes.forEach(m=>{ const i=raycastTargets.indexOf(m); if(on&&i<0) raycastTargets.push(m); if(!on&&i>=0) raycastTargets.splice(i,1); }); };
 $('hr').oninput=e=>{ Physio.hrTarget=+e.target.value; };
-{ const bs=$('bright'); if(bs){ bs.value=Math.round(BRIGHT*100); bs.oninput=e=>{ BRIGHT=Math.min(3.0,Math.max(0.5,(+e.target.value)/100)); applyBrightness(); try{localStorage.setItem('apex.living.bright3',String(BRIGHT));}catch(err){} }; } applyBrightness(); } // v6.10.6 brightness slider (persisted)
+{ const bs=$('bright'); if(bs){ bs.value=Math.round(BRIGHT*100); bs.oninput=e=>{ BRIGHT=Math.min(3.0,Math.max(0.5,(+e.target.value)/100)); applyBrightness(); try{localStorage.setItem('apex.living.bright4',String(BRIGHT));}catch(err){} }; } applyBrightness(); } // v6.10.6 brightness slider (persisted)
 $('rr').oninput=e=>{ Physio.rrTarget=+e.target.value; $('rrVal').textContent=Physio.rrTarget; };
 $('depth').oninput=e=>{ Physio.depth=+e.target.value/100; };
 $('motion').oninput=e=>{ Physio.motion=+e.target.value/100; };
@@ -3046,7 +3066,7 @@ function acceptanceReport(){ const f=v62FpsStats(); const mins=((Date.now()-__se
 $('accCopyBtn').onclick=async()=>{ const txt=acceptanceReport(); let ok=false;
   try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(e2){} }
   const b=$('accCopyBtn'); const old=b.textContent; b.textContent=ok?t('copied'):'تعذّر النسخ'; setTimeout(()=>{ b.textContent=old; },1800); };
-window.__living.build=BUILD; window.__living.acceptanceReport=acceptanceReport; window.__living.setBrightness=v=>{ BRIGHT=Math.min(3.0,Math.max(0.5,+v||1)); applyBrightness(); try{localStorage.setItem('apex.living.bright3',String(BRIGHT));}catch(e){} return BRIGHT; };
+window.__living.build=BUILD; window.__living.acceptanceReport=acceptanceReport; window.__living.setBrightness=v=>{ BRIGHT=Math.min(3.0,Math.max(0.5,+v||1)); applyBrightness(); try{localStorage.setItem('apex.living.bright4',String(BRIGHT));}catch(e){} return BRIGHT; };
 $('measureBtn').onclick=()=>v62SetMeasure(!V62.on);
 $('copyMeasureBtn').onclick=()=>v62CopyReport();
 

@@ -3838,7 +3838,7 @@ function slideImage(c, s, idx, deckTitle) {
   let x = frame(c, s, idx, deckTitle); const AX = 0.7, AY = 1.58, AW = 11.93; const imgs = s.images || []; const k = Math.max(1, imgs.length); const gap = 0.2; const cw = (AW - gap * (k - 1)) / k;
   const attribution = [...new Set(imgs.map((im) => im.attribution).filter(Boolean))].join(' · ');
   const AH = attribution ? 4.72 : 5.05;
-  imgs.forEach((im, i) => { const r = (im.w || im.width || 4) / (im.h || im.height || 3); let w = cw, hh = w / r; if (hh > AH) { hh = AH; w = hh * r; } const px = AX + i * (cw + gap) + (cw - w) / 2, py = AY + (AH - hh) / 2; x += sp(c, { name: 'Picture frame', geom: 'roundRect', adj: 2500, x: px - 0.1, y: py - 0.1, w: w + 0.2, h: hh + 0.2, fillColor: 'FFFFFF', line: c.th.line, paras: '' }); x += picXml(c, c.imgRids[i], px, py, w, hh, [im.alt || s.title, im.attribution].filter(Boolean).join(' — ')); });
+  imgs.forEach((im, i) => { const r = (im.w || im.width || 4) / (im.h || im.height || 3); let w = cw, hh = w / r; if (hh > AH) { hh = AH; w = hh * r; } const px = AX + i * (cw + gap) + (cw - w) / 2, py = AY + (AH - hh) / 2; x += sp(c, { name: 'Picture frame', geom: 'roundRect', adj: 2500, x: px - 0.1, y: py - 0.1, w: w + 0.2, h: hh + 0.2, fillColor: c.th.card, alpha: c.th.fused ? (c.th.glassAlpha || 86000) : null, line: c.th.line, paras: '' }); x += picXml(c, c.imgRids[i], px, py, w, hh, [im.alt || s.title, im.attribution].filter(Boolean).join(' — ')); });
   if (attribution) x += sp(c, { name: 'Attribution', txBox: true, x: 0.7, y: 6.42, w: 11.93, h: 0.34, anchor: 'ctr', paras: para(c, attribution, { sz: 11, color: c.th.muted, algn: 'ctr', rtl: false, after: 0 }) });
   return x;
 }
@@ -3893,18 +3893,41 @@ function fitSize(texts, w, h, max, min, gapPt = 8, raw = false) {
 
 // ---------- slide builders ----------
 function frame(c, s, idx, deckTitle) {
-  const th = c.th; let x = '';
-  x += sp(c, { name: 'Accent', x: 0.6, y: 0.55, w: 0.13, h: 0.8, fillColor: th.primary });
-  if (s.title) x += sp(c, { name: 'Title', ph: 'title', x: 0.9, y: 0.45, w: 11.8, h: 1.0, anchor: 'ctr', paras: para(c, s.title, { sz: fitSize([s.title], 11.6, 1.0, 32, 12, 0, true), b: true, color: th.head, after: 0 }) });
-  x += sp(c, { name: 'Footer', txBox: true, x: 1.55, y: 6.98, w: 8.4, h: 0.35, anchor: 'ctr', paras: para(c, deckTitle, { sz: 11, color: th.muted, after: 0 }) });
+  const th = c.th, plan = c.plan; let x = '';
+  const tx = plan && plan.split ? plan.textZone.x : 0.9;
+  const tw = plan && plan.split ? plan.textZone.w - 0.3 : 11.8;
+  x += sp(c, { name: 'Accent', x: tx - 0.3, y: 0.55, w: 0.13, h: 0.8, fillColor: th.primary });
+  if (plan && th.fused) x += sp(c, { name: 'Kicker', txBox: true, x: tx, y: 0.34, w: tw, h: 0.3, paras: para(c, plan.kicker, { sz: 11, b: true, color: th.accentText || th.accent, algn: 'l', rtl: false, after: 0 }) });
+  if (s.title) x += sp(c, { name: 'Title', ph: 'title', x: tx, y: plan && th.fused ? 0.62 : 0.45, w: tw, h: 0.95, anchor: 'ctr', paras: para(c, s.title, { sz: fitSize([s.title], tw - 0.2, 0.95, 30, 12, 0, true), b: true, color: th.head, after: 0 }) });
+  x += sp(c, { name: 'Footer', txBox: true, x: 1.55, y: 6.98, w: 8.4, h: 0.35, anchor: 'ctr', paras: para(c, deckTitle, { sz: 10.5, color: th.muted, after: 0 }) });
   x += sp(c, { name: 'Number', txBox: true, mirror: false, x: 11.9, y: 6.98, w: 0.85, h: 0.35, anchor: 'ctr', paras: slideNumPara(c, idx) });
+  return x;
+}
+// v5.291 image+text fusion: the source/anatomy image lives in the art zone
+// on the SAME slide as its text, glass-framed over the designed scene,
+// with its attribution as a caption chip. Returns '' when no image/plan.
+function fusedImage(c, s) {
+  const plan = c.plan, imgs = s.images || [];
+  if (!plan || !plan.imageZone || !imgs.length) return '';
+  const th = c.th, z = plan.imageZone; let x = '', y = z.y;
+  imgs.slice(0, 2).forEach((im, i) => {
+    const r = (im.w || im.width || 4) / (im.h || im.height || 3);
+    const maxH = imgs.length > 1 ? 2.2 : 3.9;
+    let w = z.w, hh = w / r; if (hh > maxH) { hh = maxH; w = hh * r; }
+    const px = z.x + (z.w - w) / 2;
+    x += sp(c, { name: 'Picture frame', geom: 'roundRect', adj: 3500, x: px - 0.07, y: y - 0.07, w: w + 0.14, h: hh + 0.14, fillColor: th.card, alpha: th.fused ? (th.glassAlpha || 86000) : null, line: th.accent, lineW: 19050, paras: '' });
+    x += picXml(c, c.imgRids[i], px, y, w, hh, [im.alt || s.title, im.attribution].filter(Boolean).join(' — '));
+    const cap = im.attribution || im.alt || '';
+    if (cap) x += sp(c, { name: 'Attribution', txBox: true, x: z.x, y: y + hh + 0.12, w: z.w, h: 0.55, paras: para(c, cap, { sz: 10.5, color: th.muted, algn: 'ctr', rtl: false, after: 0 }) });
+    y += hh + 0.75;
+  });
   return x;
 }
 function logoPic(c, rid) {
   const h = 0.5, w = h * LOGO_RATIO; const id = c.nextId();
   return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="APEX logo" descr="APEX"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="${rid}"><a:alphaModFix amt="60000"/></a:blip><a:stretch><a:fillRect/></a:stretch></p:blipFill><p:spPr><a:xfrm><a:off x="${E(0.32)}" y="${E(6.88)}"/><a:ext cx="${E(w)}" cy="${E(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>`;
 }
-const card = (c, o) => sp(c, { geom: 'roundRect', adj: 6000, fillColor: c.th.card, alpha: c.th.fused ? 38000 : null, line: c.th.fused ? null : c.th.line, ins: [0.3, 0.2, 0.3, 0.2], ...o }); // fused E: translucent scrim card, scene shows through, no white cards
+const card = (c, o) => sp(c, { geom: 'roundRect', adj: 6000, fillColor: c.th.card, alpha: c.th.fused ? (c.th.glassAlpha || 86000) : null, line: c.th.line, ins: [0.3, 0.2, 0.3, 0.2], ...o }); // v5.291 glass: 86% opaque scene-tinted card + hairline, AA text, scene glows through
 
 function slideTitle(c, s, idx, deckTitle) {
   const th = c.th; let x = '';
@@ -3928,8 +3951,12 @@ function slideTitleBi(c, s, idx, deckTitle) {
   return x;
 }
 function slideBullets(c, s, idx, deckTitle, mark) {
-  const items = s.bullets; const w = 12.13, h = 5.1; const sz = fitSize(items, w - 0.8 - 0.34, h - 0.4, 26, 11, 10);
-  return frame(c, s, idx, deckTitle) + card(c, { name: 'Content', x: 0.6, y: 1.65, w, h, anchor: 'ctr', paras: items.map((t) => para(c, t, { sz, bullet: mark, after: 10 })).join('') });
+  const items = s.bullets, plan = c.plan;
+  const split = !!(plan && plan.split);
+  const x0 = split ? plan.textZone.x : 0.6, w = split ? plan.textZone.w : 12.13, h = 5.1;
+  const sz = fitSize(items, w - 0.8 - 0.34, h - 0.4, 24, 12, 10);
+  return frame(c, s, idx, deckTitle) + fusedImage(c, s)
+    + card(c, { name: 'Content', x: x0, y: 1.65, w, h, anchor: 'ctr', paras: items.map((t) => para(c, t, { sz, bullet: mark, bulletColor: c.th.accentText || c.th.primary, after: 10 })).join('') });
 }
 function slideSteps(c, s, idx, deckTitle) {
   const th = c.th; const n = s.steps.length; const gap = 0.14; const rowH = Math.min(1.12, (5.1 - gap * (n - 1)) / n); let x = frame(c, s, idx, deckTitle);
@@ -3953,7 +3980,7 @@ function slideTerms(c, s, idx, deckTitle) {
   const th = c.th; const n = s.terms.length; const rows = Math.ceil(n / 2); const gapX = 0.3, gapY = 0.22; const cw = (12.13 - gapX) / 2; const ch = Math.min(2.4, (5.1 - gapY * (rows - 1)) / rows); let x = frame(c, s, idx, deckTitle);
   s.terms.forEach((t, i) => {
     const col = i % 2, row = Math.floor(i / 2);
-    x += card(c, { name: 'Term ' + (i + 1), x: 0.6 + col * (cw + gapX), y: 1.7 + row * (ch + gapY), w: cw, h: ch, anchor: 'ctr', paras: para(c, t.term, { sz: fitSize([t.term], cw - 0.7, 0.6, 22, 14, 0), b: true, color: th.primary, after: 4 }) + para(c, t.def, { sz: fitSize([t.def], cw - 0.7, ch - 1.0, 18, 11, 0), after: 0 }) });
+    x += card(c, { name: 'Term ' + (i + 1), x: 0.6 + col * (cw + gapX), y: 1.7 + row * (ch + gapY), w: cw, h: ch, anchor: 'ctr', paras: para(c, t.term, { sz: fitSize([t.term], cw - 0.7, 0.6, 22, 14, 0), b: true, color: th.primaryText || th.primary, after: 4 }) + para(c, t.def, { sz: fitSize([t.def], cw - 0.7, ch - 1.0, 18, 11, 0), after: 0 }) });
   });
   return x;
 }
@@ -3985,56 +4012,94 @@ const footerXml = (c, idx, deckTitle) => sp(c, { name: 'Footer', txBox: true, x:
   + sp(c, { name: 'Number', txBox: true, mirror: false, x: 11.9, y: 6.98, w: 0.85, h: 0.35, anchor: 'ctr', paras: slideNumPara(c, idx) });
 // three header styles, cycled slide by slide: A accent bar, B full-width band, C side rail
 function biFrame(c, s, idx, deckTitle) {
-  const th = c.th, st = (idx - 1) % 3, hasAr = !!s.subtitle; let x = '';
-  const fg = st === 1 ? th.titleText : th.head, fa = st === 1 ? th.sub : th.primary;
-  let bx = 0.9;
-  if (st === 0) x += sp(c, { name: 'Accent', x: 0.6, y: 0.4, w: 0.13, h: 1.1, fillColor: th.primary });
-  else if (st === 1) { x += sp(c, { name: 'Header band', x: 0, y: 0, w: SW, h: 1.62, fillColor: th.titleBg, mirror: false }) + sp(c, { name: 'Band rule', x: 0, y: 1.62, w: SW, h: 0.07, fillColor: th.accent, mirror: false }); bx = 0.6; }
-  else { x += sp(c, { name: 'Side rail', x: 0, y: 0, w: 0.38, h: 6.8, fillColor: th.primary, mirror: false }) + sp(c, { name: 'Title rule', x: 0.9, y: 1.58, w: 1.6, h: 0.07, fillColor: th.accent }); bx = 0.9; }
-  const w = 12.73 - bx;
-  if (s.title) x += sp(c, { name: 'Title', ph: 'title', x: bx, y: hasAr ? 0.3 : 0.4, w, h: hasAr ? 0.76 : 1.1, anchor: 'ctr', paras: para(c, s.title, { sz: fitSize([s.title], w - 0.2, hasAr ? 0.7 : 1.0, 30, 14, 0, true), b: true, color: fg, algn: 'l', rtl: false, after: 0 }) });
-  if (hasAr) x += sp(c, { name: 'Arabic title', txBox: true, x: bx, y: 1.02, w, h: 0.56, anchor: 'ctr', paras: para(c, s.subtitle, { sz: fitSize([s.subtitle], w - 0.2, 0.5, 24, 13, 0, true), b: true, color: fa, algn: 'r', rtl: true, after: 0 }) });
+  const th = c.th, plan = c.plan, hasAr = !!s.subtitle; let x = '';
+  const split = !!(plan && plan.split);
+  const bx = split ? plan.textZone.x : 0.9;
+  const w = split ? plan.textZone.w - 0.1 : 12.73 - bx;
+  if (th.fused) {
+    // designed scene is the header: accent rule + kicker, no opaque band
+    x += sp(c, { name: 'Accent', x: bx - 0.3, y: 0.42, w: 0.13, h: 1.08, fillColor: th.primary });
+    if (plan) x += sp(c, { name: 'Kicker', txBox: true, x: bx, y: 0.3, w, h: 0.3, paras: para(c, plan.kicker, { sz: 11, b: true, color: th.accentText || th.accent, algn: 'l', rtl: false, after: 0 }) });
+  } else {
+    const st = (idx - 1) % 3;
+    if (st === 0) x += sp(c, { name: 'Accent', x: 0.6, y: 0.4, w: 0.13, h: 1.1, fillColor: th.primary });
+    else if (st === 1) x += sp(c, { name: 'Header band', x: 0, y: 0, w: SW, h: 1.62, fillColor: th.titleBg, mirror: false }) + sp(c, { name: 'Band rule', x: 0, y: 1.62, w: SW, h: 0.07, fillColor: th.accent, mirror: false });
+    else x += sp(c, { name: 'Side rail', x: 0, y: 0, w: 0.38, h: 6.8, fillColor: th.primary, mirror: false }) + sp(c, { name: 'Title rule', x: 0.9, y: 1.58, w: 1.6, h: 0.07, fillColor: th.accent });
+  }
+  const fg = th.head, fa = th.primaryText || th.primary;
+  if (s.title) x += sp(c, { name: 'Title', ph: 'title', x: bx, y: hasAr ? 0.58 : 0.62, w, h: hasAr ? 0.62 : 0.95, anchor: 'ctr', paras: para(c, s.title, { sz: fitSize([s.title], w - 0.2, hasAr ? 0.6 : 0.9, 30, 14, 0, true), b: true, color: fg, algn: 'l', rtl: false, after: 0 }) });
+  if (hasAr) x += sp(c, { name: 'Arabic title', txBox: true, x: bx, y: 1.16, w, h: 0.5, anchor: 'ctr', paras: para(c, s.subtitle, { sz: fitSize([s.subtitle], w - 0.2, 0.48, 22, 13, 0, true), b: true, color: fa, algn: 'r', rtl: true, after: 0 }) });
   return x + footerXml(c, idx, deckTitle);
 }
 // one pair: Arabic sentence on top, English sentence under it (v5.290 order)
 function biPair(c, o) {
-  const th = c.th, { x, y, w, it, sz, v, tone } = o; const tw = w - 0.6; const eh = biZone(it.en, tw, sz), ah = biZone(it.ar, tw, sz); const H = o.h; let out = '';
-  const strong = tone === 'strong'; const sc = strong ? th.primary : th.card;
-  const extra = (H - eh - ah) / 2; const e2 = eh + (it.ar ? extra : extra * 2), a2 = ah + (it.en ? extra : extra * 2);
-  const fillE = strong ? th.primary : th.card, fillA = strong ? th.card : th.soft;
-  if (it.ar) out += sp(c, { name: 'Arabic', x, y, w, h: it.en ? a2 : H, fillColor: fillA, line: strong ? th.line : null, anchor: 'ctr', ins: [0.25, 0.06, 0.32, 0.06], paras: para(c, it.ar, { sz, color: th.text, algn: 'r', rtl: true, after: 0 }) });
-  if (it.en) out += sp(c, { name: 'English', x, y: y + (it.ar ? a2 : 0), w, h: it.ar ? e2 : H, fillColor: fillE, line: strong ? th.primary : th.line, anchor: 'ctr', ins: [0.32, 0.06, 0.25, 0.06], paras: para(c, it.en, { sz, b: true, color: strong ? th.onP : th.head, algn: 'l', rtl: false, after: 0 }) });
-  out += sp(c, { name: 'Pair bar', x, y, w: 0.11, h: H, fillColor: o.bar || th.accent });
-  void sc; return out;
+  const th = c.th, { x, y, w, it, sz, tone } = o;
+  const tw = w - 0.6, eh = biZone(it.en, tw, sz + 1), ah = biZone(it.ar, tw, sz), H = o.h;
+  const strong = tone === 'strong';
+  const extra = Math.max(0, (H - eh - ah) / 2);
+  const e2 = eh + (it.ar ? extra : extra * 2), a2 = ah + (it.en ? extra : extra * 2);
+  const glass = th.fused ? (th.glassAlpha || 86000) : null;
+  let out = '';
+  if (it.ar) out += sp(c, { name: 'Arabic', geom: 'roundRect', adj: 4500, x, y, w, h: it.en ? a2 + 0.04 : H, fillColor: th.soft, alpha: glass, line: th.line, anchor: 'ctr', ins: [0.25, 0.06, 0.32, 0.06], paras: para(c, it.ar, { sz, color: th.text, algn: 'r', rtl: true, after: 0 }) });
+  if (it.en) out += sp(c, { name: 'English', geom: 'roundRect', adj: 4500, x, y: y + (it.ar ? a2 - 0.04 : 0), w, h: it.ar ? e2 + 0.04 : H, fillColor: strong ? th.primary : th.card, alpha: strong ? null : glass, line: strong ? th.primary : th.line, anchor: 'ctr', ins: [0.32, 0.06, 0.25, 0.06], paras: para(c, it.en, { sz: sz + 1, b: true, color: strong ? th.onP : th.head, algn: 'l', rtl: false, after: 0 }) });
+  out += sp(c, { name: 'Pair bar', geom: 'roundRect', adj: 50000, x: x - 0.02, y: y + 0.08, w: 0.07, h: Math.max(0.2, H - 0.16), fillColor: o.bar || th.accent });
+  return out;
 }
 function slideBilingual(c, s, idx, deckTitle) {
-  const th = c.th; let x = biFrame(c, s, idx, deckTitle);
-  const items = s.items || [], v = pickBiVariant(s), g = biGeom(v), avail = BI_AVAIL, exTxt = s.explanation || '';
-  const exSz = items.length ? S(13) : (explH(exTxt, S(16)) <= avail ? S(16) : S(13)); const exH = exTxt ? explH(exTxt, exSz) : 0;
-  const maxSz = Math.round(v === 'hero' && items.length === 1 ? S(30) : S(22)); let sz = maxSz;
-  while (sz > Math.round(S(14)) && biRowsH(items, v, sz) + (exH ? exH + 0.2 : 0) > avail) sz--;
-  const per = v === 'grid' ? 2 : 1, rows = Math.ceil(items.length / per);
-  const total = biRowsH(items, v, sz) + (exH ? exH + 0.2 : 0); const remain = Math.max(0, avail - total);
-  const gapX = rows > 1 ? Math.min(0.3, remain / (rows * 2)) : 0; let y = BI.top + Math.min(0.45, Math.max(0, remain - gapX * (rows - 1)) / 2);
-  const rh = []; for (let i = 0; i < items.length; i += per) rh.push(Math.max(...items.slice(i, i + per).map((it, j) => biItemH(it, v, sz, i + j === 0))));
+  const th = c.th, plan = c.plan;
+  let x = biFrame(c, s, idx, deckTitle) + fusedImage(c, s);
+  const items = s.items || [], v = pickBiVariant(s);
+  const split = !!(plan && plan.split);
+  const gx = split ? plan.textZone.x : biGeom(v).x;
+  const gw = split ? plan.textZone.w : biGeom(v).w;
+  const per = (!split && v === 'grid') ? 2 : 1;
+  const tw = (per === 2 ? (gw - BI.gapX) / 2 : gw) - 0.6;
+  const itemH = (it, sz, first) => Math.max(v === 'steps' && !split ? 0.9 : 0.72,
+    biZone(it.en, tw, sz + 1) + biZone(it.ar, tw, sz), v === 'hero' && first && !split ? 1.5 : 0);
+  const rowsH = (sz) => {
+    let t = 0, rows = 0;
+    for (let i = 0; i < items.length; i += per) { t += Math.max(...items.slice(i, i + per).map((it, j) => itemH(it, sz, i + j === 0))); rows++; }
+    return t + Math.max(0, rows - 1) * BI.gapY;
+  };
+  const avail = BI_AVAIL, exTxt = s.explanation || '';
+  const exW = split ? plan.textZone.w : 12.13;
+  const exHof = (sz) => {
+    if (!exTxt) return 0;
+    const ps = explParas(exTxt);
+    return (ps.reduce((a, p) => a + linesOf(p.t, exW - 0.68 - (p.bullet ? 0.34 : 0), sz), 0) * sz * 1.22 + ps.length * 5) / 72 + 0.55;
+  };
+  const exSz = items.length ? S(13) : (exHof(S(16)) <= avail ? S(16) : S(13));
+  const exH = exHof(exSz);
+  const maxSz = Math.round(v === 'hero' && items.length === 1 && !split ? S(28) : S(20));
+  let sz = maxSz;
+  while (sz > Math.round(S(13)) && rowsH(sz) + (exH ? exH + 0.2 : 0) > avail) sz--;
+  const rows = Math.ceil(items.length / per);
+  const total = rowsH(sz) + (exH ? exH + 0.2 : 0);
+  const remain = Math.max(0, avail - total);
+  const gapX = rows > 1 ? Math.min(0.3, remain / (rows * 2)) : 0;
+  let y = BI.top + Math.min(0.45, Math.max(0, remain - gapX * (rows - 1)) / 2);
+  const rh = [];
+  for (let i = 0; i < items.length; i += per) rh.push(Math.max(...items.slice(i, i + per).map((it, j) => itemH(it, sz, i + j === 0))));
   const firstY = y;
   for (let i = 0, r = 0; i < items.length; i += per, r++) {
-    const h = rh[r];
+    const h = rh[r], cw = per === 2 ? (gw - BI.gapX) / 2 : gw;
     items.slice(i, i + per).forEach((it, j) => {
-      const first = i + j === 0; const px = g.x + j * (g.w + BI.gapX);
+      const first = i + j === 0, px = gx + j * (cw + BI.gapX);
       let tone = 'normal'; if (v === 'bands' || (v === 'hero' && first)) tone = 'strong';
-      x += biPair(c, { x: px, y, w: g.w, h, it, sz, v, tone, bar: v === 'grid' && j ? th.primary : (v === 'bands' ? th.accent : th.accent) });
-      if (v === 'steps') x += sp(c, { name: 'Step ' + (i + 1), geom: 'ellipse', x: 0.6, y: y + h / 2 - 0.36, w: 0.72, h: 0.72, fillColor: th.primary, line: th.card, lineW: 38100, anchor: 'ctr', ins: [0, 0, 0, 0], paras: para(c, String(i + j + 1), { sz: 22, b: true, color: th.onP, algn: 'ctr', rtl: false, after: 0 }) });
-      if (v === 'checklist') x += sp(c, { name: 'Check', geom: 'ellipse', x: 0.62, y: y + h / 2 - 0.27, w: 0.54, h: 0.54, fillColor: th.accent, anchor: 'ctr', ins: [0, 0, 0, 0], paras: para(c, '✓', { sz: 20, b: true, color: th.onA, algn: 'ctr', rtl: false, after: 0 }) });
+      x += biPair(c, { x: px, y, w: cw, h, it, sz, v, tone, bar: th.accent });
+      if (!split && v === 'steps') x += sp(c, { name: 'Step ' + (i + 1), geom: 'ellipse', x: 0.6, y: y + h / 2 - 0.36, w: 0.72, h: 0.72, fillColor: th.primary, line: th.card, lineW: 38100, anchor: 'ctr', ins: [0, 0, 0, 0], paras: para(c, String(i + j + 1), { sz: 22, b: true, color: th.onP, algn: 'ctr', rtl: false, after: 0 }) });
+      if (!split && v === 'checklist') x += sp(c, { name: 'Check', geom: 'ellipse', x: 0.62, y: y + h / 2 - 0.27, w: 0.54, h: 0.54, fillColor: th.accent, anchor: 'ctr', ins: [0, 0, 0, 0], paras: para(c, '✓', { sz: 20, b: true, color: th.onA, algn: 'ctr', rtl: false, after: 0 }) });
     });
     y += h + BI.gapY + gapX;
   }
-  if (v === 'steps' && rows > 1) x = sp(c, { name: 'Step line', x: 0.94, y: firstY + rh[0] / 2, w: 0.04, h: Math.max(0.1, rh.slice(0, -1).reduce((a, b) => a + b + BI.gapY + gapX, 0)), fillColor: th.line }) + x;
+  if (!split && v === 'steps' && rows > 1) x = sp(c, { name: 'Step line', x: 0.94, y: firstY + rh[0] / 2, w: 0.04, h: Math.max(0.1, rh.slice(0, -1).reduce((a, b) => a + b + BI.gapY + gapX, 0)), fillColor: th.line }) + x;
   if (exTxt) {
-    const ey = items.length ? y + 0.06 : BI.top; const eh = items.length ? exH : Math.min(avail, exH);
+    const ey = items.length ? y + 0.06 : BI.top;
+    const eh = items.length ? exH : Math.min(avail, exH);
     const ps = explParas(exTxt);
-    x += sp(c, { name: 'Detailed explanation box', geom: 'roundRect', adj: 4000, x: 0.6, y: ey, w: 12.13, h: eh, fillColor: th.soft, line: th.line, anchor: 'ctr', ins: [0.3, 0.1, 0.3, 0.1],
-      paras: para(c, 'Detailed Explanation | الشرح المفصل', { sz: 13, b: true, color: th.primary, algn: 'r', rtl: true, after: 4 }) + ps.map((p) => para(c, p.t, { sz: exSz, color: th.text, algn: 'r', rtl: true, bullet: p.bullet ? '•' : null, after: 5 })).join('') });
+    x += sp(c, { name: 'Detailed explanation box', geom: 'roundRect', adj: 4000, x: split ? plan.textZone.x : 0.6, y: ey, w: exW, h: eh, fillColor: th.soft, alpha: th.fused ? (th.glassAlpha || 86000) : null, line: th.line, anchor: 'ctr', ins: [0.3, 0.1, 0.3, 0.1],
+      paras: para(c, 'Detailed Explanation | الشرح المفصل', { sz: 13, b: true, color: th.accentText || th.primary, algn: 'r', rtl: true, after: 4 })
+        + ps.map((p) => para(c, p.t, { sz: exSz, color: th.text, algn: 'r', rtl: true, bullet: p.bullet ? '•' : null, after: 5 })).join('') });
   }
   return x;
 }
@@ -4054,7 +4119,7 @@ function slideTwoUp(c, s, idx, deckTitle) {
           + para(c, it.en, { sz: fitSize([it.en], cw - 0.35, 0.22, 11, 8, 0), b: true, color: th.head, algn: 'l', after: 0 }) });
     });
     if (sl.explanation) x += sp(c, { name: tag + ' explanation', geom: 'roundRect', adj: 5000, x: cx, y: 5.95, w: cw, h: 0.88, fillColor: th.soft, line: th.line, ins: [0.13, 0.06, 0.13, 0.04],
-      paras: para(c, 'شرح | Explanation', { sz: 9, b: true, color: th.primary, after: 1 })
+      paras: para(c, 'شرح | Explanation', { sz: 9, b: true, color: th.accentText || th.primary, after: 1 })
         + para(c, sl.explanation, { sz: fitSize([sl.explanation], cw - 0.3, 0.58, 9, 7, 0), color: th.text, after: 0 }) });
   });
   return x;
@@ -4242,17 +4307,30 @@ async function buildPptx(slides, opts = {}) {
     const strs = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strs) : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const srtl = isBi(s) ? false : (opts.rtl != null ? rtl : detectRtl(strs(s))); // direction is per slide by default: one bilingual slide must not flip an Arabic deck to LTR
     const sc = sceneMeta[i];
-    const thS = sc ? { ...th, fused: true, bg: sc.palette.deep, card: sc.palette.deep2, primary: sc.palette.primary, accent: sc.palette.accent, head: 'FFFFFF', text: 'F1F5FF', muted: 'B9C4DE', titleBg: sc.palette.deep, titleText: 'FFFFFF', sub: sc.palette.sub, soft: sc.palette.soft, line: sc.palette.line, onP: 'FFFFFF', onA: '06251F', logo: 'FFFFFF' } : th;
-    const c = { rtl: srtl, th: thS, id: 2, imgRids: [], nextId() { return ++this.id; } };
+    const design = globalThis.ApexPptDesign || null; // v5.291 design engine (optional, graceful fallback)
+    const pal = sc ? (design ? design.safePalette(sc.palette) : sc.palette) : null;
+    const thS = sc ? { ...th, fused: true, bg: sc.palette.deep, card: sc.palette.deep2, primary: sc.palette.primary, accent: sc.palette.accent,
+      head: pal.headText || pal.head || 'FFFFFF', text: pal.bodyText || pal.text || 'F1F5FF',
+      muted: pal.mutedText || pal.muted || 'B9C4DE', titleBg: sc.palette.deep, titleText: 'FFFFFF',
+      sub: pal.mutedText || pal.sub || sc.palette.sub, soft: sc.palette.soft, line: sc.palette.line,
+      primaryText: pal.primaryText || sc.palette.primary, accentText: pal.accentText || sc.palette.accent,
+      onP: pal.onPrimary || 'FFFFFF', onA: pal.onAccent || '06251F',
+      glassAlpha: pal.glassAlpha || 86000, logo: 'FFFFFF' } : th;
+    const plan = (sc && design) ? design.planSlide(s, sc, i, slides.length) : null;
+    const c = { rtl: srtl, th: thS, plan, scene: sc || null, id: 2, imgRids: [], nextId() { return ++this.id; } };
     const build = BUILD[s.layout] || BUILD.bullets; const idx = i + 1; const title = s.layout === 'title';
     const bg = title ? thS.titleBg : thS.bg; const logoKey = title ? 'FFFFFF' : (thS.logo || 'FFFFFF'); c.imgRids = (s.images || []).map((_, k) => 'rId' + (4 + k)); (s.images || []).forEach((im, k) => zip.file(`ppt/media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`, im.data, { compression: 'STORE' })); const fusedRid = fusedBgs[i] ? 'rId' + (4 + (s.images || []).length) : null; if (fusedBgs[i]) zip.file(`ppt/media/fused-${idx}.jpg`, fusedBgs[i], { compression: 'STORE' }); const shapes = (fusedRid ? picXml(c, fusedRid, 0, 0, 13.333, 7.5, 'Source scene background') : '') + build(c, s, idx, deckTitle) + (opts.logo === false ? '' : logoPic(c, 'rId3'));
     let slideXml = `${HDR}<p:sld ${NS}><p:cSld><p:bg><p:bgPr>${fill(bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grp}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
     if (studio && opts.animate !== false) {
-      const contentIds = [...shapes.matchAll(/<p:cNvPr id="(\d+)" name="([^"]*)"/g)]
-        .filter((m) => !/^(Accent|Footer|Number|Decor|Brand|APEX logo|Picture frame|Header band|Band rule|Side rail|Title rule|Pair bar|Step line)/.test(m[2]))
-        .map((m) => Number(m[1]));
+      const shapeMeta = [...shapes.matchAll(/<p:cNvPr id="(\d+)" name="([^"]*)"/g)]
+        .map((m) => ({ id: Number(m[1]), name: m[2] }));
+      const contentIds = shapeMeta
+        .filter((m) => !/^(Accent|Footer|Number|Decor|Brand|APEX logo|Picture frame|Header band|Band rule|Side rail|Title rule|Pair bar|Step line|Kicker|Attribution)/.test(m.name))
+        .map((m) => m.id);
       const motifTrans = sc ? ({ fracture: 'wipe', pair: 'cover', flow: 'push', branch: 'wipe', vessel: 'push', joint: 'cover', action: 'push', deep: 'wipe', canal: 'cover', ligament: 'fade', direction: 'push', constellation: 'fade' }[sc.motif] || 'fade') : null;
-      slideXml = studio.injectSlideAnimation(slideXml, { transition: s.transition || motifTrans || templateMode, shapeIds: contentIds, auto: true, dir: sc && sc.side ? 'r' : 'l' });
+      // v5.291 educational reveal: title -> image -> each AR+EN pair -> explanation
+      const animGroups = (design && plan) ? design.animationGroups(shapeMeta, plan) : null;
+      slideXml = studio.injectSlideAnimation(slideXml, { transition: s.transition || motifTrans || templateMode, shapeIds: contentIds, groups: animGroups || undefined, auto: true, dir: sc && sc.side ? 'r' : 'l' });
     }
     zip.file(`ppt/slides/slide${idx}.xml`, slideXml);
     zip.file(`ppt/slides/_rels/slide${idx}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', `../notesSlides/notesSlide${idx}.xml`], ['rId3', 'image', `../media/apex-logo-${logoKey}.png`], ...(s.images || []).map((im, k) => ['rId' + (4 + k), 'image', `../media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`]), ...(fusedBgs[i] ? [['rId' + (4 + (s.images || []).length), 'image', `../media/fused-${idx}.jpg`]] : [])]));
@@ -17935,9 +18013,9 @@ const SYSTEMS = [
   // v5.235 real female (HRA/HuBMAP CC BY 4.0): 62 female-specific structures, lazy
   // pack (lod1 329KB) — NOT in SW core; first open downloads once, then autosaved
   // on device by loadPkg + SW anatomy cache-first (no extra step, offline after).
-  { k: 'female-hra', n: ['♀ الأنثى (HRA)', '♀ Female (HRA)'], pk: [{ id: 'female-hra', n: ['تناسلي + ثدي + حوض أنثوي', 'Reproductive + breast + female pelvis'], f: ['female-hra.glb'], lazy: true }] },
+  { k: 'female-hra', n: ['♀ الأنثى 62 (HRA)', '♀ Female 62 (HRA)'], pk: [{ id: 'female-pelvis', n: ['حوض + تناسلي 42', 'Pelvis + reproductive 42'], f: ['female-hra.glb'], lazy: true }, { id: 'female-breast', n: ['الثدي 14', 'Breast 14'], f: ['female-hra.glb'], lazy: true }, { id: 'female-all', n: ['الكل 62', 'All 62'], f: ['female-hra.glb'], lazy: true }] },
 ];
-let lastSys = 'skeleton'; const lastPk = {};
+let lastSys = 'skeleton'; const lastPk = {}; { const fi = SYSTEMS.findIndex((x) => x.k === 'female-hra'); if (fi > 1) SYSTEMS.splice(1, 0, SYSTEMS.splice(fi, 1)[0]); } // v5.291 female entry 14/14 -> 2/14
 const lod1Of = (fn) => fn.replace(/\.glb$/i, '-lod1.glb');
 let savedCam = null; let savedSelName = null; // preserved across LOD upgrade restarts
 const JOINT_PRESETS = [
@@ -18050,7 +18128,8 @@ const boneColorHex = (en, fj) => { const name = String(en || '');
   for (let j = 0; j < str.length; j++) hsh = (hsh * 31 + str.charCodeAt(j)) >>> 0;
   return BONE_CYCLE[hsh % BONE_CYCLE.length]; };
 const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
-const isBonePart = (p) => p.layer === 'skeleton' || p.type === 'عظم';
+const isBonePart = (p) => p.layer === 'skeleton' || p.type === 'عظم' || /^(VH_F_)?(ilium|ischium|pubis|sacrum|coccyx)/i.test(p.name || '') || /ilium|ischium|pubis|sacrum|coccyx/i.test(p.en || ''); // v5.291 female pelvis 14 bones get Sameh colours
+const FEMALE_COLORS = [[/artery/i,'#d90429'],[/vein/i,'#4361ee'],[/ligament/i,'#e9d8a6'],[/ovary|mesovarium/i,'#ff8fab'],[/uterine_tube|ampulla|fimbria|fibria|ostium/i,'#f4842c'],[/uterus|uterine|cervix|cervicovaginal|vagina|pouch/i,'#e4572e'],[/mammary|lactiferous|areola|nipple/i,'#ffb3c6']];
 // EN-names decision (Fariss 2026-12-21 18:42 CAT): structure names always
 // English (BP3D/FMA); Arabic stays in data for search only, never displayed.
 // v5.290: when names.json is absent the raw FJ/ZA mesh code must never reach
@@ -18525,8 +18604,8 @@ async function render(root) {
     // Progressive LOD: show the light LOD1 first, then swap in full quality in the background.
     let model = await loadModel(pk.f.map(lod1Of), true); if (my !== token) return;
     timing.fetchMs = performance.now() - timing.t0;
-    let needsUpgrade = !!(model && model.complete && !pk.lazy); // v5.235 lazy female pack: lod1 only, never auto-download full (data)
-    if (!needsUpgrade && !(pk.lazy && model && model.complete)) { const hi = await loadModel(pk.f, true); // v5.235 lazy pack: lod1 complete = done, no full download if (my !== token) return;
+    let needsUpgrade = !!(model && model.complete); // v5.291 lazy only skips precache; female upgrades LOD1 32,031 -> full 95,619 tris after open (736KB, save-data/2g guard below)
+    if (!needsUpgrade) { const hi = await loadModel(pk.f, true); if (my !== token) return;
       if (hi && (hi.complete || !model)) { model = hi; needsUpgrade = false; } }
     timing.parseMs = performance.now() - timing.t0 - timing.fetchMs;
     if (model) { start(model);
@@ -18555,14 +18634,15 @@ async function render(root) {
     if (activeDispose) { activeDispose(); activeDispose = null; } // free the previous system's GPU resources before mounting the next
     wrap.textContent = ''; let parts = M.parts;
     const initPart = (p, layer) => { p.visible = p.visible !== false; p.dim = false; p.cat = layer || curSys; p.layer = layer || curSys; const m = nameOf(p); p.ar = m.ar; p.en = m.en; p.group = m.group; p.landmark = m.landmark; p.fma = m.fma; p.concept = m.concept; p.concept_ar = m.concept_ar; p.parent = m.parent; p.parentParts = m.parentParts; p.classes = m.classes; p.chain = m.chain; p.type = m.type; p.review = m.review;
-      p.bone = isBonePart(p); if (p.bone) p.color = hexRgb(boneColorHex(p.en, p.name)); // v5.290 Sameh Doss colour, never the grey GLB material
+      p.bone = isBonePart(p); if (p.bone) p.color = hexRgb(boneColorHex(p.en, p.name)); else if (/^VH_F_/.test(p.name || '')) { const fc = FEMALE_COLORS.find(([re]) => re.test(p.name)); if (fc) p.color = hexRgb(fc[1]); } // v5.291 Sameh bones + female category colours
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
+    if (curSys === 'female-hra') { const view = lastPk[curSys] || 'female-pelvis'; const isBreast = (n) => /mammary|lactiferous|areola|nipple|suspensory_ligaments_[LR]$/i.test(n); parts.forEach((p) => { p.visible = !/spongy_bone/i.test(p.name) && (view === 'female-all' || (view === 'female-breast' ? isBreast(p.name) : !isBreast(p.name))); }); } // v5.291 pelvis 42 / breast 14 / all 56 visible (6 spongy duplicates hidden, list can re-show)
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
     let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
-    const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
+    const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; const vis = parts.some((p) => p.visible) ? parts.filter((p) => p.visible) : parts; for (const p of vis) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } // v5.291 frame visible view, not the 68% empty breast-pelvis gap return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
     let allB = computeBounds();
     const fitDist = () => { const W = cv.clientWidth || 360, H = cv.clientHeight || 420;
       const insetY = 16, insetX = 16; // v5.240 reserved layout: UI never overlays the stage, no inset needed
@@ -20218,7 +20298,7 @@ async function render(root) {
     // v5.231 Astra-failure treatment: female declared, muscle motion, lab, build-own, ready exams, languages
     const showAstraCard5228=(title,...kids)=>{quiz=null;card.hidden=false;card.textContent='';card.append(h('b',null,title),...kids);dirty=true;};
     function startSexPanel(){const cur=localStorage.getItem('apex.anatomy.sex')||'male';
-      const set=v=>{localStorage.setItem('apex.anatomy.sex',v);window.__apexAutosave&&window.__apexAutosave('sex');if(v==='female'){open('female-hra','female-hra');}else{open('skeleton',lastPk.skeleton);}};
+      const set=v=>{localStorage.setItem('apex.anatomy.sex',v);window.__apexAutosave&&window.__apexAutosave('sex');if(v==='female'){open('female-hra','female-pelvis');}else{open('skeleton',lastPk.skeleton);}};
       showAstraCard5228(L('♀ ذكر/أنثى — أنثى حقيقية بترخيص','♀ Male/Female — real licensed female'),
       h('div',{class:'small'},L('الأنثى الآن حقيقية: 62 جزءًا أنثويًا فعليًا من Human Reference Atlas / HuBMAP (CC BY 4.0، DOI 10.48539/HBM352.BTSQ.586) — الجهاز التناسلي وأربطته وأوعية الرحم والغدة الثديية وعظام الحوض الأنثوي. حزمة كسولة صغيرة (329KB خفيفة): تُنزَّل أول مرة فقط عند الفتح ثم تُحفظ تلقائيًا على جهازك وتعمل أوفلاين بلا أي خطوة إضافية.','The female is now real: 62 actual female structures from the Human Reference Atlas / HuBMAP (CC BY 4.0, DOI 10.48539/HBM352.BTSQ.586) — reproductive tract + ligaments, uterine vessels, mammary gland, female pelvis bones. Small lazy pack (329KB light): downloaded only on first open, then autosaved on your device and works offline with no extra step.')),
       h('div',{class:'small'},L('حدّ الصدق: ليست جسم أنثى كاملًا — لا يوجد جسم أنثى كامل مفتوح الترخيص باكتمال BodyParts3D؛ عضلات جذع/ذراع أنثوية خاصة غائبة ومعلنة، ولا نتنكر بتشكيل جسم ذكر. الذكر: BodyParts3D الكامل (CC BY 4.0).','Honest limit: not a complete female body — no openly licensed complete female body of BodyParts3D completeness exists; female trunk/arm muscles are absent and declared, never disguised by reshaping a male body. Male: full BodyParts3D (CC BY 4.0).')),
@@ -22047,7 +22127,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null,attempts=0;function load(){if(started)return started;attempts++;
  var bust=attempts>1?('&r='+attempts+'-'+Date.now()):'';
- started=['apex-studio.js?v=5.280'+bust,'apex-decisive.js?v=5.277'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
+ started=['apex-ppt-design.js?v=5.291'+bust,'apex-studio.js?v=5.291'+bust,'apex-decisive.js?v=5.277'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
