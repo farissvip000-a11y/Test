@@ -21,14 +21,14 @@ const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css
 
 const gh = { issues: [], comments: {}, posts: 0, next: 7 };
 async function launchBrowser() {
-  const profile = `/tmp/apex-zolai202-${process.pid}-${Date.now()}`;
+  const profile = join(process.env.PPT_TEST_TMP || '/tmp', `apex-zolai202-${process.pid}-${Date.now()}`);
   mkdirSync(profile, { recursive: true });
-  const chrome = spawn('/opt/hatch/bin/hatch-chromium-sandbox', [
-    '--headless=new', '--no-sandbox', `--user-data-dir=${profile}`,
+  const chrome = spawn(process.env.PPT_CHROME_BIN || '/opt/hatch/bin/hatch-chromium-sandbox', [
+    (process.env.PPT_CHROME_BIN || '').includes('headless-shell') ? '--headless' : '--headless=new', '--no-sandbox', '--disable-dev-shm-usage', `--user-data-dir=${profile}`,
     '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
     '--disable-features=BlockInsecurePrivateNetworkRequests,LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights',
     '--allow-insecure-localhost', '--remote-debugging-pipe', '--window-size=420,900', 'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  ], { stdio: ['ignore', 'ignore', process.env.PPT_CHROME_DEBUG ? 'inherit' : 'ignore', 'pipe', 'pipe'] });
   chrome.stdio[3].on('error', () => {}); chrome.stdio[4].on('error', () => {}); chrome.on('error', () => {});
   let id = 0; let buf = ''; let SID = null;
   const pending = new Map(); const errors = [];

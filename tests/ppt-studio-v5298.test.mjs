@@ -5,7 +5,7 @@
 // Fetch interception on http://apex.test (same harness as mindmap R2).
 // Screenshots: PPT_STUDIO_SHOTS=/path/dir
 import { spawn } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
@@ -112,15 +112,15 @@ async function fixturePptx() {
 
 /* ---------- browser harness (mindmap R2 pattern) ---------- */
 async function launchBrowser() {
-  const profile = `/tmp/apex-pptstudio-test-${process.pid}-${Date.now()}`;
+  const profile = join(process.env.PPT_TEST_TMP || '/tmp', `apex-pptstudio-test-${process.pid}-${Date.now()}`);
   mkdirSync(profile, { recursive: true });
-  const chrome = spawn('/opt/hatch/bin/hatch-chromium-sandbox', [
-    '--headless=new', '--no-sandbox', `--user-data-dir=${profile}`,
+  const chrome = spawn(process.env.PPT_CHROME_BIN || '/opt/hatch/bin/hatch-chromium-sandbox', [
+    (process.env.PPT_CHROME_BIN || '').includes('headless-shell') ? '--headless' : '--headless=new', '--no-sandbox', '--disable-dev-shm-usage', `--user-data-dir=${profile}`,
     '--enable-unsafe-swiftshader', '--use-angle=swiftshader',
     '--autoplay-policy=no-user-gesture-required',
     '--disable-features=BlockInsecurePrivateNetworkRequests,LocalNetworkAccessChecks,PrivateNetworkAccessSendPreflights',
     '--allow-insecure-localhost', '--remote-debugging-pipe', '--window-size=460,920', 'about:blank',
-  ], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
+  ], { stdio: ['ignore', 'ignore', process.env.PPT_CHROME_DEBUG ? 'inherit' : 'ignore', 'pipe', 'pipe'] });
   chrome.stdio[3].on('error', () => {}); chrome.stdio[4].on('error', () => {}); chrome.on('error', () => {});
   let id = 0; let buf = ''; let SID = null;
   const pending = new Map(); const errors = [];
@@ -170,7 +170,7 @@ async function launchBrowser() {
     S, evaluate, errors,
     navigate: (url) => S('Page.navigate', { url }),
     setViewport: (width, height = 844) => S('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 1024 }),
-    close: async () => { try { chrome.kill('SIGKILL'); } catch { /* gone */ } },
+    close: async () => { try { chrome.kill('SIGKILL'); } catch { /* gone */ } await sleep(250); try { rmSync(profile, { recursive: true, force: true }); } catch { /* cleanup best-effort */ } },
   };
 }
 
@@ -215,15 +215,29 @@ try {
   await waitFor('studio home', `!!document.querySelector('[data-ppt-studio-home]')`);
   await clickText('[data-ppt-studio-home]', 'ابدأ');
   await waitFor('creation form', `!!document.querySelector('[data-ppt-studio-form]')`);
-  ok('form: essentials visible (source/topic/count/lang/template/theme/font/generate)',
+  ok('form v5.304: basics only first screen (source/count/lang/professional/generate)',
     await ev(`(() => { const f = document.querySelector('[data-ppt-studio-form]');
       const vis = (el) => !!el && el.offsetParent !== null;
-      const sels = [...f.querySelectorAll(':scope > .grid select')];
-      return vis(f.querySelector(':scope > .field select')) && sels.length >= 5
-        && [...f.querySelectorAll('button')].some((b) => b.textContent.includes('ولّد الشرائح') && vis(b)); })()`));
-  ok('form: advanced collapsed by default, provider inside it',
+      const basics = [...f.querySelectorAll(':scope > .ppt-basics select')];
+      const gen = [...f.querySelectorAll('button')].find((b) => b.textContent.includes('ولّد الشرائح'));
+      const adv = f.querySelector('[data-ppt-advanced]');
+      return vis(f.querySelector(':scope > .field select')) && basics.length === 2 && basics.every(vis)
+        && vis(f.querySelector('[data-ppt-professional]')) && vis(gen)
+        && gen.getBoundingClientRect().bottom <= innerHeight
+        && adv.getBoundingClientRect().bottom <= gen.getBoundingClientRect().top + 1; })()`));
+  ok('form v5.304: advanced + provider collapsed by default, template/theme/font inside advanced',
     await ev(`(() => { const a = document.querySelector('[data-ppt-advanced]');
-      return !!a && !a.open && a.textContent.includes('API'); })()`));
+      const design = [...a.querySelectorAll('.ppt-design select')];
+      const provider = a.querySelector('details');
+      return !!a && !a.open && a.textContent.includes('API') && design.length === 3
+        && design.every((x) => x.offsetParent === null) && !!provider && !provider.open; })()`));
+  ok('form v5.304: no stale v5.298 version label',
+    await ev(`!document.querySelector('[data-ppt-studio-form]').textContent.includes('v5.298')`));
+  ok('form v5.304: professional checkbox glued beside its RTL text',
+    await ev(`(() => { const cb = document.querySelector('[data-ppt-professional]');
+      const tx = cb.closest('label').querySelector('span');
+      const a = cb.getBoundingClientRect(), b = tx.getBoundingClientRect();
+      return Math.abs(a.top - b.top) <= 8 && a.left - b.right >= -2 && a.left - b.right <= 14; })()`));
   ok('form: cancel hidden before generation (patch fix)',
     await ev(`(() => { const b = [...document.querySelectorAll('[data-ppt-studio-form] button')].find((x) => x.textContent.trim() === 'إلغاء');
       return !!b && b.offsetParent === null; })()`));
@@ -242,7 +256,7 @@ try {
   await sleep(300);
   ok('professional: toggle sets bilingual + F template + bold-ready',
     await ev(`(() => { const f = document.querySelector('[data-ppt-studio-form]');
-      const sels = [...f.querySelectorAll(':scope > .grid select')].map((x) => x.value);
+      const sels = [...f.querySelectorAll('select')].map((x) => x.value);
       return document.querySelector('[data-ppt-professional]').checked && sels.includes('both') && sels.includes('F')
         && localStorage.getItem('apex-ppt-professional') === '1'; })()`));
   await shot('ppt-studio-form-advanced-390.png');
@@ -514,6 +528,65 @@ try {
       && !document.querySelector('[data-ppt-row="2"] [data-btn-id="ocr"]')`));
   await ev(`[...document.querySelectorAll('.aps-sheet button')].find((b) => b.textContent.trim() === 'تم').click()`);
   await sleep(300);
+
+  /* ---- v5.304 device layout with a real PPTX source ---- */
+  await browser.setViewport(390, 844);
+  await browser.navigate('http://apex.test/#/ai');
+  await waitFor('ai home again', `!!document.querySelector('[data-ppt-studio-entry]')`);
+  await sleep(500);
+  await clickText('[data-ppt-studio-entry]', 'إنشاء عرض جديد');
+  await waitFor('studio home 3', `!!document.querySelector('[data-ppt-studio-home]')`);
+  await clickText('[data-ppt-studio-home]', 'ابدأ');
+  await waitFor('creation form 2', `!!document.querySelector('[data-ppt-studio-form]')`);
+  await ev(`(() => { const f = document.querySelector('[data-ppt-studio-form]');
+    const sel = f.querySelector(':scope > .field select');
+    const opt = [...sel.options].find((o) => o.textContent.includes('وسائط-وحركة'));
+    sel.value = opt.value; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await sleep(300);
+  ok('device: PPTX source keeps basics + generate on first phone screen, advanced closed',
+    await ev(`(() => { const f = document.querySelector('[data-ppt-studio-form]');
+      const gen = [...f.querySelectorAll('button')].find((b) => b.textContent.includes('ولّد الشرائح'));
+      return !f.querySelector('[data-ppt-advanced]').open
+        && gen.getBoundingClientRect().bottom <= innerHeight; })()`));
+  await shot('ppt-fix-v5304-phone-basic-390.png');
+  await ev(`document.querySelector('[data-ppt-advanced] summary').click()`);
+  await sleep(400);
+  ok('device: every visible checkbox is beside its text (same row, RTL adjacency)',
+    await ev(`(() => { const rows = [...document.querySelectorAll('[data-ppt-studio-form] .ppt-check')]
+      .filter((l) => l.offsetParent !== null);
+      return rows.length >= 5 && rows.every((l) => {
+        const cb = l.querySelector('input[type=checkbox]'), tx = l.querySelector('span');
+        if (!cb || !tx) return false;
+        const a = cb.getBoundingClientRect(), b = tx.getBoundingClientRect();
+        return Math.abs(a.top - b.top) <= 8 && a.left - b.right >= -2 && a.left - b.right <= 14;
+      }); })()`));
+  ok('device: page range is one compact row (from – to), not two stacked fields',
+    await ev(`(() => { const r = document.querySelector('[data-ppt-studio-form] .ppt-range');
+      const ins = [...r.querySelectorAll('input')].map((x) => x.getBoundingClientRect());
+      return ins.length === 2 && Math.abs(ins[0].top - ins[1].top) <= 2
+        && ins[0].width > 80 && ins[1].width > 80; })()`));
+  ok('device: no horizontal overflow in form at 390px',
+    await ev(`(() => { const m = document.querySelector('[data-ppt-studio-form]').closest('.modal');
+      return m.scrollWidth <= m.clientWidth + 1 && document.documentElement.scrollWidth <= innerWidth + 1; })()`));
+  await shot('ppt-fix-v5304-phone-advanced-390.png');
+  await browser.setViewport(834, 1112);
+  await sleep(400);
+  ok('tablet: modal uses width, design fields in 3 columns, no overflow',
+    await ev(`(() => { const f = document.querySelector('[data-ppt-studio-form]');
+      const m = f.closest('.modal');
+      const tops = [...f.querySelectorAll('.ppt-design .field')].map((x) => Math.round(x.getBoundingClientRect().top));
+      return m.getBoundingClientRect().width > 700 && Math.max(...tops) - Math.min(...tops) <= 2
+        && m.scrollWidth <= m.clientWidth + 1; })()`));
+  await shot('ppt-fix-v5304-tablet-834.png');
+  await browser.setViewport(320, 700);
+  await sleep(400);
+  ok('small phone 320px: basics stay 2-column, no horizontal overflow',
+    await ev(`(() => { const f = document.querySelector('[data-ppt-studio-form]');
+      const fields = [...f.querySelectorAll('.ppt-basics .field')].map((x) => x.getBoundingClientRect());
+      const m = f.closest('.modal');
+      return Math.abs(fields[0].top - fields[1].top) <= 2 && m.scrollWidth <= m.clientWidth + 1; })()`));
+  await shot('ppt-fix-v5304-phone-320.png');
+  await browser.setViewport(390, 844);
 
   const realErrors = browser.errors.filter((e) => !/favicon|404/.test(e));
   ok('zero new console errors', realErrors.length === 0, realErrors.slice(0, 4).join(' | '));

@@ -846,13 +846,62 @@ async function slideImagesJpeg(zip, rows, maxW = 1100) {
 const pageList = (arr) => { const a = [...arr].sort((x, y) => x - y); const r = []; for (let i = 0; i < a.length; i++) { let j = i; while (j + 1 < a.length && a[j + 1] === a[j] + 1) j++; r.push(j > i ? `${a[i]}–${a[j]}` : `${a[i]}`); i = j; } return r.join(', '); };
 
 
-// ---------- PPT Studio (v5.298): one entry, lazy editor module ----------
+// ---------- PPT Studio form layout (v5.304 device fix) ----------
+// Fariss device screenshots: the creation form was one long column,
+// advanced fields filled the screen, and long checkbox labels wrapped
+// BELOW their box (global .row is flex-wrap). Scoped rules only: basics
+// on the first screen, advanced collapsed, every checkbox glued to the
+// start of its text in RTL/LTR, phone 2-column basics, tablet wide.
+function ensurePptFormStyles() {
+  if (document.getElementById('apex-ppt-form-css')) return;
+  const st = document.createElement('style'); st.id = 'apex-ppt-form-css';
+  st.textContent = [
+    '[data-ppt-studio-form]{display:flex;flex-direction:column;gap:10px;min-width:0}',
+    '[data-ppt-studio-form] .field{margin:0;min-width:0}',
+    '[data-ppt-studio-form] .field>label{display:block;margin-bottom:5px;font-weight:650}',
+    '[data-ppt-studio-form] select,[data-ppt-studio-form] input:not([type=checkbox]),[data-ppt-studio-form] textarea{width:100%;min-width:0;box-sizing:border-box}',
+    '.ppt-basics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+    '.ppt-design{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+    '.ppt-design .ppt-font-field{grid-column:1/-1}',
+    '.ppt-check{display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;gap:8px!important;min-height:44px;margin:0!important;cursor:pointer;text-align:start}',
+    '.ppt-check>input[type=checkbox]{flex:0 0 auto!important;width:24px!important;height:24px!important;min-height:0!important;margin:2px 0 0!important;padding:0!important}',
+    '.ppt-check>span{flex:1 1 auto;min-width:0;line-height:1.55;overflow-wrap:break-word}',
+    '.ppt-prof{padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2,transparent)}',
+    '.ppt-advanced{border:1px solid var(--border);border-radius:12px;padding:0 12px}',
+    '.ppt-advanced>summary{display:flex;align-items:center;gap:8px;min-height:48px;cursor:pointer;font-weight:750;list-style-position:inside}',
+    '.ppt-advanced>summary .ppt-adv-hint{font-weight:400;font-size:.82rem;opacity:.72;min-width:0;overflow-wrap:break-word}',
+    '.ppt-advanced-body{display:flex;flex-direction:column;gap:10px;padding:2px 0 12px;min-width:0}',
+    '.ppt-advanced:not([open])>.ppt-advanced-body{display:none!important}',
+    '.ppt-advanced-body details:not([open])>.grid{display:none!important}',
+    '.ppt-advanced>summary>span:first-child{flex:0 0 auto;white-space:nowrap}',
+    '.ppt-advanced-body details{margin:0}',
+    '.ppt-advanced-body details>summary{display:flex;align-items:center;min-height:44px;cursor:pointer;font-weight:700}',
+    '.ppt-advanced-body .grid.cols-3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+    '.ppt-advanced-body .grid.cols-3>input[type=password]{grid-column:1/-1;grid-row:2}',
+    '.ppt-range{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}',
+    '.ppt-range input{min-width:0}',
+    '[data-anatomy-fields]{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+    '[data-anatomy-fields][hidden]{display:none!important}',
+    '.ppt-snap-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}',
+    '.ppt-snap-row .ppt-check{min-height:44px;align-items:center!important}',
+    '.ppt-snap-row .ppt-check>input[type=checkbox]{margin-top:0!important}',
+    '.ppt-actions{position:sticky;bottom:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--surface);padding:8px 0 2px;margin:0}',
+    '.ppt-actions .btn{min-height:48px}',
+    '.ppt-actions .ppt-generate{flex:1 1 180px}',
+    '.ppt-actions .ppt-elapsed{flex:1 1 100%;order:3}',
+    '@media(max-width:340px){.ppt-basics,.ppt-design{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.ppt-advanced{padding:0 10px}}',
+    '@media(min-width:700px){.modal.wide:has([data-ppt-studio-form]){width:min(920px,calc(100vw - 32px));max-width:min(920px,calc(100vw - 32px))}.ppt-design{grid-template-columns:repeat(3,minmax(0,1fr))}.ppt-design .ppt-font-field{grid-column:auto}.ppt-advanced-body .grid.cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.ppt-advanced-body .grid.cols-3>input[type=password]{grid-column:auto;grid-row:auto}}'
+  ].join('\n');
+  document.head.append(st);
+}
+
+// ---------- PPT Studio: one entry, lazy editor module ----------
 let __psLoad = null;
 function loadPptStudio() {
   if (window.ApexPptStudio) return Promise.resolve(window.ApexPptStudio);
   if (!__psLoad) __psLoad = new Promise((res, rej) => {
     const sc = document.createElement('script');
-    sc.src = 'apex-ppt-studio.js?v=5.298';
+    sc.src = 'apex-ppt-studio.js?v=5.304';
     sc.onload = () => (window.ApexPptStudio ? res(window.ApexPptStudio) : rej(new Error('ppt studio module missing')));
     sc.onerror = () => { __psLoad = null; sc.remove(); rej(new Error('ppt studio load failed')); };
     document.head.append(sc);
@@ -964,16 +1013,16 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const topicBox = h('div', { class: 'field', hidden: docSel.value !== '__topic__' }, h('label', null, L('الموضوع', 'Topic')), topicIn);
   let styleObj = null; let verbTouched = false; let fsPrompt = null; const unitWord = (kind, isAr) => (kind === 'pptx' ? (isAr ? 'الشرائح' : 'slides') : (isAr ? 'الصفحات' : 'pages'));
   const verbCb = h('input', { type: 'checkbox', checked: false });
-  const verbBox = h('div', null, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, verbCb, h('span', { class: 'small', dir: 'auto' }, L('نقل حرفي كامل: يُنقل كل حرف من المصدر بلا اختصار ولا حذف ولا إضافة (يُفعَّل تلقائياً إذا طلبتَ ذلك صراحةً في التعليمات؛ الشرح المطلوب يعمل في وضع عادي)', 'Verbatim: every character of the source is carried over, nothing shortened, dropped or added (switches on only when your instructions explicitly ask for it; requests for an explanation work in normal mode)'))));
+  const verbBox = h('div', null, h('label', { class: 'ppt-check' }, verbCb, h('span', { class: 'small', dir: 'auto' }, L('نقل حرفي كامل: يُنقل كل حرف من المصدر بلا اختصار ولا حذف ولا إضافة (يُفعَّل تلقائياً إذا طلبتَ ذلك صراحةً في التعليمات؛ الشرح المطلوب يعمل في وضع عادي)', 'Verbatim: every character of the source is carried over, nothing shortened, dropped or added (switches on only when your instructions explicitly ask for it; requests for an explanation work in normal mode)'))));
   const embedCb = h('input', { type: 'checkbox', checked: true }); const logoCb = h('input', { type: 'checkbox', checked: true });
   const snapSel = h('select', null, h('option', { value: 'img' }, L('الصور والجداول المصوّرة بدقتها الأصلية', 'Pictures and picture-tables at their original resolution')), h('option', { value: 'page' }, L('الصفحة كاملة (لقطة عالية الدقة) لكل صفحة فيها صورة أو جدول', 'The whole page (high-resolution snapshot) for every page with a picture or table')));
   const forceIn = h('input', { type: 'text', placeholder: L('صفحات تُنسخ كاملة كصور كما هي، مثال: 3, 7-9', 'Pages to copy whole as pictures, e.g. 3, 7-9'), style: { direction: 'ltr' } });
   const forceBox = h('div', { class: 'field', hidden: true }, h('label', null, L('نسخ صفحات معيّنة كصور (اختياري، للجداول والرسوم المتجهة)', 'Copy specific pages as pictures (optional, for vector tables and drawings)')), forceIn);
   const appendixCb = h('input', { type: 'checkbox', checked: false });
-  const appendixBox = h('div', null, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, appendixCb, h('span', { class: 'small', dir: 'auto' }, L('شرائح ملحق اختيارية للنص الكامل (بدونها يبقى النص الكامل في ملاحظات المتحدث وعدد الشرائح مسقوف)', 'Optional appendix slides with the full text (without them the full text stays in speaker notes and the count stays capped)'))));
-  const embedBox = h('div', { hidden: true }, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, embedCb, h('span', { class: 'small', dir: 'auto' }, L('انسخ صور المصدر وجداوله المصوّرة إلى ملف الـ PPT بنفس دقتها', 'Copy the source pictures and picture-tables into the PPT at the same resolution'))), h('div', { class: 'field' }, snapSel), forceBox, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, logoCb, h('span', { class: 'small', dir: 'auto' }, L('إظهار شعار APEX على كل شريحة', 'Show the APEX logo on every slide'))));
+  const appendixBox = h('div', null, h('label', { class: 'ppt-check' }, appendixCb, h('span', { class: 'small', dir: 'auto' }, L('شرائح ملحق اختيارية للنص الكامل (بدونها يبقى النص الكامل في ملاحظات المتحدث وعدد الشرائح مسقوف)', 'Optional appendix slides with the full text (without them the full text stays in speaker notes and the count stays capped)'))));
+  const embedBox = h('div', { hidden: true }, h('label', { class: 'ppt-check' }, embedCb, h('span', { class: 'small', dir: 'auto' }, L('انسخ صور المصدر وجداوله المصوّرة إلى ملف الـ PPT بنفس دقتها', 'Copy the source pictures and picture-tables into the PPT at the same resolution'))), h('div', { class: 'field' }, snapSel), forceBox, h('label', { class: 'ppt-check' }, logoCb, h('span', { class: 'small', dir: 'auto' }, L('إظهار شعار APEX على كل شريحة', 'Show the APEX logo on every slide'))));
   const pFrom = h('input', { type: 'number', min: 1, placeholder: t('ai_page_from') }); const pTo = h('input', { type: 'number', min: 1, placeholder: t('ai_page_to') });
-  const rangeBox = h('div', { class: 'field', hidden: true }, h('label', null, t('ai_pages')), h('div', { class: 'row gap-s' }, pFrom, h('span', { class: 'muted' }, '–'), pTo));
+  const rangeBox = h('div', { class: 'field', hidden: true }, h('label', null, t('ai_pages')), h('div', { class: 'ppt-range' }, pFrom, h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'), pTo));
   const updRange = () => { const d = docs.find((x) => x.id === docSel.value); rangeBox.hidden = !(d && (d.kind === 'pdf' || d.kind === 'pptx')); topicBox.hidden = docSel.value !== '__topic__'; embedBox.hidden = rangeBox.hidden; forceBox.hidden = !(d && d.kind === 'pdf'); verbBox.hidden = docSel.value === '__topic__'; };
   docSel.addEventListener('change', updRange); updRange();
   const count = h('select', null, [0, 6, 8, 10, 12, 16, 20, 24, 30, 40, 60, 100].map((v) => h('option', { value: v, selected: v === 0 }, v === 0 ? L('تلقائي (حسب المحتوى)', 'Auto (by content)') : String(v))));
@@ -1008,13 +1057,13 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     if (window.__apexLast3dSnapshot) { snap3dCb.checked = true; toast(L('ستُدرج لقطتك من 3D في الشرائح', 'Your 3D snapshot will be inserted into the slides'), 'ok'); }
     else toast(L('ما في لقطة بعد: افتح عارض التشريح واضغط «التقط صورة من النموذج» أولًا، أو فعّل شريحة التشريح الجاهزة', 'No snapshot yet: open the anatomy viewer and capture the model first, or enable the prepared anatomy slide'), 'err');
   } }, L('📸 صورة من 3D', '📸 Image from 3D'));
-  const anatomyBox = h('div', { class: 'field' }, h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '6px 0' } }, anatomyCb, h('span', { class: 'small', dir: 'auto' }, L('أضف شريحة تشريح حقيقية من BodyParts3D (1600px، تُحمَّل عند إنشاء الملف فقط وتُحفظ للأوفلاين بعد أول جلب؛ ليست رسمًا بدائيًا ولا صورة AI)', 'Add a real BodyParts3D anatomy slide (1600px, loaded only when building the file and cached for offline reuse; no primitive or AI anatomy)'))), (() => { const g = h('div', { class: 'grid cols-2', 'data-anatomy-fields': '1', hidden: true }, anatomySubject, anatomyView); anatomyCb.addEventListener('change', () => { g.hidden = !anatomyCb.checked; }); return g; })(), h('div', { class: 'row gap-s', style: { alignItems: 'center', margin: '6px 0' } }, snap3dBtn, h('label', { class: 'row gap-s', style: { alignItems: 'center', gap: '6px' } }, snap3dCb, h('span', { class: 'small' }, L('استخدم لقطتي من النموذج', 'Use my model snapshot')))));
-  const instr = h('textarea', { rows: 3, placeholder: L('مثال: انقل كل النص بدون أي اختصار أو حذف / ركّز على الجداول / اللون كحلي والخط Cairo', 'e.g. carry over all the text with no shortening or omission / focus on the tables / navy colour, Cairo font'), style: { direction: 'auto' } });
+  const anatomyBox = h('div', { class: 'field' }, h('label', { class: 'ppt-check' }, anatomyCb, h('span', { class: 'small', dir: 'auto' }, L('أضف شريحة تشريح حقيقية من BodyParts3D (1600px، تُحمَّل عند إنشاء الملف فقط وتُحفظ للأوفلاين بعد أول جلب؛ ليست رسمًا بدائيًا ولا صورة AI)', 'Add a real BodyParts3D anatomy slide (1600px, loaded only when building the file and cached for offline reuse; no primitive or AI anatomy)'))), (() => { const g = h('div', { class: 'grid cols-2', 'data-anatomy-fields': '1', hidden: true }, anatomySubject, anatomyView); anatomyCb.addEventListener('change', () => { g.hidden = !anatomyCb.checked; }); return g; })(), h('div', { class: 'ppt-snap-row' }, snap3dBtn, h('label', { class: 'ppt-check' }, snap3dCb, h('span', { class: 'small' }, L('استخدم لقطتي من النموذج', 'Use my model snapshot')))));
+  const instr = h('textarea', { rows: 2, placeholder: L('مثال: انقل كل النص بدون أي اختصار أو حذف / ركّز على الجداول / اللون كحلي والخط Cairo', 'e.g. carry over all the text with no shortening or omission / focus on the tables / navy colour, Cairo font'), style: { direction: 'auto' } });
   instr.addEventListener('input', () => { if (!verbTouched && ai.isVerbatimRequest(instr.value)) verbCb.checked = true; }); verbCb.addEventListener('change', () => { verbTouched = true; });
   const out = h('div', { class: 'mt' }); const status = h('div', { class: 'small muted mt-s', dir: 'auto', style: { whiteSpace: 'pre-wrap' } });
   const cancelBtn = h('button', { class: 'btn ghost', type: 'button', hidden: true, style: { display: 'none' }, onclick: () => { try { if (ctl) ctl.abort(); } catch (e) {} status.textContent = L('أُلغي التوليد بطلبك.', 'Generation cancelled by you.'); } }, L('إلغاء', 'Cancel'));
-  const elapsedEl = h('span', { class: 'small muted', 'aria-live': 'off' });
-  const genBtn = h('button', { class: 'btn', type: 'button', onclick: run, html: icon('ai') + `<span>${L('ولّد الشرائح', 'Generate slides')}</span>` });
+  const elapsedEl = h('span', { class: 'small muted ppt-elapsed', 'aria-live': 'off' });
+  const genBtn = h('button', { class: 'btn ppt-generate', type: 'button', onclick: run, html: icon('ai') + `<span>${L('ولّد الشرائح', 'Generate slides')}</span>` });
   const profCb = h('input', { type: 'checkbox', 'data-ppt-professional': '1', 'aria-label': L('وضع احترافي', 'Professional mode') });
   try { profCb.checked = localStorage.getItem('apex-ppt-professional') === '1'; } catch (e) {}
   const applyProf = () => {
@@ -1032,19 +1081,33 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     status.textContent = L('وضع احترافي: EN حرفي وتحته AR، صورة مصدر/مشهد مولّد لكل شريحة، نص أتخن قابل للتحرير في المعاينة. لا مزوّد صور ذكاء اصطناعي داخل APEX حالياً.', 'Professional mode: verbatim EN with AR under it, source/generated scene image per slide, bold editable body in preview. No AI photo provider inside APEX yet.');
   };
   profCb.addEventListener('change', applyProf);
-  const profBox = h('label', { class: 'row gap-s', style: { alignItems: 'flex-start', gap: '8px', margin: '8px 0', padding: '10px', border: '1px solid var(--border)', borderRadius: '12px' } },
+  const profBox = h('label', { class: 'ppt-check ppt-prof' },
     profCb, h('span', { class: 'small', dir: 'auto' }, h('b', null, L('⭐ وضع احترافي (معيار الاجتماع)', '⭐ Professional mode (meeting standard)')),
       h('span', null, L(' — صورة لكل شريحة، EN حرفي وتحته AR، نص أتخن فوق منطقة نظيفة، بلا قوالب بدائية.', ' — image per slide, verbatim EN with AR under it, bold text over a clean area, no primitive templates.'))));
-  const advanced = h('details', { class: 'mt', 'data-ppt-advanced': '1' },
-    h('summary', { style: { cursor: 'pointer', fontWeight: '700' } }, L('خيارات متقدمة', 'Advanced options')),
-    h('div', { class: 'mt-s' }, aiKeyBox2(ai, false), rangeBox,
+  // Basics only on the first screen (source/topic, count, language,
+  // professional toggle, generate). Template/theme/font, provider,
+  // page range, instructions, verbatim/appendix/images/anatomy all stay
+  // available inside advanced — collapsed by default, nothing removed.
+  const advanced = h('details', { class: 'ppt-advanced', 'data-ppt-advanced': '1' },
+    h('summary', null, h('span', null, L('خيارات متقدمة', 'Advanced options')),
+      h('span', { class: 'ppt-adv-hint' }, L('القالب والخط والمزوّد والصفحات والصور والتشريح', 'Template, font, provider, pages, images, anatomy'))),
+    h('div', { class: 'ppt-advanced-body' },
+      h('div', { class: 'ppt-design' },
+        h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel),
+        h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel),
+        h('div', { class: 'field ppt-font-field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
+      aiKeyBox2(ai, false, { startClosed: true }), rangeBox,
       h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr),
       verbBox, appendixBox, embedBox, anatomyBox));
+  advanced.open = false;
+  ensurePptFormStyles();
   const form = h('div', { 'data-ppt-studio-form': '1' },
     h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), topicBox,
-    h('div', { class: 'grid cols-3' }, h('div', { class: 'field' }, h('label', null, L('عدد الشرائح', 'Slides')), count), h('div', { class: 'field' }, h('label', null, L('اللغة', 'Language')), langSel), h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel), h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel), h('div', { class: 'field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
+    h('div', { class: 'ppt-basics' },
+      h('div', { class: 'field' }, h('label', null, L('عدد الشرائح', 'Slides')), count),
+      h('div', { class: 'field' }, h('label', null, L('اللغة', 'Language')), langSel)),
     profBox, advanced,
-    h('div', { class: 'row mt', style: { position: 'sticky', bottom: '0', zIndex: '2', background: 'var(--surface)', padding: '10px 0', margin: '0', gap: '10px', alignItems: 'center' } }, genBtn, cancelBtn, elapsedEl, h('span', { class: 'small muted', title: 'APEX version' }, (() => { try { return 'v5.298'; } catch (e) { return 'APEX'; } })())), status, out); // visible version so Fariss can prove which shell his phone runs
+    h('div', { class: 'ppt-actions' }, genBtn, cancelBtn, elapsedEl), status, out);
   const m = modal({ title: L('PPT Studio — إنشاء وتحرير العروض', 'PPT Studio — create & edit decks'), wide: true, body: form, actions: [{ label: t('close'), kind: 'ghost' }] });
   let ctl = null; let span = null; // v5.277: span lives in aiSlides scope so preview()/makeFile can read sourcePageCount (was run()-local -> 'span is not defined' on save/download)
   const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
@@ -1236,7 +1299,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
 
 // ---------- ask / explain ----------
 // Provider + API key box shown inside the chat screens. Saves automatically as you type.
-function aiKeyBox2(A, forceOpen = false) {
+function aiKeyBox2(A, forceOpen = false, opts = {}) {
+  ensurePptFormStyles();
   const ar = (document.documentElement.lang || 'ar') !== 'en'; const m = (a, e) => (ar ? a : e);
   const sel = h('select', { onchange: () => { A.setProvider(sel.value); sync(); } }, Object.entries(A.PROVIDERS).filter(([k, pr]) => !pr.noKey).map(([k, pr]) => h('option', { value: k, selected: k === A.getProvider() }, pr.label)));
   const remember = h('input', { type: 'checkbox', checked: true, onchange: () => A.setKey(key.value, sel.value, { remember: remember.checked }) });
@@ -1245,7 +1309,7 @@ function aiKeyBox2(A, forceOpen = false) {
   const mdl = h('input', { type: 'text', dir: 'ltr', list: dl.id, oninput: () => A.setModel(mdl.value, sel.value) });
   const note = h('div', { class: 'small muted mt-s' });
   const keyPolicy = h('div', { class: 'small muted mt-s' },
-    h('label', { class: 'row gap-s' }, remember, h('span', null, m('حفظ مفتاحي محليًا على هذا الجهاز فقط عند الاستخدام', 'Save my key locally on this device only when used'))),
+    h('label', { class: 'ppt-check' }, remember, h('span', null, m('حفظ مفتاحي محليًا على هذا الجهاز فقط عند الاستخدام', 'Save my key locally on this device only when used'))),
     h('p', { class: 'mt-s' }, m('لا يوجد مفتاح افتراضي أو مضمّن من عندنا. إن ألغيت الخيار يبقى المفتاح في ذاكرة الجلسة فقط. localStorage ليس تشفيرًا قويًا؛ المفتاح مستبعد من النسخ والتصدير والسجلات والمهام.', 'There is no default or embedded key from us. If unchecked, the key stays in session memory only. localStorage is not strong encryption; the key is excluded from backups, export, logs and tasks.')),
     h('button', { class: 'btn ghost small mt-s', type: 'button', onclick: () => { if (A.clearKey) A.clearKey(sel.value); else A.setKey('', sel.value, { remember: false }); key.value = ''; remember.checked = true; sync(); } }, m('مسح المفتاح الحالي الآن', 'Clear current key now')));
   const pingOut = h('div', { class: 'small mt-s', dir: 'auto' });
@@ -1259,7 +1323,7 @@ function aiKeyBox2(A, forceOpen = false) {
     pingBtn.hidden = pingOut.hidden = sel.value !== 'gemini';
   }
   sync();
-  return h('details', { class: 'mb', open: forceOpen || ((!A.PROVIDERS[A.getProvider()].noKey && !A.getKey()) ? true : false) }, h('summary', { style: { cursor: 'pointer' } }, m('المزوّد ومفتاح API', 'Provider & API key')), h('div', { class: 'grid cols-3 mt-s' }, sel, key, mdl, dl), note, keyPolicy, h('div', { class: 'mt-s' }, pingBtn), pingOut);
+  return h('details', { class: 'mb', open: forceOpen || (!opts.startClosed && !A.PROVIDERS[A.getProvider()].noKey && !A.getKey()) }, h('summary', { style: { cursor: 'pointer' } }, m('المزوّد ومفتاح API', 'Provider & API key')), h('div', { class: 'grid cols-3 mt-s' }, sel, key, mdl, dl), note, keyPolicy, h('div', { class: 'mt-s' }, pingBtn), pingOut);
 }
 function aiAsk(d) {
   if (!guard()) return;

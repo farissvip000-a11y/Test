@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "e2d27a4419184c9aef7409855fb3f5d1883379c905d2b1525789601587e4a623",
+  "h": "be8c5a231afa60c5e3038491a0b75e6afcd52a30277ca422b8a804507e5ef7ea",
   "s": 120611,
-  "gz": 35334,
+  "gz": 35336,
   "g": "shell"
  },
  {
@@ -232,16 +232,16 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "b0454932f23ebad56705ed1270dcfbccf007e6bdfd2402ac3a1ab12bc4fe9b80",
+  "h": "9abc48553fc67b47ef81ee94febc038ba6796154df9f7f5d03de724bedf8a542",
   "s": 317431,
   "gz": 93515,
   "g": "critical"
  },
  {
   "u": "./apex-ai.js",
-  "h": "4abea7047018fad9cbc0cb60f5a7ef8d87efa2c16b7fd3afb52055ac427264ef",
-  "s": 360054,
-  "gz": 112782,
+  "h": "545ae2caca31c75f2ad85dbc3f01ef1aa2b41d5cd7059b0d109c64875e4ebccd",
+  "s": 364228,
+  "gz": 114141,
   "g": "critical"
  },
  {
@@ -512,9 +512,9 @@
  },
  {
   "u": "./apex-ppt-studio.js",
-  "h": "6ec7ecb7eaf5508b1c81f5786ecde7807964bb19ceed795c775eee090291321b",
-  "s": 28140,
-  "gz": 8732,
+  "h": "3916e691465ac293e76b8e3379a31147fb0b0f2e62bda5330a08212ccaca3800",
+  "s": 28422,
+  "gz": 8786,
   "g": "optional"
  },
  {
