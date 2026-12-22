@@ -557,7 +557,7 @@
   var activeSys = '';
   function renderChips() {
     els.chips.textContent = '';
-    var systems = ['', 'skeleton', 'muscles', 'joints', 'cardiovascular', 'nervous', 'respiratory', 'digestive', 'urinary', 'sensory', 'endocrine', 'lymphatic', 'skin', 'lower-exact', 'female-hra'];
+    var systems = ['', 'skeleton', 'muscles', 'joints', 'cardiovascular', 'nervous', 'respiratory', 'digestive', 'urinary', 'sensory', 'endocrine', 'lymphatic', 'skin', 'lower-exact'];
     systems.forEach(function (sys) {
       els.chips.append(h('button', { class: 'axo-chip', type: 'button', 'aria-pressed': String(activeSys === sys), text: sys || L('الكل', 'All'), onclick: function () { activeSys = sys; renderChips(); renderList(els.search.value); } }));
     });
