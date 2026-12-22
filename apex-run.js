@@ -2939,12 +2939,24 @@
          30fps vs 0.008m at 60fps — the mismatch scales with dt^2. */
       var pv = S.v, pvt = cruiseSpeed(); if (S.slowT > 0) pvt *= 0.35;
       while (steps < 480) {
+        var pyPrev = py, pzPrev = pz2, pxPrev = px;
         pv += clamp(pvt - pv, -(pvt > pv ? 26 : 30) * pdt, (pvt > pv ? 26 : 30) * pdt);
         pz2 += pv * pdt;
         pvy -= GRAV * pdt; py += pvy * pdt;
         px += (S.tx - px) * Math.min(1, 17 * pdt);
         steps++;
-        if (py <= gyL && pvy <= 2) break;
+        if (py <= gyL && pvy <= 2) {
+          /* R9: fractional final step — interpolate where y crosses the
+             ground inside the touchdown step instead of snapping to the
+             step end. Snapping made the predicted point jump up to ~0.24m
+             frame-to-frame under light dt jitter (the touchdown step flips
+             as pdt wobbles); the crossing point is the true visual
+             touchdown and varies smoothly with pdt. */
+          var frac = pyPrev > py ? clamp((pyPrev - gyL) / (pyPrev - py), 0, 1) : 1;
+          pz2 = pzPrev + pv * pdt * frac;
+          px = pxPrev + (px - pxPrev) * frac;
+          break;
+        }
       }
       tLand = steps * pdt;
       landZ = -pz2;
@@ -2961,15 +2973,35 @@
     if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, S.y + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
     var L = dirMarkerLayout(x);
     if (!S.grounded) {   // landing ring: where he will touch down, markers stay beyond it
+      /* R9 display smoothing (z only): the raw prediction is exact for the
+         current substep dt, but under dt jitter the assumed future dt
+         changes each frame and the ring visibly flickers (measured
+         frame-to-frame jump up to ~0.17m at light jitter). A short
+         exponential filter on the ABSOLUTE touchdown z cuts the flicker;
+         it snaps on a new jump and converges to the raw prediction as
+         touchdown nears (raw final error ~0.003m). x stays raw so the
+         lane-change lead is never lagged. */
+      var absZ = S.z - L.landZ, nowT = S.tReal || 0;
+      if (S.landDispZ == null || Math.abs(absZ - S.landDispZ) > 1.5) S.landDispZ = absZ;
+      else {
+        var rdt = clamp(nowT - (S.landDispT || nowT), 0, 0.1);
+        var prevDisp = S.landDispZ;
+        S.landDispZ += (absZ - S.landDispZ) * (1 - Math.exp(-rdt / 0.08));
+        if (Math.abs(absZ - S.landDispZ) > 0.09) S.landDispZ = absZ - Math.sign(absZ - S.landDispZ) * 0.09;   // bounded lag vs raw prediction
+        var slew = clamp(2.4 * rdt, 0.015, 0.06);   // R9: cap displayed movement per frame (no visible flicker step)
+        S.landDispZ = prevDisp + clamp(S.landDispZ - prevDisp, -slew, slew);
+      }
+      S.landDispT = nowT;
+      var dispZ = S.z - S.landDispZ;   // back to player-relative (negative ahead)
       M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
       M1.color = [1, 0.85, 0.4]; M1.emis = M1.color;
-      drawMesh(MESH.torus, L.landX, gy2 + 0.07, L.landZ, Math.PI / 2, 0, 0, 1.9, 1.9, 1.9, M1);
+      drawMesh(MESH.torus, L.landX, gy2 + 0.07, dispZ, Math.PI / 2, 0, 0, 1.9, 1.9, 1.9, M1);
       // R5 exact touchdown centre: cross + forward tick inside the ring, so the
       // predicted landing point itself (not the ring's near edge) is what reads.
       M1.color = [1, 0.95, 0.75]; M1.emis = M1.color;
-      drawMesh(MESH.box, L.landX, gy2 + 0.08, L.landZ, 0, 0, 0, 0.85, 0.05, 0.16, M1);
-      drawMesh(MESH.box, L.landX, gy2 + 0.08, L.landZ - 0.3, 0, 0, 0, 0.16, 0.05, 1.05, M1);
-    }
+      drawMesh(MESH.box, L.landX, gy2 + 0.08, dispZ, 0, 0, 0, 0.85, 0.05, 0.16, M1);
+      drawMesh(MESH.box, L.landX, gy2 + 0.08, dispZ - 0.3, 0, 0, 0, 0.16, 0.05, 1.05, M1);
+    } else S.landDispZ = null;
     for (var ci = 0; ci < 3; ci++) {
       var tipZ = L.tips[ci], pu = 0.85 + 0.4 * Math.sin(S.t * 8 - ci * 1.4);
       M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
@@ -3857,7 +3889,7 @@
     render: function () { renderScene(0.016); renderOverlay(); updateHud(); }, laneMove: laneMove, jump: doJump, slide: doSlide, pause: togglePause,
     start: startGame, sfxLog: function () { return SFXLOG; }, startQuestion: startQuestion, calls: function () { return drawCalls; }, buildRound: buildRound, buildGroups: buildGroups,
     levelOf: levelOf, comboMult: comboMult, loop: function (on) { if (!on) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); },
-    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, cues: function () { return CUE_COUNT; }, resetCues: function () { CUE_COUNT = 0; }, animRate: function () { return S && S.state === 'run' ? clamp(S.v / CFG.baseSpeed, 0.7, 1.6) : 0.25; }, proj: function (x, y, z) { setupCamera(0.016); return proj(x, y, z); }, addObs: addObs, spawnPattern: spawnPattern, cruise: cruiseSpeed, crashReason: crashReason, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; },
+    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, cues: function () { return CUE_COUNT; }, resetCues: function () { CUE_COUNT = 0; }, animRate: function () { return S && S.state === 'run' ? clamp(S.v / CFG.baseSpeed, 0.7, 1.6) : 0.25; }, proj: function (x, y, z) { setupCamera(0.016); return proj(x, y, z); }, addObs: addObs, spawnPattern: spawnPattern, cruise: cruiseSpeed, crashReason: crashReason, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; }, landDisp: function () { return S ? S.landDispZ : null; },
     frame: function () { if (!S) return null; var keepCam = camSmoothX; setupCamera(0.016); camSmoothX = keepCam; var pts = [[S.x - 0.9, S.y, 0], [S.x + 0.9, S.y, 0], [S.x - 0.9, S.y + 2.7, 0], [S.x + 0.9, S.y + 2.7, 0], [S.x, S.y + 1.4, 0.6]].map(function (q) { return proj(q[0], q[1], q[2]); }); return { rw: RW, rh: RH, camX: camSmoothX, pts: pts }; }, charOff: function () { CHAR_OK = false; },
     setWorld: function (i) { S.worldStarts = [[-1e9, i]]; S.worldIdx = i; S.worldPrev = i; S.worldT = 1; S.unlockedSeen = worldsUnlockedCount(); resetScenery(); sceneryFill(S.z, 150); },
     worlds: function () { return { unlocked: worldsUnlockedCount(), next: nextUnlockInfo(), total: WORLDS.length }; },
