@@ -12574,7 +12574,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.268)' : 'Check for update now (v5.268)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v5.271)' : 'Check for update now (v5.271)'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -15545,7 +15545,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.267';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.275';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -19401,8 +19401,55 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startBuildOwn() }, L('🛠 اصنع تطبيقك','🛠 Build your own')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLanguages() }, L('🌐 عربي/إنجليزي','🌐 Arabic/English')), h('button', { class: 'an-chip', type: 'button', onclick: () => startChallengeHub() }, L('🏆 تحديات وتركيز','🏆 Challenges & focus')));
+
+    // v5.275 anatomy offline completeness (measured, never estimated):
+    // x/40 is counted from Cache Storage with SHA-256 verification per
+    // pack. The SW (source of truth: its PRECACHE hashes) answers when it
+    // controls the page; otherwise a direct scan uses the embedded list
+    // below (generated from the same PRECACHE anatomy group). No
+    // "complete" claim is shown before 40/40 hash-verified on this device.
+    const ANAT_PACKS = [{"u":"./anatomy/names.json","h":"cd758553c5094bf7fc61fe8cd8c68b1c39731f21b195ea4796381196f90dfa0f","s":3858301},{"u":"./anatomy/coverage.json","h":"7b0d3337c5e82227fe106a49e69ea63cc31d12615672014701d7ede74439f91f","s":10294},{"u":"./anatomy/manifest.json","h":"234dcbdbba99ba8eefb42e5ec12024f35b58f86c31cdb073d62a7fb43329f87f","s":11272},{"u":"./anatomy/lower-limb.json","h":"4ccb86430810fd17a68c4019379a66d3415eaefd97e7410c5dc5d78680aff14c","s":1337402},{"u":"./anatomy/lower-audit.json","h":"e4d10144643b18e24c32fca53d02245a123f42a1199f9773f0d180ea337f42f6","s":74526},{"u":"./anatomy/lower-page-audit.json","h":"8c056dfef4a1eedb3c1017f996136009a4064cb2beeef29f2ccd9770c953df94","s":29586},{"u":"./anatomy/skeleton-skull-lod1.glb","h":"4b7110bd6e6b6e06a9b90bba1fd407a9d2ee6aeb4a3e5182ed0ea66e4fadea06","s":221348},{"u":"./anatomy/skeleton-spine-lod1.glb","h":"61d998c389b064611a03252a8f84bba424b6151836483b56de4b2efbdfde4da2","s":145480},{"u":"./anatomy/skeleton-thorax-lod1.glb","h":"ed893530c33e5edac182d448687fe9745a8c808316bbf235985cb4f654051428","s":75188},{"u":"./anatomy/skeleton-upper-lod1.glb","h":"ccd2fb660beaa502c90bf7e98e4b3cf724ed2bf615357354228779041b9107a2","s":97336},{"u":"./anatomy/skeleton-lower-lod1.glb","h":"78dcc19fa1cf34554f7b6ccb05d427bedfc76cdb0911d8f50cedcb2ec79faedb","s":152772},{"u":"./anatomy/lower-exact-lod1.glb","h":"b795a006eb732e8597fdde5a61e2bf96b01e870737047db097632b12f093708a","s":683556},{"u":"./anatomy/muscles-leg-lod1.glb","h":"b2b680323beb7575cdc6753a0617279def4118f5e7eae29192ba995b47c22155","s":320352},{"u":"./anatomy/cardio-vessels-lod1.glb","h":"bdf4150bbd364f333086b574839e3af3bafaab424af9709db550bb65d0d46185","s":771448},{"u":"./anatomy/joints-lod1.glb","h":"31dcc752e68a7729668f41359816239dff45d55a808f0e6a488980443df1cbf3","s":187488},{"u":"./anatomy/nervous-lod1.glb","h":"52b5954845f5bc8bc2afdfa00ba8d5df23ac710e5ba49c3d64b93c7f3f963369","s":375204},{"u":"./anatomy/lymphatic-lod1.glb","h":"af03dc873fd20c684b9e533e781d47d43761ccac2603b1e83115af09888256b3","s":13652},{"u":"./anatomy/skin-lod1.glb","h":"0576e895671d1290c6618392b95515792fd1b1f847dce0e6e179a0eb0d1fe7ba","s":79120},{"u":"./anatomy/cardio-heart-lod1.glb","h":"6b76a53158ecec519bec53da2275e137f5cd779b87122d358949ac1e4350ee3b","s":112348},{"u":"./anatomy/respiratory-lod1.glb","h":"daed1329d48a0a7b0d815010ec82815fc64b18fbc51f19fed99c71fb2e2acded","s":396584},{"u":"./anatomy/urinary-lod1.glb","h":"c492da449bcf517f11957466028a18a512f7826390557b9eace15bde4b22f47f","s":64592},{"u":"./anatomy/digestive-lod1.glb","h":"cc91445e2d163a0070d472909baf3a7a0be4be35c29f1bd6ae1838649916fbee","s":282188},{"u":"./anatomy/muscles-arm-lod1.glb","h":"872153f02ed5a5a45e230c839a09b9d7d25256399e0c23e0742857d8f9e22c92","s":199460},{"u":"./anatomy/skeleton-skull.glb","h":"ac3a6a2cb224b24c82d1b9e0bf78cebed769ded710e871629792e6bd77b5be63","s":486456},{"u":"./anatomy/skeleton-spine.glb","h":"e13e40ef266b5a45cab646e652767156d856660c3cbbd225dae4969f96711c62","s":290472},{"u":"./anatomy/skeleton-thorax.glb","h":"414d65b95629325d69c63f9a39658e3a2d1b898afb9df2f867b471276aa2084c","s":153332},{"u":"./anatomy/skeleton-upper.glb","h":"c5eb041af48739f4975b476c61fa831c61a0beeb83bdf3d6c60ad5ee7f0cfad6","s":211256},{"u":"./anatomy/skeleton-lower.glb","h":"8f5a3a081e87c4f5b939d3b4aae880d9582fd5dafd17284adf4f843864b3e158","s":269372},{"u":"./anatomy/lower-exact.glb","h":"05ee4d62d7f247e43b6267ed47018851238716e8bea2b53d25c660358c1740c6","s":784272},{"u":"./anatomy/muscles-leg.glb","h":"081f4edd7824ee2038f9dfbaf7b7b7e1b3d71d99ca89b6f43614ba3a789ba1a7","s":613976},{"u":"./anatomy/cardio-vessels.glb","h":"f44517d1ad1a50240eac24964c79f886a3033635f9e0fc38a933557377a31a4f","s":1123596},{"u":"./anatomy/joints.glb","h":"f1483b7a83ba1ad143ad7631894e3b6878c3efa6ad52e587b55e48d8a4424dd8","s":252608},{"u":"./anatomy/nervous.glb","h":"1c164a7fe34588d8b95160612778e5f376b9325bc1c8a9c6001b58fba8004243","s":788644},{"u":"./anatomy/lymphatic.glb","h":"af03dc873fd20c684b9e533e781d47d43761ccac2603b1e83115af09888256b3","s":13652},{"u":"./anatomy/skin.glb","h":"9ece7b0639ccc65c11500ee9ab617d98bdbc7aa0d36f37c01b3cc939c58b9224","s":194552},{"u":"./anatomy/cardio-heart.glb","h":"8f84e34ca1188f68d3a22bef9fc19af65c4608ef198b50c8b4f7753ecda94057","s":240352},{"u":"./anatomy/respiratory.glb","h":"9c4eb97307e082106985f206b88aa97e53fa3c06acf3fbac5110ad7b5cd2786a","s":683284},{"u":"./anatomy/urinary.glb","h":"c492da449bcf517f11957466028a18a512f7826390557b9eace15bde4b22f47f","s":64592},{"u":"./anatomy/digestive.glb","h":"ed77aa8851f93e3ea6650c69149e57fa1ebdeb9c39b4ad5d8f843fb054385f59","s":526412},{"u":"./anatomy/muscles-arm.glb","h":"0c2590ee42c6fab8ac7c1acc57d56118d037bb947c76776f6bf159e7991a2536","s":292604}];
+    const anOffTxt = h('span', { class: 'small', 'data-apex-anatomy-offline': '1', role: 'status' }, L('اكتمال التشريح أوفلاين: …/40', 'Anatomy offline completeness: …/40'));
+    const anOffBtn = h('button', { class: 'an-chip', type: 'button', 'data-apex-anatomy-download': '1' }, L('تنزيل الناقص', 'Download missing'));
+    const anOffMiss = h('span', { class: 'small muted', 'data-apex-anatomy-missing': '1', dir: 'auto' }, '');
+    const anOffBar = h('div', { class: 'an-studio', 'data-anatomy-offline-bar': '1' }, h('b', { class: 'small' }, L('📦 حزم التشريح', '📦 Anatomy packs')), anOffTxt, anOffBtn, anOffMiss);
+    const anSha = async (buf) => { const d = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); };
+    const anSwCall = (type, timeoutMs) => new Promise((resolve) => { const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller; if (!ctrl) return resolve(null); const ch = new MessageChannel(); const to = setTimeout(() => resolve(null), timeoutMs || 3000); ch.port1.onmessage = (e) => { clearTimeout(to); resolve(e.data || null); }; try { ctrl.postMessage({ type }, [ch.port2]); } catch (e) { clearTimeout(to); resolve(null); } });
+    const anScanDirect = async () => { const cache = await caches.open('apex-anatomy-bp3d-v2'); const missing = []; let present = 0; for (const e of ANAT_PACKS) { const key = e.u.split('/').pop(); const hit = await cache.match(key, { ignoreSearch: true }); if (!hit) { missing.push({ u: e.u, reason: 'غير موجود' }); continue; } const tag = hit.headers.get('x-apex-sha256'); const ok = tag ? tag === e.h : (await anSha(await hit.clone().arrayBuffer())) === e.h; if (ok) present++; else missing.push({ u: e.u, reason: 'بصمة' }); } return { total: ANAT_PACKS.length, present, missing }; };
+    const anPaint = (st) => { if (!st || typeof st.present !== 'number') { anOffTxt.textContent = L('اكتمال التشريح أوفلاين: تعذّر الفحص', 'Anatomy offline completeness: check failed'); return; } anOffTxt.textContent = L('اكتمال التشريح أوفلاين: ', 'Anatomy offline completeness: ') + st.present + '/' + st.total; const miss = (st.missing || []).map((m) => { const f = (st.failed || []).find((x) => x.u === m.u); return f ? { u: m.u, reason: f.reason } : m; }); anOffMiss.textContent = miss.length ? miss.map((m) => m.u.split('/').pop() + ' (' + m.reason + ')').join(' · ') : (st.present === st.total ? L('كل الحزم موجودة ومتحقق من بصمتها على هذا الجهاز', 'All packs present and hash-verified on this device') : ''); };
+    const anRefresh = async () => { const st = (await anSwCall('apex-anatomy-status', 4000)) || (await anScanDirect().catch(() => null)); anPaint(st); return st; };
+    anOffBtn.onclick = async () => {
+      anOffBtn.disabled = true;
+      anOffTxt.textContent = L('جارٍ تنزيل الناقص والتحقق بالبصمة…', 'Downloading missing packs and verifying hashes…');
+      try {
+        let st = await anSwCall('apex-anatomy-download', 180000);
+        if (!st) {
+          const cache = await caches.open('apex-anatomy-bp3d-v2');
+          const before = await anScanDirect();
+          const failed = [];
+          for (const m of before.missing) {
+            const e = ANAT_PACKS.find((x) => x.u === m.u);
+            try {
+              const r = await fetch(e.u, { cache: 'reload' });
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              const buf = await r.arrayBuffer();
+              if ((await anSha(buf)) !== e.h) throw new Error('hash mismatch');
+              const hdrs = new Headers(r.headers); hdrs.set('x-apex-sha256', e.h);
+              await cache.put(e.u.split('/').pop(), new Response(buf, { status: r.status, headers: hdrs }));
+            } catch (err) { const mm = String(err && err.message || err); failed.push({ u: e.u, reason: /HTTP (\d+)/.test(mm) ? 'http ' + mm.match(/HTTP (\d+)/)[1] : (/hash/.test(mm) ? 'بصمة' : 'شبكة') }); }
+          }
+          st = await anScanDirect(); st.failed = failed;
+        }
+        anPaint(st);
+        const fl = (st && (st.failed && st.failed.length ? st.failed : st.missing)) || [];
+        toast(st && st.present === st.total ? L('اكتملت الحزم: ', 'Packs complete: ') + st.present + '/' + st.total : L('بقي ناقص: ', 'Still missing: ') + fl.map((m) => m.u.split('/').pop() + ' (' + m.reason + ')').join('، '), st && st.present === st.total ? 'ok' : 'err');
+      } catch (e) { toast(L('تعذّر تنزيل الناقص: ', 'Download failed: ') + String(e && e.message || e), 'err'); }
+      anOffBtn.disabled = false;
+    };
+    window.__apexAnatomyOffline = { refresh: anRefresh, scan: anScanDirect, packs: ANAT_PACKS };
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, anOffBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    setTimeout(() => { anRefresh().catch(() => {}); }, 300);
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
       if (pend && Date.now() - (pend.ts || 0) > 120000) localStorage.removeItem('apex.lower.open3dStruct');
@@ -22010,7 +22057,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5251.js?v=5.268"></script>
 <script defer src="apex-v5254.js?v=5.268"></script>
 <script defer src="apex-v5259.js?v=5.268"></script>
-<script defer src="apex-anatomy-overlay.js?v=5.268"></script>
+<script defer src="apex-anatomy-overlay.js?v=5.275"></script>
 </body>
 
 </html>

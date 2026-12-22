@@ -1,4 +1,4 @@
-/* APEX 27 — Anatomy Overlay (reader summon) v1.3 — Sameh Doss coloured bones · 2026-12-21
+/* APEX 27 — Anatomy Overlay (reader summon) v1.4 — Sameh Doss coloured bones + pack preflight honesty (v5.275) · 2026-12-21
  * v1.3 (Fariss 2026-12-21 20:41 CAT): bones are COLOURED, never grey — each
  * bone/part gets its own saturated textbook colour (Sameh Doss style: blue
  * ilium, red-orange ischium, teal sacrum…) with dark-rim shading, instead of
@@ -152,7 +152,7 @@
           var hull = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x1b2430, side: THREE.BackSide }));
           hull.scale.setScalar(sc);
           hull.position.copy(ctr).multiplyScalar(1 - sc);
-          hull.renderOrder = -1; hull.raycast = function () {};
+          hull.renderOrder = -1; hull.raycast = function () {}; hull.userData.axoOutline = true; // v5.275: mark hull so traverse never paints it (recursion fix)
           mesh.add(hull); mesh.userData.axoOutline = true;
         }
       }
@@ -174,6 +174,30 @@
       catch (e) { missing.push(urls[i]); }
     }
     return missing;
+  }
+  // v5.271 pack preflight: before an offline summon, the required
+  // structure pack must already be on-device. A missing pack is named
+  // honestly («حزمة <الاسم> غير منزلة بعد…») instead of failing silently
+  // or hanging mid-load. Presence mirrors fetchPack's cache keys.
+  async function packCached(pack) {
+    // null = cannot know (no Cache Storage, e.g. insecure context): the
+    // preflight must not block on unknown presence — fetchPack attempts
+    // the load and its failure maps to the same honesty message.
+    if (!window.caches) return null;
+    var file = pack + '.glb';
+    try {
+      var c = await caches.open(CFG.cacheName);
+      return !!((await c.match(file)) || (await c.match('./anatomy/' + file)) || (await c.match(url('anatomy/' + file))));
+    } catch (e) { return null; }
+  }
+  async function packsMissing(packs) {
+    var missing = [];
+    for (var i = 0; i < packs.length; i++) { if ((await packCached(packs[i])) === false) missing.push(packs[i]); }
+    return missing;
+  }
+  function packMissingError(pack) {
+    return new Error(L('حزمة ' + pack + ' غير منزلة بعد — افتح بالنت مرة واحدة لتنزيلها',
+      'Pack ' + pack + ' is not downloaded yet — open the app once online to download it'));
   }
   function loadThree() {
     if (threePromise) return threePromise;
@@ -607,6 +631,13 @@
     els.load.hidden = false; els.loadBar.style.width = '4%';
     setTitle(L('جارٍ استدعاء العضو…', 'Summoning structure…'), items.map(function (x) { return x.pack; }).join(' · '));
     try {
+      // v5.271 preflight (extends the engine x/5 check): the required
+      // structure pack(s) must be in the on-device cache for an offline
+      // summon; name the missing pack instead of failing mid-load.
+      var needPacks = [...new Set(items.map(function (x) { return x.pack; }))];
+      S.packMissing = await packsMissing(needPacks);
+      if (my !== S.token) return;
+      if (S.packMissing.length && !navigator.onLine) throw packMissingError(S.packMissing[0]);
       var T = await loadThree(); if (my !== S.token) return;
       S.three = T;
       var THREE = T.THREE;
@@ -654,7 +685,9 @@
       for (var pi = 0; pi < packs.length; pi++) {
         var pack = packs[pi];
         els.loadTxt.textContent = L('جارٍ تحميل ', 'Loading ') + pack + '…';
-        var got = await fetchPack(pack, function (f) { if (f >= 0) els.loadBar.style.width = Math.round(8 + 70 * ((pi + f) / packs.length)) + '%'; });
+        var got;
+        try { got = await fetchPack(pack, function (f) { if (f >= 0) els.loadBar.style.width = Math.round(8 + 70 * ((pi + f) / packs.length)) + '%'; }); }
+        catch (pe) { throw packMissingError(pack); }
         if (my !== S.token) return;
         S.packFrom = got.from;
         var loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder);
@@ -672,7 +705,7 @@
           var clone = node.clone(true); clone.userData.fj = x.fj; clone.traverse(function (o) { o.userData.fj = x.fj; });
           var partIdx = 0;
           clone.traverse(function (o) {
-            if (o.isMesh) {
+            if (o.isMesh && !o.userData.axoOutline) {
               if (isBone(x)) paintBone(THREE, o, x, partIdx++);
               else {
                 o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(function (m) { var c = m.clone(); c.side = THREE.DoubleSide; return c; });
@@ -923,7 +956,7 @@
       open: S.open, minimized: S.minimized, mode: S.mode, nameShown: S.nameShown,
       fjs: S.items.map(function (x) { return x.fj; }), ens: S.items.map(function (x) { return x.en; }),
       packs: [...new Set(S.items.map(function (x) { return x.pack; }))],
-      loadMs: S.loadMs, tris: S.tris, packFrom: S.packFrom,
+      loadMs: S.loadMs, tris: S.tris, packFrom: S.packFrom, packMissing: (S.packMissing || []).slice(),
       cam: S.camera ? S.camera.position.toArray().map(function (v) { return +v.toFixed(3); }) : null,
       dist: (S.camera && S.controls) ? +S.camera.position.distanceTo(S.controls.target).toFixed(3) : null,
       ghost: !!(S.ghost && S.ghost.visible),
@@ -983,12 +1016,13 @@
   window.addEventListener('apex:summon-anatomy', function (e) { open(e.detail || {}); });
 
   window.ApexAnatomyOverlay = {
-    version: '1.3', boneColor: boneColor, isBone: isBone, open: open, close: close, minimize: minimize, restore: restore,
+    version: '1.4', boneColor: boneColor, isBone: isBone, open: open, close: close, minimize: minimize, restore: restore,
     summon: function (fjs) { open({ fjs: Array.isArray(fjs) ? fjs : [fjs] }); },
     summonQuery: function (q) { open({ query: q }); },
     state: state, rotateBy: rotateBy, zoomBy: zoomBy, resetView: resetView,
     setNameShown: setNameShown, search: search, resolve: resolve,
-    ready: function () { return loadIndex().then(function () { return engineMissing(); }).then(function (m) { return { index: true, engineMissing: m.length }; }); }, _scan: scan,
+    ready: function (fj) { return loadIndex().then(function () { return engineMissing(); }).then(function (m) { var out = { index: true, engineMissing: m.length }; if (!fj) return out; var x = byFj.get(fj) || resolve(fj); if (!x) return out; return packsMissing([x.pack]).then(function (pm) { out.pack = x.pack; out.packMissing = pm; return out; }); }); },
+    packStatus: function (pack) { return packCached(pack).then(function (c) { return { pack: pack, cached: c }; }); }, _scan: scan,
     openSameh: openSameh, resolveSameh: function (id) { return loadSameh().then(function () { return resolveSameh(id); }); },
     samehForPage: function (p) { return loadSameh().then(function () { return samehForPage(p); }); },
     setSide: function (side) { if (S.sameh) { S.side = side; summon(fjsForSide(S.sameh, side), { primaryFj: S.sameh.primary }); } },
