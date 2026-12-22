@@ -1377,7 +1377,7 @@ function loadAnatomy() {
   if (__d['js/features/anatomy/anatomy.js']) return Promise.resolve();
   if (_anLoad) return _anLoad;
   const once = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => res(); s.onerror = () => { s.remove(); rej(new Error(src + ' failed to load')); }; document.head.append(s); });
-  _anLoad = once('apex-vt.js?v=5.294').catch(() => once('apex-vt.js?v=5.294&retry=' + Date.now()))
+  _anLoad = once('apex-vt.js?v=5.295').catch(() => once('apex-vt.js?v=5.295&retry=' + Date.now()))
     .then(() => { if (!__d['js/features/anatomy/anatomy.js']) throw new Error('anatomy module missing after apex-vt.js load'); })
     .catch((e) => { _anLoad = null; throw e; });
   return _anLoad;
