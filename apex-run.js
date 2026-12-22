@@ -2294,8 +2294,17 @@
       focal = Math.min(RW * 1.9, RH * 1.4);
     } else {
       var px = S ? (S.camX || 0) : 0;
-      camSmoothX += (px * 0.55 - camSmoothX) * Math.min(1, (dt || 0.016) * 6);
-      cx = camSmoothX + shakeX; cy = CAMY + shakeY; cz = CAMD; lx = camSmoothX * 0.85; ly = 2.02; lz = -20;   // R3 keep close/low camera, a touch more road ahead
+      // R4 safe frame: follow strengthens toward the edge lanes so the whole
+      // player (body/backpack/limbs) stays inside a 360-wide frame at the
+      // extreme lateral position, running, jumping or sliding. No forced
+      // centring (he still sits off-centre, lane-change feel survives) and
+      // no camera jump: the follow rate grows with the lag and the lag
+      // itself is clamped, so the correction is always smooth.
+      var camTarget = px * 0.55 + (px < 0 ? -1 : 1) * Math.max(0, Math.abs(px) - LANE_W * 0.5) * 0.42;
+      var camDiff = camTarget - camSmoothX;
+      camSmoothX += camDiff * Math.min(1, (dt || 0.016) * (8 + 16 * Math.min(1, Math.abs(camDiff) / 2.2)));
+      if (Math.abs(camTarget - camSmoothX) > 0.85) camSmoothX = camTarget - (camTarget > camSmoothX ? 0.85 : -0.85);
+      cx = camSmoothX + shakeX; cy = CAMY + shakeY; cz = CAMD; lx = camSmoothX * 0.9; ly = 2.02; lz = -20;   // R3 close/low camera kept, road ahead preserved
       if (S && S.dying) { var k = Math.min(1, S.deathT / 1.2); cz = CAMD - 3 * k; cy = CAMY - 1.2 * k; }
     }
     CAMPOS.x = cx; CAMPOS.y = cy; CAMPOS.z = cz; CAM.x = cx; CAM.y = cy; CAM.z = cz;
@@ -2843,16 +2852,22 @@
      never around the feet or under the body; in the air they shift ahead of the
      predicted landing point, and during a lane change they lead into the target lane. */
   function dirMarkerLayout(x) {
-    var lead = clamp(S.tx - S.x, -1.7, 1.7) * 0.55;
-    var shift = 0, landZ = 0;
+    // R4: arrows lead INTO the target lane from the first frame of a lane
+    // change (80% of the remaining lateral gap), so the destination lane is
+    // readable before the move completes; mx never leaves the lane range
+    // and the chevron heads never flip (fixed world-space yaw below).
+    var mx = clamp(x + (S.tx - x) * 0.8, -LANE_W * 1.5, LANE_W * 1.5);
+    var landZ = 0, landX = x, firstTip = -5.4;   // fixed distance ahead when grounded/sliding
     if (!S.grounded) {
       var tLand = (S.vy + Math.sqrt(S.vy * S.vy + 2 * GRAV * Math.max(0, S.y))) / GRAV;
       landZ = -S.v * tLand;
-      shift = clamp(-landZ - 3.0, 2.5, 9);   // first tip lands ~2.4 ahead of touchdown
+      // true touchdown x: lateral approach is exponential at rate 17/s
+      landX = x + (S.tx - x) * (1 - Math.exp(-17 * tLand));
+      firstTip = Math.min(-5.4, landZ - 2.4);   // arrows always beyond the landing ring
     }
     var tips = [];
-    for (var ci = 0; ci < 3; ci++) tips.push(-5.4 - shift - ci * 2.3);
-    return { x: x, mx: x + lead, shift: shift, landZ: landZ, tips: tips };
+    for (var ci = 0; ci < 3; ci++) tips.push(firstTip - ci * 2.3);
+    return { x: x, mx: mx, landX: landX, landZ: landZ, tips: tips };
   }
   function drawDirMarkers(x, gy2, boost) {
     var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
@@ -2862,7 +2877,7 @@
     if (!S.grounded) {   // landing ring: where he will touch down, markers stay beyond it
       M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
       M1.color = [1, 0.85, 0.4]; M1.emis = M1.color;
-      drawMesh(MESH.torus, L.mx, gy2 + 0.07, L.landZ, Math.PI / 2, 0, 0, 1.9, 1.9, 1.9, M1);
+      drawMesh(MESH.torus, L.landX, gy2 + 0.07, L.landZ, Math.PI / 2, 0, 0, 1.9, 1.9, 1.9, M1);
     }
     for (var ci = 0; ci < 3; ci++) {
       var tipZ = L.tips[ci], pu = 0.85 + 0.4 * Math.sin(S.t * 8 - ci * 1.4);
@@ -3742,7 +3757,8 @@
     render: function () { renderScene(0.016); renderOverlay(); updateHud(); }, laneMove: laneMove, jump: doJump, slide: doSlide, pause: togglePause,
     start: startGame, sfxLog: function () { return SFXLOG; }, startQuestion: startQuestion, calls: function () { return drawCalls; }, buildRound: buildRound, buildGroups: buildGroups,
     levelOf: levelOf, comboMult: comboMult, loop: function (on) { if (!on) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); },
-    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; }, charOff: function () { CHAR_OK = false; },
+    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; },
+    frame: function () { if (!S) return null; var keepCam = camSmoothX; setupCamera(0.016); camSmoothX = keepCam; var pts = [[S.x - 0.9, S.y, 0], [S.x + 0.9, S.y, 0], [S.x - 0.9, S.y + 2.7, 0], [S.x + 0.9, S.y + 2.7, 0], [S.x, S.y + 1.4, 0.6]].map(function (q) { return proj(q[0], q[1], q[2]); }); return { rw: RW, rh: RH, camX: camSmoothX, pts: pts }; }, charOff: function () { CHAR_OK = false; },
     setWorld: function (i) { S.worldStarts = [[-1e9, i]]; S.worldIdx = i; S.worldPrev = i; S.worldT = 1; S.unlockedSeen = worldsUnlockedCount(); resetScenery(); sceneryFill(S.z, 150); },
     worlds: function () { return { unlocked: worldsUnlockedCount(), next: nextUnlockInfo(), total: WORLDS.length }; },
     showcase: function () { startShowcase(); }, home: function () { showHome(); }, setup: function () { showSetup(); }, character: function () { showCharacter(); }
