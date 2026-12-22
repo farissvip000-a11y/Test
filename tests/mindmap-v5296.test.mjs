@@ -1,4 +1,4 @@
-// mindmap-v5296.test.mjs — APEX v5.296 trial: Anatomy Mind Maps (خرائط التشريح).
+// mindmap-v5296.test.mjs — APEX v5.297 trial (R2; originally v5.296): Anatomy Mind Maps (خرائط التشريح).
 // Real headless Chromium (390x844) with Fetch interception on http://apex.test
 // (same harness pattern as tests/anatomy-studio-phone-e2e.mjs; the sandbox
 // browser cannot reach a loopback server). Covers: main nav button, lazy
@@ -296,5 +296,5 @@ try {
 } finally {
   await browser.close();
 }
-console.log(`mindmap-v5296 checks pass=${pass} fail=${fail}`);
+console.log(`mindmap-v5296/v5297 checks pass=${pass} fail=${fail}`);
 if (fail) process.exit(1);

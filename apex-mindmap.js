@@ -1,4 +1,4 @@
-/* APEX 27 Anatomy Mind Maps v5.296 trial — lazy module, IDB local data, FJ-linked 3D summon. */
+/* APEX 27 Anatomy Mind Maps v5.297 trial — lazy module, IDB local data, FJ-linked 3D summon. */
 (function () {
   'use strict';
   if (window.ApexMindMap) return;
@@ -11,6 +11,8 @@
   var RELATIONS = ['Derivative of', 'Part of', 'Contains', 'Supplied by', 'Drained by',
     'Innervated by', 'Originates from', 'Develops into', 'Connected to',
     'Functionally related to', 'Custom'];
+  var REL_STATUSES = ['unverified', 'checked', 'student-notes'];
+  var TEMPLATE_SOURCE = 'Fariss mind-map image 2026-12-22 (student notes)';
   var COLORS = ['#2e7cd6', '#e4572e', '#17a398', '#e8a100', '#7c4dbd', '#e63946', '#2a9d8f', '#4361ee'];
   var MAX_IMPORT_BYTES = 2 * 1024 * 1024, MAX_DEPTH = 12, MAX_NODES = 2000, MAX_TEXT = 300;
 
@@ -39,7 +41,12 @@
   function createNode(text, opts) {
     opts = opts || {};
     var n = { id: opts.id || uid(), text: String(text || '').slice(0, MAX_TEXT), children: [] };
+    if (opts.desc) n.desc = String(opts.desc).slice(0, 1000);
     if (opts.relation) n.relation = opts.relation;
+    if (opts.relationCustom) n.relationCustom = String(opts.relationCustom).slice(0, 80);
+    if (opts.relSource) n.relSource = String(opts.relSource).slice(0, 300);
+    if (opts.relStatus && REL_STATUSES.indexOf(opts.relStatus) >= 0) n.relStatus = opts.relStatus;
+    if (opts.relNote) n.relNote = String(opts.relNote).slice(0, 500);
     if (opts.color) n.color = opts.color;
     if (opts.collapsed) n.collapsed = true;
     if (opts.fj) {
@@ -57,6 +64,7 @@
       id: meta.id || ('map-' + uid()), title: String(title || '').slice(0, 200) || L('خريطة جديدة', 'New map'),
       schemaVersion: SCHEMA, createdAt: meta.createdAt || nowISO(), updatedAt: nowISO(),
       source: meta.source || '', objective: meta.objective || '', note: meta.note || '',
+      viewport: meta.viewport || null, changeLog: Array.isArray(meta.changeLog) ? meta.changeLog : [],
       root: centerNode
     };
   }
@@ -88,8 +96,21 @@
     return hit;
   }
 
+  function logChange(map, nodeId, field, from, to, source) {
+    if (!Array.isArray(map.changeLog)) map.changeLog = [];
+    map.changeLog.push({ at: nowISO(), nodeId: nodeId || '', field: field,
+      from: String(from == null ? '' : from).slice(0, 200),
+      to: String(to == null ? '' : to).slice(0, 200),
+      source: String(source || '').slice(0, 300) });
+    if (map.changeLog.length > 100) map.changeLog = map.changeLog.slice(-100);
+  }
+  function relStatusOf(n) {
+    if (!n.relation) return '';
+    return REL_STATUSES.indexOf(n.relStatus) >= 0 ? n.relStatus : 'unverified';
+  }
   function tplNode(spec, color) {
-    var n = createNode(spec[0], { relation: 'Derivative of', color: color || undefined });
+    var n = createNode(spec[0], { relation: 'Derivative of', color: color || undefined,
+      relSource: TEMPLATE_SOURCE, relStatus: 'unverified' });
     n.children = (spec[1] || []).map(function (c) { return tplNode(c); });
     return n;
   }
@@ -137,7 +158,7 @@
     ]], COLORS[2]);
     root.children = [ecto, meso, endo];
     return createMap('Derivatives of the three germ layers', root, {
-      source: 'Fariss mind-map image 2026-12-22 (student notes)',
+      source: TEMPLATE_SOURCE,
       objective: L('حفظ مشتقات الطبقات الجرثومية الثلاث وربطها بالأعضاء', 'Learn the derivatives of the three germ layers'),
       note: L('قالب مبسّط من ملاحظات طالب — ليس مرجعًا موثّقًا؛ راجع كتابك عند الشك.',
         'Simplified template from student notes — not a verified reference; check your textbook when in doubt.')
@@ -155,13 +176,26 @@
     if (depth > MAX_DEPTH) throw new Error(L('الخريطة أعمق من الحد المسموح (12)', 'Map deeper than the limit (12)'));
     counter.n++;
     if (counter.n > MAX_NODES) throw new Error(L('عدد العقد أكبر من الحد المسموح (2000)', 'More nodes than the limit (2000)'));
-    var out = createNode(typeof n.text === 'string' ? n.text : '');
-    if (typeof n.id === 'string' && n.id && !seenIds[n.id]) { out.id = n.id.slice(0, 80); seenIds[out.id] = 1; }
+    if (typeof n.text !== 'string' || !n.text.trim())
+      throw new Error(L('عقدة بلا نص في الملف — رُفض الاستيراد وخرائطك لم تُمس', 'Node without text — import rejected, your maps untouched'));
+    if (n.children != null && !Array.isArray(n.children))
+      throw new Error(L('بنية أبناء غير صالحة في الملف — رُفض الاستيراد', 'Invalid children structure — import rejected'));
+    if (typeof n.id === 'string' && n.id && seenIds[n.id])
+      throw new Error(L('معرّف عقدة مكرر في الملف (' + n.id.slice(0, 40) + ') — رُفض الاستيراد وخرائطك لم تُمس', 'Duplicate node id in file — import rejected, your maps untouched'));
+    var out = createNode(n.text);
+    if (typeof n.id === 'string' && n.id) { out.id = n.id.slice(0, 80); seenIds[out.id] = 1; }
+    if (typeof n.desc === 'string' && n.desc) out.desc = n.desc.slice(0, 1000);
+    if (typeof n.relSource === 'string' && n.relSource) out.relSource = n.relSource.slice(0, 300);
+    if (REL_STATUSES.indexOf(n.relStatus) >= 0) out.relStatus = n.relStatus;
+    if (typeof n.relNote === 'string' && n.relNote) out.relNote = n.relNote.slice(0, 500);
     if (RELATIONS.indexOf(n.relation) >= 0) out.relation = n.relation;
     else if (typeof n.relation === 'string' && n.relation) { out.relation = 'Custom'; out.relationCustom = n.relation.slice(0, 80); }
     if (typeof n.color === 'string' && /^#[0-9a-fA-F]{6}$/.test(n.color)) out.color = n.color;
+    if (typeof n.relationCustom === 'string' && n.relationCustom) out.relationCustom = n.relationCustom.slice(0, 80);
     if (n.collapsed) out.collapsed = true;
-    if (typeof n.fj === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(n.fj)) {
+    if (n.fj != null && !(typeof n.fj === 'string' && /^[A-Za-z0-9_-]{1,24}$/.test(n.fj)))
+      throw new Error(L('معرّف بنية 3D فاسد في الملف — رُفض الاستيراد وخرائطك لم تُمس', 'Corrupt 3D structure id — import rejected, your maps untouched'));
+    if (typeof n.fj === 'string' && n.fj) {
       out.fj = n.fj;
       out.en = typeof n.en === 'string' ? n.en.slice(0, MAX_TEXT) : out.text;
       if (typeof n.side === 'string') out.side = n.side.slice(0, 20);
@@ -181,6 +215,8 @@
     try { doc = JSON.parse(text); } catch (e) { throw new Error(L('الملف ليس JSON صالحًا — رُفض الاستيراد وخرائطك لم تُمس', 'Not valid JSON — import rejected, your maps untouched')); }
     var m = doc && doc.kind === 'apex-mindmap' ? doc.map : doc;
     if (!m || typeof m !== 'object' || !m.root) throw new Error(L('هذا ليس ملف خريطة APEX — رُفض الاستيراد', 'Not an APEX mind-map file — import rejected'));
+    if (doc.schemaVersion != null && (!isFinite(+doc.schemaVersion) || +doc.schemaVersion < 1))
+      throw new Error(L('إصدار مخطط غير صالح — رُفض الاستيراد وخرائطك لم تُمس', 'Invalid schema version — import rejected, your maps untouched'));
     if (doc.schemaVersion != null && +doc.schemaVersion > SCHEMA)
       throw new Error(L('إصدار مخطط أحدث من المدعوم — حدّث التطبيق أولًا', 'Schema newer than supported — update the app first'));
     var counter = { n: 0 };
@@ -189,33 +225,47 @@
       id: typeof m.id === 'string' && m.id ? m.id.slice(0, 80) : undefined,
       source: typeof m.source === 'string' ? m.source.slice(0, 300) : '',
       objective: typeof m.objective === 'string' ? m.objective.slice(0, 300) : '',
-      note: typeof m.note === 'string' ? m.note.slice(0, 500) : ''
+      note: typeof m.note === 'string' ? m.note.slice(0, 500) : '',
+      viewport: (m.viewport && isFinite(+m.viewport.cx) && isFinite(+m.viewport.cy) &&
+        isFinite(+m.viewport.scale) && +m.viewport.scale >= 0.08 && +m.viewport.scale <= 3)
+        ? { cx: +m.viewport.cx, cy: +m.viewport.cy, scale: +m.viewport.scale } : null,
+      changeLog: Array.isArray(m.changeLog) ? m.changeLog.slice(-100).filter(function (c) {
+        return c && typeof c === 'object';
+      }).map(function (c) {
+        return { at: String(c.at || '').slice(0, 40), nodeId: String(c.nodeId || '').slice(0, 80),
+          field: String(c.field || '').slice(0, 40), from: String(c.from || '').slice(0, 200),
+          to: String(c.to || '').slice(0, 200), source: String(c.source || '').slice(0, 300) };
+      }) : []
     });
     return map;
   }
 
   var COL_W = 246, ROW_H = 56;
   function nodeW(text, isRoot) {
-    var w = 54 + String(text || '').length * 7.4;
-    return Math.max(isRoot ? 150 : 96, Math.min(isRoot ? 280 : 224, w));
+    var w = 64 + String(text || '').length * 7.6;
+    return Math.max(isRoot ? 160 : 104, Math.min(isRoot ? 280 : 232, w));
   }
-  function leafCount(n) {
-    if (n.collapsed || !n.children.length) return 1;
-    return n.children.reduce(function (s, c) { return s + leafCount(c); }, 0);
+  function leafCount(n, memo) {
+    if (memo && memo.has(n.id)) return memo.get(n.id);
+    var v = (n.collapsed || !n.children.length) ? 1
+      : n.children.reduce(function (s, c) { return s + leafCount(c, memo); }, 0);
+    if (memo) memo.set(n.id, v);
+    return v;
   }
   function layout(root) {
     var pos = new Map(), edges = [];
     var rootW = nodeW(root.text, true), rootH = 54;
     pos.set(root.id, { x: 0, y: 0, w: rootW, h: rootH, depth: 0, side: 0, color: '#172554', node: root });
+    var memo = new Map();
     var sides = { '1': [], '-1': [] }, load = { '1': 0, '-1': 0 };
     root.children.forEach(function (c) {
       var s = load['1'] <= load['-1'] ? 1 : -1;
-      sides[String(s)].push(c); load[String(s)] += leafCount(c);
+      sides[String(s)].push(c); load[String(s)] += leafCount(c, memo);
     });
     [1, -1].forEach(function (side) {
       var kids = sides[String(side)];
       if (!kids.length) return;
-      var total = kids.reduce(function (s, c) { return s + leafCount(c); }, 0);
+      var total = kids.reduce(function (s, c) { return s + leafCount(c, memo); }, 0);
       var cursor = -(total * ROW_H) / 2;
       kids.forEach(function (c, i) {
         var color = c.color || COLORS[(root.children.indexOf(c)) % COLORS.length];
@@ -243,6 +293,17 @@
       edges.push({ from: parent.id, to: node.id, color: node.color || color, relation: node.relation || '', relationCustom: node.relationCustom || '' });
       return top;
     }
+    // Recenter each side so its depth-1 branches straddle the root height:
+    // the initial overview then shows root + main branches near the middle
+    // even when branch sizes differ a lot (e.g. Ectoderm vs Endoderm).
+    [1, -1].forEach(function (side) {
+      var d1 = sides[String(side)].map(function (c) { return pos.get(c.id); }).filter(Boolean);
+      if (d1.length < 2) return;
+      var ys = d1.map(function (p) { return p.y; });
+      var shift = -(Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+      if (!shift) return;
+      pos.forEach(function (p) { if (p.side === side) p.y += shift; });
+    });
     var minX = -rootW / 2, maxX = rootW / 2, minY = -rootH / 2, maxY = rootH / 2;
     pos.forEach(function (p) {
       minX = Math.min(minX, p.x - p.w / 2); maxX = Math.max(maxX, p.x + p.w / 2);
@@ -271,15 +332,42 @@
     });
     lay.pos.forEach(function (p) {
       var isRoot = p.depth === 0;
+      var meta = [p.node.relation ? p.node.relation + (p.node.relationCustom ? ': ' + p.node.relationCustom : '') : '',
+        relStatusOf(p.node) === 'unverified' ? 'unverified' : '',
+        p.node.relSource || '', p.node.desc || '', p.node.fj || ''].filter(Boolean).join(' · ');
+      s.push('<g>' + (meta ? '<title>' + esc(p.node.text + ' — ' + meta) + '</title>' : ''));
       s.push('<rect x="' + (p.x + ox - p.w / 2) + '" y="' + (p.y + oy - p.h / 2) + '" width="' + p.w +
         '" height="' + p.h + '" rx="' + (p.h / 2) + '" fill="' + (isRoot ? '#172554' : '#ffffff') +
         '" stroke="' + p.color + '" stroke-width="2"/>');
       s.push('<text x="' + (p.x + ox) + '" y="' + (p.y + oy + 5) + '" text-anchor="middle" font-size="' +
         (isRoot ? 16 : 13) + '" font-weight="' + (isRoot ? '700' : '600') + '" fill="' +
-        (isRoot ? '#ffffff' : '#111827') + '">' + esc(p.node.text) + '</text>');
+        (isRoot ? '#ffffff' : '#111827') + '">' + esc(p.node.text +
+        (relStatusOf(p.node) === 'unverified' ? ' ⚠' : '')) + '</text></g>');
     });
     s.push('</svg>');
     return s.join('\n');
+  }
+
+  function exportPNG(map) {
+    return new Promise(function (resolve, reject) {
+      var svg = exportSVG(map);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var c = el('canvas');
+          var scale = Math.min(2, 2400 / Math.max(1, img.width));
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          var g = c.getContext('2d');
+          g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(img, 0, 0, c.width, c.height);
+          URL.revokeObjectURL(img.src);
+          c.toBlob(function (b) { b ? resolve(b) : reject(new Error('PNG export failed')); }, 'image/png');
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () { reject(new Error('PNG export failed')); };
+      img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    });
   }
 
   var dbPromise = null;
@@ -426,6 +514,8 @@
     s.textContent = [
       '.amm{--amm-surface:var(--ds-surface,var(--surface,#fff));--amm-raised:var(--ds-surface-raised,var(--surface,#fff));--amm-text:var(--text,#111827);--amm-muted:var(--muted,#6b7280);--amm-border:var(--ds-border,var(--border,#e5e7eb));--amm-accent:var(--ds-primary,var(--accent,#6d28d9));color:var(--amm-text)}',
       '.amm [hidden]{display:none!important}',
+      '.amm,.amm *{box-sizing:border-box}',
+      '.amm{max-width:100%}',
       '.amm-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}',
       '.amm-head h1{font-size:1.35rem;margin:0}',
       '.amm-sub{color:var(--amm-muted);font-size:.85rem;width:100%}',
@@ -441,28 +531,35 @@
       '.amm-icon-btn{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--amm-border);background:var(--amm-surface);color:var(--amm-text);font-size:1rem;cursor:pointer}',
       '.amm-sec{font-weight:800;margin:18px 0 8px}',
       '.amm-empty{color:var(--amm-muted);padding:14px;border:1px dashed var(--amm-border);border-radius:16px;text-align:center}',
-      '.amm-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}',
-      '.amm-bar .amm-title{font-weight:800;font-size:1.05rem;flex:1;min-width:110px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-      '.amm-save{font-size:.72rem;color:var(--amm-muted);min-width:64px;text-align:center}',
-      '.amm-canvas{position:relative;height:calc(100dvh - 320px);min-height:300px;overflow:hidden;border:1px solid var(--amm-border);border-radius:16px;background:var(--amm-surface);touch-action:none}',
-      '@media(max-width:900px){.amm-canvas{height:calc(100dvh - 340px)}}',
+      '.amm-bar{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;margin-bottom:6px}',
+      '.amm-tools{display:flex;align-items:center;gap:6px;overflow-x:auto;margin-bottom:6px;padding-bottom:2px;scrollbar-width:none}',
+      '.amm-tools .amm-icon-btn{flex:none}',
+      '.amm-bar .amm-title{font-weight:800;font-size:1.05rem;flex:1;min-width:84px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.amm-save{font-size:.72rem;color:var(--amm-muted);min-width:58px;text-align:center}',
+      '.amm-canvas{position:relative;height:min(56dvh,560px);min-height:330px;width:100%;overflow:hidden;border:1px solid var(--amm-border);border-radius:16px;background:var(--amm-surface);touch-action:none}',
+      '@media(max-width:900px){.amm-canvas{height:min(54dvh,520px)}}',
+      '.amm-hint{font-size:.78rem;color:var(--amm-muted);margin:0 0 6px;min-height:1.1em}',
       '.amm-world{position:absolute;inset:0;transform-origin:0 0}',
       '.amm-world svg{position:absolute;inset:0;overflow:visible;pointer-events:none}',
-      '.amm-node{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 12px;border-radius:999px;border:2px solid;background:var(--amm-raised);color:var(--amm-text);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;min-height:42px;text-align:center;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.12)}',
+      '.amm-node{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:4px;padding:6px 9px;border-radius:999px;border:2px solid;background:var(--amm-raised);color:var(--amm-text);font:inherit;font-size:.86rem;font-weight:600;cursor:pointer;min-height:44px;text-align:center;max-width:280px;overflow-wrap:anywhere;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.12)}',
       '.amm-node.root{background:#172554;color:#fff;font-weight:800;font-size:1rem}',
       '.amm-node.sel{outline:3px solid var(--amm-accent);outline-offset:2px}',
       '.amm-node.hit{outline:3px solid #e8a100;outline-offset:2px}',
-      '.amm-node .amm-badge{font-size:.62rem;font-weight:800;border-radius:99px;padding:1px 6px;background:var(--amm-accent);color:#fff;flex:none}',
+      '.amm-node .amm-badge{font-size:.6rem;font-weight:800;border-radius:99px;padding:1px 4px;background:var(--amm-accent);color:#fff;flex:none}',
       '.amm-node .amm-badge.unavail{background:#dc2626}',
       '.amm-node .amm-plus{font-size:.7rem;color:var(--amm-muted);flex:none}',
-      '.amm-panel{margin-top:10px;border:1px solid var(--amm-border);border-radius:16px;background:var(--amm-surface);padding:12px}',
+      '.amm-node.dot{padding:0;border-radius:50%;min-height:0;box-shadow:none}',
+      '.amm-node .amm-badge.warn{background:#b45309}',
+      '.amm-panel{margin-top:10px;border:1px solid var(--amm-border);border-radius:16px;background:var(--amm-surface);padding:12px;box-shadow:0 4px 18px rgba(0,0,0,.10)}',
       '.amm-panel h3{margin:0 0 4px;font-size:1rem;word-break:break-word}',
       '.amm-meta{color:var(--amm-muted);font-size:.8rem;margin-bottom:10px;line-height:1.7}',
       '.amm-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center}',
       '.amm-actions .amm-btn{min-height:44px;padding:6px 12px}',
       '.amm-swatches{display:flex;gap:6px;flex-wrap:wrap}',
-      '.amm-swatch{width:40px;height:40px;border-radius:50%;border:2px solid var(--amm-border);cursor:pointer}',
+      '.amm-swatch{width:44px;height:44px;border-radius:50%;border:2px solid var(--amm-border);cursor:pointer}',
       '.amm-swatch.on{outline:3px solid var(--amm-accent);outline-offset:2px}',
+      '.amm-input,.amm-select,.amm-textarea{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--amm-border);background:var(--amm-surface);color:var(--amm-text);font:inherit;width:100%}',
+      '.amm-textarea{min-height:64px;resize:vertical}',
       '.amm-input,.amm-select{min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--amm-border);background:var(--amm-surface);color:var(--amm-text);font:inherit;width:100%}',
       '.amm-field{margin-bottom:10px}.amm-field label{display:block;font-weight:700;font-size:.85rem;margin-bottom:4px}',
       '.amm-results{display:grid;gap:6px;max-height:240px;overflow:auto;margin-top:6px}',
@@ -471,7 +568,7 @@
       '.amm-result.on{border-color:var(--amm-accent);outline:2px solid var(--amm-accent)}',
       '.amm-dialog-back{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:90;display:flex;align-items:flex-end;justify-content:center}',
       '@media(min-width:700px){.amm-dialog-back{align-items:center}}',
-      '.amm-dialog{background:var(--amm-surface);color:var(--amm-text);width:min(560px,100%);max-height:88dvh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}',
+      '.amm-dialog{background:var(--amm-surface);color:var(--amm-text);width:min(560px,100%);box-sizing:border-box;max-height:88dvh;overflow:auto;border-radius:20px 20px 0 0;padding:16px}',
       '@media(min-width:700px){.amm-dialog{border-radius:20px}}',
       '.amm-dialog h3{margin:0 0 12px}',
       '.amm-dialog-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}',
@@ -756,7 +853,8 @@
     var st = {
       map: map, selectedId: map.root.id, scale: 1, tx: 0, ty: 0,
       studyDepth: null, revealed: new Set(), hits: new Set(),
-      saveTimer: null, lay: null
+      saveTimer: null, viewportTimer: null, lay: null,
+      history: [], future: [], lodBucket: -1, userViewport: false
     };
     current = st;
 
@@ -779,12 +877,20 @@
       draw();
     }, L('وضع الدراسة: إخفاء النصوص للاسترجاع', 'Study mode: hide labels for recall'));
     studyBtn.setAttribute('aria-pressed', 'false');
-    bar.append(searchBtn, studyBtn);
-    bar.append(btn('amm-icon-btn', '−', function () { zoomBy(0.8); }, L('تصغير', 'Zoom out')));
-    bar.append(btn('amm-icon-btn', '＋', function () { zoomBy(1.25); }, L('تكبير', 'Zoom in')));
-    bar.append(btn('amm-icon-btn', '⛶', function () { fit(); }, L('ملاءمة للشاشة', 'Fit to screen')));
     bar.append(btn('amm-btn', L('تصدير', 'Export'), exportDialog));
     root.append(bar);
+    var tools = el('div', 'amm-tools');
+    tools.append(searchBtn, studyBtn);
+    tools.append(btn('amm-icon-btn', '−', function () { zoomBy(0.8); }, L('تصغير', 'Zoom out')));
+    tools.append(btn('amm-icon-btn', '＋', function () { zoomBy(1.25); }, L('تكبير', 'Zoom in')));
+    tools.append(btn('amm-icon-btn', '⛶', function () { fitAll(true); }, L('عرض الخريطة كلها', 'Fit whole map')));
+    tools.append(btn('amm-icon-btn', '◎', function () { centerOn(st.selectedId, true); },
+      L('توسيط العقدة المحددة', 'Center on selected node')));
+    var undoBtn = btn('amm-icon-btn', '↩', function () { undo(); }, L('تراجع', 'Undo'));
+    var redoBtn = btn('amm-icon-btn', '↪', function () { redo(); }, L('إعادة', 'Redo'));
+    undoBtn.disabled = true; redoBtn.disabled = true;
+    tools.append(undoBtn, redoBtn);
+    root.append(tools);
 
     var searchRow = el('div', 'amm-searchrow'); searchRow.hidden = true;
     var searchInput = el('input', 'amm-input');
@@ -808,7 +914,9 @@
       found.slice(0, 30).forEach(function (f) {
         var desc = countNodes(f.n) - 1;
         var b = btn('amm-result', '', function () {
+          var wasCollapsed = f.path.some(function (p) { return p.collapsed; });
           f.path.forEach(function (p) { p.collapsed = false; });
+          if (wasCollapsed) { draw(); st.scheduleSave(); }
           select(f.n.id, true);
         });
         b.append(document.createTextNode(f.n.text));
@@ -835,6 +943,9 @@
     studyRow.append(el('span', 'amm-note', L('اضغط عقدة مخفية لإظهارها', 'Tap a hidden node to reveal it')));
     root.append(studyRow);
 
+    var hintEl = el('div', 'amm-hint', '');
+    hintEl.setAttribute('role', 'status');
+    root.append(hintEl);
     var canvas = el('div', 'amm-canvas');
     canvas.setAttribute('aria-label', L('لوحة الخريطة — اسحب للتحريك وقرّب بإصبعين', 'Map canvas — drag to pan, pinch to zoom'));
     var world = el('div', 'amm-world');
@@ -849,23 +960,73 @@
         (map.note ? '· ' + map.note : '')));
     }
 
+    function labelLimit() {
+      if (countNodes(map.root) <= 30) return 99;
+      if (st.scale < 0.72) return 1;
+      if (st.scale < 1.0) return 2;
+      if (st.scale < 1.35) return 3;
+      return 99;
+    }
     function applyTransform() {
       world.style.transform = 'translate(' + st.tx + 'px,' + st.ty + 'px) scale(' + st.scale + ')';
-    }
-    function fit(initial) {
-      if (!st.lay) return;
-      var cw = canvas.clientWidth || 360, ch = canvas.clientHeight || 420;
-      var s = Math.min(cw / Math.max(1, st.lay.bbox.w), ch / Math.max(1, st.lay.bbox.h)) * 0.94;
-      st.scale = Math.max(0.08, Math.min(1.6, s));
-      var cx = (st.lay.bbox.minX + st.lay.bbox.maxX) / 2;
-      var cy = (st.lay.bbox.minY + st.lay.bbox.maxY) / 2;
-      if (initial && st.scale < 0.45) {
-        // Big map: open readable on the center; fit-all stays on the button.
-        st.scale = 0.55; cx = 0; cy = 0;
+      var bucket = labelLimit();
+      var hint = bucket === 1
+        ? L('نظرة عامة — اضغط فرعًا للتقريب إليه، أو ⛶ لعرض الكل، أو ◎ لتوسيط المحددة',
+            'Overview — tap a branch to zoom in, ⛶ fits all, ◎ centers the selection')
+        : '';
+      if (hintEl.textContent !== hint) hintEl.textContent = hint;
+      if (st.lay && bucket !== st.lodBucket) {
+        st.lodBucket = bucket;
+        requestAnimationFrame(function () { if (current === st) draw(); });
       }
-      st.tx = cw / 2 - cx * st.scale;
-      st.ty = ch / 2 - cy * st.scale;
+    }
+    function captureViewport() {
+      var cw = canvas.clientWidth || 360, ch = canvas.clientHeight || 420;
+      map.viewport = { cx: (cw / 2 - st.tx) / st.scale, cy: (ch / 2 - st.ty) / st.scale, scale: st.scale };
+    }
+    function scheduleViewportSave() {
+      st.userViewport = true;
+      captureViewport();
+      clearTimeout(st.viewportTimer);
+      st.viewportTimer = setTimeout(function () { st.flushSave(); }, 700);
+    }
+    function fitBox(box, maxScale, save) {
+      var cw = canvas.clientWidth || 360, ch = canvas.clientHeight || 420;
+      var sc = Math.min(cw / Math.max(1, box.w), ch / Math.max(1, box.h)) * 0.92;
+      st.scale = Math.max(0.08, Math.min(maxScale || 1.6, sc));
+      st.tx = cw / 2 - box.cx * st.scale;
+      st.ty = ch / 2 - box.cy * st.scale;
       applyTransform();
+      if (save) scheduleViewportSave();
+    }
+    function fitAll(save) {
+      if (!st.lay) return;
+      var b = st.lay.bbox;
+      fitBox({ w: b.w, h: b.h, cx: (b.minX + b.maxX) / 2, cy: (b.minY + b.maxY) / 2 }, 1.6, save);
+    }
+    function overviewFit() {
+      if (!st.lay) return;
+      if (countNodes(map.root) <= 30) { fitAll(false); return; }
+      // Root + depth-1 branches only: readable labels, center near middle,
+      // deeper detail appears progressively as the user zooms (LOD).
+      var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+      st.lay.pos.forEach(function (p) {
+        if (p.depth > 1) return;
+        minX = Math.min(minX, p.x - p.w / 2); maxX = Math.max(maxX, p.x + p.w / 2);
+        minY = Math.min(minY, p.y - p.h / 2); maxY = Math.max(maxY, p.y + p.h / 2);
+      });
+      fitBox({ w: maxX - minX, h: maxY - minY, cx: (minX + maxX) / 2, cy: (minY + maxY) / 2 }, 1.1, false);
+    }
+    function restoreViewport() {
+      var v = map.viewport;
+      if (!v || !isFinite(v.cx) || !isFinite(v.cy) || !isFinite(v.scale)) return false;
+      var cw = canvas.clientWidth || 360, ch = canvas.clientHeight || 420;
+      st.scale = Math.max(0.08, Math.min(3, v.scale));
+      st.tx = cw / 2 - v.cx * st.scale;
+      st.ty = ch / 2 - v.cy * st.scale;
+      st.userViewport = true;
+      applyTransform();
+      return true;
     }
     function zoomBy(f, px, py) {
       var cw = canvas.clientWidth || 360, ch = canvas.clientHeight || 420;
@@ -875,16 +1036,19 @@
       st.ty = py - (py - st.ty) * (ns / st.scale);
       st.scale = ns;
       applyTransform();
+      scheduleViewportSave();
     }
-    function panTo(id) {
+    function centerOn(id, save, targetScale) {
       var p = st.lay && st.lay.pos.get(id);
       if (!p) return;
       var cw = canvas.clientWidth || 360, ch = canvas.clientHeight || 420;
-      if (st.scale < 0.55) st.scale = 0.85;
+      st.scale = targetScale || Math.max(0.95, Math.min(1.25, st.scale));
       st.tx = cw / 2 - p.x * st.scale;
       st.ty = ch / 2 - p.y * st.scale;
       applyTransform();
+      if (save) scheduleViewportSave();
     }
+    function panTo(id) { centerOn(id, false); }
 
     function draw() {
       st.lay = layout(map.root);
@@ -902,19 +1066,38 @@
         svg.append(path);
       });
       world.append(svg);
+      var limit = labelLimit();
+      st.lodBucket = limit;
       st.lay.pos.forEach(function (p) {
         var n = p.node;
         var hidden = st.studyDepth != null && p.depth > st.studyDepth && !st.revealed.has(n.id);
-        var b = btn('amm-node' + (p.depth === 0 ? ' root' : '') +
+        var dot = !hidden && p.depth > limit;
+        var b = btn('amm-node' + (p.depth === 0 ? ' root' : '') + (dot ? ' dot' : '') +
           (n.id === st.selectedId ? ' sel' : '') + (st.hits.has(n.id) ? ' hit' : ''), '', function () {
-          if (hidden) st.revealed.add(n.id);
+          if (hidden) { st.revealed.add(n.id); select(n.id, false); return; }
+          var wasDot = dot, wasOverview = st.scale < 0.72 && p.depth <= 1 && n.children.length;
           select(n.id, false);
+          if (wasDot || wasOverview) centerOn(n.id, true, 1.0);
         });
         b.style.left = p.x + 'px'; b.style.top = p.y + 'px';
-        b.style.width = p.w + 'px'; b.style.minHeight = p.h + 'px';
         b.style.borderColor = p.color;
         b.dataset.nodeId = n.id;
+        b.setAttribute('aria-label', n.text);
+        if (dot) {
+          var d = Math.max(14, Math.min(64, 20 / Math.max(0.08, st.scale)));
+          b.style.width = d + 'px'; b.style.height = d + 'px'; b.style.minHeight = '0';
+          b.style.background = p.color;
+          world.append(b);
+          return;
+        }
+        b.style.width = p.w + 'px'; b.style.minHeight = p.h + 'px';
         b.append(document.createTextNode(hidden ? '•••' : n.text));
+        if (!hidden && relStatusOf(n) === 'unverified') {
+          var warn = el('span', 'amm-badge warn', '⚠');
+          warn.title = L('علاقة غير موثّقة', 'Unverified relation');
+          b.append(warn);
+        }
+        if (!hidden && n.desc) b.append(el('span', 'amm-plus', '≡'));
         if (n.fj && !hidden) {
           var badge = el('span', 'amm-badge' + (n.linkStatus === 'unavailable' ? ' unavail' : ''),
             n.linkStatus === 'unavailable' ? '3D ✕' : '3D');
@@ -930,10 +1113,16 @@
     }
     function select(id, pan) {
       st.selectedId = id;
-      draw();
+      var els = world.querySelectorAll('.amm-node');
+      if (st.lay && els.length === st.lay.pos.size) {
+        // Fast path: no full DOM rebuild for a plain selection tap.
+        els.forEach(function (e) { e.classList.toggle('sel', e.dataset.nodeId === id); });
+        renderPanel();
+      } else draw();
       if (pan) panTo(id);
     }
-    st.draw = draw; st.select = select; st.fit = fit;
+    st.draw = draw; st.select = select; st.fit = fitAll; st.fitAll = fitAll;
+    st.overviewFit = overviewFit; st.centerOn = centerOn;
 
     st.scheduleSave = function () {
       saveEl.textContent = L('جارٍ الحفظ…', 'Saving…');
@@ -941,7 +1130,8 @@
       st.saveTimer = setTimeout(function () { st.flushSave(); }, 600);
     };
     st.flushSave = function () {
-      clearTimeout(st.saveTimer);
+      clearTimeout(st.saveTimer); clearTimeout(st.viewportTimer);
+      if (st.userViewport) captureViewport();
       return saveMap(map).then(function () {
         var t = new Date().toLocaleTimeString(ar() ? 'ar-EG' : 'en-GB', { hour: '2-digit', minute: '2-digit' });
         saveEl.textContent = L('حُفظ ', 'Saved ') + t;
@@ -950,10 +1140,42 @@
         saveEl.textContent = L('فشل الحفظ: ', 'Save failed: ') + (e.message || e);
       });
     };
+    function snapshot() {
+      return { root: JSON.parse(JSON.stringify(map.root)), title: map.title, selectedId: st.selectedId };
+    }
+    function beginEdit() {
+      st.history.push(snapshot());
+      if (st.history.length > 60) st.history.shift();
+      st.future = [];
+      syncHistoryBtns();
+    }
+    function restore(snap) {
+      map.root = snap.root; map.title = snap.title;
+      st.selectedId = findNode(map.root, snap.selectedId) ? snap.selectedId : map.root.id;
+      titleEl.textContent = map.title;
+      draw(); st.scheduleSave(); syncHistoryBtns();
+    }
+    function undo() {
+      if (!st.history.length) return;
+      st.future.push(snapshot());
+      restore(st.history.pop());
+    }
+    function redo() {
+      if (!st.future.length) return;
+      st.history.push(snapshot());
+      restore(st.future.pop());
+    }
+    function syncHistoryBtns() {
+      undoBtn.disabled = !st.history.length;
+      redoBtn.disabled = !st.future.length;
+    }
+    st.beginEdit = beginEdit; st.undo = undo; st.redo = redo;
     function changed(selectId) {
+      // Editing never resets the viewport: redraw in place, keep pan/zoom.
       titleEl.textContent = map.title;
       if (selectId) st.selectedId = selectId;
       draw();
+      syncHistoryBtns();
       st.scheduleSave();
     }
     st.changed = changed;
@@ -963,13 +1185,28 @@
         var picked = null;
         var text = field(body, L('نص العقدة', 'Node text'), el('input', 'amm-input'));
         text.value = initial.text || '';
-        var rel = null, custom = null;
+        var desc = field(body, L('وصف (اختياري)', 'Description (optional)'), el('textarea', 'amm-textarea'));
+        desc.value = initial.desc || '';
+        var rel = null, custom = null, relSource = null, relStatus = null, relNote = null;
         if (initial.relation !== null) {
           rel = field(body, L('العلاقة بالعقدة الأم', 'Relation to parent'), relationSelect(initial.relation || 'Part of'));
           custom = field(body, L('علاقة مخصصة (عند اختيار Custom)', 'Custom relation (when Custom chosen)'), el('input', 'amm-input'));
           custom.value = initial.relationCustom || '';
           custom.parentElement.hidden = rel.value !== 'Custom';
           rel.addEventListener('change', function () { custom.parentElement.hidden = rel.value !== 'Custom'; });
+          relSource = field(body, L('مصدر العلاقة / مرجعها', 'Relation source / reference'), el('input', 'amm-input'));
+          relSource.value = initial.relSource || '';
+          relSource.placeholder = L('مثال: كتاب التشريح ص… أو ملاحظاتي', 'e.g. textbook p.… or my notes');
+          relStatus = field(body, L('حالة التحقق', 'Verification status'), el('select', 'amm-select'));
+          [['unverified', L('⚠ غير موثّقة', '⚠ Unverified')],
+           ['student-notes', L('من ملاحظات طالب', 'From student notes')],
+           ['checked', L('✓ موثّقة بمصدر', '✓ Checked against a source')]].forEach(function (pair) {
+            var o = el('option', null, pair[1]); o.value = pair[0];
+            if (pair[0] === (initial.relStatus || 'unverified')) o.selected = true;
+            relStatus.append(o);
+          });
+          relNote = field(body, L('ملاحظة على العلاقة (اختياري)', 'Relation note (optional)'), el('input', 'amm-input'));
+          relNote.value = initial.relNote || '';
         }
         if (initial.pick !== false) {
           anatomyPicker(body, function (x) {
@@ -978,16 +1215,30 @@
           });
         }
         var err = el('div', 'amm-err'); body.append(err);
+        var dupConfirmed = false;
         dialogActions(body, [
           { label: L('إلغاء', 'Cancel'), onclick: close },
           { label: L('حفظ', 'Save'), kind: 'primary', onclick: function () {
             var v = text.value.trim();
             if (!v) { err.textContent = L('اكتب نص العقدة أو اختر بنية.', 'Enter node text or pick a structure.'); return; }
+            var struct = picked && norm(picked.en) === norm(v) ? picked : null;
+            if (struct && !dupConfirmed) {
+              var dup = findByFj(map.root, struct.fj);
+              if (dup && dup.id !== initial.nodeId) {
+                dupConfirmed = true;
+                err.textContent = L('هذه البنية مرتبطة أصلًا بعقدة «', 'Already linked to node “') + dup.text +
+                  L('». اضغط «حفظ» مرة أخرى للربط رغم ذلك.', '”. Tap Save again to link anyway.');
+                return;
+              }
+            }
             onSubmit({
-              text: v,
+              text: v, desc: desc.value.trim(),
               relation: rel ? rel.value : undefined,
               relationCustom: custom ? custom.value.trim() : '',
-              struct: picked && norm(picked.en) === norm(v) ? picked : null
+              relSource: relSource ? relSource.value.trim() : '',
+              relStatus: relStatus ? relStatus.value : undefined,
+              relNote: relNote ? relNote.value.trim() : '',
+              struct: struct
             });
             close();
           } }
@@ -1002,6 +1253,16 @@
       }
     }
 
+    function applyForm(node, v) {
+      node.desc = v.desc || undefined;
+      if (v.relation) {
+        node.relation = v.relation;
+        node.relationCustom = v.relationCustom || undefined;
+        node.relSource = v.relSource || undefined;
+        node.relStatus = v.relStatus || 'unverified';
+        node.relNote = v.relNote || undefined;
+      }
+    }
     function renderPanel() {
       var hit = findNode(map.root, st.selectedId) || { node: map.root, parent: null, depth: 0, path: [] };
       var n = hit.node;
@@ -1009,7 +1270,26 @@
       panel.append(el('h3', null, n.text));
       var meta = [];
       if (hit.path.length) meta.push(L('المسار: ', 'Path: ') + hit.path.map(function (p) { return p.text; }).join(' ← '));
-      if (n.relation) meta.push(L('العلاقة: ', 'Relation: ') + (n.relation === 'Custom' && n.relationCustom ? n.relationCustom : n.relation));
+      if (n.desc) meta.push(n.desc);
+      if (n.relation) {
+        var stTxt = { unverified: L('⚠ غير موثّقة', '⚠ unverified'),
+          'student-notes': L('من ملاحظات طالب', 'student notes'),
+          checked: L('✓ موثّقة بمصدر', '✓ checked') }[relStatusOf(n)];
+        meta.push(L('العلاقة: ', 'Relation: ') +
+          (n.relation === 'Custom' && n.relationCustom ? n.relationCustom : n.relation) +
+          ' (' + stTxt + ')' +
+          (n.relSource ? ' · ' + L('المصدر: ', 'Source: ') + n.relSource : ' · ' + L('بلا مصدر مسجل', 'no source recorded')) +
+          (n.relNote ? ' · ' + n.relNote : ''));
+      }
+      var lastChange = (map.changeLog || []).filter(function (c) { return c.nodeId === n.id; }).pop();
+      if (lastChange) meta.push(L('آخر تغيير مسجل: ', 'Last logged change: ') +
+        ({ text: L('النص', 'text'), relation: L('العلاقة', 'relation'),
+           relationCustom: L('العلاقة المخصصة', 'custom relation'), add: L('إضافة', 'add'),
+           delete: L('حذف', 'delete'), link3d: L('ربط 3D', '3D link'),
+           unlink3d: L('إلغاء ربط 3D', '3D unlink'),
+           'add-from-3d': L('إضافة من العارض', 'added from viewer') }[lastChange.field] || lastChange.field) +
+        ' «' + lastChange.from + '» ← «' + lastChange.to + '»' +
+        (lastChange.source ? ' · ' + lastChange.source : ''));
       meta.push(L('أبناء مباشرون', 'Children') + ' ' + n.children.length +
         ' · ' + L('أحفاد', 'Descendants') + ' ' + (countNodes(n) - 1));
       if (n.fj) {
@@ -1023,36 +1303,50 @@
       var actions = el('div', 'amm-actions');
       actions.append(btn('amm-btn primary', L('＋ ابن', '＋ Child'), function () {
         nodeForm(L('عقدة ابن جديدة', 'New child node'), { relation: 'Part of' }, function (v) {
+          beginEdit();
           var child = addNode(map, n.id, v.text, { relation: v.relation });
-          if (v.relationCustom) child.relationCustom = v.relationCustom;
+          applyForm(child, v);
           applyStruct(child, v.struct);
+          logChange(map, child.id, 'add', '', v.text, v.relSource);
           changed(child.id);
         });
       }));
       if (hit.parent) actions.append(btn('amm-btn', L('＋ أخ', '＋ Sibling'), function () {
         nodeForm(L('عقدة أخ جديدة', 'New sibling node'), { relation: n.relation || 'Part of' }, function (v) {
+          beginEdit();
           var sib = addNode(map, hit.parent.id, v.text, { relation: v.relation });
-          if (v.relationCustom) sib.relationCustom = v.relationCustom;
+          applyForm(sib, v);
           applyStruct(sib, v.struct);
+          logChange(map, sib.id, 'add', '', v.text, v.relSource);
           changed(sib.id);
         });
       }));
       actions.append(btn('amm-btn', L('✎ تحرير', '✎ Edit'), function () {
         nodeForm(L('تحرير العقدة', 'Edit node'),
-          { text: n.text, relation: hit.parent ? (n.relation || 'Part of') : null, relationCustom: n.relationCustom },
+          { text: n.text, desc: n.desc, nodeId: n.id,
+            relation: hit.parent ? (n.relation || 'Part of') : null,
+            relationCustom: n.relationCustom, relSource: n.relSource,
+            relStatus: relStatusOf(n), relNote: n.relNote },
           function (v) {
+            beginEdit();
+            var oldText = n.text, oldRel = n.relation || '';
             n.text = v.text.slice(0, MAX_TEXT);
-            if (v.relation) { n.relation = v.relation; n.relationCustom = v.relationCustom || undefined; }
+            applyForm(n, v);
             applyStruct(n, v.struct);
+            if (oldText !== n.text) logChange(map, n.id, 'text', oldText, n.text, v.relSource);
+            if (v.relation && oldRel !== v.relation)
+              logChange(map, n.id, 'relation', oldRel, v.relation, v.relSource);
             if (hit.depth === 0 && !map.title) map.title = n.text;
             changed(n.id);
           });
       }));
       if (n.children.length) actions.append(btn('amm-btn',
         n.collapsed ? L('فرد الفرع', 'Expand') : L('طي الفرع', 'Collapse'), function () {
+          beginEdit();
           n.collapsed = !n.collapsed;
           changed(n.id);
         }));
+      actions.append(btn('amm-btn', L('◎ توسيط', '◎ Center'), function () { centerOn(n.id, true); }));
       if (n.fj && n.linkStatus !== 'unavailable')
         actions.append(btn('amm-btn primary', L('عرض 3D', 'View 3D'), function () { summon3D(n); }));
       actions.append(btn('amm-btn', n.fj ? L('إعادة ربط 3D', 'Re-link 3D') : L('ربط ببنية 3D', 'Link 3D structure'), function () {
@@ -1063,12 +1357,23 @@
           dialogActions(body, [
             { label: L('إلغاء', 'Cancel'), onclick: close },
             ...(n.fj ? [{ label: L('إلغاء الربط', 'Unlink'), kind: 'danger', onclick: function () {
+              beginEdit();
+              logChange(map, n.id, 'unlink3d', n.fj, '', '');
               delete n.fj; delete n.en; delete n.side; delete n.sys;
               delete n.linkSource; delete n.modelVersion; delete n.linkStatus;
               close(); changed(n.id);
             } }] : []),
             { label: L('ربط', 'Link'), kind: 'primary', onclick: function () {
               if (!picked) { err.textContent = L('اختر بنية من النتائج أولًا.', 'Pick a structure from the results first.'); return; }
+              var dup = findByFj(map.root, picked.fj);
+              if (dup && dup.id !== n.id && !err.dataset.dupOk) {
+                err.dataset.dupOk = '1';
+                err.textContent = L('هذه البنية مرتبطة أصلًا بعقدة «', 'Already linked to node “') + dup.text +
+                  L('». اضغط «ربط» مرة أخرى للربط رغم ذلك.', '”. Tap Link again to link anyway.');
+                return;
+              }
+              beginEdit();
+              logChange(map, n.id, 'link3d', n.fj || '', picked.fj, LINK_SOURCE);
               applyStruct(n, picked);
               close(); changed(n.id);
             } }
@@ -1077,16 +1382,19 @@
       }));
       if (hit.parent) actions.append(btn('amm-btn danger', L('🗑 حذف', '🗑 Delete'), function () {
         var doDelete = function () {
+          beginEdit();
+          logChange(map, n.id, 'delete', n.text, '', '');
           hit.parent.children = hit.parent.children.filter(function (c) { return c.id !== n.id; });
           changed(hit.parent.id);
         };
-        if (!n.children.length) { doDelete(); return; }
-        openDialog(L('حذف العقدة وأبنائها؟', 'Delete node and its children?'), function (body, close) {
-          body.append(el('p', null, L('«', '“') + n.text + L('» لها ', '” has ') + (countNodes(n) - 1) +
-            L(' عقدة تحتها. سيُحذف الفرع كله.', ' nodes under it. The whole branch will be deleted.')));
+        openDialog(L('حذف العقدة؟', 'Delete node?'), function (body, close) {
+          body.append(el('p', null, n.children.length
+            ? L('«', '“') + n.text + L('» لها ', '” has ') + (countNodes(n) - 1) +
+              L(' عقدة تحتها. سيُحذف الفرع كله. يمكن التراجع بـ↩.', ' nodes under it. The whole branch will be deleted. Undo with ↩.')
+            : L('سيُحذف «', '“') + n.text + L('». يمكن التراجع بـ↩.', '” will be deleted. Undo with ↩.')));
           dialogActions(body, [
             { label: L('إلغاء', 'Cancel'), onclick: close },
-            { label: L('حذف الفرع', 'Delete branch'), kind: 'danger', onclick: function () { close(); doDelete(); } }
+            { label: L('حذف', 'Delete'), kind: 'danger', onclick: function () { close(); doDelete(); } }
           ]);
         });
       }));
@@ -1099,14 +1407,32 @@
         relSel.style.width = 'auto'; relSel.style.flex = '1'; relSel.style.minWidth = '150px';
         relSel.setAttribute('aria-label', L('علاقة العقدة بالأم', 'Relation to parent'));
         relSel.addEventListener('change', function () {
+          beginEdit();
+          logChange(map, n.id, 'relation', n.relation || '', relSel.value, n.relSource || '');
           n.relation = relSel.value;
+          if (relStatusOf(n) === 'checked') n.relStatus = 'unverified';
           changed(n.id);
         });
         styleRow.append(relSel);
+        if (n.relation === 'Custom') {
+          var customIn = el('input', 'amm-input');
+          customIn.value = n.relationCustom || '';
+          customIn.placeholder = L('علاقة مخصصة…', 'Custom relation…');
+          customIn.style.flex = '1'; customIn.style.minWidth = '130px';
+          customIn.setAttribute('aria-label', L('علاقة مخصصة', 'Custom relation'));
+          customIn.addEventListener('change', function () {
+            beginEdit();
+            logChange(map, n.id, 'relationCustom', n.relationCustom || '', customIn.value.trim(), n.relSource || '');
+            n.relationCustom = customIn.value.trim() || undefined;
+            changed(n.id);
+          });
+          styleRow.append(customIn);
+        }
       }
       var sw = el('div', 'amm-swatches');
       COLORS.forEach(function (c) {
         var b = btn('amm-swatch' + (n.color === c ? ' on' : ''), '', function () {
+          beginEdit();
           n.color = c; changed(n.id);
         }, L('لون الفرع', 'Branch color') + ' ' + c);
         b.style.background = c;
@@ -1131,19 +1457,8 @@
             close();
           } },
           { label: 'PNG', onclick: function () {
-            var svg = exportSVG(map);
-            var img = new Image();
-            img.onload = function () {
-              var c = el('canvas');
-              var scale = Math.min(2, 2400 / Math.max(1, img.width));
-              c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-              var g = c.getContext('2d');
-              g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height);
-              g.drawImage(img, 0, 0, c.width, c.height);
-              c.toBlob(function (b) { if (b) download(safeName(map.title) + '.png', b); }, 'image/png');
-              URL.revokeObjectURL(img.src);
-            };
-            img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+            exportPNG(map).then(function (b) { download(safeName(map.title) + '.png', b); })
+              .catch(function () { /* surfaced by missing download; SVG/JSON remain */ });
             close();
           } }
         ]);
@@ -1176,8 +1491,10 @@
       }
     });
     var endPointer = function (e) {
+      var had = pointers.has(e.pointerId);
       pointers.delete(e.pointerId);
       if (pointers.size < 2) lastPinch = 0;
+      if (had && pointers.size === 0) scheduleViewportSave();
     };
     canvas.addEventListener('pointerup', endPointer);
     canvas.addEventListener('pointercancel', endPointer);
@@ -1188,7 +1505,10 @@
     }, { passive: false });
 
     draw();
-    requestAnimationFrame(function () { fit(true); });
+    requestAnimationFrame(function () {
+      if (current !== st) return;
+      if (!restoreViewport()) overviewFit();
+    });
     saveEl.textContent = L('محفوظة على جهازك', 'Saved on your device');
     return st;
   }
@@ -1270,6 +1590,7 @@
                 } else {
                   node = addNode(map, map.root.id, struct.en, opts);
                 }
+                logChange(map, node.id, 'add-from-3d', '', struct.en, LINK_SOURCE);
                 saveMap(map).then(function () {
                   close();
                   if (current && current.map.id === map.id) {
@@ -1288,7 +1609,9 @@
   }
 
   window.ApexMindMap = {
-    version: '5.296',
+    version: '5.297',
+    addCurrentToMap: addCurrentToMap,
+    installOverlayButton: installOverlayButton,
     render: function (view, ctx) {
       installOverlayButton();
       return render(view, ctx);
@@ -1296,7 +1619,8 @@
     _test: {
       createMap: createMap, createNode: createNode, addNode: addNode,
       countNodes: countNodes, findNode: findNode, findByFj: findByFj,
-      exportJSON: exportJSON, importJSON: importJSON, exportSVG: exportSVG,
+      exportJSON: exportJSON, importJSON: importJSON, exportSVG: exportSVG, exportPNG: exportPNG,
+      relStatusOf: relStatusOf, logChange: logChange,
       templateGermLayers: templateGermLayers, searchStructures: searchStructures,
       layout: layout, saveMap: saveMap, listMaps: listMaps, getMap: getMap,
       deleteMap: deleteMap, summon3D: summon3D, refreshLinkStatus: refreshLinkStatus,
@@ -1312,8 +1636,22 @@
         return {
           mapId: current.map.id, title: current.map.title,
           nodes: countNodes(current.map.root), selectedId: current.selectedId,
-          scale: current.scale
+          scale: current.scale, tx: current.tx, ty: current.ty,
+          viewport: current.map.viewport || null,
+          history: current.history.length, future: current.future.length,
+          lodBucket: current.lodBucket
         };
+      },
+      fitAll: function () { if (current) current.fitAll(true); },
+      overviewFit: function () { if (current) current.overviewFit(); },
+      centerOn: function (id) { if (current) current.centerOn(id || current.selectedId, true); },
+      undo: function () { if (current) current.undo(); },
+      redo: function () { if (current) current.redo(); },
+      flushSave: function () { return current ? current.flushSave() : Promise.resolve(); },
+      setViewport: function (scale, tx, ty) {
+        if (!current) return;
+        current.scale = scale; current.tx = tx; current.ty = ty;
+        current.draw();
       },
       select: function (id) { if (current) current.select(id, true); },
       currentMap: function () { return current ? current.map : null; }
