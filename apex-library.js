@@ -542,6 +542,20 @@ function ensurePptStyles() {
     .ppt-table{border-collapse:collapse;width:100%;table-layout:fixed}
     .ppt-table td{border:1px solid #94a3b8;vertical-align:top;overflow:hidden;overflow-wrap:break-word;padding:4px 6px}
     .ppt-notes{max-height:28%;overflow:auto;padding:10px 14px;border-top:1px solid var(--border,#e5e7eb);font-size:.9rem;line-height:1.7;background:var(--surface,#fff);white-space:pre-wrap}
+    .ppt-viewer .pdf-bar.ppt-bar2{flex-direction:column;align-items:stretch;flex-wrap:nowrap;max-height:none;overflow:visible;gap:4px}
+    .ppt-row{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+    .ppt-row::-webkit-scrollbar{display:none}
+    .ppt-row .btn{flex:0 0 auto;padding:4px 5px!important;font-size:.75rem!important;min-width:32px}
+    .ppt-row .small{font-size:.72rem;white-space:nowrap}
+    .ppt-row .pdf-page-input{width:42px;flex:0 0 auto}
+    .ppt-more-menu{position:absolute;inset-inline-end:8px;top:96px;z-index:60;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#cbd5e1);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:8px;display:flex;flex-direction:column;gap:2px;max-height:62dvh;overflow:auto;min-width:220px}
+    .ppt-more-menu[hidden]{display:none}
+    .ppt-more-menu button{display:flex;align-items:center;gap:8px;text-align:start;min-height:42px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;font:inherit}
+    .ppt-more-menu button:hover{background:var(--surface2,#f1f5f9)}
+    .ppt-viewer.ppt-focus .rd-float,.ppt-viewer.ppt-focus .axo-mini{display:none!important}
+    .ppt-unsupported{display:flex;align-items:center;justify-content:center;padding:6px;text-align:center;font-size:.8rem;color:#92400e;background:#fef3c7;border:1px dashed #d97706;box-sizing:border-box}
+    .ppt-motion-badge{position:absolute;inset-inline-start:8px;bottom:8px;z-index:5;background:rgba(146,64,14,.92);color:#fff;border-radius:8px;padding:3px 8px;font-size:.72rem;pointer-events:none}
+    .ppt-media-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:auto;min-height:44px;padding:8px 16px;border-radius:999px;border:0;background:rgba(15,23,42,.82);color:#fff;cursor:pointer;font-size:.95rem}
     @media (max-width:900px){.ppt-viewer{height:calc(100vh - 150px)}}
   `;
   document.head.append(st);
@@ -575,7 +589,8 @@ async function pptRels(zip, partPath) {
   const d = await pptReadXml(zip, `${dir ? dir + '/' : ''}_rels/${file}.rels`);
   const map = {};
   if (d) for (const r of pptAll(d.documentElement, PPT_NS.rel, 'Relationship')) {
-    map[r.getAttribute('Id')] = { target: pptResolve(dir, r.getAttribute('Target')), type: r.getAttribute('Type') || '' };
+    const ext = r.getAttribute('TargetMode') === 'External';
+    map[r.getAttribute('Id')] = { target: ext ? (r.getAttribute('Target') || '') : pptResolve(dir, r.getAttribute('Target')), type: r.getAttribute('Type') || '', external: ext };
   }
   return map;
 }
@@ -1005,7 +1020,22 @@ function pptParaEl(p, ctx, o) {
       if (!text) continue;
       const rs = pptRunStyle(pptFirst(node, PPT_NS.a, 'rPr'), st, ctx.theme);
       const span = pptSpan(text, { ...rs, sz: rs.sz * o.fontScale }, ctx);
-      para.append(span); any = true;
+      const hl = pptFirst(pptFirst(node, PPT_NS.a, 'rPr'), PPT_NS.a, 'hlinkClick');
+      const hlRel = hl && ctx.rels[hl.getAttribute('r:id')];
+      if (hlRel && hlRel.external && /^https?:\/\//.test(hlRel.target)) {
+        const a = h('a', { href: hlRel.target, target: '_blank', rel: 'noopener noreferrer',
+          style: { color: '#2563eb', textDecoration: 'underline', pointerEvents: 'auto' },
+          onclick: (e) => e.stopPropagation() }, span);
+        para.append(a);
+      } else if (hlRel && hlRel.target) {
+        const idx = ctx.deck.slidePaths.indexOf(hlRel.target);
+        if (idx >= 0) {
+          const a = h('a', { href: '#', style: { color: '#2563eb', textDecoration: 'underline', pointerEvents: 'auto' },
+            onclick: (e) => { e.preventDefault(); e.stopPropagation(); document.dispatchEvent(new CustomEvent('apex-ppt-jump', { detail: { n: idx + 1 } })); } }, span);
+          para.append(a);
+        } else para.append(span);
+      } else para.append(span);
+      any = true;
     } else if (node.localName === 'br') {
       para.append(h('br'));
     }
@@ -1114,46 +1144,72 @@ async function pptSpEl(sp, ctx, tr) {
 }
 async function pptPicEl(pic, ctx, tr) {
   const box = pptBoxOf(pic);
+  if (!box) return null;
   const blipFill = pptFirst(pic, PPT_NS.p, 'blipFill');
   const rid = pptFirst(blipFill, PPT_NS.a, 'blip')?.getAttribute('r:embed');
   const target = rid && ctx.rels[rid]?.target;
-  if (!box || !target) return null;
-  const url = await pptMediaUrl(ctx.deck, target);
-  const pb = pptPlace(box, tr, ctx);
-  if (!url) {
-    const ps = { left: pb.x + 'px', top: pb.y + 'px', width: pb.w + 'px', height: pb.h + 'px' };
-    pptTransformCss(ps, box);
-    return h('div', { class: 'ppt-shape', style: { ...ps, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '4px', textAlign: 'center', fontSize: '.8rem', color: '#64748b', background: '#f1f5f9', border: '1px dashed #94a3b8', boxSizing: 'border-box' } },
-      getLang() === 'ar' ? 'صورة بصيغة لا يعرضها المتصفح' : 'Image format not supported by the browser');
+  const mediaEls = [...pic.getElementsByTagNameNS('*', 'videoFile'),
+    ...pic.getElementsByTagNameNS('*', 'audioFile'),
+    ...pic.getElementsByTagNameNS('*', 'media')];
+  let media = null, rel = null;
+  for (const me of mediaEls) {
+    const r = ctx.rels[me.getAttribute('r:link') || me.getAttribute('r:embed')];
+    if (r && r.target) { media = me; rel = r; break; }
   }
-  const src = pptFirst(blipFill, PPT_NS.a, 'srcRect');
-  const cl = pptNum(src?.getAttribute('l')) / 100000, ct = pptNum(src?.getAttribute('t')) / 100000;
-  const cr = pptNum(src?.getAttribute('r')) / 100000, cb = pptNum(src?.getAttribute('b')) / 100000;
-  const vw = Math.max(0.05, 1 - cl - cr), vh = Math.max(0.05, 1 - ct - cb);
-  const s = { left: pb.x + 'px', top: pb.y + 'px', width: pb.w + 'px', height: pb.h + 'px' };
-  pptTransformCss(s, box);
-  const frame = h('div', { class: 'ppt-shape', style: s });
-  frame.append(h('img', { src: url, alt: '', style: {
-    position: 'absolute', maxWidth: 'none', objectFit: 'fill',
-    width: (100 / vw) + '%', height: (100 / vh) + '%',
-    left: (-cl * 100 / vw) + '%', top: (-ct * 100 / vh) + '%',
-  } }));
-  // Video / audio inside the slide: a play button over its poster; the file is unpacked only when pressed.
-  const media = pptFirst(pic, PPT_NS.a, 'videoFile') || pptFirst(pic, PPT_NS.a, 'audioFile');
-  const rel = media && ctx.rels[media.getAttribute('r:link') || media.getAttribute('r:embed')];
+  if (!target && !rel) return null;
+  const url = target ? await pptMediaUrl(ctx.deck, target) : null;
+  const pb = pptPlace(box, tr, ctx);
+  const frameStyle = { left: pb.x + 'px', top: pb.y + 'px', width: pb.w + 'px', height: pb.h + 'px' };
+  pptTransformCss(frameStyle, box);
+  const frame = h('div', { class: 'ppt-shape', style: frameStyle });
+  if (url) {
+    const src = pptFirst(blipFill, PPT_NS.a, 'srcRect');
+    const cl = pptNum(src?.getAttribute('l')) / 100000, ct = pptNum(src?.getAttribute('t')) / 100000;
+    const cr = pptNum(src?.getAttribute('r')) / 100000, cb = pptNum(src?.getAttribute('b')) / 100000;
+    const vw = Math.max(0.05, 1 - cl - cr), vh = Math.max(0.05, 1 - ct - cb);
+    frame.append(h('img', { src: url, alt: '', style: {
+      position: 'absolute', maxWidth: 'none', objectFit: 'fill',
+      width: (100 / vw) + '%', height: (100 / vh) + '%',
+      left: (-cl * 100 / vw) + '%', top: (-ct * 100 / vh) + '%',
+    } }));
+  } else if (!rel) {
+    frame.append(h('div', { class: 'ppt-unsupported', style: { position: 'absolute', inset: '0' } },
+      getLang() === 'ar' ? '⚠ صورة بصيغة لا يعرضها المتصفح' : '⚠ Image format not supported by the browser'));
+    return frame;
+  } else {
+    frame.style.background = '#0f172a';
+  }
+  // Embedded audio/video inside the slide itself (offline: bytes come from
+  // the PPTX zip). Clear play button; unsupported formats are labelled,
+  // never silently dropped. External media links open as links.
   if (rel) {
-    const audio = media.localName === 'audioFile';
-    const play = h('button', { type: 'button', class: 'btn sm', style: { position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', pointerEvents: 'auto' }, onclick: async (e) => {
-      e.stopPropagation();
-      const f = ctx.deck.zip.file(rel.target);
-      if (!f) { play.textContent = 'الوسائط غير مضمّنة في الملف'; return; }
-      const ext = rel.target.split('.').pop().toLowerCase();
-      const type = (audio ? 'audio/' : 'video/') + ({ mp3: 'mpeg', m4a: 'mp4', m4v: 'mp4', mov: 'mp4' }[ext] || ext);
-      const el = h(audio ? 'audio' : 'video', { controls: true, playsinline: true, style: { position: 'absolute', left: '0', top: '0', width: '100%', height: audio ? 'auto' : '100%', background: '#000', pointerEvents: 'auto' } });
-      el.onerror = () => el.replaceWith(h('div', { style: { position: 'absolute', inset: '0', background: '#fff', color: '#000' } }, 'صيغة لا يشغلها المتصفح: ' + ext));
-      el.src = track(URL.createObjectURL(new Blob([await f.async('uint8array')], { type })));
-      frame.append(el); play.remove(); el.play().catch(() => {});
-    } }, '▶ تشغيل');
+    const ext = (rel.target.split('?')[0].split('.').pop() || '').toLowerCase();
+    const audio = media.localName === 'audioFile' || /^(mp3|m4a|wav|ogg|aac|flac|wma)$/.test(ext)
+      || /\/audio$/.test(rel.type || '');
+    const label = audio ? (getLang() === 'ar' ? '▶ تشغيل الصوت' : '▶ Play audio')
+      : (getLang() === 'ar' ? '▶ تشغيل الفيديو' : '▶ Play video');
+    const play = h('button', { type: 'button', class: 'ppt-media-play', 'aria-label': label, title: label,
+      onclick: async (e) => {
+        e.stopPropagation();
+        if (rel.external) { window.open(rel.target, '_blank', 'noopener'); return; }
+        const f = ctx.deck.zip.file(rel.target);
+        if (!f) {
+          play.replaceWith(h('div', { class: 'ppt-unsupported', style: { position: 'absolute', inset: '0' } },
+            getLang() === 'ar' ? '⚠ الوسائط غير مضمّنة في الملف (رابط مفقود)' : '⚠ Media not embedded in the file (missing link)'));
+          return;
+        }
+        const type = (audio ? 'audio/' : 'video/') + ({ mp3: 'mpeg', m4a: 'mp4', m4v: 'mp4', mov: 'mp4', wmv: 'x-ms-wmv', avi: 'x-msvideo' }[ext] || ext);
+        const el = h(audio ? 'audio' : 'video', { controls: true, playsinline: true, preload: 'auto',
+          'data-ppt-media': audio ? 'audio' : 'video',
+          style: { position: 'absolute', left: '0', top: audio ? 'auto' : '0', bottom: audio ? '0' : 'auto',
+            width: '100%', height: audio ? '44px' : '100%', background: '#000', pointerEvents: 'auto' } });
+        const fail = () => el.replaceWith(h('div', { class: 'ppt-unsupported', style: { position: 'absolute', inset: '0' } },
+          (getLang() === 'ar' ? '⚠ صيغة وسائط لا يشغّلها هذا المتصفح: ' : '⚠ Media format this browser cannot play: ') + ext));
+        el.onerror = fail;
+        el.src = track(URL.createObjectURL(new Blob([await f.async('uint8array')], { type })));
+        frame.append(el); play.remove();
+        el.play().catch(() => { /* user can press the native controls */ });
+      } }, label);
     frame.append(play);
   }
   return frame;
@@ -1164,7 +1220,13 @@ async function pptFrameEl(gf, ctx, tr) {
   // Embedded Word/Excel object (often wrapped in mc:AlternateContent): show its preview picture, from the copy that has one.
   const oles = gd ? [...gd.getElementsByTagNameNS(PPT_NS.p, 'oleObj')] : [];
   const pic = oles.map((o) => pptFirst(o, PPT_NS.p, 'pic')).find(Boolean);
-  if (oles.length) return pic ? pptPicEl(pic, ctx, tr) : null;
+  if (oles.length) {
+    if (pic) return pptPicEl(pic, ctx, tr);
+    if (!box) return null;
+    const pb2 = pptPlace(box, tr, ctx);
+    return h('div', { class: 'ppt-shape ppt-unsupported', style: { left: pb2.x + 'px', top: pb2.y + 'px', width: pb2.w + 'px', height: pb2.h + 'px' } },
+      getLang() === 'ar' ? '⚠ كائن مضمّن (OLE) لا يدعمه المتصفح' : '⚠ Embedded OLE object not supported by the browser');
+  }
   const tbl = pptFirst(gd, PPT_NS.a, 'tbl');
   if (box && !tbl) return pptExtraFrame(gd, ctx, tr, box);
   if (!box || !tbl) return null;
@@ -1234,10 +1296,23 @@ async function pptSteps(deck, n) {
   const main = x && all(x, 'cTn').find((c) => c.getAttribute('nodeType') === 'mainSeq');
   const list = main && all(main, 'childTnLst')[0];
   if (!list) return [];
-  return [...list.children].map((click) => all(click, 'cTn').filter((c) => /^(entr|exit)$/.test(c.getAttribute('presetClass') || '')).flatMap((c) => all(c, 'spTgt').slice(0, 1).map((t) => {
+  return [...list.children].map((click) => all(click, 'cTn').filter((c) => c.getAttribute('presetClass')).flatMap((c) => all(c, 'spTgt').slice(0, 1).map((t) => {
     const r = all(t, 'pRg')[0];
-    return { id: t.getAttribute('spid'), show: c.getAttribute('presetClass') === 'entr', from: r ? Number(r.getAttribute('st')) : null, to: r ? Number(r.getAttribute('end')) : null };
+    return { id: t.getAttribute('spid'), show: c.getAttribute('presetClass') === 'entr',
+      cls: c.getAttribute('presetClass'), preset: c.getAttribute('presetID') || '',
+      dur: Math.min(3000, Math.max(150, Number(c.getAttribute('dur')) || 500)),
+      from: r ? Number(r.getAttribute('st')) : null, to: r ? Number(r.getAttribute('end')) : null };
   }))).filter((g) => g.length);
+}
+// Slide transition as written in the file (<p:transition>).
+async function pptTransition(deck, n) {
+  const x = await pptReadXml(deck.zip, deck.slidePaths[n - 1]);
+  const tr = x && pptFirst(x.documentElement, PPT_NS.p, 'transition');
+  if (!tr) return null;
+  const kid = [...tr.childNodes].find((c) => c.nodeType === 1);
+  if (!kid) return null;
+  return { type: kid.localName, dur: Math.min(3000, Math.max(150, Number(tr.getAttribute('dur')) || 600)),
+    dir: kid.getAttribute('dir') || kid.getAttribute('thruBlk') || '' };
 }
 function pptConnEl(cxn, ctx, tr) {
   const box = pptBoxOf(cxn);
@@ -1283,7 +1358,12 @@ async function pptRenderNode(node, ctx, tr, parent) {
       case 'sp': { const el = await pptSpEl(node, ctx, tr); if (el) parent.append(el); break; }
       case 'pic': { const el = await pptPicEl(node, ctx, tr); if (el) parent.append(el); break; }
       case 'graphicFrame': { const el = await pptFrameEl(node, ctx, tr); if (el) parent.append(el); break; }
-      case 'oleObj': { const pic = pptFirst(node, PPT_NS.p, 'pic'); const el = pic ? await pptPicEl(pic, ctx, tr) : null; if (el) parent.append(el); break; }
+      case 'oleObj': { const pic = pptFirst(node, PPT_NS.p, 'pic'); const el = pic ? await pptPicEl(pic, ctx, tr) : null;
+        if (el) parent.append(el);
+        else { const b = pptBoxOf(node); if (b) { const pb = pptPlace(b, tr, ctx);
+          parent.append(h('div', { class: 'ppt-shape ppt-unsupported', style: { left: pb.x + 'px', top: pb.y + 'px', width: pb.w + 'px', height: pb.h + 'px' } },
+            getLang() === 'ar' ? '⚠ كائن مضمّن (OLE) لا يدعمه المتصفح' : '⚠ Embedded OLE object not supported by the browser')); } }
+        break; }
       case 'cxnSp': { const el = pptConnEl(node, ctx, tr); if (el) parent.append(el); break; }
       case 'AlternateContent': {
         const MC = 'http://schemas.openxmlformats.org/markup-compatibility/2006';
@@ -1491,29 +1571,128 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   const ink = makeInk(doc?.id || null); const inkPanel = makeInkPanel(ink, () => cur);
   const readLbl = h('span', { class: 'small muted', style: { whiteSpace: 'nowrap', padding: '0 6px' } }, '');
   const rt = makeReadTimer(doc?.id || null, () => cur, (s) => { readLbl.textContent = `⏱ ${fmtRead(s.ms)}`; readLbl.title = t('read_label'); });
-  const inkBtn = btn(t('ink_btn'), () => inkPanel.toggle(), t('ink_btn'));
-  const sheetBtn = btn(t('sheet_btn'), () => openSheets(doc?.id, cur), t('sheet_btn'));
-  const bar = h('div', { class: 'pdf-bar' },
-    btn(L.prev, () => goTo(cur - 1), '‹'), counter, slideInput, btn(L.next, () => goTo(cur + 1), '›'),
-    h('span', { class: 'pdf-sep' }),
-    btn(L.zoomOut, () => setZoom(zoom / 1.2), '−'), zoomLbl, btn(L.zoomIn, () => setZoom(zoom * 1.2), '+'),
-    btn(t('pdf_fit'), () => setZoom(1), null, 'eye'),
-    h('span', { class: 'pdf-sep' }),
-    btn(L.thumbs, () => toggleThumbs(), null, 'grid'),
-    btn(L.notes, () => toggleNotes(), null, 'note'),
-    ...(pageTools ? [btn(pl('اشرح هذه الشريحة بالذكاء الاصطناعي', 'Explain this slide with AI'), () => pageTools.explain(cur), null, 'ai'), noteBtn] : []),
-    readLbl, inkBtn, sheetBtn,
-    btn('عرض تقديمي', () => present(), '▶ عرض'), btn('تدوير هذه الشريحة', () => turn(cur), '⟳ شريحة'), btn('تدوير كل الشرائح', () => turn(0), '⟳ الكل'),
-    btn('تنزيل الملف', () => apexSave(blob, doc?.name || 'slides.pptx'), '⤓ تنزيل'),
-    btn('بحث في الشرائح', () => findBox(), '⌕ بحث'),
-    btn('OCR', () => __r('js/features/library/pdf-viewer.js').ocrDocument({ ...doc, kind: 'pptx' }), 'OCR'),
-    h('span', { class: 'grow' }),
-    h('button', { class: 'btn ghost small pdf-tools-hide', type: 'button', onclick: () => setToolsOpen(false), title: pl('إخفاء الأدوات', 'Hide tools') }, pl('إخفاء الأدوات ▴', 'Hide tools ▴')),
-    btn(t('pdf_fullscreen'), () => toggleFs(), null, 'focus'));
-  const toolsStrip = h('div', { class: 'pdf-tools-strip' }, h('button', { class: 'btn ghost small pdf-tools-show', type: 'button', onclick: () => setToolsOpen(true), title: pl('إظهار الأدوات', 'Show tools') }, pl('أدوات PPT ▾', 'PPT tools ▾')),
-    h('button', { class: 'btn ghost small', type: 'button', onclick: () => openSheets(doc?.id, cur) }, t('sheet_btn')),
-    h('button', { class: 'btn ghost small', type: 'button', onclick: () => inkPanel.toggle() }, t('ink_btn')));
+  const inkBtn = btn(t('ink_btn'), () => inkPanel.toggle(), '✎ ' + pl('قلم', 'Pen'));
+  // v5.298 reader toolbar: max 2 compact rows + More menu, no duplicates.
+  // Button prefs (hide/show/reorder/pin/focus) persist per player in
+  // localStorage under the same key/format ApexPptStudio uses.
+  const BTN_PLAYER = 'ppt-reader';
+  const motionOn = () => { try { return localStorage.getItem('apex-ppt-motion') !== '0'; } catch (e) { return true; } };
+  const moreMenu = h('div', { class: 'ppt-more-menu', hidden: true, role: 'menu', 'aria-label': pl('المزيد من الأدوات', 'More tools') });
+  const moreBtn = btn(pl('المزيد من الأدوات', 'More tools'), () => { moreMenu.hidden = !moreMenu.hidden; }, pl('المزيد ▾', 'More ▾'));
+  moreBtn.setAttribute('aria-haspopup', 'menu');
+  const fsBtn = btn(t('pdf_fullscreen'), () => toggleFs(), '⛶ ' + t('pdf_fullscreen'));
+  const motionBtn = h('button', { type: 'button', role: 'menuitem', 'aria-pressed': String(motionOn()),
+    onclick: () => {
+      const on = !motionOn();
+      try { localStorage.setItem('apex-ppt-motion', on ? '1' : '0'); } catch (e) {}
+      motionBtn.setAttribute('aria-pressed', String(on));
+      motionBtn.textContent = (on ? '🎬 ' : '⏸ ') + pl('الحركات والانتقالات', 'Animations & transitions') + (on ? ' ✓' : '');
+      if (!on) stopMotion();
+      moreMenu.hidden = true;
+    } }, (motionOn() ? '🎬 ' : '⏸ ') + pl('الحركات والانتقالات', 'Animations & transitions') + (motionOn() ? ' ✓' : ''));
+  const menuBtn = (label, fn, text) => h('button', { type: 'button', role: 'menuitem', 'aria-label': label, title: label,
+    onclick: () => { moreMenu.hidden = true; fn(); } }, text || label);
+  const items = [];
+  const addItem = (id, label, el, zone, essential) => { el.dataset.btnId = id; items.push({ id, label, el, zone, essential: !!essential }); return el; };
+  addItem('prev', L.prev, btn(L.prev, () => goTo(cur - 1), '‹'), 'row1', true);
+  addItem('next', L.next, btn(L.next, () => goTo(cur + 1), '›'), 'row1', true);
+  addItem('zoomOut', L.zoomOut, btn(L.zoomOut, () => setZoom(zoom / 1.2), '−'), 'row1');
+  addItem('zoomIn', L.zoomIn, btn(L.zoomIn, () => setZoom(zoom * 1.2), '+'), 'row1');
+  addItem('fit', t('pdf_fit'), btn(t('pdf_fit'), () => setZoom(1), pl('ملاءمة', 'Fit')), 'row1');
+  addItem('thumbs', L.thumbs, btn(L.thumbs, () => toggleThumbs(), '▦ ' + pl('مصغرات', 'Thumbs')), 'row2');
+  addItem('notes', L.notes, btn(L.notes, () => toggleNotes(), '☰ ' + pl('ملاحظات', 'Notes')), 'row2');
+  addItem('pen', t('ink_btn'), inkBtn, 'row2');
+  addItem('search', pl('بحث في الشرائح', 'Search slides'), btn(pl('بحث في الشرائح', 'Search slides'), () => findBox(), '⌕ ' + pl('بحث', 'Search')), 'row2');
+  addItem('more', pl('المزيد', 'More'), moreBtn, 'row2', true);
+  if (pageTools) {
+    addItem('explain', pl('اشرح بالذكاء الاصطناعي', 'Explain with AI'),
+      menuBtn(pl('اشرح هذه الشريحة بالذكاء الاصطناعي', 'Explain this slide with AI'), () => pageTools.explain(cur), '✨ ' + pl('اشرح بالذكاء', 'AI explain')), 'more');
+    noteBtn.textContent = '📝 ' + pl('ملاحظاتي', 'My notes');
+    if (noteCnt) noteBtn.append(noteCnt);
+    noteBtn.setAttribute('role', 'menuitem');
+    addItem('mynotes', pl('ملاحظاتي', 'My notes'), noteBtn, 'more');
+  }
+  const timerBtn = menuBtn(pl('مؤقّت القراءة', 'Reading timer'), () => {}, '⏱ ' + pl('مؤقّت القراءة', 'Reading timer') + ' ');
+  timerBtn.append(readLbl);
+  addItem('timer', pl('مؤقّت القراءة', 'Reading timer'), timerBtn, 'more');
+  addItem('sheet', t('sheet_btn'), menuBtn(t('sheet_btn'), () => openSheets(doc?.id, cur), '🗒 ' + t('sheet_btn')), 'more');
+  addItem('present', pl('عرض تقديمي', 'Present'), menuBtn(pl('عرض تقديمي', 'Present'), () => present(), '▶ ' + pl('عرض تقديمي', 'Present')), 'more');
+  addItem('rotate', pl('تدوير الشريحة', 'Rotate slide'), menuBtn(pl('تدوير هذه الشريحة', 'Rotate this slide'), () => turn(cur), '⟳ ' + pl('تدوير الشريحة', 'Rotate slide')), 'more');
+  addItem('rotateAll', pl('تدوير الكل', 'Rotate all'), menuBtn(pl('تدوير كل الشرائح', 'Rotate all slides'), () => turn(0), '⟳ ' + pl('تدوير الكل', 'Rotate all')), 'more');
+  addItem('resetSlide', pl('إعادة ضبط الشريحة', 'Reset slide'), menuBtn(pl('إعادة ضبط تدوير هذه الشريحة', 'Reset this slide rotation'), () => resetRot(cur), '↺ ' + pl('إعادة ضبط الشريحة', 'Reset slide')), 'more');
+  addItem('resetAll', pl('إعادة ضبط الكل', 'Reset all'), menuBtn(pl('إعادة ضبط تدوير كل الشرائح', 'Reset all slide rotation'), () => resetRot(0), '↺ ' + pl('إعادة ضبط الكل', 'Reset all')), 'more');
+  addItem('ocr', 'OCR', menuBtn('OCR — ' + pl('استخراج النص', 'extract text'), () => __r('js/features/library/pdf-viewer.js').ocrDocument({ ...doc, kind: 'pptx' }), 'OCR'), 'more');
+  addItem('anatomy', pl('تشريح', 'Anatomy'), menuBtn(pl('استدعاء عضو من التشريح فوق الشريحة', 'Summon anatomy structure above the slide'),
+    () => { if (window.ApexAnatomyOverlay) window.ApexAnatomyOverlay.open({ root }); else window.dispatchEvent(new CustomEvent('apex:summon-anatomy', { detail: { root } })); },
+    '🦴 ' + pl('تشريح', 'Anatomy')), 'more');
+  addItem('motion', pl('الحركات والانتقالات', 'Animations & transitions'), motionBtn, 'more');
+  addItem('download', pl('تنزيل الملف', 'Download file'), menuBtn(pl('تنزيل الملف', 'Download file'), () => apexSave(blob, doc?.name || 'slides.pptx'), '⤓ ' + pl('تنزيل', 'Download')), 'more');
+  addItem('hide', pl('إخفاء الأدوات', 'Hide tools'), menuBtn(pl('إخفاء الأدوات', 'Hide tools'), () => setToolsOpen(false), '▴ ' + pl('إخفاء الأدوات', 'Hide tools')), 'more');
+  fsBtn.setAttribute('role', 'menuitem');
+  addItem('fullscreen', t('pdf_fullscreen'), fsBtn, 'more');
+  addItem('customize', pl('تخصيص الأزرار', 'Customize buttons'), menuBtn(pl('تخصيص الأزرار: إخفاء وترتيب وتثبيت', 'Customize buttons: hide, reorder, pin'),
+    () => openBtnCustomizer(), '⚙ ' + pl('تخصيص الأزرار', 'Customize buttons')), 'more');
+  const btnDefaults = { order: items.map((x) => x.id), hidden: [], pinned: [], focus: false };
+  const loadPrefs = () => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('apex-btn-prefs:' + BTN_PLAYER) || 'null');
+      if (!saved) return JSON.parse(JSON.stringify(btnDefaults));
+      const known = new Set(btnDefaults.order);
+      const order = (saved.order || []).filter((x) => known.has(x));
+      btnDefaults.order.forEach((x) => { if (!order.includes(x)) order.push(x); });
+      return { order, hidden: (saved.hidden || []).filter((x) => known.has(x)),
+        pinned: (saved.pinned || []).filter((x) => known.has(x)), focus: !!saved.focus };
+    } catch (e) { return JSON.parse(JSON.stringify(btnDefaults)); }
+  };
+  let btnPrefs = loadPrefs();
+  const row1 = h('div', { class: 'ppt-row', 'data-ppt-row': '1' });
+  const row2 = h('div', { class: 'ppt-row', 'data-ppt-row': '2' });
+  const bar = h('div', { class: 'pdf-bar ppt-bar2' }, row1, row2, moreMenu);
+  const byId = {}; items.forEach((x) => { byId[x.id] = x; });
+  function applyBtnPrefs() {
+    row1.textContent = ''; row2.textContent = ''; moreMenu.textContent = '';
+    const ordered = btnPrefs.order.map((id) => byId[id]).filter(Boolean);
+    const inRow2 = (x) => x.zone === 'row2' || btnPrefs.pinned.includes(x.id);
+    ordered.filter((x) => x.zone === 'row1').forEach((x) => {
+      row1.append(x.el);
+      if (x.id === 'prev') { counter.style.display = 'none'; row1.append(counter, slideInput); }
+      if (x.id === 'zoomOut') row1.append(zoomLbl);
+      x.el.style.display = (!x.essential && btnPrefs.hidden.includes(x.id)) ? 'none' : '';
+    });
+    ordered.filter((x) => x.zone !== 'row1' && inRow2(x)).forEach((x) => {
+      if (x.id !== 'more') row2.append(x.el);
+      x.el.style.display = (!x.essential && btnPrefs.hidden.includes(x.id)) ? 'none' : '';
+      x.el.classList.toggle('btn', true); x.el.classList.toggle('ghost', true); x.el.classList.toggle('sm', true);
+    });
+    row2.append(moreBtn);
+    ordered.filter((x) => x.zone === 'more' && !btnPrefs.pinned.includes(x.id)).forEach((x) => {
+      moreMenu.append(x.el);
+      x.el.style.display = btnPrefs.hidden.includes(x.id) ? 'none' : '';
+      x.el.classList.remove('btn', 'ghost', 'sm');
+    });
+    root.classList.toggle('ppt-focus', !!btnPrefs.focus);
+  }
+  async function openBtnCustomizer() {
+    try {
+      if (!window.ApexPptStudio) {
+        await new Promise((res, rej) => {
+          const sc = document.createElement('script');
+          sc.src = 'apex-ppt-studio.js?v=5.298';
+          sc.onload = res; sc.onerror = rej; document.head.append(sc);
+        });
+      }
+      window.ApexPptStudio.openButtonCustomizer({
+        player: BTN_PLAYER, items: items.map((x) => ({ id: x.id, label: x.label, essential: x.essential })),
+        prefs: btnPrefs, defaults: btnDefaults,
+        onChange: (p) => { btnPrefs = p; applyBtnPrefs(); },
+      });
+    } catch (e) { console.warn('button customizer failed', e); }
+  }
+  const toolsStrip = h('div', { class: 'pdf-tools-strip' },
+    h('button', { class: 'btn ghost small pdf-tools-show', type: 'button', onclick: () => setToolsOpen(true),
+      'aria-label': pl('إظهار الأدوات', 'Show tools'), title: pl('إظهار الأدوات', 'Show tools') }, pl('أدوات PPT ▾', 'PPT tools ▾')));
   const root = h('div', { class: 'ppt-viewer' }, toolsStrip, bar, inkPanel, h('div', { class: 'ppt-body' }, thumbs, stage), notesEl);
+  applyBtnPrefs();
   host.append(root);
   root.dataset.kb = '1';
   root._kb = {
@@ -1571,6 +1750,76 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     if (doc?.id) __r('js/database/db.js').kvSet('stats', 'rot:' + doc.id, rot);
     applyScale();
   }
+  function resetRot(n) {
+    if (n) delete rot.p[n]; else { rot.all = 0; rot.p = {}; }
+    if (doc?.id) __r('js/database/db.js').kvSet('stats', 'rot:' + doc.id, rot);
+    applyScale();
+  }
+  // ---- motion: slide transitions + entrance animations, stoppable ----
+  let motionAnims = [];
+  function stopMotion() {
+    motionAnims.forEach((a) => { try { a.cancel(); } catch (e) {} });
+    motionAnims = [];
+    root.querySelectorAll('.ppt-motion-badge').forEach((b) => b.remove());
+  }
+  function pauseMediaOutside(n) {
+    root.querySelectorAll('video, audio').forEach((el) => {
+      const page = el.closest('.ppt-page');
+      if (!page || Number(page.dataset.n) !== n) { try { el.pause(); } catch (e) {} }
+    });
+  }
+  const TRANS_OK = { fade: 1, push: 1, cover: 1, wipe: 1, pull: 1, split: 1, circle: 1, diamond: 1, plus: 1, wedge: 1, zoom: 1, dissolve: 1 };
+  async function playMotion(n) {
+    stopMotion();
+    if (!motionOn() || destroyed) return;
+    try {
+      const [{ el }, trans, steps] = await Promise.all([getSlide(n), pptTransition(deck, n), pptSteps(deck, n)]);
+      // the slide element mounts when it scrolls into view; wait briefly
+      for (let i = 0; i < 12 && !el.isConnected && !destroyed && cur === n; i++) await new Promise((r) => setTimeout(r, 250));
+      if (destroyed || cur !== n || !el.isConnected) return;
+      if (trans) {
+        let frames = null;
+        if (trans.type === 'fade' || trans.type === 'dissolve') frames = [{ opacity: 0 }, { opacity: 1 }];
+        else if (['push', 'cover', 'pull', 'wipe'].includes(trans.type)) frames = [{ transform: 'translateX(6%)', opacity: .4 }, { transform: 'translateX(0)', opacity: 1 }];
+        else if (trans.type === 'split') frames = [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0 0 0)' }];
+        else if (['circle', 'diamond', 'plus', 'wedge'].includes(trans.type)) frames = [{ clipPath: 'circle(0% at 50% 50%)' }, { clipPath: 'circle(75% at 50% 50%)' }];
+        else if (trans.type === 'zoom') frames = [{ transform: 'scale(.92)', opacity: .4 }, { transform: 'scale(1)', opacity: 1 }];
+        if (frames && el.animate) {
+          const base = el.style.transform;
+          const anim = el.animate(frames.map((f) => ({ ...f, transform: f.transform ? base + ' ' + f.transform : base })),
+            { duration: trans.dur, easing: 'ease-out' });
+          motionAnims.push(anim);
+        }
+        if (!TRANS_OK[trans.type]) {
+          const badge = h('span', { class: 'ppt-motion-badge' },
+            pl('⚠ انتقال «' + trans.type + '» يُعرض كتلاشي (غير مدعوم كاملاً)', '⚠ Transition "' + trans.type + '" shown as fade (not fully supported)'));
+          el.append(badge);
+          setTimeout(() => badge.remove(), 2600);
+        }
+      }
+      const entr = steps.map((g) => g.filter((a) => a.cls === 'entr')).filter((g) => g.length);
+      const other = steps.flat().filter((a) => a.cls !== 'entr' && a.cls !== 'exit');
+      entr.forEach((group, gi) => {
+        group.forEach((a) => {
+          const targets = [...el.querySelectorAll(`[data-spid="${CSS.escape(a.id)}"]`)];
+          targets.forEach((t2) => {
+            if (!t2.animate) return;
+            const anim = t2.animate(
+              [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'translateY(0)' }],
+              { duration: a.dur, delay: gi * 280, easing: 'ease-out', fill: 'backwards' });
+            motionAnims.push(anim);
+          });
+        });
+      });
+      if (other.length) {
+        const badge = h('span', { class: 'ppt-motion-badge' },
+          pl('⚠ ' + other.length + ' حركة تأكيد/مسار غير مدعومة كاملة', '⚠ ' + other.length + ' emphasis/motion-path animation(s) not fully supported'));
+        el.append(badge);
+        setTimeout(() => badge.remove(), 2600);
+      }
+    } catch (e) { /* motion is best-effort, slide stays readable */ }
+  }
+
   let texts = null;
   function findBox() {
     const old = stage.parentElement.querySelector('.ppt-find'); if (old) return old.remove();
@@ -1596,7 +1845,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     const apply = (a, visible) => targets(a).forEach((e) => { e.style.transition = 'opacity .35s'; e.style.opacity = visible ? '1' : '0'; });
     const box = h('div', { style: { position: 'relative', overflow: 'hidden' } }), num = h('div', { style: { position: 'absolute', bottom: '8px', color: '#aaa' }, dir: 'ltr' });
     const show = async () => {
-      const k = n, { el } = await pptBuildSlide(deck, k), st = await pptSteps(deck, k); if (k !== n) return;
+      const k = n, { el } = await pptBuildSlide(deck, k), st = (await pptSteps(deck, k)).map((g) => g.filter((a) => a.cls === 'entr' || a.cls === 'exit')).filter((g) => g.length); if (k !== n) return;
       shownEl = el; steps = st; at = Math.min(at, st.length);
       const first = new Set(); for (const a of st.flat()) { const key = a.id + ':' + a.from; if (!first.has(key)) { first.add(key); if (a.show) apply(a, false); } }
       for (const g of st.slice(0, at)) for (const a of g) apply(a, a.show);
@@ -1612,7 +1861,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     };
     const close = () => { ov.remove(); document.removeEventListener('keydown', key, true); window.removeEventListener('resize', show); window.removeEventListener('hashchange', close); goTo(n); };
     const key = (e) => { if (e.key === 'Escape') close(); else if (['ArrowRight', 'PageDown', ' '].includes(e.key)) step(1); else if (['ArrowLeft', 'PageUp'].includes(e.key)) step(-1); else return; e.preventDefault(); e.stopPropagation(); };
-    const x = h('button', { type: 'button', class: 'btn sm', style: { position: 'absolute', top: 'calc(8px + env(safe-area-inset-top))', right: '8px' }, onclick: (e) => { e.stopPropagation(); close(); } }, '✕');
+    const x = h('button', { type: 'button', class: 'btn sm', 'aria-label': pl('إنهاء العرض التقديمي', 'Exit presentation'), title: pl('إنهاء العرض التقديمي', 'Exit presentation'), style: { position: 'absolute', top: 'calc(8px + env(safe-area-inset-top))', right: '8px', minWidth: '44px', minHeight: '44px' }, onclick: (e) => { e.stopPropagation(); close(); } }, '✕ ' + pl('إنهاء', 'Exit'));
     const ov = h('div', { dir: 'ltr', style: { position: 'fixed', inset: '0', background: '#000', zIndex: 99999, display: 'flex', alignItems: 'center', justifyContent: 'center', touchAction: 'none' } }, box, num, x);
     ov.addEventListener('pointerdown', (e) => { x0 = e.clientX; });
     ov.addEventListener('pointerup', (e) => { if (e.target.closest('button, video, audio')) return; const d = e.clientX - x0; step(Math.abs(d) > 40 ? (d < 0 ? 1 : -1) : (e.clientX > ov.clientWidth / 3 ? 1 : -1)); });
@@ -1688,6 +1937,8 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
       else if (tr.bottom > cr.bottom) thumbs.scrollTo({ top: thumbs.scrollTop + (tr.bottom - cr.bottom), behavior: 'smooth' });
     }
     getSlide(n).then((r) => { if (!destroyed && cur === n) notesEl.textContent = r.notes || L.noNotes; }).catch(() => {});
+    pauseMediaOutside(n);
+    playMotion(n);
     onSlide(n, N);
   }
   function goTo(n) {
@@ -1768,13 +2019,16 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     else if (e.key === '0') setZoom(1);
   };
   document.addEventListener('keydown', onKey);
+  const onJump = (e) => { if (!destroyed && root.isConnected && e.detail && e.detail.n) goTo(e.detail.n); };
+  document.addEventListener('apex-ppt-jump', onJump);
   stage.addEventListener('wheel', (e) => {
     if (!(e.ctrlKey || e.metaKey)) return;
     e.preventDefault();
     setZoom(e.deltaY < 0 ? zoom * 1.1 : zoom / 1.1, e.clientX, e.clientY);
   }, { passive: false });
 
-  const onFs = () => { const c = stageCenter(); const a = pptAnchorAt(c.x, c.y); applyScale(); pptPinTo(a, c.x, c.y); };
+  const onFs = () => { const c = stageCenter(); const a = pptAnchorAt(c.x, c.y); applyScale(); pptPinTo(a, c.x, c.y);
+    fsBtn.textContent = document.fullscreenElement ? '✕ ' + pl('خروج من ملء الشاشة', 'Exit fullscreen') : '⛶ ' + t('pdf_fullscreen'); };
   document.addEventListener('fullscreenchange', onFs);
   let roRaf = 0;
   const ro = new ResizeObserver(() => { cancelAnimationFrame(roRaf); roRaf = requestAnimationFrame(() => { if (destroyed) return; const c = stageCenter(); const a = pptAnchorAt(c.x, c.y); applyScale(); pptPinTo(a, c.x, c.y); }); });
@@ -1987,6 +2241,8 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     destroy() {
       destroyed = true; ink.dispose(); rt.stop(); clearTimeout(pressT); if (window.APEX_CURSOR && window.APEX_CURSOR.docId === (doc && doc.id)) window.APEX_CURSOR = null; if (unsubNotes) unsubNotes();
       document.removeEventListener('keydown', onKey);
+      document.removeEventListener('apex-ppt-jump', onJump);
+      stopMotion(); pauseMediaOutside(-1);
       document.removeEventListener('fullscreenchange', onFs);
       ro.disconnect(); pageIo.disconnect(); thumbIo.disconnect();
       built.clear(); pending.clear();

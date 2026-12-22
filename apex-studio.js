@@ -2270,7 +2270,7 @@ function normalizeDeck(input, opts) {
      duplicate content/question pair may survive. Failure is an error
      (valid=false), never a warning the save path can ignore. */
   function finalGate(finalSlides) {
-    var pairs = duplicatePairs(finalSlides);
+    var pairs = opts.userEdited ? [] : duplicatePairs(finalSlides); // v5.298: a deck the user edited/duplicated on purpose is theirs
     if(pairs.length) errors.push(issue('duplicate_slides',
       (lang === 'ar' ? 'بوابة صفر تكرار: بقي ' + pairs.length + ' زوج شرائح مكررة/شبه مكررة (تشابه ≥0.72) — ادمجها أو احذفها قبل الحفظ.'
                      : 'Zero-duplicate gate: ' + pairs.length + ' duplicate/near-duplicate slide pair(s) remain (similarity >= 0.72) — merge or remove them before saving.'),
@@ -2288,7 +2288,7 @@ function normalizeDeck(input, opts) {
   var out = [];
   function baseSlide(raw, kind, layout) {
   var preserved = {};
-  ['subtitle','big','items','steps','terms','headers','rows','left','right','explanation','variant','explOnly','sourceRefs','sourceDocId','fg','bg','textColor','background','backgroundColor','color'].forEach(function(k) {
+  ['subtitle','big','items','steps','terms','headers','rows','left','right','explanation','variant','explOnly','sourceRefs','sourceDocId','fg','bg','textColor','background','backgroundColor','color','_typo','_keep','_edited'].forEach(function(k) {
   if(raw && raw[k] != null) preserved[k] = raw[k];
   });
   return Object.assign(preserved, {
@@ -2459,7 +2459,7 @@ function normalizeDeck(input, opts) {
      deck already normalized to the exact target. Re-running split/dedupe/
      merge would regroup slides the user just reviewed, so only the caps
      and audits below still apply. */
-  var preserveDeck = !!(opts.preserveCount && targetSlides && !maxSlidesCap
+  var preserveDeck = !!opts.userEdited || !!(opts.preserveCount && targetSlides && !maxSlidesCap
     && out.length === ((out.some(function(s) { return s.kind === 'summary'; }) || verbatim) ? targetSlides : targetSlides - 1));
   if(!preserveDeck) {
   var splitOut = [];
@@ -2821,7 +2821,7 @@ function normalizeDeck(input, opts) {
     return moved;
   }
   var overflowMoved = 0;
-  out.forEach(function(s) { overflowMoved += enforceSlideCaps(s); });
+  if(!opts.userEdited) out.forEach(function(s) { overflowMoved += enforceSlideCaps(s); }); // v5.298 edited text stays on its slide (overflow is warned in the editor, never moved silently)
   if(overflowMoved) {
     warnings.push(issue('overflow_to_notes',
       (lang === 'ar' ? 'نُقل ' + overflowMoved + ' عنصرًا فائضًا إلى ملاحظات المتحدث حفاظًا على سقف ' + wordBudget + ' كلمة و' + COUNT_CAPS.bullets + ' نقاط للشريحة دون حذف أي نص.'
@@ -2857,9 +2857,9 @@ function normalizeDeck(input, opts) {
   var summaryIdx = -1;
   out.forEach(function(s, i) { if(s.kind === 'summary') summaryIdx = i; });
   var summary;
-  if(summaryIdx >= 0) {
+  if(summaryIdx >= 0 && !opts.userEdited) {
   summary = out.splice(summaryIdx, 1)[0];
-  } else if(verbatim) {
+  } else if(verbatim || opts.userEdited) {
   summary = null;
   }else{
   summary = baseSlide({}, 'summary', 'summary');

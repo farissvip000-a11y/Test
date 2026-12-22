@@ -605,6 +605,32 @@ function notesXml(text, rtl) {
 }
 
 // slides: normalized objects ({layout, title, ...}); opts: { theme, title, rtl, JSZip }
+// v5.298 per-slide typography from the PPT Studio editor: slide scale x
+// title/body scale applied to run sizes, alignment and text colour.
+// Footer/number/logo shapes are chrome and stay untouched.
+function applySlideTypo(xml, typo) {
+  if (!typo) return xml;
+  const scale = Math.max(0.5, Math.min(2, Number(typo.scale) || 1));
+  const tScale = scale * Math.max(0.5, Math.min(2, Number(typo.title) || 1));
+  const bScale = scale * Math.max(0.5, Math.min(2, Number(typo.body) || 1));
+  const hex = (v) => { const m = String(v || '').replace(/^#/, '').toUpperCase(); return /^[0-9A-F]{6}$/.test(m) ? m : null; };
+  const tCol = hex(typo.titleColor), bCol = hex(typo.color);
+  if (tScale === 1 && bScale === 1 && !typo.align && !tCol && !bCol && !typo.bold) return xml;
+  return xml.replace(/<p:sp>[\s\S]*?<\/p:sp>/g, (shape) => {
+    const name = (shape.match(/<p:cNvPr id="\d+" name="([^"]*)"/) || [])[1] || '';
+    if (/^(Footer|Number|Brand|APEX logo|Accent|Decor|Kicker|Attribution)/.test(name)) return shape;
+    const isTitle = /title/i.test(name);
+    const f = isTitle ? tScale : bScale;
+    let out = shape;
+    if (f !== 1) out = out.replace(/sz="(\d+)"/g, (m, v) => 'sz="' + Math.max(600, Math.round(Number(v) * f)) + '"');
+    if (typo.align) out = out.replace(/algn="[^"]*"/g, 'algn="' + typo.align + '"');
+    if (typo.bold && !isTitle) out = out.replace(/(<a:rPr[^>]*?) b="0"/g, '$1 b="1"');
+    const col = isTitle ? tCol : bCol;
+    if (col) out = out.replace(/(<a:rPr[^>]*>)([\s\S]*?)(<\/a:rPr>)/g,
+      (m, a, inner, z) => a + inner.replace(/<a:srgbClr val="[0-9A-Fa-f]{6}"\/>/, '<a:srgbClr val="' + col + '"/>') + z);
+    return out;
+  });
+}
 async function buildPptx(slides, opts = {}) {
   setFontScale(opts.fontScale);
   if (!globalThis.ApexStudio && globalThis.__apexStudioLoad) { try { await globalThis.__apexStudioLoad(); } catch (e) { /* warned by caller */ } } // v5.208: never build template-B silently
@@ -629,7 +655,7 @@ async function buildPptx(slides, opts = {}) {
       }
       return { ...s, citations };
     });
-    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim, targetSlides: Number(opts.targetSlides) > 0 ? Number(opts.targetSlides) : 0, sourcePageCount: Number(opts.sourcePageCount) > 0 ? Number(opts.sourcePageCount) : 0, preserveCount: !!opts.preserveSlides }); // v5.215 verbatim capped in build too
+    const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim, targetSlides: Number(opts.targetSlides) > 0 ? Number(opts.targetSlides) : 0, sourcePageCount: Number(opts.sourcePageCount) > 0 ? Number(opts.sourcePageCount) : 0, preserveCount: !!opts.preserveSlides, userEdited: !!opts.userEdited }); // v5.215 verbatim capped in build too
     if (normalized.slides.length) slides = normalized.slides;
     if (typeof opts.onWarnings === 'function') { try { opts.onWarnings(normalized.warnings || []); } catch (e) { /* caller reporting must not break the build */ } }
     if (normalized.errors && normalized.errors.length) throw new Error(normalized.errors.map((e) => e.message).join('\n')); // v5.290 exact-count / zero-duplicate hard gate, before save
@@ -666,7 +692,7 @@ async function buildPptx(slides, opts = {}) {
   const isBi = (x) => x.layout === 'bilingual' || isBiTitle(x); const rtl = opts.rtl != null ? !!opts.rtl : detectRtl(allText);
   const deckTitle = String(opts.title || (slides[0] && slides[0].title) || 'APEX 27').slice(0, 120);
   if (Number(opts.targetSlides) > 0 && slides.length !== Math.round(Number(opts.targetSlides))) throw new Error(`بوابة العدد الدقيق: طلبت ${Math.round(Number(opts.targetSlides))} شريحة بالضبط وأُنتج ${slides.length} — لم يُحفظ شيء. Exact-count gate: requested ${Math.round(Number(opts.targetSlides))}, produced ${slides.length}; nothing was saved.`);
-  if (studio && studio.duplicatePairs) { const dupPairs = studio.duplicatePairs(slides); if (dupPairs.length) throw new Error(`بوابة صفر تكرار: ${dupPairs.length} زوج شرائح مكررة/شبه مكررة — ادمجها أو احذفها قبل الحفظ. Zero-duplicate gate: ${dupPairs.length} duplicate pair(s); merge or remove before saving.`); }
+  if (studio && studio.duplicatePairs && !opts.userEdited) { const dupPairs = studio.duplicatePairs(slides); if (dupPairs.length) throw new Error(`بوابة صفر تكرار: ${dupPairs.length} زوج شرائح مكررة/شبه مكررة — ادمجها أو احذفها قبل الحفظ. Zero-duplicate gate: ${dupPairs.length} duplicate pair(s); merge or remove before saving.`); }
   const zip = new JSZip(); const n = slides.length; const hasNotes = true;
   const ct = [['/ppt/presentation.xml', 'presentationml.presentation.main'], ['/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster'], ['/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout'], ['/ppt/notesMasters/notesMaster1.xml', 'presentationml.notesMaster'], ['/ppt/presProps.xml', 'presentationml.presProps'], ['/ppt/viewProps.xml', 'presentationml.viewProps'], ['/ppt/tableStyles.xml', 'presentationml.tableStyles']];
   const ctXml = `${HDR}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="emf" ContentType="image/x-emf"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="webp" ContentType="image/webp"/>`
@@ -768,7 +794,7 @@ async function buildPptx(slides, opts = {}) {
     const c = { rtl: srtl, th: thS, plan, scene: sc || null, id: 2, imgRids: [], nextId() { return ++this.id; } };
     const build = BUILD[s.layout] || BUILD.bullets; const idx = i + 1; const title = s.layout === 'title';
     const bg = title ? thS.titleBg : thS.bg; const logoKey = title ? 'FFFFFF' : (thS.logo || 'FFFFFF'); c.imgRids = (s.images || []).map((_, k) => 'rId' + (4 + k)); (s.images || []).forEach((im, k) => zip.file(`ppt/media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`, im.data, { compression: 'STORE' })); const fusedRid = fusedBgs[i] ? 'rId' + (4 + (s.images || []).length) : null; if (fusedBgs[i]) zip.file(`ppt/media/fused-${idx}.jpg`, fusedBgs[i], { compression: 'STORE' }); const shapes = (fusedRid ? picXml(c, fusedRid, 0, 0, 13.333, 7.5, 'Source scene background') : '') + build(c, s, idx, deckTitle) + (opts.logo === false ? '' : logoPic(c, 'rId3'));
-    let slideXml = `${HDR}<p:sld ${NS}><p:cSld><p:bg><p:bgPr>${fill(bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grp}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
+    let slideXml = applySlideTypo(`${HDR}<p:sld ${NS}><p:cSld><p:bg><p:bgPr>${fill(bg)}<a:effectLst/></p:bgPr></p:bg><p:spTree>${grp}${shapes}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`, s._typo);
     if (studio && opts.animate !== false) {
       const shapeMeta = [...shapes.matchAll(/<p:cNvPr id="(\d+)" name="([^"]*)"/g)]
         .map((m) => ({ id: Number(m[1]), name: m[2] }));
