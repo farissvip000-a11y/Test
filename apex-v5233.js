@@ -1,7 +1,6 @@
 /* APEX v5.233 — remaining-failure hub. Arabic/English only.
    Honest scope: link-sync groups (not a cloud server), original exam-style
-   questions (not copied official papers), real HRA female parts (not a
-   complete openly-licensed female body). Everything autosaves locally. */
+   questions (not copied official papers). Everything autosaves locally. */
 (function (root, factory) {
   const api = factory();
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -98,7 +97,7 @@
   const api={VERSION,SUBJECTS,LAB_MODES,fetchJsonRetry,offlineReadiness,validateSubjectPack,subjectPipeline,streakWeekly,focusPlan,focusState,masteryModel,examWeakPlan,localDay,addDays,daysBetween,planMath,labCatalog,scoreAnswer,streakInfo,encodePayload,decodePayload,examBlueprint};
 
   api.boot=function(win){
-    const doc=win.document; if(doc.getElementById('apex233-btn'))return;
+    const doc=win.document; if(doc.querySelector('.a233-sheet'))return;
     let lang='ar'; try{lang=localStorage.getItem('apex233.lang')||localStorage.getItem('apex.lower.lang')||((doc.documentElement.lang||'ar').startsWith('en')?'en':'ar');}catch(e){}
     if(lang!=='en')lang='ar';
     const L=(ar,en)=>lang==='ar'?ar:en;
@@ -116,10 +115,9 @@
       <header class="a233-head"><div><b>⚡ ${L('مركز التفوق','Excellence hub')} · v${VERSION}</b><small id="a233-saved">✓ ${L('حفظ تلقائي على الجهاز','Autosave on device')}</small></div>
       <div class="a233-headbtns"><button type="button" class="a233-btn" id="a233-lang">${lang==='ar'?'English':'العربية'}</button><button type="button" class="a233-btn" id="a233-close" aria-label="${L('إغلاق','Close')}">✕</button></div></header>
       <nav class="a233-tabs" id="a233-tabs"></nav><main class="a233-main" id="a233-main" tabindex="-1"></main></div>`;
-    const launch=btn('⚡ '+L('التفوق','Excellence'),openHub,'a233-launch');launch.id='apex233-btn';launch.setAttribute('aria-haspopup','dialog');
-    doc.body.append(overlay,launch);
+    doc.body.append(overlay); // v5.293 owner order: no floating excellence button; menu entry opens the hub
     const main=overlay.querySelector('#a233-main'),tabs=overlay.querySelector('#a233-tabs');
-    const TABS=[['home','🏠 '+L('نظرة','Overview')],['plan','🎯 '+L('خطة امتحان','Exam plan')],['oral','🎙 '+L('شفوي','Oral')],['snap','📸 Snap'],['streak','🔥 Streak'],['groups','👥 '+L('مجموعات','Groups')],['builder','🛠 '+L('اصنع تطبيقك','Build yours')],['female','♀ '+L('الأنثى','Female')],['lab','🧪 '+L('مختبر 168','Lab 168')],['exams','📝 '+L('امتحانات','Exams')],['subjects','📚 '+L('14 مادة','14 subjects')],['install','📱 '+L('تثبيت ومتاجر','Install & stores')],['quality','✨ '+L('تصميم وأداء','Design & speed')]];
+    const TABS=[['home','🏠 '+L('نظرة','Overview')],['plan','🎯 '+L('خطة امتحان','Exam plan')],['oral','🎙 '+L('شفوي','Oral')],['snap','📸 Snap'],['streak','🔥 Streak'],['groups','👥 '+L('مجموعات','Groups')],['builder','🛠 '+L('اصنع تطبيقك','Build yours')],['lab','🧪 '+L('مختبر 168','Lab 168')],['exams','📝 '+L('امتحانات','Exams')],['subjects','📚 '+L('14 مادة','14 subjects')],['install','📱 '+L('تثبيت ومتاجر','Install & stores')],['quality','✨ '+L('تصميم وأداء','Design & speed')]];
     TABS.forEach(([id,label])=>{const b=btn(label,()=>show(id));b.dataset.tab=id;tabs.append(b);});
     function openHub(){lastFocus=doc.activeElement;overlay.hidden=false;doc.body.classList.add('a233-open');show(store.get('tab','home'));main.focus();}
     function closeHub(){overlay.hidden=true;doc.body.classList.remove('a233-open');if(lastFocus&&lastFocus.focus)lastFocus.focus();}
@@ -127,7 +125,7 @@
     overlay.addEventListener('click',e=>{if(e.target===overlay)closeHub();});
     doc.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();overlay.hidden?openHub():closeHub();}if(e.key==='Escape'&&!overlay.hidden)closeHub();});
     overlay.querySelector('#a233-lang').onclick=()=>{try{localStorage.setItem('apex233.lang',lang==='ar'?'en':'ar');}catch(e){}location.reload();};
-    function show(id){store.set('tab',id);tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));main.innerHTML='<p class="a233-muted">'+L('جارٍ التحميل…','Loading…')+'</p>';Promise.resolve().then(()=>({home,plan,oral,snap,streak,groups,builder,female,lab,exams,subjects,install,quality}[id]||home)()).catch(e=>{main.innerHTML='';const box=el('div');box.append(el('p','',esc(e&&e.message||L('تعذر التحميل.','Load failed.'))),btn('↻ '+L('أعد المحاولة','Retry'),()=>show(id),'pri'));main.append(card(L('تعذر فتح هذا القسم','Could not open this section'),box));});}
+    function show(id){store.set('tab',id);tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));main.innerHTML='<p class="a233-muted">'+L('جارٍ التحميل…','Loading…')+'</p>';Promise.resolve().then(()=>({home,plan,oral,snap,streak,groups,builder,lab,exams,subjects,install,quality}[id]||home)()).catch(e=>{main.innerHTML='';const box=el('div');box.append(el('p','',esc(e&&e.message||L('تعذر التحميل.','Load failed.'))),btn('↻ '+L('أعد المحاولة','Retry'),()=>show(id),'pri'));main.append(card(L('تعذر فتح هذا القسم','Could not open this section'),box));});}
     function card(title,body){const c=el('section','a233-card');c.append(el('h3','',esc(title)));if(typeof body==='string')c.insertAdjacentHTML('beforeend',body);else if(body)c.append(body);return c;}
     function note(t){return `<p class="a233-note">${esc(t)}</p>`;}
     function download(name,text,type='text/plain'){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
@@ -137,7 +135,7 @@
 
     async function home(){const d=await loadData().catch(()=>null);const days=store.get('activityDays',[]),si=streakInfo(days,localDay(),store.get('shields',1));
       main.innerHTML='';main.append(card(L('كل بنود الفشل الباقية في مكان واحد','Every remaining failure item in one place'),
-      `<div class="a233-grid">${[['🎯',L('خطة بجدوى صريحة','Feasible plan'),'plan'],['🎙',L('شفوي بتقييم نصي','Scored oral'),'oral'],['📸','Snap & Solve','snap'],['🔥','Streak '+si.current,'streak'],['👥',L('مجموعات برابط','Link groups'),'groups'],['🛠',L('اصنع تطبيقك','Build yours'),'builder'],['♀','HRA 62','female'],['🧪',L('مختبر 168','Lab 168'),'lab'],['📝',L('محاكاة رسمية النمط','Official-style exams'),'exams'],['📚',L('14 مادة','14 subjects'),'subjects'],['📱',L('تثبيت PWA','Install PWA'),'install'],['✨',L('نعومة وتصميم','Smooth design'),'quality']].map(x=>`<button type="button" class="a233-tile" data-go="${x[2]}"><span>${x[0]}</span>${esc(x[1])}</button>`).join('')}</div>`+
+      `<div class="a233-grid">${[['🎯',L('خطة بجدوى صريحة','Feasible plan'),'plan'],['🎙',L('شفوي بتقييم نصي','Scored oral'),'oral'],['📸','Snap & Solve','snap'],['🔥','Streak '+si.current,'streak'],['👥',L('مجموعات برابط','Link groups'),'groups'],['🛠',L('اصنع تطبيقك','Build yours'),'builder'],['🧪',L('مختبر 168','Lab 168'),'lab'],['📝',L('محاكاة رسمية النمط','Official-style exams'),'exams'],['📚',L('14 مادة','14 subjects'),'subjects'],['📱',L('تثبيت PWA','Install PWA'),'install'],['✨',L('نعومة وتصميم','Smooth design'),'quality']].map(x=>`<button type="button" class="a233-tile" data-go="${x[2]}"><span>${x[0]}</span>${esc(x[1])}</button>`).join('')}</div>`+
       note(d?L(`البيانات: ${d.lessons.length} درسًا، ${d.chapters.length} فصلًا، مختبر ${labCatalog(d).length} تطبيقًا مميزًا. الحفظ تلقائي بعد أول فتح.` ,`Data: ${d.lessons.length} lessons, ${d.chapters.length} chapters, ${labCatalog(d).length} distinct lab apps. Autosave after first open.`):L('تعذر تحميل بيانات الطرف السفلي؛ بقية الأدوات تعمل.','Lower-limb data failed to load; other tools still work.'))));
       main.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>show(b.dataset.go));}
 
@@ -239,18 +237,6 @@
       box.querySelector('.a233-row').append(btn(L('ابنِ التطبيق','Build app'),()=>{const name=box.querySelector('#b-name').value.trim();if(!name||!sel.value)return;apps.unshift({id:'app'+Date.now(),name,goal:box.querySelector('#b-goal').value.trim(),type:box.querySelector('#b-type').value,lessonId:sel.value});apps=apps.slice(0,60);store.set('builtApps',apps);render();},'pri'),
       btn(L('استورد JSON','Import JSON'),()=>{const t=prompt('JSON');if(!t)return;try{const v=JSON.parse(t),arr=Array.isArray(v)?v:[v];const bad=arr.filter(a=>!d.lessons.some(l=>l.id===a.lessonId));if(bad.length){alert(L('رُفض: درس غير موجود ','Rejected: unknown lesson ')+bad[0].lessonId);return;}apps=[...arr,...apps].slice(0,60);store.set('builtApps',apps);render();}catch(e){alert(L('JSON غير صالح','Invalid JSON'));}}));
       main.append(card(L('اصنع تطبيقك من درسك المختار فعلًا','Build yours from your actually chosen lesson'),box));render();}
-
-    async function female(){main.innerHTML='';let audit=null;try{audit=await fetch('./anatomy/female-hra-audit.json').then(r=>r.json());}catch(e){}
-      const names=audit&&audit.packs&&audit.packs[0]?audit.packs[0].names:[];
-      const groupsDef=[['mammary',/mammary|nipple|areola|lactiferous|suspensory_ligaments_[LR]/],['uterus',/uterus|uterine|cervix|vagina|pouch/],['ovary-tube',/ovary|ovarian|mesovarium|uterine_tube|ampulla|fibria|infundibulum|ostium/],['ligaments-vessels',/ligament|artery|vein/],['pelvis',/sacrum|coccyx|pubis|ilium|ischium/]];
-      const rows=groupsDef.map(([k,re])=>[k,names.filter(n=>re.test(n)).length]);
-      main.append(card('♀ HRA — '+names.length+' '+L('جزءًا أنثويًا حقيقيًا','real female parts'),
-      `<div class="a233-grid">${rows.map(r=>`<div class="a233-stat"><b>${r[1]}</b><span>${esc(r[0])}</span></div>`).join('')}</div>`+
-      note(audit?(lang==='ar'?audit.scopeAr:audit.scopeEn):L('تعذر تحميل تدقيق HRA.','HRA audit failed to load.'))+
-      note(L('المصدر: Human Reference Atlas/HuBMAP CC BY 4.0، DOI 10.48539/HBM352.BTSQ.586. افتح نظام ♀ الأنثى في التشريح لعرضها ثلاثيًا؛ تُنزّل مرة ثم تُحفظ تلقائيًا.','Source: Human Reference Atlas/HuBMAP CC BY 4.0, DOI 10.48539/HBM352.BTSQ.586. Open the ♀ Female system in Anatomy for 3D; downloads once, then autosaves.'))+
-      `<input type="search" id="f-search" placeholder="${L('ابحث في الأجزاء الـ62','Search the 62 parts')}"><div id="f-list"></div>`));
-      const list=main.querySelector('#f-list'),render=q=>{list.innerHTML=names.filter(n=>!q||n.toLowerCase().includes(q.toLowerCase())).map(n=>`<p class="a233-list">${esc(n.replace(/^VH_F_/,'').replace(/_/g,' '))}</p>`).join('');};
-      main.querySelector('#f-search').oninput=e=>render(e.target.value);render('');}
 
     async function lab(){const d=await loadData(),catalog=labCatalog(d),done=store.get('labDone',{});main.innerHTML='';const box=el('div');
       box.innerHTML=`<p><b>${catalog.length}</b> ${L('تطبيقًا مميزًا = 21 فصلًا × 8 أهداف/نتائج مختلفة','distinct apps = 21 chapters × 8 different objectives/outcomes')} · ✓ ${Object.keys(done).length}</p>

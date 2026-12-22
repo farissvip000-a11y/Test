@@ -344,15 +344,13 @@
     }
     day.oninput = draw; draw();
     var row = el('div', 'an-act');
-    row.append(btn(L('♀ أبرز الرحم/المبيض في النموذج', '♀ Highlight uterus/ovary in 3D'), function () {
-      if (window.__apexV5236) window.__apexV5236.femalePath(0);
-    }, 'pri'), btn(L('🎯 اختبار الأنثى', '🎯 Female quiz'), function () {
+    row.append(btn(L('🎯 اختبار الأنثى', '🎯 Female quiz'), function () {
       quizSheet(L('♀ اختبار الأنثى', '♀ Female quiz'), 'female-quiz',
         EXAM_Q.filter(function (q) { return q.topic === 'Female'; }), 'female');
     }));
     body.append(day, out, row,
-      el('p', 'small muted', L('دورة 28 يومًا نموذج تعليمي؛ المدى الطبيعي أوسع. أجزاء الأنثى الحقيقية 62 عنصرًا HRA — ليست جسمًا كاملًا.',
-        '28-day cycle is a teaching model; normal range is wider. Real female parts = 62 HRA elements — not a complete body.')));
+      el('p', 'small muted', L('دورة 28 يومًا نموذج تعليمي؛ المدى الطبيعي أوسع.',
+        '28-day cycle is a teaching model; normal range is wider.')));
   }
 
   /* ---------- 7) Blood components calculator (4.5) ---------- */

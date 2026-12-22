@@ -1162,12 +1162,7 @@ async function render(root, { params }) {
       actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('save'), onClick: async () => { const nv = {}; for (const k of ['focus', 'short', 'long', 'every']) { const n = Math.round(Number(f[k].value)); if (!(n >= Number(f[k].min) && n <= Number(f[k].max))) { toast(t('invalid_value'), 'err'); return false; } nv[k] = n; } await setPref('pomo', { ...cfg, ...nv }); Object.assign(cfg, nv); if (st.status === 'idle') { st.remainingMs = durFor(st.phase); st.plannedMs = durFor(st.phase); save(); } paint(); toast(t('saved'), 'ok'); } }] });
   }
 
-  const fl2 = __r('js/features/float/float-pomo.js');
-  const floatLabel = () => (fl2.isOn() ? (getLang() === 'ar' ? 'إخفاء مؤقت التركيز العائم' : 'Hide floating focus timer') : (getLang() === 'ar' ? 'إظهار مؤقت التركيز العائم' : 'Show floating focus timer'));
-  const paintFloat = () => { floatBtn.className = fl2.isOn() ? 'btn' : 'btn ghost'; floatBtn.title = floatLabel(); floatBtn.setAttribute('aria-label', floatLabel()); };
-  const floatBtn = h('button', { type: 'button', style: { width: '44px', height: '44px', padding: '0', borderRadius: '50%', display: 'grid', placeItems: 'center' }, onclick: () => { fl2.setOn(!fl2.isOn()); paintFloat(); }, html: icon('timer') });
-  paintFloat();
-  root.append(pageHead(t('nav_pomodoro'), t('pomodoro_sub'), floatBtn, h('button', { class: 'btn ghost', onclick: settings, html: icon('settings') + `<span>${t('customize')}</span>` })),
+  root.append(pageHead(t('nav_pomodoro'), t('pomodoro_sub'), h('button', { class: 'btn ghost', onclick: settings, html: icon('settings') + `<span>${t('customize')}</span>` })),
     h('div', { class: 'split split-even' },
       h('div', { class: 'card pomo' }, dial, dots, btns, noiseRow(cfg), h('div', { class: 'grid cols-2', style: { width: '100%' } }, h('div', null, h('label', null, t('subject')), subjSel), h('div', null, h('label', null, t('linked_task')), taskSel))),
       h('div', { class: 'grid' }, today, h('div', { class: 'card' }, h('h3', { class: 'mb' }, t('focus_week')), chart), h('div', { class: 'card' }, h('h3', { class: 'mb' }, t('session_history')), hist))));

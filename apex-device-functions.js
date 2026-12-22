@@ -391,12 +391,6 @@
         { ar: 'خطوة: عضلات وأعصاب ومفاصل', en: 'A step: muscles, nerves, joints', compute: function (i) { var stride = clamp(i.strideM == null ? 1.4 : i.strideM, 0.4, 2.5), cad = clamp(i.cadence == null ? 110 : i.cadence, 40, 180); return [{ label: 'Walking speed', value: round(stride * cad / 2 / 60, 2), unit: 'm/s', formula: 'stride x cadence/2 (steps/min)' }, { label: 'Stance share', value: 60, unit: '% of cycle (teaching constant)' }]; } },
         { ar: 'مضخة الساق تعيد الدم الوريدي', en: 'Calf pump returns venous blood', compute: function (i) { var steps = clamp(i.stepsPerMin == null ? 110 : i.stepsPerMin, 0, 180); return [{ label: 'Calf ejections', value: steps, unit: '/min' }, { label: 'Venous pressure falls with walking', value: steps > 0 ? 1 : 0, unit: '1=yes (valves + pump)' }]; } },
         { ar: 'إحساس القدم يوازن الجسم', en: 'Foot sensation balances the body', compute: function (i) { var s = hillState('ankle-plantar', i.jointDeg == null ? 20 : i.jointDeg, 50, 0); return [{ label: 'Plantarflexor torque', value: s.torqueNm, unit: 'N·m' }]; } } ] },
-    { key: 'female-hra', ar: 'الأنثى (HRA)', en: 'Female (HRA)', pack: 'female-hra', part: { id: 'VH_F_body_of_uterus', en: 'body of uterus', fma: '' },
-      limit: '62 real HRA elements — not a complete female body (declared). Hormone outputs are teaching indices, not lab values.',
-      stages: [
-        { ar: 'جريب ينمو بالإستروجين', en: 'Follicle grows with estrogen', compute: function (i) { var c = cyclePhase(i.day == null ? 10 : i.day); return [{ label: 'Estrogen index', value: c.estrogenIndex, unit: 'teaching index' }, { label: 'Phase (1=follicular)', value: c.phase === 'follicular' ? 1 : 0, unit: 'classifier' }]; } },
-        { ar: 'ذروة LH — إباضة', en: 'LH surge — ovulation', compute: function (i) { var c = cyclePhase(i.day == null ? 14 : i.day); return [{ label: 'LH index', value: c.lhIndex, unit: 'teaching index' }, { label: 'Ovulation day', value: c.phase === 'ovulation' ? 1 : 0, unit: '1=yes' }]; } },
-        { ar: 'جسم أصفر يفرز البروجسترون', en: 'Corpus luteum makes progesterone', compute: function (i) { var c = cyclePhase(i.day == null ? 21 : i.day); return [{ label: 'Progesterone index', value: c.progesteroneIndex, unit: 'teaching index' }, { label: 'Fertile window', value: c.fertileWindow ? 1 : 0, unit: '1=yes (days 10-16 teaching window)' }]; } } ] }
   ];
   function systemStage(key, stageIdx, inputs) {
     var s = SYSTEMS14.find(function (x) { return x.key === key; });

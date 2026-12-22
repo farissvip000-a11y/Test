@@ -1,4 +1,4 @@
-/* APEX v5.236 — weak systems deep study (lymph/skin/joints), female path,
+/* APEX v5.236 — weak systems deep study (lymph/skin/joints),
    CBC interpretation, more inside-organs, display tools (explode /
    transparency / labels). Honest declared limits; Arabic/English only;
    progress autosaved on device. */
@@ -174,34 +174,6 @@
     cfg.picker = function () { return weakPicker(id); };
     stationSheet(cfg, idx == null ? (load()['weak-' + id] || 0) : idx, 'weak-' + id);
   }
-
-  /* ---------- 2) Female path (real HRA parts, honest scope) ---------- */
-  var FEMALE = { icon: '♀', ar: 'مسار الأنثى الحقيقية (HRA)', en: 'Real female path (HRA)',
-    limitAr: 'حد معلن: 62 عنصرًا أنثويًا حقيقيًا (HRA/HuBMAP CC BY 4.0) — تناسلي وثدي وحوض، وليست جسم أنثى كاملًا. الحزمة خفيفة فقط (≈0.31 MB) وتُحفظ على جهازك بعد أول فتح.',
-    limitEn: 'Declared limit: 62 real female elements (HRA/HuBMAP CC BY 4.0) — reproductive, breast and pelvis, not a complete female body. Light pack only (≈0.31 MB), autosaved after first open.',
-    stations: [
-      { ar: 'الرحم', en: 'Uterus', sys: 'female-hra', pack: 'female-hra', re: /body of uterus/i,
-        bodyAr: 'عضو عضلي أجوف: قاع وجسم وعنق. بطانته تتجدد كل دورة، وعضلته تنقبض في الولادة. يميل للأمام عادة فوق المثانة (anteverted).',
-        bodyEn: 'Hollow muscular organ: fundus, body, cervix. Endometrium renews each cycle; myometrium contracts in labour. Usually anteverted over the bladder.',
-        trapAr: 'فخ: عنق الرحم يُفحص بمسحة Pap — سرطان العنق مرتبط بـHPV وقابل للوقاية بالتطعيم والفحص.', trapEn: 'Trap: the cervix is screened by Pap smear — cervical cancer is HPV-linked and preventable by vaccine + screening.' },
-      { ar: 'المبيضان والأنبوبان', en: 'Ovaries & uterine tubes', sys: 'female-hra', pack: 'female-hra', re: /ovary/i,
-        bodyAr: 'المبيض ينتج البويضة والإستروجين/البروجسترون. الأنبوب (فالوب) يلتقط البويضة بأهدابه، والإخصاب غالبًا في الأمبولة (ampulla) أوسع أجزائه.',
-        bodyEn: 'Ovary produces the oocyte and estrogen/progesterone. The tube captures the oocyte with fimbriae; fertilization usually occurs in the ampulla, its widest part.',
-        trapAr: 'فخ: الحمل خارج الرحم غالبًا أنبوبي — ألم ونزف بعد انقطاع دورة = طارئ حتى يثبت العكس.', trapEn: 'Trap: ectopic pregnancy is usually tubal — pain + bleeding after missed period is an emergency until proven otherwise.' },
-      { ar: 'الأربطة والأوعية الرحمية', en: 'Uterine ligaments & vessels', sys: 'female-hra', pack: 'female-hra', re: /uterine artery/i,
-        bodyAr: 'المستدير يثبت الميل الأمامي، والقلبي (cardinal) الدعم الرئيسي من الجانبين، والرحمي العجزي للخلف. الشريان الرحمي فرع من الحرقفي الباطن ويعبر فوق الحالب.',
-        bodyEn: 'Round ligament maintains anteversion; cardinal ligaments are the main lateral support; uterosacral supports posteriorly. Uterine artery (from internal iliac) crosses over the ureter.',
-        trapAr: 'فخ جراحي: «الماء تحت الجسر» — الحالب يمر تحت الشريان الرحمي، فاحذره في استئصال الرحم.', trapEn: 'Surgical trap: “water under the bridge” — ureter passes under the uterine artery; protect it in hysterectomy.' },
-      { ar: 'الثدي', en: 'Breast', sys: 'female-hra', pack: 'female-hra', re: /mammary lobes/i,
-        bodyAr: 'فصوص غدية تنتج الحليب، قنوات لبنية إلى الحلمة، وأربطة معلقة (Cooper) للدعم. التصريف اللمفي غالبًا للإبط — أول محطة لانتشار سرطان الثدي.',
-        bodyEn: 'Glandular lobes make milk; lactiferous ducts lead to the nipple; Cooper suspensory ligaments support. Lymph drains mainly to the axilla — first station for breast cancer spread.',
-        trapAr: 'فخ: انكماش الجلد/الحلمة قد يعني شد أربطة Cooper بورم — علامة لا تُهمل.', trapEn: 'Trap: skin/nipple retraction can mean Cooper ligaments pulled by a tumour — never ignore it.' },
-      { ar: 'حوض الأنثى', en: 'Female pelvis', sys: 'female-hra', pack: 'female-hra', re: /ilium/i,
-        bodyAr: 'أوسع وأقصر من حوض الذكر، مدخل بيضوي وزاوية تحت عانية واسعة (>90°) — تكيّف للولادة. عظام حقيقية من نفس مصدر HRA مُبرزة الآن.',
-        bodyEn: 'Wider and shallower than the male pelvis, oval inlet, wide subpubic angle (>90°) — adapted for childbirth. Real HRA pelvis bones highlighted now.',
-        trapAr: 'فخ: قياس الحوض مهم في الولادة — أضيق مستوى عمليًا هو الشوكتان الإسكيتان.', trapEn: 'Trap: pelvic dimensions matter in labour — the ischial spines mark the narrowest practical plane.' }
-    ] };
-  function femalePath(idx) { stationSheet(FEMALE, idx == null ? (load().female || 0) : idx, 'female'); }
 
   /* ---------- 3) Blood deep: CBC interpretation trainer ---------- */
   var CBC_CASES = [
@@ -405,7 +377,6 @@
     var collapse = tools.querySelector('.apex235-collapse');
     var mine = [
       btn(L('🌿 لمفي/جلد/مفاصل', '🌿 Lymph/skin/joints'), function () { weakSystem(load().weakLast || 'lymph'); }),
-      btn(L('♀ مسار الأنثى', '♀ Female path'), function () { femalePath(); }),
       btn(L('🩸 تفسير CBC', '🩸 CBC trainer'), function () { cbcTrainer(load().cbcCase || 0); }),
       btn(L('🧠 أعضاء أكثر', '🧠 More organs'), function () { organ2(load().organ2Last || 'brain'); }),
       btn(L('🎛 تباعد/شفافية/أسماء', '🎛 Explode/opacity/labels'), function () { displayTools(); })
@@ -431,6 +402,6 @@
   }, 900);
   function boot() { ensureTools(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
-  window.__apexV5236 = { weakSystem: weakSystem, femalePath: femalePath, cbcTrainer: cbcTrainer,
-    organ2: organ2, displayTools: displayTools, closeSheet: closeSheet, WEAK: WEAK, FEMALE: FEMALE, CBC_CASES: CBC_CASES, ORGANS2: ORGANS2 };
+  window.__apexV5236 = { weakSystem: weakSystem, cbcTrainer: cbcTrainer,
+    organ2: organ2, displayTools: displayTools, closeSheet: closeSheet, WEAK: WEAK, CBC_CASES: CBC_CASES, ORGANS2: ORGANS2 };
 })();

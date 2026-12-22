@@ -353,7 +353,6 @@
     ['endocrine', '🧪 الصماء', '🧪 Endocrine', 'رسائل هرمونية بطيئة طويلة الأثر: نمو، أيض، سكر، ضغط، تكاثر، بتغذية راجعة.', 'Slow, long-lasting hormonal messages: growth, metabolism, glucose, pressure, reproduction, with feedback.', 'الإنسولين يخفض السكر، الجلوكاجون يرفعه', 'الهرمون يعمل على مستقبلاته فقط مهما انتشر.', 'A hormone acts only where its receptors are.', 'endocrine'],
     ['skin', '🧴 الجلد', '🧴 Skin', 'حاجز حماية، تنظيم حرارة، إحساس، فيتامين D، ومنع فقد الماء.', 'Protective barrier, temperature regulation, sensation, vitamin D, water-loss prevention.', 'أكبر عضو ≈2 م² · هندسة النموذج 3 عناصر (معلن)', 'البشرة بلا أوعية وتتغذى بالانتشار.', 'Epidermis is avascular, fed by diffusion.', 'skin'],
     ['lower-exact', '🦵 الطرف السفلي الدقيق', '🦵 Lower limb exact', 'أعصاب وأربطة وهلالات ولفافة وعقد الطرف السفلي مرتبطة بمرجع سامح دوز صفحة بصفحة.', 'Lower-limb nerves, ligaments, menisci, fascia, nodes linked page-by-page to the Sameh Doss reference.', '142 درسًا · 133 فعلي/8 بديل معلن/1 غائب', 'البديل المعلن ليس تطابقًا — اقرأ التسمية.', 'A declared proxy is not an exact match — read the label.', 'lower-exact'],
-    ['female-hra', '♀ الأنثى (HRA)', '♀ Female (HRA)', 'التناسل: إنتاج البويضات والهرمونات والحمل والولادة والرضاعة.', 'Reproduction: ova, hormones, pregnancy, birth, lactation.', '62 تركيبًا حقيقيًا HRA — ليست جسمًا كاملًا (معلن)', 'الإخصاب في أمبولة الأنبوب، لا الرحم.', 'Fertilization is in the tubal ampulla, not the uterus.', 'female-hra']
   ];
 
   var STATIONS = [
@@ -397,7 +396,6 @@
     endocrine: [['غدة تفرز هرمونًا في الدم', 'Gland releases hormone into blood'], ['الهرمون يصل هدفه', 'Hormone reaches its target'], ['تغذية راجعة توقف الإفراز', 'Feedback switches secretion off']],
     skin: [['حاجز يمنع الجفاف والجراثيم', 'Barrier blocks drying and germs'], ['عرق يبرد الجسم', 'Sweat cools the body'], ['مستقبلات تحس اللمس والحرارة', 'Receptors sense touch and heat']],
     'lower-exact': [['خطوة: عضلات وأعصاب ومفاصل', 'A step: muscles, nerves, joints'], ['مضخة الساق تعيد الدم الوريدي', 'Calf pump returns venous blood'], ['إحساس القدم يوازن الجسم', 'Foot sensation balances the body']],
-    'female-hra': [['جريب ينمو بالإستروجين', 'Follicle grows with estrogen'], ['ذروة LH — إباضة', 'LH surge — ovulation'], ['جسم أصفر يفرز البروجسترون', 'Corpus luteum makes progesterone']]
   };
   var livingRaf = 0;
   function livingCanvas(key) {

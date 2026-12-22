@@ -3337,7 +3337,6 @@
   function closePanel() { ui.panel.classList.remove('open'); if(!voice.open) stopMailboxPoll(); if (ui.fab) ui.fab.setAttribute('aria-expanded', 'false'); }
 
   function buildUi() {
-    var bootFab = document.getElementById('zb-boot-fab'); if (bootFab) bootFab.remove(); // v5.205: replace instant boot FAB
     var style = el('style'); style.textContent = css; document.head.append(style);
     var fab = el('button', 'zb-fab', 'ز'); fab.title = 'مساعد زولاي — اسحبني لأي مكان';
     fab.type = 'button';
@@ -3348,7 +3347,7 @@
     ui.badge = el('span', 'zb-badge', ''); ui.badge.style.display = 'none'; ui.badge.setAttribute('aria-hidden', 'true');
     fab.append(ui.badge);
     fab.onclick = function () { if (!fab._dragged) openPanel(); fab._dragged = false; };
-    document.body.append(fab);
+    // v5.293 owner order: no floating Zolai button; panel opens from the menu (ApexBridge.open). fab kept unappended for badge/aria refs.
     // v5.152: FAB never blocks files/content — compact, draggable (position
     // remembered), shrinks while scrolling, hides inside the reader.
     try {
