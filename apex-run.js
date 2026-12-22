@@ -1382,19 +1382,25 @@
   function drawObsCue(o, gz) {
     var beat = (OBS[o.t] || {}).beat; if (!beat) return;
     var col = beat === 'jump' ? [1, 0.72, 0.1] : (beat === 'slide' ? [0.15, 0.85, 1] : [1, 0.22, 0.25]);
-    var hw = o.hw, hl = Math.max(0.45, o.len / 2), x = o.x, th = 0.14;
+    /* R6: frame = the exact collision box (hw-0.12 shrink included), so what
+       the player sees is what can hit him; glyph scales up with distance and
+       sits on a dark plate, readable by SHAPE on light and dark worlds alike
+       from spawn (<=87m) well before the decision point. */
+    var hw = o.hw - 0.12, hl = Math.max(0.45, o.len / 2), x = o.x, th = 0.14;
     D2(MESH.box, x - hw, 0.06, gz, th, 0.05, hl * 2, col, col, { unlit: true });
     D2(MESH.box, x + hw, 0.06, gz, th, 0.05, hl * 2, col, col, { unlit: true });
     D2(MESH.box, x, 0.06, gz + hl, hw * 2, 0.05, th, col, col, { unlit: true });
     D2(MESH.box, x, 0.06, gz - hl, hw * 2, 0.05, th, col, col, { unlit: true });
-    var gy = Math.min(o.y1, 2.6) + 0.55, fz = gz + hl + 0.25;
+    var dist = Math.max(0, -gz), gs = clamp(dist / 20, 1, 3.5);
+    var gy = Math.min(o.y1, 2.6) + 0.55 * gs, fz = gz + hl + 0.25;
+    D2(MESH.box, x, gy, fz - 0.06, 1.15 * gs, 1.15 * gs, 0.05, [0.04, 0.03, 0.1], [0.02, 0.02, 0.05], { unlit: true });
     if (beat === 'lane') {
-      D2(MESH.box, x, gy, fz, 0.16, 1.0, 0.08, col, col, { unlit: true, rz: 0.78 });
-      D2(MESH.box, x, gy, fz, 0.16, 1.0, 0.08, col, col, { unlit: true, rz: -0.78 });
+      D2(MESH.box, x, gy, fz, 0.18 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: 0.78 });
+      D2(MESH.box, x, gy, fz, 0.18 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: -0.78 });
     } else {
       var sgn = beat === 'jump' ? 1 : -1;
-      D2(MESH.box, x - 0.3, gy, fz, 0.16, 0.85, 0.08, col, col, { unlit: true, rz: sgn * 0.72 });
-      D2(MESH.box, x + 0.3, gy, fz, 0.16, 0.85, 0.08, col, col, { unlit: true, rz: -sgn * 0.72 });
+      D2(MESH.box, x - 0.3 * gs, gy, fz, 0.18 * gs, 0.85 * gs, 0.08, col, col, { unlit: true, rz: sgn * 0.72 });
+      D2(MESH.box, x + 0.3 * gs, gy, fz, 0.18 * gs, 0.85 * gs, 0.08, col, col, { unlit: true, rz: -sgn * 0.72 });
     }
     CUE_COUNT++;
   }
@@ -1407,7 +1413,7 @@
       else D2(MESH.box, x, 0.5 + up, gz, 2.2, 0.8, 0.8, [1, 0.8, 0.1], null, { tex: TEX.hazard, ry: ry, rz: ry * 0.5, alpha: 1 - k / 0.6 });
       return;
     }
-    if (o.z - pz < 72) drawObsCue(o, gz);   // R5 type cue, readable well before arrival
+    if (o.z - pz < 110) drawObsCue(o, gz);   // R6: cue from spawn, distance-scaled glyph
     switch (o.t) {
       case T_TRAIN: {   // original detailed trains: cab + carriages, moving or standing, optional ramp to the roof
         var L2 = o.len, fz = gz + L2 / 2, sway = Math.sin(t * 2.2 + o.phase) * 0.03, xx = x + sway;
@@ -1555,6 +1561,7 @@
         case 'jump': tone(280, 0, 0.22, 'triangle', 0.16, 720); noiseBurst(0, 0.12, 0.05, 2400, 800, 'highpass'); break;
         case 'land': tone(120, 0, 0.16, 'sine', 0.28, 45); noiseBurst(0, 0.1, 0.14, 900, 200); break;
         case 'slide': noiseBurst(0, 0.4, 0.12, 3000, 500, 'bandpass'); break;
+        case 'pass': tone(660, 0, 0.09, 'triangle', 0.1, 990); break;
         case 'coin': var k = Math.min(6, arg || 0); tone(880 * Math.pow(1.06, k), 0, 0.08, 'square', 0.07); tone(1320 * Math.pow(1.06, k), 0.06, 0.14, 'square', 0.07); break;
         case 'crystal': tone(1040, 0, 0.1, 'sine', 0.14); tone(1560, 0.07, 0.1, 'sine', 0.14); tone(2080, 0.14, 0.22, 'sine', 0.12); break;
         case 'ok': tone(523, 0, 0.12, 'triangle', 0.2); tone(659, 0.09, 0.12, 'triangle', 0.2); tone(784, 0.18, 0.26, 'triangle', 0.22); break;
@@ -1991,7 +1998,7 @@
     if (kind === 'block') {
       var bt = pickFrom(BLOCKERS_BY_WORLD[world % BLOCKERS_BY_WORLD.length]), cnt = Math.random() < 0.35 + diff * 0.3 ? 2 : 1;
       shuffle(free).slice(0, cnt).forEach(function (l) { addObs(bt === T_TRAIN ? T_PILLAR : bt, l, z); });
-      if (Math.random() < 0.35) addObs(T_LOW, p, z + 3);
+      if (Math.random() < 0.35) addObs(T_LOW, p, z + Math.max(3, cruiseSpeed() * 0.55));   // R6: >=0.45s after the blocker row at any speed
     } else if (kind === 'train') {
       var tl = rnd(9, 15), lane = pickFrom(free), o = addObs(T_TRAIN, lane, z + tl / 2, { len: tl, vz: world >= 2 && Math.random() < 0.4 ? rnd(4, 6) : 0, ramp: Math.random() < 0.55 });
       if (o.ramp) {
@@ -1999,7 +2006,7 @@
         for (ci = 0; ci < 6; ci++) S.picks.push({ kind: 'coin', x: laneX(lane), y: ROOF_Y + 0.95 + Math.sin(ci / 5 * Math.PI) * 0.35, z: z + 1.2 + ci * (tl - 2.4) / 5, taken: false });   // roof arc
       }
       len = tl + 6;
-      if (Math.random() < 0.6) { var l2 = free.filter(function (l) { return l !== lane; })[0]; if (l2 !== undefined) addObs(T_BARRIER, l2, z + 2); }
+      if (Math.random() < 0.6) { var l2 = free.filter(function (l) { return l !== lane; })[0]; if (l2 !== undefined) addObs(T_BARRIER, l2, z + Math.max(2, cruiseSpeed() * 0.55)); }   // R6 fairness offset
     } else if (kind === 'jump') {
       var jt = pickFrom([T_BARRIER, T_CRATE, T_LOW]), lanes = Math.random() < 0.5 ? allLanes() : shuffle(allLanes()).slice(0, 2);
       lanes.forEach(function (l) { addObs(jt, l, z); });
@@ -2007,8 +2014,9 @@
       (Math.random() < 0.6 ? allLanes() : shuffle(allLanes()).slice(0, 2)).forEach(function (l) { addObs(T_ENERGY, l, z); });
     } else if (kind === 'mixed') {
       addObs(pickFrom(BLOCKERS_BY_WORLD[world % BLOCKERS_BY_WORLD.length]) === T_TRAIN ? T_PILLAR : T_LAB, pickFrom(free), z);
-      free.forEach(function (l) { if (Math.random() < 0.7) addObs(pickFrom([T_BARRIER, T_CRATE]), l, z + 4); });
-      len = 8;
+      var row2 = Math.max(4, cruiseSpeed() * 0.55);   // R6: second row >=0.55s later, never a surprise at high speed
+      free.forEach(function (l) { if (Math.random() < 0.7) addObs(pickFrom([T_BARRIER, T_CRATE]), l, z + row2); });
+      len = row2 + 4;
     } else if (kind === 'platform') {
       addObs(T_PLATFORM, 1, z, { osc: true, base: 0 }); len = 6;
     }
@@ -2032,7 +2040,7 @@
       var kinds2 = ['shield', 'boost', 'magnet', 'mult', 'crystal', 'crystal'];
       S.picks.push({ kind: pickFrom(kinds2), x: laneX(pickFrom(free)), y: 1.3, z: z + len * 0.5, taken: false });
     } else if (Math.random() < 0.3) S.picks.push({ kind: 'crystal', x: laneX(pickFrom(free)), y: 1.2, z: z + len * 0.5 + 3, taken: false });
-    var gap = cruiseSpeed() * rnd(0.95, 1.5) * (1 - diff * 0.18);
+    var gap = cruiseSpeed() * Math.max(1.0, rnd(0.95, 1.5) * (1 - diff * 0.18));   // R6: >=1.0s between patterns at any speed/difficulty
     S.obsNextZ = z + len + gap;
   }
 
@@ -2042,10 +2050,10 @@
     if (S.boostT > 0) { burst(S.x, 1.2, S.z, [1, 0.6, 0.2], 24, 8); sfx('crash'); S.floats.push({ x: S.x, y: 3, z: S.z + 3, text: L('تحطيم!', 'SMASH!'), col: [1, 0.7, 0.2], t: 0 }); return; }
     if (S.inv > 0) return;
     if (S.shield > 0) { S.shield--; S.inv = 0.8; S.shieldPop = 0.5; sfx('shield'); burst(S.x, 1.4, S.z, [0.4, 0.7, 1], 36, 8); toast(L('🛡 الدرع امتص الضربة', '🛡 Shield absorbed it'), 1.2); logEv('shield'); return; }
-    S.lastCrashAt = S.t; S.hearts--; S.inv = INV_T; S.flashT = 0.45; S.flashCol = [1, 0.15, 0.2]; S.shake = 0.6; S.hurtT = 1.0; S.flawless = false;
+    S.lastCrashAt = S.t; S.hearts--; S.inv = INV_T; S.flashT = 0.3; S.flashCol = [1, 0.15, 0.2]; S.shake = 0.35; S.hurtT = 1.0; S.flawless = false;   // R6: shake/flash never hide the next obstacle
     S.v *= 0.5; S.vy = Math.max(S.vy, 7); S.grounded = false; S.bounceT = 0.4; S.face = 'hurt'; S.faceT = 1.0;
     sfx('crash'); buzz(220); burst(S.x, 1.2, S.z + 0.5, [1, 0.5, 0.2], 40, 9); burst(S.x, 1.2, S.z + 0.5, [1, 0.9, 0.5], 20, 5);
-    toast(L('اصطدام!', 'Crash!'), 1.0); logEv('crash', o.t);
+    toast(crashReason(o), 1.3); logEv('crash', o.t);   // R6: the crash names its cause and the move that beats it
     // blockers: hop to the nearest free lane so the next frame is not another hit
     if (o.t === T_TRAIN || o.t === T_PILLAR || o.t === T_LAB) {
       var Qn = S.Q; if (!(Qn && Qn.phase === 'commit')) {
@@ -2059,6 +2067,12 @@
     }
     if (S.hearts <= 0) { logEv('dead', 'crash'); beginDeath('hearts'); }
   }
+  function crashReason(o) {
+    var beat = (OBS[o.t] || {}).beat;
+    if (beat === 'jump') return L('اصطدام! اقفز ▲ فوقه', 'Crash! Jump ▲ over it');
+    if (beat === 'slide') return L('اصطدام! انزلق ▼ تحته', 'Crash! Slide ▼ under it');
+    return L('اصطدام! غيّر المسار ✕', 'Crash! Change lane ✕');
+  }
   function beginDeath(reason) { S.dying = true; S.deathReason = reason; S.deathT = 0; S.face = 'tired'; S.faceT = 99; sfx('over'); }
 
   /* ---------- main update ---------- */
@@ -2066,6 +2080,7 @@
 
   function update(dt) {
     if (!S || S.paused || S.over) return;
+    S.lastDt = dt;   // R6: landing prediction integrates with the real frame dt
     if (S.demo) { updateDemo(dt); return; }
     S.tReal += dt;
     if (S.state === 'countdown') {
@@ -2198,6 +2213,18 @@
         if (gy2 > 0.05 && S.y >= gy2 - 0.06) continue;   // standing on ramp/roof: no side collision
       }
       if (o.osc) o.x = Math.sin(S.t * 1.9 + o.phase) * LANE_W;
+      /* R6 pass feedback: an obstacle the player actually beat (jumped,
+         slid under, or dodged close) confirms success briefly, off to the
+         side so it never covers the player or the next obstacle. */
+      if (!o.threatened && o.z > S.z && Math.abs(o.x - S.tx) < o.hw + 0.7) o.threatened = true;
+      if (!o.counted && o.z + o.len / 2 < S.z - 0.6) {
+        o.counted = true;
+        if (!o.hit && o.threatened && S.state === 'run' && !S.dying) {
+          S.cleared = (S.cleared || 0) + 1;
+          floatText(S.x + (S.x >= o.x ? 1.6 : -1.6), 2.4, S.z + 2, '✓', [0.45, 1, 0.6]);
+          sfx('pass');
+        }
+      }
       if (o.z - o.len / 2 > S.z + 3 || o.z + o.len / 2 < S.z - 3) continue;
       var x0 = o.x - o.hw + 0.12, x1 = o.x + o.hw - 0.12, y0 = o.y0, y1 = o.y1 - 0.1, z0 = o.z - o.len / 2, z1 = o.z + o.len / 2;
       if (box.x1 > x0 && box.x0 < x1 && box.y1 > y0 && box.y0 < y1 && box.z1 > z0 && box.z0 < z1) crash(o);
@@ -2887,10 +2914,21 @@
     var mx = clamp(x + (S.tx - x) * 0.8, -LANE_W * 1.5, LANE_W * 1.5);
     var landZ = 0, landX = x, firstTip = -5.4, tLand = 0;   // fixed distance ahead when grounded/sliding
     if (!S.grounded) {
-      tLand = (S.vy + Math.sqrt(S.vy * S.vy + 2 * GRAV * Math.max(0, S.y))) / GRAV;
-      landZ = -S.v * tLand;
-      // true touchdown x: lateral approach is exponential at rate 17/s
-      landX = x + (S.tx - x) * (1 - Math.exp(-17 * tLand));
+      /* R6: predict with the SAME discrete integration physicsY uses
+         (vy -= GRAV*dt; y += vy*dt; land at y<=ground), so the ring centre
+         is the real touchdown point, not the continuous approximation
+         (which erred 0.178m). Lateral approach simulated the same way. */
+      var gyL = groundYAt(S.x, S.z), py = S.y, pvy = S.vy, px = x, pz2 = 0, steps = 0;
+      var pdt = clamp(S.lastDt || 1 / 60, 1 / 240, 1 / 20);
+      while (steps < 480) {
+        pvy -= GRAV * pdt; py += pvy * pdt; pz2 += S.v * pdt;
+        px += (S.tx - px) * Math.min(1, 17 * pdt);
+        steps++;
+        if (py <= gyL && pvy <= 2) break;
+      }
+      tLand = steps * pdt;
+      landZ = -pz2;
+      landX = px;
       firstTip = Math.min(-5.4, landZ - 2.4);   // arrows always beyond the landing ring
     }
     var tips = [];
@@ -3052,13 +3090,21 @@
     if (S.flashT > 0) { var f = S.flashCol; c.fillStyle = 'rgba(' + Math.round(f[0] * 255) + ',' + Math.round(f[1] * 255) + ',' + Math.round(f[2] * 255) + ',' + (S.flashT * 0.45).toFixed(3) + ')'; c.fillRect(0, 0, RW, RH); }
     // low-heart vignette pulse
     if (S.hearts === 1 && S.state === 'run' && !S.over) { var pu = 0.12 + 0.08 * Math.sin(S.t * 5); var gr = c.createRadialGradient(RW / 2, RH / 2, RH * 0.35, RW / 2, RH / 2, RH * 0.75); gr.addColorStop(0, 'rgba(255,0,40,0)'); gr.addColorStop(1, 'rgba(255,0,40,' + pu.toFixed(3) + ')'); c.fillStyle = gr; c.fillRect(0, 0, RW, RH); }
-    // action hints: an arrow over the nearest jumpable / slidable obstacle in the lane the ball is heading to
+    // R6 action hint: shape symbol for the nearest obstacle in the target
+    // lane, every beat type (▲ jump / ▼ slide / ✕ change lane), shown from
+    // 2.4s before arrival at any speed, clamped below the HUD.
     if (S.state === 'run' && !S.dying && S.obs) {
-      var hb = null;
-      for (i = 0; i < S.obs.length; i++) { var ob = S.obs[i]; if (ob.hit || ob.z - S.z < 1 || ob.z - S.z > 34 || Math.abs(ob.x - S.tx) > ob.hw + 0.7) continue; if (!hb || ob.z < hb.z) hb = ob; }
-      if (hb && (hb.t === T_ENERGY || hb.t === T_BARRIER || hb.t === T_CRATE || hb.t === T_LOW || hb.t === T_PLATFORM)) {
-        var slide = hb.t === T_ENERGY, hp = proj(S.tx, slide ? 0.6 : 2.6, -(hb.z - pz));
-        if (hp) { var bob = Math.sin(S.t * 9) * 4; c.font = '900 ' + Math.round(clamp(RW * 0.07, 20, 36)) + 'px system-ui'; c.lineWidth = 5; c.strokeStyle = 'rgba(8,4,30,.85)'; c.fillStyle = slide ? '#67e8f9' : '#fde68a'; var ar = slide ? '▼' : '▲'; c.strokeText(ar, hp.x, hp.y + bob); c.fillText(ar, hp.x, hp.y + bob); }
+      var hb = null, hintDist = Math.max(34, S.v * 2.4);
+      for (i = 0; i < S.obs.length; i++) { var ob = S.obs[i]; if (ob.hit || ob.z - S.z < 1 || ob.z - S.z > hintDist || Math.abs(ob.x - S.tx) > ob.hw + 0.7) continue; if (!hb || ob.z < hb.z) hb = ob; }
+      if (hb) {
+        var beat2 = (OBS[hb.t] || {}).beat, hp = proj(hb.x, Math.min(hb.y1, 2.6) + 1.5, -(hb.z - pz));
+        if (hp && beat2) {
+          var bob = Math.sin(S.t * 9) * 4, hy = Math.max(76, hp.y + bob);
+          c.font = '900 ' + Math.round(clamp(RW * 0.08, 22, 40)) + 'px system-ui'; c.lineWidth = 6; c.strokeStyle = 'rgba(8,4,30,.9)';
+          c.fillStyle = beat2 === 'slide' ? '#67e8f9' : (beat2 === 'jump' ? '#fde68a' : '#fda4af');
+          var ar = beat2 === 'slide' ? '▼' : (beat2 === 'jump' ? '▲' : '✕');
+          c.textAlign = 'center'; c.strokeText(ar, hp.x, hy); c.fillText(ar, hp.x, hy);
+        }
       }
     }
     // floating texts
@@ -3790,7 +3836,7 @@
     render: function () { renderScene(0.016); renderOverlay(); updateHud(); }, laneMove: laneMove, jump: doJump, slide: doSlide, pause: togglePause,
     start: startGame, sfxLog: function () { return SFXLOG; }, startQuestion: startQuestion, calls: function () { return drawCalls; }, buildRound: buildRound, buildGroups: buildGroups,
     levelOf: levelOf, comboMult: comboMult, loop: function (on) { if (!on) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); },
-    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, cues: function () { return CUE_COUNT; }, resetCues: function () { CUE_COUNT = 0; }, animRate: function () { return S && S.state === 'run' ? clamp(S.v / CFG.baseSpeed, 0.7, 1.6) : 0.25; }, proj: function (x, y, z) { setupCamera(0.016); return proj(x, y, z); }, addObs: addObs, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; },
+    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, cues: function () { return CUE_COUNT; }, resetCues: function () { CUE_COUNT = 0; }, animRate: function () { return S && S.state === 'run' ? clamp(S.v / CFG.baseSpeed, 0.7, 1.6) : 0.25; }, proj: function (x, y, z) { setupCamera(0.016); return proj(x, y, z); }, addObs: addObs, spawnPattern: spawnPattern, cruise: cruiseSpeed, crashReason: crashReason, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; },
     frame: function () { if (!S) return null; var keepCam = camSmoothX; setupCamera(0.016); camSmoothX = keepCam; var pts = [[S.x - 0.9, S.y, 0], [S.x + 0.9, S.y, 0], [S.x - 0.9, S.y + 2.7, 0], [S.x + 0.9, S.y + 2.7, 0], [S.x, S.y + 1.4, 0.6]].map(function (q) { return proj(q[0], q[1], q[2]); }); return { rw: RW, rh: RH, camX: camSmoothX, pts: pts }; }, charOff: function () { CHAR_OK = false; },
     setWorld: function (i) { S.worldStarts = [[-1e9, i]]; S.worldIdx = i; S.worldPrev = i; S.worldT = 1; S.unlockedSeen = worldsUnlockedCount(); resetScenery(); sceneryFill(S.z, 150); },
     worlds: function () { return { unlocked: worldsUnlockedCount(), next: nextUnlockInfo(), total: WORLDS.length }; },
