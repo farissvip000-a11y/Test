@@ -108,10 +108,38 @@
   }
   // Reply contract (v5.154): a comment whose body starts with
   // <!-- apex-zolai-reply:<message_id> --> followed by plain Arabic text.
-  // No JSON envelope is required or expected. Marker comments that fail
-  // id/text validation are reported as rejected for review, never dropped.
-  // Parse an inert reply comment. Returns null unless marker matches id.
-  // Strips any ⟦APEX⟧ envelope so reply text can never trigger actions.
+  // v5.301: a trailing ⟦APEX⟧{json} envelope may carry media:[...] ONLY
+  // (kind/url/title/durationSec) so files render as downloadable media in
+  // the panel + «وسائطي» instead of raw text links (Fariss 2026-12-22:
+  // «الملفات ماظهرت»). Every other envelope field is discarded here, so a
+  // reply still can never trigger proposals/tasks/actions; the bridge
+  // re-validates each media URL against its strict allowlist.
+  function extractReplyMedia(body) {
+    var i = body.indexOf('⟦APEX⟧');
+    if (i < 0) return [];
+    var start = body.indexOf('{', i);
+    if (start < 0) return [];
+    var depth = 0, inStr = false, esc = false;
+    for (var j = start; j < body.length; j++) {
+      var ch = body[j];
+      if (inStr) { if (esc) esc = false; else if (ch === '\\') esc = true; else if (ch === '"') inStr = false; continue; }
+      if (ch === '"') inStr = true;
+      else if (ch === '{') depth++;
+      else if (ch === '}' && --depth === 0) {
+        try {
+          var env = JSON.parse(body.slice(start, j + 1));
+          if (!env || !Array.isArray(env.media)) return [];
+          return env.media.slice(0, 10).map(function (it) {
+            if (!it || typeof it !== 'object') return null;
+            var out = { kind: String(it.kind || ''), url: String(it.url || ''), title: String(it.title || '').slice(0, 200) };
+            if (typeof it.durationSec === 'number' && isFinite(it.durationSec)) out.durationSec = it.durationSec;
+            return out;
+          }).filter(Boolean);
+        } catch (e) { return []; }
+      }
+    }
+    return [];
+  }
   function parseReply(comment, expectId) {
     if (!comment || typeof comment.body !== 'string') return null;
     // v5.173: the marker was accepted ANYWHERE in the body, so a comment
@@ -128,8 +156,9 @@
         return /"proposals"|"gemini_task"|"read_request"|"type"\s*:/.test(b) ? '' : b;
       })
       .trim().slice(0, MAX_REPLY_CHARS);
-    if (!text) return null;
-    return { replyTo: id, text: text, commentId: comment.id || null, inert: true };
+    var media = extractReplyMedia(comment.body);
+    if (!text && !media.length) return null;
+    return { replyTo: id, text: text, media: media, commentId: comment.id || null, inert: true };
   }
   function redact(s) {
     // v5.167: only GitHub/Bearer shapes were covered — a Gemini AIza key,

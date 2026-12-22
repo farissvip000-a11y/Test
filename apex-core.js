@@ -1435,11 +1435,11 @@ const mindStudioModule = { render(view) {
   const bar = document.createElement('div');
   bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:10px 14px';
   const ttl = document.createElement('b'); ttl.textContent = ar ? 'Mind Studio — تجريبي' : 'Mind Studio — trial';
-  const full = document.createElement('a'); full.href = 'mind-studio.html'; full.target = '_blank'; full.rel = 'noopener';
+  const full = document.createElement('a'); full.href = 'mind-studio.html?v=5.301'; full.target = '_blank'; full.rel = 'noopener';
   full.className = 'btn secondary'; full.textContent = ar ? 'فتح بملء الشاشة' : 'Open full screen';
   bar.append(ttl, full);
   const fr = document.createElement('iframe');
-  fr.src = 'mind-studio.html'; fr.title = 'Mind Studio';
+  fr.src = 'mind-studio.html?v=5.301'; fr.title = 'Mind Studio';
   fr.style.cssText = 'width:100%;height:calc(100dvh - 170px);border:0;display:block;background:#fff';
   view.append(bar, fr);
 } };

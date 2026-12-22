@@ -1865,7 +1865,7 @@
       box.append(img);
     } else {
       var a = document.createElement('a');
-      a.href = v.url; a.target = '_blank'; a.rel = 'noopener';
+      a.href = v.url; a.target = '_blank'; a.rel = 'noopener'; a.download = '';
       a.className = 'zb-btn ghost zb-dl';
       a.textContent = 'تنزيل: ' + (item.title || 'ملف');
       box.append(a);
@@ -2616,12 +2616,15 @@
     return tr.send(env);
   }
   function importInertReply(reply){
-    if(!reply||!reply.text) return null;
-    var key=reply.commentId?('c'+reply.commentId):(reply.replyTo+':'+hashText(reply.text));
+    if(!reply||(!reply.text&&!(reply.media&&reply.media.length))) return null;
+    var key=reply.commentId?('c'+reply.commentId):(reply.replyTo+':'+hashText(reply.text||''));
     if(state.seenReplies.indexOf(key)>=0) return null;
-    if(state.messages.some(function(m){return m.from==='zolai'&&m.replyTo===reply.replyTo&&m.text===reply.text;})) return null;
+    if(state.messages.some(function(m){return m.from==='zolai'&&m.replyTo===reply.replyTo&&m.text===reply.text&&((m.media||[]).length===((reply.media||[]).length));})) return null;
     state.seenReplies.push(key); if(state.seenReplies.length>300) state.seenReplies=state.seenReplies.slice(-300);
-    var rec={id:uid('msg'),kind:'msg',ts:Date.now(),from:'zolai',by:'zolai',text:reply.text,status:'answered',inert:true,replyTo:reply.replyTo};
+    // v5.301: mailbox media replies render as downloadable files in the
+    // panel + «وسائطي» (strict URL allowlist re-checked here).
+    var mv=validateMediaList(reply.media, location.href);
+    var rec={id:uid('msg'),kind:'msg',ts:Date.now(),from:'zolai',by:'zolai',text:reply.text||'',status:'answered',inert:true,replyTo:reply.replyTo,media:mv.items,mediaRejected:mv.rejected};
     addMsg(rec);
     if (!(ui.panel && ui.panel.classList.contains('open'))) { state.unreadReplies = (state.unreadReplies || 0) + 1; saveMeta(); updateBadge(); } // v5.205: reply while panel closed was invisible
     var orig=state.messages.filter(function(m){return m.id===reply.replyTo;})[0];
@@ -2641,9 +2644,11 @@
   function pollMailboxInner() {
     var tr=zolaiTransport();
     if (!tr||!tr.configured()) return Promise.resolve(0); // v5.205: no onLine gate
-    var pending=state.messages.filter(function(m){return m.from==='fariss'&&m.status!=='replied'&&m.status!=='answered'&&
+    // v5.301: also re-check the most recent replied threads so a follow-up
+    // media reply on the same issue still arrives (dedupe by commentId).
+    var pending=state.messages.filter(function(m){return m.from==='fariss'&&
         (m.status==='awaiting'||m.status==='sent'||m.status==='unknown'||!!m.transportRef);})
-      .slice().reverse()
+      .slice().reverse().slice(0,8)
       .map(function(m){return {id:m.id,ref:m.transportRef||null};});
     if(!pending.length) { stopMailboxPoll(); state.lastSyncAt = Date.now(); state.lastSyncNote = 'لا رسالة معلقة للفحص'; saveMeta(); paintMailboxStatus(); return Promise.resolve(0); }
     return tr.poll(pending).then(function(replies){
