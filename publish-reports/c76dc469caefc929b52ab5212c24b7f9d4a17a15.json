@@ -1,0 +1,45 @@
+{
+ "zolai_report_commit": "c76dc469caefc929b52ab5212c24b7f9d4a17a15",
+ "zolai_report_path": "outbox/publish-report-v5.305-2026-12-22.md",
+ "report_committed_at": "2026-12-22T21:18:47Z",
+ "report_content_sha": "e6034d8efcf4334afdab784701581c43eab88ad8e0c912d3d808248ebd23ef8e",
+ "report_blob_sha": "dd3e0777b8f2a08bf2b9d5485efd26099358949a",
+ "gate_checked_at": "2026-12-22T23:18:52.541752+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.305",
+ "base_commit": "5d5b2581b25075364bc21d16fa007167d9be85e2",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.304"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v5.250",
+   "apex-living-v6.10",
+   "apex-living-v6.10.1",
+   "apex-living-v6.10.2",
+   "apex-living-v6.10.3",
+   "apex-living-v6.10.4",
+   "apex-living-v6.10.5",
+   "apex-living-v6.10.6",
+   "apex-living-v6.11",
+   "apex-living-v6.11-r2",
+   "apex-living-v6.12",
+   "apex-living-v6.13",
+   "apex-living-v6.14",
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.304"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/publish-report-v5.305-2026-12-22.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
