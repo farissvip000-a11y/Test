@@ -1677,7 +1677,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
       if (!window.ApexPptStudio) {
         await new Promise((res, rej) => {
           const sc = document.createElement('script');
-          sc.src = 'apex-ppt-studio.js?v=5.298';
+          sc.src = 'apex-ppt-studio.js?v=5.302';
           sc.onload = res; sc.onerror = rej; document.head.append(sc);
         });
       }

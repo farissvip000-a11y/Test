@@ -208,6 +208,11 @@
         h('button', { type: 'button', onclick: function () { overlay.remove(); } }, L('تم', 'Done'))));
     overlay.append(sheet);
     overlay.addEventListener('click', function (e) { if (e.target === overlay) overlay.remove(); });
+    // v5.302: sheet must not survive leaving the library/reader (Fariss:
+    // «انا بعد طلعته من المكتبة ظاهرة»). Close on any route change, and
+    // never stack two sheets.
+    document.querySelectorAll('.aps-modal').forEach(function (m) { m.remove(); });
+    window.addEventListener('hashchange', function () { overlay.remove(); }, { once: true });
     document.body.append(overlay);
     render();
     return overlay;

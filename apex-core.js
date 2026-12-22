@@ -202,6 +202,12 @@ function buildNav(active) {
   const bottom = document.getElementById('bottomnav'); bottom.textContent = '';
   const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindmap: ['خريطة', 'Map'] };
   MAIN.forEach(([r, ic, k]) => bottom.append(h('button', { class: r === active ? 'active' : '', 'aria-current': r === active ? 'page' : null, 'aria-label': t(k), onclick: () => go(r), html: icon(ic) + `<span>${L(SHORT[r][0], SHORT[r][1])}</span>` })));
+  // v5.302: RUN is a native bottom-nav button built with the bar itself.
+  // It used to be injected by an 800ms interval after buildNav wiped the
+  // bar on every route change, so it flickered in/out while switching
+  // (Fariss 2026-12-22). id ax273-run keeps the old injector a no-op.
+  const runB = runBtn(''); runB.id = 'ax273-run';
+  bottom.append(runB);
   const moreActive = MORE.some(([r]) => r === active);
   bottom.append(h('button', { class: moreActive ? 'active' : '', 'aria-haspopup': 'dialog', onclick: openMore, html: icon('more') + `<span>${L('المزيد', 'More')}</span>` }));
 }
@@ -1435,11 +1441,11 @@ const mindStudioModule = { render(view) {
   const bar = document.createElement('div');
   bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:10px 14px';
   const ttl = document.createElement('b'); ttl.textContent = ar ? 'Mind Studio — تجريبي' : 'Mind Studio — trial';
-  const full = document.createElement('a'); full.href = 'mind-studio.html?v=5.301'; full.target = '_blank'; full.rel = 'noopener';
+  const full = document.createElement('a'); full.href = 'mind-studio.html?v=5.302'; full.target = '_blank'; full.rel = 'noopener';
   full.className = 'btn secondary'; full.textContent = ar ? 'فتح بملء الشاشة' : 'Open full screen';
   bar.append(ttl, full);
   const fr = document.createElement('iframe');
-  fr.src = 'mind-studio.html?v=5.301'; fr.title = 'Mind Studio';
+  fr.src = 'mind-studio.html?v=5.302'; fr.title = 'Mind Studio';
   fr.style.cssText = 'width:100%;height:calc(100dvh - 170px);border:0;display:block;background:#fff';
   view.append(bar, fr);
 } };
