@@ -2263,7 +2263,7 @@
      ===================================================================== */
   var RW = 360, RH = 640, RDPR = 1, FOCAL = 540;
   var cvs = null, ovl = null, octx = null, root = null;
-  var CAMD = 14.5, CAMY = 6.4;
+  var CAMD = 11.6, CAMY = 4.7;   // v5.282 direction readability: closer+lower, player big in frame
   var camMode = 'game';        // 'game' | 'showcase'
   var showcaseT = 0;
   var gateEls = null, qEl = null;          // DOM labels for the three gate lanes
@@ -2295,7 +2295,7 @@
     } else {
       var px = S ? (S.camX || 0) : 0;
       camSmoothX += (px * 0.55 - camSmoothX) * Math.min(1, (dt || 0.016) * 6);
-      cx = camSmoothX + shakeX; cy = CAMY + shakeY; cz = CAMD; lx = camSmoothX * 0.85; ly = 1.7; lz = -26;
+      cx = camSmoothX + shakeX; cy = CAMY + shakeY; cz = CAMD; lx = camSmoothX * 0.85; ly = 1.95; lz = -20;
       if (S && S.dying) { var k = Math.min(1, S.deathT / 1.2); cz = CAMD - 3 * k; cy = CAMY - 1.2 * k; }
     }
     CAMPOS.x = cx; CAMPOS.y = cy; CAMPOS.z = cz; CAM.x = cx; CAM.y = cy; CAM.z = cz;
@@ -2325,10 +2325,10 @@
     for (var zc = first; zc < pz + 170; zc += segLen) {
       var glz = -(zc + segLen / 2 - pz), idx = Math.round(zc / segLen), alt = idx & 1;
       var col = alt ? gb : g;
-      gmat.color = [col[0] * 1.7 + 0.04, col[1] * 1.7 + 0.04, col[2] * 1.7 + 0.05]; gmat.tex = TEX.ground; gmat.uv = [roadW / 4, segLen / 4, 0, 0]; gmat.emis = [0.012, 0.012, 0.02]; gmat.env = 0.22; gmat.spec = 0.45; gmat.shine = 40;
+      gmat.color = [col[0] * 0.92 + 0.015, col[1] * 0.92 + 0.015, col[2] * 1.0 + 0.025];   // v5.282 darker track: player silhouette separates gmat.tex = TEX.ground; gmat.uv = [roadW / 4, segLen / 4, 0, 0]; gmat.emis = [0.012, 0.012, 0.02]; gmat.env = 0.22; gmat.spec = 0.45; gmat.shine = 40;
       drawMesh(MESH.ground, 0, 0, glz, 0, 0, 0, roadW, 1, segLen, gmat);
       // outer ground (sidewalks / floor) on both sides, darker
-      gmat.color = [col[0] * 0.9 + 0.02, col[1] * 0.9 + 0.02, col[2] * 0.9 + 0.03]; gmat.uv = [10, segLen / 4, 0, 0]; gmat.env = 0.05; gmat.spec = 0.1; gmat.emis = [0, 0, 0];
+      gmat.color = [col[0] * 0.6 + 0.012, col[1] * 0.6 + 0.012, col[2] * 0.68 + 0.018]; gmat.uv = [10, segLen / 4, 0, 0]; gmat.env = 0.05; gmat.spec = 0.1; gmat.emis = [0, 0, 0];
       drawMesh(MESH.ground, -(roadW / 2 + 22), -0.05, glz, 0, 0, 0, 44, 1, segLen, gmat);
       drawMesh(MESH.ground, (roadW / 2 + 22), -0.05, glz, 0, 0, 0, 44, 1, segLen, gmat);
       // road edge: raised kerb with neon strip
@@ -2529,16 +2529,36 @@
     P(MESH.box, x, hY - 0.12, hZ - 0.21, 0, 0, 0, face === 'win' || face === 'happy' ? 0.14 : 0.07, 0.035, 0.03, dark, null, { unlit: true });
     // aura / boost trail + magnet ring
     var boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
-    fxQuad(x, yB + 0.95, 0.4, 4.2, 4.2, glowc[0], glowc[1], glowc[2], 0.3 * pulse);
+    fxQuad(x, yB + 1.2, 0.5, 2.9, 2.9, glowc[0], glowc[1], glowc[2], 0.14 * pulse);   // v5.282 halo no longer washes the silhouette
     if (!preview && S.state === 'run' && !S.dying) {
       var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
-      for (var k = 1; k <= 5; k++) fxQuad(x, yB + 0.5, k * 0.9, 2.6 - k * 0.3, 1.0, glowc[0], glowc[1], glowc[2], 0.13 * vv * (1 - k / 6) + (boost ? 0.22 : 0));
+      var gy2 = groundYAt(S.x, S.z);
+      // v5.282 amber ground speed streaks streaming BEHIND the player: motion direction reads instantly
+      for (var sd2 = -1; sd2 <= 1; sd2 += 2) fxFlat(x + sd2 * 1.15, gy2 + 0.05, 2.8, 0.3, 5.6, 1, 0.62, 0.1, 0.42 * vv + (boost ? 0.25 : 0));
       if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
+      // v5.282 pulsing amber chevrons on the ground AHEAD, pointing away from camera (run direction)
+      for (var ci = 0; ci < 3; ci++) {
+        var cz2 = -3.1 - ci * 1.65, pu = 0.8 + 0.35 * Math.sin(S.t * 7 - ci * 1.1);
+        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+        M1.color = [pu, 0.62 * pu, 0.1 * pu]; M1.emis = M1.color;
+        drawMesh(MESH.box, x - 0.58, gy2 + 0.05, cz2 + 0.42, 0, -0.72, 0, 1.5, 0.07, 0.42, M1);
+        drawMesh(MESH.box, x + 0.58, gy2 + 0.05, cz2 + 0.42, 0, 0.72, 0, 1.5, 0.07, 0.42, M1);
+      }
+      // v5.282 glowing medical-cross back panel: the BACK is unmistakable from behind
+      if (S.slideT <= 0) {
+        var lean2 = S.grounded ? 0.17 : 0.1, by = yB + 1.5 - (S.grounded ? 0 : 0.35), bz = 0.58 - Math.sin(lean2) * 0.7;
+        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.3; M1.shine = 30; M1.env = 0.1; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+        M1.color = [0.05, 0.3, 0.38]; M1.emis = [0.01, 0.1, 0.13];
+        drawMesh(MESH.box, x, by, bz, lean2, 0, -S.lean * 0.45, 0.8, 0.98, 0.2, M1);
+        M1.unlit = true; M1.color = [1, 1, 1]; M1.emis = [0.85, 0.85, 0.85];
+        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.22, 0.66, 0.06, M1);
+        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.6, 0.22, 0.06, M1);
+      }
     }
     if (!preview && S.magnetT > 0) { var rs = 3.6 + Math.sin(S.t * 8) * 0.2; P(MESH.torus, x, yB + 0.95, 0, Math.PI / 2, S.t * 3, 0, rs, rs, rs, [1, 0.3, 0.4], [1, 0.3, 0.4], { unlit: true }); }
   }
   function drawShadow(x, s, pose) {
-    var gy = s ? groundYAt(s.x, s.z) : 0, h = s ? Math.max(0, s.y - gy) : 0, k = Math.max(0.35, 1 - h / 5), r = 2.6 * k * (pose ? pose.sxz : 1);
+    var gy = s ? groundYAt(s.x, s.z) : 0, h = s ? Math.max(0, s.y - gy) : 0, k = Math.max(0.35, 1 - h / 5), r = 3.5 * k * (pose ? pose.sxz : 1);
     sm.tex = TEX.shadow; sm.alpha = 0.85 * k;
     drawMesh(MESH.ground, x, gy + 0.03, 0, 0, 0, 0, r, 1, r * 1.15, sm);
   }
@@ -2752,7 +2772,7 @@
       var yawTarget = CHAR_ANIM.clip === 'jump' ? 0.7 : (CHAR_ANIM.clip === 'slide' ? 0.35 : 0);   // clips carry a hips twist; centre it
       CHAR_ANIM.yawC = (CHAR_ANIM.yawC || 0) + (yawTarget - (CHAR_ANIM.yawC || 0)) * Math.min(1, dt / 0.12);
       ry += CHAR_ANIM.yawC;
-      sy = 1 - S.squash * 0.18 + (S.stretch || 0) * 0.08; sxz = 1 + S.squash * 0.08;
+      sy = (1 - S.squash * 0.18 + (S.stretch || 0) * 0.08) * 1.55; sxz = (1 + S.squash * 0.08) * 1.55;   // v5.282 hero scale: limbs/back readable at a glance
       if (S.dying) {
         charSetClip('run');
         var dk = Math.min(1, S.deathT / 0.5); rx = -1.3 * dk * dk;
@@ -2774,6 +2794,7 @@
         CHAR_ANIM.t += dt * rate; clipTime = CHAR_ANIM.t;
         if (S.state !== 'run') yB += Math.sin(t * 2.2) * 0.02;   // breathing bob
       }
+      if (!S.dying) rx = S.slideT > 0 ? 0.02 : (S.grounded ? 0.17 : 0.1);   // v5.282 forward lean into the run
       CHAR_ANIM.wasGrounded = S.grounded;
     }
     charEvalPose(CHAR_ANIM.clip, clipTime, _tmpT, _tmpR);
@@ -2791,7 +2812,7 @@
     var skin = TEX.skin;
     var jacket = skin.jacketRGB || (skin.jacketRGB = hex3(skin.body[1]));
     var accent = skin.lineRGB || (skin.lineRGB = hex3(skin.line));
-    var tint = [1 + (jacket[0] - 1) * 0.35, 1 + (jacket[1] - 1) * 0.35, 1 + (jacket[2] - 1) * 0.35];   // subtle grade toward the skin colour
+    var tint = [1.1 + (jacket[0] - 1) * 0.16, 1.1 + (jacket[1] - 1) * 0.16, 1.1 + (jacket[2] - 1) * 0.16];   // v5.282 player pops, less cyan grade   // subtle grade toward the skin colour
     m4model(MODEL, x, yB, 0, rx, ry, rz, sxz, sy, sxz);
     if (CHAR_GPU) {
       gl.useProgram(SKINP);
@@ -2825,7 +2846,7 @@
       m3normal(N3, MODEL, sxz, sy, sxz); gl.uniformMatrix3fv(U.uN, false, N3);
       gl.uniform4f(U.uColor, tint[0], tint[1], tint[2], 1);
       gl.uniform3f(U.uEmis, accent[0] * 0.05, accent[1] * 0.05, accent[2] * 0.05);
-      gl.uniform1f(U.uSpec, 0.22); gl.uniform1f(U.uShine, 36); gl.uniform1f(U.uRim, 0.25); gl.uniform3f(U.uRimCol, accent[0], accent[1], accent[2]);
+      gl.uniform1f(U.uSpec, 0.22); gl.uniform1f(U.uShine, 36); gl.uniform1f(U.uRim, 0.32); gl.uniform3f(U.uRimCol, 0.75, 0.85, 1);
       gl.uniform1f(U.uEnv, 0.16); gl.uniform1f(U.uAlpha, alpha); gl.uniform1f(U.uUnlit, 0); gl.uniform1f(U.uEmisTex, 0);
       gl.uniform2f(U.uUvScale, 1, 1); gl.uniform2f(U.uUvOff, 0, 0); gl.uniform1f(U.uUseTex, 1);
       gl.bindTexture(gl.TEXTURE_2D, CHAR_TEX); curTex = CHAR_TEX;
@@ -2844,11 +2865,31 @@
     var skin = TEX.skin, glowc = skin.glowRGB || (skin.glowRGB = hex3(skin.glow));
     var x = preview ? 0 : S.x, yB = preview ? 0.02 : S.y;
     var boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
-    fxQuad(x, yB + 0.95, 0.4, 4.2, 4.2, glowc[0], glowc[1], glowc[2], 0.3 * pulse);
+    fxQuad(x, yB + 1.2, 0.5, 2.9, 2.9, glowc[0], glowc[1], glowc[2], 0.14 * pulse);   // v5.282 halo no longer washes the silhouette
     if (!preview && S.state === 'run' && !S.dying) {
       var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
-      for (var k = 1; k <= 5; k++) fxQuad(x, yB + 0.5, k * 0.9, 2.6 - k * 0.3, 1.0, glowc[0], glowc[1], glowc[2], 0.13 * vv * (1 - k / 6) + (boost ? 0.22 : 0));
+      var gy2 = groundYAt(S.x, S.z);
+      // v5.282 amber ground speed streaks streaming BEHIND the player: motion direction reads instantly
+      for (var sd2 = -1; sd2 <= 1; sd2 += 2) fxFlat(x + sd2 * 1.15, gy2 + 0.05, 2.8, 0.3, 5.6, 1, 0.62, 0.1, 0.42 * vv + (boost ? 0.25 : 0));
       if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
+      // v5.282 pulsing amber chevrons on the ground AHEAD, pointing away from camera (run direction)
+      for (var ci = 0; ci < 3; ci++) {
+        var cz2 = -3.1 - ci * 1.65, pu = 0.8 + 0.35 * Math.sin(S.t * 7 - ci * 1.1);
+        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+        M1.color = [pu, 0.62 * pu, 0.1 * pu]; M1.emis = M1.color;
+        drawMesh(MESH.box, x - 0.58, gy2 + 0.05, cz2 + 0.42, 0, -0.72, 0, 1.5, 0.07, 0.42, M1);
+        drawMesh(MESH.box, x + 0.58, gy2 + 0.05, cz2 + 0.42, 0, 0.72, 0, 1.5, 0.07, 0.42, M1);
+      }
+      // v5.282 glowing medical-cross back panel: the BACK is unmistakable from behind
+      if (S.slideT <= 0) {
+        var lean2 = S.grounded ? 0.17 : 0.1, by = yB + 1.5 - (S.grounded ? 0 : 0.35), bz = 0.58 - Math.sin(lean2) * 0.7;
+        M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.3; M1.shine = 30; M1.env = 0.1; M1.emisTex = false; M1.unlit = false; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
+        M1.color = [0.05, 0.3, 0.38]; M1.emis = [0.01, 0.1, 0.13];
+        drawMesh(MESH.box, x, by, bz, lean2, 0, -S.lean * 0.45, 0.8, 0.98, 0.2, M1);
+        M1.unlit = true; M1.color = [1, 1, 1]; M1.emis = [0.85, 0.85, 0.85];
+        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.22, 0.66, 0.06, M1);
+        drawMesh(MESH.box, x, by + 0.08, bz + 0.13, lean2, 0, -S.lean * 0.45, 0.6, 0.22, 0.06, M1);
+      }
     }
     if (!preview && S.magnetT > 0) {
       var rs = 3.6 + Math.sin(S.t * 8) * 0.2;
@@ -2868,7 +2909,7 @@
     gl.depthMask(true); depthOff = false;
     gl.clearColor(PAL.fog[0], PAL.fog[1], PAL.fog[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     drawCalls = 0; curTex = null; cullOff = false; gl.enable(gl.CULL_FACE);
-    ENVIRO.fogN = camMode === 'showcase' ? 60 : 38; ENVIRO.fogF = camMode === 'showcase' ? 160 : 150;
+    ENVIRO.fogN = camMode === 'showcase' ? 60 : 30; ENVIRO.fogF = camMode === 'showcase' ? 160 : 118;   // v5.282 calmer distance
     drawSky(skyParams(), S.t);
     useMain(); fxBegin();
     if (camMode !== 'showcase') {
