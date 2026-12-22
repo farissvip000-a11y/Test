@@ -3807,12 +3807,12 @@ async function transcodeWebp(im) {
     if (!bytes) return im;
     const url = URL.createObjectURL(new Blob([bytes], { type: 'image/webp' }));
     const img = new Image();
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+    await Promise.race([new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }), new Promise((_, rej) => setTimeout(() => rej(new Error('webp timeout')), 4000))]);
     const cv = document.createElement('canvas');
     cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
     cv.getContext('2d').drawImage(img, 0, 0);
     URL.revokeObjectURL(url);
-    const blob = await new Promise((res) => cv.toBlob(res, 'image/png'));
+    const blob = await Promise.race([new Promise((res) => cv.toBlob(res, 'image/png')), new Promise((res) => setTimeout(() => res(null), 4000))]);
     if (!blob) return im;
     return { ...im, data: await blob.arrayBuffer(), mime: 'image/png', w: cv.width, h: cv.height };
   } catch (e) { return im; }
@@ -4173,10 +4173,10 @@ async function buildPptx(slides, opts = {}) {
         const scene = studio.sourceScene(slides[i], deckTitle);
         sceneMeta[i] = scene;
         const url = URL.createObjectURL(new Blob([scene.svg], { type: 'image/svg+xml' }));
-        const img = new Image(); await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+        const img = new Image(); await Promise.race([new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }), new Promise((_, rej) => setTimeout(() => rej(new Error('scene image timeout')), 4000))]);
         const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 900;
         cv.getContext('2d').drawImage(img, 0, 0, 1600, 900); URL.revokeObjectURL(url);
-        fusedBgs[i] = await new Promise((res) => cv.toBlob(async (b) => res(b ? await b.arrayBuffer() : null), 'image/jpeg', 0.82));
+        fusedBgs[i] = await Promise.race([new Promise((res) => cv.toBlob(async (b) => res(b ? await b.arrayBuffer() : null), 'image/jpeg', 0.82)), new Promise((res) => setTimeout(() => res(null), 4000))]);
       } catch (e) { fusedBgs[i] = null; sceneMeta[i] = null; }
     }
   }
@@ -4191,7 +4191,7 @@ async function buildPptx(slides, opts = {}) {
     if (typeof document !== 'undefined' && typeof Image !== 'undefined') {
       try {
         const img = new Image();
-        await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/png;base64,' + LOGO_PNG.FFFFFF; });
+        await Promise.race([new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = 'data:image/png;base64,' + LOGO_PNG.FFFFFF; }), new Promise((_, rej) => setTimeout(() => rej(new Error('logo timeout')), 4000))]);
         const cv = document.createElement('canvas');
         cv.width = img.naturalWidth || img.width; cv.height = img.naturalHeight || img.height;
         const g = cv.getContext('2d');
@@ -4697,16 +4697,21 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'slides';
       return new File([blob], base + '.pptx', { type: blob.type });
     };
+    let fileBusy = false;
+    const setFileBusy = (on) => { fileBusy = on; dl.disabled = on; saveBtn.disabled = on; if (on) status.textContent = L('جارٍ إنشاء ملف PPTX… انتظر لحظات', 'Building the PPTX file… please wait'); };
+    const fileErr = (e) => { console.error(e); const msg = L('تعذّر إنشاء ملف PPTX: ', 'Could not build the PPTX file: ') + String((e && e.message) || e); status.textContent = msg; toast(msg, 'err'); };
     const dl = h('button', { class: 'btn', type: 'button', onclick: async () => {
-      try { const f = await makeFile(); if (!f) return; const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); } catch (e) { console.error(e); toast(e.message, 'err'); }
+      if (fileBusy) return; setFileBusy(true);
+      try { const f = await makeFile(); if (!f) return; const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('تم تنزيل الملف: ', 'Downloaded: ') + f.name; toast(L('تم تنزيل PPTX', 'PPTX downloaded'), 'ok'); } catch (e) { fileErr(e); } finally { setFileBusy(false); }
     }, html: icon('download') + `<span>${L('تنزيل PPTX', 'Download PPTX')}</span>` });
     const saveBtn = h('button', { class: 'btn secondary', type: 'button', onclick: async () => {
+      if (fileBusy) return; setFileBusy(true);
       try {
-        const f = await makeFile(); if (!f) return; saveBtn.disabled = true;
+        const f = await makeFile(); if (!f) return;
         const rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null });
         toast(L('تم الحفظ في المكتبة', 'Saved to the library'), 'ok');
         status.textContent = ''; status.append(h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
-      } catch (e) { console.error(e); toast(e.message, 'err'); } finally { saveBtn.disabled = false; }
+      } catch (e) { fileErr(e); } finally { setFileBusy(false); }
     }, html: icon('check') + `<span>${L('حفظ في المكتبة', 'Save to library')}</span>` });
     out.append(h('div', { class: 'small muted mb', dir: 'auto' }, L(`العدد النهائي: ${slides.length} شريحة. راجعها قبل الاعتماد: قد يخطئ الذكاء الاصطناعي. ألغِ تحديد ما لا تريده.`, `Final count: ${slides.length} slides. Review before relying on them: AI can make mistakes. Untick what you do not want.`)),
       h('div', { style: { maxHeight: '36vh', overflowY: 'auto' } }, boxes.map(({ s, cb }, i) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb,
@@ -15545,7 +15550,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.275';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.276';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -21907,8 +21912,9 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script>/* v5.208 perf (emergency lag meeting): studio+decisive (~297KB)
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */
-(function(){var started=null;function load(){if(started)return started;
- started=['apex-studio.js?v=5.227','apex-decisive.js?v=5.227'].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');s.src=src;s.onload=function(){res(true);};s.onerror=function(){res(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){return !!window.ApexStudio;});
+(function(){var started=null,attempts=0;function load(){if(started)return started;attempts++;
+ var bust=attempts>1?('&r='+attempts+'-'+Date.now()):'';
+ started=['apex-studio.js?v=5.276'+bust,'apex-decisive.js?v=5.276'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -22057,7 +22063,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5251.js?v=5.268"></script>
 <script defer src="apex-v5254.js?v=5.268"></script>
 <script defer src="apex-v5259.js?v=5.268"></script>
-<script defer src="apex-anatomy-overlay.js?v=5.275"></script>
+<script defer src="apex-anatomy-overlay.js?v=5.276"></script>
 </body>
 
 </html>
