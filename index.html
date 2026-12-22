@@ -3996,14 +3996,14 @@ function biFrame(c, s, idx, deckTitle) {
   if (hasAr) x += sp(c, { name: 'Arabic title', txBox: true, x: bx, y: 1.02, w, h: 0.56, anchor: 'ctr', paras: para(c, s.subtitle, { sz: fitSize([s.subtitle], w - 0.2, 0.5, 24, 13, 0, true), b: true, color: fa, algn: 'r', rtl: true, after: 0 }) });
   return x + footerXml(c, idx, deckTitle);
 }
-// one pair: English zone on top, Arabic zone under it
+// one pair: Arabic sentence on top, English sentence under it (v5.290 order)
 function biPair(c, o) {
   const th = c.th, { x, y, w, it, sz, v, tone } = o; const tw = w - 0.6; const eh = biZone(it.en, tw, sz), ah = biZone(it.ar, tw, sz); const H = o.h; let out = '';
   const strong = tone === 'strong'; const sc = strong ? th.primary : th.card;
   const extra = (H - eh - ah) / 2; const e2 = eh + (it.ar ? extra : extra * 2), a2 = ah + (it.en ? extra : extra * 2);
   const fillE = strong ? th.primary : th.card, fillA = strong ? th.card : th.soft;
-  if (it.en) out += sp(c, { name: 'English', x, y, w, h: it.ar ? e2 : H, fillColor: fillE, line: strong ? th.primary : th.line, anchor: 'ctr', ins: [0.32, 0.06, 0.25, 0.06], paras: para(c, it.en, { sz, b: true, color: strong ? th.onP : th.head, algn: 'l', rtl: false, after: 0 }) });
-  if (it.ar) out += sp(c, { name: 'Arabic', x, y: y + (it.en ? e2 : 0), w, h: it.en ? a2 : H, fillColor: fillA, line: strong ? th.line : null, anchor: 'ctr', ins: [0.25, 0.06, 0.32, 0.06], paras: para(c, it.ar, { sz, color: th.text, algn: 'r', rtl: true, after: 0 }) });
+  if (it.ar) out += sp(c, { name: 'Arabic', x, y, w, h: it.en ? a2 : H, fillColor: fillA, line: strong ? th.line : null, anchor: 'ctr', ins: [0.25, 0.06, 0.32, 0.06], paras: para(c, it.ar, { sz, color: th.text, algn: 'r', rtl: true, after: 0 }) });
+  if (it.en) out += sp(c, { name: 'English', x, y: y + (it.ar ? a2 : 0), w, h: it.ar ? e2 : H, fillColor: fillE, line: strong ? th.primary : th.line, anchor: 'ctr', ins: [0.32, 0.06, 0.25, 0.06], paras: para(c, it.en, { sz, b: true, color: strong ? th.onP : th.head, algn: 'l', rtl: false, after: 0 }) });
   out += sp(c, { name: 'Pair bar', x, y, w: 0.11, h: H, fillColor: o.bar || th.accent });
   void sc; return out;
 }
@@ -4050,8 +4050,8 @@ function slideTwoUp(c, s, idx, deckTitle) {
     items.forEach((it, j) => {
       const yy = iy + j * (ih + ig);
       x += card(c, { name: tag + ' bilingual pair ' + (j + 1), x: cx, y: yy, w: cw, h: ih, ins: [0.12, 0.04, 0.12, 0.03], anchor: 'ctr',
-        paras: para(c, it.en, { sz: fitSize([it.en], cw - 0.35, 0.22, 11, 8, 0), b: true, color: th.head, algn: 'l', after: 0 })
-          + para(c, it.ar, { sz: fitSize([it.ar], cw - 0.35, 0.22, 11, 8, 0), color: th.text, algn: 'r', after: 0 }) });
+        paras: para(c, it.ar, { sz: fitSize([it.ar], cw - 0.35, 0.22, 11, 8, 0), color: th.text, algn: 'r', after: 0 })
+          + para(c, it.en, { sz: fitSize([it.en], cw - 0.35, 0.22, 11, 8, 0), b: true, color: th.head, algn: 'l', after: 0 }) });
     });
     if (sl.explanation) x += sp(c, { name: tag + ' explanation', geom: 'roundRect', adj: 5000, x: cx, y: 5.95, w: cw, h: 0.88, fillColor: th.soft, line: th.line, ins: [0.13, 0.06, 0.13, 0.04],
       paras: para(c, 'شرح | Explanation', { sz: 9, b: true, color: th.primary, after: 1 })
@@ -4100,8 +4100,8 @@ async function buildPptx(slides, opts = {}) {
   if (!studio && !opts.allowNoStudio) {
     throw new Error('تعذّر تحميل استوديو الشرائح (ApexStudio): القوالب والانتقالات وبوابات الإحالات غير متاحة — تحقق من الاتصال وأعد المحاولة. Slide studio failed to load; refusing to build a silently degraded deck.');
   }
-  const templateMode = studio ? studio.normalizeTemplateMode(opts.templateMode || 'B') : 'B';
-  const th = opts.themeObj || THEMES[opts.theme] || THEMES[studio ? studio.TEMPLATE_MODES[templateMode].theme : 'studioB'] || THEMES.indigo; if (!Array.isArray(slides) || !slides.length) throw new Error('no slides');
+  const templateMode = studio ? studio.normalizeTemplateMode(opts.templateMode || 'F') : 'F'; // v5.290 default F source-scene, UI and code agree
+  const th = opts.themeObj || THEMES[opts.theme] || THEMES[studio ? studio.TEMPLATE_MODES[templateMode].theme : 'studioE'] || THEMES.indigo; if (!Array.isArray(slides) || !slides.length) throw new Error('no slides');
   if (studio && opts.anatomy) {
     const anatomy = (typeof opts.anatomy === 'object' && opts.anatomy.images) ? opts.anatomy : studio.anatomySlide(templateMode, typeof opts.anatomy === 'object' ? opts.anatomy : { view: opts.anatomy === true ? 'hero' : opts.anatomy });
     for (const im of anatomy.images || []) { const check = studio.validateAnatomyImage(im); if (!check.valid) throw new Error('BodyParts3D anatomy image rejected: ' + check.errors.map((e) => e.code).join(', ')); }
@@ -4119,6 +4119,7 @@ async function buildPptx(slides, opts = {}) {
     const normalized = studio.normalizeDeck({ title: opts.title || (slides[0] && slides[0].title) || 'APEX 27', templateMode, links: opts.links || null, slides: prepared }, { templateMode, registry: opts.sourceRegistry || null, verbatim: !!opts.verbatim, targetSlides: Number(opts.targetSlides) > 0 ? Number(opts.targetSlides) : 0, sourcePageCount: Number(opts.sourcePageCount) > 0 ? Number(opts.sourcePageCount) : 0, preserveCount: !!opts.preserveSlides }); // v5.215 verbatim capped in build too
     if (normalized.slides.length) slides = normalized.slides;
     if (typeof opts.onWarnings === 'function') { try { opts.onWarnings(normalized.warnings || []); } catch (e) { /* caller reporting must not break the build */ } }
+    if (normalized.errors && normalized.errors.length) throw new Error(normalized.errors.map((e) => e.message).join('\n')); // v5.290 exact-count / zero-duplicate hard gate, before save
   }
   slides = normalizeSlideTitles(slides);
   slides = (opts.paginate === false || Number(opts.targetSlides) > 0) ? slides : paginateSlides(slides, { fontScale: opts.fontScale }); // v5.215 capped decks never re-paginate
@@ -4151,6 +4152,8 @@ async function buildPptx(slides, opts = {}) {
   const allText = slides.flatMap((s) => [s.title, s.subtitle, s.big, ...(s.bullets || []), ...(s.items || []).flatMap((x) => [x.en, x.ar]), s.explanation, ...(s.left ? [s.left.title, s.left.subtitle, ...(s.left.items || []).flatMap((x) => [x.en, x.ar]), s.left.explanation] : []), ...(s.right ? [s.right.title, s.right.subtitle, ...(s.right.items || []).flatMap((x) => [x.en, x.ar]), s.right.explanation] : []), ...((s.steps || []).map((x) => x.label + ' ' + x.text)), ...((s.terms || []).map((x) => x.term + ' ' + x.def)), ...(s.headers || []), ...((s.rows || []).flat())]);
   const isBi = (x) => x.layout === 'bilingual' || isBiTitle(x); const rtl = opts.rtl != null ? !!opts.rtl : detectRtl(allText);
   const deckTitle = String(opts.title || (slides[0] && slides[0].title) || 'APEX 27').slice(0, 120);
+  if (Number(opts.targetSlides) > 0 && slides.length !== Math.round(Number(opts.targetSlides))) throw new Error(`بوابة العدد الدقيق: طلبت ${Math.round(Number(opts.targetSlides))} شريحة بالضبط وأُنتج ${slides.length} — لم يُحفظ شيء. Exact-count gate: requested ${Math.round(Number(opts.targetSlides))}, produced ${slides.length}; nothing was saved.`);
+  if (studio && studio.duplicatePairs) { const dupPairs = studio.duplicatePairs(slides); if (dupPairs.length) throw new Error(`بوابة صفر تكرار: ${dupPairs.length} زوج شرائح مكررة/شبه مكررة — ادمجها أو احذفها قبل الحفظ. Zero-duplicate gate: ${dupPairs.length} duplicate pair(s); merge or remove before saving.`); }
   const zip = new JSZip(); const n = slides.length; const hasNotes = true;
   const ct = [['/ppt/presentation.xml', 'presentationml.presentation.main'], ['/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster'], ['/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout'], ['/ppt/notesMasters/notesMaster1.xml', 'presentationml.notesMaster'], ['/ppt/presProps.xml', 'presentationml.presProps'], ['/ppt/viewProps.xml', 'presentationml.viewProps'], ['/ppt/tableStyles.xml', 'presentationml.tableStyles']];
   const ctXml = `${HDR}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="emf" ContentType="image/x-emf"/><Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="webp" ContentType="image/webp"/>`
@@ -4179,17 +4182,18 @@ async function buildPptx(slides, opts = {}) {
   // slide's own source content (concepts/numbers/relations), no ready
   // template, deterministic and offline. JPEG keeps the file light.
   const fusedBgs = [], sceneMeta = [];
-  if (studio && studio.sourceScene && typeof document !== 'undefined' && opts.sourceScene !== false) {
+  if (studio && studio.sourceScene && opts.sourceScene !== false) { // v5.290 scene from each slide's own source content; raster needs a browser, palette/motif do not
     for (let i = 0; i < slides.length; i++) {
       try {
         const scene = studio.sourceScene(slides[i], deckTitle);
         sceneMeta[i] = scene;
+        if (typeof document === 'undefined') { fusedBgs[i] = null; continue; }
         const url = URL.createObjectURL(new Blob([scene.svg], { type: 'image/svg+xml' }));
         const img = new Image(); await Promise.race([new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; }), new Promise((_, rej) => setTimeout(() => rej(new Error('scene image timeout')), 4000))]);
         const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 900;
         cv.getContext('2d').drawImage(img, 0, 0, 1600, 900); URL.revokeObjectURL(url);
         fusedBgs[i] = await Promise.race([new Promise((res) => cv.toBlob(async (b) => res(b ? await b.arrayBuffer() : null), 'image/jpeg', 0.82)), new Promise((res) => setTimeout(() => res(null), 4000))]);
-      } catch (e) { fusedBgs[i] = null; sceneMeta[i] = null; }
+      } catch (e) { fusedBgs[i] = null; /* keep sceneMeta: palette/motif still come from the source */ }
     }
   }
   // Logo variants: LOGO_PNG ships only a few tints. For any other theme
@@ -4238,7 +4242,7 @@ async function buildPptx(slides, opts = {}) {
     const strs = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strs) : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);
     const srtl = isBi(s) ? false : (opts.rtl != null ? rtl : detectRtl(strs(s))); // direction is per slide by default: one bilingual slide must not flip an Arabic deck to LTR
     const sc = sceneMeta[i];
-    const thS = (sc && fusedBgs[i]) ? { ...th, fused: true, bg: sc.palette.deep, card: sc.palette.deep2, primary: sc.palette.primary, accent: sc.palette.accent, head: 'FFFFFF', text: 'F1F5FF', muted: 'B9C4DE', titleBg: sc.palette.deep, titleText: 'FFFFFF', sub: sc.palette.sub, soft: sc.palette.soft, line: sc.palette.line, onP: 'FFFFFF', onA: '06251F', logo: 'FFFFFF' } : th;
+    const thS = sc ? { ...th, fused: true, bg: sc.palette.deep, card: sc.palette.deep2, primary: sc.palette.primary, accent: sc.palette.accent, head: 'FFFFFF', text: 'F1F5FF', muted: 'B9C4DE', titleBg: sc.palette.deep, titleText: 'FFFFFF', sub: sc.palette.sub, soft: sc.palette.soft, line: sc.palette.line, onP: 'FFFFFF', onA: '06251F', logo: 'FFFFFF' } : th;
     const c = { rtl: srtl, th: thS, id: 2, imgRids: [], nextId() { return ++this.id; } };
     const build = BUILD[s.layout] || BUILD.bullets; const idx = i + 1; const title = s.layout === 'title';
     const bg = title ? thS.titleBg : thS.bg; const logoKey = title ? 'FFFFFF' : (thS.logo || 'FFFFFF'); c.imgRids = (s.images || []).map((_, k) => 'rId' + (4 + k)); (s.images || []).forEach((im, k) => zip.file(`ppt/media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`, im.data, { compression: 'STORE' })); const fusedRid = fusedBgs[i] ? 'rId' + (4 + (s.images || []).length) : null; if (fusedBgs[i]) zip.file(`ppt/media/fused-${idx}.jpg`, fusedBgs[i], { compression: 'STORE' }); const shapes = (fusedRid ? picXml(c, fusedRid, 0, 0, 13.333, 7.5, 'Source scene background') : '') + build(c, s, idx, deckTitle) + (opts.logo === false ? '' : logoPic(c, 'rId3'));
@@ -4248,7 +4252,7 @@ async function buildPptx(slides, opts = {}) {
         .filter((m) => !/^(Accent|Footer|Number|Decor|Brand|APEX logo|Picture frame|Header band|Band rule|Side rail|Title rule|Pair bar|Step line)/.test(m[2]))
         .map((m) => Number(m[1]));
       const motifTrans = sc ? ({ fracture: 'wipe', pair: 'cover', flow: 'push', branch: 'wipe', vessel: 'push', joint: 'cover', action: 'push', deep: 'wipe', canal: 'cover', ligament: 'fade', direction: 'push', constellation: 'fade' }[sc.motif] || 'fade') : null;
-      slideXml = studio.injectSlideAnimation(slideXml, { transition: s.transition || motifTrans || templateMode, shapeIds: contentIds, auto: !!sc, dir: sc && sc.side ? 'r' : 'l' });
+      slideXml = studio.injectSlideAnimation(slideXml, { transition: s.transition || motifTrans || templateMode, shapeIds: contentIds, auto: true, dir: sc && sc.side ? 'r' : 'l' });
     }
     zip.file(`ppt/slides/slide${idx}.xml`, slideXml);
     zip.file(`ppt/slides/_rels/slide${idx}.xml.rels`, rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'notesSlide', `../notesSlides/notesSlide${idx}.xml`], ['rId3', 'image', `../media/apex-logo-${logoKey}.png`], ...(s.images || []).map((im, k) => ['rId' + (4 + k), 'image', `../media/src-${idx}-${k + 1}.${imgExtOf(im.mime)}`]), ...(fusedBgs[i] ? [['rId' + (4 + (s.images || []).length), 'image', `../media/fused-${idx}.jpg`]] : [])]));
@@ -4640,13 +4644,17 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       const srcWordsAll = text ? text.split(/\s+/).filter(Boolean).length : 0;
       const capN = (Number(count.value) > 0) ? Number(count.value) : (text ? Math.max(8, Math.min(60, Math.ceil(srcWordsAll / 80))) : 0); // v5.215 hard cap incl. verbatim
       const wantN = Number(count.value) || 0;
+      const appendixN = (appendixCb.checked && text) ? Math.ceil(srcWordsAll / 120) : 0;
+      const anatomyN = (anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0;
+      const coreN = wantN ? wantN - appendixN - anatomyN : 0; // v5.290 extras live INSIDE the requested exact count
+      if (wantN && coreN < 2) { status.textContent = L(`بوابة العدد الدقيق: طلبت ${wantN} شريحة، والملحق (${appendixN}) + التشريح (${anatomyN}) لا يتركان مكانًا لعنوان ومحتوى — زد العدد أو ألغِ الإضافات. لم يُستهلك أي طلب.`, `Exact-count gate: ${wantN} requested, but appendix (${appendixN}) + anatomy (${anatomyN}) leave no room for title + content — raise the count or drop the extras. No request was used.`); return; }
       if (verb && text) { const est = Math.min(capN, Math.max(1, Math.ceil(srcWordsAll / 90))); const appEst = appendixCb.checked ? Math.ceil(srcWordsAll / 120) : 0;
         if (!(await askConfirm(L(`معاينة قبل التوليد: نقل حرفي من ~${srcWordsAll} كلمة. العدد النهائي مسقوف عند ${capN} شريحة (متوقع ~${est}) ولن ينفجر لمئات؛ النص الكامل محفوظ في ملاحظات المتحدث${appEst ? ` + ~${appEst} شريحة ملحق اختيارية` : ''}. متابعة؟`, `Pre-generation preview: verbatim from ~${srcWordsAll} words. Final count is hard-capped at ${capN} (expected ~${est}), never hundreds; full text is kept in speaker notes${appEst ? ` + ~${appEst} optional appendix slides` : ''}. Continue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; } }
       if (wantN > 0 && text) { const srcWords = text.split(/\s+/).filter(Boolean).length; const dense = Math.ceil(srcWords / Math.max(1, wantN - 2));
         if (dense > 60 && !(await askConfirm(L(`معاينة العدد: طلبت ${wantN} شريحة بالضبط، والمصدر ~${srcWords} كلمة. سيُضغط المحتوى (~${dense} كلمة/شريحة والفائض في ملاحظات المتحدث) ولن يتجاوز العدد ${wantN} أبدًا. متابعة؟`, `Count preview: exactly ${wantN} slides from ~${srcWords} source words. Content will be compressed (~${dense} words/slide, overflow in speaker notes) and never exceed ${wantN}. Continue?`), { danger: false }))) { status.textContent = L('أُلغي قبل البدء بطلبك — لم يُستهلك أي طلب.', 'Cancelled before starting — no request was used.'); return; }
         status.textContent = L(`سيُنتج ${wantN} شريحة بالضبط…`, `Producing exactly ${wantN} slides…`); }
       if (instrText) { try { styleObj = await ai.resolveSlideStyle({ instructions: instrText, ...c, signal: ctl.signal }); if (styleObj && styleObj.fontScale != null) fsPrompt = styleObj.fontScale; } catch (e) { if (e && e.name === 'AbortError') throw e; } }
-      const deck = await ai.generateSlides({ text, topic: topicMode ? topic : null, n: capN, lang, instructions: instrText, verbatim: verb, docName: src.name, pageImages, ...c, signal: ctl.signal, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working') + L(' (طلب واحد جارٍ…)', ' (single request running…)'); }, onStatus: (msg) => { if (msg) status.textContent = msg; } });
+      const deck = await ai.generateSlides({ text, topic: topicMode ? topic : null, n: wantN ? coreN : capN, lang, instructions: instrText, verbatim: verb, docName: src.name, pageImages, ...c, signal: ctl.signal, onProgress: (i, k) => { status.textContent = k > 1 ? t('ai_progress', { i, n: k }) : t('ai_working') + L(' (طلب واحد جارٍ…)', ' (single request running…)'); }, onStatus: (msg) => { if (msg) status.textContent = msg; } });
       // v4.12: drop a content slide that only repeats the cover title (the source's own title slide), it adds nothing
       const nz = (v) => String(v || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06ff]+/g, ''); const t0 = deck[0] && deck[0].layout === 'title' ? nz(deck[0].title) : '';
       const base = t0 ? deck.filter((x, i) => !(i > 0 && x.layout === 'bilingual' && nz(x.title) === t0 && (x.items || []).length <= 1 && (x.items || []).every((it) => nz(it.en) === t0))) : deck;
@@ -4666,13 +4674,15 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         });
         const normalized = window.ApexStudio.normalizeDeck(
           { title: (rawSlides[0] && rawSlides[0].title) || src.name || 'APEX 27', templateMode: templateSel.value, slides: prepared },
-          { templateMode: templateSel.value, verbatim: verb, targetSlides: wantN, maxSlides: wantN ? 0 : capN, sourcePageCount: span ? span.hi : 0 }); // v5.215 verbatim capped too
+          { templateMode: templateSel.value, verbatim: verb, targetSlides: wantN ? coreN : 0, maxSlides: wantN ? 0 : capN, sourcePageCount: span ? span.hi : 0 }); // v5.215 verbatim capped too; v5.290 core = N - appendix - anatomy
         deckWarnings = normalized.warnings || [];
+        if (normalized.errors && normalized.errors.length) throw new Error(normalized.errors.map((e) => e.message).join('\n')); // v5.290 hard gate: exact count / zero duplicates, honest failure before save
         slides = pw.normalizeSlideTitles(normalized.slides); // v5.215 never re-paginate a capped deck (that re-exploded verbatim)
         if (appendixCb.checked && text) { const words = text.split(/\s+/).filter(Boolean); for (let i = 0; i < words.length; i += 120) slides.push({ layout: 'bullets', kind: 'content', title: L('ملحق: النص الكامل', 'Appendix: full text') + ' (' + (Math.floor(i / 120) + 1) + ')', bullets: [words.slice(i, i + 120).join(' ')], notes: '', pg: [] }); }
       } else {
         slides = pw.paginateSlides(pw.normalizeSlideTitles(rawSlides), { fontScale: effFontScale() });
       }
+      if (wantN && slides.length + anatomyN !== wantN) throw new Error(L(`بوابة العدد الدقيق: طلبت ${wantN} شريحة بالضبط وأُنتج ${slides.length + anatomyN} — لم يُحفظ شيء؛ قلّل العدد أو زِد المحتوى بدل الحشو.`, `Exact-count gate: ${wantN} requested, ${slides.length + anatomyN} produced — nothing was saved; lower the count or add content instead of filler.`));
       const splitCount = deckWarnings.filter((w) => w.code === 'split_word_budget').length;
       if (splitCount) warn.push(L(`ميزانية كلمات مرنة: عولجت ${splitCount} شريحة طويلة بالدمج/التقسيم المحدود دون حذف أي نص ودون تجاوز سقف العدد.`, `Flexible word budget: ${splitCount} long slide(s) were merged/split within the hard count cap, no text dropped.`));
       const missingVisual = deckWarnings.filter((w) => w.code === 'missing_visual').length;
@@ -4703,19 +4713,33 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     const nameIn = h('input', { type: 'text', value: (slides[0] && slides[0].title) || 'slides', style: { direction: 'auto' } });
     const subjSel = h('select', null, h('option', { value: '' }, t('none')), subjects.map((x) => h('option', { value: x.id, selected: !!src && x.id === src.subjectId }, x.name)));
     const picked = () => boxes.filter((x) => x.cb.checked).map((x) => x.s);
+    // v5.290 save 3/3 (library / share / download): each path is its own
+    // button in a fresh click, double-click guarded, .pptx always, and the
+    // built file is cached so share can fire synchronously inside the
+    // click gesture (an await before navigator.share loses the gesture
+    // on phones). No MutationObserver anywhere in this flow.
+    let cachedFile = null, cachedKey = '';
+    const fileKey = () => JSON.stringify([boxes.map((x) => x.cb.checked ? 1 : 0).join(''), nameIn.value, templateSel.value, themeSel.value, langSel.value, verb, verbCb.checked, anatomyCb.checked, anatomySubject.value, anatomyView.value, snap3dCb.checked, logoCb.checked, effFontScale()]);
     const makeFile = async () => {
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
+      const key = fileKey();
+      if (cachedFile && cachedKey === key) return cachedFile;
       if (!window.ApexStudio && window.__apexStudioLoad) { const okS = await window.__apexStudioLoad(); if (!okS) warnStudio(); }
       const blob = await pw.buildPptx(pick, { targetSlides: pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), preserveSlides: !anatomyCb.checked && !(snap3dCb.checked && window.__apexLast3dSnapshot), sourcePageCount: span ? span.hi : 0, onWarnings: (ws) => { const mc = (ws || []).filter((w) => w.code === 'missing_citation').length; if (mc) toast(L(`⚠ ${mc} شريحة بلا إحالة مصدرية صالحة — التحذير مكتوب في ملاحظات المتحدث داخل الملف.`, `⚠ ${mc} slide(s) have no valid source citation — the warning is written into the file's speaker notes.`), 'err'); }, templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
-      const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'slides';
-      return new File([blob], base + '.pptx', { type: blob.type });
+      const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.pptx$/i, '').slice(0, 80) || 'slides';
+      cachedFile = new File([blob], base + '.pptx', { type: blob.type || 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+      cachedKey = key;
+      return cachedFile;
     };
     let fileBusy = false;
-    const setFileBusy = (on) => { fileBusy = on; dl.disabled = on; saveBtn.disabled = on; if (on) status.textContent = L('جارٍ إنشاء ملف PPTX… انتظر لحظات', 'Building the PPTX file… please wait'); };
+    const setFileBusy = (on) => { fileBusy = on; dl.disabled = on; saveBtn.disabled = on; shareBtn.disabled = on; if (on) status.textContent = L('جارٍ إنشاء ملف PPTX… انتظر لحظات', 'Building the PPTX file… please wait'); };
     const fileErr = (e) => { console.error(e); const msg = L('تعذّر إنشاء ملف PPTX: ', 'Could not build the PPTX file: ') + String((e && e.message) || e); status.textContent = msg; toast(msg, 'err'); };
-    const dl = h('button', { class: 'btn', type: 'button', onclick: async () => {
-      if (fileBusy) return; setFileBusy(true);
-      try { const f = await makeFile(); if (!f) return; const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('تم تنزيل الملف: ', 'Downloaded: ') + f.name; toast(L('تم تنزيل PPTX', 'PPTX downloaded'), 'ok'); } catch (e) { fileErr(e); } finally { setFileBusy(false); }
+    const downloadFile = (f) => { const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('تم تنزيل الملف: ', 'Downloaded: ') + f.name; toast(L('تم تنزيل PPTX', 'PPTX downloaded'), 'ok'); };
+    const dl = h('button', { class: 'btn', type: 'button', onclick: () => {
+      if (fileBusy) return;
+      if (cachedFile && cachedKey === fileKey()) { downloadFile(cachedFile); return; } // fresh click, no await
+      setFileBusy(true);
+      makeFile().then((f) => { if (f) downloadFile(f); }).catch(fileErr).finally(() => setFileBusy(false));
     }, html: icon('download') + `<span>${L('تنزيل PPTX', 'Download PPTX')}</span>` });
     const saveBtn = h('button', { class: 'btn secondary', type: 'button', onclick: async () => {
       if (fileBusy) return; setFileBusy(true);
@@ -4726,11 +4750,26 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         status.textContent = ''; status.append(h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
       } catch (e) { fileErr(e); } finally { setFileBusy(false); }
     }, html: icon('check') + `<span>${L('حفظ في المكتبة', 'Save to library')}</span>` });
-    out.append(h('div', { class: 'small muted mb', dir: 'auto' }, L(`العدد النهائي: ${slides.length} شريحة. راجعها قبل الاعتماد: قد يخطئ الذكاء الاصطناعي. ألغِ تحديد ما لا تريده.`, `Final count: ${slides.length} slides. Review before relying on them: AI can make mistakes. Untick what you do not want.`)),
+    const shareBtn = h('button', { class: 'btn secondary', type: 'button', onclick: () => {
+      if (fileBusy) return;
+      if (cachedFile && cachedKey === fileKey()) {
+        // fresh click gesture: share synchronously, no await before it
+        if (!(navigator.canShare && navigator.canShare({ files: [cachedFile] }))) { const msg = L('المشاركة بالملفات غير مدعومة في هذا المتصفح — استخدم «تنزيل PPTX» أو «حفظ في المكتبة».', 'File sharing is not supported in this browser — use Download PPTX or Save to library.'); status.textContent = msg; toast(msg, 'err'); return; }
+        setFileBusy(true);
+        navigator.share({ files: [cachedFile], title: cachedFile.name })
+          .then(() => { status.textContent = L('تمت مشاركة الملف: ', 'Shared: ') + cachedFile.name; toast(L('تمت مشاركة PPTX', 'PPTX shared'), 'ok'); })
+          .catch((e) => { if (e && e.name === 'AbortError') { status.textContent = L('أُلغيت المشاركة — الملف جاهز، اضغط «مشاركة PPTX» متى شئت.', 'Share cancelled — the file is ready, tap Share PPTX whenever you like.'); } else fileErr(e); })
+          .finally(() => setFileBusy(false));
+        return;
+      }
+      setFileBusy(true);
+      makeFile().then((f) => { if (f) { status.textContent = L(`الملف جاهز: ${f.name} — اضغط «مشاركة PPTX» مرة أخرى لفتح المشاركة.`, `File ready: ${f.name} — tap Share PPTX again to open sharing.`); toast(L('الملف جاهز للمشاركة', 'File ready to share'), 'ok'); } }).catch(fileErr).finally(() => setFileBusy(false));
+    }, html: icon('upload') + `<span>${L('مشاركة PPTX', 'Share PPTX')}</span>` });
+    out.append(h('div', { class: 'small muted mb', dir: 'auto' }, L(`العدد النهائي في الملف: ${slides.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0)} شريحة${(anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? ' (منها شريحة تشريح/لقطة داخل العدد)' : ''}. راجعها قبل الاعتماد: قد يخطئ الذكاء الاصطناعي. ألغِ تحديد ما لا تريده.`, `Final count in the file: ${slides.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0)} slides. Review before relying on them: AI can make mistakes. Untick what you do not want.`)),
       h('div', { style: { maxHeight: '36vh', overflowY: 'auto' } }, boxes.map(({ s, cb }, i) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb,
         h('div', { class: 'grow', style: { direction: 'auto' } }, h('div', { class: 'small muted' }, `${i + 1} · ${LAYOUT_NAME[s.layout] || s.layout} · ${(s.pg && s.pg.length) ? '📄 ' + (src && src.kind === 'pptx' ? L('شريحة ', 'slide ') : L('صفحة ', 'page ')) + s.pg.join('، ') : (s.kind === 'title' || s.kind === 'summary' ? '' : L('⚠ بلا إحالة مصدرية', '⚠ no source citation'))}`), h('b', null, s.title), h('div', { class: 'small muted' }, brief(s)))))),
       h('div', { class: 'grid cols-2 mt' }, h('div', { class: 'field' }, h('label', null, L('اسم الملف', 'File name')), nameIn), h('div', { class: 'field' }, h('label', null, t('subject')), subjSel)),
-      h('div', { class: 'row gap-s mt wrap' }, dl, saveBtn));
+      h('div', { class: 'row gap-s mt wrap' }, dl, saveBtn, shareBtn));
   }
 }
 
@@ -15618,7 +15657,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.289';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.290';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -17978,7 +18017,46 @@ function searchGlobal(q) {
   return { hits: scored.slice(0,200), ms: performance.now() - t0 };
 }
 const sysTarget = (e) => { const pk = e.pack || ''; const pid = pk.replace(/^(skeleton|muscles|cardio)-/, ''); const S = SYSTEMS.find((x) => x.k === e.system); if (S && S.pk.some((p) => p.id === pid)) return [e.system, pid]; return [e.system, undefined]; };
-const dispName = (p) => { const m = nameOf(p); return m.en || p.name; }; // EN-names decision (Fariss 2026-12-21 18:42 CAT): structure names always English (BP3D/FMA); Arabic stays in data for search only, never displayed
+// Sameh Doss coloured bones (v5.290): identical 43-rule / 24-colour palette
+// as apex-anatomy-overlay.js, so a bone is the same colour on every screen.
+  const BONE_COLORS = [
+    [/ilium|iliac/i, '#2e7cd6'], [/ischium|ischial/i, '#e4572e'],
+    [/pubis|pubic/i, '#e8a100'], [/sacrum|sacral/i, '#17a398'],
+    [/coccyx|coccygeal/i, '#7c4dbd'], [/femur|femoral/i, '#3fa7d6'],
+    [/patella/i, '#e63946'], [/tibia|tibial/i, '#2a9d8f'],
+    [/fibula|fibular|perone/i, '#f4842c'], [/talus|talar/i, '#4361ee'],
+    [/calcane/i, '#d90429'], [/navicular/i, '#00a6a6'],
+    [/cuboid/i, '#e8a100'], [/medial cuneiform/i, '#8ac926'],
+    [/intermediate cuneiform/i, '#2e7d32'], [/lateral cuneiform/i, '#5e9b3a'],
+    [/cuneiform/i, '#5e9b3a'], [/sesamoid/i, '#ff70a6'],
+    [/metatars/i, '#ef476f'], [/phalan/i, '#118ab2'],
+    [/acetabul/i, '#00a6a6'], [/hip bone|innominate|pelvic bone/i, '#2e7cd6'],
+    [/humerus|humeral/i, '#2e7cd6'], [/radius|radial/i, '#e4572e'],
+    [/ulna|ulnar/i, '#17a398'], [/scapula|scapular/i, '#f4842c'],
+    [/clavicle|clavicular/i, '#7c4dbd'], [/sternum|sternal/i, '#e63946'],
+    [/rib|costal/i, '#3fa7d6'], [/vertebr/i, '#2a9d8f'],
+    [/skull|cranium|cranial/i, '#e8a100'], [/mandible|mandibular/i, '#ef476f'],
+    [/maxilla|maxillary/i, '#118ab2'], [/carpal|metacarp/i, '#5e9b3a'],
+    [/zygomatic/i, '#06d6a0'], [/temporal/i, '#8338ec'],
+    [/parietal/i, '#fb5607'], [/frontal/i, '#e8a100'],
+    [/occipital/i, '#3a86ff'], [/sphenoid/i, '#ff006e'],
+    [/ethmoid/i, '#00b4a2'], [/hyoid/i, '#ff70a6'],
+    [/tarsal/i, '#4361ee']
+  ];
+  const BONE_CYCLE = ['#2e7cd6', '#e4572e', '#17a398', '#e8a100', '#7c4dbd', '#3fa7d6', '#e63946', '#2a9d8f', '#f4842c', '#4361ee', '#ef476f', '#118ab2'];
+const boneColorHex = (en, fj) => { const name = String(en || '');
+  for (const [re, hex] of BONE_COLORS) if (re.test(name)) return hex;
+  let hsh = 0; const str = name + '|' + (fj || '');
+  for (let j = 0; j < str.length; j++) hsh = (hsh * 31 + str.charCodeAt(j)) >>> 0;
+  return BONE_CYCLE[hsh % BONE_CYCLE.length]; };
+const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
+const isBonePart = (p) => p.layer === 'skeleton' || p.type === 'عظم';
+// EN-names decision (Fariss 2026-12-21 18:42 CAT): structure names always
+// English (BP3D/FMA); Arabic stays in data for search only, never displayed.
+// v5.290: when names.json is absent the raw FJ/ZA mesh code must never reach
+// the screen either — show the neutral English word instead.
+const dispName = (p) => { const en = nameOf(p).en || '';
+  return (!en || /^(FJ|ZA)\d+$/i.test(en) || /[\u0600-\u06FF]/.test(en)) ? 'Structure' : en; };
 const TYPE_EN = { 'وعاء/قلب': 'Vessel / heart', 'عضلة': 'Muscle', 'عضو تنفسي': 'Respiratory organ', 'عظم': 'Bone', 'عصب/جهاز عصبي': 'Nerve / nervous system', 'عضو هضمي': 'Digestive organ', 'جزء أنثوي (HRA)': 'Female part (HRA)', 'عصب': 'Nerve', 'عضو حسي': 'Sensory organ', 'مفصل/رباط': 'Joint / ligament', 'رباط': 'Ligament', 'عضو بولي/تناسلي': 'Urinary / genital organ', 'قيد': 'Retinaculum', 'عقدة لمفية': 'Lymph node', 'منطقة جلد': 'Skin region', 'غدة صماء': 'Endocrine gland', 'جراب': 'Bursa', 'شريان': 'Artery', 'لفافة': 'Fascia', 'حاجز': 'Septum', 'محفظة': 'Capsule', 'هلال': 'Meniscus', 'عضو لمفي': 'Lymphatic organ', 'جلد/نسيج خارجي': 'Skin / external tissue', 'صفاق': 'Peritoneum', 'غضروف': 'Cartilage' };
 const typeEn = (ty) => TYPE_EN[ty] || '';
 
@@ -18287,8 +18365,8 @@ function finalizeParts(list) {
 }
 
 // ---------------- WebGL renderer ----------------
-const VS = 'precision mediump float;attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;uniform float heartOn;uniform float heartPhase;uniform vec3 heartCenter;uniform float heartBase;uniform float skelOn;uniform float skelPhase;uniform vec3 skelCenter;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}float hpulse(float x,float c,float w){float d=abs(x-c);d=min(d,1.0-d);return exp(-d*d/(w*w));}void main(){vc=col;vst=st;vrole=mot.y;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}if(heartOn>0.5&&mot.x>0.01){float atr=hpulse(heartPhase,0.10,0.055);float vent=hpulse(heartPhase,0.30,0.115);float k=mot.y>0.75?vent:(mot.y>0.25?atr:0.0);float amp=mot.y>0.75?0.16:0.11;float sc=1.0-amp*k*mot.x;wp=heartCenter+(wp-heartCenter)*sc;if(mot.y<-0.5){float openAmt=mot.y<-1.5?hpulse(heartPhase,0.34,0.13):hpulse(heartPhase,0.80,0.20);vec3 hinge=heartCenter+vec3(0.0,(mot.w-0.5)*0.08,0.0);wp=rot(wp-hinge,vec3(1.0,0.0,0.0),openAmt*0.38*mot.z*mot.x)+hinge;}wp=rot(wp-heartCenter,vec3(0.0,1.0,0.0),(1.0-mot.w)*vent*0.10*mot.x)+heartCenter;wp.y+=(heartBase-wp.y)*vent*0.055*mot.x*(mot.y>0.25?1.0:0.35);nn=normalize(nn);}if(skelOn>0.5&&mot.x>0.01){float br=sin(skelPhase*6.28318);float br2=sin(skelPhase*12.56636); if(mot.y>0.5&&mot.y<1.5){vec3 rad=vec3(wp.x-skelCenter.x,0.0,wp.z-skelCenter.z);wp+=rad*(0.022*(0.5+0.5*br));wp.y+=0.006*(0.5+0.5*br);} else if(mot.y>1.5&&mot.y<2.5){wp.x+=0.010*br2*mot.w;} else if(mot.y>2.5&&mot.y<3.5){wp.y+=0.008*br;wp=rot(wp-skelCenter,vec3(0.0,1.0,0.0),0.03*br2)+skelCenter;} else if(mot.y>3.5&&mot.y<4.5){wp.y+=0.008*br-0.012*(0.5+0.5*sin(skelPhase*6.28318+1.2));} else if(mot.y>4.5&&mot.y<5.5){wp.y+=0.010*(0.5+0.5*br);} else {wp.x+=0.006*br2*(1.0-mot.w);wp.y+=0.004*br;}} vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
-const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole>0.2)tint+=vec3(0.22,0.11,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
+const VS = 'precision mediump float;attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;attribute float bone;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;uniform float heartOn;uniform float heartPhase;uniform vec3 heartCenter;uniform float heartBase;uniform float skelOn;uniform float skelPhase;uniform vec3 skelCenter;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;varying float vbone;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}float hpulse(float x,float c,float w){float d=abs(x-c);d=min(d,1.0-d);return exp(-d*d/(w*w));}void main(){vc=col;vst=st;vrole=mot.y;vbone=bone;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}if(heartOn>0.5&&mot.x>0.01){float atr=hpulse(heartPhase,0.10,0.055);float vent=hpulse(heartPhase,0.30,0.115);float k=mot.y>0.75?vent:(mot.y>0.25?atr:0.0);float amp=mot.y>0.75?0.16:0.11;float sc=1.0-amp*k*mot.x;wp=heartCenter+(wp-heartCenter)*sc;if(mot.y<-0.5){float openAmt=mot.y<-1.5?hpulse(heartPhase,0.34,0.13):hpulse(heartPhase,0.80,0.20);vec3 hinge=heartCenter+vec3(0.0,(mot.w-0.5)*0.08,0.0);wp=rot(wp-hinge,vec3(1.0,0.0,0.0),openAmt*0.38*mot.z*mot.x)+hinge;}wp=rot(wp-heartCenter,vec3(0.0,1.0,0.0),(1.0-mot.w)*vent*0.10*mot.x)+heartCenter;wp.y+=(heartBase-wp.y)*vent*0.055*mot.x*(mot.y>0.25?1.0:0.35);nn=normalize(nn);}if(skelOn>0.5&&mot.x>0.01){float br=sin(skelPhase*6.28318);float br2=sin(skelPhase*12.56636); if(mot.y>0.5&&mot.y<1.5){vec3 rad=vec3(wp.x-skelCenter.x,0.0,wp.z-skelCenter.z);wp+=rad*(0.022*(0.5+0.5*br));wp.y+=0.006*(0.5+0.5*br);} else if(mot.y>1.5&&mot.y<2.5){wp.x+=0.010*br2*mot.w;} else if(mot.y>2.5&&mot.y<3.5){wp.y+=0.008*br;wp=rot(wp-skelCenter,vec3(0.0,1.0,0.0),0.03*br2)+skelCenter;} else if(mot.y>3.5&&mot.y<4.5){wp.y+=0.008*br-0.012*(0.5+0.5*sin(skelPhase*6.28318+1.2));} else if(mot.y>4.5&&mot.y<5.5){wp.y+=0.010*(0.5+0.5*br);} else {wp.x+=0.006*br2*(1.0-mot.w);wp.y+=0.004*br;}} vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
+const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;varying float vbone;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole>0.2)tint+=vec3(0.22,0.11,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));if(vbone>0.5){float rim=pow(1.0-abs(N.z),2.0);col=mix(col,vec3(0.106,0.141,0.188),rim*0.55);}gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
 const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;uniform float clipY;uniform float clipOn;uniform float clipDir;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
 function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z) || 1; z = z.map((v) => v / l); let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x) || 1; x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
@@ -18381,6 +18459,13 @@ body.an-split-on #apex-ai-fab,body.an-split-on #zb-boot-fab,body.an-split-on .zb
 .an-load-pill[hidden]{display:none!important}
 @media(hover:none) and (pointer:coarse){.an-views button,.an-lab{backdrop-filter:none;-webkit-backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){.an-skel,.an-card{animation:none}.an-lab,.an-prog i,.an-chip,.an-views button{transition:none}}
+/* v5.290 zero-cover dock: card (was absolute, max-height 44% of stage) and
+   list (was absolute, min(330px,86%) of stage) now sit in flow below the
+   stage; the stage shrinks instead of being covered. Exit stays reachable:
+   card close button + list close row + the bar toggles. */
+.an>.an-stage{min-height:160px}
+.an>.an-card{position:static;inset:auto;bottom:auto;max-height:38dvh;overflow:auto;flex:none}
+.an>.an-list{position:static;inset:auto;width:auto;max-height:38dvh;overflow:auto;flex:none;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
 `; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
@@ -18470,10 +18555,11 @@ async function render(root) {
     if (activeDispose) { activeDispose(); activeDispose = null; } // free the previous system's GPU resources before mounting the next
     wrap.textContent = ''; let parts = M.parts;
     const initPart = (p, layer) => { p.visible = p.visible !== false; p.dim = false; p.cat = layer || curSys; p.layer = layer || curSys; const m = nameOf(p); p.ar = m.ar; p.en = m.en; p.group = m.group; p.landmark = m.landmark; p.fma = m.fma; p.concept = m.concept; p.concept_ar = m.concept_ar; p.parent = m.parent; p.parentParts = m.parentParts; p.classes = m.classes; p.chain = m.chain; p.type = m.type; p.review = m.review;
+      p.bone = isBonePart(p); if (p.bone) p.color = hexRgb(boneColorHex(p.en, p.name)); // v5.290 Sameh Doss colour, never the grey GLB material
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
-    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = false; let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; for (const p of parts) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
@@ -18488,13 +18574,13 @@ async function render(root) {
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
-    const labPool = []; for (let i = 0; i < 18; i++) { const d = h('div', { class: 'an-lab', hidden: true }); d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
+    const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.290: pool of one — zero names before tap, exactly one (English) after */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
     const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
-    stage.append(views, card, listPanel);
-    const labBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', title: L('إظهار أسماء الأجزاء (اختياري)', 'Show part names (optional)'), onclick: (e) => { labelsOn = !labelsOn; e.currentTarget.setAttribute('aria-pressed', String(labelsOn)); dirty = true; } }, L('الأسماء', 'Labels'));
-    const layerBar = h('div', { class: 'an-bar' }); const dlPanel = h('div', { class: 'an-list', hidden: true }); stage.append(dlPanel);
-    const covPanel = h('div', { class: 'an-list', hidden: true }); stage.append(covPanel);
+    stage.append(views); // v5.290: card/list live BELOW the stage in flow — nothing covers the model
+    const labBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'true', title: L('اسم الجزء الملموس فقط — لا أسماء قبل اللمس', 'Tapped part name only — no names before a tap'), onclick: (e) => { labelsOn = !labelsOn; e.currentTarget.setAttribute('aria-pressed', String(labelsOn)); dirty = true; } }, L('الأسماء', 'Labels'));
+    const layerBar = h('div', { class: 'an-bar' }); const dlPanel = h('div', { class: 'an-list', hidden: true });
+    const covPanel = h('div', { class: 'an-list', hidden: true });
     const lowerPanel = h('div', { class: 'an-list an-lower', hidden: true, role: 'region', 'aria-label': L('مسار الطرف السفلي', 'Lower limb path') }); stage.append(lowerPanel); let LOWER = null; let lowerPromise = null;
     const covBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { covPanel.hidden = !covPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!covPanel.hidden)); if (!covPanel.hidden) drawCoverage(); } }, L('عن البيانات والتغطية', 'About data & coverage'));
     let COVERAGE = null;
@@ -18531,7 +18617,7 @@ async function render(root) {
       g.drawImage(cv, 0, 0, W, H);
       if (labelsOn && labCv.width) { try { g.drawImage(labCv, 0, 0, W, H); } catch (e) { /* labels optional */ } }
       g.fillStyle = '#F1F5FF'; g.font = '600 30px sans-serif'; g.textAlign = 'left';
-      const selName = sel >= 0 && parts[sel] ? parts[sel].en : curSection;
+      const selName = sel >= 0 && parts[sel] ? dispName(parts[sel]) : curSection;
       g.fillText(selName || 'BodyParts3D', 28, H + 42);
       g.font = '24px sans-serif'; g.fillStyle = '#B9C4DE'; g.textAlign = 'right';
       g.fillText('BodyParts3D © DBCLS · CC BY 4.0', W - 28, H + 42);
@@ -18562,7 +18648,7 @@ async function render(root) {
           localStorage.setItem(logKey, JSON.stringify(log.slice(-50)));
           window.__apexAutosave && window.__apexAutosave('snap');
           quiz = null; card.hidden = false; card.textContent = '';
-          card.append(h('b', null, L('📸 Snap طبي — ','📸 Medical Snap — ') + (part ? part.en : curSection)),
+          card.append(h('b', null, L('📸 Snap طبي — ','📸 Medical Snap — ') + (part ? dispName(part) : curSection)),
             h('div', { class: 'small' }, lessons.length
               ? L('مربوط بمرجعك: ','Linked to your reference: ') + lessons.map((l) => l.id + ' (p.' + l.pages + ')').join(' · ')
               : L('لا درس مرجعي مطابق بهوية دقيقة لهذا الجزء؛ اللقطة محفوظة في المكتبة فقط.','No exact reference lesson for this part; snapshot saved to library only.')));
@@ -19521,7 +19607,7 @@ async function render(root) {
     };
     window.__apexAnatomyOffline = { refresh: anRefresh, scan: anScanDirect, packs: ANAT_PACKS };
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, anOffBar, stage, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, anOffBar, stage, card, listPanel, dlPanel, covPanel, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
     setTimeout(() => { anRefresh().catch(() => {}); }, 300);
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
@@ -19535,7 +19621,7 @@ async function render(root) {
     const gl = cv.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('webgl', { antialias: true, preserveDrawingBuffer: true }) || cv.getContext('experimental-webgl');
     if (!gl) { wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, L('جهازك لا يدعم WebGL المطلوب للعارض.', 'This device does not support WebGL.'))); return; }
     const u32 = gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint');
-    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('anatomy shader', gl.getShaderInfoLog(o)); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.bindAttribLocation(p, 6, 'mot'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('anatomy link', gl.getProgramInfoLog(p)); return p; };
+    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('anatomy shader', gl.getShaderInfoLog(o)); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.bindAttribLocation(p, 6, 'mot'); gl.bindAttribLocation(p, 7, 'bone'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('anatomy link', gl.getProgramInfoLog(p)); return p; };
     const P = prog(VS, FS), PI = prog(VS, FSID); const U = (p, n) => gl.getUniformLocation(p, n);
     const mkBuf = (t, data) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, data, gl.STATIC_DRAW); return b; };
     let totalTris = 0;
@@ -19677,19 +19763,19 @@ async function render(root) {
       return true; };
     const skeletonState = () => ({ on: !!heart.skelOn, phase: heart.skelPhase, parts: heart.skelParts, realGeometry: true, boxes: false });
     const buildBatches = () => {
-      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); gl.deleteBuffer(b.ib); }
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); if (b.bb) gl.deleteBuffer(b.bb); gl.deleteBuffer(b.ib); }
       batches = []; totalTris = 0;
       const order = parts.map((p, i) => i).sort((a, b2) => (parts[a].center[1] - parts[b2].center[1]) || (parts[a].center[0] - parts[b2].center[0]) || (parts[a].center[2] - parts[b2].center[2]));
       let cur = null;
       const flush = () => { if (!cur) return; const pos = new Float32Array(cur.vc * 3), nrm = new Float32Array(cur.vc * 3), col = new Float32Array(cur.vc * 3), pid = new Float32Array(cur.vc), stA = new Float32Array(cur.vc), offA = new Float32Array(cur.vc * 3);
-        const motA = new Float32Array(cur.vc * 4); const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
+        const motA = new Float32Array(cur.vc * 4); const boneA = new Float32Array(cur.vc); const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
         for (const seg of cur.segs) { const p = parts[seg.pi]; const it = p.items[0]; if (!it) continue; const vc = it.pos.length / 3;
-          pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); { const d = [0, 1, 2].map((k) => p.center[k] - allB.c[k]); const len = Math.hypot(d[0], d[1], d[2]); const ga = seg.pi * 2.399963; const dir = len > 0.03 ? d.map((v) => v / len) : [Math.cos(ga) * 0.8, Math.sin(ga * 1.7) * 0.45, Math.sin(ga) * 0.8]; const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1; const mag = Math.min(0.6, 0.1 + len * 0.45); p._off = dir.map((v) => v / dl * mag); } for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
+          pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); { const d = [0, 1, 2].map((k) => p.center[k] - allB.c[k]); const len = Math.hypot(d[0], d[1], d[2]); const ga = seg.pi * 2.399963; const dir = len > 0.03 ? d.map((v) => v / len) : [Math.cos(ga) * 0.8, Math.sin(ga * 1.7) * 0.45, Math.sin(ga) * 0.8]; const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1; const mag = Math.min(0.6, 0.1 + len * 0.45); p._off = dir.map((v) => v / dl * mag); } for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; boneA[vo + v] = p.bone ? 1 : 0; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
           for (let k = 0; k < it.idx.length; k++) idx[io + k] = it.idx[k] + vo;
           segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st }); vo += vc; io += it.idx.length; }
         const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
         const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
-        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
+        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), bb: mkBuf(gl.ARRAY_BUFFER, boneA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
         totalTris += Math.floor(idx.length / 3); cur = null; };
       for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
       flush(); if (motionSetup && motion.on) applyMotionWeights(motionSetup.mv, motionSetup.pivot, motionSetup.sideSign); if (heart.on) applyHeartWeights(); };
@@ -19794,6 +19880,7 @@ async function render(root) {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.ob); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.bb); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 1, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.n, b.t, 0); drawCalls++; };
       const visBatches = batches.filter((b) => inView(b));
       if (idPass) { for (const b of visBatches) drawBatch(b); }
@@ -19806,44 +19893,22 @@ async function render(root) {
     const project = (pt) => { if (!lastVP) return null; const m = lastVP; const x = m[0] * pt[0] + m[4] * pt[1] + m[8] * pt[2] + m[12], y = m[1] * pt[0] + m[5] * pt[1] + m[9] * pt[2] + m[13], z = m[2] * pt[0] + m[6] * pt[1] + m[10] * pt[2] + m[14], w = m[3] * pt[0] + m[7] * pt[1] + m[11] * pt[2] + m[15];
       if (w <= 0) return null; return { x: (x / w * 0.5 + 0.5) * cv.clientWidth, y: (0.5 - y / w * 0.5) * cv.clientHeight, z: z / w, w }; };
     function drawLabels() {
+      // v5.290 owner rule, enforced structurally: ZERO names before a tap
+      // (the old labels button painted 6/12/18 names pre-tap by zoom tier),
+      // and after a tap exactly ONE name — the tapped part's, English only
+      // via dispName. labelsOn=false hides even that tag (quiz/spotter).
       const ctx = labCv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, labCv.width, labCv.height);
-      ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0); // crisp leader lines on retina
-      if (quiz) { labPool.forEach((d) => { d.hidden = true; }); return; }
-      if (!labelsOn) { // owner rule: names only after tap -> show just the tapped part's name tag
-        labPool.forEach((d) => { d.hidden = true; });
-        if (sel >= 0 && effVisible(parts[sel])) { const s = project(centerOf(parts[sel])); if (s) { const W = cv.clientWidth, H = cv.clientHeight; const lx = Math.max(46, Math.min(W - 46, s.x + (s.x < W / 2 ? -34 : 34))); const ly = Math.max(16, Math.min(H - 16, s.y - 22));
-          const d = labPool[0]; d.hidden = false; d.dataset.i = sel; d.textContent = dispName(parts[sel]); d.classList.add('sel'); d.style.left = lx + 'px'; d.style.top = ly + 'px';
-          ctx.strokeStyle = 'rgba(105,72,204,0.8)'; ctx.fillStyle = 'rgba(105,72,204,0.95)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s.x, s.y); ctx.stroke(); ctx.beginPath(); ctx.arc(s.x, s.y, 2.2, 0, 7); ctx.fill(); } }
-        return; }
-      const W = cv.clientWidth, H = cv.clientHeight; const cand = [];
-      const eye = eyeOf(); const vd = [eye[0] - cam.t[0], eye[1] - cam.t[1], eye[2] - cam.t[2]];
-      const vl = Math.hypot(vd[0], vd[1], vd[2]) || 1; vd[0] /= vl; vd[1] /= vl; vd[2] /= vl;
-      for (const p of parts) { if (!effVisible(p) || p.landmark) continue; if (clipOn && (p.center[1] - (allB.a[1] + clipFrac * allB.h)) * clipDir > 0) continue; const cc = centerOf(p);
-        // Back-hemisphere cull: no labels shining through the body (selected exempt).
-        if (p.i !== sel && (cc[0] - cam.t[0]) * vd[0] + (cc[1] - cam.t[1]) * vd[1] + (cc[2] - cam.t[2]) * vd[2] < -p.radius * 0.6) continue;
-        const s = project(cc); if (!s || s.z < -1 || s.z > 1 || s.x < -40 || s.x > W + 40 || s.y < -40 || s.y > H + 40) continue;
-        const sr = p.radius / Math.max(0.05, s.w) * H * 0.6; const minSr = cam.dist > 3 ? 14 : cam.dist > 1.6 ? 8 : 4; if (sr < minSr && p.i !== sel) continue; cand.push({ p, s, sr }); } // v5.231 zoom-tier smart labels
-      cand.sort((a, b) => (b.p.i === sel) - (a.p.i === sel) || b.sr - a.sr);
-      const placed = []; const chosen = [];
-      const rtl = getComputedStyle(stage).direction === 'rtl';
-      const zoomCap = cam.dist > 3 ? Math.min(6, labelCap) : cam.dist > 1.6 ? Math.min(12, labelCap) : labelCap;
-      // Rect collision by estimated label width (Arabic names are long):
-      // a fixed 60px circle let long labels overlap each other.
-      for (const c of cand) { if (chosen.length >= zoomCap) break;
-        if (c.p.i !== sel && c.s.y < 215 && (rtl ? c.s.x > W - 105 : c.s.x < 105)) continue;
-        const lw = Math.min(150, 22 + dispName(c.p).length * 7);
-        c.lx = Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, c.s.x + (c.s.x < W / 2 ? -38 : 38)));
-        c.ly = Math.max(16, Math.min(H - 16, c.s.y - 24)); c.lw = lw;
-        if (c.p.i !== sel && placed.some((q) => Math.abs(q.lx - c.lx) < (q.lw + lw) / 2 + 4 && Math.abs(q.ly - c.ly) < 34)) continue;
-        placed.push(c); chosen.push(c); }
-      if (sel >= 0 && !chosen.some((c) => c.p.i === sel)) { const s = project(centerOf(parts[sel]));
-        if (s) { const lw = Math.min(150, 22 + dispName(parts[sel]).length * 7);
-          chosen.unshift({ p: parts[sel], s, sr: 10, lw, lx: Math.max(lw / 2 + 2, Math.min(W - lw / 2 - 2, s.x + (s.x < W / 2 ? -38 : 38))), ly: Math.max(16, Math.min(H - 16, s.y - 24)) }); } }
+      ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0); // crisp leader line on retina
+      labPool.forEach((d) => { d.hidden = true; });
+      if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) return;
+      const s2 = project(centerOf(parts[sel])); if (!s2) return;
+      const W = cv.clientWidth, H = cv.clientHeight;
+      const lx = Math.max(46, Math.min(W - 46, s2.x + (s2.x < W / 2 ? -34 : 34)));
+      const ly = Math.max(16, Math.min(H - 16, s2.y - 22));
+      const d = labPool[0]; d.hidden = false; d.dataset.i = sel; d.textContent = dispName(parts[sel]); d.classList.add('sel'); d.style.left = lx + 'px'; d.style.top = ly + 'px';
       ctx.strokeStyle = 'rgba(105,72,204,0.8)'; ctx.fillStyle = 'rgba(105,72,204,0.95)'; ctx.lineWidth = 1;
-      chosen.forEach((c, i) => { const d = labPool[i]; if (!d) return; const lx = c.lx, ly = c.ly;
-        d.hidden = false; d.dataset.i = c.p.i; d.textContent = dispName(c.p); d.classList.toggle('sel', c.p.i === sel); d.style.left = lx + 'px'; d.style.top = ly + 'px';
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(c.s.x, c.s.y); ctx.stroke(); ctx.beginPath(); ctx.arc(c.s.x, c.s.y, 2.2, 0, 7); ctx.fill(); });
-      for (let i = chosen.length; i < labPool.length; i++) labPool[i].hidden = true;
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s2.x, s2.y, 2.2, 0, 7); ctx.fill();
     }
 
     let raf = 0; let running = true; let lastT = performance.now(); let firstFrameDone = false;
@@ -19854,7 +19919,7 @@ async function render(root) {
       try { ro.disconnect(); } catch (e) { /* ignore */ }
       try { io.disconnect(); } catch (e) { /* ignore */ }
       document.removeEventListener('visibilitychange', onVis);
-      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); gl.deleteBuffer(b.ib); } batches = [];
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); if (b.bb) gl.deleteBuffer(b.bb); gl.deleteBuffer(b.ib); } batches = [];
       for (const pr of [P, PI]) { if (pr._sh) pr._sh.forEach((sh) => gl.deleteShader(sh)); gl.deleteProgram(pr); }
       try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* ignore */ }
     };
@@ -20028,10 +20093,10 @@ async function render(root) {
           near.forEach(({x}) => nb.append(h('button', { type: 'button', class: 'an-crumb', onclick: () => choose(x.i, true) }, dispName(x)), ' '));
           card.append(nb); }
         card.append(h('div', { class: 'small muted' }, L('النظام: ','System: ') + p.layer + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + L(' · المصدر: BodyParts3D CC BY 4.0',' · Source: BodyParts3D CC BY 4.0'))); } // v5.231 deep card
-      card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all'))));
+      card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
     let listShown = 400; /* v5.236 list pages beyond the old hard 400 cap */
-    function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; const f = normAr(q); const rows = !f ? parts.slice() : parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc).map((x)=>x.p); // v5.231 fuzzy ranked
+    function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; listPanel.append(h('div', { class: 'an-row' }, h('span', { class: 'grow' }, L('قائمة الأجزاء', 'Parts list')), h('button', { type: 'button', 'aria-label': L('إغلاق القائمة', 'Close list'), onclick: () => { listPanel.hidden = true; } }, '✕'))); const f = normAr(q); const rows = !f ? parts.slice() : parts.map((p)=>({p,sc:fuzzyScore(q,p.searchKey)})).filter((x)=>x.sc>=50).sort((a,b)=>b.sc-a.sc).map((x)=>x.p); // v5.231 fuzzy ranked
       if (f) { const concepts = new Set(rows.map((p) => p.concept_ar || p.concept || p.fma).filter(Boolean)).size;
         const crossN = searchGlobal(q).hits.filter((e) => e.system !== curSys).length; listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, rows.length + ' ' + L('جزءًا هنا', 'parts here') + (crossN ? ' + ' + crossN + ' ' + L('في أنظمة أخرى', 'in other systems') : '') + ' · ' + concepts + ' ' + L('مفهومًا (FMA)', 'concepts (FMA)'))); }
       if (!rows.length) listPanel.append(h('div', { class: 'an-row' }, L('لا نتائج', 'No results'))); listPanel.append(h('div', { class: 'an-row muted', role: 'status' }, L('يعرض ', 'Showing ') + Math.min(listShown, rows.length) + ' / ' + rows.length + L(' جزءًا', ' parts'))); rows.slice(0, listShown).forEach((p) => listPanel.append(h('div', { class: 'an-row', 'aria-selected': String(p.i === sel), onclick: () => { choose(p.i, true); } }, h('span', { class: 'grow' }, dispName(p), h('span', { class: 'en' }, (p.side ? p.side + ' · ' : '') + (p.fma || ''))), h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء', 'Show/hide'), onclick: (e) => { e.stopPropagation(); p.visible = !p.visible; drawList(); dirty = true; } }, p.visible ? '👁' : '🚫'))));
@@ -20066,7 +20131,7 @@ async function render(root) {
         const keyOf = (o) => (o.en + '|' + (o.side || '')).toLowerCase();
         const optsSet = new Map([[keyOf(t), t]]); const sameGroup = pool.filter((o) => o !== t && ((t.group && o.group === t.group) || (t.concept && o.concept === t.concept))); let guard = 0; while (optsSet.size < 4 && guard++ < 300) { const srcPool = sameGroup.length >= 3 && guard < 120 ? sameGroup : pool; const o = srcPool[Math.floor(Math.random() * srcPool.length)]; optsSet.set(keyOf(o), o); }
         const opts = [...optsSet.values()].sort(() => Math.random() - 0.5);
-        opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.i === t.i; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].i === t.i) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + dispName(t); } }, o.en)));
+        opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.i === t.i; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].i === t.i) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + dispName(t); } }, dispName(o))));
         card.append(h('b', null, L('ما اسم الجزء المضيء؟', 'Name the highlighted part')), box, res);
       }
       card.append(h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: () => startQuiz() }, L('التالي', 'Next')), h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء', 'End')))); dirty = true; }
@@ -21973,7 +22038,7 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.289';
+ var s=document.createElement('script');s.src='apex-run.js?v=5.290';
  s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
  s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
  document.head.appendChild(s);};</script>

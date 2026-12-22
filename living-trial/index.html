@@ -100,7 +100,7 @@
 <div id="stageMsg">جارٍ تحميل الأعضاء…</div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.13 · أعضاء ظاهرة مضيئة عند الفتح (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.14 · أعضاء ظاهرة مضيئة عند الفتح (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="small" id="buildId" dir="ltr" style="text-align:left"></div>
   <div class="row">
@@ -1365,7 +1365,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
 }
 
 const ANATOMY_NAMES_EN = true; // Fariss 2026-12-21: anatomy display names in English, after tap only
-const BUILD = { version:'v6.13', buildId:'v6.13-organs-visible-20261222', codeCommit:'PENDING', builtAt:'2026-12-22 08:20 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.13' };
+const BUILD = { version:'v6.14', buildId:'v6.14-sameh-colours-20261222', codeCommit:'PENDING', builtAt:'2026-12-22 08:20 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.14' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
@@ -1445,6 +1445,54 @@ const mergedVesselMeshes=[];
    position+index only. Each merged mesh records per-element vertex ranges so tap
    highlight tints exactly the tapped element, not the whole batch. */
 function denorm(attr, v){ if(!attr||!attr.normalized) return v; const a=attr.array; if(a instanceof Uint8Array||a instanceof Uint8ClampedArray) return v/255; if(a instanceof Int8Array) return Math.max(v/127,-1); if(a instanceof Uint16Array) return v/65535; if(a instanceof Int16Array) return Math.max(v/32767,-1); if(a instanceof Uint32Array) return v/4294967295; if(a instanceof Int32Array) return Math.max(v/2147483647,-1); return v; } // v6.8: getX returns RAW values; normalized attrs must be denormalized by hand (colors were 255x)
+/* Sameh Doss coloured bones (v5.290): identical 43-rule / 24-colour palette
+   as apex-anatomy-overlay.js + main viewer; dark rim #1b2430 via shader. */
+  var BONE_COLORS = [
+    [/ilium|iliac/i, '#2e7cd6'], [/ischium|ischial/i, '#e4572e'],
+    [/pubis|pubic/i, '#e8a100'], [/sacrum|sacral/i, '#17a398'],
+    [/coccyx|coccygeal/i, '#7c4dbd'], [/femur|femoral/i, '#3fa7d6'],
+    [/patella/i, '#e63946'], [/tibia|tibial/i, '#2a9d8f'],
+    [/fibula|fibular|perone/i, '#f4842c'], [/talus|talar/i, '#4361ee'],
+    [/calcane/i, '#d90429'], [/navicular/i, '#00a6a6'],
+    [/cuboid/i, '#e8a100'], [/medial cuneiform/i, '#8ac926'],
+    [/intermediate cuneiform/i, '#2e7d32'], [/lateral cuneiform/i, '#5e9b3a'],
+    [/cuneiform/i, '#5e9b3a'], [/sesamoid/i, '#ff70a6'],
+    [/metatars/i, '#ef476f'], [/phalan/i, '#118ab2'],
+    [/acetabul/i, '#00a6a6'], [/hip bone|innominate|pelvic bone/i, '#2e7cd6'],
+    [/humerus|humeral/i, '#2e7cd6'], [/radius|radial/i, '#e4572e'],
+    [/ulna|ulnar/i, '#17a398'], [/scapula|scapular/i, '#f4842c'],
+    [/clavicle|clavicular/i, '#7c4dbd'], [/sternum|sternal/i, '#e63946'],
+    [/rib|costal/i, '#3fa7d6'], [/vertebr/i, '#2a9d8f'],
+    [/skull|cranium|cranial/i, '#e8a100'], [/mandible|mandibular/i, '#ef476f'],
+    [/maxilla|maxillary/i, '#118ab2'], [/carpal|metacarp/i, '#5e9b3a'],
+    [/zygomatic/i, '#06d6a0'], [/temporal/i, '#8338ec'],
+    [/parietal/i, '#fb5607'], [/frontal/i, '#e8a100'],
+    [/occipital/i, '#3a86ff'], [/sphenoid/i, '#ff006e'],
+    [/ethmoid/i, '#00b4a2'], [/hyoid/i, '#ff70a6'],
+    [/tarsal/i, '#4361ee']
+  ];
+  var BONE_CYCLE = ['#2e7cd6', '#e4572e', '#17a398', '#e8a100', '#7c4dbd', '#3fa7d6', '#e63946', '#2a9d8f', '#f4842c', '#4361ee', '#ef476f', '#118ab2'];
+function boneNameOf(m){ const pk=m.userData.pack, fj=m.userData.fj;
+  const byIdx=(names[pk]||[])[m.userData.idx]; if(byIdx&&byIdx.en) return byIdx.en;
+  const n2=(names2[m.userData.packKey]||{})[fj]; return (n2&&n2.en)||''; }
+function isBoneMesh(m){ const pk=m.userData.pack, fj=m.userData.fj;
+  if(pk==='skeleton-thorax') return true;
+  const g=((names2[m.userData.packKey]||{})[fj]||{}).group;
+  if(g==='cranium'||g==='upper-jaw'||g==='jaw'||g==='teeth') return true;
+  if(m.userData.packKey==='head') return /ethmoid|frontal|parietal|occipital|temporal|zygomatic|maxilla|mandible|nasal|lacrimal|palatine|vomer|sphenoid|concha|hyoid/i.test(boneNameOf(m));
+  return /mandible/i.test(boneNameOf(m)); }
+function boneColorOf(m){ const name=boneNameOf(m);
+  for(let i=0;i<BONE_COLORS.length;i++) if(BONE_COLORS[i][0].test(name)) return BONE_COLORS[i][1];
+  let hsh=0; const str=name+'|'+(m.userData.fj||'');
+  for(let j=0;j<str.length;j++) hsh=(hsh*31+str.charCodeAt(j))>>>0;
+  return BONE_CYCLE[hsh%BONE_CYCLE.length]; }
+function applyBoneRim(mat){ if(!mat||mat.userData&&mat.userData.axoBoneRim) return mat;
+  const prev=mat.onBeforeCompile;
+  mat.onBeforeCompile=function(sh,r){ if(prev) prev(sh,r);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',
+      'float axoRim=pow(1.0-abs(normal.z),2.0); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(0.106,0.141,0.188),axoRim*0.55);\n#include <lights_physical_fragment>'); };
+  mat.customProgramCacheKey=function(){ return 'axo-bone-rim'; };
+  mat.userData=mat.userData||{}; mat.userData.axoBoneRim=true; mat.needsUpdate=true; return mat; }
 function bakeColorGeo(m, inv){
   const g = m.geometry;
   const pos = g.getAttribute('position');
@@ -1460,7 +1508,9 @@ function bakeColorGeo(m, inv){
   const mc = (mat && mat.color) ? mat.color : new THREE.Color(1,1,1);
   const vc = g.getAttribute('color');
   const col = new Float32Array(n*3);
-  for (let i=0;i<n;i++){ col[i*3]=mc.r*(vc?denorm(vc,vc.getX(i)):1); col[i*3+1]=mc.g*(vc?denorm(vc,vc.getY(i)):1); col[i*3+2]=mc.b*(vc?denorm(vc,vc.getZ(i)):1); }
+  const boneC = isBoneMesh(m) ? new THREE.Color(boneColorOf(m)) : null; // v5.290: coloured bone, never grey GLB material
+  for (let i=0;i<n;i++){ if(boneC){ col[i*3]=boneC.r; col[i*3+1]=boneC.g; col[i*3+2]=boneC.b; }
+    else { col[i*3]=mc.r*(vc?denorm(vc,vc.getX(i)):1); col[i*3+1]=mc.g*(vc?denorm(vc,vc.getY(i)):1); col[i*3+2]=mc.b*(vc?denorm(vc,vc.getZ(i)):1); } }
   ng.setAttribute('color', new THREE.BufferAttribute(col, 3));
   if (g.index) { const idx = g.index, I = new Uint32Array(idx.count); for (let i=0;i<idx.count;i++) I[i]=idx.getX(i); ng.setIndex(new THREE.BufferAttribute(I, 1)); }
   if (!nor) ng.computeVertexNormals();
@@ -1497,6 +1547,7 @@ async function mergeBatch(meshes, parentGroup, opts={}){
       mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: s ? Math.min(s.roughness ?? 0.6, 0.9) : 0.6, metalness: 0, side: s ? s.side : THREE.FrontSide }); // pack materials carry glTF-default metalness=1 (black without envmap); organs are dielectric
       if (s) { mat.transparent = !!s.transparent; mat.opacity = s.opacity ?? 1; mat.depthWrite = s.depthWrite !== false; if (s.emissive) { mat.emissive = s.emissive.clone(); mat.emissiveIntensity = s.emissiveIntensity || 0; } }
     }
+    if (e.srcs.some(isBoneMesh)) applyBoneRim(mat); // v5.290 dark textbook rim on bone batches
     merged.computeBoundingBox(); const _msz=merged.boundingBox.getSize(new THREE.Vector3()); if(![_msz.x,_msz.y,_msz.z].every(Number.isFinite)||Math.max(_msz.x,_msz.y,_msz.z)>3){ console.warn('[v6.7] merged batch hidden: implausible bbox',_msz); e.srcs.forEach(m=>{m.visible=false;m.userData.renderMerged=true;}); continue; }
     const mm = new THREE.Mesh(merged, mat);
     if (opts.pivotCenter) { mm.position.copy(opts.pivotCenter); mergedVesselMeshes.push(mm); }
@@ -1681,7 +1732,7 @@ async function setupHeadPack(meshes){
   supraMorphs=mergeMorphBatch(supraMeshes, groups.head);
   const boneMeshes=meshes.filter(m=>{ const g=((names2.head||{})[m.userData.fj]||{}).group; return g==='cranium'||g==='upper-jaw'; });
   const bm=await mergeInto2(boneMeshes, groups.head);
-  if(bm){ bm.material.color.setHex(0xd8cfc0); bm.material.roughness=0.9; }
+  if(bm){ bm.material.color.setHex(0xffffff); bm.material.roughness=0.58; }
 }
 async function setupRespExtPack(meshes){
   const root=groups.respExt; if(!root) return;
@@ -1725,11 +1776,11 @@ async function setupDigestiveUrinary(dMeshes,uMeshes){
     jawNode.userData.tmj={ wL:new THREE.Vector3(-0.04310,0.00009,0.00022), wR:new THREE.Vector3(0.04560,0.00000,0.00011), chinLeverM:0.0788, interM:0.08870 };
     jawNode.traverse(o=>{ if(o.name&&/^FJ\d+$/.test(o.name)) jawFjs.add(o.name); });
     const jawMeshes=[]; jawNode.traverse(o=>{ if(o.isMesh) jawMeshes.push(o); });
-    const jm=await mergeInto2(jawMeshes,jawNode); if(jm){ jm.material.color.setHex(0xa8a8a8); jm.material.roughness=0.95; } }
+    const jm=await mergeInto2(jawMeshes,jawNode); if(jm){ jm.material.color.setHex(0xffffff); jm.material.roughness=0.58; } }
   const tongueNode=fjNodes.digestive['FJ2761'];
   if(tongueNode&&jawNode){ tonguePivot=new THREE.Group(); tonguePivot.position.copy(jawNode.position);
     tongueNode.parent.add(tonguePivot); tonguePivot.attach(tongueNode); }
-  const tm=await await mergeInto2(pick(fj=>(grp(fj)==='teeth'&&!jawFjs.has(fj))||fj==='FJ1252'),groups.digestive); if(tm){ tm.material.color.setHex(0xa8a8a8); tm.material.roughness=0.95; teethMat=tm.material; }
+  const tm=await await mergeInto2(pick(fj=>(grp(fj)==='teeth'&&!jawFjs.has(fj))||fj==='FJ1252'),groups.digestive); if(tm){ tm.material.color.setHex(0xffffff); tm.material.roughness=0.58; teethMat=tm.material; }
   const phMesh=await await mergeInto2(pick(fj=>grp(fj)==='pharynx'||grp(fj)==='palate-muscles'),groups.digestive);
   if(phMesh){ pharynxMat=phMesh.material; pharynxMat.emissive=new THREE.Color(0xff9f43); pharynxMat.emissiveIntensity=0; }
   await mergeInto2(pick(fj=>grp(fj)==='salivary-glands'),groups.digestive);
@@ -2024,12 +2075,12 @@ async function setupRespThorax(respMeshes, thoraxMeshes){
       const holder = new THREE.Group(); groups.thorax.add(holder);
       const ms = band.map(r => r.m); body.updateMatrixWorld(true); ms.forEach(m => holder.attach(m));
       const mm = await mergeBatch(ms, holder, { renderOrder: 3 });
-      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.45; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x54402a); mm.material.emissiveIntensity = 0.75; } // v6.13: ribcage visible at open (was 0.30)
+      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.45; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x1b2430); mm.material.emissiveIntensity = 0.6; } // v6.13: ribcage visible at open (was 0.30)
       const p = makePivot(holder); p.userData.side = side; pivots.ribs.push(p);
     }
   }
   const tm = await mergeBatch(thoraxMeshes.filter((m,i)=>!((i>=1&&i<=12)||(i>=20&&i<=38))), groups.thorax, { renderOrder: 3 });
-  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.45; tm.material.depthWrite = false; tm.material.emissive = new THREE.Color(0x54402a); tm.material.emissiveIntensity = 0.75; }
+  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.45; tm.material.depthWrite = false; tm.material.emissive = new THREE.Color(0x1b2430); tm.material.emissiveIntensity = 0.6; }
 }
 async function setupVessels(vesselMeshes){
   const matCache = new Map();

@@ -1233,13 +1233,13 @@ function benchmarkPacket(run) {
 }
 var TEMPLATE_MODES = {
   A: { id: 'A', labelEn: 'Medical Cinematic Dark', labelAr: 'سينمائي طبي داكن', layout: 'bullets', transition: 'fade', maxBullets: 5, animation: 'sequential-fade', theme: 'studioA' },
-  B: { id: 'B', labelEn: 'Clean Clinical Light', labelAr: 'سريري فاتح نظيف', layout: 'bullets', transition: 'push', maxBullets: 3, animation: 'sequential-fade', theme: 'studioB', isDefault: true },
+  B: { id: 'B', labelEn: 'Clean Clinical Light', labelAr: 'سريري فاتح نظيف', layout: 'bullets', transition: 'push', maxBullets: 3, animation: 'sequential-fade', theme: 'studioB' },
   C: { id: 'C', labelEn: 'Anatomy Atlas Editorial', labelAr: 'أطلس تشريح تحريري', layout: 'bullets', transition: 'wipe', maxBullets: 4, animation: 'sequential-fade', theme: 'studioC' },
   D: { id: 'D', labelEn: 'Interactive Presentation', labelAr: 'عرض تفاعلي', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' },
   E: { id: 'E', labelEn: 'Fused Night Theatre', labelAr: 'مسرح ليلي مدموج', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true },
-  F: { id: 'F', labelEn: 'Source Scene (no template)', labelAr: 'مشهد من المصدر (بلا قالب)', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true, sourceScene: true }
+  F: { id: 'F', labelEn: 'Source Scene (no template)', labelAr: 'مشهد من المصدر (بلا قالب)', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true, sourceScene: true, isDefault: true }
 };
-var DEFAULT_TEMPLATE_MODE = 'B';
+var DEFAULT_TEMPLATE_MODE = 'F'; // v5.290: UI and code agree — F source-scene is the default
 function normalizeTemplateMode(mode) {
   var m = trim(mode).toUpperCase();
   return TEMPLATE_MODES[m] ? m : DEFAULT_TEMPLATE_MODE;
@@ -1296,7 +1296,7 @@ function validateAnatomyImage(img) {
 }
 var ANATOMY_ATTRIBUTION = 'BodyParts3D © DBCLS · CC BY 4.0';
 var ANATOMY_ASSETS = {};
-['A', 'B', 'C', 'D', 'E'].forEach(function(mode) { const fileMode = mode === 'E' ? 'A' : mode;
+['A', 'B', 'C', 'D', 'E', 'F'].forEach(function(mode) { const fileMode = (mode === 'E' || mode === 'F') ? 'A' : mode;
   ANATOMY_ASSETS['rotator-cuff-' + mode + '-hero'] = {
   id: 'rotator-cuff-' + mode + '-hero', kind: 'anatomy', provider: 'BodyParts3D',
   attribution: ANATOMY_ATTRIBUTION, templateMode: mode, view: 'hero',
@@ -1591,6 +1591,80 @@ function fusedSceneSvg(seedText, index) {
   // Back-compat wrapper: old callers pass a title string; content still rules.
   void index;
   return sourceScene(typeof seedText === 'string' ? { title: seedText } : seedText).svg;
+}
+
+// ---------- v5.290: zero-duplicate gate (semantic/textual) ----------
+// Word sets are stemmed + Arabic-normalized (tokenize), so reworded copies
+// with the same concepts still collide. A pair is a duplicate at Jaccard
+// >= 0.72, or when the smaller slide is >=90% contained in the larger
+// (Jaccard >= 0.45, at least 8 words) — a short slide repeated inside a
+// bigger one is still a repeat. Title/summary/reveal are excluded: the
+// summary recaps by design and a reveal is atomic with its question.
+function slideTextLines(s) {
+  var lines = [];
+  if(!isObj(s)) return lines;
+  ['title', 'subtitle', 'claim', 'big', 'explanation'].forEach(function(k) { if(trim(s[k])) lines.push(trim(s[k])); });
+  arr(s.bullets).forEach(function(x) { var t = trim(isObj(x) ? (x.text || x.label) : x); if(t) lines.push(t); });
+  arr(s.items).forEach(function(x) { var t = trim(isObj(x) ? ((x.en || '') + ' ' + (x.ar || x.text || x.label || '')) : x); if(t) lines.push(t); });
+  arr(s.steps).forEach(function(x) { var t = trim(isObj(x) ? ((x.label || '') + (x.text ? ': ' + x.text : '')) : x); if(t) lines.push(t); });
+  arr(s.terms).forEach(function(x) { var t = trim(isObj(x) ? ((x.term || '') + (x.def ? ': ' + x.def : '')) : x); if(t) lines.push(t); });
+  if(arr(s.headers).length) lines.push(arr(s.headers).join(' | '));
+  arr(s.rows).forEach(function(r) { var t = arr(r).join(' | '); if(trim(t)) lines.push(t); });
+  ['left', 'right'].forEach(function(side) {
+    var sd = s[side]; if(!isObj(sd)) return;
+    if(trim(sd.title)) lines.push(trim(sd.title));
+    if(trim(sd.subtitle)) lines.push(trim(sd.subtitle));
+    arr(sd.items).forEach(function(x) { var t = trim(isObj(x) ? ((x.en || '') + ' ' + (x.ar || x.text || x.label || '')) : x); if(t) lines.push(t); });
+    if(trim(sd.explanation)) lines.push(trim(sd.explanation));
+  });
+  arr(s.images).forEach(function(im) { if(isObj(im)) lines.push(trim(im.assetId || im.id || im.path || im.alt || '')); });
+  return lines.filter(Boolean);
+}
+function slideWordSet(s) {
+  var set = Object.create(null);
+  tokenize(slideTextLines(s).join(' ')).forEach(function(w) {
+    if(w === 'تكمله' || w === 'cont') return; // continuation marker, not content
+    if(w.length > 2 || /\d/.test(w)) set[w] = true;
+  });
+  return set;
+}
+function slideSimilarity(a, b) {
+  var A = isObj(a) && a.__set ? a : slideWordSet(a);
+  var B = isObj(b) && b.__set ? b : slideWordSet(b);
+  var ka = Object.keys(A), kb = Object.keys(B), inter = 0;
+  ka.forEach(function(w) { if(B[w]) inter++; });
+  var union = ka.length + kb.length - inter;
+  return { jaccard: union ? inter / union : 0,
+    overlap: Math.min(ka.length, kb.length) ? inter / Math.min(ka.length, kb.length) : 0,
+    inter: inter, sizeA: ka.length, sizeB: kb.length };
+}
+function isDuplicateSlide(a, b) {
+  var sim = slideSimilarity(a, b);
+  if(sim.jaccard >= 0.72) return sim;
+  if(sim.overlap >= 0.9 && sim.jaccard >= 0.45 && Math.min(sim.sizeA, sim.sizeB) >= 8) return sim;
+  if(!sim.sizeA && !sim.sizeB) {
+    var fa = slideTextLines(a).join('|'), fb = slideTextLines(b).join('|');
+    if(fa && fa === fb) return { jaccard: 1, overlap: 1, inter: 0, sizeA: 0, sizeB: 0 };
+  }
+  return null;
+}
+function duplicatePairs(slides) {
+  var list = arr(slides), pairs = [];
+  for(var i = 0; i < list.length; i++) {
+    var a = list[i];
+    if(!isObj(a) || (a.kind !== 'content' && a.kind !== 'question')) continue;
+    for(var j = i + 1; j < list.length; j++) {
+      var b = list[j];
+      if(!isObj(b) || b.kind !== a.kind) continue;
+      // continuation parts of one split slide (title + (k/n) / تكملة) are
+      // one slide paginated, not a duplicate pair
+      var baseT = function(t) { return trim(t).replace(/\s*\(\d+\/\d+\)\s*$/, '').replace(/\s*\((?:تكملة|cont\.)\)\s*$/, ''); };
+      if(baseT(a.title) && baseT(a.title) === baseT(b.title) && (baseT(a.title) !== trim(a.title) || baseT(b.title) !== trim(b.title))) continue;
+      var sim = isDuplicateSlide(a, b);
+      if(sim) pairs.push({ i: i, j: j, jaccard: Math.round(sim.jaccard * 1000) / 1000, overlap: Math.round(sim.overlap * 1000) / 1000 });
+    }
+  }
+  return pairs;
 }
 
 var KNOWN_LAYOUTS = { title: 1, bullets: 1, summary: 1, steps: 1, compare: 1, terms: 1, keypoint: 1, table: 1, image: 1, bilingual: 1, twoUp: 1 };
@@ -2132,6 +2206,23 @@ function normalizeDeck(input, opts) {
   var tpl = TEMPLATE_MODES[mode];
   var lang = opts.lang || deck.lang || (/[\u0600-\u06FF]/.test(str(deck.title)) ? 'ar' : 'en');
   var verbatim = !!(opts.verbatim || deck.verbatim);
+  var explicitTarget = Number(opts.targetSlides) > 0 ? Math.round(Number(opts.targetSlides)) : 0;
+  /* v5.290 hard gates, checked on the FINAL deck (after summary): an
+     explicitly requested N must equal the final count exactly, and no
+     duplicate content/question pair may survive. Failure is an error
+     (valid=false), never a warning the save path can ignore. */
+  function finalGate(finalSlides) {
+    var pairs = duplicatePairs(finalSlides);
+    if(pairs.length) errors.push(issue('duplicate_slides',
+      (lang === 'ar' ? 'بوابة صفر تكرار: بقي ' + pairs.length + ' زوج شرائح مكررة/شبه مكررة (تشابه ≥0.72) — ادمجها أو احذفها قبل الحفظ.'
+                     : 'Zero-duplicate gate: ' + pairs.length + ' duplicate/near-duplicate slide pair(s) remain (similarity >= 0.72) — merge or remove them before saving.'),
+      { pairs: pairs }));
+    if(explicitTarget && finalSlides.length !== explicitTarget) errors.push(issue('exact_count_gate_failed',
+      (lang === 'ar' ? 'بوابة العدد الدقيق: طلبت ' + explicitTarget + ' شريحة بالضبط وأُنتج ' + finalSlides.length + ' — لم يُحفظ شيء؛ قلّل العدد أو زِد المحتوى بدل الحشو المختلق.'
+                     : 'Exact-count gate: ' + explicitTarget + ' slides were requested and ' + finalSlides.length + ' were produced — nothing was saved; lower the count or add source content instead of invented filler.'),
+      { target: explicitTarget, got: finalSlides.length }));
+    return pairs;
+  }
   var wordBudget = Math.max(5, Number(opts.maxSlideWords) || MAX_SLIDE_WORDS);
   var rawSlides = arr(deck.slides);
   if(!rawSlides.length) errors.push(issue('deck_empty', 'Deck has no slides.'));
@@ -2321,47 +2412,61 @@ function normalizeDeck(input, opts) {
   out = splitOut;
   }
   if(targetSlides && !preserveDeck) {
-  /* Semantic dedupe (Fariss: 4-page source repeated into 241 slides):
-     near-duplicates by word-set Jaccard >= 0.72 on title+claim+bullets
-     collapse into the richer slide; unique bullets/notes are kept. */
-  var deduped = verbatim ? out.slice() : []; // v5.211 verbatim: no semantic dedupe, merge preserves text in notes
-  function slideWordSet(s) {
-    var txt = (trim(s.title) + ' ' + trim(s.claim) + ' ' + arr(s.bullets).map(function(b) { return str(isObj(b) ? (b.text || b.label) : b); }).join(' ')
-      + ' ' + arr(s.items).map(function(x) { return str(isObj(x) ? ((x.en || '') + ' ' + (x.ar || x.text || x.label || '')) : x); }).join(' ')).toLowerCase();
-    var set = Object.create(null);
-    txt.split(/[^\p{L}\p{N}]+/u).forEach(function(w) { if(w.length > 2) set[w] = true; });
-    return set;
-  }
-  function dedupeEligible(s) {
-    return s.kind === 'content' && ['bullets', 'keypoint'].indexOf(s.layout) >= 0;
-  }
-  if(!verbatim) out.forEach(function(s) {
-    if(!dedupeEligible(s)) { deduped.push(s); return; }
-    var ws = slideWordSet(s), wn = Object.keys(ws).length;
+  /* Semantic dedupe (Fariss: 4-page source repeated into 241 slides;
+     v5.290 zero-duplicate): every content layout (bullets/table/steps/
+     terms/compare/bilingual/image) and repeated questions collapse into
+     their richer counterpart, verbatim included — unique lines survive
+     in speaker notes, nothing is invented to refill the count. */
+  var deduped = [];
+  function dedupeEligible(s) { return s.kind === 'content' || s.kind === 'question'; }
+  // intra-slide repeats first: a bullet/item repeated inside one slide
+  out.forEach(function(s) {
+    if(s.kind !== 'content') return;
+    var seenB = [];
+    s.bullets = arr(s.bullets).filter(function(b) {
+      var probe = { kind: 'content', bullets: [str(isObj(b) ? (b.text || b.label) : b)] };
+      var dup = seenB.some(function(prev) { var sim = slideSimilarity(prev, probe); return sim.jaccard >= 0.85 || (sim.overlap >= 0.95 && Math.min(sim.sizeA, sim.sizeB) >= 5); });
+      if(!dup) seenB.push(probe);
+      return !dup;
+    });
+    var seenI = [];
+    if(arr(s.items).length) s.items = arr(s.items).filter(function(it) {
+      var probe = { kind: 'content', items: [it] };
+      var dup = seenI.some(function(prev) { var sim = slideSimilarity(prev, probe); return sim.jaccard >= 0.85; });
+      if(!dup) seenI.push(probe);
+      return !dup;
+    });
+  });
+  for(var oi = 0; oi < out.length; oi++) {
+    var s = out[oi];
+    if(!dedupeEligible(s)) { deduped.push(s); continue; }
     var dupOf = null;
     for(var di = 0; di < deduped.length; di++) {
       var d = deduped[di];
-      if(!dedupeEligible(d)) continue;
-      var ds = d.__ws || (d.__ws = slideWordSet(d));
-      var inter = 0;
-      Object.keys(ws).forEach(function(w) { if(ds[w]) inter++; });
-      var union = wn + Object.keys(ds).length - inter;
-      if(union > 0 && inter / union >= 0.72) { dupOf = d; break; }
+      if(!dedupeEligible(d) || d.kind !== s.kind) continue;
+      if(isDuplicateSlide(d, s)) { dupOf = d; break; }
     }
-    if(!dupOf) { s.__ws = ws; deduped.push(s); return; }
+    if(!dupOf) { deduped.push(s); continue; }
+    if(s.kind === 'question') {
+      // drop the repeated question AND its reveal together (atomic pair)
+      if(out[oi + 1] && out[oi + 1].kind === 'reveal') oi++;
+      continue;
+    }
     var have = Object.create(null);
-    arr(dupOf.bullets).forEach(function(b) { have[trim(str(isObj(b) ? (b.text || b.label) : b)).toLowerCase()] = true; });
+    slideTextLines(dupOf).forEach(function(t) { have[trim(t).toLowerCase()] = true; });
+    var uniqueLines = slideTextLines(s).filter(function(t) { return !have[trim(t).toLowerCase()]; });
     arr(s.bullets).forEach(function(b) {
       var t = trim(str(isObj(b) ? (b.text || b.label) : b));
       if(t && !have[t.toLowerCase()] && arr(dupOf.bullets).length < COUNT_CAPS.bullets) { dupOf.bullets.push(b); have[t.toLowerCase()] = true; }
     });
+    var noteLines = uniqueLines.filter(function(t) { return arr(dupOf.bullets).map(function(b) { return trim(str(isObj(b) ? (b.text || b.label) : b)).toLowerCase(); }).indexOf(trim(t).toLowerCase()) < 0; });
+    if(noteLines.length) dupOf.notes = (dupOf.notes ? dupOf.notes + '\n' : '') + noteLines.join('\n');
     dupOf.images = arr(dupOf.images).concat(arr(s.images)).slice(0, 2);
     dupOf.citations = arr(dupOf.citations).concat(arr(s.citations));
     dupOf.pg = arr(dupOf.pg).concat(arr(s.pg));
-  });
-  deduped.forEach(function(s) { delete s.__ws; });
+  }
   if(deduped.length < out.length) warnings.push(issue('exact_count_dedupe',
-    (lang === 'ar' ? 'دُمجت ' + (out.length - deduped.length) + ' شريحة شبه مكررة (تشابه ≥0.72) في نظيرتها الأغنى دون فقدان نقاط فريدة.' : 'Merged ' + (out.length - deduped.length) + ' near-duplicate slide(s) (Jaccard ≥0.72) into their richer counterpart, keeping unique bullets.'), {}));
+    (lang === 'ar' ? 'دُمجت ' + (out.length - deduped.length) + ' شريحة مكررة/شبه مكررة (تشابه ≥0.72 أو احتواء ≥90%) في نظيرتها الأغنى دون فقدان نقاط فريدة ودون حشو.' : 'Merged ' + (out.length - deduped.length) + ' duplicate/near-duplicate slide(s) (similarity >= 0.72 or >=90% containment) into their richer counterpart, keeping unique lines, no filler.'), {}));
   out = deduped;
   var hasSummary = out.some(function(s) { return s.kind === 'summary'; });
   var desired = Math.max(1, targetSlides - ((hasSummary || verbatim) ? 0 : 1)); // v5.211 verbatim has no summary slide
@@ -2530,7 +2635,7 @@ function normalizeDeck(input, opts) {
       if(s.layout === 'keypoint') s.big = keptClaim;
       return c7;
     }
-    if(countWordsIn(claimText) >= 16) {
+    if(countWordsIn(claimText) >= 8) {
       var chunks = splitTextWords(claimText, Math.ceil(countWordsIn(claimText) / 2));
       if(chunks.length >= 2) {
         var c8 = cont({ layout: 'bullets', bullets: [chunks.slice(1).join(' ')], claim: '', big: '', items: [], steps: [], terms: [], rows: [], explanation: '' });
@@ -2546,7 +2651,7 @@ function normalizeDeck(input, opts) {
       s.explanation = exSents.slice(0, halfE).join(' ');
       return c9;
     }
-    if(arr(s.bullets).length === 1 && countWordsIn(arr(s.bullets)[0]) >= 16) {
+    if(arr(s.bullets).length === 1 && countWordsIn(arr(s.bullets)[0]) >= 8) {
       var bChunks = splitTextWords(str(arr(s.bullets)[0]), Math.ceil(countWordsIn(arr(s.bullets)[0]) / 2));
       if(bChunks.length >= 2) {
         var c10 = cont({ bullets: [bChunks.slice(1).join(' ')], claim: '', big: '', items: [], steps: [], terms: [], rows: [], explanation: '' });
@@ -2707,9 +2812,11 @@ function normalizeDeck(input, opts) {
   }
   if(!summary) {
   var vtitle = cleanText(deck.title || (out[0] && out[0].title) || '', warnings, 'deck.title');
+  var vPairs = finalGate(out);
   return {
   title: vtitle, templateMode: mode, template: tpl, lang: lang,
   slides: out, variety: deckVarietyAudit(out), summary: { links: deckLinks, slideIndex: -1 },
+  duplicatePairs: vPairs, exactTarget: explicitTarget || null,
   warnings: warnings, errors: errors, valid: errors.length === 0
   };
   }
@@ -2754,11 +2861,13 @@ function normalizeDeck(input, opts) {
   : 'Variety gate: ' + vi.code));
   });
   var title = cleanText(deck.title || (out[0] && out[0].title) || '', warnings, 'deck.title');
+  var finalPairs = finalGate(out);
   return {
   title: title,
   templateMode: mode,
   template: tpl,
   variety: variety,
+  duplicatePairs: finalPairs, exactTarget: explicitTarget || null,
   lang: lang,
   slides: out,
   summary: { links: summary.links, slideIndex: out.length - 1 },
@@ -2780,7 +2889,7 @@ function transitionXml(mode, opts) {
   m = TEMPLATE_MODES[trim(mode).toUpperCase()].transition;
   }
   if(!Object.prototype.hasOwnProperty.call(TRANSITIONS, m)) {
-  throw new TypeError('ApexStudio.transitionXml: unknown transition "' + str(mode) + '" (expected fade|push|wipe|cover|none or template A|B|C|D)');
+  throw new TypeError('ApexStudio.transitionXml: unknown transition "' + str(mode) + '" (expected fade|push|wipe|cover|none or template A|B|C|D|E|F)');
   }
   if(m === 'none') return '';
   var spd = ['slow', 'med', 'fast'].indexOf(trim(opts.speed).toLowerCase()) >= 0 ? trim(opts.speed).toLowerCase() : 'med';
@@ -2939,6 +3048,9 @@ var api = {
   normalizeTemplateMode: normalizeTemplateMode,
   fusedSceneSvg: fusedSceneSvg,
   sourceScene: sourceScene,
+  slideWordSet: slideWordSet,
+  slideSimilarity: slideSimilarity,
+  duplicatePairs: duplicatePairs,
   extractSlideFeatures: extractSlideFeatures,
   normalizeDeck: normalizeDeck,
   validateDeck: validateDeck,

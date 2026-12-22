@@ -1374,10 +1374,40 @@
   OBS[T_LOW] = { hw: 1.2, y0: 0, y1: 0.5, lenMin: 0.7, lenMax: 0.7, beat: 'jump' };
 
 
+  /* R10 lane hint (ChatGPT chair decision): a lane-change obstacle points
+     ◀/▶ toward the NEAREST OPEN lane instead of ✕; ✕ means only "closed"
+     (no open lane at this obstacle, or a closed answer gate). Pure helper
+     so tests can extract and verify it without running the whole game.
+     blocked = lanes hard-blocked at the obstacle's z-window; soft = lanes
+     with a jump/slide obstacle there (passable, but less preferred). */
+  function laneHintDir(lane, blocked, playerLane, soft) {
+    var best = -1, bd = 1e9, bs = 1e9, bp = 1e9;
+    for (var l = 0; l < NL; l++) {
+      if (blocked && blocked.indexOf(l) >= 0) continue;
+      var d = Math.abs(l - lane), s = (soft && soft.indexOf(l) >= 0) ? 1 : 0;
+      var pd = Math.abs(l - (playerLane == null ? lane : playerLane));
+      if (d < bd || (d === bd && (s < bs || (s === bs && pd < bp)))) { best = l; bd = d; bs = s; bp = pd; }
+    }
+    return best < 0 ? 0 : (best > lane ? 1 : (best < lane ? -1 : 0));
+  }
+  function openLaneDir(o) {
+    var blocked = [], soft = [], list = (S && S.obs) || [];
+    for (var i = 0; i < list.length; i++) {
+      var q = list[i];
+      if (q.hit || q.z - q.len / 2 >= o.z + o.len / 2 || q.z + q.len / 2 <= o.z - o.len / 2) continue;
+      if ((OBS[q.t] || {}).beat === 'lane') { if (blocked.indexOf(q.lane) < 0) blocked.push(q.lane); }
+      else if (soft.indexOf(q.lane) < 0) soft.push(q.lane);
+    }
+    if (blocked.indexOf(o.lane) < 0) blocked.push(o.lane);
+    return laneHintDir(o.lane, blocked, S ? S.lane : o.lane, soft);
+  }
+  function laneHintGlyph(o) { var d = openLaneDir(o); return d < 0 ? '◀' : (d > 0 ? '▶' : '✕'); }
+
   /* R5 obstacle clarity cue: ground footprint frame exactly matching the
      collision box (hw x len) + a beat glyph on the approach face —
-     amber up-chevron = jump, cyan down-chevron = slide, red cross = change
-     lane. Decorations never carry this frame, so obstacles read instantly. */
+     amber up-chevron = jump, cyan down-chevron = slide, red ◀/▶ arrow =
+     change lane toward the nearest open lane (✕ only when none is open).
+     Decorations never carry this frame, so obstacles read instantly. */
   var CUE_COUNT = 0;
   function drawObsCue(o, gz) {
     var beat = (OBS[o.t] || {}).beat; if (!beat) return;
@@ -1397,8 +1427,14 @@
     var gy = Math.min(o.y1, 2.6) + 0.68 * gs, fz = gz + hl + 0.25;
     D2(MESH.box, x, gy, fz - 0.06, 1.36 * gs, 1.36 * gs, 0.05, [0.04, 0.03, 0.1], [0.02, 0.02, 0.05], { unlit: true });
     if (beat === 'lane') {
-      D2(MESH.box, x, gy, fz, 0.21 * gs, 1.18 * gs, 0.08, col, col, { unlit: true, rz: 0.78 });
-      D2(MESH.box, x, gy, fz, 0.21 * gs, 1.18 * gs, 0.08, col, col, { unlit: true, rz: -0.78 });
+      var ldir = openLaneDir(o);
+      if (ldir === 0) {   // closed: no open lane here — the only ✕ on an obstacle
+        D2(MESH.box, x, gy, fz, 0.21 * gs, 1.18 * gs, 0.08, col, col, { unlit: true, rz: 0.78 });
+        D2(MESH.box, x, gy, fz, 0.21 * gs, 1.18 * gs, 0.08, col, col, { unlit: true, rz: -0.78 });
+      } else {   // ◀/▶ chevron head pointing at the nearest open lane
+        D2(MESH.box, x - ldir * 0.18 * gs, gy + 0.35 * gs, fz, 0.21 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: ldir * 0.72 });
+        D2(MESH.box, x - ldir * 0.18 * gs, gy - 0.35 * gs, fz, 0.21 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: -ldir * 0.72 });
+      }
     } else {
       var sgn = beat === 'jump' ? 1 : -1;
       D2(MESH.box, x - 0.35 * gs, gy, fz, 0.21 * gs, 1.0 * gs, 0.08, col, col, { unlit: true, rz: sgn * 0.72 });
@@ -2085,7 +2121,8 @@
     var beat = (OBS[o.t] || {}).beat;
     if (beat === 'jump') return L('اصطدام! اقفز ▲ فوقه', 'Crash! Jump ▲ over it');
     if (beat === 'slide') return L('اصطدام! انزلق ▼ تحته', 'Crash! Slide ▼ under it');
-    return L('اصطدام! غيّر المسار ✕', 'Crash! Change lane ✕');
+    var cg = laneHintGlyph(o);
+    return cg === '✕' ? L('اصطدام! المسار مغلق ✕', 'Crash! Lane closed ✕') : L('اصطدام! غيّر المسار ' + cg, 'Crash! Change lane ' + cg);
   }
   function beginDeath(reason) { S.dying = true; S.deathReason = reason; S.deathT = 0; S.face = 'tired'; S.faceT = 99; sfx('over'); }
 
@@ -3142,9 +3179,10 @@
     if (S.flashT > 0) { var f = S.flashCol; c.fillStyle = 'rgba(' + Math.round(f[0] * 255) + ',' + Math.round(f[1] * 255) + ',' + Math.round(f[2] * 255) + ',' + (S.flashT * 0.45).toFixed(3) + ')'; c.fillRect(0, 0, RW, RH); }
     // low-heart vignette pulse
     if (S.hearts === 1 && S.state === 'run' && !S.over) { var pu = 0.12 + 0.08 * Math.sin(S.t * 5); var gr = c.createRadialGradient(RW / 2, RH / 2, RH * 0.35, RW / 2, RH / 2, RH * 0.75); gr.addColorStop(0, 'rgba(255,0,40,0)'); gr.addColorStop(1, 'rgba(255,0,40,' + pu.toFixed(3) + ')'); c.fillStyle = gr; c.fillRect(0, 0, RW, RH); }
-    // R6 action hint: shape symbol for the nearest obstacle in the target
-    // lane, every beat type (▲ jump / ▼ slide / ✕ change lane), shown from
-    // 2.4s before arrival at any speed, clamped below the HUD.
+    // R6/R10 action hint: shape symbol + WORD for the nearest obstacle in
+    // the target lane, every beat type (▲ اقفز / ▼ انزلق / ◀▶ غيّر مسار
+    // toward the nearest open lane; ✕ only when closed), shown from 2.4s
+    // before arrival at any speed, clamped below the HUD.
     if (S.state === 'run' && !S.dying && S.obs) {
       var hb = null, hintDist = Math.max(34, S.v * 2.4);
       for (i = 0; i < S.obs.length; i++) { var ob = S.obs[i]; if (ob.hit || ob.z - S.z < 1 || ob.z - S.z > hintDist || Math.abs(ob.x - S.tx) > ob.hw + 0.7) continue; if (!hb || ob.z < hb.z) hb = ob; }
@@ -3152,10 +3190,14 @@
         var beat2 = (OBS[hb.t] || {}).beat, hp = proj(hb.x, Math.min(hb.y1, 2.6) + 1.5, -(hb.z - pz));
         if (hp && beat2) {
           var bob = Math.sin(S.t * 9) * 4, hy = Math.max(132, hp.y + bob);   // R7: below measured HUD bottom (124px @360x640); R6 clamp 76 sat inside HUD zone
-          c.font = '900 ' + Math.round(clamp(RW * 0.08, 22, 40)) + 'px system-ui'; c.lineWidth = 6; c.strokeStyle = 'rgba(8,4,30,.9)';
+          var hfs = Math.round(clamp(RW * 0.08, 22, 40));
+          c.font = '900 ' + hfs + 'px system-ui'; c.lineWidth = 6; c.strokeStyle = 'rgba(8,4,30,.9)';
           c.fillStyle = beat2 === 'slide' ? '#67e8f9' : (beat2 === 'jump' ? '#fde68a' : '#fda4af');
-          var ar = beat2 === 'slide' ? '▼' : (beat2 === 'jump' ? '▲' : '✕');
+          var ar = beat2 === 'slide' ? '▼' : (beat2 === 'jump' ? '▲' : laneHintGlyph(hb));
+          var word = beat2 === 'slide' ? L('انزلق', 'SLIDE') : (beat2 === 'jump' ? L('اقفز', 'JUMP') : (ar === '✕' ? L('مغلق', 'CLOSED') : L('غيّر مسار', 'CHANGE LANE')));
           c.textAlign = 'center'; c.strokeText(ar, hp.x, hy); c.fillText(ar, hp.x, hy);
+          c.font = '900 ' + Math.round(hfs * 0.52) + 'px system-ui,Tahoma,sans-serif'; c.lineWidth = 4;
+          c.strokeText(word, hp.x, hy + hfs * 0.78); c.fillText(word, hp.x, hy + hfs * 0.78);
         }
       }
     }
@@ -3459,7 +3501,7 @@
           body.appendChild(selRow(L('أزرار التحكم', 'Lane buttons'), [{ label: L('تشغيل', 'On'), value: true }, { label: L('إيقاف', 'Off'), value: false }], 'ctrl', sel, null));
         }
         body.appendChild(cls('div', 'arun-hint', L('أسئلة متاحة: ', 'Available: ') + filterPool(all, cfgNow()).length));
-        body.appendChild(cls('div', 'arun-hint', L('التحكم: اسحب لأعلى للقفز ⬆ · لأسفل للانزلاق ⬇ · يمين/يسار لتغيير المسار · اصعد منحدرات القطارات للجري على السطح', 'Controls: swipe up to jump ⬆ · down to slide ⬇ · left/right to change lane · ride train ramps to run on the roof')));
+        body.appendChild(cls('div', 'arun-hint', L('⬆ اجري للأمام · ▲ اقفز (اسحب لأعلى) · ▼ انزلق (لأسفل) · ◀▶ غيّر مسار (يمين/يسار) · اصعد منحدرات القطارات للجري على السطح', '⬆ RUN FORWARD · ▲ JUMP (swipe up) · ▼ SLIDE (down) · ◀▶ CHANGE LANE (left/right) · ride train ramps to run on the roof')));
         var wu = worldsUnlockedCount(), nu = nextUnlockInfo();
         body.appendChild(cls('div', 'arun-hint', '🌍 ' + L('العوالم المفتوحة: ', 'Worlds unlocked: ') + wu + '/' + WORLDS.length + (nu ? ' · 🔒 ' + (EN ? WORLDS[nu.idx].en : WORLDS[nu.idx].ar) + L(' بعد ', ' in ') + Math.ceil(nu.need) + 'm' : '')));
         body.appendChild(cls('div', 'arun-hint', PROG.dailyReward === dayKey() ? '🎁 ' + L('مكافأة اليوم أُخذت · سلسلة ', 'Daily reward claimed · streak ') + (PROG.dailyStreak || 1) : '🎁 ' + L('أول جولة اليوم: +25 عملة', 'First run today: +25 coins')));
@@ -3672,7 +3714,7 @@
     var cd = S.state === 'countdown' ? (S.countdown > 0.5 ? String(Math.ceil(S.countdown - 0.4)) : 'GO!') : '';
     if (S.state === 'countdown' && S.countdown <= 0.0) cd = '';
     setTxt('count', cd);
-    setTxt('hint', S.state === 'countdown' && S.tutorial ? L('مرّر ← → للتنقل · ↑ للقفز · ↓ للانزلاق', 'Swipe ← → to change lane · ↑ jump · ↓ slide') : (S.state === 'run' && S.tutorial && Qn && Qn.phase === 'choose' && Qn.pt < 3 ? L('ادخل البوابة بالإجابة الصحيحة', 'Roll through the correct gate') : ''));
+    setTxt('hint', S.state === 'countdown' ? L('⬆ اجري للأمام · ▲ اقفز · ▼ انزلق · ◀▶ غيّر مسار', '⬆ RUN FORWARD · ▲ JUMP · ▼ SLIDE · ◀▶ CHANGE LANE') : (S.state === 'run' && S.tutorial && Qn && Qn.phase === 'choose' && Qn.pt < 3 ? L('ادخل البوابة بالإجابة الصحيحة', 'Roll through the correct gate') : ''));
   }
 
   /* ---------- input ---------- */
@@ -3889,7 +3931,7 @@
     render: function () { renderScene(0.016); renderOverlay(); updateHud(); }, laneMove: laneMove, jump: doJump, slide: doSlide, pause: togglePause,
     start: startGame, sfxLog: function () { return SFXLOG; }, startQuestion: startQuestion, calls: function () { return drawCalls; }, buildRound: buildRound, buildGroups: buildGroups,
     levelOf: levelOf, comboMult: comboMult, loop: function (on) { if (!on) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); },
-    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, cues: function () { return CUE_COUNT; }, resetCues: function () { CUE_COUNT = 0; }, animRate: function () { return S && S.state === 'run' ? clamp(S.v / CFG.baseSpeed, 0.7, 1.6) : 0.25; }, proj: function (x, y, z) { setupCamera(0.016); return proj(x, y, z); }, addObs: addObs, spawnPattern: spawnPattern, cruise: cruiseSpeed, crashReason: crashReason, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; }, landDisp: function () { return S ? S.landDispZ : null; },
+    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, cues: function () { return CUE_COUNT; }, resetCues: function () { CUE_COUNT = 0; }, animRate: function () { return S && S.state === 'run' ? clamp(S.v / CFG.baseSpeed, 0.7, 1.6) : 0.25; }, proj: function (x, y, z) { setupCamera(0.016); return proj(x, y, z); }, addObs: addObs, spawnPattern: spawnPattern, cruise: cruiseSpeed, crashReason: crashReason, laneHintDir: laneHintDir, openLaneDir: openLaneDir, laneHintGlyph: laneHintGlyph, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; }, landDisp: function () { return S ? S.landDispZ : null; },
     frame: function () { if (!S) return null; var keepCam = camSmoothX; setupCamera(0.016); camSmoothX = keepCam; var pts = [[S.x - 0.9, S.y, 0], [S.x + 0.9, S.y, 0], [S.x - 0.9, S.y + 2.7, 0], [S.x + 0.9, S.y + 2.7, 0], [S.x, S.y + 1.4, 0.6]].map(function (q) { return proj(q[0], q[1], q[2]); }); return { rw: RW, rh: RH, camX: camSmoothX, pts: pts }; }, charOff: function () { CHAR_OK = false; },
     setWorld: function (i) { S.worldStarts = [[-1e9, i]]; S.worldIdx = i; S.worldPrev = i; S.worldT = 1; S.unlockedSeen = worldsUnlockedCount(); resetScenery(); sceneryFill(S.z, 150); },
     worlds: function () { return { unlocked: worldsUnlockedCount(), next: nextUnlockInfo(), total: WORLDS.length }; },

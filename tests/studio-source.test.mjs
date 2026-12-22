@@ -154,13 +154,13 @@ test('linkProposal: awaiting-approval, never auto-executed, validated', () => {
 
 /* ---------- template modes ---------- */
 
-test('TEMPLATE_MODES A/B/C/D/E with B default', () => {
-  assert.deepEqual(Object.keys(S.TEMPLATE_MODES), ['A', 'B', 'C', 'D', 'E']);
-  assert.equal(S.DEFAULT_TEMPLATE_MODE, 'B');
-  assert.equal(S.TEMPLATE_MODES.B.isDefault, true);
+test('TEMPLATE_MODES A/B/C/D/E/F with F source-scene default (v5.290)', () => {
+  assert.deepEqual(Object.keys(S.TEMPLATE_MODES), ['A', 'B', 'C', 'D', 'E', 'F']);
+  assert.equal(S.DEFAULT_TEMPLATE_MODE, 'F');
+  assert.equal(S.TEMPLATE_MODES.F.isDefault, true);
   assert.equal(S.normalizeTemplateMode('c'), 'C');
-  assert.equal(S.normalizeTemplateMode('nonsense'), 'B');
-  assert.equal(S.normalizeTemplateMode(undefined), 'B');
+  assert.equal(S.normalizeTemplateMode('nonsense'), 'F');
+  assert.equal(S.normalizeTemplateMode(undefined), 'F');
 });
 
 /* ---------- deck normalisation ---------- */
@@ -177,7 +177,7 @@ const baseDeck = () => ({
 
 test('normalizeDeck: placeholders banned, real citation kept, missing citation warned', () => {
   const deck = S.normalizeDeck(baseDeck(), { registry });
-  assert.equal(deck.templateMode, 'B');
+  assert.equal(deck.templateMode, 'F');
   const allText = JSON.stringify(deck.slides);
   assert.ok(!/\[S\d+\]/.test(allText), 'no [S1]/[S2] in final deck');
   const pump = deck.slides.find((s) => s.title === 'Pump');

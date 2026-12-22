@@ -306,7 +306,66 @@
     return { route: 'local', requiresApproval: false, reason: 'افتراضي آمن: منطق محلي أو توضيح من فارس' };
   }
 
-  var api = { shapeSnapshotFixed: shapeSnapshotFixed, buildDailyReport: buildDailyReport,
+
+  /* v5.290: guided lesson, single-voice audio script (podcast stays removed
+     per owner order v5.258), socratic session, decayed mastery evidence.
+     All extractive from the lesson itself; nothing medical is invented. */
+  function guidedLesson(lesson) {
+    var secs = ((lesson && lesson.sections) || []).filter(function (s) { return s && stripTags(s.text).length >= 25; });
+    if (!secs.length) return { ok: false, reason: 'لا أقسام درس كافية لبناء درس موجّه' };
+    var steps = [], words = 0;
+    secs.forEach(function (s, i) {
+      var text = stripTags(s.text); words += text.split(/\s+/).length;
+      steps.push({ n: steps.length + 1, kind: 'read', title: s.title || ('القسم ' + (i + 1)), text: clip(text, 1200), page: s.page || null });
+      steps.push({ n: steps.length + 1, kind: 'recall', prompt: 'أغلق النص واشرح «' + (s.title || 'القسم') + '» بكلماتك في ٣ جمل.', checkpoint: true });
+    });
+    var qs = (lesson && lesson.questions) || [];
+    qs.slice(0, 5).forEach(function (q) { steps.push({ n: steps.length + 1, kind: 'question', prompt: q.q || q.front || '', checkpoint: true }); });
+    return { ok: true, title: (lesson && lesson.title) || '', steps: steps,
+      estMin: Math.max(5, Math.round(words / 130) + secs.length * 2),
+      checkpoints: steps.filter(function (x) { return x.checkpoint; }).length,
+      doneWhenAr: 'ينتهي الدرس الموجّه بإجابة نقاط التفتيش كلها، لا بمجرد القراءة.' };
+  }
+  function audioLectureScript(lesson, maxChars) {
+    maxChars = Math.max(200, Math.min(2000, maxChars || 700));
+    var secs = ((lesson && lesson.sections) || []).filter(function (s) { return s && stripTags(s.text).length >= 25; });
+    if (!secs.length) return { ok: false, reason: 'لا نص درس لبناء محاضرة صوتية' };
+    var chunks = [];
+    secs.forEach(function (s) {
+      var text = ((s.title ? s.title + '. ' : '') + stripTags(s.text));
+      while (text.length > maxChars) { var cut = text.lastIndexOf(' ', maxChars); if (cut < 100) cut = maxChars;
+        chunks.push(text.slice(0, cut).trim()); text = text.slice(cut).trim(); }
+      if (text) chunks.push(text);
+    });
+    var chars = chunks.join('').length;
+    return { ok: true, voice: 'single', chunks: chunks, estMin: Math.max(1, Math.round(chars / 800)),
+      noteAr: 'محاضرة صوتية بصوت واحد من نص الدرس نفسه (' + chunks.length + ' مقطعًا).' };
+  }
+  function socraticSession(lesson, sectionIdx, level, lastScore) {
+    var h = socraticHints(lesson, sectionIdx);
+    if (!h.ok) return h;
+    level = Math.max(1, Math.min(4, level || 1));
+    if (typeof lastScore === 'number' && lastScore >= 80)
+      return { ok: true, done: true, level: level, text: 'إجابة كافية — انتقل للقسم التالي دون كشف إضافي.' };
+    var hint = h.hints[level - 1];
+    return { ok: true, done: false, level: level, hint: hint,
+      nextLevel: Math.min(4, level + 1),
+      ruleAr: 'لا يُكشف النص المرجعي إلا في المستوى ٤ أو بإجابة ≥٨٠٪.' };
+  }
+  function masteryEvidence(events, now) {
+    now = now || Date.now(); var HALF = 14 * DAY, num = 0, den = 0, n = 0;
+    (events || []).forEach(function (e) {
+      if (!e || typeof e.score !== 'number' || !e.ts) return;
+      var w = Math.pow(0.5, Math.max(0, now - e.ts) / HALF);
+      num += Math.max(0, Math.min(1, e.score)) * w; den += w; n++;
+    });
+    if (!n) return { pct: null, n: 0, noteAr: 'لا أحداث إتقان بعد.' };
+    return { pct: Math.round(100 * num / den), n: n, halfLifeDays: 14,
+      noteAr: 'إتقان مرجّح بحداثة الأدلة (نصف عمر ١٤ يومًا) من ' + n + ' حدثًا.' };
+  }
+
+  var api = { guidedLesson: guidedLesson, audioLectureScript: audioLectureScript,
+    socraticSession: socraticSession, masteryEvidence: masteryEvidence, shapeSnapshotFixed: shapeSnapshotFixed, buildDailyReport: buildDailyReport,
     localCardsFromLesson: localCardsFromLesson, localQuestionsFromLesson: localQuestionsFromLesson,
     buildPlan14: buildPlan14, teachBackScore: teachBackScore, socraticHints: socraticHints,
     caseFromLesson: caseFromLesson, geminiFailure: geminiFailure,
