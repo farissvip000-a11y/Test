@@ -20,7 +20,7 @@
     };
     document.querySelectorAll('a[href="living-trial/"]').forEach(function(a){
       if(a.dataset.apex244) return; a.dataset.apex244='1';
-      a.textContent='🫀 المجسم الحي v5.252 — قلب ورئتان وهيكل (أول تنزيل ~4.5MB ثم أوفلاين)';
+      a.textContent='🫀 المجسم الحي — قلب ورئتان وهيكل (أول تنزيل ~4.5MB ثم أوفلاين)'; // v5.280: no stale version number in the label
       a.setAttribute('aria-label',a.textContent);
     });
   }

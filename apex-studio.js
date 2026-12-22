@@ -812,7 +812,7 @@ function buildLearningLoop(topic, links, tasks, now) {
   sourceIds: summary.sourceIds, cardIds: relatedLinks.filter(function(l) { return l.kind === 'card'; }).map(function(l) { return l.recordId; }),
   questionIds: relatedLinks.filter(function(l) { return l.kind === 'question'; }).map(function(l) { return l.recordId; }),
   anatomyStructureIds: relatedLinks.filter(function(l) { return l.structureId; }).map(function(l) { return l.structureId; }),
-  whiteboardAction: diagnosis.cause === 'comprehension' ? 'explain-source-then-retrieve' : null,
+  explainAction: diagnosis.cause === 'comprehension' ? 'explain-source-then-retrieve' : null,
   attempts: attempts, evidence: summary, diagnosis: diagnosis, planActions: planActions, retest: retest,
   beforeAfter: outcome, updatedEstimate: estimate == null ? null : Math.round(1000 * estimate) / 1000,
   stage: outcome.status === 'measured' ? 'proved' : diagnosis.isWeak ? 'repair-retest' : summary.thresholdMet ? 'retain' : 'gather-evidence' };
@@ -1235,7 +1235,7 @@ var TEMPLATE_MODES = {
   A: { id: 'A', labelEn: 'Medical Cinematic Dark', labelAr: 'سينمائي طبي داكن', layout: 'bullets', transition: 'fade', maxBullets: 5, animation: 'sequential-fade', theme: 'studioA' },
   B: { id: 'B', labelEn: 'Clean Clinical Light', labelAr: 'سريري فاتح نظيف', layout: 'bullets', transition: 'push', maxBullets: 3, animation: 'sequential-fade', theme: 'studioB', isDefault: true },
   C: { id: 'C', labelEn: 'Anatomy Atlas Editorial', labelAr: 'أطلس تشريح تحريري', layout: 'bullets', transition: 'wipe', maxBullets: 4, animation: 'sequential-fade', theme: 'studioC' },
-  D: { id: 'D', labelEn: 'Interactive Whiteboard', labelAr: 'سبورة تفاعلية', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' },
+  D: { id: 'D', labelEn: 'Interactive Presentation', labelAr: 'عرض تفاعلي', layout: 'bullets', transition: 'cover', maxBullets: 4, animation: 'sequential-fade', theme: 'studioD' },
   E: { id: 'E', labelEn: 'Fused Night Theatre', labelAr: 'مسرح ليلي مدموج', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true },
   F: { id: 'F', labelEn: 'Source Scene (no template)', labelAr: 'مشهد من المصدر (بلا قالب)', layout: 'bullets', transition: 'fade', maxBullets: 3, animation: 'sequential-fade', theme: 'studioE', fused: true, sourceScene: true }
 };

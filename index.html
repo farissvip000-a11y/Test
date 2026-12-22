@@ -7,6 +7,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' blob: data: https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
+<script src="apex-controls-max.js?v=5.280"></script>
 <meta name="theme-color" content="#25334A">
 <title>APEX 27</title>
 <link rel="manifest" href="manifest.json">
@@ -632,6 +634,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
 <link rel="stylesheet" href="apex-v5251.css?v=5.268">
+<link rel="stylesheet" href="apex-controls-max.css?v=5.280">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#172554;color:#fff;z-index:999;font-family:system-ui">
@@ -2507,7 +2510,7 @@ function heatmap(days) {
   const max = Math.max(1, ...days.map((d) => d.value));
   const wrap = document.createElement('div'); wrap.className = 'heat';
   const first = new Date(days[0]?.date + 'T00:00:00').getDay();
-  for (let i = 0; i < first; i++) wrap.append(document.createElement('i')).style.visibility = 'hidden';
+  for (let i = 0; i < first; i++) { const pad = document.createElement('i'); pad.style.visibility = 'hidden'; wrap.append(pad); } // append() returns undefined — never chain .style off it (v5.279 stats fix)
   days.forEach((d) => {
     const i = document.createElement('i'); const r = d.value / max;
     i.className = d.value === 0 ? '' : r > 0.66 ? 'l3' : r > 0.33 ? 'l2' : 'l1'; i.title = `${d.date}: ${d.value}`; wrap.append(i);
@@ -2557,9 +2560,18 @@ function toast(msg, kind = '') {
   setTimeout(() => el.remove(), 3200);
 }
 
+const _modalStack = [];
+function _closeAllModals() { while (_modalStack.length) _modalStack[_modalStack.length - 1].close(); }
+addEventListener('hashchange', () => { if (_modalStack.length) _closeAllModals(); if (window.ApexRun && document.querySelector('.arun')) window.ApexRun.close(); }); // v5.280: leaving RUN by navigation stops its loop+audio at once
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && _modalStack.length) { e.stopPropagation(); _modalStack[_modalStack.length - 1].close(); } }, true);
 function modal({ title, body, actions = [], wide = false, onClose }) {
+  // v5.280: never stack two dialogs with the same title (duplicate 'new deck' DOM);
+  // Escape closes the topmost, any hash navigation closes all — no blocking layer survives.
+  if (title) { const dup = _modalStack.find((m) => m.title === title); if (dup) dup.close(); }
   const back = h('div', { class: 'modal-back' });
-  const close = () => { back.remove(); onClose && onClose(); };
+  const entry = { title, close: null };
+  const close = () => { const i = _modalStack.indexOf(entry); if (i >= 0) _modalStack.splice(i, 1); back.remove(); onClose && onClose(); };
+  entry.close = close; _modalStack.push(entry);
   const bar = h('div', { class: 'actions' }, actions.map((a) => h('button', {
     class: 'btn ' + (a.kind || ''), type: 'button',
     onclick: async (ev) => { const b = ev.currentTarget; if (b.disabled) return; b.disabled = true; b.classList.add('is-loading'); try { if (a.onClick) { const r = await a.onClick(close); if (r === false) return; } if (!a.keepOpen) close(); } finally { b.disabled = false; b.classList.remove('is-loading'); } }
@@ -3583,7 +3595,7 @@ const THEMES = {
   studioB: { name: 'B · Clean Clinical Light', bg: 'F5F7FB', card: 'FFFFFF', primary: '5B45C7', head: '1E2A44', accent: '0E7C66', text: '24314A', muted: '5B6B84', titleBg: '1E2A44', titleText: 'FFFFFF', sub: 'C9D4F5', soft: 'ECE9FB', line: 'DFE5F0', onP: 'FFFFFF', onA: 'FFFFFF', logo: '1E2A44' },
   studioC: { name: 'C · Anatomy Atlas Editorial', bg: 'FAF6EF', card: 'FFFFFF', primary: '8A4B2A', head: '33241A', accent: '176B5B', text: '3A2E26', muted: '6E5D50', titleBg: '33241A', titleText: 'FFF8EE', sub: 'E8D8C3', soft: 'F1E6D6', line: 'E4D6C2', onP: 'FFFFFF', onA: 'FFFFFF', logo: '33241A' },
   studioE: { name: 'E · Fused Night Theatre', bg: '0B1120', card: '131A33', primary: '7C6CF0', head: 'FFFFFF', accent: '2DD4BF', text: 'F1F5FF', muted: 'B9C4DE', titleBg: '070D1C', titleText: 'FFFFFF', sub: 'C4B5FD', soft: '1B2447', line: '2B3A5C', onP: 'FFFFFF', onA: '06251F', logo: 'FFFFFF', fused: true },
-  studioD: { name: 'D · Interactive Whiteboard', bg: 'F2F8FF', card: 'FFFFFF', primary: '2563EB', head: '12315E', accent: 'D97706', text: '1E2E45', muted: '5B6B84', titleBg: '12315E', titleText: 'FFFFFF', sub: 'BFDBFE', soft: 'E1EDFF', line: 'D3E2F5', onP: 'FFFFFF', onA: 'FFFFFF', logo: '12315E' }
+  studioD: { name: 'D · Interactive Presentation', bg: 'F2F8FF', card: 'FFFFFF', primary: '2563EB', head: '12315E', accent: 'D97706', text: '1E2E45', muted: '5B6B84', titleBg: '12315E', titleText: 'FFFFFF', sub: 'BFDBFE', soft: 'E1EDFF', line: 'D3E2F5', onP: 'FFFFFF', onA: 'FFFFFF', logo: '12315E' }
 };
 
 // ---------- v4: colour helpers + custom themes (colours / font chosen from the user's instructions or automatically) ----------
@@ -4554,7 +4566,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     h('option', { value: 'B' }, L('B · سريري فاتح نظيف', 'B · Clean Clinical Light')),
     h('option', { value: 'A' }, L('A · سينمائي طبي داكن', 'A · Medical Cinematic Dark')),
     h('option', { value: 'C' }, L('C · أطلس تشريح تحريري', 'C · Anatomy Atlas Editorial')),
-    h('option', { value: 'D' }, L('D · سبورة تفاعلية', 'D · Interactive Whiteboard')),
+    h('option', { value: 'D' }, L('D · عرض تفاعلي', 'D · Interactive Presentation')),
     h('option', { value: 'E' }, L('E · مسرح ليلي مدموج (صورة ونص سوا)', 'E · Fused Night Theatre (image + text fused)')));
   const themeSel = h('select', null, [h('option', { value: 'auto' }, L('تلقائي (حسب القالب/تعليماتك)', 'Auto (template/instructions)'))].concat(Object.entries(pw.SLIDE_THEMES).filter(([k]) => !k.startsWith('studio')).map(([k, v]) => h('option', { value: k }, v.name))));
   const curTheme = () => pw.deriveTheme(themeSel.value === 'auto' ? 'indigo' : themeSel.value, styleObj);
@@ -12608,11 +12620,11 @@ const { emptyState, pageHead, progressBar, toast } = __r('js/components/ui.js');
 const { listSubjects } = __r('js/services/repo.js');
 
 // Study time by item: reading (files, notes, exams, cards, AI) with names, plus the pomodoro and the overlap that was counted once.
-async function readingCard(sessions) {
+async function readingCard(sessions, pre) {
   const isAr = (document.documentElement.lang || 'ar') !== 'en';
   const reading = sessions.filter((x) => x.source === 'reading');
   if (!reading.length) return h('div', null);
-  const [docs, notes, exams, decks] = await Promise.all([db.getAll('documents'), db.getAll('notes'), db.getAll('exams'), db.getAll('decks')]);
+  const [docs, notes, exams, decks] = pre || await Promise.all([db.getAll('documents'), db.getAll('notes'), db.getAll('exams'), db.getAll('decks')]);
   const KIND = { doc: isAr ? 'ملف' : 'File', note: isAr ? 'ملاحظة' : 'Note', exam: isAr ? 'امتحان' : 'Exam', deck: isAr ? 'بطاقات' : 'Cards', ai: isAr ? 'شرح بالذكاء الاصطناعي' : 'AI explanation' };
   const ALL = { note: isAr ? 'كل الملاحظات' : 'All notes', exam: isAr ? 'كل الامتحانات' : 'All exams', deck: isAr ? 'كل البطاقات' : 'All cards', ai: isAr ? 'مساعد الذكاء الاصطناعي' : 'AI assistant' };
   const nameOf = (k, id) => {
@@ -12636,8 +12648,61 @@ async function readingCard(sessions) {
       h('div', { style: { height: '6px', background: '#e5e7eb', borderRadius: '4px', overflow: 'hidden', marginTop: '4px' } }, h('div', { style: { width: (r.ms / max * 100).toFixed(1) + '%', height: '100%', background: '#7c3aed' } })))));
 }
 
+// v5.279 stats fix: never let one bad store/record kill the whole page, never show NaN,
+// and paint the header + loading note instantly so the tap always answers at once.
+const _fin = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+function _cleanSessions(list) {
+  const out = [];
+  for (const x of Array.isArray(list) ? list : []) {
+    const start = _fin(x && x.start); if (start === null || start <= 0) continue;
+    let dur = _fin(x.duration); if (dur === null || dur < 0) dur = 0;
+    let end = _fin(x.end);
+    if (end === null || end < start || end > start + 7 * 86400000) end = start + dur; // absurd/inverted end: trust duration
+    if (end <= start && dur > 0) end = start + dur;
+    out.push({ ...x, start, end, duration: Math.max(0, end - start) || dur });
+  }
+  return out;
+}
+const _cleanTs = (list) => (Array.isArray(list) ? list : []).filter((x) => x && _fin(x.ts) !== null && x.ts > 0);
+async function _lightDocs() {
+  // Cursor-read documents keeping only the fields stats needs: textCache can be MBs per book
+  // and getAll('documents') structured-clones all of it (twice, before this fix).
+  try {
+    const idb = await db.openDB();
+    return await new Promise((res, rej) => {
+      const out = []; const req = idb.transaction('documents', 'readonly').objectStore('documents').openCursor();
+      req.onsuccess = () => { const c = req.result; if (!c) return res(out); const d = c.value || {};
+        out.push({ id: d.id, name: d.name, title: d.title, kind: d.kind, subjectId: d.subjectId, progress: _fin(d.progress) || 0 }); c.continue(); };
+      req.onerror = () => rej(req.error);
+    });
+  } catch (e) { return (await db.getAll('documents')).map((d) => ({ id: d.id, name: d.name, title: d.title, kind: d.kind, subjectId: d.subjectId, progress: _fin(d.progress) || 0 })); }
+}
 async function render(root) {
-  const [sessions, tasks, reviews, attempts, pomos, docs, subjects] = await Promise.all([...['sessions', 'tasks', 'reviews', 'attempts', 'pomodoros', 'documents'].map((s) => db.getAll(s)), listSubjects()]);
+  const isAr0 = getLang() === 'ar';
+  const shell = h('div', { class: 'card empty', role: 'status' }, h('p', { class: 'muted' }, isAr0 ? 'جارٍ حساب إحصائياتك من بياناتك على هذا الجهاز…' : 'Calculating your statistics from your on-device data…'));
+  root.append(pageHead(t('nav_stats'), t('stats_sub')), shell);
+  let sessions, tasks, reviews, attempts, pomos, docs, subjects, notes, exams, decks;
+  try {
+    const safe = async (name, fn) => { try { return await fn(); } catch (e) { console.warn('stats: store failed', name, e); return []; } };
+    [sessions, tasks, reviews, attempts, pomos, docs, subjects, notes, exams, decks] = await Promise.all([
+      safe('sessions', () => db.getAll('sessions')), safe('tasks', () => db.getAll('tasks')),
+      safe('reviews', () => db.getAll('reviews')), safe('attempts', () => db.getAll('attempts')),
+      safe('pomodoros', () => db.getAll('pomodoros')), safe('documents', _lightDocs),
+      safe('subjects', () => listSubjects()), safe('notes', () => db.getAll('notes')),
+      safe('exams', () => db.getAll('exams')), safe('decks', () => db.getAll('decks'))]);
+  } catch (e) {
+    shell.textContent = '';
+    shell.append(h('h2', null, isAr0 ? 'تعذّر حساب الإحصائيات' : 'Statistics could not be calculated'),
+      h('p', { class: 'muted' }, isAr0 ? 'حدث خطأ أثناء قراءة بياناتك المحلية. بياناتك لم تُحذف ولم تتغيّر. جرّب إعادة المحاولة، وإن تكرر الخطأ أعد فتح التطبيق.' : 'An error occurred reading your local data. Nothing was deleted or changed. Try again, and reopen the app if it repeats.'),
+      h('button', { class: 'btn', type: 'button', onclick: () => { root.textContent = ''; render(root); } }, isAr0 ? 'إعادة المحاولة' : 'Retry'));
+    return;
+  }
+  shell.remove(); root.textContent = '';
+  sessions = _cleanSessions(sessions);
+  reviews = _cleanTs(reviews);
+  attempts = _cleanTs(attempts).map((a) => ({ ...a, total: Math.max(0, _fin(a.total) || 0), score: Math.min(Math.max(0, _fin(a.score) || 0), Math.max(0, _fin(a.total) || 0)) }));
+  pomos = (Array.isArray(pomos) ? pomos : []).filter((x) => x && _fin(x.start) !== null).map((x) => ({ ...x, duration: Math.max(0, _fin(x.duration) || 0) }));
+  tasks = (Array.isArray(tasks) ? tasks : []).filter(Boolean).map((k) => ({ ...k, doneDates: Array.isArray(k.doneDates) ? k.doneDates : [] }));
   const today = ymd(); const byDate = msByDate(sessions); const month = today.slice(0, 7);
   const monthMs = Object.entries(byDate).filter(([k]) => k.startsWith(month)).reduce((a, [, v]) => a + v, 0); const todayMs = byDate[today] || 0; const wkMs = weeklySeries(sessions, 1, today)[0].ms;
   const done = tasks.reduce((a, k) => a + ((k.repeat && k.repeat !== 'none') ? (k.doneDates || []).length : (k.done ? 1 : 0)), 0);
@@ -12649,8 +12714,10 @@ async function render(root) {
   root.append(h('div', { class: 'grid cols-4 mb' },
     tile('clock', (totalStudyMs(sessions) / 3600000).toFixed(1) + ' h', t('total_hours')), tile('target', minutesToHM(todayMs / 60000), t('today'), t('of_goal', { m: getPrefs().dailyStudyGoalMin })), tile('stats', minutesToHM(wkMs / 60000), t('this_week'), t('of_goal', { m: getPrefs().weeklyStudyGoalMin })), tile('planner', minutesToHM(monthMs / 60000), t('this_month')),
     tile('check', done, t('completed_tasks'), t('of_n', { n: tasks.length })), tile('cards', reviews.length, t('cards_reviewed'), ret === null ? t('no_retention_yet') : t('retention') + ': ' + Math.round(ret * 100) + '%'), tile('exam', exAvg === null ? '—' : exAvg + '%', t('avg_exam_score'), t('attempts_n', { n: attempts.length })), tile('flame', st.current, t('study_streak'), t('best_streak', { n: st.best }))));
-  root.append(await readingCard(sessions));
-  if (!hasAny) { root.append(emptyState(t('stats_empty'), 'empty-generic')); }
+  try { root.append(await readingCard(sessions, [docs, notes, exams, decks])); } catch (e) { console.warn('stats: reading card failed', e); }
+  if (!hasAny) { const arE = getLang() === 'ar';
+    root.append(h('div', { class: 'card mb', role: 'status' }, h('h3', { class: 'mb' }, arE ? 'لسه ما في أرقام — وده طبيعي في البداية' : 'No numbers yet — that is normal at the start'),
+      h('p', { class: 'muted' }, arE ? 'الإحصائيات هنا تُحسب من نشاطك الحقيقي على هذا الجهاز فقط، وما بنخترع أرقام. عشان تبدأ تتجمع: اقرأ ملفًا من المكتبة (زمن القراءة يُحسب وانت فاتح وبتتفاعل)، أو شغّل مؤقت التركيز، أو راجع بطاقات، أو أدِّ امتحانًا — وارجع هنا حتلقى الأرقام ظهرت.' : 'Statistics here are calculated only from your real activity on this device; we never invent numbers. To start accumulating: read a file in the library (reading time counts while it is open and you interact), run the focus timer, review cards, or take an exam — then come back and the numbers will be here.'))); }
   const grid = h('div', { class: 'grid cols-2' });
   const card = (title, ...k) => h('div', { class: 'card' }, h('h3', { class: 'mb' }, title), ...k);
   const dayLabel = (d) => d.slice(8);
@@ -12671,7 +12738,7 @@ async function render(root) {
   function exportCsv() {
     const rows = [['date', 'study_minutes', 'cards_reviewed', 'pomodoros_completed', 'tasks_completed']]; const all = new Set([...Object.keys(byDate), ...Object.keys(rbd)]); pomos.forEach((p) => all.add(ymdOf(p.start)));
     [...all].sort().forEach((d) => rows.push([d, Math.round((byDate[d] || 0) / 60000), rbd[d] || 0, pomos.filter((p) => p.completed && p.kind === 'focus' && ymdOf(p.start) === d).length, tasks.filter((k) => k.completedAt && ymdOf(k.completedAt) === d).length]));
-    if (rows.length === 1) return toast(t('stats_empty'), 'err'); download(new Blob(['﻿' + rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }), 'fariss-stats.csv'); toast(t('export_done', { n: rows.length - 1 }), 'ok');
+    if (rows.length === 1) return toast(getLang() === 'ar' ? 'ما في بيانات للتصدير بعد — ملف CSV حيكون فاضي، عشان كده ما نزّلنا ملف. اقرأ أو راجع أو شغّل مؤقت التركيز أولًا، وبعدها التصدير حيشتغل.' : 'Nothing to export yet — the CSV would be empty, so no file was downloaded. Read, review, or run the focus timer first, then export will work.', 'err'); download(new Blob(['﻿' + rows.map((r) => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8' }), 'fariss-stats.csv'); toast(t('export_done', { n: rows.length - 1 }), 'ok');
   }
 }
 
@@ -15551,7 +15618,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.279';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.280';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes'],
@@ -21915,7 +21982,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null,attempts=0;function load(){if(started)return started;attempts++;
  var bust=attempts>1?('&r='+attempts+'-'+Date.now()):'';
- started=['apex-studio.js?v=5.277'+bust,'apex-decisive.js?v=5.277'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
+ started=['apex-studio.js?v=5.280'+bust,'apex-decisive.js?v=5.277'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -22060,7 +22127,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5238.js?v=5.240"></script>
 <script defer src="apex-device-functions.js?v=5.268"></script>
 <script defer src="apex-v5241.js?v=5.241"></script>
-<script defer src="apex-v5244.js?v=5.244"></script>
+<script defer src="apex-v5244.js?v=5.280"></script>
 <script defer src="apex-v5251.js?v=5.268"></script>
 <script defer src="apex-v5254.js?v=5.268"></script>
 <script defer src="apex-v5259.js?v=5.268"></script>
