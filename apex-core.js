@@ -1393,9 +1393,41 @@ let _mmLoad = null;
 function loadMindmap() {
   if (_mmLoad) return _mmLoad;
   if (window.ApexMindMap) return (_mmLoad = Promise.resolve(window.ApexMindMap));
-  _mmLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-mindmap.js?v=5.296'; s.onload = () => window.ApexMindMap ? res(window.ApexMindMap) : rej(new Error('apex-mindmap.js loaded without ApexMindMap')); s.onerror = () => { _mmLoad = null; rej(new Error('apex-mindmap.js failed to load')); }; document.head.appendChild(s); });
+  _mmLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-mindmap.js?v=5.297'; s.onload = () => window.ApexMindMap ? res(window.ApexMindMap) : rej(new Error('apex-mindmap.js loaded without ApexMindMap')); s.onerror = () => { _mmLoad = null; rej(new Error('apex-mindmap.js failed to load')); }; document.head.appendChild(s); });
   return _mmLoad;
 }
+// v5.297 R2: «＋ خريطة» inside the 3D viewer must work without visiting the
+// maps section first. This tiny bootstrap only injects the button when the
+// overlay header appears; the mind-map module itself still loads lazily,
+// on the tap. No eager load, no anatomy data duplicated.
+(function installMindmapOverlayBootstrap() {
+  const inject = (head) => {
+    if (!head || head.querySelector('.amm-axo-btn')) return;
+    const ar = (document.documentElement.lang || 'ar') !== 'en';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'axo-btn amm-axo-btn';
+    b.textContent = ar ? '＋ خريطة' : '＋ Map';
+    b.setAttribute('aria-label', ar ? 'إضافة هذه البنية إلى خريطة ذهنية' : 'Add this structure to a mind map');
+    b.addEventListener('click', () => {
+      loadMindmap().then((mm) => mm.addCurrentToMap()).catch(() => { /* offline before first load: no-op */ });
+    });
+    head.appendChild(b);
+  };
+  const scan = (node) => {
+    if (!node || node.nodeType !== 1) return;
+    if (node.classList && node.classList.contains('axo-head')) inject(node);
+    if (node.querySelector) inject(node.querySelector('.axo-head'));
+  };
+  const start = () => {
+    scan(document.body);
+    new MutationObserver((muts) => {
+      for (const m of muts) for (const n of m.addedNodes) scan(n);
+    }).observe(document.body, { childList: true, subtree: true });
+  };
+  if (document.body) start();
+  else document.addEventListener('DOMContentLoaded', start);
+})();
 const ROUTES = {
   home:      () => Promise.resolve().then(() => __r('js/features/dashboard/dashboard.js')),
   library:   () => Promise.resolve().then(() => __r('js/features/library/library.js')),
