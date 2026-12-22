@@ -43,7 +43,59 @@
   function encodePayload(obj){const s=JSON.stringify(obj);const b=typeof btoa!=='undefined'?btoa(unescape(encodeURIComponent(s))):Buffer.from(s,'utf8').toString('base64');return b.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
   function decodePayload(s){s=String(s||'').replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';const raw=typeof atob!=='undefined'?decodeURIComponent(escape(atob(s))):Buffer.from(s,'base64').toString('utf8');return JSON.parse(raw);}
   function examBlueprint(mode){const B={university:{q:50,min:60,sections:5},ospe:{q:20,min:40,sections:20},viva:{q:12,min:24,sections:4},rapid:{q:25,min:20,sections:5},marathon:{q:100,min:120,sections:10}};return B[mode]||B.university;}
-  const api={VERSION,SUBJECTS,LAB_MODES,localDay,addDays,daysBetween,planMath,labCatalog,scoreAnswer,streakInfo,encodePayload,decodePayload,examBlueprint};
+
+  /* v5.290 platform slice: offline honesty, 14-subject pipeline, Astra-close
+     study engines. Pure + testable; no invented medical content anywhere:
+     a subject with no source reports 0 lessons and status awaiting-source. */
+  async function fetchJsonRetry(fetchFn,url,opts){opts=opts||{};const tries=Math.max(1,Math.min(4,opts.tries||3)),timeoutMs=opts.timeoutMs||8000;let last=null;
+    for(let i=0;i<tries;i++){try{let ctrl=null,timer=null;const init={};if(typeof AbortController!=='undefined'){ctrl=new AbortController();init.signal=ctrl.signal;timer=setTimeout(()=>ctrl.abort(),timeoutMs);}
+      const r=await fetchFn(url,init);if(timer)clearTimeout(timer);if(!r||!r.ok)throw new Error('HTTP '+((r&&r.status)||0)+' '+url);return await r.json();}
+      catch(e){last=e;if(i<tries-1&&opts.delayMs!==0)await new Promise(res=>setTimeout(res,(opts.delayMs||400)*(i+1)));}}
+    const err=new Error('تعذر تحميل البيانات بعد '+tries+' محاولات ('+url+'). إن كنت دون اتصال فهذا الملف لم يُحفظ على جهازك بعد — اتصل مرة واحدة ثم أعد المحاولة.');err.code='offline-missing';err.cause=last;throw err;}
+  function offlineReadiness(entries,cachedUrls){const cached=new Set((cachedUrls||[]).map(u=>String(u).replace(/^\.\//,'')));const groups={};let ready=0;
+    for(const e of entries||[]){const g=e.g||'optional';groups[g]=groups[g]||{total:0,present:0,missing:[]};groups[g].total++;
+      if(cached.has(String(e.u).replace(/^\.\//,''))){groups[g].present++;ready++;}else groups[g].missing.push(e.u);}
+    const cold=['shell','critical'].every(g=>!groups[g]||groups[g].missing.length===0);
+    return{total:(entries||[]).length,present:ready,groups,coldStartReady:cold,
+      anatomy:groups.anatomy?groups.anatomy.present+'/'+groups.anatomy.total:'0/0',
+      noteAr:cold?'بداية باردة ممكنة: القشرة والحرج كاملان على الجهاز.':'بداية باردة غير مضمونة: ملفات حرجة ناقصة على الجهاز (انظر القائمة).'};}
+  function validateSubjectPack(pack,subjectIds){const errs=[];if(!pack||typeof pack!=='object')return{ok:false,errors:['الحزمة ليست كائن JSON']};
+    if(subjectIds&&!subjectIds.includes(pack.subjectId))errs.push('subjectId غير معروف: '+(pack.subjectId||'—'));
+    if(!pack.source||!String(pack.source).trim())errs.push('source مفقود: لا محتوى بلا مصدر معلن');
+    const lessons=Array.isArray(pack.lessons)?pack.lessons:[];if(!lessons.length)errs.push('lessons فارغة');
+    lessons.forEach((l,i)=>{if(!l||!l.id||!(l.titleAr||l.titleEn))errs.push('درس '+(i+1)+': id/title مفقود');
+      if(!Array.isArray(l.sections)||!l.sections.length)errs.push('درس '+(l&&l.id||i+1)+': sections فارغة');});
+    const cards=lessons.reduce((a,l)=>a+((l.cards||[]).length),0),questions=lessons.reduce((a,l)=>a+((l.questions||[]).length),0);
+    return{ok:!errs.length,errors:errs.slice(0,12),counts:{lessons:lessons.length,cards,questions}};}
+  function subjectPipeline(subjects,sources){sources=sources||{};return(subjects||[]).map(s=>{const src=sources[s.id]||null;
+    const lessons=src?src.lessons||0:0,cards=src?src.cards||0:0,questions=src?src.questions||0:0;
+    const stages={source:!!src,lessons:lessons>0,cards:cards>0,questions:questions>0,exam:questions>=10,mastery:!!(src&&src.mastery!=null)};
+    return{id:s.id,ar:s.ar,en:s.en,lessons,cards,questions,stages,
+      stageCount:Object.values(stages).filter(Boolean).length,stageTotal:6,
+      status:!src?'awaiting-source':lessons?'content-ready':'source-empty',
+      statusAr:!src?'لا مصدر بعد — استورد حزمة المادة من مرجعك':lessons?'محتوى موجود من مصدر معلن':'مصدر بلا دروس'};});}
+  function streakWeekly(days,today,goal){goal=clamp(goal||5,1,7);const set=new Set(days||[]);let done=0;
+    for(let i=0;i<7;i++)if(set.has(addDays(today,-i)))done++;
+    return{done,goal,remaining:Math.max(0,goal-done),pct:Math.round(100*Math.min(done,goal)/goal),
+      atRisk:!set.has(today),noteAr:set.has(today)?'نشاط اليوم مسجل.':'لم يُسجل نشاط اليوم بعد — جلسة واحدة تحفظ السلسلة.'};}
+  function focusPlan(totalMin){totalMin=clamp(Math.round(totalMin||50),10,240);const blocks=[];let left=totalMin;
+    while(left>0){const work=Math.min(25,left);blocks.push({kind:'work',min:work});left-=work;if(left>0){const rest=Math.min(left>=25?5:left,5);blocks.push({kind:'break',min:rest});left-=rest;}}
+    return{totalMin,blocks,workMin:blocks.filter(b=>b.kind==='work').reduce((a,b)=>a+b.min,0)};}
+  function focusState(plan,startedAt,now){let acc=0;const elapsedMin=Math.max(0,(now-startedAt)/60000);
+    for(let i=0;i<plan.blocks.length;i++){const b=plan.blocks[i];if(elapsedMin<acc+b.min)return{block:i,kind:b.kind,leftMin:Math.ceil(acc+b.min-elapsedMin),done:false};acc+=b.min;}
+    return{block:plan.blocks.length,kind:'done',leftMin:0,done:true};}
+  function masteryModel(ev){ev=ev||{};const parts=[['cards',ev.cards,0.4,ev.cardsN||0],['exam',ev.exam,0.4,ev.examN||0],['oral',ev.oral,0.2,ev.oralN||0]]
+      .filter(p=>typeof p[1]==='number'&&isFinite(p[1]));
+    if(!parts.length)return{pct:null,confidence:0,noteAr:'لا أدلة إتقان بعد — راجع بطاقات أو حل امتحانًا.'};
+    const w=parts.reduce((a,p)=>a+p[2],0),pct=Math.round(100*parts.reduce((a,p)=>a+clamp(p[1],0,1)*p[2],0)/w);
+    const n=parts.reduce((a,p)=>a+p[3],0),confidence=Math.round(100*(1-Math.exp(-n/30)));
+    return{pct,confidence,evidence:n,sources:parts.map(p=>p[0]),
+      noteAr:confidence<50?'تقدير أولي: الأدلة قليلة ('+n+') فالثقة '+confidence+'٪ فقط.':'ثقة '+confidence+'٪ من '+n+' دليلًا.'};}
+  function examWeakPlan(byChapter,limit){return Object.entries(byChapter||{}).map(([c,v])=>({chapter:c,got:v[0],of:v[1],pct:v[1]?Math.round(100*v[0]/v[1]):0}))
+    .filter(x=>x.of>0).sort((a,b)=>a.pct-b.pct||b.of-a.of).slice(0,limit||3)
+    .map(x=>({...x,actionAr:'راجع فصل '+x.chapter+' ('+x.got+'/'+x.of+') ثم 10 أسئلة مركزة عليه.'}));}
+
+  const api={VERSION,SUBJECTS,LAB_MODES,fetchJsonRetry,offlineReadiness,validateSubjectPack,subjectPipeline,streakWeekly,focusPlan,focusState,masteryModel,examWeakPlan,localDay,addDays,daysBetween,planMath,labCatalog,scoreAnswer,streakInfo,encodePayload,decodePayload,examBlueprint};
 
   api.boot=function(win){
     const doc=win.document; if(doc.getElementById('apex233-btn'))return;
@@ -57,7 +109,7 @@
     const el=(tag,cls,html)=>{const x=doc.createElement(tag);if(cls)x.className=cls;if(html!=null)x.innerHTML=html;return x;};
     const btn=(label,fn,cls)=>{const b=el('button','a233-btn '+(cls||''),esc(label));b.type='button';b.onclick=fn;return b;};
     function markSaved(){const s=doc.getElementById('a233-saved');if(s)s.textContent='✓ '+L('حُفظ تلقائيًا','Autosaved')+' '+new Date().toLocaleTimeString(lang==='ar'?'ar':'en',{hour:'2-digit',minute:'2-digit'});if(win.__apexAutosave)try{win.__apexAutosave('v5233');}catch(e){}}
-    function loadData(){if(data)return Promise.resolve(data);if(!dataPromise)dataPromise=fetch('./anatomy/lower-limb.json').then(r=>{if(!r.ok)throw new Error('lower-limb '+r.status);return r.json();}).then(d=>data=d);return dataPromise;}
+    function loadData(){if(data)return Promise.resolve(data);if(!dataPromise)dataPromise=fetchJsonRetry(fetch,'./anatomy/lower-limb.json',{tries:3,timeoutMs:8000}).then(d=>data=d).catch(e=>{dataPromise=null;throw e;});return dataPromise;}
     function activity(kind){const days=store.get('activityDays',[]),today=localDay();if(!days.includes(today)){days.push(today);store.set('activityDays',days.slice(-400));}const log=store.get('activityLog',[]);log.push({kind,day:today,ts:Date.now()});store.set('activityLog',log.slice(-300));}
     const overlay=el('div','a233-overlay');overlay.id='apex233-overlay';overlay.hidden=true;
     overlay.innerHTML=`<div class="a233-sheet" role="dialog" aria-modal="true" aria-label="APEX ${VERSION}">
@@ -75,7 +127,7 @@
     overlay.addEventListener('click',e=>{if(e.target===overlay)closeHub();});
     doc.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();overlay.hidden?openHub():closeHub();}if(e.key==='Escape'&&!overlay.hidden)closeHub();});
     overlay.querySelector('#a233-lang').onclick=()=>{try{localStorage.setItem('apex233.lang',lang==='ar'?'en':'ar');}catch(e){}location.reload();};
-    function show(id){store.set('tab',id);tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));main.innerHTML='<p class="a233-muted">…</p>';({home,plan,oral,snap,streak,groups,builder,female,lab,exams,subjects,install,quality}[id]||home)();}
+    function show(id){store.set('tab',id);tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.tab===id));main.innerHTML='<p class="a233-muted">'+L('جارٍ التحميل…','Loading…')+'</p>';Promise.resolve().then(()=>({home,plan,oral,snap,streak,groups,builder,female,lab,exams,subjects,install,quality}[id]||home)()).catch(e=>{main.innerHTML='';const box=el('div');box.append(el('p','',esc(e&&e.message||L('تعذر التحميل.','Load failed.'))),btn('↻ '+L('أعد المحاولة','Retry'),()=>show(id),'pri'));main.append(card(L('تعذر فتح هذا القسم','Could not open this section'),box));});}
     function card(title,body){const c=el('section','a233-card');c.append(el('h3','',esc(title)));if(typeof body==='string')c.insertAdjacentHTML('beforeend',body);else if(body)c.append(body);return c;}
     function note(t){return `<p class="a233-note">${esc(t)}</p>`;}
     function download(name,text,type='text/plain'){const a=el('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
@@ -145,7 +197,13 @@
       <label>${L('هدف أسبوعي (أيام)','Weekly goal (days)')}<input type="number" id="st-goal" min="1" max="7" value="${store.get('weeklyGoal',5)}"></label>`);
       box.append(btn(L('سجّل نشاط دراسة حقيقي الآن','Log a real study activity now'),()=>{activity('manual-study');streak();},'pri'));
       box.querySelector('#st-goal').onchange=e=>store.set('weeklyGoal',clamp(+e.target.value||5,1,7));
-      main.append(card('Streak — '+L('تاريخ محلي واحد','one local-day source'),box),card(L('شارات','Badges'),[['🌱',1],['🔥',3],['⚡',7],['🏆',30]].map(x=>`<p>${x[0]} ${x[1]} ${L('أيام','days')} ${si.best>=x[1]?'✓':'—'}</p>`).join('')));}
+      const wk=streakWeekly(days,localDay(),store.get('weeklyGoal',5));
+      const fbox=el('div',null,`<p>${L('هذا الأسبوع','This week')}: <b>${wk.done}/${wk.goal}</b> (${wk.pct}٪) · ${esc(lang==='ar'?wk.noteAr:wk.done+'/'+wk.goal)}</p><p id="f-state"></p>`);
+      fbox.append(btn('🎯 Focus 50'+L('د','m'),()=>{const plan=focusPlan(50),st=Date.now();store.set('focus',{plan,startedAt:st});activity('focus');
+        const tick=()=>{const f=store.get('focus',null),o=fbox.querySelector('#f-state');if(!f||!o)return;const fs=focusState(f.plan,f.startedAt,Date.now());
+          o.textContent=fs.done?L('انتهت جلسة التركيز ✓','Focus session done ✓'):(fs.kind==='work'?L('تركيز','Focus'):L('استراحة','Break'))+' · '+fs.leftMin+' '+L('دقيقة متبقية','min left');
+          if(!fs.done)setTimeout(tick,15000);};tick();},'pri'));
+      main.append(card('Streak — '+L('تاريخ محلي واحد','one local-day source'),box),card('🎯 Focus + '+L('هدف أسبوعي','weekly goal'),fbox),card(L('شارات','Badges'),[['🌱',1],['🔥',3],['⚡',7],['🏆',30]].map(x=>`<p>${x[0]} ${x[1]} ${L('أيام','days')} ${si.best>=x[1]?'✓':'—'}</p>`).join('')));}
 
     function groups(){let gs=store.get('groups',[]);main.innerHTML='';const box=el('div');
       box.innerHTML=`<div class="a233-form"><label>${L('اسم المجموعة','Group name')}<input id="g-name"></label><label>${L('اسمك','Your name')}<input id="g-me"></label><label>${L('المهمة','Assignment')}<input id="g-task" placeholder="${L('مثال: درس 14.4 + 10 أسئلة','e.g. lesson 14.4 + 10 questions')}"></label></div><div class="a233-row"></div><div id="g-list"></div>`;
@@ -256,6 +314,7 @@
             score+=pts;byChapter[x.chapter]=byChapter[x.chapter]||[0,0];byChapter[x.chapter][1]++;byChapter[x.chapter][0]+=pts;});
           const pct=Math.round(100*score/qs.length);
           out.querySelector('#e-result').innerHTML=`<h4>${pct}% (${score}/${qs.length})${mode==='viva'?' · '+L('تقييم ذاتي','self-graded'):''}</h4>`+Object.entries(byChapter).map(([c,v])=>`<p>${L('فصل','Chapter')} ${c}: ${v[0]}/${v[1]}</p>`).join('')+qs.map((x,i)=>`<p class="a233-small">${i+1}. ${esc(lang==='ar'?x.qAr:x.qEn)} — ${L('الصحيح','Correct')}: ${esc(lang==='ar'?x.optionsAr[x.answer]:x.optionsEn[x.answer])} · ${esc(lang==='ar'?x.explainAr:x.explainEn)} [p.${esc(x.pages)}]</p>`).join('');
+          const wp=examWeakPlan(byChapter,3);if(wp.length)out.querySelector('#e-result').insertAdjacentHTML('beforeend','<h4>'+L('خطة الإصلاح','Repair plan')+'</h4>'+wp.map(x=>'<p>• '+esc(lang==='ar'?x.actionAr:'Review chapter '+x.chapter+' ('+x.got+'/'+x.of+')')+'</p>').join(''));
           const hist=store.get('examHistory',[]);hist.push({mode,pct,day:localDay()});store.set('examHistory',hist.slice(-50));store.set('examResume',null);activity('exam');};
         // Render grouped by section; OSPE locks stations already passed.
         let html=`<p><b>${qs.length} ${L('سؤالًا','questions')} · ${bp.sections} ${L('أقسام','sections')} · ⏱ <span id="e-time"></span> <span id="e-station"></span></b></p>`;
@@ -279,7 +338,7 @@
         try{out.requestFullscreen&&out.requestFullscreen();}catch(e){}
       },'pri'));}
 
-    function subjects(){const prog=store.get('subjectProgress',{});main.innerHTML='';
+    async function subjects(){const prog=store.get('subjectProgress',{});main.innerHTML='';
       // v5.255 (exams team, PART 7 exam center): the anatomy mastery bar is
       // computed from real lesson-mastery activity (apex.lower.progress.v2),
       // not a manual slider; other subjects stay manual and are labeled
@@ -289,6 +348,18 @@
       `<div class="a233-grid">${SUBJECTS.map(s=>s.id==='anatomy'&&anatPct!=null?`<div class="a233-subject"><b>${esc(lang==='ar'?s.ar:s.en)}</b><small>${esc(lang==='ar'?s.focusAr:s.focusEn)}</small><div class="a233-bar"><i style="width:${anatPct}%"></i></div><span>${anatPct}% · ${L('محسوب من نشاط الدروس','computed from lesson activity')}</span></div>`:`<div class="a233-subject"><b>${esc(lang==='ar'?s.ar:s.en)}</b><small>${esc(lang==='ar'?s.focusAr:s.focusEn)}</small>
       <input type="range" min="0" max="100" value="${prog[s.id]||0}" data-sub="${s.id}" aria-label="${esc(lang==='ar'?s.ar:s.en)}"><span>${prog[s.id]||0}% · ${L('تقدير ذاتي','self-estimated')}</span></div>`).join('')}</div>`+
       note(L('التشريح مربوط بمرجع الطرف السفلي كاملًا وشريط إتقانه محسوب من نشاط الدروس الفعلي؛ بقية المواد إطار دراسة وتقدم ذاتي يربطه الطالب بمراجعه، بلا ادعاء محتوى غير موجود.','Anatomy is fully linked to the lower-limb reference and its mastery bar is computed from real lesson activity; other subjects are a self-estimated study/progress framework for the student’s own references, with no invented content claim.'))));
+      const packs=store.get('subjectPacks',{});
+      const dd=await loadData().catch(()=>null);const sources={anatomy:dd?{lessons:dd.lessons.length,cards:dd.lessons.reduce((a,l)=>a+(l.cards||[]).length,0),questions:dd.lessons.reduce((a,l)=>a+(l.questions||[]).length,0),mastery:anatPct}:null,...Object.fromEntries(Object.entries(packs).map(([k,v])=>[k,v.counts]))};
+      const pipe=subjectPipeline(SUBJECTS,sources),ready=pipe.filter(x=>x.status==='content-ready').length;
+      const pbox=el('div',null,`<p><b>${ready}/14</b> ${L('مادة بمحتوى فعلي من مصدر معلن؛ الباقي خط إنتاج جاهز بلا محتوى مختلق.','subjects with real sourced content; the rest are a ready pipeline, no invented content.')}</p>`+
+        pipe.map(x=>`<p class="a233-small">${esc(lang==='ar'?x.ar:x.en)}: ${x.lessons} ${L('درس','lessons')} · ${x.cards} ${L('بطاقة','cards')} · ${x.questions} ${L('سؤال','questions')} · ${L('مراحل','stages')} ${x.stageCount}/6 — ${esc(lang==='ar'?x.statusAr:x.status)}</p>`).join('')+
+        `<label class="a233-file">⬆ ${L('استورد حزمة مادة JSON من مرجعك','Import a subject pack JSON from your reference')}<input type="file" accept=".json,application/json" id="sp-file"></label><p id="sp-out"></p>`);
+      pbox.querySelector('#sp-file').onchange=async e=>{const f=e.target.files[0],o=pbox.querySelector('#sp-out');if(!f)return;
+        try{const pack=JSON.parse(await f.text()),v=validateSubjectPack(pack,SUBJECTS.map(x=>x.id));
+          if(!v.ok){o.textContent='✕ '+L('رُفضت الحزمة: ','Pack rejected: ')+v.errors.join('؛ ');return;}
+          packs[pack.subjectId]={source:String(pack.source).slice(0,120),counts:v.counts,day:localDay()};store.set('subjectPacks',packs);activity('subject-import');subjects();}
+        catch(err){o.textContent='✕ '+L('ملف JSON غير صالح.','Invalid JSON file.');}};
+      main.append(card(L('خط إنتاج المواد 14/14','Subject pipeline 14/14'),pbox));
       main.querySelectorAll('[data-sub]').forEach(r=>r.oninput=()=>{prog[r.dataset.sub]=+r.value;r.nextElementSibling.textContent=r.value+'% · '+L('تقدير ذاتي','self-estimated');store.set('subjectProgress',prog);});}
 
     function install(){const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;

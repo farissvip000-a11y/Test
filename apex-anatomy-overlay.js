@@ -413,10 +413,35 @@
     if (els.toggleBtn) { els.toggleBtn.setAttribute('aria-expanded', String(!hidden)); els.toggleBtn.textContent = hidden ? '⌄' : '⌃'; }
     try { sessionStorage.setItem('apex.axo.headHidden', hidden ? '1' : '0'); } catch (e) {}
   }
+  // v5.290 auto-hide top options: in view mode the head fades itself after
+  // 3.5s idle so nothing sits over the organ/page; any tap on the sheet or
+  // the ⌄ toggle brings it back and re-arms the timer. Picker never hides
+  // (its options ARE the task). Transparency/drag/page-link untouched.
+  var headTimer = 0;
+  function armHeadAutoHide() {
+    clearTimeout(headTimer); headTimer = 0;
+    if (!S.open || S.minimized || S.mode !== 'view') return;
+    headTimer = setTimeout(function () { headTimer = 0; if (S.open && S.mode === 'view') setHeadHidden(true); }, 3500);
+  }
+  function wakeHead() { if (S.mode === 'view') { setHeadHidden(false); armHeadAutoHide(); } }
   function applyPos(dx, dy) { if (els.sheet) els.sheet.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
+  // v5.290 position tied to document+page (same key + 300 cap as pageLinks):
+  // reopening the organ on that page restores where Fariss dragged it there;
+  // other pages fall back to the last global position.
+  function posByPage() { try { return JSON.parse(localStorage.getItem('apex.axo.posByPage') || '{}'); } catch (e) { return {}; } }
+  function savePosForPage(dx, dy) {
+    try {
+      var key = pageLinkKey(S.snapshot && S.snapshot.root); if (!key) return;
+      var all = posByPage(); all[key] = { dx: dx, dy: dy, ts: Date.now() };
+      var keys = Object.keys(all);
+      if (keys.length > 300) keys.sort(function (a, b) { return all[a].ts - all[b].ts; }).slice(0, keys.length - 300).forEach(function (k) { delete all[k]; });
+      localStorage.setItem('apex.axo.posByPage', JSON.stringify(all));
+    } catch (e) { /* storage full: global pos still saved */ }
+  }
   function restorePos() {
     try {
-      var p = JSON.parse(localStorage.getItem('apex.axo.pos') || 'null');
+      var key = pageLinkKey(S.snapshot && S.snapshot.root);
+      var p = (key && posByPage()[key]) || JSON.parse(localStorage.getItem('apex.axo.pos') || 'null');
       if (p && isFinite(p.dx) && isFinite(p.dy)) applyPos(p.dx, p.dy);
       if (sessionStorage.getItem('apex.axo.headHidden') === '1') setHeadHidden(true);
     } catch (e) {}
@@ -436,7 +461,7 @@
       applyPos(dx, dy); start.cur = { dx: dx, dy: dy };
     });
     var end = function () {
-      if (start && start.cur) { try { localStorage.setItem('apex.axo.pos', JSON.stringify(start.cur)); } catch (e) {} }
+      if (start && start.cur) { try { localStorage.setItem('apex.axo.pos', JSON.stringify(start.cur)); } catch (e) {} savePosForPage(start.cur.dx, start.cur.dy); }
       start = null;
     };
     els.gripBtn.addEventListener('pointerup', end);
@@ -458,7 +483,7 @@
     els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: '⠿' });
     els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.title, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.minBtn, els.closeBtn);
     var head = els.head;
-    els.toggleBtn = h('button', { class: 'axo-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': L('إخفاء الخيارات', 'Hide options'), text: '⌃', onclick: function () { setHeadHidden(!els.head.classList.contains('axo-hidden')); } });
+    els.toggleBtn = h('button', { class: 'axo-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': L('إخفاء الخيارات', 'Hide options'), text: '⌃', onclick: function () { if (els.head.classList.contains('axo-hidden')) wakeHead(); else { clearTimeout(headTimer); setHeadHidden(true); } } });
 
     els.nameChip = h('div', { class: 'axo-name', hidden: '' });
     els.hint = h('div', { class: 'axo-hint', text: L('اسحب للتدوير 360° · قرّب بإصبعين أو عجلة الفأرة · اضغط على العضو لإظهار اسمه', 'Drag to orbit 360° · pinch or scroll to zoom · tap the structure to reveal its name') });
@@ -487,6 +512,7 @@
     els.sheet = sheet; restorePos(); wireDrag();
     els.root = h('div', { class: 'axo-root', hidden: '' }, sheet);
     els.mini = h('button', { class: 'axo-mini', type: 'button', hidden: '', text: L('🦴 العودة للعضو', '🦴 Back to structure'), onclick: function () { restore(); } });
+    els.sheet.addEventListener('pointerdown', function () { wakeHead(); }, { passive: true });
     document.body.append(els.root, els.mini);
     els.search.addEventListener('input', function () { renderList(els.search.value); });
     els.root.addEventListener('keydown', function (e) {
@@ -557,6 +583,7 @@
     });
   }
   async function showPicker() {
+    clearTimeout(headTimer); setHeadHidden(false);
     S.mode = 'pick'; if (els.root) els.root.classList.add('axo-picking'); S.sameh = null; els.banner.hidden = true; els.sideBtn.hidden = true; els.structsBtn.hidden = true;
     els.stage.hidden = true; els.text.hidden = true; els.pick.hidden = false;
     setTitle(L('استدعاء بنية تشريحية', 'Summon a structure'), L('اختر عضوا ليظهر فوق المستند', 'Pick a structure to float above the document'));
@@ -732,7 +759,7 @@
       els.foot.textContent = 'BodyParts3D © DBCLS · CC BY 4.0 · ' + L('المصدر: ', 'from: ') + (S.packFrom || '') + ' · ' + S.loadMs + 'ms';
       items.forEach(function (x) { pushRecent(x.fj); });
       if (!opts.noSave) savePageLink(items.map(function (x) { return x.fj; }), S.sameh ? S.sameh.id : null);
-      ensureLoop();
+      ensureLoop(); armHeadAutoHide();
       window.dispatchEvent(new CustomEvent('apex:anatomy-summon', { detail: { fjs: items.map(function (x) { return x.fj; }), loadMs: S.loadMs } }));
     } catch (e) {
       if (my !== S.token) return;
@@ -906,6 +933,7 @@
       S.snapshot = snapshotReader(opts.root || document.querySelector('.pdf-viewer, .ppt-viewer'));
       S.open = true; S.minimized = false;
       els.root.hidden = false; els.mini.hidden = true;
+      restorePos(); // v5.290: organ returns to its place on this page
       /* reader stays scrollable: organ floats in transparent space */
     }
     if (opts.sameh || opts.imageId) { openSameh(opts.sameh || opts.imageId, opts); return; }
@@ -926,6 +954,7 @@
   }
   function minimize() {
     if (!S.open) return;
+    clearTimeout(headTimer);
     S.minimized = true; cancelAnimationFrame(S.raf); S.raf = 0;
     els.root.hidden = true; els.mini.hidden = false;
     document.documentElement.style.overflow = '';
@@ -936,11 +965,13 @@
     S.minimized = false;
     S.snapshot = snapshotReader(S.snapshot && S.snapshot.root);
     els.root.hidden = false; els.mini.hidden = true;
+    restorePos();
     /* reader stays scrollable: organ floats in transparent space */
-    ensureLoop();
+    ensureLoop(); armHeadAutoHide();
   }
   function close() {
     if (!S.open) return;
+    clearTimeout(headTimer);
     try { dismissedKey = pageLinkKey(S.snapshot && S.snapshot.root); } catch (e) { dismissedKey = null; }
     S.token++;
     var res = restoreReader();
