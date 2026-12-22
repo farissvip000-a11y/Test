@@ -1,4 +1,4 @@
-/* APEX Anatomy Studio v5.303 — tray/drawers/coloring/customize over the existing
+/* APEX Anatomy Studio v5.307 (v5.303 tray/drawers; v5.307 Fariss fixes: rebuild on system switch, single compact card, old studio dissolved, anatomical tray icons) — tray/drawers/coloring/customize over the existing
    BodyParts3D viewer. No existing control is removed: original bars/buttons are
    MOVED into drawers. Names stay English, tap-only (viewer rule untouched).
    Coloring: R0 classification map (2,462 items) applied at runtime; modes
@@ -39,10 +39,10 @@
   window.ApexAnatomyStudio = { prefs: prefs, classTotal: Object.keys(CLASS.m).length, cats: CLASS.cats, palette: CLASS.pal };
 
   var ICONS = {
-    systems: '<path d="M12 21c-4 0-7-3.2-7-7.2C5 9 8.4 5.6 12 3c3.6 2.6 7 6 7 10.8C19 17.8 16 21 12 21Z"/><path d="M12 21V9M12 13c-1.8-.4-3-1.6-3.4-3.4M12 11c1.8-.4 3-1.6 3.4-3.4"/>',
-    regions: '<circle cx="12" cy="4.6" r="2.1"/><path d="M12 7.4v5M7.5 9.5 12 8l4.5 1.5M9.8 12.4 8.6 20M14.2 12.4 15.4 20"/>',
+    systems: '<path d="M12 20.5S4 15.4 4 9.6A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8 3.6c0 5.8-8 10.9-8 10.9Z"/><path d="M4 12h4l1.6-2.6L12 14l1.4-2H20"/>',
+    regions: '<circle cx="12" cy="3.8" r="2"/><path d="M9 7.2c1.8-.7 4.2-.7 6 0l1.2 5.2-1.7.5-.7-3.4v4.3l1.6 7.2h-2.5L12 15.6 11.1 21H8.6l1.6-7.2V9.5l-.7 3.4-1.7-.5Z"/>',
     layers: '<path d="m12 3 9 4.5-9 4.5-9-4.5Z"/><path d="m3.5 12.5 8.5 4.2 8.5-4.2M3.5 16.5 12 20.7l8.5-4.2"/>',
-    tools: '<path d="M14.5 6.5a4 4 0 0 1 5.2-3.8l-2.9 2.9.6 2.4 2.4.6 2.9-2.9a4 4 0 0 1-5.3 5L7 21.2a2 2 0 0 1-2.8-2.8Z"/>',
+    tools: '<path d="M20 4c-5 .6-9.6 4.4-11.8 9.6L5 20.5a1.6 1.6 0 0 0 2.3 1.4l4.5-4.2C16.4 15.6 19.4 10 20 4Z"/><path d="m8.2 13.8 2 2M14.5 9.5c1.4-.2 2.8-1 3.8-2.2"/>',
     more: '<circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/>',
     bone: '<path d="M7 10a2.6 2.6 0 1 1 2.4-3.4L15 12a2.6 2.6 0 1 1 3.4 2.4 2.6 2.6 0 1 1-2.4 3.4L10.4 12.2A2.6 2.6 0 1 1 7 10Z"/>',
     muscle: '<path d="M5 19c6 1 13-4 14-12-1.5-.8-3.5-.5-5 1C11 6 6 9.5 5 14c-.4 1.8-.2 3.6 0 5Z"/><path d="M8 16c3-1 6-4 7-8"/>',
@@ -67,26 +67,29 @@
     if (document.getElementById('an-studio-css')) return;
     var s = document.createElement('style'); s.id = 'an-studio-css';
     s.textContent = [
-      '.an-root.an-studio{position:relative;display:block!important;height:calc(100dvh - 60px)!important;min-height:420px}',
-      '.an-studio .an-nav,.an-studio .an>.an-bar,.an-studio .an>div:not(.an-stage):not(.an-card){display:none!important}',
-      '.an-root.an-studio .an>.an-stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;border-radius:18px}',
-      '.an-root.an-studio .an{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important}',
-      '.an-studio .an-card{bottom:96px;z-index:8}',
-      '.an-studio .an-views{top:64px}',
+      '.an-root.an-studio-root{position:relative;display:block!important;height:calc(100dvh - 60px)!important;min-height:420px}',
+      '.an-studio-root .an-nav,.an-studio-root .an>.an-bar,.an-studio-root .an>div:not(.an-stage):not(.an-card){display:none!important}',
+      '.an-root.an-studio-root .an>.an-stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;border-radius:18px}',
+      '.an-root.an-studio-root .an{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important}',
+      '.an-studio-root .an-card{position:static!important;inset:auto!important;max-height:24dvh;overflow:auto;padding:8px 10px;font-size:.86rem;background:transparent;box-shadow:none;border:0}',
+      '.an-studio-root .an-views{top:64px}',
       '.an-top{position:absolute;top:8px;inset-inline:8px;z-index:9;display:flex;gap:8px;align-items:center;pointer-events:none}',
       '.an-top>*{pointer-events:auto}',
       '.an-top input[type=search]{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--border);border-radius:99px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);font-size:16px;backdrop-filter:blur(8px)}',
       '.an-tray{position:absolute;bottom:10px;inset-inline:10px;z-index:10;display:flex;gap:6px;padding:7px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);backdrop-filter:blur(10px)}',
       '.an-tray button{flex:1;min-height:56px;border:0;border-radius:16px;background:transparent;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.78rem;cursor:pointer}',
-      '.an-tray button svg{width:26px;height:26px}',
-      '.an-tray button[aria-pressed=true]{background:var(--accent-soft,var(--surface2));color:var(--accent);font-weight:700}',
+      '.an-tray button svg{width:31px;height:31px;stroke-width:1.9}',
+      '.an-tray button{background:transparent!important;border:0!important;box-shadow:none!important}',
+      '.an-tray button[aria-pressed=true]{background:transparent!important;color:var(--accent);font-weight:800}',
+      '.an-tray button[aria-pressed=true] span{border-bottom:3px solid var(--accent);border-radius:2px;padding-bottom:1px}',
       '.an-drawer{position:absolute;bottom:86px;inset-inline:10px;z-index:9;max-height:46dvh;overflow:auto;border-radius:20px;background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);padding:12px;backdrop-filter:blur(10px)}',
       '.an-drawer h3{margin:2px 4px 10px;font-size:.95rem}',
       '.an-drawer .an-bar{display:flex!important;flex-wrap:wrap;gap:8px;overflow:visible}',
       '.an-sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}',
-      '.an-sysgrid button{min-height:76px;border:1px solid var(--border);border-radius:16px;background:var(--surface2);color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.72rem;cursor:pointer;padding:6px 2px}',
+      '.an-sysgrid button{min-height:76px;border:0;background:transparent;box-shadow:none;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.72rem;cursor:pointer;padding:6px 2px}',
       '.an-sysgrid button svg{width:34px;height:34px}',
-      '.an-sysgrid button[aria-pressed=true]{outline:2px solid var(--accent);font-weight:700}',
+      '.an-sysgrid button[aria-pressed=true]{color:var(--accent);font-weight:800}',
+      '.an-sysgrid button[aria-pressed=true] span{border-bottom:3px solid var(--accent)}',
       '.an-legend{display:grid;gap:5px}',
       '.an-legend div{display:flex;align-items:center;gap:8px;font-size:.85rem}',
       '.an-legend i{width:16px;height:16px;border-radius:5px;flex:none}',
@@ -98,8 +101,16 @@
       '.an-custom span{flex:1}',
       '.an-custom button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--border);background:var(--surface2);color:var(--text);cursor:pointer}',
       '.an-focus-exit{position:absolute;bottom:14px;inset-inline-end:14px;z-index:11;width:52px;height:52px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:1.1rem;cursor:pointer}',
-      '.an-studio.focus .an-tray,.an-studio.focus .an-drawer,.an-studio.focus .an-top,.an-studio.focus .an-views{display:none!important}',
+      '.an-studio-root.focus .an-tray,.an-studio-root.focus .an-drawer,.an-studio-root.focus .an-top,.an-studio-root.focus .an-views{display:none!important}',
       '.an-entry{outline:2px solid var(--accent)!important;font-weight:800!important}',
+      '.an-studio-root .apex238-top{display:none!important}',
+      '.an-studio-root .apex238-panel{position:absolute!important;bottom:88px;inset-inline:10px;z-index:8;max-height:30dvh;border-radius:18px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:var(--shadow);backdrop-filter:blur(10px)}',
+      '.an-studio-root .apex238-panel .an-card b{font-size:1rem}',
+      '.an-studio-root .apex238-panel .an-act{position:sticky;bottom:0;background:color-mix(in srgb,var(--surface) 94%,transparent);padding:6px 0 2px}',
+      '.an-studio-root.focus .apex238-panel{display:none!important}',
+      '.an-drawer .an-oldtools{position:static!important;inset:auto!important;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:0;background:transparent;padding:6px 0;min-height:0;overflow:visible}',
+      '.an-drawer .an-bar{position:static!important;inset:auto!important}',
+      '.an-drawer .apex238-viewdock{display:flex!important;flex-wrap:wrap;position:static!important}',
       '@media (min-width:900px) and (orientation:landscape){.an-drawer{inset-inline:auto;inset-inline-start:10px;top:64px;bottom:86px;width:300px;max-height:none}.an-tray{inset-inline:auto;inset-inline-start:10px;width:300px}}',
       '@media (max-width:480px){.an-drawer{max-height:52dvh}.an-tray button{font-size:.72rem}}'
     ].join('\n');
@@ -107,7 +118,7 @@
   }
 
   var TRAY = { systems: ['الأنظمة', 'systems'], regions: ['المناطق', 'regions'], layers: ['الطبقات', 'layers'], tools: ['أدوات', 'tools'], more: ['المزيد', 'more'] };
-  var builtFor = null;
+  var builtFor = null, builtStage = null;
   function el(tag, cls, html) { var d = document.createElement(tag); if (cls) d.className = cls; if (html != null) d.innerHTML = html; return d; }
 
   function applyMode() {
@@ -119,7 +130,11 @@
     if (a && a.parts && a.parts.length && a.parts !== lastParts) { lastParts = a.parts; applyMode(); }
     enhanceEntry();
     var root = document.querySelector('.an-root');
-    if (root && root.querySelector('.an-stage') && builtFor !== root) build(root);
+    if (root) { dedupe(root); var st = root.querySelector('.an-stage');
+      /* v5.307: viewer recreates stage/card/bars on every system switch;
+         rebuilding only per-root left dead drawers + visible old bars and
+         stacked stale cards (femur/sclera/tooth). Rebuild per-stage. */
+      if (st && (builtFor !== root || builtStage !== st)) build(root); }
   }, 700);
 
   function enhanceEntry() {
@@ -130,14 +145,46 @@
     });
   }
 
+  /* Exactly one structure card + one spotter; stale panel copies from the
+     previous system are removed, the fresh wrap copy wins (replace, never
+     accumulate). Fresh lists in wrap/stage likewise replace panel copies. */
+  function dedupe(root) {
+    var wrap = root.querySelector('.an'); if (!wrap) return;
+    var freshCard = wrap.querySelector(':scope > .an-card');
+    var cards = root.querySelectorAll('.an-card');
+    if (cards.length > 1) { var keep = freshCard || cards[cards.length - 1];
+      cards.forEach(function (c) { if (c !== keep) c.remove(); }); }
+    var spots = root.querySelectorAll('#decisive-spotter');
+    if (spots.length > 1) spots.forEach(function (x, i) { if (i < spots.length - 1) x.remove(); });
+    var freshLists = wrap.querySelectorAll('.an-list');
+    if (freshLists.length) { var keepSet = new Set(freshLists);
+      root.querySelectorAll('.an-list').forEach(function (n) { if (!keepSet.has(n)) n.remove(); }); }
+  }
+  function tag(n, id) { if (n) n.dataset.anOrig = id; return n; }
+
   function build(root) {
-    builtFor = root; css(); root.classList.add('an-studio');
-    if (prefs.focus) root.classList.add('focus');
     var nav = root.querySelector('.an-nav'), wrap = root.querySelector('.an'), stage = root.querySelector('.an-stage');
     if (!nav || !wrap || !stage) return;
+    builtFor = root; builtStage = stage; css();
+    root.classList.remove('an-studio'); root.classList.add('an-studio-root');
+    root.classList.toggle('focus', !!prefs.focus);
+    dedupe(root);
+    /* Rescue originals moved into previous drawers (nav bars persist across
+       system switches; wrap bars are recreated fresh and win over stale). */
+    var rescued = {};
+    root.querySelectorAll('[data-an-orig]').forEach(function (n) { rescued[n.dataset.anOrig] = n; });
     var bars = nav.querySelectorAll('.an-bar');
-    var sysBar = bars[0], subBar = bars[1], livingBar = bars[2];
-    var toolBar = wrap.querySelector(':scope > .an-bar');
+    var sysBar = tag(rescued.sys || bars[0], 'sys');
+    var subBar = tag(rescued.sub || bars[1], 'sub');
+    var livingBar = tag(rescued.living || bars[2], 'living');
+    var wrapBars = wrap.querySelectorAll(':scope > .an-bar');
+    var toolBar = tag(wrapBars[0] || rescued.tool, 'tool');
+    var layerBar = tag(wrapBars[1] || rescued.layer, 'layer');
+    var oldBar = tag(wrap.querySelector(':scope > [data-anatomy-studio]') || rescued.old, 'old');
+    var offBar = tag(wrap.querySelector(':scope > [data-anatomy-offline-bar]') || rescued.off, 'off');
+    var viewDock = tag(wrap.querySelector(':scope > .apex238-viewdock') || rescued.viewdock, 'viewdock');
+    root.querySelectorAll(':scope > .an-top,:scope > .an-tray,:scope > .an-drawer,:scope > .an-focus-exit')
+      .forEach(function (n) { n.remove(); });
     var search = toolBar ? toolBar.querySelector('input[type=search]') : null;
 
     var top = el('div', 'an-top');
@@ -202,14 +249,17 @@
       });
     };
     dLay.append(depth, depthLbl);
-    var layerBars = wrap.querySelectorAll(':scope > .an-bar');
-    layerBars.forEach(function (b) { if (b !== toolBar) dLay.appendChild(b); });
+    if (layerBar && layerBar !== toolBar) dLay.appendChild(layerBar);
     /* Tools: every original toolbar/studio control, moved as-is */
     var dTools = drawer('tools', 'أدوات');
     if (toolBar) dTools.appendChild(toolBar);
-    var spotter = root.querySelector('#decisive-spotter'); if (spotter) dTools.appendChild(spotter);
+    /* Old studio dissolved: its controls live here, no title/entry of its own. */
+    if (oldBar) dTools.appendChild(oldBar);
+    if (offBar) dTools.appendChild(offBar);
+    if (viewDock) dTools.appendChild(viewDock);
+    var spotter = root.querySelector('#decisive-spotter'); if (spotter) dTools.appendChild(tag(spotter, 'spotter'));
     wrap.querySelectorAll(':scope > div').forEach(function (d) {
-      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-foot')) dTools.appendChild(d);
+      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-foot') && !d.classList.contains('an-bar') && !d.classList.contains('an-oldtools') && !d.classList.contains('apex238-viewdock')) dTools.appendChild(d);
     });
     /* More: color modes, legend, customize, focus, reset */
     var dMore = drawer('more', 'المزيد — الألوان والتخصيص');

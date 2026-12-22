@@ -371,7 +371,7 @@
 
   /* ---------- entry chips in the tools row ---------- */
   function ensureTools() {
-    var tools = document.querySelector('.an-root .an-studio .apex235-tools');
+    var tools = document.querySelector('.an-root .an-oldtools .apex235-tools');
     if (!tools || tools.dataset.apex236) return;
     tools.dataset.apex236 = '1';
     var collapse = tools.querySelector('.apex235-collapse');

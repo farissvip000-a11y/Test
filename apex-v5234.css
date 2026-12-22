@@ -18,7 +18,7 @@ body.anatomy-route #main{padding:0!important;max-width:none!important}
 .an-root .an>.an-bar::-webkit-scrollbar{display:none}
 .an-root .an>.an-bar>*{flex:none}
 .an-root .an>.an-bar input[type=search]{flex:1 0 150px}
-.an-root .an-studio{position:absolute;inset-inline:0;bottom:0;z-index:39;border:0;border-top:1px solid var(--border);
+.an-root .an-oldtools{position:absolute;inset-inline:0;bottom:0;z-index:39;border:0;border-top:1px solid var(--border);
   border-radius:0;background:color-mix(in srgb,var(--surface) 94%,transparent);
   padding:6px 8px calc(6px + env(safe-area-inset-bottom));min-height:52px}
 .an-root .an-foot{position:absolute;top:calc(104px + env(safe-area-inset-top));inset-inline-start:8px;z-index:5;

@@ -262,7 +262,7 @@
     if (t) { t.setAttribute('aria-expanded', String(!on)); t.textContent = on ? L('▸ إظهار اللوحة', '▸ Show panel') : L('▾ طي اللوحة', '▾ Collapse panel'); }
   }
   function ensureTools() {
-    var studio = document.querySelector('.an-root .an-studio');
+    var studio = document.querySelector('.an-root .an-oldtools');
     if (!studio || studio.dataset.apex235) return;
     studio.dataset.apex235 = '1';
     var tools = el('div', 'apex235-tools');

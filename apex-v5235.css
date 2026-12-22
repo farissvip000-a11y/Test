@@ -1,11 +1,11 @@
 /* APEX v5.235 — design: model-first phone layout, collapsible panel,
    glass bottom sheets with own scroll, 44px targets, safe areas. */
-.an-root .an-studio .apex235-tools{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px}
-.an-root .an-studio .apex235-tools::-webkit-scrollbar{display:none}
-.an-root .an-studio .apex235-tools>*{flex:none;min-height:44px}
-.an-root .an-studio.apex235-collapsed>*:not(.apex235-tools){display:none!important}
+.an-root .an-oldtools .apex235-tools{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;padding-bottom:2px}
+.an-root .an-oldtools .apex235-tools::-webkit-scrollbar{display:none}
+.an-root .an-oldtools .apex235-tools>*{flex:none;min-height:44px}
+.an-root .an-oldtools.apex235-collapsed>*:not(.apex235-tools){display:none!important}
 .an-root .an>.an-bar.apex235-collapsed{display:none!important}
-.an-root .an-studio.apex235-collapsed{min-height:0}
+.an-root .an-oldtools.apex235-collapsed{min-height:0}
 .apex235-sheet{position:fixed;inset:auto 0 0 0;z-index:74;max-height:56dvh;display:flex;flex-direction:column;
   background:color-mix(in srgb,var(--surface) 96%,transparent);backdrop-filter:blur(10px);
   border-top:3px solid var(--accent);border-radius:20px 20px 0 0;box-shadow:0 -14px 44px rgba(0,0,0,.4);
