@@ -1998,7 +1998,7 @@
     // reaching the player): second row centre offset 0.55s of travel + 0.8m
     // depth margin, so Row Offset >= 0.55s at any speed. R6 centre-only
     // offset measured 0.524s front-to-front @17 — a real fail, fixed here.
-    var rowOff = cruiseSpeed() * 0.55 + 0.8;
+    var rowOff = cruiseSpeed() * 0.58 + 0.8;   // R8: internal safety margin above the 0.55s Row Offset minimum (limit unchanged)
     // path lane: neighbour of the previous one, so the player can always reach it in time
     var p = clamp(S.pathLane + pickFrom([-1, 0, 0, 1]), 0, NL - 1);
     var free = allLanes().filter(function (l) { return l !== p; });
@@ -2048,14 +2048,14 @@
       var kinds2 = ['shield', 'boost', 'magnet', 'mult', 'crystal', 'crystal'];
       S.picks.push({ kind: pickFrom(kinds2), x: laneX(pickFrom(free)), y: 1.3, z: z + len * 0.5, taken: false });
     } else if (Math.random() < 0.3) S.picks.push({ kind: 'crystal', x: laneX(pickFrom(free)), y: 1.2, z: z + len * 0.5 + 3, taken: false });
-    var gap = cruiseSpeed() * Math.max(1.0, rnd(0.95, 1.5) * (1 - diff * 0.18));   // R6: >=1.0s between patterns at any speed/difficulty
+    var gap = cruiseSpeed() * Math.max(1.08, rnd(0.95, 1.5) * (1 - diff * 0.18));   // R8: >=1.08s target, 1.0s Pattern Gap minimum unchanged, margin vs rounding/timing
     // R7: enforce Pattern Gap >= 1.0s front-edge to front-edge (last row front
     // of this pattern -> first row front of the next). R6's len+gap spacing let
     // a late second row (block T_LOW / train barrier at high speed) shrink the
     // front-to-front gap below 1.0s; the max() below closes that hole.
     var lastFront = z;
     for (var oi = obsBefore; oi < S.obs.length; oi++) lastFront = Math.max(lastFront, S.obs[oi].z - S.obs[oi].len / 2);
-    S.obsNextZ = Math.max(z + len + gap, lastFront + cruiseSpeed() * 1.0 + 1.2);
+    S.obsNextZ = Math.max(z + len + gap, lastFront + cruiseSpeed() * 1.08 + 1.2);   // R8: enforcement target 1.08s front-to-front (was exactly 1.000, no margin)
   }
 
   /* ---------- crash handling ---------- */
@@ -2934,8 +2934,14 @@
          (which erred 0.178m). Lateral approach simulated the same way. */
       var gyL = groundYAt(S.x, S.z), py = S.y, pvy = S.vy, px = x, pz2 = 0, steps = 0;
       var pdt = clamp(S.lastDt || 1 / 60, 1 / 240, 1 / 20);
+      /* R8: mirror update()'s speed controller (v approaches cruiseSpeed at
+         26/30 m/s^2 BEFORE z advances). Holding v constant erred 0.033m at
+         30fps vs 0.008m at 60fps — the mismatch scales with dt^2. */
+      var pv = S.v, pvt = cruiseSpeed(); if (S.slowT > 0) pvt *= 0.35;
       while (steps < 480) {
-        pvy -= GRAV * pdt; py += pvy * pdt; pz2 += S.v * pdt;
+        pv += clamp(pvt - pv, -(pvt > pv ? 26 : 30) * pdt, (pvt > pv ? 26 : 30) * pdt);
+        pz2 += pv * pdt;
+        pvy -= GRAV * pdt; py += pvy * pdt;
         px += (S.tx - px) * Math.min(1, 17 * pdt);
         steps++;
         if (py <= gyL && pvy <= 2) break;
@@ -3794,7 +3800,7 @@
     perfT = perfT * 0.95 + Math.min(0.2, rdt) * 0.05;
     if (S && perfT > 0.032 && !S.lowPerf && CFG.quality === 'auto') { S.lowPerf = true; resizeGL(); }
     if (S) {
-      if (S.demo) updateDemo(dt); else { var n = Math.ceil(dt / 0.034); for (var i = 0; i < n; i++) update(dt / n); }
+      if (S.demo) updateDemo(dt); else frameStep(dt);   // R8: substep cap ~1/60s so 30fps physics matches 60fps
       try { renderScene(dt); renderOverlay(); } catch (e) { console.error('APEX RUN render', e); }
       updateHud();
     }
@@ -3802,6 +3808,7 @@
   }
   var gameT0 = 0;
   function flushGameTime() { if (!gameT0) return; var ms = performance.now() - gameT0; gameT0 = 0; if (ms > 0 && S && !S.demo) window.dispatchEvent(new CustomEvent('apexrun-time', { detail: { ms: ms } })); }
+  function frameStep(dt) { var n = Math.min(4, Math.ceil(dt / 0.017)); for (var i = 0; i < n; i++) update(dt / n); return n; }   // R8
   function startLoop() { if (raf) return; lastT = performance.now(); gameT0 = performance.now(); raf = requestAnimationFrame(frame); }
 
   /* ---------- lifecycle ---------- */
@@ -3846,7 +3853,7 @@
   window.ApexRun = { open: open, close: close };
   // hooks used by the automated tests (harmless in production)
   window.ApexRun.__t = {
-    S: function () { return S; }, scn: function () { return SCN; }, CFG: CFG, PROG: function () { return PROG; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); },
+    S: function () { return S; }, scn: function () { return SCN; }, CFG: CFG, PROG: function () { return PROG; }, step: function (dt, n) { for (var i = 0; i < (n || 1); i++) update(dt); }, frameStep: frameStep,
     render: function () { renderScene(0.016); renderOverlay(); updateHud(); }, laneMove: laneMove, jump: doJump, slide: doSlide, pause: togglePause,
     start: startGame, sfxLog: function () { return SFXLOG; }, startQuestion: startQuestion, calls: function () { return drawCalls; }, buildRound: buildRound, buildGroups: buildGroups,
     levelOf: levelOf, comboMult: comboMult, loop: function (on) { if (!on) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); },
