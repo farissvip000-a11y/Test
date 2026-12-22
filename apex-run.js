@@ -1373,6 +1373,31 @@
   OBS[T_PLATFORM] = { hw: 1.0, y0: 0, y1: 0.95, lenMin: 1.8, lenMax: 1.8, beat: 'jump' };
   OBS[T_LOW] = { hw: 1.2, y0: 0, y1: 0.5, lenMin: 0.7, lenMax: 0.7, beat: 'jump' };
 
+
+  /* R5 obstacle clarity cue: ground footprint frame exactly matching the
+     collision box (hw x len) + a beat glyph on the approach face —
+     amber up-chevron = jump, cyan down-chevron = slide, red cross = change
+     lane. Decorations never carry this frame, so obstacles read instantly. */
+  var CUE_COUNT = 0;
+  function drawObsCue(o, gz) {
+    var beat = (OBS[o.t] || {}).beat; if (!beat) return;
+    var col = beat === 'jump' ? [1, 0.72, 0.1] : (beat === 'slide' ? [0.15, 0.85, 1] : [1, 0.22, 0.25]);
+    var hw = o.hw, hl = Math.max(0.45, o.len / 2), x = o.x, th = 0.14;
+    D2(MESH.box, x - hw, 0.06, gz, th, 0.05, hl * 2, col, col, { unlit: true });
+    D2(MESH.box, x + hw, 0.06, gz, th, 0.05, hl * 2, col, col, { unlit: true });
+    D2(MESH.box, x, 0.06, gz + hl, hw * 2, 0.05, th, col, col, { unlit: true });
+    D2(MESH.box, x, 0.06, gz - hl, hw * 2, 0.05, th, col, col, { unlit: true });
+    var gy = Math.min(o.y1, 2.6) + 0.55, fz = gz + hl + 0.25;
+    if (beat === 'lane') {
+      D2(MESH.box, x, gy, fz, 0.16, 1.0, 0.08, col, col, { unlit: true, rz: 0.78 });
+      D2(MESH.box, x, gy, fz, 0.16, 1.0, 0.08, col, col, { unlit: true, rz: -0.78 });
+    } else {
+      var sgn = beat === 'jump' ? 1 : -1;
+      D2(MESH.box, x - 0.3, gy, fz, 0.16, 0.85, 0.08, col, col, { unlit: true, rz: sgn * 0.72 });
+      D2(MESH.box, x + 0.3, gy, fz, 0.16, 0.85, 0.08, col, col, { unlit: true, rz: -sgn * 0.72 });
+    }
+    CUE_COUNT++;
+  }
   function drawObstacle(o, pz) {
     var gz = -(o.z - pz), x = o.x, t = S.t, w = WORLDS[o.w || 0]._c, neon = w.neon, acc = w.accent;
     if (o.hit && (o.t === T_BARRIER || o.t === T_CRATE || o.t === T_LOW || o.t === T_PLATFORM || o.t === T_ENERGY)) {   // knocked away
@@ -1382,6 +1407,7 @@
       else D2(MESH.box, x, 0.5 + up, gz, 2.2, 0.8, 0.8, [1, 0.8, 0.1], null, { tex: TEX.hazard, ry: ry, rz: ry * 0.5, alpha: 1 - k / 0.6 });
       return;
     }
+    if (o.z - pz < 72) drawObsCue(o, gz);   // R5 type cue, readable well before arrival
     switch (o.t) {
       case T_TRAIN: {   // original detailed trains: cab + carriages, moving or standing, optional ramp to the roof
         var L2 = o.len, fz = gz + L2 / 2, sway = Math.sin(t * 2.2 + o.phase) * 0.03, xx = x + sway;
@@ -1903,6 +1929,7 @@
   }
   function doJump() {
     if (!S || S.paused || S.over || S.state !== 'run' || S.dying) return;
+    if (S.queued && S.queued.kind === 'slide') S.queued = null;   // R5: newest intent wins, no conflicting queue
     if (S.grounded) { var d = assistDelay('jump'); if (d > 0.05) { S.queued = { kind: 'jump', at: S.t + d }; return; } }
     realJump();
   }
@@ -1912,6 +1939,7 @@
   }
   function doSlide() {
     if (!S || S.paused || S.over || S.state !== 'run' || S.dying) return;
+    if (S.queued && S.queued.kind === 'jump') S.queued = null;   // R5: newest intent wins, no conflicting queue
     if (S.grounded && S.slideT <= 0) { var d = assistDelay('slide'); if (d > 0.05) { S.queued = { kind: 'slide', at: S.t + d }; return; } }
     realSlide();
   }
@@ -2857,9 +2885,9 @@
     // readable before the move completes; mx never leaves the lane range
     // and the chevron heads never flip (fixed world-space yaw below).
     var mx = clamp(x + (S.tx - x) * 0.8, -LANE_W * 1.5, LANE_W * 1.5);
-    var landZ = 0, landX = x, firstTip = -5.4;   // fixed distance ahead when grounded/sliding
+    var landZ = 0, landX = x, firstTip = -5.4, tLand = 0;   // fixed distance ahead when grounded/sliding
     if (!S.grounded) {
-      var tLand = (S.vy + Math.sqrt(S.vy * S.vy + 2 * GRAV * Math.max(0, S.y))) / GRAV;
+      tLand = (S.vy + Math.sqrt(S.vy * S.vy + 2 * GRAV * Math.max(0, S.y))) / GRAV;
       landZ = -S.v * tLand;
       // true touchdown x: lateral approach is exponential at rate 17/s
       landX = x + (S.tx - x) * (1 - Math.exp(-17 * tLand));
@@ -2867,7 +2895,7 @@
     }
     var tips = [];
     for (var ci = 0; ci < 3; ci++) tips.push(firstTip - ci * 2.3);
-    return { x: x, mx: mx, landX: landX, landZ: landZ, tips: tips };
+    return { x: x, mx: mx, landX: landX, landZ: landZ, tLand: tLand, tips: tips };
   }
   function drawDirMarkers(x, gy2, boost) {
     var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
@@ -2878,6 +2906,11 @@
       M1.tex = null; M1.uv = null; M1.alpha = 1; M1.spec = 0.2; M1.shine = 20; M1.env = 0; M1.emisTex = false; M1.unlit = true; M1.twoSided = false; M1.noDepth = false; M1.rim = 0;
       M1.color = [1, 0.85, 0.4]; M1.emis = M1.color;
       drawMesh(MESH.torus, L.landX, gy2 + 0.07, L.landZ, Math.PI / 2, 0, 0, 1.9, 1.9, 1.9, M1);
+      // R5 exact touchdown centre: cross + forward tick inside the ring, so the
+      // predicted landing point itself (not the ring's near edge) is what reads.
+      M1.color = [1, 0.95, 0.75]; M1.emis = M1.color;
+      drawMesh(MESH.box, L.landX, gy2 + 0.08, L.landZ, 0, 0, 0, 0.85, 0.05, 0.16, M1);
+      drawMesh(MESH.box, L.landX, gy2 + 0.08, L.landZ - 0.3, 0, 0, 0, 0.16, 0.05, 1.05, M1);
     }
     for (var ci = 0; ci < 3; ci++) {
       var tipZ = L.tips[ci], pu = 0.85 + 0.4 * Math.sin(S.t * 8 - ci * 1.4);
@@ -3547,7 +3580,7 @@
   /* ---------- input ---------- */
   var SWIPE = 22;
   function onKey(e) {
-    if (!root || !S) return; var k = e.key;
+    if (!root || !S || e.repeat) return; var k = e.key;   // R5: one press = one action, no auto-repeat chaining
     if (k === 'ArrowLeft' || k === 'a' || k === 'A') { laneMove(-1); e.preventDefault(); }
     else if (k === 'ArrowRight' || k === 'd' || k === 'D') { laneMove(1); e.preventDefault(); }
     else if (k === 'ArrowUp' || k === 'w' || k === 'W' || k === ' ') { doJump(); e.preventDefault(); }
@@ -3757,7 +3790,7 @@
     render: function () { renderScene(0.016); renderOverlay(); updateHud(); }, laneMove: laneMove, jump: doJump, slide: doSlide, pause: togglePause,
     start: startGame, sfxLog: function () { return SFXLOG; }, startQuestion: startQuestion, calls: function () { return drawCalls; }, buildRound: buildRound, buildGroups: buildGroups,
     levelOf: levelOf, comboMult: comboMult, loop: function (on) { if (!on) { cancelAnimationFrame(raf); raf = 0; } else startLoop(); },
-    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; },
+    char: function () { return { ok: CHAR_OK, gpu: CHAR_GPU, tex: CHAR_TEX_OK, clip: CHAR_ANIM.clip, calls: drawCalls }; }, cues: function () { return CUE_COUNT; }, resetCues: function () { CUE_COUNT = 0; }, animRate: function () { return S && S.state === 'run' ? clamp(S.v / CFG.baseSpeed, 0.7, 1.6) : 0.25; }, proj: function (x, y, z) { setupCamera(0.016); return proj(x, y, z); }, addObs: addObs, dirMarkers: function () { return S ? dirMarkerLayout(S.x) : null; },
     frame: function () { if (!S) return null; var keepCam = camSmoothX; setupCamera(0.016); camSmoothX = keepCam; var pts = [[S.x - 0.9, S.y, 0], [S.x + 0.9, S.y, 0], [S.x - 0.9, S.y + 2.7, 0], [S.x + 0.9, S.y + 2.7, 0], [S.x, S.y + 1.4, 0.6]].map(function (q) { return proj(q[0], q[1], q[2]); }); return { rw: RW, rh: RH, camX: camSmoothX, pts: pts }; }, charOff: function () { CHAR_OK = false; },
     setWorld: function (i) { S.worldStarts = [[-1e9, i]]; S.worldIdx = i; S.worldPrev = i; S.worldT = 1; S.unlockedSeen = worldsUnlockedCount(); resetScenery(); sceneryFill(S.z, 150); },
     worlds: function () { return { unlocked: worldsUnlockedCount(), next: nextUnlockInfo(), total: WORLDS.length }; },
