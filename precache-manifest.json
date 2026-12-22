@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "5032e4ee8d6e73fe1e263939ab84deabf410e383928abb6ea6ec7d9eefd904c7",
+  "h": "4432ad12bcaf92b5799ff183ad02c0c8f5565ffd75b86f2bb18b6326d3161eb1",
   "s": 120307,
-  "gz": 35241,
+  "gz": 34998,
   "g": "shell"
  },
  {
@@ -211,9 +211,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "792dbfce897c6122d9ac01bf70087c5b658efabcfb3b9678838d3f48f68ed75c",
-  "s": 277662,
-  "gz": 88697,
+  "h": "91ac73401431af560928dc4016c4a583e13b1fb081f8bf51ced3d80e68cb59f6",
+  "s": 277678,
+  "gz": 88083,
   "g": "critical"
  },
  {
@@ -225,9 +225,9 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "f5c4245e56a61189af60e44e475e1414f0352b6e989b20ab95d78c4c4bce4f3c",
+  "h": "ebd7e4e6988ff8d7151aec79a90b4842dbaa9d58bcd72213be13e568b65c223d",
   "s": 317431,
-  "gz": 93515,
+  "gz": 92920,
   "g": "critical"
  },
  {
@@ -330,16 +330,16 @@
  },
  {
   "u": "./apex-zolai-transport.js",
-  "h": "e314a3b6c696fe6c4416d9048407b68605a9dc4e06d4fa978ef247bb833c28fb",
-  "s": 53189,
-  "gz": 15586,
+  "h": "e198589a786c5db9e014eadda7cafe2d578d06db6a8b22bfab7f5dac26866d05",
+  "s": 54571,
+  "gz": 15919,
   "g": "optional"
  },
  {
   "u": "./apex-bridge.js",
-  "h": "f644760465632b4c65ace543655546448f28d18587ba87d2e9b59890e2310212",
-  "s": 261632,
-  "gz": 74634,
+  "h": "6cda6d746af386cb73dd2f2ee198faf85e9ae3f8a8f9e2e4132f8e02aa2b494e",
+  "s": 262108,
+  "gz": 74269,
   "g": "optional"
  },
  {
