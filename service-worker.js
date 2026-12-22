@@ -33,7 +33,7 @@
  *   immediately; an update announces itself and activates itself unless
  *   a banner-capable page holds it for Fariss's tap ('apex-skip-waiting').
  */
-const SW_VERSION = '5.282';
+const SW_VERSION = '5.283';
 const CACHES = {
   shell: 'apex-shell-v' + SW_VERSION,
   critical: 'apex-critical-v' + SW_VERSION,
