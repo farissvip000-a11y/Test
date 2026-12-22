@@ -1,0 +1,29 @@
+{
+ "zolai_report_commit": "44bbfaf50263ce80d1928b63487b740f8758c711",
+ "zolai_report_path": "outbox/publish-report-v5.303-2026-12-22.md",
+ "report_committed_at": "2026-12-22T20:22:51Z",
+ "report_content_sha": "2a425728a6b6da257c7f97e8811ccb48e7597207b4a9a8d6541fd3a57ad5b4a8",
+ "report_blob_sha": "1b6fdd3840e75f16d7dd151c5b38eca06dd821c4",
+ "gate_checked_at": "2026-12-22T20:22:56.595988+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.303",
+ "base_commit": "36a9b27",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.303"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.303"
+ },
+ "tests": {
+  "summary": "anatomy-studio-v5303 22/22; browser stage full-screen phone/tablet; update ~0.20MB gz; DEVICE UNVERIFIED",
+  "report_path": "outbox/publish-report-v5.303-2026-12-22.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
