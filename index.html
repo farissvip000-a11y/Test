@@ -389,17 +389,24 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
    «المساحة بتضيع ساي»). Only while a PPT/PDF reader is open: sidebar folds
    to an icon rail, details/progress move below the slide. */
 @media (min-width:901px) and (orientation:landscape){
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #app{grid-template-columns:76px minmax(0,1fr)}
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar{padding:14px 8px;align-items:center}
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .brand{justify-content:center;padding:6px 0 14px}
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .brand div,
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .nav-item span,
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .nav-label{display:none}
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #sidebar .nav-item{justify-content:center;padding:12px 4px}
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) #main{padding:14px 16px 24px}
-  body:has(.doc-split .ppt-card, .doc-split .pdf-card) .page-head{margin-bottom:10px}
-  .split.doc-split:has(.ppt-card, .pdf-card){grid-template-columns:minmax(0,1fr);gap:14px}
-  .split.doc-split:has(.ppt-card, .pdf-card) .doc-side{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+  body:has(.doc-split) #app{grid-template-columns:76px minmax(0,1fr)}
+  body:has(.doc-split) #sidebar{padding:14px 8px;align-items:center}
+  body:has(.doc-split) #sidebar .brand{justify-content:center;padding:6px 0 14px}
+  body:has(.doc-split) #sidebar .brand div,
+  body:has(.doc-split) #sidebar .nav-item span,
+  body:has(.doc-split) #sidebar .nav-label{display:none}
+  body:has(.doc-split) #sidebar .nav-item{justify-content:center;padding:12px 4px}
+  body:has(.doc-split) #main{padding:14px 16px 24px}
+  body:has(.doc-split) .page-head{margin-bottom:10px}
+  .split.doc-split{grid-template-columns:minmax(0,1fr);gap:14px}
+  .split.doc-split .doc-side{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
+  /* v5.304 landscape: every player fills the screen, sidebar is a rail */
+  body:has(.doc-split) #main{padding:10px 14px 20px}
+  .split.doc-split{gap:12px}
+  .doc-split .vp-stage,.doc-split .vp-video{max-height:calc(100dvh - 150px)}
+  .doc-split .doc-body{max-height:calc(100dvh - 230px);overflow:auto}
+  .doc-split .doc-body img{max-height:calc(100dvh - 260px);object-fit:contain}
+  .doc-split .pdf-viewer,.doc-split .ppt-viewer{height:calc(100dvh - 150px)}
 }
 
 
@@ -1316,8 +1323,117 @@ window.__apexReading = function (root, setOpen) {
 
 <script src="apex-vendor.js?v=5.292"></script>
 <script src="apex-core.js?v=5.305"></script>
-<script src="apex-library.js?v=5.305"></script>
-<script src="apex-study.js?v=5.305"></script>
+<style id="apex-player-bar-css">
+/* v5.304 shared player toolbar: max 2 rows + More menu, per player. */
+.apb-bar{display:flex;flex-direction:column;gap:4px;position:relative;padding:6px 8px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
+.apb-row{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:44px}
+.apb-row::-webkit-scrollbar{display:none}
+.apb-row>*{flex:0 0 auto}
+.apb-row button{min-height:44px;min-width:44px}
+.apb-menu{position:absolute;inset-inline-end:8px;top:calc(100% + 2px);z-index:70;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#cbd5e1);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:8px;display:flex;flex-direction:column;gap:2px;max-height:62dvh;overflow:auto;min-width:230px}
+.apb-menu[hidden]{display:none}
+.apb-menu button{display:flex;align-items:center;gap:8px;text-align:start;min-height:44px;padding:7px 10px;border:0;border-radius:10px;background:transparent;color:inherit;cursor:pointer;font:inherit;width:100%}
+.apb-menu button:hover{background:var(--surface2,#f1f5f9)}
+.apb-menu .apb-info{display:flex;align-items:center;gap:8px;min-height:44px;padding:7px 10px}
+.apb-dark{background:transparent;border-bottom:0;padding:0}
+.apb-dark .apb-menu{background:rgba(15,23,42,.97);color:#fff;border-color:rgba(255,255,255,.18)}
+.apb-dark .apb-menu button:hover{background:rgba(255,255,255,.12)}
+.apb-dark .apb-menu{top:auto;bottom:calc(100% + 6px)}
+.vp-timeline .vp-seekwrap{flex:1 1 auto;min-width:60px}
+.apb-bar.pdf-bar{flex-direction:column;flex-wrap:nowrap;max-height:none;overflow:visible;align-items:stretch}
+.apb-row .btn{padding:4px 7px;font-size:.82rem}
+.apb-row input[type=search]{min-height:44px;max-width:130px}
+</style>
+<script>
+/* v5.304 ApexPlayerBar — one toolbar contract for every player:
+   max 2 visible rows + More menu; hide/reorder/pin/focus prefs saved
+   per player in localStorage (apex-btn-prefs:<player>, same format and
+   customizer sheet as the PPT reader since v5.298). */
+window.ApexPlayerBar = (function () {
+  var ar = function () { return (document.documentElement.lang || 'ar') !== 'en'; };
+  var L = function (a, e) { return ar() ? a : e; };
+  function el(tag, cls, text) { var n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+  function create(opts) {
+    var items = opts.items.slice();
+    var moreMenu = el('div', 'apb-menu'); moreMenu.hidden = true;
+    moreMenu.setAttribute('role', 'menu'); moreMenu.setAttribute('aria-label', L('المزيد من الأدوات', 'More tools'));
+    var moreBtn = el('button', opts.btnClass || 'btn ghost sm', L('المزيد ▾', 'More ▾'));
+    moreBtn.type = 'button'; moreBtn.setAttribute('aria-haspopup', 'menu');
+    moreBtn.setAttribute('aria-label', L('المزيد من الأدوات', 'More tools')); moreBtn.title = L('المزيد من الأدوات', 'More tools');
+    moreBtn.onclick = function () { moreMenu.hidden = !moreMenu.hidden; };
+    var custBtn = el('button', null, '⚙ ' + L('تخصيص الأزرار', 'Customize buttons'));
+    custBtn.type = 'button'; custBtn.setAttribute('role', 'menuitem');
+    custBtn.setAttribute('aria-label', L('تخصيص الأزرار: إخفاء وترتيب وتثبيت', 'Customize buttons: hide, reorder, pin'));
+    custBtn.onclick = function () { moreMenu.hidden = true; openCustomizer(); };
+    items.push({ id: 'more', label: L('المزيد', 'More'), el: moreBtn, zone: 'row2', essential: true });
+    items.push({ id: 'customize', label: L('تخصيص الأزرار', 'Customize buttons'), el: custBtn, zone: 'more' });
+    var defaults = { order: items.map(function (x) { return x.id; }), hidden: [], pinned: [], focus: false };
+    function loadPrefs() {
+      try {
+        var saved = JSON.parse(localStorage.getItem('apex-btn-prefs:' + opts.player) || 'null');
+        if (!saved) return JSON.parse(JSON.stringify(defaults));
+        var known = {}; defaults.order.forEach(function (x) { known[x] = 1; });
+        var order = (saved.order || []).filter(function (x) { return known[x]; });
+        defaults.order.forEach(function (x) { if (order.indexOf(x) < 0) order.push(x); });
+        return { order: order,
+          hidden: (saved.hidden || []).filter(function (x) { return known[x]; }),
+          pinned: (saved.pinned || []).filter(function (x) { return known[x]; }),
+          focus: !!saved.focus };
+      } catch (e) { return JSON.parse(JSON.stringify(defaults)); }
+    }
+    var prefs = loadPrefs();
+    var row1 = el('div', 'apb-row'); row1.setAttribute('data-player-row', '1');
+    var row2 = el('div', 'apb-row'); row2.setAttribute('data-player-row', '2');
+    var bar = el('div', 'apb-bar' + (opts.dark ? ' apb-dark' : '') + (opts.barClass ? ' ' + opts.barClass : ''));
+    bar.setAttribute('data-player-bar', opts.player);
+    if (opts.rows === 1) bar.append(row1, moreMenu); else bar.append(row1, row2, moreMenu);
+    var byId = {}; items.forEach(function (x) { byId[x.id] = x; if (x.el && x.el.dataset) x.el.dataset.btnId = x.id; });
+    function apply() {
+      row1.textContent = ''; row2.textContent = ''; moreMenu.textContent = '';
+      var ordered = prefs.order.map(function (id) { return byId[id]; }).filter(Boolean);
+      var anchors = opts.anchors || {};
+      ordered.filter(function (x) { return x.zone === 'row1'; }).forEach(function (x) {
+        row1.append(x.el);
+        (anchors[x.id] || []).forEach(function (n) { row1.append(n); });
+        x.el.style.display = (!x.essential && prefs.hidden.indexOf(x.id) >= 0) ? 'none' : '';
+      });
+      ordered.filter(function (x) { return x.zone !== 'row1' && (x.zone === 'row2' || prefs.pinned.indexOf(x.id) >= 0); }).forEach(function (x) {
+        if (x.id !== 'more') (opts.rows === 1 ? row1 : row2).append(x.el);
+        x.el.style.display = (!x.essential && prefs.hidden.indexOf(x.id) >= 0) ? 'none' : '';
+        if (opts.btnClass && x.el.tagName === 'BUTTON') x.el.className = opts.btnClass;
+      });
+      (opts.rows === 1 ? row1 : row2).append(moreBtn);
+      ordered.filter(function (x) { return x.zone === 'more' && prefs.pinned.indexOf(x.id) < 0; }).forEach(function (x) {
+        moreMenu.append(x.el);
+        x.el.style.display = prefs.hidden.indexOf(x.id) >= 0 ? 'none' : '';
+        if (x.el.tagName === 'BUTTON') { x.el.classList.remove('btn', 'ghost', 'sm'); x.el.setAttribute('role', 'menuitem'); }
+      });
+      if (opts.onFocus) opts.onFocus(!!prefs.focus);
+    }
+    function openCustomizer() {
+      var open = function () {
+        window.ApexPptStudio.openButtonCustomizer({
+          player: opts.player,
+          items: items.map(function (x) { return { id: x.id, label: x.label, essential: !!x.essential }; }),
+          prefs: prefs, defaults: defaults,
+          onChange: function (p) { prefs = p; apply(); },
+        });
+      };
+      if (window.ApexPptStudio) { open(); return; }
+      var sc = document.createElement('script');
+      sc.src = 'apex-ppt-studio.js?v=5.304';
+      sc.onload = open; sc.onerror = function () {};
+      document.head.append(sc);
+    }
+    apply();
+    return { bar: bar, row1: row1, row2: row2, moreMenu: moreMenu, moreBtn: moreBtn, apply: apply,
+      getPrefs: function () { return prefs; } };
+  }
+  return { create: create };
+})();
+</script>
+<script src="apex-library.js?v=5.308"></script>
+<script src="apex-study.js?v=5.308"></script>
 <script src="apex-ai.js?v=5.304"></script>
 <script src="apex-pptx.js?v=5.298"></script>
 <script>__r('js/app.js');</script>
@@ -1486,7 +1602,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
 <script defer src="apex-v5251.js?v=5.268"></script>
 <script defer src="apex-v5254.js?v=5.268"></script>
 <script defer src="apex-v5259.js?v=5.295"></script>
-<script defer src="apex-anatomy-overlay.js?v=5.298"></script>
+<script defer src="apex-anatomy-overlay.js?v=5.308"></script>
 <script defer src="apex-parity.js?v=5.305"></script>
 <script defer src="apex-features100.js?v=5.306"></script>
 </body>

@@ -18,7 +18,7 @@ const { mountVideoPlayer } = __r('js/features/library/video-player.js');
 const { makePageTools } = __r('js/features/library/page-notes.js');
 const L = (a, e) => (getLang() === 'ar' ? a : e); const T = L; // v5.208 chair: module-scope L/T
 
-const KIND_ICON = { note: 'note', txt: 'file', docx: 'file', pptx: 'file', image: 'image', pdf: 'file', other: 'file' };
+const KIND_ICON = { note: 'note', txt: 'file', docx: 'file', pptx: 'file', image: 'image', pdf: 'file', audio: 'mic', video: 'play', other: 'file' };
 const urls = [];
 const extraCleanups = [];
 const track = (u) => { if (u) urls.push(u); return u; };
@@ -1612,7 +1612,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     noteBtn.setAttribute('role', 'menuitem');
     addItem('mynotes', pl('ملاحظاتي', 'My notes'), noteBtn, 'more');
   }
-  const timerBtn = menuBtn(pl('مؤقّت القراءة', 'Reading timer'), () => {}, '⏱ ' + pl('مؤقّت القراءة', 'Reading timer') + ' ');
+  const timerBtn = h('span', { class: 'apb-info', title: t('read_label') }, '⏱ ' + pl('مؤقّت القراءة', 'Reading timer') + ' ');
   timerBtn.append(readLbl);
   addItem('timer', pl('مؤقّت القراءة', 'Reading timer'), timerBtn, 'more');
   addItem('sheet', t('sheet_btn'), menuBtn(t('sheet_btn'), () => openSheets(doc?.id, cur), '🗒 ' + t('sheet_btn')), 'more');
@@ -1677,7 +1677,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
       if (!window.ApexPptStudio) {
         await new Promise((res, rej) => {
           const sc = document.createElement('script');
-          sc.src = 'apex-ppt-studio.js?v=5.302';
+          sc.src = 'apex-ppt-studio.js?v=5.304';
           sc.onload = res; sc.onerror = rej; document.head.append(sc);
         });
       }
@@ -2281,16 +2281,38 @@ async function viewDoc(root, id, params = {}) {
 
   const content = h('div', { class: 'card selectable' });
   const blob = await repo.getBlob(d.blobId);
-  if (blob && d.kind === 'other' && await sniffVideo(blob)) { d.kind = 'video'; db.update('documents', id, { kind: 'video' }).catch(() => {}); }
+  const isAudioDoc = d.kind === 'audio' || (d.kind === 'other' && /\.(mp3|m4a|wav|aac|ogg|oga|opus|flac|amr|wma)$/i.test(d.fileName || d.name || ''));
+  if (blob && d.kind === 'other' && !isAudioDoc && await sniffVideo(blob)) { d.kind = 'video'; db.update('documents', id, { kind: 'video' }).catch(() => {}); }
   if (!blob) content.append(h('div', { class: 'banner err ds-state ds-state--error ds-state--compact', role: 'alert' }, t('file_missing')));
   else {
     try {
-      if (d.kind === 'txt') {
-        const txt = h('div', { class: 'doc-body' }, d.textCache || await blob.text()); content.append(txt);
-        const main = document.getElementById('main'); const onScroll = () => { const p = Math.min(100, Math.round(100 * (main.scrollTop + main.clientHeight) / main.scrollHeight)); if (p > (d.progress || 0)) { d.progress = p; drawProg(); clearTimeout(onScroll.t); onScroll.t = setTimeout(() => repo.setDocProgress(id, p), 600); } };
-        main.addEventListener('scroll', onScroll); extraCleanups.push(() => main.removeEventListener('scroll', onScroll));
-      } else if (d.kind === 'docx') {
-        const r = await parseDocx(await blob.arrayBuffer()); content.append(h('div', { class: 'doc-body', html: sanitizeHtml(r.html) || esc(t('empty_document')) }));
+      if (d.kind === 'txt' || d.kind === 'docx') {
+        // v5.304: TXT/DOCX get a real reader toolbar (was: zero buttons).
+        let bodyEl;
+        if (d.kind === 'txt') bodyEl = h('div', { class: 'doc-body' }, d.textCache || await blob.text());
+        else { const r = await parseDocx(await blob.arrayBuffer()); bodyEl = h('div', { class: 'doc-body', html: sanitizeHtml(r.html) || esc(t('empty_document')) }); }
+        const player = d.kind === 'txt' ? 'txt-reader' : 'docx-reader';
+        let fontPx = 16; try { fontPx = Math.min(28, Math.max(12, Number(localStorage.getItem('apex-reader-font:' + player)) || 16)); } catch (e) {}
+        const applyFont = () => { bodyEl.style.fontSize = fontPx + 'px'; try { localStorage.setItem('apex-reader-font:' + player, String(fontPx)); } catch (e) {} };
+        applyFont();
+        const rbtn = (label, fn, text) => h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': label, title: label, onclick: fn }, text);
+        const bar = window.ApexPlayerBar.create({ player, rows: 1, items: [
+          { id: 'fontOut', label: L('تصغير الخط', 'Smaller text'), el: rbtn(L('تصغير الخط', 'Smaller text'), () => { fontPx = Math.max(12, fontPx - 1); applyFont(); }, 'A−'), zone: 'row1' },
+          { id: 'fontIn', label: L('تكبير الخط', 'Larger text'), el: rbtn(L('تكبير الخط', 'Larger text'), () => { fontPx = Math.min(28, fontPx + 1); applyFont(); }, 'A+'), zone: 'row1' },
+          { id: 'find', label: L('بحث في النص', 'Find in text'), el: (() => { const inp = h('input', { type: 'search', placeholder: L('ابحث في النص…', 'Find in text…'), 'aria-label': L('بحث في النص', 'Find in text') });
+            const go = () => { if (inp.value.trim()) window.find(inp.value.trim()); };
+            inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+            return h('span', { style: { display: 'inline-flex', gap: '4px', alignItems: 'center' } }, inp, rbtn(L('بحث في النص', 'Find in text'), go, '⌕')); })(), zone: 'row1' },
+          { id: 'top', label: L('العودة للأعلى', 'Back to top'), el: rbtn(L('العودة للأعلى', 'Back to top'), () => { bodyEl.scrollTop = 0; document.getElementById('main')?.scrollTo({ top: 0, behavior: 'smooth' }); }, '↑ ' + L('الأعلى', 'Top')), zone: 'row1' },
+          { id: 'copy', label: L('نسخ النص', 'Copy text'), el: rbtn(L('نسخ النص', 'Copy text'), async () => { try { await navigator.clipboard.writeText(bodyEl.textContent || ''); toast(L('تم نسخ النص', 'Text copied'), 'ok'); } catch (e) { toast(String(e.message || e), 'err'); } }, '⧉ ' + L('نسخ النص', 'Copy text')), zone: 'more' },
+          { id: 'download', label: L('تنزيل الملف', 'Download file'), el: rbtn(L('تنزيل الملف', 'Download file'), () => download(blob, d.fileName || d.name), '⤓ ' + L('تنزيل', 'Download')), zone: 'more' },
+        ] });
+        content.classList.add('reader-card');
+        content.append(bar.bar, bodyEl);
+        if (d.kind === 'txt') {
+          const main = document.getElementById('main'); const onScroll = () => { const p = Math.min(100, Math.round(100 * (main.scrollTop + main.clientHeight) / main.scrollHeight)); if (p > (d.progress || 0)) { d.progress = p; drawProg(); clearTimeout(onScroll.t); onScroll.t = setTimeout(() => repo.setDocProgress(id, p), 600); } };
+          main.addEventListener('scroll', onScroll); extraCleanups.push(() => main.removeEventListener('scroll', onScroll));
+        }
       } else if (d.kind === 'pptx') {
         content.className = 'card ppt-card'; content.style.padding = '0';
         let saveT = 0; const pageTools = makePageTools(d);
@@ -2303,12 +2325,23 @@ async function viewDoc(root, id, params = {}) {
         extraCleanups.push(__r('js/features/lectures/lectures.js').registerView({ docId: id, kind: 'pptx', pos: () => ({ page: d.lastSlide || 1 }) }));
         extraCleanups.push(() => { clearTimeout(saveT); viewer.destroy(); });
       } else if (d.kind === 'image') {
+        // v5.304: image viewer toolbar (was: OCR only, no zoom/fullscreen).
         const u = track(URL.createObjectURL(blob));
         let pic = await imageWithOcr(u, { id: d.id, name: d.name });
-        content.append(h('div', { class: 'doc-body' },
-          h('div', { class: 'row gap-s', style: { padding: '8px 0' } },
-            h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openOcrDialog({ docName: d.name, pageCount: 1, currentPage: 1, meta: { id: d.id, subjectId: d.subjectId, folderId: d.folderId, onSaved: async () => { const nw = await imageWithOcr(u, { id: d.id, name: d.name }); pic.replaceWith(nw); pic = nw; } }, getCanvas: () => imageToCanvas(blob) }) }, t('ocr_btn'))),
-          pic));
+        const wrap = h('div', { class: 'doc-body', style: { overflow: 'auto', textAlign: 'center' } }, pic);
+        let scale = 1;
+        const applyScale = () => { pic.style.transform = 'scale(' + scale + ')'; pic.style.transformOrigin = 'top center'; };
+        const rbtn = (label, fn, text) => h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': label, title: label, onclick: fn }, text);
+        const bar = window.ApexPlayerBar.create({ player: 'image-viewer', rows: 1, items: [
+          { id: 'zoomOut', label: L('تصغير', 'Zoom out'), el: rbtn(L('تصغير', 'Zoom out'), () => { scale = Math.max(0.4, scale / 1.25); applyScale(); }, '−'), zone: 'row1' },
+          { id: 'zoomIn', label: L('تكبير', 'Zoom in'), el: rbtn(L('تكبير', 'Zoom in'), () => { scale = Math.min(4, scale * 1.25); applyScale(); }, '+'), zone: 'row1' },
+          { id: 'fit', label: L('ملاءمة', 'Fit'), el: rbtn(L('ملاءمة', 'Fit'), () => { scale = 1; applyScale(); }, L('ملاءمة', 'Fit')), zone: 'row1' },
+          { id: 'fullscreen', label: L('ملء الشاشة', 'Fullscreen'), el: rbtn(L('ملء الشاشة', 'Fullscreen'), () => { if (document.fullscreenElement) document.exitFullscreen?.(); else wrap.requestFullscreen?.().catch(() => {}); }, '⛶ ' + L('ملء الشاشة', 'Fullscreen')), zone: 'row1' },
+          { id: 'ocr', label: t('ocr_btn'), el: rbtn(t('ocr_btn'), () => openOcrDialog({ docName: d.name, pageCount: 1, currentPage: 1, meta: { id: d.id, subjectId: d.subjectId, folderId: d.folderId, onSaved: async () => { const nw = await imageWithOcr(u, { id: d.id, name: d.name }); pic.replaceWith(nw); pic = nw; applyScale(); } }, getCanvas: () => imageToCanvas(blob) }), t('ocr_btn')), zone: 'more' },
+          { id: 'download', label: L('تنزيل الملف', 'Download file'), el: rbtn(L('تنزيل الملف', 'Download file'), () => download(blob, d.fileName || d.name), '⤓ ' + L('تنزيل', 'Download')), zone: 'more' },
+        ] });
+        content.classList.add('reader-card');
+        content.append(bar.bar, wrap);
       } else if (d.kind === 'pdf') {
         content.className = 'card pdf-card'; content.style.padding = '0';
         let saveT = 0; const pageTools = makePageTools(d);
@@ -2320,6 +2353,34 @@ async function viewDoc(root, id, params = {}) {
         pageTools.attach(viewer);
         extraCleanups.push(__r('js/features/lectures/lectures.js').registerView({ docId: id, kind: 'pdf', pos: () => ({ page: d.lastPage || 1 }) }));
         extraCleanups.push(() => { clearTimeout(saveT); viewer.destroy(); });
+      } else if (isAudioDoc) {
+        // v5.304: audio files get an audio player (was: kind 'other' with a
+        // wrong-task «تشغيل كفيديو» button).
+        const u = track(URL.createObjectURL(blob));
+        const audio = h('audio', { src: u, preload: 'metadata', style: { display: 'none' } });
+        const timeLbl = h('span', { class: 'small muted', dir: 'ltr' }, '0:00 / 0:00');
+        const seek = h('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': L('التقدم', 'Seek'), style: { width: '100%', minHeight: '44px' } });
+        const fmtT2 = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+        const paint = () => { timeLbl.textContent = fmtT2(audio.currentTime) + ' / ' + fmtT2(audio.duration); if (audio.duration) seek.value = String(Math.round(audio.currentTime / audio.duration * 1000)); };
+        audio.addEventListener('timeupdate', paint); audio.addEventListener('loadedmetadata', paint);
+        seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = Number(seek.value) / 1000 * audio.duration; });
+        const playBtn = h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': L('تشغيل / إيقاف', 'Play / pause'), title: L('تشغيل / إيقاف', 'Play / pause'),
+          onclick: () => { if (audio.paused) audio.play().catch((e) => toast(String(e.message || e), 'err')); else audio.pause(); } }, '▶ ' + L('تشغيل', 'Play'));
+        audio.addEventListener('play', () => { playBtn.textContent = '⏸ ' + L('إيقاف', 'Pause'); });
+        audio.addEventListener('pause', () => { playBtn.textContent = '▶ ' + L('تشغيل', 'Play'); });
+        const rbtn = (label, fn, text) => h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': label, title: label, onclick: fn }, text);
+        const speeds = [0.75, 1, 1.25, 1.5, 2];
+        const speedBtn = rbtn(L('السرعة', 'Speed'), () => { const i = speeds.indexOf(audio.playbackRate); audio.playbackRate = speeds[(i + 1) % speeds.length]; speedBtn.textContent = audio.playbackRate + '×'; }, '1×');
+        const bar = window.ApexPlayerBar.create({ player: 'audio-player', rows: 1, anchors: { speed: [timeLbl] }, items: [
+          { id: 'play', label: L('تشغيل / إيقاف', 'Play / pause'), el: playBtn, zone: 'row1', essential: true },
+          { id: 'back10', label: L('رجوع 10 ث', 'Back 10s'), el: rbtn(L('رجوع 10 ث', 'Back 10s'), () => { audio.currentTime = Math.max(0, audio.currentTime - 10); }, '⟲10'), zone: 'row1' },
+          { id: 'fwd10', label: L('تقدم 10 ث', 'Forward 10s'), el: rbtn(L('تقدم 10 ث', 'Forward 10s'), () => { audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 10); }, '10⟳'), zone: 'row1' },
+          { id: 'speed', label: L('السرعة', 'Speed'), el: speedBtn, zone: 'row1' },
+          { id: 'download', label: L('تنزيل الملف', 'Download file'), el: rbtn(L('تنزيل الملف', 'Download file'), () => download(blob, d.fileName || d.name), '⤓ ' + L('تنزيل', 'Download')), zone: 'more' },
+        ] });
+        content.classList.add('reader-card');
+        content.append(bar.bar, seek, audio);
+        extraCleanups.push(() => { try { audio.pause(); } catch (e) {} });
       } else if (d.kind === 'video') {
         content.className = 'card vp-card'; content.style.padding = '0';
         let saveT = 0;
@@ -2506,7 +2567,7 @@ function ensureStyle() {
     .vp-stage:fullscreen .vp-video{max-height:100vh}
     .vp-title{position:absolute;top:0;left:0;right:0;padding:12px 16px;color:#fff;font-weight:700;font-size:.9rem;background:linear-gradient(rgba(0,0,0,.6),transparent);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .vp-stage.vp-show .vp-title,.vp-stage.vp-paused .vp-title{opacity:1}
-    .vp-controls{position:absolute;left:0;right:0;bottom:0;padding:24px 10px 8px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
+    .vp-controls{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
     .vp-stage.vp-show .vp-controls,.vp-stage.vp-paused .vp-controls{opacity:1;transform:none}
     .vp-seekwrap{position:relative;height:18px;display:flex;align-items:center;cursor:pointer;margin-bottom:4px}
     .vp-track{position:absolute;left:0;right:0;height:5px;border-radius:5px;background:rgba(255,255,255,.25);transition:height .15s}
@@ -2519,7 +2580,7 @@ function ensureStyle() {
     .vp-seek{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
     .vp-tip{position:absolute;bottom:22px;transform:translateX(-50%);background:rgba(0,0,0,.85);padding:3px 7px;border-radius:6px;font-size:.8rem;font-variant-numeric:tabular-nums;pointer-events:none;opacity:0;transition:opacity .15s}
     .vp-seekwrap:hover .vp-tip{opacity:1}
-    .vp-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+    .vp-row{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
     .vp-grow{flex:1}
     .vp-btn{background:none;border:0;color:#fff;cursor:pointer;min-width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:.85rem;padding:0 6px;font-variant-numeric:tabular-nums}
     .vp-btn:hover{background:rgba(255,255,255,.14)}
@@ -2673,7 +2734,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   const savedSpeed = Number(localStorage.getItem('apex_vp_speed')) || 1;
   v.playbackRate = savedSpeed;
 
-  const play = h('button', { class: 'vp-btn', type: 'button', title: L('تشغيل / إيقاف', 'Play / pause'), html: ICON.play });
+  const play = h('button', { class: 'vp-btn', type: 'button', title: L('تشغيل / إيقاف', 'Play / pause'), 'aria-label': L('تشغيل / إيقاف', 'Play / pause'), html: ICON.play });
   const btn = (label, fn, txt, cls = '') => h('button', { class: 'vp-btn ' + cls, type: 'button', title: label, 'aria-label': label, onclick: fn }, txt);
   const back = btn(L('رجوع 10 ث', 'Back 10s'), () => jump(-10), '⟲10');
   const fwd = btn(L('تقدم 10 ث', 'Forward 10s'), () => jump(10), '10⟳');
@@ -2981,25 +3042,58 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   miEnh.classList.toggle('on', enh); miSharp.classList.toggle('on', sharp);
   const morePop = h('div', { class: 'vp-pop wide' }, h('div', { class: 'vp-pop-row' }, h('b', null, L('المزيد', 'More')), h('button', { class: 'vp-chip', type: 'button', style: { flex: '0 0 auto', padding: '0 12px' }, onclick: () => togglePop(morePop) }, L('إغلاق', 'Close'))),
     h('div', { class: 'vp-mgrid' }, miSub, miLoad, miAB, miEnh, miSharp, miZi, miZo, miSize, miPip, miSrt, miVtt, miCopy));
-  const moreBtn = btn(L('المزيد', 'More'), () => togglePop(morePop), ''); moreBtn.innerHTML = ICON.more;
-  const pops = [sizePop, morePop, subPop];
+  const pops = [sizePop, subPop];
   const anyPop = () => pops.some((q) => q.classList.contains('on'));
   function togglePop(q) { pops.forEach((o) => { if (o !== q) o.classList.remove('on'); }); q.classList.toggle('on'); subPreview = subPop.classList.contains('on'); subLast = -2; tickSubs(); showUI(); }
   const spin = h('div', { class: 'vp-spin' });
   const big = h('div', { class: 'vp-big', html: ICON.play });
   const err = h('div', { class: 'vp-err' });
   const titleEl = h('div', { class: 'vp-title' }, title);
+  // v5.304 video toolbar: seek row + ONE button row + «المزيد» menu;
+  // hide/reorder/pin saved per player. The old More grid duplicated
+  // zoom/size/PiP/A-B/subtitle buttons that also existed as hidden
+  // buttons — now each action exists exactly once.
+  subBtn.textContent = '💬 ' + L('تحميل ملف ترجمة', 'Load subtitle file');
+  zoomOutBtn.textContent = '− ' + L('تصغير الصورة', 'Zoom out');
+  zoomInBtn.textContent = '+ ' + L('تكبير الصورة', 'Zoom in');
+  sizeBtn.innerHTML = ICON.size + '<span>' + L('حجم المشغل', 'Player size') + '</span>';
+  pipBtn.innerHTML = ICON.pip + '<span>' + L('نافذة عائمة', 'Picture-in-picture') + '</span>';
+  const vpMenuBtn = (label, fn, text) => h('button', { type: 'button', role: 'menuitem', 'aria-label': label, title: label,
+    onclick: () => { vpBar.moreMenu.hidden = true; fn(); } }, text || label);
+  const vpBar = window.ApexPlayerBar.create({ player: 'video', rows: 1, dark: true, btnClass: 'vp-btn',
+    anchors: { mute: [vol] },
+    items: [
+      { id: 'play', label: L('تشغيل / إيقاف', 'Play / pause'), el: play, zone: 'row1', essential: true },
+      { id: 'back10', label: L('رجوع 10 ث', 'Back 10s'), el: back, zone: 'row1' },
+      { id: 'fwd10', label: L('تقدم 10 ث', 'Forward 10s'), el: fwd, zone: 'row1' },
+      { id: 'mute', label: L('كتم', 'Mute'), el: mute, zone: 'row1' },
+      { id: 'cc', label: L('إظهار / إخفاء الترجمة', 'Show / hide subtitles'), el: ccBtn, zone: 'row1' },
+      { id: 'aiSub', label: L('ترجمة بالذكاء', 'AI subtitles'), el: aiSubBtn, zone: 'row1' },
+      { id: 'speed', label: L('السرعة', 'Speed'), el: speedBtn, zone: 'row1' },
+      { id: 'fullscreen', label: L('ملء الشاشة', 'Fullscreen'), el: fsBtn, zone: 'row1' },
+      { id: 'ab', label: L('تكرار مقطع A-B', 'A-B repeat'), el: abBtn, zone: 'more' },
+      { id: 'loadSubs', label: L('تحميل ملف ترجمة', 'Load subtitle file'), el: subBtn, zone: 'more' },
+      { id: 'subSettings', label: L('إعدادات الترجمة', 'Subtitle settings'), el: vpMenuBtn(L('إعدادات الترجمة', 'Subtitle settings'), () => togglePop(subPop), 'Aa ' + L('إعدادات الترجمة', 'Subtitle settings')), zone: 'more' },
+      { id: 'zoomOut', label: L('تصغير الصورة', 'Zoom out'), el: zoomOutBtn, zone: 'more' },
+      { id: 'zoomIn', label: L('تكبير الصورة', 'Zoom in'), el: zoomInBtn, zone: 'more' },
+      { id: 'size', label: L('حجم المشغل', 'Player size'), el: sizeBtn, zone: 'more' },
+      { id: 'pip', label: L('نافذة عائمة', 'Picture-in-picture'), el: pipBtn, zone: 'more' },
+      { id: 'enhance', label: L('تحسين الألوان', 'Enhance colours'), el: vpMenuBtn(L('تحسين الألوان', 'Enhance colours'), () => miEnh.click(), '✨ ' + L('تحسين الألوان', 'Enhance colours')), zone: 'more' },
+      { id: 'sharpen', label: L('حدة الصورة', 'Sharpen'), el: vpMenuBtn(L('حدة الصورة', 'Sharpen'), () => miSharp.click(), '△ ' + L('حدة الصورة', 'Sharpen')), zone: 'more' },
+      { id: 'exportSrt', label: L('تصدير الترجمة SRT', 'Export subtitles SRT'), el: vpMenuBtn(L('تصدير الترجمة SRT', 'Export subtitles SRT'), () => exportCues('srt')), zone: 'more' },
+      { id: 'exportVtt', label: L('تصدير الترجمة VTT', 'Export subtitles VTT'), el: vpMenuBtn(L('تصدير الترجمة VTT', 'Export subtitles VTT'), () => exportCues('vtt')), zone: 'more' },
+      { id: 'copySubs', label: L('نسخ نص الترجمة', 'Copy subtitle text'), el: vpMenuBtn(L('نسخ نص الترجمة', 'Copy subtitle text'), () => miCopy.click()), zone: 'more' },
+    ] });
   const controls = h('div', { class: 'vp-controls' },
-    seekWrap,
-    h('div', { class: 'vp-timeline' }, time, subProg),
-    h('div', { class: 'vp-row' }, play, back, fwd, mute, vol, h('span', { class: 'vp-grow' }), ccBtn, aiSubBtn, speedBtn, fsBtn, moreBtn));
+    h('div', { class: 'vp-timeline' }, seekWrap, time, subProg),
+    vpBar.bar);
   const gest = h('div', { class: 'vp-gest' }), hud = h('div', { class: 'vp-hud' });
-  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, morePop, subPop);
+  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop);
   host.append(stage);
   stage.dataset.kb = '1';
   stage._kb = { next: () => togglePlay(), prev: () => togglePlay() };
   setSize(sizePct);
-  stage.addEventListener('pointerdown', (e) => { if (!pops.some((q) => q.contains(e.target)) && !moreBtn.contains(e.target) && anyPop()) { pops.forEach((q) => q.classList.remove('on')); subPreview = false; subLast = -2; tickSubs(); } }, true);
+  stage.addEventListener('pointerdown', (e) => { if (!pops.some((q) => q.contains(e.target)) && !controls.contains(e.target) && anyPop()) { pops.forEach((q) => q.classList.remove('on')); subPreview = false; subLast = -2; tickSubs(); } }, true);
   // drag the subtitle anywhere
   subBox.addEventListener('pointerdown', (e) => {
     e.stopPropagation(); try { subBox.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
@@ -3932,9 +4026,6 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   const pdfPageCanvas = async (n) => { const page = await pdf.getPage(n); const v1 = page.getViewport({ scale: 1 }); const vp = page.getViewport({ scale: Math.min(2.2, Math.sqrt(8e6 / Math.max(1, v1.width * v1.height))) }); const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; return c; };
   const ocrOnly = btn(t('ocr_btn'), null, () => openOcrDialog({ docName: doc?.name || '', pageCount: N, currentPage: cur, getCanvas: pdfPageCanvas,
     meta: { ...(doc || {}), onSaved: (pages) => { textCache.clear(); if (doc?.id) db.remove('search_index', doc.id).catch(() => {}); pages.forEach((n) => { const el = pageEls[n - 1]; if (el && el._rs) { release(el); if (visible.has(n)) renderPage(n); } }); } } }), t('ocr_btn'));
-  const ocrBtn = h('span', { style: { display: 'contents' } }, ocrOnly,
-    btn('تدوير هذه الصفحة', null, () => turn(cur), '⟳ صفحة'), btn('تدوير كل الصفحات', null, () => turn(0), '⟳ الكل'),
-    btn('تنزيل الملف', null, () => apexSave(blob, doc?.name || 'document.pdf'), '⤓ تنزيل'));
   const navBtn = btn(t('pdf_page'), 'grid', () => togglePageNav(), t('pdf_page'));
   const pl = (a, e) => ((document.documentElement.lang || 'ar') !== 'en' ? a : e);
   const noteCnt = h('span', { class: 'small' });
@@ -3947,33 +4038,58 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   const rt = makeReadTimer(doc?.id || null, () => cur, (s) => { readLbl.textContent = `⏱ ${fmtRead(s.ms)}`; readLbl.title = t('read_label'); });
   const inkBtn = btn(t('ink_btn'), null, () => inkPanel.toggle(), t('ink_btn'));
   const sheetBtn = btn(t('sheet_btn'), null, () => openSheets(doc?.id, cur), t('sheet_btn'));
-  const bar = h('div', { class: 'pdf-bar' },
-    navBtn, btn(t('pdf_prev'), 'chevL', () => goTo(cur - 1)), pageInput, h('span', { class: 'small muted' }, `/ ${N}`), btn(t('pdf_next'), 'chevR', () => goTo(cur + 1)),
-    h('span', { class: 'pdf-sep' }),
-    btn(t('pdf_zoom_out'), null, () => setZoomAt(zoom / 1.2), '−'), zoomLbl, btn(t('pdf_zoom_in'), null, () => setZoomAt(zoom * 1.2), '+'), btn(t('pdf_fit'), 'eye', () => setZoomAt(1)),
-    h('span', { class: 'pdf-sep' }),
-    searchInput, btn(t('pdf_search'), 'search', () => doSearch()),
-    h('span', { class: 'pdf-sep' }),
-    btn(t('pdf_outline'), null, () => toggleOutline(), t('pdf_outline')),
-    readLbl, hlBtn, ocrBtn, inkBtn, sheetBtn, ...(pageTools ? [explainBtn, noteBtn] : []),
-    h('span', { class: 'grow' }),
-    h('button', { class: 'btn ghost small pdf-tools-hide', type: 'button', onclick: () => setToolsOpen(false), title: pl('إخفاء الأدوات', 'Hide tools') }, pl('إخفاء الأدوات ▴', 'Hide tools ▴')),
-    btn(t('pdf_fullscreen'), 'focus', () => toggleFs()));
-  // v5.150 phone reader: one primary row + collapsible secondary tools; clear file title.
-  const pdfTitle = h('div', { class: 'pdf-doc-title', title: doc?.name || '', tabindex: '0', onclick: (e) => e.currentTarget.classList.toggle('expanded') }, doc?.name || pl('ملف PDF','PDF file'));
-  bar.prepend(pdfTitle);
-  const moreTools = h('details', { class: 'pdf-more-tools' }, h('summary', { 'aria-label': pl('أدوات إضافية','More tools') }, pl('أدوات ▾','Tools ▾')));
-  [searchInput, ...bar.querySelectorAll('button')].forEach(()=>{});
-  const secondary = [searchInput, readLbl, hlBtn, ocrBtn, inkBtn, sheetBtn, ...(pageTools ? [explainBtn, noteBtn] : [])];
-  secondary.forEach((n) => { if (n) moreTools.append(n); });
-  bar.append(moreTools);
-  // Tools strip: when the toolbar is hidden only this thin strip shows, so the page is not covered (phones start with the toolbar hidden).
-  const toolsStrip = h('div', { class: 'pdf-tools-strip' }, h('button', { class: 'btn ghost small pdf-tools-show', type: 'button', onclick: () => setToolsOpen(true), title: pl('إظهار الأدوات', 'Show tools') }, pl('أدوات PDF ▾', 'PDF tools ▾')),
-  h('button', { class: 'btn ghost small', type: 'button', onclick: () => openSheets(doc?.id, cur) }, t('sheet_btn')),
-  h('button', { class: 'btn ghost small', type: 'button', onclick: () => inkPanel.toggle() }, t('ink_btn')));
+  // v5.304 PDF toolbar: max 2 rows + «المزيد», hide/reorder/pin saved per
+  // player (same contract as PPT v5.298). Search input stays WITH its button
+  // (before, the input was moved into a details box away from the button),
+  // pen/sheet exist once (tools strip duplicates removed), timer is info
+  // text not a dead button, anatomy lives once in More.
+  let rootEl = null;
+  const menuBtn = (label, fn, text) => h('button', { type: 'button', role: 'menuitem', 'aria-label': label, title: label,
+    onclick: () => { pdfBar.moreMenu.hidden = true; fn(); } }, text || label);
+  const searchWrap = h('span', { style: { display: 'inline-flex', gap: '4px', alignItems: 'center' } },
+    searchInput, btn(t('pdf_search'), 'search', () => doSearch(), t('pdf_search')));
+  const timerInfo = h('span', { class: 'apb-info', title: t('read_label') }, '⏱ ' + pl('مؤقّت القراءة', 'Reading timer') + ' ');
+  timerInfo.append(readLbl);
+  if (explainBtn) explainBtn.textContent = '✨ ' + pl('اشرح بالذكاء', 'AI explain');
+  if (noteBtn) { noteBtn.textContent = '📝 ' + pl('ملاحظاتي', 'My notes'); noteBtn.append(noteCnt); }
+  const pdfItems = [
+    { id: 'pages', label: t('pdf_page'), el: navBtn, zone: 'row1' },
+    { id: 'prev', label: t('pdf_prev'), el: btn(t('pdf_prev'), 'chevL', () => goTo(cur - 1)), zone: 'row1', essential: true },
+    { id: 'next', label: t('pdf_next'), el: btn(t('pdf_next'), 'chevR', () => goTo(cur + 1)), zone: 'row1', essential: true },
+    { id: 'zoomOut', label: t('pdf_zoom_out'), el: btn(t('pdf_zoom_out'), null, () => setZoomAt(zoom / 1.2), '−'), zone: 'row1' },
+    { id: 'zoomIn', label: t('pdf_zoom_in'), el: btn(t('pdf_zoom_in'), null, () => setZoomAt(zoom * 1.2), '+'), zone: 'row1' },
+    { id: 'fit', label: t('pdf_fit'), el: btn(t('pdf_fit'), 'eye', () => setZoomAt(1), pl('ملاءمة', 'Fit')), zone: 'row1' },
+    { id: 'search', label: t('pdf_search'), el: searchWrap, zone: 'row2' },
+    { id: 'outline', label: t('pdf_outline'), el: btn(t('pdf_outline'), null, () => toggleOutline(), t('pdf_outline')), zone: 'row2' },
+    { id: 'highlights', label: t('pdf_hl_list'), el: hlBtn, zone: 'row2' },
+    { id: 'pen', label: t('ink_btn'), el: inkBtn, zone: 'row2' },
+    { id: 'sheet', label: t('sheet_btn'), el: sheetBtn, zone: 'row2' },
+    ...(pageTools ? [
+      { id: 'explain', label: pl('اشرح بالذكاء الاصطناعي', 'Explain with AI'), el: explainBtn, zone: 'more' },
+      { id: 'mynotes', label: pl('ملاحظاتي', 'My notes'), el: noteBtn, zone: 'more' },
+    ] : []),
+    { id: 'timer', label: pl('مؤقّت القراءة', 'Reading timer'), el: timerInfo, zone: 'more' },
+    { id: 'ocr', label: t('ocr_btn'), el: ocrOnly, zone: 'more' },
+    { id: 'rotate', label: pl('تدوير هذه الصفحة', 'Rotate this page'), el: menuBtn(pl('تدوير هذه الصفحة', 'Rotate this page'), () => turn(cur), '⟳ ' + pl('تدوير الصفحة', 'Rotate page')), zone: 'more' },
+    { id: 'rotateAll', label: pl('تدوير كل الصفحات', 'Rotate all pages'), el: menuBtn(pl('تدوير كل الصفحات', 'Rotate all pages'), () => turn(0), '⟳ ' + pl('تدوير الكل', 'Rotate all')), zone: 'more' },
+    { id: 'anatomy', label: pl('تشريح', 'Anatomy'), el: menuBtn(pl('استدعاء عضو من التشريح فوق الصفحة', 'Summon anatomy structure above the page'),
+      () => { if (window.ApexAnatomyOverlay) window.ApexAnatomyOverlay.open({ root: rootEl }); else window.dispatchEvent(new CustomEvent('apex:summon-anatomy', { detail: { root: rootEl } })); },
+      '🦴 ' + pl('تشريح', 'Anatomy')), zone: 'more' },
+    { id: 'download', label: pl('تنزيل الملف', 'Download file'), el: menuBtn(pl('تنزيل الملف', 'Download file'), () => apexSave(blob, doc?.name || 'document.pdf'), '⤓ ' + pl('تنزيل', 'Download')), zone: 'more' },
+    { id: 'hide', label: pl('إخفاء الأدوات', 'Hide tools'), el: menuBtn(pl('إخفاء الأدوات', 'Hide tools'), () => setToolsOpen(false), '▴ ' + pl('إخفاء الأدوات', 'Hide tools')), zone: 'more' },
+    { id: 'fullscreen', label: t('pdf_fullscreen'), el: menuBtn(t('pdf_fullscreen'), () => toggleFs(), '⛶ ' + t('pdf_fullscreen')), zone: 'more' },
+  ];
+  const pdfBar = window.ApexPlayerBar.create({ player: 'pdf-reader', items: pdfItems, barClass: 'pdf-bar',
+    anchors: { prev: [pageInput, h('span', { class: 'small muted' }, `/ ${N}`)], zoomOut: [zoomLbl] },
+    onFocus: (f) => { if (rootEl) rootEl.classList.toggle('pdf-focus', f); } });
+  const bar = pdfBar.bar;
+  // v5.304: no separate title row (file name is in the page head) — content gets the space.
+  // Tools strip: when the toolbar is hidden only this thin strip shows (phones start hidden).
+  const toolsStrip = h('div', { class: 'pdf-tools-strip' }, h('button', { class: 'btn ghost small pdf-tools-show', type: 'button', onclick: () => setToolsOpen(true), title: pl('إظهار الأدوات', 'Show tools') }, pl('أدوات PDF ▾', 'PDF tools ▾')));
   const pageNav = h('aside', { class: 'pdf-page-nav', hidden: true, 'aria-label': t('pdf_page') });
   const body = h('div', { class: 'pdf-body' }, pageNav, scroller);
   const root = h('div', { class: 'pdf-viewer' }, toolsStrip, bar, inkPanel, results, outlineEl, hlPanel, body);
+  rootEl = root; pdfBar.apply();
   host.append(root);
   root.dataset.kb = '1';
   root._kb = {
@@ -5108,8 +5224,19 @@ async function mountPlayer(host, rec, o) {
     tabs.textContent = ''; TABS.forEach(([k, l]) => tabs.append(h('button', { class: 'lw-b' + (tab === k ? ' on' : ''), type: 'button', onclick: () => { tab = k; o.tab = k; draw(); } }, l + (k === 'pages' ? ` (${rec.events.filter((e) => e.type !== 'focus').length})` : k === 'marks' ? ` (${rec.marks.length})` : ''))));
     body.textContent = ''; if (tab === 'pages') drawPages(); else if (tab === 'marks') drawMarks(); else drawTranscript(); update(true);
   }
-  host.append(h('div', { class: 'lp-ctl' }, playBtn, h('button', { class: 'lw-b', type: 'button', onclick: () => seek(audio.currentTime - 10) }, '−10'), h('button', { class: 'lw-b', type: 'button', onclick: () => seek(audio.currentTime + 10) }, '+10'), speedSel, h('span', { class: 'grow' }), cur, '/', tot,
-    h('button', { class: 'lw-b', type: 'button', onclick: () => markDlg(), title: L('علامة عند هذا التوقيت', 'Mark at this time'), 'aria-label': L('علامة', 'Mark'), html: ico('flag') })), track, nowBox, tabs, body);
+  // v5.304 lecture audio toolbar: one row + «المزيد», hide/reorder saved.
+  const lpBar = window.ApexPlayerBar.create({ player: 'lecture-audio', rows: 1, btnClass: 'lw-b',
+    anchors: { speed: [cur, h('span', null, '/'), tot] },
+    items: [
+      { id: 'play', label: L('تشغيل / إيقاف', 'Play / pause'), el: playBtn, zone: 'row1', essential: true },
+      { id: 'back10', label: L('رجوع 10 ث', 'Back 10s'), el: h('button', { class: 'lw-b', type: 'button', 'aria-label': L('رجوع 10 ث', 'Back 10s'), onclick: () => seek(audio.currentTime - 10) }, '−10'), zone: 'row1' },
+      { id: 'fwd10', label: L('تقدم 10 ث', 'Forward 10s'), el: h('button', { class: 'lw-b', type: 'button', 'aria-label': L('تقدم 10 ث', 'Forward 10s'), onclick: () => seek(audio.currentTime + 10) }, '+10'), zone: 'row1' },
+      { id: 'speed', label: L('السرعة', 'Speed'), el: speedSel, zone: 'row1' },
+      { id: 'mark', label: L('علامة', 'Mark'), el: h('button', { class: 'lw-b', type: 'button', onclick: () => markDlg(), title: L('علامة عند هذا التوقيت', 'Mark at this time'), 'aria-label': L('علامة', 'Mark'), html: ico('flag') }), zone: 'row1' },
+      { id: 'linkNow', label: L('حدد الصفحة الحالية', 'Link current page'), el: h('button', { class: 'lw-b', type: 'button', onclick: linkNow }, '🔗 ' + L('حدد الصفحة الحالية', 'Link current page')), zone: 'more' },
+    ] });
+  lpBar.bar.classList.add('lp-ctl');
+  host.append(lpBar.bar, track, nowBox, tabs, body);
   paintMarks(); draw(); paintPlay();
   return { audio, seek, destroy() { destroyed = true; try { mediaCtl.end(); } catch (e) { /* ignore */ } try { audio.pause(); } catch (e) { /* ignore */ } audio.removeAttribute('src'); audio.load(); URL.revokeObjectURL(url); saveRec.flush(); }, refresh() { paintMarks(); draw(); }, rec };
 }
@@ -6164,6 +6291,7 @@ const kindFromFile = (name, mime = '') => {
   if (['pptx', 'ppsx', 'potx'].includes(ext)) return 'pptx';
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext) || mime.startsWith('image/')) return 'image';
   if (ext === 'pdf' || mime === 'application/pdf') return 'pdf';
+  if (['mp3', 'm4a', 'wav', 'aac', 'ogg', 'oga', 'opus', 'flac', 'amr', 'wma'].includes(ext) || mime.startsWith('audio/')) return 'audio';
   if (['mp4', 'webm', 'm4v', 'ogv', 'mov', 'mkv', '3gp', '3gpp', '3g2', 'avi', 'flv', 'wmv', 'asf', 'ts', 'm2ts', 'mts', 'mpg', 'mpeg', 'vob'].includes(ext) || mime.startsWith('video/')) return 'video';
   return 'other';
 };

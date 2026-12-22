@@ -1009,9 +1009,16 @@
     return b;
   }
   function inject(root) {
-    // v5.298: PPT reader owns its toolbar (anatomy lives once in its More
-    // menu); injecting bar/strip/float copies made duplicates Fariss flagged.
+    // v5.298/v5.304: PPT and PDF readers own their toolbars (anatomy lives
+    // once in each More menu); injecting bar/strip copies made duplicates.
+    // The floating button still appears when tools are hidden (rd-float).
     if (root && root.classList.contains('ppt-viewer')) { root.dataset.axo = '1'; return; }
+    if (root && root.classList.contains('pdf-viewer')) {
+      root.dataset.axo = '1';
+      var fl0 = root.querySelector('.rd-float');
+      if (fl0 && !fl0.querySelector('.axo-summon')) fl0.append(makeBtn('float'));
+      return;
+    }
     if (!root || root.dataset.axo) { /* still may need rd-float later */ }
     else {
       root.dataset.axo = '1';
