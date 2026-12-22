@@ -1489,6 +1489,33 @@ function hslHex(h, s, l) {
   else if (h < 240) { g = x; b = c; } else if (h < 300) { r = x; b = c; } else { r = c; b = x; }
   return [r, g, b].map(function(v) { return Math.round((v + m) * 255).toString(16).padStart(2, '0'); }).join('').toUpperCase();
 }
+// v5.291 contrast law: no text pair ships below WCAG AA 4.5:1. v5.290
+// hardcoded white on the scene primary (measured 1.53-5.52, 9/12 scenes
+// below 4.5). Identity hue is kept; only lightness moves.
+function sceneOnColor(bg) {
+  return contrastRatio('FFFFFF', bg) >= contrastRatio('0B1120', bg) ? 'FFFFFF' : '0B1120';
+}
+function sceneEnsureContrast(fg, bg, target) {
+  target = target || 4.5;
+  fg = String(fg || '').replace(/^#/, '').toUpperCase();
+  if (contrastRatio(fg, bg) >= target) return fg;
+  var rgb = parseHexColor(fg); if (!rgb) return sceneOnColor(bg);
+  var r = rgb[0], g = rgb[1], b = rgb[2]; // parseHexColor: 0..1 floats
+  var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  var l = (mx + mn) / 2, h = 0, sat = 0;
+  if (d) {
+    sat = (l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn)) * 100;
+    if (mx === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+    else if (mx === g) h = ((b - r) / d + 2) * 60;
+    else h = ((r - g) / d + 4) * 60;
+  }
+  var dir = contrastRatio('FFFFFF', bg) > contrastRatio('000000', bg) ? 1 : -1;
+  for (var ll = l * 100; ll >= 0 && ll <= 100; ll += dir * 2) {
+    var cand = hslHex(h, sat, Math.max(0, Math.min(100, ll)));
+    if (contrastRatio(cand, bg) >= target) return cand;
+  }
+  return sceneOnColor(bg);
+}
 function sourceScene(slide, deckTitle) {
   var f = extractSlideFeatures(slide, deckTitle);
   var seed0 = sceneSeed(f), seed = seed0;
@@ -1503,6 +1530,15 @@ function sourceScene(slide, deckTitle) {
     deep: hslHex(hue, 58, 13), deep2: hslHex(hue + 18, 55, 21),
     soft: hslHex(hue, 42, 27), line: hslHex(hue, 35, 38), sub: hslHex(hue2, 80, 80)
   };
+  // v5.291: every text/background pair the writer emits, AA-safe by construction
+  pal.onPrimary = sceneOnColor(pal.primary);
+  pal.onAccent = sceneOnColor(pal.accent);
+  pal.primaryText = sceneEnsureContrast(pal.primary, pal.deep2, 4.5);
+  pal.accentText = sceneEnsureContrast(pal.accent, pal.deep2, 4.5);
+  pal.mutedText = sceneEnsureContrast(pal.sub, pal.deep, 4.5);
+  pal.headText = sceneEnsureContrast('FFFFFF', pal.deep2, 7);
+  pal.bodyText = sceneEnsureContrast('F1F5FF', pal.deep2, 7);
+  pal.bodyTextSoft = sceneEnsureContrast('F1F5FF', pal.soft, 7);
   var side = motif === 'direction' ? (/(lateral|وحشي|يمين)/i.test(f.text) ? 1 : 0) : (rnd() > 0.5 ? 1 : 0);
   var cx = side ? 1180 : 420, cy = 300 + rnd() * 300; // motif centre; text scrim opposite
   var P = '#' + pal.primary, A = '#' + pal.accent;
@@ -1578,14 +1614,33 @@ function sourceScene(slide, deckTitle) {
     ribbons += '<path d="M-60 ' + ry.toFixed(0) + ' C 420 ' + (ry - 130 - rnd() * 90).toFixed(0) + ', 980 ' + (ry + 130 + rnd() * 90).toFixed(0) + ', 1660 ' + (ry - 60).toFixed(0) + ' L1660 ' + (ry + 90).toFixed(0) + ' C 980 ' + (ry + 210).toFixed(0) + ', 420 ' + (ry - 40).toFixed(0) + ', -60 ' + (ry + 150).toFixed(0) + ' Z" fill="' + (rb % 2 ? A : P) + '" fill-opacity="' + (0.10 + rb * 0.035).toFixed(3) + '"/>';
   }
   art = ribbons + art;
+  // v5.291 designed-scene layer: focal halo + contour rings at the motif
+  // centre, ghost typography from the slide's own key number/concept, and a
+  // vignette. All derived from this slide's source content, deterministic.
+  var ghostRaw = f.numbers.length ? String(f.numbers[0]) : (f.concepts[0] || motif).toUpperCase();
+  var ghost = ghostRaw.slice(0, 14).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  var ghostSize = ghostRaw.length <= 3 ? 340 : ghostRaw.length <= 6 ? 240 : 150;
+  var designLayer = '<g data-apex-design="v5291">'
+    + '<circle cx="' + cx.toFixed(0) + '" cy="' + cy.toFixed(0) + '" r="430" fill="url(#glow)"/>'
+    + [150, 240, 330].map(function(r) {
+        return '<circle cx="' + cx.toFixed(0) + '" cy="' + cy.toFixed(0) + '" r="' + r
+          + '" fill="none" stroke="' + A + '" stroke-opacity="0.16" stroke-width="1.5" stroke-dasharray="3 9"/>';
+      }).join('')
+    + '<text x="' + cx.toFixed(0) + '" y="' + (cy + ghostSize * 0.36).toFixed(0) + '" text-anchor="middle"'
+    + ' font-family="Georgia,serif" font-weight="700" font-size="' + ghostSize + '" letter-spacing="2"'
+    + ' fill="#FFFFFF" fill-opacity="0.13">' + ghost + '</text></g>';
   var scrimX1 = side ? 0 : 1, scrimX2 = side ? 1 : 0;
   var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">'
     + '<defs><linearGradient id="bg" x1="0" y1="0" x2="' + (0.4 + rnd() * 0.6).toFixed(2) + '" y2="1"><stop offset="0" stop-color="#' + pal.deep + '"/><stop offset="0.55" stop-color="#' + pal.deep2 + '"/><stop offset="1" stop-color="#' + hslHex(hue + 30, 55, 7) + '"/></linearGradient>'
     + '<radialGradient id="glow"><stop offset="0" stop-color="' + P + '" stop-opacity="0.60"/><stop offset="1" stop-color="' + P + '" stop-opacity="0"/></radialGradient>'
-    + '<linearGradient id="scrim" x1="' + scrimX1 + '" y1="0" x2="' + scrimX2 + '" y2="0"><stop offset="0" stop-color="#04070D" stop-opacity="0.82"/><stop offset="0.55" stop-color="#04070D" stop-opacity="0.52"/><stop offset="1" stop-color="#04070D" stop-opacity="0.08"/></linearGradient></defs>'
-    + '<rect width="1600" height="900" fill="url(#bg)"/>' + orbs + grain + art
-    + '<rect width="1600" height="900" fill="url(#scrim)"/></svg>';
-  return { svg: svg, palette: pal, motif: motif, motif2: motif2, concepts: f.concepts, numbers: f.numbers, relations: f.relations, seed: seed0, side: side };
+    + '<linearGradient id="scrim" x1="' + scrimX1 + '" y1="0" x2="' + scrimX2 + '" y2="0"><stop offset="0" stop-color="#04070D" stop-opacity="0.82"/><stop offset="0.55" stop-color="#04070D" stop-opacity="0.52"/><stop offset="1" stop-color="#04070D" stop-opacity="0.08"/></linearGradient>'
+    + '<radialGradient id="vig" cx="0.5" cy="0.42" r="0.85"><stop offset="0.55" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.42"/></radialGradient></defs>'
+    + '<rect width="1600" height="900" fill="url(#bg)"/>' + orbs + grain + art + designLayer
+    + '<rect width="1600" height="900" fill="url(#scrim)"/>'
+    + '<rect width="1600" height="900" fill="url(#vig)"/></svg>';
+  return { svg: svg, palette: pal, motif: motif, motif2: motif2, concepts: f.concepts, numbers: f.numbers, relations: f.relations, seed: seed0, side: side,
+    design: { artSide: side, textSide: side ? 0 : 1, ghost: ghostRaw.slice(0, 14),
+      focal: { x: Math.round(cx / 1600 * 13.333 * 100) / 100, y: Math.round(cy / 900 * 7.5 * 100) / 100 } } };
 }
 function fusedSceneSvg(seedText, index) {
   // Back-compat wrapper: old callers pass a title string; content still rules.
@@ -1652,10 +1707,13 @@ function duplicatePairs(slides) {
   var list = arr(slides), pairs = [];
   for(var i = 0; i < list.length; i++) {
     var a = list[i];
-    if(!isObj(a) || (a.kind !== 'content' && a.kind !== 'question')) continue;
+    // v5.291: normalized bilingual/bullets slides carry layout, not kind —
+    // the v5.290 gate silently skipped them (exact copy passed, jaccard 1).
+    var kindOf = function(x) { return x.kind || (x.layout && x.layout !== 'title' ? 'content' : null); };
+    if(!isObj(a) || (kindOf(a) !== 'content' && kindOf(a) !== 'question')) continue;
     for(var j = i + 1; j < list.length; j++) {
       var b = list[j];
-      if(!isObj(b) || b.kind !== a.kind) continue;
+      if(!isObj(b) || kindOf(b) !== kindOf(a)) continue;
       // continuation parts of one split slide (title + (k/n) / تكملة) are
       // one slide paginated, not a duplicate pair
       var baseT = function(t) { return trim(t).replace(/\s*\(\d+\/\d+\)\s*$/, '').replace(/\s*\((?:تكملة|cont\.)\)\s*$/, ''); };
@@ -2912,31 +2970,50 @@ function validShapeIds(shapeIds) {
 }
 function timingXml(shapeIds, opts) {
   opts = opts || {};
-  var ids = validShapeIds(shapeIds);
+  // v5.291: opts.groups = [{ids, filter, dur, role}] — one reveal per group
+  // (title, image, each AR+EN pair together, explanation last). Plain
+  // shapeIds keep the old one-shape-per-reveal behaviour.
+  var groupList = null;
+  if (Array.isArray(opts.groups) && opts.groups.length) {
+    groupList = opts.groups.map(function(g) {
+      return { ids: validShapeIds(g && g.ids), filter: trim(g && g.filter) || 'fade',
+        dur: Math.max(50, Math.min(10000, Math.round(Number(g && g.dur)) || 500)) };
+    }).filter(function(g) { return g.ids.length; });
+    if (!groupList.length) return '';
+  }
+  var ids = groupList ? groupList.reduce(function(a, g) { return a.concat(g.ids); }, [])
+    : validShapeIds(shapeIds);
   if(!ids.length) return '';
   var dur = Math.max(50, Math.min(10000, Math.round(Number(opts.dur)) || 500));
   var nextId = 1;
   function nid() { return nextId++; }
   var rootId = nid(), seqId = nid();
   var auto = opts.auto === true;
-  var groups = ids.map(function(spid, gi) {
-  var parId = nid(), innerParId = nid(), effectId = nid(), setId = nid(), animId = nid();
+  var revealList = groupList || ids.map(function(spid) { return { ids: [spid], filter: 'fade', dur: dur }; });
+  var clock = 0;
+  var groups = revealList.map(function(grp, gi) {
+  var parId = nid(), innerParId = nid();
+  var delay = clock; clock += Math.round(grp.dur * 0.72); // overlap: teaching rhythm, not a queue
+  var effects = grp.ids.map(function(spid) {
+    var effectId = nid(), setId = nid(), animId = nid();
+    return '<p:par><p:cTn id="' + effectId + '" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="' + (auto ? 'withEffect' : 'clickEffect') + '">'
+    + '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
+    + '<p:childTnLst>'
+    + '<p:set><p:cBhvr><p:cTn id="' + setId + '" dur="1" fill="hold">'
+    + '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
+    + '<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cTn>'
+    + '<p:tgtEl><p:spTgt spid="' + spid + '"/></p:tgtEl></p:cBhvr>'
+    + '<p:to><p:strVal val="visible"/></p:to></p:set>'
+    + '<p:animEffect transition="in" filter="' + escapeXml(grp.filter) + '"><p:cBhvr>'
+    + '<p:cTn id="' + animId + '" dur="' + grp.dur + '"/>'
+    + '<p:tgtEl><p:spTgt spid="' + spid + '"/></p:tgtEl></p:cBhvr></p:animEffect>'
+    + '</p:childTnLst></p:cTn></p:par>';
+  }).join('');
   return '<p:par><p:cTn id="' + parId + '" fill="hold">'
-  + (auto ? '<p:stCondLst><p:cond delay="' + (gi * 140) + '"/></p:stCondLst>' : '<p:stCondLst><p:cond delay="indefinite" evt="onClick"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:stCondLst>')
+  + (auto ? '<p:stCondLst><p:cond delay="' + delay + '"/></p:stCondLst>' : '<p:stCondLst><p:cond delay="indefinite" evt="onClick"><p:tgtEl><p:sldTgt/></p:tgtEl></p:cond></p:stCondLst>')
   + '<p:childTnLst><p:par><p:cTn id="' + innerParId + '" fill="hold">'
   + '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
-  + '<p:childTnLst><p:par><p:cTn id="' + effectId + '" presetID="10" presetClass="entr" presetSubtype="0" fill="hold" grpId="0" nodeType="' + (auto ? 'afterEffect' : 'clickEffect') + '">'
-  + '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
-  + '<p:childTnLst>'
-  + '<p:set><p:cBhvr><p:cTn id="' + setId + '" dur="1" fill="hold">'
-  + '<p:stCondLst><p:cond delay="0"/></p:stCondLst>'
-  + '<p:attrNameLst><p:attrName>style.visibility</p:attrName></p:attrNameLst></p:cTn>'
-  + '<p:tgtEl><p:spTgt spid="' + spid + '"/></p:tgtEl></p:cBhvr>'
-  + '<p:to><p:strVal val="visible"/></p:to></p:set>'
-  + '<p:animEffect transition="in" filter="fade"><p:cBhvr>'
-  + '<p:cTn id="' + animId + '" dur="' + dur + '"/>'
-  + '<p:tgtEl><p:spTgt spid="' + spid + '"/></p:tgtEl></p:cBhvr></p:animEffect>'
-  + '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>';
+  + '<p:childTnLst>' + effects + '</p:childTnLst></p:cTn></p:par></p:childTnLst></p:cTn></p:par>';
   }).join('');
   return '<p:timing><p:tnLst><p:par>'
   + '<p:cTn id="' + rootId + '" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
@@ -2965,7 +3042,7 @@ function injectSlideAnimation(slideXml, opts) {
   var transition = opts.transition != null ? transitionXml(opts.transition, opts) : '';
   var shapeIds = opts.shapeIds != null ? opts.shapeIds
   : (opts.animate === 'all' ? shapeIdsFromXml(xml) : []);
-  var timing = timingXml(shapeIds, opts);
+  var timing = timingXml(shapeIds, opts); // opts.groups (v5.291) flow through opts
   xml = xml.replace(/<p:transition[\s\S]*?<\/p:transition>/, '')
        .replace(/<p:timing>[\s\S]*?<\/p:timing>/, '');
   return xml.replace('</p:sld>', transition + timing + '</p:sld>');
@@ -3048,6 +3125,8 @@ var api = {
   normalizeTemplateMode: normalizeTemplateMode,
   fusedSceneSvg: fusedSceneSvg,
   sourceScene: sourceScene,
+  ensureContrast: sceneEnsureContrast,
+  onColor: sceneOnColor,
   slideWordSet: slideWordSet,
   slideSimilarity: slideSimilarity,
   duplicatePairs: duplicatePairs,
