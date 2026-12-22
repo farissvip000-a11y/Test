@@ -2529,11 +2529,11 @@
     P(MESH.box, x, hY - 0.12, hZ - 0.21, 0, 0, 0, face === 'win' || face === 'happy' ? 0.14 : 0.07, 0.035, 0.03, dark, null, { unlit: true });
     // aura / boost trail + magnet ring
     var boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
-    fxQuad(x, yB + 0.95, -0.4, 4.2, 4.2, glowc[0], glowc[1], glowc[2], 0.3 * pulse);
+    fxQuad(x, yB + 0.95, 0.4, 4.2, 4.2, glowc[0], glowc[1], glowc[2], 0.3 * pulse);
     if (!preview && S.state === 'run' && !S.dying) {
       var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
-      for (var k = 1; k <= 5; k++) fxQuad(x, yB + 0.5, -k * 0.9, 2.6 - k * 0.3, 1.0, glowc[0], glowc[1], glowc[2], 0.13 * vv * (1 - k / 6) + (boost ? 0.22 : 0));
-      if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, -k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
+      for (var k = 1; k <= 5; k++) fxQuad(x, yB + 0.5, k * 0.9, 2.6 - k * 0.3, 1.0, glowc[0], glowc[1], glowc[2], 0.13 * vv * (1 - k / 6) + (boost ? 0.22 : 0));
+      if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
     }
     if (!preview && S.magnetT > 0) { var rs = 3.6 + Math.sin(S.t * 8) * 0.2; P(MESH.torus, x, yB + 0.95, 0, Math.PI / 2, S.t * 3, 0, rs, rs, rs, [1, 0.3, 0.4], [1, 0.3, 0.4], { unlit: true }); }
   }
@@ -2746,9 +2746,9 @@
     var x = 0, yB = 0, rx = 0, ry = 0, rz = 0, sy = 1, sxz = 1, alpha = 1, clipTime = 0;
     if (preview) {
       charSetClip('run'); CHAR_ANIM.t += dt * 0.6; clipTime = CHAR_ANIM.t;
-      x = 0; yB = 0.02; ry = Math.PI + Math.sin(t * 0.7) * 0.3; rz = Math.sin(t * 0.9) * 0.05;   // showcase: face the camera
+      x = 0; yB = 0.02; ry = Math.sin(t * 0.7) * 0.3; rz = Math.sin(t * 0.9) * 0.05;   // showcase: baked model front is +Z, camera at +Z sees the face (v5.281)
     } else {
-      x = S.x; yB = S.y; ry = 0; rz = -S.lean * 0.45;   // baked model front is -Z: runs away from the camera, backpack toward us
+      x = S.x; yB = S.y; ry = Math.PI; rz = -S.lean * 0.45;   // baked model front is +Z: rotate PI so he runs away from the camera, back toward us (v5.281 fix: was ry=0, ran facing the camera)
       var yawTarget = CHAR_ANIM.clip === 'jump' ? 0.7 : (CHAR_ANIM.clip === 'slide' ? 0.35 : 0);   // clips carry a hips twist; centre it
       CHAR_ANIM.yawC = (CHAR_ANIM.yawC || 0) + (yawTarget - (CHAR_ANIM.yawC || 0)) * Math.min(1, dt / 0.12);
       ry += CHAR_ANIM.yawC;
@@ -2844,11 +2844,11 @@
     var skin = TEX.skin, glowc = skin.glowRGB || (skin.glowRGB = hex3(skin.glow));
     var x = preview ? 0 : S.x, yB = preview ? 0.02 : S.y;
     var boost = !preview && S.boostT > 0, pulse = 0.55 + (preview ? 0.1 : S.comboFlash * 0.4);
-    fxQuad(x, yB + 0.95, -0.4, 4.2, 4.2, glowc[0], glowc[1], glowc[2], 0.3 * pulse);
+    fxQuad(x, yB + 0.95, 0.4, 4.2, 4.2, glowc[0], glowc[1], glowc[2], 0.3 * pulse);
     if (!preview && S.state === 'run' && !S.dying) {
       var vv = clamp(S.v / (CFG.baseSpeed * 1.5), 0, 1.2);
-      for (var k = 1; k <= 5; k++) fxQuad(x, yB + 0.5, -k * 0.9, 2.6 - k * 0.3, 1.0, glowc[0], glowc[1], glowc[2], 0.13 * vv * (1 - k / 6) + (boost ? 0.22 : 0));
-      if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, -k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
+      for (var k = 1; k <= 5; k++) fxQuad(x, yB + 0.5, k * 0.9, 2.6 - k * 0.3, 1.0, glowc[0], glowc[1], glowc[2], 0.13 * vv * (1 - k / 6) + (boost ? 0.22 : 0));
+      if (boost) for (var k2 = 1; k2 <= 6; k2++) fxQuad(x, yB + 0.6, k2 * 1.2, 2.4 - k2 * 0.25, 2.0 - k2 * 0.25, 1, 0.55, 0.15, 0.45 * (1 - k2 / 7));
     }
     if (!preview && S.magnetT > 0) {
       var rs = 3.6 + Math.sin(S.t * 8) * 0.2;
