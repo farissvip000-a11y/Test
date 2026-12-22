@@ -1009,6 +1009,9 @@
     return b;
   }
   function inject(root) {
+    // v5.298: PPT reader owns its toolbar (anatomy lives once in its More
+    // menu); injecting bar/strip/float copies made duplicates Fariss flagged.
+    if (root && root.classList.contains('ppt-viewer')) { root.dataset.axo = '1'; return; }
     if (!root || root.dataset.axo) { /* still may need rd-float later */ }
     else {
       root.dataset.axo = '1';
