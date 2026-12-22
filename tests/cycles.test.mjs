@@ -109,7 +109,7 @@ try {
     audit('idle');
     // Cycle 3: every visible button in nav/bar/studio/top, audit after each
     const skip = /خروج|Exit|إغلاق|Close|المجسم فقط|Model only|حذف|Delete/;
-    let btns = [...document.querySelectorAll('.an-root .an-nav button,.an-root .an-bar button,.an-root .an-studio button,.apex238-top button')]
+    let btns = [...document.querySelectorAll('.an-root .an-nav button,.an-root .an-bar button,.an-root .an-oldtools button,.apex238-top button')]
       .filter(b => b.offsetParent !== null && !skip.test(b.textContent));
     out.buttonInventory = btns.length;
     for (const b of btns.slice(0, 60)) {

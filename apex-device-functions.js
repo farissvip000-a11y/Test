@@ -491,7 +491,7 @@
     render();
   }
   function ensureChip() {
-    var tools = document.querySelector('.an-root .an-studio .apex235-tools');
+    var tools = document.querySelector('.an-root .an-oldtools .apex235-tools');
     if (!tools || tools.dataset.apexDevFn) return;
     tools.dataset.apexDevFn = '1';
     var chip = el('button', 'an-chip apex237-chip', L('⚙ وظائف بأرقام حية', '⚙ Functions with live numbers'));

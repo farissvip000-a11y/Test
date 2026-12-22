@@ -151,7 +151,7 @@
     if (!cv) return { ok: false, reason: 'no-canvas' };
     var c = cv.getBoundingClientRect();
     var bad = [];
-    document.querySelectorAll('.an-root button,.an-root input,.an-root select,.an-root .an-card,.an-root .an-list,.an-root .apex235-sheet,.an-root .an-nav,.an-root .an-bar,.an-root .an-studio,#toasts .toast,.modal-back')
+    document.querySelectorAll('.an-root button,.an-root input,.an-root select,.an-root .an-card,.an-root .an-list,.an-root .apex235-sheet,.an-root .an-nav,.an-root .an-bar,.an-root .an-oldtools,#toasts .toast,.modal-back')
       .forEach(function (n) {
         if (!visible(n) || n.closest('.an-stage')) return;
         var r = n.getBoundingClientRect();
@@ -272,7 +272,7 @@
     EXTRA_Q.forEach(function (q) { V.EXAM_Q.push(q); });
   }
   function ensureChip() {
-    var tools = document.querySelector('.an-root .an-studio .apex235-tools');
+    var tools = document.querySelector('.an-root .an-oldtools .apex235-tools');
     if (!tools || tools.dataset.apex238) return;
     tools.dataset.apex238 = '1';
     var chip = btn(L('🧩 جذور وأسئلة موسعة', '🧩 More roots & questions'), function () {
@@ -643,7 +643,7 @@
   }
 
   function ensureHeartChip() {
-    var tools = document.querySelector('.an-root .an-studio .apex235-tools');
+    var tools = document.querySelector('.an-root .an-oldtools .apex235-tools');
     if (!tools || tools.dataset.apex238heart) return;
     tools.dataset.apex238heart = '1';
     var chip = btn(L('❤️ قلب يضخ ووظائف', '❤️ Beating heart & functions'), openHeart);

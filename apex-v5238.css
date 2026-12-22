@@ -32,7 +32,7 @@
 /* model-only: every dock folds, top strip stays (reserved) to reopen */
 .an-root.apex238-modelonly>.an-nav,
 .an-root.apex238-modelonly .an>.an-bar,
-.an-root.apex238-modelonly .an>.an-studio,
+.an-root.apex238-modelonly .an>.an-oldtools,
 .an-root.apex238-modelonly .an>.an-foot,
 .an-root.apex238-modelonly .apex238-viewdock{display:none!important}
 
@@ -50,7 +50,7 @@
 .an-root .an>.an-bar::-webkit-scrollbar{display:none}
 .an-root .an>.an-bar>*{flex:none}
 .an-root .an>.an-bar input[type=search]{flex:1 0 140px;min-height:44px}
-.an-root .an>.an-studio{grid-row:5;position:static!important;inset:auto!important;
+.an-root .an>.an-oldtools{grid-row:5;position:static!important;inset:auto!important;
   border:0;border-top:1px solid var(--border);border-radius:0;background:var(--surface);
   padding:4px 8px calc(4px + env(safe-area-inset-bottom));min-height:0}
 .an-root .an>.an-foot{grid-row:6;position:static!important;inset:auto!important;
@@ -60,7 +60,7 @@
 /* layer bar is a second .an-bar: keep it in the dock flow, foldable */
 .an-root .an>.an-bar.apex235-collapsed{display:none!important}
 .an-root .an>.an-bar:nth-of-type(2){grid-row:4}
-.an-root .an-studio.apex235-collapsed{min-height:0}
+.an-root .an-oldtools.apex235-collapsed{min-height:0}
 
 /* view dock: direction buttons + cube faces, reserved row, foldable */
 .apex238-viewdock{display:none;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none;
@@ -136,7 +136,7 @@ body.anatomy-route #toasts .toast{max-width:none;border-radius:0;text-align:cent
 .an-root{overflow:hidden!important}
 .an-root>.an{min-height:0!important}
 .an-root.apex238-panelopen .an-stage{min-height:110px!important}
-.an-root.apex238-panelopen .an>.an-bar,.an-root.apex238-panelopen .an>.an-studio{max-height:48px;overflow:hidden}
+.an-root.apex238-panelopen .an>.an-bar,.an-root.apex238-panelopen .an>.an-oldtools{max-height:48px;overflow:hidden}
 .an-root .an-load-pill{position:static!important;flex:none}
 .an-stage canvas.gl{width:100%!important;height:100%!important;max-height:100%!important;display:block}
 .an-root>.an{height:auto!important;align-self:stretch}

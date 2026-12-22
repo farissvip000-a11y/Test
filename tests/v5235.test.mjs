@@ -104,7 +104,7 @@ try {
   console.log('pixels', JSON.stringify(px)); assert(px.bright > 5000, 'model pixels visible');
   const r = await ev(`(async () => {
     const out = {};
-    const studio = document.querySelector('.an-studio');
+    const studio = document.querySelector('.an-oldtools');
     out.tools = [...document.querySelectorAll('.apex235-tools button')].map(b=>b.textContent);
     out.collapsedDefault = studio.classList.contains('apex235-collapsed');
     out.barHidden = getComputedStyle(document.querySelector('.an>.an-bar')).display === 'none';

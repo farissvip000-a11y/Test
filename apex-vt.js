@@ -508,7 +508,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-opts{display:grid;gap:6px}.an-opts button{padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);text-align:start}.an-opts button.ok{background:#1a7f4b;color:#fff}.an-opts button.bad{background:#b3261e;color:#fff}
 .an-crumb{border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 2px;font-size:.85rem;text-decoration:underline}
 .an-foot{font-size:.72rem;opacity:.75}.an [hidden]{display:none!important}
-body.an-focus-on .an-studio,body.an-focus-on .an-bar{opacity:.25;pointer-events:none}.an-badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.68rem;border:1px solid var(--border);vertical-align:middle}
+body.an-focus-on .an-oldtools,body.an-focus-on .an-bar{opacity:.25;pointer-events:none}.an-badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.68rem;border:1px solid var(--border);vertical-align:middle}
 .an-badge.ok{background:#e6f4ea;color:#14532d;border-color:#9fd3ae}.an-badge.std{background:#eef2ff;color:#26348a;border-color:#b9c4f5}.an-badge.warn{background:#fdf0e0;color:#7a4a00;border-color:#f2cf9a}
 .an-prov{font-size:.62rem;opacity:.75;border:1px solid var(--border);border-radius:6px;padding:0 4px;margin-inline-start:3px;vertical-align:super}
 .an-cov{padding:10px 12px;display:grid;gap:8px}.an-cov h4{margin:4px 0 0}.an-cov table{width:100%;border-collapse:collapse;font-size:.75rem}.an-cov td,.an-cov th{border-bottom:1px solid var(--border);padding:4px 2px;text-align:start}.an-cov .gap{color:#8a5a00}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}.an-views{flex-direction:row;flex-wrap:wrap;max-width:78%}.an-views button{padding:6px 9px;font-size:.72rem}.an-card{bottom:88px}.an-stage{min-height:0}
@@ -533,7 +533,7 @@ body.an-focus-on .an-studio,body.an-focus-on .an-bar{opacity:.25;pointer-events:
 .an-terms::-webkit-scrollbar{display:none}
 .an-terms>*{flex:none}
 .an-terms .an-chip{min-height:40px;padding:6px 10px;white-space:nowrap}
-.an-terms-label{font-size:.72rem;opacity:.75;white-space:nowrap}.an-studio{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;padding:6px;border:1px solid var(--border);border-radius:12px}.an-studio>*{flex:none}.an-studio::-webkit-scrollbar{display:none}.an-chip{min-height:44px}.an-views button{min-height:44px;min-width:44px}.an-lab{padding:6px 10px;min-height:32px}.an-studio label{display:inline-flex;gap:5px;align-items:center;font-size:.78rem}.an-studio input[type=range]{width:90px}.an-compass{position:absolute;top:8px;inset-inline-end:8px;z-index:2;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:5px 8px;font-size:.7rem;direction:ltr}
+.an-terms-label{font-size:.72rem;opacity:.75;white-space:nowrap}.an-oldtools{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;padding:6px;border:1px solid var(--border);border-radius:12px}.an-oldtools>*{flex:none}.an-oldtools::-webkit-scrollbar{display:none}.an-chip{min-height:44px}.an-views button{min-height:44px;min-width:44px}.an-lab{padding:6px 10px;min-height:32px}.an-oldtools label{display:inline-flex;gap:5px;align-items:center;font-size:.78rem}.an-oldtools input[type=range]{width:90px}.an-compass{position:absolute;top:8px;inset-inline-end:8px;z-index:2;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:5px 8px;font-size:.7rem;direction:ltr}
 .an-more{position:absolute;inset:auto 0 0 0;max-height:84%;overflow:auto;background:var(--surface);border-top:2px solid var(--accent);border-radius:16px 16px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.3);padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:8;display:grid;gap:8px}
 .an-more[hidden]{display:none!important}
 .an-more .an-act button{min-height:44px}
@@ -554,7 +554,7 @@ body.an-split-on #apex-ai-fab,body.an-split-on #zb-boot-fab,body.an-split-on .zb
 .an-chip{transition:transform .15s ease,background .15s ease,border-color .15s ease}
 @media(hover:hover){.an-chip:hover,.an-views button:hover{border-color:var(--accent)}}
 .an-chip input[type=range]{width:110px;min-height:32px;padding:0;border:0;background:transparent;accent-color:var(--accent);cursor:pointer}
-.an-studio input[type=range]{accent-color:var(--accent);cursor:pointer}
+.an-oldtools input[type=range]{accent-color:var(--accent);cursor:pointer}
 .an-lab{font-weight:600;transition:left .07s linear,top .07s linear;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .an-lab.sel{box-shadow:0 4px 14px rgba(105,72,204,.4)}
 .an-card{animation:an-rise .22s ease}
@@ -721,7 +721,7 @@ async function render(root) {
     const dlBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { dlPanel.hidden = !dlPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!dlPanel.hidden)); if (!dlPanel.hidden) drawDownloads(); } }, L('التنزيلات', 'Downloads'));
     const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + L({ low: 'خفيفة', med: 'متوسطة', high: 'عالية' }[quality], quality); dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
     layerBar.hidden = true;
-    SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const on = !layerOn[sy.k]; e.currentTarget.setAttribute('aria-pressed', String(on)); e.currentTarget.disabled = true; try { await setLayer(sy.k, on); } finally { e.currentTarget.disabled = false; } } }, sy.n[1]); layerBar.append(b); });
+    SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const btn = e.currentTarget; const on = !layerOn[sy.k]; btn.setAttribute('aria-pressed', String(on)); btn.disabled = true; try { await setLayer(sy.k, on); } finally { btn.disabled = false; } } /* v5.307: capture btn — currentTarget is null after await (red disabled error) */ }, sy.n[1]); layerBar.append(b); });
     // v5.152: capture a high-res PNG from the live 3D model (current angle/
     // highlight; name burned in only if a part was tapped — tap-to-name rule).
     const snapshot3d = async () => {
@@ -1086,7 +1086,7 @@ async function render(root) {
           pageLessons.length ? h('button', { type: 'button', onclick: () => drawLesson(pageLessons[0]) }, lt('📖 افتح درس الصفحة ', '📖 Open page lesson ') + pageLessons[0].id) : null,
           h('button', { type: 'button', onclick: () => { try { localStorage.setItem('apex.lower.lang', lowerLang() === 'ar' ? 'en' : 'ar'); } catch (e) {} openPrivateSheet(curSheetPage, fromLesson); } }, lowerLang() === 'ar' ? 'English' : 'العربية'),
           h('button', { type: 'button', 'aria-pressed': String(box.classList.contains('an-tools-open')), onclick: (e) => { const on = box.classList.toggle('an-tools-open'); e.currentTarget.setAttribute('aria-pressed', String(on)); more.hidden = true; requestAnimationFrame(() => { if (gen === sheetGen) privateViewer?.goTo?.(curSheetPage, false); }); } }, lt('أدوات PDF الكاملة', 'Full PDF tools')),
-          !fidBound ? h('button', { type: 'button', onclick: async (e) => { e.currentTarget.disabled = true; await ensureSheetTitles(null, true); if (gen === sheetGen) { titlesBuilt = false; buildMore(); } } }, lt('استخراج العناوين وقياس الحرفية الآن', 'Extract titles + fidelity now')) : null,
+          !fidBound ? h('button', { type: 'button', onclick: async (e) => { const btn = e.currentTarget; btn.disabled = true; await ensureSheetTitles(null, true); if (gen === sheetGen) { titlesBuilt = false; buildMore(); } } }, lt('استخراج العناوين وقياس الحرفية الآن', 'Extract titles + fidelity now')) : null,
           h('button', { type: 'button', onclick: (e) => loadAudit(e.currentTarget) }, lt('🧾 تقرير المطابقة صفحة بصفحة', '🧾 Page-by-page matching report')),
           h('button', { type: 'button', onclick: () => { more.hidden = true; } }, lt('إغلاق الخيارات', 'Close options')));
         more.textContent = ''; more.append(dyn, acts, auditBox, titlesBox, privateSheetCard(fromLesson));
@@ -1659,8 +1659,7 @@ async function render(root) {
       if (ms) loadPillTimer = setTimeout(() => { loadPill.hidden = true; }, ms); };
     const opVal = h('span', { class: 'small muted' }, '100%'); const opSlider = h('input', { type: 'range', min: '5', max: '100', step: '5' /* v5.236 fine transparency */, value: '100', 'aria-label': L('شفافية الطبقة الحالية','Current layer opacity'), oninput: (e) => { layerOpacity[curSys] = Number(e.currentTarget.value) / 100; opVal.textContent = e.currentTarget.value + '%'; dirty = true; } });
     const clipSlider = h('input', { type: 'range', min: '0', max: '100', value: '50', 'aria-label': L('مستوى المقطع المحوري','Axial section level'), oninput: (e) => { clipFrac = Number(e.currentTarget.value) / 100; clipOn = true; dirty = true; } });
-    const studioBar = h('div', { class: 'an-studio', 'data-anatomy-studio': '1' },
-      h('b', { class: 'small' }, L('🧭 استوديو التشريح','🧭 Anatomy Studio')),
+    const studioBar = h('div', { class: 'an-oldtools', 'data-anatomy-studio': '1', 'aria-label': L('أدوات التشريح','Anatomy tools') }, /* v5.307: old studio title/entry removed — single tray entry, controls kept in Tools drawer */
       h('label', null, L('شفافية','Opacity'), opSlider, opVal),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { const keys = Object.keys(layerOn).filter((k) => layerOn[k] && k !== curSys && !k.startsWith('pack:')); const k = keys[keys.length - 1]; if (!k) { toast(L('لا طبقة مضافة لإزالتها — أضف نظامًا من الطبقات أولًا','No added layer to peel — add a system layer first'),'err'); return; } peeled.push(k); layerOn[k] = false; parts.forEach((x) => { if (x.layer === k) x.visible = false; }); drawList(); dirty = true; toast(L('أُزيلت طبقة: ','Peeled layer: ') + k, 'ok'); } }, L('أزل طبقة','Peel layer')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { const k = peeled.pop(); if (!k) { parts.forEach((x) => { x.visible = true; }); } else { layerOn[k] = true; parts.forEach((x) => { if (x.layer === k) x.visible = true; }); } dimOthers = false; drawList(); dirty = true; } }, L('استعد الطبقات','Restore layers')),
@@ -1685,7 +1684,7 @@ async function render(root) {
     const anOffTxt = h('span', { class: 'small', 'data-apex-anatomy-offline': '1', role: 'status' }, L('اكتمال التشريح أوفلاين: …/40', 'Anatomy offline completeness: …/40'));
     const anOffBtn = h('button', { class: 'an-chip', type: 'button', 'data-apex-anatomy-download': '1' }, L('تنزيل الناقص', 'Download missing'));
     const anOffMiss = h('span', { class: 'small muted', 'data-apex-anatomy-missing': '1', dir: 'auto' }, '');
-    const anOffBar = h('div', { class: 'an-studio', 'data-anatomy-offline-bar': '1' }, h('b', { class: 'small' }, L('📦 حزم التشريح', '📦 Anatomy packs')), anOffTxt, anOffBtn, anOffMiss);
+    const anOffBar = h('div', { class: 'an-oldtools', 'data-anatomy-offline-bar': '1' }, h('b', { class: 'small' }, L('📦 حزم التشريح', '📦 Anatomy packs')), anOffTxt, anOffBtn, anOffMiss);
     const anSha = async (buf) => { const d = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); };
     const anSwCall = (type, timeoutMs) => new Promise((resolve) => { const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller; if (!ctrl) return resolve(null); const ch = new MessageChannel(); const to = setTimeout(() => resolve(null), timeoutMs || 3000); ch.port1.onmessage = (e) => { clearTimeout(to); resolve(e.data || null); }; try { ctrl.postMessage({ type }, [ch.port2]); } catch (e) { clearTimeout(to); resolve(null); } });
     const anScanDirect = async () => { const cache = await caches.open('apex-anatomy-bp3d-v2'); const missing = []; let present = 0; for (const e of ANAT_PACKS) { const key = e.u.split('/').pop(); const hit = await cache.match(key, { ignoreSearch: true }); if (!hit) { missing.push({ u: e.u, reason: 'غير موجود' }); continue; } const tag = hit.headers.get('x-apex-sha256'); const ok = tag ? tag === e.h : (await anSha(await hit.clone().arrayBuffer())) === e.h; if (ok) present++; else missing.push({ u: e.u, reason: 'بصمة' }); } return { total: ANAT_PACKS.length, present, missing }; };
@@ -2175,7 +2174,7 @@ async function render(root) {
 
     // ----- UI -----
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
-    function choose(i, focus) { sel = i; const p = parts[i]; dimOthers = true; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.32, Math.min(3.2, p.radius * 5.2)), t: centerOf(p).slice() }); showStudioCard(); drawList(); dirty = true; } // v5.231 ghost others + camera fly-to by default
+    function choose(i, focus) { sel = i; const p = parts[i]; dimOthers = true; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.32, Math.min(3.2, p.radius * 5.2)), t: centerOf(p).slice() }); showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))

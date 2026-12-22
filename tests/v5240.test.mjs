@@ -137,7 +137,7 @@ try {
     }
     // every visible anatomy button outside sheet, audit after each (skip exit/model-only/delete)
     const skip=/خروج|Exit|المجسم فقط|Model only|حذف|Delete/;
-    let btns=[...document.querySelectorAll('.an-root .an-nav button,.an-root .an-bar button,.an-root .an-studio button,.apex238-top button')].filter(b=>b.offsetParent!==null&&!skip.test(b.textContent));
+    let btns=[...document.querySelectorAll('.an-root .an-nav button,.an-root .an-bar button,.an-root .an-oldtools button,.apex238-top button')].filter(b=>b.offsetParent!==null&&!skip.test(b.textContent));
     out.buttonInventory=btns.length;
     for(const b of btns.slice(0,60)){ try{b.click();}catch(e){} out.clicked++; await wait(90); await audit('btn:'+b.textContent.trim().slice(0,24));
       const close=[...document.querySelectorAll('.apex238-panel button')].find(x=>/إغلاق|Close|✕/.test(x.textContent)&&!x.closest('.apex240-heart'));

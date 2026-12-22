@@ -7,8 +7,8 @@ const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; };
 
-ok(idx.includes('apex-anatomy-studio.js?v=5.303'), 'studio script loaded');
-ok(sw.includes("SW_VERSION = '5.303'"), 'SW 5.303');
+ok(idx.includes('apex-anatomy-studio.js?v=5.307'), 'studio script loaded');
+ok(sw.includes("SW_VERSION = '5.307'"), 'SW 5.307');
 ok(sw.includes('./apex-anatomy-studio.js'), 'studio precached (offline)');
 ok(vt.includes('setColorMode'), 'viewer color hook');
 for (const t of ['الأنظمة', 'المناطق', 'الطبقات', 'أدوات', 'المزيد']) ok(studio.includes(t), 'tray ' + t);
