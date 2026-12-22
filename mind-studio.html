@@ -1,0 +1,959 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>APEX Mind Studio</title>
+<style>
+/* Dark canvas per Fariss's reference app: near-black ground, thin coloured
+   branch outlines, one simple top toolbar, wide empty space. */
+:root{
+  --bg:#101013; --panel:#1b1b1f; --panel2:#26262c; --ink:#f4f4f6; --muted:#a7a7b4;
+  --line:#33333b; --accent:#6d4aff; --accent2:#2dd4bf; --danger:#f0564f; --amber:#e8b23a;
+  --canvas:#141416; --dot:#212127; --shadow:0 10px 30px rgba(0,0,0,.55);
+  --safe-b:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;font-family:"Segoe UI",Tahoma,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:40px;border:0;border-radius:12px;background:var(--panel2);color:var(--ink);padding:8px 14px;cursor:pointer;font-weight:600}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);color:#fff}
+button.danger{background:transparent;color:var(--danger);border:1px solid var(--danger)}
+button.ghost{background:transparent}
+input,select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:74px;resize:vertical}
+h1,h2,h3{margin:0}
+small{color:var(--muted)}
+#app{height:100dvh;display:flex;flex-direction:column}
+/* ---------- home / workspace ---------- */
+#home{flex:1;overflow-y:auto;padding:18px 16px calc(24px + var(--safe-b));max-width:860px;width:100%;margin:0 auto}
+.home-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:6px}
+.home-head h1{font-size:28px;letter-spacing:-.5px}
+.badge{display:inline-block;background:color-mix(in srgb,var(--amber) 18%,transparent);color:var(--amber);border:1px solid var(--amber);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-bottom:8px}
+.guide-card{background:linear-gradient(135deg,#241a5e,#123a4d);color:#fff;border-radius:20px;padding:16px;margin:14px 0;display:flex;gap:12px;align-items:center;justify-content:space-between}
+.guide-card p{margin:4px 0 0;color:#cfd4ff;font-size:14px;line-height:1.6}
+.guide-card button{background:#fff;color:#241a5e;white-space:nowrap}
+.sec-title{font-size:16px;margin:20px 0 10px}
+.tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.tpl{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:right;display:block;width:100%}
+.tpl .ic{font-size:24px;display:block;margin-bottom:8px}
+.tpl b{display:block;font-size:15px}
+.tpl small{display:block;margin-top:3px;line-height:1.5}
+.map-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.map-card .grow{flex:1;min-width:0}
+.map-card b{font-size:16px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.map-card small{display:block;margin-top:2px}
+.icon-btn{width:42px;height:42px;min-height:42px;padding:0;border-radius:12px;font-size:18px;flex:none;display:inline-flex;align-items:center;justify-content:center}
+.empty{text-align:center;color:var(--muted);padding:28px 10px;line-height:1.8}
+/* ---------- editor ---------- */
+#editor{flex:1;display:none;flex-direction:column;min-height:0}
+#editor.on{display:flex}
+#topbar{order:1;display:flex;align-items:center;gap:8px;padding:10px 12px;background:#19191d;border-bottom:0;z-index:5;padding-bottom:2px}
+#mapTitle{flex:1;min-width:0;border:0;background:transparent;font-weight:800;font-size:15px;padding:6px 4px;min-height:40px;text-overflow:ellipsis}
+#saveState{font-size:12px;color:var(--accent2);font-weight:700;white-space:nowrap}
+#canvasWrap{order:3;flex:1;position:relative;overflow:hidden;background:var(--canvas);
+  background-image:radial-gradient(var(--dot) 1.2px,transparent 1.3px);background-size:26px 26px;touch-action:none}
+#canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.node{cursor:pointer}
+.node text{pointer-events:none;font-family:inherit}
+#zoomCtl{position:absolute;inset-inline-start:12px;bottom:14px;display:flex;flex-direction:column;gap:8px;z-index:4}
+#zoomCtl button{width:44px;height:44px;padding:0;border-radius:50%;background:var(--panel);box-shadow:var(--shadow);font-size:19px}
+#modeBanner{position:absolute;top:12px;inset-inline:12px;z-index:4;background:#241a5e;color:#fff;border-radius:14px;padding:10px 12px;display:none;align-items:center;gap:8px;box-shadow:var(--shadow)}
+#modeBanner.on{display:flex}
+#modeBanner span{flex:1;font-size:14px;line-height:1.5}
+#modeBanner button{background:rgba(255,255,255,.16);color:#fff;min-height:38px}
+#toolbar{order:2;display:flex;gap:6px;padding:6px 10px;background:#19191d;border-bottom:1px solid var(--line);z-index:5}
+#toolbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 2px;font-size:11px;border-radius:12px;background:transparent;color:#d8d8e0}
+#toolbar button .ic{font-size:21px;line-height:1.15}
+#toolbar button.more{background:transparent;color:#fff}
+#focusExit{position:absolute;bottom:calc(16px + var(--safe-b));inset-inline-end:16px;width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;z-index:6;display:none;box-shadow:var(--shadow);font-size:18px;padding:0}
+body.focus #topbar,body.focus #toolbar,body.focus #zoomCtl{display:none}
+body.focus #focusExit{display:block}
+/* ---------- sheets & overlays ---------- */
+#sheetWrap{position:fixed;inset:0;background:rgba(10,12,26,.45);z-index:20;display:none;align-items:flex-end;justify-content:center}
+#sheetWrap.on{display:flex}
+#sheet{background:var(--panel);width:100%;max-width:640px;max-height:88dvh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + var(--safe-b));box-shadow:var(--shadow)}
+@media(min-width:700px){#sheetWrap{align-items:center}#sheet{border-radius:22px}}
+.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.sheet-head h2{flex:1;font-size:19px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch{width:42px;height:42px;min-height:42px;border-radius:50%;padding:0;border:3px solid transparent}
+.swatch.sel{border-color:var(--ink)}
+.chip{border:1px solid var(--line);background:var(--panel2);font-size:14px;padding:8px 4px}
+.chip.sel{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grid-actions{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px;margin-bottom:14px}
+.grid-actions button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:14px 6px;font-size:13px}
+.grid-actions .ic{font-size:22px}
+.list-row{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.list-row .grow{flex:1;min-width:0}
+.list-row button{min-height:40px}
+.mini{width:42px;height:42px;min-height:42px;padding:0;flex:none}
+.mini.off{opacity:.35}
+.task{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.task .box{width:28px;height:28px;min-height:28px;border-radius:8px;border:2px solid var(--accent);background:transparent;padding:0;color:#fff;font-size:15px;flex:none}
+.task.done .box{background:var(--accent2);border-color:var(--accent2)}
+.task.done span{text-decoration:line-through;color:var(--muted)}
+.task span{flex:1}
+.toggle-row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
+.toggle-row .grow{flex:1}
+.toggle-row small{display:block;margin-top:2px;line-height:1.5}
+.switch{width:54px;height:32px;min-height:32px;border-radius:999px;background:var(--line);position:relative;padding:0;flex:none}
+.switch::after{content:"";position:absolute;top:4px;inset-inline-start:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.18s}
+.switch.on{background:var(--accent2)}
+.switch.on::after{transform:translateX(-22px)}
+[dir="ltr"] .switch.on::after{transform:translateX(22px)}
+.guide-step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.guide-step .num{width:34px;height:34px;flex:none;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+.guide-step b{display:block;margin-bottom:3px}
+.guide-step p{margin:0;color:var(--muted);line-height:1.7;font-size:14px}
+#overlay{position:fixed;inset:0;z-index:30;display:none;background:linear-gradient(160deg,#1b1448,#0d2f42);color:#fff;flex-direction:column;padding:20px 18px calc(20px + var(--safe-b))}
+#overlay.on{display:flex}
+#overlay .ov-top{display:flex;align-items:center;gap:10px}
+#overlay .ov-top .grow{flex:1}
+#overlay button{background:rgba(255,255,255,.14);color:#fff}
+#overlay button.primary{background:#fff;color:#1b1448}
+.ov-body{flex:1;overflow-y:auto;display:flex;flex-direction:column;justify-content:center;max-width:680px;width:100%;margin:0 auto;padding:18px 0}
+.ov-crumb{color:#aeb6ea;font-size:14px;margin-bottom:8px}
+.ov-title{font-size:clamp(30px,8vw,52px);line-height:1.25;font-weight:800;margin-bottom:18px}
+.ov-chips{display:flex;flex-wrap:wrap;gap:10px}
+.ov-chips span{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:9px 16px;font-size:16px}
+.ov-note{margin-top:18px;background:rgba(255,255,255,.1);border-radius:14px;padding:14px;line-height:1.8;white-space:pre-wrap}
+.ov-nav{display:flex;gap:10px;max-width:680px;width:100%;margin:0 auto}
+.ov-nav button{flex:1;min-height:52px;font-size:16px}
+.progress{height:6px;background:rgba(255,255,255,.2);border-radius:99px;overflow:hidden;margin-top:14px}
+.progress i{display:block;height:100%;background:#2dd4bf;transition:width .25s}
+.flash{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:28px 20px;min-height:240px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;width:100%}
+.flash .front{font-size:clamp(24px,6vw,38px);font-weight:800;line-height:1.4}
+.flash ul{text-align:right;line-height:2;font-size:17px;margin:0;padding-inline-start:20px}
+#toast{position:fixed;bottom:calc(28px + var(--safe-b));inset-inline:16px;z-index:40;background:var(--ink);color:var(--bg);border-radius:14px;padding:12px 16px;text-align:center;font-weight:700;display:none;box-shadow:var(--shadow);max-width:560px;margin:0 auto;line-height:1.6}
+#toast.on{display:block}
+.kbd-hint{color:var(--muted);font-size:13px;line-height:1.8}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.stat{background:var(--panel2);border-radius:14px;padding:14px;text-align:center}
+.stat b{font-size:24px;display:block}
+.stat small{display:block;margin-top:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- ===== workspace ===== -->
+  <section id="home">
+    <span class="badge">نموذج مرحلة صفر — للتجربة وتأكيد الفهم، ليس النسخة الكاملة</span>
+    <div class="home-head">
+      <h1>خرائطي الذهنية</h1>
+      <button class="primary" data-act="newMap">＋ خريطة فارغة</button>
+    </div>
+    <small>مساحة خرائط عامة: مذاكرة، مشاريع، عصف ذهني، خطط — أي موضوع.</small>
+    <div class="guide-card">
+      <div><b>جرّب الرحلات الخمس</b><p>إنشاء وتحرير، تخصيص أزرار، عرض، دراسة، تصدير وإعادة فتح. بعدها قل لنا: هل هذا التطبيق الذي تقصده؟</p></div>
+      <button data-act="guide">الدليل</button>
+    </div>
+    <input id="mapSearch" type="search" placeholder="ابحث في خرائطك…" aria-label="بحث في الخرائط" />
+    <h2 class="sec-title">ابدأ من قالب</h2>
+    <div class="tpl-grid" id="tplGrid"></div>
+    <h2 class="sec-title">خرائطي</h2>
+    <div id="mapList"></div>
+  </section>
+
+  <!-- ===== editor ===== -->
+  <section id="editor">
+    <div id="topbar">
+      <button class="icon-btn ghost" data-act="back" aria-label="رجوع لمساحة الخرائط">➜</button>
+      <input id="mapTitle" dir="auto" aria-label="عنوان الخريطة" />
+      <span id="saveState"></span>
+    </div>
+    <div id="canvasWrap">
+      <svg id="canvas" aria-label="لوحة الخريطة الذهنية">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#f59e0b"></path>
+          </marker>
+        </defs>
+        <g id="viewport"><g id="edges"></g><g id="rels"></g><g id="nodes"></g></g>
+      </svg>
+      <div id="modeBanner"><span id="modeText"></span><span id="modeBtns" style="flex:none;display:flex;gap:8px"></span></div>
+      <div id="zoomCtl">
+        <button data-act="zoomIn" aria-label="تكبير">＋</button>
+        <button data-act="zoomOut" aria-label="تصغير">－</button>
+        <button data-act="fit" aria-label="ملاءمة الشاشة">⤢</button>
+      </div>
+      <button id="focusExit" data-act="focusOff" aria-label="خروج من وضع التركيز">✕</button>
+    </div>
+    <nav id="toolbar" aria-label="أدوات الخريطة"></nav>
+  </section>
+</div>
+
+<div id="sheetWrap"><div id="sheet" role="dialog" aria-modal="true"></div></div>
+<div id="overlay"></div>
+<div id="toast" role="status"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden />
+<script>
+"use strict";
+/* ================= APEX Mind Studio — stage-zero interactive prototype =================
+   Single file, no libraries. Session autosave in memory; durable keeping via
+   JSON export/import (the full APEX build will use on-device storage). */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const uid=()=>Math.random().toString(36).slice(2,9);
+const safeColor=c=>/^#[0-9a-fA-F]{3,8}$/.test(c||"")?c:"#a7a7b4";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const PALETTE=["#e5484d","#d99a2b","#e3c832","#2dd4bf","#60a5fa","#a78bfa","#f472b6","#4ade80"];
+let toastTimer=null;
+function toast(msg,ms=3200){const t=$("#toast");t.textContent=msg;t.classList.add("on");clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove("on"),ms);}
+
+/* ---------- data model ---------- */
+function mkNode(text,parent,color){return{id:uid(),text,parent:parent||null,children:[],x:0,y:0,
+  color:color||"#4f6df5",shape:parent?"pill":"pill",notes:"",tasks:[],collapsed:false,w:130,h:46};}
+function buildMap(title,tree){
+  const m={id:uid(),title,updated:Date.now(),nodes:{},roots:[],relations:[]};
+  function add(spec,parent,color){
+    const text=Array.isArray(spec)?spec[0]:spec.t, kids=Array.isArray(spec)?(spec[1]||[]):(spec.c||[]);
+    const n=mkNode(text,parent,(!Array.isArray(spec)&&spec.color)||color);
+    if(!Array.isArray(spec)&&spec.shape)n.shape=spec.shape;
+    if(!Array.isArray(spec)&&spec.side)n.side=spec.side;
+    if(!Array.isArray(spec)&&spec.notes)n.notes=spec.notes;
+    if(!Array.isArray(spec)&&spec.tasks)n.tasks=spec.tasks.map(t=>({t,done:false}));
+    m.nodes[n.id]=n;
+    if(parent)m.nodes[parent].children.push(n.id); else m.roots.push(n.id);
+    kids.forEach((k,i)=>add(k,n.id,parent?n.color:PALETTE[i%PALETTE.length]));
+    return n.id;
+  }
+  add(tree,null,"#4f6df5"); layout(m); return m;
+}
+const GERM_TREE={t:"Derivatives of the three germ layers",c:[
+ {t:"Ectoderm",color:"#e5484d",side:"right",c:[
+  ["Surface",[["Skin",[["Epidermis",[]],["Hair",[]],["Nails",[]]]],["Enamel of teeth",[]],["Sebaceous",[]],["Sweat gland",[]],["Mammary gland",[]],["Internal ear",[]],["Lens",[]]]],
+  ["Neuroectoderm",[["Neural tube",[["CNS",[]],["Retina and iris muscles",[]],["Pineal body",[]]]],
+   ["Neural crest",[["Cranial",[]],["Pia and arachnoid",[]],["Schwann cells",[]],["Melanocytes",[]],["Suprarenal medulla",[]],["Ganglionic cells",[]]]]]]]},
+ {t:"Mesoderm",color:"#d99a2b",side:"left",c:[
+  ["Axial meso",[["Primitive streak",[]],["Primitive node",[]],["Notochord",[]]]],
+  ["Paraxial meso",[["Somites",[["Sclerotome",[["Axial skeleton",[["Bone",[]],["Cartilage",[]]]]]],
+    ["Dermomyotome (dorsolateral portion)",[["Myotome",[["Muscles",[]]]],["Dermatome",[["Dermis of the skin",[]]]]]]]]]],
+  ["Intermediate meso",[["Urinary system",[]],["Genital system",[]]]],
+  ["Lateral meso",[["Somatic layer",[["Voluntary muscles of chest and abdomen",[]],["Parietal layer of pleura and peritoneum",[]]]],
+   ["Splanchnic layer",[["Smooth muscle",[]],["Involuntary muscles",[]]]]]],
+  ["Cardiogenic plate",[["Heart",[]]]],
+  ["Septum transversum",[["Diaphragm",[]],["Capsule liver",[]],["Ligaments of the liver",[]],["Ventral mesogastrium",[]],["Fibrous pericardium",[]]]],
+  ["Interembryonic coelom",[["Inverted to U shaped space",[["Give rise to three cavities",[["Pericardium",[]],["Peritoneal",[]],["Pleural",[]]]]]]]]]},
+ {t:"Endoderm",color:"#e3c832",side:"left",c:[
+  ["Epithelial lining",[["Tympanic cavity",[]],["Urethra",[]],["Urinary bladder",[]],["Respiratory tract",[]],["Gastrointestinal tract",[]]]]]}
+]};
+const TEMPLATES=[
+ {id:"germ",ic:"⬣",name:"Germ Layers",desc:"Derivatives of the three germ layers",make:()=>buildMap("Derivatives of the three germ layers",GERM_TREE)},
+ {id:"blank",ic:"○",name:"فارغة",desc:"فكرة مركزية واحدة وابدأ",make:()=>buildMap("خريطة جديدة",["الفكرة المركزية",[]])},
+ {id:"study",ic:"▦",name:"مذاكرة محاضرة",desc:"مفاهيم، أمثلة، أسئلة، مراجعة",make:()=>buildMap("مذاكرة محاضرة",["عنوان المحاضرة",[
+   ["المفاهيم الأساسية",["تعريف","آلية العمل","أمثلة"]],["النقاط الصعبة",["أعيد قراءتها","أسأل عنها"]],
+   ["أسئلة متوقعة",["سؤال ١","سؤال ٢"]],["خطة المراجعة",["اليوم","بعد ٣ أيام","قبل الامتحان"]]]])},
+ {id:"project",ic:"⬢",name:"مشروع",desc:"هدف، مهام، موارد، مخاطر",make:()=>buildMap("مشروع جديد",["اسم المشروع",[
+   ["الهدف",["النتيجة المطلوبة","الموعد"]],["المهام",["مهمة أولى","مهمة ثانية"]],
+   ["الموارد",["أدوات","أشخاص"]],["المخاطر",["خطر محتمل","خطة بديلة"]]]])},
+ {id:"brain",ic:"✦",name:"عصف ذهني",desc:"أفكار حرة بلا ترتيب",make:()=>buildMap("عصف ذهني",["الموضوع",[
+   ["فكرة",["تفصيل"]],["فكرة أخرى",[]],["ماذا لو…؟",[]],["الأغرب",["جرّبها"]]]])},
+ {id:"week",ic:"☰",name:"خطة أسبوع",desc:"أيام وأولويات",make:()=>buildMap("خطة الأسبوع",["هذا الأسبوع",[
+   ["السبت",["أهم مهمة"]],["الأحد",[]],["الاثنين",[]],["باقي الأسبوع",["مراجعة"]]]])},
+ {id:"anatomy",ic:"⬣",name:"مثال: الطرف السفلي",desc:"مثال تشريحي واحد فقط",make:()=>buildMap("الطرف السفلي",["Lower Limb",[
+   ["العظام",["Femur","Tibia","Fibula"]],["العضلات",["Quadriceps","Hamstrings"]],
+   ["المفاصل",["Hip joint","Knee joint"]],["الأعصاب",["Sciatic nerve"]]]])},
+ {id:"big",ic:"▩",name:"خريطة كبيرة ٥٢١ عقدة",desc:"اختبار أداء حقيقي",make:makeBigMap},
+];
+function makeBigMap(){
+  const t0=performance.now();
+  const branches=[];let count=1;
+  for(let i=1;i<=8;i++){const subs=[];
+    for(let j=1;j<=8;j++){const leaves=[];
+      for(let k=1;k<=7;k++){leaves.push(["عنصر "+i+"-"+j+"-"+k,[]]);count++;}
+      subs.push(["فرع "+i+"-"+j,leaves]);count++;}
+    branches.push(["قسم "+i,subs]);count++;}
+  const m=buildMap("خريطة كبيرة — اختبار أداء",["المركز",branches]);
+  m._genMs=Math.round(performance.now()-t0); m._count=count; return m;
+}
+
+/* ---------- state ---------- */
+let maps=[], currentId=null, sel=null;
+let view={x:0,y:0,k:1};
+let undoStack=[], redoStack=[];
+let autoLayout=true, dragFree=false, studyMode=false, studyPrev=null;
+let lastRenderMs=0, lastFps=null;
+const cur=()=>maps.find(m=>m.id===currentId);
+const nd=id=>cur().nodes[id];
+function descendants(m,id,inc){const out=[];const walk=i=>{if(inc||i!==id)out.push(i);m.nodes[i].children.forEach(walk);};walk(id);return out;}
+function depthOf(m,id){let d=0,n=m.nodes[id];while(n.parent){d++;n=m.nodes[n.parent];}return d;}
+function visibleSet(m){const s=new Set();const walk=id=>{s.add(id);if(!m.nodes[id].collapsed)m.nodes[id].children.forEach(walk);};m.roots.forEach(walk);return s;}
+
+/* ---------- layout: branches split right/left of each root, like the reference ---------- */
+function measure(m,id){const n=m.nodes[id];if(n.collapsed||!n.children.length)return 1;
+  return n.children.reduce((a,c)=>a+measure(m,c),0);}
+function layout(m){
+  const GAP_Y=54, GAP_X=178;
+  function place(id,x,y,dir){
+    const n=m.nodes[id]; n.x=x; n.y=y;
+    if(n.collapsed||!n.children.length)return;
+    const total=measure(m,id); let cursor=y-(total-1)*GAP_Y/2;
+    n.children.forEach(c=>{const h=measure(m,c);place(c,x+dir*GAP_X,cursor+(h-1)*GAP_Y/2,dir);cursor+=h*GAP_Y;});
+  }
+  let rootY=0;
+  m.roots.forEach(rid=>{
+    const root=m.nodes[rid];
+    const right=[],left=[];let rh=0,lh=0;
+    root.children.forEach(c=>{const h=measure(m,c),side=m.nodes[c].side;
+      if(side==="right"||(!side&&rh<=lh)){right.push(c);rh+=h;}else{left.push(c);lh+=h;}});
+    const totalH=Math.max(rh,lh,1);
+    root.x=0; root.y=rootY+(totalH-1)*GAP_Y/2;
+    const stack=(list,dir)=>{const tot=list.reduce((a,c)=>a+measure(m,c),0);
+      let cursor=root.y-(tot-1)*GAP_Y/2;
+      list.forEach(c=>{const h=measure(m,c);place(c,dir*GAP_X,cursor+(h-1)*GAP_Y/2,dir);cursor+=h*GAP_Y;});};
+    stack(right,1); stack(left,-1);
+    rootY+=totalH*GAP_Y+140;
+  });
+}
+
+/* ---------- node sizing / drawing (thin coloured outline, dark fill) ---------- */
+function wrapText(text,maxChars){
+  const words=String(text).split(/\s+/).filter(Boolean);const lines=[];let line="";
+  for(const w of words){if((line+" "+w).trim().length>maxChars&&line){lines.push(line);line=w;}else line=(line+" "+w).trim();}
+  if(line)lines.push(line); return lines.slice(0,3);
+}
+function sizeNode(m,n){
+  const root=!n.parent, lines=wrapText(n.text,root?20:24);
+  const longest=Math.max(...lines.map(l=>l.length),4);
+  n.w=Math.min(212,Math.max(root?120:74,longest*(root?8.6:7.4)+30));
+  n.h=lines.length*18+20; n._lines=lines; return n;
+}
+function nodeSVG(m,n){
+  sizeNode(m,n);
+  const root=!n.parent, selNow=n.id===sel;
+  const fill=root?"#1c2140":"#1a1a1e";
+  const stroke=selNow?"#ffffff":n.color, sw=selNow?2.6:1.5;
+  let shape="";
+  if(n.shape==="ellipse")shape=`<ellipse cx="0" cy="0" rx="${n.w/2}" ry="${n.h/2+4}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  else if(n.shape==="diamond")shape=`<polygon points="0,${-n.h/2-8} ${n.w/2+14},0 0,${n.h/2+8} ${-n.w/2-14},0" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  else if(n.shape==="plain")shape=`<line x1="${-n.w/2}" y1="${n.h/2-4}" x2="${n.w/2}" y2="${n.h/2-4}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  else shape=`<rect x="${-n.w/2}" y="${-n.h/2}" width="${n.w}" height="${n.h}" rx="${n.shape==="rect"?9:n.h/2}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"/>`;
+  const fs=root?15:13.5, lh=18, y0=-(n._lines.length-1)*lh/2;
+  const texts=n._lines.map((l,i)=>`<text x="0" y="${y0+i*lh}" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="${root||depthOf(m,n.id)===1?700:500}" fill="#f4f4f6">${esc(l)}</text>`).join("");
+  let badge="";
+  if(n.collapsed&&n.children.length)badge=`<g transform="translate(${n.w/2},${-n.h/2})"><circle r="11" fill="${safeColor(n.color)}"/><text y="1" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="800" fill="#141416">+${descendants(m,n.id,false).length}</text></g>`;
+  else if(n.tasks.some(t=>!t.done))badge=`<circle cx="${n.w/2}" cy="${-n.h/2}" r="5" fill="#e8b23a"/>`;
+  else if(n.notes)badge=`<circle cx="${n.w/2}" cy="${-n.h/2}" r="4" fill="#a7a7b4"/>`;
+  return `<g class="node" data-node="${esc(n.id)}" transform="translate(${n.x},${n.y})">${shape}${texts}${badge}</g>`;
+}
+function edgePath(a,b){
+  const dir=b.x>=a.x?1:-1;
+  const x1=a.x+dir*(a.w/2), x2=b.x-dir*(b.w/2), mx=(x1+x2)/2;
+  return `M${x1},${a.y} C${mx},${a.y} ${mx},${b.y} ${x2},${b.y}`;
+}
+function drawEdges(){
+  const m=cur(); if(!m)return; const vis=visibleSet(m); let s="";
+  vis.forEach(id=>{const n=m.nodes[id]; if(!n.parent||!vis.has(n.parent))return;
+    sizeNode(m,m.nodes[n.parent]); sizeNode(m,n);
+    const d=depthOf(m,id), w=d<=1?2.6:d===2?1.9:1.4;
+    s+=`<path d="${edgePath(m.nodes[n.parent],n)}" fill="none" stroke="${safeColor(n.color)}" stroke-width="${w}" stroke-linecap="round" opacity=".92"/>`;});
+  $("#edges").innerHTML=s;
+  let r="";
+  m.relations.forEach(rel=>{const a=m.nodes[rel.from],b=m.nodes[rel.to];
+    if(!a||!b||!vis.has(a.id)||!vis.has(b.id))return;
+    const mx=(a.x+b.x)/2,my=(a.y+b.y)/2-26,lw=Math.max(44,rel.label.length*7+18);
+    r+=`<path d="M${a.x},${a.y} Q${mx},${my-30} ${b.x},${b.y}" fill="none" stroke="#e8b23a" stroke-width="1.6" stroke-dasharray="6 5" marker-end="url(#arrow)"/>`
+      +`<g transform="translate(${mx},${my-14})"><rect x="${-lw/2}" y="-13" width="${lw}" height="26" rx="13" fill="#2a2110" stroke="#e8b23a"/><text y="1" text-anchor="middle" dominant-baseline="central" font-size="12.5" fill="#ffd98a">${esc(rel.label)}</text></g>`;});
+  $("#rels").innerHTML=r;
+}
+function render(){
+  const m=cur(); if(!m)return; const t0=performance.now();
+  const vis=visibleSet(m);
+  drawEdges();
+  $("#nodes").innerHTML=[...vis].map(id=>nodeSVG(m,m.nodes[id])).join("");
+  applyView();
+  $("#mapTitle").value=m.title;
+  $("#saveState").textContent="حُفظ ✓";$("#saveState").title="آخر حفظ تلقائي "+new Date(m.updated).toLocaleTimeString("ar-EG");
+  lastRenderMs=Math.max(1,Math.round(performance.now()-t0));
+}
+function applyView(){$("#viewport").setAttribute("transform",`translate(${view.x},${view.y}) scale(${view.k})`);}
+function fit(all){
+  const m=cur(); if(!m)return; const vis=[...visibleSet(m)].map(id=>m.nodes[id]);
+  if(!vis.length)return;
+  vis.forEach(n=>sizeNode(m,n));
+  const minX=Math.min(...vis.map(n=>n.x-n.w/2)),maxX=Math.max(...vis.map(n=>n.x+n.w/2));
+  const minY=Math.min(...vis.map(n=>n.y-n.h/2)),maxY=Math.max(...vis.map(n=>n.y+n.h/2));
+  const r=$("#canvasWrap").getBoundingClientRect();
+  view.k=Math.min(1.15,(r.width-28)/Math.max(1,maxX-minX),(r.height-28)/Math.max(1,maxY-minY));
+  const floored=!all&&view.k<0.46;
+  if(floored)view.k=0.46;
+  if(floored&&m.roots.length){const root=m.nodes[m.roots[0]];
+    view.x=r.width/2-root.x*view.k;view.y=r.height/2-root.y*view.k;}
+  else{view.x=r.width/2-(minX+maxX)/2*view.k;view.y=r.height/2-(minY+maxY)/2*view.k;}
+  applyView();
+}
+function centerOn(id,k){
+  const n=nd(id),r=$("#canvasWrap").getBoundingClientRect();
+  if(k)view.k=k;
+  view.x=r.width/2-n.x*view.k; view.y=r.height/2-n.y*view.k; applyView();
+}
+
+/* ---------- history + autosave (session) ---------- */
+function snapshot(){const m=cur();return JSON.stringify({title:m.title,nodes:m.nodes,roots:m.roots,relations:m.relations});}
+function restore(snap){const m=cur(),d=JSON.parse(snap);
+  m.title=d.title;m.nodes=d.nodes;m.roots=d.roots;m.relations=d.relations;
+  if(sel&&!m.nodes[sel])sel=m.roots[0]; render();}
+function mutate(fn,opts={}){
+  undoStack.push(snapshot()); if(undoStack.length>70)undoStack.shift(); redoStack=[];
+  fn(); const m=cur(); m.updated=Date.now();
+  if(autoLayout&&opts.layout!==false)layout(m);
+  render();
+}
+function undo(){if(!undoStack.length)return toast("لا شيء للتراجع عنه");
+  redoStack.push(snapshot());restore(undoStack.pop());toast("تم التراجع");}
+function redo(){if(!redoStack.length)return toast("لا شيء لإعادته");
+  undoStack.push(snapshot());restore(redoStack.pop());toast("تمت الإعادة");}
+
+/* ---------- editing operations ---------- */
+function needSel(){if(!sel||!nd(sel)){toast("اضغط عقدة أولًا لتحديدها");return false;}return true;}
+function addChild(){if(!needSel())return;const p=nd(sel);let id;
+  mutate(()=>{const n=mkNode("فرع جديد",p.id,p.parent?p.color:PALETTE[p.children.length%PALETTE.length]);
+    if(!p.parent)n.side=p.children.length%2?"left":"right";
+    n.x=p.x+(n.side==="left"?-178:178);n.y=p.y+60;
+    cur().nodes[n.id]=n;p.children.push(n.id);p.collapsed=false;id=n.id;});
+  sel=id;render();openEdit(true);}
+function addSibling(){if(!needSel())return;const s=nd(sel);
+  if(!s.parent)return addChild();
+  let id;mutate(()=>{const p=nd(s.parent);const n=mkNode("فرع جديد",p.id,s.color);n.side=s.side;
+    n.x=s.x;n.y=s.y+56;cur().nodes[n.id]=n;
+    p.children.splice(p.children.indexOf(s.id)+1,0,n.id);id=n.id;});
+  sel=id;render();openEdit(true);}
+function addRoot(){let id;mutate(()=>{const n=mkNode("فكرة حرة",null,"#2dd4bf");
+    const r=$("#canvasWrap").getBoundingClientRect();
+    n.x=(r.width/2-view.x)/view.k+120;n.y=(r.height/2-view.y)/view.k+120;
+    cur().nodes[n.id]=n;cur().roots.push(n.id);id=n.id;},{layout:false});
+  sel=id;render();openEdit(true);toast("عقدة حرة جديدة — جذر مستقل، اسحبها أين تريد");}
+function deleteNode(){if(!needSel())return;const n=nd(sel);
+  if(!n.parent&&cur().roots.length===1)return toast("لا يمكن حذف الجذر الوحيد — أضف جذرًا آخر أولًا");
+  const parent=n.parent;
+  mutate(()=>{const m=cur();descendants(m,n.id,true).forEach(i=>delete m.nodes[i]);
+    if(parent){const p=m.nodes[parent];p.children=p.children.filter(c=>c!==n.id);}
+    else m.roots=m.roots.filter(r=>r!==n.id);
+    m.relations=m.relations.filter(r=>m.nodes[r.from]&&m.nodes[r.to]);});
+  sel=parent||cur().roots[0];render();toast("حُذفت العقدة وفرعها — التراجع متاح");}
+function toggleCollapse(){if(!needSel())return;const n=nd(sel);
+  if(!n.children.length)return toast("لا فروع تحت هذه العقدة");
+  mutate(()=>{n.collapsed=!n.collapsed;});}
+
+/* ---------- toolbar: ≤5 + More, fully customisable ---------- */
+const ACTIONS=[
+ {id:"child",ic:"＋",label:"ابن",run:addChild},
+ {id:"sibling",ic:"⤵",label:"أخ",run:addSibling},
+ {id:"edit",ic:"✎",label:"تحرير",run:()=>needSel()&&openEdit()},
+ {id:"undo",ic:"↩",label:"تراجع",run:undo},
+ {id:"redo",ic:"↪",label:"إعادة",run:redo},
+ {id:"present",ic:"▶",label:"عرض",run:startPresent},
+ {id:"study",ic:"◐",label:"دراسة",run:startStudy},
+ {id:"root",ic:"◎",label:"عقدة حرة",run:addRoot},
+ {id:"search",ic:"⌕",label:"بحث",run:openSearch},
+ {id:"layout",ic:"✥",label:"ترتيب",run:()=>{mutate(()=>{},{layout:true});fit(true);toast("رُتّبت الفروع يمينًا ويسارًا");}},
+ {id:"collapse",ic:"⊟",label:"طيّ/فتح",run:toggleCollapse},
+ {id:"delete",ic:"🗑",label:"حذف",run:deleteNode},
+ {id:"focus",ic:"⛶",label:"تركيز",run:()=>{document.body.classList.add("focus");toast("وضع التركيز — اضغط ✕ للخروج");}},
+ {id:"export",ic:"⇩",label:"تصدير",run:openExport},
+];
+const actById=id=>ACTIONS.find(a=>a.id===id);
+function defaultCfg(){return{order:ACTIONS.map(a=>a.id),
+  hidden:["present","study","root","search","layout","collapse","delete","focus","export"],pinned:[]};}
+let cfg=defaultCfg();
+function toolbarIds(){
+  const visible=cfg.order.filter(id=>!cfg.hidden.includes(id));
+  const pinned=cfg.pinned.filter(id=>visible.includes(id));
+  return[...pinned,...visible.filter(id=>!pinned.includes(id))].slice(0,5);
+}
+function renderToolbar(){
+  $("#toolbar").innerHTML=toolbarIds().map(id=>{const a=actById(id);
+    return `<button data-act="tool" data-id="${id}" aria-label="${a.label}"><span class="ic">${a.ic}</span>${a.label}</button>`;}).join("")
+    +`<button class="more" data-act="more" aria-label="المزيد"><span class="ic">☰</span>المزيد</button>`;
+}
+
+/* ---------- sheets ---------- */
+function openSheet(html){$("#sheet").innerHTML=html;$("#sheetWrap").classList.add("on");}
+function closeSheet(){$("#sheetWrap").classList.remove("on");}
+function sheetHead(t){return `<div class="sheet-head"><h2>${t}</h2><button class="icon-btn" data-act="closeSheet" aria-label="إغلاق">✕</button></div>`;}
+function openMore(){
+  const inBar=toolbarIds();
+  const rest=cfg.order.filter(id=>!inBar.includes(id));
+  openSheet(sheetHead("المزيد")+`
+   <div class="grid-actions">${rest.map(id=>{const a=actById(id);
+     return `<button data-act="tool" data-id="${id}"><span class="ic">${a.ic}</span>${a.label}</button>`;}).join("")||"<small>كل الأزرار في الشريط العلوي</small>"}</div>
+   <div class="toggle-row"><div class="grow"><b>ترتيب تلقائي للفروع</b><small>يعيد توزيع الفروع يمينًا ويسارًا عند كل إضافة. أوقفه للترتيب الحر الكامل.</small></div>
+     <button class="switch ${autoLayout?"on":""}" data-act="tglLayout" aria-label="ترتيب تلقائي"></button></div>
+   <div class="toggle-row"><div class="grow"><b>سحب عقدة وحدها</b><small>مطفأ: السحب يحرّك الفرع كاملًا. مشغّل: تتحرك العقدة وحدها وتبقى فروعها.</small></div>
+     <button class="switch ${dragFree?"on":""}" data-act="tglDrag" aria-label="سحب حر"></button></div>
+   <div class="list-row"><div class="grow"><b>تخصيص الأزرار</b><small style="display:block">إخفاء، إظهار، ترتيب، تثبيت، استعادة</small></div><button data-act="customize">فتح</button></div>
+   <div class="list-row"><div class="grow"><b>تصدير واستيراد</b><small style="display:block">JSON لإعادة الفتح، PNG وSVG للصورة</small></div><button data-act="export">فتح</button></div>
+   <div class="list-row"><div class="grow"><b>قياس الأداء</b><small style="display:block">زمن الرسم وعدد العقد وإطارات الحركة</small></div><button data-act="perf">فتح</button></div>
+   <div class="list-row"><div class="grow"><b>دليل الرحلات الخمس</b><small style="display:block">كيف تجرّب النموذج خطوة بخطوة</small></div><button data-act="guide">فتح</button></div>
+   <p class="kbd-hint">لمس: اسحب الخلفية للتحريك، قرّب بإصبعين للتكبير، اسحب عقدة لتحريك فرعها، ضغطتان على عقدة لتحريرها. لوحة مفاتيح: Tab ابن، Enter أخ، Delete حذف، Ctrl+Z تراجع.</p>`);
+}
+function openCustomize(){
+  openSheet(sheetHead("تخصيص الأزرار")+`<p class="kbd-hint">الشريط العلوي يعرض ٥ أزرار + «المزيد». العين 👁 تخفي الزر من الشريط فيبقى في «المزيد»، والمثبّت 📌 يبقى في المقدمة دائمًا.</p>`
+   +cfg.order.map((id,i)=>{const a=actById(id),hid=cfg.hidden.includes(id),pin=cfg.pinned.includes(id);
+     return `<div class="list-row"><span style="font-size:20px;width:30px;text-align:center">${a.ic}</span>
+      <div class="grow"><b>${a.label}</b>${pin?' <small>مثبّت</small>':""}${hid?' <small>في المزيد</small>':""}</div>
+      <button class="mini" data-act="custUp" data-id="${id}" aria-label="رفع ${a.label}" ${i===0?"disabled":""}>↑</button>
+      <button class="mini" data-act="custDown" data-id="${id}" aria-label="خفض ${a.label}" ${i===cfg.order.length-1?"disabled":""}>↓</button>
+      <button class="mini ${pin?"":"off"}" data-act="custPin" data-id="${id}" aria-label="تثبيت ${a.label}">📌</button>
+      <button class="mini ${hid?"off":""}" data-act="custEye" data-id="${id}" aria-label="إظهار أو إخفاء ${a.label}">${hid?"🙈":"👁"}</button></div>`;}).join("")
+   +`<div class="row" style="margin-top:16px"><button data-act="custReset">استعادة الافتراضي</button>
+     <button class="primary" data-act="closeSheet">تم</button></div>`);
+}
+function openEdit(focusText){
+  const n=nd(sel); if(!n)return; const m=cur();
+  const others=Object.values(m.nodes).filter(x=>x.id!==n.id);
+  const rels=m.relations.filter(r=>r.from===n.id||r.to===n.id);
+  openSheet(sheetHead("تحرير العقدة")+`
+   <div class="field"><label>النص</label><input id="edText" dir="auto" value="${esc(n.text)}" /></div>
+   <div class="field"><label>لون الفرع</label><div class="swatches">
+     ${[...PALETTE,"#4f6df5","#f4f4f6"].map(c=>`<button class="swatch ${n.color===c?"sel":""}" style="background:${c}" data-act="color" data-c="${c}" aria-label="لون ${c}"></button>`).join("")}
+   </div></div>
+   <div class="field"><label>الشكل</label><div class="row">
+     ${[["pill","مدوّر"],["rect","مستطيل"],["ellipse","بيضاوي"],["diamond","معيّن"],["plain","خط فقط"]]
+       .map(([v,l])=>`<button class="chip ${n.shape===v?"sel":""}" data-act="shape" data-v="${v}">${l}</button>`).join("")}
+   </div></div>
+   <div class="field"><label>ملاحظات</label><textarea id="edNotes" placeholder="اكتب ملاحظة لهذه العقدة…">${esc(n.notes)}</textarea></div>
+   <div class="field"><label>مهام</label>
+     ${n.tasks.map((t,i)=>`<div class="task ${t.done?"done":""}"><button class="box" data-act="taskToggle" data-i="${i}" aria-label="إنجاز المهمة">${t.done?"✓":""}</button><span>${esc(t.t)}</span><button class="mini" data-act="taskDel" data-i="${i}" aria-label="حذف المهمة">✕</button></div>`).join("")}
+     <div class="row" style="margin-top:8px"><input id="taskInput" placeholder="مهمة جديدة…" style="flex:2" /><button data-act="taskAdd">إضافة</button></div>
+   </div>
+   <div class="field"><label>علاقات مسماة بعقد أخرى</label>
+     ${rels.map(r=>{const other=m.nodes[r.from===n.id?r.to:r.from];
+       return `<div class="list-row"><div class="grow"><b>${esc(r.label)}</b> <small>${r.from===n.id?"←":"→"} ${esc(other?other.text:"؟")}</small></div>
+       <button class="mini" data-act="relDel" data-id="${esc(r.id)}" aria-label="حذف العلاقة">✕</button></div>`;}).join("")||"<small>لا علاقات بعد</small>"}
+     <div class="row" style="margin-top:8px">
+       <select id="relTarget" style="flex:2">${others.map(o=>`<option value="${esc(o.id)}">${esc(o.text)}</option>`).join("")}</select>
+       <input id="relLabel" placeholder="اسم العلاقة: يؤدي إلى…" style="flex:2" />
+       <button data-act="relAdd">ربط</button></div>
+   </div>
+   <div class="row"><button data-act="tool" data-id="child">＋ ابن</button>
+     <button data-act="tool" data-id="sibling">⤵ أخ</button>
+     <button data-act="tool" data-id="collapse">⊟ طيّ/فتح</button>
+     <button class="danger" data-act="tool" data-id="delete">حذف</button></div>`);
+  const commitText=()=>{const v=$("#edText").value.trim();if(v&&v!==n.text)mutate(()=>{n.text=v;if(!n.parent)cur().title=v;},{layout:false});};
+  $("#edText").addEventListener("change",commitText);
+  $("#edNotes").addEventListener("change",e=>{if(e.target.value!==n.notes)mutate(()=>{n.notes=e.target.value;},{layout:false});});
+  if(focusText){const inp=$("#edText");inp.focus();inp.select();}
+}
+function openSearch(){
+  openSheet(sheetHead("بحث في الخريطة")+`<input id="nodeSearch" type="search" placeholder="ابحث عن عقدة…" />
+   <div id="searchResults" style="margin-top:10px"></div>`);
+  const inp=$("#nodeSearch");inp.focus();
+  const run=()=>{const q=inp.value.trim().toLowerCase();const m=cur();
+    const hits=Object.values(m.nodes).filter(n=>!q||n.text.toLowerCase().includes(q)||n.notes.toLowerCase().includes(q)).slice(0,30);
+    $("#searchResults").innerHTML=hits.map(n=>`<div class="list-row"><span style="width:14px;height:14px;border-radius:50%;background:${safeColor(n.color)};flex:none"></span>
+      <div class="grow"><b>${esc(n.text)}</b></div><button data-act="gotoNode" data-id="${esc(n.id)}">اذهب</button></div>`).join("")
+      ||"<p class='empty'>لا نتائج</p>";};
+  inp.addEventListener("input",run);run();
+}
+function openExport(){
+  const m=cur();
+  openSheet(sheetHead("تصدير واستيراد")+`
+   <p class="kbd-hint">الحفظ التلقائي يعمل داخل جلسة النموذج. للاحتفاظ الدائم وإعادة الفتح أوفلاين في أي وقت: صدّر JSON ثم استورده هنا — يرجع بكل العقد والألوان والعلاقات والمهام. في نسخة APEX الكاملة سيُحفظ على الجهاز نفسه تلقائيًا.</p>
+   <div class="grid-actions">
+     <button data-act="expJSON"><span class="ic">⇩</span>JSON<br><small>إعادة فتح كاملة</small></button>
+     <button data-act="expPNG"><span class="ic">▦</span>PNG<br><small>صورة عالية الدقة</small></button>
+     <button data-act="expSVG"><span class="ic">⬢</span>SVG<br><small>رسم متجهي</small></button>
+     <button data-act="impJSON"><span class="ic">⇪</span>استيراد<br><small>افتح ملف JSON</small></button>
+   </div>
+   <small>الخريطة الحالية: ${esc(m.title)} — ${Object.keys(m.nodes).length} عقدة، ${m.relations.length} علاقة، ${m.roots.length} جذر.</small>`);
+}
+function openPerf(){
+  const m=cur();
+  openSheet(sheetHead("قياس الأداء")+`
+   <div class="stat-grid">
+     <div class="stat"><b>${Object.keys(m.nodes).length}</b><small>عقدة في الخريطة</small></div>
+     <div class="stat"><b>${visibleSet(m).size}</b><small>عقدة ظاهرة الآن</small></div>
+     <div class="stat"><b>${lastRenderMs}ms</b><small>آخر زمن رسم كامل</small></div>
+     <div class="stat"><b id="fpsVal">${lastFps?lastFps+" fps":"—"}</b><small>إطارات الحركة</small></div>
+   </div>
+   <div class="row"><button data-act="fps">قياس الإطارات الآن</button>
+     <button data-act="bigMap">افتح خريطة ٥٢١ عقدة</button></div>
+   <p class="kbd-hint">الأرقام مقاسة على جهازك الآن، ليست وعودًا. جرّب السحب والتقريب في الخريطة الكبيرة واحكم على السلاسة بنفسك — حكم جهازك هو البوابة.</p>`);
+}
+function openGuide(){
+  const steps=[
+   ["١ — أنشئ وأضف","من مساحة الخرائط اضغط «خريطة فارغة» أو قالبًا. داخل الخريطة: حدّد عقدة ثم «＋ ابن» أو «⤵ أخ» من الشريط العلوي، واكتب النص فورًا. اسحب الخلفية للتحريك وقرّب بإصبعين."],
+   ["٢ — حرّر عقدة","اضغط عقدة لتحديدها ثم ✎ تحرير (أو ضغطتان عليها): غيّر النص واللون والشكل، أضف ملاحظات ومهامًا، واربطها بعلاقة مسماة بعقدة أخرى. جرّبها على Ectoderm في خريطة Germ Layers."],
+   ["٣ — خصّص الأزرار","«المزيد ☰» ثم «تخصيص الأزرار»: أخفِ وأظهر ورتّب وثبّت 📌 واستعد الافتراضي. الشريط لا يعرض أكثر من ٥ أزرار + المزيد. وجرّب وضع التركيز ⛶ من «المزيد» لإخفاء كل شيء إلا الخريطة."],
+   ["٤ — اعرض وادرس","من «المزيد»: ▶ عرض يمرّ فرعًا فرعًا ملء الشاشة، و◐ دراسة يخفي الفروع لتختبر نفسك بالضغط عليها، مع بطاقات مراجعة تنقلب بالإجابة."],
+   ["٥ — صدّر وأعد الفتح","من «المزيد» ثم «تصدير»: نزّل JSON ثم استورده من نفس المكان — ترجع الخريطة كاملة. جرّب أيضًا PNG وSVG. وافتح قالب «خريطة كبيرة ٥٢١ عقدة» واسحب وقرّب لقياس السلاسة."]];
+  openSheet(sheetHead("دليل الرحلات الخمس")
+   +steps.map(([t,p])=>`<div class="guide-step"><div class="num">${t[0]}</div><div><b>${t.slice(4)}</b><p>${p}</p></div></div>`).join("")
+   +`<p style="line-height:1.9;margin-top:16px"><b>سؤال البوابة:</b> هل هذا هو تطبيق الخرائط الذهنية الذي تقصده؟ ما الذي ينقصه أو يزعجك؟ إجابتك تحدد البناء الكامل R1 داخل APEX.</p>
+     <button class="primary" data-act="closeSheet" style="width:100%">ابدأ التجربة</button>`);
+}
+
+/* ---------- present mode: branch by branch, full screen ---------- */
+let presentSteps=[],presentIdx=0;
+function startPresent(){
+  const m=cur();presentSteps=[];
+  m.roots.forEach(r=>{presentSteps.push(r);m.nodes[r].children.forEach(c=>presentSteps.push(c));});
+  presentIdx=0;showPresent();
+}
+function showPresent(){
+  $("#toast").classList.remove("on");
+  const m=cur(),id=presentSteps[presentIdx],n=m.nodes[id];
+  const parent=n.parent?m.nodes[n.parent]:null;
+  const kids=n.children.map(c=>m.nodes[c]);
+  const total=descendants(m,id,false).length;
+  $("#overlay").innerHTML=`
+   <div class="ov-top"><span class="grow"><b>وضع العرض</b> <small style="color:#aeb6ea">${presentIdx+1} من ${presentSteps.length}</small></span>
+     <button data-act="ovClose">✕ خروج</button></div>
+   <div class="ov-body">
+     <div class="ov-crumb">${parent?esc(parent.text)+" ← ":""}${total?total+" عقدة تحت هذا الفرع":"عقدة أخيرة في فرعها"}</div>
+     <div class="ov-title" style="color:${n.color==="#f4f4f6"?"#fff":safeColor(n.color)}">${esc(n.text)}</div>
+     <div class="ov-chips">${kids.map(k=>`<span>${esc(k.text)}</span>`).join("")||"<span>لا فروع مباشرة</span>"}</div>
+     ${n.notes?`<div class="ov-note">${esc(n.notes)}</div>`:""}
+     ${n.tasks.length?`<div class="ov-note">${n.tasks.map(t=>(t.done?"✓ ":"○ ")+esc(t.t)).join("<br>")}</div>`:""}
+   </div>
+   <div class="ov-nav"><button data-act="presPrev" ${presentIdx===0?"disabled":""}>→ السابق</button>
+     <button class="primary" data-act="presNext" ${presentIdx===presentSteps.length-1?"disabled":""}>التالي ←</button></div>
+   <div class="progress"><i style="width:${(presentIdx+1)/presentSteps.length*100}%"></i></div>`;
+  $("#overlay").classList.add("on");
+  sel=id;render();
+}
+/* ---------- study mode + flashcards ---------- */
+function startStudy(){
+  const m=cur();studyMode=true;studyPrev={};
+  Object.values(m.nodes).forEach(n=>{studyPrev[n.id]=n.collapsed;
+    if(n.parent&&n.children.length)n.collapsed=true;});
+  if(autoLayout)layout(m);
+  render();fit(true);
+  $("#modeText").textContent="وضع الدراسة: الفروع مخفية — اضغط عقدة لإظهار فروعها أو إخفائها واختبر نفسك";
+  $("#modeBtns").innerHTML=`<button data-act="flash">بطاقات</button><button data-act="studyExit">خروج</button>`;
+  $("#modeBanner").classList.add("on");
+}
+function exitStudy(){
+  const m=cur();studyMode=false;
+  if(studyPrev)Object.values(m.nodes).forEach(n=>{if(n.id in studyPrev)n.collapsed=studyPrev[n.id];});
+  studyPrev=null;$("#modeBanner").classList.remove("on");if(autoLayout)layout(m);render();fit(true);
+}
+let deck=[],deckIdx=0,deckFlip=false,deckKnow=0;
+function startFlash(){
+  const m=cur();
+  deck=Object.values(m.nodes).filter(n=>n.children.length||n.notes).map(n=>n.id);
+  deckIdx=0;deckFlip=false;deckKnow=0;showFlash();
+}
+function showFlash(){
+  $("#toast").classList.remove("on");
+  const m=cur();
+  if(deckIdx>=deck.length){
+    $("#overlay").innerHTML=`<div class="ov-top"><span class="grow"><b>بطاقات الدراسة</b></span><button data-act="ovClose">✕ خروج</button></div>
+     <div class="ov-body"><div class="ov-title">انتهت الجولة</div>
+     <p style="font-size:19px;line-height:1.9">عرفت ${deckKnow} من ${deck.length} بطاقة.</p></div>
+     <div class="ov-nav"><button data-act="flash">جولة جديدة</button><button class="primary" data-act="ovClose">رجوع للخريطة</button></div>`;
+    $("#overlay").classList.add("on");return;
+  }
+  const n=m.nodes[deck[deckIdx]];
+  const back=n.children.map(c=>`<li>${esc(m.nodes[c].text)}</li>`).join("");
+  $("#overlay").innerHTML=`
+   <div class="ov-top"><span class="grow"><b>بطاقات الدراسة</b> <small style="color:#aeb6ea">${deckIdx+1} من ${deck.length} — عرفت ${deckKnow}</small></span>
+     <button data-act="ovClose">✕ خروج</button></div>
+   <div class="ov-body">
+     <button class="flash" data-act="flashFlip" aria-label="قلب البطاقة">
+       ${deckFlip?`<ul>${back||"<li>لا فروع</li>"}</ul>${n.notes?`<div class="ov-note" style="width:100%">${esc(n.notes)}</div>`:""}<small style="color:#aeb6ea">اضغط للرجوع للسؤال</small>`
+                 :`<span class="front">${esc(n.text)}</span><small style="color:#aeb6ea">ما فروعها؟ اضغط لقلب البطاقة</small>`}
+     </button>
+   </div>
+   <div class="ov-nav"><button data-act="flashReview">أراجعها</button>
+     <button class="primary" data-act="flashKnow">أعرفها ✓</button></div>
+   <div class="progress"><i style="width:${deckIdx/deck.length*100}%"></i></div>`;
+  $("#overlay").classList.add("on");
+}
+
+/* ---------- export / import ---------- */
+function download(name,blob){
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},800);
+}
+function exportJSON(){
+  const m=cur();
+  download(m.title.replace(/[\\/:*?"<>|]/g,"-")+".mind.json",
+    new Blob([JSON.stringify({app:"APEX Mind Studio",version:1,map:m},null,1)],{type:"application/json"}));
+  toast("نزّل ملف JSON — استورده من «تصدير واستيراد» لإعادة فتح الخريطة كاملة");
+}
+function standaloneSVG(){
+  const m=cur(),vis=[...visibleSet(m)].map(id=>m.nodes[id]);
+  vis.forEach(n=>sizeNode(m,n));
+  const minX=Math.min(...vis.map(n=>n.x-n.w/2))-30,maxX=Math.max(...vis.map(n=>n.x+n.w/2))+30;
+  const minY=Math.min(...vis.map(n=>n.y-n.h/2))-30,maxY=Math.max(...vis.map(n=>n.y+n.h/2))+30;
+  const keepSel=sel;sel=null;
+  const edges=vis.filter(n=>n.parent&&visibleSet(m).has(n.parent))
+    .map(n=>`<path d="${edgePath(m.nodes[n.parent],n)}" fill="none" stroke="${safeColor(n.color)}" stroke-width="${depthOf(m,n.id)<=1?2.6:1.5}" stroke-linecap="round"/>`).join("");
+  const nodes=vis.map(n=>nodeSVG(m,n)).join("");
+  sel=keepSel;
+  return{svg:`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${minX} ${minY} ${maxX-minX} ${maxY-minY}" width="${Math.round(maxX-minX)}" height="${Math.round(maxY-minY)}" font-family="Segoe UI,Tahoma,sans-serif"><rect x="${minX}" y="${minY}" width="${maxX-minX}" height="${maxY-minY}" fill="#141416"/>${edges}${nodes}</svg>`,
+    w:maxX-minX,h:maxY-minY};
+}
+function exportSVG(){const{svg}=standaloneSVG();
+  download(cur().title.replace(/[\\/:*?"<>|]/g,"-")+".svg",new Blob([svg],{type:"image/svg+xml"}));
+  toast("نزّل ملف SVG");}
+function exportPNG(){
+  const{svg,w,h}=standaloneSVG();const scale=Math.min(3,2400/Math.max(w,h));
+  const img=new Image();
+  img.onload=()=>{const c=document.createElement("canvas");
+    c.width=Math.round(w*scale);c.height=Math.round(h*scale);
+    const ctx=c.getContext("2d");ctx.fillStyle="#141416";ctx.fillRect(0,0,c.width,c.height);
+    ctx.drawImage(img,0,0,c.width,c.height);
+    c.toBlob(b=>{download(cur().title.replace(/[\\/:*?"<>|]/g,"-")+".png",b);toast("نزّلت صورة PNG");},"image/png");};
+  img.onerror=()=>toast("تعذّر توليد PNG هنا — جرّب SVG");
+  img.src=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+}
+
+/* Imported files are untrusted: rebuild the map with safe ids, hex-only
+   colours, whitelisted shapes/sides and finite coordinates. */
+function sanitizeMap(raw){
+  if(!raw||typeof raw!=="object"||!raw.nodes||typeof raw.nodes!=="object"||!Array.isArray(raw.roots))return null;
+  const idMap={},nodes={};
+  Object.keys(raw.nodes).slice(0,5000).forEach(old=>{idMap[old]=uid();});
+  Object.entries(raw.nodes).slice(0,5000).forEach(([old,n])=>{
+    if(!n||typeof n!=="object")return;
+    const id=idMap[old];
+    nodes[id]={id,text:String(n.text??"عقدة").slice(0,300),
+      parent:n.parent&&idMap[n.parent]?idMap[n.parent]:null,
+      children:Array.isArray(n.children)?n.children.filter(c=>idMap[c]).map(c=>idMap[c]):[],
+      x:Number.isFinite(n.x)?n.x:0,y:Number.isFinite(n.y)?n.y:0,
+      color:safeColor(n.color),
+      shape:["pill","rect","ellipse","diamond","plain"].includes(n.shape)?n.shape:"pill",
+      side:["left","right"].includes(n.side)?n.side:undefined,
+      notes:String(n.notes??"").slice(0,5000),
+      tasks:Array.isArray(n.tasks)?n.tasks.slice(0,100).map(t=>({t:String((t&&t.t)??"").slice(0,300),done:!!(t&&t.done)})):[],
+      collapsed:!!n.collapsed,w:130,h:46};
+  });
+  const roots=raw.roots.filter(r=>idMap[r]&&nodes[idMap[r]]).map(r=>idMap[r]);
+  if(!roots.length)return null;
+  const relations=(Array.isArray(raw.relations)?raw.relations:[])
+    .filter(r=>r&&idMap[r.from]&&idMap[r.to])
+    .map(r=>({id:uid(),from:idMap[r.from],to:idMap[r.to],label:String(r.label??"يرتبط بـ").slice(0,80)}));
+  return{id:uid(),title:String(raw.title??"خريطة مستوردة").slice(0,200),
+    updated:Date.now(),nodes,roots,relations};
+}
+function importJSON(file){
+  file.text().then(txt=>{
+    try{const d=JSON.parse(txt),m=sanitizeMap(d.map||d);
+      if(!m)throw new Error("bad");
+      maps.unshift(m);openMap(m.id);
+      toast("استُوردت الخريطة كاملة — "+Object.keys(m.nodes).length+" عقدة");
+    }catch(e){toast("الملف ليس خريطة JSON صالحة");}
+  });
+}
+
+/* ---------- workspace home ---------- */
+function renderHome(){
+  $("#tplGrid").innerHTML=TEMPLATES.map(t=>
+    `<button class="tpl" data-act="template" data-id="${t.id}"><span class="ic">${t.ic}</span><b>${t.name}</b><small>${t.desc}</small></button>`).join("");
+  const q=($("#mapSearch").value||"").trim().toLowerCase();
+  const list=maps.filter(m=>!q||m.title.toLowerCase().includes(q));
+  $("#mapList").innerHTML=list.map(m=>`<div class="map-card">
+    <div class="grow"><b>${esc(m.title)}</b>
+    <small>${Object.keys(m.nodes).length} عقدة · ${m.roots.length} جذر · آخر حفظ ${new Date(m.updated).toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})}</small></div>
+    <button class="icon-btn" data-act="dupMap" data-id="${esc(m.id)}" aria-label="نسخ ${esc(m.title)}">⧉</button>
+    <button class="icon-btn" data-act="delMap" data-id="${esc(m.id)}" aria-label="حذف ${esc(m.title)}">🗑</button>
+    <button class="primary" data-act="openMap" data-id="${esc(m.id)}">افتح</button></div>`).join("")
+    ||`<p class="empty">لا خرائط مطابقة — أنشئ خريطة فارغة أو اختر قالبًا.</p>`;
+}
+function openMap(id){
+  currentId=id;const m=cur();sel=m.roots[0];
+  undoStack=[];redoStack=[];studyMode=false;$("#modeBanner").classList.remove("on");
+  document.body.classList.remove("focus");
+  $("#home").style.display="none";$("#editor").classList.add("on");
+  renderToolbar();render();
+  requestAnimationFrame(()=>{fit(true);
+    if(m._genMs==null&&view.k<0.3)toast("الخريطة كاملة أمامك — قرّب بإصبعين لقراءة العقد وتحريرها");
+    if(m._genMs!=null)toast("خريطة كبيرة: "+Object.keys(m.nodes).length+" عقدة — توليد وترتيب في "+m._genMs+"ms، رسم في "+lastRenderMs+"ms. اسحب وقرّب واحكم");});
+}
+function backHome(){
+  if(studyMode)exitStudy();
+  $("#editor").classList.remove("on");$("#home").style.display="";
+  document.body.classList.remove("focus");closeSheet();renderHome();
+}
+
+/* ---------- pointer: pan, pinch, drag branch, tap, double-tap ---------- */
+const pointers=new Map();let drag=null,pan=null,pinch=null,lastTap={id:null,t:0};
+const svg=$("#canvas");
+svg.addEventListener("pointerdown",e=>{
+  svg.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const g=e.target.closest?e.target.closest("[data-node]"):null;
+  if(pointers.size===2){
+    const p=[...pointers.values()];
+    pinch={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),k:view.k,
+      cx:(p[0].x+p[1].x)/2,cy:(p[0].y+p[1].y)/2,vx:view.x,vy:view.y};
+    if(drag&&drag.moved){Object.entries(drag.starts).forEach(([i,st])=>{nd(i).x=st.x;nd(i).y=st.y;});render();}
+    drag=null;pan=null;return;
+  }
+  if(g){const id=g.dataset.node;
+    drag={id,sx:e.clientX,sy:e.clientY,moved:false,snap:snapshot(),
+      starts:Object.fromEntries((dragFree?[id]:descendants(cur(),id,true))
+        .map(i=>[i,{x:nd(i).x,y:nd(i).y}]))};}
+  else pan={sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false};
+});
+svg.addEventListener("pointermove",e=>{
+  if(!pointers.has(e.pointerId))return;
+  pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pointers.size===2){
+    const p=[...pointers.values()],r=$("#canvasWrap").getBoundingClientRect();
+    const d=Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y);
+    const k=Math.min(3,Math.max(.08,pinch.k*d/Math.max(1,pinch.d)));
+    const cx=(p[0].x+p[1].x)/2-r.left,cy=(p[0].y+p[1].y)/2-r.top;
+    const pcx=pinch.cx-r.left,pcy=pinch.cy-r.top;
+    view.x=cx-(pcx-pinch.vx)*(k/pinch.k);view.y=cy-(pcy-pinch.vy)*(k/pinch.k);view.k=k;
+    applyView();return;
+  }
+  if(drag){
+    const dx=(e.clientX-drag.sx)/view.k,dy=(e.clientY-drag.sy)/view.k;
+    if(Math.abs(e.clientX-drag.sx)+Math.abs(e.clientY-drag.sy)>7)drag.moved=true;
+    if(drag.moved){
+      Object.entries(drag.starts).forEach(([i,s])=>{const n=nd(i);n.x=s.x+dx;n.y=s.y+dy;
+        const el=svg.querySelector(`[data-node="${i}"]`);
+        if(el)el.setAttribute("transform",`translate(${n.x},${n.y})`);});
+      drawEdges();
+    }return;
+  }
+  if(pan){const dx=e.clientX-pan.sx,dy=e.clientY-pan.sy;
+    if(Math.abs(dx)+Math.abs(dy)>6)pan.moved=true;
+    view.x=pan.vx+dx;view.y=pan.vy+dy;applyView();}
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if(pointers.size<2)pinch=null;
+  if(drag){
+    const{id,moved,snap}=drag;drag=null;
+    if(moved){undoStack.push(snap);redoStack=[];cur().updated=Date.now();render();}
+    else{
+      const now=Date.now();
+      if(lastTap.id===id&&now-lastTap.t<380){sel=id;render();openEdit();}
+      else{sel=id;render();
+        if(studyMode&&nd(id).children.length){nd(id).collapsed=!nd(id).collapsed;render();}}
+      lastTap={id,t:now};
+    }
+  }else if(pan){if(!pan.moved){sel=null;render();}pan=null;}
+}
+svg.addEventListener("pointerup",endPointer);
+svg.addEventListener("pointercancel",endPointer);
+svg.addEventListener("wheel",e=>{e.preventDefault();
+  const r=$("#canvasWrap").getBoundingClientRect();
+  const cx=e.clientX-r.left,cy=e.clientY-r.top;
+  const k=Math.min(3,Math.max(.08,view.k*(e.deltaY<0?1.12:0.89)));
+  view.x=cx-(cx-view.x)*(k/view.k);view.y=cy-(cy-view.y)*(k/view.k);view.k=k;applyView();
+},{passive:false});
+document.addEventListener("keydown",e=>{
+  if(!$("#editor").classList.contains("on"))return;
+  const tag=(e.target.tagName||"").toLowerCase();
+  if(tag==="input"||tag==="textarea"||tag==="select")return;
+  if(e.key==="Tab"){e.preventDefault();addChild();}
+  else if(e.key==="Enter"){e.preventDefault();addSibling();}
+  else if(e.key==="Delete"||e.key==="Backspace"){deleteNode();}
+  else if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"){e.preventDefault();e.shiftKey?redo():undo();}
+  else if(e.key==="ArrowLeft"&&$("#overlay").classList.contains("on")&&presentSteps.length){if(presentIdx<presentSteps.length-1){presentIdx++;showPresent();}}
+  else if(e.key==="ArrowRight"&&$("#overlay").classList.contains("on")&&presentSteps.length){if(presentIdx>0){presentIdx--;showPresent();}}
+});
+
+/* ---------- action dispatch ---------- */
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const act=b.dataset.act,id=b.dataset.id;
+  const keepSheet=["color","shape","taskToggle","taskDel","taskAdd","relAdd","relDel",
+    "custUp","custDown","custPin","custEye","custReset","tglLayout","tglDrag","fps"];
+  if(act==="tool"){closeSheet();actById(id).run();return;}
+  if(!keepSheet.includes(act)&&act!=="more")closeSheet();
+  switch(act){
+    case "newMap":{const m=TEMPLATES[1].make();maps.unshift(m);openMap(m.id);
+      toast("خريطة فارغة — حدّد الفكرة المركزية واضغط «＋ ابن»");break;}
+    case "template":{const t=TEMPLATES.find(x=>x.id===id);const m=t.make();maps.unshift(m);openMap(m.id);break;}
+    case "openMap":openMap(id);break;
+    case "dupMap":{const src=maps.find(m=>m.id===id);
+      const copy=JSON.parse(JSON.stringify(src));copy.id=uid();copy.title=src.title+" — نسخة";copy.updated=Date.now();
+      maps.unshift(copy);renderHome();toast("نُسخت الخريطة");break;}
+    case "delMap":maps=maps.filter(m=>m.id!==id);renderHome();toast("حُذفت الخريطة من المساحة");break;
+    case "back":backHome();break;
+    case "guide":openGuide();break;
+    case "more":openMore();break;
+    case "customize":openCustomize();break;
+    case "export":openExport();break;
+    case "perf":openPerf();break;
+    case "closeSheet":closeSheet();break;
+    case "zoomIn":view.k=Math.min(3,view.k*1.25);applyView();break;
+    case "zoomOut":view.k=Math.max(.08,view.k/1.25);applyView();break;
+    case "fit":fit(true);break;
+    case "focusOff":document.body.classList.remove("focus");break;
+    case "tglLayout":autoLayout=!autoLayout;openMore();
+      toast(autoLayout?"الترتيب التلقائي مشغّل":"الترتيب التلقائي مطفأ — حرّك العقد بحرية");break;
+    case "tglDrag":dragFree=!dragFree;openMore();
+      toast(dragFree?"السحب يحرّك العقدة وحدها":"السحب يحرّك الفرع كاملًا");break;
+    case "custUp":case "custDown":{const i=cfg.order.indexOf(id),j=act==="custUp"?i-1:i+1;
+      [cfg.order[i],cfg.order[j]]=[cfg.order[j],cfg.order[i]];renderToolbar();openCustomize();break;}
+    case "custPin":cfg.pinned=cfg.pinned.includes(id)?cfg.pinned.filter(x=>x!==id):[...cfg.pinned,id];
+      renderToolbar();openCustomize();break;
+    case "custEye":cfg.hidden=cfg.hidden.includes(id)?cfg.hidden.filter(x=>x!==id):[...cfg.hidden,id];
+      renderToolbar();openCustomize();break;
+    case "custReset":cfg=defaultCfg();renderToolbar();openCustomize();toast("رجعت الأزرار للافتراضي: ٥ + المزيد");break;
+    case "color":{const c=b.dataset.c;mutate(()=>{const old=nd(sel).color;
+        descendants(cur(),sel,true).forEach(i=>{if(i===sel||nd(i).color===old)nd(i).color=c;});},{layout:false});
+      openEdit();break;}
+    case "shape":mutate(()=>{nd(sel).shape=b.dataset.v;},{layout:false});openEdit();break;
+    case "taskAdd":{const v=$("#taskInput").value.trim();if(!v)break;
+      mutate(()=>{nd(sel).tasks.push({t:v,done:false});},{layout:false});openEdit();break;}
+    case "taskToggle":mutate(()=>{const t=nd(sel).tasks[+b.dataset.i];t.done=!t.done;},{layout:false});openEdit();break;
+    case "taskDel":mutate(()=>{nd(sel).tasks.splice(+b.dataset.i,1);},{layout:false});openEdit();break;
+    case "relAdd":{const to=$("#relTarget").value,label=$("#relLabel").value.trim()||"يرتبط بـ";
+      if(!to)break;mutate(()=>{cur().relations.push({id:uid(),from:sel,to,label});},{layout:false});
+      openEdit();toast("أُضيفت علاقة «"+label+"»");break;}
+    case "relDel":mutate(()=>{cur().relations=cur().relations.filter(r=>r.id!==id);},{layout:false});openEdit();break;
+    case "gotoNode":{sel=id;let p=nd(id).parent;
+      while(p){nd(p).collapsed=false;p=nd(p).parent;}
+      render();centerOn(id,Math.max(view.k,.9));toast("«"+nd(id).text+"»");break;}
+    case "expJSON":exportJSON();break;
+    case "expPNG":exportPNG();break;
+    case "expSVG":exportSVG();break;
+    case "impJSON":$("#importFile").click();break;
+    case "bigMap":{const m=makeBigMap();maps.unshift(m);openMap(m.id);break;}
+    case "fps":{let frames=0;const t0=performance.now();
+      const step=()=>{frames++;if(performance.now()-t0<1000)requestAnimationFrame(step);
+        else{lastFps=frames;const el=$("#fpsVal");if(el)el.textContent=frames+" fps";
+          toast("إطارات الحركة: "+frames+" fps على هذا الجهاز");}};
+      requestAnimationFrame(step);break;}
+    case "ovClose":$("#overlay").classList.remove("on");presentSteps=[];render();break;
+    case "presNext":presentIdx=Math.min(presentSteps.length-1,presentIdx+1);showPresent();break;
+    case "presPrev":presentIdx=Math.max(0,presentIdx-1);showPresent();break;
+    case "flash":startFlash();break;
+    case "flashFlip":deckFlip=!deckFlip;showFlash();break;
+    case "flashKnow":deckKnow++;deckIdx++;deckFlip=false;showFlash();break;
+    case "flashReview":deckIdx++;deckFlip=false;showFlash();break;
+    case "studyExit":exitStudy();break;
+  }
+});
+$("#sheetWrap").addEventListener("click",e=>{if(e.target.id==="sheetWrap")closeSheet();});
+$("#mapSearch").addEventListener("input",renderHome);
+$("#mapTitle").addEventListener("change",e=>{const v=e.target.value.trim();
+  if(v)mutate(()=>{cur().title=v;},{layout:false});});
+$("#importFile").addEventListener("change",e=>{if(e.target.files[0])importJSON(e.target.files[0]);e.target.value="";});
+window.addEventListener("resize",()=>{if(cur()&&$("#editor").classList.contains("on"))applyView();});
+
+/* ---------- seed workspace ---------- */
+(function init(){
+  const germ=buildMap("Derivatives of the three germ layers",GERM_TREE);
+  const week=TEMPLATES.find(t=>t.id==="week").make();week.title="خطة مذاكرة الأسبوع";
+  const project=buildMap("مشروع APEX",["APEX 27",[
+    {t:"الخرائط الذهنية",notes:"نموذج مرحلة صفر — بوابة فارس: هل هذا المقصود؟",c:[["محرر حر",[]],["عرض ودراسة",[]],["تصدير",[]]]},
+    ["استوديو PPT",[["شرائح احترافية",[]],["صوت وفيديو",[]]]],
+    ["التشريح",[["نموذج حي",[]],["أسماء بعد الضغط",[]]]],
+    {t:"مهام قريبة",tasks:["تجربة نموذج الخرائط","تقييم استوديو PPT"],c:[]}]]);
+  const relFrom=Object.values(project.nodes).find(n=>n.text==="الخرائط الذهنية");
+  const relTo=Object.values(project.nodes).find(n=>n.text==="التشريح");
+  project.relations.push({id:uid(),from:relFrom.id,to:relTo.id,label:"تخدم مذاكرة"});
+  maps=[germ,week,project];
+  renderHome();
+})();
+</script>
+</body>
+</html>
