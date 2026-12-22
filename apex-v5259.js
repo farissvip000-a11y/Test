@@ -329,7 +329,7 @@ function tick(){
  if(bn&&!document.getElementById('ax273-run')){var r=mk('ax273-run','🎮 APEX RUN',function(){if(window.apexRunOpen)window.apexRunOpen();else go('stats');});r.className='run-launch';bn.insertBefore(r,bn.lastElementChild);}
  var side=document.getElementById('sidebar');
  if(side&&!document.getElementById('ax273-brain')){var w=document.createElement('div');w.id='ax273-brain';w.style.cssText='display:flex;flex-direction:column;gap:4px;padding:6px 8px';
-  w.append(mk('ax273-map','🧠 الخريطة المعرفية',function(){go('brain');}),mk('ax273-vt','🎬 مشغل الفيديو',function(){go('videotr');}),mk('ax273-lab','🧪 المختبر',function(){go('anatomy');}),mk('ax273-study','📚 المذاكرة',function(){go('planner');}));side.append(w);}
+  w.append(mk('ax273-map','🧠 الخريطة المعرفية',function(){go('brain');}),mk('ax273-vt','🎬 مشغل الفيديو',function(){go('videotr');}),mk('ax273-lab','🧪 المختبر',function(){go('anatomy');}));side.append(w);}
  if(/[?&]hub=1/.test(location.search)&&!sessionStorage.getItem('ax273hub')){sessionStorage.setItem('ax273hub','1');go('home');}
 }
 setInterval(tick,800);tick();
