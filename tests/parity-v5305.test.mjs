@@ -179,7 +179,7 @@ test('wiring: index loads parity, SW precaches new files, version 5.305', () => 
   assert.match(idx, /apex-parity\.js\?v=5\.305/);
   assert.match(idx, /apex-core\.js\?v=5\.305/);
   const sw = read('service-worker.js');
-  assert.match(sw, /SW_VERSION = '5\.305'/);
+  assert.match(sw, /SW_VERSION = '5\.(305|306)'/); // 5.306 features100 publish bumped SW
   assert.match(sw, /apex-parity\.js/);
   assert.match(sw, /mind-parity-core\.js/);
   assert.match(sw, /mind-studio\.html/);
