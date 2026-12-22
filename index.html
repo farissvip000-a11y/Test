@@ -1296,13 +1296,13 @@ window.__apexReading = function (root, setOpen) {
 </style>
 
 <script src="apex-vendor.js?v=5.292"></script>
-<script src="apex-core.js?v=5.293"></script>
+<script src="apex-core.js?v=5.294"></script>
 <script src="apex-library.js?v=5.292"></script>
-<script src="apex-study.js?v=5.293"></script>
+<script src="apex-study.js?v=5.294"></script>
 <script src="apex-ai.js?v=5.292"></script>
 <script src="apex-pptx.js?v=5.292"></script>
 <script>__r('js/app.js');</script>
-<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.293"></script><!--VT-BUNDLE-END-->
+<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.294"></script><!--VT-BUNDLE-END-->
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
@@ -1317,7 +1317,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null,attempts=0;function load(){if(started)return started;attempts++;
  var bust=attempts>1?('&r='+attempts+'-'+Date.now()):'';
- started=['apex-ppt-design.js?v=5.292'+bust,'apex-studio.js?v=5.292'+bust,'apex-decisive.js?v=5.293'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
+ started=['apex-ppt-design.js?v=5.292'+bust,'apex-studio.js?v=5.292'+bust,'apex-decisive.js?v=5.294'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -1331,8 +1331,58 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    (cache-busting retry bypasses a stale SW entry), and a click during
    loading opens the panel as soon as the bridge is ready. */
 (function () {
-  /* v5.293 owner order: floating AI + Zolai buttons removed; AI is in the menu, Zolai opens from the menu via __apexOpenZolai. */
+  /* v5.203: restore the floating AI button (Fariss: it vanished, only the
+     25:00 focus timer remained). It is created at boot beside the Zolai
+     FAB, stacked above it on the same edge; the timer lives on the
+     opposite edge, so none of the three overlap. */
+  if (!document.getElementById('apex-ai-fab')) {
+    var aiFab = document.createElement('button');
+    aiFab.id = 'apex-ai-fab'; aiFab.type = 'button';
+    aiFab.innerHTML = '<span aria-hidden="true" style="font-size:15px;line-height:1">✦</span><span style="font-size:13px;line-height:1">AI</span>';
+    var aiEn = (document.documentElement.lang || 'ar') === 'en';
+    aiFab.title = aiEn ? 'AI assistant' : 'مساعد الذكاء الاصطناعي';
+    aiFab.setAttribute('aria-label', aiEn ? 'Open AI assistant' : 'فتح مساعد الذكاء الاصطناعي');
+    aiFab.style.cssText = 'position:fixed;inset-inline-end:14px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:9997;display:flex!important;visibility:visible!important;opacity:1;pointer-events:auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:54px;height:54px;min-width:54px;min-height:54px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:linear-gradient(145deg,#0EA5E9,#2563EB 55%,#4C1D95);color:#fff;font-weight:900;font-family:inherit;box-shadow:0 8px 24px rgba(14,80,160,.4);cursor:pointer;touch-action:manipulation;transition:transform .25s ease,opacity .25s ease';
+    aiFab.onclick = function () {
+      if ((location.hash || '') === '#/ai') { window.dispatchEvent(new HashChangeEvent('hashchange')); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+      else location.hash = '#/ai';
+    };
+    document.body.appendChild(aiFab);
+    /* Never cover an open panel/modal/voice stage or duplicate the AI
+       page itself; reappear the moment they close. */
+    var aiSync = function () {
+      var blocked = (location.hash || '') === '#/ai' ||
+        !!document.querySelector('.zb-panel.open,.modal-back,.axv,.an-sheet-mode:not([hidden])');
+      aiFab.style.setProperty('display', blocked ? 'none' : 'flex', 'important');
+      aiFab.setAttribute('aria-hidden', blocked ? 'true' : 'false');
+      aiFab.tabIndex = blocked ? -1 : 0;
+    };
+    var aiQueued = false;
+    var aiQueue = function () { if (aiQueued) return; aiQueued = true; requestAnimationFrame(function () { aiQueued = false; aiSync(); }); };
+    try { new MutationObserver(aiQueue).observe(document.body, { childList: true }); } catch (e) { /* v5.208: subtree+class observer fired on every DOM write */ }
+    addEventListener('click', function () { setTimeout(aiSync, 60); }, { passive: true, capture: true });
+    addEventListener('hashchange', aiSync); aiSync();
+    /* Shrink (never hide) while scrolling, like the Zolai FAB. */
+    var aiMini = null;
+    addEventListener('scroll', function () {
+      if (!aiMini) { aiFab.style.transform = 'scale(.82)'; aiFab.style.opacity = '.72'; }
+      clearTimeout(aiMini);
+      aiMini = setTimeout(function () { aiMini = null; aiFab.style.transform = ''; aiFab.style.opacity = '1'; }, 900);
+    }, { passive: true, capture: true });
+  }
   var started = false, failed = false, wantOpen = false;
+  var fab = document.createElement('button');
+  fab.id = 'zb-boot-fab'; fab.type = 'button'; fab.textContent = 'ز';
+  fab.title = 'مساعد زولاي — جارٍ التحميل…';
+  fab.setAttribute('aria-label', 'فتح مساعد زولاي — Zolai assistant');
+  fab.style.cssText = 'position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:50%;width:54px;height:54px;padding:0;font-weight:900;font-size:22px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;opacity:.75';
+  fab.onclick = function () {
+    if (window.ApexBridge && document.querySelector('.zb-panel')) { window.ApexBridge.open(); return; }
+    wantOpen = true;
+    if (failed) { failed = false; started = false; fab.textContent = 'ز'; fab.style.opacity = '.75'; fab.title = 'مساعد زولاي — جارٍ التحميل…'; loadBridge(true); }
+    else fab.title = 'مساعد زولاي — جارٍ التحميل، ستُفتح اللوحة فور الجاهزية…';
+  };
+  document.body.appendChild(fab);
   function loadOne(src) {
     return new Promise(function (res, rej) {
       var s = document.createElement('script'); s.src = src;
@@ -1350,25 +1400,22 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
       if (++tries < 40) setTimeout(wait, 250);
     })();
   }
-  window.__apexOpenZolai = function () {
-    if (window.ApexBridge && document.querySelector('.zb-panel')) { window.ApexBridge.open(); return; }
-    wantOpen = true;
-    if (failed) { failed = false; started = false; loadBridge(true); }
-  };
   function loadBridge(bust) {
     if (started) return; started = true;
     var q = bust ? '&retry=' + Date.now() : '';
     loadOne('apex-zolai-transport.js?v=5.227' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.293' + q); })
+      .then(function () { return loadOne('apex-bridge.js?v=5.227' + q); })
       .then(function () { return loadOne('apex-teacher-local.js?v=5.268' + q).catch(function () { return null; }); })
       .catch(function () {
         return new Promise(function (r) { setTimeout(r, 1200); })
           .then(function () { return loadOne('apex-zolai-transport.js?v=5.227&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.293&retry=' + Date.now()); });
+          .then(function () { return loadOne('apex-bridge.js?v=5.227&retry=' + Date.now()); });
       })
       .then(ready)
       .catch(function () {
         failed = true; started = false;
+        fab.textContent = 'ز!'; fab.style.opacity = '1';
+        fab.title = 'تعذّر تحميل مساعد زولاي — اضغط لإعادة المحاولة (تحقق من النت)';
         try { console.warn('[apex] Zolai bridge failed to load; FAB shows retry.'); } catch (e) {}
       });
   }
@@ -1407,19 +1454,19 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
  addEventListener('hashchange',function(){setTimeout(lazyImgs,300);},{passive:true});
  window.__apexYield=function(){return (window.scheduler&&scheduler.yield)?scheduler.yield():new Promise(function(r){setTimeout(r,0);});};
 })();</script>
-<script defer src="apex-v5233.js?v=5.293"></script>
+<script defer src="apex-v5233.js?v=5.294"></script>
 <script defer src="apex-v5234.js?v=5.240"></script>
 <script defer src="apex-v5235.js?v=5.240"></script>
-<script defer src="apex-v5236.js?v=5.293"></script>
-<script defer src="apex-v5237.js?v=5.293"></script>
-<script defer src="apex-v5238.js?v=5.293"></script>
-<script defer src="apex-device-functions.js?v=5.293"></script>
+<script defer src="apex-v5236.js?v=5.294"></script>
+<script defer src="apex-v5237.js?v=5.294"></script>
+<script defer src="apex-v5238.js?v=5.294"></script>
+<script defer src="apex-device-functions.js?v=5.294"></script>
 <script defer src="apex-v5241.js?v=5.241"></script>
 <script defer src="apex-v5244.js?v=5.280"></script>
 <script defer src="apex-v5251.js?v=5.268"></script>
 <script defer src="apex-v5254.js?v=5.268"></script>
-<script defer src="apex-v5259.js?v=5.268"></script>
-<script defer src="apex-anatomy-overlay.js?v=5.293"></script>
+<script defer src="apex-v5259.js?v=5.294"></script>
+<script defer src="apex-anatomy-overlay.js?v=5.294"></script>
 </body>
 
 </html>

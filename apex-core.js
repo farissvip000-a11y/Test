@@ -197,10 +197,7 @@ function buildNav(active) {
     ...MAIN.map(([r, ic, k]) => navItem(r, ic, k, active)),
     runBtn('nav-item'),
     h('div', { class: 'nav-sep' }),
-    ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active)),
-    h('div', { class: 'nav-sep' }),
-    h('button', { class: 'nav-item', type: 'button', onclick: () => { if (window.APEX233 && window.APEX233.open) window.APEX233.open(); else toast(L('مركز التفوق لم يُحمَّل بعد — حاول بعد لحظة', 'Excellence hub not loaded yet — try in a moment')); }, html: '<span>⚡ ' + L('التفوق', 'Excellence') + '</span>' }),
-    h('button', { class: 'nav-item', type: 'button', onclick: () => { if (window.__apexOpenZolai) window.__apexOpenZolai(); else if (window.ApexBridge) window.ApexBridge.open(); }, html: '<span>ز ' + L('زولاي', 'Zolai') + '</span>' })
+    ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active))
   );
   const bottom = document.getElementById('bottomnav'); bottom.textContent = '';
   const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'] };
@@ -215,10 +212,7 @@ const navItem = (r, ic, k, active) => h('button', { class: 'nav-item' + (r === a
 function openMore() {
   const m = modal({
     title: t('nav_more'),
-    body: h('div', { class: 'more-groups' }, [...MORE_GROUPS.map(([ar, en, items]) => h('section', { class: 'more-group', 'aria-label': L(ar, en) }, h('h3', { class: 'more-group-title' }, L(ar, en)), items.map(([r, ic, k]) => h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); go(r); }, html: icon(ic) + `<span>${t(k)}</span>` })))),
-      h('section', { class: 'more-group', 'aria-label': L('مساعدون', 'Assistants') }, h('h3', { class: 'more-group-title' }, L('مساعدون', 'Assistants')),
-        h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); if (window.APEX233 && window.APEX233.open) window.APEX233.open(); }, html: '<span>⚡ ' + L('التفوق', 'Excellence') + '</span>' }),
-        h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); if (window.__apexOpenZolai) window.__apexOpenZolai(); else if (window.ApexBridge) window.ApexBridge.open(); }, html: '<span>ز ' + L('زولاي', 'Zolai') + '</span>' }))]),
+    body: h('div', { class: 'more-groups' }, MORE_GROUPS.map(([ar, en, items]) => h('section', { class: 'more-group', 'aria-label': L(ar, en) }, h('h3', { class: 'more-group-title' }, L(ar, en)), items.map(([r, ic, k]) => h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); go(r); }, html: icon(ic) + `<span>${t(k)}</span>` }))))),
     actions: [{ label: t('close'), kind: 'ghost' }]
   });
 }
@@ -359,7 +353,7 @@ async function boot() {
     await startRouter();
     document.getElementById('boot')?.remove(); // v5.205: splash ends at first render, before secondary inits
     window.__apexBootMs = Date.now() - (window.__apexBootStart || Date.now()); // v5.205 boot timing evidence
-    // v5.293 owner order: floating focus bubble removed; timer lives on the Pomodoro page (menu).
+    try { __r('js/features/float/float-pomo.js').init(); } catch (e) { console.warn('float pomodoro', e); }
     try { __r('js/features/lectures/lectures.js').init(); } catch (e) { console.warn('lectures', e); }
     registerSW();
     (window.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { loadQuality().catch(() => {}); }); // quality helpers load lazily, off the first-paint path
@@ -1383,7 +1377,7 @@ function loadAnatomy() {
   if (__d['js/features/anatomy/anatomy.js']) return Promise.resolve();
   if (_anLoad) return _anLoad;
   const once = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => res(); s.onerror = () => { s.remove(); rej(new Error(src + ' failed to load')); }; document.head.append(s); });
-  _anLoad = once('apex-vt.js?v=5.293').catch(() => once('apex-vt.js?v=5.293&retry=' + Date.now()))
+  _anLoad = once('apex-vt.js?v=5.294').catch(() => once('apex-vt.js?v=5.294&retry=' + Date.now()))
     .then(() => { if (!__d['js/features/anatomy/anatomy.js']) throw new Error('anatomy module missing after apex-vt.js load'); })
     .catch((e) => { _anLoad = null; throw e; });
   return _anLoad;
