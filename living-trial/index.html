@@ -64,7 +64,7 @@
   .isoBtn.on{background:var(--acc2);border-color:var(--acc2);color:#06202f}
   .condStep{min-width:48px}
   #breathBar{transform-origin:left center} [dir=rtl] #breathBar{transform-origin:right center}
-  #offlineStatus{font-size:12px;color:var(--ok)} #retryBtn{display:none}
+  #offlineStatus{font-size:12px;color:var(--ok)} #retryBtn{display:none} #stageMsg{position:absolute;inset-inline:12px;top:64px;z-index:5;background:rgba(10,20,40,.88);border:1px solid #2c4a7d;border-radius:12px;padding:10px 14px;font-size:15px;text-align:center} #stageMsg button{margin-inline-start:10px}
 
   .readGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
   .read{background:#0e1830;border:1px solid #27406b;border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mut)}
@@ -97,9 +97,10 @@
 <body>
 <div id="app" aria-label="المجسم الحي"></div>
 <div id="stageBar"><a href="../" id="backLink">← APEX</a><button id="panelBtn" aria-pressed="true">طي اللوحة</button><button id="langBtn">EN</button><span class="small" id="stageNote">لا شيء يغطي المجسم</span></div>
+<div id="stageMsg">جارٍ تحميل الأعضاء…</div>
 <aside id="panel">
 <div class="hud">
-  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.12 · سطوع مجسم كامل + إحصائيات (تجريبي)</span></h1>
+  <h1><span data-i18n="title">🫀 المجسم الحي — طبقة الحياة</span> <span class="trial">v6.13 · أعضاء ظاهرة مضيئة عند الفتح (تجريبي)</span></h1>
   <p data-i18n="subtitle">قلب ينبض ورئتان تتنفسان — محاكاة تعليمية ميكانيكية مترابطة. للتعليم لا للتشخيص.</p>
   <div class="small" id="buildId" dir="ltr" style="text-align:left"></div>
   <div class="row">
@@ -134,12 +135,12 @@
 <details class="grp" id="grpSys" open><summary><span data-i18n="grpSys">🧩 الأنظمة</span></summary>
 <div id="sysGrid">
 <button data-sys="heart" class="sys on" aria-pressed="true" data-i18n="sysHeart">Heart</button>
-<button data-sys="vessels" class="sys on" aria-pressed="true" data-i18n="sysVessels">Vessels</button>
+<button data-sys="vessels" class="sys" aria-pressed="false" data-i18n="sysVessels">Vessels</button>
 <button data-sys="resp" class="sys on" aria-pressed="true" data-i18n="sysResp">Airways</button>
 <button data-sys="lungs" class="sys on" aria-pressed="true" data-i18n="sysLungs">Lungs</button>
 <button data-sys="thorax" class="sys on" aria-pressed="true" data-i18n="sysThorax">Thoracic cage</button>
-<button data-sys="digestive" class="sys on" aria-pressed="true" data-i18n="sysDigest">Digestive</button>
-<button data-sys="urinary" class="sys on" aria-pressed="true" data-i18n="sysUrinary">Urinary</button>
+<button data-sys="digestive" class="sys" aria-pressed="false" data-i18n="sysDigest">Digestive</button>
+<button data-sys="urinary" class="sys" aria-pressed="false" data-i18n="sysUrinary">Urinary</button>
 </div>
 <div class="secTitle" data-i18n="blood">Blood components</div>
 <div class="row" id="bloodRow" aria-label="مكونات الدم"></div>
@@ -1325,7 +1326,7 @@ renderer.localClippingEnabled = true; // جولة 2: مستويات قطع مح�
    BRIGHT scales exposure, heart point light, heart emissive floors/peaks and heart
    diffuse gain (vertex-colour multiplier >1 keeps shading variation). Default 1.0 =
    new stronger baseline; slider 0.5..2.5 persisted in localStorage apex.living.bright. */
-let BRIGHT = 1.8; try { const _b = parseFloat(localStorage.getItem('apex.living.bright2')); if (_b >= 0.5 && _b <= 3.0) BRIGHT = _b; } catch(e){} // v6.12 default 180% whole-scene (Fariss 2026-12-22: ribcage+everything very dark despite slider; new storage key so old 130% cannot choke it)
+let BRIGHT = 2.1; try { const _b = parseFloat(localStorage.getItem('apex.living.bright3')); if (_b >= 0.5 && _b <= 3.0) BRIGHT = _b; } catch(e){} // v6.12 default 180% whole-scene (Fariss 2026-12-22: ribcage+everything very dark despite slider; new storage key so old 130% cannot choke it)
 function applyBrightness(){
   renderer.toneMappingExposure = Math.min(4.2, Math.max(0.5, 1.15 * Math.pow(BRIGHT, 0.85)));
   if (window.__sceneLights) { const L = window.__sceneLights; L.hemi.intensity = 1.55 * Math.pow(BRIGHT, 0.55); L.key.intensity = 2.30 * Math.pow(BRIGHT, 0.55); L.rim.intensity = 1.00 * Math.pow(BRIGHT, 0.55); }
@@ -1344,7 +1345,7 @@ renderer.domElement.className = 'webgl';
 app.appendChild(renderer.domElement);
 { const spc=renderer.domElement.setPointerCapture.bind(renderer.domElement); renderer.domElement.setPointerCapture=(id)=>{ try{spc(id);}catch(e){} }; const rpc=renderer.domElement.releasePointerCapture.bind(renderer.domElement); renderer.domElement.releasePointerCapture=(id)=>{ try{rpc(id);}catch(e){} }; } // synthetic/test pointers must not throw
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x16233d); window.__sceneBg = { dark: new THREE.Color(0x0d1626), light: new THREE.Color(0x2a3d63) }; // v6.12: lifted background (Fariss: everything very dark)
+scene.background = new THREE.Color(0x16233d); window.__sceneBg = { dark: new THREE.Color(0x14213c), light: new THREE.Color(0x3a5284) }; // v6.12: lifted background (Fariss: everything very dark)
 const camera = new THREE.PerspectiveCamera(42, (app.clientWidth||innerWidth) / Math.max(1,app.clientHeight||innerHeight), 0.01, 50);
 camera.position.set(0.34, 1.36, 0.88);
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -1364,7 +1365,7 @@ const heartLight = new THREE.PointLight(0xff6a5e, 0.0, 0.9); scene.add(heartLigh
 }
 
 const ANATOMY_NAMES_EN = true; // Fariss 2026-12-21: anatomy display names in English, after tap only
-const BUILD = { version:'v6.12', buildId:'v6.12-bright-stats-20261222', codeCommit:'PENDING', builtAt:'2026-12-21 20:02 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.12' };
+const BUILD = { version:'v6.13', buildId:'v6.13-organs-visible-20261222', codeCommit:'PENDING', builtAt:'2026-12-22 08:20 CAT', anatomyData:'BodyParts3D 4.0 LOD1 + names-min (lung surfaces derived, labeled)', engine:'physio-kernel v6.2 (112 params)', swCache:'apex-living-v6.13' };
 { const el=document.getElementById('buildId'); if(el) el.textContent='Build '+BUILD.version+' · '+BUILD.buildId+' · commit '+BUILD.codeCommit+' · '+BUILD.builtAt+' · SW '+BUILD.swCache; }
 const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
 const PACKS = { heart: 'cardio-heart', vessels: 'cardio-vessels', resp: 'respiratory', thorax: 'skeleton-thorax', lungs: 'lungs-derived', digestive: 'digestive', urinary: 'urinary', head: 'head-chew', respExt: 'respiratory-ext' };
@@ -1419,12 +1420,13 @@ async function loadPack(keyName){
   const pack = PACKS[keyName];
   let buf = null;
   try{ buf = await (await fetchOk(`./models/${pack}-lod1.glb`)).arrayBuffer(); } // v6.1-perf: binary GLB
+  catch(e0){ try{ buf = await (await fetchOk(`./models/${pack}-lod1.glb?r=${Date.now()}`)).arrayBuffer(); } // v6.13: one cache-bust retry (stale cache must not vanish organs)
   catch(e){
     try{ const b64=await (await fetchOk(`./models/${pack}-lod1.glb.b64`)).text();
       const bin = atob(b64.replace(/\s+/g, '')); const u8 = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i); buf = u8.buffer;
     }catch(e2){ if(!failedPacks.includes(keyName)) failedPacks.push(keyName); const empty=new THREE.Group(); empty.name=pack; empty.visible=desiredVisible[keyName]; body.add(empty); groups[keyName]=empty; return []; }
-  }
+  } }
   const gltf = await loader.parseAsync(buf, '');
   const root = gltf.scene; root.name = pack; root.visible=false; body.add(root); groups[keyName] = root; // v6.8: never show a pack before its setup/merge finishes (shard race)
   const meshes = [];
@@ -1935,6 +1937,7 @@ async function ensurePack(k){
   return st.loading;
 }
 async function setupHeart(heartMeshes){
+  if(!heartMeshes.length){ heartCenter=new THREE.Vector3(0,1.25,0); return; } // v6.13: failed heart pack must not crash init; banner names it
   const hBox = new THREE.Box3().setFromObject(groups.heart);
   heartCenter = hBox.getCenter(new THREE.Vector3());
   const VENT = [1,2,5,6,11,12,13,20], ATR = [7,8,21,22], AV = [3,4,15,16,19], SL = [0,9,10,14,17,18];
@@ -1999,7 +2002,7 @@ async function setupLungs(lungMeshes){
     const holder = new THREE.Group(); groups.lungs.add(holder);
     body.updateMatrixWorld(true); lungSide[side].forEach(m => holder.attach(m));
     const mm = await mergeBatch(lungSide[side], holder, { renderOrder: 2 }); // one draw per lung, lobe tints baked
-    if (mm) { mm.material.transparent = true; mm.material.opacity = 0.35; mm.material.depthWrite = true; }
+    if (mm) { mm.material.transparent = true; mm.material.opacity = 0.65; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x6e2432); mm.material.emissiveIntensity = 1.0; } // v6.13: lungs clearly visible at open (was 0.35, invisible on Fariss device)
     const p = makePivot(holder);
     p.userData.side = side === 'R' ? 1 : -1;
     lungPivots.push(p);
@@ -2007,7 +2010,7 @@ async function setupLungs(lungMeshes){
 }
 async function setupRespThorax(respMeshes, thoraxMeshes){
   diaphragmPivot = makePivot(respMeshes[respMeshes.length - 1]);
-  { const dm = respMeshes[respMeshes.length-1]; dm.material = dm.material.clone(); dm.material.transparent = true; dm.material.opacity = 0.30; dm.material.depthWrite = true; dm.renderOrder = 2; }
+  { const dm = respMeshes[respMeshes.length-1]; dm.material = dm.material.clone(); dm.material.transparent = true; dm.material.opacity = 0.50; dm.material.depthWrite = true; dm.renderOrder = 2; }
   await mergeBatch(respMeshes.slice(0,-1), groups.resp, { renderOrder: 4 }); // v6.8: was un-awaited -> pivot raced the merge (respiratory shards)
   respPivot = makePivot(groups.resp);
   // ribs: 31 pivots -> 4 batches (side x height); same breathing formula per batch pivot
@@ -2021,12 +2024,12 @@ async function setupRespThorax(respMeshes, thoraxMeshes){
       const holder = new THREE.Group(); groups.thorax.add(holder);
       const ms = band.map(r => r.m); body.updateMatrixWorld(true); ms.forEach(m => holder.attach(m));
       const mm = await mergeBatch(ms, holder, { renderOrder: 3 });
-      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.30; mm.material.depthWrite = true; }
+      if (mm) { mm.material.transparent = true; mm.material.opacity = 0.45; mm.material.depthWrite = false; mm.material.emissive = new THREE.Color(0x54402a); mm.material.emissiveIntensity = 0.75; } // v6.13: ribcage visible at open (was 0.30)
       const p = makePivot(holder); p.userData.side = side; pivots.ribs.push(p);
     }
   }
   const tm = await mergeBatch(thoraxMeshes.filter((m,i)=>!((i>=1&&i<=12)||(i>=20&&i<=38))), groups.thorax, { renderOrder: 3 });
-  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.30; tm.material.depthWrite = true; }
+  if (tm) { tm.material.transparent = true; tm.material.opacity = 0.45; tm.material.depthWrite = false; tm.material.emissive = new THREE.Color(0x54402a); tm.material.emissiveIntensity = 0.75; }
 }
 async function setupVessels(vesselMeshes){
   const matCache = new Map();
@@ -2064,6 +2067,10 @@ async function init(){
   buildConduction(); fitCamera(false); buildViewModes();
   document.getElementById('loadMsg').textContent = failedPacks.length?t('partial'):t('ready'); if(!failedPacks.length){document.getElementById('loadMsg').style.display='none';document.getElementById('loadBarWrap').style.display='none';}
   document.getElementById('retryBtn').style.display=failedPacks.length?'':'none';
+  { const sm=document.getElementById('stageMsg'); const coreFailed=failedPacks.filter(k=>['heart','lungs','resp','thorax'].includes(k));
+    if(sm){ if(coreFailed.length){ const namesAr={heart:'القلب',lungs:'الرئتان',resp:'المجاري الهوائية',thorax:'القفص الصدري'};
+      sm.innerHTML='⚠️ لم تصل حزمة: '+coreFailed.map(k=>namesAr[k]).join('، ')+' — تحقق من النت ثم <button onclick="location.reload()">إعادة المحاولة</button>';
+    } else sm.style.display='none'; } } // v6.13: honest stage banner, never silent empty scene
   window.__living.ready = true; checkOffline();
   // v6.3-meshopt: لا تنزيل تلقائي بعد أول إطار — الحزم غير الأساسية تُنزّل عند طلبها فقط (زر جهاز/تركيز/وجبة) ثم تُحفظ أوفلاين.
 }
@@ -2081,7 +2088,7 @@ const COND_SEGMENTS = [
   {name:'Bundle branches', t0:0.23, t1:0.26}, {name:'Purkinje network', t0:0.26, t1:0.30},
   {name:'Repolarization T', t0:0.42, t1:0.58}];
 function condActiveAt(x){ return COND_SEGMENTS.filter(g=>x>=g.t0&&x<g.t1).map(g=>g.name); }
-function buildConduction(){
+function buildConduction(){ if(failedPacks.includes('heart')) return; // v6.13: no conduction without heart geometry
   // v6.9: conduction geometry derived from the ACTUAL heart anatomy boxes (BP3D pack),
   // not fixed offsets. Every control point is clamped into its chamber ellipsoid and a
   // final vertex guard clamps the merged mesh into the heart ellipsoid, so no conduction
@@ -2525,7 +2532,7 @@ $('peritBtn').onclick=async e=>{ const btn=e.currentTarget; await showSystems(['
   e.currentTarget.classList.toggle('on',on); e.currentTarget.setAttribute('aria-pressed',String(on));
   peritMeshes.forEach(m=>{ const i=raycastTargets.indexOf(m); if(on&&i<0) raycastTargets.push(m); if(!on&&i>=0) raycastTargets.splice(i,1); }); };
 $('hr').oninput=e=>{ Physio.hrTarget=+e.target.value; };
-{ const bs=$('bright'); if(bs){ bs.value=Math.round(BRIGHT*100); bs.oninput=e=>{ BRIGHT=Math.min(3.0,Math.max(0.5,(+e.target.value)/100)); applyBrightness(); try{localStorage.setItem('apex.living.bright2',String(BRIGHT));}catch(err){} }; } applyBrightness(); } // v6.10.6 brightness slider (persisted)
+{ const bs=$('bright'); if(bs){ bs.value=Math.round(BRIGHT*100); bs.oninput=e=>{ BRIGHT=Math.min(3.0,Math.max(0.5,(+e.target.value)/100)); applyBrightness(); try{localStorage.setItem('apex.living.bright3',String(BRIGHT));}catch(err){} }; } applyBrightness(); } // v6.10.6 brightness slider (persisted)
 $('rr').oninput=e=>{ Physio.rrTarget=+e.target.value; $('rrVal').textContent=Physio.rrTarget; };
 $('depth').oninput=e=>{ Physio.depth=+e.target.value/100; };
 $('motion').oninput=e=>{ Physio.motion=+e.target.value/100; };
@@ -2597,10 +2604,10 @@ function setJawFade(on){ [[pharynxMat,0.35],[teethMat,0.55]].forEach(([m,op])=>{
 function syncFocusBtns(){ [['focusHeart','heart'],['focusBody','body'],['focusDigest','digest'],['focusJaw','jaw']].forEach(([id,k])=>{ const b=$(id); if(b) b.setAttribute('aria-pressed',String(FOCUS===k)); }); }
 $('focusHeart').onclick=()=>{ FOCUS='heart'; setJawFade(false); desiredVisible.heart=true;
   document.querySelector('[data-sys="heart"]').classList.add('on'); document.querySelector('[data-sys="heart"]').setAttribute('aria-pressed','true');
-  setGroupOpacity(groups.lungs,0.50); setGroupOpacity(groups.thorax,0.58); // v6.12: opacity floors raised (0.30 thorax over near-black bg read as very dark on Fariss device) setGroupOpacity(groups.vessels,0.55);
+  setGroupOpacity(groups.lungs,0.55); setGroupOpacity(groups.thorax,0.62); // v6.12: opacity floors raised (0.30 thorax over near-black bg read as very dark on Fariss device) setGroupOpacity(groups.vessels,0.55);
   applyFocusVisibility(); syncFocusBtns(); userMoved=false; fitCamera(false); };
 $('focusBody').onclick=async()=>{ FOCUS='body'; setJawFade(false); restoreGroupOpacity(groups.lungs); restoreGroupOpacity(groups.thorax); restoreGroupOpacity(groups.vessels);
-  applyFocusVisibility(); syncFocusBtns(); userMoved=false; await showSystems(['vessels','respExt','head','digestive','urinary']); applyFocusVisibility(); if(FOCUS==='body'){ setGroupOpacity(groups.thorax,0.10); setGroupOpacity(groups.vessels,0.16); fitCamera(false); } };
+  applyFocusVisibility(); syncFocusBtns(); userMoved=false; await showSystems(['vessels','respExt','head','digestive','urinary']); applyFocusVisibility(); if(FOCUS==='body'){ setGroupOpacity(groups.thorax,0.38); setGroupOpacity(groups.vessels,0.30); fitCamera(false); } }; // v6.13: body focus keeps cage visible (was 0.10 = vanished)
 $('focusDigest').onclick=()=>{ showSystems(['digestive','urinary','head']).then(()=>{ if(FOCUS==='digest') fitCamera(false); }); FOCUS='digest'; setJawFade(false); setGroupOpacity(groups.lungs,0.06); setGroupOpacity(groups.thorax,0.05); setGroupOpacity(groups.vessels,0.08);
   ['digestive','urinary'].forEach(k=>{ desiredVisible[k]=true; const b=document.querySelector('[data-sys="'+k+'"]'); if(b){ b.classList.add('on'); b.setAttribute('aria-pressed','true'); } });
   applyFocusVisibility(); syncFocusBtns(); userMoved=false; fitCamera(false); };
@@ -2988,7 +2995,7 @@ function acceptanceReport(){ const f=v62FpsStats(); const mins=((Date.now()-__se
 $('accCopyBtn').onclick=async()=>{ const txt=acceptanceReport(); let ok=false;
   try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){ try{ const ta=document.createElement('textarea'); ta.value=txt; ta.style.position='fixed'; ta.style.opacity='0'; document.body.appendChild(ta); ta.select(); ok=document.execCommand('copy'); ta.remove(); }catch(e2){} }
   const b=$('accCopyBtn'); const old=b.textContent; b.textContent=ok?t('copied'):'تعذّر النسخ'; setTimeout(()=>{ b.textContent=old; },1800); };
-window.__living.build=BUILD; window.__living.acceptanceReport=acceptanceReport; window.__living.setBrightness=v=>{ BRIGHT=Math.min(3.0,Math.max(0.5,+v||1)); applyBrightness(); try{localStorage.setItem('apex.living.bright2',String(BRIGHT));}catch(e){} return BRIGHT; };
+window.__living.build=BUILD; window.__living.acceptanceReport=acceptanceReport; window.__living.setBrightness=v=>{ BRIGHT=Math.min(3.0,Math.max(0.5,+v||1)); applyBrightness(); try{localStorage.setItem('apex.living.bright3',String(BRIGHT));}catch(e){} return BRIGHT; };
 $('measureBtn').onclick=()=>v62SetMeasure(!V62.on);
 $('copyMeasureBtn').onclick=()=>v62CopyReport();
 
