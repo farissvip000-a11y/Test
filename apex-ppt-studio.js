@@ -56,6 +56,9 @@
       '.aps-brow .grow{flex:1;min-width:0}',
       '.aps-brow button{min-width:40px;min-height:40px;border-radius:10px;border:1px solid var(--border,#cbd5e1);background:var(--surface2,#f1f5f9);color:inherit;cursor:pointer}',
       '.aps-brow button[aria-pressed=true]{background:var(--accent,#2563eb);color:#fff}',
+      '.aps-check{display:flex;flex-wrap:nowrap;align-items:flex-start;gap:8px;cursor:pointer;text-align:start}',
+      '.aps-check>input[type=checkbox]{flex:0 0 auto;width:24px;height:24px;margin:2px 0 0;padding:0}',
+      '.aps-check>span{flex:1 1 auto;min-width:0;line-height:1.5;overflow-wrap:break-word}',
       '.aps-brow button:disabled{opacity:.35}',
       '@media(max-width:480px){.aps-typo{grid-template-columns:1fr}}'
     ].join('\n');
@@ -202,7 +205,7 @@
       h('p', { class: 'small muted' }, L('تُحفظ على جهازك لكل مشغّل وتبقى بعد التحديث. الأزرار الأساسية 🔒 لا تختفي حتى يبقى طريق للرجوع.',
         'Saved on your device per player and kept across updates. Essential 🔒 buttons never disappear, so there is always a way back.')),
       list,
-      h('label', { class: 'aps-brow' }, focusCb, h('span', { class: 'grow' }, L('وضع التركيز: إخفاء الأزرار العائمة', 'Focus mode: hide floating buttons'))),
+      h('label', { class: 'aps-brow aps-check' }, focusCb, h('span', { class: 'grow' }, L('وضع التركيز: إخفاء الأزرار العائمة', 'Focus mode: hide floating buttons'))),
       h('div', { class: 'aps-bar', style: { marginTop: '10px' } },
         h('button', { type: 'button', onclick: function () { prefs = clone(defaults); commit(); } }, L('↺ إعادة للافتراضي', '↺ Reset to default')),
         h('button', { type: 'button', onclick: function () { overlay.remove(); } }, L('تم', 'Done'))));
@@ -301,7 +304,7 @@
       var boldCb = h('input', { type: 'checkbox', checked: !!t.bold, 'aria-label': L('نص أتخن', 'Bold body text') });
       boldCb.addEventListener('change', function () { mutate(function () { typo().bold = boldCb.checked || undefined; cur()._edited = true; }); });
       typoBox.append(
-        h('label', { class: 'row', style: { gap: '8px', alignItems: 'center' } }, boldCb,
+        h('label', { class: 'aps-check' }, boldCb,
           h('span', null, L('نص أتخن (احترافي)', 'Bold body text (professional)'))),
         slider(L('خط هذه الشريحة', 'This slide font'), function () { return (cur()._typo || {}).scale || 1; },
           function (v) { typo().scale = v; cur()._edited = true; }),
