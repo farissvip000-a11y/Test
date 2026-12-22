@@ -144,7 +144,7 @@ const { syncTaskReminders, syncReviewReminder } = __r('js/services/notify.js');
 try { __r('js/services/academic-core.js').init(); } catch (e) { console.warn('academic-core init failed', e); }
 
 const MAIN = [
-  ['home', 'home', 'nav_home'], ['library', 'library', 'nav_library'], ['flashcards', 'cards', 'nav_flashcards']
+  ['home', 'home', 'nav_home'], ['library', 'library', 'nav_library'], ['flashcards', 'cards', 'nav_flashcards'], ['mindmap', 'map', 'nav_mindmap']
 ];
 const MORE_GROUPS = [
   ['تعلّم', 'Learn', [['anatomy', 'user', 'nav_anatomy'], ['lectures', 'mic', 'nav_lectures'], ['audiolec', 'audiolec', 'nav_audiolec'], ['exams', 'exam', 'nav_exams'], ['ai', 'ai', 'nav_ai']]],
@@ -200,7 +200,7 @@ function buildNav(active) {
     ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active))
   );
   const bottom = document.getElementById('bottomnav'); bottom.textContent = '';
-  const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'] };
+  const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindmap: ['خريطة', 'Map'] };
   MAIN.forEach(([r, ic, k]) => bottom.append(h('button', { class: r === active ? 'active' : '', 'aria-current': r === active ? 'page' : null, 'aria-label': t(k), onclick: () => go(r), html: icon(ic) + `<span>${L(SHORT[r][0], SHORT[r][1])}</span>` })));
   const moreActive = MORE.some(([r]) => r === active);
   bottom.append(h('button', { class: moreActive ? 'active' : '', 'aria-haspopup': 'dialog', onclick: openMore, html: icon('more') + `<span>${L('المزيد', 'More')}</span>` }));
@@ -1389,6 +1389,13 @@ function loadQuality() {
   _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.227'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
+let _mmLoad = null;
+function loadMindmap() {
+  if (_mmLoad) return _mmLoad;
+  if (window.ApexMindMap) return (_mmLoad = Promise.resolve(window.ApexMindMap));
+  _mmLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-mindmap.js?v=5.296'; s.onload = () => window.ApexMindMap ? res(window.ApexMindMap) : rej(new Error('apex-mindmap.js loaded without ApexMindMap')); s.onerror = () => { _mmLoad = null; rej(new Error('apex-mindmap.js failed to load')); }; document.head.appendChild(s); });
+  return _mmLoad;
+}
 const ROUTES = {
   home:      () => Promise.resolve().then(() => __r('js/features/dashboard/dashboard.js')),
   library:   () => Promise.resolve().then(() => __r('js/features/library/library.js')),
@@ -1409,7 +1416,8 @@ const ROUTES = {
   profile:   () => Promise.resolve().then(() => __r('js/features/profile/profile.js')),
   social:    () => Promise.resolve().then(() => __r('js/features/social/social.js')),
   videotr:   () => loadVideotr().then(() => __r('js/features/videotr/videotr.js')),
-  audiolec:  () => loadAudiolec().then(() => __r('js/features/audiolec/audiolec.js'))
+  audiolec:  () => loadAudiolec().then(() => __r('js/features/audiolec/audiolec.js')),
+  mindmap:   () => loadMindmap()
 };
 const routeNames = Object.keys(ROUTES);
 
@@ -1571,7 +1579,8 @@ const P = {
   underline: 'M7 4v7a5 5 0 0010 0V4M5 21h14',
   ul: 'M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01',
   heading: 'M5 4v16M19 4v16M5 12h14',
-  menu: 'M4 6h16M4 12h16M4 18h16'
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  map: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'
 };
 
 function icon(name, cls = '') {
@@ -1815,7 +1824,7 @@ store_questions: 'الأسئلة',
 store_attempts: 'محاولات الامتحانات',
 store_notes: 'الملاحظات', store_lectures: 'مساحات المحاضرات', store_recordings: 'تسجيلات المحاضرات', store_extras: 'زولاي/صوت/فيديو/إعدادات الجهاز',
 store_prefs: 'الإعدادات',
-store_stats: 'الإحصائيات', notif_nudge_at: 'تذكير إن لم أدرس اليوم (الساعة)', notif_topics: 'ضمّن المواضيع التي تحتاج مراجعة في التذكير اليومي', notif_weak_body: 'مواضيع تحتاج مراجعة: {w} (أولها: {top})', store_topics: 'المواضيع', store_evidence: 'أدلة التعلم', nav_brain: 'الخريطة المعرفية', nav_today: 'اليوم', nav_anatomy: 'التشريح ثلاثي الأبعاد',
+store_stats: 'الإحصائيات', notif_nudge_at: 'تذكير إن لم أدرس اليوم (الساعة)', notif_topics: 'ضمّن المواضيع التي تحتاج مراجعة في التذكير اليومي', notif_weak_body: 'مواضيع تحتاج مراجعة: {w} (أولها: {top})', store_topics: 'المواضيع', store_evidence: 'أدلة التعلم', nav_brain: 'الخريطة المعرفية', nav_today: 'اليوم', nav_anatomy: 'التشريح ثلاثي الأبعاد', nav_mindmap: 'خرائط التشريح',
 pdf_page: 'صفحة', pdf_prev: 'الصفحة السابقة', pdf_next: 'الصفحة التالية', pdf_zoom_in: 'تكبير', pdf_zoom_out: 'تصغير', pdf_fit: 'ملاءمة العرض', pdf_search: 'بحث في PDF', pdf_searching: 'جارٍ البحث…', pdf_results: '{n} صفحة مطابقة', pdf_no_results: 'لا توجد نتائج', pdf_fullscreen: 'ملء الشاشة', pdf_highlight: 'تظليل', pdf_copy: 'نسخ', pdf_remove_hl: 'إزالة التظليل',
 convert_to: 'تحويل إلى', hl_front_ph: 'السؤال (الوجه الأمامي)', hl_new_deck: 'سيُنشأ مجموعة باسم "{n}" عند الحفظ', hl_source: 'المصدر', make_blank: 'تحويل التحديد إلى فراغ', nav_search: 'بحث', nav_profile: 'الملف الشخصي', pdf_hl_basic: 'بطاقة سؤال وجواب', pdf_hl_cloze: 'بطاقة فراغ (Cloze)', pdf_hl_copy_all: 'نسخ الكل', pdf_hl_empty: 'لا توجد تظليلات بعد. حدّد نصاً في الملف ثم اختر لوناً.', pdf_hl_list: 'التظليلات', pdf_hl_question: 'سؤال امتحان', pdf_hl_to_card: 'تحويل التظليل', review_due_body: '{n} بطاقة جاهزة للمراجعة الآن', review_due_title: 'وقت المراجعة', review_reminder_at: 'وقت تذكير المراجعة اليومي', srch_cards: 'البطاقات', srch_content: 'داخل الملفات', srch_docs: 'الملفات والمواد', srch_hint: 'اكتب كلمة للبحث في الملفات والتظليلات والملاحظات والبطاقات والأسئلة والمهام.', srch_hl: 'التظليلات', srch_indexed: 'تمت فهرسة {n} ملف', srch_indexing: 'جارٍ فهرسة الملفات… {i} من {n}', srch_more: 'و{n} نتيجة أخرى، ضيّق البحث', srch_none: 'لا توجد نتائج.', srch_notes: 'الملاحظات', srch_ph: 'ابحث في كل شيء…', srch_questions: 'أسئلة الامتحانات', srch_slide: 'شريحة', srch_sub: 'يبحث في محتوى الملفات والتظليلات والملاحظات والبطاقات والأسئلة والمهام، ويعمل دون إنترنت.', srch_subject: 'مادة', srch_tasks: 'المهام', store_search_index: 'فهرس البحث', srch_all: 'الكل',  pdf_password: 'ملف PDF هذا محمي بكلمة مرور. أدخل كلمة المرور:', pdf_wrong_password: 'كلمة المرور خاطئة. حاول مرة أخرى:',
 ai_gen_title: "توليد أسئلة وبطاقات بالذكاء الاصطناعي", ai_btn: "ذكاء اصطناعي",
@@ -1899,7 +1908,7 @@ store_questions: 'questions',
 store_attempts: 'exam attempts',
 store_notes: 'notes', store_lectures: 'lecture workspaces', store_recordings: 'lecture recordings', store_extras: 'Zolai/audio/video/device settings',
 store_prefs: 'settings',
-store_stats: 'statistics', notif_nudge_at: 'Nudge if I have not studied today (time)', notif_topics: 'Include topics that need revision in the daily reminder', notif_weak_body: 'Topics needing revision: {w} (first: {top})', store_topics: 'Topics', store_evidence: 'Learning evidence', nav_brain: 'Knowledge Map', nav_today: 'Today', nav_anatomy: '3D Anatomy',
+store_stats: 'statistics', notif_nudge_at: 'Nudge if I have not studied today (time)', notif_topics: 'Include topics that need revision in the daily reminder', notif_weak_body: 'Topics needing revision: {w} (first: {top})', store_topics: 'Topics', store_evidence: 'Learning evidence', nav_brain: 'Knowledge Map', nav_today: 'Today', nav_anatomy: '3D Anatomy', nav_mindmap: 'Anatomy Maps',
 pdf_page: 'Page', pdf_prev: 'Previous page', pdf_next: 'Next page', pdf_zoom_in: 'Zoom in', pdf_zoom_out: 'Zoom out', pdf_fit: 'Fit width', pdf_search: 'Search in PDF', pdf_searching: 'Searching…', pdf_results: '{n} page(s) match', pdf_no_results: 'No results', pdf_fullscreen: 'Full screen', pdf_highlight: 'Highlight', pdf_copy: 'Copy', pdf_remove_hl: 'Remove highlight',
 convert_to: 'Convert to', hl_front_ph: 'Question (front)', hl_new_deck: 'A deck named "{n}" will be created on save', hl_source: 'Source', make_blank: 'Turn selection into a blank', nav_search: 'Search', nav_profile: 'My profile', pdf_hl_basic: 'Question & answer card', pdf_hl_cloze: 'Cloze card', pdf_hl_copy_all: 'Copy all', pdf_hl_empty: 'No highlights yet. Select text in the file, then pick a colour.', pdf_hl_list: 'Highlights', pdf_hl_question: 'Exam question', pdf_hl_to_card: 'Convert highlight', review_due_body: '{n} cards are due for review now', review_due_title: 'Review time', review_reminder_at: 'Daily review reminder time', srch_cards: 'Cards', srch_content: 'Inside files', srch_docs: 'Files & subjects', srch_hint: 'Type a word to search files, highlights, notes, cards, questions and tasks.', srch_hl: 'Highlights', srch_indexed: '{n} files indexed', srch_indexing: 'Indexing files… {i} of {n}', srch_more: '{n} more results, narrow your search', srch_none: 'No results.', srch_notes: 'Notes', srch_ph: 'Search everything…', srch_questions: 'Exam questions', srch_slide: 'Slide', srch_sub: 'Searches file contents, highlights, notes, cards, questions and tasks. Works offline.', srch_subject: 'Subject', srch_tasks: 'Tasks', store_search_index: 'Search index', srch_all: 'All',  pdf_password: 'This PDF is password protected. Enter the password:', pdf_wrong_password: 'Wrong password. Try again:',
 ai_gen_title: "Generate questions & flashcards with AI", ai_btn: "AI",
