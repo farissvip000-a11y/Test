@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "c1a808d89944e2b98ce5eb6ced57857cecf6fd28",
+ "zolai_report_path": "outbox/report-apex-v5329-anatomy-cache-exams-2026-12-23.md",
+ "report_committed_at": "2026-12-23T15:12:16Z",
+ "report_content_sha": "f239178f13e7529841ad3ffb7c6c942f5ca3cca3528f4044ff2935b07cd39b0b",
+ "report_blob_sha": "b063fbf6674a535aa5b2efee7451af988005f331",
+ "gate_checked_at": "2026-12-23T17:12:17+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
