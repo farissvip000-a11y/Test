@@ -45,6 +45,42 @@
     doodleSand:T('doodle','نقوش رملية','#F5E6CC','#D97706','#FFF8E7','#451A03','radial-gradient(circle,#92400E33 1.5px,transparent 1.6px),linear-gradient(150deg,#FEF3C7,#FDE68A)'),
     doodleBlue:T('doodle','نقوش زرقاء','#0C1A33','#2563EB','#16294D','#EFF6FF','radial-gradient(circle,#93C5FD55 1.5px,transparent 1.6px),linear-gradient(150deg,#0C1A33,#1E3A8A)')
   };
+  /* v5.323 contrast engine (Fariss screenshot: text vanished into the
+     theme). Every ink is COMPUTED from its background with WCAG relative
+     luminance; choosing the better of black/white always yields >=4.58:1,
+     so text/buttons/headings/status/composer stay >=4.5 on all 28 themes. */
+  function hexRgb(hex) {
+    var m = /^#([0-9a-f]{6})$/i.exec(String(hex || ''));
+    if (!m) return [0, 0, 0];
+    return [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)];
+  }
+  function luminance(hex) {
+    var c = hexRgb(hex).map(function (v) {
+      v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function contrast(a, b) {
+    var l1 = luminance(a), l2 = luminance(b);
+    if (l1 < l2) { var t = l1; l1 = l2; l2 = t; }
+    return (l1 + 0.05) / (l2 + 0.05);
+  }
+  function bestOn(bg) { return contrast('#000000', bg) >= contrast('#FFFFFF', bg) ? '#000000' : '#FFFFFF'; }
+  function dangerOn(bg) {
+    var cands = ['#DC2626', '#FCA5A5', '#7F1D1D', '#000000', '#FFFFFF'], best = cands[0];
+    cands.forEach(function (c) { if (contrast(c, bg) > contrast(best, bg)) best = c; });
+    return best;
+  }
+  function themeVars(th) {
+    return { '--axd-bg': th.bg, '--axd-me': th.me, '--axd-them': th.them,
+             '--axd-ink': bestOn(th.them), '--axd-me-ink': bestOn(th.me),
+             '--axd-bg-ink': bestOn(th.bg), '--axd-danger': dangerOn(th.them) };
+  }
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { themes: THEMES, categories: CATS, contrast: contrast,
+                       bestOn: bestOn, dangerOn: dangerOn, themeVars: themeVars };
+    return;
+  }
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var css = [
@@ -79,10 +115,10 @@
     /* composer: file + flexible question + send always inside the sheet */
     '.axd-comp{display:flex!important;gap:6px!important;align-items:flex-end!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:6px max(8px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))!important;flex:none!important;background:transparent;border-top:0!important;overflow:hidden!important}',
     '.zb-composer .axd-comp{padding-inline:0!important;padding-bottom:0!important}',
-    '.axd-comp textarea{flex:1 1 0!important;width:auto!important;max-width:100%!important;min-width:0!important;min-height:52px;max-height:130px;border-radius:26px!important;padding:14px 16px!important;font-size:1rem;resize:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}',
+    '.axd-comp textarea{flex:1 1 0!important;width:auto!important;max-width:100%!important;min-width:0!important;min-height:42px;max-height:120px;border-radius:22px!important;padding:10px 15px!important;line-height:1.45;font-size:1rem;resize:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}',
     '.axd-comp textarea::placeholder{color:transparent!important}',
     '.axd-comp>button{flex:0 0 auto!important;min-width:0!important;max-width:72px!important;white-space:normal!important}',
-    '.axd-send{flex:0 0 52px!important;width:52px!important;height:52px!important;min-height:52px!important;border-radius:50%!important;padding:0!important;display:grid;place-items:center;font-size:20px;background:#6948CC!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
+    '.axd-send,.axd-comp .amr-send{flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:46px!important;border-radius:50%!important;padding:0!important;display:grid;place-items:center;font-size:20px;background:#6948CC!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
     '.axd-send span{display:none}',
     /* themes wrap onto visible rows; no chip is pushed off either edge */
     '.axd-bar{display:flex;gap:6px;align-items:center;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:6px 10px;flex:none;flex-wrap:wrap!important;overflow:hidden!important}',
@@ -94,11 +130,11 @@
     'body .modal-back:has(.apex-chat-full){padding:0!important}',
     'body .modal:has(.apex-chat-full){width:100vw!important;max-width:100vw!important;box-sizing:border-box!important;height:var(--axd-vvh,100dvh)!important;max-height:var(--axd-vvh,100dvh)!important;border-radius:0!important;margin:0!important;overflow:hidden!important}',
     '@media(min-width:1100px){body .modal:has(.apex-chat-full){width:min(980px,100vw)!important;margin-inline:auto!important}}',
-    '@media(max-width:430px){.axd-comp{gap:5px!important}.axd-send{flex-basis:48px!important;width:48px!important;height:48px!important;min-height:48px!important}.axd-comp>button{max-width:58px!important;padding-inline:8px!important}.axd-bar{padding-inline:8px}.axd-bar button{padding-inline:9px}}',
+    '@media(max-width:430px){.axd-comp{gap:5px!important}.axd-send{flex-basis:46px!important;width:46px!important;height:46px!important;min-height:46px!important}.axd-comp>button{max-width:58px!important;padding-inline:8px!important}.axd-bar{padding-inline:8px}.axd-bar button{padding-inline:9px}}',
     '.axd-live{background-size:220% 220%!important;animation:axdLive 14s ease-in-out infinite alternate}',
     '@keyframes axdLive{from{background-position:0% 40%}to{background-position:100% 60%}}',
     '@media(prefers-reduced-motion:reduce){.axd-live{animation:none}}',
-    '.axd-picker{position:absolute;inset:0;z-index:80;background:#0B0B12;color:#fff;overflow:auto;padding:14px max(12px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box}',
+    '.axd-picker{position:fixed;inset:0;width:100vw;height:100dvh;z-index:10003;background:#0B0B12;color:#fff;overflow:auto;padding:14px max(12px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box}',
     '.axd-picker h3{margin:18px 2px 10px;font-size:1rem}.axd-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-14px;background:#0B0B12;padding:10px 0;z-index:2}',
     '.axd-picker-head strong{font-size:1.15rem}.axd-picker-head button,.axd-picker-actions button{min-height:42px;border-radius:999px;border:1px solid #ffffff33;background:#1F2433;color:#fff;padding:8px 14px;font:inherit;font-weight:700}',
     '.axd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}',
@@ -107,13 +143,42 @@
     '.axd-card .pv.me{margin-inline-start:auto;border-radius:9px 9px 3px 9px}.axd-card b{position:absolute;inset-inline:9px;bottom:9px;font-size:.82rem;text-shadow:0 1px 4px #000}',
     '.axd-card .ck{position:absolute;inset-inline-end:8px;bottom:34px;width:26px;height:26px;border-radius:50%;background:#fff;color:#111;display:none;place-items:center;font-weight:900}.axd-card.on .ck{display:grid}',
     '.axd-picker-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}',
-    '.axd-chat .zb-head,.axd-chat .amr-head{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--axd-them) 88%,transparent)!important;color:var(--axd-ink)!important;border-bottom:1px solid rgba(127,127,160,.18);padding:calc(8px + env(safe-area-inset-top)) 10px 8px!important;flex-wrap:nowrap!important}',
+    '.axd-chat .zb-head,.axd-chat .amr-head{background:var(--axd-them)!important;color:var(--axd-ink)!important;border-bottom:1px solid rgba(127,127,160,.18);padding:calc(8px + env(safe-area-inset-top)) 10px 8px!important;flex-wrap:nowrap!important}',
     '.axd-chat .apex-bub,.axd-chat .zb-msg,.axd-chat .amr-m{border-radius:18px!important;padding:11px 14px!important;box-shadow:0 2px 10px rgba(10,8,40,.14);line-height:1.65}',
     '.axd-chat .apex-bub.u,.axd-chat .zb-m.me,.axd-chat .amr-m.u{border-end-end-radius:5px!important;color:var(--axd-me-ink,#fff)!important}',
     '.axd-chat .apex-bub.a,.axd-chat .zb-m.them,.axd-chat .amr-m.a{border-end-start-radius:5px!important}',
     '.axd-comp textarea{background:var(--axd-them)!important;color:var(--axd-ink)!important;border:1px solid rgba(127,127,160,.25)!important;caret-color:#7C3AED}',
     '.axd-theme-btn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,160,.3);background:var(--axd-them);color:var(--axd-ink);font-size:19px;cursor:pointer;display:grid;place-items:center}',
     '.axd-bar{display:none!important}',
+    /* v5.323: solid computed-contrast surfaces everywhere text sits */
+    '.axd-chat .zb-head,.axd-chat .amr-head{background:var(--axd-them)!important;color:var(--axd-ink)!important;backdrop-filter:none}',
+    '.axd-chat .amr-st,.axd-chat .amr-meta,.axd-chat .amr-note{opacity:1!important}',
+    '.axd-chat .amr-note{background:var(--axd-them);color:var(--axd-ink);border-radius:14px;padding:10px 12px}',
+    '.axd-chat .amr-chipbar,.axd-chat .amr-progress,.axd-chat .amr-pinbar,.axd-chat .amr-selbar,.axd-chat .amr-quotebar{background:var(--axd-them)!important;color:var(--axd-ink)!important}',
+    '.axd-chat .amr-chip{background:transparent!important;color:var(--axd-ink);border:1px solid var(--axd-ink)}',
+    '.axd-chat .amr-btn{background:var(--axd-them)!important;color:var(--axd-ink)!important;border:1px solid var(--axd-ink)!important}',
+    '.axd-chat .amr-btn.primary{background:var(--axd-me)!important;color:var(--axd-me-ink)!important;border-color:var(--axd-me)!important}',
+    '.axd-chat .amr-btn.danger{color:var(--axd-danger)!important}',
+    '.axd-chat .amr-err{color:var(--axd-danger)!important;background:var(--axd-them);border-radius:10px;padding:6px 10px}',
+    '.axd-chat .axd-send{background:var(--axd-me)!important;color:var(--axd-me-ink)!important}',
+    '.axd-chat .amr-ava{background:var(--axd-me)!important;color:var(--axd-me-ink)!important}',
+    '.axd-chat .amr-filecard{background:transparent!important;border:1px solid currentColor;color:inherit}',
+    '.axd-chat .amr-quote{background:transparent!important;color:inherit}',
+    '.axd-chat .amr-menu{background:var(--axd-them)!important;color:var(--axd-ink)!important}',
+    '.axd-chat .amr-menu button{color:var(--axd-ink)!important}',
+    '.axd-chat .amr-menu button.danger{color:var(--axd-danger)!important}',
+    '.axd-chat .amr-form label,.axd-chat .amr-librow{color:var(--axd-ink)}',
+    '.axd-chat .amr-librow{background:var(--axd-them);border-color:var(--axd-ink)}',
+    '.axd-chat .amr-form input[type=text],.axd-chat .amr-form input[type=url],.axd-chat .amr-editbox{background:var(--axd-them)!important;color:var(--axd-ink)!important;border-color:var(--axd-ink)!important}',
+    '.axd-chat .amr-prog-track{background:transparent;border:1px solid var(--axd-ink)}',
+    '.axd-chat .amr-prog-fill{background:var(--axd-me)!important}',
+    '.axd-comp textarea{caret-color:var(--axd-ink)}',
+    /* v5.323 Gemini avatar: inline SVG sparkle, offline, zero data */
+    '.axd-gem-ava{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#4285F4,#9B72CB,#D96570);color:#fff;box-shadow:0 2px 8px rgba(60,40,160,.35)}',
+    '.axd-chat .apex-bub.a{position:relative;max-width:min(calc(88% - 38px),600px)!important}',
+    '.axd-chat .apex-bub.a::before{content:"✦";position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#4285F4,#9B72CB,#D96570);color:#fff;font-size:15px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
+    '.axd-chat .zb-m.them{position:relative;max-width:min(calc(88% - 38px),600px)!important}',
+    '.axd-chat .zb-m.them::before{content:"ز";position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);color:#fff;font-size:14px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
   ].join('');
   var st = document.createElement('style'); st.id = 'apex-chat-design-css'; st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
@@ -139,10 +204,9 @@
     var th = THEMES[p.theme] || THEMES.apex;
     root.classList.add('axd-chat');
     root.classList.toggle('axd-live', !!th.live && !p.bg);
-    root.style.setProperty('--axd-bg', th.bg); root.style.setProperty('--axd-me', th.me);
-    root.style.setProperty('--axd-them', th.them); root.style.setProperty('--axd-ink', th.ink);
-    var mx=/^#([0-9a-f]{6})$/i.exec(th.me), lum=mx?(0.2126*parseInt(mx[1].slice(0,2),16)+0.7152*parseInt(mx[1].slice(2,4),16)+0.0722*parseInt(mx[1].slice(4,6),16))/255:0;
-    root.style.setProperty('--axd-me-ink', lum>0.72?'#1E1B3A':'#FFFFFF');
+    var vars = themeVars(th);
+    Object.keys(vars).forEach(function (k) { root.style.setProperty(k, vars[k]); });
+    root.style.color = vars['--axd-bg-ink'];
     root.style.backgroundColor = th.bg;
     root.style.setProperty('background-image', p.bg ? 'url("' + p.bg + '")' : (th.css || 'none'), 'important');
     root.style.backgroundSize = th.cat === 'doodle' && !p.bg ? '24px 24px,36px 36px,cover' : 'cover';
@@ -183,10 +247,11 @@
     };
     function openPicker(){
       root.querySelectorAll('.axd-picker').forEach(function(x){x.remove();});
-      var pk=document.createElement('section');pk.className='axd-picker';pk.setAttribute('aria-label','سمة الدردشة');
+      var pk=document.createElement('section');pk.className='axd-picker';pk.setAttribute('role','dialog');pk.setAttribute('aria-modal','true');pk.setAttribute('aria-label','سمة الدردشة');
+      pk.addEventListener('keydown',function(e){if(e.key==='Escape'){pk.remove();open.focus();}});
       var head=document.createElement('div');head.className='axd-picker-head';
       head.innerHTML='<strong>سمة الدردشة</strong>';
-      var close=document.createElement('button');close.type='button';close.textContent='إغلاق';close.onclick=function(){pk.remove();};head.appendChild(close);pk.appendChild(head);
+      var close=document.createElement('button');close.type='button';close.textContent='✕ إغلاق';close.setAttribute('aria-label','إغلاق الثيمات والرجوع للدردشة');close.onclick=function(){pk.remove();open.focus();};head.appendChild(close);pk.appendChild(head);
       CATS.forEach(function(cat){
         var h=document.createElement('h3');h.textContent=cat[1];pk.appendChild(h);
         var grid=document.createElement('div');grid.className='axd-grid';
@@ -197,7 +262,7 @@
           if(th.cat==='doodle')card.style.backgroundSize='18px 18px,26px 26px,cover';
           card.innerHTML='<span class="pv them"></span><span class="pv me"></span><span class="ck">✓</span><b></b>';
           card.querySelector('.them').style.background=th.them;card.querySelector('.me').style.background=th.me;
-          card.querySelector('b').textContent=th.name;
+          var lb=card.querySelector('b');lb.textContent=th.name;lb.style.background=th.them;lb.style.color=bestOn(th.them);lb.style.padding='3px 8px';lb.style.borderRadius='999px';lb.style.textShadow='none';
           card.onclick=function(){setTheme(root,id);};
           grid.appendChild(card);
         });
@@ -207,7 +272,7 @@
       var gal=document.createElement('button');gal.type='button';gal.textContent='🖼 خلفية من المعرض';gal.onclick=function(){file.click();};
       var clr=document.createElement('button');clr.type='button';clr.textContent='إزالة خلفية المعرض';
       clr.onclick=function(){var prefs=load('apex-chat-theme',{}),k=chatKey(root);if(prefs[k])delete prefs[k].bg;save('apex-chat-theme',prefs);applyTheme(root);};
-      actions.append(gal,clr);pk.appendChild(actions);root.appendChild(pk);applyTheme(root);
+      actions.append(gal,clr);pk.appendChild(actions);root.appendChild(pk);applyTheme(root);close.focus();
     }
     var open=document.createElement('button');open.type='button';open.className='axd-theme-btn';open.textContent='🎨';open.title='الثيمات والخلفية';open.setAttribute('aria-label','الثيمات والخلفية');open.onclick=openPicker;
     bar.append(file);
@@ -236,6 +301,13 @@
     if (!root || root.dataset.axd) { if (root) { applyTheme(root); dedupe(root); } return; }
     root.dataset.axd = '1';
     themeBar(root); applyTheme(root); dedupe(root);
+    if (root.classList.contains('apex-chat-full') && !root.querySelector('.axd-gem-ava')) {
+      var ghead = root.querySelector('.apex-chat-head,.zb-head,.amr-head') || root;
+      var gava = document.createElement('span'); gava.className = 'axd-gem-ava';
+      gava.setAttribute('aria-hidden', 'true'); gava.title = 'Gemini';
+      gava.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10C7.8 11.3 11.3 7.8 12 2z"/></svg>';
+      ghead.insertBefore(gava, ghead.firstChild);
+    }
     root.querySelectorAll('textarea').forEach(function (ta) {
       ta.removeAttribute('placeholder'); /* no grey example text (Fariss) */
       if (!ta.getAttribute('aria-label')) ta.setAttribute('aria-label', 'اكتب سؤالك');
@@ -245,7 +317,7 @@
       c.querySelectorAll('button').forEach(function (b) {
         if (/إرسال|اسأل|➤|send/i.test(b.textContent || '') || b.classList.contains('zb-send')) {
           b.classList.add('axd-send'); b.setAttribute('aria-label', 'إرسال'); b.title = 'إرسال';
-          if (!/➤/.test(b.textContent)) b.innerHTML = '➤';
+          if (!b.querySelector('svg')) b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>';
         }
       });
     });
@@ -255,5 +327,5 @@
   }
   new MutationObserver(function () { scan(); }).observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState !== 'loading') scan(); else document.addEventListener('DOMContentLoaded', scan);
-  window.APEX_CHAT_DESIGN = { themes: THEMES, categories: CATS, scan: scan };
+  window.APEX_CHAT_DESIGN = { themes: THEMES, categories: CATS, scan: scan, contrast: contrast, bestOn: bestOn, themeVars: themeVars };
 })();

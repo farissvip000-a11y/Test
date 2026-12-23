@@ -43,7 +43,7 @@ ok('merge: server rows win, local queued survive, both reply shapes', () => {
   assert.equal(merged[2].state, 'queued_offline');
 });
 ok('static guards: real Muse only, no exit, setup+unlink/delete/export, outbox', () => {
-  assert.ok(!/gemini|generativelanguage|openai|anthropic\.com/i.test(src.replace(/no Gemini|لا Gemini|بلا بديل/g, '')),
+  assert.ok(!/gemini|generativelanguage|openai|anthropic\.com/i.test(src.replace(/no Gemini|لا Gemini|ولا Gemini|زي Gemini|بلا بديل/g, '')), // guide mentions only, no endpoint
     'no AI-provider endpoint/fallback');
   assert.ok(!/window\.open|location\.href\s*=|target=["']_blank/.test(src), 'no button leaves APEX');
   for (const s of ['/v1/activate', '/v1/apex/messages', '/v1/unlink', '/v1/me', '/v1/export',

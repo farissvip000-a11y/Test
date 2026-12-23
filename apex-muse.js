@@ -20,7 +20,7 @@
   /* Fariss seed: his Muse is «زولاي». Setup name / Muse heartbeat override
      it for any other user; the pill label is always dynamic. */
   var DEFAULT_NAME = 'زولاي';
-  var MAX_FILE = 4 * 1024 * 1024, MAX_TEXT = 20000;
+  var MAX_FILE = 100 * 1024 * 1024, MAX_TEXT = 20000; // v5.323: 100MB files both ways, chunked + resumable
   /* v5.319 fast check: starts the moment the chat button is pressed.
      1.5s while a reply is awaited, 4s idle-open, light+ETag payloads
      (304 = almost no data), stops on close/hidden, error backoff. */
@@ -40,6 +40,7 @@
   }
   function stateLabel(state, name) {
     if (state === 'queued_offline') return 'في الانتظار على جهازك — تُرسل عند عودة النت';
+    if (state === 'uploading') return 'جارٍ الرفع…';
     if (state === 'pending' || state === 'claimed') return 'بانتظار ' + cleanName(name);
     if (state === 'answered') return 'ردّ ' + cleanName(name);
     return state || '';
@@ -62,14 +63,15 @@
   function normalizeMsg(m) {
     var reply = null;
     if (m.reply && (m.reply.text || m.reply.attachment || m.reply.b64)) reply = { text: m.reply.text || '', ts: m.reply.ts || null, b64: m.reply.b64 || null, has_b64: !!(m.reply.b64 || m.reply.has_b64), att_name: m.reply.att_name || (m.reply.attachment && m.reply.attachment.name) || null, att_mime: m.reply.att_mime || (m.reply.attachment && m.reply.attachment.mime) || null };
-    else if (m.reply_text || m.reply_b64 || m.reply_has_b64) reply = { text: m.reply_text || '', ts: null, b64: m.reply_b64 || null, has_b64: !!(m.reply_b64 || m.reply_has_b64), att_name: m.reply_att_name || null, att_mime: m.reply_att_mime || null };
+    else if (m.reply_text || m.reply_b64 || m.reply_has_b64 || m.reply_parts) reply = { text: m.reply_text || '', ts: null, b64: m.reply_b64 || null, has_b64: !!(m.reply_b64 || m.reply_has_b64 || m.reply_parts), att_name: m.reply_name || m.reply_att_name || null, att_mime: m.reply_mime || m.reply_att_mime || null, att_size: m.reply_size || null, parts: m.reply_parts || null, quote: m.reply_quote || null };
     return {
       id: m.id || null, client_id: m.client_id, text: m.text || '',
       attachment_name: m.attachment_name || (m.attachment && m.attachment.name) || null,
       attachment_b64: m.attachment_b64 || null,
-      attachment_mime: m.attachment_mime || (m.attachment && m.attachment.mime) || null,
-      attachment_size: m.attachment_size || (m.attachment && m.attachment.size) || null,
+      attachment_mime: m.attachment_mime || m.att_mime || (m.attachment && m.attachment.mime) || null,
+      attachment_size: m.attachment_size || m.att_size || (m.attachment && m.attachment.size) || null,
       att_has_b64: !!(m.attachment_b64 || m.att_has_b64),
+      att_parts: m.att_parts || m.attachment_parts || null,
       state: m.state || 'pending', reply: reply, ts: m.ts || null,
       edited: !!m.edited, pinned: !!m.pinned, quote: m.quote || null,
       reply_edited: !!m.reply_edited, reply_pinned: !!m.reply_pinned
@@ -128,10 +130,30 @@
   }
   function b64Bytes(b64) { var l = String(b64 || '').length; return Math.floor(l * 3 / 4); }
   var CHUNK_CHARS = 700000;
+  var CHUNK_BYTES = 525000; // binary slice -> exactly 700000 base64 chars
   function chunkPlan(b64) {
     var str = String(b64 || ''), parts = [];
     for (var i = 0; i < str.length; i += CHUNK_CHARS) parts.push(str.slice(i, i + CHUNK_CHARS));
     return parts;
+  }
+  function uploadParts(size) { return Math.max(1, Math.ceil((Number(size) || 0) / CHUNK_BYTES)); }
+  function missingParts(total, received) {
+    var have = {}; (received || []).forEach(function (i) { have[i] = true; });
+    var out = []; for (var i = 0; i < total; i++) if (!have[i]) out.push(i);
+    return out;
+  }
+  function progressPct(done, total) { return total ? Math.min(100, Math.floor(done * 100 / total)) : 100; }
+  /* v5.323 avatar: deterministic gradient from the Muse's own name, so
+     each user's Muse (Fariss's «زولاي» or any other) gets its own avatar
+     with zero downloads and full offline support. */
+  function avatarHue(n) {
+    var h = 0, str = cleanName(n);
+    for (var i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) % 360;
+    return h;
+  }
+  function avatarGradient(n) {
+    var h = avatarHue(n);
+    return 'linear-gradient(145deg,hsl(' + h + ',72%,52%),hsl(' + ((h + 70) % 360) + ',78%,42%))';
   }
   function mediaKind(mime, name) {
     var m = String(mime || '');
@@ -148,7 +170,8 @@
   }
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
-              normalizeMsg: normalizeMsg, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME };
+              normalizeMsg: normalizeMsg, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
+              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
   window.ApexMuseRelay = api;
@@ -202,6 +225,255 @@
       return call('/v1/apex/attachment-complete', { method: 'POST', body: { client_id: m.client_id, parts: parts.length } });
     });
   }
+  /* ---------- v5.323 big-file transfer: resumable upload/download ----------
+     Upload jobs (with the File blob itself) and downloaded media live in
+     IndexedDB 'apex-muse-transfer', so an interrupted 100MB transfer
+     resumes after closing APEX without re-sending finished chunks.
+     Downloaded reply media is saved permanently in «وسائطي» (media store)
+     and plays offline inside the bubble/viewer. */
+  var mediaCache = {};   // id -> {url,name,mime,size}
+  var dlProgress = {};   // message id -> {done,total}
+  var upProgress = {};   // client_id -> {done,total,name}
+  var transferring = {}; // guard: one runner per job/message
+  function tdb() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open('apex-muse-transfer', 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('uploads')) db.createObjectStore('uploads', { keyPath: 'client_id' });
+        if (!db.objectStoreNames.contains('media')) db.createObjectStore('media', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('dlchunks')) db.createObjectStore('dlchunks', { keyPath: 'key' });
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+  function tStore(store, mode, fn) {
+    return tdb().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(store, mode), rq = fn(tx.objectStore(store));
+        rq.onsuccess = function () { resolve(rq.result); };
+        rq.onerror = function () { reject(rq.error); };
+      });
+    });
+  }
+  function tPut(store, rec) { return tStore(store, 'readwrite', function (os) { return os.put(rec); }); }
+  function tGet(store, key) { return tStore(store, 'readonly', function (os) { return os.get(key); }); }
+  function tDel(store, key) { return tStore(store, 'readwrite', function (os) { return os.delete(key); }); }
+  function tAll(store) { return tStore(store, 'readonly', function (os) { return os.getAll(); }); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function withRetry(fn, tries) {
+    var attempt = 0;
+    function go() {
+      return fn().catch(function (e) {
+        attempt++;
+        if (attempt >= (tries || 6) || (e.status >= 400 && e.status < 500 && e.status !== 409)) throw e;
+        return sleep(Math.min(30000, 1000 * Math.pow(2, attempt - 1))).then(go);
+      });
+    }
+    return go();
+  }
+  function blobToB64(blob) {
+    return blob.arrayBuffer().then(function (buf) {
+      var bytes = new Uint8Array(buf), bin = '';
+      for (var i = 0; i < bytes.length; i += 32768)
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 32768));
+      return btoa(bin);
+    });
+  }
+  function b64ToBytes(b64) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return bytes;
+  }
+  function cacheMedia(rec) {
+    if (mediaCache[rec.id]) URL.revokeObjectURL(mediaCache[rec.id].url);
+    mediaCache[rec.id] = { url: URL.createObjectURL(rec.blob), name: rec.name,
+                           mime: rec.mime, size: rec.size, blob: rec.blob };
+  }
+  function loadMediaCache() {
+    return tAll('media').then(function (recs) { (recs || []).forEach(cacheMedia); })
+      .catch(function () {});
+  }
+  function saveToMedia(id, name, mime, blob) {
+    var rec = { id: id, name: name || 'ملف', mime: mime || blob.type || null,
+                size: blob.size, blob: blob, ts: Date.now() };
+    cacheMedia(rec);
+    return tPut('media', rec).catch(function () {
+      renderStatus('اتنزّل الملف لكن الحفظ في وسائطي فشل — مساحة الجهاز؟');
+    }).then(function () { return saveToLibrary(id, rec.name, rec.mime, blob); });
+  }
+  /* v5.323: also save into the APEX library itself (fariss-uni
+     documents/blobs, same schema the library players open offline).
+     Deterministic ids dedupe re-downloads/re-sends. */
+  function libraryKind(mime, name) {
+    var k = mediaKind(mime, name), ext = String(name || '').toLowerCase();
+    if (k !== 'file') return k;
+    if (/\.pptx?$/.test(ext)) return 'pptx';
+    if (/\.docx$/.test(ext)) return 'docx';
+    if (/\.txt$/.test(ext)) return 'txt';
+    return 'other';
+  }
+  function idbPut(store, rec) {
+    return new Promise(function (resolve) {
+      var req = indexedDB.open('fariss-uni');
+      req.onerror = function () { resolve(false); };
+      req.onsuccess = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(store)) { resolve(false); return; }
+        var rq = db.transaction(store, 'readwrite').objectStore(store).put(rec);
+        rq.onsuccess = function () { resolve(true); };
+        rq.onerror = function () { resolve(false); };
+      };
+    });
+  }
+  function saveToLibrary(id, name, mime, blob) {
+    var safe = String(id).replace(/[^a-zA-Z0-9_-]/g, '-');
+    var docId = 'doc-muse-' + safe, blobId = 'blob-muse-' + safe;
+    return idbGet('documents', docId).then(function (existing) {
+      if (existing && existing.blobId) return true;
+      return idbPut('blobs', { id: blobId, blob: blob, size: blob.size, type: mime || blob.type || '' })
+        .then(function (okBlob) {
+          if (!okBlob) return false;
+          return idbPut('documents', {
+            id: docId, name: name, fileName: name, kind: libraryKind(mime, name),
+            mime: mime || blob.type || null, size: blob.size,
+            subjectId: null, folderId: null, blobId: blobId,
+            favorite: 0, lastOpened: 0, progress: 0,
+            textCache: 'من دردشة ' + cleanName(cfg && cfg.name) + ' — محفوظ تلقائيًا'
+          });
+        });
+    }).catch(function () { return false; });
+  }
+  function showProgress(label, done, total) {
+    var bar = document.getElementById('amr-progress');
+    if (!bar) return;
+    if (!label) { bar.style.display = 'none'; return; }
+    bar.style.display = 'flex';
+    bar.querySelector('.amr-prog-label').textContent =
+      label + ' — ' + progressPct(done, total) + '% (جزء ' + done + '/' + total + ')';
+    bar.querySelector('.amr-prog-fill').style.width = progressPct(done, total) + '%';
+  }
+  function refreshProgressBar() {
+    var k;
+    for (k in upProgress) return showProgress('⬆️ رفع ' + upProgress[k].name, upProgress[k].done, upProgress[k].total);
+    for (k in dlProgress) return showProgress('⬇️ تنزيل ' + dlProgress[k].name, dlProgress[k].done, dlProgress[k].total);
+    showProgress(null);
+  }
+  /* Upload one persisted job. Server status decides which chunks are
+     already there; only missing chunks go out. Job survives app close. */
+  function runUpload(job) {
+    if (transferring['up:' + job.client_id] || !configured()) return Promise.resolve();
+    transferring['up:' + job.client_id] = true;
+    var head = { client_id: job.client_id, text: job.text || '(ملف)',
+                 attachment_name: job.name, attachment_mime: job.mime,
+                 attachment_size: job.size, attachment_parts: job.parts, quote: job.quote || null };
+    return withRetry(function () { return postMessage(head); }).then(function (r) {
+      if (r.state && r.state !== 'uploading') return finishUpload(job, r.state);
+      return call('/v1/apex/attachment-status?client_id=' + encodeURIComponent(job.client_id))
+        .catch(function () { return { received: job.sent || [] }; })
+        .then(function (st) {
+          var received = (st.received && st.received.length ? st.received : (job.sent || []));
+          var missing = missingParts(job.parts, received);
+          var done = job.parts - missing.length;
+          upProgress[job.client_id] = { done: done, total: job.parts, name: job.name };
+          refreshProgressBar();
+          if (done > 0 && missing.length) renderStatus('استئناف رفع ' + job.name + ' من جزء ' + (done + 1) + '/' + job.parts);
+          return missing.reduce(function (p, idx) {
+            return p.then(function () {
+              var slice = job.blob.slice(idx * CHUNK_BYTES, (idx + 1) * CHUNK_BYTES);
+              return blobToB64(slice).then(function (data) {
+                return withRetry(function () {
+                  return call('/v1/apex/attachment-chunk',
+                    { method: 'POST', body: { client_id: job.client_id, idx: idx, data: data } });
+                });
+              }).then(function () {
+                done++;
+                job.sent = (job.sent || []).concat(idx);
+                upProgress[job.client_id] = { done: done, total: job.parts, name: job.name };
+                refreshProgressBar();
+                return tPut('uploads', job).catch(function () {});
+              });
+            });
+          }, Promise.resolve()).then(function () {
+            return withRetry(function () {
+              return call('/v1/apex/attachment-complete',
+                { method: 'POST', body: { client_id: job.client_id, parts: job.parts } });
+            });
+          }).then(function () { return finishUpload(job, 'pending'); });
+        });
+    }).catch(function (e) {
+      renderStatus('وقف رفع ' + job.name + ' (' + (e.message || e) + ') — حيكمل تلقائيًا من محل ما وقف');
+    }).then(function () {
+      delete transferring['up:' + job.client_id];
+      delete upProgress[job.client_id]; refreshProgressBar();
+    });
+  }
+  function finishUpload(job, state) {
+    var m = msgs.filter(function (x) { return x.client_id === job.client_id; })[0];
+    if (m) { m.state = state === 'uploading' ? 'pending' : state; saveMsgs(); }
+    return saveToMedia('att:' + job.client_id, job.name, job.mime, job.blob)
+      .then(function () { return tDel('uploads', job.client_id).catch(function () {}); })
+      .then(function () { render(); refreshInbox(); });
+  }
+  function resumeUploads() {
+    if (!configured()) return Promise.resolve();
+    return tAll('uploads').then(function (jobs) {
+      return (jobs || []).reduce(function (p, job) {
+        return p.then(function () { return runUpload(job); });
+      }, Promise.resolve());
+    }).catch(function () {});
+  }
+  /* Download a chunked reply into «وسائطي», resumable via stored chunks. */
+  function ensureReplyMedia(m) {
+    if (!m || !m.id || !m.reply || !m.reply.parts) return Promise.resolve();
+    var mediaId = 'reply:' + m.id;
+    if (mediaCache[mediaId] || transferring['dl:' + m.id] || !configured()) return Promise.resolve();
+    transferring['dl:' + m.id] = true;
+    var total = m.reply.parts, name = m.reply.att_name || ('مرفق من ' + cleanName(cfg && cfg.name));
+    return tAll('dlchunks').then(function (recs) {
+      var have = {};
+      (recs || []).forEach(function (r) { if (r.msg === m.id) have[r.idx] = r.bytes; });
+      var missing = missingParts(total, Object.keys(have).map(Number));
+      var done = total - missing.length;
+      dlProgress[m.id] = { done: done, total: total, name: name };
+      refreshProgressBar();
+      return missing.reduce(function (p, idx) {
+        return p.then(function () {
+          return withRetry(function () {
+            return call('/v1/apex/reply-chunk?message_id=' + encodeURIComponent(m.id) + '&idx=' + idx);
+          }).then(function (j) {
+            var bytes = b64ToBytes(j.data);
+            have[idx] = bytes; done++;
+            dlProgress[m.id] = { done: done, total: total, name: name };
+            refreshProgressBar();
+            return tPut('dlchunks', { key: m.id + ':' + idx, msg: m.id, idx: idx, bytes: bytes })
+              .catch(function () {});
+          });
+        });
+      }, Promise.resolve()).then(function () {
+        var ordered = [];
+        for (var i = 0; i < total; i++) ordered.push(have[i]);
+        var blob = new Blob(ordered, m.reply.att_mime ? { type: m.reply.att_mime } : undefined);
+        return saveToMedia(mediaId, name, m.reply.att_mime, blob).then(function () {
+          return Promise.all(ordered.map(function (_, i) {
+            return tDel('dlchunks', m.id + ':' + i).catch(function () {});
+          }));
+        }).then(function () {
+          renderStatus('اتحفظ ' + name + ' في وسائطي ومكتبة APEX — متاح أوفلاين ✅');
+          render();
+        });
+      });
+    }).catch(function (e) {
+      renderStatus('وقف تنزيل ' + name + ' (' + (e.message || e) + ') — حيكمل تلقائيًا');
+    }).then(function () {
+      delete transferring['dl:' + m.id];
+      delete dlProgress[m.id]; refreshProgressBar();
+    });
+  }
+  function ensureAllReplyMedia() {
+    msgs.forEach(function (m) { ensureReplyMedia(m); });
+  }
   function saveMsgs() {
     save(MSG_KEY, msgs.map(function (m) {
       var c = Object.assign({}, m, { attachment_b64: null });
@@ -230,7 +502,11 @@
       if (j.last_muse) lastMuseTs = j.last_muse;
       msgs = mergeMessages(msgs, j.messages || []);
       save(MSG_KEY, msgs); render();
-      var missingAttachment = msgs.some(function (m) { return (m.reply && m.reply.has_b64 && !m.reply.b64) || (m.att_has_b64 && !m.attachment_b64); });
+      ensureAllReplyMedia();
+      var missingAttachment = msgs.some(function (m) {
+        return (m.reply && m.reply.has_b64 && !m.reply.b64 && !m.reply.parts) ||
+               (m.att_has_b64 && !m.attachment_b64 && !(m.att_parts > 12));
+      });
       if (!full && missingAttachment) { refreshing = false; return refreshInbox(true); }
     }).catch(function () {
       pollFailures++;
@@ -247,13 +523,18 @@
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var css = [
     '#zb-boot-fab,.zb-fab{display:none!important}', // one dynamic Muse pill only; panel stays via «أدوات»
-    '#amr-fab{position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:82px;min-height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;cursor:pointer}',
+    '#amr-fab{position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:#5838B5;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:82px;min-height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;cursor:pointer}',
     '#amr-fab .amr-badge{position:absolute;top:-6px;inset-inline-end:-6px;background:#DC2626;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}',
     '#amr-panel{position:fixed;inset:0;z-index:10000;background:#0B0918;display:none}',
     '#amr-panel.open{display:block}',
     '.amr-sheet{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;background:var(--surface,#fff);color:var(--text,#111);border-radius:0;display:flex;flex-direction:column;overflow:hidden;font-family:inherit}',
     '@media(min-width:1100px){.amr-sheet{max-width:980px;margin:0 auto;box-shadow:0 0 0 1px rgba(127,127,160,.25)}}',
     '.amr-head{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--border,#ddd);flex-wrap:nowrap;flex:none}',
+    '.amr-ava-mini{flex:0 0 30px;width:30px;height:30px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;align-self:flex-end;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
+    '.amr-row-a{display:flex;gap:7px;align-items:flex-end;align-self:flex-end;max-width:min(94%,680px)}',
+    '.amr-row-a .amr-m.a{max-width:100%}',
+    '#amr-fab{display:inline-flex;align-items:center;gap:8px}',
+    '#amr-fab .amr-ava-mini{flex-basis:32px;width:32px;height:32px;border:2px solid rgba(255,255,255,.5)}',
     '.amr-ava{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px}',
     '.amr-who{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.3;color:inherit}.amr-head b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amr-st{font-size:.8rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.amr-ic{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;display:grid;place-items:center}',
@@ -269,6 +550,11 @@
     '.amr-media{margin:4px 0}.amr-media video{display:block;width:100%;max-width:340px;border-radius:12px;background:#000}.amr-media audio{width:min(300px,100%)}',
     '.amr-filecard{display:flex;gap:10px;align-items:center;background:rgba(127,127,160,.16);border-radius:12px;padding:10px;cursor:pointer;min-width:min(260px,100%)}',
     '.amr-filecard .ic{font-size:26px}.amr-filecard .nm{font-weight:800;word-break:break-all}.amr-filecard .sz{font-size:.78rem;opacity:.8}',
+    '.amr-progress{flex:none;display:none;flex-direction:column;gap:5px;padding:8px 12px;border-top:1px solid rgba(127,127,160,.25);font-size:.85rem;font-weight:800}',
+    '.amr-prog-track{height:10px;border-radius:999px;background:rgba(127,127,160,.25);overflow:hidden}',
+    '.amr-prog-fill{height:100%;width:0;background:linear-gradient(90deg,#0EA5A4,#6948CC);border-radius:999px;transition:width .3s}',
+    '.amr-quotebar{flex:none;display:flex;gap:8px;align-items:center;padding:6px 12px;border-top:1px solid rgba(127,127,160,.25)}',
+    '.amr-quote-text{flex:1;min-width:0;border-inline-start:3px solid #F59E0B;padding:4px 8px;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.amr-chipbar{flex:none;display:flex;gap:8px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid rgba(127,127,160,.25)}',
     '.amr-chip{display:flex;gap:8px;align-items:center;background:rgba(127,127,160,.16);border-radius:999px;padding:6px 10px;font-size:.85rem;font-weight:700;max-width:100%}',
     '.amr-chip img{width:34px;height:34px;object-fit:cover;border-radius:8px}.amr-chip button{border:0;background:transparent;color:inherit;font-weight:900;cursor:pointer}',
@@ -277,7 +563,10 @@
     '.amr-librow{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid rgba(127,127,160,.3);border-radius:12px;cursor:pointer}',
     '.amr-viewer{position:fixed;inset:0;z-index:10001;background:rgba(5,4,16,.96);display:grid;place-items:center;padding:16px;box-sizing:border-box}',
     '.amr-viewer img{max-width:100%;max-height:100%;border-radius:10px}',
-    '.amr-foot textarea{flex:1;min-width:0;min-height:50px;max-height:130px;border:0;border-radius:25px;padding:14px 16px;font:inherit;background:var(--surface2,#fff);color:inherit;resize:none;box-shadow:0 1px 3px rgba(10,8,40,.2)}',
+    '.amr-send{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:#6948CC;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
+    '.amr-send:disabled{opacity:.55}',
+    '.amr-foot{align-items:center}',
+    '.amr-foot textarea{flex:1;min-width:0;min-height:42px;height:42px;max-height:120px;border:0;border-radius:22px;padding:10px 15px;line-height:1.45;overflow-y:auto;font:inherit;background:var(--surface2,#fff);color:inherit;resize:none;box-shadow:0 1px 3px rgba(10,8,40,.2)}',
     '.amr-form{display:flex;flex-direction:column;gap:10px}.amr-form label{font-weight:700;font-size:.9rem}',
     '.amr-form input[type=text],.amr-form input[type=url]{width:100%;box-sizing:border-box;min-height:48px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit}',
     '.amr-note{font-size:.85rem;line-height:1.8;opacity:.85}.amr-err{color:#DC2626;font-weight:700}',
@@ -296,7 +585,8 @@
 
   var fab = el('button'); fab.id = 'amr-fab'; fab.type = 'button';
   var badge = el('span', 'amr-badge', ''); badge.style.display = 'none';
-  var fabLabel = el('span'); fab.append(fabLabel, badge);
+  var fabAva = el('span', 'amr-ava-mini', 'ز'); fabAva.setAttribute('aria-hidden', 'true');
+  var fabLabel = el('span'); fab.append(fabAva, fabLabel, badge);
   document.body.appendChild(fab);
 
   var panel = el('div'); panel.id = 'amr-panel'; panel.setAttribute('role', 'dialog');
@@ -319,12 +609,23 @@
   var fileInput = el('input'); fileInput.type = 'file'; fileInput.multiple = true; fileInput.accept = '*/*'; fileInput.hidden = true;
   var input = el('textarea'); input.maxLength = MAX_TEXT;
   input.setAttribute('aria-label', 'رسالتك إلى ' + name());
-  var sendBtn = el('button', 'amr-btn primary', 'إرسال'); sendBtn.type = 'button';
+  var sendBtn = el('button', 'amr-send'); sendBtn.type = 'button';
+  sendBtn.title = 'إرسال'; sendBtn.setAttribute('aria-label', 'إرسال');
+  sendBtn.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>';
   foot.append(fileBtn, fileInput, input, sendBtn);
   var pinBar = el('div', 'amr-pinbar'); pinBar.style.display = 'none';
   var selBar = el('div', 'amr-selbar'); selBar.style.display = 'none';
   var chipBar = el('div', 'amr-chipbar'); chipBar.style.display = 'none';
-  sheet.append(head, pinBar, body, selBar, chipBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
+  var progBar = el('div', 'amr-progress'); progBar.id = 'amr-progress';
+  var progLabel = el('div', 'amr-prog-label'); var progTrack = el('div', 'amr-prog-track');
+  progTrack.appendChild(el('div', 'amr-prog-fill')); progBar.append(progLabel, progTrack);
+  var quoteBar = el('div', 'amr-quotebar'); quoteBar.id = 'amr-quotebar'; quoteBar.style.display = 'none';
+  var quoteText = el('span', 'amr-quote-text');
+  var quoteCancel = el('button', 'amr-ic', '✕'); quoteCancel.type = 'button';
+  quoteCancel.title = 'إلغاء الاقتباس'; quoteCancel.setAttribute('aria-label', 'إلغاء الاقتباس');
+  quoteCancel.onclick = function () { quoteCtx = null; renderQuoteBar(); };
+  quoteBar.append(quoteText, quoteCancel);
+  sheet.append(head, pinBar, body, selBar, progBar, chipBar, quoteBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
 
   function unread() {
     var seen = load(SEEN_KEY, 0);
@@ -337,7 +638,11 @@
     var n = unread(); badge.textContent = n; badge.style.display = n ? 'grid' : 'none';
   }
   function renderStatus(extra) {
-    title.textContent = name(); avatar.textContent = name().charAt(0) || 'M';
+    title.textContent = name();
+    avatar.textContent = name().charAt(0) || 'M';
+    avatar.style.background = avatarGradient(name());
+    fabAva.textContent = name().charAt(0) || 'M';
+    fabAva.style.background = avatarGradient(name());
     var parts = [];
     if (!navigator.onLine) parts.push('جهازك أوفلاين');
     else if (configured()) parts.push(lastSeenLabel(museOnline, lastMuseTs));
@@ -368,17 +673,14 @@
     });
     wrap.appendChild(menu);
     wrap.onclick = function (e) { if (e.target === wrap) closeMenu(); };
-    document.body.appendChild(wrap);
+    sheet.appendChild(wrap); // inside themed chat: computed contrast applies
   }
   function msgMenu(m, isReply) {
     var text = isReply ? (m.reply && m.reply.text || '') : m.text;
     var items = [];
     items.push({ icon: '📋', label: 'نسخ', fn: function () { copyText(text); renderStatus('تم النسخ'); } });
     if (!isReply) items.push({ icon: '✏️', label: 'تعديل', fn: function () { editMsg(m); } });
-    items.push({ icon: '↩️', label: 'رد', fn: function () {
-      quoteCtx = (isReply ? name() + ': ' : 'أنا: ') + text.slice(0, 140);
-      input.value = ''; input.focus(); renderStatus('رد على: ' + quoteCtx.slice(0, 60));
-    } });
+    items.push({ icon: '↩️', label: 'رد باقتباس', fn: function () { setQuote(m, isReply); } });
     items.push({ icon: '📌', label: (isReply ? m.reply_pinned : m.pinned) ? 'إلغاء التثبيت' : 'تثبيت', fn: function () {
       if (isReply) m.reply_pinned = !m.reply_pinned; else m.pinned = !m.pinned;
       save(MSG_KEY, msgs); render();
@@ -424,7 +726,61 @@
     cancelB.onclick = closeMenu;
     menu.append(ta, saveB, cancelB); wrap.appendChild(menu);
     wrap.onclick = function (e) { if (e.target === wrap) closeMenu(); };
-    document.body.appendChild(wrap); ta.focus();
+    sheet.appendChild(wrap); ta.focus();
+  }
+  /* ---------- v5.323 swipe-to-reply (touch + mouse, WhatsApp-style) ----------
+     Drag a bubble toward the centre; past the threshold the quote bar
+     appears above the composer (cancellable) and the sent bubble shows
+     the quote. The quote also reaches the relay/Muse. */
+  function quoteTextFor(m, isReply) {
+    var who = isReply ? name() : 'أنا';
+    var body = isReply ? (m.reply && m.reply.text || '') : m.text;
+    if (!body || body === '(ملف)') {
+      var att = isReply ? (m.reply && m.reply.att_name) : m.attachment_name;
+      body = att ? '📎 ' + att : '(ملف)';
+    }
+    return who + ': ' + body.slice(0, 200);
+  }
+  function setQuote(m, isReply) {
+    quoteCtx = quoteTextFor(m, isReply);
+    renderQuoteBar();
+    input.focus();
+  }
+  function renderQuoteBar() {
+    var bar = document.getElementById('amr-quotebar');
+    if (!bar) return;
+    bar.style.display = quoteCtx ? 'flex' : 'none';
+    if (quoteCtx) bar.querySelector('.amr-quote-text').textContent = '↩️ ' + quoteCtx;
+  }
+  function bindSwipe(node, m, isReply) {
+    var sx = 0, sy = 0, dx = 0, active = false, fired = false;
+    var dir = isReply ? 1 : -1; // toward centre: reply bubbles sit at end
+    node.style.touchAction = 'pan-y';
+    node.addEventListener('pointerdown', function (e) {
+      if (selectMode) return;
+      sx = e.clientX; sy = e.clientY; dx = 0; active = true; fired = false;
+    });
+    node.addEventListener('pointermove', function (e) {
+      if (!active) return;
+      dx = e.clientX - sx;
+      var dy = e.clientY - sy;
+      if (Math.abs(dy) > Math.abs(dx) * 1.5) { active = false; node.style.transform = ''; return; }
+      var move = Math.max(0, Math.min(72, dx * dir));
+      node.style.transform = move ? 'translateX(' + (move * dir) + 'px)' : '';
+      if (move >= 56 && !fired) {
+        fired = true;
+        if (navigator.vibrate) navigator.vibrate(15);
+        setQuote(m, isReply);
+      }
+    });
+    function end() {
+      active = false;
+      node.style.transition = 'transform .18s';
+      node.style.transform = '';
+      setTimeout(function () { node.style.transition = ''; }, 200);
+    }
+    node.addEventListener('pointerup', end);
+    node.addEventListener('pointercancel', end);
   }
   function bindLongPress(node, m, isReply) {
     var timer = null, sx = 0, sy = 0;
@@ -478,7 +834,7 @@
   }
   function openViewer(att) {
     var mime = sniffMime(att.b64, att.mime, att.name), kind = mediaKind(mime, att.name);
-    var url = URL.createObjectURL(base64Blob(att.b64, mime));
+    var url = att.url || URL.createObjectURL(base64Blob(att.b64, mime));
     var v = el('div', 'amr-viewer'); var box = el('div', 'box');
     var cap = el('div', null, (att.name || 'مرفق') + ' · ' + formatSize(att.size || b64Bytes(att.b64)));
     cap.style.cssText = 'color:#fff;font-weight:800;text-align:center;word-break:break-all';
@@ -490,30 +846,32 @@
     else { node = el('div', null, '📄'); node.style.fontSize = '72px'; }
     var row = el('div'); row.style.cssText = 'display:flex;gap:8px';
     var dl = el('button', 'amr-btn primary', '⬇️ حفظ الملف'); dl.type = 'button';
-    dl.onclick = function (e) { e.stopPropagation(); downloadBlob(base64Blob(att.b64, mime), att.name || 'apex-muse-attachment'); };
+    dl.onclick = function (e) { e.stopPropagation(); downloadBlob(att.blob || base64Blob(att.b64, mime), att.name || 'apex-muse-attachment'); };
     var cl = el('button', 'amr-btn', '✕'); cl.type = 'button';
-    cl.onclick = function () { v.remove(); URL.revokeObjectURL(url); };
+    cl.onclick = function () { v.remove(); if (!att.url) URL.revokeObjectURL(url); };
     row.append(dl, cl); box.append(cap, node, row); v.appendChild(box);
-    v.onclick = function (e) { if (e.target === v) { v.remove(); URL.revokeObjectURL(url); } };
-    document.body.appendChild(v);
+    v.onclick = function (e) { if (e.target === v) { v.remove(); if (!att.url) URL.revokeObjectURL(url); } };
+    sheet.appendChild(v);
   }
   function renderMedia(att) {
     var wrap = el('div', 'amr-media');
     var mime = sniffMime(att.b64, att.mime, att.name), kind = mediaKind(mime, att.name);
     var size = att.size || b64Bytes(att.b64);
-    if (!att.b64) {
+    if (!att.b64 && !att.url) {
       var wait = el('div', 'amr-filecard');
-      wait.append(el('span', 'ic', '⏳'), el('span', null, (att.name || 'مرفق') + ' — جارٍ التحميل…'));
+      var prog = att.progress ? ' — ' + progressPct(att.progress.done, att.progress.total) +
+        '% (جزء ' + att.progress.done + '/' + att.progress.total + ')' : ' — جارٍ التحميل…';
+      wait.append(el('span', 'ic', '⏳'), el('span', null, (att.name || 'مرفق') + prog));
       wrap.appendChild(wait); return wrap;
     }
     if (kind === 'image') {
       var img = el('img', 'amr-img'); img.alt = att.name || 'صورة';
-      img.src = 'data:' + mime + ';base64,' + att.b64;
+      img.src = att.url || ('data:' + mime + ';base64,' + att.b64);
       img.onclick = function () { openViewer(att); };
       wrap.appendChild(img);
     } else if (kind === 'video' || kind === 'audio') {
       var av = el(kind); av.controls = true; av.preload = 'metadata';
-      av.src = URL.createObjectURL(base64Blob(att.b64, mime));
+      av.src = att.url || URL.createObjectURL(base64Blob(att.b64, mime));
       wrap.appendChild(av);
     } else {
       var card = el('div', 'amr-filecard');
@@ -538,10 +896,15 @@
     msgs.forEach(function (m) {
       var u = el('div', 'amr-m u' + (selected[m.client_id] ? ' sel' : ''));
       if (m.quote) u.appendChild(el('div', 'amr-quote', m.quote));
-      if (m.attachment_name || m.attachment_b64) u.appendChild(renderMedia({ b64: m.attachment_b64, name: m.attachment_name, mime: m.attachment_mime, size: m.attachment_size }));
+      if (m.attachment_name || m.attachment_b64) {
+        var own = mediaCache['att:' + m.client_id];
+        u.appendChild(renderMedia({ b64: m.attachment_b64, url: own && own.url, blob: own && own.blob,
+          name: m.attachment_name, mime: m.attachment_mime, size: m.attachment_size,
+          progress: upProgress[m.client_id] || null }));
+      }
       if (m.text && m.text !== '(ملف)') u.appendChild(el('div', null, m.text + (m.edited ? '  (معدّلة)' : '')));
       else if (m.edited) u.appendChild(el('div', null, '(معدّلة)'));
-      bindLongPress(u, m, false);
+      bindLongPress(u, m, false); bindSwipe(u, m, false);
       var tick = m.state === 'answered' ? '✓✓' : (m.state === 'queued_offline' ? '🕐' : '✓');
       var when = m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
       u.appendChild(el('div', 'amr-meta', (when ? when + ' ' : '') + tick + (m.state === 'queued_offline' || m.state === 'pending' || m.state === 'claimed' ? ' ' + stateLabel(m.state, name()) : '')));
@@ -549,10 +912,21 @@
       if (m.reply && (m.reply.text || '') === lastReply && !m.reply.b64) return; // no repeated identical replies
       if (m.reply) { lastReply = m.reply.text || '';
         var a = el('div', 'amr-m a' + (selected[m.client_id + ':r'] ? ' sel' : ''));
-        bindLongPress(a, m, true);
-        if (m.reply.b64 || m.reply.has_b64) a.appendChild(renderMedia({ b64: m.reply.b64, name: m.reply.att_name || ('مرفق من ' + name()), mime: m.reply.att_mime, size: m.reply.att_size }));
+        bindLongPress(a, m, true); bindSwipe(a, m, true);
+        if (m.reply.quote) a.appendChild(el('div', 'amr-quote', m.reply.quote));
+        if (m.reply.b64 || m.reply.has_b64) {
+          var got = mediaCache['reply:' + m.id];
+          a.appendChild(renderMedia({ b64: m.reply.b64, url: got && got.url, blob: got && got.blob,
+            name: m.reply.att_name || ('مرفق من ' + name()), mime: m.reply.att_mime,
+            size: m.reply.att_size, progress: dlProgress[m.id] || null }));
+        }
         if (m.reply.text) a.appendChild(el('div', null, m.reply.text));
-        body.appendChild(a);
+        var rowA = el('div', 'amr-row-a');
+        var mini = el('span', 'amr-ava-mini', name().charAt(0) || 'M');
+        mini.style.background = avatarGradient(name());
+        mini.setAttribute('aria-hidden', 'true');
+        rowA.append(a, mini);
+        body.appendChild(rowA);
       }
     });
     renderBars();
@@ -597,7 +971,10 @@
 '   وما حيظهر تاني؛ لو ضاع، لازم ربط جديد بكود دعوة جديد.',
 '8. ارجع للدردشة ورسل رسالة تجربة: «الو، معاك؟» وانتظر الرد داخل APEX.',
 '9. للإرفاق اضغط 📎: من الجهاز أو من مكتبة APEX نفسها، وتقدر تختار',
-'   عدة ملفات سوا (لحد 10، كل ملف لحد 4MB). الصور والفيديو والصوت',
+'   عدة ملفات سوا (لحد 10، كل ملف لحد 100MB). الملف الكبير بيتقسم',
+'   ويترسل تلقائيًا مع شريط تقدم، ولو النت قطع بيكمل من محل ما وقف',
+'   حتى بعد قفل التطبيق. الرفع بيستهلك بيانات بحجم الملف تقريبًا.',
+'   الصور والفيديو والصوت',
 '   بتظهر داخل الفقاعة، والضغط عليها بيفتحها كاملة داخل APEX.',
 '',
 '## تعليمات Muse حقك (الصق ليهو الجزء دا مع الرمز)',
@@ -613,8 +990,11 @@
 '   ومرفقها إن وجد. الـclaim بيعلّمها claimed عشان ما تتكرر.',
 '4. رد على كل رسالة: POST ' + b + '/v1/muse/reply بنفس الهيدر وجسم',
 '   {"message_id":"<id>","text":"<ردك>"}',
-'   ولإرسال صورة/ملف أضف "attachment_b64":"<base64>" — الصورة بتظهر',
-'   داخل فقاعة الدردشة في APEX. الحدود: نص لحد 20000 حرف، ملف لحد 4MB.',
+'   ولإرسال ملف كبير (لحد 100MB) استعمل reply_parts + /v1/muse/reply-chunk',
+'   + /v1/muse/reply-complete بأجزاء 700000 حرف base64، مع reply_name/',
+'   reply_mime/reply_size — APEX بينزّلو مجزأ بتقدم وبيحفظو في «وسائطي»',
+'   أوفلاين. للملف الصغير أضف "attachment_b64":"<base64>" — الصورة بتظهر',
+'   داخل فقاعة الدردشة في APEX. الحدود: نص لحد 20000 حرف، ملف لحد 100MB مجزأ.',
 '5. كرر heartbeat مع كل فحص عشان حالة «متصل الآن» تظهر صح في APEX.',
 '6. ما تطلب كلمة مرور في الشات أبدًا، وما تشارك بيانات المستخدم مع أي',
 '   جهة دون طلبو، وما تحرّف نصوص كتبو أو أسئلتو؛ ميّز الشرح عن الأصل.',
@@ -736,6 +1116,7 @@
     f.appendChild(el('div', 'amr-note', 'الوسيط: ' + (cfg ? cfg.base : '—') + ' · الاسم: ' + name()));
     function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
     action('📖 شرح الربط التفصيلي (نسخ/مشاركة)', '', function () { renderGuide(renderSettings); });
+    action('📁 وسائطي — المحفوظة على جهازك (تشتغل أوفلاين)', '', renderMediaLibrary);
     action('تصدير رسائلي (JSON)', '', function () {
       call('/v1/export').then(function (j) {
         downloadBlob(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }), 'apex-muse-export.json');
@@ -752,6 +1133,12 @@
       call('/v1/me', { method: 'DELETE' }).catch(function () {}).then(function () {
         cfg = null; outbox = []; msgs = [];
         [CFG_KEY, OUT_KEY, MSG_KEY, SEEN_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+        ['uploads', 'media', 'dlchunks'].forEach(function (store) {
+          tAll(store).then(function (recs) {
+            (recs || []).forEach(function (r) { tDel(store, r.client_id || r.id || r.key); });
+          }).catch(function () {});
+        });
+        mediaCache = {};
         render();
       });
     });
@@ -759,6 +1146,40 @@
     body.appendChild(f);
   }
 
+  /* ---------- v5.323 «وسائطي»: downloaded/sent media, offline in IDB ---------- */
+  function renderMediaLibrary() {
+    foot.style.display = 'none'; body.textContent = '';
+    var f = el('div', 'amr-form');
+    f.appendChild(el('div', 'amr-note',
+      'وسائطي: كل ملف وصلك من ' + name() + ' أو رسلتو بيتحفظ هنا وفي مكتبة APEX تلقائيًا وبيشتغل أوفلاين داخل APEX.'));
+    var list = el('div', 'amr-form'); f.appendChild(list);
+    var back = el('button', 'amr-btn', 'رجوع للدردشة'); back.type = 'button';
+    back.onclick = render; f.appendChild(back);
+    body.appendChild(f); renderStatus('جارٍ قراءة وسائطي…');
+    tAll('media').then(function (recs) {
+      recs = (recs || []).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+      renderStatus(recs.length ? recs.length + ' ملف في وسائطي' : 'وسائطي فاضية لسه');
+      if (!recs.length) list.appendChild(el('div', 'amr-note', 'لا وسائط بعد — اطلب من ' + name() + ' فيديو أو ملف وحيتحفظ هنا.'));
+      recs.forEach(function (rec) {
+        cacheMedia(rec);
+        var row = el('div', 'amr-librow');
+        var kind = mediaKind(rec.mime, rec.name);
+        var mid = el('span');
+        mid.append(el('div', null, (kind === 'video' ? '🎬 ' : kind === 'audio' ? '🎵 ' : kind === 'image' ? '🖼️ ' : '📄 ') + rec.name),
+          el('div', 'amr-note', formatSize(rec.size) + ' · ' + new Date(rec.ts).toLocaleString()));
+        var play = el('button', 'amr-btn primary', 'تشغيل'); play.type = 'button';
+        play.onclick = function () {
+          openViewer({ url: mediaCache[rec.id].url, blob: rec.blob, name: rec.name, mime: rec.mime, size: rec.size });
+        };
+        var del = el('button', 'amr-btn danger', 'حذف'); del.type = 'button';
+        del.onclick = function () {
+          if (!confirm('حذف ' + rec.name + ' من وسائطي على جهازك؟')) return;
+          tDel('media', rec.id).then(function () { delete mediaCache[rec.id]; renderMediaLibrary(); });
+        };
+        row.append(mid, play, del); list.appendChild(row);
+      });
+    }).catch(function () { renderStatus('تعذّرت قراءة وسائطي'); });
+  }
   function base64Blob(b64, mime) {
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -793,7 +1214,7 @@
     var added = 0, rejected = [];
     Array.prototype.forEach.call(list || [], function (f) {
       if (!f) return;
-      if (f.size > MAX_FILE) { rejected.push(f.name + ' أكبر من 4MB'); return; }
+      if (f.size > MAX_FILE) { rejected.push(f.name + ' أكبر من 100MB'); return; }
       if (pendingFiles.length >= 10) { rejected.push('الحد 10 ملفات في المرة'); return; }
       pendingFiles.push(f); added++;
     });
@@ -910,7 +1331,9 @@
       });
     });
   }
-  /* ---------- send: text + several files together, chunked when large ---------- */
+  /* ---------- send: text + files; every file is a persisted upload job ----------
+     Pick a big file once: APEX slices/chunks it, shows progress, retries,
+     and resumes after interruption/close from IndexedDB (v5.323). */
   var sending = false;
   function send() {
     if (sending) return;
@@ -918,53 +1341,59 @@
     if (!text && !pendingFiles.length) return;
     if (text.length > MAX_TEXT) { renderStatus('الرسالة أطول من 20000 حرف'); return; }
     if (!configured()) { renderSetup(); return; }
-    sending = true; sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال…';
+    sending = true; sendBtn.disabled = true; sendBtn.setAttribute('aria-label', 'جارٍ الإرسال');
     var files = pendingFiles.slice();
-    var jobs = files.length ? files.map(function (f, i) { return { file: f, text: i === 0 ? text : '' }; })
-                             : [{ file: null, text: text }];
-    var doneCount = 0;
-    jobs.reduce(function (p, job) {
-      return p.then(function () {
-        var prep = job.file ? fileToB64(job.file) : Promise.resolve(null);
-        return prep.then(function (got) {
-          var m = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random()),
-                    text: job.text || '(ملف)', ts: Date.now(), quote: quoteCtx || null, state: 'queued_offline' };
-          if (got) {
-            m.attachment_name = got.file.name; m.attachment_b64 = got.b64;
-            m.attachment_mime = got.file.type || null; m.attachment_size = got.file.size;
-            m.attachment = { name: got.file.name, size: got.file.size, mime: got.file.type || null };
-            m.att_has_b64 = true;
-          }
-          msgs.push(m); saveMsgs(); render();
-          return postMessageChunked(m, function (i, n) {
-            renderStatus('جارٍ رفع ' + (job.file ? job.file.name : '') + ' — جزء ' + i + '/' + n);
-          }).then(function () {
-            m.state = 'pending'; doneCount++;
-          }).catch(function (e) {
-            if (!navigator.onLine && (!m.attachment_b64 || m.attachment_b64.length <= 1200000)) {
-              outbox.push(m); save(OUT_KEY, outbox);
-              renderStatus('أوفلاين — الرسالة في الانتظار على جهازك');
-            } else {
-              m.state = 'queued_offline';
-              renderStatus('فشل إرسال ' + (job.file ? job.file.name : 'الرسالة') + ': ' + (e.message || e) + ' — الملف لسه مختار، جرّب تاني');
-              throw e;
-            }
-          }).then(function () { saveMsgs(); render(); });
+    var totalBytes = files.reduce(function (a, f) { return a + f.size; }, 0);
+    function done() { sending = false; sendBtn.disabled = false; sendBtn.setAttribute('aria-label', 'إرسال'); }
+    if (!files.length) {
+      var m0 = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random()),
+                 text: text, ts: Date.now(), quote: quoteCtx || null, state: 'queued_offline' };
+      msgs.push(m0); saveMsgs(); render();
+      postMessage(m0).then(function () { m0.state = 'pending'; })
+        .catch(function () { outbox.push(m0); save(OUT_KEY, outbox);
+          renderStatus('أوفلاين — الرسالة في الانتظار على جهازك'); })
+        .then(function () {
+          input.value = ''; autoGrow(); quoteCtx = null; renderQuoteBar(); saveMsgs(); render(); done();
+          refreshInbox(); schedulePoll();
+        });
+      return;
+    }
+    var jobsP = files.reduce(function (p, file, i) {
+      return p.then(function (jobs) {
+        return compressImage(file).then(function (f) {
+          var m = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random() + i),
+                    text: i === 0 && text ? text : '(ملف)', ts: Date.now(),
+                    quote: i === 0 ? (quoteCtx || null) : null, state: 'queued_offline',
+                    attachment_name: f.name, attachment_mime: f.type || null,
+                    attachment_size: f.size, att_parts: uploadParts(f.size), att_has_b64: true };
+          msgs.push(m);
+          var job = { client_id: m.client_id, text: m.text, name: f.name,
+                      mime: f.type || null, size: f.size, parts: uploadParts(f.size),
+                      blob: f, sent: [], ts: Date.now(), quote: m.quote || null };
+          jobs.push(job);
+          return tPut('uploads', job).then(function () { return jobs; });
         });
       });
-    }, Promise.resolve()).then(function () {
-      input.value = ''; pendingFiles = []; quoteCtx = null; renderChips();
-      renderStatus(doneCount > 1 ? 'اترسلت ' + doneCount + ' ملفات سوا ✅' : '');
-      refreshInbox(); schedulePoll();
-    }).catch(function () { /* status already shown; files stay selected for retry */ })
-      .then(function () { sending = false; sendBtn.disabled = false; sendBtn.textContent = 'إرسال'; });
+    }, Promise.resolve([]));
+    jobsP.then(function (jobs) {
+      input.value = ''; autoGrow(); pendingFiles = []; quoteCtx = null; renderQuoteBar(); renderChips();
+      saveMsgs(); render(); done();
+      if (totalBytes > 10 * 1024 * 1024)
+        renderStatus('رفع ' + formatSize(totalBytes) + ' — بيستهلك بيانات بنفس الحجم تقريبًا، وبيكمل لو النت قطع');
+      return jobs.reduce(function (p, job) {
+        return p.then(function () { return runUpload(job); });
+      }, Promise.resolve());
+    }).catch(function (e) {
+      done();
+      renderStatus('تعذّر تجهيز الملف: ' + (e.message || e) + ' — الملفات لسه مختارة، جرّب تاني');
+    });
   }
 
   /* ---------- wiring ---------- */
   function open() {
     panel.classList.add('open'); save(SEEN_KEY, Date.now()); render(); renderChips();
     pollFailures = 0;
-    flushOutbox().then(function () { return refreshInbox(); }); // check starts on button press
+    flushOutbox().then(function () { return resumeUploads(); }).then(function () { return refreshInbox(); }); // check starts on button press
     schedulePoll();
     if (configured()) input.focus();
   }
@@ -978,6 +1407,12 @@
     else renderStatus('الأدوات تُحمَّل بعد…');
   };
   sendBtn.onclick = send;
+  input.rows = 1;
+  function autoGrow() {
+    input.style.height = '42px';
+    input.style.height = Math.min(120, Math.max(42, input.scrollHeight)) + 'px';
+  }
+  input.addEventListener('input', autoGrow);
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
   fileBtn.onclick = function () {
     openMenu('إرفاق ملفات', [
@@ -989,7 +1424,7 @@
     addFiles(fileInput.files);
     fileInput.value = ''; // same file can be chosen again
   };
-  addEventListener('online', function () { renderStatus(); pollFailures = 0; flushOutbox().then(function () { return refreshInbox(); }); });
+  addEventListener('online', function () { renderStatus(); pollFailures = 0; flushOutbox().then(function () { return resumeUploads(); }).then(function () { return refreshInbox(); }); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
     else if (panel.classList.contains('open')) refreshInbox();
@@ -1004,5 +1439,6 @@
   setInterval(function () {
     if (configured() && navigator.onLine && !document.hidden && !panel.classList.contains('open')) refreshInbox();
   }, 60000);
-  if (configured()) flushOutbox(); // deliver anything queued from a previous session
+  loadMediaCache().then(function () { render(); });
+  if (configured()) { flushOutbox(); resumeUploads(); } // resume anything queued/interrupted from a previous session
 })();

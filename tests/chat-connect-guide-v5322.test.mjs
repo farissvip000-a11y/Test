@@ -14,5 +14,5 @@ test('v5.322 guide copy/share/download, no baked secrets',()=>{
  assert.ok(!/APEX-(?!Muse-Connect-Guide)[A-Za-z0-9_-]{16,}/.test(js));
 });
 test('v5.322 version markers',()=>{
- assert.ok(idx.includes('apex-muse.js?v=5.322')); assert.ok(sw.includes("SW_VERSION = '5.322'"));
+ assert.ok(idx.includes('apex-muse.js?v=5.323')); assert.ok(sw.includes("SW_VERSION = '5.323'"));
 });
