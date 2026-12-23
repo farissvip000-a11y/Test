@@ -1,0 +1,27 @@
+{
+ "zolai_report_commit": "cb54fca0853df4ce63f64134720112017eeb7571",
+ "zolai_report_path": "outbox/report-apex-v5323-bigfile-themes-2026-12-23.md",
+ "report_committed_at": "2026-12-23T09:27:26Z",
+ "report_content_sha": "4498df1240f2deafe4b41101353592a95af88059a1f3ac46c8b73ce03bf60672",
+ "report_blob_sha": "92244a31595cf0ae127dd5f4e85de0503d05e5db",
+ "gate_checked_at": "2026-12-23T09:27:26.655114+00:00",
+ "zolai_verification": "direct-api (push confirmed) + base-branch anchor",
+ "version": "v5.323",
+ "base_commit": "814de3da48d80958211ad9082cc417b28afdc53c",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.323"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.323"
+ },
+ "tests": {
+  "summary": "client 8 suites pass (bigfile 28, themes-contrast 28x4>=4.5); worker bigfile 16/16, chunks 10/10, relay 16/16, isolation 31/31; local e2e 42MB up/50MB down hash match; worker deployed health max_file_mb=100",
+  "report_path": "outbox/report-apex-v5323-bigfile-themes-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false
+}
