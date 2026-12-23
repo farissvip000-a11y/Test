@@ -1,0 +1,27 @@
+{
+ "zolai_report_commit": "474686c71dba8c315cbce74ac033b70e89e0a4dd",
+ "zolai_report_path": "outbox/report-apex-v5322-guide-media-files-2026-12-23.md",
+ "report_committed_at": "2026-12-23T08:20:40Z",
+ "report_content_sha": "02754770f252777e37d09e003d448b09188499ac85f3e31142b976a7b78f628a",
+ "report_blob_sha": "10896d5ee4384d23db3c3cf4e16fb14d6c0514d1",
+ "gate_checked_at": "2026-12-23T08:20:47.253645+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.322",
+ "base_commit": "96ec18bf4679ea2227a1ffae9abaae50010b4907",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.322"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.322"
+ },
+ "tests": {
+  "summary": "client 18/18; worker chunks 10/10, relay 15/15, isolation 31/31",
+  "report_path": "outbox/report-apex-v5322-guide-media-files-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false
+}
