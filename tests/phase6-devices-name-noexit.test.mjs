@@ -1,0 +1,12 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert';
+const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const bridge = readFileSync(new URL('../apex-bridge.js', import.meta.url), 'utf8');
+const lib = readFileSync(new URL('../apex-library.js', import.meta.url), 'utf8');
+const mind = readFileSync(new URL('../mind-studio.html', import.meta.url), 'utf8');
+assert.ok(idx.includes('ApexAssistantName') && idx.includes("'Muse'"), 'dynamic name default Muse');
+assert.ok(idx.includes('ApexInternalView'), 'internal viewer');
+assert.ok(bridge.includes('apex.assistantName'), 'name setting field');
+assert.ok(!bridge.includes('window.open') && !lib.includes('window.open') && !mind.includes('window.open'), 'no button leaves APEX');
+assert.ok(!idx.includes("fab.textContent = 'ز'"), 'no single-letter fab');
+console.log('phase6 name/noexit tests PASS (5 assertions)');

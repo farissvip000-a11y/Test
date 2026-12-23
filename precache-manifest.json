@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "88ad9bdec0515276ba876df6b8474f2e85a4e1a7fe6cafd2b14ea45d3026212f",
-  "s": 132621,
-  "gz": 38570,
+  "h": "23c693255c1f397652c95c02c7b452079fd1582e5322171333916e19151b9056",
+  "s": 135350,
+  "gz": 39349,
   "g": "shell"
  },
  {
@@ -15,9 +15,9 @@
  },
  {
   "u": "./apex-design.css",
-  "h": "0dc4c030dbcb3f7baf28c49a69aaf723a92c3000883d30073e6bce8348013c68",
-  "s": 61479,
-  "gz": 15460,
+  "h": "459479daceedd2ff1812f6f4f576d97b3c6eb23b54d0b0ae4caae57ffde5c195",
+  "s": 78493,
+  "gz": 19066,
   "g": "critical"
  },
  {
@@ -197,9 +197,9 @@
  },
  {
   "u": "./apex-design-system.js",
-  "h": "bf4043482b7d48af7dd7c449e09a8423ae3ed4c8c5ce6a0b6456fac056288ccb",
-  "s": 6917,
-  "gz": 2865,
+  "h": "925b59a60a22db9f66f30f8e43fc1e0ca06eb352209930880db164346de0c4b8",
+  "s": 11270,
+  "gz": 4385,
   "g": "critical"
  },
  {
@@ -239,16 +239,16 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "e45e6da36548df10296fe8247a6d7454a4e90082df26a2399132f8bfd9fac334",
-  "s": 278603,
-  "gz": 89139,
+  "h": "402655c52c48190d68df0ad1970a2f8525b14a5981f46ade27194fb86680b24f",
+  "s": 279283,
+  "gz": 89265,
   "g": "critical"
  },
  {
   "u": "./apex-library.js",
-  "h": "57a1ab06f4042ca2350f64b0a74dc9a4221ca95ee902aa60224ad64be236674a",
-  "s": 551695,
-  "gz": 165978,
+  "h": "bda6d435b69cf3be28daf2fbb28d051fb92333f35e54c9bc6c2c775491fc99bd",
+  "s": 551760,
+  "gz": 165986,
   "g": "critical"
  },
  {
@@ -365,9 +365,9 @@
  },
  {
   "u": "./apex-bridge.js",
-  "h": "c38b0c18a7238ed46b615ce853b8eb46edae34ba5ed534639a4858f57417b198",
-  "s": 269095,
-  "gz": 76466,
+  "h": "1b53c8b61051321e08e88abe7d20996fad0467bdd2834fc25dfdea1edfb236b9",
+  "s": 269197,
+  "gz": 76479,
   "g": "optional"
  },
  {
@@ -540,9 +540,9 @@
  },
  {
   "u": "./mind-studio.html",
-  "h": "ff6d5aafd1826fef6638b917bceb2533bd63b41b9126824a3654139e3eeb93fd",
-  "s": 104668,
-  "gz": 32404,
+  "h": "5ff38380c5aa9d462970f0c09e6a741042dcfddf488b6c7fe21f1834a1286614",
+  "s": 104885,
+  "gz": 32489,
   "g": "optional"
  },
  {

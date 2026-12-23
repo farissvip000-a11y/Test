@@ -92,8 +92,92 @@
     }
   }
 
+  /* Phase6 (Fariss 2026-12-23): the floating «الميزات» button is deleted
+     from every surface. The features themselves stay; only the floater
+     goes. Removed here (design/floating layer) whenever it is (re)added,
+     and display:none in apex-design.css P6.0 as the first-paint guard. */
+  function killFeaturesButton() {
+    var b = document.getElementById('apex-f100-btn');
+    if (b) b.remove();
+  }
+
+  /* Phase6 (Fariss 2026-12-23 «بدل زر ز عايز زر يكون زولاي»): the Zolai
+     floater reads «زولاي», not «ز». Boot FAB is labelled in index.html;
+     the bridge FAB (apex-bridge.js, outside this layer) is relabelled
+     here — text node only, badge/drag/click untouched. CSS P6.8 makes
+     it a pill in the same slot. */
+  function labelZolaiButton() {
+    document.querySelectorAll('#zb-boot-fab,.zb-fab').forEach(function (fab) {
+      for (var i = 0; i < fab.childNodes.length; i++) {
+        var n = fab.childNodes[i];
+        if (n.nodeType === 3 && n.textContent.trim() === 'ز') { n.textContent = 'زولاي'; break; }
+      }
+    });
+  }
+
+  /* Phase6 device adaptation: one measured class per device/orientation
+     on <html> (CSS media queries carry layout pre-JS; this makes the
+     class explicit, testable, and available to every component). */
+  function deviceClass() {
+    var w = innerWidth, h = innerHeight, land = w > h;
+    if (w <= 380) return 'phone-s';
+    if (w <= 600) return land ? 'phone-l' : 'phone';
+    if (!land && w <= 1100) return 'tablet-p';
+    if (land && w < 1200) return 'tablet-l';
+    return 'laptop';
+  }
+  function paintDevice() {
+    try {
+      var root = document.documentElement;
+      root.dataset.deviceClass = deviceClass();
+      root.dataset.orientation = innerWidth > innerHeight ? 'landscape' : 'portrait';
+    } catch (e) { /* best-effort */ }
+  }
+
+  /* Phase6: a dragged focus timer keeps inline left/top; on resize or
+     rotation that stranded it mid-screen / over the bottom nav (measured
+     x=336 stale at 430px). Re-clamp into the viewport, above the nav. */
+  function clampFloaters() {
+    try {
+      var nav = document.getElementById('bottomnav');
+      var navH = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
+      document.querySelectorAll('.fp-root,.zb-fab').forEach(function (el) {
+        if (!el.style.left && !el.style.top) return; /* slot-positioned */
+        var w = el.offsetWidth || 56, h = el.offsetHeight || 56;
+        var x = Math.min(Math.max(4, el.offsetLeft), Math.max(4, innerWidth - w - 4));
+        var y = Math.min(Math.max(4, el.offsetTop), Math.max(4, innerHeight - navH - h - 8));
+        el.style.left = x + 'px'; el.style.top = y + 'px';
+        el.style.right = 'auto'; el.style.bottom = 'auto';
+      });
+    } catch (e) { /* best-effort */ }
+  }
+
+  /* Phase6 anatomy anti-flash: CSS hides legacy chrome until the studio
+     root lands, with a 2.2s reveal fallback if the studio script is
+     dead. When the studio IS present but the GLB/stage is slow, keep
+     waiting (ds-an-waiting) so the old UI never flashes mid-load. */
+  var anPoll = null;
+  function anatomyWait() {
+    var root = document.querySelector('.an-root:not(.an-studio-root)');
+    if (!root) { if (anPoll) { clearInterval(anPoll); anPoll = null; } return; }
+    if (window.ApexAnatomyStudio) root.classList.add('ds-an-waiting');
+    if (!anPoll) {
+      var tries = 0;
+      anPoll = setInterval(function () {
+        tries++;
+        var r = document.querySelector('.an-root:not(.an-studio-root)');
+        if (!r || tries > 40) { clearInterval(anPoll); anPoll = null; if (r) r.classList.remove('ds-an-waiting'); return; }
+        if (window.ApexAnatomyStudio) r.classList.add('ds-an-waiting');
+      }, 400);
+    }
+  }
+
   function scan(root) {
     try {
+      killFeaturesButton();
+      labelZolaiButton();
+      anatomyWait();
+      clampFloaters();
       (root || document).querySelectorAll('button').forEach(normalizeButton);
       (root || document).querySelectorAll('.modal').forEach(enhanceModal);
       ['apex-update-banner', 'apex-updated-note', 'zb-sw-update'].forEach(function (id) {
@@ -109,7 +193,16 @@
   }
 
   function init() {
+    paintDevice();
     scan(document);
+    var rzQueued = false;
+    addEventListener('resize', function () {
+      if (rzQueued) return; rzQueued = true;
+      requestAnimationFrame(function () { rzQueued = false; paintDevice(); clampFloaters(); });
+    }, { passive: true });
+    addEventListener('orientationchange', function () {
+      setTimeout(function () { paintDevice(); clampFloaters(); }, 60);
+    }, { passive: true });
     try {
       /* body: modals/banners/FABs are appended there. #view: route renders.
          No subtree observer (v5.208 perf lesson); clicks + hashchange
@@ -132,6 +225,8 @@
     successHTML: function (o) { return stateHTML(Object.assign({ kind: 'success' }, o)); },
     loadingHTML: function (o) { return stateHTML(Object.assign({ kind: 'loading' }, o)); },
     scan: scan,
+    deviceClass: deviceClass,
+    clampFloaters: clampFloaters,
     _esc: esc
   };
   if (typeof window !== 'undefined') {
