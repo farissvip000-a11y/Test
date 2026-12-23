@@ -1,0 +1,27 @@
+{
+ "zolai_report_commit": "f54cde2e5432fe51116a2c758d231777df403a49",
+ "zolai_report_path": "outbox/report-apex-v5320-fullscreen-chat-2026-12-23.md",
+ "report_committed_at": "2026-12-23T07:18:18Z",
+ "report_content_sha": "eab0b25bed9a42bf32337d3b1c3dd885d87858b3cd0f93e16a826269e41325d7",
+ "report_blob_sha": "b9ff8a02ce542589c91a2ecd91fee482628baba7",
+ "gate_checked_at": "2026-12-23T07:18:24.754461+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.320",
+ "base_commit": "00bbaf81ee39f42b2329b83948184b86ef46a3c2",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.320"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.320"
+ },
+ "tests": {
+  "summary": "node --check ok; chat-fullscreen-v5320 + chat-themes-v5318 4/4 (builder run)",
+  "report_path": "outbox/report-apex-v5320-fullscreen-chat-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false
+}
