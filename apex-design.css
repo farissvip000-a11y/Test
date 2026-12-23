@@ -1273,3 +1273,35 @@ img,video,canvas,svg,iframe{max-width:100%}
 .row>*,.toolbar>*,.actions>*,.chips>*,.tabs>*{min-width:0}
 input,textarea,select,button{max-width:100%}
 pre,code{overflow-wrap:anywhere}
+
+/* ---------- v5.322 bottom icons (Fariss screenshots) ----------
+   «الايقونات تحت» + «اخفي زر تفوق» + «زولاي مغطي الذكاء الاصطناعي»:
+   root cause — the new #amr-fab pill was never in the measured stack,
+   so it sat at bottom:84 over the AI FAB dock slot. Now: Excellence
+   hidden, one dock row (timer inline-start, AI then Zolai inline-end,
+   no overlap), desktop stack slots include #amr-fab. */
+body #apex233-btn,body .a233-launch{display:none!important}
+body #amr-fab{
+  inset-inline-end:var(--ds-fab-edge)!important;
+  bottom:var(--ds-fab-base)!important;z-index:var(--ds-z-fab)!important;
+  height:var(--ds-fab-size);min-height:var(--ds-fab-size)}
+body:has(.modal-back) #amr-fab,body:has(#amr-panel.open) #apex-ai-fab,
+body:has(#amr-panel.open) .fp-root{display:none!important}
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  body #amr-fab{
+    bottom:calc(var(--bottom-h,68px) + 8px + env(safe-area-inset-bottom))!important;
+    inset-inline-end:12px!important;height:44px!important;min-height:44px!important;
+    min-width:76px!important;padding-inline:14px!important;font-size:15px!important}
+  body #apex-ai-fab{inset-inline-end:100px!important}
+  body .fp-root{inset-inline-start:12px!important;inset-inline-end:auto!important;
+    bottom:calc(var(--bottom-h,68px) + 8px + env(safe-area-inset-bottom))!important}
+  body .axo-mini{bottom:calc(var(--bottom-h,68px) + 60px + env(safe-area-inset-bottom))!important;
+    inset-inline-end:12px!important}
+}
+@media (max-width:380px){
+  body #amr-fab{min-width:70px!important;padding-inline:10px!important}
+  body #apex-ai-fab{inset-inline-end:92px!important}
+}
+
+/* v5.322: one Muse pill alone — legacy Zolai floater stays hidden */
+body #zb-boot-fab,body .zb-fab{display:none!important}
