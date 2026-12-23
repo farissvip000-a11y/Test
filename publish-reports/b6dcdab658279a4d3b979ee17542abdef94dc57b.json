@@ -22,5 +22,6 @@
   "report_path": "outbox/report-apex-v5335-bottomnav-design-2026-12-23.md"
  },
  "trial": true,
- "device_verified": false
+ "device_verified": false,
+ "base_commit": "76f34639c1bde5a42179b47d481906b1b834499e"
 }
