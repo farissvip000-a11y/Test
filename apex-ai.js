@@ -364,7 +364,7 @@ function askCard(allDocs, opts = {}, back = null) {
   const flash = (btn, txt) => { const o = btn.textContent; btn.textContent = txt; setTimeout(() => { btn.textContent = o; }, 1400); };
   function userBubble(text) { const em = log.querySelector('.axh-empty'); if (em) em.remove(); const el = h('div', { class: 'axc-m u' }, h('div', { class: 'axc-b' }, text), h('div', { class: 'st', role: 'status' })); log.append(el); scroll(); return el; }
   const keyBar = h('div', { class: 'apex-keybar', role: 'status', style: { margin: '8px 10px 0' } });
-  const paintKeyBar = () => { const ks = keyStatus ? keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.style.margin = '8px 10px 0'; keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('إعدادات المفتاح', 'Key settings'))); };
+  const paintKeyBar = () => { const ks = keyStatus ? keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.hidden = !bad; keyBar.style.margin = '8px 10px 0'; keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('إعدادات المفتاح', 'Key settings'))); };
   paintKeyBar();
   function aiBubble(text, question) {
     const body = h('div', { class: 'axc-b', html: fmt(text) }); const ttsHost = h('div');
@@ -1394,6 +1394,19 @@ function aiKeyBox2(A, forceOpen = false, opts = {}) {
   sync();
   return h('details', { class: 'mb', open: forceOpen || (!opts.startClosed && !A.PROVIDERS[A.getProvider()].noKey && !A.getKey()) }, h('summary', { style: { cursor: 'pointer' } }, m('المزوّد ومفتاح API', 'Provider & API key')), h('div', { class: 'grid cols-3 mt-s' }, sel, key, mdl, dl), note, keyPolicy, h('div', { class: 'mt-s' }, pingBtn), pingOut);
 }
+/* v5.330 Fariss: Gemini/file chat = clean full screen exactly like the
+   Zolai chat. One slim header (back, avatar slot, name+file, gear),
+   no top suggestion buttons, no key bar, no advanced bar, no floating
+   sheet/title/close outside. Advanced lives behind the gear only. */
+function gemHead(name, sub, onBack, onGear) {
+  const ar = (document.documentElement.lang || 'ar') !== 'en';
+  const back = h('button', { class: 'axd-gem-ic', type: 'button', 'aria-label': ar ? 'رجوع' : 'Back', title: ar ? 'رجوع' : 'Back', onclick: onBack,
+    html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' });
+  const gear = h('button', { class: 'axd-gem-ic', type: 'button', 'aria-label': ar ? 'إعدادات الدردشة' : 'Chat settings', title: ar ? 'إعدادات الدردشة' : 'Chat settings', onclick: onGear,
+    html: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1 1.51 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.24.6.86 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg>' });
+  return h('div', { class: 'apex-chat-head axd-gem-head' }, back,
+    h('div', { class: 'axd-gem-who' }, h('b', null, name), h('small', null, sub)), gear);
+}
 function aiAsk(d) {
   if (!guard()) return;
   if (ai.ensureChatStyles) ai.ensureChatStyles();
@@ -1412,6 +1425,7 @@ function aiAsk(d) {
     const ks = ai.keyStatus ? ai.keyStatus() : null;
     const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead'));
     keyBar.className = 'apex-keybar' + (bad ? ' bad' : '');
+    keyBar.hidden = !bad; /* v5.330 clean screen: no key bar when fine */
     keyBar.textContent = ks ? ks.label : '';
     if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); else status.textContent = L('افتح الإعدادات ← الذكاء الاصطناعي لإضافة مفتاح جديد.', 'Open Settings → AI to add a fresh key.'); } }, L('إعدادات المفتاح', 'Key settings')));
   };
@@ -1473,7 +1487,7 @@ function aiAsk(d) {
       status.textContent = errMsg(e); paintKeyBar();
     } finally { busy = false; sendBtn.disabled = false; }
   }
-  const sendBtn = h('button', { class: 'btn', type: 'button', style: { flex: 'none', minHeight: '52px' }, onclick: () => send(), html: icon('ai') + `<span>${t('ai_ask_send')}</span>` });
+  const sendBtn = h('button', { class: 'btn apex-gem-send', type: 'button', 'aria-label': t('ai_ask_send'), title: t('ai_ask_send'), onclick: () => send(), html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>' });
   async function saveChat() {
     if (!history.length) { status.textContent = t('ai_chat_empty'); return; }
     const title = `${t('ai_chat_title')} — ${d.name}`.slice(0, 120);
@@ -1491,14 +1505,17 @@ function aiAsk(d) {
   const liveBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (window.APEX_LIVE) window.APEX_LIVE.open(liveHost, { getContext: async () => { const fb = Number(pFrom.value) || 0, tb = Number(pTo.value) || 0; if ((d.kind === 'pdf' || d.kind === 'pptx') && fb) return await rangeText(d, fb, Math.max(fb, tb || fb)); return await docText(d, status); }, say: (m) => { status.textContent = m; } }); else status.textContent = L('المحادثة الصوتية المباشرة غير متاحة الآن — اسأل كتابةً هنا.', 'Live voice is not available now — ask in text here.'); } }, window.APEX_LIVE ? window.APEX_LIVE.label() : '🎙️');
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
   q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
-  const chips = h('div', { class: 'row wrap gap-s', style: { flex: 'none' } }, ['ai_sugg_sum', 'ai_sugg_key', 'ai_sugg_terms', 'ai_sugg_quiz'].map((k) => h('button', { class: 'btn small ghost', type: 'button', onclick: () => send(t(k)) }, t(k))));
-  const adv = h('details', { class: 'apex-adv' }, h('summary', null, L('متقدم: المزوّد والمفتاح، نطاق الصفحات، الصوت', 'Advanced: provider & key, page range, voice')),
+  /* v5.330: top suggestion buttons deleted (Fariss); advanced behind gear */
+  const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, L('إعدادات الدردشة: المزوّد والمفتاح، نطاق الصفحات، الصوت', 'Chat settings: provider & key, page range, voice')),
     h('div', { class: 'banner err mb small' }, t('ai_accuracy_warn')), aiKeyBox2(ai), rangeRow, ttsHost, liveHost,
     h('div', { class: 'row gap-s mb' }, saveBtn, ttsBtn, liveBtn));
-  modal({ title: `${t('ai_ask_title')} — ${d.name}`, wide: true,
-    body: h('div', { class: 'apex-chat-full' }, keyBar, chips, log, status, adv,
+  let mRef = null;
+  const head = gemHead('Gemini', d.name, () => { if (mRef) mRef.close(); },
+    () => { adv.hidden = !adv.hidden; adv.open = !adv.hidden; });
+  mRef = modal({ title: `${t('ai_ask_title')} — ${d.name}`, wide: true,
+    body: h('div', { class: 'apex-chat-full apex-gem-clean' }, head, keyBar, log, status, adv,
       h('div', { class: 'apex-chat-comp' }, q, sendBtn)),
-    actions: [{ label: t('close'), kind: 'ghost' }] });
+    actions: [] });
 }
 // ---------- explain ONE page / slide from inside the reader (v53) ----------
 // Sends only the text of that page (or the selected text + its page) to the chosen provider, and only after the person opens this dialog.
@@ -1640,11 +1657,11 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
   const q = h('textarea', { rows: 1, style: { direction: 'auto' } });
   const status = h('div', { class: 'small muted', role: 'status', style: { flex: 'none', minHeight: '1.2em' } });
   const keyBar = h('div', { class: 'apex-keybar', role: 'status' });
-  const paintKeyBar = () => { const ks = ai.keyStatus ? ai.keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); } }, m('إعدادات المفتاح', 'Key settings'))); };
+  const paintKeyBar = () => { const ks = ai.keyStatus ? ai.keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.hidden = !bad; keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); } }, m('إعدادات المفتاح', 'Key settings'))); };
   paintKeyBar();
   const history = []; let pageCtx = null; let busy = false; let closed = false; let ctl = null;
   const bubble = (role, msg) => { const el = h('div', { class: 'apex-bub ' + (role === 'user' ? 'u' : 'a') }); el.append(h('div', { html: fmt(msg) })); if (role === 'user') el.append(h('div', { class: 'st', role: 'status' })); log.append(el); log.scrollTop = log.scrollHeight; return el; };
-  const setBusy = (v) => { if (closed) return; sendBtn.disabled = v; chips.querySelectorAll('button').forEach((b) => { b.disabled = v; }); };
+  const setBusy = (v) => { if (closed) return; sendBtn.disabled = v; adv.querySelectorAll('.axd-gem-act').forEach((b) => { b.disabled = v; }); };
   let ctxKey = '';
   async function loadCtx() {
     const [a, b] = rng(); const key = a + '-' + b;
@@ -1666,7 +1683,7 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
     question = String(question || '').trim();
     if (closed || !guard()) return;
     if (busy) { status.textContent = m('جارٍ إرسال طلبك السابق — انتظر رده أولًا.', 'Your previous request is still sending.'); return; }
-    if (!question) { status.textContent = m('اكتب سؤالك أولًا أو اضغط أحد أزرار الشرح فوق.', 'Type a question or tap an explain button above.'); return; }
+    if (!question) { status.textContent = m('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة.', 'Type your question in the box below.'); return; }
     const c = creds(); if (needKey(c)) { paintKeyBar(); status.textContent = t('ai_need_key'); return; }
     busy = true; setBusy(true); status.textContent = t('ai_working'); let wait = null;
     const ub = bubble('user', label || question); const st = ub.querySelector('.st');
@@ -1703,23 +1720,27 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
       status.textContent = e?.code === 'notext' ? m('لا يوجد نص قابل للقراءة في هذه الصفحة. إن كانت صفحة ممسوحة ضوئياً فشغّل OCR من شريط القارئ ثم أعد المحاولة.', 'No readable text on this page. If it is a scanned page, run OCR from the reader bar and try again.') : errMsg(e);
     } finally { busy = false; ctl = null; setBusy(false); }
   }
-  const sendBtn = h('button', { class: 'btn', type: 'button', html: icon('ai') + `<span>${t('ai_ask_send')}</span>` });
+  const sendBtn = h('button', { class: 'btn apex-gem-send', type: 'button', 'aria-label': t('ai_ask_send'), title: t('ai_ask_send'), html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>' });
   const askCustom = () => { const v = q.value.trim(); if (!v) { status.textContent = m('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط «إرسال».', 'Type your question first, then tap Send.'); q.focus(); return; } q.value = ''; q.style.height = ''; send(v, v); };
   q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
   sendBtn.onclick = askCustom;
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); askCustom(); } });
+  /* v5.330: no top buttons; explain actions live behind the gear */
   const chipDefs = [['explain', m('اشرح', 'Explain')], ['simpler', m('بسّط أكثر', 'Simpler')], ['points', m('أهم نقاط الحفظ', 'Key points')], ['terms', m('المصطلحات', 'Terms')]];
-  const chips = h('div', { class: 'row wrap gap-s mb' }, chipDefs.map(([k, lbl]) => h('button', { class: 'btn small ghost', type: 'button', onclick: () => send(Q[k](), lbl) }, lbl)));
+  const acts = h('div', { class: 'row wrap gap-s mb' }, chipDefs.map(([k, lbl]) => h('button', { class: 'btn small ghost axd-gem-act', type: 'button', onclick: () => { adv.hidden = true; send(Q[k](), lbl); } }, lbl)));
   const warn = h('div', { class: 'banner err mb small' }, m('الذكاء الاصطناعي قد يخطئ، راجع الشرح مع المحاضرة قبل الاعتماد عليه. الشرح يعتمد على نص الصفحة فقط ولا يرى الصور والرسوم، ولا يُحفظ شيء إلا إذا ضغطت «احفظ كملاحظة».', 'AI can be wrong: check the explanation against your lecture. It uses the page text only and cannot see images or diagrams. Nothing is saved unless you press “Save as note”.'));
-  const adv = h('details', { class: 'apex-adv' }, h('summary', null, m('متقدم: المزوّد والمفتاح ونطاق الصفحات', 'Advanced: provider, key, page range')), warn, aiKeyBox2(ai), rangeRow);
-  modal({ title: `${m('شرح', 'Explain')} ${unit} ${rl()} — ${d.name}`, wide: true,
-    body: h('div', { class: 'apex-chat-full' }, keyBar, chips, log, status, adv, h('div', { class: 'apex-chat-comp' }, q, sendBtn)),
-    actions: [{ label: t('close'), kind: 'ghost' }],
+  const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, m('إعدادات الدردشة: الشرح، المزوّد والمفتاح ونطاق الصفحات', 'Chat settings: explain, provider, key, page range')), acts, warn, aiKeyBox2(ai), rangeRow);
+  let mRef = null;
+  const head = gemHead('Gemini', `${m('شرح', 'Explain')} ${unit} ${rl()} — ${d.name}`, () => { if (mRef) mRef.close(); },
+    () => { adv.hidden = !adv.hidden; adv.open = !adv.hidden; });
+  mRef = modal({ title: `${m('شرح', 'Explain')} ${unit} ${rl()} — ${d.name}`, wide: true,
+    body: h('div', { class: 'apex-chat-full apex-gem-clean' }, head, keyBar, log, status, adv, h('div', { class: 'apex-chat-comp' }, q, sendBtn)),
+    actions: [],
     onClose: () => { closed = true; try { ctl?.abort(); } catch (e) { /* ignore */ } } });
   // one tap = one explanation: start straight away only with a usable key
   const ks0 = ai.keyStatus ? ai.keyStatus() : null;
   if (!needKey(creds()) && !(ks0 && ks0.state === 'dead')) send(Q.explain(), m('اشرح', 'Explain'));
-  else status.textContent = m('لن أرسل تلقائيًا: المفتاح غير صالح أو غير محفوظ (انظر الشريط فوق). أصلحه ثم اضغط «اشرح».', 'Not auto-sending: the key is missing/dead (see bar above). Fix it, then tap Explain.');
+  else status.textContent = m('لن أرسل تلقائيًا: المفتاح غير صالح أو غير محفوظ. أصلحه من ⚙ إعدادات الدردشة ثم اضغط «اشرح».', 'Not auto-sending: the key is missing/dead. Fix it from chat settings, then tap Explain.');
 }
 
 // ---------- generate cards / questions ----------
