@@ -1,0 +1,17 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('ok', n, m); };
+ok(src.includes("call('/v1/register'"), 'open registration endpoint, no invite');
+ok(!src.includes('invI') && !src.includes('الصق كود الدعوة') && !src.includes('أدخل كود الدعوة'), 'no invite field anywhere');
+ok(src.includes('بدون كود دعوة') && src.includes('الربط مفتوح لأي مستخدم APEX'), 'guide says open, no code');
+ok(src.includes('https://apex-muse-relay.apex-fariss.workers.dev'), 'relay URL prefilled for the user');
+ok(src.includes('كل مستخدم صندوقو الخاص المعزول'), 'private mailbox per user explained');
+ok(src.includes('60 رسالة/ساعة') && src.includes('300MB في اليوم') && src.includes('بيتحظر تلقائيًا'), 'abuse limits explained in guide');
+ok(src.includes('rate_limited') && src.includes('user_blocked'), 'limit/block errors handled honestly');
+ok(src.includes('المراقبة السريعة') && src.includes('كل 5 ثواني') && src.includes('/wake-signal'), 'fast 5s monitoring setup in guide (like ours)');
+ok(src.includes('hook/مراقبة حدث') && src.includes('مهمة مجدولة'), 'hook first, scheduled fallback');
+ok(src.includes('ما فوري مضمون 100%'), 'honest near-instant limit');
+ok(sw.includes("SW_VERSION = '5.324'"), 'SW 5.324');
+console.log(`PASS open-register-v5324 ${n}/${n}`);

@@ -6,7 +6,7 @@ test('v5.322 detailed connect guide inside Muse button',()=>{
  assert.ok(js.includes('function connectGuide')); assert.ok(js.includes('function renderGuide'));
  assert.ok(js.includes('شرح الربط التفصيلي')); assert.ok(js.includes('/v1/muse/claim'));
  assert.ok(js.includes('/v1/muse/reply')); assert.ok(js.includes('/v1/muse/heartbeat'));
- assert.ok(js.includes('كود دعوة لمرة واحدة')); assert.ok(js.includes('Failed to fetch'));
+ assert.ok(js.includes('بدون كود دعوة')); assert.ok(js.includes('/wake-signal')); assert.ok(js.includes('Failed to fetch'));
 });
 test('v5.322 guide copy/share/download, no baked secrets',()=>{
  assert.ok(js.includes('نسخ الشرح')); assert.ok(js.includes('مشاركة الشرح'));
@@ -14,5 +14,5 @@ test('v5.322 guide copy/share/download, no baked secrets',()=>{
  assert.ok(!/APEX-(?!Muse-Connect-Guide)[A-Za-z0-9_-]{16,}/.test(js));
 });
 test('v5.322 version markers',()=>{
- assert.ok(idx.includes('apex-muse.js?v=5.323')); assert.ok(sw.includes("SW_VERSION = '5.323'"));
+ assert.ok(idx.includes('apex-muse.js?v=5.324')); assert.ok(sw.includes("SW_VERSION = '5.324'"));
 });

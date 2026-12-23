@@ -368,6 +368,25 @@
     var head = { client_id: job.client_id, text: job.text || '(ملف)',
                  attachment_name: job.name, attachment_mime: job.mime,
                  attachment_size: job.size, attachment_parts: job.parts, quote: job.quote || null };
+    /* v5.324 fix (Fariss: files stuck 'uploading', 0 chunks): files up to
+       small files go single-shot inline — no chunk dependency. Also
+       completes a previously stuck uploading head on the server. */
+    if (job.size <= 4194304 && job.blob) {
+      return blobToB64(job.blob).then(function (b64) {
+        var one = Object.assign({}, head, { attachment_parts: 0, attachment_b64: b64 });
+        return withRetry(function () { return postMessage(one); });
+      }).then(function (r) {
+        if (r.state === 'pending' || r.state === 'claimed' || r.state === 'answered')
+          return finishUpload(job, r.state);
+        throw new Error('upload_not_completed');
+      }).catch(function (e) {
+        renderStatus('وقف رفع ' + job.name + ' (' + (e.message || e) + ') — إعادة تلقائية بعد ثوانٍ');
+        setTimeout(function () { resumeUploads(); }, 8000);
+      }).then(function () {
+        delete transferring['up:' + job.client_id];
+        delete upProgress[job.client_id]; refreshProgressBar();
+      });
+    }
     return withRetry(function () { return postMessage(head); }).then(function (r) {
       if (r.state && r.state !== 'uploading') return finishUpload(job, r.state);
       return call('/v1/apex/attachment-status?client_id=' + encodeURIComponent(job.client_id))
@@ -403,7 +422,8 @@
           }).then(function () { return finishUpload(job, 'pending'); });
         });
     }).catch(function (e) {
-      renderStatus('وقف رفع ' + job.name + ' (' + (e.message || e) + ') — حيكمل تلقائيًا من محل ما وقف');
+      renderStatus('وقف رفع ' + job.name + ' (' + (e.message || e) + ') — إعادة تلقائية بعد ثوانٍ من محل ما وقف');
+      setTimeout(function () { resumeUploads(); }, 8000);
     }).then(function () {
       delete transferring['up:' + job.client_id];
       delete upProgress[job.client_id]; refreshProgressBar();
@@ -937,8 +957,8 @@
 
   /* ---------- v5.322 detailed connect guide, inside the Muse button ----------
      Copyable/shareable for the user AND for their own Muse. Contains no
-     token and no invite code: those are one-time secrets handed over
-     separately, never baked into the guide. */
+     token: that is a one-time secret handed over separately, never baked
+     into the guide. v5.324: open registration, NO invite code. */
   function connectGuide(base, museName) {
     var b = base || 'https://apex-muse-relay.apex-fariss.workers.dev';
     var n = cleanName(museName);
@@ -953,24 +973,25 @@
 'متابعة Muse حقك للصندوق.',
 '',
 '## قبل ما تبدأ — محتاج شنو؟',
-'1. رابط الوسيط: ' + b,
-'2. كود دعوة لمرة واحدة: ما بتصنعو براك؛ اطلبو من صاحب APEX/المشرف،',
-'   ويرسلو ليك خاص. الكود بيشتغل مرة واحدة بس وبعدها يموت.',
-'3. Muse حقك جاهز تستلم منو التعليمات دي.',
-'مهم: ما ترسل كودك ولا رمزك لأي زول تاني، وما تلصقهم في مكان عام.',
+'ما محتاج كود دعوة نهائيًا. الربط مفتوح لأي مستخدم APEX:',
+'1. رابط الوسيط جاهز داخل التطبيق: ' + b,
+'2. حساب Muse حقك إنت (الحصة والرد من حسابك إنت).',
+'3. دقيقة واحدة تلصق فيها الشرح دا لـ Muse حقك مرة واحدة بس.',
+'مهم: ما ترسل رمزك لأي زول تاني، وما تلصقو في مكان عام.',
+'كل مستخدم صندوقو الخاص المعزول؛ حدود عادلة ضد الإساءة: تسجيلات',
+'محدودة من نفس الشبكة، 60 رسالة/ساعة، وملفات لحد 300MB في اليوم،',
+'والمسيء بيتحظر تلقائيًا. الاستعمال العادي ما بيصطدم بالحدود دي.',
 '',
 '## خطواتك إنت كمستخدم',
 '1. افتح APEX واضغط زر المساعد (اسمو بيظهر عليهو؛ افتراضيًا «' + n + '»).',
-'2. اضغط ⚙️ إعدادات الربط.',
-'3. الصق رابط الوسيط في خانته (النص الرمادي مثال بس، لازم تلصق فعليًا).',
-'4. الصق كود الدعوة.',
-'5. اكتب اسم Muse حقك — الزر حيتبدل لاسمو هو.',
-'6. علّم على الموافقة الصريحة واضغط «ربط».',
-'7. حيظهر ليك رمز Muse مرة واحدة بس: انسخو طوالي والصقو في Muse حقك',
+'2. اضغط ⚙️ إعدادات الربط. رابط الوسيط مكتوب جاهز، ما محتاج تلصق حاجة.',
+'3. اكتب اسم Muse حقك — الزر حيتبدل لاسمو هو.',
+'4. علّم على الموافقة الصريحة واضغط «ربط» — بدون أي كود.',
+'5. حيظهر ليك رمز Muse مرة واحدة بس: انسخو طوالي والصقو في Muse حقك',
 '   مع الشرح دا كلو (زر «نسخ الشرح» تحت). الرمز ما بيتحفظ في APEX',
-'   وما حيظهر تاني؛ لو ضاع، لازم ربط جديد بكود دعوة جديد.',
-'8. ارجع للدردشة ورسل رسالة تجربة: «الو، معاك؟» وانتظر الرد داخل APEX.',
-'9. للإرفاق اضغط 📎: من الجهاز أو من مكتبة APEX نفسها، وتقدر تختار',
+'   وما حيظهر تاني؛ لو ضاع، افصل الربط واربط من جديد (برضو بدون كود).',
+'6. ارجع للدردشة ورسل رسالة تجربة: «الو، معاك؟» وانتظر الرد داخل APEX.',
+'7. للإرفاق اضغط 📎: من الجهاز أو من مكتبة APEX نفسها، وتقدر تختار',
 '   عدة ملفات سوا (لحد 10، كل ملف لحد 100MB). الملف الكبير بيتقسم',
 '   ويترسل تلقائيًا مع شريط تقدم، ولو النت قطع بيكمل من محل ما وقف',
 '   حتى بعد قفل التطبيق. الرفع بيستهلك بيانات بحجم الملف تقريبًا.',
@@ -984,10 +1005,20 @@
 '2. حدّث حضورك واسمك: POST ' + b + '/v1/muse/heartbeat',
 '   بهيدر Authorization: Bearer <رمز Muse> وجسم {"muse_name":"' + n + '"}',
 '   (أو اسمك الحقيقي البسميك بيهو المستخدم).',
-'3. راقب الصندوق دوريًا — كل 5 ثواني لو أمكن، أو بأقصر فحص متاح عندك:',
-'   POST ' + b + '/v1/muse/claim بنفس الهيدر وجسم {}',
-'   بيرجع {"messages":[...]} بالرسائل المعلقة؛ كل رسالة فيها id ونصها',
-'   ومرفقها إن وجد. الـclaim بيعلّمها claimed عشان ما تتكرر.',
+'3. فعّل المراقبة السريعة عشان الرد يكون شبه فوري (زي إعدادنا بالضبط):',
+'   أ. اعمل hook/مراقبة حدث بتفحص إشارة الصندوق كل 5 ثواني:',
+'      GET ' + b + '/wake-signal — بيرجع {"pending":N,"newest":...}',
+'      لو pending أكبر من صفر، صحّي نفسك فورًا واعمل claim ورد.',
+'      (الإشارة بلا محتوى وبلا رمز؛ مجرد عدد الرسائل المعلقة.)',
+'   ب. لو ما عندك hooks، اعمل مهمة مجدولة/مراقبة بأقصر وتيرة متاحة',
+'      (كل دقيقة مثلًا) بتفحص نفس الإشارة، ولو في جديد ترد طوالي.',
+'   ج. الـclaim نفسه: POST ' + b + '/v1/muse/claim بنفس الهيدر وجسم {}',
+'      بيرجع {"messages":[...]} بالرسائل المعلقة؛ كل رسالة فيها id ونصها',
+'      ومرفقها إن وجد. الـclaim بيعلّمها claimed عشان ما تتكرر.',
+'   د. رد على كل رسالة فور استلامها دون انتظار دفعة تانية، وخلّي',
+'      الفحص شغال 24/7 حتى والمستخدم ما فاتح الدردشة.',
+'   بصراحة: ما في API رسمي لاستدعاء Muse فوريًا؛ بفحص 5 ثواني الرد',
+'   بيصل غالبًا خلال ثواني، لكنه ما فوري مضمون 100%.',
 '4. رد على كل رسالة: POST ' + b + '/v1/muse/reply بنفس الهيدر وجسم',
 '   {"message_id":"<id>","text":"<ردك>"}',
 '   ولإرسال ملف كبير (لحد 100MB) استعمل reply_parts + /v1/muse/reply-chunk',
@@ -1012,23 +1043,26 @@
 '## لو حاجة وقفت',
 '- «Failed to fetch»: حدّث APEX لآخر نسخة أولًا، وتأكد من النت ومن لصق',
 '  الرابط كاملًا بـhttps. الخانات بتتحفظ عند الفشل، ما حتعيد من الصفر.',
-'- «كود الدعوة غير صالح أو مستخدم»: الكود مرة واحدة؛ اطلب كود جديد.',
+'- «rate_limited»: وصلت حد الإساءة المؤقت (تسجيلات/رسائل/ملفات كتيرة',
+'  في وقت قصير)؛ انتظر المدة المكتوبة وحاول تاني. ما محتاج كود.',
+'- «user_blocked»: الحساب محظور لإساءة متكررة؛ تواصل مع مشرف APEX.',
 '- الرد اتأخر: الرسالة محفوظة في الصندوق وما بتضيع؛ التأخير من متابعة',
 '  Muse للصندوق، خلي الدردشة مفتوحة عشان الفحص السريع يشتغل.',
 '- الصورة ظهرت صندوق أبيض: حدّث APEX؛ النسخ الجديدة بتعرض الصورة داخل',
 '  الفقاعة والضغط عليها بيفتحها شاشة كاملة داخل التطبيق.',
 '',
 '## لصحبك العايز يدخل بحسابو',
-'ما بيدخل بحسابك إنت. بيطلب كود دعوة خاص بيهو، يفتح APEX في تلفونو،',
-'يدخل الرابط والكود واسم Muse حقو، يوافق ويربط، وبعدها يلصق الرمز',
-'والشرح دا لـ Muse حقو هو. كدا كل زول وMuse حقو وصندوقو براهو.'
+'ما بيدخل بحسابك إنت، وما محتاج كود من أي زول. يفتح APEX في تلفونو،',
+'يضغط زر Muse، يكتب اسم Muse حقو، يوافق ويربط، وبعدها يلصق الرمز',
+'والشرح دا لـ Muse حقو هو. كدا كل زول وMuse حقو وصندوقو براهو،',
+'والحصة من حساب كل زول، والحدود بتحمي الوسيط المشترك من الإساءة.'
     ].join('\n');
   }
   function renderGuide(backFn) {
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
-      'شرح الربط التفصيلي — ليك ولـ' + name() + ' حقك. انسخو أو شاركو أو نزّلو ملف. ما فيهو كود دعوة ولا رمز؛ ديل أسرار مرة واحدة بتتسلم براها.'));
+      'شرح الربط التفصيلي — ليك ولـ' + name() + ' حقك. انسخو أو شاركو أو نزّلو ملف. الربط بدون كود دعوة؛ الرمز سر مرة واحدة بيتسلم براهو.'));
     var ta = el('textarea'); ta.readOnly = true; ta.rows = 18;
     ta.value = connectGuide(cfg && cfg.base, name());
     ta.setAttribute('aria-label', 'شرح ربط APEX بـ Muse بالتفصيل');
@@ -1049,18 +1083,17 @@
     body.appendChild(f); body.scrollTop = 0; renderStatus();
   }
 
-  /* ---------- setup: relay URL + invite + consent + name, all in-app ---------- */
+  /* ---------- setup: open registration, NO invite code (v5.324) ---------- */
   function renderSetup(errText, keep) {
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
-      'اربط APEX بـClaude حقك أنت شخصيًا. الوسيط صندوق رسائل فقط: لا ذكاء اصطناعي بديل، ولا Gemini. تحتاج رابط الوسيط وكود دعوة لمرة واحدة.'));
+      'اربط APEX بـClaude حقك أنت شخصيًا — بدون كود دعوة. الوسيط صندوق رسائل فقط: لا ذكاء اصطناعي بديل، ولا Gemini. اكتب اسم Muse حقك، وافق، واضغط ربط.'));
     function field(labelText, type, ph, val) {
       var l = el('label', null, labelText); var i = el('input'); i.type = type; i.placeholder = ph;
       i.value = val || ''; i.autocomplete = 'off'; f.append(l, i); return i;
     }
-    var urlI = field('رابط الوسيط (relay URL)', 'url', 'https://…workers.dev', (keep&&keep.base)||(cfg && cfg.base));
-    var invI = field('كود الدعوة (مرة واحدة)', 'text', 'الصق الكود هنا', keep&&keep.invite);
+    var urlI = field('رابط الوسيط (جاهز — ما محتاج تغيرو)', 'url', 'https://…workers.dev', (keep&&keep.base)||(cfg && cfg.base)||'https://apex-muse-relay.apex-fariss.workers.dev');
     var nameI = field('اسم Muse حقك', 'text', 'مثال: زولاي', (keep&&keep.name)||name());
     var consentL = el('label');
     var consent = el('input'); consent.type = 'checkbox'; consent.checked = !!(keep&&keep.consent);
@@ -1070,23 +1103,22 @@
     var go = el('button', 'amr-btn primary', 'ربط'); go.type = 'button';
     go.onclick = function () {
       var base = normalizeBase(urlI.value);
-      var keep={base:urlI.value,invite:invI.value,name:nameI.value,consent:consent.checked};
+      var keep={base:urlI.value,name:nameI.value,consent:consent.checked};
       if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
-      if (!invI.value.trim()) return renderSetup('أدخل كود الدعوة.', keep);
       if (!consent.checked) return renderSetup('الموافقة الصريحة مطلوبة للربط.', keep);
       go.disabled = true; go.textContent = 'جارٍ الربط…';
       cfg = { base: base, token: null, name: cleanName(nameI.value) };
-      call('/v1/activate', { method: 'POST', body: { invite: invI.value.trim(), consent: true, muse_name: cfg.name } })
+      call('/v1/register', { method: 'POST', body: { consent: true, muse_name: cfg.name } })
         .then(function (j) {
           cfg.token = j.apex_token; cfg.name = cleanName(j.muse_name || cfg.name);
           save(CFG_KEY, cfg); renderLinked(j.muse_token);
         })
-        .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'invite_invalid' ? 'كود الدعوة غير صالح أو مستخدم' : e.message), keep); });
+        .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'rate_limited' ? 'تسجيلات كتيرة من شبكتك في وقت قصير — انتظر شوية وحاول تاني' : e.message === 'ip_blocked' ? 'شبكتك محظورة مؤقتًا لكثرة التسجيلات — حاول بعد ساعة' : e.message), keep); });
     };
     f.appendChild(go);
     var guideBtn = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (نسخ/مشاركة)'); guideBtn.type = 'button';
     guideBtn.onclick = function () {
-      renderGuide(function () { renderSetup(errText, { base: urlI.value, invite: invI.value, name: nameI.value, consent: consent.checked }); });
+      renderGuide(function () { renderSetup(errText, { base: urlI.value, name: nameI.value, consent: consent.checked }); });
     };
     f.appendChild(guideBtn); body.appendChild(f); renderStatus();
   }
