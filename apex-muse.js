@@ -61,12 +61,14 @@
      rows (not yet on server) survive the merge, keyed by client_id. */
   function normalizeMsg(m) {
     var reply = null;
-    if (m.reply && (m.reply.text || m.reply.attachment)) reply = { text: m.reply.text || '', ts: m.reply.ts || null, b64: m.reply.b64 || null, has_b64: !!(m.reply.b64 || m.reply.has_b64) };
-    else if (m.reply_text || m.reply_b64 || m.reply_has_b64) reply = { text: m.reply_text || '', ts: null, b64: m.reply_b64 || null, has_b64: !!(m.reply_b64 || m.reply_has_b64) };
+    if (m.reply && (m.reply.text || m.reply.attachment || m.reply.b64)) reply = { text: m.reply.text || '', ts: m.reply.ts || null, b64: m.reply.b64 || null, has_b64: !!(m.reply.b64 || m.reply.has_b64), att_name: m.reply.att_name || (m.reply.attachment && m.reply.attachment.name) || null, att_mime: m.reply.att_mime || (m.reply.attachment && m.reply.attachment.mime) || null };
+    else if (m.reply_text || m.reply_b64 || m.reply_has_b64) reply = { text: m.reply_text || '', ts: null, b64: m.reply_b64 || null, has_b64: !!(m.reply_b64 || m.reply_has_b64), att_name: m.reply_att_name || null, att_mime: m.reply_att_mime || null };
     return {
       id: m.id || null, client_id: m.client_id, text: m.text || '',
       attachment_name: m.attachment_name || (m.attachment && m.attachment.name) || null,
-      state: m.state || 'pending', reply: reply, ts: m.ts || null
+      state: m.state || 'pending', reply: reply, ts: m.ts || null,
+      edited: !!m.edited, pinned: !!m.pinned, quote: m.quote || null,
+      reply_edited: !!m.reply_edited, reply_pinned: !!m.reply_pinned
     };
   }
   function mergeMessages(local, server) {
@@ -75,6 +77,9 @@
     (server || []).map(normalizeMsg).forEach(function (m) {
       var old = cached[m.client_id];
       if (m.reply && !m.reply.b64 && old && old.reply && old.reply.b64) m.reply.b64 = old.reply.b64;
+      if (old) { m.edited = old.edited; m.pinned = old.pinned; m.quote = old.quote;
+        m.reply_edited = old.reply_edited; m.reply_pinned = old.reply_pinned;
+        if (old.edited) m.text = old.text; }
       byClient[m.client_id] = m; out.push(m);
     });
     (local || []).forEach(function (m) { if (!byClient[m.client_id] && m.state === 'queued_offline') out.push(normalizeMsg(m)); });
@@ -86,7 +91,18 @@
     var waiting = (list || []).some(function (m) { return m.state === 'pending' || m.state === 'claimed' || m.state === 'queued_offline'; });
     return waiting ? POLL_FAST_MS : POLL_IDLE_MS;
   }
-  var api = { cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
+  /* v5.321: sniff attachment mime from base64 magic so images render
+     INSIDE the bubble (WhatsApp-style), never as a blank white box. */
+  function sniffMime(b64, declared) {
+    if (declared && /^image\/(png|jpe?g|webp|gif)$/.test(declared)) return declared;
+    var h = String(b64 || '').slice(0, 16);
+    if (h.indexOf('iVBORw0KGgo') === 0) return 'image/png';
+    if (h.indexOf('/9j/') === 0) return 'image/jpeg';
+    if (h.indexOf('UklGR') === 0) return 'image/webp';
+    if (h.indexOf('R0lGOD') === 0) return 'image/gif';
+    return declared || null;
+  }
+  var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, DEFAULT_NAME: DEFAULT_NAME };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
@@ -99,7 +115,7 @@
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
-  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFile = null,
+  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFile = null, quoteCtx = null, selectMode = false, selected = {},
       inboxEtag = null, pollFailures = 0, refreshing = false;
 
   function name() { return cleanName(cfg && cfg.name); }
@@ -170,7 +186,7 @@
     '@media(min-width:1100px){.amr-sheet{max-width:980px;margin:0 auto;box-shadow:0 0 0 1px rgba(127,127,160,.25)}}',
     '.amr-head{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--border,#ddd);flex-wrap:nowrap;flex:none}',
     '.amr-ava{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px}',
-    '.amr-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.amr-head b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amr-st{font-size:.8rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.amr-who{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.3;color:inherit}.amr-head b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amr-st{font-size:.8rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.amr-ic{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;display:grid;place-items:center}',
     '.amr-btn{border:1px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:8px 12px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}',
     '.amr-btn.primary{background:#6948CC;color:#fff;border-color:#6948CC}.amr-btn.danger{color:#DC2626}',
@@ -179,11 +195,24 @@
     '.amr-m.u{align-self:flex-start;background:linear-gradient(135deg,#6948CC,#4B3A9A);color:#fff;border-start-start-radius:4px}',
     '.amr-m.a{align-self:flex-end;max-width:min(88%,640px);background:var(--surface2,#f3f4f6);border:0;border-start-end-radius:4px}',
     '.amr-meta{font-size:.72rem;opacity:.8;margin-top:2px;text-align:end;direction:ltr}',
-    '.amr-foot{border-top:0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end;flex:none}',
+    '.amr-foot{border-top:0;box-sizing:border-box;width:100%;padding:6px 8px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end;flex:none}',
+    '.amr-img{display:block;width:100%;max-width:320px;height:auto;border-radius:12px;margin:4px 0;cursor:zoom-in;background:rgba(127,127,160,.15)}',
+    '.amr-viewer{position:fixed;inset:0;z-index:10001;background:rgba(5,4,16,.96);display:grid;place-items:center;padding:16px;box-sizing:border-box}',
+    '.amr-viewer img{max-width:100%;max-height:100%;border-radius:10px}',
     '.amr-foot textarea{flex:1;min-width:0;min-height:50px;max-height:130px;border:0;border-radius:25px;padding:14px 16px;font:inherit;background:var(--surface2,#fff);color:inherit;resize:none;box-shadow:0 1px 3px rgba(10,8,40,.2)}',
     '.amr-form{display:flex;flex-direction:column;gap:10px}.amr-form label{font-weight:700;font-size:.9rem}',
     '.amr-form input[type=text],.amr-form input[type=url]{width:100%;box-sizing:border-box;min-height:48px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit}',
-    '.amr-note{font-size:.85rem;line-height:1.8;opacity:.85}.amr-err{color:#DC2626;font-weight:700}'
+    '.amr-note{font-size:.85rem;line-height:1.8;opacity:.85}.amr-err{color:#DC2626;font-weight:700}',
+    '.amr-m{cursor:pointer;-webkit-touch-callout:none;user-select:none}.amr-m.sel{outline:3px solid #F59E0B}',
+    '.amr-quote{border-inline-start:3px solid #F59E0B;background:rgba(127,127,160,.18);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:.85rem;opacity:.92}',
+    '.amr-pinbar{flex:none;display:flex;gap:8px;align-items:center;padding:7px 12px;background:rgba(245,158,11,.16);border-bottom:1px solid rgba(245,158,11,.4);font-size:.88rem;cursor:pointer}',
+    '.amr-menu-wrap{position:fixed;inset:0;z-index:10002;background:rgba(5,4,16,.55);display:flex;align-items:flex-end;justify-content:center}',
+    '.amr-menu{width:min(480px,100%);background:var(--surface,#fff);color:var(--text,#111);border-radius:20px 20px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:82dvh;overflow:auto}',
+    '.amr-menu h4{margin:4px 8px 10px;font-size:.95rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.amr-menu button{display:flex;width:100%;gap:12px;align-items:center;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:13px 10px;border-radius:12px;cursor:pointer;text-align:start}',
+    '.amr-menu button:active{background:rgba(127,127,160,.18)}.amr-menu button.danger{color:#DC2626}',
+    '.amr-selbar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px;background:rgba(245,158,11,.16)}',
+    '.amr-editbox{width:100%;box-sizing:border-box;min-height:90px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit}'
   ].join('');
   var style = el('style'); style.textContent = css; document.head.appendChild(style);
 
@@ -214,7 +243,9 @@
   input.setAttribute('aria-label', 'رسالتك إلى ' + name());
   var sendBtn = el('button', 'amr-btn primary', 'إرسال'); sendBtn.type = 'button';
   foot.append(fileBtn, fileInput, input, sendBtn);
-  sheet.append(head, body, foot); panel.appendChild(sheet); document.body.appendChild(panel);
+  var pinBar = el('div', 'amr-pinbar'); pinBar.style.display = 'none';
+  var selBar = el('div', 'amr-selbar'); selBar.style.display = 'none';
+  sheet.append(head, pinBar, body, selBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
 
   function unread() {
     var seen = load(SEEN_KEY, 0);
@@ -237,6 +268,135 @@
     status.textContent = parts.join(' · ');
     renderFab();
   }
+
+  /* ---------- v5.321 WhatsApp-style long-press message menu ---------- */
+  function copyText(t) {
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    var ta = el('textarea'); ta.value = t; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    ta.remove(); return Promise.resolve();
+  }
+  function closeMenu() { var w = document.querySelector('.amr-menu-wrap'); if (w) w.remove(); }
+  function openMenu(titleText, items) {
+    closeMenu();
+    var wrap = el('div', 'amr-menu-wrap');
+    var menu = el('div', 'amr-menu'); menu.setAttribute('role', 'menu');
+    menu.appendChild(el('h4', null, titleText));
+    items.forEach(function (it) {
+      var b = el('button', it.danger ? 'danger' : null, it.icon + '  ' + it.label); b.type = 'button';
+      b.onclick = function () { closeMenu(); it.fn(); };
+      menu.appendChild(b);
+    });
+    wrap.appendChild(menu);
+    wrap.onclick = function (e) { if (e.target === wrap) closeMenu(); };
+    document.body.appendChild(wrap);
+  }
+  function msgMenu(m, isReply) {
+    var text = isReply ? (m.reply && m.reply.text || '') : m.text;
+    var items = [];
+    items.push({ icon: '📋', label: 'نسخ', fn: function () { copyText(text); renderStatus('تم النسخ'); } });
+    if (!isReply) items.push({ icon: '✏️', label: 'تعديل', fn: function () { editMsg(m); } });
+    items.push({ icon: '↩️', label: 'رد', fn: function () {
+      quoteCtx = (isReply ? name() + ': ' : 'أنا: ') + text.slice(0, 140);
+      input.value = ''; input.focus(); renderStatus('رد على: ' + quoteCtx.slice(0, 60));
+    } });
+    items.push({ icon: '📌', label: (isReply ? m.reply_pinned : m.pinned) ? 'إلغاء التثبيت' : 'تثبيت', fn: function () {
+      if (isReply) m.reply_pinned = !m.reply_pinned; else m.pinned = !m.pinned;
+      save(MSG_KEY, msgs); render();
+    } });
+    items.push({ icon: '🔗', label: 'مشاركة', fn: function () {
+      if (navigator.share) navigator.share({ text: text }).catch(function () {});
+      else copyText(text).then(function () { renderStatus('نُسخت للمشاركة'); });
+    } });
+    items.push({ icon: '☑️', label: 'تحديد', fn: function () {
+      selectMode = true; selected = {}; selected[m.client_id + (isReply ? ':r' : '')] = true; render();
+    } });
+    items.push({ icon: 'ℹ️', label: 'معلومات', fn: function () {
+      var when = m.ts ? new Date(m.ts).toLocaleString() : '—';
+      openMenu('معلومات الرسالة', [
+        { icon: '🕐', label: 'الوقت: ' + when, fn: function () {} },
+        { icon: '✓', label: 'الحالة: ' + stateLabel(m.state, name()), fn: function () {} },
+        { icon: '✏️', label: (isReply ? m.reply_edited : m.edited) ? 'معدّلة' : 'غير معدّلة', fn: function () {} },
+        { icon: '📌', label: (isReply ? m.reply_pinned : m.pinned) ? 'مثبتة' : 'غير مثبتة', fn: function () {} }
+      ]);
+    } });
+    items.push({ icon: '🗑️', label: 'حذف', danger: true, fn: function () {
+      if (!confirm('حذف هذه الرسالة من جهازك؟')) return;
+      if (isReply) { m.reply = null; } else { msgs = msgs.filter(function (x) { return x.client_id !== m.client_id; }); }
+      save(MSG_KEY, msgs); render();
+    } });
+    openMenu(text.slice(0, 80) || '(مرفق)', items);
+  }
+  function editMsg(m) {
+    closeMenu();
+    var wrap = el('div', 'amr-menu-wrap');
+    var menu = el('div', 'amr-menu');
+    menu.appendChild(el('h4', null, 'تعديل رسالتك'));
+    var ta = el('textarea', 'amr-editbox'); ta.value = m.text; ta.maxLength = MAX_TEXT;
+    var saveB = el('button', 'amr-btn primary', 'حفظ التعديل'); saveB.type = 'button';
+    saveB.onclick = function () {
+      var t = ta.value.trim(); if (!t) return;
+      m.text = t; m.edited = true;
+      outbox.forEach(function (x) { if (x.client_id === m.client_id) x.text = t; });
+      save(OUT_KEY, outbox); save(MSG_KEY, msgs); closeMenu(); render();
+      renderStatus('تم التعديل على جهازك');
+    };
+    var cancelB = el('button', 'amr-btn', 'إلغاء'); cancelB.type = 'button';
+    cancelB.onclick = closeMenu;
+    menu.append(ta, saveB, cancelB); wrap.appendChild(menu);
+    wrap.onclick = function (e) { if (e.target === wrap) closeMenu(); };
+    document.body.appendChild(wrap); ta.focus();
+  }
+  function bindLongPress(node, m, isReply) {
+    var timer = null, sx = 0, sy = 0;
+    node.addEventListener('contextmenu', function (e) { e.preventDefault(); if (!selectMode) msgMenu(m, isReply); });
+    node.addEventListener('touchstart', function (e) {
+      var t = e.touches[0]; sx = t.clientX; sy = t.clientY;
+      timer = setTimeout(function () { if (!selectMode) msgMenu(m, isReply); }, 450);
+    }, { passive: true });
+    node.addEventListener('touchmove', function (e) {
+      var t = e.touches[0];
+      if (Math.abs(t.clientX - sx) > 12 || Math.abs(t.clientY - sy) > 12) clearTimeout(timer);
+    }, { passive: true });
+    node.addEventListener('touchend', function () { clearTimeout(timer); });
+    node.addEventListener('click', function () {
+      if (!selectMode) return;
+      var k = m.client_id + (isReply ? ':r' : '');
+      if (selected[k]) delete selected[k]; else selected[k] = true;
+      render();
+    });
+  }
+  function renderBars() {
+    var pinned = null;
+    msgs.forEach(function (m) {
+      if (m.pinned) pinned = m.text;
+      if (m.reply_pinned && m.reply) pinned = m.reply.text;
+    });
+    pinBar.style.display = pinned ? 'flex' : 'none';
+    pinBar.textContent = pinned ? '📌 ' + pinned.slice(0, 120) : '';
+    selBar.textContent = '';
+    selBar.style.display = selectMode ? 'flex' : 'none';
+    if (!selectMode) return;
+    var n = Object.keys(selected).length;
+    selBar.appendChild(el('b', null, 'محدد: ' + n));
+    function sbtn(label, fn) { var b = el('button', 'amr-btn', label); b.type = 'button'; b.onclick = fn; selBar.appendChild(b); }
+    sbtn('📋 نسخ المحدد', function () {
+      var parts = [];
+      msgs.forEach(function (m) {
+        if (selected[m.client_id]) parts.push(m.text);
+        if (selected[m.client_id + ':r'] && m.reply) parts.push(m.reply.text);
+      });
+      copyText(parts.join('\n')); selectMode = false; selected = {}; render();
+    });
+    sbtn('🗑️ حذف المحدد', function () {
+      msgs = msgs.filter(function (m) {
+        if (selected[m.client_id + ':r']) m.reply = null;
+        return !selected[m.client_id];
+      });
+      save(MSG_KEY, msgs); selectMode = false; selected = {}; render();
+    });
+    sbtn('إلغاء', function () { selectMode = false; selected = {}; render(); });
+  }
   function render() {
     renderStatus();
     if (!panel.classList.contains('open')) return;
@@ -246,22 +406,40 @@
       'هذه دردشتك مع ' + name() + ' الحقيقي داخل APEX. الرسالة تصل صندوقه، ويرد عند متابعته — بلا أي خروج من التطبيق وبلا بديل آخر.'));
     var lastReply = null;
     msgs.forEach(function (m) {
-      var u = el('div', 'amr-m u', m.text + (m.attachment_name ? '\n📎 ' + m.attachment_name : ''));
+      var u = el('div', 'amr-m u' + (selected[m.client_id] ? ' sel' : ''));
+      if (m.quote) u.appendChild(el('div', 'amr-quote', m.quote));
+      u.appendChild(el('div', null, m.text + (m.attachment_name ? '\n📎 ' + m.attachment_name : '') + (m.edited ? '  (معدّلة)' : '')));
+      bindLongPress(u, m, false);
       var tick = m.state === 'answered' ? '✓✓' : (m.state === 'queued_offline' ? '🕐' : '✓');
       var when = m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
       u.appendChild(el('div', 'amr-meta', (when ? when + ' ' : '') + tick + (m.state === 'queued_offline' || m.state === 'pending' || m.state === 'claimed' ? ' ' + stateLabel(m.state, name()) : '')));
       body.appendChild(u);
       if (m.reply && (m.reply.text || '') === lastReply && !m.reply.b64) return; // no repeated identical replies
       if (m.reply) { lastReply = m.reply.text || '';
-        var a = el('div', 'amr-m a', m.reply.text || '(مرفق)');
+        var a = el('div', 'amr-m a' + (selected[m.client_id + ':r'] ? ' sel' : ''));
+        bindLongPress(a, m, true);
+        var mime = m.reply.b64 ? sniffMime(m.reply.b64, m.reply.att_mime) : null;
+        if (mime && mime.indexOf('image/') === 0) {
+          var img = el('img', 'amr-img'); img.alt = m.reply.att_name || 'صورة من ' + name();
+          img.src = 'data:' + mime + ';base64,' + m.reply.b64;
+          img.onclick = function () {
+            var v = el('div', 'amr-viewer'); var big = el('img'); big.src = img.src; big.alt = img.alt;
+            v.appendChild(big); v.onclick = function () { v.remove(); };
+            document.body.appendChild(v);
+          };
+          a.appendChild(img);
+        }
+        if (m.reply.text) a.appendChild(el('div', null, m.reply.text));
+        else if (!mime) a.appendChild(el('div', null, '(مرفق)'));
         if (m.reply.b64) {
           var dl = el('button', 'amr-btn', 'حفظ المرفق'); dl.type = 'button';
-          dl.onclick = function () { downloadBlob(base64Blob(m.reply.b64), 'apex-muse-attachment'); };
-          a.appendChild(el('div')); a.appendChild(dl);
+          dl.onclick = function () { downloadBlob(base64Blob(m.reply.b64), m.reply.att_name || 'apex-muse-attachment'); };
+          a.appendChild(dl);
         }
         body.appendChild(a);
       }
     });
+    renderBars();
     body.scrollTop = body.scrollHeight;
     foot.style.display = '';
   }
@@ -365,9 +543,9 @@
     if (!text && !pendingFile) return;
     if (text.length > MAX_TEXT) { renderStatus('الرسالة أطول من 20000 حرف'); return; }
     var m = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random()),
-              text: text || '(ملف)', ts: Date.now() };
+              text: text || '(ملف)', ts: Date.now(), quote: quoteCtx || null };
     var finish = function () {
-      input.value = ''; pendingFile = null; fileBtn.textContent = '📎';
+      input.value = ''; pendingFile = null; quoteCtx = null; fileBtn.textContent = '📎';
       msgs.push(Object.assign({ state: 'queued_offline' }, m)); save(MSG_KEY, msgs); render();
       postMessage(m).then(function () {
         msgs = msgs.map(function (x) { return x.client_id === m.client_id ? Object.assign({}, x, { state: 'pending' }) : x; });

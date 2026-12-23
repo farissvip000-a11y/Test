@@ -10,5 +10,5 @@ test('v5.320 theme gallery categories and previews',()=>{
 });
 test('v5.320 clipping guards and version',()=>{
  for(const x of ['max-width:100vw','min-width:0','overflow-x:clip','flex-wrap:wrap','env(safe-area-inset-left)']) assert.ok(js.includes(x),x);
- assert.ok(idx.includes('apex-chat-design.js?v=5.320')); assert.ok(sw.includes("SW_VERSION = '5.320'"));
+ assert.ok(idx.includes('apex-chat-design.js?v=5.321')); assert.ok(sw.includes("SW_VERSION = '5.321'"));
 });
