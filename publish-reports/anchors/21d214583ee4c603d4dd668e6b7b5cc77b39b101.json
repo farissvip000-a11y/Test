@@ -7,9 +7,21 @@
  "gate_checked_at": "2026-12-23T18:18:00+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v5.332",
- "build_identity": {"living_version": "v6.15", "living_build_id": "v6.15-living-female-ppt-run-20261222", "main_sw_version": "5.332"},
- "cache_checks": {"living_cache": "apex-living-v6.15", "living_keep_includes_living": true, "main_sw_version": "5.332"},
- "tests": {"summary": "video-claude-fast-v5332 16/16, node --check clean", "report_path": "outbox/report-apex-v5332-video-claude-fast-2026-12-23.md"},
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.332"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.332"
+ },
+ "tests": {
+  "summary": "video-claude-fast-v5332 16/16, node --check clean",
+  "report_path": "outbox/report-apex-v5332-video-claude-fast-2026-12-23.md"
+ },
  "trial": true,
- "device_verified": false
+ "device_verified": false,
+ "base_commit": "517345992e99e84fb912fda84d3cb86876557f0f"
 }
