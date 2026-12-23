@@ -4,7 +4,7 @@
  "report_committed_at": "2026-12-23T16:37:36Z",
  "report_content_sha": "7c6fecb9243b047cafcdc9747b1854226221678a96721bab39dd453b55f368c3",
  "report_blob_sha": "847f2a00aac5b6efa020fb69305fe8d27b931717",
- "gate_checked_at": "2026-12-23T18:37:52+02:00",
+ "gate_checked_at": "2026-12-23T18:39:01+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v5.333",
  "build_identity": {
@@ -23,5 +23,5 @@
  },
  "trial": true,
  "device_verified": false,
- "base_commit": "6f0481d609ca365c8f69b28ba3d4737571845ef4"
+ "base_commit": "356848b2c92213dbc08dcde0953e9ac315cd0bb3"
 }

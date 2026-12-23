@@ -1450,7 +1450,7 @@ function sceneSlideText(slide, deckTitle) {
   }
   if (typeof slide === 'string') parts.push(slide);
   else if (slide && typeof slide === 'object') {
-    ['title', 'subtitle', 'big', 'claim', 'explanation', 'bullets', 'items', 'steps', 'terms', 'left', 'right', 'headers', 'rows'].forEach(function(k) { push(slide[k]); });
+    ['scene', 'title', 'subtitle', 'big', 'claim', 'explanation', 'bullets', 'items', 'steps', 'terms', 'left', 'right', 'headers', 'rows'] // v5.333 model scene keywords drive the full-slide picture.forEach(function(k) { push(slide[k]); });
   }
   if (!parts.join(' ').trim() && deckTitle) parts.push(String(deckTitle));
   return parts.join(' \n ');
@@ -1526,7 +1526,7 @@ function sourceScene(slide, deckTitle) {
   var hue = motif === 'vessel' ? 355 : motif === 'branch' ? 46 : SCENE_HUES[seed0 % SCENE_HUES.length] + Math.floor(rnd() * 24) - 12;
   var hue2 = hue + 130 + Math.floor(rnd() * 60);
   var pal = {
-    primary: hslHex(hue, 78, 58), accent: hslHex(hue2, 85, 62),
+    primary: hslHex(hue, 84, 52), accent: hslHex(hue2, 90, 56), // v5.333 strong fixed colours, never washed out
     deep: hslHex(hue, 58, 13), deep2: hslHex(hue + 18, 55, 21),
     soft: hslHex(hue, 42, 27), line: hslHex(hue, 35, 38), sub: hslHex(hue2, 80, 80)
   };

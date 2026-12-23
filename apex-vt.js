@@ -2905,7 +2905,7 @@ function normalizeChunkSegments(raw, chunk) {
   const len = chunk.a1 - chunk.a0; let items = [];
   for (const r of arr) {
     if (!r) continue; const text = String(r.text == null ? '' : r.text).replace(/\s+/g, ' ').trim(); if (!text) continue;
-    const s = toSeconds(r.start), e = toSeconds(r.end); items.push({ s: s == null ? NaN : s, e: e == null ? NaN : e, text: text.slice(0, 1200), conf: typeof r.confidence === 'number' ? r.confidence : null });
+    const s = toSeconds(r.start), e = toSeconds(r.end); items.push({ s: s == null ? NaN : s, e: e == null ? NaN : e, text: text.slice(0, 1200), tr: typeof r.tr === 'string' ? r.tr.replace(/\s+/g,' ').trim().slice(0,1200) : '', conf: typeof r.confidence === 'number' ? r.confidence : null });
   }
   if (!items.length) return [];
   const maxS = Math.max(...items.filter((i) => isFinite(i.s)).map((i) => i.s), 0);
@@ -2919,7 +2919,7 @@ function normalizeChunkSegments(raw, chunk) {
     // A sentence belongs to the chunk it STARTS in (tolerance 1 s for timestamp jitter); the pad lets the model hear it to its end.
     // Whatever is kept twice because of jitter is merged by assembleSegments.
     if (st < chunk.own0 - 1 || (st >= chunk.own1 + 1 && !isLast)) continue;
-    out.push({ start: Math.round(st * 100) / 100, end: Math.round(en * 100) / 100, text: it.text, conf: it.conf });
+    out.push({ start: Math.round(st * 100) / 100, end: Math.round(en * 100) / 100, text: it.text, tr: it.tr || '', conf: it.conf });
   }
   return out;
 }
@@ -2934,11 +2934,11 @@ function assembleSegments(perChunk, lang) {
   all.sort((a, b) => a.start - b.start || a.chunk - b.chunk); const out = [];
   for (const s of all) {
     const p = out[out.length - 1];
-    if (p && p.chunk !== s.chunk && s.start < p.end + 1 && similarText(p.text, s.text)) { if (s.text.length > p.text.length) { p.text = s.text; p.end = Math.max(p.end, s.end); p.start = Math.min(p.start, s.start); } else p.end = Math.max(p.end, s.end); continue; }
+    if (p && p.chunk !== s.chunk && s.start < p.end + 1 && similarText(p.text, s.text)) { if (s.text.length > p.text.length) { p.text = s.text; if (s.tr) p.tr = s.tr; p.end = Math.max(p.end, s.end); p.start = Math.min(p.start, s.start); } else if (!p.tr && s.tr) p.tr = s.tr; else p.end = Math.max(p.end, s.end); continue; }
     out.push(s);
   }
   const counter = {};
-  return out.map((s) => { counter[s.chunk] = (counter[s.chunk] || 0) + 1; return { id: 'c' + s.chunk + '-' + counter[s.chunk], start: s.start, end: s.end, text: s.text, lang: lang || '', conf: s.conf == null ? null : s.conf, chunk: s.chunk, mt: '', edit: null, flag: '', status: 'transcribed' }; });
+  return out.map((s) => { counter[s.chunk] = (counter[s.chunk] || 0) + 1; return { id: 'c' + s.chunk + '-' + counter[s.chunk], start: s.start, end: s.end, text: s.text, lang: lang || '', conf: s.conf == null ? null : s.conf, chunk: s.chunk, mt: s.tr || '', edit: null, flag: '', status: s.tr ? 'translated' : 'transcribed' }; });
 }
 function groupImported(segs, per = 30) {
   return segs.map((s, i) => ({ id: 'c' + Math.floor(i / per) + '-' + ((i % per) + 1), start: s.start, end: s.end, text: s.text, lang: '', conf: null, chunk: Math.floor(i / per), mt: '', edit: null, flag: '', status: 'imported' }));
@@ -3011,6 +3011,14 @@ function numbersMissing(src, tr) {
   const bag = new Map(); numberTokens(tr).forEach((x) => bag.set(x, (bag.get(x) || 0) + 1)); const miss = [];
   for (const x of numberTokens(src)) { const c = bag.get(x) || 0; if (c > 0) bag.set(x, c - 1); else miss.push(x); }
   return miss;
+}
+// v5.332 Muse fast path: ONE request per 5-minute chunk does transcription AND translation together
+// (36 requests for 3 hours instead of ~465), highest accuracy instructions, SRT-ready cues.
+function buildMuseChunkPrompt(lang, tgtLang, context, glossary) {
+  const tgt = LANG_NAME[tgtLang] || tgtLang || 'Arabic';
+  return buildTranscribePrompt(lang).replace('Do NOT translate, summarise, correct or add anything.', 'Also translate every segment into ' + tgt + ' (natural Modern Standard Arabic for subtitles, standard medical terms, numbers/units/drug names exact). ' + glossaryBlock(glossary || [])) +
+    ' ACCURACY IS THE TOP PRIORITY: use the most accurate speech-recognition/transcription tool available to you on the attached audio (not a quick listen), then re-check medical terms, numbers, doses and negations against the audio before answering. SPEED IS ALSO CRITICAL: work on this chunk immediately and in parallel with any other chunks you received; do not wait.' +
+    ' Return ONLY a JSON array: [{"start":<sec>,"end":<sec>,"text":"<original, one cue 2-7 seconds>","tr":"<' + tgt + ' translation of the same cue>"}]. No markdown, no explanation.';
 }
 function buildTranscribePrompt(lang) {
   const hint = lang === 'ar' ? 'The speech is mainly Arabic (medical terms may be spoken in English).' : lang && lang !== 'auto' ? 'The speech is mainly ' + (LANG_NAME[lang] || lang) + '.' : 'Detect the spoken language automatically (it may mix Arabic and English).';
@@ -3265,9 +3273,9 @@ const vtProvider = () => { try { const ai = window.__r ? window.__r('js/services
 const STT_PROVIDERS = {
   muse: {
     name: 'Muse',
-    async transcribe({ blob, mime, chunk, lang, signal }) {
+    async transcribe({ blob, mime, chunk, lang, tgtLang, context, glossary, signal }) {
       if (!window.ApexMuseRelay || !window.ApexMuseRelay.ask) throw new HttpError(0, 'اربط Muse أولًا من زر Muse داخل APEX');
-      const r = await window.ApexMuseRelay.ask(buildTranscribePrompt(lang), { blob, name: 'audio.' + ((mime || '').includes('ogg') ? 'ogg' : 'aac'), mime: mime || 'audio/ogg', signal });
+      const r = await window.ApexMuseRelay.ask(buildMuseChunkPrompt(lang, tgtLang, context, glossary), { blob, name: 'vt-chunk-' + (chunk.index + 1) + '.' + ((mime || '').includes('ogg') ? 'ogg' : 'aac'), mime: mime || 'audio/ogg', signal, timeoutMs: 30 * 60 * 1000 });
       const segs = normalizeChunkSegments(parseModelJson(r.text), chunk); if (!segs) throw new HttpError(200, 'unparseable transcript', 'parse'); return segs;
     }
   },
@@ -3377,6 +3385,9 @@ async function getSttAudio(src, a0, a1) {
     if (src.kind === 'pcm') { const s = Math.max(0, Math.floor(a0 * src.rate)), e = Math.min(src.pcm.length, Math.ceil(a1 * src.rate)); pcm = src.pcm.subarray(s, e); }
     else { const c = await src.getChunk(a0, a1); pcm = await decodeAdtsToPcm16k(new Uint8Array(await c.blob.arrayBuffer()), src.aacConfig); }
     const activity = soundActivity(pcm, 16000);
+    if (activity === 0) return { silent: true, blob: null, mime: 'audio/ogg', bytes: 0, activity };   // pure silence: upload nothing
+    { let peak = 0, sq = 0; for (let i = 0; i < pcm.length; i++) { const v = Math.abs(pcm[i]); if (v > peak) peak = v; sq += pcm[i] * pcm[i]; }
+      const rms = Math.sqrt(sq / Math.max(1, pcm.length)); if (rms > 0 && rms < 0.08) { const g = Math.min(0.1 / rms, peak > 0 ? 0.95 / peak : 1); if (g > 1.05) { pcm = Float32Array.from(pcm, (x) => x * g); } } }   // quiet lecture -> normalize locally
     const ogg = await encodeOggOpus(pcm, opusBitrateFor(src.duration));
     return { blob: new Blob([ogg], { type: 'audio/ogg' }), mime: 'audio/ogg', bytes: ogg.length, activity };
   } catch (e) {
@@ -3485,7 +3496,7 @@ class Processor {
       let pending = segs.filter((s) => !s.mt && s.edit == null);
       const callTr = (items) => TR_PROVIDERS[vtProvider()].translate({ items, prev, next, srcLang: p.srcLang, tgtLang: p.tgtLang, context: p.context, bilingualTerms: p.bilingualTerms, glossary: p.terms || [], key, model: self.h.model(), signal });
       for (let round = 0; round < 3 && pending.length; round++) {
-        const size = round === 0 ? TR_BATCH : Math.max(1, Math.ceil(pending.length / 3));
+        const size = round === 0 ? (vtProvider() === 'muse' ? 30 : TR_BATCH) : Math.max(1, Math.ceil(pending.length / 3));
         const nextRound = [];
         for (let i = 0; i < pending.length; i += size) {
           const items = pending.slice(i, i + size); const r = await callTr(items);
@@ -3510,8 +3521,8 @@ class Processor {
     };
     return { id: 'stt' + c.index, kind: 'stt', chunk: c, async run(key, { signal }) {
       let act = 1;
-      const transcribe = async () => { const a = await getSttAudio(self.src, c.a0, c.a1); act = a.activity == null ? 1 : a.activity; return STT_PROVIDERS[vtProvider()].transcribe({ blob: a.blob, mime: a.mime, chunk: { ...c, last: c.index === lastIndex }, lang: p.srcLang, key, model: self.h.model(), signal }); };
-      let segs = await transcribe();
+      const transcribe = async () => { const a = await getSttAudio(self.src, c.a0, c.a1); act = a.activity == null ? 1 : a.activity; if (a.silent) return []; return STT_PROVIDERS[vtProvider()].transcribe({ blob: a.blob, mime: a.mime, chunk: { ...c, last: c.index === lastIndex }, lang: p.srcLang, tgtLang: p.tgtLang, context: p.context, glossary: p.terms || [], key, model: self.h.model(), signal }); };
+      const _t0 = Date.now(); let segs = await transcribe(); (p.timing = p.timing || { chunkMs: [] }).chunkMs.push(Date.now() - _t0);
       for (let k = 0; k < 2 && once(segs, act); k++) {
         const again = await transcribe();
         if (speechCoverage(again, c) > speechCoverage(segs, c)) segs = again;   // keep whichever covers more speech
@@ -3524,7 +3535,9 @@ class Processor {
     try {
       this.machine.reset(); this.machine.set('validating'); p.lastError = null;
       const keys = H.keys(); if (!keys.length) throw new UserError('nokey');
-      if (p.mode === 'stt' && !p.chunks.length) { const d = p.source && p.source.duration; if (!(d > 0)) throw new UserError('noduration'); p.chunks = planChunks(d); }
+      if (p.mode === 'stt' && vtProvider() === 'muse' && p.chunks.length && !Object.keys(p.raw || {}).length && p.chunks.every((c) => c.tstatus === 'pending')) p.chunks = [];   // replan old 45s plan into fast 5-min Muse chunks
+      if (p.mode === 'stt' && !p.chunks.length) { const d = p.source && p.source.duration; if (!(d > 0)) throw new UserError('noduration'); p.chunks = vtProvider() === 'muse' ? planChunks(d, 300, 3) : planChunks(d); }
+      p.timing = { startedAt: Date.now(), chunkMs: (p.timing && p.timing.chunkMs) || [] };
       if (!p.chunks.length) throw new UserError('nothing');
       const needAudio = p.mode === 'stt' && p.chunks.some((c) => c.tstatus === 'pending' || c.tstatus === 'failed');
       let file = null; if (needAudio) { file = H.getFile(); if (!file) throw new UserError('nofile'); }
@@ -3544,7 +3557,7 @@ class Processor {
       const handle = {
         onDone: (task, r) => {
           const c = task.chunk;
-          if (task.kind === 'stt') { p.raw[c.index] = r; c.tstatus = r.length ? 'done' : 'empty'; c.err = ''; if (!r.length) c.trstatus = 'done'; this.rebuild(); this._schedule(); }
+          if (task.kind === 'stt') { p.raw[c.index] = r; c.tstatus = r.length ? 'done' : 'empty'; c.err = ''; this.rebuild(); const mine = p.segments.filter((x) => x.chunk === c.index); if (!r.length || (mine.length && mine.every((x) => x.mt))) c.trstatus = 'done'; this._schedule(); }
           else { const segs = p.segments.filter((s) => s.chunk === c.index); c.trstatus = segs.every((s) => s.mt || s.edit != null) ? 'done' : 'pending'; c.err = ''; this.queued.delete(c.index); }
           this._refreshState(); H.update(); H.save();
         },
@@ -3779,10 +3792,10 @@ function dlg({ title, body, actions }) {
 }
 const askYes = (title, msg, yes, danger) => dlg({ title, body: E('p', null, msg), actions: [{ label: L('إلغاء', 'Cancel'), value: false }, { label: yes, value: true, cls: danger ? 'dng' : 'pri' }] });
 async function askName(cur) { const i = E('input', { type: 'text', value: cur, maxlength: 120, style: { width: '100%' } }); const r = await dlg({ title: L('إعادة تسمية', 'Rename'), body: i, actions: [{ label: L('إلغاء', 'Cancel'), value: null }, { label: L('حفظ', 'Save'), cls: 'pri', value: () => i.value }] }); return r == null ? null : safeName(r, cur); }
-async function askConsent(needAudio, nKeys) {
+async function askConsent(needAudio, nKeys, durSec) { const muse = vtProvider() === 'muse'; const est = durSec > 0 ? { chunks: Math.ceil(durSec / 300), mb: (durSec * 12000 / 8 / 1048576).toFixed(1) } : null;
   const cb = E('input', { type: 'checkbox' });
-  const body = E('div', null, E('p', null, needAudio ? L('لإتمام التفريغ والترجمة ستُرسَل مقاطع صوتية قصيرة (الصوت فقط، وليس الفيديو) ونصوص الترجمة إلى خدمة Google Gemini باستخدام مفاتيحك الخاصة.', 'To transcribe and translate, short audio clips (audio only, never the video) and subtitle text are sent to Google Gemini using your own keys.') : L('ستُرسَل نصوص الترجمة فقط إلى خدمة Google Gemini باستخدام مفاتيحك.', 'Only the subtitle text is sent to Google Gemini using your keys.')),
-    E('p', { class: 'vt-muted' }, L('مفاتيح مفعّلة: ', 'Active keys: ') + nKeys + L(' — يسري عليك سياسة خصوصية Google وحدود حصصك.', ' — Google privacy terms and your quotas apply.')), E('label', { class: 'vt-row2' }, cb, L('لا تسألني مجدداً لهذا المشروع', "Don't ask again for this project")));
+  const body = E('div', null, E('p', null, needAudio ? (muse ? L('سيُستخرج الصوت فقط محليًا على جهازك ويُضغط Opus ‏12kbps (الفيديو لا يغادر جهازك أبدًا)، ويُرسل إلى Muse الخاص بك في أجزاء 5 دقائق متوازية للتفريغ والترجمة معًا.' + (est ? ' التقدير: ' + est.chunks + ' جزءًا، نحو ' + est.mb + 'MB فقط لهذا الفيديو كاملًا.' : ''), 'Audio only is extracted locally and compressed to 12kbps Opus (video never leaves your device), sent to your Muse in parallel 5-minute chunks for transcription+translation together.' + (est ? ' Estimate: ' + est.chunks + ' chunks, about ' + est.mb + 'MB total.' : '')) : L('لإتمام التفريغ والترجمة ستُرسَل مقاطع صوتية قصيرة (الصوت فقط، وليس الفيديو) ونصوص الترجمة إلى خدمة Google Gemini باستخدام مفاتيحك الخاصة.', 'To transcribe and translate, short audio clips (audio only, never the video) and subtitle text are sent to Google Gemini using your own keys.')) : L('ستُرسَل نصوص الترجمة فقط إلى المزوّد الذي اخترته.', 'Only the subtitle text is sent to your chosen provider.')),
+    E('p', { class: 'vt-muted' }, muse ? L('الأجزاء المكتملة محفوظة (كاش) — الإيقاف والاستئناف لا يعيد إرسال ما تم. الترجمة تظهر جزءًا جزءًا ويمكن تنزيل SRT في أي وقت.', 'Finished chunks are cached — pause/resume never re-sends them. Subtitles stream in chunk by chunk; download SRT anytime.') : L('مفاتيح مفعّلة: ', 'Active keys: ') + nKeys + L(' — يسري عليك سياسة خصوصية Google وحدود حصصك.', ' — Google privacy terms and your quotas apply.')), E('label', { class: 'vt-row2' }, cb, L('لا تسألني مجدداً لهذا المشروع', "Don't ask again for this project")));
   const r = await dlg({ title: L('موافقة قبل الإرسال', 'Consent before sending'), body, actions: [{ label: L('إلغاء', 'Cancel'), value: null }, { label: L('أوافق وأبدأ', 'Agree & start'), cls: 'pri', value: () => ({ remember: cb.checked }) }] });
   return r;
 }
@@ -3895,11 +3908,11 @@ async function renderProject(root, id, ext = null) {
   let alive = true; let file = ext ? ext.blob : (PENDING_FILES.get(id) || null); let objUrl = null; let pl = null; let sizeNote = '';
   const src = p.source || {}; const rtl = RTL_LANGS.includes(p.tgtLang); const undo = []; let tab = 'text'; let follow = true; let holdUntil = 0; let activeIdx = -1; let query = '';
   p.prefs = Object.assign({ show: true, mode: 'bi', fs: 1, pos: 'bottom', hl: true }, p.prefs || {}); p.prefs.img = Object.assign({ preset: 'auto' }, IMG_PRESETS.auto, p.prefs.img || {});
-  const keysNow = () => vtProvider() === 'muse' ? ['muse'] : AIK.splitKeys(AIK.getKey('gemini'));
+  const keysNow = () => vtProvider() === 'muse' ? ['muse#1', 'muse#2', 'muse#3'] : AIK.splitKeys(AIK.getKey('gemini'));   // 3 parallel Muse lanes: chunks processed at once, results stream in
   let st = null; const save = (flush) => { clearTimeout(st); const run = () => { p.updated = Date.now(); return VT.put(p).catch(() => toast(L('تعذّر حفظ المشروع', 'Could not save the project'), 'err')); }; if (flush) return run(); st = setTimeout(run, 1500); };
   let rt = null; const refresh = () => { if (!alive || rt) return; rt = setTimeout(() => { rt = null; if (alive) { paintProc(); syncRows(); if (tab === 'terms') paintTerms(); } }, 600); };
   const proc = new Processor(p, { state: () => refresh(), update: refresh, save, keys: keysNow, model: () => AIK.getModel('gemini'), getFile: () => file, ar: isAr,
-    consent: async (needAudio) => { if (p.consent) return true; const r = await askConsent(needAudio, keysNow().length); if (!r) return false; if (r.remember) { p.consent = true; save(true); } return true; } });
+    consent: async (needAudio) => { if (p.consent) return true; const r = await askConsent(needAudio, keysNow().length, p.source && p.source.duration); if (!r) return false; if (r.remember) { p.consent = true; save(true); } return true; } });
   p.state = proc.state;
 
   // ----- header -----
@@ -4018,7 +4031,8 @@ async function renderProject(root, id, ext = null) {
   function paintProc() {
     if (!alive) return; const s = projectStats(p); const T = s.total; const stt = p.mode === 'stt'; const pct = T ? Math.round(((stt ? s.sttDone : T) + s.trDone) / (stt ? 2 * T : 2 * T) * 100) : 0;
     barI.style.width = (p.state === 'completed' ? 100 : pct) + '%'; const ps = proc.state;
-    statL.textContent = ''; statL.append(E('strong', null, stateLabel(ps)), E('span', { class: 'vt-muted' }, (stt ? L('تفريغ ', 'STT ') + s.sttDone + '/' + T + ' · ' : '') + L('ترجمة ', 'Translated ') + s.trDone + '/' + T + (s.sttFailed + s.trFailed ? ' · ' + L('فشل ', 'failed ') + (s.sttFailed + s.trFailed) : '') + (s.flagged ? ' · ' + L('للمراجعة ', 'review ') + s.flagged : '')));
+    statL.textContent = ''; const _tm = p.timing && p.timing.chunkMs && p.timing.chunkMs.length ? p.timing.chunkMs : null; const _eta = _tm && s.sttDone < T ? ' · ' + L('المتبقي تقريبًا ', 'ETA ~') + fmtClock(Math.round((_tm.reduce((a, b) => a + b, 0) / _tm.length) * (T - s.sttDone) / 3 / 1000)) : ''; const _el = p.timing && p.timing.startedAt && ACTIVE_STATES.includes(ps) ? ' · ' + L('المنقضي ', 'elapsed ') + fmtClock(Math.round((Date.now() - p.timing.startedAt) / 1000)) : '';
+    statL.append(E('strong', null, stateLabel(ps)), E('span', { class: 'vt-muted' }, (stt ? L('تفريغ+ترجمة ', 'STT+TR ') + s.sttDone + '/' + T + ' · ' : '') + L('ترجمة ', 'Translated ') + s.trDone + '/' + T + _el + _eta + (s.sttFailed + s.trFailed ? ' · ' + L('فشل ', 'failed ') + (s.sttFailed + s.trFailed) : '') + (s.flagged ? ' · ' + L('للمراجعة ', 'review ') + s.flagged : '')));
     if (proc.note) statL.append(E('span', { class: 'vt-muted' }, String(proc.note).slice(0, 120)));
     errBox.textContent = ''; const le = p.lastError;
     if (le && !running() && ps !== 'completed') { let m; if (le.code === 'partial') m = L('فشلت بعض الأجزاء (' + (s.sttFailed + s.trFailed) + '). الأجزاء المكتملة محفوظة؛ اضغط «إعادة الأجزاء الفاشلة».', (s.sttFailed + s.trFailed) + ' parts failed. Completed parts are saved; press “Retry failed parts”.') + (le.msg ? ' — ' + le.msg : '');
@@ -4059,7 +4073,7 @@ async function renderProject(root, id, ext = null) {
   }
   async function retr(r) {
     const s = r.s; const keys = keysNow(); if (!keys.length) { toast(describeError(new UserError('nokey'), isAr()).title, 'err'); return; }
-    if (!p.consent) { const c = await askConsent(false, keys.length); if (!c) return; if (c.remember) { p.consent = true; save(true); } }
+    if (!p.consent) { const c = await askConsent(false, keys.length, p.source && p.source.duration); if (!c) return; if (c.remember) { p.consent = true; save(true); } }
     r.t.textContent = '…'; const i = p.segments.indexOf(s); const prev = p.segments.slice(Math.max(0, i - 2), i), next = p.segments.slice(i + 1, i + 3); const order = [...keys].sort(() => Math.random() - 0.5).slice(0, 3);
     for (const key of order) {
       try {
