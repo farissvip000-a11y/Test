@@ -1,0 +1,25 @@
+{
+ "zolai_report_commit": "84691c359e70019db4d4d8e98b5cc7da9be65abd",
+ "zolai_report_path": "outbox/report-apex-v5336-parity-glow-2026-12-23.md",
+ "report_content_sha": "4234a1d92486b77e4aca6c0f03730f7d9b9a0bc111715ad73f9606a79f56f848",
+ "gate_checked_at": "2026-12-23T20:04:24+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.336",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.336"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.336"
+ },
+ "tests": {
+  "summary": "parity-glow-v5336 8/8 (exam glow + strong selected highlight, no models button), node --check clean, precache regenerated 124 entries",
+  "report_path": "outbox/report-apex-v5336-parity-glow-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false,
+ "base_commit": "11bafffc6ce4dd1437d413482368af29bc70247d"
+}

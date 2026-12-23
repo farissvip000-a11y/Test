@@ -1,0 +1,15 @@
+import assert from 'node:assert';
+import fs from 'node:fs';
+const css = fs.readFileSync(new URL('../apex-v5333.css', import.meta.url), 'utf8');
+const sw = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+const idx = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+ok(css.includes('.q-opt.sel') && css.includes('box-shadow'), 'selected glow');
+ok(css.includes('.q-opt.right') && css.includes('#16a34a'), 'right glow');
+ok(css.includes('.q-opt.wrong') && css.includes('#dc2626'), 'wrong glow');
+ok(css.includes('.q-opt.sel{border:2.5px') && css.includes('32%'), 'selected clearly highlighted');
+ok(css.includes('@keyframes apex-answer-glow'), 'glow animation');
+ok(css.includes('prefers-reduced-motion'), 'reduced motion');
+ok(sw.includes("SW_VERSION = '5.336'"), 'sw 5.336');
+ok(idx.includes('apex-v5333.css?v=5.336'), 'css version');
+console.log(`parity-glow-v5336 ${n}/${n} PASS`);
