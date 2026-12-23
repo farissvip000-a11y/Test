@@ -1,0 +1,18 @@
+import {readFileSync,existsSync} from 'fs';
+const idx=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const muse=readFileSync(new URL('../apex-muse.js',import.meta.url),'utf8');
+const sw=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+let n=0;const ok=(c,m)=>{if(!c)throw new Error(m);console.log('ok',++n,m)};
+ok(sw.includes("SW_VERSION = '5.326'"),'SW 5.326');
+ok(!existsSync(new URL('../apex-bridge.js',import.meta.url)),'bridge panel file deleted');
+ok(!existsSync(new URL('../apex-zolai-transport.js',import.meta.url)),'github transport file deleted');
+ok(!idx.includes('apex-bridge')&&!idx.includes('apex-zolai-transport')&&!idx.includes('zb-panel')&&!idx.includes('zb-boot-fab'),'index never loads old panel');
+ok(!muse.includes('ApexBridge')&&!muse.includes('toolsBtn'),'chat has no tools button to old panel');
+ok(!sw.includes('apex-bridge')&&!sw.includes('apex-zolai-transport'),'precache has no old panel');
+ok(idx.includes('apex-ai-fab'),'AI button kept');
+ok(idx.includes('apex-muse.js?v=5.326'),'clean Zolai chat loaded');
+ok(muse.includes('amr-fab')||muse.includes('renderFab'),'dynamic Muse pill kept');
+ok(muse.includes('pinnedView')&&muse.includes('if (pinnedView) return;'),'guide/sub-views pinned against polling re-render');
+ok((muse.match(/pinnedView = true/g)||[]).length>=6,'guide/setup/settings/linked/media/library all pinned');
+ok(muse.includes('backFn || renderChat'),'guide closes only by user back tap');
+console.log('PASS no-github-panel-v5326',n+'/'+n);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- v5.163: pdfjs-src.js (2.4MB) is lazy-loaded by pdfjs-loader on first
      PDF open only; boot no longer downloads/parses it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
@@ -662,7 +662,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-controls-max.css?v=5.280">
 <!-- v5.309: design system loads LAST (its original intent) so the unified
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
-<link rel="stylesheet" href="apex-design.css?v=5.325">
+<link rel="stylesheet" href="apex-design.css?v=5.326">
 </head>
 <body>
 <div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#25334A;color:#fff;z-index:999;font-family:system-ui">
@@ -1351,7 +1351,6 @@ window.__apexReading = function (root, setOpen) {
    no floating buttons over the page/slide, no wasted white band on top. */
 /* 3) floats never cover reader content; leaving the reader restores them */
 body:has(.pdf-viewer,.ppt-viewer) #apex-ai-fab,
-body:has(.pdf-viewer,.ppt-viewer) #zb-boot-fab,
 body:has(.pdf-viewer,.ppt-viewer) .zb-fab,
 body:has(.pdf-viewer,.ppt-viewer) #apex233-btn,
 body:has(.pdf-viewer,.ppt-viewer) .fp-root,
@@ -1536,7 +1535,7 @@ window.ApexAssistantName=function(){try{var n=(localStorage.getItem('apex.assist
 window.ApexSetAssistantName=function(n){try{n=String(n||'').trim().slice(0,24);
   if(n)localStorage.setItem('apex.assistantName',n);else localStorage.removeItem('apex.assistantName');}catch(e){}
   var name=window.ApexAssistantName();
-  document.querySelectorAll('#zb-boot-fab,.zb-fab').forEach(function(f){var b=f.querySelector('.zb-badge');f.textContent=name;if(b)f.appendChild(b);f.title='مساعد '+name;f.setAttribute('aria-label','فتح مساعد '+name);});
+  document.querySelectorAll('.amr-fab').forEach(function(f){f.title='مساعد '+name;f.setAttribute('aria-label','فتح مساعد '+name);});
   return name;};
 window.ApexInternalView=function(url,title){var old=document.getElementById('apex-internal-view');if(old)old.remove();
   var wrap=document.createElement('div');wrap.id='apex-internal-view';
@@ -1582,7 +1581,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
        page itself; reappear the moment they close. */
     var aiSync = function () {
       var blocked = (location.hash || '') === '#/ai' ||
-        !!document.querySelector('.zb-panel.open,.modal-back,.axv,.an-sheet-mode:not([hidden])');
+        !!document.querySelector('.modal-back,.axv,.an-sheet-mode:not([hidden])');
       aiFab.style.setProperty('display', blocked ? 'none' : 'flex', 'important');
       aiFab.setAttribute('aria-hidden', blocked ? 'true' : 'false');
       aiFab.tabIndex = blocked ? -1 : 0;
@@ -1600,57 +1599,6 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
       aiMini = setTimeout(function () { aiMini = null; aiFab.style.transform = ''; aiFab.style.opacity = '1'; }, 900);
     }, { passive: true, capture: true });
   }
-  var started = false, failed = false, wantOpen = false;
-  var fab = document.createElement('button');
-  fab.id = 'zb-boot-fab'; fab.type = 'button'; fab.textContent = window.ApexAssistantName();
-  fab.title = 'مساعد ' + window.ApexAssistantName() + ' — جارٍ التحميل…';
-  fab.setAttribute('aria-label', 'فتح مساعد ' + window.ApexAssistantName());
-  fab.style.cssText = 'position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:82px;height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;opacity:.75';
-  fab.onclick = function () {
-    if (window.ApexBridge && document.querySelector('.zb-panel')) { window.ApexBridge.open(); return; }
-    wantOpen = true;
-    if (failed) { failed = false; started = false; fab.textContent = window.ApexAssistantName(); fab.style.opacity = '.75'; fab.title = 'مساعد ' + window.ApexAssistantName() + ' — جارٍ التحميل…'; loadBridge(true); }
-    else fab.title = 'مساعد زولاي — جارٍ التحميل، ستُفتح اللوحة فور الجاهزية…';
-  };
-  document.body.appendChild(fab);
-  function loadOne(src) {
-    return new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = src;
-      s.onload = res; s.onerror = function () { s.remove(); rej(new Error(src)); };
-      document.head.appendChild(s);
-    });
-  }
-  function ready() {
-    var tries = 0;
-    (function wait() {
-      if (document.querySelector('.zb-panel')) {
-        if (wantOpen && window.ApexBridge) window.ApexBridge.open();
-        return;
-      }
-      if (++tries < 40) setTimeout(wait, 250);
-    })();
-  }
-  function loadBridge(bust) {
-    if (started) return; started = true;
-    var q = bust ? '&retry=' + Date.now() : '';
-    loadOne('apex-zolai-transport.js?v=5.302' + q)
-      .then(function () { return loadOne('apex-bridge.js?v=5.302' + q); })
-      .then(function () { return loadOne('apex-teacher-local.js?v=5.268' + q).catch(function () { return null; }); })
-      .catch(function () {
-        return new Promise(function (r) { setTimeout(r, 1200); })
-          .then(function () { return loadOne('apex-zolai-transport.js?v=5.302&retry=' + Date.now()); })
-          .then(function () { return loadOne('apex-bridge.js?v=5.302&retry=' + Date.now()); });
-      })
-      .then(ready)
-      .catch(function () {
-        failed = true; started = false;
-        fab.textContent = 'ز!'; fab.style.opacity = '1';
-        fab.title = 'تعذّر تحميل مساعد زولاي — اضغط لإعادة المحاولة (تحقق من النت)';
-        try { console.warn('[apex] Zolai bridge failed to load; FAB shows retry.'); } catch (e) {}
-      });
-  }
-  if (window.requestIdleCallback) requestIdleCallback(function () { loadBridge(false); }, { timeout: 800 });
-  else setTimeout(function () { loadBridge(false); }, 50);
   /* New SW took control: offer a reload instead of silently running the
      old shell (old bridge/FAB) until the next cold open. */
   try {
@@ -1684,7 +1632,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
  addEventListener('hashchange',function(){setTimeout(lazyImgs,300);},{passive:true});
  window.__apexYield=function(){return (window.scheduler&&scheduler.yield)?scheduler.yield():new Promise(function(r){setTimeout(r,0);});};
 })();</script>
-<script defer src="apex-v5233.js?v=5.325"></script>
+<script defer src="apex-v5233.js?v=5.326"></script>
 <script defer src="apex-v5234.js?v=5.240"></script>
 <script defer src="apex-v5235.js?v=5.307"></script>
 <script defer src="apex-v5236.js?v=5.307"></script>
@@ -1700,8 +1648,8 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <script defer src="apex-parity.js?v=5.305"></script>
 <script defer src="apex-features100.js?v=5.306"></script>
 <script defer src="apex-design-system.js?v=5.309"></script>
-<script defer src="apex-muse.js?v=5.325"></script>
-<script defer src="apex-chat-design.js?v=5.325"></script><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
+<script defer src="apex-muse.js?v=5.326"></script>
+<script defer src="apex-chat-design.js?v=5.326"></script><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
 </body>
 
 </html>

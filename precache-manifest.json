@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "340942ef99a262c73233a2e4a56a34e3eb321034d8314243e27bda2a0d120f28",
-  "s": 135626,
-  "gz": 39457,
+  "h": "2809f35112708c9c3cb0f22fdbddbe90df24b7f71228478fa1fc998ce673f005",
+  "s": 132339,
+  "gz": 38718,
   "g": "shell"
  },
  {
@@ -357,20 +357,6 @@
   "g": "optional"
  },
  {
-  "u": "./apex-zolai-transport.js",
-  "h": "ca190da8a1b20b5f69fb84cd4ce7957d916dfd9fbbd6bd40b8ac886a9ce192db",
-  "s": 56252,
-  "gz": 16699,
-  "g": "optional"
- },
- {
-  "u": "./apex-bridge.js",
-  "h": "db90c6bbb9c50a842f61984887f8c8bcaa77752d4100fad11d5e78a2b343f856",
-  "s": 268140,
-  "gz": 76343,
-  "g": "optional"
- },
- {
   "u": "./apex-studio.js",
   "h": "bf55a092d0d1b9a8b34c669ad3522142fbc59773dfd99a020cfd23dd38080851",
   "s": 209852,
@@ -561,16 +547,16 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "5826b3ef37b3eb32ba82b5e7f1c032a1dd37a9131842e80b4bb69375a42f2c2b",
-  "s": 102457,
-  "gz": 29332,
+  "h": "daa10e7788b7476f8362b76db6424a619ae8450f7f852599b59bfeb674eea684",
+  "s": 107900,
+  "gz": 31096,
   "g": "optional"
  },
  {
   "u": "./apex-chat-design.js",
-  "h": "eb42e34a4ec3437a970e1e9c64b02f14735baa1810a6a92a0cc9f66e42c9d9c2",
-  "s": 32545,
-  "gz": 10054,
+  "h": "88c288665cf4a61407abe8bb3ab53b513de1b41598c77efc1653e3e263b23562",
+  "s": 36194,
+  "gz": 10865,
   "g": "optional"
  },
  {

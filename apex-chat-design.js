@@ -161,7 +161,7 @@
     '.axd-chat .amr-btn.danger{color:var(--axd-danger)!important}',
     '.axd-chat .amr-err{color:var(--axd-danger)!important;background:var(--axd-them);border-radius:10px;padding:6px 10px}',
     '.axd-chat .axd-send{background:var(--axd-me)!important;color:var(--axd-me-ink)!important}',
-    '.axd-chat .amr-ava{background:var(--axd-me)!important;color:var(--axd-me-ink)!important}',
+    '.axd-chat .amr-ava{color:var(--axd-me-ink)!important}',
     '.axd-chat .amr-filecard{background:transparent!important;border:1px solid currentColor;color:inherit}',
     '.axd-chat .amr-quote{background:transparent!important;color:inherit}',
     '.axd-chat .amr-menu{background:var(--axd-them)!important;color:var(--axd-ink)!important}',
@@ -174,11 +174,11 @@
     '.axd-chat .amr-prog-fill{background:var(--axd-me)!important}',
     '.axd-comp textarea{caret-color:var(--axd-ink)}',
     /* v5.323 Gemini avatar: inline SVG sparkle, offline, zero data */
-    '.axd-gem-ava{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#4285F4,#9B72CB,#D96570);color:#fff;box-shadow:0 2px 8px rgba(60,40,160,.35)}',
+    '.axd-gem-ava{flex:0 0 40px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#4285F4,#9B72CB,#D96570);background-size:cover;background-position:center;color:#fff;box-shadow:0 2px 8px rgba(60,40,160,.35);border:2px solid rgba(255,255,255,.45);padding:0;cursor:pointer;font-family:inherit}',
     '.axd-chat .apex-bub.a{position:relative;max-width:min(calc(88% - 38px),600px)!important}',
-    '.axd-chat .apex-bub.a::before{content:"✦";position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#4285F4,#9B72CB,#D96570);color:#fff;font-size:15px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
+    '.axd-chat .apex-bub.a::before{content:var(--axd-gem-mark,"✦");position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--axd-gem-ava-bg,linear-gradient(145deg,#4285F4,#9B72CB,#D96570));background-size:cover;background-position:center;color:#fff;font-size:15px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
     '.axd-chat .zb-m.them{position:relative;max-width:min(calc(88% - 38px),600px)!important}',
-    '.axd-chat .zb-m.them::before{content:"ز";position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);color:#fff;font-size:14px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
+    '.axd-chat .zb-m.them::before{content:var(--axd-muse-mark,"ز");position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--axd-muse-ava-bg,linear-gradient(145deg,#8B5CF6,#0EA5A4));background-size:cover;background-position:center;color:#fff;font-size:14px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
   ].join('');
   var st = document.createElement('style'); st.id = 'apex-chat-design-css'; st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
@@ -297,14 +297,61 @@
       else { last = m; lastText = t; }
     });
   }
+  /* v5.326 avatar photos (shared store with apex-muse.js, on-device/offline) */
+  function avatarPhoto(kind) {
+    var a = load('apex-avatars-v1', {}), v = a && a[kind];
+    return (typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v)) ? v : null;
+  }
+  function applyAvatarVars(root) {
+    var g = avatarPhoto('gemini'), m = avatarPhoto('muse');
+    if (g) { root.style.setProperty('--axd-gem-ava-bg', 'center/cover no-repeat url("' + g + '")'); root.style.setProperty('--axd-gem-mark', '""'); }
+    else { root.style.removeProperty('--axd-gem-ava-bg'); root.style.removeProperty('--axd-gem-mark'); }
+    if (m) { root.style.setProperty('--axd-muse-ava-bg', 'center/cover no-repeat url("' + m + '")'); root.style.setProperty('--axd-muse-mark', '""'); }
+    else { root.style.removeProperty('--axd-muse-ava-bg'); root.style.removeProperty('--axd-muse-mark'); }
+    root.querySelectorAll('.axd-gem-ava').forEach(function (el) {
+      el.innerHTML = g ? '' : '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10C7.8 11.3 11.3 7.8 12 2z"/></svg>';
+      el.style.background = g ? 'center/cover no-repeat url("' + g + '")' : '';
+    });
+  }
+  function pickGeminiAvatar() {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.setAttribute('aria-label', 'اختيار صورة أفاتار Gemini من المعرض');
+    inp.style.cssText = 'position:fixed;inset:auto 0 0 0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.appendChild(inp);
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); alert('تعذر قراءة الصورة، جرّب صورة أخرى'); };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, side = Math.min(w, h);
+        var tries = [[256, 0.82], [192, 0.72], [128, 0.6]], saved = false;
+        for (var i = 0; i < tries.length && !saved; i++) {
+          var c = document.createElement('canvas'); c.width = tries[i][0]; c.height = tries[i][0];
+          c.getContext('2d').drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, tries[i][0], tries[i][0]);
+          var a = load('apex-avatars-v1', {}); a.gemini = c.toDataURL('image/jpeg', tries[i][1]);
+          try { localStorage.setItem('apex-avatars-v1', JSON.stringify(a)); saved = avatarPhoto('gemini') === a.gemini; } catch (e) { saved = false; }
+        }
+        if (!saved) { alert('مساحة الحفظ المحلية ممتلئة، جرّب صورة أصغر'); return; }
+        scan();
+        try { window.dispatchEvent(new CustomEvent('apex-avatar-changed', { detail: { kind: 'gemini' } })); } catch (e) {}
+      };
+      img.src = url;
+    };
+    inp.click();
+  }
+  window.addEventListener('apex-avatar-changed', function () { scan(); });
   function enhance(root) {
-    if (!root || root.dataset.axd) { if (root) { applyTheme(root); dedupe(root); } return; }
+    if (!root || root.dataset.axd) { if (root) { applyTheme(root); applyAvatarVars(root); dedupe(root); } return; }
     root.dataset.axd = '1';
-    themeBar(root); applyTheme(root); dedupe(root);
+    themeBar(root); applyTheme(root); applyAvatarVars(root); dedupe(root);
     if (root.classList.contains('apex-chat-full') && !root.querySelector('.axd-gem-ava')) {
       var ghead = root.querySelector('.apex-chat-head,.zb-head,.amr-head') || root;
-      var gava = document.createElement('span'); gava.className = 'axd-gem-ava';
-      gava.setAttribute('aria-hidden', 'true'); gava.title = 'Gemini';
+      var gava = document.createElement('button'); gava.type = 'button'; gava.className = 'axd-gem-ava';
+      gava.title = 'Gemini — اضغط لإضافة صورة أفاتار من المعرض';
+      gava.setAttribute('aria-label', 'إضافة أو تغيير صورة أفاتار Gemini من المعرض');
+      gava.onclick = pickGeminiAvatar;
       gava.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10C7.8 11.3 11.3 7.8 12 2z"/></svg>';
       ghead.insertBefore(gava, ghead.firstChild);
     }
