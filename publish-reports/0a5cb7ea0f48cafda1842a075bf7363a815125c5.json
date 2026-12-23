@@ -1,0 +1,26 @@
+{
+ "zolai_report_commit": "0a5cb7ea0f48cafda1842a075bf7363a815125c5",
+ "zolai_report_path": "outbox/report-apex-v5328-freeze-gallery-2026-12-23.md",
+ "report_committed_at": "2026-12-23T15:00:01Z",
+ "report_content_sha": "3569327ccfeeec0d8f0b95080622b3fdca2dc124ba1bd9103a9d2127da63f366",
+ "report_blob_sha": "9d852e6a5a5b2e66502c67011dc4ca1d565d0e02",
+ "gate_checked_at": "2026-12-23T17:00:02+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.328",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.328"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.328"
+ },
+ "tests": {
+  "summary": "gallery-decode 26/26, ai-freeze 8/8, bigfile 32/32, themes-contrast pass; headless Chromium: 6000x4000 JPEG/PNG/WebP/BMP/GIF decode OK empty+wrong MIME 10/10, freeze timer OK",
+  "report_path": "outbox/report-apex-v5328-freeze-gallery-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false
+}
