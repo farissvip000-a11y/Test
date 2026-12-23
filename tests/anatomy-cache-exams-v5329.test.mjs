@@ -1,0 +1,15 @@
+import {readFileSync} from 'fs';
+const sw=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+const ai=readFileSync(new URL('../apex-ai.js',import.meta.url),'utf8');
+let n=0;const ok=(c,m)=>{if(!c)throw new Error(m);console.log('ok',++n,m)};
+ok(sw.includes("SW_VERSION = '5.329'"),'SW 5.329');
+ok(sw.includes("const LIVING_KEEP = ['apex-living-v6.15']"),'only current living cache kept');
+ok(sw.includes("const LIVING_CACHE = 'apex-living-v6.15'"),'living fallback = current cache');
+ok(sw.includes("k.indexOf('apex-') === 0 && !keep.has(k)"),'activate deletes every old apex-* cache');
+ok(!sw.includes('apex-living-v6.14')&&!sw.includes('apex-living-v5.250'),'old living caches no longer kept');
+ok(sw.includes("ANATOMY_CACHE = 'apex-anatomy-bp3d-v2'"),'current anatomy cache kept');
+ok(ai.includes("kind !== 'cards' && PROVIDERS[provider] && PROVIDERS[provider].noKey"),'exam questions refuse no-key providers');
+ok(!ai.includes("item('check', t('ai_menu_questions'), localSub"),'questions menu no longer advertises no-key local');
+ok(ai.includes("aiGenerate({ kind: 'questions', doc: d }), true)"),'questions menu item is key-gated');
+ok(!ai.includes('البطاقات وحدها تعمل محليًا بدون مفتاح'),'no-key sentence removed from exam error');
+console.log('PASS anatomy-cache-exams-v5329',n+'/'+n);

@@ -717,7 +717,7 @@ function aiMenu(d, opts) {
     h('div', { class: 'apex-chat-log' },
       item('ai', t('ai_menu_ask'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('دردشة كاملة الشاشة عن هذا الملف', 'Full-screen chat about this file'), () => aiAsk(d), true),
       item('cards', t('ai_menu_cards'), localSub, () => aiGenerate({ kind: 'cards', doc: d })),
-      item('check', t('ai_menu_questions'), localSub, () => aiGenerate({ kind: 'questions', doc: d })),
+      item('check', t('ai_menu_questions'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('بمفتاحك المحفوظ على جهازك', 'With your key saved on your device'), () => aiGenerate({ kind: 'questions', doc: d }), true),
       item('ai', L('PPT Studio — شرائح من هذا الملف', 'PPT Studio — slides from this file'), L('يعمل محليًا أيضًا بدون مفتاح', 'Also works locally without a key'), () => aiSlides({ doc: d })),
       item('ai', L('توليد شرح صوتي', 'Audio explanation'), L('يفتح صفحة الشرح الصوتي وهذا الملف مختار فيها', 'Opens the audio-explanation page with this file selected'), () => { window.__alPreset = [d.id]; go('audiolec/new'); toast(L('فتحت توليد الشرح الصوتي وملفك مختار فيه.', 'Opened audio explanation with your file selected.'), 'ok'); })),
     status),
@@ -1752,7 +1752,7 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
   async function run() {
     if (!guard()) return; out.textContent = ''; const c = creds();
     // v5.205: cards fall back to local extraction without a key; questions explain clearly.
-    if (needKey(c) && kind !== 'cards') { status.textContent = t('ai_need_key') + ' ' + ((document.documentElement.lang || 'ar') !== 'en' ? 'أدخله في صندوق المزوّد أعلاه ثم اضغط «اختبار الاتصال بجيمني». البطاقات وحدها تعمل محليًا بدون مفتاح.' : 'Enter it in the provider box above, then tap Test Gemini connection. Cards alone work locally without a key.'); return; }
+    if (needKey(c) && kind !== 'cards') { status.textContent = t('ai_need_key') + ' ' + ((document.documentElement.lang || 'ar') !== 'en' ? 'أدخله في صندوق المزوّد أعلاه ثم اضغط «اختبار الاتصال بجيمني».' : 'Enter it in the provider box above, then tap Test Gemini connection.'); return; }
     genBtn.disabled = true; status.textContent = t('ai_working');
     try {
       let text; let src = null;
@@ -3386,6 +3386,8 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
 }
 
 async function generateChunked({ kind, text, n = 10, types, difficulty = 'mixed', instructions = '', provider, apiKey, model, onProgress, signal, docId = null, docName = '' }) {
+  // v5.329 Fariss «احذف بدون مفاتيح»: exam questions never run on a no-key provider.
+  if (kind !== 'cards' && PROVIDERS[provider] && PROVIDERS[provider].noKey) throw aiFail('nokey');
   const chunks = splitChunks(text, (RL[provider] || RL.default).chunk || 12000); const per = Math.max(2, Math.ceil(n / chunks.length)); const all = []; const failedChunks = []; let lastErr;
   for (let i = 0; i < chunks.length; i++) {
     if (onProgress) onProgress(i + 1, chunks.length);
