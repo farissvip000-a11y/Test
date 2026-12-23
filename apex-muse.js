@@ -164,21 +164,23 @@
     '#zb-boot-fab,.zb-fab{display:none!important}', // one dynamic Muse pill only; panel stays via «أدوات»
     '#amr-fab{position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:82px;min-height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;cursor:pointer}',
     '#amr-fab .amr-badge{position:absolute;top:-6px;inset-inline-end:-6px;background:#DC2626;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}',
-    '#amr-panel{position:fixed;inset:0;z-index:10000;background:rgba(10,16,32,.55);display:none}',
+    '#amr-panel{position:fixed;inset:0;z-index:10000;background:#0B0918;display:none}',
     '#amr-panel.open{display:block}',
-    '.amr-sheet{position:absolute;inset-inline:0;bottom:0;top:6%;max-width:760px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:inherit}',
-    '@media(min-width:900px){.amr-sheet{top:4%;bottom:4%;border-radius:22px}}',
-    '.amr-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border,#ddd);flex-wrap:wrap}',
-    '.amr-head b{font-size:1.05rem}.amr-st{flex:1;font-size:.82rem;opacity:.75;min-width:140px}',
+    '.amr-sheet{position:absolute;inset:0;width:100%;height:100%;max-width:none;margin:0;background:var(--surface,#fff);color:var(--text,#111);border-radius:0;display:flex;flex-direction:column;overflow:hidden;font-family:inherit}',
+    '@media(min-width:1100px){.amr-sheet{max-width:980px;margin:0 auto;box-shadow:0 0 0 1px rgba(127,127,160,.25)}}',
+    '.amr-head{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--border,#ddd);flex-wrap:nowrap;flex:none}',
+    '.amr-ava{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px}',
+    '.amr-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}.amr-head b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amr-st{font-size:.8rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.amr-ic{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;display:grid;place-items:center}',
     '.amr-btn{border:1px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:8px 12px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}',
     '.amr-btn.primary{background:#6948CC;color:#fff;border-color:#6948CC}.amr-btn.danger{color:#DC2626}',
-    '.amr-body{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}',
-    '.amr-m{max-width:92%;padding:10px 13px;border-radius:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word}',
-    '.amr-m.u{align-self:flex-start;background:linear-gradient(135deg,#6948CC,#4B3A9A);color:#fff;border-end-start-radius:6px}',
-    '.amr-m.a{align-self:stretch;max-width:100%;background:var(--surface2,#f3f4f6);border:1px solid var(--border,#ddd);border-end-end-radius:6px}',
-    '.amr-meta{font-size:.75rem;opacity:.75;margin-top:4px}',
-    '.amr-foot{border-top:1px solid var(--border,#ddd);padding:10px;display:flex;gap:8px;align-items:flex-end}',
-    '.amr-foot textarea{flex:1;min-height:48px;max-height:130px;border:1.5px solid var(--border,#ccc);border-radius:14px;padding:10px;font:inherit;background:inherit;color:inherit;resize:vertical}',
+    '.amr-body{flex:1;min-height:0;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}',
+    '.amr-m{max-width:min(82%,560px);padding:8px 11px 6px;border-radius:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(10,8,40,.18)}',
+    '.amr-m.u{align-self:flex-start;background:linear-gradient(135deg,#6948CC,#4B3A9A);color:#fff;border-start-start-radius:4px}',
+    '.amr-m.a{align-self:flex-end;max-width:min(88%,640px);background:var(--surface2,#f3f4f6);border:0;border-start-end-radius:4px}',
+    '.amr-meta{font-size:.72rem;opacity:.8;margin-top:2px;text-align:end;direction:ltr}',
+    '.amr-foot{border-top:0;padding:6px 8px calc(8px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end;flex:none}',
+    '.amr-foot textarea{flex:1;min-width:0;min-height:50px;max-height:130px;border:0;border-radius:25px;padding:14px 16px;font:inherit;background:var(--surface2,#fff);color:inherit;resize:none;box-shadow:0 1px 3px rgba(10,8,40,.2)}',
     '.amr-form{display:flex;flex-direction:column;gap:10px}.amr-form label{font-weight:700;font-size:.9rem}',
     '.amr-form input[type=text],.amr-form input[type=url]{width:100%;box-sizing:border-box;min-height:48px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit}',
     '.amr-note{font-size:.85rem;line-height:1.8;opacity:.85}.amr-err{color:#DC2626;font-weight:700}'
@@ -194,15 +196,19 @@
   panel.setAttribute('aria-label', 'دردشة Muse داخل APEX');
   var sheet = el('div', 'amr-sheet');
   var head = el('div', 'amr-head');
+  var closeBtn = el('button', 'amr-ic', '→'); closeBtn.type = 'button';
+  closeBtn.title = 'رجوع'; closeBtn.setAttribute('aria-label', 'رجوع من الدردشة');
+  var avatar = el('div', 'amr-ava', 'ز'); avatar.setAttribute('aria-hidden', 'true');
   var title = el('b'); var status = el('span', 'amr-st'); status.setAttribute('role', 'status');
-  var toolsBtn = el('button', 'amr-btn', 'أدوات'); toolsBtn.type = 'button';
-  toolsBtn.title = 'أدوات زولاي داخل APEX (التقرير والملفات)';
-  var setBtn = el('button', 'amr-btn', 'الإعدادات'); setBtn.type = 'button';
-  var closeBtn = el('button', 'amr-btn', 'إغلاق'); closeBtn.type = 'button';
-  head.append(title, status, toolsBtn, setBtn, closeBtn);
+  var who = el('div', 'amr-who'); who.append(title, status);
+  var toolsBtn = el('button', 'amr-ic', '🧰'); toolsBtn.type = 'button';
+  toolsBtn.title = 'أدوات زولاي داخل APEX (التقرير والملفات)'; toolsBtn.setAttribute('aria-label', 'الأدوات');
+  var setBtn = el('button', 'amr-ic', '⚙️'); setBtn.type = 'button';
+  setBtn.title = 'إعدادات الربط'; setBtn.setAttribute('aria-label', 'إعدادات الربط');
+  head.append(closeBtn, avatar, who, toolsBtn, setBtn);
   var body = el('div', 'amr-body');
   var foot = el('div', 'amr-foot');
-  var fileBtn = el('button', 'amr-btn', 'ملف'); fileBtn.type = 'button';
+  var fileBtn = el('button', 'amr-ic', '📎'); fileBtn.type = 'button'; fileBtn.title = 'إرفاق ملف'; fileBtn.setAttribute('aria-label', 'إرفاق ملف');
   var fileInput = el('input'); fileInput.type = 'file'; fileInput.hidden = true;
   var input = el('textarea'); input.maxLength = MAX_TEXT;
   input.setAttribute('aria-label', 'رسالتك إلى ' + name());
@@ -221,7 +227,7 @@
     var n = unread(); badge.textContent = n; badge.style.display = n ? 'grid' : 'none';
   }
   function renderStatus(extra) {
-    title.textContent = name();
+    title.textContent = name(); avatar.textContent = name().charAt(0) || 'M';
     var parts = [];
     if (!navigator.onLine) parts.push('جهازك أوفلاين');
     else if (configured()) parts.push(lastSeenLabel(museOnline, lastMuseTs));
@@ -238,11 +244,15 @@
     body.textContent = '';
     if (!msgs.length) body.appendChild(el('div', 'amr-note',
       'هذه دردشتك مع ' + name() + ' الحقيقي داخل APEX. الرسالة تصل صندوقه، ويرد عند متابعته — بلا أي خروج من التطبيق وبلا بديل آخر.'));
+    var lastReply = null;
     msgs.forEach(function (m) {
       var u = el('div', 'amr-m u', m.text + (m.attachment_name ? '\n📎 ' + m.attachment_name : ''));
-      u.appendChild(el('div', 'amr-meta', stateLabel(m.state, name())));
+      var tick = m.state === 'answered' ? '✓✓' : (m.state === 'queued_offline' ? '🕐' : '✓');
+      var when = m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+      u.appendChild(el('div', 'amr-meta', (when ? when + ' ' : '') + tick + (m.state === 'queued_offline' || m.state === 'pending' || m.state === 'claimed' ? ' ' + stateLabel(m.state, name()) : '')));
       body.appendChild(u);
-      if (m.reply) {
+      if (m.reply && (m.reply.text || '') === lastReply && !m.reply.b64) return; // no repeated identical replies
+      if (m.reply) { lastReply = m.reply.text || '';
         var a = el('div', 'amr-m a', m.reply.text || '(مرفق)');
         if (m.reply.b64) {
           var dl = el('button', 'amr-btn', 'حفظ المرفق'); dl.type = 'button';
@@ -357,7 +367,7 @@
     var m = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random()),
               text: text || '(ملف)', ts: Date.now() };
     var finish = function () {
-      input.value = ''; pendingFile = null; fileBtn.textContent = 'ملف';
+      input.value = ''; pendingFile = null; fileBtn.textContent = '📎';
       msgs.push(Object.assign({ state: 'queued_offline' }, m)); save(MSG_KEY, msgs); render();
       postMessage(m).then(function () {
         msgs = msgs.map(function (x) { return x.client_id === m.client_id ? Object.assign({}, x, { state: 'pending' }) : x; });
@@ -405,7 +415,7 @@
   fileBtn.onclick = function () { fileInput.click(); };
   fileInput.onchange = function () {
     pendingFile = fileInput.files && fileInput.files[0] || null;
-    fileBtn.textContent = pendingFile ? '📎 ' + pendingFile.name.slice(0, 18) : 'ملف';
+    fileBtn.textContent = pendingFile ? '📎' : '📎'; fileBtn.title = pendingFile ? pendingFile.name : 'إرفاق ملف';
   };
   addEventListener('online', function () { renderStatus(); pollFailures = 0; flushOutbox().then(function () { return refreshInbox(); }); });
   document.addEventListener('visibilitychange', function () {
