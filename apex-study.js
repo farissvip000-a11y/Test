@@ -38,7 +38,6 @@ async function home(root) {
     const [exams, questions, attempts, subjects] = await Promise.all([db.getAll('exams'), db.getAll('questions'), db.getAll('attempts'), listSubjects()]);
     const sname = (id) => subjects.find((s) => s.id === id)?.name || '—'; body.textContent = '';
     body.append(h('div', { class: 'toolbar' }, tabs([{ id: 'exams', label: t('exams') }, { id: 'bank', label: t('question_bank') + ` (${questions.length})` }, { id: 'history', label: t('exam_history') }], tab, (x) => { tab = x; draw(); })));
-    const decisiveExams = h('div', { id: 'decisive-exams' }); body.append(decisiveExams); if (window.ApexDecisive) window.ApexDecisive.mount('exams', decisiveExams);
     if (tab === 'exams') {
       if (!exams.length) return body.append(emptyState(t('no_exams'), 'empty-generic', h('button', { class: 'btn', onclick: () => examEditor(null), html: icon('plus') + `<span>${t('create_exam')}</span>` })));
       const grid = h('div', { class: 'grid auto' });

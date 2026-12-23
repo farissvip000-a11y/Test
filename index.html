@@ -663,7 +663,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <!-- v5.309: design system loads LAST (its original intent) so the unified
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
 <link rel="stylesheet" href="apex-design.css?v=5.326">
-<link rel="stylesheet" href="apex-v5333.css?v=5.336"><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-v5333.css?v=5.337"><!-- v5.333 redesign AI/library/exams, dock rail no float -->
 
 <style>/* v5.332 professional library folder/file cards */
 .folder-card{align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.10));border:1px solid rgba(245,158,11,.35);box-shadow:0 8px 24px rgba(20,16,60,.10)}
@@ -1533,7 +1533,7 @@ window.ApexPlayerBar = (function () {
 })();
 </script>
 <script src="apex-library.js?v=5.333"></script>
-<script src="apex-study.js?v=5.333"></script>
+<script src="apex-study.js?v=5.337"></script>
 <script src="apex-ai.js?v=5.333"></script>
 <script src="apex-phase3.js?v=5.333"></script>
 <script src="apex-pptx.js?v=5.298"></script>
@@ -1554,7 +1554,7 @@ window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null,attempts=0;function load(){if(started)return started;attempts++;
  var bust=attempts>1?('&r='+attempts+'-'+Date.now()):'';
- started=['apex-ppt-design.js?v=5.292'+bust,'apex-studio.js?v=5.298'+bust,'apex-decisive.js?v=5.295'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
+ started=['apex-ppt-design.js?v=5.292'+bust,'apex-studio.js?v=5.298'+bust,'apex-decisive.js?v=5.337'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
