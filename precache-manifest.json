@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "23c693255c1f397652c95c02c7b452079fd1582e5322171333916e19151b9056",
-  "s": 135350,
-  "gz": 39349,
+  "h": "c153cef9ce1c5be7b0457b9e0e24ca69a6c1039aad2b8cdd0268ebca1e5b73c0",
+  "s": 135469,
+  "gz": 39396,
   "g": "shell"
  },
  {
@@ -365,9 +365,9 @@
  },
  {
   "u": "./apex-bridge.js",
-  "h": "1b53c8b61051321e08e88abe7d20996fad0467bdd2834fc25dfdea1edfb236b9",
-  "s": 269197,
-  "gz": 76479,
+  "h": "e331628d6247b4b5e79fd8525bec7f603acdeed6d8cf9ecee6a2454237c2ca51",
+  "s": 268130,
+  "gz": 76345,
   "g": "optional"
  },
  {
@@ -557,6 +557,20 @@
   "h": "f7531bf5cce471a594b4a935ab47e5ae7eab80ff4cddda3f2a6098f8af058432",
   "s": 41774,
   "gz": 14478,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-muse.js",
+  "h": "5e8a7a60f858563ae5ae6353ebfe7adef2e1fea634f0aabe73e26b4084344b9c",
+  "s": 23924,
+  "gz": 8402,
+  "g": "optional"
+ },
+ {
+  "u": "./APEX-Muse-Connect-Instructions.md",
+  "h": "f5270f062b72509b58629d1e2d715b6c25ade9fa383cce7b8aee676adcdd9fb9",
+  "s": 2542,
+  "gz": 1072,
   "g": "optional"
  },
  {
