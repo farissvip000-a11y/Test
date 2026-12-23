@@ -144,10 +144,10 @@ const { syncTaskReminders, syncReviewReminder } = __r('js/services/notify.js');
 try { __r('js/services/academic-core.js').init(); } catch (e) { console.warn('academic-core init failed', e); }
 
 const MAIN = [
-  ['home', 'home', 'nav_home'], ['library', 'library', 'nav_library'], ['flashcards', 'cards', 'nav_flashcards'], ['mindmap', 'map', 'nav_mindmap']
+  ['home', 'home', 'nav_home'], ['library', 'library', 'nav_library'], ['flashcards', 'cards', 'nav_flashcards'], ['mindstudio', 'map', 'nav_mindstudio']
 ];
 const MORE_GROUPS = [
-  ['تعلّم', 'Learn', [['anatomy', 'user', 'nav_anatomy'], ['lectures', 'mic', 'nav_lectures'], ['audiolec', 'audiolec', 'nav_audiolec'], ['exams', 'exam', 'nav_exams'], ['ai', 'ai', 'nav_ai'], ['mindstudio', 'map', 'nav_mindstudio']]],
+  ['تعلّم', 'Learn', [['anatomy', 'user', 'nav_anatomy'], ['lectures', 'mic', 'nav_lectures'], ['audiolec', 'audiolec', 'nav_audiolec'], ['exams', 'exam', 'nav_exams'], ['ai', 'ai', 'nav_ai']]],
   ['تنظيم', 'Organize', [['today', 'target', 'nav_today'], ['planner', 'planner', 'nav_planner'], ['notes', 'note', 'nav_notes'], ['pomodoro', 'timer', 'nav_pomodoro'], ['stats', 'stats', 'nav_stats'], ['search', 'search', 'nav_search']]],
   ['مجتمع', 'Community', [['social', 'target', 'nav_social']]],
   ['حساب', 'Account', [['profile', 'user', 'nav_profile'], ['settings', 'settings', 'nav_settings'], ['backup', 'backup', 'nav_backup']]]
@@ -200,7 +200,7 @@ function buildNav(active) {
     ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active))
   );
   const bottom = document.getElementById('bottomnav'); bottom.textContent = '';
-  const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindmap: ['خريطة', 'Map'] };
+  const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindstudio: ['Mind Studio', 'Mind Studio'] };
   MAIN.forEach(([r, ic, k]) => bottom.append(h('button', { class: r === active ? 'active' : '', 'aria-current': r === active ? 'page' : null, 'aria-label': t(k), onclick: () => go(r), html: icon(ic) + `<span>${L(SHORT[r][0], SHORT[r][1])}</span>` })));
   // v5.302: RUN is a native bottom-nav button built with the bar itself.
   // It used to be injected by an 800ms interval after buildNav wiped the
@@ -1401,59 +1401,39 @@ function loadQuality() {
   _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.227'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
-let _mmLoad = null;
-function loadMindmap() {
-  if (_mmLoad) return _mmLoad;
-  if (window.ApexMindMap) return (_mmLoad = Promise.resolve(window.ApexMindMap));
-  _mmLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-mindmap.js?v=5.297'; s.onload = () => window.ApexMindMap ? res(window.ApexMindMap) : rej(new Error('apex-mindmap.js loaded without ApexMindMap')); s.onerror = () => { _mmLoad = null; rej(new Error('apex-mindmap.js failed to load')); }; document.head.appendChild(s); });
-  return _mmLoad;
-}
-// v5.297 R2: «＋ خريطة» inside the 3D viewer must work without visiting the
-// maps section first. This tiny bootstrap only injects the button when the
-// overlay header appears; the mind-map module itself still loads lazily,
-// on the tap. No eager load, no anatomy data duplicated.
-(function installMindmapOverlayBootstrap() {
-  const inject = (head) => {
-    if (!head || head.querySelector('.amm-axo-btn')) return;
-    const ar = (document.documentElement.lang || 'ar') !== 'en';
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'axo-btn amm-axo-btn';
-    b.textContent = ar ? '＋ خريطة' : '＋ Map';
-    b.setAttribute('aria-label', ar ? 'إضافة هذه البنية إلى خريطة ذهنية' : 'Add this structure to a mind map');
-    b.addEventListener('click', () => {
-      loadMindmap().then((mm) => mm.addCurrentToMap()).catch(() => { /* offline before first load: no-op */ });
-    });
-    head.appendChild(b);
-  };
-  const scan = (node) => {
-    if (!node || node.nodeType !== 1) return;
-    if (node.classList && node.classList.contains('axo-head')) inject(node);
-    if (node.querySelector) inject(node.querySelector('.axo-head'));
-  };
-  const start = () => {
-    scan(document.body);
-    new MutationObserver((muts) => {
-      for (const m of muts) for (const n of m.addedNodes) scan(n);
-    }).observe(document.body, { childList: true, subtree: true });
-  };
-  if (document.body) start();
-  else document.addEventListener('DOMContentLoaded', start);
-})();
-// v5.299 Mind Studio trial slot: lazy iframe page, zero boot cost.
-// The model ships as the single file mind-studio.html (drop point).
+// Mind Studio is the single mind-map entry (Fariss 2026-12-23: old «خريطة»
+// button and UI deleted everywhere; its data is converted inside the studio,
+// original DB untouched). Lazy iframe page, zero boot cost. Floating buttons
+// (excellence/AI/Zolai/timer/features) are hidden while the studio is open.
+const FLOATER_SEL = '#apex-ai-fab,#zb-boot-fab,.zb-fab,#apex233-btn,#apex-f100-btn,.fp-root';
 const mindStudioModule = { render(view) {
   const ar = document.documentElement.lang !== 'en';
   const bar = document.createElement('div');
   bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:10px 14px';
-  const ttl = document.createElement('b'); ttl.textContent = ar ? 'Mind Studio — تجريبي' : 'Mind Studio — trial';
+  const ttl = document.createElement('b'); ttl.textContent = 'Mind Studio';
   const full = document.createElement('a'); full.href = 'mind-studio.html?v=5.302'; full.target = '_blank'; full.rel = 'noopener';
   full.className = 'btn secondary'; full.textContent = ar ? 'فتح بملء الشاشة' : 'Open full screen';
   bar.append(ttl, full);
   const fr = document.createElement('iframe');
   fr.src = 'mind-studio.html?v=5.302'; fr.title = 'Mind Studio';
-  fr.style.cssText = 'width:100%;height:calc(100dvh - 170px);border:0;display:block;background:#fff';
+  fr.style.cssText = 'width:100%;height:calc(100dvh - 160px);border:0;display:block;background:#EEF1F7';
   view.append(bar, fr);
+  document.body.classList.add('apex-mindstudio-open');
+  const hideFloaters = () => document.querySelectorAll(FLOATER_SEL).forEach((el) => {
+    el.style.setProperty('display', 'none', 'important');
+    el.setAttribute('aria-hidden', 'true');
+  });
+  hideFloaters();
+  const obs = new MutationObserver(hideFloaters);
+  obs.observe(document.body, { childList: true });
+  return () => {
+    obs.disconnect();
+    document.body.classList.remove('apex-mindstudio-open');
+    document.querySelectorAll(FLOATER_SEL).forEach((el) => {
+      el.style.removeProperty('display');
+      el.removeAttribute('aria-hidden');
+    });
+  };
 } };
 const ROUTES = {
   home:      () => Promise.resolve().then(() => __r('js/features/dashboard/dashboard.js')),
@@ -1476,7 +1456,6 @@ const ROUTES = {
   social:    () => Promise.resolve().then(() => __r('js/features/social/social.js')),
   videotr:   () => loadVideotr().then(() => __r('js/features/videotr/videotr.js')),
   audiolec:  () => loadAudiolec().then(() => __r('js/features/audiolec/audiolec.js')),
-  mindmap:   () => loadMindmap(),
   mindstudio:() => Promise.resolve(mindStudioModule)
 };
 const routeNames = Object.keys(ROUTES);
@@ -1488,7 +1467,7 @@ function parseHash(hash = location.hash) {
   const raw = hash.replace(/^#\/?/, '');
   const [path, query = ''] = raw.split('?');
   const parts = path.split('/').filter(Boolean);
-  const name = parts[0] || 'home';
+  const name = (parts[0] === 'mindmap' ? 'mindstudio' : parts[0]) || 'home'; // legacy link -> Mind Studio
   const params = Object.fromEntries(new URLSearchParams(query));
   return { name: ROUTES[name] ? name : 'home', requested: name, unknown: !ROUTES[name], args: parts.slice(1), params };
 }
@@ -1884,7 +1863,7 @@ store_questions: 'الأسئلة',
 store_attempts: 'محاولات الامتحانات',
 store_notes: 'الملاحظات', store_lectures: 'مساحات المحاضرات', store_recordings: 'تسجيلات المحاضرات', store_extras: 'زولاي/صوت/فيديو/إعدادات الجهاز',
 store_prefs: 'الإعدادات',
-store_stats: 'الإحصائيات', notif_nudge_at: 'تذكير إن لم أدرس اليوم (الساعة)', notif_topics: 'ضمّن المواضيع التي تحتاج مراجعة في التذكير اليومي', notif_weak_body: 'مواضيع تحتاج مراجعة: {w} (أولها: {top})', store_topics: 'المواضيع', store_evidence: 'أدلة التعلم', nav_brain: 'الخريطة المعرفية', nav_today: 'اليوم', nav_anatomy: 'التشريح ثلاثي الأبعاد', nav_mindmap: 'خرائط التشريح', nav_mindstudio: 'Mind Studio تجريبي',
+store_stats: 'الإحصائيات', notif_nudge_at: 'تذكير إن لم أدرس اليوم (الساعة)', notif_topics: 'ضمّن المواضيع التي تحتاج مراجعة في التذكير اليومي', notif_weak_body: 'مواضيع تحتاج مراجعة: {w} (أولها: {top})', store_topics: 'المواضيع', store_evidence: 'أدلة التعلم', nav_brain: 'الخريطة المعرفية', nav_today: 'اليوم', nav_anatomy: 'التشريح ثلاثي الأبعاد', nav_mindstudio: 'Mind Studio',
 pdf_page: 'صفحة', pdf_prev: 'الصفحة السابقة', pdf_next: 'الصفحة التالية', pdf_zoom_in: 'تكبير', pdf_zoom_out: 'تصغير', pdf_fit: 'ملاءمة العرض', pdf_search: 'بحث في PDF', pdf_searching: 'جارٍ البحث…', pdf_results: '{n} صفحة مطابقة', pdf_no_results: 'لا توجد نتائج', pdf_fullscreen: 'ملء الشاشة', pdf_highlight: 'تظليل', pdf_copy: 'نسخ', pdf_remove_hl: 'إزالة التظليل',
 convert_to: 'تحويل إلى', hl_front_ph: 'السؤال (الوجه الأمامي)', hl_new_deck: 'سيُنشأ مجموعة باسم "{n}" عند الحفظ', hl_source: 'المصدر', make_blank: 'تحويل التحديد إلى فراغ', nav_search: 'بحث', nav_profile: 'الملف الشخصي', pdf_hl_basic: 'بطاقة سؤال وجواب', pdf_hl_cloze: 'بطاقة فراغ (Cloze)', pdf_hl_copy_all: 'نسخ الكل', pdf_hl_empty: 'لا توجد تظليلات بعد. حدّد نصاً في الملف ثم اختر لوناً.', pdf_hl_list: 'التظليلات', pdf_hl_question: 'سؤال امتحان', pdf_hl_to_card: 'تحويل التظليل', review_due_body: '{n} بطاقة جاهزة للمراجعة الآن', review_due_title: 'وقت المراجعة', review_reminder_at: 'وقت تذكير المراجعة اليومي', srch_cards: 'البطاقات', srch_content: 'داخل الملفات', srch_docs: 'الملفات والمواد', srch_hint: 'اكتب كلمة للبحث في الملفات والتظليلات والملاحظات والبطاقات والأسئلة والمهام.', srch_hl: 'التظليلات', srch_indexed: 'تمت فهرسة {n} ملف', srch_indexing: 'جارٍ فهرسة الملفات… {i} من {n}', srch_more: 'و{n} نتيجة أخرى، ضيّق البحث', srch_none: 'لا توجد نتائج.', srch_notes: 'الملاحظات', srch_ph: 'ابحث في كل شيء…', srch_questions: 'أسئلة الامتحانات', srch_slide: 'شريحة', srch_sub: 'يبحث في محتوى الملفات والتظليلات والملاحظات والبطاقات والأسئلة والمهام، ويعمل دون إنترنت.', srch_subject: 'مادة', srch_tasks: 'المهام', store_search_index: 'فهرس البحث', srch_all: 'الكل', srch_pagenotes: 'ملاحظات الصفحات', srch_sheets: 'الأوراق', srch_mind: 'عقد الخرائط',  pdf_password: 'ملف PDF هذا محمي بكلمة مرور. أدخل كلمة المرور:', pdf_wrong_password: 'كلمة المرور خاطئة. حاول مرة أخرى:',
 ai_gen_title: "توليد أسئلة وبطاقات بالذكاء الاصطناعي", ai_btn: "ذكاء اصطناعي",
@@ -1968,7 +1947,7 @@ store_questions: 'questions',
 store_attempts: 'exam attempts',
 store_notes: 'notes', store_lectures: 'lecture workspaces', store_recordings: 'lecture recordings', store_extras: 'Zolai/audio/video/device settings',
 store_prefs: 'settings',
-store_stats: 'statistics', notif_nudge_at: 'Nudge if I have not studied today (time)', notif_topics: 'Include topics that need revision in the daily reminder', notif_weak_body: 'Topics needing revision: {w} (first: {top})', store_topics: 'Topics', store_evidence: 'Learning evidence', nav_brain: 'Knowledge Map', nav_today: 'Today', nav_anatomy: '3D Anatomy', nav_mindmap: 'Anatomy Maps', nav_mindstudio: 'Mind Studio (trial)',
+store_stats: 'statistics', notif_nudge_at: 'Nudge if I have not studied today (time)', notif_topics: 'Include topics that need revision in the daily reminder', notif_weak_body: 'Topics needing revision: {w} (first: {top})', store_topics: 'Topics', store_evidence: 'Learning evidence', nav_brain: 'Knowledge Map', nav_today: 'Today', nav_anatomy: '3D Anatomy', nav_mindstudio: 'Mind Studio',
 pdf_page: 'Page', pdf_prev: 'Previous page', pdf_next: 'Next page', pdf_zoom_in: 'Zoom in', pdf_zoom_out: 'Zoom out', pdf_fit: 'Fit width', pdf_search: 'Search in PDF', pdf_searching: 'Searching…', pdf_results: '{n} page(s) match', pdf_no_results: 'No results', pdf_fullscreen: 'Full screen', pdf_highlight: 'Highlight', pdf_copy: 'Copy', pdf_remove_hl: 'Remove highlight',
 convert_to: 'Convert to', hl_front_ph: 'Question (front)', hl_new_deck: 'A deck named "{n}" will be created on save', hl_source: 'Source', make_blank: 'Turn selection into a blank', nav_search: 'Search', nav_profile: 'My profile', pdf_hl_basic: 'Question & answer card', pdf_hl_cloze: 'Cloze card', pdf_hl_copy_all: 'Copy all', pdf_hl_empty: 'No highlights yet. Select text in the file, then pick a colour.', pdf_hl_list: 'Highlights', pdf_hl_question: 'Exam question', pdf_hl_to_card: 'Convert highlight', review_due_body: '{n} cards are due for review now', review_due_title: 'Review time', review_reminder_at: 'Daily review reminder time', srch_cards: 'Cards', srch_content: 'Inside files', srch_docs: 'Files & subjects', srch_hint: 'Type a word to search files, highlights, notes, cards, questions and tasks.', srch_hl: 'Highlights', srch_indexed: '{n} files indexed', srch_indexing: 'Indexing files… {i} of {n}', srch_more: '{n} more results, narrow your search', srch_none: 'No results.', srch_notes: 'Notes', srch_ph: 'Search everything…', srch_questions: 'Exam questions', srch_slide: 'Slide', srch_sub: 'Searches file contents, highlights, notes, cards, questions and tasks. Works offline.', srch_subject: 'Subject', srch_tasks: 'Tasks', store_search_index: 'Search index', srch_all: 'All', srch_pagenotes: 'Page notes', srch_sheets: 'Sheets', srch_mind: 'Mind-map nodes',  pdf_password: 'This PDF is password protected. Enter the password:', pdf_wrong_password: 'Wrong password. Try again:',
 ai_gen_title: "Generate questions & flashcards with AI", ai_btn: "AI",

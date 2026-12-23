@@ -15,8 +15,15 @@ function migrate(map) {
   if (!map || typeof map !== 'object') throw new Error('invalid map');
   map.schema = SCHEMA;
   map.title = map.title || 'خريطة بلا عنوان';
-  map.layout = map.layout || 'radial';           // radial|tree-right|tree-left|org|free
-  map.styleId = map.styleId || 'fariss-dark';
+  // Phase1 detailed layouts; legacy kinds normalize (data preserved).
+  const legacyLayout = {'tree-right':['horizontal','right'],'tree-left':['horizontal','left'],
+    org:['topdown','auto']};
+  if (legacyLayout[map.layout]) { map.layoutDir = map.layoutDir || legacyLayout[map.layout][1];
+    map.layout = legacyLayout[map.layout][0]; }
+  map.layout = LAYOUT_MODES.includes(map.layout) ? map.layout : 'radial';
+  map.layoutDir = LAYOUT_DIRS.includes(map.layoutDir) ? map.layoutDir : 'auto';
+  // APEX unified identity replaces the separate black theme (Fariss 2026-12-23).
+  map.styleId = (!map.styleId || map.styleId === 'fariss-dark') ? 'apex' : map.styleId;
   map.boundaries = Array.isArray(map.boundaries) ? map.boundaries : []; // {id,nodeId,label,color}
   map.updatedAt = map.updatedAt || Date.now();
   map.roots = Array.isArray(map.roots) ? map.roots : [];
@@ -30,6 +37,8 @@ function migrate(map) {
     n.check = n.check || null;                  // null|{done:boolean}
     n.progress = (typeof n.progress === 'number') ? Math.max(0, Math.min(1, n.progress)) : null;
     n.numbered = !!n.numbered;
+    n.fmt = normalizeFmt(n.fmt, n.shape);
+    if (typeof n.image !== 'string' || !/^data:image\//.test(n.image)) delete n.image;
   }
   return map;
 }
@@ -84,33 +93,13 @@ function reparent(map, nodeId, newParentId, index) {
 function leafWeight(map,id){ const n=map.nodes[id];
   if(n.collapsed||!n.children.length) return 1;
   return n.children.reduce((a,c)=>a+leafWeight(map,c),0); }
-function layout(map, kind, opt={}) { kind = kind || map.layout || 'radial'; map.layout=kind;
-  if (kind==='free') return map;                       // user positions untouched
-  const GX=opt.gapX||230, GY=opt.gapY||64;
-  const placeTree=(id,x,y,dir)=>{ const n=map.nodes[id]; n.x=x; n.y=y;
-    if(n.collapsed||!n.children.length) return;
-    let cur=y-(leafWeight(map,id)-1)*GY/2;
-    for(const c of n.children){ const w=leafWeight(map,c);
-      placeTree(c,x+dir*GX,cur+(w-1)*GY/2,dir); cur+=w*GY; } };
-  if (kind==='tree-right'||kind==='tree-left'){ const dir=kind==='tree-right'?1:-1; let y=0;
-    for(const r of map.roots){ placeTree(r,0,y,dir); y+=leafWeight(map,r)*GY+GY; } return map; }
-  if (kind==='org'){ const place=(id,x,y)=>{ const n=map.nodes[id]; n.x=x; n.y=y;
-      if(n.collapsed||!n.children.length) return;
-      let cur=x-(leafWeight(map,id)-1)*GX/2;
-      for(const c of n.children){ const w=leafWeight(map,c);
-        place(c,cur+(w-1)*GX/2,y+110); cur+=w*GX; } };
-    let x=0; for(const r of map.roots){ place(r,x,0); x+=leafWeight(map,r)*GX+GX; } return map; }
-  /* radial (default, SimpleMind-like both sides) */
-  for(const r of map.roots){ const root=map.nodes[r]; root.x=0; root.y=0;
-    const kids=root.collapsed?[]:root.children;
-    const right=kids.filter((c,i)=>(map.nodes[c].side?map.nodes[c].side==='right':i%2===0));
-    const left=kids.filter(c=>!right.includes(c));
-    const side=(list,dir)=>{ const total=list.reduce((a,c)=>a+leafWeight(map,c),0);
-      let cur=-(total-1)*GY/2;
-      for(const c of list){ const w=leafWeight(map,c);
-        placeTree(c,dir*GX,cur+(w-1)*GY/2,dir); cur+=w*GY; } };
-    side(right,1); side(left,-1); }
-  return map; }
+function layout(map, kind, opt={}) {
+  const legacy = {'tree-right':['horizontal','right'],'tree-left':['horizontal','left'],
+    org:['topdown','auto']};
+  if (legacy[kind]) return layoutDetailed(map, legacy[kind][0], legacy[kind][1], opt);
+  if (LAYOUT_MODES.includes(kind)) return layoutDetailed(map, kind, map.layoutDir, opt);
+  return layoutDetailed(map, map.layout || 'radial', map.layoutDir, opt);
+}
 
 /* ---------- boundaries (R2): bbox of a subtree for dashed group rect ---------- */
 function boundaryBox(map, nodeId, pad=26) { const ids=descendants(map,nodeId,true)
@@ -123,9 +112,238 @@ function boundaryBox(map, nodeId, pad=26) { const ids=descendants(map,nodeId,tru
 function addBoundary(map,nodeId,label,color){ migrate(map);
   const b={id:uid(),nodeId,label:label||'',color:color||'#8ab4f8'}; map.boundaries.push(b); return b; }
 
+
+/* ---------- Phase1 (Fariss 2026-12-23): detailed layouts, node format,
+   child/sibling/reorder ops, legacy apex-mindmap conversion. Pure + tested.
+   All layouts and formatting are free — no PRO lock anywhere. ---------- */
+const LAYOUT_MODES = ['origin','free','horizontal','vertical','list','topdown','linear','radial','matrix'];
+const LAYOUT_DIRS = ['auto','clockwise','right','left','manual'];
+const SHAPES = ['rounded','ellipse','dotted','rect','diamond','plain'];
+const LINE_STYLES = ['solid','dashed','dotted'];
+const IMG_CROPS = ['square','rounded','circle','dotted'];
+function defaultFmt() {
+  return { bold:false, italic:false, underline:false, strike:false, pt:14,
+    align:'center', textColor:null, shape:'rounded', lineStyle:'solid',
+    lineWidth:1.5, fill:null, border:null, minW:0, minH:0, imgCrop:'rounded' };
+}
+const hexOrNull = c => (typeof c === 'string' && /^#[0-9a-fA-F]{3,8}$/.test(c)) ? c : null;
+function normalizeFmt(fmt, legacyShape) {
+  const f = Object.assign(defaultFmt(), (fmt && typeof fmt === 'object') ? fmt : {});
+  if (!fmt || !fmt.shape) { // carry the pre-Phase1 shape field over
+    f.shape = legacyShape === 'pill' ? 'rounded'
+      : SHAPES.includes(legacyShape) ? legacyShape : 'rounded';
+  }
+  if (!SHAPES.includes(f.shape)) f.shape = 'rounded';
+  if (!LINE_STYLES.includes(f.lineStyle)) f.lineStyle = 'solid';
+  if (!IMG_CROPS.includes(f.imgCrop)) f.imgCrop = 'rounded';
+  if (!['start','center','end'].includes(f.align)) f.align = 'center';
+  f.bold = !!f.bold; f.italic = !!f.italic; f.underline = !!f.underline; f.strike = !!f.strike;
+  f.pt = Math.max(8, Math.min(40, Number(f.pt) || 14));
+  f.lineWidth = Math.max(0.5, Math.min(8, Number(f.lineWidth) || 1.5));
+  f.minW = Math.max(0, Math.min(420, Number(f.minW) || 0));
+  f.minH = Math.max(0, Math.min(240, Number(f.minH) || 0));
+  f.textColor = hexOrNull(f.textColor); f.fill = hexOrNull(f.fill); f.border = hexOrNull(f.border);
+  return f;
+}
+/* + فرع مباشر (ابن) / * فرع جانبي (أخ). Root sibling = new root beside it. */
+function mkStudioNode(map, text, parent, color) {
+  const n = { id: uid(), text: String(text || 'فرع جديد').slice(0, 300),
+    parent: parent || null, children: [], x: 0, y: 0, color: color || '#6948CC',
+    shape: 'pill', notes: '', tasks: [], collapsed: false, w: 130, h: 46,
+    check: null, progress: null, attachments: [], numbered: false, fmt: defaultFmt() };
+  map.nodes[n.id] = n; return n;
+}
+const BRANCH_COLORS = ['#e5484d','#d99a2b','#c9a227','#0E7C66','#2e7cd6','#6948CC','#d6336c','#2a9d8f'];
+function addChildNode(map, parentId, text) {
+  const p = map.nodes[parentId]; if (!p) return null;
+  const color = p.parent ? p.color : BRANCH_COLORS[p.children.length % BRANCH_COLORS.length];
+  const n = mkStudioNode(map, text, p.id, color);
+  if (!p.parent) n.side = p.children.length % 2 ? 'left' : 'right';
+  else if (p.side) n.side = p.side;
+  n.x = p.x + (n.side === 'left' ? -196 : 196); n.y = p.y + 60;
+  p.children.push(n.id); p.collapsed = false; return n;
+}
+function addSiblingNode(map, nodeId, text) {
+  const s = map.nodes[nodeId]; if (!s) return null;
+  if (!s.parent) { // sibling of a root is another root beside it
+    const n = mkStudioNode(map, text, null, s.color);
+    n.x = s.x + 260; n.y = s.y;
+    map.roots.splice(map.roots.indexOf(s.id) + 1, 0, n.id); return n;
+  }
+  const p = map.nodes[s.parent];
+  const n = mkStudioNode(map, text, p.id, s.color);
+  if (s.side) n.side = s.side;
+  n.x = s.x; n.y = s.y + 56;
+  p.children.splice(p.children.indexOf(s.id) + 1, 0, n.id); return n;
+}
+/* ◀▶ reorder among siblings (or roots). delta -1 earlier, +1 later. */
+function moveNode(map, nodeId, delta) {
+  const s = map.nodes[nodeId]; if (!s) return false;
+  const list = s.parent ? map.nodes[s.parent].children : map.roots;
+  const i = list.indexOf(nodeId), j = i + (delta < 0 ? -1 : 1);
+  if (i < 0 || j < 0 || j >= list.length) return false;
+  [list[i], list[j]] = [list[j], list[i]]; return true;
+}
+/* Detailed layout engine: 9 modes x 5 directions, writes x/y only.
+   'free' mode or 'manual' direction = user positions untouched. */
+function layoutDetailed(map, mode, dir, opt = {}) {
+  mode = LAYOUT_MODES.includes(mode) ? mode : (map.layout || 'radial');
+  dir = LAYOUT_DIRS.includes(dir) ? dir : (map.layoutDir || 'auto');
+  map.layout = mode; map.layoutDir = dir;
+  if (mode === 'free' || dir === 'manual') return map;
+  const GX = opt.gapX || 204, GY = opt.gapY || 58;
+  const kids = id => map.nodes[id].collapsed ? [] : map.nodes[id].children;
+  const weight = id => { const k = kids(id);
+    return k.length ? k.reduce((a, c) => a + weight(c), 0) : 1; };
+  const ordered = list => (dir === 'clockwise' && mode !== 'radial' && mode !== 'origin')
+    ? [...list].reverse() : list;
+  // side tree (horizontal / origin branches)
+  const placeTree = (id, x, y, sgn) => { const n = map.nodes[id]; n.x = x; n.y = y;
+    const k = ordered(kids(id)); if (!k.length) return;
+    let cur = y - (weight(id) - 1) * GY / 2;
+    for (const c of k) { const w = weight(c);
+      placeTree(c, x + sgn * GX, cur + (w - 1) * GY / 2, sgn); cur += w * GY; } };
+  let rootY = 0;
+  if (mode === 'horizontal') {
+    const sgn = dir === 'left' ? -1 : 1;
+    for (const r of map.roots) { placeTree(r, 0, rootY, sgn);
+      rootY += weight(r) * GY + GY; }
+    return map;
+  }
+  if (mode === 'origin') { // من الأصل: branches split around the centre
+    for (const r of map.roots) {
+      const root = map.nodes[r], all = kids(r);
+      let right = [], left = [], rh = 0, lh = 0;
+      if (dir === 'right') right = all;
+      else if (dir === 'left') left = all;
+      else if (dir === 'clockwise') all.forEach((c, i) => (i % 2 ? left : right).push(c));
+      else for (const c of all) { const h = weight(c), side = map.nodes[c].side;
+        if (side === 'right' || (!side && rh <= lh)) { right.push(c); rh += h; }
+        else { left.push(c); lh += h; } }
+      const totalH = Math.max(right.reduce((a, c) => a + weight(c), 0),
+        left.reduce((a, c) => a + weight(c), 0), 1);
+      root.x = 0; root.y = rootY + (totalH - 1) * GY / 2;
+      const stack = (list, sgn) => { const tot = list.reduce((a, c) => a + weight(c), 0);
+        let cur = root.y - (tot - 1) * GY / 2;
+        for (const c of list) { const h = weight(c);
+          placeTree(c, sgn * GX, cur + (h - 1) * GY / 2, sgn); cur += h * GY; } };
+      stack(right, 1); stack(left, -1);
+      rootY += totalH * GY + 140;
+    }
+    return map;
+  }
+  if (mode === 'topdown') { // من أعلى إلى أسفل: centred org chart
+    const sgn = dir === 'left' ? -1 : 1;
+    const place = (id, x, y) => { const n = map.nodes[id]; n.x = x; n.y = y;
+      const k = ordered(kids(id)); if (!k.length) return;
+      let cur = -(weight(id) - 1) * (GX * 0.82) / 2;
+      for (const c of k) { const w = weight(c);
+        place(c, x + sgn * (cur + (w - 1) * (GX * 0.82) / 2), y + 118);
+        cur += w * GX * 0.82; } };
+    let x = 0;
+    for (const r of map.roots) { place(r, x, 0); x += sgn * (weight(r) * GX * 0.82 + GX); }
+    return map;
+  }
+  if (mode === 'vertical') { // عمودي: children stacked in a column below-right
+    const sgn = dir === 'left' ? -1 : 1;
+    const place = (id, x, y) => { const n = map.nodes[id]; n.x = x; n.y = y;
+      let cur = y + GY;
+      for (const c of ordered(kids(id))) { place(c, x + sgn * 120, cur);
+        cur += weight(c) * GY; }
+      return Math.max(cur, y + GY); };
+    for (const r of map.roots) rootY = place(r, 0, rootY) + GY;
+    return map;
+  }
+  if (mode === 'list') { // قائمة: indented outline rows
+    const sgn = dir === 'left' ? -1 : 1; let row = 0;
+    const place = (id, depth) => { const n = map.nodes[id];
+      n.x = sgn * depth * 84; n.y = row++ * 52;
+      ordered(kids(id)).forEach(c => place(c, depth + 1)); };
+    map.roots.forEach(r => place(r, 0));
+    return map;
+  }
+  if (mode === 'linear') { // خطي: every node on one line, reading order
+    const sgn = dir === 'left' ? -1 : 1; let i = 0;
+    const place = id => { const n = map.nodes[id];
+      n.x = sgn * i++ * 188; n.y = 0;
+      ordered(kids(id)).forEach(place); };
+    map.roots.forEach(place);
+    return map;
+  }
+  if (mode === 'matrix') { // مصفوفة: grid in reading order
+    const ids = []; const collect = id => { ids.push(id);
+      ordered(kids(id)).forEach(collect); };
+    map.roots.forEach(collect);
+    const cols = Math.max(1, Math.ceil(Math.sqrt(ids.length)));
+    const sgn = dir === 'left' ? -1 : 1;
+    ids.forEach((id, i) => { const n = map.nodes[id];
+      n.x = sgn * (i % cols) * 196; n.y = Math.floor(i / cols) * 84; });
+    return map;
+  }
+  /* radial شعاعي: polar sectors by leaf weight around each root */
+  const startAngle = dir === 'right' ? 0 : dir === 'left' ? Math.PI : -Math.PI / 2;
+  const sweepDir = dir === 'auto' ? -1 : 1; // auto = counter-clockwise, clockwise explicit
+  const span = (dir === 'right' || dir === 'left') ? Math.PI * 1.5 : Math.PI * 2;
+  for (const r of map.roots) {
+    const root = map.nodes[r]; root.x = 0; root.y = rootY;
+    const place = (id, depth, a0, a1) => {
+      const mid = (a0 + a1) / 2, radius = depth * 196;
+      const n = map.nodes[id];
+      n.x = Math.cos(mid) * radius; n.y = rootY + Math.sin(mid) * radius;
+      const k = kids(id); if (!k.length) return;
+      const tot = k.reduce((a, c) => a + weight(c), 0); let cur = a0;
+      for (const c of k) { const w = weight(c) / tot * (a1 - a0);
+        place(c, depth + 1, cur, cur + w); cur += w; }
+    };
+    const k = kids(r), tot = Math.max(1, k.reduce((a, c) => a + weight(c), 0));
+    let cur = startAngle - span / 2 * sweepDir;
+    for (const c of k) { const w = weight(c) / tot * span * sweepDir;
+      place(c, 1, Math.min(cur, cur + w), Math.max(cur, cur + w)); cur += w; }
+    rootY += 900;
+  }
+  return map;
+}
+/* Legacy apex-mindmap.js map (tree root, apex-mindmaps DB) -> studio map.
+   Non-destructive: caller keeps the legacy DB untouched; converted copy
+   carries legacyId so re-running never duplicates. */
+function convertLegacyMap(legacy) {
+  if (!legacy || typeof legacy !== 'object' || !legacy.root) return null;
+  const nodes = {}, roots = [];
+  const add = (src, parent, color) => {
+    const id = 'legacy-' + String(src.id || uid()).slice(0, 80);
+    const notes = [src.desc, src.relation ? ('العلاقة: ' + src.relation +
+      (src.relationCustom ? ' — ' + src.relationCustom : '')) : '',
+      src.relNote, src.relSource ? ('المصدر: ' + src.relSource) : '']
+      .filter(Boolean).join('\n');
+    const n = { id, text: String(src.text || 'عقدة').slice(0, 300), parent,
+      children: [], x: 0, y: 0,
+      color: hexOrNull(src.color) || color || '#6948CC', shape: 'pill',
+      notes: notes.slice(0, 5000), tasks: [], collapsed: !!src.collapsed,
+      w: 130, h: 46, check: null, progress: null, attachments: [],
+      numbered: false, fmt: defaultFmt() };
+    if (src.fj) n.legacy = { fj: src.fj, en: src.en || src.text,
+      side: src.side || '', sys: src.sys || '', linkStatus: src.linkStatus || 'linked' };
+    nodes[id] = n;
+    (Array.isArray(src.children) ? src.children : []).forEach((c, i) => {
+      const cid = add(c, id, parent ? n.color : BRANCH_COLORS[i % BRANCH_COLORS.length]);
+      n.children.push(cid);
+      if (!parent) nodes[cid].side = i % 2 ? 'left' : 'right';
+    });
+    return id;
+  };
+  roots.push(add(legacy.root, null, '#6948CC'));
+  const map = { id: uid(), title: String(legacy.title || 'خريطة مستوردة').slice(0, 200),
+    updated: Date.now(), nodes, roots, relations: [], layout: 'origin',
+    layoutDir: 'auto', styleId: 'apex', boundaries: [], schema: SCHEMA,
+    source: 'legacy-mindmap', legacyId: String(legacy.id || '') };
+  layoutDetailed(map, 'origin', 'auto');
+  return migrate(map);
+}
+
 /* ---------- style sheets (R2): data only, renderer applies ---------- */
 const STYLES = [
- {id:'fariss-dark', name:'داكن فارس', bg:'#141416', nodeBg:'#232328', text:'#f2f2f2', lineWidth:3, radius:14, font:16},
+ {id:'apex', name:'هوية APEX', bg:'#EEF1F7', nodeBg:'#FFFFFF', text:'#25334A', lineWidth:2, radius:16, font:16},
+ {id:'apex-navy', name:'كحلي APEX', bg:'#172554', nodeBg:'#25334A', text:'#FFFFFF', lineWidth:2, radius:16, font:16},
  {id:'paper-light', name:'ورقي فاتح', bg:'#faf7f0', nodeBg:'#ffffff', text:'#222222', lineWidth:2.5, radius:10, font:16},
  {id:'ocean',       name:'محيط',      bg:'#0b2239', nodeBg:'#123a5c', text:'#eaf4ff', lineWidth:3, radius:16, font:16},
  {id:'forest',      name:'غابة',      bg:'#10241a', nodeBg:'#1c3d2c', text:'#ecfff3', lineWidth:3, radius:16, font:16},
@@ -184,7 +402,9 @@ function autosaver(saveFn, ms=400){ let t=null,pending=null;
 
 const api={SCHEMA,uid,migrate,walk,descendants,ancestors,outline,numbering,rollupProgress,
   focusSet,setCollapsed,collapseToDepth,expandAll,reparent,layout,boundaryBox,addBoundary,
-  STYLES,toOPML,toMarkdown,toPrintHTML,store,autosaver};
+  STYLES,toOPML,toMarkdown,toPrintHTML,store,autosaver,
+  LAYOUT_MODES,LAYOUT_DIRS,SHAPES,LINE_STYLES,IMG_CROPS,defaultFmt,normalizeFmt,
+  addChildNode,addSiblingNode,moveNode,layoutDetailed,convertLegacyMap};
 g.MindParity=api;
 if (typeof module!=='undefined'&&module.exports) module.exports=api;
 })(typeof window!=='undefined'?window:globalThis);

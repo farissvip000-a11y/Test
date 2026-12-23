@@ -239,9 +239,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "bd15fbb7021ae8171008d616a98bdb41df3114afd8fd4f456bbd28aa0f2eb4ce",
-  "s": 278612,
-  "gz": 89112,
+  "h": "90c5b208103a9e65d0c90eee3923550096749076e8da01fe396188f6ec03781b",
+  "s": 277306,
+  "gz": 88753,
   "g": "critical"
  },
  {
@@ -540,16 +540,16 @@
  },
  {
   "u": "./mind-studio.html",
-  "h": "4ce4b949283701c8e55d975803d04c109ef4ea96a813688a41ef40e54e657cb5",
-  "s": 78799,
-  "gz": 25187,
+  "h": "ff6d5aafd1826fef6638b917bceb2533bd63b41b9126824a3654139e3eeb93fd",
+  "s": 104668,
+  "gz": 32404,
   "g": "optional"
  },
  {
   "u": "./mind-parity-core.js",
-  "h": "28f2da4651102657a94cef3c58b86b0f4d3d9d5a1e405b466694e8461225c040",
-  "s": 12297,
-  "gz": 4892,
+  "h": "0813d3d1d64d0d534612361cf2d4a025c31970f03038e3caa7cad6dd78d6c6ba",
+  "s": 23734,
+  "gz": 8611,
   "g": "optional"
  },
  {
