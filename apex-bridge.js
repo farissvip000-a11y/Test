@@ -1736,13 +1736,13 @@
     '.zb-badge{background:#F5B544;color:#172554;border-radius:99px;padding:1px 8px;margin-inline-start:6px;font-size:.8rem}' +
     '.zb-panel{position:fixed;inset:0;z-index:9999;background:rgba(10,16,32,.55);display:none}' +
     '.zb-panel.open{display:block}' +
-    '.zb-sheet{position:absolute;inset:0;height:100dvh;background:var(--surface,#fff);color:var(--text,#172554);display:flex;flex-direction:column;overflow:hidden}' +
+    '.zb-sheet{position:absolute;inset:0;height:var(--zb-vvh,100dvh);top:var(--zb-vvt,0px);background:var(--surface,#fff);color:var(--text,#172554);display:flex;flex-direction:column;overflow:hidden}' +
     '.zb-head{flex:none;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--border,#e5e7eb)}' +
     '.zb-head .zb-btn{min-height:44px;padding:8px 10px}' +
     '.zb-body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}' +
     '.zb-tools{display:none;flex:0 1 52%;min-height:0;overflow-y:auto;padding:10px;border-bottom:2px solid var(--border,#e5e7eb);flex-direction:column;gap:10px}' +
     '.zb-tools.open{display:flex}' +
-    '.zb-composer{flex:none;border-top:1px solid var(--border,#e5e7eb);background:var(--surface,#fff);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}' +
+    '.zb-composer{flex:none;border-top:1px solid var(--border,#e5e7eb);background:var(--surface,#fff);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}body.zb-kb .zb-composer{padding-bottom:6px}body.zb-kb nav,body.zb-kb .bottom-nav,body.zb-kb .tabbar{visibility:hidden}' +
     '.zb-composer .zb-row{border:0;padding:4px 0 0;flex-wrap:nowrap;align-items:flex-end}' +
     '.zb-composer textarea{border-radius:22px;max-height:120px;resize:none;min-width:0}' +
     '.zb-send{flex:none;width:52px;height:52px;border-radius:50%;font-size:1.25rem;padding:0}' +
@@ -2700,8 +2700,7 @@
         var key='rej'+(rj.commentId||rj.ref+':'+rj.expectId);
         if (state.seenReplies.indexOf(key)>=0) return;
         state.seenReplies.push(key); saveMeta();
-        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',status:'needs_attention',
-          text:'رد بريد يحتاج مراجعة: وُجدت علامة رد زولاي في تعليق لكن معرّف الرسالة أو النص لم يطابق العقد، فلم يُسقط ولم يُعرض كنص موثوق. أعد المزامنة أو راجع صندوق البريد.',});
+        state.lastSyncNote='رد بريد يحتاج مراجعة'; paintMailboxStatus();
       });
       // persist any refs discovered during poll
       pending.forEach(function(p){ if(!p.ref)return; var m=state.messages.filter(function(x){return x.id===p.id;})[0];
@@ -2710,9 +2709,6 @@
       return n;
     }).catch(function(e){
       state.lastSyncAt = Date.now(); state.lastSyncNote = 'فشل الفحص: ' + mailboxErrorText(e); saveMeta(); paintMailboxStatus();
-      if(!pollMailboxInner._warned){pollMailboxInner._warned=1;
-        var T=window.ApexZolaiTransport;
-        addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'تعذّر فحص ردود بريد زولاي: '+mailboxErrorText(e),status:'local'});}
       throw e;
     });
   }
@@ -2751,18 +2747,17 @@
   function stopMailboxPoll() { if(mailboxPoller) mailboxPoller.stop(); }
   function syncMailbox() {
     if (!mailboxConfigured()) {
-      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'صندوق بريد زولاي غير مهيأ بعد: احفظ التوكن في الإعدادات ثم اضغط «مزامنة الردود».',status:'local'});
+      state.lastSyncNote='غير مهيأ — احفظ التوكن في الإعدادات'; paintMailboxStatus();
       showMailboxSetup(); return Promise.resolve(0);
     }
     // v5.205: explicit sync always attempts; onLine can lie, failure is reported honestly.
     if (ui.syncBtn) { ui.syncBtn.disabled = true; ui.syncBtn.textContent = 'جارٍ المزامنة…'; }
     return flushOutbox().catch(function () { return 0; }).then(function () { return pollMailbox(); }).then(function (n) {
-      if (n) addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'✔ مزامنة الردود: وصل ' + n + ' رد جديد من زولاي (ظاهر فوق في المحادثة).',status:'local'});
-      if (!n) addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:(state.lastSyncNote === 'لا رسالة معلقة للفحص' ? 'فحصت الحالة: لا رسالة معلقة بانتظار رد، فلا شيء جديدًا يُجلب الآن.' : 'زامنت صندوق البريد: لا رد جديد من زولاي بعد'+(state.lastMailboxDiag?(' (فحصت '+state.lastMailboxDiag.comments+' تعليقًا، علامات رد: '+state.lastMailboxDiag.markers+'، مطابقة: '+state.lastMailboxDiag.matched+')'):''))+'. الرد يظهر هنا عند وصوله أثناء فتح اللوحة، دون حافظة أو JSON.',status:'local'});
+      paintMailboxStatus();
       startMailboxPoll();
       return n;
     }).catch(function (e) {
-      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'✖ فشلت مزامنة الردود: ' + mailboxErrorText(e) + ' رسائلك محفوظة هنا ولم يضِع شيء — أعد الضغط على «مزامنة» عند عودة النت.',status:'local'});
+      state.lastSyncNote='فشلت المزامنة: '+mailboxErrorText(e)+' — رسائلك محفوظة'; paintMailboxStatus();
       return 0;
     }).then(function (n) {
       if (ui.syncBtn) { ui.syncBtn.disabled = false; ui.syncBtn.textContent = '⟳ مزامنة'; }
@@ -3453,6 +3448,8 @@
     });
 
     ui.panel = el('div', 'zb-panel');
+    if(window.visualViewport&&!window.__zbVV){window.__zbVV=1;var zbVV=function(){var vv=window.visualViewport;document.documentElement.style.setProperty('--zb-vvh',vv.height+'px');document.documentElement.style.setProperty('--zb-vvt',vv.offsetTop+'px');document.body.classList.toggle('zb-kb',vv.height<window.innerHeight*0.78);};window.visualViewport.addEventListener('resize',zbVV);window.visualViewport.addEventListener('scroll',zbVV);zbVV();}
+    if(!window.__zbOnline){window.__zbOnline=1;window.addEventListener('online',function(){try{syncMailbox();}catch(e){}});}
     var sheet = el('div', 'zb-sheet');
     var head = el('div', 'zb-head');
     var closeBtn = el('button', 'zb-btn ghost', '✕ خروج');
