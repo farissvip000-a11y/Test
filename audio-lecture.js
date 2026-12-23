@@ -213,7 +213,7 @@ function plan(text, minutes, prov) {
 }
 async function genOutline(p, signal, onStatus) {
   const N = p.chapters.length; if (N < 2) return;
-  const prov = AIK.getProvider(), apiKey = AIK.getKey(prov), model = AIK.getModel(prov);
+  const _fc = AIK.featureCreds ? AIK.featureCreds('audio-lecture') : { provider: AIK.getProvider(), apiKey: AIK.getKey(AIK.getProvider()), model: AIK.getModel(AIK.getProvider()) }; const prov = _fc.provider, apiKey = _fc.apiKey, model = _fc.model;
   const digest = p.chapters.map((c, i) => '#' + (i + 1) + (c.refs ? ' [' + c.refs + ']' : '') + ': ' + c.src.slice(0, 450).replace(/\s+/g, ' ')).join('\n');
   const pr = 'OUTLINE\nPlan an audio lecture of exactly ' + N + ' chapters, one per numbered source section below, in the same order. Return ONLY a JSON array of ' + N + ' objects {"title": short chapter title, "points": 3-5 key points unique to that chapter (no overlap with other chapters)}. Use ' + (p.settings.lang === 'en' ? 'English' : 'Arabic') + ' for titles and points; keep English medical terms.\n\n' + digest;
   try {
@@ -225,7 +225,7 @@ async function genOutline(p, signal, onStatus) {
 const LATIN = (t) => [...new Set((String(t).match(/[A-Za-z][A-Za-z-]{3,}/g) || []).map((x) => x.toLowerCase()))];
 function coverage(c) { const terms = LATIN(c.src); if (terms.length < 6) return null; const sc = String(c.script).toLowerCase(); return terms.filter((t) => sc.includes(t)).length / terms.length; }
 async function genScript(p, ci, signal, onStatus) {
-  const prov = AIK.getProvider(), apiKey = AIK.getKey(prov), model = AIK.getModel(prov), c = p.chapters[ci], N = p.chapters.length;
+  const _fc = AIK.featureCreds ? AIK.featureCreds('audio-lecture') : { provider: AIK.getProvider(), apiKey: AIK.getKey(AIK.getProvider()), model: AIK.getModel(AIK.getProvider()) }; const prov = _fc.provider, apiKey = _fc.apiKey, model = _fc.model, c = p.chapters[ci], N = p.chapters.length;
   const prev = ci ? p.chapters[ci - 1].script.slice(-400) : ''; const ol = p.outline ? L('خطة المحاضرة كاملة (التزم بنقاط هذا الفصل فقط ولا تكرر نقاط غيره):', 'Full lecture plan (cover only this chapter\'s points; do not repeat other chapters\' points):') + '\n' + p.outline.map((x, i) => (i === ci ? '>> ' : '- ') + (i + 1) + '. ' + x.title + ' — ' + x.points.join('; ')).join('\n') + '\n' : ''; const lvl = p.settings.level ? L('مستوى الطالب: ', 'Student level: ') + p.settings.level + '. ' : '';
   const titles = p.chapters.slice(0, ci).map((x, i) => (i + 1) + '. ' + x.title).join(' | ');
   const prompt = `${p.settings.prompt}\n${lvl}${c.refs ? L('هذا الفصل يغطي الصفحات/الشرائح ', 'This chapter covers pages/slides ') + c.refs + '. ' : ''}${L('اعتمد على المصدر فقط ولا تخترع معلومات غير موجودة فيه.', 'Rely on the source only; do not invent facts that are not in it.')}\n${ol}\n${L('الفصل', 'Chapter')} ${ci + 1} / ${N}. ${titles ? L('الفصول السابقة: ', 'Previous chapters: ') + titles + '. ' : ''}\n${L('الطول المطلوب: حوالي', 'Target length: about')} ${c.words} ${L('كلمة (لا تقل عن', 'words (not fewer than')} ${Math.round(c.words * 0.85)}${L(' كلمة).', ').')}\n${ci === 0 ? L('ابدأ بمقدمة قصيرة.', 'Start with a short introduction.') : L('لا تكرر المقدمة، أكمل مباشرة.', 'Do not repeat the introduction; continue directly.')} ${ci === N - 1 ? L('اختم بملخص عام للمحاضرة كلها.', 'Finish with an overall summary.') : L('لا تختم الشرح كله، سيأتي فصل بعده.', 'Do not conclude the whole lecture; another chapter follows.')}\n${L('اكتب في السطر الأول: العنوان: ثم عنوان الفصل، ثم النص المنطوق.', 'On the first line write "Title: " plus the chapter title, then the spoken text.')}\n${prev ? L('نهاية الفصل السابق للاستمرارية: ', 'End of the previous chapter, for continuity: ') + prev + '\n' : ''}\n${L('المصدر', 'SOURCE')}:\n${c.src}`;
@@ -545,7 +545,27 @@ async function renderProject(root, id) {
       }
       const low = p.chapters.map((x, i) => (x.cov != null && x.cov < 0.35 ? i + 1 : 0)).filter(Boolean); if (low.length) toast(L('تغطية المصطلحات ضعيفة (تقدير تقريبي) في الفصول: ', 'Low term coverage (rough estimate) in chapters: ') + low.join(', '), 'err');
       const ks = gKeys();
-      if (!ks.length) { toast(L('للصوت أضف مفتاح Gemini في إعدادات الذكاء الاصطناعي. الآن يمكنك الاستماع بصوت الجهاز.', 'Add a Gemini key in the AI settings for voice. Meanwhile you can listen with the device voice.'), 'err'); }
+      const ttsMuse = AIK.getFeatureProvider && AIK.getFeatureProvider('tts') === 'muse';
+      if (ttsMuse) {
+        // v5.331: voice by the user's own Muse (voice-message attachment per part), no Gemini key.
+        if (await adoptStoredAudio(p)) { await save(); paintProg(); paintCh(); }
+        let jobs = flat().filter((x) => !x.ok); if (opts.only) jobs = jobs.slice(0, 1);
+        let doneN = 0;
+        for (const j of jobs) {
+          if (sig.aborted) break;
+          paintProg(L('أطلب الصوت من Muse… ', 'Asking Muse for voice… ') + (doneN + 1) + '/' + jobs.length);
+          const r = await window.ApexMuseRelay.ask('اقرأ النص التالي بصوت واضح وأرسله رسالة صوتية مرفقة فقط، بلا شرح:\n\n' + j.t, { signal: sig });
+          const rep = r.reply || {};
+          if (!rep.b64 || !/audio/.test(rep.att_mime || '')) throw new Error(L('لم يرجع Muse صوتًا لهذا الجزء؛ الرد في دردشته.', 'Muse returned no audio for this part; see its chat.'));
+          const bin = atob(rep.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          const blob = new Blob([u8], { type: rep.att_mime });
+          await A.put(akey(p, j), blob);
+          const pt = p.chapters[j.ci].parts[j.pi]; pt.ok = true; delete pt.failed; delete pt.err; pt.dur = 0;
+          doneN++; await save(); paintProg(); paintCh(); tickUI();
+        }
+        if (doneN) toast(L('صوت Muse جاهز ✓', 'Muse voice ready ✓'), 'ok');
+      }
+      else if (!ks.length) { toast(L('للصوت أضف مفتاح Gemini في إعدادات الذكاء الاصطناعي، أو اختر Muse من إعدادات الذكاء. الآن يمكنك الاستماع بصوت الجهاز.', 'Add a Gemini key for voice, or choose Muse in AI settings. Meanwhile you can listen with the device voice.'), 'err'); }
       else {
         // Resume dedupe: adopt stored audio whose ok flag was lost, then queue
         // each remaining part exactly once (by storage key) so a part can never
@@ -590,7 +610,7 @@ async function renderProject(root, id) {
   audio.addEventListener('timeupdate', hlTr); audio.addEventListener('play', hlTr);
   async function quiz() {
     const src = p.chapters.filter((c) => c.script).map((c) => c.title + ':\n' + c.script).join('\n\n').slice(0, 24000); if (!src) { toast(L('لا يوجد نص بعد', 'No text yet'), 'err'); return; }
-    try { toast(L('جارٍ كتابة الأسئلة…', 'Writing questions…')); const prov = AIK.getProvider(), apiKey = AIK.getKey(prov), model = AIK.getModel(prov);
+    try { toast(L('جارٍ كتابة الأسئلة…', 'Writing questions…')); const _fc = AIK.featureCreds ? AIK.featureCreds('audio-lecture') : { provider: AIK.getProvider(), apiKey: AIK.getKey(AIK.getProvider()), model: AIK.getModel(AIK.getProvider()) }; const prov = _fc.provider, apiKey = _fc.apiKey, model = _fc.model;
       const raw = String(await AIK.callModel({ provider: prov, apiKey, model, system: 'Reply with a valid JSON array only.', prompt: 'From the lecture text below write 8 exam questions answerable ONLY from this text. JSON array of {"q":"...","a":"short answer"}. Same language as the text. Add no facts that are not in the text.\n\n' + src, maxTokens: 3000, zolai: { task: 'audio-quiz', module: 'audio-lecture' } }));
       const j = JSON.parse(raw.slice(raw.indexOf('['), raw.lastIndexOf(']') + 1)).filter((x) => x && x.q && x.a).slice(0, 20).map((x) => ({ q: String(x.q).slice(0, 1000), a: String(x.a).slice(0, 2000) })); if (!j.length) throw new Error(L('لم تُنتج أسئلة صالحة', 'No valid questions'));
       const ov = E('div', { style: 'position:fixed;inset:6% 4%;z-index:9999;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px;box-shadow:var(--shadow-lg)' }, E('b', null, L('أسئلة المراجعة', 'Review questions')), ...j.map((x, i) => E('div', { class: 'ch' }, E('span', null, (i + 1) + '. ' + x.q + ' — ', E('span', { class: 'mut' }, x.a)))),

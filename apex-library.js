@@ -173,7 +173,7 @@ async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
   const grid = h('div', { class: (view === 'grid' ? 'grid auto' : 'grid listview') });
   for (const d of docs) {
     const subj = subjects.find((s) => s.id === d.subjectId);
-    const tile = h('div', { class: 'card tile click', onclick: () => go(`library/doc/${d.id}`) },
+    const tile = h('div', { class: 'card tile click doc-card', 'data-kind': d.kind, onclick: () => go(`library/doc/${d.id}`) },
       aiTileBtn(d), // v5.205: restore the AI sparkle button on every file tile
       h('div', { class: 'cover', style: await coverStyle(d, 'book'), html: d.coverBlobId || d.kind === 'image' ? '' : icon(KIND_ICON[d.kind] || 'file') }),
       d.favorite ? h('span', { class: 'fav-badge', 'aria-hidden': 'true', html: icon('star') }) : null,
@@ -331,6 +331,11 @@ const stripHtml = (x) => { try { return new DOMParser().parseFromString(String(x
 async function toEnglishTerm(q) {
   if (!/[؀-ۿ]/.test(q)) return q;
   const AIs = __r('js/services/ai-generate.js');
+  if (AIs.getFeatureProvider && AIs.getFeatureProvider('anatomy-term') === 'muse') {
+    try { const out = await AIs.callModel({ provider: 'muse', prompt: q, maxTokens: 60, system: 'Translate the medical or anatomical search term to English. Reply with the English term only, no quotes, no explanation.' });
+      const t = String(out || '').trim().split('\n')[0].replace(/["'.]/g, '').slice(0, 80); if (t) return t; } catch (e) { /* fall through */ }
+    return q;
+  }
   for (const k of AIs.splitKeys(AIs.getKey('gemini'))) {
     try {
       const out = await AIs.callGemini({ apiKey: k, model: AIs.getModel('gemini'), prompt: q, maxTokens: 60, system: 'Translate the medical or anatomical search term to English. Reply with the English term only, no quotes, no explanation.' });
@@ -444,7 +449,7 @@ async function subjectView(root, subjectId, folderId) {
       const fg = h('div', { class: 'grid auto mb' });
       subFolders.forEach((f) => {
         const n = docs.filter((d) => d.folderId === f.id).length + folders.filter((x) => x.parentId === f.id).length;
-        fg.append(h('div', { class: 'card click row', onclick: () => go(`library/s/${subjectId}/${f.id}`) }, h('div', { class: 'ico list-item', style: { padding: 0 }, html: icon('folder') }),
+        fg.append(h('div', { class: 'card click row folder-card', onclick: () => go(`library/s/${subjectId}/${f.id}`) }, h('div', { class: 'ico list-item', style: { padding: 0 }, html: icon('folder') }),
           h('div', { class: 'grow' }, h('b', { class: 'ellipsis', style: { display: 'block' } }, f.name), h('span', { class: 'small muted' }, t('n_items', { n }))),
           h('button', { class: 'ds-overflow-btn', type: 'button', 'aria-label': t('more'), onclick: (e) => { e.stopPropagation(); folderMenu(f); }, html: icon('more') })));
       });
@@ -5218,7 +5223,19 @@ async function geminiUploadAudio(key, blob, signal) {
   return f.uri;
 }
 async function transcribeRecording(blob, { lang = 'auto', onProgress = () => {}, signal } = {}) {
-  const ai = __r('js/services/ai-generate.js'); const key = ai.getKey('gemini');
+  const ai = __r('js/services/ai-generate.js');
+  if (ai.getFeatureProvider && ai.getFeatureProvider('transcribe') === 'muse') {
+    if (!window.ApexMuseRelay || !window.ApexMuseRelay.ask) throw new Error(L('اربط Muse أولًا من زر Muse داخل APEX.', 'Link Muse first from the Muse button inside APEX.'));
+    onProgress(0.1);
+    const r = await window.ApexMuseRelay.ask('فرّغ هذا التسجيل الصوتي نصيًا بدقة (اللغة: ' + lang + '). أعد JSON فقط: [{"start":0,"end":5,"text":"..."}] بالتوقيتات بالثواني تقريبيًا، بلا أي شرح إضافي.', { blob, name: 'recording.' + ((blob.type || '').includes('mp4') ? 'm4a' : 'webm'), mime: blob.type || 'audio/webm', signal, onProgress: (i, n) => onProgress(0.1 + 0.5 * i / Math.max(1, n)) });
+    onProgress(1);
+    const m = String(r.text || '').match(/\[[\s\S]*\]/); let segs = [];
+    try { segs = m ? JSON.parse(m[0]) : []; } catch (e) { segs = []; }
+    segs = (Array.isArray(segs) ? segs : []).filter((x) => x && x.text).map((x) => ({ start: Number(x.start) || 0, end: Number(x.end) || Number(x.start) || 0, text: String(x.text) }));
+    if (!segs.length && r.text) segs = [{ start: 0, end: 0, text: String(r.text).trim() }];
+    return segs;
+  }
+  const key = ai.getKey('gemini');
   if (!key) throw new Error(L('التفريغ يحتاج مفتاح Gemini. أضفه من «مساعد الذكاء الاصطناعي» ثم أعد المحاولة. التسجيل نفسه محفوظ.', 'Transcription needs a Gemini key. Add it in the AI assistant and retry. The recording itself is safe.'));
   if (navigator.onLine === false) throw new Error(L('لا يوجد اتصال بالإنترنت. التفريغ يحتاج إنترنت.', 'No internet connection. Transcription needs internet.'));
   const model = (ai.getModel && ai.getModel('gemini')) || window.ApexGeminiModels.defaultText; const out = [];

@@ -223,6 +223,8 @@
       }, 1100);
     }
     E.start = async function () {
+      var feat = 'gemini'; try { var fv = JSON.parse(localStorage.getItem('apex_feature_provider_v1') || '{}'); feat = fv['live-voice'] || (localStorage.getItem('fariss_ai_provider2') === 'muse' ? 'muse' : 'gemini'); } catch (e) {}
+      if (feat === 'muse') { notice(T('اخترت Muse: المحادثة الصوتية معه برسائل صوتية داخل دردشته (ليست بثًا مباشرًا). فتحتها لك — سجّل رسالتك هناك وسيرد بصوت.', 'You chose Muse: voice chat with it is by voice messages in its chat (not a live stream). Opening it — record there and it replies by voice.')); E.setState('ended', 'muse'); if (window.ApexMuseRelay && window.ApexMuseRelay.open) window.ApexMuseRelay.open(); return; }
       if (!ks.length) { notice(T('المحادثة الصوتية تحتاج مفتاح Gemini. أضفه في إعدادات الذكاء الاصطناعي.', 'Voice chat needs a Gemini key. Add it in the AI settings.')); E.setState('ended', 'nokey'); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.WebSocket) { notice(T('هذا المتصفح لا يسمح بالميكروفون هنا. افتح التطبيق من رابط https أو ثبّته من Chrome.', 'This browser does not allow the microphone here. Open the app from an https link or install it from Chrome.')); E.setState('ended', 'nomic'); return; }
       if (navigator.onLine === false) { notice(T('لا يوجد اتصال بالإنترنت.', 'No internet connection.'), true); E.setState('ended', 'offline'); return; }

@@ -323,6 +323,14 @@
   }
   function aiSvc() { return global.__r('js/services/ai-generate.js'); }
   function geminiKey() { try { return aiSvc().getKey('gemini') || ''; } catch (e) { return ''; } }
+  function featCreds(f) { try { return aiSvc().featureCreds(f); } catch (e) { return { provider: 'gemini', apiKey: geminiKey(), model: aiSvc().getModel('gemini') }; } }
+  function featSelect(f) {
+    var ai = aiSvc(); var cur = 'gemini'; try { cur = ai.getFeatureProvider(f); } catch (e) {}
+    var sel = el('select', { onchange: function () { try { ai.setFeatureProvider(f, sel.value); } catch (e) {} } },
+      el('option', { value: 'gemini', selected: cur === 'gemini' }, 'Google Gemini (بمفتاحك)'),
+      el('option', { value: 'muse', selected: cur === 'muse' }, ((ai.museName && ai.museName()) || 'Muse') + ' (Muse) — بلا مفتاح'));
+    return el('label', { class: 'row gap-s', style: 'align-items:center' }, 'المنفّذ: ', sel);
+  }
 
   // «اختبر المفتاح» — real ping through the existing classified transport.
   api.testKeyInto = async function (out) {
@@ -364,22 +372,22 @@
     } }, 'تدقيق إملائي محلي');
     var gemBtn = el('button', { class: 'btn secondary small', type: 'button', onclick: async function () {
       if (!textarea.value.trim()) { status.textContent = 'لا نص بعد — شغّل OCR أولًا.'; return; }
-      if (!geminiKey()) { status.textContent = classifyGeminiError({ code: 'nokey' }).ar; return; }
+      var oc = featCreds('ocr'); if (oc.provider !== 'muse' && !oc.apiKey) { status.textContent = classifyGeminiError({ code: 'nokey' }).ar; return; }
       if (navigator.onLine === false) { status.textContent = classifyGeminiError(null, { online: false }).ar; return; }
-      gemBtn.disabled = true; status.textContent = 'جاري التدقيق عبر Gemini بمفتاحك المحلي...';
+      gemBtn.disabled = true; status.textContent = oc.provider === 'muse' ? 'جاري التدقيق عبر Muse داخل APEX...' : 'جاري التدقيق عبر Gemini بمفتاحك المحلي...';
       try {
-        var raw = await aiSvc().callModel({ provider: 'gemini', apiKey: geminiKey(), model: aiSvc().getModel('gemini'),
+        var raw = await aiSvc().callModel({ provider: oc.provider, apiKey: oc.apiKey, model: oc.model,
           system: 'You proofread OCR text. Reply with JSON only.', maxTokens: 4000,
           prompt: 'دقق إملائيًا النص التالي (عربي وإنجليزي، ناتج OCR). لا تغيّر المعنى ولا المصطلحات الطبية الصحيحة. أعد JSON فقط: {"corrections":[{"from":"الكلمة كما هي في النص","to":"التصحيح"}]}\nالنص:\n"""' + textarea.value.slice(0, 12000) + '"""' });
         var m = String(raw).match(/\{[\s\S]*\}/); var o = m ? JSON.parse(m[0]) : null;
         var sugs = ((o && o.corrections) || []).filter(function (c) {
           return c && c.from && c.to && c.from !== c.to && textarea.value.indexOf(c.from) >= 0;
         }).slice(0, 60).map(function (c) { return { from: String(c.from), to: String(c.to), count: 1 }; });
-        render(sugs, 'تدقيق Gemini');
+        render(sugs, oc.provider === 'muse' ? 'تدقيق Muse' : 'تدقيق Gemini');
       } catch (e) { status.textContent = classifyGeminiError(e, { online: navigator.onLine }).ar; }
       finally { gemBtn.disabled = false; }
-    } }, 'تدقيق عبر Gemini');
-    host.append(el('div', { class: 'row wrap gap-s mt' }, localBtn, gemBtn), status, list);
+    } }, 'تدقيق بالذكاء');
+    host.append(el('div', { class: 'row wrap gap-s mt' }, localBtn, gemBtn, featSelect('ocr')), status, list);
   };
 
   /* Gemini study-plan card for the planner. ctx: {db, subjects, exams, toast, today} */
@@ -483,13 +491,13 @@
       if (!v.ok) { status.textContent = 'أكمل السجل أولًا: ' + v.errors.join(' '); return; }
       try { await db.kvSet('stats', 'gemini-plan-record', r); } catch (e) { /* save is best-effort */ }
       if (navigator.onLine === false) { status.textContent = classifyGeminiError(null, { online: false }).ar; return; }
-      if (!geminiKey()) { status.textContent = classifyGeminiError({ code: 'nokey' }).ar; return; }
+      var pc = featCreds('plan'); if (pc.provider !== 'muse' && !pc.apiKey) { status.textContent = classifyGeminiError({ code: 'nokey' }).ar; return; }
       genBtn.disabled = true;
       try {
-        status.textContent = 'جاري توليد الخطة عبر Gemini بمفتاحك المحلي...';
+        status.textContent = pc.provider === 'muse' ? 'جاري توليد الخطة عبر Muse داخل APEX...' : 'جاري توليد الخطة عبر Gemini بمفتاحك المحلي...';
         var prompt = buildPlanPrompt(r), plan = null, checked = null;
         for (var attempt = 0; attempt < 2; attempt++) {
-          var raw = await aiSvc().callModel({ provider: 'gemini', apiKey: geminiKey(), model: aiSvc().getModel('gemini'),
+          var raw = await aiSvc().callModel({ provider: pc.provider, apiKey: pc.apiKey, model: pc.model,
             system: 'You are a study planner. Reply with JSON only, in Arabic.', maxTokens: 8000, prompt: prompt });
           plan = parsePlan(raw);
           if (!plan) { checked = { ok: false, violations: ['رد Gemini لم يكن JSON صالحًا.'] }; }
@@ -510,7 +518,7 @@
         renderPlan(checked);
       } catch (e) { status.textContent = classifyGeminiError(e, { online: navigator.onLine }).ar; }
       finally { genBtn.disabled = false; }
-    } }, 'ولّد الخطة عبر Gemini');
+    } }, 'ولّد الخطة');
 
     card.append(
       el('h4', { class: 'small' }, 'موادك: الاسم + درجة الصعوبة + مستواك الحالي + تاريخ الامتحان'),
@@ -523,7 +531,7 @@
         el('label', { class: 'small' }, 'المدة (أسابيع) ', weeksIn)),
       el('div', { class: 'field mt' }, el('label', null, 'هدفك'), goalIn),
       el('div', { class: 'field' }, el('label', null, 'ظروفك وقيودك'), consIn),
-      el('div', { class: 'row wrap gap-s mt' }, genBtn,
+      el('div', { class: 'row wrap gap-s mt' }, genBtn, featSelect('plan'),
         el('button', { class: 'btn ghost', type: 'button', onclick: function () { api.testKeyInto(status); } }, 'اختبر المفتاح'),
         el('button', { class: 'btn ghost', type: 'button', onclick: async function () {
           var r = readRecord();
