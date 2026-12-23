@@ -3261,7 +3261,16 @@ async function geminiCallOnce({ key, model, parts, system, signal, maxOut = 8192
   window.ApexZolaiGate.attribution('Gemini', { zolai: { task: 'audio-transcribe-translate', module: 'index-audio-split' } });
   return text;
 }
+const vtProvider = () => { try { const ai = window.__r ? window.__r('js/services/ai-generate.js') : null; return ai && ai.getFeatureProvider && ai.getFeatureProvider('video-translate') === 'muse' ? 'muse' : 'gemini'; } catch (e) { return 'gemini'; } };
 const STT_PROVIDERS = {
+  muse: {
+    name: 'Muse',
+    async transcribe({ blob, mime, chunk, lang, signal }) {
+      if (!window.ApexMuseRelay || !window.ApexMuseRelay.ask) throw new HttpError(0, 'اربط Muse أولًا من زر Muse داخل APEX');
+      const r = await window.ApexMuseRelay.ask(buildTranscribePrompt(lang), { blob, name: 'audio.' + ((mime || '').includes('ogg') ? 'ogg' : 'aac'), mime: mime || 'audio/ogg', signal });
+      const segs = normalizeChunkSegments(parseModelJson(r.text), chunk); if (!segs) throw new HttpError(200, 'unparseable transcript', 'parse'); return segs;
+    }
+  },
   gemini: {
     name: 'Google Gemini',
     async transcribe({ blob, mime, chunk, lang, key, model, signal }) {
@@ -3271,6 +3280,14 @@ const STT_PROVIDERS = {
   }
 };
 const TR_PROVIDERS = {
+  muse: {
+    name: 'Muse',
+    async translate({ items, prev, next, srcLang, tgtLang, context, bilingualTerms, glossary, signal }) {
+      const ai = window.__r('js/services/ai-generate.js');
+      const text = await ai.callModel({ provider: 'muse', signal, maxTokens: 8192, prompt: buildTranslationPrompt({ srcLang, tgtLang, context, items, prev, next, bilingualTerms, glossary }) });
+      const r = parseTranslationReply(text, items); if (!r) throw new HttpError(200, 'unparseable translation', 'parse'); return r;
+    }
+  },
   gemini: {
     name: 'Google Gemini',
     async translate({ items, prev, next, srcLang, tgtLang, context, bilingualTerms, glossary, key, model, signal }) {
@@ -3466,7 +3483,7 @@ class Processor {
       const i0 = p.segments.indexOf(segs[0]); const prev = p.segments.slice(Math.max(0, i0 - 2), i0); const next = p.segments.slice(i0 + segs.length, i0 + segs.length + 2);
       // Every sentence must end up translated. Missing sentences are re-asked in smaller batches; the last few go one by one.
       let pending = segs.filter((s) => !s.mt && s.edit == null);
-      const callTr = (items) => TR_PROVIDERS.gemini.translate({ items, prev, next, srcLang: p.srcLang, tgtLang: p.tgtLang, context: p.context, bilingualTerms: p.bilingualTerms, glossary: p.terms || [], key, model: self.h.model(), signal });
+      const callTr = (items) => TR_PROVIDERS[vtProvider()].translate({ items, prev, next, srcLang: p.srcLang, tgtLang: p.tgtLang, context: p.context, bilingualTerms: p.bilingualTerms, glossary: p.terms || [], key, model: self.h.model(), signal });
       for (let round = 0; round < 3 && pending.length; round++) {
         const size = round === 0 ? TR_BATCH : Math.max(1, Math.ceil(pending.length / 3));
         const nextRound = [];
@@ -3493,7 +3510,7 @@ class Processor {
     };
     return { id: 'stt' + c.index, kind: 'stt', chunk: c, async run(key, { signal }) {
       let act = 1;
-      const transcribe = async () => { const a = await getSttAudio(self.src, c.a0, c.a1); act = a.activity == null ? 1 : a.activity; return STT_PROVIDERS.gemini.transcribe({ blob: a.blob, mime: a.mime, chunk: { ...c, last: c.index === lastIndex }, lang: p.srcLang, key, model: self.h.model(), signal }); };
+      const transcribe = async () => { const a = await getSttAudio(self.src, c.a0, c.a1); act = a.activity == null ? 1 : a.activity; return STT_PROVIDERS[vtProvider()].transcribe({ blob: a.blob, mime: a.mime, chunk: { ...c, last: c.index === lastIndex }, lang: p.srcLang, key, model: self.h.model(), signal }); };
       let segs = await transcribe();
       for (let k = 0; k < 2 && once(segs, act); k++) {
         const again = await transcribe();
@@ -3878,7 +3895,7 @@ async function renderProject(root, id, ext = null) {
   let alive = true; let file = ext ? ext.blob : (PENDING_FILES.get(id) || null); let objUrl = null; let pl = null; let sizeNote = '';
   const src = p.source || {}; const rtl = RTL_LANGS.includes(p.tgtLang); const undo = []; let tab = 'text'; let follow = true; let holdUntil = 0; let activeIdx = -1; let query = '';
   p.prefs = Object.assign({ show: true, mode: 'bi', fs: 1, pos: 'bottom', hl: true }, p.prefs || {}); p.prefs.img = Object.assign({ preset: 'auto' }, IMG_PRESETS.auto, p.prefs.img || {});
-  const keysNow = () => AIK.splitKeys(AIK.getKey('gemini'));
+  const keysNow = () => vtProvider() === 'muse' ? ['muse'] : AIK.splitKeys(AIK.getKey('gemini'));
   let st = null; const save = (flush) => { clearTimeout(st); const run = () => { p.updated = Date.now(); return VT.put(p).catch(() => toast(L('تعذّر حفظ المشروع', 'Could not save the project'), 'err')); }; if (flush) return run(); st = setTimeout(run, 1500); };
   let rt = null; const refresh = () => { if (!alive || rt) return; rt = setTimeout(() => { rt = null; if (alive) { paintProc(); syncRows(); if (tab === 'terms') paintTerms(); } }, 600); };
   const proc = new Processor(p, { state: () => refresh(), update: refresh, save, keys: keysNow, model: () => AIK.getModel('gemini'), getFile: () => file, ar: isAr,
@@ -3888,7 +3905,10 @@ async function renderProject(root, id, ext = null) {
   // ----- header -----
   const headT = E('h2', null, p.title);
   const meta = E('div', { class: 'vt-muted' }, (LANG_NAME[p.srcLang] || p.srcLang) + ' → ' + (LANG_NAME[p.tgtLang] || p.tgtLang) + ' · ' + (MEDICAL_CONTEXTS.find((c) => c[0] === p.context) || [0, p.context, p.context])[isAr() ? 1 : 2]);
-  const head = E('div', { class: 'vt-head' }, btn(L('رجوع', 'Back'), () => appGo('videotr'), { icon: 'chevL', cls: 'sm', title: L('رجوع', 'Back') }), headT);
+  const vtSel = E('select', { onchange: () => { try { AIK.setFeatureProvider('video-translate', vtSel.value); } catch (e) {} } },
+    E('option', { value: 'gemini', selected: vtProvider() === 'gemini' }, 'Google Gemini (بمفتاحك)'),
+    E('option', { value: 'muse', selected: vtProvider() === 'muse' }, ((AIK.museName && AIK.museName()) || 'Muse') + ' (Muse) — بلا مفتاح'));
+  const head = E('div', { class: 'vt-head' }, btn(L('رجوع', 'Back'), () => appGo('videotr'), { icon: 'chevL', cls: 'sm', title: L('رجوع', 'Back') }), headT, E('label', null, L('المنفّذ: ', 'Provider: '), vtSel));
 
   // ----- player -----
   const vbox = E('div', { class: 'vt-vbox' }); const subBox = E('div', { class: 'vt-sub' }); const fsEl = E('div', { class: 'vt-fs' });
@@ -4043,7 +4063,7 @@ async function renderProject(root, id, ext = null) {
     r.t.textContent = '…'; const i = p.segments.indexOf(s); const prev = p.segments.slice(Math.max(0, i - 2), i), next = p.segments.slice(i + 1, i + 3); const order = [...keys].sort(() => Math.random() - 0.5).slice(0, 3);
     for (const key of order) {
       try {
-        const x = await TR_PROVIDERS.gemini.translate({ items: [s], prev, next, srcLang: p.srcLang, tgtLang: p.tgtLang, context: p.context, bilingualTerms: p.bilingualTerms, glossary: p.terms || [], key, model: AIK.getModel('gemini') }); const g = x.got.get(s.id); if (!g) throw new HttpError(200, 'missing', 'parse');
+        const x = await TR_PROVIDERS[vtProvider()].translate({ items: [s], prev, next, srcLang: p.srcLang, tgtLang: p.tgtLang, context: p.context, bilingualTerms: p.bilingualTerms, glossary: p.terms || [], key, model: AIK.getModel('gemini') }); const g = x.got.get(s.id); if (!g) throw new HttpError(200, 'missing', 'parse');
         undo.push({ id: s.id, mt: s.mt, edit: s.edit, flag: s.flag, flagNote: s.flagNote }); applyTranslation(p, x, [s]); r.tv = null; paintRow(r); paintSub(); save(); return;
       } catch (e) { if (!['auth', 'rate', 'server', 'network'].includes(classifyError(e)) || key === order[order.length - 1]) { toast(describeError(e, isAr()).title, 'err'); r.tv = null; paintRow(r); return; } }
     }

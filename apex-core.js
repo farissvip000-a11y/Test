@@ -1397,7 +1397,7 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.162'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.331'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;

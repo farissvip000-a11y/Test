@@ -2989,7 +2989,7 @@ async function loadProfile() { const p = await kvGet(PROFILE_KEY, null); return 
 // ---------- AI daily report ----------
 const REPORT_PREFIX = 'apexReport:'; const REPORT_INDEX = 'apexReports';
 const REPORT_SYSTEM = 'You are a kind, precise study coach for a university medical student. You analyse ONLY the JSON data you are given. Never invent numbers, pages, subjects or facts. Reply with ONE valid JSON object and nothing else.';
-const creds = () => { const provider = ai.getProvider(); return { provider, apiKey: ai.getKey(provider), model: ai.getModel(provider) }; };
+const creds = () => ai.featureCreds ? ai.featureCreds('study-report') : { provider: ai.getProvider(), apiKey: ai.getKey(ai.getProvider()), model: ai.getModel(ai.getProvider()) };
 const errMsg = (e) => (e && /[\u0600-\u06FF]/.test(e.message || '') ? e.message : t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse', nokey: 'ai_err_auth', size: 'ai_err_generic', consent: 'ai_err_generic' }[e.code] || 'ai_err_generic', { msg: e.message }));
 const online = () => navigator.onLine !== false;
 

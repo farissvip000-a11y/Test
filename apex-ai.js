@@ -16,7 +16,7 @@ const { emptyState, pageHead, toast, modal } = __r('js/components/ui.js');
 const { newSchedule } = __r('js/services/srs.js');
 const { go } = __r('js/router.js');
 const repo = __r('js/services/repo.js');
-const { GEMINI_NOTE, PROVIDERS, getProvider, setProvider, getKey, setKey, clearKey, keyStorageState, getModel, setModel, buildQuestionsPrompt, buildCardsPrompt, callModel, parseQuestions, parseCards, extractPdfText, pageRangeFrom, AiError, listPuterModels, CHAT_SYSTEM, buildChatPrompt, budgetFor, PROF_MODES, PROF_STYLES, buildProfessorSystem, memorySummary, isLectureRequest, geminiPing, keyStatus, ensureChatStyles } = __r('js/services/ai-generate.js');
+const { GEMINI_NOTE, PROVIDERS, getProvider, setProvider, providerLabel, museName, getFeatureProvider, setFeatureProvider, featureCreds, getKey, setKey, clearKey, keyStorageState, getModel, setModel, buildQuestionsPrompt, buildCardsPrompt, callModel, parseQuestions, parseCards, extractPdfText, pageRangeFrom, AiError, listPuterModels, CHAT_SYSTEM, buildChatPrompt, budgetFor, PROF_MODES, PROF_STYLES, buildProfessorSystem, memorySummary, isLectureRequest, geminiPing, keyStatus, ensureChatStyles } = __r('js/services/ai-generate.js');
 
 // Local model registry: nothing is bundled. A future build can register an adapter with this shape.
 const modelRegistry = { adapters: [], active: null };
@@ -116,7 +116,7 @@ async function render(root) {
 // Provider + API key box shown inside the chat screens. Saves automatically as you type.
 function aiKeyBox1(A) {
   const ar = (document.documentElement.lang || 'ar') !== 'en'; const m = (a, e) => (ar ? a : e);
-  const sel = h('select', { onchange: () => { A.setProvider(sel.value); sync(); } }, Object.entries(A.PROVIDERS).filter(([k, pr]) => !pr.noKey).map(([k, pr]) => h('option', { value: k, selected: k === A.getProvider() }, pr.label)));
+  const sel = h('select', { onchange: () => { A.setProvider(sel.value); sync(); } }, Object.entries(A.PROVIDERS).filter(([k, pr]) => k === 'muse' || k === 'gemini' || !pr.noKey).map(([k, pr]) => h('option', { value: k, selected: k === A.getProvider() }, A.providerLabel ? A.providerLabel(k) : pr.label)));
   const remember = h('input', { type: 'checkbox', checked: true, onchange: () => A.setKey(key.value, sel.value, { remember: remember.checked }) });
   const key = h('input', { type: 'password', dir: 'ltr', autocomplete: 'off', oninput: () => A.setKey(key.value, sel.value, { remember: remember.checked }) });
   const dl = h('datalist', { id: 'apex-models-' + Math.random().toString(36).slice(2, 7) });
@@ -130,7 +130,7 @@ function aiKeyBox1(A) {
     const pr = A.PROVIDERS[sel.value]; key.value = A.getKey(sel.value); key.placeholder = pr.keyHint || ''; mdl.value = A.getModel(sel.value); dl.textContent = ''; pr.models.forEach((mm) => dl.append(h('option', { value: mm.id }, mm.label))); mdl.placeholder = m('اسم النموذج', 'Model name');
     key.hidden = mdl.hidden = !!pr.noKey; keyPolicy.hidden = !!pr.noKey;
     remember.checked = !A.keyStorageState || A.keyStorageState(sel.value) !== 'session';
-    note.textContent = pr.noKey ? m('هذا المزوّد مجاني ولا يحتاج مفتاحاً.', 'This provider is free and needs no key.') : m('أدخل مفتاحك أنت فقط. للحصول عليه: ', 'Enter your own key only. Get one at: ') + (sel.value === 'gemini' ? ' · ' + m(GEMINI_NOTE.ar, GEMINI_NOTE.en) : '');
+    note.textContent = sel.value === 'muse' ? m('ينفّذها Muse حقك داخل APEX — بلا مفتاح Gemini، والاختيار محفوظ.', 'Your own Muse runs this inside APEX — no Gemini key, choice saved.') : pr.noKey ? m('هذا المزوّد مجاني ولا يحتاج مفتاحاً.', 'This provider is free and needs no key.') : m('أدخل مفتاحك أنت فقط. للحصول عليه: ', 'Enter your own key only. Get one at: ') + (sel.value === 'gemini' ? ' · ' + m(GEMINI_NOTE.ar, GEMINI_NOTE.en) : '');
     if (!pr.noKey && pr.keyUrl) note.append(' ', keyLinkNode(pr.keyUrl));
   }
   sync();
@@ -189,7 +189,7 @@ function openAiSettings() {
   const sec = (title, ...kids) => h('div', { class: 'axs-sec' }, h('h4', null, title), ...kids);
   const fld = (label, el, hint) => h('div', { class: 'field' }, h('label', null, label), el, hint ? h('div', { class: 'small muted mt-s' }, hint) : null);
   const tog = (label, key, def, hint) => { const cb = h('input', { type: 'checkbox', checked: lsg(key, def) === '1', onchange: () => lss(key, cb.checked ? '1' : '0') }); return h('label', { class: 'row gap-s', style: { minHeight: '44px', alignItems: 'center' } }, cb, h('span', null, label), hint ? h('small', { class: 'muted' }, ' — ' + hint) : null); };
-  const provBox = aiKeyBox1({ PROVIDERS, getProvider, setProvider, getKey, setKey, clearKey, keyStorageState, getModel, setModel, geminiPing }); provBox.open = true;
+  const provBox = aiKeyBox1({ PROVIDERS, getProvider, setProvider, providerLabel, getKey, setKey, clearKey, keyStorageState, getModel, setModel, geminiPing }); provBox.open = true;
   const pingOut = h('div', { class: 'small mt-s', dir: 'auto', role: 'status' });
   const pingBtn = h('button', { class: 'btn ghost sm', type: 'button', onclick: async () => { pingOut.textContent = m('جاري الاختبار...', 'Testing...'); try { const r = await geminiPing({ apiKey: getKey('gemini'), model: getModel('gemini') }); pingOut.textContent = (r.ok ? m('✔ رد جيمني', '✔ Gemini replied') : m('✖ فشل الاختبار', '✖ Test failed')) + ` (${r.ms} ms): ` + String(r.text).slice(0, 500); } catch (e) { pingOut.textContent = '✖ ' + (e.message || e); } } }, m('اختبر المفتاح', 'Test key'));
   const voiceSel = h('select', null, (window.APEX_VOICES || [['Kore', 'Kore']]).map((v) => h('option', { value: v[0], selected: v[0] === (lsg('apex_tts_voice') || 'Kore') }, v[1])));
@@ -203,6 +203,14 @@ function openAiSettings() {
   modeSel.addEventListener('change', () => window.APEX_PROF.setPrefs({ mode: modeSel.value }));
   const body = h('div', { style: { maxHeight: '68vh', overflowY: 'auto' } },
     sec(m('المزوّد والنموذج ومفتاح API', 'Provider, model and API key'), provBox, h('div', { class: 'row gap-s mt-s' }, pingBtn), pingOut),
+    sec(m('اختيار كل ميزة: Gemini أو ' + museName() + ' (Muse) — محفوظ', 'Per-feature choice: Gemini or your Muse — saved'),
+      ...[['chat', 'دردشة الذكاء وشرح الملفات'], ['cards-questions', 'البطاقات وأسئلة الامتحان'], ['ppt', 'PPT Studio'], ['file-chat', 'اسأل عن ملف'], ['explain', 'شرح صفحة/شريحة'], ['generate', 'توليد من مصدر'], ['audio-lecture', 'الشرح الصوتي (النص والأسئلة)'], ['tts', 'القراءة بصوت'], ['live-voice', 'المحادثة الصوتية'], ['transcribe', 'تفريغ الصوت والمحاضرات'], ['video-translate', 'مترجم الفيديو والترجمة المصاحبة'], ['ocr', 'تدقيق OCR'], ['plan', 'خطة المذاكرة'], ['anatomy-term', 'ترجمة مصطلح التشريح'], ['study-report', 'تقرير الدراسة']].map(([f, label]) => {
+        const selF = h('select', { onchange: () => setFeatureProvider(f, selF.value) },
+          h('option', { value: 'gemini', selected: getFeatureProvider(f) === 'gemini' }, 'Google Gemini (بمفتاحك)'),
+          h('option', { value: 'muse', selected: getFeatureProvider(f) === 'muse' }, museName() + ' (Muse) — بلا مفتاح Gemini'));
+        return fld(m(label, label), selF);
+      }),
+      h('p', { class: 'small muted' }, m('المحادثة الصوتية المباشرة والقراءة بصوت عبر Muse تكون برسائل صوتية داخل APEX (ليست بثًا مباشرًا مثل Gemini Live).', 'Live voice and read-aloud via Muse use voice messages inside APEX (not a live stream like Gemini Live).'))),
     sec(m('الصوت واللغة', 'Voice and language'),
       fld(m('صوت الدكتور (المحادثة المباشرة والقراءة)', 'Doctor voice (live chat and read-aloud)'), voiceSel, m('هذه أصوات Gemini المتاحة فعلاً. التغيير يُطبَّق عند بدء محادثة جديدة.', 'These are the Gemini voices actually available. Changes apply to the next conversation.')),
       fld(m('اللغة واللهجة', 'Language and dialect'), styleSel, m('الدكتور يبدّل بين العربية والإنجليزية حسب كلامك، والمصطلحات الطبية تبقى بالإنجليزية.', 'The doctor follows the language you speak; medical terms stay in English.')),
@@ -381,7 +389,7 @@ function askCard(allDocs, opts = {}, back = null) {
     const question = (preset != null ? preset : q.value).trim();
     if (busy) { status.textContent = m('جارٍ إرسال سؤالك السابق — انتظر رده، وسؤالك الجديد محفوظ في خانة الكتابة.', 'Your previous question is still sending — the new one stays in the box.'); return; }
     if (!question) { status.textContent = m('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط زر الإرسال.', 'Type your question first, then tap Send.'); q.focus(); return; }
-    const provider = getProvider(); const key = getKey(provider);
+    const provider = getFeatureProvider ? getFeatureProvider('chat') : getProvider(); const key = provider === 'muse' ? '' : getKey(provider);
     if (!PROVIDERS[provider].noKey && !key) { paintKeyBar(); status.textContent = ''; status.append(t('ai_need_key') + m(' سؤالك محفوظ في الخانة ولم يُرسل. ', ' Your question stays in the box, unsent. '), h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('الإعدادات', 'Settings'))); return; }
     busy = true; sendBtn.disabled = true; status.textContent = t('ai_working');
     if (regen) { while (history.length && history[history.length - 1].role !== 'user') history.pop(); history.pop(); log.lastElementChild && log.lastElementChild.remove(); log.lastElementChild && log.lastElementChild.classList.contains('u') && log.lastElementChild.remove(); }
@@ -479,14 +487,14 @@ async function rangeTextOf(src, from, to, pages = null) {
 
 // ---------- AI generation (online, needs the user's own Anthropic API key) ----------
 function generatorCard(allDocs) {
-  let provider = getProvider();
+  let provider = getFeatureProvider ? getFeatureProvider('cards-questions') : getProvider();
   const rememberKey = h('input', { type: 'checkbox', checked: true, onchange: () => setKey(keyIn.value, provider, { remember: rememberKey.checked }) });
   const keyIn = h('input', { type: 'password', autocomplete: 'off', placeholder: PROVIDERS[provider].keyHint, value: getKey(), oninput: () => setKey(keyIn.value, provider, { remember: rememberKey.checked }) });
   const keyLbl = h('label', null, t('ai_api_key'));
   const keyHelp = h('div', { class: 'small muted' }, '');
   const modelSel = h('select', { onchange: () => { custom.value = ''; setModel(modelSel.value); } });
   const custom = h('input', { type: 'text', dir: 'ltr', placeholder: t('ai_custom_model'), value: '' });
-  const provSel = h('select', { onchange: () => { setKey(keyIn.value, provider, { remember: rememberKey.checked }); provider = provSel.value; setProvider(provider); syncProvider(); } }, Object.entries(PROVIDERS).filter(([k, p]) => !p.noKey).map(([k, p]) => h('option', { value: k, selected: k === provider }, p.label)));
+  const provSel = h('select', { onchange: () => { setKey(keyIn.value, provider, { remember: rememberKey.checked }); provider = provSel.value; if (setFeatureProvider) setFeatureProvider('cards-questions', provider); else setProvider(provider); syncProvider(); } }, Object.entries(PROVIDERS).filter(([k, p]) => k === 'muse' || k === 'gemini' || !p.noKey).map(([k, p]) => h('option', { value: k, selected: k === provider }, providerLabel(k))));
   function syncProvider() {
     const p = PROVIDERS[provider]; keyIn.value = getKey(provider); keyIn.placeholder = p.keyHint; keyHelp.textContent = p.noKey ? t('ai_no_key_needed') : t('ai_get_key', { url: '' }) + (provider === 'gemini' ? ' · ' + (getLang() === 'ar' ? GEMINI_NOTE.ar : GEMINI_NOTE.en) : '');
       if (!p.noKey && p.keyUrl) keyHelp.append(' ', keyLinkNode(p.keyUrl));
@@ -651,7 +659,7 @@ const online = () => navigator.onLine !== false;
 (function watchNet() { if (globalThis.__aiNet) return; globalThis.__aiNet = 1; const f = () => document.documentElement.classList.toggle('is-offline', !online()); window.addEventListener('online', f); window.addEventListener('offline', f); f(); })();
 const guard = () => true; // v5.205: navigator.onLine lies on Android/WebView and blocked all AI + local fallbacks; attempt the call, classify the real error in Arabic
 const errMsg = (e) => (e && /[\u0600-\u06FF]/.test(e.message || '') ? e.message : t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse', nokey: 'ai_err_auth', size: 'ai_err_generic', consent: 'ai_err_generic' }[e.code] || 'ai_err_generic', { msg: e.message }));
-const creds = () => { const provider = ai.getProvider(); return { provider, apiKey: ai.getKey(provider), model: ai.getModel(provider) }; };
+const creds = (feature) => ai.featureCreds ? ai.featureCreds(feature || 'chat') : { provider: ai.getProvider(), apiKey: ai.getKey(ai.getProvider()), model: ai.getModel(ai.getProvider()) };
 const needKey = (c) => !ai.PROVIDERS[c.provider].noKey && !c.apiKey;
 const fmt = (x) => esc(x).replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
 
@@ -1165,7 +1173,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel),
         h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel),
         h('div', { class: 'field ppt-font-field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
-      aiKeyBox2(ai, false, { startClosed: true }), rangeBox,
+      aiKeyBox2(ai, false, { startClosed: true, feature: 'ppt' }), rangeBox,
       h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr),
       verbBox, appendixBox, embedBox, anatomyBox));
   advanced.open = false;
@@ -1185,7 +1193,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   if (!window.ApexStudio && window.__apexStudioReady) window.__apexStudioReady.then((ok) => { if (ok && window.ApexStudio) { anatomySubject.textContent = ''; window.ApexStudio.anatomyCatalog().forEach((x) => anatomySubject.append(h('option', { value: x.id }, x.labelEn + ' · BodyParts3D'))); } });
   const effFontScale = () => { const v = fontScaleOf(); if (v != null) return v; return fsPrompt != null ? fsPrompt : null; };
   async function run() {
-    if (!guard() || genBtn.disabled) return; // no duplicate submit out.textContent = ''; const c = creds();
+    if (!guard() || genBtn.disabled) return; // no duplicate submit out.textContent = ''; const c = creds('ppt');
     // v5.205: no key + a source file = local extractive slides (labelled), not a dead end; topic mode truly needs a key.
     if (needKey(c) && !presetText && docSel.value === '__topic__') { status.textContent = t('ai_need_key') + ' ' + L('أو اختر ملفًا لبناء شرائح محلية من مصدره بدون مفتاح.', 'Or pick a file to build local slides from its source without a key.'); return; }
     genBtn.disabled = true; cancelBtn.hidden = false; cancelBtn.style.display = ''; status.textContent = t('ai_working'); ctl = new AbortController(); styleObj = null;
@@ -1371,7 +1379,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
 function aiKeyBox2(A, forceOpen = false, opts = {}) {
   ensurePptFormStyles();
   const ar = (document.documentElement.lang || 'ar') !== 'en'; const m = (a, e) => (ar ? a : e);
-  const sel = h('select', { onchange: () => { A.setProvider(sel.value); sync(); } }, Object.entries(A.PROVIDERS).filter(([k, pr]) => !pr.noKey).map(([k, pr]) => h('option', { value: k, selected: k === A.getProvider() }, pr.label)));
+  const sel = h('select', { onchange: () => { if (opts.feature && A.setFeatureProvider) A.setFeatureProvider(opts.feature, sel.value); else A.setProvider(sel.value); sync(); } }, Object.entries(A.PROVIDERS).filter(([k, pr]) => k === 'muse' || k === 'gemini' || !pr.noKey).map(([k, pr]) => h('option', { value: k, selected: k === (opts.feature && A.getFeatureProvider ? A.getFeatureProvider(opts.feature) : A.getProvider()) }, A.providerLabel ? A.providerLabel(k) : pr.label)));
   const remember = h('input', { type: 'checkbox', checked: true, onchange: () => A.setKey(key.value, sel.value, { remember: remember.checked }) });
   const key = h('input', { type: 'password', dir: 'ltr', autocomplete: 'off', oninput: () => A.setKey(key.value, sel.value, { remember: remember.checked }) });
   const dl = h('datalist', { id: 'apex-models-' + Math.random().toString(36).slice(2, 7) });
@@ -1387,7 +1395,7 @@ function aiKeyBox2(A, forceOpen = false, opts = {}) {
     const pr = A.PROVIDERS[sel.value]; key.value = A.getKey(sel.value); key.placeholder = pr.keyHint || ''; mdl.value = A.getModel(sel.value); dl.textContent = ''; pr.models.forEach((mm) => dl.append(h('option', { value: mm.id }, mm.label))); mdl.placeholder = m('اسم النموذج', 'Model name');
     key.hidden = mdl.hidden = !!pr.noKey; keyPolicy.hidden = !!pr.noKey;
     remember.checked = !A.keyStorageState || A.keyStorageState(sel.value) !== 'session';
-    note.textContent = pr.noKey ? m('هذا المزوّد مجاني ولا يحتاج مفتاحاً.', 'This provider is free and needs no key.') : m('أدخل مفتاحك أنت فقط. للحصول عليه: ', 'Enter your own key only. Get one at: ') + (sel.value === 'gemini' ? ' · ' + m(A.GEMINI_NOTE.ar, A.GEMINI_NOTE.en) : '');
+    note.textContent = sel.value === 'muse' ? m('ينفّذها Muse حقك داخل APEX — بلا مفتاح Gemini، والاختيار محفوظ.', 'Your own Muse runs this inside APEX — no Gemini key, choice saved.') : pr.noKey ? m('هذا المزوّد مجاني ولا يحتاج مفتاحاً.', 'This provider is free and needs no key.') : m('أدخل مفتاحك أنت فقط. للحصول عليه: ', 'Enter your own key only. Get one at: ') + (sel.value === 'gemini' ? ' · ' + m(A.GEMINI_NOTE.ar, A.GEMINI_NOTE.en) : '');
     if (!pr.noKey && pr.keyUrl) note.append(' ', keyLinkNode(pr.keyUrl));
     pingBtn.hidden = pingOut.hidden = sel.value !== 'gemini';
   }
@@ -1441,7 +1449,7 @@ function aiAsk(d) {
     const question = (questionOverride != null ? questionOverride : q.value).trim();
     if (busy) { status.textContent = L('جارٍ إرسال سؤالك السابق — انتظر رده، وسؤالك الجديد محفوظ في خانة الكتابة.', 'Your previous question is still sending — the new one stays in the box.'); return; }
     if (!question) { status.textContent = L('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط «إرسال».', 'Type your question first, then tap Send.'); q.focus(); return; }
-    const c = creds();
+    const c = creds('file-chat');
     if (needKey(c)) { paintKeyBar(); status.textContent = t('ai_need_key') + L(' سؤالك محفوظ في الخانة ولم يُرسل.', ' Your question stays in the box, unsent.'); return; }
     busy = true; sendBtn.disabled = true; status.textContent = t('ai_working');
     const ub = bubble('user', question); const st = ub.querySelector('.st');
@@ -1507,7 +1515,7 @@ function aiAsk(d) {
   q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
   /* v5.330: top suggestion buttons deleted (Fariss); advanced behind gear */
   const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, L('إعدادات الدردشة: المزوّد والمفتاح، نطاق الصفحات، الصوت', 'Chat settings: provider & key, page range, voice')),
-    h('div', { class: 'banner err mb small' }, t('ai_accuracy_warn')), aiKeyBox2(ai), rangeRow, ttsHost, liveHost,
+    h('div', { class: 'banner err mb small' }, t('ai_accuracy_warn')), aiKeyBox2(ai, false, { feature: 'file-chat' }), rangeRow, ttsHost, liveHost,
     h('div', { class: 'row gap-s mb' }, saveBtn, ttsBtn, liveBtn));
   let mRef = null;
   const head = gemHead('Gemini', d.name, () => { if (mRef) mRef.close(); },
@@ -1684,7 +1692,7 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
     if (closed || !guard()) return;
     if (busy) { status.textContent = m('جارٍ إرسال طلبك السابق — انتظر رده أولًا.', 'Your previous request is still sending.'); return; }
     if (!question) { status.textContent = m('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة.', 'Type your question in the box below.'); return; }
-    const c = creds(); if (needKey(c)) { paintKeyBar(); status.textContent = t('ai_need_key'); return; }
+    const c = creds('explain'); if (needKey(c)) { paintKeyBar(); status.textContent = t('ai_need_key'); return; }
     busy = true; setBusy(true); status.textContent = t('ai_working'); let wait = null;
     const ub = bubble('user', label || question); const st = ub.querySelector('.st');
     st.textContent = m('⏳ جارٍ الإرسال…', '⏳ Sending…');
@@ -1729,7 +1737,7 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
   const chipDefs = [['explain', m('اشرح', 'Explain')], ['simpler', m('بسّط أكثر', 'Simpler')], ['points', m('أهم نقاط الحفظ', 'Key points')], ['terms', m('المصطلحات', 'Terms')]];
   const acts = h('div', { class: 'row wrap gap-s mb' }, chipDefs.map(([k, lbl]) => h('button', { class: 'btn small ghost axd-gem-act', type: 'button', onclick: () => { adv.hidden = true; send(Q[k](), lbl); } }, lbl)));
   const warn = h('div', { class: 'banner err mb small' }, m('الذكاء الاصطناعي قد يخطئ، راجع الشرح مع المحاضرة قبل الاعتماد عليه. الشرح يعتمد على نص الصفحة فقط ولا يرى الصور والرسوم، ولا يُحفظ شيء إلا إذا ضغطت «احفظ كملاحظة».', 'AI can be wrong: check the explanation against your lecture. It uses the page text only and cannot see images or diagrams. Nothing is saved unless you press “Save as note”.'));
-  const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, m('إعدادات الدردشة: الشرح، المزوّد والمفتاح ونطاق الصفحات', 'Chat settings: explain, provider, key, page range')), acts, warn, aiKeyBox2(ai), rangeRow);
+  const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, m('إعدادات الدردشة: الشرح، المزوّد والمفتاح ونطاق الصفحات', 'Chat settings: explain, provider, key, page range')), acts, warn, aiKeyBox2(ai, false, { feature: 'explain' }), rangeRow);
   let mRef = null;
   const head = gemHead('Gemini', `${m('شرح', 'Explain')} ${unit} ${rl()} — ${d.name}`, () => { if (mRef) mRef.close(); },
     () => { adv.hidden = !adv.hidden; adv.open = !adv.hidden; });
@@ -1739,7 +1747,7 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
     onClose: () => { closed = true; try { ctl?.abort(); } catch (e) { /* ignore */ } } });
   // one tap = one explanation: start straight away only with a usable key
   const ks0 = ai.keyStatus ? ai.keyStatus() : null;
-  if (!needKey(creds()) && !(ks0 && ks0.state === 'dead')) send(Q.explain(), m('اشرح', 'Explain'));
+  if (!needKey(creds('explain')) && !(ks0 && ks0.state === 'dead')) send(Q.explain(), m('اشرح', 'Explain'));
   else status.textContent = m('لن أرسل تلقائيًا: المفتاح غير صالح أو غير محفوظ. أصلحه من ⚙ إعدادات الدردشة ثم اضغط «اشرح».', 'Not auto-sending: the key is missing/dead. Fix it from chat settings, then tap Explain.');
 }
 
@@ -1763,7 +1771,7 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
   const instr = h('textarea', { rows: 2, maxlength: 500, placeholder: t('ai_instr_ph'), style: { direction: 'auto' } });
   const out = h('div', { class: 'mt' }); const status = h('div', { class: 'small muted mt-s' });
   const genBtn = h('button', { class: 'btn', type: 'button', onclick: run, html: icon('ai') + `<span>${t('ai_generate')}</span>` });
-  const form = h('div', null, aiKeyBox2(ai, true), h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), rangeBox, h('div', { class: 'field' }, paste), h('div', { class: 'field' }, h('label', null, t('ai_instructions')), instr),
+  const form = h('div', null, aiKeyBox2(ai, true, { feature: 'generate' }), h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), rangeBox, h('div', { class: 'field' }, paste), h('div', { class: 'field' }, h('label', null, t('ai_instructions')), instr),
     kind === 'cards'
       ? h('div', { class: 'grid cols-2' }, h('div', { class: 'field' }, h('label', null, t('ai_count')), count), h('div', { class: 'field' }, h('label', null, t('ai_target_deck')), deckSel))
       : h('div', null, h('div', { class: 'grid cols-3' }, h('div', { class: 'field' }, h('label', null, t('ai_count')), count), h('div', { class: 'field' }, h('label', null, t('difficulty')), diff), h('div', { class: 'field' }, h('label', null, t('subject')), subjSel)), h('div', { class: 'row wrap gap mb' }, typeBoxes.map((x) => x.el))),
@@ -1771,7 +1779,7 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
   const m = modal({ title: t(kind === 'cards' ? 'ai_gen_cards_btn' : 'ai_gen_q_btn'), wide: true, body: form, actions: [{ label: t('close'), kind: 'ghost' }] });
 
   async function run() {
-    if (!guard()) return; out.textContent = ''; const c = creds();
+    if (!guard()) return; out.textContent = ''; const c = creds('generate');
     // v5.205: cards fall back to local extraction without a key; questions explain clearly.
     if (needKey(c) && kind !== 'cards') { status.textContent = t('ai_need_key') + ' ' + ((document.documentElement.lang || 'ar') !== 'en' ? 'أدخله في صندوق المزوّد أعلاه ثم اضغط «اختبار الاتصال بجيمني».' : 'Enter it in the provider box above, then tap Test Gemini connection.'); return; }
     genBtn.disabled = true; status.textContent = t('ai_working');
@@ -1843,6 +1851,11 @@ Object.defineProperty(exports,'fixSlidePages',{enumerable:true,get:()=>fixSlideP
 Object.defineProperty(exports,'PROVIDERS',{enumerable:true,get:()=>PROVIDERS});
 Object.defineProperty(exports,'MAX_SOURCE_CHARS',{enumerable:true,get:()=>MAX_SOURCE_CHARS});
 Object.defineProperty(exports,'getProvider',{enumerable:true,get:()=>getProvider});
+Object.defineProperty(exports,'providerLabel',{enumerable:true,get:()=>providerLabel});
+Object.defineProperty(exports,'museName',{enumerable:true,get:()=>museName});
+Object.defineProperty(exports,'getFeatureProvider',{enumerable:true,get:()=>getFeatureProvider});
+Object.defineProperty(exports,'setFeatureProvider',{enumerable:true,get:()=>setFeatureProvider});
+Object.defineProperty(exports,'featureCreds',{enumerable:true,get:()=>featureCreds});
 Object.defineProperty(exports,'setProvider',{enumerable:true,get:()=>setProvider});
 Object.defineProperty(exports,'getKey',{enumerable:true,get:()=>getKey});
 Object.defineProperty(exports,'setKey',{enumerable:true,get:()=>setKey});
@@ -1900,13 +1913,22 @@ const PROVIDERS = {
   openrouter: { label: 'OpenRouter (نماذج مجانية :free)', base: 'https://openrouter.ai/api/v1/chat/completions', keyHint: 'sk-or-…', keyUrl: 'openrouter.ai/keys', models: [{ id: 'meta-llama/llama-3.3-70b-instruct:free', label: 'Llama 3.3 70B (free)' }, { id: 'openai/gpt-oss-120b:free', label: 'GPT-OSS 120B (free)' }] },
   cerebras: { label: 'Cerebras (مفتاح مجاني / free key)', base: 'https://api.cerebras.ai/v1/chat/completions', keyHint: 'csk-…', keyUrl: 'cloud.cerebras.ai', models: [{ id: 'gpt-oss-120b', label: 'GPT-OSS 120B' }, { id: 'llama3.1-8b', label: 'Llama 3.1 8B' }] },
   mistral: { label: 'Mistral (مفتاح مجاني / free key)', base: 'https://api.mistral.ai/v1/chat/completions', keyHint: '', keyUrl: 'console.mistral.ai', models: [{ id: 'mistral-small-latest', label: 'Mistral Small' }, { id: 'mistral-large-latest', label: 'Mistral Large' }] },
+  muse: { label: 'Muse (زولاي عند فارس) — بدون مفتاح Gemini', noKey: true, muse: true, keyHint: '', keyUrl: '', models: [{ id: 'muse', label: 'Muse' }] },
   gemini: { label: 'Google Gemini', keyHint: 'AIza…', keyUrl: 'aistudio.google.com/apikey', models: window.ApexGeminiModels.text },
   anthropic: { label: 'Anthropic Claude', keyHint: 'sk-ant-…', keyUrl: 'console.anthropic.com', models: [
     { id: 'claude-sonnet-5-5', label: 'Claude Sonnet 5.5' }, { id: 'claude-haiku-5-5', label: 'Claude Haiku 5.5' }, { id: 'claude-opus-5-5', label: 'Claude Opus 5.5' }] }
 };
 const MAX_SOURCE_CHARS = 60000;
 const ls = { get: (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set: (k, v) => { try { if (v) localStorage.setItem(k, v); else localStorage.removeItem(k); } catch (e) { /* ignore */ } } };
-const getProvider = () => { const p = ls.get('fariss_ai_provider2'); return PROVIDERS[p] && !PROVIDERS[p].noKey ? p : 'gemini'; };
+const museName = () => { try { return (window.ApexMuseRelay && window.ApexMuseRelay.museName && window.ApexMuseRelay.museName()) || 'Muse'; } catch (e) { return 'Muse'; } };
+const providerLabel = (k) => k === 'muse' ? museName() + ' (Muse) — بدون مفتاح Gemini' : (PROVIDERS[k] ? PROVIDERS[k].label : k);
+const getProvider = () => { const p = ls.get('fariss_ai_provider2'); return (p === 'muse' || (PROVIDERS[p] && !PROVIDERS[p].noKey)) ? p : 'gemini'; };
+// v5.331 Fariss: every AI feature lets him choose Gemini or his Muse; choice saved per feature, falling back to the global saved choice.
+const FEATURE_PROVIDER_KEY = 'apex_feature_provider_v1';
+const getFeatureProviders = () => { try { return JSON.parse(localStorage.getItem(FEATURE_PROVIDER_KEY) || '{}') || {}; } catch (e) { return {}; } };
+const getFeatureProvider = (feature) => { const v = getFeatureProviders()[feature]; return (v === 'muse' || v === 'gemini') ? v : getProvider(); };
+const setFeatureProvider = (feature, p) => { const v = getFeatureProviders(); if (p === 'muse' || p === 'gemini') v[feature] = p; try { localStorage.setItem(FEATURE_PROVIDER_KEY, JSON.stringify(v)); } catch (e) {} setProvider(p); return p; };
+const featureCreds = (feature) => { const provider = getFeatureProvider(feature); return { provider, apiKey: provider === 'muse' ? '' : getKey(provider), model: getModel(provider) }; };
 const setProvider = (p) => ls.set('fariss_ai_provider2', p);
 const getKey = (p = getProvider()) => p === 'gemini'
   ? (window.ApexKeyPolicy ? window.ApexKeyPolicy.getGeminiKey() : '')
@@ -2009,6 +2031,7 @@ const CHAT_SYSTEM = 'You are a patient, friendly university tutor and exam coach
 // rpm/rpd = requests per minute/day, gap = min ms between requests, chars = sheet size sent,
 // maxOut = max output tokens, chunk = size of each generated part (keeps one request under the per-minute token cap).
 const RL = {
+  muse: { rpm: 60, rpd: 10000, gap: 0, chars: 150000, chunk: 60000 },
   gemini: { rpm: 5, rpd: 20, gap: 12500, chars: 120000 }, // Google AI Studio free tier: 5 RPM, 20 RPD per key (resets daily, midnight Pacific)
   groq: { rpm: 20, rpd: 800, gap: 2500, chars: 8000, maxOut: 2500, chunk: 5000 },
   openrouter: { rpm: 10, rpd: 40, gap: 4000, chars: 14000, maxOut: 4000 },
@@ -2909,7 +2932,20 @@ async function listPuterModels() {
     return ids.filter((id) => !/image|tts|stt|whisper|embed|video|dall|moderation|audio|ocr/i.test(id)).slice(0, 80);
   } catch (e) { return []; }
 }
+async function callMuseRelay(o) {
+  const relay = window.ApexMuseRelay;
+  if (!relay || !relay.askText) throw aiFail('nokey');
+  const prompt = '[مهمة ميزة داخل APEX — نفّذها وأعد النتيجة فقط بالصيغة المطلوبة في التعليمات، بلا مقدمات]\n\n' + (o.system ? o.system + '\n\n' : '') + String(o.prompt || '');
+  try {
+    return await relay.askText(prompt, { images: o.images || [], signal: o.signal, onStatus: o.onStatus, timeoutMs: 15 * 60 * 1000 });
+  } catch (e) {
+    if (e && e.name === 'AbortError') throw e;
+    const err = new AiError(e && e.code === 'muse-unlinked' ? 'nokey' : 'network', (e && e.message) || 'muse');
+    err.message = (e && e.message) || err.message; throw err;
+  }
+}
 const dispatchModel = ({ provider, ...rest }) => {
+  if (provider === 'muse') return callMuseRelay(rest);
   if (FREE_PROVIDERS.includes(provider) && !freeConsentOn(provider)) return Promise.reject(aiFail('consent', PROVIDERS[provider].label));
   return provider === 'anthropic' ? callClaude(rest) : provider === 'puter' ? callPuter(rest) : provider === 'pollinations' ? callPollinations(rest) : provider === 'keyless' ? callKeyless(rest) : provider === 'auto' ? callAuto(rest) : PROVIDERS[provider] && PROVIDERS[provider].base ? callOpenAICompat(PROVIDERS[provider].base, rest) : callGeminiPool(rest);
 };
@@ -2958,15 +2994,15 @@ async function callModel(opts) {
   opts = { ...opts, system: zolaiSystem(opts.system || SYSTEM, opts), zolai: { ...(opts.zolai || {}), approved: true } }; // approval already checked once at callModel entry
   const { signal: outer, provider } = opts;
   const isGem = provider === 'gemini';
-  const timeoutMs = isGem ? 900000 : (opts.timeoutMs || (provider === 'anthropic' ? 480000 : 150000)); // Gemini: the stream watchdogs decide, this is only a safety ceiling
-  const maxRetries = isGem ? 2 : (opts.retries ?? 3);
+  const timeoutMs = (isGem || provider === 'muse') ? 900000 : (opts.timeoutMs || (provider === 'anthropic' ? 480000 : 150000)); // Gemini: the stream watchdogs decide, this is only a safety ceiling
+  const maxRetries = provider === 'muse' ? 0 : isGem ? 2 : (opts.retries ?? 3);
   await acquire(isGem ? Math.max(2, splitKeys(opts.apiKey || '').length) : 2); // one request per Gemini key at a time
   try {
     if (RL[provider] && RL[provider].maxOut) opts.maxTokens = Math.min(opts.maxTokens || 4000, RL[provider].maxOut);
     for (let a = 0; ; a++) {
       if (a > 0 && opts.onStatus) opts.onStatus(aiMsg('المحاولة ' + (a + 1), 'Attempt ' + (a + 1)));
       if (outer && outer.aborted) throw new DOMException('Aborted', 'AbortError');
-      if (provider !== 'auto' && provider !== 'gemini') await rlReserve(provider, outer);
+      if (provider !== 'auto' && provider !== 'gemini' && provider !== 'muse') await rlReserve(provider, outer);
       const ctl = new AbortController(); let timedOut = false; const onAbort = () => ctl.abort(); if (outer) outer.addEventListener('abort', onAbort, { once: true });
       const tm = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
       try { const out = await dispatchModel({ ...opts, signal: ctl.signal }); clearKeyDead(provider); return zolaiValidate(out, opts); }
@@ -3408,7 +3444,7 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
 
 async function generateChunked({ kind, text, n = 10, types, difficulty = 'mixed', instructions = '', provider, apiKey, model, onProgress, signal, docId = null, docName = '' }) {
   // v5.329 Fariss «احذف بدون مفاتيح»: exam questions never run on a no-key provider.
-  if (kind !== 'cards' && PROVIDERS[provider] && PROVIDERS[provider].noKey) throw aiFail('nokey');
+  if (kind !== 'cards' && provider !== 'muse' && PROVIDERS[provider] && PROVIDERS[provider].noKey) throw aiFail('nokey'); // v5.331 Muse needs no Gemini key
   const chunks = splitChunks(text, (RL[provider] || RL.default).chunk || 12000); const per = Math.max(2, Math.ceil(n / chunks.length)); const all = []; const failedChunks = []; let lastErr;
   for (let i = 0; i < chunks.length; i++) {
     if (onProgress) onProgress(i + 1, chunks.length);

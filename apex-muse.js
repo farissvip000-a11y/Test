@@ -20,7 +20,7 @@
       AVA_KEY = 'apex-avatars-v1'; // {muse,gemini} data URLs, on-device only, offline
   /* Fariss seed: his Muse is «زولاي». Setup name / Muse heartbeat override
      it for any other user; the pill label is always dynamic. */
-  var DEFAULT_NAME = 'زولاي';
+  var DEFAULT_NAME = 'Muse'; // v5.331 Fariss: generic name is Muse; «زولاي» only for Fariss (his saved/heartbeat name), each user names their own Muse
   var MAX_FILE = 100 * 1024 * 1024, MAX_TEXT = 20000; // v5.323: 100MB files both ways, chunked + resumable
   /* v5.319 fast check: starts the moment the chat button is pressed.
      1.5s while a reply is awaited, 4s idle-open, light+ETag payloads
@@ -692,6 +692,56 @@
       renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك');
     }).then(function () { refreshing = false; schedulePoll(); });
   }
+
+  /* ---------- v5.331: Muse as an AI provider for every APEX feature ----------
+     ask() sends one feature task as a normal relay message (visible in the
+     Zolai chat, so nothing happens invisibly) and waits for the reply text.
+     Images/files ride as the message attachment. No Gemini key involved. */
+  function ask(prompt, opts) {
+    opts = opts || {};
+    if (!configured()) { var e0 = new Error('اربط Muse أولًا من زر Muse داخل APEX'); e0.code = 'muse-unlinked'; return Promise.reject(e0); }
+    var clientId = 'feat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    var text = String(prompt || '');
+    var msg = { client_id: clientId, text: text };
+    var send;
+    if (opts.blob) {
+      send = blobToB64(opts.blob).then(function (b64) {
+        msg.attachment_b64 = b64; msg.attachment_name = opts.name || 'file';
+        msg.attachment_mime = opts.mime || (opts.blob && opts.blob.type) || 'application/octet-stream';
+        return postMessageChunked(msg, opts.onProgress);
+      });
+    } else if (opts.images && opts.images.length) {
+      msg.attachment_b64 = String(opts.images[0] || '').replace(/^data:[^,]+,/, '');
+      msg.attachment_name = 'page-image.jpg'; msg.attachment_mime = 'image/jpeg';
+      if (opts.images.length > 1) msg.text += '\n\n[مرفقة صورة واحدة من ' + opts.images.length + ' صور صفحات؛ النص الكامل موجود في الرسالة]';
+      send = postMessageChunked(msg, opts.onProgress);
+    } else {
+      send = postMessage(msg);
+    }
+    if (opts.onStatus) opts.onStatus('أُرسل الطلب إلى ' + name() + '… بانتظار الرد داخل APEX');
+    var local = normalizeMsg({ client_id: clientId, text: text, state: 'pending', ts: Date.now(),
+      attachment_name: msg.attachment_name || null, attachment_mime: msg.attachment_mime || null });
+    msgs = mergeMessages(msgs, [local]); saveMsgs(); render();
+    var deadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
+    return send.then(function poll() {
+      if (opts.signal && opts.signal.aborted) { var ea = new Error('Aborted'); ea.name = 'AbortError'; throw ea; }
+      return call('/v1/apex/messages').then(function (j) {
+        if (j.muse_name && cfg.name !== j.muse_name) { cfg.name = cleanName(j.muse_name); save(CFG_KEY, cfg); }
+        museOnline = !!j.muse_online; if (j.last_muse) lastMuseTs = j.last_muse;
+        msgs = mergeMessages(msgs, j.messages || []); saveMsgs(); render();
+        var mine = msgs.filter(function (m) { return m.client_id === clientId; })[0];
+        if (mine && mine.reply && mine.reply.text) return { text: mine.reply.text, reply: mine.reply, message: mine };
+        if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
+        if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
+        return sleep(3000).then(poll);
+      });
+    });
+  }
+  api.ask = ask;
+  api.askText = function (prompt, opts) { return ask(prompt, opts).then(function (r) { return r.text; }); };
+  api.configured = configured;
+  api.museName = name;
+
   function schedulePoll() {
     clearTimeout(pollTimer); pollTimer = null;
     if (!panel.classList.contains('open') || document.hidden || !configured()) return;
@@ -1315,7 +1365,7 @@
       i.value = val || ''; i.autocomplete = 'off'; f.append(l, i); return i;
     }
     var urlI = field('رابط الوسيط (جاهز — ما محتاج تغيرو)', 'url', 'https://…workers.dev', (keep&&keep.base)||(cfg && cfg.base)||'https://apex-muse-relay.apex-fariss.workers.dev');
-    var nameI = field('اسم Muse حقك', 'text', 'مثال: زولاي', (keep&&keep.name)||name());
+    var nameI = field('اسم Muse حقك', 'text', 'سمِّ Muse كما تريد', (keep&&keep.name)||name());
     var consentL = el('label');
     var consent = el('input'); consent.type = 'checkbox'; consent.checked = !!(keep&&keep.consent);
     consentL.append(consent, document.createTextNode(' أوافق صراحة على ربط APEX بصندوق رسائل Muse حقي، وأفهم أن الرد يأتي عند متابعته للصندوق وليس فوريًا مضمونًا.'));
@@ -1715,7 +1765,7 @@
     if (configured()) input.focus();
   }
   function close() { panel.classList.remove('open'); clearTimeout(pollTimer); pollTimer = null; renderFab(); }
-  fab.onclick = open; closeBtn.onclick = close;
+  fab.onclick = open; closeBtn.onclick = close; api.open = open;
   panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) close(); });
   setBtn.onclick = function () { if (configured()) renderSettings(); else renderSetup(); };
