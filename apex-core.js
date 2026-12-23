@@ -635,7 +635,7 @@ function build() {
   phaseEl = h('span');
   bigEl = h('b', { class: 'fp-big' });
   ringEl = null;
-  bubble = h('div', { class: 'fp-bubble', role: 'button', tabindex: '0', html: svgHtml });
+  bubble = h('div', { class: 'fp-bubble', role: 'button', tabindex: '0', 'aria-label': ar() ? 'مؤقت التركيز' : 'Focus timer', 'aria-haspopup': 'dialog', html: svgHtml });
   bubble.append(timeEl);
   ringEl = bubble.querySelector('.fp-ring');
 
@@ -1318,8 +1318,8 @@ async function render(root) {
     h('div', { class: 'hero' },
       h('div', { class: 'grow' }, h('p', null, fmtDate(now, lang)), h('h1', null, `${greet}${prefs.userName ? '، ' + prefs.userName : ''}`.replace('،', lang === 'ar' ? '،' : ',')), h('p', { class: 'mt-s' }, cont ? cont.name : dueN ? (lang === 'ar' ? `عندك ${dueN} بطاقة مستحقة اليوم` : `${dueN} cards due today`) : t('hero_sub')),
         h('div', { class: 'row wrap mt' }, heroPrimary,
-          cont || dueN ? h('button', { class: 'btn ghost', onclick: () => go('flashcards'), html: icon('cards') + `<span>${t('review_cards')}</span>` }) : null,
-          h('button', { class: 'btn ghost', onclick: () => go('planner'), html: icon('planner') + `<span>${lang === 'ar' ? 'عرض الخطة' : 'View plan'}</span>` }))),
+          cont || dueN ? h('button', { class: 'btn ghost', type: 'button', 'data-home-action': 'review-cards', 'aria-label': t('review_cards'), onclick: () => go('flashcards'), html: icon('cards') + `<span>${t('review_cards')}</span>` }) : null,
+          h('button', { class: 'btn ghost', type: 'button', 'data-home-action': 'view-plan', 'aria-label': lang === 'ar' ? 'عرض الخطة' : 'View plan', onclick: () => go('planner'), html: icon('planner') + `<span>${lang === 'ar' ? 'عرض الخطة' : 'View plan'}</span>` }))),
       h('img', { src: 'assets/illustrations/welcome.svg', alt: '' })));
 
   const dash = h('div', { class: 'dash' });

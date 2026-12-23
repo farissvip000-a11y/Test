@@ -1226,3 +1226,36 @@ body .an-root.ds-an-waiting:not(.an-studio-root) .an>.an-bar,
 body .an-root.ds-an-waiting:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card),
 body .an-root.ds-an-waiting:not(.an-studio-root) .apex238-top,
 body .an-root.ds-an-waiting:not(.an-studio-root) .an-card{animation:none;visibility:hidden}
+
+/* ---------- v5.317 home fix (Fariss screenshot 2026-12-23) ----------
+   Root cause of the two blank white hero buttons: the global
+   `body .btn.ghost{background:var(--ds-surface)}` painted them white
+   while `.hero .btn.ghost{color:#fff}` kept the label white.
+   Hero ghost buttons are translucent-on-navy with white text/icon. */
+body .hero .btn.ghost{background:rgba(255,255,255,.14);color:#fff;border-color:rgba(255,255,255,.55);box-shadow:none}
+body .hero .btn.ghost:hover,body .hero .btn.ghost:active{background:rgba(255,255,255,.24);color:#fff;border-color:#fff}
+body .hero .btn.ghost .ic,body .hero .btn.ghost svg{color:#fff;stroke:currentColor}
+body .hero .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+/* Timer/floaters never cover content on phone/tablet-portrait: reserve
+   a real 60px dock strip between the scrolling main and bottom nav,
+   and park every floater in that strip in one row. Scrolling cards
+   (e.g. «موجز اليوم») pass above the strip, never under a floater.
+   Readers/Mind Studio/focus keep full height (floaters hidden there). */
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  body:not(.focus-mode):not(.apex-mindstudio-open):not(:has(.pdf-viewer,.ppt-viewer)) #app{
+    grid-template-rows:minmax(0,1fr) 60px var(--bottom-h)}
+  body:not(.focus-mode):not(.apex-mindstudio-open):not(:has(.pdf-viewer,.ppt-viewer)) #bottomnav{grid-row:3}
+  body:not(.focus-mode):not(.apex-mindstudio-open):not(:has(.pdf-viewer,.ppt-viewer)) #main{padding-bottom:24px;scroll-padding-bottom:24px}
+  body .fp-root,body #zb-boot-fab,body .zb-fab,body #apex-ai-fab,body .a233-launch{
+    bottom:calc(var(--bottom-h,68px) + 8px + env(safe-area-inset-bottom))!important}
+  body .fp-root{inset-inline-start:12px;inset-inline-end:auto;width:44px;height:44px}
+  body #zb-boot-fab,body .zb-fab{inset-inline-end:12px!important;height:44px!important;min-height:44px!important}
+  body #apex-ai-fab{inset-inline-end:104px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
+  body .a233-launch{inset-inline-end:156px!important;min-height:44px;height:44px;padding-inline:12px}
+  body #apex-autosave-pill{bottom:calc(var(--bottom-h,68px) + 64px + env(safe-area-inset-bottom))!important}
+  body #toasts{bottom:calc(var(--bottom-h,68px) + 64px)}
+}
+@media (max-width:380px){
+  body #apex-ai-fab{inset-inline-end:96px!important}
+  body .a233-launch{inset-inline-end:148px!important;padding-inline:9px;font-size:.82rem}
+}

@@ -170,7 +170,7 @@
   var foot = el('div', 'amr-foot');
   var fileBtn = el('button', 'amr-btn', 'ملف'); fileBtn.type = 'button';
   var fileInput = el('input'); fileInput.type = 'file'; fileInput.hidden = true;
-  var input = el('textarea'); input.placeholder = 'اكتب رسالتك…'; input.maxLength = MAX_TEXT;
+  var input = el('textarea'); input.maxLength = MAX_TEXT;
   input.setAttribute('aria-label', 'رسالتك إلى ' + name());
   var sendBtn = el('button', 'amr-btn primary', 'إرسال'); sendBtn.type = 'button';
   foot.append(fileBtn, fileInput, input, sendBtn);
@@ -223,7 +223,7 @@
   }
 
   /* ---------- setup: relay URL + invite + consent + name, all in-app ---------- */
-  function renderSetup(errText) {
+  function renderSetup(errText, keep) {
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
@@ -232,20 +232,21 @@
       var l = el('label', null, labelText); var i = el('input'); i.type = type; i.placeholder = ph;
       i.value = val || ''; i.autocomplete = 'off'; f.append(l, i); return i;
     }
-    var urlI = field('رابط الوسيط (relay URL)', 'url', 'https://…workers.dev', cfg && cfg.base);
-    var invI = field('كود الدعوة (مرة واحدة)', 'text', 'الصق الكود هنا');
-    var nameI = field('اسم Muse حقك', 'text', 'مثال: زولاي', name());
+    var urlI = field('رابط الوسيط (relay URL)', 'url', 'https://…workers.dev', (keep&&keep.base)||(cfg && cfg.base));
+    var invI = field('كود الدعوة (مرة واحدة)', 'text', 'الصق الكود هنا', keep&&keep.invite);
+    var nameI = field('اسم Muse حقك', 'text', 'مثال: زولاي', (keep&&keep.name)||name());
     var consentL = el('label');
-    var consent = el('input'); consent.type = 'checkbox';
+    var consent = el('input'); consent.type = 'checkbox'; consent.checked = !!(keep&&keep.consent);
     consentL.append(consent, document.createTextNode(' أوافق صراحة على ربط APEX بصندوق رسائل Muse حقي، وأفهم أن الرد يأتي عند متابعته للصندوق وليس فوريًا مضمونًا.'));
     f.appendChild(consentL);
     if (errText) f.appendChild(el('div', 'amr-err', errText));
     var go = el('button', 'amr-btn primary', 'ربط'); go.type = 'button';
     go.onclick = function () {
       var base = normalizeBase(urlI.value);
-      if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.');
-      if (!invI.value.trim()) return renderSetup('أدخل كود الدعوة.');
-      if (!consent.checked) return renderSetup('الموافقة الصريحة مطلوبة للربط.');
+      var keep={base:urlI.value,invite:invI.value,name:nameI.value,consent:consent.checked};
+      if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
+      if (!invI.value.trim()) return renderSetup('أدخل كود الدعوة.', keep);
+      if (!consent.checked) return renderSetup('الموافقة الصريحة مطلوبة للربط.', keep);
       go.disabled = true; go.textContent = 'جارٍ الربط…';
       cfg = { base: base, token: null, name: cleanName(nameI.value) };
       call('/v1/activate', { method: 'POST', body: { invite: invI.value.trim(), consent: true, muse_name: cfg.name } })
@@ -253,7 +254,7 @@
           cfg.token = j.apex_token; cfg.name = cleanName(j.muse_name || cfg.name);
           save(CFG_KEY, cfg); renderLinked(j.muse_token);
         })
-        .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'invite_invalid' ? 'كود الدعوة غير صالح أو مستخدم' : e.message)); });
+        .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'invite_invalid' ? 'كود الدعوة غير صالح أو مستخدم' : e.message), keep); });
     };
     f.appendChild(go); body.appendChild(f); renderStatus();
   }

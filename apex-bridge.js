@@ -3639,7 +3639,7 @@
     });
 
     var row = el('div', 'zb-row');
-    ui.input = el('textarea'); ui.input.placeholder = 'اكتب لزولاي…'; ui.input.rows = 1;
+    ui.input = el('textarea'); ui.input.setAttribute('aria-label','اكتب لزولاي'); ui.input.rows = 1;
     ui.input.addEventListener('input', function () { ui.input.style.height = 'auto'; ui.input.style.height = Math.min(120, ui.input.scrollHeight) + 'px'; });
     var sendBtn = el('button', 'zb-btn zb-send', '➤');
     sendBtn.type = 'button'; sendBtn.setAttribute('aria-label', 'إرسال لزولاي');

@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "c153cef9ce1c5be7b0457b9e0e24ca69a6c1039aad2b8cdd0268ebca1e5b73c0",
-  "s": 135469,
-  "gz": 39396,
+  "h": "d1e9f6aed8e9d6f5f3a35e157a743540f49e0dbd77d12c398235d9bd6864803d",
+  "s": 135616,
+  "gz": 39448,
   "g": "shell"
  },
  {
@@ -15,9 +15,9 @@
  },
  {
   "u": "./apex-design.css",
-  "h": "459479daceedd2ff1812f6f4f576d97b3c6eb23b54d0b0ae4caae57ffde5c195",
-  "s": 78493,
-  "gz": 19066,
+  "h": "7f49e76f225d9f53d9f616ea85197a80ab195a01cf0c3f80bcfe4301fb911bed",
+  "s": 81018,
+  "gz": 19674,
   "g": "critical"
  },
  {
@@ -239,9 +239,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "402655c52c48190d68df0ad1970a2f8525b14a5981f46ade27194fb86680b24f",
-  "s": 279283,
-  "gz": 89265,
+  "h": "67c0c3fa524a696b54767fc287e27ad842dea9d6a1824fea02203b973d7cf837",
+  "s": 279573,
+  "gz": 89330,
   "g": "critical"
  },
  {
@@ -260,9 +260,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "308338025857aa2b5d23ea8d9d699fbaed85aba9553735c904aeb12c2eb870f0",
-  "s": 380527,
-  "gz": 118992,
+  "h": "699d44ddadbc1865300a79487bf565f9eea2a200927aa962598253803e9a4ed1",
+  "s": 380416,
+  "gz": 118962,
   "g": "critical"
  },
  {
@@ -365,9 +365,9 @@
  },
  {
   "u": "./apex-bridge.js",
-  "h": "e331628d6247b4b5e79fd8525bec7f603acdeed6d8cf9ecee6a2454237c2ca51",
-  "s": 268130,
-  "gz": 76345,
+  "h": "db90c6bbb9c50a842f61984887f8c8bcaa77752d4100fad11d5e78a2b343f856",
+  "s": 268140,
+  "gz": 76343,
   "g": "optional"
  },
  {
@@ -561,9 +561,16 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "5e8a7a60f858563ae5ae6353ebfe7adef2e1fea634f0aabe73e26b4084344b9c",
-  "s": 23924,
-  "gz": 8402,
+  "h": "4b58e3fb1119dcd7d3dfcb6688f4c32a1db3e8e2949b3ccdf3cc25fd8c8de4d7",
+  "s": 24100,
+  "gz": 8460,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-chat-design.js",
+  "h": "aba20fe78928b097477c3d20e1480f0bf4e64c6512ee4b3643e8e78847ac3201",
+  "s": 9085,
+  "gz": 3338,
   "g": "optional"
  },
  {

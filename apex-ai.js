@@ -1370,7 +1370,7 @@ function aiAsk(d) {
   // (suggestions, bubbles, composer pinned at the bottom), advanced folded
   // (provider/key, page range, voice), Save always visible in the composer.
   const log = h('div', { class: 'apex-chat-log', 'aria-live': 'polite' });
-  const q = h('textarea', { rows: 1, placeholder: t('ai_ask_ph'), style: { direction: 'auto' }, 'aria-label': t('ai_ask_ph') });
+  const q = h('textarea', { rows: 1, style: { direction: 'auto' }, 'aria-label': t('ai_ask_ph') });
   const status = h('div', { class: 'small muted', role: 'status', style: { flex: 'none', minHeight: '1.2em' } });
   const history = []; let text = null; let busy = false;
   const pFrom = h('input', { type: 'number', min: 1, placeholder: t('ai_page_from') }); const pTo = h('input', { type: 'number', min: 1, placeholder: t('ai_page_to') });
@@ -1462,10 +1462,10 @@ function aiAsk(d) {
   const chips = h('div', { class: 'row wrap gap-s', style: { flex: 'none' } }, ['ai_sugg_sum', 'ai_sugg_key', 'ai_sugg_terms', 'ai_sugg_quiz'].map((k) => h('button', { class: 'btn small ghost', type: 'button', onclick: () => send(t(k)) }, t(k))));
   const adv = h('details', { class: 'apex-adv' }, h('summary', null, L('متقدم: المزوّد والمفتاح، نطاق الصفحات، الصوت', 'Advanced: provider & key, page range, voice')),
     h('div', { class: 'banner err mb small' }, t('ai_accuracy_warn')), aiKeyBox2(ai), rangeRow, ttsHost, liveHost,
-    h('div', { class: 'row gap-s mb' }, ttsBtn, liveBtn));
+    h('div', { class: 'row gap-s mb' }, saveBtn, ttsBtn, liveBtn));
   modal({ title: `${t('ai_ask_title')} — ${d.name}`, wide: true,
     body: h('div', { class: 'apex-chat-full' }, keyBar, chips, log, status, adv,
-      h('div', { class: 'apex-chat-comp' }, saveBtn, q, sendBtn)),
+      h('div', { class: 'apex-chat-comp' }, q, sendBtn)),
     actions: [{ label: t('close'), kind: 'ghost' }] });
 }
 // ---------- explain ONE page / slide from inside the reader (v53) ----------
@@ -1605,7 +1605,7 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
     terms: () => m(`استخرج المصطلحات المهمة في ${unit} رقم ${rl()} واشرح كل مصطلح في سطر واحد.`, `List the important terms on ${unit} ${rl()} and explain each in one line.`),
   };
   const log = h('div', { class: 'apex-chat-log', 'aria-live': 'polite' });
-  const q = h('textarea', { rows: 1, placeholder: m('اسأل عن هذه الصفحة…', 'Ask about this page…'), style: { direction: 'auto' } });
+  const q = h('textarea', { rows: 1, style: { direction: 'auto' } });
   const status = h('div', { class: 'small muted', role: 'status', style: { flex: 'none', minHeight: '1.2em' } });
   const keyBar = h('div', { class: 'apex-keybar', role: 'status' });
   const paintKeyBar = () => { const ks = ai.keyStatus ? ai.keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); } }, m('إعدادات المفتاح', 'Key settings'))); };
