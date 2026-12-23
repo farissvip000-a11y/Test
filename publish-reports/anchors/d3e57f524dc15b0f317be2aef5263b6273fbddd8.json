@@ -1,0 +1,27 @@
+{
+ "zolai_report_commit": "d3e57f524dc15b0f317be2aef5263b6273fbddd8",
+ "zolai_report_path": "outbox/report-apex-v5334-share-target-2026-12-23.md",
+ "report_committed_at": "2026-12-23T16:43:56Z",
+ "report_content_sha": "2a4da446f803d9310a3e57d4ea5c8a6186a6d1d38be54269631501b38a17bcf2",
+ "report_blob_sha": "70d9f819cf3cd5009007f0aae4402b9d0b9058da",
+ "gate_checked_at": "2026-12-23T18:44:12+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.334",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.334"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.334"
+ },
+ "tests": {
+  "summary": "share-target-v5334 30/30, node --check clean, precache hashes verified",
+  "report_path": "outbox/report-apex-v5334-share-target-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false,
+ "base_commit": "977819c1eb4f65002473e70e6d89f4bb31f7a0fd"
+}
