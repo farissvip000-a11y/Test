@@ -179,6 +179,27 @@
     '.axd-chat .apex-bub.a::before{content:var(--axd-gem-mark,"✦");position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--axd-gem-ava-bg,linear-gradient(145deg,#4285F4,#9B72CB,#D96570));background-size:cover;background-position:center;color:#fff;font-size:15px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
     '.axd-chat .zb-m.them{position:relative;max-width:min(calc(88% - 38px),600px)!important}',
     '.axd-chat .zb-m.them::before{content:var(--axd-muse-mark,"ز");position:absolute;inset-inline-end:-38px;bottom:0;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--axd-muse-ava-bg,linear-gradient(145deg,#8B5CF6,#0EA5A4));background-size:cover;background-position:center;color:#fff;font-size:14px;font-weight:900;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
+    /* v5.330 Fariss: Gemini/file chat clean full screen like Zolai —
+       no floating sheet, no outer title/close bar, no top buttons.
+       One slim header on the theme surface; settings behind the gear. */
+    'body .modal-back:has(.apex-gem-clean){padding:0!important;background:transparent!important;backdrop-filter:none!important}',
+    'body .modal:has(.apex-gem-clean){padding:0!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:0!important}',
+    'body .modal:has(.apex-gem-clean)>h2,body .modal:has(.apex-gem-clean)>.actions{display:none!important}',
+    '.apex-gem-clean{gap:0!important;height:100%!important;position:relative}',
+    '.axd-gem-head{display:flex;align-items:center;gap:10px;flex:none;min-height:60px;max-height:76px;overflow:hidden;background:var(--axd-them)!important;color:var(--axd-ink)!important;border-bottom:1px solid rgba(127,127,160,.18);padding:calc(8px + env(safe-area-inset-top)) 10px 8px!important}',
+    '.axd-gem-who{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.3;color:var(--axd-ink)}',
+    '.axd-gem-who b{display:block;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--axd-ink)}',
+    '.axd-gem-who small{display:block;font-size:.8rem;opacity:.78;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--axd-ink)}',
+    '.axd-gem-ic{flex:0 0 38px;width:38px;height:38px;border-radius:50%;border:0;background:transparent;color:var(--axd-ink);display:grid;place-items:center;cursor:pointer;padding:0}',
+    '.apex-gem-clean .apex-chat-log{padding:12px 10px!important}',
+    '.apex-gem-clean .apex-keybar{margin:8px 10px 0;background:var(--axd-them);color:var(--axd-ink)}',
+    '.apex-gem-clean [hidden]{display:none!important}',
+    '.apex-gem-clean>[role="status"]{flex:none;padding:2px 14px;color:var(--axd-bg-ink);min-height:0!important}',
+    '.apex-gem-clean>[role="status"]:empty{display:none!important}',
+    '.apex-gem-clean .axd-gem-adv{position:absolute;inset-inline:8px;top:calc(70px + env(safe-area-inset-top));z-index:6;max-height:72%;overflow:auto;background:var(--axd-them)!important;color:var(--axd-ink)!important;border:1px solid rgba(127,127,160,.3);border-radius:16px;box-shadow:0 12px 36px rgba(10,8,40,.35);padding:6px 12px 12px}',
+    '.apex-gem-clean .axd-gem-adv summary{color:var(--axd-ink)}',
+    '.apex-gem-clean .apex-chat-comp{border-top:0!important;padding:6px max(8px,env(safe-area-inset-left)) calc(10px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))!important}',
+    '.apex-gem-clean .apex-gem-send{flex:0 0 46px!important;width:46px;height:46px;min-height:46px;border-radius:50%!important;padding:0!important;display:grid;place-items:center;background:var(--axd-me)!important;color:var(--axd-me-ink)!important;border:0!important;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
   ].join('');
   var st = document.createElement('style'); st.id = 'apex-chat-design-css'; st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
@@ -450,7 +471,7 @@
       gava.setAttribute('aria-label', 'إضافة أو تغيير صورة أفاتار Gemini من المعرض');
       gava.onclick = pickGeminiAvatar;
       gava.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10C7.8 11.3 11.3 7.8 12 2z"/></svg>';
-      ghead.insertBefore(gava, ghead.firstChild);
+      if (ghead.classList.contains('axd-gem-head') && ghead.children[1]) ghead.insertBefore(gava, ghead.children[1]); else ghead.insertBefore(gava, ghead.firstChild);
     }
     root.querySelectorAll('textarea').forEach(function (ta) {
       ta.removeAttribute('placeholder'); /* no grey example text (Fariss) */
@@ -459,7 +480,7 @@
     root.querySelectorAll('.apex-chat-comp,.zb-composer .zb-row,.amr-foot').forEach(function (c) {
       c.classList.add('axd-comp');
       c.querySelectorAll('button').forEach(function (b) {
-        if (/إرسال|اسأل|➤|send/i.test(b.textContent || '') || b.classList.contains('zb-send')) {
+        if (/إرسال|اسأل|➤|send/i.test((b.textContent || '') + ' ' + (b.getAttribute('aria-label') || '')) || b.classList.contains('zb-send') || b.classList.contains('apex-gem-send')) {
           b.classList.add('axd-send'); b.setAttribute('aria-label', 'إرسال'); b.title = 'إرسال';
           if (!b.querySelector('svg')) b.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>';
         }
