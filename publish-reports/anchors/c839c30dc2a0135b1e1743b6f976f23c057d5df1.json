@@ -1,0 +1,27 @@
+{
+ "zolai_report_commit": "c839c30dc2a0135b1e1743b6f976f23c057d5df1",
+ "zolai_report_path": "outbox/report-apex-v5321-whatsapp-chat-2026-12-23.md",
+ "report_committed_at": "2026-12-23T07:52:08Z",
+ "report_content_sha": "427ab358c432e8e227b3dc0f8ecfa36a9f21390ce7d129051a6232074bef62bd",
+ "report_blob_sha": "0d2ab631a28e04b8102a7dfccc6a513a8fc2af60",
+ "gate_checked_at": "2026-12-23T07:52:08.900469+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.321",
+ "base_commit": "bf4efbb737987bc5a51f8d2001e39eb0015bc611",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.321"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.321"
+ },
+ "tests": {
+  "summary": "node --check ok; chat-whatsapp-v5321 + chat-fullscreen-v5320 + chat-themes-v5318 8/8",
+  "report_path": "outbox/report-apex-v5321-whatsapp-chat-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false
+}
