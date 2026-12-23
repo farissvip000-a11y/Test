@@ -199,8 +199,12 @@
     if (root.classList.contains('amr-sheet')) return 'muse';
     var h = document.querySelector('.modal h2'); return 'ai:' + (h ? h.textContent.slice(0, 60) : 'ask');
   }
+  var themeState = (typeof WeakMap === 'function') ? new WeakMap() : null;
   function applyTheme(root) {
     var key = chatKey(root), prefs = load('apex-chat-theme', {}), p = prefs[key] || {};
+    var tkey = key + '|' + (p.theme || 'apex') + '|' + (p.bg ? p.bg.length + ':' + p.bg.slice(-24) : '-');
+    if (themeState && themeState.get(root) === tkey && root.classList.contains('axd-chat')) return;
+    if (themeState) themeState.set(root, tkey);
     var th = THEMES[p.theme] || THEMES.apex;
     root.classList.add('axd-chat');
     root.classList.toggle('axd-live', !!th.live && !p.bg);
@@ -215,35 +219,112 @@
       b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
   }
-  function setTheme(root,id){var prefs=load('apex-chat-theme',{}),k=chatKey(root);prefs[k]=prefs[k]||{};prefs[k].theme=id;delete prefs[k].bg;save('apex-chat-theme',prefs);applyTheme(root);}
+  function setTheme(root,id){var prefs=load('apex-chat-theme',{}),k=chatKey(root);prefs[k]=prefs[k]||{};prefs[k].theme=id;delete prefs[k].bg;save('apex-chat-theme',prefs);if(themeState)themeState.delete(root);applyTheme(root);}
+
+  /* v5.328 gallery decode (Fariss screenshot: «تعذر قراءة الصورة»): the old
+     single path (full-size Image from a blob URL, input removed first)
+     fails on real gallery photos — huge camera images OOM on full decode,
+     HEIC/AVIF/WebP often arrive with empty or wrong MIME from Android
+     pickers, and some content URIs die when the input leaves the DOM.
+     sniffImageMime reads the magic bytes so the blob can be re-wrapped
+     with its true type before decoding. */
+  function sniffImageMime(b) {
+    if (!b || b.length < 4) return null;
+    var s = function (i, n) { var t = ''; for (var j = 0; j < n; j++) t += String.fromCharCode(b[i + j] || 0); return t; };
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+    if (b[0] === 0x89 && s(1, 3) === 'PNG') return 'image/png';
+    if (s(0, 4) === 'GIF8') return 'image/gif';
+    if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') return 'image/webp';
+    if (s(0, 2) === 'BM') return 'image/bmp';
+    if (s(4, 4) === 'ftyp') {
+      var brand = s(8, 4);
+      if (/^(heic|heix|hevc|heim|heis|hevm|hevs|mif1|mif2|msf1)$/.test(brand)) return 'image/heic';
+      if (/^(avif|avis)$/.test(brand)) return 'image/avif';
+    }
+    var head = s(0, Math.min(256, b.length)).replace(/^\s+/, '');
+    if (head.indexOf('<svg') === 0 || (head.indexOf('<?xml') === 0 && head.indexOf('<svg') > 0)) return 'image/svg+xml';
+    return null;
+  }
+
+  /* v5.328 multi-path gallery decoder: re-wrap with sniffed MIME, decode
+     DOWNSCALED via createImageBitmap (no full-size OOM, EXIF orientation
+     honoured, platform HEIC/AVIF codecs used when present), then plain
+     bitmap, then Image+objectURL, then FileReader data URL. Resolves
+     {src,w,h,close}; rejects with err.format naming the real format. */
+  function decodeGalleryImage(file, maxDim) {
+    maxDim = maxDim || 512;
+    function imgFromSrc(src, revoke) {
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () { resolve({ src: img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, close: function () { if (revoke) URL.revokeObjectURL(src); } }); };
+        img.onerror = function () { if (revoke) URL.revokeObjectURL(src); reject(new Error('img')); };
+        img.src = src;
+      });
+    }
+    return file.slice(0, 512).arrayBuffer().then(function (buf) {
+      var mime = sniffImageMime(new Uint8Array(buf));
+      var blob = (mime && file.type !== mime) ? new Blob([file], { type: mime }) : file;
+      var attempts = [];
+      if (typeof createImageBitmap === 'function') {
+        attempts.push(function () {
+          return createImageBitmap(blob, { imageOrientation: 'from-image', resizeWidth: maxDim, resizeQuality: 'high' })
+            .then(function (bm) { return { src: bm, w: bm.width, h: bm.height, close: function () { if (bm.close) bm.close(); } }; });
+        });
+        attempts.push(function () {
+          return createImageBitmap(blob, { imageOrientation: 'from-image' })
+            .then(function (bm) { return { src: bm, w: bm.width, h: bm.height, close: function () { if (bm.close) bm.close(); } }; });
+        });
+      }
+      attempts.push(function () { return imgFromSrc(URL.createObjectURL(blob), true); });
+      attempts.push(function () {
+        return new Promise(function (resolve, reject) {
+          var r = new FileReader();
+          r.onload = function () {
+            var url = String(r.result || '');
+            if (mime) url = url.replace(/^data:[^;,]*/, 'data:' + mime);
+            imgFromSrc(url, false).then(resolve, reject);
+          };
+          r.onerror = function () { reject(new Error('reader')); };
+          r.readAsDataURL(blob);
+        });
+      });
+      var chain = Promise.reject(new Error('start'));
+      attempts.forEach(function (fn) { chain = chain.catch(fn); });
+      return chain.catch(function () {
+        var e = new Error('unreadable'); e.format = mime ? mime.replace('image/', '').toUpperCase() : '';
+        throw e;
+      });
+    });
+  }
+  function galleryError(e) {
+    alert('تعذر قراءة الصورة' + (e && e.format ? ' (' + e.format + ')' : '') + '، جرّب صورة أخرى');
+  }
   function themeBar(root) {
     if (root.querySelector('.axd-bar')) return;
     if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
     var bar = document.createElement('div'); bar.className = 'axd-bar';
     bar.setAttribute('aria-label', 'ثيم الدردشة وخلفية');
-    var file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+    var file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*,.heic,.heif,.avif,.webp,.bmp'; file.hidden = true;
     file.onchange = function () {
       var f = file.files && file.files[0]; file.value = ''; if (!f) return;
-      var img = new Image(), url = URL.createObjectURL(f);
-      img.onerror = function(){ URL.revokeObjectURL(url); alert('تعذر قراءة الصورة، جرّب صورة أخرى'); };
-      img.onload = function () {
-        URL.revokeObjectURL(url);
+      decodeGalleryImage(f, 900).then(function (d) {
         var prefs = load('apex-chat-theme', {}), k = chatKey(root), saved = false;
         var tries = [[900,0.72],[640,0.6],[480,0.5],[360,0.45]];
         for (var i=0;i<tries.length && !saved;i++) {
-          var c = document.createElement('canvas'), sc = Math.min(1, tries[i][0] / img.width);
-          c.width = Math.max(1,Math.round(img.width * sc)); c.height = Math.max(1,Math.round(img.height * sc));
-          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          var c = document.createElement('canvas'), sc = Math.min(1, tries[i][0] / d.w);
+          c.width = Math.max(1,Math.round(d.w * sc)); c.height = Math.max(1,Math.round(d.h * sc));
+          var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, c.width, c.height);
+          cx.drawImage(d.src, 0, 0, c.width, c.height);
           prefs[k] = prefs[k] || {}; prefs[k].bg = c.toDataURL('image/jpeg', tries[i][1]);
           try { localStorage.setItem('apex-chat-theme', JSON.stringify(prefs));
             saved = (load('apex-chat-theme',{})[k]||{}).bg === prefs[k].bg;
           } catch(e) { saved = false; }
         }
+        d.close();
         if (!saved) { alert('الصورة كبيرة على مساحة الحفظ المحلية، جرّب صورة أصغر'); return; }
-        applyTheme(root);
+        if(themeState)themeState.delete(root); applyTheme(root);
         var pk=root.querySelector('.axd-picker'); if(pk)pk.remove();
-      };
-      img.src = url;
+      }).catch(galleryError);
     };
     function openPicker(){
       root.querySelectorAll('.axd-picker').forEach(function(x){x.remove();});
@@ -271,7 +352,7 @@
       var actions=document.createElement('div');actions.className='axd-picker-actions';
       var gal=document.createElement('button');gal.type='button';gal.textContent='🖼 خلفية من المعرض';gal.onclick=function(){file.click();};
       var clr=document.createElement('button');clr.type='button';clr.textContent='إزالة خلفية المعرض';
-      clr.onclick=function(){var prefs=load('apex-chat-theme',{}),k=chatKey(root);if(prefs[k])delete prefs[k].bg;save('apex-chat-theme',prefs);applyTheme(root);};
+      clr.onclick=function(){var prefs=load('apex-chat-theme',{}),k=chatKey(root);if(prefs[k])delete prefs[k].bg;save('apex-chat-theme',prefs);if(themeState)themeState.delete(root);applyTheme(root);};
       actions.append(gal,clr);pk.appendChild(actions);root.appendChild(pk);applyTheme(root);close.focus();
     }
     var open=document.createElement('button');open.type='button';open.className='axd-theme-btn';open.textContent='🎨';open.title='الثيمات والخلفية';open.setAttribute('aria-label','الثيمات والخلفية');open.onclick=openPicker;
@@ -286,14 +367,14 @@
     var seen = {};
     root.querySelectorAll('.zb-st,.apex-keybar,[role="status"]').forEach(function (n) {
       var t = (n.textContent || '').trim(); if (!t) return;
-      if (seen[t]) seen[t].style.display = 'none';
+      if (seen[t] && seen[t].style.display !== 'none') seen[t].style.display = 'none';
       seen[t] = n;
     });
     var msgs = root.querySelectorAll('.zb-body > *, .amr-body > *, .apex-chat-log > *');
     var last = null, lastText = '';
     msgs.forEach(function (m) {
       var t = (m.textContent || '').trim();
-      if (t && t === lastText && /تعذ|مزامنة|sync|failed/i.test(t)) m.style.display = 'none';
+      if (t && t === lastText && /تعذ|مزامنة|sync|failed/i.test(t)) { if (m.style.display !== 'none') m.style.display = 'none'; }
       else { last = m; lastText = t; }
     });
   }
@@ -302,43 +383,58 @@
     var a = load('apex-avatars-v1', {}), v = a && a[kind];
     return (typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(v)) ? v : null;
   }
+  /* v5.328 FREEZE ROOT CAUSE (Fariss: whole app hangs, no button works,
+     on the AI icon over a file): applyAvatarVars rewrote the Gemini
+     avatar's innerHTML on EVERY scan; that childList mutation re-fired
+     the MutationObserver, which scanned again — an endless microtask
+     loop starving the main thread. The .axd-gem-ava button only exists
+     in the Gemini AI chat (.apex-chat-full), which is why only that
+     icon froze the app. Fix: touch the DOM only when the photo changed. */
+  var avaState = (typeof WeakMap === 'function') ? new WeakMap() : null;
   function applyAvatarVars(root) {
     var g = avatarPhoto('gemini'), m = avatarPhoto('muse');
+    var key = (g ? g.length + ':' + g.slice(-24) : '-') + '|' + (m ? m.length + ':' + m.slice(-24) : '-');
+    if (avaState && avaState.get(root) === key) return;
+    if (avaState) avaState.set(root, key);
     if (g) { root.style.setProperty('--axd-gem-ava-bg', 'center/cover no-repeat url("' + g + '")'); root.style.setProperty('--axd-gem-mark', '""'); }
     else { root.style.removeProperty('--axd-gem-ava-bg'); root.style.removeProperty('--axd-gem-mark'); }
     if (m) { root.style.setProperty('--axd-muse-ava-bg', 'center/cover no-repeat url("' + m + '")'); root.style.setProperty('--axd-muse-mark', '""'); }
     else { root.style.removeProperty('--axd-muse-ava-bg'); root.style.removeProperty('--axd-muse-mark'); }
     root.querySelectorAll('.axd-gem-ava').forEach(function (el) {
+      var want = g ? 'photo' : 'svg';
+      if (el.dataset.axdAva === want) return;
+      el.dataset.axdAva = want;
       el.innerHTML = g ? '' : '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M12 2c.7 5.8 4.2 9.3 10 10-5.8.7-9.3 4.2-10 10-.7-5.8-4.2-9.3-10-10C7.8 11.3 11.3 7.8 12 2z"/></svg>';
       el.style.background = g ? 'center/cover no-repeat url("' + g + '")' : '';
     });
   }
   function pickGeminiAvatar() {
     var inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
+    inp.type = 'file'; inp.accept = 'image/*,.heic,.heif,.avif,.webp,.bmp';
     inp.setAttribute('aria-label', 'اختيار صورة أفاتار Gemini من المعرض');
     /* v5.327: 1px/pointer-events:none inputs are refused by some Android gallery pickers (Fariss: icon not editable) — keep a real rendered input. */
     inp.style.cssText = 'position:fixed;inset:auto 12px 12px auto;width:52px;height:52px;opacity:.01;z-index:2147483647';
     document.body.appendChild(inp);
     inp.onchange = function () {
-      var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;
-      var url = URL.createObjectURL(f), img = new Image();
-      img.onerror = function () { URL.revokeObjectURL(url); alert('تعذر قراءة الصورة، جرّب صورة أخرى'); };
-      img.onload = function () {
-        URL.revokeObjectURL(url);
-        var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height, side = Math.min(w, h);
+      var f = inp.files && inp.files[0];
+      if (!f) { inp.remove(); return; }
+      /* v5.328: input stays in DOM until decode finishes (Android URIs). */
+      decodeGalleryImage(f, 512).then(function (d) {
+        inp.remove();
+        var side = Math.min(d.w, d.h);
         var tries = [[256, 0.82], [192, 0.72], [128, 0.6]], saved = false;
         for (var i = 0; i < tries.length && !saved; i++) {
           var c = document.createElement('canvas'); c.width = tries[i][0]; c.height = tries[i][0];
-          c.getContext('2d').drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, tries[i][0], tries[i][0]);
+          var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, tries[i][0], tries[i][0]);
+          cx.drawImage(d.src, (d.w - side) / 2, (d.h - side) / 2, side, side, 0, 0, tries[i][0], tries[i][0]);
           var a = load('apex-avatars-v1', {}); a.gemini = c.toDataURL('image/jpeg', tries[i][1]);
           try { localStorage.setItem('apex-avatars-v1', JSON.stringify(a)); saved = avatarPhoto('gemini') === a.gemini; } catch (e) { saved = false; }
         }
+        d.close();
         if (!saved) { alert('مساحة الحفظ المحلية ممتلئة، جرّب صورة أصغر'); return; }
         scan();
         try { window.dispatchEvent(new CustomEvent('apex-avatar-changed', { detail: { kind: 'gemini' } })); } catch (e) {}
-      };
-      img.src = url;
+      }).catch(function (e) { inp.remove(); galleryError(e); });
     };
     inp.click();
   }
@@ -370,10 +466,23 @@
       });
     });
   }
+  var observer = null, scanQueued = false;
   function scan() {
-    document.querySelectorAll('.apex-chat-full,.zb-sheet,.amr-sheet').forEach(enhance);
+    if (observer) observer.disconnect();
+    try {
+      document.querySelectorAll('.apex-chat-full,.zb-sheet,.amr-sheet').forEach(enhance);
+    } finally {
+      if (observer) observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
   }
-  new MutationObserver(function () { scan(); }).observe(document.documentElement, { childList: true, subtree: true });
+  function queueScan() {
+    if (scanQueued) return;
+    scanQueued = true;
+    var run = function () { scanQueued = false; scan(); };
+    if (window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 16);
+  }
+  observer = new MutationObserver(queueScan);
+  observer.observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState !== 'loading') scan(); else document.addEventListener('DOMContentLoaded', scan);
   window.APEX_CHAT_DESIGN = { themes: THEMES, categories: CATS, scan: scan, contrast: contrast, bestOn: bestOn, themeVars: themeVars };
 })();
