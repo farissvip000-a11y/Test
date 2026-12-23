@@ -1,0 +1,26 @@
+{
+ "zolai_report_commit": "b6dcdab658279a4d3b979ee17542abdef94dc57b",
+ "zolai_report_path": "outbox/report-apex-v5335-bottomnav-design-2026-12-23.md",
+ "report_committed_at": "2026-12-23T17:20:26Z",
+ "report_content_sha": "cb5b8ea682144d75781a843bec09bac9305f7db2ab4078f04c5609b70581d695",
+ "report_blob_sha": "74f8a783a8b6788b4bf5d307ef204d4fa262175e",
+ "gate_checked_at": "2026-12-23T19:20:36+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.335",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.335"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.335"
+ },
+ "tests": {
+  "summary": "bottomnav-v5335 16/16, node --check clean, precache hashes verified",
+  "report_path": "outbox/report-apex-v5335-bottomnav-design-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false
+}
