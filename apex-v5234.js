@@ -54,12 +54,17 @@
         t.nodeValue = t.nodeValue.replace(/\b(null|undefined)\b/g, '—');
     }
   }
+  var readerOn = false;
   var mo = new MutationObserver(function (muts) {
     for (var i = 0; i < muts.length; i++) {
       var m = muts[i];
       if (m.type === 'childList') m.addedNodes.forEach(scrub);
       if (document.body.classList.contains('anatomy-route')) { ensureSpotterToggle(); hideFloaters(); }
     }
+    // Phase2: floaters never cover PDF/PPT reader content; restore on exit.
+    var r = !!document.querySelector('.pdf-viewer,.ppt-viewer');
+    if (r) { readerOn = true; hideFloaters(); }
+    else if (readerOn) { readerOn = false; syncRoute(); }
   });
   function boot() {
     syncRoute();

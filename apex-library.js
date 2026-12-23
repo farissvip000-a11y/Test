@@ -1556,10 +1556,11 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   const stage = h('div', { class: 'ppt-stage', tabindex: '0' });
   const pages = h('div', { class: 'ppt-pages' });
   stage.append(pages);
-  const counter = h('span', { class: 'small muted', dir: 'ltr' }, '');
+  const pl0 = (a, e) => ((document.documentElement.lang || 'ar') !== 'en' ? a : e);
+  const counter = h('span', { class: 'small muted ppt-counter', dir: 'ltr' }, '');
   const zoomLbl = h('span', { class: 'small muted' }, '100%');
   const notesEl = h('div', { class: 'ppt-notes', hidden: true });
-  const slideInput = h('input', { class: 'pdf-page-input', type: 'number', min: 1, max: N, value: cur, 'aria-label': L.next, onchange: (e) => goTo(Number(e.target.value)) });
+  const slideInput = h('input', { class: 'pdf-page-input', type: 'number', min: 1, max: N, value: cur, 'aria-label': pl0('رقم الشريحة', 'Slide number'), title: pl0('رقم الشريحة', 'Slide number'), onchange: (e) => goTo(Number(e.target.value)) });
   const thumbs = h('div', { class: 'ppt-thumbs' });
   const thumbEls = [];
   const btn = (label, fn, text, ic) => h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': label, title: label, onclick: fn, html: ic ? icon(ic) : '' }, text || null);
@@ -1569,10 +1570,11 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   if (noteBtn) noteBtn.append(noteCnt);
   const refreshNoteBtn = () => { if (!noteBtn) return; const c = pageTools.count(cur); noteCnt.textContent = c ? ` (${c})` : ''; };
   const ink = makeInk(doc?.id || null); const inkPanel = makeInkPanel(ink, () => cur);
+  const rootRef = { el: null };
   const readLbl = h('span', { class: 'small muted', style: { whiteSpace: 'nowrap', padding: '0 6px' } }, '');
   const rt = makeReadTimer(doc?.id || null, () => cur, (s) => { readLbl.textContent = `⏱ ${fmtRead(s.ms)}`; readLbl.title = t('read_label'); });
-  const inkBtn = btn(t('ink_btn'), () => inkPanel.toggle(), '✎ ' + pl('قلم', 'Pen'));
-  // v5.298 reader toolbar: max 2 compact rows + More menu, no duplicates.
+  const inkBtn = btn(t('ink_btn'), () => { const mm = rootRef.el && rootRef.el.querySelector('.ppt-more-menu'); if (mm) mm.hidden = true; inkPanel.toggle(); }, '✎ ' + pl('قلم', 'Pen'));
+  // Phase2 (Fariss 2026-12-23): ONE compact toolbar row + More menu, no duplicates, nothing clipped.
   // Button prefs (hide/show/reorder/pin/focus) persist per player in
   // localStorage under the same key/format ApexPptStudio uses.
   const BTN_PLAYER = 'ppt-reader';
@@ -1599,11 +1601,12 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   addItem('zoomOut', L.zoomOut, btn(L.zoomOut, () => setZoom(zoom / 1.2), '−'), 'row1');
   addItem('zoomIn', L.zoomIn, btn(L.zoomIn, () => setZoom(zoom * 1.2), '+'), 'row1');
   addItem('fit', t('pdf_fit'), btn(t('pdf_fit'), () => setZoom(1), pl('ملاءمة', 'Fit')), 'row1');
-  addItem('thumbs', L.thumbs, btn(L.thumbs, () => toggleThumbs(), '▦ ' + pl('مصغرات', 'Thumbs')), 'row2');
-  addItem('notes', L.notes, btn(L.notes, () => toggleNotes(), '☰ ' + pl('ملاحظات', 'Notes')), 'row2');
-  addItem('pen', t('ink_btn'), inkBtn, 'row2');
-  addItem('search', pl('بحث في الشرائح', 'Search slides'), btn(pl('بحث في الشرائح', 'Search slides'), () => findBox(), '⌕ ' + pl('بحث', 'Search')), 'row2');
-  addItem('more', pl('المزيد', 'More'), moreBtn, 'row2', true);
+  addItem('thumbs', L.thumbs, menuBtn(L.thumbs, () => toggleThumbs(), '▦ ' + pl('المصغرات', 'Thumbnails')), 'more');
+  addItem('notes', L.notes, menuBtn(L.notes, () => toggleNotes(), '☰ ' + pl('ملاحظات الشريحة', 'Slide notes')), 'more');
+  inkBtn.textContent = '✎ ' + t('ink_btn');
+  addItem('pen', t('ink_btn'), inkBtn, 'more');
+  addItem('search', pl('بحث في الشرائح', 'Search slides'), menuBtn(pl('بحث في الشرائح', 'Search slides'), () => findBox(), '⌕ ' + pl('بحث في الشرائح', 'Search slides')), 'more');
+  addItem('more', pl('المزيد', 'More'), moreBtn, 'row1', true);
   if (pageTools) {
     addItem('explain', pl('اشرح بالذكاء الاصطناعي', 'Explain with AI'),
       menuBtn(pl('اشرح هذه الشريحة بالذكاء الاصطناعي', 'Explain this slide with AI'), () => pageTools.explain(cur), '✨ ' + pl('اشرح بالذكاء', 'AI explain')), 'more');
@@ -1655,16 +1658,16 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     const inRow2 = (x) => x.zone === 'row2' || btnPrefs.pinned.includes(x.id);
     ordered.filter((x) => x.zone === 'row1').forEach((x) => {
       row1.append(x.el);
-      if (x.id === 'prev') { counter.style.display = 'none'; row1.append(counter, slideInput); }
+      if (x.id === 'prev') { row1.append(slideInput, counter); }
       if (x.id === 'zoomOut') row1.append(zoomLbl);
       x.el.style.display = (!x.essential && btnPrefs.hidden.includes(x.id)) ? 'none' : '';
     });
     ordered.filter((x) => x.zone !== 'row1' && inRow2(x)).forEach((x) => {
-      if (x.id !== 'more') row2.append(x.el);
+      if (x.id !== 'more') row1.append(x.el);
       x.el.style.display = (!x.essential && btnPrefs.hidden.includes(x.id)) ? 'none' : '';
       x.el.classList.toggle('btn', true); x.el.classList.toggle('ghost', true); x.el.classList.toggle('sm', true);
     });
-    row2.append(moreBtn);
+    row1.append(moreBtn); row2.hidden = true; row2.style.display = 'none';
     ordered.filter((x) => x.zone === 'more' && !btnPrefs.pinned.includes(x.id)).forEach((x) => {
       moreMenu.append(x.el);
       x.el.style.display = btnPrefs.hidden.includes(x.id) ? 'none' : '';
@@ -1692,6 +1695,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     h('button', { class: 'btn ghost small pdf-tools-show', type: 'button', onclick: () => setToolsOpen(true),
       'aria-label': pl('إظهار الأدوات', 'Show tools'), title: pl('إظهار الأدوات', 'Show tools') }, pl('أدوات PPT ▾', 'PPT tools ▾')));
   const root = h('div', { class: 'ppt-viewer' }, toolsStrip, bar, inkPanel, h('div', { class: 'ppt-body' }, thumbs, stage), notesEl);
+  rootRef.el = root;
   applyBtnPrefs();
   host.append(root);
   root.dataset.kb = '1';
@@ -1868,7 +1872,11 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     document.addEventListener('keydown', key, true); window.addEventListener('resize', show); window.addEventListener('hashchange', close);
     document.body.append(ov); show();
   }
-  const scaleNow = () => { const avail = Math.max(200, stage.clientWidth - 24); const base = Math.min(avail / PPT_DESIGN_W, 2.5); return Math.min(5, Math.max(0.2, base * zoom)); };
+  const scaleNow = () => { const availW = Math.max(200, stage.clientWidth - 4);
+    let base = Math.min(availW / PPT_DESIGN_W, 2.5);
+    // Phase2: landscape — whole slide fits the available height too (no wasted band).
+    if (stage.clientWidth > stage.clientHeight && stage.clientHeight > 120) base = Math.min(base, Math.max(0.2, (stage.clientHeight - 8) / deck.h));
+    return Math.min(5, Math.max(0.2, base * zoom)); };
   const pageEls = [];
   for (let n = 1; n <= N; n++) {
     const el = h('div', { class: 'ppt-page', 'data-n': n });
@@ -4013,20 +4021,22 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
 
   const pageInput = h('input', { type: 'number', min: 1, max: N, value: 1, class: 'pdf-page-input', 'aria-label': t('pdf_page') });
   const zoomLbl = h('span', { class: 'pdf-zoom-lbl small muted' }, '100%');
-  const searchInput = h('input', { type: 'search', class: 'pdf-search', placeholder: t('pdf_search') });
+  const searchInput = h('input', { type: 'search', class: 'pdf-search', placeholder: pl2('اكتب كلمة للبحث…', 'Type a word to search…'), 'aria-label': t('pdf_search') });
   const results = h('div', { class: 'pdf-results card', hidden: true });
   const outlineEl = h('div', { class: 'pdf-results card', hidden: true });
   const hlPanel = h('div', { class: 'pdf-results card pdf-hlpanel', hidden: true });
   const btn = (label, ic, fn, text) => h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': label, title: label, onclick: fn, html: ic ? icon(ic) : '' }, text || null);
+  const pl2 = (a, e) => ((document.documentElement.lang || 'ar') !== 'en' ? a : e);
+  const closePdfMenu = () => { try { pdfBar.moreMenu.hidden = true; } catch (e) {} };
   const scroller = h('div', { class: 'pdf-scroll', tabindex: 0 });
   const pagesEl = h('div', { class: 'pdf-pages' });
   scroller.append(pagesEl);
 
-  const hlBtn = btn(t('pdf_hl_list'), null, () => toggleHlPanel(), t('pdf_hl_list'));
+  const hlBtn = btn(t('pdf_hl_list'), null, () => { closePdfMenu(); toggleHlPanel(); }, t('pdf_hl_list'));
   const pdfPageCanvas = async (n) => { const page = await pdf.getPage(n); const v1 = page.getViewport({ scale: 1 }); const vp = page.getViewport({ scale: Math.min(2.2, Math.sqrt(8e6 / Math.max(1, v1.width * v1.height))) }); const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height); await page.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; return c; };
   const ocrOnly = btn(t('ocr_btn'), null, () => openOcrDialog({ docName: doc?.name || '', pageCount: N, currentPage: cur, getCanvas: pdfPageCanvas,
     meta: { ...(doc || {}), onSaved: (pages) => { textCache.clear(); if (doc?.id) db.remove('search_index', doc.id).catch(() => {}); pages.forEach((n) => { const el = pageEls[n - 1]; if (el && el._rs) { release(el); if (visible.has(n)) renderPage(n); } }); } } }), t('ocr_btn'));
-  const navBtn = btn(t('pdf_page'), 'grid', () => togglePageNav(), t('pdf_page'));
+  const navBtn = btn(t('pdf_page'), 'grid', () => { closePdfMenu(); togglePageNav(); }, pl2('صفحات PDF (مصغرات)', 'PDF pages (thumbnails)'));
   const pl = (a, e) => ((document.documentElement.lang || 'ar') !== 'en' ? a : e);
   const noteCnt = h('span', { class: 'small' });
   const explainBtn = pageTools ? btn(pl('اشرح هذه الصفحة بالذكاء الاصطناعي', 'Explain this page with AI'), 'ai', () => pageTools.explain(cur)) : null;
@@ -4036,34 +4046,33 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   const ink = makeInk(doc?.id || null); const inkPanel = makeInkPanel(ink, () => cur);
   const readLbl = h('span', { class: 'small muted', style: { whiteSpace: 'nowrap', padding: '0 6px' } }, '');
   const rt = makeReadTimer(doc?.id || null, () => cur, (s) => { readLbl.textContent = `⏱ ${fmtRead(s.ms)}`; readLbl.title = t('read_label'); });
-  const inkBtn = btn(t('ink_btn'), null, () => inkPanel.toggle(), t('ink_btn'));
-  const sheetBtn = btn(t('sheet_btn'), null, () => openSheets(doc?.id, cur), t('sheet_btn'));
-  // v5.304 PDF toolbar: max 2 rows + «المزيد», hide/reorder/pin saved per
-  // player (same contract as PPT v5.298). Search input stays WITH its button
-  // (before, the input was moved into a details box away from the button),
-  // pen/sheet exist once (tools strip duplicates removed), timer is info
-  // text not a dead button, anatomy lives once in More.
+  const inkBtn = btn(t('ink_btn'), null, () => { closePdfMenu(); inkPanel.toggle(); }, '✎ ' + t('ink_btn'));
+  const sheetBtn = btn(t('sheet_btn'), null, () => { closePdfMenu(); openSheets(doc?.id, cur); }, '🗒 ' + t('sheet_btn'));
+  // Phase2 (Fariss 2026-12-23): ONE compact toolbar row + «المزيد» (rows:1),
+  // hide/reorder/pin saved per player. Search exists ONCE (input + its button
+  // together inside More, placeholder != button label), pen/sheet/outline/
+  // highlights/pages exist once in More, timer is info text not a dead button.
   let rootEl = null;
   const menuBtn = (label, fn, text) => h('button', { type: 'button', role: 'menuitem', 'aria-label': label, title: label,
     onclick: () => { pdfBar.moreMenu.hidden = true; fn(); } }, text || label);
-  const searchWrap = h('span', { style: { display: 'inline-flex', gap: '4px', alignItems: 'center' } },
-    searchInput, btn(t('pdf_search'), 'search', () => doSearch(), t('pdf_search')));
+  const searchWrap = h('span', { class: 'pdf-search-wrap', style: { display: 'flex', gap: '4px', alignItems: 'center', width: '100%' } },
+    searchInput, btn(t('pdf_search'), 'search', () => { closePdfMenu(); doSearch(); }, pl('بحث', 'Search')));
   const timerInfo = h('span', { class: 'apb-info', title: t('read_label') }, '⏱ ' + pl('مؤقّت القراءة', 'Reading timer') + ' ');
   timerInfo.append(readLbl);
   if (explainBtn) explainBtn.textContent = '✨ ' + pl('اشرح بالذكاء', 'AI explain');
   if (noteBtn) { noteBtn.textContent = '📝 ' + pl('ملاحظاتي', 'My notes'); noteBtn.append(noteCnt); }
   const pdfItems = [
-    { id: 'pages', label: t('pdf_page'), el: navBtn, zone: 'row1' },
+    { id: 'pages', label: t('pdf_page'), el: navBtn, zone: 'more' },
     { id: 'prev', label: t('pdf_prev'), el: btn(t('pdf_prev'), 'chevL', () => goTo(cur - 1)), zone: 'row1', essential: true },
     { id: 'next', label: t('pdf_next'), el: btn(t('pdf_next'), 'chevR', () => goTo(cur + 1)), zone: 'row1', essential: true },
     { id: 'zoomOut', label: t('pdf_zoom_out'), el: btn(t('pdf_zoom_out'), null, () => setZoomAt(zoom / 1.2), '−'), zone: 'row1' },
     { id: 'zoomIn', label: t('pdf_zoom_in'), el: btn(t('pdf_zoom_in'), null, () => setZoomAt(zoom * 1.2), '+'), zone: 'row1' },
-    { id: 'fit', label: t('pdf_fit'), el: btn(t('pdf_fit'), 'eye', () => setZoomAt(1), pl('ملاءمة', 'Fit')), zone: 'row1' },
-    { id: 'search', label: t('pdf_search'), el: searchWrap, zone: 'row2' },
-    { id: 'outline', label: t('pdf_outline'), el: btn(t('pdf_outline'), null, () => toggleOutline(), t('pdf_outline')), zone: 'row2' },
-    { id: 'highlights', label: t('pdf_hl_list'), el: hlBtn, zone: 'row2' },
-    { id: 'pen', label: t('ink_btn'), el: inkBtn, zone: 'row2' },
-    { id: 'sheet', label: t('sheet_btn'), el: sheetBtn, zone: 'row2' },
+    { id: 'fit', label: t('pdf_fit'), el: btn(t('pdf_fit'), 'eye', () => { closePdfMenu(); setZoomAt(1); }, t('pdf_fit')), zone: 'more' },
+    { id: 'search', label: t('pdf_search'), el: searchWrap, zone: 'more' },
+    { id: 'outline', label: t('pdf_outline'), el: btn(t('pdf_outline'), null, () => { closePdfMenu(); toggleOutline(); }, '☰ ' + t('pdf_outline')), zone: 'more' },
+    { id: 'highlights', label: t('pdf_hl_list'), el: hlBtn, zone: 'more' },
+    { id: 'pen', label: t('ink_btn'), el: inkBtn, zone: 'more' },
+    { id: 'sheet', label: t('sheet_btn'), el: sheetBtn, zone: 'more' },
     ...(pageTools ? [
       { id: 'explain', label: pl('اشرح بالذكاء الاصطناعي', 'Explain with AI'), el: explainBtn, zone: 'more' },
       { id: 'mynotes', label: pl('ملاحظاتي', 'My notes'), el: noteBtn, zone: 'more' },
@@ -4079,7 +4088,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     { id: 'hide', label: pl('إخفاء الأدوات', 'Hide tools'), el: menuBtn(pl('إخفاء الأدوات', 'Hide tools'), () => setToolsOpen(false), '▴ ' + pl('إخفاء الأدوات', 'Hide tools')), zone: 'more' },
     { id: 'fullscreen', label: t('pdf_fullscreen'), el: menuBtn(t('pdf_fullscreen'), () => toggleFs(), '⛶ ' + t('pdf_fullscreen')), zone: 'more' },
   ];
-  const pdfBar = window.ApexPlayerBar.create({ player: 'pdf-reader', items: pdfItems, barClass: 'pdf-bar',
+  const pdfBar = window.ApexPlayerBar.create({ player: 'pdf-reader', rows: 1, items: pdfItems, barClass: 'pdf-bar',
     anchors: { prev: [pageInput, h('span', { class: 'small muted' }, `/ ${N}`)], zoomOut: [zoomLbl] },
     onFocus: (f) => { if (rootEl) rootEl.classList.toggle('pdf-focus', f); } });
   const bar = pdfBar.bar;
@@ -4111,7 +4120,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   const scaleNow = () => fitScale * zoom;
   const place = (el, n) => { const [w, hh] = sizeOf(n); el.style.setProperty('--pw', w); el.style.setProperty('--ph', hh); };
   const p1 = await pdf.getPage(1); { const v = p1.getViewport({ scale: 1 }); sizes[0] = [v.width, v.height]; }
-  const computeFit = () => { fitScale = Math.max(0.2, (scroller.clientWidth - 24) / sizes[0][0]) || 1; };
+  const computeFit = () => { fitScale = Math.max(0.2, (scroller.clientWidth - 4) / sizes[0][0]) || 1; };
   for (let n = 1; n <= N; n++) {
     const el = h('div', { class: 'pdf-page', 'data-n': n }); const layer = h('div', { class: 'pdf-hl' }); layer.style.display = 'none';
     el.append(layer); el._hl = layer; const sl = h('div', { class: 'pdf-sl' }); el.append(sl); el._sl = sl; el._rs = 0; el._inflight = 0; el._gen = 0; pageEls.push(el); pagesEl.append(el);
@@ -4255,7 +4264,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   const onScroll = () => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; setCur(pageAt(scroller.scrollTop + scroller.clientHeight * 0.3) + 1); }); };
   scroller.addEventListener('scroll', onScroll, { passive: true });
   pageInput.addEventListener('change', () => goTo(Number(pageInput.value)));
-  searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSearch(); });
+  searchInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') { closePdfMenu(); doSearch(); } });
   scroller.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' && e.altKey) goTo(cur + 1); else if (e.key === 'ArrowLeft' && e.altKey) goTo(cur - 1); });
   const onKbKey = (e) => {
     if (destroyed || !root.isConnected) return;
