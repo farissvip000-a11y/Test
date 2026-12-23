@@ -1,0 +1,27 @@
+{
+ "zolai_report_commit": "56cdc817fda4523c360ee694b9d450c9924b6250",
+ "zolai_report_path": "outbox/report-apex-v5333-slides-hidden-speed-design-2026-12-23.md",
+ "report_committed_at": "2026-12-23T16:37:36Z",
+ "report_content_sha": "7c6fecb9243b047cafcdc9747b1854226221678a96721bab39dd453b55f368c3",
+ "report_blob_sha": "847f2a00aac5b6efa020fb69305fe8d27b931717",
+ "gate_checked_at": "2026-12-23T18:37:52+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.333",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.333"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.333"
+ },
+ "tests": {
+  "summary": "v5333 21/21, video-claude-fast-v5332 16/16, headless PASS, node --check clean",
+  "report_path": "outbox/report-apex-v5333-slides-hidden-speed-design-2026-12-23.md"
+ },
+ "trial": true,
+ "device_verified": false,
+ "base_commit": "6f0481d609ca365c8f69b28ba3d4737571845ef4"
+}
