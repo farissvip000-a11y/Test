@@ -1,36 +1,106 @@
-/* APEX v5.317 chat design (Fariss 2026-12-23): WhatsApp/Telegram-like chats.
+/* APEX v5.318 chat RTL overflow fix + APEX theme gallery (Fariss screenshot 2026-12-23).
+   v5.317 chat design: WhatsApp/Telegram-like chats.
    Full-width question row + send, NO grey placeholder, themes + gallery
    background per chat (local only), full space, composer glued to keyboard
    (visualViewport), no repeated system notices. Keys untouched/local. */
 (function () {
   'use strict';
+  /* APEX themes: original CSS scenes only (no copied WhatsApp assets,
+     no downloads, works offline, near-zero data). Categories mirror the
+     familiar picker layout Fariss asked for, with APEX identity. */
+  var CATS = [
+    ['featured','مميزة'], ['nature','الطبيعة'], ['live','خلفيات حية'],
+    ['simple','بسيطة'], ['doodle','الرسم العشوائي']
+  ];
+  function T(cat,name,bg,me,them,ink,css,live){return{cat:cat,name:name,bg:bg,me:me,them:them,ink:ink||'#fff',css:css||'',live:!!live};}
   var THEMES = {
-    apex:   { name: 'APEX',   bg: '#ECE7F7', me: '#6948CC', them: '#FFFFFF', ink: '#1E1B3A' },
-    wa:     { name: 'واتساب', bg: '#ECE5DD', me: '#D9FDD3', them: '#FFFFFF', ink: '#111B21' },
-    tg:     { name: 'تليجرام', bg: '#0E1621', me: '#2B5278', them: '#182533', ink: '#FFFFFF' },
-    night:  { name: 'ليلي',   bg: '#12101F', me: '#5B45B8', them: '#221E3D', ink: '#F2F0FF' },
-    sand:   { name: 'رملي',   bg: '#F3E9D7', me: '#E8C98A', them: '#FFFDF7', ink: '#3A2E1B' }
+    apex:T('featured','قمم APEX','#171233','#6D4BD8','#26204D','#F4F1FF','radial-gradient(circle at 85% 8%,#8B5CF6 0,transparent 34%),radial-gradient(circle at 10% 90%,#0EA5A4 0,transparent 30%),linear-gradient(160deg,#24165E,#100B2B 72%)'),
+    aurora:T('featured','شفق','#071B2E','#0F766E','#12324A','#ECFEFF','radial-gradient(ellipse at 20% 0,#22D3EE99,transparent 55%),radial-gradient(ellipse at 90% 25%,#A78BFA99,transparent 50%),linear-gradient(180deg,#082F49,#020617)'),
+    royal:T('featured','ملكي','#1B1035','#7C3AED','#2B1B52','#F5F3FF','radial-gradient(circle at 50% -10%,#F59E0B55,transparent 42%),linear-gradient(165deg,#3B1470,#120826)'),
+    emerald:T('featured','زمردي','#06231D','#059669','#0B352C','#ECFDF5','radial-gradient(circle at 90% 10%,#34D39966,transparent 38%),linear-gradient(160deg,#064E3B,#02150F)'),
+    sunset:T('featured','غروب','#2B1030','#C2410C','#3B1838','#FFF7ED','radial-gradient(circle at 50% 68%,#FBBF24 0 12%,#F97316 13% 24%,transparent 25%),linear-gradient(180deg,#312E81,#7C2D12 78%,#1F0A24)'),
+    pearl:T('featured','لؤلؤي','#EEF2FF','#6366F1','#FFFFFF','#1E1B4B','radial-gradient(circle at 15% 15%,#FBCFE8,transparent 42%),radial-gradient(circle at 90% 80%,#BAE6FD,transparent 45%),linear-gradient(150deg,#FFF7ED,#E0E7FF)'),
+    desert:T('nature','صحراء النيل','#F5D6A0','#B45309','#FFF7E6','#451A03','radial-gradient(circle at 78% 18%,#FFF3C4 0 9%,transparent 10%),linear-gradient(180deg,#FDBA74 0 42%,#D97706 43% 58%,#92400E 59%)'),
+    palm:T('nature','نخيل','#99E5DD','#0F766E','#E6FFFA','#042F2E','radial-gradient(ellipse at 15% 0,#047857 0 18%,transparent 19%),radial-gradient(ellipse at 92% 5%,#059669 0 16%,transparent 17%),linear-gradient(180deg,#7DD3FC,#CCFBF1 72%,#FDE68A)'),
+    canyon:T('nature','وادي','#F3B27A','#9A3412','#FFF1E6','#431407','linear-gradient(115deg,transparent 0 45%,#7C2D12 46% 62%,transparent 63%),linear-gradient(180deg,#FDBA74,#C2410C 70%,#431407)'),
+    forest:T('nature','غابة','#0B2E24','#15803D','#123B2D','#ECFDF5','radial-gradient(circle at 20% 15%,#86EFAC55,transparent 35%),linear-gradient(180deg,#14532D,#052E16 75%)'),
+    ocean:T('nature','بحر','#075985','#0369A1','#E0F2FE','#082F49','radial-gradient(ellipse at 50% 110%,#E0F2FE 0 28%,transparent 29%),linear-gradient(180deg,#38BDF8,#0369A1 62%,#082F49)'),
+    rose:T('nature','صخر وردي','#FBCFE8','#BE185D','#FFF1F2','#500724','linear-gradient(145deg,#FDE68A,#F9A8D4 48%,#9D174D)'),
+    liveAurora:T('live','شفق حي','#050816','#0891B2','#111827','#ECFEFF','linear-gradient(120deg,#020617,#164E63,#4C1D95,#065F46,#020617)',true),
+    nebula:T('live','سديم','#090014','#7C3AED','#1E103D','#F5F3FF','radial-gradient(circle at 25% 30%,#EC489988,transparent 35%),radial-gradient(circle at 80% 70%,#06B6D488,transparent 38%),linear-gradient(140deg,#17052E,#020617)',true),
+    waves:T('live','موج حي','#082F49','#0284C7','#0C2D48','#E0F2FE','repeating-radial-gradient(ellipse at 50% 120%,#38BDF8 0 18px,#0369A1 19px 38px,#082F49 39px 58px)',true),
+    holo:T('live','هولوغرام','#E0E7FF','#9333EA','#FFFFFF','#3B0764','linear-gradient(125deg,#FBCFE8,#BAE6FD,#BBF7D0,#FDE68A,#DDD6FE)',true),
+    night:T('simple','ليلي','#12101F','#5B45B8','#221E3D','#F2F0FF','radial-gradient(circle at 80% 12%,#FDE68A 0 4%,transparent 5%),radial-gradient(circle,#FFFFFF33 1px,transparent 1.2px),linear-gradient(170deg,#1E1B4B,#0B0918)'),
+    sand:T('simple','رملي','#F3E9D7','#E8C98A','#FFFDF7','#3A2E1B','radial-gradient(ellipse at 50% 115%,#D9770655 0 42%,transparent 43%),radial-gradient(circle at 82% 16%,#FFF3C4 0 8%,transparent 9%),linear-gradient(180deg,#FDE9C8,#EFD3A0)'),
+    pink:T('simple','وردي داكن','#171017','#DB2777','#2A1B26','#FDF2F8','radial-gradient(circle at 15% 20%,#EC489966,transparent 36%),radial-gradient(circle at 88% 82%,#7C3AED55,transparent 38%),linear-gradient(155deg,#2A0E22,#12060F)'),
+    blue:T('simple','أزرق','#0B1220','#2563EB','#17233A','#EFF6FF','repeating-radial-gradient(ellipse at 50% 125%,#1D4ED855 0 26px,transparent 27px 52px),linear-gradient(180deg,#0F274E,#050B18)'),
+    violet:T('simple','بنفسجي','#150F24','#7C3AED','#241A3D','#F5F3FF','radial-gradient(circle at 85% 10%,#C4B5FD66,transparent 34%),radial-gradient(circle,#FFFFFF2E 1px,transparent 1.2px),linear-gradient(160deg,#2E1065,#0E061F)'),
+    red:T('simple','عنابي','#1C0F14','#BE123C','#2E1820','#FFF1F2','radial-gradient(circle at 18% 85%,#F43F5E55,transparent 38%),linear-gradient(150deg,#3B0A1C,#14040B)'),
+    grey:T('simple','رمادي','#151515','#525252','#262626','#FAFAFA','repeating-linear-gradient(135deg,#FFFFFF10 0 2px,transparent 2px 18px),linear-gradient(160deg,#262626,#0A0A0A)'),
+    doodleDark:T('doodle','نقوش ليلية','#111827','#0F766E','#1F2937','#F9FAFB','radial-gradient(circle,#FFFFFF22 1.5px,transparent 1.6px),radial-gradient(circle,#2DD4BF33 1px,transparent 1.1px),linear-gradient(#111827,#111827)'),
+    doodleTeal:T('doodle','نقوش فيروزية','#042F2E','#14B8A6','#083F3A','#ECFDF5','radial-gradient(circle,#5EEAD455 1.5px,transparent 1.6px),linear-gradient(150deg,#042F2E,#134E4A)'),
+    doodlePlum:T('doodle','نقوش برقوقية','#2E1065','#DB2777','#3B1470','#FDF2F8','radial-gradient(circle,#F9A8D455 1.5px,transparent 1.6px),linear-gradient(150deg,#2E1065,#581C87)'),
+    doodleSand:T('doodle','نقوش رملية','#F5E6CC','#D97706','#FFF8E7','#451A03','radial-gradient(circle,#92400E33 1.5px,transparent 1.6px),linear-gradient(150deg,#FEF3C7,#FDE68A)'),
+    doodleBlue:T('doodle','نقوش زرقاء','#0C1A33','#2563EB','#16294D','#EFF6FF','radial-gradient(circle,#93C5FD55 1.5px,transparent 1.6px),linear-gradient(150deg,#0C1A33,#1E3A8A)')
   };
   function load(k, d) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
   function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   var css = [
-    '.axd-chat{background:var(--axd-bg,#ECE7F7)!important;background-size:cover!important;background-position:center!important}',
+    /* v5.318: every chat surface is viewport-bound in RTL and LTR.
+       Border-box + min-width:0 stop padded bubbles/composers expanding
+       past either edge on phone, tablet, or laptop. */
+    'html,body{max-width:100%;overflow-x:clip}',
+    '.axd-chat,.axd-chat *,.axd-chat *::before,.axd-chat *::after{box-sizing:border-box!important}',
+    '.axd-chat{width:100%!important;max-width:100vw!important;min-width:0!important;overflow:hidden!important;background-color:var(--axd-bg,#ECE7F7)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}',
+    '.zb-sheet.axd-chat,.amr-sheet.axd-chat{left:0!important;right:0!important;margin-inline:auto!important}',
+    '@media(min-width:900px){.amr-sheet.axd-chat{width:min(760px,100vw)!important}.zb-sheet.axd-chat{width:min(980px,100vw)!important}}',
+    '.axd-chat .amr-head,.axd-chat .zb-head,.axd-chat .apex-chat-log,.axd-chat .zb-body,.axd-chat .amr-body,.axd-chat .zb-composer{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}',
     '.axd-chat .apex-chat-log,.axd-chat .zb-body,.axd-chat .amr-body{background:transparent!important}',
+    '.axd-chat .amr-head,.axd-chat .zb-head{flex-wrap:wrap!important}',
+    '.axd-chat .amr-head>*,.axd-chat .zb-head>*{min-width:0!important;max-width:100%!important}',
+    '.axd-chat .amr-st{flex:1 1 120px!important;min-width:0!important;overflow-wrap:anywhere}',
+    '.axd-chat .apex-bub,.axd-chat .zb-msg,.axd-chat .amr-m{max-width:min(88%,560px)!important;min-width:0!important;overflow-wrap:anywhere!important;word-break:break-word!important}',
+    '.axd-chat .amr-m.a,.axd-chat .zb-zolai,.axd-chat .apex-bub.a{max-width:min(92%,720px)!important}',
+    '.axd-chat img,.axd-chat video,.axd-chat audio,.axd-chat pre,.axd-chat table{max-width:100%!important}',
+    '.axd-chat pre{overflow-x:auto!important}',
     '.axd-chat .apex-bub.u,.axd-chat .zb-m.me,.axd-chat .amr-m.u{background:var(--axd-me,#6948CC)!important}',
     '.axd-chat .apex-bub.a,.axd-chat .zb-m.them,.axd-chat .amr-m.a{background:var(--axd-them,#fff)!important;color:var(--axd-ink,#1E1B3A)!important}',
-    /* composer: question row full width + round send, glued to keyboard */
-    '.axd-comp{display:flex!important;gap:8px;align-items:flex-end;width:100%;box-sizing:border-box;padding:8px;background:transparent;border-top:0!important}',
-    '.axd-comp textarea{flex:1 1 auto!important;width:100%!important;min-width:0;min-height:52px;max-height:130px;border-radius:26px!important;padding:14px 18px!important;font-size:1rem;resize:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}',
+    /* composer: file + flexible question + send always inside the sheet */
+    '.axd-comp{display:flex!important;gap:6px!important;align-items:flex-end!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:8px max(8px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-right))!important;background:transparent;border-top:0!important;overflow:hidden!important}',
+    '.zb-composer .axd-comp{padding-inline:0!important;padding-bottom:0!important}',
+    '.axd-comp textarea{flex:1 1 0!important;width:auto!important;max-width:100%!important;min-width:0!important;min-height:52px;max-height:130px;border-radius:26px!important;padding:14px 16px!important;font-size:1rem;resize:none;box-shadow:0 1px 4px rgba(0,0,0,.18)}',
     '.axd-comp textarea::placeholder{color:transparent!important}',
-    '.axd-send{flex:none!important;width:52px!important;height:52px!important;min-height:52px!important;border-radius:50%!important;padding:0!important;display:grid;place-items:center;font-size:20px;background:#6948CC!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
+    '.axd-comp>button{flex:0 0 auto!important;min-width:0!important;max-width:72px!important;white-space:normal!important}',
+    '.axd-send{flex:0 0 52px!important;width:52px!important;height:52px!important;min-height:52px!important;border-radius:50%!important;padding:0!important;display:grid;place-items:center;font-size:20px;background:#6948CC!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
     '.axd-send span{display:none}',
-    '.axd-bar{display:flex;gap:6px;align-items:center;padding:4px 10px;flex:none;flex-wrap:wrap}',
-    '.axd-bar button{border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.85);color:#1E1B3A;border-radius:999px;min-height:36px;padding:4px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}',
+    /* themes wrap onto visible rows; no chip is pushed off either edge */
+    '.axd-bar{display:flex;gap:6px;align-items:center;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:6px 10px;flex:none;flex-wrap:wrap!important;overflow:hidden!important}',
+    '.axd-bar button{flex:0 1 auto!important;max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.85);color:#1E1B3A;border-radius:999px;min-height:36px;padding:4px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}',
     '.axd-bar button.on{background:#6948CC;color:#fff}',
     'body.axd-kb nav,body.axd-kb .bottom-nav,body.axd-kb .tabbar{display:none!important}',
     '.zb-sheet,.amr-sheet{height:var(--axd-vvh,100dvh)!important;top:var(--axd-vvt,0px)!important}',
-    '.amr-sheet{top:var(--axd-vvt,0px)!important;bottom:auto!important;border-radius:0!important;max-width:100%!important}',
-    'body .modal:has(.apex-chat-full){height:var(--axd-vvh,100dvh)!important;max-height:var(--axd-vvh,100dvh)!important}'
+    '.amr-sheet{bottom:auto!important;border-radius:0!important}',
+    'body .modal:has(.apex-chat-full){width:min(860px,100vw)!important;max-width:100vw!important;box-sizing:border-box!important;height:var(--axd-vvh,100dvh)!important;max-height:var(--axd-vvh,100dvh)!important;overflow:hidden!important}',
+    '@media(max-width:430px){.axd-comp{gap:5px!important}.axd-send{flex-basis:48px!important;width:48px!important;height:48px!important;min-height:48px!important}.axd-comp>button{max-width:58px!important;padding-inline:8px!important}.axd-bar{padding-inline:8px}.axd-bar button{padding-inline:9px}}',
+    '.axd-live{background-size:220% 220%!important;animation:axdLive 14s ease-in-out infinite alternate}',
+    '@keyframes axdLive{from{background-position:0% 40%}to{background-position:100% 60%}}',
+    '@media(prefers-reduced-motion:reduce){.axd-live{animation:none}}',
+    '.axd-picker{position:absolute;inset:0;z-index:80;background:#0B0B12;color:#fff;overflow:auto;padding:14px max(12px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));box-sizing:border-box}',
+    '.axd-picker h3{margin:18px 2px 10px;font-size:1rem}.axd-picker-head{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:-14px;background:#0B0B12;padding:10px 0;z-index:2}',
+    '.axd-picker-head strong{font-size:1.15rem}.axd-picker-head button,.axd-picker-actions button{min-height:42px;border-radius:999px;border:1px solid #ffffff33;background:#1F2433;color:#fff;padding:8px 14px;font:inherit;font-weight:700}',
+    '.axd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}',
+    '.axd-card{position:relative;aspect-ratio:9/15;border:2px solid transparent;border-radius:16px;overflow:hidden;padding:12px 9px;color:#fff;text-align:start;font:inherit;cursor:pointer;background-size:cover;background-position:center;box-shadow:inset 0 -54px 34px rgba(0,0,0,.38)}',
+    '.axd-card.on{border-color:#fff;outline:2px solid #7C3AED}.axd-card .pv{display:block;width:62%;height:24px;border-radius:9px 9px 9px 3px;margin-bottom:8px;box-shadow:0 2px 7px rgba(0,0,0,.25)}',
+    '.axd-card .pv.me{margin-inline-start:auto;border-radius:9px 9px 3px 9px}.axd-card b{position:absolute;inset-inline:9px;bottom:9px;font-size:.82rem;text-shadow:0 1px 4px #000}',
+    '.axd-card .ck{position:absolute;inset-inline-end:8px;bottom:34px;width:26px;height:26px;border-radius:50%;background:#fff;color:#111;display:none;place-items:center;font-weight:900}.axd-card.on .ck{display:grid}',
+    '.axd-picker-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}',
+    '.axd-chat .zb-head,.axd-chat .amr-head{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--axd-them) 82%,transparent)!important;border-bottom:1px solid rgba(127,127,160,.18);padding:10px 12px!important}',
+    '.axd-chat .apex-bub,.axd-chat .zb-msg,.axd-chat .amr-m{border-radius:18px!important;padding:11px 14px!important;box-shadow:0 2px 10px rgba(10,8,40,.14);line-height:1.65}',
+    '.axd-chat .apex-bub.u,.axd-chat .zb-m.me,.axd-chat .amr-m.u{border-end-end-radius:5px!important;color:var(--axd-me-ink,#fff)!important}',
+    '.axd-chat .apex-bub.a,.axd-chat .zb-m.them,.axd-chat .amr-m.a{border-end-start-radius:5px!important}',
+    '.axd-comp textarea{background:var(--axd-them)!important;color:var(--axd-ink)!important;border:1px solid rgba(127,127,160,.25)!important;caret-color:#7C3AED}',
+    '.axd-theme-btn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(127,127,160,.3);background:var(--axd-them);color:var(--axd-ink);font-size:19px;cursor:pointer;display:grid;place-items:center}',
+    '.axd-bar{display:none!important}',
   ].join('');
   var st = document.createElement('style'); st.id = 'apex-chat-design-css'; st.textContent = css;
   (document.head || document.documentElement).appendChild(st);
@@ -55,40 +125,81 @@
     var key = chatKey(root), prefs = load('apex-chat-theme', {}), p = prefs[key] || {};
     var th = THEMES[p.theme] || THEMES.apex;
     root.classList.add('axd-chat');
+    root.classList.toggle('axd-live', !!th.live && !p.bg);
     root.style.setProperty('--axd-bg', th.bg); root.style.setProperty('--axd-me', th.me);
     root.style.setProperty('--axd-them', th.them); root.style.setProperty('--axd-ink', th.ink);
-    root.style.backgroundImage = p.bg ? 'url(' + p.bg + ')' : '';
-    root.querySelectorAll('.axd-bar button[data-th]').forEach(function (b) { b.classList.toggle('on', b.dataset.th === (p.theme || 'apex')); });
+    var mx=/^#([0-9a-f]{6})$/i.exec(th.me), lum=mx?(0.2126*parseInt(mx[1].slice(0,2),16)+0.7152*parseInt(mx[1].slice(2,4),16)+0.0722*parseInt(mx[1].slice(4,6),16))/255:0;
+    root.style.setProperty('--axd-me-ink', lum>0.72?'#1E1B3A':'#FFFFFF');
+    root.style.backgroundColor = th.bg;
+    root.style.setProperty('background-image', p.bg ? 'url("' + p.bg + '")' : (th.css || 'none'), 'important');
+    root.style.backgroundSize = th.cat === 'doodle' && !p.bg ? '24px 24px,36px 36px,cover' : 'cover';
+    root.querySelectorAll('[data-th]').forEach(function (b) {
+      var on = b.dataset.th === (p.theme || 'apex');
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
   }
+  function setTheme(root,id){var prefs=load('apex-chat-theme',{}),k=chatKey(root);prefs[k]=prefs[k]||{};prefs[k].theme=id;delete prefs[k].bg;save('apex-chat-theme',prefs);applyTheme(root);}
   function themeBar(root) {
     if (root.querySelector('.axd-bar')) return;
+    if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
     var bar = document.createElement('div'); bar.className = 'axd-bar';
     bar.setAttribute('aria-label', 'ثيم الدردشة وخلفية');
-    Object.keys(THEMES).forEach(function (id) {
-      var b = document.createElement('button'); b.type = 'button'; b.dataset.th = id; b.textContent = THEMES[id].name;
-      b.onclick = function () { var prefs = load('apex-chat-theme', {}); var k = chatKey(root); prefs[k] = prefs[k] || {}; prefs[k].theme = id; save('apex-chat-theme', prefs); applyTheme(root); };
-      bar.appendChild(b);
-    });
     var file = document.createElement('input'); file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
-    var gal = document.createElement('button'); gal.type = 'button'; gal.textContent = '🖼 خلفية من المعرض';
-    gal.onclick = function () { file.click(); };
     file.onchange = function () {
-      var f = file.files && file.files[0]; if (!f) return;
+      var f = file.files && file.files[0]; file.value = ''; if (!f) return;
       var img = new Image(), url = URL.createObjectURL(f);
+      img.onerror = function(){ URL.revokeObjectURL(url); alert('تعذر قراءة الصورة، جرّب صورة أخرى'); };
       img.onload = function () {
-        var c = document.createElement('canvas'), s = Math.min(1, 900 / img.width);
-        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
-        var prefs = load('apex-chat-theme', {}), k = chatKey(root);
-        prefs[k] = prefs[k] || {}; prefs[k].bg = c.toDataURL('image/jpeg', 0.72);
-        save('apex-chat-theme', prefs); applyTheme(root);
+        var prefs = load('apex-chat-theme', {}), k = chatKey(root), saved = false;
+        var tries = [[900,0.72],[640,0.6],[480,0.5],[360,0.45]];
+        for (var i=0;i<tries.length && !saved;i++) {
+          var c = document.createElement('canvas'), sc = Math.min(1, tries[i][0] / img.width);
+          c.width = Math.max(1,Math.round(img.width * sc)); c.height = Math.max(1,Math.round(img.height * sc));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          prefs[k] = prefs[k] || {}; prefs[k].bg = c.toDataURL('image/jpeg', tries[i][1]);
+          try { localStorage.setItem('apex-chat-theme', JSON.stringify(prefs));
+            saved = (load('apex-chat-theme',{})[k]||{}).bg === prefs[k].bg;
+          } catch(e) { saved = false; }
+        }
+        if (!saved) { alert('الصورة كبيرة على مساحة الحفظ المحلية، جرّب صورة أصغر'); return; }
+        applyTheme(root);
+        var pk=root.querySelector('.axd-picker'); if(pk)pk.remove();
       };
       img.src = url;
     };
-    var clr = document.createElement('button'); clr.type = 'button'; clr.textContent = 'إزالة الخلفية';
-    clr.onclick = function () { var prefs = load('apex-chat-theme', {}), k = chatKey(root); if (prefs[k]) delete prefs[k].bg; save('apex-chat-theme', prefs); applyTheme(root); };
-    bar.append(gal, clr, file);
+    function openPicker(){
+      root.querySelectorAll('.axd-picker').forEach(function(x){x.remove();});
+      var pk=document.createElement('section');pk.className='axd-picker';pk.setAttribute('aria-label','سمة الدردشة');
+      var head=document.createElement('div');head.className='axd-picker-head';
+      head.innerHTML='<strong>سمة الدردشة</strong>';
+      var close=document.createElement('button');close.type='button';close.textContent='إغلاق';close.onclick=function(){pk.remove();};head.appendChild(close);pk.appendChild(head);
+      CATS.forEach(function(cat){
+        var h=document.createElement('h3');h.textContent=cat[1];pk.appendChild(h);
+        var grid=document.createElement('div');grid.className='axd-grid';
+        Object.keys(THEMES).filter(function(id){return THEMES[id].cat===cat[0];}).forEach(function(id){
+          var th=THEMES[id],card=document.createElement('button');
+          card.type='button';card.className='axd-card';card.dataset.th=id;card.setAttribute('aria-label','ثيم '+th.name);
+          card.style.backgroundColor=th.bg;card.style.backgroundImage=th.css||'';
+          if(th.cat==='doodle')card.style.backgroundSize='18px 18px,26px 26px,cover';
+          card.innerHTML='<span class="pv them"></span><span class="pv me"></span><span class="ck">✓</span><b></b>';
+          card.querySelector('.them').style.background=th.them;card.querySelector('.me').style.background=th.me;
+          card.querySelector('b').textContent=th.name;
+          card.onclick=function(){setTheme(root,id);};
+          grid.appendChild(card);
+        });
+        pk.appendChild(grid);
+      });
+      var actions=document.createElement('div');actions.className='axd-picker-actions';
+      var gal=document.createElement('button');gal.type='button';gal.textContent='🖼 خلفية من المعرض';gal.onclick=function(){file.click();};
+      var clr=document.createElement('button');clr.type='button';clr.textContent='إزالة خلفية المعرض';
+      clr.onclick=function(){var prefs=load('apex-chat-theme',{}),k=chatKey(root);if(prefs[k])delete prefs[k].bg;save('apex-chat-theme',prefs);applyTheme(root);};
+      actions.append(gal,clr);pk.appendChild(actions);root.appendChild(pk);applyTheme(root);
+    }
+    var open=document.createElement('button');open.type='button';open.className='axd-theme-btn';open.textContent='🎨';open.title='الثيمات والخلفية';open.setAttribute('aria-label','الثيمات والخلفية');open.onclick=openPicker;
+    bar.append(file);
+    var head=root.querySelector('.zb-head,.amr-head,.apex-chat-head');
+    if(head)head.appendChild(open); else bar.appendChild(open);
     var log = root.querySelector('.apex-chat-log,.zb-body,.amr-body');
     if (log && log.parentNode) log.parentNode.insertBefore(bar, log); else root.prepend(bar);
   }
@@ -131,5 +242,5 @@
   }
   new MutationObserver(function () { scan(); }).observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState !== 'loading') scan(); else document.addEventListener('DOMContentLoaded', scan);
-  window.APEX_CHAT_DESIGN = { themes: THEMES, scan: scan };
+  window.APEX_CHAT_DESIGN = { themes: THEMES, categories: CATS, scan: scan };
 })();

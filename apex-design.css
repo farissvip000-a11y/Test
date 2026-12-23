@@ -1259,3 +1259,17 @@ body .hero .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
   body #apex-ai-fab{inset-inline-end:96px!important}
   body .a233-launch{inset-inline-end:148px!important;padding-inline:9px;font-size:.82rem}
 }
+
+/* ---------- v5.318 RTL/overflow guard (Fariss screenshot) ----------
+   No screen may extend past either viewport edge. Flex/grid children
+   may shrink; media and long words stay inside their containers.
+   Intentional horizontal scrollers keep their own overflow-x:auto. */
+html,body{max-width:100%;overflow-x:clip}
+*,*::before,*::after{box-sizing:border-box}
+img,video,canvas,svg,iframe{max-width:100%}
+#app,#main,.modal,.modal-back,.sheet,.panel,.card{min-width:0;max-width:100vw}
+.modal{overflow-x:hidden}
+.row,.toolbar,.actions,.chips,.tabs{min-width:0;max-width:100%}
+.row>*,.toolbar>*,.actions>*,.chips>*,.tabs>*{min-width:0}
+input,textarea,select,button{max-width:100%}
+pre,code{overflow-wrap:anywhere}
