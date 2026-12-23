@@ -75,7 +75,9 @@
       att_parts: m.att_parts || m.attachment_parts || null,
       state: m.state || 'pending', reply: reply, ts: m.ts || null,
       edited: !!m.edited, pinned: !!m.pinned, quote: m.quote || null,
-      reply_edited: !!m.reply_edited, reply_pinned: !!m.reply_pinned
+      reply_edited: !!m.reply_edited, reply_pinned: !!m.reply_pinned,
+      /* v5.333 Fariss: internal feature tasks NEVER appear in chat */
+      internal: !!(m.internal || /^feat-/.test(String(m.client_id || '')) || /^\[مهمة ميزة/.test(String(m.text || '')))
     };
   }
   function mergeMessages(local, server) {
@@ -86,7 +88,7 @@
       if (m.reply && !m.reply.b64 && old && old.reply && old.reply.b64) m.reply.b64 = old.reply.b64;
       if (!m.attachment_b64 && old && old.attachment_b64) m.attachment_b64 = old.attachment_b64;
       if (old) { m.edited = old.edited; m.pinned = old.pinned; m.quote = old.quote;
-        m.reply_edited = old.reply_edited; m.reply_pinned = old.reply_pinned;
+        m.reply_edited = old.reply_edited; m.reply_pinned = old.reply_pinned; m.internal = !!(m.internal || old.internal);
         if (old.edited) m.text = old.text; }
       byClient[m.client_id] = m; out.push(m);
     });
@@ -94,6 +96,8 @@
     return out.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
   }
 
+  function isInternalMsg(m) { return !!(m && (m.internal || /^feat-/.test(String(m.client_id || '')) || /^\[مهمة ميزة/.test(String(m.text || '')))); }
+  function visibleMsgs(list) { return (list || []).filter(function (m) { return !isInternalMsg(m); }); }
   function pollDelay(list, failures) {
     if (failures > 0) return Math.min(POLL_BACKOFF_MS, 3000 * Math.pow(2, Math.min(failures - 1, 3)));
     var waiting = (list || []).some(function (m) { return m.state === 'pending' || m.state === 'claimed' || m.state === 'queued_offline'; });
@@ -208,7 +212,7 @@
   }
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
-              normalizeMsg: normalizeMsg, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
+              normalizeMsg: normalizeMsg, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
               MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
@@ -693,15 +697,31 @@
     }).then(function () { refreshing = false; schedulePoll(); });
   }
 
-  /* ---------- v5.331: Muse as an AI provider for every APEX feature ----------
-     ask() sends one feature task as a normal relay message (visible in the
-     Zolai chat, so nothing happens invisibly) and waits for the reply text.
-     Images/files ride as the message attachment. No Gemini key involved. */
+  /* ---------- v5.331 Muse provider; v5.333 Fariss: feature tasks are
+     INTERNAL — never shown in the chat UI, never counted unread; the result
+     goes to the feature only. Images/files ride as the attachment. */
+  function montageImages(images) {
+    var list = (images || []).map(function (b) { return String(b || '').replace(/^data:[^,]+,/, ''); }).filter(Boolean);
+    if (list.length <= 1) return Promise.resolve(list[0] || '');
+    return Promise.all(list.map(function (b64) {
+      return new Promise(function (res) { var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = 'data:image/jpeg;base64,' + b64; });
+    })).then(function (ims) {
+      ims = ims.filter(Boolean); if (!ims.length) return list[0];
+      var W = 1000, gap = 12, hs = ims.map(function (im) { return Math.max(1, Math.round(im.height * W / Math.max(1, im.width))); });
+      var H = hs.reduce(function (a, b) { return a + b; }, 0) + gap * (ims.length - 1);
+      var scale = H > 12000 ? 12000 / H : 1;
+      var cv = document.createElement('canvas'); cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+      var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, cv.width, cv.height);
+      var y = 0; ims.forEach(function (im, i) { cx.drawImage(im, 0, y * scale, W * scale, hs[i] * scale); y += hs[i] + gap; });
+      return cv.toDataURL('image/jpeg', 0.82).replace(/^data:[^,]+,/, '');
+    }).catch(function () { return list[0]; });
+  }
   function ask(prompt, opts) {
     opts = opts || {};
     if (!configured()) { var e0 = new Error('اربط Muse أولًا من زر Muse داخل APEX'); e0.code = 'muse-unlinked'; return Promise.reject(e0); }
     var clientId = 'feat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
     var text = String(prompt || '');
+    if (!opts.visible && text.indexOf('[مهمة ميزة') !== 0) text = '[مهمة ميزة داخلية داخل APEX — نفّذها وأعد النتيجة فقط بالصيغة المطلوبة، بلا مقدمات]\n\n' + text;
     var msg = { client_id: clientId, text: text };
     var send;
     if (opts.blob) {
@@ -711,18 +731,21 @@
         return postMessageChunked(msg, opts.onProgress);
       });
     } else if (opts.images && opts.images.length) {
-      msg.attachment_b64 = String(opts.images[0] || '').replace(/^data:[^,]+,/, '');
-      msg.attachment_name = 'page-image.jpg'; msg.attachment_mime = 'image/jpeg';
-      if (opts.images.length > 1) msg.text += '\n\n[مرفقة صورة واحدة من ' + opts.images.length + ' صور صفحات؛ النص الكامل موجود في الرسالة]';
-      send = postMessageChunked(msg, opts.onProgress);
+      /* v5.333: ALL page images ride in ONE attachment (vertical montage,
+         labelled in order) instead of silently sending only the first. */
+      send = montageImages(opts.images).then(function (b64) {
+        msg.attachment_b64 = b64; msg.attachment_name = 'page-images.jpg'; msg.attachment_mime = 'image/jpeg';
+        if (opts.images.length > 1) msg.text += '\n\n[المرفق صورة واحدة مركّبة من ' + opts.images.length + ' صور صفحات مرتبة من الأعلى إلى الأسفل بنفس ترتيب ذكرها؛ اقرأها كلها]';
+        return postMessageChunked(msg, opts.onProgress);
+      });
     } else {
       send = postMessage(msg);
     }
     if (opts.onStatus) opts.onStatus('أُرسل الطلب إلى ' + name() + '… بانتظار الرد داخل APEX');
-    var local = normalizeMsg({ client_id: clientId, text: text, state: 'pending', ts: Date.now(),
+    var local = normalizeMsg({ client_id: clientId, text: text, state: 'pending', ts: Date.now(), internal: !opts.visible,
       attachment_name: msg.attachment_name || null, attachment_mime: msg.attachment_mime || null });
     msgs = mergeMessages(msgs, [local]); saveMsgs(); render();
-    var deadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
+    var askStarted = Date.now(); var deadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
     return send.then(function poll() {
       if (opts.signal && opts.signal.aborted) { var ea = new Error('Aborted'); ea.name = 'AbortError'; throw ea; }
       return call('/v1/apex/messages').then(function (j) {
@@ -730,10 +753,10 @@
         museOnline = !!j.muse_online; if (j.last_muse) lastMuseTs = j.last_muse;
         msgs = mergeMessages(msgs, j.messages || []); saveMsgs(); render();
         var mine = msgs.filter(function (m) { return m.client_id === clientId; })[0];
-        if (mine && mine.reply && mine.reply.text) return { text: mine.reply.text, reply: mine.reply, message: mine };
+        if (mine && mine.reply && (mine.reply.text || mine.reply.b64 || mine.reply.has_b64)) return { text: mine.reply.text || '', reply: mine.reply, message: mine }; // v5.333 audio-only replies (TTS) complete too
         if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
         if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
-        return sleep(3000).then(poll);
+        return sleep(Date.now() - askStarted < 90000 ? 1200 : 3000).then(poll); // v5.332 speed: fast poll while reply is likely, then ease off (data)
       });
     });
   }
@@ -819,6 +842,7 @@
     '.amr-filecard{border:1px solid rgba(127,127,160,.3);background:linear-gradient(135deg,rgba(105,72,204,.14),rgba(14,165,164,.12))}',
     '.amr-filecard .ic{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(145deg,#6948CC,#0EA5A4);color:#fff}',
     '.amr-dlbtn{display:inline-flex;gap:7px;align-items:center;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#6948CC,#0EA5A4);color:#fff;box-shadow:0 4px 14px rgba(75,58,154,.35)}',
+    '.amr-jump{position:absolute;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:5;border:0;border-radius:999px;padding:10px 16px;font:inherit;font-weight:900;cursor:pointer;background:#5838B5;color:#fff;box-shadow:0 8px 24px rgba(40,20,90,.45)}',
     '.amr-editbox{width:100%;box-sizing:border-box;min-height:90px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit}'
   ].join('');
   var style = el('style'); style.textContent = css; document.head.appendChild(style);
@@ -888,11 +912,16 @@
   quoteCancel.title = 'إلغاء الاقتباس'; quoteCancel.setAttribute('aria-label', 'إلغاء الاقتباس');
   quoteCancel.onclick = function () { quoteCtx = null; renderQuoteBar(); };
   quoteBar.append(quoteText, quoteCancel);
-  sheet.append(head, searchBar, pinBar, body, selBar, progBar, chipBar, quoteBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
+  var jumpBtn = el('button', 'amr-jump', '↓ رسائل جديدة'); jumpBtn.type = 'button'; jumpBtn.style.display = 'none';
+  jumpBtn.setAttribute('aria-label', 'النزول إلى أحدث رسالة');
+  jumpBtn.onclick = function () { stickBottom = true; body.scrollTop = body.scrollHeight; jumpBtn.style.display = 'none'; };
+  var stickBottom = true, anchorTop = 0; // v5.333 user intent + reading anchor
+  body.addEventListener('scroll', function () { if (render._busy) return; stickBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80; if (!stickBottom) anchorTop = body.scrollTop; if (stickBottom) jumpBtn.style.display = 'none'; }, { passive: true });
+  sheet.append(head, searchBar, pinBar, body, selBar, progBar, chipBar, quoteBar, foot, jumpBtn); panel.appendChild(sheet); document.body.appendChild(panel);
 
   function unread() {
     var seen = load(SEEN_KEY, 0);
-    return msgs.filter(function (m) { return m.state === 'answered' && m.reply && (m.reply.ts || m.ts || 0) > seen; }).length;
+    return msgs.filter(function (m) { return !isInternalMsg(m) && m.state === 'answered' && m.reply && (m.reply.ts || m.ts || 0) > seen; }).length;
   }
   function renderFab() {
     fabLabel.textContent = museButtonLabel(name(), navigator.onLine);
@@ -1064,7 +1093,7 @@
   }
   function renderBars() {
     var pinned = null;
-    msgs.forEach(function (m) {
+    visibleMsgs(msgs).forEach(function (m) {
       if (m.pinned) pinned = m.text;
       if (m.reply_pinned && m.reply) pinned = m.reply.text;
     });
@@ -1175,11 +1204,13 @@
        bottom when already near it. */
     var prevTop = body.scrollTop;
     var nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 160;
+    var vis = visibleMsgs(msgs);
+    var newVisible = vis.length > (render._seen || 0) || vis.some(function (m) { return m.reply && (m.reply.ts || m.ts || 0) > (render._seenTs || 0); });
     body.textContent = '';
-    if (!msgs.length) body.appendChild(el('div', 'amr-note',
+    if (!vis.length) body.appendChild(el('div', 'amr-note',
       'هذه دردشتك مع ' + name() + ' الحقيقي داخل APEX. الرسالة تصل صندوقه، ويرد عند متابعته — بلا أي خروج من التطبيق وبلا بديل آخر.'));
     var lastReply = null;
-    msgs.forEach(function (m) {
+    vis.forEach(function (m) {
       var u = el('div', 'amr-m u' + (selected[m.client_id] ? ' sel' : ''));
       if (m.quote) u.appendChild(el('div', 'amr-quote', m.quote));
       if (m.attachment_name || m.attachment_b64) {
@@ -1219,7 +1250,17 @@
     });
     renderBars();
     if (searchQuery) applySearch(false);
-    body.scrollTop = nearBottom && !searchQuery ? body.scrollHeight : prevTop;
+    /* v5.333 Fariss: reading position NEVER moves on its own. Auto-bottom
+       only when already at the bottom AND a new visible message arrived;
+       otherwise keep the exact scrollTop and offer the jump button. */
+    render._busy = true;
+    if (!searchQuery && stickBottom && nearBottom && newVisible) { body.scrollTop = body.scrollHeight; jumpBtn.style.display = 'none'; }
+    else { body.scrollTop = anchorTop || prevTop; if (!searchQuery && newVisible && !stickBottom) jumpBtn.style.display = ''; }
+    var restoreTop = anchorTop || prevTop;
+    requestAnimationFrame(function () { if (!stickBottom && !searchQuery) body.scrollTop = restoreTop;
+      setTimeout(function () { render._busy = false; if (!stickBottom && !searchQuery && Math.abs(body.scrollTop - restoreTop) > 2) body.scrollTop = restoreTop; }, 60); });
+    render._seen = vis.length;
+    render._seenTs = vis.reduce(function (a, m) { return Math.max(a, m.reply ? (m.reply.ts || m.ts || 0) : 0); }, render._seenTs || 0);
     foot.style.display = '';
   }
 

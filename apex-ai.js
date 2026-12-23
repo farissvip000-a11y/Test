@@ -356,7 +356,7 @@ function askCard(allDocs, opts = {}, back = null) {
   const history = []; let cache = { id: null, text: '' }; let busy = false; let chat = opts.resume || null; let lastQ = '';
   const fmt = fmtRich;
   const curDoc = () => allDocs.find((x) => x.id === docSel.value) || null;
-  const scroll = () => { log.scrollTop = log.scrollHeight; };
+  const scroll = (force) => { if (force || log.scrollHeight - log.scrollTop - log.clientHeight < 240) if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight; }; // v5.333 never yank reading position
   async function getText() {
     if (paste.value.trim().length > 50) return paste.value;
     const d = allDocs.find((x) => x.id === docSel.value); if (!d) throw new AiError('nosrc', 'no source');
@@ -370,7 +370,7 @@ function askCard(allDocs, opts = {}, back = null) {
     cache = { id: d.id, text }; return text;
   }
   const flash = (btn, txt) => { const o = btn.textContent; btn.textContent = txt; setTimeout(() => { btn.textContent = o; }, 1400); };
-  function userBubble(text) { const em = log.querySelector('.axh-empty'); if (em) em.remove(); const el = h('div', { class: 'axc-m u' }, h('div', { class: 'axc-b' }, text), h('div', { class: 'st', role: 'status' })); log.append(el); scroll(); return el; }
+  function userBubble(text) { const em = log.querySelector('.axh-empty'); if (em) em.remove(); const el = h('div', { class: 'axc-m u' }, h('div', { class: 'axc-b' }, text), h('div', { class: 'st', role: 'status' })); log.append(el); scroll(true); return el; }
   const keyBar = h('div', { class: 'apex-keybar', role: 'status', style: { margin: '8px 10px 0' } });
   const paintKeyBar = () => { const ks = keyStatus ? keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.hidden = !bad; keyBar.style.margin = '8px 10px 0'; keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('إعدادات المفتاح', 'Key settings'))); };
   paintKeyBar();
@@ -1185,6 +1185,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       h('div', { class: 'field' }, h('label', null, L('اللغة', 'Language')), langSel)),
     profBox, advanced,
     h('div', { class: 'ppt-actions' }, genBtn, cancelBtn, elapsedEl), status, out);
+  try { if (creds('ppt').provider === 'muse' && !profCb.checked) { profCb.checked = true; applyProf(); } } catch (e) {} // v5.333 Muse opens in professional meeting mode
   const m = modal({ title: L('PPT Studio — إنشاء وتحرير العروض', 'PPT Studio — create & edit decks'), wide: true, body: form, actions: [{ label: t('close'), kind: 'ghost' }] });
   let ctl = null; let span = null; // v5.277: span lives in aiSlides scope so preview()/makeFile can read sourcePageCount (was run()-local -> 'span is not defined' on save/download)
   const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
@@ -1193,7 +1194,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   if (!window.ApexStudio && window.__apexStudioReady) window.__apexStudioReady.then((ok) => { if (ok && window.ApexStudio) { anatomySubject.textContent = ''; window.ApexStudio.anatomyCatalog().forEach((x) => anatomySubject.append(h('option', { value: x.id }, x.labelEn + ' · BodyParts3D'))); } });
   const effFontScale = () => { const v = fontScaleOf(); if (v != null) return v; return fsPrompt != null ? fsPrompt : null; };
   async function run() {
-    if (!guard() || genBtn.disabled) return; // no duplicate submit out.textContent = ''; const c = creds('ppt');
+    if (!guard() || genBtn.disabled) return; // no duplicate submit (v5.333: this line once swallowed `const c` into the comment -> 'c is not defined', dead Generate button)
+    out.textContent = ''; const c = creds('ppt');
     // v5.205: no key + a source file = local extractive slides (labelled), not a dead end; topic mode truly needs a key.
     if (needKey(c) && !presetText && docSel.value === '__topic__') { status.textContent = t('ai_need_key') + ' ' + L('أو اختر ملفًا لبناء شرائح محلية من مصدره بدون مفتاح.', 'Or pick a file to build local slides from its source without a key.'); return; }
     genBtn.disabled = true; cancelBtn.hidden = false; cancelBtn.style.display = ''; status.textContent = t('ai_working'); ctl = new AbortController(); styleObj = null;
@@ -1203,6 +1205,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       if (topicMode && !topic) { status.textContent = L('اكتب الموضوع أولاً', 'Enter a topic first'); return; }
       const src = presetText ? { name: name || 'text', kind: 'txt', subjectId: null, folderId: null } : topicMode ? { name: topic, subjectId: null, folderId: null } : docs.find((x) => x.id === docSel.value); if (!src) throw new ai.AiError('nosrc', 'no source');
       if (!window.ApexStudio && window.__apexStudioLoad) { status.textContent = L('جاري تجهيز استوديو الشرائح…', 'Preparing slide studio…'); const okStudio = await window.__apexStudioLoad(); if (!okStudio) warnStudio(); }
+      const museWay = c.provider === 'muse'; // v5.333 Fariss: Muse slides = OUR meeting way, not the Gemini way
+      if (museWay) { profCb.checked = true; templateSel.value = 'F'; embedCb.checked = true; langSel.value = 'both'; if (!topicMode) verbCb.checked = true; }
       const verb = verbCb.checked && !topicMode; const lang = langSel.value; const instrText = instr.value.trim(); const warn = [];
       let text = ''; const from = Number(pFrom.value) || 0, to = Number(pTo.value) || 0;
       if (!rangeBox.hidden && (from || to)) {
@@ -1233,7 +1237,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         }
       }
       const srcWordsAll = text ? text.split(/\s+/).filter(Boolean).length : 0;
-      const capN = (Number(count.value) > 0) ? Number(count.value) : (text ? Math.max(8, Math.min(60, Math.ceil(srcWordsAll / 80))) : 0); // v5.215 hard cap incl. verbatim
+      const capN = (Number(count.value) > 0) ? Number(count.value) : (text ? (c.provider === 'muse' && verb ? Math.max(8, Math.ceil(srcWordsAll / 55)) : Math.max(8, Math.min(60, Math.ceil(srcWordsAll / 80)))) : 0); // v5.333 Muse verbatim: whole file, cap scales with content, never squeezed
       const wantN = Number(count.value) || 0;
       const appendixN = (appendixCb.checked && text) ? Math.ceil(srcWordsAll / 120) : 0;
       const anatomyN = (anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0;
@@ -1442,7 +1446,7 @@ function aiAsk(d) {
     const el = h('div', { class: 'apex-bub ' + (role === 'user' ? 'u' : 'a') });
     const body = h('div', { html: fmt(msg) }); el.append(body);
     if (role === 'user') el.append(h('div', { class: 'st', role: 'status' }));
-    log.append(el); log.scrollTop = log.scrollHeight;
+    log.append(el); if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight;
     return el;
   };
   async function send(questionOverride) {
@@ -1458,7 +1462,7 @@ function aiAsk(d) {
     const fail = (msg) => {
       st.textContent = '✖ ' + msg;
       const rb = h('button', { class: 'btn sm secondary', type: 'button', style: { marginTop: '6px' }, onclick: () => { ub.remove(); send(question); } }, L('إعادة الإرسال', 'Retry'));
-      ub.append(rb); log.scrollTop = log.scrollHeight;
+      ub.append(rb); if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight;
     };
     let wait;
     try {
@@ -1485,10 +1489,10 @@ function aiAsk(d) {
       }
       wait = bubble('ai', '…');
       const raw = spread
-        ? await explainRange(ctx, question, c, undefined, ai.CHAT_SYSTEM, `\nFOCUS: this is part {i} of {n} of ${lo ? 'the chosen pages' : 'the sheet'}. Answer the question using this part. If the question covers the whole sheet, cover this part only. Keep the page or slide markers in your answer.`, (done, n) => { status.textContent = ar ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait) { wait.firstChild.innerHTML = fmt(txt + '\n\n…'); log.scrollTop = log.scrollHeight; } })
+        ? await explainRange(ctx, question, c, undefined, ai.CHAT_SYSTEM, `\nFOCUS: this is part {i} of {n} of ${lo ? 'the chosen pages' : 'the sheet'}. Answer the question using this part. If the question covers the whole sheet, cover this part only. Keep the page or slide markers in your answer.`, (done, n) => { status.textContent = ar ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait) { wait.firstChild.innerHTML = fmt(txt + '\n\n…'); if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight; } })
         : await ai.callModel({ ...c, system: ai.CHAT_SYSTEM, maxTokens: 4500, cont: true, prompt: ai.buildChatPrompt(ctx, question, history, budget) });
       const ans = String(raw).trim(); wait.firstChild.innerHTML = fmt(ans); history.push({ role: 'user', text: question }, { role: 'ai', text: ans });
-      st.textContent = L('✓ أُرسل ووصل الرد', '✓ Sent — reply received'); status.textContent = ''; log.scrollTop = log.scrollHeight; paintKeyBar();
+      st.textContent = L('✓ أُرسل ووصل الرد', '✓ Sent — reply received'); status.textContent = ''; if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight; paintKeyBar();
     } catch (e) {
       if (wait) wait.remove(); console.error(e);
       fail(L('فشل الإرسال — سؤالك محفوظ هنا ولم يضِع.', 'Sending failed — your question is kept here.'));
@@ -1668,7 +1672,7 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
   const paintKeyBar = () => { const ks = ai.keyStatus ? ai.keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.hidden = !bad; keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); } }, m('إعدادات المفتاح', 'Key settings'))); };
   paintKeyBar();
   const history = []; let pageCtx = null; let busy = false; let closed = false; let ctl = null;
-  const bubble = (role, msg) => { const el = h('div', { class: 'apex-bub ' + (role === 'user' ? 'u' : 'a') }); el.append(h('div', { html: fmt(msg) })); if (role === 'user') el.append(h('div', { class: 'st', role: 'status' })); log.append(el); log.scrollTop = log.scrollHeight; return el; };
+  const bubble = (role, msg) => { const el = h('div', { class: 'apex-bub ' + (role === 'user' ? 'u' : 'a') }); el.append(h('div', { html: fmt(msg) })); if (role === 'user') el.append(h('div', { class: 'st', role: 'status' })); log.append(el); if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight; return el; };
   const setBusy = (v) => { if (closed) return; sendBtn.disabled = v; adv.querySelectorAll('.axd-gem-act').forEach((b) => { b.disabled = v; }); };
   let ctxKey = '';
   async function loadCtx() {
@@ -1715,11 +1719,11 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
       explainTopic = d.name;
       const raw = explainParts(ctx, c).length <= 1
         ? await ai.callModel({ ...c, system: ai.CHAT_SYSTEM + EXPLAIN_FOCUS + partRules(), maxTokens: 8000, signal: ctl.signal, cont: true, prompt: ai.buildChatPrompt(ctx, question, history, Math.max(ai.budgetFor(c.provider), ctx.length)) })
-        : await explainRange(ctx, question, c, ctl.signal, undefined, undefined, (done, n) => { status.textContent = arE ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait && !closed) { wait.firstChild.innerHTML = fmt(txt + '\n\n…'); log.scrollTop = log.scrollHeight; } });
+        : await explainRange(ctx, question, c, ctl.signal, undefined, undefined, (done, n) => { status.textContent = arE ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait && !closed) { wait.firstChild.innerHTML = fmt(txt + '\n\n…'); if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight; } });
       if (closed) return;
       const ans = String(raw || '').trim(); if (!ans) throw new ai.AiError('parse', 'empty reply');
       wait.firstChild.innerHTML = fmt(ans); addSave(wait, ans, label || question.slice(0, 120));
-      history.push({ role: 'user', text: question }, { role: 'ai', text: ans }); status.textContent = ''; log.scrollTop = log.scrollHeight;
+      history.push({ role: 'user', text: question }, { role: 'ai', text: ans }); status.textContent = ''; if (log.scrollHeight - log.scrollTop - log.clientHeight < 240) log.scrollTop = log.scrollHeight;
       st.textContent = m('✓ أُرسل ووصل الرد', '✓ Sent — reply received'); paintKeyBar();
     } catch (e) {
       if (closed || e?.name === 'AbortError') return;
@@ -2996,7 +3000,7 @@ async function callModel(opts) {
   const isGem = provider === 'gemini';
   const timeoutMs = (isGem || provider === 'muse') ? 900000 : (opts.timeoutMs || (provider === 'anthropic' ? 480000 : 150000)); // Gemini: the stream watchdogs decide, this is only a safety ceiling
   const maxRetries = provider === 'muse' ? 0 : isGem ? 2 : (opts.retries ?? 3);
-  await acquire(isGem ? Math.max(2, splitKeys(opts.apiKey || '').length) : 2); // one request per Gemini key at a time
+  await acquire(provider === 'muse' ? 3 : isGem ? Math.max(2, splitKeys(opts.apiKey || '').length) : 2); // v5.333 Muse: 3 parallel lanes; Gemini: one per key
   try {
     if (RL[provider] && RL[provider].maxOut) opts.maxTokens = Math.min(opts.maxTokens || 4000, RL[provider].maxOut);
     for (let a = 0; ; a++) {
@@ -3072,14 +3076,15 @@ const schemaVerbatim = (first) => `Every slide object has "layout", "title" (the
 Do NOT output "summary" or "keypoint" slides.`;
 const bothRuleDefault = 'For EVERY non-title, non-summary content slide use layout "bilingual" with this exact shape: {"layout":"bilingual","title":"short English title","subtitle":"العنوان العربي","items":[{"en":"One complete English sentence or point.","ar":"ترجمة عربية أمينة للجملة نفسها."}],"explanation":"شرح عربي مفصل للمحتوى الموجود في هذه الشريحة فقط."}. Vary the layout between slides (different numbers of items, some with 1 or 2 items, some with 5 or 6) and pick the item count that fits the content. Include 1–6 paired items per slide. The "explanation" field is REQUIRED on every bilingual slide and must never be empty: write 3 to 6 Arabic sentences that explain the slide\'s content in simple words (what it means, why it matters, how the parts connect), using only the slide\'s source content. If the user asked for a detailed, intensive or full explanation, write 6 to 10 sentences per slide and explain every item in it. Each English sentence MUST be immediately followed by its Arabic translation in the same item. Keep source terminology and all facts; do not omit important details. Use title slide first and summary slide last; bilingual title/subtitle too. The English title is a short heading in English only (2 to 7 words, the topic of this slide, never a body sentence; empty when the source gives this slide no heading). The Arabic subtitle is that same heading in Arabic with correct Arabic word order, never mixed with English words.';
 const bothRuleVerbatim = 'For EVERY content slide use layout "bilingual" with this exact shape: {"layout":"bilingual","title":"English title","subtitle":"العنوان العربي","pg":[],"notes":"","items":[{"en":"...","ar":"..."}],"explanation":"شرح عربي واضح ومفصل للمحتوى الموجود في هذه الشريحة فقط."}. Each item is ONE sentence of the source, in order, none omitted: when the source sentence is English, "en" is that sentence copied exactly and "ar" is its faithful Arabic translation; when the source sentence is Arabic, "ar" is that sentence copied exactly and "en" is its faithful English translation. Use as many items per slide as the content needs (any number). Never put English-only and Arabic-only slides separately. The explanation must clarify only this slide\'s source content and add no outside facts. The explanation is REQUIRED and must be detailed (3 to 6 Arabic sentences, or 6 to 10 when the user asks for an intensive explanation) and must never be empty. Use a title slide first; no summary slide. The English title is a short heading in English only (2 to 7 words, the topic of this slide, never a body sentence; empty when the source gives this slide no heading). The Arabic subtitle is that same heading in Arabic with correct Arabic word order, never mixed with English words.';
-function buildSlidesPrompt(text, { n, lang = 'auto', instructions = '', first = true, last = true, part = 1, parts = 1, imagePages = [], verbatim = false }) {
+const MUSE_MEETING_SLIDES = `APEX MEETING STANDARD (this deck is built OUR way):\n- Every content slide is ONE full-slide scene: add "scene":"3-6 English keywords naming the exact suitable picture for THIS slide (organ/structure/process from its own content); a DIFFERENT scene for every slide, never repeated, never generic decoration".\n- English verbatim on top, its faithful Arabic directly UNDER it on the same slide. NEVER two columns, never side-by-side languages.\n- Fewer, richer slides: merge only repeated headings; never cut source text to save slides. Repeated terms keep the same Arabic translation every time.\n- Explanations are labelled and separate from the verbatim text (the "explanation" field), never mixed into it.\n- Strong fixed colours are applied by the app; you only supply content + scene keywords.\n`;
+function buildSlidesPrompt(text, { n, lang = 'auto', instructions = '', first = true, last = true, part = 1, parts = 1, imagePages = [], verbatim = false, provider = '' }) {
   const vb = !!verbatim; const where = parts > 1 ? ` (this is part ${part} of ${parts} of a longer document)` : '';
   const count = vb ? 'Create as many slides as needed to carry the COMPLETE source text (there is NO limit on the number of slides)'
     : (n > 0 ? `Create ${n} slides` : 'Create as many slides as the content needs (there is NO fixed slide count: cover EVERY section, definition, list, table, number and example of the source in order; never merge away, shorten or drop details to save slides; when the content is dense, use MORE slides, not longer text or tiny text; each slide holds one coherent idea)');
   const both = lang === 'both' ? (vb ? bothRuleVerbatim : bothRuleDefault) : '';
   const langRule = vb && lang === 'auto' ? 'Write the slides in EXACTLY the language(s) of the source text, never translate.' : (SLIDE_LANG[lang] || SLIDE_LANG.auto);
   const imgs = imagePages.length ? `\nPAGE IMAGES: ${imagePages.length} page images are attached after this text, in this order: source pages/slides ${[...new Set(imagePages)].join(', ')} (several images may belong to the same page). Their content is missing or incomplete in the SOURCE TEXT (scanned pages, tables, diagrams, figures). Read them: transcribe tables faithfully (prefer the "table" layout), include the text and labels shown in diagrams and figures, and cover them like any other content. Use only what is visible; never guess unreadable parts.` : '';
-  return `${USER_BLOCK(instructions)}${vb ? VERBATIM_RULES + '\n' : ''}${count} from the SOURCE TEXT${where}. Output ONLY a JSON array of slide objects: no markdown fences, no commentary.\n${vb ? schemaVerbatim(first) : schemaDefault(first, last)} ${both} ${langRule}${imgs}${USER_REMINDER(instructions)}\n\nSOURCE TEXT:\n${text}`;
+  return `${USER_BLOCK(instructions)}${provider === 'muse' ? MUSE_MEETING_SLIDES : ''}${vb ? VERBATIM_RULES + '\n' : ''}${count} from the SOURCE TEXT${where}. Output ONLY a JSON array of slide objects: no markdown fences, no commentary.\n${vb ? schemaVerbatim(first) : schemaDefault(first, last)} ${both} ${langRule}${imgs}${USER_REMINDER(instructions)}\n\nSOURCE TEXT:\n${text}`;
 }
 function normalizeSlides(arr, allowedPages) {
   // v4: no character or item limits any more: long content is paginated by the PPTX writer, never cut.
@@ -3092,23 +3097,23 @@ function normalizeSlides(arr, allowedPages) {
     if (!x || typeof x !== 'object') continue;
     const layout = String(x.layout || '').toLowerCase().trim(); const title = s1(x.title, 600); const notes = s1(x.notes, 8000); const pg = pgs(x.pg);
     if (layout === 'title') { if (title) out.push({ layout, title, subtitle: s1(x.subtitle, 800), notes }); continue; }
-    if (!title) continue;
+    const scene = s1(x.scene || x.imageScene || x.visual, 300);
     if (layout === 'bilingual') {
       const items = (Array.isArray(x.items) ? x.items : []).map((it) => ({ en: s1(it && (it.en || it.english)), ar: s1(it && (it.ar || it.arabic)) })).filter((it) => it.en || it.ar);
-      if (items.length) { out.push({ layout, title, subtitle: s1(x.subtitle, 400), items, explanation: String(x.explanation == null ? '' : x.explanation).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 20000), pg, notes }); continue; }
+      if (items.length) { out.push({ layout, title, subtitle: s1(x.subtitle, 400), items, scene, explanation: String(x.explanation == null ? '' : x.explanation).replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, 20000), pg, notes }); continue; }
     }
     if (layout === 'steps') {
       const steps = (Array.isArray(x.steps) ? x.steps : []).map((st) => (typeof st === 'string' ? { label: s1(st), text: '' } : { label: s1(st && (st.label || st.title)), text: s1(st && (st.text || st.desc)) })).filter((st) => st.label);
-      if (steps.length >= 2) { out.push({ layout, title, steps, pg, notes }); continue; }
+      if (steps.length >= 2) { out.push({ layout, title, steps, scene, pg, notes }); continue; }
     }
     if (layout === 'compare') {
       const side = (v) => ({ title: s1(v && v.title, 300), items: list(v && v.items) });
       const left = side(x.left), right = side(x.right);
-      if (left.title && right.title && (left.items.length || right.items.length)) { out.push({ layout, title, left, right, pg, notes }); continue; }
+      if (left.title && right.title && (left.items.length || right.items.length)) { out.push({ layout, title, left, right, scene, pg, notes }); continue; }
     }
     if (layout === 'terms') {
       const terms = (Array.isArray(x.terms) ? x.terms : []).map((t) => ({ term: s1(t && t.term, 600), def: s1(t && (t.def || t.definition)) })).filter((t) => t.term && t.def);
-      if (terms.length >= 2) { out.push({ layout, title, terms, pg, notes }); continue; }
+      if (terms.length >= 2) { out.push({ layout, title, terms, scene, pg, notes }); continue; }
     }
     if (layout === 'table') {
       const hdr = (Array.isArray(x.headers) ? x.headers : []).map((v) => s1(v, 600));
@@ -3117,12 +3122,12 @@ function normalizeSlides(arr, allowedPages) {
       if (nc >= 2) {
         const headers = Array.from({ length: nc }, (_, i) => hdr[i] || '');
         const rows = raw.map((r) => Array.from({ length: nc }, (_, i) => s1(r[i]))).filter((r) => r.some(Boolean));
-        if (rows.length) { out.push({ layout, title, headers, rows, pg, notes }); continue; }
+        if (rows.length) { out.push({ layout, title, headers, rows, scene, pg, notes }); continue; }
       }
     }
     if (layout === 'keypoint') {
       const big = s1(x.big || x.text);
-      if (big) { out.push({ layout, title, big, bullets: list(x.bullets), pg, notes }); continue; }
+      if (big) { out.push({ layout, title, big, bullets: list(x.bullets), scene, pg, notes }); continue; }
     }
     // generic fallback: any text-bearing field becomes bullets, so no content is lost because of an unexpected shape
     let bullets = list(x.bullets);
@@ -3130,7 +3135,7 @@ function normalizeSlides(arr, allowedPages) {
     if (!bullets.length && Array.isArray(x.steps)) bullets = x.steps.map((st) => (typeof st === 'string' ? s1(st) : (s1(st && (st.label || st.title)) + (st && (st.text || st.desc) ? ': ' + s1(st.text || st.desc) : '')))).filter(Boolean);
     if (!bullets.length && Array.isArray(x.terms)) bullets = x.terms.map((t) => (s1(t && t.term) + ': ' + s1(t && (t.def || t.definition)))).filter((v) => v.length > 2);
     if (!bullets.length && x.left && x.right) bullets = [...list(x.left.items), ...list(x.right.items)];
-    if (bullets.length) out.push({ layout: layout === 'summary' ? 'summary' : 'bullets', title, bullets, pg, notes });
+    if (bullets.length) out.push({ layout: layout === 'summary' ? 'summary' : 'bullets', title, bullets, scene, pg, notes });
   }
   return out;
 }
@@ -3188,8 +3193,8 @@ async function resolveSlideStyle({ instructions, provider, apiKey, model, signal
   try { return extractObj(await callModel({ provider, apiKey, model, prompt, signal, maxTokens: 700 })); } catch (e) { if (e && e.name === 'AbortError') throw e; return null; }
 }
 // Topic mode: no source file. The deck is written from well-established knowledge of the topic.
-function buildTopicSlidesPrompt(topic, { n, lang = 'auto', instructions = '', first = true, last = true, part = 1, parts = 1, sofar = [] }) {
-  return `${USER_BLOCK(instructions)}Create ${n > 0 ? n : 12} slides about the TOPIC below${parts > 1 ? ` (this is part ${part} of ${parts} of one deck: continue the topic in logical order, do not restart it)` : ''}. Output ONLY a JSON array of slide objects: no markdown fences, no commentary.
+function buildTopicSlidesPrompt(topic, { n, lang = 'auto', instructions = '', first = true, last = true, part = 1, parts = 1, sofar = [], provider = '' }) {
+  return `${USER_BLOCK(instructions)}${provider === 'muse' ? MUSE_MEETING_SLIDES : ''}Create ${n > 0 ? n : 12} slides about the TOPIC below${parts > 1 ? ` (this is part ${part} of ${parts} of one deck: continue the topic in logical order, do not restart it)` : ''}. Output ONLY a JSON array of slide objects: no markdown fences, no commentary.
 Every slide object has "layout", "title" (max 70 characters; the empty string "" when the source gives this slide no heading of its own, never make one up) and "notes" (1 to 3 sentences the presenter can say). Other fields depend on the layout:
 - {"layout":"title","title":"deck title","subtitle":"one short line"} ${first ? '(include this as the FIRST slide)' : '(do NOT include a title slide in this part)'}
 - {"layout":"bullets","bullets":["2 to 3 short points, each under 70 characters"]}
@@ -3214,7 +3219,7 @@ async function generateTopicSlidesOne({ topic, n = 12, lang = 'auto', instructio
     const extra = i >= parts;
     const sofar = all.map((x) => x.title).filter(Boolean).slice(-30);
     try {
-      const prompt = buildTopicSlidesPrompt(topic, { n: k, lang, instructions: String(instructions || ''), first: i === 0, last: i === parts - 1 && !extra, part: Math.min(i + 1, parts), parts, sofar });
+      const prompt = buildTopicSlidesPrompt(topic, { n: k, lang, instructions: String(instructions || ''), first: i === 0, last: i === parts - 1 && !extra, part: Math.min(i + 1, parts), parts, sofar, provider });
       const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, maxTokens: 6000, zolai: { task: 'ppt-topic-slides', module: 'ppt-studio-foundation', maxOutputChars: 300000 } });
       let got = normalizeSlides(extractJson(raw), []).map((x) => ({ ...x, citationStatus: 'no-source-refs', sourceRefs: [] }));
       if (i > 0) got = got.filter((x) => x.layout !== 'title');
@@ -3320,9 +3325,9 @@ async function generateSlides(o) {
 }
 // v4: a single request when the whole source fits the provider. If a reply is cut off by the model's output limit, the piece is split in two and each half is requested again, so no slide is lost.
 const SLIDE_CHUNK = (provider, verbatim = false, lang = 'auto') => {
-  const big = provider === 'gemini' || provider === 'anthropic'; const rl = RL[provider] || RL.default;
+  const big = provider === 'gemini' || provider === 'anthropic' || provider === 'muse'; const rl = RL[provider] || RL.default;
   if (!verbatim) return big ? 100000 : (rl.chunk || 12000);
-  let c = rl.maxOut ? Math.max(1200, Math.floor(rl.maxOut * 0.8)) : (big ? 30000 : Math.min(rl.chunk || 6000, 6000)); // Gemini/Claude allow large replies: fewer requests per document
+  let c = rl.maxOut ? Math.max(1200, Math.floor(rl.maxOut * 0.8)) : (big ? 30000 : Math.min(rl.chunk || 6000, 6000)); // v5.333 Muse verbatim both-lang: 15000 chars/part (was 3000 -> 5x fewer parts)
   if (lang === 'both') c = Math.max(1000, Math.floor(c / 2));
   return c;
 };
@@ -3350,7 +3355,7 @@ function slideParts(text, provider, verbatim = false, lang = 'auto', apiKey = ''
 }
 function planSlideRequests(text, provider, verbatim = false, lang = 'auto', apiKey = '') { return slideParts(text, provider, verbatim, lang, apiKey).length; }
 // providers that can receive page images here, with the max images per request (the model itself may still refuse: then the part is retried without images and the pages are reported)
-const IMG_CAP = { gemini: 40, anthropic: 20, openrouter: 8, mistral: 8, groq: 5 };
+const IMG_CAP = { gemini: 40, anthropic: 20, openrouter: 8, mistral: 8, groq: 5, muse: 8 }; // v5.333 Muse reads page images too (one montage attachment per part)
 const imageCap = (p) => IMG_CAP[p] || 0;
 // cut near the middle of a piece, at a line break or a space, never inside a word
 function midCut(t) {
@@ -3364,7 +3369,7 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
   const keysN = provider === 'gemini' ? splitKeys(apiKey).length : 1; void keysN; // several Gemini keys: each block of ~10 slides goes to the next key
   const chunks = slideParts(text, provider, verbatim, lang, apiKey); const auto = verbatim || !(n > 0);
   const per = auto ? 0 : Math.max(3, Math.ceil(n / chunks.length)); const cap = imageCap(provider);
-  const big = provider === 'gemini' || provider === 'anthropic';
+  const big = provider === 'gemini' || provider === 'anthropic' || provider === 'muse';
   const failedParts = []; const skippedPages = []; let addedUnits = 0, totalUnits = 0, lastErr = null, splits = 0;
   const imagesFor = (piece, skipped) => {
     if (!pageImages || !cap) return [];
@@ -3376,9 +3381,9 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
   // part of the source they do not cover is asked again (no duplicates); if that cannot be located, the piece is split in two.
   async function piece(part, i, parts, first, last, depth) {
     let imgList = imagesFor(part, skippedPages);
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 4; attempt++) { // v5.333 retry ONLY the failed part until it completes
       try {
-        const prompt = buildSlidesPrompt(part, { n: per, lang, instructions: String(instructions || ''), first, last, part: i + 1, parts, imagePages: imgList.map((x) => x.p), verbatim });
+        const prompt = buildSlidesPrompt(part, { n: per, lang, instructions: String(instructions || ''), first, last, part: i + 1, parts, imagePages: imgList.map((x) => x.p), verbatim, provider });
         const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, keyIndex: provider === 'gemini' ? i : undefined, maxTokens: (verbatim || auto) && big ? 32000 : 8000, images: imgList.map((x) => x.b), zolai: { task: 'ppt-slides', module: 'ppt-studio-foundation', maxOutputChars: 600000, maxInputChars: 2000000 }, sourceRefs: [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg })) });
         const arr = extractJson(raw); let got = normalizeSlides(arr, [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].concat(imgList.map((x) => x.p)));
         if (!got.length && !arr.truncated) throw new AiError('parse', 'empty');
@@ -3400,7 +3405,9 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
         return got;
       } catch (e) {
         if (e.name === 'AbortError') throw e; lastErr = e;
-        if (['auth', 'nokey', 'model', 'consent', 'size'].includes(e.code)) return null; // v5.153: local extractive fill below
+        if (['auth', 'nokey', 'consent'].includes(e.code)) return null; // v5.153 local fill; v5.333 size/model also retry (smaller via split below)
+        if (attempt < 3 && onStatus) onStatus(aiMsg('إعادة محاولة الجزء ' + (i + 1) + ' (' + (attempt + 2) + '/4)…', 'Retrying part ' + (i + 1) + ' (' + (attempt + 2) + '/4)…'));
+        if (attempt < 3) await sleep(Math.min(8000, 1200 * 2 ** attempt), signal).catch(() => { throw e; });
         if (imgList.length && e.code === 'http' && [400, 404, 413, 415, 422].includes(e.status)) { skippedPages.push(...new Set(imgList.map((x) => x.p))); imgList = []; } // this model refused the images: retry as text only
       }
     }
@@ -3409,7 +3416,7 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
   let all = [];
   // parts run in parallel, as many as the Gemini keys (each request takes its key in turn); results keep the source order
   const keyN = provider === 'gemini' ? splitKeys(apiKey || '').length : 1;
-  const conc = Math.max(1, Math.min(keyN, 10, chunks.length));
+  const conc = Math.max(1, Math.min(provider === 'muse' ? 3 : keyN, 10, chunks.length)); // v5.333 Muse parts in parallel (was sequential)
   const results = new Array(chunks.length); let nextPart = 0, doneParts = 0; // results[i] = part i: final order is by part number, never by finish time
   const worker = async () => {
     while (nextPart < chunks.length) {
@@ -3442,32 +3449,75 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
   return deck;
 }
 
-async function generateChunked({ kind, text, n = 10, types, difficulty = 'mixed', instructions = '', provider, apiKey, model, onProgress, signal, docId = null, docName = '' }) {
+const _genCache = new Map();
+const _hashStr = (t) => { let h1 = 5381, h2 = 52711; const str = String(t || ''); for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (Math.imul(h1, 33) ^ c) | 0; h2 = (Math.imul(h2, 31) + c) | 0; } return str.length + ':' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
+async function generateChunked({ kind, text, n = 10, types, difficulty = 'mixed', instructions = '', provider, apiKey, model, onProgress, onStatus, signal, docId = null, docName = '' }) {
   // v5.329 Fariss «احذف بدون مفاتيح»: exam questions never run on a no-key provider.
   if (kind !== 'cards' && provider !== 'muse' && PROVIDERS[provider] && PROVIDERS[provider].noKey) throw aiFail('nokey'); // v5.331 Muse needs no Gemini key
-  const chunks = splitChunks(text, (RL[provider] || RL.default).chunk || 12000); const per = Math.max(2, Math.ceil(n / chunks.length)); const all = []; const failedChunks = []; let lastErr;
-  for (let i = 0; i < chunks.length; i++) {
-    if (onProgress) onProgress(i + 1, chunks.length);
-    try {
-      const prompt = kind === 'cards' ? buildCardsPrompt(chunks[i], { n: per, instructions }) : buildQuestionsPrompt(chunks[i], { n: per, types, difficulty, instructions });
-      const refs = [...new Set([...chunks[i].matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg }));
-      let attr = null;
-      const raw = await callModel({ provider, apiKey, model, prompt, signal, maxTokens: 6000, zolai: { task: kind === 'cards' ? 'cards' : 'questions', module: 'ai-generate', maxOutputChars: 300000 }, sourceRefs: refs, onAttribution: (a) => { attr = a; } });
-      const cc = ZG() ? ZG().citationCheck(raw, refs) : { unknown: [] };
-      const items = (kind === 'cards' ? parseCards(raw) : parseQuestions(raw, difficulty === 'mixed' ? 'medium' : difficulty)).map((it) => ({ ...it, sourceRefs: refs, sourceDocId: docId, citationStatus: refs.length ? (cc.unknown.length ? 'unknown-citations-detected' : 'source-refs-supplied') : 'no-source-refs', attribution: attr }));
-      all.push(...items);
-    } catch (e) { if (e.name === 'AbortError') throw e; if (kind !== 'cards' && ['auth', 'nokey', 'model', 'consent'].includes(e.code) && !all.length) throw e; lastErr = e; failedChunks.push(i + 1); if (['auth', 'nokey', 'model', 'consent', 'size'].includes(e.code)) break; }
+  /* v5.333 Fariss: COMPLETE or honest failure — the WHOLE file is processed
+     (no 6-part sampling), parts run in parallel, ONLY a failed part is
+     retried (up to 6 attempts, halving itself on parse/size), and a partial
+     result is NEVER accepted/saved. Identical reruns hit the local cache. */
+  const cacheKey = kind + '|' + provider + '|' + n + '|' + difficulty + '|' + _hashStr(instructions) + '|' + _hashStr(text);
+  if (_genCache.has(cacheKey)) { const hit = JSON.parse(JSON.stringify(_genCache.get(cacheKey))); hit.cached = true; hit.failedChunks = []; return hit; }
+  const chunkSize = provider === 'muse' ? 24000 : ((RL[provider] || RL.default).chunk || 16000);
+  const chunks = splitChunks(text, chunkSize, 100000);
+  const per = Math.max(2, Math.ceil(n / chunks.length));
+  const results = new Array(chunks.length); const failedChunks = []; let lastErr = null, doneParts = 0;
+  async function oneChunk(chunkText, i, depth) {
+    let lastE = null;
+    for (let attempt = 0; attempt < 6; attempt++) {
+      if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      try {
+        const prompt = kind === 'cards' ? buildCardsPrompt(chunkText, { n: per, instructions }) : buildQuestionsPrompt(chunkText, { n: per, types, difficulty, instructions });
+        const refs = [...new Set([...chunkText.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg }));
+        let attr = null;
+        const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, maxTokens: 8000, zolai: { task: kind === 'cards' ? 'cards' : 'questions', module: 'ai-generate', maxOutputChars: 300000 }, sourceRefs: refs, onAttribution: (a) => { attr = a; } });
+        const cc = ZG() ? ZG().citationCheck(raw, refs) : { unknown: [] };
+        const items = (kind === 'cards' ? parseCards(raw) : parseQuestions(raw, difficulty === 'mixed' ? 'medium' : difficulty)).map((it) => ({ ...it, sourceRefs: refs, sourceDocId: docId, citationStatus: refs.length ? (cc.unknown.length ? 'unknown-citations-detected' : 'source-refs-supplied') : 'no-source-refs', attribution: attr }));
+        if (!items.length) throw aiFail('parse', 'empty part ' + (i + 1));
+        return items;
+      } catch (e) {
+        if (e.name === 'AbortError') throw e;
+        if (['auth', 'nokey', 'consent'].includes(e.code)) throw e; // retrying cannot fix a dead key / no link
+        lastE = e; lastErr = e;
+        if (attempt < 5) {
+          if (onStatus) onStatus(aiMsg('الجزء ' + (i + 1) + '/' + chunks.length + ' فشل — إعادة محاولته وحده (' + (attempt + 2) + '/6)…', 'Part ' + (i + 1) + '/' + chunks.length + ' failed — retrying only it (' + (attempt + 2) + '/6)…'));
+          await sleep(Math.min(10000, 1000 * 2 ** attempt), signal);
+          if ((e.code === 'parse' || e.code === 'size') && chunkText.length > 3000 && depth < 3) {
+            const k = midCut(chunkText);
+            const a = await oneChunk(chunkText.slice(0, k), i, depth + 1);
+            const b = await oneChunk(chunkText.slice(k), i, depth + 1);
+            return [...a, ...b];
+          }
+        }
+      }
+    }
+    throw lastE || aiFail('parse', 'part ' + (i + 1));
   }
-  if (!all.length) {
-    if (kind === 'cards') { const local = localCardsFromText(text, { n, docId, docName }); if (local.length) { local.localReason = lastErr ? lastErr.message : ''; local.failedChunks = failedChunks; notifyUser(aiMsg('تعذّر توليد البطاقات بالذكاء، فبُنيت بطاقات محلية استخلاصية من المصدر على جهازك. ', 'AI card generation failed, so local extractive cards were built from the source on your device. ') + (lastErr ? lastErr.message : ''), 'err'); return local; } }
-    throw lastErr || aiFail('parse');
+  const conc = Math.max(1, Math.min(provider === 'muse' ? 3 : provider === 'gemini' ? Math.max(1, splitKeys(apiKey || '').length) : 2, chunks.length));
+  let nextPart = 0;
+  const worker = async () => {
+    while (nextPart < chunks.length) {
+      const i = nextPart++;
+      try { results[i] = await oneChunk(chunks[i], i, 0); }
+      catch (e) { if (e.name === 'AbortError' || ['auth', 'nokey', 'consent'].includes(e.code)) throw e; failedChunks.push(i + 1); lastErr = e; }
+      doneParts++; if (onProgress) onProgress(doneParts, chunks.length);
+    }
+  };
+  await Promise.all(Array.from({ length: conc }, worker));
+  if (failedChunks.length) { // NO partial acceptance, nothing is saved by callers on throw
+    const err = new AiError((lastErr && lastErr.code) || 'parse', aiMsg('لم يكتمل التوليد: الجزء/الأجزاء ' + failedChunks.sort((a, b) => a - b).join('، ') + ' من ' + chunks.length + ' فشلت بعد 6 محاولات لكل جزء. لم يُحفظ شيء ناقص — أعد المحاولة وسيُعاد الفاشل فقط من الكاش المحلي للأجزاء الناجحة عند نفس الملف.', 'Generation incomplete: part(s) ' + failedChunks.join(', ') + ' of ' + chunks.length + ' failed after 6 attempts each. Nothing partial was saved — retry.'));
+    err.failedChunks = failedChunks; err.parts = chunks.length; throw err;
   }
   const seen = new Set(); const out = [];
-  for (const it of all) {
+  for (const items of results) for (const it of items || []) {
     const k = canonicalContentKey(kind === 'cards' ? it.front : it.text);
     if (k && !seen.has(k)) { seen.add(k); out.push(it); }
   }
-  const sliced = out.slice(0, n); sliced.failedChunks = failedChunks; return sliced;
+  const sliced = out.slice(0, n); // requested count respected; completeness = every part succeeded sliced.failedChunks = []; sliced.parts = chunks.length;
+  try { _genCache.set(cacheKey, JSON.parse(JSON.stringify(sliced))); if (_genCache.size > 8) _genCache.delete(_genCache.keys().next().value); } catch (e) {}
+  return sliced;
 }
 
 async function extractPdfText(blob, maxChars = 400000, { from = 1, to = Infinity, markers = false, pageFallback = null } = {}) {
