@@ -722,7 +722,7 @@
     var local = normalizeMsg({ client_id: clientId, text: text, state: 'pending', ts: Date.now(),
       attachment_name: msg.attachment_name || null, attachment_mime: msg.attachment_mime || null });
     msgs = mergeMessages(msgs, [local]); saveMsgs(); render();
-    var deadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
+    var askStarted = Date.now(); var deadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
     return send.then(function poll() {
       if (opts.signal && opts.signal.aborted) { var ea = new Error('Aborted'); ea.name = 'AbortError'; throw ea; }
       return call('/v1/apex/messages').then(function (j) {
@@ -733,7 +733,7 @@
         if (mine && mine.reply && mine.reply.text) return { text: mine.reply.text, reply: mine.reply, message: mine };
         if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
         if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
-        return sleep(3000).then(poll);
+        return sleep(Date.now() - askStarted < 90000 ? 1200 : 3000).then(poll); // v5.332 speed: fast poll while reply is likely, then ease off (data)
       });
     });
   }
