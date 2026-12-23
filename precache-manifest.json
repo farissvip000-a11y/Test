@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "23c693255c1f397652c95c02c7b452079fd1582e5322171333916e19151b9056",
-  "s": 135350,
-  "gz": 39349,
+  "h": "04c942c83babe09fb1a3a29a084faf03f445105b9f4ce7a71c453e8804b04075",
+  "s": 135401,
+  "gz": 39357,
   "g": "shell"
  },
  {
@@ -557,6 +557,20 @@
   "h": "f7531bf5cce471a594b4a935ab47e5ae7eab80ff4cddda3f2a6098f8af058432",
   "s": 41774,
   "gz": 14478,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-muse.js",
+  "h": "5e8a7a60f858563ae5ae6353ebfe7adef2e1fea634f0aabe73e26b4084344b9c",
+  "s": 23924,
+  "gz": 8402,
+  "g": "optional"
+ },
+ {
+  "u": "./APEX-Muse-Connect-Instructions.md",
+  "h": "5eaad6fc4b567a78bb0c913fec23895272fce49efc4d2977f2caee0cbdaefcea",
+  "s": 1961,
+  "gz": 958,
   "g": "optional"
  },
  {

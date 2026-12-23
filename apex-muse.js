@@ -1,0 +1,380 @@
+/* apex-muse.js — APEX ↔ user's own Muse relay client (prep, unpublished).
+ * Adapted from apex-muse-relay/client/apex-muse.js and expanded to a full
+ * in-app chat. The assistant is the user's REAL Muse only: this file has
+ * no AI provider, no Gemini, no substitute, and no button that leaves APEX.
+ * The relay is a mailbox: APEX queues a message, the user's own Muse
+ * claims/replies via its connector or scheduled task, the reply renders
+ * here. Reply speed depends on that Muse's polling cadence, so pending
+ * messages honestly show «بانتظار Muse» plus last-seen.
+ * Rebase note (final base v5.314): this file is self-contained; integration
+ * is one <script defer> line in index.html. It hides the old mailbox FAB
+ * (#zb-boot-fab/.zb-fab) so exactly one dynamic Muse pill shows, while the
+ * old Zolai panel stays reachable from inside this chat («أدوات») — no
+ * feature is deleted. Phase6's deleted floating «الميزات» button is NOT
+ * brought back; features100 (67/69/70 excluded) is untouched.
+ */
+(function () {
+  'use strict';
+  var CFG_KEY = 'apex-muse-config', OUT_KEY = 'apex-muse-outbox',
+      MSG_KEY = 'apex-muse-msgs', SEEN_KEY = 'apex-muse-seen';
+  /* Fariss seed: his Muse is «زولاي». Setup name / Muse heartbeat override
+     it for any other user; the pill label is always dynamic. */
+  var DEFAULT_NAME = 'زولاي';
+  var MAX_FILE = 4 * 1024 * 1024, MAX_TEXT = 20000, POLL_MS = 25000;
+
+  /* ---------- pure helpers (unit-tested in Node) ---------- */
+  function cleanName(n) {
+    return String(n || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 24) || DEFAULT_NAME;
+  }
+  function museButtonLabel(name, online) {
+    return cleanName(name) + (online === false ? ' • أوفلاين' : '');
+  }
+  function normalizeBase(url) {
+    var u = String(url || '').trim().replace(/\/+$/, '');
+    if (!/^https:\/\/[^\s]+$/i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(u)) return null;
+    return u;
+  }
+  function stateLabel(state, name) {
+    if (state === 'queued_offline') return 'في الانتظار على جهازك — تُرسل عند عودة النت';
+    if (state === 'pending' || state === 'claimed') return 'بانتظار ' + cleanName(name);
+    if (state === 'answered') return 'ردّ ' + cleanName(name);
+    return state || '';
+  }
+  function lastSeenLabel(museOnline, lastMuseTs, now) {
+    now = now || Date.now();
+    if (museOnline) return 'متصل الآن';
+    if (lastMuseTs) {
+      var mins = Math.max(1, Math.round((now - lastMuseTs) / 60000));
+      if (mins < 60) return 'آخر ظهور قبل ' + mins + ' دقيقة';
+      var hrs = Math.round(mins / 60);
+      if (hrs < 24) return 'آخر ظهور قبل ' + hrs + ' ساعة';
+      return 'آخر ظهور قبل ' + Math.round(hrs / 24) + ' يوم';
+    }
+    return 'آخر ظهور غير متاح من الخادم بعد';
+  }
+  /* Server rows come in two shapes: relay-core (reply:{text,ts}) and the
+     Cloudflare worker (reply_text/reply_b64). Normalize both. Local queued
+     rows (not yet on server) survive the merge, keyed by client_id. */
+  function normalizeMsg(m) {
+    var reply = null;
+    if (m.reply && (m.reply.text || m.reply.attachment)) reply = { text: m.reply.text || '', ts: m.reply.ts || null, b64: null };
+    else if (m.reply_text || m.reply_b64) reply = { text: m.reply_text || '', ts: null, b64: m.reply_b64 || null };
+    return {
+      id: m.id || null, client_id: m.client_id, text: m.text || '',
+      attachment_name: m.attachment_name || (m.attachment && m.attachment.name) || null,
+      state: m.state || 'pending', reply: reply, ts: m.ts || null
+    };
+  }
+  function mergeMessages(local, server) {
+    var byClient = {}, out = [];
+    (server || []).map(normalizeMsg).forEach(function (m) { byClient[m.client_id] = m; out.push(m); });
+    (local || []).forEach(function (m) { if (!byClient[m.client_id]) out.push(normalizeMsg(m)); });
+    return out.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+  }
+
+  var api = { cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
+              stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages,
+              normalizeMsg: normalizeMsg, DEFAULT_NAME: DEFAULT_NAME };
+  if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
+  if (typeof window === 'undefined' || !window.document) return;
+  window.ApexMuseRelay = api;
+
+  /* ---------- storage ---------- */
+  function load(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fallback : v; } catch (e) { return fallback; } }
+  function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* quota: chat still works in-memory */ } }
+  var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
+  var outbox = load(OUT_KEY, []);           // queued offline messages
+  var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
+  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFile = null;
+
+  function name() { return cleanName(cfg && cfg.name); }
+  function configured() { return !!(cfg && cfg.base && cfg.token); }
+
+  /* ---------- relay calls (mailbox only; no AI endpoint exists here) ---------- */
+  function call(path, opts) {
+    opts = opts || {};
+    return fetch(cfg.base + path, {
+      method: opts.method || 'GET',
+      headers: Object.assign({ 'content-type': 'application/json' },
+        cfg.token ? { authorization: 'Bearer ' + cfg.token } : {}),
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok && r.status !== 409) { var e = new Error(j.error || ('http_' + r.status)); e.status = r.status; throw e; }
+        return j;
+      });
+    });
+  }
+  function postMessage(m) { return call('/v1/apex/messages', { method: 'POST', body: m }); }
+  function flushOutbox() {
+    if (!configured() || !navigator.onLine || !outbox.length) return Promise.resolve();
+    var q = outbox.slice(); outbox = [];
+    return q.reduce(function (p, m) {
+      return p.then(function () { return postMessage(m).catch(function () { outbox.push(m); }); });
+    }, Promise.resolve()).then(function () { save(OUT_KEY, outbox); render(); });
+  }
+  function refreshInbox() {
+    if (!configured()) return Promise.resolve();
+    return call('/v1/apex/messages').then(function (j) {
+      if (j.muse_name && cfg.name !== j.muse_name) { cfg.name = cleanName(j.muse_name); save(CFG_KEY, cfg); }
+      museOnline = !!j.muse_online;
+      if (j.last_muse) lastMuseTs = j.last_muse; // worker should add this; supported when present
+      msgs = mergeMessages(msgs.filter(function (m) { return m.state === 'queued_offline'; }), j.messages || []);
+      save(MSG_KEY, msgs); render();
+    }).catch(function () { renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك'); });
+  }
+
+  /* ---------- UI ---------- */
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var css = [
+    '#zb-boot-fab,.zb-fab{display:none!important}', // one dynamic Muse pill only; panel stays via «أدوات»
+    '#amr-fab{position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:82px;min-height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;cursor:pointer}',
+    '#amr-fab .amr-badge{position:absolute;top:-6px;inset-inline-end:-6px;background:#DC2626;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}',
+    '#amr-panel{position:fixed;inset:0;z-index:10000;background:rgba(10,16,32,.55);display:none}',
+    '#amr-panel.open{display:block}',
+    '.amr-sheet{position:absolute;inset-inline:0;bottom:0;top:6%;max-width:760px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#111);border-radius:22px 22px 0 0;display:flex;flex-direction:column;overflow:hidden;font-family:inherit}',
+    '@media(min-width:900px){.amr-sheet{top:4%;bottom:4%;border-radius:22px}}',
+    '.amr-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border,#ddd);flex-wrap:wrap}',
+    '.amr-head b{font-size:1.05rem}.amr-st{flex:1;font-size:.82rem;opacity:.75;min-width:140px}',
+    '.amr-btn{border:1px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:8px 12px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}',
+    '.amr-btn.primary{background:#6948CC;color:#fff;border-color:#6948CC}.amr-btn.danger{color:#DC2626}',
+    '.amr-body{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px}',
+    '.amr-m{max-width:92%;padding:10px 13px;border-radius:16px;line-height:1.8;white-space:pre-wrap;word-break:break-word}',
+    '.amr-m.u{align-self:flex-start;background:linear-gradient(135deg,#6948CC,#4B3A9A);color:#fff;border-end-start-radius:6px}',
+    '.amr-m.a{align-self:stretch;max-width:100%;background:var(--surface2,#f3f4f6);border:1px solid var(--border,#ddd);border-end-end-radius:6px}',
+    '.amr-meta{font-size:.75rem;opacity:.75;margin-top:4px}',
+    '.amr-foot{border-top:1px solid var(--border,#ddd);padding:10px;display:flex;gap:8px;align-items:flex-end}',
+    '.amr-foot textarea{flex:1;min-height:48px;max-height:130px;border:1.5px solid var(--border,#ccc);border-radius:14px;padding:10px;font:inherit;background:inherit;color:inherit;resize:vertical}',
+    '.amr-form{display:flex;flex-direction:column;gap:10px}.amr-form label{font-weight:700;font-size:.9rem}',
+    '.amr-form input[type=text],.amr-form input[type=url]{width:100%;box-sizing:border-box;min-height:48px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit}',
+    '.amr-note{font-size:.85rem;line-height:1.8;opacity:.85}.amr-err{color:#DC2626;font-weight:700}'
+  ].join('');
+  var style = el('style'); style.textContent = css; document.head.appendChild(style);
+
+  var fab = el('button'); fab.id = 'amr-fab'; fab.type = 'button';
+  var badge = el('span', 'amr-badge', ''); badge.style.display = 'none';
+  var fabLabel = el('span'); fab.append(fabLabel, badge);
+  document.body.appendChild(fab);
+
+  var panel = el('div'); panel.id = 'amr-panel'; panel.setAttribute('role', 'dialog');
+  panel.setAttribute('aria-label', 'دردشة Muse داخل APEX');
+  var sheet = el('div', 'amr-sheet');
+  var head = el('div', 'amr-head');
+  var title = el('b'); var status = el('span', 'amr-st'); status.setAttribute('role', 'status');
+  var toolsBtn = el('button', 'amr-btn', 'أدوات'); toolsBtn.type = 'button';
+  toolsBtn.title = 'أدوات زولاي داخل APEX (التقرير والملفات)';
+  var setBtn = el('button', 'amr-btn', 'الإعدادات'); setBtn.type = 'button';
+  var closeBtn = el('button', 'amr-btn', 'إغلاق'); closeBtn.type = 'button';
+  head.append(title, status, toolsBtn, setBtn, closeBtn);
+  var body = el('div', 'amr-body');
+  var foot = el('div', 'amr-foot');
+  var fileBtn = el('button', 'amr-btn', 'ملف'); fileBtn.type = 'button';
+  var fileInput = el('input'); fileInput.type = 'file'; fileInput.hidden = true;
+  var input = el('textarea'); input.placeholder = 'اكتب رسالتك…'; input.maxLength = MAX_TEXT;
+  input.setAttribute('aria-label', 'رسالتك إلى ' + name());
+  var sendBtn = el('button', 'amr-btn primary', 'إرسال'); sendBtn.type = 'button';
+  foot.append(fileBtn, fileInput, input, sendBtn);
+  sheet.append(head, body, foot); panel.appendChild(sheet); document.body.appendChild(panel);
+
+  function unread() {
+    var seen = load(SEEN_KEY, 0);
+    return msgs.filter(function (m) { return m.state === 'answered' && m.reply && (m.reply.ts || m.ts || 0) > seen; }).length;
+  }
+  function renderFab() {
+    fabLabel.textContent = museButtonLabel(name(), navigator.onLine);
+    fab.title = 'دردشة ' + name() + ' داخل APEX';
+    fab.setAttribute('aria-label', 'فتح دردشة ' + name());
+    var n = unread(); badge.textContent = n; badge.style.display = n ? 'grid' : 'none';
+  }
+  function renderStatus(extra) {
+    title.textContent = name();
+    var parts = [];
+    if (!navigator.onLine) parts.push('جهازك أوفلاين');
+    else if (configured()) parts.push(lastSeenLabel(museOnline, lastMuseTs));
+    else parts.push('غير مربوط بعد');
+    if (outbox.length) parts.push(outbox.length + ' بانتظار الإرسال');
+    if (extra) parts.push(extra);
+    status.textContent = parts.join(' · ');
+    renderFab();
+  }
+  function render() {
+    renderStatus();
+    if (!panel.classList.contains('open')) return;
+    if (!configured()) return renderSetup();
+    body.textContent = '';
+    if (!msgs.length) body.appendChild(el('div', 'amr-note',
+      'هذه دردشتك مع ' + name() + ' الحقيقي داخل APEX. الرسالة تصل صندوقه، ويرد عند متابعته — بلا أي خروج من التطبيق وبلا بديل آخر.'));
+    msgs.forEach(function (m) {
+      var u = el('div', 'amr-m u', m.text + (m.attachment_name ? '\n📎 ' + m.attachment_name : ''));
+      u.appendChild(el('div', 'amr-meta', stateLabel(m.state, name())));
+      body.appendChild(u);
+      if (m.reply) {
+        var a = el('div', 'amr-m a', m.reply.text || '(مرفق)');
+        if (m.reply.b64) {
+          var dl = el('button', 'amr-btn', 'حفظ المرفق'); dl.type = 'button';
+          dl.onclick = function () { downloadBlob(base64Blob(m.reply.b64), 'apex-muse-attachment'); };
+          a.appendChild(el('div')); a.appendChild(dl);
+        }
+        body.appendChild(a);
+      }
+    });
+    body.scrollTop = body.scrollHeight;
+    foot.style.display = '';
+  }
+
+  /* ---------- setup: relay URL + invite + consent + name, all in-app ---------- */
+  function renderSetup(errText) {
+    foot.style.display = 'none'; body.textContent = '';
+    var f = el('div', 'amr-form');
+    f.appendChild(el('div', 'amr-note',
+      'اربط APEX بـClaude حقك أنت شخصيًا. الوسيط صندوق رسائل فقط: لا ذكاء اصطناعي بديل، ولا Gemini. تحتاج رابط الوسيط وكود دعوة لمرة واحدة.'));
+    function field(labelText, type, ph, val) {
+      var l = el('label', null, labelText); var i = el('input'); i.type = type; i.placeholder = ph;
+      i.value = val || ''; i.autocomplete = 'off'; f.append(l, i); return i;
+    }
+    var urlI = field('رابط الوسيط (relay URL)', 'url', 'https://…workers.dev', cfg && cfg.base);
+    var invI = field('كود الدعوة (مرة واحدة)', 'text', 'الصق الكود هنا');
+    var nameI = field('اسم Muse حقك', 'text', 'مثال: زولاي', name());
+    var consentL = el('label');
+    var consent = el('input'); consent.type = 'checkbox';
+    consentL.append(consent, document.createTextNode(' أوافق صراحة على ربط APEX بصندوق رسائل Muse حقي، وأفهم أن الرد يأتي عند متابعته للصندوق وليس فوريًا مضمونًا.'));
+    f.appendChild(consentL);
+    if (errText) f.appendChild(el('div', 'amr-err', errText));
+    var go = el('button', 'amr-btn primary', 'ربط'); go.type = 'button';
+    go.onclick = function () {
+      var base = normalizeBase(urlI.value);
+      if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.');
+      if (!invI.value.trim()) return renderSetup('أدخل كود الدعوة.');
+      if (!consent.checked) return renderSetup('الموافقة الصريحة مطلوبة للربط.');
+      go.disabled = true; go.textContent = 'جارٍ الربط…';
+      cfg = { base: base, token: null, name: cleanName(nameI.value) };
+      call('/v1/activate', { method: 'POST', body: { invite: invI.value.trim(), consent: true, muse_name: cfg.name } })
+        .then(function (j) {
+          cfg.token = j.apex_token; cfg.name = cleanName(j.muse_name || cfg.name);
+          save(CFG_KEY, cfg); renderLinked(j.muse_token);
+        })
+        .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'invite_invalid' ? 'كود الدعوة غير صالح أو مستخدم' : e.message)); });
+    };
+    f.appendChild(go); body.appendChild(f); renderStatus();
+  }
+  /* Muse token is shown ONCE and never stored on this device. */
+  function renderLinked(museToken) {
+    foot.style.display = 'none'; body.textContent = '';
+    var f = el('div', 'amr-form');
+    f.appendChild(el('div', 'amr-note',
+      'تم الربط. انسخ رمز Muse التالي والصقه مرة واحدة في Muse حقك مع طلب مراقبة صندوقك والرد منه. لن يُحفظ الرمز هنا ولن يظهر مجددًا.'));
+    var ta = el('textarea'); ta.readOnly = true; ta.rows = 3; ta.value =
+      'اربطني بـAPEX: راقب صندوقي على ' + cfg.base + '/v1/muse/claim برمزي ' + museToken +
+      ' ورد على كل رسالة عبر /v1/muse/reply وحدّث اسمي (' + name() + ') بـ/v1/muse/heartbeat';
+    ta.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit';
+    var copy = el('button', 'amr-btn', 'نسخ'); copy.type = 'button';
+    copy.onclick = function () { ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(ta.value); copy.textContent = 'تم النسخ'; };
+    var done = el('button', 'amr-btn primary', 'تم — افتح الدردشة'); done.type = 'button';
+    done.onclick = function () { render(); refreshInbox(); };
+    f.append(ta, copy, done); body.appendChild(f); renderStatus();
+  }
+
+  /* ---------- settings: export / unlink / delete ---------- */
+  function renderSettings() {
+    foot.style.display = 'none'; body.textContent = '';
+    var f = el('div', 'amr-form');
+    f.appendChild(el('div', 'amr-note', 'الوسيط: ' + (cfg ? cfg.base : '—') + ' · الاسم: ' + name()));
+    function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
+    action('تصدير رسائلي (JSON)', '', function () {
+      call('/v1/export').then(function (j) {
+        downloadBlob(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }), 'apex-muse-export.json');
+      }).catch(function () { renderStatus('فشل التصدير'); });
+    });
+    action('فصل الربط فورًا', 'danger', function () {
+      if (!confirm('فصل الربط؟ تتوقف الرسائل فورًا ويبقى تاريخك على الخادم حتى الحذف.')) return;
+      call('/v1/unlink', { method: 'POST', body: {} }).catch(function () {}).then(function () {
+        cfg = null; outbox = []; save(CFG_KEY, null); save(OUT_KEY, []); render();
+      });
+    });
+    action('حذف كل بياناتي نهائيًا', 'danger', function () {
+      if (!confirm('حذف نهائي لكل رسائلك وربطك من الوسيط ومن هذا الجهاز؟ لا تراجع.')) return;
+      call('/v1/me', { method: 'DELETE' }).catch(function () {}).then(function () {
+        cfg = null; outbox = []; msgs = [];
+        [CFG_KEY, OUT_KEY, MSG_KEY, SEEN_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+        render();
+      });
+    });
+    action('رجوع للدردشة', '', render);
+    body.appendChild(f);
+  }
+
+  function base64Blob(b64) {
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new Blob([bytes]);
+  }
+  function downloadBlob(blob, filename) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  /* ---------- send (offline = persisted outbox, client_id dedupes) ---------- */
+  function send() {
+    var text = input.value.trim();
+    if (!text && !pendingFile) return;
+    if (text.length > MAX_TEXT) { renderStatus('الرسالة أطول من 20000 حرف'); return; }
+    var m = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random()),
+              text: text || '(ملف)', ts: Date.now() };
+    var finish = function () {
+      input.value = ''; pendingFile = null; fileBtn.textContent = 'ملف';
+      msgs.push(Object.assign({ state: 'queued_offline' }, m)); save(MSG_KEY, msgs); render();
+      postMessage(m).then(function () {
+        msgs = msgs.map(function (x) { return x.client_id === m.client_id ? Object.assign({}, x, { state: 'pending' }) : x; });
+        save(MSG_KEY, msgs); render(); refreshInbox();
+      }).catch(function () {
+        if (m.attachment_b64 && m.attachment_b64.length > 1500000) {
+          msgs = msgs.filter(function (x) { return x.client_id !== m.client_id; }); save(MSG_KEY, msgs);
+          renderStatus('الملف كبير للتخزين أوفلاين — أعد الإرسال عند عودة النت'); render(); return;
+        }
+        outbox.push(m); save(OUT_KEY, outbox); render();
+      });
+    };
+    if (pendingFile) {
+      if (pendingFile.size > MAX_FILE) { renderStatus('الملف أكبر من 4MB'); return; }
+      var r = new FileReader();
+      r.onload = function () {
+        m.attachment_name = pendingFile.name;
+        m.attachment_b64 = String(r.result).split(',')[1] || '';
+        m.attachment = { name: pendingFile.name, size: pendingFile.size };
+        finish();
+      };
+      r.readAsDataURL(pendingFile);
+    } else finish();
+  }
+
+  /* ---------- wiring ---------- */
+  function open() {
+    panel.classList.add('open'); save(SEEN_KEY, Date.now()); render();
+    flushOutbox().then(refreshInbox);
+    clearInterval(pollTimer);
+    pollTimer = setInterval(function () { if (!document.hidden) refreshInbox(); }, POLL_MS);
+    if (configured()) input.focus();
+  }
+  function close() { panel.classList.remove('open'); clearInterval(pollTimer); renderFab(); }
+  fab.onclick = open; closeBtn.onclick = close;
+  panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) close(); });
+  setBtn.onclick = function () { if (configured()) renderSettings(); else renderSetup(); };
+  toolsBtn.onclick = function () { // old Zolai panel (report/files) — still inside APEX, no exit
+    if (window.ApexBridge) { close(); window.ApexBridge.open(); }
+    else renderStatus('الأدوات تُحمَّل بعد…');
+  };
+  sendBtn.onclick = send;
+  input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
+  fileBtn.onclick = function () { fileInput.click(); };
+  fileInput.onchange = function () {
+    pendingFile = fileInput.files && fileInput.files[0] || null;
+    fileBtn.textContent = pendingFile ? '📎 ' + pendingFile.name.slice(0, 18) : 'ملف';
+  };
+  addEventListener('online', function () { renderStatus(); flushOutbox().then(refreshInbox); });
+  addEventListener('offline', function () { renderStatus(); });
+  window.__apexMuse = { flush: flushOutbox, open: open, refresh: refreshInbox };
+  renderFab();
+  if (configured()) flushOutbox(); // deliver anything queued from a previous session
+})();
