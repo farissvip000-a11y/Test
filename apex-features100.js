@@ -457,23 +457,19 @@
   root.ApexFeatures100 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
-  /* ===== مركز الواجهة (متصفح فقط) — زر صغير قابل للإخفاء، لا يزاحم المحتوى ===== */
+  /* ===== مركز الواجهة (متصفح فقط) — بلا زر عائم نهائيًا (فارس 2026-12-23): الوصول من «المزيد» عبر ApexFeatures100.openPanel() فقط ===== */
   if (typeof document === 'undefined') return;
   function el(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
   function init() {
-    if (document.getElementById('apex-f100-btn')) return;
+    if (document.getElementById('apex-f100-style')) return;
     decisionLog({ decision: 'تنفيذ 97 ميزة عدا 67,69,70', version: 'features100-local' });
     var style = el('<style id="apex-f100-style">' +
-      '#apex-f100-btn{position:fixed;inset-inline-end:10px;bottom:76px;z-index:9990;min-width:44px;min-height:44px;border-radius:999px;border:1px solid ' + IDENTITY.accent + ';background:' + IDENTITY.paper + ';color:' + IDENTITY.ink + ';font-family:' + FONTS.heading + ';padding:8px 14px;box-shadow:0 4px 16px rgba(0,0,0,.25)}' +
       '#apex-f100-panel{position:fixed;inset:0;z-index:9991;background:' + IDENTITY.paper + ';color:' + IDENTITY.ink + ';overflow:auto;padding:16px;font-family:' + FONTS.body + '}' +
       '#apex-f100-panel h2{font-family:' + FONTS.heading + '}#apex-f100-panel button{min-height:44px;min-width:44px;margin:4px;padding:8px 14px;border-radius:10px;border:1px solid ' + IDENTITY.accent + ';background:#fff;color:' + IDENTITY.ink + '}' +
       '#apex-f100-panel input,#apex-f100-panel select{min-height:44px;padding:8px;border-radius:8px;border:1px solid #999;width:100%;box-sizing:border-box}' +
       '.f100-card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.f100-ic{width:22px;height:22px;display:inline-block;vertical-align:middle;color:' + IDENTITY.accent + '}' +
       'body.apex-focus-mode header,body.apex-focus-mode nav,body.apex-focus-mode .apex-floating{display:none!important}</style>');
     document.head.appendChild(style);
-    var btn = el('<button id="apex-f100-btn" aria-label="مركز الميزات">الميزات</button>');
-    if (store.get('hideBtn', false)) btn.style.display = 'none';
-    btn.onclick = openPanel; document.body.appendChild(btn);
     function openPanel() {
       var old = document.getElementById('apex-f100-panel'); if (old) old.remove();
       var feats = Object.values(REGISTRY).map(function (f) { return '<div>' + f.n + '. ' + esc(f.ar) + ' — <b>' + esc(f.status) + '</b></div>'; }).join('');
@@ -486,13 +482,11 @@
         '<div class="f100-card"><h3>82 تقرير يومي</h3><button id="f100-report">اعرض تقريري</button><pre id="f100-report-out"></pre></div>' +
         '<div class="f100-card"><h3>88/89/90/94/99 أدوات</h3><button id="f100-fps">قياس FPS</button><button id="f100-saver">توفير بيانات: تبديل</button>' +
         '<button id="f100-backup">نسخ شامل (تنزيل JSON)</button><button id="f100-focus">وضع تركيز</button><button id="f100-a11y">تدقيق وصولية الصفحة</button><pre id="f100-tools-out"></pre></div>' +
-        '<div class="f100-card"><h3>100 سجل القرارات</h3><pre>' + esc(decisionLog().map(function (d) { return d.at.slice(0, 10) + ' — ' + (d.decision || ''); }).join('\n')) + '</pre>' +
-        '<button id="f100-hide">إخفاء زر الميزات</button></div>' +
+        '<div class="f100-card"><h3>100 سجل القرارات</h3><pre>' + esc(decisionLog().map(function (d) { return d.at.slice(0, 10) + ' — ' + (d.decision || ''); }).join('\n')) + '</pre></div>' +
         '<div class="f100-card"><h3>كل الميزات المنفذة هنا</h3>' + feats + '<div><b>67, 69, 70 — مستبعدة نهائيًا بقرار فارس</b></div></div></div>');
       document.body.appendChild(p);
       var q = function (s) { return p.querySelector(s); };
       q('#f100-close').onclick = function () { p.remove(); };
-      q('#f100-hide').onclick = function () { store.set('hideBtn', true); btn.style.display = 'none'; p.remove(); };
       q('#f100-pomo').onclick = function () { var s = pomodoro(q('#f100-lesson').value || 'درس'); store.set('pomodoro', s); q('#f100-pomo-out').textContent = 'بدأ تركيز ' + s.focusMin + 'د — ' + s.lesson; };
       q('#f100-plan').onclick = function () { try { var r = examPlan(q('#f100-exam').value, q('#f100-topics').value.split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean));
         q('#f100-plan-out').textContent = 'باقي ' + r.daysLeft + ' يوم\n' + r.plan.slice(0, 14).map(function (d) { return d.date + ' — ' + d.topic + ' (' + d.kind + ')'; }).join('\n'); } catch (e) { q('#f100-plan-out').textContent = e.message; } };

@@ -218,7 +218,10 @@ const navItem = (r, ic, k, active) => h('button', { class: 'nav-item' + (r === a
 function openMore() {
   const m = modal({
     title: t('nav_more'),
-    body: h('div', { class: 'more-groups' }, MORE_GROUPS.map(([ar, en, items]) => h('section', { class: 'more-group', 'aria-label': L(ar, en) }, h('h3', { class: 'more-group-title' }, L(ar, en)), items.map(([r, ic, k]) => h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); go(r); }, html: icon(ic) + `<span>${t(k)}</span>` }))))),
+    body: h('div', { class: 'more-groups' }, MORE_GROUPS.map(([ar, en, items]) => h('section', { class: 'more-group', 'aria-label': L(ar, en) }, h('h3', { class: 'more-group-title' }, L(ar, en)), items.map(([r, ic, k]) => h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); go(r); }, html: icon(ic) + `<span>${t(k)}</span>` })))),
+      // Phase2: features center lives here in More — its floating button was deleted (Fariss 2026-12-23).
+      h('section', { class: 'more-group', 'aria-label': L('أدوات', 'Tools') }, h('h3', { class: 'more-group-title' }, L('أدوات', 'Tools')),
+        h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); if (window.ApexFeatures100 && window.ApexFeatures100.openPanel) window.ApexFeatures100.openPanel(); else toast(L('مركز الميزات لم يُحمَّل بعد — حدّث الصفحة', 'Features center not loaded yet — reload'), 'err'); }, html: icon('target') + `<span>${L('مركز الميزات', 'Features center')}</span>` }))),
     actions: [{ label: t('close'), kind: 'ghost' }]
   });
 }
@@ -405,7 +408,7 @@ const KEY = 'pomo-state', POS_KEY = 'apex_float_pos', ON_KEY = 'apex_float_on';
 const floatOn = () => localStorage.getItem(ON_KEY) !== '0';
 function applyVis() {
   // one switch for the whole page: a flag on <html> that a CSS rule uses to hide the bubble, plus the bubble's own style
-  const off = !floatOn() || onPomoPage() || document.body.classList.contains('an-split-on'); // v5.231 never float over the split sheet
+  const off = !floatOn() || onPomoPage() || document.body.classList.contains('an-split-on') || !!document.querySelector('.pdf-viewer,.ppt-viewer'); // v5.231 split sheet; Phase2 never float over PDF/PPT readers
   if (!document.getElementById('fp-hide-style')) { const s = document.createElement('style'); s.id = 'fp-hide-style'; s.textContent = 'html[data-fp-hidden="1"] .fp-root{display:none!important}'; document.head.append(s); }
   document.documentElement.dataset.fpHidden = off ? '1' : '';
   if (root) root.style.setProperty('display', off ? 'none' : 'block', 'important');
@@ -1405,7 +1408,7 @@ function loadQuality() {
 // button and UI deleted everywhere; its data is converted inside the studio,
 // original DB untouched). Lazy iframe page, zero boot cost. Floating buttons
 // (excellence/AI/Zolai/timer/features) are hidden while the studio is open.
-const FLOATER_SEL = '#apex-ai-fab,#zb-boot-fab,.zb-fab,#apex233-btn,#apex-f100-btn,.fp-root';
+const FLOATER_SEL = '#apex-ai-fab,#zb-boot-fab,.zb-fab,#apex233-btn,.fp-root';
 const mindStudioModule = { render(view) {
   const ar = document.documentElement.lang !== 'en';
   const bar = document.createElement('div');
