@@ -8,15 +8,16 @@
  * messages honestly show «بانتظار Muse» plus last-seen.
  * Rebase note (final base v5.314): this file is self-contained; integration
  * is one <script defer> line in index.html. It hides the old mailbox FAB
- * (#zb-boot-fab/.zb-fab) so exactly one dynamic Muse pill shows, while the
- * old Zolai panel stays reachable from inside this chat («أدوات») — no
- * feature is deleted. Phase6's deleted floating «الميزات» button is NOT
+ * so exactly one dynamic Muse pill shows. v5.326: the old GitHub/
+ * reference panel is deleted entirely (Fariss order) — this clean chat
+ * is the only Zolai surface. Phase6's deleted floating «الميزات» button is NOT
  * brought back; features100 (67/69/70 excluded) is untouched.
  */
 (function () {
   'use strict';
   var CFG_KEY = 'apex-muse-config', OUT_KEY = 'apex-muse-outbox',
-      MSG_KEY = 'apex-muse-msgs', SEEN_KEY = 'apex-muse-seen';
+      MSG_KEY = 'apex-muse-msgs', SEEN_KEY = 'apex-muse-seen',
+      AVA_KEY = 'apex-avatars-v1'; // {muse,gemini} data URLs, on-device only, offline
   /* Fariss seed: his Muse is «زولاي». Setup name / Muse heartbeat override
      it for any other user; the pill label is always dynamic. */
   var DEFAULT_NAME = 'زولاي';
@@ -155,6 +156,18 @@
     var h = avatarHue(n);
     return 'linear-gradient(145deg,hsl(' + h + ',72%,52%),hsl(' + ((h + 70) % 360) + ',78%,42%))';
   }
+  /* v5.326 avatar photo (Fariss: «ما بقدر اضيف صورة للايقونة او الافتار»):
+     gallery pick -> centre square crop -> small JPEG data URL saved
+     on-device only (localStorage), so it works fully offline. */
+  function validAvatar(v) {
+    return typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v) && v.length < 400000;
+  }
+  function avatarCropPlan(w, h, size) {
+    w = Math.max(1, Math.round(Number(w) || 1)); h = Math.max(1, Math.round(Number(h) || 1));
+    var side = Math.min(w, h);
+    return { sx: Math.round((w - side) / 2), sy: Math.round((h - side) / 2),
+             side: side, out: Math.max(64, Math.min(256, Math.round(Number(size) || 256))) };
+  }
   function mediaKind(mime, name) {
     var m = String(mime || '');
     if (m.indexOf('image/') === 0) return 'image';
@@ -171,7 +184,7 @@
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
-              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient };
+              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
   window.ApexMuseRelay = api;
@@ -187,6 +200,64 @@
 
   function name() { return cleanName(cfg && cfg.name); }
   function configured() { return !!(cfg && cfg.base && cfg.token); }
+
+  /* ---------- v5.326 avatar photos: Muse + Gemini, gallery, offline ---------- */
+  function avatars() { var a = load(AVA_KEY, {}); return (a && typeof a === 'object') ? a : {}; }
+  function avatarPhoto(kind) { var v = avatars()[kind]; return validAvatar(v) ? v : null; }
+  function applyAvatar(elm, kind, letter, gradient) {
+    if (!elm) return;
+    var photo = avatarPhoto(kind);
+    if (photo) {
+      elm.textContent = '';
+      elm.style.background = 'center/cover no-repeat url("' + photo + '")';
+    } else {
+      elm.textContent = letter;
+      elm.style.background = gradient;
+    }
+  }
+  function saveAvatar(kind, dataUrl) {
+    var a = avatars();
+    if (dataUrl) a[kind] = dataUrl; else delete a[kind];
+    try { localStorage.setItem(AVA_KEY, JSON.stringify(a)); } catch (e) { return false; }
+    var ok = (avatars()[kind] || null) === (dataUrl || null);
+    if (ok) {
+      try { window.dispatchEvent(new CustomEvent('apex-avatar-changed', { detail: { kind: kind } })); } catch (e) {}
+    }
+    return ok;
+  }
+  function pickAvatar(kind, done) {
+    var inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.setAttribute('aria-label', 'اختيار صورة أفاتار من المعرض');
+    /* Not display:none — some Android gallery pickers refuse hidden inputs. */
+    inp.style.cssText = 'position:fixed;inset:auto 0 0 0;width:1px;height:1px;opacity:0;pointer-events:none';
+    document.body.appendChild(inp);
+    inp.onchange = function () {
+      var f = inp.files && inp.files[0];
+      inp.remove();
+      if (!f) return;
+      if (!/^image\//.test(f.type || '') && !/\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(f.name || '')) {
+        alert('اختر صورة من المعرض'); return;
+      }
+      var url = URL.createObjectURL(f), img = new Image();
+      img.onerror = function () { URL.revokeObjectURL(url); alert('تعذر قراءة الصورة، جرّب صورة أخرى'); };
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var tries = [[256, 0.82], [192, 0.72], [128, 0.6]], saved = false;
+        for (var i = 0; i < tries.length && !saved; i++) {
+          var plan = avatarCropPlan(img.naturalWidth || img.width, img.naturalHeight || img.height, tries[i][0]);
+          var c = document.createElement('canvas'); c.width = plan.out; c.height = plan.out;
+          c.getContext('2d').drawImage(img, plan.sx, plan.sy, plan.side, plan.side, 0, 0, plan.out, plan.out);
+          saved = saveAvatar(kind, c.toDataURL('image/jpeg', tries[i][1]));
+        }
+        if (!saved) { alert('مساحة الحفظ المحلية ممتلئة، جرّب صورة أصغر'); return; }
+        renderStatus('تم حفظ صورة الأفاتار على جهازك');
+        if (done) done();
+      };
+      img.src = url;
+    };
+    inp.click();
+  }
 
   /* ---------- relay calls (mailbox only; no AI endpoint exists here) ---------- */
   function call(path, opts) {
@@ -553,7 +624,6 @@
   /* ---------- UI ---------- */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var css = [
-    '#zb-boot-fab,.zb-fab{display:none!important}', // one dynamic Muse pill only; panel stays via «أدوات»
     '#amr-fab{position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:#5838B5;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:82px;min-height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;cursor:pointer}',
     '#amr-fab .amr-badge{position:absolute;top:-6px;inset-inline-end:-6px;background:#DC2626;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}',
     '#amr-panel{position:fixed;inset:0;z-index:10000;background:#0B0918;display:none}',
@@ -566,7 +636,10 @@
     '.amr-row-a .amr-m.a{max-width:100%}',
     '#amr-fab{display:inline-flex;align-items:center;gap:8px}',
     '#amr-fab .amr-ava-mini{flex-basis:32px;width:32px;height:32px;border:2px solid rgba(255,255,255,.5)}',
-    '.amr-ava{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px}',
+    '.amr-ava{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);background-size:cover;background-position:center;color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;border:2px solid rgba(255,255,255,.45);padding:0;cursor:pointer;font-family:inherit}',
+    '.amr-ava-mini{background-size:cover;background-position:center}',
+    '.amr-ava-row{display:flex;align-items:center;gap:10px}',
+    '.amr-ava-prev{flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.45)}',
     '.amr-who{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.3;color:inherit}.amr-head b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amr-st{font-size:.8rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.amr-ic{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;display:grid;place-items:center}',
     '.amr-btn{border:1px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:8px 12px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}',
@@ -646,16 +719,17 @@
   };
   var closeBtn = el('button', 'amr-ic'); closeBtn.innerHTML = SVG.back; closeBtn.type = 'button';
   closeBtn.title = 'رجوع'; closeBtn.setAttribute('aria-label', 'رجوع من الدردشة');
-  var avatar = el('div', 'amr-ava', 'ز'); avatar.setAttribute('aria-hidden', 'true');
+  var avatar = el('button', 'amr-ava', 'ز'); avatar.type = 'button';
+  avatar.title = 'اضغط لإضافة صورة أفاتار من المعرض';
+  avatar.setAttribute('aria-label', 'إضافة أو تغيير صورة أفاتار Muse من المعرض');
+  avatar.onclick = function () { pickAvatar('muse'); };
   var title = el('b'); var status = el('span', 'amr-st'); status.setAttribute('role', 'status');
   var who = el('div', 'amr-who'); who.append(title, status);
   var searchBtn = el('button', 'amr-ic'); searchBtn.type = 'button'; searchBtn.innerHTML = SVG.search;
   searchBtn.title = 'بحث في الرسائل'; searchBtn.setAttribute('aria-label', 'بحث في الرسائل');
-  var toolsBtn = el('button', 'amr-ic'); toolsBtn.innerHTML = SVG.tools; toolsBtn.type = 'button';
-  toolsBtn.title = 'أدوات زولاي داخل APEX (التقرير والملفات)'; toolsBtn.setAttribute('aria-label', 'الأدوات');
   var setBtn = el('button', 'amr-ic'); setBtn.innerHTML = SVG.gear; setBtn.type = 'button';
   setBtn.title = 'إعدادات الربط'; setBtn.setAttribute('aria-label', 'إعدادات الربط');
-  head.append(closeBtn, avatar, who, searchBtn, toolsBtn, setBtn);
+  head.append(closeBtn, avatar, who, searchBtn, setBtn);
   var searchBar = el('div', 'amr-searchbar'); searchBar.style.display = 'none';
   var searchInput = el('input'); searchInput.type = 'search'; searchInput.placeholder = 'ابحث في الرسائل…';
   searchInput.setAttribute('aria-label', 'بحث في الرسائل');
@@ -700,10 +774,8 @@
   }
   function renderStatus(extra) {
     title.textContent = name();
-    avatar.textContent = name().charAt(0) || 'M';
-    avatar.style.background = avatarGradient(name());
-    fabAva.textContent = name().charAt(0) || 'M';
-    fabAva.style.background = avatarGradient(name());
+    applyAvatar(avatar, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
+    applyAvatar(fabAva, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     var parts = [];
     if (!navigator.onLine) parts.push('جهازك أوفلاين');
     else if (configured()) parts.push(lastSeenLabel(museOnline, lastMuseTs));
@@ -960,8 +1032,14 @@
     return wrap;
   }
   var searchQuery = '', searchHits = [], searchIdx = -1;
+  /* v5.326: sub-views (connect guide/setup/settings/linked/media/library)
+     stay pinned until the user closes them with back — polling re-renders
+     must never yank them away (Fariss: guide vanished too fast). */
+  var pinnedView = false;
+  function renderChat() { pinnedView = false; render(); }
   function render() {
     renderStatus();
+    if (pinnedView) return;
     if (!panel.classList.contains('open')) return;
     if (!configured()) return renderSetup();
     /* v5.325: never yank the reader to the end — polling re-renders keep
@@ -1005,7 +1083,7 @@
         if (m.reply.text) a.appendChild(el('div', null, m.reply.text));
         var rowA = el('div', 'amr-row-a');
         var mini = el('span', 'amr-ava-mini', name().charAt(0) || 'M');
-        mini.style.background = avatarGradient(name());
+        applyAvatar(mini, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
         mini.setAttribute('aria-hidden', 'true');
         rowA.append(a, mini);
         body.appendChild(rowA);
@@ -1122,6 +1200,7 @@
     ].join('\n');
   }
   function renderGuide(backFn) {
+    pinnedView = true;
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
@@ -1142,12 +1221,13 @@
     action('⬇️ تنزيل الشرح ملف (.md)', '', function () {
       downloadBlob(new Blob([ta.value], { type: 'text/markdown;charset=utf-8' }), 'APEX-Muse-Connect-Guide.md');
     });
-    action('رجوع', '', backFn || render);
+    action('رجوع', '', backFn || renderChat);
     body.appendChild(f); body.scrollTop = 0; renderStatus();
   }
 
   /* ---------- setup: open registration, NO invite code (v5.324) ---------- */
   function renderSetup(errText, keep) {
+    pinnedView = true;
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
@@ -1187,6 +1267,7 @@
   }
   /* Muse token is shown ONCE and never stored on this device. */
   function renderLinked(museToken) {
+    pinnedView = true;
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
@@ -1198,7 +1279,7 @@
     var copy = el('button', 'amr-btn', 'نسخ'); copy.type = 'button';
     copy.onclick = function () { ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(ta.value); copy.textContent = 'تم النسخ'; };
     var done = el('button', 'amr-btn primary', 'تم — افتح الدردشة'); done.type = 'button';
-    done.onclick = function () { render(); refreshInbox(); };
+    done.onclick = function () { renderChat(); refreshInbox(); };
     var guideBtn2 = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (انسخو مع الرمز لـ' + name() + ')'); guideBtn2.type = 'button';
     guideBtn2.onclick = function () { renderGuide(function () { renderLinked(museToken); }); };
     f.append(ta, copy, guideBtn2, done); body.appendChild(f); renderStatus();
@@ -1206,11 +1287,30 @@
 
   /* ---------- settings: export / unlink / delete ---------- */
   function renderSettings() {
+    pinnedView = true;
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note', 'الوسيط: ' + (cfg ? cfg.base : '—') + ' · الاسم: ' + name()));
     function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
     action('📖 شرح الربط التفصيلي (نسخ/مشاركة)', '', function () { renderGuide(renderSettings); });
+    /* v5.326 avatar photos from gallery, saved on-device/offline */
+    [['muse', '🖼 صورة أفاتار ' + name() + ' من المعرض', name().charAt(0) || 'M', avatarGradient(name())],
+     ['gemini', '🖼 صورة أفاتار Gemini من المعرض', '✦', 'linear-gradient(145deg,#4285F4,#9B72CB,#D96570)']
+    ].forEach(function (row) {
+      var wrap = el('div', 'amr-ava-row');
+      var prev = el('span', 'amr-ava-prev', row[2]);
+      applyAvatar(prev, row[0], row[2], row[3]);
+      var pick = el('button', 'amr-btn', row[1]); pick.type = 'button';
+      pick.style.flex = '1';
+      pick.onclick = function () { pickAvatar(row[0], renderSettings); };
+      wrap.append(prev, pick);
+      if (avatarPhoto(row[0])) {
+        var rm = el('button', 'amr-btn danger', 'إزالة'); rm.type = 'button';
+        rm.onclick = function () { saveAvatar(row[0], null); renderStatus('أُزيلت صورة الأفاتار'); renderSettings(); };
+        wrap.appendChild(rm);
+      }
+      f.appendChild(wrap);
+    });
     action('📁 وسائطي — المحفوظة على جهازك (تشتغل أوفلاين)', '', renderMediaLibrary);
     action('تصدير رسائلي (JSON)', '', function () {
       call('/v1/export').then(function (j) {
@@ -1220,36 +1320,37 @@
     action('فصل الربط فورًا', 'danger', function () {
       if (!confirm('فصل الربط؟ تتوقف الرسائل فورًا ويبقى تاريخك على الخادم حتى الحذف.')) return;
       call('/v1/unlink', { method: 'POST', body: {} }).catch(function () {}).then(function () {
-        cfg = null; outbox = []; save(CFG_KEY, null); save(OUT_KEY, []); render();
+        cfg = null; outbox = []; save(CFG_KEY, null); save(OUT_KEY, []); pinnedView = false; render();
       });
     });
     action('حذف كل بياناتي نهائيًا', 'danger', function () {
       if (!confirm('حذف نهائي لكل رسائلك وربطك من الوسيط ومن هذا الجهاز؟ لا تراجع.')) return;
       call('/v1/me', { method: 'DELETE' }).catch(function () {}).then(function () {
         cfg = null; outbox = []; msgs = [];
-        [CFG_KEY, OUT_KEY, MSG_KEY, SEEN_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+        [CFG_KEY, OUT_KEY, MSG_KEY, SEEN_KEY, AVA_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
         ['uploads', 'media', 'dlchunks'].forEach(function (store) {
           tAll(store).then(function (recs) {
             (recs || []).forEach(function (r) { tDel(store, r.client_id || r.id || r.key); });
           }).catch(function () {});
         });
         mediaCache = {};
-        render();
+        pinnedView = false; render();
       });
     });
-    action('رجوع للدردشة', '', render);
+    action('رجوع للدردشة', '', renderChat);
     body.appendChild(f);
   }
 
   /* ---------- v5.323 «وسائطي»: downloaded/sent media, offline in IDB ---------- */
   function renderMediaLibrary() {
+    pinnedView = true;
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
       'وسائطي: كل ملف وصلك من ' + name() + ' أو رسلتو بيتحفظ هنا وفي مكتبة APEX تلقائيًا وبيشتغل أوفلاين داخل APEX.'));
     var list = el('div', 'amr-form'); f.appendChild(list);
     var back = el('button', 'amr-btn', 'رجوع للدردشة'); back.type = 'button';
-    back.onclick = render; f.appendChild(back);
+    back.onclick = renderChat; f.appendChild(back);
     body.appendChild(f); renderStatus('جارٍ قراءة وسائطي…');
     tAll('media').then(function (recs) {
       recs = (recs || []).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
@@ -1345,6 +1446,7 @@
     });
   }
   function renderLibraryPicker() {
+    pinnedView = true;
     foot.style.display = 'none'; chipBar.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note', 'اختر ملفات من مكتبة APEX نفسها — تقدر تختار عدة ملفات سوا، وبعدها ترجع للدردشة وترسلها.'));
@@ -1354,7 +1456,7 @@
     f.append(search, list);
     var add = el('button', 'amr-btn primary', 'إضافة المختار للدردشة'); add.type = 'button';
     var back = el('button', 'amr-btn', 'رجوع للدردشة'); back.type = 'button';
-    back.onclick = function () { render(); renderChips(); };
+    back.onclick = function () { renderChat(); renderChips(); };
     f.append(add, back); body.appendChild(f); renderStatus('جارٍ قراءة المكتبة…');
     idbAll('documents').then(function (docs) {
       docs = docs.filter(function (d) { return d && d.blobId; })
@@ -1389,7 +1491,7 @@
         })).then(function (files) {
           var ok = files.filter(Boolean);
           addFiles(ok);
-          render(); renderChips();
+          renderChat(); renderChips();
           if (ok.length < sel.length) renderStatus('اتضاف ' + ok.length + ' من ' + sel.length + ' — الباقي ملفه مفقود من التخزين');
         });
       };
@@ -1528,7 +1630,7 @@
 
   /* ---------- wiring ---------- */
   function open() {
-    panel.classList.add('open'); save(SEEN_KEY, Date.now()); render(); renderChips();
+    panel.classList.add('open'); save(SEEN_KEY, Date.now()); pinnedView = false; render(); renderChips();
     pollFailures = 0;
     flushOutbox().then(function () { return resumeUploads(); }).then(function () { return refreshInbox(); }); // check starts on button press
     schedulePoll();
@@ -1539,10 +1641,6 @@
   panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) close(); });
   setBtn.onclick = function () { if (configured()) renderSettings(); else renderSetup(); };
-  toolsBtn.onclick = function () { // old Zolai panel (report/files) — still inside APEX, no exit
-    if (window.ApexBridge) { close(); window.ApexBridge.open(); }
-    else renderStatus('الأدوات تُحمَّل بعد…');
-  };
   sendBtn.onclick = send;
   input.rows = 1;
   function autoGrow() {
