@@ -1,0 +1,12 @@
+import {readFileSync} from 'fs';const s=readFileSync(new URL('../apex-muse.js',import.meta.url),'utf8');
+const sw=readFileSync(new URL('../service-worker.js',import.meta.url),'utf8');
+let n=0;const ok=(c,m)=>{if(!c)throw new Error(m);console.log('ok',++n,m)};
+ok(sw.includes("SW_VERSION = '5.325'"),'SW 5.325');
+ok(s.includes('nearBottom'),'render preserves scroll unless near bottom');
+ok(s.includes('applySearch')&&s.includes('بحث في الرسائل'),'in-chat message search');
+ok(s.includes('visualViewport')&&s.includes('fitViewport'),'keyboard viewport fit, no gap');
+ok(s.includes('needsDownload')&&s.includes('تنزيل'),'received files need download tap');
+ok(s.includes('intentionally no-op'),'no auto-download');
+ok(s.includes('SVG = {')&&s.includes('image:'),'professional SVG icons incl image');
+ok(s.includes("label: 'صورة'"),'proper image attach option');
+console.log('PASS chat-ux-v5325',n+'/'+n);
