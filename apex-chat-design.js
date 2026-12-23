@@ -1,4 +1,6 @@
-/* APEX v5.318 chat RTL overflow fix + APEX theme gallery (Fariss screenshot 2026-12-23).
+/* APEX v5.320 full-screen chat (Fariss: «دردشة شاشة عديل ما حاجة مطفحة»):
+   every chat surface fills the whole screen, WhatsApp spirit + APEX identity.
+   v5.318 chat RTL overflow fix + APEX theme gallery (Fariss screenshot 2026-12-23).
    v5.317 chat design: WhatsApp/Telegram-like chats.
    Full-width question row + send, NO grey placeholder, themes + gallery
    background per chat (local only), full space, composer glued to keyboard
@@ -52,15 +54,19 @@
     'html,body{max-width:100%;overflow-x:clip}',
     '.axd-chat,.axd-chat *,.axd-chat *::before,.axd-chat *::after{box-sizing:border-box!important}',
     '.axd-chat{width:100%!important;max-width:100vw!important;min-width:0!important;overflow:hidden!important;background-color:var(--axd-bg,#ECE7F7)!important;background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important}',
-    '.zb-sheet.axd-chat,.amr-sheet.axd-chat{left:0!important;right:0!important;margin-inline:auto!important}',
-    '@media(min-width:900px){.amr-sheet.axd-chat{width:min(760px,100vw)!important}.zb-sheet.axd-chat{width:min(980px,100vw)!important}}',
+    '.zb-sheet.axd-chat,.amr-sheet.axd-chat{position:fixed!important;inset:0!important;width:100vw!important;height:var(--axd-vvh,100dvh)!important;max-width:100vw!important;margin:0!important;border-radius:0!important}',
+    '@media(min-width:1100px){.amr-sheet.axd-chat,.zb-sheet.axd-chat{width:min(980px,100vw)!important;left:50%!important;right:auto!important;transform:translateX(-50%)}}',
+    'body:has(.axd-chat){overflow:hidden!important}',
+    '.axd-chat::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.055;background-image:radial-gradient(circle,var(--axd-ink) 1.4px,transparent 1.5px),radial-gradient(circle,var(--axd-ink) 1px,transparent 1.1px);background-size:34px 34px,22px 22px;background-position:0 0,11px 13px}',
+    '.axd-chat>*{position:relative;z-index:1}',
     '.axd-chat .amr-head,.axd-chat .zb-head,.axd-chat .apex-chat-log,.axd-chat .zb-body,.axd-chat .amr-body,.axd-chat .zb-composer{width:100%!important;max-width:100%!important;min-width:0!important;overflow-x:hidden!important}',
     '.axd-chat .apex-chat-log,.axd-chat .zb-body,.axd-chat .amr-body{background:transparent!important}',
     '.axd-chat .amr-head,.axd-chat .zb-head{flex-wrap:wrap!important}',
     '.axd-chat .amr-head>*,.axd-chat .zb-head>*{min-width:0!important;max-width:100%!important}',
     '.axd-chat .amr-st{flex:1 1 120px!important;min-width:0!important;overflow-wrap:anywhere}',
     '.axd-chat .apex-bub,.axd-chat .zb-msg,.axd-chat .amr-m{max-width:min(88%,560px)!important;min-width:0!important;overflow-wrap:anywhere!important;word-break:break-word!important}',
-    '.axd-chat .amr-m.a,.axd-chat .zb-zolai,.axd-chat .apex-bub.a{max-width:min(92%,720px)!important}',
+    '.axd-chat .amr-m.a,.axd-chat .zb-zolai,.axd-chat .apex-bub.a{max-width:min(88%,640px)!important;align-self:flex-end!important}',
+    '.axd-chat .amr-m.u,.axd-chat .zb-m.me,.axd-chat .apex-bub.u{align-self:flex-start!important}',
     '.axd-chat img,.axd-chat video,.axd-chat audio,.axd-chat pre,.axd-chat table{max-width:100%!important}',
     '.axd-chat pre{overflow-x:auto!important}',
     '.axd-chat .apex-bub.u,.axd-chat .zb-m.me,.axd-chat .amr-m.u{background:var(--axd-me,#6948CC)!important}',
@@ -80,7 +86,9 @@
     'body.axd-kb nav,body.axd-kb .bottom-nav,body.axd-kb .tabbar{display:none!important}',
     '.zb-sheet,.amr-sheet{height:var(--axd-vvh,100dvh)!important;top:var(--axd-vvt,0px)!important}',
     '.amr-sheet{bottom:auto!important;border-radius:0!important}',
-    'body .modal:has(.apex-chat-full){width:min(860px,100vw)!important;max-width:100vw!important;box-sizing:border-box!important;height:var(--axd-vvh,100dvh)!important;max-height:var(--axd-vvh,100dvh)!important;overflow:hidden!important}',
+    'body .modal-back:has(.apex-chat-full){padding:0!important}',
+    'body .modal:has(.apex-chat-full){width:100vw!important;max-width:100vw!important;box-sizing:border-box!important;height:var(--axd-vvh,100dvh)!important;max-height:var(--axd-vvh,100dvh)!important;border-radius:0!important;margin:0!important;overflow:hidden!important}',
+    '@media(min-width:1100px){body .modal:has(.apex-chat-full){width:min(980px,100vw)!important;margin-inline:auto!important}}',
     '@media(max-width:430px){.axd-comp{gap:5px!important}.axd-send{flex-basis:48px!important;width:48px!important;height:48px!important;min-height:48px!important}.axd-comp>button{max-width:58px!important;padding-inline:8px!important}.axd-bar{padding-inline:8px}.axd-bar button{padding-inline:9px}}',
     '.axd-live{background-size:220% 220%!important;animation:axdLive 14s ease-in-out infinite alternate}',
     '@keyframes axdLive{from{background-position:0% 40%}to{background-position:100% 60%}}',
@@ -94,7 +102,7 @@
     '.axd-card .pv.me{margin-inline-start:auto;border-radius:9px 9px 3px 9px}.axd-card b{position:absolute;inset-inline:9px;bottom:9px;font-size:.82rem;text-shadow:0 1px 4px #000}',
     '.axd-card .ck{position:absolute;inset-inline-end:8px;bottom:34px;width:26px;height:26px;border-radius:50%;background:#fff;color:#111;display:none;place-items:center;font-weight:900}.axd-card.on .ck{display:grid}',
     '.axd-picker-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}',
-    '.axd-chat .zb-head,.axd-chat .amr-head{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--axd-them) 82%,transparent)!important;border-bottom:1px solid rgba(127,127,160,.18);padding:10px 12px!important}',
+    '.axd-chat .zb-head,.axd-chat .amr-head{backdrop-filter:blur(14px);background:color-mix(in srgb,var(--axd-them) 88%,transparent)!important;color:var(--axd-ink)!important;border-bottom:1px solid rgba(127,127,160,.18);padding:calc(8px + env(safe-area-inset-top)) 10px 8px!important;flex-wrap:nowrap!important}',
     '.axd-chat .apex-bub,.axd-chat .zb-msg,.axd-chat .amr-m{border-radius:18px!important;padding:11px 14px!important;box-shadow:0 2px 10px rgba(10,8,40,.14);line-height:1.65}',
     '.axd-chat .apex-bub.u,.axd-chat .zb-m.me,.axd-chat .amr-m.u{border-end-end-radius:5px!important;color:var(--axd-me-ink,#fff)!important}',
     '.axd-chat .apex-bub.a,.axd-chat .zb-m.them,.axd-chat .amr-m.a{border-end-start-radius:5px!important}',

@@ -4,7 +4,7 @@
  "report_committed_at": "2026-12-23T07:18:18Z",
  "report_content_sha": "eab0b25bed9a42bf32337d3b1c3dd885d87858b3cd0f93e16a826269e41325d7",
  "report_blob_sha": "b9ff8a02ce542589c91a2ecd91fee482628baba7",
- "gate_checked_at": "2026-12-23T07:18:24.754461+00:00",
+ "gate_checked_at": "2026-12-23T07:19:10.187971+00:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v5.320",
  "base_commit": "00bbaf81ee39f42b2329b83948184b86ef46a3c2",
@@ -23,5 +23,6 @@
   "report_path": "outbox/report-apex-v5320-fullscreen-chat-2026-12-23.md"
  },
  "trial": true,
- "device_verified": false
+ "device_verified": false,
+ "content_branch": "publish/v5.320"
 }
