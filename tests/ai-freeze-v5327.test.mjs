@@ -1,0 +1,18 @@
+import assert from 'node:assert'; import fs from 'node:fs';
+const ai=fs.readFileSync('apex-ai.js','utf8'), idx=fs.readFileSync('index.html','utf8'), sw=fs.readFileSync('service-worker.js','utf8');
+let n=0; const ok=(c,m)=>{assert.ok(c,m);n++;};
+ok(!/async function render\(root\) \{\s*const allDocs = \(await db\.getAll\('documents'\)\)/.test(ai),'render must not getAll documents');
+ok(ai.includes('openCursor'),'light cursor list');
+ok(ai.includes('hasText'),'hasText flag, no text retained');
+ok(!/textCache:/.test(ai.split('out.push')[1].split('});')[0]),'light list carries no textCache');
+ok(ai.includes('await docTextOf(d)'),'single-doc text fetch on use');
+ok(ai.includes('جارٍ تجهيز ملفاتك'),'instant loading paint');
+ok(idx.includes('apex-ai.js?v=5.327'),'cache bust');
+ok(sw.includes("SW_VERSION = '5.327'"),'SW 5.327');
+console.log(`ai-freeze-v5327 ${n}/${n}`);
+const muse=fs.readFileSync('apex-muse.js','utf8'), cd=fs.readFileSync('apex-chat-design.js','utf8');
+ok(!muse.includes('pointer-events:none\';\n    document.body.appendChild(inp)'),'muse picker not pointer-events none');
+ok(muse.includes('width:52px;height:52px;opacity:.01'),'muse picker rendered');
+ok(cd.includes('width:52px;height:52px;opacity:.01'),'gemini picker rendered');
+ok(muse.includes('.amr-ava::after'),'edit badge on avatar');
+console.log(`avatar-edit-v5327 extra ${n}`);

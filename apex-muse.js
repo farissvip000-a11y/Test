@@ -230,7 +230,8 @@
     inp.type = 'file'; inp.accept = 'image/*';
     inp.setAttribute('aria-label', 'اختيار صورة أفاتار من المعرض');
     /* Not display:none — some Android gallery pickers refuse hidden inputs. */
-    inp.style.cssText = 'position:fixed;inset:auto 0 0 0;width:1px;height:1px;opacity:0;pointer-events:none';
+    /* v5.327: 1px/pointer-events:none inputs are refused by some Android gallery pickers (Fariss: icon not editable) — keep a real rendered input. */
+    inp.style.cssText = 'position:fixed;inset:auto 12px 12px auto;width:52px;height:52px;opacity:.01;z-index:2147483647';
     document.body.appendChild(inp);
     inp.onchange = function () {
       var f = inp.files && inp.files[0];
@@ -638,6 +639,7 @@
     '#amr-fab .amr-ava-mini{flex-basis:32px;width:32px;height:32px;border:2px solid rgba(255,255,255,.5)}',
     '.amr-ava{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);background-size:cover;background-position:center;color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;border:2px solid rgba(255,255,255,.45);padding:0;cursor:pointer;font-family:inherit}',
     '.amr-ava-mini{background-size:cover;background-position:center}',
+    '.amr-ava{position:relative}.amr-ava::after{content:"✎";position:absolute;inset:auto -3px -3px auto;width:17px;height:17px;border-radius:50%;background:#5838B5;color:#fff;font-size:10px;display:grid;place-items:center;border:1.5px solid #fff}',
     '.amr-ava-row{display:flex;align-items:center;gap:10px}',
     '.amr-ava-prev{flex:0 0 48px;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:20px;background-size:cover;background-position:center;border:2px solid rgba(255,255,255,.45)}',
     '.amr-who{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;line-height:1.3;color:inherit}.amr-head b{font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.amr-st{font-size:.8rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',

@@ -35,14 +35,43 @@ function keyTerms(text, n = 15) {
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, n).map(([term, count]) => ({ term, count }));
 }
 
+/* v5.327 (Fariss: phone froze tapping the AI icon over his files):
+   render() used to getAll('documents') — structured-cloning every
+   document INCLUDING its textCache (up to 400k chars each) before
+   painting anything. With a full library that froze the phone.
+   Now the AI home paints immediately and the file list streams in
+   light (id/name/kind only, no text retained); a document's text is
+   fetched singly, only when actually used. */
+async function lightDocs() {
+  const kinds = ['txt', 'docx', 'pptx', 'pdf'];
+  try {
+    const idb = await db.openDB();
+    return await new Promise((resolve) => {
+      const out = [];
+      const req = idb.transaction('documents', 'readonly').objectStore('documents').openCursor();
+      req.onsuccess = () => { const c = req.result; if (!c) return resolve(out);
+        const d = c.value || {};
+        if (kinds.includes(d.kind)) out.push({ id: d.id, name: d.name, kind: d.kind, blobId: d.blobId, subjectId: d.subjectId, folderId: d.folderId, hasText: !!(d.textCache && d.textCache.trim().length > 0) });
+        c.continue(); };
+      req.onerror = () => resolve(out);
+    });
+  } catch (e) { return []; }
+}
+async function docTextOf(light) {
+  if (!light) return '';
+  if (light.textCache) return light.textCache;
+  const full = await db.get('documents', light.id).catch(() => null);
+  return (full && full.textCache) || '';
+}
 async function render(root) {
-  const allDocs = (await db.getAll('documents')).filter((d) => ['txt', 'docx', 'pptx', 'pdf'].includes(d.kind));
-  const docs = allDocs.filter((d) => d.textCache && d.textCache.trim().length > 0);
-  const decks = await db.getAll('decks');
+  const allDocs = [];
+  const decks = [];
+  const docsReady = lightDocs().then((list) => { allDocs.push(...list); return list; }).catch(() => []);
+  db.getAll('decks').then((d) => decks.push(...d)).catch(() => {});
   const body = h('div', { class: 'grid' });
   const arR = (document.documentElement.lang || 'ar') !== 'en';
   const stage = h('div'); root.append(stage);
-  const nav = { chat: (o) => { stage.textContent = ''; stage.append(askCard(allDocs, o || {}, showHome)); window.scrollTo && 0; } };
+  const nav = { chat: async (o) => { stage.textContent = ''; stage.append(h('div', { class: 'axh-note' }, arR ? 'جارٍ تجهيز ملفاتك…' : 'Preparing your files…')); await docsReady; stage.textContent = ''; stage.append(askCard(allDocs, o || {}, showHome)); } };
   const more = h('details', { class: 'axh-more' }, h('summary', null, arR ? 'أدوات الذكاء الاصطناعي الإضافية' : 'More AI tools'), h('div', { class: 'mt' }, h('div', { class: 'banner mb' }, t('ai_no_model')), body));
   const studioCard = h('div', { class: 'card', 'data-ppt-studio-entry': '1' },
     h('div', { class: 'card-title', html: icon('ai') + `<h3>${arR ? 'PPT Studio — إنشاء وتحرير العروض' : 'PPT Studio — create & edit decks'}</h3>` }),
@@ -52,20 +81,22 @@ async function render(root) {
       h('button', { class: 'btn secondary', type: 'button', onclick: () => __r('js/features/ai/ai-actions.js').openPptStudio({ mode: 'open' }) }, arR ? 'فتح محفوظ / متابعة التحرير' : 'Open saved / continue editing')));
   function showHome() { stage.textContent = ''; stage.append(h('div', { class: 'axh' }, aiHome(allDocs, nav), studioCard, more)); }
   showHome();
-  body.append(generatorCard(allDocs));
+  docsReady.then(() => { body.prepend(generatorCard(allDocs)); paintKeywords(); });
   const isAr = (document.documentElement.lang || 'ar') !== 'en';
-  body.append(h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon('ai') + `<h3>${t('ai_offline_tools')}</h3>` }), h('h3', { class: 'small' }, t('ai_keywords')), h('p', { class: 'muted small mb' }, t('ai_keywords_desc')),
+  const kwHost = h('div'); body.append(kwHost);
+  function paintKeywords() { const docs = allDocs.filter((d) => d.hasText);
+  kwHost.append(h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon('ai') + `<h3>${t('ai_offline_tools')}</h3>` }), h('h3', { class: 'small' }, t('ai_keywords')), h('p', { class: 'muted small mb' }, t('ai_keywords_desc')),
     docs.length === 0 ? emptyState(t('ai_no_text'), 'empty-library') : (() => {
       const sel = h('select', null, docs.map((d) => h('option', { value: d.id }, d.name)));
       const res = h('div', { class: 'mt' });
-      const run = () => {
-        const d = docs.find((x) => x.id === sel.value); res.textContent = ''; const terms = keyTerms(d.textCache);
+      const run = async () => {
+        const d = docs.find((x) => x.id === sel.value); res.textContent = ''; const terms = keyTerms(await docTextOf(d));
         if (!terms.length) return res.append(h('p', { class: 'muted' }, t('ai_no_text')));
         res.append(h('div', { class: 'row wrap gap-s mb' }, terms.map((x) => h('span', { class: 'chip' }, `${x.term} · ${x.count}`))),
           h('button', { class: 'btn secondary', onclick: () => makeCards(d, terms), html: icon('cards') + `<span>${t('ai_make_cards')}</span>` }));
       };
       return h('div', null, h('div', { class: 'row wrap' }, h('div', { class: 'grow' }, sel), h('button', { class: 'btn', onclick: run, html: icon('search') + `<span>${t('ai_run')}</span>` })), res);
-    })()));
+    })())); }
   body.append(h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon('settings') + `<h3>${t('ai_model_status')}</h3>` }), h('p', null, hasModel() ? modelRegistry.active.name : t('ai_model_none'))));
 
   async function makeCards(doc, terms) {
@@ -322,7 +353,7 @@ function askCard(allDocs, opts = {}, back = null) {
     if (paste.value.trim().length > 50) return paste.value;
     const d = allDocs.find((x) => x.id === docSel.value); if (!d) throw new AiError('nosrc', 'no source');
     if (cache.id === d.id && cache.text) return cache.text;
-    let text = d.textCache || '';
+    let text = await docTextOf(d);
     if (!text.trim() && d.kind === 'pdf') {
       status.textContent = t('ai_reading_pdf'); const blob = await repo.getBlob(d.blobId); if (!blob) throw new AiError('nosrc', 'file missing');
       text = await extractPdfText(blob, 400000, { markers: true, pageFallback: (n) => ocrPageText(d.id, n) }); if (text.trim()) await db.update('documents', d.id, { textCache: text }).catch(() => {});
@@ -435,6 +466,7 @@ const cachedPagesText = (src, from, to) => {
   return out.length ? out.join('\n') : null;
 };
 async function rangeTextOf(src, from, to, pages = null) {
+  if (src.kind === 'pdf' && !src.textCache && src.id) src = { ...src, textCache: await docTextOf(src) };
   if (src.kind === 'pdf') { const c = cachedPagesText(src, from, to); if (c && c.trim()) return c; }
   const blob = await repo.getBlob(src.blobId); if (!blob) throw new AiError('nosrc', 'file missing');
   if (src.kind === 'pdf') return extractPdfText(blob, 400000, { from, to, markers: true, pageFallback: (n) => ocrPageText(src.id, n) });
@@ -492,7 +524,7 @@ function generatorCard(allDocs) {
       const rt = await withTimeout(rangeTextOf(d, lo, hi)); if (!rt || !rt.trim()) throw new AiError('notext', 'no text in range');
       return { text: rt, doc: d };
     }
-    let text = d.textCache || '';
+    let text = await docTextOf(d);
     if (!text.trim() && d.kind === 'pdf') {
       status.textContent = t('ai_reading_pdf'); const blob = await repo.getBlob(d.blobId); if (!blob) throw new AiError('nosrc', 'file missing');
       text = await extractPdfText(blob, 400000, { markers: true, pageFallback: (n) => ocrPageText(d.id, n) }); if (text.trim()) await db.update('documents', d.id, { textCache: text }).catch(() => {});

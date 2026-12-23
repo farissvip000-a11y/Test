@@ -317,7 +317,8 @@
     var inp = document.createElement('input');
     inp.type = 'file'; inp.accept = 'image/*';
     inp.setAttribute('aria-label', 'اختيار صورة أفاتار Gemini من المعرض');
-    inp.style.cssText = 'position:fixed;inset:auto 0 0 0;width:1px;height:1px;opacity:0;pointer-events:none';
+    /* v5.327: 1px/pointer-events:none inputs are refused by some Android gallery pickers (Fariss: icon not editable) — keep a real rendered input. */
+    inp.style.cssText = 'position:fixed;inset:auto 12px 12px auto;width:52px;height:52px;opacity:.01;z-index:2147483647';
     document.body.appendChild(inp);
     inp.onchange = function () {
       var f = inp.files && inp.files[0]; inp.remove(); if (!f) return;

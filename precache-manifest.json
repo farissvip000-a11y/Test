@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "2809f35112708c9c3cb0f22fdbddbe90df24b7f71228478fa1fc998ce673f005",
+  "h": "18264e2ea66d6199ded9ecb7d394e276e30fc109e99a7715e5191eae0bf93eb9",
   "s": 132339,
-  "gz": 38718,
+  "gz": 38720,
   "g": "shell"
  },
  {
@@ -260,9 +260,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "699d44ddadbc1865300a79487bf565f9eea2a200927aa962598253803e9a4ed1",
-  "s": 380416,
-  "gz": 118962,
+  "h": "6d8c6a88f1bfbcd90304657cd5e8c92855b903ab38121fec852819b35ae3860f",
+  "s": 382213,
+  "gz": 119650,
   "g": "critical"
  },
  {
@@ -547,16 +547,16 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "daa10e7788b7476f8362b76db6424a619ae8450f7f852599b59bfeb674eea684",
-  "s": 107900,
-  "gz": 31096,
+  "h": "92a1d930542a6a4e78d0a129a82f0e642ce6a92afab8a185ef2ec2f4bf1fedf5",
+  "s": 108316,
+  "gz": 31236,
   "g": "optional"
  },
  {
   "u": "./apex-chat-design.js",
-  "h": "88c288665cf4a61407abe8bb3ab53b513de1b41598c77efc1653e3e263b23562",
-  "s": 36194,
-  "gz": 10865,
+  "h": "6bd6d05fc4e9c5a64c79cf4ada2d21b26b8a8e8d5a1d2bae04d7fbff36f4f3b2",
+  "s": 36359,
+  "gz": 10956,
   "g": "optional"
  },
  {
