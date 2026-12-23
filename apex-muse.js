@@ -168,6 +168,31 @@
     return { sx: Math.round((w - side) / 2), sy: Math.round((h - side) / 2),
              side: side, out: Math.max(64, Math.min(256, Math.round(Number(size) || 256))) };
   }
+
+  /* v5.328 gallery decode (Fariss screenshot: «تعذر قراءة الصورة»): the old
+     single path (full-size Image from a blob URL, input removed first)
+     fails on real gallery photos — huge camera images OOM on full decode,
+     HEIC/AVIF/WebP often arrive with empty or wrong MIME from Android
+     pickers, and some content URIs die when the input leaves the DOM.
+     sniffImageMime reads the magic bytes so the blob can be re-wrapped
+     with its true type before decoding. */
+  function sniffImageMime(b) {
+    if (!b || b.length < 4) return null;
+    var s = function (i, n) { var t = ''; for (var j = 0; j < n; j++) t += String.fromCharCode(b[i + j] || 0); return t; };
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+    if (b[0] === 0x89 && s(1, 3) === 'PNG') return 'image/png';
+    if (s(0, 4) === 'GIF8') return 'image/gif';
+    if (s(0, 4) === 'RIFF' && s(8, 4) === 'WEBP') return 'image/webp';
+    if (s(0, 2) === 'BM') return 'image/bmp';
+    if (s(4, 4) === 'ftyp') {
+      var brand = s(8, 4);
+      if (/^(heic|heix|hevc|heim|heis|hevm|hevs|mif1|mif2|msf1)$/.test(brand)) return 'image/heic';
+      if (/^(avif|avis)$/.test(brand)) return 'image/avif';
+    }
+    var head = s(0, Math.min(256, b.length)).replace(/^\s+/, '');
+    if (head.indexOf('<svg') === 0 || (head.indexOf('<?xml') === 0 && head.indexOf('<svg') > 0)) return 'image/svg+xml';
+    return null;
+  }
   function mediaKind(mime, name) {
     var m = String(mime || '');
     if (m.indexOf('image/') === 0) return 'image';
@@ -184,7 +209,7 @@
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
-              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan };
+              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
   window.ApexMuseRelay = api;
@@ -225,9 +250,63 @@
     }
     return ok;
   }
+
+  /* v5.328 multi-path gallery decoder: re-wrap with sniffed MIME, decode
+     DOWNSCALED via createImageBitmap (no full-size OOM, EXIF orientation
+     honoured, platform HEIC/AVIF codecs used when present), then plain
+     bitmap, then Image+objectURL, then FileReader data URL. Resolves
+     {src,w,h,close}; rejects with err.format naming the real format. */
+  function decodeGalleryImage(file, maxDim) {
+    maxDim = maxDim || 512;
+    function imgFromSrc(src, revoke) {
+      return new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () { resolve({ src: img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, close: function () { if (revoke) URL.revokeObjectURL(src); } }); };
+        img.onerror = function () { if (revoke) URL.revokeObjectURL(src); reject(new Error('img')); };
+        img.src = src;
+      });
+    }
+    return file.slice(0, 512).arrayBuffer().then(function (buf) {
+      var mime = sniffImageMime(new Uint8Array(buf));
+      var blob = (mime && file.type !== mime) ? new Blob([file], { type: mime }) : file;
+      var attempts = [];
+      if (typeof createImageBitmap === 'function') {
+        attempts.push(function () {
+          return createImageBitmap(blob, { imageOrientation: 'from-image', resizeWidth: maxDim, resizeQuality: 'high' })
+            .then(function (bm) { return { src: bm, w: bm.width, h: bm.height, close: function () { if (bm.close) bm.close(); } }; });
+        });
+        attempts.push(function () {
+          return createImageBitmap(blob, { imageOrientation: 'from-image' })
+            .then(function (bm) { return { src: bm, w: bm.width, h: bm.height, close: function () { if (bm.close) bm.close(); } }; });
+        });
+      }
+      attempts.push(function () { return imgFromSrc(URL.createObjectURL(blob), true); });
+      attempts.push(function () {
+        return new Promise(function (resolve, reject) {
+          var r = new FileReader();
+          r.onload = function () {
+            var url = String(r.result || '');
+            if (mime) url = url.replace(/^data:[^;,]*/, 'data:' + mime);
+            imgFromSrc(url, false).then(resolve, reject);
+          };
+          r.onerror = function () { reject(new Error('reader')); };
+          r.readAsDataURL(blob);
+        });
+      });
+      var chain = Promise.reject(new Error('start'));
+      attempts.forEach(function (fn) { chain = chain.catch(fn); });
+      return chain.catch(function () {
+        var e = new Error('unreadable'); e.format = mime ? mime.replace('image/', '').toUpperCase() : '';
+        throw e;
+      });
+    });
+  }
+  function galleryError(e) {
+    alert('تعذر قراءة الصورة' + (e && e.format ? ' (' + e.format + ')' : '') + '، جرّب صورة أخرى');
+  }
   function pickAvatar(kind, done) {
     var inp = document.createElement('input');
-    inp.type = 'file'; inp.accept = 'image/*';
+    inp.type = 'file'; inp.accept = 'image/*,.heic,.heif,.avif,.webp,.bmp';
     inp.setAttribute('aria-label', 'اختيار صورة أفاتار من المعرض');
     /* Not display:none — some Android gallery pickers refuse hidden inputs. */
     /* v5.327: 1px/pointer-events:none inputs are refused by some Android gallery pickers (Fariss: icon not editable) — keep a real rendered input. */
@@ -235,27 +314,24 @@
     document.body.appendChild(inp);
     inp.onchange = function () {
       var f = inp.files && inp.files[0];
-      inp.remove();
-      if (!f) return;
-      if (!/^image\//.test(f.type || '') && !/\.(png|jpe?g|webp|gif|bmp|heic|heif)$/i.test(f.name || '')) {
-        alert('اختر صورة من المعرض'); return;
-      }
-      var url = URL.createObjectURL(f), img = new Image();
-      img.onerror = function () { URL.revokeObjectURL(url); alert('تعذر قراءة الصورة، جرّب صورة أخرى'); };
-      img.onload = function () {
-        URL.revokeObjectURL(url);
+      if (!f) { inp.remove(); return; }
+      /* v5.328: keep the input in the DOM until decoding finishes — some
+         Android content URIs die the moment the input is removed. */
+      decodeGalleryImage(f, 512).then(function (d) {
+        inp.remove();
         var tries = [[256, 0.82], [192, 0.72], [128, 0.6]], saved = false;
         for (var i = 0; i < tries.length && !saved; i++) {
-          var plan = avatarCropPlan(img.naturalWidth || img.width, img.naturalHeight || img.height, tries[i][0]);
+          var plan = avatarCropPlan(d.w, d.h, tries[i][0]);
           var c = document.createElement('canvas'); c.width = plan.out; c.height = plan.out;
-          c.getContext('2d').drawImage(img, plan.sx, plan.sy, plan.side, plan.side, 0, 0, plan.out, plan.out);
+          var cx = c.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, plan.out, plan.out);
+          cx.drawImage(d.src, plan.sx, plan.sy, plan.side, plan.side, 0, 0, plan.out, plan.out);
           saved = saveAvatar(kind, c.toDataURL('image/jpeg', tries[i][1]));
         }
+        d.close();
         if (!saved) { alert('مساحة الحفظ المحلية ممتلئة، جرّب صورة أصغر'); return; }
         renderStatus('تم حفظ صورة الأفاتار على جهازك');
         if (done) done();
-      };
-      img.src = url;
+      }).catch(function (e) { inp.remove(); galleryError(e); });
     };
     inp.click();
   }

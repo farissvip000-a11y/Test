@@ -1,0 +1,31 @@
+import {readFileSync} from 'fs';
+import {createRequire} from 'module';
+const require=createRequire(import.meta.url);
+const muse=readFileSync(new URL('../apex-muse.js',import.meta.url),'utf8');
+const design=readFileSync(new URL('../apex-chat-design.js',import.meta.url),'utf8');
+const api=require('../apex-muse.js');
+let n=0;const ok=(c,m)=>{if(!c)throw new Error(m);console.log('ok',++n,m)};
+const B=a=>new Uint8Array(a);
+ok(api.sniffImageMime(B([0xFF,0xD8,0xFF,0xE0,0,0]))==='image/jpeg','jpeg magic');
+ok(api.sniffImageMime(B([0x89,0x50,0x4E,0x47,0x0D,0x0A]))==='image/png','png magic');
+ok(api.sniffImageMime(B([...'GIF89a'].map(c=>c.charCodeAt(0))))==='image/gif','gif magic');
+ok(api.sniffImageMime(B([...'RIFFxxxxWEBP'].map(c=>c.charCodeAt(0))))==='image/webp','webp magic');
+ok(api.sniffImageMime(B([0x42,0x4D,0,0]))==='image/bmp','bmp magic');
+ok(api.sniffImageMime(B([0,0,0,24,...'ftypheic'].map(c=>typeof c==='string'?c.charCodeAt(0):c)))==='image/heic','heic ftyp brand');
+ok(api.sniffImageMime(B([0,0,0,24,...'ftypavif'].map(c=>typeof c==='string'?c.charCodeAt(0):c)))==='image/avif','avif ftyp brand');
+ok(api.sniffImageMime(B([...'<svg xmlns='].map(c=>c.charCodeAt(0))))==='image/svg+xml','svg text');
+ok(api.sniffImageMime(B([1,2,3]))===null,'unknown -> null');
+ok(api.sniffImageMime(null)===null,'null safe');
+for(const [name,src] of [['muse',muse],['design',design]]){
+  ok(src.includes('decodeGalleryImage'),'decodeGalleryImage in '+name);
+  ok(src.includes("createImageBitmap(blob, { imageOrientation: 'from-image', resizeWidth: maxDim"),name+': downscaled bitmap decode (no full-size OOM)');
+  ok(src.includes('new Blob([file], { type: mime })'),name+': re-wrap with sniffed MIME');
+  ok(src.includes('readAsDataURL'),name+': FileReader fallback');
+  ok(src.includes('.heic,.heif,.avif'),name+': picker accept includes heic/avif');
+  ok(!src.includes("img.onerror = function () { URL.revokeObjectURL(url); alert('تعذر قراءة الصورة"),name+': old single-path error gone');
+}
+ok(muse.includes('decodeGalleryImage(f, 512)'),'muse avatar uses decoder');
+ok(design.includes('decodeGalleryImage(f, 512)'),'gemini avatar uses decoder');
+ok(design.includes('decodeGalleryImage(f, 900)'),'theme background uses decoder');
+ok(muse.indexOf('decodeGalleryImage(f, 512)')<muse.indexOf('inp.remove();\n        var tries'),'input kept in DOM until decode done');
+console.log('PASS gallery-decode-v5328',n+'/'+n);
