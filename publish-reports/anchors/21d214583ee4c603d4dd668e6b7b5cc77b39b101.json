@@ -1,0 +1,15 @@
+{
+ "zolai_report_commit": "21d214583ee4c603d4dd668e6b7b5cc77b39b101",
+ "zolai_report_path": "outbox/report-apex-v5332-video-claude-fast-2026-12-23.md",
+ "report_committed_at": "2026-12-23T16:16:59Z",
+ "report_content_sha": "61d40e13ff5cb265b8b95494abcb6b4b4e529570b65bdb64d42f9ac816f7d230",
+ "report_blob_sha": "9259bbbb9a5dfbc4a154fd2edb50e10da489014f",
+ "gate_checked_at": "2026-12-23T18:18:00+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.332",
+ "build_identity": {"living_version": "v6.15", "living_build_id": "v6.15-living-female-ppt-run-20261222", "main_sw_version": "5.332"},
+ "cache_checks": {"living_cache": "apex-living-v6.15", "living_keep_includes_living": true, "main_sw_version": "5.332"},
+ "tests": {"summary": "video-claude-fast-v5332 16/16, node --check clean", "report_path": "outbox/report-apex-v5332-video-claude-fast-2026-12-23.md"},
+ "trial": true,
+ "device_verified": false
+}
