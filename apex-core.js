@@ -566,11 +566,11 @@ async function refresh() {
 
 function place(x, y) {
   const w = root.offsetWidth || 70, hh = root.offsetHeight || 70;
-  // Phase4: never cover the page head / top action rows, never sit on the
-  // bottom nav. The timer docks in its reserved slot (design.css) and only
-  // a deliberate drag moves it, inside the safe band below the header.
+  // Phase4+6: never cover page head/top actions, never sit on bottom nav.
+  const nav = document.getElementById('bottomnav');
+  const navH = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
   const nx = Math.min(Math.max(4, x), window.innerWidth - w - 4);
-  const ny = Math.min(Math.max(120, y), Math.max(120, window.innerHeight - hh - 84));
+  const ny = Math.min(Math.max(120, y), Math.max(120, window.innerHeight - navH - hh - 8));
   root.style.left = nx + 'px'; root.style.top = ny + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
   return { x: nx, y: ny };
 }
@@ -585,6 +585,15 @@ function dock() {
   root.style.left = ''; root.style.top = ''; root.style.right = ''; root.style.bottom = '';
   try { localStorage.removeItem(POS_KEY); } catch (e) { /* ignore */ }
 }
+// Phase6: rotation/resize must never strand the timer off-screen or over
+// the bottom navigation; re-clamp the dragged position to the new size.
+window.addEventListener('resize', () => {
+  if (!root || !root.style.left) return;
+  const nav = document.getElementById('bottomnav');
+  const navH = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
+  const p = place(root.offsetLeft, Math.min(root.offsetTop, window.innerHeight - navH - (root.offsetHeight || 56) - 8));
+  try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
+}, { passive: true });
 
 function build() {
   const style = document.createElement('style');
@@ -592,10 +601,10 @@ function build() {
   style.textContent = `
     .fp-root{position:fixed;right:10px;bottom:96px;width:56px;height:56px;z-index:950;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.9;transition:opacity .2s ease}.fp-root:active,.fp-root:focus-within{opacity:1}
     .fp-bubble{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;cursor:grab;
-      background:radial-gradient(circle at 30% 25%,#93c5fd,#2563eb 55%,#4c1d95);
-      box-shadow:0 10px 26px rgba(37,99,235,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+      background:radial-gradient(circle at 30% 25%,#9B82F0,#6948CC 55%,#2A1B5E);
+      box-shadow:0 10px 26px rgba(105,72,204,.45),inset 0 1px 0 rgba(255,255,255,.35)}
     .fp-bubble:active{cursor:grabbing}
-    .fp-root.is-break .fp-bubble{background:radial-gradient(circle at 30% 25%,#6ee7b7,#059669 55%,#065f46)}
+    .fp-root.is-break .fp-bubble{background:radial-gradient(circle at 30% 25%,#2CC3A2,#0E7C66 55%,#064E3B)}
     .fp-root[data-state=running] .fp-bubble{animation:fpFloat 4s ease-in-out infinite}
     .fp-root[data-state=ring] .fp-bubble{animation:fpShake .5s ease-in-out infinite}
     .fp-bubble svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
@@ -607,12 +616,12 @@ function build() {
     .fp-phase{font-size:.8rem;opacity:.7;text-align:center}
     .fp-big{display:block;text-align:center;font-size:1.9rem;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0 8px}
     .fp-btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-    .fp-btns button{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:12px;padding:8px 10px;font:inherit;font-size:.85rem;cursor:pointer;background:#eef2ff;color:#1e3a8a}
-    .fp-btns button.primary{background:#2563eb;color:#fff}
+    .fp-btns button{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:12px;padding:8px 10px;min-height:44px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;background:var(--accent-soft,#EFEAFB);color:var(--accent,#6948CC)}
+    .fp-btns button.primary{background:var(--accent,#6948CC);color:#fff}
     .fp-btns button[hidden]{display:none}
     .fp-btns button svg{width:16px;height:16px}
     @keyframes fpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-    @keyframes fpGlow{0%,100%{box-shadow:0 10px 26px rgba(37,99,235,.45)}50%{box-shadow:0 0 0 8px rgba(37,99,235,.12),0 10px 34px rgba(37,99,235,.7)}}
+    @keyframes fpGlow{0%,100%{box-shadow:0 10px 26px rgba(105,72,204,.45)}50%{box-shadow:0 0 0 8px rgba(105,72,204,.12),0 10px 34px rgba(105,72,204,.7)}}
     @keyframes fpShake{0%,100%{rotate:0deg}25%{rotate:-9deg}75%{rotate:9deg}}
     @keyframes fpPop{from{opacity:0;transform:scale(.9) translateY(6px)}to{opacity:1;transform:none}}
     @media(max-width:600px){.fp-root{width:44px;height:44px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));opacity:.78}.fp-time{font-size:.68rem}.fp-panel{bottom:52px}}

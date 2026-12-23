@@ -2395,16 +2395,14 @@
     if (!assertApproval('send_external', { approved: true })) return Promise.resolve('blocked');
     var queued = state.messages.filter(function (m) { return m.from === 'fariss' && (m.status === 'failed' || m.status === 'needs_attention') && m.envelope; }).pop();
     if (!queued) return Promise.resolve('unavailable');
-    if (!window.confirm('هذا الزر الاحتياطي سيغادر APEX ويفتح محادثة زولاي في واتساب، وسينسخ الرسالة الفاشلة. متابعة؟')) return Promise.resolve('cancelled');
     var text = envelopeToWhatsAppText(queued.envelope);
-    var opened = null;
-    try { opened = window.open('https://wa.me/hatch/link', '_blank'); } catch (e) { /* text still copied below */ }
+    var opened = null; /* v5.315 Fariss: no button leaves APEX — copy only */
     var copied = (navigator.clipboard && navigator.clipboard.writeText)
       ? navigator.clipboard.writeText(text).catch(function () {})
       : Promise.resolve();
     return copied.then(function () {
       if (queued && opened) setStatus(queued.id, 'sent');
-      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'فتحت محادثة زولاي الاحتياطية بطلبك الصريح ونسخت الرسالة. هذا الزر الاحتياطي فقط يفتح واتساب؛ زر الإرسال الأساسي لا يفتحه أبدًا.',status:'local'});
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',text:'نسخت الرسالة الفاشلة هنا داخل APEX دون مغادرة التطبيق. أعد الإرسال من اللوحة بعد إصلاح صندوق البريد.',status:'local'});
       return 'fallback';
     });
   }
@@ -3393,9 +3391,9 @@
   function buildUi() {
     var bootFab = document.getElementById('zb-boot-fab'); if (bootFab) bootFab.remove(); // v5.205: replace instant boot FAB
     var style = el('style'); style.textContent = css; document.head.append(style);
-    var fab = el('button', 'zb-fab', 'ز'); fab.title = 'مساعد زولاي — اسحبني لأي مكان';
+    var fab = el('button', 'zb-fab', (window.ApexAssistantName ? window.ApexAssistantName() : 'Muse')); fab.title = 'مساعد ' + fab.textContent + ' — اسحبني لأي مكان';
     fab.type = 'button';
-    fab.setAttribute('aria-label', 'فتح مساعد زولاي — Zolai assistant');
+    fab.setAttribute('aria-label', 'فتح مساعد ' + fab.textContent);
     fab.setAttribute('aria-haspopup', 'dialog');
     fab.setAttribute('aria-expanded', 'false');
     ui.fab = fab;
@@ -3482,6 +3480,10 @@
     attCb.onchange = function () { state.attach = attCb.checked; saveMeta(); };
     att.append(attCb, document.createTextNode(' إرفاق ملخص مذاكرتي'));
     ui.setBox.append(att);
+    var asName = el('input'); asName.type = 'text'; asName.maxLength = 24;
+    asName.placeholder = 'اسم مساعدك (اسم Muse عندك) — الافتراضي Muse';
+    try { asName.value = localStorage.getItem('apex.assistantName') || ''; } catch (e) {}
+    asName.onchange = function () { if (window.ApexSetAssistantName) window.ApexSetAssistantName(asName.value); };
     var mbRepo = el('input'); mbRepo.type = 'text'; mbRepo.placeholder = 'مستودع بريد زولاي الخاص: owner/apex-mailbox'; mbRepo.value = state.mailboxRepo || '';
     var mbTok = el('input'); mbTok.type = 'password'; mbTok.placeholder = state.mailboxToken ? 'توكن البريد محفوظ على جهازك (••••)' : 'توكن محدود بمستودع البريد فقط (محلي)';
     var mbSave = el('button', 'zb-btn ghost', 'حفظ البريد');
@@ -3531,7 +3533,7 @@
       }).then(function () { mbTest.disabled = false; mbTest.textContent = 'اختبر الاتصال'; renderMessages(); });
     };
     ui.mbTest = mbTest;
-    ui.setBox.append(mbRepo, mbTok, mbSave, mbTest, mbClear, mbHelp);
+    ui.setBox.append(asName, mbRepo, mbTok, mbSave, mbTest, mbClear, mbHelp);
     var dsLab = el('label');
     var dsCb = el('input'); dsCb.type = 'checkbox'; dsCb.checked = state.dataSaver;
     dsCb.onchange = function () { state.dataSaver = dsCb.checked; saveMeta(); renderJobs(); };

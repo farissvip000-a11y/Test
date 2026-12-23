@@ -1192,7 +1192,7 @@ async function pptPicEl(pic, ctx, tr) {
     const play = h('button', { type: 'button', class: 'ppt-media-play', 'aria-label': label, title: label,
       onclick: async (e) => {
         e.stopPropagation();
-        if (rel.external) { window.open(rel.target, '_blank', 'noopener'); return; }
+        if (rel.external) { if (window.ApexInternalView) window.ApexInternalView(rel.target, label); return; }
         const f = ctx.deck.zip.file(rel.target);
         if (!f) {
           play.replaceWith(h('div', { class: 'ppt-unsupported', style: { position: 'absolute', inset: '0' } },
@@ -6330,7 +6330,7 @@ async function render(root, { params } = {}) {
     if (show('tasks') && res.tasks.length) out.append(section(t('srch_tasks'), res.tasks.length, [...res.tasks.slice(0, CAP).map((x) => row('planner', snippetHtml(x.k.title, tk, 120), `${x.k.date}${x.k.start ? ' ' + x.k.start : ''}`, '', () => go(`planner?date=${x.k.date}`))), ...more(res.tasks, res.tasks.length)]));
     if (show('pagenotes') && res.pagenotes.length) out.append(section(t('srch_pagenotes'), res.pagenotes.length, [...res.pagenotes.slice(0, CAP).map((x) => row('note', snippetHtml(x.text, tk), `${x.d.name} — ${t('pdf_page')} ${x.pn.page}`, '', () => go(`library/doc/${x.d.id}?page=${x.pn.page}`))), ...more(res.pagenotes, res.pagenotes.length)]));
     if (show('sheets') && res.sheets.length) out.append(section(t('srch_sheets'), res.sheets.length, [...res.sheets.slice(0, CAP).map((x) => row('note', snippetHtml(x.text, tk), `${x.d.name} — ${t('pdf_page')} ${x.sh.after || 0}`, '', () => go(`library/doc/${x.d.id}?page=${x.sh.after || 1}`))), ...more(res.sheets, res.sheets.length)]));
-    if (show('mind') && res.mind.length) out.append(section(t('srch_mind'), res.mind.length, [...res.mind.slice(0, CAP).map((x) => row('folder', snippetHtml(x.text, tk), x.item.title || '', '', () => window.open('mind-studio.html?map=' + encodeURIComponent(x.item.mapId || ''), '_blank', 'noopener'))), ...more(res.mind, res.mind.length)]));
+    if (show('mind') && res.mind.length) out.append(section(t('srch_mind'), res.mind.length, [...res.mind.slice(0, CAP).map((x) => row('folder', snippetHtml(x.text, tk), x.item.title || '', '', () => { if (window.ApexInternalView) window.ApexInternalView('mind-studio.html?map=' + encodeURIComponent(x.item.mapId || ''), 'Mind Studio'); })), ...more(res.mind, res.mind.length)]));
   }
 
   const redraw = () => { clearTimeout(timer); timer = setTimeout(draw, 160); };

@@ -844,10 +844,8 @@ body .a233-launch{ /* Excellence pill: slot 2, same edge, never on a FAB */
   inset-inline-end:var(--ds-fab-edge)!important;
   bottom:var(--ds-fab-slot-2)!important;z-index:calc(var(--ds-z-fab) - 2)!important;
   min-height:48px;box-shadow:var(--ds-elev-2)}
-body #apex-f100-btn{ /* features pill: opposite edge, above the timer */
-  inset-inline-start:var(--ds-fab-edge)!important;inset-inline-end:auto!important;
-  bottom:var(--ds-fab-slot-1)!important;z-index:calc(var(--ds-z-fab) - 3)!important;
-  min-height:48px;border-radius:var(--ds-r-pill);box-shadow:var(--ds-elev-2)}
+/* Phase6: features pill deleted by Fariss order — see P6.0 at file end;
+   its slot is freed, timer keeps inline-start slot 0. */
 body .fp-root{ /* focus timer: inline-start slot 0 */
   inset-inline-start:var(--ds-fab-edge);inset-inline-end:auto;
   bottom:var(--ds-fab-base);z-index:calc(var(--ds-z-fab) - 4)}
@@ -1000,3 +998,231 @@ table.t th,table.t td{padding:11px 12px}
 body .fp-root{inset-inline-start:var(--ds-fab-edge);inset-inline-end:auto;
   bottom:var(--ds-fab-base);z-index:calc(var(--ds-z-fab) - 4)}
 #main{scroll-padding-top:76px}
+/* =====================================================================
+   Phase6 (2026-12-23, Fariss orders) — devices + unification.
+   «كل زر لازم يغير التصميم ليناسب الجهاز» + «الثوب الملان الوان»:
+   every surface below is restyled in code (not tokens only) to the one
+   navy/purple/white identity; every bar/button/floater adapts per
+   device class. Features and their places are untouched.
+   ===================================================================== */
+
+/* ---------- P6.0 «الميزات» floating button: deleted (features stay) -- */
+body #apex-f100-btn{display:none!important}
+/* f100 panel, if ever opened by another path, speaks the identity */
+body #apex-f100-panel{background:var(--ds-bg);color:var(--ds-text);font-family:var(--ds-font)}
+body #apex-f100-panel .f100-card{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r-lg);box-shadow:var(--ds-elev-1)}
+body #apex-f100-panel button{min-height:48px;border-radius:12px;border:1.5px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);font-weight:700;padding:8px 16px}
+body #apex-f100-panel input,body #apex-f100-panel select{border:1.5px solid var(--ds-border);border-radius:12px;background:var(--ds-surface);color:var(--ds-text)}
+
+/* ---------- P6.1 anatomy: new UI directly, no old-UI/white flash -----
+   Legacy .an-root paints first; Anatomy Studio transforms it on a
+   700ms interval, so the old bars flashed (Fariss). Hide legacy chrome
+   from first paint until .an-studio-root lands; stage shows on navy.
+   Fallback: if the studio script never runs, chrome reveals at 2.2s
+   so anatomy is never left unusable. */
+html{background:var(--ds-bg)}
+:root[data-theme="dark"]{background:#0F1524}
+#view{animation:none}
+body .an-root:not(.an-studio-root){background:linear-gradient(160deg,#25334A,#171030);border-radius:var(--ds-r-lg);min-height:420px}
+body .an-root:not(.an-studio-root) .an-stage{background:linear-gradient(160deg,#25334A,#171030)}
+body .an-root:not(.an-studio-root) .an-nav,
+body .an-root:not(.an-studio-root) .an>.an-bar,
+body .an-root:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card),
+body .an-root:not(.an-studio-root) .apex238-top,
+body .an-root:not(.an-studio-root) .an-card{visibility:hidden;animation:ds-an-reveal 0s 2.2s forwards}
+@keyframes ds-an-reveal{to{visibility:visible}}
+@media (prefers-reduced-motion:reduce){body .an-root:not(.an-studio-root) .an-nav{animation-delay:2.2s}}
+/* anatomy chrome unified (engine/canvas untouched) */
+body .an-chip,body .axo-chip,body .axo-btn{min-height:44px;border-radius:var(--ds-r-pill);border:1.5px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);font-weight:700;padding:8px 14px}
+body .an-chip[aria-pressed="true"],body .axo-chip[aria-pressed="true"]{background:var(--ds-primary);border-color:var(--ds-primary);color:var(--ds-on-primary)}
+body .an-card{border-radius:var(--ds-r-lg);box-shadow:var(--ds-elev-2)}
+body .an-tray button{border-radius:16px;font-weight:700}
+body .an-tray button:active,body .an-tray button.on{background:var(--ds-primary-soft);color:var(--ds-primary)}
+/* floaters step above the anatomy tray, never over its buttons */
+body:has(.an-studio-root){--ds-fab-base:calc(var(--bottom-h,68px) + 92px + env(safe-area-inset-bottom))}
+@media(min-width:901px) and (orientation:landscape){body:has(.an-studio-root){--ds-fab-base:calc(104px + env(safe-area-inset-bottom))}}
+
+/* ---------- P6.2 one icon language: no background squares ------------ */
+body .list-item .ico,body .tile .ico,body .deck-row .ico,body .more-row .ico,
+body .axh-tile .ico,body .pf-item .ico,body .stat .ico,body .task .ico{
+  background:none!important;box-shadow:none!important;border:0!important;
+  width:auto;height:auto;min-width:26px;color:var(--ds-primary)}
+body .nav-item svg.ic,body #bottomnav svg.ic,body .more-row svg.ic{stroke-width:1.9}
+body .card-title svg.ic,body .dash-sec svg.ic,body .section-title svg.ic{color:var(--ds-primary)}
+
+/* ---------- P6.3 five button types on every legacy surface ----------- */
+/* type2 secondary (soft purple) */
+body .asx-btn,body .vt-b,body .al-menu-item,body .axc-acts button,
+body .fp-btns button,body .more-row,body .zb-actions button{
+  min-height:48px;border-radius:12px;border:1.5px solid transparent;
+  background:var(--ds-primary-soft);color:var(--ds-primary);
+  font-weight:700;padding:9px 16px;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+body .fp-btns button.primary,body .axc-acts button.primary{background:var(--ds-primary);color:var(--ds-on-primary)}
+/* type3 ghost (outlined quiet): reader/player/anatomy toolbars */
+body .pdf-bar button,body .ppt-bar button,body .apb-bar button,
+body .vp-btn,body .pdf-tools-strip button{
+  min-height:44px;min-width:44px;border-radius:10px;border:1.5px solid var(--ds-border);
+  background:var(--ds-surface);color:var(--ds-text);font-weight:600;padding:6px 12px}
+body .pdf-bar button:hover,body .ppt-bar button:hover,body .apb-bar button:hover{border-color:var(--ds-primary);color:var(--ds-primary)}
+body .pdf-bar button:focus-visible,body .ppt-bar button:focus-visible,
+body .pdf-tools-strip button:focus-visible,body .pdf-find input:focus-visible{
+  outline:3px solid var(--ds-focus);outline-offset:2px}
+/* type5 icon */
+body .axc-ib,body .axv-cb,body .zb-icon-btn{border-radius:14px;color:var(--ds-text)}
+body .axv-cb{min-width:56px;min-height:56px}
+/* chips = secondary pill, selected = primary */
+body .chip,body .vp-chip,body .axv-chip{min-height:44px;border-radius:var(--ds-r-pill);border:1.5px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);font-weight:600;padding:8px 14px}
+body .chip.sel,body .chip[aria-pressed="true"],body .vp-chip.sel{background:var(--ds-primary);border-color:var(--ds-primary);color:var(--ds-on-primary)}
+body .chip.ok{background:color-mix(in srgb,var(--ds-success) 16%,var(--ds-surface));color:var(--ds-success-strong);border-color:transparent}
+body .chip.err{background:color-mix(in srgb,var(--ds-danger) 14%,var(--ds-surface));color:var(--ds-danger-strong);border-color:transparent}
+
+/* ---------- P6.4 cards: 3 levels on every surface -------------------- */
+/* L1 flat: lists/settings/profile/planner rows */
+body .list-item,body .pf-item,body .task,body .exam-row,body .deck-row{
+  background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:14px;box-shadow:none}
+/* L2 raised: tiles/notes/home tiles/decisive/social */
+body .tile,body .note-card,body .axh-tile,body #decisive-spotter,body .asx-card{
+  background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r-lg);box-shadow:var(--ds-elev-1)}
+/* L3 hero: home hero, flashcard, countdown */
+body .hero{background:linear-gradient(135deg,#25334A,#31445F 55%,#4B3A9A);color:#fff;border-radius:var(--ds-r-xl)}
+body .fc-card{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r-xl);box-shadow:var(--ds-elev-2)}
+body .axh-hero{background:radial-gradient(120% 140% at 0% 0%,#4B3A9A 0%,transparent 55%),linear-gradient(135deg,#25334A,#31445F);color:#fff;border-radius:var(--ds-r-xl)}
+body .xcd.big{background:linear-gradient(135deg,var(--ds-primary),#4B3A9A);color:#fff;border-radius:var(--ds-r-lg)}
+/* exams / flashcards / planner / stats / search */
+body .q-opt{background:var(--ds-surface);border:1.5px solid var(--ds-border);border-radius:14px;min-height:54px}
+body .q-opt.sel,body .q-opt[aria-checked="true"]{border-color:var(--ds-primary);background:var(--ds-primary-soft)}
+body .qnum button{border-radius:11px;border:1.5px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text)}
+body .qnum button.cur,body .qnum button.active{background:var(--ds-primary);border-color:var(--ds-primary);color:var(--ds-on-primary)}
+body .rate button{min-height:60px;border-radius:16px;font-weight:800}
+body .cal .day,body .week .col{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:14px}
+body .cal .day.today{border-color:var(--ds-primary);box-shadow:inset 0 0 0 1.5px var(--ds-primary)}
+body .stat{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r-lg);box-shadow:var(--ds-elev-1)}
+body .counts .n{color:var(--ds-primary)} body .counts .l{color:var(--ds-danger-strong)} body .counts .d{color:var(--ds-success-strong)}
+body .srch-title mark,body .srch-snip mark{background:var(--ds-primary-soft);color:var(--ds-navy);border-radius:4px;padding:0 2px}
+:root[data-theme="dark"] body .srch-title mark,:root[data-theme="dark"] body .srch-snip mark{color:var(--ds-text)}
+body .progress>i{background:linear-gradient(90deg,var(--ds-primary),#9B82F0)}
+body .ring{background:conic-gradient(var(--ds-primary) calc(var(--p)*1%),var(--ds-surface-2) 0)}
+/* AI chat + Zolai panel + voice chrome (state hues stay semantic) */
+body .axc-m.u .axc-b{background:linear-gradient(135deg,var(--ds-primary),#4B3A9A);color:#fff;border-radius:18px;border-end-start-radius:6px}
+body .axc-m .axc-b{border-radius:18px}
+body .zb-msg{border-radius:16px}
+body .zb-panel .zb-sheet{border-radius:var(--ds-r-xl) var(--ds-r-xl) 0 0;background:var(--ds-surface);color:var(--ds-text)}
+body .axv-cb.mic,body .axv-cb.start{background:linear-gradient(135deg,#25334A,var(--ds-primary));color:#fff;box-shadow:var(--ds-elev-2)}
+/* readers: navy backdrop, unified bars (players themselves untouched) */
+body .pdf-scroll{background:#3A465E}
+body .pdf-bar,body .ppt-bar{background:var(--ds-surface);border-bottom:1px solid var(--ds-border)}
+body .pdf-nav-item{border-radius:12px;border:2px solid transparent;background:var(--ds-surface)}
+body .pdf-nav-item.active{border-color:var(--ds-primary);background:var(--ds-primary-soft)}
+body .apb-bar{background:var(--ds-surface);border-top:1px solid var(--ds-border);color:var(--ds-text)}
+body .al-menu-pop,body .apb-menu{border-radius:16px;border:1px solid var(--ds-border);box-shadow:var(--ds-elev-2);background:var(--ds-surface)}
+/* editor / notes / forms */
+body .editor,body .editor-wrap{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r-lg)}
+body .fmt button{min-width:44px;min-height:44px;border-radius:10px;color:var(--ds-text)}
+body .fmt button.on,body .fmt button[aria-pressed="true"]{background:var(--ds-primary-soft);color:var(--ds-primary)}
+/* nav chrome: RUN keeps its name, loses the pink patch */
+body .nav-item.run-launch{background:rgba(155,130,240,.16)}
+body #bottomnav .run-launch{color:var(--ds-primary)}
+body .pf-avatar{background:linear-gradient(135deg,var(--ds-primary),#4B3A9A);color:#fff}
+
+/* ---------- P6.5 floaters: slots without f100, timer included -------- */
+:root{--ds-content-clear:calc(var(--ds-fab-slot-1) + var(--ds-fab-size) + 10px)}
+body .fp-root{inset-inline-start:var(--ds-fab-edge);inset-inline-end:auto;bottom:var(--ds-fab-base);z-index:calc(var(--ds-z-fab) - 4)}
+body .fp-bubble{background:radial-gradient(circle at 30% 25%,#9B82F0,var(--ds-primary) 55%,#2A1B5E)!important;box-shadow:var(--ds-elev-3)}
+body .fp-root.is-break .fp-bubble{background:radial-gradient(circle at 30% 25%,#2CC3A2,var(--ds-success-strong) 55%,#064E3B)!important}
+body .fp-panel{background:var(--ds-surface);color:var(--ds-text);border:1px solid var(--ds-border);border-radius:18px;box-shadow:var(--ds-elev-3);max-width:calc(100vw - 24px)}
+body #apex-autosave-pill{bottom:calc(var(--ds-fab-slot-1) + var(--ds-fab-size) + 10px)!important;inset-inline-start:var(--ds-fab-edge)!important;background:var(--ds-surface)!important;color:var(--ds-text)!important;border:1px solid var(--ds-border)!important;box-shadow:var(--ds-elev-2)!important;max-width:calc(100vw - 24px)}
+body #toasts{bottom:calc(var(--ds-fab-slot-2) + 56px);max-width:calc(100vw - 24px);inset-inline:12px;margin-inline:auto;width:fit-content}
+body .toast{background:#25334A;color:#fff;border-radius:14px;box-shadow:var(--ds-elev-3)}
+:root[data-theme="dark"] body .toast{background:var(--ds-surface-2);color:var(--ds-text);border:1px solid var(--ds-border)}
+
+/* ---------- P6.6 device adaptation: every bar/button/menu ------------ */
+/* global guards: nothing clipped, nothing forces page width */
+body img,body video,body iframe{max-width:100%}
+body .card,body .tile,body .list-item,body .btn{overflow-wrap:anywhere}
+body .toolbar,body .pdf-bar,body .ppt-bar,body .axc-acts,body .crumbs{flex-wrap:wrap}
+body table.t{display:block;overflow-x:auto;max-width:100%}
+#main{scroll-padding-bottom:var(--ds-content-clear)}
+/* bottom nav: 6 destinations fit every phone; tablet = centred, not stretched */
+#bottomnav button{min-height:56px;min-width:0;padding:6px 2px}
+#bottomnav button span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.72rem}
+@media(max-width:380px){#bottomnav button span{font-size:.66rem}#bottomnav button svg.ic{width:22px;height:22px}}
+@media(min-width:641px) and (max-width:1100px) and (orientation:portrait){
+  #bottomnav{justify-content:center;gap:6px;padding-inline:16px}
+  #bottomnav button{flex:0 1 132px;min-height:60px}
+  #bottomnav button span{font-size:.8rem}
+  #main{padding:24px 28px var(--ds-content-clear)}
+  .grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .grid.cols-3,.grid.cols-4,.grid.auto{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .modal{width:min(640px,100%)}
+}
+/* small phone ≤380 / phone ≤600 */
+@media(max-width:600px){
+  #main{padding:16px 14px var(--ds-content-clear)}
+  .grid{gap:13px}
+  .grid.cols-3,.grid.cols-4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .page-head{gap:10px;margin-bottom:16px}
+  .toolbar>*{min-width:0}
+  .toolbar .btn{flex:1 1 auto}
+  .modal .actions .btn{flex:1 1 130px}
+}
+@media(min-width:390px) and (max-width:600px){.grid.cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){
+  :root{--ds-fab-edge:10px;--ds-fab-size:50px}
+  #main{padding-inline:12px}.card{padding:15px}h1{font-size:22px}
+  .grid.cols-2{grid-template-columns:minmax(0,1fr)}
+  body .btn{padding-inline:14px}
+}
+/* tablet landscape 901–1280: slim sidebar, 3–4 cols, no wasted band */
+@media(min-width:901px) and (max-width:1280px) and (orientation:landscape){
+  :root{--sidebar-w:216px}
+  #main{padding:22px 24px var(--ds-content-clear)}
+  .grid.cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .grid.auto{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+  .split{grid-template-columns:280px minmax(0,1fr)}
+}
+/* laptop >1280: breathe, cap line length, hover only where real */
+@media(min-width:1281px){
+  #main{padding:28px 40px var(--ds-content-clear)}
+  #view{max-width:1280px}
+  .grid.auto{grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+  .modal{width:min(720px,100%)}.modal.wide{width:min(920px,100%)}
+}
+@media(hover:hover){
+  body .list-item:hover,body .tile:hover,body .deck-row:hover{border-color:color-mix(in srgb,var(--ds-primary) 35%,var(--ds-border))}
+  body .more-row:hover{background:color-mix(in srgb,var(--ds-primary) 14%,var(--ds-surface))}
+}
+/* short landscape (phone rotated): compact chrome, content wins */
+@media(orientation:landscape) and (max-height:520px){
+  :root{--bottom-h:54px;--ds-fab-size:48px;--ds-fab-base:calc(10px + env(safe-area-inset-bottom))}
+  #bottomnav button{min-height:50px}
+  .hero{padding:16px 20px}.modal{max-height:94dvh}
+  #main{padding-top:14px}
+}
+@media print{body #apex-f100-btn,body .fp-root{display:none!important}}
+/* P6.7 measured fixes (CDP 360–1280): profile tabs were cut off-screen
+   in a scroll strip; FAB sizes differed at phone-s. Tabs wrap instead
+   of clipping; every FAB shares --ds-fab-size. */
+@media(max-width:600px){
+  body .tabs{flex-wrap:wrap;overflow-x:visible}
+  body .tabs .tab{flex:1 1 40%;min-width:0}
+}
+body #apex-ai-fab{
+  width:var(--ds-fab-size)!important;height:var(--ds-fab-size)!important;
+  min-width:var(--ds-fab-size)!important;min-height:var(--ds-fab-size)!important}
+/* P6.8 Fariss 2026-12-23: «بدل زر ز عايز زر يكون زولاي» — the Zolai
+   floater is a labelled pill, same function/drag/slot, every device.
+   Height stays --ds-fab-size so the stack slots do not move. */
+body #zb-boot-fab,body .zb-fab{
+  width:auto!important;min-width:82px!important;height:var(--ds-fab-size)!important;
+  min-height:var(--ds-fab-size)!important;border-radius:var(--ds-r-pill)!important;
+  padding-inline:18px!important;font-size:16px!important;font-weight:900;
+  background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;
+  display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+@media(max-width:380px){body #zb-boot-fab,body .zb-fab{min-width:76px!important;padding-inline:14px!important;font-size:15px!important}}
+/* P6.1b: while Anatomy Studio is present but still building (slow GLB),
+   legacy chrome stays hidden past the 2.2s no-studio fallback. */
+body .an-root.ds-an-waiting:not(.an-studio-root) .an-nav,
+body .an-root.ds-an-waiting:not(.an-studio-root) .an>.an-bar,
+body .an-root.ds-an-waiting:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card),
+body .an-root.ds-an-waiting:not(.an-studio-root) .apex238-top,
+body .an-root.ds-an-waiting:not(.an-studio-root) .an-card{animation:none;visibility:hidden}

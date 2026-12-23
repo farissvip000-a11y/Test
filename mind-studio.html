@@ -1073,9 +1073,10 @@ function exportMD(){if(!MP)return toast("غير جاهز");
     new Blob([MP.toMarkdown(cur())],{type:"text/markdown;charset=utf-8"}));toast("نزّل ملف Markdown");}
 function exportPrint(){if(!MP)return toast("غير جاهز");
   const{svg}=standaloneSVG();
-  const w=window.open("","_blank");
-  if(!w)return toast("المتصفح منع نافذة الطباعة");
-  w.document.write(MP.toPrintHTML(cur(),svg));w.document.close();}
+  const fr=document.createElement('iframe');fr.style.cssText='position:fixed;inset:0;width:100%;height:100%;border:0;z-index:10050;background:#fff';
+  fr.srcdoc=MP.toPrintHTML(cur(),svg);document.body.appendChild(fr);
+  fr.onload=()=>{try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){} setTimeout(()=>fr.remove(),60000);};
+  toast("معاينة الطباعة داخل APEX");}
 function exportSVG(){const{svg}=standaloneSVG();
   download(cur().title.replace(/[\\/:*?"<>|]/g,"-")+".svg",new Blob([svg],{type:"image/svg+xml"}));
   toast("نزّل ملف SVG");}
