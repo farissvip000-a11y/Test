@@ -3543,12 +3543,19 @@ async function imageWithOcr(url, meta) {
 }
 
 // ---- OCR: Tesseract.js, loaded on first use (needs internet once for the engine and language files) ----
-const TESS_SRC = { url: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js', integrity: 'sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED' };
-const TESS_SRC_FALLBACK = { url: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', integrity: 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F' };
+// Phase3: latest Tesseract.js 7.0.0 first (lazy, first OCR use only; engine +
+// core + language files are then cached by the browser/IndexedDB for offline
+// reuse). No SRI hash could be verified for 7.0.0 in this build, so it is
+// pinned by exact version and the SRI-verified 6.0.1 / 5.1.1 stay as fallbacks.
+const TESS_SRCS = [
+  { version: '7.0.0', url: 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js' },
+  { version: '6.0.1', url: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js', integrity: 'sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED' },
+  { version: '5.1.1', url: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', integrity: 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F' },
+];
 let tessLoading = null;
 // grayscale + upscale + auto-invert for dark backgrounds + Otsu threshold: the usual cause of bad OCR on slides
 function ocrPrep(src) {
-  const scale = Math.max(1, Math.min(3, 2200 / Math.max(src.width, src.height)));
+  const scale = window.ApexPhase3 ? window.ApexPhase3.prepScale(src.width, src.height) : Math.max(0.2, Math.min(3, 2200 / Math.max(src.width, src.height))); // Phase3: downscale huge photos too (was never below 1 = slow)
   const c = document.createElement('canvas');
   c.width = Math.round(src.width * scale); c.height = Math.round(src.height * scale);
   const g = c.getContext('2d', { willReadFrequently: true });
@@ -3581,47 +3588,73 @@ function ocrTurn(src, a) {
   const g = c.getContext('2d'); g.translate(c.width / 2, c.height / 2); g.rotate(a * Math.PI / 180); g.drawImage(src, -src.width / 2, -src.height / 2);
   return c;
 }
-// Sideways / upside-down scans: when the upright read is weak, try all four directions on a small copy and keep the best.
-async function ocrSmart(worker, canvas) {
-  let prep = ocrPrep(canvas), a = 0;
+// Phase3 orientation: ink-projection picks the likely axis, small probes
+// confirm the exact direction (early exit on a strong read), then ONE full
+// read at the corrected angle. Manual angle skips detection entirely.
+// opts: {manual: 'auto'|0|90|180|270, onProgress(frac,label), isCancelled()}
+async function ocrSmart(worker, canvas, opts = {}) {
+  const P3 = window.ApexPhase3;
+  const prep = ocrPrep(canvas);
   const read = (c) => worker.recognize(c, {}, { blocks: true });
-  const score = (d) => ocrWordsFrom(d, 1, 1).length ? (d.confidence || 0) * (d.confidence || 0) * Math.min(400, (d.text || '').replace(/[^\p{L}\p{N}]/gu, '').length) : 0;
-  let r = await read(prep);
-  if ((r.data.confidence || 0) < 55 || (r.data.text || '').trim().length < 20) {
-    const k = Math.min(1, 1200 / Math.max(prep.width, prep.height)), small = document.createElement('canvas');
-    small.width = Math.round(prep.width * k); small.height = Math.round(prep.height * k);
+  const checkCancel = () => { if (opts.isCancelled && opts.isCancelled()) { const e = new Error('cancelled'); e.ocrKind = 'cancelled'; throw e; } };
+  let a = 0;
+  if (opts.manual != null && opts.manual !== 'auto') {
+    a = ((Number(opts.manual) % 360) + 360) % 360;
+  } else {
+    let axis = 'h';
+    try {
+      const tw = 160, th = Math.max(8, Math.round(160 * prep.height / prep.width));
+      const tiny = document.createElement('canvas'); tiny.width = tw; tiny.height = th;
+      const tg = tiny.getContext('2d', { willReadFrequently: true });
+      tg.drawImage(prep, 0, 0, tw, th);
+      const px = tg.getImageData(0, 0, tw, th).data, gray = new Uint8Array(tw * th);
+      for (let i = 0; i < gray.length; i++) gray[i] = px[i * 4];
+      axis = P3 ? P3.projectionAxis(gray, tw, th).axis : 'h';
+    } catch (e) { /* axis stays horizontal; probes still cover all angles */ }
+    const cands = P3 ? P3.orientationCandidates(axis, 'auto') : [0, 180, 90, 270];
+    const k = Math.min(1, 800 / Math.max(prep.width, prep.height)), small = document.createElement('canvas');
+    small.width = Math.max(8, Math.round(prep.width * k)); small.height = Math.max(8, Math.round(prep.height * k));
     small.getContext('2d').drawImage(prep, 0, 0, small.width, small.height);
-    let best = -1;
-    for (const x of [0, 90, 270, 180]) { const v = score((await read(ocrTurn(small, x))).data); if (v > best) { best = v; a = x; } }
-    if (a) { prep = ocrTurn(prep, a); r = await read(prep); }
+    const probes = [];
+    for (const x of cands) {
+      checkCancel();
+      if (opts.onProgress) opts.onProgress(0.05, `فحص اتجاه الصفحة (${x}°)`);
+      const d = (await read(ocrTurn(small, x))).data;
+      probes.push({ angle: x, conf: d.confidence || 0, text: d.text || '' });
+      if ((d.confidence || 0) >= 70 && (d.text || '').replace(/[^\p{L}\p{N}]/gu, '').length >= 30) break;
+    }
+    a = P3 ? P3.pickOrientation(probes).angle : probes[0].angle;
   }
-  const words = ocrWordsFrom(r.data, prep.width, prep.height).map((w) => {
-    const [x0, y0, x1, y1] = w.x;
-    const x = a === 90 ? [y0, 1 - x1, y1, 1 - x0] : a === 180 ? [1 - x1, 1 - y1, 1 - x0, 1 - y0] : a === 270 ? [1 - y1, x0, 1 - y0, x1] : w.x;
-    return { t: w.t, x, a };
-  });
-  // Drop low-confidence noise (stamps, pen marks, page edges) from the text the user and the AI see.
+  checkCancel();
+  if (opts.onProgress) opts.onProgress(0.15, a ? `صُحّح الاتجاه (${a}°) — جاري القراءة الكاملة` : 'جاري القراءة الكاملة');
+  const turned = ocrTurn(prep, a);
+  const r = await read(turned);
+  const words = ocrWordsFrom(r.data, turned.width, turned.height).map((w) => ({
+    t: w.t, x: P3 ? P3.rotateBoxBack(w.x, a) : w.x, a,
+  }));
   const lines = [];
   for (const bl of r.data.blocks || []) for (const p of bl.paragraphs || []) for (const ln of p.lines || []) {
     const ok = (ln.words || []).filter((w) => (w.confidence ?? 100) >= 30 && /[\p{L}\p{N}]/u.test(w.text));
     if (ok.length) lines.push(ok.map((w) => w.text).join(' '));
   }
-  return { r, words, text: lines.join('\n') || (r.data.text || '').trim() };
+  return { r, words, text: lines.join('\n') || (r.data.text || '').trim(), angle: a, confidence: r.data.confidence || 0 };
 }
 function loadTesseract() {
-  if (window.Tesseract) return Promise.resolve(window.Tesseract);
+  if (window.Tesseract) return Promise.resolve({ T: window.Tesseract, version: window.__apexTessVersion || '?' });
   if (!tessLoading) tessLoading = new Promise((res, rej) => {
-    const load = (src, retry) => {
-      const sc = document.createElement('script'); sc.src = src.url; sc.integrity = src.integrity; sc.crossOrigin = 'anonymous'; sc.async = true;
-      sc.onload = () => (window.Tesseract ? res(window.Tesseract) : rej(new Error('engine')));
-      sc.onerror = () => {
-        sc.remove();
-        if (retry) load(retry, null);            // v6 unavailable -> v5.1.1
-        else { tessLoading = null; rej(new Error('network')); }
+    const load = (i) => {
+      if (i >= TESS_SRCS.length) { tessLoading = null; const e = new Error('network'); e.ocrKind = 'network'; rej(e); return; }
+      const src = TESS_SRCS[i], sc = document.createElement('script');
+      sc.src = src.url; if (src.integrity) { sc.integrity = src.integrity; sc.crossOrigin = 'anonymous'; }
+      sc.async = true;
+      sc.onload = () => {
+        if (window.Tesseract) { window.__apexTessVersion = src.version; res({ T: window.Tesseract, version: src.version }); }
+        else { sc.remove(); load(i + 1); }
       };
+      sc.onerror = () => { sc.remove(); load(i + 1); }; // 7.0.0 -> 6.0.1 -> 5.1.1
       document.head.append(sc);
     };
-    load(TESS_SRC, TESS_SRC_FALLBACK);
+    load(0);
   });
   return tessLoading;
 }
@@ -3654,9 +3687,18 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
   const scopeOpts = [h('option', { value: 'current' }, `${t('ocr_page')} ${currentPage}`)];
   if (pageCount > 1) scopeOpts.push(h('option', { value: 'all' }, `${t('ocr_all')} (${pageCount})`));
   const scopeSel = h('select', { class: 'input' }, ...scopeOpts);
-  const status = h('div', { class: 'small muted' }, t('ocr_first'));
+  const status = h('div', { class: 'small muted', role: 'status' }, t('ocr_first'));
   const out = h('textarea', { rows: 10, placeholder: t('ocr_result_ph'), style: { width: '100%', direction: 'auto' } });
-  let busy = false; let results = [];
+  // Phase3: manual orientation (auto = detect 0/90/180/270 and correct),
+  // real progress bar, cancel, and spellcheck host.
+  const orientSel = h('select', { class: 'input' }, ...[['auto', 'تلقائي — اكشف الاتجاه وصحّحه'], ['0', 'مستقيم 0°'], ['90', 'مدوّر 90°'], ['180', 'مقلوب 180°'], ['270', 'مدوّر 270°']].map(([v, l]) => h('option', { value: v }, l)));
+  const bar = h('progress', { max: 100, value: 0, style: { width: '100%', display: 'none' } });
+  const spellHost = h('div', null);
+  let busy = false; let results = []; let cancelled = false; let liveWorker = null;
+  const cancelBtn = h('button', { class: 'btn ghost small', type: 'button', style: { display: 'none' }, onclick: async () => {
+    cancelled = true; status.textContent = 'جاري الإلغاء...';
+    if (liveWorker) { const w = liveWorker; liveWorker = null; await w.terminate().catch(() => {}); }
+  } }, 'إلغاء OCR');
   // Saves the words and text per page: they show over the page and the AI reads them.
   const saveDoc = async () => {
     if (!results.length) { status.textContent = t('ocr_nothing'); return false; }
@@ -3670,31 +3712,65 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
   };
   const run = async () => {
     if (busy) return false;
-    busy = true; let worker = null;
+    busy = true; cancelled = false; let worker = null;
+    const P3 = window.ApexPhase3;
+    const pagesAll = scopeSel.value === 'all' ? Array.from({ length: pageCount }, (_, i) => i + 1) : [currentPage];
+    let pageIdx = 0;
+    const setBar = (frac, label) => {
+      cancelBtn.style.display = '';
+      bar.style.display = ''; bar.value = Math.round(Math.max(0, Math.min(1, frac)) * 100);
+      if (label) status.textContent = label + (pagesAll.length > 1 ? ` — صفحة ${pageIdx + 1}/${pagesAll.length}` : '') + ` (${bar.value}%)`;
+    };
     try {
-      const pages = scopeSel.value === 'all' ? Array.from({ length: pageCount }, (_, i) => i + 1) : [currentPage];
-      status.textContent = t('ocr_running');
-      const T = await loadTesseract();
-      worker = await T.createWorker(langSel.value, 1, {});
+      setBar(0.01, 'تحميل محرك OCR (أول مرة فقط، ثم يعمل من ذاكرة الجهاز)');
+      const { T, version } = await loadTesseract();
+      if (cancelled) throw Object.assign(new Error('cancelled'), { ocrKind: 'cancelled' });
+      const logger = (m) => {
+        if (!m || cancelled) return;
+        const st = String(m.status || '');
+        if (/loading|initializ/i.test(st)) setBar(0.03 + 0.05 * (m.progress || 0), 'تجهيز محرك OCR ' + version);
+        else if (/recogniz/i.test(st)) setBar((pageIdx + 0.15 + 0.85 * (m.progress || 0)) / pagesAll.length, 'التعرف على النص');
+      };
+      const wopts = { logger, errorHandler: () => {} };
+      if (version === '7.0.0') {
+        wopts.workerPath = 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/worker.min.js';
+        wopts.corePath = 'https://cdn.jsdelivr.net/npm/tesseract.js-core@7.0.0';
+      }
+      try { worker = await T.createWorker(langSel.value, 1, wopts); }
+      catch (e) { const err = new Error('lang'); err.ocrKind = navigator.onLine === false ? 'network' : 'lang'; throw err; }
+      liveWorker = worker;
       await worker.setParameters({ preserve_interword_spaces: '1' }).catch(() => {});
-      const parts = []; const boxes = [];
-      for (let k = 0; k < pages.length; k++) {
-        const n = pages[k];
-        if (pages.length > 1) status.textContent = `${t('ocr_running')} ${k + 1} / ${pages.length}`;
-        const canvas = await getCanvas(n);
-        const { words, text: txt } = await ocrSmart(worker, canvas);
-        parts.push((pages.length > 1 ? `--- ${t('ocr_page')} ${n} ---\n` : '') + txt);
-        boxes.push([n, words]);
+      const parts = []; const boxes = []; const angles = [];
+      for (let k = 0; k < pagesAll.length; k++) {
+        pageIdx = k;
+        if (cancelled) throw Object.assign(new Error('cancelled'), { ocrKind: 'cancelled' });
+        setBar(k / pagesAll.length, 'تحسين الصورة وفحص الاتجاه');
+        const canvas = await getCanvas(pagesAll[k]);
+        const pageWork = ocrSmart(worker, canvas, {
+          manual: orientSel.value, isCancelled: () => cancelled,
+          onProgress: (f, label) => setBar((k + f) / pagesAll.length, label),
+        });
+        const timeout = new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { ocrKind: 'timeout' })), 240000));
+        const { words, text: txt, angle } = await Promise.race([pageWork, timeout]);
+        angles.push(angle);
+        parts.push((pagesAll.length > 1 ? `--- ${t('ocr_page')} ${pagesAll[k]} ---\n` : '') + txt);
+        boxes.push([pagesAll[k], words]);
       }
       out.value = parts.join('\n\n').trim();
       results = boxes.map(([n, words], k) => ({ n, words, text: parts[k].replace(/^---[^\n]*---\n/, '').trim() }));
-      status.textContent = out.value.replace(/---[^\n]*---/g, '').trim() ? t('ocr_done') : t('ocr_empty');
+      bar.value = 100;
+      const turned = angles.filter((a) => a).length;
+      status.textContent = out.value.replace(/---[^\n]*---/g, '').trim()
+        ? t('ocr_done') + ` (محرك Tesseract.js ${version}` + (turned ? `، صُحّح اتجاه ${turned} صفحة` : '') + ') — راجع النص ثم التدقيق الإملائي إن أردت'
+        : (P3 ? P3.ocrErrorAr('empty') : t('ocr_empty'));
+      if (P3 && out.value.trim()) P3.mountSpell(spellHost, out);
     } catch (e) {
-      const why = e?.message === 'network' ? t('ocr_need_net') : (e?.message || String(e));
-      status.textContent = `${t('ocr_err')} ${why}`;
+      const kind = cancelled ? 'cancelled' : (e && e.ocrKind) || (navigator.onLine === false ? 'network' : 'unknown');
+      status.textContent = P3 ? P3.ocrErrorAr(kind) : `${t('ocr_err')} ${e?.message || e}`;
+      bar.style.display = 'none';
     } finally {
-      if (worker) await worker.terminate().catch(() => {});
-      busy = false;
+      if (worker && liveWorker === worker) { liveWorker = null; await worker.terminate().catch(() => {}); }
+      busy = false; cancelBtn.style.display = 'none';
     }
     return false; // keep the dialog open
   };
@@ -3717,10 +3793,11 @@ function openOcrDialog({ docName = '', pageCount = 1, currentPage = 1, getCanvas
   };
   modal({
     title: t('ocr_btn'), wide: true,
-    body: h('div', null, status,
+    body: h('div', null, status, bar, cancelBtn,
       h('div', { class: 'field' }, h('label', null, t('ocr_lang')), langSel),
       h('div', { class: 'field' }, h('label', null, t('ocr_scope')), scopeSel),
-      out),
+      h('div', { class: 'field' }, h('label', null, 'اتجاه الصفحة'), orientSel),
+      out, spellHost),
     actions: [
       { label: t('ocr_start'), kind: 'primary', keepOpen: true, onClick: run },
       { label: t('ocr_save_doc'), kind: 'primary', keepOpen: true, onClick: saveDoc },
