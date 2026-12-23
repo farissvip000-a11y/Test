@@ -21,14 +21,14 @@ test('v5.321 image renders inside bubble, tap opens in-app viewer',()=>{
  assert.equal(api.sniffMime('iVBORw0KGgoAAAANSUhEUg=='),'image/png');
  assert.equal(api.sniffMime('UklGRiQAAABXRUJQ'),'image/webp');
  assert.equal(api.sniffMime('aGVsbG8='),null);
- assert.ok(muse.includes("img.src = 'data:' + mime + ';base64,' + att.b64"));
+ assert.ok(muse.includes("img.src = att.url || ('data:' + mime + ';base64,' + att.b64)")) // v5.323: blob URL from وسائطي or inline data;
  assert.ok(muse.includes("'amr-viewer'"));
  const m=api.normalizeMsg({client_id:'x',text:'t',reply_text:'hi',reply_b64:'/9j/abc',reply_att_name:'a.jpg',reply_att_mime:'image/jpeg'});
  assert.equal(m.reply.att_name,'a.jpg'); assert.equal(m.reply.att_mime,'image/jpeg');
 });
 test('v5.321 version markers',()=>{
- assert.ok(idx.includes('apex-muse.js?v=5.322')); assert.ok(idx.includes('apex-chat-design.js?v=5.322'));
- assert.ok(sw.includes("SW_VERSION = '5.322'"));
+ assert.ok(idx.includes('apex-muse.js?v=5.323')); assert.ok(idx.includes('apex-chat-design.js?v=5.323'));
+ assert.ok(sw.includes("SW_VERSION = '5.323'"));
 });
 test('v5.321 long-press menu: copy/edit/reply/delete/share/pin/info/select',()=>{
  for(const x of ['نسخ','تعديل','رد','حذف','مشاركة','تثبيت','معلومات','تحديد','bindLongPress','contextmenu','amr-menu','amr-pinbar','selectMode','quoteCtx']) assert.ok(muse.includes(x),x);
