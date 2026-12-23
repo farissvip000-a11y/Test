@@ -115,7 +115,7 @@
       <header class="a233-head"><div><b>⚡ ${L('مركز التفوق','Excellence hub')} · v${VERSION}</b><small id="a233-saved">✓ ${L('حفظ تلقائي على الجهاز','Autosave on device')}</small></div>
       <div class="a233-headbtns"><button type="button" class="a233-btn" id="a233-lang">${lang==='ar'?'English':'العربية'}</button><button type="button" class="a233-btn" id="a233-close" aria-label="${L('إغلاق','Close')}">✕</button></div></header>
       <nav class="a233-tabs" id="a233-tabs"></nav><main class="a233-main" id="a233-main" tabindex="-1"></main></div>`;
-    const launch=btn('⚡ '+L('التفوق','Excellence'),openHub,'a233-launch');launch.id='apex233-btn';launch.setAttribute('aria-haspopup','dialog');
+    const launch=btn('⚡ '+L('التفوق','Excellence'),openHub,'a233-launch');launch.id='apex233-btn';launch.setAttribute('aria-haspopup','dialog');launch.hidden=true;launch.style.display='none';/* v5.322 Fariss: hide the Excellence button from the UI */
     doc.body.append(overlay,launch);
     const main=overlay.querySelector('#a233-main'),tabs=overlay.querySelector('#a233-tabs');
     const TABS=[['home','🏠 '+L('نظرة','Overview')],['plan','🎯 '+L('خطة امتحان','Exam plan')],['oral','🎙 '+L('شفوي','Oral')],['snap','📸 Snap'],['streak','🔥 Streak'],['groups','👥 '+L('مجموعات','Groups')],['builder','🛠 '+L('اصنع تطبيقك','Build yours')],['lab','🧪 '+L('مختبر 168','Lab 168')],['exams','📝 '+L('امتحانات','Exams')],['subjects','📚 '+L('14 مادة','14 subjects')],['install','📱 '+L('تثبيت ومتاجر','Install & stores')],['quality','✨ '+L('تصميم وأداء','Design & speed')]];

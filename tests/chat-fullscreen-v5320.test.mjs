@@ -14,6 +14,6 @@ test('v5.320 slim header, integrated bubbles, no repeated replies',()=>{
  for(const x of ['amr-ava','amr-who','amr-ic','رجوع من الدردشة','إرفاق ملف','lastReply','no repeated identical replies','✓✓']) assert.ok(muse.includes(x),x);
  assert.ok(!muse.includes("'أدوات'")); assert.ok(!muse.includes("'الإعدادات'")); assert.ok(!muse.includes("'إغلاق'"));
  assert.ok(design.includes('align-self:flex-end!important'));
- assert.ok(idx.includes('apex-muse.js?v=5.321')); assert.ok(idx.includes('apex-chat-design.js?v=5.321'));
- assert.ok(sw.includes("SW_VERSION = '5.321'"));
+ assert.ok(idx.includes('apex-muse.js?v=5.322')); assert.ok(idx.includes('apex-chat-design.js?v=5.322'));
+ assert.ok(sw.includes("SW_VERSION = '5.322'"));
 });

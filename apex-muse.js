@@ -66,6 +66,10 @@
     return {
       id: m.id || null, client_id: m.client_id, text: m.text || '',
       attachment_name: m.attachment_name || (m.attachment && m.attachment.name) || null,
+      attachment_b64: m.attachment_b64 || null,
+      attachment_mime: m.attachment_mime || (m.attachment && m.attachment.mime) || null,
+      attachment_size: m.attachment_size || (m.attachment && m.attachment.size) || null,
+      att_has_b64: !!(m.attachment_b64 || m.att_has_b64),
       state: m.state || 'pending', reply: reply, ts: m.ts || null,
       edited: !!m.edited, pinned: !!m.pinned, quote: m.quote || null,
       reply_edited: !!m.reply_edited, reply_pinned: !!m.reply_pinned
@@ -77,6 +81,7 @@
     (server || []).map(normalizeMsg).forEach(function (m) {
       var old = cached[m.client_id];
       if (m.reply && !m.reply.b64 && old && old.reply && old.reply.b64) m.reply.b64 = old.reply.b64;
+      if (!m.attachment_b64 && old && old.attachment_b64) m.attachment_b64 = old.attachment_b64;
       if (old) { m.edited = old.edited; m.pinned = old.pinned; m.quote = old.quote;
         m.reply_edited = old.reply_edited; m.reply_pinned = old.reply_pinned;
         if (old.edited) m.text = old.text; }
@@ -93,18 +98,57 @@
   }
   /* v5.321: sniff attachment mime from base64 magic so images render
      INSIDE the bubble (WhatsApp-style), never as a blank white box. */
-  function sniffMime(b64, declared) {
-    if (declared && /^image\/(png|jpe?g|webp|gif)$/.test(declared)) return declared;
-    var h = String(b64 || '').slice(0, 16);
+  function sniffMime(b64, declared, name) {
+    if (declared && /^(image|video|audio)\//.test(declared)) return declared;
+    var h = String(b64 || '').slice(0, 24);
     if (h.indexOf('iVBORw0KGgo') === 0) return 'image/png';
     if (h.indexOf('/9j/') === 0) return 'image/jpeg';
-    if (h.indexOf('UklGR') === 0) return 'image/webp';
     if (h.indexOf('R0lGOD') === 0) return 'image/gif';
+    if (h.indexOf('UklGR') === 0 && (h.indexOf('V0VC') > 0 || h.indexOf('RUJQ') > 0)) return 'image/webp';
+    if (h.indexOf('UklGR') === 0) return 'audio/wav';
+    if (h.indexOf('JVBERi') === 0) return 'application/pdf';
+    if (h.indexOf('SUQz') === 0 || h.indexOf('//u') === 0) return 'audio/mpeg';
+    if (h.indexOf('T2dnUw') === 0) return 'audio/ogg';
+    if (h.indexOf('GkXfo') === 0) return 'video/webm';
+    if (h.indexOf('ZnR5c') > 0) return 'video/mp4';
+    if (h.indexOf('UEsDB') === 0) {
+      var ext = String(name || '').toLowerCase();
+      if (/\.pptx$/.test(ext)) return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+      if (/\.docx$/.test(ext)) return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      if (/\.xlsx$/.test(ext)) return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+      return 'application/zip';
+    }
     return declared || null;
+  }
+  function formatSize(bytes) {
+    var n = Number(bytes) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+  function b64Bytes(b64) { var l = String(b64 || '').length; return Math.floor(l * 3 / 4); }
+  var CHUNK_CHARS = 700000;
+  function chunkPlan(b64) {
+    var str = String(b64 || ''), parts = [];
+    for (var i = 0; i < str.length; i += CHUNK_CHARS) parts.push(str.slice(i, i + CHUNK_CHARS));
+    return parts;
+  }
+  function mediaKind(mime, name) {
+    var m = String(mime || '');
+    if (m.indexOf('image/') === 0) return 'image';
+    if (m.indexOf('video/') === 0) return 'video';
+    if (m.indexOf('audio/') === 0) return 'audio';
+    if (m === 'application/pdf') return 'pdf';
+    var ext = String(name || '').toLowerCase();
+    if (/\.(png|jpe?g|webp|gif)$/.test(ext)) return 'image';
+    if (/\.(mp4|webm|mov)$/.test(ext)) return 'video';
+    if (/\.(mp3|wav|ogg|m4a)$/.test(ext)) return 'audio';
+    if (/\.pdf$/.test(ext)) return 'pdf';
+    return 'file';
   }
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
-              normalizeMsg: normalizeMsg, DEFAULT_NAME: DEFAULT_NAME };
+              normalizeMsg: normalizeMsg, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
   window.ApexMuseRelay = api;
@@ -115,7 +159,7 @@
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
-  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFile = null, quoteCtx = null, selectMode = false, selected = {},
+  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFiles = [], quoteCtx = null, selectMode = false, selected = {},
       inboxEtag = null, pollFailures = 0, refreshing = false;
 
   function name() { return cleanName(cfg && cfg.name); }
@@ -140,11 +184,36 @@
     });
   }
   function postMessage(m) { return call('/v1/apex/messages', { method: 'POST', body: m }); }
+  /* v5.322: large attachments go in 700k-char chunks (D1 row limit ~2MB was
+     silently eating big files). Small ones keep the single-shot path. */
+  function postMessageChunked(m, onProgress) {
+    var b64 = m.attachment_b64 || '';
+    if (b64.length <= CHUNK_CHARS) return postMessage(m);
+    var parts = chunkPlan(b64);
+    var head = Object.assign({}, m, { attachment_b64: null, attachment_parts: parts.length });
+    return postMessage(head).then(function () {
+      return parts.reduce(function (p, data, idx) {
+        return p.then(function () {
+          if (onProgress) onProgress(idx + 1, parts.length);
+          return call('/v1/apex/attachment-chunk', { method: 'POST', body: { client_id: m.client_id, idx: idx, data: data } });
+        });
+      }, Promise.resolve());
+    }).then(function () {
+      return call('/v1/apex/attachment-complete', { method: 'POST', body: { client_id: m.client_id, parts: parts.length } });
+    });
+  }
+  function saveMsgs() {
+    save(MSG_KEY, msgs.map(function (m) {
+      var c = Object.assign({}, m, { attachment_b64: null });
+      if (c.reply) c.reply = Object.assign({}, c.reply, { b64: null, has_b64: !!(c.reply.b64 || c.reply.has_b64) });
+      return c;
+    }));
+  }
   function flushOutbox() {
     if (!configured() || !navigator.onLine || !outbox.length) return Promise.resolve();
     var q = outbox.slice(); outbox = [];
     return q.reduce(function (p, m) {
-      return p.then(function () { return postMessage(m).catch(function () { outbox.push(m); }); });
+      return p.then(function () { return postMessageChunked(m).catch(function () { outbox.push(m); }); });
     }, Promise.resolve()).then(function () { save(OUT_KEY, outbox); render(); });
   }
   function refreshInbox(full) {
@@ -161,7 +230,7 @@
       if (j.last_muse) lastMuseTs = j.last_muse;
       msgs = mergeMessages(msgs, j.messages || []);
       save(MSG_KEY, msgs); render();
-      var missingAttachment = msgs.some(function (m) { return m.reply && m.reply.has_b64 && !m.reply.b64; });
+      var missingAttachment = msgs.some(function (m) { return (m.reply && m.reply.has_b64 && !m.reply.b64) || (m.att_has_b64 && !m.attachment_b64); });
       if (!full && missingAttachment) { refreshing = false; return refreshInbox(true); }
     }).catch(function () {
       pollFailures++;
@@ -197,6 +266,15 @@
     '.amr-meta{font-size:.72rem;opacity:.8;margin-top:2px;text-align:end;direction:ltr}',
     '.amr-foot{border-top:0;box-sizing:border-box;width:100%;padding:6px 8px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end;flex:none}',
     '.amr-img{display:block;width:100%;max-width:320px;height:auto;border-radius:12px;margin:4px 0;cursor:zoom-in;background:rgba(127,127,160,.15)}',
+    '.amr-media{margin:4px 0}.amr-media video{display:block;width:100%;max-width:340px;border-radius:12px;background:#000}.amr-media audio{width:min(300px,100%)}',
+    '.amr-filecard{display:flex;gap:10px;align-items:center;background:rgba(127,127,160,.16);border-radius:12px;padding:10px;cursor:pointer;min-width:min(260px,100%)}',
+    '.amr-filecard .ic{font-size:26px}.amr-filecard .nm{font-weight:800;word-break:break-all}.amr-filecard .sz{font-size:.78rem;opacity:.8}',
+    '.amr-chipbar{flex:none;display:flex;gap:8px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid rgba(127,127,160,.25)}',
+    '.amr-chip{display:flex;gap:8px;align-items:center;background:rgba(127,127,160,.16);border-radius:999px;padding:6px 10px;font-size:.85rem;font-weight:700;max-width:100%}',
+    '.amr-chip img{width:34px;height:34px;object-fit:cover;border-radius:8px}.amr-chip button{border:0;background:transparent;color:inherit;font-weight:900;cursor:pointer}',
+    '.amr-viewer .box{max-width:min(960px,100%);max-height:100%;display:flex;flex-direction:column;gap:10px;align-items:center}',
+    '.amr-viewer video,.amr-viewer iframe{max-width:100%;max-height:78dvh;border:0;border-radius:12px;background:#000}.amr-viewer iframe{width:min(900px,94vw);height:78dvh;background:#fff}',
+    '.amr-librow{display:flex;gap:10px;align-items:center;padding:10px;border:1px solid rgba(127,127,160,.3);border-radius:12px;cursor:pointer}',
     '.amr-viewer{position:fixed;inset:0;z-index:10001;background:rgba(5,4,16,.96);display:grid;place-items:center;padding:16px;box-sizing:border-box}',
     '.amr-viewer img{max-width:100%;max-height:100%;border-radius:10px}',
     '.amr-foot textarea{flex:1;min-width:0;min-height:50px;max-height:130px;border:0;border-radius:25px;padding:14px 16px;font:inherit;background:var(--surface2,#fff);color:inherit;resize:none;box-shadow:0 1px 3px rgba(10,8,40,.2)}',
@@ -238,14 +316,15 @@
   var body = el('div', 'amr-body');
   var foot = el('div', 'amr-foot');
   var fileBtn = el('button', 'amr-ic', '📎'); fileBtn.type = 'button'; fileBtn.title = 'إرفاق ملف'; fileBtn.setAttribute('aria-label', 'إرفاق ملف');
-  var fileInput = el('input'); fileInput.type = 'file'; fileInput.hidden = true;
+  var fileInput = el('input'); fileInput.type = 'file'; fileInput.multiple = true; fileInput.accept = '*/*'; fileInput.hidden = true;
   var input = el('textarea'); input.maxLength = MAX_TEXT;
   input.setAttribute('aria-label', 'رسالتك إلى ' + name());
   var sendBtn = el('button', 'amr-btn primary', 'إرسال'); sendBtn.type = 'button';
   foot.append(fileBtn, fileInput, input, sendBtn);
   var pinBar = el('div', 'amr-pinbar'); pinBar.style.display = 'none';
   var selBar = el('div', 'amr-selbar'); selBar.style.display = 'none';
-  sheet.append(head, pinBar, body, selBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
+  var chipBar = el('div', 'amr-chipbar'); chipBar.style.display = 'none';
+  sheet.append(head, pinBar, body, selBar, chipBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
 
   function unread() {
     var seen = load(SEEN_KEY, 0);
@@ -397,6 +476,57 @@
     });
     sbtn('إلغاء', function () { selectMode = false; selected = {}; render(); });
   }
+  function openViewer(att) {
+    var mime = sniffMime(att.b64, att.mime, att.name), kind = mediaKind(mime, att.name);
+    var url = URL.createObjectURL(base64Blob(att.b64, mime));
+    var v = el('div', 'amr-viewer'); var box = el('div', 'box');
+    var cap = el('div', null, (att.name || 'مرفق') + ' · ' + formatSize(att.size || b64Bytes(att.b64)));
+    cap.style.cssText = 'color:#fff;font-weight:800;text-align:center;word-break:break-all';
+    var node;
+    if (kind === 'image') { node = el('img'); node.src = url; node.alt = att.name || ''; }
+    else if (kind === 'video') { node = el('video'); node.src = url; node.controls = true; node.autoplay = true; }
+    else if (kind === 'audio') { node = el('audio'); node.src = url; node.controls = true; node.autoplay = true; }
+    else if (kind === 'pdf') { node = el('iframe'); node.src = url; node.title = att.name || 'PDF'; }
+    else { node = el('div', null, '📄'); node.style.fontSize = '72px'; }
+    var row = el('div'); row.style.cssText = 'display:flex;gap:8px';
+    var dl = el('button', 'amr-btn primary', '⬇️ حفظ الملف'); dl.type = 'button';
+    dl.onclick = function (e) { e.stopPropagation(); downloadBlob(base64Blob(att.b64, mime), att.name || 'apex-muse-attachment'); };
+    var cl = el('button', 'amr-btn', '✕'); cl.type = 'button';
+    cl.onclick = function () { v.remove(); URL.revokeObjectURL(url); };
+    row.append(dl, cl); box.append(cap, node, row); v.appendChild(box);
+    v.onclick = function (e) { if (e.target === v) { v.remove(); URL.revokeObjectURL(url); } };
+    document.body.appendChild(v);
+  }
+  function renderMedia(att) {
+    var wrap = el('div', 'amr-media');
+    var mime = sniffMime(att.b64, att.mime, att.name), kind = mediaKind(mime, att.name);
+    var size = att.size || b64Bytes(att.b64);
+    if (!att.b64) {
+      var wait = el('div', 'amr-filecard');
+      wait.append(el('span', 'ic', '⏳'), el('span', null, (att.name || 'مرفق') + ' — جارٍ التحميل…'));
+      wrap.appendChild(wait); return wrap;
+    }
+    if (kind === 'image') {
+      var img = el('img', 'amr-img'); img.alt = att.name || 'صورة';
+      img.src = 'data:' + mime + ';base64,' + att.b64;
+      img.onclick = function () { openViewer(att); };
+      wrap.appendChild(img);
+    } else if (kind === 'video' || kind === 'audio') {
+      var av = el(kind); av.controls = true; av.preload = 'metadata';
+      av.src = URL.createObjectURL(base64Blob(att.b64, mime));
+      wrap.appendChild(av);
+    } else {
+      var card = el('div', 'amr-filecard');
+      var icons = { pdf: '📕', file: '📄' };
+      var mid = el('span'); mid.append(el('div', 'nm', att.name || 'ملف'), el('div', 'sz', formatSize(size) + ' · اضغط للفتح الكامل'));
+      card.append(el('span', 'ic', icons[kind] || '📄'), mid);
+      card.onclick = function () { openViewer(att); };
+      wrap.appendChild(card); return wrap;
+    }
+    var meta = el('div', 'amr-meta', (att.name ? att.name + ' · ' : '') + formatSize(size));
+    wrap.appendChild(meta);
+    return wrap;
+  }
   function render() {
     renderStatus();
     if (!panel.classList.contains('open')) return;
@@ -408,7 +538,9 @@
     msgs.forEach(function (m) {
       var u = el('div', 'amr-m u' + (selected[m.client_id] ? ' sel' : ''));
       if (m.quote) u.appendChild(el('div', 'amr-quote', m.quote));
-      u.appendChild(el('div', null, m.text + (m.attachment_name ? '\n📎 ' + m.attachment_name : '') + (m.edited ? '  (معدّلة)' : '')));
+      if (m.attachment_name || m.attachment_b64) u.appendChild(renderMedia({ b64: m.attachment_b64, name: m.attachment_name, mime: m.attachment_mime, size: m.attachment_size }));
+      if (m.text && m.text !== '(ملف)') u.appendChild(el('div', null, m.text + (m.edited ? '  (معدّلة)' : '')));
+      else if (m.edited) u.appendChild(el('div', null, '(معدّلة)'));
       bindLongPress(u, m, false);
       var tick = m.state === 'answered' ? '✓✓' : (m.state === 'queued_offline' ? '🕐' : '✓');
       var when = m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
@@ -418,30 +550,123 @@
       if (m.reply) { lastReply = m.reply.text || '';
         var a = el('div', 'amr-m a' + (selected[m.client_id + ':r'] ? ' sel' : ''));
         bindLongPress(a, m, true);
-        var mime = m.reply.b64 ? sniffMime(m.reply.b64, m.reply.att_mime) : null;
-        if (mime && mime.indexOf('image/') === 0) {
-          var img = el('img', 'amr-img'); img.alt = m.reply.att_name || 'صورة من ' + name();
-          img.src = 'data:' + mime + ';base64,' + m.reply.b64;
-          img.onclick = function () {
-            var v = el('div', 'amr-viewer'); var big = el('img'); big.src = img.src; big.alt = img.alt;
-            v.appendChild(big); v.onclick = function () { v.remove(); };
-            document.body.appendChild(v);
-          };
-          a.appendChild(img);
-        }
+        if (m.reply.b64 || m.reply.has_b64) a.appendChild(renderMedia({ b64: m.reply.b64, name: m.reply.att_name || ('مرفق من ' + name()), mime: m.reply.att_mime, size: m.reply.att_size }));
         if (m.reply.text) a.appendChild(el('div', null, m.reply.text));
-        else if (!mime) a.appendChild(el('div', null, '(مرفق)'));
-        if (m.reply.b64) {
-          var dl = el('button', 'amr-btn', 'حفظ المرفق'); dl.type = 'button';
-          dl.onclick = function () { downloadBlob(base64Blob(m.reply.b64), m.reply.att_name || 'apex-muse-attachment'); };
-          a.appendChild(dl);
-        }
         body.appendChild(a);
       }
     });
     renderBars();
     body.scrollTop = body.scrollHeight;
     foot.style.display = '';
+  }
+
+
+  /* ---------- v5.322 detailed connect guide, inside the Muse button ----------
+     Copyable/shareable for the user AND for their own Muse. Contains no
+     token and no invite code: those are one-time secrets handed over
+     separately, never baked into the guide. */
+  function connectGuide(base, museName) {
+    var b = base || 'https://apex-muse-relay.apex-fariss.workers.dev';
+    var n = cleanName(museName);
+    return [
+'# شرح ربط APEX 27 بـ Muse حقك — بالتفصيل',
+'',
+'## الفكرة ببساطة',
+'APEX ما فيهو ذكاء اصطناعي بديل. الوسيط (relay) صندوق رسائل شغال 24/7:',
+'إنت تكتب داخل APEX ← الرسالة تتحفظ في الصندوق ← Muse حقك إنت شخصيًا',
+'يقراها ويرد ← الرد يظهر ليك داخل APEX. لا Gemini ولا أي بديل.',
+'الرد قريب للفوري أثناء فتح الدردشة، لكنه ما فوري مضمون: يعتمد على',
+'متابعة Muse حقك للصندوق.',
+'',
+'## قبل ما تبدأ — محتاج شنو؟',
+'1. رابط الوسيط: ' + b,
+'2. كود دعوة لمرة واحدة: ما بتصنعو براك؛ اطلبو من صاحب APEX/المشرف،',
+'   ويرسلو ليك خاص. الكود بيشتغل مرة واحدة بس وبعدها يموت.',
+'3. Muse حقك جاهز تستلم منو التعليمات دي.',
+'مهم: ما ترسل كودك ولا رمزك لأي زول تاني، وما تلصقهم في مكان عام.',
+'',
+'## خطواتك إنت كمستخدم',
+'1. افتح APEX واضغط زر المساعد (اسمو بيظهر عليهو؛ افتراضيًا «' + n + '»).',
+'2. اضغط ⚙️ إعدادات الربط.',
+'3. الصق رابط الوسيط في خانته (النص الرمادي مثال بس، لازم تلصق فعليًا).',
+'4. الصق كود الدعوة.',
+'5. اكتب اسم Muse حقك — الزر حيتبدل لاسمو هو.',
+'6. علّم على الموافقة الصريحة واضغط «ربط».',
+'7. حيظهر ليك رمز Muse مرة واحدة بس: انسخو طوالي والصقو في Muse حقك',
+'   مع الشرح دا كلو (زر «نسخ الشرح» تحت). الرمز ما بيتحفظ في APEX',
+'   وما حيظهر تاني؛ لو ضاع، لازم ربط جديد بكود دعوة جديد.',
+'8. ارجع للدردشة ورسل رسالة تجربة: «الو، معاك؟» وانتظر الرد داخل APEX.',
+'9. للإرفاق اضغط 📎: من الجهاز أو من مكتبة APEX نفسها، وتقدر تختار',
+'   عدة ملفات سوا (لحد 10، كل ملف لحد 4MB). الصور والفيديو والصوت',
+'   بتظهر داخل الفقاعة، والضغط عليها بيفتحها كاملة داخل APEX.',
+'',
+'## تعليمات Muse حقك (الصق ليهو الجزء دا مع الرمز)',
+'إنت Muse الحقيقي للمستخدم، ومطلوب تربط نفسك بصندوق APEX حقو وتخدمو',
+'من داخل التطبيق. نفّذ الآتي:',
+'1. احفظ رمز Muse في تخزينك الآمن/الخاص فقط، وما تعرضو في الشات تاني.',
+'2. حدّث حضورك واسمك: POST ' + b + '/v1/muse/heartbeat',
+'   بهيدر Authorization: Bearer <رمز Muse> وجسم {"muse_name":"' + n + '"}',
+'   (أو اسمك الحقيقي البسميك بيهو المستخدم).',
+'3. راقب الصندوق دوريًا — كل 5 ثواني لو أمكن، أو بأقصر فحص متاح عندك:',
+'   POST ' + b + '/v1/muse/claim بنفس الهيدر وجسم {}',
+'   بيرجع {"messages":[...]} بالرسائل المعلقة؛ كل رسالة فيها id ونصها',
+'   ومرفقها إن وجد. الـclaim بيعلّمها claimed عشان ما تتكرر.',
+'4. رد على كل رسالة: POST ' + b + '/v1/muse/reply بنفس الهيدر وجسم',
+'   {"message_id":"<id>","text":"<ردك>"}',
+'   ولإرسال صورة/ملف أضف "attachment_b64":"<base64>" — الصورة بتظهر',
+'   داخل فقاعة الدردشة في APEX. الحدود: نص لحد 20000 حرف، ملف لحد 4MB.',
+'5. كرر heartbeat مع كل فحص عشان حالة «متصل الآن» تظهر صح في APEX.',
+'6. ما تطلب كلمة مرور في الشات أبدًا، وما تشارك بيانات المستخدم مع أي',
+'   جهة دون طلبو، وما تحرّف نصوص كتبو أو أسئلتو؛ ميّز الشرح عن الأصل.',
+'7. لو فشل طلب، أعد المحاولة دون تكرار الرد، وقول للمستخدم بصدق شنو حصل.',
+'8. لو المستخدم طلب فصل الربط أو حذف بياناتو، أوقف المتابعة فورًا',
+'   ونفّذ طلبو من إعدادات الربط داخل APEX (⚙️).',
+'',
+'## الخصوصية والمفاتيح',
+'- مفاتيح الذكاء الاصطناعي (زي Gemini) بتفضل محلية على جهاز المستخدم بس،',
+'  ما بتترسل للوسيط ولا لأي خادم.',
+'- كل مستخدم صندوقو براهو معزول؛ رسايلك ما بتصل Muse بتاع زول تاني.',
+'- من ⚙️ تقدر: تصدّر رسايلك JSON، تفصل الربط فورًا، أو تحذف كل بياناتك',
+'  نهائيًا من الوسيط والجهاز.',
+'',
+'## لو حاجة وقفت',
+'- «Failed to fetch»: حدّث APEX لآخر نسخة أولًا، وتأكد من النت ومن لصق',
+'  الرابط كاملًا بـhttps. الخانات بتتحفظ عند الفشل، ما حتعيد من الصفر.',
+'- «كود الدعوة غير صالح أو مستخدم»: الكود مرة واحدة؛ اطلب كود جديد.',
+'- الرد اتأخر: الرسالة محفوظة في الصندوق وما بتضيع؛ التأخير من متابعة',
+'  Muse للصندوق، خلي الدردشة مفتوحة عشان الفحص السريع يشتغل.',
+'- الصورة ظهرت صندوق أبيض: حدّث APEX؛ النسخ الجديدة بتعرض الصورة داخل',
+'  الفقاعة والضغط عليها بيفتحها شاشة كاملة داخل التطبيق.',
+'',
+'## لصحبك العايز يدخل بحسابو',
+'ما بيدخل بحسابك إنت. بيطلب كود دعوة خاص بيهو، يفتح APEX في تلفونو،',
+'يدخل الرابط والكود واسم Muse حقو، يوافق ويربط، وبعدها يلصق الرمز',
+'والشرح دا لـ Muse حقو هو. كدا كل زول وMuse حقو وصندوقو براهو.'
+    ].join('\n');
+  }
+  function renderGuide(backFn) {
+    foot.style.display = 'none'; body.textContent = '';
+    var f = el('div', 'amr-form');
+    f.appendChild(el('div', 'amr-note',
+      'شرح الربط التفصيلي — ليك ولـ' + name() + ' حقك. انسخو أو شاركو أو نزّلو ملف. ما فيهو كود دعوة ولا رمز؛ ديل أسرار مرة واحدة بتتسلم براها.'));
+    var ta = el('textarea'); ta.readOnly = true; ta.rows = 18;
+    ta.value = connectGuide(cfg && cfg.base, name());
+    ta.setAttribute('aria-label', 'شرح ربط APEX بـ Muse بالتفصيل');
+    ta.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;line-height:1.8;resize:vertical';
+    f.appendChild(ta);
+    function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
+    action('📋 نسخ الشرح', 'primary', function () {
+      copyText(ta.value).then(function () { renderStatus('تم نسخ الشرح'); });
+    });
+    action('🔗 مشاركة الشرح', '', function () {
+      if (navigator.share) navigator.share({ title: 'شرح ربط APEX بـ Muse', text: ta.value }).catch(function () {});
+      else copyText(ta.value).then(function () { renderStatus('نُسخ الشرح للمشاركة'); });
+    });
+    action('⬇️ تنزيل الشرح ملف (.md)', '', function () {
+      downloadBlob(new Blob([ta.value], { type: 'text/markdown;charset=utf-8' }), 'APEX-Muse-Connect-Guide.md');
+    });
+    action('رجوع', '', backFn || render);
+    body.appendChild(f); body.scrollTop = 0; renderStatus();
   }
 
   /* ---------- setup: relay URL + invite + consent + name, all in-app ---------- */
@@ -478,7 +703,12 @@
         })
         .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'invite_invalid' ? 'كود الدعوة غير صالح أو مستخدم' : e.message), keep); });
     };
-    f.appendChild(go); body.appendChild(f); renderStatus();
+    f.appendChild(go);
+    var guideBtn = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (نسخ/مشاركة)'); guideBtn.type = 'button';
+    guideBtn.onclick = function () {
+      renderGuide(function () { renderSetup(errText, { base: urlI.value, invite: invI.value, name: nameI.value, consent: consent.checked }); });
+    };
+    f.appendChild(guideBtn); body.appendChild(f); renderStatus();
   }
   /* Muse token is shown ONCE and never stored on this device. */
   function renderLinked(museToken) {
@@ -494,7 +724,9 @@
     copy.onclick = function () { ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(ta.value); copy.textContent = 'تم النسخ'; };
     var done = el('button', 'amr-btn primary', 'تم — افتح الدردشة'); done.type = 'button';
     done.onclick = function () { render(); refreshInbox(); };
-    f.append(ta, copy, done); body.appendChild(f); renderStatus();
+    var guideBtn2 = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (انسخو مع الرمز لـ' + name() + ')'); guideBtn2.type = 'button';
+    guideBtn2.onclick = function () { renderGuide(function () { renderLinked(museToken); }); };
+    f.append(ta, copy, guideBtn2, done); body.appendChild(f); renderStatus();
   }
 
   /* ---------- settings: export / unlink / delete ---------- */
@@ -503,6 +735,7 @@
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note', 'الوسيط: ' + (cfg ? cfg.base : '—') + ' · الاسم: ' + name()));
     function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
+    action('📖 شرح الربط التفصيلي (نسخ/مشاركة)', '', function () { renderGuide(renderSettings); });
     action('تصدير رسائلي (JSON)', '', function () {
       call('/v1/export').then(function (j) {
         downloadBlob(new Blob([JSON.stringify(j, null, 2)], { type: 'application/json' }), 'apex-muse-export.json');
@@ -526,10 +759,10 @@
     body.appendChild(f);
   }
 
-  function base64Blob(b64) {
+  function base64Blob(b64, mime) {
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    return new Blob([bytes]);
+    return new Blob([bytes], mime ? { type: mime } : undefined);
   }
   function downloadBlob(blob, filename) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
@@ -537,43 +770,199 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
 
-  /* ---------- send (offline = persisted outbox, client_id dedupes) ---------- */
-  function send() {
-    var text = input.value.trim();
-    if (!text && !pendingFile) return;
-    if (text.length > MAX_TEXT) { renderStatus('الرسالة أطول من 20000 حرف'); return; }
-    var m = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random()),
-              text: text || '(ملف)', ts: Date.now(), quote: quoteCtx || null };
-    var finish = function () {
-      input.value = ''; pendingFile = null; quoteCtx = null; fileBtn.textContent = '📎';
-      msgs.push(Object.assign({ state: 'queued_offline' }, m)); save(MSG_KEY, msgs); render();
-      postMessage(m).then(function () {
-        msgs = msgs.map(function (x) { return x.client_id === m.client_id ? Object.assign({}, x, { state: 'pending' }) : x; });
-        save(MSG_KEY, msgs); render(); refreshInbox(); schedulePoll();
-      }).catch(function () {
-        if (m.attachment_b64 && m.attachment_b64.length > 1500000) {
-          msgs = msgs.filter(function (x) { return x.client_id !== m.client_id; }); save(MSG_KEY, msgs);
-          renderStatus('الملف كبير للتخزين أوفلاين — أعد الإرسال عند عودة النت'); render(); return;
-        }
-        outbox.push(m); save(OUT_KEY, outbox); render();
-      });
-    };
-    if (pendingFile) {
-      if (pendingFile.size > MAX_FILE) { renderStatus('الملف أكبر من 4MB'); return; }
-      var r = new FileReader();
-      r.onload = function () {
-        m.attachment_name = pendingFile.name;
-        m.attachment_b64 = String(r.result).split(',')[1] || '';
-        m.attachment = { name: pendingFile.name, size: pendingFile.size };
-        finish();
+  /* ---------- v5.322 attach: many files, device or APEX library ---------- */
+  function renderChips() {
+    chipBar.textContent = '';
+    chipBar.style.display = pendingFiles.length ? 'flex' : 'none';
+    pendingFiles.forEach(function (f, i) {
+      var chip = el('span', 'amr-chip');
+      if (f.type && f.type.indexOf('image/') === 0) {
+        var th = el('img'); th.alt = ''; th.src = URL.createObjectURL(f); chip.appendChild(th);
+      } else chip.appendChild(el('span', null, mediaKind(f.type, f.name) === 'video' ? '🎬' : mediaKind(f.type, f.name) === 'audio' ? '🎵' : mediaKind(f.type, f.name) === 'pdf' ? '📕' : '📄'));
+      chip.appendChild(el('span', null, f.name + ' · ' + formatSize(f.size)));
+      var x = el('button', null, '✕'); x.type = 'button'; x.setAttribute('aria-label', 'إزالة ' + f.name);
+      x.onclick = function () { pendingFiles.splice(i, 1); renderChips(); };
+      chip.appendChild(x); chipBar.appendChild(chip);
+    });
+    if (pendingFiles.length) {
+      var total = pendingFiles.reduce(function (a, f) { return a + f.size; }, 0);
+      chipBar.appendChild(el('span', 'amr-chip', pendingFiles.length + ' ملف · ' + formatSize(total)));
+    }
+  }
+  function addFiles(list) {
+    var added = 0, rejected = [];
+    Array.prototype.forEach.call(list || [], function (f) {
+      if (!f) return;
+      if (f.size > MAX_FILE) { rejected.push(f.name + ' أكبر من 4MB'); return; }
+      if (pendingFiles.length >= 10) { rejected.push('الحد 10 ملفات في المرة'); return; }
+      pendingFiles.push(f); added++;
+    });
+    renderChips();
+    if (rejected.length) renderStatus('ما اتضاف: ' + rejected.join('، '));
+    else if (added) renderStatus('اتضاف ' + added + ' ملف — اضغط إرسال');
+    return added;
+  }
+  function idbAll(store) {
+    return new Promise(function (resolve) {
+      var req = indexedDB.open('fariss-uni');
+      req.onerror = function () { resolve([]); };
+      req.onsuccess = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(store)) { resolve([]); return; }
+        var rq = db.transaction(store, 'readonly').objectStore(store).getAll();
+        rq.onsuccess = function () { resolve(rq.result || []); };
+        rq.onerror = function () { resolve([]); };
       };
-      r.readAsDataURL(pendingFile);
-    } else finish();
+    });
+  }
+  function idbGet(store, id) {
+    return new Promise(function (resolve) {
+      var req = indexedDB.open('fariss-uni');
+      req.onerror = function () { resolve(null); };
+      req.onsuccess = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(store)) { resolve(null); return; }
+        var rq = db.transaction(store, 'readonly').objectStore(store).get(id);
+        rq.onsuccess = function () { resolve(rq.result || null); };
+        rq.onerror = function () { resolve(null); };
+      };
+    });
+  }
+  function renderLibraryPicker() {
+    foot.style.display = 'none'; chipBar.style.display = 'none'; body.textContent = '';
+    var f = el('div', 'amr-form');
+    f.appendChild(el('div', 'amr-note', 'اختر ملفات من مكتبة APEX نفسها — تقدر تختار عدة ملفات سوا، وبعدها ترجع للدردشة وترسلها.'));
+    var search = el('input'); search.type = 'text'; search.placeholder = 'ابحث في المكتبة…';
+    search.style.cssText = 'width:100%;box-sizing:border-box;min-height:48px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit';
+    var list = el('div', 'amr-form'); var chosen = {};
+    f.append(search, list);
+    var add = el('button', 'amr-btn primary', 'إضافة المختار للدردشة'); add.type = 'button';
+    var back = el('button', 'amr-btn', 'رجوع للدردشة'); back.type = 'button';
+    back.onclick = function () { render(); renderChips(); };
+    f.append(add, back); body.appendChild(f); renderStatus('جارٍ قراءة المكتبة…');
+    idbAll('documents').then(function (docs) {
+      docs = docs.filter(function (d) { return d && d.blobId; })
+        .sort(function (a, b) { return String(a.name || '').localeCompare(String(b.name || ''), 'ar'); });
+      renderStatus(docs.length ? docs.length + ' ملف في المكتبة' : 'المكتبة فاضية');
+      function draw() {
+        list.textContent = '';
+        var q = search.value.trim().toLowerCase();
+        docs.filter(function (d) { return !q || String(d.name || '').toLowerCase().indexOf(q) >= 0; })
+          .slice(0, 200).forEach(function (d) {
+            var row = el('label', 'amr-librow');
+            var cb = el('input'); cb.type = 'checkbox'; cb.checked = !!chosen[d.id];
+            cb.onchange = function () { chosen[d.id] = cb.checked ? d : null; if (!cb.checked) delete chosen[d.id]; };
+            var mid = el('span');
+            mid.append(el('div', null, d.name || 'بدون اسم'),
+              el('div', 'amr-note', (d.kind || 'ملف') + (d.size ? ' · ' + formatSize(d.size) : '')));
+            row.append(cb, mid); list.appendChild(row);
+          });
+        if (!list.children.length) list.appendChild(el('div', 'amr-note', 'لا نتائج.'));
+      }
+      search.oninput = draw; draw();
+      add.onclick = function () {
+        var sel = Object.keys(chosen).map(function (k) { return chosen[k]; });
+        if (!sel.length) { renderStatus('اختر ملفًا واحدًا على الأقل'); return; }
+        add.disabled = true; add.textContent = 'جارٍ الإضافة…';
+        Promise.all(sel.map(function (d) {
+          return idbGet('blobs', d.blobId).then(function (rec) {
+            var blob = rec && (rec.blob || rec);
+            if (!blob || typeof blob.size !== 'number') return null;
+            return new File([blob], d.name || 'apex-library-file', { type: blob.type || d.mime || '' });
+          });
+        })).then(function (files) {
+          var ok = files.filter(Boolean);
+          addFiles(ok);
+          render(); renderChips();
+          if (ok.length < sel.length) renderStatus('اتضاف ' + ok.length + ' من ' + sel.length + ' — الباقي ملفه مفقود من التخزين');
+        });
+      };
+    });
+  }
+  function compressImage(file) {
+    if (!file.type || file.type.indexOf('image/') !== 0 || file.type === 'image/gif' || file.size <= 900 * 1024)
+      return Promise.resolve(file);
+    return new Promise(function (resolve) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        try {
+          var scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
+          var c = document.createElement('canvas');
+          c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          c.toBlob(function (b) {
+            URL.revokeObjectURL(url);
+            resolve(b && b.size < file.size ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file);
+          }, 'image/jpeg', 0.82);
+        } catch (e) { URL.revokeObjectURL(url); resolve(file); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); resolve(file); };
+      img.src = url;
+    });
+  }
+  function fileToB64(file) {
+    return compressImage(file).then(function (f) {
+      return new Promise(function (resolve, reject) {
+        var r = new FileReader();
+        r.onload = function () { resolve({ file: f, b64: String(r.result).split(',')[1] || '' }); };
+        r.onerror = function () { reject(new Error('تعذّرت قراءة الملف ' + f.name)); };
+        r.readAsDataURL(f);
+      });
+    });
+  }
+  /* ---------- send: text + several files together, chunked when large ---------- */
+  var sending = false;
+  function send() {
+    if (sending) return;
+    var text = input.value.trim();
+    if (!text && !pendingFiles.length) return;
+    if (text.length > MAX_TEXT) { renderStatus('الرسالة أطول من 20000 حرف'); return; }
+    if (!configured()) { renderSetup(); return; }
+    sending = true; sendBtn.disabled = true; sendBtn.textContent = 'جارٍ الإرسال…';
+    var files = pendingFiles.slice();
+    var jobs = files.length ? files.map(function (f, i) { return { file: f, text: i === 0 ? text : '' }; })
+                             : [{ file: null, text: text }];
+    var doneCount = 0;
+    jobs.reduce(function (p, job) {
+      return p.then(function () {
+        var prep = job.file ? fileToB64(job.file) : Promise.resolve(null);
+        return prep.then(function (got) {
+          var m = { client_id: (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now() + Math.random()),
+                    text: job.text || '(ملف)', ts: Date.now(), quote: quoteCtx || null, state: 'queued_offline' };
+          if (got) {
+            m.attachment_name = got.file.name; m.attachment_b64 = got.b64;
+            m.attachment_mime = got.file.type || null; m.attachment_size = got.file.size;
+            m.attachment = { name: got.file.name, size: got.file.size, mime: got.file.type || null };
+            m.att_has_b64 = true;
+          }
+          msgs.push(m); saveMsgs(); render();
+          return postMessageChunked(m, function (i, n) {
+            renderStatus('جارٍ رفع ' + (job.file ? job.file.name : '') + ' — جزء ' + i + '/' + n);
+          }).then(function () {
+            m.state = 'pending'; doneCount++;
+          }).catch(function (e) {
+            if (!navigator.onLine && (!m.attachment_b64 || m.attachment_b64.length <= 1200000)) {
+              outbox.push(m); save(OUT_KEY, outbox);
+              renderStatus('أوفلاين — الرسالة في الانتظار على جهازك');
+            } else {
+              m.state = 'queued_offline';
+              renderStatus('فشل إرسال ' + (job.file ? job.file.name : 'الرسالة') + ': ' + (e.message || e) + ' — الملف لسه مختار، جرّب تاني');
+              throw e;
+            }
+          }).then(function () { saveMsgs(); render(); });
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      input.value = ''; pendingFiles = []; quoteCtx = null; renderChips();
+      renderStatus(doneCount > 1 ? 'اترسلت ' + doneCount + ' ملفات سوا ✅' : '');
+      refreshInbox(); schedulePoll();
+    }).catch(function () { /* status already shown; files stay selected for retry */ })
+      .then(function () { sending = false; sendBtn.disabled = false; sendBtn.textContent = 'إرسال'; });
   }
 
   /* ---------- wiring ---------- */
   function open() {
-    panel.classList.add('open'); save(SEEN_KEY, Date.now()); render();
+    panel.classList.add('open'); save(SEEN_KEY, Date.now()); render(); renderChips();
     pollFailures = 0;
     flushOutbox().then(function () { return refreshInbox(); }); // check starts on button press
     schedulePoll();
@@ -590,10 +979,15 @@
   };
   sendBtn.onclick = send;
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
-  fileBtn.onclick = function () { fileInput.click(); };
+  fileBtn.onclick = function () {
+    openMenu('إرفاق ملفات', [
+      { icon: '📱', label: 'من الجهاز (عدة ملفات سوا)', fn: function () { fileInput.click(); } },
+      { icon: '📚', label: 'من مكتبة APEX نفسها', fn: renderLibraryPicker }
+    ]);
+  };
   fileInput.onchange = function () {
-    pendingFile = fileInput.files && fileInput.files[0] || null;
-    fileBtn.textContent = pendingFile ? '📎' : '📎'; fileBtn.title = pendingFile ? pendingFile.name : 'إرفاق ملف';
+    addFiles(fileInput.files);
+    fileInput.value = ''; // same file can be chosen again
   };
   addEventListener('online', function () { renderStatus(); pollFailures = 0; flushOutbox().then(function () { return refreshInbox(); }); });
   document.addEventListener('visibilitychange', function () {
@@ -604,5 +998,11 @@
   addEventListener('offline', function () { renderStatus(); });
   window.__apexMuse = { flush: flushOutbox, open: open, refresh: refreshInbox };
   renderFab();
+  /* v5.322: the Muse pill is alone and renames itself automatically —
+     a slow light check (ETag, ~no data) learns the user's Muse name
+     from heartbeat/inbox even while the chat is closed. */
+  setInterval(function () {
+    if (configured() && navigator.onLine && !document.hidden && !panel.classList.contains('open')) refreshInbox();
+  }, 60000);
   if (configured()) flushOutbox(); // deliver anything queued from a previous session
 })();

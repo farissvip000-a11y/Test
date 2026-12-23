@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "06ea300a3036c8f954c7a28ac73a35eb7df3bda2652cff3716881d88672cc5c4",
+  "h": "a3f408e4dcb98ca309e2ae79f7c0eb337c77f7758d11546b0b893325a6fc240b",
   "s": 135626,
-  "gz": 39455,
+  "gz": 39456,
   "g": "shell"
  },
  {
@@ -15,9 +15,9 @@
  },
  {
   "u": "./apex-design.css",
-  "h": "469f78dde2c45c831d796e605228d41289d46c82156619d3b4baa8377ea2b5c1",
-  "s": 81733,
-  "gz": 19945,
+  "h": "5304470fcb35862e3be02fcff4592231172eaf8e1d382f2e1f19774fed520f53",
+  "s": 83562,
+  "gz": 20318,
   "g": "critical"
  },
  {
@@ -29,9 +29,9 @@
  },
  {
   "u": "./apex-v5233.js",
-  "h": "2de29db2e7c85066429544efcf7355ee7c829778c99584313d212bb29a6ae202",
-  "s": 60378,
-  "gz": 21578,
+  "h": "b8c2bd3b8b001a105be606f9a1810dd8ab4ca8430214bc5f9eca2a5b16c32b85",
+  "s": 60484,
+  "gz": 21628,
   "g": "critical"
  },
  {
@@ -561,9 +561,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "bd6a8f2ab9cfb304d81fe2d0bb53c7d6bc5dacd002d07c89cb93f95b4d57c544",
-  "s": 39583,
-  "gz": 12289,
+  "h": "ff277cee59b4fe8a91a1b7817bb1878dffbea586e01497b1f8a8c0ff52440042",
+  "s": 65856,
+  "gz": 19728,
   "g": "optional"
  },
  {
