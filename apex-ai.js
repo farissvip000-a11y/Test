@@ -16,7 +16,7 @@ const { emptyState, pageHead, toast, modal } = __r('js/components/ui.js');
 const { newSchedule } = __r('js/services/srs.js');
 const { go } = __r('js/router.js');
 const repo = __r('js/services/repo.js');
-const { GEMINI_NOTE, PROVIDERS, getProvider, setProvider, getKey, setKey, clearKey, keyStorageState, getModel, setModel, buildQuestionsPrompt, buildCardsPrompt, callModel, parseQuestions, parseCards, extractPdfText, pageRangeFrom, AiError, listPuterModels, CHAT_SYSTEM, buildChatPrompt, budgetFor, PROF_MODES, PROF_STYLES, buildProfessorSystem, memorySummary, isLectureRequest, geminiPing } = __r('js/services/ai-generate.js');
+const { GEMINI_NOTE, PROVIDERS, getProvider, setProvider, getKey, setKey, clearKey, keyStorageState, getModel, setModel, buildQuestionsPrompt, buildCardsPrompt, callModel, parseQuestions, parseCards, extractPdfText, pageRangeFrom, AiError, listPuterModels, CHAT_SYSTEM, buildChatPrompt, budgetFor, PROF_MODES, PROF_STYLES, buildProfessorSystem, memorySummary, isLectureRequest, geminiPing, keyStatus, ensureChatStyles } = __r('js/services/ai-generate.js');
 
 // Local model registry: nothing is bundled. A future build can register an adapter with this shape.
 const modelRegistry = { adapters: [], active: null };
@@ -270,14 +270,15 @@ function aiHome(allDocs, nav) {
   const part = hr < 5 ? m('سهرة موفقة', 'Late night study') : hr < 12 ? m('صباح الخير', 'Good morning') : hr < 18 ? m('مرحباً', 'Hello') : m('مساء الخير', 'Good evening');
   const lines = ar ? ['جاهز أشرح لك أي محاضرة، خطوة بخطوة.', 'افتح الشيت وتكلم معي، وأنا أتابع معك صفحة بصفحة.', 'اسألني عن أي مصطلح، ولا تتردد في المقاطعة.', 'خلينا نراجع سوا ونثبّت المعلومة.', 'هل نختبر نفسك قبل الامتحان؟'] : ['Ready to walk you through any lecture, step by step.', 'Open a sheet and talk to me; I follow page by page.', 'Ask about any term, and feel free to interrupt.', 'Let’s revise together and lock it in.', 'Shall we quiz you before the exam?'];
   const line = lines[Math.floor(Math.random() * lines.length)];
-  const needKey = () => { const p = getProvider(); return !PROVIDERS[p].noKey && !getKey(p); };
-  const voice = () => { if (!window.APEX_LIVE) return; window.APEX_LIVE.open(null, { layout: 'full', onText: () => nav.chat({}) }); };
+  const ksHome = keyStatus ? keyStatus() : null;
+  const needKey = () => !!(ksHome && (ksHome.state === 'nokey' || ksHome.state === 'dead'));
+  const voice = () => { if (!window.APEX_LIVE) { toast(m('المحادثة الصوتية غير متاحة الآن — اسأل كتابةً من «اسأل الذكاء الاصطناعي».', 'Voice chat is not available now — ask in text instead.'), 'err'); return; } window.APEX_LIVE.open(null, { layout: 'full', onText: () => nav.chat({}) }); };
   const hero = h('div', { class: 'axh-hero' },
     h('div', { class: 'axh-orb', html: AX_IC.voice }),
     h('div', { class: 'tx' }, h('h2', null, `${part}! ${m('أنا دكتورك الخاص', 'I’m your private doctor')}`), h('p', null, line + ' ' + m('أتكلم معك بالصوت أو بالكتابة، بالعربية أو الإنجليزية، وأعرف الصفحة التي تقرأها.', 'Talk by voice or text, in Arabic or English; I know the page you are reading.'))),
     h('div', { class: 'acts' }, h('button', { class: 'axh-cta', type: 'button', onclick: voice, html: AX_IC.mic + `<span>${m('ابدأ المحادثة الصوتية', 'Start voice chat')}</span>` }),
       h('button', { class: 'axh-ghost', type: 'button', onclick: () => openAiSettings(), 'aria-label': m('إعدادات الذكاء الاصطناعي', 'AI settings'), html: AX_IC.gear + `<span>${m('الإعدادات', 'Settings')}</span>` })));
-  const keyNote = h('div', { class: 'axh-note', hidden: !needKey() }, m('لتفعيل الدكتور أضف مفتاح API مرة واحدة من الإعدادات، ثم لن تحتاج إلى رؤيته هنا مرة أخرى. ', 'To activate the doctor add an API key once in Settings; you will not see it here again. '),
+  const keyNote = h('div', { class: 'axh-note', hidden: !needKey() }, (ksHome ? ksHome.label + ' ' : ''),
     h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('فتح الإعدادات', 'Open settings')));
   const resume = h('div', { class: 'axh-note', hidden: true });
   profLoad().then((p) => { if (!p.lastDoc) return; const doc = allDocs.find((x) => x.name === p.lastDoc); resume.hidden = false; resume.append(`${m('آخر جلسة', 'Last session')}: ${p.lastDoc}${p.lastPage ? (m(' — ص ', ' — p. ') + p.lastPage) : ''} `); if (doc) resume.append(h('button', { class: 'btn sm secondary', type: 'button', onclick: () => nav.chat({ docId: doc.id, mode: 'lecture' }) }, m('متابعة', 'Continue'))); }).catch(() => {});
@@ -306,6 +307,7 @@ function aiHome(allDocs, nav) {
 }
 
 function askCard(allDocs, opts = {}, back = null) {
+  if (ensureChatStyles) ensureChatStyles();
   const ar = getLang() !== 'en', m = (a, e) => (ar ? a : e);
   const docSel = h('select', { 'aria-label': t('ai_source') }, h('option', { value: '' }, t('ai_paste_instead')), apexSrcOptions(allDocs));
   const paste = h('textarea', { rows: 3, placeholder: t('ai_paste_ph'), style: { direction: 'auto' } });
@@ -329,7 +331,10 @@ function askCard(allDocs, opts = {}, back = null) {
     cache = { id: d.id, text }; return text;
   }
   const flash = (btn, txt) => { const o = btn.textContent; btn.textContent = txt; setTimeout(() => { btn.textContent = o; }, 1400); };
-  function userBubble(text) { const em = log.querySelector('.axh-empty'); if (em) em.remove(); const el = h('div', { class: 'axc-m u' }, h('div', { class: 'axc-b' }, text)); log.append(el); scroll(); return el; }
+  function userBubble(text) { const em = log.querySelector('.axh-empty'); if (em) em.remove(); const el = h('div', { class: 'axc-m u' }, h('div', { class: 'axc-b' }, text), h('div', { class: 'st', role: 'status' })); log.append(el); scroll(); return el; }
+  const keyBar = h('div', { class: 'apex-keybar', role: 'status', style: { margin: '8px 10px 0' } });
+  const paintKeyBar = () => { const ks = keyStatus ? keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.style.margin = '8px 10px 0'; keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('إعدادات المفتاح', 'Key settings'))); };
+  paintKeyBar();
   function aiBubble(text, question) {
     const body = h('div', { class: 'axc-b', html: fmt(text) }); const ttsHost = h('div');
     const copyB = h('button', { type: 'button', onclick: async () => { try { await navigator.clipboard.writeText(text); flash(copyB, m('تم النسخ ✓', 'Copied ✓')); } catch (e) { flash(copyB, m('تعذّر النسخ', 'Copy failed')); } } }, m('نسخ', 'Copy'));
@@ -342,10 +347,16 @@ function askCard(allDocs, opts = {}, back = null) {
   function renderHistory() { log.textContent = ''; let lastUser = ''; history.forEach((x) => { if (x.role === 'user') { lastUser = x.text; userBubble(x.text); } else { log.append(aiBubble(x.text, lastUser)); } }); scroll(); }
   const think = () => h('div', { class: 'axc-think', 'aria-label': m('يفكر', 'Thinking') }, h('i'), h('i'), h('i'));
   async function send(preset, regen = false) {
-    const question = (preset != null ? preset : q.value).trim(); if (!question || busy) return;
+    const question = (preset != null ? preset : q.value).trim();
+    if (busy) { status.textContent = m('جارٍ إرسال سؤالك السابق — انتظر رده، وسؤالك الجديد محفوظ في خانة الكتابة.', 'Your previous question is still sending — the new one stays in the box.'); return; }
+    if (!question) { status.textContent = m('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط زر الإرسال.', 'Type your question first, then tap Send.'); q.focus(); return; }
     const provider = getProvider(); const key = getKey(provider);
-    if (!PROVIDERS[provider].noKey && !key) { status.textContent = ''; status.append(t('ai_need_key') + ' ', h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('الإعدادات', 'Settings'))); return; }
+    if (!PROVIDERS[provider].noKey && !key) { paintKeyBar(); status.textContent = ''; status.append(t('ai_need_key') + m(' سؤالك محفوظ في الخانة ولم يُرسل. ', ' Your question stays in the box, unsent. '), h('button', { class: 'btn sm', type: 'button', onclick: () => openAiSettings() }, m('الإعدادات', 'Settings'))); return; }
     busy = true; sendBtn.disabled = true; status.textContent = t('ai_working');
+    if (regen) { while (history.length && history[history.length - 1].role !== 'user') history.pop(); history.pop(); log.lastElementChild && log.lastElementChild.remove(); log.lastElementChild && log.lastElementChild.classList.contains('u') && log.lastElementChild.remove(); }
+    const ub = userBubble(question); const st = ub.querySelector('.st');
+    st.textContent = m('⏳ جارٍ الإرسال…', '⏳ Sending…');
+    if (preset == null) { q.value = ''; q.style.height = ''; }
     let wait;
     try {
       const rq = pageRangeFrom(question); const cd = curDoc();
@@ -355,8 +366,6 @@ function askCard(allDocs, opts = {}, back = null) {
         text = await withTimeout(rangeTextOf(cd, rq.from, rq.to, rq.pages || null)); if (!text || !text.trim()) throw new AiError('notext', 'no text in range');
         budget = Math.max(budgetFor(provider), text.length);
       } else text = await getText();
-      if (regen) { while (history.length && history[history.length - 1].role !== 'user') history.pop(); history.pop(); log.lastElementChild && log.lastElementChild.remove(); log.lastElementChild && log.lastElementChild.classList.contains('u') && log.lastElementChild.remove(); }
-      userBubble(question); if (preset == null) { q.value = ''; q.style.height = ''; }
       log.querySelectorAll('.rg').forEach((b) => b.remove()); wait = think(); log.append(wait); scroll(); lastQ = question;
       const prof = await profLoad(); prof.mode = profMode.value; prof.style = profStyle.value;
       const lectureReq = isLectureRequest(question); const useMode = lectureReq ? 'lecture' : profMode.value;
@@ -365,10 +374,14 @@ function askCard(allDocs, opts = {}, back = null) {
       const raw = await callModel({ provider, apiKey: key, model: getModel(provider), system: sysPrompt, maxTokens: 4500, onText: (x) => { if (!x) return; if (!live) { live = h('div', { class: 'axc-m a' }, h('div', { class: 'axc-b' })); wait.replaceWith(live); wait = live; } live.firstChild.innerHTML = fmt(x); scroll(); }, onStatus: (x) => { status.textContent = x; }, prompt: buildChatPrompt(text, question, history, budget) });
       const ans0 = String(raw).trim(); const ag = __r('js/services/agent.js').extractActions(ans0); const ans = ag.text; const fin = aiBubble(ans, question); if (ag.actions.length) fin.append(__r('js/services/agent.js').actionCard(ag.actions)); wait.replaceWith(fin); wait = null; scroll();
       history.push({ role: 'user', text: question }, { role: 'ai', text: ans }); status.textContent = '';
+      st.textContent = m('✓ أُرسل ووصل الرد', '✓ Sent — reply received'); paintKeyBar();
       profNote(prof, { question, docName: cd ? cd.name : null, page: rq ? rq.from : null, mode: useMode }); profSave(prof).catch(() => {});
       if (keepHistory()) { if (!chat) chat = { id: db.uid('chat'), kind: 'text', title: question.replace(/\s+/g, ' ').slice(0, 50), docId: cd ? cd.id : null, docName: cd ? cd.name : null, messages: [] }; chat.docId = cd ? cd.id : null; chat.docName = cd ? cd.name : null; chat.messages = history.slice(); chatPut(chat).catch(() => {}); }
     } catch (e) {
       if (wait) wait.remove(); console.error(e);
+      st.textContent = m('✖ فشل الإرسال — سؤالك محفوظ هنا ولم يضِع.', '✖ Sending failed — your question is kept here.');
+      ub.append(h('button', { class: 'btn sm secondary', type: 'button', onclick: () => { ub.remove(); send(question); } }, m('إعادة الإرسال', 'Retry')));
+      scroll(); paintKeyBar();
       status.textContent = t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse' }[e.code] || 'ai_err_generic', { msg: e.message });
       if (e.code === 'nosrc') srcPanel.hidden = false;
     } finally { busy = false; sendBtn.disabled = false; }
@@ -389,7 +402,7 @@ function askCard(allDocs, opts = {}, back = null) {
     h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), h('div', { class: 'field' }, paste),
     h('div', { class: 'row wrap gap-s' }, profMode, profStyle, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openProfMemory() }, pLang() ? 'Memory' : 'ذاكرة الدكتور')));
   const mkIb = (ic, label, fn) => h('button', { class: 'axc-ib', type: 'button', 'aria-label': label, title: label, onclick: fn, html: ic });
-  const micBtn = h('button', { class: 'ibtn', type: 'button', 'aria-label': m('محادثة صوتية', 'Voice chat'), title: m('محادثة صوتية', 'Voice chat'), html: AX_IC.mic, onclick: () => { if (!window.APEX_LIVE) return; window.APEX_LIVE.open(null, { layout: cursorOpen() ? 'dock' : 'full', getContext: async () => getText(), onText: () => q.focus() }); } });
+  const micBtn = h('button', { class: 'ibtn', type: 'button', 'aria-label': m('محادثة صوتية', 'Voice chat'), title: m('محادثة صوتية', 'Voice chat'), html: AX_IC.mic, onclick: () => { if (!window.APEX_LIVE) { status.textContent = m('المحادثة الصوتية غير متاحة الآن — اسأل كتابةً هنا.', 'Voice chat is not available now — ask in text here.'); return; } window.APEX_LIVE.open(null, { layout: cursorOpen() ? 'dock' : 'full', getContext: async () => getText(), onText: () => q.focus() }); } });
   const cursorOpen = () => !!(window.APEX_CURSOR && window.APEX_CURSOR.docId);
   const attach = h('button', { class: 'ibtn', type: 'button', 'aria-label': m('اختيار ملف من المكتبة', 'Pick a file from the library'), title: m('اختيار ملف من المكتبة', 'Pick a file from the library'), html: AX_IC.clip, onclick: () => { srcPanel.hidden = !srcPanel.hidden; } });
   const title = h('div', { class: 'tt' }, h('b', null, m('المحادثة مع الدكتور', 'Chat with the doctor')), h('small', null, ''));
@@ -406,7 +419,7 @@ function askCard(allDocs, opts = {}, back = null) {
   else { if (opts.docId) docSel.value = opts.docId; intro(); }
   if (opts.preset) { q.value = opts.preset; }
   setTitle();
-  const root = h('div', { class: 'axc' }, head, srcPanel, log, status, comp);
+  const root = h('div', { class: 'axc apex-chat-full' }, head, keyBar, srcPanel, log, status, comp);
   return root;
 }
 
@@ -642,18 +655,42 @@ const aiTileBtn = (d) => (aiAvailable(d) ? h('button', { class: 'aibtn ai-btn', 
 
 function aiMenu(d, opts) {
   if (!guard()) return;
+  const ar = (document.documentElement.lang || 'ar') !== 'en'; const L = (a, e) => (ar ? a : e);
   // v5.0: with the file open in the reader the AI button opens the doctor's dock beside the sheet (the old menu stays under "more tools").
   const cur = window.APEX_CURSOR;
   if (!(opts && opts.legacy) && cur && cur.docId === d.id && window.APEX_LIVE) {
-    if (window.APEX_LIVE.active()) return;
-    window.APEX_LIVE.open(null, { layout: 'dock', autostart: false, onMore: () => aiMenu(d, { legacy: true }), onText: () => aiAsk(d) }); return;
+    if (window.APEX_LIVE.active()) { toast(L('المحادثة الصوتية مفتوحة بالفعل — أغلقها أولًا أو تابع فيها.', 'Voice chat is already open — close it first or continue there.'), 'err'); return; }
+    try { window.APEX_LIVE.open(null, { layout: 'dock', autostart: false, onMore: () => aiMenu(d, { legacy: true }), onText: () => aiAsk(d) }); return; }
+    catch (e) { console.error(e); toast(L('تعذّر فتح المحادثة الصوتية — هذه قائمة الذكاء للملف بدلًا منها.', 'Voice chat failed to open — here is the file AI menu instead.'), 'err'); }
   }
-  const item = (ic, label, fn) => h('button', { class: 'btn secondary', type: 'button', style: { width: '100%', justifyContent: 'flex-start', marginBottom: '8px' }, onclick: () => { m.close(); Promise.resolve().then(fn).catch((e) => { console.error(e); toast(errMsg(e), 'err'); }); }, html: icon(ic) + `<span>${esc(label)}</span>` });
-  const m = modal({ title: `${t('ai_btn')} — ${d.name}`, body: h('div', null,
-    item('ai', t('ai_menu_ask'), () => aiAsk(d)), item('cards', t('ai_menu_cards'), () => aiGenerate({ kind: 'cards', doc: d })), item('check', t('ai_menu_questions'), () => aiGenerate({ kind: 'questions', doc: d })), item('ai', (document.documentElement.lang || 'ar') !== 'en' ? 'PPT Studio — شرائح من هذا الملف' : 'PPT Studio — slides from this file', () => aiSlides({ doc: d })), item('ai', (document.documentElement.lang || 'ar') !== 'en' ? 'توليد شرح صوتي' : 'Audio explanation', () => { window.__alPreset = [d.id]; go('audiolec/new'); })),
+  if (ai.ensureChatStyles) ai.ensureChatStyles();
+  const ks = ai.keyStatus ? ai.keyStatus() : null;
+  const keyBad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead'));
+  const offline = navigator.onLine === false;
+  const note = h('div', { class: 'apex-keybar' + (keyBad || offline ? ' bad' : ''), role: 'status' },
+    (ks ? ks.label : '') + (offline ? L(' · ⚠ يبدو أنك غير متصل: ما يحتاج نت سيشرح سبب توقفه، والمحلي يعمل أوفلاين.', ' · ⚠ You appear offline: online tools will explain, local ones still work.') : ''));
+  const status = h('div', { class: 'small', role: 'status', style: { minHeight: '1.2em' } });
+  const item = (ic, label, sub, fn, needsKey) => h('button', { class: 'btn secondary apex-menu-item', type: 'button', onclick: () => {
+    if (needsKey && keyBad) {
+      status.textContent = '';
+      status.append(ks.label + ' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { m.close(); if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); else toast(L('افتح الإعدادات ← الذكاء الاصطناعي لإضافة مفتاح جديد.', 'Open Settings → AI to add a fresh key.'), 'err'); } }, L('فتح إعدادات المفتاح', 'Open key settings')));
+      return;
+    }
+    m.close(); Promise.resolve().then(fn).catch((e) => { console.error(e); toast(errMsg(e), 'err'); });
+  } }, h('span', { html: icon(ic) + `<span>${esc(label)}</span>` }), h('small', null, sub));
+  const localSub = keyBad
+    ? L('يعمل الآن محليًا من نص الملف بدون مفتاح (استخلاصي موسوم) — وبمفتاح صالح يكون أجود', 'Works now locally from the file text, no key (labelled extractive) — better with a valid key')
+    : L('بمفتاحك المحفوظ على جهازك', 'With your key saved on your device');
+  const m = modal({ title: `${t('ai_btn')} — ${d.name}`, wide: true, body: h('div', { class: 'apex-chat-full' }, note,
+    h('div', { class: 'apex-chat-log' },
+      item('ai', t('ai_menu_ask'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('دردشة كاملة الشاشة عن هذا الملف', 'Full-screen chat about this file'), () => aiAsk(d), true),
+      item('cards', t('ai_menu_cards'), localSub, () => aiGenerate({ kind: 'cards', doc: d })),
+      item('check', t('ai_menu_questions'), localSub, () => aiGenerate({ kind: 'questions', doc: d })),
+      item('ai', L('PPT Studio — شرائح من هذا الملف', 'PPT Studio — slides from this file'), L('يعمل محليًا أيضًا بدون مفتاح', 'Also works locally without a key'), () => aiSlides({ doc: d })),
+      item('ai', L('توليد شرح صوتي', 'Audio explanation'), L('يفتح صفحة الشرح الصوتي وهذا الملف مختار فيها', 'Opens the audio-explanation page with this file selected'), () => { window.__alPreset = [d.id]; go('audiolec/new'); toast(L('فتحت توليد الشرح الصوتي وملفك مختار فيه.', 'Opened audio explanation with your file selected.'), 'ok'); })),
+    status),
     actions: [{ label: t('close'), kind: 'ghost' }] });
 }
-
 
 // ---------- v3: pages whose content is a picture (scanned page, table or diagram that cannot be copied) ----------
 // ---------- v4: copy the source's pictures / tables into the new PPTX at their original resolution ----------
@@ -1327,19 +1364,50 @@ function aiKeyBox2(A, forceOpen = false, opts = {}) {
 }
 function aiAsk(d) {
   if (!guard()) return;
-  const log = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '48vh', overflowY: 'auto', minHeight: '90px' } });
-  const q = h('textarea', { rows: 2, placeholder: t('ai_ask_ph'), style: { direction: 'auto' } });
-  const status = h('div', { class: 'small muted mt-s' }); const history = []; let text = null; let busy = false;
-  // v4.25: page range (like PPT generation). Empty = whole sheet.
+  if (ai.ensureChatStyles) ai.ensureChatStyles();
+  const ar = (document.documentElement.lang || 'ar') !== 'en'; const L = (a, e) => (ar ? a : e);
+  // Phase5 redesign 2: full-screen chat like WhatsApp — basics first
+  // (suggestions, bubbles, composer pinned at the bottom), advanced folded
+  // (provider/key, page range, voice), Save always visible in the composer.
+  const log = h('div', { class: 'apex-chat-log', 'aria-live': 'polite' });
+  const q = h('textarea', { rows: 1, placeholder: t('ai_ask_ph'), style: { direction: 'auto' }, 'aria-label': t('ai_ask_ph') });
+  const status = h('div', { class: 'small muted', role: 'status', style: { flex: 'none', minHeight: '1.2em' } });
+  const history = []; let text = null; let busy = false;
   const pFrom = h('input', { type: 'number', min: 1, placeholder: t('ai_page_from') }); const pTo = h('input', { type: 'number', min: 1, placeholder: t('ai_page_to') });
   const rangeRow = h('div', { class: 'field', hidden: !(d.kind === 'pdf' || d.kind === 'pptx') }, h('label', null, t('ai_pages')), h('div', { class: 'row gap-s' }, pFrom, h('span', { class: 'muted' }, '–'), pTo));
-  const bubble = (role, msg) => { const el = h('div', { style: { direction: 'auto', padding: '10px 12px', borderRadius: '12px', background: role === 'user' ? 'rgba(37,99,235,.12)' : 'rgba(127,127,127,.12)', alignSelf: role === 'user' ? 'flex-start' : 'stretch', lineHeight: 1.8 }, html: fmt(msg) }); log.append(el); log.scrollTop = log.scrollHeight; return el; };
-  async function send() {
-    const question = q.value.trim(); if (!question || busy || !guard()) return;
-    const c = creds(); if (needKey(c)) { status.textContent = t('ai_need_key'); return; }
-    busy = true; sendBtn.disabled = true; status.textContent = t('ai_working'); let wait;
+  const keyBar = h('div', { class: 'apex-keybar', role: 'status' });
+  const paintKeyBar = () => {
+    const ks = ai.keyStatus ? ai.keyStatus() : null;
+    const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead'));
+    keyBar.className = 'apex-keybar' + (bad ? ' bad' : '');
+    keyBar.textContent = ks ? ks.label : '';
+    if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); else status.textContent = L('افتح الإعدادات ← الذكاء الاصطناعي لإضافة مفتاح جديد.', 'Open Settings → AI to add a fresh key.'); } }, L('إعدادات المفتاح', 'Key settings')));
+  };
+  paintKeyBar();
+  const bubble = (role, msg) => {
+    const el = h('div', { class: 'apex-bub ' + (role === 'user' ? 'u' : 'a') });
+    const body = h('div', { html: fmt(msg) }); el.append(body);
+    if (role === 'user') el.append(h('div', { class: 'st', role: 'status' }));
+    log.append(el); log.scrollTop = log.scrollHeight;
+    return el;
+  };
+  async function send(questionOverride) {
+    const question = (questionOverride != null ? questionOverride : q.value).trim();
+    if (busy) { status.textContent = L('جارٍ إرسال سؤالك السابق — انتظر رده، وسؤالك الجديد محفوظ في خانة الكتابة.', 'Your previous question is still sending — the new one stays in the box.'); return; }
+    if (!question) { status.textContent = L('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط «إرسال».', 'Type your question first, then tap Send.'); q.focus(); return; }
+    const c = creds();
+    if (needKey(c)) { paintKeyBar(); status.textContent = t('ai_need_key') + L(' سؤالك محفوظ في الخانة ولم يُرسل.', ' Your question stays in the box, unsent.'); return; }
+    busy = true; sendBtn.disabled = true; status.textContent = t('ai_working');
+    const ub = bubble('user', question); const st = ub.querySelector('.st');
+    st.textContent = L('⏳ جارٍ الإرسال…', '⏳ Sending…');
+    if (questionOverride == null) { q.value = ''; q.style.height = ''; }
+    const fail = (msg) => {
+      st.textContent = '✖ ' + msg;
+      const rb = h('button', { class: 'btn sm secondary', type: 'button', style: { marginTop: '6px' }, onclick: () => { ub.remove(); send(question); } }, L('إعادة الإرسال', 'Retry'));
+      ub.append(rb); log.scrollTop = log.scrollHeight;
+    };
+    let wait;
     try {
-      // A page range in the question reads exactly those pages.
       const rq = ai.pageRangeFrom(question); let ctx = null; let budget = ai.budgetFor(c.provider);
       const fromBox = Number(pFrom.value) || 0, toBox = Number(pTo.value) || 0;
       const pdfOrPptx = d.kind === 'pdf' || d.kind === 'pptx';
@@ -1351,27 +1419,29 @@ function aiAsk(d) {
         ctx = await rangeText(d, lo, hi); if (!ctx || !ctx.trim()) throw new ai.AiError('notext', 'no text in range');
         budget = Math.max(ai.budgetFor(c.provider), ctx.length);
       } else { if (text === null) text = await docText(d, status); ctx = text; }
-      // v4.25: several Gemini keys and a long text: one part per key, in parallel, answers joined in part order (same as the PPT)
       explainTopic = d.name;
-      const spread = explainParts(ctx, c).length > 1 && (lo || ctx.length > budget); // v4.14: long answers always go in parts (one key = one part at a time), so nothing is cut off
-      const arA = (document.documentElement.lang || 'ar') !== 'en';
+      const spread = explainParts(ctx, c).length > 1 && (lo || ctx.length > budget);
       const nParts = spread ? explainParts(ctx, c).length : 1;
       if (spread && nParts > 1 && c.provider === 'gemini' && ai.splitKeys(c.apiKey).length > 1) {
-        const plan = arA
+        const plan = ar
           ? `سيُقسَّم ${lo ? 'النطاق' : 'الملف'} إلى ${nParts} أجزاء، ينفَّذ كل جزء بمفتاح مختلف بالتوازي، ثم تُجمع الإجابات بنفس ترتيب الأجزاء. متابعة؟`
           : `${lo ? 'The range' : 'The sheet'} will be split into ${nParts} parts; each part runs on its own key in parallel, then the answers are joined in the same order. Continue?`;
-        if (!window.confirm(plan)) { status.textContent = ''; return; }
-        status.textContent = arA ? `تنفيذ ${nParts} أجزاء بالتوازي...` : `Running ${nParts} parts in parallel...`;
+        if (!window.confirm(plan)) { status.textContent = ''; fail(L('أُلغي قبل الإرسال — سؤالك محفوظ هنا.', 'Cancelled before sending — your question is kept here.')); return; }
+        status.textContent = ar ? `تنفيذ ${nParts} أجزاء بالتوازي...` : `Running ${nParts} parts in parallel...`;
       }
-      bubble('user', question); q.value = ''; wait = bubble('ai', '…');
+      wait = bubble('ai', '…');
       const raw = spread
-        ? await explainRange(ctx, question, c, undefined, ai.CHAT_SYSTEM, `\nFOCUS: this is part {i} of {n} of ${lo ? 'the chosen pages' : 'the sheet'}. Answer the question using this part. If the question covers the whole sheet, cover this part only. Keep the page or slide markers in your answer.`, (done, n) => { status.textContent = arA ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait) { wait.innerHTML = fmt(txt + '\n\n…'); log.scrollTop = log.scrollHeight; } })
+        ? await explainRange(ctx, question, c, undefined, ai.CHAT_SYSTEM, `\nFOCUS: this is part {i} of {n} of ${lo ? 'the chosen pages' : 'the sheet'}. Answer the question using this part. If the question covers the whole sheet, cover this part only. Keep the page or slide markers in your answer.`, (done, n) => { status.textContent = ar ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait) { wait.firstChild.innerHTML = fmt(txt + '\n\n…'); log.scrollTop = log.scrollHeight; } })
         : await ai.callModel({ ...c, system: ai.CHAT_SYSTEM, maxTokens: 4500, cont: true, prompt: ai.buildChatPrompt(ctx, question, history, budget) });
-      const ans = String(raw).trim(); wait.innerHTML = fmt(ans); history.push({ role: 'user', text: question }, { role: 'ai', text: ans }); status.textContent = ''; log.scrollTop = log.scrollHeight;
-    } catch (e) { if (wait) wait.remove(); console.error(e); status.textContent = errMsg(e); }
-    finally { busy = false; sendBtn.disabled = false; }
+      const ans = String(raw).trim(); wait.firstChild.innerHTML = fmt(ans); history.push({ role: 'user', text: question }, { role: 'ai', text: ans });
+      st.textContent = L('✓ أُرسل ووصل الرد', '✓ Sent — reply received'); status.textContent = ''; log.scrollTop = log.scrollHeight; paintKeyBar();
+    } catch (e) {
+      if (wait) wait.remove(); console.error(e);
+      fail(L('فشل الإرسال — سؤالك محفوظ هنا ولم يضِع.', 'Sending failed — your question is kept here.'));
+      status.textContent = errMsg(e); paintKeyBar();
+    } finally { busy = false; sendBtn.disabled = false; }
   }
-  const sendBtn = h('button', { class: 'btn', type: 'button', onclick: send, html: icon('ai') + `<span>${t('ai_ask_send')}</span>` });
+  const sendBtn = h('button', { class: 'btn', type: 'button', style: { flex: 'none', minHeight: '52px' }, onclick: () => send(), html: icon('ai') + `<span>${t('ai_ask_send')}</span>` });
   async function saveChat() {
     if (!history.length) { status.textContent = t('ai_chat_empty'); return; }
     const title = `${t('ai_chat_title')} — ${d.name}`.slice(0, 120);
@@ -1379,19 +1449,25 @@ function aiAsk(d) {
     try {
       const n = await db.create('notes', { title, body, subjectId: d.subjectId || null, tags: ['ai-chat'], favorite: 0, documentId: null, updated: Date.now() }, 'note');
       await db.create('documents', { name: title, kind: 'note', noteId: n.id, subjectId: d.subjectId || null, folderId: d.folderId || null, size: 0, favorite: 0, lastOpened: 0, progress: 0 }, 'doc');
-      toast(t('ai_chat_saved'), 'ok');
+      toast(t('ai_chat_saved'), 'ok'); status.textContent = t('ai_chat_saved');
     } catch (e) { console.error(e); status.textContent = e?.message || 'error'; }
   }
-  const saveBtn = h('button', { class: 'btn ghost', type: 'button', onclick: saveChat, html: icon('check') + `<span>${t('ai_save_chat')}</span>` });
-  const ttsHost = h('div'); // v4.74: read the last answer aloud with Gemini voice
-  const ttsBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { const a = history.filter((m) => m.role !== 'user').pop(); if (!a) { status.textContent = t('ai_chat_empty'); return; } if (window.APEX_TTS) window.APEX_TTS.open(ttsHost, a.text, (m) => { status.textContent = m; }); } }, window.APEX_TTS ? window.APEX_TTS.label() : '🔊');
-  const liveHost = h('div'); // v4.75: live voice conversation (Gemini Live)
-  const liveBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (window.APEX_LIVE) window.APEX_LIVE.open(liveHost, { getContext: async () => { const fb = Number(pFrom.value) || 0, tb = Number(pTo.value) || 0; if ((d.kind === 'pdf' || d.kind === 'pptx') && fb) return await rangeText(d, fb, Math.max(fb, tb || fb)); return await docText(d, status); }, say: (m) => { status.textContent = m; } }); } }, window.APEX_LIVE ? window.APEX_LIVE.label() : '🎙️');
+  const saveBtn = h('button', { class: 'btn ghost', type: 'button', style: { flex: 'none', minHeight: '52px' }, onclick: saveChat, html: icon('check') + `<span>${t('ai_save_chat')}</span>` });
+  const ttsHost = h('div');
+  const ttsBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { const a = history.filter((m) => m.role !== 'user').pop(); if (!a) { status.textContent = t('ai_chat_empty'); return; } if (window.APEX_TTS) window.APEX_TTS.open(ttsHost, a.text, (m) => { status.textContent = m; }); else status.textContent = L('القراءة الصوتية غير متاحة الآن في هذه النسخة.', 'Read-aloud is not available in this build.'); } }, window.APEX_TTS ? window.APEX_TTS.label() : '🔊');
+  const liveHost = h('div');
+  const liveBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (window.APEX_LIVE) window.APEX_LIVE.open(liveHost, { getContext: async () => { const fb = Number(pFrom.value) || 0, tb = Number(pTo.value) || 0; if ((d.kind === 'pdf' || d.kind === 'pptx') && fb) return await rangeText(d, fb, Math.max(fb, tb || fb)); return await docText(d, status); }, say: (m) => { status.textContent = m; } }); else status.textContent = L('المحادثة الصوتية المباشرة غير متاحة الآن — اسأل كتابةً هنا.', 'Live voice is not available now — ask in text here.'); } }, window.APEX_LIVE ? window.APEX_LIVE.label() : '🎙️');
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
-  const chips = h('div', { class: 'row wrap gap-s mb' }, ['ai_sugg_sum', 'ai_sugg_key', 'ai_sugg_terms', 'ai_sugg_quiz'].map((k) => h('button', { class: 'btn small ghost', type: 'button', onclick: () => { q.value = t(k); send(); } }, t(k))));
-  modal({ title: `${t('ai_ask_title')} — ${d.name}`, wide: true, body: h('div', null, h('div', { class: 'banner err mb' }, t('ai_accuracy_warn')), aiKeyBox2(ai), rangeRow, chips, log, ttsHost, liveHost, h('div', { class: 'field mt' }, q), h('div', { class: 'row gap-s' }, sendBtn, saveBtn, ttsBtn, liveBtn), status), actions: [{ label: t('close'), kind: 'ghost' }] });
+  q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
+  const chips = h('div', { class: 'row wrap gap-s', style: { flex: 'none' } }, ['ai_sugg_sum', 'ai_sugg_key', 'ai_sugg_terms', 'ai_sugg_quiz'].map((k) => h('button', { class: 'btn small ghost', type: 'button', onclick: () => send(t(k)) }, t(k))));
+  const adv = h('details', { class: 'apex-adv' }, h('summary', null, L('متقدم: المزوّد والمفتاح، نطاق الصفحات، الصوت', 'Advanced: provider & key, page range, voice')),
+    h('div', { class: 'banner err mb small' }, t('ai_accuracy_warn')), aiKeyBox2(ai), rangeRow, ttsHost, liveHost,
+    h('div', { class: 'row gap-s mb' }, ttsBtn, liveBtn));
+  modal({ title: `${t('ai_ask_title')} — ${d.name}`, wide: true,
+    body: h('div', { class: 'apex-chat-full' }, keyBar, chips, log, status, adv,
+      h('div', { class: 'apex-chat-comp' }, saveBtn, q, sendBtn)),
+    actions: [{ label: t('close'), kind: 'ghost' }] });
 }
-
 // ---------- explain ONE page / slide from inside the reader (v53) ----------
 // Sends only the text of that page (or the selected text + its page) to the chosen provider, and only after the person opens this dialog.
 // Nothing is saved unless the person presses "Save as note" on an answer.
@@ -1508,7 +1584,8 @@ async function explainRange(ctx, question, c, signal, sys = ai.CHAT_SYSTEM, focu
   return good.join('\n\n') + (failed.length ? `\n\n(تعذّر شرح الجزء ${failed.join('، ')}، أعد المحاولة)` : '');
 }
 async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
-  if (!d || (d.kind !== 'pdf' && d.kind !== 'pptx')) return;
+  if (!d || (d.kind !== 'pdf' && d.kind !== 'pptx')) { toast('شرح الصفحة متاح لملفات PDF وPPTX فقط.', 'err'); return; }
+  if (ai.ensureChatStyles) ai.ensureChatStyles();
   if (!guard()) return;
   page = Math.max(1, Math.round(Number(page)) || 1);
   const ar = (document.documentElement.lang || 'ar') !== 'en'; const m = (a, e) => (ar ? a : e);
@@ -1527,11 +1604,14 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
     points: () => m(`لخّص أهم النقاط التي يجب حفظها من ${unit} رقم ${rl()} في نقاط قصيرة جداً.`, `Summarise the key points to memorise from ${unit} ${rl()} as very short bullet points.`),
     terms: () => m(`استخرج المصطلحات المهمة في ${unit} رقم ${rl()} واشرح كل مصطلح في سطر واحد.`, `List the important terms on ${unit} ${rl()} and explain each in one line.`),
   };
-  const log = h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '46vh', overflowY: 'auto', minHeight: '70px' } });
-  const q = h('textarea', { rows: 2, placeholder: m('اسأل عن هذه الصفحة…', 'Ask about this page…'), style: { direction: 'auto' } });
-  const status = h('div', { class: 'small muted mt-s' });
+  const log = h('div', { class: 'apex-chat-log', 'aria-live': 'polite' });
+  const q = h('textarea', { rows: 1, placeholder: m('اسأل عن هذه الصفحة…', 'Ask about this page…'), style: { direction: 'auto' } });
+  const status = h('div', { class: 'small muted', role: 'status', style: { flex: 'none', minHeight: '1.2em' } });
+  const keyBar = h('div', { class: 'apex-keybar', role: 'status' });
+  const paintKeyBar = () => { const ks = ai.keyStatus ? ai.keyStatus() : null; const bad = !!(ks && (ks.state === 'nokey' || ks.state === 'dead')); keyBar.className = 'apex-keybar' + (bad ? ' bad' : ''); keyBar.textContent = ks ? ks.label : ''; if (bad) keyBar.append(' ', h('button', { class: 'btn sm', type: 'button', onclick: () => { if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); } }, m('إعدادات المفتاح', 'Key settings'))); };
+  paintKeyBar();
   const history = []; let pageCtx = null; let busy = false; let closed = false; let ctl = null;
-  const bubble = (role, msg) => { const el = h('div', { style: { direction: 'auto', padding: '10px 12px', borderRadius: '12px', background: role === 'user' ? 'rgba(37,99,235,.12)' : 'rgba(127,127,127,.12)', alignSelf: role === 'user' ? 'flex-start' : 'stretch', lineHeight: 1.8, overflowWrap: 'anywhere' }, html: fmt(msg) }); log.append(el); log.scrollTop = log.scrollHeight; return el; };
+  const bubble = (role, msg) => { const el = h('div', { class: 'apex-bub ' + (role === 'user' ? 'u' : 'a') }); el.append(h('div', { html: fmt(msg) })); if (role === 'user') el.append(h('div', { class: 'st', role: 'status' })); log.append(el); log.scrollTop = log.scrollHeight; return el; };
   const setBusy = (v) => { if (closed) return; sendBtn.disabled = v; chips.querySelectorAll('button').forEach((b) => { b.disabled = v; }); };
   let ctxKey = '';
   async function loadCtx() {
@@ -1551,9 +1631,15 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
     el.append(h('div', null, sb));
   }
   async function send(question, label) {
-    question = String(question || '').trim(); if (!question || busy || closed || !guard()) return;
-    const c = creds(); if (needKey(c)) { status.textContent = t('ai_need_key'); return; }
+    question = String(question || '').trim();
+    if (closed || !guard()) return;
+    if (busy) { status.textContent = m('جارٍ إرسال طلبك السابق — انتظر رده أولًا.', 'Your previous request is still sending.'); return; }
+    if (!question) { status.textContent = m('اكتب سؤالك أولًا أو اضغط أحد أزرار الشرح فوق.', 'Type a question or tap an explain button above.'); return; }
+    const c = creds(); if (needKey(c)) { paintKeyBar(); status.textContent = t('ai_need_key'); return; }
     busy = true; setBusy(true); status.textContent = t('ai_working'); let wait = null;
+    const ub = bubble('user', label || question); const st = ub.querySelector('.st');
+    st.textContent = m('⏳ جارٍ الإرسال…', '⏳ Sending…');
+    const fail = (msg) => { st.textContent = '✖ ' + msg; ub.append(h('button', { class: 'btn sm secondary', type: 'button', style: { marginTop: '6px' }, onclick: () => { ub.remove(); send(question, label); } }, m('إعادة الإرسال', 'Retry'))); };
     try {
       const ctx = await loadCtx();
       if (!ctx.replace(/\[(?:صفحة|شريحة)\s*\d+\]/g, '').trim()) throw new ai.AiError('notext', 'no text on this page');
@@ -1564,38 +1650,44 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
       if (c.provider === 'gemini' && ai.splitKeys(c.apiKey).length > 1) nPartsE = explainParts(ctx, c).length;
       if (nPartsE > 1) {
         const planE = arE ? `سيُقسَّم النطاق إلى ${nPartsE} أجزاء، ينفَّذ كل جزء بمفتاح مختلف بالتوازي، ثم تُجمع الإجابات بنفس ترتيب الأجزاء. متابعة؟` : `The range will be split into ${nPartsE} parts; each part runs on its own key in parallel, then the answers are joined in the same order. Continue?`;
-        if (!window.confirm(planE)) { status.textContent = ''; return; }
+        if (!window.confirm(planE)) { status.textContent = ''; fail(m('أُلغي قبل الإرسال — طلبك محفوظ هنا.', 'Cancelled before sending — kept here.')); return; }
       }
-      bubble('user', label || question); wait = bubble('ai', '…');
+      wait = bubble('ai', '…');
       ctl = new AbortController();
       const [ra, rb] = rng();
       explainTopic = d.name;
       const raw = explainParts(ctx, c).length <= 1
         ? await ai.callModel({ ...c, system: ai.CHAT_SYSTEM + EXPLAIN_FOCUS + partRules(), maxTokens: 8000, signal: ctl.signal, cont: true, prompt: ai.buildChatPrompt(ctx, question, history, Math.max(ai.budgetFor(c.provider), ctx.length)) })
-        : await explainRange(ctx, question, c, ctl.signal, undefined, undefined, (done, n) => { status.textContent = arE ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait && !closed) { wait.innerHTML = fmt(txt + '\n\n…'); log.scrollTop = log.scrollHeight; } });
+        : await explainRange(ctx, question, c, ctl.signal, undefined, undefined, (done, n) => { status.textContent = arE ? `انتهى ${done} من ${n} أجزاء (ثم تُجمع بالترتيب)` : `${done} of ${n} parts done (then joined in order)`; }, (txt) => { if (wait && !closed) { wait.firstChild.innerHTML = fmt(txt + '\n\n…'); log.scrollTop = log.scrollHeight; } });
       if (closed) return;
       const ans = String(raw || '').trim(); if (!ans) throw new ai.AiError('parse', 'empty reply');
-      wait.innerHTML = fmt(ans); addSave(wait, ans, label || question.slice(0, 120));
+      wait.firstChild.innerHTML = fmt(ans); addSave(wait, ans, label || question.slice(0, 120));
       history.push({ role: 'user', text: question }, { role: 'ai', text: ans }); status.textContent = ''; log.scrollTop = log.scrollHeight;
+      st.textContent = m('✓ أُرسل ووصل الرد', '✓ Sent — reply received'); paintKeyBar();
     } catch (e) {
       if (closed || e?.name === 'AbortError') return;
       if (wait) wait.remove(); console.error(e);
+      fail(m('فشل الإرسال — طلبك محفوظ هنا ولم يضِع.', 'Sending failed — kept here.')); paintKeyBar();
       status.textContent = e?.code === 'notext' ? m('لا يوجد نص قابل للقراءة في هذه الصفحة. إن كانت صفحة ممسوحة ضوئياً فشغّل OCR من شريط القارئ ثم أعد المحاولة.', 'No readable text on this page. If it is a scanned page, run OCR from the reader bar and try again.') : errMsg(e);
     } finally { busy = false; ctl = null; setBusy(false); }
   }
   const sendBtn = h('button', { class: 'btn', type: 'button', html: icon('ai') + `<span>${t('ai_ask_send')}</span>` });
-  const askCustom = () => { const v = q.value.trim(); if (!v) return; q.value = ''; send(v, v); };
+  const askCustom = () => { const v = q.value.trim(); if (!v) { status.textContent = m('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط «إرسال».', 'Type your question first, then tap Send.'); q.focus(); return; } q.value = ''; q.style.height = ''; send(v, v); };
+  q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
   sendBtn.onclick = askCustom;
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); askCustom(); } });
   const chipDefs = [['explain', m('اشرح', 'Explain')], ['simpler', m('بسّط أكثر', 'Simpler')], ['points', m('أهم نقاط الحفظ', 'Key points')], ['terms', m('المصطلحات', 'Terms')]];
   const chips = h('div', { class: 'row wrap gap-s mb' }, chipDefs.map(([k, lbl]) => h('button', { class: 'btn small ghost', type: 'button', onclick: () => send(Q[k](), lbl) }, lbl)));
   const warn = h('div', { class: 'banner err mb small' }, m('الذكاء الاصطناعي قد يخطئ، راجع الشرح مع المحاضرة قبل الاعتماد عليه. الشرح يعتمد على نص الصفحة فقط ولا يرى الصور والرسوم، ولا يُحفظ شيء إلا إذا ضغطت «احفظ كملاحظة».', 'AI can be wrong: check the explanation against your lecture. It uses the page text only and cannot see images or diagrams. Nothing is saved unless you press “Save as note”.'));
+  const adv = h('details', { class: 'apex-adv' }, h('summary', null, m('متقدم: المزوّد والمفتاح ونطاق الصفحات', 'Advanced: provider, key, page range')), warn, aiKeyBox2(ai), rangeRow);
   modal({ title: `${m('شرح', 'Explain')} ${unit} ${rl()} — ${d.name}`, wide: true,
-    body: h('div', null, warn, aiKeyBox2(ai), rangeRow, chips, log, h('div', { class: 'field mt' }, q), h('div', { class: 'row gap-s' }, sendBtn), status),
+    body: h('div', { class: 'apex-chat-full' }, keyBar, chips, log, status, adv, h('div', { class: 'apex-chat-comp' }, q, sendBtn)),
     actions: [{ label: t('close'), kind: 'ghost' }],
     onClose: () => { closed = true; try { ctl?.abort(); } catch (e) { /* ignore */ } } });
-  // one tap = one explanation: start straight away when a key (or a free provider) is already set
-  if (!needKey(creds())) send(Q.explain(), m('اشرح', 'Explain'));
+  // one tap = one explanation: start straight away only with a usable key
+  const ks0 = ai.keyStatus ? ai.keyStatus() : null;
+  if (!needKey(creds()) && !(ks0 && ks0.state === 'dead')) send(Q.explain(), m('اشرح', 'Explain'));
+  else status.textContent = m('لن أرسل تلقائيًا: المفتاح غير صالح أو غير محفوظ (انظر الشريط فوق). أصلحه ثم اضغط «اشرح».', 'Not auto-sending: the key is missing/dead (see bar above). Fix it, then tap Explain.');
 }
 
 // ---------- generate cards / questions ----------
@@ -1703,6 +1795,8 @@ Object.defineProperty(exports,'getKey',{enumerable:true,get:()=>getKey});
 Object.defineProperty(exports,'setKey',{enumerable:true,get:()=>setKey});
 Object.defineProperty(exports,'clearKey',{enumerable:true,get:()=>clearKey});
 Object.defineProperty(exports,'keyStorageState',{enumerable:true,get:()=>keyStorageState});
+Object.defineProperty(exports,'keyStatus',{enumerable:true,get:()=>keyStatus});
+Object.defineProperty(exports,'ensureChatStyles',{enumerable:true,get:()=>ensureChatStyles});
 Object.defineProperty(exports,'getModel',{enumerable:true,get:()=>getModel});
 Object.defineProperty(exports,'setModel',{enumerable:true,get:()=>setModel});
 Object.defineProperty(exports,'buildQuestionsPrompt',{enumerable:true,get:()=>buildQuestionsPrompt});
@@ -1765,6 +1859,7 @@ const getKey = (p = getProvider()) => p === 'gemini'
   ? (window.ApexKeyPolicy ? window.ApexKeyPolicy.getGeminiKey() : '')
   : (ls.get('fariss_ai_key_' + p) || (p === 'anthropic' ? ls.get('fariss_ai_key') : ''));
 const setKey = (k, p = getProvider(), opts = {}) => {
+  if ((k || '').trim()) clearKeyDead(p); // a newly pasted key is not the dead one
   if (p === 'gemini' && window.ApexKeyPolicy) return window.ApexKeyPolicy.setGeminiKey(k, opts.remember);
   ls.set('fariss_ai_key_' + p, (k || '').trim()); return (k || '').trim() ? 'local' : 'cleared';
 };
@@ -1774,6 +1869,60 @@ const clearKey = (p = getProvider()) => {
 };
 const keyStorageState = (p = getProvider()) => p === 'gemini' && window.ApexKeyPolicy
   ? window.ApexKeyPolicy.storageState() : (getKey(p) ? 'local' : 'none');
+// Phase5: key health is shown BEFORE the tap, never discovered by a dead
+// button. Only {provider, at} is stored — never the key itself. A key the
+// provider rejected (401/dead) stays labelled dead until a NEW key is
+// saved or a call/ping succeeds; Fariss's current Gemini key is dead (401).
+const KEY_DEAD_LS = 'apex.ai.keyDead';
+function markKeyDead(p) { try { localStorage.setItem(KEY_DEAD_LS, JSON.stringify({ p: p || getProvider(), at: Date.now() })); } catch (e) { /* ignore */ } }
+function clearKeyDead(p) { try { const d = JSON.parse(localStorage.getItem(KEY_DEAD_LS) || 'null'); if (!p || !d || d.p === p) localStorage.removeItem(KEY_DEAD_LS); } catch (e) { /* ignore */ } }
+// Phase5: one full-screen WhatsApp-like chat layout for every AI chat
+// (ask-about-file, doctor chat, file AI menu): all the space, bubbles,
+// composer pinned at the bottom where nothing can cover it, basics first
+// and advanced folded. Injected once; scoped to .apex-chat-full only.
+function ensureChatStyles() {
+  if (typeof document === 'undefined' || document.getElementById('apex-chat-css')) return;
+  const st = document.createElement('style'); st.id = 'apex-chat-css';
+  st.textContent = [
+    'body .modal-back:has(.apex-chat-full){padding:0}',
+    'body .modal:has(.apex-chat-full){width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0;margin:0;padding:calc(10px + env(safe-area-inset-top)) 12px calc(8px + env(safe-area-inset-bottom));display:flex;flex-direction:column;overflow:hidden}',
+    'body .modal:has(.apex-chat-full)>h2{flex:none;margin-bottom:8px;font-size:1.05rem}',
+    'body .modal:has(.apex-chat-full) .actions{flex:none;margin-top:6px}',
+    '.apex-chat-full{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}',
+    '.apex-chat-log{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 2px;-webkit-overflow-scrolling:touch}',
+    '.apex-chat-comp{flex:none;display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--border);padding-top:8px}',
+    '.apex-chat-comp textarea{flex:1;min-width:0;border-radius:22px;max-height:120px;resize:none}',
+    '.apex-bub{max-width:min(88%,560px);padding:10px 12px;border-radius:16px;line-height:1.7;direction:auto;overflow-wrap:break-word}',
+    '.apex-bub.u{align-self:flex-end;background:rgba(105,72,204,.16);border-end-end-radius:4px}',
+    '.apex-bub.a{align-self:flex-start;background:rgba(127,127,127,.12);border-end-start-radius:4px}',
+    '.apex-bub .st{font-size:.75rem;opacity:.85;margin-top:4px}',
+    '.apex-keybar{flex:none;font-size:.85rem;line-height:1.6;padding:8px 10px;border-radius:12px;border:1px solid var(--border)}',
+    '.apex-keybar.bad{border-color:var(--err,#c0392b)}',
+    '.apex-adv{flex:none;border:1px solid var(--border);border-radius:12px;padding:0 10px}',
+    '.apex-adv>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}',
+    '.apex-adv:not([open])>*:not(summary){display:none!important}',
+    '.apex-savebar{flex:none;display:flex;gap:8px;align-items:center;flex-wrap:wrap}',
+    '.apex-menu-item{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:start;min-height:56px;margin-bottom:8px}',
+    '.apex-menu-item small{font-weight:400;opacity:.8;line-height:1.5}',
+    'body .axc.apex-chat-full{height:calc(100dvh - 92px);min-height:0}',
+    'body .axc .axc-m.u{align-self:flex-end;max-width:min(88%,560px)}',
+    'body .axc .axc-m.a{align-self:flex-start;max-width:min(92%,680px)}',
+    'body .axc .axc-comp{flex:none;padding-bottom:calc(8px + env(safe-area-inset-bottom))}',
+    '.axc-m .st{font-size:.75rem;opacity:.85}',
+    '@media(min-width:900px){body .modal:has(.apex-chat-full){width:min(860px,100vw);margin:0 auto}}'
+  ].join('\n');
+  document.head.append(st);
+}
+function keyStatus(p = getProvider()) {
+  const ar = (document.documentElement.lang || 'ar') !== 'en';
+  const m = (a, e) => (ar ? a : e);
+  const online = typeof navigator === 'undefined' || navigator.onLine !== false;
+  if (!PROVIDERS[p] || PROVIDERS[p].noKey) return { state: 'nokey-needed', provider: p, online, label: m('هذا المزوّد لا يحتاج مفتاحًا', 'This provider needs no key') };
+  if (!getKey(p)) return { state: 'nokey', provider: p, online, label: m('⚠ لا مفتاح محفوظ — أضف مفتاحك من الإعدادات (يبقى على جهازك فقط)', '⚠ No key saved — add yours in Settings (stays on your device)') };
+  let dead = null; try { dead = JSON.parse(localStorage.getItem(KEY_DEAD_LS) || 'null'); } catch (e) { /* ignore */ }
+  if (dead && dead.p === p) return { state: 'dead', provider: p, online, at: dead.at || 0, label: m('✖ المفتاح المحفوظ ميت: رفضه المزوّد (401/معطّل) فلن يعمل. أنشئ مفتاحًا جديدًا من Google AI Studio والصقه في الإعدادات ثم اضغط «اختبر المفتاح»', '✖ Saved key is dead: the provider rejected it (401/disabled). Create a fresh key, paste it in Settings, then tap “Test key”') };
+  return { state: 'saved', provider: p, online, label: m('🔑 مفتاح محفوظ على جهازك', '🔑 Key saved on your device') + (online ? '' : m(' · ⚠ يبدو أنك غير متصل الآن', ' · ⚠ You appear offline')) };
+}
 const getModel = (p = getProvider()) => ls.get('fariss_ai_model_' + p) || PROVIDERS[p].models[0].id;
 const setModel = (m, p = getProvider()) => ls.set('fariss_ai_model_' + p, (m || '').trim());
 try {
@@ -2563,6 +2712,7 @@ async function geminiPing({ apiKey, model } = {}) {
     const res = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(id)}:generateContent`, { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }), { rounds: 1 }); // v5.205: ping must not hang forever
     const j = await res.json().catch(() => ({}));
     const text = (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
+    if (text) clearKeyDead('gemini');
     return { ok: !!text, ms: Date.now() - t0, text: `[${id}] generateContent: ${text ? '✔ ' + text.slice(0, 80) : (ar ? 'رد فارغ' : 'empty reply')}` };
   } catch (e) {
     // v5.205: model unavailable for this key -> discover a working Flash model, save it, retest once.
@@ -2582,6 +2732,7 @@ async function geminiPing({ apiKey, model } = {}) {
     if (e && (e.gemClass === 'bad' || e.gemClass === 'model')) {
       try { const t = await callGeminiInteractions({ apiKey: keys[0], model: id, prompt: 'Reply with exactly: OK', maxTokens: 256 }); if (t.trim()) return { ok: true, ms: Date.now() - t0, text: `[${id}] Interactions: ✔ ${t.slice(0, 80)}` }; } catch (e2) { /* fall through to the classified error */ }
     }
+    if (e && (e.code === 'auth' || e.gemClass === 'dead')) markKeyDead('gemini');
     return { ok: false, ms: Date.now() - t0, text: `[${id}] ✖ ${(e && e.message) || e}`.slice(0, 300) };
   }
 }
@@ -2765,8 +2916,9 @@ async function callModel(opts) {
       if (provider !== 'auto' && provider !== 'gemini') await rlReserve(provider, outer);
       const ctl = new AbortController(); let timedOut = false; const onAbort = () => ctl.abort(); if (outer) outer.addEventListener('abort', onAbort, { once: true });
       const tm = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
-      try { const out = await dispatchModel({ ...opts, signal: ctl.signal }); return zolaiValidate(out, opts); }
+      try { const out = await dispatchModel({ ...opts, signal: ctl.signal }); clearKeyDead(provider); return zolaiValidate(out, opts); }
       catch (e0) {
+        if (e0 && (e0.code === 'auth' || e0.gemClass === 'dead')) markKeyDead(provider);
         let e = e0; if (e.name === 'AbortError') { if (timedOut) e = new AiError('network', 'timeout'); else throw e; }
         if (e.local || e.gemClass === 'daily' || e.gemClass === 'dead' || !['network', 'rate', 'http', 'parse'].includes(e.code)) throw e; // a daily-quota or dead-key error cannot succeed on retry
         if (opts.images && opts.images.length && e.code === 'http' && [400, 404, 413, 415, 422].includes(e.status)) throw e; // model without vision / too large: the caller retries without images

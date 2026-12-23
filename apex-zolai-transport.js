@@ -11,6 +11,20 @@
   'use strict';
   var MAX_BODY_BYTES = 48000;      // safely under GitHub issue/comment limits
   var MAX_REPLY_CHARS = 20000;
+  // Phase5 (Fariss 2026-12-23): NO total file-size cap existed in code —
+  // only <=2MB parts (proven in use: 4.4MB). A safe, announced cap is now
+  // enforced both ways so a huge file never silently eats his data bundle
+  // or device storage: 25MB total, still sent as <=2MB resumable parts.
+  var MAX_FILE_BYTES = 25 * 1024 * 1024;
+  function fileTooLargeError(size) {
+    var e = new Error('file-too-large'); e.code = 'file-too-large';
+    e.size = Number(size) || 0; e.limit = MAX_FILE_BYTES; return e;
+  }
+  function fileLimitText(size) {
+    var mb = function (n) { return (n / 1048576).toFixed(n >= 10485760 ? 0 : 1); };
+    return 'حجم الملف ' + mb(Number(size) || 0) + 'MB أكبر من الحد الآمن المعلن ' + mb(MAX_FILE_BYTES) +
+      'MB (يُرسل بأجزاء ≤2MB قابلة للاستئناف). لم يُرفع شيء ولم يُستهلك نت — قسّم الملف أو اضغطه ثم أعد المحاولة.';
+  }
   var TITLE_PREFIX = '[APEX-ZOLAI] ';
   var FILE_TITLE_PREFIX = '[APEX-ZOLAI-FILE] ';
   var REPLY_MARKER = 'apex-zolai-reply';
@@ -418,6 +432,7 @@
     return 0;
   }
   function fileErrorText(e) {
+    if (e && e.code === 'file-too-large') return fileLimitText(e.size);
     var st = statusOf(e);
     if (e && e.code === 'contents-permission' || st === 403 || st === 404) {
       return 'GitHub رفض رفع أجزاء المرجع (' + (st || 403) + '). غالبًا توكنك الحالي صلاحيته Issues فقط. رقِّه هكذا دون إرساله في الشات: افتح GitHub من متصفح تلفونك ← Settings ← Developer settings ← Fine-grained tokens ← توكن APEX mailbox ← Repository access: مستودع apex-mailbox وحده ← Permissions أضف Contents: Read and write بجانب Issues: Read and write ← احفظ/أعد التوليد، ثم الصق التوكن الجديد داخل APEX في إعدادات بريد زولاي واضغط «حفظ البريد»، وبعدها اضغط «استئناف الإرسال» — الأجزاء الناجحة لن تُرسل من جديد.';
@@ -474,6 +489,7 @@
       paused = false; cancelled = false;
       if (!repo || !token || !fetchFn) return Promise.reject(new Error('mailbox-not-configured'));
       var blob = file.blob;
+      if (blob && Number(blob.size) > MAX_FILE_BYTES) return Promise.reject(fileTooLargeError(blob.size));
       return blob.arrayBuffer().then(sha256Hex).then(function (sha) {
         var man = fileManifest({ name: file.name, mime: file.mime || blob.type, size: blob.size, sha256: sha, chunkBytes: opts.chunkBytes });
         var chunks = planFileChunks(blob.size, man.chunkBytes);
@@ -561,6 +577,7 @@
     if (!name || name.length > 200 || /[\/\\]/.test(name) || name === '.' || name === '..') bad('bad-name');
     var size = Number(raw.size);
     if (!Number.isInteger(size) || size < 0) bad('bad-size');
+    if (size > MAX_FILE_BYTES) { var le = fileTooLargeError(size); le.code = 'bad-manifest'; le.reason = 'file-too-large'; throw le; }
     var sha = String(raw.sha256 || '').toLowerCase();
     if (!/^[0-9a-f]{64}$/.test(sha)) bad('bad-sha256');
     if (dirHash && String(dirHash).toLowerCase() !== sha.slice(0, 16)) bad('dir-hash-mismatch');
@@ -597,6 +614,7 @@
   }
   function inboxErrorText(e) {
     var st = statusOf(e), code = e && e.code; // v5.174: status parsed from message too
+    if (code === 'file-too-large' || (e && e.reason === 'file-too-large')) return 'الملف الوارد أكبر من الحد الآمن المعلن 25MB، فلم يُنزَّل شيء ولم يُستهلك نت. اطلب من زولاي تقسيمه أو ضغطه وإعادة نشره.';
     if (code === 'bad-manifest') return 'ملف وارد ببيانات (manifest) غير سليمة، فلم يُنزَّل شيء. أخبر زولاي ليعيد نشره في outbox.';
     if (code === 'hash-mismatch' || code === 'size-mismatch') return 'الملف المنزَّل لا يطابق بصمة/حجم manifest، فلم يُحفظ في مكتبتك. اضغط التنزيل مرة أخرى، وإن تكرر أخبر زولاي.';
     if (st === 401) return 'التوكن مرفوض (401): انتهى أو أُلغي. أنشئ توكنًا جديدًا لمستودع apex-mailbox وحده بصلاحيتي Issues وContents (Read and write)، والصقه داخل APEX فقط.';
@@ -746,7 +764,8 @@
 
   return {
     version: '5.205',
-    MAX_BODY_BYTES: MAX_BODY_BYTES,
+    MAX_BODY_BYTES: MAX_BODY_BYTES, MAX_FILE_BYTES: MAX_FILE_BYTES,
+    fileTooLargeError: fileTooLargeError, fileLimitText: fileLimitText,
     normRepo: normRepo, safeId: safeId, issueTitle: issueTitle, idFromTitle: idFromTitle,
     encodeEnvelope: encodeEnvelope, parseReply: parseReply, redact: redact,
     createGitHubIssuesAdapter: createGitHubIssuesAdapter,

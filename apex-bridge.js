@@ -1736,13 +1736,24 @@
     '.zb-badge{background:#F5B544;color:#172554;border-radius:99px;padding:1px 8px;margin-inline-start:6px;font-size:.8rem}' +
     '.zb-panel{position:fixed;inset:0;z-index:9999;background:rgba(10,16,32,.55);display:none}' +
     '.zb-panel.open{display:block}' +
-    '.zb-sheet{position:absolute;inset-inline:0;bottom:0;top:6%;background:var(--surface,#fff);color:var(--text,#172554);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden}' +
-    '.zb-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--border,#e5e7eb)}' +
-    '.zb-body{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}' +
+    '.zb-sheet{position:absolute;inset:0;height:100dvh;background:var(--surface,#fff);color:var(--text,#172554);display:flex;flex-direction:column;overflow:hidden}' +
+    '.zb-head{flex:none;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:1px solid var(--border,#e5e7eb)}' +
+    '.zb-head .zb-btn{min-height:44px;padding:8px 10px}' +
+    '.zb-body{flex:1;min-height:0;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:8px;-webkit-overflow-scrolling:touch}' +
+    '.zb-tools{display:none;flex:0 1 52%;min-height:0;overflow-y:auto;padding:10px;border-bottom:2px solid var(--border,#e5e7eb);flex-direction:column;gap:10px}' +
+    '.zb-tools.open{display:flex}' +
+    '.zb-composer{flex:none;border-top:1px solid var(--border,#e5e7eb);background:var(--surface,#fff);padding:6px 8px calc(8px + env(safe-area-inset-bottom))}' +
+    '.zb-composer .zb-row{border:0;padding:4px 0 0;flex-wrap:nowrap;align-items:flex-end}' +
+    '.zb-composer textarea{border-radius:22px;max-height:120px;resize:none;min-width:0}' +
+    '.zb-send{flex:none;width:52px;height:52px;border-radius:50%;font-size:1.25rem;padding:0}' +
+    '.zb-mic{flex:none;width:48px;height:48px;border-radius:50%;padding:0}' +
+    '.zb-actrow{display:flex;gap:6px;flex-wrap:wrap;padding:2px 2px 0}' +
+    '.zb-actrow .zb-btn{min-height:40px;padding:6px 12px;font-size:.88rem}' +
+    '.zb-retry{margin-top:6px;background:#fff;color:#6948CC;border:1px solid #6948CC}' +
     '.zb-card{border:1px solid var(--border,#e5e7eb);border-radius:14px;padding:12px;background:var(--surface2,#f8f9ff)}' +
-    '.zb-msg{max-width:88%;padding:10px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word}' +
-    '.zb-me{align-self:flex-start;background:#6948CC;color:#fff}.zb-zolai{align-self:flex-end;background:var(--surface2,#eef)}' +
-    '.zb-local{align-self:flex-end;background:#FFF7E0;color:#5b4a00;border:1px dashed #F5B544}' +
+    '.zb-msg{max-width:min(88%,560px);padding:9px 12px;border-radius:16px;white-space:pre-wrap;word-break:break-word;line-height:1.65}' +
+    '.zb-me{align-self:flex-end;background:#6948CC;color:#fff;border-end-end-radius:4px}.zb-zolai{align-self:flex-start;background:var(--surface2,#eef);border-end-start-radius:4px}' +
+    '.zb-local{align-self:flex-start;background:#FFF7E0;color:#5b4a00;border:1px dashed #F5B544}' +
     '.zb-st{font-size:.75rem;opacity:.8;margin-top:4px}' +
     '.zb-row{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--border,#e5e7eb);flex-wrap:wrap}' +
     '.zb-row textarea{flex:1;min-width:180px;min-height:44px;border-radius:12px;border:1px solid var(--border,#ccc);padding:10px;font-family:inherit}' +
@@ -1769,7 +1780,7 @@
     '.zb-by.gem{background:#F5B544;color:#172554}' +
     '.zb-voice{position:fixed;inset:0;z-index:10000;background:rgba(10,16,32,.6);display:none}' +
     '.zb-voice.open{display:block}' +
-    '.zb-vsheet{position:absolute;inset-inline:0;bottom:0;top:6%;background:var(--surface,#fff);color:var(--text,#172554);border-radius:20px 20px 0 0;display:flex;flex-direction:column;padding:14px;gap:10px}' +
+    '.zb-vsheet{position:absolute;inset:0;height:100dvh;background:var(--surface,#fff);color:var(--text,#172554);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));gap:10px}' +
     '.zb-vmic{width:96px;height:96px;border-radius:50%;background:#6948CC;color:#fff;font-size:2.2rem;border:0;cursor:pointer;align-self:center}' +
     '.zb-vmic.listening{animation:zbpulse 1.2s infinite}' +
     '@keyframes zbpulse{0%{box-shadow:0 0 0 0 rgba(105,72,204,.5)}100%{box-shadow:0 0 0 28px rgba(105,72,204,0)}}' +
@@ -1982,8 +1993,14 @@
       }
       (m.media || []).forEach(function (it) { wrap.append(mediaEl(it)); });
       (m.mediaRejected || []).forEach(function (r) { wrap.append(el('div', 'zb-st', 'وسائط مرفوضة: ' + r)); });
-      var st = { queued: 'بالانتظار — ستُرسل عند توفر الاتصال', sent: 'أُرسلت إلى زولاي', answered: 'تم الرد', local: 'تنبيه محلي' }[m.status] || m.status || '';
+      var st = { queued: '⏳ بالانتظار — محفوظة هنا وستُرسل تلقائيًا', sending: '⏳ جارٍ الإرسال…', sent: '✓ أُرسلت لصندوق البريد — بانتظار رد زولاي', awaiting: '✓ أُرسلت — بانتظار رد زولاي', replied: '✓ ردّ زولاي', answered: '✓ تم الرد', failed: '✖ فشل الإرسال — الرسالة محفوظة هنا، لم تضِع', unknown: '؟ غير مؤكد — افحص قبل إعادة الإرسال حتى لا تتكرر', needs_attention: '⚠ تحتاج انتباهك — الرسالة محفوظة هنا', local: 'تنبيه محلي' }[m.status] || m.status || '';
       wrap.append(el('div', 'zb-st', st));
+      if (m.from === 'fariss' && m.envelope && ['failed', 'needs_attention', 'unknown', 'queued'].indexOf(m.status) >= 0) {
+        var retryBtn = el('button', 'zb-btn zb-retry', m.status === 'unknown' ? 'فحص البريد ثم إعادة الإرسال' : m.status === 'queued' ? 'إرسال الآن' : 'إعادة الإرسال');
+        retryBtn.type = 'button';
+        retryBtn.onclick = function () { retryBtn.disabled = true; retryBtn.textContent = 'جارٍ…'; retryMessage(m.id).then(function () { renderMessages(); }); };
+        wrap.append(retryBtn);
+      }
       ui.list.append(wrap);
     });
     state.proposals.forEach(function (p) { ui.list.append(proposalCard(p)); });
@@ -2247,7 +2264,7 @@
   }
   function runDirectGemini() {
     var text = (ui.input.value || '').trim();
-    if (!text) return;
+    if (!text) { emptyInputNote('نفّذ بجيمني'); return; }
     return dedupe.run('direct:' + hashText(text + '|' + state.want.join(',')), function () {
     ui.input.value = '';
     var want = state.want.indexOf('cards') >= 0 ? 'cards'
@@ -2400,9 +2417,35 @@
       return chain.then(function () { return queued.length; });
     }).then(function (r) { return r && r.deduped ? 0 : r; });
   }
+  function retryMessage(id) {
+    var m = state.messages.filter(function (x) { return x.id === id; })[0];
+    if (!m || !m.envelope) { addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'لا توجد نسخة قابلة لإعادة الإرسال من هذه الرسالة — انسخ نصها وأرسله من جديد.', status: 'local' }); return Promise.resolve(null); }
+    if (!mailboxConfigured()) {
+      addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'صندوق بريد زولاي غير مهيأ بعد، فالرسالة باقية محفوظة بالانتظار هنا. احفظ التوكن في «الإعدادات» وستُرسل تلقائيًا.', status: 'local' });
+      showMailboxSetup(); return Promise.resolve(null);
+    }
+    var attempt = function () { return deliver(m.envelope, { approved: true }); };
+    if (m.status === 'unknown') {
+      // Never blind-resend an unknown send (duplicate risk): poll first;
+      // only if the mailbox has no trace do we send again.
+      return pollMailbox().catch(function () { return 0; }).then(function () {
+        var now = state.messages.filter(function (x) { return x.id === id; })[0];
+        if (now && (now.status === 'sent' || now.status === 'replied' || now.transportRef)) {
+          addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'وجدت الرسالة في صندوق البريد أصلًا — لم أكرر إرسالها.', status: 'local' });
+          return 'already-sent';
+        }
+        return attempt();
+      });
+    }
+    return attempt();
+  }
+  function emptyInputNote(what) {
+    addMsg({ id: uid('msg'), kind: 'msg', ts: Date.now(), from: 'local', by: 'system', text: 'اكتب رسالتك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط «' + what + '».', status: 'local' });
+    if (ui.input) try { ui.input.focus(); } catch (e) { /* ignore */ }
+  }
   function sendToZolai() {
     var text = (ui.input.value || '').trim();
-    if (!text) return Promise.resolve(null);
+    if (!text) { emptyInputNote('إرسال'); return Promise.resolve(null); }
     var textHash = hashText(text + '|' + state.want.join(','));
     var recent = state.messages.filter(function (m) { return m.from === 'fariss' && m.textHash === textHash && ['queued','sending','unknown','sent'].indexOf(m.status) >= 0 && Date.now() - m.ts < 120000; }).pop();
     if (recent) {
@@ -2422,7 +2465,7 @@
   }
   function askLocal() {
     var text = (ui.input.value || '').trim();
-    if (!text) return Promise.resolve(null);
+    if (!text) { emptyInputNote('جيمني المحلي'); return Promise.resolve(null); }
     return dedupe.run('ask-local:' + hashText(text), function () {
     ui.input.value = '';
     var taskId = uid('ztask');
@@ -2715,12 +2758,16 @@
     }
     // v5.205: explicit sync always attempts; onLine can lie, failure is reported honestly.
     if (ui.syncBtn) { ui.syncBtn.disabled = true; ui.syncBtn.textContent = 'جارٍ المزامنة…'; }
-    return pollMailbox().then(function (n) {
+    return flushOutbox().catch(function () { return 0; }).then(function () { return pollMailbox(); }).then(function (n) {
+      if (n) addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'✔ مزامنة الردود: وصل ' + n + ' رد جديد من زولاي (ظاهر فوق في المحادثة).',status:'local'});
       if (!n) addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:(state.lastSyncNote === 'لا رسالة معلقة للفحص' ? 'فحصت الحالة: لا رسالة معلقة بانتظار رد، فلا شيء جديدًا يُجلب الآن.' : 'زامنت صندوق البريد: لا رد جديد من زولاي بعد'+(state.lastMailboxDiag?(' (فحصت '+state.lastMailboxDiag.comments+' تعليقًا، علامات رد: '+state.lastMailboxDiag.markers+'، مطابقة: '+state.lastMailboxDiag.matched+')'):''))+'. الرد يظهر هنا عند وصوله أثناء فتح اللوحة، دون حافظة أو JSON.',status:'local'});
       startMailboxPoll();
       return n;
-    }).catch(function () { return 0; }).then(function (n) {
-      if (ui.syncBtn) { ui.syncBtn.disabled = false; ui.syncBtn.textContent = 'مزامنة الردود'; }
+    }).catch(function (e) {
+      addMsg({id:uid('msg'),kind:'msg',ts:Date.now(),from:'local',by:'system',text:'✖ فشلت مزامنة الردود: ' + mailboxErrorText(e) + ' رسائلك محفوظة هنا ولم يضِع شيء — أعد الضغط على «مزامنة» عند عودة النت.',status:'local'});
+      return 0;
+    }).then(function (n) {
+      if (ui.syncBtn) { ui.syncBtn.disabled = false; ui.syncBtn.textContent = '⟳ مزامنة'; }
       renderMessages(); return n;
     });
   }
@@ -3000,6 +3047,7 @@
     }
     if (refUp.busy) { refStatus('رفع مرجع جارٍ أصلًا — أوقفه مؤقتًا أو انتظر اكتماله.'); return Promise.resolve(null); }
     var size = file.blob.size, parts = T.planFileChunks(size).length;
+    if (T.MAX_FILE_BYTES && size > T.MAX_FILE_BYTES) { refStatus(T.fileLimitText ? T.fileLimitText(size) : 'الملف أكبر من الحد الآمن المعلن 25MB — لم يُرفع شيء.'); return Promise.resolve(null); }
     var est = Math.ceil(size * 1.37); // base64 + API overhead, honest estimate
     if (!opts.resume) {
       var warn = 'إرسال «' + file.name + '» لزولاي مرة واحدة من داخل APEX؟\n' +
@@ -3268,6 +3316,7 @@
     var refBox = el('div'); refBox.style.marginTop = '10px';
     refBox.append(el('b', null, 'إرسال مرجع لزولاي مرة واحدة'));
     refBox.append(el('div', 'zb-st', 'من داخل APEX: يُرفع المرجع أجزاء ≤2MB إلى مستودعك الخاص، وزولاي يحفظه عنده ويؤكد هنا — فلا ترسله مرة أخرى. يعرض الحجم واستهلاك النت قبل البدء ويطلب تأكيدك.'));
+    refBox.append(el('div', 'zb-st', '📏 حد حجم الملف: 25MB كحد أقصى (إرسالًا واستقبالًا)، بأجزاء ≤2MB قابلة للوقف والاستئناف.'));
     var refLibBtn = el('button', 'zb-btn', 'إرسال مرجع المكتبة المحدد لزولاي مرة واحدة');
     refLibBtn.type = 'button'; refLibBtn.style.marginTop = '6px'; refLibBtn.onclick = sendLibraryReferenceOnce;
     var refFile = el('input'); refFile.type = 'file'; refFile.style.display = 'none';
@@ -3292,7 +3341,7 @@
 
     var inboxBox = el('div'); inboxBox.style.marginTop = '10px';
     inboxBox.append(el('b', null, 'ملفات واردة من زولاي'));
-    inboxBox.append(el('div', 'zb-st', 'ملفات ينشرها زولاي لك في مستودعك الخاص (outbox). الفحص والتنزيل بطلبك فقط — لا تنزيل تلقائي. يعرض الاسم والحجم أولًا، وبموافقتك يُنزَّل أجزاء ≤2MB ويتحقق من بصمته ثم يُحفظ في مكتبتك.'));
+    inboxBox.append(el('div', 'zb-st', 'ملفات ينشرها زولاي لك في مستودعك الخاص (outbox). الفحص والتنزيل بطلبك فقط — لا تنزيل تلقائي. يعرض الاسم والحجم أولًا، وبموافقتك يُنزَّل أجزاء ≤2MB ويتحقق من بصمته ثم يُحفظ في مكتبتك. حد الحجم المعلن: 25MB.'));
     var inboxBtn = el('button', 'zb-btn', 'فحص ملفات واردة من زولاي');
     inboxBtn.type = 'button'; inboxBtn.style.marginTop = '6px'; inboxBtn.onclick = checkInbox;
     ui.inboxBtn = inboxBtn;
@@ -3332,14 +3381,14 @@
     if (state.unreadReplies) { state.unreadReplies = 0; saveMeta(); updateBadge(); }
     if (ui.fab) ui.fab.setAttribute('aria-expanded', 'true');
     if (ui.offBar) ui.offBar.style.display = navigator.onLine ? 'none' : '';
-    ui.panel.classList.add('open'); startMailboxPoll(); paintMailboxStatus();
+    ui.panel.classList.add('open'); if (ui.fab) ui.fab.style.display = 'none'; startMailboxPoll(); paintMailboxStatus();
     if (!mailboxConfigured()) showMailboxSetup(); // v5.205: first open without token lands on setup, not a dead panel
     renderReport(); renderMessages();
     // P2 perf: share-select population + outbox flush are not needed for first paint.
     var later = function () { populateShareSelects(); refreshShareSize(); flushOutbox(); };
     if (window.requestIdleCallback) requestIdleCallback(later, { timeout: 800 }); else setTimeout(later, 0);
   }
-  function closePanel() { if (!ui.panel) return; ui.panel.classList.remove('open'); if(!voice.open) stopMailboxPoll(); if (ui.fab) ui.fab.setAttribute('aria-expanded', 'false'); }
+  function closePanel() { if (!ui.panel) return; ui.panel.classList.remove('open'); if(!voice.open) stopMailboxPoll(); if (ui.fab) { ui.fab.style.display = ''; ui.fab.setAttribute('aria-expanded', 'false'); } }
 
   function buildUi() {
     var bootFab = document.getElementById('zb-boot-fab'); if (bootFab) bootFab.remove(); // v5.205: replace instant boot FAB
@@ -3408,15 +3457,20 @@
     ui.panel = el('div', 'zb-panel');
     var sheet = el('div', 'zb-sheet');
     var head = el('div', 'zb-head');
-    head.append(el('b', null, 'مساعد زولاي'));
-    var sub = el('span', 'zb-st', 'زولاي مساعدك الرئيسي · جيمني المحلي ينفّذ بتوجيهه بمفتاحك');
-    sub.style.flex = '1'; head.append(sub);
-    var syncBtn = el('button', 'zb-btn ghost', 'مزامنة الردود');
-    syncBtn.type = 'button'; syncBtn.onclick = syncMailbox; ui.syncBtn = syncBtn;
-    var setBtn = el('button', 'zb-btn ghost', 'الإعدادات');
-    var closeBtn = el('button', 'zb-btn ghost', 'إغلاق');
+    var closeBtn = el('button', 'zb-btn ghost', '✕ خروج');
+    closeBtn.type = 'button'; closeBtn.setAttribute('aria-label', 'إغلاق محادثة زولاي والعودة');
     closeBtn.onclick = closePanel;
-    head.append(syncBtn, setBtn, closeBtn);
+    var titleBox = el('div'); titleBox.style.flex = '1'; titleBox.style.minWidth = '0';
+    titleBox.append(el('b', null, 'زولاي'));
+    var sub = el('div', 'zb-st', 'مساعدك الرئيسي · جيمني المحلي ينفّذ بتوجيهه');
+    titleBox.append(sub);
+    var syncBtn = el('button', 'zb-btn ghost', '⟳ مزامنة');
+    syncBtn.type = 'button'; syncBtn.title = 'فحص صندوق البريد الآن وجلب ردود زولاي'; syncBtn.onclick = syncMailbox; ui.syncBtn = syncBtn;
+    var toolsBtn = el('button', 'zb-btn ghost', 'أدوات');
+    toolsBtn.type = 'button'; toolsBtn.title = 'تقرير اليوم، وسائطي، مشاركة ملف، مهام، استيراد رد';
+    var setBtn = el('button', 'zb-btn ghost', '⚙');
+    setBtn.type = 'button'; setBtn.title = 'إعدادات بريد زولاي'; setBtn.setAttribute('aria-label', 'إعدادات بريد زولاي');
+    head.append(closeBtn, titleBox, syncBtn, toolsBtn, setBtn);
     ui.mailStatus = el('div', 'zb-st', ''); ui.mailStatus.setAttribute('role','status'); ui.mailStatus.style.padding='4px 14px';
 
     ui.setBox = el('div', 'zb-set');
@@ -3557,7 +3611,9 @@
       });
       ui.teacherBox.append(tRow, tbBox, tOut);
     })();
-    ui.body.append(ui.report, ui.teacherBox, ui.mediaBox, ui.shareBox, ui.jobsBox, ui.list);
+    ui.body.append(ui.list);
+    ui.toolsBox = el('div', 'zb-tools');
+    toolsBtn.onclick = function () { ui.toolsBox.classList.toggle('open'); toolsBtn.textContent = ui.toolsBox.classList.contains('open') ? 'إخفاء الأدوات' : 'أدوات'; };
     buildShareUi(); renderJobs();
 
     var importRow = el('div', 'zb-row');
@@ -3584,32 +3640,43 @@
     });
 
     var row = el('div', 'zb-row');
-    ui.input = el('textarea'); ui.input.placeholder = 'اكتب سؤالك لزولاي…';
-    var sendBtn = el('button', 'zb-btn', 'اسأل زولاي');
-    sendBtn.style.fontSize = '1.05rem'; sendBtn.style.padding = '12px 20px';
-    sendBtn.title = 'زولاي مساعدك الرئيسي: ينفّذ بنفسه أو يوكّل جيمني ثم يرد عليك';
+    ui.input = el('textarea'); ui.input.placeholder = 'اكتب لزولاي…'; ui.input.rows = 1;
+    ui.input.addEventListener('input', function () { ui.input.style.height = 'auto'; ui.input.style.height = Math.min(120, ui.input.scrollHeight) + 'px'; });
+    var sendBtn = el('button', 'zb-btn zb-send', '➤');
+    sendBtn.type = 'button'; sendBtn.setAttribute('aria-label', 'إرسال لزولاي');
+    sendBtn.title = 'إرسال لزولاي — ينفّذ بنفسه أو يوكّل جيمني ثم يرد عليك هنا';
     sendBtn.onclick = sendToZolai;
-    var localBtn = el('button', 'zb-btn ghost', 'مساعد جيمني المحلي');
+    var localBtn = el('button', 'zb-btn ghost', 'جيمني المحلي');
+    localBtn.type = 'button';
     localBtn.title = 'ينفّذ بتوجيه زولاي — رد فوري على الجهاز بمفتاح Gemini حقك';
     localBtn.onclick = askLocal;
     var directBtn = el('button', 'zb-btn ghost', 'نفّذ بجيمني');
+    directBtn.type = 'button';
     directBtn.title = 'مهمة مباشرة لجيمني المحلي (النتيجة تظهر كمقترح أو نص)';
     directBtn.onclick = runDirectGemini;
-    var voiceBtn = el('button', 'zb-btn ghost', '🎙 محادثة صوتية مع زولاي');
+    var voiceBtn = el('button', 'zb-btn ghost', '🎙 صوتية');
+    voiceBtn.type = 'button'; voiceBtn.title = 'محادثة صوتية مع زولاي';
     voiceBtn.onclick = openVoiceMode;
-    var micBtn = el('button', 'zb-btn ghost', '🎙');
+    var micBtn = el('button', 'zb-btn ghost zb-mic', '🎙');
+    micBtn.type = 'button';
     micBtn.title = 'سجّل صوتك — يُفرَّغ نصًا هنا لتراجعه قبل الإرسال';
+    micBtn.setAttribute('aria-label', 'تسجيل صوتي يُفرَّغ نصًا');
     micBtn.onclick = function () { toggleComposerMic(micBtn); };
     var fallbackBtn = el('button', 'zb-btn ghost', 'نسخ وفتح محادثة زولاي (احتياطي)');
     fallbackBtn.type = 'button';
     fallbackBtn.title = 'زر احتياطي صريح فقط: ينسخ الرسالة ويفتح محادثة زولاي. زر الإرسال الأساسي لا يفتح واتساب أبدًا.';
     fallbackBtn.onclick = openChatFallback;
     ui.fallbackBtn = fallbackBtn; fallbackBtn.style.display = 'none';
-    row.append(micBtn, ui.input, sendBtn, localBtn, directBtn, voiceBtn, fallbackBtn);
+    var actRow = el('div', 'zb-actrow');
+    actRow.append(localBtn, directBtn, voiceBtn, fallbackBtn);
+    row.append(micBtn, ui.input, sendBtn);
 
     ui.offBar = el('div', 'zb-offbar', 'أنت غير متصل — المهام المحلية تعمل، وطلبات الذكاء الاصطناعي بانتظار الاتصال');
     ui.offBar.style.display = 'none';
-    sheet.append(head, ui.mailStatus, ui.offBar, ui.setBox, ui.body, importRow, chipsRow, row);
+    ui.toolsBox.append(ui.report, ui.teacherBox, ui.mediaBox, ui.shareBox, ui.jobsBox, importRow, chipsRow);
+    var composer = el('div', 'zb-composer');
+    composer.append(actRow, row);
+    sheet.append(head, ui.mailStatus, ui.offBar, ui.setBox, ui.toolsBox, ui.body, composer);
     ui.panel.append(sheet);
     ui.panel.addEventListener('click', function (e) { if (e.target === ui.panel) closePanel(); });
     document.body.append(ui.panel);
@@ -3662,7 +3729,7 @@
       failTask: failTask, cancelTask: cancelTaskRecord, recoverTasks: recoverTasks, flushTasks: flushTasks,
       dedupe: dedupe, renderJobs: renderJobs, localAsk: localAsk, runGeminiTask: runGeminiTask,
       executeTask: executeTask, deleteMedia: deleteMedia, ingestProposals: ingestProposals,
-      sendToZolai: sendToZolai, startReferenceUpload: startReferenceUpload, sendLibraryReferenceOnce: sendLibraryReferenceOnce, _refUp: refUp, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, syncMailbox: syncMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
+      sendToZolai: sendToZolai, retryMessage: retryMessage, startReferenceUpload: startReferenceUpload, sendLibraryReferenceOnce: sendLibraryReferenceOnce, _refUp: refUp, deliver: deliver, openChatFallback: openChatFallback, showMailboxSetup: showMailboxSetup, testMailboxConnection: testMailboxConnection, mailboxErrorText: mailboxErrorText, mailboxSend: mailboxSend, pollMailbox: pollMailbox, syncMailbox: syncMailbox, mailboxConfigured: mailboxConfigured, importInertReply: importInertReply, zolaiTransport: zolaiTransport, askLocal: askLocal, runDirectGemini: runDirectGemini, loadState: loadState,
       persistHealth: function () { return Object.assign({}, persistHealth); },
       zolai: window.ApexZolai,
       voice: { open: openVoiceMode, close: closeVoiceMode, state: function () { return voice.state; },
