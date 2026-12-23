@@ -260,9 +260,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "c664062cddd75710e1ff724dbe0f9a20f8c3e4c93f17e7522106407d323b5790",
-  "s": 364190,
-  "gz": 114141,
+  "h": "308338025857aa2b5d23ea8d9d699fbaed85aba9553735c904aeb12c2eb870f0",
+  "s": 380527,
+  "gz": 118992,
   "g": "critical"
  },
  {
@@ -358,16 +358,16 @@
  },
  {
   "u": "./apex-zolai-transport.js",
-  "h": "e198589a786c5db9e014eadda7cafe2d578d06db6a8b22bfab7f5dac26866d05",
-  "s": 54571,
-  "gz": 16071,
+  "h": "ca190da8a1b20b5f69fb84cd4ce7957d916dfd9fbbd6bd40b8ac886a9ce192db",
+  "s": 56252,
+  "gz": 16699,
   "g": "optional"
  },
  {
   "u": "./apex-bridge.js",
-  "h": "6cda6d746af386cb73dd2f2ee198faf85e9ae3f8a8f9e2e4132f8e02aa2b494e",
-  "s": 262108,
-  "gz": 74842,
+  "h": "c38b0c18a7238ed46b615ce853b8eb46edae34ba5ed534639a4858f57417b198",
+  "s": 269095,
+  "gz": 76466,
   "g": "optional"
  },
  {
