@@ -932,6 +932,7 @@ async function render(root, { params }) {
   };
   const loadExams = () => db.kvGet('stats', 'exam-plan', []).then((x) => Array.isArray(x) ? x : []);
   const daysUntil = (dateStr) => Math.round((parseYmd(dateStr) - parseYmd(ymd())) / 86400000);
+  const upcoming0 = (exams, today) => exams.filter((e) => e.date >= today).sort((a, b) => a.date.localeCompare(b.date));
 
   async function editExam(exam, subjects) {
     const titleIn = h('input', { type: 'text', value: exam ? exam.title : '' });
@@ -973,6 +974,9 @@ async function render(root, { params }) {
           await showNow(t('weak_title'), parts.join(' · ')); toast(t('weak_remind_on'), 'ok');
         } }, t('weak_remind_btn'))));
     }
+    // Phase3: Gemini study plan from Fariss's full record (no local fallback plan).
+    if (window.ApexPhase3) { const planHost = h('div', null); body.append(planHost);
+      window.ApexPhase3.mountPlanCard(planHost, { db, subjects, exams: upcoming0(exams, today), toast, today }).catch((e) => { planHost.textContent = 'تعذّر فتح بطاقة خطة Gemini: ' + (e.message || e); }); }
     body.append(weakBox);
     // weekly XP (derived from local history: study minutes + reviews + correct answers)
     const xpMap = xpByDate(sessions, reviews, attempts, wbResults);
