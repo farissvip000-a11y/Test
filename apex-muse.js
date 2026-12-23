@@ -20,7 +20,11 @@
   /* Fariss seed: his Muse is «زولاي». Setup name / Muse heartbeat override
      it for any other user; the pill label is always dynamic. */
   var DEFAULT_NAME = 'زولاي';
-  var MAX_FILE = 4 * 1024 * 1024, MAX_TEXT = 20000, POLL_MS = 25000;
+  var MAX_FILE = 4 * 1024 * 1024, MAX_TEXT = 20000;
+  /* v5.319 fast check: starts the moment the chat button is pressed.
+     1.5s while a reply is awaited, 4s idle-open, light+ETag payloads
+     (304 = almost no data), stops on close/hidden, error backoff. */
+  var POLL_FAST_MS = 1500, POLL_IDLE_MS = 4000, POLL_BACKOFF_MS = 15000;
 
   /* ---------- pure helpers (unit-tested in Node) ---------- */
   function cleanName(n) {
@@ -57,8 +61,8 @@
      rows (not yet on server) survive the merge, keyed by client_id. */
   function normalizeMsg(m) {
     var reply = null;
-    if (m.reply && (m.reply.text || m.reply.attachment)) reply = { text: m.reply.text || '', ts: m.reply.ts || null, b64: null };
-    else if (m.reply_text || m.reply_b64) reply = { text: m.reply_text || '', ts: null, b64: m.reply_b64 || null };
+    if (m.reply && (m.reply.text || m.reply.attachment)) reply = { text: m.reply.text || '', ts: m.reply.ts || null, b64: m.reply.b64 || null, has_b64: !!(m.reply.b64 || m.reply.has_b64) };
+    else if (m.reply_text || m.reply_b64 || m.reply_has_b64) reply = { text: m.reply_text || '', ts: null, b64: m.reply_b64 || null, has_b64: !!(m.reply_b64 || m.reply_has_b64) };
     return {
       id: m.id || null, client_id: m.client_id, text: m.text || '',
       attachment_name: m.attachment_name || (m.attachment && m.attachment.name) || null,
@@ -66,14 +70,24 @@
     };
   }
   function mergeMessages(local, server) {
-    var byClient = {}, out = [];
-    (server || []).map(normalizeMsg).forEach(function (m) { byClient[m.client_id] = m; out.push(m); });
-    (local || []).forEach(function (m) { if (!byClient[m.client_id]) out.push(normalizeMsg(m)); });
+    var byClient = {}, out = [], cached = {};
+    (local || []).forEach(function (m) { cached[m.client_id] = normalizeMsg(m); });
+    (server || []).map(normalizeMsg).forEach(function (m) {
+      var old = cached[m.client_id];
+      if (m.reply && !m.reply.b64 && old && old.reply && old.reply.b64) m.reply.b64 = old.reply.b64;
+      byClient[m.client_id] = m; out.push(m);
+    });
+    (local || []).forEach(function (m) { if (!byClient[m.client_id] && m.state === 'queued_offline') out.push(normalizeMsg(m)); });
     return out.sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
   }
 
+  function pollDelay(list, failures) {
+    if (failures > 0) return Math.min(POLL_BACKOFF_MS, 3000 * Math.pow(2, Math.min(failures - 1, 3)));
+    var waiting = (list || []).some(function (m) { return m.state === 'pending' || m.state === 'claimed' || m.state === 'queued_offline'; });
+    return waiting ? POLL_FAST_MS : POLL_IDLE_MS;
+  }
   var api = { cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
-              stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages,
+              stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, DEFAULT_NAME: DEFAULT_NAME };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
@@ -85,7 +99,8 @@
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
-  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFile = null;
+  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFile = null,
+      inboxEtag = null, pollFailures = 0, refreshing = false;
 
   function name() { return cleanName(cfg && cfg.name); }
   function configured() { return !!(cfg && cfg.base && cfg.token); }
@@ -96,11 +111,14 @@
     return fetch(cfg.base + path, {
       method: opts.method || 'GET',
       headers: Object.assign({ 'content-type': 'application/json' },
-        cfg.token ? { authorization: 'Bearer ' + cfg.token } : {}),
+        cfg.token ? { authorization: 'Bearer ' + cfg.token } : {}, opts.headers || {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (r) {
+      if (r.status === 304) return { notModified: true };
+      var etag = r.headers && r.headers.get ? r.headers.get('etag') : null;
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (!r.ok && r.status !== 409) { var e = new Error(j.error || ('http_' + r.status)); e.status = r.status; throw e; }
+        if (etag) j.__etag = etag;
         return j;
       });
     });
@@ -113,15 +131,31 @@
       return p.then(function () { return postMessage(m).catch(function () { outbox.push(m); }); });
     }, Promise.resolve()).then(function () { save(OUT_KEY, outbox); render(); });
   }
-  function refreshInbox() {
-    if (!configured()) return Promise.resolve();
-    return call('/v1/apex/messages').then(function (j) {
+  function refreshInbox(full) {
+    if (!configured() || refreshing) return Promise.resolve();
+    refreshing = true;
+    var path = '/v1/apex/messages' + (full ? '' : '?light=1');
+    var headers = (!full && inboxEtag) ? { 'if-none-match': inboxEtag } : {};
+    return call(path, { headers: headers }).then(function (j) {
+      pollFailures = 0;
+      if (j.notModified) return;
+      if (j.__etag) inboxEtag = j.__etag;
       if (j.muse_name && cfg.name !== j.muse_name) { cfg.name = cleanName(j.muse_name); save(CFG_KEY, cfg); }
       museOnline = !!j.muse_online;
-      if (j.last_muse) lastMuseTs = j.last_muse; // worker should add this; supported when present
-      msgs = mergeMessages(msgs.filter(function (m) { return m.state === 'queued_offline'; }), j.messages || []);
+      if (j.last_muse) lastMuseTs = j.last_muse;
+      msgs = mergeMessages(msgs, j.messages || []);
       save(MSG_KEY, msgs); render();
-    }).catch(function () { renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك'); });
+      var missingAttachment = msgs.some(function (m) { return m.reply && m.reply.has_b64 && !m.reply.b64; });
+      if (!full && missingAttachment) { refreshing = false; return refreshInbox(true); }
+    }).catch(function () {
+      pollFailures++;
+      renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك');
+    }).then(function () { refreshing = false; schedulePoll(); });
+  }
+  function schedulePoll() {
+    clearTimeout(pollTimer); pollTimer = null;
+    if (!panel.classList.contains('open') || document.hidden || !configured()) return;
+    pollTimer = setTimeout(function () { refreshInbox(); }, pollDelay(msgs, pollFailures));
   }
 
   /* ---------- UI ---------- */
@@ -327,7 +361,7 @@
       msgs.push(Object.assign({ state: 'queued_offline' }, m)); save(MSG_KEY, msgs); render();
       postMessage(m).then(function () {
         msgs = msgs.map(function (x) { return x.client_id === m.client_id ? Object.assign({}, x, { state: 'pending' }) : x; });
-        save(MSG_KEY, msgs); render(); refreshInbox();
+        save(MSG_KEY, msgs); render(); refreshInbox(); schedulePoll();
       }).catch(function () {
         if (m.attachment_b64 && m.attachment_b64.length > 1500000) {
           msgs = msgs.filter(function (x) { return x.client_id !== m.client_id; }); save(MSG_KEY, msgs);
@@ -352,12 +386,12 @@
   /* ---------- wiring ---------- */
   function open() {
     panel.classList.add('open'); save(SEEN_KEY, Date.now()); render();
-    flushOutbox().then(refreshInbox);
-    clearInterval(pollTimer);
-    pollTimer = setInterval(function () { if (!document.hidden) refreshInbox(); }, POLL_MS);
+    pollFailures = 0;
+    flushOutbox().then(function () { return refreshInbox(); }); // check starts on button press
+    schedulePoll();
     if (configured()) input.focus();
   }
-  function close() { panel.classList.remove('open'); clearInterval(pollTimer); renderFab(); }
+  function close() { panel.classList.remove('open'); clearTimeout(pollTimer); pollTimer = null; renderFab(); }
   fab.onclick = open; closeBtn.onclick = close;
   panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) close(); });
@@ -373,7 +407,12 @@
     pendingFile = fileInput.files && fileInput.files[0] || null;
     fileBtn.textContent = pendingFile ? '📎 ' + pendingFile.name.slice(0, 18) : 'ملف';
   };
-  addEventListener('online', function () { renderStatus(); flushOutbox().then(refreshInbox); });
+  addEventListener('online', function () { renderStatus(); pollFailures = 0; flushOutbox().then(function () { return refreshInbox(); }); });
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
+    else if (panel.classList.contains('open')) refreshInbox();
+  });
+  addEventListener('focus', function () { if (panel.classList.contains('open') && !document.hidden) refreshInbox(); });
   addEventListener('offline', function () { renderStatus(); });
   window.__apexMuse = { flush: flushOutbox, open: open, refresh: refreshInbox };
   renderFab();
