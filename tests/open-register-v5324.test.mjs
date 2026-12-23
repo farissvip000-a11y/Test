@@ -13,5 +13,5 @@ ok(src.includes('rate_limited') && src.includes('user_blocked'), 'limit/block er
 ok(src.includes('المراقبة السريعة') && src.includes('كل 5 ثواني') && src.includes('/wake-signal'), 'fast 5s monitoring setup in guide (like ours)');
 ok(src.includes('hook/مراقبة حدث') && src.includes('مهمة مجدولة'), 'hook first, scheduled fallback');
 ok(src.includes('ما فوري مضمون 100%'), 'honest near-instant limit');
-ok(sw.includes("SW_VERSION = '5.324'"), 'SW 5.324');
+ok(sw.includes("SW_VERSION = '5.325'"), 'SW 5.325');
 console.log(`PASS open-register-v5324 ${n}/${n}`);

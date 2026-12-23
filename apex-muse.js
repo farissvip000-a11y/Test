@@ -491,8 +491,19 @@
       delete dlProgress[m.id]; refreshProgressBar();
     });
   }
-  function ensureAllReplyMedia() {
-    msgs.forEach(function (m) { ensureReplyMedia(m); });
+  /* v5.325 (Fariss): received files NEVER auto-download — the user taps
+     «تنزيل» on the file card first (saves his mobile data). */
+  function ensureAllReplyMedia() { /* intentionally no-op */ }
+  function downloadReplyMedia(m) {
+    var mediaId = 'reply:' + m.id;
+    if (mediaCache[mediaId]) { render(); return Promise.resolve(); }
+    if (m.reply && m.reply.parts) return ensureReplyMedia(m);
+    if (m.reply && m.reply.b64) {
+      var mime = sniffMime(m.reply.b64, m.reply.att_mime, m.reply.att_name);
+      return saveToMedia(mediaId, m.reply.att_name || ('مرفق من ' + name()), mime,
+        base64Blob(m.reply.b64, mime)).then(function () { render(); });
+    }
+    return refreshInbox(true);
   }
   function saveMsgs() {
     save(MSG_KEY, msgs.map(function (m) {
@@ -514,7 +525,7 @@
     var path = '/v1/apex/messages' + (full ? '' : '?light=1');
     var headers = (!full && inboxEtag) ? { 'if-none-match': inboxEtag } : {};
     return call(path, { headers: headers }).then(function (j) {
-      pollFailures = 0;
+      pollFailures = 0; fitViewport();
       if (j.notModified) return;
       if (j.__etag) inboxEtag = j.__etag;
       if (j.muse_name && cfg.name !== j.muse_name) { cfg.name = cleanName(j.muse_name); save(CFG_KEY, cfg); }
@@ -599,6 +610,14 @@
     '.amr-menu button{display:flex;width:100%;gap:12px;align-items:center;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:13px 10px;border-radius:12px;cursor:pointer;text-align:start}',
     '.amr-menu button:active{background:rgba(127,127,160,.18)}.amr-menu button.danger{color:#DC2626}',
     '.amr-selbar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px;background:rgba(245,158,11,.16)}',
+    '.amr-searchbar{flex:none;display:flex;gap:4px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border,#ddd)}',
+    '.amr-searchbar input{flex:1;min-width:0;min-height:42px;border:1.5px solid var(--border,#ccc);border-radius:999px;padding:6px 14px;font:inherit;background:var(--surface2,#f3f4f6);color:inherit}',
+    '.amr-searchcount{font-size:.82rem;font-weight:800;white-space:nowrap;opacity:.8}',
+    '.amr-m.hit{outline:3px solid #F59E0B;outline-offset:2px}',
+    '.amr-ic svg{display:block}.amr-ic:active{background:rgba(127,127,160,.18)}',
+    '.amr-filecard{border:1px solid rgba(127,127,160,.3);background:linear-gradient(135deg,rgba(105,72,204,.14),rgba(14,165,164,.12))}',
+    '.amr-filecard .ic{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:linear-gradient(145deg,#6948CC,#0EA5A4);color:#fff}',
+    '.amr-dlbtn{display:inline-flex;gap:7px;align-items:center;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:900;cursor:pointer;background:linear-gradient(135deg,#6948CC,#0EA5A4);color:#fff;box-shadow:0 4px 14px rgba(75,58,154,.35)}',
     '.amr-editbox{width:100%;box-sizing:border-box;min-height:90px;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:inherit;color:inherit}'
   ].join('');
   var style = el('style'); style.textContent = css; document.head.appendChild(style);
@@ -613,19 +632,41 @@
   panel.setAttribute('aria-label', 'دردشة Muse داخل APEX');
   var sheet = el('div', 'amr-sheet');
   var head = el('div', 'amr-head');
-  var closeBtn = el('button', 'amr-ic', '→'); closeBtn.type = 'button';
+  var SVG = {
+    back: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    search: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg>',
+    tools: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a3 3 0 0 1 6 0v2M3 13h18"/></svg>',
+    gear: '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2Z"/></svg>',
+    clip: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 12.5-8.5 8.5a5.5 5.5 0 0 1-7.8-7.8L13 4.9a3.7 3.7 0 0 1 5.2 5.2l-8.2 8.2a1.85 1.85 0 0 1-2.6-2.6l7.4-7.4"/></svg>',
+    image: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 3.5 3.5L16 13l4 4"/></svg>',
+    file: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><path d="M14 3v5h5"/></svg>',
+    video: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3"/></svg>',
+    audio: '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V6l10-2v11"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="15" r="2.5"/></svg>',
+    download: '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0 4.5-4.5M12 15 7.5 10.5M4 20h16"/></svg>'
+  };
+  var closeBtn = el('button', 'amr-ic'); closeBtn.innerHTML = SVG.back; closeBtn.type = 'button';
   closeBtn.title = 'رجوع'; closeBtn.setAttribute('aria-label', 'رجوع من الدردشة');
   var avatar = el('div', 'amr-ava', 'ز'); avatar.setAttribute('aria-hidden', 'true');
   var title = el('b'); var status = el('span', 'amr-st'); status.setAttribute('role', 'status');
   var who = el('div', 'amr-who'); who.append(title, status);
-  var toolsBtn = el('button', 'amr-ic', '🧰'); toolsBtn.type = 'button';
+  var searchBtn = el('button', 'amr-ic'); searchBtn.type = 'button'; searchBtn.innerHTML = SVG.search;
+  searchBtn.title = 'بحث في الرسائل'; searchBtn.setAttribute('aria-label', 'بحث في الرسائل');
+  var toolsBtn = el('button', 'amr-ic'); toolsBtn.innerHTML = SVG.tools; toolsBtn.type = 'button';
   toolsBtn.title = 'أدوات زولاي داخل APEX (التقرير والملفات)'; toolsBtn.setAttribute('aria-label', 'الأدوات');
-  var setBtn = el('button', 'amr-ic', '⚙️'); setBtn.type = 'button';
+  var setBtn = el('button', 'amr-ic'); setBtn.innerHTML = SVG.gear; setBtn.type = 'button';
   setBtn.title = 'إعدادات الربط'; setBtn.setAttribute('aria-label', 'إعدادات الربط');
-  head.append(closeBtn, avatar, who, toolsBtn, setBtn);
+  head.append(closeBtn, avatar, who, searchBtn, toolsBtn, setBtn);
+  var searchBar = el('div', 'amr-searchbar'); searchBar.style.display = 'none';
+  var searchInput = el('input'); searchInput.type = 'search'; searchInput.placeholder = 'ابحث في الرسائل…';
+  searchInput.setAttribute('aria-label', 'بحث في الرسائل');
+  var searchCount = el('span', 'amr-searchcount', '');
+  var searchPrev = el('button', 'amr-ic', '↑'); searchPrev.type = 'button'; searchPrev.setAttribute('aria-label', 'النتيجة السابقة');
+  var searchNext = el('button', 'amr-ic', '↓'); searchNext.type = 'button'; searchNext.setAttribute('aria-label', 'النتيجة التالية');
+  var searchClose = el('button', 'amr-ic', '✕'); searchClose.type = 'button'; searchClose.setAttribute('aria-label', 'إغلاق البحث');
+  searchBar.append(searchInput, searchCount, searchPrev, searchNext, searchClose);
   var body = el('div', 'amr-body');
   var foot = el('div', 'amr-foot');
-  var fileBtn = el('button', 'amr-ic', '📎'); fileBtn.type = 'button'; fileBtn.title = 'إرفاق ملف'; fileBtn.setAttribute('aria-label', 'إرفاق ملف');
+  var fileBtn = el('button', 'amr-ic'); fileBtn.innerHTML = SVG.clip; fileBtn.type = 'button'; fileBtn.title = 'إرفاق ملف'; fileBtn.setAttribute('aria-label', 'إرفاق ملف');
   var fileInput = el('input'); fileInput.type = 'file'; fileInput.multiple = true; fileInput.accept = '*/*'; fileInput.hidden = true;
   var input = el('textarea'); input.maxLength = MAX_TEXT;
   input.setAttribute('aria-label', 'رسالتك إلى ' + name());
@@ -645,7 +686,7 @@
   quoteCancel.title = 'إلغاء الاقتباس'; quoteCancel.setAttribute('aria-label', 'إلغاء الاقتباس');
   quoteCancel.onclick = function () { quoteCtx = null; renderQuoteBar(); };
   quoteBar.append(quoteText, quoteCancel);
-  sheet.append(head, pinBar, body, selBar, progBar, chipBar, quoteBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
+  sheet.append(head, searchBar, pinBar, body, selBar, progBar, chipBar, quoteBar, foot); panel.appendChild(sheet); document.body.appendChild(panel);
 
   function unread() {
     var seen = load(SEEN_KEY, 0);
@@ -877,11 +918,24 @@
     var wrap = el('div', 'amr-media');
     var mime = sniffMime(att.b64, att.mime, att.name), kind = mediaKind(mime, att.name);
     var size = att.size || b64Bytes(att.b64);
+    if (att.needsDownload) {
+      var card0 = el('div', 'amr-filecard');
+      var ic0 = el('span', 'ic'); ic0.innerHTML = SVG[kind] || SVG.file;
+      var mid0 = el('span'); mid0.append(el('div', 'nm', att.name || 'ملف'),
+        el('div', 'sz', formatSize(size) + ' · اضغط تنزيل عشان ينزل'));
+      var dl0 = el('button', 'amr-dlbtn'); dl0.type = 'button';
+      dl0.innerHTML = SVG.download + '<span>تنزيل</span>';
+      dl0.setAttribute('aria-label', 'تنزيل ' + (att.name || 'الملف'));
+      dl0.onclick = function (e) { e.stopPropagation(); dl0.disabled = true;
+        dl0.querySelector('span').textContent = 'جارٍ التنزيل…'; att.onDownload && att.onDownload(); };
+      card0.append(ic0, mid0, dl0); wrap.appendChild(card0); return wrap;
+    }
     if (!att.b64 && !att.url) {
       var wait = el('div', 'amr-filecard');
       var prog = att.progress ? ' — ' + progressPct(att.progress.done, att.progress.total) +
         '% (جزء ' + att.progress.done + '/' + att.progress.total + ')' : ' — جارٍ التحميل…';
-      wait.append(el('span', 'ic', '⏳'), el('span', null, (att.name || 'مرفق') + prog));
+      var icw = el('span', 'ic'); icw.innerHTML = SVG[kind] || SVG.file;
+      wait.append(icw, el('span', null, (att.name || 'مرفق') + prog));
       wrap.appendChild(wait); return wrap;
     }
     if (kind === 'image') {
@@ -895,9 +949,9 @@
       wrap.appendChild(av);
     } else {
       var card = el('div', 'amr-filecard');
-      var icons = { pdf: '📕', file: '📄' };
       var mid = el('span'); mid.append(el('div', 'nm', att.name || 'ملف'), el('div', 'sz', formatSize(size) + ' · اضغط للفتح الكامل'));
-      card.append(el('span', 'ic', icons[kind] || '📄'), mid);
+      var icc = el('span', 'ic'); icc.innerHTML = SVG[kind] || SVG.file;
+      card.append(icc, mid);
       card.onclick = function () { openViewer(att); };
       wrap.appendChild(card); return wrap;
     }
@@ -905,10 +959,16 @@
     wrap.appendChild(meta);
     return wrap;
   }
+  var searchQuery = '', searchHits = [], searchIdx = -1;
   function render() {
     renderStatus();
     if (!panel.classList.contains('open')) return;
     if (!configured()) return renderSetup();
+    /* v5.325: never yank the reader to the end — polling re-renders keep
+       the scroll position (search/scroll-up stay put); only stick to the
+       bottom when already near it. */
+    var prevTop = body.scrollTop;
+    var nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 160;
     body.textContent = '';
     if (!msgs.length) body.appendChild(el('div', 'amr-note',
       'هذه دردشتك مع ' + name() + ' الحقيقي داخل APEX. الرسالة تصل صندوقه، ويرد عند متابعته — بلا أي خروج من التطبيق وبلا بديل آخر.'));
@@ -936,9 +996,11 @@
         if (m.reply.quote) a.appendChild(el('div', 'amr-quote', m.reply.quote));
         if (m.reply.b64 || m.reply.has_b64) {
           var got = mediaCache['reply:' + m.id];
-          a.appendChild(renderMedia({ b64: m.reply.b64, url: got && got.url, blob: got && got.blob,
+          a.appendChild(renderMedia({ b64: got ? m.reply.b64 : null, url: got && got.url, blob: got && got.blob,
             name: m.reply.att_name || ('مرفق من ' + name()), mime: m.reply.att_mime,
-            size: m.reply.att_size, progress: dlProgress[m.id] || null }));
+            size: m.reply.att_size, progress: dlProgress[m.id] || null,
+            needsDownload: !got && !dlProgress[m.id],
+            onDownload: function () { downloadReplyMedia(m); } }));
         }
         if (m.reply.text) a.appendChild(el('div', null, m.reply.text));
         var rowA = el('div', 'amr-row-a');
@@ -950,7 +1012,8 @@
       }
     });
     renderBars();
-    body.scrollTop = body.scrollHeight;
+    if (searchQuery) applySearch(false);
+    body.scrollTop = nearBottom && !searchQuery ? body.scrollHeight : prevTop;
     foot.style.display = '';
   }
 
@@ -1421,6 +1484,48 @@
     });
   }
 
+  /* ---------- v5.325 in-chat message search (stays where you are) ---------- */
+  function applySearch(jump) {
+    searchHits = [];
+    var q = searchQuery.trim().toLowerCase();
+    Array.prototype.forEach.call(body.querySelectorAll('.amr-m'), function (node) {
+      node.classList.remove('hit');
+      if (q && node.textContent.toLowerCase().indexOf(q) >= 0) searchHits.push(node);
+    });
+    searchCount.textContent = q ? (searchHits.length ? (Math.max(searchIdx, 0) + 1) + '/' + searchHits.length : 'لا نتائج') : '';
+    if (jump && searchHits.length) {
+      searchIdx = ((searchIdx % searchHits.length) + searchHits.length) % searchHits.length;
+      searchHits[searchIdx].classList.add('hit');
+      searchHits[searchIdx].scrollIntoView({ block: 'center' });
+      searchCount.textContent = (searchIdx + 1) + '/' + searchHits.length;
+    }
+  }
+  searchBtn.onclick = function () {
+    var show = searchBar.style.display === 'none';
+    searchBar.style.display = show ? 'flex' : 'none';
+    if (show) searchInput.focus();
+    else { searchQuery = ''; searchInput.value = ''; searchIdx = -1; applySearch(false); }
+  };
+  searchInput.addEventListener('input', function () {
+    searchQuery = searchInput.value; searchIdx = 0; applySearch(true);
+  });
+  searchNext.onclick = function () { searchIdx++; applySearch(true); };
+  searchPrev.onclick = function () { searchIdx--; applySearch(true); };
+  searchClose.onclick = function () { searchBtn.onclick(); };
+
+  /* ---------- v5.325 keyboard: sheet follows visualViewport exactly,
+     so no big empty gap is left where the keyboard was ---------- */
+  function fitViewport() {
+    if (!window.visualViewport) return;
+    var vv = window.visualViewport;
+    sheet.style.height = vv.height + 'px';
+    sheet.style.transform = 'translateY(' + vv.offsetTop + 'px)';
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', fitViewport);
+  }
+
   /* ---------- wiring ---------- */
   function open() {
     panel.classList.add('open'); save(SEEN_KEY, Date.now()); render(); renderChips();
@@ -1447,8 +1552,10 @@
   input.addEventListener('input', autoGrow);
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
   fileBtn.onclick = function () {
-    openMenu('إرفاق ملفات', [
-      { icon: '📱', label: 'من الجهاز (عدة ملفات سوا)', fn: function () { fileInput.click(); } },
+    openMenu('إرفاق', [
+      { icon: '🖼️', label: 'صورة', fn: function () { fileInput.accept = 'image/*'; fileInput.click(); } },
+      { icon: '🎬', label: 'فيديو', fn: function () { fileInput.accept = 'video/*'; fileInput.click(); } },
+      { icon: '📄', label: 'ملفات من الجهاز (عدة سوا)', fn: function () { fileInput.accept = '*/*'; fileInput.click(); } },
       { icon: '📚', label: 'من مكتبة APEX نفسها', fn: renderLibraryPicker }
     ]);
   };
