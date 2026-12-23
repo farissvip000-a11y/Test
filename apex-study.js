@@ -502,15 +502,14 @@ const descendants = (decks, id) => { const out = new Set([id]); let g = true; wh
 async function decksView(root) {
   const prefs = getPrefs(); const body = h('div');
   const primaryBtn = h('button', { class: 'btn btn-primary', 'data-primary': '1', id: 'fc-primary', onclick: () => newDeck(null), html: icon('plus') + `<span>${t('new_deck')}</span>` });
-  root.append(pageHead(t('nav_flashcards'), t('flashcards_sub'),
-    overflowMenu([
-      { icon: 'plus', label: t('new_deck'), run: () => newDeck(null) },
-      { icon: 'ai', label: t('ai_gen_cards_btn'), run: () => aiGenerate({ kind: 'cards', onDone: () => draw() }) },
-      { icon: 'search', label: t('browse'), run: () => go('flashcards/browse') },
-      { icon: 'image', label: L('إخفاء صورة (تشريح)', 'Image Occlusion (anatomy)'), run: () => window.ApexParity && window.ApexParity.openOcclusionStudio({ onDone: draw }) },
-      { icon: 'upload', label: t('import'), run: importFlow }
-    ]),
-    primaryBtn), body);
+  root.append(pageHead(t('nav_flashcards'), t('flashcards_sub'), primaryBtn),
+    h('div', { class: 'apex-action-row', role: 'toolbar', 'aria-label': L('إجراءات البطاقات', 'Card actions') },
+      h('button', { class: 'btn secondary', type: 'button', onclick: () => aiGenerate({ kind: 'cards', onDone: () => draw() }), html: icon('ai') + `<span>${t('ai_gen_cards_btn')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => newDeck(null), html: icon('plus') + `<span>${t('new_deck')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: importFlow, html: icon('upload') + `<span>${t('import')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => go('flashcards/browse'), html: icon('search') + `<span>${t('browse')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => window.ApexParity && window.ApexParity.openOcclusionStudio({ onDone: draw }), html: icon('image') + `<span>${L('إخفاء صورة', 'Image Occlusion')}</span>` })),
+    body);
 
   async function draw() {
     const [decks, cards, reviews] = await Promise.all([db.getAll('decks'), db.getAll('cards'), db.getAll('reviews')]);
@@ -590,14 +589,14 @@ async function deckView(root, id) {
   const body = h('div'); const prefs = getPrefs();
   root.append(h('div', { class: 'crumbs' }, h('button', { onclick: () => go('flashcards') }, t('nav_flashcards')), ' / ', h('b', null, deck.name)),
     pageHead(deck.name, null,
-      overflowMenu([
-        { icon: 'edit', label: t('manage'), run: menu },
-        { icon: 'list', label: t('browse'), run: () => go(`flashcards/browse?deck=${id}`) },
-        { icon: 'image', label: L('إخفاء صورة (تشريح)', 'Image Occlusion (anatomy)'), run: () => window.ApexParity && window.ApexParity.openOcclusionStudio({ deckId: id, onDone: draw }) },
-        { icon: 'ai', label: t('ai_gen_cards_btn'), run: () => aiGenerate({ kind: 'cards', deckId: id, onDone: () => draw() }) }
-      ]),
       h('button', { class: 'btn secondary', onclick: () => openCardEditor({ deckId: id, onDone: draw }), html: icon('plus') + `<span>${t('add_card')}</span>` }),
-      h('button', { class: 'btn btn-primary', 'data-primary': '1', id: 'study-btn', onclick: () => go(`flashcards/review/${id}`), html: icon('play') + `<span>${t('study')}</span>` })), body);
+      h('button', { class: 'btn btn-primary', 'data-primary': '1', id: 'study-btn', onclick: () => go(`flashcards/review/${id}`), html: icon('play') + `<span>${t('study')}</span>` })),
+    h('div', { class: 'apex-action-row', role: 'toolbar', 'aria-label': L('إجراءات المجموعة', 'Deck actions') },
+      h('button', { class: 'btn secondary', type: 'button', onclick: () => aiGenerate({ kind: 'cards', deckId: id, onDone: () => draw() }), html: icon('ai') + `<span>${t('ai_gen_cards_btn')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => go(`flashcards/browse?deck=${id}`), html: icon('list') + `<span>${t('browse')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => window.ApexParity && window.ApexParity.openOcclusionStudio({ deckId: id, onDone: draw }), html: icon('image') + `<span>${L('إخفاء صورة', 'Image Occlusion')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: menu, html: icon('edit') + `<span>${t('manage')}</span>` })),
+    body);
   async function draw() {
     const [decks, cards, reviews] = await Promise.all([db.getAll('decks'), db.getAll('cards'), db.getAll('reviews')]);
     const ids = descendants(decks, id); const mine = cards.filter((c) => ids.has(c.deckId)); const myIds = new Set(mine.map((c) => c.id)); const rev = reviews.filter((r) => myIds.has(r.cardId));
@@ -1543,6 +1542,16 @@ async function collectExtras() {
   extras.push({ path: 'extras/localstorage.json', data: collectLocalStorage() });
   return extras;
 }
+/* Phase4: notes-scope backup also carries mind maps (they are notes). */
+async function collectMindExtras() {
+  const extras = [];
+  extras.push({ path: 'extras/mindmaps.json', data: (await sideAll(SIDE_DBS[3], 'maps')).values });
+  extras.push({ path: 'extras/mindmaps-meta.json', data: (await sideAll(SIDE_DBS[3], 'meta')).values });
+  extras.push({ path: 'extras/mind-studio.json', data: (await sideAll(SIDE_DBS[4], 'maps')).values });
+  const mindBlobs = await sideAll(SIDE_DBS[4], 'blobs');
+  mindBlobs.keys.forEach((k, i) => { const b = mindBlobs.values[i]; if (b && typeof b.arrayBuffer === 'function') extras.push({ path: 'extras/mind-studio-blobs/' + encodeURIComponent(String(k)), blob: b }); });
+  return extras;
+}
 async function applyExtras(p, mode) {
   const ex = p.extras || {}; if (!Object.keys(ex).length && !(p.extraBlobs || []).length) return; // old backup: leave side data untouched, even on replace
   const putAll = async (def, store, records, keyOf) => { const d = await sideOpen(def); try { await new Promise((res, rej) => {
@@ -1565,7 +1574,7 @@ async function applyExtras(p, mode) {
       if (mode === 'replace') os.clear(); rows.forEach(([k, blob]) => os.put(blob, k));
       tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('mind blob restore aborted')); });
   } finally { d.close(); } }
-  if ((p.extraBlobs || []).length || mode === 'replace') { const d = await sideOpen(SIDE_DBS[1]); try {
+  if ((p.extraBlobs || []).some((b) => b.path.startsWith('extras/audiolec-audio/')) || (mode === 'replace' && ex['audiolec-projects'])) { const d = await sideOpen(SIDE_DBS[1]); try {
     const have = mode === 'merge' ? new Set((await sideReq(d.transaction('audio', 'readonly').objectStore('audio').getAllKeys())).map(String)) : new Set();
     const rows = []; for (const b of p.extraBlobs || []) if (b.path.startsWith('extras/audiolec-audio/') && !have.has(b.key)) rows.push([b.key, await p.readExtraBlob(b.path, b.type)]);
     await new Promise((res, rej) => { const tx = d.transaction('audio', 'readwrite'); const os = tx.objectStore('audio');
@@ -1584,8 +1593,12 @@ async function collect(scope) {
   // (annotated documents only) and ink/text sheets (stats ink:/sheets: only).
   // Private-sheet derivatives stay excluded; merge-only restore (partial scope).
   if (scope === 'notes') {
-    if (stores.documents) stores.documents = stores.documents.filter((d) => (d.pageNotes && d.pageNotes.length) || (d.highlights && d.highlights.length));
-    if (stores.stats) stores.stats = stores.stats.filter((r) => /^(ink|sheets):/.test(String(r?.key || '')) && !String(r?.key || '').includes('lower-private-sheet-v1'));
+    const NL = window.ApexNotesLinks;
+    if (NL && NL.notesBackupFilter) Object.assign(stores, NL.notesBackupFilter(stores));
+    else {
+      if (stores.documents) stores.documents = stores.documents.filter((d) => d.kind === 'note' || (d.pageNotes && d.pageNotes.length) || (d.highlights && d.highlights.length));
+      if (stores.stats) stores.stats = stores.stats.filter((r) => /^(ink|sheets):/.test(String(r?.key || '')) && !String(r?.key || '').includes('lower-private-sheet-v1'));
+    }
   }
   // v5.220 red-team: private-sheet viewer derivatives (OCR/ink/sheets/rot
   // keyed by the private doc id in stats) never enter backups.
@@ -1618,6 +1631,7 @@ async function collect(scope) {
         stores.recordings = fresh; }
     } catch (e) { /* snapshot already collected; merge is best-effort */ }
     extras = await collectExtras(); }
+  if (scope === 'notes') { try { extras = await collectMindExtras(); } catch (e) { extras = []; } }
   return { stores, blobs, extras };
 }
 
@@ -1789,7 +1803,7 @@ function stripSecrets(value) {
 // secrets are stripped from every JSON payload exactly like main stores.
 const EXTRA_PATH_RE = /^extras\/(zolai|audiolec-projects|videotr-projects|videotr-terms|mindmaps|mindmaps-meta|mind-studio|localstorage)\.json$|^extras\/(audiolec-audio|mind-studio-blobs)\/[A-Za-z0-9._~%-]+$/;
 async function buildBackup(src, { scope = 'all', onProgress = () => {} } = {}) {
-  const zip = new (JSZ())(); const files = {}; const counts = {}; const names = Object.keys(src.stores); let i = 0; const extras = scope === 'all' ? (src.extras || []) : []; const total = names.length + (src.blobs?.length || 0) + extras.length || 1;
+  const zip = new (JSZ())(); const files = {}; const counts = {}; const names = Object.keys(src.stores); let i = 0; const extras = (scope === 'all' || scope === 'notes') ? (src.extras || []) : []; const total = names.length + (src.blobs?.length || 0) + extras.length || 1;
   for (const n of names) { const u8 = enc.encode(JSON.stringify(stripSecrets(src.stores[n]))); zip.file(`data/${n}.json`, u8); files[`data/${n}.json`] = { sha256: await sha256(u8), size: u8.length }; counts[n] = src.stores[n].length; onProgress(++i / total * 0.9); }
   for (const b of src.blobs || []) { const u8 = new Uint8Array(await b.blob.arrayBuffer()); zip.file(`blobs/${b.id}`, u8, { compression: 'STORE' }); files[`blobs/${b.id}`] = { sha256: await sha256(u8), size: u8.length, type: b.blob.type || '' }; onProgress(++i / total * 0.9); }
   counts.blobs = src.blobs?.length || 0;

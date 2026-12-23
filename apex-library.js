@@ -418,12 +418,13 @@ async function subjectView(root, subjectId, folderId) {
     h('button', { onclick: () => go(`library/s/${subjectId}`) }, subject.name),
     path.map((f) => [' / ', h('button', { onclick: () => go(`library/s/${subjectId}/${f.id}`) }, f.name)]));
   root.append(crumbs, pageHead(path.length ? path[path.length - 1].name : subject.name, null,
-    overflowMenu([
-      { icon: 'folder', label: t('add_folder'), run: addFolder },
-      { icon: 'note', label: t('add_note'), run: addNote },
-      { icon: 'image', label: getLang() === 'ar' ? 'بحث عن صور' : 'Search images', run: () => openMedicalImageSearch(subjectId, folderId, draw) }
-    ], { label: getLang() === 'ar' ? 'إضافة' : 'Add' }),
-    h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: addFiles, html: icon('upload') + `<span>${t('add_files')}</span>` })), body);
+    h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: addFiles, html: icon('upload') + `<span>${t('add_files')}</span>` })),
+    h('div', { class: 'apex-action-row', role: 'toolbar', 'aria-label': getLang() === 'ar' ? 'إجراءات المكتبة' : 'Library actions' },
+      h('button', { class: 'btn secondary', type: 'button', onclick: addFiles, html: icon('upload') + `<span>${t('add_files')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: addFolder, html: icon('folder') + `<span>${t('add_folder')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: addNote, html: icon('note') + `<span>${t('add_note')}</span>` }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: () => openMedicalImageSearch(subjectId, folderId, draw), html: icon('image') + `<span>${getLang() === 'ar' ? 'بحث صورة' : 'Image search'}</span>` })),
+    body);
 
   const draw = async () => {
     const [folders, docs, subjects] = await Promise.all([db.byIndex('folders', 'subjectId', subjectId), db.byIndex('documents', 'subjectId', subjectId), repo.listSubjects()]);
@@ -3818,8 +3819,11 @@ if (!document.getElementById('ink-css')) document.head.append(h('style', { id: '
 const inkNorm = (e, c) => {
   const r = c.rect || c.getBoundingClientRect();
   const x = (e.clientX - r.left) / (r.width || 1), y = (e.clientY - r.top) / (r.height || 1);
-  return [+Math.min(1, Math.max(0, x)).toFixed(4), +Math.min(1, Math.max(0, y)).toFixed(4)];
+  const pt = [+Math.min(1, Math.max(0, x)).toFixed(4), +Math.min(1, Math.max(0, y)).toFixed(4)];
+  if (e.pointerType === 'pen' && e.pressure > 0) pt.push(+Math.min(1, e.pressure).toFixed(3));
+  return pt;
 };
+const penLogic = () => window.ApexPenLogic || null;
 // Smooth curve through the points (midpoint quadratics), so fast strokes do not look angular.
 function inkPath(g, pts, W, H) {
   g.beginPath(); if (!pts.length) return;
@@ -3831,6 +3835,21 @@ function inkPath(g, pts, W, H) {
   }
   const l = pts[pts.length - 1]; g.lineTo(l[0] * W, l[1] * H);
 }
+function inkStroke(g, st, W, H) {
+  const PL = penLogic();
+  const pts = PL ? PL.smooth(PL.decimate(st.pts)) : st.pts;
+  const hasP = pts.some((q) => q[2] != null);
+  if (!hasP || st.tool === 'highlighter' || st.tool === 'eraser') { inkPath(g, pts, W, H); g.stroke(); return; }
+  const T = INK_TOOLS[st.tool] || INK_TOOLS.pen;
+  for (let i = 1; i < pts.length; i++) {
+    g.lineWidth = Math.max(0.5, (PL ? PL.pressureWidth(st.size, pts[i][2], st.tool) : st.size) * (W / 600) * T.mul);
+    g.beginPath();
+    const a = pts[Math.max(0, i - 1)], b = pts[i], c2 = pts[Math.min(pts.length - 1, i + 1)];
+    g.moveTo(a[0] * W, a[1] * H);
+    g.quadraticCurveTo(b[0] * W, b[1] * H, (b[0] + c2[0]) / 2 * W, (b[1] + c2[1]) / 2 * H);
+    g.stroke();
+  }
+}
 function inkStyle(g, s, W) {
   const T = INK_TOOLS[s.tool] || INK_TOOLS.pen;
   g.globalAlpha = T.alpha; g.strokeStyle = s.color; g.lineWidth = Math.max(0.5, (Number(s.size) || 3) * (W / 600) * T.mul);
@@ -3839,6 +3858,10 @@ function inkStyle(g, s, W) {
 }
 function makeInk(docId) {
   const ink = { docId, active: false, tool: 'pen', color: INK_COLORS[1], size: 3, pages: new Map(), ctrls: new Set(), hosts: new Map() };
+  ink.hist = new Map(); ink.meter = window.ApexPenLogic ? window.ApexPenLogic.frameMeter() : null;
+  ink.stats = () => (ink.meter ? ink.meter.stats() : { frames: 0, emaMs: 0, maxMs: 0 });
+  const histOf = (n) => { if (!ink.hist.has(n)) ink.hist.set(n, window.ApexPenLogic ? window.ApexPenLogic.createHistory(60) : null); return ink.hist.get(n); };
+  ink._pushHist = (n) => { const hh = histOf(n); if (hh) hh.push((ink.pages.get(n) || []).slice()); };
   const key = (n) => `ink:${docId}:${n}`;
   ink.load = async (n) => {
     if (!docId) return [];
@@ -3871,10 +3894,21 @@ function makeInk(docId) {
       if (c.cur.tool === 'eraser') { g.globalAlpha = 0.45; g.strokeStyle = '#64748b'; g.lineWidth = Math.max(0.5, (Number(c.cur.size) || 3) * (c.W / 600) * INK_TOOLS.eraser.mul); g.lineCap = 'round'; g.lineJoin = 'round'; g.globalCompositeOperation = 'source-over'; }
       else inkStyle(g, c.cur, c.W);
     }
+    const t0 = performance.now();
     const start = Math.max(1, c.liveN || 0);
-    g.beginPath(); g.moveTo(pts[start - 1][0] * c.W, pts[start - 1][1] * c.H);
-    for (let i = start; i < pts.length; i++) g.lineTo(pts[i][0] * c.W, pts[i][1] * c.H);
+    const PL = penLogic();
+    if (PL && c.cur.tool !== 'eraser' && pts.some((q) => q[2] != null)) {
+      g.lineWidth = Math.max(0.5, PL.pressureWidth(c.cur.size, pts[pts.length - 1][2], c.cur.tool) * (c.W / 600));
+    }
+    g.beginPath();
+    const p0 = pts[start - 1];
+    g.moveTo(p0[0] * c.W, p0[1] * c.H);
+    for (let i = start; i < pts.length; i++) {
+      const b = pts[i], nx = pts[Math.min(pts.length - 1, i + 1)];
+      g.quadraticCurveTo(b[0] * c.W, b[1] * c.H, (b[0] + nx[0]) / 2 * c.W, (b[1] + nx[1]) / 2 * c.H);
+    }
     g.stroke(); c.liveN = pts.length;
+    if (ink.meter) ink.meter.sample(performance.now() - t0);
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
   };
   ink.schedule = (c) => { if (!c.raf) c.raf = requestAnimationFrame(() => { c.raf = 0; ink.drawLive(c); }); };
@@ -3888,7 +3922,7 @@ function makeInk(docId) {
     const bw = Math.round(W * dpr), bh = Math.round(H * dpr);
     if (c.main.width !== bw || c.main.height !== bh) { c.main.width = c.live.width = bw; c.main.height = c.live.height = bh; }
     const g = c.main.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
-    for (const st of ink.pages.get(c.n) || []) { inkStyle(g, st, W); inkPath(g, st.pts, W, H); g.stroke(); }
+    for (const st of ink.pages.get(c.n) || []) { inkStyle(g, st, W); inkStroke(g, st, W, H); }
     g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     ink.drawLive(c);
   };
@@ -3919,6 +3953,8 @@ function makeInk(docId) {
   ink.setActive = (v) => { ink.active = v; for (const host of [...ink.hosts.keys()]) ink.sync(host); };
   ink.down = (c, e) => {
     if (!ink.active || e.button > 0) return;
+    if (e.pointerType === 'pen') ink.penDown = true;
+    else if (ink.penDown) return; // palm rejection while the pen is down
     ink.ptrs = ink.ptrs || new Set(); ink.ptrs.add(e.pointerId);
     if (ink.ptrs.size > 1) { if (c.cur) { c.cur = null; ink.drawLive(c); } return; } // second finger: pinch, not ink
     e.preventDefault(); try { c.live.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
@@ -3928,26 +3964,38 @@ function makeInk(docId) {
   ink.move = (c, e) => {
     if (!c.cur || e.pointerId !== c.cur.pid || (ink.ptrs && ink.ptrs.size > 1)) return;
     const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
-    (list.length ? list : [e]).forEach((ev) => c.cur.pts.push(inkNorm(ev, c.live)));
+    const PL = penLogic();
+    (list.length ? list : [e]).forEach((ev) => {
+      const pt = inkNorm(ev, c.live), last = c.cur.pts[c.cur.pts.length - 1];
+      if (!last || !PL || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 0.0008) c.cur.pts.push(pt);
+      else if (pt[2] != null) last[2] = pt[2];
+    });
     ink.schedule(c);
   };
   ink.up = (c, e) => {
+    if (e.pointerType === 'pen') ink.penDown = false;
     ink.ptrs = ink.ptrs || new Set(); ink.ptrs.delete(e.pointerId);
     if (!c.cur) return;
     if (e.pointerId !== c.cur.pid || ink.ptrs.size > 0) { c.cur = null; c.rect = null; ink.drawLive(c); return; } // pinch started: drop the partial stroke
     c.cur.pts.push(inkNorm(e, c.live));
     const st = c.cur; c.cur = null; c.rect = null; if (st.pts.length < 2) st.pts.push(st.pts[0]);
-    const arr = ink.pages.get(c.n) || []; arr.push(st); ink.pages.set(c.n, arr);
+    ink._pushHist(c.n); const arr = ink.pages.get(c.n) || []; arr.push(st); ink.pages.set(c.n, arr);
     if (st.tool === 'eraser') ink.redrawPage(c.n);
     else {
       const g = c.main.getContext('2d'); g.setTransform(c.dpr, 0, 0, c.dpr, 0, 0);
-      inkStyle(g, st, c.W); inkPath(g, st.pts, c.W, c.H); g.stroke(); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      inkStyle(g, st, c.W); inkStroke(g, st, c.W, c.H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
     }
     ink.drawLive(c); ink.save(c.n);
   };
   ink.redrawPage = (n) => { for (const [host, pn] of ink.hosts) if (pn === n && host.isConnected) ink.sync(host); };
-  ink.undo = (n) => { const a = ink.pages.get(n); if (a && a.length) { a.pop(); ink.save(n); ink.redrawPage(n); } };
-  ink.clear = (n) => { ink.pages.set(n, []); ink.save(n); ink.redrawPage(n); };
+  ink.undo = (n) => { const hh = histOf(n); const cur = ink.pages.get(n) || [];
+    const prev = hh ? hh.undo(cur.slice()) : null;
+    if (prev) { ink.pages.set(n, prev); ink.save(n); ink.redrawPage(n); }
+    else if (cur.length) { cur.pop(); ink.save(n); ink.redrawPage(n); } };
+  ink.redo = (n) => { const hh = histOf(n); if (!hh) return;
+    const next = hh.redo((ink.pages.get(n) || []).slice());
+    if (next) { ink.pages.set(n, next); ink.save(n); ink.redrawPage(n); } };
+  ink.clear = (n) => { ink._pushHist(n); ink.pages.set(n, []); ink.save(n); ink.redrawPage(n); };
   ink.prune = () => { for (const [host] of [...ink.hosts]) if (!host.isConnected) { const c = host._ink; if (c) { clearTimeout(c.t); c.ro?.disconnect(); ink.ctrls.delete(c); } ink.hosts.delete(host); } };
   // Registers a page or slide. Loads its strokes and creates the layers only if needed.
   ink.attach = async (host, n) => {
@@ -3968,8 +4016,9 @@ function makeInkPanel(ink, getPage) {
   const dotSize = () => { const d = Math.min(26, Math.max(3, ink.size * 1.6)); dot.style.width = dot.style.height = d + 'px'; sizeNum.textContent = Number(ink.size).toFixed(1); };
   const slider = h('input', { type: 'range', min: '0.5', max: '18', step: '0.5', value: String(ink.size), title: t('ink_size'), oninput: (e) => { ink.size = +e.target.value; dotSize(); } });
   const undo = h('button', { class: 'btn ghost sm', type: 'button', onclick: () => ink.undo(getPage()) }, t('ink_undo'));
+  const redo = h('button', { class: 'btn ghost sm', type: 'button', title: document.documentElement.lang === 'en' ? 'Redo' : 'إعادة', onclick: () => ink.redo && ink.redo(getPage()) }, document.documentElement.lang === 'en' ? 'Redo' : 'إعادة');
   const clear = h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (window.confirm(t('ink_confirm'))) ink.clear(getPage()); } }, t('ink_clear'));
-  panel.append(...tools, ...colors, h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, slider, sizeNum, h('span', { style: { display: 'inline-flex', width: '28px', height: '28px', alignItems: 'center', justifyContent: 'center', color: 'var(--ink, #111827)' } }, dot)), undo, clear);
+  panel.append(...tools, ...colors, h('span', { style: { display: 'inline-flex', alignItems: 'center', gap: '6px' } }, slider, sizeNum, h('span', { style: { display: 'inline-flex', width: '28px', height: '28px', alignItems: 'center', justifyContent: 'center', color: 'var(--ink, #111827)' } }, dot)), undo, redo, clear);
   function paint() {
     tools.forEach((b, i) => { const k = Object.keys(INK_TOOLS)[i]; b.style.outline = ink.tool === k ? '2px solid #7c3aed' : 'none'; });
     colors.forEach((b, i) => { b.style.outline = INK_COLORS[i] === ink.color ? '3px solid #7c3aed' : 'none'; });
@@ -4014,7 +4063,7 @@ async function openSheets(docId, anchor = 0) {
   const titleEl = h('b', { style: { flex: '1 1 140px', minWidth: '0', textAlign: 'center', color: '#fff', fontSize: '15px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } });
   const cnt = h('span', { style: { color: '#cbd5e1', fontSize: '13px', flex: '0 0 auto' } });
   const topBar = h('div', { style: { display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 6px', padding: '8px 10px', background: '#111827' } },
-    ico('✓', () => close()), ico('↶', () => ink.undo(list[idx].id)), titleEl, ico('‹', () => go(-1)), cnt, ico('›', () => go(1)), ico('+', () => addSheet()), ico('🗑', () => delSheet()), ico('→', () => close()));
+    ico('✓', () => close()), ico('↶', () => ink.undo(list[idx].id)), ico('↷', () => ink.redo && ink.redo(list[idx].id)), titleEl, ico('‹', () => go(-1)), cnt, ico('›', () => go(1)), ico('+', () => addSheet()), ico('🗑', () => delSheet()), ico('→', () => close()));
   // Tool row: colors, pen tools, size with its number
   const COLORS = ['#2563eb', '#16a34a', '#facc15', '#e11d48', '#111827'];
   const TOOLS = [['pen', '✎'], ['highlighter', '▮'], ['pencil', '✐'], ['eraser', '⌫']];
@@ -5675,7 +5724,7 @@ const { go } = __r('js/router.js');
 async function render(root, { args }) { return args[0] ? editor(root, args[0]) : list(root); }
 
 async function list(root) {
-  let q = ''; let subj = ''; let fav = false; const body = h('div');
+  let q = ''; let subj = ''; let fav = false; let folder = ''; let trash = false; const body = h('div');
   const tplBtn = h('button', { class: 'btn ghost', onclick: newFromTemplate }, getLang() === 'ar' ? 'قالب' : 'Template');
   root.append(pageHead(t('nav_notes'), t('notes_sub'), h('button', { class: 'btn ghost', onclick: exportAll, html: icon('download') + `<span>${t('export_notes')}</span>` }), tplBtn, h('button', { class: 'btn', onclick: newNote, html: icon('plus') + `<span>${t('new_note')}</span>` })), body);
   async function newFromTemplate() {
@@ -5688,29 +5737,47 @@ async function list(root) {
   }
   async function draw() {
     const [notes, subjects] = await Promise.all([db.getAll('notes'), listSubjects()]); body.textContent = '';
-    body.append(h('div', { class: 'toolbar' }, h('input', { type: 'search', placeholder: t('search_notes'), value: q, oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) }),
+    const NL0 = window.ApexNotesLinks;
+    const folders = NL0 ? NL0.foldersOf(notes) : [...new Set(notes.map((n) => n.folder).filter(Boolean))];
+    const trashN = notes.filter((n) => n.trashedAt).length;
+    body.append(h('div', { class: 'toolbar apex-action-row' }, h('input', { type: 'search', placeholder: t('search_notes'), value: q, oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) }),
       h('select', { style: { maxWidth: '220px' }, onchange: (e) => { subj = e.target.value; draw(); } }, h('option', { value: '' }, t('all_subjects')), subjects.map((s) => h('option', { value: s.id, selected: s.id === subj }, s.name))),
-      h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: fav, onchange: (e) => { fav = e.target.checked; draw(); } }), t('favorites_only'))));
+      h('select', { style: { maxWidth: '200px' }, 'aria-label': getLang() === 'ar' ? 'المجلد' : 'Folder', onchange: (e) => { folder = e.target.value; draw(); } },
+        h('option', { value: '' }, getLang() === 'ar' ? 'كل المجلدات' : 'All folders'),
+        folders.map((f) => h('option', { value: f, selected: f === folder }, '📁 ' + f))),
+      h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: fav, onchange: (e) => { fav = e.target.checked; draw(); } }), t('favorites_only')),
+      h('button', { class: 'btn ghost small' + (trash ? ' on' : ''), type: 'button', onclick: () => { trash = !trash; draw(); } },
+        (getLang() === 'ar' ? '🗑 السلة' : '🗑 Trash') + (trashN ? ` (${trashN})` : ''))));
     // v5.305 parity: Arabic-normalized search (همزة/ة/ى/تشكيل) + tag:x operator
     const NL = window.ApexNotesLinks;
-    let pool = notes.filter((n) => (!subj || n.subjectId === subj) && (!fav || n.favorite));
+    let pool = notes.filter((n) => (!subj || n.subjectId === subj) && (!fav || n.favorite)
+      && (trash ? !!n.trashedAt : !n.trashedAt) && (!folder || (n.folder || n.folderId || '') === folder));
     let out;
     if (q && NL) {
       const items = NL.collectSearchItems({ notes: pool });
       const hitIds = new Set(NL.searchItems(items, q, 500).map((i) => i.id));
-      out = pool.filter((n) => hitIds.has(n.id)).sort((a, b) => b.updated - a.updated);
+      out = pool.filter((n) => hitIds.has(n.id)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated - a.updated);
     } else if (q) {
       const ql = q.toLowerCase();
-      out = pool.filter((n) => (n.title + ' ' + stripHtml(n.body || '') + ' ' + (n.tags || []).join(' ')).toLowerCase().includes(ql)).sort((a, b) => b.updated - a.updated);
-    } else out = pool.sort((a, b) => b.updated - a.updated);
+      out = pool.filter((n) => (n.title + ' ' + stripHtml(n.body || '') + ' ' + (n.tags || []).join(' ')).toLowerCase().includes(ql)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated - a.updated);
+    } else out = pool.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated - a.updated);
     if (!out.length) return body.append(emptyState(notes.length ? t('no_results') : t('no_notes'), 'empty-generic', notes.length ? null : h('button', { class: 'btn', onclick: newNote, html: icon('plus') + `<span>${t('new_note')}</span>` })));
     const grid = h('div', { class: 'grid auto' });
     out.forEach((n) => grid.append(h('div', { class: 'card click note-card', onclick: () => go(`notes/${n.id}`) }, h('div', { class: 'row' }, h('b', { class: 'grow ellipsis' }, n.title || t('untitled')), h('button', { class: 'btn small icon ghost', 'aria-label': t('favorite'), style: { color: n.favorite ? 'var(--warn)' : '' }, onclick: async (e) => { e.stopPropagation(); await db.put('notes', { ...n, favorite: n.favorite ? 0 : 1 }); draw(); }, html: icon('star') })),
-      h('div', { class: 'preview' }, stripHtml(n.body || '').slice(0, 200) || '…'), h('div', { class: 'row wrap gap-s' }, n.subjectId ? h('span', { class: 'chip' }, subjects.find((s) => s.id === n.subjectId)?.name || '') : null, (n.tags || []).slice(0, 3).map((x) => h('span', { class: 'chip' }, '#' + x))), h('div', { class: 'small muted' }, new Date(n.updated).toLocaleDateString(getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US')))));
+      h('div', { class: 'preview' }, stripHtml(n.body || '').slice(0, 200) || '…'),
+      h('div', { class: 'row wrap gap-s' },
+        n.pinned ? h('span', { class: 'chip' }, '📌 ' + (getLang() === 'ar' ? 'مثبتة' : 'Pinned')) : null,
+        (n.folder || n.folderId) ? h('span', { class: 'chip' }, '📁 ' + (n.folder || n.folderId)) : null,
+        n.subjectId ? h('span', { class: 'chip' }, subjects.find((s) => s.id === n.subjectId)?.name || '') : null,
+        (n.tags || []).slice(0, 3).map((x) => h('span', { class: 'chip' }, '#' + x))),
+      h('div', { class: 'row wrap gap-s' }, h('span', { class: 'small muted grow' }, new Date(n.updated).toLocaleDateString(getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US')),
+        trash
+          ? h('button', { class: 'btn small secondary', type: 'button', onclick: async (e) => { e.stopPropagation(); const cur = await db.get('notes', n.id); if (cur) { const { trashedAt, ...rest } = cur; await db.put('notes', { ...rest, updated: Date.now() }); } draw(); } }, getLang() === 'ar' ? 'استعادة' : 'Restore')
+          : h('button', { class: 'btn small ghost', type: 'button', 'aria-label': getLang() === 'ar' ? 'تثبيت' : 'Pin', onclick: async (e) => { e.stopPropagation(); const cur = await db.get('notes', n.id); if (cur) await db.put('notes', { ...cur, pinned: cur.pinned ? 0 : 1 }); draw(); } }, n.pinned ? '📌' : '📍')))));
     body.append(grid);
   }
   async function newNote() { const n = await db.create('notes', { title: '', body: '', subjectId: null, documentId: null, tags: [], favorite: 0 }, 'note'); go(`notes/${n.id}`); }
-  async function exportAll() { const notes = await db.getAll('notes'); if (!notes.length) return toast(t('no_notes'), 'err'); download(new Blob([notes.map(toMarkdown).join('\n\n')], { type: 'text/markdown;charset=utf-8' }), 'fariss-notes.md'); toast(t('export_done', { n: notes.length }), 'ok'); }
+  async function exportAll() { const notes = (await db.getAll('notes')).filter((n) => !n.trashedAt); if (!notes.length) return toast(t('no_notes'), 'err'); download(new Blob([notes.map(toMarkdown).join('\n\n')], { type: 'text/markdown;charset=utf-8' }), 'fariss-notes.md'); toast(t('export_done', { n: notes.length }), 'ok'); }
   await draw();
 }
 
@@ -5726,12 +5793,15 @@ async function editor(root, id) {
   const [subjects, docs] = await Promise.all([listSubjects(), db.getAll('documents')]); let dirty = false; const status = h('span', { class: 'small muted' });
   const title = h('input', { class: 'editor-title', value: n.title, placeholder: t('untitled'), dir: 'auto' }); const ed = h('div', { class: 'editor selectable', contenteditable: 'true', dir: 'auto', html: sanitizeHtml(n.body || '') });
   const tags = h('input', { value: (n.tags || []).join(' '), placeholder: t('tags_ph') });
+  const folderIn = h('input', { value: n.folder || n.folderId || '', placeholder: getLang() === 'ar' ? 'مجلد (مثال: تشريح/عضلات)' : 'Folder (e.g. Anatomy/Muscles)', dir: 'auto' });
+  let pinned = !!n.pinned;
+  const pinBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { pinned = !pinned; pinBtn.textContent = pinned ? '📌 ' + (getLang() === 'ar' ? 'مثبتة' : 'Pinned') : '📍 ' + (getLang() === 'ar' ? 'تثبيت' : 'Pin'); mark(); } }, pinned ? '📌 ' + (getLang() === 'ar' ? 'مثبتة' : 'Pinned') : '📍 ' + (getLang() === 'ar' ? 'تثبيت' : 'Pin'));
   const aliases = h('input', { value: (n.aliases || []).join('، '), placeholder: getLang() === 'ar' ? 'أسماء بديلة للروابط [[...]] مفصولة بفاصلة' : 'Aliases for [[...]] links, comma separated', dir: 'auto' });
   const wordCount = h('span', { class: 'small muted' });
   const subjSel = h('select', { onchange: () => { fillDocs(); mark(); } }, h('option', { value: '' }, t('none')), subjects.map((s) => h('option', { value: s.id, selected: s.id === n.subjectId }, s.name)));
   const docSel = h('select', { onchange: mark }); const fillDocs = () => { const keep = docSel.value || n.documentId || ''; docSel.textContent = ''; docSel.append(h('option', { value: '' }, t('none'))); docs.filter((d) => d.kind !== 'note' && (!subjSel.value || d.subjectId === subjSel.value)).forEach((d) => docSel.append(h('option', { value: d.id, selected: d.id === keep }, d.name))); }; fillDocs();
   let favorite = !!n.favorite; const favBtn = h('button', { class: 'btn ghost', onclick: () => { favorite = !favorite; favBtn.style.color = favorite ? 'var(--warn)' : ''; mark(); }, html: icon('star') + `<span>${t('favorite')}</span>`, style: { color: favorite ? 'var(--warn)' : '' } });
-  const save = async () => { const cur = await db.get('notes', id); if (!cur) return; await db.put('notes', { ...cur, title: title.value.trim(), body: sanitizeHtml(ed.innerHTML), subjectId: subjSel.value || null, documentId: docSel.value || null, tags: uniq(tags.value.split(/[\s,،]+/).filter(Boolean).map((x) => x.replace(/^#/, ''))), aliases: uniq(aliases.value.split(/[,،]+/).map((x) => x.trim()).filter(Boolean)), favorite: favorite ? 1 : 0, updated: Date.now() });
+  const save = async () => { const cur = await db.get('notes', id); if (!cur) return; await db.put('notes', { ...cur, title: title.value.trim(), body: sanitizeHtml(ed.innerHTML), subjectId: subjSel.value || null, documentId: docSel.value || null, tags: uniq(tags.value.split(/[\s,،]+/).filter(Boolean).map((x) => x.replace(/^#/, ''))), aliases: uniq(aliases.value.split(/[,،]+/).map((x) => x.trim()).filter(Boolean)), folder: folderIn.value.trim() || null, pinned: pinned ? 1 : 0, favorite: favorite ? 1 : 0, updated: Date.now() });
     if (window.ApexParity && (ed.innerHTML.includes('[[') || title.value)) window.ApexParity.mountNoteLinks(linksHost, id, go).catch(() => {});
     // keep the library entry of this note (if created from the library) in sync
     const linked = (await db.getAll('documents')).find((d) => d.kind === 'note' && d.noteId === id); if (linked) await db.put('documents', { ...linked, name: title.value.trim() || t('untitled'), subjectId: subjSel.value || linked.subjectId });
@@ -5739,21 +5809,31 @@ async function editor(root, id) {
   const autosave = debounce(save, 700); function mark() { dirty = true; status.textContent = '…'; autosave(); }
   const linksHost = h('div');
   const countWords = () => { const w = stripHtml(ed.innerHTML).trim().split(/\s+/).filter(Boolean).length; wordCount.textContent = (getLang() === 'ar' ? w + ' كلمة' : w + ' words'); };
-  [title, tags, aliases].forEach((e) => e.addEventListener('input', mark)); ed.addEventListener('input', () => { mark(); countWords(); }); countWords();
+  [title, tags, aliases, folderIn].forEach((e) => e.addEventListener('input', mark)); ed.addEventListener('input', () => { mark(); countWords(); }); countWords();
   ed.addEventListener('paste', (e) => { e.preventDefault(); document.execCommand('insertText', false, (e.clipboardData || window.clipboardData).getData('text/plain')); });
   const cmd = (c, ic, arg) => h('button', { class: 'btn small icon ghost', type: 'button', title: c, onmousedown: (e) => e.preventDefault(), onclick: () => { ed.focus(); document.execCommand(c, false, arg); mark(); }, html: icon(ic) });
   const flush = () => { if (dirty) save(); }; window.addEventListener('beforeunload', flush); window.addEventListener('pagehide', flush);
   const focusBtn = h('button', { class: 'btn ghost', onclick: () => document.body.classList.toggle('focus-mode'), html: icon('focus') + `<span>${t('focus_mode')}</span>` });
   root.append(h('div', { class: 'editor-wrap' }, h('div', { class: 'row wrap mb' }, h('button', { class: 'btn ghost', onclick: async () => { await save(); go('notes'); }, html: icon(getLang() === 'ar' ? 'chevR' : 'chevL') + `<span>${t('back')}</span>` }), status, h('span', { class: 'grow' }), favBtn, focusBtn,
     h('button', { class: 'btn ghost', onclick: async () => { await save(); download(new Blob([toMarkdown(await db.get('notes', id))], { type: 'text/markdown;charset=utf-8' }), safeFileName(title.value || 'note') + '.md'); }, html: icon('download') + `<span>${t('export')}</span>` }),
-    h('button', { class: 'btn ghost', style: { color: 'var(--err)' }, onclick: async () => { if (await confirmDialog(t('confirm_delete_note', { name: title.value || t('untitled') }))) { dirty = false; for (const d of (await db.getAll('documents')).filter((d) => d.kind === 'note' && d.noteId === id)) await db.remove('documents', d.id); await db.remove('notes', id); toast(t('deleted')); go('notes'); } }, html: icon('trash') })),
+    h('button', { class: 'btn ghost', style: { color: 'var(--err)' }, onclick: async () => {
+      if (n.trashedAt) { // already in trash: permanent delete, explicit confirm
+        if (await confirmDialog(getLang() === 'ar' ? 'حذف نهائي؟ لا يمكن التراجع.' : 'Delete forever? This cannot be undone.')) {
+          dirty = false; for (const d of (await db.getAll('documents')).filter((d) => d.kind === 'note' && d.noteId === id)) await db.remove('documents', d.id);
+          await db.remove('notes', id); toast(t('deleted')); go('notes'); } return; }
+      if (await confirmDialog(getLang() === 'ar' ? 'نقل إلى السلة؟ تقدر تستعيدها من قائمة الملاحظات.' : 'Move to trash? You can restore it from the notes list.')) {
+        dirty = false; const cur = await db.get('notes', id); if (cur) await db.put('notes', { ...cur, trashedAt: Date.now() });
+        toast(getLang() === 'ar' ? 'نُقلت إلى السلة' : 'Moved to trash'); go('notes'); } }, html: icon('trash') })),
     title, h('div', { class: 'fmt' }, cmd('bold', 'bold'), cmd('italic', 'italic'), cmd('underline', 'underline'), cmd('insertUnorderedList', 'ul'), cmd('formatBlock', 'heading', 'h2')), ed,
     h('div', { class: 'card mt' }, h('div', { class: 'grid cols-3' }, h('div', null, h('label', null, t('subject')), subjSel), h('div', null, h('label', null, t('attach_to_document')), docSel), h('div', null, h('label', null, t('tags')), tags)),
       h('div', { class: 'mt-s' }, h('label', null, getLang() === 'ar' ? 'أسماء بديلة' : 'Aliases'), aliases),
+      h('div', { class: 'row wrap mt-s' }, h('div', { class: 'grow' }, h('label', null, getLang() === 'ar' ? 'المجلد' : 'Folder'), folderIn), pinBtn),
       h('div', { class: 'row mt-s' }, wordCount, h('span', { class: 'small muted' }, getLang() === 'ar' ? 'اكتب [[عنوان ملاحظة]] للربط، و#وسم للوسوم داخل النص' : 'Write [[note title]] to link, #tag for inline tags'))),
     linksHost));
   if (window.ApexParity) window.ApexParity.mountNoteLinks(linksHost, id, go).catch(() => {});
-  return () => { flush(); window.removeEventListener('beforeunload', flush); window.removeEventListener('pagehide', flush); document.body.classList.remove('focus-mode'); };
+  const detachAc = window.ApexParity && window.ApexParity.attachLinkAutocomplete
+    ? window.ApexParity.attachLinkAutocomplete(ed, id, mark) : null;
+  return () => { if (detachAc) detachAc(); flush(); window.removeEventListener('beforeunload', flush); window.removeEventListener('pagehide', flush); document.body.classList.remove('focus-mode'); };
 }
 
 };

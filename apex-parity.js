@@ -234,6 +234,9 @@ function noteToMarkdown(n, ctx) {
   if ((n.tags || []).length) fm.push('tags: [' + n.tags.map(yamlEsc).join(', ') + ']');
   if ((n.aliases || []).length) fm.push('aliases: [' + n.aliases.map(yamlEsc).join(', ') + ']');
   if (ctx.subjectName) fm.push('subject: ' + yamlEsc(ctx.subjectName));
+  if (n.folder || n.folderId) fm.push('folder: ' + yamlEsc(n.folder || n.folderId));
+  if (n.pinned) fm.push('pinned: true');
+  if (n.documentId) fm.push('source_document: ' + yamlEsc('doc:' + n.documentId));
   for (const a of n.anchors || []) if (!validateAnchor(a).length)
     fm.push('source_' + a.type + ': ' + yamlEsc(anchorKey(a) +
       (a.page ? ' p.' + a.page : '') + (a.structureId ? ' ' + a.structureId : '')));
@@ -279,11 +282,140 @@ function planMigration({ notes = [], documents = [], sheetsByDoc = {}, mindmaps 
   };
 }
 
+
+/* ---------- Phase4: folders / pin / trash (additive fields only) ---------- */
+function noteFolder(n) { return String((n && (n.folder || n.folderId)) || '').trim(); }
+function isTrashed(n) { return !!(n && n.trashedAt); }
+function foldersOf(notes) {
+  return [...new Set((notes || []).filter(n => !isTrashed(n)).map(noteFolder).filter(Boolean))].sort();
+}
+function filterNotes(notes, opts) {
+  opts = opts || {};
+  return (notes || []).filter(n => opts.trash ? isTrashed(n) : !isTrashed(n))
+    .filter(n => !opts.folder || noteFolder(n) === opts.folder)
+    .slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updated || 0) - (a.updated || 0));
+}
+/* [[ autocomplete: title + aliases, Arabic-normalized, pinned first */
+function suggestLinks(notes, query, excludeId, limit) {
+  const q = norm(query);
+  const out = [];
+  for (const n of notes || []) {
+    if (!n || n.id === excludeId || isTrashed(n) || !(n.title || '').trim()) continue;
+    const names = [n.title, ...(n.aliases || [])];
+    let score = -1;
+    for (const name of names) {
+      const nn = norm(name);
+      if (!q) score = Math.max(score, 10);
+      else if (nn.startsWith(q)) score = Math.max(score, 100 - nn.length / 100);
+      else if (nn.includes(q)) score = Math.max(score, 50);
+    }
+    if (score >= 0) out.push({ id: n.id, title: n.title, folder: noteFolder(n),
+      pinned: !!n.pinned, score: score + (n.pinned ? 5 : 0), updated: n.updated || 0 });
+  }
+  out.sort((a, b) => b.score - a.score || b.updated - a.updated);
+  return out.slice(0, limit || 8);
+}
+/* Deterministic ring layout for the links graph canvas (no physics, no lag) */
+function graphLayout(edges, focusKey, depth, w, h) {
+  const g = graphData(edges, focusKey, depth || 2);
+  const cx = (w || 320) / 2, cy = (h || 220) / 2;
+  const adj = new Map();
+  for (const e of g.edges) {
+    if (!adj.has(e.from)) adj.set(e.from, []); adj.get(e.from).push(e.to);
+    if (!adj.has(e.to)) adj.set(e.to, []); adj.get(e.to).push(e.from);
+  }
+  const dist = new Map();
+  if (focusKey) { dist.set(focusKey, 0); let fr = [focusKey];
+    while (fr.length) { const nx = [];
+      for (const k of fr) for (const nb of adj.get(k) || [])
+        if (!dist.has(nb)) { dist.set(nb, dist.get(k) + 1); nx.push(nb); }
+      fr = nx; } }
+  const rings = new Map();
+  for (const n of g.nodes) { const d = dist.has(n.key) ? dist.get(n.key) : 1;
+    if (!rings.has(d)) rings.set(d, []); rings.get(d).push(n); }
+  const R = Math.min(cx, cy) - 26;
+  for (const [d, list] of rings) list.forEach((n, i) => {
+    if (d === 0) { n.x = cx; n.y = cy; }
+    else { const a = (i / Math.max(1, list.length)) * Math.PI * 2 - Math.PI / 2;
+      const r = R * Math.min(1, d / Math.max(1, depth || 2));
+      n.x = cx + Math.cos(a) * r; n.y = cy + Math.sin(a) * r; }
+    n.r = n.key === focusKey ? 9 : 5 + Math.min(5, n.degree);
+  });
+  return g;
+}
+/* Notes-scope backup filter: page notes + highlights + ink + sheets ride
+   along; private-sheet derivatives never do. Pure: inputs not mutated. */
+function notesBackupFilter(stores) {
+  const out = {};
+  for (const [k, rows] of Object.entries(stores || {})) out[k] = (rows || []).slice();
+  if (out.documents) out.documents = out.documents.filter(d =>
+    d && (d.kind === 'note' || (d.pageNotes && d.pageNotes.length) || (d.highlights && d.highlights.length)));
+  if (out.stats) out.stats = out.stats.filter(r =>
+    /^(ink|sheets):/.test(String((r && r.key) || '')) &&
+    !String((r && r.key) || '').includes('lower-private-sheet-v1'));
+  return out;
+}
+
 const api = { norm, stripHtml, parseLinks, ANCHOR_TYPES, anchorKey, validateAnchor,
   buildTitleIndex, resolveNoteLinks, backlinks, graphData, searchItems,
-  collectSearchItems, noteToMarkdown, TEMPLATES, planMigration };
+  collectSearchItems, noteToMarkdown, TEMPLATES, planMigration,
+  noteFolder, isTrashed, foldersOf, filterNotes, suggestLinks, graphLayout, notesBackupFilter };
 globalThis.ApexNotesLinks = api;
 
+})();
+
+
+/* ================= Pen logic (Phase4, pure) =================
+   Decimation + Chaikin smoothing + pressure width + undo/redo history.
+   Points are [x,y] or [x,y,pressure] fractions of the page. */
+(function () {
+  'use strict';
+  function decimate(pts, minDist) {
+    const md = minDist == null ? 0.0008 : minDist, out = [];
+    for (const p of pts || []) {
+      const l = out[out.length - 1];
+      if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) >= md) out.push(p);
+    }
+    const last = (pts || [])[ (pts || []).length - 1 ];
+    if (last && out[out.length - 1] !== last) out.push(last);
+    return out;
+  }
+  function smooth(pts) { /* one Chaikin pass, endpoints preserved */
+    if (!pts || pts.length < 3) return (pts || []).slice();
+    const out = [pts[0]];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const a = pts[i], b = pts[i + 1], pr = (a[2] != null && b[2] != null);
+      const q = [a[0] * 0.75 + b[0] * 0.25, a[1] * 0.75 + b[1] * 0.25];
+      const r = [a[0] * 0.25 + b[0] * 0.75, a[1] * 0.25 + b[1] * 0.75];
+      if (pr) { q.push(a[2] * 0.75 + b[2] * 0.25); r.push(a[2] * 0.25 + b[2] * 0.75); }
+      out.push(q, r);
+    }
+    out.push(pts[pts.length - 1]);
+    return out;
+  }
+  function pressureWidth(size, pressure, tool) {
+    const base = Math.max(0.5, Number(size) || 3);
+    if (tool === 'highlighter' || tool === 'eraser') return base;
+    const p = (pressure == null || !(pressure > 0)) ? 0.5 : Math.min(1, pressure);
+    return base * (0.45 + 1.1 * p); /* 0.5 (mouse/touch) -> ~1.0x */
+  }
+  function createHistory(limit) {
+    const cap = limit || 60; let past = [], future = [];
+    return {
+      push(state) { past.push(state); if (past.length > cap) past.shift(); future = []; },
+      undo(cur) { if (!past.length) return null; future.push(cur); return past.pop(); },
+      redo(cur) { if (!future.length) return null; past.push(cur); return future.pop(); },
+      canUndo: () => past.length > 0, canRedo: () => future.length > 0,
+      clear() { past = []; future = []; }
+    };
+  }
+  /* frame-time EMA so the UI/tests can prove drawing stays inside budget */
+  function frameMeter() {
+    let ema = 0, n = 0, max = 0;
+    return { sample(ms) { n++; max = Math.max(max, ms); ema = n === 1 ? ms : ema * 0.85 + ms * 0.15; },
+      stats: () => ({ frames: n, emaMs: +ema.toFixed(3), maxMs: +max.toFixed(3) }) };
+  }
+  globalThis.ApexPenLogic = { decimate, smooth, pressureWidth, createHistory, frameMeter };
 })();
 
 /* ================= Anki parity (committee module) ================= */
@@ -667,7 +799,11 @@ var ApexParity = (function () {
       '.apex-occ-form label{font-size:.9rem;color:#c9c9d4;display:grid;gap:4px}',
       '.apex-occ-form input,.apex-occ-form select,.apex-occ-form textarea{min-height:44px;border-radius:10px;border:1px solid #333;background:#1c1c22;color:#f2f2f2;padding:8px 10px;font-size:1rem;box-sizing:border-box;width:100%}',
       '.apex-occ-grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:640px){.apex-occ-grid2{grid-template-columns:1fr}}',
-      '.apex-note-links{margin-top:12px}.apex-note-links button{margin:2px}'
+      '.apex-note-links{margin-top:12px}.apex-note-links button{margin:2px}',
+      '.apex-graph{width:100%;height:240px;display:block;border-radius:12px;background:rgba(127,127,127,.08);touch-action:manipulation}',
+      '.apex-link-ac{position:fixed;z-index:100002;min-width:220px;max-width:min(340px,92vw);max-height:46dvh;overflow:auto;background:var(--card-bg,#fff);color:var(--text,#111);border:1px solid var(--border,#ddd);border-radius:14px;box-shadow:0 16px 40px rgba(0,0,0,.28);padding:6px}',
+      '.apex-link-ac button{display:flex;width:100%;min-height:44px;align-items:center;gap:8px;border:0;background:none;color:inherit;font:inherit;text-align:start;padding:8px 10px;border-radius:10px;cursor:pointer}',
+      '.apex-link-ac button.on,.apex-link-ac button:hover{background:rgba(124,58,237,.14)}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -816,7 +952,121 @@ var ApexParity = (function () {
         + amb.map(function (a) { return a.target; }).join('، ');
       card.append(p);
     }
+
+    /* local links graph (canvas, deterministic layout, tap node to open) */
+    try {
+      var gTitle = document.createElement('p'); gTitle.className = 'small';
+      var gb = document.createElement('b'); gb.textContent = L('رسم الروابط', 'Links graph') + ': ';
+      gTitle.append(gb); card.append(gTitle);
+      var depth = 2;
+      var cv = document.createElement('canvas'); cv.className = 'apex-graph';
+      cv.setAttribute('aria-label', L('رسم روابط الملاحظة', 'Note links graph'));
+      card.append(cv);
+      var laid = null;
+      var drawGraph = function () {
+        var W = cv.clientWidth || 320, H = 240, dpr = Math.min(2, window.devicePixelRatio || 1);
+        cv.width = W * dpr; cv.height = H * dpr;
+        var g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, W, H);
+        laid = NL.graphLayout(res.edges, 'note:' + noteId, depth, W, H);
+        var byKey = {}; laid.nodes.forEach(function (n) { byKey[n.key] = n; });
+        g.strokeStyle = 'rgba(124,58,237,.45)'; g.lineWidth = 1.4;
+        laid.edges.forEach(function (e) { var a = byKey[e.from], b = byKey[e.to]; if (!a || !b) return;
+          g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); });
+        g.font = '12px system-ui,sans-serif'; g.textAlign = 'center';
+        laid.nodes.forEach(function (n) {
+          g.beginPath(); g.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          g.fillStyle = n.key === 'note:' + noteId ? '#7c3aed' : '#38bdf8'; g.fill();
+          g.fillStyle = getComputedStyle(document.body).color || '#111';
+          var label = n.type === 'note' ? titleOf(n.key) : n.key;
+          if (label.length > 22) label = label.slice(0, 22) + '…';
+          g.fillText(label, Math.max(34, Math.min(W - 34, n.x)), Math.max(12, n.y - n.r - 4));
+        });
+        if (laid.nodes.length <= 1) { g.fillStyle = '#888';
+          g.fillText(L('لا روابط بعد', 'No links yet'), W / 2, H / 2 + 24); }
+      };
+      requestAnimationFrame(drawGraph);
+      cv.addEventListener('click', function (ev) {
+        if (!laid) return; var r = cv.getBoundingClientRect();
+        var x = ev.clientX - r.left, y = ev.clientY - r.top, best = null, bd = 1e9;
+        laid.nodes.forEach(function (n) { var d = Math.hypot(n.x - x, n.y - y);
+          if (d < bd) { bd = d; best = n; } });
+        if (best && bd <= Math.max(22, best.r + 12) && best.type === 'note' && best.id !== noteId)
+          go('notes/' + best.id);
+      });
+      var depthBtn = btn(L('توسيع/تقليص الرسم', 'Expand/shrink graph'), function () {
+        depth = depth >= 3 ? 1 : depth + 1; drawGraph(); });
+      card.append(depthBtn);
+    } catch (e) { /* graph is additive; links list above still works */ }
     host.append(card);
+  }
+
+
+  /* ----- [[ autocomplete inside the note editor (contenteditable) ----- */
+  function attachLinkAutocomplete(ed, noteId, onInsert) {
+    if (!inBrowser || !ed || ed._apexAc) return function () {};
+    var NL = globalThis.ApexNotesLinks; if (!NL) return function () {};
+    injectCss(); ed._apexAc = true;
+    var box = null, items = [], sel = 0, cache = null, cacheAt = 0, ctx = null;
+    function close() { if (box) { box.remove(); box = null; } items = []; ctx = null; }
+    async function notes() {
+      if (cache && Date.now() - cacheAt < 8000) return cache;
+      cache = await db().getAll('notes'); cacheAt = Date.now(); return cache;
+    }
+    function caretCtx() {
+      var s = window.getSelection(); if (!s || !s.rangeCount || !s.isCollapsed) return null;
+      var node = s.anchorNode; if (!node || node.nodeType !== 3 || !ed.contains(node)) return null;
+      var before = node.textContent.slice(0, s.anchorOffset);
+      var m = before.match(/\[\[([^\[\]|#\n]*)$/); if (!m) return null;
+      return { node: node, start: s.anchorOffset - m[0].length, end: s.anchorOffset, q: m[1] };
+    }
+    function paint() {
+      if (!box) { box = document.createElement('div'); box.className = 'apex-link-ac';
+        box.setAttribute('role', 'listbox'); document.body.append(box); }
+      var r = ed.getBoundingClientRect();
+      box.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
+      box.style.top = Math.min(window.innerHeight - 240, r.top + 56) + 'px';
+      box.textContent = '';
+      items.forEach(function (it, i) {
+        var b = document.createElement('button'); b.type = 'button';
+        if (i === sel) b.className = 'on';
+        b.textContent = (it.pinned ? '📌 ' : '') + it.title + (it.folder ? ' · ' + it.folder : '');
+        b.onmousedown = function (e) { e.preventDefault(); pick(i); };
+        box.append(b);
+      });
+      if (!items.length) { var d = document.createElement('div');
+        d.className = 'small muted'; d.style.padding = '10px';
+        d.textContent = L('لا ملاحظة مطابقة — أكمل الكتابة ثم ]] وسيظهر زر إنشائها', 'No match — finish with ]] and a create button appears');
+        box.append(d); }
+    }
+    function pick(i) {
+      var it = items[i]; if (!it || !ctx) return close();
+      var text = '[[' + it.title + ']]';
+      var range = document.createRange();
+      range.setStart(ctx.node, ctx.start); range.setEnd(ctx.node, ctx.end);
+      range.deleteContents();
+      var tn = document.createTextNode(text); range.insertNode(tn);
+      var s = window.getSelection(); var after = document.createRange();
+      after.setStartAfter(tn); after.collapse(true);
+      s.removeAllRanges(); s.addRange(after);
+      close(); ed.focus(); if (onInsert) onInsert();
+      ed.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    async function onInput() {
+      ctx = caretCtx(); if (!ctx) return close();
+      items = NL.suggestLinks(await notes(), ctx.q, noteId, 8); sel = 0; paint();
+    }
+    function onKey(e) {
+      if (!box) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault();
+        sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + items.length) % Math.max(1, items.length); paint(); }
+      else if ((e.key === 'Enter' || e.key === 'Tab') && items.length) { e.preventDefault(); pick(sel); }
+      else if (e.key === 'Escape') close();
+    }
+    ed.addEventListener('input', onInput);
+    ed.addEventListener('keydown', onKey, true);
+    ed.addEventListener('blur', function () { setTimeout(close, 180); });
+    return function () { close(); ed._apexAc = false;
+      ed.removeEventListener('input', onInput); ed.removeEventListener('keydown', onKey, true); };
   }
 
   /* ================= Image Occlusion studio ================= */
@@ -1220,12 +1470,12 @@ var ApexParity = (function () {
   }
 
   return { statsCard: statsCard, burySiblings: burySiblings, unbury: unbury,
-    loadMindMaps: loadMindMaps, mountNoteLinks: mountNoteLinks,
+    loadMindMaps: loadMindMaps, mountNoteLinks: mountNoteLinks, attachLinkAutocomplete: attachLinkAutocomplete,
     openOcclusionStudio: openOcclusionStudio, loadBtnCfg: loadBtnCfg };
 })();
 if (typeof globalThis !== 'undefined') globalThis.ApexParity = ApexParity;
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { ApexNotesLinks: globalThis.ApexNotesLinks, ApexAnkiParity: globalThis.ApexAnkiParity,
+  module.exports = { ApexNotesLinks: globalThis.ApexNotesLinks, ApexPenLogic: globalThis.ApexPenLogic, ApexAnkiParity: globalThis.ApexAnkiParity,
     ApexOcclusion: ApexOcclusion, ApexParity: ApexParity };
 }
 

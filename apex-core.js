@@ -566,12 +566,24 @@ async function refresh() {
 
 function place(x, y) {
   const w = root.offsetWidth || 70, hh = root.offsetHeight || 70;
-  const nx = Math.min(Math.max(4, x), window.innerWidth - w - 4), ny = Math.min(Math.max(4, y), window.innerHeight - hh - 4);
+  // Phase4: never cover the page head / top action rows, never sit on the
+  // bottom nav. The timer docks in its reserved slot (design.css) and only
+  // a deliberate drag moves it, inside the safe band below the header.
+  const nx = Math.min(Math.max(4, x), window.innerWidth - w - 4);
+  const ny = Math.min(Math.max(120, y), Math.max(120, window.innerHeight - hh - 84));
   root.style.left = nx + 'px'; root.style.top = ny + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
   return { x: nx, y: ny };
 }
 function restorePos() {
-  try { const p = JSON.parse(localStorage.getItem(POS_KEY) || 'null'); if (p) place(p.x, p.y); } catch (e) { /* ignore */ }
+  // Phase4: a saved position from another screen used to cover top buttons
+  // (cards study / library actions). Always start docked in the reserved
+  // slot; dragging still works within the session.
+  dock();
+}
+function dock() {
+  if (!root) return;
+  root.style.left = ''; root.style.top = ''; root.style.right = ''; root.style.bottom = '';
+  try { localStorage.removeItem(POS_KEY); } catch (e) { /* ignore */ }
 }
 
 function build() {
@@ -675,7 +687,7 @@ function init() {
   const poll = async () => { if (!document.hidden) await refresh(); setTimeout(poll, document.hidden ? 15000 : st && st.status === 'running' ? 1000 : 4000); };
   const tickPoll = () => { if (!document.hidden || (st && st.status === 'running' && cfg().tick === true)) { applyVis(); tickLoop(); } setTimeout(tickPoll, document.hidden ? 2000 : st && st.status === 'running' ? (cfg().tick === true ? 250 : 1000) : 3000); };
   poll(); tickPoll();
-  window.addEventListener('hashchange', () => { if (!st) return; applyVis(); paint(); });
+  window.addEventListener('hashchange', () => { dock(); if (!st) return; applyVis(); paint(); });
   window.addEventListener('popstate', applyVis);
   window.addEventListener('pageshow', applyVis);
   window.addEventListener('resize', () => { const r = root.getBoundingClientRect(); place(r.left, r.top); });
