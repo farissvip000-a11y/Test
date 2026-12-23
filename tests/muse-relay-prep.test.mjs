@@ -76,4 +76,15 @@ ok('relay-core flow with client payloads: invite+consent→send→claim→reply�
   assert.equal(r.unlink(act.apex_token).status, 200);
   assert.equal(r.inbox(act.apex_token).status, 401, 'unlink is immediate');
 });
+ok('v5.319 fast check: 1.5s waiting, 4s idle, backoff, light merge keeps cached attachment', () => {
+  assert.equal(api.pollDelay([{ state: 'pending' }], 0), 1500);
+  assert.equal(api.pollDelay([{ state: 'answered' }], 0), 4000);
+  assert.ok(api.pollDelay([], 3) > 4000);
+  const m = api.mergeMessages(
+    [{ client_id: 'a', text: 'hi', state: 'answered', ts: 1, reply: { text: 'r', b64: 'QUJD' } }],
+    [{ id: '1', client_id: 'a', text: 'hi', state: 'answered', reply_text: 'r', reply_has_b64: 1, ts: 1 }]);
+  assert.equal(m[0].reply.b64, 'QUJD');
+  assert.ok(src.includes("'?light=1'") && src.includes('if-none-match') && src.includes('visibilitychange'));
+  assert.ok(!src.includes('POLL_MS = 25000'));
+});
 console.log(`\n${n}/${n} PASS`);
