@@ -1,16 +1,16 @@
 [
  {
   "u": "./index.html",
-  "h": "016c7ff1917f313f4d1861f4ca1f2f63be1d54ddc8dc0d7d57453461233de11f",
-  "s": 135705,
-  "gz": 39664,
+  "h": "b8b411b4ec4715acba409a6b8ea3823b1dc0026d83eeeb17348d76c7ce554aa5",
+  "s": 135825,
+  "gz": 39706,
   "g": "shell"
  },
  {
   "u": "./manifest.json",
-  "h": "b354e44511a43e8d7e4ae0e65412c10df2a8754eb33e3a442bf39631f315605e",
-  "s": 1528,
-  "gz": 635,
+  "h": "f6e18b4dc8feb29818a65352a8156b73c8bfa42b9834c6f9bc62459bf60f94dd",
+  "s": 2302,
+  "gz": 845,
   "g": "shell"
  },
  {
@@ -571,6 +571,13 @@
   "h": "023357dd005f72bd8a745fd844723cbe7613bd0070a858c9cfb63b28c9ce0bf8",
   "s": 406,
   "gz": 295,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-share-target.js",
+  "h": "a8d54fc0e155eb416e5ce1b70be36050ea3c18b3c6d2fcfd776be5a56e290ada",
+  "s": 3755,
+  "gz": 1574,
   "g": "optional"
  },
  {
