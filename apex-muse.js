@@ -236,6 +236,10 @@
   function applyAvatar(elm, kind, letter, gradient) {
     if (!elm) return;
     var photo = avatarPhoto(kind);
+    /* v5.353: no DOM writes when nothing changed (poll re-renders) */
+    var avKey = kind + '|' + (photo ? photo.length + ':' + photo.slice(-24) : letter + '|' + gradient);
+    if (elm.dataset && elm.dataset.amrAva === avKey) return;
+    if (elm.dataset) elm.dataset.amrAva = avKey;
     if (photo) {
       elm.textContent = '';
       elm.style.background = 'center/cover no-repeat url("' + photo + '")';
@@ -715,7 +719,7 @@
     var path = '/v1/apex/messages' + (full ? '' : '?light=1');
     var headers = (!full && inboxEtag) ? { 'if-none-match': inboxEtag } : {};
     return call(path, { headers: headers }).then(function (j) {
-      pollFailures = 0; fitViewport();
+      pollFailures = 0; // v5.353: no fitViewport per poll (sheet height jitter)
       if (j.notModified) return;
       if (j.__etag) inboxEtag = j.__etag;
       if (j.muse_name && cfg.name !== j.muse_name) { cfg.name = cleanName(j.muse_name); save(CFG_KEY, cfg); }
@@ -894,14 +898,14 @@
     '.amr-ic{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:inherit;font-size:19px;cursor:pointer;display:grid;place-items:center}',
     '.amr-btn{border:1px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:8px 12px;min-height:44px;font:inherit;font-weight:700;cursor:pointer}',
     '.amr-btn.primary{background:#6948CC;color:#fff;border-color:#6948CC}.amr-btn.danger{color:#DC2626}',
-    '.amr-body{flex:1;min-height:0;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}',
+    '.amr-body{flex:1;min-height:0;overflow:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px;overflow-anchor:none;overscroll-behavior:contain}',
     '.amr-m{max-width:min(82%,560px);padding:8px 11px 6px;border-radius:14px;line-height:1.65;white-space:pre-wrap;word-break:break-word;box-shadow:0 1px 2px rgba(10,8,40,.18)}',
     '.amr-m.u{align-self:flex-start;background:linear-gradient(135deg,#6948CC,#4B3A9A);color:#fff;border-start-start-radius:4px}',
     '.amr-m.a{align-self:flex-end;max-width:min(88%,640px);background:var(--surface2,#f3f4f6);border:0;border-start-end-radius:4px}',
     '.amr-meta{font-size:.72rem;opacity:.8;margin-top:2px;text-align:end;direction:ltr}',
     '.amr-foot{border-top:0;box-sizing:border-box;width:100%;padding:6px 8px calc(10px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:flex-end;flex:none}',
     '.amr-img{display:block;width:100%;max-width:320px;height:auto;border-radius:12px;margin:4px 0;cursor:zoom-in;background:rgba(127,127,160,.15)}',
-    '.amr-media{margin:4px 0}.amr-media video{display:block;width:100%;max-width:340px;border-radius:12px;background:#000}.amr-media audio{width:min(300px,100%)}',
+    '.amr-media{margin:4px 0}.amr-media video{display:block;width:100%;max-width:340px;aspect-ratio:16/9;border-radius:12px;background:#000}.amr-media audio{width:min(300px,100%);height:44px}',
     '.amr-filecard{display:flex;gap:10px;align-items:center;background:rgba(127,127,160,.16);border-radius:12px;padding:10px;cursor:pointer;min-width:min(260px,100%)}',
     '.amr-filecard .ic{font-size:26px}.amr-filecard .nm{font-weight:800;word-break:break-all}.amr-filecard .sz{font-size:.78rem;opacity:.8}',
     '.amr-progress{flex:none;display:none;flex-direction:column;gap:5px;padding:8px 12px;border-top:1px solid rgba(127,127,160,.25);font-size:.85rem;font-weight:800}',
@@ -1090,7 +1094,7 @@
     var n = unread(); badge.textContent = n; badge.style.display = n ? 'grid' : 'none';
   }
   function renderStatus(extra) {
-    title.textContent = name();
+    if (title.textContent !== name()) title.textContent = name();
     applyAvatar(avatar, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     applyAvatar(fabAva, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     var parts = [];
@@ -1099,7 +1103,7 @@
     else parts.push('غير مربوط بعد');
     if (outbox.length) parts.push(outbox.length + ' بانتظار الإرسال');
     if (extra) parts.push(extra);
-    status.textContent = parts.join(' · ');
+    var stText = parts.join(' · '); if (status.textContent !== stText) status.textContent = stText;
     renderFab();
   }
 
@@ -1329,6 +1333,13 @@
     }
     if (kind === 'image') {
       var img = el('img', 'amr-img'); img.alt = att.name || 'صورة';
+      /* v5.353: reserve the known aspect ratio so a rebuilt bubble never
+         collapses then expands (messages bouncing up/down). */
+      var dimKey = (att.name || '') + ':' + size;
+      var dim = mediaDims[dimKey];
+      if (dim) img.style.aspectRatio = dim;
+      else img.style.minHeight = '160px';
+      img.onload = function () { if (img.naturalWidth && img.naturalHeight) { mediaDims[dimKey] = img.naturalWidth + '/' + img.naturalHeight; img.style.aspectRatio = mediaDims[dimKey]; img.style.minHeight = ''; } };
       img.src = att.url || ('data:' + mime + ';base64,' + att.b64);
       img.onclick = function () { openViewer(att); };
       wrap.appendChild(img);
@@ -1349,25 +1360,46 @@
     return wrap;
   }
   var searchQuery = '', searchHits = [], searchIdx = -1;
+  var mediaDims = {}; // v5.353 remembered image aspect ratios
   /* v5.326: sub-views (connect guide/setup/settings/linked/media/library)
      stay pinned until the user closes them with back — polling re-renders
      must never yank them away (Fariss: guide vanished too fast). */
   var pinnedView = false;
-  function renderChat() { pinnedView = false; render(); }
+  function renderChat() { pinnedView = false; lastRenderSig = null; render(); } // v5.353 body held a sub-view: force rebuild
+  var lastRenderSig = null;
+  /* v5.353 Fariss: «الرسائل بتتحرك فوق وتحت براها» — polling (1.5-4s)
+     rebuilt the WHOLE message DOM on every tick even when nothing
+     changed: scrollHeight collapsed, scrollTop clamped up, then the
+     restore pushed it back down; images re-decoded 0->full height.
+     Fix: signature of everything visible; unchanged => zero DOM work. */
+  function renderSignature(vis) {
+    try {
+      return JSON.stringify([name(), selectMode, selected, searchQuery,
+        Object.keys(mediaCache).sort(),
+        upProgress, dlProgress,
+        vis.map(function (m) { return [m.id, m.client_id, m.text, m.edited, m.quote, m.state, m.ts, m.pinned, m.reply_pinned,
+          m.attachment_name, m.attachment_size, m.attachment_b64 ? m.attachment_b64.length : 0,
+          m.reply ? [m.reply.text, m.reply.ts, m.reply.quote, m.reply.att_name, m.reply.att_size,
+            m.reply.b64 ? m.reply.b64.length : 0, m.reply.has_b64 ? 1 : 0] : null]; })]);
+    } catch (e) { return null; }
+  }
   function render() {
     renderStatus();
     if (pinnedView) return;
     if (!panel.classList.contains('open')) return;
-    if (!configured()) return renderSetup();
+    if (!configured()) { lastRenderSig = null; return renderSetup(); }
     /* v5.325: never yank the reader to the end — polling re-renders keep
        the scroll position (search/scroll-up stay put); only stick to the
        bottom when already near it. */
     var prevTop = body.scrollTop;
     var nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 160;
     var vis = visibleMsgs(msgs);
+    var sig = renderSignature(vis);
+    if (sig && sig === lastRenderSig && body.childNodes.length) { foot.style.display = ''; return; }
+    lastRenderSig = sig;
     var newVisible = vis.length > (render._seen || 0) || vis.some(function (m) { return m.reply && (m.reply.ts || m.ts || 0) > (render._seenTs || 0); });
-    body.textContent = '';
-    if (!vis.length) body.appendChild(el('div', 'amr-note',
+    var frag = document.createDocumentFragment(); // v5.353 build off-DOM, swap once
+    if (!vis.length) frag.appendChild(el('div', 'amr-note',
       'هذه دردشتك مع ' + name() + ' الحقيقي داخل APEX. الرسالة تصل صندوقه، ويرد عند متابعته — بلا أي خروج من التطبيق وبلا بديل آخر.'));
     var lastReply = null;
     vis.forEach(function (m) {
@@ -1385,7 +1417,7 @@
       var tick = m.state === 'answered' ? '✓✓' : (m.state === 'queued_offline' ? '🕐' : '✓');
       var when = m.ts ? new Date(m.ts).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
       u.appendChild(el('div', 'amr-meta', (when ? when + ' ' : '') + tick + (m.state === 'queued_offline' || m.state === 'pending' || m.state === 'claimed' ? ' ' + stateLabel(m.state, name()) : '')));
-      body.appendChild(u);
+      frag.appendChild(u);
       if (m.reply && (m.reply.text || '') === lastReply && !m.reply.b64) return; // no repeated identical replies
       if (m.reply) { lastReply = m.reply.text || '';
         var a = el('div', 'amr-m a' + (selected[m.client_id + ':r'] ? ' sel' : ''));
@@ -1405,20 +1437,23 @@
         applyAvatar(mini, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
         mini.setAttribute('aria-hidden', 'true');
         rowA.append(a, mini);
-        body.appendChild(rowA);
+        frag.appendChild(rowA);
       }
     });
+    render._busy = true;
+    body.replaceChildren(frag); // one atomic swap, no empty intermediate
     renderBars();
     if (searchQuery) applySearch(false);
     /* v5.333 Fariss: reading position NEVER moves on its own. Auto-bottom
        only when already at the bottom AND a new visible message arrived;
        otherwise keep the exact scrollTop and offer the jump button. */
-    render._busy = true;
-    if (!searchQuery && stickBottom && nearBottom && newVisible) { body.scrollTop = body.scrollHeight; jumpBtn.style.display = 'none'; }
-    else { body.scrollTop = anchorTop || prevTop; if (!searchQuery && newVisible && !stickBottom) jumpBtn.style.display = ''; }
-    var restoreTop = anchorTop || prevTop;
-    requestAnimationFrame(function () { if (!stickBottom && !searchQuery) body.scrollTop = restoreTop;
-      setTimeout(function () { render._busy = false; if (!stickBottom && !searchQuery && Math.abs(body.scrollTop - restoreTop) > 2) body.scrollTop = restoreTop; }, 60); });
+    /* v5.353: restore ONCE, synchronously, before paint. The old
+       rAF + 60ms forced restore fought the user's own scroll/momentum
+       and yanked messages up/down after every poll. */
+    if (!searchQuery && stickBottom && nearBottom) { body.scrollTop = body.scrollHeight; jumpBtn.style.display = 'none'; }
+    else if (!searchQuery) { body.scrollTop = prevTop; if (newVisible && !stickBottom) jumpBtn.style.display = ''; }
+    anchorTop = body.scrollTop;
+    render._busy = false;
     render._seen = vis.length;
     render._seenTs = vis.reduce(function (a, m) { return Math.max(a, m.reply ? (m.reply.ts || m.ts || 0) : 0); }, render._seenTs || 0);
     foot.style.display = '';
@@ -1949,8 +1984,13 @@
   function fitViewport() {
     if (!window.visualViewport) return;
     var vv = window.visualViewport;
-    sheet.style.height = vv.height + 'px';
-    sheet.style.transform = 'translateY(' + vv.offsetTop + 'px)';
+    /* v5.353: write only on a real change; vv scroll fires constantly
+       and rewriting height/transform each time jittered the messages. */
+    var h = Math.round(vv.height), top = Math.round(vv.offsetTop);
+    if (fitViewport._h === h && fitViewport._top === top) return;
+    fitViewport._h = h; fitViewport._top = top;
+    sheet.style.height = h + 'px';
+    sheet.style.transform = top ? 'translateY(' + top + 'px)' : '';
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', fitViewport);
