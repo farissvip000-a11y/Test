@@ -209,7 +209,10 @@ function buildNav(active) {
   const runB = runBtn(''); runB.id = 'ax273-run';
   bottom.append(runB);
   const moreActive = MORE.some(([r]) => r === active);
-  bottom.append(h('button', { class: moreActive ? 'active' : '', 'aria-haspopup': 'dialog', onclick: openMore, html: icon('more') + `<span>${L('المزيد', 'More')}</span>` }));
+  /* v5.349 Fariss: «ألغِ الكل: خريطة واحدة مركزها APEX بكل الأزرار
+     وتفرعاتها، ملء شاشة تلقائي وزر يرجع الشريط» — the More sheet is
+     cancelled; one APEX map with every button replaces it. */
+  bottom.append(h('button', { class: moreActive ? 'active' : '', 'aria-haspopup': 'dialog', 'aria-label': L('خريطة APEX — كل الأزرار', 'APEX map — every button'), onclick: () => { if (window.ApexMap) window.ApexMap.open(); else openMore(); }, html: icon('map') + `<span>${L('خريطة APEX', 'APEX Map')}</span>` }));
 }
 // APEX RUN launcher lives with the main buttons (sidebar + bottom bar), not only inside the Account page
 const runBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX RUN', onclick: () => { if (window.apexRunOpen) window.apexRunOpen(); else toast(L('APEX RUN لم يُحمَّل بعد', 'APEX RUN did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">🎮</span><span>APEX RUN</span>' });

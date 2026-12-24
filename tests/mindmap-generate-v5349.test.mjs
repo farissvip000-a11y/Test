@@ -79,4 +79,18 @@ ok(!css33.includes('#amr-fab{bottom:'), 'old pinning removed');
 ok(css33.includes('body.apex-mindstudio-open #amr-fab{display:none!important}'), 'hidden in Mind Studio');
 ok(idx.includes('apex-muse.js?v=5.349'), 'cache-bust muse 5.349');
 
+// Fariss: one APEX map with every button, auto fullscreen, bring-back-bar
+const amap = readFileSync(root + 'apex-map.js', 'utf8');
+const core2 = readFileSync(root + 'apex-core.js', 'utf8');
+ok(amap.includes('ألغِ الكل: خريطة واحدة مركزها APEX'), 'one-map rule recorded');
+ok(amap.includes("['APEX 27', 'APEX 27', null,"), 'center is APEX');
+for (const r of ['home','library','flashcards','mindstudio','anatomy','exams','ai','settings','backup','social','planner','notes','pomodoro','stats','search','profile','lectures','audiolec','videotr','brain','today'])
+  ok(amap.includes("route('" + r + "')"), 'map node route ' + r);
+ok(amap.includes("gen('mindmap')") && amap.includes("gen('ppt')"), 'generate kinds are branches');
+ok(amap.includes('requestFullscreen'), 'auto fullscreen on open');
+ok(amap.includes('إرجاع الشريط'), 'bring-back-bar button');
+ok(amap.includes('body.apex-map-open #bottomnav'), 'bottom bar hidden while map open');
+ok(core2.includes('window.ApexMap.open()'), 'bottom bar opens the map instead of More');
+ok(idx.includes('apex-map.js?v=5.349'), 'map script loaded');
+
 console.log('mindmap-generate-v5349', n + '/' + n, 'PASS');
