@@ -15,9 +15,9 @@
  },
  {
   "u": "./apex-design.css",
-  "h": "5304470fcb35862e3be02fcff4592231172eaf8e1d382f2e1f19774fed520f53",
-  "s": 83562,
-  "gz": 20318,
+  "h": "df121149062a60948602f67a3166c61e256776dec8fc74914c1ee3acc63ab37f",
+  "s": 82734,
+  "gz": 20199,
   "g": "critical"
  },
  {
@@ -190,16 +190,16 @@
  },
  {
   "u": "./apex-features100.js",
-  "h": "703ba2ba6537581a1de87cbb62973dee04d01ab98d0e823b166f8c4c573d6b84",
-  "s": 58917,
-  "gz": 20597,
+  "h": "8ad6b265b59d92dd531572c47b5fd73d1758b57d2eed8902756948c1e5b63727",
+  "s": 51962,
+  "gz": 18415,
   "g": "critical"
  },
  {
   "u": "./apex-design-system.js",
-  "h": "925b59a60a22db9f66f30f8e43fc1e0ca06eb352209930880db164346de0c4b8",
-  "s": 11270,
-  "gz": 4385,
+  "h": "9f4a345c1e8233df1c0a1ca4534bcbc48587a9b888889dbec19a964f471bc9f5",
+  "s": 10898,
+  "gz": 4257,
   "g": "critical"
  },
  {
@@ -239,9 +239,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "123d4298fd1a6a6159095254852c8c4ad58842c496379a90a040633eb9567f9b",
-  "s": 279573,
-  "gz": 89330,
+  "h": "3cda91e57910a2c96c1a3c74c5d2dc4cdd17ff3b09c52f9597bcd25af5f70a50",
+  "s": 279061,
+  "gz": 89254,
   "g": "critical"
  },
  {

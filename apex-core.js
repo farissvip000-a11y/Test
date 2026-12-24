@@ -218,10 +218,9 @@ const navItem = (r, ic, k, active) => h('button', { class: 'nav-item' + (r === a
 function openMore() {
   const m = modal({
     title: t('nav_more'),
-    body: h('div', { class: 'more-groups' }, MORE_GROUPS.map(([ar, en, items]) => h('section', { class: 'more-group', 'aria-label': L(ar, en) }, h('h3', { class: 'more-group-title' }, L(ar, en)), items.map(([r, ic, k]) => h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); go(r); }, html: icon(ic) + `<span>${t(k)}</span>` })))),
-      // Phase2: features center lives here in More — its floating button was deleted (Fariss 2026-12-23).
-      h('section', { class: 'more-group', 'aria-label': L('أدوات', 'Tools') }, h('h3', { class: 'more-group-title' }, L('أدوات', 'Tools')),
-        h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); if (window.ApexFeatures100 && window.ApexFeatures100.openPanel) window.ApexFeatures100.openPanel(); else toast(L('مركز الميزات لم يُحمَّل بعد — حدّث الصفحة', 'Features center not loaded yet — reload'), 'err'); }, html: icon('target') + `<span>${L('مركز الميزات', 'Features center')}</span>` }))),
+    // v5.339 (Fariss 2026-12-24 «امسح زر ميزات»): no features button anywhere —
+    // not floating, not in More. The features themselves stay in their places.
+    body: h('div', { class: 'more-groups' }, MORE_GROUPS.map(([ar, en, items]) => h('section', { class: 'more-group', 'aria-label': L(ar, en) }, h('h3', { class: 'more-group-title' }, L(ar, en)), items.map(([r, ic, k]) => h('button', { class: 'more-row', type: 'button', onclick: () => { m.close(); go(r); }, html: icon(ic) + `<span>${t(k)}</span>` }))))),
     actions: [{ label: t('close'), kind: 'ghost' }]
   });
 }
