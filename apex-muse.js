@@ -341,14 +341,24 @@
   }
 
   /* ---------- relay calls (mailbox only; no AI endpoint exists here) ---------- */
-  function call(path, opts) {
-    opts = opts || {};
+  /* v5.351 Fariss: generation (video/mind map) died with raw
+     "Failed to fetch" on any momentary network drop — call() had NO
+     retry and NO timeout, so one failed chunk/poll killed the whole
+     job. Now: per-attempt timeout + backoff retries on network errors
+     and 5xx/429; 4xx (auth/limits) still fail fast and honestly. All
+     relay writes here are idempotent (duplicate head, INSERT OR
+     REPLACE chunks), so retrying is safe. */
+  function callOnce(path, opts) {
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, opts.timeoutMs || 60000) : null;
     return fetch(cfg.base + path, {
       method: opts.method || 'GET',
       headers: Object.assign({ 'content-type': 'application/json' },
         cfg.token ? { authorization: 'Bearer ' + cfg.token } : {}, opts.headers || {}),
-      body: opts.body ? JSON.stringify(opts.body) : undefined
+      body: opts.body ? JSON.stringify(opts.body) : undefined,
+      signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
+      if (timer) clearTimeout(timer);
       if (r.status === 304) return { notModified: true };
       var etag = r.headers && r.headers.get ? r.headers.get('etag') : null;
       return r.json().catch(function () { return {}; }).then(function (j) {
@@ -356,7 +366,25 @@
         if (etag) j.__etag = etag;
         return j;
       });
-    });
+    }, function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+  function call(path, opts) {
+    opts = opts || {};
+    var tries = opts.tries || 5, attempt = 0;
+    function go() {
+      attempt++;
+      return callOnce(path, opts).catch(function (e) {
+        var status = e && e.status;
+        var retryable = !status || status >= 500 || status === 429;
+        if (!retryable || attempt >= tries) {
+          if (!status) { var ne = new Error('انقطع الاتصال بالشبكة أثناء الإرسال — تأكد من النت وأعد المحاولة، وسيُستأنف الرفع من حيث وقف'); ne.code = 'network'; ne.cause = e; throw ne; }
+          throw e;
+        }
+        var wait = Math.min(15000, 1000 * Math.pow(2, attempt - 1)) + Math.random() * 500;
+        return new Promise(function (r) { setTimeout(r, wait); }).then(go);
+      });
+    }
+    return go();
   }
   function postMessage(m) { return call('/v1/apex/messages', { method: 'POST', body: m }); }
   /* v5.322: large attachments go in 700k-char chunks (D1 row limit ~2MB was
@@ -366,11 +394,21 @@
     if (b64.length <= CHUNK_CHARS) return postMessage(m);
     var parts = chunkPlan(b64);
     var head = Object.assign({}, m, { attachment_b64: null, attachment_parts: parts.length });
+    /* v5.351: resumable — ask the relay which chunks it already has
+       and send only the missing ones (head post is idempotent). */
     return postMessage(head).then(function () {
-      return parts.reduce(function (p, data, idx) {
+      return call('/v1/apex/attachment-status?client_id=' + encodeURIComponent(m.client_id), { tries: 2 })
+        .catch(function () { return { received: [] }; });
+    }).then(function (st) {
+      var have = {};
+      (st.received || []).forEach(function (i) { have[i] = 1; });
+      var missing = parts.map(function (data, idx) { return idx; }).filter(function (idx) { return !have[idx]; });
+      var done = parts.length - missing.length;
+      if (onProgress && done) onProgress(done, parts.length);
+      return missing.reduce(function (p, idx) {
         return p.then(function () {
-          if (onProgress) onProgress(idx + 1, parts.length);
-          return call('/v1/apex/attachment-chunk', { method: 'POST', body: { client_id: m.client_id, idx: idx, data: data } });
+          return call('/v1/apex/attachment-chunk', { method: 'POST', body: { client_id: m.client_id, idx: idx, data: parts[idx] } })
+            .then(function () { done++; if (onProgress) onProgress(done, parts.length); });
         });
       }, Promise.resolve());
     }).then(function () {
@@ -746,6 +784,17 @@
       attachment_name: msg.attachment_name || null, attachment_mime: msg.attachment_mime || null });
     msgs = mergeMessages(msgs, [local]); saveMsgs(); render();
     var askStarted = Date.now(); var deadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
+    /* v5.351: if the upload itself dies after call-level retries,
+       retry the whole send once — chunked upload resumes from the
+       parts the relay already has, nothing is re-sent or duplicated. */
+    send = send.catch(function (e) {
+      if (!e || e.code !== 'network' || (opts.signal && opts.signal.aborted)) throw e;
+      if (opts.onStatus) opts.onStatus('انقطع الرفع — استئناف تلقائي من حيث وقف…');
+      return sleep(4000).then(function () {
+        if (opts.blob || (opts.images && opts.images.length)) return postMessageChunked(msg, opts.onProgress);
+        return postMessage(msg);
+      });
+    });
     return send.then(function poll() {
       if (opts.signal && opts.signal.aborted) { var ea = new Error('Aborted'); ea.name = 'AbortError'; throw ea; }
       return call('/v1/apex/messages').then(function (j) {
@@ -767,6 +816,15 @@
         if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
         if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
         return sleep(Date.now() - askStarted < 90000 ? 1200 : 3000).then(poll); // v5.332 speed: fast poll while reply is likely, then ease off (data)
+      }).catch(function (e) {
+        /* v5.351: one failed poll (network drop) must not kill a job
+           whose reply may already be on its way — keep polling until
+           the deadline; only real terminal errors propagate. */
+        if (e && (e.code === 'muse-no-file' || e.code === 'muse-timeout' || e.name === 'AbortError')) throw e;
+        if (opts.signal && opts.signal.aborted) { var ea2 = new Error('Aborted'); ea2.name = 'AbortError'; throw ea2; }
+        if (Date.now() > deadline) { var et2 = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et2.code = 'muse-timeout'; throw et2; }
+        if (opts.onStatus) opts.onStatus('انقطع الاتصال لحظة — إعادة المحاولة تلقائيًا…');
+        return sleep(3000).then(poll);
       });
     });
   }
