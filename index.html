@@ -1595,45 +1595,11 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
    (cache-busting retry bypasses a stale SW entry), and a click during
    loading opens the panel as soon as the bridge is ready. */
 (function () {
-  /* v5.203: restore the floating AI button (Fariss: it vanished, only the
-     25:00 focus timer remained). It is created at boot beside the Zolai
-     FAB, stacked above it on the same edge; the timer lives on the
-     opposite edge, so none of the three overlap. */
-  if (!document.getElementById('apex-ai-fab')) {
-    var aiFab = document.createElement('button');
-    aiFab.id = 'apex-ai-fab'; aiFab.type = 'button';
-    aiFab.innerHTML = '<span aria-hidden="true" style="font-size:15px;line-height:1">✦</span><span style="font-size:13px;line-height:1">AI</span>';
-    var aiEn = (document.documentElement.lang || 'ar') === 'en';
-    aiFab.title = aiEn ? 'AI assistant' : 'مساعد الذكاء الاصطناعي';
-    aiFab.setAttribute('aria-label', aiEn ? 'Open AI assistant' : 'فتح مساعد الذكاء الاصطناعي');
-    aiFab.style.cssText = 'position:fixed;inset-inline-end:14px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:9997;display:flex!important;visibility:visible!important;opacity:1;pointer-events:auto;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:54px;height:54px;min-width:54px;min-height:54px;padding:0;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:linear-gradient(145deg,#31445F,#6948CC 55%,#2A1B5E);color:#fff;font-weight:900;font-family:inherit;box-shadow:0 8px 24px rgba(42,27,94,.45);cursor:pointer;touch-action:manipulation;transition:transform .25s ease,opacity .25s ease';
-    aiFab.onclick = function () {
-      if ((location.hash || '') === '#/ai') { window.dispatchEvent(new HashChangeEvent('hashchange')); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-      else location.hash = '#/ai';
-    };
-    document.body.appendChild(aiFab);
-    /* Never cover an open panel/modal/voice stage or duplicate the AI
-       page itself; reappear the moment they close. */
-    var aiSync = function () {
-      var blocked = (location.hash || '') === '#/ai' ||
-        !!document.querySelector('.modal-back,.axv,.an-sheet-mode:not([hidden])');
-      aiFab.style.setProperty('display', blocked ? 'none' : 'flex', 'important');
-      aiFab.setAttribute('aria-hidden', blocked ? 'true' : 'false');
-      aiFab.tabIndex = blocked ? -1 : 0;
-    };
-    var aiQueued = false;
-    var aiQueue = function () { if (aiQueued) return; aiQueued = true; requestAnimationFrame(function () { aiQueued = false; aiSync(); }); };
-    try { new MutationObserver(aiQueue).observe(document.body, { childList: true }); } catch (e) { /* v5.208: subtree+class observer fired on every DOM write */ }
-    addEventListener('click', function () { setTimeout(aiSync, 60); }, { passive: true, capture: true });
-    addEventListener('hashchange', aiSync); aiSync();
-    /* Shrink (never hide) while scrolling, like the Zolai FAB. */
-    var aiMini = null;
-    addEventListener('scroll', function () {
-      if (!aiMini) { aiFab.style.transform = 'scale(.82)'; aiFab.style.opacity = '.72'; }
-      clearTimeout(aiMini);
-      aiMini = setTimeout(function () { aiMini = null; aiFab.style.transform = ''; aiFab.style.opacity = '1'; }, 900);
-    }, { passive: true, capture: true });
-  }
+  /* v5.344 Fariss: floating AI button DELETED (احذف الزر العائم وزر AI،
+     التوليد داخل ✨ فقط). Generation lives only inside the file AI menu;
+     the AI page stays reachable from navigation. Remove any stale FAB. */
+  var staleAi = document.getElementById('apex-ai-fab');
+  if (staleAi) staleAi.remove();
   /* New SW took control: offer a reload instead of silently running the
      old shell (old bridge/FAB) until the next cold open. */
   try {
@@ -1683,12 +1649,12 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <script defer src="apex-parity.js?v=5.305"></script>
 <script defer src="apex-features100.js?v=5.306"></script>
 <script defer src="apex-design-system.js?v=5.309"></script>
-<script defer src="apex-muse.js?v=5.333"></script>
+<script defer src="apex-muse.js?v=5.344"></script>
 <script defer src="apex-chat-design.js?v=5.330"></script>
 <script defer src="apex-v5333.js?v=5.333"></script>
 <script defer src="apex-share-target.js?v=5.334"></script>
 <script defer src="apex-google.js?v=5.338"></script>
-<script defer src="apex-generate.js?v=5.343"></script><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
+<script defer src="apex-generate.js?v=5.344"></script><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
 </body>
 
 </html>

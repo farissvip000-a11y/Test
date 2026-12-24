@@ -759,7 +759,7 @@
              expectFile tasks complete only when the reply carries a file;
              a text-only reply is an honest failure, not a deck. */
           if (opts.expectFile && !(mine.reply.b64 || mine.reply.has_b64 || mine.reply.parts)) {
-            var ef = new Error('رد ' + name() + ' نصًا بلا ملف PPTX — لم يُبنَ عرض. أعد المحاولة.');
+            var ef = new Error('رد ' + name() + ' نصًا بلا ملف — لم يُبنَ الملف المطلوب. أعد المحاولة.');
             ef.code = 'muse-no-file'; throw ef;
           }
           return { text: mine.reply.text || '', reply: mine.reply, message: mine };
