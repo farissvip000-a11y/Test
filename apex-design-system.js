@@ -92,15 +92,7 @@
     }
   }
 
-  /* Phase6 (Fariss 2026-12-23): the floating «الميزات» button is deleted
-     from every surface. The features themselves stay; only the floater
-     goes. Removed here (design/floating layer) whenever it is (re)added,
-     and display:none in apex-design.css P6.0 as the first-paint guard. */
-  function killFeaturesButton() {
-    var b = document.getElementById('apex-f100-btn');
-    if (b) b.remove();
-  }
-
+  /* v5.339: features button deleted at source — nothing to kill here. */
   /* Phase6 (Fariss 2026-12-23 «بدل زر ز عايز زر يكون زولاي»): the Zolai
      floater reads «زولاي», not «ز». Boot FAB is labelled in index.html;
      the bridge FAB (apex-bridge.js, outside this layer) is relabelled
@@ -174,7 +166,6 @@
 
   function scan(root) {
     try {
-      killFeaturesButton();
       labelZolaiButton();
       anatomyWait();
       clampFloaters();

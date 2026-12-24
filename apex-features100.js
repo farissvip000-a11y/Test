@@ -457,52 +457,6 @@
   root.ApexFeatures100 = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 
-  /* ===== مركز الواجهة (متصفح فقط) — بلا زر عائم نهائيًا (فارس 2026-12-23): الوصول من «المزيد» عبر ApexFeatures100.openPanel() فقط ===== */
-  if (typeof document === 'undefined') return;
-  function el(html) { var d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; }
-  function init() {
-    if (document.getElementById('apex-f100-style')) return;
-    decisionLog({ decision: 'تنفيذ 97 ميزة عدا 67,69,70', version: 'features100-local' });
-    var style = el('<style id="apex-f100-style">' +
-      '#apex-f100-panel{position:fixed;inset:0;z-index:9991;background:' + IDENTITY.paper + ';color:' + IDENTITY.ink + ';overflow:auto;padding:16px;font-family:' + FONTS.body + '}' +
-      '#apex-f100-panel h2{font-family:' + FONTS.heading + '}#apex-f100-panel button{min-height:44px;min-width:44px;margin:4px;padding:8px 14px;border-radius:10px;border:1px solid ' + IDENTITY.accent + ';background:#fff;color:' + IDENTITY.ink + '}' +
-      '#apex-f100-panel input,#apex-f100-panel select{min-height:44px;padding:8px;border-radius:8px;border:1px solid #999;width:100%;box-sizing:border-box}' +
-      '.f100-card{background:#fff;border:1px solid #ddd;border-radius:12px;padding:12px;margin:10px 0}.f100-ic{width:22px;height:22px;display:inline-block;vertical-align:middle;color:' + IDENTITY.accent + '}' +
-      'body.apex-focus-mode header,body.apex-focus-mode nav,body.apex-focus-mode .apex-floating{display:none!important}</style>');
-    document.head.appendChild(style);
-    function openPanel() {
-      var old = document.getElementById('apex-f100-panel'); if (old) old.remove();
-      var feats = Object.values(REGISTRY).map(function (f) { return '<div>' + f.n + '. ' + esc(f.ar) + ' — <b>' + esc(f.status) + '</b></div>'; }).join('');
-      var p = el('<div id="apex-f100-panel" dir="rtl" role="dialog" aria-label="مركز ميزات APEX">' +
-        '<button id="f100-close">إغلاق ✕</button><h2><span class="f100-ic">' + icon('bone') + '</span> مركز الميزات — 97 معتمدة (67,69,70 مستبعدة بقرارك)</h2>' +
-        '<p>DEVICE UNVERIFIED — جرّب وقيّم. التصميم 93-100 دفعة واحدة في نشرة واحدة.</p>' +
-        '<div class="f100-card"><h3>71 بومودورو</h3><input id="f100-lesson" placeholder="اسم الدرس"><button id="f100-pomo">ابدأ 25 دقيقة</button><span id="f100-pomo-out"></span></div>' +
-        '<div class="f100-card"><h3>72 عدّ الامتحان</h3><input id="f100-exam" type="date"><input id="f100-topics" placeholder="مواضيع مفصولة بفاصلة"><button id="f100-plan">خطة عكسية</button><pre id="f100-plan-out"></pre></div>' +
-        '<div class="f100-card"><h3>75 مصطلحات</h3><input id="f100-term" placeholder="ابحث femur / فخذ"><div id="f100-term-out"></div></div>' +
-        '<div class="f100-card"><h3>82 تقرير يومي</h3><button id="f100-report">اعرض تقريري</button><pre id="f100-report-out"></pre></div>' +
-        '<div class="f100-card"><h3>88/89/90/94/99 أدوات</h3><button id="f100-fps">قياس FPS</button><button id="f100-saver">توفير بيانات: تبديل</button>' +
-        '<button id="f100-backup">نسخ شامل (تنزيل JSON)</button><button id="f100-focus">وضع تركيز</button><button id="f100-a11y">تدقيق وصولية الصفحة</button><pre id="f100-tools-out"></pre></div>' +
-        '<div class="f100-card"><h3>100 سجل القرارات</h3><pre>' + esc(decisionLog().map(function (d) { return d.at.slice(0, 10) + ' — ' + (d.decision || ''); }).join('\n')) + '</pre></div>' +
-        '<div class="f100-card"><h3>كل الميزات المنفذة هنا</h3>' + feats + '<div><b>67, 69, 70 — مستبعدة نهائيًا بقرار فارس</b></div></div></div>');
-      document.body.appendChild(p);
-      var q = function (s) { return p.querySelector(s); };
-      q('#f100-close').onclick = function () { p.remove(); };
-      q('#f100-pomo').onclick = function () { var s = pomodoro(q('#f100-lesson').value || 'درس'); store.set('pomodoro', s); q('#f100-pomo-out').textContent = 'بدأ تركيز ' + s.focusMin + 'د — ' + s.lesson; };
-      q('#f100-plan').onclick = function () { try { var r = examPlan(q('#f100-exam').value, q('#f100-topics').value.split(/[,،]/).map(function (x) { return x.trim(); }).filter(Boolean));
-        q('#f100-plan-out').textContent = 'باقي ' + r.daysLeft + ' يوم\n' + r.plan.slice(0, 14).map(function (d) { return d.date + ' — ' + d.topic + ' (' + d.kind + ')'; }).join('\n'); } catch (e) { q('#f100-plan-out').textContent = e.message; } };
-      q('#f100-term').oninput = function () { q('#f100-term-out').innerHTML = termSearch(q('#f100-term').value).map(function (t) { return '<div><b>' + esc(t.en) + '</b> — ' + esc(t.ar) + ' <button data-say="' + esc(t.en) + '">نطق</button></div>'; }).join('');
-        p.querySelectorAll('[data-say]').forEach(function (b) { b.onclick = function () { try { var u = new SpeechSynthesisUtterance(b.dataset.say); u.lang = 'en-US'; speechSynthesis.speak(u); } catch (e) {} }; }); };
-      q('#f100-report').onclick = function () { q('#f100-report-out').textContent = dailyReport(store.get('activity', {})).text; };
-      q('#f100-saver').onclick = function () { var on = !store.get('dataSaver', false); store.set('dataSaver', on); q('#f100-tools-out').textContent = 'توفير البيانات: ' + (on ? 'مفعّل — لا تحميل خلفي' : 'مطفأ'); };
-      q('#f100-focus').onclick = function () { var on = !store.get('focus', false); focusMode(on); if (on) p.remove(); };
-      q('#f100-backup').onclick = function () { var b = fullBackup({ features100: store.get('decisions', []), resume: store.get('resume', {}), buttons: store.get('buttons', {}) });
-        var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' })); a.download = 'apex-full-backup.json'; a.click(); };
-      q('#f100-a11y').onclick = function () { var els = Array.prototype.slice.call(document.querySelectorAll('button')).slice(0, 200).map(function (b, i) { var r = b.getBoundingClientRect(); return { id: b.id || 'btn' + i, w: r.width, h: r.height }; });
-        var r2 = a11yAudit(els); q('#f100-tools-out').textContent = 'فحصت ' + r2.checked + ' زرًا — مشاكل: ' + r2.issues.length + (r2.issues.length ? '\n' + r2.issues.slice(0, 10).map(function (i) { return i.id + ': ' + i.issue; }).join('\n') : ' ✓'); };
-      q('#f100-fps').onclick = function () { var frames = [], t0 = performance.now();
-        (function loop(t) { frames.push(t); if (t - t0 < 2000) requestAnimationFrame(loop); else { var r = fpsMeter(frames); q('#f100-tools-out').textContent = 'FPS ' + r.fps + ' — ' + r.verdict + ' (إطارات لاغ ' + r.jankFrames + ')'; } })(t0); };
-    }
-    root.ApexFeatures100.openPanel = openPanel;
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  /* v5.339 (Fariss 2026-12-24): features button + panel deleted permanently.
+     No floating button, no More row, no panel. Feature APIs above stay. */
 })(typeof window !== 'undefined' ? window : globalThis);

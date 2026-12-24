@@ -851,8 +851,8 @@ body .fp-root{ /* focus timer: inline-start slot 0 */
   bottom:var(--ds-fab-base);z-index:calc(var(--ds-z-fab) - 4)}
 body .axo-mini{bottom:var(--ds-fab-base)!important;z-index:calc(var(--ds-z-fab) - 5)!important}
 /* any open sheet/panel: the whole stack steps aside (extends controls-max) */
-body:has(.modal-back) #apex-f100-btn,body:has(.modal-back) .a233-launch,
-body:has(.zb-panel.open) #apex-f100-btn,body:has(.zb-panel.open) .a233-launch,
+body:has(.modal-back) .a233-launch,
+body:has(.zb-panel.open) .a233-launch,
 body:has(.zb-panel.open) .fp-root{display:none!important}
 #toasts{bottom:calc(var(--ds-fab-slot-2) + 56px);z-index:var(--ds-z-toast)}
 
@@ -954,7 +954,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ds-primary);
   body .btn,.card{transition:none}
 }
 @media print{
-  #zb-boot-fab,.zb-fab,#apex-ai-fab,.a233-launch,#apex-f100-btn,.fp-root,
+  #zb-boot-fab,.zb-fab,#apex-ai-fab,.a233-launch,.fp-root,
   #apex-update-banner,#zb-sw-update,#toasts{display:none!important}
   #main{padding-bottom:24px}
 }
@@ -1006,13 +1006,7 @@ body .fp-root{inset-inline-start:var(--ds-fab-edge);inset-inline-end:auto;
    device class. Features and their places are untouched.
    ===================================================================== */
 
-/* ---------- P6.0 «الميزات» floating button: deleted (features stay) -- */
-body #apex-f100-btn{display:none!important}
-/* f100 panel, if ever opened by another path, speaks the identity */
-body #apex-f100-panel{background:var(--ds-bg);color:var(--ds-text);font-family:var(--ds-font)}
-body #apex-f100-panel .f100-card{background:var(--ds-surface);border:1px solid var(--ds-border);border-radius:var(--ds-r-lg);box-shadow:var(--ds-elev-1)}
-body #apex-f100-panel button{min-height:48px;border-radius:12px;border:1.5px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);font-weight:700;padding:8px 16px}
-body #apex-f100-panel input,body #apex-f100-panel select{border:1.5px solid var(--ds-border);border-radius:12px;background:var(--ds-surface);color:var(--ds-text)}
+/* v5.339: features button + panel deleted permanently (Fariss 2026-12-24). */
 
 /* ---------- P6.1 anatomy: new UI directly, no old-UI/white flash -----
    Legacy .an-root paints first; Anatomy Studio transforms it on a
@@ -1198,7 +1192,7 @@ body table.t{display:block;overflow-x:auto;max-width:100%}
   .hero{padding:16px 20px}.modal{max-height:94dvh}
   #main{padding-top:14px}
 }
-@media print{body #apex-f100-btn,body .fp-root{display:none!important}}
+@media print{body .fp-root{display:none!important}}
 /* P6.7 measured fixes (CDP 360–1280): profile tabs were cut off-screen
    in a scroll strip; FAB sizes differed at phone-s. Tabs wrap instead
    of clipping; every FAB shares --ds-fab-size. */

@@ -116,7 +116,7 @@ function addBoundary(map,nodeId,label,color){ migrate(map);
 /* ---------- Phase1 (Fariss 2026-12-23): detailed layouts, node format,
    child/sibling/reorder ops, legacy apex-mindmap conversion. Pure + tested.
    All layouts and formatting are free — no PRO lock anywhere. ---------- */
-const LAYOUT_MODES = ['origin','free','horizontal','vertical','list','topdown','linear','radial','matrix'];
+const LAYOUT_MODES = ['origin','free','horizontal','vertical','list','topdown','linear','radial','matrix','fishbone','timeline','pyramid','funnel','cycle','quadrant'];
 const LAYOUT_DIRS = ['auto','clockwise','right','left','manual'];
 const SHAPES = ['rounded','ellipse','dotted','rect','diamond','plain'];
 const LINE_STYLES = ['solid','dashed','dotted'];
@@ -278,6 +278,70 @@ function layoutDetailed(map, mode, dir, opt = {}) {
     const sgn = dir === 'left' ? -1 : 1;
     ids.forEach((id, i) => { const n = map.nodes[id];
       n.x = sgn * (i % cols) * 196; n.y = Math.floor(i / cols) * 84; });
+    return map;
+  }
+
+  /* v5.340: six more auto-organize methods (15 total, Fariss) */
+  const branchesOf = r => ordered(kids(r));
+  const stackKids = (id, x, y, dx, dy) => { // descendants in a small column
+    let cur = y;
+    const place = (cid, depth) => { const n = map.nodes[cid];
+      n.x = x + depth * dx; n.y = cur; cur += dy;
+      ordered(kids(cid)).forEach(c => place(c, depth + 1)); };
+    ordered(kids(id)).forEach(c => place(c, 1));
+    return cur;
+  };
+  if (mode === 'fishbone') { // هيكل السمكة: spine + alternating ribs
+    for (const r of map.roots) { const root = map.nodes[r];
+      const bs = branchesOf(r);
+      root.x = bs.length * 240; root.y = rootY;
+      bs.forEach((b, i) => { const up = i % 2 === 0, bx = i * 240;
+        map.nodes[b].x = bx; map.nodes[b].y = rootY + (up ? -150 : 150);
+        stackKids(b, bx, rootY + (up ? -230 : 210), 46, up ? -56 : 56); });
+      rootY += 760; }
+    return map;
+  }
+  if (mode === 'timeline') { // خط زمني: branches along a line, alternating
+    for (const r of map.roots) { const root = map.nodes[r];
+      root.x = -260; root.y = rootY;
+      branchesOf(r).forEach((b, i) => { const up = i % 2 === 0, bx = i * 250;
+        map.nodes[b].x = bx; map.nodes[b].y = rootY + (up ? -120 : 120);
+        stackKids(b, bx, rootY + (up ? -190 : 180), 40, up ? -54 : 54); });
+      rootY += 700; }
+    return map;
+  }
+  if (mode === 'pyramid' || mode === 'funnel') { // هرم / قمع: rows widen/narrow
+    for (const r of map.roots) { const root = map.nodes[r];
+      const bs = branchesOf(r), rows = bs.length;
+      root.x = 0; root.y = rootY - (mode === 'pyramid' ? 0 : rows * 120);
+      bs.forEach((b, i) => { const t = rows > 1 ? i / (rows - 1) : 0;
+        const spread = (mode === 'pyramid' ? t : 1 - t) * 420;
+        const y = rootY + (mode === 'pyramid' ? (i + 1) * 120 : i * 120);
+        map.nodes[b].x = -spread; map.nodes[b].y = y;
+        stackKids(b, -spread + 190, y, 150, 54); });
+      rootY += rows * 120 + 320; }
+    return map;
+  }
+  if (mode === 'cycle') { // دورة: branches on a ring in order
+    for (const r of map.roots) { const root = map.nodes[r];
+      root.x = 0; root.y = rootY;
+      const bs = branchesOf(r), R = Math.max(300, bs.length * 62);
+      bs.forEach((b, i) => { const a = -Math.PI / 2 + i / Math.max(1, bs.length) * Math.PI * 2;
+        const bx = Math.cos(a) * R, by = rootY + Math.sin(a) * R;
+        map.nodes[b].x = bx; map.nodes[b].y = by;
+        stackKids(b, bx + Math.cos(a) * 150, by + Math.sin(a) * 60, Math.cos(a) * 60, 54); });
+      rootY += R * 2 + 360; }
+    return map;
+  }
+  if (mode === 'quadrant') { // أربعة أرباع: branches into 2x2 zones
+    for (const r of map.roots) { const root = map.nodes[r];
+      root.x = 0; root.y = rootY;
+      const zones = [[-380,-260],[380,-260],[-380,260],[380,260]];
+      branchesOf(r).forEach((b, i) => { const z = zones[i % 4], lap = Math.floor(i / 4);
+        const bx = z[0], by = rootY + z[1] + lap * 130;
+        map.nodes[b].x = bx; map.nodes[b].y = by;
+        stackKids(b, bx + (z[0] < 0 ? -60 : 60), by + 62, z[0] < 0 ? -40 : 40, 54); });
+      rootY += 900; }
     return map;
   }
   /* radial شعاعي: polar sectors by leaf weight around each root */
