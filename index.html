@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- v5.163: pdfjs-src.js (2.4MB) is lazy-loaded by pdfjs-loader on first
      PDF open only; boot no longer downloads/parses it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co https://accounts.google.com https://www.googleapis.com https://openidconnect.googleapis.com https://tasks.googleapis.com https://gmail.googleapis.com; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
@@ -1686,7 +1686,8 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <script defer src="apex-muse.js?v=5.333"></script>
 <script defer src="apex-chat-design.js?v=5.330"></script>
 <script defer src="apex-v5333.js?v=5.333"></script>
-<script defer src="apex-share-target.js?v=5.334"></script><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
+<script defer src="apex-share-target.js?v=5.334"></script>
+<script defer src="apex-google.js?v=5.338"></script><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
 </body>
 
 </html>
