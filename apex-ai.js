@@ -2169,6 +2169,15 @@ function ensureChatStyles() {
     'body .axc.apex-assistant-page .axc-log{flex:1 1 auto;min-height:0;overflow-y:auto}',
     'body .axc.apex-assistant-page .apex-chat-comp{flex:0 0 auto;position:relative;z-index:7;margin-top:auto}',
     'body .axc.apex-assistant-page .apex-chat-comp textarea{min-height:46px;display:block;visibility:visible;opacity:1}',
+    /* v5.349 Fariss: «واجهة المساعد ما تكون طافية نهائيًا وسطر الكتابة فوق
+       الشريط» — never a floating card (no radius/shadow/margin/backdrop),
+       settings panel in normal flow (never absolute), and on phones the
+       whole assistant ends ABOVE the bottom bar so the writing line is
+       always visible above it; floaters hide while it is open. */
+    'body .axc.apex-assistant-page{border-radius:0!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
+    'body .axc.apex-assistant-page .axd-gem-adv{position:static!important;inset:auto!important;flex:0 1 auto;min-height:0;max-height:42dvh;overflow-y:auto;border-radius:0!important;box-shadow:none!important;border-inline:0!important;margin:0}',
+    'body:has(.apex-assistant-page) #zb-boot-fab,body:has(.apex-assistant-page) .zb-fab,body:has(.apex-assistant-page) #apex-ai-fab,body:has(.apex-assistant-page) #amr-fab,body:has(.apex-assistant-page) .fp-root,body:has(.apex-assistant-page) #apex233-btn{display:none!important}',
+    '@media(max-width:900px){body .axc.apex-assistant-page{height:calc(var(--axd-vvh,100dvh) - var(--bottom-h,68px) - env(safe-area-inset-bottom))!important;max-height:calc(var(--axd-vvh,100dvh) - var(--bottom-h,68px) - env(safe-area-inset-bottom))!important}body .axc.apex-assistant-page .apex-chat-comp{padding-bottom:10px!important}}',
     '.axc.apex-gem-clean .axc-log{display:flex;flex-direction:column;gap:10px}',
     '.axc.apex-gem-clean .axc-src{display:flex;flex-direction:column;gap:8px;margin-top:8px}'
   ].join('\n');

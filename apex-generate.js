@@ -1,4 +1,11 @@
-/* APEX 27 v5.346 — ALL old file-AI menu options merged INTO the generation center (Fariss: «ديل ادمجهن في مركز التوليد بحيث المصدر البطاقة الضغطة منها الزر»): center kinds + explain chat + flashcards + exam questions + PPT Studio + audio explanation, source preset = the tapped card's file, no intermediate menu, no floating button. v5.345 — generation PAGE redesigned, opens directly from ✨ on the file card with the same six options + file tools below. v5.344 — floating generate FAB REMOVED (Fariss: ما اتنقل الزر); center ONLY inside file AI menu. Muse tasks carry [APEX-GENERATE kind=…] marker so relay worker builds+attaches a REAL file. v5.343 — generation center also FIRST inside the file AI menu (Fariss saw no change in v5.342). v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
+/* APEX 27 v5.349 — Fariss: «الخريطة الذهنية عايز زولاي او جيمني يولدو لي
+   خريطة من المصدر البرسلو ليهم حسب الوصف العايزو انا»: new kind
+   'mindmap' in this center (source = tapped card / attached file, the
+   description box is Fariss's own spec: focus/depth/language/branches),
+   provider Muse or Gemini per feature; the reply is a strict JSON tree,
+   parsed+validated here and saved as a REAL editable map in Mind Studio
+   (apex-mind-studio IDB) plus a JSON file in the library. Entry also from
+   Mind Studio home. v5.346 — ALL old file-AI menu options merged INTO the generation center (Fariss: «ديل ادمجهن في مركز التوليد بحيث المصدر البطاقة الضغطة منها الزر»): center kinds + explain chat + flashcards + exam questions + PPT Studio + audio explanation, source preset = the tapped card's file, no intermediate menu, no floating button. v5.345 — generation PAGE redesigned, opens directly from ✨ on the file card with the same six options + file tools below. v5.344 — floating generate FAB REMOVED (Fariss: ما اتنقل الزر); center ONLY inside file AI menu. Muse tasks carry [APEX-GENERATE kind=…] marker so relay worker builds+attaches a REAL file. v5.343 — generation center also FIRST inside the file AI menu (Fariss saw no change in v5.342). v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
    لزولاي أو جيمني لتوليد PPT وصوت وصور وفيديو وترجمة فيديو وتفريغ
    صوتي بتناسق، وكلها أو معظمها في الزر الجديد).
    ONE button, ONE job engine, ONE lifecycle for every generation kind:
@@ -33,6 +40,11 @@
       hintAr: 'أسئلة امتحان من ملف البطاقة نفسه مع الإجابات والشرح — ملف كامل في المكتبة (وللمعاينة والحفظ داخل الامتحانات استخدم الأداة أسفل الأنواع).',
       hintEn: 'Exam questions from this very file with answers+explanations — a complete file in your library (preview/save into exams: tool under the kinds).',
       prompt: function (p) { return 'ولّد أسئلة امتحان (MCQ أساسًا) شاملة من المصدر المرفق/الموضوع: ' + p + '\nكل سؤال: 4 خيارات، الإجابة الصحيحة محددة، وشرح لماذا هي الصحيحة ولماذا الباقي خطأ، بمستوى امتحان كلية طب، وغطِّ كل النقاط المهمة بلا حذف. أعد ملفًا واحدًا كاملًا منظمًا (Markdown أو PDF) مرفقًا، لا نصًا في الدردشة.'; } },
+    mindmap: { icon: '🧠', ar: 'خريطة ذهنية', en: 'Mind map', feature: 'mindmap',
+      accept: '.pdf,.pptx,.docx,.txt,.md,image/*', file: 'optional', out: 'text', ext: 'json',
+      hintAr: 'المصدر = ملف هذه البطاقة أو ملف ترفقه، واكتب وصفك أنت: التركيز والعمق واللغة وعدد الفروع. النتيجة خريطة حقيقية قابلة للتحرير في Mind Studio + ملف JSON في مكتبتك.',
+      hintEn: 'Source = this card file or an attached file; write YOUR description: focus, depth, language, branches. Result: a real editable map in Mind Studio + a JSON file in your library.',
+      prompt: function (p) { return 'ابنِ خريطة ذهنية كاملة من المصدر المرفق (إن وجد) وحسب وصف المستخدم التالي حرفيًا — الوصف هو المواصفة الملزمة (التركيز، العمق، اللغة، عدد الفروع، ما يُبرز وما يُحذف):\n«' + p + '»\nشروط: غطِّ محتوى المصدر كاملًا بلا حذف وبلا اختراع من خارج المصدر، مركز واحد واضح، فروع رئيسية منظمة منطقيًا، كل عقدة نص قصير واضح (المصطلح الطبي بالإنجليزية مع معنى عربي عند الحاجة)، عمق 3-5 مستويات ما لم يطلب الوصف غير ذلك، وعدد عقد معقول للقراءة (30-120 غالبًا).\nأعد JSON فقط بلا أي نص قبله أو بعده وبلا أسوار كود، بهذا الشكل بالضبط:\n{"title":"عنوان الخريطة","root":{"text":"الفكرة المركزية","children":[{"text":"فرع رئيسي","children":[{"text":"عقدة فرعية","children":[]}]}]}}'; } },
     audio: { icon: '🔊', ar: 'صوت / شرح صوتي', en: 'Audio / spoken lecture', feature: 'tts',
       accept: '.txt,.md,.pdf,.docx', file: 'optional', out: 'file',
       hintAr: 'اكتب النص أو الموضوع، أو أرفق ملفًا، ويصلك ملف صوتي جاهز في المكتبة.',
@@ -59,12 +71,13 @@
       hintEn: 'Attach the recording; get an organized transcript with headings and rough timestamps.',
       prompt: function (p, o) { return 'فرّغ الملف الصوتي المرفق تفريغًا كاملًا دقيقًا بلغة الكلام نفسها' + (o.lang ? ' مع ترجمة إلى ' + o.lang : '') + '، نظّمه بعناوين وتوقيتات تقريبية [MM:SS]، حافظ على المصطلحات الطبية بالإنجليزية، ولا تختصر ولا تضف من عندك.' + (p ? '\nتعليمات إضافية: ' + p : ''); } }
   };
-  var ORDER = ['ppt', 'cards', 'questions', 'audio', 'image', 'video', 'video-translate', 'transcribe'];
+  var ORDER = ['ppt', 'cards', 'questions', 'mindmap', 'audio', 'image', 'video', 'video-translate', 'transcribe'];
   /* Honest capability matrix: what each provider really does here today. */
   var CAP = {
     ppt: { muse: 'file', gemini: 'studio' },
     cards: { muse: 'file', gemini: 'inline-text' },
     questions: { muse: 'file', gemini: 'inline-text' },
+    mindmap: { muse: 'text', gemini: 'inline-text' },
     audio: { muse: 'file', gemini: 'tts' },
     image: { muse: 'file', gemini: 'image' },
     video: { muse: 'file', gemini: null },
@@ -280,6 +293,88 @@
     });
   }
 
+  /* ---------- mind map: strict JSON tree -> real Mind Studio map ---------- */
+  var MM_PALETTE = ['#e5484d', '#d99a2b', '#2dd4bf', '#60a5fa', '#a78bfa', '#f472b6', '#4ade80', '#e3c832'];
+  function parseMindMap(text) {
+    var s = String(text || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+    var i = s.indexOf('{'), j = s.lastIndexOf('}');
+    if (i < 0 || j <= i) throw new Error(L('رد المزوّد ليس خريطة JSON — أعد المحاولة أو بدّل المزوّد', 'Provider reply is not a JSON map — retry or switch provider'));
+    var d;
+    try { d = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error(L('JSON الخريطة غير صالح — أعد المحاولة', 'Map JSON is invalid — retry')); }
+    var rootRaw = d.root || d.tree || d;
+    var count = 0;
+    function clean(node, depth) {
+      if (!node || typeof node !== 'object' || depth > 6) return null;
+      var text = String(node.text != null ? node.text : (node.t != null ? node.t : (node.title || ''))).trim().slice(0, 300);
+      if (!text) return null;
+      if (++count > 400) throw new Error(L('الخريطة أكبر من الحد (400 عقدة) — اطلب في الوصف خريطة أصغر', 'Map exceeds 400 nodes — ask for a smaller map in your description'));
+      var kidsRaw = Array.isArray(node.children) ? node.children : (Array.isArray(node.c) ? node.c : []);
+      var kids = kidsRaw.map(function (k) { return clean(k, depth + 1); }).filter(Boolean);
+      return { text: text, children: kids };
+    }
+    var root = clean(rootRaw, 0);
+    if (!root || !root.children.length) throw new Error(L('الخريطة بلا فروع — أعد المحاولة بوصف أوضح', 'Map has no branches — retry with a clearer description'));
+    return { title: String(d.title || root.text).slice(0, 200), root: root, nodeCount: count };
+  }
+  function buildStudioMap(parsed, provider) {
+    var nodes = {}, roots = [];
+    var uid2 = function () { return Math.random().toString(36).slice(2, 11); };
+    function add(spec, parent, color, side) {
+      var id = uid2();
+      nodes[id] = { id: id, text: spec.text, parent: parent || null, children: [], x: 0, y: 0,
+        color: color || '#6948CC', shape: 'pill', notes: '', tasks: [], collapsed: false,
+        w: 130, h: 46, check: null, progress: null, attachments: [], numbered: false,
+        side: side || undefined,
+        fmt: { bold: false, italic: false, underline: false, strike: false, pt: 14, align: 'center',
+          textColor: null, shape: 'rounded', lineStyle: 'solid', lineWidth: 1.5, fill: null,
+          border: null, minW: 0, minH: 0, imgCrop: 'rounded' } };
+      (spec.children || []).forEach(function (c, idx) {
+        var cColor = parent ? color : MM_PALETTE[idx % MM_PALETTE.length];
+        var cSide = parent ? side : (idx % 2 ? 'left' : 'right');
+        nodes[id].children.push(add(c, id, cColor, cSide));
+      });
+      return id;
+    }
+    roots.push(add(parsed.root, null, '#6948CC', undefined));
+    return { id: uid2(), title: parsed.title, updated: Date.now(), nodes: nodes, roots: roots,
+      relations: [], layout: 'origin', layoutDir: 'auto', styleId: 'apex',
+      source: 'ai-generate-' + provider, boundaries: [], schema: 2 };
+  }
+  function saveStudioMap(map) {
+    return new Promise(function (resolve) {
+      var req = indexedDB.open('apex-mind-studio', 1);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('maps')) db.createObjectStore('maps', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('blobs')) db.createObjectStore('blobs');
+      };
+      req.onerror = function () { resolve(false); };
+      req.onsuccess = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('maps')) { resolve(false); return; }
+        var rq = db.transaction('maps', 'readwrite').objectStore('maps').put(map);
+        rq.onsuccess = function () { resolve(true); };
+        rq.onerror = function () { resolve(false); };
+      };
+    });
+  }
+  function finishMindMap(r, provider, status) {
+    var parsed = parseMindMap(r.text);
+    var map = buildStudioMap(parsed, provider);
+    status(L('الخريطة جاهزة (' + parsed.nodeCount + ' عقدة) — تُحفظ في Mind Studio…',
+      'Map ready (' + parsed.nodeCount + ' nodes) — saving into Mind Studio…'));
+    return saveStudioMap(map).then(function (savedMap) {
+      try { localStorage.setItem('apex.mindmap.openId', map.id); } catch (e) {}
+      try {
+        document.querySelectorAll('iframe').forEach(function (fr) {
+          if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'apex-mindmap-generated', id: map.id }, location.origin);
+        });
+      } catch (e) {}
+      return { text: JSON.stringify(parsed, null, 2), mapId: map.id, mapTitle: map.title,
+        nodeCount: parsed.nodeCount, mapSaved: !!savedMap };
+    });
+  }
+
   /* ---------- the one engine ---------- */
   function run(spec) {
     spec = spec || {};
@@ -295,11 +390,12 @@
     var status = function (msg) { if (spec.onStatus) spec.onStatus(msg, job); paintStatus(msg); };
     status(L('بدأت مهمة ', 'Started ') + L(TASKS[kind].ar, TASKS[kind].en) + ' · ' + (provider === 'muse' ? museName() : 'Gemini'));
     var work = provider === 'muse' ? runClaude(kind, spec, job, ctl, status) : runGemini(kind, spec, job, ctl, status);
+    if (kind === 'mindmap') work = work.then(function (r) { return finishMindMap(r, provider, status); });
     return work.then(function (r) {
       var blob = r.blob, name = r.name, mime = r.mime;
       if (!blob && r.text != null) {
         name = outName(kind, provider);
-        mime = kind === 'video-translate' ? 'application/x-subrip' : 'text/plain;charset=utf-8';
+        mime = kind === 'video-translate' ? 'application/x-subrip' : kind === 'mindmap' ? 'application/json;charset=utf-8' : 'text/plain;charset=utf-8';
         blob = new Blob([r.text], { type: mime });
       }
       if (!blob) throw new Error(L('لا مخرجات', 'No output'));
@@ -308,7 +404,8 @@
         job.state = 'done'; job.endedAt = Date.now(); job.outputName = name; job.saved = !!saved;
         upsertJob(job); delete controllers[job.id];
         status(L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name);
-        return { job: job, blob: blob, name: name, mime: mime, text: r.text || null, saved: !!saved };
+        return { job: job, blob: blob, name: name, mime: mime, text: r.text || null, saved: !!saved,
+          mapId: r.mapId || null, mapTitle: r.mapTitle || null, nodeCount: r.nodeCount || null, mapSaved: !!r.mapSaved };
       });
     }).catch(function (e) {
       job.state = (e && e.name === 'AbortError') ? 'cancelled' : 'failed';
@@ -353,6 +450,24 @@
     else if (mime.indexOf('video/') === 0) { var vd = el('video', 'agc-preview'); vd.src = url; vd.controls = true; vd.playsInline = true; resultEl.appendChild(vd); }
     else if (mime.indexOf('audio/') === 0) { var au = el('audio'); au.src = url; au.controls = true; resultEl.appendChild(au); }
     else if (r.text) { var pre = el('pre', 'agc-text'); pre.textContent = r.text.slice(0, 8000); resultEl.appendChild(pre); }
+    if (r.mapId) {
+      var openMap = el('button', 'agc-btn primary', '🧠 ' + L('افتح الخريطة في Mind Studio', 'Open the map in Mind Studio') +
+        (r.nodeCount ? ' (' + r.nodeCount + ' ' + L('عقدة', 'nodes') + ')' : ''));
+      openMap.onclick = function () {
+        try { localStorage.setItem('apex.mindmap.openId', r.mapId); } catch (e) {}
+        try {
+          document.querySelectorAll('iframe').forEach(function (fr) {
+            if (fr.contentWindow) fr.contentWindow.postMessage({ type: 'apex-mindmap-generated', id: r.mapId }, location.origin);
+          });
+        } catch (e) {}
+        if (panel) panel.classList.remove('open');
+        if (location.hash.indexOf('mindstudio') < 0) location.hash = '#/mindstudio';
+      };
+      resultEl.appendChild(openMap);
+      resultEl.appendChild(el('p', 'agc-muted', r.mapSaved
+        ? L('الخريطة محفوظة في Mind Studio وقابلة للتحرير كاملة — وملف JSON في مكتبتك أيضًا.', 'The map is saved in Mind Studio, fully editable — plus a JSON file in your library.')
+        : L('تعذّر حفظ الخريطة في Mind Studio (مساحة الجهاز؟) — ملف JSON في مكتبتك، استورده من الاستوديو.', 'Could not save into Mind Studio (device space?) — the JSON file is in your library; import it from the studio.')));
+    }
     var dl = el('a', 'agc-btn primary', L('تنزيل ', 'Download ') + r.name);
     dl.href = url; dl.download = r.name;
     resultEl.appendChild(dl);
@@ -472,6 +587,9 @@
     function paintAll() {
       paintKinds(); paintSeg(); paintCap();
       hint.textContent = L(TASKS[curKind].hintAr, TASKS[curKind].hintEn);
+      ta.placeholder = curKind === 'mindmap'
+        ? L('اكتب وصفك للخريطة: عايزها كيف؟ (التركيز، العمق، اللغة، عدد الفروع، ما يُبرز…)', 'Describe your map: focus, depth, language, branches, what to highlight…')
+        : L('اكتب الموضوع/النص/الوصف هنا…', 'Write the topic/text/description here…');
       fileName.textContent = curFile ? curFile.name + ' (' + Math.max(1, Math.round(curFile.size / 1024)) + 'KB)' : L('لا ملف', 'No file');
       fileIn.accept = TASKS[curKind].accept || '';
       aspect.style.display = (curKind === 'image' || curKind === 'video') ? '' : 'none';
@@ -539,5 +657,6 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
 
-  window.ApexGenerate = { open: open, run: run, cancel: cancel, tasks: TASKS, order: ORDER, capability: CAP, jobs: loadJobs };
+  window.ApexGenerate = { open: open, run: run, cancel: cancel, tasks: TASKS, order: ORDER, capability: CAP, jobs: loadJobs,
+    _test: { parseMindMap: parseMindMap, buildStudioMap: buildStudioMap } };
 })();

@@ -7,15 +7,19 @@
 /* ---- dock rail: assistant buttons live in a reserved bar, never over content ---- */
 #main{padding-bottom:24px!important}
 @media(min-width:900px){#main{padding-bottom:88px!important}}
-body #amr-fab{bottom:calc(var(--bottom-h,68px) + 8px + env(safe-area-inset-bottom))!important;inset-inline-end:12px!important;
- min-height:48px!important;border-radius:16px!important;z-index:9990!important}
+/* v5.349 Fariss: small draggable Zolai pill — position owned by drag logic
+   in apex-muse.js (clamped above the bottom bar); never pin it here. */
+body #amr-fab{min-height:44px!important;height:44px!important;border-radius:999px!important;z-index:9990!important}
 body #apex-ai-fab{bottom:calc(var(--bottom-h,68px) + 8px + env(safe-area-inset-bottom))!important;inset-inline-end:calc(12px + 132px)!important;
  width:48px!important;height:48px!important;min-width:48px!important;min-height:48px!important;border-radius:16px!important;z-index:9990!important}
 body:has(.modal-back,.axv,#amr-panel.open) #amr-fab,body:has(.modal-back,.axv) #apex-ai-fab{visibility:hidden!important}
+/* v5.349: Zolai pill never conflicts with any full interface or bottom bar */
+body:has(.apex-assistant-page,#agc-panel.open,.pdf-viewer,.ppt-viewer) #amr-fab,
+body.apex-mindstudio-open #amr-fab{display:none!important}
 #bottomnav{margin-bottom:0!important;position:relative;z-index:9991!important;pointer-events:auto!important;background:var(--surface,#fff)!important}
 #bottomnav button{pointer-events:auto!important;min-height:56px}
 @media(min-width:900px){#bottomnav{margin-bottom:0}
- body #amr-fab{bottom:16px!important}body #apex-ai-fab{bottom:16px!important}}
+ body #apex-ai-fab{bottom:16px!important}}
 /* ---- unified screen shell ---- */
 body[data-v33-route="ai"] #view,body[data-v33-route="library"] #view,body[data-v33-route="exams"] #view{
  max-width:1180px;margin-inline:auto;width:100%}

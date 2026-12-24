@@ -1434,11 +1434,11 @@ const mindStudioModule = { render(view) {
   const bar = document.createElement('div');
   bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:10px 14px';
   const ttl = document.createElement('b'); ttl.textContent = 'Mind Studio';
-  const full = document.createElement('a'); full.href = 'mind-studio.html?v=5.302'; full.target = '_blank'; full.rel = 'noopener';
+  const full = document.createElement('a'); full.href = 'mind-studio.html?v=5.349'; full.target = '_blank'; full.rel = 'noopener';
   full.className = 'btn secondary'; full.textContent = ar ? 'فتح بملء الشاشة' : 'Open full screen';
   bar.append(ttl, full);
   const fr = document.createElement('iframe');
-  fr.src = 'mind-studio.html?v=5.302'; fr.title = 'Mind Studio';
+  fr.src = 'mind-studio.html?v=5.349'; fr.title = 'Mind Studio';
   fr.style.cssText = 'width:100%;height:calc(100dvh - 160px);border:0;display:block;background:#EEF1F7';
   view.append(bar, fr);
   document.body.classList.add('apex-mindstudio-open');
