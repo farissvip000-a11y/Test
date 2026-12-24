@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "7edbe1343ef72c6506a93e02b06514751153efb20cd3bb22dbac8ae99d021894",
-  "s": 133496,
-  "gz": 39067,
+  "h": "a8ca7c6e4875264275f8c221a1b9512a7ef84ced1b612396e281d53decee4ea3",
+  "s": 133627,
+  "gz": 39100,
   "g": "shell"
  },
  {
@@ -239,9 +239,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "3cda91e57910a2c96c1a3c74c5d2dc4cdd17ff3b09c52f9597bcd25af5f70a50",
-  "s": 279061,
-  "gz": 89254,
+  "h": "ff21ff9ee4821b44b0ac5b6e15874db36f59640f1908823712914379ea968dde",
+  "s": 279491,
+  "gz": 89436,
   "g": "critical"
  },
  {
@@ -260,9 +260,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "6af6cf6e621d046bceb12e3e740451c363b78613685a2853042ed21e649bbee8",
-  "s": 419440,
-  "gz": 130856,
+  "h": "e9327f65f8b85929f1a33b4011d917e6b78ac44098fc15ff2ccd3b1f8fdfa796",
+  "s": 420902,
+  "gz": 131214,
   "g": "critical"
  },
  {
@@ -526,9 +526,9 @@
  },
  {
   "u": "./mind-studio.html",
-  "h": "b9799004bf44a204b1611edebff09cc8e4f13a5530432d604d70a1222469c926",
-  "s": 113607,
-  "gz": 35171,
+  "h": "c54258c7a3edbeee9f7516171c9786e9a178c2ef0a0746ba637ec1574ef187c4",
+  "s": 115173,
+  "gz": 35767,
   "g": "optional"
  },
  {
@@ -547,9 +547,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "ed16f0b6d3b07a7cc2b704c115c75ddd3749388318cfb533ac343a9bb23fbfee",
-  "s": 122569,
-  "gz": 35412,
+  "h": "ee7d0652ab0ae8bf53f9015b6791b4a25f0f4bd09362336e2b96281f03413e16",
+  "s": 125608,
+  "gz": 36475,
   "g": "optional"
  },
  {
@@ -561,9 +561,9 @@
  },
  {
   "u": "./apex-v5333.css",
-  "h": "b1bfec6dd84981f00e4e059eb639b12f3d4d3a78518beedba7bdd4e260c3100a",
-  "s": 15159,
-  "gz": 3945,
+  "h": "8a86eeaebd45f93b737784ae4d4be9a8a795896a690e6fee748166481dc87e05",
+  "s": 15402,
+  "gz": 4104,
   "g": "optional"
  },
  {
@@ -589,9 +589,16 @@
  },
  {
   "u": "./apex-generate.js",
-  "h": "4a2bfe8e18f135d70612686837035083a2d566bfac2d6837b150653b26d4f2c7",
-  "s": 42059,
-  "gz": 13383,
+  "h": "1876739ef771ba2636e54fb0004201cef797b934ca446a252e5bd1e71295c45e",
+  "s": 51642,
+  "gz": 16360,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-map.js",
+  "h": "e2b769083336b3adb5e993056d1b74ca12236c71466462ba1e5c068035083af0",
+  "s": 12335,
+  "gz": 4582,
   "g": "optional"
  },
  {

@@ -810,7 +810,12 @@
   /* ---------- UI ---------- */
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   var css = [
-    '#amr-fab{position:fixed;inset-inline-end:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9998;background:#5838B5;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:82px;min-height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;cursor:pointer}',
+    /* v5.349 Fariss: Zolai button = small floating pill, draggable, and it
+       can never enter the bottom-bar zone in any interface (clamped in JS,
+       default above the bar, hidden over full screens/readers/studio). */
+    '#amr-fab{position:fixed;inset-inline-end:12px;bottom:calc(var(--bottom-h,68px) + 10px + env(safe-area-inset-bottom));z-index:9990;background:#5838B5;color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-width:0;min-height:44px;height:44px;padding:0 12px 0 8px;font-weight:900;font-size:13px;box-shadow:0 6px 18px rgba(40,20,90,.35);font-family:inherit;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}',
+    '#amr-fab:active{cursor:grabbing}',
+    '@media(min-width:901px){#amr-fab{bottom:16px}}',
     '#amr-fab .amr-badge{position:absolute;top:-6px;inset-inline-end:-6px;background:#DC2626;color:#fff;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:12px;padding:0 6px}',
     '#amr-panel{position:fixed;inset:0;z-index:10000;background:#0B0918;display:none}',
     '#amr-panel.open{display:block}',
@@ -820,8 +825,8 @@
     '.amr-ava-mini{flex:0 0 30px;width:30px;height:30px;border-radius:50%;color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;align-self:flex-end;box-shadow:0 1px 4px rgba(10,8,40,.3)}',
     '.amr-row-a{display:flex;gap:7px;align-items:flex-end;align-self:flex-end;max-width:min(94%,680px)}',
     '.amr-row-a .amr-m.a{max-width:100%}',
-    '#amr-fab{display:inline-flex;align-items:center;gap:8px}',
-    '#amr-fab .amr-ava-mini{flex-basis:32px;width:32px;height:32px;border:2px solid rgba(255,255,255,.5)}',
+    '#amr-fab{display:inline-flex;align-items:center;gap:6px}',
+    '#amr-fab .amr-ava-mini{flex-basis:28px;width:28px;height:28px;border:2px solid rgba(255,255,255,.5);font-size:12px}',
     '.amr-ava{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:linear-gradient(145deg,#8B5CF6,#0EA5A4);background-size:cover;background-position:center;color:#fff;display:grid;place-items:center;font-weight:900;font-size:18px;border:2px solid rgba(255,255,255,.45);padding:0;cursor:pointer;font-family:inherit}',
     '.amr-ava-mini{background-size:cover;background-position:center}',
     '.amr-ava{position:relative}.amr-ava::after{content:"✎";position:absolute;inset:auto -3px -3px auto;width:17px;height:17px;border-radius:50%;background:#5838B5;color:#fff;font-size:10px;display:grid;place-items:center;border:1.5px solid #fff}',
@@ -888,6 +893,67 @@
   var fabAva = el('span', 'amr-ava-mini', 'ز'); fabAva.setAttribute('aria-hidden', 'true');
   var fabLabel = el('span'); fab.append(fabAva, fabLabel, badge);
   document.body.appendChild(fab);
+
+  /* v5.349: draggable small Zolai pill. Dragging never opens the chat,
+     position persists, snaps to the nearest side edge, and the pill is
+     clamped ABOVE the bottom bar (and inside the viewport) in every
+     interface — it can never cover or fight the bottom navigation. */
+  var FAB_POS_KEY = 'apex.muse.fabPos';
+  var fabDraggedAt = 0;
+  function fabBottomLimit() {
+    var bar = window.innerWidth <= 900 ? 68 : 0; /* --bottom-h on phones */
+    return window.innerHeight - bar - 8;
+  }
+  function fabClamp(x, y) {
+    var w = fab.offsetWidth || 92, h = fab.offsetHeight || 44;
+    return {
+      x: Math.max(8, Math.min(x, window.innerWidth - w - 8)),
+      y: Math.max(8, Math.min(y, fabBottomLimit() - h))
+    };
+  }
+  function fabPlace(x, y, save) {
+    var p = fabClamp(x, y);
+    fab.style.left = p.x + 'px'; fab.style.top = p.y + 'px';
+    fab.style.right = 'auto'; fab.style.bottom = 'auto'; fab.style.insetInlineEnd = 'auto';
+    if (save) { try { localStorage.setItem(FAB_POS_KEY, JSON.stringify(p)); } catch (e) {} }
+    return p;
+  }
+  (function initFabDrag() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
+      if (saved && isFinite(saved.x) && isFinite(saved.y)) {
+        requestAnimationFrame(function () { fabPlace(saved.x, saved.y, false); });
+      }
+    } catch (e) {}
+    var start = null;
+    fab.addEventListener('pointerdown', function (e) {
+      var r = fab.getBoundingClientRect();
+      start = { px: e.clientX, py: e.clientY, x: r.left, y: r.top, moved: false };
+      try { fab.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    fab.addEventListener('pointermove', function (e) {
+      if (!start) return;
+      var dx = e.clientX - start.px, dy = e.clientY - start.py;
+      if (!start.moved && Math.hypot(dx, dy) < 7) return;
+      start.moved = true;
+      fabPlace(start.x + dx, start.y + dy, false);
+    });
+    function endDrag() {
+      if (!start) return;
+      if (start.moved) {
+        fabDraggedAt = Date.now();
+        var r = fab.getBoundingClientRect();
+        var snapX = (r.left + r.width / 2 < window.innerWidth / 2) ? 8 : window.innerWidth - r.width - 8;
+        fabPlace(snapX, r.top, true);
+      }
+      start = null;
+    }
+    fab.addEventListener('pointerup', endDrag);
+    fab.addEventListener('pointercancel', endDrag);
+    addEventListener('resize', function () {
+      if (fab.style.left) { var r = fab.getBoundingClientRect(); fabPlace(r.left, r.top, true); }
+    });
+  })();
 
   var panel = el('div'); panel.id = 'amr-panel'; panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', 'دردشة Muse داخل APEX');
@@ -1842,7 +1908,8 @@
     if (configured()) input.focus();
   }
   function close() { panel.classList.remove('open'); clearTimeout(pollTimer); pollTimer = null; renderFab(); }
-  fab.onclick = open; closeBtn.onclick = close; api.open = open;
+  fab.onclick = function () { if (Date.now() - fabDraggedAt < 350) return; open(); };
+  closeBtn.onclick = close; api.open = open;
   panel.addEventListener('click', function (e) { if (e.target === panel) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('open')) close(); });
   setBtn.onclick = function () { if (configured()) renderSettings(); else renderSetup(); };
