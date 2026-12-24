@@ -1,0 +1,9 @@
+{
+ "zolai_report_commit": "c79e577c50f0b2652cc64421cbed593d98aa921a",
+ "zolai_report_path": "outbox/report-apex-v5347-assistant-gemini-clean-2026-12-24.md",
+ "version": "v5.347",
+ "trial": true,
+ "device_verified": false,
+ "base_commit": "38bf5bc586df6840c9e96dda6637b5023d5fa9eb",
+ "tests": "ai-assistant-gemini-clean-v5347 18/18, fullscreen-v5346 20/20, merge-v5346 51/51, exams-v5346 24/24, v5345 24/24+5/5+2/2 PASS, precache 126"
+}
