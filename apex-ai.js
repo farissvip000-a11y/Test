@@ -481,7 +481,7 @@ function askCard(allDocs, opts = {}, back = null) {
   else { if (opts.docId) docSel.value = opts.docId; intro(); }
   if (opts.preset) { q.value = opts.preset; }
   setTitle();
-  const root = h('div', { class: 'axc apex-chat-full apex-gem-clean' }, head, keyBar, log, status, adv, comp);
+  const root = h('div', { class: 'axc apex-chat-full apex-gem-clean apex-assistant-page' }, head, keyBar, log, status, adv, comp);
   return root;
 }
 
@@ -2160,6 +2160,15 @@ function ensureChatStyles() {
     '@media(max-width:560px){.apex-chat-full{padding-inline:10px}.apex-bub{max-width:92%}}',
     /* v5.347 assistant = Gemini-explain clean screen in page context */
     'body .axc.apex-gem-clean{height:calc(100dvh - 92px)!important;max-width:none;padding:0}',
+    /* v5.348 Fariss: composer was not visible at all — the page assistant
+       root was taller than the visible area, pushing the pill below the
+       bottom nav. Pin the assistant as a true full screen (like the
+       explanation modal) so header/log/composer always fit the viewport,
+       composer flex-none at the very bottom, nothing can cover it. */
+    'body .axc.apex-assistant-page{position:fixed!important;inset:0!important;z-index:9000;height:var(--axd-vvh,100dvh)!important;max-height:var(--axd-vvh,100dvh)!important;width:100dvw;max-width:none;margin:0;padding:0;overflow:hidden;background:var(--surface,#fff)}',
+    'body .axc.apex-assistant-page .axc-log{flex:1 1 auto;min-height:0;overflow-y:auto}',
+    'body .axc.apex-assistant-page .apex-chat-comp{flex:0 0 auto;position:relative;z-index:7;margin-top:auto}',
+    'body .axc.apex-assistant-page .apex-chat-comp textarea{min-height:46px;display:block;visibility:visible;opacity:1}',
     '.axc.apex-gem-clean .axc-log{display:flex;flex-direction:column;gap:10px}',
     '.axc.apex-gem-clean .axc-src{display:flex;flex-direction:column;gap:8px;margin-top:8px}'
   ].join('\n');
