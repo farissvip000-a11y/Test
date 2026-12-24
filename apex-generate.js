@@ -1,4 +1,4 @@
-/* APEX 27 v5.343 — generation center also FIRST inside the file AI menu (Fariss saw no change in v5.342). v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
+/* APEX 27 v5.344 — floating generate FAB REMOVED (Fariss: ما اتنقل الزر); center ONLY inside file AI menu. Muse tasks carry [APEX-GENERATE kind=…] marker so relay worker builds+attaches a REAL file. v5.343 — generation center also FIRST inside the file AI menu (Fariss saw no change in v5.342). v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
    لزولاي أو جيمني لتوليد PPT وصوت وصور وفيديو وترجمة فيديو وتفريغ
    صوتي بتناسق، وكلها أو معظمها في الزر الجديد).
    ONE button, ONE job engine, ONE lifecycle for every generation kind:
@@ -222,7 +222,7 @@
   function runClaude(kind, spec, job, ctl, status) {
     var relay = window.ApexMuseRelay;
     if (!relay || !relay.ask) return Promise.reject(new Error(L('اربط ' + museName() + ' أولًا من زر Muse داخل APEX', 'Link ' + museName() + ' first from the Muse button inside APEX')));
-    var prompt = TASKS[kind].prompt(spec.prompt || (spec.file ? spec.file.name : ''), spec);
+    var prompt = '[APEX-GENERATE kind=' + kind + ' out=' + TASKS[kind].out + ']\n' + TASKS[kind].prompt(spec.prompt || (spec.file ? spec.file.name : ''), spec);
     var opts = { signal: ctl.signal, timeoutMs: 30 * 60 * 1000,
       onStatus: status,
       onProgress: function (done, total) { status(L('رفع المصدر', 'Uploading source') + ' ' + done + '/' + total); } };
@@ -322,7 +322,6 @@
     if (panel) return panel;
     var style = el('style');
     style.textContent = [
-      '#agc-fab{position:fixed;inset-inline-end:14px;bottom:calc(148px + env(safe-area-inset-bottom));z-index:9998;background:linear-gradient(135deg,#0EA5A4,#6948CC);color:#fff;border:2px solid rgba(255,255,255,.35);border-radius:999px;min-height:54px;padding:0 18px;font-weight:900;font-size:16px;box-shadow:0 8px 24px rgba(40,20,90,.35);font-family:inherit;cursor:pointer}',
       '#agc-panel{position:fixed;inset:0;z-index:10000;background:rgba(5,4,16,.55);display:none}',
       '#agc-panel.open{display:block}',
       '.agc-sheet{position:absolute;inset:0;max-width:860px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#111);display:flex;flex-direction:column;overflow:hidden;font-family:inherit}',
@@ -452,13 +451,11 @@
     p.classList.add('open');
   }
   function mount() {
-    if (document.getElementById('agc-fab')) return;
+    /* v5.344 Fariss: NO floating generate button — center opens only from
+       the file AI menu (first item, file preset as source). */
+    var old = document.getElementById('agc-fab');
+    if (old) old.remove();
     buildPanel();
-    var fab = el('button', null, '✨ ' + L('توليد', 'Generate'));
-    fab.id = 'agc-fab'; fab.type = 'button';
-    fab.setAttribute('aria-label', L('مركز التوليد: PPT وصوت وصور وفيديو وترجمة وتفريغ', 'Generation center: PPT, audio, image, video, translation, transcription'));
-    fab.onclick = function () { open(); };
-    document.body.appendChild(fab);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount);
   else mount();
