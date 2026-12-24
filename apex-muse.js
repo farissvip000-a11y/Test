@@ -753,7 +753,17 @@
         museOnline = !!j.muse_online; if (j.last_muse) lastMuseTs = j.last_muse;
         msgs = mergeMessages(msgs, j.messages || []); saveMsgs(); render();
         var mine = msgs.filter(function (m) { return m.client_id === clientId; })[0];
-        if (mine && mine.reply && (mine.reply.text || mine.reply.b64 || mine.reply.has_b64)) return { text: mine.reply.text || '', reply: mine.reply, message: mine }; // v5.333 audio-only replies (TTS) complete too
+        if (mine && mine.reply && (mine.reply.text || mine.reply.b64 || mine.reply.has_b64)) {
+          /* v5.341 Fariss: PPT by Muse = ONE complete designed PPTX file
+             built by Muse itself, never text pasted into templates.
+             expectFile tasks complete only when the reply carries a file;
+             a text-only reply is an honest failure, not a deck. */
+          if (opts.expectFile && !(mine.reply.b64 || mine.reply.has_b64 || mine.reply.parts)) {
+            var ef = new Error('رد ' + name() + ' نصًا بلا ملف PPTX — لم يُبنَ عرض. أعد المحاولة.');
+            ef.code = 'muse-no-file'; throw ef;
+          }
+          return { text: mine.reply.text || '', reply: mine.reply, message: mine };
+        } // v5.333 audio-only replies (TTS) complete too
         if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
         if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
         return sleep(Date.now() - askStarted < 90000 ? 1200 : 3000).then(poll); // v5.332 speed: fast poll while reply is likely, then ease off (data)
@@ -762,6 +772,32 @@
   }
   api.ask = ask;
   api.askText = function (prompt, opts) { return ask(prompt, opts).then(function (r) { return r.text; }); };
+  /* v5.341: ask Muse to BUILD a complete file (e.g. designed PPTX) and
+     return it as the reply attachment. Downloads chunked replies with
+     resume (ensureReplyMedia), saves to وسائطي + library, and resolves
+     {blob,name,mime,text,message}. */
+  api.askFile = function (prompt, opts) {
+    opts = Object.assign({}, opts || {}, { expectFile: true });
+    return ask(prompt, opts).then(function (r) {
+      var m = r.message, rep = r.reply || {};
+      var finish = function (blob) {
+        var mime = sniffMime(rep.b64, rep.att_mime, rep.att_name) || (blob && blob.type) || 'application/octet-stream';
+        var out = blob && blob.type === mime ? blob : new Blob([blob], { type: mime });
+        return { blob: out, name: rep.att_name || 'apex-muse-file', mime: mime, text: r.text || '', message: m };
+      };
+      if (rep.b64) {
+        var mime0 = sniffMime(rep.b64, rep.att_mime, rep.att_name) || 'application/octet-stream';
+        var blob0 = base64Blob(rep.b64, mime0);
+        return saveToMedia('reply:' + m.id, rep.att_name || 'apex-muse-file', mime0, blob0)
+          .then(function () { return finish(blob0); });
+      }
+      return ensureReplyMedia(m).then(function () {
+        var got = mediaCache['reply:' + m.id];
+        if (!got || !got.blob) throw new Error('تعذّر تنزيل ملف ' + name() + ' كاملًا — أعد المحاولة وسيُستأنف التنزيل');
+        return finish(got.blob);
+      });
+    });
+  };
   api.configured = configured;
   api.museName = name;
 
