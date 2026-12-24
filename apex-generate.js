@@ -109,6 +109,21 @@
     saveJobs(jobs); renderJobs();
   }
   function jobId() { return 'gen-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+  /* v5.351 Fariss: a video job showed "⏳ يعمل 77m" forever — jobs
+     persisted as running survive reloads but their controller does
+     not, so they can never finish. On load, any running job with no
+     live controller is honestly marked interrupted (retryable). */
+  (function reconcileStaleJobs() {
+    var jobs = loadJobs(), changed = false;
+    jobs.forEach(function (j) {
+      if (j.state === 'running' && !controllers[j.id]) {
+        j.state = 'failed'; j.endedAt = j.endedAt || Date.now();
+        j.error = 'انقطعت المهمة (أُغلق التطبيق أو انقطع الاتصال) — أعد المحاولة';
+        changed = true;
+      }
+    });
+    if (changed) saveJobs(jobs);
+  })();
 
   /* ---------- save output into the APEX library (offline, in-app) ---------- */
   function idbPut(store, rec) {
@@ -409,7 +424,10 @@
       });
     }).catch(function (e) {
       job.state = (e && e.name === 'AbortError') ? 'cancelled' : 'failed';
-      job.endedAt = Date.now(); job.error = String((e && e.message) || e).slice(0, 300);
+      job.endedAt = Date.now();
+      job.error = String((e && e.message) || e).slice(0, 300);
+      if (/failed to fetch|networkerror|load failed/i.test(job.error))
+        job.error = L('انقطع الاتصال بالشبكة أثناء التوليد — تأكد من النت وأعد المحاولة', 'Network dropped during generation — check connection and retry');
       upsertJob(job); delete controllers[job.id];
       status(job.state === 'cancelled' ? L('أُلغيت المهمة', 'Job cancelled') : L('فشلت المهمة: ', 'Job failed: ') + job.error);
       throw e;

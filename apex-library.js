@@ -4152,12 +4152,12 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
 
   const pageInput = h('input', { type: 'number', min: 1, max: N, value: 1, class: 'pdf-page-input', 'aria-label': t('pdf_page') });
   const zoomLbl = h('span', { class: 'pdf-zoom-lbl small muted' }, '100%');
+  const pl2 = (a, e) => ((document.documentElement.lang || 'ar') !== 'en' ? a : e); // v5.352: defined before first use (TDZ broke PDF open entirely)
   const searchInput = h('input', { type: 'search', class: 'pdf-search', placeholder: pl2('اكتب كلمة للبحث…', 'Type a word to search…'), 'aria-label': t('pdf_search') });
   const results = h('div', { class: 'pdf-results card', hidden: true });
   const outlineEl = h('div', { class: 'pdf-results card', hidden: true });
   const hlPanel = h('div', { class: 'pdf-results card pdf-hlpanel', hidden: true });
   const btn = (label, ic, fn, text) => h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': label, title: label, onclick: fn, html: ic ? icon(ic) : '' }, text || null);
-  const pl2 = (a, e) => ((document.documentElement.lang || 'ar') !== 'en' ? a : e);
   const closePdfMenu = () => { try { pdfBar.moreMenu.hidden = true; } catch (e) {} };
   const scroller = h('div', { class: 'pdf-scroll', tabindex: 0 });
   const pagesEl = h('div', { class: 'pdf-pages' });
