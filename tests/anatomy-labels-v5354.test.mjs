@@ -1,0 +1,20 @@
+// v5.354 Fariss: anatomy labels only after tap, rest transparent, colours
+import { readFileSync } from 'node:fs';
+const vt = readFileSync(new URL('../apex-vt.js', import.meta.url), 'utf8');
+const idx = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+let pass=0, fail=0; const t=(n,ok)=>{ok?pass++:fail++;console.log((ok?'PASS':'FAIL')+' '+n);};
+t('label pool 9 (tapped + up to 8 neighbours)', vt.includes('for (let i = 0; i < 9; i++)'));
+t('zero labels before tap guard', vt.includes('if (quiz || !labelsOn || sel < 0'));
+t('related parts deterministic (parent/chain/group/touch)', vt.includes('function relatedParts()') && vt.includes('p.parent.fma === x.parent.fma') && vt.includes('chainF.has(c.fma)'));
+t('neighbours capped at 8, deduped names', vt.includes('relSet.size >= 8') && vt.includes('seen.has(nm)'));
+t('same layer+side only (no random labels)', vt.includes('x.layer !== p.layer') && vt.includes('x.side !== p.side'));
+t('labelled neighbours solid, rest ghost', vt.includes('relSet.has(p.i)) return 4') && vt.includes('if (dim) return 2'));
+t('coloured labels + leader lines', vt.includes('LAB_COLORS') && vt.includes('ctx.strokeStyle = color') && vt.includes('d.style.borderColor = color'));
+t('label de-collision', vt.includes('placed.some'));
+t('tap empty clears labels', vt.includes('sel = -1; relSet.clear()'));
+t('labels toggle hides neighbours solid too', vt.includes('dimOthers && labelsOn && !quiz'));
+t('index loads apex-vt v5.354', idx.includes('apex-vt.js?v=5.354'));
+t('SW 5.354', sw.includes("SW_VERSION = '5.354'"));
+console.log(`anatomy-labels-v5354 ${pass}/${pass+fail} PASS`);
+process.exit(fail?1:0);
