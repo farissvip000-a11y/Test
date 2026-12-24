@@ -674,7 +674,7 @@ async function render(root) {
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
-    let sel = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    let sel = -1; const relSet = new Set(); let relFor = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; const vis = parts.some((p) => p.visible) ? parts.filter((p) => p.visible) : parts; for (const p of vis) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
@@ -689,7 +689,7 @@ async function render(root) {
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
-    const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.290: pool of one — zero names before tap, exactly one (English) after */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
+    const labPool = []; for (let i = 0; i < 9; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.354 Fariss: zero names before tap; after tap, tapped part + its related labels, each coloured */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
     const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
     stage.append(views); // v5.290: card/list live BELOW the stage in flow — nothing covers the model
@@ -1747,7 +1747,7 @@ async function render(root) {
       if (/wall of atrium|cavity of atrium/.test(en)) return 0.5;
       if (/cusp of (aortic|pulmonary)|semilunar/.test(en)) return -2; if (/valve|leaflet|cusp/.test(en)) return -1;
       if (/vein of ventricle/.test(en)) return 0.15; return 0; };
-    const stateOf = (p) => { if (!p.visible) return 0; if (heart.on && heartRole(p) === 0) return /aorta|vena cava|pulmonary (arter|vein)/i.test(p.en || '') ? 2 : 0; /* v5.240 great vessels ghost, clutter hidden, real heart opaque */ const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (p.i === sel) return 3; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; if (p.i === hover) return 9; const op = layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]; if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
+    const stateOf = (p) => { if (!p.visible) return 0; if (heart.on && heartRole(p) === 0) return /aorta|vena cava|pulmonary (arter|vein)/i.test(p.en || '') ? 2 : 0; /* v5.240 great vessels ghost, clutter hidden, real heart opaque */ if (p.i === sel) return 3; if (dimOthers && labelsOn && !quiz && sel >= 0 && relSet.has(p.i)) return 4; /* v5.354 labelled neighbours stay solid+coloured, rest of body transparent ghost */ const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; if (p.i === hover) return 9; const op = layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]; if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
     const refreshStates = () => { for (const b of batches) { let changed = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } };
     const applyMotionWeights = (mv, pivot, sideSign) => { motionSetup = { mv, pivot, sideSign };
       { const same = parts.filter((x) => Math.sign(x.center[0]) === sideSign);
@@ -2005,23 +2005,72 @@ async function render(root) {
     const centerOf = (p) => (explode && p._off) ? [p.center[0] + p._off[0] * explode, p.center[1] + p._off[1] * explode, p.center[2] + p._off[2] * explode] : p.center;
     const project = (pt) => { if (!lastVP) return null; const m = lastVP; const x = m[0] * pt[0] + m[4] * pt[1] + m[8] * pt[2] + m[12], y = m[1] * pt[0] + m[5] * pt[1] + m[9] * pt[2] + m[13], z = m[2] * pt[0] + m[6] * pt[1] + m[10] * pt[2] + m[14], w = m[3] * pt[0] + m[7] * pt[1] + m[11] * pt[2] + m[15];
       if (w <= 0) return null; return { x: (x / w * 0.5 + 0.5) * cv.clientWidth, y: (0.5 - y / w * 0.5) * cv.clientHeight, z: z / w, w }; };
+    // v5.354 Fariss: «ما تظهر عشوائي بعد اضغط عظمة مثلا يخلي باقي الجسم
+    // شفاف والتسميات تظهر بعد ضغطها والوان» — ZERO labels before a tap.
+    // After tapping a part: rest of body transparent ghost, tapped part +
+    // its deterministic anatomical neighbours solid, each with its own
+    // coloured label + leader line (like the scapula plate he sent).
+    // Neighbours = same layer/side parts sharing parent/chain/group or with
+    // touching bounding boxes — never random, never pre-tap.
+    const LAB_COLORS = ['#6948cc', '#0e7c86', '#c2410c', '#15803d', '#b91c1c', '#1d4ed8', '#a21caf', '#b45309', '#0f766e'];
+    function relatedParts() {
+      if (relFor === sel) return [...relSet].map((i) => parts[i]).filter(Boolean);
+      relSet.clear(); relFor = sel; dirty = true; /* repaint once neighbours known so they turn solid */
+      const p = parts[sel]; if (!p) return [];
+      const chainF = new Set((p.chain || []).map((c) => c.fma));
+      const pad = Math.max(0.02, (p.radius || 0.05) * 0.9);
+      const scored = [];
+      for (const x of parts) {
+        if (x.i === sel || !effVisible(x) || x.landmark) continue;
+        if (x.layer && p.layer && x.layer !== p.layer) continue;
+        if (x.side && p.side && x.side !== p.side) continue;
+        let score = 0;
+        if (p.parent && x.parent && p.parent.fma === x.parent.fma) score += 4;
+        if ((x.chain || []).some((c) => chainF.has(c.fma))) score += 3;
+        if (p.group && x.group === p.group) score += 2;
+        const touch = x.bbox && p.bbox && x.bbox.a[0] < p.bbox.b[0] + pad && x.bbox.b[0] > p.bbox.a[0] - pad && x.bbox.a[1] < p.bbox.b[1] + pad && x.bbox.b[1] > p.bbox.a[1] - pad && x.bbox.a[2] < p.bbox.b[2] + pad && x.bbox.b[2] > p.bbox.a[2] - pad;
+        if (touch) score += 3;
+        if (!score) continue;
+        const d = Math.hypot(x.center[0] - p.center[0], x.center[1] - p.center[1], x.center[2] - p.center[2]);
+        if (d > Math.max(0.45, (p.radius || 0.05) * 6)) continue;
+        scored.push({ x, score, d });
+      }
+      scored.sort((a, b) => b.score - a.score || a.d - b.d);
+      const seen = new Set([dispName(p).toLowerCase()]);
+      for (const { x } of scored) {
+        if (relSet.size >= 8) break;
+        const nm = dispName(x).toLowerCase(); if (seen.has(nm)) continue; seen.add(nm);
+        relSet.add(x.i);
+      }
+      return [...relSet].map((i) => parts[i]).filter(Boolean);
+    }
     function drawLabels() {
-      // v5.290 owner rule, enforced structurally: ZERO names before a tap
-      // (the old labels button painted 6/12/18 names pre-tap by zoom tier),
-      // and after a tap exactly ONE name — the tapped part's, English only
-      // via dispName. labelsOn=false hides even that tag (quiz/spotter).
       const ctx = labCv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, labCv.width, labCv.height);
-      ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0); // crisp leader line on retina
-      labPool.forEach((d) => { d.hidden = true; });
-      if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) return;
-      const s2 = project(centerOf(parts[sel])); if (!s2) return;
+      ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
+      labPool.forEach((d) => { d.hidden = true; d.classList.remove('sel'); d.style.borderColor = ''; d.style.background = ''; d.style.color = ''; });
+      if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) { if (sel < 0) { relSet.clear(); relFor = -1; } return; }
       const W = cv.clientWidth, H = cv.clientHeight;
-      const lx = Math.max(46, Math.min(W - 46, s2.x + (s2.x < W / 2 ? -34 : 34)));
-      const ly = Math.max(16, Math.min(H - 16, s2.y - 22));
-      const d = labPool[0]; d.hidden = false; d.dataset.i = sel; d.textContent = dispName(parts[sel]); d.classList.add('sel'); d.style.left = lx + 'px'; d.style.top = ly + 'px';
-      ctx.strokeStyle = 'rgba(105,72,204,0.8)'; ctx.fillStyle = 'rgba(105,72,204,0.95)'; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
-      ctx.beginPath(); ctx.arc(s2.x, s2.y, 2.2, 0, 7); ctx.fill();
+      const items = [parts[sel], ...relatedParts()];
+      const placed = [];
+      items.forEach((part, idx) => {
+        const s2 = project(centerOf(part)); if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) return;
+        const color = LAB_COLORS[idx % LAB_COLORS.length];
+        const side = s2.x < W / 2 ? -1 : 1;
+        let lx = Math.max(52, Math.min(W - 52, s2.x + side * (idx === 0 ? 44 : 62)));
+        let ly = Math.max(18, Math.min(H - 18, s2.y + (idx === 0 ? -26 : 0)));
+        // simple de-collision: nudge down until clear of earlier labels
+        for (let guard = 0; guard < 24 && placed.some((q) => Math.abs(q.x - lx) < 96 && Math.abs(q.y - ly) < 26); guard++) ly = Math.min(H - 18, ly + 27);
+        placed.push({ x: lx, y: ly });
+        const d = labPool[idx]; if (!d) return;
+        d.hidden = false; d.dataset.i = part.i; d.textContent = dispName(part);
+        if (idx === 0) d.classList.add('sel');
+        d.style.left = lx + 'px'; d.style.top = ly + 'px';
+        d.style.borderColor = color; d.style.boxShadow = '0 2px 10px ' + color + '55';
+        if (idx > 0) { d.style.background = 'color-mix(in srgb, ' + color + ' 14%, var(--surface))'; }
+        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = idx === 0 ? 1.6 : 1.1;
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s2.x, s2.y, idx === 0 ? 3 : 2.4, 0, 7); ctx.fill();
+      });
     }
 
     let raf = 0; let running = true; let lastT = performance.now(); let firstFrameDone = false;
@@ -2161,7 +2210,7 @@ async function render(root) {
       return bestD <= radiusCss * radiusCss ? best : -1; }
     function tap(cx, cy) { const k = pickAt(cx, cy, 14);
       if (k >= 0) { if (quiz && !quiz.done) return; choose(k, true); }
-      else if (!quiz) { sel = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
+      else if (!quiz) { sel = -1; relSet.clear(); relFor = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
 
     // ----- joint focus -----
     function focusJoint(id) { const j = JOINT_PRESETS.find((x) => x.id === id); if (!j) return;
