@@ -1,0 +1,9 @@
+{
+ "zolai_report_commit": "a486dd3c8ea2fbc6158bbd855d4828003a3cc875",
+ "zolai_report_path": "outbox/report-apex-v5348-assistant-composer-2026-12-24.md",
+ "version": "v5.348",
+ "trial": true,
+ "device_verified": false,
+ "base_commit": "caf7e687d8467c36e9cf27508c31f0a0aaa2b4dd",
+ "tests": "ai-assistant-composer-v5348 8/8 PASS, syntax clean, precache 126"
+}
