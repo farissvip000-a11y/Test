@@ -6,7 +6,7 @@
      PDF open only; boot no longer downloads/parses it. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co https://accounts.google.com https://www.googleapis.com https://openidconnect.googleapis.com https://tasks.googleapis.com https://gmail.googleapis.com; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
 <meta name="color-scheme" content="light dark">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
 <script src="apex-controls-max.js?v=5.280"></script>
 <meta name="theme-color" content="#25334A">
@@ -663,7 +663,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <!-- v5.309: design system loads LAST (its original intent) so the unified
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
 <link rel="stylesheet" href="apex-design.css?v=5.326">
-<link rel="stylesheet" href="apex-v5333.css?v=5.337"><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-v5333.css?v=5.347"><!-- v5.333 redesign AI/library/exams, dock rail no float -->
 
 <style>/* v5.332 professional library folder/file cards */
 .folder-card{align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.10));border:1px solid rgba(245,158,11,.35);box-shadow:0 8px 24px rgba(20,16,60,.10)}
@@ -1534,7 +1534,7 @@ window.ApexPlayerBar = (function () {
 </script>
 <script src="apex-library.js?v=5.333"></script>
 <script src="apex-study.js?v=5.337"></script>
-<script src="apex-ai.js?v=5.343"></script>
+<script src="apex-ai.js?v=5.347"></script>
 <script src="apex-phase3.js?v=5.333"></script>
 <script src="apex-pptx.js?v=5.298"></script>
 <script>__r('js/app.js');</script>
@@ -1654,7 +1654,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <script defer src="apex-v5333.js?v=5.333"></script>
 <script defer src="apex-share-target.js?v=5.334"></script>
 <script defer src="apex-google.js?v=5.338"></script>
-<script defer src="apex-generate.js?v=5.344"></script><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
+<script defer src="apex-generate.js?v=5.347"></script><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
 </body>
 
 </html>

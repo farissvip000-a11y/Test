@@ -1,4 +1,4 @@
-/* APEX 27 v5.344 — floating generate FAB REMOVED (Fariss: ما اتنقل الزر); center ONLY inside file AI menu. Muse tasks carry [APEX-GENERATE kind=…] marker so relay worker builds+attaches a REAL file. v5.343 — generation center also FIRST inside the file AI menu (Fariss saw no change in v5.342). v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
+/* APEX 27 v5.346 — ALL old file-AI menu options merged INTO the generation center (Fariss: «ديل ادمجهن في مركز التوليد بحيث المصدر البطاقة الضغطة منها الزر»): center kinds + explain chat + flashcards + exam questions + PPT Studio + audio explanation, source preset = the tapped card's file, no intermediate menu, no floating button. v5.345 — generation PAGE redesigned, opens directly from ✨ on the file card with the same six options + file tools below. v5.344 — floating generate FAB REMOVED (Fariss: ما اتنقل الزر); center ONLY inside file AI menu. Muse tasks carry [APEX-GENERATE kind=…] marker so relay worker builds+attaches a REAL file. v5.343 — generation center also FIRST inside the file AI menu (Fariss saw no change in v5.342). v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
    لزولاي أو جيمني لتوليد PPT وصوت وصور وفيديو وترجمة فيديو وتفريغ
    صوتي بتناسق، وكلها أو معظمها في الزر الجديد).
    ONE button, ONE job engine, ONE lifecycle for every generation kind:
@@ -23,6 +23,16 @@
       hintAr: 'ملف PPTX كامل مصمم يصلك جاهزًا — أو من موضوع/نص تكتبه. أرفق ملف المصدر إن وجد.',
       hintEn: 'A complete designed PPTX file, from an attached source or a topic you write.',
       prompt: function (p) { return 'ابنِ عرض PowerPoint كاملًا مصممًا احترافيًا (ملف PPTX واحد) عن: ' + p + '\nشروط: تصميم كامل من عندك (ألوان وخطوط وتخطيط وصور مناسبة لكل شريحة، صورة مختلفة لكل شريحة)، نص عريض واضح لا يختفي في الصور، إن كان المصدر إنجليزيًا فالنص الإنجليزي حرفيًا وتحته الترجمة العربية، بلا أعمدة ولا قوالب بدائية، واستخدم المساحة كاملة. أعد الملف نفسه مرفقًا، لا نصًا.'; } },
+    cards: { icon: '🗂️', ar: 'توليد بطاقات مراجعة', en: 'Generate flashcards', feature: 'cards-questions',
+      accept: '.pdf,.pptx,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
+      hintAr: 'بطاقات مراجعة من ملف البطاقة نفسه — ملف كامل جاهز في المكتبة (وللمعاينة والحفظ داخل بطاقاتي استخدم الأداة أسفل الأنواع).',
+      hintEn: 'Flashcards from this very file — a complete file in your library (preview/save into my cards: tool under the kinds).',
+      prompt: function (p) { return 'ولّد بطاقات مراجعة (Flashcards) شاملة من المصدر المرفق/الموضوع: ' + p + '\nكل بطاقة: وجه سؤال/مصطلح وظهر إجابة دقيقة مختصرة، غطِّ كل النقاط المهمة بلا حذف، مصطلحات طبية بالإنجليزية مع شرح عربي، ورتّبها بعناوين موضوعات. أعد ملفًا واحدًا كاملًا منظمًا (Markdown أو PDF) مرفقًا، لا نصًا في الدردشة.'; } },
+    questions: { icon: '✔️', ar: 'توليد أسئلة امتحان', en: 'Generate exam questions', feature: 'cards-questions',
+      accept: '.pdf,.pptx,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
+      hintAr: 'أسئلة امتحان من ملف البطاقة نفسه مع الإجابات والشرح — ملف كامل في المكتبة (وللمعاينة والحفظ داخل الامتحانات استخدم الأداة أسفل الأنواع).',
+      hintEn: 'Exam questions from this very file with answers+explanations — a complete file in your library (preview/save into exams: tool under the kinds).',
+      prompt: function (p) { return 'ولّد أسئلة امتحان (MCQ أساسًا) شاملة من المصدر المرفق/الموضوع: ' + p + '\nكل سؤال: 4 خيارات، الإجابة الصحيحة محددة، وشرح لماذا هي الصحيحة ولماذا الباقي خطأ، بمستوى امتحان كلية طب، وغطِّ كل النقاط المهمة بلا حذف. أعد ملفًا واحدًا كاملًا منظمًا (Markdown أو PDF) مرفقًا، لا نصًا في الدردشة.'; } },
     audio: { icon: '🔊', ar: 'صوت / شرح صوتي', en: 'Audio / spoken lecture', feature: 'tts',
       accept: '.txt,.md,.pdf,.docx', file: 'optional', out: 'file',
       hintAr: 'اكتب النص أو الموضوع، أو أرفق ملفًا، ويصلك ملف صوتي جاهز في المكتبة.',
@@ -49,10 +59,12 @@
       hintEn: 'Attach the recording; get an organized transcript with headings and rough timestamps.',
       prompt: function (p, o) { return 'فرّغ الملف الصوتي المرفق تفريغًا كاملًا دقيقًا بلغة الكلام نفسها' + (o.lang ? ' مع ترجمة إلى ' + o.lang : '') + '، نظّمه بعناوين وتوقيتات تقريبية [MM:SS]، حافظ على المصطلحات الطبية بالإنجليزية، ولا تختصر ولا تضف من عندك.' + (p ? '\nتعليمات إضافية: ' + p : ''); } }
   };
-  var ORDER = ['ppt', 'audio', 'image', 'video', 'video-translate', 'transcribe'];
+  var ORDER = ['ppt', 'cards', 'questions', 'audio', 'image', 'video', 'video-translate', 'transcribe'];
   /* Honest capability matrix: what each provider really does here today. */
   var CAP = {
     ppt: { muse: 'file', gemini: 'studio' },
+    cards: { muse: 'file', gemini: 'inline-text' },
+    questions: { muse: 'file', gemini: 'inline-text' },
     audio: { muse: 'file', gemini: 'tts' },
     image: { muse: 'file', gemini: 'image' },
     video: { muse: 'file', gemini: null },
@@ -107,7 +119,7 @@
     if (/\.pptx?$/.test(n)) return 'pptx';
     if (/\.docx$/.test(n)) return 'docx';
     if (/\.srt$/.test(n)) return 'txt';
-    if (/\.txt$/.test(n)) return 'txt';
+    if (/\.(txt|md)$/.test(n)) return 'txt';
     return 'other';
   }
   function saveToLibrary(id, name, mime, blob) {
@@ -126,7 +138,7 @@
   }
   function outName(kind, provider, given) {
     if (given) return given;
-    var ext = { ppt: 'pptx', audio: 'mp3', image: 'png', video: 'mp4' }[kind] || TASKS[kind].ext || 'txt';
+    var ext = { ppt: 'pptx', audio: 'mp3', image: 'png', video: 'mp4', cards: 'md', questions: 'md' }[kind] || TASKS[kind].ext || 'txt';
     return 'APEX-' + kind + '-' + provider + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
   }
 
@@ -159,7 +171,7 @@
   function runGemini(kind, spec, job, ctl, status) {
     var a = ai(), c = geminiCreds(kind), cap = CAP[kind].gemini;
     if (!cap) return Promise.reject(new Error(L('توليد الفيديو بجيمني غير موصول في APEX حاليًا (لا مسار Veo) — اختر ' + museName() + ' وسيبني لك MP4 كاملًا.', 'Gemini video generation is not wired in APEX yet (no Veo path) — choose ' + museName() + ' for a complete MP4.')));
-    if (cap === 'studio') return Promise.reject(new Error(L('عروض Gemini تُبنى من PPT Studio داخل زر الذكاء على بطاقة الملف (نص وقوالب) — وللعرض الكامل المصمم اختر ' + museName() + '.', 'Gemini decks are built in PPT Studio from the file AI button — for a complete designed deck choose ' + museName() + '.')));
+    if (cap === 'studio') return Promise.reject(new Error(L('عروض Gemini تُبنى من PPT Studio داخل هذه الصفحة أسفل الأنواع (نص وقوالب) — وللعرض الكامل المصمم اختر ' + museName() + '.', 'Gemini decks are built in PPT Studio inside this page under the kinds — for a complete designed deck choose ' + museName() + '.')));
     if (cap === 'image') {
       status(L('جيمني يولّد الصورة…', 'Gemini is generating the image…'));
       return a.callGeminiImage({ apiKey: c.apiKey, prompt: spec.prompt, aspect: spec.aspect || '1:1', signal: ctl.signal })
@@ -191,6 +203,34 @@
         }
         throw new Error(L('لم يرجع جيمني صوتًا', 'Gemini returned no audio'));
       });
+    }
+    if (cap === 'inline-text') {
+      /* cards/questions via Gemini: source file inline when present+small
+         (PDF/text/image), else topic text only. Returns text -> saved file. */
+      status(L('جيمني يولّد من هذا الملف…', 'Gemini is generating from this file…'));
+      var key2 = String(c.apiKey).split(/[\s,;،]+/).filter(Boolean)[0];
+      var partsReq = [{ text: TASKS[kind].prompt(spec.prompt || (spec.file ? spec.file.name : ''), spec) }];
+      var send = function () {
+        return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(c.model) + ':generateContent', {
+          method: 'POST', signal: ctl.signal,
+          headers: { 'content-type': 'application/json', 'x-goog-api-key': key2 },
+          body: JSON.stringify({ contents: [{ role: 'user', parts: partsReq }], generationConfig: { maxOutputTokens: 32000 } })
+        }).then(function (res) { if (!res.ok) throw new Error('Gemini HTTP ' + res.status); return res.json(); })
+        .then(function (j) {
+          var ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+          var text = ps.map(function (p) { return p.text || ''; }).join('').trim();
+          if (!text) throw new Error(L('رد جيمني فارغ', 'Empty Gemini reply'));
+          return { text: text };
+        });
+      };
+      if (spec.file && spec.file.size <= 18 * 1024 * 1024 && /^(application\/pdf|text\/|image\/)/.test(spec.file.type || '')) {
+        return b64Of(spec.file).then(function (b64) {
+          partsReq.push({ inlineData: { mimeType: spec.file.type || 'application/pdf', data: b64 } });
+          return send();
+        });
+      }
+      if (spec.file && spec.file.size > 18 * 1024 * 1024) return Promise.reject(new Error(L('الملف كبير على الإرسال المباشر لجيمني هنا — اختر ' + museName() + ' وسيعمل على الملف كاملًا.', 'File too large for direct Gemini inline here — choose ' + museName() + ' to work on the whole file.')));
+      return send();
     }
     /* inline: transcribe / video-translate with the file inline (small files;
        long media belongs to the chunked video translator / Muse). */
@@ -326,25 +366,35 @@
       '#agc-panel.open{display:block}',
       '.agc-sheet{position:absolute;inset:0;max-width:860px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#111);display:flex;flex-direction:column;overflow:hidden;font-family:inherit}',
       '@media(min-width:1100px){.agc-sheet{box-shadow:0 0 0 1px rgba(127,127,160,.25)}}',
-      '.agc-head{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--border,#ddd);flex:none}',
-      '.agc-head b{flex:1;font-size:1.1rem}',
-      '.agc-body{flex:1;min-height:0;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px}',
-      '.agc-kinds{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:8px}',
-      '.agc-kind{border:1.5px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:14px;padding:12px 8px;font:inherit;font-weight:800;cursor:pointer;min-height:64px}',
-      '.agc-kind.on{border-color:#6948CC;background:rgba(105,72,204,.14)}',
-      '.agc-seg{display:flex;gap:8px}.agc-seg button{flex:1;border:1.5px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:10px;font:inherit;font-weight:800;cursor:pointer;min-height:48px}',
-      '.agc-seg button.on{border-color:#0EA5A4;background:rgba(14,165,164,.14)}',
-      '.agc-ta{width:100%;box-sizing:border-box;min-height:96px;border:1.5px solid var(--border,#ccc);border-radius:14px;padding:12px;font:inherit;background:var(--surface2,#fff);color:inherit;resize:vertical}',
+      '.agc-head{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;flex:none;color:#fff;background:linear-gradient(135deg,#4C2FB3,#6948CC 45%,#0EA5A4)}',
+      '.agc-head .agc-ttl{flex:1;min-width:0}.agc-head b{display:block;font-size:1.25rem;line-height:1.3}',
+      '.agc-head .agc-sub{opacity:.92;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+      '.agc-head .agc-btn{background:rgba(255,255,255,.18);color:#fff;border-color:rgba(255,255,255,.4)}',
+      '.agc-body{flex:1;min-height:0;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:14px}',
+      '.agc-sec{font-weight:900;font-size:1rem;margin:2px 0 -4px}',
+      '.agc-kinds{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}',
+      '@media(max-width:520px){.agc-kinds{grid-template-columns:repeat(2,1fr)}}',
+      '.agc-kind{border:2px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:18px;padding:16px 8px 12px;font:inherit;font-weight:800;cursor:pointer;min-height:96px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center}',
+      '.agc-kind .agc-ic{font-size:1.9rem;line-height:1}',
+      '.agc-kind.on{border-color:#6948CC;background:linear-gradient(160deg,rgba(105,72,204,.18),rgba(14,165,164,.16));box-shadow:0 4px 14px rgba(105,72,204,.25)}',
+      '.agc-seg{display:flex;gap:0;border:2px solid var(--border,#ccc);border-radius:999px;overflow:hidden}.agc-seg button{flex:1;border:0;background:var(--surface2,#f3f4f6);color:inherit;padding:12px;font:inherit;font-weight:800;cursor:pointer;min-height:52px}',
+      '.agc-seg button.on{background:linear-gradient(135deg,#6948CC,#0EA5A4);color:#fff}',
+      '.agc-card{border:1.5px solid var(--border,#ddd);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--surface2,#fafafa)}',
+      '.agc-ta{width:100%;box-sizing:border-box;min-height:96px;border:1.5px solid var(--border,#ccc);border-radius:14px;padding:12px;font:inherit;background:var(--surface,#fff);color:inherit;resize:vertical}',
       '.agc-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}',
-      '.agc-btn{border:1px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:10px 14px;min-height:48px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}',
-      '.agc-btn.primary{background:#6948CC;color:#fff;border-color:#6948CC}.agc-btn.small{min-height:36px;padding:4px 10px}.agc-btn.danger{color:#DC2626}',
+      '.agc-btn{border:1px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:12px;padding:10px 14px;min-height:48px;font:inherit;font-weight:800;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}',
+      '.agc-btn.primary{background:linear-gradient(135deg,#6948CC,#0EA5A4);color:#fff;border:0;font-size:1.1rem;min-height:58px;border-radius:16px;box-shadow:0 6px 18px rgba(105,72,204,.35)}',
+      '.agc-btn.small{min-height:40px;padding:4px 12px}.agc-btn.danger{color:#DC2626}',
       '.agc-btn:disabled{opacity:.55}',
       '.agc-muted{opacity:.75;font-size:.88rem;margin:0}',
       '.agc-status{font-weight:800;min-height:24px}',
       '.agc-job{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid var(--border,#ddd);border-radius:12px;padding:8px 10px;font-size:.9rem}',
       '.agc-preview{max-width:100%;max-height:46dvh;border-radius:14px}',
       '.agc-text{white-space:pre-wrap;word-break:break-word;background:var(--surface2,#f3f4f6);border-radius:12px;padding:12px;max-height:40dvh;overflow:auto;font:inherit}',
-      '.agc-sel{border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:var(--surface2,#fff);color:inherit;min-height:48px}'
+      '.agc-sel{border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:var(--surface,#fff);color:inherit;min-height:48px}',
+      '.agc-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}',
+      '.agc-tool{border:1.5px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:14px;padding:12px;font:inherit;font-weight:800;cursor:pointer;min-height:56px;text-align:start}',
+      '.agc-tool small{display:block;font-weight:400;opacity:.75;margin-top:4px}'
     ].join('\n');
     document.head.appendChild(style);
 
@@ -352,7 +402,11 @@
     panel.setAttribute('aria-label', L('مركز التوليد', 'Generation center'));
     var sheet = el('div', 'agc-sheet');
     var head = el('div', 'agc-head');
-    head.appendChild(el('b', null, '✨ ' + L('مركز التوليد — كل شيء في زر واحد', 'Generation center — everything in one button')));
+    var ttl = el('div', 'agc-ttl');
+    ttl.appendChild(el('b', null, '✨ ' + L('التوليد', 'Generate')));
+    var headSub = el('div', 'agc-sub', L('اختر النوع — ملفك جاهز مصدرًا', 'Pick a kind — your file is ready as source'));
+    ttl.appendChild(headSub);
+    head.appendChild(ttl);
     var close = el('button', 'agc-btn small', L('إغلاق', 'Close'));
     close.onclick = function () { panel.classList.remove('open'); };
     head.appendChild(close);
@@ -388,7 +442,10 @@
     function paintKinds() {
       kinds.textContent = '';
       ORDER.forEach(function (k) {
-        var b = el('button', 'agc-kind' + (k === curKind ? ' on' : ''), TASKS[k].icon + ' ' + L(TASKS[k].ar, TASKS[k].en));
+        var b = el('button', 'agc-kind' + (k === curKind ? ' on' : ''));
+        b.setAttribute('data-gen-kind', k);
+        b.appendChild(el('span', 'agc-ic', TASKS[k].icon));
+        b.appendChild(el('span', null, L(TASKS[k].ar, TASKS[k].en)));
         b.onclick = function () { curKind = k; curProvider = providerFor(k); paintAll(); };
         kinds.appendChild(b);
       });
@@ -406,7 +463,7 @@
       capNote.textContent = !cap
         ? L('⚠ هذا المزوّد لا يولّد هذا النوع في APEX حاليًا — اختر المزوّد الآخر.', '⚠ This provider cannot generate this kind in APEX yet — pick the other provider.')
         : cap === 'studio'
-          ? L('جيمني: العرض من PPT Studio على بطاقة الملف. ' + museName() + ': ملف PPTX كامل مصمم.', 'Gemini: deck via PPT Studio on the file card. ' + museName() + ': complete designed PPTX.')
+          ? L('جيمني: العرض من PPT Studio داخل هذه الصفحة (أسفل الأنواع). ' + museName() + ': ملف PPTX كامل مصمم.', 'Gemini: deck via PPT Studio inside this page (under the kinds). ' + museName() + ': complete designed PPTX.')
           : curProvider === 'muse'
             ? L(museName() + ' يبني الملف الكامل بنفسه ويحفظه في مكتبتك — مهمة داخلية لا تظهر في الدردشة.', museName() + ' builds the complete file itself into your library — internal task, hidden from chat.')
             : L('جيمني بمفتاحك المحلي على جهازك فقط.', 'Gemini with your local key, on your device only.');
@@ -431,13 +488,33 @@
         .catch(function () { /* status already painted honestly */ })
         .then(function () { runBtn.disabled = false; paintCap(); renderJobs(); });
     };
-    body.append(kinds, hint, seg, capNote, ta, fileRow, runBtn, statusEl, resultEl,
-      el('b', null, L('مهام التوليد الأخيرة', 'Recent generation jobs')), jobsEl);
+    var toolsBox = el('div');
+    var card = el('div', 'agc-card');
+    card.append(hint, seg, capNote, ta, fileRow);
+    body.append(el('div', 'agc-sec', L('✨ ماذا تريد أن تولّد؟ — كل خيارات ذكاء الملف هنا', '✨ What do you want to generate? — every file-AI option is here')), kinds,
+      toolsBox,
+      el('div', 'agc-sec', L('المزوّد والتفاصيل', 'Provider & details')), card,
+      runBtn, statusEl, resultEl,
+      el('div', 'agc-sec', L('مهام التوليد الأخيرة', 'Recent generation jobs')), jobsEl);
     sheet.append(head, body);
     panel.appendChild(sheet);
     document.body.appendChild(panel);
     panel._paintAll = paintAll;
     panel._setPrompt = function (p) { if (p) ta.value = p; };
+    panel._setHead = function (name) { headSub.textContent = name ? '📄 ' + name : L('اختر النوع — ملفك جاهز مصدرًا', 'Pick a kind — your file is ready as source'); };
+    panel._setTools = function (tools) {
+      toolsBox.textContent = '';
+      if (!tools || !tools.length) return;
+      toolsBox.appendChild(el('div', 'agc-sec', L('💬 اسأل واشرح وأدوات هذا الملف — المصدر نفسه', '💬 Ask, explain & tools for this file — same source')));
+      var grid = el('div', 'agc-tools'); grid.style.marginTop = '8px';
+      tools.forEach(function (t) {
+        var b = el('button', 'agc-tool', t.label);
+        if (t.sub) b.appendChild(el('small', null, t.sub));
+        b.onclick = function () { panel.classList.remove('open'); Promise.resolve().then(t.fn).catch(function (e) { console.error(e); }); };
+        grid.appendChild(b);
+      });
+      toolsBox.appendChild(grid);
+    };
     return panel;
   }
   function open(kind, opts) {
@@ -448,6 +525,8 @@
     var p = buildPanel();
     p._paintAll();
     if (opts.prompt) p._setPrompt(opts.prompt);
+    p._setHead(opts.fileName || (opts.file && opts.file.name) || '');
+    p._setTools(opts.tools || []);
     p.classList.add('open');
   }
   function mount() {

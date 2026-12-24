@@ -89,3 +89,96 @@ body[data-v33-route="exams"] .btn-card{width:100%;min-height:52px}
 .qnum button.ans{box-shadow:0 0 10px 1px color-mix(in srgb,var(--v33-accent,#6d28d9) 50%,transparent)}
 .qnum button.flagged{box-shadow:0 0 10px 1px rgba(245,158,11,.65)}
 @media(prefers-reduced-motion:reduce){.q-opt.right{animation:none}}
+
+/* ---- v5.346 Fariss: exams screen redesign (same release) ----
+   Original approved exam screen stays functionally identical: no feature
+   removed, answer glow (v5.336) + question numbers kept clear, deleted
+   «النماذج» / «حالات متدرجة» / «اختبار أوفلاين بلا AI» do NOT return,
+   no crowded extra buttons, unified APEX identity (purple/teal like the
+   generation center), phone/tablet/laptop, nothing leaves APEX. */
+body[data-v33-route="exams"] #view{max-width:920px;margin-inline:auto;width:100%}
+body[data-v33-route="exams"] .ds-exam-bar{position:sticky;top:env(safe-area-inset-top);z-index:6;
+ border:0!important;border-radius:20px!important;padding:16px 18px!important;color:#fff!important;
+ background:linear-gradient(135deg,#4C2FB3,#6948CC 45%,#0EA5A4)!important;
+ box-shadow:0 10px 26px rgba(76,47,179,.32)!important}
+body[data-v33-route="exams"] .ds-exam-bar h2{color:#fff!important;font-size:1.3rem;margin:0;overflow-wrap:anywhere}
+body[data-v33-route="exams"] .ds-exam-bar .small,body[data-v33-route="exams"] .ds-exam-bar .muted{color:rgba(255,255,255,.92)!important}
+body[data-v33-route="exams"] .ds-exam-bar .timer{font-weight:900;font-size:1.15rem;color:#fff;
+ background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.45);border-radius:999px;padding:6px 14px}
+body[data-v33-route="exams"] .ds-exam-bar .progress{height:10px;border-radius:99px;background:rgba(255,255,255,.28)!important}
+body[data-v33-route="exams"] .ds-exam-bar .progress>i{background:#fff!important;border-radius:99px;transition:width .25s}
+body[data-v33-route="exams"] .card{border-radius:20px!important;padding:20px!important}
+body[data-v33-route="exams"] .card .chip{border-radius:999px;padding:5px 12px;
+ background:color-mix(in srgb,var(--v33-brand) 12%,var(--v33-card));color:var(--v33-brand)!important}
+body[data-v33-route="exams"] .card p.selectable{font-size:1.3rem!important;line-height:1.9;font-weight:700}
+body[data-v33-route="exams"] .q-opt{display:flex;align-items:center;gap:10px;width:100%;margin-top:10px;
+ padding:16px 18px!important;font-size:1.08rem;line-height:1.7;cursor:pointer}
+body[data-v33-route="exams"] .q-opt:not(.sel):not(.right):not(.wrong):hover{
+ border-color:var(--v33-brand)!important;background:color-mix(in srgb,var(--v33-brand) 7%,var(--v33-card))!important}
+/* question numbers: clear states, big touch targets, never hidden */
+body[data-v33-route="exams"] .qnum{display:flex;flex-wrap:wrap;gap:8px}
+body[data-v33-route="exams"] .qnum button{width:50px;height:50px;border-radius:14px;font-size:1rem;font-weight:900;
+ border:1.5px solid var(--v33-line);background:var(--v33-card);color:var(--v33-ink)}
+body[data-v33-route="exams"] .qnum button.cur{background:linear-gradient(135deg,#6948CC,#0EA5A4)!important;color:#fff!important;border-color:transparent;
+ box-shadow:0 4px 14px rgba(105,72,204,.4)}
+body[data-v33-route="exams"] .qnum button.ans{outline:2.5px solid #16a34a;outline-offset:1px}
+body[data-v33-route="exams"] .qnum button.flagged{outline:2.5px solid #f59e0b;outline-offset:1px}
+/* nav: one calm sticky bar, submit is the single primary action */
+body[data-v33-route="exams"] .ds-exam-nav{position:sticky;bottom:calc(var(--bottom-h,0px) + 8px);z-index:6;
+ display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px;padding:12px;
+ background:var(--v33-card);border:1px solid var(--v33-line);border-radius:18px;
+ box-shadow:0 8px 24px rgba(16,24,40,.12)}
+body[data-v33-route="exams"] .ds-exam-nav .btn{min-height:54px;padding-inline:20px}
+body[data-v33-route="exams"] .ds-exam-nav .btn.ok{background:linear-gradient(135deg,#6948CC,#0EA5A4)!important;color:#fff!important;border:0!important;
+ box-shadow:0 6px 18px rgba(105,72,204,.35)}
+body[data-v33-route="exams"] .ring{--ring-c:#6948CC}
+@media(max-width:560px){body[data-v33-route="exams"] .card{padding:16px!important}
+ body[data-v33-route="exams"] .ds-exam-nav .btn{flex:1 1 auto;padding-inline:10px}
+ body[data-v33-route="exams"] .qnum button{width:46px;height:46px}}
+@media(min-width:1100px){body[data-v33-route="exams"] #view{max-width:980px}}
+
+/* ---- v5.346 Fariss: internal AI assistant home, professional static
+   full-screen content (no floating interface): one slim identity hero,
+   organized tiles/recents, unified APEX purple/teal, no hidden buttons,
+   phone/tablet/laptop. No AI feature removed; provider choice stays. ---- */
+body[data-v33-route="ai"] #view{max-width:980px;margin-inline:auto;width:100%}
+.axh-home{display:grid;gap:16px;align-content:start}
+.axh-hero{display:flex;gap:14px;align-items:center;flex-wrap:wrap;border-radius:22px!important;
+ padding:20px!important;color:#fff!important;border:0!important;
+ background:linear-gradient(135deg,#4C2FB3,#6948CC 45%,#0EA5A4)!important;
+ box-shadow:0 12px 30px rgba(76,47,179,.30)!important}
+.axh-hero .tx{flex:1;min-width:220px}
+.axh-hero h2{font-size:1.35rem;margin:0 0 6px}
+.axh-hero p{margin:0;line-height:1.8;opacity:.95}
+.axh-hero .acts{display:flex;gap:10px;flex-wrap:wrap}
+.axh-cta{min-height:54px;border:0;border-radius:16px;padding:12px 20px;font:inherit;font-weight:900;
+ background:#fff;color:#4C2FB3;cursor:pointer;display:inline-flex;gap:8px;align-items:center}
+.axh-ghost{min-height:54px;border-radius:16px;padding:12px 18px;font:inherit;font-weight:800;cursor:pointer;
+ background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.5);
+ display:inline-flex;gap:8px;align-items:center}
+.axh-note{border:1.5px solid var(--v33-line);border-radius:16px;padding:12px 14px;
+ background:var(--v33-card);color:var(--v33-ink);line-height:1.7}
+.axh-sec h3{font-size:1.05rem;font-weight:900;margin:4px 0 0}
+.axh-grid{display:grid!important;grid-template-columns:repeat(auto-fill,minmax(210px,1fr))!important;gap:12px!important}
+.axh-tile{display:grid;gap:6px;align-content:start;min-height:118px;padding:16px!important;text-align:start;
+ border-radius:18px!important;border:1.5px solid var(--v33-line)!important;background:var(--v33-card)!important;
+ color:var(--v33-ink)!important;cursor:pointer;font:inherit}
+.axh-tile:hover{border-color:var(--v33-brand)!important}
+.axh-tile .ic{font-size:1.5rem;line-height:1}
+.axh-tile b{font-size:1.02rem}
+.axh-tile small{color:var(--v33-ink2)!important;line-height:1.6}
+.axh-list{display:grid;gap:10px}
+.axh-row{display:flex;gap:12px;align-items:center;padding:12px 14px;border-radius:16px;
+ border:1.5px solid var(--v33-line);background:var(--v33-card);color:var(--v33-ink)}
+.axh-row .tx{flex:1;min-width:0}
+.axh-row .tx b{display:block;overflow-wrap:anywhere}
+.axh-row .tx small{color:var(--v33-ink2)}
+.axh-row button{min-height:48px;border-radius:12px;padding:8px 16px;font:inherit;font-weight:800;cursor:pointer;
+ border:1.5px solid var(--v33-line);background:var(--v33-card);color:var(--v33-ink)}
+.axh-row button.dng{color:#DC2626;padding-inline:12px}
+.axh-empty{border:1.5px dashed var(--v33-line);border-radius:16px;padding:18px;text-align:center;color:var(--v33-ink2)}
+.axh-more{border:1.5px solid var(--v33-line);border-radius:18px;padding:6px 16px;background:var(--v33-card)}
+.axh-more>summary{min-height:52px;display:flex;align-items:center;cursor:pointer;font-weight:900;color:var(--v33-ink)}
+@media(max-width:560px){.axh-grid{grid-template-columns:repeat(2,1fr)!important}
+ .axh-hero{padding:16px!important}.axh-hero .acts{width:100%}.axh-cta{flex:1;justify-content:center}}
+@media(min-width:1100px){body[data-v33-route="ai"] #view{max-width:1040px}}

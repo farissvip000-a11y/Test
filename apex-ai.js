@@ -71,6 +71,10 @@ async function render(root) {
   const body = h('div', { class: 'grid' });
   const arR = (document.documentElement.lang || 'ar') !== 'en';
   const stage = h('div'); root.append(stage);
+  /* v5.347 Fariss: «لازم المساعد يكون كدا برضو» — the AI assistant opens
+     DIRECTLY as the same clean full-screen chat as the Gemini explanation
+     screen (slim header, themed empty area, pill composer + round send).
+     Home tiles/recents/studio/tools stay one back-tap away, nothing deleted. */
   const nav = { chat: async (o) => { stage.textContent = ''; stage.append(h('div', { class: 'axh-note' }, arR ? 'جارٍ تجهيز ملفاتك…' : 'Preparing your files…')); await docsReady; stage.textContent = ''; stage.append(askCard(allDocs, o || {}, showHome)); } };
   const more = h('details', { class: 'axh-more' }, h('summary', null, arR ? 'أدوات الذكاء الاصطناعي الإضافية' : 'More AI tools'), h('div', { class: 'mt' }, h('div', { class: 'banner mb' }, t('ai_no_model')), body));
   const studioCard = h('div', { class: 'card', 'data-ppt-studio-entry': '1' },
@@ -80,7 +84,7 @@ async function render(root) {
       h('button', { class: 'btn', type: 'button', onclick: () => __r('js/features/ai/ai-actions.js').openPptStudio({ mode: 'create' }) }, arR ? 'إنشاء عرض جديد' : 'Create new deck'),
       h('button', { class: 'btn secondary', type: 'button', onclick: () => __r('js/features/ai/ai-actions.js').openPptStudio({ mode: 'open' }) }, arR ? 'فتح محفوظ / متابعة التحرير' : 'Open saved / continue editing')));
   function showHome() { stage.textContent = ''; stage.append(h('div', { class: 'axh' }, aiHome(allDocs, nav), studioCard, more)); }
-  showHome();
+  nav.chat({});
   docsReady.then(() => { body.prepend(generatorCard(allDocs)); paintKeywords(); });
   const isAr = (document.documentElement.lang || 'ar') !== 'en';
   const kwHost = h('div'); body.append(kwHost);
@@ -350,7 +354,7 @@ function askCard(allDocs, opts = {}, back = null) {
   const ar = getLang() !== 'en', m = (a, e) => (ar ? a : e);
   const docSel = h('select', { 'aria-label': t('ai_source') }, h('option', { value: '' }, t('ai_paste_instead')), apexSrcOptions(allDocs));
   const paste = h('textarea', { rows: 3, placeholder: t('ai_paste_ph'), style: { direction: 'auto' } });
-  const log = h('div', { class: 'axc-log', 'aria-live': 'polite' });
+  const log = h('div', { class: 'axc-log apex-chat-log', 'aria-live': 'polite' });
   const q = h('textarea', { rows: 1, placeholder: t('ai_ask_ph'), 'aria-label': t('ai_ask_ph') });
   const status = h('div', { class: 'axc-st', role: 'status' });
   const history = []; let cache = { id: null, text: '' }; let busy = false; let chat = opts.resume || null; let lastQ = '';
@@ -422,10 +426,10 @@ function askCard(allDocs, opts = {}, back = null) {
       ub.append(h('button', { class: 'btn sm secondary', type: 'button', onclick: () => { ub.remove(); send(question); } }, m('إعادة الإرسال', 'Retry')));
       scroll(); paintKeyBar();
       status.textContent = t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse' }[e.code] || 'ai_err_generic', { msg: e.message });
-      if (e.code === 'nosrc') srcPanel.hidden = false;
+      if (e.code === 'nosrc') { adv.hidden = false; adv.open = true; }
     } finally { busy = false; sendBtn.disabled = false; }
   }
-  const sendBtn = h('button', { class: 'ibtn send', type: 'button', onclick: () => send(), 'aria-label': t('ai_ask_send'), html: AX_IC.send });
+  const sendBtn = h('button', { class: 'btn apex-gem-send', type: 'button', onclick: () => send(), 'aria-label': t('ai_ask_send'), title: t('ai_ask_send'), html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>' });
   async function saveChat() {
     if (!history.length) { status.textContent = t('ai_chat_empty'); return; }
     const cur = curDoc();
@@ -437,28 +441,47 @@ function askCard(allDocs, opts = {}, back = null) {
   profLoad().then((mm) => { profMode.value = opts.mode || mm.mode || 'lecture'; profStyle.value = mm.style || 'sudani'; if (!docSel.value && !opts.docId && !opts.resume && opts.needDoc && mm.lastDoc) { const d = allDocs.find((x) => x.name === mm.lastDoc); if (d) docSel.value = d.id; } }).catch(() => {});
   profMode.addEventListener('change', () => profLoad().then((mm) => { mm.mode = profMode.value; return profSave(mm); }).catch(() => {}));
   profStyle.addEventListener('change', () => profLoad().then((mm) => { mm.style = profStyle.value; return profSave(mm); }).catch(() => {}));
-  const srcPanel = h('div', { class: 'axc-src', style: { flexDirection: 'column', alignItems: 'stretch' }, hidden: !(opts.needDoc && !opts.docId) },
+  const srcPanel = h('div', { class: 'axc-src', style: { flexDirection: 'column', alignItems: 'stretch' }, hidden: false },
     h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), h('div', { class: 'field' }, paste),
     h('div', { class: 'row wrap gap-s' }, profMode, profStyle, h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openProfMemory() }, pLang() ? 'Memory' : 'ذاكرة الدكتور')));
   const mkIb = (ic, label, fn) => h('button', { class: 'axc-ib', type: 'button', 'aria-label': label, title: label, onclick: fn, html: ic });
   const micBtn = h('button', { class: 'ibtn', type: 'button', 'aria-label': m('محادثة صوتية', 'Voice chat'), title: m('محادثة صوتية', 'Voice chat'), html: AX_IC.mic, onclick: () => { if (!window.APEX_LIVE) { status.textContent = m('المحادثة الصوتية غير متاحة الآن — اسأل كتابةً هنا.', 'Voice chat is not available now — ask in text here.'); return; } window.APEX_LIVE.open(null, { layout: cursorOpen() ? 'dock' : 'full', getContext: async () => getText(), onText: () => q.focus() }); } });
   const cursorOpen = () => !!(window.APEX_CURSOR && window.APEX_CURSOR.docId);
-  const attach = h('button', { class: 'ibtn', type: 'button', 'aria-label': m('اختيار ملف من المكتبة', 'Pick a file from the library'), title: m('اختيار ملف من المكتبة', 'Pick a file from the library'), html: AX_IC.clip, onclick: () => { srcPanel.hidden = !srcPanel.hidden; } });
-  const title = h('div', { class: 'tt' }, h('b', null, m('المحادثة مع الدكتور', 'Chat with the doctor')), h('small', null, ''));
-  const setTitle = () => { const d = curDoc(); title.firstChild.textContent = d ? d.name : (paste.value.trim() ? m('نص ملصوق', 'Pasted text') : m('المحادثة مع الدكتور', 'Chat with the doctor')); title.lastChild.textContent = d ? d.kind.toUpperCase() : ''; };
-  const head = h('div', { class: 'axc-head' }, back ? mkIb(AX_IC.back, m('رجوع', 'Back'), back) : null, title,
-    mkIb(AX_IC.save, t('ai_save_chat'), saveChat), mkIb(AX_IC.plus, t('ai_ask_clear'), () => { history.length = 0; chat = null; log.textContent = ''; status.textContent = ''; intro(); }));
-  const comp = h('div', { class: 'axc-comp' }, attach, q, micBtn, sendBtn);
+  const attach = h('button', { class: 'ibtn', type: 'button', 'aria-label': m('اختيار ملف من المكتبة', 'Pick a file from the library'), title: m('اختيار ملف من المكتبة', 'Pick a file from the library'), html: AX_IC.clip, onclick: () => { adv.hidden = !adv.hidden; adv.open = !adv.hidden; } });
+  /* v5.347: header/composer identical to the Gemini explanation screen:
+     back arrow, avatar slot (chat-design injects it), provider name +
+     file name, gear only. Source/paste/mode/dialect/memory/save/new/
+     voice/provider-choice all live behind the gear; composer is the
+     pill + round send only. */
+  const provName = () => ((getFeatureProvider ? getFeatureProvider('chat') : getProvider()) === 'muse' ? (museName ? museName() : 'Muse') : 'Gemini');
+  const title = h('div', { class: 'axd-gem-who' }, h('b', null, provName()), h('small', null, ''));
+  const setTitle = () => { const d = curDoc(); title.firstChild.textContent = provName(); title.lastChild.textContent = d ? d.name : (paste.value.trim() ? m('نص ملصوق', 'Pasted text') : m('مساعد الذكاء الاصطناعي', 'AI assistant')); };
+  const provSeg = h('div', { class: 'apex-prov-seg', role: 'group', 'aria-label': m('اختر مزوّد المساعد', 'Choose assistant provider') });
+  const paintProv = () => { const cur = getFeatureProvider ? getFeatureProvider('chat') : getProvider(); provSeg.textContent = '';
+    [['muse', (museName ? museName() : 'Muse') + ' (Muse)'], ['gemini', 'Google Gemini']].forEach(([pv, label]) => provSeg.append(h('button', { type: 'button', 'data-prov': pv, style: { flex: '1', border: '0', padding: '11px', font: 'inherit', fontWeight: '800', cursor: 'pointer', minHeight: '48px', background: cur === pv ? 'linear-gradient(135deg,#6948CC,#0EA5A4)' : 'var(--surface2,#f3f4f6)', color: cur === pv ? '#fff' : 'inherit' },
+      onclick: () => { if (setFeatureProvider) setFeatureProvider('chat', pv); else setProvider(pv); setTitle(); paintProv(); paintKeyBar(); } }, label))); };
+  paintProv();
+  const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, m('إعدادات المساعد: المصدر والمزوّد والصوت', 'Assistant settings: source, provider, voice')),
+    provSeg, srcPanel,
+    h('div', { class: 'row gap-s wrap mt-s' }, attach, micBtn,
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: saveChat }, t('ai_save_chat')),
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { history.length = 0; chat = null; log.textContent = ''; status.textContent = ''; intro(); } }, t('ai_ask_clear')),
+      h('button', { class: 'btn ghost sm', type: 'button', onclick: () => openAiSettings() }, m('كل إعدادات الذكاء', 'All AI settings'))));
+  const head = h('div', { class: 'apex-chat-head axd-gem-head' },
+    back ? h('button', { class: 'axd-gem-ic', type: 'button', 'aria-label': m('رجوع', 'Back'), title: m('رجوع', 'Back'), onclick: back, html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>' }) : null,
+    title,
+    h('button', { class: 'axd-gem-ic', type: 'button', 'aria-label': m('إعدادات المساعد', 'Assistant settings'), title: m('إعدادات المساعد', 'Assistant settings'), onclick: () => { adv.hidden = !adv.hidden; adv.open = !adv.hidden; }, html: AX_IC.gear }));
+  const comp = h('div', { class: 'apex-chat-comp axc-comp' }, q, sendBtn);
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(min-width:901px)').matches) { e.preventDefault(); send(); } });
   q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(130, q.scrollHeight) + 'px'; });
   docSel.addEventListener('change', () => { history.length = 0; chat = null; log.textContent = ''; setTitle(); intro(); });
   paste.addEventListener('input', setTitle);
-  function intro() { if (log.children.length) return; log.append(h('div', { class: 'axh-empty', style: { margin: 'auto' } }, h('b', null, m('اسألني أي شيء', 'Ask me anything')), h('div', { class: 'small mt-s' }, m('اختر ملفاً من المكتبة بزر 📎، أو اكتب سؤالك مباشرة.', 'Pick a file from the library with 📎, or type your question.')))); }
+  function intro() { /* v5.347 clean empty themed area, exactly like the Gemini explanation screen */ }
   if (opts.resume) { chat = opts.resume; (chat.messages || []).forEach((x) => history.push(x)); if (chat.docId && allDocs.some((x) => x.id === chat.docId)) docSel.value = chat.docId; renderHistory(); }
   else { if (opts.docId) docSel.value = opts.docId; intro(); }
   if (opts.preset) { q.value = opts.preset; }
   setTitle();
-  const root = h('div', { class: 'axc apex-chat-full' }, head, keyBar, srcPanel, log, status, comp);
+  const root = h('div', { class: 'axc apex-chat-full apex-gem-clean' }, head, keyBar, log, status, adv, comp);
   return root;
 }
 
@@ -721,17 +744,67 @@ function aiMenu(d, opts) {
   const localSub = keyBad
     ? L('يعمل الآن محليًا من نص الملف بدون مفتاح (استخلاصي موسوم) — وبمفتاح صالح يكون أجود', 'Works now locally from the file text, no key (labelled extractive) — better with a valid key')
     : L('بمفتاحك المحفوظ على جهازك', 'With your key saved on your device');
+  // v5.346 Fariss: «ديل ادمجهن في مركز التوليد بحيث المصدر البطاقة
+  // الضغطة منها الزر» — ALL old file-AI menu options merged INTO the
+  // generation center (GENERATION PAGE): ✨ on the card opens it directly (no
+  // intermediate menu), source preset = this card's file (name in the
+  // header), kinds include flashcards + exam questions with provider
+  // choice, and explain/PPT Studio/audio-explanation tools sit directly
+  // under the kinds inside the same page. Legacy modal = fallback only.
+  if (!(opts && opts.legacy) && window.ApexGenerate) {
+    const needKeyToast = () => toast(ks ? ks.label : L('يحتاج مفتاحًا صالحًا', 'Needs a valid key'), 'err');
+    (async () => {
+      let file = null;
+      try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.name || 'source', { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
+      window.ApexGenerate.open('ppt', {
+        file, fileName: d.name || '',
+        prompt: L('من ملف: ', 'From file: ') + (d.name || ''),
+        tools: [
+          { label: '💬 ' + L('شرح — اسأل عن الملف', 'Explain — ask about the file'), sub: L('دردشة شرح: اختر Gemini أو ' + (ai.museName ? ai.museName() : 'Muse'), 'Explanation chat: choose Gemini or Muse'), fn: () => aiAsk(d) },
+          { label: '🗂️ ' + t('ai_menu_cards') + ' — ' + L('معاينة وحفظ في بطاقاتي', 'preview & save into my cards'), sub: L('أو بلاطة البطاقات أعلاه لملف كامل بمزوّدك (زولاي/Gemini) · ', 'Or the cards tile above for a complete file with your provider (Muse/Gemini) · ') + localSub, fn: () => aiGenerate({ kind: 'cards', doc: d }) },
+          { label: '✔️ ' + t('ai_menu_questions') + ' — ' + L('معاينة وحفظ في الامتحانات', 'preview & save into exams'), sub: L('أو بلاطة الأسئلة أعلاه لملف كامل بمزوّدك (زولاي/Gemini)', 'Or the questions tile above for a complete file with your provider (Muse/Gemini)'), fn: () => (keyBad ? needKeyToast() : aiGenerate({ kind: 'questions', doc: d })) },
+          { label: '✨ PPT Studio — ' + L('شرائح من هذا الملف', 'slides from this file'), sub: L('يعمل محليًا أيضًا بدون مفتاح', 'Also works locally without a key'), fn: () => aiSlides({ doc: d }) },
+          { label: '🔊 ' + L('توليد شرح صوتي', 'Audio explanation'), sub: L('يفتح صفحة الشرح الصوتي وهذا الملف مختار فيها', 'Opens the audio-explanation page with this file selected'), fn: () => { window.__alPreset = [d.id]; go('audiolec/new'); } },
+        ],
+      });
+    })().catch((e) => { console.error(e); toast(errMsg(e), 'err'); });
+    return;
+  }
   const m = modal({ title: `${t('ai_btn')} — ${d.name}`, wide: true, body: h('div', { class: 'apex-chat-full' }, note,
     h('div', { class: 'apex-chat-log' },
-      // v5.343 Fariss updated and saw no change: the generation center was a
-      // separate FAB and this file menu was untouched. It now lives FIRST
-      // inside this menu, with this file preset as the source.
-      item('ai', L('✨ مركز التوليد — كل شيء في زر واحد', '✨ Generation center — everything in one button'), L('PPT كامل مصمم · صوت · صورة · فيديو · ترجمة فيديو · تفريغ صوتي — بهذا الملف مصدرًا، زولاي/Muse أو Gemini', 'Complete designed PPT · audio · image · video · video translation · transcription — this file as source, Muse or Gemini'), async () => {
-        if (!window.ApexGenerate) { toast(L('مركز التوليد لم يُحمّل بعد — حدّث الصفحة مرة واحدة.', 'Generation center not loaded yet — refresh once.'), 'err'); return; }
-        let file = null;
-        try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.name || 'source', { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
-        window.ApexGenerate.open('ppt', { file, prompt: L('من ملف: ', 'From file: ') + (d.name || '') });
-      }),
+      // v5.345 Fariss: «يظهر نفس خيارات زر التوليد القبيل» — the SAME six
+      // generation options appear DIRECTLY in this menu as tiles (not one
+      // item that opens the center first). Tapping a tile opens the center
+      // preset to that kind, with this file as the source.
+      (() => {
+        const openKind = async (kind) => {
+          if (!window.ApexGenerate) { toast(L('مركز التوليد لم يُحمّل بعد — حدّث الصفحة مرة واحدة.', 'Generation center not loaded yet — refresh once.'), 'err'); return; }
+          let file = null;
+          try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.name || 'source', { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
+          m.close();
+          const prompt = (kind === 'video-translate' || kind === 'transcribe') ? '' : L('من ملف: ', 'From file: ') + (d.name || '');
+          window.ApexGenerate.open(kind, { file, prompt });
+        };
+        const kinds = [
+          ['ppt', '📊', L('عرض PPT كامل', 'Complete PPT')],
+          ['cards', '🗂️', L('توليد بطاقات مراجعة', 'Generate flashcards')],
+          ['questions', '✔️', L('توليد أسئلة امتحان', 'Generate exam questions')],
+          ['audio', '🔊', L('صوت / شرح صوتي', 'Audio / spoken lecture')],
+          ['image', '🖼️', L('صورة', 'Image')],
+          ['video', '🎬', L('فيديو', 'Video')],
+          ['video-translate', '🎞️', L('ترجمة فيديو', 'Video translation')],
+          ['transcribe', '🎙️', L('تفريغ صوتي', 'Transcription')],
+        ];
+        const grid = h('div', { class: 'apex-gen-kinds', style: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(128px,1fr))', gap: '8px' } },
+          ...kinds.map(([kind, ic, label]) => h('button', {
+            class: 'btn secondary apex-gen-kind', type: 'button', 'data-gen-kind': kind,
+            style: { minHeight: '64px', fontWeight: '800', borderRadius: '14px' },
+            onclick: () => { Promise.resolve().then(() => openKind(kind)).catch((e) => { console.error(e); toast(errMsg(e), 'err'); }); },
+          }, `${ic} ${label}`)));
+        return h('div', { class: 'apex-gen-block' },
+          h('div', { class: 'small', style: { fontWeight: '800', margin: '2px 0 8px' } }, L('✨ التوليد — اختر النوع (بهذا الملف مصدرًا، زولاي/Muse أو Gemini)', '✨ Generate — pick a kind (this file as source, Muse or Gemini)')),
+          grid);
+      })(),
       item('ai', t('ai_menu_ask'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('دردشة كاملة الشاشة عن هذا الملف', 'Full-screen chat about this file'), () => aiAsk(d), true),
       item('cards', t('ai_menu_cards'), localSub, () => aiGenerate({ kind: 'cards', doc: d })),
       item('check', t('ai_menu_questions'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('بمفتاحك المحفوظ على جهازك', 'With your key saved on your device'), () => aiGenerate({ kind: 'questions', doc: d }), true),
@@ -1589,10 +1662,24 @@ function aiAsk(d) {
     h('div', { class: 'banner err mb small' }, t('ai_accuracy_warn')), aiKeyBox2(ai, false, { feature: 'file-chat' }), rangeRow, ttsHost, liveHost,
     h('div', { class: 'row gap-s mb' }, saveBtn, ttsBtn, liveBtn));
   let mRef = null;
-  const head = gemHead('Gemini', d.name, () => { if (mRef) mRef.close(); },
+  // v5.345 Fariss: زر شرح يفتح دردشة اختيار Gemini أو زولاي — visible
+  // provider choice at the top of the explanation chat (not behind gear),
+  // saved per feature; header name follows the choice.
+  const provName = () => (creds('file-chat').provider === 'muse' ? (ai.museName ? ai.museName() : 'Muse') : 'Gemini');
+  const head = gemHead(provName(), d.name, () => { if (mRef) mRef.close(); },
     () => { adv.hidden = !adv.hidden; adv.open = !adv.hidden; });
+  const provSeg = h('div', { class: 'apex-prov-seg', role: 'group', 'aria-label': L('اختر مزوّد الشرح', 'Choose explanation provider'), style: { display: 'flex', gap: '0', margin: '8px 12px 0', border: '2px solid var(--border,#ccc)', borderRadius: '999px', overflow: 'hidden', flex: 'none' } });
+  const paintProv = () => {
+    const cur = creds('file-chat').provider;
+    provSeg.textContent = '';
+    [['muse', (ai.museName ? ai.museName() : 'Muse') + ' (Muse)'], ['gemini', 'Google Gemini']].forEach(([p, label]) => {
+      provSeg.append(h('button', { type: 'button', 'data-prov': p, style: { flex: '1', border: '0', padding: '11px', font: 'inherit', fontWeight: '800', cursor: 'pointer', minHeight: '48px', background: cur === p ? 'linear-gradient(135deg,#6948CC,#0EA5A4)' : 'var(--surface2,#f3f4f6)', color: cur === p ? '#fff' : 'inherit' },
+        onclick: () => { if (ai.setFeatureProvider) ai.setFeatureProvider('file-chat', p); else ai.setProvider(p); const b = head.querySelector('b'); if (b) b.textContent = provName(); paintProv(); paintKeyBar(); } }, label));
+    });
+  };
+  paintProv();
   mRef = modal({ title: `${t('ai_ask_title')} — ${d.name}`, wide: true,
-    body: h('div', { class: 'apex-chat-full apex-gem-clean' }, head, keyBar, log, status, adv,
+    body: h('div', { class: 'apex-chat-full apex-gem-clean' }, head, provSeg, keyBar, log, status, adv,
       h('div', { class: 'apex-chat-comp' }, q, sendBtn)),
     actions: [] });
 }
@@ -2055,7 +2142,26 @@ function ensureChatStyles() {
     'body .axc .axc-m.a{align-self:flex-start;max-width:min(92%,680px)}',
     'body .axc .axc-comp{flex:none;padding-bottom:calc(8px + env(safe-area-inset-bottom))}',
     '.axc-m .st{font-size:.75rem;opacity:.85}',
-    '@media(min-width:900px){body .modal:has(.apex-chat-full){width:min(860px,100vw);margin:0 auto}}'
+    /* v5.346 Fariss: AI assistant content = fixed full screen, NO floating
+       sheet, NO backdrop blur, NO external title, NO bottom close button.
+       One slim internal header; keyboard resizes content (no lift/gap). */
+    'body .modal-back:has(.apex-chat-full){background:var(--surface,#fff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;padding:0!important;align-items:stretch!important;justify-items:stretch!important}',
+    'body .modal:has(.apex-chat-full){width:100vw!important;max-width:100vw!important;height:100dvh!important;max-height:100dvh!important;border:0!important;border-radius:0!important;box-shadow:none!important;margin:0!important;padding:0!important;background:var(--surface,#fff)!important}',
+    'body .modal:has(.apex-chat-full)>h2{display:none!important}',
+    'body .modal:has(.apex-chat-full)>.actions{display:none!important}',
+    '.apex-chat-full{gap:0!important;max-width:920px;width:100%;margin:0 auto;padding:0 14px calc(10px + env(safe-area-inset-bottom))}',
+    '.apex-chat-full .axc-head,.apex-chat-full .apex-gem-head{flex:none;position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;min-height:54px;padding:calc(6px + env(safe-area-inset-top)) 2px 6px;background:var(--surface,#fff);border-bottom:1.5px solid var(--border,#ddd)}',
+    '.apex-chat-full .apex-prov-seg{flex:none;display:flex;border:1.5px solid var(--border,#ccc);border-radius:999px;overflow:hidden;margin:10px 0 4px}',
+    '.apex-chat-full .apex-keybar{margin-top:8px}',
+    '.apex-chat-full .apex-chat-log,.apex-chat-full .axc-log{flex:1;min-height:0;overflow-y:auto;padding:12px 2px}',
+    '.apex-chat-full .apex-chat-comp,.apex-chat-full .axc-comp{flex:none;position:sticky;bottom:0;background:var(--surface,#fff);border-top:1.5px solid var(--border,#ddd);padding:10px 0 2px;margin:0}',
+    '.apex-chat-full .apex-menu-item{border-radius:16px;min-height:60px;padding:14px 16px}',
+    '@media(min-width:1100px){.apex-chat-full{max-width:980px}}',
+    '@media(max-width:560px){.apex-chat-full{padding-inline:10px}.apex-bub{max-width:92%}}',
+    /* v5.347 assistant = Gemini-explain clean screen in page context */
+    'body .axc.apex-gem-clean{height:calc(100dvh - 92px)!important;max-width:none;padding:0}',
+    '.axc.apex-gem-clean .axc-log{display:flex;flex-direction:column;gap:10px}',
+    '.axc.apex-gem-clean .axc-src{display:flex;flex-direction:column;gap:8px;margin-top:8px}'
   ].join('\n');
   document.head.append(st);
 }
