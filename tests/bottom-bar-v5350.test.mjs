@@ -1,0 +1,13 @@
+import {readFileSync,existsSync} from 'node:fs';let p=0,f=0;const t=(n,c)=>{c?p++:(f++,console.log('FAIL',n))};
+const core=readFileSync('apex-core.js','utf8'),idx=readFileSync('index.html','utf8'),css=readFileSync('apex-design.css','utf8'),v33=readFileSync('apex-v5333.css','utf8'),sw=readFileSync('service-worker.js','utf8');
+t('map file deleted',!existsSync('apex-map.js'));
+t('no ApexMap refs',!core.includes('ApexMap')&&!idx.includes('apex-map'));
+t('more restored',core.includes("openMore()")&&core.includes("L('المزيد'"));
+t('no 60px strip',!css.includes('60px var(--bottom-h)'));
+t('main above bar rows',css.includes('grid-template-rows:minmax(0,1fr) var(--bottom-h)'));
+t('assistant above bar',v33.includes('.axc.apex-assistant-page{inset:0 0 calc(var(--bottom-h'));
+t('generate/chat above bar',v33.includes('#agc-panel,#amr-panel{bottom:calc(var(--bottom-h'));
+t('modal above bar',v33.includes('body .modal-back{padding-bottom:calc(var(--bottom-h'));
+t('sw 5.350',sw.includes("SW_VERSION = '5.350'"));
+t('precache no map',!sw.includes('apex-map.js'));
+console.log(`bottom-bar-v5350 ${p}/${p+f} PASS`);process.exit(f?1:0);

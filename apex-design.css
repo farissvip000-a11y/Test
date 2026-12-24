@@ -1236,9 +1236,10 @@ body .hero .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
    (e.g. «موجز اليوم») pass above the strip, never under a floater.
    Readers/Mind Studio/focus keep full height (floaters hidden there). */
 @media (max-width:900px),(orientation:portrait) and (max-width:1100px){
-  body:not(.focus-mode):not(.apex-mindstudio-open):not(:has(.pdf-viewer,.ppt-viewer)) #app{
-    grid-template-rows:minmax(0,1fr) 60px var(--bottom-h)}
-  body:not(.focus-mode):not(.apex-mindstudio-open):not(:has(.pdf-viewer,.ppt-viewer)) #bottomnav{grid-row:3}
+  /* v5.350 Fariss: no reserved strip under content («سطر تحت بخفي
+     المساحة») — main takes all space above the bottom bar. */
+  body:not(.focus-mode) #app{grid-template-rows:minmax(0,1fr) var(--bottom-h)}
+  body:not(.focus-mode) #bottomnav{grid-row:2}
   body:not(.focus-mode):not(.apex-mindstudio-open):not(:has(.pdf-viewer,.ppt-viewer)) #main{padding-bottom:24px;scroll-padding-bottom:24px}
   body .fp-root,body #zb-boot-fab,body .zb-fab,body #apex-ai-fab,body .a233-launch{
     bottom:calc(var(--bottom-h,68px) + 8px + env(safe-area-inset-bottom))!important}

@@ -186,3 +186,26 @@ body[data-v33-route="ai"] #view{max-width:980px;margin-inline:auto;width:100%}
 @media(max-width:560px){.axh-grid{grid-template-columns:repeat(2,1fr)!important}
  .axh-hero{padding:16px!important}.axh-hero .acts{width:100%}.axh-cta{flex:1;justify-content:center}}
 @media(min-width:1100px){body[data-v33-route="ai"] #view{max-width:1040px}}
+
+/* v5.350 Fariss: «الشريط التحت بغطي الواجهات» — every full interface
+   ends ABOVE the bottom bar on phone/tablet-portrait, so the bar never
+   covers content/composers and no interface hides under it. */
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  body .axc.apex-assistant-page{inset:0 0 calc(var(--bottom-h,68px) + env(safe-area-inset-bottom)) 0!important;
+    height:auto!important;max-height:none!important}
+  #agc-panel,#amr-panel{bottom:calc(var(--bottom-h,68px) + env(safe-area-inset-bottom))!important}
+  body .modal-back{padding-bottom:calc(var(--bottom-h,68px) + 12px + env(safe-area-inset-bottom))!important}
+  body .modal{max-height:calc(100dvh - var(--bottom-h,68px) - 24px - env(safe-area-inset-bottom))!important}
+  #main{padding-bottom:96px!important;scroll-padding-bottom:96px}
+}
+
+/* v5.350 Mind Studio auto full screen + cancel/back; floaters hidden by
+   CSS only (no MutationObserver freeze). */
+.apex-mindstudio-full{position:fixed;inset:0;z-index:10005;display:flex;flex-direction:column;background:#EEF1F7}
+.apex-mindstudio-full.embedded{position:relative;inset:auto;z-index:auto;height:calc(100dvh - var(--bottom-h,68px) - 40px)}
+.apex-mindstudio-bar{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--surface,#fff);border-bottom:1px solid var(--border,#ddd)}
+.apex-mindstudio-bar b{flex:1}
+.apex-mindstudio-frame{flex:1;width:100%;min-height:0;border:0;display:block;background:#EEF1F7;contain:strict}
+body.apex-mindstudio-open #apex-ai-fab,body.apex-mindstudio-open #zb-boot-fab,
+body.apex-mindstudio-open .zb-fab,body.apex-mindstudio-open #apex233-btn,
+body.apex-mindstudio-open .fp-root,body.apex-mindstudio-open #amr-fab{display:none!important}
