@@ -33,10 +33,6 @@ small{color:var(--muted)}
 #home{flex:1;overflow-y:auto;padding:18px 16px calc(24px + var(--safe-b));max-width:860px;width:100%;margin:0 auto}
 .home-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:6px}
 .home-head h1{font-size:28px;letter-spacing:-.5px}
-.badge{display:inline-block;background:#EFEAFB;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;margin-bottom:8px}
-.guide-card{background:linear-gradient(135deg,var(--navy),var(--accent));color:#fff;border-radius:20px;padding:16px;margin:14px 0;display:flex;gap:12px;align-items:center;justify-content:space-between}
-.guide-card p{margin:4px 0 0;color:#D9D2F5;font-size:14px;line-height:1.6}
-.guide-card button{background:#fff;color:var(--navy);white-space:nowrap}
 .sec-title{font-size:16px;margin:20px 0 10px}
 .tpl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .tpl{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:right;display:block;width:100%}
@@ -185,27 +181,66 @@ input[type="color"].fmt-color{width:52px;height:44px;min-height:44px;padding:3px
 .layout-card svg{display:block}
 .sheet-actions{display:flex;gap:10px;margin-top:16px}
 .sheet-actions button{flex:1;min-height:50px;font-size:16px}
+
+/* ===== v5.340 Mind Studio home redesign (Fariss) ===== */
+#home{padding:0 0 calc(28px + var(--safe-b));max-width:960px}
+.ms-hero{background:linear-gradient(150deg,#101d42,#172554 55%,#3b2a7a);color:#fff;padding:22px 18px 18px;border-radius:0 0 26px 26px;box-shadow:0 14px 34px rgba(23,37,84,.28)}
+.ms-hero .home-head{align-items:center;margin:0}
+.ms-hero h1{font-size:26px;font-weight:900}
+.ms-hero .ms-sub{color:#C7CDF2;font-size:13.5px;margin-top:4px;line-height:1.6}
+.ms-hero button.primary{background:#fff;color:var(--navy);border-radius:14px;padding:11px 18px;font-weight:900;box-shadow:0 6px 18px rgba(0,0,0,.25);white-space:nowrap}
+.ms-stats{display:flex;gap:8px;margin-top:14px}
+.ms-stat{flex:1;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.18);border-radius:14px;padding:9px 6px;text-align:center}
+.ms-stat b{display:block;font-size:19px}
+.ms-stat span{font-size:11.5px;color:#C7CDF2}
+.ms-search{margin-top:12px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.22);color:#fff;border-radius:14px}
+.ms-search::placeholder{color:#B9C0E8}
+.ms-body{padding:4px 16px 0}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:900;color:var(--navy);margin:22px 0 12px}
+.sec-title::after{content:"";flex:1;height:1px;background:var(--line)}
+.sec-title .guide-link{background:none;color:var(--accent);font-size:13px;padding:4px 6px;min-height:36px}
+#mapList{display:grid;grid-template-columns:repeat(auto-fill,minmax(158px,1fr));gap:12px}
+.map-card{flex-direction:column;align-items:stretch;padding:0;margin:0;overflow:hidden;border-radius:18px;box-shadow:0 4px 16px rgba(23,37,84,.07)}
+.map-thumb{height:74px;background:radial-gradient(circle at 78% 50%,#fff 0 9px,transparent 10px),radial-gradient(circle at 30% 24%,rgba(255,255,255,.85) 0 5px,transparent 6px),radial-gradient(circle at 34% 76%,rgba(255,255,255,.85) 0 5px,transparent 6px),radial-gradient(circle at 55% 14%,rgba(255,255,255,.6) 0 4px,transparent 5px),radial-gradient(circle at 58% 86%,rgba(255,255,255,.6) 0 4px,transparent 5px),linear-gradient(135deg,var(--thumb1,#6948CC),var(--thumb2,#0E7C66));position:relative}
+.map-thumb::before,.map-thumb::after{content:"";position:absolute;height:2px;background:rgba(255,255,255,.65);border-radius:2px;inset-inline-start:34%;width:42%}
+.map-thumb::before{top:32%;transform:rotate(16deg)}
+.map-thumb::after{bottom:32%;transform:rotate(-16deg)}
+.map-card .grow{padding:11px 12px 2px}
+.map-card b{font-size:15px;white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.45;min-height:2.9em}
+.map-actions{display:flex;gap:7px;padding:9px 12px 12px;align-items:center}
+.map-actions .primary{flex:1;border-radius:11px;padding:9px 0;font-weight:900}
+.map-actions .icon-btn{width:40px;height:40px;min-height:40px;background:var(--panel2)}
+.tpl-grid{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.tpl-grid::-webkit-scrollbar{display:none}
+.tpl{flex:0 0 132px;border-radius:16px;padding:13px 12px;box-shadow:0 4px 14px rgba(23,37,84,.06)}
+.tpl-img{display:block;margin-bottom:9px}.tpl-img svg{width:100%;height:auto;display:block;border-radius:10px}.tpl .ic{width:38px;height:38px;border-radius:12px;background:#EFEAFB;color:var(--accent);display:flex;align-items:center;justify-content:center;font-size:19px;margin-bottom:9px}
+.tpl b{font-size:14px;line-height:1.4}
+.empty{grid-column:1/-1;background:var(--panel);border:1.5px dashed var(--line);border-radius:18px}
+@media(min-width:700px){.ms-hero{border-radius:26px;margin:16px 16px 0}#mapList{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
 </style>
 </head>
 <body>
 <div id="app">
   <!-- ===== workspace ===== -->
   <section id="home">
-    <span class="badge">Mind Studio — حفظ دائم على الجهاز + تنسيق كامل + تخطيطات تفصيلية، الكل مجانًا</span>
-    <div class="home-head">
-      <h1>خرائطي الذهنية</h1>
-      <button class="primary" data-act="newMap">＋ خريطة فارغة</button>
+    <div class="ms-hero">
+      <div class="home-head">
+        <div><h1>خرائطي الذهنية</h1><div class="ms-sub">مذاكرة، مشاريع، عصف ذهني، خطط — محفوظة على جهازك وتعمل دون إنترنت.</div></div>
+        <button class="primary" data-act="newMap">＋ خريطة فارغة</button>
+      </div>
+      <div class="ms-stats">
+        <div class="ms-stat"><b id="statMaps">–</b><span>خريطة</span></div>
+        <div class="ms-stat"><b id="statNodes">–</b><span>عقدة</span></div>
+        <div class="ms-stat"><b id="statTpl">–</b><span>قالب جاهز</span></div>
+      </div>
+      <input id="mapSearch" class="ms-search" type="search" placeholder="ابحث في خرائطك…" aria-label="بحث في الخرائط" />
     </div>
-    <small>مساحة خرائط عامة: مذاكرة، مشاريع، عصف ذهني، خطط — أي موضوع.</small>
-    <div class="guide-card">
-      <div><b>جرّب الرحلات الخمس</b><p>إنشاء وتحرير، تخصيص أزرار، عرض، دراسة، تصدير وإعادة فتح. بعدها قل لنا: هل هذا التطبيق الذي تقصده؟</p></div>
-      <button data-act="guide">الدليل</button>
+    <div class="ms-body">
+      <h2 class="sec-title">خرائطي</h2>
+      <div id="mapList"></div>
+      <h2 class="sec-title">ابدأ من قالب — ١٥ قالبًا <button class="guide-link" data-act="guide">الدليل</button></h2>
+      <div class="tpl-grid" id="tplGrid"></div>
     </div>
-    <input id="mapSearch" type="search" placeholder="ابحث في خرائطك…" aria-label="بحث في الخرائط" />
-    <h2 class="sec-title">ابدأ من قالب</h2>
-    <div class="tpl-grid" id="tplGrid"></div>
-    <h2 class="sec-title">خرائطي</h2>
-    <div id="mapList"></div>
   </section>
 
   <!-- ===== editor ===== -->
@@ -343,6 +378,20 @@ const TEMPLATES=[
    ["العظام",["Femur","Tibia","Fibula"]],["العضلات",["Quadriceps","Hamstrings"]],
    ["المفاصل",["Hip joint","Knee joint"]],["الأعصاب",["Sciatic nerve"]]]])},
  {id:"big",ic:"▩",name:"خريطة كبيرة ٥٢١ عقدة",desc:"اختبار أداء حقيقي",make:makeBigMap},
+ {id:"exam",ic:"✎",name:"مراجعة امتحان",desc:"مواضيع، أسئلة، أخطاء، خطة",make:()=>buildMap("مراجعة امتحان",["المادة",[
+   ["المواضيع",["الأهم","الأصعب"]],["أسئلة سابقة",["نوع متكرر"]],["أخطائي",["سبب الخطأ","التصحيح"]],["آخر ٢٤ ساعة",["مراجعة سريعة","نوم"]]]])},
+ {id:"system",ic:"♥",name:"جهاز تشريحي",desc:"أعضاء، وظائف، أمراض",make:()=>buildMap("جهاز تشريحي",["اسم الجهاز",[
+   ["الأعضاء",["عضو رئيسي"]],["الوظائف",["وظيفة أساسية"]],["التغذية الدموية",["شريان","وريد"]],["أمراض شائعة",["الأعراض","الفحص"]]]])},
+ {id:"compare",ic:"⇄",name:"مقارنة",desc:"أوجه الشبه والاختلاف",make:()=>buildMap("مقارنة",["وجه المقارنة",[
+   ["الأول",["تعريف","مثال"]],["الثاني",["تعريف","مثال"]],["التشابه",[]],["الاختلاف",["الفرق الحاسم"]]]])},
+ {id:"swot",ic:"▦",name:"تحليل SWOT",desc:"قوة، ضعف، فرص، تهديدات",make:()=>buildMap("تحليل SWOT",["الموضوع",[
+   ["نقاط القوة",[]],["نقاط الضعف",[]],["الفرص",[]],["التهديدات",[]]]])},
+ {id:"goal",ic:"◎",name:"هدف كبير",desc:"خطوات، عادات، قياس",make:()=>buildMap("هدفي",["الهدف",[
+   ["لماذا؟",["الدافع"]],["الخطوات",["هذا الأسبوع","هذا الشهر"]],["العادات اليومية",[]],["كيف أقيس التقدم؟",["علامة نجاح"]]]])},
+ {id:"book",ic:"❧",name:"تلخيص كتاب/محاضرة",desc:"فصول وأفكار واقتباسات",make:()=>buildMap("تلخيص",["العنوان",[
+   ["الفكرة الكبرى",[]],["الفصول",["فصل ١","فصل ٢"]],["أهم الاقتباسات",[]],["ماذا سأطبق؟",[]]]])},
+ {id:"case",ic:"✚",name:"حالة سريرية",desc:"شكوى، فحص، تشخيص، خطة",make:()=>buildMap("حالة سريرية",["المريض",[
+   ["الشكوى الرئيسية",["منذ متى؟"]],["الفحص",["علامات حيوية"]],["التشخيصات المحتملة",["الأرجح","الأخطر"]],["الخطة",["فحوصات","علاج","متابعة"]]]])},
 ];
 function makeBigMap(){
   const t0=performance.now();
@@ -724,7 +773,13 @@ const LAYOUTS=[["origin","من الأصل","فروع تتوزع حول المر�
  ["topdown","من أعلى إلى أسفل","هيكل تنظيمي متمركز"],
  ["linear","خطي","كل العقد على خط واحد"],
  ["radial","شعاعي","قطاعات دائرية حول المركز"],
- ["matrix","المصفوفة","شبكة صفوف وأعمدة"]];
+ ["matrix","المصفوفة","شبكة صفوف وأعمدة"],
+ ["fishbone","هيكل السمكة","أسباب تتفرع من عمود فقري"],
+ ["timeline","خط زمني","أحداث بالترتيب على خط"],
+ ["pyramid","هرم","من القمة إلى القاعدة"],
+ ["funnel","قمع","من الواسع إلى الضيق"],
+ ["cycle","دورة","مراحل تدور في حلقة"],
+ ["quadrant","أربعة أرباع","توزيع في أربع مناطق"]];
 const LAYOUT_DIRS_UI=[["auto","تلقائي"],["clockwise","تلقائي في اتجاه عقارب الساعة"],
  ["right","يمين"],["left","اليسار"],["manual","ضع الفروع يدويًا"]];
 let pendingLayout=null;
@@ -749,6 +804,18 @@ function layoutPreview(mode){
     g=line(8,24,64,24)+[8,22,36,50,64].map((x,i)=>dot(x,24,i===2?5:3.2,i===2?"#172554":"#6948CC")).join("");
   }else if(mode==="matrix"){
     g=[0,1,2].map(r=>[0,1,2].map(c=>dot(16+c*20,10+r*14,3.4,(r===1&&c===1)?"#172554":"#6948CC")).join("")).join("");
+  }else if(mode==="fishbone"){
+    g=line(8,24,64,24)+[16,32,48].map(x=>line(x,24,x-8,8)+line(x,24,x-8,40)+dot(x-8,8,2.8)+dot(x-8,40,2.8)).join("")+dot(64,24,5,"#172554");
+  }else if(mode==="timeline"){
+    g=line(6,24,66,24)+[14,30,46,60].map((x,i)=>line(x,24,x,i%2?36:12)+dot(x,i%2?36:12,3)+dot(x,24,2.4,"#172554")).join("");
+  }else if(mode==="pyramid"){
+    g=dot(36,7,4,"#172554")+line(36,7,24,22)+line(36,7,48,22)+dot(24,22,3.2)+dot(48,22,3.2)+line(24,22,12,40)+line(48,22,60,40)+[12,28,44,60].map(x=>dot(x,40,2.8)).join("");
+  }else if(mode==="funnel"){
+    g=[10,26,42,58].map(x=>dot(x,8,2.8)).join("")+line(10,8,36,30)+line(58,8,36,30)+dot(36,30,3.4)+line(36,30,36,43)+dot(36,43,4,"#172554");
+  }else if(mode==="cycle"){
+    g=[[36,7],[58,17],[58,34],[36,43],[14,34],[14,17]].map(([x,y])=>dot(x,y,3.2)).join("")+dot(36,25,4,"#172554");
+  }else if(mode==="quadrant"){
+    g=line(36,4,36,44)+line(8,24,64,24)+[[20,13],[52,13],[20,35],[52,35]].map(([x,y])=>dot(x,y,3.6)).join("")+dot(36,24,3,"#172554");
   }else{ /* free */
     g=dot(16,14,4,"#172554")+dot(52,10)+dot(60,34)+dot(28,38)+dot(44,24,2.8);
   }
@@ -758,7 +825,7 @@ function openLayouts(){
   const m=cur();
   if(!pendingLayout)pendingLayout={mode:m.layout||"origin",dir:m.layoutDir||"auto"};
   const scroll=$("#sheet").scrollTop;
-  openSheet(sheetHead("التخطيط التفصيلي — الكل مجانًا")
+  openSheet(sheetHead("التنظيم التلقائي — ١٥ طريقة، الكل مجانًا")
    +`<div class="fmt-sec"><h3>وضع التخطيط</h3><div class="layout-grid">`
    +LAYOUTS.map(([id,name,desc])=>`<button class="layout-card ${pendingLayout.mode===id?"sel":""}" data-act="layoutPick" data-id="${id}" aria-label="${name} — ${desc}">${layoutPreview(id)}<b>${name}</b></button>`).join("")
    +`</div></div><div class="fmt-sec"><h3>اتجاه التخطيط</h3><div class="fmt-row">`
@@ -1144,18 +1211,33 @@ function importJSON(file){
 }
 
 /* ---------- workspace home ---------- */
+
+function tplThumb(t){
+  const PAL=[["#6948CC","#0E7C66"],["#172554","#6948CC"],["#0E7C66","#2dd4bf"],["#B97A14","#C23B47"],["#2563eb","#6948CC"],["#C23B47","#6948CC"]];
+  let h=0;for(const c of t.id)h=(h*31+c.charCodeAt(0))%997;
+  const pal=PAL[h%PAL.length];
+  return `<svg viewBox="0 0 120 64" role="img" aria-label="صورة قالب ${t.name}"><defs><linearGradient id="tg-${t.id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${pal[0]}"/><stop offset="1" stop-color="${pal[1]}"/></linearGradient></defs><rect width="120" height="64" rx="10" fill="url(#tg-${t.id})"/><g stroke="rgba(255,255,255,.7)" stroke-width="2"><line x1="88" y1="32" x2="52" y2="14"/><line x1="88" y1="32" x2="48" y2="32"/><line x1="88" y1="32" x2="52" y2="50"/><line x1="52" y1="14" x2="28" y2="8"/><line x1="52" y1="50" x2="28" y2="56"/></g><g fill="#fff"><circle cx="88" cy="32" r="8"/><circle cx="52" cy="14" r="5"/><circle cx="48" cy="32" r="5"/><circle cx="52" cy="50" r="5"/><circle cx="28" cy="8" r="3.4"/><circle cx="28" cy="56" r="3.4"/></g><text x="88" y="37" text-anchor="middle" font-size="11" fill="${pal[0]}" font-weight="800">${t.ic}</text></svg>`;
+}
 function renderHome(){
+  const PALETTES=[["#6948CC","#0E7C66"],["#172554","#6948CC"],["#0E7C66","#2dd4bf"],["#B97A14","#C23B47"],["#2563eb","#6948CC"],["#C23B47","#6948CC"]];
   $("#tplGrid").innerHTML=TEMPLATES.map(t=>
-    `<button class="tpl" data-act="template" data-id="${t.id}"><span class="ic">${t.ic}</span><b>${t.name}</b><small>${t.desc}</small></button>`).join("");
+    `<button class="tpl" data-act="template" data-id="${t.id}"><span class="tpl-img">${tplThumb(t)}</span><b>${t.name}</b><small>${t.desc}</small></button>`).join("");
   const q=($("#mapSearch").value||"").trim().toLowerCase();
   const list=maps.filter(m=>!q||m.title.toLowerCase().includes(q));
-  $("#mapList").innerHTML=list.map(m=>`<div class="map-card">
-    <div class="grow"><b>${esc(m.title)}</b>
-    <small>${Object.keys(m.nodes).length} عقدة · ${m.roots.length} جذر · آخر حفظ ${new Date(m.updated||m.updatedAt||Date.now()).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div>
+  const sm=$("#statMaps"),sn=$("#statNodes"),st=$("#statTpl");
+  if(sm)sm.textContent=maps.length;
+  if(sn)sn.textContent=maps.reduce((a,m)=>a+Object.keys(m.nodes).length,0);
+  if(st)st.textContent=TEMPLATES.length;
+  $("#mapList").innerHTML=list.map((m,i)=>{const pal=PALETTES[i%PALETTES.length];return `<div class="map-card">
+    <div class="map-thumb" style="--thumb1:${pal[0]};--thumb2:${pal[1]}" aria-hidden="true"></div>
+    <div class="grow"><b dir="auto">${esc(m.title)}</b>
+    <small>${Object.keys(m.nodes).length} عقدة · ${m.roots.length} جذر<br>آخر حفظ ${new Date(m.updated||m.updatedAt||Date.now()).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})}</small></div>
+    <div class="map-actions">
+    <button class="primary" data-act="openMap" data-id="${esc(m.id)}">افتح</button>
     <button class="icon-btn" data-act="dupMap" data-id="${esc(m.id)}" aria-label="نسخ ${esc(m.title)}">⧉</button>
     <button class="icon-btn" data-act="delMap" data-id="${esc(m.id)}" aria-label="حذف ${esc(m.title)}">🗑</button>
-    <button class="primary" data-act="openMap" data-id="${esc(m.id)}">افتح</button></div>`).join("")
-    ||`<p class="empty">لا خرائط مطابقة — أنشئ خريطة فارغة أو اختر قالبًا.</p>`;
+    </div></div>`;}).join("")
+    ||`<p class="empty">لا خرائط مطابقة — أنشئ خريطة فارغة أو اختر قالبًا من تحت.</p>`;
 }
 function openMap(id){
   currentId=id;const m=cur();sel=m.roots[0];
