@@ -209,10 +209,9 @@ function buildNav(active) {
   const runB = runBtn(''); runB.id = 'ax273-run';
   bottom.append(runB);
   const moreActive = MORE.some(([r]) => r === active);
-  /* v5.349 Fariss: «ألغِ الكل: خريطة واحدة مركزها APEX بكل الأزرار
-     وتفرعاتها، ملء شاشة تلقائي وزر يرجع الشريط» — the More sheet is
-     cancelled; one APEX map with every button replaces it. */
-  bottom.append(h('button', { class: moreActive ? 'active' : '', 'aria-haspopup': 'dialog', 'aria-label': L('خريطة APEX — كل الأزرار', 'APEX map — every button'), onclick: () => { if (window.ApexMap) window.ApexMap.open(); else openMore(); }, html: icon('map') + `<span>${L('خريطة APEX', 'APEX Map')}</span>` }));
+  /* v5.350 Fariss: «الغي خريطة ابيكس» — APEX map cancelled entirely;
+     the More button is back and opens the sections sheet. */
+  bottom.append(h('button', { class: moreActive ? 'active' : '', 'aria-haspopup': 'dialog', 'aria-label': t('nav_more'), onclick: () => openMore(), html: icon('more') + `<span>${L('المزيد', 'More')}</span>` }));
 }
 // APEX RUN launcher lives with the main buttons (sidebar + bottom bar), not only inside the Account page
 const runBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX RUN', onclick: () => { if (window.apexRunOpen) window.apexRunOpen(); else toast(L('APEX RUN لم يُحمَّل بعد', 'APEX RUN did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">🎮</span><span>APEX RUN</span>' });
@@ -1434,31 +1433,42 @@ function loadQuality() {
 const FLOATER_SEL = '#apex-ai-fab,#zb-boot-fab,.zb-fab,#apex233-btn,.fp-root';
 const mindStudioModule = { render(view) {
   const ar = document.documentElement.lang !== 'en';
+  /* v5.350 Fariss: auto full screen with cancel + back, fix phone freeze.
+     No MutationObserver (it re-ran on every DOM change and froze phones);
+     floaters hide by CSS class only. Iframe loads after first paint. */
+  const wrap = document.createElement('div');
+  wrap.className = 'apex-mindstudio-full';
   const bar = document.createElement('div');
-  bar.style.cssText = 'display:flex;gap:10px;align-items:center;padding:10px 14px';
+  bar.className = 'apex-mindstudio-bar';
+  const back = document.createElement('button');
+  back.type = 'button'; back.className = 'btn secondary';
+  back.textContent = ar ? '→ رجوع' : 'Back';
+  back.onclick = () => { exitFs(); go('home'); };
+  const cancel = document.createElement('button');
+  cancel.type = 'button'; cancel.className = 'btn ghost';
+  cancel.textContent = ar ? 'إلغاء ملء الشاشة' : 'Exit full screen';
+  let full = true;
+  const exitFs = () => { try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) {} };
+  cancel.onclick = () => {
+    full = !full;
+    wrap.classList.toggle('embedded', !full);
+    cancel.textContent = full ? (ar ? 'إلغاء ملء الشاشة' : 'Exit full screen') : (ar ? 'ملء الشاشة' : 'Full screen');
+    if (full) enterFs(); else exitFs();
+  };
   const ttl = document.createElement('b'); ttl.textContent = 'Mind Studio';
-  const full = document.createElement('a'); full.href = 'mind-studio.html?v=5.349'; full.target = '_blank'; full.rel = 'noopener';
-  full.className = 'btn secondary'; full.textContent = ar ? 'فتح بملء الشاشة' : 'Open full screen';
-  bar.append(ttl, full);
+  bar.append(back, ttl, cancel);
   const fr = document.createElement('iframe');
-  fr.src = 'mind-studio.html?v=5.349'; fr.title = 'Mind Studio';
-  fr.style.cssText = 'width:100%;height:calc(100dvh - 160px);border:0;display:block;background:#EEF1F7';
-  view.append(bar, fr);
+  fr.title = 'Mind Studio';
+  fr.className = 'apex-mindstudio-frame';
+  wrap.append(bar, fr);
+  view.append(wrap);
   document.body.classList.add('apex-mindstudio-open');
-  const hideFloaters = () => document.querySelectorAll(FLOATER_SEL).forEach((el) => {
-    el.style.setProperty('display', 'none', 'important');
-    el.setAttribute('aria-hidden', 'true');
-  });
-  hideFloaters();
-  const obs = new MutationObserver(hideFloaters);
-  obs.observe(document.body, { childList: true });
+  const enterFs = () => { try { const r = wrap.requestFullscreen && wrap.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
+  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.350'; enterFs(); });
   return () => {
-    obs.disconnect();
+    cancelAnimationFrame(raf); exitFs();
+    fr.src = 'about:blank';
     document.body.classList.remove('apex-mindstudio-open');
-    document.querySelectorAll(FLOATER_SEL).forEach((el) => {
-      el.style.removeProperty('display');
-      el.removeAttribute('aria-hidden');
-    });
   };
 } };
 const ROUTES = {
