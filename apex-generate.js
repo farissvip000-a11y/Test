@@ -1,4 +1,4 @@
-/* APEX 27 v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
+/* APEX 27 v5.343 — generation center also FIRST inside the file AI menu (Fariss saw no change in v5.342). v5.342 — Unified Generation Center (Fariss: إعادة هيكلة كاملة
    لزولاي أو جيمني لتوليد PPT وصوت وصور وفيديو وترجمة فيديو وتفريغ
    صوتي بتناسق، وكلها أو معظمها في الزر الجديد).
    ONE button, ONE job engine, ONE lifecycle for every generation kind:
@@ -416,6 +416,7 @@
     function paintAll() {
       paintKinds(); paintSeg(); paintCap();
       hint.textContent = L(TASKS[curKind].hintAr, TASKS[curKind].hintEn);
+      fileName.textContent = curFile ? curFile.name + ' (' + Math.max(1, Math.round(curFile.size / 1024)) + 'KB)' : L('لا ملف', 'No file');
       fileIn.accept = TASKS[curKind].accept || '';
       aspect.style.display = (curKind === 'image' || curKind === 'video') ? '' : 'none';
       lang.style.display = (curKind === 'video-translate' || curKind === 'transcribe') ? '' : 'none';

@@ -723,6 +723,15 @@ function aiMenu(d, opts) {
     : L('بمفتاحك المحفوظ على جهازك', 'With your key saved on your device');
   const m = modal({ title: `${t('ai_btn')} — ${d.name}`, wide: true, body: h('div', { class: 'apex-chat-full' }, note,
     h('div', { class: 'apex-chat-log' },
+      // v5.343 Fariss updated and saw no change: the generation center was a
+      // separate FAB and this file menu was untouched. It now lives FIRST
+      // inside this menu, with this file preset as the source.
+      item('ai', L('✨ مركز التوليد — كل شيء في زر واحد', '✨ Generation center — everything in one button'), L('PPT كامل مصمم · صوت · صورة · فيديو · ترجمة فيديو · تفريغ صوتي — بهذا الملف مصدرًا، زولاي/Muse أو Gemini', 'Complete designed PPT · audio · image · video · video translation · transcription — this file as source, Muse or Gemini'), async () => {
+        if (!window.ApexGenerate) { toast(L('مركز التوليد لم يُحمّل بعد — حدّث الصفحة مرة واحدة.', 'Generation center not loaded yet — refresh once.'), 'err'); return; }
+        let file = null;
+        try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.name || 'source', { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
+        window.ApexGenerate.open('ppt', { file, prompt: L('من ملف: ', 'From file: ') + (d.name || '') });
+      }),
       item('ai', t('ai_menu_ask'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('دردشة كاملة الشاشة عن هذا الملف', 'Full-screen chat about this file'), () => aiAsk(d), true),
       item('cards', t('ai_menu_cards'), localSub, () => aiGenerate({ kind: 'cards', doc: d })),
       item('check', t('ai_menu_questions'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('بمفتاحك المحفوظ على جهازك', 'With your key saved on your device'), () => aiGenerate({ kind: 'questions', doc: d }), true),
