@@ -1300,3 +1300,20 @@ body:has(#amr-panel.open) .fp-root{display:none!important}
 
 /* v5.322: one Muse pill alone — legacy Zolai floater stays hidden */
 body #zb-boot-fab,body .zb-fab{display:none!important}
+
+/* v5.385 Fariss: «الشاشات كلها تحت بقت ما بتنزل» — every screen must
+   scroll down. Root risk: #app grid row was plain 1fr (min = content),
+   so #main could grow past the viewport instead of scrolling inside it,
+   body overflow:hidden clipped the rest. Pin the shell to 100dvh with a
+   minmax(0,1fr) row and make #main a real touch scroller on every route
+   except reader/split/anatomy, which own their internal scrollers. */
+html,body{height:100dvh}
+#app{height:100dvh;grid-template-rows:minmax(0,1fr)}
+#main{min-height:0;height:100%;overflow-y:auto;overflow-x:hidden;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain}
+body:not(:has(.doc-split)):not(.apex-split-on):not(.anatomy-route) #main{overflow-y:auto!important}
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  #app{grid-template-rows:minmax(0,1fr) var(--bottom-h)}
+  body.anatomy-route #app{grid-template-rows:minmax(0,1fr)}
+  #main{grid-row:1}
+  #bottomnav{grid-row:2}
+}

@@ -16,6 +16,6 @@ ok(s.includes('data-ppt-design-prompt'),'prompt box in PPT place');
 ok(s.includes('استعادة فكرة التصميم الأصلية'),'reset to original');
 ok(s.includes('pptDesignPrompt: promptTa.value.trim()'),'run passes prompt');
 ok(!s.includes('منع القوالب نهائيًا'),'conditions removed per Fariss');
-ok(idx.includes('apex-generate.js?v=5.383'),'index version');
-ok(sw.includes("SW_VERSION = '5.383'"),'SW version');
+ok(idx.includes('apex-generate.js?v=5.385'),'index version');
+ok(sw.includes("SW_VERSION = '5.385'"),'SW version');
 console.log(`ppt-flex-prompts-v5381 ${n}/${n} PASS`);

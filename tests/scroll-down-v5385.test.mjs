@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert';
+const css = readFileSync(new URL('../apex-design.css', import.meta.url), 'utf8');
+const split = readFileSync(new URL('../apex-split.js', import.meta.url), 'utf8');
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+ok(css.includes('html,body{height:100dvh}'), 'shell pinned to dynamic viewport');
+ok(css.includes('#app{height:100dvh;grid-template-rows:minmax(0,1fr)}'), 'grid row can shrink below content');
+ok(css.includes('#main{min-height:0;height:100%;overflow-y:auto'), 'main is bounded scroller');
+ok(css.includes('touch-action:pan-y'), 'touch vertical pan allowed');
+ok(css.includes('-webkit-overflow-scrolling:touch'), 'momentum scrolling');
+ok(css.includes('body:not(:has(.doc-split)):not(.apex-split-on):not(.anatomy-route) #main{overflow-y:auto!important}'), 'normal screens always scroll');
+ok(css.includes('#app{grid-template-rows:minmax(0,1fr) var(--bottom-h)}'), 'mobile rows bounded above bottom bar');
+ok(split.includes("classList.remove('apex-split-on','apex-split-controls','apex-split-dragging')"), 'stuck split classes cleared off-reader');
+ok(index.includes('apex-design.css?v=5.385') && index.includes('apex-split.js?v=5.385'), 'cache-bust updated files');
+ok(sw.includes("SW_VERSION = '5.385'"), 'service worker version');
+console.log(`scroll-down-v5385 ${n}/${n} PASS`);

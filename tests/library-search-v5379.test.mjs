@@ -1,4 +1,4 @@
-// v5.383: library search keyboard wrote one letter then stopped; generated
+// v5.385: library search keyboard wrote one letter then stopped; generated
 // file (subjectId null) invisible except via search.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
@@ -28,8 +28,8 @@ t('all-files tab shows subjectless generated files', () => {
 });
 t('latest files section on library home', () => assert.match(lib, /أحدث الملفات في مكتبة APEX/));
 t('recent includes updated/created (generated)', () => assert.match(lib, /d\.lastOpened \|\| d\.updated \|\| d\.created/));
-t('version 5.383', () => {
-  assert.match(idx, /apex-library\.js\?v=5\.383/);
-  assert.match(sw, /SW_VERSION = '5\.383'/);
+t('version 5.385', () => {
+  assert.match(idx, /apex-library\.js\?v=5\.385/);
+  assert.match(sw, /SW_VERSION = '5\.385'/);
 });
 console.log(`library-search-v5379: ${n}/${n} PASS`);

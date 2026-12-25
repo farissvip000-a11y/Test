@@ -77,6 +77,6 @@ const slide1 = await zip.file('ppt/slides/slide1.xml').async('string');
 t('converted slide text present', slide1.includes('Clavicle') && slide1.includes('Medial end'));
 t('no old-unsupported banner', !lib.includes('يفتح ملفات .pptx فقط'));
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-t('SW 5.383', sw.includes("SW_VERSION = '5.383'"));
+t('SW 5.385', sw.includes("SW_VERSION = '5.385'"));
 console.log(`legacy-ppt-v5367: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);
