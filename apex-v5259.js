@@ -316,7 +316,7 @@
     }
     return nativeAnchorClick.call(this);
   };
-  window.ApexPptSaveFix = { showBar: showBar, version: '5.272' };
+  window.ApexPptSaveFix = { showBar: showBar, clearBusy: function () { setBusy(false, null); }, version: '5.396' }; // v5.396: error paths clear the double-tap guard so retry taps are never silently swallowed for 120s
 })();
 
 /* APEX v5.273 — full button/section audit repair (Fariss: buttons lost functions, sections missing).
