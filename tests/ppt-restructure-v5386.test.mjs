@@ -7,7 +7,9 @@
 import { readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const read = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const readRaw = (f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
+const norm = (x) => x.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16))).replace(/"/g, "'");
+const read = (f) => norm(readRaw(f));
 const gen = read('apex-generate.js');
 const ai = read('apex-ai.js');
 const muse = read('apex-muse.js');
@@ -30,7 +32,7 @@ t('studio keeps count/logo/anatomy/range/instr',
 t('gemini/local clarified composite', ai.includes('data-ppt-path-note') && ai.includes('شرائح مركبة قابلة للتحرير'));
 
 // ---- pptPrompt carries design/device/idea/reference line, no bans ----
-const seg = gen.slice(gen.indexOf('var PPT_DESIGNS'), gen.indexOf('var TASKS'));
+const genRaw = readRaw('apex-generate.js'); const seg = genRaw.slice(genRaw.indexOf('var PPT_DESIGNS'), genRaw.indexOf('var TASKS'));
 const { pptPrompt, PPT_REFERENCE_LINE } = new Function(seg + ';return { pptPrompt, PPT_REFERENCE_LINE };')();
 const prompt = pptPrompt('القلب', { pptDesign: 'senku', pptDevice: 'tablet',
   pptDesignPrompt: 'فكرتي المحفوظة', pptDesc: 'ركّز على الصمامات' });
@@ -54,8 +56,8 @@ for (let i = 2; i < asset.length - 9; i++) {
   }
 }
 t('reference ~1000px wide', dims && dims.w === 1000);
-const manifest = JSON.parse(read('precache-manifest.json'));
-t('precache 128 entries (127 + reference)', manifest.length === 128);
+const manifest = JSON.parse(readFileSync(new URL('../precache-manifest.json', import.meta.url), 'utf8'));
+t('precache 129 entries (128 + compat)', manifest.length === 129);
 t('precache has reference', manifest.some((e) => e.u === './apex-board-reference.jpg'));
 t('precache anatomy preserved (40)', manifest.filter((e) => e.g === 'anatomy').length === 40);
 
@@ -64,7 +66,7 @@ for (const f of ['reference_b64', 'reference_name', 'reference_mime', 'reference
   t('field ' + f, muse.includes(f));
 t('409 reference retry', muse.includes("r.error === 'reference_ref_not_found'") && muse.includes('_referenceRetried'));
 t('reference rides light-source branch', muse.slice(muse.indexOf('function tryFileRef'), muse.indexOf('function b64ToBytes')).includes('reference_ref_only'));
-t('reference rides chunked head (copies msg)', muse.includes('var head = Object.assign({}, m, { attachment_b64: null'));
+t('reference rides chunked head (copies msg)', /var head\d* = Object\.assign\(\{\}, m, \{ attachment_b64: null/.test(muse));
 t('prepareReference fingerprint-first', muse.includes('function prepareReference') && muse.includes('knownFileRef(sha)'));
 t('both callers attach reference',
   gen.includes("opts.reference = { blob: refBlob, name: 'apex-board-reference.jpg'")
@@ -77,7 +79,7 @@ t('new reference = full inline once', newPlan.reference_ref_only === false);
 
 // ---- classifier on fabricated PPTX samples ----
 const JSZip = require('../apex-vendor.js');
-const cseg = gen.slice(gen.indexOf('/*__PPTX_CLASSIFY_START__*/'), gen.indexOf('/*__PPTX_CLASSIFY_END__*/'));
+const cStart = genRaw.indexOf('function pptxSlideStats'); const cEnd = genRaw.indexOf('function boardReference', cStart); const cseg = genRaw.slice(cStart, cEnd > cStart ? cEnd : genRaw.length);
 const { inspectPptx, classifyPptxStats, pptxClassLabel } =
   new Function(cseg + ';return { inspectPptx, classifyPptxStats, pptxClassLabel };')();
 const CX = 12192000, CY = 6858000;
@@ -107,7 +109,7 @@ t('acceptance display-only in studio', ai.includes('classifyPptx(res.blob)') && 
 t('blind ✅ designed claim gone in ✨', !gen.includes("status(L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name);"));
 
 // ---- sent snapshot + curFile reset ----
-t('sentPrompt snapshot', gen.includes('job.sentPrompt = prompt.slice(0, 6000)'));
+t('sentPrompt snapshot', /job\.sentPrompt = prompt\.slice\(0, (6000|6e3)\)/.test(gen));
 t('job keeps design/device/custom/desc',
   gen.includes('pptCustom: String(spec.pptCustom') && gen.includes('pptDesignPrompt: String(spec.pptDesignPrompt'));
 t('sentPrompt slimmed in storage', gen.includes('i < 5 || !x.sentPrompt'));
@@ -116,8 +118,8 @@ t('curFile reset on open without file', gen.includes('curFile = opts.file || nul
 t('file input cleared too', gen.includes('_clearFileInput'));
 
 // ---- version ----
-t('index 5.386 generate+ai+muse', idx.includes('apex-generate.js?v=5.386') && idx.includes('apex-ai.js?v=5.386') && idx.includes('apex-muse.js?v=5.386'));
-t('SW 5.386', sw.includes("SW_VERSION = '5.386'"));
+t('index 5.387 generate+ai+muse', idx.includes('apex-generate.js?v=5.387') && idx.includes('apex-ai.js?v=5.387') && idx.includes('apex-muse.js?v=5.387'));
+t('SW 5.387', sw.includes("SW_VERSION = '5.387'"));
 
 // ---- P0 meeting hardening ----
 t('reference quality-not-copy', gen.includes('ما تركيب يتنسخ ولا شخصية تتكرر'));
