@@ -1905,7 +1905,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   addItem('anatomy', pl('تشريح', 'Anatomy'), menuBtn(pl('استدعاء عضو من التشريح فوق الشريحة', 'Summon anatomy structure above the slide'),
     () => { const go2 = () => window.ApexAnatomyOverlay.open({ root: root });
       if (window.ApexAnatomyOverlay) return go2();
-      const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.374';
+      const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375';
       sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err');
       sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err');
       document.head.append(sc); },
@@ -2460,7 +2460,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   }
   function copyP() { const txt = selInfo ? selInfo.text : ''; navigator.clipboard?.writeText(txt).catch(() => {}); clearPptSel(); }
   function explainP() { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; clearPptSel(); hideBar2(); pageTools && pageTools.explain(pg, txt); }
-  function summonP(color) { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; clearPptSel(); hideBar2(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, root, page: pg, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.374'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* v5.374 word-linked summon: highlight a word -> its organ */
+  function summonP(color) { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; clearPptSel(); hideBar2(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, root, page: pg, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* v5.374 word-linked summon: highlight a word -> its organ */
   function recolorP(color) { if (!activeP) return; const pg = activeP.page; activeP.color = color; onHighlights(hls); hideBar2(); drawPage(pg); selInfo = { text: activeP.text || '' }; selPage = pg; summonP(color); }
   function removeP() { if (!activeP) return; const pg = activeP.page; hls = hls.filter((x) => x !== activeP); onHighlights(hls); hideBar2(); drawPage(pg); }
 
@@ -4520,7 +4520,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     { id: 'anatomy', label: pl('تشريح', 'Anatomy'), el: menuBtn(pl('استدعاء عضو من التشريح فوق الصفحة', 'Summon anatomy structure above the page'),
       () => { const go2 = () => window.ApexAnatomyOverlay.open({ root: rootEl });
       if (window.ApexAnatomyOverlay) return go2();
-      const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.374';
+      const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375';
       sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err');
       sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err');
       document.head.append(sc); },
@@ -4977,7 +4977,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     info.parts.forEach((p, i) => { highlights.push({ id: hlId(), page: p.page, color, rects: p.rects, text: i === 0 ? info.text.slice(0, 1200) : '', ...(gid ? { group: gid } : {}) }); fillHl(p.page); });
     saveHl(); summonSel(color); /* v5.374 highlighting an anatomical word summons its organ */
   }
-  function summonSel(color) { const info = cachedSel || null; const txt = String((info && info.text) || '').trim(); const pg = (info && info.parts && info.parts[0] && info.parts[0].page) || cur; hideBar(); clearSel(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, root, page: pg, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.374'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* v5.374 word-linked summon: highlight a word -> its organ */
+  function summonSel(color) { const info = cachedSel || null; const txt = String((info && info.text) || '').trim(); const pg = (info && info.parts && info.parts[0] && info.parts[0].page) || cur; hideBar(); clearSel(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, root, page: pg, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* v5.374 word-linked summon: highlight a word -> its organ */
   function explainSel() {
     const info = cachedSel || null; const txt = String((info && info.text) || '').trim(); const pg = (info && info.parts && info.parts[0] && info.parts[0].page) || cur;
     hideBar(); clearSel(); if (pageTools) pageTools.explain(pg, txt);

@@ -1,4 +1,4 @@
-/* APEX 27 — Split screen reader (v5.370 Fariss: top section bar no longer appears/disappears by itself — no auto-hide timer, divider drag never toggles it, only an explicit tap on the grip shows/hides it and it then stays put; bar labels never squash/overlap, and the bar is confined to the SECOND pane only — never over the original half. v5.365 Fariss: small back button top-right; fullscreen inside split goes to the whole split container so the other half is untouched; split second pane = EVERY APEX section, split button in every reader+player not library/PDF/PPT only. v5.364 FREEZE FIX, Fariss 2026-12-25: phone hung whole after opening PDF. Root cause: renderTabs() unconditionally rebuilt the tab bar (textContent='' + append) on every MutationObserver fire, and that rebuild is itself a childList mutation -> observer re-fired forever, starving rendering/input. Fix: signature guard (no DOM/localStorage/scroll write when nothing changed), ignore own-tab mutations, coalesce observer work, circuit-breaker disconnects if it ever storms. v5.363 flexible divider:
+/* APEX 27 — Split screen reader (v5.375 Fariss: fullscreen = EVERYTHING disappears except ONE small button that brings the buttons back; tap it again to hide them again. Applies to native fullscreen, split pane-full and lecture lw-full. v5.370 Fariss: top section bar no longer appears/disappears by itself — no auto-hide timer, divider drag never toggles it, only an explicit tap on the grip shows/hides it and it then stays put; bar labels never squash/overlap, and the bar is confined to the SECOND pane only — never over the original half. v5.365 Fariss: small back button top-right; fullscreen inside split goes to the whole split container so the other half is untouched; split second pane = EVERY APEX section, split button in every reader+player not library/PDF/PPT only. v5.364 FREEZE FIX, Fariss 2026-12-25: phone hung whole after opening PDF. Root cause: renderTabs() unconditionally rebuilt the tab bar (textContent='' + append) on every MutationObserver fire, and that rebuild is itself a childList mutation -> observer re-fired forever, starving rendering/input. Fix: signature guard (no DOM/localStorage/scroll write when nothing changed), ignore own-tab mutations, coalesce observer work, circuit-breaker disconnects if it ever storms. v5.363 flexible divider:
    «عايز افتح pdf او ppt ومعاهو اي حاجة تاني تشريح اسئلة كل شي
     المهم حاتين سوا والمساحة صفر فراغات وصفر مساحة ضايعة»
    A «تقسيم» button in the PDF/PPT reader toolbar splits the screen into
@@ -100,7 +100,14 @@
     '.doc-split.apex-split .apex-split-fab{display:none!important}',
     /* v5.365: fullscreen of a part stays INSIDE its own pane bounds */
     '.apex-pane-full{position:fixed!important;margin:0!important;border:0!important;border-radius:0!important;z-index:2147483001!important;background:#000;overflow:hidden}',
-    '.apex-pane-full video,.apex-pane-full .vp-video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain}'
+    '.apex-pane-full video,.apex-pane-full .vp-video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain}',
+    /* v5.375 Fariss: عند ملء الشاشة يختفي كل شيء، زر واحد يرجع الأزرار بس.
+       Clean fullscreen: every bar/button/floater hidden, content alone fills
+       the screen; the single .apex-fs-restore button brings them back. */
+    'body.apex-fs-clean .pdf-bar,body.apex-fs-clean .apb-row,body.apex-fs-clean .ppt-row,body.apex-fs-clean .apex-file-tabs,body.apex-fs-clean .apex-split-head,body.apex-fs-clean .apex-split-div,body.apex-fs-clean .apex-split-btn,body.apex-fs-clean .apex-split-fab,body.apex-fs-clean .apex-back-btn,body.apex-fs-clean #sidebar,body.apex-fs-clean #bottomnav,body.apex-fs-clean .page-head,body.apex-fs-clean .crumbs,body.apex-fs-clean .doc-side,body.apex-fs-clean #offline-indicator,body.apex-fs-clean #apex-ai-fab,body.apex-fs-clean #zb-boot-fab,body.apex-fs-clean .zb-fab,body.apex-fs-clean .fp-root,body.apex-fs-clean #apex233-btn,body.apex-fs-clean #apex-autosave-pill,body.apex-fs-clean .vp-controls,body.apex-fs-clean .vp-title,body.apex-fs-clean .lw-bar,body.apex-fs-clean .lw-bartog,body.apex-fs-clean .pdf-hlbar,body.apex-fs-clean .axo-bar,body.apex-fs-clean .rd-float,body.apex-fs-clean .ppt-thumbs,body.apex-fs-clean .apex-mindstudio-bar,body.apex-fs-clean .vt-bar,body.apex-fs-clean .vt-head,body.apex-fs-clean #amr-fab{display:none!important}',
+    'body.apex-fs-clean .doc-split{height:100dvh!important}',
+    '.apex-fs-restore{position:fixed;top:8px;right:8px;z-index:2147483647;width:38px;height:38px;min-height:38px;padding:0;border:0;border-radius:999px;background:rgba(10,15,30,.45);color:#fff;font-size:1.05rem;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:.75}',
+    '.apex-fs-restore:active,.apex-fs-restore:focus-visible{opacity:1}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -177,6 +184,7 @@
     var prev = paneFullEl.__apexPrevSize || {};
     ['left','top','width','height','maxWidth','maxHeight'].forEach(function (k) { paneFullEl.style[k] = prev[k] || ''; });
     paneFullEl = null;
+    syncFsClean();
     window.dispatchEvent(new Event('resize'));
   }
   function enterPaneFull(el) {
@@ -185,6 +193,7 @@
     paneFullEl = el;
     el.__apexPrevSize = { left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height, maxWidth: el.style.maxWidth, maxHeight: el.style.maxHeight };
     el.classList.add('apex-pane-full'); paintPaneFull();
+    fsCleanWanted = true; syncFsClean();
     window.dispatchEvent(new Event('resize'));
     return Promise.resolve();
   }
@@ -200,6 +209,52 @@
       wrapped.__apexGuarded = 1; proto[name] = wrapped;
     });
   })();
+  /* v5.375 Fariss: fullscreen clean mode. Entering ANY fullscreen (native,
+     split pane-full, lecture lw-full) hides EVERYTHING — toolbars, file
+     tabs, split head/divider, back button, Zolai/floaters, video controls —
+     leaving the content alone plus ONE small button. That button brings the
+     buttons back (still fullscreen); tapping it again hides them again.
+     Leaving fullscreen removes the button and restores everything. */
+  var fsCleanWanted = true, fsRestoreBtn = null, fsWasActive = false;
+  function fsHost() {
+    if (document.fullscreenElement) return document.fullscreenElement;
+    if (paneFullEl) return (paneFullEl.tagName === 'IFRAME' || paneFullEl.tagName === 'VIDEO') ? document.body : paneFullEl;
+    var lw = document.querySelector('.lw-full');
+    return lw || null;
+  }
+  function syncFsClean() {
+    var host = fsHost();
+    if (!host) {
+      fsWasActive = false;
+      document.body.classList.remove('apex-fs-clean');
+      if (fsRestoreBtn) { fsRestoreBtn.remove(); fsRestoreBtn = null; }
+      return;
+    }
+    if (!fsWasActive) { fsWasActive = true; fsCleanWanted = true; }
+    document.body.classList.toggle('apex-fs-clean', fsCleanWanted);
+    if (!fsRestoreBtn) {
+      fsRestoreBtn = document.createElement('button');
+      fsRestoreBtn.type = 'button';
+      fsRestoreBtn.className = 'apex-fs-restore';
+      fsRestoreBtn.onclick = function (ev) {
+        ev.stopPropagation();
+        fsCleanWanted = !fsCleanWanted;
+        syncFsClean();
+        window.dispatchEvent(new Event('resize'));
+      };
+    }
+    fsRestoreBtn.textContent = fsCleanWanted ? '☰' : '⌄';
+    fsRestoreBtn.title = fsCleanWanted ? L('إظهار الأزرار', 'Show buttons') : L('إخفاء الأزرار', 'Hide buttons');
+    fsRestoreBtn.setAttribute('aria-label', fsRestoreBtn.title);
+    fsRestoreBtn.setAttribute('aria-pressed', fsCleanWanted ? 'false' : 'true');
+    /* the button must live INSIDE the fullscreen element or the browser
+       will not render it at all */
+    if (fsRestoreBtn.parentElement !== host) host.appendChild(fsRestoreBtn);
+  }
+  document.addEventListener('fullscreenchange', function () {
+    if (document.fullscreenElement) fsCleanWanted = true;
+    syncFsClean();
+  });
   /* v5.370: NO auto-hide. The old 4s timer made the top bar appear then
      vanish by itself (Fariss: «الشريط بظهر وبحتفي الفوق»). Showing and
      hiding are explicit user actions only. */
@@ -395,6 +450,7 @@
   }
   function inject() {
     ensureBack();
+    syncFsClean();
     document.querySelectorAll('.doc-split').forEach(function (split) {
       renderTabs(split); /* readers + players */
       /* v5.365: split in EVERY reader+player (PDF/PPT/audio/video/image),
@@ -418,7 +474,7 @@
     var relevant = false;
     for (var i = 0; i < muts.length; i++) {
       var t = muts[i].target;
-      if (!(t && t.closest && t.closest('.apex-file-tabs,.apex-back-btn,.apex-split-fab'))) { relevant = true; break; }
+      if (!(t && t.closest && t.closest('.apex-file-tabs,.apex-back-btn,.apex-split-fab,.apex-fs-restore'))) { relevant = true; break; }
     }
     if (!relevant || moQueued) return;
     var now = Date.now();
@@ -444,5 +500,5 @@
     inject();
   });
   inject();
-  window.ApexSplit = { open: open, close: close, exitPaneFull: exitPaneFull, paneRectFor: paneRectFor };
+  window.ApexSplit = { open: open, close: close, exitPaneFull: exitPaneFull, paneRectFor: paneRectFor, syncFsClean: syncFsClean };
 })();

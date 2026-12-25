@@ -25,8 +25,8 @@ ok('labelCount exposed for device proof', vt.includes('labelCount: () => labPool
 ok('card no longer height-clipped', studio2.includes('.an-studio-root .an-card{position:static!important;inset:auto!important;max-height:none!important;overflow:visible!important'));
 ok('panel scrolls as one, bar sticky', studio2.includes('max-height:min(62dvh,560px);overflow:auto') && studio2.includes('.apex238-panelbar{position:sticky'));
 ok('landscape panel reserved side, full height', studio2.includes('@media (min-width:760px) and (orientation:landscape){.an-studio-root .apex238-panel{top:64px;bottom:88px'));
-ok('index busts anatomy files to 5.374', idx.includes('apex-vt.js?v=5.374') && idx.includes('apex-anatomy-studio.js?v=5.374'));
-ok('SW 5.374', sw.includes("SW_VERSION = '5.374'"));
+ok('index busts anatomy files to 5.376', idx.includes('apex-vt.js?v=5.376') && idx.includes('apex-anatomy-studio.js?v=5.376'));
+ok('SW 5.376', sw.includes("SW_VERSION = '5.376'"));
 ok('Zolai button forbidden from top chrome zone', muse.includes('FAB_TOP_LIMIT = 76') && muse.includes('Math.max(FAB_TOP_LIMIT'));
 ok('stuck-over-search saved position reset', muse.includes('if (saved.y < FAB_TOP_LIMIT) fabReset()'));
 ok('drag always ends (cancel/lost/blur/hidden)', muse.includes('lostpointercapture') && muse.includes("addEventListener('blur', endDrag)") && muse.includes('document.hidden) endDrag()'));
@@ -54,6 +54,6 @@ ok('overlay: grip always visible outside head', ov.includes('els.toggleBtn, els.
 ok('overlay: two-finger + long-press move bone', ov.includes('wireBoneMove') && ov.includes("'move2'") && ov.includes('420'));
 ok('overlay: coloured parts + part name on press', ov.includes('axoPartColors') && ov.includes('bonePartNameAt') && ov.includes('showPartName'));
 ok('overlay: max quality pixel ratio', ov.includes('Math.min(window.devicePixelRatio || 1, 2.5)'));
-ok('overlay cache-busted 5.374', readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes('apex-anatomy-overlay.js?v=5.374'));
+ok('overlay cache-busted 5.376', readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes('apex-anatomy-overlay.js?v=5.376'));
 console.log(`anatomy-one-label-v5368: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);
