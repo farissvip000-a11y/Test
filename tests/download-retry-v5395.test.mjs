@@ -1,0 +1,15 @@
+import assert from 'node:assert';
+import { readFileSync } from 'node:fs';
+const muse = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
+ok(sw.includes("SW_VERSION = '5.395'"), 'version');
+ok(muse.includes('function downloadErrorText'), 'clear reason fn');
+for (const t of ['الاتصال انقطع', 'مساحة التخزين', 'الوسيط رفض', 'ما موجود عند الوسيط']) ok(muse.includes(t), t);
+ok(muse.includes('dlFailed[m.id] = downloadErrorText(e)'), 'failure recorded');
+ok(muse.includes('إعادة المحاولة'), 'retry button label');
+ok(muse.includes('failed: dlFailed[m.id] || null'), 'card receives failure');
+ok(muse.includes('delete dlFailed[m.id]'), 'failure cleared on retry/success');
+ok(!muse.includes('حيكمل تلقائيًا'), 'no false auto-complete promise');
+ok(!muse.includes('تعذّر تنزيل هذا الملف وحده — تأكد أن الوسيط محدّث'), 'vague message gone');
+console.log(`download-retry-v5395 PASS ${n}/${n}`);
