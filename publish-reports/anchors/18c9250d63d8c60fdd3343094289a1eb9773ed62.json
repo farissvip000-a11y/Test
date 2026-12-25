@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "18c9250d63d8c60fdd3343094289a1eb9773ed62",
+ "zolai_report_path": "outbox/report-apex-v5387-y6-compat-2026-12-25.md",
+ "report_committed_at": "2026-12-25T12:20:59Z",
+ "report_content_sha": "bcb0c8e785b085c97283ac75e2bdb52dce0c33a594ff9a4e426d9d3a86949109",
+ "report_blob_sha": "f704e2b8b173b175fbafce733c4193b8ac33ae63",
+ "gate_checked_at": "2026-12-25T14:21:20.589812+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
