@@ -57,7 +57,7 @@ for (let i = 2; i < asset.length - 9; i++) {
 }
 t('reference ~1000px wide', dims && dims.w === 1000);
 const manifest = JSON.parse(readFileSync(new URL('../precache-manifest.json', import.meta.url), 'utf8'));
-t('precache 129 entries (128 + compat)', manifest.length === 129);
+t('precache 128 entries (compat removed)', manifest.length === 128);
 t('precache has reference', manifest.some((e) => e.u === './apex-board-reference.jpg'));
 t('precache anatomy preserved (40)', manifest.filter((e) => e.g === 'anatomy').length === 40);
 
@@ -118,8 +118,8 @@ t('curFile reset on open without file', gen.includes('curFile = opts.file || nul
 t('file input cleared too', gen.includes('_clearFileInput'));
 
 // ---- version ----
-t('index 5.391 generate+ai+muse', idx.includes('apex-generate.js?v=5.391') && idx.includes('apex-ai.js?v=5.391') && idx.includes('apex-muse.js?v=5.391'));
-t('SW 5.391', sw.includes("SW_VERSION = '5.391'"));
+t('index 5.392 generate+ai+muse', idx.includes('apex-generate.js?v=5.392') && idx.includes('apex-ai.js?v=5.392') && idx.includes('apex-muse.js?v=5.392'));
+t('SW 5.392', sw.includes("SW_VERSION = '5.392'"));
 
 // ---- P0 meeting hardening ----
 t('reference quality-not-copy', gen.includes('ما تركيب يتنسخ ولا شخصية تتكرر'));
