@@ -69,4 +69,32 @@
     window.ResizeObserver.prototype.unobserve = function () {};
     window.ResizeObserver.prototype.disconnect = function () {};
   }
+  /* String.matchAll (Chrome 73) + Object.fromEntries (Chrome 73):
+     found missing by check-chrome70 gate on published v5.387/v5.388.
+     matchAll returns an array (iterable: spread/for-of callers work). */
+  if (!String.prototype.matchAll) {
+    String.prototype.matchAll = function (re) {
+      var flags = re.flags.indexOf('g') >= 0 ? re.flags : re.flags + 'g';
+      var rx = new RegExp(re.source, flags);
+      var out = [], m;
+      while ((m = rx.exec(this)) !== null) {
+        out.push(m);
+        if (m.index === rx.lastIndex) rx.lastIndex++;
+      }
+      return out;
+    };
+  }
+  if (!Object.fromEntries) {
+    Object.fromEntries = function (entries) {
+      var o = {};
+      var it = entries[Symbol.iterator] ? entries[Symbol.iterator]() : null;
+      if (it) {
+        var step;
+        while (!(step = it.next()).done) o[step.value[0]] = step.value[1];
+      } else {
+        for (var i = 0; i < entries.length; i++) o[entries[i][0]] = entries[i][1];
+      }
+      return o;
+    };
+  }
 })();

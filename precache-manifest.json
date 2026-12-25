@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "90ea228520175a9af1193f3e17e5fa080fb4c58d0ffd5a221065dbb605f39df6",
+  "h": "8f9e404236bc5e48bb338210bba141dc2fffc549de82749769453abf2c60774e",
   "s": 134957,
   "gz": 39432,
   "g": "shell"
@@ -15,9 +15,9 @@
  },
  {
   "u": "./apex-compat.js",
-  "h": "ccf58c480db0249cde79765447a69b125621162452e1c0b1982612f1d1b2b556",
-  "s": 3258,
-  "gz": 1245,
+  "h": "4fa77349374ddd8f4c1e9f26b8f900b8b34cd2a8ec8c4f1b28a9f8f9ee1a6198",
+  "s": 4264,
+  "gz": 1602,
   "g": "critical"
  },
  {
@@ -260,7 +260,7 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "db33e99708659750a92ab6778774f6f977200b335e82b61a7d7533417fe41d4c",
+  "h": "88c333b56906dbbce93da7d0a5f506142eff3dadfbc5b7c34cabdda3570e1a52",
   "s": 412538,
   "gz": 100405,
   "g": "critical"
@@ -540,9 +540,9 @@
  },
  {
   "u": "./mind-parity-core.js",
-  "h": "9f94b3b5f8f9988b690085d8dcb29734ee9de37787281c88453f291b723794c1",
-  "s": 26960,
-  "gz": 9418,
+  "h": "d172f815c7aadb3ed97e4f6ea92260d7499166086768a68780272b27e5302469",
+  "s": 26991,
+  "gz": 9432,
   "g": "optional"
  },
  {
@@ -554,9 +554,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "f4083fac740825d412e47f3840168828eb98593f24e6917bc2acf3fec6a0aec7",
-  "s": 174697,
-  "gz": 38387,
+  "h": "4cf61650ff154736e1ae86bb86ed2d5a690fa5e61fdf5143ec0521c6c1125af0",
+  "s": 180565,
+  "gz": 40376,
   "g": "optional"
  },
  {
