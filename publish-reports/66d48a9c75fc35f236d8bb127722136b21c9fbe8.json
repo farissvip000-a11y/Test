@@ -1,0 +1,11 @@
+{
+  "zolai_report_commit": "66d48a9c75fc35f236d8bb127722136b21c9fbe8",
+  "zolai_report_path": "outbox/report-apex-v5393-player-bars-2026-12-25.md",
+  "report_committed_at": "2026-12-25T16:46:11Z",
+  "report_content_sha": "b1f0b909df9db35577f79810d8721aa29365f759ed8c4acbd99b3010d15afdc3",
+  "report_blob_sha": "e6901aefcb2cbe6f9364b41ca1fef5ffecc04ad0",
+  "gate_checked_at": "2026-12-25T16:47:52.778148+00:00",
+  "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+  "anchored_by": "zolai-pat",
+  "version": "v5.393"
+}
