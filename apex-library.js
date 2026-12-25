@@ -1632,7 +1632,12 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   addItem('resetAll', pl('إعادة ضبط الكل', 'Reset all'), menuBtn(pl('إعادة ضبط تدوير كل الشرائح', 'Reset all slide rotation'), () => resetRot(0), '↺ ' + pl('إعادة ضبط الكل', 'Reset all')), 'more');
   addItem('ocr', 'OCR', menuBtn('OCR — ' + pl('استخراج النص', 'extract text'), () => __r('js/features/library/pdf-viewer.js').ocrDocument({ ...doc, kind: 'pptx' }), 'OCR'), 'more');
   addItem('anatomy', pl('تشريح', 'Anatomy'), menuBtn(pl('استدعاء عضو من التشريح فوق الشريحة', 'Summon anatomy structure above the slide'),
-    () => { if (window.ApexAnatomyOverlay) window.ApexAnatomyOverlay.open({ root }); else window.dispatchEvent(new CustomEvent('apex:summon-anatomy', { detail: { root } })); },
+    () => { const go2 = () => window.ApexAnatomyOverlay.open({ root: root });
+      if (window.ApexAnatomyOverlay) return go2();
+      const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.359';
+      sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err');
+      sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err');
+      document.head.append(sc); },
     '🦴 ' + pl('تشريح', 'Anatomy')), 'more');
   addItem('motion', pl('الحركات والانتقالات', 'Animations & transitions'), motionBtn, 'more');
   addItem('download', pl('تنزيل الملف', 'Download file'), menuBtn(pl('تنزيل الملف', 'Download file'), () => apexSave(blob, doc?.name || 'slides.pptx'), '⤓ ' + pl('تنزيل', 'Download')), 'more');
@@ -4213,7 +4218,12 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     { id: 'rotate', label: pl('تدوير هذه الصفحة', 'Rotate this page'), el: menuBtn(pl('تدوير هذه الصفحة', 'Rotate this page'), () => turn(cur), '⟳ ' + pl('تدوير الصفحة', 'Rotate page')), zone: 'more' },
     { id: 'rotateAll', label: pl('تدوير كل الصفحات', 'Rotate all pages'), el: menuBtn(pl('تدوير كل الصفحات', 'Rotate all pages'), () => turn(0), '⟳ ' + pl('تدوير الكل', 'Rotate all')), zone: 'more' },
     { id: 'anatomy', label: pl('تشريح', 'Anatomy'), el: menuBtn(pl('استدعاء عضو من التشريح فوق الصفحة', 'Summon anatomy structure above the page'),
-      () => { if (window.ApexAnatomyOverlay) window.ApexAnatomyOverlay.open({ root: rootEl }); else window.dispatchEvent(new CustomEvent('apex:summon-anatomy', { detail: { root: rootEl } })); },
+      () => { const go2 = () => window.ApexAnatomyOverlay.open({ root: rootEl });
+      if (window.ApexAnatomyOverlay) return go2();
+      const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.359';
+      sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err');
+      sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err');
+      document.head.append(sc); },
       '🦴 ' + pl('تشريح', 'Anatomy')), zone: 'more' },
     { id: 'download', label: pl('تنزيل الملف', 'Download file'), el: menuBtn(pl('تنزيل الملف', 'Download file'), () => apexSave(blob, doc?.name || 'document.pdf'), '⤓ ' + pl('تنزيل', 'Download')), zone: 'more' },
     { id: 'hide', label: pl('إخفاء الأدوات', 'Hide tools'), el: menuBtn(pl('إخفاء الأدوات', 'Hide tools'), () => setToolsOpen(false), '▴ ' + pl('إخفاء الأدوات', 'Hide tools')), zone: 'more' },

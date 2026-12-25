@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+const vt = readFileSync(new URL('../apex-vt.js', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+let pass=0,fail=0; const ok=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+' '+n)};
+ok('bone parts table', vt.includes('BONE_PARTS') && vt.includes('Acromion') && vt.includes('Glenoid cavity'));
+ok('major bones covered', ['humerus','femur','tibia','clavicle','hip bone','mandible','sacrum'].every(b=>vt.includes(b)));
+ok('derived labelled', vt.includes('Derived region of'));
+ok('non-bone single label', vt.includes('ONE label only'));
+ok('pool fits parts', vt.includes('for (let i = 0; i < 12; i++)'));
+ok('SW 5.358', sw.includes("SW_VERSION = '5.358'"));
+console.log(`bone-parts-v5358: ${pass}/${pass+fail} PASS`); process.exit(fail?1:0);

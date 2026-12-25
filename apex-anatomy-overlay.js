@@ -929,7 +929,7 @@
   function open(opts) {
     opts = opts || {};
     buildShell();
-    if (!S.open) {
+    if (!S.open || S.minimized) { /* v5.359 Fariss: button sometimes did nothing — open() while minimized kept root hidden */
       S.snapshot = snapshotReader(opts.root || document.querySelector('.pdf-viewer, .ppt-viewer'));
       S.open = true; S.minimized = false;
       els.root.hidden = false; els.mini.hidden = true;
