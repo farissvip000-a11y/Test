@@ -1,4 +1,4 @@
-/* APEX 27 — Split screen reader (v5.360, Fariss 2026-12-25):
+/* APEX 27 — Split screen reader (v5.363 flexible divider, Fariss 2026-12-25):
    «عايز افتح pdf او ppt ومعاهو اي حاجة تاني تشريح اسئلة كل شي
     المهم حاتين سوا والمساحة صفر فراغات وصفر مساحة ضايعة»
    A «تقسيم» button in the PDF/PPT reader toolbar splits the screen into
@@ -25,13 +25,15 @@
   ];
   var css = document.createElement('style'); css.id = 'apex-split-css';
   css.textContent = [
-    /* zero wasted space while split: no page head, no side cards, no padding */
-    'body.apex-split-on #main{padding:0!important;margin:0!important;max-width:none!important}',
-    'body.apex-split-on .crumbs,body.apex-split-on .page-head,body.apex-split-on .doc-side{display:none!important}',
-    'body.apex-split-on #offline-indicator{display:none!important}',
-    '.doc-split.apex-split{display:grid!important;gap:0!important;margin:0!important;padding:0!important;height:100dvh;width:100%}',
+    /* v5.363: split owns the whole viewport — no app chrome, no side cards,
+       no padding/margin anywhere around the two panes (zero wasted space). */
+    'body.apex-split-on{overflow:hidden!important}',
+    'body.apex-split-on #sidebar,body.apex-split-on #bottomnav,body.apex-split-on .crumbs,body.apex-split-on .page-head,body.apex-split-on .doc-side,body.apex-split-on #offline-indicator{display:none!important}',
+    'body.apex-split-on #app{grid-template-columns:minmax(0,1fr)!important}',
+    'body.apex-split-on #main{padding:0!important;margin:0!important;max-width:none!important;height:100dvh;overflow:hidden!important}',
+    '.doc-split.apex-split{position:fixed!important;inset:0!important;z-index:2147483000;display:grid!important;gap:0!important;margin:0!important;padding:0!important;height:100dvh!important;width:100vw!important;background:var(--bg,#0b1220)}',
     '.doc-split.apex-split>*{min-width:0;min-height:0}',
-    '.doc-split.apex-split .reader-card,.doc-split.apex-split .pdf-card,.doc-split.apex-split .ppt-card{padding:0!important;margin:0!important;border-radius:0!important;overflow:hidden;height:100%}',
+    '.doc-split.apex-split .reader-card,.doc-split.apex-split .pdf-card,.doc-split.apex-split .ppt-card{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden;height:100%}',
     '.doc-split.apex-split .pdf-viewer,.doc-split.apex-split .ppt-viewer{height:100%!important;min-height:0!important;border-radius:0!important}',
     '.apex-split-pane{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--bg,#0b1220)}',
     '.apex-split-head{display:flex;align-items:center;gap:2px;padding:2px 4px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto}',
@@ -39,25 +41,54 @@
     '.apex-split-head button.on{background:var(--accent,#6d5cff);color:#fff}',
     '.apex-split-head .sp{flex:1 1 auto}',
     '.apex-split-frame{flex:1 1 auto;width:100%;border:0;margin:0;padding:0;display:block;min-height:0}',
-    '.apex-split-div{background:var(--border,#334155);cursor:col-resize;touch-action:none;position:relative;z-index:5}',
-    '.apex-split-div::after{content:"";position:absolute;inset:-8px}',
-    '@media (orientation:portrait){.apex-split-div{cursor:row-resize}}',
-    '.apex-split-btn{font-weight:800!important}'
+    /* Flexible divider: slim visible bar, fat invisible grab zone, grip dots,
+       highlights while dragging; iframes stop eating pointer events mid-drag. */
+    '.apex-split-div{background:transparent;cursor:col-resize;touch-action:none;position:relative;z-index:5}',
+    '.apex-split-div::before{content:"";position:absolute;inset:0 -16px}',
+    '.apex-split-div::after{content:"⋮";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--accent,#6d5cff);color:#fff;font-weight:900;opacity:.85;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
+    '@media (orientation:portrait){.apex-split-div{cursor:row-resize}.apex-split-div::before{inset:-16px 0}.apex-split-div::after{content:"⋯";width:44px;height:22px}}',
+    'body.apex-split-dragging iframe{pointer-events:none!important}',
+    'body.apex-split-dragging{user-select:none!important;-webkit-user-select:none!important}',
+    '.apex-split-btn{font-weight:800!important}',
+    /* Total space use in readers+players: file fills viewport, slim tabs on top,
+       no sidebar/bottomnav/head/cards/padding around it. Back via tabs/+ . */
+    'body:has(.doc-split) #sidebar,body:has(.doc-split) #bottomnav,body:has(.doc-split) .crumbs,body:has(.doc-split) .page-head,body:has(.doc-split) .doc-side,body:has(.doc-split) #offline-indicator{display:none!important}',
+    'body:has(.doc-split) #app{grid-template-columns:minmax(0,1fr)!important}',
+    'body:has(.doc-split) #main{padding:0!important;margin:0!important;max-width:none!important;height:100dvh;overflow:hidden!important}',
+    '.doc-split{height:calc(100dvh - 37px)!important;margin:0!important;padding:0!important;gap:0!important}',
+    '.doc-split>*{min-width:0;min-height:0;height:100%;overflow:auto}',
+    '.doc-split .reader-card,.doc-split .pdf-card,.doc-split .ppt-card,.doc-split .vp-card{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;height:100%}',
+    '.doc-split .pdf-viewer,.doc-split .ppt-viewer{height:100%!important;min-height:0!important;border-radius:0!important}',
+    /* File tabs bar above the reader: open files as tabs, switch/close/+ */
+    '/* Bar from scratch, READERS + PLAYERS (PDF/PPT/audio/video/image): text-only file tabs, underline active, no boxes/buttons. */',
+    '.apex-file-tabs{display:flex;gap:18px;align-items:flex-end;overflow-x:auto;scrollbar-width:none;padding:2px 6px 0;margin:0;border-bottom:1px solid var(--border,#334155)}',
+    '.apex-file-tab{display:flex;align-items:center;gap:5px;max-width:200px;min-height:34px;padding:0 2px;border:0;border-bottom:3px solid transparent;background:transparent;color:inherit;font:inherit;font-weight:600;opacity:.55;cursor:pointer;white-space:nowrap}',
+    '.apex-file-tab.on{opacity:1;font-weight:800;border-bottom-color:var(--accent,#6d5cff)}',
+    '.apex-file-tab .t{overflow:hidden;text-overflow:ellipsis}',
+    '.apex-file-tab .x{display:none;flex:0 0 auto;font-size:.8em;opacity:.6}',
+    '.apex-file-tab.on .x{display:block}',
+    '.apex-file-tabs .add{flex:0 0 auto;min-height:34px;padding:0 4px;border:0;background:transparent;color:inherit;font-size:1.15rem;opacity:.55;cursor:pointer}',
+    /* Fariss: no visible buttons in split — reader toolbar + pane tabs hidden;
+       tap the divider grip to reveal them briefly as an overlay. */
+    '.doc-split.apex-split .apb-row,.doc-split.apex-split .pdf-bar,.doc-split.apex-split .ppt-row{display:none!important}',
+    '.doc-split.apex-split .apex-split-head{display:none!important}',
+    'body.apex-split-controls .doc-split.apex-split .apex-split-head{display:flex!important;position:fixed;top:0;inset-inline:0;z-index:2147483001;background:var(--surface,#111827);box-shadow:0 4px 18px rgba(0,0,0,.35)}',
+    'body.apex-split-controls .doc-split.apex-split .apb-row,body.apex-split-controls .doc-split.apex-split .pdf-bar,body.apex-split-controls .doc-split.apex-split .ppt-row{display:flex!important;position:fixed;bottom:0;inset-inline:0;z-index:2147483001;background:var(--surface,#111827);box-shadow:0 -4px 18px rgba(0,0,0,.35);overflow-x:auto}'
   ].join('\n');
   document.head.appendChild(css);
 
   function ratio() {
     var v = parseFloat(localStorage.getItem('apex-split-ratio') || '0.5');
-    return isFinite(v) ? Math.min(0.8, Math.max(0.2, v)) : 0.5;
+    return isFinite(v) ? Math.min(0.9, Math.max(0.1, v)) : 0.5;
   }
   function layout(split) {
     var r = ratio(), portrait = window.innerHeight > window.innerWidth;
     if (portrait) {
       split.style.gridTemplateColumns = '100%';
-      split.style.gridTemplateRows = (r * 100) + '% 6px ' + ((1 - r) * 100) + '%';
+      split.style.gridTemplateRows = 'minmax(0,' + r + 'fr) 6px minmax(0,' + (1 - r) + 'fr)';
     } else {
       split.style.gridTemplateRows = '100%';
-      split.style.gridTemplateColumns = (r * 100) + '% 6px ' + ((1 - r) * 100) + '%';
+      split.style.gridTemplateColumns = 'minmax(0,' + r + 'fr) 6px minmax(0,' + (1 - r) + 'fr)';
     }
   }
   function paneSrc(route) {
@@ -80,6 +111,7 @@
     split.classList.remove('apex-split');
     split.style.gridTemplateColumns = ''; split.style.gridTemplateRows = '';
     document.body.classList.remove('apex-split-on');
+    document.body.classList.remove('apex-split-controls');
     window.dispatchEvent(new Event('resize'));
   }
   function open(split) {
@@ -123,28 +155,113 @@
       e.preventDefault();
       var rect = split.getBoundingClientRect();
       var portrait = window.innerHeight > window.innerWidth;
-      var move = function (ev) {
-        var p = ev.touches ? ev.touches[0] : ev;
-        var r = portrait ? (p.clientY - rect.top) / rect.height
-                         : (p.clientX - rect.left) / rect.width;
-        localStorage.setItem('apex-split-ratio', String(Math.min(0.8, Math.max(0.2, r))));
+      document.body.classList.add('apex-split-dragging');
+      try { div.setPointerCapture(e.pointerId); } catch (err) { /* older engines */ }
+      var raf = 0, last = null;
+      var apply = function () {
+        raf = 0; if (!last) return;
+        var r = portrait ? (last.clientY - rect.top) / rect.height
+                         : (last.clientX - rect.left) / rect.width;
+        localStorage.setItem('apex-split-ratio', String(Math.min(0.9, Math.max(0.1, r))));
         layout(split);
       };
+      var move = function (ev) { last = ev; if (!raf) raf = requestAnimationFrame(apply); };
       var up = function () {
         removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+        removeEventListener('pointercancel', up);
+        document.body.classList.remove('apex-split-dragging');
         window.dispatchEvent(new Event('resize'));
       };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
+      addEventListener('pointercancel', up);
     };
     div.addEventListener('pointerdown', drag);
+    var tapTimer = 0;
+    div.addEventListener('click', function () {
+      clearTimeout(tapTimer);
+      tapTimer = setTimeout(function () {
+        document.body.classList.toggle('apex-split-controls');
+        clearTimeout(window.__apexSplitCtlT);
+        if (document.body.classList.contains('apex-split-controls')) {
+          window.__apexSplitCtlT = setTimeout(function () {
+            document.body.classList.remove('apex-split-controls');
+          }, 4000);
+        }
+      }, 280);
+    });
+    div.addEventListener('dblclick', function () {
+      clearTimeout(tapTimer);
+      localStorage.setItem('apex-split-ratio', '0.5'); layout(split);
+      window.dispatchEvent(new Event('resize'));
+    });
     split.append(div, pane);
     split.classList.add('apex-split');
     document.body.classList.add('apex-split-on');
     layout(split);
     window.dispatchEvent(new Event('resize'));
   }
+
+  /* ---- file tabs ---- */
+  function openFiles() {
+    try { return JSON.parse(localStorage.getItem('apex-open-files') || '[]'); }
+    catch (e) { return []; }
+  }
+  function saveFiles(list) {
+    localStorage.setItem('apex-open-files', JSON.stringify(list.slice(-12)));
+  }
+  function docId() {
+    var m = location.hash.match(/library\/doc\/([^/?#]+)/);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function renderTabs(split) {
+    var id = docId(); if (!id) return;
+    var titleEl = document.querySelector('.page-head h1');
+    var title = titleEl ? titleEl.textContent.trim() : id;
+    var list = openFiles().filter(function (f) { return f && f.id; });
+    var cur = list.find(function (f) { return f.id === id; });
+    if (cur) cur.title = title; else list.push({ id: id, title: title });
+    saveFiles(list);
+    var bar = split.parentElement.querySelector(':scope > .apex-file-tabs');
+    if (!bar) {
+      bar = document.createElement('div'); bar.className = 'apex-file-tabs';
+      bar.setAttribute('role', 'tablist');
+      bar.setAttribute('aria-label', L('الملفات المفتوحة', 'Open files'));
+      split.parentElement.insertBefore(bar, split);
+    }
+    bar.textContent = '';
+    list.forEach(function (f) {
+      var tab = document.createElement('button'); tab.type = 'button';
+      tab.className = 'apex-file-tab' + (f.id === id ? ' on' : '');
+      tab.setAttribute('role', 'tab');
+      var t = document.createElement('span'); t.className = 't'; t.textContent = f.title || f.id;
+      var x = document.createElement('span'); x.className = 'x'; x.textContent = '✕';
+      x.title = L('إغلاق التبويب', 'Close tab');
+      x.onclick = function (ev) {
+        ev.stopPropagation();
+        var rest = openFiles().filter(function (y) { return y.id !== f.id; });
+        saveFiles(rest);
+        if (f.id === id) {
+          location.hash = rest.length ? '#/library/doc/' + encodeURIComponent(rest[rest.length - 1].id) : '#/library';
+        } else renderTabs(split);
+      };
+      tab.append(t, x);
+      tab.onclick = function () {
+        if (f.id !== id) location.hash = '#/library/doc/' + encodeURIComponent(f.id);
+      };
+      bar.appendChild(tab);
+    });
+    var add = document.createElement('button'); add.type = 'button';
+    add.className = 'add'; add.textContent = '+';
+    add.title = L('فتح ملف من المكتبة', 'Open a file from library');
+    add.setAttribute('aria-label', add.title);
+    add.onclick = function () { location.hash = '#/library'; };
+    bar.appendChild(add);
+    var on = bar.querySelector('.apex-file-tab.on');
+    if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
   function inject() {
     document.querySelectorAll('.doc-split').forEach(function (split) {
+      renderTabs(split); /* readers + players */
       if (!split.querySelector('.pdf-viewer,.ppt-viewer')) return;
       if (split.querySelector('.apex-split-btn')) return;
       var row = split.querySelector('.apb-row,.pdf-bar,.ppt-row');
