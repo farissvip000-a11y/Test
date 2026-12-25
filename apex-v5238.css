@@ -142,3 +142,6 @@ body.anatomy-route #toasts .toast{max-width:none;border-radius:0;text-align:cent
 .an-root>.an{height:auto!important;align-self:stretch}
 .an-root .an>.an-stage{min-height:0!important}
 .an-stage canvas.gl{position:absolute!important;inset:0!important}
+
+/* v5.377 fold explanation = cancelled until user re-enables */
+.an-root.apex238-explainoff>.apex238-panel{display:none!important}

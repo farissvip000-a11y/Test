@@ -22,7 +22,7 @@ t('lecture lw-full also clean', js.includes("document.querySelector('.lw-full')"
 t('leaving fullscreen restores everything', js.includes("document.body.classList.remove('apex-fs-clean');") && js.includes('fsRestoreBtn.remove()'));
 t('observer ignores restore button (no loop)', js.includes('.apex-fs-restore\')'));
 t('content fills height in clean', js.includes('body.apex-fs-clean .doc-split{height:100dvh!important}'));
-t('SW 5.376', sw.includes("SW_VERSION = '5.376'"));
-t('script v5.376', html.includes('apex-split.js?v=5.376'));
+t('SW 5.378', sw.includes("SW_VERSION = '5.378'"));
+t('script v5.378', html.includes('apex-split.js?v=5.378'));
 console.log(`\n${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

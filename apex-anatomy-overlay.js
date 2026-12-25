@@ -927,7 +927,13 @@
     els.explain.append(h('label', { for: noteId, text: L('نصي للمجسم', 'My text for the model') }), colorRow, note, status, copyBtn);
     paintNote(savedColor);
   }
-  function setExplainShown(v) { S.explainShown = !!v; renderExplain(); }
+  /* v5.377 Fariss: closing/folding the explanation cancels it entirely
+     until the user re-enables it — shared persisted pref with the main
+     anatomy panel (apex-v5238.js). Word/highlight summon must not
+     auto-reopen it while off; only the «شرح» button turns it back on. */
+  function explainOff() { try { return !!JSON.parse(localStorage.getItem('apex.v5238.layout') || '{}').explainOff; } catch (e) { return false; } }
+  function setExplainOff(v) { try { var p = JSON.parse(localStorage.getItem('apex.v5238.layout') || '{}'); p.explainOff = !!v; localStorage.setItem('apex.v5238.layout', JSON.stringify(p)); } catch (e) {} }
+  function setExplainShown(v) { setExplainOff(!v); S.explainShown = !!v; renderExplain(); }
 
   function setNameShown(v) {
     S.nameShown = !!v;
@@ -1367,7 +1373,7 @@
     if (opts.wordHit && opts.wordHit.item) {
       var hit0 = opts.wordHit;
       S.wordLink = { word: opts.word || hit0.phrase, phrase: hit0.phrase, page: opts.page || (window.APEX_CURSOR || {}).page || null, color: opts.highlightColor || null };
-      S.explainShown = true;
+      S.explainShown = !explainOff(); /* v5.377: never auto-reopen a folded explanation */
       summon([hit0.item.fj]).then(function () {
         if (hit0.part) { S.explainPart = { label: hit0.part, bone: hit0.boneEn || hit0.item.en, color: PART_COLORS[0] }; showPartName(S.explainPart); }
         renderExplain();
