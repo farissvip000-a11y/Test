@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "ad6aba9cff481095434ab2c2b91f06e9d0f36fa6",
+ "zolai_report_path": "outbox/report-apex-v5386-ppt-boards-restructure-2026-12-25.md",
+ "report_committed_at": "2026-12-25T11:39:38Z",
+ "report_content_sha": "52cabfc1a1662a2d22912b8e78f603d2c8d894c29863ac0146b5e8322612140b",
+ "report_blob_sha": "3d552adc90f96170a45431a91ac4af879b8b01cb",
+ "gate_checked_at": "2026-12-25T13:39:43.819968+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
