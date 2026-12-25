@@ -11,6 +11,6 @@ t('tap slop: no rotation before drag threshold', /if \(down && !down\.moved\) re
 t('pick at press point, not lift point', /tap\(down\.x, down\.y\)/.test(vt) && !/tap\(e\.clientX, e\.clientY\)/.test(vt));
 t('bone-part second tap radius 72 not 110', /bestD = 72/.test(vt) && !/bestD = 110/.test(vt));
 t('hidden parts still discarded in id pass', /if\(vst<0\.5\)discard/.test(vt));
-t('SW 5.385', /SW_VERSION = '5\.385'/.test(sw));
+t('SW 5.386', /SW_VERSION = '5\.386'/.test(sw));
 console.log(`\n${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

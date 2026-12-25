@@ -8,8 +8,8 @@ const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 let pass = 0, fail = 0;
 const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL'), name); };
-t('SW 5.385', sw.includes("SW_VERSION = '5.385'"));
-t('script versions', html.includes('apex-muse.js?v=5.385') && html.includes('apex-generate.js?v=5.385'));
+t('SW 5.386', sw.includes("SW_VERSION = '5.386'"));
+t('script versions', html.includes('apex-muse.js?v=5.386') && html.includes('apex-generate.js?v=5.386'));
 t('full fingerprint <=64MB', api.fingerprintPlan(1024).mode === 'full');
 t('sampled fingerprint >64MB', api.fingerprintPlan(100 * 1024 * 1024).mode === 'sample'
   && api.fingerprintPlan(100 * 1024 * 1024).ranges.length === 3);

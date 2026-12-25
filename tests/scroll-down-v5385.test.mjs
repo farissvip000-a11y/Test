@@ -13,6 +13,6 @@ ok(css.includes('-webkit-overflow-scrolling:touch'), 'momentum scrolling');
 ok(css.includes('body:not(:has(.doc-split)):not(.apex-split-on):not(.anatomy-route) #main{overflow-y:auto!important}'), 'normal screens always scroll');
 ok(css.includes('#app{grid-template-rows:minmax(0,1fr) var(--bottom-h)}'), 'mobile rows bounded above bottom bar');
 ok(split.includes("classList.remove('apex-split-on','apex-split-controls','apex-split-dragging')"), 'stuck split classes cleared off-reader');
-ok(index.includes('apex-design.css?v=5.385') && index.includes('apex-split.js?v=5.385'), 'cache-bust updated files');
-ok(sw.includes("SW_VERSION = '5.385'"), 'service worker version');
+ok(index.includes('apex-design.css?v=5.386') && index.includes('apex-split.js?v=5.386'), 'cache-bust updated files');
+ok(sw.includes("SW_VERSION = '5.386'"), 'service worker version');
 console.log(`scroll-down-v5385 ${n}/${n} PASS`);

@@ -15,6 +15,6 @@ t('ticker stops when panel closed/hidden/no running', gen.includes('stopJobTicke
 t('ticker starts from renderJobs', gen.includes('ensureJobTicker();'));
 t('duration never negative', gen.includes('Math.max(0, Math.round(ms / 1000))'));
 t('status refresh deduped (cancel tap safe)', gen.includes('msg !== lastMsg'));
-t('SW 5.385', sw.includes("SW_VERSION = '5.385'"));
+t('SW 5.386', sw.includes("SW_VERSION = '5.386'"));
 console.log(`generate-timer-v5376: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

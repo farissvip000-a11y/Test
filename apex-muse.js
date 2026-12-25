@@ -141,6 +141,22 @@
     var mid = Math.floor(size / 2) - Math.floor(FILE_REF_SAMPLE / 2);
     return { mode: 'sample', ranges: [[0, FILE_REF_SAMPLE], [mid, mid + FILE_REF_SAMPLE], [size - FILE_REF_SAMPLE, size]] };
   }
+  /* v5.386 visual board reference (Fariss: «بتقدر تخلي ابيكس يرسل ليك
+     ملفات»): a second, independent attachment on PPT tasks. Same
+     once-only mechanism as source files: first send carries the small
+     reference inline (reference_b64, <=80KB, no chunks), later sends
+     carry only reference_sha + reference_ref_only=true (zero bytes).
+     Relay contract: unknown reference sha -> 409
+     {error:'reference_ref_not_found'} -> client resends ONCE with the
+     full reference on the same task. */
+  function referencePlan(sha, known, name, mime, size) {
+    return { reference_name: name || 'apex-board-reference.jpg',
+             reference_mime: mime || 'image/jpeg',
+             reference_size: Number(size) || null,
+             reference_sha: sha || null,
+             reference_ref_only: !!(sha && known),
+             reference_b64: null };
+  }
   function fileRefMarker(sha, name, size, refOnly) {
     return '[APEX-FILE' + (refOnly ? '-REF' : '') + ' sha256=' + sha + ' name="' +
       String(name || 'file').replace(/"/g, '') + '" size=' + (Number(size) || 0) + ']';
@@ -231,7 +247,7 @@
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
-              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX };
+              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX, referencePlan: referencePlan };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
   window.ApexMuseRelay = api;
@@ -411,7 +427,51 @@
     }
     return go();
   }
-  function postMessage(m) { return call('/v1/apex/messages', { method: 'POST', body: m }); }
+  function wireBody(m) {
+    var body = {};
+    Object.keys(m || {}).forEach(function (k) { if (k.charAt(0) !== '_') body[k] = m[k]; });
+    return body;
+  }
+  /* v5.386: every message-create branch (light source reference, full
+     inline, chunked head) flows through postMessage, so the reference
+     fields ride all of them and the 409 reference_ref_not_found retry
+     (resend once with the full reference, same client_id/task) lives
+     in exactly one place. callOnce returns 409 bodies as objects. */
+  function postMessage(m) {
+    return call('/v1/apex/messages', { method: 'POST', body: wireBody(m) }).then(function (r) {
+      if (r && r.error === 'reference_ref_not_found' && m.reference_ref_only && m._referenceBlob && !m._referenceRetried) {
+        m._referenceRetried = true;
+        return blobToB64(m._referenceBlob).then(function (b64) {
+          m.reference_b64 = b64; m.reference_ref_only = false;
+          return call('/v1/apex/messages', { method: 'POST', body: wireBody(m) });
+        }).then(function (r2) {
+          if (r2 && !r2.error && m.reference_sha)
+            rememberFileRef(m.reference_sha, m.reference_name, m.reference_size);
+          return r2;
+        });
+      }
+      /* file_ref_not_found still proves the relay saw the reference;
+         if it did not store it, the 409 reference retry covers us. */
+      if (r && (!r.error || r.error === 'file_ref_not_found') && m.reference_b64 && m.reference_sha)
+        rememberFileRef(m.reference_sha, m.reference_name, m.reference_size);
+      return r;
+    });
+  }
+  /* Prepare reference_* fields for a task: fingerprint first; known
+     content -> reference-only (zero bytes); new content -> full inline
+     once. Failure here never blocks the task itself. */
+  function prepareReference(ref) {
+    if (!ref || !ref.blob) return Promise.resolve(null);
+    return fileFingerprint(ref.blob).then(function (sha) {
+      var fields = referencePlan(sha, sha ? knownFileRef(sha) : false,
+        ref.name, ref.mime || ref.blob.type, ref.blob.size);
+      fields._referenceBlob = ref.blob;
+      if (fields.reference_ref_only) return fields;
+      return blobToB64(ref.blob).then(function (b64) {
+        fields.reference_b64 = b64; return fields;
+      });
+    }).catch(function () { return null; });
+  }
   /* v5.355 Fariss: notifications stopped — the client NEVER subscribed
      to Web Push and the relay never sent, so a closed app got nothing.
      Subscribe once permission is granted + linked; relay wakes the SW
@@ -570,7 +630,16 @@
       attachment_name: msg.attachment_name || null,
       attachment_mime: msg.attachment_mime || null,
       attachment_size: msg.attachment_size || null,
-      attachment_sha: sha, attachment_ref_only: true, quote: msg.quote || null };
+      attachment_sha: sha, attachment_ref_only: true, quote: msg.quote || null,
+      /* v5.386: reference fields ride the light-source branch too */
+      reference_b64: msg.reference_b64 || null,
+      reference_name: msg.reference_name || null,
+      reference_mime: msg.reference_mime || null,
+      reference_size: msg.reference_size || null,
+      reference_sha: msg.reference_sha || null,
+      reference_ref_only: !!msg.reference_ref_only,
+      _referenceBlob: msg._referenceBlob || null,
+      _referenceRetried: !!msg._referenceRetried };
     return postMessage(ref).then(function (r) {
       if (r && r.file_ref_only) { rememberFileRef(sha, msg.attachment_name, msg.attachment_size); return 'ref'; }
       if (r && r.error === 'file_ref_not_found') return 'notfound';
@@ -913,6 +982,12 @@
     var text = String(prompt || '');
     if (!opts.visible && text.indexOf('[مهمة ميزة') !== 0) text = '[مهمة ميزة داخلية داخل APEX — نفّذها وأعد النتيجة فقط بالصيغة المطلوبة، بلا مقدمات]\n\n' + text;
     var msg = { client_id: clientId, text: text };
+    /* v5.386: opts.reference {blob,name,mime} = second attachment,
+       independent of the source file; fields applied before any send
+       branch so light-ref / full / chunked all carry them. */
+    var refP = prepareReference(opts.reference).then(function (fields) {
+      if (fields) Object.assign(msg, fields);
+    });
     var send;
     if (opts.resumeOnly) { send = Promise.resolve({ resumed: true }); }
     else if (opts.blob) {
@@ -939,6 +1014,11 @@
             if (opts.onStatus) opts.onStatus('الملف عند ' + name() + ' من قبل — أرسلت مرجعًا خفيفًا بس، صفر رفع للملف ✅');
             return { file_ref_only: true };
           }
+          /* Reference already accepted on the probe: go light for the
+             full-source send too, zero reference bytes twice. */
+          if (msg.reference_sha && knownFileRef(msg.reference_sha)) {
+            msg.reference_b64 = null; msg.reference_ref_only = true;
+          }
           msg.text = text + '\n\n' + fileRefMarker(sha, msg.attachment_name, msg.attachment_size, false) +
             '\nاحفظ الملف المرفق ده عندك ببصمته؛ المرات الجاية حيوصلك مرجع خفيف بنفس البصمة بس، بدون إعادة إرسال الملف.';
           if (opts.onStatus) opts.onStatus('أول مرة يوصل الملف ده — رفع كامل مرة واحدة ويتحفظ عند ' + name() + ' للمرات الجاية…');
@@ -948,18 +1028,25 @@
           }).then(function (r) { rememberFileRef(sha, msg.attachment_name, msg.attachment_size); return r; });
         });
       }); };
-      msg._sendBlob = sendBlob;
-      send = sendBlob();
+      /* Re-prepare the reference on each (re)send: after one accepted
+         full send it is known, so retries go reference-only. */
+      msg._sendBlob = function () {
+        return prepareReference(opts.reference).then(function (fields) {
+          if (fields) Object.assign(msg, fields);
+          return sendBlob();
+        });
+      };
+      send = msg._sendBlob();
     } else if (opts.images && opts.images.length) {
       /* v5.333: ALL page images ride in ONE attachment (vertical montage,
          labelled in order) instead of silently sending only the first. */
-      send = montageImages(opts.images).then(function (b64) {
+      send = refP.then(function () { return montageImages(opts.images); }).then(function (b64) {
         msg.attachment_b64 = b64; msg.attachment_name = 'page-images.jpg'; msg.attachment_mime = 'image/jpeg';
         if (opts.images.length > 1) msg.text += '\n\n[المرفق صورة واحدة مركّبة من ' + opts.images.length + ' صور صفحات مرتبة من الأعلى إلى الأسفل بنفس ترتيب ذكرها؛ اقرأها كلها]';
         return postMessageChunked(msg, opts.onProgress);
       });
     } else {
-      send = postMessage(msg);
+      send = refP.then(function () { return postMessage(msg); });
     }
     if (opts.onStatus) opts.onStatus(opts.resumeOnly ? 'استئناف انتظار رد ' + name() + ' — الطلب محفوظ وما اترسل من جديد…' : 'أُرسل الطلب إلى ' + name() + '… بانتظار الرد داخل APEX');
     var local = normalizeMsg({ client_id: clientId, text: text, state: 'pending', ts: Date.now(), internal: !opts.visible,

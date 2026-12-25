@@ -1255,6 +1255,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel),
         h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel),
         h('div', { class: 'field ppt-font-field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
+      h('div', { class: 'small muted', dir: 'auto', 'data-ppt-path-note': '1' }, L('مسار Gemini/المحلي هنا: شرائح مركبة قابلة للتحرير (نص وأشكال بقوالب A–F) — ليست لوحات مولدة كاملة. اللوحات المولدة بالمرجع البصري وتصميم محل PPT تأتي من مسار زولاي/Muse.', 'Gemini/local path here: composite editable slides (text + shapes, templates A–F) — not full generated boards. Generated boards with the visual reference and your PPT-place design come from the Muse path.')),
       aiKeyBox2(ai, false, { startClosed: true, feature: 'ppt' }), rangeBox,
       h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr),
       verbBox, appendixBox, embedBox, anatomyBox));
@@ -1301,29 +1302,51 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         if (!rangeBox.hidden && from0 && to0 && to0 < from0) { status.textContent = t('ai_bad_range'); return; }
         const wantSlides = Number(count.value) || 0;
         const rangeTxt = (!rangeBox.hidden && (from0 || to0)) ? `\n- النطاق فقط: ${unitWord(src.kind, true)} ${from0 || 1} إلى ${to0 || 'النهاية'} من الملف المرفق، بالترتيب.` : '';
-        /* v5.383 audit (Fariss: «افحص ابيكس تاني للتاكد ما يولد قوالب»
-           + «ما تشرط عليهو حاجة انا عايزو يفهم الفكرة بس»): this studio
-           Muse prompt was the last conditional one — it even suggested
-           a shape-builder library (pasted/flattened = the template look he
-           rejected) and demanded title bars + a progress strip on every
-           slide. Now it carries the same free IDEA as the ✨ PPT place;
-           the user's own choices/instructions ride in his own words. */
-        const prompt = '[مهمة ميزة داخل APEX — توليد PPT كامل مصمم]\n\n'
-          + 'اعمل عرض PowerPoint كامل، وارجع بملف PPTX نفسه مرفقًا خفيف الحجم على نت المستخدم.\n'
-          + (topicMode ? ('الموضوع: ' + topic + '\n') : ('المصدر: الملف المرفق كاملًا «' + src.name + '» — اقرأه كله بنفسك (نص وصور وجداول).\n'))
-          + 'الفكرة العامة: كل شريحة لوحة كاملة تُرسم بذاتها، النص والرسم مولودان معًا داخل الصورة نفسها، '
-          + 'وتركيب اللوحة يطلع من محتوى الشريحة — مرة رسم مركزي والنص يدور حوله، مرة مسار أو سلسلة تعبر الشريحة وكل مرحلة بجانبها كلامها، '
-          + 'مرة تفرّع من مركز، مرة مواجهة بين طرفين، مرة محطات على طريق، مرة عدسات تكبير حول بنية واحدة، ومرة مشهد حي. '
-          + 'دي أمثلة على الروح بس، ما أشكال مطلوبة: افهم الفكرة وتصرّف بحرية زي ما كل شريحة تطلب، '
-          + 'الهوية والألوان والطابع واحد في العرض كله، وكل لوحة ليها تركيبها الخاص.\n'
-          + 'كل شريحة درس مكتمل في لوحة واحدة: عنوان EN/AR، النص الأصلي كما هو وتحته ترجمته العربية ملاصقة ليه والمصطلح الإنجليزي بين قوسين، '
-          + 'رسم يشرح كلام الشريحة دي وتسميات أجزائه EN/AR واصلة لنقاطها، و«الشرح المفصل للشريحة (Detailed Slide Explanation)» مدمج في اللوحة يشرح كل كلمة بتشبيهات وربط سريري وامتحاني وClinical Hint لما يناسب، '
-          + 'عشان الطالب يلقى الدرس كله قدامه في صفحة واحدة وما يتشتت. الكلمات المفتاحية مظللة، والخط واضح ومقروء، والمساحة مستغلة بجمال.\n'
-          + (wantSlides ? ('المستخدم اختار عدد الشرائح: ' + wantSlides + '.\n') : '')
-          + (logoCb.checked ? 'المستخدم فعّل شعار APEX 27.\n' : '')
-          + (anatomyCb.checked ? 'المستخدم طلب شريحة تشريح حقيقية مناسبة للموضوع مع ذكر مصدرها.\n' : '')
-          + (rangeTxt ? ('النطاق اللي اختاره المستخدم: ' + rangeTxt.replace(/^\n- /, '') + '\n') : '')
-          + (instr.value.trim() ? ('وده وصف المستخدم بكلماته للي عايزه: «' + instr.value.trim() + '»\n') : '');
+        /* v5.386 restructure: ONE Muse PPT path. Studio used to send a
+           different marker with no chosen design/device/design-idea
+           (the A-F templates on screen never reached the executor).
+           Now it sends the SAME [APEX-GENERATE kind=ppt out=file]
+           marker and the SAME idea structure as the ✨ PPT place,
+           built by ApexGenerate.pptPrompt with Fariss's saved PPT-place
+           choices (apex_ppt_design / apex_ppt_device /
+           apex_ppt_design_prompt_<id>), plus his studio choices
+           (count/range/logo/anatomy/instr) in his own words, plus the
+           visual board reference as a second attachment. Free idea
+           wording only — «ما تشرط عليهو حاجة انا عايزو يفهم الفكرة بس». */
+        const lsGet = (k) => { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+        const pptDesign = lsGet('apex_ppt_design') || 'bones';
+        const pptDevice = lsGet('apex_ppt_device') === 'tablet' ? 'tablet' : 'phone';
+        const pptDesignPrompt = lsGet('apex_ppt_design_prompt_' + pptDesign);
+        const studioNotes = [
+          wantSlides ? 'المستخدم اختار عدد الشرائح: ' + wantSlides + '.' : '',
+          logoCb.checked ? 'المستخدم فعّل شعار APEX 27.' : '',
+          anatomyCb.checked ? 'المستخدم طلب شريحة تشريح حقيقية مناسبة للموضوع مع ذكر مصدرها.' : '',
+          rangeTxt ? 'النطاق اللي اختاره المستخدم: ' + rangeTxt.replace(/^\n- /, '') : '',
+        ].filter(Boolean).join('\n');
+        const genPlace = window.ApexGenerate;
+        const subjectTxt = topicMode ? topic
+          : 'الملف المرفق كاملًا «' + src.name + '» — اقرأه كله بنفسك (نص وصور وجداول)';
+        let prompt;
+        if (genPlace && genPlace.pptPrompt) {
+          prompt = '[APEX-GENERATE kind=ppt out=file]\n'
+            + genPlace.pptPrompt(subjectTxt, { pptDesign, pptDevice, pptDesignPrompt,
+                pptDesc: instr.value.trim() })
+            + (studioNotes ? '\nاختيارات المستخدم في الاستوديو:\n' + studioNotes : '');
+        } else {
+          /* Fallback if the generate place failed to load: same marker,
+             design name + saved idea (or general idea) at minimum. */
+          prompt = '[APEX-GENERATE kind=ppt out=file]\n'
+            + 'اعمل عرض PowerPoint كامل عن: ' + subjectTxt + '\n'
+            + 'التصميم اللي اختاره المستخدم في محل PPT: ' + pptDesign
+            + ' — حيُعرض على ' + (pptDevice === 'tablet' ? 'تاب' : 'هاتف') + '.\n'
+            + (pptDesignPrompt ? 'فكرة التصميم المحفوظة في محل PPT: ' + pptDesignPrompt + '\n' : '')
+            + 'الفكرة العامة: كل شريحة لوحة كاملة تُرسم بذاتها، النص والرسم مولودان معًا داخل الصورة نفسها، '
+            + 'وتركيب اللوحة يطلع من محتوى الشريحة. دي أمثلة على الروح بس، ما أشكال مطلوبة: افهم الفكرة وتصرّف بحرية زي ما كل شريحة تطلب، '
+            + 'الهوية والألوان والطابع واحد في العرض كله، وكل لوحة ليها تركيبها الخاص.\n'
+            + (instr.value.trim() ? 'وده وصف المستخدم بكلماته للي عايزه: «' + instr.value.trim() + '»\n' : '')
+            + (studioNotes ? 'اختيارات المستخدم في الاستوديو:\n' + studioNotes + '\n' : '')
+            + 'ارجع بملف PPTX نفسه مرفقًا، خفيف الحجم على نت المستخدم.';
+        }
         let blob = null, attName = null, attMime = null;
         if (presetText) { blob = new Blob([presetText], { type: 'text/plain;charset=utf-8' }); attName = (name || 'lecture') + '.txt'; attMime = blob.type; }
         else if (!topicMode) {
@@ -1332,8 +1355,23 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
           if (!blob) throw new ai.AiError('nosrc', 'file missing');
           attName = src.fileName || src.name; attMime = src.mime || blob.type || 'application/octet-stream';
         }
+        /* v5.386: visual board reference as second attachment (once,
+           then fingerprint-only); honest prompt if it is unavailable. */
+        let refBlob = null;
+        try {
+          refBlob = genPlace && genPlace.boardReference ? await genPlace.boardReference()
+            : await fetch('apex-board-reference.jpg').then((r) => (r && r.ok ? r.blob() : null)).catch(() => null);
+        } catch (e) { refBlob = null; }
+        if (!refBlob && genPlace && genPlace.pptReferenceLine)
+          prompt = prompt.replace('\n' + genPlace.pptReferenceLine, '');
+        try {
+          localStorage.setItem('apex_ppt_studio_last_sent', JSON.stringify({
+            at: Date.now(), design: pptDesign, device: pptDevice,
+            reference: !!refBlob, sentPrompt: prompt.slice(0, 6000) }));
+        } catch (e) {}
         status.textContent = L('أُرسل الطلب كاملًا — العرض يُبنى مصممًا عند ' + museName() + ' ويصلك ملف PPTX جاهزًا…', 'Whole request sent — the deck is being built and designed by your Muse and will arrive as a ready PPTX file…');
         const res = await relay.askFile(prompt, { blob, name: attName, mime: attMime, signal: ctl.signal, timeoutMs: 30 * 60 * 1000,
+          reference: refBlob ? { blob: refBlob, name: 'apex-board-reference.jpg', mime: 'image/jpeg' } : null,
           onStatus: (msg) => { if (msg) status.textContent = msg; },
           onProgress: (done, total) => { if (total > 1) status.textContent = L(`رفع الملف المصدر: جزء ${done}/${total}…`, `Uploading source file: part ${done}/${total}…`); } });
         const head = new Uint8Array(await res.blob.slice(0, 4).arrayBuffer());
@@ -1342,15 +1380,30 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         const file = new File([res.blob], baseName + '.pptx', { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
         const secs = Math.round((Date.now() - __t0) / 1000);
         const docId = 'doc-muse-' + ('reply:' + (res.message && res.message.id)).replace(/[^a-zA-Z0-9_-]/g, '-');
-        status.textContent = L(`✅ وصل العرض كاملًا مصممًا من ${museName()} في ${secs} ثانية — محفوظ في وسائطي والمكتبة.`, `✅ Complete designed deck arrived from your Muse in ${secs}s — saved in My Media and the library.`);
+        /* v5.386 honest acceptance: inspect the PPTX structure and say
+           what arrived (boards / composite shapes / unknown). The file
+           is saved in every case — display only, never a rejection. */
+        let pptClass = null;
+        try {
+          pptClass = genPlace && genPlace.classifyPptx ? await genPlace.classifyPptx(res.blob) : null;
+        } catch (e) { pptClass = null; }
+        const classLabel = pptClass && genPlace && genPlace.pptxClassLabel
+          ? genPlace.pptxClassLabel(pptClass, ar)
+          : L('❔ نوع العرض غير مؤكد — تعذّر فحص بنية PPTX', '❔ Deck type uncertain — could not inspect the PPTX structure');
+        try {
+          const lastSent = JSON.parse(localStorage.getItem('apex_ppt_studio_last_sent') || '{}');
+          lastSent.pptClass = pptClass;
+          localStorage.setItem('apex_ppt_studio_last_sent', JSON.stringify(lastSent));
+        } catch (e) {}
+        status.textContent = L(`✅ وصل العرض من ${museName()} في ${secs} ثانية — ${classLabel} — محفوظ في وسائطي والمكتبة.`, `✅ Deck arrived from your Muse in ${secs}s — ${classLabel} — saved in My Media and the library.`);
         const dlBtn = h('button', { class: 'btn', type: 'button', html: icon('download') + `<span>${L('تنزيل PPTX', 'Download PPTX')}</span>`, onclick: () => { const url = URL.createObjectURL(file); const a = h('a', { href: url, download: file.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); } });
         const openBtn = h('a', { class: 'btn secondary', href: `#/library/doc/${docId}`, onclick: () => m.close() }, L('فتح في المكتبة', 'Open in library'));
         const shareBtn2 = h('button', { class: 'btn secondary', type: 'button', html: icon('upload') + `<span>${L('مشاركة PPTX', 'Share PPTX')}</span>`, onclick: () => { if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: file.name }).catch(() => {}); else toast(L('المشاركة بالملفات غير مدعومة هنا — استخدم التنزيل', 'File sharing is not supported here — use Download'), 'err'); } });
         out.append(h('div', { class: 'card', 'data-muse-deck-file': '1' },
           h('div', { class: 'card-title' }, h('h3', { dir: 'auto' }, file.name)),
-          h('p', { class: 'small muted', dir: 'auto' }, L(`ملف PPTX كامل مصمم عند ${museName()} · ${(file.size / 1048576).toFixed(1)} MB · ${secs} ثانية. راجعه قبل الاعتماد.`, `Complete PPTX designed by your Muse · ${(file.size / 1048576).toFixed(1)} MB · ${secs}s. Review before relying on it.`)),
+          h('p', { class: 'small muted', dir: 'auto' }, L(`ملف PPTX من ${museName()} · ${classLabel} · ${(file.size / 1048576).toFixed(1)} MB · ${secs} ثانية. راجعه قبل الاعتماد.`, `PPTX from your Muse · ${classLabel} · ${(file.size / 1048576).toFixed(1)} MB · ${secs}s. Review before relying on it.`)),
           h('div', { class: 'row gap-s wrap mt' }, dlBtn, openBtn, shareBtn2)));
-        toast(L('وصل العرض كاملًا مصممًا ✅', 'Complete designed deck arrived ✅'), 'ok');
+        toast(L('وصل العرض ✅ ', 'Deck arrived ✅ ') + classLabel, 'ok');
         return;
       }
       const verb = verbCb.checked && !topicMode; const lang = langSel.value; const instrText = instr.value.trim(); const warn = [];

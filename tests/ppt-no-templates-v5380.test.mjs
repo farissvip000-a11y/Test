@@ -9,5 +9,5 @@ ok(!area.includes('منع القوالب'),'ban removed');
 ok(!area.includes('بوابة رفض'),'gate removed');
 ok(!area.includes('ممنوع'),'no bans');
 ok(area.includes('افهم الفكرة وتصرّف بحرية'),'idea only');
-ok(idx.includes('5.385'),'version');
+ok(idx.includes('5.386'),'version');
 console.log(`ppt-no-templates-v5380 superseded ${n}/${n} PASS`);
