@@ -1269,7 +1269,7 @@ async function render(root) {
     sec('cards', t('flashcard_goals'), num('r', t('daily_review_goal'), 5, 2000, () => getPrefs().dailyReviewGoal, (v) => setPref('dailyReviewGoal', v)), num('n', t('new_per_day'), 0, 500, () => getPrefs().newPerDay, (v) => setPref('newPerDay', v))),
     sec('timer', t('nav_pomodoro'), ...[['focus', t('focus_min'), 1, 180], ['short', t('short_min'), 1, 60], ['long', t('long_min'), 1, 90], ['every', t('long_every'), 2, 12]].map(([k, l, a, b]) => num(k, l, a, b, () => getPrefs().pomo[k], (v) => setPref('pomo', { ...getPrefs().pomo, [k]: v }))),
       h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: p.pomo.autoStart, onchange: (e) => setPref('pomo', { ...getPrefs().pomo, autoStart: e.target.checked }) }), t('auto_start_next'))),
-    sec('bell', t('notifications'), h('label', { class: 'row field' }, h('input', { type: 'checkbox', checked: p.notif.enabled, onchange: async (e) => { if (e.target.checked) { const ok = await requestPermission(); if (!ok) { e.target.checked = false; toast(t('notif_denied'), 'err'); return; } } await setPref('notif', { ...getPrefs().notif, enabled: e.target.checked }); await syncTaskReminders(await db.getAll('tasks')); refreshNotif(); } }), t('enable_task_reminders')),
+    sec('bell', t('notifications'), h('label', { class: 'row field' }, h('input', { type: 'checkbox', checked: p.notif.enabled, onchange: async (e) => { if (e.target.checked) { const ok = await requestPermission(); if (!ok) { e.target.checked = false; toast(t('notif_denied'), 'err'); return; } } await setPref('notif', { ...getPrefs().notif, enabled: e.target.checked }); await syncTaskReminders(await db.getAll('tasks')); if (e.target.checked && window.__apexPushSubscribe) window.__apexPushSubscribe(); refreshNotif(); } }), t('enable_task_reminders')),
       h('label', { class: 'row field' }, h('input', { type: 'checkbox', checked: p.notif.topics !== false, onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, topics: e.target.checked }); } }), t('notif_topics')),
       h('label', { class: 'row field' }, t('notif_nudge_at'), h('input', { type: 'time', value: p.notif.nudgeAt || '', onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, nudgeAt: e.target.value }); await syncReviewReminder(); } })),
       h('label', { class: 'row field' }, t('review_reminder_at'), h('input', { type: 'time', value: p.notif.reviewAt || '', onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, reviewAt: e.target.value }); await syncReviewReminder(); } })),
@@ -1315,7 +1315,8 @@ async function render(root) {
     h('p', { class: 'small muted' }, aiAr ? 'هدف أعلى = مراجعات أقرب واحتفاظ أقوى. الافتراضي 90% كما كان؛ تغييره يؤثر في الجدولة القادمة فقط ولا يغيّر بياناتك الحالية.' : 'Higher target = sooner reviews, stronger retention. Default 90% as before; affects future scheduling only.')));
   const usage = h('p', { class: 'small muted' }); (async () => { try { const e = await navigator.storage?.estimate?.(); if (e) usage.textContent = t('storage_used', { u: fmtBytes(e.usage || 0), q: fmtBytes(e.quota || 0) }); } catch { /* ignore */ } })();
   const counts = h('div', { class: 'small muted' }); (async () => { const out = []; for (const s of DATA_STORES) { const n = await db.count(s); if (n) out.push(`${t('store_' + s)}: ${n}`); } counts.textContent = out.join(' · ') || t('no_data_yet'); })();
-  body.append(sec('backup', t('data_management'), usage, counts, h('div', { class: 'row wrap mt' }, h('button', { class: 'btn secondary', onclick: () => go('backup'), html: icon('backup') + `<span>${t('nav_backup')}</span>` }))),
+  body.append(sec('info', getLang() === 'ar' ? 'مساعدة' : 'Help', h('p', { class: 'small muted' }, getLang() === 'ar' ? 'معلومات التواصل ودليل APEX المنظم لكل الأقسام.' : 'Contact information and the organized APEX guide for every section.'), h('div', { class: 'row wrap mt' }, h('button', { class: 'btn secondary', type: 'button', onclick: () => go('help'), html: icon('info') + `<span>${getLang() === 'ar' ? 'مساعدة — التواصل والدليل' : 'Help — contact & guide'}</span>` }))),
+    sec('backup', t('data_management'), usage, counts, h('div', { class: 'row wrap mt' }, h('button', { class: 'btn secondary', onclick: () => go('backup'), html: icon('backup') + `<span>${t('nav_backup')}</span>` }))),
     h('div', { class: 'ds-danger-zone' }, h('div', { class: 'card-title', html: icon('warn') + `<h3>${getLang() === 'ar' ? 'منطقة الخطر' : 'Danger zone'}</h3>` }), h('p', { class: 'small muted mb' }, getLang() === 'ar' ? 'إجراءات لا يمكن التراجع عنها. خذ نسخة احتياطية أولاً.' : 'Irreversible actions. Take a backup first.'), h('button', { class: 'btn danger', onclick: wipe, html: icon('trash') + `<span>${t('erase_all')}</span>` })),
     sec('info', getLang() === 'ar' ? 'ما يعمل دون اتصال؟' : 'What works offline?', h('table', { class: 't' }, [
       [getLang() === 'ar' ? 'المكتبة والقراءة' : 'Library & reading', getLang() === 'ar' ? 'يعمل دون اتصال' : 'Works offline'],
@@ -1775,7 +1776,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.309';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.357';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes', 'documents', 'stats'],
@@ -3298,4 +3299,108 @@ async function render(root) {
   return () => { busy++; };
 }
 
+};
+
+/* v5.356 Fariss: «زر حق مساعدة فيو معلوماتي حقات التواصل ودليل شامل
+   منظم لي ابيكس يكون في الازرار الجانبية تحت الاعدادات» — help button
+   directly under Settings in the side buttons (and More sheet), plus a
+   Help section inside Settings. Two parts only: التواصل + دليل APEX.
+   No button leaves APEX: contact opens the in-app Muse chat; external
+   handles are copyable text. Guide chapters link internally to sections. */
+__d['js/features/help/help.js'] = function(exports){'use strict';
+Object.defineProperty(exports,'render',{enumerable:true,get:()=>render});
+const { h, esc } = __r('js/services/utils.js');
+const { t, getLang } = __r('js/services/i18n.js');
+const { icon } = __r('js/services/icons.js');
+const { toast, pageHead } = __r('js/components/ui.js');
+const { go } = __r('js/router.js');
+
+const CHAPTERS = [
+  ['home', 'target', 'اليوم', 'Today',
+   'شاشتك الرئيسية: مهام اليوم، المراجعات المستحقة، وسلسلة مذاكرتك.',
+   'Your home screen: today tasks, due reviews and your study streak.'],
+  ['library', 'library', 'المكتبة والملفات', 'Library & files',
+   'ارفع ملفاتك (PDF/PPTX/صور/صوت/فيديو) وافتح كل ملف في مشغّله الكامل داخل APEX. زر ✨ على بطاقة الملف يفتح مركز التوليد: شرح، شرائح كاملة، بطاقات، أسئلة، صوت، صورة، فيديو، ترجمة فيديو، تفريغ صوت، وخريطة ذهنية — وتختار في كل ميزة بين Muse وGemini، والمصدر هو الملف المضغوط نفسه.',
+   'Upload files (PDF/PPTX/images/audio/video) and open each in its full in-app player. The ✨ button on a file card opens the generation center: explain, full slides, flashcards, questions, audio, image, video, video translation, transcription and mind maps — choose Muse or Gemini per feature; the source is the tapped file.'],
+  ['flashcards', 'cards', 'المراجعة والبطاقات', 'Review & flashcards',
+   'بطاقات بتكرار متباعد (FSRS): راجع المستحق اليوم، وقيّم تذكّرك بصدق حتى تتقارب البطاقات الصعبة وتتباعد السهلة.',
+   'Spaced-repetition flashcards (FSRS): review what is due today and rate recall honestly so hard cards return sooner.'],
+  ['mindstudio', 'map', 'Mind Studio — الخرائط الذهنية', 'Mind Studio',
+   'خرائطك أولًا ثم 15 قالبًا و15 طريقة تنظيم تلقائي. اضغط عقدة لتظهر أدواتها الخمسة: + فرع مباشر، * فرع جانبي، تنسيق كامل، ونقل. ويمكن توليد خريطة من ملفك حسب وصفك من مركز التوليد.',
+   'Your maps first, then 15 templates and 15 auto-organize layouts. Tap a node for its five controls: + direct branch, * side branch, full formatting, move. Generate a map from your file by your own description in the generation center.'],
+  ['anatomy', 'user', 'التشريح ثلاثي الأبعاد', '3D Anatomy',
+   'جسم كامل من BodyParts3D. لا أسماء قبل الضغط: اضغط أي عظمة أو جزء فيصبح باقي الجسم شفافًا وتظهر تسميات الجزء وأجزائه المرتبطة ملوّنة بخطوطها. اضغط مكانًا فارغًا للإلغاء.',
+   'Full body from BodyParts3D. No names before a tap: tap a bone/part and the rest turns transparent while the part and its related parts get colored labels with leader lines. Tap empty space to clear.'],
+  ['lectures', 'mic', 'تسجيل المحاضرات', 'Lecture recorder',
+   'سجّل المحاضرة داخل APEX ثم فرّغها وترجمها وحوّلها لبطاقات وأسئلة من مركز التوليد.',
+   'Record lectures inside APEX, then transcribe, translate and turn them into cards and questions from the generation center.'],
+  ['audiolec', 'audiolec', 'الشرح الصوتي', 'Audio explanation',
+   'حوّل أي ملف لشرح صوتي مسموع، واختر المزوّد (Muse أو Gemini) لكل توليد.',
+   'Turn any file into a spoken explanation; choose the provider (Muse or Gemini) per generation.'],
+  ['exams', 'exam', 'الامتحانات وبنك الأسئلة', 'Exams & question bank',
+   'امتحانات وبنك أسئلة مع توهّج الإجابة: الصح أخضر والخطأ أحمر، وأرقام الأسئلة المُجابة تتوهّج. استورد أسئلة بصيغة APEX النصية.',
+   'Exams and a question bank with answer glow: correct green, wrong red, answered numbers glow. Import questions in the APEX text format.'],
+  ['ai', 'ai', 'مساعد الذكاء الاصطناعي', 'AI assistant',
+   'شاشة شرح نظيفة كاملة: اسأل عن ملفك واختر Muse أو Gemini من الترس، مع المصدر والصوت والمرفقات. مفاتيح Gemini تبقى على جهازك فقط.',
+   'A clean full explanation screen: ask about your file and pick Muse or Gemini from the gear, with source, voice and attachments. Gemini keys stay on your device only.'],
+  ['planner', 'planner', 'التنظيم: مخطط ومهام وملاحظات ومؤقت', 'Organize: planner, tasks, notes, timer',
+   'من «المزيد»: المخطط والمهام، الملاحظات، مؤقت التركيز، الإحصائيات والبحث — كلها تعمل دون اتصال وبياناتها على جهازك.',
+   'From More: planner and tasks, notes, focus timer, statistics and search — all offline, data on your device.'],
+  ['settings', 'settings', 'الإعدادات والإشعارات', 'Settings & notifications',
+   'اللغة والمظهر والجهاز والأهداف والإشعارات ومفتاح Gemini. فعّل الإشعارات ووافق على إذن أندرويد حتى يصلك تنبيه عند رد Muse والتطبيق مقفول، وجرّب «إرسال تجربة».',
+   'Language, theme, device, goals, notifications and the Gemini key. Enable notifications and allow the Android permission so Muse replies wake the closed app; try the test notification.'],
+  ['backup', 'backup', 'النسخ الاحتياطي وحساب Google', 'Backup & Google account',
+   'صدّر نسخة كاملة بملف تملكه واستعدها لاحقًا؛ الأسرار والمفاتيح لا تدخل النسخ أبدًا. مركز Google في ملفك الشخصي لنسخ الإعدادات والتقدم والتقويم والمهام.',
+   'Export a full backup file you own and restore it later; secrets and keys never enter backups. The Google center in your profile backs up settings/progress, calendar and tasks.'],
+  ['profile', 'user', 'الملف الشخصي وربط Muse', 'Profile & linking Muse',
+   'اربط Muse الخاص بك من زر Muse دون أي كود: اتبع الدليل داخل الزر مرة واحدة، وبعدها راسل وأرسل ملفات حتى 100MB داخل APEX والردود تصلك داخل التطبيق.',
+   'Link your own Muse from the Muse button with no code: follow the in-button guide once, then chat and send files up to 100MB inside APEX; replies arrive in-app.']
+];
+
+async function render(root) {
+  const ar = getLang() === 'ar';
+  const L = (a, e) => (ar ? a : e);
+  const body = h('div', { class: 'grid cols-2' });
+  const sec = (ic, title, ...kids) => h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon(ic) + `<h3>${esc(title)}</h3>` }), ...kids);
+  const copyBtn = (label, value) => h('button', { class: 'btn ghost small', type: 'button', onclick: async () => {
+    try { await navigator.clipboard.writeText(value); toast(L('اتنسخ: ', 'Copied: ') + value, 'ok'); }
+    catch (e) { toast(value, 'ok'); }
+  } }, L('نسخ ', 'Copy ') + label);
+  const openChat = () => { if (window.__apexMuse && window.__apexMuse.open) window.__apexMuse.open(); else toast(L('زر Muse أسفل الشاشة — اضغطه للمراسلة داخل APEX', 'The Muse button is at the bottom — tap it to chat inside APEX'), 'ok'); };
+
+  body.append(sec('info', L('التواصل', 'Contact'),
+    h('p', { class: 'small muted' }, L('أسرع تواصل: راسل داخل APEX نفسه من زر Muse — إبلاغ عن مشكلة، اقتراح ميزة، أو طلب مساعدة، والرد يصلك داخل التطبيق مع إشعار.', 'Fastest contact: message inside APEX from the Muse button — report a problem, suggest a feature, or ask for help; the reply arrives in-app with a notification.')),
+    h('div', { class: 'row wrap mt' },
+      h('button', { class: 'btn secondary', type: 'button', onclick: openChat, html: icon('ai') + `<span>${L('تواصل داخل APEX', 'Contact inside APEX')}</span>` })),
+    h('table', { class: 't mt' }, [
+      [L('تيليجرام (بوت التواصل)', 'Telegram (contact bot)'), '@Zolai_1_bot'],
+      ['GitHub', 'farissvip000-a11y'],
+      [L('التطبيق', 'App'), 'APEX 27 — farissvip000-a11y.github.io/Test']
+    ].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', { dir: 'ltr' }, b), h('td', null, copyBtn('', b))))),
+    h('p', { class: 'small muted mt-s' }, L('عند الإبلاغ عن مشكلة اذكر: رقم الإصدار من الإعدادات، نوع هاتفك ومتصفحك، وخطوات حدوث المشكلة — حتى تُصلح من أول مرة.', 'When reporting a problem include: the version from Settings, your phone and browser, and the steps to reproduce — so it is fixed first try.'))));
+
+  const search = h('input', { type: 'search', placeholder: L('ابحث في الدليل…', 'Search the guide…'), 'aria-label': L('بحث في دليل APEX', 'Search the APEX guide') });
+  const list = h('div', null);
+  const paint = () => {
+    const q = search.value.trim().toLowerCase();
+    list.textContent = '';
+    let shown = 0;
+    for (const [route, ic, arT, enT, arB, enB] of CHAPTERS) {
+      const title = L(arT, enT), text = L(arB, enB);
+      if (q && !(title + ' ' + text).toLowerCase().includes(q)) continue;
+      shown++;
+      list.append(h('div', { class: 'card mt-s' },
+        h('div', { class: 'card-title', html: icon(ic) + `<h3>${esc(title)}</h3>` }),
+        h('p', { class: 'small' }, text),
+        h('div', { class: 'row wrap mt-s' }, h('button', { class: 'btn ghost small', type: 'button', onclick: () => go(route) }, L('افتح القسم', 'Open section')))));
+    }
+    if (!shown) list.append(h('p', { class: 'small muted mt-s' }, L('لا نتيجة — جرّب كلمة أخرى أو راسلنا من التواصل فوق.', 'No result — try another word or contact us above.')));
+  };
+  search.addEventListener('input', paint);
+  body.append(sec('book', L('دليل APEX', 'APEX guide'),
+    h('p', { class: 'small muted' }, L('دليل منظم بفصول أقسام التطبيق؛ كل فصل يشرح القسم ويربطك به مباشرة دون تكرار وظائفه.', 'An organized guide by app section; each chapter explains the section and links straight to it.')),
+    h('div', { class: 'field mt-s' }, search), list));
+  paint();
+  root.append(pageHead(L('مساعدة', 'Help'), L('التواصل ودليل APEX المنظم', 'Contact and the organized APEX guide')), body);
+}
 };

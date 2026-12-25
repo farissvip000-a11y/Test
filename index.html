@@ -1359,7 +1359,7 @@ window.__apexReading = function (root, setOpen) {
 </style>
 
 <script src="apex-vendor.js?v=5.292"></script>
-<script src="apex-core.js?v=5.351"></script>
+<script src="apex-core.js?v=5.357"></script>
 <style id="apex-player-bar-css">
 /* v5.304 shared player toolbar: max 2 rows + More menu, per player. */
 .apb-bar{display:flex;flex-direction:column;gap:4px;position:relative;padding:6px 8px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
@@ -1443,6 +1443,16 @@ body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{height:40px!im
   .split.doc-split .doc-side{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}
   .doc-split .pdf-viewer,.doc-split .ppt-viewer{height:calc(100dvh - 150px)}
 }
+/* v5.357 Fariss screenshot: huge empty band above PDF/PPT slide (offline
+   banner + back row + title row). Reader chrome = one slim line total. */
+body:has(.doc-split) #offline-indicator{display:none!important}
+body:has(.doc-split) #main{padding:4px 8px 8px!important}
+body:has(.doc-split) .crumbs{margin:0!important;display:inline-flex;vertical-align:middle}
+body:has(.doc-split) .crumbs button{min-height:36px!important;padding:2px 6px!important}
+body:has(.doc-split) .page-head{margin:0 0 4px!important;gap:6px!important}
+body:has(.doc-split) .page-head h1{font-size:1rem!important;line-height:1.25!important}
+.doc-split .pdf-viewer,.doc-split .ppt-viewer{height:calc(100dvh - 118px)!important}
+@media (min-width:901px) and (orientation:landscape){.doc-split .pdf-viewer,.doc-split .ppt-viewer{height:calc(100dvh - 104px)!important}}
 </style>
 <script>
 /* v5.304 ApexPlayerBar — one toolbar contract for every player:
@@ -1533,12 +1543,12 @@ window.ApexPlayerBar = (function () {
 })();
 </script>
 <script src="apex-library.js?v=5.352"></script>
-<script src="apex-study.js?v=5.337"></script>
+<script src="apex-study.js?v=5.357"></script>
 <script src="apex-ai.js?v=5.349"></script>
 <script src="apex-phase3.js?v=5.333"></script>
 <script src="apex-pptx.js?v=5.298"></script>
 <script>__r('js/app.js');</script>
-<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.354"></script><!--VT-BUNDLE-END-->
+<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.357"></script><!--VT-BUNDLE-END-->
 <script defer src="apex-anatomy-studio.js?v=5.307"></script>
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
@@ -1649,7 +1659,7 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <script defer src="apex-parity.js?v=5.305"></script>
 <script defer src="apex-features100.js?v=5.306"></script>
 <script defer src="apex-design-system.js?v=5.309"></script>
-<script defer src="apex-muse.js?v=5.353"></script>
+<script defer src="apex-muse.js?v=5.355"></script>
 <script defer src="apex-chat-design.js?v=5.330"></script>
 <script defer src="apex-v5333.js?v=5.333"></script>
 <script defer src="apex-share-target.js?v=5.334"></script>
