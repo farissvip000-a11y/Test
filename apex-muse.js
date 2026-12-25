@@ -554,9 +554,13 @@
     try { var refs = load(FILE_REFS_KEY, {}); return !!(sha && refs && refs[sha]); }
     catch (e) { return false; }
   }
-  /* Try the light reference first. Resolves true when the relay already
-     holds this exact content (zero file bytes uploaded); false on
-     file_ref_not_found so the caller does the ONE full send. */
+  /* v5.364 ABSOLUTE (Fariss): a file is NEVER sent to Muse twice, under
+     any circumstance. Try the light reference first: resolves 'ref' when
+     the relay already holds this exact content (zero file bytes), or
+     'notfound' ONLY on the relay's explicit file_ref_not_found. Any other
+     outcome (network error, unexpected reply) THROWS — it must never fall
+     through to a full upload, because a failed check cannot prove the
+     file was not already sent. */
   function tryFileRef(msg, sha) {
     if (!sha) return Promise.resolve(false);
     var ref = { client_id: msg.client_id, text: msg.text,
@@ -565,10 +569,10 @@
       attachment_size: msg.attachment_size || null,
       attachment_sha: sha, attachment_ref_only: true, quote: msg.quote || null };
     return postMessage(ref).then(function (r) {
-      if (r && r.file_ref_only) { rememberFileRef(sha, msg.attachment_name, msg.attachment_size); return true; }
-      if (r && r.error === 'file_ref_not_found') return false;
-      if (r && r.duplicate) return true;
-      return false;
+      if (r && r.file_ref_only) { rememberFileRef(sha, msg.attachment_name, msg.attachment_size); return 'ref'; }
+      if (r && r.error === 'file_ref_not_found') return 'notfound';
+      if (r && r.duplicate) { rememberFileRef(sha, msg.attachment_name, msg.attachment_size); return 'ref'; }
+      var e = new Error('file_ref_check_failed'); e.code = 'network'; throw e;
     });
   }
   function b64ToBytes(b64) {
@@ -659,11 +663,31 @@
                  attachment_name: job.name, attachment_mime: job.mime,
                  attachment_size: job.size, attachment_parts: job.parts, quote: job.quote || null,
                  attachment_sha: job.sha || null };
-    /* v5.362: same content sent before -> light reference, zero upload */
-    var refFirst = job.sha ? tryFileRef(head, job.sha).catch(function () { return false; })
-                           : Promise.resolve(false);
-    return refFirst.then(function (viaRef) {
-      if (viaRef) {
+    /* v5.364 ABSOLUTE: fingerprint first; no fingerprint = no upload at
+       all (an unfingerprinted file could be a second send). Known content
+       = light reference only, forever; even if the relay answers
+       notfound for known content we do NOT re-upload — we keep the job
+       queued and retry the light reference later. Full upload happens
+       only for content this device has never sent AND the relay
+       explicitly confirms it does not hold. */
+    var shaP = job.sha ? Promise.resolve(job.sha)
+      : fileFingerprint(job.blob).then(function (sha) { job.sha = sha; head.attachment_sha = sha; return sha; });
+    return shaP.then(function (sha) {
+      if (!sha) {
+        renderStatus('تعذّر حساب بصمة ' + job.name + ' — ما أرسلت الملف عشان ما يترسل مرتين. جرّب من متصفح آمن (HTTPS).');
+        delete transferring['up:' + job.client_id];
+        return null;
+      }
+      return tryFileRef(head, sha);
+    }).then(function (viaRef) {
+      if (viaRef === null) return;
+      if (viaRef === 'notfound' && knownFileRef(job.sha)) {
+        renderStatus('الملف ' + job.name + ' اترسل قبل كده — ما حأرفعه تاني أبدًا. المرجع الخفيف في الانتظار وحيُعاد فحصه تلقائيًا.');
+        delete transferring['up:' + job.client_id];
+        setTimeout(function () { resumeUploads(); }, 60000);
+        return;
+      }
+      if (viaRef === 'ref') {
         renderStatus('الملف ده عند ' + name() + ' من قبل — أرسلت مرجعًا خفيفًا بس، بدون رفع الملف ✅');
         return finishUpload(job, 'pending').then(function () {
           delete transferring['up:' + job.client_id];
@@ -671,6 +695,11 @@
         });
       }
       return runUploadFull(job, head);
+    }).catch(function (e) {
+      /* Ref-check failed (network/unexpected): NEVER fall back to full. */
+      renderStatus('تعذّر فحص مرجع ' + job.name + ' — ما رفعت الملف عشان ما يترسل مرتين. إعادة فحص تلقائية بعد ثوانٍ.');
+      delete transferring['up:' + job.client_id];
+      setTimeout(function () { resumeUploads(); }, 15000);
     });
   }
   function runUploadFull(job, head) {
@@ -736,6 +765,7 @@
     });
   }
   function finishUpload(job, state) {
+    if (job.sha) rememberFileRef(job.sha, job.name, job.size); /* confirmed once; reference-only from now on */
     var m = msgs.filter(function (x) { return x.client_id === job.client_id; })[0];
     if (m) { m.state = state === 'uploading' ? 'pending' : state; saveMsgs(); }
     return saveToMedia('att:' + job.client_id, job.name, job.mime, job.blob)
@@ -886,15 +916,18 @@
          tasks send only the light fingerprint reference (no data eaten).
          The relay resolves it to the stored copy; a miss falls back to
          the one full send automatically. */
-      var sendBlob = function () { return (opts.noFileRef ? Promise.resolve(null) : fileFingerprint(opts.blob)).then(function (sha) {
+      var sendBlob = function () { return fileFingerprint(opts.blob).then(function (sha) {
         msg.attachment_sha = sha || null;
-        if (!sha) return blobToB64(opts.blob).then(function (b64) {
-          msg.attachment_b64 = b64; return postMessageChunked(msg, opts.onProgress); });
+        if (!sha) { var efp = new Error('تعذّر حساب بصمة الملف — ما أرسلته عشان ما يترسل مرتين أبدًا'); efp.code = 'file-fingerprint'; throw efp; }
         var refMsg = Object.assign({}, msg, { text: text + '\n\n' +
           fileRefMarker(sha, msg.attachment_name, msg.attachment_size, true) +
           '\nالملف ده وصلك قبل كده ومحفوظ عندك بنفس البصمة — استخدم النسخة المحفوظة عندك للمهمة دي، وما تطلب إعادة إرساله. دي مرجع خفيف بس عشان ما يستهلك نت.' });
         return tryFileRef(refMsg, sha).then(function (viaRef) {
-          if (viaRef) {
+          if (viaRef === 'notfound' && knownFileRef(sha)) {
+            var ek = new Error('الملف ده اترسل قبل كده ومحفوظ ببصمته — ما حأرفعه تاني أبدًا، والمرجع الخفيف ما لقاه الوسيط حاليًا. أعد المحاولة لاحقًا.');
+            ek.code = 'file-ref-known-missing'; throw ek;
+          }
+          if (viaRef === 'ref') {
             msg.text = refMsg.text;
             if (opts.onStatus) opts.onStatus('الملف عند ' + name() + ' من قبل — أرسلت مرجعًا خفيفًا بس، صفر رفع للملف ✅');
             return { file_ref_only: true };
@@ -933,8 +966,8 @@
       if (!e || e.code !== 'network' || (opts.signal && opts.signal.aborted)) throw e;
       if (opts.onStatus) opts.onStatus('انقطع الرفع — استئناف تلقائي من حيث وقف…');
       return sleep(4000).then(function () {
+        if (msg._sendBlob) { msg.attachment_b64 = null; return msg._sendBlob(); } /* v5.364: re-probe reference first; never blindly re-upload */
         if (msg.attachment_b64) return postMessageChunked(msg, opts.onProgress);
-        if (msg._sendBlob) return msg._sendBlob(); /* redo ref-first, never a file-less task */
         return postMessage(msg);
       });
     });

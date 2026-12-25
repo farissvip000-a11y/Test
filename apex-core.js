@@ -266,7 +266,13 @@ async function registerSW() {
   idle(async () => {
     try {
       const reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
-      const check = () => reg.update().catch(() => {});
+      // v5.364 data fix (Fariss): reg.update() with updateViaCache:'none'
+      // re-downloads service-worker.js (~45KB) on EVERY app return/reconnect.
+      // Throttle to once per 10 minutes; a fresh publish is still found on
+      // the next open after the window, and the banner path is unchanged.
+      const check = () => { try { const last = +localStorage.getItem('apex-sw-check-at') || 0;
+        if (Date.now() - last < 600000) return; localStorage.setItem('apex-sw-check-at', String(Date.now())); } catch (e) {}
+        reg.update().catch(() => {}); };
       check(); // v5.215: Fariss stayed on a stale shell; check now, on reconnect, and on return to the app
       window.addEventListener('online', check);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });

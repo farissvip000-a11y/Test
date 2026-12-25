@@ -1,4 +1,4 @@
-/* APEX 27 — Split screen reader (v5.363 flexible divider, Fariss 2026-12-25):
+/* APEX 27 — Split screen reader (v5.364 FREEZE FIX, Fariss 2026-12-25: phone hung whole after opening PDF. Root cause: renderTabs() unconditionally rebuilt the tab bar (textContent='' + append) on every MutationObserver fire, and that rebuild is itself a childList mutation -> observer re-fired forever, starving rendering/input. Fix: signature guard (no DOM/localStorage/scroll write when nothing changed), ignore own-tab mutations, coalesce observer work, circuit-breaker disconnects if it ever storms. v5.363 flexible divider:
    «عايز افتح pdf او ppt ومعاهو اي حاجة تاني تشريح اسئلة كل شي
     المهم حاتين سوا والمساحة صفر فراغات وصفر مساحة ضايعة»
    A «تقسيم» button in the PDF/PPT reader toolbar splits the screen into
@@ -219,15 +219,21 @@
     var title = titleEl ? titleEl.textContent.trim() : id;
     var list = openFiles().filter(function (f) { return f && f.id; });
     var cur = list.find(function (f) { return f.id === id; });
-    if (cur) cur.title = title; else list.push({ id: id, title: title });
-    saveFiles(list);
+    var changed = false;
+    if (cur) { if (cur.title !== title) { cur.title = title; changed = true; } }
+    else { list.push({ id: id, title: title }); changed = true; }
+    if (list.length > 12) { list = list.slice(-12); changed = true; }
+    if (changed) saveFiles(list);
+    var sig = id + '|' + list.map(function (f) { return f.id + ':' + (f.title || ''); }).join('|');
     var bar = split.parentElement.querySelector(':scope > .apex-file-tabs');
+    if (bar && bar.dataset.sig === sig) return; /* v5.364: no rebuild = no mutation loop */
     if (!bar) {
       bar = document.createElement('div'); bar.className = 'apex-file-tabs';
       bar.setAttribute('role', 'tablist');
       bar.setAttribute('aria-label', L('الملفات المفتوحة', 'Open files'));
       split.parentElement.insertBefore(bar, split);
     }
+    bar.dataset.sig = sig;
     bar.textContent = '';
     list.forEach(function (f) {
       var tab = document.createElement('button'); tab.type = 'button';
@@ -276,13 +282,29 @@
       row.appendChild(b);
     });
   }
-  new MutationObserver(function () { inject(); })
-    .observe(document.documentElement, { childList: true, subtree: true });
+  var moQueued = false, moFires = [], moDead = false;
+  var mo = new MutationObserver(function (muts) {
+    if (moDead) return;
+    var relevant = false;
+    for (var i = 0; i < muts.length; i++) {
+      var t = muts[i].target;
+      if (!(t && t.closest && t.closest('.apex-file-tabs'))) { relevant = true; break; }
+    }
+    if (!relevant || moQueued) return;
+    var now = Date.now();
+    moFires = moFires.filter(function (x) { return now - x < 1000; });
+    moFires.push(now);
+    if (moFires.length > 60) { moDead = true; mo.disconnect(); return; } /* frozen phone never again */
+    moQueued = true;
+    requestAnimationFrame(function () { moQueued = false; inject(); });
+  });
+  mo.observe(document.documentElement, { childList: true, subtree: true });
   addEventListener('resize', function () {
     document.querySelectorAll('.doc-split.apex-split').forEach(layout);
   });
   addEventListener('hashchange', function () {
     if (!document.querySelector('.doc-split.apex-split')) document.body.classList.remove('apex-split-on');
+    inject();
   });
   inject();
   window.ApexSplit = { open: open, close: close };
