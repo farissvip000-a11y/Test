@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "5b9decbd837246aa8d5eabe0c4dc317647010ee1",
+ "zolai_report_path": "outbox/report-apex-v5388-data-cap-2026-12-25.md",
+ "report_committed_at": "2026-12-25T12:32:25Z",
+ "report_content_sha": "a912189b71f63ae839af8ed9ac04f15034d8ce43c47f6aae3cd541d95e667005",
+ "report_blob_sha": "9330fc0c6517d0df6e9ac77c04b9935f93234248",
+ "gate_checked_at": "2026-12-25T14:32:29.266430+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
