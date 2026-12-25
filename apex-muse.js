@@ -380,10 +380,13 @@
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
-      if (timer) clearTimeout(timer);
-      if (r.status === 304) return { notModified: true };
+      /* v5.378 Fariss: timer used to clear at headers, so a huge/slow
+         body read hung forever (generation reply never received).
+         Timeout now covers the whole body. */
+      if (r.status === 304) { if (timer) clearTimeout(timer); return { notModified: true }; }
       var etag = r.headers && r.headers.get ? r.headers.get('etag') : null;
       return r.json().catch(function () { return {}; }).then(function (j) {
+        if (timer) clearTimeout(timer);
         if (!r.ok && r.status !== 409) { var e = new Error(j.error || ('http_' + r.status)); e.status = r.status; throw e; }
         if (etag) j.__etag = etag;
         return j;
@@ -797,7 +800,7 @@
       return missing.reduce(function (p, idx) {
         return p.then(function () {
           return withRetry(function () {
-            return call('/v1/apex/reply-chunk?message_id=' + encodeURIComponent(m.id) + '&idx=' + idx);
+            return call('/v1/apex/reply-chunk?message_id=' + encodeURIComponent(m.id) + '&idx=' + idx, { timeoutMs: 120000 });
           }).then(function (j) {
             var bytes = b64ToBytes(j.data);
             have[idx] = bytes; done++;
@@ -874,7 +877,10 @@
         return (m.reply && m.reply.has_b64 && !m.reply.b64 && !m.reply.parts) ||
                (m.att_has_b64 && !m.attachment_b64 && !(m.att_parts > 12));
       });
-      if (!full && missingAttachment) { refreshing = false; return refreshInbox(true); }
+      /* v5.378: full fetch joins EVERY attachment body in history —
+         only when the chat is actually open, never in background
+         (data leak + it starved generation polling on mobile). */
+      if (!full && missingAttachment && panel.classList.contains('open')) { refreshing = false; return refreshInbox(true); }
     }).catch(function () {
       pollFailures++;
       renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك');
@@ -974,10 +980,22 @@
     });
     return send.then(function poll() {
       if (opts.signal && opts.signal.aborted) { var ea = new Error('Aborted'); ea.name = 'AbortError'; throw ea; }
-      return call('/v1/apex/messages').then(function (j) {
-        if (j.muse_name && cfg.name !== j.muse_name) { cfg.name = cleanName(j.muse_name); save(CFG_KEY, cfg); }
-        museOnline = !!j.muse_online; if (j.last_muse) lastMuseTs = j.last_muse;
-        msgs = mergeMessages(msgs, j.messages || []); saveMsgs(); render();
+      /* v5.378 Fariss: after update the resumed job sat at 18m while the
+         reply was already answered on the relay. Cause: this poll fetched
+         the FULL message history with every attachment body joined
+         (multi-MB) every few seconds; on mobile data it never finished,
+         so the answered reply was never seen. Poll LIGHT (metadata +
+         reply_text/reply_parts/reply_has_b64) with ETag/304 instead —
+         reply detection needs no bodies; the file itself downloads once
+         via chunks in askFile. */
+      return call('/v1/apex/messages?light=1', { tries: 2, timeoutMs: 20000,
+        headers: inboxEtag ? { 'if-none-match': inboxEtag } : {} }).then(function (j) {
+        if (j.__etag) inboxEtag = j.__etag;
+        if (!j.notModified) {
+          if (j.muse_name && cfg.name !== j.muse_name) { cfg.name = cleanName(j.muse_name); save(CFG_KEY, cfg); }
+          museOnline = !!j.muse_online; if (j.last_muse) lastMuseTs = j.last_muse;
+          msgs = mergeMessages(msgs, j.messages || []); saveMsgs(); render();
+        }
         var mine = msgs.filter(function (m) { return m.client_id === clientId; })[0];
         if (mine && mine.reply && (mine.reply.text || mine.reply.b64 || mine.reply.has_b64)) {
           /* v5.341 Fariss: PPT by Muse = ONE complete designed PPTX file
@@ -1020,16 +1038,42 @@
         var out = blob && blob.type === mime ? blob : new Blob([blob], { type: mime });
         return { blob: out, name: rep.att_name || 'apex-muse-file', mime: mime, text: r.text || '', message: m };
       };
+      if (opts.onStatus) opts.onStatus('وصل رد ' + name() + ' ✅ — تنزيل الملف داخل APEX…');
       if (rep.b64) {
         var mime0 = sniffMime(rep.b64, rep.att_mime, rep.att_name) || 'application/octet-stream';
         var blob0 = base64Blob(rep.b64, mime0);
         return saveToMedia('reply:' + m.id, rep.att_name || 'apex-muse-file', mime0, blob0)
           .then(function () { return finish(blob0); });
       }
-      return ensureReplyMedia(m).then(function () {
-        var got = mediaCache['reply:' + m.id];
-        if (!got || !got.blob) throw new Error('تعذّر تنزيل ملف ' + name() + ' كاملًا — أعد المحاولة وسيُستأنف التنزيل');
-        return finish(got.blob);
+      /* v5.378: light poll carries no bodies. Chunked reply -> resumable
+         chunk download (wait if another path already started it instead
+         of failing on an empty cache). Single-shot small reply -> ONE
+         full fetch at completion only, never per poll. */
+      var dlDeadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
+      var waitMedia = function () {
+        return ensureReplyMedia(m).then(function () {
+          var got = mediaCache['reply:' + m.id];
+          if (got && got.blob) return finish(got.blob);
+          if (opts.signal && opts.signal.aborted) { var ea = new Error('Aborted'); ea.name = 'AbortError'; throw ea; }
+          if (Date.now() > dlDeadline) throw new Error('تعذّر تنزيل ملف ' + name() + ' كاملًا — أعد المحاولة وسيُستأنف التنزيل من حيث وقف');
+          var pr = dlProgress[m.id];
+          if (opts.onStatus && pr) opts.onStatus('تنزيل ملف ' + name() + ' داخل APEX… ' + pr.done + '/' + pr.total);
+          return sleep(1000).then(waitMedia);
+        });
+      };
+      if (rep.parts) return waitMedia();
+      return call('/v1/apex/messages', { tries: 2, timeoutMs: 120000 }).then(function (j) {
+        msgs = mergeMessages(msgs, j.messages || []); saveMsgs(); render();
+        var mine2 = msgs.filter(function (x) { return x.client_id === m.client_id; })[0];
+        if (mine2 && mine2.reply) { m = mine2; rep = mine2.reply; }
+        if (rep.b64) {
+          var mime1 = sniffMime(rep.b64, rep.att_mime, rep.att_name) || 'application/octet-stream';
+          var blob1 = base64Blob(rep.b64, mime1);
+          return saveToMedia('reply:' + m.id, rep.att_name || 'apex-muse-file', mime1, blob1)
+            .then(function () { return finish(blob1); });
+        }
+        if (rep.parts) return waitMedia();
+        throw new Error('وصل رد ' + name() + ' بلا ملف مرفق — أعد المحاولة');
       });
     });
   };

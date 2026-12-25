@@ -58,7 +58,17 @@
       onlyBtn.textContent = on ? L('☰ إظهار الأزرار', '☰ Show buttons') : L('⛶ المجسم فقط', '⛶ Model only');
       save({ modelOnly: on }); refit();
     });
-    top.append(navBtn, viewBtn, onlyBtn);
+    /* v5.377 Fariss: folding the explanation cancels it entirely — it
+       never reappears on a new tap/selection. Only the user re-enables
+       it, via this one button, and the choice persists. */
+    var explainBtn = btn(L('☰ تشغيل الشرح', '☰ Show explanation'), function () {
+      save({ explainOff: false });
+      root.classList.remove('apex238-explainoff');
+      explainBtn.hidden = true;
+      sync(); refit();
+    });
+    explainBtn.hidden = !pref.explainOff;
+    top.append(navBtn, viewBtn, onlyBtn, explainBtn);
     root.prepend(top);
     if (pref.navFold) root.classList.add('apex238-navfold');
     if (pref.modelOnly) { root.classList.add('apex238-modelonly'); onlyBtn.textContent = L('☰ إظهار الأزرار', '☰ Show buttons'); }
@@ -72,19 +82,20 @@
       expandBtn.textContent = on ? L('⤡ تصغير', '⤡ Shrink') : L('⤢ توسيع', '⤢ Expand'); refit();
     });
     var foldBtn = btn(L('✕ طي الشرح', '✕ Fold panel'), function () {
-      panel.querySelectorAll(PANEL_SEL).forEach(function (n) {
-        if (n.classList.contains('apex235-sheet') || n.classList.contains('modal-back')) {
-          var c = n.querySelector('.apex235-head button,.modal button');
-          if (c) c.click(); else n.remove();
-        } else n.hidden = true;
-      });
-      sync();
+      /* v5.377: fold = cancel entirely until the user re-enables it.
+         Persisted; sync() suppresses every explanation candidate while
+         off, so tapping bones/parts never brings it back. */
+      save({ explainOff: true });
+      root.classList.add('apex238-explainoff');
+      if (root._apex238 && root._apex238.explainBtn) root._apex238.explainBtn.hidden = false;
+      sync(); refit();
     });
     bar.append(title, expandBtn, foldBtn);
     panel.append(bar);
     var toasts = el('div', 'apex238-toasts');
     root.append(panel, toasts);
-    root._apex238 = { top: top, panel: panel, panelTitle: title, toasts: toasts };
+    if (pref.explainOff) root.classList.add('apex238-explainoff');
+    root._apex238 = { top: top, panel: panel, panelTitle: title, toasts: toasts, explainBtn: explainBtn };
   }
 
   function ensureViewDock(root) {
@@ -125,9 +136,12 @@
       document.querySelectorAll('body > .apex235-sheet,body > .modal-back').forEach(function (n) { ui.panel.append(n); });
       // mutual exclusion: a sheet/modal wins; card/lists wait underneath
       var winner = ui.panel.querySelector('.apex235-sheet,.modal-back');
+      var explainOff = !!load().explainOff;
+      if (ui.explainBtn) ui.explainBtn.hidden = !explainOff;
+      root.classList.toggle('apex238-explainoff', explainOff);
       var anyVisible = false, titleText = '';
       ui.panel.querySelectorAll(PANEL_SEL).forEach(function (n) {
-        var suppress = winner && n !== winner && !n.classList.contains('apex235-sheet') && !n.classList.contains('modal-back');
+        var suppress = explainOff || (winner && n !== winner && !n.classList.contains('apex235-sheet') && !n.classList.contains('modal-back'));
         if (suppress && visible(n)) { n.dataset.apex238Suppressed = '1'; n.style.display = 'none'; }
         else if (!suppress && n.dataset.apex238Suppressed) { delete n.dataset.apex238Suppressed; n.style.display = ''; }
         if (visible(n)) {

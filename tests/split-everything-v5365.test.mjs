@@ -5,8 +5,8 @@ const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8'
 const core = readFileSync(new URL('../apex-core.js', import.meta.url), 'utf8');
 const lib = readFileSync(new URL('../apex-library.js', import.meta.url), 'utf8');
 let pass=0,fail=0; const t=(n,ok)=>{ok?pass++:fail++;console.log(ok?'PASS':'FAIL',n)};
-t('script v5.376', html.includes('apex-split.js?v=5.376'));
-t('SW 5.376', sw.includes("SW_VERSION = '5.376'"));
+t('script v5.378', html.includes('apex-split.js?v=5.378'));
+t('SW 5.378', sw.includes("SW_VERSION = '5.378'"));
 t('small back button top-right', js.includes('.apex-back-btn{position:fixed;top:8px;right:8px') && js.includes('width:34px;height:34px'));
 t('back closes split first then library', js.includes('if (split) close(split)') && js.includes("location.hash = '#/library'"));
 t('back removed outside readers', js.includes('if (!has) { if (btn) btn.remove(); return; }'));

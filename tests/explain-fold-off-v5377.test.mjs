@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+import assert from 'node:assert';
+const v5238 = readFileSync(new URL('../apex-v5238.js', import.meta.url), 'utf8');
+const css = readFileSync(new URL('../apex-v5238.css', import.meta.url), 'utf8');
+const overlay = readFileSync(new URL('../apex-anatomy-overlay.js', import.meta.url), 'utf8');
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
+t('fold persists explainOff', () => assert.match(v5238, /save\(\{ explainOff: true \}\)/));
+t('only user button re-enables', () => assert.match(v5238, /تشغيل الشرح[\s\S]{0,200}save\(\{ explainOff: false \}\)/));
+t('sync suppresses all explanation while off', () => assert.match(v5238, /var suppress = explainOff \|\|/));
+t('panel hard-hidden while off', () => assert.match(css, /apex238-explainoff>\.apex238-panel\{display:none!important\}/));
+t('pref restored on build', () => assert.match(v5238, /if \(pref\.explainOff\) root\.classList\.add\('apex238-explainoff'\)/));
+t('overlay close persists off', () => assert.match(overlay, /function setExplainShown\(v\) \{ setExplainOff\(!v\)/));
+t('word summon never auto-reopens folded explain', () => assert.match(overlay, /S\.explainShown = !explainOff\(\)/));
+t('shared pref key', () => assert.match(overlay, /apex\.v5238\.layout/));
+t('version 5.378', () => assert.match(index, /apex-v5238\.js\?v=5\.378/));
+console.log(`explain-fold-off-v5377: ${n}/${n} PASS`);
