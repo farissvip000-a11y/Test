@@ -503,7 +503,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-lab.sel{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-views{position:absolute;top:8px;inset-inline-start:8px;display:flex;flex-direction:column;gap:6px;z-index:2}.an-views button{padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.75rem;opacity:.92}
 .an-card{position:absolute;inset-inline:8px;bottom:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);display:grid;gap:6px;z-index:2}
-.an-card b{font-size:1.05rem}.an-card .en{direction:ltr;text-align:start;opacity:.8;font-size:.85rem}.an-act{display:flex;gap:6px;flex-wrap:wrap}.an-act button{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}.an-act button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.an-card b{font-size:1.05rem}.an-explain{display:grid;gap:7px;border-top:1px solid var(--border);padding-top:9px}.an-explain textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;line-height:1.7}.an-explain label{font-weight:800}.an-note-colors{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.an-note-colors button{width:34px;height:34px;min-height:34px;border-radius:50%;border:2px solid var(--border);cursor:pointer;padding:0}.an-note-colors button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}.an-explain .note-status{font-size:.78rem;opacity:.72}.an-card .en{direction:ltr;text-align:start;opacity:.8;font-size:.85rem}.an-act{display:flex;gap:6px;flex-wrap:wrap}.an-act button{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}.an-act button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-list{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(330px,86%);background:var(--surface);border-inline-start:1px solid var(--border);overflow:auto;z-index:3}
 .an-lower{position:fixed;inset:0;width:100%;height:100dvh;z-index:60;background:var(--surface);overflow-x:hidden}.an-lower .an-lesson{max-width:100%;box-sizing:border-box}.an-sync,.an-private-map{min-width:0;overflow-wrap:anywhere}.an-sync>*{min-width:0}.an-lower-head{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);padding:6px 0;z-index:7}.an-lower-head .an-chip{white-space:nowrap;flex:none}.an-lesson{max-width:860px;margin:auto}.an-lesson h3{margin:8px 0 2px}.an-lesson h4{margin:16px 0 4px}.an-lesson p{line-height:1.9;margin:4px 0}.an-lesson table{width:100%;border-collapse:collapse;font-size:.85rem}.an-lesson td,.an-lesson th{border:1px solid var(--border);padding:6px;text-align:start;vertical-align:top}.an-continue{width:100%;padding:14px;font-size:1rem}.an-lower-search{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px;margin:10px 0}.an-unit{border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:8px}.an-unit summary{cursor:pointer;font-weight:700;padding:6px}.an-lesson-row{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);text-align:start;min-height:48px}.an-flash{padding:16px;cursor:pointer;min-height:96px}.an-page-grid{display:flex;flex-wrap:wrap;gap:6px}.an-private{border:2px solid var(--accent);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--accent-soft)}.an-private h4{margin:0}.an-private .pdf-viewer{height:calc(100dvh - 285px);min-height:360px}.an-private .pdf-viewer.rd-full{position:relative!important;inset:auto;z-index:auto;height:calc(100dvh - 285px)!important}.an-private .rd-float{display:none!important}.an-private-map{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:6;background:var(--surface);padding:8px 0;max-height:34dvh;overflow:auto;border-bottom:1px solid var(--border)}.an-private .pdf-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.an-private .pdf-bar::-webkit-scrollbar{display:none}.an-private .pdf-bar>*{flex:none}.an-private .pdf-page-input{width:64px;flex:none}.an-private .pdf-bar button{white-space:nowrap}.an .an-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.an .an-bar::-webkit-scrollbar{display:none}.an .an-bar>*{flex:none}.an .an-bar input[type=search]{flex:1 0 160px}.an-lower .an-lesson{padding-bottom:110px}.an-private>p.small.muted{display:none}.an-private .pdf-tools-strip{display:none!important}.an-private .pdf-bar{gap:4px;padding:6px}.an-private .pdf-bar button{min-height:40px;padding:6px 10px}.an-private .an-act button{min-height:40px}.an-sync{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid var(--border);padding-top:8px}.an-sync .an-sync-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.an-sync button[disabled]{opacity:.55;cursor:not-allowed}.an-sync .an-chip,.an-private-map .an-chip{min-height:44px}.an-private-map .an-chip{padding:6px 10px}.an-lower button:focus-visible,.an-lower summary:focus-visible,.an-flash:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .an-row{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer}.an-row[aria-selected=true]{background:var(--accent-soft)}.an-row span.grow{flex:1}.an-row .en{display:block;direction:ltr;text-align:start;font-size:.72rem;opacity:.7}.an-row button{border:0;background:none;color:var(--text);font-size:1.1rem}
@@ -557,7 +557,7 @@ body.an-split-on #apex-ai-fab,body.an-split-on #zb-boot-fab,body.an-split-on .zb
 @media(hover:hover){.an-chip:hover,.an-views button:hover{border-color:var(--accent)}}
 .an-chip input[type=range]{width:110px;min-height:32px;padding:0;border:0;background:transparent;accent-color:var(--accent);cursor:pointer}
 .an-oldtools input[type=range]{accent-color:var(--accent);cursor:pointer}
-.an-lab{font-weight:600;transition:left .07s linear,top .07s linear;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.an-lab{font-weight:600;left:0;top:0;will-change:transform} /* v5.373 Fariss label jitter: NO left/top transition (retargeted every frame = rubber-band shake), position by transform only, no backdrop blur over moving WebGL */
 .an-lab.sel{box-shadow:0 4px 14px rgba(105,72,204,.4)}
 .an-card{animation:an-rise .22s ease}
 @keyframes an-rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -1969,7 +1969,7 @@ async function render(root) {
 
     // ----- camera + adaptive resolution -----
     const cam = { yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }; let anim = null; let dirty = true;
-    let dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); let dprScale = dprMax; let frameEma = 16; let slowFrames = 0; let dprCooldown = 0; let drawCalls = 0; let velYaw = 0, velPitch = 0, zoomTarget = 0; // v5.231 inertia state (declared before goto use)
+    let dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); let dprScale = dprMax; let frameEma = 16; let slowFrames = 0; let dprCooldown = 0; let drawCalls = 0; let velYaw = 0, velPitch = 0, zoomTarget = 0; let dragging = false; let cvW = 0, cvH = 0; let compassKey = ''; // v5.373 model jitter state // v5.231 inertia state (declared before goto use)
     const eyeOf = () => { const y = cam.yaw + flip * Math.PI, cp = Math.cos(cam.pitch); return [cam.t[0] + cam.dist * Math.sin(y) * cp, cam.t[1] + cam.dist * Math.sin(cam.pitch), cam.t[2] + cam.dist * Math.cos(y) * cp]; };
     const goto = (to, ms = 680) => { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1; zoomTarget = 0; let dy = to.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); anim = { from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, to: { ...to, yaw: cam.yaw + dy }, t0: performance.now(), ms }; velYaw = velPitch = 0; dirty = true; }; // v5.231 cinematic fly-to: shortest arc, easeOutQuint in loop
     const PRE = { front: [0, 0.12], back: [Math.PI, 0.12], right: [Math.PI / 2, 0.12], left: [-Math.PI / 2, 0.12], top: [0, 1.45] };
@@ -1977,8 +1977,8 @@ async function render(root) {
     views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeTarget = 0; explodeSlider.value = '0'; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
 
     const effVisible = (p) => p.visible;
-    const resize = () => { const w = Math.max(1, Math.floor(cv.clientWidth * dprScale)), hh = Math.max(1, Math.floor(cv.clientHeight * dprScale)); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; dirty = true; }
-      const lw = Math.max(1, Math.floor(cv.clientWidth * dprScale)), lh = Math.max(1, Math.floor(cv.clientHeight * dprScale));
+    const resize = () => { if (!cvW || !cvH) { cvW = cv.clientWidth; cvH = cv.clientHeight; } const w = Math.max(1, Math.floor(cvW * dprScale)), hh = Math.max(1, Math.floor(cvH * dprScale)); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; dirty = true; }
+      const lw = w, lh = hh;
       if (labCv.width !== lw || labCv.height !== lh) { labCv.width = lw; labCv.height = lh; } };
     let lastVP = null;
     const frame = (idPass) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
@@ -2006,7 +2006,7 @@ async function render(root) {
     // ----- labels -----
     const centerOf = (p) => (explode && p._off) ? [p.center[0] + p._off[0] * explode, p.center[1] + p._off[1] * explode, p.center[2] + p._off[2] * explode] : p.center;
     const project = (pt) => { if (!lastVP) return null; const m = lastVP; const x = m[0] * pt[0] + m[4] * pt[1] + m[8] * pt[2] + m[12], y = m[1] * pt[0] + m[5] * pt[1] + m[9] * pt[2] + m[13], z = m[2] * pt[0] + m[6] * pt[1] + m[10] * pt[2] + m[14], w = m[3] * pt[0] + m[7] * pt[1] + m[11] * pt[2] + m[15];
-      if (w <= 0) return null; return { x: (x / w * 0.5 + 0.5) * cv.clientWidth, y: (0.5 - y / w * 0.5) * cv.clientHeight, z: z / w, w }; };
+      if (w <= 0) return null; return { x: (x / w * 0.5 + 0.5) * (cvW || cv.clientWidth), y: (0.5 - y / w * 0.5) * (cvH || cv.clientHeight), z: z / w, w }; };
     // v5.354 Fariss: «ما تظهر عشوائي بعد اضغط عظمة مثلا يخلي باقي الجسم
     // شفاف والتسميات تظهر بعد ضغطها والوان» — ZERO labels before a tap.
     // After tapping a part: rest of body transparent ghost, tapped part +
@@ -2103,36 +2103,56 @@ async function render(root) {
       gl.bufferSubData(gl.ARRAY_BUFFER, seg.v0 * 12, b.colArr.subarray(seg.v0 * 3, (seg.v0 + seg.vc) * 3));
       coloredSeg = { b, seg, orig };
     }
+    /* v5.373 Fariss: «عند تحريك المجسم التسمية فيها رجة واهتزاز شديد».
+       Three shake sources removed: (1) CSS transition on left/top was
+       retargeted every animation frame, so the label rubber-banded
+       behind the model; (2) the label side flipped discretely at screen
+       centre, jumping ~88px back and forth while rotating near centre;
+       (3) text/title/styles/hidden were rewritten every frame, forcing
+       style recalc + repaint. Now: transform-only positioning in the
+       same frame as the leader line, a CONTINUOUS side offset
+       (44*tanh(dx/60) — smooth through centre, no jump, no state), and
+       DOM writes only when the label identity/colour actually changes. */
+    let labState = '';
     function drawLabels() {
       const ctx = labCv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, labCv.width, labCv.height);
       ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
-      labPool.forEach((d) => { d.hidden = true; d.classList.remove('sel'); d.style.borderColor = ''; d.style.background = ''; d.style.color = ''; });
-      if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) { if (sel < 0) { relSet.clear(); relFor = -1; } return; }
-      const W = cv.clientWidth, H = cv.clientHeight;
+      const d = labPool[0];
+      if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) {
+        if (sel < 0) { relSet.clear(); relFor = -1; }
+        if (d && labState !== 'hidden') { d.hidden = true; labState = 'hidden'; }
+        return;
+      }
+      const W = cvW || cv.clientWidth, H = cvH || cv.clientHeight;
       const bp = selBonePart ? bonePartLabels(parts[sel]).find(([label]) => label === selBonePart) : null;
-      const items = [bp
-        ? { part: parts[sel], label: bp[0], pt: [0,1,2].map((a) => parts[sel].bbox.a[a] + bp[a + 1] * (parts[sel].bbox.b[a] - parts[sel].bbox.a[a])) }
-        : { part: parts[sel], label: null, pt: centerOf(parts[sel]) }]; /* v5.368 exactly one item, by construction */
-      const placed = [];
-      items.forEach(({ part, label, pt }, idx) => {
-        const s2 = project(pt); if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) return;
-        const color = bp ? PART_ACCENTS[bonePartLabels(parts[sel]).findIndex(([l]) => l === selBonePart) % PART_ACCENTS.length] : LAB_COLORS[idx % LAB_COLORS.length];
-        const side = s2.x < W / 2 ? -1 : 1;
-        let lx = Math.max(52, Math.min(W - 52, s2.x + side * (idx === 0 ? 44 : 62)));
-        let ly = Math.max(18, Math.min(H - 18, s2.y + (idx === 0 ? -26 : 0)));
-        // simple de-collision: nudge down until clear of earlier labels
-        for (let guard = 0; guard < 24 && placed.some((q) => Math.abs(q.x - lx) < 96 && Math.abs(q.y - ly) < 26); guard++) ly = Math.min(H - 18, ly + 27);
-        placed.push({ x: lx, y: ly });
-        const d = labPool[idx]; if (!d) return;
-        d.hidden = false; d.dataset.i = part.i; d.textContent = label || dispName(part); d.title = label ? 'Derived region of ' + dispName(part) : dispName(part);
-        if (idx === 0) d.classList.add('sel');
-        const lxS = lx.toFixed(1) + 'px', lyS = ly.toFixed(1) + 'px'; if (d.style.left !== lxS) d.style.left = lxS; if (d.style.top !== lyS) d.style.top = lyS;
-        d.style.borderColor = color; d.style.boxShadow = '0 2px 10px ' + color + '55';
-        if (idx > 0) { d.style.background = 'color-mix(in srgb, ' + color + ' 14%, var(--surface))'; }
-        ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = idx === 0 ? 1.6 : 1.1;
-        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
-        ctx.beginPath(); ctx.arc(s2.x, s2.y, idx === 0 ? 3 : 2.4, 0, 7); ctx.fill();
-      });
+      const part = parts[sel];
+      const pt = bp
+        ? [0,1,2].map((a) => part.bbox.a[a] + bp[a + 1] * (part.bbox.b[a] - part.bbox.a[a]))
+        : centerOf(part); /* v5.368 exactly one label, by construction */
+      const s2 = project(pt);
+      if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) {
+        if (d && labState !== 'hidden') { d.hidden = true; labState = 'hidden'; }
+        return;
+      }
+      const color = bp ? PART_ACCENTS[bonePartLabels(part).findIndex(([l]) => l === selBonePart) % PART_ACCENTS.length] : LAB_COLORS[0];
+      const off = 44 * Math.tanh((s2.x - W / 2) / 60); /* continuous: -44..+44, 0 at centre */
+      const lx = Math.max(52, Math.min(W - 52, s2.x + off));
+      const ly = Math.max(18, Math.min(H - 18, s2.y - 26));
+      if (d) {
+        const text = bp ? bp[0] : dispName(part);
+        const key = part.i + '|' + text + '|' + color;
+        if (key !== labState) {
+          labState = key;
+          d.hidden = false; d.dataset.i = part.i; d.textContent = text;
+          d.title = bp ? 'Derived region of ' + dispName(part) : dispName(part);
+          d.classList.add('sel');
+          d.style.borderColor = color; d.style.boxShadow = '0 2px 10px ' + color + '55';
+        }
+        d.style.transform = 'translate3d(' + lx.toFixed(2) + 'px,' + ly.toFixed(2) + 'px,0) translate(-50%,-50%)';
+      }
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+      ctx.beginPath(); ctx.arc(s2.x, s2.y, 3, 0, 7); ctx.fill();
     }
 
     let raf = 0; let running = true; let lastT = performance.now(); let firstFrameDone = false;
@@ -2151,7 +2171,7 @@ async function render(root) {
     const loop = () => { if (!cv.isConnected) { dispose(); return; }
       if (!running) { raf = requestAnimationFrame(loop); return; }
       const now = performance.now(); const dt = Math.min(50, Math.max(0, now - lastT)); lastT = now;
-      if (!anim && (Math.abs(velYaw) > 0.00004 || Math.abs(velPitch) > 0.00004)) { // analytic decay: frame-rate independent glide
+      if (!anim && !dragging && (Math.abs(velYaw) > 0.00004 || Math.abs(velPitch) > 0.00004)) { // v5.373 glide only after release — applying inertia DURING drag double-rotated against the finger (model shake)
         const tau = 235, fr = Math.exp(-dt / tau), step = tau * (1 - fr);
         cam.yaw += velYaw * step; const np = Math.max(-1.5, Math.min(1.5, cam.pitch + velPitch * step));
         if (np !== cam.pitch + velPitch * step) velPitch = 0; cam.pitch = np;
@@ -2163,18 +2183,21 @@ async function render(root) {
       if (zoomTarget && Math.abs(zoomTarget - cam.dist) > 0.001) { cam.dist += (zoomTarget - cam.dist) * (1 - Math.exp(-dt / 65)); dirty = true; } // v5.235 frame-rate independent zoom else zoomTarget = 0;
       if (anim) { const k = Math.min(1, (now - anim.t0) / anim.ms); const e2 = 1 - Math.pow(1 - k, 5); const f = anim.from, t = anim.to; cam.yaw = f.yaw + (t.yaw - f.yaw) * e2; cam.pitch = f.pitch + (t.pitch - f.pitch) * e2; cam.dist = f.dist + (t.dist - f.dist) * e2; cam.t = f.t.map((v, i) => v + (t.t[i] - v) * e2); if (k >= 1) anim = null; dirty = true; }
       if (dirty) { dirty = false; const t0 = performance.now(); frame(false); drawLabels();
-        try { const dirs = ['A','R','P','L']; compass.textContent = dirs[Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4] + ' · ' + (cam.pitch > 0.7 ? 'S' : cam.pitch < -0.7 ? 'I' : '·');
-          cube.style.transform = 'rotateX(' + cam.pitch.toFixed(4) + 'rad) rotateY(' + (-(cam.yaw + flip * Math.PI)).toFixed(4) + 'rad)';
+        try { const dirs = ['A','R','P','L']; const cTxt = dirs[Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4] + ' · ' + (cam.pitch > 0.7 ? 'S' : cam.pitch < -0.7 ? 'I' : '·');
+          const cKey = cTxt + '|' + cam.pitch.toFixed(3) + '|' + cam.yaw.toFixed(3);
+          if (cKey !== compassKey) { compassKey = cKey; compass.textContent = cTxt;
+          cube.style.transform = 'rotateX(' + cam.pitch.toFixed(4) + 'rad) rotateY(' + (-(cam.yaw + flip * Math.PI)).toFixed(4) + 'rad)'; }
           const face = cam.pitch > 1.05 ? 'top' : cam.pitch < -1.05 ? 'bottom' : ['front','right','back','left'][Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4];
           if (cube.dataset.face !== face) { cube.dataset.face = face; cube.querySelectorAll('.an-cube-face').forEach((f) => f.classList.toggle('on', f.dataset.face === face)); } } catch(e){}
         const ft = performance.now() - t0; frameEma = frameEma * 0.85 + ft * 0.15;
         if (!firstFrameDone) { firstFrameDone = true; timing.firstFrameMs = performance.now() - (timing.t0 || performance.now()); }
-        if (dprCooldown > 0) dprCooldown--;
+        if (dragging || anim) { /* v5.373 freeze DPR while moving: backing-store resize mid-drag = visible pop/shimmer */ }
+        else if (dprCooldown > 0) dprCooldown--;
         else if (frameEma > 26 && dprScale > (boneMax && frameEma <= 42 ? Math.min(2, dprScale) : 1)) { if (++slowFrames > 20) { dprScale = Math.max(boneMax && frameEma <= 42 ? Math.min(2, dprScale) : 1, dprScale - 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
         else if (frameEma < 10 && dprScale < dprMax) { if (++slowFrames > 45) { dprScale = Math.min(dprMax, dprScale + 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
         else slowFrames = 0; }
       raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
-    const ro = new ResizeObserver(() => { dirty = true; }); ro.observe(cv);
+    const ro = new ResizeObserver((es) => { for (const e of es) { const r = e.contentRect; if (r.width && r.height) { cvW = r.width; cvH = r.height; } } dirty = true; }); ro.observe(cv);
     const io = new IntersectionObserver((es) => { running = es.some((e) => e.isIntersecting) && !document.hidden; if (running) { lastT = performance.now(); dirty = true; } }, { threshold: 0.02 }); io.observe(cv);
     document.addEventListener('visibilitychange', onVis);
 
@@ -2189,7 +2212,7 @@ async function render(root) {
       down = { x: e.clientX, y: e.clientY, t: performance.now(), n: ptrs.size, moved: false, pan: panMode };
       pinchPrev = null; anim = null; velYaw = velPitch = 0; zoomTarget = 0; lastMoveT = performance.now();
       if (hover >= 0) { hover = -1; dirty = true; }
-      cv.classList.add('an-dragging'); });
+      dragging = true; cv.classList.add('an-dragging'); });
     const moveOne = (e) => { const p = ptrs.get(e.pointerId); if (!p) return;
       const dx = e.clientX - p.x, dy = e.clientY - p.y;
       if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 7) down.moved = true;
@@ -2203,7 +2226,7 @@ async function render(root) {
         pinchPrev = { d, mid }; velYaw = velPitch = 0; dirty = true; return; }
       if (ptrs.size !== 1) return;
       if (panMode) { panBy(dx, dy); dirty = true; return; }
-      const sensX = 2.4 / Math.max(280, cv.clientWidth), sensY = 2.4 / Math.max(280, cv.clientHeight);
+      const sensX = 2.4 / Math.max(280, cvW || cv.clientWidth), sensY = 2.4 / Math.max(280, cvH || cv.clientHeight);
       const dYaw = -dx * sensX * (flip ? -1 : 1), dPitch = dy * sensY;
       cam.yaw += dYaw; cam.pitch = Math.max(-1.5, Math.min(1.5, cam.pitch + dPitch));
       const nowMs = performance.now(), pdt = Math.min(50, Math.max(4, nowMs - (p.t || nowMs)));
@@ -2223,14 +2246,14 @@ async function render(root) {
       for (const ev of evs) moveOne(ev); });
     cv.addEventListener('pointerleave', () => { if (hover >= 0) { hover = -1; cv.style.cursor = ''; dirty = true; } });
     const up = (e) => { const had = ptrs.delete(e.pointerId); pinchPrev = null;
-      if (!ptrs.size) cv.classList.remove('an-dragging');
+      if (!ptrs.size) { dragging = false; cv.classList.remove('an-dragging'); }
       // No fling if the finger rested before lifting; none under reduced motion.
       if (reducedMotion() || performance.now() - lastMoveT > 90 || down?.pan) velYaw = velPitch = 0;
       if (had && down && !down.moved && !down.pan && down.n === 1 && performance.now() - down.t < 500) tap(e.clientX, e.clientY);
       if (!ptrs.size) { down = null; panMode = false; } };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); pinchPrev = null; velYaw = velPitch = 0;
-      if (!ptrs.size) { down = null; panMode = false; cv.classList.remove('an-dragging'); } });
+      if (!ptrs.size) { down = null; panMode = false; dragging = false; cv.classList.remove('an-dragging'); } });
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     cv.addEventListener('wheel', (e) => { e.preventDefault(); const base = zoomTarget || cam.dist;
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1); // lines/pages -> px
@@ -2316,6 +2339,39 @@ async function render(root) {
       if (touch && touch.valid) card.append(h('div', { class: 'small', dir: 'auto' }, touch.explainAr),
         h('div', { class: 'small muted', dir: 'ltr' }, touch.explainEn),
         h('div', { class: 'small muted' }, L(touch.noteAr, touch.noteEn) + ' ' + touch.attribution));
+      /* v5.374 Fariss: «عايز اضيف شرح ونص للمجسم» — explanation + text with
+         the model in the main viewer too, plus his own note saved on-device
+         per structure/part. Fallback text uses model metadata only. */
+      { const ex = h('section', { class: 'an-explain', 'aria-label': L('شرح ونص المجسم', 'Model explanation and text') });
+        ex.append(h('b', null, L('شرح ونص المجسم', 'Model explanation and text')));
+        if (selBonePart) ex.append(h('div', { class: 'small', dir: 'auto' }, L('الجزء المضغوط: ', 'Pressed part: ') + selBonePart + ' — ' + dispName(p) + L('؛ اسمه وحده ظاهر على المجسم، وحدوده مشتقة من حدود العظمة.', '; only its name is shown on the model, and its boundary is derived from the bone bounds.')));
+        if (!(touch && touch.valid)) ex.append(
+          h('div', { class: 'small', dir: 'auto' }, L('هذا هو ', 'This is the ') + dispName(p) + (p.side ? L('، الجهة: ', ', side: ') + p.side : '') + (p.group ? L('، ضمن ', ', in ') + p.group : '') + '.'),
+          h('div', { class: 'small muted', dir: 'ltr' }, (p.en || dispName(p)) + (p.side ? ' — ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + '.'),
+          h('div', { class: 'small muted' }, L('شرح موضعي من بيانات BodyParts3D؛ ليس ادعاء وظيفة أو اعتمادًا طبيًا. BodyParts3D © DBCLS · CC BY 4.0', 'Positional explanation from BodyParts3D data; not a function claim or medical approval. BodyParts3D © DBCLS · CC BY 4.0')));
+        const noteKey = 'apex.anatomy.note.' + (p.fma || p.name || dispName(p)) + (selBonePart ? '.' + selBonePart : '');
+        let savedNote = ''; try { savedNote = localStorage.getItem(noteKey) || ''; } catch (e) {}
+        const noteId = 'an-model-note-' + String(p.i);
+        const note = h('textarea', { id: noteId, dir: 'auto', rows: '3', placeholder: L('اكتب نصك أو ملاحظتك عن هذا المجسم هنا…', 'Write your text or note about this model here…'), 'aria-label': L('نصي عن المجسم', 'My text about the model') });
+        note.value = savedNote;
+        const noteStatus = h('div', { class: 'note-status', role: 'status' }, savedNote ? L('نصك محفوظ على جهازك لهذا المجسم.', 'Your text is saved on this device for this model.') : L('يُحفظ تلقائيًا على جهازك أثناء الكتابة.', 'Saved automatically on this device as you write.'));
+        note.addEventListener('input', () => { try { if (note.value) localStorage.setItem(noteKey, note.value); else localStorage.removeItem(noteKey); noteStatus.textContent = L('اتحفظ على جهازك ✓', 'Saved on this device ✓'); } catch (e) { noteStatus.textContent = L('تعذّر الحفظ على الجهاز.', 'Could not save on this device.'); } });
+        const copyBtn = h('button', { type: 'button', onclick: () => {
+          const txt = [L('شرح ونص المجسم', 'Model explanation and text'), dispName(p) + (selBonePart ? ' — ' + selBonePart : ''),
+            touch && touch.valid ? touch.explainAr + '\n' + touch.explainEn : '', note.value ? L('نصي:\n', 'My text:\n') + note.value : ''].filter(Boolean).join('\n\n');
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => { noteStatus.textContent = L('اتنسخ الشرح والنص ✓', 'Explanation and text copied ✓'); }, () => { note.focus(); note.select(); });
+          else { note.focus(); note.select(); }
+        } }, L('نسخ الشرح والنص', 'Copy explanation and text'));
+        const colorKey = noteKey + '.color'; let savedColor = ''; try { savedColor = localStorage.getItem(colorKey) || ''; } catch (e) {}
+        const colorRow = h('div', { class: 'an-note-colors', role: 'group', 'aria-label': L('لون الكتابة', 'Writing colour') }, h('span', null, L('لون الكتابة:', 'Writing colour:')));
+        const paintNote = (c) => { note.style.color = c || ''; note.style.borderColor = c || ''; colorRow.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.color === c))); };
+        ['#111827', '#6d28d9', '#0f766e', '#b45309', '#be123c', '#1d4ed8'].forEach((c) => {
+          const b = h('button', { type: 'button', 'data-color': c, 'aria-label': L('لون كتابة ', 'Writing colour ') + c, 'aria-pressed': 'false', style: { background: c }, onclick: () => { try { localStorage.setItem(colorKey, c); } catch (e) {} paintNote(c); noteStatus.textContent = L('اتحفظ لون الكتابة على جهازك ✓', 'Writing colour saved on this device ✓'); } });
+          colorRow.append(b);
+        });
+        ex.append(h('label', { for: noteId }, L('نصي للمجسم', 'My text for the model')), colorRow, note, noteStatus, h('div', { class: 'an-act' }, copyBtn));
+        paintNote(savedColor);
+        card.append(ex); }
       if (p.chain && p.chain.length) { const crumb = h('div', { class: 'small' }, L('جزء من: ', 'Part of: '));
         const provLbl = (pr) => pr === 'official_partof' ? L('رسمي', 'official') : pr === 'derived_transitive' ? L('مشتق', 'derived') : L('تصفحي', 'browsing');
         const provTitle = (pr) => pr === 'official_partof' ? L('علاقة «جزء من» رسمية من BodyParts3D', 'Official BodyParts3D part-of relation') : pr === 'derived_transitive' ? L('مشتقة بالعبور من علاقات رسمية موثقة', 'Derived transitively from documented official relations') : L('تجميع تصفحي لتنظيم العرض، ليس علاقة رسمية', 'Browsing grouping for display, not an official relation');

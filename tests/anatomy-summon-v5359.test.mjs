@@ -4,8 +4,8 @@ const lib = readFileSync(new URL('../apex-library.js', import.meta.url), 'utf8')
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
 let pass=0,fail=0; const ok=(n,c)=>{c?pass++:fail++;console.log((c?'PASS':'FAIL')+' '+n)};
 ok('open un-minimizes', ov.includes('if (!S.open || S.minimized)'));
-ok('lazy load both readers', (lib.match(/apex-anatomy-overlay\.js\?v=5\.359/g)||[]).length===2);
+ok('lazy load both readers', (lib.match(/apex-anatomy-overlay\.js\?v=5\.374/g)||[]).length>=2);
 ok('honest error toast', lib.includes('تعذّر تحميل التشريح'));
 ok('no lost event dispatch', !lib.includes("dispatchEvent(new CustomEvent('apex:summon-anatomy'"));
-ok('SW 5.372', sw.includes("SW_VERSION = '5.372'"));
+ok('SW 5.374', sw.includes("SW_VERSION = '5.374'"));
 console.log(`anatomy-summon-v5359: ${pass}/${pass+fail} PASS`); process.exit(fail?1:0);

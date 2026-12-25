@@ -94,6 +94,167 @@
     return exact || (search(q, 1)[0] || null);
   }
 
+
+  /* v5.374 Fariss: «اربط الاستدعاء بكلمة محددة داخل PDF/PPT» — tapping a
+     specific anatomical word in the document summons that structure above
+     the same page/slide, with its explanation/text open. Matching is exact
+     phrase matching against the BodyParts3D index (EN + AR + aliases +
+     named bone parts), longest phrase around the tapped word wins; generic
+     words alone never summon. No DOM rewriting of the reader text layer,
+     so PDF positions/selection/highlights stay untouched. */
+  var WORD_ALIASES = {
+    'shoulder blade': 'scapula', 'collarbone': 'clavicle', 'collar bone': 'clavicle',
+    'thigh bone': 'femur', 'thighbone': 'femur', 'kneecap': 'patella', 'knee cap': 'patella',
+    'shin bone': 'tibia', 'shinbone': 'tibia', 'calf bone': 'fibula', 'breastbone': 'sternum',
+    'breast bone': 'sternum', 'jawbone': 'mandible', 'jaw bone': 'mandible',
+    'cheekbone': 'zygomatic bone', 'cheek bone': 'zygomatic bone', 'tailbone': 'coccyx',
+    'heel bone': 'calcaneus', 'upper arm bone': 'humerus', 'hip bone': 'hip bone',
+    'لوح الكتف': 'scapula', 'عظم الكتف': 'scapula', 'الترقوة': 'clavicle', 'ترقوة': 'clavicle',
+    'عظم الفخذ': 'femur', 'عظمة الفخذ': 'femur', 'عظم العضد': 'humerus', 'العضد': 'humerus',
+    'الكعبرة': 'radius', 'الزند': 'ulna', 'الرضفة': 'patella', 'صابونة الركبة': 'patella',
+    'عظم الساق': 'tibia', 'القصبة': 'tibia', 'الشظية': 'fibula', 'عظم الورك': 'hip bone',
+    'القص': 'sternum', 'عظم القص': 'sternum', 'الفك السفلي': 'mandible', 'العجز': 'sacrum',
+    'العصعص': 'coccyx', 'العقب': 'calcaneus', 'عظم العقب': 'calcaneus', 'الجمجمة': 'skull'
+  };
+  var WORD_GENERIC = { head:1, body:1, neck:1, surface:1, process:1, part:1, region:1, area:1, system:1, muscle:1, bone:1, artery:1, vein:1, nerve:1, joint:1, ligament:1, cartilage:1, skin:1, blood:1, left:1, right:1, upper:1, lower:1, anterior:1, posterior:1, medial:1, lateral:1, superior:1, inferior:1, internal:1, external:1, major:1, minor:1, longus:1, brevis:1, 'رأس':1, 'جسم':1, 'عنق':1, 'سطح':1, 'جزء':1, 'عضلة':1, 'عظم':1, 'عظمة':1, 'شريان':1, 'وريد':1, 'عصب':1, 'مفصل':1 };
+  var wordIndex = null;
+  function wordTokens(text) { return String(text || '').match(/[\p{L}\p{N}]+(?:[-'][\p{L}\p{N}]+)*/gu) || []; }
+  function wordNormToken(tok) {
+    var t = norm(tok).replace(/['’]s$/, '').replace(/-/g, ' ');
+    t = t.split(/\s+/).map(function (w) {
+      if (/^ال[\u0600-\u06ff]{3,}$/.test(w)) w = w.slice(2);
+      if (/ies$/.test(w) && w.length > 4) w = w.slice(0, -3) + 'y';
+      else if (/(ses|xes|zes|ches|shes)$/.test(w)) w = w.slice(0, -2);
+      else if (/s$/.test(w) && !/ss$/.test(w) && w.length > 3) w = w.slice(0, -1);
+      return w;
+    }).join(' ');
+    return t;
+  }
+  function phraseKey(text) { return wordTokens(text).map(wordNormToken).join(' ').replace(/\s+/g, ' ').trim(); }
+  function buildWordIndex() {
+    if (wordIndex || !INDEX) return wordIndex;
+    wordIndex = new Map();
+    var add = function (key, val) { if (!key) return; if (!wordIndex.has(key)) wordIndex.set(key, []); wordIndex.get(key).push(val); };
+    INDEX.forEach(function (x) {
+      add(phraseKey(x.en), { item: x });
+      add(phraseKey(String(x.ar || '').replace(/\s*[—-]\s*(يمين|يسار)\s*$/, '')), { item: x });
+    });
+    Object.keys(WORD_ALIASES).forEach(function (alias) {
+      var target = phraseKey(WORD_ALIASES[alias]);
+      (wordIndex.get(target) || []).forEach(function (v) { add(phraseKey(alias), v); });
+    });
+    // named bone parts: «greater trochanter» / «head of femur» -> femur + part
+    var seenBone = {};
+    INDEX.forEach(function (x) {
+      if (!isBone(x)) return;
+      var en = String(x.en || '').toLowerCase(), parts = bonePartsFor(x);
+      if (!parts || seenBone[en]) return; seenBone[en] = 1;
+      parts.forEach(function (p) {
+        var val = { item: x, part: p[0], boneEn: x.en };
+        add(phraseKey(p[0] + ' of ' + x.en), val);
+        add(phraseKey(x.en + ' ' + p[0]), val);
+        if (wordTokens(p[0]).length >= 2) add(phraseKey(p[0]), val);
+      });
+    });
+    return wordIndex;
+  }
+  function sideFromTokens(tokens) {
+    var joined = ' ' + tokens.map(wordNormToken).join(' ') + ' ';
+    if (/ (right|يمين|يمني|ايمن) /.test(joined)) return 'right';
+    if (/ (left|يسار|يسري|ايسر) /.test(joined)) return 'left';
+    return null;
+  }
+  function pickWordHit(vals, tokens) {
+    if (!vals || !vals.length) return null;
+    var side = sideFromTokens(tokens);
+    var sorted = vals.slice().sort(function (a, b) {
+      var sa = (side && a.item.side === side ? 4 : 0) + (a.part ? 1 : 0) + (a.item.sys === 'skeleton' ? 1 : 0);
+      var sb = (side && b.item.side === side ? 4 : 0) + (b.part ? 1 : 0) + (b.item.sys === 'skeleton' ? 1 : 0);
+      return sb - sa;
+    });
+    return sorted[0];
+  }
+  function resolveWordContext(tokens, tapIdx) {
+    if (!INDEX || !tokens || !tokens.length) return null;
+    buildWordIndex();
+    var best = null;
+    for (var len = Math.min(6, tokens.length); len >= 1; len--) {
+      for (var start = Math.max(0, tapIdx - len + 1); start <= Math.min(tapIdx, tokens.length - len); start++) {
+        var phraseTokens = tokens.slice(start, start + len);
+        if (len === 1 && WORD_GENERIC[wordNormToken(phraseTokens[0])]) continue;
+        var vals = wordIndex.get(phraseKey(phraseTokens.join(' ')));
+        if (!vals) continue;
+        var hit = pickWordHit(vals, tokens);
+        var score = len * 100 + (hit.part ? 5 : 0) + (hit.item.sys === 'skeleton' ? 2 : 0);
+        if (!best || score > best.score) best = { item: hit.item, part: hit.part || null, boneEn: hit.boneEn || null, phrase: phraseTokens.join(' '), score: score };
+      }
+      if (best) return best; // longest exact phrase around the tapped word wins
+    }
+    return null;
+  }
+  function resolveWordText(text) {
+    var tokens = wordTokens(text);
+    if (!tokens.length) return null;
+    var best = null;
+    for (var i = 0; i < tokens.length; i++) {
+      var hit = resolveWordContext(tokens, i);
+      if (hit && (!best || hit.score > best.score)) best = hit;
+    }
+    return best;
+  }
+  function wordContextAt(x, y) {
+    var node = null, off = 0;
+    if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+    else if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+    if (!node || node.nodeType !== 3 || !node.parentElement) return null;
+    var container = node.parentElement.closest('.textLayer, .ppt-slide, .ocr-layer');
+    if (!container) return null;
+    var nodes = [], walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT), n;
+    while ((n = walker.nextNode())) { if (n.textContent && n.textContent.trim()) nodes.push(n); }
+    var idx = nodes.indexOf(node); if (idx < 0) return null;
+    var tokens = [], tapIdx = -1;
+    for (var i = Math.max(0, idx - 8); i <= Math.min(nodes.length - 1, idx + 8); i++) {
+      var toks = wordTokens(nodes[i].textContent);
+      if (nodes[i] === node) {
+        var before = nodes[i].textContent.slice(0, off);
+        tapIdx = tokens.length + Math.max(0, wordTokens(before).length - (/\S$/.test(before) ? 1 : 0));
+        if (tapIdx >= tokens.length + toks.length) tapIdx = tokens.length + toks.length - 1;
+      }
+      tokens.push.apply(tokens, toks);
+    }
+    if (tapIdx < 0 || !tokens.length) return null;
+    return { tokens: tokens, tapIdx: tapIdx, word: tokens[tapIdx] };
+  }
+  function wireWordLink(root) {
+    if (!root || root.dataset.axoWord) return;
+    root.dataset.axoWord = '1';
+    var down = null, suppressClickUntil = 0;
+    root.addEventListener('pointerdown', function (e) {
+      if (e.isPrimary === false) return;
+      down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    }, true);
+    root.addEventListener('pointerup', function (e) {
+      if (!down || e.pointerId !== down.id) return;
+      var d = down; down = null;
+      if (Date.now() - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return; // scroll/drag/long-press selection untouched
+      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .pdf-hlbar, .axo-root')) return;
+      var ctx = wordContextAt(e.clientX, e.clientY);
+      if (!ctx) return;
+      var fire = function () {
+        var hit = resolveWordContext(ctx.tokens, ctx.tapIdx);
+        if (!hit) return false;
+        suppressClickUntil = Date.now() + 600;
+        open({ root: root, wordHit: hit, word: ctx.word, page: (window.APEX_CURSOR || {}).page || null });
+        return true;
+      };
+      if (INDEX) { if (fire()) { e.preventDefault(); e.stopPropagation(); } }
+      else loadIndex().then(fire).catch(function () { /* picker still works */ });
+    }, true);
+    root.addEventListener('click', function (e) {
+      if (Date.now() < suppressClickUntil) { e.preventDefault(); e.stopPropagation(); }
+    }, true);
+  }
+
   // ---------------------------------------------------------- Sameh Doss colours
   // Textbook palette: every bone/part its own saturated colour, fixed per
   // bone on every screen; right/left share the colour (side shown by name).
@@ -197,6 +358,7 @@
     els.nameChip.append(title, h('span', { text: (pn.bone ? pn.bone + ' · ' : '') + L('جزء مشتق من حدود العظمة', 'derived region of the bone') }));
     els.nameChip.hidden = false; S.nameShown = true;
     els.nameBtn.setAttribute('aria-pressed', 'true');
+    S.explainPart = pn; S.explainFj = null; renderExplain();
   }
 
   function ensureNormals(mesh) {
@@ -383,6 +545,10 @@
       '.axo-name{position:absolute;top:54px;inset-inline-start:10px;max-width:78%;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:3}',
       '.axo-name b{direction:ltr;display:block;font-size:1.05rem}.axo-name span{font-size:.75rem;opacity:.75}',
       '.axo-name[hidden]{display:none!important}',
+      '.axo-explain{position:absolute;inset:auto 8px 34px 8px;max-height:min(62%,430px);overflow:auto;z-index:6;background:color-mix(in srgb,var(--surface,#fff) 97%,transparent);color:var(--text,#111);border:1px solid var(--border,#e5e7eb);border-radius:16px;padding:12px;box-shadow:0 12px 34px rgba(0,0,0,.24);pointer-events:auto;display:grid;gap:9px;line-height:1.75}',
+      '.axo-explain[hidden]{display:none!important}',
+      '.axo-explain-head{display:flex;align-items:center;gap:8px}.axo-explain-head b{flex:1;font-size:1rem}.axo-explain h4{margin:2px 0;font-size:1rem;direction:ltr;text-align:start}.axo-explain p{margin:0;font-size:.92rem}.axo-explain .en{direction:ltr;text-align:start;opacity:.86}.axo-explain .meta{font-size:.76rem;opacity:.72;direction:ltr;text-align:start}.axo-explain .parts{display:flex;flex-wrap:wrap;gap:5px;direction:ltr}.axo-explain .parts span{border:1px solid var(--border,#e5e7eb);border-radius:99px;padding:3px 8px;font-size:.78rem;background:var(--surface2,#f3f4f6)}',
+      '.axo-explain label{font-weight:800;font-size:.88rem}.axo-note-colors{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.axo-note-colors button{width:34px;height:34px;min-height:34px;border-radius:50%;border:2px solid var(--border,#e5e7eb);cursor:pointer;padding:0}.axo-note-colors button[aria-pressed="true"]{outline:3px solid var(--accent,#6d28d9);outline-offset:2px}.axo-word-dot{display:inline-block;width:13px;height:13px;border-radius:50%;vertical-align:-1px;margin-inline-end:6px;border:1px solid rgba(0,0,0,.25)}.axo-explain textarea{width:100%;box-sizing:border-box;min-height:76px;resize:vertical;border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:10px;background:var(--surface,#fff);color:var(--text,#111);font:inherit;font-size:16px;line-height:1.7}.axo-explain .note-status{font-size:.76rem;opacity:.72}.axo-explain .axo-btn{min-height:40px}',
       '.axo-hint{position:absolute;bottom:10px;inset-inline:0;text-align:center;font-size:.78rem;opacity:.75;pointer-events:none;z-index:2;padding:0 12px}',
       '.axo-load{position:absolute;inset:auto 8px 8px 8px;display:grid;place-items:center;z-index:4;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);border-radius:12px;padding:8px;pointer-events:auto}',
       '.axo-load[hidden]{display:none!important}',
@@ -429,7 +595,7 @@
 
   // ---------------------------------------------------------- viewer state
   var S = {
-    open: false, minimized: false, mode: 'pick', items: [], nameShown: false,
+    open: false, minimized: false, mode: 'pick', items: [], nameShown: false, explainShown: false, explainPart: null, explainFj: null, wordLink: null,
     snapshot: null, loadMs: null, tris: 0, packFrom: null, token: 0,
     three: null, renderer: null, scene: null, camera: null, controls: null,
     group: null, ghost: null, raf: 0, lastPack: null, lastScene: null, autoRotate: false, sameh: null, side: 'pair', exactFjs: []
@@ -624,12 +790,13 @@
     els.sub = h('small'); els.title.append(els.sub);
     els.pickBtn = h('button', { class: 'axo-btn', type: 'button', text: L('بنية أخرى', 'Another'), onclick: function () { showPicker(); } });
     els.nameBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-pressed': 'false', text: L('الاسم', 'Name'), onclick: function () { setNameShown(!S.nameShown); } });
+    els.explainBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-pressed': 'false', text: L('شرح', 'Explain'), onclick: function () { setExplainShown(!S.explainShown); } });
     els.ghostBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-pressed': 'false', text: L('السياق', 'Context'), onclick: function () { toggleGhost(); } });
     els.sideBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('الجهة: زوج', 'Side: pair'), onclick: function () { cycleSide(); } });
     els.structsBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('البنى', 'Structures'), onclick: function () { els.structs.hidden = !els.structs.hidden; } });
     els.closeBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إغلاق والعودة للقراءة', 'Close and return to reading'), text: '✕', onclick: function () { close(); } });
     els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: L('✥ تحريك', '✥ Move') });
-    els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.closeBtn);
+    els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.pickBtn, els.nameBtn, els.explainBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.closeBtn);
     var head = els.head;
 
     els.nameChip = h('div', { class: 'axo-name', hidden: '' });
@@ -639,7 +806,8 @@
     els.err = h('div', { class: 'axo-err', hidden: '', role: 'alert' });
     els.banner = h('div', { class: 'axo-banner', hidden: '' });
     els.structs = h('div', { class: 'axo-structs', hidden: '' });
-    els.stage = h('div', { class: 'axo-stage' }, els.banner, els.nameChip, els.hint, els.load, els.err, els.structs);
+    els.explain = h('section', { class: 'axo-explain', hidden: '', 'aria-label': L('شرح ونص المجسم', 'Model explanation and text') });
+    els.stage = h('div', { class: 'axo-stage' }, els.banner, els.nameChip, els.explain, els.hint, els.load, els.err, els.structs);
 
     els.search = h('input', { class: 'axo-search', type: 'search', placeholder: L('ابحث بالإنجليزية أو العربية… femur / عظم الفخذ', 'Search in English or Arabic… femur'), 'aria-label': L('بحث عن بنية تشريحية', 'Search anatomical structures') });
     els.chips = h('div', { class: 'axo-chips' });
@@ -670,6 +838,97 @@
     els.title.childNodes[0] && els.title.childNodes[0].remove();
     els.title.prepend(document.createTextNode(main)); els.sub.textContent = sub || '';
   }
+
+  /* v5.374 Fariss: «عايز اضيف شرح ونص للمجسم» — explanation + text live
+     WITH the summoned model: Arabic explanation, English text, bone parts,
+     and Fariss's own note saved on-device per structure/part. Positional
+     facts come from the BodyParts3D index only; nothing is invented. */
+  var SYS_LABELS = { skeleton: ['الهيكل العظمي', 'Skeleton'], muscles: ['العضلات', 'Muscles'], joints: ['المفاصل والأربطة', 'Joints & ligaments'], cardiovascular: ['القلب والأوعية', 'Heart & vessels'], nervous: ['الجهاز العصبي', 'Nervous system'], digestive: ['الجهاز الهضمي', 'Digestive system'], respiratory: ['الجهاز التنفسي', 'Respiratory system'], urinary: ['البولي والتناسلي', 'Urinary & genital'], lymphatic: ['الجهاز اللمفي', 'Lymphatic system'], sensory: ['الأعضاء الحسية', 'Sensory organs'], endocrine: ['الغدد الصماء', 'Endocrine'], skin: ['الجلد والأنسجة الخارجية', 'Skin & external tissues'], 'lower-exact': ['الطرف السفلي الدقيق', 'Lower limb exact'] };
+  function systemLabel(sys) { var x = SYS_LABELS[sys]; return x ? L(x[0], x[1]) : (sys || ''); }
+  function explainItems() {
+    if (S.explainFj) { var hit = S.items.filter(function (x) { return x.fj === S.explainFj; }); if (hit.length) return hit; }
+    return S.items || [];
+  }
+  function explainNoteKey() {
+    var ids = explainItems().map(function (x) { return x.fj; }).join('+') || 'model';
+    return 'apex.axo.note.' + ids + (S.explainPart ? '.' + S.explainPart.label : '');
+  }
+  function savedExplainNote() { try { return localStorage.getItem(explainNoteKey()) || ''; } catch (e) { return ''; } }
+  function explanationText() {
+    var lines = [L('شرح ونص المجسم', 'Model explanation and text')];
+    if (S.wordLink) lines.push(L('الكلمة المضغوطة داخل الملف: «', 'Tapped word in the document: “') + S.wordLink.word + '»' + (S.wordLink.phrase && S.wordLink.phrase !== S.wordLink.word ? ' · ' + S.wordLink.phrase : '') + (S.wordLink.page ? L(' · صفحة/شريحة ', ' · page/slide ') + S.wordLink.page : '') + (S.wordLink.color ? L(' · لون التظليل ', ' · highlight colour ') + S.wordLink.color : ''));
+    if (S.explainPart) lines.push('', S.explainPart.label + (S.explainPart.bone ? ' — ' + S.explainPart.bone : ''),
+      L('الجزء المضغوط من العظمة؛ اسمه وحده ظاهر على المجسم، وباقي الأجزاء ملونة بدرجات عظمية حقيقية. حدود الجزء مشتقة من حدود العظمة.', 'The pressed region of the bone; only its name is shown on the model, and the other regions use real-bone shades. Region boundaries are derived from the bone bounds.'));
+    explainItems().forEach(function (x) {
+      var sys = systemLabel(x.sys), parts = isBone(x) ? bonePartsFor(x) : null;
+      lines.push('', x.en + (x.ar ? ' — ' + x.ar : '') + (x.side ? ' — ' + x.side : ''));
+      lines.push(L('هذا هو ', 'This is the ') + (x.ar || x.en) + (x.ar && x.en ? ' (' + x.en + ')' : '') +
+        (sys ? L('، ضمن ', ', in the ') + sys : '') + (x.side ? L('، الجهة: ', ', side: ') + x.side : '') + '.');
+      lines.push(x.en + (x.side ? ' (' + x.side + ')' : '') + (sys ? ' — ' + sys + '.' : '.'));
+      if (parts && parts.length) lines.push(L('أجزاء العظمة المسماة: ', 'Named bone parts: ') + parts.map(function (p) { return p[0]; }).join(' · ') + '.',
+        L('اضغط أي جزء ملون على المجسم ليظهر اسم ذلك الجزء وحده. حدود الأجزاء مشتقة من حدود العظمة، لا هندسة مخترعة.', 'Tap any coloured region on the model to show only that part name. Part boundaries are derived from the bone bounds, not invented geometry.'));
+      lines.push(x.fj + ' · ' + x.pack + (x.sys ? ' · ' + x.sys : ''));
+    });
+    lines.push('', L('المصدر: BodyParts3D © DBCLS · CC BY 4.0. الشرح موضعي من بيانات النموذج، وليس ادعاء وظيفة أو اعتمادًا طبيًا.', 'Source: BodyParts3D © DBCLS · CC BY 4.0. Positional explanation from model data, not a function claim or medical approval.'));
+    var note = savedExplainNote(); if (note) lines.push('', L('نصي:', 'My text:'), note);
+    return lines.join('\n');
+  }
+  function renderExplain() {
+    if (!els.explain || !els.explainBtn) return;
+    els.explainBtn.setAttribute('aria-pressed', String(!!S.explainShown));
+    els.explain.hidden = !S.explainShown || !S.items.length;
+    if (els.explain.hidden) return;
+    els.explain.textContent = '';
+    var closeBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إغلاق الشرح', 'Close explanation'), text: '✕', onclick: function () { setExplainShown(false); } });
+    els.explain.append(h('div', { class: 'axo-explain-head' }, h('b', { text: L('شرح ونص المجسم', 'Model explanation and text') }), closeBtn));
+    if (S.wordLink) { var wp = h('p', {}); if (S.wordLink.color) wp.append(h('span', { class: 'axo-word-dot', style: 'background:' + S.wordLink.color })); wp.append(document.createTextNode(L('الكلمة المظللة/المضغوطة داخل الملف: «', 'Highlighted/tapped word in the document: “') + S.wordLink.word + '»' + (S.wordLink.phrase && S.wordLink.phrase !== S.wordLink.word ? ' · ' + S.wordLink.phrase : '') + (S.wordLink.page ? L(' · صفحة/شريحة ', ' · page/slide ') + S.wordLink.page : ''))); els.explain.append(wp); if (S.wordLink.color) els.explain.style.borderTop = '5px solid ' + S.wordLink.color; }
+    if (S.explainPart) {
+      els.explain.append(h('h4', { text: S.explainPart.label + (S.explainPart.bone ? ' — ' + S.explainPart.bone : '') }),
+        h('p', { text: L('الجزء المضغوط من العظمة؛ اسمه وحده ظاهر على المجسم، وباقي الأجزاء ملونة بدرجات عظمية حقيقية. حدود الجزء مشتقة من حدود العظمة.', 'The pressed region of the bone; only its name is shown on the model, and the other regions use real-bone shades. Region boundaries are derived from the bone bounds.') }));
+    }
+    explainItems().forEach(function (x) {
+      var sys = systemLabel(x.sys), parts = isBone(x) ? bonePartsFor(x) : null;
+      els.explain.append(h('h4', { text: x.en + (x.ar ? ' — ' + x.ar : '') + (x.side ? ' — ' + x.side : '') }));
+      els.explain.append(h('p', { text: L('هذا هو ', 'This is the ') + (x.ar || x.en) + (x.ar && x.en ? ' (' + x.en + ')' : '') +
+        (sys ? L('، ضمن ', ', in the ') + sys : '') + (x.side ? L('، الجهة: ', ', side: ') + x.side : '') + '.' }));
+      els.explain.append(h('p', { class: 'en', text: x.en + (x.side ? ' (' + x.side + ')' : '') + (sys ? ' — ' + sys + '.' : '.') }));
+      if (parts && parts.length) {
+        var row = h('div', { class: 'parts', 'aria-label': L('أجزاء العظمة المسماة', 'Named bone parts') });
+        parts.forEach(function (p) { row.append(h('span', { text: p[0] })); });
+        els.explain.append(h('p', { text: L('أجزاء العظمة المسماة — اضغط أي جزء ملون على المجسم ليظهر اسم ذلك الجزء وحده:', 'Named bone parts — tap any coloured region on the model to show only that part name:') }), row,
+          h('p', { text: L('حدود الأجزاء مشتقة من حدود العظمة، لا هندسة مخترعة.', 'Part boundaries are derived from the bone bounds, not invented geometry.') }));
+      }
+      els.explain.append(h('div', { class: 'meta', text: x.fj + ' · ' + x.pack + (x.sys ? ' · ' + x.sys : '') }));
+    });
+    els.explain.append(h('p', { text: L('المصدر: BodyParts3D © DBCLS · CC BY 4.0. الشرح موضعي من بيانات النموذج، وليس ادعاء وظيفة أو اعتمادًا طبيًا.', 'Source: BodyParts3D © DBCLS · CC BY 4.0. Positional explanation from model data, not a function claim or medical approval.') }));
+    var noteId = 'axo-model-note';
+    var note = h('textarea', { id: noteId, dir: 'auto', rows: '3', placeholder: L('اكتب نصك أو ملاحظتك عن هذا المجسم هنا…', 'Write your text or note about this model here…'), 'aria-label': L('نصي عن المجسم', 'My text about the model') });
+    note.value = savedExplainNote();
+    var status = h('div', { class: 'note-status', role: 'status', text: note.value ? L('نصك محفوظ على جهازك لهذا المجسم.', 'Your text is saved on this device for this model.') : L('يُحفظ تلقائيًا على جهازك أثناء الكتابة.', 'Saved automatically on this device as you write.') });
+    note.addEventListener('input', function () {
+      try { if (note.value) localStorage.setItem(explainNoteKey(), note.value); else localStorage.removeItem(explainNoteKey()); status.textContent = L('اتحفظ على جهازك ✓', 'Saved on this device ✓'); }
+      catch (e) { status.textContent = L('تعذّر الحفظ على الجهاز.', 'Could not save on this device.'); }
+    });
+    var copyBtn = h('button', { class: 'axo-btn', type: 'button', text: L('نسخ الشرح والنص', 'Copy explanation and text'), onclick: function () {
+      var txt = explanationText();
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function () { status.textContent = L('اتنسخ الشرح والنص ✓', 'Explanation and text copied ✓'); }, function () { note.focus(); note.select(); });
+      else { note.focus(); note.select(); }
+    } });
+    var NOTE_COLORS = ['#111827', '#6d28d9', '#0f766e', '#b45309', '#be123c', '#1d4ed8'];
+    var colorKey = explainNoteKey() + '.color', savedColor = '';
+    try { savedColor = localStorage.getItem(colorKey) || (S.wordLink && S.wordLink.color) || ''; } catch (e) {}
+    var colorRow = h('div', { class: 'axo-note-colors', role: 'group', 'aria-label': L('لون الكتابة', 'Writing colour') });
+    colorRow.append(h('span', { text: L('لون الكتابة:', 'Writing colour:') }));
+    var paintNote = function (c) { note.style.color = c || ''; note.style.borderColor = c || ''; colorRow.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.color === c)); }); };
+    NOTE_COLORS.forEach(function (c) {
+      var b = h('button', { type: 'button', 'data-color': c, 'aria-label': L('لون كتابة ', 'Writing colour ') + c, 'aria-pressed': 'false', style: 'background:' + c, onclick: function () { try { localStorage.setItem(colorKey, c); } catch (e) {} paintNote(c); status.textContent = L('اتحفظ لون الكتابة على جهازك ✓', 'Writing colour saved on this device ✓'); } });
+      colorRow.append(b);
+    });
+    els.explain.append(h('label', { for: noteId, text: L('نصي للمجسم', 'My text for the model') }), colorRow, note, status, copyBtn);
+    paintNote(savedColor);
+  }
+  function setExplainShown(v) { S.explainShown = !!v; renderExplain(); }
+
   function setNameShown(v) {
     S.nameShown = !!v;
     els.nameBtn.setAttribute('aria-pressed', String(S.nameShown));
@@ -682,6 +941,8 @@
       });
       els.nameChip.hidden = false;
     } else els.nameChip.hidden = true;
+    if (S.nameShown) { S.explainPart = null; S.explainFj = null; }
+    renderExplain();
   }
   function showError(msg, retryFn) {
     if (/Failed to fetch|dynamically imported|NetworkError|Load failed/i.test(String(msg))) {
@@ -727,8 +988,8 @@
   async function showPicker() {
     clearTimeout(headTimer); setHeadHidden(false);
     S.mode = 'pick'; if (els.root) els.root.classList.add('axo-picking'); S.sameh = null; els.banner.hidden = true; els.sideBtn.hidden = true; els.structsBtn.hidden = true;
-    els.stage.hidden = true; els.text.hidden = true; els.pick.hidden = false;
-    setTitle(L('استدعاء بنية تشريحية', 'Summon a structure'), L('اختر عضوا ليظهر فوق المستند', 'Pick a structure to float above the document'));
+    els.stage.hidden = true; els.text.hidden = true; els.pick.hidden = false; S.explainShown = false; S.explainPart = null; S.explainFj = null; renderExplain();
+    setTitle(L('استدعاء بنية تشريحية', 'Summon a structure'), L('اختر عضوا، أو اضغط كلمة تشريحية داخل PDF/PPT ليظهر مجسمها فوق المستند', 'Pick a structure, or tap an anatomical word inside the PDF/PPT to summon its model above the document'));
     setNameShown(false);
     try { await loadIndex(); renderChips(); renderList(els.search.value); renderSamehBox(); setTimeout(function () { els.search.focus({ preventScroll: true }); }, 60); }
     catch (e) { showError(e.message, showPicker); }
@@ -795,7 +1056,7 @@
     var items = (fjs || []).map(function (fj) { return typeof fj === 'string' ? byFj.get(fj) : fj; }).filter(Boolean);
     if (!items.length) { showError(L('بنية غير معروفة', 'Unknown structure')); return; }
     var my = ++S.token, t0 = performance.now();
-    S.mode = 'view'; if (els.root) els.root.classList.remove('axo-picking'); S.items = items; S.tris = 0; S.loadMs = null; S.exactFjs = items.map(function (x) { return x.fj; }); setNameShown(false);
+    S.mode = 'view'; if (els.root) els.root.classList.remove('axo-picking'); S.items = items; S.tris = 0; S.loadMs = null; S.exactFjs = items.map(function (x) { return x.fj; }); S.explainPart = null; S.explainFj = null; setNameShown(false); renderExplain();
     els.pick.hidden = true; els.text.hidden = true; els.stage.hidden = false; els.err.hidden = true; els.structs.hidden = true;
     els.load.hidden = false; els.loadBar.style.width = '4%';
     setTitle(L('جارٍ استدعاء العضو…', 'Summoning structure…'), items.map(function (x) { return x.pack; }).join(' · '));
@@ -830,13 +1091,16 @@
         els.stage.prepend(S.renderer.domElement);
         S.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
         S.controls = new T.OrbitControls(S.camera, S.renderer.domElement);
-        S.controls.enableDamping = true; S.controls.dampingFactor = 0.08;
+        S.controls.enableDamping = true; S.controls.dampingFactor = 0.14; /* v5.373 less lag/rubber-band while rotating the summoned bone */
         S.controls.enablePan = false; S.controls.autoRotateSpeed = 2.2;
         /* v5.371 Fariss: «ما بفرز دوران من سحب» — فرز واضح: إصبع على العظمة
            = تدوير فقط، قرص = تكبير فقط، التحريك من مقبض ✥ فقط. */
         S.controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
+        var lastStageW = 0, lastStageH = 0;
         new ResizeObserver(function () {
           var w = els.stage.clientWidth, hgt = els.stage.clientHeight; if (!w || !hgt) return;
+          if (w === lastStageW && hgt === lastStageH) return; /* v5.373 setSize resets the canvas: same-size callbacks flickered the model */
+          lastStageW = w; lastStageH = hgt;
           S.renderer.setSize(w, hgt); S.camera.aspect = w / hgt; S.camera.updateProjectionMatrix();
         }).observe(els.stage);
         var downAt = null;
@@ -999,6 +1263,7 @@
     /* English name only (Fariss ruling) */
     els.nameChip.hidden = false; S.nameShown = true;
     els.nameBtn.setAttribute('aria-pressed', 'true');
+    S.explainPart = null; S.explainFj = fj; renderExplain();
   }
   function renderStructList(entry) {
     els.structs.textContent = '';
@@ -1099,10 +1364,26 @@
       /* reader stays scrollable: organ floats in transparent space */
     }
     if (opts.sameh || opts.imageId) { openSameh(opts.sameh || opts.imageId, opts); return; }
+    if (opts.wordHit && opts.wordHit.item) {
+      var hit0 = opts.wordHit;
+      S.wordLink = { word: opts.word || hit0.phrase, phrase: hit0.phrase, page: opts.page || (window.APEX_CURSOR || {}).page || null, color: opts.highlightColor || null };
+      S.explainShown = true;
+      summon([hit0.item.fj]).then(function () {
+        if (hit0.part) { S.explainPart = { label: hit0.part, bone: hit0.boneEn || hit0.item.en, color: PART_COLORS[0] }; showPartName(S.explainPart); }
+        renderExplain();
+      });
+      ensureLoop(); return;
+    }
     if (opts.fj || opts.fjs || opts.query) {
       loadIndex().then(function () {
         var list = opts.fjs || (opts.fj ? [opts.fj] : []);
-        if (opts.query) { var x = resolve(opts.query); if (x) list = [x.fj]; }
+        if (opts.query) {
+          var hit = resolveWordText(opts.query);
+          if (hit) { open(Object.assign({}, opts, { query: null, wordHit: hit, word: String(opts.query).trim() })); return; }
+          if (opts.onlyIfHit) return; /* highlighting a non-anatomical word stays a plain highlight */
+          showPicker().then(function () { els.search.value = String(opts.query).trim(); renderList(els.search.value); });
+          return;
+        }
         if (list.length) summon(list); else showPicker();
       }).catch(function (e) { showPicker(); showError(e.message); });
     } else {
@@ -1141,12 +1422,12 @@
     els.root.hidden = true; els.mini.hidden = true;
     document.documentElement.style.overflow = '';
     disposeScene();
-    S.items = []; S.exactFjs = []; S.sameh = null; S.nameShown = false; S.snapshot = null; els.banner.hidden = true;
+    S.items = []; S.exactFjs = []; S.sameh = null; S.nameShown = false; S.explainShown = false; S.explainPart = null; S.explainFj = null; S.wordLink = null; S.snapshot = null; els.banner.hidden = true; renderExplain();
     window.dispatchEvent(new CustomEvent('apex:anatomy-close', { detail: res }));
   }
   function state() {
     return {
-      open: S.open, minimized: S.minimized, autoHidden: !!S.autoHidden, mode: S.mode, nameShown: S.nameShown,
+      open: S.open, minimized: S.minimized, autoHidden: !!S.autoHidden, mode: S.mode, nameShown: S.nameShown, explainShown: !!S.explainShown, explainPart: S.explainPart ? S.explainPart.label : null, wordLink: S.wordLink,
       fjs: S.items.map(function (x) { return x.fj; }), ens: S.items.map(function (x) { return x.en; }),
       packs: [...new Set(S.items.map(function (x) { return x.pack; }))],
       loadMs: S.loadMs, tris: S.tris, packFrom: S.packFrom, packMissing: (S.packMissing || []).slice(),
@@ -1171,6 +1452,7 @@
     return b;
   }
   function inject(root) {
+    wireWordLink(root);
     // v5.298/v5.304: PPT and PDF readers own their toolbars (anatomy lives
     // once in each More menu); injecting bar/strip copies made duplicates.
     // The floating button still appears when tools are hidden (rd-float).
@@ -1250,7 +1532,7 @@
     summon: function (fjs) { open({ fjs: Array.isArray(fjs) ? fjs : [fjs] }); },
     summonQuery: function (q) { open({ query: q }); },
     state: state, rotateBy: rotateBy, zoomBy: zoomBy, resetView: resetView,
-    setNameShown: setNameShown, search: search, resolve: resolve,
+    setNameShown: setNameShown, setExplainShown: setExplainShown, explanationText: explanationText, resolveWord: function (text) { return loadIndex().then(function () { return resolveWordText(text); }); }, search: search, resolve: resolve,
     ready: function (fj) { return loadIndex().then(function () { return engineMissing(); }).then(function (m) { var out = { index: true, engineMissing: m.length }; if (!fj) return out; var x = byFj.get(fj) || resolve(fj); if (!x) return out; return packsMissing([x.pack]).then(function (pm) { out.pack = x.pack; out.packMissing = pm; return out; }); }); },
     packStatus: function (pack) { return packCached(pack).then(function (c) { return { pack: pack, cached: c }; }); }, _scan: scan,
     openSameh: openSameh, resolveSameh: function (id) { return loadSameh().then(function () { return resolveSameh(id); }); },
