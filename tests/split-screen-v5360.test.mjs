@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+const js = readFileSync(new URL('../apex-split.js', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL'), name); };
+t('script tag in index', html.includes('apex-split.js?v=5.362'));
+t('SW 5.362', sw.includes("SW_VERSION = '5.362'"));
+t('precache includes split', sw.includes('./apex-split.js'));
+t('button injected in reader toolbar', js.includes('apex-split-btn') && js.includes('.pdf-viewer,.ppt-viewer'));
+t('zero gaps grid', js.includes('gap:0!important') && js.includes('padding:0!important'));
+t('all tabs', ['anatomy','exams','flashcards','ai','notes','mindstudio','library'].every(r => js.includes("'" + r + "'")));
+t('draggable divider + saved ratio', js.includes('pointerdown') && js.includes('apex-split-ratio'));
+t('portrait top/bottom + landscape side', js.includes('gridTemplateRows') && js.includes('gridTemplateColumns'));
+t('no nesting in pane', js.includes('window.top !== window.self'));
+t('close restores', js.includes('apex-split-on') && js.includes('function close'));
+console.log(pass + '/' + (pass + fail)); process.exit(fail ? 1 : 0);
