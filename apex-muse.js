@@ -564,6 +564,19 @@
      and plays offline inside the bubble/viewer. */
   var mediaCache = {};   // id -> {url,name,mime,size}
   var dlProgress = {};   // message id -> {done,total}
+  var dlFailed = {};     // v5.395: message id -> clear Arabic failure reason (retry on the card)
+  function downloadErrorText(e) {
+    var raw = String((e && e.message) || e || '').toLowerCase();
+    if (!navigator.onLine || /failed to fetch|network|load failed|timeout|timed out/.test(raw))
+      return 'ما نزل الملف: الاتصال انقطع أو ضعيف. بياناتك محفوظة، والأجزاء النازلة ما بتتعاد.';
+    if (/quota|storage|indexeddb|no space|database/.test(raw))
+      return 'ما نزل الملف: مساحة التخزين على الجهاز ما كافية أو قاعدة البيانات مشغولة. حرّر مساحة ثم أعد المحاولة.';
+    if (/401|403|unauthorized/.test(raw))
+      return 'ما نزل الملف: الوسيط رفض الطلب (ربط الحساب يحتاج تحديث). أعد ربط Muse من الإعدادات ثم أعد المحاولة.';
+    if (/404|not_found|single_message_missing/.test(raw))
+      return 'ما نزل الملف: الملف ما موجود عند الوسيط بهذا المرجع. أعد المحاولة، ولو اتكرر صوّر الرسالة دي لزولاي.';
+    return 'ما نزل الملف لسبب غير متوقع. أعد المحاولة، ولو اتكرر صوّر الرسالة دي لزولاي.';
+  }
   var upProgress = {};   // client_id -> {done,total,name}
   var transferring = {}; // guard: one runner per job/message
   function tdb() {
@@ -919,12 +932,15 @@
             return tDel('dlchunks', m.id + ':' + i).catch(function () {});
           }));
         }).then(function () {
+          delete dlFailed[m.id];
           renderStatus('اتحفظ ' + name + ' في وسائطي ومكتبة APEX — متاح أوفلاين ✅');
           render();
         });
       });
     }).catch(function (e) {
-      renderStatus('وقف تنزيل ' + name + ' (' + (e.message || e) + ') — حيكمل تلقائيًا');
+      dlFailed[m.id] = downloadErrorText(e);
+      renderStatus(dlFailed[m.id]);
+      render();
     }).then(function () {
       delete transferring['dl:' + m.id];
       delete dlProgress[m.id]; refreshProgressBar();
@@ -935,12 +951,18 @@
   function ensureAllReplyMedia() { /* intentionally no-op */ }
   function downloadReplyMedia(m) {
     var mediaId = 'reply:' + m.id;
+    delete dlFailed[m.id];
     if (mediaCache[mediaId]) { render(); return Promise.resolve(); }
+    var fail = function (e) {
+      dlFailed[m.id] = downloadErrorText(e);
+      renderStatus(dlFailed[m.id]);
+      render();
+    };
     if (m.reply && m.reply.parts) return ensureReplyMedia(m);
     if (m.reply && m.reply.b64) {
       var mime = sniffMime(m.reply.b64, m.reply.att_mime, m.reply.att_name);
       return saveToMedia(mediaId, m.reply.att_name || ('مرفق من ' + name()), mime,
-        base64Blob(m.reply.b64, mime)).then(function () { render(); });
+        base64Blob(m.reply.b64, mime)).then(function () { render(); }).catch(fail);
     }
     return fetchSingleMessage(m).then(function(m2) {
       if (m2 && m2.reply && m2.reply.parts) return ensureReplyMedia(m2);
@@ -955,10 +977,8 @@
           render();
         });
       }
-      renderStatus('تعذّر تنزيل هذا الملف وحده — تأكد أن الوسيط محدّث ثم أعد الضغط');
-    }).catch(function() {
-      renderStatus('تعذّر تنزيل هذا الملف وحده — تأكد أن الوسيط محدّث ثم أعد الضغط');
-    });
+      throw new Error('single_message_missing');
+    }).catch(fail);
   }
   function fetchSingleMessage(m) {
     var q = m?.id ? 'id=' + encodeURIComponent(m.id) : 'client_id=' + encodeURIComponent(m?.client_id || '');
@@ -1708,9 +1728,10 @@
       var card0 = el('div', 'amr-filecard');
       var ic0 = el('span', 'ic'); ic0.innerHTML = SVG[kind] || SVG.file;
       var mid0 = el('span'); mid0.append(el('div', 'nm', att.name || 'ملف'),
-        el('div', 'sz', (size ? formatSize(size) : 'الحجم غير معروف') + ' · اضغط تنزيل عشان ينزل هذا الملف وحده'));
+        el('div', 'sz', att.failed ? att.failed
+          : (size ? formatSize(size) : 'الحجم غير معروف') + ' · اضغط تنزيل عشان ينزل هذا الملف وحده'));
       var dl0 = el('button', 'amr-dlbtn'); dl0.type = 'button';
-      dl0.innerHTML = SVG.download + '<span>تنزيل</span>';
+      dl0.innerHTML = SVG.download + '<span>' + (att.failed ? 'إعادة المحاولة' : 'تنزيل') + '</span>';
       dl0.setAttribute('aria-label', 'تنزيل ' + (att.name || 'الملف'));
       dl0.onclick = function (e) { e.stopPropagation(); dl0.disabled = true;
         dl0.querySelector('span').textContent = 'جارٍ التنزيل…'; att.onDownload && att.onDownload(); };
@@ -1821,7 +1842,7 @@
           a.appendChild(renderMedia({ b64: got ? m.reply.b64 : null, url: got && got.url, blob: got && got.blob,
             name: m.reply.att_name || ('مرفق من ' + name()), mime: m.reply.att_mime,
             size: m.reply.att_size, progress: dlProgress[m.id] || null,
-            needsDownload: !got && !dlProgress[m.id],
+            needsDownload: !got && !dlProgress[m.id], failed: dlFailed[m.id] || null,
             onDownload: function () { downloadReplyMedia(m); } }));
         }
         if (m.reply.text) a.appendChild(el('div', null, m.reply.text));
