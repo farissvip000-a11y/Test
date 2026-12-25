@@ -13,5 +13,5 @@ t('pref restored on build', () => assert.match(v5238, /if \(pref\.explainOff\) r
 t('overlay close persists off', () => assert.match(overlay, /function setExplainShown\(v\) \{ setExplainOff\(!v\)/));
 t('word summon never auto-reopens folded explain', () => assert.match(overlay, /S\.explainShown = !explainOff\(\)/));
 t('shared pref key', () => assert.match(overlay, /apex\.v5238\.layout/));
-t('version 5.378', () => assert.match(index, /apex-v5238\.js\?v=5\.378/));
+t('version 5.383', () => assert.match(index, /apex-v5238\.js\?v=5\.382/));
 console.log(`explain-fold-off-v5377: ${n}/${n} PASS`);

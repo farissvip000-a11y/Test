@@ -71,19 +71,32 @@ async function folderPicker(subjectId, excludeFolderId = null) {
 async function rootView(root, params) {
   const prefs = getPrefs(); let view = prefs.libraryView; let tab = params.tab || 'subjects'; let sem = params.sem || '';
   let q = params.q || '';
-  const body = h('div'); const searchBox = h('input', { type: 'search', placeholder: t('search_library'), value: q, 'aria-label': t('search_library'), dir: 'auto' });
+  const body = h('div'); const searchBox = h('input', { type: 'search', placeholder: t('search_library'), value: q, 'aria-label': t('search_library'), dir: 'auto', autocomplete: 'off' });
+  // v5.379 Fariss: search keyboard wrote ONE letter then stopped. Cause: draw()
+  // cleared body (removing the focused searchBox from the DOM) and re-appended
+  // it — Android drops focus/keyboard when the focused input is detached.
+  // Fix: toolbar + searchBox are mounted ONCE and never removed; draw() only
+  // repaints the results container and the small slots beside the search box.
+  const semSlot = h('span'); const viewSlot = h('span'); const tabsSlot = h('span');
+  const toolbar = h('div', { class: 'toolbar' }, searchBox, semSlot, viewSlot, tabsSlot);
+  const out = h('div');
+  body.append(toolbar, out);
   root.append(pageHead(t('nav_library'), t('library_sub'),
     overflowMenu([{ icon: 'plus', label: t('add_semester'), run: addSemester }]),
     h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: () => addSubject(), html: icon('plus') + `<span>${t('add_subject')}</span>` })), body);
+  let drawSeq = 0;
   const draw = async () => {
+    const seq = ++drawSeq;
     const [subjects, semesters, docs, tasks] = await Promise.all([repo.listSubjects(), repo.listSemesters(), db.getAll('documents'), db.getAll('tasks')]);
-    body.textContent = '';
-    const semSel = h('select', { style: { maxWidth: '220px' }, onchange: (e) => { sem = e.target.value; draw(); } },
-      h('option', { value: '' }, t('all_semesters')), semesters.map((s) => h('option', { value: s.id, selected: s.id === sem }, s.name)));
-    const viewBtn = h('button', { class: 'btn ghost icon', title: t('view_toggle'), 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') });
-    body.append(h('div', { class: 'toolbar' }, searchBox, semSel, viewBtn,
-      tabs([{ id: 'subjects', label: t('subjects') }, { id: 'favorites', label: t('favorites') }, { id: 'recent', label: t('recent') }], q ? '' : tab, (id) => { tab = id; q = ''; searchBox.value = ''; draw(); })));
-    const out = h('div');
+    if (seq !== drawSeq) return; // a newer keystroke already repainted
+    semSlot.textContent = '';
+    semSlot.append(h('select', { style: { maxWidth: '220px' }, onchange: (e) => { sem = e.target.value; draw(); } },
+      h('option', { value: '' }, t('all_semesters')), semesters.map((s) => h('option', { value: s.id, selected: s.id === sem }, s.name))));
+    viewSlot.textContent = '';
+    viewSlot.append(h('button', { class: 'btn ghost icon', title: t('view_toggle'), 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') }));
+    tabsSlot.textContent = '';
+    tabsSlot.append(tabs([{ id: 'subjects', label: t('subjects') }, { id: 'all', label: L('كل الملفات', 'All files') }, { id: 'favorites', label: t('favorites') }, { id: 'recent', label: t('recent') }], q ? '' : tab, (id) => { tab = id; q = ''; searchBox.value = ''; draw(); }));
+    out.textContent = '';
     if (q) {
       // v5.162 hybrid search: Arabic-normalized + fuzzy, ranked by relevance.
       if (!window.ApexQuality) { try { await loadQuality(); } catch (e) { /* fall back below */ } }
@@ -103,13 +116,29 @@ async function rootView(root, params) {
       }
       out.append(await docGrid(hits, subjects, view, null, rootDocMenu, snippets));
       if (!hits.length) out.append(emptyState(t('no_results'), 'empty-library'));
+    } else if (tab === 'all') {
+      // v5.379: every file in the APEX library, newest first — including
+      // generated/received files saved without a subject (subjectId null),
+      // which before were invisible everywhere except search.
+      const all = docs.slice().sort((a, b) => Math.max(b.updated || 0, b.created || 0) - Math.max(a.updated || 0, a.created || 0));
+      out.append(h('h3', { class: 'mb' }, L('كل ملفات مكتبة APEX', 'All APEX library files') + ` (${all.length})`));
+      out.append(all.length ? await docGrid(all, subjects, view, null, rootDocMenu) : emptyState(t('no_results'), 'empty-library'));
     } else if (tab === 'favorites') {
       const fav = docs.filter((d) => d.favorite);
       out.append(fav.length ? await docGrid(fav, subjects, view, null, rootDocMenu) : emptyState(t('no_favorites'), 'empty-library'));
     } else if (tab === 'recent') {
-      const rec = docs.filter((d) => d.lastOpened).sort((a, b) => b.lastOpened - a.lastOpened).slice(0, 24);
+      const rec = docs.filter((d) => d.lastOpened || d.updated || d.created).sort((a, b) => Math.max(b.lastOpened || 0, b.updated || 0, b.created || 0) - Math.max(a.lastOpened || 0, a.updated || 0, a.created || 0)).slice(0, 24);
       out.append(rec.length ? await docGrid(rec, subjects, view, null, rootDocMenu) : emptyState(t('no_recent'), 'empty-library'));
     } else {
+      // v5.379 Fariss: "مكتبة APEX دي وين، الملف بظهر بعد البحث بس" — generated
+      // files save with subjectId null, so the subjects tab never showed them.
+      // Latest files (any subject or none) now sit at the top of the library.
+      const latest = docs.slice().sort((a, b) => Math.max(b.updated || 0, b.created || 0) - Math.max(a.updated || 0, a.created || 0)).slice(0, 12);
+      if (latest.length) {
+        out.append(h('h3', { class: 'mb' }, L('أحدث الملفات في مكتبة APEX', 'Latest files in the APEX library')));
+        out.append(await docGrid(latest, subjects, view, null, rootDocMenu));
+        out.append(h('h3', { class: 'mb mt' }, t('subjects')));
+      }
       const list = (await orderItems(subjects, 'subjects')).filter((s) => !sem || s.semesterId === sem);
       if (!list.length) out.append(emptyState(t('no_subjects'), 'empty-library', h('button', { class: 'btn', onclick: () => addSubject(), html: icon('plus') + `<span>${t('add_subject')}</span>` })));
       else {
@@ -128,7 +157,6 @@ async function rootView(root, params) {
         out.append(grid);
       }
     }
-    body.append(out);
   };
   searchBox.addEventListener('input', debounce(() => { q = searchBox.value.trim(); draw(); }, 200));
   await draw();
@@ -431,8 +459,17 @@ async function subjectView(root, subjectId, folderId) {
       h('button', { class: 'btn ghost', type: 'button', onclick: () => openMedicalImageSearch(subjectId, folderId, draw), html: icon('image') + `<span>${getLang() === 'ar' ? 'بحث صورة' : 'Image search'}</span>` })),
     body);
 
+  // v5.379: same one-letter keyboard bug inside a subject — the search input
+  // was recreated on every draw. Mount it once; draw only repaints results.
+  const subjSearch = h('input', { type: 'search', placeholder: t('search_in_subject'), value: '', 'aria-label': t('search_in_subject'), dir: 'auto', autocomplete: 'off', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
+  const subjViewSlot = h('span');
+  const subjOut = h('div');
+  body.append(h('div', { class: 'toolbar' }, subjSearch, subjViewSlot), subjOut);
+  let subjSeq = 0;
   const draw = async () => {
+    const seq = ++subjSeq;
     const [folders, docs, subjects] = await Promise.all([db.byIndex('folders', 'subjectId', subjectId), db.byIndex('documents', 'subjectId', subjectId), repo.listSubjects()]);
+    if (seq !== subjSeq) return;
     const subFolders = await orderItems(folders.filter((f) => (f.parentId || null) === folderId), 'folders');
     let here = docs.filter((d) => (d.folderId || null) === folderId);
     if (q) { // v5.162 hybrid search (normalized Arabic + fuzzy, ranked)
@@ -442,9 +479,9 @@ async function subjectView(root, subjectId, folderId) {
         : docs.filter((d) => (d.name + ' ' + (d.textCache || '')).toLowerCase().includes(q.toLowerCase()));
     }
     else here = await orderItems(here, 'documents');
-    body.textContent = '';
-    const search = h('input', { type: 'search', placeholder: t('search_in_subject'), value: q, 'aria-label': t('search_in_subject'), dir: 'auto', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
-    body.append(h('div', { class: 'toolbar' }, search, h('button', { class: 'btn ghost icon', 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') })));
+    subjOut.textContent = '';
+    subjViewSlot.textContent = '';
+    subjViewSlot.append(h('button', { class: 'btn ghost icon', 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') }));
     if (!q && subFolders.length) {
       const fg = h('div', { class: 'grid auto mb' });
       subFolders.forEach((f) => {
@@ -454,13 +491,13 @@ async function subjectView(root, subjectId, folderId) {
           h('button', { class: 'ds-overflow-btn', type: 'button', 'aria-label': t('more'), onclick: (e) => { e.stopPropagation(); folderMenu(f); }, html: icon('more') })));
       });
       attachReorder([...fg.children], subFolders, 'folders', draw);
-      body.append(fg);
+      subjOut.append(fg);
     }
     if (here.length) {
       const g = await docGrid(here, subjects, view, null, docMenu);
-      body.append(g);
+      subjOut.append(g);
       if (!q) attachReorder([...g.querySelectorAll('.tile')], here, 'documents', draw);
-    } else if (!subFolders.length) body.append(emptyState(q ? t('no_results') : t('folder_empty'), 'empty-library'));
+    } else if (!subFolders.length) subjOut.append(emptyState(q ? t('no_results') : t('folder_empty'), 'empty-library'));
   };
 
   async function addFolder() { const r = await formDialog({ title: t('add_folder'), fields: [{ name: 'name', label: t('folder_name'), required: true }] }); if (r) { await db.create('folders', { name: r.name, subjectId, parentId: folderId }, 'fol'); draw(); } }
@@ -6064,19 +6101,26 @@ async function list(root) {
     const n = await db.create('notes', { title: tpl.name, body: tpl.body, subjectId: null, documentId: null, tags: tpl.tags || [], favorite: 0, templateId: r.tpl }, 'note');
     go(`notes/${n.id}`);
   }
+  // v5.379: notes search had the same one-letter keyboard bug (input recreated
+  // and body cleared on every draw). Mount search once; repaint slots/results.
+  const notesSearch = h('input', { type: 'search', placeholder: t('search_notes'), value: '', autocomplete: 'off', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
+  const notesBarSlot = h('span', { style: { display: 'contents' } });
+  const notesOut = h('div');
+  body.append(h('div', { class: 'toolbar apex-action-row' }, notesSearch, notesBarSlot), notesOut);
   async function draw() {
-    const [notes, subjects] = await Promise.all([db.getAll('notes'), listSubjects()]); body.textContent = '';
+    const [notes, subjects] = await Promise.all([db.getAll('notes'), listSubjects()]);
     const NL0 = window.ApexNotesLinks;
     const folders = NL0 ? NL0.foldersOf(notes) : [...new Set(notes.map((n) => n.folder).filter(Boolean))];
     const trashN = notes.filter((n) => n.trashedAt).length;
-    body.append(h('div', { class: 'toolbar apex-action-row' }, h('input', { type: 'search', placeholder: t('search_notes'), value: q, oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) }),
+    notesBarSlot.textContent = ''; notesOut.textContent = '';
+    notesBarSlot.append(
       h('select', { style: { maxWidth: '220px' }, onchange: (e) => { subj = e.target.value; draw(); } }, h('option', { value: '' }, t('all_subjects')), subjects.map((s) => h('option', { value: s.id, selected: s.id === subj }, s.name))),
       h('select', { style: { maxWidth: '200px' }, 'aria-label': getLang() === 'ar' ? 'المجلد' : 'Folder', onchange: (e) => { folder = e.target.value; draw(); } },
         h('option', { value: '' }, getLang() === 'ar' ? 'كل المجلدات' : 'All folders'),
         folders.map((f) => h('option', { value: f, selected: f === folder }, '📁 ' + f))),
       h('label', { class: 'row' }, h('input', { type: 'checkbox', checked: fav, onchange: (e) => { fav = e.target.checked; draw(); } }), t('favorites_only')),
       h('button', { class: 'btn ghost small' + (trash ? ' on' : ''), type: 'button', onclick: () => { trash = !trash; draw(); } },
-        (getLang() === 'ar' ? '🗑 السلة' : '🗑 Trash') + (trashN ? ` (${trashN})` : ''))));
+        (getLang() === 'ar' ? '🗑 السلة' : '🗑 Trash') + (trashN ? ` (${trashN})` : '')));
     // v5.305 parity: Arabic-normalized search (همزة/ة/ى/تشكيل) + tag:x operator
     const NL = window.ApexNotesLinks;
     let pool = notes.filter((n) => (!subj || n.subjectId === subj) && (!fav || n.favorite)
@@ -6090,7 +6134,7 @@ async function list(root) {
       const ql = q.toLowerCase();
       out = pool.filter((n) => (n.title + ' ' + stripHtml(n.body || '') + ' ' + (n.tags || []).join(' ')).toLowerCase().includes(ql)).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated - a.updated);
     } else out = pool.sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || b.updated - a.updated);
-    if (!out.length) return body.append(emptyState(notes.length ? t('no_results') : t('no_notes'), 'empty-generic', notes.length ? null : h('button', { class: 'btn', onclick: newNote, html: icon('plus') + `<span>${t('new_note')}</span>` })));
+    if (!out.length) return notesOut.append(emptyState(notes.length ? t('no_results') : t('no_notes'), 'empty-generic', notes.length ? null : h('button', { class: 'btn', onclick: newNote, html: icon('plus') + `<span>${t('new_note')}</span>` })));
     const grid = h('div', { class: 'grid auto' });
     out.forEach((n) => grid.append(h('div', { class: 'card click note-card', onclick: () => go(`notes/${n.id}`) }, h('div', { class: 'row' }, h('b', { class: 'grow ellipsis' }, n.title || t('untitled')), h('button', { class: 'btn small icon ghost', 'aria-label': t('favorite'), style: { color: n.favorite ? 'var(--warn)' : '' }, onclick: async (e) => { e.stopPropagation(); await db.put('notes', { ...n, favorite: n.favorite ? 0 : 1 }); draw(); }, html: icon('star') })),
       h('div', { class: 'preview' }, stripHtml(n.body || '').slice(0, 200) || '…'),
@@ -6103,7 +6147,7 @@ async function list(root) {
         trash
           ? h('button', { class: 'btn small secondary', type: 'button', onclick: async (e) => { e.stopPropagation(); const cur = await db.get('notes', n.id); if (cur) { const { trashedAt, ...rest } = cur; await db.put('notes', { ...rest, updated: Date.now() }); } draw(); } }, getLang() === 'ar' ? 'استعادة' : 'Restore')
           : h('button', { class: 'btn small ghost', type: 'button', 'aria-label': getLang() === 'ar' ? 'تثبيت' : 'Pin', onclick: async (e) => { e.stopPropagation(); const cur = await db.get('notes', n.id); if (cur) await db.put('notes', { ...cur, pinned: cur.pinned ? 0 : 1 }); draw(); } }, n.pinned ? '📌' : '📍')))));
-    body.append(grid);
+    notesOut.append(grid);
   }
   async function newNote() { const n = await db.create('notes', { title: '', body: '', subjectId: null, documentId: null, tags: [], favorite: 0 }, 'note'); go(`notes/${n.id}`); }
   async function exportAll() { const notes = (await db.getAll('notes')).filter((n) => !n.trashedAt); if (!notes.length) return toast(t('no_notes'), 'err'); download(new Blob([notes.map(toMarkdown).join('\n\n')], { type: 'text/markdown;charset=utf-8' }), 'fariss-notes.md'); toast(t('export_done', { n: notes.length }), 'ok'); }

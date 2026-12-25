@@ -33,7 +33,7 @@
      density and layout differ completely. Choices saved on device. */
   var PPT_DESIGNS = [
     { id: 'bones', icon: '🦴', ar: 'Bones باستيل (9/10)', en: 'Bones pastel', sw: 'linear-gradient(135deg,#fdf3e3,#f9d5e5 55%,#bfe3f2)',
-      spec: 'أسلوب ملف Bones الذي قيّمه المستخدم 9/10: خلفية كريمية منقّطة، بطاقات باستيل مستديرة (سماوي/وردي/نعناعي/أصفر/بنفسجي) بدبابيس ملونة وشريط لاصق مزخرف، شريط شرح وردي، تظليل أصفر للكلمات المفتاحية، شخصية مادة لطيفة صغيرة لا تغطي النص، زخارف هوامش خفيفة' },
+      spec: 'أسلوب ملف Bones الذي قيّمه المستخدم 9/10: خلفية كريمية منقّطة، بطاقات باستيل مستديرة (سماوي/وردي/نعناعي/أصفر/بنفسجي) بدبابيس ملونة وشريط لاصق مزخرف، شريط شرح وردي، تظليل أصفر للكلمات المفتاحية، شخصية مادة لطيفة صغيرة، زخارف هوامش خفيفة' },
     { id: 'onepiece', icon: '🏴‍☠️', ar: 'ون بيس قراصنة', en: 'One Piece pirates', sw: 'linear-gradient(135deg,#f4e2b8,#d9a441 55%,#7a4a21)',
       spec: 'طابع ون بيس القراصنة: خريطة كنز ورقية قديمة، أعلام قراصنة وبوصلة وحبال وسفينة، سياف بشعر أخضر وثلاثة سيوف بمعطف طبيب يشير للرسم، ألوان ذهبية/بنية/حمراء قوية، خطوط جريئة' },
     { id: 'senku', icon: '🧪', ar: 'سينكو مختبر', en: 'Senku lab', sw: 'linear-gradient(135deg,#0d2818,#1f7a4d 55%,#a7f3c9)',
@@ -53,7 +53,7 @@
     { id: 'cinematic', icon: '🎬', ar: 'سينمائي', en: 'Cinematic', sw: 'linear-gradient(135deg,#0a0a0a,#3a2a1a 55%,#e8b34b)',
       spec: 'سينمائي: إضاءة درامية وعمق ميداني، ذهبي على أسود، عناوين ضخمة كملصق فيلم، صورة بطولية لكل شريحة' },
     { id: 'minimal', icon: '⬜', ar: 'بسيط أبيض', en: 'Minimal white', sw: 'linear-gradient(135deg,#ffffff,#eef1f5 55%,#c7d2e0)',
-      spec: 'بسيط أبيض نظيف: مساحات بيضاء مدروسة، لون مميز واحد، رسم واحد واضح لكل شريحة، خطوط عصرية هادئة — بلا فراغ ضائع' },
+      spec: 'بسيط أبيض نظيف: مساحات بيضاء مدروسة، لون مميز واحد، رسم واحد واضح لكل شريحة، خطوط عصرية هادئة' },
     { id: 'game', icon: '🎮', ar: 'ألعاب ومستويات', en: 'Game levels', sw: 'linear-gradient(135deg,#12002e,#3b0f8f 55%,#00e5ff)',
       spec: 'طابع ألعاب: واجهة HUD وشريط تقدم ومستويات وشارات إنجاز وقلوب/نقاط، نيون على داكن، كل شريحة مرحلة' },
     { id: 'space', icon: '🚀', ar: 'فضائي', en: 'Space', sw: 'linear-gradient(135deg,#030712,#1e1b4b 55%,#38bdf8)',
@@ -69,28 +69,71 @@
     tablet: { ar: '💊 تاب / تابلت', en: 'Tablet',
       spec: 'الجهاز: تاب (تابلت). الشرائح أفقية عريضة 16:9 تملأ شاشة التاب، محتوى أكثف في الشريحة الواحدة (النص والترجمة والرسم والشرح معًا جنبًا لجنب)، عمودان عند الحاجة، خط متوسط واضح، استغلال كامل للعرض' }
   };
+
+  /* v5.382 Fariss: «ما تشرط عليهو حاجة انا عايزو يفهم الفكرة بس» —
+     design prompts are now a flexible IDEA briefing, no conditions:
+     the v5.381 mandatory flex engine, no-template ban and rejection
+     gate are gone. Each design keeps its saved, editable idea text in
+     the PPT place (apex_ppt_design_prompt_<id>); generation receives
+     the idea + the user's own words + device context and is trusted
+     to understand the spirit (each slide its own painted board,
+     composition born from its content, one identity) and create
+     freely, like the two preview slides he pointed at. */
+  var PPT_IDEA =
+    'الفكرة العامة: كل شريحة لوحة كاملة تُرسم بذاتها، النص والرسم مولودان معًا داخل الصورة نفسها، ' +
+    'وتركيب اللوحة يطلع من محتوى الشريحة — مرة رسم مركزي والنص يدور حوله، مرة مسار أو سلسلة تعبر الشريحة وكل مرحلة بجانبها كلامها، ' +
+    'مرة تفرّع من مركز، مرة مواجهة بين طرفين، مرة محطات على طريق، مرة عدسات تكبير حول بنية واحدة، ومرة مشهد حي. ' +
+    'دي أمثلة على الروح بس، ما أشكال مطلوبة: افهم الفكرة وتصرّف بحرية زي ما كل شريحة تطلب، ' +
+    'الهوية والألوان والطابع واحد في العرض كله، وكل لوحة ليها تركيبها الخاص.';
+  var PPT_FLEX = {
+    bones: 'فكرة المشاهد: لوحة باستيل تتغير كل مرة — بطاقات مائلة بزوايا مختلفة كملصقات على دفتر، رسم مركزي كبير تحيط به البطاقات، أو مسار نقاط يربط العظام بترتيبها، أو عدسات تكبير وردية حول المفاصل. الشخصية الصغيرة تنتقل بين الزوايا وتشير بسهم مرسوم. الشرح يلقى محله الطبيعي في اللوحة، شريط وردي مائل أو فقاعة بجانب الرسم.',
+    onepiece: 'فكرة المشاهد: خريطة كنز تُرسم من جديد كل شريحة — مسار كنز متعرج يمر بمحطات المحتوى، أو سفينة تبحر والرسم على شراعها، أو جزيرة مركزية تتفرع منها الخلجان، أو مواجهة سيافين للمقارنة. السياف الأخضر يظهر مرة على صخرة ومرة على السفينة ومرة كبيرًا بجانب الرسم يشير بسيفه لنقطة التسمية. الشرح كأسطورة خريطة أو رسالة في زجاجة أو لافتة خشبية.',
+    senku: 'فكرة المشاهد زي الشريحتين اللي عجبوا المستخدم: هولوغرام مركزي مضيء للبنية والنص حوله، أو سلسلة قطرية من أول جزء لآخره بحلقات كيميائية خضراء، أو سبورة معادلات مائلة بجانب تجربة حية، أو قارورات عملاقة كل واحدة مرحلة. سينكو ينتقل: أسفل اليسار بقارورة، أعلى اليمين يصب سائلًا متوهجًا على الرسم، أو بجانب السبورة يكتب. الشرح كملاحظة طباشيرية أو دائرة معادلات حول الرسم.',
+    dark: 'فكرة المشاهد: غرفة عمليات/أطلس أشعة — رسم مضيء مركزي كصورة أشعة حية والنص حوله، أو مقاطع عرضية متسلسلة قطريًا، أو عدسة جراحية مكبرة فوق الجزء المهم، أو شاشات مراقبة مائلة بزوايا مختلفة تحمل الفروع. التسميات سماوية نيون بخطوط قائدة. الشرح كتقرير سريري على لوحة مضيئة جانبية متغيرة المحل.',
+    shonen: 'فكرة المشاهد: صفحات مانغا حية بإطارات مائلة مختلفة الأحجام كل شريحة، أو مواجهة قتالية بين طرفي المقارنة بهالات طاقة، أو اندفاعة قطرية بخطوط سرعة تحمل التسلسل، أو لقطة بطولية مركزية للرسم. الطبيب الأنمي يتحرك ويشير ويصرخ بفقاعة حادة في أماكن متغيرة. الشرح داخل فقاعة أو شريط طاقة مائل.',
+    blueprint: 'فكرة المشاهد: مخطط هندسي يُرسم من جديد — منظر رئيسي كبير بأبعاد وقياسات حوله، أو مقاطع A-A وB-B في أماكن مختلفة، أو دوائر تكبير للمفاصل تتصل بخطوط قياس، أو جدول مواصفات مائل. الأسهم والأبعاد تقود العين بترتيب المحتوى. الشرح كملاحظة مهندس على هامش المخطط بخط يد تقني.',
+    apex: 'فكرة المشاهد: رحلة قمة — مسار صعود متعرج بمحطات المحتوى حتى القمة، أو قمة مركزية مضيئة والنص على سفوحها، أو قمم متعددة كل قمة فرعًا، أو خريطة ارتفاعات قطرية. البطاقات الزجاجية تطفو بزوايا وأحجام مختلفة. الشرح كبطاقة زجاجية مائلة أو علم على القمة.',
+    comic: 'فكرة المشاهد: صفحات كوميكس بإطارات غير منتظمة تتغير كل شريحة — إطار بطولي كبير وإطارات صغيرة حوله، أو شريط قطري متسلسل، أو مواجهة بين شخصيتين للمقارنة. فقاعات الكلام تحمل النص والترجمة، ومؤثرات بصرية عند النقاط المهمة. الشرح في فقاعة راوٍ أو إطار سفلي مائل مختلف الشكل.',
+    notebook: 'فكرة المشاهد: صفحات دفتر حقيقية تتغير — ملصقات وشريط لاصق بزوايا مختلفة، رسم قلم رصاص ملون مركزي والملاحظات حوله بأسهم، أو جدول مرسوم باليد، أو خريطة ذهنية بخط اليد. التظليل والدوائر الحمراء على الكلمات المفتاحية. الشرح كهامش مكتوب بخط يد أنيق أو ورقة لاصقة.',
+    cinematic: 'فكرة المشاهد: لقطات فيلم — لقطة بطولية واسعة للرسم وعنوان ضخم، أو لقطة قريبة على الجزء المهم مع عمق ميداني، أو مونتاج قطري من اللقطات، أو مواجهة إضاءة بين طرفين. النص كترجمة فيلم أنيقة تتحرك مع اللقطة. الشرح كتعليق صوتي مكتوب على هامش اللقطة.',
+    minimal: 'فكرة المشاهد: بساطة مدروسة تتغير بهدوء — رسم واحد كبير في ثلث الشريحة والنص يتنفس حوله، أو شبكة غير منتظمة بمساحات بيضاء مقصودة، أو خط واحد يقود العين قطريًا عبر المراحل. لون مميز واحد يتحرك محله. الشرح في عمود هادئ متغير الجهة، المساحة البيضاء جزء مقصود من الجمال.',
+    game: 'فكرة المشاهد: مراحل لعبة مختلفة — خريطة عالم بمسار ومحطات، أو معركة زعيم للموضوع الصعب، أو شاشة مهارات متفرعة للتصنيف، أو سباق قطري للتسلسل. HUD وشريط تقدم وشارات تتغير أماكنها. الشرح كسجل مهمة أو نافذة حوار شخصية.',
+    space: 'فكرة المشاهد: خرائط نجمية — كوكب/بنية مركزية ومدارات تحمل الفروع، أو رحلة سفينة بين محطات، أو كوكبات تصل النقاط بترتيب المحتوى، أو محطة مدارية بعدسات. التسميات كإحداثيات نجمية بخطوط قائدة. الشرح كسجل سفينة على لوحة شفافة مائلة.',
+    mindmap: 'فكرة المشاهد: خرائط حية — مركز يتحرك محله كل شريحة وفروع منحنية في اتجاهات مختلفة، أو خريطة قطرية متسلسلة، أو عنقودان متقابلان للمقارنة. البيضاويات المفرغة الملونة بأحجام حسب الأهمية. الشرح عقدة كبيرة مميزة أو فرع شرح خاص.',
+    custom: 'فكرة المشاهد حسب وصف المستخدم نفسه، والتركيب يطلع من محتوى كل شريحة بروح حرة.'
+  };
+  function pptDesignPromptDefault(id) {
+    var d = pptDesignById(id);
+    return (d.spec ? d.spec + '\n' : '') + (PPT_FLEX[d.id] || PPT_FLEX.custom);
+  }
+  function pptDesignPromptSaved(id) {
+    try { return localStorage.getItem('apex_ppt_design_prompt_' + id) || ''; } catch (e) { return ''; }
+  }
   function pptDesignById(id) { for (var i = 0; i < PPT_DESIGNS.length; i++) if (PPT_DESIGNS[i].id === id) return PPT_DESIGNS[i]; return PPT_DESIGNS[0]; }
   function pptPrompt(p, o) {
     o = o || {};
     var d = pptDesignById(o.pptDesign || 'bones');
     var dev = PPT_DEVICES[o.pptDevice === 'tablet' ? 'tablet' : 'phone'];
-    var designSpec = d.id === 'custom'
-      ? 'التصميم كما وصفه المستخدم حرفيًا — وصفه هو المواصفة الملزمة: «' + String(o.pptCustom || '').trim() + '»'
-      : 'التصميم المختار: ' + d.ar + ' — ' + d.spec;
-    return 'ابنِ شيت/عرض PowerPoint كاملًا مصممًا احترافيًا (ملف PPTX واحد) عن: ' + p +
-      (String(o.pptDesc || '').trim() ? '\nبرومبت وصف المستخدم — مواصفة ملزمة حرفيًا (التركيز وعدد الشرائح والصفحات والأسلوب وكل ما طلبه): «' + String(o.pptDesc).trim() + '»' : '') +
-      '\nأهم سؤال — ' + dev.spec + '. الفرق كبير بين الهاتف والتاب فالتزم بمقاس وخط وكثافة هذا الجهاز بالضبط.' +
-      '\n' + designSpec + '.' +
-      '\nالطريقة (ملزمة): ولّد كل شريحة صورةً كاملة فيها النص والرسم معًا في توليد واحد (النص داخل الصورة نفسها بمحله الصحيح)، وبدون طبقة OCR وبدون نص منفصل فوق الصورة وبدون قوالب نصية جاهزة.' +
-      '\nكل شريحة درس مكتمل في صفحة واحدة: عنوان EN/AR، النص الأصلي حرفيًا بلا تحريف (إن كان المصدر إنجليزيًا فالإنجليزي كما هو) وتحته مباشرة ترجمته العربية ملاصقة مع إبقاء المصطلح الإنجليزي بين قوسين، رسم/صورة تشرح نص هذه الشريحة بالضبط في محلها (ليست خلفية ولا زينة) وكل جزء فيها مُسمّى EN/AR بخط قائد لنقطته، وأسفلها «الشرح المفصل للشريحة (Detailed Slide Explanation)» مكثف يشرح كل كلمة بتشبيهات وربط سريري وامتحاني وClinical Hint عند الحاجة — حتى لا يتشتت الطالب بين صفحتين.' +
-      '\nشروط صارمة: صورة مختلفة لكل شريحة بلا أي تكرار، دقة تشريحية/علمية عالية في الرسوم والتسميات، تظليل الكلمات المفتاحية، استغلال المساحات كاملة صفر فراغات وصفر مساحة ضائعة، خط عريض واضح لا يختفي في الصور، أرقام شرائح وتقدم، بلا علامة مائية وبلا أخطاء إملائية في النص المولّد (راجع كل كلمة قبل الإرسال)، وحجم ملف خفيف مضغوط الصور حفاظًا على نت المستخدم. أعد الملف نفسه مرفقًا، لا نصًا.';
+    var designPrompt = String(o.pptDesignPrompt || '').trim() || pptDesignPromptSaved(d.id) || pptDesignPromptDefault(d.id);
+    var designIdea = (d.id === 'custom'
+      ? 'التصميم من خيال المستخدم، وده وصفه بكلماته: «' + String(o.pptCustom || '').trim() + '»'
+      : 'التصميم اللي اختاره المستخدم: ' + d.ar) +
+      '\nفكرة التصميم المحفوظة في محل PPT: ' + designPrompt +
+      '\n' + PPT_IDEA;
+    return 'اعمل عرض PowerPoint كامل عن: ' + p +
+      (String(o.pptDesc || '').trim() ? '\nوده وصف المستخدم بكلماته للي عايزه: «' + String(o.pptDesc).trim() + '»' : '') +
+      '\nحيُعرض على ' + (o.pptDevice === 'tablet' ? 'تاب' : 'هاتف') + ' — ' + dev.spec + '.' +
+      '\n' + designIdea +
+      '\nكل شريحة درس مكتمل في لوحة واحدة: عنوان EN/AR، النص الأصلي كما هو وتحته ترجمته العربية ملاصقة ليه والمصطلح الإنجليزي بين قوسين، ' +
+      'رسم يشرح كلام الشريحة دي وتسميات أجزائه EN/AR واصلة لنقاطها، و«الشرح المفصل للشريحة (Detailed Slide Explanation)» مدمج في اللوحة يشرح كل كلمة بتشبيهات وربط سريري وامتحاني وClinical Hint لما يناسب، ' +
+      'عشان الطالب يلقى الدرس كله قدامه في صفحة واحدة وما يتشتت. الكلمات المفتاحية مظللة، والخط واضح ومقروء، والمساحة مستغلة بجمال.' +
+      '\nارجع بملف PPTX نفسه مرفقًا، خفيف الحجم على نت المستخدم.';
   }
-
   var TASKS = {
     ppt: { icon: '📊', ar: 'عرض PPT كامل', en: 'Complete PPT', feature: 'ppt',
       accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md', file: 'optional', out: 'file',
-      hintAr: 'شيت PPTX كامل: النص والصورة مولّدان سوا في كل شريحة (بدون OCR) — اختر التصميم، وأهم سؤال: تاب أو هاتف؟',
-      hintEn: 'Complete PPTX sheet: text+image generated together per slide (no OCR) — pick a design, and the key question: tablet or phone?',
+      hintAr: 'شيت PPTX كامل: كل شريحة لوحة مرسومة بذاتها بروح التصميم اللي تختاره — وأهم سؤال: تاب أو هاتف؟',
+      hintEn: 'Complete PPTX sheet: each slide its own painted board in your chosen design spirit — tablet or phone?',
       prompt: pptPrompt },
     cards: { icon: '🗂️', ar: 'توليد بطاقات مراجعة', en: 'Generate flashcards', feature: 'cards-questions',
       accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
@@ -765,6 +808,21 @@
     /* Fariss: «أضف محل برومبت للوصف» — always-visible description prompt
        box for PPT (what he wants: focus, pages, style details), separate
        from the topic/source box, binding in the generation prompt. */
+    /* v5.382: the design's idea text, shown in the PPT place,
+       editable, saved on-device per design; reset restores the default. */
+    var promptTa = el('textarea', 'agc-ta');
+    promptTa.setAttribute('data-ppt-design-prompt', '1');
+    promptTa.style.minHeight = '110px';
+    var promptTaFor = null;
+    var promptReset = el('button', 'agc-btn small', L('↺ استعادة فكرة التصميم الأصلية', '↺ Restore original design idea'));
+    promptTa.oninput = function () {
+      try { localStorage.setItem('apex_ppt_design_prompt_' + curPptDesign, promptTa.value); } catch (e) {}
+    };
+    promptReset.onclick = function () {
+      try { localStorage.removeItem('apex_ppt_design_prompt_' + curPptDesign); } catch (e) {}
+      promptTa.value = pptDesignPromptDefault(curPptDesign);
+      paintStatus(L('رجعت فكرة التصميم الأصلية', 'Original design idea restored'));
+    };
     var descTa = el('textarea', 'agc-ta');
     descTa.setAttribute('data-ppt-desc', '1');
     descTa.placeholder = L('✍️ برومبت الوصف: أوصف عايز الشيت كيف بالضبط — التركيز، عدد الصفحات/الشرائح، الصفحات من المصدر، أسلوب الشرح، أي تفاصيل…', '✍️ Description prompt: exactly how you want the sheet — focus, slide count, source pages, explanation style, any details…');
@@ -789,12 +847,18 @@
         designGrid.appendChild(b);
       });
       customTa.style.display = curPptDesign === 'custom' ? '' : 'none';
+      if (promptTaFor !== curPptDesign) {
+        promptTaFor = curPptDesign;
+        promptTa.value = pptDesignPromptSaved(curPptDesign) || pptDesignPromptDefault(curPptDesign);
+      }
     }
     pptBox.append(
       el('div', 'agc-sec', L('❓ أهم سؤال: الشيت لتاب أو هاتف؟ (بيفرق كتير في المقاس والخط)', '❓ Key question: tablet or phone? (size/font differ a lot)')),
       devSeg,
       el('div', 'agc-sec', L('🎨 اختر التصميم — أو أوصف تصميمك أنت', '🎨 Pick a design — or describe your own')),
       designGrid, customTa,
+      el('div', 'agc-sec', L('💡 فكرة التصميم — محفوظة هنا في محل PPT (عدّلها براحتك وتتحفظ لتصميمك)', '💡 Design idea — saved here in the PPT place (edit freely, it stays saved for your design)')),
+      promptTa, promptReset,
       el('div', 'agc-sec', L('✍️ محل برومبت للوصف', '✍️ Description prompt')),
       descTa);
     function paintAll() {
@@ -817,6 +881,7 @@
       run({ kind: curKind, provider: curProvider, prompt: ta.value.trim(), file: curFile,
         aspect: aspect.value, lang: lang.value,
         pptDesign: curPptDesign, pptDevice: curPptDevice, pptCustom: customTa.value.trim(),
+        pptDesignPrompt: promptTa.value.trim(),
         pptDesc: descTa.value.trim() })
         .then(function (r) { showResult(r); })
         .catch(function () { /* status already painted honestly */ })
@@ -874,6 +939,6 @@
   else mount();
 
   window.ApexGenerate = { open: open, run: run, cancel: cancel, tasks: TASKS, order: ORDER, capability: CAP, jobs: loadJobs,
-    pptDesigns: PPT_DESIGNS, pptDevices: PPT_DEVICES,
+    pptDesigns: PPT_DESIGNS, pptDevices: PPT_DEVICES, pptFlex: PPT_FLEX, pptIdea: PPT_IDEA, pptDesignPromptDefault: pptDesignPromptDefault,
     _test: { parseMindMap: parseMindMap, buildStudioMap: buildStudioMap, pptPrompt: pptPrompt } };
 })();
