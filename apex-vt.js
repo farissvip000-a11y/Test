@@ -481,7 +481,7 @@ function finalizeParts(list) {
 
 // ---------------- WebGL renderer ----------------
 const VS = 'precision mediump float;attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;attribute float bone;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;uniform float heartOn;uniform float heartPhase;uniform vec3 heartCenter;uniform float heartBase;uniform float skelOn;uniform float skelPhase;uniform vec3 skelCenter;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;varying float vbone;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}float hpulse(float x,float c,float w){float d=abs(x-c);d=min(d,1.0-d);return exp(-d*d/(w*w));}void main(){vc=col;vst=st;vrole=mot.y;vbone=bone;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}if(heartOn>0.5&&mot.x>0.01){float atr=hpulse(heartPhase,0.10,0.055);float vent=hpulse(heartPhase,0.30,0.115);float k=mot.y>0.75?vent:(mot.y>0.25?atr:0.0);float amp=mot.y>0.75?0.16:0.11;float sc=1.0-amp*k*mot.x;wp=heartCenter+(wp-heartCenter)*sc;if(mot.y<-0.5){float openAmt=mot.y<-1.5?hpulse(heartPhase,0.34,0.13):hpulse(heartPhase,0.80,0.20);vec3 hinge=heartCenter+vec3(0.0,(mot.w-0.5)*0.08,0.0);wp=rot(wp-hinge,vec3(1.0,0.0,0.0),openAmt*0.38*mot.z*mot.x)+hinge;}wp=rot(wp-heartCenter,vec3(0.0,1.0,0.0),(1.0-mot.w)*vent*0.10*mot.x)+heartCenter;wp.y+=(heartBase-wp.y)*vent*0.055*mot.x*(mot.y>0.25?1.0:0.35);nn=normalize(nn);}if(skelOn>0.5&&mot.x>0.01){float br=sin(skelPhase*6.28318);float br2=sin(skelPhase*12.56636); if(mot.y>0.5&&mot.y<1.5){vec3 rad=vec3(wp.x-skelCenter.x,0.0,wp.z-skelCenter.z);wp+=rad*(0.022*(0.5+0.5*br));wp.y+=0.006*(0.5+0.5*br);} else if(mot.y>1.5&&mot.y<2.5){wp.x+=0.010*br2*mot.w;} else if(mot.y>2.5&&mot.y<3.5){wp.y+=0.008*br;wp=rot(wp-skelCenter,vec3(0.0,1.0,0.0),0.03*br2)+skelCenter;} else if(mot.y>3.5&&mot.y<4.5){wp.y+=0.008*br-0.012*(0.5+0.5*sin(skelPhase*6.28318+1.2));} else if(mot.y>4.5&&mot.y<5.5){wp.y+=0.010*(0.5+0.5*br);} else {wp.x+=0.006*br2*(1.0-mot.w);wp.y+=0.004*br;}} vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
-const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;varying float vbone;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.32,0.26,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole>0.2)tint+=vec3(0.22,0.11,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.13:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));if(vbone>0.5){float rim=pow(1.0-abs(N.z),2.0);col=mix(col,vec3(0.106,0.141,0.188),rim*0.55);}gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
+const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;varying float vbone;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.05,0.04,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole>0.2)tint+=vec3(0.22,0.11,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.07:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));if(vst>2.5&&vst<3.5)col=pow(clamp(col*1.10,0.0,1.0),vec3(0.88));if(vbone>0.5){float rim=pow(1.0-abs(N.z),2.0);col=mix(col,vec3(0.106,0.141,0.188),rim*0.55);}gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
 const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;uniform float clipY;uniform float clipOn;uniform float clipDir;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
 function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z) || 1; z = z.map((v) => v / l); let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x) || 1; x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
@@ -674,7 +674,7 @@ async function render(root) {
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
-    let sel = -1; const relSet = new Set(); let relFor = -1; let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    let sel = -1; let selBonePart = null; let boneMax = false; let coloredKey = ''; let coloredSeg = null; const relSet = new Set(); let relFor = -1; /* v5.368 Fariss: ONE floating label only, always */ let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; const vis = parts.some((p) => p.visible) ? parts.filter((p) => p.visible) : parts; for (const p of vis) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
@@ -689,7 +689,7 @@ async function render(root) {
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
-    const labPool = []; for (let i = 0; i < 12; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.354 Fariss: zero names before tap; after tap, tapped part + its related labels, each coloured */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
+    const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.368 Fariss: zero names before tap; after tap exactly ONE label — never neighbours, never all bone parts */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
     const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
     stage.append(views); // v5.290: card/list live BELOW the stage in flow — nothing covers the model
@@ -1748,7 +1748,7 @@ async function render(root) {
       if (/cusp of (aortic|pulmonary)|semilunar/.test(en)) return -2; if (/valve|leaflet|cusp/.test(en)) return -1;
       if (/vein of ventricle/.test(en)) return 0.15; return 0; };
     const stateOf = (p) => { if (!p.visible) return 0; if (heart.on && heartRole(p) === 0) return /aorta|vena cava|pulmonary (arter|vein)/i.test(p.en || '') ? 2 : 0; /* v5.240 great vessels ghost, clutter hidden, real heart opaque */ if (p.i === sel) return 3; if (dimOthers && labelsOn && !quiz && sel >= 0 && relSet.has(p.i)) return 4; /* v5.354 labelled neighbours stay solid+coloured, rest of body transparent ghost */ const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; if (p.i === hover) return 9; const op = layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]; if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
-    const refreshStates = () => { for (const b of batches) { let changed = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } };
+    const refreshStates = () => { try { applyBoneColors(); } catch (e) {} for (const b of batches) { let changed = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } };
     const applyMotionWeights = (mv, pivot, sideSign) => { motionSetup = { mv, pivot, sideSign };
       { const same = parts.filter((x) => Math.sign(x.center[0]) === sideSign);
         const names = (re) => [...new Set(same.filter((x) => re.test(x.en || '')).map((x) => x.en))];
@@ -1888,10 +1888,10 @@ async function render(root) {
           segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st }); vo += vc; io += it.idx.length; }
         const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
         const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
-        batches.push({ vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), bb: mkBuf(gl.ARRAY_BUFFER, boneA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
+        batches.push({ colArr: col, posArr: pos, vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), bb: mkBuf(gl.ARRAY_BUFFER, boneA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
         totalTris += Math.floor(idx.length / 3); cur = null; };
       for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
-      flush(); if (motionSetup && motion.on) applyMotionWeights(motionSetup.mv, motionSetup.pivot, motionSetup.sideSign); if (heart.on) applyHeartWeights(); };
+      coloredKey = ''; flush(); if (motionSetup && motion.on) applyMotionWeights(motionSetup.mv, motionSetup.pivot, motionSetup.sideSign); if (heart.on) applyHeartWeights(); };
     const buildDraw = () => {}; // legacy hook: geometry now lives in merged batches
     const reindex = () => { byName = new Map(); parts.forEach((p, i) => { p.i = i; if (!byName.has(p.name)) byName.set(p.name, []); byName.get(p.name).push(i); }); allB = computeBounds(); buildBatches(); };
     reindex();
@@ -1998,7 +1998,7 @@ async function render(root) {
       const visBatches = batches.filter((b) => inView(b));
       if (idPass) { for (const b of visBatches) drawBatch(b); }
       else { gl.uniform1f(U(P, 'ghostPass'), 0); for (const b of visBatches) drawBatch(b);
-        const needGhost=parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); // v5.235 skip empty ghost pass
+        const needGhost=!anim&&parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); // v5.235 skip empty ghost pass
         if(needGhost){gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true);} drawBlood(VP); } };
 
     // ----- labels -----
@@ -2014,42 +2014,20 @@ async function render(root) {
     // touching bounding boxes — never random, never pre-tap.
     const LAB_COLORS = ['#6948cc', '#0e7c86', '#c2410c', '#15803d', '#b91c1c', '#1d4ed8', '#a21caf', '#b45309', '#0f766e'];
     function relatedParts() {
-      if (relFor === sel) return [...relSet].map((i) => parts[i]).filter(Boolean);
-      relSet.clear(); relFor = sel; dirty = true; /* repaint once neighbours known so they turn solid */
-      const p = parts[sel]; if (!p) return [];
-      const chainF = new Set((p.chain || []).map((c) => c.fma));
-      const pad = Math.max(0.02, (p.radius || 0.05) * 0.9);
-      const scored = [];
-      for (const x of parts) {
-        if (x.i === sel || !effVisible(x) || x.landmark) continue;
-        if (x.layer && p.layer && x.layer !== p.layer) continue;
-        if (x.side && p.side && x.side !== p.side) continue;
-        let score = 0;
-        if (p.parent && x.parent && p.parent.fma === x.parent.fma) score += 4;
-        if ((x.chain || []).some((c) => chainF.has(c.fma))) score += 3;
-        if (p.group && x.group === p.group) score += 2;
-        const touch = x.bbox && p.bbox && x.bbox.a[0] < p.bbox.b[0] + pad && x.bbox.b[0] > p.bbox.a[0] - pad && x.bbox.a[1] < p.bbox.b[1] + pad && x.bbox.b[1] > p.bbox.a[1] - pad && x.bbox.a[2] < p.bbox.b[2] + pad && x.bbox.b[2] > p.bbox.a[2] - pad;
-        if (touch) score += 3;
-        if (!score) continue;
-        const d = Math.hypot(x.center[0] - p.center[0], x.center[1] - p.center[1], x.center[2] - p.center[2]);
-        if (d > Math.max(0.45, (p.radius || 0.05) * 6)) continue;
-        scored.push({ x, score, d });
-      }
-      scored.sort((a, b) => b.score - a.score || a.d - b.d);
-      const seen = new Set([dispName(p).toLowerCase()]);
-      for (const { x } of scored) {
-        if (relSet.size >= 0) break; /* v5.357 Fariss: ONE label only — the tapped part; no related labels, no distraction */
-        const nm = dispName(x).toLowerCase(); if (seen.has(nm)) continue; seen.add(nm);
-        relSet.add(x.i);
-      }
-      return [...relSet].map((i) => parts[i]).filter(Boolean);
+      /* v5.368 Fariss «واحد فقط»: no related/neighbour labels ever, and
+         neighbours do not turn solid. The tapped structure is the only
+         labelled and only solid part; the rest stays transparent. */
+      relSet.clear(); relFor = sel;
+      return [];
     }
 
     // v5.358 Fariss: «قسم أجزاء العظام وسم كل جزء» — BodyParts3D bone is
     // ONE mesh, so named regions are DERIVED from the bone bounding box
     // (fractions x/y/z), labelled derived, never invented geometry.
-    // Tapping a bone shows its own name + each part name; other parts
-    // keep the single-label rule (v5.357).
+    // v5.368: tapping a bone shows ONLY the bone name. Its named parts
+    // live as chips in the card (and a second tap on the same bone near a
+    // part selects that part) — selecting one shows ONLY that part label.
+    // Never the bone name plus every part at once.
     const BONE_PARTS = [
       [/^scapula$/, [['Acromion',.82,.94,.5],['Coracoid process',.78,.86,.72],['Glenoid cavity',.9,.78,.5],['Suprascapular notch',.62,.95,.5],['Spine of scapula',.45,.82,.18],['Supraspinous fossa',.4,.9,.3],['Infraspinous fossa',.42,.55,.2],['Subscapular fossa',.42,.55,.8],['Superior border',.45,.97,.5],['Medial border',.08,.55,.5],['Lateral border',.8,.45,.5],['Superior angle',.1,.95,.5],['Inferior angle',.25,.05,.5]]],
       [/^clavicle$/, [['Sternal end',.06,.5,.5],['Shaft (medial 2/3)',.35,.55,.5],['Conoid tubercle',.78,.35,.5],['Acromial end',.95,.5,.5]]],
@@ -2078,21 +2056,63 @@ async function render(root) {
       for (const [re, list] of BONE_PARTS) if (re.test(en)) return list;
       return [];
     }
+    /* v5.368 Fariss: «لوّن أجزاء العظمة، واسم الجزء عند ضغطه» + «العظمة
+       الواحدة واضحة ماكس» + «جودة العظمة أعلى شيء». Selected bone is
+       painted per-vertex: every named derived part its own saturated
+       colour (nearest anchor in the bone bbox); the pressed part burns
+       brighter, the rest mute slightly. ONE label only, in the part's
+       colour. Colours restore exactly on deselect. */
+    const PART_COLORS = ['#e63946','#f4842c','#e8a100','#2a9d3f','#17a398','#2e7cd6','#4361ee','#7c4dbd','#c2188f','#00a6a6','#8ac926','#ef476f','#118ab2'];
+    const partColor = (i) => PART_COLORS[i % PART_COLORS.length];
+    function applyBoneColors() {
+      const p = sel >= 0 ? parts[sel] : null;
+      const bp = p ? bonePartLabels(p) : [];
+      const key = bp.length ? sel + '|' + (selBonePart || '') + '|' + batches.length : '';
+      if (key === coloredKey) return;
+      if (coloredSeg) { const { b, seg, orig } = coloredSeg;
+        b.colArr.set(orig, seg.v0 * 3);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.cb);
+        gl.bufferSubData(gl.ARRAY_BUFFER, seg.v0 * 12, orig);
+        coloredSeg = null; }
+      coloredKey = key;
+      if (!bp.length) return;
+      let found = null;
+      for (const b of batches) { const seg = b.segs.find((sg) => sg.pi === sel); if (seg) { found = { b, seg }; break; } }
+      if (!found) return;
+      const { b, seg } = found;
+      const orig = b.colArr.slice(seg.v0 * 3, (seg.v0 + seg.vc) * 3);
+      const a = p.bbox.a, span = [0,1,2].map((k) => Math.max(1e-6, p.bbox.b[k] - a[k]));
+      const cols = bp.map((_, i) => hexRgb(partColor(i)));
+      const selIdx = selBonePart ? bp.findIndex(([l]) => l === selBonePart) : -1;
+      for (let v = 0; v < seg.vc; v++) {
+        const o = (seg.v0 + v) * 3;
+        const nx = (b.posArr[o] - a[0]) / span[0], ny = (b.posArr[o+1] - a[1]) / span[1], nz = (b.posArr[o+2] - a[2]) / span[2];
+        let bi = 0, bd = 1e9;
+        for (let i = 0; i < bp.length; i++) { const d = (nx-bp[i][1])**2 + (ny-bp[i][2])**2 + (nz-bp[i][3])**2; if (d < bd) { bd = d; bi = i; } }
+        const c = cols[bi], base = orig[v*3];
+        const boost = selIdx < 0 ? 1 : (bi === selIdx ? 1.25 : 0.55);
+        b.colArr[o]   = Math.min(1, (c[0]*0.82 + base*0.18) * boost);
+        b.colArr[o+1] = Math.min(1, (c[1]*0.82 + orig[v*3+1]*0.18) * boost);
+        b.colArr[o+2] = Math.min(1, (c[2]*0.82 + orig[v*3+2]*0.18) * boost);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER, b.cb);
+      gl.bufferSubData(gl.ARRAY_BUFFER, seg.v0 * 12, b.colArr.subarray(seg.v0 * 3, (seg.v0 + seg.vc) * 3));
+      coloredSeg = { b, seg, orig };
+    }
     function drawLabels() {
       const ctx = labCv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, labCv.width, labCv.height);
       ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
       labPool.forEach((d) => { d.hidden = true; d.classList.remove('sel'); d.style.borderColor = ''; d.style.background = ''; d.style.color = ''; });
       if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) { if (sel < 0) { relSet.clear(); relFor = -1; } return; }
       const W = cv.clientWidth, H = cv.clientHeight;
-      const bp = bonePartLabels(parts[sel]);
-      const items = bp.length ? [{ part: parts[sel], label: null, pt: centerOf(parts[sel]) },
-        ...bp.map(([label, fx, fy, fz]) => ({ part: parts[sel], label,
-          pt: [0,1,2].map((a) => parts[sel].bbox.a[a] + [fx,fy,fz][a] * (parts[sel].bbox.b[a] - parts[sel].bbox.a[a])) }))]
-        : [{ part: parts[sel], label: null, pt: centerOf(parts[sel]) }];
+      const bp = selBonePart ? bonePartLabels(parts[sel]).find(([label]) => label === selBonePart) : null;
+      const items = [bp
+        ? { part: parts[sel], label: bp[0], pt: [0,1,2].map((a) => parts[sel].bbox.a[a] + bp[a + 1] * (parts[sel].bbox.b[a] - parts[sel].bbox.a[a])) }
+        : { part: parts[sel], label: null, pt: centerOf(parts[sel]) }]; /* v5.368 exactly one item, by construction */
       const placed = [];
       items.forEach(({ part, label, pt }, idx) => {
         const s2 = project(pt); if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) return;
-        const color = LAB_COLORS[idx % LAB_COLORS.length];
+        const color = bp ? partColor(bonePartLabels(parts[sel]).findIndex(([l]) => l === selBonePart)) : LAB_COLORS[idx % LAB_COLORS.length];
         const side = s2.x < W / 2 ? -1 : 1;
         let lx = Math.max(52, Math.min(W - 52, s2.x + side * (idx === 0 ? 44 : 62)));
         let ly = Math.max(18, Math.min(H - 18, s2.y + (idx === 0 ? -26 : 0)));
@@ -2102,7 +2122,7 @@ async function render(root) {
         const d = labPool[idx]; if (!d) return;
         d.hidden = false; d.dataset.i = part.i; d.textContent = label || dispName(part); d.title = label ? 'Derived region of ' + dispName(part) : dispName(part);
         if (idx === 0) d.classList.add('sel');
-        d.style.left = lx + 'px'; d.style.top = ly + 'px';
+        const lxS = lx.toFixed(1) + 'px', lyS = ly.toFixed(1) + 'px'; if (d.style.left !== lxS) d.style.left = lxS; if (d.style.top !== lyS) d.style.top = lyS;
         d.style.borderColor = color; d.style.boxShadow = '0 2px 10px ' + color + '55';
         if (idx > 0) { d.style.background = 'color-mix(in srgb, ' + color + ' 14%, var(--surface))'; }
         ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = idx === 0 ? 1.6 : 1.1;
@@ -2146,7 +2166,7 @@ async function render(root) {
         const ft = performance.now() - t0; frameEma = frameEma * 0.85 + ft * 0.15;
         if (!firstFrameDone) { firstFrameDone = true; timing.firstFrameMs = performance.now() - (timing.t0 || performance.now()); }
         if (dprCooldown > 0) dprCooldown--;
-        else if (frameEma > 26 && dprScale > 1) { if (++slowFrames > 20) { dprScale = Math.max(1, dprScale - 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
+        else if (frameEma > 26 && dprScale > (boneMax && frameEma <= 42 ? Math.min(2, dprScale) : 1)) { if (++slowFrames > 20) { dprScale = Math.max(boneMax && frameEma <= 42 ? Math.min(2, dprScale) : 1, dprScale - 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
         else if (frameEma < 10 && dprScale < dprMax) { if (++slowFrames > 45) { dprScale = Math.min(dprMax, dprScale + 0.25); slowFrames = 0; dprCooldown = 60; dirty = true; } }
         else slowFrames = 0; }
       raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
@@ -2247,8 +2267,18 @@ async function render(root) {
         if (d2 < bestD) { bestD = d2; best = k; } }
       return bestD <= radiusCss * radiusCss ? best : -1; }
     function tap(cx, cy) { const k = pickAt(cx, cy, 14);
-      if (k >= 0) { if (quiz && !quiz.done) return; choose(k, true); }
-      else if (!quiz) { sel = -1; relSet.clear(); relFor = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
+      if (k >= 0) { if (quiz && !quiz.done) return;
+        /* v5.368: second tap on the SAME bone near a named part selects
+           that one part (single label); first tap labels the bone only. */
+        if (k === sel) { const bp = bonePartLabels(parts[k]); const r = cv.getBoundingClientRect();
+          let best = null, bestD = 110;
+          for (const [label, fx, fy, fz] of bp) { const pt = [0,1,2].map((a) => parts[k].bbox.a[a] + [fx,fy,fz][a] * (parts[k].bbox.b[a] - parts[k].bbox.a[a]));
+            const s2 = project(pt); if (!s2) continue;
+            const d = Math.hypot(r.left + s2.x - cx, r.top + s2.y - cy);
+            if (d < bestD) { bestD = d; best = label; } }
+          if (best) { choose(k, false, best); return; } }
+        choose(k, true); }
+      else if (!quiz) { sel = -1; selBonePart = null; boneMax = false; relSet.clear(); relFor = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
 
     // ----- joint focus -----
     function focusJoint(id) { const j = JOINT_PRESETS.find((x) => x.id === id); if (!j) return;
@@ -2261,13 +2291,21 @@ async function render(root) {
 
     // ----- UI -----
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
-    function choose(i, focus) { sel = i; const p = parts[i]; dimOthers = true; if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.32, Math.min(3.2, p.radius * 5.2)), t: centerOf(p).slice() }); showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
+    function choose(i, focus, bonePart) { sel = i; selBonePart = bonePart || null; relSet.clear(); relFor = i; const p = parts[i]; dimOthers = true; boneMax = bonePartLabels(p).length > 0; if (boneMax) dprScale = Math.max(dprScale, Math.min(2.5, window.devicePixelRatio || 1)); if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.3, Math.min(3.2, p.radius * (boneMax ? 4.3 : 5.2))), t: centerOf(p).slice() }); showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
         : p.review === 'composed_standard' ? h('span', { class: 'an-badge std', title: L('مركّب بقواعد التسمية التشريحية القياسية، بانتظار مراجعة بشرية', 'Composed by standard anatomical naming rules; pending human review') }, L('مصطلح قياسي مركّب', 'Standard composed term'))
         : p.review === 'machine_suggested' ? h('span', { class: 'an-badge warn', title: L('لم يُراجع طبيًا بعد', 'Not yet medically reviewed') }, L('مقترح آلي — لم يُراجع طبيًا', 'Machine-suggested — not medically reviewed')) : null;
       card.append(h('b', null, dispName(p)), h('div', { class: 'en' }, (p.side ? p.side : '') + (p.fma ? (p.side ? ' · ' : '') + p.fma : '')), h('div', { class: 'small muted' }, (typeEn(p.type) || (CATS[curSys] ? CATS[curSys][1] : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
+      { const bp = bonePartLabels(p);
+        if (bp.length) { const row = h('div', { class: 'an-act', role: 'group', 'aria-label': L('أجزاء العظمة — اختر جزءًا واحدًا', 'Bone parts — pick one') });
+          row.append(h('span', { class: 'small muted' }, L('أجزاء العظمة ملوّنة — اضغط جزءًا ليظهر اسمه وحده:', 'Coloured bone parts — press one to show only its name:')));
+          const allBtn = h('button', { type: 'button', 'aria-pressed': String(!selBonePart), onclick: () => choose(p.i, false, null) }, dispName(p));
+          if (!selBonePart) allBtn.classList.add('pri'); row.append(allBtn);
+          bp.forEach(([label], bi) => { const b = h('button', { type: 'button', 'aria-pressed': String(selBonePart === label), title: 'Derived region of ' + dispName(p), onclick: () => choose(p.i, false, label) }, '● ' + label); b.style.borderColor = partColor(bi); b.style.boxShadow = 'inset 0 0 0 1px ' + partColor(bi);
+            if (selBonePart === label) b.classList.add('pri'); row.append(b); });
+          card.append(row); } } /* v5.368 parts in card, ONE floating label on model */
       // v5.157 tap card: name + ar/en positional explanation, only here after
       // tap/selection (labels stay off by default; nothing shown pre-tap).
       const touch = window.ApexDecisive && window.ApexDecisive.anatomyTouchCard ? window.ApexDecisive.anatomyTouchCard(p) : null;
@@ -2829,7 +2867,7 @@ async function render(root) {
       render();renderGroups();paintFocus();}
     if (window.__apexPendingMotion) { const pm = window.__apexPendingMotion; window.__apexPendingMotion = null; setTimeout(() => startMuscleMotion(pm), 60); }
     window.__apexHeart240 = { open: function () { open('cardiovascular', 'heart'); var pump = function () { var A = window.__anatomy; return (A && A.startHeartPump) ? A.startHeartPump({}) : startHeartPump({}); }; var r = pump(); if (r && r.ok) return r; var tries = 0; var iv = setInterval(function () { var rr = pump(); if ((rr && rr.ok) || ++tries > 240) clearInterval(iv); }, 250); return { ok: true, pending: true }; } };
-    window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
+    window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       setColorMode: (mode) => { let n = 0; for (const p of parts) { if (!p._origColor) p._origColor = (p.color || [0.85,0.83,0.78]).slice(0,3); const c = window.ApexStudioColor ? window.ApexStudioColor(p, mode) : null; if (c) { p.color = c; n++; } } if (n) { buildBatches(); dirty = true; } return n; }, snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
       projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(1, Number(v))); if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; } /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }) };

@@ -27,8 +27,9 @@
   function refit() {
     clearTimeout(refitTimer);
     refitTimer = setTimeout(function () {
-      var A = window.__anatomy; if (!A) return;
-      try { if (A.sel >= 0 && A.frameSel) A.frameSel(); else if (A.frameAll) A.frameAll(); } catch (e) {}
+      /* v5.368 freeze fix: choose() already flew to the bone; a second
+         frameSel fly + resize here restarted the animation and buttons
+         hung after femur appeared. Panel is an overlay now — resize only. */
       window.dispatchEvent(new Event('resize'));
     }, 90);
   }

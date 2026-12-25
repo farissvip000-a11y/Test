@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "76ea74ef7458aa57c4fe3fa6bc6d68ad80882ed8930cb440298e4d59dc86a40a",
+  "h": "1898af67be94ebcea7f1d064a6bf46810b10e6081cdf24e6a19e5df6bf4aab1c",
   "s": 134489,
-  "gz": 39282,
+  "gz": 39285,
   "g": "shell"
  },
  {
@@ -99,9 +99,9 @@
  },
  {
   "u": "./apex-v5238.js",
-  "h": "a89c98c5bda05e987018c9ec53a321405e704e008e20eeef776cc296c41aeba8",
-  "s": 50840,
-  "gz": 17971,
+  "h": "62526988667a005e6840f44652c367a783f906c3ef60c814cdf9daffe0820912",
+  "s": 50910,
+  "gz": 18027,
   "g": "critical"
  },
  {
@@ -176,9 +176,9 @@
  },
  {
   "u": "./apex-anatomy-overlay.js",
-  "h": "093755d1664f4cfa8bd24a22e158f1012d47270a182701fa8cfb1853bd2a8485",
-  "s": 71572,
-  "gz": 21597,
+  "h": "beccca389ae2af6b7a14cc2da845ccbea0dc67bc4d0b303be88ede538becde15",
+  "s": 82441,
+  "gz": 24821,
   "g": "critical"
  },
  {
@@ -204,9 +204,9 @@
  },
  {
   "u": "./apex-anatomy-studio.js",
-  "h": "77f3ba95727a7a39400e9d090417d0076eb95620d8232165ee64d4fa81c4cdf9",
-  "s": 71194,
-  "gz": 19674,
+  "h": "29fc0f32623bb6c00562762d56c7a5c896cfcbdacab0d676a83ff57a4dc83a1a",
+  "s": 71958,
+  "gz": 19912,
   "g": "critical"
  },
  {
@@ -253,9 +253,9 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "be66e6ecaaa3830be371b84d36237d6bcbf644ce89390cae80c15e1463e64879",
-  "s": 339981,
-  "gz": 100584,
+  "h": "caa5d8692441d85e4f314273c1cae2945a7f9d4b4c6ec21bfb30bf5b82517080",
+  "s": 340038,
+  "gz": 100610,
   "g": "critical"
  },
  {
@@ -288,9 +288,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "2c098093f8dc04ec548135d39a9abeb2c50509c469015793fe6b86cee58f312f",
-  "s": 507527,
-  "gz": 160261,
+  "h": "b1cade3be5a13efff4a7389df2235f786f18f67fc928c6c79de4d861ea04ccee",
+  "s": 511722,
+  "gz": 161734,
   "g": "critical"
  },
  {
@@ -547,9 +547,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "2f97a2144276da4f72362245e5f8b62a6716e80bf43469d1dee89675e101ef32",
-  "s": 144579,
-  "gz": 42399,
+  "h": "faf6dbe873c2595be31ec6abb6854f776a3de1dfc746abcd2dfe78e081789ec6",
+  "s": 145695,
+  "gz": 42732,
   "g": "optional"
  },
  {

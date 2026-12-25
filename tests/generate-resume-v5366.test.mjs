@@ -16,6 +16,6 @@ t('ask accepts clientId', muse.includes('opts.clientId ||'));
 t('resumeOnly sends nothing', muse.includes('opts.resumeOnly') && muse.includes('send = Promise.resolve'));
 t('resume api exposed', muse.includes('api.resumeFile') && muse.includes('api.resume ='));
 t('no bogus local msg on resume', muse.includes('if (!opts.resumeOnly)'));
-t('SW 5.367', sw.includes("SW_VERSION = '5.367'"));
+t('SW 5.368', sw.includes("SW_VERSION = '5.368'"));
 console.log(`generate-resume-v5366: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

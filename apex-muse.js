@@ -1150,12 +1150,21 @@
     var bar = window.innerWidth <= 900 ? 68 : 0; /* --bottom-h on phones */
     return window.innerHeight - bar - 8;
   }
+  var FAB_TOP_LIMIT = 76; /* v5.368 Fariss: «الزر بيعلق» — the pill was
+     sticking over the top search/chrome bar (saved drag position at y=8
+     persisted forever). It may never enter the top-chrome zone again. */
   function fabClamp(x, y) {
     var w = fab.offsetWidth || 92, h = fab.offsetHeight || 44;
+    var maxY = Math.max(FAB_TOP_LIMIT, fabBottomLimit() - h);
     return {
       x: Math.max(8, Math.min(x, window.innerWidth - w - 8)),
-      y: Math.max(8, Math.min(y, fabBottomLimit() - h))
+      y: Math.max(FAB_TOP_LIMIT, Math.min(y, maxY))
     };
+  }
+  function fabReset() {
+    try { localStorage.removeItem(FAB_POS_KEY); } catch (e) {}
+    fab.style.left = ''; fab.style.top = ''; fab.style.right = '';
+    fab.style.bottom = ''; fab.style.insetInlineEnd = '';
   }
   function fabPlace(x, y, save) {
     var p = fabClamp(x, y);
@@ -1168,7 +1177,8 @@
     try {
       var saved = JSON.parse(localStorage.getItem(FAB_POS_KEY) || 'null');
       if (saved && isFinite(saved.x) && isFinite(saved.y)) {
-        requestAnimationFrame(function () { fabPlace(saved.x, saved.y, false); });
+        if (saved.y < FAB_TOP_LIMIT) fabReset(); /* stuck-over-search position: forget it */
+        else requestAnimationFrame(function () { fabPlace(saved.x, saved.y, false); });
       }
     } catch (e) {}
     var start = null;
@@ -1179,6 +1189,7 @@
     });
     fab.addEventListener('pointermove', function (e) {
       if (!start) return;
+      if (e.pointerType === 'mouse' && !e.buttons) { endDrag(); return; } /* missed pointerup: never stay stuck dragging */
       var dx = e.clientX - start.px, dy = e.clientY - start.py;
       if (!start.moved && Math.hypot(dx, dy) < 7) return;
       start.moved = true;
@@ -1196,9 +1207,14 @@
     }
     fab.addEventListener('pointerup', endDrag);
     fab.addEventListener('pointercancel', endDrag);
+    fab.addEventListener('lostpointercapture', endDrag);
+    addEventListener('blur', endDrag);
+    document.addEventListener('visibilitychange', function () { if (document.hidden) endDrag(); });
     addEventListener('resize', function () {
-      if (fab.style.left) { var r = fab.getBoundingClientRect(); fabPlace(r.left, r.top, true); }
+      if (fab.style.left) { var r = fab.getBoundingClientRect();
+        if (r.top < FAB_TOP_LIMIT) fabReset(); else fabPlace(r.left, r.top, true); }
     });
+    fab.addEventListener('contextmenu', function (e) { e.preventDefault(); fabReset(); }); /* long-press/right-click: unstick to default */
   })();
 
   var panel = el('div'); panel.id = 'amr-panel'; panel.setAttribute('role', 'dialog');
