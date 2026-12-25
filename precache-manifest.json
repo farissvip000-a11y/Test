@@ -260,9 +260,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "dac82e6bd47be54b764ba4d501d6b62e80ccfb57b3cd712020d78f238c326c84",
-  "s": 424024,
-  "gz": 132482,
+  "h": "4d875419eb1843bf5e97bb85c786ef5c3882471fc93a3a2adb3b6b884d695e79",
+  "s": 424712,
+  "gz": 132765,
   "g": "critical"
  },
  {
@@ -589,9 +589,9 @@
  },
  {
   "u": "./apex-generate.js",
-  "h": "aa85d2700c6f7f93be1dee79e50378a32a096011bb88bac7d847dc87914bde33",
-  "s": 93871,
-  "gz": 29283,
+  "h": "0714ce6ecafe3fc91f8cfa8dd4ee82f670c4b5365ffa98ec15ce5e1317c705fc",
+  "s": 94542,
+  "gz": 29497,
   "g": "optional"
  },
  {
