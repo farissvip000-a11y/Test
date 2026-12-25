@@ -7,7 +7,7 @@ let pass=0,fail=0; const t=(n,ok)=>{ok?pass++:fail++;console.log(ok?'PASS':'FAIL
 // freeze: tab bar must not rebuild when nothing changed (mutation loop)
 t('tab signature guard', split.includes('bar.dataset.sig === sig') && split.includes('no rebuild = no mutation loop'));
 t('no unconditional saveFiles in renderTabs', !split.includes('else list.push({ id: id, title: title });\n    saveFiles(list);') && split.includes('if (changed) saveFiles(list);'));
-t('observer ignores own tabs', split.includes("closest('.apex-file-tabs')"));
+t('observer ignores own tabs', split.includes("closest('.apex-file-tabs,.apex-back-btn,.apex-split-fab')"));
 t('observer coalesced rAF', split.includes('moQueued') && split.includes('requestAnimationFrame(function () { moQueued = false; inject(); })'));
 t('observer circuit breaker', split.includes('moFires.length > 60') && split.includes('mo.disconnect()'));
 t('hashchange injects (tabs after nav)', split.includes("addEventListener('hashchange'") && split.includes('inject();\n  });'));
@@ -23,8 +23,8 @@ t('auto anatomy path gated', sw.includes('cacheAnatomyCore') && sw.includes('ret
 // data: no retry burn on HTTP/hash
 t('noRetry on HTTP/hash', (sw.match(/noRetry = true/g)||[]).length>=3 && sw.includes('if (e && e.noRetry) break;'));
 // versions
-t('SW 5.364', sw.includes("SW_VERSION = '5.364'"));
-t('script v5.364', html.includes('apex-split.js?v=5.364'));
+t('SW 5.367', sw.includes("SW_VERSION = '5.367'"));
+t('script v5.367', html.includes('apex-split.js?v=5.367'));
 const muse = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
 t('ABSOLUTE never send twice: ref tri-state', muse.includes("return 'ref'") && muse.includes("return 'notfound'") && muse.includes('file_ref_check_failed'));
 t('ref-check failure never falls to full', muse.includes('NEVER fall back to full') && !muse.includes('tryFileRef(head, job.sha).catch(function () { return false; })'));

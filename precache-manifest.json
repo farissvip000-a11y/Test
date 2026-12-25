@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "3e26f07d9c60669cf9e45708a2577125e3fcf5ef15f1c5ba4e585a62da80dff1",
+  "h": "76ea74ef7458aa57c4fe3fa6bc6d68ad80882ed8930cb440298e4d59dc86a40a",
   "s": 134489,
-  "gz": 39284,
+  "gz": 39282,
   "g": "shell"
  },
  {
@@ -246,14 +246,14 @@
  },
  {
   "u": "./apex-library.js",
-  "h": "7ed02042fc4e37b4690df71665da34967d6c8a8d4db29fa017b29e63932ab84d",
-  "s": 554481,
-  "gz": 166864,
+  "h": "803c0f76dd69292cc61a8263f5b6b8ea2cd3c534e5c47e22b1dc658627932e74",
+  "s": 569572,
+  "gz": 171320,
   "g": "critical"
  },
  {
   "u": "./apex-study.js",
-  "h": "7acdd1d625ed0aacb63516160fc2ab55b1afe7bcbbe7c95dc6fc1c92d43307c4",
+  "h": "be66e6ecaaa3830be371b84d36237d6bcbf644ce89390cae80c15e1463e64879",
   "s": 339981,
   "gz": 100584,
   "g": "critical"
@@ -547,9 +547,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "2b13702ecdbeb9ddf4f8a8d172e48f06bbc266f0ab975d3b621a1883bf4ba645",
-  "s": 143802,
-  "gz": 42205,
+  "h": "2f97a2144276da4f72362245e5f8b62a6716e80bf43469d1dee89675e101ef32",
+  "s": 144579,
+  "gz": 42399,
   "g": "optional"
  },
  {
@@ -589,16 +589,16 @@
  },
  {
   "u": "./apex-generate.js",
-  "h": "e380a30c38d968dc8b0abf68a7e4845ff2970305ff18a265d19d2c3f3924a9f9",
-  "s": 67320,
-  "gz": 21695,
+  "h": "9478a9b1dd8531054259d1d7391700e12fa683243272f53402672e57860d1c3b",
+  "s": 70909,
+  "gz": 22482,
   "g": "optional"
  },
  {
   "u": "./apex-split.js",
-  "h": "c80a69844f9e6ab5369d3eba3dd69a1a54267e4a0ca638f8d42192754ed9e352",
-  "s": 19206,
-  "gz": 5995,
+  "h": "49611e8adefe709be472c64e1308ac604a4f6fdcb3e3db53b4f4ece839014551",
+  "s": 26688,
+  "gz": 7981,
   "g": "optional"
  },
  {

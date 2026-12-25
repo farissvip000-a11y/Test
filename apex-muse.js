@@ -603,7 +603,7 @@
   function libraryKind(mime, name) {
     var k = mediaKind(mime, name), ext = String(name || '').toLowerCase();
     if (k !== 'file') return k;
-    if (/\.pptx?$/.test(ext)) return 'pptx';
+    if (/\.(pptx?|ppsx?|potx?|pptm|ppsm|potm|odp)$/.test(ext)) return 'pptx';
     if (/\.docx$/.test(ext)) return 'docx';
     if (/\.txt$/.test(ext)) return 'txt';
     return 'other';
@@ -903,12 +903,13 @@
   function ask(prompt, opts) {
     opts = opts || {};
     if (!configured()) { var e0 = new Error('اربط Muse أولًا من زر Muse داخل APEX'); e0.code = 'muse-unlinked'; return Promise.reject(e0); }
-    var clientId = 'feat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+    var clientId = opts.clientId || ('feat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10));
     var text = String(prompt || '');
     if (!opts.visible && text.indexOf('[مهمة ميزة') !== 0) text = '[مهمة ميزة داخلية داخل APEX — نفّذها وأعد النتيجة فقط بالصيغة المطلوبة، بلا مقدمات]\n\n' + text;
     var msg = { client_id: clientId, text: text };
     var send;
-    if (opts.blob) {
+    if (opts.resumeOnly) { send = Promise.resolve({ resumed: true }); }
+    else if (opts.blob) {
       msg.attachment_name = opts.name || 'file';
       msg.attachment_mime = opts.mime || (opts.blob && opts.blob.type) || 'application/octet-stream';
       msg.attachment_size = opts.blob.size || null;
@@ -954,10 +955,10 @@
     } else {
       send = postMessage(msg);
     }
-    if (opts.onStatus) opts.onStatus('أُرسل الطلب إلى ' + name() + '… بانتظار الرد داخل APEX');
+    if (opts.onStatus) opts.onStatus(opts.resumeOnly ? 'استئناف انتظار رد ' + name() + ' — الطلب محفوظ وما اترسل من جديد…' : 'أُرسل الطلب إلى ' + name() + '… بانتظار الرد داخل APEX');
     var local = normalizeMsg({ client_id: clientId, text: text, state: 'pending', ts: Date.now(), internal: !opts.visible,
       attachment_name: msg.attachment_name || null, attachment_mime: msg.attachment_mime || null });
-    msgs = mergeMessages(msgs, [local]); saveMsgs(); render();
+    if (!opts.resumeOnly) { msgs = mergeMessages(msgs, [local]); saveMsgs(); render(); }
     var askStarted = Date.now(); var deadline = Date.now() + (opts.timeoutMs || 15 * 60 * 1000);
     /* v5.351: if the upload itself dies after call-level retries,
        retry the whole send once — chunked upload resumes from the
@@ -1031,6 +1032,15 @@
         return finish(got.blob);
       });
     });
+  };
+  /* v5.366: resume a generation task after app close/freeze/reload.
+     Polls the SAME client_id already stored on the relay — nothing is
+     re-sent, the source file is never re-uploaded. */
+  api.resume = function (clientId, opts) {
+    return ask('', Object.assign({}, opts || {}, { clientId: clientId, resumeOnly: true }));
+  };
+  api.resumeFile = function (clientId, opts) {
+    return api.askFile('', Object.assign({}, opts || {}, { clientId: clientId, resumeOnly: true }));
   };
   api.fileFingerprint = fileFingerprint;
   api.knownFileRef = knownFileRef;

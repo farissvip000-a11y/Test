@@ -471,7 +471,7 @@ async function subjectView(root, subjectId, folderId) {
     go(`notes/${n.id}`);
   }
   async function addFiles() {
-    const files = await pickFiles({ accept: '.txt,.md,.docx,.pptx,.pdf,image/*,*/*', multiple: true }); if (!files.length) return;
+    const files = await pickFiles({ accept: '.txt,.md,.docx,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.pdf,image/*,*/*', multiple: true }); if (!files.length) return;
     let ok = 0; for (const f of files) { try { await repo.addDocumentFromFile(f, { subjectId, folderId }); ok++; } catch (e) { toast(`${f.name}: ${e.message}`, 'err'); } }
     if (ok) toast(t('imported_n', { n: ok }), 'ok'); draw();
   }
@@ -681,6 +681,9 @@ const pptFontName = (tf, theme) => {
 // ---- deck ----
 async function parsePptxDeck(buffer) {
   if (!window.JSZip) throw new Error('JSZip not available');
+  { const dp = __r('js/services/docparse.js'); const head = new Uint8Array(buffer.slice(0, 8));
+    if (dp.isLegacyPpt(head)) buffer = await dp.legacyPptToPptx(buffer); // v5.367 old .ppt/.pps/.pot
+    else { try { const z0 = await window.JSZip.loadAsync(buffer); if (z0.file('content.xml') && !z0.file('ppt/presentation.xml')) { const { slides } = await dp.parsePptx(buffer); buffer = await dp.slidesToPptx(slides, []); } } catch (e) { if (!/JSZip|zip/i.test(String(e && e.message))) throw e; } } }
   const zip = await window.JSZip.loadAsync(buffer);
   const pres = await pptReadXml(zip, 'ppt/presentation.xml');
   if (!pres) throw new Error('Not a valid PPTX (presentation.xml missing)');
@@ -2332,7 +2335,7 @@ async function viewDoc(root, id, params = {}) {
           const main = document.getElementById('main'); const onScroll = () => { const p = Math.min(100, Math.round(100 * (main.scrollTop + main.clientHeight) / main.scrollHeight)); if (p > (d.progress || 0)) { d.progress = p; drawProg(); clearTimeout(onScroll.t); onScroll.t = setTimeout(() => repo.setDocProgress(id, p), 600); } };
           main.addEventListener('scroll', onScroll); extraCleanups.push(() => main.removeEventListener('scroll', onScroll));
         }
-      } else if (d.kind === 'pptx') {
+      } else if (d.kind === 'pptx' || /\.(ppt|pps|pot|pptm|ppsm|potm|odp)$/i.test(d.fileName || d.name || '')) {
         content.className = 'card ppt-card'; content.style.padding = '0';
         let saveT = 0; const pageTools = makePageTools(d);
         const viewer = await mountPptViewer(content, blob, { pageTools, doc: d, startSlide: params.page ? Number(params.page) : (d.lastSlide || 1), highlights: d.highlights || [], onHighlights: (arr) => { d.highlights = arr; db.update('documents', id, { highlights: arr }).catch(() => {}); }, onSlide: (n, total) => {
@@ -2417,7 +2420,7 @@ async function viewDoc(root, id, params = {}) {
           extraCleanups.push(() => { try { vtCleanup(); } catch (e) { /* ignore */ } });
         } catch (e) { console.error('video translator', e); }
       } else {
-        content.append(h('div', { class: 'banner' }, /\.ppt$/i.test(d.fileName || d.name || '') ? L('هذا ملف PowerPoint بصيغة .ppt القديمة، والتطبيق يفتح ملفات .pptx فقط. افتحه في PowerPoint أو LibreOffice أو Google Slides، احفظه بصيغة .pptx، ثم ارفعه من جديد.', 'This is an old .ppt PowerPoint file. The app opens .pptx files only. Open it in PowerPoint, LibreOffice or Google Slides, save it as .pptx, then upload it again.') : (d.kind === 'pdf' ? t('pdf_stored_only') : t('no_preview'))),
+        content.append(h('div', { class: 'banner' }, (d.kind === 'pdf' ? t('pdf_stored_only') : t('no_preview'))),
           h('div', { class: 'mt' }, h('button', { class: 'btn', onclick: () => download(blob, d.fileName || d.name), html: icon('download') + `<span>${t('save_copy')}</span>` })),
           h('div', { class: 'mt' }, h('button', { class: 'btn ghost', onclick: async () => { await db.update('documents', id, { kind: 'video' }); go(`library/doc/${id}`); }, html: icon('play') + `<span>${getLang() === 'ar' ? 'تشغيل كفيديو' : 'Open as video'}</span>` })));
       }
@@ -2580,9 +2583,18 @@ function ensureStyle() {
   const s = document.createElement('style');
   s.textContent = `
     .vp-card{padding:0!important;overflow:hidden}
-    .vp-stage{position:relative;background:#000;width:100%;min-height:240px;max-height:calc(100vh - 170px);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:var(--radius,14px)}
+    .vp-stage{position:relative;background:#000;width:100%;aspect-ratio:16/9;min-height:200px;max-height:calc(100dvh - 170px);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:var(--radius,14px)}
+    .doc-split .vp-stage{height:100%;max-height:none;min-height:0;aspect-ratio:auto;border-radius:0}
+    .doc-split.apex-split .vp-stage{width:100%!important}
+    .vp-stage.vp-narrow .vp-btn{min-width:34px;height:34px;padding:0 4px;font-size:.8rem}
+    .vp-stage.vp-narrow .vp-btn svg{width:19px;height:19px}
+    .vp-stage.vp-narrow .vp-time{font-size:.76rem;margin:0 2px}
+    .vp-stage.vp-tiny .vp-vol,.vp-stage.vp-tiny .vp-mute{display:none}
+    .vp-stage.vp-tiny .vp-btn{min-width:30px;height:32px}
+    .vp-stage.vp-tiny .vp-big{width:52px;height:52px}
     .vp-stage:fullscreen{max-height:none;border-radius:0}
-    .vp-video{width:100%;height:100%;max-height:calc(100vh - 170px);background:#000;display:block;outline:none}
+    .vp-video{width:100%;height:100%;max-height:calc(100dvh - 170px);background:#000;display:block;outline:none;object-fit:contain}
+    .doc-split .vp-video{max-height:none}
     .vp-stage:fullscreen .vp-video{max-height:100vh}
     .vp-title{position:absolute;top:0;left:0;right:0;padding:12px 16px;color:#fff;font-weight:700;font-size:.9rem;background:linear-gradient(rgba(0,0,0,.6),transparent);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .vp-stage.vp-show .vp-title,.vp-stage.vp-paused .vp-title{opacity:1}
@@ -2642,7 +2654,7 @@ function ensureStyle() {
     .vp-presets{display:flex;gap:6px}
     .vp-chip{flex:1;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;min-height:34px;font:inherit;font-size:.82rem;cursor:pointer}
     .vp-chip:hover,.vp-chip.on{background:rgba(96,165,250,.45)}
-    @media (max-width:600px){.vp-vol,.vp-mute{display:none}.vp-stage{min-height:200px}}
+    @media (max-width:600px){.vp-vol,.vp-mute{display:none}.vp-stage{min-height:160px}}
   `;
   document.head.append(s);
 }
@@ -3121,7 +3133,12 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     const up = () => { subBox.removeEventListener('pointermove', mv); subBox.removeEventListener('pointerup', up); subBox.removeEventListener('pointercancel', up); saveSS(); };
     subBox.addEventListener('pointermove', mv); subBox.addEventListener('pointerup', up); subBox.addEventListener('pointercancel', up);
   });
-  const ro = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => paintSubStyle()) : null; if (ro) ro.observe(stage); paintSubStyle();
+  const ro = (typeof ResizeObserver !== 'undefined') ? new ResizeObserver(() => {
+    paintSubStyle();
+    const w = stage.clientWidth || 0;
+    stage.classList.toggle('vp-narrow', w > 0 && w < 560);
+    stage.classList.toggle('vp-tiny', w > 0 && w < 380);
+  }) : null; if (ro) ro.observe(stage); paintSubStyle();
   let raf = 0; const loop = () => { tickSubs(); paintSeek(); raf = requestAnimationFrame(loop); };
   v.addEventListener('play', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); });
   v.addEventListener('pause', () => { cancelAnimationFrame(raf); tickSubs(); });
@@ -3149,6 +3166,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
 
   v.addEventListener('loadedmetadata', () => {
     dur = v.duration || 0; paintSeek(); paintAbBar();
+    if (v.videoWidth && v.videoHeight && !stage.closest('.doc-split')) stage.style.aspectRatio = v.videoWidth + ' / ' + v.videoHeight;
     if (startAt > 3 && dur && startAt < dur - 5) v.currentTime = startAt;
   });
   v.addEventListener('durationchange', () => { dur = v.duration || 0; paintSeek(); paintAbBar(); });
@@ -3263,9 +3281,9 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { gest.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
     clearTimeout(holdT);
-    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom }; g = { type: 'pinch' }; return; }
+    if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom, t: Date.now(), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, px: panX, py: panY }; g = { type: 'pinch' }; return; }
     const r = gest.getBoundingClientRect();
-    g = { type: 'pending', x: e.clientX, y: e.clientY, side: e.clientX < r.left + r.width / 2 ? 'left' : 'right', t0: v.currentTime, v0: v.volume, b0: bright, px: panX, py: panY };
+    g = { type: 'pending', x: e.clientX, y: e.clientY, side: e.clientX < r.left + r.width / 2 ? 'left' : 'right', edge: e.clientY - r.top < 26 ? 'top' : (r.bottom - e.clientY < 26 ? 'bottom' : ''), t0: v.currentTime, v0: v.volume, b0: bright, px: panX, py: panY };
     holdT = setTimeout(() => { if (g && g.type === 'pending') { g.type = 'hold'; g.rate0 = v.playbackRate; v.playbackRate = 2; showHud('⏩ 2×'); } }, 500);
   });
   gest.addEventListener('pointermove', (e) => {
@@ -3275,6 +3293,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     if (g && g.type === 'pinch' && ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
       zoom = Math.max(1, Math.min(4, pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d));
+      panX = pinch0.px + ((a.x + b.x) / 2 - pinch0.mx); panY = pinch0.py + ((a.y + b.y) / 2 - pinch0.my);
       applyView(); showHud(`Zoom ${zoom.toFixed(1)}×`, (zoom - 1) / 3); return;
     }
     if (!g || g.type === 'pinch' || g.type === 'hold') return;
@@ -3282,15 +3301,18 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     if (g.type === 'pending') {
       if (Math.hypot(dx, dy) < 12) return;
       clearTimeout(holdT);
-      if (zoom > 1) g.type = 'pan';
+      if (g.edge === 'top' && dy > 50) { g.type = 'edge'; if (window.ApexSplit && document.querySelector('.doc-split.apex-split')) window.ApexSplit.exitPaneFull(); else if (document.fullscreenElement) document.exitFullscreen?.(); showHud('⤢'); hideHud(600); }
+      else if (g.edge === 'bottom' && dy < -50) { g.type = 'edge'; toggleFs(); showHud('⛶'); hideHud(600); }
+      else if (zoom > 1) g.type = 'pan';
       else if (Math.abs(dx) > Math.abs(dy)) g.type = 'seek';
       else g.type = g.side === 'left' ? 'bright' : 'vol';
     }
     const r = gest.getBoundingClientRect();
     if (g.type === 'pan') { panX = g.px + dx; panY = g.py + dy; applyView(); }
     else if (g.type === 'seek' && dur) {
-      const t = Math.max(0, Math.min(dur, g.t0 + (dx / r.width) * Math.min(dur, 300)));
-      v.currentTime = t; showHud(`${fmt(t)} / ${fmt(dur)}`);
+      /* preview only while swiping; commit once on release (no seek jank) */
+      g.seekT = Math.max(0, Math.min(dur, g.t0 + (dx / r.width) * Math.min(dur, 300)));
+      showHud(`${dx >= 0 ? '⏩' : '⏪'} ${fmt(g.seekT)} / ${fmt(dur)}`, dur ? g.seekT / dur : 0);
     }
     else if (g.type === 'vol') { setVol(g.v0 - (dy / r.height) * 1.2); showHud(`🔊 ${Math.round(v.volume * 100)}%`, v.volume); }
     else if (g.type === 'bright') { setBright(g.b0 - (dy / r.height) * 1.5); showHud(`☀ ${Math.round(bright * 100)}%`, (bright - 0.3) / 1.3); }
@@ -3299,10 +3321,18 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     if (!ptrs.has(e.pointerId)) return;
     ptrs.delete(e.pointerId);
     if (!g) return;
-    if (g.type === 'pinch') { if (ptrs.size === 0) { g = null; hideHud(500); } return; }
+    if (g.type === 'pinch') {
+      if (ptrs.size === 0) {
+        const quickTap = pinch0 && Date.now() - pinch0.t < 260 && Math.abs(zoom - pinch0.z) < 0.05;
+        g = null; pinch0 = null;
+        if (quickTap) { togglePlay(); showUI(); hideHud(0); } else hideHud(500);
+      }
+      return;
+    }
     if (ptrs.size > 0) return;
     clearTimeout(holdT);
     if (g.type === 'hold') { v.playbackRate = g.rate0; hideHud(0); }
+    else if (g.type === 'seek' && g.seekT != null) { v.currentTime = g.seekT; paintSeek(); hideHud(500); }
     else if (g.type === 'pending') handleTap(e);
     else hideHud(500);
     g = null;
@@ -5642,7 +5672,7 @@ async function workspaceView(root, lecId) {
     const sel = new Set(); const q = h('input', { type: 'search', placeholder: L('ابحث في المكتبة…', 'Search the library…') }); const list = h('div', { class: 'lp-list', style: { maxHeight: '36vh', overflow: 'auto' } });
     const paint = () => { list.textContent = ''; const s = q.value.trim().toLowerCase(); docs.filter((d) => !s || d.name.toLowerCase().includes(s)).slice(0, 80).forEach((d) => { const k = docKind(d); list.append(h('label', { class: 'lw-src' }, h('input', { type: 'checkbox', checked: sel.has(d.id), onchange: (e) => { e.target.checked ? sel.add(d.id) : sel.delete(d.id); } }), h('span', { class: 'lp-chip' }, KIND_LABEL[k] || k), h('span', { class: 'grow' }, d.name))); }); if (!list.children.length) list.append(h('p', { class: 'muted small' }, L('لا توجد ملفات PDF أو PPT أو فيديو مطابقة.', 'No matching PDF / PPT / video files.'))); };
     q.oninput = paint; paint(); const url = h('input', { type: 'url', placeholder: 'https://youtu.be/… ' + L('أو رابط ملف فيديو', 'or a video file link'), dir: 'ltr' });
-    const up = h('button', { class: 'lw-b', type: 'button', html: ico('up') + L('رفع ملف من الجهاز', 'Upload from device'), onclick: async () => { const fs = await pickFiles({ accept: '.pdf,.pptx,video/*,.mkv,.mov,.3gp', multiple: true }); for (const f of fs) { try { const d = await repo.addDocumentFromFile(f, { subjectId: null, folderId: null }); docs.unshift(d); sel.add(d.id); } catch (e) { toast(String(e.message || e), 'err'); showErr(e); } } paint(); } });
+    const up = h('button', { class: 'lw-b', type: 'button', html: ico('up') + L('رفع ملف من الجهاز', 'Upload from device'), onclick: async () => { const fs = await pickFiles({ accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,video/*,.mkv,.mov,.3gp', multiple: true }); for (const f of fs) { try { const d = await repo.addDocumentFromFile(f, { subjectId: null, folderId: null }); docs.unshift(d); sel.add(d.id); } catch (e) { toast(String(e.message || e), 'err'); showErr(e); } } paint(); } });
     const m = modal({ title: L('إضافة مصادر إلى مساحة العمل', 'Add sources to the workspace'), wide: true, body: h('div', null, h('label', null, L('من مكتبتك', 'From your library')), q, list, h('div', { class: 'mt-s' }, up), h('label', { style: { marginTop: '12px' } }, L('فيديو من الإنترنت (YouTube / Vimeo / رابط مباشر)', 'Internet video (YouTube / Vimeo / direct link)')), url), actions: [{ label: t('cancel'), kind: 'ghost' }, { label: L('إضافة', 'Add'), onClick: async () => {
       const chosen = docs.filter((d) => sel.has(d.id)); const link = url.value.trim(); if (!chosen.length && !link) { toast(L('اختر ملفاً أو الصق رابطاً.', 'Pick a file or paste a link.'), 'err'); return false; }
       if (link && !parseVideoUrl(link)) { toast(L('الرابط غير صالح (يجب أن يبدأ بـ https://).', 'Invalid link (must start with https://).'), 'err'); return false; }
@@ -6393,6 +6423,9 @@ __d['js/services/docparse.js'] = function(exports){'use strict';
 Object.defineProperty(exports,'parseDocx',{enumerable:true,get:()=>parseDocx});
 Object.defineProperty(exports,'parsePptx',{enumerable:true,get:()=>parsePptx});
 Object.defineProperty(exports,'kindFromFile',{enumerable:true,get:()=>kindFromFile});
+Object.defineProperty(exports,'legacyPptToPptx',{enumerable:true,get:()=>legacyPptToPptx});
+Object.defineProperty(exports,'isLegacyPpt',{enumerable:true,get:()=>isOle});
+Object.defineProperty(exports,'slidesToPptx',{enumerable:true,get:()=>slidesToPptx});
 // Offline DOCX / PPTX text extraction using the bundled JSZip (window.JSZip). Browser-only (DOMParser).
 // Limitations (documented): formatting beyond headings/bold/italic/lists-as-paragraphs and embedded images are not rendered.
 const W = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -6456,7 +6489,10 @@ async function parseDocx(buffer) {
 }
 
 async function parsePptx(buffer, opts = {}) {
+  const head = new Uint8Array(buffer instanceof ArrayBuffer ? buffer.slice(0, 8) : buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + 8));
+  if (isOle(head)) { const { slides } = legacyPptSlides(buffer); return { slides, text: slides.map((s) => [s.title, ...s.lines].join('\n')).join('\n\n') }; }
   const zip = await load(buffer);
+  if (zip.file('content.xml') && !zip.file('ppt/presentation.xml')) return parseOdp(buffer);
   const names = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
     .sort((a, b) => Number(a.match(/(\d+)\.xml/)[1]) - Number(b.match(/(\d+)\.xml/)[1]));
   if (!names.length) throw new Error('Not a valid PPTX (no slides found)');
@@ -6477,11 +6513,163 @@ async function parsePptx(buffer, opts = {}) {
   return { slides, text: slides.map((s) => [s.title, ...s.lines].join('\n')).join('\n\n') };
 }
 
+// ---- v5.367 legacy PowerPoint (.ppt/.pps/.pot, OLE binary 97-2003) + ODP ----
+// Fariss: «في انواع ppt ما بدعمها التطبيق قال قديمة». Parse the OLE compound
+// file, walk PowerPoint records, extract per-slide text + Pictures-stream
+// images, and convert in-memory to a minimal PPTX the existing reader renders.
+// Original file is never modified or re-uploaded.
+const OLE_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
+const isOle = (b) => OLE_MAGIC.every((v, i) => b[i] === v);
+function cfbStreams(buffer) {
+  const b = new Uint8Array(buffer); const dv = new DataView(buffer);
+  if (!isOle(b)) throw new Error('Not an OLE compound file');
+  const secSize = 1 << dv.getUint16(30, true), miniSize = 1 << dv.getUint16(32, true);
+  const numFat = dv.getUint32(44, true), firstDir = dv.getUint32(48, true);
+  const miniCutoff = dv.getUint32(56, true), firstMiniFat = dv.getUint32(60, true), numMiniFat = dv.getUint32(64, true);
+  const firstDifat = dv.getUint32(68, true);
+  const sec = (n) => b.subarray(512 + n * secSize, 512 + (n + 1) * secSize);
+  const difat = [];
+  for (let i = 0; i < 109; i++) { const v = dv.getUint32(76 + i * 4, true); if (v < 0xfffffffa) difat.push(v); }
+  let nd = firstDifat, guard = 0;
+  while (nd < 0xfffffffa && guard++ < 10000) { const s = sec(nd); const per = secSize / 4 - 1;
+    for (let i = 0; i < per; i++) { const v = new DataView(s.buffer, s.byteOffset).getUint32(i * 4, true); if (v < 0xfffffffa) difat.push(v); }
+    nd = new DataView(s.buffer, s.byteOffset).getUint32(per * 4, true); }
+  const fat = [];
+  for (const fs of difat.slice(0, Math.max(numFat, difat.length))) { const s = sec(fs); const d = new DataView(s.buffer, s.byteOffset);
+    for (let i = 0; i + 4 <= s.length; i += 4) fat.push(d.getUint32(i, true)); }
+  const chain = (start, table, read) => { const out = []; let n = start, g = 0;
+    while (n < 0xfffffffa && g++ < 1000000) { out.push(read(n)); n = table[n]; if (n === undefined) break; } return out; };
+  const concat = (parts, size) => { const total = parts.reduce((t, p) => t + p.length, 0);
+    const out = new Uint8Array(Math.min(size == null ? total : size, total)); let o = 0;
+    for (const p of parts) { const take = Math.min(p.length, out.length - o); if (take <= 0) break; out.set(p.subarray(0, take), o); o += take; } return out; };
+  const dirBytes = concat(chain(firstDir, fat, sec));
+  const entries = [];
+  for (let o = 0; o + 128 <= dirBytes.length; o += 128) {
+    const nameLen = new DataView(dirBytes.buffer, dirBytes.byteOffset + o).getUint16(64, true);
+    if (!nameLen) continue;
+    const name = new TextDecoder('utf-16le').decode(dirBytes.subarray(o, o + nameLen - 2));
+    const d = new DataView(dirBytes.buffer, dirBytes.byteOffset + o);
+    entries.push({ name, type: dirBytes[o + 66], start: d.getUint32(116, true), size: Number(d.getBigUint64(120, true)) });
+  }
+  const root = entries.find((e) => e.type === 5);
+  const miniStream = root ? concat(chain(root.start, fat, sec), root.size) : new Uint8Array(0);
+  const miniFat = [];
+  if (firstMiniFat < 0xfffffffa) for (const s of chain(firstMiniFat, fat, sec).slice(0, numMiniFat || 1e9)) {
+    const d = new DataView(s.buffer, s.byteOffset); for (let i = 0; i + 4 <= s.length; i += 4) miniFat.push(d.getUint32(i, true)); }
+  const streams = {};
+  for (const e of entries) { if (e.type !== 2) continue;
+    streams[e.name] = e.size < miniCutoff && miniFat.length
+      ? concat(chain(e.start, miniFat, (n) => miniStream.subarray(n * miniSize, (n + 1) * miniSize)), e.size)
+      : concat(chain(e.start, fat, sec), e.size); }
+  return streams;
+}
+function legacyPptSlides(buffer) {
+  const streams = cfbStreams(buffer);
+  const doc = streams['PowerPoint Document'] || streams['Current User'] && null;
+  if (!doc) throw new Error('Not a legacy PowerPoint file (PowerPoint Document stream missing)');
+  const dv = new DataView(doc.buffer, doc.byteOffset, doc.byteLength);
+  const slides = []; let cur = null, inNotes = 0;
+  const clean = (s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\r/g, '\n').trim();
+  const walk = (start, end, depth) => {
+    let o = start;
+    while (o + 8 <= end) {
+      const verInst = dv.getUint16(o, true), type = dv.getUint16(o + 2, true), len = dv.getUint32(o + 4, true);
+      if (len > end - o - 8) break;
+      const body = o + 8, ver = verInst & 0x0f;
+      if (type === 1006 && depth < 3) { // Slide container
+        const prev = cur; cur = { lines: [] }; slides.push(cur);
+        walk(body, body + len, depth + 1); cur = prev;
+      } else if (type === 1008) { inNotes++; walk(body, body + len, depth + 1); inNotes--; }
+      else if ((type === 4000 || type === 4008) && cur && !inNotes) {
+        const raw = type === 4000
+          ? new TextDecoder('utf-16le').decode(doc.subarray(body, body + len))
+          : (() => { try { return new TextDecoder('windows-1256').decode(doc.subarray(body, body + len)); }
+              catch (e) { return new TextDecoder('latin1').decode(doc.subarray(body, body + len)); } })();
+        for (const line of clean(raw).split('\n')) if (line.trim()) cur.lines.push(line.trim());
+      } else if (ver === 0x0f) walk(body, body + len, depth + 1);
+      o = body + len;
+    }
+  };
+  walk(0, doc.length, 0);
+  // Pictures stream: blip records; find the real image bytes by magic.
+  const images = []; const pics = streams['Pictures'];
+  if (pics) { const pdv = new DataView(pics.buffer, pics.byteOffset, pics.byteLength); let o = 0;
+    while (o + 8 <= pics.length) { const type = pdv.getUint16(o + 2, true), len = pdv.getUint32(o + 4, true);
+      if (len > pics.length - o - 8) break;
+      if (type >= 0xf018 && type <= 0xf02a) { const rec = pics.subarray(o + 8, o + 8 + len);
+        for (let i = 0; i + 4 < Math.min(rec.length, 64); i++) {
+          const jpg = rec[i] === 0xff && rec[i + 1] === 0xd8 && rec[i + 2] === 0xff;
+          const png = rec[i] === 0x89 && rec[i + 1] === 0x50 && rec[i + 2] === 0x4e && rec[i + 3] === 0x47;
+          const gif = rec[i] === 0x47 && rec[i + 1] === 0x49 && rec[i + 2] === 0x46;
+          const bmp = rec[i] === 0x42 && rec[i + 1] === 0x4d;
+          if (jpg || png || gif || bmp) { images.push({ data: rec.slice(i),
+            ext: jpg ? 'jpg' : png ? 'png' : gif ? 'gif' : 'bmp',
+            mime: jpg ? 'image/jpeg' : png ? 'image/png' : gif ? 'image/gif' : 'image/bmp' }); break; } } }
+      o += 8 + len; } }
+  const out = slides.filter((s) => s.lines.length).map((s, i) => ({ n: i + 1, title: s.lines[0] || '', lines: s.lines.slice(1) }));
+  if (!out.length && !images.length) throw new Error('Legacy PowerPoint file has no readable slides');
+  if (!out.length) out.push({ n: 1, title: 'PowerPoint', lines: [] });
+  return { slides: out, images };
+}
+async function legacyPptToPptx(buffer) { const { slides, images } = legacyPptSlides(buffer); return slidesToPptx(slides, images); }
+async function slidesToPptx(slides, images = []) {
+  const zip = new window.JSZip();
+  const all = [...slides];
+  images.forEach((im, i) => all.push({ title: '', lines: [], image: im, imgIndex: i }));
+  const xesc = (s) => esc(s);
+  const slideXml = (s, imgRel) => {
+    const paras = [s.title, ...s.lines].filter((x) => x != null && String(x).trim() !== '');
+    const shapes = paras.map((p, i) => {
+      const title = i === 0 && s.title; const y = 457200 + i * 640080;
+      return `<p:sp><p:nvSpPr><p:cNvPr id="${i + 2}" name="${title ? 'Title' : 'Text'} ${i + 1}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>`
+        + `<p:spPr><a:xfrm><a:off x="685800" y="${y}"/><a:ext cx="10820400" cy="640080"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr>`
+        + `<p:txBody><a:bodyPr wrap="square"><a:normAutofit/></a:bodyPr><a:lstStyle/><a:p><a:r><a:rPr lang="ar" sz="${title ? 3200 : 2000}"${title ? ' b="1"' : ''}/><a:t>${xesc(p)}</a:t></a:r></a:p></p:txBody></p:sp>`;
+    }).join('');
+    const pic = imgRel ? `<p:pic><p:nvPicPr><p:cNvPr id="99" name="Picture"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>`
+      + `<p:blipFill><a:blip r:embed="${imgRel}"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>`
+      + `<p:spPr><a:xfrm><a:off x="685800" y="457200"/><a:ext cx="10820400" cy="5943600"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>` : '';
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:sld xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"><p:cSld><p:spTree>`
+      + `<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>`
+      + shapes + pic + `</p:spTree></p:cSld></p:sld>`;
+  };
+  const rels = (items) => `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
+    + items.map(([id, type, target]) => `<Relationship Id="${id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/${type}" Target="${target}"/>`).join('') + `</Relationships>`;
+  zip.file('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">`
+    + `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>`
+    + `<Default Extension="jpg" ContentType="image/jpeg"/><Default Extension="png" ContentType="image/png"/><Default Extension="gif" ContentType="image/gif"/><Default Extension="bmp" ContentType="image/bmp"/>`
+    + `<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>`
+    + all.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('') + `</Types>`);
+  zip.file('_rels/.rels', rels([['rId1', 'officeDocument', 'ppt/presentation.xml']]));
+  zip.file('ppt/presentation.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<p:presentation xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main">`
+    + `<p:sldSz cx="12192000" cy="6858000"/><p:sldIdLst>${all.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 1}"/>`).join('')}</p:sldIdLst></p:presentation>`);
+  zip.file('ppt/_rels/presentation.xml.rels', rels(all.map((_, i) => [`rId${i + 1}`, 'slide', `slides/slide${i + 1}.xml`])));
+  all.forEach((s, i) => {
+    let imgRel = null;
+    if (s.image) { imgRel = 'rId1'; zip.file(`ppt/media/image${s.imgIndex + 1}.${s.image.ext}`, s.image.data);
+      zip.file(`ppt/slides/_rels/slide${i + 1}.xml.rels`, rels([['rId1', 'image', `../media/image${s.imgIndex + 1}.${s.image.ext}`]])); }
+    zip.file(`ppt/slides/slide${i + 1}.xml`, slideXml(s, imgRel));
+  });
+  return zip.generateAsync({ type: 'arraybuffer' });
+}
+async function parseOdp(buffer) {
+  const zip = await load(buffer);
+  const f = zip.file('content.xml'); if (!f) throw new Error('Not a valid ODP (content.xml missing)');
+  const doc = parseXml(await f.async('string'));
+  const pages = [...doc.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:drawing:1.0', 'page')];
+  if (!pages.length) throw new Error('Not a valid ODP (no pages found)');
+  const slides = pages.map((pg, i) => {
+    const lines = [...pg.getElementsByTagNameNS('urn:oasis:names:tc:opendocument:xmlns:text:1.0', 'p')]
+      .map((p) => p.textContent.trim()).filter(Boolean);
+    return { n: i + 1, title: lines[0] || '', lines: lines.slice(1) };
+  });
+  return { slides, text: slides.map((s) => [s.title, ...s.lines].join('\n')).join('\n\n') };
+}
+
 const kindFromFile = (name, mime = '') => {
   const ext = (name.split('.').pop() || '').toLowerCase();
   if (['txt', 'md', 'csv', 'text'].includes(ext) || mime === 'text/plain') return 'txt';
   if (ext === 'docx') return 'docx';
-  if (['pptx', 'ppsx', 'potx'].includes(ext)) return 'pptx';
+  if (['pptx', 'ppsx', 'potx', 'ppt', 'pps', 'pot', 'pptm', 'ppsm', 'potm', 'odp'].includes(ext)) return 'pptx'; // v5.367 legacy .ppt/.pps/.pot + macro/show/template + ODP
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'bmp', 'svg'].includes(ext) || mime.startsWith('image/')) return 'image';
   if (ext === 'pdf' || mime === 'application/pdf') return 'pdf';
   if (['mp3', 'm4a', 'wav', 'aac', 'ogg', 'oga', 'opus', 'flac', 'amr', 'wma'].includes(ext) || mime.startsWith('audio/')) return 'audio';

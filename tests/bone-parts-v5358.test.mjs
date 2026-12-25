@@ -7,5 +7,5 @@ ok('major bones covered', ['humerus','femur','tibia','clavicle','hip bone','mand
 ok('derived labelled', vt.includes('Derived region of'));
 ok('non-bone single label', vt.includes('ONE label only'));
 ok('pool fits parts', vt.includes('for (let i = 0; i < 12; i++)'));
-ok('SW 5.364', sw.includes("SW_VERSION = '5.364'"));
+ok('SW 5.367', sw.includes("SW_VERSION = '5.367'"));
 console.log(`bone-parts-v5358: ${pass}/${pass+fail} PASS`); process.exit(fail?1:0);
