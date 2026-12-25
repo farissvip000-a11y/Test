@@ -1094,8 +1094,9 @@ async function openDeckEditor({ slides, name, draftId = null }) {
     return new File([blob], base + '.pptx', { type: blob.type || 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
   };
   const dlBtn = h('button', { class: 'btn', type: 'button', onclick: async () => {
-    try { const f = await build(); const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('تم تنزيل الملف: ', 'Downloaded: ') + f.name; }
-    catch (e) { console.error(e); status.textContent = String((e && e.message) || e); }
+    try { const f = await build(); const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('بدأ تنزيل الملف: ', 'Download started: ') + f.name; }
+    catch (e) { console.error(e); status.textContent = ''; status.append(L('⚠ تعذّر بناء/تنزيل ملف PPTX: ', '⚠ Could not build/download the PPTX: ') + String((e && e.message) || e) + L(' — الشرائح جاهزة، اضغط «إعادة المحاولة» دون إعادة توليد. ', ' — slides are ready; tap Retry without regenerating. '), h('button', { class: 'btn secondary sm', type: 'button', onclick: () => dlBtn.click() }, L('إعادة المحاولة', 'Retry'))); }
+    finally { if (window.ApexPptSaveFix && window.ApexPptSaveFix.clearBusy) window.ApexPptSaveFix.clearBusy(); }
   } }, L('تنزيل PPTX', 'Download PPTX'));
   const saveLibBtn = h('button', { class: 'btn secondary', type: 'button', onclick: async () => {
     try {
@@ -1105,7 +1106,8 @@ async function openDeckEditor({ slides, name, draftId = null }) {
       const rec = await repo.addDocumentFromFile(f, { origin: 'generated', generatedBy: 'studio' });
       toast(L('تم الحفظ في المكتبة', 'Saved to the library'), 'ok');
       status.textContent = ''; status.append(h('a', { href: `#/library/doc/${rec.id}` }, L('فتح الشرائح', 'Open the slides')));
-    } catch (e) { console.error(e); status.textContent = ''; status.append(L('⚠ تعذّر الحفظ في المكتبة: ', '⚠ Could not save to the library: ') + String((e && e.message) || e) + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => saveLibBtn.click() }, L('إعادة الحفظ', 'Save again'))); }
+    } catch (e) { console.error(e); status.textContent = ''; status.append(L('⚠ تعذّر الحفظ في المكتبة: ', '⚠ Could not save to the library: ') + String((e && e.message) || e) + L(' — اضغط «إعادة الحفظ» دون إعادة توليد. ', ' — tap Save again without regenerating. '), h('button', { class: 'btn secondary sm', type: 'button', onclick: () => saveLibBtn.click() }, L('إعادة الحفظ', 'Save again'))); }
+    finally { if (window.ApexPptSaveFix && window.ApexPptSaveFix.clearBusy) window.ApexPptSaveFix.clearBusy(); }
   } }, L('حفظ في المكتبة', 'Save to library'));
   const body = h('div', { 'data-ppt-deck-editor': '1' },
     h('div', { class: 'field' }, h('label', null, L('اسم العرض', 'Deck name')), nameIn), host,
@@ -1273,7 +1275,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   let ctl = null; let span = null; // v5.277: span lives in aiSlides scope so preview()/makeFile can read sourcePageCount (was run()-local -> 'span is not defined' on save/download)
   const origClose = m.close; m.close = (...a) => { try { if (ctl) ctl.abort(); } catch (e) { /* ignore */ } return origClose.apply(m, a); };
 
-  let studioWarned = false; const warnStudio = () => { if (!studioWarned) { studioWarned = true; toast(L('تعذّر تحميل استوديو الشرائح: القالب والتشريح قد لا يُطبَّقا. تحقق من النت وأعد المحاولة.', 'Slide studio failed to load: template/anatomy may not apply. Check connection and retry.'), 'err'); } };
+  let studioWarned = false; const warnStudio = () => { if (!studioWarned) { studioWarned = true; toast(L('تعذّر تحميل استوديو الشرائح: القالب والتشريح قد لا يُطبَّقا. تحقق من النت وأعد المحاولة.', 'Slide studio failed to load: template/anatomy may not apply. Check connection and retry.'), 'warn'); } };
   if (!window.ApexStudio && window.__apexStudioReady) window.__apexStudioReady.then((ok) => { if (ok && window.ApexStudio) { anatomySubject.textContent = ''; window.ApexStudio.anatomyCatalog().forEach((x) => anatomySubject.append(h('option', { value: x.id }, x.labelEn + ' · BodyParts3D'))); } });
   const effFontScale = () => { const v = fontScaleOf(); if (v != null) return v; return fsPrompt != null ? fsPrompt : null; };
   async function run() {
@@ -1519,21 +1521,34 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       const key = fileKey();
       if (cachedFile && cachedKey === key) return cachedFile;
       if (!window.ApexStudio && window.__apexStudioLoad) { const okS = await window.__apexStudioLoad(); if (!okS) warnStudio(); }
-      const blob = await pw.buildPptx(pick, { targetSlides: pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), preserveSlides: !anatomyCb.checked && !(snap3dCb.checked && window.__apexLast3dSnapshot), sourcePageCount: span ? span.hi : 0, onWarnings: (ws) => { const mc = (ws || []).filter((w) => w.code === 'missing_citation').length; if (mc) toast(L(`⚠ ${mc} شريحة بلا إحالة مصدرية صالحة — التحذير مكتوب في ملاحظات المتحدث داخل الملف.`, `⚠ ${mc} slide(s) have no valid source citation — the warning is written into the file's speaker notes.`), 'err'); }, templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, userEdited: slides.some((x) => x._edited || x._typo), anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
+      const blob = await pw.buildPptx(pick, { targetSlides: pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), preserveSlides: !anatomyCb.checked && !(snap3dCb.checked && window.__apexLast3dSnapshot), sourcePageCount: span ? span.hi : 0, onWarnings: (ws) => { const mc = (ws || []).filter((w) => w.code === 'missing_citation').length; if (mc) toast(L(`⚠ ${mc} شريحة بلا إحالة مصدرية صالحة — التحذير مكتوب في ملاحظات المتحدث داخل الملف.`, `⚠ ${mc} slide(s) have no valid source citation — the warning is written into the file's speaker notes.`), 'warn'); }, templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, userEdited: slides.some((x) => x._edited || x._typo), anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
       const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.pptx$/i, '').slice(0, 80) || 'slides';
       cachedFile = new File([blob], base + '.pptx', { type: blob.type || 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
       cachedKey = key;
       return cachedFile;
     };
     let fileBusy = false;
-    const setFileBusy = (on) => { fileBusy = on; dl.disabled = on; saveBtn.disabled = on; shareBtn.disabled = on; if (on) status.textContent = L('جارٍ إنشاء ملف PPTX… انتظر لحظات', 'Building the PPTX file… please wait'); };
-    const fileErr = (e) => { console.error(e); const msg = L('تعذّر إنشاء ملف PPTX: ', 'Could not build the PPTX file: ') + String((e && e.message) || e); status.textContent = msg; toast(msg, 'err'); };
-    const downloadFile = (f) => { const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('تم تنزيل الملف: ', 'Downloaded: ') + f.name; toast(L('تم تنزيل PPTX', 'PPTX downloaded'), 'ok'); };
+    const setFileBusy = (on) => { fileBusy = on; dl.disabled = on; saveBtn.disabled = on; shareBtn.disabled = on; if (on) status.textContent = L('جارٍ إنشاء ملف PPTX… انتظر لحظات', 'Building the PPTX file… please wait'); if (!on && window.ApexPptSaveFix && window.ApexPptSaveFix.clearBusy) window.ApexPptSaveFix.clearBusy(); };
+    // v5.396 Fariss: «قصدي جيمني» — Gemini PPT file did not download/save and
+    // only a red notice showed. Classify the real phase/cause in Arabic
+    // (build vs library-save vs storage vs studio load vs exact-count gate)
+    // and always leave a working retry that reuses the generated slides —
+    // never regenerates with Gemini and never spends the key again.
+    const pptErrText = (e, phase) => {
+      const raw = String((e && e.message) || e || '');
+      if (/quota|QuotaExceeded|storage|مساحة/i.test(raw) || (e && e.name === 'QuotaExceededError')) return L('مساحة تخزين المتصفح ممتلئة، فلم يُحفظ الملف. حرّر مساحة على الجهاز ثم اضغط «إعادة المحاولة» — الشرائح جاهزة ولن يُعاد توليدها بجيمني.', 'Browser storage is full, so the file was not saved. Free space on the device, then tap Retry — the slides are ready and will not be regenerated with Gemini.');
+      if (/JSZip|ApexStudio|استوديو الشرائح|studio/i.test(raw)) return L('تعذّر تحميل مكوّن بناء PPTX (استوديو الشرائح) — غالبًا اتصال أو تحديث ناقص. تحقق من النت واضغط «إعادة المحاولة»؛ الشرائح مولّدة وجاهزة ولن يُستهلك مفتاح جيمني من جديد.', 'The PPTX builder component (slide studio) failed to load — usually connection or a partial update. Check the connection and tap Retry; the slides are already generated and no Gemini key will be spent again.');
+      if (/بوابة العدد|Exact-count|duplicate|تكرار/i.test(raw)) return raw + L(' — عدّل الشرائح أو العدد هنا ثم اضغط «إعادة المحاولة» دون إعادة توليد.', ' — adjust the slides or count here, then tap Retry without regenerating.');
+      if (/network|fetch|اتصال/i.test(raw)) return L('انقطع الاتصال أثناء تجهيز الملف. تحقق من النت واضغط «إعادة المحاولة» — الشرائح جاهزة عندك ولن يُعاد توليدها.', 'Connection dropped while preparing the file. Check the connection and tap Retry — your slides are ready and will not be regenerated.');
+      return (phase === 'save' ? L('تولّد العرض وبُني الملف، لكن تعذّر حفظه في المكتبة: ', 'The deck was generated and built, but could not be saved to the library: ') : L('تولّد العرض، لكن تعذّر بناء ملف PPTX منه: ', 'The deck was generated, but its PPTX file could not be built: ')) + raw + L(' — اضغط «إعادة المحاولة» دون إعادة توليد ودون استهلاك مفتاح.', ' — tap Retry without regenerating or spending the key.');
+    };
+    const fileErr = (e, phase = 'build', retry = null) => { console.error(e); const msg = pptErrText(e, phase); status.textContent = ''; status.append('⚠ ' + msg + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => { if (retry) retry(); else dl.click(); } }, L('إعادة المحاولة', 'Retry'))); toast(msg, 'err'); if (window.ApexPptSaveFix && window.ApexPptSaveFix.clearBusy) window.ApexPptSaveFix.clearBusy(); };
+    const downloadFile = (f) => { const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('بدأ تنزيل الملف: ', 'Download started: ') + f.name + L(' — إن لم يظهر في التنزيلات اضغط «تنزيل PPTX» مرة أخرى أو «حفظ في المكتبة».', ' — if it does not appear in Downloads, tap Download PPTX again or Save to library.'); toast(L('بدأ تنزيل PPTX', 'PPTX download started'), 'ok'); };
     const dl = h('button', { class: 'btn', type: 'button', onclick: () => {
       if (fileBusy) return;
       if (cachedFile && cachedKey === fileKey()) { downloadFile(cachedFile); return; } // fresh click, no await
       setFileBusy(true);
-      makeFile().then((f) => { if (f) downloadFile(f); }).catch(fileErr).finally(() => setFileBusy(false));
+      makeFile().then((f) => { if (f) { status.textContent = L(`الملف جاهز: ${f.name} — اضغط «تنزيل PPTX» مرة أخرى ليبدأ التنزيل بلمستك.`, `File ready: ${f.name} — tap Download PPTX again to start the download with your tap.`); toast(L('الملف جاهز للتنزيل', 'File ready to download'), 'ok'); } }).catch((e) => fileErr(e, 'build', () => dl.click())).finally(() => setFileBusy(false));
     }, html: icon('download') + `<span>${L('تنزيل PPTX', 'Download PPTX')}</span>` });
     // Fariss: «ملف ppt البتولد بي جيمني ما بتحفظ» — generation used to end
     // at preview only; saving needed a manual tap below the editor and
@@ -1550,8 +1565,10 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         return;
       }
       setFileBusy(true);
+      let phase = 'build';
       try {
         const f0 = await makeFile(); if (!f0) return;
+        phase = 'save';
         const stamp = new Date().toISOString().slice(0, 10);
         const dated = f0.name.replace(/\.pptx$/i, '') + ' - ' + (provider === 'gemini' ? 'Gemini' : L('مولّد', 'Generated')) + ' - ' + stamp + '.pptx';
         const f = new File([f0], dated, { type: f0.type });
@@ -1561,8 +1578,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         status.textContent = ''; status.append(L(`✅ حُفظ تلقائيًا في المكتبة: ${dated} `, `✅ Auto-saved to the library: ${dated} `), h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
       } catch (e) {
         console.error(e);
-        const msg = L('⚠ تولّد العرض لكن تعذّر حفظه في المكتبة: ', '⚠ The deck was generated but could not be saved to the library: ') + String((e && e.message) || e) + L(' — الملف جاهز عندك هنا، اضغط «إعادة الحفظ» دون إعادة توليد.', ' — the file is ready here; tap “Save again” without regenerating.');
-        status.textContent = ''; status.append(msg + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => saveToLibrary(false) }, L('إعادة الحفظ', 'Save again')));
+        const msg = pptErrText(e, phase);
+        status.textContent = ''; status.append('⚠ ' + msg + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => saveToLibrary(false) }, L('إعادة الحفظ', 'Save again')));
         toast(msg, 'err');
       } finally { setFileBusy(false); }
     };
@@ -1575,12 +1592,12 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         setFileBusy(true);
         navigator.share({ files: [cachedFile], title: cachedFile.name })
           .then(() => { status.textContent = L('تمت مشاركة الملف: ', 'Shared: ') + cachedFile.name; toast(L('تمت مشاركة PPTX', 'PPTX shared'), 'ok'); })
-          .catch((e) => { if (e && e.name === 'AbortError') { status.textContent = L('أُلغيت المشاركة — الملف جاهز، اضغط «مشاركة PPTX» متى شئت.', 'Share cancelled — the file is ready, tap Share PPTX whenever you like.'); } else fileErr(e); })
+          .catch((e) => { if (e && e.name === 'AbortError') { status.textContent = L('أُلغيت المشاركة — الملف جاهز، اضغط «مشاركة PPTX» متى شئت.', 'Share cancelled — the file is ready, tap Share PPTX whenever you like.'); } else fileErr(e, 'build', () => shareBtn.click()); })
           .finally(() => setFileBusy(false));
         return;
       }
       setFileBusy(true);
-      makeFile().then((f) => { if (f) { status.textContent = L(`الملف جاهز: ${f.name} — اضغط «مشاركة PPTX» مرة أخرى لفتح المشاركة.`, `File ready: ${f.name} — tap Share PPTX again to open sharing.`); toast(L('الملف جاهز للمشاركة', 'File ready to share'), 'ok'); } }).catch(fileErr).finally(() => setFileBusy(false));
+      makeFile().then((f) => { if (f) { status.textContent = L(`الملف جاهز: ${f.name} — اضغط «مشاركة PPTX» مرة أخرى لفتح المشاركة.`, `File ready: ${f.name} — tap Share PPTX again to open sharing.`); toast(L('الملف جاهز للمشاركة', 'File ready to share'), 'ok'); } }).catch((e) => fileErr(e, 'build', () => shareBtn.click())).finally(() => setFileBusy(false));
     }, html: icon('upload') + `<span>${L('مشاركة PPTX', 'Share PPTX')}</span>` });
     if (profCb.checked) slides.forEach((x) => { x._typo = { ...(x._typo || {}), bold: true }; });
     const editorHost = h('div', { class: 'mt' });
