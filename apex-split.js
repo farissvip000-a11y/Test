@@ -1,4 +1,4 @@
-/* APEX 27 — Split screen reader (v5.365 Fariss: small back button top-right; fullscreen inside split goes to the whole split container so the other half is untouched; split second pane = EVERY APEX section, split button in every reader+player not library/PDF/PPT only. v5.364 FREEZE FIX, Fariss 2026-12-25: phone hung whole after opening PDF. Root cause: renderTabs() unconditionally rebuilt the tab bar (textContent='' + append) on every MutationObserver fire, and that rebuild is itself a childList mutation -> observer re-fired forever, starving rendering/input. Fix: signature guard (no DOM/localStorage/scroll write when nothing changed), ignore own-tab mutations, coalesce observer work, circuit-breaker disconnects if it ever storms. v5.363 flexible divider:
+/* APEX 27 — Split screen reader (v5.370 Fariss: top section bar no longer appears/disappears by itself — no auto-hide timer, divider drag never toggles it, only an explicit tap on the grip shows/hides it and it then stays put; bar labels never squash/overlap, and the bar is confined to the SECOND pane only — never over the original half. v5.365 Fariss: small back button top-right; fullscreen inside split goes to the whole split container so the other half is untouched; split second pane = EVERY APEX section, split button in every reader+player not library/PDF/PPT only. v5.364 FREEZE FIX, Fariss 2026-12-25: phone hung whole after opening PDF. Root cause: renderTabs() unconditionally rebuilt the tab bar (textContent='' + append) on every MutationObserver fire, and that rebuild is itself a childList mutation -> observer re-fired forever, starving rendering/input. Fix: signature guard (no DOM/localStorage/scroll write when nothing changed), ignore own-tab mutations, coalesce observer work, circuit-breaker disconnects if it ever storms. v5.363 flexible divider:
    «عايز افتح pdf او ppt ومعاهو اي حاجة تاني تشريح اسئلة كل شي
     المهم حاتين سوا والمساحة صفر فراغات وصفر مساحة ضايعة»
    A «تقسيم» button in the PDF/PPT reader toolbar splits the screen into
@@ -51,9 +51,9 @@
     '.doc-split.apex-split>*{min-width:0;min-height:0}',
     '.doc-split.apex-split .reader-card,.doc-split.apex-split .pdf-card,.doc-split.apex-split .ppt-card{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden;height:100%}',
     '.doc-split.apex-split .pdf-viewer,.doc-split.apex-split .ppt-viewer{height:100%!important;min-height:0!important;border-radius:0!important}',
-    '.apex-split-pane{display:flex;flex-direction:column;height:100%;min-height:0;background:var(--bg,#0b1220)}',
-    '.apex-split-head{display:flex;align-items:center;gap:2px;padding:2px 4px;overflow-x:auto;scrollbar-width:none;flex:0 0 auto}',
-    '.apex-split-head button{min-height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}',
+    '.apex-split-pane{position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--bg,#0b1220)}',
+    '.apex-split-head{display:flex;align-items:center;gap:2px;padding:2px 4px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;flex:0 0 auto;touch-action:pan-x;overscroll-behavior-x:contain}',
+    '.apex-split-head button{flex:0 0 auto;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}',
     '.apex-split-head button.on{background:var(--accent,#6d5cff);color:#fff}',
     '.apex-split-head .sp{flex:1 1 auto}',
     '.apex-split-frame{flex:1 1 auto;width:100%;border:0;margin:0;padding:0;display:block;min-height:0}',
@@ -84,11 +84,14 @@
     '.apex-file-tab .x{display:none;flex:0 0 auto;font-size:.8em;opacity:.6}',
     '.apex-file-tab.on .x{display:block}',
     '.apex-file-tabs .add{flex:0 0 auto;min-height:34px;padding:0 4px;border:0;background:transparent;color:inherit;font-size:1.15rem;opacity:.55;cursor:pointer}',
-    /* Fariss: no visible buttons in split — reader toolbar + pane tabs hidden;
-       tap the divider grip to reveal them briefly as an overlay. */
+    /* Fariss v5.370: top bar must NOT appear/disappear on its own. It is
+       shown/hidden ONLY by an explicit tap on the divider grip and then
+       stays exactly as left (no timer, no drag-end toggle). The bar lives
+       INSIDE the second pane (absolute within it): it never stretches
+       over the original half, in landscape or portrait, at any ratio. */
     '.doc-split.apex-split .apb-row,.doc-split.apex-split .pdf-bar,.doc-split.apex-split .ppt-row{display:none!important}',
     '.doc-split.apex-split .apex-split-head{display:none!important}',
-    'body.apex-split-controls .doc-split.apex-split .apex-split-head{display:flex!important;position:fixed;top:0;inset-inline:0;z-index:2147483001;background:var(--surface,#111827);box-shadow:0 4px 18px rgba(0,0,0,.35)}',
+    'body.apex-split-controls .doc-split.apex-split .apex-split-head{display:flex!important;position:absolute;top:0;left:0;right:0;z-index:5;background:var(--surface,#111827);box-shadow:0 4px 18px rgba(0,0,0,.35);min-height:44px}',
     'body.apex-split-controls .doc-split.apex-split .apb-row,body.apex-split-controls .doc-split.apex-split .pdf-bar,body.apex-split-controls .doc-split.apex-split .ppt-row{display:flex!important;position:fixed;bottom:0;inset-inline:0;z-index:2147483001;background:var(--surface,#111827);box-shadow:0 -4px 18px rgba(0,0,0,.35);overflow-x:auto}',
     /* v5.365: small back button, physical top-right, readers+players+split */
     '.apex-back-btn{position:fixed;top:8px;right:8px;z-index:2147483002;width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:999px;background:rgba(10,15,30,.55);color:#fff;font-size:1.05rem;font-weight:900;line-height:1;cursor:pointer;backdrop-filter:blur(4px);box-shadow:0 2px 10px rgba(0,0,0,.35)}',
@@ -197,12 +200,18 @@
       wrapped.__apexGuarded = 1; proto[name] = wrapped;
     });
   })();
+  /* v5.370: NO auto-hide. The old 4s timer made the top bar appear then
+     vanish by itself (Fariss: «الشريط بظهر وبحتفي الفوق»). Showing and
+     hiding are explicit user actions only. */
   function showControls() {
     document.body.classList.add('apex-split-controls');
-    clearTimeout(window.__apexSplitCtlT);
-    window.__apexSplitCtlT = setTimeout(function () {
-      document.body.classList.remove('apex-split-controls');
-    }, 4000);
+  }
+  function hideControls() {
+    document.body.classList.remove('apex-split-controls');
+  }
+  function toggleControls() {
+    if (document.body.classList.contains('apex-split-controls')) hideControls();
+    else showControls();
   }
   /* v5.365: small back button top-right. Split open -> close split first;
      otherwise leave the reader/player back to the library. Created once,
@@ -272,7 +281,9 @@
     var div = document.createElement('div'); div.className = 'apex-split-div';
     div.setAttribute('role', 'separator');
     div.setAttribute('aria-label', L('اسحب لتغيير حجم النصفين', 'Drag to resize panes'));
+    var dragMoved = false;
     var drag = function (e) {
+      dragMoved = false;
       e.preventDefault();
       var rect = split.getBoundingClientRect();
       var portrait = window.innerHeight > window.innerWidth;
@@ -286,7 +297,7 @@
         localStorage.setItem('apex-split-ratio', String(Math.min(0.9, Math.max(0.1, r))));
         layout(split);
       };
-      var move = function (ev) { last = ev; if (!raf) raf = requestAnimationFrame(apply); };
+      var move = function (ev) { if (Math.abs(ev.clientX - e.clientX) + Math.abs(ev.clientY - e.clientY) > 6) dragMoved = true; last = ev; if (!raf) raf = requestAnimationFrame(apply); };
       var up = function () {
         removeEventListener('pointermove', move); removeEventListener('pointerup', up);
         removeEventListener('pointercancel', up);
@@ -299,13 +310,11 @@
     div.addEventListener('pointerdown', drag);
     var tapTimer = 0;
     div.addEventListener('click', function () {
+      /* a divider DRAG ends with a click event too — that click must never
+         toggle the top bar (it made the bar flicker after every resize) */
+      if (dragMoved) { dragMoved = false; clearTimeout(tapTimer); return; }
       clearTimeout(tapTimer);
-      tapTimer = setTimeout(function () {
-        if (document.body.classList.contains('apex-split-controls')) {
-          clearTimeout(window.__apexSplitCtlT);
-          document.body.classList.remove('apex-split-controls');
-        } else showControls();
-      }, 280);
+      tapTimer = setTimeout(toggleControls, 280);
     });
     div.addEventListener('dblclick', function () {
       clearTimeout(tapTimer);
@@ -316,7 +325,7 @@
     split.classList.add('apex-split');
     document.body.classList.add('apex-split-on');
     layout(split);
-    showControls(); /* section tabs visible briefly: everything is one tap away */
+    showControls(); /* section tabs visible on open and STAY until Fariss taps the grip to hide them */
     window.dispatchEvent(new Event('resize'));
   }
 

@@ -159,11 +159,13 @@ const sysTarget = (e) => { const pk = e.pack || ''; const pid = pk.replace(/^(sk
     [/tarsal/i, '#4361ee']
   ];
   const BONE_CYCLE = ['#2e7cd6', '#e4572e', '#17a398', '#e8a100', '#7c4dbd', '#3fa7d6', '#e63946', '#2a9d8f', '#f4842c', '#4361ee', '#ef476f', '#118ab2'];
+/* v5.371 Fariss: «ألوان العظم حقيقية أهم شيء» — real bone ivory/cream/tan;
+   adjacent bones differ only by a whisper of shade, never rainbow. */
+const REAL_BONE = ['#ead9b8', '#e3d0a9', '#efe0c2', '#dcc49c', '#e7d3ae', '#d8bd92', '#ecdcba', '#e0cba2'];
 const boneColorHex = (en, fj) => { const name = String(en || '');
-  for (const [re, hex] of BONE_COLORS) if (re.test(name)) return hex;
   let hsh = 0; const str = name + '|' + (fj || '');
   for (let j = 0; j < str.length; j++) hsh = (hsh * 31 + str.charCodeAt(j)) >>> 0;
-  return BONE_CYCLE[hsh % BONE_CYCLE.length]; };
+  return REAL_BONE[hsh % REAL_BONE.length]; };
 const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255);
 const isBonePart = (p) => p.layer === 'skeleton' || p.type === 'عظم' || /^(ilium|ischium|pubis|sacrum|coccyx)/i.test(p.name || '') || /ilium|ischium|pubis|sacrum|coccyx/i.test(p.en || '');
 // EN-names decision (Fariss 2026-12-21 18:42 CAT): structure names always
@@ -2062,7 +2064,9 @@ async function render(root) {
        colour (nearest anchor in the bone bbox); the pressed part burns
        brighter, the rest mute slightly. ONE label only, in the part's
        colour. Colours restore exactly on deselect. */
-    const PART_COLORS = ['#e63946','#f4842c','#e8a100','#2a9d3f','#17a398','#2e7cd6','#4361ee','#7c4dbd','#c2188f','#00a6a6','#8ac926','#ef476f','#118ab2'];
+    /* v5.371 real-bone part shades (surface) — label/chip accent stays readable */
+    const PART_COLORS = ['#efdfba','#dcc096','#c9a876','#e6cdb0','#d3ae83','#b98f5f','#e9d5a8','#cbb083','#a98a64','#e2c69c','#c4a87e','#d8ba8d','#b3946e'];
+    const PART_ACCENTS = ['#b3541e','#8a6d1f','#7a4a21','#96613a','#6e5636','#a0522d','#85703c','#795548','#8d6e63','#a67c52','#6d4c41','#93765a','#7f5539'];
     const partColor = (i) => PART_COLORS[i % PART_COLORS.length];
     function applyBoneColors() {
       const p = sel >= 0 ? parts[sel] : null;
@@ -2112,7 +2116,7 @@ async function render(root) {
       const placed = [];
       items.forEach(({ part, label, pt }, idx) => {
         const s2 = project(pt); if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) return;
-        const color = bp ? partColor(bonePartLabels(parts[sel]).findIndex(([l]) => l === selBonePart)) : LAB_COLORS[idx % LAB_COLORS.length];
+        const color = bp ? PART_ACCENTS[bonePartLabels(parts[sel]).findIndex(([l]) => l === selBonePart) % PART_ACCENTS.length] : LAB_COLORS[idx % LAB_COLORS.length];
         const side = s2.x < W / 2 ? -1 : 1;
         let lx = Math.max(52, Math.min(W - 52, s2.x + side * (idx === 0 ? 44 : 62)));
         let ly = Math.max(18, Math.min(H - 18, s2.y + (idx === 0 ? -26 : 0)));
@@ -2303,7 +2307,7 @@ async function render(root) {
           row.append(h('span', { class: 'small muted' }, L('أجزاء العظمة ملوّنة — اضغط جزءًا ليظهر اسمه وحده:', 'Coloured bone parts — press one to show only its name:')));
           const allBtn = h('button', { type: 'button', 'aria-pressed': String(!selBonePart), onclick: () => choose(p.i, false, null) }, dispName(p));
           if (!selBonePart) allBtn.classList.add('pri'); row.append(allBtn);
-          bp.forEach(([label], bi) => { const b = h('button', { type: 'button', 'aria-pressed': String(selBonePart === label), title: 'Derived region of ' + dispName(p), onclick: () => choose(p.i, false, label) }, '● ' + label); b.style.borderColor = partColor(bi); b.style.boxShadow = 'inset 0 0 0 1px ' + partColor(bi);
+          bp.forEach(([label], bi) => { const b = h('button', { type: 'button', 'aria-pressed': String(selBonePart === label), title: 'Derived region of ' + dispName(p), onclick: () => choose(p.i, false, label) }, '● ' + label); b.style.borderColor = PART_ACCENTS[bi % PART_ACCENTS.length]; b.style.boxShadow = 'inset 0 0 0 1px ' + PART_ACCENTS[bi % PART_ACCENTS.length];
             if (selBonePart === label) b.classList.add('pri'); row.append(b); });
           card.append(row); } } /* v5.368 parts in card, ONE floating label on model */
       // v5.157 tap card: name + ar/en positional explanation, only here after
