@@ -18,7 +18,7 @@ t('each board own composition', src.includes('كل لوحة ليها تركيب�
 t('choices saved on device', src.includes("localStorage.setItem('apex_ppt_design'") && src.includes("localStorage.setItem('apex_ppt_device'"));
 t('run passes design/device', src.includes('pptDesign: curPptDesign') && src.includes('pptDevice: curPptDevice'));
 t('custom requires description', src.includes("curPptDesign === 'custom' && !customTa.value.trim()"));
-t('SW 5.383', sw.includes("SW_VERSION = '5.383'"));
+t('SW 5.385', sw.includes("SW_VERSION = '5.385'"));
 t('description prompt box always in ppt', src.includes('محل برومبت للوصف') && src.includes('data-ppt-desc') && src.includes('pptDesc: descTa.value'));
 t('description in user words in prompt', src.includes('وصف المستخدم بكلماته'));
 console.log(`ppt-designs-v5362: ${pass}/${pass + fail} PASS`);

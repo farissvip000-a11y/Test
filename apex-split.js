@@ -449,6 +449,10 @@
     if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function inject() {
+    /* v5.385: never let reader/split state lock scrolling on other screens */
+    if (!document.querySelector('.doc-split.apex-split')) {
+      document.body.classList.remove('apex-split-on','apex-split-controls','apex-split-dragging');
+    }
     ensureBack();
     syncFsClean();
     document.querySelectorAll('.doc-split').forEach(function (split) {

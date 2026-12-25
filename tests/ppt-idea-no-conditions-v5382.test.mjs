@@ -17,7 +17,7 @@ ok((s.match(/فكرة المشاهد/g)||[]).length>=14,'idea scenes for designs
 ok(s.includes('فكرة التصميم المحفوظة في محل PPT'),'idea saved in PPT place');
 ok(s.includes('apex_ppt_design_prompt_'),'saved per design on device');
 ok(s.includes('💡 فكرة التصميم'),'UI shows design idea');
-ok(idx.includes('apex-generate.js?v=5.383'),'index version');
-ok(sw.includes("SW_VERSION = '5.383'"),'SW version');
+ok(idx.includes('apex-generate.js?v=5.385'),'index version');
+ok(sw.includes("SW_VERSION = '5.385'"),'SW version');
 console.log(`ppt-idea-no-conditions-v5382: ${pass}/${pass+fail} PASS`);
 process.exit(fail?1:0);

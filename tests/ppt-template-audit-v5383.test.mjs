@@ -1,4 +1,4 @@
-// v5.383 — Fariss: «افحص ابيكس تاني للتاكد ما يولد قوالب»
+// v5.385 — Fariss: «افحص ابيكس تاني للتاكد ما يولد قوالب»
 // Audit of every PPT generation path. The ✨ place (apex-generate.js)
 // and the PPT Studio Muse path (apex-ai.js) must both carry the free
 // IDEA briefing only: no conditions, no python-pptx shape suggestion,
@@ -20,7 +20,7 @@ t('generate no mandatory engine', !gen.includes('PPT_FLEX_ENGINE'));
 t('generate no python-pptx', !gen.includes('python-pptx'));
 
 // Studio Muse path: same idea, old conditional prompt gone
-const museBlock = ai.slice(ai.indexOf('v5.383 audit'), ai.indexOf('let blob = null, attName'));
+const museBlock = ai.slice(ai.indexOf('v5.385 audit'), ai.indexOf('let blob = null, attName'));
 t('studio muse idea present', museBlock.includes('افهم الفكرة وتصرّف بحرية'));
 t('studio muse no python-pptx', !museBlock.includes('python-pptx'));
 t('studio muse no binding specs', !museBlock.includes('المواصفات الملزمة'));
@@ -33,8 +33,8 @@ t('studio template selector still present (documented residual)', ai.includes('t
 t('buildPptx still present (documented residual)', ai.includes('buildPptx('));
 
 // version
-t('index 5.383', idx.includes('apex-generate.js?v=5.383'));
-t('SW 5.383', sw.includes("SW_VERSION = '5.383'"));
+t('index 5.385', idx.includes('apex-generate.js?v=5.385'));
+t('SW 5.385', sw.includes("SW_VERSION = '5.385'"));
 
 console.log(`ppt-template-audit-v5383: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

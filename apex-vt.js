@@ -484,7 +484,7 @@ function finalizeParts(list) {
 // ---------------- WebGL renderer ----------------
 const VS = 'precision mediump float;attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;attribute float bone;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;uniform float heartOn;uniform float heartPhase;uniform vec3 heartCenter;uniform float heartBase;uniform float skelOn;uniform float skelPhase;uniform vec3 skelCenter;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying float vrole;varying float vbone;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}float hpulse(float x,float c,float w){float d=abs(x-c);d=min(d,1.0-d);return exp(-d*d/(w*w));}void main(){vc=col;vst=st;vrole=mot.y;vbone=bone;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}if(heartOn>0.5&&mot.x>0.01){float atr=hpulse(heartPhase,0.10,0.055);float vent=hpulse(heartPhase,0.30,0.115);float k=mot.y>0.75?vent:(mot.y>0.25?atr:0.0);float amp=mot.y>0.75?0.16:0.11;float sc=1.0-amp*k*mot.x;wp=heartCenter+(wp-heartCenter)*sc;if(mot.y<-0.5){float openAmt=mot.y<-1.5?hpulse(heartPhase,0.34,0.13):hpulse(heartPhase,0.80,0.20);vec3 hinge=heartCenter+vec3(0.0,(mot.w-0.5)*0.08,0.0);wp=rot(wp-hinge,vec3(1.0,0.0,0.0),openAmt*0.38*mot.z*mot.x)+hinge;}wp=rot(wp-heartCenter,vec3(0.0,1.0,0.0),(1.0-mot.w)*vent*0.10*mot.x)+heartCenter;wp.y+=(heartBase-wp.y)*vent*0.055*mot.x*(mot.y>0.25?1.0:0.35);nn=normalize(nn);}if(skelOn>0.5&&mot.x>0.01){float br=sin(skelPhase*6.28318);float br2=sin(skelPhase*12.56636); if(mot.y>0.5&&mot.y<1.5){vec3 rad=vec3(wp.x-skelCenter.x,0.0,wp.z-skelCenter.z);wp+=rad*(0.022*(0.5+0.5*br));wp.y+=0.006*(0.5+0.5*br);} else if(mot.y>1.5&&mot.y<2.5){wp.x+=0.010*br2*mot.w;} else if(mot.y>2.5&&mot.y<3.5){wp.y+=0.008*br;wp=rot(wp-skelCenter,vec3(0.0,1.0,0.0),0.03*br2)+skelCenter;} else if(mot.y>3.5&&mot.y<4.5){wp.y+=0.008*br-0.012*(0.5+0.5*sin(skelPhase*6.28318+1.2));} else if(mot.y>4.5&&mot.y<5.5){wp.y+=0.010*(0.5+0.5*br);} else {wp.x+=0.006*br2*(1.0-mot.w);wp.y+=0.004*br;}} vn=nn;wp+=off*explode;wy=wp.y;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
 const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying float vrole;varying float vbone;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float motAct;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.05,0.04,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole>0.2)tint+=vec3(0.22,0.11,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.22:vst>6.5?0.42:vst>5.5?0.65:ghost?0.07:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.55,0.68,0.95)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.92));if(vst>2.5&&vst<3.5)col=pow(clamp(col*1.10,0.0,1.0),vec3(0.88));if(vbone>0.5){float rim=pow(1.0-abs(N.z),2.0);col=mix(col,vec3(0.106,0.141,0.188),rim*0.55);}gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
-const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;uniform float clipY;uniform float clipOn;uniform float clipDir;void main(){if(vst<0.5)discard;if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
+const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float pickGhost;void main(){if(vst<0.5)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghost&&pickGhost<0.5)discard; /* v5.384 Fariss: «مرات بضغط عضو المؤشر بمش لي عضو اخر» — transparent ghost parts in FRONT of the solid organ were stealing the tap in the id pass; solid wins first, ghost only if nothing solid under the finger */if(clipOn>0.5&&(wy-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
 function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let l = Math.hypot(...z) || 1; z = z.map((v) => v / l); let x = [u[1] * z[2] - u[2] * z[1], u[2] * z[0] - u[0] * z[2], u[0] * z[1] - u[1] * z[0]]; l = Math.hypot(...x) || 1; x = x.map((v) => v / l); const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
   return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]; }
@@ -1981,9 +1981,9 @@ async function render(root) {
       const lw = w, lh = hh;
       if (labCv.width !== lw || labCv.height !== lh) { labCv.width = lw; labCv.height = lh; } };
     let lastVP = null;
-    const frame = (idPass) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
+    const frame = (idPass, pickGhost) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
       gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[1] + clipFrac * Math.max(0.001, allB.h)); gl.uniform1f(U(prg, 'clipDir'), clipDir); gl.uniform1f(U(prg, 'motOn'), motion.on); gl.uniform1f(U(prg, 'motAngle'), motion.angle); gl.uniform1f(U(prg, 'motTwist'), motion.twist); gl.uniform1f(U(prg, 'motBulge'), motion.bulge); gl.uniform1f(U(prg, 'motAct'), motion.act); gl.uniform3fv(U(prg, 'motPivot'), motion.pivot); gl.uniform3fv(U(prg, 'motAxis'), motion.axis); gl.uniform1f(U(prg, 'heartOn'), heart.on); gl.uniform1f(U(prg, 'heartPhase'), heart.phase); gl.uniform3fv(U(prg, 'heartCenter'), heart.center); gl.uniform1f(U(prg, 'heartBase'), heart.base); gl.uniform1f(U(prg, 'skelOn'), heart.skelOn); gl.uniform1f(U(prg, 'skelPhase'), heart.skelPhase); gl.uniform3fv(U(prg, 'skelCenter'), heart.skelCenter); // v5.231 axial section + muscle motion
-      if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); } else { gl.enable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); }
+      if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); gl.uniform1f(U(PI, 'pickGhost'), pickGhost ? 1 : 0); } else { gl.enable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); }
       refreshStates();
       const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) return false;
         const x = (m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / w, y = (m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w;
@@ -2225,6 +2225,7 @@ async function render(root) {
           panBy(mid.x - pinchPrev.mid.x, mid.y - pinchPrev.mid.y); }
         pinchPrev = { d, mid }; velYaw = velPitch = 0; dirty = true; return; }
       if (ptrs.size !== 1) return;
+      if (down && !down.moved) return; // v5.384 tap slop: model must not rotate under a tap (<=7px) then pick a different organ at lift
       if (panMode) { panBy(dx, dy); dirty = true; return; }
       const sensX = 2.4 / Math.max(280, cvW || cv.clientWidth), sensY = 2.4 / Math.max(280, cvH || cv.clientHeight);
       const dYaw = -dx * sensX * (flip ? -1 : 1), dPitch = dy * sensY;
@@ -2249,7 +2250,7 @@ async function render(root) {
       if (!ptrs.size) { dragging = false; cv.classList.remove('an-dragging'); }
       // No fling if the finger rested before lifting; none under reduced motion.
       if (reducedMotion() || performance.now() - lastMoveT > 90 || down?.pan) velYaw = velPitch = 0;
-      if (had && down && !down.moved && !down.pan && down.n === 1 && performance.now() - down.t < 500) tap(e.clientX, e.clientY);
+      if (had && down && !down.moved && !down.pan && down.n === 1 && performance.now() - down.t < 500) tap(down.x, down.y); // v5.384 pick where finger PRESSED, not where it lifted
       if (!ptrs.size) { down = null; panMode = false; } };
     cv.addEventListener('pointerup', up);
     cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); pinchPrev = null; velYaw = velPitch = 0;
@@ -2281,24 +2282,26 @@ async function render(root) {
       const x0 = Math.max(0, cxd - rd), y0 = Math.max(0, cyd - rd);
       const w = Math.min(cv.width - x0, rd * 2 + 1), hgt = Math.min(cv.height - y0, rd * 2 + 1);
       if (w <= 0 || hgt <= 0) return -1;
-      frame(true);
-      const px = new Uint8Array(w * hgt * 4);
-      gl.readPixels(x0, y0, w, hgt, gl.RGBA, gl.UNSIGNED_BYTE, px); dirty = true;
-      let best = -1, bestD = Infinity;
-      for (let yy = 0; yy < hgt; yy++) for (let xx = 0; xx < w; xx++) {
-        const o = (yy * w + xx) * 4; if (px[o + 3] !== 255) continue;
-        const k = px[o] + (px[o + 1] << 8) + (px[o + 2] << 16) - 1;
-        if (k < 0 || k >= parts.length) continue;
-        const ddx = (x0 + xx - cxd) / sx, ddy = (y0 + yy - cyd) / sy;
-        const d2 = ddx * ddx + ddy * ddy;
-        if (d2 < bestD) { bestD = d2; best = k; } }
-      return bestD <= radiusCss * radiusCss ? best : -1; }
+      const scan = (ghost) => { frame(true, ghost);
+        const px = new Uint8Array(w * hgt * 4);
+        gl.readPixels(x0, y0, w, hgt, gl.RGBA, gl.UNSIGNED_BYTE, px); dirty = true;
+        let best = -1, bestD = Infinity;
+        for (let yy = 0; yy < hgt; yy++) for (let xx = 0; xx < w; xx++) {
+          const o = (yy * w + xx) * 4; if (px[o + 3] !== 255) continue;
+          const k = px[o] + (px[o + 1] << 8) + (px[o + 2] << 16) - 1;
+          if (k < 0 || k >= parts.length) continue;
+          const ddx = (x0 + xx - cxd) / sx, ddy = (y0 + yy - cyd) / sy;
+          const d2 = ddx * ddx + ddy * ddy;
+          if (d2 < bestD) { bestD = d2; best = k; } }
+        return bestD <= radiusCss * radiusCss ? best : -1; };
+      const solid = scan(false); // v5.384 solid organ under finger always wins
+      return solid >= 0 ? solid : scan(true); } // ghost only when nothing solid there (still tappable on purpose)
     function tap(cx, cy) { const k = pickAt(cx, cy, 14);
       if (k >= 0) { if (quiz && !quiz.done) return;
         /* v5.368: second tap on the SAME bone near a named part selects
            that one part (single label); first tap labels the bone only. */
         if (k === sel) { const bp = bonePartLabels(parts[k]); const r = cv.getBoundingClientRect();
-          let best = null, bestD = 110;
+          let best = null, bestD = 72; // v5.384 was 110px: tap far from every part anchor jumped label to a distant part
           for (const [label, fx, fy, fz] of bp) { const pt = [0,1,2].map((a) => parts[k].bbox.a[a] + [fx,fy,fz][a] * (parts[k].bbox.b[a] - parts[k].bbox.a[a]));
             const s2 = project(pt); if (!s2) continue;
             const d = Math.hypot(r.left + s2.x - cx, r.top + s2.y - cy);
