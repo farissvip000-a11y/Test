@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "8cab850a4d996baeb76b99e8428f9992a8070063",
+ "zolai_report_path": "outbox/report-apex-v5389-friend-sharing-2026-12-25.md",
+ "report_committed_at": "2026-12-25T12:38:25Z",
+ "report_content_sha": "bbd05ea69627f923173cf19e65ff016b728f5d57f9f055d3268378765dda8749",
+ "report_blob_sha": "6fd5182ee3a242a8b78dfb287f3147a9241090bb",
+ "gate_checked_at": "2026-12-25T12:38:25.123127+00:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
