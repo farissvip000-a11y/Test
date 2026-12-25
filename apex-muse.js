@@ -3,7 +3,7 @@
   var CFG_KEY = "apex-muse-config", OUT_KEY = "apex-muse-outbox", MSG_KEY = "apex-muse-msgs", SEEN_KEY = "apex-muse-seen", AVA_KEY = "apex-avatars-v1";
   var DEFAULT_NAME = "Muse";
   var MAX_FILE = 100 * 1024 * 1024, MAX_TEXT = 2e4;
-  var POLL_FAST_MS = 1500, POLL_IDLE_MS = 4e3, POLL_BACKOFF_MS = 15e3;
+  var POLL_FAST_MS = 1500, POLL_IDLE_MS = 15e3, POLL_BACKOFF_MS = 3e4, POLL_BG_MS = 3e5;
   function cleanName(n) {
     return String(n || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24) || DEFAULT_NAME;
   }
@@ -444,6 +444,22 @@
     };
     inp.click();
   }
+  function countRelayBytes(txt) {
+    try {
+      if (!txt) return;
+      var bytes = typeof TextEncoder !== "undefined" ? new TextEncoder().encode(txt).length : txt.length;
+      var d = /* @__PURE__ */ new Date();
+      var k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+      var u = JSON.parse(localStorage.getItem("apex-data-usage-v1") || "{}");
+      if (!u.days) u.days = {};
+      if (!u.days[k]) u.days[k] = { relay: 0 };
+      u.days[k].relay = (u.days[k].relay || 0) + bytes;
+      var keys = Object.keys(u.days).sort();
+      while (keys.length > 31) delete u.days[keys.shift()];
+      localStorage.setItem("apex-data-usage-v1", JSON.stringify(u));
+    } catch (e) {
+    }
+  }
   function callOnce(path, opts) {
     var ctl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = ctl ? setTimeout(function() {
@@ -467,8 +483,13 @@
         return { notModified: true };
       }
       var etag = r.headers && r.headers.get ? r.headers.get("etag") : null;
-      return r.json().catch(function() {
-        return {};
+      return r.text().then(function(txt) {
+        countRelayBytes(txt);
+        try {
+          return JSON.parse(txt || "{}");
+        } catch (e) {
+          return {};
+        }
       }).then(function(j) {
         if (timer) clearTimeout(timer);
         if (!r.ok && r.status !== 409) {
@@ -1138,7 +1159,35 @@
         render();
       });
     }
-    return refreshInbox(true);
+    return fetchSingleMessage(m).then(function(m2) {
+      if (m2 && m2.reply && m2.reply.parts) return ensureReplyMedia(m2);
+      if (m2 && m2.reply && m2.reply.b64) {
+        var mime2 = sniffMime(m2.reply.b64, m2.reply.att_mime, m2.reply.att_name);
+        return saveToMedia(
+          mediaId,
+          m2.reply.att_name || "\u0645\u0631\u0641\u0642 \u0645\u0646 " + name(),
+          mime2,
+          base64Blob(m2.reply.b64, mime2)
+        ).then(function() {
+          render();
+        });
+      }
+      renderStatus("\u062A\u0639\u0630\u0651\u0631 \u062A\u0646\u0632\u064A\u0644 \u0647\u0630\u0627 \u0627\u0644\u0645\u0644\u0641 \u0648\u062D\u062F\u0647 \u2014 \u062A\u0623\u0643\u062F \u0623\u0646 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u062D\u062F\u0651\u062B \u062B\u0645 \u0623\u0639\u062F \u0627\u0644\u0636\u063A\u0637");
+    }).catch(function() {
+      renderStatus("\u062A\u0639\u0630\u0651\u0631 \u062A\u0646\u0632\u064A\u0644 \u0647\u0630\u0627 \u0627\u0644\u0645\u0644\u0641 \u0648\u062D\u062F\u0647 \u2014 \u062A\u0623\u0643\u062F \u0623\u0646 \u0627\u0644\u0648\u0633\u064A\u0637 \u0645\u062D\u062F\u0651\u062B \u062B\u0645 \u0623\u0639\u062F \u0627\u0644\u0636\u063A\u0637");
+    });
+  }
+  function fetchSingleMessage(m) {
+    var q = m && m.id ? "id=" + encodeURIComponent(m.id) : "client_id=" + encodeURIComponent(m && m.client_id || "");
+    return call("/v1/apex/message?" + q, { tries: 2, timeoutMs: 12e4 }).then(function(j) {
+      if (!j || !j.message) throw new Error("single_message_missing");
+      msgs = mergeMessages(msgs, [j.message]);
+      saveMsgs();
+      render();
+      return msgs.filter(function(x) {
+        return x.client_id === j.message.client_id;
+      })[0] || normalizeMsg(j.message);
+    });
   }
   function saveMsgs() {
     save(MSG_KEY, msgs.map(function(m) {
@@ -1162,32 +1211,38 @@
       render();
     });
   }
-  function refreshInbox(full) {
+  var lightInFlight = null;
+  function fetchLightInbox() {
+    if (lightInFlight) return lightInFlight;
+    lightInFlight = call("/v1/apex/messages?light=1", {
+      tries: 2,
+      timeoutMs: 2e4,
+      headers: inboxEtag ? { "if-none-match": inboxEtag } : {}
+    }).then(function(j) {
+      if (j.__etag) inboxEtag = j.__etag;
+      if (!j.notModified) {
+        if (j.muse_name && cfg.name !== j.muse_name) {
+          cfg.name = cleanName(j.muse_name);
+          save(CFG_KEY, cfg);
+        }
+        museOnline = !!j.muse_online;
+        if (j.last_muse) lastMuseTs = j.last_muse;
+        msgs = mergeMessages(msgs, j.messages || []);
+        saveMsgs();
+        render();
+      }
+      return j;
+    }).finally(function() {
+      lightInFlight = null;
+    });
+    return lightInFlight;
+  }
+  function refreshInbox() {
     if (!configured() || refreshing) return Promise.resolve();
     refreshing = true;
-    var path = "/v1/apex/messages" + (full ? "" : "?light=1");
-    var headers = !full && inboxEtag ? { "if-none-match": inboxEtag } : {};
-    return call(path, { headers }).then(function(j) {
+    return fetchLightInbox().then(function() {
       pollFailures = 0;
-      if (j.notModified) return;
-      if (j.__etag) inboxEtag = j.__etag;
-      if (j.muse_name && cfg.name !== j.muse_name) {
-        cfg.name = cleanName(j.muse_name);
-        save(CFG_KEY, cfg);
-      }
-      museOnline = !!j.muse_online;
-      if (j.last_muse) lastMuseTs = j.last_muse;
-      msgs = mergeMessages(msgs, j.messages || []);
-      save(MSG_KEY, msgs);
-      render();
       ensureAllReplyMedia();
-      var missingAttachment = msgs.some(function(m) {
-        return m.reply && m.reply.has_b64 && !m.reply.b64 && !m.reply.parts || m.att_has_b64 && !m.attachment_b64 && !(m.att_parts > 12);
-      });
-      if (!full && missingAttachment && panel.classList.contains("open")) {
-        refreshing = false;
-        return refreshInbox(true);
-      }
     }).catch(function() {
       pollFailures++;
       renderStatus("\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0628\u0627\u0644\u0648\u0633\u064A\u0637 \u2014 \u0631\u0633\u0627\u0626\u0644\u0643 \u0645\u062D\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u062C\u0647\u0627\u0632\u0643");
@@ -1352,23 +1407,7 @@
         ea.name = "AbortError";
         throw ea;
       }
-      return call("/v1/apex/messages?light=1", {
-        tries: 2,
-        timeoutMs: 2e4,
-        headers: inboxEtag ? { "if-none-match": inboxEtag } : {}
-      }).then(function(j) {
-        if (j.__etag) inboxEtag = j.__etag;
-        if (!j.notModified) {
-          if (j.muse_name && cfg.name !== j.muse_name) {
-            cfg.name = cleanName(j.muse_name);
-            save(CFG_KEY, cfg);
-          }
-          museOnline = !!j.muse_online;
-          if (j.last_muse) lastMuseTs = j.last_muse;
-          msgs = mergeMessages(msgs, j.messages || []);
-          saveMsgs();
-          render();
-        }
+      return fetchLightInbox().then(function(j) {
         var mine = msgs.filter(function(m) {
           return m.client_id === clientId;
         })[0];
@@ -1386,7 +1425,7 @@
           throw et;
         }
         if (opts.onStatus) opts.onStatus("\u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0631\u062F " + name() + " \u062F\u0627\u062E\u0644 APEX\u2026");
-        return sleep(Date.now() - askStarted < 9e4 ? 1200 : 3e3).then(poll);
+        return sleep(Date.now() - askStarted < 9e4 ? POLL_FAST_MS : 3e3).then(poll);
       }).catch(function(e) {
         if (e && (e.code === "muse-no-file" || e.code === "muse-timeout" || e.name === "AbortError")) throw e;
         if (opts.signal && opts.signal.aborted) {
@@ -1444,13 +1483,7 @@
         });
       };
       if (rep.parts) return waitMedia();
-      return call("/v1/apex/messages", { tries: 2, timeoutMs: 12e4 }).then(function(j) {
-        msgs = mergeMessages(msgs, j.messages || []);
-        saveMsgs();
-        render();
-        var mine2 = msgs.filter(function(x) {
-          return x.client_id === m.client_id;
-        })[0];
+      return fetchSingleMessage(m).then(function(mine2) {
         if (mine2 && mine2.reply) {
           m = mine2;
           rep = mine2.reply;
@@ -2171,7 +2204,7 @@
       var mid0 = el("span");
       mid0.append(
         el("div", "nm", att.name || "\u0645\u0644\u0641"),
-        el("div", "sz", formatSize(size) + " \xB7 \u0627\u0636\u063A\u0637 \u062A\u0646\u0632\u064A\u0644 \u0639\u0634\u0627\u0646 \u064A\u0646\u0632\u0644")
+        el("div", "sz", (size ? formatSize(size) : "\u0627\u0644\u062D\u062C\u0645 \u063A\u064A\u0631 \u0645\u0639\u0631\u0648\u0641") + " \xB7 \u0627\u0636\u063A\u0637 \u062A\u0646\u0632\u064A\u0644 \u0639\u0634\u0627\u0646 \u064A\u0646\u0632\u0644 \u0647\u0630\u0627 \u0627\u0644\u0645\u0644\u0641 \u0648\u062D\u062F\u0647")
       );
       var dl0 = el("button", "amr-dlbtn");
       dl0.type = "button";
@@ -3278,7 +3311,7 @@
   renderFab();
   setInterval(function() {
     if (configured() && navigator.onLine && !document.hidden && !panel.classList.contains("open")) refreshInbox();
-  }, 6e4);
+  }, POLL_BG_MS);
   loadMediaCache().then(function() {
     render();
   });
