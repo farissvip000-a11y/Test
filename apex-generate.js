@@ -24,12 +24,74 @@
   var ar = function () { return (document.documentElement.lang || 'ar') !== 'en'; };
   var L = function (a, e) { return ar() ? a : e; };
 
+  /* v5.362 Fariss: «الـppt داخل ابيكس يكون بالطريقة من دون ocr دي واعمل
+     تصاميم كتيرة او المستخدم يوريك عايز شنو واهم سؤال لي تاب او هاتف
+     لانها بتفرق كتير» — PPT generation = generate text+image TOGETHER per
+     slide (the Bones/clavicle method he rated 9/10), NO OCR text layer.
+     Many named designs to pick from, or the user describes his own design.
+     FIRST/most important question: phone or tablet — slide size, font,
+     density and layout differ completely. Choices saved on device. */
+  var PPT_DESIGNS = [
+    { id: 'bones', icon: '🦴', ar: 'Bones باستيل (9/10)', en: 'Bones pastel', sw: 'linear-gradient(135deg,#fdf3e3,#f9d5e5 55%,#bfe3f2)',
+      spec: 'أسلوب ملف Bones الذي قيّمه المستخدم 9/10: خلفية كريمية منقّطة، بطاقات باستيل مستديرة (سماوي/وردي/نعناعي/أصفر/بنفسجي) بدبابيس ملونة وشريط لاصق مزخرف، شريط شرح وردي، تظليل أصفر للكلمات المفتاحية، شخصية مادة لطيفة صغيرة لا تغطي النص، زخارف هوامش خفيفة' },
+    { id: 'onepiece', icon: '🏴‍☠️', ar: 'ون بيس قراصنة', en: 'One Piece pirates', sw: 'linear-gradient(135deg,#f4e2b8,#d9a441 55%,#7a4a21)',
+      spec: 'طابع ون بيس القراصنة: خريطة كنز ورقية قديمة، أعلام قراصنة وبوصلة وحبال وسفينة، سياف بشعر أخضر وثلاثة سيوف بمعطف طبيب يشير للرسم، ألوان ذهبية/بنية/حمراء قوية، خطوط جريئة' },
+    { id: 'senku', icon: '🧪', ar: 'سينكو مختبر', en: 'Senku lab', sw: 'linear-gradient(135deg,#0d2818,#1f7a4d 55%,#a7f3c9)',
+      spec: 'طابع سينكو (Dr. Stone): مختبر حجري وسبورة معادلات وقارورات متوهجة خضراء، عالم بشعر أخضر مدبب، أخضر نيون على داكن، إحساس علم وتجربة' },
+    { id: 'dark', icon: '🩻', ar: 'طبي داكن جراحي', en: 'Dark surgical atlas', sw: 'linear-gradient(135deg,#04121f,#0a3a4a 55%,#19c2c2)',
+      spec: 'أطلس جراحي داكن: كحلي/أسود، رسوم تشريحية مضيئة كالأشعة (عظم عاجي وعضلات حمراء)، سماوي نيون للتسميات وخطوطها القائدة، مظهر سريري دقيق قليل الوهج' },
+    { id: 'shonen', icon: '⚔️', ar: 'أنمي شبابي قتالي', en: 'Shonen battle anime', sw: 'linear-gradient(135deg,#1a1033,#6d28d9 55%,#f59e0b)',
+      spec: 'أنمي شبابي قتالي جاد (شونين) غير بناتي: طبيب أنمي رجالي جاد، خطوط سرعة وبريق وهالة طاقة، بنفسجي/برتقالي ناري على داكن، فقاعات كلام حادة' },
+    { id: 'blueprint', icon: '📐', ar: 'مخطط تكتيكي', en: 'Tactical blueprint', sw: 'linear-gradient(135deg,#0b2a5b,#155e9c 55%,#9fd8ff)',
+      spec: 'مخطط هندسي/تكتيكي أزرق: شبكة قياسات وأبعاد وأسهم ودوائر تكبير للمفاصل/الأجزاء، أبيض وسماوي على أزرق مخططات، دقة عسكرية' },
+    { id: 'apex', icon: '⛰️', ar: 'قمة APEX', en: 'APEX summit', sw: 'linear-gradient(135deg,#2a165e,#6948CC 55%,#0EA5A4)',
+      spec: 'هوية APEX 27: قمم جبلية وبنفسجي #6948CC وتركوازي #0EA5A4، تدرجات فاخرة وبطاقات زجاجية، مظهر تطبيق حديث' },
+    { id: 'comic', icon: '💥', ar: 'قصص مصورة', en: 'Comic', sw: 'linear-gradient(135deg,#fff7cc,#ffd23f 55%,#ef476f)',
+      spec: 'قصص مصورة: إطارات كوميكس سميكة، فقاعات كلام، نقاط هالفتون، ألوان صارخة (أصفر/أحمر/أزرق)، مؤثرات صوتية بصرية' },
+    { id: 'notebook', icon: '📓', ar: 'دفتر ملاحظات', en: 'Notebook', sw: 'linear-gradient(135deg,#fffdf5,#f1e9d2 55%,#c9b896)',
+      spec: 'دفتر ملاحظات طالب: ورق مسطر وهوامش حمراء، خط يد أنيق، ملصقات وشريط لاصق ودبابيس، رسوم قلم رصاص ملوّنة' },
+    { id: 'cinematic', icon: '🎬', ar: 'سينمائي', en: 'Cinematic', sw: 'linear-gradient(135deg,#0a0a0a,#3a2a1a 55%,#e8b34b)',
+      spec: 'سينمائي: إضاءة درامية وعمق ميداني، ذهبي على أسود، عناوين ضخمة كملصق فيلم، صورة بطولية لكل شريحة' },
+    { id: 'minimal', icon: '⬜', ar: 'بسيط أبيض', en: 'Minimal white', sw: 'linear-gradient(135deg,#ffffff,#eef1f5 55%,#c7d2e0)',
+      spec: 'بسيط أبيض نظيف: مساحات بيضاء مدروسة، لون مميز واحد، رسم واحد واضح لكل شريحة، خطوط عصرية هادئة — بلا فراغ ضائع' },
+    { id: 'game', icon: '🎮', ar: 'ألعاب ومستويات', en: 'Game levels', sw: 'linear-gradient(135deg,#12002e,#3b0f8f 55%,#00e5ff)',
+      spec: 'طابع ألعاب: واجهة HUD وشريط تقدم ومستويات وشارات إنجاز وقلوب/نقاط، نيون على داكن، كل شريحة مرحلة' },
+    { id: 'space', icon: '🚀', ar: 'فضائي', en: 'Space', sw: 'linear-gradient(135deg,#030712,#1e1b4b 55%,#38bdf8)',
+      spec: 'فضائي: نجوم وكواكب ومحطة مدارية، أزرق عميق وبنفسجي وسماوي، رسوم كأنها خرائط نجمية مُسمّاة' },
+    { id: 'mindmap', icon: '🧠', ar: 'خريطة ذهنية', en: 'Mind map', sw: 'linear-gradient(135deg,#111827,#374151 55%,#f472b6)',
+      spec: 'طابع Mind Studio: لوحة داكنة، بيضاويات مفرّغة ملونة وفروع منحنية متفرعة من الفكرة المركزية، كل شريحة خريطة بفروعها' },
+    { id: 'custom', icon: '✍️', ar: 'تصميمي أنا — أوصفه', en: 'My own design', sw: 'linear-gradient(135deg,#6948CC,#ec4899 55%,#f59e0b)',
+      spec: '' }
+  ];
+  var PPT_DEVICES = {
+    phone: { ar: '📱 هاتف', en: 'Phone',
+      spec: 'الجهاز: هاتف. الشرائح عمودية تقريبًا (4:5 أو 3:4) تملأ شاشة الهاتف بلا أشرطة سوداء، خط كبير جدًا يُقرأ بلا تكبير، محتوى أقل في الشريحة الواحدة وشرائح أكثر، عمود واحد، الرسم كبير فوق أو تحت النص، أزرار/عناصر لمس كبيرة' },
+    tablet: { ar: '💊 تاب / تابلت', en: 'Tablet',
+      spec: 'الجهاز: تاب (تابلت). الشرائح أفقية عريضة 16:9 تملأ شاشة التاب، محتوى أكثف في الشريحة الواحدة (النص والترجمة والرسم والشرح معًا جنبًا لجنب)، عمودان عند الحاجة، خط متوسط واضح، استغلال كامل للعرض' }
+  };
+  function pptDesignById(id) { for (var i = 0; i < PPT_DESIGNS.length; i++) if (PPT_DESIGNS[i].id === id) return PPT_DESIGNS[i]; return PPT_DESIGNS[0]; }
+  function pptPrompt(p, o) {
+    o = o || {};
+    var d = pptDesignById(o.pptDesign || 'bones');
+    var dev = PPT_DEVICES[o.pptDevice === 'tablet' ? 'tablet' : 'phone'];
+    var designSpec = d.id === 'custom'
+      ? 'التصميم كما وصفه المستخدم حرفيًا — وصفه هو المواصفة الملزمة: «' + String(o.pptCustom || '').trim() + '»'
+      : 'التصميم المختار: ' + d.ar + ' — ' + d.spec;
+    return 'ابنِ شيت/عرض PowerPoint كاملًا مصممًا احترافيًا (ملف PPTX واحد) عن: ' + p +
+      (String(o.pptDesc || '').trim() ? '\nبرومبت وصف المستخدم — مواصفة ملزمة حرفيًا (التركيز وعدد الشرائح والصفحات والأسلوب وكل ما طلبه): «' + String(o.pptDesc).trim() + '»' : '') +
+      '\nأهم سؤال — ' + dev.spec + '. الفرق كبير بين الهاتف والتاب فالتزم بمقاس وخط وكثافة هذا الجهاز بالضبط.' +
+      '\n' + designSpec + '.' +
+      '\nالطريقة (ملزمة): ولّد كل شريحة صورةً كاملة فيها النص والرسم معًا في توليد واحد (النص داخل الصورة نفسها بمحله الصحيح)، وبدون طبقة OCR وبدون نص منفصل فوق الصورة وبدون قوالب نصية جاهزة.' +
+      '\nكل شريحة درس مكتمل في صفحة واحدة: عنوان EN/AR، النص الأصلي حرفيًا بلا تحريف (إن كان المصدر إنجليزيًا فالإنجليزي كما هو) وتحته مباشرة ترجمته العربية ملاصقة مع إبقاء المصطلح الإنجليزي بين قوسين، رسم/صورة تشرح نص هذه الشريحة بالضبط في محلها (ليست خلفية ولا زينة) وكل جزء فيها مُسمّى EN/AR بخط قائد لنقطته، وأسفلها «الشرح المفصل للشريحة (Detailed Slide Explanation)» مكثف يشرح كل كلمة بتشبيهات وربط سريري وامتحاني وClinical Hint عند الحاجة — حتى لا يتشتت الطالب بين صفحتين.' +
+      '\nشروط صارمة: صورة مختلفة لكل شريحة بلا أي تكرار، دقة تشريحية/علمية عالية في الرسوم والتسميات، تظليل الكلمات المفتاحية، استغلال المساحات كاملة صفر فراغات وصفر مساحة ضائعة، خط عريض واضح لا يختفي في الصور، أرقام شرائح وتقدم، بلا علامة مائية وبلا أخطاء إملائية في النص المولّد (راجع كل كلمة قبل الإرسال)، وحجم ملف خفيف مضغوط الصور حفاظًا على نت المستخدم. أعد الملف نفسه مرفقًا، لا نصًا.';
+  }
+
   var TASKS = {
     ppt: { icon: '📊', ar: 'عرض PPT كامل', en: 'Complete PPT', feature: 'ppt',
       accept: '.pdf,.pptx,.docx,.txt,.md', file: 'optional', out: 'file',
-      hintAr: 'ملف PPTX كامل مصمم يصلك جاهزًا — أو من موضوع/نص تكتبه. أرفق ملف المصدر إن وجد.',
-      hintEn: 'A complete designed PPTX file, from an attached source or a topic you write.',
-      prompt: function (p) { return 'ابنِ عرض PowerPoint كاملًا مصممًا احترافيًا (ملف PPTX واحد) عن: ' + p + '\nشروط: تصميم كامل من عندك (ألوان وخطوط وتخطيط وصور مناسبة لكل شريحة، صورة مختلفة لكل شريحة)، نص عريض واضح لا يختفي في الصور، إن كان المصدر إنجليزيًا فالنص الإنجليزي حرفيًا وتحته الترجمة العربية، بلا أعمدة ولا قوالب بدائية، واستخدم المساحة كاملة. أعد الملف نفسه مرفقًا، لا نصًا.'; } },
+      hintAr: 'شيت PPTX كامل: النص والصورة مولّدان سوا في كل شريحة (بدون OCR) — اختر التصميم، وأهم سؤال: تاب أو هاتف؟',
+      hintEn: 'Complete PPTX sheet: text+image generated together per slide (no OCR) — pick a design, and the key question: tablet or phone?',
+      prompt: pptPrompt },
     cards: { icon: '🗂️', ar: 'توليد بطاقات مراجعة', en: 'Generate flashcards', feature: 'cards-questions',
       accept: '.pdf,.pptx,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
       hintAr: 'بطاقات مراجعة من ملف البطاقة نفسه — ملف كامل جاهز في المكتبة (وللمعاينة والحفظ داخل بطاقاتي استخدم الأداة أسفل الأنواع).',
@@ -438,6 +500,16 @@
   /* ---------- UI: the one new button + center ---------- */
   var panel = null, statusEl = null, jobsEl = null, resultEl = null;
   var curKind = 'ppt', curProvider = null, curFile = null;
+  /* v5.362: PPT design + device (phone/tablet) choices, saved on device.
+     Default device = detected from this screen, but the question stays
+     visible and changeable — Fariss: «اهم سؤال لي تاب او هاتف». */
+  var curPptDesign = 'bones', curPptDevice = null;
+  try {
+    curPptDesign = localStorage.getItem('apex_ppt_design') || 'bones';
+    curPptDevice = localStorage.getItem('apex_ppt_device') || null;
+  } catch (e) {}
+  if (curPptDevice !== 'phone' && curPptDevice !== 'tablet')
+    curPptDevice = (Math.min(screen.width || 0, screen.height || 0) >= 600) ? 'tablet' : 'phone';
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function paintStatus(msg) { if (statusEl) statusEl.textContent = msg || ''; }
   function fmtDur(ms) { var s = Math.round(ms / 1000); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
@@ -527,7 +599,11 @@
       '.agc-sel{border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit;background:var(--surface,#fff);color:inherit;min-height:48px}',
       '.agc-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}',
       '.agc-tool{border:1.5px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:14px;padding:12px;font:inherit;font-weight:800;cursor:pointer;min-height:56px;text-align:start}',
-      '.agc-tool small{display:block;font-weight:400;opacity:.75;margin-top:4px}'
+      '.agc-tool small{display:block;font-weight:400;opacity:.75;margin-top:4px}',
+      '.agc-designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}',
+      '.agc-design{border:2px solid var(--border,#ccc);background:var(--surface,#fff);color:inherit;border-radius:14px;padding:6px;font:inherit;font-weight:800;font-size:.82rem;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center}',
+      '.agc-design .agc-sw{height:44px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.35rem}',
+      '.agc-design.on{border-color:#6948CC;box-shadow:0 4px 14px rgba(105,72,204,.3)}'
     ].join('\n');
     document.head.appendChild(style);
 
@@ -598,12 +674,54 @@
         : cap === 'studio'
           ? L('جيمني: العرض من PPT Studio داخل هذه الصفحة (أسفل الأنواع). ' + museName() + ': ملف PPTX كامل مصمم.', 'Gemini: deck via PPT Studio inside this page (under the kinds). ' + museName() + ': complete designed PPTX.')
           : curProvider === 'muse'
-            ? L(museName() + ' يبني الملف الكامل بنفسه ويحفظه في مكتبتك — مهمة داخلية لا تظهر في الدردشة.', museName() + ' builds the complete file itself into your library — internal task, hidden from chat.')
+            ? L(museName() + ' يبني الملف الكامل بنفسه ويحفظه في مكتبتك — مهمة داخلية لا تظهر في الدردشة. ملف المصدر يوصله مرة واحدة فقط، وبعدها مرجع خفيف ببصمته بدون استهلاك نت.', museName() + ' builds the complete file itself into your library — internal task, hidden from chat. The source file is uploaded once only; later tasks send a light fingerprint reference.')
             : L('جيمني بمفتاحك المحلي على جهازك فقط.', 'Gemini with your local key, on your device only.');
       runBtn.disabled = !cap;
     }
+    /* v5.362 PPT-only box: device question FIRST, then design picker. */
+    var pptBox = el('div'); pptBox.style.display = 'flex'; pptBox.style.flexDirection = 'column'; pptBox.style.gap = '10px';
+    var devSeg = el('div', 'agc-seg');
+    var designGrid = el('div', 'agc-designs');
+    var customTa = el('textarea', 'agc-ta');
+    customTa.placeholder = L('أوصف تصميمك أنت: الألوان، الشخصية/الطابع، شكل البطاقات والرسم…', 'Describe YOUR design: colors, character/theme, cards and drawing style…');
+    customTa.style.minHeight = '72px';
+    /* Fariss: «أضف محل برومبت للوصف» — always-visible description prompt
+       box for PPT (what he wants: focus, pages, style details), separate
+       from the topic/source box, binding in the generation prompt. */
+    var descTa = el('textarea', 'agc-ta');
+    descTa.setAttribute('data-ppt-desc', '1');
+    descTa.placeholder = L('✍️ برومبت الوصف: أوصف عايز الشيت كيف بالضبط — التركيز، عدد الصفحات/الشرائح، الصفحات من المصدر، أسلوب الشرح، أي تفاصيل…', '✍️ Description prompt: exactly how you want the sheet — focus, slide count, source pages, explanation style, any details…');
+    descTa.style.minHeight = '84px';
+    function paintPpt() {
+      pptBox.style.display = curKind === 'ppt' ? 'flex' : 'none';
+      if (curKind !== 'ppt') return;
+      devSeg.textContent = '';
+      [['phone', PPT_DEVICES.phone.ar], ['tablet', PPT_DEVICES.tablet.ar]].forEach(function (x) {
+        var b = el('button', curPptDevice === x[0] ? 'on' : '', L(x[1], PPT_DEVICES[x[0]].en));
+        b.setAttribute('data-ppt-device', x[0]);
+        b.onclick = function () { curPptDevice = x[0]; try { localStorage.setItem('apex_ppt_device', x[0]); } catch (e) {} paintPpt(); };
+        devSeg.appendChild(b);
+      });
+      designGrid.textContent = '';
+      PPT_DESIGNS.forEach(function (d) {
+        var b = el('button', 'agc-design' + (d.id === curPptDesign ? ' on' : ''));
+        b.setAttribute('data-ppt-design', d.id);
+        var sw = el('span', 'agc-sw', d.icon); sw.style.background = d.sw;
+        b.append(sw, el('span', null, L(d.ar, d.en)));
+        b.onclick = function () { curPptDesign = d.id; try { localStorage.setItem('apex_ppt_design', d.id); } catch (e) {} paintPpt(); };
+        designGrid.appendChild(b);
+      });
+      customTa.style.display = curPptDesign === 'custom' ? '' : 'none';
+    }
+    pptBox.append(
+      el('div', 'agc-sec', L('❓ أهم سؤال: الشيت لتاب أو هاتف؟ (بيفرق كتير في المقاس والخط)', '❓ Key question: tablet or phone? (size/font differ a lot)')),
+      devSeg,
+      el('div', 'agc-sec', L('🎨 اختر التصميم — أو أوصف تصميمك أنت', '🎨 Pick a design — or describe your own')),
+      designGrid, customTa,
+      el('div', 'agc-sec', L('✍️ محل برومبت للوصف', '✍️ Description prompt')),
+      descTa);
     function paintAll() {
-      paintKinds(); paintSeg(); paintCap();
+      paintKinds(); paintSeg(); paintCap(); paintPpt();
       hint.textContent = L(TASKS[curKind].hintAr, TASKS[curKind].hintEn);
       ta.placeholder = curKind === 'mindmap'
         ? L('اكتب وصفك للخريطة: عايزها كيف؟ (التركيز، العمق، اللغة، عدد الفروع، ما يُبرز…)', 'Describe your map: focus, depth, language, branches, what to highlight…')
@@ -616,17 +734,20 @@
     }
     runBtn.onclick = function () {
       if (TASKS[curKind].file === 'required' && !curFile) { paintStatus(L('أرفق الملف أولًا', 'Attach the file first')); return; }
-      if (!ta.value.trim() && !curFile) { paintStatus(L('اكتب الموضوع/الوصف أو أرفق ملفًا', 'Write a topic/description or attach a file')); return; }
+      if (!ta.value.trim() && !curFile && !(curKind === 'ppt' && descTa.value.trim())) { paintStatus(L('اكتب الموضوع/الوصف أو أرفق ملفًا', 'Write a topic/description or attach a file')); return; }
+      if (curKind === 'ppt' && curPptDesign === 'custom' && !customTa.value.trim()) { paintStatus(L('أوصف تصميمك أولًا — أو اختر تصميمًا جاهزًا', 'Describe your design first — or pick a ready design')); return; }
       runBtn.disabled = true;
       run({ kind: curKind, provider: curProvider, prompt: ta.value.trim(), file: curFile,
-        aspect: aspect.value, lang: lang.value })
+        aspect: aspect.value, lang: lang.value,
+        pptDesign: curPptDesign, pptDevice: curPptDevice, pptCustom: customTa.value.trim(),
+        pptDesc: descTa.value.trim() })
         .then(function (r) { showResult(r); })
         .catch(function () { /* status already painted honestly */ })
         .then(function () { runBtn.disabled = false; paintCap(); renderJobs(); });
     };
     var toolsBox = el('div');
     var card = el('div', 'agc-card');
-    card.append(hint, seg, capNote, ta, fileRow);
+    card.append(hint, pptBox, seg, capNote, ta, fileRow);
     body.append(el('div', 'agc-sec', L('✨ ماذا تريد أن تولّد؟ — كل خيارات ذكاء الملف هنا', '✨ What do you want to generate? — every file-AI option is here')), kinds,
       toolsBox,
       el('div', 'agc-sec', L('المزوّد والتفاصيل', 'Provider & details')), card,
@@ -676,5 +797,6 @@
   else mount();
 
   window.ApexGenerate = { open: open, run: run, cancel: cancel, tasks: TASKS, order: ORDER, capability: CAP, jobs: loadJobs,
-    _test: { parseMindMap: parseMindMap, buildStudioMap: buildStudioMap } };
+    pptDesigns: PPT_DESIGNS, pptDevices: PPT_DEVICES,
+    _test: { parseMindMap: parseMindMap, buildStudioMap: buildStudioMap, pptPrompt: pptPrompt } };
 })();

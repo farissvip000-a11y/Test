@@ -127,6 +127,24 @@
     }
     return declared || null;
   }
+  /* v5.362 Fariss: «عند ارسال ملف الي زولاي لتوليد كل شئ يصلو الملف مرة
+     واحدة فقط عشان ما يستهلك نت المرة الجاية ولمن المرة الجاية تجي ما
+     يمش لي الملف اي حاجة يعرفو بيها بس» — a file is uploaded ONCE; every
+     later task/chat send of the same content carries only this light
+     fingerprint reference and the relay resolves it to the stored copy.
+     Full SHA-256 up to 64MB; above that a sampled fingerprint (size +
+     head/middle/tail) so a 100MB file never loads whole into memory. */
+  var FILE_REF_FULL_MAX = 64 * 1024 * 1024, FILE_REF_SAMPLE = 2 * 1024 * 1024;
+  function fingerprintPlan(size) {
+    size = Number(size) || 0;
+    if (size <= FILE_REF_FULL_MAX) return { mode: 'full', ranges: [[0, size]] };
+    var mid = Math.floor(size / 2) - Math.floor(FILE_REF_SAMPLE / 2);
+    return { mode: 'sample', ranges: [[0, FILE_REF_SAMPLE], [mid, mid + FILE_REF_SAMPLE], [size - FILE_REF_SAMPLE, size]] };
+  }
+  function fileRefMarker(sha, name, size, refOnly) {
+    return '[APEX-FILE' + (refOnly ? '-REF' : '') + ' sha256=' + sha + ' name="' +
+      String(name || 'file').replace(/"/g, '') + '" size=' + (Number(size) || 0) + ']';
+  }
   function formatSize(bytes) {
     var n = Number(bytes) || 0;
     if (n < 1024) return n + ' B';
@@ -213,7 +231,7 @@
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
-              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime };
+              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
   window.ApexMuseRelay = api;
@@ -501,6 +519,58 @@
       return btoa(bin);
     });
   }
+  function hexOf(buf) {
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function fileFingerprint(blob) {
+    if (!blob || !(window.crypto && crypto.subtle && crypto.subtle.digest))
+      return Promise.resolve(null);
+    var plan = fingerprintPlan(blob.size);
+    var reads = plan.ranges.map(function (r) { return blob.slice(r[0], r[1]).arrayBuffer(); });
+    return Promise.all(reads).then(function (bufs) {
+      var total = bufs.reduce(function (a, b) { return a + b.byteLength; }, 0) + 16;
+      var all = new Uint8Array(total), off = 0;
+      var head = new TextEncoder().encode('apex-file:' + blob.size + ':' + plan.mode + ':');
+      all.set(head.subarray(0, Math.min(16, head.length)), 0); off = 16;
+      bufs.forEach(function (b) { all.set(new Uint8Array(b), off); off += b.byteLength; });
+      return crypto.subtle.digest('SHA-256', all);
+    }).then(function (d) { return (plan.mode === 'sample' ? 's' : '') + hexOf(d); })
+      .catch(function () { return null; });
+  }
+  var FILE_REFS_KEY = 'apex-muse-file-refs-v1';
+  function rememberFileRef(sha, name, size) {
+    if (!sha) return;
+    try {
+      var refs = load(FILE_REFS_KEY, {}); if (!refs || typeof refs !== 'object') refs = {};
+      refs[sha] = { name: name || null, size: Number(size) || 0, ts: Date.now() };
+      var keys = Object.keys(refs);
+      if (keys.length > 300) keys.sort(function (a, b) { return (refs[a].ts || 0) - (refs[b].ts || 0); })
+        .slice(0, keys.length - 300).forEach(function (k) { delete refs[k]; });
+      save(FILE_REFS_KEY, refs);
+    } catch (e) {}
+  }
+  function knownFileRef(sha) {
+    try { var refs = load(FILE_REFS_KEY, {}); return !!(sha && refs && refs[sha]); }
+    catch (e) { return false; }
+  }
+  /* Try the light reference first. Resolves true when the relay already
+     holds this exact content (zero file bytes uploaded); false on
+     file_ref_not_found so the caller does the ONE full send. */
+  function tryFileRef(msg, sha) {
+    if (!sha) return Promise.resolve(false);
+    var ref = { client_id: msg.client_id, text: msg.text,
+      attachment_name: msg.attachment_name || null,
+      attachment_mime: msg.attachment_mime || null,
+      attachment_size: msg.attachment_size || null,
+      attachment_sha: sha, attachment_ref_only: true, quote: msg.quote || null };
+    return postMessage(ref).then(function (r) {
+      if (r && r.file_ref_only) { rememberFileRef(sha, msg.attachment_name, msg.attachment_size); return true; }
+      if (r && r.error === 'file_ref_not_found') return false;
+      if (r && r.duplicate) return true;
+      return false;
+    });
+  }
   function b64ToBytes(b64) {
     var bin = atob(b64), bytes = new Uint8Array(bin.length);
     for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
@@ -587,7 +657,23 @@
     transferring['up:' + job.client_id] = true;
     var head = { client_id: job.client_id, text: job.text || '(ملف)',
                  attachment_name: job.name, attachment_mime: job.mime,
-                 attachment_size: job.size, attachment_parts: job.parts, quote: job.quote || null };
+                 attachment_size: job.size, attachment_parts: job.parts, quote: job.quote || null,
+                 attachment_sha: job.sha || null };
+    /* v5.362: same content sent before -> light reference, zero upload */
+    var refFirst = job.sha ? tryFileRef(head, job.sha).catch(function () { return false; })
+                           : Promise.resolve(false);
+    return refFirst.then(function (viaRef) {
+      if (viaRef) {
+        renderStatus('الملف ده عند ' + name() + ' من قبل — أرسلت مرجعًا خفيفًا بس، بدون رفع الملف ✅');
+        return finishUpload(job, 'pending').then(function () {
+          delete transferring['up:' + job.client_id];
+          delete upProgress[job.client_id]; refreshProgressBar();
+        });
+      }
+      return runUploadFull(job, head);
+    });
+  }
+  function runUploadFull(job, head) {
     /* v5.324 fix (Fariss: files stuck 'uploading', 0 chunks): files up to
        small files go single-shot inline — no chunk dependency. Also
        completes a previously stuck uploading head on the server. */
@@ -793,11 +879,37 @@
     var msg = { client_id: clientId, text: text };
     var send;
     if (opts.blob) {
-      send = blobToB64(opts.blob).then(function (b64) {
-        msg.attachment_b64 = b64; msg.attachment_name = opts.name || 'file';
-        msg.attachment_mime = opts.mime || (opts.blob && opts.blob.type) || 'application/octet-stream';
-        return postMessageChunked(msg, opts.onProgress);
-      });
+      msg.attachment_name = opts.name || 'file';
+      msg.attachment_mime = opts.mime || (opts.blob && opts.blob.type) || 'application/octet-stream';
+      msg.attachment_size = opts.blob.size || null;
+      /* v5.362 Fariss: file reaches Muse once; later generation/feature
+         tasks send only the light fingerprint reference (no data eaten).
+         The relay resolves it to the stored copy; a miss falls back to
+         the one full send automatically. */
+      var sendBlob = function () { return (opts.noFileRef ? Promise.resolve(null) : fileFingerprint(opts.blob)).then(function (sha) {
+        msg.attachment_sha = sha || null;
+        if (!sha) return blobToB64(opts.blob).then(function (b64) {
+          msg.attachment_b64 = b64; return postMessageChunked(msg, opts.onProgress); });
+        var refMsg = Object.assign({}, msg, { text: text + '\n\n' +
+          fileRefMarker(sha, msg.attachment_name, msg.attachment_size, true) +
+          '\nالملف ده وصلك قبل كده ومحفوظ عندك بنفس البصمة — استخدم النسخة المحفوظة عندك للمهمة دي، وما تطلب إعادة إرساله. دي مرجع خفيف بس عشان ما يستهلك نت.' });
+        return tryFileRef(refMsg, sha).then(function (viaRef) {
+          if (viaRef) {
+            msg.text = refMsg.text;
+            if (opts.onStatus) opts.onStatus('الملف عند ' + name() + ' من قبل — أرسلت مرجعًا خفيفًا بس، صفر رفع للملف ✅');
+            return { file_ref_only: true };
+          }
+          msg.text = text + '\n\n' + fileRefMarker(sha, msg.attachment_name, msg.attachment_size, false) +
+            '\nاحفظ الملف المرفق ده عندك ببصمته؛ المرات الجاية حيوصلك مرجع خفيف بنفس البصمة بس، بدون إعادة إرسال الملف.';
+          if (opts.onStatus) opts.onStatus('أول مرة يوصل الملف ده — رفع كامل مرة واحدة ويتحفظ عند ' + name() + ' للمرات الجاية…');
+          return blobToB64(opts.blob).then(function (b64) {
+            msg.attachment_b64 = b64;
+            return postMessageChunked(msg, opts.onProgress);
+          }).then(function (r) { rememberFileRef(sha, msg.attachment_name, msg.attachment_size); return r; });
+        });
+      }); };
+      msg._sendBlob = sendBlob;
+      send = sendBlob();
     } else if (opts.images && opts.images.length) {
       /* v5.333: ALL page images ride in ONE attachment (vertical montage,
          labelled in order) instead of silently sending only the first. */
@@ -821,7 +933,8 @@
       if (!e || e.code !== 'network' || (opts.signal && opts.signal.aborted)) throw e;
       if (opts.onStatus) opts.onStatus('انقطع الرفع — استئناف تلقائي من حيث وقف…');
       return sleep(4000).then(function () {
-        if (opts.blob || (opts.images && opts.images.length)) return postMessageChunked(msg, opts.onProgress);
+        if (msg.attachment_b64) return postMessageChunked(msg, opts.onProgress);
+        if (msg._sendBlob) return msg._sendBlob(); /* redo ref-first, never a file-less task */
         return postMessage(msg);
       });
     });
@@ -886,6 +999,8 @@
       });
     });
   };
+  api.fileFingerprint = fileFingerprint;
+  api.knownFileRef = knownFileRef;
   api.configured = configured;
   api.museName = name;
 
@@ -1958,7 +2073,10 @@
                       mime: f.type || null, size: f.size, parts: uploadParts(f.size),
                       blob: f, sent: [], ts: Date.now(), quote: m.quote || null };
           jobs.push(job);
-          return tPut('uploads', job).then(function () { return jobs; });
+          return fileFingerprint(f).then(function (sha) {
+            job.sha = sha; /* v5.362: one full send, then light references */
+            return tPut('uploads', job);
+          }).then(function () { return jobs; });
         });
       });
     }, Promise.resolve([]));

@@ -689,7 +689,7 @@ async function render(root) {
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
-    const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.354 Fariss: zero names before tap; after tap, tapped part + its related labels, each coloured */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
+    const labPool = []; for (let i = 0; i < 12; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.354 Fariss: zero names before tap; after tap, tapped part + its related labels, each coloured */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
     const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
     stage.append(views); // v5.290: card/list live BELOW the stage in flow — nothing covers the model
@@ -2044,16 +2044,54 @@ async function render(root) {
       }
       return [...relSet].map((i) => parts[i]).filter(Boolean);
     }
+
+    // v5.358 Fariss: «قسم أجزاء العظام وسم كل جزء» — BodyParts3D bone is
+    // ONE mesh, so named regions are DERIVED from the bone bounding box
+    // (fractions x/y/z), labelled derived, never invented geometry.
+    // Tapping a bone shows its own name + each part name; other parts
+    // keep the single-label rule (v5.357).
+    const BONE_PARTS = [
+      [/^scapula$/, [['Acromion',.82,.94,.5],['Coracoid process',.78,.86,.72],['Glenoid cavity',.9,.78,.5],['Suprascapular notch',.62,.95,.5],['Spine of scapula',.45,.82,.18],['Supraspinous fossa',.4,.9,.3],['Infraspinous fossa',.42,.55,.2],['Subscapular fossa',.42,.55,.8],['Superior border',.45,.97,.5],['Medial border',.08,.55,.5],['Lateral border',.8,.45,.5],['Superior angle',.1,.95,.5],['Inferior angle',.25,.05,.5]]],
+      [/^clavicle$/, [['Sternal end',.06,.5,.5],['Shaft (medial 2/3)',.35,.55,.5],['Conoid tubercle',.78,.35,.5],['Acromial end',.95,.5,.5]]],
+      [/^humerus$/, [['Head',.35,.96,.5],['Greater tubercle',.75,.94,.5],['Lesser tubercle',.3,.92,.8],['Anatomical neck',.45,.9,.5],['Surgical neck',.5,.84,.5],['Deltoid tuberosity',.72,.68,.5],['Shaft',.5,.5,.5],['Medial epicondyle',.12,.06,.5],['Lateral epicondyle',.88,.07,.5],['Trochlea',.35,.03,.5],['Capitulum',.68,.03,.6],['Olecranon fossa',.5,.08,.15]]],
+      [/^radius$/, [['Head',.5,.97,.5],['Neck',.5,.93,.5],['Radial tuberosity',.35,.88,.5],['Shaft',.5,.5,.5],['Styloid process',.85,.04,.5],['Ulnar notch',.15,.05,.5]]],
+      [/^ulna$/, [['Olecranon',.5,.97,.25],['Trochlear notch',.5,.93,.55],['Coronoid process',.5,.9,.75],['Radial notch',.8,.89,.5],['Shaft',.5,.5,.5],['Head',.5,.04,.5],['Styloid process',.25,.03,.5]]],
+      [/^femur$/, [['Head',.22,.97,.5],['Neck',.38,.94,.5],['Greater trochanter',.82,.95,.5],['Lesser trochanter',.35,.88,.3],['Shaft',.5,.55,.5],['Linea aspera',.5,.5,.15],['Medial condyle',.25,.04,.4],['Lateral condyle',.75,.04,.4],['Patellar surface',.5,.06,.85],['Intercondylar fossa',.5,.05,.2]]],
+      [/^tibia$/, [['Medial condyle',.25,.96,.5],['Lateral condyle',.75,.96,.5],['Intercondylar eminence',.5,.98,.5],['Tibial tuberosity',.5,.88,.85],['Shaft',.5,.5,.5],['Medial malleolus',.2,.03,.5],['Fibular notch',.82,.04,.5]]],
+      [/^fibula$/, [['Head',.5,.96,.5],['Neck',.5,.92,.5],['Shaft',.5,.5,.5],['Lateral malleolus',.5,.03,.5]]],
+      [/^patella$/, [['Base',.5,.92,.5],['Apex',.5,.08,.5],['Articular surface',.5,.5,.15]]],
+      [/^hip bone$/, [['Iliac crest',.5,.97,.5],['ASIS',.88,.82,.8],['Iliac fossa',.45,.82,.6],['Acetabulum',.72,.45,.5],['Obturator foramen',.45,.22,.5],['Ischial tuberosity',.3,.05,.3],['Pubic symphysis surface',.9,.3,.7],['Greater sciatic notch',.15,.55,.3]]],
+      [/sternum/, [['Manubrium',.5,.9,.5],['Sternal angle',.5,.74,.6],['Body',.5,.45,.5],['Xiphoid process',.5,.06,.5]]],
+      [/vertebra$/, [['Body',.5,.5,.82],['Pedicle',.3,.55,.55],['Transverse process',.06,.55,.35],['Lamina',.5,.55,.25],['Spinous process',.5,.45,.05]]],
+      [/^atlas$/, [['Anterior arch',.5,.5,.9],['Lateral mass',.1,.5,.5],['Posterior arch',.5,.5,.1]]],
+      [/^axis$/, [['Dens (odontoid)',.5,.85,.7],['Body',.5,.4,.8],['Spinous process',.5,.45,.05]]],
+      [/rib$/, [['Head',.06,.6,.5],['Neck',.16,.65,.5],['Tubercle',.26,.62,.4],['Angle',.4,.55,.3],['Shaft',.7,.4,.5]]],
+      [/metacarpal|metatarsal|phalanx/, [['Base',.5,.92,.5],['Shaft',.5,.5,.5],['Head',.5,.08,.5]]],
+      [/^calcaneus$/, [['Calcaneal tuberosity',.15,.35,.5],['Sustentaculum tali',.55,.75,.7],['Anterior process',.9,.55,.5]]],
+      [/^talus$/, [['Head',.85,.5,.5],['Neck',.65,.6,.5],['Trochlea',.4,.8,.5],['Posterior process',.08,.45,.5]]],
+      [/^sacrum$/, [['Base',.5,.95,.5],['Ala',.1,.88,.5],['Sacral promontory',.5,.97,.8],['Median sacral crest',.5,.55,.15],['Apex',.5,.05,.5]]],
+      [/^mandible$/, [['Condylar process',.92,.92,.3],['Coronoid process',.82,.95,.6],['Ramus',.88,.55,.5],['Angle',.85,.12,.5],['Body',.45,.18,.6],['Mental foramen',.35,.25,.85],['Alveolar part',.45,.45,.6]]]
+    ];
+    function bonePartLabels(p) {
+      if (!p || p.layer !== 'skeleton' || !p.bbox) return [];
+      const en = String(p.en || '').toLowerCase();
+      for (const [re, list] of BONE_PARTS) if (re.test(en)) return list;
+      return [];
+    }
     function drawLabels() {
       const ctx = labCv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, labCv.width, labCv.height);
       ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
       labPool.forEach((d) => { d.hidden = true; d.classList.remove('sel'); d.style.borderColor = ''; d.style.background = ''; d.style.color = ''; });
       if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) { if (sel < 0) { relSet.clear(); relFor = -1; } return; }
       const W = cv.clientWidth, H = cv.clientHeight;
-      const items = [parts[sel], ...relatedParts()];
+      const bp = bonePartLabels(parts[sel]);
+      const items = bp.length ? [{ part: parts[sel], label: null, pt: centerOf(parts[sel]) },
+        ...bp.map(([label, fx, fy, fz]) => ({ part: parts[sel], label,
+          pt: [0,1,2].map((a) => parts[sel].bbox.a[a] + [fx,fy,fz][a] * (parts[sel].bbox.b[a] - parts[sel].bbox.a[a])) }))]
+        : [{ part: parts[sel], label: null, pt: centerOf(parts[sel]) }];
       const placed = [];
-      items.forEach((part, idx) => {
-        const s2 = project(centerOf(part)); if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) return;
+      items.forEach(({ part, label, pt }, idx) => {
+        const s2 = project(pt); if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) return;
         const color = LAB_COLORS[idx % LAB_COLORS.length];
         const side = s2.x < W / 2 ? -1 : 1;
         let lx = Math.max(52, Math.min(W - 52, s2.x + side * (idx === 0 ? 44 : 62)));
@@ -2062,7 +2100,7 @@ async function render(root) {
         for (let guard = 0; guard < 24 && placed.some((q) => Math.abs(q.x - lx) < 96 && Math.abs(q.y - ly) < 26); guard++) ly = Math.min(H - 18, ly + 27);
         placed.push({ x: lx, y: ly });
         const d = labPool[idx]; if (!d) return;
-        d.hidden = false; d.dataset.i = part.i; d.textContent = dispName(part);
+        d.hidden = false; d.dataset.i = part.i; d.textContent = label || dispName(part); d.title = label ? 'Derived region of ' + dispName(part) : dispName(part);
         if (idx === 0) d.classList.add('sel');
         d.style.left = lx + 'px'; d.style.top = ly + 'px';
         d.style.borderColor = color; d.style.boxShadow = '0 2px 10px ' + color + '55';
