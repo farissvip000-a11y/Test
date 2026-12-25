@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "5b9decbd837246aa8d5eabe0c4dc317647010ee1",
+ "zolai_report_path": "outbox/report-apex-v5388-data-cap-2026-12-25.md",
+ "report_committed_at": "2026-12-25T12:32:25Z",
+ "report_content_sha": "a912189b71f63ae839af8ed9ac04f15034d8ce43c47f6aae3cd541d95e667005",
+ "report_blob_sha": "9330fc0c6517d0df6e9ac77c04b9935f93234248",
+ "gate_checked_at": "2026-12-25T14:32:29.266430+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.388",
+ "base_commit": "6eba71c7ca8ee80c8d545153cb4426e05be85685",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.387"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.387"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-apex-v5388-data-cap-2026-12-25.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
