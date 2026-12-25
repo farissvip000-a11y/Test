@@ -125,19 +125,24 @@
   function isBone(x) {
     return !!x && (x.sys === 'skeleton' || x.sys === 'lower-exact' || /skeleton|lower-exact/.test(String(x.pack || '')));
   }
+  /* v5.371 Fariss: «ألوان العظم حقيقية أهم شيء» — real bone: warm ivory /
+     cream / pale tan, only a whisper of shade difference between bones so
+     neighbours still read apart. No saturated textbook rainbow on bone. */
+  var REAL_BONE = ['#ead9b8', '#e3d0a9', '#efe0c2', '#dcc49c', '#e7d3ae', '#d8bd92', '#ecdcba', '#e0cba2'];
   function boneColor(x) {
     var name = String((x && x.en) || '');
-    for (var i = 0; i < BONE_COLORS.length; i++) if (BONE_COLORS[i][0].test(name)) return BONE_COLORS[i][1];
-    var hsh = 0, s = name + '|' + ((x && x.fj) || '');
-    for (var j = 0; j < s.length; j++) hsh = (hsh * 31 + s.charCodeAt(j)) >>> 0;
-    return BONE_CYCLE[hsh % BONE_CYCLE.length];
+    var hsh = 0, str = name + '|' + ((x && x.fj) || '');
+    for (var j = 0; j < str.length; j++) hsh = (hsh * 31 + str.charCodeAt(j)) >>> 0;
+    return REAL_BONE[hsh % REAL_BONE.length];
   }
 
   /* v5.368 Fariss: «لوّن أجزاء العظمة، واسم الجزء عند ضغطه» — same derived
      part anchors as the main viewer (bbox fractions, labelled derived).
      Each part painted its own colour on the bone; pressing a part shows
      ONLY that part's name. */
-  var PART_COLORS = ['#e63946','#f4842c','#e8a100','#2a9d3f','#17a398','#2e7cd6','#4361ee','#7c4dbd','#c2188f','#00a6a6','#8ac926','#ef476f','#118ab2'];
+  /* v5.371 real-bone part shades: distinguishable ivory/tan/rose-grey steps,
+     still unmistakably bone — the pressed part is named, not rainbowed. */
+  var PART_COLORS = ['#efdfba','#dcc096','#c9a876','#e6cdb0','#d3ae83','#b98f5f','#e9d5a8','#cbb083','#a98a64','#e2c69c','#c4a87e','#d8ba8d','#b3946e'];
   var BONE_PARTS = [
       [/^scapula$/, [['Acromion',.82,.94,.5],['Coracoid process',.78,.86,.72],['Glenoid cavity',.9,.78,.5],['Suprascapular notch',.62,.95,.5],['Spine of scapula',.45,.82,.18],['Supraspinous fossa',.4,.9,.3],['Infraspinous fossa',.42,.55,.2],['Subscapular fossa',.42,.55,.8],['Superior border',.45,.97,.5],['Medial border',.08,.55,.5],['Lateral border',.8,.45,.5],['Superior angle',.1,.95,.5],['Inferior angle',.25,.05,.5]]],
       [/^clavicle$/, [['Sternal end',.06,.5,.5],['Shaft (medial 2/3)',.35,.55,.5],['Conoid tubercle',.78,.35,.5],['Acromial end',.95,.5,.5]]],
@@ -194,7 +199,14 @@
     els.nameBtn.setAttribute('aria-pressed', 'true');
   }
 
+  function ensureNormals(mesh) {
+    try {
+      var g = mesh && mesh.geometry;
+      if (g && g.attributes && g.attributes.position && !g.attributes.normal) g.computeVertexNormals();
+    } catch (e) { /* flat fallback below still colours it */ }
+  }
   function paintBone(THREE, mesh, x, partIdx) {
+    ensureNormals(mesh);
     var base = new THREE.Color(boneColor(x));
     // parts of one bone: textbook shade steps so borders/parts read apart
     var shade = [0, 0.09, -0.09, 0.16, -0.16, 0.05, -0.05][partIdx % 7];
@@ -224,8 +236,8 @@
       } catch (e) { /* single bone colour still applies */ }
     }
     mesh.material = new THREE.MeshStandardMaterial({
-      color: col, roughness: 0.45, metalness: 0, flatShading: false, vertexColors: !!mesh.userData.axoPartColors,
-      side: THREE.DoubleSide, emissive: col.clone().multiplyScalar(0.10)
+      color: col, roughness: 0.62, metalness: 0, flatShading: !(mesh.geometry && mesh.geometry.attributes.normal), vertexColors: !!mesh.userData.axoPartColors,
+      side: THREE.DoubleSide, emissive: new THREE.Color(0x2a1f10)
     });
     mesh.userData.boneColor = '#' + col.getHexString();
     // dark textbook outline (inverted hull about the part's own centre)
@@ -234,8 +246,8 @@
         mesh.geometry.computeBoundingBox();
         var bb = mesh.geometry.boundingBox;
         if (bb && isFinite(bb.min.x)) {
-          var ctr = bb.getCenter(new THREE.Vector3()), sc = 1.035;
-          var hull = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x1b2430, side: THREE.BackSide }));
+          var ctr = bb.getCenter(new THREE.Vector3()), sc = 1.012;
+          var hull = new THREE.Mesh(mesh.geometry, new THREE.MeshBasicMaterial({ color: 0x6b5a43, side: THREE.BackSide, transparent: true, opacity: 0.5 }));
           hull.scale.setScalar(sc);
           hull.position.copy(ctr).multiplyScalar(1 - sc);
           hull.renderOrder = -1; hull.raycast = function () {}; hull.userData.axoOutline = true; // v5.275: mark hull so traverse never paints it (recursion fix)
@@ -346,16 +358,17 @@
       '.axo-summon{font-weight:800!important}',
       '.axo-root{position:fixed;inset:0;z-index:99995;display:flex;align-items:flex-end;justify-content:flex-end;background:transparent;pointer-events:none}',
       '.axo-root[hidden]{display:none!important}',
-      '.axo-sheet{background:transparent;color:var(--text,#111);width:min(64vw,430px);height:min(58dvh,520px);margin:0 8px calc(64px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;overflow:visible;pointer-events:none}'+
+      '.axo-sheet{background:transparent;color:var(--text,#111);width:min(56vw,380px);height:min(50dvh,460px);margin:0 8px calc(72px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;overflow:visible;pointer-events:none}'+
       '.axo-root.axo-picking{align-items:flex-end;justify-content:center;background:rgba(10,8,24,.55);pointer-events:auto}'+
       '.axo-root.axo-picking .axo-sheet{background:var(--surface,#fff);width:100%;height:94dvh;margin:0;border-radius:20px 20px 0 0;overflow:hidden;box-shadow:0 -12px 44px rgba(0,0,0,.35);pointer-events:auto}',
       '@media(min-width:760px){.axo-root.axo-picking{align-items:center;padding:18px}.axo-root.axo-picking .axo-sheet{max-width:1080px;height:min(92dvh,860px);border-radius:20px}}',
-      '.axo-head{display:flex;align-items:center;gap:6px;padding:6px;flex:none;flex-wrap:wrap;pointer-events:auto}'+
+      '.axo-head{display:flex;align-items:center;gap:4px;padding:4px;flex:none;flex-wrap:nowrap;pointer-events:auto;background:color-mix(in srgb,var(--surface,#fff) 94%,transparent);border:1px solid var(--border,#e5e7eb);border-radius:99px;box-shadow:0 6px 20px rgba(0,0,0,.16);align-self:center;max-width:100%;overflow-x:auto;scrollbar-width:none}'+
+      '.axo-head::-webkit-scrollbar{display:none}'+
+      '.axo-head .axo-btn{min-height:40px;min-width:40px;padding:4px 10px;border-radius:99px;border:0;background:transparent;font-size:.85rem;white-space:nowrap}'+
       '.axo-head.axo-hidden{display:none}'+
       '.axo-sheet{position:relative}'+
       '.axo-root.axo-picking .axo-sheet{transform:none!important}'+
-      '.axo-grip{touch-action:none;cursor:grab;position:absolute;top:6px;inset-inline-start:56px;z-index:7;min-width:52px;min-height:52px;border-radius:14px;font-size:1.15rem;pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.18)}'+
-      '.axo-toggle{position:absolute;top:6px;inset-inline-start:6px;z-index:6;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--border,#e5e7eb);background:var(--surface2,#f3f4f6);color:var(--text,#111);cursor:pointer;pointer-events:auto}'+
+      '.axo-grip{touch-action:none;cursor:grab;font-weight:800}'+
       '.axo-root:not(.axo-picking) .axo-title{display:none}'+
       '.axo-root:not(.axo-picking) .axo-head .axo-btn{background:color-mix(in srgb,var(--surface,#fff) 88%,transparent)}',
       '.axo-title{flex:1;min-width:120px;font-weight:800;font-size:1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
@@ -367,12 +380,10 @@
       '.axo-stage canvas{pointer-events:auto}',
       '.axo-stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}',
       '.axo-stage canvas:active{cursor:grabbing}',
-      '.axo-name{position:absolute;top:10px;inset-inline-start:10px;max-width:78%;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:3}',
+      '.axo-name{position:absolute;top:54px;inset-inline-start:10px;max-width:78%;background:var(--surface,#fff);border:1px solid var(--border,#e5e7eb);border-radius:12px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.18);z-index:3}',
       '.axo-name b{direction:ltr;display:block;font-size:1.05rem}.axo-name span{font-size:.75rem;opacity:.75}',
       '.axo-name[hidden]{display:none!important}',
       '.axo-hint{position:absolute;bottom:10px;inset-inline:0;text-align:center;font-size:.78rem;opacity:.75;pointer-events:none;z-index:2;padding:0 12px}',
-      '.axo-tools{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));inset-inline-end:10px;display:flex;flex-direction:column;gap:6px;z-index:3}',
-      '.axo-tools .axo-btn{border-radius:99px;box-shadow:0 4px 14px rgba(0,0,0,.16)}',
       '.axo-load{position:absolute;inset:auto 8px 8px 8px;display:grid;place-items:center;z-index:4;background:color-mix(in srgb,var(--surface,#fff) 88%,transparent);border-radius:12px;padding:8px;pointer-events:auto}',
       '.axo-load[hidden]{display:none!important}',
       '.axo-loadbox{width:min(420px,86%);display:grid;gap:10px;text-align:center}',
@@ -493,23 +504,14 @@
     return { restored: true, page: sn.page, st: sn.st };
   }
 
-  function setHeadHidden(hidden) {
-    if (!els.head) return;
-    els.head.classList.toggle('axo-hidden', !!hidden);
-    if (els.toggleBtn) { els.toggleBtn.setAttribute('aria-expanded', String(!hidden)); els.toggleBtn.textContent = hidden ? '⌄' : '⌃'; }
-    try { sessionStorage.setItem('apex.axo.headHidden', hidden ? '1' : '0'); } catch (e) {}
-  }
+  function setHeadHidden(hidden) { /* v5.371: one compact pill, always steady */ }
   // v5.290 auto-hide top options: in view mode the head fades itself after
   // 3.5s idle so nothing sits over the organ/page; any tap on the sheet or
   // the ⌄ toggle brings it back and re-arms the timer. Picker never hides
   // (its options ARE the task). Transparency/drag/page-link untouched.
   var headTimer = 0;
-  function armHeadAutoHide() {
-    clearTimeout(headTimer); headTimer = 0;
-    if (!S.open || S.minimized || S.mode !== 'view') return;
-    headTimer = setTimeout(function () { headTimer = 0; if (S.open && S.mode === 'view') setHeadHidden(true); }, 3500);
-  }
-  function wakeHead() { if (S.mode === 'view') { setHeadHidden(false); armHeadAutoHide(); } }
+  function armHeadAutoHide() { /* v5.371: no auto-hide dance */ }
+  function wakeHead() { /* v5.371: toolbar never hides itself */ }
   function applyPos(dx, dy) { if (els.sheet) els.sheet.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
   // v5.290 position tied to document+page (same key + 300 cap as pageLinks):
   // reopening the organ on that page restores where Fariss dragged it there;
@@ -625,26 +627,19 @@
     els.ghostBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-pressed': 'false', text: L('السياق', 'Context'), onclick: function () { toggleGhost(); } });
     els.sideBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('الجهة: زوج', 'Side: pair'), onclick: function () { cycleSide(); } });
     els.structsBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('البنى', 'Structures'), onclick: function () { els.structs.hidden = !els.structs.hidden; } });
-    els.minBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تصغير', 'Minimize'), text: '–', onclick: function () { minimize(); } });
     els.closeBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إغلاق والعودة للقراءة', 'Close and return to reading'), text: '✕', onclick: function () { close(); } });
-    els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: '✥' });
-    els.head = h('div', { class: 'axo-head' }, els.title, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.minBtn, els.closeBtn);
+    els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: L('✥ تحريك', '✥ Move') });
+    els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.closeBtn);
     var head = els.head;
-    els.toggleBtn = h('button', { class: 'axo-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': L('إخفاء الخيارات', 'Hide options'), text: '⌃', onclick: function () { if (els.head.classList.contains('axo-hidden')) wakeHead(); else { clearTimeout(headTimer); setHeadHidden(true); } } });
 
     els.nameChip = h('div', { class: 'axo-name', hidden: '' });
-    els.hint = h('div', { class: 'axo-hint', text: L('إصبع: تدوير 360° · إصبعان أو ضغط طويل أو ✥: تحريك العظمة أي اتجاه · قرّب بإصبعين · اضغط جزءًا لاسمه', 'One finger: orbit 360° · two fingers, long-press or ✥: move the bone any direction · pinch: zoom · tap a part for its name') });
+    els.hint = h('div', { class: 'axo-hint', text: L('اسحب العظمة: تدوير · قرص: تكبير · ✥ تحريك: نقلها · اضغط جزءًا: اسمه', 'Drag bone: rotate · pinch: zoom · ✥ move grip: move it · tap a part: its name') });
     els.loadBar = h('i'); els.loadTxt = h('div', { text: L('جارٍ التحميل…', 'Loading…') });
     els.load = h('div', { class: 'axo-load', hidden: '' }, h('div', { class: 'axo-loadbox' }, els.loadTxt, h('div', { class: 'axo-bar' }, els.loadBar)));
     els.err = h('div', { class: 'axo-err', hidden: '', role: 'alert' });
-    var tools = h('div', { class: 'axo-tools' },
-      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تكبير', 'Zoom in'), text: '+', onclick: function () { zoomBy(1.25); } }),
-      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تصغير', 'Zoom out'), text: '−', onclick: function () { zoomBy(0.8); } }),
-      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تدوير تلقائي', 'Auto-rotate'), text: '⟳', onclick: function (e) { S.autoRotate = !S.autoRotate; if (S.controls) S.controls.autoRotate = S.autoRotate; e.currentTarget.setAttribute('aria-pressed', String(S.autoRotate)); } }),
-      h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إعادة العرض', 'Reset view'), text: '⌂', onclick: function () { resetView(); } }));
     els.banner = h('div', { class: 'axo-banner', hidden: '' });
     els.structs = h('div', { class: 'axo-structs', hidden: '' });
-    els.stage = h('div', { class: 'axo-stage' }, els.banner, els.nameChip, els.hint, tools, els.load, els.err, els.structs);
+    els.stage = h('div', { class: 'axo-stage' }, els.banner, els.nameChip, els.hint, els.load, els.err, els.structs);
 
     els.search = h('input', { class: 'axo-search', type: 'search', placeholder: L('ابحث بالإنجليزية أو العربية… femur / عظم الفخذ', 'Search in English or Arabic… femur'), 'aria-label': L('بحث عن بنية تشريحية', 'Search anatomical structures') });
     els.chips = h('div', { class: 'axo-chips' });
@@ -655,7 +650,7 @@
     els.text = h('div', { class: 'axo-text', hidden: '' });
 
     els.foot = h('div', { class: 'axo-foot', text: 'BodyParts3D © DBCLS · CC BY 4.0' });
-    var sheet = h('div', { class: 'axo-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('عارض التشريح', 'Anatomy viewer') }, els.toggleBtn, els.gripBtn, head, els.pick, els.text, els.stage, els.foot);
+    var sheet = h('div', { class: 'axo-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('عارض التشريح', 'Anatomy viewer') }, head, els.pick, els.text, els.stage, els.foot);
     els.sheet = sheet; restorePos(); wireDrag();
     els.root = h('div', { class: 'axo-root', hidden: '' }, sheet);
     els.mini = h('button', { class: 'axo-mini', type: 'button', hidden: '', text: L('🦴 العودة للعضو', '🦴 Back to structure'), onclick: function () { restore(); } });
@@ -808,7 +803,18 @@
       // v5.271 preflight (extends the engine x/5 check): the required
       // structure pack(s) must be in the on-device cache for an offline
       // summon; name the missing pack instead of failing mid-load.
-      var needPacks = [...new Set(items.map(function (x) { return x.pack; }))];
+      var packMap = {};
+      for (var pmI = 0; pmI < items.length; pmI++) {
+        var pk0 = items[pmI].pack;
+        if (packMap[pk0]) continue;
+        packMap[pk0] = pk0;
+        if (/-lod1$/.test(pk0)) {
+          var full = pk0.replace(/-lod1$/, '');
+          if (navigator.onLine || (await packCached(full))) packMap[pk0] = full;
+        }
+      }
+      if (my !== S.token) return;
+      var needPacks = [...new Set(items.map(function (x) { return packMap[x.pack]; }))];
       S.packMissing = await packsMissing(needPacks);
       if (my !== S.token) return;
       if (S.packMissing.length && !navigator.onLine) throw packMissingError(S.packMissing[0]);
@@ -821,11 +827,14 @@
         S.renderer.setClearColor(0x000000, 0); // background 100% transparent; organ itself opaque
         S.renderer.outputColorSpace = THREE.SRGBColorSpace;
         S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.0; // keep textbook colours saturated, not washed grey
-        els.stage.prepend(S.renderer.domElement); wireBoneMove(S.renderer.domElement);
+        els.stage.prepend(S.renderer.domElement);
         S.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
         S.controls = new T.OrbitControls(S.camera, S.renderer.domElement);
         S.controls.enableDamping = true; S.controls.dampingFactor = 0.08;
-        S.controls.enablePan = true; S.controls.autoRotateSpeed = 2.2;
+        S.controls.enablePan = false; S.controls.autoRotateSpeed = 2.2;
+        /* v5.371 Fariss: «ما بفرز دوران من سحب» — فرز واضح: إصبع على العظمة
+           = تدوير فقط، قرص = تكبير فقط، التحريك من مقبض ✥ فقط. */
+        S.controls.touches = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_ROTATE };
         new ResizeObserver(function () {
           var w = els.stage.clientWidth, hgt = els.stage.clientHeight; if (!w || !hgt) return;
           S.renderer.setSize(w, hgt); S.camera.aspect = w / hgt; S.camera.updateProjectionMatrix();
@@ -854,14 +863,19 @@
       S.ghost = new THREE.Group(); S.ghost.visible = false; S.scene.add(S.ghost);
       els.ghostBtn.setAttribute('aria-pressed', 'false');
 
-      var packs = [...new Set(items.map(function (x) { return x.pack; }))];
+      var packs = needPacks;
       var tris = 0;
       for (var pi = 0; pi < packs.length; pi++) {
         var pack = packs[pi];
         els.loadTxt.textContent = L('جارٍ تحميل ', 'Loading ') + pack + '…';
         var got;
         try { got = await fetchPack(pack, function (f) { if (f >= 0) els.loadBar.style.width = Math.round(8 + 70 * ((pi + f) / packs.length)) + '%'; }); }
-        catch (pe) { throw packMissingError(pack); }
+        catch (pe) {
+          var lod = Object.keys(packMap).find(function (k) { return packMap[k] === pack && k !== pack; });
+          if (!lod) throw packMissingError(pack);
+          try { got = await fetchPack(lod); packMap[lod] = lod; packs[pi] = lod; pack = lod; }
+          catch (pe2) { throw packMissingError(pack); }
+        }
         if (my !== S.token) return;
         S.packFrom = got.from;
         var loader = new T.GLTFLoader(); loader.setMeshoptDecoder(T.MeshoptDecoder);
@@ -869,10 +883,10 @@
         if (my !== S.token) return;
         // ghost context = whole pack, faint
         var ghostClone = gltf.scene.clone(true);
-        ghostClone.traverse(function (o) { if (o.isMesh) { o.material = new THREE.MeshStandardMaterial({ color: 0x9aa4c0, transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.9 }); } });
+        ghostClone.traverse(function (o) { if (o.isMesh) { ensureNormals(o); o.material = new THREE.MeshStandardMaterial({ color: 0x9aa4c0, transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.9 }); } });
         S.ghost.add(ghostClone);
         // isolate the requested structures only
-        items.filter(function (x) { return x.pack === pack; }).forEach(function (x) {
+        items.filter(function (x) { return packMap[x.pack] === pack; }).forEach(function (x) {
           var node = null;
           gltf.scene.traverse(function (o) { if (!node && o.name === x.fj) node = o; });
           if (!node) throw new Error(L('لم توجد البنية ', 'Structure not found in pack: ') + x.fj);
@@ -880,6 +894,7 @@
           var partIdx = 0;
           clone.traverse(function (o) {
             if (o.isMesh && !o.userData.axoOutline) {
+              ensureNormals(o);
               if (isBone(x)) paintBone(THREE, o, x, partIdx++);
               else {
                 o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(function (m) { var c = m.clone(); c.side = THREE.DoubleSide; return c; });
@@ -1131,7 +1146,7 @@
   }
   function state() {
     return {
-      open: S.open, minimized: S.minimized, mode: S.mode, nameShown: S.nameShown,
+      open: S.open, minimized: S.minimized, autoHidden: !!S.autoHidden, mode: S.mode, nameShown: S.nameShown,
       fjs: S.items.map(function (x) { return x.fj; }), ens: S.items.map(function (x) { return x.en; }),
       packs: [...new Set(S.items.map(function (x) { return x.pack; }))],
       loadMs: S.loadMs, tris: S.tris, packFrom: S.packFrom, packMissing: (S.packMissing || []).slice(),
@@ -1180,11 +1195,37 @@
     var fl = root.querySelector('.rd-float');
     if (fl && !fl.querySelector('.axo-summon')) fl.append(makeBtn('float'));
   }
+  /* v5.371 Fariss: «بظهر في اي مكان» — the summoned bone belongs to the
+     reader it was summoned in. Leave that reader (library/home/…) and it
+     hides with it; come back and it returns. Reader gone for good = close. */
+  function readerVisible(root) {
+    if (!root || !root.isConnected) return false;
+    var r = root.getBoundingClientRect();
+    if (r.width < 40 || r.height < 40) return false;
+    var cs = getComputedStyle(root);
+    if (cs.display === 'none' || cs.visibility === 'hidden') return false;
+    var cx = Math.min(window.innerWidth - 2, Math.max(2, r.left + r.width / 2));
+    var cy = Math.min(window.innerHeight - 2, Math.max(2, r.top + r.height / 2));
+    var el = document.elementFromPoint(cx, cy);
+    return !!el && (el === root || root.contains(el) || (els.root && els.root.contains(el)));
+  }
+  function placeGuard() {
+    if (!S.open || S.minimized) return;
+    var root = S.snapshot && S.snapshot.root;
+    if (root && !root.isConnected) { close(); return; }
+    var vis = readerVisible(root);
+    if (!vis && !S.autoHidden) {
+      S.autoHidden = true; els.root.hidden = true; els.mini.hidden = true;
+      cancelAnimationFrame(S.raf); S.raf = 0;
+    } else if (vis && S.autoHidden) {
+      S.autoHidden = false; els.root.hidden = false; ensureLoop();
+    }
+  }
   function scan() {
     document.querySelectorAll('.pdf-viewer, .ppt-viewer').forEach(inject);
-    if (S.open) return;
+    if (S.open) { placeGuard(); return; }
     var root = document.querySelector('.pdf-viewer, .ppt-viewer');
-    if (!root) { autoKey = null; return; }
+    if (!root || !readerVisible(root)) { autoKey = null; return; }
     var saved = savedForPage(root);
     if (dismissedKey && (!saved || saved.key !== dismissedKey)) dismissedKey = null;
     if (!saved || saved.key === dismissedKey || saved.key === autoKey) return;
@@ -1195,6 +1236,7 @@
   function start() {
     css(); scan();
     mo.observe(document.body, { childList: true, subtree: true });
+    setInterval(function () { if (S.open) placeGuard(); }, 900);
     loadIndex().catch(function () { /* picker retries on open */ });
     var warm = function () { if (navigator.onLine) loadThree().catch(function () { /* summon retries */ }); };
     if (window.requestIdleCallback) requestIdleCallback(warm, { timeout: 8000 }); else setTimeout(warm, 4000);

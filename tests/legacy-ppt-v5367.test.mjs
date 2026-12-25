@@ -71,12 +71,12 @@ t('legacy slides parsed', parsed.slides.length === 2 && parsed.slides[0].title =
 const converted = await exportsObj.legacyPptToPptx(buf);
 const zip = await globalThis.JSZip.loadAsync(converted);
 const names = Object.keys(zip.files);
-t('converted pptx has 3 slides (2 text + 1 picture)', names.filter((n) => /ppt\/slides\/slide\d+\.xml$/.test(n)).length === 3);
-t('converted pptx embeds jpeg', names.some((n) => n.endsWith('.jpg')));
+t('converted pptx has exactly 2 slides (full fidelity, no extra picture slide)', names.filter((n) => /ppt\/slides\/slide\d+\.xml$/.test(n)).length === 2);
+t('unreferenced picture not dumped into extra slide', !names.some((n) => /ppt\/slides\/slide3\.xml$/.test(n)));
 const slide1 = await zip.file('ppt/slides/slide1.xml').async('string');
 t('converted slide text present', slide1.includes('Clavicle') && slide1.includes('Medial end'));
 t('no old-unsupported banner', !lib.includes('يفتح ملفات .pptx فقط'));
 const sw = readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
-t('SW 5.368', sw.includes("SW_VERSION = '5.368'"));
+t('SW 5.372', sw.includes("SW_VERSION = '5.372'"));
 console.log(`legacy-ppt-v5367: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

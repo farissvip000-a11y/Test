@@ -519,6 +519,32 @@ const PPT_CLIP = {
   upArrow: 'polygon(50% 0%, 100% 50%, 75% 50%, 75% 100%, 25% 100%, 25% 50%, 0% 50%)',
   rightArrow: 'polygon(0% 25%, 50% 25%, 50% 0%, 100% 50%, 50% 100%, 50% 75%, 0% 75%)',
   leftArrow: 'polygon(50% 0%, 50% 25%, 100% 25%, 100% 75%, 50% 75%, 50% 100%, 0% 50%)',
+  pentagon: 'polygon(50% 0%, 100% 38%, 81% 100%, 19% 100%, 0% 38%)',
+  homePlate: 'polygon(0% 0%, 75% 0%, 100% 50%, 75% 100%, 0% 100%)',
+  chevron: 'polygon(0% 0%, 75% 0%, 100% 50%, 75% 100%, 0% 100%, 25% 50%)',
+  parallelogram: 'polygon(25% 0%, 100% 0%, 75% 100%, 0% 100%)',
+  trapezoid: 'polygon(20% 0%, 80% 0%, 100% 100%, 0% 100%)',
+  hexagon: 'polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)',
+  octagon: 'polygon(30% 0%, 70% 0%, 100% 30%, 100% 70%, 70% 100%, 30% 100%, 0% 70%, 0% 30%)',
+  plus: 'polygon(35% 0%, 65% 0%, 65% 35%, 100% 35%, 100% 65%, 65% 65%, 65% 100%, 35% 100%, 35% 65%, 0% 65%, 0% 35%, 35% 35%)',
+  star5: 'polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)',
+  star4: 'polygon(50% 0%, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0% 50%, 40% 40%)',
+  leftRightArrow: 'polygon(0% 50%, 20% 20%, 20% 35%, 80% 35%, 80% 20%, 100% 50%, 80% 80%, 80% 65%, 20% 65%, 20% 80%)',
+  upDownArrow: 'polygon(50% 0%, 80% 20%, 65% 20%, 65% 80%, 80% 80%, 50% 100%, 20% 80%, 35% 80%, 35% 20%, 20% 20%)',
+  notchedRightArrow: 'polygon(0% 25%, 60% 25%, 60% 0%, 100% 50%, 60% 100%, 60% 75%, 0% 75%, 15% 50%)',
+  stripedRightArrow: 'polygon(0% 25%, 15% 25%, 15% 75%, 0% 75%, 8% 50%, 22% 25%, 55% 25%, 55% 0%, 100% 50%, 55% 100%, 55% 75%, 22% 75%)',
+  bentArrow: 'polygon(0% 65%, 55% 65%, 55% 35%, 40% 35%, 70% 0%, 100% 35%, 85% 35%, 85% 100%, 0% 100%)',
+  uturnArrow: 'polygon(20% 100%, 20% 35%, 35% 20%, 65% 20%, 80% 35%, 80% 65%, 95% 65%, 65% 100%, 35% 65%, 50% 65%, 50% 50%, 35% 50%, 35% 100%)',
+  blockArc: 'polygon(0% 100%, 0% 45%, 20% 15%, 50% 0%, 80% 15%, 100% 45%, 100% 100%, 75% 100%, 75% 60%, 50% 40%, 25% 60%, 25% 100%)',
+  foldedCorner: 'polygon(0% 0%, 75% 0%, 100% 25%, 100% 100%, 0% 100%)',
+  plaque: 'polygon(8% 0%, 92% 0%, 100% 8%, 100% 92%, 92% 100%, 8% 100%, 0% 92%, 0% 8%)',
+  bevel: 'polygon(12% 0%, 88% 0%, 100% 12%, 100% 88%, 88% 100%, 12% 100%, 0% 88%, 0% 12%)',
+  frame: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%, 0% 0%, 15% 15%, 15% 85%, 85% 85%, 85% 15%, 15% 15%)',
+  heart: 'polygon(50% 100%, 0% 55%, 0% 25%, 20% 5%, 50% 20%, 80% 5%, 100% 25%, 100% 55%)',
+  lightningBolt: 'polygon(55% 0%, 100% 0%, 60% 45%, 90% 45%, 35% 100%, 45% 55%, 15% 55%)',
+  sun: 'polygon(50% 0%, 60% 18%, 78% 8%, 80% 28%, 100% 30%, 88% 47%, 100% 62%, 82% 68%, 86% 88%, 66% 82%, 55% 100%, 43% 84%, 25% 94%, 22% 73%, 2% 72%, 13% 55%, 0% 40%, 19% 32%, 15% 12%, 35% 18%)',
+  moon: 'polygon(70% 0%, 45% 20%, 35% 50%, 45% 80%, 70% 100%, 35% 92%, 10% 70%, 5% 40%, 25% 12%)',
+  cloud: 'polygon(20% 85%, 5% 70%, 12% 50%, 28% 42%, 38% 20%, 60% 15%, 78% 30%, 95% 42%, 92% 68%, 78% 85%)',
 };
 let pptStylesAdded = false;
 function ensurePptStyles() {
@@ -884,13 +910,17 @@ function pptApplyPPr(pPr, acc) {
   if (pPr.getAttribute('indent')) out.indent = pptNum(pPr.getAttribute('indent'));
   const lp = pptFirst(pptFirst(pPr, PPT_NS.a, 'lnSpc'), PPT_NS.a, 'spcPct');
   if (lp) out.lnSpc = pptNum(lp.getAttribute('val'), 100000) / 100000;
+  const lpt = pptFirst(pptFirst(pPr, PPT_NS.a, 'lnSpc'), PPT_NS.a, 'spcPts');
+  if (lpt) out.lnSpcPts = pptNum(lpt.getAttribute('val')) / 100;
   const sbp = pptFirst(pptFirst(pPr, PPT_NS.a, 'spcBef'), PPT_NS.a, 'spcPct'); if (sbp) out.spcBefPct = pptNum(sbp.getAttribute('val'), 0) / 100000;
   const sb = pptFirst(pptFirst(pPr, PPT_NS.a, 'spcBef'), PPT_NS.a, 'spcPts');
   if (sb) out.spcBef = pptNum(sb.getAttribute('val')) / 100;
+  const sap = pptFirst(pptFirst(pPr, PPT_NS.a, 'spcAft'), PPT_NS.a, 'spcPct'); if (sap) out.spcAftPct = pptNum(sap.getAttribute('val'), 0) / 100000;
   const sa = pptFirst(pptFirst(pPr, PPT_NS.a, 'spcAft'), PPT_NS.a, 'spcPts');
   if (sa) out.spcAft = pptNum(sa.getAttribute('val')) / 100;
   const buClrEl = pptFirst(pPr, PPT_NS.a, 'buClr'); if (buClrEl) out.buClr = buClrEl;
   const buSzEl = pptFirst(pPr, PPT_NS.a, 'buSzPct'); if (buSzEl) out.buSz = pptNum(buSzEl.getAttribute('val'), 100000) / 100000;
+  const buSzPtsEl = pptFirst(pPr, PPT_NS.a, 'buSzPts'); if (buSzPtsEl) out.buSzPts = pptNum(buSzPtsEl.getAttribute('val')) / 100;
   const buFontEl = pptFirst(pPr, PPT_NS.a, 'buFont'); if (buFontEl) out.buFont = buFontEl.getAttribute('typeface') || '';
   if (pptFirst(pPr, PPT_NS.a, 'buNone')) out.bullet = null;
   else if (pptFirst(pPr, PPT_NS.a, 'buChar')) {
@@ -899,16 +929,18 @@ function pptApplyPPr(pPr, acc) {
     const symbolFont = /wingding|symbol|webding/i.test(out.buFont || '') || (code >= 0xf000 && code <= 0xf0ff);
     out.bullet = symbolFont ? '●' : ch;
   }
-  if (pptFirst(pPr, PPT_NS.a, 'buAutoNum')) out.autonum = true;
+  const buAuto = pptFirst(pPr, PPT_NS.a, 'buAutoNum');
+  if (buAuto) { out.autonum = true; out.autonumType = buAuto.getAttribute('type') || 'arabicPeriod'; out.autonumStart = pptNum(buAuto.getAttribute('startAt'), 1); out.bullet = null; }
+  if (pptFirst(pPr, PPT_NS.a, 'buBlip')) out.bullet = '●';
   return out;
 }
 // Custom shape (a:custGeom): its path list drawn as SVG, stretched to the shape box.
-function pptCustSvg(cust, fillCss) {
+function pptCustSvg(cust, fillCss, line, spPr, theme) {
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('width', '100%'); svg.setAttribute('height', '100%');
   svg.setAttribute('preserveAspectRatio', 'none');
-  svg.style.display = 'block';
+  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible';
   const pt = (el) => pptKids(el, PPT_NS.a, 'pt').map((q) => `${pptNum(q.getAttribute('x'))} ${pptNum(q.getAttribute('y'))}`);
   let first = true;
   for (const p of pptAll(cust, PPT_NS.a, 'path')) {
@@ -928,11 +960,151 @@ function pptCustSvg(cust, fillCss) {
     const el = document.createElementNS(NS, 'path');
     el.setAttribute('d', d);
     const noFill = p.getAttribute('fill') === 'none' || fillCss === 'transparent' || !fillCss;
-    el.setAttribute('fill', noFill ? 'none' : fillCss);
-    el.setAttribute('stroke', 'none');
+    el.setAttribute('fill', noFill ? 'none' : pptSvgFill(svg, spPr, fillCss, theme));
+    el.setAttribute('fill-rule', 'evenodd');
+    if (line && p.getAttribute('stroke') !== '0') {
+      el.setAttribute('stroke', line.color); el.setAttribute('stroke-width', line.w);
+      el.setAttribute('vector-effect', 'non-scaling-stroke');
+      if (line.dash && line.dash !== 'solid') el.setAttribute('stroke-dasharray', pptDashArray(line.dash, line.w));
+    } else el.setAttribute('stroke', 'none');
     svg.appendChild(el);
   }
   return svg;
+}
+
+function pptGradientStops(gf, theme) {
+  return pptAll(gf, PPT_NS.a, 'gs').map((gs) => ({
+    pos: Math.min(100, Math.max(0, pptNum(gs.getAttribute('pos'), 0) / 1000)),
+    color: pptColorFrom(gs, theme) || '#ffffff',
+  })).sort((a, b) => a.pos - b.pos);
+}
+function pptGradientCss(gf, theme) {
+  const stops = pptGradientStops(gf, theme);
+  if (!stops.length) return undefined;
+  const list = stops.map((x) => `${x.color} ${x.pos}%`).join(', ');
+  const lin = pptFirst(gf, PPT_NS.a, 'lin');
+  if (lin) return `linear-gradient(${Math.round(pptNum(lin.getAttribute('ang'), 5400000) / 60000) + 90}deg, ${list})`;
+  return `radial-gradient(ellipse at 50% 50%, ${list})`;
+}
+function pptSvgFill(svg, spPr, fillCss, theme) {
+  const gf = spPr ? pptFirst(spPr, PPT_NS.a, 'gradFill') : null;
+  if (!gf) return fillCss && fillCss !== 'transparent' ? fillCss : 'none';
+  const stops = pptGradientStops(gf, theme);
+  if (!stops.length) return 'none';
+  const NS = 'http://www.w3.org/2000/svg';
+  const defs = document.createElementNS(NS, 'defs');
+  const lin = pptFirst(gf, PPT_NS.a, 'lin');
+  const grad = document.createElementNS(NS, lin ? 'linearGradient' : 'radialGradient');
+  const id = 'pptg' + Math.random().toString(36).slice(2, 9);
+  grad.setAttribute('id', id);
+  if (lin) {
+    const a = pptNum(lin.getAttribute('ang'), 5400000) / 60000 * Math.PI / 180;
+    const x = Math.cos(a), y = Math.sin(a);
+    grad.setAttribute('x1', String(0.5 - x / 2)); grad.setAttribute('y1', String(0.5 - y / 2));
+    grad.setAttribute('x2', String(0.5 + x / 2)); grad.setAttribute('y2', String(0.5 + y / 2));
+  }
+  for (const st of stops) {
+    const el = document.createElementNS(NS, 'stop');
+    el.setAttribute('offset', st.pos + '%'); el.setAttribute('stop-color', st.color);
+    grad.appendChild(el);
+  }
+  defs.appendChild(grad); svg.appendChild(defs);
+  return `url(#${id})`;
+}
+function pptPresetPath(prst, adj = []) {
+  const a = (i, d) => { const v = adj[i]; return v == null || !Number.isFinite(v) ? d : Math.min(1, Math.max(0, v / 100000)); };
+  const P = (pts) => 'M' + pts.map((q) => q[0].toFixed(2) + ' ' + q[1].toFixed(2)).join(' L') + ' Z';
+  const star = (n, inner) => { const pts = []; for (let i = 0; i < n * 2; i++) { const r = i % 2 ? inner : 50, t = -Math.PI / 2 + i * Math.PI / n; pts.push([50 + r * Math.cos(t), 50 + r * Math.sin(t)]); } return P(pts); };
+  switch (prst) {
+    case 'triangle': return P([[a(0, .5) * 100, 0], [100, 100], [0, 100]]);
+    case 'rtTriangle': return P([[0, 0], [0, 100], [100, 100]]);
+    case 'diamond': return P([[50, 0], [100, 50], [50, 100], [0, 50]]);
+    case 'parallelogram': { const x = a(0, .25) * 100; return P([[x, 0], [100, 0], [100 - x, 100], [0, 100]]); }
+    case 'trapezoid': { const x = a(0, .2) * 100; return P([[x, 0], [100 - x, 0], [100, 100], [0, 100]]); }
+    case 'pentagon': return star(5, 50).replace(/M[^Z]+Z/, P([[50, 0], [100, 38], [81, 100], [19, 100], [0, 38]]));
+    case 'homePlate': { const x = 100 - a(0, .5) * 50; return P([[0, 0], [x, 0], [100, 50], [x, 100], [0, 100]]); }
+    case 'chevron': { const x = a(0, .5) * 50; return P([[0, 0], [100 - x, 0], [100, 50], [100 - x, 100], [0, 100], [x, 50]]); }
+    case 'hexagon': { const x = a(0, .25) * 100; return P([[x, 0], [100 - x, 0], [100, 50], [100 - x, 100], [x, 100], [0, 50]]); }
+    case 'octagon': { const x = a(0, .3) * 100; return P([[x, 0], [100 - x, 0], [100, x], [100, 100 - x], [100 - x, 100], [x, 100], [0, 100 - x], [0, x]]); }
+    case 'plus': { const x = a(0, .35) * 100; return P([[x, 0], [100 - x, 0], [100 - x, x], [100, x], [100, 100 - x], [100 - x, 100 - x], [100 - x, 100], [x, 100], [x, 100 - x], [0, 100 - x], [0, x], [x, x]]); }
+    case 'star4': return star(4, 18); case 'star5': return star(5, 20); case 'star6': return star(6, 25);
+    case 'star8': return star(8, 30); case 'star12': return star(12, 35); case 'star16': return star(16, 38);
+    case 'star24': return star(24, 42); case 'star32': return star(32, 45);
+    case 'rightArrow': { const y = a(0, .5) * 50, x = 100 - a(1, .5) * 100; return P([[0, y], [x, y], [x, 0], [100, 50], [x, 100], [x, 100 - y], [0, 100 - y]]); }
+    case 'leftArrow': { const y = a(0, .5) * 50, x = a(1, .5) * 100; return P([[100, y], [x, y], [x, 0], [0, 50], [x, 100], [x, 100 - y], [100, 100 - y]]); }
+    case 'downArrow': { const x = a(0, .5) * 50, y = 100 - a(1, .5) * 100; return P([[x, 0], [100 - x, 0], [100 - x, y], [100, y], [50, 100], [0, y], [x, y]]); }
+    case 'upArrow': { const x = a(0, .5) * 50, y = a(1, .5) * 100; return P([[50, 0], [100, y], [100 - x, y], [100 - x, 100], [x, 100], [x, y], [0, y]]); }
+    case 'leftRightArrow': return P([[0, 50], [20, 20], [20, 35], [80, 35], [80, 20], [100, 50], [80, 80], [80, 65], [20, 65], [20, 80]]);
+    case 'upDownArrow': return P([[50, 0], [80, 20], [65, 20], [65, 80], [80, 80], [50, 100], [20, 80], [35, 80], [35, 20], [20, 20]]);
+    case 'notchedRightArrow': return P([[0, 25], [60, 25], [60, 0], [100, 50], [60, 100], [60, 75], [0, 75], [15, 50]]);
+    case 'stripedRightArrow': return P([[0, 25], [15, 25], [15, 75], [0, 75], [8, 50], [22, 25], [55, 25], [55, 0], [100, 50], [55, 100], [55, 75], [22, 75]]);
+    case 'bentArrow': return P([[0, 65], [55, 65], [55, 35], [40, 35], [70, 0], [100, 35], [85, 35], [85, 100], [0, 100]]);
+    case 'uturnArrow': return P([[20, 100], [20, 35], [35, 20], [65, 20], [80, 35], [80, 65], [95, 65], [65, 100], [35, 65], [50, 65], [50, 50], [35, 50], [35, 100]]);
+    case 'circularArrow': return 'M50 5 A45 45 0 1 1 20 82 L35 72 L18 95 L5 68 L20 68 A32 32 0 1 0 50 18 Z';
+    case 'blockArc': return 'M0 100 L0 45 A50 50 0 0 1 100 45 L100 100 L75 100 L75 60 A25 25 0 0 0 25 60 L25 100 Z';
+    case 'arc': return 'M5 95 A45 45 0 0 1 95 95 L82 95 A32 32 0 0 0 18 95 Z';
+    case 'chord': return 'M5 70 A45 45 0 1 1 95 70 Z';
+    case 'pie': return 'M50 50 L50 5 A45 45 0 1 1 5 70 Z';
+    case 'donut': return 'M50 2 A48 48 0 1 0 50 98 A48 48 0 1 0 50 2 Z M50 28 A22 22 0 1 1 50 72 A22 22 0 1 1 50 28 Z';
+    case 'can': return 'M5 15 A45 15 0 0 1 95 15 L95 85 A45 15 0 0 1 5 85 Z';
+    case 'cube': return P([[20, 20], [80, 20], [100, 0], [100, 80], [80, 100], [20, 100], [0, 80], [0, 20]]);
+    case 'bevel': return P([[12, 0], [88, 0], [100, 12], [100, 88], [88, 100], [12, 100], [0, 88], [0, 12]]);
+    case 'foldedCorner': return P([[0, 0], [75, 0], [100, 25], [100, 100], [0, 100]]);
+    case 'plaque': return P([[8, 0], [92, 0], [100, 8], [100, 92], [92, 100], [8, 100], [0, 92], [0, 8]]);
+    case 'frame': return 'M0 0 H100 V100 H0 Z M15 15 V85 H85 V15 Z';
+    case 'halfFrame': return 'M0 0 H100 V100 H82 V18 H18 V100 H0 Z';
+    case 'corner': return P([[0, 0], [100, 0], [100, 35], [35, 35], [35, 100], [0, 100]]);
+    case 'diagStripe': return P([[0, 100], [100, 0], [100, 35], [35, 100]]);
+    case 'heart': return 'M50 98 C20 75 2 58 2 35 C2 15 18 4 34 8 C44 11 50 20 50 28 C50 20 56 11 66 8 C82 4 98 15 98 35 C98 58 80 75 50 98 Z';
+    case 'lightningBolt': return P([[55, 0], [100, 0], [60, 45], [90, 45], [35, 100], [45, 55], [15, 55]]);
+    case 'sun': return star(12, 32);
+    case 'moon': return 'M72 2 A48 48 0 1 0 72 98 A38 38 0 1 1 72 2 Z';
+    case 'cloud': return 'M22 85 A18 18 0 0 1 18 50 A24 24 0 0 1 45 28 A26 26 0 0 1 82 38 A18 18 0 0 1 78 85 Z';
+    case 'smileyFace': return 'M50 2 A48 48 0 1 0 50 98 A48 48 0 1 0 50 2 Z';
+    case 'noSmoking': return 'M50 2 A48 48 0 1 0 50 98 A48 48 0 1 0 50 2 Z M18 82 L82 18 L88 24 L24 88 Z';
+    case 'roundRect': return 'M15 0 H85 A15 15 0 0 1 100 15 V85 A15 15 0 0 1 85 100 H15 A15 15 0 0 1 0 85 V15 A15 15 0 0 1 15 0 Z';
+    case 'ellipse': return 'M50 0 A50 50 0 1 0 50 100 A50 50 0 1 0 50 0 Z';
+    case 'line': return 'M0 100 L100 0';
+    default: return null;
+  }
+}
+function pptShapeSvg(prst, spPr, fillCss, line, theme) {
+  const geom = pptFirst(spPr, PPT_NS.a, 'prstGeom');
+  const adj = pptAll(geom, PPT_NS.a, 'gd').map((g) => { const m = /val\s+(-?\d+)/.exec(g.getAttribute('fmla') || ''); return m ? Number(m[1]) : null; });
+  const d = pptPresetPath(prst, adj);
+  if (!d) return null;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 100 100'); svg.setAttribute('preserveAspectRatio', 'none');
+  svg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible';
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill', prst === 'line' ? 'none' : pptSvgFill(svg, spPr, fillCss, theme));
+  path.setAttribute('fill-rule', 'evenodd');
+  if (line) {
+    path.setAttribute('stroke', line.color); path.setAttribute('stroke-width', line.w);
+    path.setAttribute('vector-effect', 'non-scaling-stroke');
+    if (line.dash && line.dash !== 'solid') path.setAttribute('stroke-dasharray', pptDashArray(line.dash, line.w));
+  } else path.setAttribute('stroke', 'none');
+  svg.appendChild(path);
+  return svg;
+}
+function pptDashArray(dash, w) {
+  const u = Math.max(1, w || 1);
+  return { dash: `${4 * u} ${3 * u}`, sysDash: `${4 * u} ${3 * u}`, lgDash: `${8 * u} ${3 * u}`,
+    dot: `${u} ${2 * u}`, sysDot: `${u} ${2 * u}`, dashDot: `${4 * u} ${2 * u} ${u} ${2 * u}`,
+    sysDashDot: `${4 * u} ${2 * u} ${u} ${2 * u}`, lgDashDot: `${8 * u} ${3 * u} ${u} ${3 * u}`,
+    dashDotDot: `${4 * u} ${2 * u} ${u} ${2 * u} ${u} ${2 * u}`, sysDashDotDot: `${4 * u} ${2 * u} ${u} ${2 * u} ${u} ${2 * u}`,
+    lgDashDotDot: `${8 * u} ${3 * u} ${u} ${3 * u} ${u} ${3 * u}` }[dash] || '';
+}
+function pptShadowCss(spPr, theme, pxPerEmu) {
+  const sh = pptFirst(pptFirst(spPr, PPT_NS.a, 'effectLst'), PPT_NS.a, 'outerShdw');
+  if (!sh) return '';
+  const dist = pptNum(sh.getAttribute('dist')) * pxPerEmu;
+  const dir = pptNum(sh.getAttribute('dir')) / 60000 * Math.PI / 180;
+  const blur = pptNum(sh.getAttribute('blurRad')) * pxPerEmu;
+  const color = pptColorFrom(sh, theme) || 'rgba(0,0,0,.35)';
+  return `drop-shadow(${Math.cos(dir) * dist}px ${Math.sin(dir) * dist}px ${blur}px ${color})`;
 }
 function pptRunStyle(rPr, base, theme) {
   const st = { ...base };
@@ -941,6 +1113,13 @@ function pptRunStyle(rPr, base, theme) {
   if (rPr.getAttribute('b') != null) st.bold = rPr.getAttribute('b') === '1';
   if (rPr.getAttribute('i') != null) st.italic = rPr.getAttribute('i') === '1';
   if (rPr.getAttribute('u') && rPr.getAttribute('u') !== 'none') st.underline = true;
+  if (rPr.getAttribute('strike') && rPr.getAttribute('strike') !== 'noStrike') st.strike = true;
+  if (rPr.getAttribute('baseline')) st.baseline = pptNum(rPr.getAttribute('baseline')) / 1000;
+  if (rPr.getAttribute('cap')) st.cap = rPr.getAttribute('cap');
+  if (rPr.getAttribute('spc')) st.spc = pptNum(rPr.getAttribute('spc')) / 100;
+  const hl = pptColorFrom(pptFirst(rPr, PPT_NS.a, 'highlight'), theme); if (hl) st.highlight = hl;
+  const eff = pptFirst(rPr, PPT_NS.a, 'effectLst');
+  if (pptFirst(eff, PPT_NS.a, 'outerShdw')) st.shadow = true;
   const c = pptColorFrom(pptFirst(rPr, PPT_NS.a, 'solidFill'), theme);
   if (c) st.color = c;
   const lat = pptFirst(rPr, PPT_NS.a, 'latin');
@@ -955,7 +1134,9 @@ function pptFillOf(spPr, theme) {
   const sf = pptFirst(spPr, PPT_NS.a, 'solidFill');
   if (sf) return pptColorFrom(sf, theme);
   const gf = pptFirst(spPr, PPT_NS.a, 'gradFill');
-  if (gf) return pptColorFrom(pptAll(gf, PPT_NS.a, 'gs')[0], theme);
+  if (gf) return pptGradientCss(gf, theme);
+  const pf = pptFirst(spPr, PPT_NS.a, 'pattFill');
+  if (pf) return pptColorFrom(pptFirst(pf, PPT_NS.a, 'fgClr'), theme) || pptColorFrom(pptFirst(pf, PPT_NS.a, 'bgClr'), theme);
   return undefined;
 }
 function pptLineOf(spPr, theme, pxPerEmu) {
@@ -964,7 +1145,10 @@ function pptLineOf(spPr, theme, pxPerEmu) {
   if (pptFirst(ln, PPT_NS.a, 'noFill')) return null;
   const color = pptColorFrom(pptFirst(ln, PPT_NS.a, 'solidFill'), theme);
   if (!color) return null;
-  return { color, w: Math.max(0.5, pptNum(ln.getAttribute('w'), 9525) * pxPerEmu), dash: pptFirst(ln, PPT_NS.a, 'prstDash')?.getAttribute('val') || 'solid' };
+  const end = (name) => { const e = pptFirst(ln, PPT_NS.a, name); return e ? { type: e.getAttribute('type') || 'none', w: e.getAttribute('w') || 'med', len: e.getAttribute('len') || 'med' } : null; };
+  return { color, w: Math.max(0.5, pptNum(ln.getAttribute('w'), 9525) * pxPerEmu),
+    dash: pptFirst(ln, PPT_NS.a, 'prstDash')?.getAttribute('val') || 'solid',
+    cap: ln.getAttribute('cap') || 'flat', head: end('headEnd'), tail: end('tailEnd') };
 }
 function pptStyleRefs(sp, theme) {
   const style = pptFirst(sp, PPT_NS.p, 'style');
@@ -984,8 +1168,14 @@ function pptSpan(text, rs, ctx) {
       fontSize: (rs.sz * ctx.pxPerPt) + 'px',
       fontWeight: rs.bold ? '700' : '400',
       fontStyle: rs.italic ? 'italic' : 'normal',
-      textDecoration: rs.underline ? 'underline' : 'none',
+      textDecoration: [rs.underline ? 'underline' : '', rs.strike ? 'line-through' : ''].filter(Boolean).join(' ') || 'none',
       color: rs.color || '#000',
+      background: rs.highlight || '',
+      textTransform: rs.cap === 'all' ? 'uppercase' : rs.cap === 'small' ? 'lowercase' : 'none',
+      fontVariant: rs.cap === 'small' ? 'small-caps' : 'normal',
+      letterSpacing: rs.spc ? (rs.spc * ctx.pxPerPt) + 'px' : '',
+      verticalAlign: rs.baseline ? (rs.baseline > 0 ? 'super' : 'sub') : '',
+      textShadow: rs.shadow ? '1px 1px 2px rgba(0,0,0,.45)' : '',
       fontFamily: `"${rs.font}", Calibri, Arial, sans-serif`,
     },
   }, text);
@@ -1011,9 +1201,11 @@ function pptParaEl(p, ctx, o) {
   para.style.direction = isRtl ? 'rtl' : 'ltr';
   if (!pp.algn && isRtl) para.style.textAlign = 'right';
   if (pp.lnSpc) para.style.lineHeight = String(pp.lnSpc);
+  if (pp.lnSpcPts) para.style.lineHeight = (pp.lnSpcPts * ctx.pxPerPt * o.fontScale) + 'px';
   if (!pp.spcBef && pp.spcBefPct) para.style.marginTop = (pp.spcBefPct * st.sz * 1.2 * ctx.pxPerPt * o.fontScale) + 'px';
   if (pp.spcBef) para.style.marginTop = (pp.spcBef * ctx.pxPerPt * o.fontScale) + 'px';
   if (pp.spcAft) para.style.marginBottom = (pp.spcAft * ctx.pxPerPt * o.fontScale) + 'px';
+  if (!pp.spcAft && pp.spcAftPct) para.style.marginBottom = (pp.spcAftPct * st.sz * 1.2 * ctx.pxPerPt * o.fontScale) + 'px';
   if (pp.marL) para.style.paddingInlineStart = (pp.marL * ctx.pxPerEmu) + 'px';
   if (pp.indent) para.style.textIndent = (pp.indent * ctx.pxPerEmu) + 'px';
   para.style.fontSize = (st.sz * ctx.pxPerPt * o.fontScale) + 'px';
@@ -1052,10 +1244,23 @@ function pptParaEl(p, ctx, o) {
   if (!any) para.append(h('br'));
 
   if (!any) { /* empty paragraph: no bullet, no number */ }
-  else if (pp.autonum && o.counter) { o.counter.n++; para.prepend(h('span', null, `${o.counter.n}. `)); }
+  else if (pp.autonum && o.counter) {
+    o.counter.levels = o.counter.levels || {};
+    if (o.counter.levels[lvl] == null) o.counter.levels[lvl] = (pp.autonumStart || 1) - 1;
+    const n = ++o.counter.levels[lvl];
+    const roman = (v) => { const t = [[1000,'m'],[900,'cm'],[500,'d'],[400,'cd'],[100,'c'],[90,'xc'],[50,'l'],[40,'xl'],[10,'x'],[9,'ix'],[5,'v'],[4,'iv'],[1,'i']]; let r = ''; for (const [x, y] of t) while (v >= x) { r += y; v -= x; } return r; };
+    const alpha = (v) => { let r = ''; while (v > 0) { v--; r = String.fromCharCode(97 + v % 26) + r; v = Math.floor(v / 26); } return r; };
+    let label = String(n);
+    if (/roman/i.test(pp.autonumType || '')) label = roman(n);
+    else if (/alpha/i.test(pp.autonumType || '')) label = alpha(n);
+    if (/Uc|upper/i.test(pp.autonumType || '')) label = label.toUpperCase();
+    const suffix = /ParenR/i.test(pp.autonumType || '') ? ') ' : /ParenBoth/i.test(pp.autonumType || '') ? ') ' : '. ';
+    para.prepend(h('span', null, (pp.autonumType === 'arabicParenBoth' ? '(' : '') + label + suffix));
+  }
   else if (pp.bullet) {
     const bc = pp.buClr ? pptColorFrom(pp.buClr, ctx.theme) : null;
-    para.prepend(h('span', { style: { color: bc || '', fontSize: pp.buSz ? (pp.buSz * 100) + '%' : '' } }, pp.bullet + ' '));
+    para.prepend(h('span', { style: { color: bc || '', fontFamily: pp.buFont ? `"${pp.buFont}", sans-serif` : '',
+      fontSize: pp.buSzPts ? (pp.buSzPts * ctx.pxPerPt * o.fontScale) + 'px' : pp.buSz ? (pp.buSz * 100) + '%' : '' } }, pp.bullet + ' '));
   }
   return para;
 }
@@ -1117,16 +1322,21 @@ async function pptSpEl(sp, ctx, tr) {
   const custEl = pptFirst(spPr, PPT_NS.a, 'custGeom');
 
   const s = { left: pb.x + 'px', top: pb.y + 'px', width: Math.max(0, pb.w) + 'px', height: Math.max(0, pb.h) + 'px' };
-  if (fill && fill !== 'transparent' && !custEl) s.background = fill;
-  if (line && !custEl) s.border = `${line.w}px ${line.dash === 'dash' ? 'dashed' : 'solid'} ${line.color}`;
+  const presetSvg = !custEl && !['rect', 'ellipse', 'roundRect'].includes(prst)
+    ? pptShapeSvg(prst, spPr, fill, line, ctx.theme) : null;
+  if (fill && fill !== 'transparent' && !custEl && !presetSvg) s.background = fill;
+  if (line && !custEl && !presetSvg) s.border = `${line.w}px ${/dash/.test(line.dash) ? 'dashed' : /dot/.test(line.dash) ? 'dotted' : 'solid'} ${line.color}`;
   if (prst === 'ellipse') s.borderRadius = '50%';
   else if (prst === 'roundRect') s.borderRadius = (Math.min(pb.w, pb.h) * 0.1667) + 'px';
-  if (PPT_CLIP[prst]) s.clipPath = PPT_CLIP[prst];
+  if (!presetSvg && PPT_CLIP[prst]) s.clipPath = PPT_CLIP[prst];
+  const shadow = pptShadowCss(spPr, ctx.theme, ctx.pxPerEmu);
+  if (shadow) s.filter = shadow;
   pptTransformCss(s, box);
 
   const el = h('div', { class: 'ppt-shape', style: s });
   if (pptFirst(sp, PPT_NS.p, 'txBody')) el.style.overflow = 'visible';
-  if (custEl) el.append(pptCustSvg(custEl, fill));
+  if (custEl) el.append(pptCustSvg(custEl, fill, line, spPr, ctx.theme));
+  if (presetSvg) el.append(presetSvg);
   const bf = pptFirst(spPr, PPT_NS.a, 'blipFill');
   const brid = bf ? pptFirst(bf, PPT_NS.a, 'blip')?.getAttribute('r:embed') : null;
   const btarget = brid && ctx.rels[brid]?.target;
@@ -1171,6 +1381,15 @@ async function pptPicEl(pic, ctx, tr) {
   const frameStyle = { left: pb.x + 'px', top: pb.y + 'px', width: pb.w + 'px', height: pb.h + 'px' };
   pptTransformCss(frameStyle, box);
   const frame = h('div', { class: 'ppt-shape', style: frameStyle });
+  const picSpPr = pptFirst(pic, PPT_NS.p, 'spPr');
+  const picPrst = pptFirst(picSpPr, PPT_NS.a, 'prstGeom')?.getAttribute('prst') || 'rect';
+  if (picPrst === 'ellipse') frame.style.borderRadius = '50%';
+  else if (picPrst === 'roundRect') frame.style.borderRadius = (Math.min(pb.w, pb.h) * 0.1667) + 'px';
+  else if (PPT_CLIP[picPrst]) frame.style.clipPath = PPT_CLIP[picPrst];
+  const picLine = pptLineOf(picSpPr, ctx.theme, ctx.pxPerEmu);
+  if (picLine) frame.style.border = `${picLine.w}px ${/dash/.test(picLine.dash) ? 'dashed' : /dot/.test(picLine.dash) ? 'dotted' : 'solid'} ${picLine.color}`;
+  const picShadow = pptShadowCss(picSpPr, ctx.theme, ctx.pxPerEmu);
+  if (picShadow) frame.style.filter = picShadow;
   if (url) {
     const src = pptFirst(blipFill, PPT_NS.a, 'srcRect');
     const cl = pptNum(src?.getAttribute('l')) / 100000, ct = pptNum(src?.getAttribute('t')) / 100000;
@@ -1327,18 +1546,57 @@ function pptConnEl(cxn, ctx, tr) {
   const box = pptBoxOf(cxn);
   if (!box) return null;
   const pb = pptPlace(box, tr, ctx);
-  const ln = pptLineOf(pptFirst(cxn, PPT_NS.p, 'spPr'), ctx.theme, ctx.pxPerEmu) || { color: '#334155', w: 1 };
+  const spPr = pptFirst(cxn, PPT_NS.p, 'spPr');
+  const ln = pptLineOf(spPr, ctx.theme, ctx.pxPerEmu) || { color: '#334155', w: 1, dash: 'solid' };
+  const prst = pptFirst(spPr, PPT_NS.a, 'prstGeom')?.getAttribute('prst') || 'straightConnector1';
   const NS = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(NS, 'svg');
   svg.setAttribute('class', 'ppt-shape');
   svg.style.left = pb.x + 'px'; svg.style.top = pb.y + 'px';
-  svg.style.width = pb.w + 'px'; svg.style.height = pb.h + 'px';
+  svg.style.width = Math.max(1, pb.w) + 'px'; svg.style.height = Math.max(1, pb.h) + 'px';
   svg.style.overflow = 'visible';
-  const line = document.createElementNS(NS, 'line');
-  line.setAttribute('x1', box.flipH ? pb.w : 0); line.setAttribute('x2', box.flipH ? 0 : pb.w);
-  line.setAttribute('y1', box.flipV ? pb.h : 0); line.setAttribute('y2', box.flipV ? 0 : pb.h);
-  line.setAttribute('stroke', ln.color); line.setAttribute('stroke-width', ln.w);
-  svg.append(line);
+  const shadow = pptShadowCss(spPr, ctx.theme, ctx.pxPerEmu);
+  if (shadow) svg.style.filter = shadow;
+  const x1 = box.flipH ? pb.w : 0, x2 = box.flipH ? 0 : pb.w;
+  const y1 = box.flipV ? pb.h : 0, y2 = box.flipV ? 0 : pb.h;
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  let d = `M${x1} ${y1} L${x2} ${y2}`;
+  if (/bentConnector2/.test(prst)) d = `M${x1} ${y1} L${x2} ${y1} L${x2} ${y2}`;
+  else if (/bentConnector3/.test(prst)) d = `M${x1} ${y1} L${mx} ${y1} L${mx} ${y2} L${x2} ${y2}`;
+  else if (/bentConnector4/.test(prst)) d = `M${x1} ${y1} L${x1} ${my} L${x2} ${my} L${x2} ${y2}`;
+  else if (/bentConnector5/.test(prst)) d = `M${x1} ${y1} L${mx} ${y1} L${mx} ${my} L${x2} ${my} L${x2} ${y2}`;
+  else if (/curvedConnector/.test(prst)) d = `M${x1} ${y1} C${mx} ${y1}, ${mx} ${y2}, ${x2} ${y2}`;
+  const defs = document.createElementNS(NS, 'defs');
+  const marker = (end, name) => {
+    if (!end || !end.type || end.type === 'none') return '';
+    const id = 'pptm' + Math.random().toString(36).slice(2, 9);
+    const m = document.createElementNS(NS, 'marker');
+    const scale = end.w === 'lg' ? 5 : end.w === 'sm' ? 2.5 : 3.5;
+    const len = end.len === 'lg' ? 7 : end.len === 'sm' ? 4 : 5.5;
+    m.setAttribute('id', id); m.setAttribute('viewBox', '0 0 10 10');
+    m.setAttribute('refX', '9'); m.setAttribute('refY', '5');
+    m.setAttribute('markerWidth', scale); m.setAttribute('markerHeight', scale);
+    m.setAttribute('markerUnits', 'strokeWidth'); m.setAttribute('orient', 'auto-start-reverse');
+    const shape = document.createElementNS(NS, end.type === 'oval' ? 'circle' : 'path');
+    if (end.type === 'oval') { shape.setAttribute('cx', '5'); shape.setAttribute('cy', '5'); shape.setAttribute('r', '4'); }
+    else if (end.type === 'diamond') shape.setAttribute('d', 'M0 5 L5 0 L10 5 L5 10 Z');
+    else if (end.type === 'stealth') shape.setAttribute('d', 'M0 0 L10 5 L0 10 L3 5 Z');
+    else if (end.type === 'arrow') shape.setAttribute('d', 'M0 0 L10 5 L0 10 L2 5 Z');
+    else shape.setAttribute('d', 'M0 0 L10 5 L0 10 Z');
+    shape.setAttribute('fill', ln.color);
+    m.appendChild(shape); defs.appendChild(m);
+    return `url(#${id})`;
+  };
+  const headUrl = marker(ln.head, 'head'), tailUrl = marker(ln.tail, 'tail');
+  if (defs.childNodes.length) svg.appendChild(defs);
+  const path = document.createElementNS(NS, 'path');
+  path.setAttribute('d', d); path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', ln.color); path.setAttribute('stroke-width', ln.w);
+  path.setAttribute('stroke-linecap', ln.cap === 'rnd' ? 'round' : ln.cap === 'sq' ? 'square' : 'butt');
+  if (ln.dash && ln.dash !== 'solid') path.setAttribute('stroke-dasharray', pptDashArray(ln.dash, ln.w));
+  if (headUrl) path.setAttribute('marker-start', headUrl);
+  if (tailUrl) path.setAttribute('marker-end', tailUrl);
+  svg.appendChild(path);
   return svg;
 }
 async function pptGroupTransform(node, tr, ctx) {
@@ -1383,7 +1641,17 @@ async function pptRenderNode(node, ctx, tr, parent) {
       }
       case 'grpSp': {
         const ntr = await pptGroupTransform(node, tr, ctx);
-        for (const c of [...node.childNodes]) await pptRenderNode(c, ctx, ntr, parent);
+        const gbox = pptBoxOf(node);
+        if (gbox && (gbox.rot || gbox.flipH || gbox.flipV)) {
+          const pb = pptPlace(gbox, tr, ctx);
+          const wrap = h('div', { style: { position: 'absolute', inset: '0', pointerEvents: 'none',
+            transformOrigin: `${pb.x + pb.w / 2}px ${pb.y + pb.h / 2}px`,
+            transform: `${gbox.rot ? `rotate(${gbox.rot}deg)` : ''} ${gbox.flipH ? 'scaleX(-1)' : ''} ${gbox.flipV ? 'scaleY(-1)' : ''}` } });
+          parent.append(wrap);
+          for (const c of [...node.childNodes]) await pptRenderNode(c, ctx, ntr, wrap);
+        } else {
+          for (const c of [...node.childNodes]) await pptRenderNode(c, ctx, ntr, parent);
+        }
         break;
       }
       default: break;
@@ -1461,7 +1729,7 @@ async function pptBackgroundCss(cSld, ctx) {
     const sf = pptFirst(bgPr, PPT_NS.a, 'solidFill');
     if (sf) return pptColorFrom(sf, ctx.theme);
     const gf = pptFirst(bgPr, PPT_NS.a, 'gradFill');
-    if (gf) return pptColorFrom(pptAll(gf, PPT_NS.a, 'gs')[0], ctx.theme);
+    if (gf) return pptGradientCss(gf, ctx.theme);
     const bf = pptFirst(bgPr, PPT_NS.a, 'blipFill');
     const rid = pptFirst(bf, PPT_NS.a, 'blip')?.getAttribute('r:embed');
     const target = rid && ctx.rels[rid]?.target;
@@ -6490,7 +6758,9 @@ async function parseDocx(buffer) {
 
 async function parsePptx(buffer, opts = {}) {
   const head = new Uint8Array(buffer instanceof ArrayBuffer ? buffer.slice(0, 8) : buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + 8));
-  if (isOle(head)) { const { slides } = legacyPptSlides(buffer); return { slides, text: slides.map((s) => [s.title, ...s.lines].join('\n')).join('\n\n') }; }
+  if (isOle(head)) { const raw = await legacyPptSlides(buffer);
+    const slides = raw.map((s) => { const lines = s.text.split('\n').filter((x) => x.trim()); return { n: s.n, title: lines[0] || '', lines: lines.slice(1) }; });
+    return { slides, text: raw.map((s) => s.text).join('\n\n') }; }
   const zip = await load(buffer);
   if (zip.file('content.xml') && !zip.file('ppt/presentation.xml')) return parseOdp(buffer);
   const names = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
@@ -6513,11 +6783,13 @@ async function parsePptx(buffer, opts = {}) {
   return { slides, text: slides.map((s) => [s.title, ...s.lines].join('\n')).join('\n\n') };
 }
 
-// ---- v5.367 legacy PowerPoint (.ppt/.pps/.pot, OLE binary 97-2003) + ODP ----
-// Fariss: «في انواع ppt ما بدعمها التطبيق قال قديمة». Parse the OLE compound
-// file, walk PowerPoint records, extract per-slide text + Pictures-stream
-// images, and convert in-memory to a minimal PPTX the existing reader renders.
-// Original file is never modified or re-uploaded.
+// ---- v5.369 legacy PowerPoint (.ppt/.pps/.pot, OLE binary 97-2003) + ODP ----
+// Fariss: «لازم يظهر كل شيء، المستخدم ما يحس بفرق». Full local conversion:
+// current-edit persist chain, masters/background/decor, every shape/group/
+// line/picture in place, text formatting cascade, notes. The converted PPTX
+// is flattened so APEX's normal PPTX reader renders it exactly like a normal
+// file: same slide count/order/size, no extra picture slides, no old-format
+// banner. Original file is never modified or re-uploaded; zero network.
 const OLE_MAGIC = [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1];
 const isOle = (b) => OLE_MAGIC.every((v, i) => b[i] === v);
 function cfbStreams(buffer) {
@@ -6537,81 +6809,1373 @@ function cfbStreams(buffer) {
   const fat = [];
   for (const fs of difat.slice(0, Math.max(numFat, difat.length))) { const s = sec(fs); const d = new DataView(s.buffer, s.byteOffset);
     for (let i = 0; i + 4 <= s.length; i += 4) fat.push(d.getUint32(i, true)); }
-  const chain = (start, table, read) => { const out = []; let n = start, g = 0;
-    while (n < 0xfffffffa && g++ < 1000000) { out.push(read(n)); n = table[n]; if (n === undefined) break; } return out; };
+  const chain = (start, table, read) => { const out = []; let n = start, g = 0; const seen = new Set();
+    while (n < 0xfffffffa && g++ < 1000000 && !seen.has(n)) { seen.add(n); out.push(read(n)); n = table[n]; if (n === undefined) break; } return out; };
   const concat = (parts, size) => { const total = parts.reduce((t, p) => t + p.length, 0);
     const out = new Uint8Array(Math.min(size == null ? total : size, total)); let o = 0;
     for (const p of parts) { const take = Math.min(p.length, out.length - o); if (take <= 0) break; out.set(p.subarray(0, take), o); o += take; } return out; };
   const dirBytes = concat(chain(firstDir, fat, sec));
   const entries = [];
   for (let o = 0; o + 128 <= dirBytes.length; o += 128) {
-    const nameLen = new DataView(dirBytes.buffer, dirBytes.byteOffset + o).getUint16(64, true);
-    if (!nameLen) continue;
-    const name = new TextDecoder('utf-16le').decode(dirBytes.subarray(o, o + nameLen - 2));
     const d = new DataView(dirBytes.buffer, dirBytes.byteOffset + o);
-    entries.push({ name, type: dirBytes[o + 66], start: d.getUint32(116, true), size: Number(d.getBigUint64(120, true)) });
+    const nameLen = d.getUint16(64, true);
+    if (!nameLen || nameLen > 64) { entries.push(null); continue; }
+    const name = new TextDecoder('utf-16le').decode(dirBytes.subarray(o, o + nameLen - 2));
+    entries.push({ name, type: dirBytes[o + 66], left: d.getUint32(68, true), right: d.getUint32(72, true),
+      child: d.getUint32(76, true), start: d.getUint32(116, true), size: Number(d.getBigUint64(120, true)) });
   }
-  const root = entries.find((e) => e.type === 5);
+  const root = entries.find((e) => e && e.type === 5);
   const miniStream = root ? concat(chain(root.start, fat, sec), root.size) : new Uint8Array(0);
   const miniFat = [];
   if (firstMiniFat < 0xfffffffa) for (const s of chain(firstMiniFat, fat, sec).slice(0, numMiniFat || 1e9)) {
     const d = new DataView(s.buffer, s.byteOffset); for (let i = 0; i + 4 <= s.length; i += 4) miniFat.push(d.getUint32(i, true)); }
+  const dataOf = (e) => (e.size < miniCutoff && miniFat.length
+    ? concat(chain(e.start, miniFat, (n) => miniStream.subarray(n * miniSize, (n + 1) * miniSize)), e.size)
+    : concat(chain(e.start, fat, sec), e.size));
   const streams = {};
-  for (const e of entries) { if (e.type !== 2) continue;
-    streams[e.name] = e.size < miniCutoff && miniFat.length
-      ? concat(chain(e.start, miniFat, (n) => miniStream.subarray(n * miniSize, (n + 1) * miniSize)), e.size)
-      : concat(chain(e.start, fat, sec), e.size); }
+  const seen = new Set();
+  const visit = (idx, parentPath) => {
+    if (idx == null || idx >= entries.length || idx === 0xffffffff || seen.has(idx)) return;
+    seen.add(idx);
+    const e = entries[idx]; if (!e) return;
+    visit(e.left, parentPath); visit(e.right, parentPath);
+    const path = parentPath ? parentPath + '/' + e.name : e.name;
+    if (e.type === 2) streams[path] = dataOf(e);
+    if (e.child !== 0xffffffff) visit(e.child, e.type === 1 ? path : parentPath);
+  };
+  if (root) visit(root.child, '');
+  if (!Object.keys(streams).length) {
+    // Directory tree missing/broken (some writers): fall back to a flat scan.
+    for (const e of entries) if (e && e.type === 2 && !(e.name in streams)) streams[e.name] = dataOf(e);
+  }
+  // Basename aliases (root streams win) + dual-storage streams stay reachable by full path.
+  for (const [path, data] of Object.entries(streams)) {
+    const base = path.split('/').pop();
+    if (!(base in streams)) streams[base] = data;
+  }
   return streams;
 }
-function legacyPptSlides(buffer) {
-  const streams = cfbStreams(buffer);
-  const doc = streams['PowerPoint Document'] || streams['Current User'] && null;
-  if (!doc) throw new Error('Not a legacy PowerPoint file (PowerPoint Document stream missing)');
+const legStream = (streams, name) => streams[name]
+  || streams['PP97_DUALSTORAGE/' + name]
+  || Object.entries(streams).find(([k]) => k.endsWith('/' + name))?.[1]
+  || null;
+
+// ---- binary record helpers ----
+function legRec(doc, o, end = doc.length) {
+  if (o == null || o < 0 || o + 8 > end || o + 8 > doc.length) return null;
   const dv = new DataView(doc.buffer, doc.byteOffset, doc.byteLength);
-  const slides = []; let cur = null, inNotes = 0;
-  const clean = (s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/\r/g, '\n').trim();
-  const walk = (start, end, depth) => {
-    let o = start;
-    while (o + 8 <= end) {
-      const verInst = dv.getUint16(o, true), type = dv.getUint16(o + 2, true), len = dv.getUint32(o + 4, true);
-      if (len > end - o - 8) break;
-      const body = o + 8, ver = verInst & 0x0f;
-      if (type === 1006 && depth < 3) { // Slide container
-        const prev = cur; cur = { lines: [] }; slides.push(cur);
-        walk(body, body + len, depth + 1); cur = prev;
-      } else if (type === 1008) { inNotes++; walk(body, body + len, depth + 1); inNotes--; }
-      else if ((type === 4000 || type === 4008) && cur && !inNotes) {
-        const raw = type === 4000
-          ? new TextDecoder('utf-16le').decode(doc.subarray(body, body + len))
-          : (() => { try { return new TextDecoder('windows-1256').decode(doc.subarray(body, body + len)); }
-              catch (e) { return new TextDecoder('latin1').decode(doc.subarray(body, body + len)); } })();
-        for (const line of clean(raw).split('\n')) if (line.trim()) cur.lines.push(line.trim());
-      } else if (ver === 0x0f) walk(body, body + len, depth + 1);
-      o = body + len;
+  const verInst = dv.getUint16(o, true), type = dv.getUint16(o + 2, true), len = dv.getUint32(o + 4, true);
+  if (len > end - o - 8 || len > doc.length - o - 8) return null;
+  return { o, ver: verInst & 0x0f, inst: verInst >> 4, type, len, body: o + 8, end: o + 8 + len };
+}
+function legKids(doc, r) {
+  const out = []; if (!r) return out;
+  let o = r.body;
+  while (o + 8 <= r.end) { const k = legRec(doc, o, r.end); if (!k) break; out.push(k); o = k.end; }
+  return out;
+}
+const legFirst = (doc, r, type, inst) => legKids(doc, r).find((k) => k.type === type && (inst == null || k.inst === inst)) || null;
+const legAll = (doc, r, type) => legKids(doc, r).filter((k) => k.type === type);
+function legWalk(doc, r, cb, depth = 0) {
+  if (!r || depth > 40) return;
+  cb(r, depth);
+  if (r.ver === 0x0f) for (const k of legKids(doc, r)) legWalk(doc, k, cb, depth + 1);
+}
+const legU16 = (doc, o) => new DataView(doc.buffer, doc.byteOffset, doc.byteLength).getUint16(o, true);
+const legI16 = (doc, o) => new DataView(doc.buffer, doc.byteOffset, doc.byteLength).getInt16(o, true);
+const legU32 = (doc, o) => new DataView(doc.buffer, doc.byteOffset, doc.byteLength).getUint32(o, true);
+const legI32 = (doc, o) => new DataView(doc.buffer, doc.byteOffset, doc.byteLength).getInt32(o, true);
+const legText16 = (bytes) => new TextDecoder('utf-16le').decode(bytes).replace(/\0.*$/s, '');
+function legTextBytes(bytes, charset) {
+  // TextBytesAtom is one byte per character. Arabic legacy files store
+  // windows-1256 bytes; western files windows-1252. The font charset byte
+  // decides when present (0xB2 = Arabic), otherwise keep the old APEX
+  // behaviour that Fariss's Arabic files relied on, unless the bytes are
+  // plain ASCII/Latin-1 text with no Arabic-range ambiguity.
+  const hasHigh = bytes.some((x) => x >= 0x80);
+  if (!hasHigh) return new TextDecoder('latin1').decode(bytes);
+  const label = charset === 0xb2 ? 'windows-1256' : charset === 0x00 || charset === 0x01 ? 'windows-1252' : 'windows-1256';
+  try { return new TextDecoder(label).decode(bytes); }
+  catch (e) { return new TextDecoder('latin1').decode(bytes); }
+}
+
+// ---- OfficeArt property tables ----
+function legProps(doc, r) {
+  const props = {};
+  if (!r) return props;
+  const count = r.inst;
+  let pos = r.body + count * 6;
+  for (let i = 0; i < count; i++) {
+    const rawId = legU16(doc, r.body + i * 6);
+    const value = legU32(doc, r.body + i * 6 + 2);
+    const id = rawId & 0x3fff;
+    if (rawId & 0x8000) {
+      props[id] = { complex: doc.subarray(pos, Math.min(r.end, pos + value)), value };
+      pos += value;
+    } else props[id] = { value, bid: !!(rawId & 0x4000) };
+  }
+  return props;
+}
+function legMergeProps(base, over) {
+  const out = { ...base };
+  for (const [id, v] of Object.entries(over || {})) {
+    const n = Number(id);
+    if (n % 64 === 63 && out[n] && v && !v.complex && !out[n].complex) {
+      // Boolean group: low 16 bits values, high 16 bits "use" flags.
+      const use = (v.value >>> 16) & 0xffff;
+      const merged = ((out[n].value & 0xffff) & ~use) | (v.value & 0xffff & use)
+        | (((out[n].value >>> 16) | use) << 16);
+      out[n] = { value: merged >>> 0 };
+    } else out[n] = v;
+  }
+  return out;
+}
+const legProp = (props, id) => (props && props[id] ? props[id].value : undefined);
+function legBool(props, groupId, bit, def) {
+  const v = legProp(props, groupId);
+  if (v == null) return def;
+  if (!((v >>> (16 + bit)) & 1)) return def;
+  return !!((v >>> bit) & 1);
+}
+
+// ---- text style exceptions (PF/CF) ----
+function legCursor(bytes) {
+  let o = 0;
+  const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return {
+    get o() { return o; }, get len() { return bytes.length; },
+    u16() { const v = dv.getUint16(o, true); o += 2; return v; },
+    i16() { const v = dv.getInt16(o, true); o += 2; return v; },
+    u32() { const v = dv.getUint32(o, true); o += 4; return v; },
+    bytes(n) { const v = bytes.subarray(o, o + n); o += n; return v; },
+  };
+}
+function legPF(c) {
+  const masks = c.u32(); const d = { masks };
+  if (masks & 0x000f) d.bulletFlags = c.u16();
+  if (masks & 0x0080) d.bulletChar = c.u16();
+  if (masks & 0x0010) d.bulletFont = c.u16();
+  if (masks & 0x0040) d.bulletSize = c.i16();
+  if (masks & 0x0020) d.bulletColor = [...c.bytes(4)];
+  if (masks & 0x0800) d.align = c.u16();
+  if (masks & 0x1000) d.lineSpacing = c.i16();
+  if (masks & 0x2000) d.spaceBefore = c.i16();
+  if (masks & 0x4000) d.spaceAfter = c.i16();
+  if (masks & 0x0100) d.leftMargin = c.i16();
+  if (masks & 0x0200) d.rightMargin = c.i16();
+  if (masks & 0x0400) d.indent = c.i16();
+  if (masks & 0x8000) d.defaultTab = c.u16();
+  if (masks & 0x100000) { const n = c.u16(); d.tabs = []; for (let i = 0; i < n; i++) { const b = c.bytes(4); d.tabs.push({ pos: b[0] | (b[1] << 8), align: b[2] | (b[3] << 8) }); } }
+  if (masks & 0x010000) d.fontAlign = c.u16();
+  if (masks & 0x0e0000) d.wrap = c.u16();
+  if (masks & 0x200000) d.direction = c.u16();
+  return d;
+}
+function legCF(c) {
+  const masks = c.u32(); const d = { masks };
+  if (masks & 0xffff) d.fontStyle = c.u16();
+  if (masks & 0x010000) d.fontRef = c.u16();
+  if (masks & 0x200000) d.oldEAFont = c.u16();
+  if (masks & 0x400000) d.ansiFont = c.u16();
+  if (masks & 0x800000) d.symbolFont = c.u16();
+  if (masks & 0x020000) d.fontSize = c.u16();
+  if (masks & 0x040000) d.color = [...c.bytes(4)];
+  if (masks & 0x080000) d.position = c.i16();
+  if (masks & 0x100000) c.bytes(4);
+  if (masks & 0x1000000) d.newEAFont = c.u16();
+  if (masks & 0x2000000) d.csFont = c.u16();
+  if (masks & 0x4000000) c.bytes(4);
+  return d;
+}
+function legMergePF(base, over) {
+  if (!over) return base;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    if (k === 'masks') continue;
+    if (k === 'bulletFlags') {
+      const specified = over.masks & 0x000f;
+      out.bulletFlags = ((out.bulletFlags || 0) & ~specified) | (v & specified);
+    } else if (k === 'wrap') {
+      const specified = ((over.masks >> 17) & 0x7);
+      out.wrap = ((out.wrap || 0) & ~specified) | (v & specified);
+    } else out[k] = v;
+  }
+  return out;
+}
+function legMergeCF(base, over) {
+  if (!over) return base;
+  const out = { ...base };
+  for (const [k, v] of Object.entries(over)) {
+    if (k === 'masks') continue;
+    if (k === 'fontStyle') {
+      const specified = over.masks & 0xffff;
+      out.fontStyle = ((out.fontStyle || 0) & ~specified) | (v & specified);
+    } else out[k] = v;
+  }
+  return out;
+}
+function legMasterStyle(doc, r) {
+  // TextMasterStyleAtom: level count, then per level PF+CF exceptions.
+  // Types >=5 prefix each level with its level number.
+  const levels = [];
+  try {
+    const c = legCursor(doc.subarray(r.body, r.end));
+    const count = c.u16();
+    for (let i = 0; i < count && c.o < c.len; i++) {
+      let lvl = i;
+      if (r.inst >= 5) lvl = c.u16();
+      levels[lvl] = { pf: legPF(c), cf: legCF(c) };
+    }
+  } catch (e) { /* malformed style: fall back to defaults */ }
+  return levels;
+}
+function legStyleRuns(bytes, textLen) {
+  // StyleTextPropAtom: paragraph runs then character runs, each covering
+  // textLen+1 characters (the implied final paragraph mark).
+  const pfRuns = [], cfRuns = [];
+  if (!bytes || !bytes.length) return { pfRuns, cfRuns };
+  try {
+    const c = legCursor(bytes); const need = textLen + 1;
+    let got = 0;
+    while (got < need && c.o + 10 <= c.len) {
+      const count = c.u32(), level = c.u16(), pf = legPF(c);
+      if (!count) break;
+      pfRuns.push({ count, level: Math.min(8, level), pf }); got += count;
+    }
+    got = 0;
+    while (got < need && c.o + 8 <= c.len) {
+      const count = c.u32(), cf = legCF(c);
+      if (!count) break;
+      cfRuns.push({ count, cf }); got += count;
+    }
+  } catch (e) { /* keep whatever parsed cleanly */ }
+  return { pfRuns, cfRuns };
+}
+
+// ---- shapes ----
+function legTextBody(doc, r, fonts) {
+  const body = { type: 4, text: '', styleBytes: null, ruler: null, metas: [], interactive: [] };
+  if (!r) return body;
+  for (const k of legKids(doc, r)) {
+    if (k.type === 3999) body.type = legU32(doc, k.body);
+    else if (k.type === 4000) body.text = new TextDecoder('utf-16le').decode(doc.subarray(k.body, k.end));
+    else if (k.type === 4008) {
+      // Charset from the first font the style references is not known yet;
+      // decode after style parse below by keeping raw bytes.
+      body.rawBytes = doc.subarray(k.body, k.end);
+    } else if (k.type === 4001) body.styleBytes = doc.subarray(k.body, k.end);
+    else if (k.type === 4006) body.rulerBytes = doc.subarray(k.body, k.end);
+    else if (k.type >= 4056 && k.type <= 4062) body.metas.push({ type: k.type, pos: k.len >= 4 ? legU32(doc, k.body) : 0, extra: k.len >= 6 ? legU16(doc, k.body + 4) : 0 });
+    else if (k.type === 4082 || k.type === 4083) body.interactive.push(k);
+  }
+  if (body.rawBytes) {
+    let charset = null;
+    if (body.styleBytes) {
+      const { cfRuns } = legStyleRuns(body.styleBytes, body.rawBytes.length);
+      for (const run of cfRuns) {
+        const ref = run.cf.ansiFont ?? run.cf.fontRef;
+        if (ref != null && fonts && fonts[ref]) { charset = fonts[ref].charset; break; }
+      }
+    }
+    body.text = legTextBytes(body.rawBytes, charset);
+    delete body.rawBytes;
+  }
+  return body;
+}
+function legShape(doc, r, fonts) {
+  const shape = { rec: r, type: 1, id: 0, flags: 0, props: {}, anchor: null, groupRect: null,
+    children: null, text: null, placeholder: null, outlineRef: null, clientRecs: [] };
+  for (const k of legKids(doc, r)) {
+    if (k.type === 61449) shape.groupRect = { l: legI32(doc, k.body), t: legI32(doc, k.body + 4), r: legI32(doc, k.body + 8), b: legI32(doc, k.body + 12) };
+    else if (k.type === 61450) { shape.type = k.inst; shape.id = legU32(doc, k.body); shape.flags = legU32(doc, k.body + 4); }
+    else if (k.type === 61451 || k.type === 61729 || k.type === 61730) shape.props = legMergeProps(shape.props, legProps(doc, k));
+    else if (k.type === 61456) { // ClientAnchor: top,left,right,bottom
+      if (k.len === 8) shape.anchor = { t: legI16(doc, k.body), l: legI16(doc, k.body + 2), r: legI16(doc, k.body + 4), b: legI16(doc, k.body + 6) };
+      else if (k.len >= 16) shape.anchor = { t: legI32(doc, k.body), l: legI32(doc, k.body + 4), r: legI32(doc, k.body + 8), b: legI32(doc, k.body + 12) };
+    } else if (k.type === 61455) { // ChildAnchor: left,top,right,bottom
+      if (k.len === 8) shape.anchor = { l: legI16(doc, k.body), t: legI16(doc, k.body + 2), r: legI16(doc, k.body + 4), b: legI16(doc, k.body + 6) };
+      else if (k.len >= 16) shape.anchor = { l: legI32(doc, k.body), t: legI32(doc, k.body + 4), r: legI32(doc, k.body + 8), b: legI32(doc, k.body + 12) };
+    } else if (k.type === 61453) shape.text = legTextBody(doc, k, fonts);
+    else if (k.type === 61443) shape.children = legGroupShape(doc, k, fonts).children;
+    else if (k.type === 61457) {
+      for (const c of legKids(doc, k)) {
+        shape.clientRecs.push(c);
+        if (c.type === 3011 && c.len >= 6) shape.placeholder = { position: legI32(doc, c.body), placement: doc[c.body + 4], size: doc[c.body + 5] };
+        else if (c.type === 3998 && c.len >= 4) shape.outlineRef = legU32(doc, c.body);
+      }
+    }
+  }
+  const nameProp = shape.props[896];
+  if (nameProp && nameProp.complex) shape.name = legText16(nameProp.complex);
+  return shape;
+}
+function legGroupShape(doc, spgr, fonts) {
+  // SpgrContainer: first SpContainer is the group patriarch (anchor + child
+  // coordinate rect); the rest are children, each a shape or a nested group.
+  const kids = legKids(doc, spgr);
+  const patriarchRec = kids.find((k) => k.type === 61444);
+  const shape = patriarchRec ? legShape(doc, patriarchRec, fonts)
+    : { type: 0, id: 0, flags: 0x01, props: {}, anchor: null, groupRect: null, children: null, text: null, placeholder: null };
+  shape.children = kids.filter((k) => k !== patriarchRec)
+    .map((k) => (k.type === 61443 ? legGroupShape(doc, k, fonts) : k.type === 61444 ? legShape(doc, k, fonts) : null))
+    .filter(Boolean);
+  return shape;
+}
+function legHeadersFooters(doc, r) {
+  if (!r) return null;
+  const out = { formatId: 0, flags: 0, userDate: '', header: '', footer: '' };
+  for (const k of legKids(doc, r)) {
+    if (k.type === 4058 && k.len >= 4) { out.formatId = legU16(doc, k.body); out.flags = legU16(doc, k.body + 2); }
+    else if (k.type === 4026) {
+      const text = legText16(doc.subarray(k.body, k.end));
+      if (k.inst === 0) out.userDate = text; else if (k.inst === 1) out.header = text; else if (k.inst === 2) out.footer = text;
+    }
+  }
+  return out;
+}
+function legPage(doc, r, item, fonts) {
+  const page = { rec: r, id: item ? item.id : 0, persist: item ? item.persist : 0, kind: r.type,
+    layout: 0, masterId: 0, notesId: 0, slideId: 0, flags: 7, scheme: null, schemeList: [],
+    styles: {}, shapes: [], background: null, headersFooters: null, outline: item ? item.outline : [] };
+  const looseRecs = [];
+  for (const k of legKids(doc, r)) {
+    if (k.type === 3999 || k.type === 4000 || k.type === 4008 || k.type === 4001 || k.type === 4006) looseRecs.push(k);
+    else if (k.type === 1007 && k.len >= 24) { // SlideAtom
+      page.layout = legI32(doc, k.body);
+      page.masterId = legU32(doc, k.body + 12);
+      page.notesId = legU32(doc, k.body + 16);
+      page.flags = legU16(doc, k.body + 20);
+    } else if (k.type === 1009 && k.len >= 8) { // NotesAtom
+      page.slideId = legU32(doc, k.body);
+      page.masterId = k.len >= 12 ? legU32(doc, k.body + 4) : 0;
+      page.flags = k.len >= 10 ? legU16(doc, k.body + 8) : 7;
+    } else if (k.type === 2032) {
+      const colors = [];
+      for (let i = 0; i + 4 <= k.len && colors.length < 8; i += 4)
+        colors.push([doc[k.body + i], doc[k.body + i + 1], doc[k.body + i + 2]]);
+      if (k.inst === 1) page.scheme = colors; else page.schemeList.push(colors);
+    } else if (k.type === 4003) page.styles[k.inst] = legMasterStyle(doc, k);
+    else if (k.type === 4057) page.headersFooters = legHeadersFooters(doc, k);
+    else if (k.type === 1036) {
+      const dg = legFirst(doc, k, 61442);
+      if (dg) for (const c of legKids(doc, dg)) {
+        if (c.type === 61443) page.shapes = [legGroupShape(doc, c, fonts)];
+        else if (c.type === 61444) page.background = legShape(doc, c, fonts);
+      }
+    }
+  }
+  // Resolve outline text references into shapes that carry no text of their own.
+  const fillOutline = (shapes) => {
+    for (const sh of shapes || []) {
+      if (sh.outlineRef != null && page.outline[sh.outlineRef] && (!sh.text || !sh.text.text))
+        sh.text = page.outline[sh.outlineRef];
+      fillOutline(sh.children);
     }
   };
-  walk(0, doc.length, 0);
-  // Pictures stream: blip records; find the real image bytes by magic.
-  const images = []; const pics = streams['Pictures'];
-  if (pics) { const pdv = new DataView(pics.buffer, pics.byteOffset, pics.byteLength); let o = 0;
-    while (o + 8 <= pics.length) { const type = pdv.getUint16(o + 2, true), len = pdv.getUint32(o + 4, true);
-      if (len > pics.length - o - 8) break;
-      if (type >= 0xf018 && type <= 0xf02a) { const rec = pics.subarray(o + 8, o + 8 + len);
-        for (let i = 0; i + 4 < Math.min(rec.length, 64); i++) {
-          const jpg = rec[i] === 0xff && rec[i + 1] === 0xd8 && rec[i + 2] === 0xff;
-          const png = rec[i] === 0x89 && rec[i + 1] === 0x50 && rec[i + 2] === 0x4e && rec[i + 3] === 0x47;
-          const gif = rec[i] === 0x47 && rec[i + 1] === 0x49 && rec[i + 2] === 0x46;
-          const bmp = rec[i] === 0x42 && rec[i + 1] === 0x4d;
-          if (jpg || png || gif || bmp) { images.push({ data: rec.slice(i),
-            ext: jpg ? 'jpg' : png ? 'png' : gif ? 'gif' : 'bmp',
-            mime: jpg ? 'image/jpeg' : png ? 'image/png' : gif ? 'image/gif' : 'image/bmp' }); break; } } }
-      o += 8 + len; } }
-  const out = slides.filter((s) => s.lines.length).map((s, i) => ({ n: i + 1, title: s.lines[0] || '', lines: s.lines.slice(1) }));
-  if (!out.length && !images.length) throw new Error('Legacy PowerPoint file has no readable slides');
-  if (!out.length) out.push({ n: 1, title: 'PowerPoint', lines: [] });
-  return { slides: out, images };
+  fillOutline(page.shapes);
+  if (looseRecs.length) {
+    // Very old/synthetic pages may carry text bodies directly in the page
+    // container instead of inside shapes: keep every word visible.
+    const bodies = legOutlineBodies(doc, looseRecs, fonts).filter((b) => b.text);
+    if (bodies.length && !page.shapes.length) {
+      page.shapes = [{ type: 0, id: 0, flags: 0x05, props: {}, anchor: { l: 0, t: 0, r: 5760, b: 4320 },
+        groupRect: { l: 0, t: 0, r: 5760, b: 4320 }, placeholder: null,
+        children: bodies.map((body, i) => ({ type: 202, id: 100 + i, flags: 0, props: {},
+          anchor: { l: 288, t: 288 + i * 720, r: 5472, b: 1008 + i * 720 }, text: body, placeholder: null })) }];
+    } else if (bodies.length) page.looseText = bodies;
+  }
+  return page;
 }
-async function legacyPptToPptx(buffer) { const { slides, images } = legacyPptSlides(buffer); return slidesToPptx(slides, images); }
+function legOutlineBodies(doc, recs, fonts) {
+  // Records after a SlidePersistAtom: text bodies (header, text, style...)
+  const bodies = []; let cur = null;
+  for (const r of recs) {
+    if (r.type === 3999) { cur = { type: legU32(doc, r.body), text: '', styleBytes: null, metas: [] }; bodies.push(cur); }
+    else if (!cur && !(r.type === 4000 || r.type === 4008)) continue;
+    else if (r.type === 4000 || r.type === 4008) {
+      if (!cur) { cur = { type: 4, text: '', styleBytes: null, metas: [] }; bodies.push(cur); }
+      if (cur.text) { cur = { type: 4, text: '', styleBytes: null, metas: [] }; bodies.push(cur); }
+      cur.text = r.type === 4000
+        ? new TextDecoder('utf-16le').decode(doc.subarray(r.body, r.end))
+        : legTextBytes(doc.subarray(r.body, r.end), null);
+    }
+    else if (r.type === 4001) cur.styleBytes = doc.subarray(r.body, r.end);
+    else if (r.type === 4006) cur.rulerBytes = doc.subarray(r.body, r.end);
+  }
+  return bodies;
+}
+
+// ---- pictures (BStore + Pictures stream) ----
+const LEG_BLIP = { 0xf01a: ['emf', 'image/x-emf'], 0xf01b: ['wmf', 'image/x-wmf'], 0xf01c: ['pict', 'image/x-pict'],
+  0xf01d: ['jpg', 'image/jpeg'], 0xf01e: ['png', 'image/png'], 0xf01f: ['dib', 'image/bmp'], 0xf029: ['tiff', 'image/tiff'] };
+function legSniff(data) {
+  if (data.length > 4 && data[0] === 0x89 && data[1] === 0x50) return ['png', 'image/png'];
+  if (data.length > 3 && data[0] === 0xff && data[1] === 0xd8) return ['jpg', 'image/jpeg'];
+  if (data.length > 3 && data[0] === 0x47 && data[1] === 0x49 && data[2] === 0x46) return ['gif', 'image/gif'];
+  if (data.length > 2 && data[0] === 0x42 && data[1] === 0x4d) return ['bmp', 'image/bmp'];
+  return null;
+}
+async function legInflate(data) {
+  try {
+    if (typeof DecompressionStream !== 'undefined') {
+      const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+  } catch (e) { /* fall through */ }
+  return null;
+}
+async function legBlipData(recBytes, type, inst) {
+  // recBytes = blip record body: UID(s) + tag byte + payload.
+  const twoUid = [0x3d5, 0x217, 0x543, 0x46b, 0x6e1, 0x6e3, 0x7a9, 0x6e5].includes(inst);
+  const offsets = twoUid ? [33, 17] : [17, 33];
+  for (const off of offsets) {
+    if (off >= recBytes.length) continue;
+    const data = recBytes.subarray(off);
+    const sniff = legSniff(data);
+    if (sniff) return { data: data.slice(), ext: sniff[0], mime: sniff[1] };
+  }
+  const off = offsets[0];
+  const data = recBytes.subarray(Math.min(off, recBytes.length));
+  if (type === 0xf01a || type === 0xf01b || type === 0xf01c) {
+    // Metafile: 34-byte header, then DEFLATE-compressed metafile bytes.
+    if (data.length > 34) {
+      const raw = await legInflate(data.subarray(34));
+      if (raw && raw.length) return { data: raw, ext: LEG_BLIP[type][0], mime: LEG_BLIP[type][1] };
+    }
+    return { data: data.slice(), ext: LEG_BLIP[type][0], mime: LEG_BLIP[type][1] };
+  }
+  if (type === 0xf01f) {
+    // DIB -> BMP: prepend a BITMAPFILEHEADER.
+    const headerSize = data.length >= 4 ? (data[0] | (data[1] << 8) | (data[2] << 16) | (data[3] << 24)) : 40;
+    const bitCount = data.length >= 16 ? (data[14] | (data[15] << 8)) : 24;
+    const colorsUsed = data.length >= 36 ? (data[32] | (data[33] << 8) | (data[34] << 16) | (data[35] << 24)) : 0;
+    const palette = bitCount <= 8 ? (colorsUsed || (1 << bitCount)) * 4 : 0;
+    const offset = 14 + headerSize + palette;
+    const out = new Uint8Array(14 + data.length);
+    out[0] = 0x42; out[1] = 0x4d;
+    const dv = new DataView(out.buffer);
+    dv.setUint32(2, out.length, true); dv.setUint32(10, offset, true);
+    out.set(data, 14);
+    return { data: out, ext: 'bmp', mime: 'image/bmp' };
+  }
+  const kind = LEG_BLIP[type] || ['bin', 'application/octet-stream'];
+  return { data: data.slice(), ext: kind[0], mime: kind[1] };
+}
+async function legPictures(doc, drawingGroup, picturesStream) {
+  const pictures = [];
+  const dgg = drawingGroup ? legFirst(doc, drawingGroup, 61440) : null;
+  const bstore = dgg ? legFirst(doc, dgg, 61441) : null;
+  if (bstore) {
+    for (const fbse of legKids(doc, bstore).filter((k) => k.type === 61447)) {
+      const btWin = doc[fbse.body];
+      const size = fbse.len >= 24 ? legU32(doc, fbse.body + 20) : 0;
+      const foDelay = fbse.len >= 32 ? legU32(doc, fbse.body + 28) : 0xffffffff;
+      const cbName = fbse.len >= 34 ? doc[fbse.body + 33] : 0;
+      let pic = null;
+      const embeddedAt = fbse.body + 36 + cbName;
+      if (embeddedAt < fbse.end) {
+        const rec = legRec(doc, embeddedAt, fbse.end);
+        if (rec && LEG_BLIP[rec.type]) pic = await legBlipData(doc.subarray(rec.body, rec.end), rec.type, rec.inst);
+      }
+      if (!pic && picturesStream && foDelay !== 0xffffffff && foDelay < picturesStream.length) {
+        const rec = legRec(picturesStream, foDelay, picturesStream.length);
+        if (rec) pic = await legBlipData(picturesStream.subarray(rec.body, rec.end), rec.type, rec.inst);
+      }
+      if (!pic) pic = { data: new Uint8Array(0), ext: 'bin', mime: 'application/octet-stream', missing: true };
+      pic.btWin = btWin; pic.size = size;
+      pictures.push(pic);
+    }
+  }
+  if (!pictures.length && picturesStream) {
+    // No BStore (synthetic/very old files): scan blips in stream order.
+    let o = 0;
+    while (o + 8 <= picturesStream.length) {
+      const rec = legRec(picturesStream, o, picturesStream.length);
+      if (!rec) break;
+      if (LEG_BLIP[rec.type]) pictures.push(await legBlipData(picturesStream.subarray(rec.body, rec.end), rec.type, rec.inst));
+      o = rec.end;
+    }
+  }
+  return pictures;
+}
+
+// ---- whole document ----
+async function legParse(buffer) {
+  const streams = cfbStreams(buffer);
+  const doc = legStream(streams, 'PowerPoint Document');
+  if (!doc) throw new Error('Not a legacy PowerPoint file (PowerPoint Document stream missing)');
+  const picturesStream = legStream(streams, 'Pictures');
+  const currentUser = legStream(streams, 'Current User');
+
+  // Current-edit chain -> persist directory (newest mapping wins).
+  const persist = {};
+  let docPersistId = null;
+  if (currentUser && currentUser.length >= 20) {
+    let off = legU32(currentUser, 16);
+    let guard = 0;
+    while (off && off < doc.length && guard++ < 1000) {
+      const edit = legRec(doc, off);
+      if (!edit || edit.type !== 4085 || edit.len < 28) break;
+      if (docPersistId == null) docPersistId = legU32(doc, edit.body + 16);
+      const dirOff = legU32(doc, edit.body + 12);
+      const dir = legRec(doc, dirOff);
+      if (dir && dir.type === 6002) {
+        let p = dir.body;
+        while (p + 4 <= dir.end) {
+          const word = legU32(doc, p); p += 4;
+          const first = word & 0xfffff, count = word >>> 20;
+          for (let i = 0; i < count && p + 4 <= dir.end; i++, p += 4) {
+            if (!(first + i in persist)) persist[first + i] = legU32(doc, p);
+          }
+        }
+      }
+      const prev = legU32(doc, edit.body);
+      if (!prev || prev >= off) break;
+      off = prev;
+    }
+  }
+  let docRec = docPersistId != null && persist[docPersistId] != null ? legRec(doc, persist[docPersistId]) : null;
+  if (!docRec || docRec.type !== 1000) {
+    // Fallback: document container at stream start or first top-level record.
+    const first = legRec(doc, 0);
+    if (first && first.type === 1000) docRec = first;
+  }
+
+  const deck = { slideW: 5760, slideH: 4320, notesW: 4320, notesH: 5760, firstSlideNumber: 1,
+    omitTitle: false, fonts: {}, defaultProps: {}, defaultStyle: null, pictures: [],
+    slides: [], masters: new Map(), notes: [], headersFooters: {}, hyperlinks: new Map() };
+
+  if (!docRec) {
+    // Minimal fallback (synthetic files): slide/master/notes containers in stream order.
+    const found = { slides: [], masters: [], notes: [] };
+    let o = 0;
+    while (o + 8 <= doc.length) {
+      const r = legRec(doc, o);
+      if (!r) break;
+      if (r.type === 1006) found.slides.push(r);
+      else if (r.type === 1016) found.masters.push(r);
+      else if (r.type === 1008) found.notes.push(r);
+      o = r.end;
+    }
+    deck.pictures = await legPictures(doc, null, picturesStream);
+    deck.slides = found.slides.map((r, i) => legPage(doc, r, { id: 256 + i, outline: [] }, deck.fonts));
+    for (const r of found.masters) { const pg = legPage(doc, r, { id: 0, outline: [] }, deck.fonts); deck.masters.set(pg.id, pg); }
+    deck.notes = found.notes.map((r, i) => legPage(doc, r, { id: 256 + i, outline: [] }, deck.fonts));
+    if (!deck.slides.length) throw new Error('Legacy PowerPoint file has no readable slides');
+    return deck;
+  }
+
+  let drawingGroup = null;
+  const lists = { 0: [], 1: [], 2: [] };
+  for (const k of legKids(doc, docRec)) {
+    if (k.type === 1001 && k.len >= 16) { // DocumentAtom (master units, 1/576 inch)
+      deck.slideW = legI32(doc, k.body); deck.slideH = legI32(doc, k.body + 4);
+      deck.notesW = legI32(doc, k.body + 8); deck.notesH = legI32(doc, k.body + 12);
+      if (k.len >= 34) { const n = legI16(doc, k.body + 32); if (n > 0 && n < 10000) deck.firstSlideNumber = n; }
+      if (k.len >= 38) deck.omitTitle = !!doc[k.body + 37];
+    } else if (k.type === 1010) { // Environment / DocumentTextInfo
+      for (const e of legKids(doc, k)) {
+        if (e.type === 2005) {
+          for (const f of legKids(doc, e)) {
+            if (f.type !== 4023) continue;
+            const name = legText16(doc.subarray(f.body, Math.min(f.end, f.body + 64)));
+            deck.fonts[f.inst] = { name: name || 'Arial', charset: f.len > 64 ? doc[f.body + 64] : 0 };
+          }
+        } else if (e.type === 4003) deck.defaultStyle = legMasterStyle(doc, e);
+      }
+    } else if (k.type === 1035) drawingGroup = k;
+    else if (k.type === 4057) deck.headersFooters[k.inst] = legHeadersFooters(doc, k);
+    else if (k.type === 4080 && lists[k.inst]) {
+      let cur = null;
+      for (const item of legKids(doc, k)) {
+        if (item.type === 1011 && item.len >= 20) {
+          cur = { persist: legU32(doc, item.body), flags: legU32(doc, item.body + 4),
+            texts: legU32(doc, item.body + 8), id: legU32(doc, item.body + 12), outlineRecs: [] };
+          lists[k.inst].push(cur);
+        } else if (cur) cur.outlineRecs.push(item);
+      }
+    } else if (k.type === 2020) {
+      // ExObjList: hyperlinks (id -> target) for interactive shapes/runs.
+      legWalk(doc, k, (r) => {
+        if (r.ver !== 0x0f) return;
+        const kids = legKids(doc, r);
+        const atom = kids.find((x) => x.type === 2024);
+        const strings = kids.filter((x) => x.type === 4026).map((x) => legText16(doc.subarray(x.body, x.end)));
+        const target = strings.find((x) => /^(https?:|mailto:)/i.test(x));
+        if (atom && target && atom.len >= 4) deck.hyperlinks.set(legU32(doc, atom.body), target);
+      });
+    }
+  }
+  if (drawingGroup) {
+    const dgg = legFirst(doc, drawingGroup, 61440);
+    if (dgg) for (const k of legKids(doc, dgg)) {
+      if (k.type === 61451 || k.type === 61730) deck.defaultProps = legMergeProps(deck.defaultProps, legProps(doc, k));
+    }
+  }
+  deck.pictures = await legPictures(doc, drawingGroup, picturesStream);
+
+  const pageOf = (item) => {
+    const off = persist[item.persist];
+    const r = off != null ? legRec(doc, off) : null;
+    if (!r) return null;
+    item.outline = legOutlineBodies(doc, item.outlineRecs || [], deck.fonts);
+    return legPage(doc, r, item, deck.fonts);
+  };
+  deck.slides = lists[0].map(pageOf).filter(Boolean);
+  for (const item of lists[1]) { const pg = pageOf(item); if (pg) deck.masters.set(item.id, pg); }
+  deck.notes = lists[2].map(pageOf).filter(Boolean);
+  if (!deck.slides.length) throw new Error('Legacy PowerPoint file has no readable slides');
+  return deck;
+}
+function legMasterChain(deck, page) {
+  const chain = [];
+  let master = page && page.masterId ? deck.masters.get(page.masterId) : null;
+  const seen = new Set();
+  while (master && !seen.has(master)) {
+    seen.add(master); chain.push(master);
+    master = master.masterId ? deck.masters.get(master.masterId) : null;
+  }
+  return chain; // nearest first
+}
+function legScheme(deck, page) {
+  const chain = legMasterChain(deck, page);
+  if (page && !(page.flags & 2) && page.scheme) return page.scheme;
+  for (const m of chain) if (m.scheme) return m.scheme;
+  if (page && page.scheme) return page.scheme;
+  return [[255, 255, 255], [0, 0, 0], [128, 128, 128], [0, 0, 0], [0, 0, 128], [153, 153, 204], [0, 0, 204], [178, 178, 178]];
+}
+function legShapeIndex(page) {
+  const map = new Map();
+  const walk = (shapes) => { for (const sh of shapes || []) { if (sh.id) map.set(sh.id, sh); walk(sh.children); } };
+  walk(page ? page.shapes : []);
+  if (page && page.background && page.background.id) map.set(page.background.id, page.background);
+  return map;
+}
+function legPrototype(deck, page, shape) {
+  const chain = legMasterChain(deck, page);
+  const hsp = legProp(shape.props, 769);
+  for (const master of chain) {
+    const idx = legShapeIndex(master);
+    if (hsp != null && idx.has(hsp)) return { shape: idx.get(hsp), page: master };
+  }
+  if (shape.placeholder) {
+    const want = { 13: 1, 14: 2, 15: 3, 16: 4, 17: 1, 18: 2, 11: 5, 12: 6, 7: 7, 8: 8, 9: 9, 10: 10 }[shape.placeholder.placement];
+    if (want) for (const master of chain) {
+      const found = [...legShapeIndex(master).values()].find((s) => s.placeholder && s.placeholder.placement === want);
+      if (found) return { shape: found, page: master };
+    }
+  }
+  return null;
+}
+function legEffectiveProps(deck, page, shape, depth = 0) {
+  let props = { ...deck.defaultProps };
+  if (depth < 4) {
+    const proto = legPrototype(deck, page, shape);
+    if (proto) props = legMergeProps(props, legEffectiveProps(deck, proto.page, proto.shape, depth + 1));
+  }
+  return legMergeProps(props, shape.props);
+}
+
+// ---- PPTX XML generation ----
+const LEG_MU_EMU = 1587.5; // 1 master unit = 1/576 inch
+const legEmu = (mu) => Math.round(mu * LEG_MU_EMU);
+const legEsc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const legHex = (rgb) => rgb.map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('').toUpperCase();
+function legColor(value, scheme) {
+  // OfficeArt color: BGR bytes + flag byte. Flag 0x08: low byte = scheme index.
+  if (value == null) return null;
+  const b = value & 0xff, g = (value >>> 8) & 0xff, r = (value >>> 16) & 0xff, flag = (value >>> 24) & 0xff;
+  if (flag & 0x08) {
+    const idx = b & 0x07;
+    return scheme && scheme[idx] ? legHex(scheme[idx]) : null;
+  }
+  if (flag & 0x10) return legHex([r, g, b]); // system color stored as RGB
+  return legHex([r, g, b]);
+}
+function legTextColor(color, scheme) {
+  // ColorIndexStruct: R,G,B,index; index 0xFE = literal, else scheme slot.
+  if (!color) return null;
+  if (color[3] === 0xfe || color[3] > 7) return legHex([color[0], color[1], color[2]]);
+  return scheme && scheme[color[3]] ? legHex(scheme[color[3]]) : null;
+}
+function legSolid(hex, alphaPct) {
+  if (!hex) return '';
+  const alpha = alphaPct != null && alphaPct < 100 ? `<a:alpha val="${Math.round(alphaPct * 1000)}"/>` : '';
+  return `<a:solidFill><a:srgbClr val="${hex}">${alpha}</a:srgbClr></a:solidFill>`;
+}
+const LEG_PRESET = { 1: 'rect', 2: 'roundRect', 3: 'ellipse', 4: 'diamond', 5: 'triangle', 6: 'rtTriangle',
+  7: 'parallelogram', 8: 'trapezoid', 9: 'hexagon', 10: 'octagon', 11: 'plus', 12: 'star5', 13: 'rightArrow',
+  14: 'rightArrow', 15: 'homePlate', 16: 'cube', 17: 'wedgeRoundRectCallout', 18: 'star16', 19: 'arc',
+  20: 'line', 21: 'plaque', 22: 'can', 23: 'donut', 32: 'straightConnector1', 33: 'bentConnector2',
+  34: 'bentConnector3', 35: 'bentConnector4', 36: 'bentConnector5', 37: 'curvedConnector2', 38: 'curvedConnector3',
+  39: 'curvedConnector4', 40: 'curvedConnector5', 41: 'callout1', 42: 'callout2', 43: 'callout3', 44: 'accentCallout1',
+  45: 'accentCallout2', 46: 'accentCallout3', 47: 'borderCallout1', 48: 'borderCallout2', 49: 'borderCallout3',
+  50: 'accentBorderCallout1', 51: 'accentBorderCallout2', 52: 'accentBorderCallout3', 53: 'ribbon', 54: 'ribbon2',
+  55: 'chevron', 56: 'pentagon', 57: 'noSmoking', 58: 'star8', 59: 'star16', 60: 'star32', 61: 'wedgeRectCallout',
+  62: 'wedgeRoundRectCallout', 63: 'wedgeEllipseCallout', 64: 'wave', 65: 'foldedCorner', 66: 'leftArrow',
+  67: 'downArrow', 68: 'upArrow', 69: 'leftRightArrow', 70: 'upDownArrow', 71: 'irregularSeal1', 72: 'irregularSeal2',
+  73: 'lightningBolt', 74: 'heart', 75: 'rect', 76: 'quadArrow', 77: 'leftArrowCallout', 78: 'rightArrowCallout',
+  79: 'upArrowCallout', 80: 'downArrowCallout', 81: 'leftRightArrowCallout', 82: 'upDownArrowCallout',
+  83: 'quadArrowCallout', 84: 'bevel', 85: 'leftBracket', 86: 'rightBracket', 87: 'leftBrace', 88: 'rightBrace',
+  89: 'leftUpArrow', 90: 'bentUpArrow', 91: 'bentArrow', 92: 'star24', 93: 'stripedRightArrow', 94: 'notchedRightArrow',
+  95: 'blockArc', 96: 'smileyFace', 97: 'verticalScroll', 98: 'horizontalScroll', 99: 'circularArrow',
+  100: 'circularArrow', 101: 'uturnArrow', 102: 'curvedRightArrow', 103: 'curvedLeftArrow', 104: 'curvedUpArrow',
+  105: 'curvedDownArrow', 106: 'cloudCallout', 107: 'ellipseRibbon', 108: 'ellipseRibbon2', 109: 'flowChartProcess',
+  110: 'flowChartDecision', 111: 'flowChartInputOutput', 112: 'flowChartPredefinedProcess', 113: 'flowChartInternalStorage',
+  114: 'flowChartDocument', 115: 'flowChartMultidocument', 116: 'flowChartTerminator', 117: 'flowChartPreparation',
+  118: 'flowChartManualInput', 119: 'flowChartManualOperation', 120: 'flowChartConnector', 121: 'flowChartPunchedCard',
+  122: 'flowChartPunchedTape', 123: 'flowChartSummingJunction', 124: 'flowChartOr', 125: 'flowChartCollate',
+  126: 'flowChartSort', 127: 'flowChartExtract', 128: 'flowChartMerge', 129: 'flowChartOfflineStorage',
+  130: 'flowChartOnlineStorage', 131: 'flowChartMagneticTape', 132: 'flowChartMagneticDisk', 133: 'flowChartMagneticDrum',
+  134: 'flowChartDisplay', 135: 'flowChartDelay', 136: 'rect', 137: 'rect', 138: 'rect', 139: 'rect', 140: 'rect',
+  141: 'rect', 142: 'rect', 143: 'rect', 144: 'rect', 145: 'rect', 146: 'rect', 147: 'rect', 148: 'rect',
+  149: 'rect', 150: 'rect', 151: 'rect', 152: 'rect', 153: 'rect', 154: 'rect', 155: 'rect', 156: 'rect',
+  157: 'rect', 158: 'rect', 159: 'rect', 160: 'rect', 161: 'rect', 162: 'rect', 163: 'rect', 164: 'rect',
+  165: 'rect', 166: 'rect', 167: 'rect', 168: 'rect', 169: 'rect', 170: 'rect', 171: 'rect', 172: 'rect',
+  173: 'rect', 174: 'rect', 175: 'rect', 176: 'flowChartAlternateProcess', 177: 'flowChartOffpageConnector',
+  178: 'callout1', 179: 'accentCallout1', 180: 'borderCallout1', 181: 'accentBorderCallout1', 182: 'leftRightUpArrow',
+  183: 'sun', 184: 'moon', 185: 'bracketPair', 186: 'bracePair', 187: 'star4', 188: 'doubleWave',
+  189: 'actionButtonBlank', 190: 'actionButtonHome', 191: 'actionButtonHelp', 192: 'actionButtonInformation',
+  193: 'actionButtonForwardNext', 194: 'actionButtonBackPrevious', 195: 'actionButtonEnd', 196: 'actionButtonBeginning',
+  197: 'actionButtonReturn', 198: 'actionButtonDocument', 199: 'actionButtonSound', 200: 'actionButtonMovie',
+  201: 'rect', 202: 'rect', 203: 'rect' };
+function legFillXml(deck, page, shape, props, scheme, registerImage, isBackground) {
+  const filled = legBool(props, 447, 4, true);
+  if (!filled && !isBackground) return '<a:noFill/>';
+  const fillType = legProp(props, 384) ?? 0;
+  const color = legColor(legProp(props, 385), scheme);
+  const back = legColor(legProp(props, 387), scheme);
+  const opacity = legProp(props, 386);
+  const alphaPct = opacity == null ? 100 : Math.min(100, (opacity / 65536) * 100);
+  if (fillType === 3) { // picture fill
+    const pib = legProp(props, 390);
+    const pic = pib != null ? deck.pictures[pib - 1] : null;
+    const rel = pic && pic.data && pic.data.length ? registerImage(pic) : null;
+    if (rel) return `<a:blipFill rotWithShape="1"><a:blip r:embed="${rel}"/><a:stretch><a:fillRect/></a:stretch></a:blipFill>`;
+    return legSolid(color || back || 'FFFFFF', alphaPct) || '<a:noFill/>';
+  }
+  if (fillType >= 4 && fillType <= 8) { // gradient shades
+    const angle = ((legProp(props, 395) || 0) / 65536) * 60000;
+    const focus = Math.min(100, Math.max(0, legProp(props, 396) ?? 100));
+    let stops = [[0, color], [focus, back], [100, color]];
+    if (fillType === 4) stops = [[0, color], [100, back]];
+    if (fillType === 7) stops = [[0, color], [100, back || color]];
+    const shade = props[407] && props[407].complex;
+    if (shade && shade.length >= 8) {
+      stops = [];
+      for (let i = 0; i + 8 <= shade.length; i += 8) {
+        const pos = Math.min(100, Math.max(0, (legU32(shade, i + 4) / 65536) * 100));
+        stops.push([pos, legColor(legU32(shade, i), scheme)]);
+      }
+      stops.sort((a, b) => a[0] - b[0]);
+    }
+    const gs = stops.filter((s) => s[1]).map(([pos, hex]) =>
+      `<a:gs pos="${Math.round(pos * 1000)}">${legSolid(hex, alphaPct).replace(/<\/?a:solidFill>/g, '')}</a:gs>`).join('');
+    if (gs) {
+      const lin = fillType === 5 || fillType === 6
+        ? '<a:path path="circle"><a:fillToRect l="50000" t="50000" r="50000" b="50000"/></a:path>'
+        : `<a:lin ang="${Math.round(angle)}" scaled="1"/>`;
+      return `<a:gradFill rotWithShape="1"><a:gsLst>${gs}</a:gsLst>${lin}</a:gradFill>`;
+    }
+  }
+  if (fillType === 1 || fillType === 2) {
+    const fg = color || '000000', bgc = back || 'FFFFFF';
+    return `<a:pattFill prst="ltDnDiag"><a:fgClr><a:srgbClr val="${fg}"/></a:fgClr><a:bgClr><a:srgbClr val="${bgc}"/></a:bgClr></a:pattFill>`;
+  }
+  if (fillType === 9) return '<a:noFill/>';
+  if (!color) return isBackground ? legSolid(scheme && scheme[0] ? legHex(scheme[0]) : 'FFFFFF') : '<a:noFill/>';
+  return legSolid(color, alphaPct);
+}
+function legLineXml(props, scheme) {
+  const hasLine = legBool(props, 511, 3, false);
+  if (!hasLine) return '<a:ln><a:noFill/></a:ln>';
+  const color = legColor(legProp(props, 448), scheme) || '000000';
+  const width = legProp(props, 459);
+  const w = width == null ? 9525 : Math.max(1, Math.round(width));
+  const dashMap = { 0: 'solid', 1: 'sysDash', 2: 'sysDot', 3: 'sysDashDot', 4: 'sysDashDotDot', 5: 'dot', 6: 'dash', 7: 'lgDash', 8: 'dashDot', 9: 'lgDashDot', 10: 'lgDashDotDot' };
+  const dash = dashMap[legProp(props, 462) ?? 0] || 'solid';
+  const capMap = { 0: 'rnd', 1: 'sq', 2: 'flat' };
+  const cap = capMap[legProp(props, 470) ?? 0] || 'flat';
+  const arrow = (id) => {
+    const v = legProp(props, id);
+    const map = { 0: 'none', 1: 'triangle', 2: 'stealth', 3: 'diamond', 4: 'oval', 5: 'arrow' };
+    return map[v ?? 0] || 'triangle';
+  };
+  const opacity = legProp(props, 449);
+  const alphaPct = opacity == null ? 100 : Math.min(100, (opacity / 65536) * 100);
+  return `<a:ln w="${w}" cap="${cap}">${legSolid(color, alphaPct)}${dash !== 'solid' ? `<a:prstDash val="${dash}"/>` : ''}`
+    + `<a:headEnd type="${arrow(464)}"/><a:tailEnd type="${arrow(465)}"/></a:ln>`;
+}
+function legShadowXml(props, scheme) {
+  const shadowed = legBool(props, 575, 1, false);
+  if (!shadowed) return '';
+  const color = legColor(legProp(props, 513), scheme) || '808080';
+  const ox = legProp(props, 516) || 0, oy = legProp(props, 517) || 0;
+  const dist = Math.round(Math.hypot(ox, oy));
+  const dir = Math.round(((Math.atan2(oy, ox) * 180 / Math.PI) + 360) % 360) * 60000;
+  const opacity = legProp(props, 514);
+  const alphaPct = opacity == null ? 50 : Math.min(100, (opacity / 65536) * 100);
+  return `<a:effectLst><a:outerShdw blurRad="38100" dist="${dist}" dir="${dir}" rotWithShape="0">${legSolid(color, alphaPct).replace(/<\/?a:solidFill>/g, '')}</a:outerShdw></a:effectLst>`;
+}
+function legGeomXml(shape, props) {
+  const vertices = props[325] && props[325].complex;
+  const segments = props[326] && props[326].complex;
+  if ((shape.type === 0 || vertices) && vertices && segments && vertices.length >= 8) {
+    const elemSize = vertices.length >= 2 ? (vertices[0] | (vertices[1] << 8)) : 8;
+    const readPoint = (i) => {
+      if (elemSize === 4) {
+        const o = 6 + i * 4;
+        if (o + 4 > vertices.length) return null;
+        return [legI16(vertices, o), legI16(vertices, o + 2)];
+      }
+      const o = 6 + i * 8;
+      if (o + 8 > vertices.length) return null;
+      return [legI32(vertices, o), legI32(vertices, o + 4)];
+    };
+    const gl = legProp(props, 320) ?? 0, gt = legProp(props, 321) ?? 0;
+    const gr = legProp(props, 322) ?? 21600, gb = legProp(props, 323) ?? 21600;
+    const w = Math.max(1, gr - gl), hgt = Math.max(1, gb - gt);
+    let d = '', vi = 0;
+    const segElem = segments.length >= 2 ? (segments[0] | (segments[1] << 8)) : 2;
+    const segCount = segElem === 2 ? Math.floor((segments.length - 6) / 2) : 0;
+    for (let i = 0; i < segCount; i++) {
+      const word = legU16(segments, 6 + i * 2);
+      const cmd = word >> 13, count = word & 0x1fff;
+      if (cmd === 2) { const p = readPoint(vi++); if (p) d += `<a:moveTo><a:pt x="${p[0] - gl}" y="${p[1] - gt}"/></a:moveTo>`; }
+      else if (cmd === 0) for (let j = 0; j < count; j++) { const p = readPoint(vi++); if (p) d += `<a:lnTo><a:pt x="${p[0] - gl}" y="${p[1] - gt}"/></a:lnTo>`; }
+      else if (cmd === 1) for (let j = 0; j < count; j++) {
+        const pts = [readPoint(vi++), readPoint(vi++), readPoint(vi++)];
+        if (pts.every(Boolean)) d += `<a:cubicBezTo>${pts.map((p) => `<a:pt x="${p[0] - gl}" y="${p[1] - gt}"/>`).join('')}</a:cubicBezTo>`;
+      }
+      else if (cmd === 3) d += '<a:close/>';
+      else if (cmd === 4) break;
+    }
+    if (d) return `<a:custGeom><a:avLst/><a:gdLst/><a:ahLst/><a:cxnLst/><a:rect l="0" t="0" r="${w}" b="${hgt}"/><a:pathLst><a:path w="${w}" h="${hgt}">${d}</a:path></a:pathLst></a:custGeom>`;
+  }
+  const prst = LEG_PRESET[shape.type] || 'rect';
+  let av = '';
+  const adjNames = ['adj', 'adj1', 'adj2', 'adj3', 'adj4', 'adj5', 'adj6', 'adj7', 'adj8'];
+  for (let i = 0; i < adjNames.length; i++) {
+    const v = legProp(props, 327 + i);
+    if (v != null) av += `<a:gd name="${adjNames[i]}" fmla="val ${Math.round((v / 65536) * 100000)}"/>`;
+  }
+  return `<a:prstGeom prst="${prst}"><a:avLst>${av}</a:avLst></a:prstGeom>`;
+}
+
+// ---- text cascade + txBody ----
+const LEG_BUILTIN = {
+  pf: { bulletFlags: 0, bulletChar: 0x2022, bulletFont: 0, bulletSize: 100, align: 0, lineSpacing: 100,
+    spaceBefore: 0, spaceAfter: 0, leftMargin: 0, indent: 0, wrap: 7 },
+  cf: { fontStyle: 0, fontSize: 18 },
+};
+function legStyleFor(deck, page, textType, level) {
+  let pf = { ...LEG_BUILTIN.pf }, cf = { ...LEG_BUILTIN.cf };
+  const apply = (levels, lvl) => {
+    if (!levels) return;
+    for (let i = 0; i <= lvl; i++) {
+      const e = levels[i];
+      if (e) { pf = legMergePF(pf, e.pf); cf = legMergeCF(cf, e.cf); }
+    }
+  };
+  apply(deck.defaultStyle, 0);
+  const chain = legMasterChain(deck, page).slice().reverse(); // main master first
+  const baseType = textType >= 5 ? (textType === 6 ? 0 : 1) : textType;
+  for (const master of chain) {
+    apply(master.styles[baseType], level);
+    if (textType >= 5 && textType !== baseType) apply(master.styles[textType], level);
+    if (textType === 4) apply(master.styles[4], level);
+  }
+  return { pf, cf };
+}
+function legRuler(bytes) {
+  if (!bytes || bytes.length < 4) return null;
+  try {
+    const c = legCursor(bytes);
+    const masks = c.u32();
+    const ruler = { levels: [] };
+    if (masks & 0x02) ruler.levelCount = c.u16();
+    if (masks & 0x04) ruler.defaultTab = c.u16();
+    if (masks & 0x08) { const n = c.u16(); ruler.tabs = []; for (let i = 0; i < n; i++) { const b = c.bytes(4); ruler.tabs.push({ pos: b[0] | (b[1] << 8), align: b[2] | (b[3] << 8) }); } }
+    for (let lvl = 0; lvl < 5; lvl++) {
+      const entry = {};
+      if (masks & (1 << (4 + lvl))) entry.leftMargin = c.i16();
+      if (masks & (1 << (9 + lvl))) entry.indent = c.i16();
+      ruler.levels[lvl] = entry;
+    }
+    return ruler;
+  } catch (e) { return null; }
+}
+function legFontName(deck, cf, pf) {
+  const ref = cf && (cf.ansiFont ?? cf.fontRef ?? cf.csFont ?? cf.newEAFont);
+  if (ref != null && deck.fonts[ref]) return deck.fonts[ref].name;
+  return null;
+}
+function legRunPropsXml(deck, cf, scheme) {
+  const size = Math.max(1, Math.min(400, cf.fontSize || 18));
+  const style = cf.fontStyle || 0;
+  const attrs = [`lang="en-US"`, `sz="${Math.round(size * 100)}"`];
+  if (style & 0x0001) attrs.push('b="1"');
+  if (style & 0x0002) attrs.push('i="1"');
+  if (style & 0x0004) attrs.push('u="sng"');
+  if (style & 0x0010) attrs.push('strike="sngStrike"');
+  if (style & 0x0020) attrs.push('cap="all"');
+  if (cf.position) attrs.push(`baseline="${Math.round(cf.position * 1000)}"`);
+  const color = legTextColor(cf.color, scheme);
+  const font = legFontName(deck, cf);
+  const symbol = cf.symbolFont != null && deck.fonts[cf.symbolFont] ? deck.fonts[cf.symbolFont].name : null;
+  const cs = cf.csFont != null && deck.fonts[cf.csFont] ? deck.fonts[cf.csFont].name : null;
+  let inner = color ? legSolid(color) : '';
+  if (style & 0x0008) inner += '<a:effectLst><a:outerShdw blurRad="38100" dist="19050" dir="2700000"><a:srgbClr val="808080"><a:alpha val="50000"/></a:srgbClr></a:outerShdw></a:effectLst>';
+  if (font) inner += `<a:latin typeface="${legEsc(font)}"/>`;
+  if (cs) inner += `<a:cs typeface="${legEsc(cs)}"/>`;
+  if (symbol) inner += `<a:sym typeface="${legEsc(symbol)}"/>`;
+  return `<a:rPr ${attrs.join(' ')}>${inner}</a:rPr>`;
+}
+function legSpacingXml(tag, value) {
+  if (!value) return '';
+  if (value > 0) return `<a:${tag}><a:spcPct val="${Math.round(value * 1000)}"/></a:${tag}>`;
+  // Negative = absolute master units; 1 mu = 1/8 pt (72/576).
+  return `<a:${tag}><a:spcPts val="${Math.round(-value * 12.5)}"/></a:${tag}>`;
+}
+function legParaPropsXml(deck, pf, scheme, ruler, level) {
+  const alignMap = { 0: 'l', 1: 'ctr', 2: 'r', 3: 'just', 4: 'dist' };
+  const rulerLevel = ruler && ruler.levels ? ruler.levels[level] || {} : {};
+  const marL = legEmu(pf.leftMargin ?? rulerLevel.leftMargin ?? 0);
+  const indent = legEmu(pf.indent ?? rulerLevel.indent ?? 0);
+  const attrs = [`lvl="${Math.min(8, level)}"`];
+  if (marL) attrs.push(`marL="${marL}"`);
+  if (indent) attrs.push(`indent="${indent}"`);
+  if (alignMap[pf.align] && pf.align !== 0) attrs.push(`algn="${alignMap[pf.align]}"`);
+  let inner = '';
+  if (pf.lineSpacing && pf.lineSpacing !== 100) inner += legSpacingXml('lnSpc', pf.lineSpacing);
+  inner += legSpacingXml('spcBef', pf.spaceBefore || 0);
+  inner += legSpacingXml('spcAft', pf.spaceAfter || 0);
+  const bulletFlags = pf.bulletFlags || 0;
+  const hasBullet = !!(bulletFlags & 0x01);
+  const bulletColor = legTextColor(pf.bulletColor, scheme);
+  if (bulletColor) inner += `<a:buClr>${legSolid(bulletColor).replace(/<\/?a:solidFill>/g, '')}</a:buClr>`;
+  if (pf.bulletSize && pf.bulletSize !== 100) {
+    if (pf.bulletSize > 0) inner += `<a:buSzPct val="${Math.round(pf.bulletSize * 1000)}"/>`;
+    else inner += `<a:buSzPts val="${Math.round(-pf.bulletSize * 12.5)}"/>`;
+  }
+  const bulletFont = pf.bulletFont != null && deck.fonts[pf.bulletFont] ? deck.fonts[pf.bulletFont].name : null;
+  if (bulletFont) inner += `<a:buFont typeface="${legEsc(bulletFont)}"/>`;
+  if (!hasBullet) inner += '<a:buNone/>';
+  else if (pf.autonum) inner += `<a:buAutoNum type="${pf.autonumType || 'arabicPeriod'}" startAt="${pf.autonumStart || 1}"/>`;
+  else inner += `<a:buChar char="${legEsc(String.fromCharCode(pf.bulletChar || 0x2022))}"/>`;
+  const tabs = pf.tabs && pf.tabs.length ? pf.tabs : (ruler && ruler.tabs);
+  if (tabs && tabs.length) {
+    const tabAlign = { 0: 'l', 1: 'ctr', 2: 'r', 3: 'dec' };
+    inner += `<a:tabLst>${tabs.map((t) => `<a:tab pos="${legEmu(t.pos)}" algn="${tabAlign[t.align] || 'l'}"/>`).join('')}</a:tabLst>`;
+  }
+  return `<a:pPr ${attrs.join(' ')}>${inner}</a:pPr>`;
+}
+function legTxBodyXml(deck, page, shape, props, scheme, ctx) {
+  const body = shape.text;
+  const anchor = legProp(props, 135) ?? 0;
+  const anchorMap = { 0: 't', 1: 'ctr', 2: 'b', 3: 't', 4: 'ctr', 5: 'b', 6: 't', 7: 'ctr', 8: 'b' };
+  const centered = anchor >= 3;
+  const inset = (id, def) => Math.round(legProp(props, id) ?? def);
+  const wrap = legBool(props, 191, 6, true) ? 'square' : 'none';
+  const autofit = legBool(props, 191, 7, false);
+  const bodyPr = `<a:bodyPr wrap="${wrap}" anchor="${anchorMap[anchor] || 't'}" anchorCtr="${centered ? 1 : 0}"`
+    + ` lIns="${inset(129, 91440)}" tIns="${inset(130, 45720)}" rIns="${inset(131, 91440)}" bIns="${inset(132, 45720)}"`
+    + ` vert="${(legProp(props, 133) || 0) >= 2 ? 'eaVert' : 'horz'}">${autofit ? '<a:normAutofit/>' : '<a:noAutofit/>'}</a:bodyPr>`;
+  if (!body || (!body.text && !(body.metas || []).length))
+    return `<p:txBody>${bodyPr}<a:lstStyle/><a:p/></p:txBody>`;
+
+  // Metacharacters: replace the placeholder character with its live value.
+  let text = body.text || '';
+  const chars = [...text];
+  for (const meta of body.metas || []) {
+    if (meta.pos < 0 || meta.pos >= chars.length) continue;
+    if (meta.type === 4056) chars[meta.pos] = String(ctx.slideNumber || 1);
+    else if (meta.type === 4060) chars[meta.pos] = ctx.footer || '';
+    else if (meta.type === 4061) chars[meta.pos] = ctx.header || '';
+    else if (meta.type === 4057 || meta.type === 4058 || meta.type === 4059) chars[meta.pos] = ctx.dateText || '';
+  }
+  text = chars.join('');
+  const { pfRuns, cfRuns } = legStyleRuns(body.styleBytes, text.length);
+  const ruler = legRuler(body.rulerBytes);
+  const pfAt = (pos) => { let acc = 0; for (const r of pfRuns) { if (pos < acc + r.count) return r; acc += r.count; } return pfRuns[pfRuns.length - 1] || { level: 0, pf: {} }; };
+  const emptyCf = {};
+  const cfAt = (pos) => { let acc = 0; for (const r of cfRuns) { if (pos < acc + r.count) return r.cf; acc += r.count; } return cfRuns.length ? cfRuns[cfRuns.length - 1].cf : emptyCf; };
+
+  const paragraphs = [];
+  let start = 0;
+  for (let i = 0; i <= text.length; i++) {
+    if (i === text.length || text[i] === '\r') {
+      paragraphs.push({ start, end: i });
+      start = i + 1;
+    }
+  }
+  if (paragraphs.length > 1 && paragraphs[paragraphs.length - 1].start === text.length) paragraphs.pop();
+  let xml = '';
+  for (const para of paragraphs) {
+    const run = pfAt(Math.min(para.start, Math.max(0, text.length - 1)));
+    const level = run.level || 0;
+    const base = legStyleFor(deck, page, body.type || 4, level);
+    const pf = legMergePF(base.pf, run.pf);
+    let runs = '';
+    let pos = para.start;
+    while (pos < para.end) {
+      const cfDelta = cfAt(pos);
+      let next = pos + 1;
+      while (next < para.end && cfAt(next) === cfDelta) next++;
+      const cf = legMergeCF(base.cf, cfDelta);
+      const segment = text.slice(pos, next);
+      const pieces = segment.split('\v');
+      pieces.forEach((piece, idx) => {
+        if (idx > 0) runs += '<a:br/>';
+        if (piece) runs += `<a:r>${legRunPropsXml(deck, cf, scheme)}<a:t>${legEsc(piece)}</a:t></a:r>`;
+      });
+      pos = next;
+    }
+    const endCf = legMergeCF(base.cf, cfAt(Math.min(para.end, Math.max(0, text.length - 1))));
+    xml += `<a:p>${legParaPropsXml(deck, pf, scheme, ruler, level)}${runs}<a:endParaRPr lang="en-US" sz="${Math.round(Math.max(1, endCf.fontSize || 18) * 100)}"/></a:p>`;
+  }
+  if (!xml) xml = '<a:p/>';
+  return `<p:txBody>${bodyPr}<a:lstStyle/>${xml}</p:txBody>`;
+}
+
+// ---- shape flattening ----
+function legTransform(shape, props, rect) {
+  const rot = legProp(props, 4);
+  const rotDeg = rot == null ? 0 : ((rot / 65536) % 360 + 360) % 360;
+  const flipH = !!(shape.flags & 0x40), flipV = !!(shape.flags & 0x80);
+  return `<a:xfrm${rotDeg ? ` rot="${Math.round(rotDeg * 60000)}"` : ''}${flipH ? ' flipH="1"' : ''}${flipV ? ' flipV="1"' : ''}>`
+    + `<a:off x="${legEmu(rect.l)}" y="${legEmu(rect.t)}"/><a:ext cx="${Math.max(0, legEmu(rect.r - rect.l))}" cy="${Math.max(0, legEmu(rect.b - rect.t))}"/></a:xfrm>`;
+}
+function legRect(shape) {
+  if (!shape.anchor) return null;
+  const a = shape.anchor;
+  return { l: Math.min(a.l, a.r), t: Math.min(a.t, a.b), r: Math.max(a.l, a.r), b: Math.max(a.t, a.b),
+    flipH: a.r < a.l, flipV: a.b < a.t };
+}
+function legShapeXml(deck, page, shape, rect, scheme, ctx, registerImage) {
+  const props = legEffectiveProps(deck, page, shape);
+  const id = ctx.nextId++;
+  const name = shape.name || ('Shape ' + shape.id);
+  const flipShape = { ...shape, flags: shape.flags | (rect.flipH ? 0x40 : 0) | (rect.flipV ? 0x80 : 0) };
+  const pib = legProp(props, 260);
+  const pic = pib != null ? deck.pictures[pib - 1] : null;
+  const isPicture = shape.type === 75 || (pic && pic.data && pic.data.length && !shape.text);
+  if (isPicture && pic && pic.data && pic.data.length) {
+    const rel = registerImage(pic);
+    const crop = (idProp) => Math.round(Math.min(1, Math.max(0, (legProp(props, idProp) || 0) / 65536)) * 100000);
+    const srcRect = `<a:srcRect l="${crop(258)}" t="${crop(256)}" r="${crop(259)}" b="${crop(257)}"/>`;
+    return `<p:pic><p:nvPicPr><p:cNvPr id="${id}" name="${legEsc(name)}"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>`
+      + `<p:blipFill><a:blip r:embed="${rel}"/>${srcRect}<a:stretch><a:fillRect/></a:stretch></p:blipFill>`
+      + `<p:spPr>${legTransform(flipShape, props, rect)}${legGeomXml(shape, props)}${legLineXml(props, scheme)}${legShadowXml(props, scheme)}</p:spPr></p:pic>`;
+  }
+  const isConnector = shape.type >= 32 && shape.type <= 40;
+  const spPr = `<p:spPr>${legTransform(flipShape, props, rect)}${legGeomXml(shape, props)}`
+    + `${shape.type === 20 || isConnector ? '<a:noFill/>' : legFillXml(deck, page, shape, props, scheme, registerImage, !!(shape.flags & 0x400))}`
+    + `${legLineXml(props, scheme)}${legShadowXml(props, scheme)}</p:spPr>`;
+  if (isConnector) {
+    return `<p:cxnSp><p:nvCxnSpPr><p:cNvPr id="${id}" name="${legEsc(name)}"/><p:cNvCxnSpPr/><p:nvPr/></p:nvCxnSpPr>${spPr}</p:cxnSp>`;
+  }
+  const ph = shape.placeholder && ctx.placeholderType
+    ? `<p:ph type="${ctx.placeholderType}"${ctx.placeholderIdx != null ? ` idx="${ctx.placeholderIdx}"` : ''}/>` : '';
+  return `<p:sp><p:nvSpPr><p:cNvPr id="${id}" name="${legEsc(name)}"/><p:cNvSpPr/>`
+    + `<p:nvPr>${ph}</p:nvPr></p:nvSpPr>${spPr}${legTxBodyXml(deck, page, shape, props, scheme, ctx)}</p:sp>`;
+}
+function legFlatten(deck, page, shapes, scheme, ctx, registerImage, transform) {
+  // transform maps child coordinates -> slide master units.
+  let xml = '';
+  const apply = transform || ((rect) => rect);
+  for (const shape of shapes || []) {
+    if (shape.flags & 0x08) continue; // fDeleted (0x04 is fPatriarch)
+    if (ctx.skipShape && !(shape.children && shape.children.length) && ctx.skipShape(shape)) continue;
+    if (shape.children && shape.children.length) {
+      const rect = shape.anchor ? legRect(shape) : null;
+      const gr = shape.groupRect;
+      let childTransform = apply;
+      if (rect && gr && gr.r !== gr.l && gr.b !== gr.t) {
+        const sx = (rect.r - rect.l) / (gr.r - gr.l), sy = (rect.b - rect.t) / (gr.b - gr.t);
+        childTransform = (r) => apply({
+          l: rect.l + (r.l - gr.l) * sx, r: rect.l + (r.r - gr.l) * sx,
+          t: rect.t + (r.t - gr.t) * sy, b: rect.t + (r.b - gr.t) * sy,
+          flipH: r.flipH, flipV: r.flipV,
+        });
+      }
+      // Group rotation/flips: rotate child rects around the group centre.
+      const props = legEffectiveProps(deck, page, shape);
+      const rot = ((legProp(props, 4) || 0) / 65536) % 360;
+      const flipH = !!(shape.flags & 0x40), flipV = !!(shape.flags & 0x80);
+      if (rect && (rot || flipH || flipV)) {
+        const cx = (rect.l + rect.r) / 2, cy = (rect.t + rect.b) / 2;
+        const rad = rot * Math.PI / 180, cos = Math.cos(rad), sin = Math.sin(rad);
+        const inner = childTransform;
+        childTransform = (r) => {
+          const mapped = inner(r);
+          const corners = [[mapped.l, mapped.t], [mapped.r, mapped.t], [mapped.l, mapped.b], [mapped.r, mapped.b]]
+            .map(([x, y]) => {
+              let dx = x - cx, dy = y - cy;
+              if (flipH) dx = -dx;
+              if (flipV) dy = -dy;
+              return [cx + dx * cos - dy * sin, cy + dx * sin + dy * cos];
+            });
+          const xs = corners.map((c) => c[0]), ys = corners.map((c) => c[1]);
+          return { l: Math.min(...xs), r: Math.max(...xs), t: Math.min(...ys), b: Math.max(...ys), flipH: mapped.flipH, flipV: mapped.flipV };
+        };
+        // NOTE: rotated groups approximate child orientation by their
+        // axis-aligned bounds; unrotated groups (the common case, and every
+        // group in Fariss's file) keep exact child rectangles.
+      }
+      xml += legFlatten(deck, page, shape.children, scheme, ctx, registerImage, childTransform);
+      continue;
+    }
+    if (!shape.anchor) continue;
+    const rect = apply(legRect(shape));
+    xml += legShapeXml(deck, page, shape, rect, scheme, ctx, registerImage);
+  }
+  return xml;
+}
+function legBackgroundXml(deck, page, scheme, registerImage) {
+  const chain = legMasterChain(deck, page);
+  const own = page.background;
+  const inheritBg = !!(page.flags & 4);
+  const bgShape = own || (inheritBg ? (chain.find((m) => m.background) || {}).background : null);
+  if (bgShape) {
+    const bgPage = own ? page : chain.find((m) => m.background);
+    const props = legEffectiveProps(deck, bgPage, bgShape);
+    const fill = legFillXml(deck, bgPage, bgShape, props, scheme, registerImage, true);
+    if (fill && fill !== '<a:noFill/>') return `<p:bg><p:bgPr>${fill}<a:effectLst/></p:bgPr></p:bg>`;
+  }
+  const hex = scheme && scheme[0] ? legHex(scheme[0]) : 'FFFFFF';
+  return `<p:bg><p:bgPr>${legSolid(hex)}<a:effectLst/></p:bgPr></p:bg>`;
+}
+function legMasterDecor(deck, page, scheme, ctx, registerImage) {
+  if (!(page.flags & 1)) return '';
+  const chain = legMasterChain(deck, page);
+  let xml = '';
+  const hf = deck.headersFooters[3] || page.headersFooters || { flags: 0 };
+  const showDate = !!(hf.flags & 1), showFooter = !!(hf.flags & 4), showNumber = !!(hf.flags & 8);
+  const isTitleSlide = ctx.slideIndex === 0;
+  const prevSkip = ctx.skipShape;
+  ctx.skipShape = (sh) => {
+    const placement = sh.placeholder && sh.placeholder.placement;
+    if (!placement) return false;
+    if (placement === 7) return !(showDate && !(isTitleSlide && deck.omitTitle));
+    if (placement === 8) return !(showFooter && !(isTitleSlide && deck.omitTitle));
+    if (placement === 9) return !(showNumber && !(isTitleSlide && deck.omitTitle));
+    return true; // title/body/etc prototypes are not drawn
+  };
+  for (const master of chain.slice().reverse())
+    xml += legFlatten(deck, master, master.shapes, scheme, ctx, registerImage);
+  ctx.skipShape = prevSkip;
+  return xml;
+}
+
+// ---- package assembly ----
+const LEG_XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const LEG_NS = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"';
+function legSlideXml(deck, page, slideIndex, registerImage) {
+  const scheme = legScheme(deck, page);
+  const hf = deck.headersFooters[3] || { flags: 0, footer: '', header: '', userDate: '' };
+  const ctx = { nextId: 2, slideIndex, slideNumber: deck.firstSlideNumber + slideIndex,
+    footer: hf.footer || '', header: hf.header || '', dateText: hf.userDate || '' };
+  const bg = legBackgroundXml(deck, page, scheme, registerImage);
+  const decor = legMasterDecor(deck, page, scheme, ctx, registerImage);
+  const ownBg = page.background && page.background.anchor
+    ? legFlatten(deck, page, [page.background], scheme, ctx, registerImage) : '';
+  const shapes = legFlatten(deck, page, page.shapes, scheme, ctx, registerImage);
+  return LEG_XML_HEAD + `<p:sld ${LEG_NS}><p:cSld>${bg}<p:spTree>`
+    + '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+    + '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+    + decor + ownBg + shapes
+    + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+}
+function legNotesXml(deck, notesPage, slideIndex) {
+  const scheme = legScheme(deck, notesPage);
+  const allShapes = [];
+  const collectShapes = (shapes) => { for (const sh of shapes || []) { allShapes.push(sh); collectShapes(sh.children); } };
+  collectShapes(notesPage.shapes);
+  const bodyShape = allShapes.find((s) => s.placeholder && s.placeholder.placement === 12)
+    || allShapes.find((s) => s.text && s.text.type === 2);
+  const text = bodyShape && bodyShape.text ? bodyShape.text.text || '' : '';
+  const ctx = { nextId: 3, slideIndex, slideNumber: deck.firstSlideNumber + slideIndex, placeholderType: 'body', placeholderIdx: 1 };
+  const shape = bodyShape && bodyShape.anchor ? bodyShape
+    : { type: 202, id: 0, flags: 0, props: {}, anchor: { l: 432, t: 2736, r: 3888, b: 5328 },
+        text: { type: 2, text, styleBytes: null, metas: [] }, placeholder: { placement: 12 } };
+  const xml = legShapeXml(deck, notesPage, shape, legRect(shape), scheme, ctx, () => null);
+  return LEG_XML_HEAD + `<p:notes ${LEG_NS}><p:cSld><p:spTree>`
+    + '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+    + '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+    + xml + '</p:spTree></p:cSld></p:notes>';
+}
+async function legacyPptToPptx(buffer) {
+  const deck = await legParse(buffer);
+  const notesById = new Map(deck.notes.map((n) => [n.id, n]));
+  const media = []; // {name, data, ext, mime}
+  const mediaByPic = new Map();
+  const slideRels = deck.slides.map(() => []);
+  const registerFor = (slideIndex) => (pic) => {
+    if (!mediaByPic.has(pic)) {
+      const name = 'image' + (media.length + 1) + '.' + (pic.ext || 'bin');
+      mediaByPic.set(pic, { name, data: pic.data, ext: pic.ext, mime: pic.mime });
+      media.push(mediaByPic.get(pic));
+    }
+    const entry = mediaByPic.get(pic);
+    let rel = slideRels[slideIndex].find((r) => r.entry === entry);
+    if (!rel) {
+      rel = { entry, id: 'rId' + (slideRels[slideIndex].length + 2) };
+      slideRels[slideIndex].push(rel);
+    }
+    return rel.id;
+  };
+  const slideXmls = deck.slides.map((page, i) => legSlideXml(deck, page, i, registerFor(i)));
+  const notesXmls = deck.slides.map((page, i) => {
+    const notes = page.notesId ? notesById.get(page.notesId) : null;
+    return notes ? legNotesXml(deck, notes, i) : null;
+  });
+
+  const enc = new TextEncoder();
+  const files = [];
+  const add = (name, data) => files.push({ name, data: typeof data === 'string' ? enc.encode(data) : data });
+  const extTypes = [...new Set(media.map((m) => m.ext))];
+  const mimeOf = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', bmp: 'image/bmp',
+    emf: 'image/x-emf', wmf: 'image/x-wmf', pict: 'image/x-pict', tiff: 'image/tiff', bin: 'application/octet-stream' };
+  add('[Content_Types].xml', LEG_XML_HEAD + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+    + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+    + '<Default Extension="xml" ContentType="application/xml"/>'
+    + extTypes.map((e) => `<Default Extension="${e}" ContentType="${mimeOf[e] || 'application/octet-stream'}"/>`).join('')
+    + '<Override PartName="/ppt/presentation.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.presentation.main+xml"/>'
+    + slideXmls.map((_, i) => `<Override PartName="/ppt/slides/slide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slide+xml"/>`).join('')
+    + notesXmls.map((n, i) => n ? `<Override PartName="/ppt/notesSlides/notesSlide${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.notesSlide+xml"/>` : '').join('')
+    + '<Override PartName="/ppt/slideMasters/slideMaster1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideMaster+xml"/>'
+    + '<Override PartName="/ppt/slideLayouts/slideLayout1.xml" ContentType="application/vnd.openxmlformats-officedocument.presentationml.slideLayout+xml"/>'
+    + '<Override PartName="/ppt/theme/theme1.xml" ContentType="application/vnd.openxmlformats-officedocument.theme+xml"/>'
+    + '</Types>');
+  add('_rels/.rels', LEG_XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="ppt/presentation.xml"/></Relationships>');
+  add('ppt/presentation.xml', LEG_XML_HEAD + `<p:presentation ${LEG_NS}>`
+    + '<p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'
+    + `<p:sldIdLst>${slideXmls.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 2}"/>`).join('')}</p:sldIdLst>`
+    + `<p:sldSz cx="${legEmu(deck.slideW)}" cy="${legEmu(deck.slideH)}"/>`
+    + `<p:notesSz cx="${legEmu(deck.notesW)}" cy="${legEmu(deck.notesH)}"/></p:presentation>`);
+  add('ppt/_rels/presentation.xml.rels', LEG_XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="slideMasters/slideMaster1.xml"/>'
+    + slideXmls.map((_, i) => `<Relationship Id="rId${i + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="slides/slide${i + 1}.xml"/>`).join('')
+    + '</Relationships>');
+  const scheme = legScheme(deck, deck.slides[0]);
+  const schemeNames = ['lt1', 'dk1', 'lt2', 'dk2', 'accent1', 'accent2', 'accent3', 'accent4'];
+  add('ppt/theme/theme1.xml', LEG_XML_HEAD + '<a:theme xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" name="Legacy">'
+    + '<a:themeElements><a:clrScheme name="Legacy">'
+    + schemeNames.map((n, i) => `<a:${n}><a:srgbClr val="${scheme[i] ? legHex(scheme[i]) : '000000'}"/></a:${n}>`).join('')
+    + '<a:hlink><a:srgbClr val="0000FF"/></a:hlink><a:folHlink><a:srgbClr val="800080"/></a:folHlink></a:clrScheme>'
+    + '<a:fontScheme name="Legacy"><a:majorFont><a:latin typeface="Arial"/></a:majorFont><a:minorFont><a:latin typeface="Arial"/></a:minorFont></a:fontScheme>'
+    + '<a:fmtScheme name="Legacy"><a:fillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:fillStyleLst>'
+    + '<a:lnStyleLst><a:ln><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln></a:lnStyleLst>'
+    + '<a:effectStyleLst><a:effectStyle><a:effectLst/></a:effectStyle></a:effectStyleLst>'
+    + '<a:bgFillStyleLst><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:bgFillStyleLst></a:fmtScheme>'
+    + '</a:themeElements></a:theme>');
+  add('ppt/slideMasters/slideMaster1.xml', LEG_XML_HEAD + `<p:sldMaster ${LEG_NS}><p:cSld><p:spTree>`
+    + '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+    + '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+    + '</p:spTree></p:cSld><p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent3" accent6="accent4" hlink="hlink" folHlink="folHlink"/>'
+    + '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>');
+  add('ppt/slideMasters/_rels/slideMaster1.xml.rels', LEG_XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'
+    + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/theme" Target="../theme/theme1.xml"/></Relationships>');
+  add('ppt/slideLayouts/slideLayout1.xml', LEG_XML_HEAD + `<p:sldLayout ${LEG_NS} type="blank"><p:cSld name="Blank"><p:spTree>`
+    + '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr>'
+    + '<p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>'
+    + '</p:spTree></p:cSld></p:sldLayout>');
+  add('ppt/slideLayouts/_rels/slideLayout1.xml.rels', LEG_XML_HEAD + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+    + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideMaster" Target="../slideMasters/slideMaster1.xml"/></Relationships>');
+  slideXmls.forEach((xml, i) => {
+    add(`ppt/slides/slide${i + 1}.xml`, xml);
+    const rels = ['<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slideLayout" Target="../slideLayouts/slideLayout1.xml"/>'];
+    for (const rel of slideRels[i])
+      rels.push(`<Relationship Id="${rel.id}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/${rel.entry.name}"/>`);
+    if (notesXmls[i])
+      rels.push(`<Relationship Id="rId${slideRels[i].length + 2}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/notesSlide" Target="../notesSlides/notesSlide${i + 1}.xml"/>`);
+    add(`ppt/slides/_rels/slide${i + 1}.xml.rels`, LEG_XML_HEAD
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels.join('') + '</Relationships>');
+    if (notesXmls[i]) {
+      add(`ppt/notesSlides/notesSlide${i + 1}.xml`, notesXmls[i]);
+      add(`ppt/notesSlides/_rels/notesSlide${i + 1}.xml.rels`, LEG_XML_HEAD
+        + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        + `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/slide" Target="../slides/slide${i + 1}.xml"/></Relationships>`);
+    }
+  });
+  for (const m of media) add('ppt/media/' + m.name, m.data);
+  return zipStore(files);
+}
+async function legacyPptSlides(buffer) {
+  const deck = await legParse(buffer);
+  const collect = (shapes, out) => {
+    for (const sh of shapes || []) {
+      if (sh.text && sh.text.text) out.push(sh.text.text.replace(/\r/g, '\n').replace(/\v/g, '\n'));
+      collect(sh.children, out);
+    }
+  };
+  return deck.slides.map((page, i) => {
+    const parts = [];
+    collect(page.shapes, parts);
+    return { n: i + 1, text: parts.join('\n') };
+  });
+}
+
+// Stored (uncompressed) ZIP writer for the converted PPTX. Media is already
+// compressed (JPEG/PNG); storing keeps conversion fast on the phone and
+// avoids depending on a compression library being loaded.
+function legCrc32(bytes) {
+  let table = legCrc32.table;
+  if (!table) {
+    table = legCrc32.table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; table[n] = c >>> 0; }
+  }
+  let crc = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) crc = table[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+  return (crc ^ 0xffffffff) >>> 0;
+}
+function zipStore(files) {
+  const enc = new TextEncoder();
+  const chunks = []; const central = [];
+  let offset = 0;
+  for (const file of files) {
+    const name = enc.encode(file.name);
+    const data = file.data instanceof Uint8Array ? file.data : new Uint8Array(file.data);
+    const crc = legCrc32(data);
+    const local = new DataView(new ArrayBuffer(30));
+    local.setUint32(0, 0x04034b50, true);
+    local.setUint16(4, 20, true);
+    local.setUint16(6, 0x0800, true); // UTF-8 names
+    local.setUint16(8, 0, true); // stored
+    local.setUint32(14, crc, true);
+    local.setUint32(18, data.length, true);
+    local.setUint32(22, data.length, true);
+    local.setUint16(26, name.length, true);
+    chunks.push(new Uint8Array(local.buffer), name, data);
+    const cen = new DataView(new ArrayBuffer(46));
+    cen.setUint32(0, 0x02014b50, true);
+    cen.setUint16(4, 20, true); cen.setUint16(6, 20, true);
+    cen.setUint16(8, 0x0800, true);
+    cen.setUint32(16, crc, true);
+    cen.setUint32(20, data.length, true);
+    cen.setUint32(24, data.length, true);
+    cen.setUint16(28, name.length, true);
+    cen.setUint32(42, offset, true);
+    central.push(new Uint8Array(cen.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const centralSize = central.reduce((t, c) => t + c.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true);
+  end.setUint16(8, files.length, true);
+  end.setUint16(10, files.length, true);
+  end.setUint32(12, centralSize, true);
+  end.setUint32(16, offset, true);
+  const all = [...chunks, ...central, new Uint8Array(end.buffer)];
+  const out = new Uint8Array(all.reduce((t, c) => t + c.length, 0));
+  let o = 0;
+  for (const c of all) { out.set(c, o); o += c.length; }
+  return out.buffer;
+}
+
 async function slidesToPptx(slides, images = []) {
   const zip = new window.JSZip();
   const all = [...slides];

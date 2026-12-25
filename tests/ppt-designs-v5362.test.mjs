@@ -18,7 +18,7 @@ t('no repeated images + zero waste', src.includes('بلا أي تكرار') && s
 t('choices saved on device', src.includes("localStorage.setItem('apex_ppt_design'") && src.includes("localStorage.setItem('apex_ppt_device'"));
 t('run passes design/device', src.includes('pptDesign: curPptDesign') && src.includes('pptDevice: curPptDevice'));
 t('custom requires description', src.includes("curPptDesign === 'custom' && !customTa.value.trim()"));
-t('SW 5.368', sw.includes("SW_VERSION = '5.368'"));
+t('SW 5.372', sw.includes("SW_VERSION = '5.372'"));
 t('description prompt box always in ppt', src.includes('محل برومبت للوصف') && src.includes('data-ppt-desc') && src.includes('pptDesc: descTa.value'));
 t('description binding in prompt', src.includes('برومبت وصف المستخدم — مواصفة ملزمة'));
 console.log(`ppt-designs-v5362: ${pass}/${pass + fail} PASS`);
