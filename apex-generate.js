@@ -88,22 +88,22 @@
 
   var TASKS = {
     ppt: { icon: '📊', ar: 'عرض PPT كامل', en: 'Complete PPT', feature: 'ppt',
-      accept: '.pdf,.pptx,.docx,.txt,.md', file: 'optional', out: 'file',
+      accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md', file: 'optional', out: 'file',
       hintAr: 'شيت PPTX كامل: النص والصورة مولّدان سوا في كل شريحة (بدون OCR) — اختر التصميم، وأهم سؤال: تاب أو هاتف؟',
       hintEn: 'Complete PPTX sheet: text+image generated together per slide (no OCR) — pick a design, and the key question: tablet or phone?',
       prompt: pptPrompt },
     cards: { icon: '🗂️', ar: 'توليد بطاقات مراجعة', en: 'Generate flashcards', feature: 'cards-questions',
-      accept: '.pdf,.pptx,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
+      accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
       hintAr: 'بطاقات مراجعة من ملف البطاقة نفسه — ملف كامل جاهز في المكتبة (وللمعاينة والحفظ داخل بطاقاتي استخدم الأداة أسفل الأنواع).',
       hintEn: 'Flashcards from this very file — a complete file in your library (preview/save into my cards: tool under the kinds).',
       prompt: function (p) { return 'ولّد بطاقات مراجعة (Flashcards) شاملة من المصدر المرفق/الموضوع: ' + p + '\nكل بطاقة: وجه سؤال/مصطلح وظهر إجابة دقيقة مختصرة، غطِّ كل النقاط المهمة بلا حذف، مصطلحات طبية بالإنجليزية مع شرح عربي، ورتّبها بعناوين موضوعات. أعد ملفًا واحدًا كاملًا منظمًا (Markdown أو PDF) مرفقًا، لا نصًا في الدردشة.'; } },
     questions: { icon: '✔️', ar: 'توليد أسئلة امتحان', en: 'Generate exam questions', feature: 'cards-questions',
-      accept: '.pdf,.pptx,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
+      accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md', file: 'optional', out: 'file', ext: 'md',
       hintAr: 'أسئلة امتحان من ملف البطاقة نفسه مع الإجابات والشرح — ملف كامل في المكتبة (وللمعاينة والحفظ داخل الامتحانات استخدم الأداة أسفل الأنواع).',
       hintEn: 'Exam questions from this very file with answers+explanations — a complete file in your library (preview/save into exams: tool under the kinds).',
       prompt: function (p) { return 'ولّد أسئلة امتحان (MCQ أساسًا) شاملة من المصدر المرفق/الموضوع: ' + p + '\nكل سؤال: 4 خيارات، الإجابة الصحيحة محددة، وشرح لماذا هي الصحيحة ولماذا الباقي خطأ، بمستوى امتحان كلية طب، وغطِّ كل النقاط المهمة بلا حذف. أعد ملفًا واحدًا كاملًا منظمًا (Markdown أو PDF) مرفقًا، لا نصًا في الدردشة.'; } },
     mindmap: { icon: '🧠', ar: 'خريطة ذهنية', en: 'Mind map', feature: 'mindmap',
-      accept: '.pdf,.pptx,.docx,.txt,.md,image/*', file: 'optional', out: 'text', ext: 'json',
+      accept: '.pdf,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.docx,.txt,.md,image/*', file: 'optional', out: 'text', ext: 'json',
       hintAr: 'المصدر = ملف هذه البطاقة أو ملف ترفقه، واكتب وصفك أنت: التركيز والعمق واللغة وعدد الفروع. النتيجة خريطة حقيقية قابلة للتحرير في Mind Studio + ملف JSON في مكتبتك.',
       hintEn: 'Source = this card file or an attached file; write YOUR description: focus, depth, language, branches. Result: a real editable map in Mind Studio + a JSON file in your library.',
       prompt: function (p) { return 'ابنِ خريطة ذهنية كاملة من المصدر المرفق (إن وجد) وحسب وصف المستخدم التالي حرفيًا — الوصف هو المواصفة الملزمة (التركيز، العمق، اللغة، عدد الفروع، ما يُبرز وما يُحذف):\n«' + p + '»\nشروط: غطِّ محتوى المصدر كاملًا بلا حذف وبلا اختراع من خارج المصدر، مركز واحد واضح، فروع رئيسية منظمة منطقيًا، كل عقدة نص قصير واضح (المصطلح الطبي بالإنجليزية مع معنى عربي عند الحاجة)، عمق 3-5 مستويات ما لم يطلب الوصف غير ذلك، وعدد عقد معقول للقراءة (30-120 غالبًا).\nأعد JSON فقط بلا أي نص قبله أو بعده وبلا أسوار كود، بهذا الشكل بالضبط:\n{"title":"عنوان الخريطة","root":{"text":"الفكرة المركزية","children":[{"text":"فرع رئيسي","children":[{"text":"عقدة فرعية","children":[]}]}]}}'; } },
@@ -179,6 +179,11 @@
     var jobs = loadJobs(), changed = false;
     jobs.forEach(function (j) {
       if (j.state === 'running' && !controllers[j.id]) {
+        /* v5.366 Fariss PPT failed after freeze/close: a Muse task lives
+           on the relay, so closing APEX must NOT kill it. Keep it running;
+           resumeJobs() re-polls the same client_id (zero re-send, zero
+           file re-upload) and saves the file when the reply lands. */
+        if (j.provider === 'muse' && j.clientId && Date.now() - (j.startedAt || 0) < 6 * 60 * 60 * 1000) return;
         j.state = 'failed'; j.endedAt = j.endedAt || Date.now();
         j.error = 'انقطعت المهمة (أُغلق التطبيق أو انقطع الاتصال) — أعد المحاولة';
         changed = true;
@@ -206,7 +211,7 @@
     if (m.indexOf('image/') === 0) return 'image';
     if (m.indexOf('video/') === 0) return 'video';
     if (m.indexOf('audio/') === 0) return 'audio';
-    if (/\.pptx?$/.test(n)) return 'pptx';
+    if (/\.(pptx?|ppsx?|potx?|pptm|ppsm|potm|odp)$/.test(n)) return 'pptx';
     if (/\.docx$/.test(n)) return 'docx';
     if (/\.srt$/.test(n)) return 'txt';
     if (/\.(txt|md)$/.test(n)) return 'txt';
@@ -353,7 +358,7 @@
     var relay = window.ApexMuseRelay;
     if (!relay || !relay.ask) return Promise.reject(new Error(L('اربط ' + museName() + ' أولًا من زر Muse داخل APEX', 'Link ' + museName() + ' first from the Muse button inside APEX')));
     var prompt = '[APEX-GENERATE kind=' + kind + ' out=' + TASKS[kind].out + ']\n' + TASKS[kind].prompt(spec.prompt || (spec.file ? spec.file.name : ''), spec);
-    var opts = { signal: ctl.signal, timeoutMs: 30 * 60 * 1000,
+    var opts = { signal: ctl.signal, timeoutMs: 30 * 60 * 1000, clientId: job.clientId,
       onStatus: status,
       onProgress: function (done, total) { status(L('رفع المصدر', 'Uploading source') + ' ' + done + '/' + total); } };
     if (spec.file) { opts.blob = spec.file; opts.name = spec.file.name; opts.mime = spec.file.type; }
@@ -459,7 +464,10 @@
     var provider = spec.provider === 'gemini' ? 'gemini' : spec.provider === 'muse' ? 'muse' : providerFor(kind);
     setProviderFor(kind, provider);
     var job = { id: jobId(), kind: kind, provider: provider, state: 'running',
+      clientId: provider === 'muse' ? ('feat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)) : null,
       prompt: String(spec.prompt || '').slice(0, 500), fileName: spec.file ? spec.file.name : null,
+      pptDesign: spec.pptDesign || null, pptDevice: spec.pptDevice || null,
+      pptDesc: String(spec.pptDesc || '').slice(0, 500),
       startedAt: Date.now(), endedAt: null, error: null, outputName: null };
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : { signal: null, abort: function () {} };
     controllers[job.id] = ctl;
@@ -496,6 +504,45 @@
     });
   }
   function cancel(id) { if (controllers[id]) controllers[id].abort(); }
+  /* v5.366: resume Muse jobs orphaned by close/freeze/reload. */
+  var resumedJobs = {};
+  function resumeJobs() {
+    var relay = window.ApexMuseRelay;
+    if (!relay || !relay.resumeFile) return;
+    loadJobs().forEach(function (job) {
+      if (job.state !== 'running' || job.provider !== 'muse' || !job.clientId) return;
+      if (controllers[job.id] || resumedJobs[job.id]) return;
+      resumedJobs[job.id] = true;
+      var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : { signal: null, abort: function () {} };
+      controllers[job.id] = ctl;
+      var status = function (msg) { paintStatus(msg); };
+      status(L('استئناف مهمة ', 'Resuming ') + L(TASKS[job.kind].ar, TASKS[job.kind].en) + ' — بلا إعادة إرسال…');
+      var remain = Math.max(5 * 60 * 1000, 30 * 60 * 1000 - (Date.now() - (job.startedAt || Date.now())));
+      var work = TASKS[job.kind].out === 'file'
+        ? relay.resumeFile(job.clientId, { signal: ctl.signal, timeoutMs: remain, onStatus: status })
+            .then(function (r) { return { blob: r.blob, name: r.name || outName(job.kind, 'muse'), mime: r.mime, text: r.text }; })
+        : relay.resume(job.clientId, { signal: ctl.signal, timeoutMs: remain, onStatus: status })
+            .then(function (r) { return { text: String(r.text || '').trim() }; });
+      if (job.kind === 'mindmap') work = work.then(function (r) { return finishMindMap(r, 'muse', status); });
+      work.then(function (r) {
+        var blob = r.blob, name = r.name, mime = r.mime;
+        if (!blob && r.text != null) { name = outName(job.kind, 'muse'); mime = 'text/plain;charset=utf-8'; blob = new Blob([r.text], { type: mime }); }
+        if (!blob) throw new Error(L('لا مخرجات', 'No output'));
+        return saveToLibrary(job.id, name, mime, blob).then(function (saved) {
+          job.state = 'done'; job.endedAt = Date.now(); job.outputName = name; job.saved = !!saved; job.error = null;
+          upsertJob(job); delete controllers[job.id];
+          status(L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name);
+        });
+      }).catch(function (e) {
+        job.state = (e && e.name === 'AbortError') ? 'cancelled' : 'failed';
+        job.endedAt = Date.now(); job.error = String((e && e.message) || e).slice(0, 300);
+        upsertJob(job); delete controllers[job.id];
+        status(L('فشلت المهمة: ', 'Job failed: ') + job.error);
+      });
+    });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(resumeJobs, 1500); });
+  else setTimeout(resumeJobs, 1500);
 
   /* ---------- UI: the one new button + center ---------- */
   var panel = null, statusEl = null, jobsEl = null, resultEl = null;

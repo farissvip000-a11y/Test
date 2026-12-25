@@ -1,4 +1,4 @@
-/* APEX 27 — Split screen reader (v5.364 FREEZE FIX, Fariss 2026-12-25: phone hung whole after opening PDF. Root cause: renderTabs() unconditionally rebuilt the tab bar (textContent='' + append) on every MutationObserver fire, and that rebuild is itself a childList mutation -> observer re-fired forever, starving rendering/input. Fix: signature guard (no DOM/localStorage/scroll write when nothing changed), ignore own-tab mutations, coalesce observer work, circuit-breaker disconnects if it ever storms. v5.363 flexible divider:
+/* APEX 27 — Split screen reader (v5.365 Fariss: small back button top-right; fullscreen inside split goes to the whole split container so the other half is untouched; split second pane = EVERY APEX section, split button in every reader+player not library/PDF/PPT only. v5.364 FREEZE FIX, Fariss 2026-12-25: phone hung whole after opening PDF. Root cause: renderTabs() unconditionally rebuilt the tab bar (textContent='' + append) on every MutationObserver fire, and that rebuild is itself a childList mutation -> observer re-fired forever, starving rendering/input. Fix: signature guard (no DOM/localStorage/scroll write when nothing changed), ignore own-tab mutations, coalesce observer work, circuit-breaker disconnects if it ever storms. v5.363 flexible divider:
    «عايز افتح pdf او ppt ومعاهو اي حاجة تاني تشريح اسئلة كل شي
     المهم حاتين سوا والمساحة صفر فراغات وصفر مساحة ضايعة»
    A «تقسيم» button in the PDF/PPT reader toolbar splits the screen into
@@ -14,6 +14,7 @@
   if (window.top !== window.self) return; // never nest inside the split pane
   var ar = function () { return (document.documentElement.lang || 'ar') !== 'en'; };
   var L = function (a, e) { return ar() ? a : e; };
+  /* v5.365: EVERYTHING in the second pane — every APEX route, not library only. */
   var TABS = [
     ['anatomy', 'التشريح', 'Anatomy'],
     ['exams', 'أسئلة', 'Exams'],
@@ -21,7 +22,22 @@
     ['ai', 'شرح', 'AI'],
     ['notes', 'ملاحظات', 'Notes'],
     ['mindstudio', 'خريطة', 'Mind'],
-    ['library', 'مكتبة', 'Library']
+    ['library', 'مكتبة', 'Library'],
+    ['home', 'اليوم', 'Today'],
+    ['today', 'خطة اليوم', 'Day plan'],
+    ['planner', 'المهام', 'Planner'],
+    ['pomodoro', 'تركيز', 'Focus'],
+    ['lectures', 'محاضرات', 'Lectures'],
+    ['search', 'بحث', 'Search'],
+    ['brain', 'الدماغ', 'Brain'],
+    ['stats', 'إحصائيات', 'Stats'],
+    ['audiolec', 'شرح صوتي', 'Audio lecture'],
+    ['videotr', 'ترجمة فيديو', 'Video translate'],
+    ['profile', 'حسابي', 'Profile'],
+    ['social', 'اجتماعي', 'Social'],
+    ['settings', 'إعدادات', 'Settings'],
+    ['help', 'مساعدة', 'Help'],
+    ['backup', 'نسخ احتياطي', 'Backup']
   ];
   var css = document.createElement('style'); css.id = 'apex-split-css';
   css.textContent = [
@@ -43,8 +59,8 @@
     '.apex-split-frame{flex:1 1 auto;width:100%;border:0;margin:0;padding:0;display:block;min-height:0}',
     /* Flexible divider: slim visible bar, fat invisible grab zone, grip dots,
        highlights while dragging; iframes stop eating pointer events mid-drag. */
-    '.apex-split-div{background:transparent;cursor:col-resize;touch-action:none;position:relative;z-index:5}',
-    '.apex-split-div::before{content:"";position:absolute;inset:0 -16px}',
+    '.apex-split-div{background:transparent;cursor:col-resize;touch-action:none;position:relative;z-index:2147483001}',
+    '.apex-split-div::before{content:"";position:absolute;inset:0 -22px;touch-action:none;z-index:1}',
     '.apex-split-div::after{content:"⋮";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:22px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:999px;background:var(--accent,#6d5cff);color:#fff;font-weight:900;opacity:.85;box-shadow:0 2px 10px rgba(0,0,0,.35)}',
     '@media (orientation:portrait){.apex-split-div{cursor:row-resize}.apex-split-div::before{inset:-16px 0}.apex-split-div::after{content:"⋯";width:44px;height:22px}}',
     'body.apex-split-dragging iframe{pointer-events:none!important}',
@@ -73,7 +89,15 @@
     '.doc-split.apex-split .apb-row,.doc-split.apex-split .pdf-bar,.doc-split.apex-split .ppt-row{display:none!important}',
     '.doc-split.apex-split .apex-split-head{display:none!important}',
     'body.apex-split-controls .doc-split.apex-split .apex-split-head{display:flex!important;position:fixed;top:0;inset-inline:0;z-index:2147483001;background:var(--surface,#111827);box-shadow:0 4px 18px rgba(0,0,0,.35)}',
-    'body.apex-split-controls .doc-split.apex-split .apb-row,body.apex-split-controls .doc-split.apex-split .pdf-bar,body.apex-split-controls .doc-split.apex-split .ppt-row{display:flex!important;position:fixed;bottom:0;inset-inline:0;z-index:2147483001;background:var(--surface,#111827);box-shadow:0 -4px 18px rgba(0,0,0,.35);overflow-x:auto}'
+    'body.apex-split-controls .doc-split.apex-split .apb-row,body.apex-split-controls .doc-split.apex-split .pdf-bar,body.apex-split-controls .doc-split.apex-split .ppt-row{display:flex!important;position:fixed;bottom:0;inset-inline:0;z-index:2147483001;background:var(--surface,#111827);box-shadow:0 -4px 18px rgba(0,0,0,.35);overflow-x:auto}',
+    /* v5.365: small back button, physical top-right, readers+players+split */
+    '.apex-back-btn{position:fixed;top:8px;right:8px;z-index:2147483002;width:34px;height:34px;min-height:34px;padding:0;border:0;border-radius:999px;background:rgba(10,15,30,.55);color:#fff;font-size:1.05rem;font-weight:900;line-height:1;cursor:pointer;backdrop-filter:blur(4px);box-shadow:0 2px 10px rgba(0,0,0,.35)}',
+    /* split entry for players without a toolbar row: small, bottom-left */
+    '.apex-split-fab{position:fixed;left:8px;bottom:8px;z-index:2147483001;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:rgba(10,15,30,.55);color:#fff;font:inherit;font-weight:800;cursor:pointer;backdrop-filter:blur(4px)}',
+    '.doc-split.apex-split .apex-split-fab{display:none!important}',
+    /* v5.365: fullscreen of a part stays INSIDE its own pane bounds */
+    '.apex-pane-full{position:fixed!important;margin:0!important;border:0!important;border-radius:0!important;z-index:2147483001!important;background:#000;overflow:hidden}',
+    '.apex-pane-full video,.apex-pane-full .vp-video{width:100%!important;height:100%!important;max-height:none!important;object-fit:contain}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -85,10 +109,10 @@
     var r = ratio(), portrait = window.innerHeight > window.innerWidth;
     if (portrait) {
       split.style.gridTemplateColumns = '100%';
-      split.style.gridTemplateRows = 'minmax(0,' + r + 'fr) 6px minmax(0,' + (1 - r) + 'fr)';
+      split.style.gridTemplateRows = 'minmax(0,' + r + 'fr) 8px minmax(0,' + (1 - r) + 'fr)';
     } else {
       split.style.gridTemplateRows = '100%';
-      split.style.gridTemplateColumns = 'minmax(0,' + r + 'fr) 6px minmax(0,' + (1 - r) + 'fr)';
+      split.style.gridTemplateColumns = 'minmax(0,' + r + 'fr) 8px minmax(0,' + (1 - r) + 'fr)';
     }
   }
   function paneSrc(route) {
@@ -102,9 +126,106 @@
         '#main{padding:0!important;margin:0!important;max-width:none!important}' +
         'body{padding:0!important;margin:0!important}';
       d.head.appendChild(s);
+      /* fullscreen asked inside the second pane goes to the whole split
+         container in the parent, so the first half is never covered */
+      var w = frame.contentWindow;
+      if (w && w.Element && !w.Element.prototype.requestFullscreen.__apexGuarded) {
+        var native = w.Element.prototype.requestFullscreen;
+        var wrapped = function () {
+          var split = document.querySelector('.doc-split.apex-split');
+          if (split) return enterPaneFull(frame);
+          return native.apply(this, arguments);
+        };
+        wrapped.__apexGuarded = 1;
+        w.Element.prototype.requestFullscreen = wrapped;
+      }
     } catch (e) { /* same-origin; ignore transient */ }
   }
+  /* v5.365 fullscreen isolation: a reader/player asking for fullscreen
+     inside split must NOT swallow the other half. Redirect the request to
+     the whole split container: both halves stay, ratio untouched. Outside
+     split, native behaviour is unchanged. */
+  var paneFullEl = null;
+  function paneRectFor(el) {
+    var split = document.querySelector('.doc-split.apex-split');
+    if (!split) return null;
+    var rect = split.getBoundingClientRect(), r = ratio();
+    var portrait = window.innerHeight > window.innerWidth;
+    var inSecond = !!el.closest('.apex-split-pane');
+    if (portrait) {
+      var h1 = rect.height * r;
+      return inSecond ? { left: rect.left, top: rect.top + h1 + 8, width: rect.width, height: rect.height - h1 - 8 }
+                      : { left: rect.left, top: rect.top, width: rect.width, height: h1 };
+    }
+    var w1 = rect.width * r;
+    return inSecond ? { left: rect.left + w1 + 8, top: rect.top, width: rect.width - w1 - 8, height: rect.height }
+                    : { left: rect.left, top: rect.top, width: w1, height: rect.height };
+  }
+  function paintPaneFull() {
+    if (!paneFullEl || !paneFullEl.isConnected) { paneFullEl = null; return; }
+    var b = paneRectFor(paneFullEl); if (!b) { exitPaneFull(); return; }
+    paneFullEl.style.left = b.left + 'px'; paneFullEl.style.top = b.top + 'px';
+    paneFullEl.style.width = b.width + 'px'; paneFullEl.style.height = b.height + 'px';
+    paneFullEl.style.maxWidth = 'none'; paneFullEl.style.maxHeight = 'none';
+  }
+  function exitPaneFull() {
+    if (!paneFullEl) return;
+    paneFullEl.classList.remove('apex-pane-full');
+    var prev = paneFullEl.__apexPrevSize || {};
+    ['left','top','width','height','maxWidth','maxHeight'].forEach(function (k) { paneFullEl.style[k] = prev[k] || ''; });
+    paneFullEl = null;
+    window.dispatchEvent(new Event('resize'));
+  }
+  function enterPaneFull(el) {
+    if (paneFullEl === el) { exitPaneFull(); return Promise.resolve(); } /* toggle off */
+    exitPaneFull();
+    paneFullEl = el;
+    el.__apexPrevSize = { left: el.style.left, top: el.style.top, width: el.style.width, height: el.style.height, maxWidth: el.style.maxWidth, maxHeight: el.style.maxHeight };
+    el.classList.add('apex-pane-full'); paintPaneFull();
+    window.dispatchEvent(new Event('resize'));
+    return Promise.resolve();
+  }
+  (function guardFullscreen() {
+    var proto = window.Element && Element.prototype; if (!proto) return;
+    ['requestFullscreen', 'webkitRequestFullscreen'].forEach(function (name) {
+      var native = proto[name]; if (!native || native.__apexGuarded) return;
+      var wrapped = function () {
+        var split = document.querySelector('.doc-split.apex-split');
+        if (split && this !== split && split.contains(this)) return enterPaneFull(this);
+        return native.apply(this, arguments);
+      };
+      wrapped.__apexGuarded = 1; proto[name] = wrapped;
+    });
+  })();
+  function showControls() {
+    document.body.classList.add('apex-split-controls');
+    clearTimeout(window.__apexSplitCtlT);
+    window.__apexSplitCtlT = setTimeout(function () {
+      document.body.classList.remove('apex-split-controls');
+    }, 4000);
+  }
+  /* v5.365: small back button top-right. Split open -> close split first;
+     otherwise leave the reader/player back to the library. Created once,
+     removed when no reader/player is on screen (no mutation loop). */
+  function ensureBack() {
+    var has = !!document.querySelector('.doc-split');
+    var btn = document.querySelector(':scope > .apex-back-btn') || document.body.querySelector('.apex-back-btn');
+    if (!has) { if (btn) btn.remove(); return; }
+    if (btn) return;
+    btn = document.createElement('button'); btn.type = 'button';
+    btn.className = 'apex-back-btn'; btn.textContent = '›';
+    btn.title = L('رجوع', 'Back'); btn.setAttribute('aria-label', btn.title);
+    btn.onclick = function () {
+      var split = document.querySelector('.doc-split.apex-split');
+      if (paneFullEl) { exitPaneFull(); return; }
+      if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
+      if (split) close(split);
+      else location.hash = '#/library';
+    };
+    document.body.appendChild(btn);
+  }
   function close(split) {
+    exitPaneFull();
     var pane = split.querySelector('.apex-split-pane');
     var div = split.querySelector('.apex-split-div');
     if (pane) pane.remove(); if (div) div.remove();
@@ -180,13 +301,10 @@
     div.addEventListener('click', function () {
       clearTimeout(tapTimer);
       tapTimer = setTimeout(function () {
-        document.body.classList.toggle('apex-split-controls');
-        clearTimeout(window.__apexSplitCtlT);
         if (document.body.classList.contains('apex-split-controls')) {
-          window.__apexSplitCtlT = setTimeout(function () {
-            document.body.classList.remove('apex-split-controls');
-          }, 4000);
-        }
+          clearTimeout(window.__apexSplitCtlT);
+          document.body.classList.remove('apex-split-controls');
+        } else showControls();
       }, 280);
     });
     div.addEventListener('dblclick', function () {
@@ -198,6 +316,7 @@
     split.classList.add('apex-split');
     document.body.classList.add('apex-split-on');
     layout(split);
+    showControls(); /* section tabs visible briefly: everything is one tap away */
     window.dispatchEvent(new Event('resize'));
   }
 
@@ -266,20 +385,22 @@
     if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function inject() {
+    ensureBack();
     document.querySelectorAll('.doc-split').forEach(function (split) {
       renderTabs(split); /* readers + players */
-      if (!split.querySelector('.pdf-viewer,.ppt-viewer')) return;
-      if (split.querySelector('.apex-split-btn')) return;
+      /* v5.365: split in EVERY reader+player (PDF/PPT/audio/video/image),
+         not library documents only */
+      if (split.querySelector('.apex-split-btn,.apex-split-fab')) return;
       var row = split.querySelector('.apb-row,.pdf-bar,.ppt-row');
-      if (!row) return;
       var b = document.createElement('button');
-      b.type = 'button'; b.className = 'btn ghost sm apex-split-btn';
+      b.type = 'button';
+      b.className = row ? 'btn ghost sm apex-split-btn' : 'apex-split-fab';
       b.textContent = '⿻ ' + L('تقسيم', 'Split');
       b.title = L('شاشة مقسومة: الملف مع التشريح أو الأسئلة أو أي قسم، صفر فراغات',
                   'Split screen: file plus anatomy, exams or any section, zero gaps');
       b.setAttribute('aria-label', b.title);
       b.onclick = function () { open(split); };
-      row.appendChild(b);
+      (row || split).appendChild(b);
     });
   }
   var moQueued = false, moFires = [], moDead = false;
@@ -288,7 +409,7 @@
     var relevant = false;
     for (var i = 0; i < muts.length; i++) {
       var t = muts[i].target;
-      if (!(t && t.closest && t.closest('.apex-file-tabs'))) { relevant = true; break; }
+      if (!(t && t.closest && t.closest('.apex-file-tabs,.apex-back-btn,.apex-split-fab'))) { relevant = true; break; }
     }
     if (!relevant || moQueued) return;
     var now = Date.now();
@@ -301,11 +422,18 @@
   mo.observe(document.documentElement, { childList: true, subtree: true });
   addEventListener('resize', function () {
     document.querySelectorAll('.doc-split.apex-split').forEach(layout);
+    paintPaneFull();
+  });
+  addEventListener('orientationchange', function () {
+    setTimeout(function () {
+      document.querySelectorAll('.doc-split.apex-split').forEach(layout);
+      paintPaneFull();
+    }, 60);
   });
   addEventListener('hashchange', function () {
     if (!document.querySelector('.doc-split.apex-split')) document.body.classList.remove('apex-split-on');
     inject();
   });
   inject();
-  window.ApexSplit = { open: open, close: close };
+  window.ApexSplit = { open: open, close: close, exitPaneFull: exitPaneFull, paneRectFor: paneRectFor };
 })();
