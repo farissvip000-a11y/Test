@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "ad6aba9cff481095434ab2c2b91f06e9d0f36fa6",
+ "zolai_report_path": "outbox/report-apex-v5386-ppt-boards-restructure-2026-12-25.md",
+ "report_committed_at": "2026-12-25T11:39:38Z",
+ "report_content_sha": "52cabfc1a1662a2d22912b8e78f603d2c8d894c29863ac0146b5e8322612140b",
+ "report_blob_sha": "3d552adc90f96170a45431a91ac4af879b8b01cb",
+ "gate_checked_at": "2026-12-25T13:39:43.819968+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.386",
+ "base_commit": "780d35293525d8b07bc2db144a5c6992b663c9f2",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.385"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.385"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-apex-v5386-ppt-boards-restructure-2026-12-25.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
