@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "556f69a01d447bb5e40ebdc1168e97f8c3f7cb5e",
+ "zolai_report_path": "outbox/report-apex-v5383-library-search-ppt-idea-2026-12-25.md",
+ "report_committed_at": "2026-12-25T09:05:28Z",
+ "report_content_sha": "7ebb19cb0be82d529d1d6df2b3fb0f05051af31d3977d1600984f7888bfc4259",
+ "report_blob_sha": "06d374208f8ae0a645ff62f3d3879aa8efad5c67",
+ "gate_checked_at": "2026-12-25T11:05:58.499625+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.383",
+ "base_commit": "d9b9041416bff4f1514374751e40c49cf12dec23",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.378"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.378"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-apex-v5383-library-search-ppt-idea-2026-12-25.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

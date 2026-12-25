@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "556f69a01d447bb5e40ebdc1168e97f8c3f7cb5e",
+ "zolai_report_path": "outbox/report-apex-v5383-library-search-ppt-idea-2026-12-25.md",
+ "report_committed_at": "2026-12-25T09:05:28Z",
+ "report_content_sha": "7ebb19cb0be82d529d1d6df2b3fb0f05051af31d3977d1600984f7888bfc4259",
+ "report_blob_sha": "06d374208f8ae0a645ff62f3d3879aa8efad5c67",
+ "gate_checked_at": "2026-12-25T11:05:58.499625+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
