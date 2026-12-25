@@ -32,7 +32,7 @@ const autoFolder = (key) => AUTO_FOLDERS.find((f) => f.key === key) || AUTO_FOLD
 function autoFolderKey(d) {
   if (d.subjectId) return null;
   const id = String(d.id || ''), tc = String(d.textCache || '');
-  if (id.indexOf('doc-gen-') === 0 || tc.indexOf('مركز التوليد') >= 0) return 'generated';
+  if (d.origin === 'generated' || d.generatedBy || id.indexOf('doc-gen-') === 0 || tc.indexOf('مركز التوليد') >= 0) return 'generated';
   if (id.indexOf('doc-muse-') === 0 || tc.indexOf('من دردشة') >= 0) return 'received';
   if (d.kind === 'image' || d.kind === 'video' || d.kind === 'audio') return 'media';
   return 'unfiled';

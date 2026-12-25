@@ -2753,7 +2753,7 @@ async function descendantFolderIds(folderId) {
   return ids;
 }
 
-async function addDocumentFromFile(file, { subjectId, folderId = null }) {
+async function addDocumentFromFile(file, { subjectId, folderId = null, origin = null, generatedBy = null, sourceId = null }) {
   let kind = kindFromFile(file.name, file.type);
   // The extension can lie (a PowerPoint file saved as .ppt, or a file without extension): look inside the ZIP package.
   const LARGE_FILE_BYTES = 25 * 1024 * 1024;
@@ -2777,7 +2777,8 @@ async function addDocumentFromFile(file, { subjectId, folderId = null }) {
   const blobId = await saveBlob(file);
   return db.create('documents', {
     name: file.name.replace(/\.[^.]+$/, '') || file.name, fileName: file.name, kind, mime: file.type || '', size: file.size,
-    subjectId: subjectId || null, folderId: folderId || null, blobId, favorite: 0, lastOpened: 0, progress: 0, textCache, textStatus, textChars
+    subjectId: subjectId || null, folderId: folderId || null, blobId, favorite: 0, lastOpened: 0, progress: 0, textCache, textStatus, textChars,
+    ...(origin ? { origin, generatedBy: generatedBy || null, sourceId: sourceId || null } : {})
   }, 'doc');
 }
 

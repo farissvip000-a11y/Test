@@ -1102,10 +1102,10 @@ async function openDeckEditor({ slides, name, draftId = null }) {
       const f = await build();
       const docs = await db.getAll('documents');
       if (docs.some((d) => d.name === f.name) && !(await askConfirm(L(`يوجد ملف بنفس الاسم «${f.name}» في المكتبة. الحفظ سيضيف نسخة جديدة ولن يمسح القديمة. متابعة؟`, `A file named "${f.name}" already exists. Saving adds a new copy and keeps the old one. Continue?`)))) return;
-      const rec = await repo.addDocumentFromFile(f, {});
+      const rec = await repo.addDocumentFromFile(f, { origin: 'generated', generatedBy: 'studio' });
       toast(L('تم الحفظ في المكتبة', 'Saved to the library'), 'ok');
       status.textContent = ''; status.append(h('a', { href: `#/library/doc/${rec.id}` }, L('فتح الشرائح', 'Open the slides')));
-    } catch (e) { console.error(e); status.textContent = String((e && e.message) || e); }
+    } catch (e) { console.error(e); status.textContent = ''; status.append(L('⚠ تعذّر الحفظ في المكتبة: ', '⚠ Could not save to the library: ') + String((e && e.message) || e) + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => saveLibBtn.click() }, L('إعادة الحفظ', 'Save again'))); }
   } }, L('حفظ في المكتبة', 'Save to library'));
   const body = h('div', { 'data-ppt-deck-editor': '1' },
     h('div', { class: 'field' }, h('label', null, L('اسم العرض', 'Deck name')), nameIn), host,
@@ -1496,13 +1496,13 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       if (assets.length) warn.push(L(`نُسخت ${assets.length} صورة/جدول من المصدر إلى الملف بدقتها الأصلية (${unitWord(src.kind, true)}: ${pageList([...new Set(assets.map((a) => a.n))])}).`, `${assets.length} picture(s)/table(s) were copied from the source into the file at their original resolution (${unitWord(src.kind, false)}: ${pageList([...new Set(assets.map((a) => a.n))])}).`));
       if (assets.failed && assets.failed.length) warn.push(L(`تعذّر نسخ صور الصفحات ${pageList(assets.failed)}؛ جرّب خيار «الصفحة كاملة».`, `Could not copy the pictures of pages ${pageList(assets.failed)}; try the "whole page" option.`));
       if (verb) warn.push(L(`النقل الحرفي مسقوف عند ${capN} شريحة؛ النص الكامل في ملاحظات المتحدث${appendixCb.checked ? ' وشرائح الملحق' : ''} دون حذف.`, `Verbatim is capped at ${capN} slides; the full text is in speaker notes${appendixCb.checked ? ' and appendix slides' : ''}, nothing dropped.`));
-      status.textContent = warn.join('\n'); preview(slides, src, verb);
+      status.textContent = warn.join('\n'); preview(slides, src, verb, c.provider);
     } catch (e) { if (e && e.name === 'AbortError') return; console.error(e); status.textContent = errMsg(e); }
     finally { clearInterval(__timer); elapsedEl.textContent = ''; genBtn.disabled = false; cancelBtn.hidden = true; cancelBtn.style.display = 'none'; }
   }
   const LAYOUT_NAME = { title: L('عنوان', 'Title'), bilingual: L('ثنائي اللغة', 'Bilingual'), twoUp: L('شريحتان في صفحة بعمودين', 'Two slides per page · two columns'), bullets: L('نقاط', 'Points'), steps: L('خطوات', 'Steps'), compare: L('مقارنة', 'Compare'), terms: L('مصطلحات', 'Terms'), keypoint: L('فكرة رئيسية', 'Key idea'), table: L('جدول', 'Table'), summary: L('خلاصة', 'Summary'), image: L('صورة من المصدر', 'Source picture') };
   const brief = (s) => (s.layout === 'image' ? ((s.images && s.images[0]) ? `${s.images[0].w}×${s.images[0].h}px` : '') : s.layout === 'title' ? s.subtitle : s.layout === 'bilingual' ? s.items.map((x) => x.en + ' / ' + x.ar).slice(0, 2).join(' · ') : s.layout === 'twoUp' ? [s.left && s.left.title, s.right && s.right.title].filter(Boolean).join(' | ') :  s.layout === 'steps' ? s.steps.map((x) => x.label).join(' › ') : s.layout === 'compare' ? `${s.left.title}  ⇄  ${s.right.title}` : s.layout === 'terms' ? s.terms.map((x) => x.term).join(' · ') : s.layout === 'table' ? s.headers.join(' | ') : s.layout === 'keypoint' ? s.big : (s.bullets || []).slice(0, 2).join(' • '));
-  function preview(slides, src, verbatim = false) {
+  function preview(slides, src, verbatim = false, provider = '') {
     out.textContent = '';
     const nameIn = h('input', { type: 'text', value: (slides[0] && slides[0].title) || 'slides', style: { direction: 'auto' } });
     const subjSel = h('select', null, h('option', { value: '' }, t('none')), subjects.map((x) => h('option', { value: x.id, selected: !!src && x.id === src.subjectId }, x.name)));
@@ -1535,16 +1535,38 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       setFileBusy(true);
       makeFile().then((f) => { if (f) downloadFile(f); }).catch(fileErr).finally(() => setFileBusy(false));
     }, html: icon('download') + `<span>${L('تنزيل PPTX', 'Download PPTX')}</span>` });
-    const saveBtn = h('button', { class: 'btn secondary', type: 'button', onclick: async () => {
-      if (fileBusy) return; setFileBusy(true);
+    // Fariss: «ملف ppt البتولد بي جيمني ما بتحفظ» — generation used to end
+    // at preview only; saving needed a manual tap below the editor and
+    // closing first lost the deck. Now a successful generation auto-saves
+    // to the source subject/folder (or «ملفات مولّدة» when no subject),
+    // with a dated clear name, confirmation + open link. A save failure
+    // keeps the built file in memory and offers «إعادة الحفظ» — retrying
+    // the save only, never regenerating or spending the key again.
+    let savedRec = null, savedKey = '';
+    const saveToLibrary = async (auto = false) => {
+      if (fileBusy) return;
+      if (savedRec && savedKey === fileKey()) {
+        status.textContent = ''; status.append(L(`✅ محفوظ في المكتبة: ${savedRec.fileName || savedRec.name} `, `✅ Saved in the library: ${savedRec.fileName || savedRec.name} `), h('a', { href: `#/library/doc/${savedRec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
+        return;
+      }
+      setFileBusy(true);
       try {
-        const f = await makeFile(); if (!f) return;
-        if (docs.some((d) => d.name === f.name) && !(await askConfirm(L(`يوجد ملف بنفس الاسم «${f.name}» في المكتبة. الحفظ سيضيف نسخة جديدة ولن يمسح القديمة. متابعة؟`, `A file named "${f.name}" already exists in the library. Saving adds a new copy and keeps the old one. Continue?`)))) return;
-        const rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null });
+        const f0 = await makeFile(); if (!f0) return;
+        const stamp = new Date().toISOString().slice(0, 10);
+        const dated = f0.name.replace(/\.pptx$/i, '') + ' - ' + (provider === 'gemini' ? 'Gemini' : L('مولّد', 'Generated')) + ' - ' + stamp + '.pptx';
+        const f = new File([f0], dated, { type: f0.type });
+        const rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null, origin: 'generated', generatedBy: provider || 'studio', sourceId: src && src.id ? src.id : null });
+        savedRec = rec; savedKey = fileKey();
         toast(L('تم الحفظ في المكتبة', 'Saved to the library'), 'ok');
-        status.textContent = ''; status.append(h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
-      } catch (e) { fileErr(e); } finally { setFileBusy(false); }
-    }, html: icon('check') + `<span>${L('حفظ في المكتبة', 'Save to library')}</span>` });
+        status.textContent = ''; status.append(L(`✅ حُفظ تلقائيًا في المكتبة: ${dated} `, `✅ Auto-saved to the library: ${dated} `), h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
+      } catch (e) {
+        console.error(e);
+        const msg = L('⚠ تولّد العرض لكن تعذّر حفظه في المكتبة: ', '⚠ The deck was generated but could not be saved to the library: ') + String((e && e.message) || e) + L(' — الملف جاهز عندك هنا، اضغط «إعادة الحفظ» دون إعادة توليد.', ' — the file is ready here; tap “Save again” without regenerating.');
+        status.textContent = ''; status.append(msg + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => saveToLibrary(false) }, L('إعادة الحفظ', 'Save again')));
+        toast(msg, 'err');
+      } finally { setFileBusy(false); }
+    };
+    const saveBtn = h('button', { class: 'btn secondary', type: 'button', onclick: () => saveToLibrary(false), html: icon('check') + `<span>${L('حفظ في المكتبة', 'Save to library')}</span>` });
     const shareBtn = h('button', { class: 'btn secondary', type: 'button', onclick: () => {
       if (fileBusy) return;
       if (cachedFile && cachedKey === fileKey()) {
@@ -1566,6 +1588,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       editorHost,
       h('div', { class: 'grid cols-2 mt' }, h('div', { class: 'field' }, h('label', null, L('اسم الملف', 'File name')), nameIn), h('div', { class: 'field' }, h('label', null, t('subject')), subjSel)),
       h('div', { class: 'row gap-s mt wrap' }, dl, saveBtn, shareBtn));
+    saveToLibrary(true); // auto-save right after successful generation
     loadPptStudio().then((PS) => {
       PS.mountEditor(editorHost, {
         slides,
