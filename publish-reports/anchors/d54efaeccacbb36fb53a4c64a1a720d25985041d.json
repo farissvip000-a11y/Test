@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "d54efaeccacbb36fb53a4c64a1a720d25985041d",
+ "zolai_report_path": "outbox/report-apex-v5397-battle-game-2026-12-25.md",
+ "report_committed_at": "2026-12-25T18:44:32Z",
+ "report_content_sha": "937a530ef2324d594437b7ac3fd50b00472eb05055fc7ad907c4492f2abb1271",
+ "report_blob_sha": "f1a324dc7036997705a2a883d2350156186e5460",
+ "gate_checked_at": "2026-12-25T18:44:32.073225+00:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
