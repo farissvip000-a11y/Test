@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "5e33e954e04aeb059c38f99b149f0fb9b74dcb22",
+ "zolai_report_path": "outbox/report-apex-v5391-combined-2026-12-25.md",
+ "report_committed_at": "2026-12-25T12:47:45Z",
+ "report_content_sha": "3f319fa3203248bc429d7b11ee4d1d5a13aaa2f9ebed942ef644290addf81e20",
+ "report_blob_sha": "d0f5d49a0f73c9cffc60ee6e7f4aa12746042f7e",
+ "gate_checked_at": "2026-12-25T12:47:45.270416+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.391",
+ "base_commit": "e5ba6df25a6b00f4ce3b053a3dddf4d9da5a9790",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.391"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.391"
+ },
+ "tests": {
+  "summary": "family 8/8; folders zolai-arrival PASS; data-quiet PASS; data-cap precache 129/129; y6 PASS; scroll 10/10; ppt 55/55; chrome70 gate PASS 53 files",
+  "report_path": "outbox/report-apex-v5391-combined-2026-12-25.md"
+ },
+ "content_branch": "publish/v5.391",
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
