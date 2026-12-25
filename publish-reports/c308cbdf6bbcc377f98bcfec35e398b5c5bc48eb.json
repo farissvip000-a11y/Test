@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "c308cbdf6bbcc377f98bcfec35e398b5c5bc48eb",
+ "zolai_report_path": "outbox/report-apex-v5378-reply-receive-explain-fold-2026-12-25.md",
+ "report_committed_at": "2026-12-25T07:40:23Z",
+ "report_content_sha": "80955c02bcd69a03d8c450429ec830f44d63b371c777aba321cfc161cc58bdfd",
+ "report_blob_sha": "07099402f8048e781d7c6b165c6d9526aab2b998",
+ "gate_checked_at": "2026-12-25T09:40:25.350686+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.378",
+ "base_commit": "f6b5621700d8c2570da4919d2a52a54cac8f6c7e",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.376"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.376"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-apex-v5378-reply-receive-explain-fold-2026-12-25.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

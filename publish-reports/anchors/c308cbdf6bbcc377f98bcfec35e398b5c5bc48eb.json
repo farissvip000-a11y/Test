@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "c308cbdf6bbcc377f98bcfec35e398b5c5bc48eb",
+ "zolai_report_path": "outbox/report-apex-v5378-reply-receive-explain-fold-2026-12-25.md",
+ "report_committed_at": "2026-12-25T07:40:23Z",
+ "report_content_sha": "80955c02bcd69a03d8c450429ec830f44d63b371c777aba321cfc161cc58bdfd",
+ "report_blob_sha": "07099402f8048e781d7c6b165c6d9526aab2b998",
+ "gate_checked_at": "2026-12-25T09:40:25.350686+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
