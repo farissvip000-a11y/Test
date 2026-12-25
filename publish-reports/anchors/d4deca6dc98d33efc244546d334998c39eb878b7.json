@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "d4deca6dc98d33efc244546d334998c39eb878b7",
+ "zolai_report_path": "outbox/report-apex-v5385-anatomy-pointer-scroll-2026-12-25.md",
+ "report_committed_at": "2026-12-25T09:11:53Z",
+ "report_content_sha": "d8c337cc13909f94f83d8cccc48fbff8ea1da21979f69b908e1d224888d008a2",
+ "report_blob_sha": "0aa40314c9b7564280e31353dc8c6391cc818cdc",
+ "gate_checked_at": "2026-12-25T11:12:24.386793+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
