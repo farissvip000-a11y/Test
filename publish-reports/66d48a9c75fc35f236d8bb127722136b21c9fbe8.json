@@ -1,11 +1,33 @@
 {
-  "zolai_report_commit": "66d48a9c75fc35f236d8bb127722136b21c9fbe8",
-  "zolai_report_path": "outbox/report-apex-v5393-player-bars-2026-12-25.md",
-  "report_committed_at": "2026-12-25T16:46:11Z",
-  "report_content_sha": "b1f0b909df9db35577f79810d8721aa29365f759ed8c4acbd99b3010d15afdc3",
-  "report_blob_sha": "e6901aefcb2cbe6f9364b41ca1fef5ffecc04ad0",
-  "gate_checked_at": "2026-12-25T16:47:52.778148+00:00",
-  "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
-  "anchored_by": "zolai-pat",
-  "version": "v5.393"
+ "zolai_report_commit": "66d48a9c75fc35f236d8bb127722136b21c9fbe8",
+ "zolai_report_path": "outbox/report-apex-v5393-player-bars-2026-12-25.md",
+ "report_committed_at": "2026-12-25T16:46:11Z",
+ "report_content_sha": "b1f0b909df9db35577f79810d8721aa29365f759ed8c4acbd99b3010d15afdc3",
+ "report_blob_sha": "e6901aefcb2cbe6f9364b41ca1fef5ffecc04ad0",
+ "gate_checked_at": "2026-12-25T16:47:52.778148+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.393",
+ "base_commit": "5a64887dcc0160e5e3ee984a1981c28ef2604ef2",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.393"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.393"
+ },
+ "tests": {
+  "summary": "player-bars-v5393 16/16; keyboard-rectangle PASS; scroll-down 10/10; precache 128 entries",
+  "report_path": "outbox/report-apex-v5393-player-bars-2026-12-25.md"
+ },
+ "content_branch": "publish/v5.393",
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
 }
