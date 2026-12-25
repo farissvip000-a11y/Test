@@ -71,18 +71,18 @@
       '.an-studio-root .an-nav,.an-studio-root .an>.an-bar,.an-studio-root .an>div:not(.an-stage):not(.an-card){display:none!important}',
       '.an-root.an-studio-root .an>.an-stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;border-radius:18px}',
       '.an-root.an-studio-root .an{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important}',
-      '.an-studio-root .an-card{position:static!important;inset:auto!important;max-height:24dvh;overflow:auto;padding:8px 10px;font-size:.86rem;background:transparent;box-shadow:none;border:0}',
+      '.an-studio-root .an-card{position:static!important;inset:auto!important;max-height:none!important;overflow:visible!important;padding:8px 10px;font-size:.86rem;background:transparent;box-shadow:none;border:0}',
       '.an-studio-root .an-views{top:64px}',
       '.an-top{position:absolute;top:8px;inset-inline:8px;z-index:9;display:flex;gap:8px;align-items:center;pointer-events:none}',
       '.an-top>*{pointer-events:auto}',
-      '.an-top input[type=search]{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--border);border-radius:99px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);font-size:16px;backdrop-filter:blur(8px)}',
-      '.an-tray{position:absolute;bottom:10px;inset-inline:10px;z-index:10;display:flex;gap:6px;padding:7px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);backdrop-filter:blur(10px)}',
+      '.an-top input[type=search]{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--border);border-radius:99px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);font-size:16px}',
+      '.an-tray{position:absolute;bottom:10px;inset-inline:10px;z-index:10;display:flex;gap:6px;padding:7px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--border);box-shadow:var(--shadow)} /* v5.368 no backdrop blur: repainting blur over the live canvas froze buttons after femur */',
       '.an-tray button{flex:1;min-height:56px;border:0;border-radius:16px;background:transparent;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.78rem;cursor:pointer}',
       '.an-tray button svg{width:31px;height:31px;stroke-width:1.9}',
       '.an-tray button{background:transparent!important;border:0!important;box-shadow:none!important}',
       '.an-tray button[aria-pressed=true]{background:transparent!important;color:var(--accent);font-weight:800}',
       '.an-tray button[aria-pressed=true] span{border-bottom:3px solid var(--accent);border-radius:2px;padding-bottom:1px}',
-      '.an-drawer{position:absolute;bottom:86px;inset-inline:10px;z-index:9;max-height:46dvh;overflow:auto;border-radius:20px;background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);padding:12px;backdrop-filter:blur(10px)}',
+      '.an-drawer{position:absolute;bottom:86px;inset-inline:10px;z-index:9;max-height:46dvh;overflow:auto;border-radius:20px;background:color-mix(in srgb,var(--surface) 96%,transparent);border:1px solid var(--border);box-shadow:var(--shadow);padding:12px}',
       '.an-drawer h3{margin:2px 4px 10px;font-size:.95rem}',
       '.an-drawer .an-bar{display:flex!important;flex-wrap:wrap;gap:8px;overflow:visible}',
       '.an-sysgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}',
@@ -104,7 +104,10 @@
       '.an-studio-root.focus .an-tray,.an-studio-root.focus .an-drawer,.an-studio-root.focus .an-top,.an-studio-root.focus .an-views{display:none!important}',
       '.an-entry{outline:2px solid var(--accent)!important;font-weight:800!important}',
       '.an-studio-root .apex238-top{display:none!important}',
-      '.an-studio-root .apex238-panel{position:absolute!important;bottom:88px;inset-inline:10px;z-index:8;max-height:30dvh;border-radius:18px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 94%,transparent);box-shadow:var(--shadow);backdrop-filter:blur(10px)}',
+      '.an-studio-root .apex238-panel{position:absolute!important;bottom:88px;inset-inline:10px;z-index:8;max-height:min(62dvh,560px);overflow:auto;overscroll-behavior:contain;border-radius:18px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:var(--shadow)}',
+      '.an-studio-root .apex238-panelbar{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--surface) 96%,transparent)}',
+      '.an-studio-root .apex238-panel .an-card>*{overflow-wrap:anywhere}',
+      '@media (min-width:760px) and (orientation:landscape){.an-studio-root .apex238-panel{top:64px;bottom:88px;inset-inline-start:auto;inset-inline-end:10px;width:min(430px,44vw);max-height:none}}' /* v5.368 card never clips its text; panel scrolls as one */,
       '.an-studio-root .apex238-panel .an-card b{font-size:1rem}',
       '.an-studio-root .apex238-panel .an-act{position:sticky;bottom:0;background:color-mix(in srgb,var(--surface) 94%,transparent);padding:6px 0 2px}',
       '.an-studio-root.focus .apex238-panel{display:none!important}',
@@ -125,10 +128,13 @@
     if (window.__anatomy && window.__anatomy.setColorMode) window.__anatomy.setColorMode(prefs.mode);
   }
   var lastParts = null;
+  var tickN = 0;
   setInterval(function () {
+    if (document.hidden) return; /* v5.368 freeze fix: no background churn */
+    tickN++;
     var a = window.__anatomy;
     if (a && a.parts && a.parts.length && a.parts !== lastParts) { lastParts = a.parts; applyMode(); }
-    enhanceEntry();
+    if (tickN % 5 === 1) enhanceEntry(); /* v5.368 was: full button scan every 700ms */
     var root = document.querySelector('.an-root');
     if (root) { dedupe(root); var st = root.querySelector('.an-stage');
       /* v5.307: viewer recreates stage/card/bars on every system switch;
@@ -138,6 +144,7 @@
   }, 700);
 
   function enhanceEntry() {
+    if (document.querySelector('.an-entry')) return;
     document.querySelectorAll('button,a').forEach(function (b) {
       if (/التشريح ثلاثي الأبعاد|3D Anatomy/.test(b.textContent || '') && !b.classList.contains('an-entry')) {
         b.classList.add('an-entry'); b.setAttribute('aria-label', 'التشريح — Anatomy Studio');

@@ -1776,7 +1776,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.367';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.368';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes', 'documents', 'stats'],
@@ -3330,7 +3330,7 @@ const CHAPTERS = [
    'Your maps first, then 15 templates and 15 auto-organize layouts. Tap a node for its five controls: + direct branch, * side branch, full formatting, move. Generate a map from your file by your own description in the generation center.'],
   ['anatomy', 'user', 'التشريح ثلاثي الأبعاد', '3D Anatomy',
    'جسم كامل من BodyParts3D. لا أسماء قبل الضغط: اضغط أي عظمة أو جزء فيصبح باقي الجسم شفافًا وتظهر تسميات الجزء وأجزائه المرتبطة ملوّنة بخطوطها. اضغط مكانًا فارغًا للإلغاء.',
-   'Full body from BodyParts3D. No names before a tap: tap a bone/part and the rest turns transparent while the part and its related parts get colored labels with leader lines. Tap empty space to clear.'],
+   'Full body from BodyParts3D. No names before a tap: tap a bone/part and the rest turns transparent while exactly one label — the tapped part only — appears with a leader line. Bone parts are picked one at a time from the card. Tap empty space to clear.'],
   ['lectures', 'mic', 'تسجيل المحاضرات', 'Lecture recorder',
    'سجّل المحاضرة داخل APEX ثم فرّغها وترجمها وحوّلها لبطاقات وأسئلة من مركز التوليد.',
    'Record lectures inside APEX, then transcribe, translate and turn them into cards and questions from the generation center.'],

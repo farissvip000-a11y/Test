@@ -132,13 +132,99 @@
     for (var j = 0; j < s.length; j++) hsh = (hsh * 31 + s.charCodeAt(j)) >>> 0;
     return BONE_CYCLE[hsh % BONE_CYCLE.length];
   }
+
+  /* v5.368 Fariss: «لوّن أجزاء العظمة، واسم الجزء عند ضغطه» — same derived
+     part anchors as the main viewer (bbox fractions, labelled derived).
+     Each part painted its own colour on the bone; pressing a part shows
+     ONLY that part's name. */
+  var PART_COLORS = ['#e63946','#f4842c','#e8a100','#2a9d3f','#17a398','#2e7cd6','#4361ee','#7c4dbd','#c2188f','#00a6a6','#8ac926','#ef476f','#118ab2'];
+  var BONE_PARTS = [
+      [/^scapula$/, [['Acromion',.82,.94,.5],['Coracoid process',.78,.86,.72],['Glenoid cavity',.9,.78,.5],['Suprascapular notch',.62,.95,.5],['Spine of scapula',.45,.82,.18],['Supraspinous fossa',.4,.9,.3],['Infraspinous fossa',.42,.55,.2],['Subscapular fossa',.42,.55,.8],['Superior border',.45,.97,.5],['Medial border',.08,.55,.5],['Lateral border',.8,.45,.5],['Superior angle',.1,.95,.5],['Inferior angle',.25,.05,.5]]],
+      [/^clavicle$/, [['Sternal end',.06,.5,.5],['Shaft (medial 2/3)',.35,.55,.5],['Conoid tubercle',.78,.35,.5],['Acromial end',.95,.5,.5]]],
+      [/^humerus$/, [['Head',.35,.96,.5],['Greater tubercle',.75,.94,.5],['Lesser tubercle',.3,.92,.8],['Anatomical neck',.45,.9,.5],['Surgical neck',.5,.84,.5],['Deltoid tuberosity',.72,.68,.5],['Shaft',.5,.5,.5],['Medial epicondyle',.12,.06,.5],['Lateral epicondyle',.88,.07,.5],['Trochlea',.35,.03,.5],['Capitulum',.68,.03,.6],['Olecranon fossa',.5,.08,.15]]],
+      [/^radius$/, [['Head',.5,.97,.5],['Neck',.5,.93,.5],['Radial tuberosity',.35,.88,.5],['Shaft',.5,.5,.5],['Styloid process',.85,.04,.5],['Ulnar notch',.15,.05,.5]]],
+      [/^ulna$/, [['Olecranon',.5,.97,.25],['Trochlear notch',.5,.93,.55],['Coronoid process',.5,.9,.75],['Radial notch',.8,.89,.5],['Shaft',.5,.5,.5],['Head',.5,.04,.5],['Styloid process',.25,.03,.5]]],
+      [/^femur$/, [['Head',.22,.97,.5],['Neck',.38,.94,.5],['Greater trochanter',.82,.95,.5],['Lesser trochanter',.35,.88,.3],['Shaft',.5,.55,.5],['Linea aspera',.5,.5,.15],['Medial condyle',.25,.04,.4],['Lateral condyle',.75,.04,.4],['Patellar surface',.5,.06,.85],['Intercondylar fossa',.5,.05,.2]]],
+      [/^tibia$/, [['Medial condyle',.25,.96,.5],['Lateral condyle',.75,.96,.5],['Intercondylar eminence',.5,.98,.5],['Tibial tuberosity',.5,.88,.85],['Shaft',.5,.5,.5],['Medial malleolus',.2,.03,.5],['Fibular notch',.82,.04,.5]]],
+      [/^fibula$/, [['Head',.5,.96,.5],['Neck',.5,.92,.5],['Shaft',.5,.5,.5],['Lateral malleolus',.5,.03,.5]]],
+      [/^patella$/, [['Base',.5,.92,.5],['Apex',.5,.08,.5],['Articular surface',.5,.5,.15]]],
+      [/^hip bone$/, [['Iliac crest',.5,.97,.5],['ASIS',.88,.82,.8],['Iliac fossa',.45,.82,.6],['Acetabulum',.72,.45,.5],['Obturator foramen',.45,.22,.5],['Ischial tuberosity',.3,.05,.3],['Pubic symphysis surface',.9,.3,.7],['Greater sciatic notch',.15,.55,.3]]],
+      [/sternum/, [['Manubrium',.5,.9,.5],['Sternal angle',.5,.74,.6],['Body',.5,.45,.5],['Xiphoid process',.5,.06,.5]]],
+      [/vertebra$/, [['Body',.5,.5,.82],['Pedicle',.3,.55,.55],['Transverse process',.06,.55,.35],['Lamina',.5,.55,.25],['Spinous process',.5,.45,.05]]],
+      [/^atlas$/, [['Anterior arch',.5,.5,.9],['Lateral mass',.1,.5,.5],['Posterior arch',.5,.5,.1]]],
+      [/^axis$/, [['Dens (odontoid)',.5,.85,.7],['Body',.5,.4,.8],['Spinous process',.5,.45,.05]]],
+      [/rib$/, [['Head',.06,.6,.5],['Neck',.16,.65,.5],['Tubercle',.26,.62,.4],['Angle',.4,.55,.3],['Shaft',.7,.4,.5]]],
+      [/metacarpal|metatarsal|phalanx/, [['Base',.5,.92,.5],['Shaft',.5,.5,.5],['Head',.5,.08,.5]]],
+      [/^calcaneus$/, [['Calcaneal tuberosity',.15,.35,.5],['Sustentaculum tali',.55,.75,.7],['Anterior process',.9,.55,.5]]],
+      [/^talus$/, [['Head',.85,.5,.5],['Neck',.65,.6,.5],['Trochlea',.4,.8,.5],['Posterior process',.08,.45,.5]]],
+      [/^sacrum$/, [['Base',.5,.95,.5],['Ala',.1,.88,.5],['Sacral promontory',.5,.97,.8],['Median sacral crest',.5,.55,.15],['Apex',.5,.05,.5]]],
+      [/^mandible$/, [['Condylar process',.92,.92,.3],['Coronoid process',.82,.95,.6],['Ramus',.88,.55,.5],['Angle',.85,.12,.5],['Body',.45,.18,.6],['Mental foramen',.35,.25,.85],['Alveolar part',.45,.45,.6]]]
+  ];
+  function bonePartsFor(x) {
+    var en = String((x && x.en) || '').toLowerCase();
+    for (var i = 0; i < BONE_PARTS.length; i++) if (BONE_PARTS[i][0].test(en)) return BONE_PARTS[i][1];
+    return null;
+  }
+  function nearestPart(parts, nx, ny, nz) {
+    var bi = 0, bd = 1e9;
+    for (var i = 0; i < parts.length; i++) {
+      var d = Math.pow(nx-parts[i][1],2) + Math.pow(ny-parts[i][2],2) + Math.pow(nz-parts[i][3],2);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    return bi;
+  }
+  function bonePartNameAt(hit) {
+    var mesh = hit && hit.object;
+    if (!mesh || !mesh.userData.axoParts || !mesh.geometry || !mesh.geometry.boundingBox) return null;
+    var local = mesh.worldToLocal(hit.point.clone());
+    var bb = mesh.geometry.boundingBox, size = bb.getSize(new (local.constructor)());
+    var nx = (local.x - bb.min.x) / Math.max(1e-6, size.x);
+    var ny = (local.y - bb.min.y) / Math.max(1e-6, size.y);
+    var nz = (local.z - bb.min.z) / Math.max(1e-6, size.z);
+    var i = nearestPart(mesh.userData.axoParts, nx, ny, nz);
+    return { label: mesh.userData.axoParts[i][0], color: PART_COLORS[i % PART_COLORS.length],
+             bone: mesh.userData.axoBoneEn || '' };
+  }
+  function showPartName(pn) {
+    els.nameChip.textContent = '';
+    var dot = h('span', { style: 'display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #1b2430;background:' + pn.color + ';vertical-align:-2px;margin-inline-end:6px' });
+    var title = h('b', {}); title.append(dot); title.append(document.createTextNode(pn.label));
+    els.nameChip.append(title, h('span', { text: (pn.bone ? pn.bone + ' · ' : '') + L('جزء مشتق من حدود العظمة', 'derived region of the bone') }));
+    els.nameChip.hidden = false; S.nameShown = true;
+    els.nameBtn.setAttribute('aria-pressed', 'true');
+  }
+
   function paintBone(THREE, mesh, x, partIdx) {
     var base = new THREE.Color(boneColor(x));
     // parts of one bone: textbook shade steps so borders/parts read apart
     var shade = [0, 0.09, -0.09, 0.16, -0.16, 0.05, -0.05][partIdx % 7];
     var col = base.clone().offsetHSL(0, 0, shade);
+    var parts = bonePartsFor(x);
+    if (parts && mesh.geometry && mesh.geometry.attributes.position) {
+      try {
+        mesh.geometry.computeBoundingBox();
+        var bb0 = mesh.geometry.boundingBox, sz = bb0.getSize(new THREE.Vector3());
+        var pos = mesh.geometry.attributes.position, carr = new Float32Array(pos.count * 3);
+        var cols = parts.map(function (_, i) { return new THREE.Color(PART_COLORS[i % PART_COLORS.length]); });
+        for (var vi = 0; vi < pos.count; vi++) {
+          var bi = nearestPart(parts,
+            (pos.getX(vi) - bb0.min.x) / Math.max(1e-6, sz.x),
+            (pos.getY(vi) - bb0.min.y) / Math.max(1e-6, sz.y),
+            (pos.getZ(vi) - bb0.min.z) / Math.max(1e-6, sz.z));
+          var cc = cols[bi];
+          carr[vi*3] = cc.r * 0.88 + col.r * 0.12;
+          carr[vi*3+1] = cc.g * 0.88 + col.g * 0.12;
+          carr[vi*3+2] = cc.b * 0.88 + col.b * 0.12;
+        }
+        mesh.geometry.setAttribute('color', new THREE.BufferAttribute(carr, 3));
+        mesh.userData.axoPartColors = true;
+        mesh.userData.axoParts = parts;
+        mesh.userData.axoBoneEn = x.en || '';
+        col = new THREE.Color(0xffffff);
+      } catch (e) { /* single bone colour still applies */ }
+    }
     mesh.material = new THREE.MeshStandardMaterial({
-      color: col, roughness: 0.58, metalness: 0, flatShading: true,
+      color: col, roughness: 0.45, metalness: 0, flatShading: false, vertexColors: !!mesh.userData.axoPartColors,
       side: THREE.DoubleSide, emissive: col.clone().multiplyScalar(0.10)
     });
     mesh.userData.boneColor = '#' + col.getHexString();
@@ -268,7 +354,7 @@
       '.axo-head.axo-hidden{display:none}'+
       '.axo-sheet{position:relative}'+
       '.axo-root.axo-picking .axo-sheet{transform:none!important}'+
-      '.axo-grip{touch-action:none;cursor:grab}'+
+      '.axo-grip{touch-action:none;cursor:grab;position:absolute;top:6px;inset-inline-start:56px;z-index:7;min-width:52px;min-height:52px;border-radius:14px;font-size:1.15rem;pointer-events:auto;box-shadow:0 4px 14px rgba(0,0,0,.18)}'+
       '.axo-toggle{position:absolute;top:6px;inset-inline-start:6px;z-index:6;min-height:44px;min-width:44px;border-radius:12px;border:1px solid var(--border,#e5e7eb);background:var(--surface2,#f3f4f6);color:var(--text,#111);cursor:pointer;pointer-events:auto}'+
       '.axo-root:not(.axo-picking) .axo-title{display:none}'+
       '.axo-root:not(.axo-picking) .axo-head .axo-btn{background:color-mix(in srgb,var(--surface,#fff) 88%,transparent)}',
@@ -446,26 +532,87 @@
       if (sessionStorage.getItem('apex.axo.headHidden') === '1') setHeadHidden(true);
     } catch (e) {}
   }
+  /* v5.368 Fariss: «حرّك العظمة أي اتجاه داخل PPT/PDF» — the bone moves
+     ANY direction over the document: ✥ grip (always visible), two-finger
+     drag on the bone, or long-press then drag. One finger still rotates
+     360°, pinch still zooms. Clamp only keeps 70px reachable on screen. */
+  function curPos() { var m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec((els.sheet && els.sheet.style.transform) || ''); return { dx: m ? +m[1] : 0, dy: m ? +m[2] : 0 }; }
+  function moveSheetTo(dx, dy) {
+    if (!els.sheet) return { dx: dx, dy: dy };
+    var cur = curPos(), r = els.sheet.getBoundingClientRect();
+    var baseL = r.left - cur.dx, baseT = r.top - cur.dy;
+    dx = Math.max(70 - (baseL + r.width), Math.min(window.innerWidth - 70 - baseL, dx));
+    dy = Math.max(70 - (baseT + r.height), Math.min(window.innerHeight - 70 - baseT, dy));
+    applyPos(dx, dy); return { dx: dx, dy: dy };
+  }
+  function saveSheetPos(p) { try { localStorage.setItem('apex.axo.pos', JSON.stringify(p)); } catch (e) {} savePosForPage(p.dx, p.dy); }
   function wireDrag() {
     var start = null;
     els.gripBtn.addEventListener('pointerdown', function (e) {
-      var m = /translate\((-?[\d.]+)px,(-?[\d.]+)px\)/.exec(els.sheet.style.transform || '');
-      start = { x: e.clientX, y: e.clientY, dx: m ? +m[1] : 0, dy: m ? +m[2] : 0 };
-      els.gripBtn.setPointerCapture(e.pointerId); e.preventDefault();
+      var cur = curPos();
+      start = { x: e.clientX, y: e.clientY, dx: cur.dx, dy: cur.dy };
+      try { els.gripBtn.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault();
     });
     els.gripBtn.addEventListener('pointermove', function (e) {
       if (!start) return;
-      var dx = start.dx + e.clientX - start.x, dy = start.dy + e.clientY - start.y;
-      dx = Math.max(-window.innerWidth + 90, Math.min(60, dx));
-      dy = Math.max(-window.innerHeight + 90, Math.min(60, dy));
-      applyPos(dx, dy); start.cur = { dx: dx, dy: dy };
+      start.cur = moveSheetTo(start.dx + e.clientX - start.x, start.dy + e.clientY - start.y);
     });
-    var end = function () {
-      if (start && start.cur) { try { localStorage.setItem('apex.axo.pos', JSON.stringify(start.cur)); } catch (e) {} savePosForPage(start.cur.dx, start.cur.dy); }
-      start = null;
-    };
+    var end = function () { if (start && start.cur) saveSheetPos(start.cur); start = null; };
     els.gripBtn.addEventListener('pointerup', end);
     els.gripBtn.addEventListener('pointercancel', end);
+    els.gripBtn.addEventListener('lostpointercapture', end);
+  }
+  function wireBoneMove(canvas) {
+    var ptrs = new Map(), mode = null, start = null, lpTimer = 0;
+    canvas.addEventListener('pointerdown', function (e) {
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (ptrs.size === 1) {
+        var cur = curPos();
+        start = { x: e.clientX, y: e.clientY, dx: cur.dx, dy: cur.dy, cur: null };
+        clearTimeout(lpTimer);
+        lpTimer = setTimeout(function () {
+          if (ptrs.size === 1 && start && Math.hypot(start.x - e.clientX, start.y - e.clientY) < 12) {
+            mode = 'move'; if (S.controls) S.controls.enabled = false;
+            if (navigator.vibrate) try { navigator.vibrate(18); } catch (err) {}
+          }
+        }, 420);
+      } else if (ptrs.size === 2) {
+        clearTimeout(lpTimer);
+        var pts = [...ptrs.values()], cur2 = curPos();
+        start = { x: (pts[0].x + pts[1].x) / 2, y: (pts[0].y + pts[1].y) / 2,
+                  d: Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y), dx: cur2.dx, dy: cur2.dy, cur: null };
+        mode = 'maybe-move';
+      }
+    });
+    canvas.addEventListener('pointermove', function (e) {
+      if (!ptrs.has(e.pointerId)) return;
+      ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (mode === 'move' && start && ptrs.size === 1) {
+        start.cur = moveSheetTo(start.dx + e.clientX - start.x, start.dy + e.clientY - start.y);
+      } else if (mode === 'maybe-move' && start && ptrs.size === 2) {
+        var pts = [...ptrs.values()];
+        var d = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+        var mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+        if (Math.abs(d - start.d) > 26) { mode = 'pinch'; if (S.controls) S.controls.enabled = true; }
+        else if (Math.hypot(mx - start.x, my - start.y) > 6) {
+          mode = 'move2'; if (S.controls) S.controls.enabled = false;
+        }
+      } else if (mode === 'move2' && start && ptrs.size === 2) {
+        var p2 = [...ptrs.values()];
+        start.cur = moveSheetTo(start.dx + (p2[0].x + p2[1].x) / 2 - start.x,
+                                start.dy + (p2[0].y + p2[1].y) / 2 - start.y);
+      }
+    });
+    var end = function (e) {
+      ptrs.delete(e.pointerId); clearTimeout(lpTimer);
+      if (!ptrs.size) {
+        if (start && start.cur) saveSheetPos(start.cur);
+        mode = null; start = null; if (S.controls) S.controls.enabled = true;
+      }
+    };
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
   }
 
   function buildShell() {
@@ -480,13 +627,13 @@
     els.structsBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('البنى', 'Structures'), onclick: function () { els.structs.hidden = !els.structs.hidden; } });
     els.minBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('تصغير', 'Minimize'), text: '–', onclick: function () { minimize(); } });
     els.closeBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إغلاق والعودة للقراءة', 'Close and return to reading'), text: '✕', onclick: function () { close(); } });
-    els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: '⠿' });
-    els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.title, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.minBtn, els.closeBtn);
+    els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: '✥' });
+    els.head = h('div', { class: 'axo-head' }, els.title, els.pickBtn, els.nameBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.minBtn, els.closeBtn);
     var head = els.head;
     els.toggleBtn = h('button', { class: 'axo-toggle', type: 'button', 'aria-expanded': 'true', 'aria-label': L('إخفاء الخيارات', 'Hide options'), text: '⌃', onclick: function () { if (els.head.classList.contains('axo-hidden')) wakeHead(); else { clearTimeout(headTimer); setHeadHidden(true); } } });
 
     els.nameChip = h('div', { class: 'axo-name', hidden: '' });
-    els.hint = h('div', { class: 'axo-hint', text: L('اسحب للتدوير 360° · قرّب بإصبعين أو عجلة الفأرة · اضغط على العضو لإظهار اسمه', 'Drag to orbit 360° · pinch or scroll to zoom · tap the structure to reveal its name') });
+    els.hint = h('div', { class: 'axo-hint', text: L('إصبع: تدوير 360° · إصبعان أو ضغط طويل أو ✥: تحريك العظمة أي اتجاه · قرّب بإصبعين · اضغط جزءًا لاسمه', 'One finger: orbit 360° · two fingers, long-press or ✥: move the bone any direction · pinch: zoom · tap a part for its name') });
     els.loadBar = h('i'); els.loadTxt = h('div', { text: L('جارٍ التحميل…', 'Loading…') });
     els.load = h('div', { class: 'axo-load', hidden: '' }, h('div', { class: 'axo-loadbox' }, els.loadTxt, h('div', { class: 'axo-bar' }, els.loadBar)));
     els.err = h('div', { class: 'axo-err', hidden: '', role: 'alert' });
@@ -508,7 +655,7 @@
     els.text = h('div', { class: 'axo-text', hidden: '' });
 
     els.foot = h('div', { class: 'axo-foot', text: 'BodyParts3D © DBCLS · CC BY 4.0' });
-    var sheet = h('div', { class: 'axo-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('عارض التشريح', 'Anatomy viewer') }, els.toggleBtn, head, els.pick, els.text, els.stage, els.foot);
+    var sheet = h('div', { class: 'axo-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': L('عارض التشريح', 'Anatomy viewer') }, els.toggleBtn, els.gripBtn, head, els.pick, els.text, els.stage, els.foot);
     els.sheet = sheet; restorePos(); wireDrag();
     els.root = h('div', { class: 'axo-root', hidden: '' }, sheet);
     els.mini = h('button', { class: 'axo-mini', type: 'button', hidden: '', text: L('🦴 العودة للعضو', '🦴 Back to structure'), onclick: function () { restore(); } });
@@ -670,11 +817,11 @@
       var THREE = T.THREE;
       if (!S.renderer) {
         S.renderer = new T.THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-        S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.25) /* v5.273 triangle/memory cap */);
+        S.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2.5)); /* v5.368 Fariss: bone quality highest */
         S.renderer.setClearColor(0x000000, 0); // background 100% transparent; organ itself opaque
         S.renderer.outputColorSpace = THREE.SRGBColorSpace;
         S.renderer.toneMapping = THREE.ACESFilmicToneMapping; S.renderer.toneMappingExposure = 1.0; // keep textbook colours saturated, not washed grey
-        els.stage.prepend(S.renderer.domElement);
+        els.stage.prepend(S.renderer.domElement); wireBoneMove(S.renderer.domElement);
         S.camera = new THREE.PerspectiveCamera(42, 1, 0.01, 100);
         S.controls = new T.OrbitControls(S.camera, S.renderer.domElement);
         S.controls.enableDamping = true; S.controls.dampingFactor = 0.08;
@@ -694,7 +841,7 @@
           var nd = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
           var ray = new THREE.Raycaster(); ray.setFromCamera(nd, S.camera);
           var hit = ray.intersectObject(S.group, true)[0];
-          if (hit) { if (S.sameh && hit.object.userData.fj) showStructName(hit.object.userData.fj); else setNameShown(true); flash(hit.object); }
+          if (hit) { var pn = bonePartNameAt(hit); if (pn) showPartName(pn); else if (S.sameh && hit.object.userData.fj) showStructName(hit.object.userData.fj); else setNameShown(true); flash(hit.object); }
         });
       }
       // fresh scene per summon (previous pack geometries disposed)

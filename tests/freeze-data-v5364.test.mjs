@@ -23,8 +23,8 @@ t('auto anatomy path gated', sw.includes('cacheAnatomyCore') && sw.includes('ret
 // data: no retry burn on HTTP/hash
 t('noRetry on HTTP/hash', (sw.match(/noRetry = true/g)||[]).length>=3 && sw.includes('if (e && e.noRetry) break;'));
 // versions
-t('SW 5.367', sw.includes("SW_VERSION = '5.367'"));
-t('script v5.367', html.includes('apex-split.js?v=5.367'));
+t('SW 5.368', sw.includes("SW_VERSION = '5.368'"));
+t('script v5.368', html.includes('apex-split.js?v=5.368'));
 const muse = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
 t('ABSOLUTE never send twice: ref tri-state', muse.includes("return 'ref'") && muse.includes("return 'notfound'") && muse.includes('file_ref_check_failed'));
 t('ref-check failure never falls to full', muse.includes('NEVER fall back to full') && !muse.includes('tryFileRef(head, job.sha).catch(function () { return false; })'));
