@@ -20,12 +20,14 @@ t('generate no mandatory engine', !gen.includes('PPT_FLEX_ENGINE'));
 t('generate no python-pptx', !gen.includes('python-pptx'));
 
 // Studio Muse path: same idea, old conditional prompt gone
-const museBlock = ai.slice(ai.indexOf('v5.385 audit'), ai.indexOf('let blob = null, attName'));
-t('studio muse idea present', museBlock.includes('افهم الفكرة وتصرّف بحرية'));
+const museBlock = ai.slice(ai.indexOf('v5.386 restructure'), ai.indexOf('let blob = null, attName'));
+t('studio muse unified marker', museBlock.includes('[APEX-GENERATE kind=ppt out=file]'));
+t('studio muse same idea builder', museBlock.includes('genPlace.pptPrompt'));
+t('studio muse saved design/device/idea', museBlock.includes('apex_ppt_design') && museBlock.includes('apex_ppt_device') && museBlock.includes('apex_ppt_design_prompt_'));
 t('studio muse no python-pptx', !museBlock.includes('python-pptx'));
 t('studio muse no binding specs', !museBlock.includes('المواصفات الملزمة'));
 t('studio muse no title bars/progress strip', !museBlock.includes('أشرطة واضحة') && !museBlock.includes('شريط تقدم في كل شريحة'));
-t('studio muse user words verbatim', museBlock.includes('وده وصف المستخدم بكلماته'));
+t('studio muse user words verbatim', museBlock.includes('pptDesc: instr.value.trim()'));
 t('no python-pptx anywhere in ai', !ai.includes('python-pptx'));
 
 // Honest residual: in-page builder still exists (Gemini/local)
@@ -33,8 +35,8 @@ t('studio template selector still present (documented residual)', ai.includes('t
 t('buildPptx still present (documented residual)', ai.includes('buildPptx('));
 
 // version
-t('index 5.385', idx.includes('apex-generate.js?v=5.385'));
-t('SW 5.385', sw.includes("SW_VERSION = '5.385'"));
+t('index 5.386', idx.includes('apex-generate.js?v=5.386'));
+t('SW 5.386', sw.includes("SW_VERSION = '5.386'"));
 
 console.log(`ppt-template-audit-v5383: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

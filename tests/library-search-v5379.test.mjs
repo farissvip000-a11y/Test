@@ -28,8 +28,8 @@ t('all-files tab shows subjectless generated files', () => {
 });
 t('latest files section on library home', () => assert.match(lib, /أحدث الملفات في مكتبة APEX/));
 t('recent includes updated/created (generated)', () => assert.match(lib, /d\.lastOpened \|\| d\.updated \|\| d\.created/));
-t('version 5.385', () => {
-  assert.match(idx, /apex-library\.js\?v=5\.385/);
-  assert.match(sw, /SW_VERSION = '5\.385'/);
+t('version 5.386', () => {
+  assert.match(idx, /apex-library\.js\?v=5\.386/);
+  assert.match(sw, /SW_VERSION = '5\.386'/);
 });
 console.log(`library-search-v5379: ${n}/${n} PASS`);

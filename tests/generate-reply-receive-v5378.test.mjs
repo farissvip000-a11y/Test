@@ -29,6 +29,6 @@ t('call timeout covers body', muse.indexOf('Timeout now covers the whole body') 
 t('full fetch only when chat open', muse.includes("missingAttachment && panel.classList.contains('open')"));
 // resume still zero re-send
 t('resumeOnly sends nothing', muse.includes('send = Promise.resolve({ resumed: true })'));
-t('SW 5.385', sw.includes("SW_VERSION = '5.385'"));
+t('SW 5.386', sw.includes("SW_VERSION = '5.386'"));
 console.log(`generate-reply-receive-v5378: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

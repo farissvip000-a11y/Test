@@ -1,4 +1,13 @@
-/* APEX 27 v5.349 — Fariss: «الخريطة الذهنية عايز زولاي او جيمني يولدو لي
+/* APEX 27 v5.386 — PPT restructure (Fariss rated the two chat-built
+   Senku boards 10/10, «ركّز على هيكلة APEX أولًا» + «بتقدر تخلي ابيكس
+   يرسل ليك ملفات»): ONE Muse PPT path (✨ and PPT Studio send the same
+   [APEX-GENERATE kind=ppt] marker + same idea structure + his saved
+   design/device/design-idea), the 10/10 board montage rides as a
+   second visual reference attachment (once, then fingerprint-only),
+   honest PPTX acceptance inspection (boards vs composite shapes vs
+   unknown — displayed, never a rejection gate, file always saved),
+   sent-prompt snapshot in the job record, curFile reset on open.
+   v5.349 — Fariss: «الخريطة الذهنية عايز زولاي او جيمني يولدو لي
    خريطة من المصدر البرسلو ليهم حسب الوصف العايزو انا»: new kind
    'mindmap' in this center (source = tapped card / attached file, the
    description box is Fariss's own spec: focus/depth/language/branches),
@@ -110,15 +119,22 @@
     try { return localStorage.getItem('apex_ppt_design_prompt_' + id) || ''; } catch (e) { return ''; }
   }
   function pptDesignById(id) { for (var i = 0; i < PPT_DESIGNS.length; i++) if (PPT_DESIGNS[i].id === id) return PPT_DESIGNS[i]; return PPT_DESIGNS[0]; }
+  /* v5.386: the visual reference line — idea wording, no conditions.
+     The montage of the two 10/10 boards rides as reference_* fields
+     (apex-muse.js); identity still comes from the chosen design. */
+  var PPT_REFERENCE_LINE = 'المرفق المرجعي (apex-board-reference.jpg) يوريك مستوى اللوحة وتركيبها اللي عجب المستخدم — لوحتان كاملتان جنب بعض كمثال على الروح والمستوى — ده مستوى الجودة، ما تركيب يتنسخ ولا شخصية تتكرر، والهوية والألوان والطابع من التصميم المختار فوق، ما من المرجع.';
   function pptPrompt(p, o) {
     o = o || {};
     var d = pptDesignById(o.pptDesign || 'bones');
     var dev = PPT_DEVICES[o.pptDevice === 'tablet' ? 'tablet' : 'phone'];
     var designPrompt = String(o.pptDesignPrompt || '').trim() || pptDesignPromptSaved(d.id) || pptDesignPromptDefault(d.id);
+    /* Studio has no custom-description box: fall back to the saved
+       custom idea instead of sending an empty «» description. */
+    var customDesc = String(o.pptCustom || '').trim();
     var designIdea = (d.id === 'custom'
-      ? 'التصميم من خيال المستخدم، وده وصفه بكلماته: «' + String(o.pptCustom || '').trim() + '»'
+      ? 'التصميم من خيال المستخدم، وده وصفه بكلماته: «' + (customDesc || designPrompt) + '»'
       : 'التصميم اللي اختاره المستخدم: ' + d.ar) +
-      '\nفكرة التصميم المحفوظة في محل PPT: ' + designPrompt +
+      (d.id === 'custom' && !customDesc ? '' : '\nفكرة التصميم المحفوظة في محل PPT: ' + designPrompt) +
       '\n' + PPT_IDEA;
     return 'اعمل عرض PowerPoint كامل عن: ' + p +
       (String(o.pptDesc || '').trim() ? '\nوده وصف المستخدم بكلماته للي عايزه: «' + String(o.pptDesc).trim() + '»' : '') +
@@ -127,7 +143,109 @@
       '\nكل شريحة درس مكتمل في لوحة واحدة: عنوان EN/AR، النص الأصلي كما هو وتحته ترجمته العربية ملاصقة ليه والمصطلح الإنجليزي بين قوسين، ' +
       'رسم يشرح كلام الشريحة دي وتسميات أجزائه EN/AR واصلة لنقاطها، و«الشرح المفصل للشريحة (Detailed Slide Explanation)» مدمج في اللوحة يشرح كل كلمة بتشبيهات وربط سريري وامتحاني وClinical Hint لما يناسب، ' +
       'عشان الطالب يلقى الدرس كله قدامه في صفحة واحدة وما يتشتت. الكلمات المفتاحية مظللة، والخط واضح ومقروء، والمساحة مستغلة بجمال.' +
+      '\n' + PPT_REFERENCE_LINE +
       '\nارجع بملف PPTX نفسه مرفقًا، خفيف الحجم على نت المستخدم.';
+  }
+
+  /* v5.386 honest acceptance inspection: unzip the returned PPTX and
+     say what it IS — generated boards (each slide ~one full picture,
+     no editable text shapes), composite/editable shapes, or unknown.
+     Display only: the file is saved in every case (Fariss removed the
+     rejection gate); this never blocks or discards anything. */
+  /*__PPTX_CLASSIFY_START__*/
+  function pptxSlideStats(xml, slideCx, slideCy) {
+    var x = String(xml || '');
+    var pics = (x.match(/<p:pic[\s>]/g) || []).length;
+    var shapes = (x.match(/<p:sp[\s>]/g) || []).length;
+    var frames = (x.match(/<p:graphicFrame[\s>]/g) || []).length;
+    var textRuns = (x.match(/<a:t>/g) || []).length;
+    var textShapes = 0;
+    var spParts = x.split(/<p:sp[\s>]/).slice(1);
+    spParts.forEach(function (part) { if (/<a:t>/.test(part.split('</p:sp>')[0])) textShapes++; });
+    var fullPics = 0;
+    if (slideCx > 0 && slideCy > 0) {
+      var picParts = x.split(/<p:pic[\s>]/).slice(1);
+      picParts.forEach(function (part) {
+        var seg = part.split('</p:pic>')[0];
+        var exts = seg.match(/<a:ext cx="(\d+)" cy="(\d+)"/g) || [];
+        exts.forEach(function (e) {
+          var m = e.match(/cx="(\d+)" cy="(\d+)"/);
+          if (m && +m[1] >= slideCx * 0.92 && +m[2] >= slideCy * 0.92) fullPics++;
+        });
+      });
+    }
+    return { pics: pics, shapes: shapes, frames: frames, textRuns: textRuns,
+             textShapes: textShapes, fullPics: fullPics };
+  }
+  function classifyPptxStats(st) {
+    st = st || {};
+    var slides = st.slides | 0, media = st.media | 0, pics = st.pics | 0,
+        full = st.fullPicSlides | 0, textShapes = st.textShapes | 0;
+    var kind;
+    if (!slides) kind = 'unknown';
+    else if (full >= slides && media >= slides && pics === slides && textShapes === 0) kind = 'boards';
+    else if (!media || !pics || textShapes > slides) kind = 'composite';
+    else if (pics >= slides && textShapes <= slides) kind = 'unknown';
+    else kind = 'composite';
+    return { kind: kind, slides: slides, media: media, pics: pics,
+             fullPicSlides: full, textShapes: textShapes,
+             shapes: st.shapes | 0, textRuns: st.textRuns | 0 };
+  }
+  function pptxClassLabel(c, arabic) {
+    if (!c) return '';
+    if (arabic === false) {
+      if (c.kind === 'boards') return '🖼️ Generated boards (' + c.slides + ' slides, ' + c.media + ' pictures)';
+      if (c.kind === 'composite') return '🧩 Composite/editable shapes (' + c.slides + ' slides, ' + c.media + ' pictures, ' + c.textShapes + ' text shapes) — not full generated boards';
+      return '❔ Deck type uncertain — could not inspect the PPTX structure';
+    }
+    if (c.kind === 'boards') return '🖼️ لوحات مولدة (' + c.slides + ' شريحة، ' + c.media + ' صورة)';
+    if (c.kind === 'composite') return '🧩 شرائح مركبة/أشكال (' + c.slides + ' شريحة، ' + c.media + ' صورة، ' + c.textShapes + ' شكل نصي) — ليست لوحات مولدة كاملة';
+    return '❔ نوع العرض غير مؤكد — تعذّر فحص بنية PPTX';
+  }
+  function inspectPptx(blob, zipLib) {
+    var unknown = { kind: 'unknown', slides: 0, media: 0, pics: 0, fullPicSlides: 0, textShapes: 0, shapes: 0, textRuns: 0 };
+    var JSZip = zipLib || (typeof window !== 'undefined' ? window.JSZip : null);
+    if (!blob || !JSZip || !JSZip.loadAsync) return Promise.resolve(unknown);
+    var read = blob.arrayBuffer ? blob.arrayBuffer() : Promise.resolve(blob);
+    return Promise.resolve(read).then(function (buf) { return JSZip.loadAsync(buf); })
+      .then(function (zip) {
+        var names = Object.keys(zip.files);
+        var slideNames = names.filter(function (n) { return /^ppt\/slides\/slide\d+\.xml$/.test(n); });
+        var media = names.filter(function (n) { return /^ppt\/media\/[^/]+$/.test(n); }).length;
+        if (!slideNames.length) return unknown;
+        var pres = zip.file('ppt/presentation.xml');
+        var sizeP = pres ? pres.async('string').then(function (x) {
+          var m = String(x).match(/<p:sldSz[^>]*cx="(\d+)"[^>]*cy="(\d+)"/);
+          return m ? { cx: +m[1], cy: +m[2] } : { cx: 0, cy: 0 };
+        }).catch(function () { return { cx: 0, cy: 0 }; }) : Promise.resolve({ cx: 0, cy: 0 });
+        return sizeP.then(function (sz) {
+          return Promise.all(slideNames.map(function (n) {
+            return zip.file(n).async('string').then(function (xml) {
+              return pptxSlideStats(xml, sz.cx, sz.cy);
+            }).catch(function () { return null; });
+          })).then(function (per) {
+            if (per.some(function (x) { return !x; })) return unknown;
+            var st = { slides: slideNames.length, media: media, pics: 0, fullPicSlides: 0, textShapes: 0, shapes: 0, textRuns: 0 };
+            per.forEach(function (x) {
+              st.pics += x.pics; st.textShapes += x.textShapes; st.shapes += x.shapes; st.textRuns += x.textRuns;
+              if (x.fullPics > 0) st.fullPicSlides++;
+            });
+            return classifyPptxStats(st);
+          });
+        });
+      }).catch(function () { return unknown; });
+  }
+  /*__PPTX_CLASSIFY_END__*/
+  /* v5.386: the 10/10 board montage, precached once with the update;
+     fetched from cache on device, sent once, then fingerprint-only. */
+  var boardRefP = null;
+  function boardReference() {
+    if (!boardRefP) {
+      boardRefP = fetch('apex-board-reference.jpg')
+        .then(function (r) { return r && r.ok ? r.blob() : null; })
+        .catch(function () { return null; });
+    }
+    return boardRefP;
   }
   var TASKS = {
     ppt: { icon: '📊', ar: 'عرض PPT كامل', en: 'Complete PPT', feature: 'ppt',
@@ -207,7 +325,17 @@
   var JOBS_KEY = 'apex_generate_jobs_v1';
   var controllers = {};
   function loadJobs() { try { return JSON.parse(localStorage.getItem(JOBS_KEY) || '[]') || []; } catch (e) { return []; } }
-  function saveJobs(j) { try { localStorage.setItem(JOBS_KEY, JSON.stringify(j.slice(0, 30))); } catch (e) {} }
+  function saveJobs(j) {
+    try {
+      /* v5.386: sentPrompt snapshots are audit gold but bulky — keep the
+         full text on the newest 5 jobs only, so localStorage stays safe. */
+      var slim = j.slice(0, 30).map(function (x, i) {
+        if (i < 5 || !x.sentPrompt) return x;
+        var c = Object.assign({}, x); c.sentPrompt = null; return c;
+      });
+      localStorage.setItem(JOBS_KEY, JSON.stringify(slim));
+    } catch (e) {}
+  }
   function upsertJob(job) {
     var jobs = loadJobs(), i = jobs.findIndex(function (x) { return x.id === job.id; });
     if (i >= 0) jobs[i] = job; else jobs.unshift(job);
@@ -405,16 +533,28 @@
       onStatus: status,
       onProgress: function (done, total) { status(L('رفع المصدر', 'Uploading source') + ' ' + done + '/' + total); } };
     if (spec.file) { opts.blob = spec.file; opts.name = spec.file.name; opts.mime = spec.file.type; }
-    if (TASKS[kind].out === 'file') {
-      if (!relay.askFile) return Promise.reject(new Error(L('مسار الملفات الكاملة غير جاهز في هذه النسخة', 'Complete-file path not ready in this build')));
-      return relay.askFile(prompt, opts).then(function (r) {
-        return { blob: r.blob, name: r.name || outName(kind, 'muse'), mime: r.mime, text: r.text };
+    /* v5.386: PPT tasks carry the visual board reference as a SECOND
+       attachment (reference_* fields, once then fingerprint-only);
+       the source file path is untouched. If the reference asset is
+       somehow unavailable, its prompt line is removed honestly. */
+    var prep = kind === 'ppt' ? boardReference().then(function (refBlob) {
+      if (refBlob) opts.reference = { blob: refBlob, name: 'apex-board-reference.jpg', mime: 'image/jpeg' };
+      else prompt = prompt.replace('\n' + PPT_REFERENCE_LINE, '');
+    }) : Promise.resolve();
+    return prep.then(function () {
+      /* v5.386: snapshot exactly what was sent, for audit. */
+      job.sentPrompt = prompt.slice(0, 6000); upsertJob(job);
+      if (TASKS[kind].out === 'file') {
+        if (!relay.askFile) throw new Error(L('مسار الملفات الكاملة غير جاهز في هذه النسخة', 'Complete-file path not ready in this build'));
+        return relay.askFile(prompt, opts).then(function (r) {
+          return { blob: r.blob, name: r.name || outName(kind, 'muse'), mime: r.mime, text: r.text };
+        });
+      }
+      return relay.ask(prompt, opts).then(function (r) {
+        var text = String(r.text || '').trim();
+        if (!text) throw new Error(L('رد ' + museName() + ' فارغ', 'Empty reply from ' + museName()));
+        return { text: text };
       });
-    }
-    return relay.ask(prompt, opts).then(function (r) {
-      var text = String(r.text || '').trim();
-      if (!text) throw new Error(L('رد ' + museName() + ' فارغ', 'Empty reply from ' + museName()));
-      return { text: text };
     });
   }
 
@@ -510,7 +650,10 @@
       clientId: provider === 'muse' ? ('feat-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)) : null,
       prompt: String(spec.prompt || '').slice(0, 500), fileName: spec.file ? spec.file.name : null,
       pptDesign: spec.pptDesign || null, pptDevice: spec.pptDevice || null,
+      pptCustom: String(spec.pptCustom || '').slice(0, 1000),
+      pptDesignPrompt: String(spec.pptDesignPrompt || '').slice(0, 2000),
       pptDesc: String(spec.pptDesc || '').slice(0, 500),
+      sentPrompt: null, pptClass: null,
       startedAt: Date.now(), endedAt: null, error: null, outputName: null };
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : { signal: null, abort: function () {} };
     controllers[job.id] = ctl;
@@ -528,11 +671,19 @@
       }
       if (!blob) throw new Error(L('لا مخرجات', 'No output'));
       name = name || outName(kind, provider); mime = mime || blob.type;
-      return saveToLibrary(job.id, name, mime, blob).then(function (saved) {
+      /* v5.386: honest acceptance inspection for PPTX — displayed and
+         stored, never a rejection gate; the file saves either way. */
+      var inspectP = kind === 'ppt' ? inspectPptx(blob) : Promise.resolve(null);
+      return Promise.all([saveToLibrary(job.id, name, mime, blob), inspectP]).then(function (both) {
+        var saved = both[0], pptClass = both[1];
         job.state = 'done'; job.endedAt = Date.now(); job.outputName = name; job.saved = !!saved;
+        job.pptClass = pptClass;
         upsertJob(job); delete controllers[job.id];
-        status(L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name);
-        return { job: job, blob: blob, name: name, mime: mime, text: r.text || null, saved: !!saved,
+        status(pptClass && pptClass.kind !== 'boards'
+          ? L('⚠️ وصل ملف لكنه ليس لوحات مولدة كاملة — حُفظ للفحص ولا يُحسب نجاحًا: ', '⚠️ A file arrived but it is not complete generated boards — saved for inspection, not counted as success: ') + name + ' — ' + pptxClassLabel(pptClass, ar())
+          : L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name +
+            (pptClass ? ' — ' + pptxClassLabel(pptClass, ar()) : ''));
+        return { job: job, blob: blob, name: name, mime: mime, text: r.text || null, saved: !!saved, pptClass: pptClass,
           mapId: r.mapId || null, mapTitle: r.mapTitle || null, nodeCount: r.nodeCount || null, mapSaved: !!r.mapSaved };
       });
     }).catch(function (e) {
@@ -571,10 +722,16 @@
         var blob = r.blob, name = r.name, mime = r.mime;
         if (!blob && r.text != null) { name = outName(job.kind, 'muse'); mime = 'text/plain;charset=utf-8'; blob = new Blob([r.text], { type: mime }); }
         if (!blob) throw new Error(L('لا مخرجات', 'No output'));
-        return saveToLibrary(job.id, name, mime, blob).then(function (saved) {
+        var inspectP2 = job.kind === 'ppt' ? inspectPptx(blob) : Promise.resolve(null);
+        return Promise.all([saveToLibrary(job.id, name, mime, blob), inspectP2]).then(function (both) {
+          var saved = both[0], pptClass = both[1];
           job.state = 'done'; job.endedAt = Date.now(); job.outputName = name; job.saved = !!saved; job.error = null;
+          job.pptClass = pptClass;
           upsertJob(job); delete controllers[job.id];
-          status(L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name);
+          status(pptClass && pptClass.kind !== 'boards'
+            ? L('⚠️ وصل ملف لكنه ليس لوحات مولدة كاملة — حُفظ للفحص ولا يُحسب نجاحًا: ', '⚠️ A file arrived but it is not complete generated boards — saved for inspection, not counted as success: ') + name + ' — ' + pptxClassLabel(pptClass, ar())
+            : L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name +
+              (pptClass ? ' — ' + pptxClassLabel(pptClass, ar()) : ''));
         });
       }).catch(function (e) {
         job.state = (e && e.name === 'AbortError') ? 'cancelled' : 'failed';
@@ -640,6 +797,7 @@
         label.appendChild(dn);
       } else label.appendChild(document.createTextNode(dur));
       if (j.outputName) label.appendChild(document.createTextNode(' · ' + j.outputName));
+      if (j.pptClass) label.appendChild(document.createTextNode(' · ' + pptxClassLabel(j.pptClass, ar())));
       if (j.error) label.appendChild(document.createTextNode(' · ' + j.error));
       row.appendChild(label);
       if (j.state === 'running') {
@@ -678,6 +836,7 @@
         ? L('الخريطة محفوظة في Mind Studio وقابلة للتحرير كاملة — وملف JSON في مكتبتك أيضًا.', 'The map is saved in Mind Studio, fully editable — plus a JSON file in your library.')
         : L('تعذّر حفظ الخريطة في Mind Studio (مساحة الجهاز؟) — ملف JSON في مكتبتك، استورده من الاستوديو.', 'Could not save into Mind Studio (device space?) — the JSON file is in your library; import it from the studio.')));
     }
+    if (r.pptClass) resultEl.appendChild(el('p', 'agc-muted', pptxClassLabel(r.pptClass, ar())));
     var dl = el('a', 'agc-btn primary', L('تنزيل ', 'Download ') + r.name);
     dl.href = url; dl.download = r.name;
     resultEl.appendChild(dl);
@@ -792,7 +951,7 @@
       capNote.textContent = !cap
         ? L('⚠ هذا المزوّد لا يولّد هذا النوع في APEX حاليًا — اختر المزوّد الآخر.', '⚠ This provider cannot generate this kind in APEX yet — pick the other provider.')
         : cap === 'studio'
-          ? L('جيمني: العرض من PPT Studio داخل هذه الصفحة (أسفل الأنواع). ' + museName() + ': ملف PPTX كامل مصمم.', 'Gemini: deck via PPT Studio inside this page (under the kinds). ' + museName() + ': complete designed PPTX.')
+          ? L('جيمني: شرائح مركبة قابلة للتحرير من PPT Studio داخل هذه الصفحة (أسفل الأنواع) — ليست لوحات مولدة. ' + museName() + ': لوحات مولدة كاملة في ملف PPTX بالمرجع البصري.', 'Gemini: composite editable slides via PPT Studio inside this page (under the kinds) — not generated boards. ' + museName() + ': complete generated boards in a PPTX with the visual reference.')
           : curProvider === 'muse'
             ? L(museName() + ' يبني الملف الكامل بنفسه ويحفظه في مكتبتك — مهمة داخلية لا تظهر في الدردشة. ملف المصدر يوصله مرة واحدة فقط، وبعدها مرجع خفيف ببصمته بدون استهلاك نت.', museName() + ' builds the complete file itself into your library — internal task, hidden from chat. The source file is uploaded once only; later tasks send a light fingerprint reference.')
             : L('جيمني بمفتاحك المحلي على جهازك فقط.', 'Gemini with your local key, on your device only.');
@@ -899,6 +1058,7 @@
     panel.appendChild(sheet);
     document.body.appendChild(panel);
     panel._paintAll = paintAll;
+    panel._clearFileInput = function () { try { fileIn.value = ''; } catch (e) {} };
     panel._setPrompt = function (p) { if (p) ta.value = p; };
     panel._setHead = function (name) { headSub.textContent = name ? '📄 ' + name : L('اختر النوع — ملفك جاهز مصدرًا', 'Pick a kind — your file is ready as source'); };
     panel._setTools = function (tools) {
@@ -920,8 +1080,11 @@
     opts = opts || {};
     if (TASKS[kind]) curKind = kind;
     curProvider = providerFor(curKind);
-    if (opts.file) curFile = opts.file;
+    /* v5.386: opening without a file must never inherit the previous
+       session's source — reset, and clear the hidden file input too. */
+    curFile = opts.file || null;
     var p = buildPanel();
+    if (!opts.file && p._clearFileInput) p._clearFileInput();
     p._paintAll();
     if (opts.prompt) p._setPrompt(opts.prompt);
     p._setHead(opts.fileName || (opts.file && opts.file.name) || '');
@@ -940,5 +1103,8 @@
 
   window.ApexGenerate = { open: open, run: run, cancel: cancel, tasks: TASKS, order: ORDER, capability: CAP, jobs: loadJobs,
     pptDesigns: PPT_DESIGNS, pptDevices: PPT_DEVICES, pptFlex: PPT_FLEX, pptIdea: PPT_IDEA, pptDesignPromptDefault: pptDesignPromptDefault,
-    _test: { parseMindMap: parseMindMap, buildStudioMap: buildStudioMap, pptPrompt: pptPrompt } };
+    pptPrompt: pptPrompt, pptReferenceLine: PPT_REFERENCE_LINE, boardReference: boardReference,
+    classifyPptx: inspectPptx, pptxClassLabel: pptxClassLabel,
+    _test: { parseMindMap: parseMindMap, buildStudioMap: buildStudioMap, pptPrompt: pptPrompt,
+             classifyPptxStats: classifyPptxStats, pptxSlideStats: pptxSlideStats, inspectPptx: inspectPptx } };
 })();
