@@ -150,7 +150,7 @@ const MORE_GROUPS = [
   ['تعلّم', 'Learn', [['anatomy', 'user', 'nav_anatomy'], ['lectures', 'mic', 'nav_lectures'], ['audiolec', 'audiolec', 'nav_audiolec'], ['exams', 'exam', 'nav_exams'], ['ai', 'ai', 'nav_ai']]],
   ['تنظيم', 'Organize', [['today', 'target', 'nav_today'], ['planner', 'planner', 'nav_planner'], ['notes', 'note', 'nav_notes'], ['pomodoro', 'timer', 'nav_pomodoro'], ['stats', 'stats', 'nav_stats'], ['search', 'search', 'nav_search']]],
   ['مجتمع', 'Community', [['social', 'target', 'nav_social']]],
-  ['حساب', 'Account', [['profile', 'user', 'nav_profile'], ['settings', 'settings', 'nav_settings'], ['backup', 'backup', 'nav_backup']]]
+  ['حساب', 'Account', [['profile', 'user', 'nav_profile'], ['settings', 'settings', 'nav_settings'], ['help', 'info', 'nav_help'], ['backup', 'backup', 'nav_backup']]]
 ];
 const MORE = MORE_GROUPS.flatMap((g) => g[2]);
 
@@ -1398,7 +1398,7 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.331'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.355'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;
@@ -1482,6 +1482,7 @@ const ROUTES = {
   notes:     () => Promise.resolve().then(() => __r('js/features/notes/notes.js')),
   ai:        () => loadQuality().then(() => __r('js/features/ai/assistant.js')),
   settings:  () => Promise.resolve().then(() => __r('js/features/settings/settings.js')),
+  help:      () => Promise.resolve().then(() => __r('js/features/help/help.js')),
   backup:    () => loadQuality().then(() => __r('js/features/backup/backup.js')),
   lectures:  () => Promise.resolve().then(() => __r('js/features/lectures/lectures.js')),
   search:    () => Promise.resolve().then(() => __r('js/features/search/search.js')),
@@ -1710,7 +1711,18 @@ async function showNow(title, body) {
   try {
     if (isNative() && plugin()) {
       await plugin().schedule({ notifications: [{ id: numId(title + Date.now()), title, body, schedule: { at: new Date(Date.now() + 400) } }] });
-    } else if ('Notification' in window && Notification.permission === 'granted') new Notification(title, { body, icon: 'assets/icons/icon.svg' });
+    } else if ('Notification' in window && Notification.permission === 'granted') {
+      /* v5.355 Fariss: notifications stopped — on Android Chrome the
+         Notification constructor throws (SW registration must show it),
+         and the throw was swallowed, so NOTHING ever appeared. */
+      const opts = { body, icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', tag: 'apex27-' + title, renotify: true, data: { url: './' } };
+      let shown = false;
+      try {
+        const reg = navigator.serviceWorker && await navigator.serviceWorker.ready;
+        if (reg && reg.showNotification) { await reg.showNotification(title, opts); shown = true; }
+      } catch (e) { /* fall through to constructor (desktop) */ }
+      if (!shown) new Notification(title, opts);
+    }
   } catch (e) { console.warn(e); }
 }
 
@@ -1845,7 +1857,7 @@ Object.defineProperty(exports,'AR',{enumerable:true,get:()=>AR});
 // Arabic strings (RTL). Keys must match strings-en.js (checked by tests/test-i18n.mjs).
 const AR = {
 tagline: 'تطبيق تنظيم الدراسة الجامعية', nav_home: 'الرئيسية', nav_social: 'APEX SOCIAL', nav_videotr: 'مشغل الفيديو', nav_audiolec: 'الشرح الصوتي', nav_library: 'مكتبة الملفات', nav_flashcards: 'بطاقات المراجعة', nav_planner: 'خطة الدراسة والمهام', nav_stats: 'الإحصائيات',
-nav_pomodoro: 'مؤقت التركيز', nav_exams: 'الامتحانات', nav_notes: 'الملاحظات', nav_lectures: 'تسجيل المحاضرات', nav_ai: 'مساعد الذكاء الاصطناعي', nav_settings: 'الإعدادات', nav_backup: 'النسخ الاحتياطي', nav_more: 'باقي الأقسام',
+nav_pomodoro: 'مؤقت التركيز', nav_exams: 'الامتحانات', nav_notes: 'الملاحظات', nav_lectures: 'تسجيل المحاضرات', nav_ai: 'مساعد الذكاء الاصطناعي', nav_settings: 'الإعدادات', nav_help: 'مساعدة', nav_backup: 'النسخ الاحتياطي', nav_more: 'باقي الأقسام',
 close: 'إغلاق', cancel: 'إلغاء', save: 'حفظ', save_and_new: 'حفظ وإضافة أخرى', delete: 'حذف', edit: 'تعديل', rename: 'إعادة تسمية', move: 'نقل', open: 'فتح', back: 'رجوع', next: 'التالي', previous: 'السابق', confirm: 'تأكيد', none: 'بدون', saved: 'تم الحفظ', deleted: 'تم الحذف', export: 'تصدير', more: 'المزيد', today: 'اليوم', min: 'د', true: 'صح', false: 'خطأ', correct: 'صحيح', wrong: 'خطأ', partial: 'جزئي', name: 'الاسم', title: 'العنوان', date: 'التاريخ', type: 'النوع', size: 'الحجم', subject: 'المادة', subjects: 'المواد', folder: 'المجلد', deck: 'المجموعة', decks: 'المجموعات', tags: 'الوسوم', tags_ph: 'وسوم مفصولة بمسافة', untitled: 'بدون عنوان', favorite: 'مفضلة', unfavorite: 'إزالة من المفضلة', favorites: 'المفضلة', recent: 'الأخيرة', field_required: '{f} مطلوب', invalid_value: 'قيمة غير صالحة', please_wait: 'يرجى الانتظار…', not_found: 'غير موجود', total: 'الإجمالي', overdue: 'متأخر', completed: 'مكتمل', planned: 'المخطط', priority: 'الأولوية', duration_min: 'المدة (دقيقة)', start_time: 'وقت البدء', end_time: 'وقت الانتهاء', end_after_start: 'يجب أن يكون وقت الانتهاء بعد وقت البدء', progress_note: 'ملاحظة',
 welcome_title: 'أهلاً بك في APEX 27', your_name: 'اسمك', language: 'اللغة', get_started: 'ابدأ', theme: 'المظهر', light: 'فاتح', dark: 'داكن', week_starts: 'يبدأ الأسبوع يوم', day_sat: 'السبت', day_sun: 'الأحد', day_mon: 'الاثنين', works_offline: 'يعمل بدون إنترنت', version: 'الإصدار', db_version: 'إصدار قاعدة البيانات', platform: 'المنصة', about: 'حول التطبيق', settings_sub: 'التفضيلات والأهداف والإشعارات والبيانات',
 good_morning: 'صباح الخير', good_afternoon: 'مساء الخير', good_evening: 'مساء النور', hero_sub: 'إليك ملخص دراستك لليوم.', start_focus: 'ابدأ التركيز', review_cards: 'راجع البطاقات', daily_progress: 'التقدم اليومي', weekly_progress: 'التقدم الأسبوعي', total_hours: 'إجمالي ساعات الدراسة', hours_studied: 'ساعة دراسة', sessions_n: '{n} جلسة مسجلة', of_goal: 'من هدف {m} د', of_n: 'من {n}', todays_tasks: 'مهام اليوم', no_tasks_today: 'لا توجد مهام لليوم.', view_all: 'عرض الكل', upcoming_deadlines: 'المواعيد النهائية القادمة', no_deadlines: 'لا توجد مواعيد خلال 14 يومًا.', in_days: 'بعد {n} أيام', cards_due_today: 'بطاقات مستحقة اليوم', reviews_goal: '{n} / {g} مراجعة اليوم', quick_pomodoro: 'مؤقت تركيز سريع', focus_today_n: 'جلسات التركيز اليوم: {n}', continue_studying: 'واصل الدراسة', nothing_to_continue: 'افتح مستندًا من المكتبة ليظهر هنا.', recent_subjects: 'المواد المفتوحة مؤخرًا', daily_achievements: 'إنجازات اليوم', ach_focus: 'أكمل جلسة تركيز', ach_goal: 'حقق {m} دقيقة دراسة', ach_cards: 'راجع 20 بطاقة', ach_task: 'أنجز مهمة', ach_exam: 'أدِّ امتحانًا', subject_progress: 'تقدم المواد', learned_pct: '{p}% متعلم',
@@ -1937,7 +1949,7 @@ Object.defineProperty(exports,'EN',{enumerable:true,get:()=>EN});
 // English strings. Keep keys in sync with strings-ar.js (checked by tests/test-i18n.mjs).
 const EN = {
 tagline: 'University Study Organizer', nav_home: 'Home', nav_social: 'APEX SOCIAL', nav_videotr: 'Video Player', nav_audiolec: 'Audio Lectures', nav_library: 'Library', nav_flashcards: 'Flashcards', nav_planner: 'Study Plan & Tasks', nav_stats: 'Statistics',
-nav_pomodoro: 'Focus Timer', nav_exams: 'Exams', nav_notes: 'Notes', nav_lectures: 'Lecture Recorder', nav_ai: 'AI Assistant', nav_settings: 'Settings', nav_backup: 'Backup & Restore', nav_more: 'More sections',
+nav_pomodoro: 'Focus Timer', nav_exams: 'Exams', nav_notes: 'Notes', nav_lectures: 'Lecture Recorder', nav_ai: 'AI Assistant', nav_settings: 'Settings', nav_help: 'Help', nav_backup: 'Backup & Restore', nav_more: 'More sections',
 close: 'Close', cancel: 'Cancel', save: 'Save', save_and_new: 'Save & add another', delete: 'Delete', edit: 'Edit', rename: 'Rename', move: 'Move', open: 'Open', back: 'Back', next: 'Next', previous: 'Previous', confirm: 'Confirm', none: 'None', saved: 'Saved', deleted: 'Deleted', export: 'Export', more: 'More', today: 'Today', min: 'min', true: 'True', false: 'False', correct: 'Correct', wrong: 'Wrong', partial: 'Partial', name: 'Name', title: 'Title', date: 'Date', type: 'Type', size: 'Size', subject: 'Subject', subjects: 'Subjects', folder: 'Folder', deck: 'Deck', decks: 'Decks', tags: 'Tags', tags_ph: 'Space-separated tags', untitled: 'Untitled', favorite: 'Favorite', unfavorite: 'Remove favorite', favorites: 'Favorites', recent: 'Recent', field: 'Field', field_name: 'Field name', field_value: 'Value', field_required: '{f} is required', invalid_value: 'Invalid value', please_wait: 'Please wait…', not_found: 'Not found', total: 'Total', overdue: 'Overdue', completed: 'Completed', planned: 'Planned', priority: 'Priority', duration_min: 'Duration (min)', start_time: 'Start time', end_time: 'End time', end_after_start: 'End time must be after start time', progress_note: 'Note', 
 welcome_title: 'Welcome to APEX 27', your_name: 'Your name', language: 'Language', get_started: 'Get started', theme: 'Theme', light: 'Light', dark: 'Dark', week_starts: 'Week starts on', day_sat: 'Saturday', day_sun: 'Sunday', day_mon: 'Monday', works_offline: 'Works offline', version: 'Version', db_version: 'Database version', platform: 'Platform', about: 'About', settings_sub: 'Preferences, goals, notifications and data', 
 good_morning: 'Good morning', good_afternoon: 'Good afternoon', good_evening: 'Good evening', hero_sub: 'Here is your study overview for today.', start_focus: 'Start focus', review_cards: 'Review cards', daily_progress: 'Daily progress', weekly_progress: 'Weekly progress', total_hours: 'Total study hours', hours_studied: 'hours studied', sessions_n: '{n} sessions recorded', of_goal: 'of {m} min goal', of_n: 'of {n}', todays_tasks: "Today's tasks", no_tasks_today: 'No tasks for today.', view_all: 'View all', upcoming_deadlines: 'Upcoming deadlines', no_deadlines: 'No deadlines in the next 14 days.', in_days: 'in {n} days', cards_due_today: 'Flashcards due today', reviews_goal: '{n} / {g} reviews today', quick_pomodoro: 'Quick Focus Timer', focus_today_n: 'Focus sessions today: {n}', continue_studying: 'Continue studying', nothing_to_continue: 'Open a document in the library to continue here.', recent_subjects: 'Recently opened subjects', daily_achievements: 'Daily achievements', ach_focus: 'Complete a focus session', ach_goal: 'Reach {m} minutes of study', ach_cards: 'Review 20 flashcards', ach_task: 'Complete a task', ach_exam: 'Take an exam', subject_progress: 'Subject progress', learned_pct: '{p}% learned', 

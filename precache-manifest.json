@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "4a86e994821647f3a4b445a49c3f6e2b0dbcc856e43e9ab9d9bed5002a20c737",
-  "s": 133540,
-  "gz": 39089,
+  "h": "d56f270680a48fcf801af4300437f73fe67234c619b11987c188847e742b5beb",
+  "s": 134379,
+  "gz": 39254,
   "g": "shell"
  },
  {
@@ -239,9 +239,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "b8991a0767e4a1d9c1101663fedf0758354b1be4107a83ccf3bbdf89e7080a1c",
-  "s": 279833,
-  "gz": 89465,
+  "h": "e7028d1e669da660ad5612f8ffb348e0dfec3359dc1268f116bb770b7ff0c7e2",
+  "s": 280638,
+  "gz": 89786,
   "g": "critical"
  },
  {
@@ -253,9 +253,9 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "85e8d0a546f95cf3ec113aa2b492df30d9d58d220955636609e8f5a3314c6ff7",
-  "s": 327836,
-  "gz": 96099,
+  "h": "cbe0e07ff7fce992fe5c2feb09a932f76f7db10a3da3fb48fb28f6d39f6b1562",
+  "s": 339981,
+  "gz": 100584,
   "g": "critical"
  },
  {
@@ -288,9 +288,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "c6fd10242d660c81c0d37030f7203e6f76ad82b690d72fa4ed02cdd3b021d1b4",
-  "s": 502752,
-  "gz": 158528,
+  "h": "7b621d306bcb0086d839a649345048afced4ba936f3c9449d2d31a79c74c2332",
+  "s": 502843,
+  "gz": 158562,
   "g": "critical"
  },
  {
@@ -407,9 +407,9 @@
  },
  {
   "u": "./audio-lecture.js",
-  "h": "b5e375b6506b682407a6248b2b3255d2f07c6c2b86a7437f253e6d18140af114",
-  "s": 94540,
-  "gz": 33323,
+  "h": "dacbf557fc5cc80e03876f75bbd95cbd6f26a446911a71c2580ed75db676ef2a",
+  "s": 94836,
+  "gz": 33410,
   "g": "optional"
  },
  {
@@ -547,9 +547,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "a32db4cfed7f47c6857cf0bd1771514acac21a45b9e30010b285a33dac2a3f09",
-  "s": 132149,
-  "gz": 38619,
+  "h": "641c8cf2ef80d3bc19da4093971f78852389da869250e00fc2a0ff5e1470a9f9",
+  "s": 133970,
+  "gz": 39211,
   "g": "optional"
  },
  {

@@ -391,6 +391,32 @@
     return go();
   }
   function postMessage(m) { return call('/v1/apex/messages', { method: 'POST', body: m }); }
+  /* v5.355 Fariss: notifications stopped — the client NEVER subscribed
+     to Web Push and the relay never sent, so a closed app got nothing.
+     Subscribe once permission is granted + linked; relay wakes the SW
+     with a content-free push on every Muse reply. */
+  var pushBusy = false;
+  function b64uToBytes(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); while (s.length % 4) s += '='; var bin = atob(s), out = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+  function ensurePush() {
+    if (pushBusy || !configured()) return Promise.resolve(false);
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return Promise.resolve(false);
+    if (Notification.permission !== 'granted') return Promise.resolve(false);
+    pushBusy = true;
+    return navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription().then(function (sub) {
+        if (sub) return sub;
+        return call('/v1/push/key', { tries: 2 }).then(function (j) {
+          if (!j || !j.key) throw new Error('no_vapid_key');
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(j.key) });
+        });
+      });
+    }).then(function (sub) {
+      return call('/v1/push', { method: 'PUT', body: { sub: sub.toJSON() }, tries: 2 }).then(function () { return true; });
+    }).catch(function () { return false; }).then(function (ok) { pushBusy = false; return ok; });
+  }
+  window.__apexPushSubscribe = ensurePush;
+  try { navigator.serviceWorker && navigator.serviceWorker.addEventListener('message', function (e) { if (e.data && e.data.type === 'apex-push-resubscribe') ensurePush(); }); } catch (e) {}
+  setTimeout(function () { ensurePush(); }, 4000);
   /* v5.322: large attachments go in 700k-char chunks (D1 row limit ~2MB was
      silently eating big files). Small ones keep the single-shot path. */
   function postMessageChunked(m, onProgress) {

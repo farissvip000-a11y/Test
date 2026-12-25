@@ -689,7 +689,7 @@ async function render(root) {
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
-    const labPool = []; for (let i = 0; i < 9; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.354 Fariss: zero names before tap; after tap, tapped part + its related labels, each coloured */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
+    const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.354 Fariss: zero names before tap; after tap, tapped part + its related labels, each coloured */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
     const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
     stage.append(views); // v5.290: card/list live BELOW the stage in flow — nothing covers the model
@@ -2038,7 +2038,7 @@ async function render(root) {
       scored.sort((a, b) => b.score - a.score || a.d - b.d);
       const seen = new Set([dispName(p).toLowerCase()]);
       for (const { x } of scored) {
-        if (relSet.size >= 8) break;
+        if (relSet.size >= 0) break; /* v5.357 Fariss: ONE label only — the tapped part; no related labels, no distraction */
         const nm = dispName(x).toLowerCase(); if (seen.has(nm)) continue; seen.add(nm);
         relSet.add(x.i);
       }
