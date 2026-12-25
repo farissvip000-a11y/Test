@@ -472,7 +472,7 @@
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : { signal: null, abort: function () {} };
     controllers[job.id] = ctl;
     upsertJob(job);
-    var status = function (msg) { if (spec.onStatus) spec.onStatus(msg, job); paintStatus(msg); };
+    var lastMsg = null; var status = function (msg) { if (spec.onStatus) spec.onStatus(msg, job); paintStatus(msg); if (msg !== lastMsg) { lastMsg = msg; renderJobs(); } };
     status(L('بدأت مهمة ', 'Started ') + L(TASKS[kind].ar, TASKS[kind].en) + ' · ' + (provider === 'muse' ? museName() : 'Gemini'));
     var work = provider === 'muse' ? runClaude(kind, spec, job, ctl, status) : runGemini(kind, spec, job, ctl, status);
     if (kind === 'mindmap') work = work.then(function (r) { return finishMindMap(r, provider, status); });
@@ -515,7 +515,7 @@
       resumedJobs[job.id] = true;
       var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : { signal: null, abort: function () {} };
       controllers[job.id] = ctl;
-      var status = function (msg) { paintStatus(msg); };
+      var lastMsg2 = null; var status = function (msg) { paintStatus(msg); if (msg !== lastMsg2) { lastMsg2 = msg; renderJobs(); } };
       status(L('استئناف مهمة ', 'Resuming ') + L(TASKS[job.kind].ar, TASKS[job.kind].en) + ' — بلا إعادة إرسال…');
       var remain = Math.max(5 * 60 * 1000, 30 * 60 * 1000 - (Date.now() - (job.startedAt || Date.now())));
       var work = TASKS[job.kind].out === 'file'
@@ -559,7 +559,28 @@
     curPptDevice = (Math.min(screen.width || 0, screen.height || 0) >= 600) ? 'tablet' : 'phone';
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
   function paintStatus(msg) { if (statusEl) statusEl.textContent = msg || ''; }
-  function fmtDur(ms) { var s = Math.round(ms / 1000); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
+  function fmtDur(ms) { var s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's'; }
+  /* v5.376 Fariss: running job sat at «0s» for minutes — duration was
+     computed once at render and nothing ever re-rendered while waiting.
+     Tick ONLY the duration text nodes, 1s, only while panel open + a job
+     running; no DOM rebuild (freeze lesson), stops itself otherwise. */
+  var jobTicker = null;
+  function tickJobs() {
+    if (!jobsEl || !panel || !panel.classList.contains('open') || document.hidden) { stopJobTicker(); return; }
+    var any = false;
+    jobsEl.querySelectorAll('.agc-dur').forEach(function (n) {
+      any = true;
+      var t = fmtDur(Date.now() - (+n.getAttribute('data-started') || Date.now()));
+      if (n.textContent !== t) n.textContent = t;
+    });
+    if (!any) stopJobTicker();
+  }
+  function stopJobTicker() { if (jobTicker) { clearInterval(jobTicker); jobTicker = null; } }
+  function ensureJobTicker() {
+    if (jobTicker) return;
+    if (!loadJobs().some(function (j) { return j.state === 'running'; })) return;
+    jobTicker = setInterval(tickJobs, 1000);
+  }
   function renderJobs() {
     if (!jobsEl) return;
     var jobs = loadJobs().slice(0, 8);
@@ -569,7 +590,15 @@
       var row = el('div', 'agc-job');
       var stateAr = { running: '⏳ يعمل', done: '✅ تم', failed: '✖ فشل', cancelled: '⏹ أُلغي' }[j.state] || j.state;
       var dur = j.endedAt ? fmtDur(j.endedAt - j.startedAt) : fmtDur(Date.now() - j.startedAt);
-      row.appendChild(el('span', null, TASKS[j.kind].icon + ' ' + L(TASKS[j.kind].ar, TASKS[j.kind].en) + ' · ' + (j.provider === 'muse' ? museName() : 'Gemini') + ' · ' + stateAr + ' · ' + dur + (j.outputName ? ' · ' + j.outputName : '') + (j.error ? ' · ' + j.error : '')));
+      var label = el('span', null, TASKS[j.kind].icon + ' ' + L(TASKS[j.kind].ar, TASKS[j.kind].en) + ' · ' + (j.provider === 'muse' ? museName() : 'Gemini') + ' · ' + stateAr + ' · ');
+      if (j.state === 'running') {
+        var dn = el('span', 'agc-dur', dur);
+        dn.setAttribute('data-started', String(j.startedAt || Date.now()));
+        label.appendChild(dn);
+      } else label.appendChild(document.createTextNode(dur));
+      if (j.outputName) label.appendChild(document.createTextNode(' · ' + j.outputName));
+      if (j.error) label.appendChild(document.createTextNode(' · ' + j.error));
+      row.appendChild(label);
       if (j.state === 'running') {
         var cb = el('button', 'agc-btn small danger', L('إلغاء', 'Cancel'));
         cb.onclick = function () { cancel(j.id); };
@@ -577,6 +606,7 @@
       }
       jobsEl.appendChild(row);
     });
+    ensureJobTicker();
   }
   function showResult(r) {
     if (!resultEl) return;

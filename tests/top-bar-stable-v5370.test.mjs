@@ -17,6 +17,6 @@ t('bar scrolls horizontally only', js.includes('overflow-x:auto;overflow-y:hidde
 t('bar confined to second pane (absolute inside it)', js.includes('.apex-split-pane{position:relative;') && js.includes('.apex-split-head{display:flex!important;position:absolute;top:0;left:0;right:0;'));
 t('bar never fixed across whole screen / original half', !/apex-split-head\{display:flex!important;position:fixed/.test(js));
 t('close still hides controls', js.includes("document.body.classList.remove('apex-split-controls');\n    window.dispatchEvent"));
-t('SW version 5.374', sw.includes("SW_VERSION = '5.374'"));
+t('SW version 5.374', sw.includes("SW_VERSION = '5.376'"));
 console.log(`\n${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);
