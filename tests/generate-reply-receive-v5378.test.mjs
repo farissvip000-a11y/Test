@@ -1,4 +1,4 @@
-// v5.378 Fariss: after update, resumed PPT job sat at 18m «استئناف انتظار»
+// v5.383 Fariss: after update, resumed PPT job sat at 18m «استئناف انتظار»
 // while the reply was already answered on the relay. Cause: ask() poll
 // fetched FULL history (every attachment body joined) every few seconds;
 // on mobile it never finished, so the answered reply was never seen.
@@ -29,6 +29,6 @@ t('call timeout covers body', muse.indexOf('Timeout now covers the whole body') 
 t('full fetch only when chat open', muse.includes("missingAttachment && panel.classList.contains('open')"));
 // resume still zero re-send
 t('resumeOnly sends nothing', muse.includes('send = Promise.resolve({ resumed: true })'));
-t('SW 5.378', sw.includes("SW_VERSION = '5.378'"));
+t('SW 5.383', sw.includes("SW_VERSION = '5.383'"));
 console.log(`generate-reply-receive-v5378: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);
