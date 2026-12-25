@@ -375,7 +375,7 @@ __d["js/app.js"] = function(exports) {
         const check = () => {
           try {
             const last = +localStorage.getItem("apex-sw-check-at") || 0;
-            if (Date.now() - last < 6e5) return;
+            if (Date.now() - last < 36e5) return; /* v5.391: SW update check at most hourly, was every 10min (~22KB gz each) */
             localStorage.setItem("apex-sw-check-at", String(Date.now()));
           } catch (e) {
           }
@@ -5157,7 +5157,7 @@ __d["js/services/repo.js"] = function(exports) {
   }
   async function setDocProgress(id, pct) {
     const d = await db.get("documents", id);
-    if (d) await db.put("documents", { ...d, progress: Math.max(0, Math.min(100, Math.round(pct))), updated: Date.now() });
+    if (d) await db.put("documents", { ...d, progress: Math.max(0, Math.min(100, Math.round(pct))) }); // v5.390: reading progress must not bump library order
   }
 };
 __d["js/services/planner-logic.js"] = function(exports) {

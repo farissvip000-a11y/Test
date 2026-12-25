@@ -3,7 +3,7 @@
   var CFG_KEY = "apex-muse-config", OUT_KEY = "apex-muse-outbox", MSG_KEY = "apex-muse-msgs", SEEN_KEY = "apex-muse-seen", AVA_KEY = "apex-avatars-v1";
   var DEFAULT_NAME = "Muse";
   var MAX_FILE = 100 * 1024 * 1024, MAX_TEXT = 2e4;
-  var POLL_FAST_MS = 1500, POLL_IDLE_MS = 15e3, POLL_BACKOFF_MS = 3e4, POLL_BG_MS = 3e5;
+  var POLL_FAST_MS = 4e3, POLL_IDLE_MS = 6e4, POLL_BACKOFF_MS = 6e4, POLL_BG_MS = 9e5; /* v5.391 data-quiet: waiting 4s, panel idle 60s, background 15min */
   function cleanName(n) {
     return String(n || "").replace(/[<>\u0000-\u001f]/g, "").trim().slice(0, 24) || DEFAULT_NAME;
   }
@@ -444,7 +444,7 @@
     };
     inp.click();
   }
-  function countRelayBytes(txt) {
+  function countRelayBytes(txt, dir) {
     try {
       if (!txt) return;
       var bytes = typeof TextEncoder !== "undefined" ? new TextEncoder().encode(txt).length : txt.length;
@@ -452,8 +452,10 @@
       var k = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
       var u = JSON.parse(localStorage.getItem("apex-data-usage-v1") || "{}");
       if (!u.days) u.days = {};
-      if (!u.days[k]) u.days[k] = { relay: 0 };
+      if (!u.days[k]) u.days[k] = { relay: 0, relay_up: 0, relay_down: 0 };
       u.days[k].relay = (u.days[k].relay || 0) + bytes;
+      if (dir === "up") u.days[k].relay_up = (u.days[k].relay_up || 0) + bytes;
+      else u.days[k].relay_down = (u.days[k].relay_down || 0) + bytes;
       var keys = Object.keys(u.days).sort();
       while (keys.length > 31) delete u.days[keys.shift()];
       localStorage.setItem("apex-data-usage-v1", JSON.stringify(u));
@@ -468,6 +470,7 @@
       } catch (e) {
       }
     }, opts.timeoutMs || 6e4) : null;
+    if (opts.body) countRelayBytes(JSON.stringify(opts.body), "up");
     return fetch(cfg.base + path, {
       method: opts.method || "GET",
       headers: Object.assign(
@@ -484,7 +487,7 @@
       }
       var etag = r.headers && r.headers.get ? r.headers.get("etag") : null;
       return r.text().then(function(txt) {
-        countRelayBytes(txt);
+        countRelayBytes(txt, "down");
         try {
           return JSON.parse(txt || "{}");
         } catch (e) {
@@ -494,7 +497,7 @@
         if (timer) clearTimeout(timer);
         if (!r.ok && r.status !== 409) {
           var e = new Error(j.error || "http_" + r.status);
-          e.status = r.status;
+          e.status = r.status; e.message_ar = j.message_ar || null;
           throw e;
         }
         if (etag) j.__etag = etag;
@@ -598,7 +601,13 @@
         });
       });
     }).then(function(sub) {
+      var subJson = JSON.stringify(sub.toJSON());
+      try {
+        var prev = JSON.parse(localStorage.getItem("apex-push-sent-v1") || "null");
+        if (prev && prev.json === subJson && Date.now() - prev.ts < 7 * 24 * 36e5) return true;
+      } catch (e) {}
       return call("/v1/push", { method: "PUT", body: { sub: sub.toJSON() }, tries: 2 }).then(function() {
+        try { localStorage.setItem("apex-push-sent-v1", JSON.stringify({ json: subJson, ts: Date.now() })); } catch (e) {}
         return true;
       });
     }).catch(function() {
@@ -908,6 +917,8 @@
           favorite: 0,
           lastOpened: 0,
           progress: 0,
+          created: Date.now(),
+          updated: Date.now(),
           textCache: "\u0645\u0646 \u062F\u0631\u062F\u0634\u0629 " + cleanName(cfg && cfg.name) + " \u2014 \u0645\u062D\u0641\u0648\u0638 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627"
         });
       });
@@ -1425,7 +1436,7 @@
           throw et;
         }
         if (opts.onStatus) opts.onStatus("\u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0631\u062F " + name() + " \u062F\u0627\u062E\u0644 APEX\u2026");
-        return sleep(Date.now() - askStarted < 9e4 ? POLL_FAST_MS : 3e3).then(poll);
+        return sleep(Date.now() - askStarted < 6e4 ? POLL_FAST_MS : Date.now() - askStarted < 3e5 ? 8e3 : 15e3).then(poll);
       }).catch(function(e) {
         if (e && (e.code === "muse-no-file" || e.code === "muse-timeout" || e.name === "AbortError")) throw e;
         if (opts.signal && opts.signal.aborted) {
@@ -2614,6 +2625,27 @@
       });
     };
     f.appendChild(go);
+    /* v5.389 FRIEND SHARING: friend enters host's one-time code; own
+       account/mailbox, answered by host's Muse on the shared quota with
+       the SAME limits as the host, no expiry. Privacy both ways. */
+    f.appendChild(el('div', 'amr-note',
+      '🤝 عندك كود مشاركة صديق؟ ادخله هنا: حسابك منفصل وخصوصيتك محفوظة، ورسائلك يرد عليها Muse صديقك من حصته المشتركة وبنفس حدوده، بلا انتهاء.'));
+    var famI = field('كود مشاركة الصديق', 'text', 'XXXX-XXXX', '');
+    var famGo = el('button', 'amr-btn', 'دخول بمشاركة الصديق'); famGo.type = 'button';
+    famGo.onclick = function () {
+      var base = normalizeBase(urlI.value);
+      if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
+      if (!consent.checked) return renderSetup('علّم على الموافقة الصريحة أولًا.', keep);
+      famGo.disabled = true; famGo.textContent = 'جارٍ الدخول…';
+      cfg = { base: base, token: null, name: 'Muse' };
+      call('/v1/family/redeem', { method: 'POST', body: { consent: true, code: famI.value } })
+        .then(function (j) {
+          cfg.token = j.apex_token; cfg.name = 'Muse'; cfg.family_member = true; cfg.family_label = j.label || 'صديق';
+          save(CFG_KEY, cfg); renderChat(); refreshInbox();
+        })
+        .catch(function (e) { cfg = null; renderSetup('فشل الدخول: ' + (e.message_ar || e.message), keep); });
+    };
+    f.appendChild(famGo);
     var guideBtn = el("button", "amr-btn", "\u{1F4D6} \u0634\u0631\u062D \u0627\u0644\u0631\u0628\u0637 \u0627\u0644\u062A\u0641\u0635\u064A\u0644\u064A (\u0646\u0633\u062E/\u0645\u0634\u0627\u0631\u0643\u0629)");
     guideBtn.type = "button";
     guideBtn.onclick = function() {
@@ -2706,6 +2738,54 @@
       }
       f.appendChild(wrap);
     });
+    /* v5.389 FRIEND SHARING management */
+    if (cfg && cfg.family_member) {
+      f.appendChild(el('div', 'amr-note',
+        '🤝 أنت داخل بمشاركة صديق: رسائلك يرد عليها Muse صديقك من حصته المشتركة وبنفس حدوده، بلا انتهاء. حسابك منفصل: لا ترى رسائله ولا ملفاته، وهو لا يرى محتوى رسائلك — عدّاد استعمال فقط عنده.'));
+    } else if (cfg && cfg.token) {
+      var famBox = el('div', 'amr-form');
+      famBox.appendChild(el('div', 'amr-note',
+        '🤝 مشاركة صديق: ولّد كودًا لمرة واحدة وشاركه مع صديقك. حسابه منفصل وخصوصيتكما محفوظة، ويستعمل حصتك المشتركة بنفس حدودك تمامًا وبلا انتهاء؛ استهلاكه ينقص المتاح لك. ترى عدّاد استعماله فقط، لا محتوى رسائله، وتقدر توقفه فورًا.'));
+      var famList = el('div', 'amr-form'); famBox.appendChild(famList);
+      var famMsg = el('div', 'amr-note', ''); famBox.appendChild(famMsg);
+      function famRefresh() {
+        call('/v1/family/list').then(function (j) {
+          famList.textContent = '';
+          (j.members || []).forEach(function (m) {
+            var row = el('div', 'amr-librow');
+            var mid = el('span');
+            mid.append(el('div', null, '🤝 ' + (m.label || 'صديق') + (m.revoked ? ' — موقوف' : '')),
+              el('div', 'amr-note', 'اليوم: ' + m.msgs_today + ' رسالة · ' + m.gens_today + ' توليد · ' + formatSize(m.bytes_today) + ' ملفات'));
+            var btn = el('button', 'amr-btn' + (m.revoked ? '' : ' danger'), m.revoked ? 'إعادة تفعيل' : 'إيقاف فوري');
+            btn.type = 'button';
+            btn.onclick = function () {
+              if (!m.revoked && !confirm('إيقاف مشاركة صديقك فورًا؟ تتوقف رسائله الجديدة وتبقى القديمة عنده.')) return;
+              call('/v1/family/revoke', { method: 'POST', body: { member_id: m.member_id, revoked: !m.revoked } })
+                .then(famRefresh).catch(function () { famMsg.textContent = 'فشل — حاول تاني.'; });
+            };
+            row.append(mid, btn); famList.appendChild(row);
+          });
+          if (!(j.members || []).length) famList.appendChild(el('div', 'amr-note', 'لا مشاركة صديق بعد.'));
+          if (j.pending_invites) famList.appendChild(el('div', 'amr-note', 'أكواد مولّدة لم تُستعمل بعد: ' + j.pending_invites));
+        }).catch(function () { famMsg.textContent = 'تعذّر جلب عدّاد المشاركة — تأكد من النت.'; });
+      }
+      var famInvite = el('button', 'amr-btn primary', '🤝 توليد كود مشاركة لصديق'); famInvite.type = 'button';
+      famInvite.onclick = function () {
+        famInvite.disabled = true;
+        call('/v1/family/invite', { method: 'POST', body: { label: 'صديق' } }).then(function (j) {
+          famMsg.textContent = '';
+          var ta = el('textarea'); ta.readOnly = true; ta.rows = 3;
+          ta.value = 'كود مشاركة صديق في APEX: ' + j.code + '\nافتح APEX ← زر Muse ← إعدادات الربط/الربط ← «كود مشاركة الصديق» والصقه. الكود لمرة واحدة وينتهي بعد 48 ساعة إن لم يُستعمل.';
+          ta.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit';
+          var copy = el('button', 'amr-btn', 'نسخ الكود'); copy.type = 'button';
+          copy.onclick = function () { ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(ta.value); copy.textContent = 'تم النسخ'; };
+          famBox.append(ta, copy); famInvite.disabled = false; famRefresh();
+        }).catch(function (e) { famInvite.disabled = false; famMsg.textContent = 'فشل توليد الكود: ' + (e.message_ar || e.message); });
+      };
+      famBox.appendChild(famInvite);
+      f.appendChild(famBox);
+      famRefresh();
+    }
     action("\u{1F4C1} \u0648\u0633\u0627\u0626\u0637\u064A \u2014 \u0627\u0644\u0645\u062D\u0641\u0648\u0638\u0629 \u0639\u0644\u0649 \u062C\u0647\u0627\u0632\u0643 (\u062A\u0634\u062A\u063A\u0644 \u0623\u0648\u0641\u0644\u0627\u064A\u0646)", "", renderMediaLibrary);
     action("\u062A\u0635\u062F\u064A\u0631 \u0631\u0633\u0627\u0626\u0644\u064A (JSON)", "", function() {
       call("/v1/export").then(function(j) {
