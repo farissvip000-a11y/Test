@@ -1389,6 +1389,7 @@ __d["js/features/ai/ai-actions.js"] = function(exports) {
         }
         window.ApexGenerate.open("ppt", {
           file,
+          sourceFolder: { subjectId: d.subjectId || null, folderId: d.folderId || null },
           fileName: d.name || "",
           prompt: L("\u0645\u0646 \u0645\u0644\u0641: ", "From file: ") + (d.name || ""),
           tools: [
@@ -1436,7 +1437,7 @@ __d["js/features/ai/ai-actions.js"] = function(exports) {
               }
               m.close();
               const prompt = kind === "video-translate" || kind === "transcribe" ? "" : L("\u0645\u0646 \u0645\u0644\u0641: ", "From file: ") + (d.name || "");
-              window.ApexGenerate.open(kind, { file, prompt });
+              window.ApexGenerate.open(kind, { file, prompt, sourceFolder: { subjectId: d.subjectId || null, folderId: d.folderId || null } });
             };
             const kinds = [
               ["ppt", "\u{1F4CA}", L("\u0639\u0631\u0636 PPT \u0643\u0627\u0645\u0644", "Complete PPT")],

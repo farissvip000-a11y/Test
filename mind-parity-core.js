@@ -8,7 +8,7 @@
 'use strict';
 const SCHEMA = 2;
 const uid = () => 'n' + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
-const escXml = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const escXml = s => String(s === null || s === undefined ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 
 /* ---------- schema v2 migration (idempotent, non-destructive) ---------- */
 function migrate(map) {

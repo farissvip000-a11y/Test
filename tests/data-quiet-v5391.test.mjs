@@ -1,0 +1,11 @@
+import fs from 'node:fs'; import assert from 'node:assert';
+const muse=fs.readFileSync('apex-muse.js','utf8'), core=fs.readFileSync('apex-core.js','utf8'), sw=fs.readFileSync('service-worker.js','utf8');
+assert.match(sw,/SW_VERSION = '5\.391'/);
+assert.match(muse,/POLL_FAST_MS = 4e3, POLL_IDLE_MS = 6e4, POLL_BACKOFF_MS = 6e4, POLL_BG_MS = 9e5/,'poll 4s/60s/15min');
+assert.match(muse,/askStarted < 6e4 \? POLL_FAST_MS : Date\.now\(\) - askStarted < 3e5 \? 8e3 : 15e3/,'generation wait 4/8/15s');
+assert.match(core,/last < 36e5/,'SW update check hourly');
+assert.match(muse,/apex-push-sent-v1/,'push subscribe once');
+assert.match(muse,/relay_up/); assert.match(muse,/relay_down/);
+assert.match(muse,/countRelayBytes\(JSON\.stringify\(opts\.body\), "up"\)/,'upload counted');
+assert.match(muse,/countRelayBytes\(txt, "down"\)/,'download counted');
+console.log('data-quiet-v5391 PASS');

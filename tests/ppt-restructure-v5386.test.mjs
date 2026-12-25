@@ -118,8 +118,8 @@ t('curFile reset on open without file', gen.includes('curFile = opts.file || nul
 t('file input cleared too', gen.includes('_clearFileInput'));
 
 // ---- version ----
-t('index 5.388 generate+ai+muse', idx.includes('apex-generate.js?v=5.388') && idx.includes('apex-ai.js?v=5.388') && idx.includes('apex-muse.js?v=5.388'));
-t('SW 5.388', sw.includes("SW_VERSION = '5.388'"));
+t('index 5.391 generate+ai+muse', idx.includes('apex-generate.js?v=5.391') && idx.includes('apex-ai.js?v=5.391') && idx.includes('apex-muse.js?v=5.391'));
+t('SW 5.391', sw.includes("SW_VERSION = '5.391'"));
 
 // ---- P0 meeting hardening ----
 t('reference quality-not-copy', gen.includes('ما تركيب يتنسخ ولا شخصية تتكرر'));
