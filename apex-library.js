@@ -20,6 +20,34 @@ __d["js/features/library/library.js"] = function(exports) {
   const L = (a, e) => getLang2() === "ar" ? a : e;
   const T = L;
   const KIND_ICON = { note: "note", txt: "file", docx: "file", pptx: "file", image: "image", pdf: "file", audio: "mic", video: "play", other: "file" };
+  // v5.390 Fariss: «الملفات اي شئ في مجلد عايز ما يكون مشتتات ساي» — every file lives in a folder.
+  // Subject folders are real; files with no subject fall into ONE automatic folder by origin.
+  // Virtual grouping only: no record is moved, copied or deleted, so old data migrates with zero loss.
+  const AUTO_FOLDERS = [
+    { key: "generated", ar: "\u0645\u0644\u0641\u0627\u062A \u0645\u0648\u0644\u0651\u062F\u0629", en: "Generated files", icon: "ai" },
+    { key: "received", ar: "\u0645\u0644\u0641\u0627\u062A \u0645\u0633\u062A\u0644\u0645\u0629", en: "Received files", icon: "download" },
+    { key: "media", ar: "\u0648\u0633\u0627\u0626\u0637\u064A", en: "My media", icon: "image" },
+    { key: "unfiled", ar: "\u063A\u064A\u0631 \u0645\u0635\u0646\u0641\u0629", en: "Unfiled", icon: "folder" }
+  ];
+  const autoFolder = (key) => AUTO_FOLDERS.find((f) => f.key === key) || AUTO_FOLDERS[3];
+  function autoFolderKey(d) {
+    if (d.subjectId) return null;
+    const id = String(d.id || ""), tc = String(d.textCache || "");
+    if (id.indexOf("doc-gen-") === 0 || tc.indexOf("\u0645\u0631\u0643\u0632 \u0627\u0644\u062A\u0648\u0644\u064A\u062F") >= 0) return "generated";
+    if (id.indexOf("doc-muse-") === 0 || tc.indexOf("\u0645\u0646 \u062F\u0631\u062F\u0634\u0629") >= 0) return "received";
+    if (d.kind === "image" || d.kind === "video" || d.kind === "audio") return "media";
+    return "unfiled";
+  }
+  const docAdded = (d) => d.created || d.updated || 0;
+  // Stable order: newest added first; reading/progress never reshuffles; ties by name then id.
+  const sortDocs = (list) => list.slice().sort((a, b) => docAdded(b) - docAdded(a) || String(a.name || "").localeCompare(String(b.name || "")) || String(a.id).localeCompare(String(b.id)));
+  function folderLabel(d, subjects) {
+    const s = subjects.find((x) => x.id === d.subjectId);
+    if (s) return s.name;
+    const f = autoFolder(autoFolderKey(d));
+    return getLang2() === "ar" ? f.ar : f.en;
+  }
+  const folderStats = (list) => `${t("n_documents", { n: list.length })} \xB7 ${fmtBytes(list.reduce((a, d) => a + (d.size || 0), 0))}`;
   const urls = [];
   const extraCleanups = [];
   const track = (u) => {
@@ -34,6 +62,7 @@ __d["js/features/library/library.js"] = function(exports) {
     const [mode, id, id2] = args;
     if (mode === "doc") await viewDoc(root, id, params);
     else if (mode === "s") await subjectView(root, id, id2 || null);
+    else if (mode === "f") await autoFolderView(root, id);
     else await rootView(root, params);
     return cleanup;
   }
@@ -76,7 +105,7 @@ __d["js/features/library/library.js"] = function(exports) {
     const subjects = await repo.listSubjects();
     const folders = await db.getAll("folders");
     const excluded = excludeFolderId ? await repo.descendantFolderIds(excludeFolderId) : /* @__PURE__ */ new Set();
-    const opts = [];
+    const opts = [{ value: "|", label: L("\u063A\u064A\u0631 \u0645\u0635\u0646\u0641\u0629", "Unfiled") }];
     for (const s2 of subjects) {
       opts.push({ value: `${s2.id}|`, label: s2.name });
       const walk = (parent, depth) => folders.filter((f2) => f2.subjectId === s2.id && (f2.parentId || null) === parent && !excluded.has(f2.id)).sort((a, b) => a.name.localeCompare(b.name)).forEach((f2) => {
@@ -88,7 +117,7 @@ __d["js/features/library/library.js"] = function(exports) {
     const r = await formDialog({ title: t("move_to"), fields: [{ name: "dest", label: t("destination"), type: "select", options: opts, value: `${subjectId || ""}|` }] });
     if (!r) return null;
     const [s, f] = r.dest.split("|");
-    return { subjectId: s, folderId: f || null };
+    return { subjectId: s || null, folderId: f || null };
   }
   async function rootView(root, params) {
     const prefs = getPrefs();
@@ -96,6 +125,7 @@ __d["js/features/library/library.js"] = function(exports) {
     let tab = params.tab || "subjects";
     let sem = params.sem || "";
     let q = params.q || "";
+    let allFolder = "", allKind = "";
     const body = h("div");
     const searchBox = h("input", { type: "search", placeholder: t("search_library"), value: q, "aria-label": t("search_library"), dir: "auto", autocomplete: "off" });
     const semSlot = h("span");
@@ -108,7 +138,7 @@ __d["js/features/library/library.js"] = function(exports) {
       t("nav_library"),
       t("library_sub"),
       overflowMenu([{ icon: "plus", label: t("add_semester"), run: addSemester }]),
-      h("button", { class: "btn btn-primary", "data-primary": "1", onclick: () => addSubject(), html: icon("plus") + `<span>${t("add_subject")}</span>` })
+      h("button", { class: "btn btn-primary", "data-primary": "1", onclick: () => addSubject(), html: icon("plus") + `<span>${L("\u0645\u062C\u0644\u062F \u062C\u062F\u064A\u062F", "New folder")}</span>` })
     ), body);
     let drawSeq = 0;
     const draw = async () => {
@@ -161,21 +191,48 @@ __d["js/features/library/library.js"] = function(exports) {
         out.append(await docGrid(hits, subjects, view, null, rootDocMenu, snippets));
         if (!hits.length) out.append(emptyState(t("no_results"), "empty-library"));
       } else if (tab === "all") {
-        const all = docs.slice().sort((a, b) => Math.max(b.updated || 0, b.created || 0) - Math.max(a.updated || 0, a.created || 0));
-        out.append(h("h3", { class: "mb" }, L("\u0643\u0644 \u0645\u0644\u0641\u0627\u062A \u0645\u0643\u062A\u0628\u0629 APEX", "All APEX library files") + ` (${all.length})`));
-        out.append(all.length ? await docGrid(all, subjects, view, null, rootDocMenu) : emptyState(t("no_results"), "empty-library"));
+        const kinds = [...new Set(docs.map((d) => d.kind))].sort();
+        const bar = h("div", { class: "toolbar" },
+          h("select", { "aria-label": L("\u0627\u0644\u0645\u062C\u0644\u062F", "Folder"), onchange: (e) => { allFolder = e.target.value; draw(); } },
+            h("option", { value: "" }, L("\u0643\u0644 \u0627\u0644\u0645\u062C\u0644\u062F\u0627\u062A", "All folders")),
+            subjects.map((s) => h("option", { value: "s:" + s.id, selected: allFolder === "s:" + s.id }, s.name)),
+            AUTO_FOLDERS.map((f) => h("option", { value: "f:" + f.key, selected: allFolder === "f:" + f.key }, getLang2() === "ar" ? f.ar : f.en))),
+          h("select", { "aria-label": L("\u0627\u0644\u0646\u0648\u0639", "Type"), onchange: (e) => { allKind = e.target.value; draw(); } },
+            h("option", { value: "" }, L("\u0643\u0644 \u0627\u0644\u0623\u0646\u0648\u0627\u0639", "All types")),
+            kinds.map((k) => h("option", { value: k, selected: allKind === k }, String(k).toUpperCase()))));
+        out.append(bar);
+        const inFolder = (d) => !allFolder || (allFolder.indexOf("s:") === 0 ? d.subjectId === allFolder.slice(2) : autoFolderKey(d) === allFolder.slice(2));
+        const pool = docs.filter((d) => inFolder(d) && (!allKind || d.kind === allKind));
+        const groups = [];
+        for (const s of subjects) { const g = sortDocs(pool.filter((d) => d.subjectId === s.id)); if (g.length) groups.push([s.name, g]); }
+        for (const f of AUTO_FOLDERS) { const g = sortDocs(pool.filter((d) => autoFolderKey(d) === f.key)); if (g.length) groups.push([getLang2() === "ar" ? f.ar : f.en, g]); }
+        if (!groups.length) out.append(emptyState(t("no_results"), "empty-library"));
+        for (const [label, g] of groups) {
+          out.append(h("h3", { class: "mb mt" }, "\uD83D\uDCC1 " + label + " \xB7 " + folderStats(g)));
+          out.append(await docGrid(g, subjects, view, null, rootDocMenu));
+        }
       } else if (tab === "favorites") {
-        const fav = docs.filter((d) => d.favorite);
+        const fav = sortDocs(docs.filter((d) => d.favorite));
         out.append(fav.length ? await docGrid(fav, subjects, view, null, rootDocMenu) : emptyState(t("no_favorites"), "empty-library"));
       } else if (tab === "recent") {
-        const rec = docs.filter((d) => d.lastOpened || d.updated || d.created).sort((a, b) => Math.max(b.lastOpened || 0, b.updated || 0, b.created || 0) - Math.max(a.lastOpened || 0, a.updated || 0, a.created || 0)).slice(0, 24);
+        const rec = docs.filter((d) => d.lastOpened).sort((a, b) => b.lastOpened - a.lastOpened || docAdded(b) - docAdded(a)).slice(0, 24);
         out.append(rec.length ? await docGrid(rec, subjects, view, null, rootDocMenu) : emptyState(t("no_recent"), "empty-library"));
       } else {
-        const latest = docs.slice().sort((a, b) => Math.max(b.updated || 0, b.created || 0) - Math.max(a.updated || 0, a.created || 0)).slice(0, 12);
-        if (latest.length) {
-          out.append(h("h3", { class: "mb" }, L("\u0623\u062D\u062F\u062B \u0627\u0644\u0645\u0644\u0641\u0627\u062A \u0641\u064A \u0645\u0643\u062A\u0628\u0629 APEX", "Latest files in the APEX library")));
-          out.append(await docGrid(latest, subjects, view, null, rootDocMenu));
-          out.append(h("h3", { class: "mb mt" }, t("subjects")));
+        // Folders only on the home screen: no loose files scattered above the subjects.
+        const autoGrid = h("div", { class: (view === "grid" ? "grid auto" : "grid") + (view === "list" ? " listview" : "") });
+        for (const f of AUTO_FOLDERS) {
+          const g = docs.filter((d) => autoFolderKey(d) === f.key);
+          if (!g.length) continue;
+          autoGrid.append(h("div", { class: "card tile click", onclick: () => go(`library/f/${f.key}`) },
+            h("div", { class: "cover", style: `background-image:${coverUri(f.key, "subject")}` }),
+            h("div", { class: "body grow" },
+              h("b", { class: "ellipsis", style: { display: "block" } }, "\uD83D\uDCC1 " + (getLang2() === "ar" ? f.ar : f.en)),
+              h("div", { class: "small muted" }, folderStats(g)))));
+        }
+        if (autoGrid.children.length) {
+          out.append(h("h3", { class: "mb" }, L("\u0645\u062C\u0644\u062F\u0627\u062A \u062A\u0644\u0642\u0627\u0626\u064A\u0629", "Automatic folders")));
+          out.append(autoGrid);
+          out.append(h("h3", { class: "mb mt" }, L("\u0645\u062C\u0644\u062F\u0627\u062A \u0627\u0644\u0645\u0648\u0627\u062F", "Subject folders")));
         }
         const list = (await orderItems(subjects, "subjects")).filter((s) => !sem || s.semesterId === sem);
         if (!list.length) out.append(emptyState(t("no_subjects"), "empty-library", h("button", { class: "btn", onclick: () => addSubject(), html: icon("plus") + `<span>${t("add_subject")}</span>` })));
@@ -198,10 +255,10 @@ __d["js/features/library/library.js"] = function(exports) {
                   h("b", { class: "grow ellipsis" }, s.name),
                   h("button", { class: "btn small icon ghost", "aria-label": t("more"), onclick: (e) => {
                     e.stopPropagation();
-                    subjectMenu(s, draw);
+                    subjectMenu(s, draw, cnt);
                   }, html: icon("more") })
                 ),
-                h("div", { class: "small muted" }, `${t("n_documents", { n: cnt })}${semName ? " \xB7 " + semName : ""}`),
+                h("div", { class: "small muted" }, `${folderStats(docs.filter((d) => d.subjectId === s.id))}${semName ? " \xB7 " + semName : ""}`),
                 h("div", { class: "mt-s" }, progressBar(pr)),
                 h("div", { class: "small muted" }, `${pr}%`)
               )
@@ -247,6 +304,10 @@ __d["js/features/library/library.js"] = function(exports) {
       actionSheet(d.name, [
         { icon: "eye", label: t("open"), run: () => go(`library/doc/${d.id}`) },
         ...aiAvailable(d) ? [{ icon: "ai", label: t("ai_btn"), run: () => aiMenu(d) }] : [],
+        { icon: "folder", label: L("\u0646\u0642\u0644 \u0625\u0644\u0649 \u0645\u062C\u0644\u062F", "Move to folder"), run: async () => {
+          const dest = await folderPicker(d.subjectId);
+          if (dest) { await repo.moveDocument(d.id, dest); toast(t("saved"), "ok"); draw(); }
+        } },
         { icon: "star", label: d.favorite ? t("unfavorite") : t("favorite"), run: async () => {
           await db.put("documents", { ...d, favorite: d.favorite ? 0 : 1 });
           draw();
@@ -267,7 +328,7 @@ __d["js/features/library/library.js"] = function(exports) {
         } }
       ]);
     }
-    function subjectMenu(s, redraw) {
+    function subjectMenu(s, redraw, cnt) {
       actionSheet(s.name, [
         { icon: "edit", label: t("rename"), run: async () => {
           const r = await formDialog({ title: t("rename"), fields: [{ name: "name", label: t("name"), value: s.name, required: true }] });
@@ -284,6 +345,13 @@ __d["js/features/library/library.js"] = function(exports) {
             redraw();
           }
         } },
+        ...cnt === 0 ? [{ icon: "trash", label: L("\u062D\u0630\u0641 \u0627\u0644\u0645\u062C\u0644\u062F \u0627\u0644\u0641\u0627\u0631\u063A", "Delete empty folder"), danger: true, run: async () => {
+          if (await confirmDialog(L("\u062D\u0630\u0641 \u0627\u0644\u0645\u062C\u0644\u062F \u0627\u0644\u0641\u0627\u0631\u063A \u00AB", "Delete empty folder \u00AB") + s.name + "\u00BB\u061F")) {
+            await repo.deleteSubject(s.id);
+            toast(t("deleted"));
+            redraw();
+          }
+        } }] : [],
         { icon: "trash", label: t("delete"), danger: true, run: async () => {
           const c = await repo.subjectCounts(s.id);
           if (await confirmDialog(t("confirm_delete_subject", { name: s.name, docs: c.docs, folders: c.folders, tasks: c.tasks, notes: c.notes }))) {
@@ -294,6 +362,42 @@ __d["js/features/library/library.js"] = function(exports) {
         } }
       ]);
     }
+  }
+  async function autoFolderView(root, key) {
+    const f = autoFolder(key);
+    const prefs = getPrefs();
+    let view = prefs.libraryView;
+    const body = h("div");
+    const out = h("div");
+    body.append(out);
+    root.append(pageHead(
+      "\uD83D\uDCC1 " + (getLang2() === "ar" ? f.ar : f.en),
+      L("\u0643\u0644 \u0645\u0644\u0641 \u0647\u0646\u0627 \u064A\u0645\u0643\u0646 \u0646\u0642\u0644\u0647 \u0644\u0645\u062C\u0644\u062F \u0645\u0627\u062F\u0629 \u0645\u0646 \u0642\u0627\u0626\u0645\u0629 \u0627\u0644\u0645\u0644\u0641", "Any file here can be moved into a subject folder from its menu"),
+      h("button", { class: "btn ghost", onclick: () => go("library") }, L("\u0631\u062C\u0648\u0639 \u0644\u0644\u0645\u0643\u062A\u0628\u0629", "Back to library"))
+    ), body);
+    const draw = async () => {
+      const [subjects, docs] = await Promise.all([repo.listSubjects(), db.getAll("documents")]);
+      const g = sortDocs(docs.filter((d) => autoFolderKey(d) === f.key));
+      out.textContent = "";
+      out.append(h("h3", { class: "mb" }, folderStats(g)));
+      const menu = (d) => actionSheet(d.name, [
+        { icon: "eye", label: t("open"), run: () => go(`library/doc/${d.id}`) },
+        ...aiAvailable(d) ? [{ icon: "ai", label: t("ai_btn"), run: () => aiMenu(d) }] : [],
+        { icon: "folder", label: L("\u0646\u0642\u0644 \u0625\u0644\u0649 \u0645\u062C\u0644\u062F", "Move to folder"), run: async () => {
+          const dest = await folderPicker(d.subjectId);
+          if (dest) { await repo.moveDocument(d.id, dest); toast(t("saved"), "ok"); draw(); }
+        } },
+        { icon: "edit", label: t("rename"), run: async () => {
+          const r = await formDialog({ title: t("rename"), fields: [{ name: "name", label: t("name"), value: d.name, required: true }] });
+          if (r) { await db.update("documents", d.id, { name: r.name }); draw(); }
+        } },
+        { icon: "trash", label: t("delete"), danger: true, run: async () => {
+          if (await confirmDialog(t("confirm_delete_doc", { name: d.name }))) { await repo.deleteDocument(d.id); toast(t("deleted")); draw(); }
+        } }
+      ]);
+      out.append(g.length ? await docGrid(g, subjects, view, null, menu) : emptyState(t("folder_empty"), "empty-library"));
+    };
+    await draw();
   }
   async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
     const grid = h("div", { class: view === "grid" ? "grid auto" : "grid listview" });
@@ -318,7 +422,7 @@ __d["js/features/library/library.js"] = function(exports) {
               menuFn(d);
             }, html: icon("more") }) : null
           ),
-          h("div", { class: "small muted" }, `${d.kind.toUpperCase()} \xB7 ${fmtBytes(d.size || 0)}${subj ? " \xB7 " + subj.name : ""}${d.updated ? " \xB7 " + fmtDate(new Date(d.updated), getLang2(), { dateStyle: "medium" }) : ""}`),
+          h("div", { class: "small muted" }, `${d.kind.toUpperCase()} \xB7 ${fmtBytes(d.size || 0)} \xB7 \uD83D\uDCC1 ${folderLabel(d, subjects)}${docAdded(d) ? " \xB7 " + fmtDate(new Date(docAdded(d)), getLang2(), { dateStyle: "medium" }) : " \xB7 " + L("\u0628\u062F\u0648\u0646 \u062A\u0627\u0631\u064A\u062E", "no date")}`),
           d.progress ? h("div", { class: "mt-s" }, progressBar(d.progress)) : null,
           snippets && snippets[d.id] ? h(
             "p",

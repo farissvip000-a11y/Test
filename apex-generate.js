@@ -551,7 +551,7 @@
     if (/\.(txt|md)$/.test(n)) return "txt";
     return "other";
   }
-  function saveToLibrary(id, name, mime, blob) {
+  function saveToLibrary(id, name, mime, blob, source) {
     var docId = "doc-gen-" + id, blobId = "blob-gen-" + id;
     return idbPut("blobs", { id: blobId, blob, size: blob.size, type: mime || blob.type || "" }).then(function(ok) {
       if (!ok) return false;
@@ -562,12 +562,14 @@
         kind: libraryKind(mime, name),
         mime: mime || blob.type || null,
         size: blob.size,
-        subjectId: null,
-        folderId: null,
+        subjectId: source && source.subjectId || null,
+        folderId: source && source.folderId || null,
         blobId,
         favorite: 0,
         lastOpened: 0,
         progress: 0,
+        created: Date.now(),
+        updated: Date.now(),
         textCache: "\u0645\u0646 \u0645\u0631\u0643\u0632 \u0627\u0644\u062A\u0648\u0644\u064A\u062F \u2014 \u0645\u062D\u0641\u0648\u0638 \u062A\u0644\u0642\u0627\u0626\u064A\u064B\u0627"
       });
     }).catch(function() {
@@ -916,6 +918,7 @@
       clientId: provider === "muse" ? "feat-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10) : null,
       prompt: String(spec.prompt || "").slice(0, 500),
       fileName: spec.file ? spec.file.name : null,
+      sourceFolder: spec.sourceFolder ? { subjectId: spec.sourceFolder.subjectId || null, folderId: spec.sourceFolder.folderId || null } : null,
       pptDesign: spec.pptDesign || null,
       pptDevice: spec.pptDevice || null,
       pptCustom: String(spec.pptCustom || "").slice(0, 1e3),
@@ -957,7 +960,7 @@
       name = name || outName(kind, provider);
       mime = mime || blob.type;
       var inspectP = kind === "ppt" ? inspectPptx(blob) : Promise.resolve(null);
-      return Promise.all([saveToLibrary(job.id, name, mime, blob), inspectP]).then(function(both) {
+      return Promise.all([saveToLibrary(job.id, name, mime, blob, spec.sourceFolder || null), inspectP]).then(function(both) {
         var saved = both[0], pptClass = both[1];
         job.state = "done";
         job.endedAt = Date.now();
@@ -1034,7 +1037,7 @@
         }
         if (!blob) throw new Error(L("\u0644\u0627 \u0645\u062E\u0631\u062C\u0627\u062A", "No output"));
         var inspectP2 = job.kind === "ppt" ? inspectPptx(blob) : Promise.resolve(null);
-        return Promise.all([saveToLibrary(job.id, name, mime, blob), inspectP2]).then(function(both) {
+        return Promise.all([saveToLibrary(job.id, name, mime, blob, job.sourceFolder || null), inspectP2]).then(function(both) {
           var saved = both[0], pptClass = both[1];
           job.state = "done";
           job.endedAt = Date.now();
@@ -1061,7 +1064,7 @@
   });
   else setTimeout(resumeJobs, 1500);
   var panel = null, statusEl = null, jobsEl = null, resultEl = null;
-  var curKind = "ppt", curProvider = null, curFile = null;
+  var curKind = "ppt", curProvider = null, curFile = null, curSource = null;
   var curPptDesign = "bones", curPptDevice = null;
   try {
     curPptDesign = localStorage.getItem("apex_ppt_design") || "bones";
@@ -1271,6 +1274,7 @@
     };
     fileIn.onchange = function() {
       curFile = fileIn.files && fileIn.files[0] ? fileIn.files[0] : null;
+      curSource = null;
       fileName.textContent = curFile ? curFile.name + " (" + Math.max(1, Math.round(curFile.size / 1024)) + "KB)" : L("\u0644\u0627 \u0645\u0644\u0641", "No file");
     };
     var aspect = el("select", "agc-sel");
@@ -1444,6 +1448,7 @@
         provider: curProvider,
         prompt: ta.value.trim(),
         file: curFile,
+        sourceFolder: curSource,
         aspect: aspect.value,
         lang: lang.value,
         pptDesign: curPptDesign,
@@ -1517,6 +1522,7 @@
     if (TASKS[kind]) curKind = kind;
     curProvider = providerFor(curKind);
     curFile = opts.file || null;
+    curSource = opts.sourceFolder || null;
     var p = buildPanel();
     if (!opts.file && p._clearFileInput) p._clearFileInput();
     p._paintAll();
