@@ -202,6 +202,7 @@ function buildNav(active) {
     h('div', { class: 'brand' }, h('img', { src: 'assets/icons/icon.svg', alt: '' }), h('div', null, h('b', null, 'APEX 27'), h('small', null, t('tagline')))),
     ...MAIN.map(([r, ic, k]) => navItem(r, ic, k, active)),
     runBtn('nav-item'),
+    battleBtn('nav-item'),
     h('div', { class: 'nav-sep' }),
     ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active))
   );
@@ -214,6 +215,8 @@ function buildNav(active) {
   // (Fariss 2026-12-22). id ax273-run keeps the old injector a no-op.
   const runB = runBtn(''); runB.id = 'ax273-run';
   bottom.append(runB);
+  const battleB = battleBtn(''); battleB.id = 'apex-battle-btn';
+  bottom.append(battleB);
   const moreActive = MORE.some(([r]) => r === active);
   /* v5.350 Fariss: «الغي خريطة ابيكس» — APEX map cancelled entirely;
      the More button is back and opens the sections sheet. */
@@ -221,6 +224,7 @@ function buildNav(active) {
 }
 // APEX RUN launcher lives with the main buttons (sidebar + bottom bar), not only inside the Account page
 const runBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX RUN', onclick: () => { if (window.apexRunOpen) window.apexRunOpen(); else toast(L('APEX RUN لم يُحمَّل بعد', 'APEX RUN did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">🎮</span><span>APEX RUN</span>' });
+const battleBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX BATTLE', onclick: () => { if (window.apexBattleOpen) window.apexBattleOpen(); else toast(L('لعبة المعركة لم تُحمَّل بعد', 'Battle game did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">⚔️</span><span>' + L('معركة', 'BATTLE') + '</span>' });
 const navItem = (r, ic, k, active) => h('button', { class: 'nav-item' + (r === active ? ' active' : ''), 'aria-current': r === active ? 'page' : null, onclick: () => go(r), html: icon(ic) + `<span>${t(k)}</span>` });
 
 function openMore() {
