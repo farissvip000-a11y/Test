@@ -388,13 +388,13 @@ __d["js/app.js"] = function(exports) {
           if (!document.hidden) check();
         });
         const conn = navigator.connection || {};
-        const frugal = conn.saveData || /(^|-)2g$/.test(conn.effectiveType || "");
+        const autoLargeAllowed = !conn.saveData && (conn.type === "wifi" || conn.type === "ethernet") && !/(^|-)(slow-2g|2g|3g)$/.test(conn.effectiveType || "");
+        window.__apexAutoLargeAllowed = autoLargeAllowed;
         const sendCacheMsgs = () => {
-          if (frugal) return;
           const w = navigator.serviceWorker.controller || reg.active;
           if (!w) return;
-          w.postMessage({ type: "apex-cache-optional" });
-          w.postMessage({ type: "apex-cache-anatomy" });
+          w.postMessage({ type: "apex-cache-optional", verifyOnly: !autoLargeAllowed });
+          w.postMessage({ type: "apex-cache-anatomy", verifyOnly: !autoLargeAllowed });
         };
         sendCacheMsgs();
         navigator.serviceWorker.addEventListener("controllerchange", sendCacheMsgs, { once: true });
