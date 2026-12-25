@@ -5,7 +5,7 @@ const muse=fs.readFileSync(new URL('../apex-muse.js',import.meta.url),'utf8');
 const core=fs.readFileSync(new URL('../apex-core.js',import.meta.url),'utf8');
 // extract pure helpers and run them on Fariss-like data
 const seg=lib.slice(lib.indexOf('const AUTO_FOLDERS'),lib.indexOf('const urls = []'));
-const getLang2=()=>'ar', t=(k,o)=>o.n+' ملف', fmtBytes=n=>n+'B';
+const getLang=()=>'ar', t=(k,o)=>o.n+' ملف', fmtBytes=n=>n+'B';
 const {autoFolderKey,sortDocs,folderLabel}=eval(seg+';({autoFolderKey,sortDocs,folderLabel})');
 const subjects=[{id:'anat',name:'Anatomy'},{id:'nurs',name:'Nursing'}];
 const docs=[
@@ -33,9 +33,9 @@ assert.equal(folderLabel(docs[0],subjects),'Anatomy');
 assert.ok(!lib.includes('Latest files in the APEX library'));
 assert.ok(lib.includes('library/f/${f.key}')&&lib.includes('autoFolderView'));
 assert.ok(lib.includes('allFolder')&&lib.includes('allKind'));
-assert.ok(lib.includes('Move to folder')&&lib.includes('Delete empty folder')&&lib.includes('New folder'));
+assert.ok(lib.includes('نقل إلى مجلد')&&lib.includes('حذف المجلد الفارغ')&&lib.includes('مجلد جديد'));
 // generated/received saves now carry dates; generated inherits source folder; progress no bump
-assert.ok(gen.includes('created: Date.now()')&&gen.includes('source && source.subjectId'));
+assert.ok(gen.includes('created: Date.now()')&&gen.includes('source?.subjectId'));
 assert.ok(muse.includes('created: Date.now()'));
 assert.ok(!core.includes('progress: Math.max(0, Math.min(100, Math.round(pct))), updated'));
 console.log('library-folders-v5390 PASS');

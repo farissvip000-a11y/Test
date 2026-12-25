@@ -1,4 +1,4 @@
-// v5.391 friend sharing UI: host management + friend redeem, same limits.
+// v5.392 friend sharing UI: host management + friend redeem, same limits.
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 const src = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
@@ -12,5 +12,5 @@ ok(!/أخوي|أخيك|أخوك|مشاركة عائلية/.test(src), 'no brothe
 ok(!src.includes('20 رسالة') && !src.includes('توليد واحد'), 'no restrictive guest caps in UI');
 ok(src.includes('عدّاد استعماله فقط، لا محتوى رسائله'), 'host sees counter only');
 ok(src.includes('إيقاف فوري'), 'instant revoke button');
-ok(idx.includes('?v=5.391') && sw.includes("SW_VERSION = '5.391'"), 'version 5.391');
+ok(idx.includes('?v=5.392') && sw.includes("SW_VERSION = '5.392'"), 'version 5.392');
 console.log(`PASS family-sharing-v5389 ${n}/${n}`);

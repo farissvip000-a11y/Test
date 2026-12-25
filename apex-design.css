@@ -1317,9 +1317,20 @@ body:not(:has(.doc-split)):not(.apex-split-on):not(.anatomy-route) #main{overflo
   #main{grid-row:1}
   #bottomnav{grid-row:2}
 }
-
-/* Legacy fallback (Huawei Y6 / Chrome <108): dvh unsupported -> vh shell */
-@supports not (height:100dvh){
-  html,body{height:100vh}
-  #app{height:100vh}
+/* v5.392 Fariss: bottom toolbar must never float above the keyboard.
+   While a text field is focused / visualViewport shrinks (keyboard open),
+   hide the bottom nav and give its row to content; it returns on close. */
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  body.apex-kb-open #bottomnav{display:none!important}
+  body.apex-kb-open:not(.focus-mode) #app{grid-template-rows:minmax(0,1fr) 0}
+  body.apex-kb-open .fp-root,body.apex-kb-open #zb-boot-fab,body.apex-kb-open .zb-fab,body.apex-kb-open #apex-ai-fab,body.apex-kb-open .a233-launch{display:none!important}
 }
+
+/* v5.392 Fariss: rectangle list view — wide full-width cards, full name */
+.grid.listview{grid-template-columns:minmax(0,1fr)!important;gap:10px}
+.listview .tile{display:flex!important;align-items:stretch;width:100%;min-height:84px}
+.listview .tile .cover{width:84px;min-width:84px;height:auto;min-height:84px;border-radius:0}
+.listview .tile .body{flex:1;min-width:0;padding:12px 14px}
+.listview .tile .body b.ellipsis{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;word-break:break-word;line-height:1.5}
+.listview .tile .aibtn{position:static;flex:none;align-self:center;margin-inline:8px}
+.listview .tile .fav-badge{align-self:flex-start;margin-top:10px}
