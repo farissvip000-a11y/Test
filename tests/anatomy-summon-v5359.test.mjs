@@ -7,5 +7,5 @@ ok('open un-minimizes', ov.includes('if (!S.open || S.minimized)'));
 ok('lazy load both readers', (lib.match(/apex-anatomy-overlay\.js\?v=5\.359/g)||[]).length===2);
 ok('honest error toast', lib.includes('تعذّر تحميل التشريح'));
 ok('no lost event dispatch', !lib.includes("dispatchEvent(new CustomEvent('apex:summon-anatomy'"));
-ok('SW 5.363', sw.includes("SW_VERSION = '5.363'"));
+ok('SW 5.364', sw.includes("SW_VERSION = '5.364'"));
 console.log(`anatomy-summon-v5359: ${pass}/${pass+fail} PASS`); process.exit(fail?1:0);
