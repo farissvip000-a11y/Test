@@ -13,5 +13,5 @@ for (const [name,s] of Object.entries(files)) {
   assert.ok(/لا يزاحمه الرسم ولا الشخصية|neither the drawing nor the character crowds/.test(s), name+' uncrowded'); n++;
   assert.ok(/يخدمان الشرح|serve and clarify the explanation/.test(s), name+' drawing serves'); n++;
 }
-assert.ok(files.skill.includes('boards-balance-2026-12-25')); n++;
+assert.ok(files.skill.includes('boards-logo-2026-12-25')); n++;
 console.log(`ppt-balance-v5392 PASS ${n}/${n}`);
