@@ -1,7 +1,7 @@
 import fs from 'node:fs'; import assert from 'node:assert'; import crypto from 'node:crypto';
 const sw=fs.readFileSync('service-worker.js','utf8'), muse=fs.readFileSync('apex-muse.js','utf8'), core=fs.readFileSync('apex-core.js','utf8');
 const worker=fs.readFileSync(process.env.HOME+'/workspace/projects/apex-muse-relay/src/worker.js','utf8');
-assert.match(sw,/SW_VERSION = '5\.388'/);
+assert.match(sw,/SW_VERSION = '5\.389'/);
 assert.match(sw,/apex-optional-stable|OPTIONAL_CACHE|stable.*optional/i,'optional stable');
 assert.match(sw,/inFlight|in-flight|Lock|lock/i,'locks');
 assert.match(sw,/META_CACHE/,'stable meta');
