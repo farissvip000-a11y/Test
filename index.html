@@ -7,7 +7,9 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co https://accounts.google.com https://www.googleapis.com https://openidconnect.googleapis.com https://tasks.googleapis.com https://gmail.googleapis.com; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
+<!-- compat polyfills first (Huawei Y6 / old Chrome), then controls-max -->
+<script src="apex-compat.js?v=5.387"></script>
+<!-- controls-max: MUST stay first APEX script in head (wraps later click handlers) -->
 <script src="apex-controls-max.js?v=5.280"></script>
 <meta name="theme-color" content="#25334A">
 <title>APEX 27</title>
@@ -655,14 +657,14 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5235.css?v=5.307">
 <link rel="stylesheet" href="apex-v5236.css?v=5.240">
 <link rel="stylesheet" href="apex-v5237.css?v=5.240">
-<link rel="stylesheet" href="apex-v5238.css?v=5.386">
+<link rel="stylesheet" href="apex-v5238.css?v=5.387">
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
 <link rel="stylesheet" href="apex-v5251.css?v=5.268">
 <link rel="stylesheet" href="apex-controls-max.css?v=5.280">
 <!-- v5.309: design system loads LAST (its original intent) so the unified
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
-<link rel="stylesheet" href="apex-design.css?v=5.386">
+<link rel="stylesheet" href="apex-design.css?v=5.387">
 <link rel="stylesheet" href="apex-v5333.css?v=5.351"><!-- v5.333 redesign AI/library/exams, dock rail no float -->
 
 <style>/* v5.332 professional library folder/file cards */
@@ -686,13 +688,14 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 </style>
 </head>
 <body>
-<div id="boot" style="position:fixed;inset:0;display:grid;place-items:center;background:#25334A;color:#fff;z-index:999;font-family:system-ui">
+<div id="boot" style="position:fixed;top:0;right:0;bottom:0;left:0;display:grid;place-items:center;background:#25334A;color:#fff;z-index:999;font-family:system-ui">
   <div style="text-align:center"><img src="icon-192.png" width="96" height="96" alt=""><h2 style="color:#fff;margin:14px 0 4px">APEX 27</h2><div id="boot-msg" style="opacity:.85">جارٍ فتح APEX…</div></div>
 </div>
 <script>/* v5.205 boot watchdog (meeting 2026-12-20): the splash must never
    hang silently. Staged Arabic status at 2.5s, honest retry at 6s; it does
    NOT hide the splash early (empty library would look like lost data). */
 (function(){var t0=Date.now();window.__apexBootStart=t0;
+window.addEventListener('error',function(ev){var m=document.getElementById('boot-msg');if(m&&document.getElementById('boot')){m.innerHTML='تعذّر فتح APEX على هذا المتصفح.<br>حدّث Chrome من متجر Play ثم أعد المحاولة — بياناتك المحلية محفوظة.';}},true);
 setTimeout(function(){var m=document.getElementById('boot-msg');if(m&&document.getElementById('boot'))m.textContent='جارٍ فتح مكتبتك المحلية…';},2500);
 setTimeout(function(){var b=document.getElementById('boot'),m=document.getElementById('boot-msg');
 if(b&&m&&!document.getElementById('boot-retry')){m.innerHTML='الفتح أخذ وقتًا أطول من المعتاد — بياناتك المحلية محفوظة.<br>';
@@ -1542,14 +1545,14 @@ window.ApexPlayerBar = (function () {
   return { create: create };
 })();
 </script>
-<script src="apex-library.js?v=5.386"></script>
-<script src="apex-study.js?v=5.386"></script>
-<script src="apex-ai.js?v=5.386"></script>
+<script src="apex-library.js?v=5.387"></script>
+<script src="apex-study.js?v=5.387"></script>
+<script src="apex-ai.js?v=5.387"></script>
 <script src="apex-phase3.js?v=5.333"></script>
 <script src="apex-pptx.js?v=5.298"></script>
 <script>__r('js/app.js');</script>
-<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.386"></script><!--VT-BUNDLE-END-->
-<script defer src="apex-anatomy-studio.js?v=5.386"></script>
+<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.387"></script><!--VT-BUNDLE-END-->
+<script defer src="apex-anatomy-studio.js?v=5.387"></script>
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
@@ -1648,24 +1651,24 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <script defer src="apex-v5235.js?v=5.307"></script>
 <script defer src="apex-v5236.js?v=5.307"></script>
 <script defer src="apex-v5237.js?v=5.307"></script>
-<script defer src="apex-v5238.js?v=5.386"></script>
+<script defer src="apex-v5238.js?v=5.387"></script>
 <script defer src="apex-device-functions.js?v=5.307"></script>
 <script defer src="apex-v5241.js?v=5.307"></script>
 <script defer src="apex-v5244.js?v=5.280"></script>
 <script defer src="apex-v5251.js?v=5.268"></script>
 <script defer src="apex-v5254.js?v=5.268"></script>
 <script defer src="apex-v5259.js?v=5.295"></script>
-<script defer src="apex-anatomy-overlay.js?v=5.386"></script>
+<script defer src="apex-anatomy-overlay.js?v=5.387"></script>
 <script defer src="apex-parity.js?v=5.305"></script>
 <script defer src="apex-features100.js?v=5.306"></script>
 <script defer src="apex-design-system.js?v=5.309"></script>
-<script defer src="apex-muse.js?v=5.386"></script>
+<script defer src="apex-muse.js?v=5.387"></script>
 <script defer src="apex-chat-design.js?v=5.330"></script>
 <script defer src="apex-v5333.js?v=5.333"></script>
 <script defer src="apex-share-target.js?v=5.334"></script>
 <script defer src="apex-google.js?v=5.338"></script>
-<script defer src="apex-generate.js?v=5.386"></script>
-<script defer src="apex-split.js?v=5.386"></script><!-- v5.360 split screen PDF/PPT + anything, zero gaps --><!-- v5.350 APEX map cancelled by Fariss --><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
+<script defer src="apex-generate.js?v=5.387"></script>
+<script defer src="apex-split.js?v=5.387"></script><!-- v5.360 split screen PDF/PPT + anything, zero gaps --><!-- v5.350 APEX map cancelled by Fariss --><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
 </body>
 
 </html>

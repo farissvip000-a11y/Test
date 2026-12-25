@@ -1317,3 +1317,9 @@ body:not(:has(.doc-split)):not(.apex-split-on):not(.anatomy-route) #main{overflo
   #main{grid-row:1}
   #bottomnav{grid-row:2}
 }
+
+/* Legacy fallback (Huawei Y6 / Chrome <108): dvh unsupported -> vh shell */
+@supports not (height:100dvh){
+  html,body{height:100vh}
+  #app{height:100vh}
+}
