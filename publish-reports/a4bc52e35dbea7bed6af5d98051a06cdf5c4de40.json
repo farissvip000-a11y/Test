@@ -1,0 +1,28 @@
+{
+ "zolai_report_commit": "a4bc52e35dbea7bed6af5d98051a06cdf5c4de40",
+ "zolai_report_path": "outbox/report-apex-v5403-whatsapp-contact-2026-12-26.md",
+ "report_content_sha": "f8c8316f71e516b424e0c0e680d3363487c465ed5f8a5cc31cb2cf57c1190ddc",
+ "report_blob_sha": "d9206ca74231f0998cb10b1ae13e8a6a6c2fd2da",
+ "report_committed_at": "2026-12-26T06:59:36Z",
+ "gate_checked_at": "2026-12-26T06:59:55.590035+00:00",
+ "zolai_verification": "direct-api + base-branch anchor",
+ "version": "v5.403",
+ "base_commit": "3f71263f17b7d3ac501ab9f301f4116448b3cbbd",
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "main_sw_version": "5.403"
+ },
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.403"
+ },
+ "tests": {
+  "summary": "node --check PASS, precache 126, anatomy 40/40 unchanged",
+  "report_path": "outbox/report-apex-v5403-whatsapp-contact-2026-12-26.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

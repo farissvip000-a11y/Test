@@ -1,0 +1,9 @@
+{
+ "zolai_report_commit": "a4bc52e35dbea7bed6af5d98051a06cdf5c4de40",
+ "zolai_report_path": "outbox/report-apex-v5403-whatsapp-contact-2026-12-26.md",
+ "report_content_sha": "f8c8316f71e516b424e0c0e680d3363487c465ed5f8a5cc31cb2cf57c1190ddc",
+ "report_blob_sha": "d9206ca74231f0998cb10b1ae13e8a6a6c2fd2da",
+ "report_committed_at": "2026-12-26T06:59:36Z",
+ "gate_checked_at": "2026-12-26T06:59:55.590035+00:00",
+ "version": "v5.403"
+}
