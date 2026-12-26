@@ -1,7 +1,7 @@
 /* APEX v5.234 — anatomy fullscreen redesign (Fariss design score 0 -> rebuild).
    Model owns the screen; every control is an overlay strip or a bottom
    sheet with its own scroll. Nothing stacks over the model centre. */
-body.anatomy-route #apex-ai-fab,body.anatomy-route #zb-boot-fab,body.anatomy-route .zb-fab,
+body.anatomy-route #apex-ai-fab,
 body.anatomy-route .fp-root,body.anatomy-route #apex-excellence-fab{display:none!important}
 body.anatomy-route #main{padding:0!important;max-width:none!important}
 .an-root{height:100dvh!important;min-height:0!important;position:relative;overflow:hidden;background:var(--bg)}

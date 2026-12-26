@@ -9,7 +9,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
 <script src="apex-controls-max.js?v=5.280"></script>
-<meta name="theme-color" content="#25334A">
+<meta name="theme-color" content="#172554">
+<script>/* v5.405: saved UI theme before first paint (no flash) */try{var u=localStorage.getItem('fu.uiTheme');var ok=['apex-light','apex-dark','indigo','teal','dark','forest','burgundy','slate','sand','ocean','rose'];if(ok.indexOf(u)<0)u=localStorage.getItem('fu.theme')==='dark'?'apex-dark':'apex-light';document.documentElement.dataset.uiTheme=u;document.documentElement.dataset.theme=(u==='apex-dark'||u==='dark')?'dark':'light';}catch(e){}</script>
 <title>APEX 27</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
@@ -650,7 +651,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
 <link rel="stylesheet" href="apex-v5233.css?v=5.240">
-<link rel="stylesheet" href="apex-v5234.css?v=5.307">
+<link rel="stylesheet" href="apex-v5234.css?v=5.405">
 <link rel="stylesheet" href="apex-v5235.css?v=5.307">
 <link rel="stylesheet" href="apex-v5236.css?v=5.240">
 <link rel="stylesheet" href="apex-v5237.css?v=5.240">
@@ -658,12 +659,12 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <link rel="stylesheet" href="apex-v5241.css?v=5.241">
 <link rel="stylesheet" href="apex-v5244.css?v=5.244">
 <link rel="stylesheet" href="apex-v5251.css?v=5.268">
-<link rel="stylesheet" href="apex-controls-max.css?v=5.280">
+<link rel="stylesheet" href="apex-controls-max.css?v=5.405">
 <!-- v5.309: design system loads LAST (its original intent) so the unified
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
-<link rel="stylesheet" href="apex-design.css?v=5.397">
-<link rel="stylesheet" href="apex-v5333.css?v=5.351">
-<link rel="stylesheet" href="apex-v5400.css?v=5.402"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-design.css?v=5.405">
+<link rel="stylesheet" href="apex-v5333.css?v=5.405">
+<link rel="stylesheet" href="apex-v5400.css?v=5.405"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
 
 <style>/* v5.332 professional library folder/file cards */
 .folder-card{align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.10));border:1px solid rgba(245,158,11,.35);box-shadow:0 8px 24px rgba(20,16,60,.10)}
@@ -715,7 +716,6 @@ window.ApexGeminiModels = Object.freeze({
     { id: 'gemini-3.5-flash-lite', label: 'Gemini 3.5 Flash-Lite (المفضل / preferred)' },
     { id: 'gemini-3.8-flash', label: 'Gemini 3.8 Flash' },
     { id: 'gemini-3.1-flash-lite', label: 'Gemini 3.1 Flash-Lite (خفيف / lightweight)' },
-    { id: 'gemini-4-argon', label: 'Gemini 4 Argon (مدفوع / paid tier)' }
   ]),
   defaultText: 'gemini-3.5-flash-lite',
   fallbackText: Object.freeze(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']),
@@ -1386,7 +1386,6 @@ window.__apexReading = function (root, setOpen) {
    no floating buttons over the page/slide, no wasted white band on top. */
 /* 3) floats never cover reader content; leaving the reader restores them */
 body:has(.pdf-viewer,.ppt-viewer) #apex-ai-fab,
-body:has(.pdf-viewer,.ppt-viewer) .zb-fab,
 body:has(.pdf-viewer,.ppt-viewer) #apex233-btn,
 body:has(.pdf-viewer,.ppt-viewer) .fp-root,
 body:has(.pdf-viewer,.ppt-viewer) #apex-autosave-pill{display:none!important}
@@ -1573,7 +1572,7 @@ window.ApexAssistantName=function(){try{var n=(localStorage.getItem('apex.assist
 window.ApexSetAssistantName=function(n){try{n=String(n||'').trim().slice(0,24);
   if(n)localStorage.setItem('apex.assistantName',n);else localStorage.removeItem('apex.assistantName');}catch(e){}
   var name=window.ApexAssistantName();
-  document.querySelectorAll('.amr-fab').forEach(function(f){f.title='مساعد '+name;f.setAttribute('aria-label','فتح مساعد '+name);});
+  document.querySelectorAll('#amr-fab').forEach(function(f){f.title='مساعد '+name;f.setAttribute('aria-label','فتح مساعد '+name);});
   return name;};
 window.ApexInternalView=function(url,title){var old=document.getElementById('apex-internal-view');if(old)old.remove();
   var wrap=document.createElement('div');wrap.id='apex-internal-view';

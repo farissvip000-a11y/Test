@@ -13,11 +13,12 @@ const gen = read('apex-generate.js'), ai = read('apex-ai.js');
 
 /* ---- source guards: generate routing + honest design step ---- */
 ok(gen.includes("curKind === 'ppt' && curProvider === 'gemini'"), 'gemini+ppt branch exists');
-ok(gen.includes('افتح PPT Studio بجيمني'), 'review button opens studio');
-ok(gen.includes('/PPT Studio/.test(t.label'), 'routes to the studio tool (source preset)');
+/* v5.405 Fariss: complete PPT is Muse-only — Gemini tile hidden, no studio routing */
+ok(gen.includes("ppt: { muse: 'file', gemini: null }"), 'CAP ppt gemini null (Muse-only)');
+ok(!gen.includes('افتح PPT Studio بجيمني'), 'no Gemini studio routing button');
 ok(!gen.includes('PPT Studio داخل هذه الصفحة أسفل الأنواع'), 'stale directions gone');
 ok(gen.includes("curProvider !== 'gemini') ? 'flex' : 'none'"), 'board designs hidden for Gemini');
-ok(gen.includes('قوالب PPT Studio A–F (تُختار داخل الاستوديو)'), 'review summary honest for Gemini');
+ok(gen.includes('PPT الكامل لزولاي فقط'), 'review summary honest: complete PPT Muse-only');
 ok(ai.includes('expectedSlides: () => picked().length'), 'dynamic expected count wired');
 ok(ai.includes("dst.build.status === 'failed'"), 'phase derived from delivery state');
 ok(!ai.includes("phase = 'save'; rec = await d.save()"), 'build failure no longer mislabelled save');

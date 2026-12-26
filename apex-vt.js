@@ -540,7 +540,7 @@ body.an-focus-on .an-oldtools,body.an-focus-on .an-bar{opacity:.25;pointer-event
 .an-more[hidden]{display:none!important}
 .an-more .an-act button{min-height:44px}
 .an-titles-list{display:grid;gap:4px;max-height:38dvh;overflow:auto}
-body.an-split-on #apex-ai-fab,body.an-split-on #zb-boot-fab,body.an-split-on .zb-fab,body.an-split-on .fp-root{display:none!important}
+body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
 @media (min-width:760px){.an-lower.an-sheet-mode{inset:0 0 0 auto;width:52%;height:100dvh;border-radius:0}.an-stage.an-split-stage{inset:0 auto 0 0;width:48%;height:100dvh}.an-sheet-handle{display:none}}
 /* visual P0/P1: progress, skeleton, glass views, cube, load pill, labels */
 .an-prog{height:10px;border-radius:99px;background:var(--surface2);overflow:hidden;border:1px solid var(--border);margin:10px 0}
@@ -821,7 +821,7 @@ async function render(root) {
     let syncTimer = 0; let syncSeq = 0; let lastSyncKey = ''; let viewerAlive = true;
     const disposePrivateViewer = () => { clearTimeout(syncTimer); syncSeq++; lastSyncKey = ''; try { privateViewer?.destroy?.(); } catch (e) {} privateViewer = null; };
     const setSplitChrome = (on) => { document.body.classList.toggle('an-split-on', !!on); // AI/Zolai/timer floaters never cover the sheet
-      document.querySelectorAll('#apex-ai-fab,#zb-boot-fab,.zb-fab,.fp-root').forEach((el) => {
+      document.querySelectorAll('#apex-ai-fab,.fp-root').forEach((el) => {
         if (on) el.style.setProperty('display', 'none', 'important');
         else if (el.id === 'apex-ai-fab') el.style.setProperty('display', 'flex', 'important');
         else el.style.removeProperty('display'); }); };

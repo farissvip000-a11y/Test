@@ -99,12 +99,6 @@
      here — text node only, badge/drag/click untouched. CSS P6.8 makes
      it a pill in the same slot. */
   function labelZolaiButton() {
-    document.querySelectorAll('#zb-boot-fab,.zb-fab').forEach(function (fab) {
-      for (var i = 0; i < fab.childNodes.length; i++) {
-        var n = fab.childNodes[i];
-        if (n.nodeType === 3 && n.textContent.trim() === 'ز') { n.textContent = 'زولاي'; break; }
-      }
-    });
   }
 
   /* Phase6 device adaptation: one measured class per device/orientation
@@ -133,7 +127,7 @@
     try {
       var nav = document.getElementById('bottomnav');
       var navH = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
-      document.querySelectorAll('.fp-root,.zb-fab').forEach(function (el) {
+      document.querySelectorAll('.fp-root').forEach(function (el) {
         if (!el.style.left && !el.style.top) return; /* slot-positioned */
         var w = el.offsetWidth || 56, h = el.offsetHeight || 56;
         var x = Math.min(Math.max(4, el.offsetLeft), Math.max(4, innerWidth - w - 4));

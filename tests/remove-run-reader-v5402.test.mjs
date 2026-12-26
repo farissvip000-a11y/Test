@@ -13,8 +13,8 @@ assert(!r('scripts/gen-precache.mjs').includes('apex-run'));
 const lib=r('apex-library.js');
 assert(!lib.includes("t('metadata')")&&!lib.includes("t('study_progress')")&&!lib.includes('mountForLibrary'));
 assert(lib.includes('doc-file-only'));
-assert(r('service-worker.js').includes("SW_VERSION = '5.403'"));
-assert(r('apex-study.js').includes("APP_VERSION = '5.403'"));
+assert(r('service-worker.js').includes("SW_VERSION = '5.405'"));
+assert(r('apex-study.js').includes("APP_VERSION = '5.405'"));
 // old RUN files pruned from stable optional cache on activate
 assert(r('service-worker.js').includes("p.endsWith('/apex-run.js')"));
 const m=JSON.parse(r('precache-manifest.json'));

@@ -2,14 +2,14 @@
 (function () {
   'use strict';
   function hideFloaters() {
-    document.querySelectorAll('#apex-ai-fab,#zb-boot-fab,.zb-fab,.fp-root,#apex-excellence-fab,#apex233-btn').forEach(function (el) {
+    document.querySelectorAll('#apex-ai-fab,.fp-root,#apex-excellence-fab,#apex233-btn').forEach(function (el) {
       if (el.style.display !== 'none') el.style.setProperty('display', 'none', 'important');
     });
   }
   function syncRoute() {
     var on = /^#\/anatomy/.test(location.hash || '');
     document.body.classList.toggle('anatomy-route', on);
-    document.querySelectorAll('#apex-ai-fab,#zb-boot-fab,.zb-fab,.fp-root,#apex-excellence-fab,#apex233-btn').forEach(function (el) {
+    document.querySelectorAll('#apex-ai-fab,.fp-root,#apex-excellence-fab,#apex233-btn').forEach(function (el) {
       if (on) el.style.setProperty('display', 'none', 'important');
       else if (el.id === 'apex-ai-fab') el.style.setProperty('display', 'flex', 'important');
       else el.style.removeProperty('display');

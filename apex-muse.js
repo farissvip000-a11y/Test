@@ -259,7 +259,7 @@
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
   var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFiles = [], quoteCtx = null, selectMode = false, selected = {},
-      inboxEtag = null, pollFailures = 0, refreshing = false;
+      inboxEtag = null, pollFailures = 0, refreshing = false, authError = 0; /* v5.405 401/403 shown, never silent */
 
   function name() { return cleanName(cfg && cfg.name); }
   function configured() { return !!(cfg && cfg.base && cfg.token); }
@@ -1003,7 +1003,10 @@
     if (!configured() || !navigator.onLine || !outbox.length) return Promise.resolve();
     var q = outbox.slice(); outbox = [];
     return q.reduce(function (p, m) {
-      return p.then(function () { return postMessageChunked(m).catch(function () { outbox.push(m); }); });
+      return p.then(function () { return postMessageChunked(m).catch(function (e) {
+        outbox.push(m);
+        if (e && (e.status === 401 || e.status === 403)) showAuthError(e.status);
+      }); });
     }, Promise.resolve()).then(function () { save(OUT_KEY, outbox); render(); });
   }
   var lightInFlight = null;
@@ -1035,16 +1038,33 @@
   function refreshInbox() {
     if (!configured() || refreshing) return Promise.resolve();
     refreshing = true;
-    return fetchLightInbox().then(function() {
+    /* v5.405 Fariss «زولاي وقف»: the poll only fetched — queued outbox
+       messages never flushed while the chat stayed open. Every poll now
+       flushes the outbox first, then fetches. */
+    return flushOutbox().then(function () { return fetchLightInbox(); }).then(function() {
       pollFailures = 0;
+      if (authError) { authError = 0; paintAuthBar(); }
       ensureAllReplyMedia();
-    }).catch(function() {
+    }).catch(function(e) {
       pollFailures++;
-      renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك');
+      if (e && (e.status === 401 || e.status === 403)) showAuthError(e.status);
+      else renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك');
     }).then(function() {
       refreshing = false;
       schedulePoll();
     });
+  }
+  function showAuthError(status) {
+    authError = status;
+    renderStatus('الوسيط رفض الربط (' + status + ') — أعد الربط');
+    paintAuthBar();
+  }
+  function paintAuthBar() {
+    var bar = document.getElementById('amr-authbar');
+    if (!bar) return;
+    bar.style.display = authError ? 'flex' : 'none';
+    var tx = bar.querySelector('.amr-auth-tx');
+    if (tx && authError) tx.textContent = '⚠ توقف زولاي: الوسيط رفض الربط الحالي (' + authError + '). رسائلك محفوظة على جهازك — أعد الربط عشان يكمل.';
   }
 
   /* ---------- v5.331 Muse provider; v5.333 Fariss: feature tasks are
@@ -1327,6 +1347,8 @@
     '.amr-note{font-size:.85rem;line-height:1.8;opacity:.85}.amr-err{color:#DC2626;font-weight:700}',
     '.amr-m{cursor:pointer;-webkit-touch-callout:none;user-select:none}.amr-m.sel{outline:3px solid #F59E0B}',
     '.amr-quote{border-inline-start:3px solid #F59E0B;background:rgba(127,127,160,.18);border-radius:8px;padding:4px 8px;margin-bottom:5px;font-size:.85rem;opacity:.92}',
+    '.amr-authbar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 12px;background:rgba(220,38,38,.14);border-bottom:1px solid rgba(220,38,38,.45);font-size:.88rem;font-weight:700}',
+    '.amr-auth-tx{flex:1;min-width:0}',
     '.amr-pinbar{flex:none;display:flex;gap:8px;align-items:center;padding:7px 12px;background:rgba(245,158,11,.16);border-bottom:1px solid rgba(245,158,11,.4);font-size:.88rem;cursor:pointer}',
     '.amr-menu-wrap{position:fixed;inset:0;z-index:10002;background:rgba(5,4,16,.55);display:flex;align-items:flex-end;justify-content:center}',
     '.amr-menu{width:min(480px,100%);background:var(--surface,#fff);color:var(--text,#111);border-radius:20px 20px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:82dvh;overflow:auto}',
@@ -1494,7 +1516,16 @@
   jumpBtn.onclick = function () { stickBottom = true; body.scrollTop = body.scrollHeight; jumpBtn.style.display = 'none'; };
   var stickBottom = true, anchorTop = 0; // v5.333 user intent + reading anchor
   body.addEventListener('scroll', function () { if (render._busy) return; stickBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 80; if (!stickBottom) anchorTop = body.scrollTop; if (stickBottom) jumpBtn.style.display = 'none'; }, { passive: true });
-  sheet.append(head, searchBar, pinBar, body, selBar, progBar, chipBar, quoteBar, foot, jumpBtn); panel.appendChild(sheet); document.body.appendChild(panel);
+  var authBar = el('div', 'amr-authbar'); authBar.id = 'amr-authbar'; authBar.style.display = 'none';
+  authBar.setAttribute('role', 'alert');
+  var authTx = el('span', 'amr-auth-tx');
+  var relinkBtn = el('button', 'amr-btn primary', 'إعادة الربط'); relinkBtn.type = 'button';
+  relinkBtn.onclick = function () {
+    inboxEtag = null; authError = 0; paintAuthBar();
+    renderSetup(null, { base: cfg && cfg.base, name: name(), consent: true });
+  };
+  authBar.append(authTx, relinkBtn);
+  sheet.append(head, authBar, searchBar, pinBar, body, selBar, progBar, chipBar, quoteBar, foot, jumpBtn); panel.appendChild(sheet); document.body.appendChild(panel);
 
   function unread() {
     var seen = load(SEEN_KEY, 0);
@@ -2031,7 +2062,7 @@
       cfg = { base: base, token: null, name: cleanName(nameI.value) };
       call('/v1/register', { method: 'POST', body: { consent: true, muse_name: cfg.name } })
         .then(function (j) {
-          cfg.token = j.apex_token; cfg.name = cleanName(j.muse_name || cfg.name);
+          cfg.token = j.apex_token; cfg.name = cleanName(j.muse_name || cfg.name); inboxEtag = null; authError = 0;
           save(CFG_KEY, cfg); renderLinked(j.muse_token);
         })
         .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'rate_limited' ? 'تسجيلات كتيرة من شبكتك في وقت قصير — انتظر شوية وحاول تاني' : e.message === 'ip_blocked' ? 'شبكتك محظورة مؤقتًا لكثرة التسجيلات — حاول بعد ساعة' : e.message), keep); });
@@ -2052,7 +2083,7 @@
       cfg = { base: base, token: null, name: 'Muse' };
       call('/v1/family/redeem', { method: 'POST', body: { consent: true, code: famI.value } })
         .then(function (j) {
-          cfg.token = j.apex_token; cfg.name = 'Muse'; cfg.family_member = true; cfg.family_label = j.label || 'صديق';
+          cfg.token = j.apex_token; cfg.name = 'Muse'; inboxEtag = null; authError = 0; cfg.family_member = true; cfg.family_label = j.label || 'صديق';
           save(CFG_KEY, cfg); renderChat(); refreshInbox();
         })
         .catch(function (e) { cfg = null; renderSetup('فشل الدخول: ' + (e.message_ar || e.message), keep); });
@@ -2167,13 +2198,13 @@
     action('فصل الربط فورًا', 'danger', function () {
       if (!confirm('فصل الربط؟ تتوقف الرسائل فورًا ويبقى تاريخك على الخادم حتى الحذف.')) return;
       call('/v1/unlink', { method: 'POST', body: {} }).catch(function () {}).then(function () {
-        cfg = null; outbox = []; save(CFG_KEY, null); save(OUT_KEY, []); pinnedView = false; render();
+        cfg = null; outbox = []; inboxEtag = null; authError = 0; save(CFG_KEY, null); save(OUT_KEY, []); pinnedView = false; render();
       });
     });
     action('حذف كل بياناتي نهائيًا', 'danger', function () {
       if (!confirm('حذف نهائي لكل رسائلك وربطك من الوسيط ومن هذا الجهاز؟ لا تراجع.')) return;
       call('/v1/me', { method: 'DELETE' }).catch(function () {}).then(function () {
-        cfg = null; outbox = []; msgs = [];
+        cfg = null; outbox = []; msgs = []; inboxEtag = null; authError = 0;
         [CFG_KEY, OUT_KEY, MSG_KEY, SEEN_KEY, AVA_KEY].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
         ['uploads', 'media', 'dlchunks'].forEach(function (store) {
           tAll(store).then(function (recs) {

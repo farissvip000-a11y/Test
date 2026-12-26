@@ -761,11 +761,17 @@ function aiMenu(d, opts) {
         prompt: L('من ملف: ', 'From file: ') + (d.name || ''),
         tools: [
           { label: '💬 ' + L('شرح — اسأل عن الملف', 'Explain — ask about the file'), sub: L('دردشة شرح: اختر Gemini أو ' + (ai.museName ? ai.museName() : 'Muse'), 'Explanation chat: choose Gemini or Muse'), fn: () => aiAsk(d) },
-          { label: '🗂️ ' + t('ai_menu_cards') + ' — ' + L('معاينة وحفظ في بطاقاتي', 'preview & save into my cards'), sub: L('أو بلاطة البطاقات أعلاه لملف كامل بمزوّدك (زولاي/Gemini) · ', 'Or the cards tile above for a complete file with your provider (Muse/Gemini) · ') + localSub, fn: () => aiGenerate({ kind: 'cards', doc: d }) },
-          { label: '✔️ ' + t('ai_menu_questions') + ' — ' + L('معاينة وحفظ في الامتحانات', 'preview & save into exams'), sub: L('أو بلاطة الأسئلة أعلاه لملف كامل بمزوّدك (زولاي/Gemini)', 'Or the questions tile above for a complete file with your provider (Muse/Gemini)'), fn: () => (keyBad ? needKeyToast() : aiGenerate({ kind: 'questions', doc: d })) },
-          { label: '✨ PPT Studio — ' + L('شرائح من هذا الملف', 'slides from this file'), sub: L('يعمل محليًا أيضًا بدون مفتاح', 'Also works locally without a key'), fn: () => aiSlides({ doc: d }) },
-          { label: '🔊 ' + L('توليد شرح صوتي', 'Audio explanation'), sub: L('يفتح صفحة الشرح الصوتي وهذا الملف مختار فيها', 'Opens the audio-explanation page with this file selected'), fn: () => { window.__alPreset = [d.id]; go('audiolec/new'); } },
         ],
+        /* v5.405 Fariss: duplicate paths unified — the old cards/questions/
+           PPT-Studio/audio-explanation tools are gone from under the kinds;
+           each one's value lives INSIDE its tile as an output switcher
+           (complete file with your provider, or the preview/save/local path). */
+        outputTools: {
+          cards: { label: L('معاينة وحفظ في بطاقاتي', 'Preview & save into my cards'), sub: localSub, fn: () => aiGenerate({ kind: 'cards', doc: d }) },
+          questions: { label: L('معاينة وحفظ في الامتحانات', 'Preview & save into exams'), sub: L('يحتاج مفتاحًا صالحًا', 'Needs a valid key'), fn: () => (keyBad ? needKeyToast() : aiGenerate({ kind: 'questions', doc: d })) },
+          ppt: { label: L('PPT Studio — شرائح مركبة (Gemini/محلي)', 'PPT Studio — composite slides (Gemini/local)'), sub: L('يعمل محليًا أيضًا بدون مفتاح — والعرض الكامل المصمم لزولاي فقط', 'Also works locally without a key — the complete designed deck is Muse-only'), fn: () => aiSlides({ doc: d }) },
+          audio: { label: L('صفحة الشرح الصوتي بهذا الملف', 'Audio-explanation page with this file'), sub: L('يفتح صفحة الشرح الصوتي وهذا الملف مختار فيها', 'Opens the audio-explanation page with this file selected'), fn: () => { window.__alPreset = [d.id]; go('audiolec/new'); } },
+        },
       });
     })().catch((e) => { console.error(e); toast(errMsg(e), 'err'); });
     return;
@@ -783,7 +789,16 @@ function aiMenu(d, opts) {
           try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.name || 'source', { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
           m.close();
           const prompt = (kind === 'video-translate' || kind === 'transcribe') ? '' : L('من ملف: ', 'From file: ') + (d.name || '');
-          window.ApexGenerate.open(kind, { file, prompt, sourceFolder: { subjectId: d.subjectId || null, folderId: d.folderId || null } });
+          window.ApexGenerate.open(kind, { file, prompt, fileName: d.name || '', sourceFolder: { subjectId: d.subjectId || null, folderId: d.folderId || null },
+            /* v5.405: same unified output switcher as the main path; complete
+               PPT/image/video are Muse-only (Gemini cannot make them). */
+            provider: (kind === 'ppt' || kind === 'image' || kind === 'video') ? 'muse' : undefined,
+            outputTools: {
+              cards: { label: L('معاينة وحفظ في بطاقاتي', 'Preview & save into my cards'), sub: localSub, fn: () => aiGenerate({ kind: 'cards', doc: d }) },
+              questions: { label: L('معاينة وحفظ في الامتحانات', 'Preview & save into exams'), sub: L('يحتاج مفتاحًا صالحًا', 'Needs a valid key'), fn: () => aiGenerate({ kind: 'questions', doc: d }) },
+              ppt: { label: L('PPT Studio — شرائح مركبة (Gemini/محلي)', 'PPT Studio — composite slides (Gemini/local)'), sub: L('يعمل محليًا أيضًا بدون مفتاح — والعرض الكامل المصمم لزولاي فقط', 'Also works locally without a key — the complete designed deck is Muse-only'), fn: () => aiSlides({ doc: d }) },
+              audio: { label: L('صفحة الشرح الصوتي بهذا الملف', 'Audio-explanation page with this file'), sub: L('يفتح صفحة الشرح الصوتي وهذا الملف مختار فيها', 'Opens the audio-explanation page with this file selected'), fn: () => { window.__alPreset = [d.id]; go('audiolec/new'); } },
+            } });
         };
         const kinds = [
           ['ppt', '📊', L('عرض PPT كامل', 'Complete PPT')],
@@ -802,14 +817,10 @@ function aiMenu(d, opts) {
             onclick: () => { Promise.resolve().then(() => openKind(kind)).catch((e) => { console.error(e); toast(errMsg(e), 'err'); }); },
           }, `${ic} ${label}`)));
         return h('div', { class: 'apex-gen-block' },
-          h('div', { class: 'small', style: { fontWeight: '800', margin: '2px 0 8px' } }, L('✨ التوليد — اختر النوع (بهذا الملف مصدرًا، زولاي/Muse أو Gemini)', '✨ Generate — pick a kind (this file as source, Muse or Gemini)')),
+          h('div', { class: 'small', style: { fontWeight: '800', margin: '2px 0 8px' } }, L('✨ التوليد — اختر النوع (بهذا الملف مصدرًا). الصورة والفيديو وPPT الكامل لزولاي فقط — Gemini لا يولّدها.', '✨ Generate — pick a kind (this file as source). Image, video and complete PPT are Muse-only — Gemini cannot make them.')),
           grid);
       })(),
-      item('ai', t('ai_menu_ask'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('دردشة كاملة الشاشة عن هذا الملف', 'Full-screen chat about this file'), () => aiAsk(d), true),
-      item('cards', t('ai_menu_cards'), localSub, () => aiGenerate({ kind: 'cards', doc: d })),
-      item('check', t('ai_menu_questions'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('بمفتاحك المحفوظ على جهازك', 'With your key saved on your device'), () => aiGenerate({ kind: 'questions', doc: d }), true),
-      item('ai', L('PPT Studio — شرائح من هذا الملف', 'PPT Studio — slides from this file'), L('يعمل محليًا أيضًا بدون مفتاح', 'Also works locally without a key'), () => aiSlides({ doc: d })),
-      item('ai', L('توليد شرح صوتي', 'Audio explanation'), L('يفتح صفحة الشرح الصوتي وهذا الملف مختار فيها', 'Opens the audio-explanation page with this file selected'), () => { window.__alPreset = [d.id]; go('audiolec/new'); toast(L('فتحت توليد الشرح الصوتي وملفك مختار فيه.', 'Opened audio explanation with your file selected.'), 'ok'); })),
+      item('ai', t('ai_menu_ask'), keyBad ? L('يحتاج مفتاحًا صالحًا — اضغط لمعرفة السبب والحل', 'Needs a valid key — tap for the reason and fix') : L('دردشة كاملة الشاشة عن هذا الملف', 'Full-screen chat about this file'), () => aiAsk(d), true)),
     status),
     actions: [{ label: t('close'), kind: 'ghost' }] });
 }
@@ -1257,7 +1268,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel),
         h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel),
         h('div', { class: 'field ppt-font-field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
-      h('div', { class: 'small muted', dir: 'auto', 'data-ppt-path-note': '1' }, L('مسار Gemini/المحلي هنا: شرائح مركبة قابلة للتحرير (نص وأشكال بقوالب A–F) — ليست لوحات مولدة كاملة. اللوحات المولدة بالمرجع البصري وتصميم محل PPT تأتي من مسار زولاي/Muse.', 'Gemini/local path here: composite editable slides (text + shapes, templates A–F) — not full generated boards. Generated boards with the visual reference and your PPT-place design come from the Muse path.')),
+      h('div', { class: 'small muted', dir: 'auto', 'data-ppt-path-note': '1' }, L('PPT الكامل المصمم لزولاي/Muse فقط — Gemini لا يقدر عليه. مسار Gemini/المحلي هنا: شرائح مركبة قابلة للتحرير (نص وأشكال بقوالب A–F) — ليست لوحات مولدة كاملة، ولا صور/فيديو مولدة. اللوحات المولدة بالمرجع البصري وتصميم محل PPT تأتي من مسار زولاي/Muse.', 'Complete designed PPT is Muse-only — Gemini cannot make it. Gemini/local path here: composite editable slides (text + shapes, templates A–F) — not full generated boards, and no generated image/video. Generated boards with the visual reference and your PPT-place design come from the Muse path.')),
       aiKeyBox2(ai, false, { startClosed: true, feature: 'ppt' }), rangeBox,
       h('div', { class: 'field' }, h('label', null, L('تعليمات إضافية (اختياري)', 'Extra instructions (optional)')), instr),
       verbBox, appendixBox, embedBox, anatomyBox));
@@ -1803,9 +1814,9 @@ function aiAsk(d) {
   const liveHost = h('div');
   const liveBtn = h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (window.APEX_LIVE) window.APEX_LIVE.open(liveHost, { getContext: async () => { const fb = Number(pFrom.value) || 0, tb = Number(pTo.value) || 0; if ((d.kind === 'pdf' || d.kind === 'pptx') && fb) return await rangeText(d, fb, Math.max(fb, tb || fb)); return await docText(d, status); }, say: (m) => { status.textContent = m; } }); else status.textContent = L('المحادثة الصوتية المباشرة غير متاحة الآن — اسأل كتابةً هنا.', 'Live voice is not available now — ask in text here.'); } }, window.APEX_LIVE ? window.APEX_LIVE.label() : '🎙️');
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } });
-  q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
+  q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; if (!adv.hidden) { adv.hidden = true; adv.open = false; } }); // v5.405 typing closes chat settings
   /* v5.330: top suggestion buttons deleted (Fariss); advanced behind gear */
-  const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, L('إعدادات الدردشة: المزوّد والمفتاح، نطاق الصفحات، الصوت', 'Chat settings: provider & key, page range, voice')),
+  const adv = h('details', { class: 'apex-adv axd-gem-adv apex-chat-settings-panel', hidden: true, style: { top: 'calc(124px + env(safe-area-inset-top))' } }, h('summary', null, L('إعدادات الدردشة: المزوّد والمفتاح، نطاق الصفحات، الصوت', 'Chat settings: provider & key, page range, voice')),
     h('div', { class: 'banner err mb small' }, t('ai_accuracy_warn')), aiKeyBox2(ai, false, { feature: 'file-chat' }), rangeRow, ttsHost, liveHost,
     h('div', { class: 'row gap-s mb' }, saveBtn, ttsBtn, liveBtn));
   let mRef = null;
@@ -2035,14 +2046,14 @@ async function aiExplainPage(d, page, { selection = '', onSave } = {}) {
   }
   const sendBtn = h('button', { class: 'btn apex-gem-send', type: 'button', 'aria-label': t('ai_ask_send'), title: t('ai_ask_send'), html: '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>' });
   const askCustom = () => { const v = q.value.trim(); if (!v) { status.textContent = m('اكتب سؤالك أولًا في خانة الكتابة أسفل الشاشة، ثم اضغط «إرسال».', 'Type your question first, then tap Send.'); q.focus(); return; } q.value = ''; q.style.height = ''; send(v, v); };
-  q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; });
+  q.addEventListener('input', () => { q.style.height = 'auto'; q.style.height = Math.min(120, q.scrollHeight) + 'px'; if (!adv.hidden) { adv.hidden = true; adv.open = false; } }); // v5.405 typing closes chat settings
   sendBtn.onclick = askCustom;
   q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); askCustom(); } });
   /* v5.330: no top buttons; explain actions live behind the gear */
   const chipDefs = [['explain', m('اشرح', 'Explain')], ['simpler', m('بسّط أكثر', 'Simpler')], ['points', m('أهم نقاط الحفظ', 'Key points')], ['terms', m('المصطلحات', 'Terms')]];
   const acts = h('div', { class: 'row wrap gap-s mb' }, chipDefs.map(([k, lbl]) => h('button', { class: 'btn small ghost axd-gem-act', type: 'button', onclick: () => { adv.hidden = true; send(Q[k](), lbl); } }, lbl)));
   const warn = h('div', { class: 'banner err mb small' }, m('الذكاء الاصطناعي قد يخطئ، راجع الشرح مع المحاضرة قبل الاعتماد عليه. الشرح يعتمد على نص الصفحة فقط ولا يرى الصور والرسوم، ولا يُحفظ شيء إلا إذا ضغطت «احفظ كملاحظة».', 'AI can be wrong: check the explanation against your lecture. It uses the page text only and cannot see images or diagrams. Nothing is saved unless you press “Save as note”.'));
-  const adv = h('details', { class: 'apex-adv axd-gem-adv', hidden: true }, h('summary', null, m('إعدادات الدردشة: الشرح، المزوّد والمفتاح ونطاق الصفحات', 'Chat settings: explain, provider, key, page range')), acts, warn, aiKeyBox2(ai, false, { feature: 'explain' }), rangeRow);
+  const adv = h('details', { class: 'apex-adv axd-gem-adv apex-chat-settings-panel', hidden: true }, h('summary', null, m('إعدادات الدردشة: الشرح، المزوّد والمفتاح ونطاق الصفحات', 'Chat settings: explain, provider, key, page range')), acts, warn, aiKeyBox2(ai, false, { feature: 'explain' }), rangeRow);
   let mRef = null;
   const head = gemHead('Gemini', `${m('شرح', 'Explain')} ${unit} ${rl()} — ${d.name}`, () => { if (mRef) mRef.close(); },
     () => { adv.hidden = !adv.hidden; adv.open = !adv.hidden; });
@@ -2323,7 +2334,7 @@ function ensureChatStyles() {
        always visible above it; floaters hide while it is open. */
     'body .axc.apex-assistant-page{border-radius:0!important;box-shadow:none!important;border:0!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}',
     'body .axc.apex-assistant-page .axd-gem-adv{position:static!important;inset:auto!important;flex:0 1 auto;min-height:0;max-height:42dvh;overflow-y:auto;border-radius:0!important;box-shadow:none!important;border-inline:0!important;margin:0}',
-    'body:has(.apex-assistant-page) #zb-boot-fab,body:has(.apex-assistant-page) .zb-fab,body:has(.apex-assistant-page) #apex-ai-fab,body:has(.apex-assistant-page) #amr-fab,body:has(.apex-assistant-page) .fp-root,body:has(.apex-assistant-page) #apex233-btn{display:none!important}',
+    'body:has(.apex-assistant-page) #apex-ai-fab,body:has(.apex-assistant-page) #amr-fab,body:has(.apex-assistant-page) .fp-root,body:has(.apex-assistant-page) #apex233-btn{display:none!important}',
     '@media(max-width:900px){body .axc.apex-assistant-page{height:calc(var(--axd-vvh,100dvh) - var(--bottom-h,68px) - env(safe-area-inset-bottom))!important;max-height:calc(var(--axd-vvh,100dvh) - var(--bottom-h,68px) - env(safe-area-inset-bottom))!important}body .axc.apex-assistant-page .apex-chat-comp{padding-bottom:10px!important}}',
     '.axc.apex-gem-clean .axc-log{display:flex;flex-direction:column;gap:10px}',
     '.axc.apex-gem-clean .axc-src{display:flex;flex-direction:column;gap:8px;margin-top:8px}'

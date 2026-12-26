@@ -77,11 +77,11 @@ body .an-chip input[type=range]{min-height:44px}
    while any dialog/panel is open the whole stack steps aside. */
 body .a233-launch{bottom:calc(196px + env(safe-area-inset-bottom))!important;z-index:9996!important}
 @media(min-width:760px){body .a233-launch{bottom:calc(196px + env(safe-area-inset-bottom))!important}}
-body:has(.modal-back) #apex233-btn,body:has(.modal-back) #zb-boot-fab,
-body:has(.modal-back) .zb-fab,body:has(.modal-back) #apex-ai-fab,
+body:has(.modal-back) #apex233-btn,
+body:has(.modal-back) #apex-ai-fab,
 body:has(.modal-back) .fp-root,
-body:has(.a233-overlay:not([hidden])) #zb-boot-fab,
-body:has(.a233-overlay:not([hidden])) .zb-fab,
+
+
 body:has(.a233-overlay:not([hidden])) #apex-ai-fab,
 body:has(.a233-overlay:not([hidden])) .fp-root,
 body:has(.zb-panel.open) #apex233-btn,body:has(.zb-panel.open) #apex-ai-fab{
