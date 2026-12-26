@@ -1,0 +1,14 @@
+import assert from 'node:assert'; import fs from 'node:fs';
+const r=(p)=>fs.readFileSync(new URL('../'+p,import.meta.url),'utf8');
+assert(!fs.existsSync(new URL('../apex-run.js',import.meta.url)));
+assert(!fs.existsSync(new URL('../build-run.js',import.meta.url)));
+for(const f of ['index.html','apex-core.js','apex-study.js','apex-v5259.js']) assert(!r(f).includes('apexRunOpen'),f);
+const lib=r('apex-library.js');
+assert(!lib.includes("t('metadata')")&&!lib.includes("t('study_progress')")&&!lib.includes('mountForLibrary'));
+assert(lib.includes('doc-file-only'));
+assert(r('service-worker.js').includes("SW_VERSION = '5.402'"));
+assert(r('apex-study.js').includes("APP_VERSION = '5.402'"));
+const m=JSON.parse(r('precache-manifest.json'));
+assert(!m.some(e=>e.u.includes('apex-run')||e.u.includes('build-run')));
+assert.equal(m.filter(e=>e.g==='anatomy').length,40);
+console.log('remove-run-reader-v5402 PASS');

@@ -326,7 +326,6 @@ function go(r){location.hash='#/'+r;}
 function mk(id,label,fn){var b=document.createElement('button');b.id=id;b.type='button';b.textContent=label;b.setAttribute('aria-label',label);b.style.cssText='min-height:48px;min-width:48px';b.onclick=fn;return b;}
 function tick(){
  var bn=document.getElementById('bottomnav');
- if(bn&&!document.getElementById('ax273-run')){var r=mk('ax273-run','🎮 APEX RUN',function(){if(window.apexRunOpen)window.apexRunOpen();else go('stats');});r.className='run-launch';bn.insertBefore(r,bn.lastElementChild);}
  if(/[?&]hub=1/.test(location.search)&&!sessionStorage.getItem('ax273hub')){sessionStorage.setItem('ax273hub','1');go('home');}
 }
 setInterval(tick,800);tick();

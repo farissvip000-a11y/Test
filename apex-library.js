@@ -2820,12 +2820,7 @@ async function viewDoc(root, id, params = {}) {
         } });
         { const LM = __r('js/features/lectures/lectures.js'); const vEl = content.querySelector('video'); if (vEl) { extraCleanups.push(LM.attachVideoEvents(vEl, id)); extraCleanups.push(LM.registerView({ docId: id, kind: 'video', pos: () => ({ vt: vEl.currentTime || 0 }) })); } }
         extraCleanups.push(() => { clearTimeout(saveT); viewer.destroy(); });
-        // Transcribe / translate are built into the library viewer, under the original video (no separate projects).
-        try {
-          const libVideo = content.querySelector('video'); const overlay = libVideo && libVideo.parentElement;
-          const vtCleanup = await __r('js/features/videotr/videotr.js').mountForLibrary(content, { video: libVideo, overlay, blob, key: id, title: d.name });
-          extraCleanups.push(() => { try { vtCleanup(); } catch (e) { /* ignore */ } });
-        } catch (e) { console.error('video translator', e); }
+        // v5.402 Fariss: screen is for the file only — no translation panel under the player.
       } else {
         content.append(h('div', { class: 'banner' }, (d.kind === 'pdf' ? t('pdf_stored_only') : t('no_preview'))),
           h('div', { class: 'mt' }, h('button', { class: 'btn', onclick: () => download(blob, d.fileName || d.name), html: icon('download') + `<span>${t('save_copy')}</span>` })),
@@ -2836,18 +2831,7 @@ async function viewDoc(root, id, params = {}) {
     }
   }
 
-  const side = h('div', { class: 'grid doc-side' },
-    h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon('info') + `<h3>${t('metadata')}</h3>` }),
-      h('table', { class: 't' }, [[t('type'), d.kind.toUpperCase()], [t('size'), fmtBytes(d.size || 0)], [t('added'), fmtDate(new Date(d.created), getLang(), { dateStyle: 'medium' })],
-        [t('subject'), subject?.name || '—'], [t('folder'), path.map((p) => p.name).join(' / ') || '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, b))))),
-    h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon('target') + `<h3>${t('study_progress')}</h3>` }), h('div', { class: 'row' }, h('div', { class: 'grow' }, prog), progLabel),
-      h('input', { type: 'range', min: 0, max: 100, step: 5, value: d.progress || 0, class: 'mt-s', 'aria-label': t('study_progress'), onchange: (e) => setProg(Number(e.target.value)) }),
-      h('div', { class: 'row wrap mt' },
-        h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: () => go(`pomodoro?doc=${id}`), html: icon('play') + `<span>${t('start_session')}</span>` }),
-        h('button', { class: 'btn secondary', onclick: () => go(`planner?newdoc=${id}`), html: icon('plus') + `<span>${t('add_study_task')}</span>` }))),
-    h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon('link') + `<h3>${t('linked_tasks')}</h3>` }),
-      tasks.length ? tasks.map((k) => h('a', { class: 'list-item', href: `#/planner?date=${k.date}`, html: icon(k.done ? 'check' : 'clock') + `<span class="grow">${esc(k.title)}</span><span class="small muted">${esc(k.date)}</span>` })) : h('p', { class: 'muted' }, t('no_linked_tasks'))));
-
+  // v5.402 Fariss: no details / study-progress / linked-tasks cards under the reader or player.
   root.append(h('div', { class: 'crumbs' }, h('button', { onclick: back, html: icon(getLang() === 'ar' ? 'chevR' : 'chevL') + ` ${t('back')}` })),
     pageHead(d.name, subject?.name,
       overflowMenu([
@@ -2857,7 +2841,7 @@ async function viewDoc(root, id, params = {}) {
         { icon: 'star', label: d.favorite ? t('unfavorite') : t('favorite'), run: async () => { await db.put('documents', { ...d, favorite: d.favorite ? 0 : 1 }); d.favorite = d.favorite ? 0 : 1; toast(d.favorite ? t('favorite') : t('unfavorite')); } },
         { icon: 'download', label: t('save_copy'), run: () => blob && download(blob, d.fileName || d.name) }
       ])),
-    h('div', { class: 'split doc-split' }, content, side));
+    h('div', { class: 'doc-file-only' }, content));
 }
 
 };
