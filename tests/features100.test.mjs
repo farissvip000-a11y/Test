@@ -4,9 +4,10 @@ const F = createRequire(import.meta.url)('../apex-features100.js');
 let n = 0; const t = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 // الاستبعاد نهائي
-t('excluded 67,69,70', () => {
-  assert.deepEqual(F.EXCLUDED, [67, 69, 70]);
-  for (const x of [67, 69, 70]) { assert.equal(F.featureStatus(x).status, 'excluded'); assert.ok(!F.REGISTRY[x]); }
+t('excluded 67,69,70,76', () => {
+  assert.deepEqual(F.EXCLUDED, [67, 69, 70, 76]); // 76 = RUN challenge, deleted with APEX RUN v5.402
+  for (const x of [67, 69, 70, 76]) { assert.equal(F.featureStatus(x).status, 'excluded'); assert.ok(!F.REGISTRY[x]); }
+  assert.equal(F.runChallenge, undefined);
 });
 t('8 pins', () => { const p = [F.makePin('biceps', 'origin', [0, 1, 0]), F.makePin('biceps', 'insertion', [0, 0, 0])];
   assert.equal(p[0].color, '#2563eb'); assert.equal(p[1].color, '#dc2626'); assert.ok(F.pinCompleteness(p, 'biceps').complete); });
@@ -75,7 +76,6 @@ t('73 error analysis', () => { const r = F.errorAnalysis([{ topic: 'ركبة', c
   assert.equal(r[0].topic, 'ركبة'); });
 t('74 daily test', () => assert.equal(F.dailyQuickTest([{ due: 0 }, { due: Date.now() + 9e9 }]).length, 1));
 t('75 terms', () => { assert.equal(F.termSearch('femur')[0].ar, 'عظم الفخذ'); assert.equal(F.speakTerm(F.TERMS[0]).lang, 'en-US'); });
-t('76 run challenge', () => assert.equal(F.runChallenge([{ answer: 'a' }], ['a']).score, 100));
 t('77 mailbox', () => { assert.ok(F.mailboxCheck(1024).ok); assert.equal(F.mailboxCheck(99 * 1048576).ok, false); });
 t('78 media card', () => assert.equal(F.mediaCard({ cached: true }).action, 'فتح'));
 t('79 voice states', () => assert.equal(F.voiceSession('idle', 'start').state, 'listening'));

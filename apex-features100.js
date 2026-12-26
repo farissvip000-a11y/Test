@@ -1,10 +1,10 @@
-/* apex-features100.js — تنفيذ قرار فارس 2026-12-22: الكل عدا 67 و69 و70.
+/* apex-features100.js — تنفيذ قرار فارس 2026-12-22: الكل عدا 67 و69 و70 و76 (76 حُذفت في v5.402).
    نواة منطق نقية قابلة للاختبار في Node + مركز واجهة داخل APEX.
    الصدق: ما يحتاج جهاز فارس/قراره/خادمًا موسوم partial/waiting، لا يُدّعى اكتماله.
    DEVICE UNVERIFIED. لا نشر من هنا — الوالد ينشر عبر البوابة. */
 (function (root) {
   'use strict';
-  var EXCLUDED = [67, 69, 70]; // قرار فارس: «ديل ما تنفذهن» — لا كود لها هنا نهائيًا
+  var EXCLUDED = [67, 69, 70, 76]; // قرار فارس: 67/69/70 «ديل ما تنفذهن» + 76 حُذفت في v5.402 — لا كود لها هنا نهائيًا
   function isExcluded(n) { return EXCLUDED.indexOf(+n) !== -1; }
   function assertAllowed(n) { if (isExcluded(n)) throw new Error('feature ' + n + ' excluded by Fariss decision'); return true; }
   var clamp = function (v, a, b) { return Math.min(b, Math.max(a, v)); };
@@ -273,7 +273,7 @@
       ((deck && deck.slides) || []).map(function (s) { return '<section><h2>' + esc(s.title || '') + '</h2>' + (s.image ? '<img src="' + esc(s.image) + '">' : '') + '<p>' + esc(s.text || '') + '</p></section>'; }).join('') + '</body></html>';
   }
 
-  /* ===== دراسة 68,71-76 (67/69/70 مستبعدة) ===== */
+  /* ===== دراسة 68,71-75 (67/69/70/76 مستبعدة) ===== */
   function osceStation(st) { assertAllowed(68); if (!st || !st.title) throw new Error('station title required');
     return { feature: 68, id: st.id || uid('osce'), title: st.title, minutes: st.minutes || 5, image: st.image || null, tasks: st.tasks || [], checklist: (st.checklist || []).map(function (c) { return { item: c, done: false }; }) }; }
   function osceScore(station) { assertAllowed(68); var c = station.checklist || []; return { done: c.filter(function (x) { return x.done; }).length, total: c.length, pct: c.length ? Math.round(100 * c.filter(function (x) { return x.done; }).length / c.length) : 0 }; }
@@ -300,11 +300,6 @@
   ];
   function termSearch(q) { assertAllowed(75); var n = normAr(q); return TERMS.filter(function (t) { return !n || normAr(t.en).indexOf(n) !== -1 || normAr(t.ar).indexOf(n) !== -1; }); }
   function speakTerm(term) { assertAllowed(75); return { feature: 75, text: term.en, lang: 'en-US', via: 'speechSynthesis', note: 'النطق صوت الجهاز، يعمل أوفلاين إن توفر' }; }
-  function runChallenge(questions, answers) { // 76 تحدي RUN بأسئلة مسكلو — الأسئلة من بطاقات فارس لا مخترعة
-    assertAllowed(76); var qs = questions || []; var correct = qs.filter(function (q, i) { return answers && answers[i] === q.answer; }).length;
-    return { feature: 76, total: qs.length, correct: correct, score: qs.length ? Math.round(100 * correct / qs.length) : 0, boost: correct * 10 };
-  }
-
   /* ===== زولاي 77-84 ===== */
   var MAILBOX_LIMIT = 20 * 1024 * 1024;
   function mailboxCheck(bytes, limit) { assertAllowed(77); var lim = limit || MAILBOX_LIMIT; return { feature: 77, bytes: bytes, limit: lim, ok: bytes <= lim, label: 'الحد ' + Math.round(lim / 1048576) + 'MB — ملفك ' + (bytes / 1048576).toFixed(1) + 'MB', pct: Math.round(100 * bytes / lim) }; }
@@ -422,7 +417,7 @@
    [56,'روابط PDF وفهرس','core'],[57,'استئناف من حيث وقفت','core'],[58,'تظليل PDF لبطاقة','core'],
    [61,'ألوان نص شرائح ثابتة','core'],[64,'مكتبة صور طبية محلية','core'],[65,'دمج ملفي محاضرة','core'],[66,'تصدير عرض للطباعة PDF','core'],
    [68,'OSCE محطات وقوائم','core'],[71,'بومودورو مربوط بدرس','ui'],[72,'عد امتحان وخطة عكسية','ui'],[73,'تحليل أخطاء بالموضوع','core'],
-   [74,'اختبار يومي من المستحق','core'],[75,'مصطلحات EN/AR بنطق','ui'],[76,'تحدي RUN مسكلو','core'],
+   [74,'اختبار يومي من المستحق','core'],[75,'مصطلحات EN/AR بنطق','ui'],
    [77,'حد حجم بريد قبل الإرسال','core'],[78,'بطاقات وسائطي','core'],[79,'محادثة صوتية (آلة حالات)','partial'],
    [80,'طلب وسائط داخل APEX','core'],[81,'فحص مفتاح Gemini محلي','partial'],[82,'تقرير يومي ذكي','ui'],
    [83,'امتحان من محاضرة','core'],[84,'تلخيص محاضرة صوتية','core'],[85,'حجم تحديث خفيف','core'],[86,'فحص meshopt','partial'],
@@ -447,7 +442,7 @@
     cueAt: cueAt, pdfNav: pdfNav, resumeSave: resumeSave, resumeGet: resumeGet, highlightToCard: highlightToCard,
     contrast: contrast, slideTextColor: slideTextColor, medicalImageLibrary: medicalImageLibrary, mergeDecks: mergeDecks, printDeckHtml: printDeckHtml,
     osceStation: osceStation, osceScore: osceScore, pomodoro: pomodoro, pomodoroNext: pomodoroNext, examPlan: examPlan,
-    errorAnalysis: errorAnalysis, dailyQuickTest: dailyQuickTest, TERMS: TERMS, termSearch: termSearch, speakTerm: speakTerm, runChallenge: runChallenge,
+    errorAnalysis: errorAnalysis, dailyQuickTest: dailyQuickTest, TERMS: TERMS, termSearch: termSearch, speakTerm: speakTerm,
     mailboxCheck: mailboxCheck, mediaCard: mediaCard, voiceSession: voiceSession, mediaRequest: mediaRequest, geminiKeyCheck: geminiKeyCheck,
     dailyReport: dailyReport, examFromLecture: examFromLecture, lectureSummary: lectureSummary, updateSize: updateSize, meshoptCheck: meshoptCheck,
     buildSearchIndex: buildSearchIndex, searchIndex: searchIndex, fpsMeter: fpsMeter, dataSaverGuard: dataSaverGuard,

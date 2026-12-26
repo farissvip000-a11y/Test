@@ -347,6 +347,7 @@
         L('↻ إعادة التنزيل — نفس الملف الجاهز', '↻ Retry download — same ready file')));
     }
     render();
+    if (delivery.subscribe) delivery.subscribe(render); // live stages, retry button appears on failure
     return { refresh: render, el: box };
   }
 

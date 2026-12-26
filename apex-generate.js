@@ -459,7 +459,7 @@
   function runGemini(kind, spec, job, ctl, status) {
     var a = ai(), c = geminiCreds(kind), cap = CAP[kind].gemini;
     if (!cap) return Promise.reject(new Error(L('توليد الفيديو بجيمني غير موصول في APEX حاليًا (لا مسار Veo) — اختر ' + museName() + ' وسيبني لك MP4 كاملًا.', 'Gemini video generation is not wired in APEX yet (no Veo path) — choose ' + museName() + ' for a complete MP4.')));
-    if (cap === 'studio') return Promise.reject(new Error(L('عروض Gemini تُبنى من PPT Studio داخل هذه الصفحة أسفل الأنواع (نص وقوالب) — وللعرض الكامل المصمم اختر ' + museName() + '.', 'Gemini decks are built in PPT Studio inside this page under the kinds — for a complete designed deck choose ' + museName() + '.')));
+    if (cap === 'studio') return Promise.reject(new Error(L('عروض Gemini تُبنى من أداة «PPT Studio» في خطوة المهمة (شرائح مركبة بقوالب A–F) — وللعرض الكامل المصمم اختر ' + museName() + '.', 'Gemini decks are built from the PPT Studio tool in the Task step (composite slides, templates A–F) — for a complete designed deck choose ' + museName() + '.')));
     if (cap === 'image') {
       status(L('جيمني يولّد الصورة…', 'Gemini is generating the image…'));
       return a.callGeminiImage({ apiKey: c.apiKey, prompt: spec.prompt, aspect: spec.aspect || '1:1', signal: ctl.signal })
@@ -995,12 +995,13 @@
       capNote.textContent = !cap
         ? L('⚠ هذا المزوّد لا يولّد هذا النوع في APEX حاليًا — اختر المزوّد الآخر.', '⚠ This provider cannot generate this kind in APEX yet — pick the other provider.')
         : cap === 'studio'
-          ? L('جيمني: شرائح مركبة قابلة للتحرير من PPT Studio داخل هذه الصفحة (أسفل الأنواع) — ليست لوحات مولدة. ' + museName() + ': لوحات مولدة كاملة في ملف PPTX بالمرجع البصري.', 'Gemini: composite editable slides via PPT Studio inside this page (under the kinds) — not generated boards. ' + museName() + ': complete generated boards in a PPTX with the visual reference.')
+          ? L('جيمني: شرائح مركبة قابلة للتحرير من أداة «PPT Studio» في خطوة المهمة (قوالب A–F تختارها داخل الاستوديو) — ليست لوحات مولدة، وتصاميم اللوحات هنا لمسار ' + museName() + ' فقط. زر المراجعة يفتح الاستوديو مباشرة.', 'Gemini: composite editable slides via the PPT Studio tool in the Task step (templates A–F picked inside the studio) — not generated boards; the board designs here are for the Muse path only. The review button opens the studio directly.')
           : curProvider === 'muse'
             ? L(museName() + ' يبني الملف الكامل بنفسه ويحفظه في مكتبتك — مهمة داخلية لا تظهر في الدردشة. ملف المصدر يوصله مرة واحدة فقط، وبعدها مرجع خفيف ببصمته بدون استهلاك نت.', museName() + ' builds the complete file itself into your library — internal task, hidden from chat. The source file is uploaded once only; later tasks send a light fingerprint reference.')
             : L('جيمني بمفتاحك المحلي على جهازك فقط.', 'Gemini with your local key, on your device only.');
       if (reviewCap) reviewCap.textContent = capNote.textContent;
       runBtn.disabled = !cap;
+      runBtn.textContent = cap === 'studio' ? '✨ ' + L('افتح PPT Studio بجيمني', 'Open PPT Studio with Gemini') : '✨ ' + L('ولّد الآن', 'Generate now');
     }
     /* v5.362 PPT-only box: device question FIRST, then design picker. */
     var pptBox = el('div'); pptBox.style.display = 'flex'; pptBox.style.flexDirection = 'column'; pptBox.style.gap = '10px';
@@ -1032,8 +1033,8 @@
     descTa.placeholder = L('✍️ برومبت الوصف: أوصف عايز الشيت كيف بالضبط — التركيز، عدد الصفحات/الشرائح، الصفحات من المصدر، أسلوب الشرح، أي تفاصيل…', '✍️ Description prompt: exactly how you want the sheet — focus, slide count, source pages, explanation style, any details…');
     descTa.style.minHeight = '84px';
     function paintPpt() {
-      pptBox.style.display = curKind === 'ppt' ? 'flex' : 'none';
-      if (curKind !== 'ppt') return;
+      pptBox.style.display = (curKind === 'ppt' && curProvider !== 'gemini') ? 'flex' : 'none';
+      if (curKind !== 'ppt' || curProvider === 'gemini') return; // board designs are the Muse path; Gemini picks A–F in the studio
       devSeg.textContent = '';
       [['phone', PPT_DEVICES.phone.ar], ['tablet', PPT_DEVICES.tablet.ar]].forEach(function (x) {
         var b = el('button', curPptDevice === x[0] ? 'on' : '', L(x[1], PPT_DEVICES[x[0]].en));
@@ -1077,8 +1078,10 @@
       if (aspectLab) aspectLab.style.display = aspect.style.display;
       lang.style.display = (curKind === 'video-translate' || curKind === 'transcribe') ? '' : 'none';
       if (langLab) langLab.style.display = lang.style.display;
-      if (descBox) descBox.style.display = curKind === 'ppt' ? 'flex' : 'none';
-      if (designNote) designNote.textContent = curKind === 'ppt'
+      if (descBox) descBox.style.display = (curKind === 'ppt' && curProvider !== 'gemini') ? 'flex' : 'none';
+      if (designNote) designNote.textContent = (curKind === 'ppt' && curProvider === 'gemini')
+        ? L('عرض جيمني: شرائح مركبة من PPT Studio — تختار قالب A–F والثيم والخط داخل الاستوديو نفسه، وتُحفظ تلقائيًا في المكتبة بعد التوليد. تصاميم اللوحات المرسومة لمسار ' + museName() + ' فقط، واختياراتك لها محفوظة لو رجعت له.', 'Gemini deck: composite slides from PPT Studio — pick template A–F, theme and font inside the studio; it auto-saves to the library after generation. Painted-board designs belong to the Muse path only; your picks for it stay saved.')
+        : curKind === 'ppt'
         ? L('تصميم الشيت: الجهاز أولًا، ثم التصميم وفكرته المحفوظة.', 'Sheet design: device first, then the design and its saved idea.')
         : (curKind === 'image' || curKind === 'video')
           ? L('اختر نسبة أبعاد الناتج.', 'Pick the output aspect ratio.')
@@ -1090,6 +1093,13 @@
       renderJobs();
     }
     runBtn.onclick = function () {
+      /* Gemini PPT lives in PPT Studio: route straight there (source doc
+         preset by the tool) instead of a dead-end rejection after review. */
+      if (curKind === 'ppt' && curProvider === 'gemini') {
+        var studioTool = (curTools || []).filter(function (t) { return /PPT Studio/.test(t.label || ''); })[0];
+        if (studioTool) { panel.classList.remove('open'); Promise.resolve().then(studioTool.fn).catch(function (e) { console.error(e); }); return; }
+        goStep(1); paintStatus(L('افتح أداة «PPT Studio» في خطوة المهمة لبناء عرض جيمني', 'Open the PPT Studio tool in the Task step to build a Gemini deck')); return;
+      }
       /* v5.401: a missing piece jumps back to its own step (choices
          kept) instead of failing silently on the review step. */
       if (TASKS[curKind].file === 'required' && !curFile) { goStep(3); paintStatus(L('أرفق الملف أولًا', 'Attach the file first')); return; }
@@ -1105,7 +1115,7 @@
         .catch(function () { /* status already painted honestly */ })
         .then(function () { runBtn.disabled = false; paintCap(); renderJobs(); });
     };
-    var toolsBox = el('div');
+    var toolsBox = el('div'); var curTools = [];
     /* v5.401 five steps: النموذج/المهمة/التصميم/الوصف/مراجعة. The SAME
        nodes move into step sections and only hide/show — nothing is
        rebuilt or dropped, so back/stepper navigation keeps every
@@ -1119,6 +1129,7 @@
     descBox.append(el('div', 'agc-sec', L('✍️ محل برومبت للوصف', '✍️ Description prompt')), descTa);
     var summaryEl = el('div', 'agc-sum');
     function designSummary() {
+      if (curKind === 'ppt' && curProvider === 'gemini') return L('قوالب PPT Studio A–F (تُختار داخل الاستوديو)', 'PPT Studio templates A–F (picked inside the studio)');
       if (curKind === 'ppt') return L(PPT_DEVICES[curPptDevice].ar, PPT_DEVICES[curPptDevice].en) + ' · ' +
         L(pptDesignById(curPptDesign).ar, pptDesignById(curPptDesign).en) +
         (curPptDesign === 'custom' && customTa.value.trim() ? ' — «' + customTa.value.trim().slice(0, 80) + '»' : '');
@@ -1216,6 +1227,7 @@
     panel._setPrompt = function (p) { if (p) ta.value = p; };
     panel._setHead = function (name) { headSub.textContent = name ? '📄 ' + name : L('اختر النموذج أولًا — ملفك جاهز مصدرًا', 'Pick the model first — your file is ready as source'); };
     panel._setTools = function (tools) {
+      curTools = tools || [];
       toolsBox.textContent = '';
       if (!tools || !tools.length) return;
       toolsBox.appendChild(el('div', 'agc-sec', L('💬 اسأل واشرح وأدوات هذا الملف — المصدر نفسه', '💬 Ask, explain & tools for this file — same source')));

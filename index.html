@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- v5.163: pdfjs-src.js (2.4MB) is lazy-loaded by pdfjs-loader on first
      PDF open only; boot no longer downloads/parses it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co https://accounts.google.com https://www.googleapis.com https://openidconnect.googleapis.com https://tasks.googleapis.com https://gmail.googleapis.com; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co https://accounts.google.com https://www.googleapis.com https://openidconnect.googleapis.com https://tasks.googleapis.com https://gmail.googleapis.com; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
@@ -1363,7 +1363,7 @@ window.__apexReading = function (root, setOpen) {
 <style id="apex-player-bar-css">
 /* v5.304 shared player toolbar: max 2 rows + More menu, per player. */
 .apb-bar{display:flex;flex-direction:column;gap:4px;position:relative;padding:6px 8px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
-.apb-row{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;min-height:44px}
+.apb-row{display:flex;align-items:center;gap:4px;flex-wrap:wrap;overflow-x:visible;min-height:44px}
 .apb-row::-webkit-scrollbar{display:none}
 .apb-row>*{flex:0 0 auto}
 .apb-row button{min-height:44px;min-width:44px}
@@ -1409,7 +1409,7 @@ body:has(.doc-split) .page-head .sub{display:none}
 .ppt-viewer .ppt-pages{gap:8px}
 /* 1) ONE toolbar row; everything else in More; touch >=40px; nothing wraps/clips */
 .pdf-viewer .pdf-bar,.ppt-viewer .pdf-bar{flex-wrap:nowrap;overflow:visible;max-height:none;padding:3px 6px;gap:4px}
-.apb-row,.ppt-row{min-height:40px;overflow-x:auto;scrollbar-width:none;gap:3px}
+.apb-row{min-height:40px;gap:3px}.ppt-row{min-height:40px;overflow-x:auto;scrollbar-width:none;gap:3px}.pdf-bar .apb-row,.ppt-bar .apb-row{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
 body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{height:40px!important;min-height:40px!important;min-width:40px;padding:0 8px!important;font-size:.85rem}
 .pdf-bar .pdf-page-input{width:48px;min-height:40px;padding:2px}
 .ppt-bar2{position:relative}
@@ -1552,7 +1552,6 @@ window.ApexPlayerBar = (function () {
 <script defer src="apex-anatomy-studio.js?v=5.397"></script>
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
-<!-- v5.402: APEX RUN removed entirely by Fariss order. -->
 <script>/* v5.208 perf (emergency lag meeting): studio+decisive (~297KB)
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */

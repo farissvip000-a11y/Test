@@ -1981,7 +1981,45 @@ async function render(root) {
       const lw = w, lh = hh;
       if (labCv.width !== lw || labCv.height !== lh) { labCv.width = lw; labCv.height = lh; } };
     let lastVP = null;
-    const frame = (idPass, pickGhost) => { drawCalls = 0; resize(); gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
+    /* v5.403 Fariss: «تضليم الشاشة ثانيتين عند ضغط المجسم» — root cause:
+       the tap ID pass was drawn into the VISIBLE canvas (black clear +
+       near-black id colours) and read back with a synchronous readPixels
+       from the antialiased preserveDrawingBuffer default framebuffer.
+       The black id image stayed on screen until the next normal frame
+       could be presented, and the MSAA resolve + pipeline drain behind
+       readPixels stretched that to ~2s on the phone. Fix: the id pass
+       now renders into an offscreen FBO, scissored to the finger-sized
+       pick rect only, so the visible canvas is never painted black and
+       no full-screen resolve is forced. Falls back to the scissored
+       on-canvas pass only if the FBO is incomplete on the device. */
+    let pickFbo = null, pickTex = null, pickDepth = null, pickW = 0, pickH = 0, pickRect = null;
+    const ensurePickTarget = () => {
+      if (pickFbo && pickW === cv.width && pickH === cv.height) return true;
+      try {
+        if (!pickFbo) { pickFbo = gl.createFramebuffer(); pickTex = gl.createTexture(); pickDepth = gl.createRenderbuffer(); }
+        gl.bindTexture(gl.TEXTURE_2D, pickTex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cv.width, cv.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER, pickDepth);
+        gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, cv.width, cv.height);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, pickFbo);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, pickTex, 0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, pickDepth);
+        const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        if (!ok) { gl.deleteFramebuffer(pickFbo); gl.deleteTexture(pickTex); gl.deleteRenderbuffer(pickDepth); pickFbo = pickTex = pickDepth = null; pickW = pickH = 0; return false; }
+        pickW = cv.width; pickH = cv.height; return true;
+      } catch (e) { try { gl.bindFramebuffer(gl.FRAMEBUFFER, null); } catch (e2) {} pickFbo = null; pickW = pickH = 0; return false; } };
+    const endPick = () => { pickRect = null; try { gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } catch (e) {} };
+    const frame = (idPass, pickGhost) => { drawCalls = 0; resize();
+      let offscreen = false;
+      if (idPass) { offscreen = ensurePickTarget(); gl.bindFramebuffer(gl.FRAMEBUFFER, offscreen ? pickFbo : null);
+        if (pickRect) { gl.enable(gl.SCISSOR_TEST); gl.scissor(pickRect[0], pickRect[1], pickRect[2], pickRect[3]); } }
+      else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
       gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[1] + clipFrac * Math.max(0.001, allB.h)); gl.uniform1f(U(prg, 'clipDir'), clipDir); gl.uniform1f(U(prg, 'motOn'), motion.on); gl.uniform1f(U(prg, 'motAngle'), motion.angle); gl.uniform1f(U(prg, 'motTwist'), motion.twist); gl.uniform1f(U(prg, 'motBulge'), motion.bulge); gl.uniform1f(U(prg, 'motAct'), motion.act); gl.uniform3fv(U(prg, 'motPivot'), motion.pivot); gl.uniform3fv(U(prg, 'motAxis'), motion.axis); gl.uniform1f(U(prg, 'heartOn'), heart.on); gl.uniform1f(U(prg, 'heartPhase'), heart.phase); gl.uniform3fv(U(prg, 'heartCenter'), heart.center); gl.uniform1f(U(prg, 'heartBase'), heart.base); gl.uniform1f(U(prg, 'skelOn'), heart.skelOn); gl.uniform1f(U(prg, 'skelPhase'), heart.skelPhase); gl.uniform3fv(U(prg, 'skelCenter'), heart.skelCenter); // v5.231 axial section + muscle motion
       if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); gl.uniform1f(U(PI, 'pickGhost'), pickGhost ? 1 : 0); } else { gl.enable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); }
       refreshStates();
@@ -2001,7 +2039,8 @@ async function render(root) {
       if (idPass) { for (const b of visBatches) drawBatch(b); }
       else { gl.uniform1f(U(P, 'ghostPass'), 0); for (const b of visBatches) drawBatch(b);
         const needGhost=!anim&&parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); // v5.235 skip empty ghost pass
-        if(needGhost){gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true);} drawBlood(VP); } };
+        if(needGhost){gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true);} drawBlood(VP); }
+      return offscreen; }; // v5.403 id pass leaves the pick FBO bound for readPixels; caller must endPick()
 
     // ----- labels -----
     const centerOf = (p) => (explode && p._off) ? [p.center[0] + p._off[0] * explode, p.center[1] + p._off[1] * explode, p.center[2] + p._off[2] * explode] : p.center;
@@ -2165,6 +2204,7 @@ async function render(root) {
       document.removeEventListener('visibilitychange', onVis);
       for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); if (b.bb) gl.deleteBuffer(b.bb); gl.deleteBuffer(b.ib); } batches = [];
       for (const pr of [P, PI]) { if (pr._sh) pr._sh.forEach((sh) => gl.deleteShader(sh)); gl.deleteProgram(pr); }
+      try { if (pickFbo) gl.deleteFramebuffer(pickFbo); if (pickTex) gl.deleteTexture(pickTex); if (pickDepth) gl.deleteRenderbuffer(pickDepth); } catch (e) {} pickFbo = pickTex = pickDepth = null; // v5.403
       try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) { /* ignore */ }
     };
     activeDispose = dispose;
@@ -2275,16 +2315,20 @@ async function render(root) {
       if (handled) { e.preventDefault(); dirty = true; } });
     // Neighbourhood pick: nearest part pixel within a finger-sized radius,
     // so thin vessels/nerves are tappable (exact 1px picking missed them).
-    function pickAt(cx, cy, radiusCss = 14) { const r = cv.getBoundingClientRect();
+    function pickAt(cx, cy, radiusCss = 14) { resize(); const r = cv.getBoundingClientRect(); // v5.403 pick coords/FBO must use the current backing-store size
       const sx = cv.width / Math.max(1, r.width), sy = cv.height / Math.max(1, r.height);
       const cxd = Math.floor((cx - r.left) * sx), cyd = Math.floor((r.bottom - cy) * sy);
       const rd = Math.max(1, Math.round(radiusCss * sx));
       const x0 = Math.max(0, cxd - rd), y0 = Math.max(0, cyd - rd);
       const w = Math.min(cv.width - x0, rd * 2 + 1), hgt = Math.min(cv.height - y0, rd * 2 + 1);
       if (w <= 0 || hgt <= 0) return -1;
-      const scan = (ghost) => { frame(true, ghost);
+      const scan = (ghost) => { pickRect = [x0, y0, w, hgt]; // v5.403 scissor: only the finger rect is rasterised, offscreen
         const px = new Uint8Array(w * hgt * 4);
-        gl.readPixels(x0, y0, w, hgt, gl.RGBA, gl.UNSIGNED_BYTE, px); dirty = true;
+        let offscreen = false;
+        try { offscreen = frame(true, ghost);
+          gl.readPixels(x0, y0, w, hgt, gl.RGBA, gl.UNSIGNED_BYTE, px); }
+        finally { endPick(); }
+        if (!offscreen) dirty = true; // fallback painted the canvas: repaint it; offscreen pick needs no redraw
         let best = -1, bestD = Infinity;
         for (let yy = 0; yy < hgt; yy++) for (let xx = 0; xx < w; xx++) {
           const o = (yy * w + xx) * 4; if (px[o + 3] !== 255) continue;

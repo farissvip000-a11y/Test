@@ -899,7 +899,10 @@ function createPptDelivery(opts = {}) {
     stages: JSON.parse(JSON.stringify(stages)),
     done: PPT_DELIVERY_STAGES.filter((x) => stages[x.id].status === 'done').map((x) => x.id),
     failed: PPT_DELIVERY_STAGES.filter((x) => stages[x.id].status === 'failed').map((x) => x.id) });
-  const emit = () => { if (opts.onState) { try { opts.onState(snapshot()); } catch (e) { /* UI only */ } } };
+  const listeners = new Set();
+  const emit = () => { const snap = snapshot();
+    if (opts.onState) { try { opts.onState(snap); } catch (e) { /* UI only */ } }
+    listeners.forEach((fn) => { try { fn(snap); } catch (e) { /* UI only */ } }); };
   const setStage = (id, status, message, error) => {
     stages[id].status = status; stages[id].message = message || '';
     stages[id].error = error ? String((error && error.message) || error) : null;
@@ -922,6 +925,9 @@ function createPptDelivery(opts = {}) {
   const api = {
     get key() { return key; },
     state: snapshot,
+    // Live stage updates for any mounted status UI (mounted after creation):
+    // without this the six-stage box froze at its first snapshot forever.
+    subscribe(fn) { if (typeof fn === 'function') listeners.add(fn); return () => listeners.delete(fn); },
     // Stage 1 — accept + validate the generation response exactly once per
     // deck identity; re-accepting the same deck is a no-op, a different
     // deck must go through invalidate() first (no silent overwrite).
@@ -954,7 +960,7 @@ function createPptDelivery(opts = {}) {
       });
       await runStage('verify', async () => {
         if (typeof opts.verify === 'function') return opts.verify(file);
-        return verifyPptxBlob(file, { JSZip: opts.JSZip, expectedSlides: opts.expectedSlides });
+        return verifyPptxBlob(file, { JSZip: opts.JSZip, expectedSlides: typeof opts.expectedSlides === 'function' ? opts.expectedSlides() : opts.expectedSlides });
       });
       return file;
     },

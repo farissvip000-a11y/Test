@@ -107,7 +107,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{
 [dir="rtl"] .nav-item.active{box-shadow:inset -3px 0 0 #5EB2A0}
 .nav-sep{background:rgba(255,255,255,.09)}
 .nav-label{letter-spacing:.08em;opacity:.5}
-.nav-item.run-launch{background:rgba(255,255,255,.05)}
 
 /* ---------- bottom bar: calm, clear active state, never covers ---------- */
 #bottomnav{background:var(--surface)!important;border-top:1px solid var(--border)!important;
@@ -120,8 +119,6 @@ button:focus-visible,a:focus-visible,[tabindex]:focus-visible{
 #bottomnav button.active{color:var(--accent);font-weight:800}
 #bottomnav button.active::before{content:"";position:absolute;top:0;inset-inline:22%;
   height:3px;border-radius:0 0 4px 4px;background:#0E7C66}
-#bottomnav .run-launch{color:var(--text2)}
-#bottomnav .run-launch.active{color:var(--accent)}
 
 /* ---------- home ---------- */
 .hero,.xcd.big,.axh-hero{background:var(--navy)!important;color:#EDF2F9!important;
@@ -484,3 +481,33 @@ body .folder-card .ico{background:var(--accent-soft)!important;color:var(--text)
   .doc-card .body{padding:11px var(--dm-space-3)!important;
     padding-inline-end:54px!important}
 }
+
+/* audit fix: reader/player slim head (back+title+menu one row) */
+.doc-head{display:flex;align-items:center;gap:8px;margin:0 0 10px;min-height:48px}
+.doc-head .doc-back{display:inline-flex;align-items:center;gap:2px;min-height:48px;padding:8px 6px;background:none;border:0;color:var(--accent,#2563EB);font-weight:700;font:inherit;cursor:pointer;flex:none}
+.doc-head .doc-title{flex:1 1 auto;min-width:0;margin:0;font-size:1.05rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.doc-head .ds-overflow-btn{flex:none}
+.doc-head .doc-subject{flex:0 1 auto;max-width:28%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2,#64748B);font-size:.85rem}
+/* audit fix: floaters are 44px + 8px above the bottom bar, so 60px bottom
+   clearance is enough; 96px was 36px of dead scroll space on every screen */
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  body:not(.focus-mode):not(.apex-mindstudio-open) #main{padding-bottom:60px!important;scroll-padding-bottom:60px}
+}
+/* audit fix: page-head primary action was full-width on its own row
+   (106px head); keep it inline, title shrinks instead */
+@media(max-width:700px){
+  .page-head .grow{flex:1 1 140px;min-width:0}
+  .page-head>.btn{flex:none!important;width:auto!important}
+}
+/* audit fix: file-only reader/player screen — offline banner takes no space */
+body:has(.doc-file-only) #offline-indicator{display:none!important}
+
+/* audit fix: offline banner slim one-liner (was 66px + margin) */
+#offline-indicator{padding:8px 12px!important;margin:0 0 10px!important;min-height:0!important}
+#offline-indicator .ds-state__body{display:none!important}
+#offline-indicator .ds-state__title{font-size:.92rem!important;margin:0!important}
+#offline-indicator .ds-state__icon{width:28px!important;height:28px!important;min-width:28px!important;font-size:1rem!important}
+#offline-indicator{align-items:center!important}
+/* audit fix: wrapped video controls stay compact */
+.apb-dark .apb-row{gap:2px}
+.apb-dark .apb-row button{min-height:40px;min-width:36px}

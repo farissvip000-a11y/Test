@@ -2832,8 +2832,12 @@ async function viewDoc(root, id, params = {}) {
   }
 
   // v5.402 Fariss: no details / study-progress / linked-tasks cards under the reader or player.
-  root.append(h('div', { class: 'crumbs' }, h('button', { onclick: back, html: icon(getLang() === 'ar' ? 'chevR' : 'chevL') + ` ${t('back')}` })),
-    pageHead(d.name, subject?.name,
+  // One slim row (back + title + menu) instead of crumbs row + page-head row:
+  // the file starts ~62px higher on phone; nothing removed.
+  root.append(h('div', { class: 'doc-head' },
+      h('button', { class: 'doc-back', onclick: back, 'aria-label': t('back'), title: t('back'), html: icon(getLang() === 'ar' ? 'chevR' : 'chevL') + `<span>${t('back')}</span>` }),
+      h('h1', { class: 'doc-title', title: subject?.name ? `${d.name} — ${subject.name}` : d.name }, d.name),
+      subject?.name ? h('span', { class: 'doc-subject' }, subject.name) : null,
       overflowMenu([
         aiAvailable(d) ? { icon: 'ai', label: t('ai_btn'), run: () => aiMenu(d) } : null,
         ['pdf', 'pptx', 'video'].includes(d.kind) ? { icon: 'link', label: getLang() === 'ar' ? 'مساحة محاضرة' : 'Lecture workspace', run: () => __r('js/features/lectures/lectures.js').openLectureFor([id]) } : null,
