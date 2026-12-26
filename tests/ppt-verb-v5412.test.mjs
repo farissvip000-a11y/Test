@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import assert from 'node:assert';
+const ai = fs.readFileSync(new URL('../apex-ai.js', import.meta.url), 'utf8');
+const sw = fs.readFileSync(new URL('../service-worker.js', import.meta.url), 'utf8');
+const idx = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const prev = ai.slice(ai.indexOf('function preview(slides, src, verbatim'));
+assert.ok(prev.length > 1000, 'preview found');
+assert.ok(!/\bverb\b/.test(prev), 'no bare verb in preview scope (was run()-local -> PPTX build ReferenceError)');
+assert.match(prev, /langSel\.value, verbatim, verbCb\.checked/, 'fileKey uses verbatim');
+assert.ok(sw.includes("SW_VERSION = '5.412'"), 'SW 5.412');
+assert.ok(idx.includes('apex-ai.js?v=5.412'), 'index apex-ai query bumped');
+console.log('ppt-verb-v5412 PASS');
