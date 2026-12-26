@@ -153,8 +153,8 @@ ok('legacy map converted with data', converted && converted.title === legacy.tit
 const femur = Object.values(converted.nodes).find((n) => n.text === 'Femur');
 ok('legacy notes/colour/3D link preserved', femur.notes.includes('أطول عظم') &&
   femur.color === '#2e7cd6' && femur.legacy.fj === 'FMA1');
-ok('studio imports legacy DB read-only', studio.includes('importLegacyMaps') &&
-  studio.includes('indexedDB.databases()') && !studio.includes('deleteDatabase'));
+ok('v5.399 made maps deleted, no legacy re-import before clear', studio.includes('clearMadeMapsDirect') &&
+  studio.includes('deleteDatabase') && !studio.includes('seedMaps'));
 ok('autosave IndexedDB kept', studio.includes('MP.store.save') &&
   studio.includes('autosaveMap'));
 

@@ -202,8 +202,6 @@ function buildNav(active) {
     h('div', { class: 'brand' }, h('img', { src: 'assets/icons/icon.svg', alt: '' }), h('div', null, h('b', null, 'APEX 27'), h('small', null, t('tagline')))),
     ...MAIN.map(([r, ic, k]) => navItem(r, ic, k, active)),
     runBtn('nav-item'),
-    battleBtn('nav-item'),
-    mcqBtn('nav-item'),
     h('div', { class: 'nav-sep' }),
     ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active))
   );
@@ -216,10 +214,6 @@ function buildNav(active) {
   // (Fariss 2026-12-22). id ax273-run keeps the old injector a no-op.
   const runB = runBtn(''); runB.id = 'ax273-run';
   bottom.append(runB);
-  const battleB = battleBtn(''); battleB.id = 'apex-battle-btn';
-  bottom.append(battleB);
-  const mcqB = mcqBtn(''); mcqB.id = 'apex-mcq-btn';
-  bottom.append(mcqB);
   const moreActive = MORE.some(([r]) => r === active);
   /* v5.350 Fariss: «الغي خريطة ابيكس» — APEX map cancelled entirely;
      the More button is back and opens the sections sheet. */
@@ -227,8 +221,6 @@ function buildNav(active) {
 }
 // APEX RUN launcher lives with the main buttons (sidebar + bottom bar), not only inside the Account page
 const runBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX RUN', onclick: () => { if (window.apexRunOpen) window.apexRunOpen(); else toast(L('APEX RUN لم يُحمَّل بعد', 'APEX RUN did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">🎮</span><span>APEX RUN</span>' });
-const battleBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX BATTLE', onclick: () => { if (window.apexBattleOpen) window.apexBattleOpen(); else toast(L('لعبة المعركة لم تُحمَّل بعد', 'Battle game did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">⚔️</span><span>' + L('معركة', 'BATTLE') + '</span>' });
-const mcqBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX MCQ 3D', onclick: () => { if (window.apexMcqOpen) window.apexMcqOpen(); else toast(L('لعبة الأسئلة لم تُحمَّل بعد', 'MCQ game did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">🏰</span><span>' + L('أسئلة 3D', 'MCQ 3D') + '</span>' });
 const navItem = (r, ic, k, active) => h('button', { class: 'nav-item' + (r === active ? ' active' : ''), 'aria-current': r === active ? 'page' : null, onclick: () => go(r), html: icon(ic) + `<span>${t(k)}</span>` });
 
 function openMore() {
@@ -374,10 +366,75 @@ async function registerSW() {
   }, { timeout: 1000 });
 }
 
+// v5.399 Fariss: «امسح الخرائط المعمولات كلهن» — one-time removal of every
+// already-made/generated mind map on this device: Mind Studio + legacy
+// map databases (incl. node-image blobs), generated/imported map JSON
+// files in the library (document + blob + task/session references),
+// mindmap generation jobs, and open/last references. The empty Mind
+// Studio editor and future generation stay; no seed maps are recreated.
+// Anatomy, RUN and every other APEX store are untouched. The flag is
+// written only after all deletions succeed, so a blocked database is
+// retried on the next boot instead of being falsely marked done.
+async function clearMadeMindMapsOnce() {
+  const FLAG = 'apex.mindmaps.cleared.v5399';
+  try { if (localStorage.getItem(FLAG) === '1') return true; } catch (e) { return false; }
+  const deleteDb = (name) => new Promise((resolve) => {
+    let req;
+    try { req = indexedDB.deleteDatabase(name); } catch (e) { resolve(false); return; }
+    req.onsuccess = () => resolve(true);
+    req.onerror = () => resolve(false);
+    req.onblocked = () => resolve(false);
+  });
+  const isMapDoc = async (doc) => {
+    const name = String(doc.fileName || doc.name || '');
+    if (/^APEX-mindmap-.*\.json$/i.test(name) || /\.mind\.json$/i.test(name)) return true;
+    if (!/\.json$/i.test(name) || !doc.blobId) return false;
+    try {
+      const rec = await db.get('blobs', doc.blobId);
+      const blob = rec && rec.blob;
+      if (!blob || typeof blob.text !== 'function' || blob.size > 8 * 1024 * 1024) return false;
+      const data = JSON.parse(await blob.text());
+      return data && (data.app === 'APEX Mind Studio' || data.kind === 'apex-mindmap' ||
+        (data.map && data.map.nodes && data.map.roots) ||
+        (data.root && Array.isArray(data.root.children)) ||
+        (data.title && data.root && typeof data.root === 'object'));
+    } catch (e) { return false; }
+  };
+  try {
+    const docs = await db.getAll('documents');
+    const mapDocs = [];
+    for (const doc of docs) if (await isMapDoc(doc)) mapDocs.push(doc);
+    const docIds = new Set(mapDocs.map((d) => d.id));
+    const entries = [];
+    for (const doc of mapDocs) {
+      entries.push({ store: 'documents', deleteKey: doc.id });
+      if (doc.blobId) entries.push({ store: 'blobs', deleteKey: doc.blobId });
+    }
+    for (const store of ['tasks', 'sessions']) {
+      for (const row of await db.getAll(store)) {
+        if (row.documentId && docIds.has(row.documentId)) entries.push({ store, deleteKey: row.id });
+      }
+    }
+    if (entries.length) await db.writeManyAtomic(entries);
+    const deleted = await Promise.all([deleteDb('apex-mind-studio'), deleteDb('apex-mindmaps')]);
+    if (!deleted.every(Boolean)) return false;
+    try {
+      ['apex.mindmap.openId', 'apex.mindmap.last'].forEach((k) => localStorage.removeItem(k));
+      localStorage.setItem('apex.mindstudio.seeded', '1');
+      const jobs = JSON.parse(localStorage.getItem('apex_generate_jobs_v1') || '[]');
+      if (Array.isArray(jobs)) localStorage.setItem('apex_generate_jobs_v1',
+        JSON.stringify(jobs.filter((j) => !j || j.kind !== 'mindmap')));
+      localStorage.setItem(FLAG, '1');
+    } catch (e) { return false; }
+    return true;
+  } catch (e) { return false; }
+}
+
 async function boot() {
   const msg = document.getElementById('boot-msg');
   try {
     await openDB();
+    await clearMadeMindMapsOnce();
     // v5.257: smart whiteboard removed (owner decision 2026-12-21) — one-time cleanup of its local leftovers.
     try { ['apex.wb.lecture.v1', 'apex_wb_gemini_tts', 'apex_wb_langmode', 'apex_wb_last'].forEach((k) => localStorage.removeItem(k)); } catch (e) { /* ignore */ }
     try { indexedDB.deleteDatabase('apex-wb-cache'); } catch (e) { /* ignore */ }
@@ -1485,7 +1542,7 @@ const mindStudioModule = { render(view) {
   view.append(wrap);
   document.body.classList.add('apex-mindstudio-open');
   const enterFs = () => { try { const r = wrap.requestFullscreen && wrap.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
-  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.350'; enterFs(); });
+  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.400'; enterFs(); });
   return () => {
     cancelAnimationFrame(raf); exitFs();
     fr.src = 'about:blank';

@@ -663,7 +663,8 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <!-- v5.309: design system loads LAST (its original intent) so the unified
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
 <link rel="stylesheet" href="apex-design.css?v=5.397">
-<link rel="stylesheet" href="apex-v5333.css?v=5.351"><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-v5333.css?v=5.351">
+<link rel="stylesheet" href="apex-v5400.css?v=5.400"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
 
 <style>/* v5.332 professional library folder/file cards */
 .folder-card{align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.10));border:1px solid rgba(245,158,11,.35);box-shadow:0 8px 24px rgba(20,16,60,.10)}
@@ -1553,39 +1554,6 @@ window.ApexPlayerBar = (function () {
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
 <!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
-<script>/* v5.397 APEX BATTLE lazy-loads on first tap only. */
-window.apexBattleOpen=function __battleLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-battle.js?v=5.397';
- s.onload=function(){if(btn)btn.disabled=false;if(window.apexBattleOpen&&window.apexBattleOpen!==__battleLoader)window.apexBattleOpen();};
- s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل لعبة المعركة — تحقق من النت وحاول مجددًا');};
- document.head.appendChild(s);};</script>
-<script>/* v5.398 APEX MCQ 3D (game/) lazy: nothing downloads until first tap;
-   opens in an in-app overlay iframe, close returns to APEX. Models are
-   optional-precache (Wi-Fi auto / verify-only on cellular, see SW) and
-   otherwise runtime-cached hash-verified on demand while playing. */
-window.apexMcqOpen=function(){
- if(document.getElementById('apex-mcq-overlay'))return;
- try{var conn=navigator.connection||{};
-  var cellular=conn.saveData||conn.type==='cellular'||/(^|-)(slow-2g|2g|3g)$/.test(conn.effectiveType||'');
-  if(cellular&&!localStorage.getItem('apex.mcq.dataOk')){
-   if(!confirm('لعبة الأسئلة 3D: أول تشغيل قد ينزّل نحو 4.8MB (المحرك + الفارس + أول عدو) على بيانات الهاتف، وباقي النماذج لاحقًا حسب المراحل (المجموع نحو 12MB)، ثم تُحفظ على جهازك وتعمل دون نت. على Wi-Fi تُنزَّل تلقائيًا مسبقًا. متابعة؟'))return;
-   localStorage.setItem('apex.mcq.dataOk','1');}}catch(e){}
- var wrap=document.createElement('div');wrap.id='apex-mcq-overlay';wrap.setAttribute('role','dialog');wrap.setAttribute('aria-label','APEX MCQ 3D');
- wrap.style.cssText='position:fixed;inset:0;z-index:10060;background:#0B1026;display:flex;flex-direction:column';
- var bar=document.createElement('div');bar.style.cssText='display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#141B3D;color:#fff;font-family:inherit';
- var t=document.createElement('b');t.textContent='🏰 APEX MCQ — معركة المعرفة 3D';t.style.cssText='flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
- var x=document.createElement('button');x.type='button';x.textContent='✕ إغلاق والرجوع';
- x.style.cssText='min-height:44px;padding:8px 16px;border:0;border-radius:999px;background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;font-weight:900;font-family:inherit;cursor:pointer';
- function close(){document.removeEventListener('keydown',onKey,true);wrap.remove();}
- function onKey(e){if(e.key==='Escape')close();}
- x.onclick=close;document.addEventListener('keydown',onKey,true);
- var fr=document.createElement('iframe');
- /* explicit game/index.html (not game/): the SW serves precached
-    standalone .html pages by exact path; a bare directory navigate
-    would fall through to the APEX shell. */
- fr.src='game/index.html';fr.title='APEX MCQ 3D';fr.allow='fullscreen';
- fr.style.cssText='flex:1;width:100%;border:0;background:#0B1026';
- bar.append(t,x);wrap.append(bar,fr);document.body.appendChild(wrap);x.focus();};</script>
 <script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
 window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
  var s=document.createElement('script');s.src='apex-run.js?v=5.290';
