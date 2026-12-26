@@ -466,19 +466,32 @@
   /* v5.406: actually attach source CONTENT to Gemini. PPTX/DOCX are zip+xml:
      extract slide/document text locally and send it as a text part, so Gemini
      never again says "file not attached". PDF/image go inline as before. */
+  function realText(t){return String(t||'').replace(/---\s*\d+\s*---/g,'').replace(/\s+/g,'').length;}
   function sourceText(file){
-    var n=(file&&file.name||'').toLowerCase();
+    var n=(file&&file.name||'').toLowerCase(), ty=(file&&file.type||'').toLowerCase();
     if(!file) return Promise.resolve('');
-    if(/\.(txt|md|csv|json|srt)$/.test(n)||/^text\//.test(file.type||'')) return file.text().then(function(t){return t.slice(0,300000);});
-    if(/\.(pptx|docx|odp|ppsx|potx)$/.test(n)&&window.JSZip){
+    if(/\.(txt|md|csv|json|srt)$/.test(n)||/^text\//.test(ty)) return file.text().then(function(t){return t.slice(0,300000);});
+    if(window.JSZip && (/\.(pptx|docx|odp|ppsx|potx|pptm|ppsm|potm)$/.test(n)||/presentationml|wordprocessingml|opendocument/.test(ty)||!ty)){
       return file.arrayBuffer().then(function(buf){return window.JSZip.loadAsync(buf);}).then(function(zip){
-        var names=Object.keys(zip.files).filter(function(x){return /^(ppt\/slides\/slide\d+\.xml|word\/document\.xml|content\.xml)$/.test(x);}).sort();
+        var names=Object.keys(zip.files).filter(function(x){return /^(ppt\/slides\/slide\d+\.xml|ppt\/notesSlides\/notesSlide\d+\.xml|word\/document\.xml|content\.xml)$/.test(x);})
+          .sort(function(a,b){var na=parseInt((a.match(/(\d+)\.xml$/)||[0,0])[1],10),nb=parseInt((b.match(/(\d+)\.xml$/)||[0,0])[1],10);return na-nb||a.localeCompare(b);});
+        if(!names.length) return '';
         return Promise.all(names.map(function(x){return zip.files[x].async('string');})).then(function(xmls){
-          return xmls.map(function(x,i){var t=x.replace(/<a:p>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/[ \t]+/g,' ');return '\n--- '+(i+1)+' ---\n'+t;}).join('\n').slice(0,300000);
+          var out=xmls.map(function(x,i){var t=x.replace(/<a:p>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/[ \t]+/g,' ').trim();return t?'\n--- '+(i+1)+' ---\n'+t:'';}).join('\n').slice(0,300000);
+          return realText(out)>20?out:'';
         });
       }).catch(function(){return '';});
     }
     return Promise.resolve('');
+  }
+  /* Image-only board PPTX: send slide images inline so Gemini sees content. */
+  function sourceImages(file){
+    if(!file||!window.JSZip) return Promise.resolve([]);
+    return file.arrayBuffer().then(function(buf){return window.JSZip.loadAsync(buf);}).then(function(zip){
+      var names=Object.keys(zip.files).filter(function(x){return /^ppt\/media\/[^/]+\.(png|jpe?g|webp)$/i.test(x);})
+        .sort(function(a,b){return (parseInt((a.match(/(\d+)/)||[0,0])[1],10)-parseInt((b.match(/(\d+)/)||[0,0])[1],10));}).slice(0,12);
+      return Promise.all(names.map(function(x){return zip.files[x].async('base64').then(function(b64){var ext=x.split('.').pop().toLowerCase();return{inlineData:{mimeType:ext==='png'?'image/png':ext==='webp'?'image/webp':'image/jpeg',data:b64}};});}));
+    }).catch(function(){return [];});
   }
   function runGemini(kind, spec, job, ctl, status) {
     var a = ai(), c = geminiCreds(kind), cap = CAP[kind].gemini;
@@ -489,7 +502,7 @@
       var promptP='اصنع عرض PPT تعليميًا من محتوى الملف المرفق فعليًا أدناه. أعد JSON فقط: {"slides":[{"title":"...","bullets":["..."],"notes":"..."}]} بلا أي نص خارج JSON. '+(spec.prompt||'');
       var sendP=function(parts){return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model)+':generateContent',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-goog-api-key':keyP},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{maxOutputTokens:32000,responseMimeType:'application/json'}})}).then(function(r){if(!r.ok)throw new Error('Gemini HTTP '+r.status);return r.json();}).then(function(j){var t=(((j.candidates||[])[0]||{}).content||{}).parts||[];var txt=t.map(function(x){return x.text||'';}).join('');var a=txt.indexOf('{'),b=txt.lastIndexOf('}');var d=JSON.parse(txt.slice(a,b+1));var slides=(d.slides||[]).filter(function(x){return x&&x.title;});if(!slides.length)throw new Error(L('جيمني لم يرجع شرائح صالحة','No valid slides'));var pw=window.__r&&window.__r('js/services/pptx-writer.js');if(!pw||!pw.buildPptx)throw new Error(L('مكوّن بناء PPTX غير جاهز','PPTX builder not ready'));return pw.buildPptx(slides,{JSZip:window.JSZip,logo:true,title:slides[0].title}).then(function(blob){return{blob:blob,name:outName('ppt','gemini'),mime:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};});});};
       if(spec.file&&/^(application\/pdf|image\/)/.test(spec.file.type||'')&&spec.file.size<=18*1024*1024)return b64Of(spec.file).then(function(b64){return sendP([{text:promptP},{inlineData:{mimeType:spec.file.type,data:b64}}]);});
-      if(spec.file)return sourceText(spec.file).then(function(txt){if(!txt||txt.trim().length<=20)throw new Error(L('تعذّر استخراج نص الملف لجيمني','Could not extract file text'));return sendP([{text:promptP+'\n\n=== محتوى الملف ('+spec.file.name+') ===\n'+txt}]);});
+      if(spec.file)return sourceText(spec.file).then(function(txt){if(txt&&realText(txt)>20)return sendP([{text:promptP+'\n\n=== محتوى الملف ('+spec.file.name+') ===\n'+txt}]);return sourceImages(spec.file).then(function(imgs){if(imgs.length)return sendP([{text:promptP+'\nشرائح الملف مرفقة كصور فعليًا، اقرأها.'}].concat(imgs));throw new Error(L('تعذّر استخراج نص الملف لجيمني','Could not extract file text'));});});
       return sendP([{text:promptP}]);
     }
     if (cap === 'structured') {
@@ -500,7 +513,7 @@
       var getText = spec.file ? sourceText(spec.file) : Promise.resolve('');
       return getText.then(function(txt){
         var topic = String(spec.prompt||'').trim();
-        var text = (txt && txt.trim().length>20) ? txt : topic;
+        var text = (txt && realText(txt)>20) ? txt : (spec.file ? '' : topic);
         if(!text || text.trim().length<=20) throw new Error(L('تعذّر استخراج نص الملف لجيمني — اختر '+museName()+'.','Could not extract file text for Gemini.'));
         if(!a.generateChunked) throw new Error(L('محرك توليد البطاقات/الأسئلة غير جاهز','Cards/questions engine not ready'));
         return a.generateChunked({kind:kind,text:text,n:kind==='cards'?20:15,types:['mcq','tf','short','blank'],difficulty:'mixed',instructions:topic,provider:'gemini',apiKey:c.apiKey,model:c.model,signal:ctl.signal,docName:spec.file?spec.file.name:''});
@@ -576,8 +589,9 @@
         });
       }
       if (spec.file) return sourceText(spec.file).then(function(txt){
-        if(txt && txt.trim().length>20){ partsReq.push({text:'\n\n=== محتوى الملف المصدر ('+spec.file.name+') مرفق فعليًا هنا، اعمل منه فقط ولا تقل إنه غير مرفق ===\n'+txt}); return send(); }
-        return Promise.reject(new Error(L('تعذّر استخراج نص هذا الملف لإرساله لجيمني — اختر '+museName()+' وسيعمل على الملف كاملًا.','Could not extract this file text for Gemini — choose '+museName()+'.')));
+        if(txt && realText(txt)>20){ partsReq.push({text:'\n\n=== محتوى الملف المصدر ('+spec.file.name+') مرفق فعليًا هنا، اعمل منه فقط ولا تقل إنه غير مرفق ===\n'+txt}); return send(); }
+        return sourceImages(spec.file).then(function(imgs){if(imgs.length){partsReq.push({text:'\nشرائح الملف مرفقة كصور فعليًا، اقرأها ولا تقل إن الملف غير مرفق.'});imgs.forEach(function(im){partsReq.push(im);});return send();}
+        return Promise.reject(new Error(L('تعذّر استخراج نص هذا الملف لإرساله لجيمني — اختر '+museName()+' وسيعمل على الملف كاملًا.','Could not extract this file text for Gemini — choose '+museName()+'.')));});
       });
       return send();
     }

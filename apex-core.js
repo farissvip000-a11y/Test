@@ -947,6 +947,7 @@ function confirmDialog(message, { danger = true, title } = {}) {
       title: title || t('confirm'), body: h('p', null, message), onClose: () => fin(false),
       actions: [
         { label: t('cancel'), kind: 'ghost', onClick: () => fin(false) },
+        { label: t('confirm'), kind: danger ? 'danger' : 'btn-primary', onClick: () => fin(true) },
       ]
     });
   });
