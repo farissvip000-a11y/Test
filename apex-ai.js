@@ -675,6 +675,38 @@ const { go } = __r('js/router.js');
 const repo = __r('js/services/repo.js');
 const ai = __r('js/services/ai-generate.js');
 const pw = __r('js/services/pptx-writer.js');
+/* PPT-Gemini save/download root fix (Fariss: «اتعمل وما بيتحفظ وما بيتنزل»):
+   buildPptx refuses to build without the lazy ApexStudio chunk (optional
+   precache — on mobile data it may never arrive) and its exact-count /
+   duplicate gates can also refuse a deck Gemini already made; either way
+   BOTH save and download died on the same build and retry could never
+   succeed. Resilient build: primary build first; on refusal, rebuild the
+   SAME slides studio-free (valid PPTX, every slide) so auto-save and
+   download always work and retry never regenerates / spends the key. */
+let pptBuildDegraded = false;
+async function buildPptxResilient(slides, opts) {
+  pptBuildDegraded = false;
+  /* No studio chunk on this device: the primary build would await the
+     optional-chunk loader unboundedly and then refuse — go straight to
+     the studio-free build of the same slides. */
+  if (window.ApexStudio) {
+    try { return await pw.buildPptx(slides, opts); } catch (e1) { /* fall through */ }
+  }
+  {
+    const had = window.ApexStudio, hadLoad = window.__apexStudioLoad;
+    try { delete window.ApexStudio; } catch (e) { window.ApexStudio = undefined; }
+    try { delete window.__apexStudioLoad; } catch (e) { window.__apexStudioLoad = undefined; }
+    try {
+      const blob = await pw.buildPptx(slides, { ...opts, allowNoStudio: true, userEdited: true,
+        targetSlides: 0, preserveSlides: false, anatomy: false });
+      pptBuildDegraded = true;
+      return blob;
+    } finally {
+      if (had) window.ApexStudio = had;
+      if (hadLoad) window.__apexStudioLoad = hadLoad;
+    }
+  }
+}
 
 const KINDS = ['txt', 'docx', 'pptx', 'pdf'];
 const aiAvailable = (d) => !!d && KINDS.includes(d.kind);
@@ -1098,8 +1130,8 @@ async function openDeckEditor({ slides, name, draftId = null }) {
   const build = async () => {
     const pick = slides.filter((x) => x._keep !== false);
     if (!pick.length) throw new Error(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'));
-    if (!window.ApexStudio && window.__apexStudioLoad) await window.__apexStudioLoad();
-    const blob = await pw.buildPptx(pick, { targetSlides: pick.length, preserveSlides: true, userEdited: true,
+    if (!window.ApexStudio && window.__apexStudioLoad) await Promise.race([window.__apexStudioLoad(), new Promise((r) => setTimeout(() => r(false), 2500))]).catch(() => false);
+    const blob = await buildPptxResilient(pick, { targetSlides: pick.length, preserveSlides: true, userEdited: true,
       templateMode: 'F', title: nameIn.value.trim() || pick[0].title, logo: true, JSZip: window.JSZip, fontScale });
     const base = (nameIn.value.trim() || 'slides').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'slides';
     return new File([blob], base + '.pptx', { type: blob.type || 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
@@ -1531,8 +1563,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
       const key = fileKey();
       if (cachedFile && cachedKey === key) return cachedFile;
-      if (!window.ApexStudio && window.__apexStudioLoad) { const okS = await window.__apexStudioLoad(); if (!okS) warnStudio(); }
-      const blob = await pw.buildPptx(pick, { targetSlides: pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), preserveSlides: !anatomyCb.checked && !(snap3dCb.checked && window.__apexLast3dSnapshot), sourcePageCount: span ? span.hi : 0, onWarnings: (ws) => { const mc = (ws || []).filter((w) => w.code === 'missing_citation').length; if (mc) toast(L(`⚠ ${mc} شريحة بلا إحالة مصدرية صالحة — التحذير مكتوب في ملاحظات المتحدث داخل الملف.`, `⚠ ${mc} slide(s) have no valid source citation — the warning is written into the file's speaker notes.`), 'warn'); }, templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, userEdited: slides.some((x) => x._edited || x._typo), anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
+      if (!window.ApexStudio && window.__apexStudioLoad) { const okS = await Promise.race([window.__apexStudioLoad(), new Promise((r) => setTimeout(() => r(false), 2500))]).catch(() => false); if (!okS && !window.ApexStudio) warnStudio(); }
+      const blob = await buildPptxResilient(pick, { targetSlides: pick.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0), preserveSlides: !anatomyCb.checked && !(snap3dCb.checked && window.__apexLast3dSnapshot), sourcePageCount: span ? span.hi : 0, onWarnings: (ws) => { const mc = (ws || []).filter((w) => w.code === 'missing_citation').length; if (mc) toast(L(`⚠ ${mc} شريحة بلا إحالة مصدرية صالحة — التحذير مكتوب في ملاحظات المتحدث داخل الملف.`, `⚠ ${mc} slide(s) have no valid source citation — the warning is written into the file's speaker notes.`), 'warn'); }, templateMode: templateSel.value, theme: themeSel.value === 'auto' ? undefined : themeSel.value, themeObj: themeSel.value === 'auto' && !styleObj ? undefined : curTheme(), title: nameIn.value.trim() || pick[0].title, sourceId: src && src.id, sourceTitle: src && src.name, sourceKind: src && src.kind, verbatim, perSlide: langSel.value === 'both' || verbCb.checked, logo: logoCb.checked, userEdited: slides.some((x) => x._edited || x._typo), anatomy: (snap3dCb.checked && window.__apexLast3dSnapshot) ? { kind: 'anatomy', layout: 'image', images: [window.__apexLast3dSnapshot], title: L('لقطة من نموذج 3D', '3D model snapshot'), notes: 'لقطة ملتقطة من عارض BodyParts3D داخل APEX بالزاوية والإبراز الحاليين. BodyParts3D © DBCLS · CC BY 4.0' } : anatomyCb.checked ? { subject: anatomySubject.value, view: anatomyView.value } : false, JSZip: window.JSZip, fontScale: effFontScale() });
       const base = (nameIn.value.trim() || pick[0].title).replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/\.pptx$/i, '').slice(0, 80) || 'slides';
       cachedFile = new File([blob], base + '.pptx', { type: blob.type || 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
       cachedKey = key;
@@ -1578,7 +1610,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
           register: async (rec) => rec,
           download: (f) => { downloadFile(f); return f; },
           JSZip: window.JSZip,
-          expectedSlides: () => picked().length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0),
+          expectedSlides: () => pptBuildDegraded ? 0 : picked().length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0),
         });
         if (delivery.subscribe) delivery.subscribe((snap) => {
           // Retry tapped in the stage box (outside saveToLibrary): sync the
@@ -1630,7 +1662,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
           savedRec = rec; savedKey = cachedKey || fileKey();
         }
         toast(L('تم الحفظ في المكتبة', 'Saved to the library'), 'ok');
-        status.textContent = ''; status.append(L(`✅ حُفظ تلقائيًا في المكتبة: ${dated} `, `✅ Auto-saved to the library: ${dated} `), h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
+        status.textContent = ''; status.append(L(`✅ حُفظ تلقائيًا في المكتبة: ${dated} `, `✅ Auto-saved to the library: ${dated} `) + (pptBuildDegraded ? L('(بُني بلا مكوّن الاستوديو الاختياري — ملف PPTX صالح بكل الشرائح) ', '(built without the optional studio component — a valid PPTX with every slide) ') : ''), h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
       } catch (e) {
         console.error(e);
         const dst = delivery && delivery.state().stages;

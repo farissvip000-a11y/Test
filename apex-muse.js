@@ -408,10 +408,18 @@
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, opts.timeoutMs || 60000) : null;
     if (opts.body) countRelayBytes(JSON.stringify(opts.body), 'up');
-    return fetch(cfg.base + path, {
+    /* v5.409 Fariss «الكود ما بظهر / Cannot read properties of null
+       (reading 'base')»: snapshot base/token at call start (explicit
+       opts win). Register/redeem no longer mutate global cfg before
+       success, and a retry after cfg was cleared can never read
+       null.base — the token screen always renders on success. */
+    var snapBase = opts.base || (cfg && cfg.base);
+    var snapToken = ('token' in opts) ? opts.token : (cfg && cfg.token);
+    if (!snapBase) return Promise.reject(new Error('رابط الوسيط غير مضبوط — أعد الربط'));
+    return fetch(snapBase + path, {
       method: opts.method || 'GET',
       headers: Object.assign({ 'content-type': 'application/json' },
-        cfg.token ? { authorization: 'Bearer ' + cfg.token } : {}, opts.headers || {}),
+        snapToken ? { authorization: 'Bearer ' + snapToken } : {}, opts.headers || {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
@@ -2040,7 +2048,7 @@
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
-      'اربط APEX بـClaude حقك أنت شخصيًا — بدون كود دعوة. الوسيط صندوق رسائل فقط: لا ذكاء اصطناعي بديل، ولا Gemini. اكتب اسم Muse حقك، وافق، واضغط ربط.'));
+      'اربط APEX بـMuse حقك أنت شخصيًا — بدون كود دعوة. الوسيط صندوق رسائل فقط: لا ذكاء اصطناعي بديل، ولا Gemini. اكتب اسم Muse حقك، وافق، واضغط ربط.'));
     function field(labelText, type, ph, val) {
       var l = el('label', null, labelText); var i = el('input'); i.type = type; i.placeholder = ph;
       i.value = val || ''; i.autocomplete = 'off'; f.append(l, i); return i;
@@ -2059,13 +2067,15 @@
       if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
       if (!consent.checked) return renderSetup('الموافقة الصريحة مطلوبة للربط.', keep);
       go.disabled = true; go.textContent = 'جارٍ الربط…';
-      cfg = { base: base, token: null, name: cleanName(nameI.value) };
-      call('/v1/register', { method: 'POST', body: { consent: true, muse_name: cfg.name } })
+      var pendingName = cleanName(nameI.value);
+      call('/v1/register', { method: 'POST', base: base, token: null, body: { consent: true, muse_name: pendingName } })
         .then(function (j) {
-          cfg.token = j.apex_token; cfg.name = cleanName(j.muse_name || cfg.name); inboxEtag = null; authError = 0;
-          save(CFG_KEY, cfg); renderLinked(j.muse_token);
+          if (!j || !j.apex_token || !j.muse_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
+          cfg = { base: base, token: j.apex_token, name: cleanName(j.muse_name || pendingName) };
+          inboxEtag = null; authError = 0;
+          save(CFG_KEY, cfg); renderLinked(j.muse_token, base);
         })
-        .catch(function (e) { cfg = null; renderSetup('فشل الربط: ' + (e.message === 'rate_limited' ? 'تسجيلات كتيرة من شبكتك في وقت قصير — انتظر شوية وحاول تاني' : e.message === 'ip_blocked' ? 'شبكتك محظورة مؤقتًا لكثرة التسجيلات — حاول بعد ساعة' : e.message), keep); });
+        .catch(function (e) { renderSetup('فشل الربط: ' + (e.message === 'rate_limited' ? 'تسجيلات كتيرة من شبكتك في وقت قصير — انتظر شوية وحاول تاني' : e.message === 'ip_blocked' ? 'شبكتك محظورة مؤقتًا لكثرة التسجيلات — حاول بعد ساعة' : e.message), keep); });
     };
     f.appendChild(go);
     /* v5.389 FRIEND SHARING: friend enters host's one-time code; own
@@ -2080,13 +2090,14 @@
       if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
       if (!consent.checked) return renderSetup('علّم على الموافقة الصريحة أولًا.', keep);
       famGo.disabled = true; famGo.textContent = 'جارٍ الدخول…';
-      cfg = { base: base, token: null, name: 'Muse' };
-      call('/v1/family/redeem', { method: 'POST', body: { consent: true, code: famI.value } })
+      call('/v1/family/redeem', { method: 'POST', base: base, token: null, body: { consent: true, code: famI.value } })
         .then(function (j) {
-          cfg.token = j.apex_token; cfg.name = 'Muse'; inboxEtag = null; authError = 0; cfg.family_member = true; cfg.family_label = j.label || 'صديق';
+          if (!j || !j.apex_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
+          cfg = { base: base, token: j.apex_token, name: 'Muse', family_member: true, family_label: j.label || 'صديق' };
+          inboxEtag = null; authError = 0;
           save(CFG_KEY, cfg); renderChat(); refreshInbox();
         })
-        .catch(function (e) { cfg = null; renderSetup('فشل الدخول: ' + (e.message_ar || e.message), keep); });
+        .catch(function (e) { renderSetup('فشل الدخول: ' + (e.message_ar || e.message), keep); });
     };
     f.appendChild(famGo);
     var guideBtn = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (نسخ/مشاركة)'); guideBtn.type = 'button';
@@ -2096,14 +2107,14 @@
     f.appendChild(guideBtn); body.appendChild(f); renderStatus();
   }
   /* Muse token is shown ONCE and never stored on this device. */
-  function renderLinked(museToken) {
+  function renderLinked(museToken, baseOverride) {
     pinnedView = true;
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
       'تم الربط. انسخ رمز Muse التالي والصقه مرة واحدة في Muse حقك مع طلب مراقبة صندوقك والرد منه. لن يُحفظ الرمز هنا ولن يظهر مجددًا.'));
     var ta = el('textarea'); ta.readOnly = true; ta.rows = 3; ta.value =
-      'اربطني بـAPEX: راقب صندوقي على ' + cfg.base + '/v1/muse/claim برمزي ' + museToken +
+      'اربطني بـAPEX: راقب صندوقي على ' + (baseOverride || (cfg && cfg.base) || 'https://apex-muse-relay.apex-fariss.workers.dev') + '/v1/muse/claim برمزي ' + museToken +
       ' ورد على كل رسالة عبر /v1/muse/reply وحدّث اسمي (' + name() + ') بـ/v1/muse/heartbeat';
     ta.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit';
     var copy = el('button', 'amr-btn', 'نسخ'); copy.type = 'button';
@@ -2111,8 +2122,12 @@
     var done = el('button', 'amr-btn primary', 'تم — افتح الدردشة'); done.type = 'button';
     done.onclick = function () { renderChat(); refreshInbox(); };
     var guideBtn2 = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (انسخو مع الرمز لـ' + name() + ')'); guideBtn2.type = 'button';
-    guideBtn2.onclick = function () { renderGuide(function () { renderLinked(museToken); }); };
-    f.append(ta, copy, guideBtn2, done); body.appendChild(f); renderStatus();
+    guideBtn2.onclick = function () { renderGuide(function () { renderLinked(museToken, baseOverride); }); };
+    var tokBox = el('div', 'amr-note', 'رمز Muse حقك (انسخو هسه — بيظهر مرة واحدة بس):');
+    var tokVal = el('div', null, museToken);
+    tokVal.style.cssText = 'direction:ltr;text-align:left;word-break:break-all;user-select:all;-webkit-user-select:all;background:rgba(127,127,127,.14);border:1.5px dashed currentColor;border-radius:12px;padding:12px;font:700 15px/1.7 monospace';
+    tokVal.setAttribute('aria-label', 'رمز Muse');
+    f.append(tokBox, tokVal, ta, copy, guideBtn2, done); body.appendChild(f); renderStatus();
   }
 
   /* ---------- settings: export / unlink / delete ---------- */
