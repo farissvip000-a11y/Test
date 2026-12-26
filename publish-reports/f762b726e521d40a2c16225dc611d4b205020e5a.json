@@ -1,0 +1,16 @@
+{
+ "zolai_report_commit": "f762b726e521d40a2c16225dc611d4b205020e5a",
+ "zolai_report_path": "outbox/report-apex-v5402-remove-run-reader-2026-12-26.md",
+ "report_content_sha": "b9e7d53a88e4e775e3d946b519b5e27f9b24f748f3f39f4c20c140c30fa72219",
+ "gate_checked_at": "2026-12-26T06:46:18.715117+00:00",
+ "zolai_verification": "direct-api + base-branch anchor",
+ "version": "v5.402",
+ "base_commit": "8c74988573f793c108cf138087c9f0d504f5baa4",
+ "tests": {
+  "summary": "remove-run-reader-v5402 PASS, css 67/67, generate 77/77, studio 64/64"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
