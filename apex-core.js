@@ -158,12 +158,12 @@ const MORE_GROUPS = [
 ];
 const MORE = MORE_GROUPS.flatMap((g) => g[2]);
 
-const UI_THEMES = ['apex-light','apex-dark','indigo','teal','dark','forest','burgundy','slate','sand','ocean','rose'];
-const UI_THEME_META = { 'apex-light':'#172554', 'apex-dark':'#0E1424', indigo:'#1E1B4B', teal:'#134E4A', dark:'#0B1120', forest:'#14532D', burgundy:'#4C0519', slate:'#0F172A', sand:'#78350F', ocean:'#0C4A6E', rose:'#500724' };
+const UI_THEMES = ['apex-light','apex-dark','indigo','teal','dark','forest','burgundy','slate','sand','ocean','rose','atlas-light','atlas-dark','graphite-light','graphite-dark','serenity-light','serenity-dark','parchment-light','parchment-dark','tide-light','tide-dark','lilac-light','lilac-dark','olive-stone-light','olive-stone-dark','rosewood-light','rosewood-dark']; // v5.410: +8 paired themes (light+dark), old 11 ids untouched
+const UI_THEME_META = { 'apex-light':'#172554', 'apex-dark':'#0E1424', indigo:'#1E1B4B', teal:'#134E4A', dark:'#0B1120', forest:'#14532D', burgundy:'#4C0519', slate:'#0F172A', sand:'#78350F', ocean:'#0C4A6E', rose:'#500724', 'atlas-light':'#243E58', 'atlas-dark':'#0B141F', 'graphite-light':'#2B2F34', 'graphite-dark':'#0E1012', 'serenity-light':'#1E4A43', 'serenity-dark':'#0A1412', 'parchment-light':'#46351F', 'parchment-dark':'#140F0A', 'tide-light':'#21485C', 'tide-dark':'#09141A', 'lilac-light':'#3D2C5C', 'lilac-dark':'#100B1A', 'olive-stone-light':'#3F4438', 'olive-stone-dark':'#101208', 'rosewood-light':'#4E2A28', 'rosewood-dark':'#150C0D' };
 function applyTheme() {
   const p = getPrefs();
   const ui = UI_THEMES.includes(p.uiTheme) ? p.uiTheme : (p.theme === 'dark' ? 'apex-dark' : 'apex-light');
-  const theme = (ui === 'apex-dark' || ui === 'dark') ? 'dark' : 'light';
+  const theme = (ui === 'apex-dark' || ui === 'dark' || ui.endsWith('-dark')) ? 'dark' : 'light'; // v5.410 paired themes
   document.documentElement.classList.add('theme-switching');
   document.documentElement.dataset.theme = theme;
   document.documentElement.dataset.uiTheme = ui;
@@ -1573,6 +1573,74 @@ const ROUTES = {
   mindstudio:() => Promise.resolve(mindStudioModule)
 };
 const routeNames = Object.keys(ROUTES);
+// v5.410 Fariss: «زر تقسيم ظاهر في كل قسم رئيسي يفتح التقسيم الموجود».
+// One button per section render: into .page-head when the section has one,
+// else the home hero row / Mind Studio bar, else a small pill above the
+// bottom bar (anatomy, AI chat...). It opens the EXISTING split
+// (apex-split.js ApexSplit.open): a reader/player already on screen keeps
+// its real .doc-split; any other section becomes the first pane (its DOM
+// moves in, state intact) and the existing second pane opens beside it.
+// Closing the split moves the section back untouched. Never inside the
+// split's own second-pane iframe (no nesting), never duplicated.
+function openSectionSplit() {
+  if (window.top !== window.self) return;
+  const view = document.getElementById('view'); if (!view) return;
+  const run = () => {
+    if (!window.ApexSplit) { toast(getLang() === 'ar' ? 'التقسيم غير متاح الآن' : 'Split is not available right now', 'err'); return; }
+    if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
+    const existing = view.querySelector('.doc-split');
+    if (existing) { window.ApexSplit.open(existing); return; } // reader/player: existing split, toggle
+    const host = document.createElement('div');
+    host.className = 'doc-split apex-section-split';
+    const first = document.createElement('div');
+    first.className = 'apex-section-split-first';
+    while (view.firstChild) first.appendChild(view.firstChild);
+    host.appendChild(first); view.appendChild(host);
+    window.ApexSplit.open(host);
+    // close() strips .apex-split: put the section back exactly as it was
+    const mo = new MutationObserver(() => {
+      if (host.classList.contains('apex-split')) return;
+      mo.disconnect();
+      while (first.firstChild) view.insertBefore(first.firstChild, host);
+      host.remove();
+      window.dispatchEvent(new Event('resize'));
+    });
+    mo.observe(host, { attributes: true, attributeFilter: ['class'] });
+  };
+  if (window.ApexSplit) run();
+  else { // apex-split.js is deferred; load once on first tap if not ready
+    const s = document.createElement('script'); s.src = 'apex-split.js';
+    s.onload = run; s.onerror = run; document.head.appendChild(s);
+  }
+}
+let __splitBtnMo = null;
+function ensureSplitButton(view) {
+  if (window.top !== window.self || !view) return;
+  // sections that redraw themselves (draw()) can drop the button with the
+  // old head: watch #view's direct children only (never subtree — the
+  // v5.364 freeze lesson) and re-add; the guard below makes it a no-op
+  // whenever the button (or a reader) is already there.
+  if (__splitBtnMo) __splitBtnMo.disconnect();
+  __splitBtnMo = new MutationObserver(() => ensureSplitButton(view));
+  __splitBtnMo.observe(view, { childList: true });
+  if (view.querySelector('.apex-split-open,.doc-split')) return; // reader/player has its own
+  const ar = getLang() === 'ar';
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'btn ghost sm apex-split-open';
+  b.textContent = '⿻ ' + (ar ? 'تقسيم' : 'Split');
+  b.title = ar ? 'شاشة مقسومة: هذا القسم مع أي قسم آخر، صفر فراغات'
+               : 'Split screen: this section plus any other section, zero gaps';
+  b.setAttribute('aria-label', b.title);
+  b.onclick = openSectionSplit;
+  const head = view.querySelector('.page-head');
+  const bar = view.querySelector('.apex-mindstudio-bar');
+  const heroRow = view.querySelector('.hero .row');
+  if (head) head.appendChild(b);
+  else if (bar) bar.appendChild(b);
+  else if (heroRow) heroRow.appendChild(b);
+  else { b.classList.add('apex-split-float'); view.appendChild(b); }
+}
+
 
 let current = null; let cleanup = null; let onNav = () => {};
 const setNavListener = (fn) => { onNav = fn; };
@@ -1628,6 +1696,7 @@ async function render() {
     const fresh = freshView(view);
     const res = await mod.render(fresh, { args, params });
     if (typeof res === 'function') cleanup = res;
+    ensureSplitButton(fresh); // v5.410: «تقسيم» visible in every main section
     document.getElementById('main').scrollTop = 0;
   } catch (e) {
     console.error(e);

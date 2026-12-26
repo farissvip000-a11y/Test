@@ -583,6 +583,21 @@ body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
 .an>.an-stage{min-height:160px}
 .an>.an-card{position:static;inset:auto;bottom:auto;max-height:38dvh;overflow:auto;flex:none}
 .an>.an-list{position:static;inset:auto;width:auto;max-height:38dvh;overflow:auto;flex:none;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+/* v5.410 Fariss: point notes/labels (pins) + draggable name label.
+   Chips sit in the labels layer (pointer-events auto), drag by transform
+   only (same anti-jitter rule as the name label), leader line + surface
+   dot drawn on the labels canvas in the same frame. */
+.an-lab{touch-action:none;cursor:grab}.an-lab:active{cursor:grabbing}
+.an-pin{position:absolute;left:0;top:0;transform:translate(-50%,-50%);background:#fff7e6;color:#5b3a00;border:1.5px solid #d97706;border-radius:99px;padding:5px 10px;font-size:.72rem;font-weight:700;line-height:1.25;white-space:nowrap;box-shadow:0 3px 12px rgba(217,119,6,.35);pointer-events:auto;cursor:grab;touch-action:none;max-width:170px;overflow:hidden;text-overflow:ellipsis;will-change:transform;z-index:2}
+.an-pin:active{cursor:grabbing}
+.an-pin-hint{position:absolute;top:8px;inset-inline:0;margin-inline:auto;width:fit-content;max-width:92%;z-index:4;background:var(--accent);color:var(--on-accent);border-radius:99px;padding:7px 14px;font-size:.8rem;font-weight:800;pointer-events:none;box-shadow:var(--shadow);text-align:center}
+.an-pin-hint[hidden]{display:none!important}
+.an-stage.an-pin-mode canvas.gl{cursor:crosshair}
+.an-pin-editor{position:absolute;inset-inline:8px;bottom:8px;z-index:5;background:var(--surface);color:var(--text);border:2px solid #d97706;border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);display:grid;gap:7px}
+.an-pin-editor[hidden]{display:none!important}
+.an-pin-editor b{font-size:.95rem}
+.an-pin-editor input,.an-pin-editor textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
+.an-pin-editor textarea{min-height:64px;resize:vertical;line-height:1.6}
 `; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
@@ -677,6 +692,24 @@ async function render(root) {
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
     let sel = -1; let selBonePart = null; let boneMax = false; let coloredKey = ''; let coloredSeg = null; const relSet = new Set(); let relFor = -1; /* v5.368 Fariss: ONE floating label only, always */ let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    /* v5.410 Fariss: «المؤشر يغلط ويأشر في الفراغ» + «زر إضافة ملاحظات
+       وتسميات للمجسم في أي نقطة أضغطها» + «الاسم والمؤشر مرنين (سحب)».
+       Root cause of the empty-space pointer: the leader dot was anchored
+       to the part CENTRE (or a bbox-fraction point for bone parts) — for
+       curved/long parts that point projects into empty space or onto a
+       different organ. Now the anchor is the actual pressed SURFACE point
+       (CPU ray vs the tapped part's own triangles; nearest-surface-vertex
+       fallback), so the dot can only sit on the part itself. Pins are his
+       own point notes/labels, saved on-device only. */
+    let selAnchor = null; // {name, bonePart, point:[x,y,z], normal:[x,y,z]} model space
+    const PINS_KEY = 'apex.anatomy.pins.v1';
+    let pins = []; try { const raw = JSON.parse(localStorage.getItem(PINS_KEY) || '[]'); if (Array.isArray(raw)) pins = raw.filter((x) => x && x.id && x.name && Array.isArray(x.point) && x.point.length === 3); } catch (e) { pins = []; }
+    const savePins = () => { try { localStorage.setItem(PINS_KEY, JSON.stringify(pins.slice(0, 300))); return true; } catch (e) { return false; } };
+    let pinMode = false; let pinDraft = null; let pinEditId = null;
+    const pinEls = new Map(); // pin id -> chip element
+    let labOff = { dx: 0, dy: 0 }; try { const o = JSON.parse(localStorage.getItem('apex.anatomy.laboff.v1') || '{}'); if (o && isFinite(o.dx) && isFinite(o.dy)) labOff = { dx: Math.max(-260, Math.min(260, o.dx)), dy: Math.max(-260, Math.min(260, o.dy)) }; } catch (e) {}
+    const saveLabOff = () => { try { localStorage.setItem('apex.anatomy.laboff.v1', JSON.stringify(labOff)); } catch (e) {} };
+    let labDragSuppressClick = false;
     const layerOn = { [curSys]: true }; const layerParts = new Map(); // sysk -> finalized parts (loaded layers, visibility-state isolation)
     let byName = new Map();
     const computeBounds = () => { const a = [1e30, 1e30, 1e30], b = [-1e30, -1e30, -1e30]; const vis = parts.some((p) => p.visible) ? parts.filter((p) => p.visible) : parts; for (const p of vis) for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } return { a, b, c: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], w: b[0] - a[0], h: b[1] - a[1], d: b[2] - a[2] }; };
@@ -691,11 +724,27 @@ async function render(root) {
     const search = h('input', { type: 'search', dir: 'auto', placeholder: L('ابحث بالعربية أو الإنجليزية', 'Search Arabic or English'), 'aria-label': L('بحث في مفاهيم التشريح', 'Search anatomy concepts') });
     const stage = h('div', { class: 'an-stage' }); const cv = h('canvas', { class: 'gl', tabindex: '0', 'aria-label': L('مجسّم تشريحي ثلاثي الأبعاد — اسحب للتدوير، قرّب بإصبعين، المس جزءًا لاختياره، الأسهم للتدوير و+ و− للتقريب', '3D anatomy model — drag to rotate, pinch to zoom, tap a part to select, arrow keys rotate, + and - zoom') });
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
-    const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true }); /* v5.368 Fariss: zero names before tap; after tap exactly ONE label — never neighbours, never all bone parts */ d.addEventListener('click', () => { const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
+    const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true, title: L('اسحب الاسم لأي موضع — ضغطتان لإرجاعه', 'Drag the name anywhere — double-tap to reset') }); /* v5.368 Fariss: zero names before tap; after tap exactly ONE label — never neighbours, never all bone parts */ d.addEventListener('click', () => { if (labDragSuppressClick) { labDragSuppressClick = false; return; } const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
     const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
     stage.append(views); // v5.290: card/list live BELOW the stage in flow — nothing covers the model
     const labBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'true', title: L('اسم الجزء الملموس فقط — لا أسماء قبل اللمس', 'Tapped part name only — no names before a tap'), onclick: (e) => { labelsOn = !labelsOn; e.currentTarget.setAttribute('aria-pressed', String(labelsOn)); dirty = true; } }, L('الأسماء', 'Labels'));
+    /* v5.410 Fariss point notes: one clear button; press it, then press
+       ANY point on the model surface — the note/label is pinned exactly
+       there, saved on-device, editable/deletable by tapping its chip. */
+    const pinBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', 'data-anatomy-pin-btn': '1', title: L('أضف ملاحظة أو تسمية في أي نقطة تضغطها على المجسم', 'Add a note or label at any point you press on the model'), onclick: () => togglePinMode() }, L('📌 ملاحظة على نقطة', '📌 Note on a point'));
+    const pinHint = h('div', { class: 'an-pin-hint', hidden: true, role: 'status' }, L('📌 اضغط أي نقطة على سطح المجسم لوضع ملاحظتك', '📌 Press any point on the model surface to place your note'));
+    const pinPartLbl = h('b', { dir: 'auto' }, '');
+    const pinTitleIn = h('input', { type: 'text', dir: 'auto', maxlength: '80', placeholder: L('التسمية (تظهر على المجسم)…', 'Label (shown on the model)…'), 'aria-label': L('تسمية النقطة', 'Point label') });
+    const pinTextIn = h('textarea', { dir: 'auto', rows: '3', maxlength: '2000', placeholder: L('الملاحظة…', 'Note…'), 'aria-label': L('ملاحظة النقطة', 'Point note') });
+    const pinDelBtn = h('button', { type: 'button', onclick: () => deletePinFromEditor() }, L('🗑 حذف', '🗑 Delete'));
+    const pinEditor = h('section', { class: 'an-pin-editor', hidden: true, 'aria-label': L('ملاحظة على نقطة من المجسم', 'Note on a point of the model') },
+      pinPartLbl, pinTitleIn, pinTextIn,
+      h('div', { class: 'an-act' },
+        h('button', { type: 'button', class: 'pri', onclick: () => savePinFromEditor() }, L('حفظ على جهازي', 'Save on my device')),
+        pinDelBtn,
+        h('button', { type: 'button', onclick: () => closePinEditor() }, L('إلغاء', 'Cancel'))));
+    stage.append(pinHint, pinEditor);
     const layerBar = h('div', { class: 'an-bar' }); const dlPanel = h('div', { class: 'an-list', hidden: true });
     const covPanel = h('div', { class: 'an-list', hidden: true });
     const lowerPanel = h('div', { class: 'an-list an-lower', hidden: true, role: 'region', 'aria-label': L('مسار الطرف السفلي', 'Lower limb path') }); stage.append(lowerPanel); let LOWER = null; let lowerPromise = null;
@@ -1722,7 +1771,7 @@ async function render(root) {
     };
     window.__apexAnatomyOffline = { refresh: anRefresh, scan: anScanDirect, packs: ANAT_PACKS };
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, anOffBar, stage, card, listPanel, dlPanel, covPanel, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, pinBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, anOffBar, stage, card, listPanel, dlPanel, covPanel, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
     setTimeout(() => { anRefresh().catch(() => {}); }, 300);
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
@@ -2152,46 +2201,235 @@ async function render(root) {
        same frame as the leader line, a CONTINUOUS side offset
        (44*tanh(dx/60) — smooth through centre, no jump, no state), and
        DOM writes only when the label identity/colour actually changes. */
+    /* ----- v5.410 surface anchor: the pointer sits on the pressed surface,
+       never on the part centre / bbox fraction (which project into empty
+       space for curved or long parts — Fariss: «يأشر في الفراغ»). ----- */
+    function camBasis() { const e = eyeOf(); let z = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]];
+      let l = Math.hypot(z[0], z[1], z[2]) || 1; z = z.map((v) => v / l);
+      let x = [z[2], 0, -z[0]]; l = Math.hypot(x[0], x[1], x[2]) || 1; x = x.map((v) => v / l); /* cross([0,1,0], z) */
+      const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+      return { e, x, y, z }; }
+    function rayFromScreen(cx, cy) { const r = cv.getBoundingClientRect(); const { e, x, y, z } = camBasis();
+      const ndcX = ((cx - r.left) / Math.max(1, r.width)) * 2 - 1;
+      const ndcY = 1 - ((cy - r.top) / Math.max(1, r.height)) * 2;
+      const t = Math.tan(0.4), asp = Math.max(0.2, r.width / Math.max(1, r.height)); /* persp(0.8, …) in frame() */
+      let d = [0, 1, 2].map((k) => x[k] * ndcX * t * asp + y[k] * ndcY * t - z[k]);
+      const l = Math.hypot(d[0], d[1], d[2]) || 1; d = d.map((v) => v / l);
+      return { o: e, d }; }
+    function rayHitPart(p, o, d) { const it = p && p.items && p.items[0]; if (!it || !it.pos || !it.idx) return null;
+      if (p.bbox) { let t0 = 0, t1 = Infinity; /* slab pre-check vs the part's own bounds */
+        for (let k = 0; k < 3; k++) { if (Math.abs(d[k]) < 1e-9) { if (o[k] < p.bbox.a[k] || o[k] > p.bbox.b[k]) return null; }
+          else { let ta = (p.bbox.a[k] - o[k]) / d[k], tb = (p.bbox.b[k] - o[k]) / d[k]; if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
+            t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return null; } } }
+      const pos = it.pos, idx = it.idx;
+      const stride = idx.length > 360000 ? 3 * Math.ceil(idx.length / 360000) : 3; /* sampled hit is still on a real triangle */
+      let bestT = Infinity, best = null;
+      for (let i = 0; i + 2 < idx.length; i += stride) {
+        const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
+        const e1x = pos[b] - pos[a], e1y = pos[b + 1] - pos[a + 1], e1z = pos[b + 2] - pos[a + 2];
+        const e2x = pos[c] - pos[a], e2y = pos[c + 1] - pos[a + 1], e2z = pos[c + 2] - pos[a + 2];
+        const px = d[1] * e2z - d[2] * e2y, py = d[2] * e2x - d[0] * e2z, pz = d[0] * e2y - d[1] * e2x;
+        const det = e1x * px + e1y * py + e1z * pz; if (Math.abs(det) < 1e-12) continue;
+        const inv = 1 / det, tx = o[0] - pos[a], ty = o[1] - pos[a + 1], tz = o[2] - pos[a + 2];
+        const u = (tx * px + ty * py + tz * pz) * inv; if (u < -0.001 || u > 1.001) continue;
+        const qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+        const v = (d[0] * qx + d[1] * qy + d[2] * qz) * inv; if (v < -0.001 || u + v > 1.001) continue;
+        const tt = (e2x * qx + e2y * qy + e2z * qz) * inv;
+        if (tt > 1e-6 && tt < bestT) { bestT = tt;
+          let nx = e1y * e2z - e1z * e2y, ny = e1z * e2x - e1x * e2z, nz = e1x * e2y - e1y * e2x;
+          const nl = Math.hypot(nx, ny, nz) || 1; nx /= nl; ny /= nl; nz /= nl;
+          if (nx * d[0] + ny * d[1] + nz * d[2] > 0) { nx = -nx; ny = -ny; nz = -nz; } /* orient to the pressing eye */
+          best = { point: [o[0] + d[0] * tt, o[1] + d[1] * tt, o[2] + d[2] * tt], normal: [nx, ny, nz] }; } }
+      return best; }
+    function nearestSurfaceVertex(p, target) { const it = p && p.items && p.items[0]; if (!it || !it.pos) return null;
+      const pos = it.pos, nrm = it.nrm, e = eyeOf(); let best = null, bestScore = Infinity;
+      const step = pos.length > 360000 ? 3 * Math.ceil(pos.length / 360000) : 3;
+      for (let i = 0; i + 2 < pos.length; i += step) {
+        const dx = pos[i] - target[0], dy = pos[i + 1] - target[1], dz = pos[i + 2] - target[2];
+        let score = dx * dx + dy * dy + dz * dz;
+        if (nrm && nrm.length === pos.length) { const vx = e[0] - pos[i], vy = e[1] - pos[i + 1], vz = e[2] - pos[i + 2];
+          const vl = Math.hypot(vx, vy, vz) || 1;
+          const facing = (nrm[i] * vx + nrm[i + 1] * vy + nrm[i + 2] * vz) / vl;
+          if (facing < 0) score *= 4; } /* prefer a vertex the eye can actually see */
+        if (score < bestScore) { bestScore = score;
+          let n = nrm && nrm.length === pos.length ? [nrm[i], nrm[i + 1], nrm[i + 2]] : [0, 0, 1];
+          const nl = Math.hypot(n[0], n[1], n[2]) || 1; n = n.map((v) => v / nl);
+          const vx = e[0] - pos[i], vy = e[1] - pos[i + 1], vz = e[2] - pos[i + 2];
+          if (n[0] * vx + n[1] * vy + n[2] * vz < 0) n = n.map((v) => -v);
+          best = { point: [pos[i], pos[i + 1], pos[i + 2]], normal: n }; } }
+      return best; }
+    function surfaceAnchorAt(p, cx, cy) { const { o, d } = rayFromScreen(cx, cy);
+      const off = (explode && p._off) ? p._off.map((v) => v * explode) : [0, 0, 0];
+      const om = [o[0] - off[0], o[1] - off[1], o[2] - off[2]]; /* ray in model space */
+      const hit = rayHitPart(p, om, d); if (hit) return hit;
+      /* No triangle under the ray (ID pixel was a neighbour-search hit on a
+         thin part): nearest vertex of THIS part to the ray — still on its
+         surface, never in empty space. */
+      const it = p.items && p.items[0]; if (!it || !it.pos) return null;
+      const pos = it.pos; let best = null, bestD = Infinity;
+      const step = pos.length > 360000 ? 3 * Math.ceil(pos.length / 360000) : 3;
+      for (let i = 0; i + 2 < pos.length; i += step) {
+        const wx = pos[i] - om[0], wy = pos[i + 1] - om[1], wz = pos[i + 2] - om[2];
+        const along = wx * d[0] + wy * d[1] + wz * d[2]; if (along <= 0) continue;
+        const qx = wx - d[0] * along, qy = wy - d[1] * along, qz = wz - d[2] * along;
+        const dd = qx * qx + qy * qy + qz * qz;
+        if (dd < bestD) { bestD = dd; best = [pos[i], pos[i + 1], pos[i + 2]]; } }
+      return best ? nearestSurfaceVertex(p, best) : null; }
+    function anchorForPart(p, bpEntry) { const bonePart = bpEntry ? bpEntry[0] : null;
+      if (selAnchor && selAnchor.name === p.name && (selAnchor.bonePart || null) === bonePart) return selAnchor;
+      if (selAnchor && selAnchor.name === p.name && !bonePart && selAnchor.bonePart) { selAnchor = { ...selAnchor, bonePart: null }; return selAnchor; } /* back to whole bone: keep the pressed surface point */
+      let a = null;
+      if (bpEntry) { const target = [0, 1, 2].map((k) => p.bbox.a[k] + bpEntry[k + 1] * (p.bbox.b[k] - p.bbox.a[k]));
+        a = nearestSurfaceVertex(p, target); } /* chip-chosen part: nearest real surface vertex to the derived region */
+      else { const sc = project(centerOf(p)); const r = cv.getBoundingClientRect();
+        if (sc) a = surfaceAnchorAt(p, r.left + sc.x, r.top + sc.y); /* list/search choice: surface facing the eye */
+        if (!a) a = nearestSurfaceVertex(p, centerOf(p)); }
+      if (!a) return null;
+      selAnchor = { name: p.name, bonePart, point: a.point, normal: a.normal };
+      return selAnchor; }
+    function anchorScreen(point, part) { const off = (explode && part && part._off) ? part._off : null;
+      return project(off ? [point[0] + off[0] * explode, point[1] + off[1] * explode, point[2] + off[2] * explode] : point); }
+    function facingOf(point, normal) { if (!normal) return 1; const e = eyeOf();
+      const vx = e[0] - point[0], vy = e[1] - point[1], vz = e[2] - point[2];
+      const l = Math.hypot(vx, vy, vz) || 1;
+      return (normal[0] * vx + normal[1] * vy + normal[2] * vz) / l; }
+    /* ----- v5.410 point notes (pins): add at any pressed point, shown at
+       that point, draggable chip, edit/delete by tapping the chip ----- */
+    function togglePinMode(force) { pinMode = typeof force === 'boolean' ? force : !pinMode;
+      pinBtn.setAttribute('aria-pressed', String(pinMode));
+      pinHint.hidden = !pinMode; stage.classList.toggle('an-pin-mode', pinMode);
+      if (pinMode) closePinEditor();
+      dirty = true; }
+    function openPinEditor(draft, pin) { pinDraft = draft || null; pinEditId = pin ? pin.id : null;
+      const src = pin || draft; if (!src) return;
+      pinPartLbl.textContent = '📌 ' + (src.en || src.name) + (src.bonePart ? ' — ' + src.bonePart : '');
+      pinTitleIn.value = pin ? (pin.title || '') : '';
+      pinTextIn.value = pin ? (pin.text || '') : '';
+      pinDelBtn.hidden = !pin;
+      pinEditor.hidden = false;
+      setTimeout(() => { try { pinTitleIn.focus(); } catch (e) {} }, 60);
+      dirty = true; }
+    function closePinEditor() { pinEditor.hidden = true; pinDraft = null; pinEditId = null; }
+    function savePinFromEditor() { const title = pinTitleIn.value.trim().slice(0, 80);
+      const text = pinTextIn.value.trim().slice(0, 2000);
+      if (!title && !text) { toast(L('اكتب تسمية أو ملاحظة أولًا', 'Write a label or a note first'), 'err'); return; }
+      if (pinEditId) { const pin = pins.find((x) => x.id === pinEditId); if (!pin) { closePinEditor(); return; }
+        pin.title = title; pin.text = text; pin.upd = Date.now(); }
+      else if (pinDraft) { if (pins.length >= 300) { toast(L('وصلت لحد 300 ملاحظة على نقاط — احذف واحدة أولًا', 'Reached 300 point notes — delete one first'), 'err'); return; }
+        pins.push({ id: 'p' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36),
+        name: pinDraft.name, en: pinDraft.en || '', bonePart: pinDraft.bonePart || null,
+        point: pinDraft.point.map((v) => +v.toFixed(5)), normal: (pinDraft.normal || [0, 0, 1]).map((v) => +v.toFixed(4)),
+        title, text, dx: 0, dy: -40, ts: Date.now() }); }
+      else { closePinEditor(); return; }
+      if (!savePins()) toast(L('تعذّر الحفظ على الجهاز (المساحة ممتلئة؟)', 'Could not save on this device (storage full?)'), 'err');
+      else toast(L('اتحفظت ملاحظتك على النقطة ✓', 'Your point note is saved ✓'), 'ok');
+      closePinEditor(); dirty = true; }
+    function deletePinFromEditor() { if (!pinEditId) { closePinEditor(); return; }
+      pins = pins.filter((x) => x.id !== pinEditId);
+      const el = pinEls.get(pinEditId); if (el) { el.remove(); pinEls.delete(pinEditId); }
+      savePins(); closePinEditor();
+      toast(L('اتحذفت الملاحظة', 'Note deleted'), 'ok'); dirty = true; }
+    function makeDraggable(el, getOff, setOff, onEnd, onTap) {
+      let drag = null;
+      el.addEventListener('pointerdown', (e) => { e.stopPropagation();
+        try { el.setPointerCapture(e.pointerId); } catch (err) {}
+        const off = getOff(); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: off.dx, dy: off.dy, moved: false }; });
+      el.addEventListener('pointermove', (e) => { if (!drag || e.pointerId !== drag.id) return;
+        const mx = e.clientX - drag.x, my = e.clientY - drag.y;
+        if (!drag.moved && Math.hypot(mx, my) > 4) drag.moved = true;
+        if (drag.moved) { setOff(Math.max(-320, Math.min(320, drag.dx + mx)), Math.max(-320, Math.min(320, drag.dy + my))); dirty = true; } });
+      const end = (e) => { if (!drag || e.pointerId !== drag.id) return;
+        const moved = drag.moved; drag = null;
+        if (moved) { if (onEnd) onEnd(); } else if (onTap) onTap(); };
+      el.addEventListener('pointerup', end);
+      el.addEventListener('pointercancel', () => { drag = null; }); }
+    function pinChip(pin) { let el = pinEls.get(pin.id);
+      if (!el) { el = h('div', { class: 'an-pin', hidden: true, role: 'button', tabindex: '0',
+          'aria-label': L('ملاحظة على نقطة — اضغط للتعديل أو الحذف، اسحب لتحريكها', 'Point note — tap to edit or delete, drag to move') });
+        makeDraggable(el, () => ({ dx: pin.dx || 0, dy: pin.dy == null ? -40 : pin.dy }),
+          (dx, dy) => { pin.dx = dx; pin.dy = dy; }, () => savePins(),
+          () => openPinEditor(null, pin));
+        el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPinEditor(null, pin); } });
+        labWrap.append(el); pinEls.set(pin.id, el); }
+      const label = pin.title || (pin.text ? pin.text.slice(0, 26) : '');
+      const v = label + '|' + (pin.text || '');
+      if (el.dataset.v !== v) { el.dataset.v = v; el.textContent = '📌 ' + label; el.title = pin.text || label; }
+      return el; }
+    function drawPins(ctx, W, H) { const seen = new Set();
+      for (const pin of pins) { seen.add(pin.id);
+        const idxs = byName.get(pin.name); const el = pinChip(pin);
+        if (!idxs || !idxs.length || !effVisible(parts[idxs[0]])) { el.hidden = true; continue; }
+        const part = parts[idxs[0]];
+        const s2 = anchorScreen(pin.point, part);
+        if (!s2 || s2.x < -30 || s2.x > W + 30 || s2.y < -30 || s2.y > H + 30) { el.hidden = true; continue; }
+        const lx = Math.max(46, Math.min(W - 46, s2.x + (pin.dx || 0)));
+        const ly = Math.max(16, Math.min(H - 16, s2.y + (pin.dy == null ? -40 : pin.dy)));
+        const back = facingOf(pin.point, pin.normal) < 0.02; /* point rotated to the far side: honest dashed/faded, still on the part */
+        el.hidden = false; el.style.opacity = back ? '0.45' : '1';
+        el.style.transform = 'translate3d(' + lx.toFixed(2) + 'px,' + ly.toFixed(2) + 'px,0) translate(-50%,-50%)';
+        ctx.save(); ctx.strokeStyle = '#d97706'; ctx.fillStyle = '#d97706'; ctx.lineWidth = 1.6;
+        ctx.globalAlpha = back ? 0.4 : 1; if (back) ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
+        ctx.beginPath(); ctx.arc(s2.x, s2.y, 3.4, 0, 7); if (back) ctx.stroke(); else ctx.fill();
+        ctx.restore(); }
+      for (const [id, el] of pinEls) if (!seen.has(id)) { el.remove(); pinEls.delete(id); } }
+    /* v5.410 name label is draggable (flexible position, saved); a plain
+       tap still flies to the part, double-tap resets the offset. */
+    makeDraggable(labPool[0], () => labOff, (dx, dy) => { labOff = { dx, dy }; },
+      () => { saveLabOff(); labDragSuppressClick = true; }, null);
+    labPool[0].addEventListener('dblclick', (e) => { e.preventDefault();
+      labOff = { dx: 0, dy: 0 }; saveLabOff(); labDragSuppressClick = true; dirty = true; });
     let labState = '';
     function drawLabels() {
       const ctx = labCv.getContext('2d'); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, labCv.width, labCv.height);
       ctx.setTransform(dprScale, 0, 0, dprScale, 0, 0);
       const d = labPool[0];
-      if (quiz || !labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) {
+      const W = cvW || cv.clientWidth, H = cvH || cv.clientHeight;
+      if (quiz) { /* quiz: no name, no pins — nothing gives the answer away */
+        if (d && labState !== 'hidden') { d.hidden = true; labState = 'hidden'; }
+        for (const el of pinEls.values()) el.hidden = true;
+        return;
+      }
+      drawPins(ctx, W, H); /* v5.410 his point notes stay at their points */
+      if (!labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) {
         if (sel < 0) { relSet.clear(); relFor = -1; }
         if (d && labState !== 'hidden') { d.hidden = true; labState = 'hidden'; }
         return;
       }
-      const W = cvW || cv.clientWidth, H = cvH || cv.clientHeight;
       const bp = selBonePart ? bonePartLabels(parts[sel]).find(([label]) => label === selBonePart) : null;
       const part = parts[sel];
-      const pt = bp
-        ? [0,1,2].map((a) => part.bbox.a[a] + bp[a + 1] * (part.bbox.b[a] - part.bbox.a[a]))
-        : centerOf(part); /* v5.368 exactly one label, by construction */
-      const s2 = project(pt);
+      /* v5.410 anchor = pressed surface point (see selAnchor); v5.368
+         exactly one label, by construction. No surface anchor ->
+         no label at all, rather than a dot floating in empty space. */
+      const anchor = anchorForPart(part, bp);
+      const s2 = anchor ? anchorScreen(anchor.point, part) : null;
       if (!s2 || s2.x < -40 || s2.x > W + 40 || s2.y < -40 || s2.y > H + 40) {
         if (d && labState !== 'hidden') { d.hidden = true; labState = 'hidden'; }
         return;
       }
       const color = bp ? PART_ACCENTS[bonePartLabels(part).findIndex(([l]) => l === selBonePart) % PART_ACCENTS.length] : LAB_COLORS[0];
       const off = 44 * Math.tanh((s2.x - W / 2) / 60); /* continuous: -44..+44, 0 at centre */
-      const lx = Math.max(52, Math.min(W - 52, s2.x + off));
-      const ly = Math.max(18, Math.min(H - 18, s2.y - 26));
+      const lx = Math.max(52, Math.min(W - 52, s2.x + off + labOff.dx)); /* + his dragged offset */
+      const ly = Math.max(18, Math.min(H - 18, s2.y - 26 + labOff.dy));
+      const back = facingOf(anchor.point, anchor.normal) < 0.02;
       if (d) {
         const text = bp ? bp[0] : dispName(part);
         const key = part.i + '|' + text + '|' + color;
         if (key !== labState) {
           labState = key;
           d.hidden = false; d.dataset.i = part.i; d.textContent = text;
-          d.title = bp ? 'Derived region of ' + dispName(part) : dispName(part);
+          d.title = (bp ? 'Derived region of ' + dispName(part) : dispName(part)) + ' — ' + L('اسحب الاسم لأي موضع، ضغطتان لإرجاعه', 'drag the name anywhere, double-tap to reset');
           d.classList.add('sel');
           d.style.borderColor = color; d.style.boxShadow = '0 2px 10px ' + color + '55';
         }
+        d.style.opacity = back ? '0.55' : '1';
         d.style.transform = 'translate3d(' + lx.toFixed(2) + 'px,' + ly.toFixed(2) + 'px,0) translate(-50%,-50%)';
       }
-      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+      ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+      ctx.globalAlpha = back ? 0.45 : 1; if (back) ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
-      ctx.beginPath(); ctx.arc(s2.x, s2.y, 3, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.arc(s2.x, s2.y, 3.2, 0, 7); if (back) ctx.stroke(); else ctx.fill();
+      ctx.restore();
     }
 
     let raf = 0; let running = true; let lastT = performance.now(); let firstFrameDone = false;
@@ -2315,13 +2553,13 @@ async function render(root) {
       if (handled) { e.preventDefault(); dirty = true; } });
     // Neighbourhood pick: nearest part pixel within a finger-sized radius,
     // so thin vessels/nerves are tappable (exact 1px picking missed them).
-    function pickAt(cx, cy, radiusCss = 14) { resize(); const r = cv.getBoundingClientRect(); // v5.403 pick coords/FBO must use the current backing-store size
+    function pickHit(cx, cy, radiusCss = 14) { resize(); const r = cv.getBoundingClientRect(); // v5.403 pick coords/FBO must use the current backing-store size
       const sx = cv.width / Math.max(1, r.width), sy = cv.height / Math.max(1, r.height);
       const cxd = Math.floor((cx - r.left) * sx), cyd = Math.floor((r.bottom - cy) * sy);
       const rd = Math.max(1, Math.round(radiusCss * sx));
       const x0 = Math.max(0, cxd - rd), y0 = Math.max(0, cyd - rd);
       const w = Math.min(cv.width - x0, rd * 2 + 1), hgt = Math.min(cv.height - y0, rd * 2 + 1);
-      if (w <= 0 || hgt <= 0) return -1;
+      if (w <= 0 || hgt <= 0) return null;
       const scan = (ghost) => { pickRect = [x0, y0, w, hgt]; // v5.403 scissor: only the finger rect is rasterised, offscreen
         const px = new Uint8Array(w * hgt * 4);
         let offscreen = false;
@@ -2329,30 +2567,61 @@ async function render(root) {
           gl.readPixels(x0, y0, w, hgt, gl.RGBA, gl.UNSIGNED_BYTE, px); }
         finally { endPick(); }
         if (!offscreen) dirty = true; // fallback painted the canvas: repaint it; offscreen pick needs no redraw
-        let best = -1, bestD = Infinity;
+        let best = -1, bestD = Infinity, bestX = 0, bestY = 0;
         for (let yy = 0; yy < hgt; yy++) for (let xx = 0; xx < w; xx++) {
           const o = (yy * w + xx) * 4; if (px[o + 3] !== 255) continue;
           const k = px[o] + (px[o + 1] << 8) + (px[o + 2] << 16) - 1;
           if (k < 0 || k >= parts.length) continue;
           const ddx = (x0 + xx - cxd) / sx, ddy = (y0 + yy - cyd) / sy;
           const d2 = ddx * ddx + ddy * ddy;
-          if (d2 < bestD) { bestD = d2; best = k; } }
-        return bestD <= radiusCss * radiusCss ? best : -1; };
+          if (d2 < bestD) { bestD = d2; best = k; bestX = x0 + xx; bestY = y0 + yy; } }
+        if (best < 0 || bestD > radiusCss * radiusCss) return null;
+        /* v5.410 the EXACT hit pixel (client coords): the surface anchor is
+           ray-cast through this pixel, so a neighbour-search hit on a thin
+           part anchors on that part's surface — never at the finger point
+           in empty space, never at the part centre. */
+        return { i: best, ghost: !!ghost, dist: Math.sqrt(bestD),
+          x: r.left + (bestX + 0.5) / sx, y: r.bottom - (bestY + 0.5) / sy }; };
       const solid = scan(false); // v5.384 solid organ under finger always wins
-      return solid >= 0 ? solid : scan(true); } // ghost only when nothing solid there (still tappable on purpose)
-    function tap(cx, cy) { const k = pickAt(cx, cy, 14);
+      return solid || scan(true); } // ghost only when nothing solid there (still tappable on purpose)
+    function pickAt(cx, cy, radiusCss = 14) { const hit = pickHit(cx, cy, radiusCss); return hit ? hit.i : -1; }
+    function tap(cx, cy) { const hit = pickHit(cx, cy, 14); const k = hit ? hit.i : -1;
+      /* v5.410 pin mode: the note goes exactly where he pressed — on the
+         surface of the part under the finger. Empty space places nothing
+         and keeps pin mode on, with a plain reason. */
+      if (pinMode && !quiz) {
+        if (k < 0) { toast(L('دي منطقة فاضية — اضغط على سطح جزء من المجسم نفسه', 'That is empty space — press on the surface of a part itself'), 'err'); return; }
+        const p = parts[k];
+        const a = surfaceAnchorAt(p, hit.x, hit.y);
+        if (!a) { toast(L('ما قدرت أحدد نقطة على سطح الجزء — جرّب نقطة تانية', 'Could not fix a point on the part surface — try another point'), 'err'); return; }
+        let bonePart = null;
+        if (k === sel && selBonePart) bonePart = selBonePart;
+        else { const bp = bonePartLabels(p); const r = cv.getBoundingClientRect(); let bestD = 72;
+          for (const [label, fx, fy, fz] of bp) { const pt = [0,1,2].map((ax) => p.bbox.a[ax] + [fx,fy,fz][ax] * (p.bbox.b[ax] - p.bbox.a[ax]));
+            const s2 = project(pt); if (!s2) continue;
+            const d = Math.hypot(r.left + s2.x - hit.x, r.top + s2.y - hit.y);
+            if (d < bestD) { bestD = d; bonePart = label; } } }
+        selAnchor = { name: p.name, bonePart, point: a.point, normal: a.normal };
+        togglePinMode(false);
+        openPinEditor({ name: p.name, en: dispName(p), bonePart, point: a.point, normal: a.normal }, null);
+        dirty = true; return; }
       if (k >= 0) { if (quiz && !quiz.done) return;
+        /* v5.410 anchor FIRST, from the exact hit pixel's surface point:
+           the leader dot is fixed where he actually pressed. */
+        const a = surfaceAnchorAt(parts[k], hit.x, hit.y);
         /* v5.368: second tap on the SAME bone near a named part selects
            that one part (single label); first tap labels the bone only. */
         if (k === sel) { const bp = bonePartLabels(parts[k]); const r = cv.getBoundingClientRect();
           let best = null, bestD = 72; // v5.384 was 110px: tap far from every part anchor jumped label to a distant part
-          for (const [label, fx, fy, fz] of bp) { const pt = [0,1,2].map((a) => parts[k].bbox.a[a] + [fx,fy,fz][a] * (parts[k].bbox.b[a] - parts[k].bbox.a[a]));
+          for (const [label, fx, fy, fz] of bp) { const pt = [0,1,2].map((ax) => parts[k].bbox.a[ax] + [fx,fy,fz][ax] * (parts[k].bbox.b[ax] - parts[k].bbox.a[ax]));
             const s2 = project(pt); if (!s2) continue;
             const d = Math.hypot(r.left + s2.x - cx, r.top + s2.y - cy);
             if (d < bestD) { bestD = d; best = label; } }
-          if (best) { choose(k, false, best); return; } }
+          if (best) { if (a) selAnchor = { name: parts[k].name, bonePart: best, point: a.point, normal: a.normal };
+            choose(k, false, best); return; } }
+        if (a) selAnchor = { name: parts[k].name, bonePart: null, point: a.point, normal: a.normal };
         choose(k, true); }
-      else if (!quiz) { sel = -1; selBonePart = null; boneMax = false; relSet.clear(); relFor = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
+      else if (!quiz) { sel = -1; selBonePart = null; selAnchor = null; boneMax = false; relSet.clear(); relFor = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
 
     // ----- joint focus -----
     function focusJoint(id) { const j = JOINT_PRESETS.find((x) => x.id === id); if (!j) return;
@@ -2365,7 +2634,7 @@ async function render(root) {
 
     // ----- UI -----
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
-    function choose(i, focus, bonePart) { sel = i; selBonePart = bonePart || null; relSet.clear(); relFor = i; const p = parts[i]; dimOthers = true; boneMax = bonePartLabels(p).length > 0; if (boneMax) dprScale = Math.max(dprScale, Math.min(2.5, window.devicePixelRatio || 1)); if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.3, Math.min(3.2, p.radius * (boneMax ? 4.3 : 5.2))), t: centerOf(p).slice() }); showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
+    function choose(i, focus, bonePart) { sel = i; selBonePart = bonePart || null; relSet.clear(); relFor = i; const p = parts[i]; dimOthers = true; boneMax = bonePartLabels(p).length > 0; if (boneMax) dprScale = Math.max(dprScale, Math.min(2.5, window.devicePixelRatio || 1)); if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.3, Math.min(3.2, p.radius * (boneMax ? 4.3 : 5.2))), t: (selAnchor && selAnchor.name === p.name ? selAnchor.point.slice() : centerOf(p).slice()) }); /* v5.410 fly to the pressed surface point, not the centre — the pressed point stays under the pointer */ showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
@@ -2417,6 +2686,20 @@ async function render(root) {
           colorRow.append(b);
         });
         ex.append(h('label', { for: noteId }, L('نصي للمجسم', 'My text for the model')), colorRow, note, noteStatus, h('div', { class: 'an-act' }, copyBtn));
+        /* v5.410 point notes on THIS part: add at any pressed point, and
+           every saved pin is listed here for edit/delete even when its
+           point is rotated to the far side. */
+        { const mine = pins.filter((x) => x.name === p.name);
+          const pinRow = h('div', { class: 'an-act', role: 'group', 'aria-label': L('ملاحظاتي على نقاط هذا الجزء', 'My point notes on this part') });
+          pinRow.append(h('button', { type: 'button', onclick: () => { card.hidden = true; togglePinMode(true); } },
+            L('📌 أضف ملاحظة عند نقطة أضغطها', '📌 Add a note at a point I press')));
+          mine.forEach((pin) => pinRow.append(h('button', { type: 'button',
+            title: pin.text || pin.title || '',
+            onclick: () => openPinEditor(null, pin) },
+            '📌 ' + (pin.title || (pin.text || '').slice(0, 26) || L('ملاحظة', 'Note')) + (pin.bonePart ? ' · ' + pin.bonePart : ''))));
+          ex.append(h('div', { class: 'small muted' }, mine.length
+            ? L(`ملاحظاتك على نقاط هذا الجزء: ${mine.length} — اضغط أي واحدة للتعديل أو الحذف، واسحب شارتها على المجسم لتحريكها.`, `Your point notes on this part: ${mine.length} — tap one to edit or delete, drag its chip on the model to move it.`)
+            : L('لسه ما عندك ملاحظة على نقطة في الجزء ده.', 'No point notes on this part yet.')), pinRow); }
         paintNote(savedColor);
         card.append(ex); }
       if (p.chain && p.chain.length) { const crumb = h('div', { class: 'small' }, L('جزء من: ', 'Part of: '));
@@ -2974,7 +3257,7 @@ async function render(root) {
       render();renderGroups();paintFocus();}
     if (window.__apexPendingMotion) { const pm = window.__apexPendingMotion; window.__apexPendingMotion = null; setTimeout(() => startMuscleMotion(pm), 60); }
     window.__apexHeart240 = { open: function () { open('cardiovascular', 'heart'); var pump = function () { var A = window.__anatomy; return (A && A.startHeartPump) ? A.startHeartPump({}) : startHeartPump({}); }; var r = pump(); if (r && r.ok) return r; var tries = 0; var iv = setInterval(function () { var rr = pump(); if ((rr && rr.ok) || ++tries > 240) clearInterval(iv); }, 250); return { ok: true, pending: true }; } };
-    window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
+    window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, pickHit, surfaceAnchorAt, get selAnchor() { return selAnchor; }, pins: () => pins.map((x) => ({ ...x })), get pinMode() { return pinMode; }, togglePinMode, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       setColorMode: (mode) => { let n = 0; for (const p of parts) { if (!p._origColor) p._origColor = (p.color || [0.85,0.83,0.78]).slice(0,3); const c = window.ApexStudioColor ? window.ApexStudioColor(p, mode) : null; if (c) { p.color = c; n++; } } if (n) { buildBatches(); dirty = true; } return n; }, snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
       projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(1, Number(v))); if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; } /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }) };

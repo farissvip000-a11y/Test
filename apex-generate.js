@@ -46,7 +46,15 @@
    never text pasted into templates. Gemini uses its real wired paths: TTS audio, inline-audio
    transcribe/translate, inline text. v5.405 Fariss: image, video and
    complete PPT are Muse-only — hidden from Gemini, never faked. Keys stay local on the device; job metadata in
-   localStorage holds no secrets and no file bytes. DEVICE UNVERIFIED. */
+   localStorage holds no secrets and no file bytes. DEVICE UNVERIFIED.
+   PPT-Gemini save/download root fix (Fariss: «اتعمل وما بيتحفظ وما بيتنزل»):
+   the PPTX build depended on the OPTIONAL lazy slide-studio chunk, so on
+   mobile data the deck was generated and then build/save/download all
+   died and the slides were lost. Now Gemini slides are retained on the
+   job BEFORE building, the build falls back to a studio-free PPTX, the
+   library save is one verified transaction, a failed save is never
+   reported as saved, and retry/download reuse the retained slides/file
+   with zero regeneration and zero Gemini key spend. */
 (function () {
   'use strict';
   if (typeof window === 'undefined' || !window.document) return;
@@ -355,10 +363,23 @@
       /* v5.386: sentPrompt snapshots are audit gold but bulky — keep the
          full text on the newest 5 jobs only, so localStorage stays safe. */
       var slim = j.slice(0, 30).map(function (x, i) {
-        if (i < 5 || !x.sentPrompt) return x;
-        var c = Object.assign({}, x); c.sentPrompt = null; return c;
+        var c = x;
+        if (i >= 5 && x.sentPrompt) { c = Object.assign({}, c); c.sentPrompt = null; }
+        /* Retained Gemini PPT slides are the no-regeneration retry
+           source — keep them on the newest 3 jobs only. */
+        if (i >= 3 && x.pptSlides) { c = Object.assign({}, c); c.pptSlides = null; }
+        return c;
       });
-      localStorage.setItem(JOBS_KEY, JSON.stringify(slim));
+      try { localStorage.setItem(JOBS_KEY, JSON.stringify(slim)); }
+      catch (e1) {
+        /* Quota: never lose the whole job list silently — strip the
+           bulky snapshots and persist the states at least. */
+        var bare = slim.map(function (x) {
+          if (!x.pptSlides && !x.sentPrompt) return x;
+          var c = Object.assign({}, x); c.pptSlides = null; c.sentPrompt = null; return c;
+        });
+        localStorage.setItem(JOBS_KEY, JSON.stringify(bare));
+      }
     } catch (e) {}
   }
   function upsertJob(job) {
@@ -381,7 +402,9 @@
            file re-upload) and saves the file when the reply lands. */
         if (j.provider === 'muse' && j.clientId && Date.now() - (j.startedAt || 0) < 6 * 60 * 60 * 1000) return;
         j.state = 'failed'; j.endedAt = j.endedAt || Date.now();
-        j.error = 'انقطعت المهمة (أُغلق التطبيق أو انقطع الاتصال) — أعد المحاولة';
+        j.error = (j.kind === 'ppt' && j.pptSlides && j.pptSlides.length)
+          ? 'وصلت شرائح جيمني وانقطع بناء/حفظ الملف — اضغط «إعادة الحفظ» دون إعادة توليد ودون استهلاك مفتاح'
+          : 'انقطعت المهمة (أُغلق التطبيق أو انقطع الاتصال) — أعد المحاولة';
         changed = true;
       }
     });
@@ -415,25 +438,182 @@
     if (/\.(txt|md)$/.test(n)) return 'txt';
     return 'other';
   }
-  function saveToLibrary(id, name, mime, blob, source) {
+  function idbGet(store, id) {
+    return new Promise(function (resolve) {
+      var req;
+      try { req = indexedDB.open('fariss-uni'); } catch (e) { resolve(null); return; }
+      req.onerror = function () { resolve(null); };
+      req.onsuccess = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(store)) { resolve(null); return; }
+        var rq = db.transaction(store, 'readonly').objectStore(store).get(id);
+        rq.onsuccess = function () { resolve(rq.result || null); };
+        rq.onerror = function () { resolve(null); };
+      };
+    });
+  }
+  /* Root fix: blob + document in ONE transaction, resolved only on
+     tx.oncomplete (a put onsuccess fires before commit — a quota abort
+     after it used to report «saved» for a file that was not there),
+     then read back and verified before anyone may claim it is saved. */
+  function saveToLibrary(id, name, mime, blob, source, provider) {
     var docId = 'doc-gen-' + id, blobId = 'blob-gen-' + id;
-    return idbPut('blobs', { id: blobId, blob: blob, size: blob.size, type: mime || blob.type || '' })
-      .then(function (ok) {
-        if (!ok) return false;
-        return idbPut('documents', {
-          id: docId, name: name, fileName: name, kind: libraryKind(mime, name),
+    if (!blob || !(blob.size > 0)) return Promise.resolve(false);
+    return new Promise(function (resolve) {
+      var req;
+      try { req = indexedDB.open('fariss-uni'); } catch (e) { resolve(false); return; }
+      req.onerror = function () { resolve(false); };
+      req.onsuccess = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains('blobs') || !db.objectStoreNames.contains('documents')) { resolve(false); return; }
+        var tx;
+        try { tx = db.transaction(['blobs', 'documents'], 'readwrite'); } catch (e) { resolve(false); return; }
+        tx.onerror = function () { resolve(false); };
+        tx.onabort = function () { resolve(false); };
+        tx.oncomplete = function () {
+          Promise.all([idbGet('documents', docId), idbGet('blobs', blobId)]).then(function (both) {
+            resolve(!!(both[0] && both[1] && both[1].blob && both[1].blob.size === blob.size));
+          }).catch(function () { resolve(false); });
+        };
+        tx.objectStore('blobs').put({ id: blobId, blob: blob, size: blob.size, type: mime || blob.type || '' });
+        tx.objectStore('documents').put({
+          id: docId, name: String(name).replace(/\.[^.]+$/, '') || name, fileName: name,
+          kind: libraryKind(mime, name),
           mime: mime || blob.type || null, size: blob.size,
-          subjectId: source?.subjectId || null, folderId: source?.folderId || null, blobId: blobId,
-          favorite: 0, lastOpened: 0, progress: 0,
+          subjectId: (source && source.subjectId) || null, folderId: (source && source.folderId) || null,
+          blobId: blobId, favorite: 0, lastOpened: 0, progress: 0,
           created: Date.now(), updated: Date.now(),
-          textCache: 'من مركز التوليد — محفوظ تلقائيًا'
+          origin: 'generated', generatedBy: provider || null,
+          textCache: 'من مركز التوليد — محفوظ تلقائيًا', textStatus: 'ok', textChars: 0
         });
-      }).catch(function () { return false; });
+      };
+    }).catch(function () { return false; });
   }
   function outName(kind, provider, given) {
     if (given) return given;
     var ext = { ppt: 'pptx', audio: 'mp3', image: 'png', video: 'mp4', cards: 'md', questions: 'md' }[kind] || TASKS[kind].ext || 'txt';
     return 'APEX-' + kind + '-' + provider + '-' + new Date().toISOString().slice(0, 10) + '.' + ext;
+  }
+
+  /* ---------- Gemini PPT: build/save/download that cannot lose the deck ----------
+     Fariss: «اتعمل وما بيتحفظ وما بيتنزل». Root cause: buildPptx refused
+     to build without the lazy ApexStudio chunk (optional precache — on
+     mobile data it may never arrive), so a generated deck died at build
+     time, nothing was saved, there was nothing to download, and the
+     Gemini slides were thrown away (retry = regenerate + spend key).
+     Fix: retain the slides on the job BEFORE building, try the studio
+     build briefly, then fall back to a studio-free build of the SAME
+     slides; retry/download reuse the retained slides or the saved blob. */
+  var PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+  var pendingBlobs = {}; /* jobId -> built blob kept for retry/download this session */
+  function normalizeGeminiSlides(raw) {
+    return (Array.isArray(raw) ? raw : []).filter(function (x) { return x && String(x.title || '').trim(); })
+      .map(function (x) {
+        var bullets = Array.isArray(x.bullets) ? x.bullets : (x.bullets ? [x.bullets] : []);
+        return { layout: 'bullets', title: String(x.title).trim().slice(0, 200),
+          bullets: bullets.filter(function (b) { return String(b == null ? '' : b).trim(); })
+            .map(function (b) { return String(b).slice(0, 1000); }),
+          notes: String(x.notes || '').slice(0, 4000) };
+      });
+  }
+  function buildGeminiPptx(slides, title) {
+    var pw = window.__r && window.__r('js/services/pptx-writer.js');
+    if (!pw || !pw.buildPptx) return Promise.reject(new Error(L('مكوّن بناء PPTX غير جاهز', 'PPTX builder not ready')));
+    var clean = normalizeGeminiSlides(slides);
+    if (!clean.length) return Promise.reject(new Error(L('لا شرائح صالحة لبناء الملف', 'No valid slides to build from')));
+    var ttl = title || clean[0].title;
+    var studioFree = function () {
+      /* Last resort: hide ApexStudio for this one build so its gates /
+         missing-chunk refusal can never block a deck Gemini already
+         made; restored immediately after, whatever happens. */
+      var had = window.ApexStudio, hadLoad = window.__apexStudioLoad;
+      try { delete window.ApexStudio; } catch (e) { window.ApexStudio = undefined; }
+      try { delete window.__apexStudioLoad; } catch (e) { window.__apexStudioLoad = undefined; }
+      var restore = function () {
+        if (had) window.ApexStudio = had;
+        if (hadLoad) window.__apexStudioLoad = hadLoad;
+      };
+      return pw.buildPptx(clean, { JSZip: window.JSZip, logo: true, title: ttl,
+        allowNoStudio: true, userEdited: true, preserveSlides: true })
+        .then(function (b) { restore(); return { blob: b, degraded: true }; },
+              function (e) { restore(); throw e; });
+    };
+    var ready = window.ApexStudio ? Promise.resolve(true)
+      : (window.__apexStudioLoad
+          ? Promise.race([window.__apexStudioLoad(),
+              new Promise(function (r) { setTimeout(function () { r(false); }, 2500); })]).catch(function () { return false; })
+          : Promise.resolve(false));
+    return ready.then(function (ok) {
+      if (!ok && !window.ApexStudio) return studioFree();
+      return pw.buildPptx(clean, { JSZip: window.JSZip, logo: true, title: ttl,
+          preserveSlides: true, userEdited: true })
+        .then(function (b) { return { blob: b, degraded: false }; })
+        .catch(function () { return studioFree(); });
+    });
+  }
+  function downloadBlob(blob, name) {
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { a.remove(); URL.revokeObjectURL(url); }, 4000);
+  }
+  /* Rebuild (only if needed) + auto-save + show download, from the
+     retained Gemini slides / built blob. NEVER calls Gemini. */
+  function retryPptJob(id) {
+    var job = loadJobs().filter(function (x) { return x.id === id; })[0];
+    if (!job) return Promise.resolve(false);
+    var name = job.outputName || outName('ppt', 'gemini');
+    paintStatus(L('إعادة بناء/حفظ نفس الشرائح — دون إعادة توليد ودون استهلاك مفتاح…',
+      'Rebuilding/saving the same slides — no regeneration, no key spent…'));
+    var blobP = pendingBlobs[id] ? Promise.resolve(pendingBlobs[id])
+      : (job.pptSlides && job.pptSlides.length)
+        ? buildGeminiPptx(job.pptSlides, job.pptTitle).then(function (r) { return r.blob; })
+        : idbGet('blobs', 'blob-gen-' + id).then(function (r) { return r && r.blob; });
+    return blobP.then(function (blob) {
+      if (!blob || !(blob.size > 0)) throw new Error(L('لا شرائح محفوظة لهذه المهمة', 'No retained slides for this job'));
+      pendingBlobs[id] = blob;
+      return saveToLibrary(id, name, PPTX_MIME, blob, job.sourceFolder || null, 'gemini').then(function (saved) {
+        job.saved = !!saved; job.outputName = name;
+        if (saved) { job.state = 'done'; job.error = null; job.endedAt = Date.now(); }
+        upsertJob(job);
+        paintStatus(saved
+          ? L('تم ✅ حُفظ في مكتبة APEX دون إعادة توليد: ', 'Done ✅ saved to the APEX library without regenerating: ') + name
+          : L('الملف جاهز لكن الحفظ في المكتبة فشل (مساحة الجهاز؟) — نزّله الآن أو أعد الحفظ: ',
+              'The file is ready but the library save failed (device space?) — download it now or retry the save: ') + name);
+        showResult({ blob: blob, name: name, mime: PPTX_MIME, saved: !!saved, job: job });
+        return !!saved;
+      });
+    }).catch(function (e) {
+      paintStatus(L('تعذّرت إعادة الحفظ: ', 'Retry-save failed: ') + String((e && e.message) || e) +
+        L(' — الشرائح محفوظة عندك، جرّب مرة أخرى دون إعادة توليد.', ' — your slides are retained; try again without regenerating.'));
+      return false;
+    });
+  }
+  /* Download a finished job's file again (saved blob, else rebuild from
+     retained slides) — works after closing the panel or reloading. */
+  function downloadJobFile(id) {
+    var job = loadJobs().filter(function (x) { return x.id === id; })[0];
+    if (!job) return Promise.resolve(false);
+    var name = job.outputName || outName('ppt', 'gemini');
+    var blobP = pendingBlobs[id] ? Promise.resolve(pendingBlobs[id])
+      : idbGet('blobs', 'blob-gen-' + id).then(function (r) { return r && r.blob; })
+          .then(function (b) {
+            if (b) return b;
+            if (job.pptSlides && job.pptSlides.length)
+              return buildGeminiPptx(job.pptSlides, job.pptTitle).then(function (r) { return r.blob; });
+            return null;
+          });
+    return blobP.then(function (blob) {
+      if (!blob) { paintStatus(L('لا ملف محفوظ لهذه المهمة بعد — اضغط إعادة الحفظ.', 'No saved file for this job yet — tap retry-save.')); return false; }
+      pendingBlobs[id] = blob;
+      downloadBlob(blob, name);
+      paintStatus(L('بدأ تنزيل الملف: ', 'Download started: ') + name);
+      return true;
+    }).catch(function (e) {
+      paintStatus(L('تعذّر التنزيل: ', 'Download failed: ') + String((e && e.message) || e));
+      return false;
+    });
   }
 
   /* ---------- Gemini real paths ---------- */
@@ -500,7 +680,7 @@
       status(L('جيمني يولّد شرائح PPT من الملف…','Gemini is generating PPT slides…'));
       var keyP=String(c.apiKey).split(/[\s,;،]+/).filter(Boolean)[0];
       var promptP='اصنع عرض PPT تعليميًا من محتوى الملف المرفق فعليًا أدناه. أعد JSON فقط: {"slides":[{"title":"...","bullets":["..."],"notes":"..."}]} بلا أي نص خارج JSON. '+(spec.prompt||'');
-      var sendP=function(parts){return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model)+':generateContent',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-goog-api-key':keyP},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{maxOutputTokens:32000,responseMimeType:'application/json'}})}).then(function(r){if(!r.ok)throw new Error('Gemini HTTP '+r.status);return r.json();}).then(function(j){var t=(((j.candidates||[])[0]||{}).content||{}).parts||[];var txt=t.map(function(x){return x.text||'';}).join('');var a=txt.indexOf('{'),b=txt.lastIndexOf('}');var d=JSON.parse(txt.slice(a,b+1));var slides=(d.slides||[]).filter(function(x){return x&&x.title;});if(!slides.length)throw new Error(L('جيمني لم يرجع شرائح صالحة','No valid slides'));var pw=window.__r&&window.__r('js/services/pptx-writer.js');if(!pw||!pw.buildPptx)throw new Error(L('مكوّن بناء PPTX غير جاهز','PPTX builder not ready'));return pw.buildPptx(slides,{JSZip:window.JSZip,logo:true,title:slides[0].title}).then(function(blob){return{blob:blob,name:outName('ppt','gemini'),mime:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};});});};
+      var sendP=function(parts){return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model)+':generateContent',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-goog-api-key':keyP},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{maxOutputTokens:32000,responseMimeType:'application/json'}})}).then(function(r){if(!r.ok)throw new Error('Gemini HTTP '+r.status);return r.json();}).then(function(j){var t=(((j.candidates||[])[0]||{}).content||{}).parts||[];var txt=t.map(function(x){return x.text||'';}).join('');var a=txt.indexOf('{'),b=txt.lastIndexOf('}');var d=JSON.parse(txt.slice(a,b+1));var slides=(d.slides||[]).filter(function(x){return x&&x.title;});if(!slides.length)throw new Error(L('جيمني لم يرجع شرائح صالحة','No valid slides'));var cleanSlides=normalizeGeminiSlides(slides);if(!cleanSlides.length)throw new Error(L('جيمني لم يرجع شرائح صالحة','No valid slides'));job.pptSlides=cleanSlides;job.pptTitle=cleanSlides[0].title;job.outputName=outName('ppt','gemini');upsertJob(job);status(L('وصلت شرائح جيمني ('+cleanSlides.length+') — يُبنى ملف PPTX ويُحفظ تلقائيًا في المكتبة…','Gemini slides arrived ('+cleanSlides.length+') — building the PPTX and auto-saving to the library…'));return buildGeminiPptx(cleanSlides,cleanSlides[0].title).then(function(r){return{blob:r.blob,name:job.outputName,mime:PPTX_MIME,pptSlides:cleanSlides,degraded:r.degraded};},function(e){e.pptSlides=cleanSlides;throw e;});});};
       if(spec.file&&/^(application\/pdf|image\/)/.test(spec.file.type||'')&&spec.file.size<=18*1024*1024)return b64Of(spec.file).then(function(b64){return sendP([{text:promptP},{inlineData:{mimeType:spec.file.type,data:b64}}]);});
       if(spec.file)return sourceText(spec.file).then(function(txt){if(txt&&realText(txt)>20)return sendP([{text:promptP+'\n\n=== محتوى الملف ('+spec.file.name+') ===\n'+txt}]);return sourceImages(spec.file).then(function(imgs){if(imgs.length)return sendP([{text:promptP+'\nشرائح الملف مرفقة كصور فعليًا، اقرأها.'}].concat(imgs));throw new Error(L('تعذّر استخراج نص الملف لجيمني','Could not extract file text'));});});
       return sendP([{text:promptP}]);
@@ -622,7 +802,7 @@
   }
 
   /* ---------- Muse path: complete files, internal tasks ---------- */
-  function runClaude(kind, spec, job, ctl, status) {
+  function runMuse(kind, spec, job, ctl, status) {
     var relay = window.ApexMuseRelay;
     if (!relay || !relay.ask) return Promise.reject(new Error(L('اربط ' + museName() + ' أولًا من زر Muse داخل APEX', 'Link ' + museName() + ' first from the Muse button inside APEX')));
     var prompt = '[APEX-GENERATE kind=' + kind + ' out=' + TASKS[kind].out + ']\n' + TASKS[kind].prompt(spec.prompt || (spec.file ? spec.file.name : ''), spec);
@@ -758,7 +938,7 @@
     upsertJob(job);
     var lastMsg = null; var status = function (msg) { if (spec.onStatus) spec.onStatus(msg, job); paintStatus(msg); if (msg !== lastMsg) { lastMsg = msg; renderJobs(); } };
     status(L('بدأت مهمة ', 'Started ') + L(TASKS[kind].ar, TASKS[kind].en) + ' · ' + (provider === 'muse' ? museName() : 'Gemini'));
-    var work = provider === 'muse' ? runClaude(kind, spec, job, ctl, status) : runGemini(kind, spec, job, ctl, status);
+    var work = provider === 'muse' ? runMuse(kind, spec, job, ctl, status) : runGemini(kind, spec, job, ctl, status);
     if (kind === 'mindmap') work = work.then(function (r) { return finishMindMap(r, provider, status); });
     return work.then(function (r) {
       var blob = r.blob, name = r.name, mime = r.mime;
@@ -771,24 +951,43 @@
       name = name || outName(kind, provider); mime = mime || blob.type;
       /* v5.386: honest acceptance inspection for PPTX — displayed and
          stored, never a rejection gate; the file saves either way. */
+      if (kind === 'ppt') pendingBlobs[job.id] = blob;
       var inspectP = kind === 'ppt' ? inspectPptx(blob) : Promise.resolve(null);
-      return Promise.all([saveToLibrary(job.id, name, mime, blob, spec.sourceFolder || null), inspectP]).then(function (both) {
+      return Promise.all([saveToLibrary(job.id, name, mime, blob, spec.sourceFolder || null, provider), inspectP]).then(function (both) {
         var saved = both[0], pptClass = both[1];
         job.state = 'done'; job.endedAt = Date.now(); job.outputName = name; job.saved = !!saved;
         job.pptClass = pptClass;
         upsertJob(job); delete controllers[job.id];
-        status(pptClass && pptClass.kind !== 'boards'
+        var degradedNote = r.degraded
+          ? L(' (بُني بلا مكوّن الاستوديو الاختياري — ملف PPTX صالح كامل الشرائح)', ' (built without the optional studio component — a valid full PPTX)') : '';
+        /* Honest: a failed library save is NEVER reported as saved;
+           the built file + retained slides make retry/download work
+           with zero regeneration. */
+        status(!saved
+          ? L('⚠️ بُني الملف لكن تعذّر حفظه في المكتبة (مساحة الجهاز؟) — نزّله الآن أو اضغط «إعادة الحفظ» دون إعادة توليد: ',
+              '⚠️ The file was built but could not be saved to the library (device space?) — download it now or tap retry-save, no regeneration: ') + name + degradedNote
+          : pptClass && pptClass.kind !== 'boards' && provider === 'muse'
           ? L('⚠️ وصل ملف لكنه ليس لوحات مولدة كاملة — حُفظ للفحص ولا يُحسب نجاحًا: ', '⚠️ A file arrived but it is not complete generated boards — saved for inspection, not counted as success: ') + name + ' — ' + pptxClassLabel(pptClass, ar())
-          : L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name +
-            (pptClass ? ' — ' + pptxClassLabel(pptClass, ar()) : ''));
-        return { job: job, blob: blob, name: name, mime: mime, text: r.text || null, saved: !!saved, pptClass: pptClass,
+          : L('تم ✅ حُفظ تلقائيًا في مكتبة APEX: ', 'Done ✅ auto-saved to the APEX library: ') + name + degradedNote +
+            (pptClass && provider === 'muse' ? ' — ' + pptxClassLabel(pptClass, ar()) : ''));
+        return { job: job, blob: blob, name: name, mime: mime, text: r.text || null, saved: !!saved, pptClass: pptClass, degraded: !!r.degraded,
           mapId: r.mapId || null, mapTitle: r.mapTitle || null, nodeCount: r.nodeCount || null, mapSaved: !!r.mapSaved };
       });
     }).catch(function (e) {
       job.state = (e && e.name === 'AbortError') ? 'cancelled' : 'failed';
       job.endedAt = Date.now();
+      if (e && e.pptSlides && e.pptSlides.length) {
+        /* Gemini already made the deck — only build/save failed. Keep
+           the slides on the job so retry never regenerates. */
+        job.pptSlides = e.pptSlides; job.pptTitle = e.pptSlides[0].title;
+        job.outputName = job.outputName || outName('ppt', 'gemini'); job.saved = false;
+      }
       job.error = String((e && e.message) || e).slice(0, 300);
-      if (/failed to fetch|networkerror|load failed/i.test(job.error))
+      if (job.kind === 'ppt' && job.pptSlides && job.pptSlides.length && job.state === 'failed')
+        job.error = L('وصلت شرائح جيمني لكن تعذّر بناء/حفظ الملف: ', 'Gemini slides arrived but building/saving the file failed: ') +
+          job.error + L(' — اضغط «إعادة الحفظ» في المهام، دون إعادة توليد ودون استهلاك مفتاح.',
+            ' — tap retry-save in the jobs list; no regeneration, no key spent.');
+      else if (/failed to fetch|networkerror|load failed/i.test(job.error))
         job.error = L('انقطع الاتصال بالشبكة أثناء التوليد — تأكد من النت وأعد المحاولة', 'Network dropped during generation — check connection and retry');
       upsertJob(job); delete controllers[job.id];
       status(job.state === 'cancelled' ? L('أُلغيت المهمة', 'Job cancelled') : L('فشلت المهمة: ', 'Job failed: ') + job.error);
@@ -821,14 +1020,18 @@
         if (!blob && r.text != null) { name = outName(job.kind, 'muse'); mime = 'text/plain;charset=utf-8'; blob = new Blob([r.text], { type: mime }); }
         if (!blob) throw new Error(L('لا مخرجات', 'No output'));
         var inspectP2 = job.kind === 'ppt' ? inspectPptx(blob) : Promise.resolve(null);
-        return Promise.all([saveToLibrary(job.id, name, mime, blob, job.sourceFolder || null), inspectP2]).then(function (both) {
+        if (job.kind === 'ppt') pendingBlobs[job.id] = blob;
+        return Promise.all([saveToLibrary(job.id, name, mime, blob, job.sourceFolder || null, job.provider), inspectP2]).then(function (both) {
           var saved = both[0], pptClass = both[1];
           job.state = 'done'; job.endedAt = Date.now(); job.outputName = name; job.saved = !!saved; job.error = null;
           job.pptClass = pptClass;
           upsertJob(job); delete controllers[job.id];
-          status(pptClass && pptClass.kind !== 'boards'
+          status(!saved
+            ? L('⚠️ بُني الملف لكن تعذّر حفظه في المكتبة (مساحة الجهاز؟) — نزّله من المهام أو أعد الحفظ دون إعادة توليد: ',
+                '⚠️ The file was built but could not be saved to the library (device space?) — download it from the jobs list or retry the save, no regeneration: ') + name
+            : pptClass && pptClass.kind !== 'boards'
             ? L('⚠️ وصل ملف لكنه ليس لوحات مولدة كاملة — حُفظ للفحص ولا يُحسب نجاحًا: ', '⚠️ A file arrived but it is not complete generated boards — saved for inspection, not counted as success: ') + name + ' — ' + pptxClassLabel(pptClass, ar())
-            : L('تم ✅ حُفظ في مكتبة APEX: ', 'Done ✅ saved to APEX library: ') + name +
+            : L('تم ✅ حُفظ تلقائيًا في مكتبة APEX: ', 'Done ✅ auto-saved to the APEX library: ') + name +
               (pptClass ? ' — ' + pptxClassLabel(pptClass, ar()) : ''));
         });
       }).catch(function (e) {
@@ -904,6 +1107,23 @@
         cb.onclick = function () { cancel(j.id); };
         row.appendChild(cb);
       }
+      /* Gemini PPT: the deck is never lost — retry-save rebuilds from
+         the retained slides, download reuses the saved file. Neither
+         regenerates nor spends the Gemini key. */
+      if (j.kind === 'ppt' && j.provider === 'gemini' && j.state !== 'running' &&
+          ((j.pptSlides && j.pptSlides.length) || j.saved)) {
+        if (j.state === 'done' && j.saved) {
+          var db2 = el('button', 'agc-btn small', L('تنزيل', 'Download'));
+          db2.setAttribute('data-ppt-download', j.id);
+          db2.onclick = function () { downloadJobFile(j.id); };
+          row.appendChild(db2);
+        } else {
+          var rb = el('button', 'agc-btn small', L('↻ إعادة الحفظ — دون إعادة توليد', '↻ Retry save — no regeneration'));
+          rb.setAttribute('data-ppt-retry-save', j.id);
+          rb.onclick = function () { retryPptJob(j.id); };
+          row.appendChild(rb);
+        }
+      }
       jobsEl.appendChild(row);
     });
     ensureJobTicker();
@@ -939,6 +1159,16 @@
     var dl = el('a', 'agc-btn primary', L('تنزيل ', 'Download ') + r.name);
     dl.href = url; dl.download = r.name;
     resultEl.appendChild(dl);
+    if (r.degraded) resultEl.appendChild(el('p', 'agc-muted',
+      L('بُني الملف بلا مكوّن الاستوديو الاختياري (غير محمّل على هذا الجهاز بعد) — ملف PPTX صالح بكل الشرائح، والحفظ والتنزيل يعملان.',
+        'Built without the optional studio component (not loaded on this device yet) — a valid PPTX with every slide; save and download work.')));
+    if (!r.saved && r.job && r.job.pptSlides && r.job.pptSlides.length) {
+      var retrySave = el('button', 'agc-btn', L('↻ إعادة الحفظ في المكتبة — دون إعادة توليد ودون استهلاك مفتاح',
+        '↻ Retry library save — no regeneration, no key spent'));
+      retrySave.setAttribute('data-ppt-retry-save', r.job.id);
+      retrySave.onclick = function () { retryPptJob(r.job.id); };
+      resultEl.appendChild(retrySave);
+    }
     resultEl.appendChild(el('p', 'agc-muted', r.saved ? L('محفوظ في مكتبة APEX ويعمل أوفلاين داخل التطبيق.', 'Saved in the APEX library, works offline in-app.') : L('تعذّر الحفظ في المكتبة (مساحة الجهاز؟) — نزّله الآن.', 'Library save failed (device space?) — download it now.')));
   }
   function buildPanel() {
@@ -1366,5 +1596,7 @@
     pptPrompt: pptPrompt, pptReferenceLine: PPT_REFERENCE_LINE, boardReference: boardReference,
     classifyPptx: inspectPptx, pptxClassLabel: pptxClassLabel,
     _test: { parseMindMap: parseMindMap, buildStudioMap: buildStudioMap, pptPrompt: pptPrompt,
-             classifyPptxStats: classifyPptxStats, pptxSlideStats: pptxSlideStats, inspectPptx: inspectPptx } };
+             classifyPptxStats: classifyPptxStats, pptxSlideStats: pptxSlideStats, inspectPptx: inspectPptx,
+             normalizeGeminiSlides: normalizeGeminiSlides, buildGeminiPptx: buildGeminiPptx,
+             retryPptJob: retryPptJob, downloadJobFile: downloadJobFile, saveToLibrary: saveToLibrary } };
 })();

@@ -25,9 +25,10 @@ t('no forced full redraw after offscreen pick; fallback still repaints',
   /if \(!offscreen\) dirty = true;/.test(vt) &&
   !/gl\.readPixels\(x0, y0, w, hgt, gl\.RGBA, gl\.UNSIGNED_BYTE, px\); dirty = true;/.test(vt));
 t('pick coords use current backing-store size',
-  /function pickAt\(cx, cy, radiusCss = 14\) \{ resize\(\);/.test(vt));
+  // v5.410: pickAt delegates to pickHit (exact hit pixel for surface anchor)
+  /function pickHit\(cx, cy, radiusCss = 14\) \{ resize\(\);/.test(vt));
 t('solid-first / ghost-fallback pick order preserved (v5.384)',
-  /const solid = scan\(false\)/.test(vt) && /return solid >= 0 \? solid : scan\(true\)/.test(vt));
+  /const solid = scan\(false\)/.test(vt) && /return solid \|\| scan\(true\)/.test(vt));
 t('pick FBO resources freed on dispose',
   /if \(pickFbo\) gl\.deleteFramebuffer\(pickFbo\); if \(pickTex\) gl\.deleteTexture\(pickTex\); if \(pickDepth\) gl\.deleteRenderbuffer\(pickDepth\)/.test(vt));
 console.log(`\n${pass}/${pass + fail} PASS`);

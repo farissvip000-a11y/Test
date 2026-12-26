@@ -612,3 +612,132 @@ body .grid .card.tile:not(.doc-card) .body{flex:1 1 auto;min-width:0;padding:0!i
 .modal-back{padding-bottom:12px!important}
 .empty-state{padding:20px 16px!important}
 @media(max-width:760px){.agc-steps .agc-step span{display:none}}
+
+
+/* ---------- v5.410 Fariss: 8 new paired themes + section split button ----------
+   8 themes x light+dark on top of the 11 existing ids (none removed or
+   renamed): atlas/graphite/serenity/parchment/tide/lilac/olive-stone/
+   rosewood, each <id>-light + <id>-dark. Two muted colours per theme in a
+   different arrangement each time (--accent drives actions, --accent2 the
+   second colour: card icons + page-head rule + pattern tint; nav takes one
+   of the pair, alternating which). No garish fills. Same harmonious font
+   (--font above) in every theme; text pairs checked >= 4.5:1 (WCAG) by
+   tests/themes-split-v5410.test.mjs. Subtle pattern per theme on body only
+   (cards stay solid): atlas map-grid, graphite diagonal, serenity dots,
+   parchment ruled lines, tide scallop waves, lilac diamond lattice,
+   olive-stone speckle, rosewood vertical grain. */
+:root[data-ui-theme="atlas-light"],:root[data-ui-theme="atlas-dark"],:root[data-ui-theme="graphite-light"],:root[data-ui-theme="graphite-dark"],:root[data-ui-theme="serenity-light"],:root[data-ui-theme="serenity-dark"],:root[data-ui-theme="parchment-light"],:root[data-ui-theme="parchment-dark"],:root[data-ui-theme="tide-light"],:root[data-ui-theme="tide-dark"],:root[data-ui-theme="lilac-light"],:root[data-ui-theme="lilac-dark"],:root[data-ui-theme="olive-stone-light"],:root[data-ui-theme="olive-stone-dark"],:root[data-ui-theme="rosewood-light"],:root[data-ui-theme="rosewood-dark"]{
+  --v33-brand2:var(--accent2);
+}
+:root[data-ui-theme="atlas-light"] .card-title .ic,:root[data-ui-theme="atlas-dark"] .card-title .ic,:root[data-ui-theme="graphite-light"] .card-title .ic,:root[data-ui-theme="graphite-dark"] .card-title .ic,:root[data-ui-theme="serenity-light"] .card-title .ic,:root[data-ui-theme="serenity-dark"] .card-title .ic,:root[data-ui-theme="parchment-light"] .card-title .ic,:root[data-ui-theme="parchment-dark"] .card-title .ic,:root[data-ui-theme="tide-light"] .card-title .ic,:root[data-ui-theme="tide-dark"] .card-title .ic,:root[data-ui-theme="lilac-light"] .card-title .ic,:root[data-ui-theme="lilac-dark"] .card-title .ic,:root[data-ui-theme="olive-stone-light"] .card-title .ic,:root[data-ui-theme="olive-stone-dark"] .card-title .ic,:root[data-ui-theme="rosewood-light"] .card-title .ic,:root[data-ui-theme="rosewood-dark"] .card-title .ic{color:var(--accent2)}
+:root[data-ui-theme="atlas-light"] .page-head h1,:root[data-ui-theme="atlas-dark"] .page-head h1,:root[data-ui-theme="graphite-light"] .page-head h1,:root[data-ui-theme="graphite-dark"] .page-head h1,:root[data-ui-theme="serenity-light"] .page-head h1,:root[data-ui-theme="serenity-dark"] .page-head h1,:root[data-ui-theme="parchment-light"] .page-head h1,:root[data-ui-theme="parchment-dark"] .page-head h1,:root[data-ui-theme="tide-light"] .page-head h1,:root[data-ui-theme="tide-dark"] .page-head h1,:root[data-ui-theme="lilac-light"] .page-head h1,:root[data-ui-theme="lilac-dark"] .page-head h1,:root[data-ui-theme="olive-stone-light"] .page-head h1,:root[data-ui-theme="olive-stone-dark"] .page-head h1,:root[data-ui-theme="rosewood-light"] .page-head h1,:root[data-ui-theme="rosewood-dark"] .page-head h1{border-inline-start:4px solid var(--accent2);padding-inline-start:10px}
+:root[data-ui-theme="atlas-light"]{
+  --navy:#243E58; --navy2:#2F4E6E; --bg:#F4F6F8; --surface:#FFFFFF; --surface2:#E8EDF2; --border:#D5DEE7;
+  --text:#1C2E40; --text2:#4A5E72; --accent:#7E6234; --accent2:#2F4E6E; --accent-soft:#F1E9D8; --on-accent:#FFFFFF;
+  --nav-bg:#243E58; --nav-text:#D7E2EE; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="atlas-light"] body{background-image:linear-gradient(color-mix(in srgb,var(--accent2) 10%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent2) 10%,transparent) 1px,transparent 1px);background-size:28px 28px}
+:root[data-ui-theme="atlas-dark"]{
+  --navy:#182636; --navy2:#203244; --bg:#101A26; --surface:#182636; --surface2:#203244; --border:#2E4359;
+  --text:#E8EEF5; --text2:#AEC0D2; --accent:#C9A86A; --accent2:#8FB0CC; --accent-soft:#2E2A1C; --on-accent:#1E1608;
+  --nav-bg:#0B141F; --nav-text:#B9C9DA; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="atlas-dark"] body{background-image:linear-gradient(color-mix(in srgb,var(--accent2) 10%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--accent2) 10%,transparent) 1px,transparent 1px);background-size:28px 28px}
+:root[data-ui-theme="graphite-light"]{
+  --navy:#2B2F34; --navy2:#3A3F45; --bg:#F5F5F4; --surface:#FFFFFF; --surface2:#E9E9E7; --border:#D8D8D4;
+  --text:#23262A; --text2:#4F545A; --accent:#3E444B; --accent2:#7C8794; --accent-soft:#E4E7EA; --on-accent:#FFFFFF;
+  --nav-bg:#2B2F34; --nav-text:#D8DCE0; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="graphite-light"] body{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent) 0 1px,transparent 1px 9px)}
+:root[data-ui-theme="graphite-dark"]{
+  --navy:#1D2023; --navy2:#262A2E; --bg:#141618; --surface:#1D2023; --surface2:#262A2E; --border:#363B40;
+  --text:#ECEEF0; --text2:#B4BAC0; --accent:#C7CDD4; --accent2:#8A95A1; --accent-soft:#2B3036; --on-accent:#191C1F;
+  --nav-bg:#0E1012; --nav-text:#C2C8CE; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="graphite-dark"] body{background-image:repeating-linear-gradient(135deg,color-mix(in srgb,var(--accent) 6%,transparent) 0 1px,transparent 1px 9px)}
+:root[data-ui-theme="serenity-light"]{
+  --navy:#1E4A43; --navy2:#2E6E63; --bg:#F2F7F5; --surface:#FFFFFF; --surface2:#E4EFEA; --border:#D2E2DB;
+  --text:#1B3330; --text2:#46625B; --accent:#226354; --accent2:#527E96; --accent-soft:#DDEEE7; --on-accent:#FFFFFF;
+  --nav-bg:#1E4A43; --nav-text:#CDE6DE; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="serenity-light"] body{background-image:radial-gradient(color-mix(in srgb,var(--accent) 12%,transparent) 1.2px,transparent 1.4px);background-size:22px 22px}
+:root[data-ui-theme="serenity-dark"]{
+  --navy:#172723; --navy2:#1F332E; --bg:#0F1B19; --surface:#172723; --surface2:#1F332E; --border:#2C463F;
+  --text:#E6F0EC; --text2:#A9C2B9; --accent:#7FC4AE; --accent2:#93B8C9; --accent-soft:#1D332C; --on-accent:#0E201B;
+  --nav-bg:#0A1412; --nav-text:#B7D2C8; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="serenity-dark"] body{background-image:radial-gradient(color-mix(in srgb,var(--accent) 12%,transparent) 1.2px,transparent 1.4px);background-size:22px 22px}
+:root[data-ui-theme="parchment-light"]{
+  --navy:#46351F; --navy2:#5C472A; --bg:#F7F1E3; --surface:#FFFDF6; --surface2:#EFE5D0; --border:#E0D2B4;
+  --text:#3A2D1C; --text2:#635239; --accent:#75552C; --accent2:#8A7A3A; --accent-soft:#EFE2C6; --on-accent:#FFFFFF;
+  --nav-bg:#46351F; --nav-text:#EBDCBE; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="parchment-light"] body{background-image:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--accent) 10%,transparent) 27px 28px)}
+:root[data-ui-theme="parchment-dark"]{
+  --navy:#28201A; --navy2:#332A21; --bg:#1D1710; --surface:#28201A; --surface2:#332A21; --border:#463A2E;
+  --text:#F0E6D4; --text2:#C4B096; --accent:#D2AC72; --accent2:#B7A86B; --accent-soft:#3A2E1E; --on-accent:#241A0C;
+  --nav-bg:#140F0A; --nav-text:#D8C6A4; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="parchment-dark"] body{background-image:repeating-linear-gradient(0deg,transparent 0 27px,color-mix(in srgb,var(--accent) 10%,transparent) 27px 28px)}
+:root[data-ui-theme="tide-light"]{
+  --navy:#21485C; --navy2:#2E647E; --bg:#EFF5F7; --surface:#FFFFFF; --surface2:#DFECF0; --border:#C9DCE4;
+  --text:#1D3542; --text2:#476372; --accent:#2A5F78; --accent2:#8F7648; --accent-soft:#DCEBF1; --on-accent:#FFFFFF;
+  --nav-bg:#21485C; --nav-text:#CBE2EC; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="tide-light"] body{background-image:radial-gradient(circle at 50% 120%,transparent 62%,color-mix(in srgb,var(--accent) 11%,transparent) 63% 66%,transparent 67%);background-size:44px 22px}
+:root[data-ui-theme="tide-dark"]{
+  --navy:#15262F; --navy2:#1D323E; --bg:#0D1A21; --surface:#15262F; --surface2:#1D323E; --border:#2A4655;
+  --text:#E4EFF4; --text2:#A9C2CE; --accent:#8FC1D6; --accent2:#C9B183; --accent-soft:#1C3542; --on-accent:#0D2029;
+  --nav-bg:#09141A; --nav-text:#B4CEDC; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="tide-dark"] body{background-image:radial-gradient(circle at 50% 120%,transparent 62%,color-mix(in srgb,var(--accent) 11%,transparent) 63% 66%,transparent 67%);background-size:44px 22px}
+:root[data-ui-theme="lilac-light"]{
+  --navy:#3D2C5C; --navy2:#513C78; --bg:#F6F3FA; --surface:#FFFFFF; --surface2:#ECE5F4; --border:#DCD0EB;
+  --text:#322647; --text2:#5A4E70; --accent:#5F4A94; --accent2:#8F5A7C; --accent-soft:#E7DEF5; --on-accent:#FFFFFF;
+  --nav-bg:#3D2C5C; --nav-text:#DDD2F0; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="lilac-light"] body{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--accent) 7%,transparent) 0 1px,transparent 1px 18px),repeating-linear-gradient(-45deg,color-mix(in srgb,var(--accent2) 6%,transparent) 0 1px,transparent 1px 18px)}
+:root[data-ui-theme="lilac-dark"]{
+  --navy:#211A30; --navy2:#2B223E; --bg:#171221; --surface:#211A30; --surface2:#2B223E; --border:#3C3054;
+  --text:#EEE9F7; --text2:#BEB0D4; --accent:#BFA8E6; --accent2:#D3A3C2; --accent-soft:#2E2447; --on-accent:#211638;
+  --nav-bg:#100B1A; --nav-text:#CBBDE6; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="lilac-dark"] body{background-image:repeating-linear-gradient(45deg,color-mix(in srgb,var(--accent) 7%,transparent) 0 1px,transparent 1px 18px),repeating-linear-gradient(-45deg,color-mix(in srgb,var(--accent2) 6%,transparent) 0 1px,transparent 1px 18px)}
+:root[data-ui-theme="olive-stone-light"]{
+  --navy:#3F4438; --navy2:#525845; --bg:#F4F5EF; --surface:#FFFFFF; --surface2:#E8EAE0; --border:#D6D9C8;
+  --text:#2E3324; --text2:#545B46; --accent:#505C36; --accent2:#7A6C46; --accent-soft:#E6E9D8; --on-accent:#FFFFFF;
+  --nav-bg:#3F4438; --nav-text:#DDE0D0; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="olive-stone-light"] body{background-image:radial-gradient(color-mix(in srgb,var(--accent) 12%,transparent) 1px,transparent 1.3px),radial-gradient(color-mix(in srgb,var(--accent2) 10%,transparent) 1px,transparent 1.3px);background-size:18px 18px,26px 26px;background-position:0 0,9px 9px}
+:root[data-ui-theme="olive-stone-dark"]{
+  --navy:#20241B; --navy2:#2A2F23; --bg:#161912; --surface:#20241B; --surface2:#2A2F23; --border:#3A4030;
+  --text:#EBEEE0; --text2:#BCC2A8; --accent:#B9C48E; --accent2:#CDBE93; --accent-soft:#2C3322; --on-accent:#1E2412;
+  --nav-bg:#101208; --nav-text:#CCD2B4; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="olive-stone-dark"] body{background-image:radial-gradient(color-mix(in srgb,var(--accent) 12%,transparent) 1px,transparent 1.3px),radial-gradient(color-mix(in srgb,var(--accent2) 10%,transparent) 1px,transparent 1.3px);background-size:18px 18px,26px 26px;background-position:0 0,9px 9px}
+:root[data-ui-theme="rosewood-light"]{
+  --navy:#4E2A28; --navy2:#653734; --bg:#FAF4F1; --surface:#FFFFFF; --surface2:#F3E7E0; --border:#E7D3C8;
+  --text:#3D2422; --text2:#664E49; --accent:#7E4038; --accent2:#96683E; --accent-soft:#F3E0D8; --on-accent:#FFFFFF;
+  --nav-bg:#4E2A28; --nav-text:#F0D8CE; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="rosewood-light"] body{background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 6%,transparent) 0 2px,transparent 2px 14px,color-mix(in srgb,var(--accent2) 5%,transparent) 14px 15px,transparent 15px 30px)}
+:root[data-ui-theme="rosewood-dark"]{
+  --navy:#2A1B1C; --navy2:#362426; --bg:#1E1314; --surface:#2A1B1C; --surface2:#362426; --border:#4A3234;
+  --text:#F4E8E4; --text2:#CDB0A8; --accent:#DEA294; --accent2:#D9B083; --accent-soft:#3C2724; --on-accent:#2A1512;
+  --nav-bg:#150C0D; --nav-text:#E2C4BA; --nav-active:color-mix(in srgb,var(--accent) 22%,transparent); color-scheme:dark;
+}
+:root[data-ui-theme="rosewood-dark"] body{background-image:repeating-linear-gradient(90deg,color-mix(in srgb,var(--accent) 6%,transparent) 0 2px,transparent 2px 14px,color-mix(in srgb,var(--accent2) 5%,transparent) 14px 15px,transparent 15px 30px)}
+
+/* split button in every main section (apex-core ensureSplitButton):
+   page-head / hero row / mind-studio bar, else a small pill above the
+   bottom bar. Hidden while split/reader/fullscreen-clean owns the screen
+   (the reader keeps its own split button from apex-split.js). */
+.apex-split-open{flex:none;font-weight:800;white-space:nowrap}
+.apex-split-float{position:fixed;inset-inline-start:12px;bottom:calc(88px + env(safe-area-inset-bottom));
+  z-index:55;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;
+  background:var(--surface);color:var(--text);font:inherit;font-weight:800;cursor:pointer;
+  box-shadow:0 4px 16px rgba(0,0,0,.18)}
+@media(min-width:901px){.apex-split-float{bottom:18px}}
+body.apex-split-on .apex-split-open,body.apex-fs-clean .apex-split-open,
+body:has(.doc-split) .apex-split-open{display:none!important}
+.apex-section-split-first{min-width:0;min-height:0;height:100%;overflow:auto;background:var(--bg)}
