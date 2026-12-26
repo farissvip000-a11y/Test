@@ -158,10 +158,17 @@ const MORE_GROUPS = [
 ];
 const MORE = MORE_GROUPS.flatMap((g) => g[2]);
 
+const UI_THEMES = ['apex-light','apex-dark','indigo','teal','dark','forest','burgundy','slate','sand','ocean','rose'];
+const UI_THEME_META = { 'apex-light':'#172554', 'apex-dark':'#0E1424', indigo:'#1E1B4B', teal:'#134E4A', dark:'#0B1120', forest:'#14532D', burgundy:'#4C0519', slate:'#0F172A', sand:'#78350F', ocean:'#0C4A6E', rose:'#500724' };
 function applyTheme() {
-  const { theme } = getPrefs();
-  document.documentElement.classList.add('theme-switching'); document.documentElement.dataset.theme = theme; requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove('theme-switching')));
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0A1020' : '#172554');
+  const p = getPrefs();
+  const ui = UI_THEMES.includes(p.uiTheme) ? p.uiTheme : (p.theme === 'dark' ? 'apex-dark' : 'apex-light');
+  const theme = (ui === 'apex-dark' || ui === 'dark') ? 'dark' : 'light';
+  document.documentElement.classList.add('theme-switching');
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.dataset.uiTheme = ui;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.documentElement.classList.remove('theme-switching')));
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', UI_THEME_META[ui] || '#172554');
 }
 
 function paintOfflineIndicator(online = navigator.onLine) {
@@ -456,7 +463,7 @@ async function boot() {
 
 onPrefs((k) => {
   if (k === 'lang') { setLang(getPrefs().lang); paintOfflineIndicator(); buildNav(lastActive); refresh(); }
-  if (k === 'theme') applyTheme();
+  if (k === 'theme' || k === 'uiTheme') applyTheme();
 });
 
 window.addEventListener('error', (e) => console.error('Unhandled error', e.message));
@@ -940,7 +947,6 @@ function confirmDialog(message, { danger = true, title } = {}) {
       title: title || t('confirm'), body: h('p', null, message), onClose: () => fin(false),
       actions: [
         { label: t('cancel'), kind: 'ghost', onClick: () => fin(false) },
-        { label: t('confirm'), kind: danger ? 'danger' : '', onClick: () => fin(true) }
       ]
     });
   });
@@ -1377,7 +1383,6 @@ async function render(root) {
     { id: 'goal', ok: todayMs / 60000 >= prefs.dailyStudyGoalMin, label: t('ach_goal', { m: prefs.dailyStudyGoalMin }) },
     { id: 'cards', ok: reviewsToday >= 20, label: t('ach_cards') },
     { id: 'task', ok: doneTasksToday, label: t('ach_task') },
-    { id: 'exam', ok: attempts.some((a) => ymdOf(a.ts) === today), label: t('ach_exam') }
   ];
 
   const dueN = q.new.length + q.learning.length + q.review.length;
@@ -1501,7 +1506,7 @@ function loadQuality() {
 // button and UI deleted everywhere; its data is converted inside the studio,
 // original DB untouched). Lazy iframe page, zero boot cost. Floating buttons
 // (excellence/AI/Zolai/timer/features) are hidden while the studio is open.
-const FLOATER_SEL = '#apex-ai-fab,#zb-boot-fab,.zb-fab,#apex233-btn,.fp-root';
+const FLOATER_SEL = '#apex-ai-fab,#apex233-btn,.fp-root';
 const mindStudioModule = { render(view) {
   const ar = document.documentElement.lang !== 'en';
   /* v5.350 Fariss: auto full screen with cancel + back, fix phone freeze.
@@ -1879,7 +1884,7 @@ Object.defineProperty(exports,'setPrefsBulk',{enumerable:true,get:()=>setPrefsBu
 const db = __r('js/database/db.js');
 
 const DEFAULTS = {
-  lang: 'ar', theme: 'light', userName: '', deviceType: '',
+  lang: 'ar', theme: 'light', uiTheme: '', userName: '', deviceType: '',
   dailyStudyGoalMin: 120, weeklyStudyGoalMin: 600,
   dailyReviewGoal: 50, newPerDay: 20,
   pomo: { focus: 25, short: 5, long: 15, every: 4, autoStart: false, sound: true },
@@ -1892,7 +1897,7 @@ const listeners = new Set();
 const onPrefs = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 
 function bootFlags() {
-  try { return { lang: localStorage.getItem('fu.lang'), theme: localStorage.getItem('fu.theme') }; } catch { return {}; }
+  try { return { lang: localStorage.getItem('fu.lang'), theme: localStorage.getItem('fu.theme'), uiTheme: localStorage.getItem('fu.uiTheme') }; } catch { return {}; }
 }
 
 async function loadPrefs() {
@@ -1908,6 +1913,7 @@ async function loadPrefs() {
   const f = bootFlags();
   if (f.lang && !_keys.has('lang')) cache.lang = f.lang;
   if (f.theme && !_keys.has('theme')) cache.theme = f.theme;
+  if (f.uiTheme && !_keys.has('uiTheme')) cache.uiTheme = f.uiTheme;
   return cache;
 }
 let _keys = new Set();
@@ -1918,7 +1924,7 @@ const pref = (k) => cache[k];
 async function setPref(key, value) {
   cache = { ...cache, [key]: value };
   _keys.add(key);
-  try { if (key === 'lang' || key === 'theme') localStorage.setItem('fu.' + key, value); } catch { /* ignore */ }
+  try { if (key === 'lang' || key === 'theme' || key === 'uiTheme') localStorage.setItem('fu.' + key, value); } catch { /* ignore */ }
   await db.kvSet('prefs', key, value);
   listeners.forEach((fn) => fn(key, value));
 }

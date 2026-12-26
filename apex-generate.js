@@ -43,10 +43,9 @@
    cancel, retry, elapsed time, honest capability limits, and every output
    saved into the APEX library (fariss-uni documents/blobs) so it opens
    offline inside APEX. Muse builds COMPLETE designed files (askFile) —
-   never text pasted into templates. Gemini uses its real wired paths:
-   image (callGeminiImage), TTS audio, inline-audio transcribe/translate.
-   Gemini video generation is NOT wired (no Veo path) and says so honestly
-   instead of faking it. Keys stay local on the device; job metadata in
+   never text pasted into templates. Gemini uses its real wired paths: TTS audio, inline-audio
+   transcribe/translate, inline text. v5.405 Fariss: image, video and
+   complete PPT are Muse-only — hidden from Gemini, never faked. Keys stay local on the device; job metadata in
    localStorage holds no secrets and no file bytes. DEVICE UNVERIFIED. */
 (function () {
   'use strict';
@@ -317,13 +316,17 @@
   };
   var ORDER = ['ppt', 'cards', 'questions', 'mindmap', 'audio', 'image', 'video', 'video-translate', 'transcribe'];
   /* Honest capability matrix: what each provider really does here today. */
+  /* v5.405 Fariss: Gemini cannot make image/video/complete PPT — those
+     three are Muse-only: hidden from Gemini in paintKinds, null here,
+     and runGemini refuses them honestly. They stay for Muse. */
+  var GEMINI_HIDDEN = { ppt: 1, image: 1, video: 1 };
   var CAP = {
-    ppt: { muse: 'file', gemini: 'studio' },
+    ppt: { muse: 'file', gemini: null },
     cards: { muse: 'file', gemini: 'inline-text' },
     questions: { muse: 'file', gemini: 'inline-text' },
     mindmap: { muse: 'text', gemini: 'inline-text' },
     audio: { muse: 'file', gemini: 'tts' },
-    image: { muse: 'file', gemini: 'image' },
+    image: { muse: 'file', gemini: null },
     video: { muse: 'file', gemini: null },
     'video-translate': { muse: 'text', gemini: 'inline' },
     transcribe: { muse: 'text', gemini: 'inline' }
@@ -332,6 +335,7 @@
   function ai() { try { return window.__r ? window.__r('js/services/ai-generate.js') : null; } catch (e) { return null; } }
   function museName() { var a = ai(); return (a && a.museName && a.museName()) || (window.ApexMuseRelay && window.ApexMuseRelay.museName && window.ApexMuseRelay.museName()) || 'Muse'; }
   function providerFor(kind) {
+    if (GEMINI_HIDDEN[kind]) return 'muse'; /* v5.405 Gemini cannot make these */
     var a = ai(), f = TASKS[kind].feature;
     var p = a && a.getFeatureProvider ? a.getFeatureProvider(f) : (a && a.getProvider ? a.getProvider() : 'muse');
     return p === 'gemini' ? 'gemini' : 'muse';
@@ -458,13 +462,7 @@
   }
   function runGemini(kind, spec, job, ctl, status) {
     var a = ai(), c = geminiCreds(kind), cap = CAP[kind].gemini;
-    if (!cap) return Promise.reject(new Error(L('توليد الفيديو بجيمني غير موصول في APEX حاليًا (لا مسار Veo) — اختر ' + museName() + ' وسيبني لك MP4 كاملًا.', 'Gemini video generation is not wired in APEX yet (no Veo path) — choose ' + museName() + ' for a complete MP4.')));
-    if (cap === 'studio') return Promise.reject(new Error(L('عروض Gemini تُبنى من أداة «PPT Studio» في خطوة المهمة (شرائح مركبة بقوالب A–F) — وللعرض الكامل المصمم اختر ' + museName() + '.', 'Gemini decks are built from the PPT Studio tool in the Task step (composite slides, templates A–F) — for a complete designed deck choose ' + museName() + '.')));
-    if (cap === 'image') {
-      status(L('جيمني يولّد الصورة…', 'Gemini is generating the image…'));
-      return a.callGeminiImage({ apiKey: c.apiKey, prompt: spec.prompt, aspect: spec.aspect || '1:1', signal: ctl.signal })
-        .then(function (blob) { return { blob: blob, name: outName(kind, 'gemini'), mime: blob.type }; });
-    }
+    if (!cap) return Promise.reject(new Error(L('Gemini لا يقدر على الصورة والفيديو وPPT الكامل في APEX — دي لزولاي/' + museName() + ' فقط، وسيبني لك الملف الكامل.', 'Gemini cannot make image, video or complete PPT in APEX — those are Muse-only, and Muse builds the complete file.')));
     if (cap === 'tts') {
       status(L('جيمني يحوّل النص إلى صوت…', 'Gemini is voicing the text…'));
       var models = (window.ApexGeminiModels && window.ApexGeminiModels.tts) || ['gemini-2.5-flash-preview-tts'];
@@ -770,6 +768,7 @@
   /* ---------- UI: the one new button + center ---------- */
   var panel = null, statusEl = null, jobsEl = null, resultEl = null;
   var curKind = 'ppt', curProvider = null, curFile = null, curSource = null;
+  var curOutputTools = {}; /* v5.405 tile output switcher values */
   /* v5.362: PPT design + device (phone/tablet) choices, saved on device.
      Default device = detected from this screen, but the question stays
      visible and changeable — Fariss: «اهم سؤال لي تاب او هاتف». */
@@ -968,7 +967,8 @@
 
     function paintKinds() {
       kinds.textContent = '';
-      ORDER.forEach(function (k) {
+      if (curProvider === 'gemini' && GEMINI_HIDDEN[curKind]) curKind = 'cards';
+      ORDER.filter(function (k) { return !(curProvider === 'gemini' && GEMINI_HIDDEN[k]); }).forEach(function (k) {
         var b = el('button', 'agc-kind' + (k === curKind ? ' on' : ''));
         b.setAttribute('data-gen-kind', k);
         b.appendChild(el('span', 'agc-ic', TASKS[k].icon));
@@ -986,7 +986,7 @@
         b.setAttribute('data-gen-provider', x[0]);
         /* v5.401: one tap on one of the two options picks it and
            moves to المهمة; رجوع/stepper returns with choices kept. */
-        b.onclick = function () { curProvider = x[0]; setProviderFor(curKind, x[0]); paintSeg(); paintCap(); goStep(1); };
+        b.onclick = function () { curProvider = x[0]; if (curProvider === 'gemini' && GEMINI_HIDDEN[curKind]) curKind = 'cards'; setProviderFor(curKind, x[0]); paintAll(); goStep(1); };
         seg.appendChild(b);
       });
     }
@@ -994,14 +994,12 @@
       var cap = CAP[curKind][curProvider];
       capNote.textContent = !cap
         ? L('⚠ هذا المزوّد لا يولّد هذا النوع في APEX حاليًا — اختر المزوّد الآخر.', '⚠ This provider cannot generate this kind in APEX yet — pick the other provider.')
-        : cap === 'studio'
-          ? L('جيمني: شرائح مركبة قابلة للتحرير من أداة «PPT Studio» في خطوة المهمة (قوالب A–F تختارها داخل الاستوديو) — ليست لوحات مولدة، وتصاميم اللوحات هنا لمسار ' + museName() + ' فقط. زر المراجعة يفتح الاستوديو مباشرة.', 'Gemini: composite editable slides via the PPT Studio tool in the Task step (templates A–F picked inside the studio) — not generated boards; the board designs here are for the Muse path only. The review button opens the studio directly.')
-          : curProvider === 'muse'
+        : curProvider === 'muse'
             ? L(museName() + ' يبني الملف الكامل بنفسه ويحفظه في مكتبتك — مهمة داخلية لا تظهر في الدردشة. ملف المصدر يوصله مرة واحدة فقط، وبعدها مرجع خفيف ببصمته بدون استهلاك نت.', museName() + ' builds the complete file itself into your library — internal task, hidden from chat. The source file is uploaded once only; later tasks send a light fingerprint reference.')
             : L('جيمني بمفتاحك المحلي على جهازك فقط.', 'Gemini with your local key, on your device only.');
       if (reviewCap) reviewCap.textContent = capNote.textContent;
       runBtn.disabled = !cap;
-      runBtn.textContent = cap === 'studio' ? '✨ ' + L('افتح PPT Studio بجيمني', 'Open PPT Studio with Gemini') : '✨ ' + L('ولّد الآن', 'Generate now');
+      runBtn.textContent = '✨ ' + L('ولّد الآن', 'Generate now');
     }
     /* v5.362 PPT-only box: device question FIRST, then design picker. */
     var pptBox = el('div'); pptBox.style.display = 'flex'; pptBox.style.flexDirection = 'column'; pptBox.style.gap = '10px';
@@ -1066,8 +1064,28 @@
       promptTa, promptReset);
     /* v5.401: descTa (✍️ محل برومبت للوصف) lives in step 4 الوصف with
        its heading — same node, same value, still sent as pptDesc. */
+    /* v5.405 unified output switcher inside the tile: complete file with
+       your provider (the normal flow below) OR the old duplicate path's
+       value (preview & save / PPT Studio composite / audio page). */
+    function paintOutput() {
+      outputBox.textContent = '';
+      var t = curOutputTools && curOutputTools[curKind];
+      if (!t) return;
+      outputBox.appendChild(el('div', 'agc-sec', L('الناتج — اختر شكل النتيجة', 'Output — pick the result shape')));
+      var grid = el('div', 'agc-tools'); grid.style.marginTop = '8px';
+      var full = el('button', 'agc-tool', '✨ ' + L('ملف كامل بمزوّدك', 'Complete file with your provider'));
+      full.setAttribute('data-output-mode', 'full');
+      full.appendChild(el('small', null, L('تابع الخطوات تحت: النموذج والتصميم والوصف والمراجعة', 'Continue the steps below: model, design, description, review')));
+      full.onclick = function () { goStep(2); };
+      var alt = el('button', 'agc-tool', t.label);
+      alt.setAttribute('data-output-mode', 'alt');
+      if (t.sub) alt.appendChild(el('small', null, t.sub));
+      alt.onclick = function () { panel.classList.remove('open'); Promise.resolve().then(t.fn).catch(function (e) { console.error(e); }); };
+      grid.append(full, alt);
+      outputBox.appendChild(grid);
+    }
     function paintAll() {
-      paintKinds(); paintSeg(); paintCap(); paintPpt();
+      paintKinds(); paintSeg(); paintCap(); paintPpt(); paintOutput();
       hint.textContent = L(TASKS[curKind].hintAr, TASKS[curKind].hintEn);
       ta.placeholder = curKind === 'mindmap'
         ? L('اكتب وصفك للخريطة: عايزها كيف؟ (التركيز، العمق، اللغة، عدد الفروع، ما يُبرز…)', 'Describe your map: focus, depth, language, branches, what to highlight…')
@@ -1080,7 +1098,7 @@
       if (langLab) langLab.style.display = lang.style.display;
       if (descBox) descBox.style.display = (curKind === 'ppt' && curProvider !== 'gemini') ? 'flex' : 'none';
       if (designNote) designNote.textContent = (curKind === 'ppt' && curProvider === 'gemini')
-        ? L('عرض جيمني: شرائح مركبة من PPT Studio — تختار قالب A–F والثيم والخط داخل الاستوديو نفسه، وتُحفظ تلقائيًا في المكتبة بعد التوليد. تصاميم اللوحات المرسومة لمسار ' + museName() + ' فقط، واختياراتك لها محفوظة لو رجعت له.', 'Gemini deck: composite slides from PPT Studio — pick template A–F, theme and font inside the studio; it auto-saves to the library after generation. Painted-board designs belong to the Muse path only; your picks for it stay saved.')
+        ? L('PPT الكامل لزولاي فقط — Gemini لا يقدر عليه.', 'Complete PPT is Muse-only — Gemini cannot make it.')
         : curKind === 'ppt'
         ? L('تصميم الشيت: الجهاز أولًا، ثم التصميم وفكرته المحفوظة.', 'Sheet design: device first, then the design and its saved idea.')
         : (curKind === 'image' || curKind === 'video')
@@ -1093,13 +1111,6 @@
       renderJobs();
     }
     runBtn.onclick = function () {
-      /* Gemini PPT lives in PPT Studio: route straight there (source doc
-         preset by the tool) instead of a dead-end rejection after review. */
-      if (curKind === 'ppt' && curProvider === 'gemini') {
-        var studioTool = (curTools || []).filter(function (t) { return /PPT Studio/.test(t.label || ''); })[0];
-        if (studioTool) { panel.classList.remove('open'); Promise.resolve().then(studioTool.fn).catch(function (e) { console.error(e); }); return; }
-        goStep(1); paintStatus(L('افتح أداة «PPT Studio» في خطوة المهمة لبناء عرض جيمني', 'Open the PPT Studio tool in the Task step to build a Gemini deck')); return;
-      }
       /* v5.401: a missing piece jumps back to its own step (choices
          kept) instead of failing silently on the review step. */
       if (TASKS[curKind].file === 'required' && !curFile) { goStep(3); paintStatus(L('أرفق الملف أولًا', 'Attach the file first')); return; }
@@ -1115,7 +1126,7 @@
         .catch(function () { /* status already painted honestly */ })
         .then(function () { runBtn.disabled = false; paintCap(); renderJobs(); });
     };
-    var toolsBox = el('div'); var curTools = [];
+    var toolsBox = el('div'); var curTools = []; var outputBox = el('div');
     /* v5.401 five steps: النموذج/المهمة/التصميم/الوصف/مراجعة. The SAME
        nodes move into step sections and only hide/show — nothing is
        rebuilt or dropped, so back/stepper navigation keeps every
@@ -1129,7 +1140,7 @@
     descBox.append(el('div', 'agc-sec', L('✍️ محل برومبت للوصف', '✍️ Description prompt')), descTa);
     var summaryEl = el('div', 'agc-sum');
     function designSummary() {
-      if (curKind === 'ppt' && curProvider === 'gemini') return L('قوالب PPT Studio A–F (تُختار داخل الاستوديو)', 'PPT Studio templates A–F (picked inside the studio)');
+      if (curKind === 'ppt' && curProvider === 'gemini') return L('PPT الكامل لزولاي فقط', 'Complete PPT is Muse-only');
       if (curKind === 'ppt') return L(PPT_DEVICES[curPptDevice].ar, PPT_DEVICES[curPptDevice].en) + ' · ' +
         L(pptDesignById(curPptDesign).ar, pptDesignById(curPptDesign).en) +
         (curPptDesign === 'custom' && customTa.value.trim() ? ' — «' + customTa.value.trim().slice(0, 80) + '»' : '');
@@ -1194,7 +1205,7 @@
     /* 2) المهمة — every kind + file tools directly under the kinds. */
     var secTask = stepSec(1);
     secTask.append(el('div', 'agc-sec', L('✨ ماذا تريد أن تولّد؟ — كل خيارات ذكاء الملف هنا', '✨ What do you want to generate? — every file-AI option is here')), kinds,
-      toolsBox, hint, capNote);
+      outputBox, toolsBox, hint, capNote);
     /* 3) التصميم — PPT device/design/idea, or aspect/language. */
     var secDesign = stepSec(2);
     var optionsRow = el('div', 'agc-row');
@@ -1245,7 +1256,9 @@
   function open(kind, opts) {
     opts = opts || {};
     if (TASKS[kind]) curKind = kind;
-    curProvider = providerFor(curKind);
+    curProvider = (opts.provider === 'gemini' && !GEMINI_HIDDEN[curKind]) ? 'gemini'
+      : opts.provider === 'muse' ? 'muse' : providerFor(curKind);
+    curOutputTools = opts.outputTools || {};
     /* v5.386: opening without a file must never inherit the previous
        session's source — reset, and clear the hidden file input too. */
     curFile = opts.file || null;

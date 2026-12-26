@@ -511,3 +511,94 @@ body:has(.doc-file-only) #offline-indicator{display:none!important}
 /* audit fix: wrapped video controls stay compact */
 .apb-dark .apb-row{gap:2px}
 .apb-dark .apb-row button{min-height:40px;min-width:36px}
+
+/* ---------- v5.405 Fariss: interface themes ----------
+   Old APEX light/dark restored (navy #172554 / violet #7656D6; dark
+   bg #0E1424 surface #172036 accent #9B82F0) + the nine slide themes
+   (Indigo/Teal/Dark/Forest/Burgundy/Slate/Sand/Ocean/Rose) derived
+   calm — muted primaries, no garish fills — one harmonious font
+   (system / Noto Sans Arabic) in every theme. Choice saved on device
+   (uiTheme pref + fu.uiTheme boot flag). */
+:root[data-ui-theme]{
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic","IBM Plex Sans Arabic",Tahoma,sans-serif;
+  --ds-font:var(--font);
+  --ds-primary:var(--accent); --ds-primary-hover:var(--accent); --ds-primary-soft:var(--accent-soft);
+  --ds-navy:var(--text); --ds-bg:var(--bg); --ds-surface:var(--surface); --ds-surface-2:var(--surface2);
+  --ds-border:var(--border); --ds-text:var(--text); --ds-text-2:var(--text2);
+  --ds-on-primary:var(--on-accent); --ds-focus:var(--accent);
+  --v33-ink:var(--text); --v33-ink2:var(--text2); --v33-line:var(--border); --v33-card:var(--surface);
+  --v33-brand:var(--accent); --v33-brand2:var(--accent); --v33-accent:var(--accent);
+  --dm-navy:var(--nav-bg); --dm-ivory:#F7F6F2; --dm-gold:var(--accent);
+  --purple:var(--accent); --purple-l:var(--accent-soft);
+}
+:root[data-ui-theme] body{font-family:var(--font)}
+:root[data-ui-theme] ::selection{background:color-mix(in srgb,var(--accent) 30%,transparent)}
+:root[data-ui-theme="apex-light"]{
+  --navy:#172554; --navy2:#22336E; --bg:#F5F6FA; --surface:#FFFFFF; --surface2:#EEF1F7; --border:#E3E7EF;
+  --text:#172554; --text2:#5F6E84; --accent:#7656D6; --accent-soft:#EFEAFB; --on-accent:#FFFFFF;
+  --nav-bg:#172554; --nav-text:#C7D2EE; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="apex-dark"]{
+  --navy:#172036; --navy2:#1F2C49; --bg:#0E1424; --surface:#172036; --surface2:#1F2C49; --border:#2B3A5C;
+  --text:#EDF1FA; --text2:#A9B7D1; --accent:#9B82F0; --accent-soft:#2A2350; --on-accent:#171030;
+  --nav-bg:#0A1020; --nav-text:#93A1BD; --nav-active:rgba(155,130,240,.18); color-scheme:dark;
+}
+:root[data-ui-theme="indigo"]{
+  --navy:#1E1B4B; --navy2:#2A2666; --bg:#F6F7FB; --surface:#FFFFFF; --surface2:#ECECF7; --border:#E0E1F0;
+  --text:#26224D; --text2:#62607E; --accent:#5B54C7; --accent-soft:#E6E4FA; --on-accent:#FFFFFF;
+  --nav-bg:#1E1B4B; --nav-text:#C7C9F2; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="teal"]{
+  --navy:#134E4A; --navy2:#1A625C; --bg:#F2F8F7; --surface:#FFFFFF; --surface2:#E6F2F0; --border:#D6E8E4;
+  --text:#173B38; --text2:#55706C; --accent:#12836F; --accent-soft:#DDF0EA; --on-accent:#FFFFFF;
+  --nav-bg:#134E4A; --nav-text:#BFE3DC; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="dark"]{
+  --navy:#1E293B; --navy2:#273449; --bg:#0F172A; --surface:#1E293B; --surface2:#273449; --border:#334155;
+  --text:#E2E8F0; --text2:#94A3B8; --accent:#818CF8; --accent-soft:#2A2F5C; --on-accent:#0B1120;
+  --nav-bg:#0B1120; --nav-text:#A5B4FC; --nav-active:rgba(129,140,248,.18); color-scheme:dark;
+}
+:root[data-ui-theme="forest"]{
+  --navy:#14532D; --navy2:#1C6B3A; --bg:#F3F7F1; --surface:#FFFFFF; --surface2:#E9F2E6; --border:#D9E7DA;
+  --text:#1E3A28; --text2:#5C7263; --accent:#2E7D4F; --accent-soft:#E0F0E4; --on-accent:#FFFFFF;
+  --nav-bg:#14532D; --nav-text:#C4E4CC; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="burgundy"]{
+  --navy:#4C0519; --navy2:#630A24; --bg:#FBF6F7; --surface:#FFFFFF; --surface2:#F6E9EC; --border:#EBD9DD;
+  --text:#3D1220; --text2:#7A5A63; --accent:#9F3555; --accent-soft:#F7E3E9; --on-accent:#FFFFFF;
+  --nav-bg:#4C0519; --nav-text:#F0C9D4; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="slate"]{
+  --navy:#0F172A; --navy2:#1E293B; --bg:#F8FAFC; --surface:#FFFFFF; --surface2:#EEF2F7; --border:#E2E8F0;
+  --text:#1E293B; --text2:#64748B; --accent:#5B6B82; --accent-soft:#E8EDF3; --on-accent:#FFFFFF;
+  --nav-bg:#0F172A; --nav-text:#CBD5E1; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="sand"]{
+  --navy:#78350F; --navy2:#92400E; --bg:#FFFBF2; --surface:#FFFFFF; --surface2:#FAF1DE; --border:#EFE3CC;
+  --text:#3E2A12; --text2:#7D6A4F; --accent:#B07A2E; --accent-soft:#F7ECD4; --on-accent:#FFFFFF;
+  --nav-bg:#78350F; --nav-text:#F3DFBB; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="ocean"]{
+  --navy:#0C4A6E; --navy2:#0E5A86; --bg:#F3F9FD; --surface:#FFFFFF; --surface2:#E6F2F9; --border:#D6E8F3;
+  --text:#17384A; --text2:#56707F; --accent:#2E7CA6; --accent-soft:#E0EFF7; --on-accent:#FFFFFF;
+  --nav-bg:#0C4A6E; --nav-text:#BFE0F2; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+:root[data-ui-theme="rose"]{
+  --navy:#500724; --navy2:#6B0A32; --bg:#FDF5F8; --surface:#FFFFFF; --surface2:#FAEAF0; --border:#F0D9E3;
+  --text:#3E1224; --text2:#7D5A68; --accent:#BE4A7D; --accent-soft:#F9E4EC; --on-accent:#FFFFFF;
+  --nav-bg:#500724; --nav-text:#F5C9DA; --nav-active:rgba(255,255,255,.14); color-scheme:light;
+}
+/* theme picker (Settings) */
+.apex-ui-themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.apex-ui-theme{display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center;
+  border:2px solid var(--border);background:var(--surface);color:var(--text);border-radius:12px;
+  padding:6px;font:inherit;font-weight:700;font-size:.82rem;cursor:pointer;min-height:64px}
+.apex-ui-theme.sel{border-color:var(--accent);box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 30%,transparent)}
+.apex-ui-sw{display:block;height:34px;border-radius:8px;border:1px solid var(--border)}
+/* v5.405 chat settings: overlay panel under the header, never above
+   the keyboard/composer; typing closes it (JS). */
+.apex-chat-full{position:relative}
+.apex-chat-full .apex-chat-settings-panel{
+  position:absolute;inset-inline:8px;top:calc(64px + env(safe-area-inset-top));z-index:30;
+  max-height:min(62dvh,560px);overflow:auto;background:var(--surface);color:var(--text);
+  border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:8px 14px 14px}

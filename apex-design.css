@@ -491,10 +491,6 @@ input[aria-invalid="true"],select[aria-invalid="true"],textarea[aria-invalid="tr
 #bottomnav{padding-bottom:env(safe-area-inset-bottom);max-width:100%}
 #bottomnav button{min-height:var(--ds-nav-h);height:auto;padding:6px 2px;font-size:.75rem;line-height:1.2}
 #bottomnav button span{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;max-width:100%}
-body .zb-fab{
-  bottom:calc(var(--ds-nav-h) + 12px + env(safe-area-inset-bottom));
-  max-width:calc(100vw - 28px);min-height:48px;white-space:normal;text-align:center;
-}
 body .zb-sheet{max-height:calc(100dvh - env(safe-area-inset-top));padding-bottom:env(safe-area-inset-bottom)}
 body .zb-head,body .zb-row{flex-wrap:wrap}
 body .zb-row textarea{min-width:min(180px,100%)}
@@ -542,7 +538,6 @@ body .fp-btns button{min-height:48px}
   .cal{gap:4px}
   .cal .day{padding:4px;min-height:52px}
   .rate{gap:8px}
-  body .zb-fab{inset-inline-end:10px;padding-inline:10px}
 }
 
 /* 200% text zoom: rem-based labels grow and wrap instead of clipping.
@@ -664,7 +659,7 @@ html{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{overscroll-behavior-y:none}
 button,a,.tile,.card{touch-action:manipulation}
 /* Compositor-only motion for floating elements. */
-#apex-ai-fab,#zb-boot-fab{will-change:transform;transition:transform .18s ease,opacity .18s ease}
+#apex-ai-fab{will-change:transform;transition:transform .18s ease,opacity .18s ease}
 /* Weak phones (coarse pointer): cheaper paint — lighter shadows, no blur. */
 @media(hover:none) and (pointer:coarse){
  .card,.tile,.list-item{box-shadow:0 1px 3px rgba(15,23,42,.08)}
@@ -824,10 +819,6 @@ svg.ic.ic-sm{width:18px;height:18px} svg.ic.ic-lg{width:28px;height:28px}
 button.chip{min-height:44px}
 
 /* ---------- 6. floating stack: unified slots, no competition ----------- */
-body #zb-boot-fab,body .zb-fab{
-  inset-inline-end:var(--ds-fab-edge)!important;
-  bottom:var(--ds-fab-base)!important;z-index:var(--ds-z-fab)!important;
-  width:var(--ds-fab-size);height:var(--ds-fab-size);box-shadow:var(--ds-elev-3)}
 body #apex-ai-fab{
   inset-inline-end:var(--ds-fab-edge)!important;
   bottom:var(--ds-fab-slot-1)!important;z-index:calc(var(--ds-z-fab) - 1)!important;
@@ -946,7 +937,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ds-primary);
   body .btn,.card{transition:none}
 }
 @media print{
-  #zb-boot-fab,.zb-fab,#apex-ai-fab,.a233-launch,.fp-root,
+#apex-ai-fab,.a233-launch,.fp-root,
   #apex-update-banner,#zb-sw-update,#toasts{display:none!important}
   #main{padding-bottom:24px}
 }
@@ -1195,13 +1186,7 @@ body #apex-ai-fab{
 /* P6.8 Fariss 2026-12-23: «بدل زر ز عايز زر يكون زولاي» — the Zolai
    floater is a labelled pill, same function/drag/slot, every device.
    Height stays --ds-fab-size so the stack slots do not move. */
-body #zb-boot-fab,body .zb-fab{
-  width:auto!important;min-width:82px!important;height:var(--ds-fab-size)!important;
-  min-height:var(--ds-fab-size)!important;border-radius:var(--ds-r-pill)!important;
-  padding-inline:18px!important;font-size:16px!important;font-weight:900;
-  background:linear-gradient(145deg,#7C5CE0,#5838B5);color:#fff;
-  display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
-@media(max-width:380px){body #zb-boot-fab,body .zb-fab{min-width:76px!important;padding-inline:14px!important;font-size:15px!important}}
+
 /* P6.1b: while Anatomy Studio is present but still building (slow GLB),
    legacy chrome stays hidden past the 2.2s no-studio fallback. */
 body .an-root.ds-an-waiting:not(.an-studio-root) .an-nav,
@@ -1230,10 +1215,9 @@ body .hero .btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
   body:not(.focus-mode) #app{grid-template-rows:minmax(0,1fr) var(--bottom-h)}
   body:not(.focus-mode) #bottomnav{grid-row:2}
   body:not(.focus-mode):not(.apex-mindstudio-open):not(:has(.pdf-viewer,.ppt-viewer)) #main{padding-bottom:24px;scroll-padding-bottom:24px}
-  body .fp-root,body #zb-boot-fab,body .zb-fab,body #apex-ai-fab,body .a233-launch{
+  body .fp-root,body #apex-ai-fab,body .a233-launch{
     bottom:calc(var(--bottom-h,68px) + 8px + env(safe-area-inset-bottom))!important}
   body .fp-root{inset-inline-start:12px;inset-inline-end:auto;width:44px;height:44px}
-  body #zb-boot-fab,body .zb-fab{inset-inline-end:12px!important;height:44px!important;min-height:44px!important}
   body #apex-ai-fab{inset-inline-end:104px!important;width:44px!important;height:44px!important;min-width:44px!important;min-height:44px!important}
   body .a233-launch{inset-inline-end:156px!important;min-height:44px;height:44px;padding-inline:12px}
   body #apex-autosave-pill{bottom:calc(var(--bottom-h,68px) + 64px + env(safe-area-inset-bottom))!important}
@@ -1288,7 +1272,6 @@ body:has(#amr-panel.open) .fp-root{display:none!important}
 }
 
 /* v5.322: one Muse pill alone — legacy Zolai floater stays hidden */
-body #zb-boot-fab,body .zb-fab{display:none!important}
 
 /* v5.385 Fariss: «الشاشات كلها تحت بقت ما بتنزل» — every screen must
    scroll down. Root risk: #app grid row was plain 1fr (min = content),
@@ -1312,7 +1295,7 @@ body:not(:has(.doc-split)):not(.apex-split-on):not(.anatomy-route) #main{overflo
 @media (max-width:900px),(orientation:portrait) and (max-width:1100px){
   body.apex-kb-open #bottomnav{display:none!important}
   body.apex-kb-open:not(.focus-mode) #app{grid-template-rows:minmax(0,1fr) 0}
-  body.apex-kb-open .fp-root,body.apex-kb-open #zb-boot-fab,body.apex-kb-open .zb-fab,body.apex-kb-open #apex-ai-fab,body.apex-kb-open .a233-launch{display:none!important}
+  body.apex-kb-open .fp-root,body.apex-kb-open #apex-ai-fab,body.apex-kb-open .a233-launch{display:none!important}
 }
 
 /* v5.392 Fariss: rectangle list view — wide full-width cards, full name */

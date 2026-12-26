@@ -1262,7 +1262,21 @@ async function render(root) {
   const refreshNotif = async () => { notifState.textContent = p.notif.enabled ? (await hasPermission() ? t('notif_on') : t('notif_perm_missing')) : t('notif_off'); };
   body.append(
     sec('globe', t('language'), seg([['ar', 'العربية'], ['en', 'English']], p.lang, (v) => setPref('lang', v).then(() => go('settings')))),
-    sec('moon', t('theme'), seg([['light', t('light')], ['dark', t('dark')]], p.theme, (v) => setPref('theme', v).then(() => go('settings')))),
+    sec('moon', t('theme'), seg([['light', t('light')], ['dark', t('dark')]], (p.uiTheme === 'apex-dark' || p.uiTheme === 'dark' || (!p.uiTheme && p.theme === 'dark')) ? 'dark' : 'light', async (v) => { await setPref('uiTheme', v === 'dark' ? 'apex-dark' : 'apex-light'); await setPref('theme', v); go('settings'); }),
+      h('p', { class: 'small muted mt-s' }, getLang() === 'ar' ? 'ثيمات الواجهة — ثيم APEX القديم + ثيمات الشرائح التسعة، بألوان هادئة وخط متناسق. اختيارك يتحفظ على جهازك.' : 'Interface themes — the old APEX theme + the nine slide themes, calm colours, one harmonious font. Saved on your device.'),
+      h('div', { class: 'apex-ui-themes', role: 'group', 'aria-label': getLang() === 'ar' ? 'ثيمات الواجهة' : 'Interface themes' },
+        [['apex-light','APEX فاتح','APEX Light','#F5F6FA','#7656D6'],['apex-dark','APEX داكن','APEX Dark','#0E1424','#9B82F0'],
+         ['indigo','Indigo نيلي','Indigo','#F6F7FB','#5B54C7'],['teal','Teal فيروزي','Teal','#F2F8F7','#0F766E'],
+         ['dark','Dark ليلي','Dark','#0F172A','#818CF8'],['forest','Forest غابة','Forest','#F3F7F1','#2E7D4F'],
+         ['burgundy','Burgundy عنابي','Burgundy','#FBF6F7','#9F3555'],['slate','Slate أردوازي','Slate','#F8FAFC','#5B6B82'],
+         ['sand','Sand رملي','Sand','#FFFBF2','#B07A2E'],['ocean','Ocean محيط','Ocean','#F3F9FD','#2E7CA6'],
+         ['rose','Rose وردي','Rose','#FDF5F8','#BE4A7D']].map(([id, ar, en, bg, ac]) => {
+          const cur = (p.uiTheme || (p.theme === 'dark' ? 'apex-dark' : 'apex-light')) === id;
+          return h('button', { class: 'apex-ui-theme' + (cur ? ' sel' : ''), type: 'button', 'data-ui-theme-opt': id, 'aria-pressed': String(cur),
+            onclick: async () => { await setPref('uiTheme', id); await setPref('theme', (id === 'apex-dark' || id === 'dark') ? 'dark' : 'light'); go('settings'); } },
+            h('span', { class: 'apex-ui-sw', style: { background: `linear-gradient(135deg, ${bg} 55%, ${ac} 55%)` } }),
+            h('span', null, getLang() === 'ar' ? ar : en));
+        }))),
     sec('target', getLang() === 'ar' ? 'الجهاز' : 'Device', h('div', { class: 'field' }, seg([['phone', getLang() === 'ar' ? 'هاتف' : 'Phone'], ['tablet', getLang() === 'ar' ? 'تابلت' : 'Tablet']], getPrefs().deviceType || 'tablet', async (v) => { await setPref('deviceType', v); document.body.dataset.device = v; toast(t('saved'), 'ok'); }))),
     sec('target', t('study_goals'), h('div', { class: 'field' }, h('label', null, t('your_name')), h('input', { value: p.userName, onchange: async (e) => { await setPref('userName', e.target.value.trim()); toast(t('saved'), 'ok'); } })),
       num('d', t('daily_goal_min'), 10, 1440, () => getPrefs().dailyStudyGoalMin, (v) => setPref('dailyStudyGoalMin', v)), num('w', t('weekly_goal_min'), 30, 10080, () => getPrefs().weeklyStudyGoalMin, (v) => setPref('weeklyStudyGoalMin', v))),
@@ -1840,7 +1854,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.403';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.405';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes', 'documents', 'stats'],
@@ -3431,16 +3445,11 @@ async function render(root) {
   } }, L('نسخ ', 'Copy ') + label);
   const openChat = () => { if (window.__apexMuse && window.__apexMuse.open) window.__apexMuse.open(); else toast(L('زر Muse أسفل الشاشة — اضغطه للمراسلة داخل APEX', 'The Muse button is at the bottom — tap it to chat inside APEX'), 'ok'); };
 
-  body.append(sec('info', L('التواصل', 'Contact'),
-    h('p', { class: 'small muted' }, L('أسرع تواصل: راسل داخل APEX نفسه من زر Muse — إبلاغ عن مشكلة، اقتراح ميزة، أو طلب مساعدة، والرد يصلك داخل التطبيق مع إشعار.', 'Fastest contact: message inside APEX from the Muse button — report a problem, suggest a feature, or ask for help; the reply arrives in-app with a notification.')),
-    h('div', { class: 'row wrap mt' },
-      h('button', { class: 'btn secondary', type: 'button', onclick: openChat, html: icon('ai') + `<span>${L('تواصل داخل APEX', 'Contact inside APEX')}</span>` })),
-    h('table', { class: 't mt' }, [
-      [L('تيليجرام (بوت التواصل)', 'Telegram (contact bot)'), '@Zolai_1_bot'],
-      ['GitHub', 'farissvip000-a11y'],
-      [L('التطبيق', 'App'), 'APEX 27 — farissvip000-a11y.github.io/Test']
-    ].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', { dir: 'ltr' }, b), h('td', null, copyBtn('', b))))),
-    h('p', { class: 'small muted mt-s' }, L('عند الإبلاغ عن مشكلة اذكر: رقم الإصدار من الإعدادات، نوع هاتفك ومتصفحك، وخطوات حدوث المشكلة — حتى تُصلح من أول مرة.', 'When reporting a problem include: the version from Settings, your phone and browser, and the steps to reproduce — so it is fixed first try.'))));
+  body.append(sec('info', L('التواصل مع المطور', 'Contact the developer'),
+    h('p', { class: 'small muted' }, L('للتواصل مع مطور APEX 27 اضغط زر واتساب، وسيفتح واتساب على رقمه مباشرة.', 'To contact the APEX 27 developer, tap the WhatsApp button and WhatsApp will open directly on his number.')),
+    h('div', { class: 'row wrap mt', style: { alignItems: 'center', gap: '12px' } },
+      h('a', { class: 'btn', href: 'https://wa.me/249967238949', target: '_blank', rel: 'noopener noreferrer', 'aria-label': L('فتح واتساب المطور 0967238949', 'Open developer WhatsApp 0967238949'), style: { background: '#25D366', color: '#fff', display: 'inline-flex', alignItems: 'center', gap: '8px', textDecoration: 'none' }, html: '<svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M16 3C9.4 3 4 8.3 4 14.9c0 2.6.8 5 2.4 7L5 29l7.3-1.9c1.2.6 2.4.9 3.7.9 6.6 0 12-5.3 12-11.9S22.6 3 16 3zm0 21.7c-1.2 0-2.4-.3-3.5-.9l-.3-.2-4.3 1.1 1.2-4.2-.2-.3a9.6 9.6 0 0 1-1.5-5.3C7.4 9.6 11.3 5.7 16 5.7s8.6 3.9 8.6 8.7-3.8 10.3-8.6 10.3zm4.7-7.2c-.3-.1-1.5-.8-1.8-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a7.8 7.8 0 0 1-3.8-3.3c-.3-.5.3-.5.8-1.6a.5.5 0 0 0 0-.5c-.1-.1-.6-1.4-.8-1.9-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9.9-1.1 2.2-.2 3.9a12.6 12.6 0 0 0 4.9 4.3c1.8.9 2.5 1 3.4.8.6-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.1-1.2 0-.1-.2-.2-.5-.3z"/></svg><span>' + L('واتساب المطور', 'Developer WhatsApp') + '</span>' }),
+      h('span', { dir: 'ltr', style: { fontWeight: '700', fontSize: '18px', letterSpacing: '.5px' } }, '0967238949'))));
 
   const search = h('input', { type: 'search', placeholder: L('ابحث في الدليل…', 'Search the guide…'), 'aria-label': L('بحث في دليل APEX', 'Search the APEX guide') });
   const list = h('div', null);

@@ -129,9 +129,10 @@ ok(provBtns[1].textContent === 'Google Gemini', 'second option is Gemini');
 ok(inSec(0, (e) => e.getAttribute('data-gen-kind')).length === 0, 'no kinds on step 1');
 ok(secs().filter((s) => s.style.display !== 'none').length === 1, 'only one step visible');
 
-/* ---- pick Gemini -> المهمة: all kinds + file tools ---- */
-provBtns[1].click();
-ok(visibleStep() === 1, 'one tap on Gemini moves to المهمة');
+/* ---- pick Muse -> المهمة: all kinds + file tools (v5.405: image/video/
+   complete PPT are Muse-only, hidden from Gemini) ---- */
+provBtns[0].click();
+ok(visibleStep() === 1, 'one tap on Muse moves to المهمة');
 const kindBtns = inSec(1, (e) => e.getAttribute('data-gen-kind'));
 ok(kindBtns.map((b) => b.getAttribute('data-gen-kind')).join(',') ===
    'ppt,cards,questions,mindmap,audio,image,video,video-translate,transcribe', 'all 9 kind tiles present');
@@ -143,8 +144,8 @@ ok(secs()[1].textContent.includes('اسأل واشرح وأدوات هذا ال�
 kindBtns.find((b) => b.getAttribute('data-gen-kind') === 'image').click();
 byAttr('data-gen-back', '1')[0].click();
 ok(visibleStep() === 0, 'back returns to النموذج');
-ok(inSec(0, (e) => e.getAttribute('data-gen-provider') === 'gemini')[0].className.includes('on'),
-   'Gemini still picked after kind change + back');
+ok(inSec(0, (e) => e.getAttribute('data-gen-provider') === 'muse')[0].className.includes('on'),
+   'Muse still picked after kind change + back');
 byAttr('data-gen-step', '1')[0].click();
 ok(visibleStep() === 1, 'stepper jumps to المهمة');
 ok(inSec(1, (e) => e.getAttribute('data-gen-kind') === 'image')[0].className.includes('on'),
@@ -168,7 +169,7 @@ ta.value = 'قلب تشريحي';
 byAttr('data-gen-next', '1')[0].click();
 ok(visibleStep() === 4, 'next to مراجعة');
 const sum = secs()[4].textContent;
-for (const s of ['Google Gemini', 'صورة', '9:16', 'قلب تشريحي', 'Bones.pdf', 'ولّد الآن', 'مهام التوليد الأخيرة'])
+for (const s of ['زولاي (Muse)', 'صورة', '9:16', 'قلب تشريحي', 'Bones.pdf', 'ولّد الآن', 'مهام التوليد الأخيرة'])
   ok(sum.includes(s), 'review shows ' + s);
 ok(byAttr('data-gen-next', '1')[0].style.display === 'none', 'no next past review');
 ok(byAttr('data-edit-step', '3').length === 2, 'edit buttons for description + file rows');
@@ -176,12 +177,17 @@ ok(byAttr('data-edit-step', '3').length === 2, 'edit buttons for description + f
 /* ---- edit jump back, switch provider, everything else preserved ---- */
 byAttr('data-edit-step', '0')[0].click();
 ok(visibleStep() === 0, 'edit jumps to النموذج');
-inSec(0, (e) => e.getAttribute('data-gen-provider') === 'muse')[0].click();
-ok(visibleStep() === 1, 'picking Muse moves to المهمة');
+inSec(0, (e) => e.getAttribute('data-gen-provider') === 'gemini')[0].click();
+ok(visibleStep() === 1, 'picking Gemini moves to المهمة');
+/* v5.405: Gemini hides ppt/image/video tiles; kind falls back to cards */
+ok(inSec(1, (e) => e.getAttribute('data-gen-kind')).map((b) => b.getAttribute('data-gen-kind')).join(',') ===
+   'cards,questions,mindmap,audio,video-translate,transcribe', 'Gemini tiles hide ppt/image/video');
 byAttr('data-gen-step', '4')[0].click();
 const sum2 = secs()[4].textContent;
-for (const s of ['زولاي (Muse)', 'صورة', '9:16', 'قلب تشريحي', 'Bones.pdf'])
+for (const s of ['Google Gemini', 'قلب تشريحي', 'Bones.pdf'])
   ok(sum2.includes(s), 'after provider switch review keeps ' + s);
+byAttr('data-gen-step', '0')[0].click();
+inSec(0, (e) => e.getAttribute('data-gen-provider') === 'muse')[0].click();
 
 /* ---- PPT design step: device + designs + idea + description box ---- */
 byAttr('data-gen-step', '1')[0].click();
