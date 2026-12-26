@@ -1,0 +1,16 @@
+import assert from 'node:assert';
+import fs from 'node:fs';
+const g = fs.readFileSync(new URL('../apex-generate.js', import.meta.url), 'utf8');
+assert.match(g, /cards: \{ muse: 'file', gemini: 'structured' \}/);
+assert.match(g, /questions: \{ muse: 'file', gemini: 'structured' \}/);
+assert.match(g, /generateChunked\(\{kind:kind/);
+assert.match(g, /idbPut\('cards'/);
+assert.match(g, /idbPut\('questions',rec\)/);
+assert.match(g, /destination:'flashcards'/);
+assert.match(g, /destination:'exams'/);
+assert.match(g, /GEMINI_HIDDEN = \{ image: 1, video: 1 \}/);
+assert.match(g, /ppt: \{ muse: 'file', gemini: 'ppt-studio' \}/);
+assert.match(g, /responseMimeType:'application\/json'/);
+assert.match(g, /tryModel\(mi\+1\)/);
+assert.match(g, /sourceText\(spec\.file\)/);
+console.log('gemini-destinations-v5407 PASS');

@@ -260,7 +260,7 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "8b124a19a8bf2fc82429807bdcc6f50c556b5a1cb7d461f6916a577821224630",
+  "h": "dac0c07f695bfe1245576afad8f1fb7670de02ba6e306ff94c69c3443ae1c6d9",
   "s": 344930,
   "gz": 102679,
   "g": "critical"
@@ -575,9 +575,9 @@
  },
  {
   "u": "./apex-generate.js",
-  "h": "469a7076fdf00295275c222ca003f9197376c72abbaf94e473bf4e9f12ae7719",
-  "s": 111925,
-  "gz": 34735,
+  "h": "b8e456d76f701a2dab01b36457d5dce1cdc0cf9bed75647a93ba43914bdbbd98",
+  "s": 116513,
+  "gz": 36145,
   "g": "optional"
  },
  {
