@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "37497de6ca2fd1b7df05676fa67861ba5c0ba350",
+ "zolai_report_path": "outbox/report-apex-v5398-mcq-game-2026-12-26.md",
+ "report_committed_at": "2026-12-26T03:30:02Z",
+ "report_content_sha": "bdbc72492f3c77502518d0b7b98524a69ed529548d7077881c1f0a2f33383bfd",
+ "report_blob_sha": "f418325482e13ad5a6b820da6b0d0d388bf0e9bc",
+ "gate_checked_at": "2026-12-26T05:30:08.551190+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.398",
+ "base_commit": "ffa5d30d6c04e3b5feba7d604a49ab5b576593ac",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.397"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.397"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-apex-v5398-mcq-game-2026-12-26.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
