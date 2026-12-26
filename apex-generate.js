@@ -1,4 +1,25 @@
-/* APEX 27 v5.386 — PPT restructure (Fariss rated the two chat-built
+/* APEX 27 v5.401 (design meeting, trial, DEVICE UNVERIFIED) — the
+   generation flow is rebuilt as five steps and NOTHING is removed:
+   1) النموذج — ONLY two options first: the user's own Muse (museName())
+      or Google Gemini; one tap picks and moves on.
+   2) المهمة — every kind tile (ppt/cards/questions/mindmap/audio/
+      image/video/video-translate/transcribe) + the file tools directly
+      under the kinds, same source, as before.
+   3) التصميم — PPT device question + design picker + custom design +
+      saved design-idea box/reset; aspect (image/video) and language
+      (video-translate/transcribe) selects live here too.
+   4) الوصف — topic/description box, source-file attach, PPT
+      description-prompt box.
+   5) مراجعة — summary of every choice (tap تعديل to jump back),
+      capability note, the same ولّد الآن button, status, result
+      (download / open map), recent jobs with cancel.
+   Step sections only hide/show: the same DOM nodes and state vars
+   persist, so going back (رجوع or the stepper) keeps every choice —
+   provider, kind, design, device, texts, attached file, aspect/lang.
+   Provider picked in step 1 stays picked when the kind changes (run()
+   still saves it per feature). Job engine/prompts/capability matrix
+   untouched.
+   v5.386 — PPT restructure (Fariss rated the two chat-built
    Senku boards 10/10, «ركّز على هيكلة APEX أولًا» + «بتقدر تخلي ابيكس
    يرسل ليك ملفات»): ONE Muse PPT path (✨ and PPT Studio send the same
    [APEX-GENERATE kind=ppt] marker + same idea structure + his saved
@@ -884,7 +905,22 @@
       '.agc-designs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}',
       '.agc-design{border:2px solid var(--border,#ccc);background:var(--surface,#fff);color:inherit;border-radius:14px;padding:6px;font:inherit;font-weight:800;font-size:.82rem;cursor:pointer;display:flex;flex-direction:column;gap:6px;align-items:stretch;text-align:center}',
       '.agc-design .agc-sw{height:44px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:1.35rem}',
-      '.agc-design.on{border-color:#6948CC;box-shadow:0 4px 14px rgba(105,72,204,.3)}'
+      '.agc-design.on{border-color:#6948CC;box-shadow:0 4px 14px rgba(105,72,204,.3)}',
+      /* v5.401 five-step flow */
+      '.agc-steps{display:flex;gap:4px;padding:12px 16px 0;flex:none}',
+      '.agc-step{flex:1;border:1.5px solid var(--border,#ccc);background:var(--surface2,#f3f4f6);color:inherit;border-radius:999px;padding:8px 2px;font:inherit;font-weight:800;font-size:.82rem;cursor:pointer;min-height:44px;white-space:nowrap}',
+      '.agc-step.on{background:linear-gradient(135deg,#6948CC,#0EA5A4);color:#fff;border-color:transparent}',
+      '.agc-stepsec{display:flex;flex-direction:column;gap:14px}',
+      '.agc-seg.agc-prov{display:grid;grid-template-columns:1fr 1fr;gap:12px;border:0;border-radius:0;overflow:visible}',
+      '.agc-seg.agc-prov button{border:2px solid var(--border,#ccc);border-radius:20px;min-height:132px;padding:18px 10px;font-size:1.18rem;line-height:1.45}',
+      '.agc-seg.agc-prov button.on{border-color:#6948CC;box-shadow:0 6px 18px rgba(105,72,204,.35)}',
+      '.agc-foot{flex:none;border-top:1.5px solid var(--border,#ddd);padding:10px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;background:var(--surface,#fff)}',
+      '.agc-nav{display:flex;gap:10px}.agc-nav .agc-back{flex:1}.agc-nav .agc-next{flex:2}',
+      '.agc-sum{display:flex;flex-direction:column;border:1.5px solid var(--border,#ddd);border-radius:16px;overflow:hidden}',
+      '.agc-sumrow{display:flex;gap:10px;align-items:center;padding:12px 14px;border-top:1px solid var(--border,#e5e7eb);background:var(--surface2,#fafafa)}',
+      '.agc-sumrow:first-child{border-top:0}',
+      '.agc-sumrow .agc-sumk{font-weight:900;flex:none;min-width:76px}',
+      '.agc-sumrow .agc-sumv{flex:1;min-width:0;overflow-wrap:anywhere}'
     ].join('\n');
     document.head.appendChild(style);
 
@@ -894,7 +930,7 @@
     var head = el('div', 'agc-head');
     var ttl = el('div', 'agc-ttl');
     ttl.appendChild(el('b', null, '✨ ' + L('التوليد', 'Generate')));
-    var headSub = el('div', 'agc-sub', L('اختر النوع — ملفك جاهز مصدرًا', 'Pick a kind — your file is ready as source'));
+    var headSub = el('div', 'agc-sub', L('اختر النموذج أولًا — ملفك جاهز مصدرًا', 'Pick the model first — your file is ready as source'));
     ttl.appendChild(headSub);
     head.appendChild(ttl);
     var close = el('button', 'agc-btn small', L('إغلاق', 'Close'));
@@ -904,7 +940,7 @@
 
     var kinds = el('div', 'agc-kinds');
     var hint = el('p', 'agc-muted');
-    var seg = el('div', 'agc-seg');
+    var seg = el('div', 'agc-seg agc-prov'); /* v5.401 step 1: only two options */
     var capNote = el('p', 'agc-muted');
     var ta = el('textarea', 'agc-ta');
     ta.placeholder = L('اكتب الموضوع/النص/الوصف هنا…', 'Write the topic/text/description here…');
@@ -937,7 +973,9 @@
         b.setAttribute('data-gen-kind', k);
         b.appendChild(el('span', 'agc-ic', TASKS[k].icon));
         b.appendChild(el('span', null, L(TASKS[k].ar, TASKS[k].en)));
-        b.onclick = function () { curKind = k; curProvider = providerFor(k); paintAll(); };
+        /* v5.401: provider was picked FIRST (step 1) — changing the
+           task must not silently flip it; run() saves it per feature. */
+        b.onclick = function () { curKind = k; paintAll(); };
         kinds.appendChild(b);
       });
     }
@@ -945,7 +983,10 @@
       seg.textContent = '';
       [['muse', museName() + ' (Muse)'], ['gemini', 'Google Gemini']].forEach(function (x) {
         var b = el('button', curProvider === x[0] ? 'on' : '', x[1]);
-        b.onclick = function () { curProvider = x[0]; setProviderFor(curKind, x[0]); paintSeg(); paintCap(); };
+        b.setAttribute('data-gen-provider', x[0]);
+        /* v5.401: one tap on one of the two options picks it and
+           moves to المهمة; رجوع/stepper returns with choices kept. */
+        b.onclick = function () { curProvider = x[0]; setProviderFor(curKind, x[0]); paintSeg(); paintCap(); goStep(1); };
         seg.appendChild(b);
       });
     }
@@ -958,6 +999,7 @@
           : curProvider === 'muse'
             ? L(museName() + ' يبني الملف الكامل بنفسه ويحفظه في مكتبتك — مهمة داخلية لا تظهر في الدردشة. ملف المصدر يوصله مرة واحدة فقط، وبعدها مرجع خفيف ببصمته بدون استهلاك نت.', museName() + ' builds the complete file itself into your library — internal task, hidden from chat. The source file is uploaded once only; later tasks send a light fingerprint reference.')
             : L('جيمني بمفتاحك المحلي على جهازك فقط.', 'Gemini with your local key, on your device only.');
+      if (reviewCap) reviewCap.textContent = capNote.textContent;
       runBtn.disabled = !cap;
     }
     /* v5.362 PPT-only box: device question FIRST, then design picker. */
@@ -1020,9 +1062,9 @@
       el('div', 'agc-sec', L('🎨 اختر التصميم — أو أوصف تصميمك أنت', '🎨 Pick a design — or describe your own')),
       designGrid, customTa,
       el('div', 'agc-sec', L('💡 فكرة التصميم — محفوظة هنا في محل PPT (عدّلها براحتك وتتحفظ لتصميمك)', '💡 Design idea — saved here in the PPT place (edit freely, it stays saved for your design)')),
-      promptTa, promptReset,
-      el('div', 'agc-sec', L('✍️ محل برومبت للوصف', '✍️ Description prompt')),
-      descTa);
+      promptTa, promptReset);
+    /* v5.401: descTa (✍️ محل برومبت للوصف) lives in step 4 الوصف with
+       its heading — same node, same value, still sent as pptDesc. */
     function paintAll() {
       paintKinds(); paintSeg(); paintCap(); paintPpt();
       hint.textContent = L(TASKS[curKind].hintAr, TASKS[curKind].hintEn);
@@ -1032,13 +1074,27 @@
       fileName.textContent = curFile ? curFile.name + ' (' + Math.max(1, Math.round(curFile.size / 1024)) + 'KB)' : L('لا ملف', 'No file');
       fileIn.accept = TASKS[curKind].accept || '';
       aspect.style.display = (curKind === 'image' || curKind === 'video') ? '' : 'none';
+      if (aspectLab) aspectLab.style.display = aspect.style.display;
       lang.style.display = (curKind === 'video-translate' || curKind === 'transcribe') ? '' : 'none';
+      if (langLab) langLab.style.display = lang.style.display;
+      if (descBox) descBox.style.display = curKind === 'ppt' ? 'flex' : 'none';
+      if (designNote) designNote.textContent = curKind === 'ppt'
+        ? L('تصميم الشيت: الجهاز أولًا، ثم التصميم وفكرته المحفوظة.', 'Sheet design: device first, then the design and its saved idea.')
+        : (curKind === 'image' || curKind === 'video')
+          ? L('اختر نسبة أبعاد الناتج.', 'Pick the output aspect ratio.')
+          : (curKind === 'video-translate' || curKind === 'transcribe')
+            ? L('اختر لغة الناتج.', 'Pick the output language.')
+            : L('لا خيارات تصميم إضافية لهذا النوع — تابع لخطوة الوصف، واختياراتك محفوظة.', 'No extra design options for this kind — continue to the description step; your choices are kept.');
+      paintReview();
+      paintStep();
       renderJobs();
     }
     runBtn.onclick = function () {
-      if (TASKS[curKind].file === 'required' && !curFile) { paintStatus(L('أرفق الملف أولًا', 'Attach the file first')); return; }
-      if (!ta.value.trim() && !curFile && !(curKind === 'ppt' && descTa.value.trim())) { paintStatus(L('اكتب الموضوع/الوصف أو أرفق ملفًا', 'Write a topic/description or attach a file')); return; }
-      if (curKind === 'ppt' && curPptDesign === 'custom' && !customTa.value.trim()) { paintStatus(L('أوصف تصميمك أولًا — أو اختر تصميمًا جاهزًا', 'Describe your design first — or pick a ready design')); return; }
+      /* v5.401: a missing piece jumps back to its own step (choices
+         kept) instead of failing silently on the review step. */
+      if (TASKS[curKind].file === 'required' && !curFile) { goStep(3); paintStatus(L('أرفق الملف أولًا', 'Attach the file first')); return; }
+      if (!ta.value.trim() && !curFile && !(curKind === 'ppt' && descTa.value.trim())) { goStep(3); paintStatus(L('اكتب الموضوع/الوصف أو أرفق ملفًا', 'Write a topic/description or attach a file')); return; }
+      if (curKind === 'ppt' && curPptDesign === 'custom' && !customTa.value.trim()) { goStep(2); paintStatus(L('أوصف تصميمك أولًا — أو اختر تصميمًا جاهزًا', 'Describe your design first — or pick a ready design')); return; }
       runBtn.disabled = true;
       run({ kind: curKind, provider: curProvider, prompt: ta.value.trim(), file: curFile, sourceFolder: curSource,
         aspect: aspect.value, lang: lang.value,
@@ -1050,20 +1106,115 @@
         .then(function () { runBtn.disabled = false; paintCap(); renderJobs(); });
     };
     var toolsBox = el('div');
-    var card = el('div', 'agc-card');
-    card.append(hint, pptBox, seg, capNote, ta, fileRow);
-    body.append(el('div', 'agc-sec', L('✨ ماذا تريد أن تولّد؟ — كل خيارات ذكاء الملف هنا', '✨ What do you want to generate? — every file-AI option is here')), kinds,
-      toolsBox,
-      el('div', 'agc-sec', L('المزوّد والتفاصيل', 'Provider & details')), card,
-      runBtn, statusEl, resultEl,
+    /* v5.401 five steps: النموذج/المهمة/التصميم/الوصف/مراجعة. The SAME
+       nodes move into step sections and only hide/show — nothing is
+       rebuilt or dropped, so back/stepper navigation keeps every
+       choice (provider, kind, design, device, texts, file, selects). */
+    var curStep = 0, stepSecs = [], stepBtns = [];
+    var reviewCap = el('p', 'agc-muted');
+    var designNote = el('p', 'agc-muted');
+    var aspectLab = el('span', 'agc-muted', L('النسبة', 'Aspect'));
+    var langLab = el('span', 'agc-muted', L('اللغة', 'Language'));
+    var descBox = el('div'); descBox.style.display = 'flex'; descBox.style.flexDirection = 'column'; descBox.style.gap = '10px';
+    descBox.append(el('div', 'agc-sec', L('✍️ محل برومبت للوصف', '✍️ Description prompt')), descTa);
+    var summaryEl = el('div', 'agc-sum');
+    function designSummary() {
+      if (curKind === 'ppt') return L(PPT_DEVICES[curPptDevice].ar, PPT_DEVICES[curPptDevice].en) + ' · ' +
+        L(pptDesignById(curPptDesign).ar, pptDesignById(curPptDesign).en) +
+        (curPptDesign === 'custom' && customTa.value.trim() ? ' — «' + customTa.value.trim().slice(0, 80) + '»' : '');
+      if (curKind === 'image' || curKind === 'video') return L('النسبة ', 'Aspect ') + aspect.value;
+      if (curKind === 'video-translate' || curKind === 'transcribe')
+        return L('اللغة: ', 'Language: ') + (lang.options[lang.selectedIndex] ? lang.options[lang.selectedIndex].text : lang.value);
+      return L('بدون خيارات إضافية', 'No extra options');
+    }
+    function paintReview() {
+      if (!summaryEl) return;
+      var desc = ta.value.trim() || (curKind === 'ppt' ? descTa.value.trim() : '');
+      var rows = [
+        [L('النموذج', 'Model'), curProvider === 'gemini' ? 'Google Gemini' : museName() + ' (Muse)', 0],
+        [L('المهمة', 'Task'), TASKS[curKind].icon + ' ' + L(TASKS[curKind].ar, TASKS[curKind].en), 1],
+        [L('التصميم', 'Design'), designSummary(), 2],
+        [L('الوصف', 'Description'), desc ? desc.slice(0, 140) : L('— بلا وصف مكتوب', '— no written description'), 3],
+        [L('الملف المصدر', 'Source file'), curFile ? curFile.name : L('لا ملف', 'No file'), 3]
+      ];
+      summaryEl.textContent = '';
+      rows.forEach(function (r) {
+        var row = el('div', 'agc-sumrow');
+        var edit = el('button', 'agc-btn small', L('تعديل', 'Edit'));
+        edit.setAttribute('data-edit-step', String(r[2]));
+        edit.onclick = function () { goStep(r[2]); };
+        row.append(el('span', 'agc-sumk', r[0]), el('span', 'agc-sumv', r[1]), edit);
+        summaryEl.appendChild(row);
+      });
+    }
+    function paintStep() {
+      if (!stepSecs.length) return;
+      stepSecs.forEach(function (s, i) { s.style.display = i === curStep ? 'flex' : 'none'; });
+      stepBtns.forEach(function (b, i) { b.className = 'agc-step' + (i === curStep ? ' on' : ''); });
+      backBtn.style.visibility = curStep === 0 ? 'hidden' : 'visible';
+      nextBtn.style.display = curStep === 4 ? 'none' : '';
+      nextBtn.textContent = curStep === 3 ? L('إلى المراجعة', 'To review') : L('التالي', 'Next');
+    }
+    function goStep(n) {
+      curStep = Math.max(0, Math.min(4, n | 0));
+      paintStep();
+      if (curStep === 4) paintReview();
+      body.scrollTop = 0;
+    }
+    var stepNames = [[L('النموذج', 'Model')], [L('المهمة', 'Task')], [L('التصميم', 'Design')],
+                     [L('الوصف', 'Description')], [L('مراجعة', 'Review')]];
+    var stepper = el('div', 'agc-steps');
+    stepNames.forEach(function (s, i) {
+      var b = el('button', 'agc-step', (i + 1) + ' · ' + s[0]);
+      b.setAttribute('data-gen-step', String(i));
+      b.onclick = function () { goStep(i); };
+      stepBtns.push(b); stepper.appendChild(b);
+    });
+    function stepSec(i) {
+      var s = el('div', 'agc-stepsec');
+      s.setAttribute('data-gen-stepsec', String(i));
+      stepSecs.push(s); return s;
+    }
+    /* 1) النموذج — ONLY two options: user's Muse name or Gemini. */
+    var secModel = stepSec(0);
+    secModel.append(el('div', 'agc-sec', L('من يولّد لك؟ — اختر واحدًا فقط', 'Who generates for you? — pick just one')),
+      seg,
+      el('p', 'agc-muted', L('اضغط اختيارك وستنتقل للمهمة — وتقدر ترجع وتغيّره في أي وقت واختياراتك محفوظة.', 'Tap your choice to move to the task — you can come back and change it anytime; your choices are kept.')));
+    /* 2) المهمة — every kind + file tools directly under the kinds. */
+    var secTask = stepSec(1);
+    secTask.append(el('div', 'agc-sec', L('✨ ماذا تريد أن تولّد؟ — كل خيارات ذكاء الملف هنا', '✨ What do you want to generate? — every file-AI option is here')), kinds,
+      toolsBox, hint, capNote);
+    /* 3) التصميم — PPT device/design/idea, or aspect/language. */
+    var secDesign = stepSec(2);
+    var optionsRow = el('div', 'agc-row');
+    optionsRow.append(aspectLab, aspect, langLab, lang);
+    secDesign.append(el('div', 'agc-sec', L('🎨 التصميم', '🎨 Design')), designNote, pptBox, optionsRow);
+    /* 4) الوصف — topic/description, source file, PPT description box. */
+    var secDesc = stepSec(3);
+    secDesc.append(el('div', 'agc-sec', L('✍️ الوصف والمصدر', '✍️ Description & source')), ta, fileRow, descBox);
+    /* 5) مراجعة — summary + capability + run + result + recent jobs. */
+    var secReview = stepSec(4);
+    secReview.append(el('div', 'agc-sec', L('مراجعة قبل التوليد', 'Review before generating')),
+      summaryEl, reviewCap, runBtn, resultEl,
       el('div', 'agc-sec', L('مهام التوليد الأخيرة', 'Recent generation jobs')), jobsEl);
-    sheet.append(head, body);
+    body.append(secModel, secTask, secDesign, secDesc, secReview);
+    var backBtn = el('button', 'agc-btn agc-back', L('رجوع', 'Back'));
+    backBtn.setAttribute('data-gen-back', '1');
+    backBtn.onclick = function () { goStep(curStep - 1); };
+    var nextBtn = el('button', 'agc-btn primary agc-next', L('التالي', 'Next'));
+    nextBtn.setAttribute('data-gen-next', '1');
+    nextBtn.onclick = function () { goStep(curStep + 1); };
+    var nav = el('div', 'agc-nav'); nav.append(backBtn, nextBtn);
+    var foot = el('div', 'agc-foot'); foot.append(statusEl, nav);
+    sheet.append(head, stepper, body, foot);
     panel.appendChild(sheet);
     document.body.appendChild(panel);
     panel._paintAll = paintAll;
+    panel._setStep = goStep;
+    panel._step = function () { return curStep; };
     panel._clearFileInput = function () { try { fileIn.value = ''; } catch (e) {} };
     panel._setPrompt = function (p) { if (p) ta.value = p; };
-    panel._setHead = function (name) { headSub.textContent = name ? '📄 ' + name : L('اختر النوع — ملفك جاهز مصدرًا', 'Pick a kind — your file is ready as source'); };
+    panel._setHead = function (name) { headSub.textContent = name ? '📄 ' + name : L('اختر النموذج أولًا — ملفك جاهز مصدرًا', 'Pick the model first — your file is ready as source'); };
     panel._setTools = function (tools) {
       toolsBox.textContent = '';
       if (!tools || !tools.length) return;
@@ -1089,6 +1240,9 @@
     curSource = opts.sourceFolder || null;
     var p = buildPanel();
     if (!opts.file && p._clearFileInput) p._clearFileInput();
+    /* v5.401: every open starts at step 1 (النموذج, two options only);
+       kind/file/prompt presets and saved choices stay as they were. */
+    if (p._setStep) p._setStep(0);
     p._paintAll();
     if (opts.prompt) p._setPrompt(opts.prompt);
     p._setHead(opts.fileName || (opts.file && opts.file.name) || '');

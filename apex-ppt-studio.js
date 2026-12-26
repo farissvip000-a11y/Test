@@ -60,6 +60,11 @@
       '.aps-check>input[type=checkbox]{flex:0 0 auto;width:24px;height:24px;margin:2px 0 0;padding:0}',
       '.aps-check>span{flex:1 1 auto;min-width:0;line-height:1.5;overflow-wrap:break-word}',
       '.aps-brow button:disabled{opacity:.35}',
+      '.aps-group{border:1px solid var(--border,#cbd5e1);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}',
+      '.aps-group>h4,.aps-group>summary{margin:0;font-size:.95rem;font-weight:800;cursor:pointer;min-height:32px;display:flex;align-items:center;gap:6px}',
+      '.aps-group .aps-hint{font-weight:400;font-size:.8rem;opacity:.72}',
+      '.aps-stage{display:flex;gap:8px;align-items:flex-start;padding:6px 0;border-bottom:1px solid var(--border,#e5e7eb);font-size:.86rem;line-height:1.5}',
+      '.aps-stage .grow{flex:1;min-width:0}',
       '@media(max-width:480px){.aps-typo{grid-template-columns:1fr}}'
     ].join('\n');
     document.head.append(st);
@@ -221,6 +226,130 @@
     return overlay;
   }
 
+  /* ---------- v5.401 organized workspace: four groups, nothing lost ----------
+     PPT Studio options live in one workspace with four named groups:
+     ١ المصدر والمحتوى · ٢ التصميم · ٣ الحفاظ على المصدر · ٤ متقدم.
+     organizeWorkspace MOVES the existing form nodes into the groups
+     (appendChild keeps values and listeners), never rebuilds or drops
+     them; anything unrecognized lands in «متقدم», still present. The
+     actions/status/output rows stay outside the groups, untouched. */
+  var WORKSPACE_GROUPS = [
+    { id: 'source', ar: '١ · المصدر والمحتوى', en: '1 · Source & content', hintAr: 'الملف أو الموضوع، الصفحات، العدد، اللغة، التعليمات', hintEn: 'File or topic, pages, count, language, instructions', open: true },
+    { id: 'design', ar: '٢ · التصميم', en: '2 · Design', hintAr: 'الوضع الاحترافي، القالب، الثيم، حجم الخط', hintEn: 'Professional mode, template, theme, font size', open: true },
+    { id: 'preserve', ar: '٣ · الحفاظ على المصدر', en: '3 · Preserve the source', hintAr: 'النقل الحرفي، صور المصدر، الملحق، الشعار', hintEn: 'Verbatim, source pictures, appendix, logo', open: false },
+    { id: 'advanced', ar: '٤ · متقدم', en: '4 · Advanced', hintAr: 'المزوّد والمفتاح، التشريح، وبقية الخيارات', hintEn: 'Provider & key, anatomy, everything else', open: false }
+  ];
+  function classifyWorkspaceNode(node) {
+    var cls = ' ' + (node.className || '') + ' ';
+    var text = node.textContent || '';
+    var has = function (sel) { try { return !!(node.querySelector && node.querySelector(sel)); } catch (e) { return false; } };
+    if (node.getAttribute && node.getAttribute('data-ppt-path-note')) return 'design';
+    if (has('input[type=password]') || /المزوّد ومفتاح|Provider & API key/.test(text)) return 'advanced';
+    if (has('option[value="__topic__"]') || cls.indexOf(' ppt-basics ') >= 0 || has('.ppt-range')) return 'source';
+    if (/نقل حرفي|Verbatim:/.test(text)) return 'preserve';
+    if (/شرائح ملحق|appendix slides/.test(text)) return 'preserve';
+    if (/انسخ صور المصدر|Copy the source pictures/.test(text)) return 'preserve';
+    if (/تشريح|BodyParts3D|لقطتي من|anatomy slide|model snapshot/.test(text)) return 'advanced';
+    if (/وضع احترافي|Professional mode/.test(text)) return 'design';
+    if (cls.indexOf(' ppt-design ') >= 0 || /قالب PPT Studio|PPT Studio template/.test(text)) return 'design';
+    if (/^(المصدر|الموضوع|عدد الشرائح|اللغة|تعليمات إضافية|الصفحات)/.test(text.trim())
+      || /^(Source|Topic|Slides|Language|Extra instructions|Pages)/.test(text.trim())) return 'source';
+    return null; // unclassified -> advanced, never dropped
+  }
+  function groupShell(g) {
+    var title = L(g.ar, g.en);
+    if (g.open) return h('section', { class: 'aps-group', 'data-aps-group': g.id, 'aria-label': title },
+      h('h4', null, title, h('span', { class: 'aps-hint' }, L(g.hintAr, g.hintEn))));
+    return h('details', { class: 'aps-group', 'data-aps-group': g.id },
+      h('summary', null, title, h('span', { class: 'aps-hint' }, L(g.hintAr, g.hintEn))));
+  }
+  function organizeWorkspace(root) {
+    if (!root || !root.children) return null;
+    if (root.getAttribute && root.getAttribute('data-aps-organized')) return { already: true };
+    var kids = Array.prototype.slice.call(root.children);
+    var actionsAt = kids.findIndex(function (n) { return (' ' + (n.className || '') + ' ').indexOf(' ppt-actions ') >= 0; });
+    var before = actionsAt >= 0 ? kids.slice(0, actionsAt) : kids;
+    var candidates = [];
+    before.forEach(function (n) {
+      if (n.getAttribute && n.getAttribute('data-ppt-advanced')) {
+        // dissolve the old single «advanced» wrapper into the four groups
+        var body = n.querySelector ? n.querySelector('.ppt-advanced-body') : null;
+        Array.prototype.slice.call((body || n).children).forEach(function (c) {
+          if (c.tagName !== 'SUMMARY') candidates.push(c);
+        });
+        n.remove();
+      } else candidates.push(n);
+    });
+    var shells = {}; WORKSPACE_GROUPS.forEach(function (g) { shells[g.id] = groupShell(g); });
+    var counts = { source: 0, design: 0, preserve: 0, advanced: 0 }, unclassified = 0;
+    candidates.forEach(function (n) {
+      var g = classifyWorkspaceNode(n);
+      if (!g) { g = 'advanced'; unclassified++; }
+      shells[g].append(n); counts[g]++; // move: values + listeners survive
+    });
+    var anchor = actionsAt >= 0 ? kids[actionsAt] : null;
+    WORKSPACE_GROUPS.forEach(function (g) {
+      if (anchor && root.insertBefore) root.insertBefore(shells[g.id], anchor); else root.append(shells[g.id]);
+    });
+    if (root.setAttribute) root.setAttribute('data-aps-organized', '1');
+    return { groups: counts, moved: candidates.length, unclassified: unclassified };
+  }
+  // The creation form is built by apex-ai.js; when this module is loaded
+  // (PPT Studio entry / preview), organize any such form that appears.
+  // Idempotent per form; moving nodes does not disturb generation state.
+  if (typeof MutationObserver !== 'undefined' && document.body) {
+    var organizeSeen = function () {
+      document.querySelectorAll('[data-ppt-studio-form]:not([data-aps-organized])')
+        .forEach(function (f) { try { organizeWorkspace(f); } catch (e) { /* form stays usable ungrouped */ } });
+    };
+    new MutationObserver(function (records) {
+      var hit = records.some(function (r) {
+        return Array.prototype.some.call(r.addedNodes || [], function (n) {
+          return n.nodeType === 1 && ((n.getAttribute && n.getAttribute('data-ppt-studio-form'))
+            || (n.querySelector && n.querySelector('[data-ppt-studio-form]')));
+        });
+      });
+      if (hit) organizeSeen();
+    }).observe(document.body, { childList: true, subtree: true });
+    organizeSeen();
+  }
+
+  /* ---------- delivery status: six separate stages, honest retries ----------
+     Renders a createPptDelivery() snapshot (apex-pptx.js): response /
+     build / verify / save / register / download, each with its own state.
+     Retry buttons resume only the failed stage — «إعادة الحفظ» never
+     regenerates or spends the Gemini key, «إعادة التنزيل» reuses the
+     same verified file. */
+  var STAGE_LABELS = { response: 'استجابة التوليد', build: 'إنشاء ملف PPTX', verify: 'التحقق من الملف',
+    save: 'حفظ الملف', register: 'تسجيله في المكتبة', download: 'التنزيل' };
+  var STAGE_ICONS = { idle: '○', working: '⏳', done: '✅', failed: '⚠' };
+  function mountDeliveryStatus(host, delivery) {
+    var box = h('div', { class: 'aps-group', 'data-aps-delivery': '1', role: 'status' },
+      h('h4', null, L('حالة الملف — مرحلة مرحلة', 'File status — stage by stage')));
+    var rows = h('div'); var actions = h('div', { class: 'aps-bar' });
+    box.append(rows, actions); host.append(box);
+    function render(snap) {
+      snap = snap || delivery.state();
+      rows.textContent = ''; actions.textContent = '';
+      Object.keys(STAGE_LABELS).forEach(function (id) {
+        var st = snap.stages[id] || { status: 'idle' };
+        rows.append(h('div', { class: 'aps-stage', 'data-stage': id, 'data-status': st.status },
+          h('span', { 'aria-hidden': 'true' }, STAGE_ICONS[st.status] || '○'),
+          h('span', { class: 'grow' }, h('b', null, STAGE_LABELS[id]),
+            st.message ? h('div', { class: 'small muted' }, st.message) : null)));
+      });
+      var failedSave = ['build', 'verify', 'save', 'register'].some(function (id) { return snap.stages[id].status === 'failed'; });
+      if (failedSave) actions.append(h('button', { type: 'button', 'data-retry': 'save',
+        onclick: function () { delivery.retry('save').catch(function () {}).then(function () { render(); }); } },
+        L('↻ إعادة الحفظ — دون إعادة توليد ودون استهلاك مفتاح', '↻ Retry save — no regeneration, no key spent')));
+      if (snap.stages.download.status === 'failed') actions.append(h('button', { type: 'button', 'data-retry': 'download',
+        onclick: function () { delivery.retry('download').catch(function () {}).then(function () { render(); }); } },
+        L('↻ إعادة التنزيل — نفس الملف الجاهز', '↻ Retry download — same ready file')));
+    }
+    render();
+    return { refresh: render, el: box };
+  }
+
   /* ---------- editor ---------- */
   var FONT_STEPS = [0.85, 1.0, 1.15, 1.3, 1.45, 1.55, 1.8];
   function mountEditor(host, ctx) {
@@ -237,7 +366,11 @@
     var notesIn = h('textarea', { rows: 2, 'aria-label': L('ملاحظات المتحدث', 'Speaker notes'), style: { direction: 'auto' } });
     var fontPct = h('span', { dir: 'ltr', class: 'small' });
     var typoBox = h('div', { class: 'aps-typo' });
-    var bar = h('div', { class: 'aps-bar' });
+    var contentBar = h('div', { class: 'aps-bar' });
+    var designBar = h('div', { class: 'aps-bar' });
+    var advBar = h('div', { class: 'aps-bar' });
+    var preserveBar = h('div', { class: 'aps-bar' });
+    var sourceInfo = h('div', { class: 'small muted', dir: 'auto', 'data-aps-source-info': '1' });
 
     function snapshot() { return clone(slides); }
     function pushHistory() {
@@ -335,6 +468,12 @@
       if (document.activeElement !== bodyIn) bodyIn.value = s ? bodyOf(s) : '';
       if (document.activeElement !== notesIn) notesIn.value = s ? (s.notes || '') : '';
       fontPct.textContent = Math.round(globalScale() * 100) + '%';
+      var kept = slides.filter(function (x) { return x._keep !== false; }).length;
+      var srcBits = [L('المضمّنة في الملف: ', 'Included in the file: ') + kept + ' / ' + slides.length];
+      if (s && s.pg && s.pg.length) srcBits.push(L('مصدر هذه الشريحة: صفحة/شريحة ', 'This slide source: page/slide ') + s.pg.join('، '));
+      if (s && s.citations && s.citations.length) srcBits.push(L('إحالاتها: ', 'Citations: ') + s.citations.map(function (c) { return c.label || c.title || c.sourceId; }).join('؛ '));
+      if (s && s.citationStatus === 'warning-no-valid-citation') srcBits.push(L('⚠ بلا إحالة مصدرية صالحة — التحذير مكتوب في ملاحظات المتحدث.', '⚠ No valid source citation — the warning is written into the speaker notes.'));
+      sourceInfo.textContent = srcBits.join(' · ');
       renderBar(); renderPreview(); renderTypo();
     }
     function btn(txt, label, fn, dis) {
@@ -350,8 +489,9 @@
       ctx.setFontScale(next); changed();
     }
     function renderBar() {
-      bar.textContent = '';
-      bar.append(
+      contentBar.textContent = ''; designBar.textContent = '';
+      advBar.textContent = ''; preserveBar.textContent = '';
+      advBar.append(
         btn('↩ ' + L('تراجع', 'Undo'), L('تراجع', 'Undo'), function () {
           if (!undoStack.length) return;
           redoStack.push(snapshot());
@@ -365,7 +505,8 @@
           var nextSlides = redoStack.pop();
           slides.length = 0; nextSlides.forEach(function (x) { slides.push(x); });
           sel = Math.min(sel, slides.length - 1); changed();
-        }, !redoStack.length),
+        }, !redoStack.length));
+      contentBar.append(
         btn('＋ ' + L('شريحة', 'Slide'), L('إضافة شريحة', 'Add slide'), function () {
           mutate(function () {
             slides.splice(sel + 1, 0, { layout: 'bullets', kind: 'content', title: L('شريحة جديدة', 'New slide'),
@@ -386,13 +527,14 @@
           if (slides.length <= 1) { warn.textContent = L('لا يمكن حذف آخر شريحة.', 'Cannot delete the last slide.'); return; }
           if (!window.confirm(L('حذف هذه الشريحة نهائياً من العرض؟ (يمكن التراجع)', 'Delete this slide from the deck? (undo available)'))) return;
           mutate(function () { slides.splice(sel, 1); sel = Math.max(0, sel - 1); });
-        }, slides.length <= 1),
+        }, slides.length <= 1));
+      designBar.append(
         h('span', { class: 'small' }, L('خط العرض:', 'Deck font:')),
         btn('A−', L('تصغير خط العرض كله', 'Smaller deck font'), function () { stepFont(-1); }),
         fontPct,
         btn('A+', L('تكبير خط العرض كله', 'Larger deck font'), function () { stepFont(1); }));
       if (ctx.onSaveDraft) {
-        bar.append(btn('💾 ' + L('حفظ مسودة', 'Save draft'), L('حفظ مسودة أوفلاين للمتابعة لاحقاً', 'Save offline draft to continue later'),
+        preserveBar.append(btn('💾 ' + L('حفظ مسودة', 'Save draft'), L('حفظ مسودة أوفلاين للمتابعة لاحقاً', 'Save offline draft to continue later'),
           function () { ctx.onSaveDraft(slides); }));
       }
     }
@@ -412,14 +554,19 @@
       el.addEventListener('blur', function () { textPushed = false; });
     });
 
-    root.append(
+    var shells = {}; WORKSPACE_GROUPS.forEach(function (g) { shells[g.id] = groupShell(g); shells[g.id].open = true; });
+    shells.source.append(
       h('div', { class: 'small muted' }, L('محرر الشرائح — عدّل العنوان والنص، رتّب، كرّر، احذف، وكل تغيير يُطبق على الملف بلا إعادة توليد.',
         'Slide editor — edit title and body, reorder, duplicate, delete; every change applies to the file without regenerating.')),
-      bar, strip, prev, warn,
+      contentBar, strip,
       h('label', { class: 'small' }, L('العنوان', 'Title')), titleIn,
-      h('label', { class: 'small' }, L('النص (سطر لكل نقطة)', 'Body (one line per point)')), bodyIn,
-      h('details', null, h('summary', null, L('خط متقدم: شريحة/عنوان/نص، محاذاة، لون', 'Advanced type: slide/title/body, alignment, colour')), typoBox),
-      h('label', { class: 'small' }, L('ملاحظات المتحدث', 'Speaker notes')), notesIn);
+      h('label', { class: 'small' }, L('النص (سطر لكل نقطة)', 'Body (one line per point)')), bodyIn);
+    shells.design.append(designBar, prev, warn);
+    shells.preserve.append(sourceInfo, preserveBar,
+      h('label', { class: 'small' }, L('ملاحظات المتحدث (تحمل إحالات المصدر داخل الملف)', 'Speaker notes (carry the source citations inside the file)')), notesIn);
+    shells.advanced.append(advBar,
+      h('details', null, h('summary', null, L('خط متقدم: شريحة/عنوان/نص، محاذاة، لون', 'Advanced type: slide/title/body, alignment, colour')), typoBox));
+    WORKSPACE_GROUPS.forEach(function (g) { root.append(shells[g.id]); });
     render();
     return { refresh: render, getSlides: function () { return slides; }, getSel: function () { return sel; } };
   }
@@ -428,6 +575,8 @@
     version: '5.298', mountEditor: mountEditor, bodyOf: bodyOf, applyBody: applyBody,
     listDrafts: listDrafts, saveDraft: saveDraft, deleteDraft: deleteDraft,
     loadButtonPrefs: loadButtonPrefs, saveButtonPrefs: saveButtonPrefs,
-    openButtonCustomizer: openButtonCustomizer, FONT_STEPS: FONT_STEPS
+    openButtonCustomizer: openButtonCustomizer, FONT_STEPS: FONT_STEPS,
+    WORKSPACE_GROUPS: WORKSPACE_GROUPS, classifyWorkspaceNode: classifyWorkspaceNode,
+    organizeWorkspace: organizeWorkspace, mountDeliveryStatus: mountDeliveryStatus
   };
 })();

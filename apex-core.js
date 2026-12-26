@@ -1542,7 +1542,7 @@ const mindStudioModule = { render(view) {
   view.append(wrap);
   document.body.classList.add('apex-mindstudio-open');
   const enterFs = () => { try { const r = wrap.requestFullscreen && wrap.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
-  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.400'; enterFs(); });
+  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.401'; enterFs(); });
   return () => {
     cancelAnimationFrame(raf); exitFs();
     fr.src = 'about:blank';

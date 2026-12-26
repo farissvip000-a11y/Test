@@ -1544,9 +1544,38 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     };
     const fileErr = (e, phase = 'build', retry = null) => { console.error(e); const msg = pptErrText(e, phase); status.textContent = ''; status.append('⚠ ' + msg + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => { if (retry) retry(); else dl.click(); } }, L('إعادة المحاولة', 'Retry'))); toast(msg, 'err'); if (window.ApexPptSaveFix && window.ApexPptSaveFix.clearBusy) window.ApexPptSaveFix.clearBusy(); };
     const downloadFile = (f) => { const url = URL.createObjectURL(f); const a = h('a', { href: url, download: f.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); status.textContent = L('بدأ تنزيل الملف: ', 'Download started: ') + f.name + L(' — إن لم يظهر في التنزيلات اضغط «تنزيل PPTX» مرة أخرى أو «حفظ في المكتبة».', ' — if it does not appear in Downloads, tap Download PPTX again or Save to library.'); toast(L('بدأ تنزيل PPTX', 'PPTX download started'), 'ok'); };
+    // v5.401 design meeting: six-stage delivery (response/build/verify/
+    // save/register/download); retrying save/download reuses the built
+    // file and can never regenerate or spend the Gemini key again.
+    const deliveryHost = h('div', { class: 'mt small' });
+    let delivery = null, deliveryForKey = '';
+    const getDelivery = () => {
+      const k = fileKey();
+      if (delivery && deliveryForKey !== k) { delivery.invalidate(); deliveryForKey = k; }
+      if (!delivery && pw.createPptDelivery) {
+        delivery = pw.createPptDelivery({
+          build: () => makeFile(),
+          save: async (f0) => {
+            const stamp = new Date().toISOString().slice(0, 10);
+            const dated = f0.name.replace(/\.pptx$/i, '') + ' - ' + (provider === 'gemini' ? 'Gemini' : L('مولّد', 'Generated')) + ' - ' + stamp + '.pptx';
+            const f = new File([f0], dated, { type: f0.type });
+            const rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null, origin: 'generated', generatedBy: provider || 'studio', sourceId: src && src.id ? src.id : null });
+            savedRec = rec; savedKey = fileKey(); return rec;
+          },
+          register: async (rec) => rec,
+          download: (f) => { downloadFile(f); return f; },
+          JSZip: window.JSZip,
+        });
+        delivery.acceptResponse(picked(), nameIn.value.trim() || 'slides');
+        deliveryForKey = k;
+        if (window.ApexPptStudio && window.ApexPptStudio.mountDeliveryStatus) window.ApexPptStudio.mountDeliveryStatus(deliveryHost, delivery);
+        else loadPptStudio().then((PS) => { if (PS.mountDeliveryStatus) PS.mountDeliveryStatus(deliveryHost, delivery); }).catch(() => {});
+      }
+      return delivery;
+    };
     const dl = h('button', { class: 'btn', type: 'button', onclick: () => {
       if (fileBusy) return;
-      if (cachedFile && cachedKey === fileKey()) { downloadFile(cachedFile); return; } // fresh click, no await
+      if (cachedFile && cachedKey === fileKey()) { const d = getDelivery(); if (d) { d.download().catch((e) => fileErr(e, 'build', () => dl.click())); } else downloadFile(cachedFile); return; } // fresh click, no await
       setFileBusy(true);
       makeFile().then((f) => { if (f) { status.textContent = L(`الملف جاهز: ${f.name} — اضغط «تنزيل PPTX» مرة أخرى ليبدأ التنزيل بلمستك.`, `File ready: ${f.name} — tap Download PPTX again to start the download with your tap.`); toast(L('الملف جاهز للتنزيل', 'File ready to download'), 'ok'); } }).catch((e) => fileErr(e, 'build', () => dl.click())).finally(() => setFileBusy(false));
     }, html: icon('download') + `<span>${L('تنزيل PPTX', 'Download PPTX')}</span>` });
@@ -1567,13 +1596,18 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       setFileBusy(true);
       let phase = 'build';
       try {
-        const f0 = await makeFile(); if (!f0) return;
-        phase = 'save';
-        const stamp = new Date().toISOString().slice(0, 10);
-        const dated = f0.name.replace(/\.pptx$/i, '') + ' - ' + (provider === 'gemini' ? 'Gemini' : L('مولّد', 'Generated')) + ' - ' + stamp + '.pptx';
-        const f = new File([f0], dated, { type: f0.type });
-        const rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null, origin: 'generated', generatedBy: provider || 'studio', sourceId: src && src.id ? src.id : null });
-        savedRec = rec; savedKey = fileKey();
+        const d = getDelivery();
+        let rec, dated;
+        if (d) { phase = 'save'; rec = await d.save(); dated = rec.fileName || rec.name; }
+        else {
+          const f0 = await makeFile(); if (!f0) return;
+          phase = 'save';
+          const stamp = new Date().toISOString().slice(0, 10);
+          dated = f0.name.replace(/\.pptx$/i, '') + ' - ' + (provider === 'gemini' ? 'Gemini' : L('مولّد', 'Generated')) + ' - ' + stamp + '.pptx';
+          const f = new File([f0], dated, { type: f0.type });
+          rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null, origin: 'generated', generatedBy: provider || 'studio', sourceId: src && src.id ? src.id : null });
+          savedRec = rec; savedKey = fileKey();
+        }
         toast(L('تم الحفظ في المكتبة', 'Saved to the library'), 'ok');
         status.textContent = ''; status.append(L(`✅ حُفظ تلقائيًا في المكتبة: ${dated} `, `✅ Auto-saved to the library: ${dated} `), h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
       } catch (e) {
@@ -1604,7 +1638,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     out.append(h('div', { class: 'small muted mb', dir: 'auto' }, L(`العدد النهائي في الملف: ${slides.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0)} شريحة. راجعها وحرّرها قبل الاعتماد: قد يخطئ الذكاء الاصطناعي. ألغِ تحديد ما لا تريده.`, `Final count in the file: ${slides.length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0)} slides. Review and edit before relying on them: AI can make mistakes. Untick what you do not want.`)),
       editorHost,
       h('div', { class: 'grid cols-2 mt' }, h('div', { class: 'field' }, h('label', null, L('اسم الملف', 'File name')), nameIn), h('div', { class: 'field' }, h('label', null, t('subject')), subjSel)),
-      h('div', { class: 'row gap-s mt wrap' }, dl, saveBtn, shareBtn));
+      h('div', { class: 'row gap-s mt wrap' }, dl, saveBtn, shareBtn), deliveryHost);
     saveToLibrary(true); // auto-save right after successful generation
     loadPptStudio().then((PS) => {
       PS.mountEditor(editorHost, {
