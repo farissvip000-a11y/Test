@@ -1426,7 +1426,7 @@
     return migrateKv({ version: fromVersion == null ? 1 : fromVersion, values: stores || {} }, APEX_MIGRATIONS, APEX_DATA_VERSION).data.values;
   }
 
-  /* ---------------- built-in sample questions (APEX RUN fallback) ---------------- */
+  /* ---------------- built-in sample questions ---------------- */
 
   var SAMPLE_QUESTIONS = [
     { id: 'sample-1', type: 'mcq', topic: 'physiology', subject: 'Physiology', difficulty: 'easy', text: 'Which chamber of the heart pumps blood to the whole body?', textAr: 'أي حجرة في القلب تضخ الدم إلى الجسم كله؟', options: ['Right atrium', 'Left ventricle', 'Right ventricle', 'Left atrium'], correct: 1, explanation: 'The left ventricle pumps oxygenated blood into the aorta for the systemic circulation.' },

@@ -20,7 +20,7 @@ ok(!existsSync(root + 'apex-mindmap.js'), 'legacy apex-mindmap.js deleted');
 ok(!gen.includes('apex-mindmap.js'), 'precache generator drops legacy file');
 ok(!manifest.some((e) => e.u.includes('apex-mindmap.js')), 'manifest drops legacy file');
 ok(manifest.some((e) => e.u === './mind-studio.html'), 'empty Mind Studio kept');
-ok(manifest.some((e) => e.u === './apex-run.js'), 'RUN untouched');
+ok(!manifest.some((e) => e.u === './apex-run.js'), 'RUN deleted later in v5.402 (supersedes v5.399 untouched)');
 ok(manifest.filter((e) => e.g === 'anatomy').length === 40, 'anatomy 40 untouched');
 ok(sw.includes("p.endsWith('/apex-mindmap.js')"), 'old cached legacy file pruned');
 ok(!existsSync(root + 'apex-battle.js') && !existsSync(root + 'game'), 'both games still deleted');

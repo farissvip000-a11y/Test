@@ -9,7 +9,7 @@
      update handshake (accept/later/auto-accept stay in apex-core.js)
    - window.ApexDesign builders for empty/loading/error/success states
      so every section renders states from one component (.ds-state)
-   No feature, reader, offline, anatomy, Mind Studio or RUN behaviour is
+   No feature, reader, offline, anatomy or Mind Studio behaviour is
    changed here. Everything is best-effort and guarded. */
 (function () {
   'use strict';

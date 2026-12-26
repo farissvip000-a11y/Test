@@ -1551,7 +1551,9 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     let delivery = null, deliveryForKey = '';
     const getDelivery = () => {
       const k = fileKey();
-      if (delivery && deliveryForKey !== k) { delivery.invalidate(); deliveryForKey = k; }
+      if (!picked().length) return null; // makeFile() explains «اختر شريحة واحدة على الأقل»
+      if (delivery && deliveryForKey !== k) { delivery.invalidate(); deliveryForKey = k;
+        try { delivery.acceptResponse(picked(), nameIn.value.trim() || 'slides'); } catch (e) { /* response stage keeps honest state */ } }
       if (!delivery && pw.createPptDelivery) {
         delivery = pw.createPptDelivery({
           build: () => makeFile(),
@@ -1560,11 +1562,19 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
             const dated = f0.name.replace(/\.pptx$/i, '') + ' - ' + (provider === 'gemini' ? 'Gemini' : L('مولّد', 'Generated')) + ' - ' + stamp + '.pptx';
             const f = new File([f0], dated, { type: f0.type });
             const rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null, origin: 'generated', generatedBy: provider || 'studio', sourceId: src && src.id ? src.id : null });
-            savedRec = rec; savedKey = fileKey(); return rec;
+            savedRec = rec; savedKey = deliveryForKey; return rec; // key the file was built for, not edits made mid-save
           },
           register: async (rec) => rec,
           download: (f) => { downloadFile(f); return f; },
           JSZip: window.JSZip,
+          expectedSlides: () => picked().length + ((anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0),
+        });
+        if (delivery.subscribe) delivery.subscribe((snap) => {
+          // Retry tapped in the stage box (outside saveToLibrary): sync the
+          // main status line too, so a stale error never outlives success.
+          if (!fileBusy && snap.stages.register.status === 'done' && savedRec) {
+            status.textContent = ''; status.append(L(`✅ حُفظ في المكتبة: ${savedRec.fileName || savedRec.name} `, `✅ Saved to the library: ${savedRec.fileName || savedRec.name} `), h('a', { href: `#/library/doc/${savedRec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
+          }
         });
         delivery.acceptResponse(picked(), nameIn.value.trim() || 'slides');
         deliveryForKey = k;
@@ -1598,7 +1608,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       try {
         const d = getDelivery();
         let rec, dated;
-        if (d) { phase = 'save'; rec = await d.save(); dated = rec.fileName || rec.name; }
+        if (d) { rec = await d.save(); dated = rec.fileName || rec.name; } // phase derived from delivery state on error below
         else {
           const f0 = await makeFile(); if (!f0) return;
           phase = 'save';
@@ -1606,12 +1616,15 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
           dated = f0.name.replace(/\.pptx$/i, '') + ' - ' + (provider === 'gemini' ? 'Gemini' : L('مولّد', 'Generated')) + ' - ' + stamp + '.pptx';
           const f = new File([f0], dated, { type: f0.type });
           rec = await repo.addDocumentFromFile(f, { subjectId: subjSel.value || null, folderId: src && subjSel.value && subjSel.value === src.subjectId ? src.folderId || null : null, origin: 'generated', generatedBy: provider || 'studio', sourceId: src && src.id ? src.id : null });
-          savedRec = rec; savedKey = fileKey();
+          savedRec = rec; savedKey = cachedKey || fileKey();
         }
         toast(L('تم الحفظ في المكتبة', 'Saved to the library'), 'ok');
         status.textContent = ''; status.append(L(`✅ حُفظ تلقائيًا في المكتبة: ${dated} `, `✅ Auto-saved to the library: ${dated} `), h('a', { href: `#/library/doc/${rec.id}`, onclick: () => m.close() }, L('فتح الشرائح', 'Open the slides')));
       } catch (e) {
         console.error(e);
+        const dst = delivery && delivery.state().stages;
+        if (dst && (dst.build.status === 'failed' || dst.verify.status === 'failed')) phase = 'build';
+        else if (dst && (dst.save.status === 'failed' || dst.register.status === 'failed')) phase = 'save';
         const msg = pptErrText(e, phase);
         status.textContent = ''; status.append('⚠ ' + msg + ' ', h('button', { class: 'btn secondary sm', type: 'button', onclick: () => saveToLibrary(false) }, L('إعادة الحفظ', 'Save again')));
         toast(msg, 'err');
@@ -3892,7 +3905,7 @@ async function gather() {
 function studyStats(sessions, docs, days = 7) {
   const since = Date.now() - days * 86400000; const dmap = new Map(docs.map((d) => [d.id, d])); const cat = { reading: 0, pomodoro: 0, game: 0, other: 0 }; const bySubj = {}; const dayset = new Set();
   for (const s of sessions) { if ((s.start || 0) < since) continue; const m = Math.round((s.duration || 0) / 60000); dayset.add(ymd(new Date(s.start)));
-    if (s.source === 'pomodoro') cat.pomodoro += m; else if (s.kind === 'game' || s.refId === 'apexrun') cat.game += m; else if (s.source === 'reading') cat.reading += m; else cat.other += m;
+    if (s.source === 'pomodoro') cat.pomodoro += m; else if (s.kind === 'game') cat.game += m; else if (s.source === 'reading') cat.reading += m; else cat.other += m;
     const d = s.documentId && dmap.get(s.documentId); if (d && d.subjectId) bySubj[d.subjectId] = (bySubj[d.subjectId] || 0) + m; }
   return { cat, bySubj, activeDays: dayset.size };
 }
@@ -3905,7 +3918,7 @@ async function snapshot() {
   const fmt = (t) => `${t.date || ''}${t.start ? ' ' + t.start : ''} ${t.title}${t.duration ? ' (' + t.duration + 'm)' : ''}`;
   lines.push('OVERDUE TASKS: ' + (od.slice(0, 8).map(fmt).join('; ') || 'none')); lines.push('TODAY TASKS: ' + (td.slice(0, 10).map(fmt).join('; ') || 'none')); lines.push('NEXT 7 DAYS TASKS: ' + (nx.slice(0, 12).map(fmt).join('; ') || 'none'));
   lines.push('FLASHCARDS DUE NOW: ' + b.dueCards);
-  const st = studyStats(sessions, docs); lines.push(`STUDY TIME LAST 7 DAYS (minutes): reading ${st.cat.reading}, pomodoro focus ${st.cat.pomodoro}, APEX RUN game ${st.cat.game}, other ${st.cat.other}; active days ${st.activeDays}/7`);
+  const st = studyStats(sessions, docs); lines.push(`STUDY TIME LAST 7 DAYS (minutes): reading ${st.cat.reading}, pomodoro focus ${st.cat.pomodoro}, game ${st.cat.game}, other ${st.cat.other}; active days ${st.activeDays}/7`);
   const subjTime = Object.entries(st.bySubj).map(([id, m]) => `${sname.get(id) || id}: ${m}m`).join(', '); if (subjTime) lines.push('READING TIME BY SUBJECT (7d): ' + subjTime);
   const rec = docs.filter((d) => d.lastOpened).sort((a, c) => c.lastOpened - a.lastOpened).slice(0, 5); if (rec.length) lines.push('RECENTLY OPENED FILES: ' + rec.map((d) => `${d.name} (${Math.round(d.progress || 0)}% read, last ${ymd(new Date(d.lastOpened))})`).join('; '));
   const at = attempts.slice().sort((a, c) => (c.ts || 0) - (a.ts || 0)).slice(0, 3); if (at.length) lines.push('LAST EXAM ATTEMPTS: ' + at.map((a) => `${ymd(new Date(a.ts))} ${a.total ? Math.round(100 * a.score / a.total) : 0}%`).join('; '));

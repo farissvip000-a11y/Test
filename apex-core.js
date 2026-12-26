@@ -169,6 +169,8 @@ function paintOfflineIndicator(online = navigator.onLine) {
   const ar = getLang() === 'ar';
   el.hidden = !!online;
   document.documentElement.classList.toggle('is-offline', !online);
+  // onLine can be false at boot while connected; verify before keeping banner
+  if (!online && typeof __apexProbeOnline === 'function') __apexProbeOnline();
   const title = el.querySelector('.ds-state__title'); const body = el.querySelector('.ds-state__body');
   if (title) title.textContent = ar ? 'أنت غير متصل بالإنترنت' : 'You are offline';
   if (body) body.textContent = ar ? 'المكتبة والبطاقات والبحث المحلي تعمل؛ مزايا Gemini والإرسال تنتظر عودة الاتصال.' : 'Library, cards and local search still work; Gemini and sending wait for connection.';
@@ -205,7 +207,6 @@ function buildNav(active) {
   const bottom = document.getElementById('bottomnav'); bottom.textContent = '';
   const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindstudio: ['Mind Studio', 'Mind Studio'] };
   MAIN.forEach(([r, ic, k]) => bottom.append(h('button', { class: r === active ? 'active' : '', 'aria-current': r === active ? 'page' : null, 'aria-label': t(k), onclick: () => go(r), html: icon(ic) + `<span>${L(SHORT[r][0], SHORT[r][1])}</span>` })));
-  // v5.302: RUN is a native bottom-nav button built with the bar itself.
   const moreActive = MORE.some(([r]) => r === active);
   /* v5.350 Fariss: «الغي خريطة ابيكس» — APEX map cancelled entirely;
      the More button is back and opens the sections sheet. */
@@ -362,7 +363,7 @@ async function registerSW() {
 // files in the library (document + blob + task/session references),
 // mindmap generation jobs, and open/last references. The empty Mind
 // Studio editor and future generation stay; no seed maps are recreated.
-// Anatomy, RUN and every other APEX store are untouched. The flag is
+// Anatomy and every other APEX store are untouched. The flag is
 // written only after all deletions succeed, so a blocked database is
 // retried on the next boot instead of being falsely marked done.
 async function clearMadeMindMapsOnce() {
@@ -898,7 +899,8 @@ async function apexSocialAccount() {
 }
 window.apexSocialAccount = apexSocialAccount;
 function toast(msg, kind = '') {
-  const box = document.getElementById('toasts');
+  let box = document.getElementById('toasts');
+  if (!box) { box = h('div', { id: 'toasts', 'aria-live': 'polite' }); document.body.append(box); }
   const safeMsg = (window.ApexQuality && typeof msg === 'string') ? window.ApexQuality.redactSecrets(msg) : msg;
   const el = h('div', { class: 'toast ' + kind }, safeMsg);
   box.append(el);
@@ -907,7 +909,7 @@ function toast(msg, kind = '') {
 
 const _modalStack = [];
 function _closeAllModals() { while (_modalStack.length) _modalStack[_modalStack.length - 1].close(); }
-addEventListener('hashchange', () => { if (_modalStack.length) _closeAllModals(); if (window.ApexRun && document.querySelector('.arun')) window.ApexRun.close(); }); // v5.280: leaving RUN by navigation stops its loop+audio at once
+addEventListener('hashchange', () => { if (_modalStack.length) _closeAllModals(); });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && _modalStack.length) { e.stopPropagation(); _modalStack[_modalStack.length - 1].close(); } }, true);
 function modal({ title, body, actions = [], wide = false, onClose }) {
   // v5.280: never stack two dialogs with the same title (duplicate 'new deck' DOM);
@@ -979,6 +981,7 @@ function formDialog({ title, fields, submitLabel, extra }) {
 }
 
 function emptyState(msg, img = 'empty-generic', action) {
+  if (!['empty-generic', 'empty-library', 'empty-flashcards', 'empty-planner', 'welcome', 'achievement', 'pomodoro'].includes(img)) img = 'empty-generic';
   return h('div', { class: 'empty ds-state ds-state--empty', role: 'status' },
     h('img', { src: `assets/illustrations/${img}.svg`, alt: '' }),
     h('p', null, msg),
@@ -1532,7 +1535,7 @@ const mindStudioModule = { render(view) {
   view.append(wrap);
   document.body.classList.add('apex-mindstudio-open');
   const enterFs = () => { try { const r = wrap.requestFullscreen && wrap.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
-  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.402'; enterFs(); });
+  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.403'; enterFs(); });
   return () => {
     cancelAnimationFrame(raf); exitFs();
     fr.src = 'about:blank';
@@ -1596,6 +1599,9 @@ function routeState(kind, title, bodyText, requested) {
   box.append(actions);
   return box;
 }
+// A route may style #view itself (anatomy adds .an-root + inline height);
+// cloneNode(false) would carry that into every later screen. Start clean.
+function freshView(view) { const f = view.cloneNode(false); f.removeAttribute('class'); f.removeAttribute('style'); view.replaceWith(f); return f; }
 async function render() {
   const { name, requested, unknown, args, params } = parseHash();
   const view = document.getElementById('view');
@@ -1603,7 +1609,7 @@ async function render() {
   if (cleanup) { try { cleanup(); } catch (e) { console.warn(e); } cleanup = null; }
   if (unknown) {
     current = 'unknown'; onNav('');
-    const fresh = view.cloneNode(false); view.replaceWith(fresh);
+    const fresh = freshView(view);
     const ar = document.documentElement.lang === 'ar';
     fresh.append(routeState('error', ar ? 'هذا القسم غير موجود' : 'This section does not exist', ar ? 'الرابط المطلوب غير معروف، ولم ننقلك لقسم آخر دون علمك. اختر العودة أو جرّب رابطًا آخر.' : 'The requested link is unknown; we did not silently move you elsewhere. Go back or choose another section.', requested));
     document.getElementById('main').scrollTop = 0;
@@ -1613,13 +1619,13 @@ async function render() {
   try {
     const mod = await ROUTES[name]();
     if (current !== name) return;
-    const fresh = view.cloneNode(false); view.replaceWith(fresh);
+    const fresh = freshView(view);
     const res = await mod.render(fresh, { args, params });
     if (typeof res === 'function') cleanup = res;
     document.getElementById('main').scrollTop = 0;
   } catch (e) {
     console.error(e);
-    const fresh = document.getElementById('view').cloneNode(false); document.getElementById('view').replaceWith(fresh);
+    const fresh = freshView(document.getElementById('view'));
     const ar = document.documentElement.lang === 'ar';
     fresh.append(routeState('error', ar ? 'تعذّر فتح هذا القسم' : 'This section could not open', (ar ? 'حدث خطأ أثناء التحميل. بياناتك المحلية لم تُحذف. ' : 'A loading error occurred. Your local data was not deleted. ') + String(e && e.message || e), requested));
   }
