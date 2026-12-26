@@ -1,0 +1,9 @@
+{
+ "zolai_report_commit": "21490a655d46d132199241560549d80c0b3a7db7",
+ "zolai_report_path": "outbox/report-5.411.md",
+ "report_content_sha": "a2447b37ff82e2a096b482f40633593bd207c4962775bcff0d8cfcf44d0dcdd4",
+ "report_blob_sha": "e6e5a954160a88351b5a9aecfb30471a4fd24fe0",
+ "report_committed_at": "2026-12-26T10:11:41Z",
+ "version": "v5.411",
+ "gate_checked_at": "2026-12-26T10:11:47.276232+00:00"
+}
