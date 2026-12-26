@@ -1470,6 +1470,8 @@ Object.defineProperty(exports,'startRouter',{enumerable:true,get:()=>startRouter
 Object.defineProperty(exports,'currentRoute',{enumerable:true,get:()=>currentRoute});
 Object.defineProperty(exports,'refresh',{enumerable:true,get:()=>refresh});
 Object.defineProperty(exports,'loadQuality',{enumerable:true,get:()=>loadQuality});
+const { getLang } = __r('js/services/i18n.js'); // v5.411: split button (v5.410) used getLang/toast in router without importing them -> home died with "getLang is not defined"
+const { toast } = __r('js/components/ui.js');
 // Hash router with lazy-loaded feature modules (keeps memory low on a 4GB device).
 let _alLoad = null;
 function loadAudiolec() {
@@ -1696,7 +1698,7 @@ async function render() {
     const fresh = freshView(view);
     const res = await mod.render(fresh, { args, params });
     if (typeof res === 'function') cleanup = res;
-    ensureSplitButton(fresh); // v5.410: «تقسيم» visible in every main section
+    try { ensureSplitButton(fresh); } catch (e) { console.warn(e); } // v5.410 split button; v5.411: a split-button fault must never kill the section (home getLang crash)
     document.getElementById('main').scrollTop = 0;
   } catch (e) {
     console.error(e);
