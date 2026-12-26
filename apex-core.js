@@ -123,8 +123,6 @@ const act = () => { lastAct = Date.now(); if (!seg && !document.hidden) { const 
 window.addEventListener('hashchange', onRoute);
 document.addEventListener('visibilitychange', () => { if (document.hidden) closeSeg(); else { lastAct = Date.now(); onRoute(); } });
 window.addEventListener('pagehide', closeSeg);
-// APEX RUN play time: counted with reading time (same ledger, same totals).
-window.addEventListener('apexrun-time', (e) => { const ms = Number(e.detail && e.detail.ms) || 0; if (ms < MIN_MS) return; const end = Date.now(); run(() => db.create('sessions', { start: end - ms, end, duration: ms, source: 'reading', kind: 'game', refId: 'apexrun', subjectId: null, taskId: null, documentId: null }, 'ses').then(() => window.dispatchEvent(new Event('study-saved')))); });
 // Total reading time of one item (used by the viewers' label). Overlaps counted once.
 async function total(kind, refId) {
   const all = await db.getAll('sessions');
@@ -201,7 +199,6 @@ function buildNav(active) {
   side.append(
     h('div', { class: 'brand' }, h('img', { src: 'assets/icons/icon.svg', alt: '' }), h('div', null, h('b', null, 'APEX 27'), h('small', null, t('tagline')))),
     ...MAIN.map(([r, ic, k]) => navItem(r, ic, k, active)),
-    runBtn('nav-item'),
     h('div', { class: 'nav-sep' }),
     ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active))
   );
@@ -209,18 +206,11 @@ function buildNav(active) {
   const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindstudio: ['Mind Studio', 'Mind Studio'] };
   MAIN.forEach(([r, ic, k]) => bottom.append(h('button', { class: r === active ? 'active' : '', 'aria-current': r === active ? 'page' : null, 'aria-label': t(k), onclick: () => go(r), html: icon(ic) + `<span>${L(SHORT[r][0], SHORT[r][1])}</span>` })));
   // v5.302: RUN is a native bottom-nav button built with the bar itself.
-  // It used to be injected by an 800ms interval after buildNav wiped the
-  // bar on every route change, so it flickered in/out while switching
-  // (Fariss 2026-12-22). id ax273-run keeps the old injector a no-op.
-  const runB = runBtn(''); runB.id = 'ax273-run';
-  bottom.append(runB);
   const moreActive = MORE.some(([r]) => r === active);
   /* v5.350 Fariss: «الغي خريطة ابيكس» — APEX map cancelled entirely;
      the More button is back and opens the sections sheet. */
   bottom.append(h('button', { class: moreActive ? 'active' : '', 'aria-haspopup': 'dialog', 'aria-label': t('nav_more'), onclick: () => openMore(), html: icon('more') + `<span>${L('المزيد', 'More')}</span>` }));
 }
-// APEX RUN launcher lives with the main buttons (sidebar + bottom bar), not only inside the Account page
-const runBtn = (cls) => h('button', { class: cls + ' run-launch', type: 'button', 'aria-label': 'APEX RUN', onclick: () => { if (window.apexRunOpen) window.apexRunOpen(); else toast(L('APEX RUN لم يُحمَّل بعد', 'APEX RUN did not load'), 'err'); }, html: '<span class="run-ic" aria-hidden="true">🎮</span><span>APEX RUN</span>' });
 const navItem = (r, ic, k, active) => h('button', { class: 'nav-item' + (r === active ? ' active' : ''), 'aria-current': r === active ? 'page' : null, onclick: () => go(r), html: icon(ic) + `<span>${t(k)}</span>` });
 
 function openMore() {
@@ -1542,7 +1532,7 @@ const mindStudioModule = { render(view) {
   view.append(wrap);
   document.body.classList.add('apex-mindstudio-open');
   const enterFs = () => { try { const r = wrap.requestFullscreen && wrap.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
-  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.400'; enterFs(); });
+  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.402'; enterFs(); });
   return () => {
     cancelAnimationFrame(raf); exitFs();
     fr.src = 'about:blank';
@@ -3173,7 +3163,7 @@ async function tToday(root) {
   const decisiveToday = h('div', { id: 'decisive-today' }); if (window.ApexDecisive) window.ApexDecisive.mount('today', decisiveToday);
   root.append(decisiveToday,
     board ? h('div', { class: 'mb' }, board) : '',
-    h('div', { class: 'card mb' }, h('h3', null, L('البطاقات', 'Cards')), h('p', null, L('مستحقة الآن: ', 'Due now: ') + b.dueCards), h('div', { class: 'row wrap' }, btn(L('ابدأ المراجعة', 'Start review'), () => go('flashcards/review/all')), btn(L('لعبة APEX RUN', 'APEX RUN'), () => { if (window.apexRunOpen) window.apexRunOpen(); }, 'ghost'))),
+    h('div', { class: 'card mb' }, h('h3', null, L('البطاقات', 'Cards')), h('p', null, L('مستحقة الآن: ', 'Due now: ') + b.dueCards), h('div', { class: 'row wrap' }, btn(L('ابدأ المراجعة', 'Start review'), () => go('flashcards/review/all')))),
     h('div', { class: 'card mb' }, h('h3', null, L('مهام اليوم', "Today's tasks")), list, b.overdueTasks ? h('p', { class: 'small' }, L('مهام متأخرة: ', 'Overdue: ') + b.overdueTasks) : ''),
     h('div', { class: 'card mb' }, h('h3', null, L('نقاط تحتاج مراجعة', 'Needs revision')), b.focus.length ? h('ul', null, ...b.focus.map((x) => h('li', null, h('a', { href: '#/brain' }, x.name)))) : h('p', { class: 'muted' }, L('لا شيء حسب الأدلة الحالية.', 'Nothing on current evidence.')),
       h('p', { class: 'small muted' }, r.score == null ? L('الجاهزية: أدلة غير كافية بعد.', 'Readiness: not enough evidence yet.') : L(`جاهزية تقديرية ${r.score}% (المدى ${r.lo}–${r.hi}%). تقدير وليس ضماناً.`, `Estimated readiness ${r.score}% (range ${r.lo}–${r.hi}%). An estimate, not a guarantee.`))),

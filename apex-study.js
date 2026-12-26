@@ -1388,7 +1388,6 @@ async function render(root) {
       [getLang() === 'ar' ? 'البطاقات والمراجعة' : 'Flashcards & review', getLang() === 'ar' ? 'يعمل دون اتصال' : 'Works offline'],
       [getLang() === 'ar' ? 'الامتحانات وبنك الأسئلة' : 'Exams & question bank', getLang() === 'ar' ? 'يعمل دون اتصال' : 'Works offline'],
       [getLang() === 'ar' ? 'المخطط والمهام' : 'Planner & tasks', getLang() === 'ar' ? 'يعمل دون اتصال' : 'Works offline'],
-      [getLang() === 'ar' ? 'APEX RUN' : 'APEX RUN', getLang() === 'ar' ? 'يعمل دون اتصال' : 'Works offline'],
       [getLang() === 'ar' ? 'النسخ الاحتياطي' : 'Backup', getLang() === 'ar' ? 'يعمل دون اتصال (ملف محلي)' : 'Works offline (local file)'],
       [getLang() === 'ar' ? 'مساعد الذكاء الاصطناعي' : 'AI assistant', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network'],
       [getLang() === 'ar' ? 'الشرح الصوتي (توليد)' : 'Audio lecture (generation)', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
@@ -1841,7 +1840,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.400';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.402';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes', 'documents', 'stats'],
@@ -3172,7 +3171,6 @@ function accountTab(root, A, prof, redraw) {
     h('div', { class: 'card mb' }, h('div', { class: 'pf-top' }, h('div', { class: 'pf-google', html: '<svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.3 5.7c4.3-4 6.9-9.9 7-17.1z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.3-5.7c-2 1.4-4.7 2.3-8.6 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>' }),
       h('div', { class: 'grow' }, h('b', null, L('الربط بحساب Google', 'Link your Google account')), h('div', { class: 'small muted' }, L('سجّل الدخول لتفعيل الأصدقاء والملف الاجتماعي. بياناتك الدراسية تبقى على جهازك.', 'Sign in to enable friends and your social profile. Your study data stays on this device.'))),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => (window.apexSocialAccount ? window.apexSocialAccount() : toast(L('تعذّر فتح ربط الحساب، حدّث الصفحة', 'Could not open account linking, reload the page'), 'err')), html: `<span>${L('ربط', 'Link')}</span>` }))),
-    h('div', { class: 'card mb' }, h('div', { class: 'pf-top' }, h('div', { class: 'grow' }, h('b', null, 'APEX RUN'), h('div', { class: 'small muted' }, L('لعبة جري تعليمية: أجب بالتحرك إلى المسار الصحيح', 'Learning runner: answer by moving to the right lane'))), h('button', { class: 'btn', type: 'button', onclick: () => { if (window.apexRunOpen) { window.apexRunOpen(); } else { alert(L('APEX RUN لم يُحمَّل بعد. أعد فتح التطبيق من المجلد الجديد.', 'APEX RUN did not load. Reopen the app from the new folder.')); } }, html: `<span>${L('ابدأ', 'Play')}</span>` }))),
     h('div', { class: 'card' }, h('div', { class: 'small muted' }, L('بياناتك محفوظة داخل جهازك فقط ويمكنك نسخها احتياطياً من صفحة "النسخ الاحتياطي".', 'Your data stays on this device; back it up from the Backup page.')))
   );
 }

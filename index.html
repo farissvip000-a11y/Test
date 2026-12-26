@@ -89,7 +89,6 @@ svg.ic{width:1.35em;height:1.35em;fill:none;stroke:currentColor;stroke-width:1.9
 #view{max-width:1400px;margin:0 auto;animation:fade .25s ease}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #bottomnav{display:none}
-.run-launch .run-ic{font-size:1.25rem;line-height:1;width:22px;text-align:center}.nav-item.run-launch{background:rgba(155,130,240,.16)}#bottomnav .run-launch{color:#c4b5fd}
 .page-head{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
 .page-head .sub{color:var(--text2)}
 .grid{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
@@ -664,7 +663,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
 <link rel="stylesheet" href="apex-design.css?v=5.397">
 <link rel="stylesheet" href="apex-v5333.css?v=5.351">
-<link rel="stylesheet" href="apex-v5400.css?v=5.400"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-v5400.css?v=5.402"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
 
 <style>/* v5.332 professional library folder/file cards */
 .folder-card{align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.10));border:1px solid rgba(245,158,11,.35);box-shadow:0 8px 24px rgba(20,16,60,.10)}
@@ -1553,13 +1552,7 @@ window.ApexPlayerBar = (function () {
 <script defer src="apex-anatomy-studio.js?v=5.397"></script>
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
-<!-- v5.165: dead APEX_SPRITES block removed (926KB parsed every boot, never read; APEX RUN uses GLB/procedural character). -->
-<script>/* v5.208 perf: APEX RUN (1.27MB) lazy-loads on first tap only. */
-window.apexRunOpen=function __runLoader(){var btn=event&&event.currentTarget;if(btn)btn.disabled=true;
- var s=document.createElement('script');s.src='apex-run.js?v=5.290';
- s.onload=function(){if(btn)btn.disabled=false;if(window.apexRunOpen&&window.apexRunOpen!==__runLoader)window.apexRunOpen();};
- s.onerror=function(){if(btn)btn.disabled=false;s.remove();alert('تعذّر تحميل APEX RUN — تحقق من النت وحاول مجددًا');};
- document.head.appendChild(s);};</script>
+<!-- v5.402: APEX RUN removed entirely by Fariss order. -->
 <script>/* v5.208 perf (emergency lag meeting): studio+decisive (~297KB)
    parse in idle time or on first interaction, never competing with boot
    or the first taps. Order preserved; failure is silent-optional. */

@@ -7,6 +7,11 @@ Object.defineProperty(exports,'deriveTheme',{enumerable:true,get:()=>deriveTheme
 Object.defineProperty(exports,'paginateSlides',{enumerable:true,get:()=>paginateSlides});
 Object.defineProperty(exports,'DEFAULT_FONT_SCALE',{enumerable:true,get:()=>DEFAULT_FS});
 Object.defineProperty(exports,'imgSizeOf',{enumerable:true,get:()=>imgSizeOf});
+Object.defineProperty(exports,'createPptDelivery',{enumerable:true,get:()=>createPptDelivery});
+Object.defineProperty(exports,'verifyPptxBlob',{enumerable:true,get:()=>verifyPptxBlob});
+Object.defineProperty(exports,'pptDeliveryErrorText',{enumerable:true,get:()=>pptDeliveryErrorText});
+Object.defineProperty(exports,'PPT_DELIVERY_STAGES',{enumerable:true,get:()=>PPT_DELIVERY_STAGES});
+Object.defineProperty(exports,'deliveryKeyFor',{enumerable:true,get:()=>deliveryKeyFor});
 // Minimal, dependency-free PowerPoint (.pptx) writer for generated study slides. Uses the bundled JSZip.
 // 16:9, one title-only layout, shapes drawn with explicit positions (so every viewer shows the same thing), real title placeholders
 // (outline view / the app's own reader pick them up), speaker notes, and full right-to-left mirroring for Arabic.
@@ -813,6 +818,196 @@ async function buildPptx(slides, opts = {}) {
   });
   void hasNotes;
   return zip.generateAsync({ type: 'blob', compression: 'DEFLATE', mimeType: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' });
+}
+
+// ---------- v5.401 PPT delivery pipeline: six SEPARATE honest stages ----------
+// Fariss (Gemini PPT): «ملف ppt البتولد بي جيمني ما بتحفظ» + «قصدي جيمني».
+// Generation (Gemini key) is deliberately NOT part of this pipeline: once a
+// response is accepted, build/verify/save/register/download can each fail
+// and be retried on their own, reusing the already-generated slides and the
+// already-built file — a retry never regenerates and never spends the key.
+// Duplicate prevention: concurrent calls share one in-flight promise per
+// stage; a finished stage is never repeated for the same file (retrying a
+// failed register does NOT re-save, so no duplicate library copy is made).
+const PPT_DELIVERY_STAGES = [
+  { id: 'response', ar: 'استجابة التوليد', en: 'Generation response' },
+  { id: 'build', ar: 'إنشاء ملف PPTX', en: 'Build PPTX file' },
+  { id: 'verify', ar: 'التحقق من الملف', en: 'Verify file' },
+  { id: 'save', ar: 'حفظ الملف', en: 'Save file' },
+  { id: 'register', ar: 'تسجيله في المكتبة', en: 'Register in library' },
+  { id: 'download', ar: 'التنزيل', en: 'Download' },
+];
+const stageAr = (id) => (PPT_DELIVERY_STAGES.find((x) => x.id === id) || {}).ar || id;
+// Deterministic identity of one generated deck, for duplicate prevention
+// across retries of the same response (same slides + same file name).
+function deliveryKeyFor(slides, fileName) {
+  const body = (slides || []).map((x) => [x && x.title || '', x && x._keep === false ? 0 : 1,
+    ((x && (x.bullets || x.items || x.steps || x.terms)) || []).length].join(':')).join('~');
+  let hash = 5381; const str = String(fileName || '') + '|' + body;
+  for (let i = 0; i < str.length; i++) hash = ((hash << 5) + hash + str.charCodeAt(i)) >>> 0;
+  return 'ppt-' + hash.toString(36) + '-' + (slides || []).length;
+}
+// Honest Arabic cause per stage; never claims a later stage happened.
+function pptDeliveryErrorText(e, stage) {
+  const raw = String((e && e.message) || e || '');
+  const noRegen = ' الشرائح المولّدة محفوظة عندك — إعادة المحاولة لن تُعيد التوليد ولن تستهلك مفتاح جيمني.';
+  if (/quota|QuotaExceeded|storage|مساحة/i.test(raw) || (e && e.name === 'QuotaExceededError'))
+    return 'مساحة تخزين المتصفح ممتلئة، فتوقفت مرحلة «' + stageAr(stage) + '». حرّر مساحة على الجهاز ثم أعد المحاولة.' + noRegen;
+  if (/network|fetch|اتصال|offline/i.test(raw))
+    return 'انقطع الاتصال أثناء مرحلة «' + stageAr(stage) + '». تحقق من النت ثم أعد المحاولة.' + noRegen;
+  if (stage === 'response')
+    return 'وصلت استجابة التوليد لكنها غير صالحة لبناء عرض (' + (raw || 'لا شرائح') + ') — لم يُبنَ ولم يُحفظ أي ملف. أعد التوليد فقط إن أردت محاولة جديدة.';
+  if (stage === 'verify')
+    return 'بُني الملف لكنه لم يجتز التحقق (' + raw + ') — لم يُحفظ ولم يُنزَّل حتى لا يصلك ملف تالف. أعد إنشاء الملف من نفس الشرائح دون إعادة توليد.';
+  if (stage === 'save')
+    return 'تولّد العرض وبُني الملف واجتاز التحقق، لكن تعذّر حفظه: ' + raw + ' — اضغط «إعادة الحفظ».' + noRegen;
+  if (stage === 'register')
+    return 'حُفظ الملف لكن تعذّر تسجيله في المكتبة: ' + raw + ' — اضغط «إعادة التسجيل»؛ لن يُحفظ الملف من جديد حتى لا تتكرر نسخته.' + noRegen;
+  if (stage === 'download')
+    return 'الملف جاهز ومحفوظ، لكن بدء التنزيل تعذّر: ' + raw + ' — اضغط «إعادة التنزيل» بلمسة جديدة؛ لن يُعاد بناؤه أو توليده.';
+  return 'تولّد العرض، لكن مرحلة «' + stageAr(stage) + '» تعذّرت: ' + raw + ' — أعد المحاولة من نفس الشرائح.' + noRegen;
+}
+// A built blob is not trusted blindly: non-empty, real ZIP (PK), and when
+// JSZip is available the package must contain the presentation part and the
+// expected number of slides. Throws with the concrete defect.
+async function verifyPptxBlob(blob, opts = {}) {
+  if (!blob || !(blob.size > 0)) throw new Error('الملف فارغ (0 بايت)');
+  const head = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+  if (!(head[0] === 0x50 && head[1] === 0x4b)) throw new Error('ليس ملف ZIP/PPTX صالحًا (توقيع مفقود)');
+  const JSZip = opts.JSZip || globalThis.JSZip;
+  if (JSZip && JSZip.loadAsync) {
+    const zip = await JSZip.loadAsync(await blob.arrayBuffer());
+    if (!zip.file('[Content_Types].xml')) throw new Error('حزمة PPTX ناقصة: [Content_Types].xml مفقود');
+    if (!zip.file('ppt/presentation.xml')) throw new Error('حزمة PPTX ناقصة: ppt/presentation.xml مفقود');
+    const count = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).length;
+    if (!count) throw new Error('حزمة PPTX بلا أي شريحة');
+    if (Number(opts.expectedSlides) > 0 && count !== Number(opts.expectedSlides))
+      throw new Error('عدد الشرائح في الملف ' + count + ' ولا يطابق المتوقع ' + Number(opts.expectedSlides));
+    return { ok: true, size: blob.size, slides: count };
+  }
+  return { ok: true, size: blob.size, slides: null };
+}
+// opts: { fileName, build(slides)->Blob|File, save(file)->saved,
+//         register(saved,file)->record, download(file), verify?(file),
+//         expectedSlides?, JSZip?, onState(snapshot) }
+function createPptDelivery(opts = {}) {
+  const stages = {};
+  for (const st of PPT_DELIVERY_STAGES) stages[st.id] = { status: 'idle', attempts: 0, message: '', error: null, at: null };
+  let slides = null, file = null, saved = null, record = null, key = '';
+  const inflight = {};
+  const snapshot = () => ({ key, fileName: file ? file.name : (opts.fileName || ''),
+    stages: JSON.parse(JSON.stringify(stages)),
+    done: PPT_DELIVERY_STAGES.filter((x) => stages[x.id].status === 'done').map((x) => x.id),
+    failed: PPT_DELIVERY_STAGES.filter((x) => stages[x.id].status === 'failed').map((x) => x.id) });
+  const emit = () => { if (opts.onState) { try { opts.onState(snapshot()); } catch (e) { /* UI only */ } } };
+  const setStage = (id, status, message, error) => {
+    stages[id].status = status; stages[id].message = message || '';
+    stages[id].error = error ? String((error && error.message) || error) : null;
+    stages[id].at = Date.now(); emit();
+  };
+  // One in-flight promise per stage: a double tap joins the running attempt
+  // instead of starting a second save/download (duplicate prevention).
+  const runStage = (id, fn) => {
+    if (stages[id].status === 'done') return Promise.resolve(id === 'save' ? saved : id === 'register' ? record : file);
+    if (inflight[id]) return inflight[id];
+    stages[id].attempts++;
+    setStage(id, 'working', 'جارٍ: ' + stageAr(id) + '…');
+    inflight[id] = (async () => {
+      try { const r = await fn(); setStage(id, 'done', 'تمت: ' + stageAr(id)); return r; }
+      catch (e) { setStage(id, 'failed', pptDeliveryErrorText(e, id), e); throw e; }
+      finally { delete inflight[id]; }
+    })();
+    return inflight[id];
+  };
+  const api = {
+    get key() { return key; },
+    state: snapshot,
+    // Stage 1 — accept + validate the generation response exactly once per
+    // deck identity; re-accepting the same deck is a no-op, a different
+    // deck must go through invalidate() first (no silent overwrite).
+    acceptResponse(nextSlides, fileName) {
+      const nextKey = deliveryKeyFor(nextSlides, fileName || opts.fileName);
+      if (slides && key === nextKey) return snapshot();
+      if (slides && key !== nextKey && stages.build.status !== 'idle')
+        throw new Error('يوجد عرض مولّد سابق لم يُنهَ بعد — أنهِ حفظه أو ابدأ عرضًا جديدًا صراحةً');
+      try {
+        if (!Array.isArray(nextSlides) || !nextSlides.length) throw new Error('لا شرائح في الاستجابة');
+        const usable = nextSlides.filter((x) => x && (String(x.title || '').trim() || (x.bullets || []).length || (x.items || []).length));
+        if (!usable.length) throw new Error('الشرائح بلا عنوان ولا محتوى');
+        slides = nextSlides; key = nextKey;
+        setStage('response', 'done', 'وصلت الاستجابة: ' + nextSlides.length + ' شريحة — لن يُستهلك المفتاح من جديد في الحفظ أو التنزيل.');
+      } catch (e) { setStage('response', 'failed', pptDeliveryErrorText(e, 'response'), e); throw e; }
+      return snapshot();
+    },
+    // Stages 2+3 — build once from the accepted slides, then verify the
+    // exact bytes before anything is saved or downloaded.
+    async build() {
+      if (!slides) throw new Error('لا استجابة مولّدة بعد — ولّد أولًا');
+      await runStage('build', async () => {
+        if (typeof opts.build !== 'function') throw new Error('لا مكوّن بناء متاح');
+        const blob = await opts.build(slides);
+        if (!blob || !(blob.size > 0)) throw new Error('مكوّن البناء أعاد ملفًا فارغًا');
+        file = blob.name ? blob : (typeof File !== 'undefined'
+          ? new File([blob], opts.fileName || 'slides.pptx', { type: blob.type || 'application/vnd.openxmlformats-officedocument.presentationml.presentation' })
+          : Object.assign(blob, { name: opts.fileName || 'slides.pptx' }));
+        return file;
+      });
+      await runStage('verify', async () => {
+        if (typeof opts.verify === 'function') return opts.verify(file);
+        return verifyPptxBlob(file, { JSZip: opts.JSZip, expectedSlides: opts.expectedSlides });
+      });
+      return file;
+    },
+    // Stages 4+5 — save the verified file, then register it. Retrying after
+    // a register failure repeats ONLY registration (save stays done), so the
+    // library never gains a duplicate copy from a retry.
+    async save() {
+      await api.build();
+      await runStage('save', async () => {
+        if (typeof opts.save !== 'function') throw new Error('لا مكوّن حفظ متاح');
+        saved = await opts.save(file); return saved;
+      });
+      await runStage('register', async () => {
+        record = typeof opts.register === 'function' ? await opts.register(saved, file) : saved;
+        if (!record || (record.id == null && record.fileName == null && record.name == null))
+          throw new Error('لم يرجع تسجيل المكتبة بسجل ملف');
+        return record;
+      });
+      return record;
+    },
+    // Stage 6 — download the same verified file; retry reuses it as-is.
+    async download() {
+      await api.build();
+      // An explicit new tap may start the download again (the file may not
+      // have landed); only concurrent taps are deduplicated.
+      if (stages.download.status === 'done') stages.download.status = 'idle';
+      return runStage('download', async () => {
+        if (typeof opts.download === 'function') return opts.download(file);
+        if (typeof document === 'undefined' || typeof URL === 'undefined' || !URL.createObjectURL)
+          throw new Error('التنزيل غير متاح في هذه البيئة');
+        const url = URL.createObjectURL(file);
+        const a = document.createElement('a'); a.href = url; a.download = file.name || 'slides.pptx';
+        document.body.append(a); a.click();
+        setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000);
+        return file;
+      });
+    },
+    // Retry ONLY what failed: save-target resumes at save/register,
+    // download-target at download. Neither path can reach generation.
+    async retry(target) {
+      if (target === 'download') { if (stages.download.status === 'done') stages.download.status = 'idle'; return api.download(); }
+      return api.save();
+    },
+    // Slides were edited after building: downstream stages reset honestly,
+    // the accepted response (and the spent key) are untouched.
+    invalidate() {
+      file = null; saved = null; record = null;
+      for (const id of ['build', 'verify', 'save', 'register', 'download'])
+        if (stages[id].status !== 'working') setStage(id, 'idle', '');
+      emit(); return snapshot();
+    },
+  };
+  return api;
 }
 
 };
