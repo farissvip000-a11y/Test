@@ -755,7 +755,7 @@ function aiMenu(d, opts) {
     const needKeyToast = () => toast(ks ? ks.label : L('يحتاج مفتاحًا صالحًا', 'Needs a valid key'), 'err');
     (async () => {
       let file = null;
-      try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.name || 'source', { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
+      try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.fileName || ((d.name||'source') + (d.kind && !/\./.test(d.name||'') ? '.'+d.kind : '')), { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
       window.ApexGenerate.open('ppt', {
         file, sourceFolder: { subjectId: d.subjectId || null, folderId: d.folderId || null }, fileName: d.name || '',
         prompt: L('من ملف: ', 'From file: ') + (d.name || ''),
@@ -786,7 +786,7 @@ function aiMenu(d, opts) {
         const openKind = async (kind) => {
           if (!window.ApexGenerate) { toast(L('مركز التوليد لم يُحمّل بعد — حدّث الصفحة مرة واحدة.', 'Generation center not loaded yet — refresh once.'), 'err'); return; }
           let file = null;
-          try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.name || 'source', { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
+          try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.fileName || ((d.name||'source') + (d.kind && !/\./.test(d.name||'') ? '.'+d.kind : '')), { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
           m.close();
           const prompt = (kind === 'video-translate' || kind === 'transcribe') ? '' : L('من ملف: ', 'From file: ') + (d.name || '');
           window.ApexGenerate.open(kind, { file, prompt, fileName: d.name || '', sourceFolder: { subjectId: d.subjectId || null, folderId: d.folderId || null },

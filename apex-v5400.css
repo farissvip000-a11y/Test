@@ -602,3 +602,13 @@ body:has(.doc-file-only) #offline-indicator{display:none!important}
   position:absolute;inset-inline:8px;top:calc(64px + env(safe-area-inset-top));z-index:30;
   max-height:min(62dvh,560px);overflow:auto;background:var(--surface);color:var(--text);
   border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);padding:8px 14px 14px}
+
+/* v5.408 full audit: folder/subject tiles horizontal, no giant dark cover */
+body .grid .card.tile:not(.doc-card){display:flex!important;flex-direction:row!important;align-items:center;gap:12px;min-height:72px;padding:12px 14px!important}
+body .grid .card.tile:not(.doc-card) .cover{flex:0 0 56px!important;width:56px!important;height:56px!important;min-height:0!important;border-radius:12px!important}
+body .grid .card.tile:not(.doc-card) .body{flex:1 1 auto;min-width:0;padding:0!important}
+.doc-card .body .small.muted{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;line-clamp:1;overflow:hidden;text-overflow:ellipsis}
+.card,.tile,.btn{overflow-wrap:break-word!important;word-break:normal!important}
+.modal-back{padding-bottom:12px!important}
+.empty-state{padding:20px 16px!important}
+@media(max-width:760px){.agc-steps .agc-step span{display:none}}

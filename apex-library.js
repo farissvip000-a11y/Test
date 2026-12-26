@@ -553,7 +553,6 @@ async function subjectView(root, subjectId, folderId) {
   root.append(crumbs, pageHead(path.length ? path[path.length - 1].name : subject.name, null,
     h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: addFiles, html: icon('upload') + `<span>${t('add_files')}</span>` })),
     h('div', { class: 'apex-action-row', role: 'toolbar', 'aria-label': getLang() === 'ar' ? 'إجراءات المكتبة' : 'Library actions' },
-      h('button', { class: 'btn secondary', type: 'button', onclick: addFiles, html: icon('upload') + `<span>${t('add_files')}</span>` }),
       h('button', { class: 'btn ghost', type: 'button', onclick: addFolder, html: icon('folder') + `<span>${t('add_folder')}</span>` }),
       h('button', { class: 'btn ghost', type: 'button', onclick: addNote, html: icon('note') + `<span>${t('add_note')}</span>` }),
       h('button', { class: 'btn ghost', type: 'button', onclick: () => openMedicalImageSearch(subjectId, folderId, draw), html: icon('image') + `<span>${getLang() === 'ar' ? 'بحث صورة' : 'Image search'}</span>` })),
