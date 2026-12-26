@@ -5,7 +5,7 @@
  "report_blob_sha": "e6e5a954160a88351b5a9aecfb30471a4fd24fe0",
  "report_committed_at": "2026-12-26T10:11:41Z",
  "version": "v5.411",
- "gate_checked_at": "2026-12-26T10:11:47.276232+00:00",
+ "gate_checked_at": "2026-12-26T10:21:38.544651+00:00",
  "base_commit": "89cc9e131df8f6235cfd95a5c54d0f65ecddb3a2",
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
