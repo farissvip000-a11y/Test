@@ -181,7 +181,7 @@ inSec(0, (e) => e.getAttribute('data-gen-provider') === 'gemini')[0].click();
 ok(visibleStep() === 1, 'picking Gemini moves to المهمة');
 /* v5.405: Gemini hides ppt/image/video tiles; kind falls back to cards */
 ok(inSec(1, (e) => e.getAttribute('data-gen-kind')).map((b) => b.getAttribute('data-gen-kind')).join(',') ===
-   'cards,questions,mindmap,audio,video-translate,transcribe', 'Gemini tiles hide ppt/image/video');
+   'ppt,cards,questions,mindmap,audio,video-translate,transcribe', 'Gemini tiles show ppt, hide image/video');
 byAttr('data-gen-step', '4')[0].click();
 const sum2 = secs()[4].textContent;
 for (const s of ['Google Gemini', 'قلب تشريحي', 'Bones.pdf'])
