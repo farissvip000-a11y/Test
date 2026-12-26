@@ -2844,7 +2844,7 @@ async function viewDoc(root, id, params = {}) {
         { icon: 'star', label: d.favorite ? t('unfavorite') : t('favorite'), run: async () => { await db.put('documents', { ...d, favorite: d.favorite ? 0 : 1 }); d.favorite = d.favorite ? 0 : 1; toast(d.favorite ? t('favorite') : t('unfavorite')); } },
         { icon: 'download', label: t('save_copy'), run: () => blob && download(blob, d.fileName || d.name) }
       ])),
-    h('div', { class: 'doc-file-only' }, content));
+    h('div', { class: 'doc-split doc-file-only' }, content)); // v5.414: .doc-split wrapper back — player chrome/split/full-height key on it (v5.402 dropped it and every player rule died)
 }
 
 };
@@ -2977,7 +2977,7 @@ function ensureStyle() {
   const s = document.createElement('style');
   s.textContent = `
     .vp-card{padding:0!important;overflow:hidden}
-    .vp-stage{position:relative;background:#000;width:100%;aspect-ratio:16/9;min-height:200px;max-height:calc(100dvh - 170px);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:var(--radius,14px)}
+    .vp-stage{position:relative;container-type:size;background:#000;width:100%;aspect-ratio:16/9;min-height:200px;max-height:calc(100dvh - 170px);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:var(--radius,14px)}
     .doc-split .vp-stage{height:100%;max-height:none;min-height:0;aspect-ratio:auto;border-radius:0}
     .doc-split.apex-split .vp-stage{width:100%!important}
     .vp-stage.vp-narrow .vp-btn{min-width:34px;height:34px;padding:0 4px;font-size:.8rem}
@@ -3412,6 +3412,45 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   }
   sizeRange.addEventListener('input', () => setSize(Number(sizeRange.value)));
 
+  // v5.414 Fariss: video fit/aspect control — احتواء/ملء/قص + أبعاد, works
+  // in every orientation, split pane and fullscreen (object-fit + video
+  // box ratio, never stage size), remembered between videos.
+  const FIT_MODES = [['contain', L('احتواء', 'Contain')], ['cover', L('قص', 'Crop')], ['fill', L('ملء', 'Fill')]];
+  const AR_MODES = [['', L('أصلي', 'Original')], ['16 / 9', '16:9'], ['4 / 3', '4:3'], ['21 / 9', '21:9'], ['1 / 1', '1:1'], ['9 / 16', '9:16']];
+  let fitMode = 'contain', arMode = '';
+  try {
+    const f = localStorage.getItem('apex_vp_fit'); if (FIT_MODES.some(([k]) => k === f)) fitMode = f;
+    const a = localStorage.getItem('apex_vp_ar'); if (AR_MODES.some(([k]) => k === a)) arMode = a || '';
+  } catch (e) { /* ignore */ }
+  const fitChips = FIT_MODES.map(([k, lbl]) => h('button', { class: 'vp-chip', type: 'button', 'data-fit': k, onclick: () => { fitMode = k; applyFit(); } }, lbl));
+  const arChips = AR_MODES.map(([k, lbl]) => h('button', { class: 'vp-chip', type: 'button', 'data-ar': k, onclick: () => { arMode = k; applyFit(); } }, lbl));
+  const fitPop = h('div', { class: 'vp-pop' },
+    h('div', { class: 'vp-pop-row' }, h('b', null, L('مقاس الفيديو', 'Video fit'))),
+    h('div', { class: 'vp-presets' }, ...fitChips),
+    h('div', { class: 'vp-pop-row' }, h('b', null, L('الأبعاد', 'Aspect'))),
+    h('div', { class: 'vp-presets' }, ...arChips));
+  function applyFit() {
+    v.style.objectFit = fitMode;
+    if (arMode) {
+      v.style.aspectRatio = arMode;
+      v.style.width = 'auto'; v.style.height = 'auto';
+      v.style.maxWidth = '100%'; v.style.maxHeight = '100%';
+      // box must actually take the ratio inside the stage in both axes
+      const [aw, ah] = arMode.split('/').map(Number);
+      v.style.width = `min(100cqw, calc(100cqh * ${aw / ah}))`;
+      v.style.height = 'auto';
+    } else {
+      v.style.aspectRatio = ''; v.style.width = '100%'; v.style.height = '100%';
+      v.style.maxWidth = ''; v.style.maxHeight = '';
+    }
+    fitChips.forEach((c) => c.classList.toggle('on', c.dataset.fit === fitMode));
+    arChips.forEach((c) => c.classList.toggle('on', c.dataset.ar === arMode));
+    try { localStorage.setItem('apex_vp_fit', fitMode); localStorage.setItem('apex_vp_ar', arMode); } catch (e) { /* ignore */ }
+  }
+  const fitBtn = btn(L('مقاس الفيديو: احتواء / قص / ملء والأبعاد', 'Video fit and aspect'), () => togglePop(fitPop), '');
+  fitBtn.classList.add('vp-fit-btn');
+  fitBtn.innerHTML = ICON.size + '<span>' + L('المقاس', 'Fit') + '</span>';
+
   const track = h('div', { class: 'vp-track' });
   const buf = h('div', { class: 'vp-buf' }), played = h('div', { class: 'vp-played' }), knob = h('div', { class: 'vp-knob' }), abBar = h('div', { class: 'vp-ab' });
   const tip = h('div', { class: 'vp-tip' });
@@ -3467,7 +3506,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   miEnh.classList.toggle('on', enh); miSharp.classList.toggle('on', sharp);
   const morePop = h('div', { class: 'vp-pop wide' }, h('div', { class: 'vp-pop-row' }, h('b', null, L('المزيد', 'More')), h('button', { class: 'vp-chip', type: 'button', style: { flex: '0 0 auto', padding: '0 12px' }, onclick: () => togglePop(morePop) }, L('إغلاق', 'Close'))),
     h('div', { class: 'vp-mgrid' }, miSub, miLoad, miAB, miEnh, miSharp, miZi, miZo, miSize, miPip, miSrt, miVtt, miCopy));
-  const pops = [sizePop, subPop];
+  const pops = [sizePop, subPop, fitPop];
   const anyPop = () => pops.some((q) => q.classList.contains('on'));
   function togglePop(q) { pops.forEach((o) => { if (o !== q) o.classList.remove('on'); }); q.classList.toggle('on'); subPreview = subPop.classList.contains('on'); subLast = -2; tickSubs(); showUI(); }
   const spin = h('div', { class: 'vp-spin' });
@@ -3496,6 +3535,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
       { id: 'aiSub', label: L('ترجمة بالذكاء', 'AI subtitles'), el: aiSubBtn, zone: 'row1' },
       { id: 'speed', label: L('السرعة', 'Speed'), el: speedBtn, zone: 'row1' },
       { id: 'fullscreen', label: L('ملء الشاشة', 'Fullscreen'), el: fsBtn, zone: 'row1' },
+      { id: 'fit', label: L('مقاس الفيديو', 'Video fit'), el: fitBtn, zone: 'row1' },
       { id: 'ab', label: L('تكرار مقطع A-B', 'A-B repeat'), el: abBtn, zone: 'more' },
       { id: 'loadSubs', label: L('تحميل ملف ترجمة', 'Load subtitle file'), el: subBtn, zone: 'more' },
       { id: 'subSettings', label: L('إعدادات الترجمة', 'Subtitle settings'), el: vpMenuBtn(L('إعدادات الترجمة', 'Subtitle settings'), () => togglePop(subPop), 'Aa ' + L('إعدادات الترجمة', 'Subtitle settings')), zone: 'more' },
@@ -3513,11 +3553,11 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     h('div', { class: 'vp-timeline' }, seekWrap, time, subProg),
     vpBar.bar);
   const gest = h('div', { class: 'vp-gest' }), hud = h('div', { class: 'vp-hud' });
-  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop);
+  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop, fitPop);
   host.append(stage);
   stage.dataset.kb = '1';
   stage._kb = { next: () => togglePlay(), prev: () => togglePlay() };
-  setSize(sizePct);
+  setSize(sizePct); applyFit();
   stage.addEventListener('pointerdown', (e) => { if (!pops.some((q) => q.contains(e.target)) && !controls.contains(e.target) && anyPop()) { pops.forEach((q) => q.classList.remove('on')); subPreview = false; subLast = -2; tickSubs(); } }, true);
   // drag the subtitle anywhere
   subBox.addEventListener('pointerdown', (e) => {

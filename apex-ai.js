@@ -1249,7 +1249,25 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     h('option', { value: 'C' }, L('C · أطلس تشريح تحريري', 'C · Anatomy Atlas Editorial')),
     h('option', { value: 'D' }, L('D · عرض تفاعلي', 'D · Interactive Presentation')),
     h('option', { value: 'E' }, L('E · مسرح ليلي مدموج (صورة ونص سوا)', 'E · Fused Night Theatre (image + text fused)')));
-  const themeSel = h('select', null, [h('option', { value: 'auto' }, L('تلقائي (حسب القالب/تعليماتك)', 'Auto (template/instructions)'))].concat(Object.entries(pw.SLIDE_THEMES).filter(([k]) => !k.startsWith('studio')).map(([k, v]) => h('option', { value: k }, v.name))));
+  /* v5.414 Fariss: many Gemini designs/colours, grouped + previewable.
+     Composite editable templates only — never labelled Muse boards. */
+  const themeGroups = {};
+  Object.entries(pw.SLIDE_THEMES).filter(([k]) => !k.startsWith('studio')).forEach(([k, v]) => {
+    const g = v.group || L('تصميمات', 'Designs'); (themeGroups[g] = themeGroups[g] || []).push([k, v]);
+  });
+  const themeSel = h('select', { 'aria-label': L('تصميم وألوان شرائح Gemini/المحلي', 'Gemini/local slide design and colours') },
+    [h('option', { value: 'auto' }, L('تلقائي (حسب القالب/تعليماتك)', 'Auto (template/instructions)'))].concat(
+      Object.entries(themeGroups).map(([g, items]) => h('optgroup', { label: g + ' (' + items.length + ')' },
+        items.map(([k, v]) => h('option', { value: k }, (v.nameAr ? v.nameAr + ' · ' : '') + v.name))))));
+  const themePreview = h('div', { 'data-ppt-theme-preview': '1', style: { display: 'flex', gap: '6px', alignItems: 'center', marginTop: '6px', minHeight: '34px' } });
+  const paintThemePreview = () => {
+    const v = pw.SLIDE_THEMES[themeSel.value] || pw.SLIDE_THEMES.indigo;
+    themePreview.textContent = '';
+    const sw = (c, w) => h('span', { style: { display: 'inline-block', width: (w || 26) + 'px', height: '26px', borderRadius: '7px', background: '#' + c, border: '1px solid rgba(0,0,0,.18)', flex: '0 0 auto' } });
+    themePreview.append(sw(v.titleBg, 44), sw(v.bg), sw(v.primary), sw(v.accent), sw(v.card),
+      h('span', { class: 'small muted', dir: 'auto' }, (v.nameAr ? v.nameAr + ' · ' : '') + v.name + (v.group ? ' — ' + v.group : '')));
+  };
+  themeSel.addEventListener('change', paintThemePreview); paintThemePreview();
   const curTheme = () => pw.deriveTheme(themeSel.value === 'auto' ? 'indigo' : themeSel.value, styleObj);
   const anatomyCb = h('input', { type: 'checkbox', checked: false, 'aria-label': L('إضافة شريحة تشريح BodyParts3D', 'Add a BodyParts3D anatomy slide') });
   const anatomyView = h('select', { 'aria-label': L('زاوية صورة التشريح', 'Anatomy view') }, h('option', { value: 'hero' }, L('زاوية رئيسية', 'Hero view')), h('option', { value: 'diagram' }, L('زاوية ثانية', 'Second view')));
@@ -1298,7 +1316,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     h('div', { class: 'ppt-advanced-body' },
       h('div', { class: 'ppt-design' },
         h('div', { class: 'field' }, h('label', null, L('قالب PPT Studio', 'PPT Studio template')), templateSel),
-        h('div', { class: 'field' }, h('label', null, L('التصميم', 'Theme')), themeSel),
+        h('div', { class: 'field' }, h('label', null, L('التصميم والألوان (Gemini/محلي — مركّب قابل للتحرير، ليست لوحات Muse المولدة)', 'Design & colours (Gemini/local composite, editable — not Muse generated boards)')), themeSel, themePreview),
         h('div', { class: 'field ppt-font-field' }, h('label', null, L('حجم الخط', 'Font size')), fontSel)),
       h('div', { class: 'small muted', dir: 'auto', 'data-ppt-path-note': '1' }, L('PPT الكامل المصمم لزولاي/Muse فقط — Gemini لا يقدر عليه. مسار Gemini/المحلي هنا: شرائح مركبة قابلة للتحرير (نص وأشكال بقوالب A–F) — ليست لوحات مولدة كاملة، ولا صور/فيديو مولدة. اللوحات المولدة بالمرجع البصري وتصميم محل PPT تأتي من مسار زولاي/Muse.', 'Complete designed PPT is Muse-only — Gemini cannot make it. Gemini/local path here: composite editable slides (text + shapes, templates A–F) — not full generated boards, and no generated image/video. Generated boards with the visual reference and your PPT-place design come from the Muse path.')),
       aiKeyBox2(ai, false, { startClosed: true, feature: 'ppt' }), rangeBox,
@@ -2787,8 +2805,8 @@ async function callGeminiImage(opts) {
   const { apiKey, engine = 'imagen', signal } = opts;
   if (!apiKey) throw aiFail('nokey');
   const keys = splitKeys(apiKey); if (!keys.length) throw aiFail('nokey');
-  const plans = [{ engine, model: opts.model }];
-  if (engine === 'imagen') plans.push({ engine: 'gemini', model: IMG_DEFAULT_MODEL.gemini });
+  // v5.414: Imagen is shut down, so 'imagen' requests go to the Gemini image model.
+  const plans = engine === 'imagen' ? [{ engine: 'gemini', model: IMG_DEFAULT_MODEL.gemini }] : [{ engine, model: opts.model }];
   let lastErr = null;
   for (const plan of plans) {
     for (const k of keys) {

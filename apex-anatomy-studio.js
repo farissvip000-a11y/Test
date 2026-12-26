@@ -266,7 +266,7 @@
     if (viewDock) dTools.appendChild(viewDock);
     var spotter = root.querySelector('#decisive-spotter'); if (spotter) dTools.appendChild(tag(spotter, 'spotter'));
     wrap.querySelectorAll(':scope > div').forEach(function (d) {
-      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-foot') && !d.classList.contains('an-bar') && !d.classList.contains('an-oldtools') && !d.classList.contains('apex238-viewdock')) dTools.appendChild(d);
+      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-foot') && !d.classList.contains('an-bar') && !d.classList.contains('an-oldtools') && !d.classList.contains('an-region-bar') && !d.classList.contains('apex238-viewdock')) dTools.appendChild(d);
     });
     /* More: color modes, legend, customize, focus, reset */
     var dMore = drawer('more', 'المزيد — الألوان والتخصيص');

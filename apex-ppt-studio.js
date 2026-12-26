@@ -27,7 +27,22 @@
     }
     return el;
   }
-  var clone = function (x) { try { return structuredClone(x); } catch (e) { return JSON.parse(JSON.stringify(x)); } };
+  /* v5.414: JSON fallback turned Uint8Array image data into a plain object
+     JSZip rejects (src-3-1.jpeg) — fallback clone is binary-safe. */
+  var clone = function (x) {
+    try { return structuredClone(x); } catch (e) {
+      var c = function (v) {
+        if (v == null || typeof v !== 'object') return v;
+        if (v instanceof Uint8Array) return new Uint8Array(v);
+        if (typeof ArrayBuffer !== 'undefined' && v instanceof ArrayBuffer) return v.slice(0);
+        if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(v)) return new v.constructor(v);
+        if (typeof Blob !== 'undefined' && v instanceof Blob) return v;
+        if (Array.isArray(v)) return v.map(c);
+        var o = {}; Object.keys(v).forEach(function (k) { if (typeof v[k] !== 'function' && v[k] !== undefined) o[k] = c(v[k]); }); return o;
+      };
+      return c(x);
+    }
+  };
 
   if (!document.getElementById('aps-css')) {
     var st = document.createElement('style'); st.id = 'aps-css';

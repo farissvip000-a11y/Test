@@ -664,7 +664,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
 <link rel="stylesheet" href="apex-design.css?v=5.405">
 <link rel="stylesheet" href="apex-v5333.css?v=5.405">
-<link rel="stylesheet" href="apex-v5400.css?v=5.410"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-v5400.css?v=5.414"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
 
 <style>/* v5.332 professional library folder/file cards */
 .folder-card{align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.10));border:1px solid rgba(245,158,11,.35);box-shadow:0 8px 24px rgba(20,16,60,.10)}
@@ -719,8 +719,8 @@ window.ApexGeminiModels = Object.freeze({
   ]),
   defaultText: 'gemini-3.5-flash-lite',
   fallbackText: Object.freeze(['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite']),
-  tts: Object.freeze(['gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-preview-tts']),
-  live: Object.freeze(['gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025']),
+  tts: Object.freeze(['gemini-3.8-flash-tts', 'gemini-3.8-flash-lite-tts', 'gemini-2.5-flash-preview-tts']),
+  live: Object.freeze(['gemini-3.8-live', 'gemini-3.1-flash-live-preview', 'gemini-2.5-flash-native-audio-preview-12-2025']),
   image: 'gemini-2.5-flash-image',
   imagen: 'imagen-4.0-generate-001'
 });
@@ -1124,13 +1124,13 @@ window.ApexGeminiModels = Object.freeze({
 <style id="apex-ax-css">
 /* ===== APEX AI UI (v5.0): shared by the voice stage, the reader dock and the AI home ===== */
 .axv,.axh{--ax-navy:#25334A;--ax-ink:#171030;--ax-vio:#6948CC;--ax-vio2:#9B82F0;--ax-cy:#9B82F0;--ax-pk:#C4B5FD;--ax-am:#E7A23B;--ax-ok:#34D399;--ax-err:#F87171}
-.axv{position:fixed;z-index:150;color:#E8EDF8;font-family:var(--font);display:flex;flex-direction:column;overflow:hidden;direction:rtl;-webkit-user-select:none;user-select:none;
+.axv{position:fixed;z-index:10060;color:#E8EDF8;font-family:var(--font);display:flex;flex-direction:column;overflow:hidden;direction:rtl;-webkit-user-select:none;user-select:none;
   background:radial-gradient(120% 80% at 50% -10%,#2B2F78 0%,transparent 55%),radial-gradient(90% 60% at 100% 100%,rgba(118,86,214,.28),transparent 60%),linear-gradient(180deg,#0F1A44 0%,#010c28 100%);
   box-shadow:0 -10px 40px rgba(1,12,40,.55);animation:axvIn .32s cubic-bezier(.2,.8,.2,1)}
 :root[dir=ltr] .axv,html[lang=en] .axv{direction:ltr}
 @keyframes axvIn{from{opacity:0;transform:translateY(24px) scale(.985)}to{opacity:1;transform:none}}
-.axv[data-layout=full]{inset:0;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
-.axv[data-layout=dock]{inset-inline:0;bottom:0;height:var(--axv-h,46dvh);border-radius:22px 22px 0 0;border-top:1px solid rgba(155,130,240,.35);padding-bottom:env(safe-area-inset-bottom,0);transition:height .28s cubic-bezier(.2,.8,.2,1)}
+.axv[data-layout=full]{inset:0 0 var(--axv-nav,0px) 0;height:calc(var(--axv-vvh,100dvh) - var(--axv-nav,0px));padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+.axv[data-layout=dock]{inset-inline:0;bottom:calc(var(--axv-nav,0px) + var(--axv-kb,0px));max-height:calc(var(--axv-vvh,100dvh) - var(--axv-nav,0px) - var(--axv-kb,0px));height:var(--axv-h,46dvh);border-radius:22px 22px 0 0;border-top:1px solid rgba(155,130,240,.35);padding-bottom:env(safe-area-inset-bottom,0);transition:height .28s cubic-bezier(.2,.8,.2,1)}
 .axv[data-layout=dock][data-snap=mini]{--axv-h:84px;bottom:var(--axv-nav,0px)}
 .axv[data-layout=dock][data-snap=half]{--axv-h:min(60dvh,520px)}
 .axv[data-layout=dock][data-snap=full]{--axv-h:92dvh}
@@ -1145,9 +1145,9 @@ window.ApexGeminiModels = Object.freeze({
 .axv[data-layout=full] .axv-top{padding-top:12px}
 .axv-who{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.2}
 .axv-who b{font-size:1rem;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.axv-who span{font-size:.74rem;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.axv-who span{font-size:.78rem;opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .axv-time{font-variant-numeric:tabular-nums;font-size:.85rem;font-weight:700;padding:5px 10px;border-radius:99px;background:rgba(255,255,255,.09);direction:ltr}
-.axv-ib{flex:none;width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.08);color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s,background .2s}
+.axv-ib{flex:none;width:44px;height:44px;border-radius:14px;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.18);opacity:1;color:#fff;display:grid;place-items:center;cursor:pointer;transition:transform .15s,background .2s}
 .axv-ib:hover{background:rgba(255,255,255,.14)} .axv-ib:active{transform:scale(.92)}
 .axv-ib svg,.axv-cb svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .axv-ib.on{background:rgba(155,130,240,.3);color:#fff;box-shadow:inset 0 0 0 1.5px rgba(155,130,240,.7)}
@@ -1169,7 +1169,7 @@ window.ApexGeminiModels = Object.freeze({
 .axv-core svg{width:38%;height:38%;stroke:#fff;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;opacity:.92}
 .axv-stat{flex:none;text-align:center;padding:6px 16px 0}
 .axv-stat b{display:block;font-size:1.15rem;font-weight:800;letter-spacing:.2px}
-.axv-stat span{display:block;font-size:.8rem;opacity:.72;min-height:1.2em;margin-top:2px}
+.axv-stat span{display:block;font-size:.85rem;opacity:.95;min-height:1.2em;margin-top:2px}
 .axv[data-layout=dock] .axv-stat b{font-size:1rem}
 .axv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-inline-end:8px;background:var(--axs,#64748B);box-shadow:0 0 0 0 var(--axs,#64748B);vertical-align:middle}
 .axv[data-s=listening] .axv-dot,.axv[data-s=speaking] .axv-dot,.axv[data-s=connecting] .axv-dot{animation:axPing 1.6s infinite}
@@ -1195,10 +1195,10 @@ window.ApexGeminiModels = Object.freeze({
 .axv-msg{max-width:88%;padding:9px 13px;border-radius:16px;font-size:.92rem;line-height:1.65;direction:auto;animation:axMsg .25s ease both;white-space:pre-wrap;word-break:break-word}
 .axv-msg.u{align-self:flex-start;background:rgba(56,189,248,.16);border:1px solid rgba(56,189,248,.28);border-end-start-radius:5px}
 .axv-msg.a{align-self:flex-end;background:rgba(155,130,240,.2);border:1px solid rgba(155,130,240,.34);border-end-end-radius:5px}
-.axv-msg.live{opacity:.82}
+.axv-msg.live{opacity:1;border-style:dashed}
 .axv-msg.n{align-self:center;background:transparent;border:1px dashed rgba(255,255,255,.22);font-size:.78rem;opacity:.8;padding:4px 12px}
 @keyframes axMsg{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.axv-hint{text-align:center;opacity:.65;font-size:.85rem;padding:10px 24px}
+.axv-hint{text-align:center;opacity:.9;font-size:.85rem;padding:10px 24px}
 .axv-notice{flex:none;margin:6px 14px 0;padding:10px 12px;border-radius:14px;background:rgba(248,113,113,.16);border:1px solid rgba(248,113,113,.4);font-size:.85rem;display:flex;gap:10px;align-items:center}
 .axv-notice[hidden]{display:none}
 .axv-notice span{flex:1}
@@ -1211,7 +1211,7 @@ window.ApexGeminiModels = Object.freeze({
 .axv[data-layout=dock] .axv-ctl{padding-bottom:12px}
 .axv-cb{display:grid;place-items:center;border:0;color:#fff;cursor:pointer;border-radius:50%;transition:transform .15s,background .25s,box-shadow .25s;font-family:inherit}
 .axv-cb:active{transform:scale(.9)}
-.axv-cb.sm{width:54px;height:54px;background:rgba(255,255,255,.1)}
+.axv-cb.sm{width:54px;height:54px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);opacity:1}
 .axv-cb.sm.on{background:rgba(245,181,68,.28);box-shadow:inset 0 0 0 2px #F5B544}
 .axv-cb.mic{width:78px;height:78px;background:linear-gradient(135deg,#25334A,#6948CC);box-shadow:0 8px 26px rgba(105,72,204,.45)}
 .axv-cb.mic svg{width:32px;height:32px}
@@ -1359,7 +1359,7 @@ window.__apexReading = function (root, setOpen) {
 </style>
 
 <script src="apex-vendor.js?v=5.292"></script>
-<script src="apex-core.js?v=5.411"></script>
+<script src="apex-core.js?v=5.414"></script>
 <style id="apex-player-bar-css">
 /* v5.304 shared player toolbar: max 2 rows + More menu, per player. */
 .apb-bar{display:flex;flex-direction:column;gap:4px;position:relative;padding:6px 8px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
@@ -1541,13 +1541,14 @@ window.ApexPlayerBar = (function () {
   return { create: create };
 })();
 </script>
-<script src="apex-library.js?v=5.411"></script>
-<script src="apex-study.js?v=5.410"></script>
+<script src="apex-library.js?v=5.414"></script>
+<script src="apex-split.js?v=5.414"></script><!-- v5.414 not deferred/last: player chrome+split must exist on first player open -->
+<script src="apex-study.js?v=5.414"></script>
 <script src="apex-ai.js?v=5.412"></script>
 <script src="apex-phase3.js?v=5.333"></script>
 <script src="apex-pptx.js?v=5.298"></script>
 <script>__r('js/app.js');</script>
-<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.410"></script><!--VT-BUNDLE-END-->
+<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.414"></script><!--VT-BUNDLE-END-->
 <script defer src="apex-anatomy-studio.js?v=5.397"></script>
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
@@ -1662,7 +1663,8 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
 <script defer src="apex-share-target.js?v=5.334"></script>
 <script defer src="apex-google.js?v=5.338"></script>
 <script defer src="apex-generate.js?v=5.410"></script>
-<script defer src="apex-split.js?v=5.397"></script><!-- v5.360 split screen PDF/PPT + anything, zero gaps --><!-- v5.350 APEX map cancelled by Fariss --><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
+<script defer src="apex-motivator.js?v=5.414"></script><!-- v5.414 motivator/reminders/knowledge-map (trial, DEVICE UNVERIFIED) -->
+<!-- apex-split.js moved up: see after apex-library --><!-- v5.360 split screen PDF/PPT + anything, zero gaps --><!-- v5.350 APEX map cancelled by Fariss --><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
 <script>/* v5.392 keyboard: bottom toolbar hides while typing (search/chat/any text field) */
 (function(){
   var vv=window.visualViewport, baseH=0;

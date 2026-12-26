@@ -3,6 +3,7 @@ Object.defineProperty(exports,'buildPptx',{enumerable:true,get:()=>buildPptx});
 Object.defineProperty(exports,'normalizeSlideTitles',{enumerable:true,get:()=>normalizeSlideTitles});
 Object.defineProperty(exports,'detectRtl',{enumerable:true,get:()=>detectRtl});
 Object.defineProperty(exports,'SLIDE_THEMES',{enumerable:true,get:()=>THEMES});
+Object.defineProperty(exports,'normalizeImageData',{enumerable:true,get:()=>normalizeImageData});
 Object.defineProperty(exports,'deriveTheme',{enumerable:true,get:()=>deriveTheme});
 Object.defineProperty(exports,'paginateSlides',{enumerable:true,get:()=>paginateSlides});
 Object.defineProperty(exports,'DEFAULT_FONT_SCALE',{enumerable:true,get:()=>DEFAULT_FS});
@@ -58,6 +59,97 @@ const hexOf = (a) => a.map((v) => Math.max(0, Math.min(255, Math.round(v))).toSt
 const mixHex = (a, b, t) => { const x = rgbOf(a), y = rgbOf(b); return hexOf(x.map((v, i) => v * (1 - t) + y[i] * t)); };
 const lumOf = (h) => { const [r, g, b] = rgbOf(h).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const onColor = (bg, darkText) => (lumOf(bg) > 0.42 ? darkText : 'FFFFFF');
+
+/* v5.414 Fariss: «قوالب جيمني عايزها كتيرة وتصميمات كتيرة والوان» — many
+   Gemini/local composite-slide designs, grouped, selectable + previewable
+   in PPT Studio. These are editable composite templates (text/shapes),
+   honestly NOT Muse complete boards (full generated image per slide,
+   no templates/OCR — that path is untouched). Colours derive from each
+   design's primary/accent with AA-minded text contrast. */
+const mkPptTheme = (name, nameAr, group, primary, accent, dark) => {
+  const bg = dark ? mixHex(primary, '05070F', 0.82) : mixHex(primary, 'FFFFFF', 0.94);
+  const card = dark ? mixHex(primary, '0B1120', 0.72) : 'FFFFFF';
+  const titleBg = dark ? mixHex(primary, '05070F', 0.88) : mixHex(primary, '000000', 0.55);
+  const text = dark ? 'E8EDF8' : '1F2937';
+  return { name, nameAr, group, bg, card, primary, accent,
+    head: dark ? 'F8FAFC' : mixHex(primary, '000000', 0.45), text,
+    muted: mixHex(text, bg, 0.42), titleBg, titleText: 'FFFFFF',
+    sub: mixHex('FFFFFF', titleBg, 0.35), soft: mixHex(primary, bg, dark ? 0.62 : 0.86),
+    line: mixHex(text, bg, 0.86), onP: onColor(primary, '0B1120'), onA: onColor(accent, '0B1120'),
+    logo: dark ? 'FFFFFF' : mixHex(primary, '000000', 0.45) };
+};
+Object.assign(THEMES, {
+  clinicSky: mkPptTheme('Clinic Sky', 'سماء العيادة', 'طبي وسريري · Medical & Clinical', '186DAA', '12E29D', false),
+  surgicalTeal: mkPptTheme('Surgical Teal', 'أخضر الجراحة', 'طبي وسريري · Medical & Clinical', '178C7D', 'E29612', false),
+  cardioRed: mkPptTheme('Cardio Red', 'أحمر القلب', 'طبي وسريري · Medical & Clinical', 'B42236', '157AE0', false),
+  neuroViolet: mkPptTheme('Neuro Violet', 'بنفسجي الأعصاب', 'طبي وسريري · Medical & Clinical', '6234B2', '25D0B9', false),
+  boneIvory: mkPptTheme('Bone Ivory', 'عاج العظام', 'طبي وسريري · Medical & Clinical', '946F38', '31C4B0', false),
+  labMint: mkPptTheme('Lab Mint', 'نعناع المختبر', 'طبي وسريري · Medical & Clinical', '27865A', '2589D0', false),
+  xrayBlue: mkPptTheme('X-Ray Blue', 'أزرق الأشعة', 'طبي وسريري · Medical & Clinical', '244BA8', 'DCAB18', false),
+  pharmaGreen: mkPptTheme('Pharma Green', 'أخضر الصيدلة', 'طبي وسريري · Medical & Clinical', '218341', 'D6741F', false),
+  summitNavy: mkPptTheme('Summit Navy', 'كحلي القمة', 'أكاديمي هادئ · Calm Academic', '224777', 'D09D25', false),
+  libraryBrown: mkPptTheme('Library Brown', 'بني المكتبة', 'أكاديمي هادئ · Calm Academic', '82512B', '2BCA95', false),
+  sageStudy: mkPptTheme('Sage Study', 'مريمية الدراسة', 'أكاديمي هادئ · Calm Academic', '467C4F', 'AF8546', false),
+  ivoryGold: mkPptTheme('Ivory Gold', 'عاجي وذهبي', 'أكاديمي هادئ · Calm Academic', '96762C', '256FD0', false),
+  slateScholar: mkPptTheme('Slate Scholar', 'رمادي الباحث', 'أكاديمي هادئ · Calm Academic', '4D6280', 'AB6749', false),
+  deepTealCalm: mkPptTheme('Calm Deep Teal', 'فيروزي هادئ', 'أكاديمي هادئ · Calm Academic', '1F717A', 'D6991F', false),
+  plumLecture: mkPptTheme('Plum Lecture', 'برقوقي المحاضرة', 'أكاديمي هادئ · Calm Academic', '7D3A88', 'BE9C37', false),
+  oliveCampus: mkPptTheme('Olive Campus', 'زيتوني الحرم', 'أكاديمي هادئ · Calm Academic', '5E7934', 'BE7A37', false),
+  nightAtlas: mkPptTheme('Night Atlas', 'أطلس ليلي', 'داكن سينمائي · Dark Cinematic', '647BD8', '44E4CF', true),
+  midnightGold: mkPptTheme('Midnight Gold', 'ذهب منتصف الليل', 'داكن سينمائي · Dark Cinematic', '6183D1', 'DFB949', true),
+  obsidianTeal: mkPptTheme('Obsidian Teal', 'سبج وفيروزي', 'داكن سينمائي · Dark Cinematic', '4DB6CB', '49DF94', true),
+  crimsonNoir: mkPptTheme('Crimson Noir', 'قرمزي ليلي', 'داكن سينمائي · Dark Cinematic', 'D4546D', 'E4B444', true),
+  violetTheatre: mkPptTheme('Violet Theatre', 'مسرح بنفسجي', 'داكن سينمائي · Dark Cinematic', 'A270DB', '44E4CF', true),
+  carbonLime: mkPptTheme('Carbon Lime', 'كربون وليموني', 'داكن سينمائي · Dark Cinematic', '59C08C', 'A1D454', true),
+  deepOceanDark: mkPptTheme('Deep Ocean Dark', 'محيط عميق', 'داكن سينمائي · Dark Cinematic', '49A0DF', '39D1EF', true),
+  emberDark: mkPptTheme('Ember Dark', 'جمر داكن', 'داكن سينمائي · Dark Cinematic', 'DF7649', 'EFC139', true),
+  nileBlue: mkPptTheme('Nile Blue', 'أزرق النيل', 'طبيعة وحياة · Nature & Life', '1A769E', '12E27A', false),
+  saharaSand: mkPptTheme('Sahara Sand', 'رمال الصحراء', 'طبيعة وحياة · Nature & Life', 'B17E25', '18BCDC', false),
+  palmGreen: mkPptTheme('Palm Green', 'أخضر النخيل', 'طبيعة وحياة · Nature & Life', '257E31', 'D09D25', false),
+  sunsetAmber: mkPptTheme('Sunset Amber', 'كهرمان الغروب', 'طبيعة وحياة · Nature & Life', 'CF6D17', '5F12E2', false),
+  coralReef: mkPptTheme('Coral Reef', 'شعاب مرجانية', 'طبيعة وحياة · Nature & Life', 'D94426', '12C0E2', false),
+  lavenderField: mkPptTheme('Lavender Field', 'حقل اللافندر', 'طبيعة وحياة · Nature & Life', '6F4EBC', '31C462', false),
+  forestMist: mkPptTheme('Forest Mist', 'ضباب الغابة', 'طبيعة وحياة · Nature & Life', '3C7C5C', 'B88F3D', false),
+  skyDawn: mkPptTheme('Sky Dawn', 'فجر السماء', 'طبيعة وحياة · Nature & Life', '257AD0', 'E28112', false),
+  terracotta: mkPptTheme('Terracotta', 'طيني دافئ', 'دافئ وترابي · Warm & Earthy', 'B8532E', '1FD6B8', false),
+  cinnamon: mkPptTheme('Cinnamon', 'قرفة', 'دافئ وترابي · Warm & Earthy', '96562C', '25D07A', false),
+  mustardPaper: mkPptTheme('Mustard Paper', 'خردلي ورقي', 'دافئ وترابي · Warm & Earthy', 'B69120', '126DE2', false),
+  clayRose: mkPptTheme('Clay Rose', 'وردي طيني', 'دافئ وترابي · Warm & Earthy', 'AB4962', '37BE7A', false),
+  bronzeStudy: mkPptTheme('Bronze Study', 'برونز الدراسة', 'دافئ وترابي · Warm & Earthy', '9E6D2E', '25B4D0', false),
+  coffeeCream: mkPptTheme('Coffee Cream', 'قهوة وكريمة', 'دافئ وترابي · Warm & Earthy', '764F2D', '31C462', false),
+  brickClassic: mkPptTheme('Brick Classic', 'طوب كلاسيكي', 'دافئ وترابي · Warm & Earthy', 'A64030', '2589D0', false),
+  honeyWood: mkPptTheme('Honey Wood', 'عسل وخشب', 'دافئ وترابي · Warm & Earthy', 'C48C1C', '12E2C7', false),
+  pastelSky: mkPptTheme('Pastel Sky', 'سماوي باستيل', 'باستيل ناعم · Soft Pastel', '4D97CB', 'D0257A', false),
+  pastelMint: mkPptTheme('Pastel Mint', 'نعناعي باستيل', 'باستيل ناعم · Soft Pastel', '43B184', 'C47631', false),
+  pastelRose: mkPptTheme('Pastel Rose', 'وردي باستيل', 'باستيل ناعم · Soft Pastel', 'CF598A', '25B4D0', false),
+  pastelLilac: mkPptTheme('Pastel Lilac', 'ليلكي باستيل', 'باستيل ناعم · Soft Pastel', '8D6BC7', '31C47A', false),
+  pastelPeach: mkPptTheme('Pastel Peach', 'خوخي باستيل', 'باستيل ناعم · Soft Pastel', 'DD7C3C', '128CE2', false),
+  pastelLemon: mkPptTheme('Pastel Lemon', 'ليموني باستيل', 'باستيل ناعم · Soft Pastel', 'BDA928', '18BCDC', false),
+  pastelAqua: mkPptTheme('Pastel Aqua', 'مائي باستيل', 'باستيل ناعم · Soft Pastel', '37B3BE', 'D02550', false),
+  pastelSage: mkPptTheme('Pastel Sage', 'مريمي باستيل', 'باستيل ناعم · Soft Pastel', '53AC62', 'B8873D', false),
+  electricIndigo: mkPptTheme('Electric Indigo', 'نيلي كهربائي', 'جريء وحيوي · Bold & Vivid', '3323E7', 'E2AE12', false),
+  vividMagenta: mkPptTheme('Vivid Magenta', 'ماجنتا حيوية', 'جريء وحيوي · Bold & Vivid', 'DF209F', '12C0E2', false),
+  solarOrange: mkPptTheme('Solar Orange', 'برتقالي شمسي', 'جريء وحيوي · Bold & Vivid', 'F2700D', '1251E2', false),
+  royalPurple: mkPptTheme('Royal Purple', 'بنفسجي ملكي', 'جريء وحيوي · Bold & Vivid', '7828BD', 'DCAB18', false),
+  emeraldPop: mkPptTheme('Emerald Pop', 'زمردي نابض', 'جريء وحيوي · Bold & Vivid', '17A16E', 'E2129D', false),
+  cobaltPop: mkPptTheme('Cobalt Pop', 'كوبالت نابض', 'جريء وحيوي · Bold & Vivid', '1251E2', 'E29612', false),
+  rubyPop: mkPptTheme('Ruby Pop', 'ياقوتي نابض', 'جريء وحيوي · Bold & Vivid', 'D31746', '12C0E2', false),
+  turquoisePop: mkPptTheme('Turquoise Pop', 'فيروزي نابض', 'جريء وحيوي · Bold & Vivid', '13AEA9', 'E27312', false),
+  charcoalFormal: mkPptTheme('Charcoal Formal', 'فحمي رسمي', 'رسمي وأحادي · Formal & Mono', '484E5B', '9B8859', false),
+  navyFormal: mkPptTheme('Navy Formal', 'كحلي رسمي', 'رسمي وأحادي · Formal & Mono', '1D3C72', 'D69F1F', false),
+  burgundyFormal: mkPptTheme('Burgundy Formal', 'عنابي رسمي', 'رسمي وأحادي · Formal & Mono', '86273F', 'D0A525', false),
+  forestFormal: mkPptTheme('Forest Formal', 'غابي رسمي', 'رسمي وأحادي · Formal & Mono', '276847', 'C49831', false),
+  graphiteBlue: mkPptTheme('Graphite Blue', 'غرافيتي أزرق', 'رسمي وأحادي · Formal & Mono', '405A77', 'B16443', false),
+  stoneFormal: mkPptTheme('Stone Formal', 'حجري رسمي', 'رسمي وأحادي · Formal & Mono', '786A54', '5295A3', false),
+  inkBlack: mkPptTheme('Ink Black', 'حبر أسود', 'رسمي وأحادي · Formal & Mono', '2D3143', 'A59050', false),
+  pearlGrey: mkPptTheme('Pearl Grey', 'رمادي لؤلؤي', 'رسمي وأحادي · Formal & Mono', '627384', '569F95', false),
+});
+/* Group labels for the 9 original designs so the picker is fully grouped. */
+[['indigo','نيلي','أكاديمي هادئ · Calm Academic'],['teal','فيروزي','طبي وسريري · Medical & Clinical'],
+ ['dark','داكن','داكن سينمائي · Dark Cinematic'],['forest','غابي','طبيعة وحياة · Nature & Life'],
+ ['burgundy','عنابي','رسمي وأحادي · Formal & Mono'],['slate','رمادي','رسمي وأحادي · Formal & Mono'],
+ ['sand','رملي','دافئ وترابي · Warm & Earthy'],['ocean','محيطي','طبيعة وحياة · Nature & Life'],
+ ['rose','وردي','باستيل ناعم · Soft Pastel']].forEach(([k, ar, g]) => { THEMES[k].nameAr = ar; THEMES[k].group = g; });
 // base: 'indigo' | 'teal' | 'dark'; o: { primary, accent, head, bg, card, text, titleBg, font, dark } (hex without #)
 function deriveTheme(base, o = {}) {
   o = o || {}; const b = THEMES[o.dark === true ? 'dark' : base] || THEMES.indigo; const th = { ...b }; const g = (k) => HEX(o[k]);
@@ -226,11 +318,40 @@ function imgBytesOf(data) {
   if (!data) return null;
   if (data instanceof Uint8Array) return data;
   if (data instanceof ArrayBuffer) return new Uint8Array(data);
+  if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(data)) return new Uint8Array(data.buffer, data.byteOffset, data.byteLength);
   if (typeof data === 'string') {
-    const b64 = data.replace(/^data:[^,]*,/, '');
+    const b64 = data.replace(/^data:[^,]*,/, '').replace(/\s+/g, '');
+    if (!b64) return null;
     try { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; } catch (e) { return null; }
   }
+  /* v5.414 rescue: slides that already passed through a JSON clone carry
+     image bytes as a plain {0:..,1:..} object or a number array (the exact
+     shape behind Fariss's src-3-1.jpeg failure). Recover the real bytes so
+     save/download/share/retry succeed from the SAME generated slides —
+     no regeneration, no Gemini key. */
+  if (Array.isArray(data) || (typeof data === 'object' && Object.keys(data).length && Object.keys(data).every((k) => /^\d+$/.test(k)))) {
+    const n = Array.isArray(data) ? data.length : Math.max(...Object.keys(data).map(Number)) + 1;
+    if (!(n > 0) || n > 64 * 1024 * 1024) return null;
+    const u = new Uint8Array(n);
+    for (let i = 0; i < n; i++) { const v = Number(data[i]); if (!Number.isFinite(v)) return null; u[i] = v & 255; }
+    return u;
+  }
   return null;
+}
+// Normalize one slide image to a JSZip-safe ArrayBuffer, whatever shape it
+// arrived in (Uint8Array / ArrayBuffer / view / Blob / base64 / JSON-cloned
+// plain object). Returns null when there are no usable bytes (e.g. an
+// offline draft whose image data was stripped) so the caller drops only
+// that picture instead of killing the whole PPTX build.
+async function normalizeImageData(im) {
+  if (!im) return null;
+  let bytes = imgBytesOf(im.data);
+  if (!bytes && typeof Blob !== 'undefined' && im.data instanceof Blob) {
+    try { bytes = new Uint8Array(await im.data.arrayBuffer()); } catch (e) { bytes = null; }
+  }
+  if (!bytes || !bytes.length) return null;
+  const copy = new Uint8Array(bytes.length); copy.set(bytes);
+  return { ...im, data: copy.buffer };
 }
 function imgSizeOf(im) {
   if (!im) return null;
@@ -774,13 +895,24 @@ async function buildPptx(slides, opts = {}) {
     for (const k of keys) zip.file(`ppt/media/apex-logo-${k}.png`, await prepareLogo(k), { base64: true });
   }
   // Resolve real image dimensions + transcode WebP before layout.
+  // v5.414: normalize EVERY source image to an ArrayBuffer first (all
+  // save/download/share/retry paths funnel through here); a picture with
+  // no usable bytes is dropped with a warning, never a dead build.
+  const droppedImages = [];
   for (const s of slides) {
     if (!Array.isArray(s.images)) continue;
+    const kept = [];
     for (let k = 0; k < s.images.length; k++) {
-      s.images[k] = await transcodeWebp(s.images[k]);
-      const sz = imgSizeOf(s.images[k]);
-      if (sz) { s.images[k].w = s.images[k].w || sz.w; s.images[k].h = s.images[k].h || sz.h; }
+      const norm = await normalizeImageData(await transcodeWebp(s.images[k]));
+      if (!norm) { droppedImages.push(s.title || ''); continue; }
+      const sz = imgSizeOf(norm);
+      if (sz) { norm.w = norm.w || sz.w; norm.h = norm.h || sz.h; }
+      kept.push(norm);
     }
+    s.images = kept;
+  }
+  if (droppedImages.length && typeof opts.onWarnings === 'function') {
+    try { opts.onWarnings([{ code: 'image_data_missing', message: 'تعذّرت قراءة بيانات ' + droppedImages.length + ' صورة مصدرية فحُذفت من الملف وحده وبُني العرض ببقية الشرائح دون إعادة توليد. ' + droppedImages.length + ' source image(s) had unreadable data and were dropped from the file only; the deck was built from the same slides without regenerating.' }]); } catch (e) { /* caller reporting must not break the build */ }
   }
   slides.forEach((s, i) => {
     const strs = (v) => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.flatMap(strs) : v && typeof v === 'object' ? Object.values(v).flatMap(strs) : []);

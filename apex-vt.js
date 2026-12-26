@@ -66,6 +66,48 @@ const JOINT_PRESETS = [
   { id: 'tmj', n: ['مفصل الفك', 'Jaw joint'], kw: ['temporomandibular', 'mandibular', 'mandible', 'temporal bone', 'articular disc', 'maxilla'] },
 ];
 
+/* v5.414 Fariss: «مناطق» — كل مكونات المنطقة (Upper Limb مثالًا) من
+   كل الأنظمة مع تحكمه فيما يظهر/يختفي. التراكيب نفسها عناصر
+   BodyParts3D حقيقية (وحزمة الطرف السفلي الدقيق Z-Anatomy موسومة)؛
+   تجميع المنطقة مشتق derived من الحزمة وسلسلة «جزء من» واسم البنية
+   لأن البيانات لا تحمل حقل منطقة، والسلاسل غير متسقة بين الجهتين.
+   الغائب يُعلن غائبًا ولا يُخترع. الاسم إنجليزي وواحد بعد الضغط. */
+const REGIONS = [
+  { id: "upper", n: ["الطرف العلوي", "Upper limb"], packs: ["muscles-arm", "skeleton-upper"], chain: /(right|left) (free )?upper limb|muscle of upper limb|(right|left) (hand|forearm|arm)\b/i, name: /axillary (artery|vein)|brachial (artery|vein)|antebrachial|radial (artery|vein|recurrent|collateral)|ulnar (artery|vein|recurrent|collateral)|cephalic vein|basilic vein|carpal|palmar|pollicis|humerus|scapula|clavicle|\bradius\b|\bulna\b|metacarpal|scaphoid|lunate|triquetral|pisiform|trapezium|trapezoid|capitate|hamate|deltoid|biceps brachii|triceps brachii|brachialis|coracobrachialis|anconeus|pronator|supinator|brachioradialis|flexor carpi|extensor carpi|interosseous membrane of forearm|flexor retinaculum of wrist|subclavian (artery|vein)|finger|thumb|thoraco-acromial|circumflex humeral|circumflex scapular|dorsal scapular|interosseous artery|flexor digitorum (superficialis|profundus)|extensor digitorum$|extensor digiti|flexor digiti minimi of hand|abductor digiti minimi of hand|opponens|adductor pollicis|lumbricals of hand|interossei of hand|palmaris|extensor indicis|median cubital|radialis indicis|dorsal venous network of hand|dorsal metacarpal/i, excl: /brachiocephalic|digitorum (longus|brevis)|extensor digitorum longus|eye|choroid|cornea|iris|lens|sclera|vitreous|\btoe\b|foot|levator scapulae|rhomboid/i, absent: "الأعصاب غائبة في حزم BodyParts3D الحالية: لا ضفيرة عضدية ولا عصب أوسط/زندي/كعبري. كبسولات وأربطة مفاصل الكتف والمرفق والرسغ غائبة؛ الموجود فعليًا الغشاء بين العظمي للساعد وقيد العضلات القابضة للرسغ. لا عقد لمفية ولا جلد منطقة." },
+  { id: "lower", n: ["الطرف السفلي", "Lower limb"], packs: ["lower-exact", "muscles-leg", "skeleton-lower"], chain: /(right|left) (free )?lower limb|muscle of lower limb|(right|left) (foot|thigh|leg)\b/i, name: /femoral|popliteal|tibial|fibular|peroneal|saphenous|gluteal|sciatic|obturator nerve|hip bone|femur|patella|\btibia\b|\bfibula\b|calcaneus|talus|cuboid|cuneiform bone|navicular bone of foot|metatarsal|\btoe\b|plantar|calcaneal|meniscus|cruciate|knee joint|hip joint|iliotibial|piriformis|quadratus femoris|fascia lata|digitorum (longus|brevis)|extensor digitorum longus|hallucis|soleus|gastrocnemius|quadriceps|hamstring|sartorius|gracilis|adductor (longus|brevis|magnus)|pectineus|iliopsoas|psoas|iliacus|tensor fasciae|peroneus|fibularis|tibialis|popliteus|plantaris|flexor hallucis|extensor hallucis|genicular|dorsalis pedis|tarsal artery|digital artery of foot|venous arch of foot|interosseous membrane of leg|arcuate artery|perforating branch of fibular/i, excl: /eye|choroid|cornea|iris|lens|sclera|vitreous|finger|thumb|symphysis|process of organ|zone of bone|triquetral|cuneiform cartilage|pudendal/i, absent: "أعصاب BodyParts3D للطرف السفلي غائبة؛ الأعصاب والأربطة والهلالات واللفافة والعقد المعروضة من حزمة الطرف السفلي الدقيق (Z-Anatomy) وموسومة بمصدرها. كبسولتا الورك والركبة والرباطان الصليبيان من نفس الحزمة." },
+  { id: "head", n: ["الرأس والرقبة", "Head & neck"], packs: ["muscles-head", "skeleton-skull"], chain: /\bhead\b|\bface\b|(right|left) orbit|eyeball|\bneck\b/i, name: /brain|cerebr|cerebell|skull|cranium|mandible|maxilla|zygomatic|nasal|ethmoid|sphenoid|frontal bone|parietal|occipital|temporal bone|hyoid|eyeball|retina|cornea|\biris\b|\blens\b|choroid|sclera|vitreous|lacrimal|eyelid|orbit|optic|oculomotor|trochlear nerve|ophthalmic|carotid|jugular|thyroid|larynx|pharynx|tongue|gingiva|salivary|parotid|masseter|temporalis|sternocleidomastoid|scalene|pituitary|pineal|hypothalamus|thalamus|hippocampus|amygdala|caudate nucleus|putamen|globus pallidus|\binsula\b|gyrus|lobule|midbrain|\bpons\b|medulla|brainstem|diencephalon|telencephalon|forebrain|hindbrain|metencephalon|corpus callosum|fornix|commissure|internal capsule|white matter|gray matter|archicortex|epithalamus|habenula|colliculus|aqueduct|decussation|ciliary|nasociliary|infratrochlear|supra-orbital|supratrochlear|frontal nerve|ethmoidal nerve|auriculotemporal|hair of head|vocal ligament|thyrohyoid|cricothyroid|stylohyoid|pterygomandibular|check ligament|levator palpebrae|suspensory ligament of lens|trochlea of superior oblique|\batlas\b|\baxis\b|cervical vertebra|basilar artery|vertebral artery|facial|auricular|occipital artery|temporal artery|maxillary artery|lingual artery|\bmental artery\b|infraorbital|supraorbital|angular artery|dorsal nasal|palpebral|conjunctiv|corona ciliaris|tarsal plate|anterior chamber|digastric|pericallosal|callosomarginal|frontobasal|precuneal|paracentral|pontine artery|geniculate body|hypothalamic branch|communicating artery|sulcus|deep cervical artery|anterior spinal artery|lateral ventricle|third ventricle|fourth ventricle|interventricular foramen|superior oblique|inferior oblique|medial rectus|lateral rectus|superior rectus|inferior rectus|levator palpebrae|orbicularis|zygomaticus|buccinator|mentalis|procerus|corrugator|nasalis|depressor|risorius|platysma|mylohyoid|geniohyoid|styloglossus|hyoglossus|genioglossus|longus colli|longus capitis|rectus capitis/i, excl: /carpi|digitorum|pollicis|brachioradialis|pronator|supinator|wrist|retinaculum|caudate lobe|thymus/i, absent: "أعصاب قحفية جزئية فقط (بصرية/عينية/جبهية)؛ لا عصب وجهي/ثلاثي التوائم كامل ولا ضفيرة عنقية في الحزم. الغدة الدرقية نفسها غائبة (عضلات حولها فقط)." },
+  { id: "thorax", n: ["الصدر", "Thorax"], packs: ["cardio-heart", "respiratory", "skeleton-thorax"], chain: /\bthorax\b|chest wall/i, name: /\brib\b|costal|sternum|xiphoid|thoracic vertebra|intervertebral disk of .*thoracic|lung|bronch|trachea|pleura|heart|atrium|ventricle|aorta|pulmonary|vena cava|pericard|diaphragm|intercostal|thymus|oesophag|esophag|coronary|papillary|mitral|tricuspid|semilunar|chordae|azygos|hemiazygos|internal thoracic|musculophrenic|pericardiacophrenic|thoraco-acromial|lateral thoracic|pectoral|serratus anterior|subclavius|brachiocephalic (artery|vein)|subclavian (artery|vein)|costocervical|supreme intercostal|anterior intercostal|posterior intercostal|cardiac vein|interventricular vein|conus artery|septal branch of .*interventricular|hair of trunk/i, excl: /abdominal aorta|ventricle of brain|lateral ventricle|third ventricle|fourth ventricle|cerebral|carotid/i, absent: "فصوص الرئة مشتقة derived من هندسة الشعب والأوعية (لا أسطح رئة في BodyParts3D 4.0). لا غشاء تامور مستقل ولا عقد لمفية صدرية." },
+  { id: "abdomen", n: ["البطن والحوض", "Abdomen & pelvis"], packs: ["digestive", "urinary"], chain: /\babdomen\b|\bpelvis\b|abdominal segment/i, name: /liver|gallbladder|pancrea|spleen|stomach|intestin|\bcolon\b|rectum|anus|appendix|kidney|ureter|bladder|urethra|prostate|testis|epididymis|seminal|deferent|penis|adrenal|abdominal|peritoneum|mesenter|duodenum|jejunum|ileum|caecum|cecum|pylor|hepatic|portal vein|coeliac|celiac|mesenteric|iliac (artery|vein)|pelvic|levator ani|coccygeus|pubococcygeus|iliococcygeus|puborectalis|perineal|obturator internus|piriformis|diaphragm|rectus abdominis|external oblique|internal oblique|transversus abdominis|quadratus lumborum|psoas|iliacus|cremaster|dartos|scrot|vagina|uterus|ovary|fallopian|biliary|bile|cystic|splenic|gastric|gastro|oment|epiploic|phrenic artery|lumbar artery|lumbar vein|gonadal|testicular|ovarian|renal|suprarenal|inferior vena cava|abdominal aorta|common iliac|external iliac|internal iliac|gluteal (artery|vein)|pudendal|obturator (artery|vein)|umbilical|hypogastric|colic|ileocolic|appendicular artery|cecal artery|hepatovenous|articular disk of symphysis|sacral vein|sacral artery|phrenic vein|hair of trunk/i, excl: /gingiva|tongue|pharynx|larynx|digastric|masseter|temporalis|salivary|parotid|oesophag|esophag|pectoralis|lumbar vertebra|external oblique.*head/i, absent: "النموذج ذكر: لا رحم ولا مبيض ولا قناة فالوب. لا صفاق تفصيلي ولا عقد لمفية بطنية؛ الغدة الكظرية والبنكرياس من حزمة الغدد." },
+  { id: "back", n: ["الظهر والعمود الفقري", "Back & spine"], packs: ["skeleton-spine"], chain: null, name: /\bvertebra|sacrum|coccyx|intervertebral|spinal cord|spinalis|semispinalis|rotator|intertransvers|interspinal|multifidus|erector|iliocostalis|longissimus|latissimus|trapezius|rhomboid|levator scapulae|sacroiliac|\batlas\b|\baxis\b|thoracolumbar|quadratus lumborum|serratus posterior|splenius|occipitalis|frontalis/i, excl: /carotid|jugular|vertebral arter|basilar|cerebell|cerebr/i, absent: "لا أعصاب شوكية ولا عقد جذرية في الحزم؛ الحبل الشوكي قناة مركزية فقط. أربطة العمود الفقري التفصيلية غائبة." },
+];
+const regionOfMeta = (m) => { const en = String((m && m.en) || '').toLowerCase();
+  const chain = ((m && m.chain) || []).map((c) => String(c.en || '').toLowerCase()).join(' | ');
+  const out = [];
+  for (const r of REGIONS) { if (r.excl && r.excl.test(en)) continue;
+    if (r.packs.includes(m && m.pack) || (r.chain && r.chain.test(chain)) || r.name.test(en)) out.push(r.id); }
+  return out; };
+const regionMembers = (id) => { const out = []; if (!NAMES) return out;
+  for (const fj of Object.keys(NAMES)) { const m = NAMES[fj];
+    if (regionOfMeta(m).includes(id)) out.push({ fj, en: m.en, side: m.side || '', system: m.system, pack: m.pack, type: m.type || '' }); }
+  return out; };
+/* Category by what the structure IS (type), not the pack it was filed in:
+   forearm muscles sit in the sensory pack, lower-limb nerves/ligaments in
+   the lower-exact pack — toggles must say Muscles/Nerves, not pack names. */
+const regionCat = (x) => { const t = x.type || ''; const en = String(x.en || '').toLowerCase();
+  if (/retinaculum/.test(en)) return 'joints';
+  if (/^(flexor|extensor|pronator|supinator|brachioradialis|palmaris longus|abductor pollicis longus|sternothyroid|cricothyroid|oblique part of cricothyroid|straight part of cricothyroid)/.test(en)) return 'muscles'; /* misfiled in sensory/endocrine packs */
+  if (x.system === 'skeleton' || t === 'عظم') return 'bones';
+  if (t === 'عضلة' || x.system === 'muscles') return 'muscles';
+  if (['مفصل/رباط', 'رباط', 'هلال', 'محفظة', 'جراب', 'قيد', 'لفافة', 'حاجز', 'صفاق', 'غضروف'].includes(t) || x.system === 'joints') return 'joints';
+  if (t === 'عصب' || t === 'عصب/جهاز عصبي' || x.system === 'nervous') return 'nerves';
+  if (t === 'شريان' || x.system === 'cardiovascular') return 'vessels';
+  if (t === 'عقدة لمفية' || x.system === 'lymphatic') return 'lymphatic';
+  if (t === 'منطقة جلد' || t === 'جلد/نسيج خارجي' || x.system === 'skin') return 'skin';
+  return x.system; };
+const REGION_CATS = { bones: 'Bones', muscles: 'Muscles', joints: 'Joints & ligaments', nerves: 'Nerves', vessels: 'Vessels & heart', lymphatic: 'Lymphatic', skin: 'Skin', respiratory: 'Respiratory', digestive: 'Digestive', urinary: 'Urinary & genital', endocrine: 'Endocrine', sensory: 'Sensory organs' };
+if (typeof window !== 'undefined') window.__anatomyRegions = { REGIONS, regionOfMeta, regionMembers, regionCat, REGION_CATS,
+  counts: () => Object.fromEntries(REGIONS.map((r) => [r.id, regionMembers(r.id).length])) };
+
 // ---------------- names index (Arabic + English) ----------------
 let NAMES = null; let namesPromise = null;
 const normAr = (s) => String(s || '').toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
@@ -598,6 +640,9 @@ body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
 .an-pin-editor b{font-size:.95rem}
 .an-pin-editor input,.an-pin-editor textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
 .an-pin-editor textarea{min-height:64px;resize:vertical;line-height:1.6}
+.an-region-bar{display:flex;gap:6px;flex:none}.an-region-bar .an-chip{flex:none;white-space:nowrap}
+.an-root.an-studio-root .an>.an-region-bar.an-region-bar{display:flex!important;position:absolute;top:62px;inset-inline-start:8px;z-index:10}
+.an-root.an-studio-root .an>.an-list.an-list[data-anatomy-regions]:not([hidden]){display:block!important;position:absolute;top:108px;inset-inline:8px;z-index:11;max-height:62%;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px}
 `; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
@@ -773,6 +818,117 @@ async function render(root) {
     const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + L({ low: 'خفيفة', med: 'متوسطة', high: 'عالية' }[quality], quality); dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
     layerBar.hidden = true;
     SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const btn = e.currentTarget; const on = !layerOn[sy.k]; btn.setAttribute('aria-pressed', String(on)); btn.disabled = true; try { await setLayer(sy.k, on); } finally { btn.disabled = false; } } /* v5.307: capture btn — currentTarget is null after await (red disabled error) */ }, sy.n[1]); layerBar.append(b); });
+
+    /* ----- v5.414 Fariss «مناطق»: every component of a region across all
+       systems (Upper Limb: bones/muscles/joints/vessels actually present;
+       nerves absent in the packs and declared absent), with his control
+       over what shows/hides by system, side and individual component.
+       Grouping is derived (see REGIONS); structures are real elements.
+       One English label after tap and his point notes stay as they are. */
+    let regionId = null; let regionBusy = false;
+    const regionSysOff = new Set(); const regionSideOff = new Set(); const regionPartOff = new Set();
+    let preRegionVis = null; let regionQuery = '';
+    const regionPanel = h('div', { class: 'an-list', hidden: true, 'data-anatomy-regions': '1', role: 'region', 'aria-label': L('مناطق الجسم', 'Body regions') });
+    const regionBtn = h('button', { class: 'an-chip', type: 'button', 'data-anatomy-region-btn': '1', 'aria-pressed': 'false',
+      title: L('كل مكونات منطقة واحدة من كل الأنظمة، مع إظهار/إخفاء حسب النظام والمكون', 'Every component of one region across all systems, show/hide by system and component'),
+      onclick: (e) => { regionPanel.hidden = !regionPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!regionPanel.hidden)); if (!regionPanel.hidden) { regionPanel.style.setProperty('display', 'block', 'important'); regionPanel.style.setProperty('position', 'absolute', 'important'); regionPanel.style.setProperty('top', '108px', 'important'); regionPanel.style.setProperty('inset-inline', '8px', 'important'); regionPanel.style.setProperty('z-index', '11', 'important'); regionPanel.style.setProperty('max-height', '62%', 'important'); regionPanel.style.setProperty('overflow', 'auto', 'important'); regionPanel.style.setProperty('background', 'var(--surface)', 'important'); drawRegionPanel(); regionPanel.hidden = false; } else regionPanel.style.removeProperty('display'); } }, L('مناطق', 'Regions'));
+    const regionMeta = (p) => (NAMES && NAMES[p.name]) || {};
+    function applyRegionVis(frameIt) {
+      if (!regionId) return;
+      const members = new Set(regionMembers(regionId).map((x) => x.fj));
+      for (const p of parts) { const m = regionMeta(p);
+        p.visible = members.has(p.name) && !regionSysOff.has(regionCat({ system: m.system, type: m.type })) && !regionSideOff.has(m.side || 'midline') && !regionPartOff.has(p.name); }
+      if (sel >= 0 && !parts[sel].visible) { sel = -1; selBonePart = null; selAnchor = null; card.hidden = true; }
+      dimOthers = false; hlSet = null;
+      allB = computeBounds();
+      if (frameIt) goto({ yaw: cam.yaw, pitch: 0.12, dist: fitDist(), t: allB.c.slice() });
+      drawList(); dirty = true;
+    }
+    async function openRegion(id) {
+      if (regionBusy) return; regionBusy = true;
+      try {
+        if (!preRegionVis) preRegionVis = new Map(parts.map((p) => [p.name, p.visible]));
+        regionId = id; regionSysOff.clear(); regionSideOff.clear(); regionPartOff.clear(); regionQuery = '';
+        const members = regionMembers(id);
+        const present = new Set(parts.map((p) => p.name));
+        const packsNeeded = [...new Set(members.filter((x) => !present.has(x.fj)).map((x) => x.pack))];
+        drawRegionPanel(L('جارٍ تحميل حزم المنطقة…', 'Loading region packs…'));
+        for (const pack of packsNeeded) { await ensurePackLayer(pack); if (!viewerAlive) return; }
+        const now = new Set(parts.map((p) => p.name));
+        const missing = members.filter((x) => !now.has(x.fj)).length;
+        applyRegionVis(true); drawRegionPanel(missing
+          ? L(`تعذّر تحميل ${missing} مكوّنًا (حزمة غير موجودة على الجهاز بعد) — المعروض هو ما وصل فعليًا.`, `${missing} components could not load (pack not on device yet) — what shows is what actually arrived.`) : '');
+        const R = REGIONS.find((x) => x.id === id);
+        toast(R.n[1] + ' · ' + members.length + ' ' + L('مكوّنًا فعليًا', 'actual components'), 'ok');
+      } finally { regionBusy = false; }
+    }
+    function exitRegion() {
+      regionId = null; regionSysOff.clear(); regionSideOff.clear(); regionPartOff.clear();
+      if (preRegionVis) for (const p of parts) p.visible = preRegionVis.has(p.name) ? preRegionVis.get(p.name) : false; /* packs loaded for the region hide again on exit */
+      preRegionVis = null; dimOthers = false; hlSet = null; sel = -1; card.hidden = true;
+      allB = computeBounds(); goto({ yaw: cam.yaw, pitch: 0.12, dist: fitDist(), t: allB.c.slice() });
+      drawList(); drawRegionPanel(); dirty = true;
+    }
+    function drawRegionPanel(status) {
+      regionPanel.textContent = '';
+      const head = h('div', { class: 'an-row' }, h('span', { class: 'grow' }, h('b', null, L('مناطق الجسم', 'Body regions'))),
+        h('button', { type: 'button', 'aria-label': L('إغلاق المناطق', 'Close regions'), onclick: () => { regionPanel.hidden = true; regionPanel.style.removeProperty('display'); regionBtn.setAttribute('aria-pressed', 'false'); } }, '✕'));
+      regionPanel.append(head);
+      const chips = h('div', { class: 'an-bar' });
+      for (const R of REGIONS) { const n = regionMembers(R.id).length;
+        chips.append(h('button', { class: 'an-chip', type: 'button', 'data-region': R.id, 'aria-pressed': String(regionId === R.id),
+          onclick: () => openRegion(R.id) }, R.n[1] + ' · ' + n)); }
+      if (regionId) chips.append(h('button', { class: 'an-chip', type: 'button', 'data-region-exit': '1', onclick: () => exitRegion() }, L('خروج من المنطقة', 'Exit region')));
+      regionPanel.append(chips);
+      regionPanel.append(h('div', { class: 'an-row muted small' },
+        L('التجميع مشتق derived من الحزمة وسلسلة «جزء من» والاسم (لا حقل منطقة في البيانات)؛ التراكيب نفسها حقيقية من BodyParts3D، وحزمة الطرف السفلي الدقيق من Z-Anatomy وموسومة. الاسم إنجليزي ويظهر واحدًا بعد الضغط، وملاحظاتك على النقاط تبقى كما هي.',
+          'Grouping is derived from pack, part-of chain and name (the data has no region field); the structures themselves are real BodyParts3D elements, and the lower-limb exact pack is Z-Anatomy and labelled. One English name after tap; your point notes stay.')));
+      if (status) regionPanel.append(h('div', { class: 'an-row', role: 'status' }, status));
+      if (!regionId) return;
+      const R = REGIONS.find((x) => x.id === regionId);
+      const members = regionMembers(regionId);
+      regionPanel.append(h('div', { class: 'an-row small' }, h('b', null, R.n[1] + ' — ' + members.length + ' ' + L('مكوّنًا', 'components'))));
+      regionPanel.append(h('div', { class: 'an-row muted small', 'data-region-absent': '1' }, '⚠ ' + R.absent));
+      const bySys = new Map();
+      for (const x of members) { const c = regionCat(x); if (!bySys.has(c)) bySys.set(c, []); bySys.get(c).push(x); }
+      const sysBar2 = h('div', { class: 'an-bar', role: 'group', 'aria-label': L('إظهار/إخفاء حسب النظام', 'Show/hide by system') });
+      for (const [sys, list] of bySys) { const on = !regionSysOff.has(sys);
+        sysBar2.append(h('button', { class: 'an-chip', type: 'button', 'data-region-sys': sys, 'aria-pressed': String(on),
+          onclick: () => { on ? regionSysOff.add(sys) : regionSysOff.delete(sys); applyRegionVis(false); drawRegionPanel(); } },
+          (on ? '👁 ' : '🚫 ') + (REGION_CATS[sys] || sys) + ' · ' + list.length)); }
+      regionPanel.append(sysBar2);
+      const sideBar = h('div', { class: 'an-bar', role: 'group', 'aria-label': L('إظهار/إخفاء حسب الجهة', 'Show/hide by side') });
+      for (const [side, lbl] of [['right', 'Right'], ['left', 'Left'], ['midline', 'Midline']]) {
+        const n = members.filter((x) => (x.side || 'midline') === side).length; if (!n) continue;
+        const on = !regionSideOff.has(side);
+        sideBar.append(h('button', { class: 'an-chip', type: 'button', 'data-region-side': side, 'aria-pressed': String(on),
+          onclick: () => { on ? regionSideOff.add(side) : regionSideOff.delete(side); applyRegionVis(false); drawRegionPanel(); } },
+          (on ? '👁 ' : '🚫 ') + lbl + ' · ' + n)); }
+      regionPanel.append(sideBar);
+      const searchIn = h('input', { type: 'search', dir: 'ltr', placeholder: 'Filter components…', 'aria-label': L('تصفية مكونات المنطقة', 'Filter region components') });
+      searchIn.value = regionQuery;
+      searchIn.addEventListener('input', () => { regionQuery = searchIn.value; drawRegionRows(); });
+      regionPanel.append(h('div', { class: 'an-bar' }, searchIn));
+      const rowsBox = h('div', { 'data-region-rows': '1' }); regionPanel.append(rowsBox);
+      const drawRegionRows = () => { rowsBox.textContent = '';
+        const q2 = regionQuery.trim().toLowerCase();
+        const rows = members.filter((x) => !q2 || x.en.toLowerCase().includes(q2) || x.fj.toLowerCase() === q2);
+        rowsBox.append(h('div', { class: 'an-row muted small', role: 'status' },
+          L('يعرض ', 'Showing ') + Math.min(120, rows.length) + ' / ' + rows.length + L(' — صفِّ بالاسم للوصول لأي مكوّن', ' — filter by name to reach any component')));
+        for (const x of rows.slice(0, 120)) { const idx = parts.findIndex((p) => p.name === x.fj);
+          const off = regionPartOff.has(x.fj) || regionSysOff.has(regionCat(x)) || regionSideOff.has(x.side || 'midline');
+          const row = h('div', { class: 'an-row', 'data-region-part': x.fj },
+            h('button', { type: 'button', class: 'grow', style: 'text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer',
+              onclick: () => { if (idx >= 0) { if (regionPartOff.has(x.fj)) { regionPartOff.delete(x.fj); applyRegionVis(false); } choose(idx, true); } } },
+              x.en + (x.side ? ' · ' + x.side : '') + ' ',
+              h('span', { class: 'en' }, (REGION_CATS[regionCat(x)] || x.system) + (x.pack === 'lower-exact' ? ' · Z-Anatomy' : ' · BodyParts3D'))),
+            h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء المكوّن', 'Show/hide component'), 'aria-pressed': String(!off),
+              onclick: () => { regionPartOff.has(x.fj) ? regionPartOff.delete(x.fj) : regionPartOff.add(x.fj); applyRegionVis(false); drawRegionRows(); } },
+              off ? '🚫' : '👁'));
+          rowsBox.append(row); } };
+      drawRegionRows();
+    }
+
     // v5.152: capture a high-res PNG from the live 3D model (current angle/
     // highlight; name burned in only if a part was tapped — tap-to-name rule).
     const snapshot3d = async () => {
@@ -1771,7 +1927,7 @@ async function render(root) {
     };
     window.__apexAnatomyOffline = { refresh: anRefresh, scan: anScanDirect, packs: ANAT_PACKS };
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, pinBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, studioBar, anOffBar, stage, card, listPanel, dlPanel, covPanel, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, pinBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, h('div', { class: 'an-region-bar' }, regionBtn), regionPanel, studioBar, anOffBar, stage, card, listPanel, dlPanel, covPanel, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
     setTimeout(() => { anRefresh().catch(() => {}); }, 300);
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
@@ -1936,7 +2092,7 @@ async function render(root) {
         for (const seg of cur.segs) { const p = parts[seg.pi]; const it = p.items[0]; if (!it) continue; const vc = it.pos.length / 3;
           pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); { const d = [0, 1, 2].map((k) => p.center[k] - allB.c[k]); const len = Math.hypot(d[0], d[1], d[2]); const ga = seg.pi * 2.399963; const dir = len > 0.03 ? d.map((v) => v / len) : [Math.cos(ga) * 0.8, Math.sin(ga * 1.7) * 0.45, Math.sin(ga) * 0.8]; const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1; const mag = Math.min(0.6, 0.1 + len * 0.45); p._off = dir.map((v) => v / dl * mag); } for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; boneA[vo + v] = p.bone ? 1 : 0; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
           for (let k = 0; k < it.idx.length; k++) idx[io + k] = it.idx[k] + vo;
-          segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st }); vo += vc; io += it.idx.length; }
+          segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st, i0: io, ic: it.idx.length }); vo += vc; io += it.idx.length; }
         const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
         const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
         batches.push({ colArr: col, posArr: pos, vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), bb: mkBuf(gl.ARRAY_BUFFER, boneA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
@@ -1960,6 +2116,7 @@ async function render(root) {
       if (sel >= 0) showStudioCard(); else card.hidden = true;
       hlSet = hlNames ? new Set(parts.filter((x) => hlNames.has(x.name)).map((x) => x.i)) : null;
       if (hlSet && !hlSet.size) hlSet = null;
+      if (regionId) applyRegionVis(false); /* v5.414 region filter survives layer rebuilds */
       drawList(); dirty = true;
     };
     const setLayer = async (sysk, on) => { layerOn[sysk] = on;
@@ -2085,9 +2242,30 @@ async function render(root) {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.bb); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 1, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.n, b.t, 0); drawCalls++; };
       const visBatches = batches.filter((b) => inView(b));
-      if (idPass) { for (const b of visBatches) drawBatch(b); }
+      if (idPass && pickRect) { /* v5.414 pick culling: the ID pass used to vertex-process the WHOLE scene (scissor only clips fragments) then drain the pipeline in readPixels — the tap stall/dim. Now only segments whose projected bounds can touch the finger rect are drawn. */
+        const bindBatch = (b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.nb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.cb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.pb); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.ob); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.bb); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 1, gl.FLOAT, false, 0, 0);
+          gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); };
+        const px0 = pickRect[0], py0 = pickRect[1], px1 = px0 + pickRect[2], py1 = py0 + pickRect[3];
+        for (const b of visBatches) { let bound = false;
+          for (const seg of b.segs) { const p = parts[seg.pi]; if (!p || seg.ic == null) continue;
+            const c = centerOf(p); const m = VP;
+            const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) continue;
+            const sx = ((m[0] * c[0] + m[4] * c[1] + m[8] * c[2] + m[12]) / w * 0.5 + 0.5) * cv.width;
+            const sy = cv.height - (0.5 - (m[1] * c[0] + m[5] * c[1] + m[9] * c[2] + m[13]) / w * 0.5) * cv.height; /* pickRect/scissor y is bottom-origin */
+            const radPx = (p.radius + explode * 0.6) / (Math.tan(0.4) * w) * (cv.height / 2) + 4;
+            if (sx + radPx < px0 || sx - radPx > px1 || sy + radPx < py0 || sy - radPx > py1) continue;
+            if (!bound) { bindBatch(b); bound = true; }
+            gl.drawElements(gl.TRIANGLES, seg.ic, b.t, seg.i0 * (b.t === gl.UNSIGNED_INT ? 4 : 2)); drawCalls++; } } }
+      else if (idPass) { for (const b of visBatches) drawBatch(b); }
       else { gl.uniform1f(U(P, 'ghostPass'), 0); for (const b of visBatches) drawBatch(b);
-        const needGhost=!anim&&parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); // v5.235 skip empty ghost pass
+        const needGhost=parts.some(p=>{const st=stateOf(p);return st===2||st===6||st===7||st===8;}); /* v5.414 ghost during fly-to too: skipping it while anim ran made the rest of the body vanish (screen dim) for the whole 680ms camera flight; still skips an empty ghost pass */
         if(needGhost){gl.depthMask(false); gl.uniform1f(U(P, 'ghostPass'), 1); for (const b of visBatches) drawBatch(b); gl.depthMask(true);} drawBlood(VP); }
       return offscreen; }; // v5.403 id pass leaves the pick FBO bound for readPixels; caller must endPick()
 
@@ -2141,7 +2319,7 @@ async function render(root) {
       [/^mandible$/, [['Condylar process',.92,.92,.3],['Coronoid process',.82,.95,.6],['Ramus',.88,.55,.5],['Angle',.85,.12,.5],['Body',.45,.18,.6],['Mental foramen',.35,.25,.85],['Alveolar part',.45,.45,.6]]]
     ];
     function bonePartLabels(p) {
-      if (!p || p.layer !== 'skeleton' || !p.bbox) return [];
+      if (!p || !isBonePart(p) || !p.bbox) return []; /* v5.414 bones loaded as region/pack layers keep their named derived parts */
       const en = String(p.en || '').toLowerCase();
       for (const [re, list] of BONE_PARTS) if (re.test(en)) return list;
       return [];
@@ -2222,7 +2400,7 @@ async function render(root) {
           else { let ta = (p.bbox.a[k] - o[k]) / d[k], tb = (p.bbox.b[k] - o[k]) / d[k]; if (ta > tb) { const tmp = ta; ta = tb; tb = tmp; }
             t0 = Math.max(t0, ta); t1 = Math.min(t1, tb); if (t0 > t1) return null; } } }
       const pos = it.pos, idx = it.idx;
-      const stride = idx.length > 360000 ? 3 * Math.ceil(idx.length / 360000) : 3; /* sampled hit is still on a real triangle */
+      const stride = idx.length > 90000 ? 3 * Math.ceil(idx.length / 90000) : 3 /* v5.414 sampled anchor ray capped at 30k tris: still on a real triangle, far less main-thread stall on tap */; /* sampled hit is still on a real triangle */
       let bestT = Infinity, best = null;
       for (let i = 0; i + 2 < idx.length; i += stride) {
         const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3;
@@ -2243,7 +2421,7 @@ async function render(root) {
       return best; }
     function nearestSurfaceVertex(p, target) { const it = p && p.items && p.items[0]; if (!it || !it.pos) return null;
       const pos = it.pos, nrm = it.nrm, e = eyeOf(); let best = null, bestScore = Infinity;
-      const step = pos.length > 360000 ? 3 * Math.ceil(pos.length / 360000) : 3;
+      const step = pos.length > 90000 ? 3 * Math.ceil(pos.length / 90000) : 3;
       for (let i = 0; i + 2 < pos.length; i += step) {
         const dx = pos[i] - target[0], dy = pos[i + 1] - target[1], dz = pos[i + 2] - target[2];
         let score = dx * dx + dy * dy + dz * dz;
@@ -2267,7 +2445,7 @@ async function render(root) {
          surface, never in empty space. */
       const it = p.items && p.items[0]; if (!it || !it.pos) return null;
       const pos = it.pos; let best = null, bestD = Infinity;
-      const step = pos.length > 360000 ? 3 * Math.ceil(pos.length / 360000) : 3;
+      const step = pos.length > 90000 ? 3 * Math.ceil(pos.length / 90000) : 3;
       for (let i = 0; i + 2 < pos.length; i += step) {
         const wx = pos[i] - om[0], wy = pos[i + 1] - om[1], wz = pos[i + 2] - om[2];
         const along = wx * d[0] + wy * d[1] + wz * d[2]; if (along <= 0) continue;
@@ -2634,7 +2812,7 @@ async function render(root) {
 
     // ----- UI -----
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
-    function choose(i, focus, bonePart) { sel = i; selBonePart = bonePart || null; relSet.clear(); relFor = i; const p = parts[i]; dimOthers = true; boneMax = bonePartLabels(p).length > 0; if (boneMax) dprScale = Math.max(dprScale, Math.min(2.5, window.devicePixelRatio || 1)); if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.3, Math.min(3.2, p.radius * (boneMax ? 4.3 : 5.2))), t: (selAnchor && selAnchor.name === p.name ? selAnchor.point.slice() : centerOf(p).slice()) }); /* v5.410 fly to the pressed surface point, not the centre — the pressed point stays under the pointer */ showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
+    function choose(i, focus, bonePart) { sel = i; selBonePart = bonePart || null; relSet.clear(); relFor = i; const p = parts[i]; dimOthers = true; boneMax = bonePartLabels(p).length > 0; /* v5.414 no DPR boost on tap: raising dprScale resized the canvas backing store + pick FBO mid-tap (realloc + 4x fragments) and stalled/dimmed the screen; quality tier governs resolution */ if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.3, Math.min(3.2, p.radius * (boneMax ? 4.3 : 5.2))), t: (selAnchor && selAnchor.name === p.name ? selAnchor.point.slice() : centerOf(p).slice()) }); /* v5.410 fly to the pressed surface point, not the centre — the pressed point stays under the pointer */ showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
@@ -3260,7 +3438,7 @@ async function render(root) {
     window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, pickHit, surfaceAnchorAt, get selAnchor() { return selAnchor; }, pins: () => pins.map((x) => ({ ...x })), get pinMode() { return pinMode; }, togglePinMode, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       setColorMode: (mode) => { let n = 0; for (const p of parts) { if (!p._origColor) p._origColor = (p.color || [0.85,0.83,0.78]).slice(0,3); const c = window.ApexStudioColor ? window.ApexStudioColor(p, mode) : null; if (c) { p.color = c; n++; } } if (n) { buildBatches(); dirty = true; } return n; }, snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
-      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(1, Number(v))); if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; } /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }) };
+      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); dirty = true; return { clipOn, clipFrac }; }, get clip() { return { clipOn, clipFrac }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(1, Number(v))); if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; } /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }), openRegion, exitRegion, get regionId() { return regionId; }, regionState: () => ({ id: regionId, sysOff: [...regionSysOff], sideOff: [...regionSideOff], partOff: [...regionPartOff], visible: parts.filter((p) => p.visible).length }) };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
   }
 }

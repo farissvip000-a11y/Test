@@ -93,7 +93,10 @@ class El {
 function harness({ inIframe = false } = {}) {
   const view = new El(); view.id = 'view';
   const opened = []; let moCb = null;
-  const win = { ApexSplit: { open: (host) => { opened.push(host); host.classList.add('apex-split'); } },
+  // v5.414: section wrapping/restore lives in apex-split.js (openSection,
+  // proven in split-players-v5414-e2e); core only delegates.
+  const win = { ApexSplit: { open: (host) => { opened.push(host); },
+                             openSection: () => { opened.push('section'); } },
                 dispatchEvent: () => {} };
   win.self = win; win.top = inIframe ? {} : win;
   const doc = { getElementById: () => view, createElement: (t) => new El(t),
@@ -118,13 +121,7 @@ const mk = (cls) => { const e = new El(); e.className = cls; return e; };
   api.ensureSplitButton(view);
   ok(head.children.filter((c) => c._cls.has('apex-split-open')).length === 1, 'never duplicated');
   btn.onclick();
-  ok(opened.length === 1 && opened[0]._cls.has('doc-split'), 'opens existing ApexSplit on a doc-split host');
-  const first = opened[0].children[0];
-  ok(first._cls.has('apex-section-split-first') && first.children.includes(head) && first.children.includes(card),
-     'current section is the first pane, DOM/state intact');
-  opened[0].classList.remove('apex-split'); fireMo(); // ApexSplit.close()
-  ok(view.children.includes(head) && view.children.includes(card) && !view.querySelector('.doc-split'),
-     'close restores the section exactly');
+  ok(opened.length === 1 && opened[0] === 'section', 'delegates to ApexSplit.openSection (wrapping proven in v5414 e2e)');
 }
 // section without page-head (anatomy/chat): visible pill
 {
