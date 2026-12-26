@@ -6,7 +6,25 @@ function isObj(v) { return v != null && typeof v === 'object' && !Array.isArray(
 function str(v) { return v == null ? '' : String(v); }
 function trim(v) { return str(v).trim(); }
 function arr(v) { return Array.isArray(v) ? v : (v == null ? [] : [v]); }
-function clone(v) { return v == null ? v : JSON.parse(JSON.stringify(v)); }
+/* v5.414 Fariss PPTX build died: Can't read the data of 'ppt/media/src-3-1.jpeg'.
+   Root cause: this clone was JSON-only, so a source image's Uint8Array data
+   became a plain {0:255,1:216,...} object inside normalizeDeck (sRaw/qRaw),
+   which JSZip rejects. Clone must preserve binary image data exactly. */
+function clone(v) {
+  if (v == null || typeof v !== 'object') return v;
+  if (v instanceof Uint8Array) return new Uint8Array(v);
+  if (typeof ArrayBuffer !== 'undefined' && v instanceof ArrayBuffer) return v.slice(0);
+  if (typeof ArrayBuffer !== 'undefined' && ArrayBuffer.isView && ArrayBuffer.isView(v)) {
+    if (typeof DataView !== 'undefined' && v instanceof DataView) return new DataView(v.buffer.slice(v.byteOffset, v.byteOffset + v.byteLength));
+    return new v.constructor(v);
+  }
+  if (typeof Blob !== 'undefined' && v instanceof Blob) return v; // immutable; keep as-is
+  if (v instanceof Date) return new Date(v.getTime());
+  if (Array.isArray(v)) return v.map(clone);
+  var out = {};
+  Object.keys(v).forEach(function(k) { if (typeof v[k] !== 'function' && v[k] !== undefined) out[k] = clone(v[k]); });
+  return out;
+}
 function own(map, key) { return Object.prototype.hasOwnProperty.call(map, key) ? map[key] : undefined; }
 function hashId(text) {
   var h = 0x811c9dc5, s = str(text);

@@ -1157,8 +1157,8 @@ async function render(root, { params }) {
     btns.append(b('reset', t('reset'), reset, 'ghost'), b('skip', t('skip'), skip, 'ghost'));
   }
 
-  function start() { try { __r('js/features/float/float-pomo.js').unlockNoise(); } catch (e) { /* audio optional */ } st.status = 'running'; st.startedAt = st.startedAt || Date.now(); st.endsAt = Date.now() + st.remainingMs; save(); paint(); }
-  function pause() { st.remainingMs = remaining(); st.elapsedMs = (st.plannedMs - st.remainingMs); st.status = 'paused'; st.endsAt = null; save(); paint(); }
+  function start() { try { __r('js/features/float/float-pomo.js').unlockNoise(); } catch (e) { /* audio optional */ } st.status = 'running'; st.startedAt = st.startedAt || Date.now(); st.endsAt = Date.now() + st.remainingMs; save(); paint(); saveState(st).then(() => { try { __r('js/features/float/float-pomo.js').syncNoise(); } catch (e) { /* audio optional */ } }); }
+  function pause() { st.remainingMs = remaining(); st.elapsedMs = (st.plannedMs - st.remainingMs); st.status = 'paused'; st.endsAt = null; save(); paint(); saveState(st).then(() => { try { __r('js/features/float/float-pomo.js').syncNoise(); } catch (e) { /* audio optional */ } }); }
   function resume() { start(); }
   function reset() { st = { ...fresh(), cycle: st.cycle, subjectId: st.subjectId, taskId: st.taskId, documentId: st.documentId, phase: st.phase, remainingMs: durFor(st.phase), plannedMs: durFor(st.phase) }; save(); paint(); }
   async function skip() {
@@ -1201,7 +1201,7 @@ async function render(root, { params }) {
   if (pomoVisHandler) document.removeEventListener('visibilitychange', pomoVisHandler);
   tick = setInterval(() => {
     if (!onThisPage()) { clearInterval(tick); tick = null; return; }
-    if (st.status === 'running') { if (remaining() <= 0) complete(); else if (!document.hidden) paint(); }
+    if (st.status === 'running') { if (remaining() <= 0) complete(); else { if (!document.hidden) paint(); try { __r('js/features/float/float-pomo.js').tickSound(st); } catch (e) { /* audio optional */ } } }
   }, 500);
   pomoVisHandler = () => { if (!onThisPage()) return; if (st.status === 'running' && remaining() <= 0) complete(); else paint(); };
   document.addEventListener('visibilitychange', pomoVisHandler);
@@ -1222,12 +1222,8 @@ async function render(root, { params }) {
       actions: [{ label: t('cancel'), kind: 'ghost' }, { label: t('save'), onClick: async () => { const nv = {}; for (const k of ['focus', 'short', 'long', 'every']) { const n = Math.round(Number(f[k].value)); if (!(n >= Number(f[k].min) && n <= Number(f[k].max))) { toast(t('invalid_value'), 'err'); return false; } nv[k] = n; } await setPref('pomo', { ...cfg, ...nv }); Object.assign(cfg, nv); if (st.status === 'idle') { st.remainingMs = durFor(st.phase); st.plannedMs = durFor(st.phase); save(); } paint(); toast(t('saved'), 'ok'); } }] });
   }
 
-  const fl2 = __r('js/features/float/float-pomo.js');
-  const floatLabel = () => (fl2.isOn() ? (getLang() === 'ar' ? 'إخفاء مؤقت التركيز العائم' : 'Hide floating focus timer') : (getLang() === 'ar' ? 'إظهار مؤقت التركيز العائم' : 'Show floating focus timer'));
-  const paintFloat = () => { floatBtn.className = fl2.isOn() ? 'btn' : 'btn ghost'; floatBtn.title = floatLabel(); floatBtn.setAttribute('aria-label', floatLabel()); };
-  const floatBtn = h('button', { type: 'button', style: { width: '44px', height: '44px', padding: '0', borderRadius: '50%', display: 'grid', placeItems: 'center' }, onclick: () => { fl2.setOn(!fl2.isOn()); paintFloat(); }, html: icon('timer') });
-  paintFloat();
-  root.append(pageHead(t('nav_pomodoro'), t('pomodoro_sub'), floatBtn, h('button', { class: 'btn ghost', onclick: settings, html: icon('settings') + `<span>${t('customize')}</span>` })),
+  // v5.414 Fariss: floating pomodoro cancelled — no toggle button here.
+  root.append(pageHead(t('nav_pomodoro'), t('pomodoro_sub'), h('button', { class: 'btn ghost', onclick: settings, html: icon('settings') + `<span>${t('customize')}</span>` })),
     h('div', { class: 'split split-even' },
       h('div', { class: 'card pomo' }, dial, dots, btns, noiseRow(cfg), h('div', { class: 'grid cols-2', style: { width: '100%' } }, h('div', null, h('label', null, t('subject')), subjSel), h('div', null, h('label', null, t('linked_task')), taskSel))),
       h('div', { class: 'grid' }, today, h('div', { class: 'card' }, h('h3', { class: 'mb' }, t('focus_week')), chart), h('div', { class: 'card' }, h('h3', { class: 'mb' }, t('session_history')), hist))));
@@ -1289,8 +1285,11 @@ async function render(root) {
       h('label', { class: 'row field' }, t('notif_nudge_at'), h('input', { type: 'time', value: p.notif.nudgeAt || '', onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, nudgeAt: e.target.value }); await syncReviewReminder(); } })),
       h('label', { class: 'row field' }, t('review_reminder_at'), h('input', { type: 'time', value: p.notif.reviewAt || '', onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, reviewAt: e.target.value }); await syncReviewReminder(); } })),
       num('l', t('remind_before_min'), 0, 1440, () => getPrefs().notif.leadMin, async (v) => { await setPref('notif', { ...getPrefs().notif, leadMin: v }); await syncTaskReminders(await db.getAll('tasks')); }), notifState,
-      h('button', { class: 'btn ghost small', onclick: async () => { if (!(await hasPermission()) && !(await requestPermission())) return toast(t('notif_denied'), 'err'); showNow('APEX 27', t('notif_test_body')); }, html: icon('bell') + `<span>${t('send_test')}</span>` }), !isNative() ? h('p', { class: 'small muted mt-s' }, t('notif_web_note')) : null),
+      h('button', { class: 'btn ghost small', onclick: async () => { if (!(await hasPermission()) && !(await requestPermission())) return toast(t('notif_denied'), 'err'); showNow('APEX 27', t('notif_test_body'), 'test'); }, html: icon('bell') + `<span>${t('send_test')}</span>` }), !isNative() ? h('p', { class: 'small muted mt-s' }, t('notif_web_note')) : null),
     sec('planner', t('week_starts'), seg([[6, t('day_sat')], [0, t('day_sun')], [1, t('day_mon')]], p.weekStart, (v) => setPref('weekStart', v).then(() => go('settings')))));
+  { const mvHost = h('div', { id: 'apex-motivator-settings' }); // v5.414 motivator + controllable reminders + export/import
+    body.append(sec('bell', getLang() === 'ar' ? 'المحفز والتذكيرات' : 'Motivator & reminders', mvHost));
+    try { window.ApexMotivator && window.ApexMotivator.mountSettings(mvHost); } catch (e) { console.warn('motivator settings', e); } }
 
   // v5.153 AI settings: one model registry, local-only key, «اختبر الذكاء»,
   // and explicit per-destination consent for free third-party providers.
@@ -1599,11 +1598,12 @@ async function sideAll(def, store) { const d = await sideOpen(def); try { if (!d
   const os = d.transaction(store, 'readonly').objectStore(store);
   const [keys, values] = await Promise.all([sideReq(os.getAllKeys()), sideReq(os.getAll())]); return { keys, values }; } finally { d.close(); } }
 const LS_KEEP_RE = /^(apex|al_|fu\.|decisive-|pomo-state)/;
-const LS_SECRET_RE = /(key|token|secret|verifier|session|password)/i;
+const LS_SECRET_RE = /(key|token|secret|verifier|session|password|muse-config)/i; // v5.414 P0: apex-muse-config(-backup) holds Muse link tokens; never in backups, never restored from them
+const lsPrivate = (k, v) => k === 'apex-muse-config' || k === 'apex-muse-config-backup' || /(token|secret|apiKey)[\w-]*\\?"\s*:/i.test(String(v || '')); // v5.414 Claude P0
 function collectLocalStorage() { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
   if (!k || k.startsWith('apex.lower.privateSheet.') || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.220 private sheet metadata never enters backups
   const v = localStorage.getItem(k);
-  if (v != null && v.length <= 2 * 1024 * 1024) out[k] = v; } } catch (e) { /* storage unavailable */ } return out; }
+  if (v != null && v.length <= 2 * 1024 * 1024 && !/"(pending_muse_token|apex_token|mailboxToken|token)"\s*:/.test(v)) out[k] = v; /* value-level guard: token-bearing values never enter backups */ } } catch (e) { /* storage unavailable */ } return out; }
 async function collectExtras() {
   const extras = [];
   const zolai = (await sideAll(SIDE_DBS[0], 'apex_bridge')).values.map((r) => { if (r && r.kind === 'meta') { const { mailboxToken, waNumber, ...rest } = r; return rest; } return r; });
@@ -1661,8 +1661,8 @@ async function applyExtras(p, mode) {
       tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error('audio restore aborted')); });
   } finally { d.close(); } }
   if (ex.localstorage && typeof ex.localstorage === 'object') { try {
-    if (mode === 'replace') { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !k.startsWith('apex.lower.privateSheet.') && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k)) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); }
-    for (const [k, v] of Object.entries(ex.localstorage)) if (!k.startsWith('apex.lower.privateSheet.') && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && typeof v === 'string' && v.length <= 2 * 1024 * 1024) localStorage.setItem(k, v);
+    if (mode === 'replace') { const drop = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && !k.startsWith('apex.lower.privateSheet.') && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && !lsPrivate(k, localStorage.getItem(k))) drop.push(k); } drop.forEach((k) => localStorage.removeItem(k)); }
+    for (const [k, v] of Object.entries(ex.localstorage)) if (!k.startsWith('apex.lower.privateSheet.') && LS_KEEP_RE.test(k) && !LS_SECRET_RE.test(k) && !lsPrivate(k, v) && typeof v === 'string' && v.length <= 2 * 1024 * 1024) localStorage.setItem(k, v);
   } catch (e) { /* storage full/unavailable: main restore already applied */ } }
 }
 

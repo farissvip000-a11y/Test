@@ -443,12 +443,13 @@ async function boot() {
     await startRouter();
     document.getElementById('boot')?.remove(); // v5.205: splash ends at first render, before secondary inits
     window.__apexBootMs = Date.now() - (window.__apexBootStart || Date.now()); // v5.205 boot timing evidence
-    try { __r('js/features/float/float-pomo.js').init(); } catch (e) { console.warn('float pomodoro', e); }
+    // v5.414 Fariss: floating pomodoro cancelled for good — no init, no bubble.
     try { __r('js/features/lectures/lectures.js').init(); } catch (e) { console.warn('lectures', e); }
     registerSW();
     (window.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { loadQuality().catch(() => {}); }); // quality helpers load lazily, off the first-paint path
     if (!getPrefs().onboarded) { await onboarding(); } else if (!getPrefs().deviceType) { await askDevice(); }
     document.body.dataset.device = getPrefs().deviceType || '';
+    window.__apexPrefs = { getPrefs, setPref }; window.__apexNotify = { syncTasks: () => db.getAll('tasks').then(syncTaskReminders).catch(() => {}), syncReviewReminder };
     db.getAll('tasks').then(syncTaskReminders).catch(() => {});
     syncReviewReminder().catch(() => {});
     db.onChange(({ store }) => { window.__apexAutosave && window.__apexAutosave(store); if (store === 'tasks') db.getAll('tasks').then(syncTaskReminders).catch(() => {}); }); // v5.231 visible autosave on every committed write
@@ -471,42 +472,23 @@ boot();
 
 };
 __d['js/features/float/float-pomo.js'] = function(exports){'use strict';
-// Floating pomodoro bubble: draggable, animated, works on every screen. It shares the same saved state as the Pomodoro page.
+// v5.414 Fariss: «إلغاء البودومورو الطائف نهائيًا» — the floating bubble is
+// deleted (no DOM, no drag, no panel). This module now only carries the
+// pomodoro PAGE sounds: end bell, clock tick, focus noise.
 const db = __r('js/database/db.js');
-const { h, minutesToHM } = __r('js/services/utils.js');
-const { t, getLang } = __r('js/services/i18n.js');
-const { icon } = __r('js/services/icons.js');
-const { getPrefs, setPref } = __r('js/services/prefs.js');
-const { showNow } = __r('js/services/notify.js');
-const { toast } = __r('js/components/ui.js');
-
-const KEY = 'pomo-state', POS_KEY = 'apex_float_pos', ON_KEY = 'apex_float_on';
-// v4.55: the floating widget can be hidden from the Pomodoro page (saved on this device)
-const floatOn = () => localStorage.getItem(ON_KEY) !== '0';
-function applyVis() {
-  // one switch for the whole page: a flag on <html> that a CSS rule uses to hide the bubble, plus the bubble's own style
-  const off = !floatOn() || onPomoPage() || document.body.classList.contains('an-split-on') || !!document.querySelector('.pdf-viewer,.ppt-viewer'); // v5.231 split sheet; Phase2 never float over PDF/PPT readers
-  if (!document.getElementById('fp-hide-style')) { const s = document.createElement('style'); s.id = 'fp-hide-style'; s.textContent = 'html[data-fp-hidden="1"] .fp-root{display:none!important}'; document.head.append(s); }
-  document.documentElement.dataset.fpHidden = off ? '1' : '';
-  if (root) root.style.setProperty('display', off ? 'none' : 'block', 'important');
-}
-const R = 30, C = 2 * Math.PI * R;
-const ar = () => getLang() === 'ar';
-let st = null, root = null, bubble = null, panel = null, timeEl = null, phaseEl = null, bigEl = null, ringEl = null, playBtn = null, skipBtn = null, ackBtn = null;
-let ringing = false, ringTimer = null, busy = false, drag = null, noiseBtn = null;
-
+const { getPrefs } = __r('js/services/prefs.js');
+const NOISE = ['off', 'white', 'pink', 'brown'];
+const NOISE_LABEL = { off: ['إيقاف', 'Off'], white: ['ضوضاء بيضاء', 'White noise'], pink: ['ضوضاء وردية', 'Pink noise'], brown: ['ضوضاء بنية', 'Brown noise'] };
 const cfg = () => getPrefs().pomo;
-const durFor = (ph) => { const c = cfg(); return (ph === 'focus' ? c.focus : ph === 'long' ? c.long : c.short) * 60000; };
-const fresh = () => ({ phase: 'focus', status: 'idle', remainingMs: durFor('focus'), endsAt: null, startedAt: null, cycle: 0, subjectId: null, taskId: null, documentId: null, plannedMs: durFor('focus'), elapsedMs: 0 });
-const load = async () => { const s = await db.kvGet('stats', KEY, null); return s && s.phase ? s : fresh(); };
-const save = () => db.kvSet('stats', KEY, st).catch(() => {});
-const remaining = () => (!st ? 0 : st.status === 'running' ? Math.max(0, st.endsAt - Date.now()) : st.remainingMs);
-const onPomoPage = () => (location.hash || '').startsWith('#/pomodoro');
-
-// ---- sounds: bell at the end of a phase, optional tick-tock during the timer ----
-function soundOn() { return getPrefs().pomo.sound !== false; }
+let actx = null, nSrc = null, nGain = null, nKind = null;
+const noiseBufs = {};
+function ensureCtx() {
+  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+  if (actx.state === 'suspended') actx.resume().catch(() => {});
+  return actx;
+}
 function playBell() {
-  const ctx = ensureCtx(); if (!ctx || !soundOn()) return;
+  const ctx = ensureCtx(); if (!ctx || cfg().sound === false) return;
   const now = ctx.currentTime;
   [[523.25, 1, 2.6], [1046.5, 0.35, 1.9], [1568, 0.18, 1.4], [2093, 0.08, 0.9]].forEach(([f, a, dec]) => {
     const o = ctx.createOscillator(), g = ctx.createGain();
@@ -516,58 +498,19 @@ function playBell() {
     o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + dec + 0.05);
   });
 }
-function playTick(isTock) {
+let lastTickSec = -1;
+function tickSound(st) {
+  const c = cfg();
+  if (!st || st.status !== 'running' || c.tick !== true) { lastTickSec = -1; return; }
+  const sec = Math.ceil(Math.max(0, st.endsAt - Date.now()) / 1000);
+  if (sec === lastTickSec || sec <= 0) return;
+  lastTickSec = sec;
   const ctx = ensureCtx(); if (!ctx) return;
   const now = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
-  o.type = 'triangle'; o.frequency.value = isTock ? 1250 : 1900;
+  o.type = 'triangle'; o.frequency.value = sec % 2 === 0 ? 1250 : 1900;
   g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(0.32, now + 0.003);
   g.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
   o.connect(g); g.connect(ctx.destination); o.start(now); o.stop(now + 0.09);
-}
-let lastTickSec = -1;
-function tickLoop() {
-  const c = cfg();
-  if (!st || st.status !== 'running' || c.tick !== true) { lastTickSec = -1; return; }
-  const sec = Math.ceil(remaining() / 1000);
-  if (sec !== lastTickSec) { lastTickSec = sec; if (sec > 0) playTick(sec % 2 === 0); }
-}
-
-function beep() { playBell(); }
-function startRing() { if (ringTimer) return; beep(); navigator.vibrate?.([300, 150, 300]); ringTimer = setInterval(() => { beep(); navigator.vibrate?.([300, 150, 300]); }, 2000); }
-function stopRing() { clearInterval(ringTimer); ringTimer = null; ringing = false; navigator.vibrate?.(0); }
-
-async function record(ms, completed) {
-  const end = Date.now(), start0 = end - ms;
-  await db.create('pomodoros', { start: start0, end, duration: ms, planned: st.plannedMs, kind: 'focus', completed, subjectId: st.subjectId, taskId: st.taskId, documentId: st.documentId }, 'pom');
-  await db.create('sessions', { start: start0, end, duration: ms, subjectId: st.subjectId, taskId: st.taskId, documentId: st.documentId, source: 'pomodoro' }, 'ses');
-  if (st.taskId) { const k = await db.get('tasks', st.taskId); if (k) await db.put('tasks', { ...k, workLog: [...(k.workLog || []), { ts: end, minutes: Math.round(ms / 60000), note: '' }], updated: end }); }
-}
-function advance(completedFocus, auto) {
-  const c = cfg(); let next, cycle = st.cycle;
-  if (st.phase === 'focus') { if (completedFocus) cycle++; next = completedFocus && cycle % c.every === 0 ? 'long' : 'short'; } else next = 'focus';
-  st = { ...st, phase: next, cycle, status: 'idle', startedAt: null, endsAt: null, remainingMs: durFor(next), plannedMs: durFor(next), elapsedMs: 0 };
-  save();
-  if (auto && c.autoStart) start();
-}
-function start() { st.status = 'running'; st.startedAt = st.startedAt || Date.now(); st.endsAt = Date.now() + st.remainingMs; save(); }
-function pause() { st.remainingMs = remaining(); st.elapsedMs = st.plannedMs - st.remainingMs; st.status = 'paused'; st.endsAt = null; save(); }
-async function complete() {
-  const wasFocus = st.phase === 'focus';
-  if (wasFocus) await record(st.plannedMs, true);
-  showNow(t(wasFocus ? 'focus_done_title' : 'break_over_title'), t(wasFocus ? 'focus_done_body' : 'break_over_body'));
-  advance(wasFocus, true);
-  ringing = true; startRing();
-}
-
-// ---- focus noise: white / pink / brown, generated in the browser (no files needed), plays only during focus ----
-const NOISE = ['off', 'white', 'pink', 'brown'];
-const NOISE_LABEL = { off: ['إيقاف', 'Off'], white: ['ضوضاء بيضاء', 'White noise'], pink: ['ضوضاء وردية', 'Pink noise'], brown: ['ضوضاء بنية', 'Brown noise'] };
-let actx = null, nSrc = null, nGain = null, nKind = null;
-const noiseBufs = {};
-function ensureCtx() {
-  if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
-  if (actx.state === 'suspended') actx.resume().catch(() => {});
-  return actx;
 }
 function noiseBuffer(kind) {
   if (noiseBufs[kind]) return noiseBufs[kind];
@@ -585,10 +528,11 @@ function noiseBuffer(kind) {
   return (noiseBufs[kind] = buf);
 }
 function noiseOff() { if (nSrc) { try { nSrc.stop(); } catch (e) {} nSrc.disconnect(); nSrc = null; } nKind = null; }
-// called from a click (user gesture) so browsers allow the sound to start
 function unlockNoise() { ensureCtx(); }
-function syncNoise() {
+async function syncNoise() {
   const c = cfg(); const kind = NOISE.includes(c.noise) ? c.noise : 'off';
+  let st = null;
+  try { st = await db.kvGet('stats', 'pomo-state', null); } catch (e) { /* ignore */ }
   const want = kind !== 'off' && st && st.status === 'running' && st.phase === 'focus';
   if (!want) return noiseOff();
   const ctx = ensureCtx(); if (!ctx) return;
@@ -600,190 +544,12 @@ function syncNoise() {
     nSrc.connect(nGain); nGain.connect(ctx.destination); nSrc.start(); nKind = kind;
   } else nGain.gain.value = vol;
 }
-async function cycleNoise() {
-  const c = cfg(); const next = NOISE[(NOISE.indexOf(c.noise || 'off') + 1) % NOISE.length];
-  unlockNoise();
-  await setPref('pomo', { ...getPrefs().pomo, noise: next });
-  syncNoise();
-}
-
-function paint() {
-  applyVis(); // checked on every refresh too, so the bubble never comes back on another page
-  if (!root) return;
-  root.style.display = onPomoPage() ? 'none' : '';
-  const rem = remaining(), total = st.plannedMs || durFor(st.phase) || 1;
-  const m = Math.floor(rem / 60000), s = Math.ceil((rem % 60000) / 1000);
-  const mm = s === 60 ? m + 1 : m, ss = s === 60 ? 0 : s;
-  const txt = `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
-  timeEl.textContent = txt; bigEl.textContent = txt;
-  phaseEl.textContent = t('phase_' + st.phase);
-  ringEl.setAttribute('stroke-dashoffset', String(C * (1 - Math.max(0, Math.min(1, rem / total)))));
-  root.classList.toggle('is-break', st.phase !== 'focus');
-  root.dataset.state = ringing ? 'ring' : st.status === 'running' ? 'running' : 'idle';
-  const run = st.status === 'running';
-  playBtn.innerHTML = ringing ? icon('check') + `<span>${ar() ? 'تم' : 'Done'}</span>` : run ? icon('pause') + `<span>${ar() ? 'إيقاف' : 'Pause'}</span>` : icon('play') + `<span>${ar() ? 'تشغيل' : 'Start'}</span>`;
-  playBtn.className = ringing || !run ? 'primary' : '';
-  ackBtn.hidden = !ringing;
-  skipBtn.innerHTML = icon('skip') + `<span>${ar() ? 'تخطي' : 'Skip'}</span>`;
-  bubble.setAttribute('aria-label', `${t('nav_pomodoro')} ${txt}`);
-  const nk = NOISE.includes(cfg().noise) ? cfg().noise : 'off';
-  noiseBtn.innerHTML = icon('bell') + `<span>${NOISE_LABEL[nk][ar() ? 0 : 1]}</span>`;
-}
-
-async function refresh() {
-  if (busy || !root) return;
-  busy = true;
-  try {
-    st = await load();
-    if (!onPomoPage() && st.status === 'running' && remaining() <= 0 && !ringing) await complete();
-    paint(); syncNoise();
-  } catch (e) { console.warn('float pomodoro', e); }
-  finally { busy = false; }
-}
-
-function place(x, y) {
-  const w = root.offsetWidth || 70, hh = root.offsetHeight || 70;
-  // Phase4+6: never cover page head/top actions, never sit on bottom nav.
-  const nav = document.getElementById('bottomnav');
-  const navH = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
-  const nx = Math.min(Math.max(4, x), window.innerWidth - w - 4);
-  const ny = Math.min(Math.max(120, y), Math.max(120, window.innerHeight - navH - hh - 8));
-  root.style.left = nx + 'px'; root.style.top = ny + 'px'; root.style.right = 'auto'; root.style.bottom = 'auto';
-  return { x: nx, y: ny };
-}
-function restorePos() {
-  // Phase4: a saved position from another screen used to cover top buttons
-  // (cards study / library actions). Always start docked in the reserved
-  // slot; dragging still works within the session.
-  dock();
-}
-function dock() {
-  if (!root) return;
-  root.style.left = ''; root.style.top = ''; root.style.right = ''; root.style.bottom = '';
-  try { localStorage.removeItem(POS_KEY); } catch (e) { /* ignore */ }
-}
-// Phase6: rotation/resize must never strand the timer off-screen or over
-// the bottom navigation; re-clamp the dragged position to the new size.
-window.addEventListener('resize', () => {
-  if (!root || !root.style.left) return;
-  const nav = document.getElementById('bottomnav');
-  const navH = nav && getComputedStyle(nav).display !== 'none' ? nav.offsetHeight : 0;
-  const p = place(root.offsetLeft, Math.min(root.offsetTop, window.innerHeight - navH - (root.offsetHeight || 56) - 8));
-  try { localStorage.setItem(POS_KEY, JSON.stringify(p)); } catch (e) { /* ignore */ }
-}, { passive: true });
-
-function build() {
-  const style = document.createElement('style');
-  style.id = 'fp-style';
-  style.textContent = `
-    .fp-root{position:fixed;right:10px;bottom:96px;width:56px;height:56px;z-index:950;touch-action:none;user-select:none;-webkit-user-select:none;opacity:.9;transition:opacity .2s ease}.fp-root:active,.fp-root:focus-within{opacity:1}
-    .fp-bubble{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center;cursor:grab;
-      background:radial-gradient(circle at 30% 25%,#9B82F0,#6948CC 55%,#2A1B5E);
-      box-shadow:0 10px 26px rgba(105,72,204,.45),inset 0 1px 0 rgba(255,255,255,.35)}
-    .fp-bubble:active{cursor:grabbing}
-    .fp-root.is-break .fp-bubble{background:radial-gradient(circle at 30% 25%,#2CC3A2,#0E7C66 55%,#064E3B)}
-    .fp-root[data-state=running] .fp-bubble{animation:fpFloat 4s ease-in-out infinite}
-    .fp-root[data-state=ring] .fp-bubble{animation:fpShake .5s ease-in-out infinite}
-    .fp-bubble svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
-    .fp-track{fill:none;stroke:rgba(255,255,255,.25);stroke-width:5}
-    .fp-ring{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-dasharray:${C};transition:stroke-dashoffset .9s linear}
-    .fp-time{position:relative;color:#fff;font-weight:800;font-size:.85rem;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px rgba(0,0,0,.35);pointer-events:none}
-    .fp-panel{position:absolute;bottom:82px;right:0;min-width:220px;background:var(--card-bg,#fff);color:var(--text,#0f172a);border:1px solid var(--border,#e5e7eb);border-radius:18px;padding:12px 14px;box-shadow:0 16px 40px rgba(2,6,23,.28);animation:fpPop .25s ease-out}
-    .fp-panel[hidden]{display:none}
-    .fp-phase{font-size:.8rem;opacity:.7;text-align:center}
-    .fp-big{display:block;text-align:center;font-size:1.9rem;font-weight:700;font-variant-numeric:tabular-nums;margin:2px 0 8px}
-    .fp-btns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
-    .fp-btns button{display:inline-flex;align-items:center;gap:4px;border:0;border-radius:12px;padding:8px 10px;min-height:44px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;background:var(--accent-soft,#EFEAFB);color:var(--accent,#6948CC)}
-    .fp-btns button.primary{background:var(--accent,#6948CC);color:#fff}
-    .fp-btns button[hidden]{display:none}
-    .fp-btns button svg{width:16px;height:16px}
-    @keyframes fpFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-    @keyframes fpGlow{0%,100%{box-shadow:0 10px 26px rgba(105,72,204,.45)}50%{box-shadow:0 0 0 8px rgba(105,72,204,.12),0 10px 34px rgba(105,72,204,.7)}}
-    @keyframes fpShake{0%,100%{rotate:0deg}25%{rotate:-9deg}75%{rotate:9deg}}
-    @keyframes fpPop{from{opacity:0;transform:scale(.9) translateY(6px)}to{opacity:1;transform:none}}
-    @media(max-width:600px){.fp-root{width:44px;height:44px;right:8px;bottom:calc(84px + env(safe-area-inset-bottom,0px));opacity:.78}.fp-time{font-size:.68rem}.fp-panel{bottom:52px}}
-    .fp-root.mini{width:40px;height:40px;opacity:.65}.fp-root.mini .fp-time{font-size:.62rem}
-    @media (prefers-reduced-motion: reduce){.fp-bubble{animation:none!important}}
-  `;
-  document.head.append(style);
-
-  const svgHtml = `<svg viewBox="0 0 80 80" aria-hidden="true"><circle class="fp-track" cx="40" cy="40" r="${R}"/><circle class="fp-ring" cx="40" cy="40" r="${R}" stroke-dashoffset="${C}"/></svg>`;
-  timeEl = h('span', { class: 'fp-time' });
-  phaseEl = h('span');
-  bigEl = h('b', { class: 'fp-big' });
-  ringEl = null;
-  bubble = h('div', { class: 'fp-bubble', role: 'button', tabindex: '0', 'aria-label': ar() ? 'مؤقت التركيز' : 'Focus timer', 'aria-haspopup': 'dialog', html: svgHtml });
-  bubble.append(timeEl);
-  ringEl = bubble.querySelector('.fp-ring');
-
-  playBtn = h('button', { onclick: () => {
-    unlockNoise();
-    if (ringing) { stopRing(); paint(); return; }
-    if (st.status === 'running') pause(); else start();
-    paint();
-  } });
-  skipBtn = h('button', { onclick: async () => {
-    const spent = st.plannedMs - remaining();
-    if (st.phase === 'focus' && st.status !== 'idle' && spent >= 60000) await record(spent, false);
-    stopRing(); advance(false, false); paint();
-  } });
-  ackBtn = h('button', { onclick: () => { stopRing(); paint(); }, html: icon('check') + `<span>${ar() ? 'تم' : 'Done'}</span>` });
-  noiseBtn = h('button', { onclick: () => cycleNoise() });
-  ackBtn.hidden = true;
-  const miniBtn = h('button', { onclick: () => { root.classList.toggle('mini'); try{localStorage.setItem('apex_float_mini',root.classList.contains('mini')?'1':'0');}catch(e){} }, html: `<span>${ar() ? 'تصغير' : 'Mini'}</span>` });
-  const openBtn = h('button', { onclick: () => { location.hash = '#/pomodoro'; }, html: icon('timer') + `<span>${t('nav_pomodoro')}</span>` });
-
-  panel = h('div', { class: 'fp-panel', hidden: true },
-    h('div', { class: 'fp-phase' }, phaseEl), bigEl,
-    h('div', { class: 'fp-btns' }, playBtn, skipBtn, ackBtn, noiseBtn, miniBtn, openBtn));
-
-  root = h('div', { class: 'fp-root', 'data-state': 'idle' }, panel, bubble);
-  document.body.append(root);
-
-  // drag to move; a short tap opens the quick panel
-  bubble.addEventListener('pointerdown', (e) => {
-    const r = root.getBoundingClientRect();
-    drag = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, moved: false };
-    bubble.setPointerCapture?.(e.pointerId);
-  });
-  bubble.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.moved && Math.hypot(dx, dy) < 6) return;
-    drag.moved = true; place(drag.l + dx, drag.t + dy);
-  });
-  const endDrag = () => {
-    if (!drag) return;
-    if (drag.moved) { const r = root.getBoundingClientRect(); localStorage.setItem(POS_KEY, JSON.stringify({ x: r.left, y: r.top })); }
-    else panel.hidden = !panel.hidden;
-    drag = null;
-  };
-  bubble.addEventListener('pointerup', endDrag);
-  bubble.addEventListener('pointercancel', () => { drag = null; });
-  bubble.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); panel.hidden = !panel.hidden; } });
-  restorePos(); try{ if(localStorage.getItem('apex_float_mini')==='1'||window.innerWidth<=430) root.classList.add('mini'); }catch(e){}
-}
-
-function init() {
-  if (document.getElementById('fp-style')) return;
-  build();
-  applyVis();
-  refresh();
-  // Adaptive polling: fast only while a timer runs, slow when idle, and paused while the tab is hidden.
-  const poll = async () => { if (!document.hidden) await refresh(); setTimeout(poll, document.hidden ? 15000 : st && st.status === 'running' ? 1000 : 4000); };
-  const tickPoll = () => { if (!document.hidden || (st && st.status === 'running' && cfg().tick === true)) { applyVis(); tickLoop(); } setTimeout(tickPoll, document.hidden ? 2000 : st && st.status === 'running' ? (cfg().tick === true ? 250 : 1000) : 3000); };
-  poll(); tickPoll();
-  window.addEventListener('hashchange', () => { dock(); if (!st) return; applyVis(); paint(); });
-  window.addEventListener('popstate', applyVis);
-  window.addEventListener('pageshow', applyVis);
-  window.addEventListener('resize', () => { const r = root.getBoundingClientRect(); place(r.left, r.top); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-}
-exports.init = init;
-exports.isOn = floatOn;
-exports.setOn = (on) => { localStorage.setItem(ON_KEY, on ? '1' : '0'); applyVis(); };
+exports.init = () => { document.querySelectorAll('.fp-root').forEach((el) => el.remove()); };
+exports.isOn = () => false;
+exports.setOn = () => {};
 exports.unlockNoise = unlockNoise;
 exports.playBell = playBell;
+exports.tickSound = tickSound;
 exports.syncNoise = syncNoise;
 exports.NOISE = NOISE;
 exports.NOISE_LABEL = NOISE_LABEL;
@@ -1400,6 +1166,7 @@ async function render(root) {
           h('button', { class: 'btn ghost', type: 'button', 'data-home-action': 'view-plan', 'aria-label': lang === 'ar' ? 'عرض الخطة' : 'View plan', onclick: () => go('planner'), html: icon('planner') + `<span>${lang === 'ar' ? 'عرض الخطة' : 'View plan'}</span>` }))),
       h('img', { src: 'assets/illustrations/welcome.svg', alt: '' })));
 
+  const motHost = h('div', { id: 'apex-motivator-home' }); root.append(motHost); try { window.ApexMotivator && window.ApexMotivator.mountHome(motHost); } catch (e) { console.warn('motivator', e); } // v5.414 personal motivator
   const dash = h('div', { class: 'dash' });
   const brief = h('a', { class: 'card', href: '#/brain', style: { gridColumn: '1 / -1' } }, h('div', { class: 'small muted' }, '…'));
   const xc = h('div', { style: { margin: '14px 0' } }); root.append(xc); dash.append(brief); __r('js/services/agent.js').countdownBoard({ prompt: true }).then((el) => { if (el) xc.append(el); }).catch(() => {});
@@ -1509,7 +1276,7 @@ function loadQuality() {
 // button and UI deleted everywhere; its data is converted inside the studio,
 // original DB untouched). Lazy iframe page, zero boot cost. Floating buttons
 // (excellence/AI/Zolai/timer/features) are hidden while the studio is open.
-const FLOATER_SEL = '#apex-ai-fab,#apex233-btn,.fp-root';
+const FLOATER_SEL = '#apex-ai-fab,#apex233-btn';
 const mindStudioModule = { render(view) {
   const ar = document.documentElement.lang !== 'en';
   /* v5.350 Fariss: auto full screen with cancel + back, fix phone freeze.
@@ -1575,43 +1342,24 @@ const ROUTES = {
   mindstudio:() => Promise.resolve(mindStudioModule)
 };
 const routeNames = Object.keys(ROUTES);
-// v5.410 Fariss: «زر تقسيم ظاهر في كل قسم رئيسي يفتح التقسيم الموجود».
-// One button per section render: into .page-head when the section has one,
-// else the home hero row / Mind Studio bar, else a small pill above the
-// bottom bar (anatomy, AI chat...). It opens the EXISTING split
-// (apex-split.js ApexSplit.open): a reader/player already on screen keeps
-// its real .doc-split; any other section becomes the first pane (its DOM
-// moves in, state intact) and the existing second pane opens beside it.
-// Closing the split moves the section back untouched. Never inside the
-// split's own second-pane iframe (no nesting), never duplicated.
+// v5.410 Fariss: «زر تقسيم ظاهر في كل قسم رئيسي يفتح التقسيم الموجود»;
+// v5.414: best place per section without covering anything — page head,
+// Mind Studio bar, home hero, anatomy nav bar, chat head — else a small
+// pill at the top corner (never over the composer/bottom controls).
+// Opening delegates to apex-split.js (openSection), which wraps the
+// section as first pane, confines its fixed chrome to the pane, and
+// restores split after navigation. Never in the second-pane iframe.
 function openSectionSplit() {
   if (window.top !== window.self) return;
-  const view = document.getElementById('view'); if (!view) return;
   const run = () => {
     if (!window.ApexSplit) { toast(getLang() === 'ar' ? 'التقسيم غير متاح الآن' : 'Split is not available right now', 'err'); return; }
     if (document.fullscreenElement) { try { document.exitFullscreen(); } catch (e) {} }
-    const existing = view.querySelector('.doc-split');
-    if (existing) { window.ApexSplit.open(existing); return; } // reader/player: existing split, toggle
-    const host = document.createElement('div');
-    host.className = 'doc-split apex-section-split';
-    const first = document.createElement('div');
-    first.className = 'apex-section-split-first';
-    while (view.firstChild) first.appendChild(view.firstChild);
-    host.appendChild(first); view.appendChild(host);
-    window.ApexSplit.open(host);
-    // close() strips .apex-split: put the section back exactly as it was
-    const mo = new MutationObserver(() => {
-      if (host.classList.contains('apex-split')) return;
-      mo.disconnect();
-      while (first.firstChild) view.insertBefore(first.firstChild, host);
-      host.remove();
-      window.dispatchEvent(new Event('resize'));
-    });
-    mo.observe(host, { attributes: true, attributeFilter: ['class'] });
+    if (window.ApexSplit.openSection) window.ApexSplit.openSection();
+    else { const ex = document.querySelector('.doc-split'); if (ex) window.ApexSplit.open(ex); }
   };
   if (window.ApexSplit) run();
   else { // apex-split.js is deferred; load once on first tap if not ready
-    const s = document.createElement('script'); s.src = 'apex-split.js';
+    const s = document.createElement('script'); s.src = 'apex-split.js?v=5.414';
     s.onload = run; s.onerror = run; document.head.appendChild(s);
   }
 }
@@ -1620,12 +1368,29 @@ function ensureSplitButton(view) {
   if (window.top !== window.self || !view) return;
   // sections that redraw themselves (draw()) can drop the button with the
   // old head: watch #view's direct children only (never subtree — the
-  // v5.364 freeze lesson) and re-add; the guard below makes it a no-op
-  // whenever the button (or a reader) is already there.
+  // v5.364 freeze lesson) and re-add.
   if (__splitBtnMo) __splitBtnMo.disconnect();
-  __splitBtnMo = new MutationObserver(() => ensureSplitButton(view));
-  __splitBtnMo.observe(view, { childList: true });
-  if (view.querySelector('.apex-split-open,.doc-split')) return; // reader/player has its own
+  let queued = false;
+  __splitBtnMo = new MutationObserver(() => {
+    // sections rebuild their own head/nav after render (anatomy studio,
+    // chat): watch subtree, but only act when the button is actually gone
+    const cur = document.getElementById('view') || view;
+    const curBtn = cur.querySelector('.apex-split-open');
+    if (queued || cur.querySelector('.doc-split')) return;
+    if (curBtn && !(cur.querySelector('.an-top') && curBtn.getBoundingClientRect().width === 0)) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; ensureSplitButton(document.getElementById('view') || view); });
+  });
+  // observe #main, not just #view: anatomy studio replaces the #view
+  // node itself, which orphaned a view-only observer (button vanished)
+  __splitBtnMo.observe(document.getElementById('main') || view, { childList: true, subtree: true });
+  const existingSplit = view.querySelector('.apex-split-open');
+  if (existingSplit) { // anatomy studio hides .an-nav: move button to visible studio top bar
+    const top = view.querySelector('.an-top');
+    if (top && !top.contains(existingSplit) && existingSplit.getBoundingClientRect().width === 0) top.appendChild(existingSplit);
+    return;
+  }
+  if (view.querySelector('.doc-split')) return; // reader/player has its own
   const ar = getLang() === 'ar';
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'btn ghost sm apex-split-open';
@@ -1634,12 +1399,12 @@ function ensureSplitButton(view) {
                : 'Split screen: this section plus any other section, zero gaps';
   b.setAttribute('aria-label', b.title);
   b.onclick = openSectionSplit;
-  const head = view.querySelector('.page-head');
-  const bar = view.querySelector('.apex-mindstudio-bar');
-  const heroRow = view.querySelector('.hero .row');
-  if (head) head.appendChild(b);
-  else if (bar) bar.appendChild(b);
-  else if (heroRow) heroRow.appendChild(b);
+  const slot = view.querySelector('.page-head') ||
+               view.querySelector('.apex-mindstudio-bar') ||
+               view.querySelector('.hero .row') || view.querySelector('.an-top') ||
+               view.querySelector('.an-nav .an-bar') || view.querySelector('.an-nav') ||
+               view.querySelector('.apex-chat-head');
+  if (slot) slot.appendChild(b);
   else { b.classList.add('apex-split-float'); view.appendChild(b); }
 }
 
@@ -1851,6 +1616,25 @@ async function hasPermission() {
 }
 
 const numId = (s) => { let h = 7; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return Math.abs(h) % 2147483000 + 1; };
+// v5.414 controllable reminders: type switches, low adjustable daily cap,
+// quiet hours, snooze. Policy mirrors ApexMotivatorCore.reminderDecision.
+const NOTIF_SENT_KEY = 'apex.notif.sent.v1'; const NOTIF_SNOOZE_KEY = 'apex.notif.snooze.v1';
+const notifDay = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+function notifSentToday() { try { const v = JSON.parse(localStorage.getItem(NOTIF_SENT_KEY) || '{}'); return v.day === notifDay() ? (v.count || 0) : 0; } catch (e) { return 0; } }
+function notifMarkSent() { try { localStorage.setItem(NOTIF_SENT_KEY, JSON.stringify({ day: notifDay(), count: notifSentToday() + 1 })); } catch (e) { /* ignore */ } }
+function notifSnoozedUntil(type) { try { return (JSON.parse(localStorage.getItem(NOTIF_SNOOZE_KEY) || '{}'))[type] || 0; } catch (e) { return 0; } }
+function reminderAllowed(type, at = new Date()) {
+  const n = getPrefs().notif || {};
+  if (!n.enabled) return { fire: false, reason: 'off' };
+  if (type !== 'test' && n.types && n.types[type] === false) return { fire: false, reason: 'type-off' };
+  const sn = notifSnoozedUntil(type); if (sn > at.getTime()) return { fire: false, reason: 'snoozed', until: sn };
+  const core = (typeof window !== 'undefined' && window.ApexMotivatorCore) || null;
+  if (type !== 'test' && core && core.inQuietHours(at, n.quietStart, n.quietEnd)) return { fire: false, reason: 'quiet' };
+  const cap = Math.max(1, Math.min(20, Number(n.dailyCap) || 3));
+  if (type !== 'test' && notifSentToday() >= cap) return { fire: false, reason: 'cap' };
+  return { fire: true, reason: 'ok' };
+}
+function repeatAllowsToday() { const n = getPrefs().notif || {}; const core = (typeof window !== 'undefined' && window.ApexMotivatorCore) || null; return core ? core.repeatAllows(n.repeat || 'daily', new Date()) : true; }
 
 function taskTime(task) {
   if (!task.date || !task.start) return null;
@@ -1858,7 +1642,8 @@ function taskTime(task) {
   d.setHours(Math.floor(m / 60), m % 60, 0, 0); return d.getTime();
 }
 
-async function showNow(title, body) {
+async function showNow(title, body, type = 'task') {
+  if (!reminderAllowed(type).fire) return false; // v5.414 off/type/quiet/cap/snooze gate (test bypasses cap+quiet only)
   try {
     if (isNative() && plugin()) {
       await plugin().schedule({ notifications: [{ id: numId(title + Date.now()), title, body, schedule: { at: new Date(Date.now() + 400) } }] });
@@ -1866,24 +1651,35 @@ async function showNow(title, body) {
       /* v5.355 Fariss: notifications stopped — on Android Chrome the
          Notification constructor throws (SW registration must show it),
          and the throw was swallowed, so NOTHING ever appeared. */
-      const opts = { body, icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', tag: 'apex27-' + title, renotify: true, data: { url: './' } };
+      const opts = { body, icon: 'icon-192.png', badge: 'icon-192.png', dir: 'rtl', lang: 'ar', tag: 'apex27-' + type + '-' + title, renotify: true, data: { url: './#/settings?snooze=' + type, type }, actions: type === 'test' ? [] : [{ action: 'snooze', title: 'تأجيل' }, { action: 'open', title: 'فتح APEX' }] };
       let shown = false;
       try {
         const reg = navigator.serviceWorker && await navigator.serviceWorker.ready;
         if (reg && reg.showNotification) { await reg.showNotification(title, opts); shown = true; }
       } catch (e) { /* fall through to constructor (desktop) */ }
       if (!shown) new Notification(title, opts);
-    }
-  } catch (e) { console.warn(e); }
+    } else return false;
+    notifMarkSent(); return true;
+  } catch (e) { console.warn(e); return false; }
 }
 
 // Re-schedule reminders for all upcoming, not-done tasks.
 async function syncTaskReminders(tasks) {
   const { notif } = getPrefs();
   timers.forEach(clearTimeout); timers = [];
-  if (!notif.enabled) { await cancelAll(); return 0; }
+  if (!notif.enabled || (notif.types && notif.types.task === false)) { timers.forEach(clearTimeout); timers = []; await cancelAll(); return 0; } // v5.414 full-off/type-off cancels everything, incl. completed-task timers via resync on db change
   const now = Date.now(); const lead = (notif.leadMin || 0) * 60000;
-  const upcoming = tasks.filter((t) => !t.done && taskTime(t) && taskTime(t) - lead > now).sort((a, b) => taskTime(a) - taskTime(b)).slice(0, 60);
+  const core = (typeof window !== 'undefined' && window.ApexMotivatorCore) || null;
+  const cap = Math.max(1, Math.min(20, Number(notif.dailyCap) || 3));
+  const perDay = {};
+  const upcoming = tasks.filter((t) => !t.done && taskTime(t) && taskTime(t) - lead > now) // completed tasks never scheduled; resync on completion cancels pending
+    .sort((a, b) => taskTime(a) - taskTime(b))
+    .filter((t) => { const fireAt = new Date(taskTime(t) - lead);
+      if (core && core.inQuietHours(fireAt, notif.quietStart, notif.quietEnd)) return false;
+      const k = notifDay(fireAt); perDay[k] = (perDay[k] || 0) + 1;
+      const already = k === notifDay() ? notifSentToday() : 0;
+      return already + perDay[k] <= cap; })
+    .slice(0, 60);
   if (isNative() && plugin()) {
     try {
       const pending = await plugin().getPending();
@@ -1892,7 +1688,7 @@ async function syncTaskReminders(tasks) {
     } catch (e) { console.warn('notif schedule failed', e); }
   } else {
     upcoming.filter((t) => taskTime(t) - lead - now < 86400000).forEach((t) => {
-      timers.push(setTimeout(() => showNow(t.title, t.target || t.start), taskTime(t) - lead - now));
+      timers.push(setTimeout(() => showNow(t.title, t.target || t.start, 'task'), taskTime(t) - lead - now));
     });
   }
   return upcoming.length;
@@ -1919,7 +1715,7 @@ async function fireReview() {
     try { if ((getPrefs().notif || {}).topics !== false) { const f = ((await __r('js/services/academic-core.js').briefing()).focus || []).filter((x) => x.mastery && x.mastery.state === 'needs_revision'); w = f.length; top = f[0] ? f[0].name : ''; } } catch (e) { /* core unavailable: keep the old behaviour */ }
     if (!n && !w) return;
     if (!isNative() && (!('Notification' in window) || Notification.permission !== 'granted')) return; // nothing would be shown: do not mark as sent
-    await showNow(t('review_due_title'), [n ? t('review_due_body', { n }) : '', w ? t('notif_weak_body', { w, top }) : '', await __r('js/services/agent.js').quizLine()].filter(Boolean).join(' · '));
+    const shown = await showNow(t('review_due_title'), [n ? t('review_due_body', { n }) : '', w ? t('notif_weak_body', { w, top }) : '', await __r('js/services/agent.js').quizLine()].filter(Boolean).join(' · '), 'review'); if (!shown) return; // quiet/cap/type-off: do not mark as sent
     try { localStorage.setItem(REVIEW_DAY_KEY, dayKey()); } catch (e) { /* storage blocked: may repeat, harmless */ }
   } catch (e) { console.warn('review reminder', e); }
 }
@@ -1927,12 +1723,12 @@ let nudgeTimer = 0;
 async function syncNudge() {
   clearTimeout(nudgeTimer); nudgeTimer = 0; const n = getPrefs().notif || {}; const at = n.nudgeAt || ''; if (!n.enabled || !/^\d{2}:\d{2}$/.test(at)) return;
   const [hh, mm] = at.split(':').map(Number); const nx = new Date(); nx.setHours(hh, mm, 0, 0); if (nx <= new Date()) nx.setDate(nx.getDate() + 1);
-  nudgeTimer = setTimeout(async () => { try { const m = await __r('js/services/agent.js').nudge(); if (m) await showNow(m.title, m.body); } catch (e) { /* optional */ } syncNudge(); }, Math.min(nx - Date.now(), 2147483000));
+  nudgeTimer = setTimeout(async () => { try { if (repeatAllowsToday()) { const m = await __r('js/services/agent.js').nudge(); if (m) await showNow(m.title, m.body, 'nudge'); } } catch (e) { /* optional */ } syncNudge(); }, Math.min(nx - Date.now(), 2147483000));
 }
 async function syncReviewReminder() {
   clearTimeout(reviewTimer); reviewTimer = 0; syncNudge();
   const notif = getPrefs().notif || {}; const at = notif.reviewAt || '';
-  if (!notif.enabled || !/^\d{2}:\d{2}$/.test(at)) return false;
+  if (!notif.enabled || (notif.types && notif.types.review === false) || !repeatAllowsToday() || !/^\d{2}:\d{2}$/.test(at)) return false;
   const [hh, mm] = at.split(':').map(Number);
   const todayAt = new Date(); todayAt.setHours(hh, mm, 0, 0);
   let sentToday = false; try { sentToday = localStorage.getItem(REVIEW_DAY_KEY) === dayKey(); } catch (e) { /* ignore */ }
@@ -1960,7 +1756,7 @@ const DEFAULTS = {
   dailyStudyGoalMin: 120, weeklyStudyGoalMin: 600,
   dailyReviewGoal: 50, newPerDay: 20,
   pomo: { focus: 25, short: 5, long: 15, every: 4, autoStart: false, sound: true },
-  notif: { enabled: false, leadMin: 10, reviewAt: '' },
+  notif: { enabled: false, leadMin: 10, reviewAt: '', nudgeAt: '', topics: true, types: { task: true, review: true, nudge: true }, dailyCap: 3, quietStart: '22:00', quietEnd: '07:00', snoozeMin: 15, repeat: 'daily' }, // v5.414 controllable reminders: types/low cap/quiet/snooze/repeat
   weekStart: 6, libraryView: 'grid', onboarded: false
 };
 
@@ -1978,7 +1774,7 @@ async function loadPrefs() {
     _keys = new Set(rows.map((r) => r.key));
     for (const r of rows) {
       if (r.key in DEFAULTS) {
-        cache[r.key] = (typeof DEFAULTS[r.key] === 'object' && r.value && typeof r.value === 'object') ? { ...DEFAULTS[r.key], ...r.value } : r.value;
+        cache[r.key] = (typeof DEFAULTS[r.key] === 'object' && r.value && typeof r.value === 'object') ? { ...DEFAULTS[r.key], ...r.value, ...(r.key === 'notif' ? { types: { ...DEFAULTS.notif.types, ...(r.value.types || {}) } } : {}) } : r.value;
       }
     }
   } catch (e) { console.warn('prefs load failed, using defaults', e); }
@@ -3301,7 +3097,7 @@ const CONF = { low: ['ثقة منخفضة (أدلة قليلة)', 'Low confidenc
 
 async function render(root) {
   const body = h('div'); let q = '', fs = '', fst = '';
-  root.append(pageHead(L('الخريطة المعرفية', 'Knowledge Map'), L('كل موضوع مرتبط بمصادره وأدلة إتقانه الفعلية (بطاقات وأسئلة)، لا بوقت القراءة', 'Every topic linked to its sources and real mastery evidence, not reading time')), body);
+  const kHost = h('div', { id: 'apex-knowledge-map' }); root.append(pageHead(L('الخريطة المعرفية', 'Knowledge Map'), L('كل موضوع مرتبط بمصادره وأدلة إتقانه الفعلية (بطاقات وأسئلة)، لا بوقت القراءة', 'Every topic linked to its sources and real mastery evidence, not reading time')), kHost, body); try { window.ApexMotivator && window.ApexMotivator.mountKnowledge(kHost); } catch (e) { console.warn('knowledge map', e); } // v5.414 Gemini knowledge map, independent of Mind Studio
   const [m, br, cards, questions, stats, tasks] = await Promise.all([core.model(), core.briefing(), db.getAll('cards'), db.getAll('questions'), db.getAll('stats'), db.getAll('tasks')]);
   const proposals = stats.filter((r) => String(r.key).startsWith('source-link-proposal:')).map((r) => r.value).filter(Boolean);
   const analytics = window.ApexStudio?.analyzeLearning({ topics: m.topics, cards, questions, proposals, tasks, dailyMinutes: 90 });

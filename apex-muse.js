@@ -15,7 +15,7 @@
  */
 (function () {
   'use strict';
-  var CFG_KEY = 'apex-muse-config', OUT_KEY = 'apex-muse-outbox',
+  var CFG_KEY = 'apex-muse-config', CFG_BAK_KEY = 'apex-muse-config-backup', OUT_KEY = 'apex-muse-outbox',
       MSG_KEY = 'apex-muse-msgs', SEEN_KEY = 'apex-muse-seen',
       AVA_KEY = 'apex-avatars-v1'; // {muse,gemini} data URLs, on-device only, offline
   /* Fariss seed: his Muse is «زولاي». Setup name / Muse heartbeat override
@@ -39,9 +39,13 @@
     if (!/^https:\/\/[^\s]+$/i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(u)) return null;
     return u;
   }
-  function stateLabel(state, name) {
+  function stateLabel(state, name, linked) {
     if (state === 'queued_offline') return 'في الانتظار على جهازك — تُرسل عند عودة النت';
     if (state === 'uploading') return 'جارٍ الرفع…';
+    /* v5.414 orphan fix: pending in a mailbox Muse never linked to is NOT
+       «waiting for Muse» — nobody can see it. Say so honestly. */
+    if ((state === 'pending' || state === 'claimed') && linked === false)
+      return 'وصلت الوسيط — لكن ' + cleanName(name) + ' لم يُربط بهذا الصندوق بعد، لن يرد حتى يصله كود الربط';
     if (state === 'pending' || state === 'claimed') return 'بانتظار ' + cleanName(name);
     if (state === 'answered') return 'ردّ ' + cleanName(name);
     return state || '';
@@ -56,7 +60,7 @@
       if (hrs < 24) return 'آخر ظهور قبل ' + hrs + ' ساعة';
       return 'آخر ظهور قبل ' + Math.round(hrs / 24) + ' يوم';
     }
-    return 'آخر ظهور غير متاح من الخادم بعد';
+    return 'Muse لم يتصل بهذا الصندوق بعد — الربط غير مكتمل';
   }
   /* Server rows come in two shapes: relay-core (reply:{text,ts}) and the
      Cloudflare worker (reply_text/reply_b64). Normalize both. Local queued
@@ -258,7 +262,7 @@
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
-  var museOnline = null, lastMuseTs = null, pollTimer = null, pendingFiles = [], quoteCtx = null, selectMode = false, selected = {},
+  var museOnline = null, museLinked = null, lastMuseTs = null, pollTimer = null, pendingFiles = [], quoteCtx = null, selectMode = false, selected = {},
       inboxEtag = null, pollFailures = 0, refreshing = false, authError = 0; /* v5.405 401/403 shown, never silent */
 
   function name() { return cleanName(cfg && cfg.name); }
@@ -1014,6 +1018,7 @@
       return p.then(function () { return postMessageChunked(m).catch(function (e) {
         outbox.push(m);
         if (e && (e.status === 401 || e.status === 403)) showAuthError(e.status);
+        else if (e && e.status === 429) renderStatus('الوسيط طلب التهدئة (حد مؤقت) — الرسالة محفوظة وستُرسل تلقائيًا');
       }); });
     }, Promise.resolve()).then(function () { save(OUT_KEY, outbox); render(); });
   }
@@ -1032,7 +1037,8 @@
           save(CFG_KEY, cfg);
         }
         museOnline = !!j.muse_online;
-        if (j.last_muse) lastMuseTs = j.last_muse;
+        if (typeof j.muse_linked === 'boolean') museLinked = j.muse_linked;
+        lastMuseTs = j.last_muse || null; /* v5.414: never carry a previous mailbox's last-seen into a new orphan one */
         msgs = mergeMessages(msgs, j.messages || []);
         saveMsgs();
         render();
@@ -1056,7 +1062,9 @@
     }).catch(function(e) {
       pollFailures++;
       if (e && (e.status === 401 || e.status === 403)) showAuthError(e.status);
-      else renderStatus('تعذّر الاتصال بالوسيط — رسائلك محفوظة على جهازك');
+      else if (e && e.status === 429) renderStatus('الوسيط طلب التهدئة (حد مؤقت) — رسائلك محفوظة وستُرسل تلقائيًا');
+      else if (e && e.status >= 500) renderStatus('الوسيط رد بخطأ خادم (' + e.status + ') — رسائلك محفوظة على جهازك');
+      else renderStatus('تعذّر الاتصال بالوسيط (شبكة جهازك/النت) — رسائلك محفوظة على جهازك وتُرسل عند عودة الاتصال');
     }).then(function() {
       refreshing = false;
       schedulePoll();
@@ -1551,6 +1559,7 @@
     applyAvatar(fabAva, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     var parts = [];
     if (!navigator.onLine) parts.push('جهازك أوفلاين');
+    else if (configured() && museLinked === false) parts.push('⚠ ' + name() + ' لم يُربط بهذا الصندوق بعد — افتح الإعدادات وأظهر كود الربط');
     else if (configured()) parts.push(lastSeenLabel(museOnline, lastMuseTs));
     else parts.push('غير مربوط بعد');
     if (outbox.length) parts.push(outbox.length + ' بانتظار الإرسال');
@@ -1602,7 +1611,7 @@
       var when = m.ts ? new Date(m.ts).toLocaleString() : '—';
       openMenu('معلومات الرسالة', [
         { icon: '🕐', label: 'الوقت: ' + when, fn: function () {} },
-        { icon: '✓', label: 'الحالة: ' + stateLabel(m.state, name()), fn: function () {} },
+        { icon: '✓', label: 'الحالة: ' + stateLabel(m.state, name(), museLinked), fn: function () {} },
         { icon: '✏️', label: (isReply ? m.reply_edited : m.edited) ? 'معدّلة' : 'غير معدّلة', fn: function () {} },
         { icon: '📌', label: (isReply ? m.reply_pinned : m.pinned) ? 'مثبتة' : 'غير مثبتة', fn: function () {} }
       ]);
@@ -1841,7 +1850,7 @@
     if (pinnedView) return;
     if (!panel.classList.contains('open')) return;
     if (!configured()) { lastRenderSig = null; return renderSetup(); }
-    if (cfg.pending_muse_token) { lastRenderSig = null; return renderLinked(cfg.pending_muse_token, cfg.base); }
+    if (cfg.pending_muse_token && !cfg.pending_ack) { lastRenderSig = null; return renderLinked(cfg.pending_muse_token, cfg.base); }
     /* v5.325: never yank the reader to the end — polling re-renders keep
        the scroll position (search/scroll-up stay put); only stick to the
        bottom when already near it. */
@@ -2050,6 +2059,11 @@
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
       'اربط APEX بـMuse حقك أنت شخصيًا — بدون كود دعوة. الوسيط صندوق رسائل فقط: لا ذكاء اصطناعي بديل، ولا Gemini. اكتب اسم Muse حقك، وافق، واضغط ربط.'));
+    /* v5.414 orphan fix (Fariss 2026-12-26): «توليد كود جديد» silently
+       created a NEW mailbox and overwrote the linked cfg; messages then
+       sat pending in a box no Muse watched. Warn + back up first. */
+    if (configured()) f.appendChild(el('div', 'amr-err',
+      '⚠ أنت مربوط حاليًا بـ' + name() + '. الربط من هنا ينشئ صندوقًا جديدًا تمامًا ويقطع الصندوق الحالي: رسائلك الجديدة لن يراها ' + name() + ' حتى يصله كود الربط الجديد ويبدأ مراقبة الصندوق الجديد. لو الربط الحالي شغال، ارجع ولا تسجّل من جديد. سيُحفظ الربط الحالي كنسخة احتياطية على جهازك للاسترجاع من الإعدادات.'));
     function field(labelText, type, ph, val) {
       var l = el('label', null, labelText); var i = el('input'); i.type = type; i.placeholder = ph;
       i.value = val || ''; i.autocomplete = 'off'; f.append(l, i); return i;
@@ -2067,13 +2081,15 @@
       var keep={base:urlI.value,name:nameI.value,consent:consent.checked};
       if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
       if (!consent.checked) return renderSetup('الموافقة الصريحة مطلوبة للربط.', keep);
+      if (configured() && !window.confirm('أنت مربوط حاليًا بـ' + name() + '. التسجيل الآن ينشئ صندوقًا جديدًا ويقطع الحالي، ولن يرد ' + name() + ' على رسائل الصندوق الجديد حتى يصله كود الربط الجديد. متأكد؟')) return;
       go.disabled = true; go.textContent = 'جارٍ الربط…';
       var pendingName = cleanName(nameI.value);
       call('/v1/register', { method: 'POST', base: base, token: null, body: { consent: true, muse_name: pendingName } })
         .then(function (j) {
           if (!j || !j.apex_token || !j.muse_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
+          if (cfg && cfg.token && cfg.token !== j.apex_token) save(CFG_BAK_KEY, cfg); /* v5.414: previous link restorable from settings */
           cfg = { base: base, token: j.apex_token, name: cleanName(j.muse_name || pendingName), pending_muse_token: j.muse_token }; /* v5.413 code shown once only lost on close/update while cfg looked linked; keep pending on-device until done, re-show every open */
-          inboxEtag = null; authError = 0;
+          inboxEtag = null; authError = 0; museLinked = false; museOnline = false; lastMuseTs = null;
           save(CFG_KEY, cfg); renderLinked(j.muse_token, base);
         })
         .catch(function (e) { renderSetup('فشل الربط: ' + (e.message === 'rate_limited' ? 'تسجيلات كتيرة من شبكتك في وقت قصير — انتظر شوية وحاول تاني' : e.message === 'ip_blocked' ? 'شبكتك محظورة مؤقتًا لكثرة التسجيلات — حاول بعد ساعة' : e.message), keep); });
@@ -2094,8 +2110,9 @@
       call('/v1/family/redeem', { method: 'POST', base: base, token: null, body: { consent: true, code: famI.value } })
         .then(function (j) {
           if (!j || !j.apex_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
+          if (cfg && cfg.token && cfg.token !== j.apex_token) save(CFG_BAK_KEY, cfg);
           cfg = { base: base, token: j.apex_token, name: 'Muse', family_member: true, family_label: j.label || 'صديق' };
-          inboxEtag = null; authError = 0;
+          inboxEtag = null; authError = 0; museLinked = null; museOnline = null; lastMuseTs = null;
           save(CFG_KEY, cfg); renderChat(); refreshInbox();
         })
         .catch(function (e) { renderSetup('فشل الدخول: ' + (e.message_ar || e.message), keep); });
@@ -2113,22 +2130,41 @@
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note',
-      'تم الربط. انسخ رمز Muse التالي والصقه مرة واحدة في Muse حقك مع طلب مراقبة صندوقك والرد منه. لن يُحفظ الرمز هنا ولن يظهر مجددًا.'));
+      'أُنشئ صندوقك، لكن الربط لا يكتمل حتى يصل الكود التالي إلى Muse حقك ويبدأ مراقبة الصندوق. انسخه والصقه مرة واحدة في Muse حقك. الكود محفوظ على جهازك حتى يتصل Muse فعلًا، وتقدر تظهره من الإعدادات؛ قبل اتصاله لن يصل أي رد مهما أرسلت.'));
     var ta = el('textarea'); ta.readOnly = true; ta.rows = 3; ta.value =
       'اربطني بـAPEX: راقب صندوقي على ' + (baseOverride || (cfg && cfg.base) || 'https://apex-muse-relay.apex-fariss.workers.dev') + '/v1/muse/claim برمزي ' + museToken +
       ' ورد على كل رسالة عبر /v1/muse/reply وحدّث اسمي (' + name() + ') بـ/v1/muse/heartbeat';
     ta.style.cssText = 'width:100%;box-sizing:border-box;border:1.5px solid var(--border,#ccc);border-radius:12px;padding:10px;font:inherit';
     var copy = el('button', 'amr-btn', 'نسخ'); copy.type = 'button';
     copy.onclick = function () { ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(ta.value); copy.textContent = 'تم النسخ'; };
-    var done = el('button', 'amr-btn primary', 'تم — افتح الدردشة'); done.type = 'button';
-    done.onclick = function () { if (cfg && cfg.pending_muse_token) { delete cfg.pending_muse_token; save(CFG_KEY, cfg); } renderChat(); refreshInbox(); };
+    var done = el('button', 'amr-btn primary', 'تحقق أن Muse اتصل — ثم افتح الدردشة'); done.type = 'button';
+    var openAnyway = el('button', 'amr-btn', 'افتح الدردشة الآن (الربط غير مكتمل بعد)'); openAnyway.type = 'button'; openAnyway.style.display = 'none';
+    openAnyway.onclick = function () { if (cfg) { cfg.pending_ack = true; save(CFG_KEY, cfg); } pinnedView = false; renderChat(); refreshInbox(); };
+    done.onclick = function () {
+      done.disabled = true; done.textContent = 'جارٍ التحقق من اتصال Muse بالصندوق…';
+      call('/v1/me', { tries: 2, timeoutMs: 20000 }).then(function (j) {
+        if (j && (j.muse_linked === true || j.last_muse)) {
+          museLinked = true;
+          if (cfg && cfg.pending_muse_token) { delete cfg.pending_muse_token; delete cfg.pending_ack; save(CFG_KEY, cfg); }
+          pinnedView = false; renderChat(); refreshInbox();
+        } else {
+          museLinked = false;
+          done.disabled = false; done.textContent = 'لسه ما اتصل — تحقق تاني بعد ما يصله الكود';
+          openAnyway.style.display = '';
+          renderStatus('⚠ ' + name() + ' لم يتصل بالصندوق بعد — أرسل له الكود أولًا، وإلا رسائلك حتقعد بلا رد');
+        }
+      }).catch(function () {
+        done.disabled = false; done.textContent = 'تعذّر التحقق (شبكة) — حاول تاني';
+        openAnyway.style.display = '';
+      });
+    };
     var guideBtn2 = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (انسخو مع الرمز لـ' + name() + ')'); guideBtn2.type = 'button';
     guideBtn2.onclick = function () { renderGuide(function () { renderLinked(museToken, baseOverride); }); };
-    var tokBox = el('div', 'amr-note', 'رمز Muse حقك (انسخو هسه — بيظهر مرة واحدة بس):');
+    var tokBox = el('div', 'amr-note', 'رمز Muse حقك (انسخو وأرسلو لـ' + name() + ' — محفوظ على جهازك حتى يتصل، ويظهر من الإعدادات):');
     var tokVal = el('div', null, museToken);
     tokVal.style.cssText = 'direction:ltr;text-align:left;word-break:break-all;user-select:all;-webkit-user-select:all;background:rgba(127,127,127,.14);border:1.5px dashed currentColor;border-radius:12px;padding:12px;font:700 15px/1.7 monospace';
     tokVal.setAttribute('aria-label', 'رمز Muse');
-    f.append(tokBox, tokVal, ta, copy, guideBtn2, done); body.appendChild(f); renderStatus();
+    f.append(tokBox, tokVal, ta, copy, guideBtn2, done, openAnyway); body.appendChild(f); renderStatus();
   }
 
   /* ---------- settings: export / unlink / delete ---------- */
@@ -2140,7 +2176,14 @@
     function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
     action('📖 شرح الربط التفصيلي (نسخ/مشاركة)', '', function () { renderGuide(renderSettings); });
     if (cfg && cfg.pending_muse_token) action('🔑 إظهار كود ربط Muse', 'primary', function () { renderLinked(cfg.pending_muse_token, cfg.base); });
-    else if (cfg && cfg.token && !cfg.family_member) action('🔑 الكود ضاع؟ توليد كود ربط جديد', '', function () { renderSetup(null, { base: cfg.base, name: name(), consent: true }); });
+    else if (cfg && cfg.token && !cfg.family_member) action('🔑 الكود ضاع؟ إنشاء صندوق جديد وكود جديد (يقطع الربط الحالي)', '', function () { renderSetup(null, { base: cfg.base, name: name(), consent: true }); });
+    var cfgBak = load(CFG_BAK_KEY, null);
+    if (cfgBak && cfgBak.token && (!cfg || cfgBak.token !== cfg.token)) action('↩ استرجاع الربط السابق (' + cleanName(cfgBak.name) + ')', '', function () {
+      if (!window.confirm('استرجاع الربط السابق بـ' + cleanName(cfgBak.name) + '؟ الصندوق الحالي حيتحفظ كنسخة احتياطية، ورسائل الصندوق الحالي المعلقة لن تظهر هنا.')) return;
+      if (cfg && cfg.token) save(CFG_BAK_KEY, cfg);
+      cfg = cfgBak; inboxEtag = null; authError = 0; museLinked = null; museOnline = null; lastMuseTs = null;
+      save(CFG_KEY, cfg); pinnedView = false; renderChat(); refreshInbox();
+    });
     /* v5.326 avatar photos from gallery, saved on-device/offline */
     [['muse', '🖼 صورة أفاتار ' + name() + ' من المعرض', name().charAt(0) || 'M', avatarGradient(name())],
      ['gemini', '🖼 صورة أفاتار Gemini من المعرض', '✦', 'linear-gradient(145deg,#4285F4,#9B72CB,#D96570)']

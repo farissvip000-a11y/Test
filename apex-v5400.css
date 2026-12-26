@@ -733,11 +733,12 @@ body .grid .card.tile:not(.doc-card) .body{flex:1 1 auto;min-width:0;padding:0!i
    bottom bar. Hidden while split/reader/fullscreen-clean owns the screen
    (the reader keeps its own split button from apex-split.js). */
 .apex-split-open{flex:none;font-weight:800;white-space:nowrap}
-.apex-split-float{position:fixed;inset-inline-start:12px;bottom:calc(88px + env(safe-area-inset-bottom));
-  z-index:55;min-height:40px;padding:0 14px;border:1px solid var(--border);border-radius:999px;
+/* v5.414: fallback pill sits at the top corner — never over the composer,
+   bottom controls or player bars */
+.apex-split-float{position:fixed;inset-inline-start:12px;top:calc(10px + env(safe-area-inset-top));
+  z-index:55;min-height:36px;padding:0 12px;border:1px solid var(--border);border-radius:999px;
   background:var(--surface);color:var(--text);font:inherit;font-weight:800;cursor:pointer;
   box-shadow:0 4px 16px rgba(0,0,0,.18)}
-@media(min-width:901px){.apex-split-float{bottom:18px}}
 body.apex-split-on .apex-split-open,body.apex-fs-clean .apex-split-open,
 body:has(.doc-split) .apex-split-open{display:none!important}
-.apex-section-split-first{min-width:0;min-height:0;height:100%;overflow:auto;background:var(--bg)}
+/* .apex-split-first (apex-split.js) replaces the old section wrapper */

@@ -300,7 +300,7 @@
     var cv = q('canvas'), g = cv.getContext('2d'), logEl = q('.axv-log'), lbl = q('.axv-lbl'), det = q('.axv-det'), tm = q('.axv-time'), noteEl = q('.axv-notice'), subEl = q('.axv-sub');
     var LBL = { ready: [T('جاهز للمحادثة', 'Ready to talk'), T('اضغط «ابدأ المحادثة» وتكلم بحرية', 'Press Start and speak freely')], connecting: [T('يتصل بالمساعد…', 'Connecting…'), T('أجهّز الميكروفون والاتصال', 'Preparing mic and connection')], listening: [T('يستمع إليك', 'Listening'), T('تكلم الآن — يمكنك مقاطعتي في أي وقت', 'Speak now — you can interrupt me any time')], thinking: [T('يفكر…', 'Thinking…'), T('يعالج سؤالك', 'Working on your question')], speaking: [T('الدكتور يتحدث', 'The doctor is speaking'), T('قاطعه بالكلام متى شئت', 'Talk over him to interrupt')], interrupted: [T('قاطعته — يستمع', 'Interrupted — listening'), T('أوقفت الدكتور لتسأل', 'You stopped the doctor to ask')], weak: [T('الاتصال ضعيف', 'Weak connection'), ''], ended: [T('انتهت المحادثة', 'Conversation ended'), ''] };
     function setS(s, why) {
-      root.dataset.s = s; var l = LBL[s] || LBL.ready; lbl.textContent = l[0];
+      root.dataset.s = s; root.setAttribute('data-state-label', (LBL[s] || LBL.ready)[0]); var l = LBL[s] || LBL.ready; lbl.textContent = l[0];
       var d = l[1]; if (s === 'speaking' && why === 'muted') d = T('صوت الدكتور متوقف — اقرأ النص', 'Doctor audio is off — read the text'); if (s === 'listening' && eng && eng.muted) d = T('الميكروفون مكتوم', 'Microphone muted'); if (s === 'weak' && why === 'mic') d = T('تحقق من الميكروفون', 'Check the microphone'); det.textContent = d;
       if (s === 'interrupted' && navigator.vibrate) { try { navigator.vibrate(18); } catch (e) { /* ignore */ } }
       if (s === 'ended') { cancelAnimationFrame(raf); raf = 0; drawFrame(); }
@@ -364,12 +364,23 @@
     function loop() { if (document.hidden) { raf = 0; return; } var nowT = performance.now(); if (nowT - lastDraw < 33) { raf = requestAnimationFrame(loop); return; } lastDraw = nowT; raf = requestAnimationFrame(loop); tick++; if (matchMedia('(prefers-reduced-motion: reduce)').matches && tick % 4) return; if (eng && !eng.stopped) tm.textContent = fmtTime((Date.now() - eng.t0) / 1000); if (q('.axv-nodoc') === null) { /* no-op */ } drawFrame(); }
     /* ---------- docking: the lecture stays visible ---------- */
     function navOff() { var n = document.getElementById('bottomnav'); return (n && n.offsetParent !== null && matchMedia('(max-width:900px)').matches) ? Math.round(n.getBoundingClientRect().height) : 0; }
+    /* v5.414: integrated space — voice never sits under the bottom bar or
+       the keyboard, in ANY layout (full included, no split needed).
+       visualViewport gives the real visible height when the keyboard opens. */
+    function fitViewport() {
+      var vv = window.visualViewport;
+      var vh = vv ? vv.height : window.innerHeight;
+      var kb = vv ? Math.max(0, window.innerHeight - vv.height - (vv.offsetTop || 0)) : 0;
+      root.style.setProperty('--axv-vvh', Math.round(vh) + 'px');
+      root.style.setProperty('--axv-kb', Math.round(kb) + 'px');
+      root.style.setProperty('--axv-nav', (kb > 40 ? 0 : navOff()) + 'px');
+    }
     function applyDock() {
-      var b = document.body; root.style.setProperty('--axv-nav', (layout === 'dock' && snap === 'mini' && !matchMedia('(min-width:901px)').matches ? navOff() : 0) + 'px'); b.classList.remove('axv-dock-b', 'axv-dock-s'); b.style.removeProperty('--axv-b');
+      var b = document.body; fitViewport(); b.classList.remove('axv-dock-b', 'axv-dock-s'); b.style.removeProperty('--axv-b');
       if (layout !== 'dock' || ended) return; var wide = matchMedia('(min-width:901px)').matches;
       if (wide) b.classList.add('axv-dock-s'); else { var h = root.getBoundingClientRect().height; b.classList.add('axv-dock-b'); b.style.setProperty('--axv-b', Math.round(h + (snap === 'mini' ? navOff() : 0)) + 'px'); }
     }
-    var dockObs = null; function watchDock() { if (window.ResizeObserver) { dockObs = new ResizeObserver(applyDock); dockObs.observe(root); } window.addEventListener('resize', applyDock); }
+    var dockObs = null; function watchDock() { if (window.ResizeObserver) { dockObs = new ResizeObserver(applyDock); dockObs.observe(root); } window.addEventListener('resize', applyDock); if (window.visualViewport) { window.visualViewport.addEventListener('resize', applyDock); window.visualViewport.addEventListener('scroll', applyDock); } }
     function setSnap(sn) { snap = sn; root.dataset.snap = sn; if (sn !== 'mini') lsSet('apex_ax_snap', sn); q('[data-a=min]').innerHTML = sn === 'mini' ? ICON.up : ICON.down; setTimeout(applyDock, 300); }
     (function drag() {
       var gr = q('.axv-grab'), y0 = 0, h0 = 0, on = false; var order = ['mini', 'half', 'full'];
@@ -400,7 +411,7 @@
       }
       var again = mk('button'); again.type = 'button'; again.textContent = T('محادثة جديدة', 'New conversation'); again.onclick = function () { setS('ready'); box.hidden = true; liveEls = { u: null, a: null }; logEl.textContent = ''; empty(); buildPre(); ended = false; applyDock(); }; box.append(again);
     }
-    S.closeUi = function () { if (eng && !eng.stopped) eng.stop('close'); cancelAnimationFrame(raf); window.removeEventListener('resize', applyDock); document.removeEventListener('visibilitychange', onVis); if (dockObs) dockObs.disconnect(); document.body.classList.remove('axv-dock-b', 'axv-dock-s'); document.body.style.removeProperty('--axv-b'); clearInterval(guard); root.remove(); if (current === S) current = null; };
+    S.closeUi = function () { if (eng && !eng.stopped) eng.stop('close'); cancelAnimationFrame(raf); window.removeEventListener('resize', applyDock); if (window.visualViewport) { window.visualViewport.removeEventListener('resize', applyDock); window.visualViewport.removeEventListener('scroll', applyDock); } document.removeEventListener('visibilitychange', onVis); if (dockObs) dockObs.disconnect(); document.body.classList.remove('axv-dock-b', 'axv-dock-s'); document.body.style.removeProperty('--axv-b'); clearInterval(guard); root.remove(); if (current === S) current = null; };
     S.stop = function () { if (eng && !eng.stopped) eng.stop('user'); };
     S.engine = function () { return eng; }; S.root = root;
     root.addEventListener('click', function (e) {
@@ -412,12 +423,12 @@
       else if (a === 'mute') { if (eng && !eng.stopped) { eng.setMuted(!eng.muted); b.classList.toggle('off', eng.muted); b.innerHTML = eng.muted ? ICON.micOff : ICON.mic; b.setAttribute('aria-pressed', eng.muted ? 'true' : 'false'); setS(root.dataset.s); } }
       else if (a === 'spk') { if (eng && !eng.stopped) { eng.setOutMuted(!eng.outMuted); b.classList.toggle('on', eng.outMuted); b.innerHTML = eng.outMuted ? ICON.spkOff : ICON.spk; b.setAttribute('aria-pressed', eng.outMuted ? 'true' : 'false'); if (!eng.outMuted) showToast(T('صوت الدكتور يعمل', 'Doctor audio on')); } }
       else if (a === 'text') { showTx = !showTx; lsSet('apex_live_text', showTx ? '1' : '0'); logEl.hidden = !showTx; b.classList.toggle('on', showTx); b.setAttribute('aria-pressed', showTx ? 'true' : 'false'); }
-      else if (a === 'kb') { typing = !typing; q('.axv-type').hidden = !typing; b.classList.toggle('on', typing); if (typing) { q('.axv-type textarea').focus(); if (!showTx) q('[data-a=text]').click(); if (layout === 'dock' && snap === 'mini') setSnap('half'); } }
+      else if (a === 'kb') { typing = !typing; q('.axv-type').hidden = !typing; b.classList.toggle('on', typing); if (typing) { if (!showTx) q('[data-a=text]').click(); if (layout === 'dock' && snap === 'mini') setSnap('half'); q('.axv-type textarea').focus(); setTimeout(applyDock, 350); } else setTimeout(applyDock, 350); }
       else if (a === 'sendtxt') sendTyped();
       else if (a === 'retry') { if (eng && eng.stopped) beginSession(); else if (eng) eng.retry(); }
-      else if (a === 'totext') { if (o.onText) o.onText(); }
-      else if (a === 'set') { ensureAssistant(); if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); }
-      else if (a === 'more') { if (o.onMore) o.onMore(); }
+      else if (a === 'totext') { layout = 'dock'; root.dataset.layout = 'dock'; setSnap('mini'); if (o.onText) o.onText(); }
+      else if (a === 'set') { layout = 'dock'; root.dataset.layout = 'dock'; setSnap('mini'); ensureAssistant(); if (window.APEX_AI_SETTINGS) window.APEX_AI_SETTINGS(); }
+      else if (a === 'more') { layout = 'dock'; root.dataset.layout = 'dock'; setSnap('mini'); if (o.onMore) o.onMore(); }
     });
     function showToast(m) { det.textContent = m; }
     var ta = q('.axv-type textarea');
