@@ -1557,8 +1557,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     // built file is cached so share can fire synchronously inside the
     // click gesture (an await before navigator.share loses the gesture
     // on phones). No MutationObserver anywhere in this flow.
-    let cachedFile = null, cachedKey = '';
-    const fileKey = () => JSON.stringify([slides.map((x) => [x._keep === false ? 0 : 1, x.title || '', (x.bullets || []).join('|'), x._typo || null]).join('~'), nameIn.value, templateSel.value, themeSel.value, langSel.value, verb, verbCb.checked, anatomyCb.checked, anatomySubject.value, anatomyView.value, snap3dCb.checked, logoCb.checked, effFontScale()]);
+    let cachedFile = null, cachedKey = ''; // v5.412 Fariss: fileKey used a run()-local flag undefined in preview -> PPTX build ReferenceError; use preview param verbatim
+    const fileKey = () => JSON.stringify([slides.map((x) => [x._keep === false ? 0 : 1, x.title || '', (x.bullets || []).join('|'), x._typo || null]).join('~'), nameIn.value, templateSel.value, themeSel.value, langSel.value, verbatim, verbCb.checked, anatomyCb.checked, anatomySubject.value, anatomyView.value, snap3dCb.checked, logoCb.checked, effFontScale()]);
     const makeFile = async () => {
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
       const key = fileKey();
