@@ -1841,6 +1841,7 @@
     if (pinnedView) return;
     if (!panel.classList.contains('open')) return;
     if (!configured()) { lastRenderSig = null; return renderSetup(); }
+    if (cfg.pending_muse_token) { lastRenderSig = null; return renderLinked(cfg.pending_muse_token, cfg.base); }
     /* v5.325: never yank the reader to the end — polling re-renders keep
        the scroll position (search/scroll-up stay put); only stick to the
        bottom when already near it. */
@@ -2071,7 +2072,7 @@
       call('/v1/register', { method: 'POST', base: base, token: null, body: { consent: true, muse_name: pendingName } })
         .then(function (j) {
           if (!j || !j.apex_token || !j.muse_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
-          cfg = { base: base, token: j.apex_token, name: cleanName(j.muse_name || pendingName) };
+          cfg = { base: base, token: j.apex_token, name: cleanName(j.muse_name || pendingName), pending_muse_token: j.muse_token }; /* v5.413 code shown once only lost on close/update while cfg looked linked; keep pending on-device until done, re-show every open */
           inboxEtag = null; authError = 0;
           save(CFG_KEY, cfg); renderLinked(j.muse_token, base);
         })
@@ -2120,7 +2121,7 @@
     var copy = el('button', 'amr-btn', 'نسخ'); copy.type = 'button';
     copy.onclick = function () { ta.select(); if (navigator.clipboard) navigator.clipboard.writeText(ta.value); copy.textContent = 'تم النسخ'; };
     var done = el('button', 'amr-btn primary', 'تم — افتح الدردشة'); done.type = 'button';
-    done.onclick = function () { renderChat(); refreshInbox(); };
+    done.onclick = function () { if (cfg && cfg.pending_muse_token) { delete cfg.pending_muse_token; save(CFG_KEY, cfg); } renderChat(); refreshInbox(); };
     var guideBtn2 = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (انسخو مع الرمز لـ' + name() + ')'); guideBtn2.type = 'button';
     guideBtn2.onclick = function () { renderGuide(function () { renderLinked(museToken, baseOverride); }); };
     var tokBox = el('div', 'amr-note', 'رمز Muse حقك (انسخو هسه — بيظهر مرة واحدة بس):');
@@ -2138,6 +2139,8 @@
     f.appendChild(el('div', 'amr-note', 'الوسيط: ' + (cfg ? cfg.base : '—') + ' · الاسم: ' + name()));
     function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
     action('📖 شرح الربط التفصيلي (نسخ/مشاركة)', '', function () { renderGuide(renderSettings); });
+    if (cfg && cfg.pending_muse_token) action('🔑 إظهار كود ربط Muse', 'primary', function () { renderLinked(cfg.pending_muse_token, cfg.base); });
+    else if (cfg && cfg.token && !cfg.family_member) action('🔑 الكود ضاع؟ توليد كود ربط جديد', '', function () { renderSetup(null, { base: cfg.base, name: name(), consent: true }); });
     /* v5.326 avatar photos from gallery, saved on-device/offline */
     [['muse', '🖼 صورة أفاتار ' + name() + ' من المعرض', name().charAt(0) || 'M', avatarGradient(name())],
      ['gemini', '🖼 صورة أفاتار Gemini من المعرض', '✦', 'linear-gradient(145deg,#4285F4,#9B72CB,#D96570)']
