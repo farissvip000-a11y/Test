@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "729b59f4cca229ceac5c906d08ebc0a59155c060",
+ "zolai_report_path": "outbox/report-apex-v5400-redesign-remove-games-mindmaps-2026-12-26.md",
+ "report_committed_at": "2026-12-26T04:47:19Z",
+ "report_content_sha": "1c36d1fc3789f9af5b049d8b7d55eebea75c61b318f47d7aab7aec92ebf3147f",
+ "report_blob_sha": "5b3472af8d3a755549a1db380572c0ee00858ec4",
+ "gate_checked_at": "2026-12-26T06:47:32.360685+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v5.400",
+ "base_commit": "0bf508a8ef42ee5a223ede5679fb919c9aca73cb",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.398"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "5.398"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-apex-v5400-redesign-remove-games-mindmaps-2026-12-26.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

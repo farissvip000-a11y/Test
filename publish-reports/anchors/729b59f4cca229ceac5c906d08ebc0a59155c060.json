@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "729b59f4cca229ceac5c906d08ebc0a59155c060",
+ "zolai_report_path": "outbox/report-apex-v5400-redesign-remove-games-mindmaps-2026-12-26.md",
+ "report_committed_at": "2026-12-26T04:47:19Z",
+ "report_content_sha": "1c36d1fc3789f9af5b049d8b7d55eebea75c61b318f47d7aab7aec92ebf3147f",
+ "report_blob_sha": "5b3472af8d3a755549a1db380572c0ee00858ec4",
+ "gate_checked_at": "2026-12-26T06:47:32.360685+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
