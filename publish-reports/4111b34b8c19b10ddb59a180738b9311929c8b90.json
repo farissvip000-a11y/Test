@@ -1,0 +1,25 @@
+{
+ "zolai_report_commit": "4111b34b8c19b10ddb59a180738b9311929c8b90",
+ "zolai_report_path": "outbox/report-5.413.md",
+ "report_content_sha": "f5b16f34dd027dbc6bd7b4e79689f642de403a8a12d93e12bd163adc27e001f3",
+ "report_blob_sha": "c0df55ee97f784dac167bed18f3f1829ae78c43d",
+ "report_committed_at": "2026-12-26T10:42:21Z",
+ "version": "v5.413",
+ "gate_checked_at": "2026-12-26T10:42:30.801888+00:00",
+ "base_commit": "f9b2c1d2920f4f6d0d4aff45acf35b0b329e0286",
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "main_sw_version": "5.413",
+  "living_keep_includes_living": true
+ },
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "5.413"
+ },
+ "tests": {
+  "report_path": "outbox/report-5.413.md",
+  "link_code_v5413": "PASS",
+  "node_check": "clean"
+ }
+}
