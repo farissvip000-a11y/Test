@@ -24,7 +24,7 @@ ok(game.includes('streak'), 'day streak');
 ok(game.includes('ab-stage'), 'stage map');
 ok(core.includes('battleBtn'), 'nav button wired');
 ok(index.includes('apex-battle.js?v=5.397'), 'lazy loader');
-ok(sw.includes("'5.397'"), 'SW version');
+ok(sw.includes("'5.398'"), 'SW version'); // v5.398 bump
 ok(sw.includes('apex-battle.js'), 'precached for offline');
 console.log(`battle-game-v5397 ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);
