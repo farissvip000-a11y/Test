@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "29d027aca1aaf7babf6ea680d83b0bdd4ae522b8df67dd53a5454f0c92d5593f",
-  "s": 138800,
-  "gz": 40648,
+  "h": "d66300dd61ff7795bdcf0027536894a3ca0db7256a250e400cc3daf385f6f432",
+  "s": 135662,
+  "gz": 39748,
   "g": "shell"
  },
  {
@@ -18,6 +18,13 @@
   "h": "1428982cc305b2f673a2f06edaa8a3e3bb5dd08da2052c848241f99d6d89dac7",
   "s": 85074,
   "gz": 20951,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-v5400.css",
+  "h": "baf9f90302603510ca044e0ef3168a9f26feb35e151bdcc8205aba53e0629d16",
+  "s": 20331,
+  "gz": 4956,
   "g": "critical"
  },
  {
@@ -239,9 +246,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "bc80eff6f8e68bdfbd104bd923fd85c904518cc5d2feda9db2416bc7a0dd1c98",
-  "s": 284475,
-  "gz": 91222,
+  "h": "71e07e2a85eae480e41a4ddc63d64f5a18e436f257dcbc05f4792a60b1d4c1e6",
+  "s": 286787,
+  "gz": 92098,
   "g": "critical"
  },
  {
@@ -253,9 +260,9 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "46bcca06323f269e5a3cfe7ac0d602fcb07426f0534c25f1bd309ac4e5574025",
+  "h": "eb1bfd7c6d0f063fcba9a50121e9171b5d53a19ac3f1927d06ec9aef25d6ad08",
   "s": 343507,
-  "gz": 101763,
+  "gz": 101762,
   "g": "critical"
  },
  {
@@ -448,13 +455,6 @@
   "g": "optional"
  },
  {
-  "u": "./apex-battle.js",
-  "h": "4d4289db2d52128415275c862fc089b642e0187d51de649ff9c34ae59194037e",
-  "s": 25952,
-  "gz": 10565,
-  "g": "optional"
- },
- {
   "u": "./assets/illustrations/empty-generic.svg",
   "h": "13d559c6bfee4ff88531bdce2394f7d31a95688c90dec79a6159c7c3868895e0",
   "s": 512,
@@ -518,13 +518,6 @@
   "g": "optional"
  },
  {
-  "u": "./apex-mindmap.js",
-  "h": "6f93100cf6994d069d6c110d5707c245b3cafc3a23233c1169cd6164d78abe17",
-  "s": 87565,
-  "gz": 24367,
-  "g": "optional"
- },
- {
   "u": "./apex-ppt-studio.js",
   "h": "3916e691465ac293e76b8e3379a31147fb0b0f2e62bda5330a08212ccaca3800",
   "s": 28422,
@@ -533,9 +526,9 @@
  },
  {
   "u": "./mind-studio.html",
-  "h": "c54258c7a3edbeee9f7516171c9786e9a178c2ef0a0746ba637ec1574ef187c4",
-  "s": 115173,
-  "gz": 35767,
+  "h": "1313e12e8db6ae47e5dcd668489c622fd643dfc33b43b2aec0b16fdbcd5491da",
+  "s": 114560,
+  "gz": 35485,
   "g": "optional"
  },
  {
@@ -620,120 +613,6 @@
   "h": "5ba32f5ac86d11a23c226b1541d9de2cc2f460d2f5f49405f1d765abf62d2619",
   "s": 3057,
   "gz": 1369,
-  "g": "optional"
- },
- {
-  "u": "./game/index.html",
-  "h": "f3b5e145f0cce0f0bd61ed858c938d7ae22da6a47665f6f9bb6f4aa283a125a8",
-  "s": 15267,
-  "gz": 4986,
-  "g": "optional"
- },
- {
-  "u": "./game/game.js",
-  "h": "c3ef93f93ebe5b13c3916032695426c590fe5ac5568c0eda1d762add63fe39f8",
-  "s": 34421,
-  "gz": 11475,
-  "g": "optional"
- },
- {
-  "u": "./game/questions.js",
-  "h": "76434be97686bd33893a9df884b625463b37b397885052a7b9d38a11b3001bc1",
-  "s": 6403,
-  "gz": 3054,
-  "g": "optional"
- },
- {
-  "u": "./game/vendor/three.module.js",
-  "h": "76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495",
-  "s": 1272972,
-  "gz": 256926,
-  "g": "optional",
-  "aliasOf": "./living-trial/vendor/three.module.js"
- },
- {
-  "u": "./game/vendor/GLTFLoader.js",
-  "h": "1f9b02acfbf219a6ebb77f09e355500449a3ba9e6a77d87e0de72c0b9315ea4e",
-  "s": 108527,
-  "gz": 23411,
-  "g": "optional"
- },
- {
-  "u": "./game/vendor/SkeletonUtils.js",
-  "h": "0732d130a9366dd7803e5f9b38f60cc8b54e488e1c991d99711fb1d01be3124d",
-  "s": 8019,
-  "gz": 2076,
-  "g": "optional"
- },
- {
-  "u": "./game/vendor/BufferGeometryUtils.js",
-  "h": "3a6701d824adfe05dc28c09b6c1d64aeab9a183bc3b944d85f15f596e5c6c2b3",
-  "s": 31918,
-  "gz": 6888,
-  "g": "optional"
- },
- {
-  "u": "./game/vendor/meshopt_decoder.module.js",
-  "h": "01f48524f4bac6141eaba07e94cc36e7ee56f311796fa6117c159842941b0468",
-  "s": 24850,
-  "gz": 6527,
-  "g": "optional",
-  "aliasOf": "./living-trial/vendor/addons/libs/meshopt_decoder.module.js"
- },
- {
-  "u": "./game/models/opt/castle-knight.glb",
-  "h": "be097cb670efecfe8ef6bb553b06131f9ccbf430acf041be7e0a4ecfb7984f15",
-  "s": 2220020,
-  "gz": 1805187,
-  "g": "optional"
- },
- {
-  "u": "./game/models/opt/skeleton-warrior.glb",
-  "h": "97082242be1ac8acc7b576bfd2a47ed1c04193ff780d5639aa4857ab9752704c",
-  "s": 1112564,
-  "gz": 957326,
-  "g": "optional"
- },
- {
-  "u": "./game/models/opt/zombie.glb",
-  "h": "23ade7699643b30ce1b3c97574a4bb9d9ed416c93d089d666270778f9e01bf5b",
-  "s": 960284,
-  "gz": 811601,
-  "g": "optional"
- },
- {
-  "u": "./game/models/opt/vampire.glb",
-  "h": "cc70a14fa24ce3af25c041707147b3379bb991343bb3c302d5d3fc6418fba33e",
-  "s": 844748,
-  "gz": 675356,
-  "g": "optional"
- },
- {
-  "u": "./game/models/opt/mummy.glb",
-  "h": "bbc5fb8c37831a31df5ec79204f9f73f2628e2a0093434f669dc7d59be5a2bbc",
-  "s": 1545352,
-  "gz": 1384009,
-  "g": "optional"
- },
- {
-  "u": "./game/models/opt/ghost-knight.glb",
-  "h": "c6e05f7e738a9b2f2e01384aa8866aa9e42956dd339da30a526ab73dcebe95e6",
-  "s": 1416268,
-  "gz": 1242790,
-  "g": "optional"
- },
- {
-  "u": "./game/models/opt/giant-spider.glb",
-  "h": "411a1c073f3d9d997d716ba8da1e510d66a3b5b8408f0d5d33b7b9acadcb3a43",
-  "s": 1086792,
-  "gz": 891485,
-  "g": "optional"
- },
- {
-  "u": "./game/models/opt/bone-colossus.glb",
-  "h": "6cf81edc76a53a0f33d1482b26e8b3deef95d0608f5ba2a74640172879f98c0d",
-  "s": 1416672,
-  "gz": 1221963,
   "g": "optional"
  },
  {
