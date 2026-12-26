@@ -605,7 +605,7 @@ async function getStats() { try { return (await db.kvGet('stats', STATS_KEY, {})
 async function render(root) {
   css(); root.textContent = ''; root.style.display = 'flex'; root.style.flexDirection = 'column'; root.style.gap = '4px'; root.classList.add('an-root'); root.style.height = 'calc(100dvh - 112px)'; root.style.minHeight = '420px'; const nav = h('div', { class: 'an-nav' }); const wrap = h('div', { class: 'an' }); wrap.style.flex = '1'; wrap.style.minHeight = '0'; const decisiveSpotter = h('div', { id: 'decisive-spotter' }); root.append(nav, decisiveSpotter, wrap); if (window.ApexDecisive) window.ApexDecisive.mount('spotter', decisiveSpotter);
   const sysBar = h('div', { class: 'an-bar' }); const subBar = h('div', { class: 'an-bar' }); nav.append(sysBar, subBar);
-  const livingBar = h('div', { class: 'an-bar' }); livingBar.append(h('a', { class: 'btn pri', href: 'living-trial/', style: { textDecoration: 'none' } }, L('🫀 المجسم الحي — قلب ينبض ورئتان تتنفسان (تجريبي)', '🫀 Living model — beating heart, breathing lungs (trial)'))); nav.append(livingBar); // Fariss 2026-12-21: living-model button inside APEX anatomy
+  /* v5.406 Fariss: living-model/trial button removed */
   let curSection = ''; let curSys = lastSys;
   let token = 0;
   const drawNav = (sk, pid) => {

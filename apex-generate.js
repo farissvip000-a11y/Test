@@ -319,9 +319,9 @@
   /* v5.405 Fariss: Gemini cannot make image/video/complete PPT — those
      three are Muse-only: hidden from Gemini in paintKinds, null here,
      and runGemini refuses them honestly. They stay for Muse. */
-  var GEMINI_HIDDEN = { ppt: 1, image: 1, video: 1 };
+  var GEMINI_HIDDEN = { image: 1, video: 1 }; /* v5.406 PPT tile visible for Gemini too */
   var CAP = {
-    ppt: { muse: 'file', gemini: null },
+    ppt: { muse: 'file', gemini: 'ppt-studio' },
     cards: { muse: 'file', gemini: 'inline-text' },
     questions: { muse: 'file', gemini: 'inline-text' },
     mindmap: { muse: 'text', gemini: 'inline-text' },
@@ -460,9 +460,36 @@
     new Uint8Array(buf, 44).set(pcm);
     return new Blob([buf], { type: 'audio/wav' });
   }
+
+  /* v5.406: actually attach source CONTENT to Gemini. PPTX/DOCX are zip+xml:
+     extract slide/document text locally and send it as a text part, so Gemini
+     never again says "file not attached". PDF/image go inline as before. */
+  function sourceText(file){
+    var n=(file&&file.name||'').toLowerCase();
+    if(!file) return Promise.resolve('');
+    if(/\.(txt|md|csv|json|srt)$/.test(n)||/^text\//.test(file.type||'')) return file.text().then(function(t){return t.slice(0,300000);});
+    if(/\.(pptx|docx|odp|ppsx|potx)$/.test(n)&&window.JSZip){
+      return file.arrayBuffer().then(function(buf){return window.JSZip.loadAsync(buf);}).then(function(zip){
+        var names=Object.keys(zip.files).filter(function(x){return /^(ppt\/slides\/slide\d+\.xml|word\/document\.xml|content\.xml)$/.test(x);}).sort();
+        return Promise.all(names.map(function(x){return zip.files[x].async('string');})).then(function(xmls){
+          return xmls.map(function(x,i){var t=x.replace(/<a:p>/g,'\n').replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/[ \t]+/g,' ');return '\n--- '+(i+1)+' ---\n'+t;}).join('\n').slice(0,300000);
+        });
+      }).catch(function(){return '';});
+    }
+    return Promise.resolve('');
+  }
   function runGemini(kind, spec, job, ctl, status) {
     var a = ai(), c = geminiCreds(kind), cap = CAP[kind].gemini;
     if (!cap) return Promise.reject(new Error(L('Gemini لا يقدر على الصورة والفيديو وPPT الكامل في APEX — دي لزولاي/' + museName() + ' فقط، وسيبني لك الملف الكامل.', 'Gemini cannot make image, video or complete PPT in APEX — those are Muse-only, and Muse builds the complete file.')));
+    if (cap === 'ppt-studio') {
+      status(L('جيمني يولّد شرائح PPT من الملف…','Gemini is generating PPT slides…'));
+      var keyP=String(c.apiKey).split(/[\s,;،]+/).filter(Boolean)[0];
+      var promptP='اصنع عرض PPT تعليميًا من محتوى الملف المرفق فعليًا أدناه. أعد JSON فقط: {"slides":[{"title":"...","bullets":["..."],"notes":"..."}]} بلا أي نص خارج JSON. '+(spec.prompt||'');
+      var sendP=function(parts){return fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(c.model)+':generateContent',{method:'POST',signal:ctl.signal,headers:{'content-type':'application/json','x-goog-api-key':keyP},body:JSON.stringify({contents:[{role:'user',parts:parts}],generationConfig:{maxOutputTokens:32000,responseMimeType:'application/json'}})}).then(function(r){if(!r.ok)throw new Error('Gemini HTTP '+r.status);return r.json();}).then(function(j){var t=(((j.candidates||[])[0]||{}).content||{}).parts||[];var txt=t.map(function(x){return x.text||'';}).join('');var a=txt.indexOf('{'),b=txt.lastIndexOf('}');var d=JSON.parse(txt.slice(a,b+1));var slides=(d.slides||[]).filter(function(x){return x&&x.title;});if(!slides.length)throw new Error(L('جيمني لم يرجع شرائح صالحة','No valid slides'));var pw=window.__r&&window.__r('js/services/pptx-writer.js');if(!pw||!pw.buildPptx)throw new Error(L('مكوّن بناء PPTX غير جاهز','PPTX builder not ready'));return pw.buildPptx(slides,{JSZip:window.JSZip,logo:true,title:slides[0].title}).then(function(blob){return{blob:blob,name:outName('ppt','gemini'),mime:'application/vnd.openxmlformats-officedocument.presentationml.presentation'};});});};
+      if(spec.file&&/^(application\/pdf|image\/)/.test(spec.file.type||'')&&spec.file.size<=18*1024*1024)return b64Of(spec.file).then(function(b64){return sendP([{text:promptP},{inlineData:{mimeType:spec.file.type,data:b64}}]);});
+      if(spec.file)return sourceText(spec.file).then(function(txt){if(!txt||txt.trim().length<=20)throw new Error(L('تعذّر استخراج نص الملف لجيمني','Could not extract file text'));return sendP([{text:promptP+'\n\n=== محتوى الملف ('+spec.file.name+') ===\n'+txt}]);});
+      return sendP([{text:promptP}]);
+    }
     if (cap === 'tts') {
       status(L('جيمني يحوّل النص إلى صوت…', 'Gemini is voicing the text…'));
       var models = (window.ApexGeminiModels && window.ApexGeminiModels.tts) || ['gemini-2.5-flash-preview-tts'];
@@ -500,22 +527,25 @@
         return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(c.model) + ':generateContent', {
           method: 'POST', signal: ctl.signal,
           headers: { 'content-type': 'application/json', 'x-goog-api-key': key2 },
-          body: JSON.stringify({ contents: [{ role: 'user', parts: partsReq }], generationConfig: { maxOutputTokens: 32000 } })
+          body: JSON.stringify({ contents: [{ role: 'user', parts: partsReq }], generationConfig: kind==='mindmap'?{maxOutputTokens:32000,responseMimeType:'application/json'}:{maxOutputTokens:32000} })
         }).then(function (res) { if (!res.ok) throw new Error('Gemini HTTP ' + res.status); return res.json(); })
         .then(function (j) {
           var ps = (((j.candidates || [])[0] || {}).content || {}).parts || [];
           var text = ps.map(function (p) { return p.text || ''; }).join('').trim();
-          if (!text) throw new Error(L('رد جيمني فارغ', 'Empty Gemini reply'));
+          if (!text || /لم تقم بإرفاق|غير مرفق|يرجى رفع الملف|no file (was )?attached/i.test(text)) throw new Error(L('جيمني لم يستلم محتوى الملف — أعد المحاولة أو اختر '+museName()+'.','Gemini did not receive the file content — retry.'));
           return { text: text };
         });
       };
-      if (spec.file && spec.file.size <= 18 * 1024 * 1024 && /^(application\/pdf|text\/|image\/)/.test(spec.file.type || '')) {
+      if (spec.file && spec.file.size <= 18 * 1024 * 1024 && /^(application\/pdf|image\/)/.test(spec.file.type || '')) {
         return b64Of(spec.file).then(function (b64) {
           partsReq.push({ inlineData: { mimeType: spec.file.type || 'application/pdf', data: b64 } });
           return send();
         });
       }
-      if (spec.file && spec.file.size > 18 * 1024 * 1024) return Promise.reject(new Error(L('الملف كبير على الإرسال المباشر لجيمني هنا — اختر ' + museName() + ' وسيعمل على الملف كاملًا.', 'File too large for direct Gemini inline here — choose ' + museName() + ' to work on the whole file.')));
+      if (spec.file) return sourceText(spec.file).then(function(txt){
+        if(txt && txt.trim().length>20){ partsReq.push({text:'\n\n=== محتوى الملف المصدر ('+spec.file.name+') مرفق فعليًا هنا، اعمل منه فقط ولا تقل إنه غير مرفق ===\n'+txt}); return send(); }
+        return Promise.reject(new Error(L('تعذّر استخراج نص هذا الملف لإرساله لجيمني — اختر '+museName()+' وسيعمل على الملف كاملًا.','Could not extract this file text for Gemini — choose '+museName()+'.')));
+      });
       return send();
     }
     /* inline: transcribe / video-translate with the file inline (small files;
@@ -585,7 +615,7 @@
     var i = s.indexOf('{'), j = s.lastIndexOf('}');
     if (i < 0 || j <= i) throw new Error(L('رد المزوّد ليس خريطة JSON — أعد المحاولة أو بدّل المزوّد', 'Provider reply is not a JSON map — retry or switch provider'));
     var d;
-    try { d = JSON.parse(s.slice(i, j + 1)); } catch (e) { throw new Error(L('JSON الخريطة غير صالح — أعد المحاولة', 'Map JSON is invalid — retry')); }
+    try { d = JSON.parse(s.slice(i, j + 1).replace(/,\s*([}\]])/g,'$1')); } catch (e) { throw new Error(L('JSON الخريطة غير صالح — أعد المحاولة', 'Map JSON is invalid — retry')); }
     var rootRaw = d.root || d.tree || d;
     var count = 0;
     function clean(node, depth) {
