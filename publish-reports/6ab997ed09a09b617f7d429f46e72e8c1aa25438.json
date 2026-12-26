@@ -1,0 +1,16 @@
+{
+ "zolai_report_commit": "6ab997ed09a09b617f7d429f46e72e8c1aa25438",
+ "zolai_report_path": "outbox/report-apex-v5401-design-meeting-2026-12-26.md",
+ "report_content_sha": "739c9643ad53973d7e2d11091168ceae481667978c0e42ba56a23cfa96051fd7",
+ "gate_checked_at": "2026-12-26T05:03:31.501575+00:00",
+ "zolai_verification": "direct-api + base-branch anchor",
+ "version": "v5.401",
+ "base_commit": "f55a6e123dcec32e3b36c3f3b65ef2ef59d89f43",
+ "tests": {
+  "summary": "css 67/67, generate 77/77, studio 64/64, redesign-v5400 23/23"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
