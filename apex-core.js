@@ -201,7 +201,8 @@ window.__apexAutosave = (kind) => { try { localStorage.setItem('apex.autosave.at
     document.body.append(pill); }
   const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   pill.textContent = (getLang() === 'ar' ? '✓ حُفظ تلقائيًا على جهازك ' : '✓ Autosaved on your device ') + t;
-  pill.hidden = false; clearTimeout(pill.__h); pill.__h = setTimeout(() => { pill.hidden = true; }, 6000); };
+  const nowMs = Date.now(); if (nowMs - (pill.__shownAt || 0) < 30000) return; pill.__shownAt = nowMs;
+  pill.hidden = false; clearTimeout(pill.__h); pill.__h = setTimeout(() => { pill.hidden = true; }, 2500); }; // v5.416 weak-phone: proof at most once/30s, never permanent
 
 function buildNav(active) {
   const side = document.getElementById('sidebar'); side.textContent = '';
@@ -269,7 +270,7 @@ async function registerSW() {
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
   idle(async () => {
     try {
-      const reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
+      const reg = await navigator.serviceWorker.register('service-worker.js') /* v5.416 data: default updateViaCache lets the hourly check reuse HTTP cache/304 instead of re-downloading service-worker.js (~24KB gz) on every open */;
       // v5.364 data fix (Fariss): reg.update() with updateViaCache:'none'
       // re-downloads service-worker.js (~45KB) on EVERY app return/reconnect.
       // Throttle to once per hour (v5.391 data-quiet); a fresh publish is still found on
@@ -457,7 +458,7 @@ async function boot() {
     window.__apexPrefs = { getPrefs, setPref }; window.__apexNotify = { syncTasks: () => db.getAll('tasks').then(syncTaskReminders).catch(() => {}), syncReviewReminder };
     db.getAll('tasks').then(syncTaskReminders).catch(() => {});
     syncReviewReminder().catch(() => {});
-    db.onChange(({ store }) => { window.__apexAutosave && window.__apexAutosave(store); if (store === 'tasks') db.getAll('tasks').then(syncTaskReminders).catch(() => {}); }); // v5.231 visible autosave on every committed write
+    db.onChange(({ store, silent }) => { if (!silent && window.__apexAutosave) window.__apexAutosave(store); if (store === 'tasks') db.getAll('tasks').then(syncTaskReminders).catch(() => {}); }); // v5.231 visible autosave on every committed write
   } catch (e) {
     console.error(e);
     msg.style.color = '#fecaca'; msg.style.cssText += ';opacity:1;max-width:480px;line-height:1.8;padding:0 16px';
@@ -837,6 +838,7 @@ Object.defineProperty(exports,'openDB',{enumerable:true,get:()=>openDB});
 Object.defineProperty(exports,'closeDB',{enumerable:true,get:()=>closeDB});
 Object.defineProperty(exports,'get',{enumerable:true,get:()=>get});
 Object.defineProperty(exports,'getAll',{enumerable:true,get:()=>getAll});
+Object.defineProperty(exports,'getAllLight',{enumerable:true,get:()=>getAllLight});
 Object.defineProperty(exports,'count',{enumerable:true,get:()=>count});
 Object.defineProperty(exports,'byIndex',{enumerable:true,get:()=>byIndex});
 Object.defineProperty(exports,'rangeIndex',{enumerable:true,get:()=>rangeIndex});
@@ -856,7 +858,7 @@ const { DB_NAME, DB_VERSION, STORES, MIGRATIONS, validateRecord } = __r('js/data
 let _db = null;
 const bus = new EventTarget();
 const onChange = (fn) => bus.addEventListener('change', (e) => fn(e.detail));
-const emit = (store, op) => bus.dispatchEvent(new CustomEvent('change', { detail: { store, op } }));
+const emit = (store, op, silent) => bus.dispatchEvent(new CustomEvent('change', { detail: { store, op, silent: !!silent } })); // v5.416 silent=position/progress writes, no pill
 
 function uid(prefix = 'id') {
   const r = (globalThis.crypto && crypto.randomUUID) ? crypto.randomUUID().replace(/-/g, '').slice(0, 16)
@@ -913,6 +915,10 @@ async function store(name, mode = 'readonly') {
 
 async function get(name, key) { return wrap((await store(name)).get(key)); }
 async function getAll(name) { return wrap((await store(name)).getAll()); }
+// v5.416 weak-phone: cursor read stripping heavy textCache (up to 400k chars/doc)
+async function getAllLight(name) { const os = await store(name); return new Promise((res, rej) => { const out = []; const rq = os.openCursor();
+  rq.onsuccess = () => { const cur = rq.result; if (!cur) { res(out); return; } const v = { ...cur.value }; delete v.textCache; out.push(v); cur.continue(); };
+  rq.onerror = () => rej(rq.error); }); }
 async function count(name) { return wrap((await store(name)).count()); }
 async function byIndex(name, index, value) {
   const os = await store(name);
@@ -939,10 +945,10 @@ async function writeOp(name, fn) {
   });
 }
 
-async function put(name, rec, { validate = true } = {}) {
+async function put(name, rec, { validate = true, silent = false } = {}) {
   if (validate) { const err = validateRecord(name, rec); if (err) throw new Error(err); }
   await writeOp(name, (os) => os.put(rec));
-  emit(name, 'put');
+  emit(name, 'put', silent);
   return rec;
 }
 
@@ -954,10 +960,10 @@ async function create(name, data, prefix) {
   return put(name, rec);
 }
 
-async function update(name, id, patch) {
+async function update(name, id, patch, opts) {
   const cur = await get(name, id);
   if (!cur) throw new Error(`${name}/${id} not found`);
-  return put(name, { ...cur, ...patch, updated: Date.now() });
+  return put(name, { ...cur, ...patch, updated: Date.now() }, opts);
 }
 
 async function putMany(name, recs, { validate = true } = {}) {
@@ -1129,8 +1135,8 @@ const title = (ic, text) => h('div', { class: 'card-title', html: icon(ic) + `<h
 
 async function render(root) {
   const prefs = getPrefs(); const lang = getLang(); const now = new Date(); const today = ymd(now);
-  const [sessions, tasks, cards, subjects, docs, reviews, attempts, pomos] = await Promise.all(
-    ['sessions', 'tasks', 'cards', 'subjects', 'documents', 'reviews', 'attempts', 'pomodoros'].map((s) => db.getAll(s)));
+  const [sessions, tasks, cards, subjects, reviews, attempts, pomos, docs] = await Promise.all(
+    ['sessions', 'tasks', 'cards', 'subjects', 'reviews', 'attempts', 'pomodoros'].map((s) => db.getAll(s)).concat([db.getAllLight('documents')]));
 
   const byDate = msByDate(sessions);
   const todayMs = byDate[today] || 0;
@@ -2766,12 +2772,12 @@ async function moveFolder(id, { subjectId, parentId }) {
 
 async function touchDoc(id) {
   const d = await db.get('documents', id); if (!d) return;
-  await db.put('documents', { ...d, lastOpened: Date.now() });
-  if (d.subjectId) { const s = await db.get('subjects', d.subjectId); if (s) await db.put('subjects', { ...s, lastOpened: Date.now() }); }
+  if (Date.now() - (d.lastOpened || 0) > 60000) await db.put('documents', { ...d, lastOpened: Date.now() }, { silent: true });
+  if (d.subjectId) { const s = await db.get('subjects', d.subjectId); if (s && Date.now() - (s.lastOpened || 0) > 60000) await db.put('subjects', { ...s, lastOpened: Date.now() }, { silent: true }); }
 }
 async function touchSubject(id) { const s = await db.get('subjects', id); if (s) await db.put('subjects', { ...s, lastOpened: Date.now() }); }
 
-async function setDocProgress(id, pct) { const d = await db.get('documents', id); if (d) await db.put('documents', { ...d, progress: Math.max(0, Math.min(100, Math.round(pct))) }); } // v5.390: reading progress must not bump library order
+async function setDocProgress(id, pct) { const v = Math.max(0, Math.min(100, Math.round(pct))); const d = await db.get('documents', id); if (d && d.progress !== v) await db.put('documents', { ...d, progress: v }, { silent: true }); } // v5.390: reading progress must not bump library order
 
 };
 __d['js/services/planner-logic.js'] = function(exports){'use strict';
