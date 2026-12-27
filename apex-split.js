@@ -4,6 +4,13 @@
    buttons, split button inside players, sidebar/bottomnav hiding, full
    height stage (video ended at 289/844px, huge wasted space). The wrapper
    is back in viewDoc; this module owns:
+   - ONE layout rule for every screen, split or not (v5.417, Fariss's
+     repeated «مساحة ضايعة تحت»): content fills its actual container
+     (flex/grid 1fr, min-height:0), never viewport-minus-a-guess
+     (calc(100dvh - 104/118/150/190/230px) viewer heights and 60–96px
+     #main bottom padding were the dead strip under pages, players and
+     slides; a hidden bottom bar must not leave its grid row behind).
+     Guarded by tests/no-wasted-space-v5417.test.mjs (max gap 8px);
    - split that SURVIVES player presses and first-pane navigation (state in
      sessionStorage, auto-restored beside the new screen; only an explicit
      close — ✕, back button, back gesture, split toggle — ends it);
@@ -44,18 +51,29 @@
   ];
   var css = document.createElement('style'); css.id = 'apex-split-css';
   css.textContent = [
+    /* ---- ONE layout rule (see header): fill the container, no guessed
+       reserves. Specificity is deliberately html+body+class: legacy
+       calc(100dvh - Npx) rules live in <style> blocks in <body>, AFTER
+       this head stylesheet, so equal specificity loses to them. ---- */
+    'html body:not(.focus-mode):not(.apex-mindstudio-open) #main{padding-bottom:16px!important;scroll-padding-bottom:16px}',
     /* ---- player/reader owns the whole viewport: no sidebar, no bottom
        bar, no extra title row, no floaters, zero wasted space ---- */
     'html body:has(.doc-split) #sidebar,body:has(.doc-split) #bottomnav,body:has(.doc-split) .crumbs,body:has(.doc-split) .page-head,body:has(.doc-split) .doc-side,body:has(.doc-split) #offline-indicator,body:has(.doc-split) #apex-ai-fab,body:has(.doc-split) #apex233-btn,body:has(.doc-split) #amr-fab{display:none!important}',
-    'html body:has(.doc-split) #app{grid-template-columns:minmax(0,1fr)!important}',
-    'html body:has(.doc-split) #app #main,html body.apex-split-on #app #main{padding:0!important;margin:0!important;max-width:none!important;height:100dvh;overflow:hidden!important}',
-    'html body:has(.doc-split) #view{padding:0!important;margin:0!important;max-width:none!important;height:100%}',
-    '.doc-split{height:100dvh!important;margin:0!important;padding:0!important;gap:0!important}',
+    'html body:has(.doc-split) #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}',
+    'html body:has(.doc-split) #app #main,html body.apex-split-on #app #main{padding:0!important;margin:0!important;max-width:none!important;height:100%;overflow:hidden!important}',
+    'html body:has(.doc-split) #view{padding:0!important;margin:0!important;max-width:none!important;height:100%;display:flex;flex-direction:column}',
+    '.doc-split{height:100%!important;margin:0!important;padding:0!important;gap:0!important}',
+    'html body .doc-split{flex:1 1 auto;min-height:0;height:auto!important}',
     '.doc-split>*{min-width:0;min-height:0;height:100%}',
     '.doc-split .reader-card,.doc-split .pdf-card,.doc-split .ppt-card,.doc-split .vp-card{padding:0!important;margin:0!important;border:0!important;border-radius:0!important;height:100%;overflow:hidden}',
+    'html body .doc-split .reader-card,html body .doc-split .pdf-card,html body .doc-split .ppt-card,html body .doc-split .vp-card{display:flex!important;flex-direction:column;min-height:0}',
     '.doc-split .reader-card{display:flex;flex-direction:column}',
     '.doc-split .reader-card .doc-body{flex:1 1 auto;min-height:0;overflow:auto}',
+    'html body .doc-split .reader-card .doc-body{max-height:none!important}',
+    'html body .doc-split .reader-card>input[type="range"]{flex:0 0 auto;margin-top:auto;margin-bottom:calc(18px + env(safe-area-inset-bottom));margin-inline:16px;width:calc(100% - 32px)!important}',
     '.doc-split .pdf-viewer,.doc-split .ppt-viewer{height:100%!important;min-height:0!important;border-radius:0!important}',
+    'html body .doc-split .pdf-viewer,html body .doc-split .ppt-viewer{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:none!important}',
+    'html body .doc-split .pdf-body,html body .doc-split .ppt-body{flex:1 1 auto;min-height:0}',
     '.doc-split .vp-card{display:flex!important;flex-direction:column;min-height:0}',
     '.doc-split .vp-stage{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:none!important;margin-inline:auto;border-radius:0}',
     '.doc-split .vp-video{max-height:none!important}',
@@ -84,8 +102,8 @@
     /* ---- split ---- */
     'body.apex-split-on{overflow:hidden!important}',
     'body.apex-split-on #sidebar,body.apex-split-on #bottomnav,body.apex-split-on .crumbs,body.apex-split-on .page-head,body.apex-split-on .doc-side,body.apex-split-on #offline-indicator,body.apex-split-on #apex-ai-fab,body.apex-split-on #apex233-btn,body.apex-split-on #amr-fab{display:none!important}',
-    'body.apex-split-on #app{grid-template-columns:minmax(0,1fr)!important}',
-    'body.apex-split-on #main{padding:0!important;margin:0!important;max-width:none!important;height:100dvh;overflow:hidden!important}',
+    'body.apex-split-on #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}',
+    'body.apex-split-on #main{padding:0!important;margin:0!important;max-width:none!important;height:100%;overflow:hidden!important}',
     '.doc-split.apex-split{position:fixed!important;inset:0!important;z-index:2147483000;display:grid!important;gap:0!important;margin:0!important;padding:0!important;height:100dvh!important;width:100vw!important;background:var(--bg,#0b1220)}',
     '.doc-split.apex-split>*{min-width:0;min-height:0;height:100%}',
     /* transform makes this the containing block for fixed/absolute
@@ -93,6 +111,15 @@
     '.apex-split-first{position:relative;transform:translateZ(0);overflow:hidden;min-width:0;min-height:0;height:100%;background:var(--bg,#0b1220)}',
     '.apex-split-first>*{height:100%;min-height:0}',
     '.apex-split-first .an-root{height:100%!important}',
+    /* section page in the first pane: a normal scrollable page at natural
+       heights (every child forced to height:100% made the hero alone fill
+       the pane and the rest unreachable); full-height roots still fill */
+    '.doc-split.apex-section-split .apex-split-first{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;touch-action:pan-y;padding:14px 14px 16px;box-sizing:border-box}',
+    '.doc-split.apex-section-split .apex-split-first>*{height:auto!important;min-height:0}',
+    '.doc-split.apex-section-split .apex-split-first>:only-child.an-root,.doc-split.apex-section-split .apex-split-first>:only-child.axc,.doc-split.apex-section-split .apex-split-first>:only-child.lw-root,.doc-split.apex-section-split .apex-split-first>:only-child.apex-mindstudio-full{height:100%!important}',
+    '.doc-split.apex-section-split .apex-split-first:has(>:only-child.an-root),.doc-split.apex-section-split .apex-split-first:has(>:only-child.axc),.doc-split.apex-section-split .apex-split-first:has(>:only-child.lw-root),.doc-split.apex-section-split .apex-split-first:has(>:only-child.apex-mindstudio-full){padding:0;overflow:hidden}',
+    '.apex-split-first .axc.apex-assistant-page{inset:0!important;height:auto!important}',
+    'html body .apex-split-first .pdf-viewer.rd-full,html body .apex-split-first .ppt-viewer.rd-full{position:absolute!important;inset:0!important;height:auto!important}',
     '.doc-split.apex-split .reader-card,.doc-split.apex-split .pdf-card,.doc-split.apex-split .ppt-card,.doc-split.apex-split .vp-card{height:100%}',
     '.apex-split-pane{position:relative;display:flex;flex-direction:column;height:100%;min-height:0;background:var(--bg,#0b1220)}',
     '.apex-split-wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--text2,#94a3b8);font-weight:700;pointer-events:none}',
@@ -104,8 +131,11 @@
     '.apex-split-frame{flex:1 1 auto;width:100%;border:0;margin:0;padding:0;display:block;min-height:0}',
     /* first-pane player bars hidden in split until controls are shown;
        video controls are NOT hidden (they are the player itself) */
-    '.doc-split.apex-split .apex-split-first .pdf-bar,.doc-split.apex-split .apex-split-first .ppt-row,.doc-split.apex-split .apex-split-first .reader-card>.apb-bar{display:none!important}',
-    'body.apex-split-controls .doc-split.apex-split .apex-split-first .pdf-bar,body.apex-split-controls .doc-split.apex-split .apex-split-first .ppt-row,body.apex-split-controls .doc-split.apex-split .apex-split-first .reader-card>.apb-bar{display:flex!important;position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--surface,#111827);box-shadow:0 -4px 18px rgba(0,0,0,.35);overflow-x:auto}',
+    '.doc-split.apex-split .apex-split-first .pdf-bar,.doc-split.apex-split .apex-split-first .reader-card>.apb-bar{display:none!important}',
+    'body.apex-split-controls .doc-split.apex-split .apex-split-first .pdf-bar,body.apex-split-controls .doc-split.apex-split .apex-split-first .reader-card>.apb-bar{display:flex!important;position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--surface,#111827);box-shadow:0 -4px 18px rgba(0,0,0,.35);overflow-x:auto}',
+    /* overlay bar: last lines/pages can still scroll clear of it */
+    'body.apex-split-controls .doc-split.apex-split .apex-split-first .doc-body{padding-bottom:96px}',
+    'body.apex-split-controls .doc-split.apex-split .apex-split-first .pdf-pages,body.apex-split-controls .doc-split.apex-split .apex-split-first .ppt-pages{padding-bottom:96px}',
     /* flexible divider: slim bar, fat grab zone, grip, keyboard focus */
     '.apex-split-div{background:transparent;cursor:col-resize;touch-action:none;position:relative;z-index:2147483001;outline:none}',
     '.apex-split-div::before{content:"";position:absolute;inset:0 -14px;touch-action:none;z-index:1}',
@@ -160,10 +190,10 @@
     if (!splitEl) return;
     var r = ratio();
     if (portrait()) {
-      splitEl.style.gridTemplateColumns = '100%';
+      splitEl.style.gridTemplateColumns = 'minmax(0,1fr)';
       splitEl.style.gridTemplateRows = 'minmax(0,' + r + 'fr) 8px minmax(0,' + (1 - r) + 'fr)';
     } else {
-      splitEl.style.gridTemplateRows = '100%';
+      splitEl.style.gridTemplateRows = 'minmax(0,1fr)';
       splitEl.style.gridTemplateColumns = 'minmax(0,' + r + 'fr) 8px minmax(0,' + (1 - r) + 'fr)';
     }
     if (firstEl) firstEl.style.order = swapped ? '3' : '1';
@@ -345,9 +375,25 @@
     try {
       var d = frame.contentDocument; if (!d || !d.head) return;
       var s = d.createElement('style');
-      s.textContent = '#sidebar,.sidebar,#bottomnav,.bottom-nav,#topbar,.topbar,header.app-head,#apex-ai-fab,#apex233-btn,#amr-fab,.apex-split-open{display:none!important}' +
-        '#main{padding:0!important;margin:0!important;max-width:none!important}' +
-        'body{padding:0!important;margin:0!important}';
+      /* Second pane is a full APEX inside its own bounds: its main bar
+         (bottomnav on narrow panes, sidebar on wide) STAYS visible —
+         hiding it left its 54–68px grid row as dead space under every
+         page and took the main buttons with it (Fariss v5.417). Only the
+         nested-split button goes. Same one layout rule as the top
+         document, at html+body specificity to beat body <style> blocks. */
+      s.textContent = '.apex-split-open{display:none!important}' +
+        'html body:not(.focus-mode):not(.apex-mindstudio-open) #main{padding-bottom:16px!important;scroll-padding-bottom:16px}' +
+        'html body:has(.doc-split) #main{padding:0!important;overflow:hidden!important}' +
+        'html body:has(.doc-split) #view{height:100%;display:flex;flex-direction:column;margin:0!important;max-width:none!important;padding:0!important}' +
+        'html body .doc-head{flex:0 0 auto}' +
+        'html body .doc-split{flex:1 1 auto;min-height:0;height:auto!important;margin:0!important;padding:0!important;gap:0!important}' +
+        'html body .doc-split .reader-card,html body .doc-split .pdf-card,html body .doc-split .ppt-card,html body .doc-split .vp-card{display:flex!important;flex-direction:column;height:100%;min-height:0;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;overflow:hidden}' +
+        'html body .doc-split .reader-card .doc-body{flex:1 1 auto;min-height:0;max-height:none!important;overflow:auto}' +
+        'html body .doc-split .reader-card>input[type="range"]{flex:0 0 auto;margin-top:auto;margin-bottom:calc(18px + env(safe-area-inset-bottom));margin-inline:16px;width:calc(100% - 32px)!important}' +
+        'html body .doc-split .pdf-viewer,html body .doc-split .ppt-viewer{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:none!important;border-radius:0!important}' +
+        'html body .doc-split .pdf-body,html body .doc-split .ppt-body{flex:1 1 auto;min-height:0}' +
+        'html body .doc-split .vp-stage{flex:1 1 auto;height:auto!important;min-height:0!important;max-height:none!important;border-radius:0}' +
+        'html body .doc-split .vp-video{max-height:none!important}';
       d.head.appendChild(s);
       var w = frame.contentWindow;
       if (w && w.Element && !w.Element.prototype.requestFullscreen.__apexGuarded) {
@@ -441,9 +487,13 @@
       var raf = 0, last = null;
       var apply = function () {
         raf = 0; if (!last) return;
+        /* r is the FIRST grid track. Portrait: first track is on top, so
+           the divider sits at r from the top. Landscape RTL: first track
+           is on the RIGHT, so the divider sits at (1-r) from the left —
+           inverting on `swapped` instead moved it against the finger. */
         var r = isP ? (last.clientY - rect.top) / rect.height
                     : (last.clientX - rect.left) / rect.width;
-        if (swapped) r = 1 - r;
+        if (!isP && getComputedStyle(host).direction === 'rtl') r = 1 - r;
         setRatio(r); layout();
       };
       var move = function (ev) {
@@ -471,9 +521,13 @@
       window.dispatchEvent(new Event('resize'));
     });
     div.addEventListener('keydown', function (e) {
+      /* arrows move the divider the way they point, physically */
       var step = e.shiftKey ? 0.05 : 0.02, r = ratio(), used = true;
-      if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') r -= step;
-      else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') r += step;
+      var rtlLand = !portrait() && getComputedStyle(host).direction === 'rtl';
+      if (e.key === 'ArrowUp') r -= step;
+      else if (e.key === 'ArrowDown') r += step;
+      else if (e.key === 'ArrowLeft') r += rtlLand ? step : -step;
+      else if (e.key === 'ArrowRight') r += rtlLand ? -step : step;
       else if (e.key === 'Home') r = 0.5;
       else used = false;
       if (used) { e.preventDefault(); setRatio(r); layout(); window.dispatchEvent(new Event('resize')); }
