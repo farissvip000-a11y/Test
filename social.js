@@ -1572,7 +1572,7 @@
   function startChatTimer() {
     stopChatTimer();
     chatTimer = setInterval(function () {
-      if (!ui.chat || ui.tab !== 'chat') return stopChatTimer();
+      if (!ui.chat || ui.tab !== 'chat') return stopChatTimer(); if (document.hidden) return; /* v5.416 data: no 8s poll while hidden */
       refreshMsgs();
     }, 8000);
   }
@@ -1588,7 +1588,7 @@
       C.msgs = (rows || []).slice().reverse();
       var after = C.msgs.length ? C.msgs[C.msgs.length - 1].id : null;
       var done = function () { if (before !== after) render(); };
-      if (C.view === 'dm') return rpc('mark_dm_read', { p_user: C.peer.id }).then(done);
+      if (C.view === 'dm' && before !== after) return rpc('mark_dm_read', { p_user: C.peer.id }).then(done); /* v5.416 data: no write per poll */
       done();
     }).catch(function () {});
   }
@@ -1691,7 +1691,7 @@
   function startGroupTimer() {
     stopGroupTimer();
     groupTimer = setInterval(function () {
-      if (!ui.group || ui.tab !== 'groups') return stopGroupTimer();
+      if (!ui.group || ui.tab !== 'groups') return stopGroupTimer(); if (document.hidden) return; /* v5.416 data */
       refreshGroupMsgs();
     }, 8000);
   }

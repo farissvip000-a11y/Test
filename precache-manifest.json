@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "1b9860294b9722ce8c44dad1bec42f653dd77771b580f8b216f03887cec4af50",
-  "s": 136472,
-  "gz": 40073,
+  "h": "e5ec8908fb1509f1b05803f0558ac3a7520f19f69f5d2c4f1c76521db968df61",
+  "s": 137477,
+  "gz": 40433,
   "g": "shell"
  },
  {
@@ -246,16 +246,16 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "05c0df7e0d78f4be375960d918f7e1c94ded54bf60f880e647cb12dbe1fde8fa",
-  "s": 280878,
-  "gz": 90310,
+  "h": "62c4aaddf3470ac02f6e712053c9931abd54b5b45e78ec75de8f52ab2b46cc89",
+  "s": 282018,
+  "gz": 90732,
   "g": "critical"
  },
  {
   "u": "./apex-library.js",
-  "h": "2000c9de3594235fe85bb2e05201bda11381f533e712d409904ba07b37a9d68f",
-  "s": 675212,
-  "gz": 200292,
+  "h": "88aa7906b922165135815a52e11df690093512d4fe650a72d54e43d2f3101815",
+  "s": 675958,
+  "gz": 200628,
   "g": "critical"
  },
  {
@@ -421,9 +421,9 @@
  },
  {
   "u": "./social.js",
-  "h": "676bb4c22746d49a9cf46fcf9a103c45eb745a545986945a63e002cdead1c3c8",
-  "s": 116189,
-  "gz": 30256,
+  "h": "d0394bf452534393ba1b8d79612e8da6dc2b4582ecf48a7e7e48d02f2e0ba237",
+  "s": 116365,
+  "gz": 30305,
   "g": "optional"
  },
  {
@@ -533,9 +533,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "1d41efcea02efa62149664a598ec29370e727b4038a7c5aaff4d53f2c2d84f37",
-  "s": 172110,
-  "gz": 49892,
+  "h": "462aa8dbd7c94ce8ace6ba554ac06738e9e85a7deaaf3c67e627ef6895c3e87b",
+  "s": 173096,
+  "gz": 50230,
   "g": "optional"
  },
  {

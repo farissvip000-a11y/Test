@@ -514,7 +514,7 @@ function openMedicalImageSearch(subjectId, folderId, onDone) {
   const show = (items) => {
     for (const it of items) {
       const card = h('div', { class: 'card', style: { padding: '6px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '4px' }, onclick: () => save(it, card) },
-        h('img', { src: it.thumb, alt: it.title, loading: 'lazy', style: { width: '100%', height: '120px', objectFit: 'contain', background: '#fff', borderRadius: '8px' } }),
+        h('img', { src: it.thumb, alt: it.title, loading: 'lazy', decoding: 'async', style: { width: '100%', height: '120px', objectFit: 'contain', background: '#fff', borderRadius: '8px' } }),
         h('div', { style: { fontSize: '12px', lineHeight: '1.3', fontWeight: '600' } }, it.title.slice(0, 70)),
         h('div', { class: 'muted', style: { fontSize: '11px' } }, [it.license, it.width + '×' + it.height].filter(Boolean).join(' · ')));
       grid.append(card);
@@ -1991,7 +1991,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   // Button prefs (hide/show/reorder/pin/focus) persist per player in
   // localStorage under the same key/format ApexPptStudio uses.
   const BTN_PLAYER = 'ppt-reader';
-  const motionOn = () => { try { return localStorage.getItem('apex-ppt-motion') !== '0'; } catch (e) { return true; } };
+  const motionOn = () => { if (window.APEX_LITE) return false; try { return localStorage.getItem('apex-ppt-motion') !== '0'; } catch (e) { return true; } }; // v5.416 lite: no slide motion
   const moreMenu = h('div', { class: 'ppt-more-menu', hidden: true, role: 'menu', 'aria-label': pl('المزيد من الأدوات', 'More tools') });
   const moreBtn = btn(pl('المزيد من الأدوات', 'More tools'), () => { moreMenu.hidden = !moreMenu.hidden; }, pl('المزيد ▾', 'More ▾'));
   moreBtn.setAttribute('aria-haspopup', 'menu');
@@ -2341,7 +2341,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
       if (en.isIntersecting) { visible.add(n); fillPage(n); } else { visible.delete(n); emptyPage(n); }
     }
     updateCur();
-  }, { root: stage, rootMargin: '150% 0px' });
+  }, { root: stage, rootMargin: window.APEX_LITE ? '50% 0px' : '150% 0px' }); // v5.416 lite builds fewer slides ahead
   pageEls.forEach((e) => pageIo.observe(e));
 
   // the page that fills most of the screen is the "current" slide
@@ -2776,7 +2776,7 @@ async function viewDoc(root, id, params = {}) {
         const viewer = await mountPdfViewer(content, blob, { pageTools, startPage: params.page ? Number(params.page) : (d.lastPage || 1), doc: d, focusHl: params.hl || null, highlights: d.highlights || [], onHighlights: (arr) => { d.highlights = arr; db.update('documents', id, { highlights: arr }).catch(() => {}); }, onPage: (n, total) => {
           try { window.dispatchEvent(new CustomEvent('apex:nav', { detail: { docId: id, kind: 'pdf', page: n } })); } catch (e) { /* ignore */ }
           const p = Math.round(100 * n / total); if (p > (d.progress || 0)) { d.progress = p; drawProg(); }
-          d.lastPage = n; clearTimeout(saveT); saveT = setTimeout(() => db.update('documents', id, { lastPage: n, progress: d.progress || 0 }).catch(() => {}), 700);
+          d.lastPage = n; clearTimeout(saveT); saveT = setTimeout(() => db.update('documents', id, { lastPage: n, progress: d.progress || 0 }, { silent: true }).catch(() => {}), 700);
         } });
         pageTools.attach(viewer);
         extraCleanups.push(__r('js/features/lectures/lectures.js').registerView({ docId: id, kind: 'pdf', pos: () => ({ page: d.lastPage || 1 }) }));
@@ -2815,7 +2815,7 @@ async function viewDoc(root, id, params = {}) {
         const viewer = await mountVideoPlayer(content, blob, { title: d.name, fileName: d.fileName || d.name, startAt: d.lastTime || 0, onTime: (sec, dur) => {
           const p = dur ? Math.min(100, Math.round(100 * sec / dur)) : 0;
           if (p > (d.progress || 0)) { d.progress = p; drawProg(); }
-          d.lastTime = sec; clearTimeout(saveT); saveT = setTimeout(() => db.update('documents', id, { lastTime: sec, progress: d.progress || 0 }).catch(() => {}), 500);
+          d.lastTime = sec; clearTimeout(saveT); saveT = setTimeout(() => db.update('documents', id, { lastTime: sec, progress: d.progress || 0 }, { silent: true }).catch(() => {}), 500);
         } });
         { const LM = __r('js/features/lectures/lectures.js'); const vEl = content.querySelector('video'); if (vEl) { extraCleanups.push(LM.attachVideoEvents(vEl, id)); extraCleanups.push(LM.registerView({ docId: id, kind: 'video', pos: () => ({ vt: vEl.currentTime || 0 }) })); } }
         extraCleanups.push(() => { clearTimeout(saveT); viewer.destroy(); });
@@ -3483,6 +3483,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   // ---- picture enhancement (light colour boost, optional sharpening). The source resolution itself cannot be raised.
   let enh = true, sharp = false;
   try { enh = localStorage.getItem('apex_vp_enh') !== '0'; sharp = localStorage.getItem('apex_vp_sharp') === '1'; } catch (e) { /* ignore */ }
+  if (window.APEX_LITE) { enh = false; sharp = false; } // v5.416: CSS filter repaints every video frame — off on weak phones
   if (!document.getElementById('apex-sharp-svg')) { const d = document.createElement('div'); d.id = 'apex-sharp-svg'; d.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden'; d.innerHTML = '<svg width="0" height="0"><filter id="apex-sharp" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="0 -0.6 0 -0.6 3.4 -0.6 0 -0.6 0" preserveAlpha="true"/></filter></svg>'; document.body.append(d); }
   function applyFilter() { const f = []; if (typeof bright === 'number' && bright !== 1) f.push('brightness(' + bright + ')'); if (enh) f.push('contrast(1.07) saturate(1.15)'); if (sharp) f.push('url(#apex-sharp)'); v.style.filter = f.join(' '); }
   // ---- "more" menu
@@ -3573,8 +3574,8 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     stage.classList.toggle('vp-narrow', w > 0 && w < 560);
     stage.classList.toggle('vp-tiny', w > 0 && w < 380);
   }) : null; if (ro) ro.observe(stage); paintSubStyle();
-  let raf = 0; const loop = () => { tickSubs(); paintSeek(); raf = requestAnimationFrame(loop); };
-  v.addEventListener('play', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(loop); });
+  let raf = 0; const loop = () => { tickSubs(); raf = requestAnimationFrame(loop); }; // v5.416: seek bar paints on timeupdate, not every frame
+  v.addEventListener('play', () => { cancelAnimationFrame(raf); if (ccShown && cues.length) raf = requestAnimationFrame(loop); }); // v5.416 no per-frame loop without subtitles
   v.addEventListener('pause', () => { cancelAnimationFrame(raf); tickSubs(); });
   v.addEventListener('seeked', () => { subLast = -2; tickSubs(); });
   v.addEventListener('waiting', () => spin.classList.add('on'));
@@ -3596,7 +3597,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     played.style.width = (p * 100) + '%'; knob.style.left = (p * 100) + '%'; seek.value = Math.round(p * 1000);
     paintTime();
   };
-  const save = (force) => { const now = Date.now(); if (force || now - lastSave > 2000) { lastSave = now; onTime(v.currentTime, dur); } };
+  const save = (force) => { const now = Date.now(); if (force || now - lastSave > 10000) { lastSave = now; onTime(v.currentTime, dur); } }; // v5.416 weak-phone: position every 10s, flush on pause/ended
 
   v.addEventListener('loadedmetadata', () => {
     dur = v.duration || 0; paintSeek(); paintAbBar();
@@ -3656,7 +3657,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     const a = new Audio(); a.src = url; a.playbackRate = v.playbackRate; a.volume = v.muted ? 0 : v.volume; bgA = a;
     const start = () => { try { a.currentTime = v.currentTime; } catch (e) { /* ignore */ } const p = a.play(); if (p && p.then) p.then(() => { try { v.pause(); } catch (e) { /* ignore */ } }).catch(() => { if (bgA === a) bgA = null; }); };
     if (a.readyState >= 1) start(); else a.addEventListener('loadedmetadata', start, { once: true });
-    a.addEventListener('timeupdate', () => { const n = Date.now(); if (n - lastSave > 2000) { lastSave = n; onTime(a.currentTime, dur); } });
+    a.addEventListener('timeupdate', () => { const n = Date.now(); if (n - lastSave > 10000) { lastSave = n; onTime(a.currentTime, dur); } });
     a.addEventListener('pause', () => { if (bgA === a) wantPlay = false; });
     a.addEventListener('ended', () => { if (bgA === a) wantPlay = false; });
     mediaCtl.follow(a);
@@ -4783,7 +4784,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
       const vp = page.getViewport({ scale: sc });
       // Full-resolution rendering: never below 2x (crisp on 1x screens too), never capped at 2x on 3x phones.
       // Full quality on every device: never below 2x.
-      let dpr = Math.max(window.devicePixelRatio || 1, 2); dpr = Math.min(dpr, Math.sqrt(MAX_PIXELS / Math.max(1, vp.width * vp.height)));
+      let dpr = window.APEX_LITE ? Math.min(window.devicePixelRatio || 1, 1.5) : Math.max(window.devicePixelRatio || 1, 2); dpr = Math.min(dpr, Math.sqrt((window.APEX_LITE ? 6000000 : MAX_PIXELS) / Math.max(1, vp.width * vp.height))); // v5.416 lite PDF canvas budget
       const key = `${n}|${sc.toFixed(3)}|${dpr.toFixed(2)}`, hit = pageCache.get(key);
       const canvas = h('canvas'); canvas.width = Math.max(1, Math.floor(vp.width * dpr)); canvas.height = Math.max(1, Math.floor(vp.height * dpr));
       canvas.style.cssText = 'display:block;width:100%;height:100%';
@@ -5945,7 +5946,7 @@ async function workspaceView(root, lecId) {
   let recs = (await db.byIndex('recordings', 'lectureId', lecId)).sort((a, b) => (a.created || 0) - (b.created || 0)); let curRec = recs[recs.length - 1] || null; let player = null, dockTab = 'player', dockOpen = !!lec.layout.dockOpen, destroyed = false;
   const ctl = new Map(); // paneId -> { el, header, body, viewer, unreg, video, pos(), goTo(), cleanup[] }
   const docCache = new Map(); const docOf = async (id) => { if (!docCache.has(id)) docCache.set(id, await db.get('documents', id)); return docCache.get(id); };
-  const save = debounce(() => { lec.panes.forEach((p) => { const c = ctl.get(p.id); if (c && c.viewer && c.viewer.getZoom) { try { p.state.zoom = c.viewer.getZoom(); } catch (e) { /* ignore */ } } }); lec.updated = Date.now(); return db.put('lectures', lec, { validate: false }).catch((e) => toast(L('تعذّر حفظ مساحة العمل: ', 'Could not save the workspace: ') + e.message, 'err')); }, 700);
+  const save = debounce(() => { lec.panes.forEach((p) => { const c = ctl.get(p.id); if (c && c.viewer && c.viewer.getZoom) { try { p.state.zoom = c.viewer.getZoom(); } catch (e) { /* ignore */ } } }); lec.updated = Date.now(); return db.put('lectures', lec, { validate: false, silent: true }).catch((e) => toast(L('تعذّر حفظ مساحة العمل: ', 'Could not save the workspace: ') + e.message, 'err')); }, 700);
   const paneById = (id) => lec.panes.find((p) => p.id === id);
   const docName = (docId) => { const p = lec.panes.find((x) => x.docId === docId); return (p ? p.title : (docCache.get(docId) || {}).name) || '?'; };
 
@@ -6057,7 +6058,7 @@ async function workspaceView(root, lecId) {
     const pb = c.body;
     if (p.kind === 'url') {
       const v = parseVideoUrl(p.url); if (!v) throw new Error(L('رابط غير صالح.', 'Invalid link.'));
-      if (v.type === 'video') { const vid = h('video', { src: v.src, controls: true, playsinline: true, style: { width: '100%', height: '100%', background: '#000' } }); pb.append(vid); c.video = vid; if (p.state.time) vid.addEventListener('loadedmetadata', () => { try { vid.currentTime = p.state.time; } catch (e) { /* ignore */ } }, { once: true }); vid.addEventListener('timeupdate', () => { p.state.time = vid.currentTime; save(); }); c.cleanup.push(attachVideoEvents(vid, p.id, p.id)); vid.addEventListener('error', () => pb.prepend(h('div', { class: 'banner err' }, L('تعذّر تشغيل الفيديو من هذا الرابط (قد يمنع الموقع التشغيل المباشر أو الصيغة غير مدعومة).', 'Could not play this link (the site may block direct playback or the format is unsupported).')))); c.pos = () => ({ vt: vid.currentTime }); c.goTo = (e) => { vid.currentTime = e.vt || 0; }; }
+      if (v.type === 'video') { const vid = h('video', { src: v.src, controls: true, playsinline: true, style: { width: '100%', height: '100%', background: '#000' } }); pb.append(vid); c.video = vid; if (p.state.time) vid.addEventListener('loadedmetadata', () => { try { vid.currentTime = p.state.time; } catch (e) { /* ignore */ } }, { once: true }); let _ls=0; vid.addEventListener('timeupdate', () => { p.state.time = vid.currentTime; const n=Date.now(); if(n-_ls>10000){_ls=n;save();} }); vid.addEventListener('pause',()=>save()); c.cleanup.push(attachVideoEvents(vid, p.id, p.id)); vid.addEventListener('error', () => pb.prepend(h('div', { class: 'banner err' }, L('تعذّر تشغيل الفيديو من هذا الرابط (قد يمنع الموقع التشغيل المباشر أو الصيغة غير مدعومة).', 'Could not play this link (the site may block direct playback or the format is unsupported).')))); c.pos = () => ({ vt: vid.currentTime }); c.goTo = (e) => { vid.currentTime = e.vt || 0; }; }
       else { const fileOrigin = !/^https?:$/.test(location.protocol); const ext = h('a', { href: p.url, target: '_blank', rel: 'noopener', class: 'btn ghost small', style: { margin: '4px 6px', display: 'inline-flex' } }, L('فتح الرابط في المتصفح/التطبيق', 'Open the link externally'));
       pb.append(...[v.warn ? h('div', { class: 'banner warn', style: { margin: '6px' } }, L('قد يمنع هذا الموقع عرضه داخل التطبيق. لتشغيل موثوق استخدم رابط YouTube أو Vimeo أو ملف فيديو مباشر.', 'This site may refuse to be embedded. For reliable playback use YouTube, Vimeo or a direct video file link.')) : null, fileOrigin && !v.warn ? h('div', { class: 'banner warn', style: { margin: '6px' } }, L('التطبيق مفتوح من ملف على الجهاز (' + location.protocol + ')، لذلك يرفض YouTube التشغيل داخله (خطأ 153). افتح APEX 27 من رابط https (مثل GitHub Pages) ليعمل التضمين، أو استخدم زر فتح الرابط.', 'The app is opened from a local file (' + location.protocol + '), so YouTube refuses to play inside it (error 153). Open APEX 27 from an https address (e.g. GitHub Pages) for embedding to work, or use the open-link button.')) : null, ext].filter(Boolean), h('iframe', { src: v.src, sandbox: v.warn ? 'allow-scripts' : 'allow-scripts allow-same-origin allow-presentation', allow: 'autoplay; fullscreen; picture-in-picture; encrypted-media', allowfullscreen: true, referrerpolicy: 'strict-origin-when-cross-origin', style: { width: '100%', height: v.warn ? 'calc(100% - 60px)' : '100%', border: 0 } })); c.pos = () => ({ vt: 0 }); }
       return;

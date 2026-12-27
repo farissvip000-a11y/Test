@@ -32,7 +32,7 @@
     return String(n || '').replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, 24) || DEFAULT_NAME;
   }
   function museButtonLabel(name, online) {
-    return cleanName(name) + (online === false ? ' • أوفلاين' : '');
+    return cleanName(name) + (online === false ? ' • تعذر الاتصال' : ''); // v5.416: only failed relay attempt labels offline
   }
   function normalizeBase(url) {
     var u = String(url || '').trim().replace(/\/+$/, '');
@@ -261,6 +261,8 @@
   function save(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) { /* quota: chat still works in-memory */ } }
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
+  var relayReachable = null; // v5.416: null=unknown; true/false only from real relay attempts
+  var outboxRetryTimer = null;
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
   var museOnline = null, museLinked = null, lastMuseTs = null, pollTimer = null, pendingFiles = [], quoteCtx = null, selectMode = false, selected = {},
       inboxEtag = null, pollFailures = 0, refreshing = false, authError = 0; /* v5.405 401/403 shown, never silent */
@@ -427,6 +429,7 @@
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
+      relayReachable = true; // any HTTP response proves relay reachable
       /* v5.378 Fariss: timer used to clear at headers, so a huge/slow
          body read hung forever (generation reply never received).
          Timeout now covers the whole body. */
@@ -441,7 +444,7 @@
         if (etag) j.__etag = etag;
         return j;
       });
-    }, function (e) { if (timer) clearTimeout(timer); throw e; });
+    }, function (e) { if (timer) clearTimeout(timer); relayReachable = false; throw e; });
   }
   function call(path, opts) {
     opts = opts || {};
@@ -579,7 +582,7 @@
   var dlFailed = {};     // v5.395: message id -> clear Arabic failure reason (retry on the card)
   function downloadErrorText(e) {
     var raw = String((e && e.message) || e || '').toLowerCase();
-    if (!navigator.onLine || /failed to fetch|network|load failed|timeout|timed out/.test(raw))
+    if (relayReachable === false || /failed to fetch|network|load failed|timeout|timed out/.test(raw))
       return 'ما نزل الملف: الاتصال انقطع أو ضعيف. بياناتك محفوظة، والأجزاء النازلة ما بتتعاد.';
     if (/quota|storage|indexeddb|no space|database/.test(raw))
       return 'ما نزل الملف: مساحة التخزين على الجهاز ما كافية أو قاعدة البيانات مشغولة. حرّر مساحة ثم أعد المحاولة.';
@@ -1011,8 +1014,16 @@
       return c;
     }));
   }
+  function scheduleOutboxRetry() {
+    if (outboxRetryTimer || !outbox.length) return;
+    outboxRetryTimer = setTimeout(function () {
+      outboxRetryTimer = null;
+      if (configured() && outbox.length && !document.hidden) flushOutbox();
+      else scheduleOutboxRetry();
+    }, 30000);
+  }
   function flushOutbox() {
-    if (!configured() || !navigator.onLine || !outbox.length) return Promise.resolve();
+    if (!configured() || !outbox.length) return Promise.resolve(); // v5.416: never gate on navigator.onLine (lies on Android)
     var q = outbox.slice(); outbox = [];
     return q.reduce(function (p, m) {
       return p.then(function () { return postMessageChunked(m).catch(function (e) {
@@ -1020,7 +1031,7 @@
         if (e && (e.status === 401 || e.status === 403)) showAuthError(e.status);
         else if (e && e.status === 429) renderStatus('الوسيط طلب التهدئة (حد مؤقت) — الرسالة محفوظة وستُرسل تلقائيًا');
       }); });
-    }, Promise.resolve()).then(function () { save(OUT_KEY, outbox); render(); });
+    }, Promise.resolve()).then(function () { save(OUT_KEY, outbox); render(); scheduleOutboxRetry(); });
   }
   var lightInFlight = null;
   function fetchLightInbox() {
@@ -1548,7 +1559,7 @@
     return msgs.filter(function (m) { return !isInternalMsg(m) && m.state === 'answered' && m.reply && (m.reply.ts || m.ts || 0) > seen; }).length;
   }
   function renderFab() {
-    fabLabel.textContent = museButtonLabel(name(), navigator.onLine);
+    fabLabel.textContent = museButtonLabel(name(), relayReachable);
     fab.title = 'دردشة ' + name() + ' داخل APEX';
     fab.setAttribute('aria-label', 'فتح دردشة ' + name());
     var n = unread(); badge.textContent = n; badge.style.display = n ? 'grid' : 'none';
@@ -1558,7 +1569,8 @@
     applyAvatar(avatar, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     applyAvatar(fabAva, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     var parts = [];
-    if (!navigator.onLine) parts.push('جهازك أوفلاين');
+    if (relayReachable === false) parts.push('تعذّر الوصول للوسيط — رسائلك محفوظة وتُرسل تلقائيًا');
+    else if (!navigator.onLine && relayReachable !== true) parts.push('حالة النت غير مؤكدة — بنجرّب الإرسال فعليًا');
     else if (configured() && museLinked === false) parts.push('⚠ ' + name() + ' لم يُربط بهذا الصندوق بعد — افتح الإعدادات وأظهر كود الربط');
     else if (configured()) parts.push(lastSeenLabel(museOnline, lastMuseTs));
     else parts.push('غير مربوط بعد');
@@ -2487,7 +2499,7 @@
       msgs.push(m0); saveMsgs(); render();
       postMessage(m0).then(function () { m0.state = 'pending'; })
         .catch(function () { outbox.push(m0); save(OUT_KEY, outbox);
-          renderStatus('أوفلاين — الرسالة في الانتظار على جهازك'); })
+          renderStatus('ما وصلت الوسيط هسي — الرسالة محفوظة على جهازك وتُرسل تلقائيًا'); scheduleOutboxRetry(); })
         .then(function () {
           input.value = ''; autoGrow(); quoteCtx = null; renderQuoteBar(); saveMsgs(); render(); done();
           refreshInbox(); schedulePoll();
@@ -2615,14 +2627,14 @@
     else if (panel.classList.contains('open')) refreshInbox();
   });
   addEventListener('focus', function () { if (panel.classList.contains('open') && !document.hidden) refreshInbox(); });
-  addEventListener('offline', function () { renderStatus(); });
+  addEventListener('offline', function () { renderStatus(); scheduleOutboxRetry(); });
   window.__apexMuse = { flush: flushOutbox, open: open, refresh: refreshInbox };
   renderFab();
   /* v5.322: the Muse pill is alone and renames itself automatically —
      a slow light check (ETag, ~no data) learns the user's Muse name
      from heartbeat/inbox even while the chat is closed. */
   setInterval(function () {
-    if (configured() && navigator.onLine && !document.hidden && !panel.classList.contains('open')) refreshInbox();
+    if (configured() && !document.hidden && !panel.classList.contains('open')) refreshInbox(); // v5.416: try relay, don't trust onLine
   }, POLL_BG_MS);
   loadMediaCache().then(function () { render(); });
   if (configured()) { flushOutbox(); resumeUploads(); } // resume anything queued/interrupted from a previous session
