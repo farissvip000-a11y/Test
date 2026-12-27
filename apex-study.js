@@ -1284,6 +1284,12 @@ async function render(root) {
       h('label', { class: 'row field' }, h('input', { type: 'checkbox', checked: p.notif.topics !== false, onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, topics: e.target.checked }); } }), t('notif_topics')),
       h('label', { class: 'row field' }, t('notif_nudge_at'), h('input', { type: 'time', value: p.notif.nudgeAt || '', onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, nudgeAt: e.target.value }); await syncReviewReminder(); } })),
       h('label', { class: 'row field' }, t('review_reminder_at'), h('input', { type: 'time', value: p.notif.reviewAt || '', onchange: async (e) => { await setPref('notif', { ...getPrefs().notif, reviewAt: e.target.value }); await syncReviewReminder(); } })),
+      h('button', { class: 'btn ghost small', type: 'button', onclick: () => {
+        const at = (getPrefs().notif.reviewAt || '20:00').replace(':', '') + '00';
+        const d = new Date(); const day = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+        const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//APEX27//AR', 'BEGIN:VEVENT', 'UID:apex27-daily-review', 'DTSTAMP:' + d.toISOString().replace(/[-:]|\.\d{3}/g, ''), 'DTSTART:' + day + 'T' + at, 'DURATION:PT15M', 'RRULE:FREQ=DAILY', 'SUMMARY:APEX 27 - مراجعة', 'BEGIN:VALARM', 'TRIGGER:PT0M', 'ACTION:DISPLAY', 'DESCRIPTION:APEX 27', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+        const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'apex27-review.ics'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+      } }, (document.documentElement.lang === 'en') ? 'Add daily review to phone calendar' : 'أضف مراجعة يومية لتقويم الجوال'),
       num('l', t('remind_before_min'), 0, 1440, () => getPrefs().notif.leadMin, async (v) => { await setPref('notif', { ...getPrefs().notif, leadMin: v }); await syncTaskReminders(await db.getAll('tasks')); }), notifState,
       h('button', { class: 'btn ghost small', onclick: async () => { if (!(await hasPermission()) && !(await requestPermission())) return toast(t('notif_denied'), 'err'); showNow('APEX 27', t('notif_test_body'), 'test'); }, html: icon('bell') + `<span>${t('send_test')}</span>` }), !isNative() ? h('p', { class: 'small muted mt-s' }, t('notif_web_note')) : null),
     sec('planner', t('week_starts'), seg([[6, t('day_sat')], [0, t('day_sun')], [1, t('day_mon')]], p.weekStart, (v) => setPref('weekStart', v).then(() => go('settings')))));
@@ -1603,7 +1609,7 @@ const lsPrivate = (k, v) => k === 'apex-muse-config' || k === 'apex-muse-config-
 function collectLocalStorage() { const out = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i);
   if (!k || k.startsWith('apex.lower.privateSheet.') || !LS_KEEP_RE.test(k) || LS_SECRET_RE.test(k)) continue; // v5.220 private sheet metadata never enters backups
   const v = localStorage.getItem(k);
-  if (v != null && v.length <= 2 * 1024 * 1024 && !/"(pending_muse_token|apex_token|mailboxToken|token)"\s*:/.test(v)) out[k] = v; /* value-level guard: token-bearing values never enter backups */ } } catch (e) { /* storage unavailable */ } return out; }
+  if (v != null && !lsPrivate(k, v) && v.length <= 2 * 1024 * 1024) out[k] = v; /* value-level guard: token-bearing values never enter backups */ } } catch (e) { /* storage unavailable */ } return out; }
 async function collectExtras() {
   const extras = [];
   const zolai = (await sideAll(SIDE_DBS[0], 'apex_bridge')).values.map((r) => { if (r && r.kind === 'meta') { const { mailboxToken, waNumber, ...rest } = r; return rest; } return r; });

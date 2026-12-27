@@ -4023,7 +4023,7 @@ async function imageWithOcr(url, meta) {
 // reuse). No SRI hash could be verified for 7.0.0 in this build, so it is
 // pinned by exact version and the SRI-verified 6.0.1 / 5.1.1 stay as fallbacks.
 const TESS_SRCS = [
-  { version: '7.0.0', url: 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js' },
+  { version: '7.0.0', url: 'https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js', integrity: 'sha384-2BQ3U3OdKOb0Uczxqr41I9UvZkzr4V9Hv8uSzMMZAlmhsFClvdZX5wi5fDCzG+tM' },
   { version: '6.0.1', url: 'https://cdn.jsdelivr.net/npm/tesseract.js@6.0.1/dist/tesseract.min.js', integrity: 'sha384-r1ru3tcf6FhnCFR4B7pIFG+BhFF9LlFtz/P1y4pblWn3AGs9y3lBx5SKLNf4+rED' },
   { version: '5.1.1', url: 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js', integrity: 'sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F' },
 ];
@@ -5525,6 +5525,7 @@ async function startRecording({ lectureId, name } = {}) {
   const mime = pickMime(); let mr;
   try { mr = new MediaRecorder(stream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 }); }
   catch (e) { try { mr = new MediaRecorder(stream); } catch (e2) { stream.getTracks().forEach((x) => x.stop()); throw new Error(L('تعذّر بدء المسجّل: ', 'Could not start the recorder: ') + e2.message); } }
+  window.__apexRec = mr;
   R.mime = mr.mimeType || mime || 'audio/webm';
   const lecture = lectureId ? await db.get('lectures', lectureId) : null;
   const rec = await db.create('recordings', { lectureId: lectureId || null, name: name || (lecture ? lecture.name : L('تسجيل', 'Recording')) + ' · ' + new Date().toLocaleString(getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US', { dateStyle: 'short', timeStyle: 'short' }), status: 'recording', source: 'recorded', mime: R.mime, chunks: 0, duration: 0, events: [], marks: [], transcript: null, blobId: null }, 'rec');

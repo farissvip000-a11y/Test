@@ -304,6 +304,11 @@ async function registerSW() {
       // itself and they reload on controllerchange — no waiting deadlock.
       const hadController = !!navigator.serviceWorker.controller;
       let apexUpdateAccepted = false;
+      // v5.415: never reload during an exam (any same-origin frame) or a recording.
+      const examIn = (w) => { try { return /exams\/take\//.test(w.location.hash); } catch (e) { return false; } };
+      const apexBusy = () => examIn(window) || [...document.querySelectorAll('iframe')].some((f) => examIn(f.contentWindow)) || !!(window.__apexRec && window.__apexRec.state !== 'inactive');
+      let reloadTimer = 0;
+      const safeReload = () => { if (!apexBusy()) { location.reload(); return; } if (!reloadTimer) reloadTimer = setInterval(() => { if (!apexBusy()) { clearInterval(reloadTimer); location.reload(); } }, 3000); };
       const showUpdateBanner = (worker, ver) => {
         if (!worker || document.getElementById('apex-update-banner')) return;
         const ar = getLang() === 'ar';
@@ -330,10 +335,10 @@ async function registerSW() {
         w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(w, null); });
       });
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (apexUpdateAccepted) { location.reload(); return; }
+        if (apexUpdateAccepted) { safeReload(); return; }
         // Worker self-activated (migration path): reload once so the new
         // shell takes over instead of running the old page indefinitely.
-        if (hadController) { try { if (!sessionStorage.getItem('apex-sw-reloaded')) { sessionStorage.setItem('apex-sw-reloaded', '1'); location.reload(); } } catch (e) { location.reload(); } }
+        if (hadController) { try { if (!sessionStorage.getItem('apex-sw-reloaded')) { sessionStorage.setItem('apex-sw-reloaded', '1'); safeReload(); } } catch (e) { safeReload(); } }
       });
       // Post-update notice with exact version (identity proof after reopen).
       try {

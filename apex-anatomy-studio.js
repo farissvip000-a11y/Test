@@ -165,7 +165,7 @@
     if (spots.length > 1) spots.forEach(function (x, i) { if (i < spots.length - 1) x.remove(); });
     var freshLists = wrap.querySelectorAll('.an-list');
     if (freshLists.length) { var keepSet = new Set(freshLists);
-      root.querySelectorAll('.an-list').forEach(function (n) { if (!keepSet.has(n)) n.remove(); }); }
+      root.querySelectorAll('.an-list:not([data-anatomy-regions])').forEach(function (n) { if (!keepSet.has(n)) n.remove(); }); /* v5.415 keep regions panel */ }
   }
   function tag(n, id) { if (n) n.dataset.anOrig = id; return n; }
 

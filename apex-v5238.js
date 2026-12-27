@@ -16,7 +16,7 @@
   function el(tag, cls, text) { var d = document.createElement(tag); if (cls) d.className = cls; if (text != null) d.textContent = text; return d; }
   function btn(text, fn, cls) { var b = el('button', cls || 'an-chip', text); b.type = 'button'; b.onclick = fn; return b; }
 
-  var PANEL_SEL = '.an-card,.an-list,#decisive-spotter,.apex235-sheet,.modal-back';
+  var PANEL_SEL = '.an-card,.an-list:not([data-anatomy-regions]),#decisive-spotter,.apex235-sheet,.modal-back'; /* v5.415 regions panel stays in wrap, never the hidden explanation panel */
   var syncing = false, refitTimer = 0, lastPanelHas = false;
 
   function visible(n) {
