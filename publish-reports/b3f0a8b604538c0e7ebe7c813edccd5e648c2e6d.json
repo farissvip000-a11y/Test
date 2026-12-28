@@ -1,0 +1,25 @@
+{
+ "zolai_report_commit": "b3f0a8b604538c0e7ebe7c813edccd5e648c2e6d",
+ "zolai_report_path": "outbox/report-10-anatomy-layers.md",
+ "report_committed_at": "2026-12-28T09:28:33Z",
+ "report_content_sha": "251e1d74f0371a04d657a79b559db1d60f97f7fcfeaf27bcdef8ea793f4c20dd",
+ "report_blob_sha": "8178863505b05245e79b6c1f58a2d86192ef43f7",
+ "gate_checked_at": "2026-12-28T09:28:33Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10",
+ "base_commit": "ad915d52794aa472d954f0b3828ca56acc6be1e7",
+ "build_identity": {
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "main_sw_version": "10"
+ },
+ "tests": {
+  "summary": "anatomy-layers-medtastic-v10 37/37 PASS; precache 155, anatomy 48",
+  "report_path": "outbox/report-10-anatomy-layers.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
