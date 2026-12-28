@@ -1,0 +1,31 @@
+{
+ "zolai_report_commit": "db192453d28777c642fbe2104a64c313bd485e74",
+ "zolai_report_path": "outbox/report-apex-v10-zanatomy-2026-12-28.md",
+ "report_committed_at": "2026-12-28T14:15:00Z",
+ "report_content_sha": "d6ddceecc50cc1b5f7a37d8530f75416817834d078cb8ed7256e84441186bfb5",
+ "gate_checked_at": "2026-12-28T14:14:08Z",
+ "zolai_verification": "direct-api commit-files read-back verify ok",
+ "version": "v10",
+ "build_identity": {
+  "living_version": "v6.15",
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10"
+ },
+ "tests": {
+  "summary": "pixel phone 13 systems PASS muscles 683, precache PASS 114, on-demand packs",
+  "report_path": "outbox/report-apex-v10-zanatomy-2026-12-28.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y"
+ },
+ "content_mirror": true,
+ "report_blob_sha": "cd3c357f2e2fc277bfab4d9ed75471b8fda97917",
+ "base_commit": "4f704a0f23764186acdb3af1e0832b24dfcb6398"
+}
