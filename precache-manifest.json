@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "bfea6905e1b8c335d4e2ceca98f1ca06211cf0cae48f986598bef75e8824dbb0",
-  "s": 141155,
-  "gz": 41755,
+  "h": "ce28f0d08cdc641f78102cec9d31776165811fbf279432a1cd1d49a50d34f4e7",
+  "s": 141213,
+  "gz": 41766,
   "g": "shell"
  },
  {
@@ -316,9 +316,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "ad216546827605a4f723f97406612a87c73b21ac6eb12d8dd8767c91298f0ded",
-  "s": 590671,
-  "gz": 186416,
+  "h": "c500bd79d480a1fc8576dc401f59685426d6ab85c4abe5c8079e0aa21747269a",
+  "s": 596856,
+  "gz": 188227,
   "g": "critical"
  },
  {
@@ -341,6 +341,13 @@
   "s": 92739,
   "gz": 69609,
   "g": "critical"
+ },
+ {
+  "u": "./apex-muscle-oi-data.js",
+  "h": "9c3c29fcc154ebfb27423b50174dbfb198c7b5aabf499f367d291c5e50de8fce",
+  "s": 63283,
+  "gz": 12608,
+  "g": "optional"
  },
  {
   "u": "./apex-term-lens.js",
