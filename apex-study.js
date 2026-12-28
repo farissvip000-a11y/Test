@@ -1249,7 +1249,7 @@ const { go } = __r('js/router.js');
 const AI = __r('js/services/ai-generate.js');
 
 async function render(root) {
-  const p = getPrefs(); const body = h('div', { class: 'grid cols-2' });
+  const p = getPrefs(); const body = h('div', { class: 'grid apex-settings-one-col' });
   const sec = (ic, title, ...kids) => h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon(ic) + `<h3>${esc(title)}</h3>` }), ...kids);
   const num = (key, label, min, max, get, set) => h('div', { class: 'field' }, h('label', null, label), h('input', { type: 'number', min, max, value: get(), onchange: async (e) => { const v = Math.round(Number(e.target.value)); if (!(v >= min && v <= max)) { toast(t('invalid_value'), 'err'); e.target.value = get(); return; } await set(v); toast(t('saved'), 'ok'); } }));
   const seg = (opts, cur, on) => h('div', { class: 'seg', role: 'tablist' }, opts.map(([v, l]) => h('button', { class: 'chip' + (cur === v ? ' sel' : ''), type: 'button', role: 'tab', 'aria-selected': String(cur === v), onclick: () => on(v) }, l)));
@@ -1415,7 +1415,7 @@ async function render(root) {
       [getLang() === 'ar' ? 'مترجم الفيديو' : 'Video translator', getLang() === 'ar' ? 'يحتاج اتصالاً — التشغيل دون اتصال' : 'Needs network — playback offline'],
       [getLang() === 'ar' ? 'الاجتماعي' : 'Social', getLang() === 'ar' ? 'يحتاج اتصالاً' : 'Needs network']
     ].map(([a, b]) => h('tr', null, h('td', null, a), h('td', { class: 'muted' }, b))))),
-    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (v' + APP_VERSION + ')' : 'Check for update now (v' + APP_VERSION + ')'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
+    sec('info', t('about'), h('button', { class: 'btn secondary', type: 'button', onclick: async () => { try { const reg = await navigator.serviceWorker.getRegistration(); if (!reg) { location.reload(); return; } const done = new Promise((r) => { navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }); setTimeout(r, 12000); }); await reg.update(); const w = reg.waiting || reg.installing; if (w) { const send = () => { try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }; if (w.state === 'installed') send(); else w.addEventListener('statechange', () => { if (w.state === 'installed') send(); }); } await done; } catch (e) {} location.reload(); } }, getLang() === 'ar' ? 'تحقق من التحديث الآن (' + APP_VERSION + ')' : 'Check for update now (' + APP_VERSION + ')'), h('img', { src: 'assets/icons/logo.svg', alt: 'APEX 27', style: { width: '220px', maxWidth: '100%' } }), h('p', { class: 'mt-s' }, t('tagline')), h('table', { class: 't' }, [[t('version'), APP_VERSION], [t('db_version'), DB_VERSION], [t('platform'), isNative() ? 'Android (Capacitor)' : 'Web / PWA'], [t('works_offline'), 'service-worker' in navigator ? '✓' : '—']].map(([a, b]) => h('tr', null, h('td', { class: 'muted' }, a), h('td', null, String(b)))))));
   root.append(pageHead(t('nav_settings'), t('settings_sub')), body); refreshNotif();
 
   async function wipe() {
@@ -1862,7 +1862,7 @@ Object.defineProperty(exports,'stripSecrets',{enumerable:true,get:()=>stripSecre
 // Restore validates the whole file (structure + checksums + record shapes) BEFORE touching any data.
 const { validateRecord, DB_VERSION, STORES } = __r('js/database/schema.js');
 
-const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '5.407';
+const FORMAT = 'fariss-backup'; const VERSION = 1; const APP_VERSION = '10';
 const SCOPES = {
   all: ['subjects', 'semesters', 'folders', 'documents', 'tasks', 'sessions', 'pomodoros', 'decks', 'cards', 'reviews', 'exams', 'questions', 'attempts', 'notes', 'lectures', 'recordings', 'topics', 'evidence', 'search_index', 'prefs', 'stats'],
   notes: ['notes', 'documents', 'stats'],

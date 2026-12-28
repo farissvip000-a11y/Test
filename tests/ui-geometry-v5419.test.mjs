@@ -52,7 +52,7 @@ const GEO=`(doc=>{const win=doc.defaultView,W=win.innerWidth,H=win.innerHeight;
  const anyOverlay=!!doc.querySelector('.modal,.modal-back,#apex-vl-panel.on,.ans,.atl-card,.anm-view,#apex-sc-help,.apex-assistant-page');
  const intentional=el=>el.classList.contains('an-cube-face')||!!el.closest('.apex-split-head,.aps-bar');
  const inter=[...doc.querySelectorAll('button,a,input,select,textarea,[role="button"]')].filter(el=>el.tagName!=='A'||el.getAttribute('href')).filter(el=>vis(el)&&inView(el.getBoundingClientRect())&&win.getComputedStyle(el).pointerEvents!=='none');
- const out={W,H,interactive:inter.length,covered:[],outside:[],clipped:[],overlap:[],textClip:[],numOut:[],small:[]};
+ const out={W,H,interactive:inter.length,covered:[],outside:[],clipped:[],overlap:[],textClip:[],numOut:[],small:[],vertical:[]};
  for(const el of inter){if(intentional(el))continue;const r=el.getBoundingClientRect();
   if(r.left<-2||r.right>W+2)out.outside.push(desc(el)+' ['+Math.round(r.left)+','+Math.round(r.top)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' vw='+W+']');
   const ca=win.getComputedStyle(el).position==='fixed'?null:clippedByAncestor(el); if(ca&&r.left>=-2&&r.right<=W+2)out.clipped.push(desc(el)+' clippedBy '+ca);
@@ -70,9 +70,12 @@ const GEO=`(doc=>{const win=doc.defaultView,W=win.innerWidth,H=win.innerHeight;
  for(const el of leaves){const cs=win.getComputedStyle(el),r=el.getBoundingClientRect(),txt=(el.innerText||'').trim();
   if(el.children.length===0&&el.scrollWidth>el.clientWidth+4&&/(hidden|clip)/.test(cs.overflowX)&&cs.textOverflow!=='ellipsis')
    out.textClip.push(desc(el)+' sw='+el.scrollWidth+' cw='+el.clientWidth);
+  const fs=parseFloat(cs.fontSize)||16,lh=parseFloat(cs.lineHeight)||fs*1.4;
+  if(el.children.length===0&&txt.replace(/\\s/g,'').length>3&&((r.width<fs*2.2&&r.height>lh*3)||/vertical/.test(cs.writingMode)))
+   out.vertical.push(desc(el)+' '+Math.round(r.width)+'x'+Math.round(r.height)+' fs='+fs);
   if(/[0-9٠-٩]/.test(txt)&&el.children.length===0&&(r.left<-2||r.right>W+2))
    out.numOut.push(desc(el)+' ['+Math.round(r.left)+'..'+Math.round(r.right)+' vw='+W+']');}
- for(const k of['covered','outside','clipped','overlap','textClip','numOut','small'])out[k]=[...new Set(out[k])];
+ for(const k of['covered','outside','clipped','overlap','textClip','numOut','small','vertical'])out[k]=[...new Set(out[k])];
  const main=doc.querySelector('#main'),nav=doc.querySelector('#bottomnav'),side=doc.querySelector('#sidebar');
  const bottoms=[main&&main.getBoundingClientRect().bottom];
  if(nav&&win.getComputedStyle(nav).display!=='none')bottoms.push(nav.getBoundingClientRect().bottom);
@@ -83,7 +86,7 @@ const GEO=`(doc=>{const win=doc.defaultView,W=win.innerWidth,H=win.innerHeight;
 
 const results=[];let checks=0;
 async function measure(name,expr=GEO){const m=await ev(expr);checks++;
- const bad={covered:m.covered,outside:m.outside,clipped:m.clipped,overlap:m.overlap,textClip:m.textClip,numOut:m.numOut};
+ const bad={covered:m.covered,outside:m.outside,clipped:m.clipped,overlap:m.overlap,textClip:m.textClip,numOut:m.numOut,vertical:m.vertical||[]};
  const n=Object.values(bad).reduce((a,x)=>a+x.length,0);
  results.push({name,...m,badCount:n});
  console.log((n?'ISSUE ':'OK    ')+name+' inter='+m.interactive+' bad='+n+' gap='+m.bottomGap+' hOv='+m.hOverflow+
@@ -144,13 +147,13 @@ for(const [sn,w,h,mob] of SIZES.filter(x=>x[0]!=='laptopNarrow')){
   await ev(`location.hash='#/library'`);await sleep(700);
   await ev(`localStorage.setItem('apex-split-tab','notes');sessionStorage.removeItem('apex-split-state');window.ApexSplit&&ApexSplit.openSection()`);await sleep(1600);
   await measure(tag+'/split-library');
-  await measure(tag+'/split-second',`(()=>{const f=document.querySelector('.apex-split-frame');if(!f||!f.contentDocument)return {interactive:0,covered:[],outside:['no-frame'],clipped:[],overlap:[],textClip:[],numOut:[],small:[],bottomGap:999,hOverflow:0};return (${GEO.replace('(document)','(f.contentDocument)')})})()`);
+  await measure(tag+'/split-second',`(()=>{const f=document.querySelector('.apex-split-frame');if(!f||!f.contentDocument)return {interactive:0,covered:[],outside:['no-frame'],clipped:[],overlap:[],textClip:[],numOut:[],small:[],vertical:[],bottomGap:999,hOverflow:0};return (${GEO.replace('(document)','(f.contentDocument)')})})()`);
   await ev(`window.ApexSplit&&ApexSplit.close()`);await sleep(400);
  }
 }
 writeFileSync('/tmp/ui-geometry-results.json',JSON.stringify({checks,errors:errors.slice(0,20),results},null,1));
 const tot=k=>results.reduce((a,r)=>a+(r[k]?.length||0),0);
-console.log('\nTOTAL checks='+checks+' covered='+tot('covered')+' outside='+tot('outside')+' clipped='+tot('clipped')+' overlap='+tot('overlap')+' textClip='+tot('textClip')+' numOut='+tot('numOut')+' small='+tot('small'));
+console.log('\nTOTAL checks='+checks+' covered='+tot('covered')+' outside='+tot('outside')+' clipped='+tot('clipped')+' overlap='+tot('overlap')+' textClip='+tot('textClip')+' numOut='+tot('numOut')+' small='+tot('small')+' vertical='+tot('vertical'));
 console.log('errors='+errors.length,errors.slice(0,5));
 chrome.kill('SIGKILL');
 const badTotal=results.reduce((a,r)=>a+r.badCount,0);

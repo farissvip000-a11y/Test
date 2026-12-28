@@ -262,6 +262,8 @@
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var relayReachable = null; // v5.416: null=unknown; true/false only from real relay attempts
+  var relayFailStreak = 0; // v10 Fariss «تعذر الوصول للوسيط»: one slow-mobile abort stuck the banner forever; declare unreachable only after 3 consecutive failures, clear on any success/online
+  try { window.addEventListener('online', function () { relayFailStreak = 0; if (relayReachable === false) relayReachable = null; }); } catch (e) {}
   var outboxRetryTimer = null;
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
   var museOnline = null, museLinked = null, lastMuseTs = null, pollTimer = null, pendingFiles = [], quoteCtx = null, selectMode = false, selected = {},
@@ -429,7 +431,7 @@
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
-      relayReachable = true; // any HTTP response proves relay reachable
+      relayReachable = true; relayFailStreak = 0; // any HTTP response proves relay reachable
       /* v5.378 Fariss: timer used to clear at headers, so a huge/slow
          body read hung forever (generation reply never received).
          Timeout now covers the whole body. */
@@ -440,11 +442,11 @@
         try { return JSON.parse(txt || '{}'); } catch (e) { return {}; }
       }).then(function (j) {
         if (timer) clearTimeout(timer);
-        if (!r.ok && r.status !== 409) { var e = new Error(j.error || ('http_' + r.status)); e.status = r.status; e.message_ar = j.message_ar || null; throw e; }
+        if (!r.ok && r.status !== 409) { var e = new Error(j.error || ('http_' + r.status)); e.status = r.status; e.message_ar = j.message_ar || null; e.retry_after_seconds = j.retry_after_seconds || null; e.limit = j.limit || null; throw e; }
         if (etag) j.__etag = etag;
         return j;
       });
-    }, function (e) { if (timer) clearTimeout(timer); relayReachable = false; throw e; });
+    }, function (e) { if (timer) clearTimeout(timer); relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false; throw e; });
   }
   function call(path, opts) {
     opts = opts || {};
@@ -453,7 +455,7 @@
       attempt++;
       return callOnce(path, opts).catch(function (e) {
         var status = e && e.status;
-        var retryable = !status || status >= 500 || status === 429;
+        var retryable = !status || status >= 500 || (status === 429 && !opts.noRetry429);
         if (!retryable || attempt >= tries) {
           if (!status) { var ne = new Error('انقطع الاتصال بالشبكة أثناء الإرسال — تأكد من النت وأعد المحاولة، وسيُستأنف الرفع من حيث وقف'); ne.code = 'network'; ne.cause = e; throw ne; }
           throw e;
@@ -2101,31 +2103,91 @@
       var l = el('label', null, labelText); var i = el('input'); i.type = type; i.placeholder = ph;
       i.value = val || ''; i.autocomplete = 'off'; f.append(l, i); return i;
     }
-    var urlI = field('رابط الوسيط (جاهز — ما محتاج تغيرو)', 'url', 'https://…workers.dev', (keep&&keep.base)||(cfg && cfg.base)||'https://apex-muse-relay.apex-fariss.workers.dev');
+    /* v10 Fariss: setup showed only the relay link and pressing link
+       seemed to do nothing. The relay URL is ready-made infrastructure,
+       not a user task: collapse it, put name+consent+create first, and
+       give immediate inline feedback beside the button. */
     var nameI = field('اسم Muse حقك', 'text', 'سمِّ Muse كما تريد', (keep&&keep.name)||name());
-    var consentL = el('label');
+    var consentL = el('label'); consentL.style.cssText = 'display:flex;gap:10px;align-items:flex-start;padding:12px;border:1.5px solid var(--border,#ccc);border-radius:12px;line-height:1.7;cursor:pointer';
     var consent = el('input'); consent.type = 'checkbox'; consent.checked = !!(keep&&keep.consent);
-    consentL.append(consent, document.createTextNode(' أوافق صراحة على ربط APEX بصندوق رسائل Muse حقي، وأفهم أن الرد يأتي عند متابعته للصندوق وليس فوريًا مضمونًا.'));
+    consent.style.cssText = 'width:24px;height:24px;flex:0 0 24px;margin-top:2px';
+    consentL.append(consent, document.createTextNode('أوافق صراحة على إنشاء صندوق رسائل خاص بي وربط APEX بـMuse حقي، وأفهم أن الرد يأتي عند متابعته للصندوق وليس فوريًا مضمونًا.'));
     f.appendChild(consentL);
-    if (errText) f.appendChild(el('div', 'amr-err', errText));
-    var go = el('button', 'amr-btn primary', 'ربط'); go.type = 'button';
+    var relayBox = el('details');
+    var relaySum = el('summary', null, 'رابط الوسيط جاهز — اضغط هنا فقط لو عايز تغيرو');
+    relaySum.style.cssText = 'cursor:pointer;font-weight:700;padding:8px 0';
+    relayBox.appendChild(relaySum);
+    var urlL = el('label', null, 'رابط الوسيط'); var urlI = el('input');
+    urlI.type = 'url'; urlI.placeholder = 'https://…workers.dev'; urlI.autocomplete = 'off';
+    urlI.value = (keep&&keep.base)||(cfg && cfg.base)||'https://apex-muse-relay.apex-fariss.workers.dev';
+    relayBox.append(urlL, urlI); f.appendChild(relayBox);
+    var savedIntent = null;
+    try { savedIntent = JSON.parse(localStorage.getItem('apex-muse-register-intent-v1') || 'null'); } catch (e) {}
+    if (savedIntent && savedIntent.consent && !keep) {
+      urlI.value = savedIntent.base || urlI.value; nameI.value = savedIntent.name || nameI.value; consent.checked = true;
+      f.appendChild(el('div', 'amr-note', '↩ في ربط سابق انقطع النت أثناء إرساله — بياناته محفوظة، اضغط «إنشاء صندوقي وربط Muse» للإكمال من حيث وقف، بلا إعادة إدخال.'));
+    }
+    var setupMsg = el('div', errText ? 'amr-err' : 'amr-note', errText || 'لسه ما عندك صندوق. الضغط على الزر تحت بينشئ صندوقك الخاص المعزول فورًا.');
+    setupMsg.setAttribute('role', 'status'); f.appendChild(setupMsg);
+    function setupFail(msg, focusEl) {
+      setupMsg.className = 'amr-err'; setupMsg.textContent = msg;
+      setupMsg.scrollIntoView({ block: 'center' });
+      if (focusEl) { try { focusEl.focus(); } catch (e) {} }
+    }
+    var go = el('button', 'amr-btn primary', 'إنشاء صندوقي وربط Muse'); go.type = 'button';
     go.onclick = function () {
       var base = normalizeBase(urlI.value);
       var keep={base:urlI.value,name:nameI.value,consent:consent.checked};
-      if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
-      if (!consent.checked) return renderSetup('الموافقة الصريحة مطلوبة للربط.', keep);
+      if (!base) { relayBox.open = true; return setupFail('رابط الوسيط غير صالح — يلزم https.', urlI); }
+      if (!consent.checked) return setupFail('علّم على الموافقة فوق أولًا، وبعدها اضغط الزر تاني.', consent);
       if (configured() && !window.confirm('أنت مربوط حاليًا بـ' + name() + '. التسجيل الآن ينشئ صندوقًا جديدًا ويقطع الحالي، ولن يرد ' + name() + ' على رسائل الصندوق الجديد حتى يصله كود الربط الجديد. متأكد؟')) return;
-      go.disabled = true; go.textContent = 'جارٍ الربط…';
+      go.disabled = true; go.textContent = 'جارٍ إنشاء صندوقك…'; setupMsg.className = 'amr-note'; setupMsg.textContent = 'بنتصل بالوسيط هسي لإنشاء صندوقك الخاص…';
       var pendingName = cleanName(nameI.value);
-      call('/v1/register', { method: 'POST', base: base, token: null, body: { consent: true, muse_name: pendingName } })
+      /* v10 Fariss «فشل الربط انقطع الاتصال بالشبكة اثناء الارسال»:
+         save the link intent BEFORE sending so a network drop (or closing
+         the app mid-send) loses nothing — reopening setup resumes it, and
+         the online event retries automatically without another press. */
+      try { localStorage.setItem('apex-muse-register-intent-v1', JSON.stringify({ base: base, name: pendingName, consent: true, ts: Date.now() })); } catch (e) {}
+      var registerAttempt = function () {
+      call('/v1/register', { method: 'POST', base: base, token: null, tries: 2, timeoutMs: 15000, noRetry429: true, body: { consent: true, muse_name: pendingName } })
         .then(function (j) {
           if (!j || !j.apex_token || !j.muse_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
           if (cfg && cfg.token && cfg.token !== j.apex_token) save(CFG_BAK_KEY, cfg); /* v5.414: previous link restorable from settings */
           cfg = { base: base, token: j.apex_token, name: cleanName(j.muse_name || pendingName), pending_muse_token: j.muse_token }; /* v5.413 code shown once only lost on close/update while cfg looked linked; keep pending on-device until done, re-show every open */
           inboxEtag = null; authError = 0; museLinked = false; museOnline = false; lastMuseTs = null;
+          try { localStorage.removeItem('apex-muse-register-intent-v1'); } catch (e) {}
           save(CFG_KEY, cfg); renderLinked(j.muse_token, base);
         })
-        .catch(function (e) { renderSetup('فشل الربط: ' + (e.message === 'rate_limited' ? 'تسجيلات كتيرة من شبكتك في وقت قصير — انتظر شوية وحاول تاني' : e.message === 'ip_blocked' ? 'شبكتك محظورة مؤقتًا لكثرة التسجيلات — حاول بعد ساعة' : e.message), keep); });
+        .catch(function (e) {
+          if (e && e.code === 'network') {
+            /* intent stays saved; retry automatically when net returns */
+            go.disabled = false; go.textContent = 'إعادة محاولة إنشاء الصندوق';
+            setupMsg.className = 'amr-err';
+            setupMsg.textContent = 'طلب إنشاء الصندوق ما وصل رد. بنفحص الوسيط هسي عشان نعرف السبب الحقيقي…';
+            fetch(base + '/health', { cache: 'no-store' }).then(function (r) {
+              setupMsg.textContent = r.ok
+                ? 'الوسيط شغال وبيرد، لكن طلب إنشاء الصندوق انقطع في الطريق. بياناتك محفوظة — اضغط «إعادة محاولة إنشاء الصندوق».'
+                : 'الوسيط رد بخطأ ' + r.status + ' عند الفحص. بياناتك محفوظة — حاول تاني بعد شوية.';
+            }).catch(function () {
+              setupMsg.textContent = 'الوسيط نفسه ما بيرد من شبكتك هسي (انقطاع أو حجب في الطريق). بياناتك محفوظة وحيُعاد الإرسال تلقائيًا أول ما يرجع الاتصال.';
+            });
+            var onOnline = function () { window.removeEventListener('online', onOnline); if (document.body.contains(go)) { go.disabled = true; go.textContent = 'رجع النت — جارٍ إكمال الربط تلقائيًا…'; registerAttempt(); } };
+            window.addEventListener('online', onOnline);
+            renderStatus('⚠ انقطع الاتصال أثناء إرسال الربط — ما ضاع شيء: بيانات الربط محفوظة على جهازك وحيُعاد الإرسال تلقائيًا أول ما يرجع النت');
+            return;
+          }
+          try { localStorage.removeItem('apex-muse-register-intent-v1'); } catch (e2) {}
+          go.disabled = false; go.textContent = 'إنشاء صندوقي وربط Muse';
+          var mins = e.retry_after_seconds ? Math.max(1, Math.ceil(e.retry_after_seconds / 60)) : null;
+          setupFail('ما اتنشئ الصندوق: ' + (e.message === 'rate_limited'
+            ? 'الوسيط رفض التسجيل مؤقتًا لكثرة إنشاء الصناديق من شبكتك' + (mins ? ' — حاول بعد ' + mins + ' دقيقة' : ' — حاول لاحقًا') + '. ده ما انقطاع نت.'
+            : e.message === 'ip_blocked'
+            ? 'الوسيط حظر شبكتك مؤقتًا لكثرة التسجيلات' + (mins ? ' — حاول بعد ' + mins + ' دقيقة' : '') + '. ده ما انقطاع نت.'
+            : e.message === 'consent_required' ? 'الوسيط ما وصله تأكيد الموافقة — علّم عليها وحاول تاني.'
+            : (e.message_ar || ('الوسيط رد بخطأ ' + (e.status || '') + ' (' + e.message + ')'))));
+        });
+      };
+      registerAttempt();
     };
     f.appendChild(go);
     /* v5.389 FRIEND SHARING: friend enters host's one-time code; own
@@ -2173,24 +2235,55 @@
     var done = el('button', 'amr-btn primary', 'تحقق أن Muse اتصل — ثم افتح الدردشة'); done.type = 'button';
     var openAnyway = el('button', 'amr-btn', 'افتح الدردشة الآن (الربط غير مكتمل بعد)'); openAnyway.type = 'button'; openAnyway.style.display = 'none';
     openAnyway.onclick = function () { if (cfg) { cfg.pending_ack = true; save(CFG_KEY, cfg); } pinnedView = false; renderChat(); refreshInbox(); };
-    done.onclick = function () {
-      done.disabled = true; done.textContent = 'جارٍ التحقق من اتصال Muse بالصندوق…';
+    /* v10 Fariss «ميوز عايز كود حاليا ما بتربط»: the code screen forced
+       itself on every open and only a manual press verified the link, so a
+       box Muse had already connected to still demanded the code forever.
+       Verify automatically on open and every 8s while this screen shows;
+       the moment Muse is linked the pending code clears itself. */
+    var verifyTimer = null, verifying = false;
+    function stopVerify() { if (verifyTimer) { clearInterval(verifyTimer); verifyTimer = null; } }
+    function verifyLink(auto) {
+      if (verifying) return; verifying = true;
+      if (!auto) { done.disabled = true; done.textContent = 'جارٍ التحقق من اتصال Muse بالصندوق…'; }
       call('/v1/me', { tries: 2, timeoutMs: 20000 }).then(function (j) {
+        verifying = false;
         if (j && (j.muse_linked === true || j.last_muse)) {
-          museLinked = true;
+          stopVerify(); museLinked = true;
           if (cfg && cfg.pending_muse_token) { delete cfg.pending_muse_token; delete cfg.pending_ack; save(CFG_KEY, cfg); }
           pinnedView = false; renderChat(); refreshInbox();
         } else {
           museLinked = false;
-          done.disabled = false; done.textContent = 'لسه ما اتصل — تحقق تاني بعد ما يصله الكود';
+          done.disabled = false; done.textContent = 'لسه ما اتصل — التحقق شغال تلقائيًا، أو اضغط للتحقق الآن';
           openAnyway.style.display = '';
-          renderStatus('⚠ ' + name() + ' لم يتصل بالصندوق بعد — أرسل له الكود أولًا، وإلا رسائلك حتقعد بلا رد');
+          if (!auto) renderStatus('⚠ ' + name() + ' لم يتصل بالصندوق بعد — أرسل له الكود أولًا، وإلا رسائلك حتقعد بلا رد');
         }
       }).catch(function () {
-        done.disabled = false; done.textContent = 'تعذّر التحقق (شبكة) — حاول تاني';
+        verifying = false;
+        done.disabled = false; done.textContent = 'تعذّر التحقق (شبكة) — التحقق التلقائي مستمر، أو اضغط للمحاولة الآن';
         openAnyway.style.display = '';
       });
-    };
+    }
+    done.onclick = function () { verifyLink(false); };
+    verifyLink(true);
+    verifyTimer = setInterval(function () {
+      if (!document.body.contains(done) || !panel.classList.contains('open')) { stopVerify(); return; }
+      verifyLink(true);
+    }, 8000);
+    /* v10: if a previous working link is backed up on-device, restoring it
+       is one tap from here — no new code needed at all. */
+    var cfgBak2 = load(CFG_BAK_KEY, null);
+    if (cfgBak2 && cfgBak2.token && (!cfg || cfgBak2.token !== cfg.token)) {
+      var restoreBtn = el('button', 'amr-btn primary', '↩ استرجاع الربط السابق (' + cleanName(cfgBak2.name) + ') — بدون كود جديد');
+      restoreBtn.type = 'button';
+      restoreBtn.onclick = function () {
+        if (!window.confirm('استرجاع الربط السابق بـ' + cleanName(cfgBak2.name) + '؟ الصندوق الحالي حيتحفظ كنسخة احتياطية.')) return;
+        stopVerify();
+        if (cfg && cfg.token) save(CFG_BAK_KEY, cfg);
+        cfg = cfgBak2; inboxEtag = null; authError = 0; museLinked = null; museOnline = null; lastMuseTs = null;
+        save(CFG_KEY, cfg); pinnedView = false; renderChat(); refreshInbox();
+      };
+      f.appendChild(restoreBtn);
+    }
     var guideBtn2 = el('button', 'amr-btn', '📖 شرح الربط التفصيلي (انسخو مع الرمز لـ' + name() + ')'); guideBtn2.type = 'button';
     guideBtn2.onclick = function () { renderGuide(function () { renderLinked(museToken, baseOverride); }); };
     var tokBox = el('div', 'amr-note', 'رمز Muse حقك (انسخو وأرسلو لـ' + name() + ' — محفوظ على جهازك حتى يتصل، ويظهر من الإعدادات):');

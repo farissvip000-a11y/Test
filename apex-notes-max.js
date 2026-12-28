@@ -139,7 +139,11 @@
   /* ---------- styles: fills container, no wasted space ---------- */
   const css = document.createElement('style');
   css.textContent = `
-  .anm{height:100%;min-height:0;display:flex;flex-direction:column;gap:8px}
+  .anm{height:100%;min-height:0;display:flex;flex-direction:column;gap:10px;padding:4px 2px}
+  .anm-menu{border:1px solid var(--border,#ccc);border-radius:12px;padding:8px;background:var(--surface,#fff)}
+  .anm-menu>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;list-style:none}
+  .anm-menu-body{display:flex;flex-direction:column;gap:10px;padding-top:8px;overflow:auto;max-height:55dvh}
+  .anm-ed{border:none!important;background:transparent!important;font-size:17px}
   .anm *{box-sizing:border-box}
   .anm-head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
   .anm-head h2{margin:0;font-size:20px}
@@ -336,7 +340,7 @@
       await put('notes', n); cache = null; location.hash = '#/notes/' + n.id;
     });
     const head = h('div', { class: 'anm-head' },
-      h('h2', null, '📝 الملاحظات'), search, tplSel,
+      h('h2', null, 'الملاحظات'),
       h('button', { class: 'pri', onclick: async () => {
         const n = { id: uid(), title: '', body: '<p></p>', tags: [], subjectId: null, documentId: null, favorite: 0, pinned: 0,
           folder: null, links: [], ink: [], created: Date.now(), updated: Date.now(), searchText: '' };
@@ -349,7 +353,11 @@
       h('button', { title: 'نسخة احتياطية كاملة للملاحظات JSON', onclick: () => {
         download(new Blob([JSON.stringify({ app: 'APEX27-notes', version: 2, exportedAt: new Date().toISOString(), notes }, null, 1)], { type: 'application/json' }), 'apex-notes-backup.json');
       } }, '💾 نسخة احتياطية'));
-    root.append(h('div', { class: 'anm' }, head, chips, out));
+    const menu = h('details', { class: 'anm-menu' }, h('summary', null, '⋯ أدوات الملاحظات'),
+      h('div', { class: 'anm-menu-body' }, search, tplSel, chips));
+    menu.querySelector('.anm-menu-body').append(...[...head.querySelectorAll('button')].filter(b=>/تصدير|نسخة/.test(b.textContent)));
+    head.append(menu);
+    root.append(h('div', { class: 'anm' }, head, out));
 
     function draw() {
       const folders = [...new Set(notes.filter((n) => !n.trashedAt).map((n) => n.folder).filter(Boolean))].sort();
@@ -630,11 +638,11 @@
         : h('button', { type: 'button', onclick: async () => { n.trashedAt = Date.now(); await save(); cache = null; location.hash = '#/notes'; } }, '🗑 السلة'),
       words);
     mark();
-    root.append(h('div', { class: 'anm' }, head, title, tagRow, tools, hlWheel, ed,
-      drawTools, penWheel, drawBox,
-      h('div', { class: 'anm-row' }, tagsIn, folderIn),
-      attBox, attRow,
-      linksBox, addLinkRow, addAnatRow));
+    const menu = h('details', { class: 'anm-menu' }, h('summary', null, '⋯ أدوات الملاحظة'),
+      h('div', { class: 'anm-menu-body' }, ...[...head.querySelectorAll('button')].filter(b=>!/رجوع/.test(b.textContent)), tools, hlWheel, drawTools, penWheel, drawBox,
+        h('div', { class: 'anm-row' }, tagsIn, folderIn), tagRow, attBox, attRow, linksBox, addLinkRow, addAnatRow));
+    head.append(menu);
+    root.append(h('div', { class: 'anm' }, head, title, ed));
     drawLinks(); drawAtt();
   }
 

@@ -28,5 +28,22 @@
  "pat_identity": {
   "login": "farissvip000-a11y",
   "id": 274943390
- }
+ },
+ "content_files": [
+  "apex-core.js",
+  "apex-muse.js",
+  "apex-notes-max.js",
+  "apex-study.js",
+  "apex-ui-v5419.css",
+  "apex-v5259.js",
+  "apex-vt.js",
+  "index.html",
+  "precache-manifest.json",
+  "service-worker.js",
+  "tests/muse-link-autoverify-v10.test.mjs",
+  "tests/notes-calm-v10.test.mjs",
+  "tests/review-phone-v10.test.mjs",
+  "tests/sameh-cards-removed-v10.test.mjs",
+  "tests/ui-geometry-v5419.test.mjs"
+ ]
 }

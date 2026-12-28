@@ -1431,7 +1431,8 @@ function ensureSplitButton(view) {
                view.querySelector('.hero .row') || view.querySelector('.an-top') ||
                view.querySelector('.an-nav .an-bar') || view.querySelector('.an-nav') ||
                view.querySelector('.apex-chat-head') || view.querySelector('.axc-head') ||
-               view.querySelector('.vt-head') || view.querySelector('.anm-head');
+               view.querySelector('.vt-head') || view.querySelector('.anm-head') ||
+               view.querySelector('.crumbs');
   if (slot) slot.appendChild(b);
   else { b.classList.add('apex-split-float'); view.appendChild(b); }
 }
