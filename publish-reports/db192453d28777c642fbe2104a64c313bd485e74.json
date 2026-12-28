@@ -25,5 +25,7 @@
  "pat_identity": {
   "login": "farissvip000-a11y"
  },
- "content_mirror": true
+ "content_mirror": true,
+ "report_blob_sha": "cd3c357f2e2fc277bfab4d9ed75471b8fda97917",
+ "base_commit": "4f704a0f23764186acdb3af1e0832b24dfcb6398"
 }
