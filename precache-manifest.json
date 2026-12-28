@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "ce28f0d08cdc641f78102cec9d31776165811fbf279432a1cd1d49a50d34f4e7",
-  "s": 141213,
-  "gz": 41766,
+  "h": "169f271476d10cbe33d8bcda8503027bd0da54b3b2918ad764ac85ae49ed8845",
+  "s": 141388,
+  "gz": 41793,
   "g": "shell"
  },
  {
@@ -316,9 +316,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "c500bd79d480a1fc8576dc401f59685426d6ab85c4abe5c8079e0aa21747269a",
-  "s": 596856,
-  "gz": 188227,
+  "h": "5105038533a7c2ea276452a5256ae155e1230b4001590e1d1d1db4502d658ec3",
+  "s": 601237,
+  "gz": 189653,
   "g": "critical"
  },
  {
@@ -344,9 +344,30 @@
  },
  {
   "u": "./apex-muscle-oi-data.js",
-  "h": "9c3c29fcc154ebfb27423b50174dbfb198c7b5aabf499f367d291c5e50de8fce",
-  "s": 63283,
-  "gz": 12608,
+  "h": "3f42d8d25cc6f4fea06d941851aedc5845d28a71cc877276c5a4ed59fd332e87",
+  "s": 64178,
+  "gz": 12869,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-anatomy-part-tools.js",
+  "h": "ec4dfa6f9e75ffcef84e5ac91fde7548d27edebe7ed2f441d280cb32e167ae5d",
+  "s": 30332,
+  "gz": 8668,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-anatomy-describe.js",
+  "h": "e79bb5c157d7117dc4c4173094537fe375387634468e3d755c7c4f1a15818c2e",
+  "s": 22049,
+  "gz": 7856,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-anatomy-quality.js",
+  "h": "a9097f343580bc1cb0c3c74ef9d24115456c9b0c0a9b0722942cc0ec7857abcd",
+  "s": 14216,
+  "gz": 5878,
   "g": "optional"
  },
  {
