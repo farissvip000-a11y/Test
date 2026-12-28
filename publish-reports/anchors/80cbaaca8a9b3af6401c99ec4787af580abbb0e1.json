@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "80cbaaca8a9b3af6401c99ec4787af580abbb0e1",
+ "zolai_report_path": "outbox/report-10-action-play-2026-12-28.md",
+ "report_committed_at": "2026-12-28T19:31:57Z",
+ "report_content_sha": "f47440ec588077c924035851d07c24dfb0eef7fe2f4c445de660b8270c2a262a",
+ "report_blob_sha": "d52c97260cc2c122212bb0f32cb2e26acd6f138b",
+ "gate_checked_at": "2026-12-28T21:31:57.376470+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-action-play"
+}
