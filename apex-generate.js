@@ -1296,22 +1296,24 @@
     var seg = el('div', 'agc-seg agc-prov'); /* v5.401 step 1: only two options */
     var capNote = el('p', 'agc-muted');
     var ta = el('textarea', 'agc-ta');
-    ta.placeholder = L('اكتب الموضوع/النص/الوصف هنا…', 'Write the topic/text/description here…');
+    ta.placeholder = L('اكتب الموضوع/النص/الوصف هنا…', 'Write the topic/text/description here…'); ta.setAttribute('aria-label', ta.placeholder);
     var fileRow = el('div', 'agc-row');
     var fileIn = el('input'); fileIn.type = 'file'; fileIn.hidden = true;
     var fileBtn = el('button', 'agc-btn', L('📎 إرفاق ملف مصدر', '📎 Attach source file'));
     var fileName = el('span', 'agc-muted', L('لا ملف', 'No file'));
+    var fileClear = el('button', 'agc-btn', L('✕ إزالة الملف', '✕ Remove file')); fileClear.hidden = true;
+    fileClear.onclick = function () { curFile = null; curSource = null; fileIn.value = ''; fileName.textContent = L('لا ملف', 'No file'); fileClear.hidden = true; };
     fileBtn.onclick = function () { fileIn.click(); };
     fileIn.onchange = function () {
       curFile = fileIn.files && fileIn.files[0] ? fileIn.files[0] : null;
       curSource = null;
-      fileName.textContent = curFile ? curFile.name + ' (' + Math.max(1, Math.round(curFile.size / 1024)) + 'KB)' : L('لا ملف', 'No file');
+      fileName.textContent = curFile ? curFile.name + ' (' + Math.max(1, Math.round(curFile.size / 1024)) + 'KB)' : L('لا ملف', 'No file'); fileClear.hidden = !curFile;
     };
     var aspect = el('select', 'agc-sel');
     ['1:1', '16:9', '9:16', '4:3', '3:4'].forEach(function (x) { var o = el('option', null, x); o.value = x; aspect.appendChild(o); });
     var lang = el('select', 'agc-sel');
     [[L('العربية', 'Arabic'), 'العربية'], ['English', 'الإنجليزية'], [L('لغة الكلام نفسها', 'Same as speech'), '']].forEach(function (x) { var o = el('option', null, x[0]); o.value = x[1]; lang.appendChild(o); });
-    fileRow.append(fileBtn, fileName, aspect, lang, fileIn);
+    fileRow.append(fileBtn, fileClear, fileName, aspect, lang, fileIn);
 
     var runBtn = el('button', 'agc-btn primary', '✨ ' + L('ولّد الآن', 'Generate now'));
     statusEl = el('div', 'agc-status');
@@ -1508,7 +1510,7 @@
       ta.placeholder = curKind === 'mindmap'
         ? L('اكتب وصفك للخريطة: عايزها كيف؟ (التركيز، العمق، اللغة، عدد الفروع، ما يُبرز…)', 'Describe your map: focus, depth, language, branches, what to highlight…')
         : L('اكتب الموضوع/النص/الوصف هنا…', 'Write the topic/text/description here…');
-      fileName.textContent = curFile ? curFile.name + ' (' + Math.max(1, Math.round(curFile.size / 1024)) + 'KB)' : L('لا ملف', 'No file');
+      fileName.textContent = curFile ? curFile.name + ' (' + Math.max(1, Math.round(curFile.size / 1024)) + 'KB)' : L('لا ملف', 'No file'); fileClear.hidden = !curFile;
       fileIn.accept = TASKS[curKind].accept || '';
       aspect.style.display = (curKind === 'image' || curKind === 'video') ? '' : 'none';
       if (aspectLab) aspectLab.style.display = aspect.style.display;

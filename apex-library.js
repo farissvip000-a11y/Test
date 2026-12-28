@@ -19,6 +19,8 @@ const { makePageTools } = __r('js/features/library/page-notes.js');
 const L = (a, e) => (getLang() === 'ar' ? a : e); const T = L; // v5.208 chair: module-scope L/T
 
 const KIND_ICON = { note: 'note', txt: 'file', docx: 'file', pptx: 'file', image: 'image', pdf: 'file', audio: 'mic', video: 'play', other: 'file' };
+const KIND_NAME = { pdf: ['PDF', 'PDF'], pptx: ['عرض تقديمي', 'Slides'], docx: ['مستند Word', 'Word doc'], txt: ['نص', 'Text'], image: ['صورة', 'Image'], audio: ['صوت', 'Audio'], video: ['فيديو', 'Video'], note: ['ملاحظة', 'Note'], other: ['ملف', 'File'] };
+const kindName = (k) => { const v = KIND_NAME[k] || KIND_NAME.other; return getLang() === 'ar' ? v[0] : v[1]; };
 // v5.390 Fariss: «الملفات اي شئ في مجلد عايز ما يكون مشتتات ساي» — every file lives in a folder.
 // Subject folders are real; files with no subject fall into ONE automatic folder by origin.
 // Virtual grouping only: no record is moved, copied or deleted, so old data migrates with zero loss.
@@ -112,8 +114,9 @@ async function rootView(root, params) {
   const out = h('div');
   body.append(toolbar, out);
   root.append(pageHead(t('nav_library'), t('library_sub'),
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => addFilesRoot(), html: icon('upload') + `<span>${t('add_files')}</span>` }),
     overflowMenu([{ icon: 'plus', label: t('add_semester'), run: addSemester }]),
-    h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: () => addSubject(), html: icon('plus') + `<span>${L('مجلد جديد', 'New folder')}</span>` })), body);
+    h('button', { class: 'btn btn-primary', 'data-primary': '1', onclick: () => addSubject(), html: icon('plus') + `<span>${L('مادة جديدة', 'New subject')}</span>` })), body);
   let drawSeq = 0;
   const draw = async () => {
     const seq = ++drawSeq;
@@ -144,7 +147,7 @@ async function rootView(root, params) {
         const sn = Q.searchSnippet(d.textCache || '', q);
         if (sn.found) snippets[d.id] = sn.segments;
       }
-      out.append(await docGrid(hits, subjects, view, null, rootDocMenu, snippets));
+      out.append(await docGrid(hits, subjects, view, draw, rootDocMenu, snippets));
       if (!hits.length) out.append(emptyState(t('no_results'), 'empty-library'));
     } else if (tab === 'all') {
       const kinds = [...new Set(docs.map((d) => d.kind))].sort();
@@ -165,14 +168,14 @@ async function rootView(root, params) {
       if (!groups.length) out.append(emptyState(t('no_results'), 'empty-library'));
       for (const [label, g] of groups) {
         out.append(h('h3', { class: 'mb mt' }, '📁 ' + label + ' · ' + folderStats(g)));
-        out.append(await docGrid(g, subjects, view, null, rootDocMenu));
+        out.append(await docGrid(g, subjects, view, draw, rootDocMenu));
       }
     } else if (tab === 'favorites') {
       const fav = sortDocs(docs.filter((d) => d.favorite));
-      out.append(fav.length ? await docGrid(fav, subjects, view, null, rootDocMenu) : emptyState(t('no_favorites'), 'empty-library'));
+      out.append(fav.length ? await docGrid(fav, subjects, view, draw, rootDocMenu) : emptyState(t('no_favorites'), 'empty-library'));
     } else if (tab === 'recent') {
       const rec = docs.filter((d) => d.lastOpened).sort((a, b) => b.lastOpened - a.lastOpened || docAdded(b) - docAdded(a)).slice(0, 24);
-      out.append(rec.length ? await docGrid(rec, subjects, view, null, rootDocMenu) : emptyState(t('no_recent'), 'empty-library'));
+      out.append(rec.length ? await docGrid(rec, subjects, view, draw, rootDocMenu) : emptyState(t('no_recent'), 'empty-library'));
     } else {
       // Folders only on the home screen: no loose files scattered above the subjects.
       const autoGrid = h('div', { class: (view === 'grid' ? 'grid auto' : 'grid') + (view === 'list' ? ' listview' : '') });
@@ -212,6 +215,13 @@ async function rootView(root, params) {
   searchBox.addEventListener('input', debounce(() => { q = searchBox.value.trim(); draw(); }, 200));
   await draw();
 
+  async function addFilesRoot() {
+    const files = await pickFiles({ accept: '.txt,.md,.docx,.pptx,.ppt,.pps,.pot,.pptm,.ppsx,.ppsm,.potx,.potm,.odp,.pdf,image/*,*/*', multiple: true });
+    if (!files.length) return;
+    const dest = await folderPicker(null); if (!dest) return;
+    let ok = 0; for (const f of files) { try { await repo.addDocumentFromFile(f, dest); ok++; } catch (e) { toast(`${f.name}: ${e.message}`, 'err'); } }
+    if (ok) toast(t('imported_n', { n: ok }), 'ok'); draw();
+  }
   async function addSemester() {
     const r = await formDialog({ title: t('add_semester'), fields: [{ name: 'name', label: t('semester_name'), required: true, placeholder: t('semester_ph') }] });
     if (r) { await repo.addSemester(r.name); toast(t('saved'), 'ok'); draw(); }
@@ -291,29 +301,173 @@ async function autoFolderView(root, key) {
         if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { await repo.deleteDocument(d.id); toast(t('deleted')); draw(); }
       } }
     ]);
-    out.append(g.length ? await docGrid(g, subjects, view, null, menu) : emptyState(t('folder_empty'), 'empty-library'));
+    out.append(g.length ? await docGrid(g, subjects, view, draw, menu) : emptyState(t('folder_empty'), 'empty-library'));
   };
   await draw();
 }
 
+// v5.418 Fariss: multi-select in the library — long-press a file or tap «تحديد ملفات»,
+// then bulk delete (confirm + undo), move, copy, share, download, favorite, generate.
+const SEL = { on: false, ids: new Set(), docs: new Map(), redraw: null, bar: null };
+function selStyle() {
+  if (document.getElementById('apex-sel-style')) return;
+  const st = document.createElement('style'); st.id = 'apex-sel-style';
+  st.textContent = '.sel-check{position:absolute;top:8px;inset-inline-start:8px;z-index:5;width:30px;height:30px;border-radius:50%;border:2px solid var(--line,#ccc);background:var(--card,#fff);color:transparent;font-size:17px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}'
+    + 'body.apex-selecting .sel-check{display:flex}'
+    + '.doc-card.sel-on{outline:3px solid var(--accent,#718C7A);outline-offset:-3px}'
+    + '.doc-card.sel-on .sel-check{background:var(--accent,#718C7A);color:#fff;border-color:var(--accent,#718C7A)}'
+    + '#apex-sel-bar{position:fixed;inset-inline:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:1200;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:8px;display:none;flex-direction:column;gap:6px}'
+    + '#apex-sel-bar .sel-row{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}'
+    + '#apex-sel-bar button{white-space:nowrap}';
+  document.head.append(st);
+}
+function selRefresh() {
+  document.body.classList.toggle('apex-selecting', SEL.on);
+  document.querySelectorAll('.doc-card[data-doc-id]').forEach((el) => {
+    const on = SEL.ids.has(el.dataset.docId);
+    el.classList.toggle('sel-on', on);
+    const c = el.querySelector('.sel-check'); if (c) c.setAttribute('aria-checked', on ? 'true' : 'false');
+  });
+  if (!SEL.bar) return;
+  SEL.bar.style.display = SEL.on ? 'flex' : 'none';
+  const cnt = SEL.bar.querySelector('.sel-count');
+  if (cnt) cnt.textContent = L(`المحدد: ${SEL.ids.size} ملف`, `Selected: ${SEL.ids.size}`);
+  SEL.bar.querySelectorAll('[data-need]').forEach((b) => { b.disabled = !SEL.ids.size; });
+}
+function selExit() { SEL.on = false; SEL.ids.clear(); selRefresh(); }
+function selToggle(d) {
+  if (SEL.ids.has(d.id)) SEL.ids.delete(d.id); else { SEL.ids.add(d.id); SEL.docs.set(d.id, d); }
+  selRefresh();
+}
+async function selFiles() {
+  const out = [];
+  for (const id of SEL.ids) {
+    const d = await db.get('documents', id) || SEL.docs.get(id); if (!d) continue;
+    const blob = d.blobId ? await repo.getBlob(d.blobId) : null;
+    const name = d.fileName || d.name || 'file';
+    out.push({ d, blob, file: blob ? new File([blob], name, { type: d.mime || blob.type || 'application/octet-stream' }) : null });
+  }
+  return out;
+}
+function selUndoBar(msg, undo) {
+  const bar = h('div', { role: 'status', style: { position: 'fixed', insetInline: '8px', bottom: 'calc(env(safe-area-inset-bottom,0px) + 84px)', zIndex: 1300, background: 'var(--card,#fff)', border: '1px solid var(--line,#ddd)', borderRadius: '14px', boxShadow: '0 10px 30px rgba(0,0,0,.22)', padding: '10px', display: 'flex', gap: '8px', alignItems: 'center' } },
+    h('span', { class: 'grow' }, msg),
+    h('button', { class: 'btn', type: 'button', onclick: async () => { bar.remove(); await undo(); if (SEL.redraw) SEL.redraw(); } }, L('↩ تراجع', '↩ Undo')),
+    h('button', { class: 'btn ghost', type: 'button', 'aria-label': t('close'), onclick: () => bar.remove() }, '✕'));
+  document.body.append(bar); setTimeout(() => bar.remove(), 9000);
+}
+function selBar() {
+  selStyle();
+  if (SEL.bar) return SEL.bar;
+  const act = (iconName, label, run, danger) => h('button', {
+    class: 'btn ghost', type: 'button', 'data-need': '1', style: danger ? { color: 'var(--err)' } : {},
+    html: icon(iconName) + `<span>${label}</span>`,
+    onclick: async () => { try { await run(); } catch (e) { console.error(e); toast(String((e && e.message) || e), 'err'); } }
+  });
+  const bar = h('div', { id: 'apex-sel-bar', role: 'toolbar', 'aria-label': L('إجراءات الملفات المحددة', 'Selected files actions') },
+    h('div', { class: 'sel-row' },
+      h('b', { class: 'sel-count grow' }, ''),
+      h('button', { class: 'btn ghost', type: 'button', html: icon('check') + `<span>${L('تحديد الكل', 'Select all')}</span>`, onclick: () => {
+        document.querySelectorAll('.doc-card[data-doc-id]').forEach((el) => { const d = SEL.docs.get(el.dataset.docId); if (d) SEL.ids.add(d.id); });
+        selRefresh();
+      } }),
+      h('button', { class: 'btn ghost', type: 'button', onclick: selExit }, L('✕ إلغاء التحديد', '✕ Cancel'))),
+    h('div', { class: 'sel-row' },
+      act('trash', L('مسح', 'Delete'), async () => {
+        const items = await selFiles(); if (!items.length) return;
+        if (!await confirmDialog(L(`مسح ${items.length} ملف محدد؟ يمكنك التراجع بعد المسح مباشرة.`, `Delete ${items.length} selected files? You can undo right after.`))) return;
+        const backup = [];
+        for (const { d, blob } of items) { backup.push({ d, blob }); await repo.deleteDocument(d.id); }
+        selExit(); if (SEL.redraw) SEL.redraw();
+        selUndoBar(L(`تم مسح ${backup.length} ملف`, `Deleted ${backup.length} files`), async () => {
+          for (const { d, blob } of backup) {
+            const rec = { ...d };
+            if (blob) rec.blobId = await repo.saveBlob(blob);
+            await db.put('documents', rec);
+          }
+          toast(L('رجعت الملفات', 'Files restored'), 'ok');
+        });
+      }, true),
+      act('folder', L('نقل لمجلد', 'Move'), async () => {
+        const dest = await folderPicker(null); if (!dest) return;
+        for (const id of SEL.ids) await repo.moveDocument(id, dest);
+        toast(L(`تم نقل ${SEL.ids.size} ملف`, `Moved ${SEL.ids.size} files`), 'ok'); selExit(); if (SEL.redraw) SEL.redraw();
+      }),
+      act('file', L('نسخ', 'Copy'), async () => {
+        const items = await selFiles(); let n = 0;
+        for (const { d, blob } of items) {
+          const rec = { ...d, name: (d.name || 'file') + L(' (نسخة)', ' (copy)'), favorite: 0, lastOpened: 0, progress: 0 };
+          delete rec.id; delete rec.order;
+          if (blob) rec.blobId = await repo.saveBlob(blob);
+          await db.create('documents', rec, 'doc'); n++;
+        }
+        toast(L(`تم نسخ ${n} ملف`, `Copied ${n} files`), 'ok'); selExit(); if (SEL.redraw) SEL.redraw();
+      }),
+      act('upload', L('مشاركة', 'Share'), async () => {
+        const items = (await selFiles()).filter((x) => x.file);
+        if (!items.length) { toast(L('لا ملفات قابلة للمشاركة في المحدد', 'No shareable files selected'), 'err'); return; }
+        const files = items.map((x) => x.file);
+        if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files, title: 'APEX 27' }).catch(() => {});
+        else toast(L('مشاركة الملفات غير مدعومة هنا — استخدم التنزيل', 'File sharing not supported here — use Download'), 'err');
+      }),
+      act('download', L('تنزيل/تصدير', 'Download'), async () => {
+        const items = (await selFiles()).filter((x) => x.blob);
+        if (!items.length) { toast(L('لا ملفات قابلة للتنزيل في المحدد', 'No downloadable files selected'), 'err'); return; }
+        for (const { blob, file } of items) { download(blob, file.name); await new Promise((r) => setTimeout(r, 350)); }
+        toast(L(`بدأ تنزيل ${items.length} ملف`, `Downloading ${items.length} files`), 'ok');
+      }),
+      act('star', L('المفضلة', 'Favorite'), async () => {
+        for (const id of SEL.ids) { const d = await db.get('documents', id); if (d) await db.put('documents', { ...d, favorite: 1 }); }
+        toast(L('أُضيفت للمفضلة ⭐', 'Added to favorites ⭐'), 'ok'); selExit(); if (SEL.redraw) SEL.redraw();
+      }),
+      act('ai', L('توليد منها', 'Generate'), async () => {
+        const first = [...SEL.ids].map((id) => SEL.docs.get(id)).find((d) => d && aiAvailable(d));
+        if (!first) { toast(L('التوليد غير متاح لهذه الملفات', 'Generation not available for these files'), 'err'); return; }
+        selExit(); aiMenu(first);
+      })));
+  document.body.append(bar); SEL.bar = bar; return bar;
+}
+
 // ---------- documents grid ----------
 async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
+  selBar(); if (onChange) SEL.redraw = onChange;
+  docs.forEach((d) => SEL.docs.set(d.id, d));
+  const wrap = h('div');
+  if (docs.length) wrap.append(h('div', { class: 'toolbar' },
+    h('button', { class: 'btn ghost', type: 'button', 'aria-pressed': SEL.on ? 'true' : 'false',
+      html: icon('check') + `<span>${L('تحديد ملفات', 'Select files')}</span>`,
+      onclick: () => { SEL.on = !SEL.on; if (!SEL.on) SEL.ids.clear(); selRefresh(); } }),
+    h('span', { class: 'small muted' }, L('أو اضغط مطولًا على أي ملف', 'or long-press any file'))));
   const grid = h('div', { class: (view === 'grid' ? 'grid auto' : 'grid listview') });
   for (const d of docs) {
     const subj = subjects.find((s) => s.id === d.subjectId);
-    const tile = h('div', { class: 'card tile click doc-card', 'data-kind': d.kind, onclick: () => go(`library/doc/${d.id}`) },
+    const tile = h('div', { class: 'card tile click doc-card' + (SEL.ids.has(d.id) ? ' sel-on' : ''), 'data-kind': d.kind, 'data-doc-id': d.id,
+      style: { position: 'relative' },
+      onclick: (e) => { if (tile.dataset.lpSuppress && Date.now() - (+tile.dataset.lpSuppress) < 600) return; if (SEL.on) selToggle(d); else go(`library/doc/${d.id}`); } },
+      h('button', { class: 'sel-check', type: 'button', role: 'checkbox', 'aria-checked': SEL.ids.has(d.id) ? 'true' : 'false',
+        'aria-label': L('تحديد ', 'Select ') + d.name,
+        onclick: (e) => { e.stopPropagation(); SEL.on = true; selToggle(d); } }, '✓'),
       aiTileBtn(d), // v5.205: restore the AI sparkle button on every file tile
       h('div', { class: 'cover', style: await coverStyle(d, 'book'), html: d.coverBlobId || d.kind === 'image' ? '' : icon(KIND_ICON[d.kind] || 'file') }),
       d.favorite ? h('span', { class: 'fav-badge', 'aria-hidden': 'true', html: icon('star') }) : null,
       h('div', { class: 'body grow' }, h('div', { class: 'row' }, h('b', { class: 'ellipsis grow', style: { display: 'block' } }, d.name),
-        menuFn ? h('button', { class: 'ds-overflow-btn', type: 'button', 'aria-label': t('more'), onclick: (e) => { e.stopPropagation(); menuFn(d); }, html: icon('more') }) : null),
-        h('div', { class: 'small muted' }, `${d.kind.toUpperCase()} · ${fmtBytes(d.size || 0)} · 📁 ${folderLabel(d, subjects)}${docAdded(d) ? ' · ' + fmtDate(new Date(docAdded(d)), getLang(), { dateStyle: 'medium' }) : ' · ' + L('بدون تاريخ', 'no date')}`),
+        menuFn ? h('button', { class: 'ds-overflow-btn', type: 'button', 'aria-label': t('more') + ': ' + d.name, title: t('more') + ': ' + d.name, onclick: (e) => { e.stopPropagation(); menuFn(d); }, html: icon('more') }) : null),
+        h('div', { class: 'small muted' }, `${kindName(d.kind)} · ${fmtBytes(d.size || 0)} · 📁 ${folderLabel(d, subjects)}${docAdded(d) ? ' · ' + fmtDate(new Date(docAdded(d)), getLang(), { dateStyle: 'medium' }) : ' · ' + L('بدون تاريخ', 'no date')}`),
         d.progress ? h('div', { class: 'mt-s' }, progressBar(d.progress)) : null,
         snippets && snippets[d.id] ? h('p', { class: 'small muted search-snippet', dir: 'auto' },
           snippets[d.id].map((seg) => seg.hit ? h('mark', null, seg.text) : seg.text)) : null));
+    let lpTimer = 0;
+    tile.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      clearTimeout(lpTimer);
+      lpTimer = setTimeout(() => { tile.dataset.lpSuppress = String(Date.now()); SEL.on = true; if (!SEL.ids.has(d.id)) selToggle(d); else selRefresh(); try { navigator.vibrate?.(15); } catch (_) {} }, 420);
+    });
+    ['pointerup', 'pointercancel', 'pointermove'].forEach((ev) => tile.addEventListener(ev, () => clearTimeout(lpTimer)));
+    tile.addEventListener('contextmenu', (e) => { if (SEL.on) e.preventDefault(); });
     grid.append(tile);
   }
-  return grid;
+  wrap.append(grid); selRefresh();
+  return wrap;
 }
 
 // ---------- subject / folder view ----------
@@ -408,7 +562,7 @@ function attachReorder(els, recs, store, onDone) {
     el.addEventListener('contextmenu', (e) => { if (st.armed) e.preventDefault(); });
     el.addEventListener('touchmove', (e) => { if (st.drag) e.preventDefault(); }, { passive: false });
     el.addEventListener('pointerdown', (e) => {
-      if (e.button > 0 || e.target.closest('button, a, input, textarea, select')) return;
+      if (e.button > 0 || SEL.on || e.target.closest('button, a, input, textarea, select')) return;
       st.sx = e.clientX; st.sy = e.clientY; st.armed = true;
       clearTimeout(st.timer);
       st.timer = setTimeout(() => begin(els.indexOf(el), e.pointerId), 380);
@@ -593,7 +747,7 @@ async function subjectView(root, subjectId, folderId) {
       subjOut.append(fg);
     }
     if (here.length) {
-      const g = await docGrid(here, subjects, view, null, docMenu);
+      const g = await docGrid(here, subjects, view, draw, docMenu);
       subjOut.append(g);
       if (!q) attachReorder([...g.querySelectorAll('.tile')], here, 'documents', draw);
     } else if (!subFolders.length) subjOut.append(emptyState(q ? t('no_results') : t('folder_empty'), 'empty-library'));
@@ -3719,7 +3873,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, z: zoom, t: Date.now(), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, px: panX, py: panY }; g = { type: 'pinch' }; return; }
     const r = gest.getBoundingClientRect();
     g = { type: 'pending', x: e.clientX, y: e.clientY, side: e.clientX < r.left + r.width / 2 ? 'left' : 'right', edge: e.clientY - r.top < 26 ? 'top' : (r.bottom - e.clientY < 26 ? 'bottom' : ''), t0: v.currentTime, v0: v.volume, b0: bright, px: panX, py: panY };
-    holdT = setTimeout(() => { if (g && g.type === 'pending') { g.type = 'hold'; g.rate0 = v.playbackRate; v.playbackRate = 2; showHud('⏩ 2×'); } }, 500);
+    holdT = setTimeout(() => { if (g && g.type === 'pending') { g.type = 'hold'; g.rate0 = v.playbackRate; v.playbackRate = 2; showHud('⏩ 2×'); } }, 420);
   });
   gest.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return;
@@ -5603,7 +5757,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ---------------------------------------------------------------- global mini bar (visible while a recording runs and the workspace is not on screen)
 let miniEl = null, tickT = 0;
-function startTick() { stopTick(); tickT = setInterval(() => { if (!document.hidden) fire('tick'); }, 500); }
+function startTick() { stopTick(); tickT = setInterval(() => { if (!document.hidden) fire('tick'); }, 420); }
 function stopTick() { clearInterval(tickT); tickT = 0; }
 function onWorkspacePage() { const m = (location.hash || '').match(/^#\/lectures\/([^/?]+)/); return m ? m[1] : null; }
 function updateMini() {

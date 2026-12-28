@@ -815,7 +815,7 @@ async function render(root) {
     };
     const layerBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { layerBar.hidden = !layerBar.hidden; e.currentTarget.setAttribute('aria-pressed', String(!layerBar.hidden)); } }, L('الطبقات', 'Layers'));
     const dlBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { dlPanel.hidden = !dlPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!dlPanel.hidden)); if (!dlPanel.hidden) drawDownloads(); } }, L('التنزيلات', 'Downloads'));
-    const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + L({ low: 'خفيفة', med: 'متوسطة', high: 'عالية' }[quality], quality); dirty = true; } }, L('الجودة: ', 'Quality: ') + quality);
+    const qBtn = h('button', { class: 'an-chip', type: 'button', title: L('جودة العرض: دقة البكسل وعدد الأسماء', 'Render quality: pixel ratio + label count'), onclick: () => { quality = quality === 'low' ? 'med' : quality === 'med' ? 'high' : 'low'; try { localStorage.setItem(QKEY, quality); } catch (e) { /* ignore */ } labelCap = QUALITY[quality].labels; dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); dprScale = dprMax; qBtn.textContent = L('الجودة: ', 'Quality: ') + L({ low: 'خفيفة', med: 'متوسطة', high: 'عالية' }[quality], quality); dirty = true; } }, L('الجودة: ', 'Quality: ') + L({ low: 'خفيفة', med: 'متوسطة', high: 'عالية' }[quality], quality));
     layerBar.hidden = true;
     SYSTEMS.forEach((sy) => { if (sy.k === curSys) return; const b = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: async (e) => { const btn = e.currentTarget; const on = !layerOn[sy.k]; btn.setAttribute('aria-pressed', String(on)); btn.disabled = true; try { await setLayer(sy.k, on); } finally { btn.disabled = false; } } /* v5.307: capture btn — currentTarget is null after await (red disabled error) */ }, sy.n[1]); layerBar.append(b); });
 
@@ -905,7 +905,7 @@ async function render(root) {
           onclick: () => { on ? regionSideOff.add(side) : regionSideOff.delete(side); applyRegionVis(false); drawRegionPanel(); } },
           (on ? '👁 ' : '🚫 ') + lbl + ' · ' + n)); }
       regionPanel.append(sideBar);
-      const searchIn = h('input', { type: 'search', dir: 'ltr', placeholder: 'Filter components…', 'aria-label': L('تصفية مكونات المنطقة', 'Filter region components') });
+      const searchIn = h('input', { type: 'search', dir: 'ltr', placeholder: L('صفِّ المكونات…', 'Filter components…'), 'aria-label': L('تصفية مكونات المنطقة', 'Filter region components') });
       searchIn.value = regionQuery;
       searchIn.addEventListener('input', () => { regionQuery = searchIn.value; drawRegionRows(); });
       regionPanel.append(h('div', { class: 'an-bar' }, searchIn));

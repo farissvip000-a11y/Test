@@ -1322,7 +1322,8 @@ async function render(root) {
     h('div', { class: 'field' }, h('label', null, aiAr ? 'النموذج (إعداد واحد لكل التطبيق)' : 'Model (one setting for the whole app)'), modelSel),
     h('div', { class: 'field' }, h('label', null, aiAr ? 'مفتاح Gemini — على جهازك فقط' : 'Gemini key — on your device only'), keyIn),
     h('label', { class: 'row small', style: { gap: '8px' } }, rememberKey, aiAr ? 'احفظ المفتاح محليًا على هذا الجهاز' : 'Save the key locally on this device'),
-    h('div', { class: 'row wrap mt' }, testBtn),
+    h('div', { class: 'row wrap mt' }, testBtn,
+    h('button', { class: 'btn ghost', type: 'button', onclick: () => { if (AI.clearKey) AI.clearKey('gemini'); else AI.setKey('', 'gemini', { remember: false }); keyIn.value = ''; aiStatus.textContent = aiAr ? 'تم مسح مفتاح Gemini من هذا الجهاز.' : 'Gemini key cleared from this device.'; } }, aiAr ? 'مسح المفتاح الحالي الآن' : 'Clear current key now')),
     aiStatus,
     h('p', { class: 'small muted' }, aiAr ? 'المفتاح لا يغادر جهازك إلا داخل طلباتك المباشرة إلى Google، ولا يدخل النسخ الاحتياطية. إن فشل التوليد تُبنى الشرائح والبطاقات محليًا من المصدر وتُوسم «محلي».' : 'The key never leaves your device except inside your direct requests to Google, and is excluded from backups. If generation fails, slides/cards are built locally from the source and labelled local.'),
     h('h4', { class: 'mt' }, aiAr ? 'المزودون المجانيون الخارجيون (مغلقون افتراضيًا)' : 'Free external providers (off by default)'),
@@ -2503,7 +2504,7 @@ function section(title, ...kids) {
   return h('div', { class: 'card' }, h('div', { class: 'asx-sec' }, h('b', null, title)), ...kids);
 }
 function empty(text) { return h('div', { class: 'asx-empty small muted' }, text); }
-function soonCard(title, text) { return section(title, h('span', { class: 'asx-soon' }, L('قريباً', 'Soon')), empty(text)); }
+function soonCard() { return h('span', { hidden: true }); } // v5.418: dead «قريباً» cards hidden — no wasted space, no empty promises
 function kpi(label, val) { return h('div', { class: 'asx-kpi' }, h('b', null, String(val)), h('span', { class: 'small muted' }, label)); }
 function avatarOf(p) {
   return p.avatar_url
