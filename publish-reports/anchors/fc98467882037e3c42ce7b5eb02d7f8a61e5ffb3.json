@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "fc98467882037e3c42ce7b5eb02d7f8a61e5ffb3",
+ "zolai_report_path": "outbox/report-10-more-clean-2026-12-28.md",
+ "report_committed_at": "2026-12-28T19:24:48Z",
+ "report_content_sha": "a1c74a59b718ec0715e46331de9fb0adff8cba8bc6106d70ea57d9d030438e8e",
+ "report_blob_sha": "0b89094da7f97af29ccb800d495a51f06e369f3c",
+ "gate_checked_at": "2026-12-28T21:24:51.751105+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-more-clean"
+}
