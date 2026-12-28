@@ -183,11 +183,16 @@
     var cls = e && e.gemClass, code = e && e.code, msg = String((e && e.message) || e || '');
     if (cls === 'nokey' || code === 'nokey' || /no.*key|لا يوجد مفتاح/i.test(msg))
       return { kind: 'nokey', ar: 'لا يوجد مفتاح Gemini محفوظ على هذا الجهاز، فلا يمكن توليد الخطة. ' + KEY_STEPS };
-    if (cls === 'dead' || code === 'auth' || /API_KEY_INVALID|ACCOUNT_STATE_INVALID|401|403/.test(msg))
+    /* 403 quota/permission is NEVER a dead key (Fariss rule): classify
+       quota/permission BEFORE dead, and dead needs a real invalid-key
+       signal (401 / API_KEY_INVALID / ACCOUNT_STATE_INVALID). */
+    if (cls === 'daily' || code === 'daily') return { kind: 'quota-daily', ar: 'انتهت حصة Gemini اليومية لهذا المفتاح/المشروع (تتجدد منتصف الليل بتوقيت لوس أنجلوس). انتظر للغد أو أضف مفتاح مشروع آخر. المفتاح ما مات ولا اتحذف.' };
+    if (cls === 'perm' || (e && e.status === 403 && !/API_KEY_INVALID|ACCOUNT_STATE_INVALID/i.test(msg)))
+      return { kind: 'perm', ar: 'جيمني رفض بصلاحية المشروع/الخدمة (403)، والمفتاح ما مات ولا اتحذف. فعّل خدمة Generative Language في مشروع المفتاح أو جرّب نموذجًا آخر، ثم أعد المحاولة.' };
+    if (cls === 'rate' || code === 'rate' || code === 'budget' || /429|quota|rate/i.test(msg))
+      return { kind: 'quota-rate', ar: 'وصلت لحد Gemini المؤقت (طلبات/دقيقة أو حصة أو ميزانية محاولات). انتظر قليلًا وحاول مجددًا. المفتاح ما مات.' };
+    if (cls === 'dead' || code === 'auth' || /API_KEY_INVALID|ACCOUNT_STATE_INVALID|api key not valid/i.test(msg) || (e && e.status === 401))
       return { kind: 'dead', ar: 'مفتاح Gemini غير صالح أو معطّل عند Google (المفتاح الحالي ميت ولن يعمل). ' + KEY_STEPS };
-    if (cls === 'daily') return { kind: 'quota-daily', ar: 'انتهت حصة Gemini اليومية لهذا المفتاح/المشروع (تتجدد منتصف الليل بتوقيت لوس أنجلوس). انتظر للغد أو أضف مفتاح مشروع آخر.' };
-    if (cls === 'rate' || code === 'rate' || /429|quota|rate/i.test(msg))
-      return { kind: 'quota-rate', ar: 'وصلت لحد Gemini المؤقت (طلبات/دقيقة أو حصة). انتظر قليلًا وحاول مجددًا.' };
     if (/timeout|timed out|مهلة/i.test(msg) || (e && e.name === 'TimeoutError'))
       return { kind: 'timeout', ar: 'انتهت مهلة انتظار رد Gemini. تحقق من سرعة النت وحاول مجددًا.' };
     if (cls === 'net' || code === 'network' || (e && e.name === 'AbortError'))
@@ -209,20 +214,45 @@
     });
     return out;
   }
-  function validateRecord(rec) {
+  /* Real calendar date only: '2027-02-30' matches the shape but does not
+     exist — Date would silently roll it into March, so round-trip it. */
+  function isRealDate(str) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(str || ''))) return false;
+    var p = String(str).split('-').map(Number);
+    var dt = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
+    return dt.getUTCFullYear() === p[0] && dt.getUTCMonth() === p[1] - 1 && dt.getUTCDate() === p[2];
+  }
+  function todayStr() {
+    var d = new Date(), pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+  /* today: 'YYYY-MM-DD' reference for the future-exam gate (UI passes its
+     own today; defaults to the plan start, else the real today). */
+  function validateRecord(rec, today) {
     var errors = [];
     rec = rec || {};
+    var ref = isRealDate(today) ? today : (isRealDate(rec.start) ? rec.start : todayStr());
     var subjects = (rec.subjects || []).filter(function (s) { return s && String(s.name || '').trim(); });
     if (!subjects.length) errors.push('أضف مادة واحدة على الأقل.');
+    var seenNames = new Set();
     subjects.forEach(function (s) {
       var d = Number(s.difficulty);
       if (!(d >= 1 && d <= 5)) errors.push('درجة صعوبة «' + s.name + '» يجب أن تكون من ١ إلى ٥.');
-      if (s.exam && !/^\d{4}-\d{2}-\d{2}$/.test(s.exam)) errors.push('تاريخ امتحان «' + s.name + '» غير صالح.');
+      var key = String(s.name).trim().toLowerCase();
+      if (seenNames.has(key)) errors.push('المادة «' + s.name + '» مكررة في السجل — احذف النسخة الزائدة.');
+      seenNames.add(key);
+      if (s.exam) {
+        if (!isRealDate(s.exam)) errors.push('تاريخ امتحان «' + s.name + '» غير موجود في التقويم (' + s.exam + ') — صحّحه.');
+        else if (s.exam < ref) errors.push('تاريخ امتحان «' + s.name + '» (' + s.exam + ') في الماضي — الخطة تحتاج تاريخ امتحان مستقبليًا.');
+        else if (isRealDate(rec.start) && s.exam < rec.start) errors.push('امتحان «' + s.name + '» قبل تاريخ بدء الخطة — راجع التاريخين.');
+      }
     });
     var free = freeMinutesByWeekday(rec);
     if (!free.some(function (m) { return m > 0; })) errors.push('أدخل زمنك الفاضي: ساعات متاحة في يوم واحد على الأقل.');
     if (!String(rec.goal || '').trim()) errors.push('اكتب هدفك من الخطة.');
-    if (rec.start && !/^\d{4}-\d{2}-\d{2}$/.test(rec.start)) errors.push('تاريخ البدء غير صالح.');
+    if (rec.start && !isRealDate(rec.start)) errors.push('تاريخ البدء غير موجود في التقويم (' + rec.start + ') — صحّحه.');
+    if (isRealDate(today) && isRealDate(rec.start) && rec.start < today)
+      errors.push('تاريخ البدء (' + rec.start + ') في الماضي — ابدأ من اليوم أو بعده حتى لا تُبنى الخطة على أيام فاتت.');
     var weeks = Number(rec.weeks) || 0;
     if (!(weeks >= 1 && weeks <= 12)) errors.push('مدة الخطة يجب أن تكون من أسبوع إلى ١٢ أسبوعًا.');
     return { ok: !errors.length, errors: errors, freeByWeekday: free, subjects: subjects };
@@ -247,6 +277,8 @@
       '٣) قبل امتحان أي مادة بأيام ركّز عليها مراجعة وحل أسئلة، ولا تبدأ موضوعًا جديدًا ثقيلًا عشية الامتحان.\n' +
       '٤) كل جلسة مهمة محددة قابلة للتنفيذ (موضوع/مهارة) مع طريقة (استرجاع نشط/حل أسئلة/بطاقات/شرح بصوتك).\n' +
       '٥) لا تخترع مواد غير مذكورة ولا تتجاوز المدة المطلوبة.\n' +
+      '٦) كل تاريخ يوم يظهر مرة واحدة فقط في days (لا تكرر اليوم)، وكل التواريخ حقيقية في التقويم وداخل مدة الخطة، ولا جلسة لمادة بعد تاريخ امتحانها.\n' +
+      '٧) لا تكرر نفس المهمة حرفيًا في يومين أو جلستين؛ كل مهمة خطوة جديدة متقدمة عن السابقة (مراجعة لاحقة تكون بصياغة ومحتوى مختلفين).\n' +
       'أعد JSON فقط بلا أي نص آخر بهذا الشكل:\n' +
       '{"summary":"سطر يلخص منطق الخطة","days":[{"date":"YYYY-MM-DD","sessions":[{"subject":"اسم المادة كما هو","minutes":50,"task":"المهمة المحددة","method":"الطريقة"}]}],"notes":["نصيحة قصيرة"],"warnings":["تنبيه إن كان الزمن لا يكفي للهدف"]}';
   }
@@ -259,29 +291,43 @@
   }
   /* Hard gate before display: a plan that exceeds Fariss's free time (or
      invents subjects/dates) is rejected, never shown as valid. */
-  function validatePlan(plan, rec) {
+  function validatePlan(plan, rec, opts) {
+    opts = opts || {};
     var violations = [], days = [];
     if (!plan || !Array.isArray(plan.days) || !plan.days.length)
       return { ok: false, violations: ['الخطة فارغة أو بلا أيام.'], days: [] };
     var free = freeMinutesByWeekday(rec);
     var names = new Set((rec.subjects || []).map(function (s) { return String(s.name || '').trim().toLowerCase(); }));
+    var examOf = {};
+    (rec.subjects || []).forEach(function (s) { if (isRealDate(s.exam)) examOf[String(s.name || '').trim().toLowerCase()] = s.exam; });
     var startMs = rec.start ? Date.parse(rec.start + 'T12:00:00') : null;
     var endMs = startMs ? startMs + (Number(rec.weeks) || 1) * 7 * 86400000 : null;
     var byDate = new Map();
     plan.days.forEach(function (d) {
-      if (!d || !/^\d{4}-\d{2}-\d{2}$/.test(d.date || '')) { violations.push('يوم بتاريخ غير صالح: ' + (d && d.date)); return; }
+      if (!d || !isRealDate(d.date)) { violations.push('يوم بتاريخ غير موجود في التقويم: ' + (d && d.date)); return; }
+      if (byDate.has(d.date)) violations.push('اليوم ' + d.date + ' مكرر في الخطة — كل يوم يظهر مرة واحدة فقط.');
       if (!byDate.has(d.date)) byDate.set(d.date, []);
       (d.sessions || []).forEach(function (s) { byDate.get(d.date).push(s); });
     });
+    var seenTasks = new Set();
     [...byDate.keys()].sort().forEach(function (date) {
       var dt = new Date(date + 'T12:00:00'), wd = dt.getDay(), total = 0, sessions = [];
       if (startMs && (dt.getTime() < startMs - 43200000 || dt.getTime() >= endMs + 43200000))
         violations.push(date + ' خارج مدة الخطة المطلوبة.');
+      if (isRealDate(opts.today) && date < opts.today)
+        violations.push(date + ' يوم في الماضي — الخطة لا تُبنى على أيام فاتت.');
       byDate.get(date).forEach(function (s) {
         var mins = Math.round(Number(s && s.minutes) || 0);
         var subj = String((s && s.subject) || '').trim();
         if (!names.has(subj.toLowerCase())) violations.push(date + ': مادة غير موجودة في سجلك «' + subj + '».');
         if (!(mins > 0 && mins <= 240)) violations.push(date + ': جلسة «' + subj + '» بمدة غير معقولة (' + mins + ' دقيقة).');
+        var task = String((s && s.task) || '').trim();
+        if (!task) violations.push(date + ': جلسة «' + subj + '» بلا مهمة محددة.');
+        var taskKey = subj.toLowerCase() + '|' + task.replace(/\s+/g, ' ').toLowerCase();
+        if (task && seenTasks.has(taskKey)) violations.push('مهمة مكررة حرفيًا: «' + subj + ' — ' + task.slice(0, 60) + '» ظهرت أكثر من مرة في الخطة.');
+        seenTasks.add(taskKey);
+        if (examOf[subj.toLowerCase()] && date > examOf[subj.toLowerCase()])
+          violations.push(date + ': جلسة «' + subj + '» بعد تاريخ امتحانها (' + examOf[subj.toLowerCase()] + ').');
         total += Math.max(0, mins);
         sessions.push({ subject: subj, minutes: mins, task: String((s && s.task) || '').slice(0, 300), method: String((s && s.method) || '').slice(0, 80) });
       });
@@ -302,7 +348,7 @@
     spellSuggestions: spellSuggestions, applySuggestion: applySuggestion,
     classifyGeminiError: classifyGeminiError, KEY_STEPS: KEY_STEPS,
     DAY_AR: DAY_AR, freeMinutesByWeekday: freeMinutesByWeekday,
-    validateRecord: validateRecord, buildPlanPrompt: buildPlanPrompt,
+    isRealDate: isRealDate, validateRecord: validateRecord, buildPlanPrompt: buildPlanPrompt,
     parsePlan: parsePlan, validatePlan: validatePlan };
 
   /* ---------------- browser UI (not exercised by node tests) ---------------- */
@@ -314,11 +360,11 @@
       else if (k.indexOf('on') === 0) n.addEventListener(k.slice(2), attrs[k]);
       else if (attrs[k] != null) n.setAttribute(k, attrs[k]);
     });
-    for (var i = 2; i < arguments.length; i++) {
-      var c = arguments[i];
-      if (c == null || c === false) continue;
+    (function add(c) { // v10: flatten arrays — option lists passed as .map(...) became "[object HTMLOptionElement]" text, emptying difficulty/level selects
+      if (c == null || c === false) return;
+      if (Array.isArray(c)) { c.forEach(add); return; }
       n.append(c.nodeType ? c : document.createTextNode(String(c)));
-    }
+    })(Array.prototype.slice.call(arguments, 2));
     return n;
   }
   function aiSvc() { return global.__r('js/services/ai-generate.js'); }
@@ -469,6 +515,7 @@
           for (var d of v.days) for (var s of d.sessions) {
             var title = 'خطة Gemini: ' + s.subject + ' — ' + s.task.slice(0, 80);
             if (seen.has(d.date + '|' + title)) continue;
+            seen.add(d.date + '|' + title); // same-run duplicates (truncated titles) never double-create
             await db.create('tasks', { title: title, date: d.date, deadline: '', start: '', end: '', duration: s.minutes,
               priority: 'high', subjectId: null, documentId: null, documentName: '', section: s.subject, target: s.method || '',
               repeat: 'none', repeatUntil: '', done: false }, 'task');
@@ -476,49 +523,68 @@
           }
           status.textContent = made ? 'أُنشئت ' + made + ' مهمة في المخطط من الخطة.' : 'مهام الخطة موجودة أصلًا في المخطط.';
           if (ctx.toast) ctx.toast(status.textContent, 'ok');
-        } catch (e) { status.textContent = 'تعذّر إنشاء المهام: ' + (e.message || e); }
+        } catch (e) { status.textContent = 'تعذّر إنشاء باقي المهام: ' + (e.message || e) + ' — ما أُنشئ قبل الفشل محفوظ، وإعادة الضغط تُكمل الناقص فقط بلا تكرار.'; }
         finally { mkBtn.disabled = false; }
       } }, 'حوّل جلسات الخطة إلى مهام');
       out.append(mkBtn);
     }
     if (lastPlan && lastPlan.days) {
-      var lv = validatePlan(lastPlan, rec);
+      var lv = validatePlan(lastPlan, rec, { today: ctx.today });
       if (lv.ok) { status.textContent = 'آخر خطة Gemini محفوظة على الجهاز:'; renderPlan(lv); }
     }
 
+    /* Exactly ONE provider request per explicit press, counted out loud.
+       An invalid plan is never auto-retried: fixing it costs another
+       request, so it happens only when Fariss presses the repair button
+       that says so. (Quota gating itself lives in ai-generate — untouched.) */
+    var planRequests = 0;
+    async function requestPlanOnce(r, pc, prompt) {
+      planRequests++;
+      var n = planRequests;
+      status.textContent = (pc.provider === 'muse' ? 'جاري توليد الخطة عبر Muse داخل APEX' : 'جاري توليد الخطة عبر Gemini بمفتاحك المحلي') +
+        ' — طلب رقم ' + n + ' (طلب واحد بضغطتك دي، ما في إعادة خفية)...';
+      var raw = await aiSvc().callModel({ provider: pc.provider, apiKey: pc.apiKey, model: pc.model,
+        system: 'You are a study planner. Reply with JSON only, in Arabic.', maxTokens: 8000, prompt: prompt,
+        gemBudget: { left: 1, used: 0 } }); // exactly ONE HTTP attempt: no hidden model/key/retry fallback
+      var plan = parsePlan(raw);
+      var checked = plan ? validatePlan(plan, r, { today: ctx.today })
+        : { ok: false, violations: ['الرد لم يكن JSON صالحًا.'] };
+      return { plan: plan, checked: checked, n: n };
+    }
+    function offerRepair(r, pc, violations) {
+      out.textContent = '';
+      status.textContent = 'لم تُعرض الخطة لأنها تخالف سجلك: ' + violations.join(' | ') +
+        ' — ما أرسلت طلب إصلاح تلقائيًا عشان ما يستهلك من حصتك بدون تصريحك.';
+      var fixBtn = el('button', { class: 'btn mt', type: 'button', onclick: async function () {
+        fixBtn.disabled = true;
+        try {
+          var res = await requestPlanOnce(r, pc, buildPlanPrompt(r) +
+            '\nخطتك السابقة رُفضت لهذه المخالفات، أصلحها كلها:\n- ' + violations.join('\n- '));
+          if (!res.checked.ok) { offerRepair(r, pc, res.checked.violations); return; }
+          try { await db.kvSet('stats', 'gemini-plan-last', res.plan); } catch (e) { /* best-effort */ }
+          status.textContent = '✔ خطة جاهزة ومفحوصة بعد طلب الإصلاح رقم ' + res.n + ': لا يوم يتجاوز زمنك الفاضي.';
+          renderPlan(res.checked);
+        } catch (e) { status.textContent = classifyGeminiError(e, { online: navigator.onLine }).ar; }
+        finally { fixBtn.disabled = false; }
+      } }, 'أصلحها بطلب إضافي واحد (بيستهلك طلبًا من حصتك)');
+      out.append(fixBtn);
+    }
     var genBtn = el('button', { class: 'btn btn-primary', type: 'button', 'data-primary': '1', onclick: async function () {
-      var r = readRecord(), v = validateRecord(r);
+      var r = readRecord(), v = validateRecord(r, ctx.today);
       if (!v.ok) { status.textContent = 'أكمل السجل أولًا: ' + v.errors.join(' '); return; }
       try { await db.kvSet('stats', 'gemini-plan-record', r); } catch (e) { /* save is best-effort */ }
       if (navigator.onLine === false) { status.textContent = classifyGeminiError(null, { online: false }).ar; return; }
       var pc = featCreds('plan'); if (pc.provider !== 'muse' && !pc.apiKey) { status.textContent = classifyGeminiError({ code: 'nokey' }).ar; return; }
       genBtn.disabled = true;
       try {
-        status.textContent = pc.provider === 'muse' ? 'جاري توليد الخطة عبر Muse داخل APEX...' : 'جاري توليد الخطة عبر Gemini بمفتاحك المحلي...';
-        var prompt = buildPlanPrompt(r), plan = null, checked = null;
-        for (var attempt = 0; attempt < 2; attempt++) {
-          var raw = await aiSvc().callModel({ provider: pc.provider, apiKey: pc.apiKey, model: pc.model,
-            system: 'You are a study planner. Reply with JSON only, in Arabic.', maxTokens: 8000, prompt: prompt });
-          plan = parsePlan(raw);
-          if (!plan) { checked = { ok: false, violations: ['رد Gemini لم يكن JSON صالحًا.'] }; }
-          else checked = validatePlan(plan, r);
-          if (checked.ok) break;
-          if (attempt === 0) {
-            status.textContent = 'الخطة الأولى خالفت زمنك الفاضي/سجلك، أطلب من Gemini إصلاحها مرة واحدة...';
-            prompt = buildPlanPrompt(r) + '\nخطتك السابقة رُفضت لهذه المخالفات، أصلحها كلها:\n- ' + checked.violations.join('\n- ');
-          }
-        }
-        if (!checked.ok) {
-          out.textContent = '';
-          status.textContent = 'لم تُعرض الخطة لأنها ما زالت تخالف سجلك بعد الإصلاح: ' + checked.violations.join(' | ') + ' — حاول مجددًا أو عدّل زمنك الفاضي.';
-          return;
-        }
-        try { await db.kvSet('stats', 'gemini-plan-last', plan); } catch (e) { /* best-effort */ }
-        status.textContent = '✔ خطة Gemini جاهزة ومفحوصة: لا يوم يتجاوز زمنك الفاضي.';
-        renderPlan(checked);
+        var res = await requestPlanOnce(r, pc, buildPlanPrompt(r));
+        if (!res.checked.ok) { offerRepair(r, pc, res.checked.violations); return; }
+        try { await db.kvSet('stats', 'gemini-plan-last', res.plan); } catch (e) { /* best-effort */ }
+        status.textContent = '✔ خطة جاهزة ومفحوصة (طلب واحد رقم ' + res.n + '): لا يوم يتجاوز زمنك الفاضي.';
+        renderPlan(res.checked);
       } catch (e) { status.textContent = classifyGeminiError(e, { online: navigator.onLine }).ar; }
       finally { genBtn.disabled = false; }
-    } }, 'ولّد الخطة');
+    } }, 'ولّد الخطة (طلب واحد)');
 
     card.append(
       el('h4', { class: 'small' }, 'موادك: الاسم + درجة الصعوبة + مستواك الحالي + تاريخ الامتحان'),

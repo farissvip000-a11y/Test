@@ -8,7 +8,11 @@
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
-<script src="apex-controls-max.js?v=5.280"></script>
+<script src="apex-controls-max.js?v=10"></script>
+<!-- v10 central Gemini quota gate: MUST load before every other script so its fetch wrap covers all direct Gemini paths (trial, DEVICE UNVERIFIED) -->
+<script src="apex-gemini-gate.js?v=10"></script>
+<!-- v10 parallel generation across all saved Gemini keys (trial, DEVICE UNVERIFIED) -->
+<script src="apex-gemini-parallel.js?v=10"></script>
 <meta name="theme-color" content="#172554">
 <script>/* v5.405: saved UI theme before first paint (no flash) */try{var u=localStorage.getItem('fu.uiTheme');var ok=['apex-light','apex-dark','indigo','teal','dark','forest','burgundy','slate','sand','ocean','rose','atlas-light','atlas-dark','graphite-light','graphite-dark','serenity-light','serenity-dark','parchment-light','parchment-dark','tide-light','tide-dark','lilac-light','lilac-dark','olive-stone-light','olive-stone-dark','rosewood-light','rosewood-dark'];if(ok.indexOf(u)<0)u=localStorage.getItem('fu.theme')==='dark'?'apex-dark':'apex-light';document.documentElement.dataset.uiTheme=u;document.documentElement.dataset.theme=(u==='dark'||/-dark$/.test(u))?'dark':'light';}catch(e){}</script>
 <script>/* v5.416 weak-phone lite mode: decided before first paint, shared by every player */
@@ -94,7 +98,7 @@ html.apex-lite video{filter:none!important}
 .nav-sep{height:1px;background:rgba(255,255,255,.1);margin:10px 8px}
 .nav-label{font-size:.72rem;text-transform:uppercase;letter-spacing:1px;opacity:.55;padding:6px 14px}
 #main{overflow-y:auto;overflow-x:hidden;padding:28px 32px 40px;scroll-behavior:smooth}
-#view{max-width:1400px;margin:0 auto;animation:fade .25s ease}
+#view{max-width:1400px;margin:0 auto;animation:fade .25s ease;padding-bottom:176px}body:has(.doc-split) #view,body:has(.apex-assistant-page) #view{padding-bottom:0}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 #bottomnav{display:none}
 .page-head{display:flex;align-items:center;gap:14px;margin-bottom:22px;flex-wrap:wrap}
@@ -448,7 +452,7 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 <style id="fix413">
 /* v4.13: page header — title takes its own line on phones, actions wrap below it instead of squeezing the text */
 .page-head .grow{flex:1 1 100%;min-width:0}
-.page-head>.btn,.page-head>button{flex:0 0 auto}
+.page-head>.btn,.page-head>button{flex:0 1 auto;min-width:0;max-width:100%;white-space:normal}
 /* rows of buttons wrap on narrow screens instead of running off the left edge (RTL) */
 .row{flex-wrap:wrap;min-width:0}
 .row>*{min-width:0}
@@ -657,21 +661,22 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .q-opt span,.fc-card{overflow-wrap:anywhere}
 @media (max-width:600px){#main{padding:16px 14px 36px}.card{padding:14px}}
 </style>
-<link rel="stylesheet" href="apex-v5233.css?v=5.240">
-<link rel="stylesheet" href="apex-v5234.css?v=5.405">
-<link rel="stylesheet" href="apex-v5235.css?v=5.307">
-<link rel="stylesheet" href="apex-v5236.css?v=5.240">
-<link rel="stylesheet" href="apex-v5237.css?v=5.240">
-<link rel="stylesheet" href="apex-v5238.css?v=5.397">
-<link rel="stylesheet" href="apex-v5241.css?v=5.241">
-<link rel="stylesheet" href="apex-v5244.css?v=5.244">
-<link rel="stylesheet" href="apex-v5251.css?v=5.268">
-<link rel="stylesheet" href="apex-controls-max.css?v=5.405">
+<link rel="stylesheet" href="apex-v5233.css?v=10">
+<link rel="stylesheet" href="apex-v5234.css?v=10">
+<link rel="stylesheet" href="apex-v5235.css?v=10">
+<link rel="stylesheet" href="apex-v5236.css?v=10">
+<link rel="stylesheet" href="apex-v5237.css?v=10">
+<link rel="stylesheet" href="apex-v5238.css?v=10">
+<link rel="stylesheet" href="apex-v5241.css?v=10">
+<link rel="stylesheet" href="apex-v5244.css?v=10">
+<link rel="stylesheet" href="apex-v5251.css?v=10">
+<link rel="stylesheet" href="apex-controls-max.css?v=10">
 <!-- v5.309: design system loads LAST (its original intent) so the unified
      tokens/buttons/cards/sheets/floating stack win over legacy sheets -->
-<link rel="stylesheet" href="apex-design.css?v=5.405">
-<link rel="stylesheet" href="apex-v5333.css?v=5.405">
-<link rel="stylesheet" href="apex-v5400.css?v=5.414"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-design.css?v=10">
+<link rel="stylesheet" href="apex-v5333.css?v=10">
+<link rel="stylesheet" href="apex-v5400.css?v=10"><!-- v5.400 mature unified redesign + horizontal library cards --><!-- v5.333 redesign AI/library/exams, dock rail no float -->
+<link rel="stylesheet" href="apex-ui-v5419.css?v=5.419"><!-- v5.419 UI clarity: no covered/clipped buttons, no overlap (trial, DEVICE UNVERIFIED) -->
 
 <style>/* v5.332 professional library folder/file cards */
 .folder-card{align-items:center;gap:14px;padding:16px 18px;border-radius:20px;background:linear-gradient(135deg,var(--surface),rgba(245,158,11,.10));border:1px solid rgba(245,158,11,.35);box-shadow:0 8px 24px rgba(20,16,60,.10)}
@@ -710,9 +715,9 @@ r.onclick=function(){location.reload();};m.appendChild(r);}},6000);})();
 </script>
 <a class="skip-link" href="#main">تخطَّ إلى المحتوى · Skip to content</a>
 <div id="app">
-  <aside id="sidebar" aria-label="Navigation"></aside>
+  <aside id="sidebar" aria-label="التنقّل"></aside>
   <main id="main" tabindex="-1"><div id="offline-indicator" class="ds-state ds-state--offline ds-state--compact" role="status" aria-live="polite" hidden><span class="ds-state__icon" aria-hidden="true">◌</span><div><h2 class="ds-state__title">أنت غير متصل — Offline</h2><p class="ds-state__body">المكتبة والبطاقات والبحث المحلي تعمل؛ مزايا Gemini والإرسال تنتظر عودة الاتصال. · Local study works; Gemini and sending wait for connection.</p></div></div><div id="view"></div></main>
-  <nav id="bottomnav" aria-label="Navigation"></nav>
+  <nav id="bottomnav" aria-label="التنقّل"></nav>
 </div>
 <div id="toasts" aria-live="polite"></div>
 <script>/* APEX Gemini model registry v5.153 — SINGLE source of truth for every
@@ -1300,7 +1305,7 @@ body.axv-dock-b .pdf-hlbar{bottom:calc(var(--axv-b,0px) + 12px)!important}
 /* chat */
 .axc{display:flex;flex-direction:column;height:calc(100dvh - 150px);min-height:420px;border-radius:22px;overflow:hidden;background:var(--surface);border:1px solid var(--border);box-shadow:var(--shadow)}
 @media (max-width:900px){.axc{height:calc(100dvh - var(--bottom-h) - 118px - env(safe-area-inset-bottom,0px))}}
-.axc-head{flex:none;display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface2)}
+.axc-head{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border);background:var(--surface2)}
 .axc-head .tt{flex:1;min-width:0;line-height:1.25}
 .axc-head .tt b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;direction:auto}
 .axc-head .tt small{color:var(--text2);font-size:.74rem}
@@ -1337,7 +1342,8 @@ body.axv-dock-b .pdf-hlbar{bottom:calc(var(--axv-b,0px) + 12px)!important}
 .axs-sec h4{font-size:.9rem;margin-bottom:8px;color:var(--accent)}
 .axs-sec .field{margin-bottom:10px}
 </style>
-<script src="apex-voice.js?v=5.333"></script>
+<script src="apex-voice.js?v=10"></script>
+<script src="apex-voice-saver.js?v=10"></script><!-- v10 extreme voice data-saver: VAD silence gate (nothing sent while silent), push-to-talk Opus ~12kbps mono -> text reply (device TTS on tap, zero data), live MB meter + user limit warn/stop, mobile-data block without per-session consent, page/profile context only when needed (trial, DEVICE UNVERIFIED) -->
 <script>
 /* v4.70 background recording/listening, video size button; v4.69 reading mode: when a PDF/PPT reader's tools are hidden, the page fills the whole screen; a small floating handle brings the tools back */
 window.__apexReading = function (root, setOpen) {
@@ -1365,8 +1371,8 @@ window.__apexReading = function (root, setOpen) {
 .pdf-viewer.rd-full,.ppt-viewer.rd-full{position:fixed!important;inset:0;z-index:80;width:auto;height:100vh!important;height:100dvh!important;min-height:0!important;max-width:none;border-radius:0;display:flex;flex-direction:column}
 </style>
 
-<script src="apex-vendor.js?v=5.292"></script>
-<script src="apex-core.js?v=5.416"></script>
+<script src="apex-vendor.js?v=10"></script>
+<script src="apex-core.js?v=10"></script>
 <style id="apex-player-bar-css">
 /* v5.304 shared player toolbar: max 2 rows + More menu, per player. */
 .apb-bar{display:flex;flex-direction:column;gap:4px;position:relative;padding:6px 8px;border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent)}
@@ -1537,7 +1543,7 @@ window.ApexPlayerBar = (function () {
       };
       if (window.ApexPptStudio) { open(); return; }
       var sc = document.createElement('script');
-      sc.src = 'apex-ppt-studio.js?v=5.304';
+      sc.src = 'apex-ppt-studio.js?v=10';
       sc.onload = open; sc.onerror = function () {};
       document.head.append(sc);
     }
@@ -1548,15 +1554,15 @@ window.ApexPlayerBar = (function () {
   return { create: create };
 })();
 </script>
-<script src="apex-library.js?v=5.418"></script>
-<script src="apex-split.js?v=5.417"></script><!-- v5.414 not deferred/last: player chrome+split must exist on first player open -->
-<script src="apex-study.js?v=5.415"></script>
-<script src="apex-ai.js?v=5.412"></script>
-<script src="apex-phase3.js?v=5.333"></script>
-<script src="apex-pptx.js?v=5.298"></script>
+<script src="apex-library.js?v=10"></script>
+<script src="apex-split.js?v=10"></script><!-- v5.414 not deferred/last: player chrome+split must exist on first player open -->
+<script src="apex-study.js?v=10"></script>
+<script src="apex-ai.js?v=10"></script>
+<script src="apex-phase3.js?v=10"></script>
+<script src="apex-pptx.js?v=10"></script>
 <script>__r('js/app.js');</script>
-<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=5.414"></script><!--VT-BUNDLE-END-->
-<script defer src="apex-anatomy-studio.js?v=5.415"></script>
+<!--VT-BUNDLE-START--><script id="vt-bundle" src="apex-vt.js?v=10"></script><!--VT-BUNDLE-END-->
+<script defer src="apex-anatomy-studio.js?v=10"></script>
 <noscript>APEX 27 needs JavaScript.</noscript>
 <script>(function(){if(/[?&]code=/.test(location.search)&&localStorage.getItem('apex_social_verifier')){var c=document.createElement('script');c.src='social-config.js';c.onload=function(){var m=document.createElement('script');m.src='social.js';document.head.appendChild(m);};document.head.appendChild(c);}})();</script>
 <script>/* v5.208 perf (emergency lag meeting): studio+decisive (~297KB)
@@ -1564,7 +1570,7 @@ window.ApexPlayerBar = (function () {
    or the first taps. Order preserved; failure is silent-optional. */
 (function(){var started=null,attempts=0;function load(){if(started)return started;attempts++;
  var bust=attempts>1?('&r='+attempts+'-'+Date.now()):'';
- started=['apex-ppt-design.js?v=5.292'+bust,'apex-studio.js?v=5.298'+bust,'apex-decisive.js?v=5.337'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
+ started=['apex-ppt-design.js?v=10'+bust,'apex-studio.js?v=10'+bust,'apex-decisive.js?v=10'+bust].reduce(function(p,src){return p.then(function(){return new Promise(function(res){var s=document.createElement('script');var done=false;var fin=function(ok){if(done)return;done=true;clearTimeout(tm);if(!ok)s.remove();res(ok);};var tm=setTimeout(function(){fin(false);},20000);s.src=src;s.onload=function(){fin(true);};s.onerror=function(){fin(false);};document.head.appendChild(s);});});},Promise.resolve(true)).then(function(){var ok=!!window.ApexStudio;if(!ok)started=null;return ok;});
  window.__apexStudioReady=started;return started;}
  window.__apexStudioReady=new Promise(function(res){window.__apexStudioResolve=res;});
  var origLoad=load;load=function(){var pr=origLoad();pr.then(function(ok){if(window.__apexStudioResolve)window.__apexStudioResolve(ok);});return pr;};
@@ -1648,29 +1654,39 @@ document.addEventListener('click',function(e){var a=e.target.closest&&e.target.c
  addEventListener('hashchange',function(){setTimeout(lazyImgs,300);},{passive:true});
  window.__apexYield=function(){return (window.scheduler&&scheduler.yield)?scheduler.yield():new Promise(function(r){setTimeout(r,0);});};
 })();</script>
-<script defer src="apex-v5233.js?v=5.326"></script>
-<script defer src="apex-v5234.js?v=5.240"></script>
-<script defer src="apex-v5235.js?v=5.307"></script>
-<script defer src="apex-v5236.js?v=5.307"></script>
-<script defer src="apex-v5237.js?v=5.307"></script>
-<script defer src="apex-v5238.js?v=5.415"></script>
-<script defer src="apex-device-functions.js?v=5.307"></script>
-<script defer src="apex-v5241.js?v=5.307"></script>
-<script defer src="apex-v5244.js?v=5.280"></script>
-<script defer src="apex-v5251.js?v=5.268"></script>
-<script defer src="apex-v5254.js?v=5.268"></script>
-<script defer src="apex-v5259.js?v=5.295"></script>
-<script defer src="apex-anatomy-overlay.js?v=5.397"></script>
-<script defer src="apex-parity.js?v=5.305"></script>
-<script defer src="apex-features100.js?v=5.306"></script>
-<script defer src="apex-design-system.js?v=5.309"></script>
-<script defer src="apex-muse.js?v=5.416"></script>
-<script defer src="apex-chat-design.js?v=5.330"></script>
-<script defer src="apex-v5333.js?v=5.333"></script>
-<script defer src="apex-share-target.js?v=5.417"></script>
-<script defer src="apex-google.js?v=5.338"></script>
-<script defer src="apex-generate.js?v=5.415"></script>
-<script defer src="apex-motivator.js?v=5.414"></script><!-- v5.414 motivator/reminders/knowledge-map (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-v5233.js?v=10"></script>
+<script defer src="apex-v5234.js?v=10"></script>
+<script defer src="apex-v5235.js?v=10"></script>
+<script defer src="apex-v5236.js?v=10"></script>
+<script defer src="apex-v5237.js?v=10"></script>
+<script defer src="apex-v5238.js?v=10"></script>
+<script defer src="apex-device-functions.js?v=10"></script>
+<script defer src="apex-v5241.js?v=10"></script>
+<script defer src="apex-v5244.js?v=10"></script>
+<script defer src="apex-v5251.js?v=10"></script>
+<script defer src="apex-v5254.js?v=10"></script>
+<script defer src="apex-v5259.js?v=10"></script>
+<script defer src="apex-anatomy-overlay.js?v=10"></script>
+<script defer src="apex-parity.js?v=10"></script>
+<script defer src="apex-features100.js?v=10"></script>
+<script defer src="apex-design-system.js?v=10"></script>
+<script defer src="apex-muse.js?v=10"></script>
+<script defer src="apex-chat-design.js?v=10"></script>
+<script defer src="apex-v5333.js?v=10"></script>
+<script defer src="apex-share-target.js?v=10"></script>
+<script defer src="apex-shortcuts.js?v=10"></script><!-- v10 laptop keyboard shortcuts every screen + ? help + sidebar button (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-ink.js?v=10"></script><!-- v10 pen+eraser buttons players/readers/paper, local save per file+page/time (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-video-link.js?v=10"></script><!-- v10 video<->PPT/PDF link + split recall + timestamped note pages, local zero network (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-notes-max.js?v=10"></script><!-- v10 notes rebuilt from scratch: rich editor+color-wheel highlight, pen/eraser drawing in note, file/page/video-moment/anatomy links, instant search, tags/folders/pin/favorite, study templates, export/backup, silent autosave, additive migration; + attachments inside the note (library/device, opened in-note) and unique call tag per note (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-note-summon.js?v=10"></script><!-- v10 summon a note inside any file by call tag: button in reader/player head + exact #tag in search, overlay over current file, optional link to current page/slide/video moment, close returns to same position, local zero network (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-term-lens.js?v=10"></script><!-- v10 term lens NO pronunciation: tap term in PDF/PPT/text -> Arabic translation+2-line explanation+clinical example+make-card+anatomy, offline local dictionary, new term asked from Muse/Gemini per user choice then cached; highlight word -> lens/anatomy bar, anatomy summons linked model via existing overlay index or honestly says not in anatomy file (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-pick-study.js?v=10"></script><!-- v10 picks 6 mistakes-bank->new questions, 20 questions from current page, 21 search all files, 25 paper night reading, 26 auto PDF index; provider Muse/Gemini per user choice, zero network until generate tap (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-pick-video.js?v=10"></script>
+<script defer src="apex-vt-max.js?v=10"></script><!-- v10 video-translation MAX: Muse least-data path support (silence trim+exact time map, estimate) + Gemini quota pacing 5/min 500/day, 403-quota=rate fix, context glossary, SRT validation (trial, DEVICE UNVERIFIED) --><!-- v10 picks 34 smart silence-skip speed, 35 live subtitles under video via Muse/Gemini choice + local saved lines, honest mic/SpeechRecognition limits (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-pick-anatomy-notes.js?v=10"></script><!-- v10 picks anatomy 41-50 all + notes gaps 52 voice-to-structure, 53 link wrong question, 56 suggested tags, 57 scheduled local backup, 60 subject archive; absent structures declared, never invented (trial, DEVICE UNVERIFIED) -->
+<script defer src="apex-google.js?v=10"></script>
+<script defer src="apex-generate.js?v=10"></script>
+<script defer src="apex-motivator.js?v=10"></script><!-- v5.414 motivator/reminders/knowledge-map (trial, DEVICE UNVERIFIED) -->
 <!-- apex-split.js moved up: see after apex-library --><!-- v5.360 split screen PDF/PPT + anything, zero gaps --><!-- v5.350 APEX map cancelled by Fariss --><!-- v5.342 unified generation center: PPT/audio/image/video/translate/transcribe in one button --><!-- v5.338 Google account: Drive/Calendar/Tasks/Gmail/profile --><!-- v5.334 Web Share Target: APEX in Android share sheet --><!-- v5.318 chat RTL overflow fix: full-width composer, themes/gallery bg --><!-- v5.316 Muse relay: dynamic Muse pill + in-app chat, no exit -->
 <script>/* v5.392 keyboard: bottom toolbar hides while typing (search/chat/any text field) */
 (function(){

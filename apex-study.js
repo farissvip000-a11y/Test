@@ -2615,18 +2615,16 @@ function shortcuts(signed) {
     { ic: 'user', label: L('أضف صديقاً', 'Add a friend'), go: () => go('friends', 'discover') },
     { ic: 'target', label: L('تحدَّ صديقاً', 'Challenge a friend'), go: () => openTab('challenges') },
     { ic: 'plus', label: L('انضم إلى قبيلة', 'Join a tribe'), go: () => openTab('tribe') },
-    { ic: 'plus', label: L('أنشئ مجموعة', 'Create a group'), soon: true },
     { ic: 'edit', label: L('أرسل سؤالاً', 'Send a question'), go: () => ensureSocial().then(() => api().askFriend(null)) },
     { ic: 'target', label: L('شاهد المتصدرين', 'View leaders'), go: () => go('board') }
   ];
   return section(L('اختصارات', 'Shortcuts'),
     h('div', { class: 'asx-shorts' }, ...items.map((it) => h('button', {
-      class: 'asx-short', type: 'button', disabled: !!it.soon,
-      onclick: it.soon ? null : (signed ? it.go : () => openTab('profile'))
+      class: 'asx-short', type: 'button',
+      onclick: signed ? it.go : () => openTab('profile')
     },
       h('span', { html: icon(it.ic) }),
-      h('span', { class: 'small' }, it.label),
-      it.soon ? h('small', null, L('قريباً', 'Soon')) : null))));
+      h('span', { class: 'small' }, it.label)))));
 }
 function drawHome(wrap, d) {
   wrap.append(pageHead('APEX SOCIAL', L('مجتمعك الدراسي: أصدقاء، قبيلة، وتحديات', 'Your study community: friends, tribe and challenges')));

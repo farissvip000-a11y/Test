@@ -1213,7 +1213,10 @@ function mountStudioTools(host, state, save) {
   if(!session.valid) { line(pOut, session.reason, 'small'); return; }
   var started = Date.now(), timer = line(stage, '', 'small muted');
   var iv = setInterval(function() {
-  timer.textContent = 'المؤقت: ' + formatTimestamp((Date.now() - started) / 1000);
+  if(!timer.isConnected) { clearInterval(iv); return; } /* perf: leaving the presenter must not leak a 1s timer per visit */
+  if(document.hidden) return;
+  var txt = 'المؤقت: ' + formatTimestamp((Date.now() - started) / 1000);
+  if(timer.textContent !== txt) timer.textContent = txt;
   }, 1000);
   var view = el('div'); stage.append(view);
   function draw() {
@@ -1357,6 +1360,7 @@ function mountOcclusion(host, data, state, save) {
   });
   function setImage(url, note) {
   downscaleToDataUrl(url, function(small) {
+  if(url && url.indexOf('blob:') === 0) URL.revokeObjectURL(url); /* memory: source blob freed after downscale */
   if(!small) { line(out, 'تعذر قراءة الصورة.', 'small'); return; }
   dataUrl = small; img.src = small; img.hidden = false; rects = []; drawRects();
   line(out, note + ' اسحب مستطيلات فوق ما تريد إخفاءه.', 'small muted');

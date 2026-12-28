@@ -452,7 +452,9 @@ async function boot() {
     // v5.414 Fariss: floating pomodoro cancelled for good — no init, no bubble.
     try { __r('js/features/lectures/lectures.js').init(); } catch (e) { console.warn('lectures', e); }
     registerSW();
-    (window.requestIdleCallback || ((f) => setTimeout(f, 900)))(() => { loadQuality().catch(() => {}); }); // quality helpers load lazily, off the first-paint path
+    /* v10 data rule (Fariss: download on press only): apex-quality.js
+       (182KB) is NOT idle-preloaded; flashcards/planner/exams/ai routes
+       load it on demand via loadQuality(), other uses are guarded. */
     if (!getPrefs().onboarded) { await onboarding(); } else if (!getPrefs().deviceType) { await askDevice(); }
     document.body.dataset.device = getPrefs().deviceType || '';
     window.__apexPrefs = { getPrefs, setPref }; window.__apexNotify = { syncTasks: () => db.getAll('tasks').then(syncTaskReminders).catch(() => {}), syncReviewReminder };
@@ -855,7 +857,7 @@ Object.defineProperty(exports,'kvSet',{enumerable:true,get:()=>kvSet});
 // IndexedDB wrapper: promises, validation, migrations, change events.
 const { DB_NAME, DB_VERSION, STORES, MIGRATIONS, validateRecord } = __r('js/database/schema.js');
 
-let _db = null;
+let _db = null; let _dbOpening = null;
 const bus = new EventTarget();
 const onChange = (fn) => bus.addEventListener('change', (e) => fn(e.detail));
 const emit = (store, op, silent) => bus.dispatchEvent(new CustomEvent('change', { detail: { store, op, silent: !!silent } })); // v5.416 silent=position/progress writes, no pill
@@ -868,6 +870,7 @@ function uid(prefix = 'id') {
 
 function openDB() {
   if (_db) return Promise.resolve(_db);
+  if (_dbOpening) return _dbOpening; // v10 one opening at a time: parallel opens raced versionchange-close -> 'IDBDatabase closing' on library open
   const upgrade = (req) => (ev) => {
     const db = req.result; const tx = req.transaction; const old = ev.oldVersion;
     for (const [name, def] of Object.entries(STORES)) {
@@ -891,7 +894,7 @@ function openDB() {
   });
   // v4.69: a database that is already at a NEWER version (e.g. opened by another build on the same origin) must never block startup.
   const complete = (db) => Object.entries(STORES).every(([n, d]) => { if (!db.objectStoreNames.contains(n)) return false; const os = db.transaction(n, 'readonly').objectStore(n); return d.indexes.every(([i]) => os.indexNames.contains(i)); });
-  return (async () => {
+  _dbOpening = (async () => {
     let db;
     try { db = await attempt(DB_VERSION); }
     catch (e) {
@@ -899,18 +902,33 @@ function openDB() {
       db = await attempt(0);
       if (!complete(db)) { const v = db.version + 1; db.close(); db = await attempt(v); }
     }
-    _db = db; _db.onversionchange = () => { _db.close(); _db = null; };
+    _db = db;
+    _db.onversionchange = () => { try { db.close(); } catch (e) {} if (_db === db) _db = null; };
+    _db.onclose = () => { if (_db === db) _db = null; };
     return _db;
-  })();
+  })().finally(() => { _dbOpening = null; });
+  return _dbOpening;
+}
+// v10: a connection closed under us (versionchange from another tab /
+// app update) must reopen and retry once instead of surfacing
+// InvalidStateError 'The database connection is closing' to the user.
+async function txRetry(names, mode) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const db = await openDB();
+    try { return db.transaction(names, mode); }
+    catch (e) {
+      if (attempt === 0 && e && (e.name === 'InvalidStateError' || /closing|closed/i.test(String(e.message || '')))) { if (_db === db) _db = null; continue; }
+      throw e;
+    }
+  }
 }
 
-function closeDB() { if (_db) { _db.close(); _db = null; } }
+function closeDB() { if (_db) { try { _db.close(); } catch (e) {} _db = null; } }
 
 const wrap = (r) => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
 
 async function store(name, mode = 'readonly') {
-  const db = await openDB();
-  return db.transaction(name, mode).objectStore(name);
+  return (await txRetry(name, mode)).objectStore(name);
 }
 
 async function get(name, key) { return wrap((await store(name)).get(key)); }
@@ -934,9 +952,8 @@ async function rangeIndex(name, index, lower, upper) {
 // Resolves only once the transaction has committed. A quota or abort at commit time rejects,
 // so callers never show "saved" for data that was not written.
 async function writeOp(name, fn) {
-  const db = await openDB();
+  const tx = await txRetry(name, 'readwrite');
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(name, 'readwrite');
     let req;
     try { req = fn(tx.objectStore(name)); } catch (e) { try { tx.abort(); } catch (_) { /* already finished */ } reject(e); return; }
     tx.oncomplete = () => resolve(req && req.result);
@@ -969,9 +986,9 @@ async function update(name, id, patch, opts) {
 async function putMany(name, recs, { validate = true } = {}) {
   if (!recs.length) return;
   if (validate) for (const r of recs) { const e = validateRecord(name, r); if (e) throw new Error(e); }
-  const db = await openDB();
+  const tx = await txRetry(name, 'readwrite');
   await new Promise((res, rej) => {
-    const tx = db.transaction(name, 'readwrite'); const os = tx.objectStore(name);
+    const os = tx.objectStore(name);
     recs.forEach((r) => os.put(r));
     tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error);
   });
@@ -991,9 +1008,8 @@ async function writeManyAtomic(entries) {
     else if (!e.clearStore && e.deleteKey == null) throw new Error('atomic entry needs record, deleteKey or clearStore');
   }
   const stores = [...new Set(list.map((e) => e.store))];
-  const db = await openDB();
+  const tx = await txRetry(stores, 'readwrite');
   await new Promise((res, rej) => {
-    const tx = db.transaction(stores, 'readwrite');
     for (const e of list) {
       const os = tx.objectStore(e.store);
       if (e.clearStore) os.clear(); else if (e.record) os.put(e.record); else os.delete(e.deleteKey);
@@ -1013,9 +1029,9 @@ async function remove(name, key) {
 }
 async function removeMany(name, keys) {
   if (!keys.length) return;
-  const db = await openDB();
+  const tx = await txRetry(name, 'readwrite');
   await new Promise((res, rej) => {
-    const tx = db.transaction(name, 'readwrite'); const os = tx.objectStore(name);
+    const os = tx.objectStore(name);
     keys.forEach((k) => os.delete(k));
     tx.oncomplete = res; tx.onerror = () => rej(tx.error);
   });
@@ -1255,14 +1271,14 @@ let _alLoad = null;
 function loadAudiolec() {
   if (_alLoad) return _alLoad;
   if (__d['js/features/audiolec/audiolec.js']) return (_alLoad = Promise.resolve());
-  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=5.355'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
+  _alLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'audio-lecture.js?v=10'; s.onload = () => res(); s.onerror = () => { _alLoad = null; rej(new Error('audio-lecture.js failed to load')); }; document.head.appendChild(s); });
   return _alLoad;
 }
 let _vtLoad = null;
 function loadVideotr() {
   if (_vtLoad) return _vtLoad;
   // External file is the maintained v5.150 module; the embedded copy is only an offline fallback.
-  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=5.154'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
+  _vtLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'video-translator.js?v=10'; s.onload = () => res(); s.onerror = () => { _vtLoad = null; rej(new Error('video-translator.js failed to load')); }; document.head.appendChild(s); });
   return _vtLoad;
 }
 window.loadVideotr = loadVideotr; // v5.208 chair
@@ -1271,7 +1287,7 @@ function loadAnatomy() {
   if (__d['js/features/anatomy/anatomy.js']) return Promise.resolve();
   if (_anLoad) return _anLoad;
   const once = (src) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = () => res(); s.onerror = () => { s.remove(); rej(new Error(src + ' failed to load')); }; document.head.append(s); });
-  _anLoad = once('apex-vt.js?v=5.295').catch(() => once('apex-vt.js?v=5.295&retry=' + Date.now()))
+  _anLoad = once('apex-vt.js?v=10').catch(() => once('apex-vt.js?v=10&retry=' + Date.now()))
     .then(() => { if (!__d['js/features/anatomy/anatomy.js']) throw new Error('anatomy module missing after apex-vt.js load'); })
     .catch((e) => { _anLoad = null; throw e; });
   return _anLoad;
@@ -1280,7 +1296,7 @@ let _qLoad = null;
 function loadQuality() {
   if (_qLoad) return _qLoad;
   if (window.ApexQuality) return (_qLoad = Promise.resolve(window.ApexQuality));
-  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=5.227'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
+  _qLoad = new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'apex-quality.js?v=10'; s.onload = () => res(window.ApexQuality); s.onerror = () => { _qLoad = null; rej(new Error('apex-quality.js failed to load')); }; document.head.appendChild(s); });
   return _qLoad;
 }
 // Mind Studio is the single mind-map entry (Fariss 2026-12-23: old «خريطة»
@@ -1321,7 +1337,7 @@ const mindStudioModule = { render(view) {
   view.append(wrap);
   document.body.classList.add('apex-mindstudio-open');
   const enterFs = () => { try { const r = wrap.requestFullscreen && wrap.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } catch (e) {} };
-  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=5.403'; enterFs(); });
+  const raf = requestAnimationFrame(() => { fr.src = 'mind-studio.html?v=10'; enterFs(); });
   return () => {
     cancelAnimationFrame(raf); exitFs();
     fr.src = 'about:blank';
@@ -1370,7 +1386,7 @@ function openSectionSplit() {
   };
   if (window.ApexSplit) run();
   else { // apex-split.js is deferred; load once on first tap if not ready
-    const s = document.createElement('script'); s.src = 'apex-split.js?v=5.414';
+    const s = document.createElement('script'); s.src = 'apex-split.js?v=10';
     s.onload = run; s.onerror = run; document.head.appendChild(s);
   }
 }
@@ -1414,7 +1430,8 @@ function ensureSplitButton(view) {
                view.querySelector('.apex-mindstudio-bar') ||
                view.querySelector('.hero .row') || view.querySelector('.an-top') ||
                view.querySelector('.an-nav .an-bar') || view.querySelector('.an-nav') ||
-               view.querySelector('.apex-chat-head');
+               view.querySelector('.apex-chat-head') || view.querySelector('.axc-head') ||
+               view.querySelector('.vt-head') || view.querySelector('.anm-head');
   if (slot) slot.appendChild(b);
   else { b.classList.add('apex-split-float'); view.appendChild(b); }
 }

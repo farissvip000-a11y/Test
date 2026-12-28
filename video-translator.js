@@ -103,7 +103,7 @@ function parseSubtitles(raw, { maxCues = 20000, maxChars = 2000 } = {}) {
 }
 function cueText(seg, mode) {
   const o = seg.text || '', tr = segDisplay(seg);
-  if (mode === 'orig') return o; if (mode === 'tr') return tr; return [tr, o].filter(Boolean).join('\n');
+  if (mode === 'orig') return o; if (mode === 'tr') return tr || o; // v10: untranslated sentence stays visible (original) instead of dropping return [tr, o].filter(Boolean).join('\n');
 }
 function buildCues(segs, mode) {
   const sorted = [...segs].sort((a, b) => a.start - b.start); const out = [];
@@ -111,8 +111,9 @@ function buildCues(segs, mode) {
     const t = cueText(s, mode).split('\n').map((l) => l.trim()).filter(Boolean).join('\n'); if (!t) continue;
     out.push({ start: Math.max(0, s.start), end: Math.max(s.end || 0, s.start + 1.2), text: t });
   }
-  for (let i = 0; i < out.length - 1; i++) { if (out[i].end > out[i + 1].start && out[i + 1].start > out[i].start) out[i].end = Math.max(out[i].start + 0.2, out[i + 1].start); }
-  return out;
+  const timed = (typeof window !== 'undefined' && window.ApexVtMax) ? window.ApexVtMax.retimeSegments(out) : out;   // v10 no overlap, min/max display by length
+  for (let i = 0; i < timed.length - 1; i++) { if (timed[i].end > timed[i + 1].start && timed[i + 1].start > timed[i].start) timed[i].end = Math.max(timed[i].start + 0.2, timed[i + 1].start); }
+  return timed;
 }
 function buildSRT(segs, mode = 'tr') {
   // A literal "-->" inside cue text would corrupt the SRT block structure on
@@ -184,7 +185,7 @@ function normalizeChunkSegments(raw, chunk) {
     const st = chunk.a0 + it.s, en = chunk.a0 + Math.max(it.e, it.s + 0.2);
     // A sentence belongs to the chunk it STARTS in (tolerance 1 s for timestamp jitter); the pad lets the model hear it to its end.
     // Whatever is kept twice because of jitter is merged by assembleSegments.
-    if (st < chunk.own0 - 1 || (st >= chunk.own1 + 1 && !isLast)) continue;
+    if (st < chunk.a0 - 0.01 || (st > chunk.a1 + 0.01 && !isLast)) continue; // v10: boundary sentence with jittered timestamps must not be dropped by BOTH chunks; assemble dedupes copies strictly
     out.push({ start: Math.round(st * 100) / 100, end: Math.round(en * 100) / 100, text: it.text, conf: it.conf });
   }
   return out;
@@ -206,6 +207,49 @@ function similarText(a, b) {
   const A = wordSet(a), B = wordSet(b); if (!A.size || !B.size) return false; let hit = 0; const [small, big] = A.size <= B.size ? [A, B] : [B, A];
   for (const w of small) if (big.has(w)) hit++; return hit / small.size >= 0.6;
 }
+
+// v10 Fariss «في جمل بتسقط»: strict duplicate test. Containment alone (similarText) deleted DISTINCT similar
+// sentences (e.g. "...supplies the arm" vs "...supplies the forearm"). A copy must share >=80% Jaccard, or be a
+// truncated copy (>=85% of the shorter inside the longer AND starts within 2s, checked by caller via time overlap).
+function isSameSentenceStrict(a, b) {
+  const A = wordSet(a), B = wordSet(b); if (!A.size || !B.size) return false;
+  if (A.size < 4 || B.size < 4) return A.size === B.size && [...A].every((w) => B.has(w));
+  let inter = 0; for (const w of A) if (B.has(w)) inter++;
+  const jac = inter / (A.size + B.size - inter), cont = inter / Math.min(A.size, B.size);
+  return jac >= 0.8 || (cont >= 0.85 && Math.min(A.size, B.size) / Math.max(A.size, B.size) >= 0.6);
+}
+// Time gaps between consecutive sentences (possible dropped speech; a pause is also possible — reported, never invented).
+function findTimeGaps(segs, minGap = 10) {
+  const list = [...(segs || [])].filter((x) => x && x.text).sort((a, b) => a.start - b.start); const gaps = [];
+  for (let i = 1; i < list.length; i++) { const g = list[i].start - list[i - 1].end; if (g >= minGap) gaps.push({ from: Math.round(list[i - 1].end * 10) / 10, to: Math.round(list[i].start * 10) / 10, sec: Math.round(g * 10) / 10 }); }
+  return gaps;
+}
+// Union of two transcripts of the SAME chunk (retry): keep every sentence from both, merge only strict copies.
+// The old "keep whichever covers more" silently threw away sentences only the other attempt heard.
+function mergeChunkTranscripts(a, b) {
+  const all = [...(a || []), ...(b || [])].sort((x, y) => x.start - y.start); const out = [];
+  for (const s of all) {
+    let merged = false;
+    for (let i = out.length - 1; i >= 0 && i >= out.length - 6; i--) {
+      const p = out[i];
+      if (Math.abs(s.start - p.start) > 2 || s.start >= p.end - 0.3) continue;
+      if (!isSameSentenceStrict(p.text, s.text)) continue;
+      if (s.text.length > p.text.length) { p.text = s.text; if (s.tr) p.tr = s.tr; }
+      else if (!p.tr && s.tr) p.tr = s.tr;
+      p.start = Math.min(p.start, s.start); p.end = Math.max(p.end, s.end); merged = true; break;
+    }
+    if (!merged) out.push({ ...s });
+  }
+  return out.sort((x, y) => x.start - y.start);
+}
+// Visible completeness: every original sentence counted, untranslated listed, gaps listed. Nothing silently missing.
+function completenessReport(p) {
+  const segs = (p && p.segments) || [];
+  const untranslated = segs.filter((s) => s.text && !s.mt && s.edit == null).map((s) => s.id);
+  const gaps = findTimeGaps(segs);
+  return { sentences: segs.length, translated: segs.length - untranslated.length, untranslated, gaps,
+    complete: segs.length > 0 && untranslated.length === 0 };
+}
 // Assign stable ids, keep order, merge the same sentence heard by two neighbouring chunks (keep the longer, i.e. the complete one).
 function assembleSegments(perChunk, lang) {
   const all = []; for (const c of perChunk) for (const s of c.segs) all.push({ ...s, chunk: c.index });
@@ -219,14 +263,15 @@ function assembleSegments(perChunk, lang) {
       const p = out[i];
       if (p.chunk === s.chunk) continue;
       if (s.start >= p.end - 0.3) continue;
-      if (!isSameSentence(p.text, s.text)) continue;
+      if (Math.abs(s.start - p.start) > 2 || !isSameSentenceStrict(p.text, s.text)) continue;
       if (s.text.length > p.text.length) { p.text = s.text; p.end = Math.max(p.end, s.end); p.start = Math.min(p.start, s.start); } else p.end = Math.max(p.end, s.end);
       merged = true; break;
     }
     if (!merged) out.push(s);
   }
   const counter = {};
-  return out.map((s) => { counter[s.chunk] = (counter[s.chunk] || 0) + 1; return { id: 'c' + s.chunk + '-' + counter[s.chunk], start: s.start, end: s.end, text: s.text, lang: lang || '', conf: s.conf == null ? null : s.conf, chunk: s.chunk, mt: '', edit: null, flag: '', status: 'transcribed' }; });
+  const assembled = out.map((s) => { counter[s.chunk] = (counter[s.chunk] || 0) + 1; return { id: 'c' + s.chunk + '-' + counter[s.chunk], start: s.start, end: s.end, text: s.text, lang: lang || '', conf: s.conf == null ? null : s.conf, chunk: s.chunk, mt: '', edit: null, flag: '', status: 'transcribed' }; });
+  return (typeof window !== 'undefined' && window.ApexVtMax) ? window.ApexVtMax.retimeSegments(assembled) : assembled;   // v10 chronological, non-overlapping, reading-fit durations
 }
 function groupImported(segs, per = 30) {
   return segs.map((s, i) => ({ id: 'c' + Math.floor(i / per) + '-' + ((i % per) + 1), start: s.start, end: s.end, text: s.text, lang: '', conf: null, chunk: Math.floor(i / per), mt: '', edit: null, flag: '', status: 'imported' }));
@@ -323,7 +368,7 @@ function wordsPerMinute(segs, chunk) {
 }
 function speechCoverage(segs, chunk) {
   const span = Math.max(1e-6, chunk.own1 - chunk.own0); let covered = 0;
-  for (const s of segs || []) { const a = Math.max(s.start, chunk.own0), b = Math.min(s.end, chunk.own1); if (b > a) covered += b - a; }
+  for (const s of segs || []) { const words = String(s.text || '').split(/\s+/).filter(Boolean).length; const capEnd = s.start + Math.max(1, words / 2.2); const a = Math.max(s.start, chunk.own0), b = Math.min(s.end, capEnd, chunk.own1); if (b > a) covered += b - a; } // v10: model-inflated ends no longer mask dropped sentences
   return covered / span;
 }
 // ---------- processing state machine ----------
@@ -380,7 +425,7 @@ class KeyPool {
           else if (kind === 'bad') onFail(task, e);
           else {
             task.attempts++; if (kind === 'rate') { task.rateTries = (task.rateTries || 0) + 1; task.attempts--; }   // quota waits are patient: other keys keep working meanwhile
-            if (kind === 'rate') { slot.rateStreak++; if (/per day|daily|PerDay/i.test(String(e.message))) { slot.dead = true; if (self.healthy === 0) { queue.unshift(task); failRest(e); continue; } } slot.cool = self.now() + Math.min(5 * 60000, (self.cooldowns.rate || 0) * Math.pow(1.7, slot.rateStreak - 1)); }
+            if (kind === 'rate') { slot.rateStreak++; if (e.gemGate === 'daily' || /per day|daily|PerDay/i.test(String(e.message))) { slot.dead = true; if (self.healthy === 0) { queue.unshift(task); failRest(e); continue; } } slot.cool = self.now() + Math.min(5 * 60000, (self.cooldowns.rate || 0) * Math.pow(1.7, slot.rateStreak - 1)); }
             else slot.cool = self.now() + (self.cooldowns[kind] || 0);
             if (task.attempts >= self.maxAttempts || (task.rateTries || 0) >= 12) onFail(task, e); else queue.push(task);
           }
@@ -548,6 +593,7 @@ async function geminiCallOnce({ key, model, parts, system, signal, maxOut = 8192
   } catch (e) {
     clearTimeout(timer); if (signal) signal.removeEventListener('abort', onCallerAbort);
     if (signal && signal.aborted) throw e;                       // the user paused or cancelled
+    if (e && e.gemGate) throw e; // v10 gate stop: honest Arabic, no network retry
     throw new HttpError(0, ctl.signal.aborted ? 'request timed out' : 'network error');
   }
   if (!res.ok) { let m = ''; try { m = (await res.json()).error.message; } catch (e) { /* ignore */ } throw new HttpError(res.status, String(m).slice(0, 300)); }
@@ -722,7 +768,7 @@ const ACTIVE_STATES = ['validating', 'loading-source', 'extracting-audio', 'tran
 function projectStats(p) {
   const cs = p.chunks || []; const sttDone = cs.filter((c) => c.tstatus === 'done' || c.tstatus === 'empty').length;
   return { total: cs.length, sttDone, sttFailed: cs.filter((c) => c.tstatus === 'failed').length, trDone: cs.filter((c) => c.trstatus === 'done').length, trFailed: cs.filter((c) => c.trstatus === 'failed').length,
-    segs: (p.segments || []).length, translated: (p.segments || []).filter((s) => s.mt || s.edit != null).length, flagged: (p.segments || []).filter((s) => s.flag).length, thin: (p.chunks || []).filter((c) => c.thin).length };
+    segs: (p.segments || []).length, translated: (p.segments || []).filter((s) => s.mt || s.edit != null).length, flagged: (p.segments || []).filter((s) => s.flag).length, completeness: completenessReport(p), thin: (p.chunks || []).filter((c) => c.thin).length };
 }
 
 // ===================================================================================================================
@@ -738,7 +784,7 @@ function mergeTerms(p, terms) {
 }
 function applyTranslation(p, r, items) {
   for (const it of items) {
-    const g = r.got.get(it.id); if (!g) continue; const seg = p.segments.find((s) => s.id === it.id); if (!seg) continue;
+    const g = r.got.get(it.id); if (!g) continue; const seg = p.segments.find((s) => s.id === it.id); if (!seg || seg.text !== it.text) continue; // v10 rebuild may renumber ids: never attach a translation to a different sentence
     seg.mt = g.t; seg.edit = null; const miss = numbersMissing(seg.text, g.t);
     seg.flag = miss.length ? 'numbers' : (g.flag || ''); seg.flagNote = miss.length ? miss.join(', ') : ''; seg.status = 'translated';
   }
@@ -797,7 +843,8 @@ class Processor {
     const self = this, p = this.p;
     const once = (segs, act) => {
       // one automatic retry per chunk, ever: only when the transcript covers far less speech than the chunk holds
-      if ((c.autoRetried || 0) >= 2 || act < 0.2 || (speechCoverage(segs, c) >= SHORT_COVERAGE && wordsPerMinute(segs, c) >= MIN_WPM)) return null;   // silence (act < 0.2) is not missed speech
+      const innerGap = findTimeGaps((segs || []).filter((x) => x.start >= c.own0 - 1 && x.start < c.own1), 10).length > 0;
+      if ((c.autoRetried || 0) >= 2 || act < 0.2 || (speechCoverage(segs, c) >= SHORT_COVERAGE && wordsPerMinute(segs, c) >= MIN_WPM && !innerGap)) return null;   // silence (act < 0.2) is not missed speech
       c.autoRetried = (c.autoRetried || 0) + 1; return true;
     };
     return { id: 'stt' + c.index, kind: 'stt', chunk: c, async run(key, { signal }) {
@@ -816,7 +863,7 @@ class Processor {
       let segs = await whole();
       for (let k = 0; k < 2 && once(segs, act); k++) {
         let again = []; try { again = await halves(); } catch (e) { if (e && e.name === 'AbortError') throw e; }
-        if (wordsPerMinute(again, c) > wordsPerMinute(segs, c)) segs = again;   // keep whichever carries more of the speech
+        segs = mergeChunkTranscripts(segs, again);   // v10 union: sentences only one attempt heard are kept
       }
       // Still thin after the retries: say so instead of completing silently.
       c.thin = act >= 0.2 && wordsPerMinute(segs, c) < MIN_WPM;
@@ -1325,7 +1372,7 @@ async function renderProject(root, id, ext = null) {
   function paintProc() {
     if (!alive) return; const s = projectStats(p); const T = s.total; const stt = p.mode === 'stt'; const pct = T ? Math.round(((stt ? s.sttDone : T) + s.trDone) / (stt ? 2 * T : 2 * T) * 100) : 0;
     barI.style.width = (p.state === 'completed' ? 100 : pct) + '%'; const ps = proc.state;
-    statL.textContent = ''; statL.append(E('strong', null, stateLabel(ps)), E('span', { class: 'vt-muted' }, (stt ? L('تفريغ ', 'STT ') + s.sttDone + '/' + T + ' · ' : '') + L('ترجمة ', 'Translated ') + s.trDone + '/' + T + (s.sttFailed + s.trFailed ? ' · ' + L('فشل ', 'failed ') + (s.sttFailed + s.trFailed) : '') + (s.flagged ? ' · ' + L('للمراجعة ', 'review ') + s.flagged : '') + (s.thin ? ' · ' + L('تفريغ ناقص في ', 'Thin transcript in ') + s.thin + L(' مقاطع', ' parts') : '')));
+    statL.textContent = ''; statL.append(E('strong', null, stateLabel(ps)), E('span', { class: 'vt-muted' }, (stt ? L('تفريغ ', 'STT ') + s.sttDone + '/' + T + ' · ' : '') + L('ترجمة ', 'Translated ') + s.trDone + '/' + T + (s.sttFailed + s.trFailed ? ' · ' + L('فشل ', 'failed ') + (s.sttFailed + s.trFailed) : '') + (s.flagged ? ' · ' + L('للمراجعة ', 'review ') + s.flagged : '') + (s.completeness && s.completeness.sentences ? ' · ' + L('اكتمال: ', 'Complete: ') + s.completeness.translated + '/' + s.completeness.sentences + L(' جملة', ' sentences') + (s.completeness.untranslated.length ? ' · ' + L('بلا ترجمة ', 'untranslated ') + s.completeness.untranslated.length : '') + (s.completeness.gaps.length ? ' · ' + L('فجوات زمنية ', 'time gaps ') + s.completeness.gaps.length + ' (' + s.completeness.gaps.slice(0,3).map((g) => fmtClock(Math.round(g.from)) + '–' + fmtClock(Math.round(g.to))).join('، ') + ')' : '') : '') + (s.thin ? ' · ' + L('تفريغ ناقص في ', 'Thin transcript in ') + s.thin + L(' مقاطع', ' parts') : '')));
     if (proc.note) statL.append(E('span', { class: 'vt-muted' }, String(proc.note).slice(0, 120)));
     errBox.textContent = ''; const le = p.lastError;
     if (le && !running() && ps !== 'completed') { let m; if (le.code === 'partial') m = L('فشلت بعض الأجزاء (' + (s.sttFailed + s.trFailed) + '). الأجزاء المكتملة محفوظة؛ اضغط «إعادة الأجزاء الفاشلة».', (s.sttFailed + s.trFailed) + ' parts failed. Completed parts are saved; press “Retry failed parts”.') + (le.msg ? ' — ' + le.msg : '');
@@ -1464,6 +1511,6 @@ async function mountForLibrary(host, { video, overlay, blob, key, title }) {
 
 // Test hooks (round 2): exposed only when the harness asks for them.
 if (typeof globalThis !== 'undefined' && globalThis.__APEX_TEST_HOOKS__) {
-  globalThis.__APEX_TEST_HOOKS__.video = { planChunks, normalizeChunkSegments, assembleSegments, isSameSentence, buildSRT, buildVTT, buildTXT, buildCues, cueQuality, parseSubtitles, parseTimestamp, fmtSrtTime, activeIndex, KeyPool, classifyError, Machine, Processor, newProject, projectStats, groupImported, chunksFromSegments, parseTranslationReply, numbersMissing, opusBitrateFor, MAX_VIDEO_BYTES, MAX_DECODE_BYTES, MAX_PCM_BYTES, MAX_SUB_BYTES, CHUNK_SEC, CHUNK_PAD };
+  globalThis.__APEX_TEST_HOOKS__.video = { planChunks, normalizeChunkSegments, assembleSegments, isSameSentence, buildSRT, buildVTT, buildTXT, buildCues, cueQuality, parseSubtitles, parseTimestamp, fmtSrtTime, activeIndex, KeyPool, classifyError, Machine, Processor, newProject, projectStats, groupImported, chunksFromSegments, parseTranslationReply, numbersMissing, findTimeGaps, mergeChunkTranscripts, completenessReport, isSameSentenceStrict, speechCoverage, wordsPerMinute, opusBitrateFor, MAX_VIDEO_BYTES, MAX_DECODE_BYTES, MAX_PCM_BYTES, MAX_SUB_BYTES, CHUNK_SEC, CHUNK_PAD };
 }
 };

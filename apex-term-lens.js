@@ -1,0 +1,624 @@
+/* APEX v10 — Term Lens (Fariss 2026-12-28: «اضيفها بدون نطق واضيف
+   ميزة تظلل كلمة وتضغط تشريح تظهر ليك صورتها من ملف التشريح»).
+   1) Tap an English term in the PDF/PPT/text reader -> card above the
+      page: Arabic translation, two-line explanation, clinical example
+      when known, «اعمل بطاقة» and «تشريح» buttons. NO pronunciation
+      anywhere, by Fariss's explicit order.
+      Known terms resolve offline from the local dictionary below or the
+      user's saved cache; a new term is asked from Zolai (Muse relay) or
+      Gemini per the user's saved provider choice, then cached locally.
+      Closing never navigates: reader scroll position is restored.
+   2) Highlight/select a word -> small bar: «عدسة المصطلح» + «🦴 تشريح».
+      Anatomy search uses the existing anatomy overlay index
+      (ApexAnatomyOverlay.resolveWord) and summons the linked model with
+      its English name. Absent structures are never invented: if the
+      word is not in the anatomy file the bar/card says so plainly.
+   Tap interception is narrow on purpose: only dictionary/cache phrases
+   (longest phrase around the tapped word) or clearly medical-suffix
+   words open the lens, so normal reading taps and the existing
+   anatomy-word summon keep working for everything else. Any other
+   word reaches the lens through selection. Zero network unless the
+   user presses ask for a new term. */
+(function () {
+  'use strict';
+  if (window.__apexTermLens) return; window.__apexTermLens = true;
+
+  /* ---------- local offline dictionary: term -> [ar, explain, clinical] ---------- */
+  var DICT = {
+    'surgical neck': ['العنق الجراحي لعظمة العضد', 'الجزء الضيق أسفل رأس العضد مباشرة، وأضعف نقطة في أعلى العظمة.', 'كسره قد يصيب العصب الإبطي والشريان المنعطف الخلفي.'],
+    'anatomical neck': ['العنق التشريحي', 'أخدود مائل يفصل رأس العضد عن الحدبتين الكبيرة والصغيرة.', 'ترتبط به كبسولة مفصل الكتف.'],
+    'greater tubercle': ['الحدبة الكبيرة', 'بروز جانبي أعلى العضد ترتبط به عضلات الكفة المدورة.', 'كسورها تضعف إبعاد الذراع وتدويرها.'],
+    'lesser tubercle': ['الحدبة الصغيرة', 'بروز أمامي أعلى العضد ترتبط به العضلة تحت الكتف.', ''],
+    'bicipital groove': ['الأخدود ذو الرأسين', 'أخدود بين الحدبتين يمر فيه وتر الرأس الطويل للعضلة ذات الرأسين.', 'التهاب الوتر فيه سبب شائع لألم مقدمة الكتف.'],
+    'spiral groove': ['الأخدود الحلزوني', 'أخدود خلف جسم العضد يمر فيه العصب الكعبري.', 'كسر جسم العضد قد يسبب سقوط الرسغ.'],
+    'deltoid tuberosity': ['حدبة العضلة الدالية', 'بروز جانبي في منتصف العضد ترتبط به العضلة الدالية.', ''],
+    'medial epicondyle': ['اللقيمة الإنسية', 'بروز إنسي أسفل العضد تنشأ منه عضلات ثني الساعد.', 'يمر خلفها العصب الزندي؛ صدمتها تسبب وخزًا في الإصبع الصغير.'],
+    'lateral epicondyle': ['اللقيمة الوحشية', 'بروز وحشي أسفل العضد تنشأ منه عضلات بسط الساعد.', 'التهابها هو «مرفق لاعب التنس».'],
+    'olecranon': ['النتوء المرفقي', 'النتوء العظمي خلف المرفق من أعلى عظمة الزند.', 'كسوره شائعة عند السقوط على المرفق.'],
+    'coronoid process': ['النتوء التاجي', 'نتوء أمامي أعلى الزند يستقر في حفرة العضد عند الثني.', ''],
+    'trochlea': ['البكرة', 'سطح مفصلي بكري الشكل أسفل العضد يتمفصل مع الزند.', ''],
+    'capitulum': ['الرؤيس', 'سطح مفصلي كروي وحشي أسفل العضد يتمفصل مع رأس الكعبرة.', ''],
+    'styloid process': ['النتوء الإبري', 'نتوء مدبب أسفل الكعبرة أو الزند عند الرسغ.', ''],
+    'colles fracture': ['كسر كوليس', 'كسر أسفل الكعبرة مع إزاحة خلفية بعد سقوط على يد ممدودة.', 'يعطي تشوه «شوكة الطعام».'],
+    'carpal tunnel': ['النفق الرسغي', 'ممر ضيق في الرسغ يمر فيه العصب المتوسط وأوتار الثني.', 'ضغط العصب فيه يسبب خدرًا ليليًا في الإبهام والسبابة والوسطى.'],
+    'anatomical snuffbox': ['علبة السعوط التشريحية', 'انخفاض وحشي الرسغ بين أوتار الإبهام يظهر عند بسطه.', 'ألمها بعد سقوط يشير لكسر العظم القاربي.'],
+    'scaphoid': ['العظم القاربي', 'أكبر عظام الصف القريب من عظام الرسغ في الجهة الوحشية.', 'كسوره قد تسبب نخرًا لقلة ترويته الدموية.'],
+    'rotator cuff': ['الكفة المدورة', 'أربع عضلات تثبت رأس العضد في تجويف الكتف وتحركه.', 'تمزقها سبب شائع لضعف رفع الذراع.'],
+    'brachial plexus': ['الضفيرة العضدية', 'شبكة أعصاب من الجذور الرقبية الخامس إلى الصدري الأول تغذي الطرف العلوي.', 'إصابتها تسبب ضعفًا أو شللًا في الذراع.'],
+    'axillary nerve': ['العصب الإبطي', 'عصب يغذي العضلة الدالية وجلد أعلى الذراع الوحشي.', 'يصاب في خلع الكتف وكسر العنق الجراحي.'],
+    'radial nerve': ['العصب الكعبري', 'عصب بسط المرفق والرسغ والأصابع في الطرف العلوي.', 'إصابته تسبب سقوط الرسغ.'],
+    'ulnar nerve': ['العصب الزندي', 'عصب عضلات اليد الدقيقة وجلد الإصبع الصغير ونصف البنصر.', 'إصابته تسبب يدًا مخلبية.'],
+    'median nerve': ['العصب المتوسط', 'عصب ثني الساعد ومعظم عضلات الإبهام وحس راحة اليد الوحشية.', 'إصابته تمنع مقابلة الإبهام.'],
+    'clavicle': ['الترقوة', 'عظمة طويلة منحنية تصل عظمة القص بلوح الكتف.', 'من أكثر العظام كسرًا عند السقوط على الكتف.'],
+    'scapula': ['لوح الكتف', 'عظمة مثلثة مسطحة خلف القفص الصدري تحمل تجويف الكتف.', ''],
+    'acromion': ['الأخرم', 'امتداد وحشي لشوكة لوح الكتف فوق مفصل الكتف.', ''],
+    'coracoid process': ['النتوء الغرابي', 'نتوء خطافي أمام لوح الكتف ترتبط به عضلات وأربطة.', ''],
+    'glenoid cavity': ['التجويف الحقاني', 'تجويف ضحل في لوح الكتف يستقبل رأس العضد.', 'ضحاله سبب سهولة خلع الكتف.'],
+    'femur': ['عظم الفخذ', 'أطول وأقوى عظمة في الجسم، بين الورك والركبة.', 'كسر عنقه خطير عند كبار السن.'],
+    'greater trochanter': ['المدور الكبير', 'بروز وحشي أعلى الفخذ ترتبط به عضلات الورك المبعدة.', ''],
+    'linea aspera': ['الخط الخشن', 'حافة خشنة خلف جسم الفخذ ترتبط بها عضلات الفخذ.', ''],
+    'patella': ['الرضفة', 'عظمة سمسمية داخل وتر العضلة رباعية الرؤوس أمام الركبة.', 'تزيد قوة بسط الركبة وتحميها.'],
+    'tibia': ['عظم الساق (الظنبوب)', 'العظمة الإنسية الكبيرة في الساق تحمل معظم وزن الجسم.', ''],
+    'fibula': ['الشظية', 'العظمة الوحشية الرفيعة في الساق لا تحمل وزنًا يذكر.', 'يمر حول عنقها العصب الشظوي المشترك.'],
+    'calcaneus': ['عظم العقب', 'أكبر عظام القدم ويشكل الكعب ويرتبط به وتر أخيل.', 'كسوره تحدث عند السقوط من ارتفاع.'],
+    'talus': ['عظم الكاحل (القعب)', 'عظمة تنقل وزن الجسم من الساق إلى القدم.', ''],
+    'meniscus': ['الغضروف الهلالي', 'غضروف هلالي داخل الركبة يوزع الحمل ويمتص الصدمات.', 'تمزقه يسبب ألمًا وعلقًا في الركبة.'],
+    'cruciate ligament': ['الرباط الصليبي', 'رباطان متقاطعان داخل الركبة يثبتانها أماميًا وخلفيًا.', 'تمزق الأمامي شائع في إصابات الرياضة.'],
+    'fracture': ['كسر', 'انقطاع في استمرارية العظمة بسبب قوة خارجية أو مرض.', ''],
+    'dislocation': ['خلع', 'خروج طرفي المفصل من مكانهما الطبيعي خروجًا كاملًا.', ''],
+    'sprain': ['التواء (تمزق رباط)', 'إصابة رباط بالتمدد أو التمزق دون خلع المفصل.', ''],
+    'tendon': ['وتر', 'نسيج ليفي يصل العضلة بالعظمة وينقل قوة الانقباض.', ''],
+    'ligament': ['رباط', 'نسيج ليفي يصل عظمة بعظمة ويثبت المفصل.', ''],
+    'cartilage': ['غضروف', 'نسيج مرن يغطي أطراف العظام ويقلل الاحتكاك في المفاصل.', ''],
+    'synovial joint': ['مفصل زليلي', 'مفصل حر الحركة فيه سائل زليلي يزلق السطوح المفصلية.', ''],
+    'ossification': ['التعظم', 'عملية تكون العظم من نسيج غضروفي أو ليفي.', ''],
+    'epiphysis': ['المشاشة', 'طرف العظمة الطويلة النامي، يفصله عن الجسم صفيحة النمو.', 'إصابتها عند الأطفال قد توقف النمو.'],
+    'diaphysis': ['جسم العظمة', 'الجزء الأسطواني الأوسط من العظمة الطويلة.', ''],
+    'periosteum': ['السمحاق', 'غشاء يغطي سطح العظمة الخارجي ويساعد في نموها والتئامها.', ''],
+    'osteoporosis': ['هشاشة العظام', 'نقص كثافة العظم وقوته فيصبح سهل الكسر.', 'شائعة بعد انقطاع الطمث وعند كبار السن.'],
+    'arthritis': ['التهاب المفصل', 'التهاب في مفصل يسبب ألمًا وتورمًا وتيبسًا.', ''],
+    'bursitis': ['التهاب الجراب', 'التهاب الكيس الزليلي الذي يقلل الاحتكاك حول المفصل.', ''],
+    'myalgia': ['ألم عضلي', 'ألم في عضلة أو مجموعة عضلات.', ''],
+    'atrophy': ['ضمور', 'نقص حجم نسيج أو عضلة لقلة الاستعمال أو فقد التعصيب.', ''],
+    'hypertrophy': ['تضخم', 'زيادة حجم خلايا نسيج ما، كتضخم العضلة بالتمرين.', ''],
+    'edema': ['وذمة', 'تجمع سائل زائد في أنسجة الجسم يسبب تورمًا.', ''],
+    'ischemia': ['نقص التروية', 'نقص وصول الدم إلى نسيج ما.', 'استمراره يؤدي لموت النسيج.'],
+    'necrosis': ['نخر', 'موت خلايا أو نسيج في الجسم الحي.', ''],
+    'inflammation': ['التهاب', 'استجابة الجسم للإصابة أو العدوى: احمرار وحرارة وتورم وألم.', ''],
+    'anterior': ['أمامي', 'باتجاه مقدمة الجسم.', ''],
+    'posterior': ['خلفي', 'باتجاه مؤخرة الجسم.', ''],
+    'medial': ['إنسي', 'أقرب إلى خط منتصف الجسم.', ''],
+    'lateral': ['وحشي', 'أبعد عن خط منتصف الجسم.', ''],
+    'proximal': ['قريب (داني)', 'أقرب إلى أصل الطرف أو جذع الجسم.', ''],
+    'distal': ['بعيد (قاصي)', 'أبعد عن أصل الطرف أو جذع الجسم.', ''],
+    'superficial': ['سطحي', 'قريب من سطح الجسم.', ''],
+    'deep': ['عميق', 'بعيد عن سطح الجسم.', ''],
+    'flexion': ['الثني', 'تقليل زاوية المفصل بين جزأين.', ''],
+    'extension': ['البسط', 'زيادة زاوية المفصل حتى الاستقامة.', ''],
+    'abduction': ['الإبعاد', 'تحريك الطرف بعيدًا عن خط المنتصف.', ''],
+    'adduction': ['التقريب', 'تحريك الطرف نحو خط المنتصف.', ''],
+    'pronation': ['الكب', 'تدوير الساعد حتى تواجه راحة اليد الأسفل.', ''],
+    'supination': ['الاستلقاء (البطح)', 'تدوير الساعد حتى تواجه راحة اليد الأعلى.', ''],
+    'dorsiflexion': ['الثني الظهري', 'رفع مقدمة القدم نحو الساق.', ''],
+    'plantarflexion': ['الثني الأخمصي', 'إنزال مقدمة القدم للأسفل كالوقوف على الأصابع.', ''],
+    'humerus': ['عظمة العضد', 'عظمة الذراع الطويلة بين الكتف والمرفق.', ''],
+    'radius': ['عظمة الكعبرة', 'العظمة الوحشية في الساعد جهة الإبهام.', ''],
+    'ulna': ['عظمة الزند', 'العظمة الإنسية في الساعد جهة الإصبع الصغير.', ''],
+    'sternum': ['عظمة القص', 'عظمة مسطحة في منتصف مقدمة الصدر تتصل بها الأضلاع.', ''],
+    'vertebra': ['فقرة', 'إحدى عظام العمود الفقري تحمي الحبل الشوكي.', ''],
+    'rib': ['ضلع', 'عظمة منحنية تشكل القفص الصدري وتحمي القلب والرئتين.', ''],
+    'pelvis': ['الحوض', 'حلقة عظمية تصل العمود الفقري بالطرفين السفليين.', ''],
+    'sacrum': ['العجز', 'عظمة مثلثة من خمس فقرات ملتحمة أسفل العمود الفقري.', '']
+  };
+  var MED_SUFFIX = /(itis|osis|ectomy|otomy|ostomy|algia|pathy|megaly|penia|cytosis|emia|aemia|uria|plegia|paresis|trophy|plasia|oma|gram|graphy|scopy|centesis)$/i;
+  var GENERIC = { the:1, and:1, with:1, from:1, this:1, that:1, which:1, into:1, upon:1, each:1, other:1, more:1, most:1, such:1, than:1, then:1, when:1, where:1, while:1, about:1, between:1, through:1, during:1, before:1, after:1, above:1, below:1, under:1, over:1, figure:1, table:1, page:1, chapter:1, unit:1, lesson:1, note:1, notes:1, example:1, function:1, structure:1, system:1, part:1, parts:1, type:1, types:1, name:1, called:1, known:1, used:1, using:1, form:1, forms:1, formed:1, make:1, makes:1 };
+
+  var CACHE_KEY = 'apex-term-lens-v1';
+  function cacheAll() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function cacheGet(k) { var c = cacheAll(); return c[k] || null; }
+  function cachePut(k, v) { try { var c = cacheAll(); c[k] = v; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
+  var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  function lookup(term) {
+    var k = norm(term);
+    if (DICT[k]) return { term: k, ar: DICT[k][0], explain: DICT[k][1], clinical: DICT[k][2] || '', source: 'قاموس محلي — بدون نت' };
+    var c = cacheGet(k);
+    if (c) return { term: k, ar: c.ar || '', explain: c.explain || '', clinical: c.clinical || '', source: 'محفوظ عندك' + (c.by ? ' — من ' + c.by : '') };
+    return null;
+  }
+
+  /* ---------- comprehensive dictionary: lazy chunks, loaded on first
+     reader interaction only (data-conscious), merged into DICT ---------- */
+  var CHUNKS = ['apex-terms-anatomy.js', 'apex-terms-physio.js', 'apex-terms-pharm.js',
+    'apex-terms-path.js', 'apex-terms-clinical.js', 'apex-terms-misc.js'];
+  var AFFIX = { prefix: {}, root: {}, suffix: {} };
+  /* Fixed merge priority = CHUNKS file order. Chunks load async and push
+     in completion order, which varies per device/network; without this
+     sort the winner of a cross-chunk conflict (512 terms exist in 2+
+     chunks) would be whichever file happened to arrive first. The
+     built-in DICT above is merged first and always wins («الأصلية تكسب»);
+     among chunks, earlier in this list wins; unknown cats go last A-Z. */
+  var CHUNK_ORDER = ['anatomy', 'physio-biochem', 'pharm', 'path-micro', 'clinical', 'misc'];
+  function mergeChunks(chunks, dict, affix) {
+    dict = dict || DICT; affix = affix || AFFIX;
+    var rank = function (ch) {
+      var i = CHUNK_ORDER.indexOf(ch && ch.cat);
+      return i >= 0 ? i : CHUNK_ORDER.length;
+    };
+    (chunks || []).slice().sort(function (a, b) {
+      return rank(a) - rank(b) || String(a && a.cat || '').localeCompare(String(b && b.cat || ''));
+    }).forEach(function (ch) {
+      var t = (ch && ch.terms) || {};
+      Object.keys(t).sort().forEach(function (k) { if (!dict[k]) dict[k] = t[k]; });
+      if (ch && ch.affixes) ['prefix', 'root', 'suffix'].forEach(function (kind) {
+        var src = ch.affixes[kind] || {};
+        Object.keys(src).sort().forEach(function (k) { if (!affix[kind][k]) affix[kind][k] = src[k]; });
+      });
+    });
+    return dict;
+  }
+  var dataP = null, dataLoaded = false, dataComplete = false;
+  function ensureData() {
+    if (dataP) return dataP;
+    var failed = 0;
+    dataP = Promise.all(CHUNKS.map(function (f) {
+      return new Promise(function (res) {
+        var sc = document.createElement('script');
+        sc.src = f + '?v=10'; sc.async = true;
+        sc.onload = function () { res(); };
+        sc.onerror = function () { failed++; res(); };
+        document.head.appendChild(sc);
+      });
+    })).then(function () {
+      mergeChunks(window.ApexTermChunks || []);
+      dataLoaded = true; dataComplete = failed === 0;
+      if (!dataComplete) dataP = null; // honest failure: next explicit tap retries, never claim 'not in dictionary'
+      if (window.ApexTermLens) { window.ApexTermLens.dictSize = Object.keys(DICT).length; window.ApexTermLens.dataComplete = dataComplete; }
+    });
+    return dataP;
+  }
+  /* Decode a compound term ONLY when known parts cover the whole word
+     (optional prefix + root(s) + optional suffix, linking vowels and a
+     final inflection disclosed, nothing unexplained). A root merely
+     occurring inside a longer word (cardi- in "cardinal") is not a
+     decomposition: return null and let the unknown-term path ask,
+     instead of inventing a meaning. Deterministic: fewest parts, then
+     longest first part, then alphabetical part sequence. */
+  function decompose(termRaw, affix) {
+    affix = affix || AFFIX;
+    var raw = norm(termRaw);
+    if (!raw || raw.indexOf(' ') >= 0) return null; // phrases are not decomposed
+    var w = raw.replace(/-/g, '');
+    if (w.length < 5) return null;
+    var LINK = { o: 1, i: 1, e: 1 };
+    var INFLECT = ['um', 'us', 'is', 'on', 'a', 'e'];
+    var byLenAlpha = function (a, b) { return b.length - a.length || (a < b ? -1 : a > b ? 1 : 0); };
+    var preKeys = Object.keys(affix.prefix).sort(byLenAlpha);
+    var rootKeys = Object.keys(affix.root).sort(byLenAlpha);
+    var sufKeys = Object.keys(affix.suffix).sort(byLenAlpha);
+    /* state: pos, phase 0=may prefix,1=need root,2=may root/suffix/end.
+       Returns best [{kind,key}] covering w[pos:] exactly, or null. */
+    var memo = {};
+    function best(pos, phase, roots) {
+      var mk = pos + '|' + phase + '|' + Math.min(roots, 2);
+      if (mk in memo) return memo[mk];
+      var cands = [];
+      var consider = function (kind, key, nextPos, nextPhase, nextRoots) {
+        var rest = best(nextPos, nextPhase, nextRoots);
+        if (rest) cands.push([{ kind: kind, key: key }].concat(rest));
+      };
+      if (pos === w.length) {
+        memo[mk] = (phase === 2 && roots >= 1) ? [] : null;
+        return memo[mk];
+      }
+      if (phase === 0) preKeys.forEach(function (k) {
+        if (w.indexOf(k, pos) === pos && w.length - pos > k.length + 2) consider('prefix', k, pos + k.length, 1, roots);
+      });
+      rootKeys.forEach(function (k) {
+        if (w.indexOf(k, pos) !== pos) return;
+        /* A root that is also a prefix (an- = without vs an- = anus) is
+           ambiguous at word start: "anemia" is an-+emia, not anus+blood.
+           Refuse that reading; the dictionary/ask path handles it. */
+        if (pos === 0 && phase === 0 && affix.prefix[k]) return;
+        var np = pos + k.length;
+        consider('root', k, np, 2, roots + 1);
+        if (np < w.length && LINK[w[np]]) consider('root', k, np + 1, 2, roots + 1); // linking vowel, disclosed below
+      });
+      if (phase === 2 && roots >= 1) {
+        sufKeys.forEach(function (k) {
+          if (w.indexOf(k, pos) === pos && pos + k.length === w.length) cands.push([{ kind: 'suffix', key: k }]);
+        });
+        INFLECT.forEach(function (k) {
+          if (w.slice(pos) === k) cands.push([{ kind: 'inflection', key: k }]);
+        });
+      }
+      /* no meaningful-count filter here: a lone inflection remainder
+         (tachy+cardi+a) is valid once a root precedes it; the top-level
+         check below enforces >=2 meaningful parts overall. */
+      cands.sort(function (a, b) {
+        var ma = a.filter(function (x) { return x.kind !== 'inflection'; }).length;
+        var mb = b.filter(function (x) { return x.kind !== 'inflection'; }).length;
+        if (ma !== mb) return ma - mb; // fewest meaningful parts
+        if (a[0].key.length !== b[0].key.length) return b[0].key.length - a[0].key.length;
+        var ja = a.map(function (x) { return x.kind + ':' + x.key; }).join('|');
+        var jb = b.map(function (x) { return x.kind + ':' + x.key; }).join('|');
+        return ja < jb ? -1 : ja > jb ? 1 : 0;
+      });
+      memo[mk] = cands.length ? cands[0] : null;
+      return memo[mk];
+    }
+    var seg = best(0, 0, 0);
+    if (!seg) return null;
+    var meaningful = seg.filter(function (x) { return x.kind !== 'inflection'; });
+    var roots = seg.filter(function (x) { return x.kind === 'root'; }).length;
+    if (!roots || meaningful.length < 2) return null; // one root alone is not a decomposition
+    var label = function (x) {
+      if (x.kind === 'prefix') return x.key + '-';
+      if (x.kind === 'suffix') return '-' + x.key;
+      if (x.kind === 'inflection') return '-' + x.key + ' (نهاية صرفية)';
+      return x.key;
+    };
+    var meaning = function (x) {
+      if (x.kind === 'inflection') return ['نهاية صرفية بلا معنى مستقل', ''];
+      return affix[x.kind][x.key] || ['', ''];
+    };
+    return {
+      term: raw,
+      ar: meaningful.map(function (x) { return meaning(x)[0]; }).join(' + '),
+      explain: 'فكّ تركيب تقريبي — الأجزاء المعروفة دي بتغطي الكلمة كاملة: ' +
+        seg.map(function (x) { var m = meaning(x); return label(x) + ' = ' + m[0] + (m[1] ? ' (' + m[1] + ')' : ''); }).join('، ') +
+        '. ده استنتاج من الأجزاء، ما تعريف مؤكد.',
+      clinical: '',
+      source: 'فكّ تركيب من البادئات والجذور واللواحق — تحقق بالسؤال عند الشك',
+      parts: seg.map(function (x) { return x.kind + ':' + x.key; })
+    };
+  }
+
+  /* ---------- styles (compact, fills nothing, no wasted space) ---------- */
+  var cssDone = false;
+  function css() {
+    if (cssDone) return; cssDone = true;
+    var st = document.createElement('style'); st.id = 'apex-term-lens-css';
+    st.textContent = [
+      '.atl-card{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:2147483000;max-width:560px;margin:0 auto;background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:14px;box-shadow:0 10px 34px rgba(0,0,0,.28);padding:12px 14px;font-size:14px;line-height:1.65}',
+      '.atl-card h3{margin:0;font-size:17px;direction:ltr;text-align:left}',
+      '.atl-ar{font-size:16px;font-weight:700;margin-top:2px}',
+      '.atl-src{font-size:11px;opacity:.65}',
+      '.atl-clin{margin-top:6px;padding:7px 9px;border-radius:9px;background:rgba(182,154,104,.16)}',
+      '.atl-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}',
+      '.atl-btn{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--border,#e9e6de);background:var(--surface,#fff);color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:6px 10px}',
+      '.atl-btn.primary{background:var(--accent,#172b3a);color:var(--on-accent,#fff);border-color:transparent}',
+      '.atl-btn[disabled]{opacity:.55;cursor:default}',
+      '.atl-x{position:absolute;top:6px;inset-inline-end:8px;width:36px;height:36px;border:0;background:transparent;color:inherit;font-size:17px;cursor:pointer}',
+      '.atl-msg{margin-top:8px;font-size:13px}',
+      '.atl-bar{position:fixed;z-index:2147483000;display:flex;gap:6px;background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:11px;box-shadow:0 8px 26px rgba(0,0,0,.26);padding:5px;font-size:13px}',
+      '.atl-bar button{min-height:40px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 10px;white-space:nowrap}',
+      '.atl-bar .atl-note{align-self:center;padding:0 8px;font-weight:700}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ---------- card ---------- */
+  var cardEl = null, savedScroll = null;
+  function snapshotScroll() {
+    var sc = document.querySelector('.pdf-viewer .pdf-body, .ppt-viewer .ppt-body, .pdf-viewer, .ppt-viewer');
+    savedScroll = sc ? { el: sc, top: sc.scrollTop, left: sc.scrollLeft, winY: window.scrollY } : { winY: window.scrollY };
+  }
+  function restoreScroll() {
+    if (!savedScroll) return;
+    try {
+      if (savedScroll.el && savedScroll.el.isConnected) { savedScroll.el.scrollTop = savedScroll.top; savedScroll.el.scrollLeft = savedScroll.left; }
+      if (Math.abs(window.scrollY - savedScroll.winY) > 2) window.scrollTo(window.scrollX, savedScroll.winY);
+    } catch (e) {}
+    savedScroll = null;
+  }
+  function closeCard() { if (cardEl) { cardEl.remove(); cardEl = null; } restoreScroll(); }
+  function showCard(html) {
+    css(); closeCard(); snapshotScroll();
+    cardEl = document.createElement('div');
+    cardEl.className = 'atl-card'; cardEl.setAttribute('role', 'dialog');
+    cardEl.setAttribute('aria-label', 'عدسة المصطلح');
+    cardEl.innerHTML = '<button type="button" class="atl-x" aria-label="إغلاق">✕</button>' + html;
+    cardEl.querySelector('.atl-x').addEventListener('click', closeCard);
+    document.body.appendChild(cardEl);
+    return cardEl;
+  }
+  function providerChoice() {
+    try {
+      var f = JSON.parse(localStorage.getItem('apex_feature_provider_v1') || '{}');
+      if (f['term-lens'] === 'muse' || f['term-lens'] === 'gemini') return f['term-lens'];
+    } catch (e) {}
+    return localStorage.getItem('fariss_ai_provider2') === 'muse' ? 'muse' : 'gemini';
+  }
+  function setProviderChoice(p) {
+    try {
+      var f = JSON.parse(localStorage.getItem('apex_feature_provider_v1') || '{}');
+      f['term-lens'] = p; localStorage.setItem('apex_feature_provider_v1', JSON.stringify(f));
+    } catch (e) {}
+  }
+  function museName() {
+    try { return (window.ApexMuseRelay && window.ApexMuseRelay.museName && window.ApexMuseRelay.museName()) || 'Muse'; } catch (e) { return 'Muse'; }
+  }
+
+  function openLens(termRaw) {
+    var term = norm(termRaw);
+    if (!term) return;
+    var hit = lookup(term);
+    if (hit) { renderHit(hit); return; }
+    if (!dataLoaded) {
+      var el = showCard('<h3>' + esc(term) + '</h3><div>جاري تحميل القاموس الشامل…</div>');
+      ensureData().then(function () {
+        var h2 = lookup(term) || decompose(term);
+        if (h2) renderHit(h2); else renderUnknown(term);
+      });
+      return;
+    }
+    var dec = decompose(term);
+    if (dec) { renderHit(dec); return; }
+    renderUnknown(term);
+  }
+  function renderHit(hit) {
+    var el = showCard(
+      '<h3>' + esc(hit.term) + '</h3>' +
+      '<div class="atl-ar">' + esc(hit.ar) + '</div>' +
+      '<div>' + esc(hit.explain) + '</div>' +
+      (hit.clinical ? '<div class="atl-clin">🩺 ' + esc(hit.clinical) + '</div>' : '') +
+      '<div class="atl-src">' + esc(hit.source) + '</div>' +
+      '<div class="atl-row">' +
+      '<button type="button" class="atl-btn primary" data-act="card">🗂️ اعمل بطاقة</button>' +
+      '<button type="button" class="atl-btn" data-act="anatomy">🦴 تشريح</button>' +
+      '</div><div class="atl-msg" hidden></div>'
+    );
+    var msg = el.querySelector('.atl-msg');
+    el.querySelector('[data-act="card"]').addEventListener('click', function (e) {
+      var btn = e.currentTarget; btn.disabled = true;
+      makeCard(hit).then(function (r) {
+        msg.hidden = false;
+        msg.textContent = r === 'exists' ? 'البطاقة موجودة أصلًا في «عدسة المصطلحات» ولم تُكرَّر.' : 'اتعملت بطاقة في مجموعة «عدسة المصطلحات» 🗂️';
+      }).catch(function () { btn.disabled = false; msg.hidden = false; msg.textContent = 'تعذّر حفظ البطاقة على الجهاز — أعد المحاولة.'; });
+    });
+    el.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
+      summonAnatomy(hit.term, function (state) {
+        if (state === 'found') closeCard();
+        else { msg.hidden = false; msg.textContent = anatomyMsg(hit.term, state); }
+      });
+    });
+  }
+  function renderUnknown(term) {
+    var prov = providerChoice();
+    var el = showCard(
+      '<h3>' + esc(term) + '</h3>' +
+      '<div>مصطلح جديد ما في القاموس المحلي. اسأل عنه ويتحفظ عندك للمرات الجاية:</div>' +
+      '<div class="atl-row">' +
+      '<button type="button" class="atl-btn' + (prov === 'muse' ? ' primary' : '') + '" data-prov="muse">اسأل ' + esc(museName()) + '</button>' +
+      '<button type="button" class="atl-btn' + (prov === 'gemini' ? ' primary' : '') + '" data-prov="gemini">اسأل جيمني</button>' +
+      '</div>' +
+      '<div class="atl-row"><button type="button" class="atl-btn" data-act="anatomy">🦴 تشريح</button></div>' +
+      '<div class="atl-msg" hidden></div>'
+    );
+    var msg = el.querySelector('.atl-msg');
+    el.querySelectorAll('[data-prov]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        setProviderChoice(b.dataset.prov);
+        el.querySelectorAll('button').forEach(function (x) { x.disabled = true; });
+        msg.hidden = false; msg.textContent = 'جاري السؤال…';
+        askProvider(term, b.dataset.prov).then(function (ans) {
+          cachePut(term, { ar: ans.ar, explain: ans.explain, clinical: ans.clinical, by: b.dataset.prov === 'muse' ? museName() : 'جيمني', at: Date.now() });
+          renderHit(lookup(term));
+        }).catch(function (err) {
+          el.querySelectorAll('button').forEach(function (x) { x.disabled = false; });
+          msg.textContent = (err && err.message) || 'تعذّر الوصول — تأكد من النت وحاول تاني.';
+        });
+      });
+    });
+    el.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
+      summonAnatomy(term, function (state) {
+        if (state === 'found') closeCard();
+        else { msg.hidden = false; msg.textContent = anatomyMsg(term, state); }
+      });
+    });
+  }
+
+  /* ---------- ask Zolai / Gemini (only on explicit press) ---------- */
+  function askPrompt(term) {
+    return 'اشرح المصطلح الطبي الإنجليزي "' + term + '" لطالب طب بالعربية. أعد JSON فقط بلا أي نص آخر: {"ar":"الترجمة العربية","explain":"شرح في سطرين بحد أقصى","clinical":"مثال أو أهمية سريرية في سطر واحد أو فارغ"}';
+  }
+  function parseAns(text) {
+    var m = String(text || '').match(/\{[\s\S]*\}/);
+    if (!m) throw new Error('وصل رد غير مفهوم — أعد المحاولة.');
+    var d = JSON.parse(m[0]);
+    if (!d.ar && !d.explain) throw new Error('وصل رد ناقص — أعد المحاولة.');
+    return { ar: String(d.ar || ''), explain: String(d.explain || ''), clinical: String(d.clinical || '') };
+  }
+  function askProvider(term, prov) {
+    if (prov === 'muse') {
+      if (!window.ApexMuseRelay || !window.ApexMuseRelay.ask) return Promise.reject(new Error('اربط ' + museName() + ' أولًا من زره داخل APEX، أو اختر جيمني.'));
+      return window.ApexMuseRelay.ask(askPrompt(term), {}).then(function (r) { return parseAns(r && r.text); });
+    }
+    var key = '';
+    try { key = (window.ApexKeyPolicy && window.ApexKeyPolicy.getGeminiKey()) || ''; } catch (e) {}
+    if (!key) return Promise.reject(new Error('جيمني يحتاج مفتاحك المحفوظ في APEX — أضفه من إعدادات الذكاء، أو اختر ' + museName() + '.'));
+    var model = localStorage.getItem('fariss_ai_model_gemini') || 'gemini-2.5-flash';
+    return fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: askPrompt(term) }] }], generationConfig: { maxOutputTokens: 512, responseMimeType: 'application/json' } })
+    }).then(function (r) {
+      if (!r.ok) throw new Error('جيمني رفض الطلب (' + r.status + ') — راجع المفتاح أو النموذج في الإعدادات.');
+      return r.json();
+    }).then(function (j) {
+      var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+      return parseAns(parts.map(function (p) { return p.text || ''; }).join(''));
+    });
+  }
+
+  /* ---------- flashcard into deck «عدسة المصطلحات» (existing stores) ---------- */
+  var dbP = null;
+  function openDb() {
+    return dbP || (dbP = new Promise(function (res, rej) {
+      var rq = indexedDB.open('fariss-uni');
+      rq.onsuccess = function () { res(rq.result); };
+      rq.onerror = function () { rej(rq.error); };
+    }));
+  }
+  function idb(store, mode, fn) {
+    return openDb().then(function (db) {
+      return new Promise(function (res, rej) {
+        var t = db.transaction(store, mode), out = fn(t.objectStore(store));
+        t.oncomplete = function () { res(out && out._v); };
+        t.onerror = function () { rej(t.error); };
+        if (out && out.onsuccess !== undefined) out.onsuccess = function () { out._v = out.result; };
+      });
+    });
+  }
+  function makeCard(hit) {
+    var guid = 'term-lens-' + hit.term.replace(/\s+/g, '-');
+    return idb('cards', 'readonly', function (o) { return o.getAll(); }).then(function (cards) {
+      if ((cards || []).some(function (c) { return c.guid === guid; })) return 'exists';
+      return idb('decks', 'readonly', function (o) { return o.getAll(); }).then(function (decks) {
+        var deck = (decks || []).find(function (d) { return d.name === 'عدسة المصطلحات' && !d.parentId; });
+        var deckP = deck ? Promise.resolve(deck) : (function () {
+          var now = Date.now();
+          var nd = { id: 'deck_term_lens', name: 'عدسة المصطلحات', parentId: null, created: now, updated: now };
+          return idb('decks', 'readwrite', function (o) { return o.put(nd); }).then(function () { return nd; });
+        })();
+        return deckP.then(function (dk) {
+          var now = Date.now();
+          var back = '<b>' + esc(hit.ar) + '</b><br>' + esc(hit.explain) + (hit.clinical ? '<br>🩺 ' + esc(hit.clinical) : '');
+          var card = {
+            id: 'card_' + guid, deckId: dk.id, noteId: 'note_' + guid, guid: guid, ord: 0, type: 'basic',
+            fields: { front: '<b>' + esc(hit.term) + '</b>', back: back },
+            tags: ['term-lens'], created: now, updated: now,
+            state: 'new', step: 0, due: now, interval: 0, ease: 2500, reps: 0, lapses: 0
+          };
+          return idb('cards', 'readwrite', function (o) { return o.put(card); }).then(function () { return 'made'; });
+        });
+      });
+    });
+  }
+
+  /* ---------- anatomy: existing overlay index, never invent ---------- */
+  /* Tri-state, honestly: 'found' | 'absent' (index loaded, word truly not
+     in the anatomy file) | 'unavailable' (overlay/index not loaded or
+     failed — absence must never be claimed from a load failure). */
+  function summonAnatomy(text, done) {
+    var ov = window.ApexAnatomyOverlay;
+    if (!ov || !ov.resolveWord) { done('unavailable'); return; }
+    ov.resolveWord(text).then(function (hit) {
+      if (hit && hit.item) { ov.open({ wordHit: hit, word: String(text).trim(), page: (window.APEX_CURSOR || {}).page || null }); done('found'); }
+      else done('absent');
+    }).catch(function () { done('unavailable'); });
+  }
+  function anatomyMsg(term, state) {
+    return state === 'absent'
+      ? '«' + term + '» غير موجودة في ملف التشريح، فما في صورة/مجسم مرتبط بها.'
+      : 'محرك/فهرس التشريح ما اتحمّل لسه أو تعذّر تحميله، فما بقدر أجزم إن «' + term + '» موجودة أو لا — افتح التشريح مرة واحدة ثم جرّب تاني.';
+  }
+
+  /* ---------- selection bar: highlight a word -> عدسة / تشريح ---------- */
+  var barEl = null, barTimer = 0;
+  function hideBar() { if (barEl) { barEl.remove(); barEl = null; } }
+  function selectionInfo() {
+    var s = window.getSelection();
+    if (!s || s.isCollapsed || !s.rangeCount) return null;
+    var text = String(s.toString() || '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 60 || text.split(' ').length > 6) return null;
+    var node = s.anchorNode, el = node && (node.nodeType === 1 ? node : node.parentElement);
+    if (!el || !el.closest('.pdf-viewer, .ppt-viewer, .textLayer, .ppt-slide, article, .atl-allow')) return null;
+    if (el.closest('input, textarea, select, .atl-card, .atl-bar')) return null;
+    var rect = s.getRangeAt(0).getBoundingClientRect();
+    if (!rect || (!rect.width && !rect.height)) return null;
+    return { text: text, rect: rect };
+  }
+  function showBar() {
+    var info = selectionInfo();
+    if (!info) { hideBar(); return; }
+    css(); hideBar();
+    barEl = document.createElement('div');
+    barEl.className = 'atl-bar';
+    barEl.innerHTML =
+      '<button type="button" data-act="lens">🔍 عدسة المصطلح</button>' +
+      '<button type="button" data-act="anatomy">🦴 تشريح</button>' +
+      '<button type="button" data-act="x" aria-label="إغلاق">✕</button>';
+    document.body.appendChild(barEl);
+    var bw = barEl.offsetWidth, bh = barEl.offsetHeight;
+    var x = Math.min(window.innerWidth - bw - 8, Math.max(8, info.rect.left + info.rect.width / 2 - bw / 2));
+    var y = info.rect.top - bh - 8;
+    if (y < 8) y = info.rect.bottom + 8;
+    barEl.style.left = x + 'px'; barEl.style.top = y + 'px';
+    barEl.querySelector('[data-act="x"]').addEventListener('click', hideBar);
+    barEl.querySelector('[data-act="lens"]').addEventListener('click', function () { hideBar(); openLens(info.text); });
+    barEl.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
+      summonAnatomy(info.text, function (state) {
+        if (state === 'found') { hideBar(); return; }
+        if (barEl) barEl.innerHTML = '<span class="atl-note">' + esc(anatomyMsg(info.text, state)) + '</span><button type="button" data-act="x2" aria-label="إغلاق">✕</button>';
+        var x2 = barEl && barEl.querySelector('[data-act="x2"]');
+        if (x2) x2.addEventListener('click', hideBar);
+        setTimeout(hideBar, 3500);
+      });
+    });
+  }
+  document.addEventListener('selectionchange', function () {
+    clearTimeout(barTimer);
+    barTimer = setTimeout(showBar, 350);
+  });
+
+  /* ---------- tap a term in the reader ---------- */
+  function wordAt(x, y) {
+    var node = null, off = 0;
+    if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
+    else if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
+    if (!node || node.nodeType !== 3 || !node.parentElement) return null;
+    if (!node.parentElement.closest('.textLayer, .ppt-slide, .ocr-layer, article, .atl-allow')) return null;
+    var text = node.textContent || '';
+    var re = /[A-Za-z][A-Za-z'-]*/g, m, toks = [], tap = -1;
+    while ((m = re.exec(text))) { if (off >= m.index && off <= m.index + m[0].length) tap = toks.length; toks.push(m[0].toLowerCase()); }
+    if (tap < 0 || !toks.length) return null;
+    return { toks: toks, tap: tap };
+  }
+  var down = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (e.isPrimary === false) return;
+    down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
+    // offline-first: no network on touch/scroll; chunks load only on an actual lens tap (and are precached)
+  }, true);
+  document.addEventListener('pointerup', function (e) {
+    if (!down || e.pointerId !== down.id) return;
+    var d = down; down = null;
+    if (Date.now() - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
+    var s = window.getSelection();
+    if (s && !s.isCollapsed) return; // selection bar handles highlighted words
+    if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .atl-card, .atl-bar, .axo-root, .pdf-hlbar')) return;
+    if (!e.target || !e.target.closest || !e.target.closest('.pdf-viewer, .ppt-viewer, article, .atl-allow')) return;
+    var ctx = wordAt(e.clientX, e.clientY);
+    if (!ctx) return;
+    if (!dataLoaded) {
+      ensureData().then(function () {
+        for (var len = Math.min(4, ctx.toks.length); len >= 1; len--) {
+          for (var start = Math.max(0, ctx.tap - len + 1); start <= Math.min(ctx.tap, ctx.toks.length - len); start++) {
+            var phrase = ctx.toks.slice(start, start + len).join(' ');
+            if (lookup(phrase)) { openLens(phrase); return; }
+          }
+        }
+      });
+      return;
+    }
+    // longest dictionary/cache phrase around the tapped word wins
+    for (var len = Math.min(4, ctx.toks.length); len >= 1; len--) {
+      for (var start = Math.max(0, ctx.tap - len + 1); start <= Math.min(ctx.tap, ctx.toks.length - len); start++) {
+        var phrase = ctx.toks.slice(start, start + len).join(' ');
+        if (lookup(phrase)) { e.preventDefault(); e.stopPropagation(); openLens(phrase); return; }
+      }
+    }
+    var w = ctx.toks[ctx.tap];
+    if (w.length >= 5 && !GENERIC[w] && MED_SUFFIX.test(w)) {
+      e.preventDefault(); e.stopPropagation(); openLens(w);
+    }
+    // otherwise: leave the tap to reading / anatomy-word summon untouched
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') { closeCard(); hideBar(); }
+  });
+
+  window.ApexTermLens = { open: openLens, lookup: lookup, close: closeCard, ensureData: ensureData, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
+})();

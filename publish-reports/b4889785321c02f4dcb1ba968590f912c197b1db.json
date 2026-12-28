@@ -7,11 +7,11 @@
  "gate_checked_at": "2026-12-28T08:05:04.675545+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10",
- "base_commit": "407f35319ac0426426903565bccbca70d12cf5ed",
+ "base_commit": "6e146e6d91b693fa51942b455d4ade1ad0fd2bfa",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
-  "main_sw_version": "5.418"
+  "main_sw_version": "10"
  },
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
@@ -19,7 +19,7 @@
    "apex-living-v6.15"
   ],
   "living_keep_includes_living": true,
-  "main_sw_version": "5.418"
+  "main_sw_version": "10"
  },
  "tests": {
   "summary": "see zolai report",

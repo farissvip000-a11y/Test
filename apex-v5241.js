@@ -63,14 +63,14 @@
     }
     var stationRow = el('div', 'an-act');
     STATIONS.forEach(function (s, i) {
-      stationRow.append(btn((i + 1) + ' · ' + s[2].split(' — ')[0], function () {
+      stationRow.append(btn((i + 1) + ' · ' + L(s[1], s[2]).split(' — ')[0], function () {
         var A = window.__anatomy; if (!A) return;
         A.setHeartPlaying(false); A.setHeartPhase(s[0]);
         var hl = A.highlightHeartStation ? A.highlightHeartStation(KINDS[i]) : 0;
         stationRow.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
         this.setAttribute('aria-pressed', 'true');
         playBtn.textContent = L('▶ تشغيل النبض', '▶ Play beat');
-        status.textContent = s[2] + L(' — أجزاء مبرزة فعليًا: ', ' — parts actually highlighted: ') + hl;
+        status.textContent = L(s[1], s[2]) + L(' — أجزاء مبرزة فعليًا: ', ' — parts actually highlighted: ') + hl;
         sync();
       }));
     });
@@ -78,7 +78,7 @@
     [['rbc', '🔴 كريات حمراء', '🔴 RBC'], ['wbc', '⚪ كريات بيضاء', '⚪ WBC'],
      ['plt', '🟡 صفائح', '🟡 Platelets'], ['plasma', '🟠 بلازما', '🟠 Plasma']].forEach(function (c) {
       var on = true;
-      var b = btn(c[2], function () {
+      var b = btn(L(c[1], c[2]), function () {
         on = !on; b.setAttribute('aria-pressed', String(on)); b.style.opacity = on ? '1' : '.45';
         if (window.__anatomy) window.__anatomy.setBloodShow(c[0], on);
       });
@@ -137,8 +137,11 @@
       }
       if (++tries > 40) {
         clearInterval(timer);
-        status.textContent = L('تعذّر بدء القلب — افتح نظام القلب والأوعية ثم حاول تاني.',
-          'Could not start the heart — open the cardiovascular system and retry.');
+        status.textContent = L('تعذّر بدء نبض المجسم الرئيسي — افتح القلب المركّب الحقيقي بدلًا منه.',
+          'Main-model beat could not start — open the real composite heart instead.');
+        body.append(btn(L('❤️ افتح القلب المركّب', '❤️ Open composite heart'), function () {
+          if (window.ApexAnatomyOverlay && ApexAnatomyOverlay.summonHeart) ApexAnatomyOverlay.summonHeart();
+        }, 'pri'));
       }
     }, 300);
     return sheet;
@@ -171,11 +174,13 @@
         cur.parts.some(function (p) { return /rib|vertebra|femur|humerus/i.test(p.en || ''); }) &&
         !cur.parts.some(function (p) { return /cavity of ventricle/i.test(p.en || ''); });
       if (isSkel && cur.startSkeletonAlive) {
-        var st = cur.startSkeletonAlive();
+        /* start ONCE: re-calling every 300ms reset the breath phase (stutter).
+           Only re-apply if a pack/LOD rebuild actually turned it off. */
+        var st = (cur.skeletonState && cur.skeletonState().on) ? { on: true } : cur.startSkeletonAlive();
         if (st && st.on) {
           status.textContent = L('الهيكل حي الآن: يتنفس ويتمايل — دوّر وقرّب بحرية.', 'The skeleton is alive now: breathing and swaying — rotate and zoom freely.');
           sync();
-          if (++tries > 25) clearInterval(iv); /* keep re-applying across pack/LOD rebuilds */
+          if (++tries > 25) clearInterval(iv);
           return;
         }
       }

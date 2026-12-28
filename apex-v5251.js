@@ -80,6 +80,9 @@
     return 'today';
   }
   function ensureChips(r) {
+    if (!document.getElementById('apex251-css')) { var st=document.createElement('style'); st.id='apex251-css';
+      st.textContent='.apex238-top{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.apex238-top>*{flex:0 1 auto;min-width:0}.an-bar{flex-wrap:wrap!important;overflow-x:visible!important}.an-bar input[type=search]{flex:1 1 150px!important;min-width:0}';
+      document.head.appendChild(st); }
     if (!r) return;
     var top = r.querySelector('.apex238-top') || r;
     var x = r.querySelector('.an-exit');

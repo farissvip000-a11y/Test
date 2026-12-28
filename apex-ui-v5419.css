@@ -1,0 +1,202 @@
+/* APEX v5.419 — UI clarity layer (Fariss: «لا أزرار مغطاة/مقصوصة، لا نص
+   خارج محله، لا تداخل/خروج/مساحة ضايعة، سهولة ووضوح كل شاشة»).
+   Surgical overrides only: no logic, no new features, nothing deleted
+   re-added. Loaded after every other sheet so these measured fixes win.
+   Verified locally in headless Chromium at phone/tablet/laptop/split,
+   portrait/landscape, light/dark (DEVICE UNVERIFIED). */
+
+/* ---------- 1) floating buttons never cover a modal/panel ----------
+   Root cause (measured): .aps-bar pills (z 2147482900) and the voice
+   saver (z 99990) floated OVER the shortcuts help (z 99999), the note
+   summon sheet (z 9980) and the video-link panel, hiding their text
+   and buttons. While any of those is open the floaters step aside —
+   same pattern the design sheet already uses for .modal-back. */
+body:has(#apex-sc-help) .aps-bar,
+body:has(#apex-sc-help) #apex-voice-saver-btn,
+body:has(#apex-sc-help) #amr-fab,
+body:has(#apex-sc-help) .apan-fab,
+body:has(.ans) .aps-bar,
+body:has(.ans) #apex-voice-saver-btn,
+body:has(.ans) #amr-fab,
+body:has(.ans) .apan-fab,
+body:has(#apex-vl-panel.on) .aps-bar,
+body:has(#apex-vl-panel.on) #apex-voice-saver-btn,
+body:has(#apex-vl-panel.on) #amr-fab,
+body:has(#apex-vl-panel.on) .apan-fab,
+body:has(#apex-vl-panel.on) #apex-ink-bar,
+body:has(.atl-card) .aps-bar,
+body:has(.atl-card) #apex-voice-saver-btn,
+body:has(.atl-card) #amr-fab,
+body:has(.atl-card) .apan-fab{visibility:hidden!important}
+
+/* shortcuts help above every floater even if one slips through */
+#apex-sc-help{z-index:2147483200!important}
+#apex-sc-help>div{max-height:88dvh!important;max-width:min(460px,calc(100vw - 24px))!important}
+#apex-sc-help kbd{flex:0 0 auto}
+#apex-sc-help span{min-width:0;overflow-wrap:anywhere}
+
+/* study pills wrap inside their own column, never reaching the
+   Muse / voice-saver column on the other side (360px measured) */
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  .aps-bar{max-width:calc(100vw - 132px)!important}
+}
+@media (max-width:380px){
+  .aps-bar{max-width:calc(100vw - 122px)!important}
+  .aps-bar button{padding:5px 9px!important;font-size:12.5px!important}
+}
+
+/* ---------- 2) library multi-select bar: every action visible ----------
+   Was: fixed full-width, rows overflow-x:auto with hidden scrollbar —
+   actions were clipped with no hint, and floaters sat on top of it.
+   Now: capped width, rows wrap, floaters hidden while selecting. */
+body.apex-selecting .aps-bar,
+body.apex-selecting #apex-voice-saver-btn,
+body.apex-selecting #amr-fab,
+body.apex-selecting .apan-fab{visibility:hidden!important}
+#apex-sel-bar{
+  inset-inline:8px!important;
+  bottom:calc(var(--bottom-h,68px) + 10px + env(safe-area-inset-bottom,0px))!important;
+  max-width:760px;margin-inline:auto;z-index:2147482950!important;
+  max-height:calc(100dvh - var(--bottom-h,68px) - 24px);overflow-y:auto}
+@media (min-width:901px){
+  #apex-sel-bar{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+}
+#apex-sel-bar .sel-row{flex-wrap:wrap!important;overflow:visible!important}
+#apex-sel-bar .sel-count{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
+#apex-sel-bar button{flex:1 1 28%;min-height:44px;justify-content:center;padding:8px 6px;font-size:14px}
+#apex-sel-bar button:disabled{opacity:.45}
+
+/* ---------- 3) pen / eraser / colour wheel: nothing off-screen ----------
+   Tools column already scrolls; cap the whole bar to the space above
+   the bottom nav so pen+eraser stay reachable in landscape too. */
+#apex-ink-bar{max-height:calc(100dvh - var(--bottom-h,68px) - 132px);
+  width:min(272px,calc(100vw - 20px))}
+@media (min-width:901px){
+  #apex-ink-bar{max-height:calc(100dvh - 132px)}
+}
+/* notes editor + split panes own their bars: study/voice pills step aside */
+body:has(.anm-ed) .aps-bar,
+body:has(.anm-ed) #apex-voice-saver-btn,
+body.apex-split-on .aps-bar,
+body.apex-split-on #apex-voice-saver-btn,
+body.apex-split-on .apan-fab{visibility:hidden!important}
+/* pen tools open = drawing focus: other floaters step aside */
+body:has(#apex-ink-tools.on) .aps-bar,
+body:has(#apex-ink-tools.on) #apex-voice-saver-btn,
+body:has(#apex-ink-tools.on) .apan-fab,
+body:has(#apex-ink-tools.on) .apex-split-fab,
+body:has(#apex-ink-tools.on) #amr-fab{visibility:hidden!important}
+#apex-ink-tools{max-height:calc(100dvh - var(--bottom-h,68px) - 316px)!important}
+@media (min-width:901px){#apex-ink-tools{max-height:calc(100dvh - 300px)!important}}
+@media (max-height:500px){
+  #apex-ink-tools{inset-inline-start:auto!important;inset-inline-end:10px!important;
+    bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
+    width:min(272px,calc(100vw - 20px))!important;
+    max-height:calc(100dvh - 84px)!important}
+}
+.apex-ink-row .apex-ink-sw{flex:0 1 40px}
+.apex-ink-sw{height:40px!important;min-height:40px!important}
+#apex-ink-preview span{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
+#apex-ink-wheel-wrap label{display:flex;align-items:center;gap:8px;width:100%;justify-content:center}
+#apex-ink-light{flex:1;min-width:0}
+.apex-ink-recent .apex-ink-sw{width:36px;height:36px!important;min-height:36px!important;flex:0 0 auto}
+
+/* ---------- 4) video link + timestamped notes panel ---------- */
+#apex-vl-panel{max-height:calc(100dvh - 70px)}
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  #apex-vl-panel{bottom:calc(var(--bottom-h,68px) + 10px + env(safe-area-inset-bottom,0px))!important;
+    top:calc(10px + env(safe-area-inset-top,0px))!important}
+}
+.apex-vl-head b{min-width:0;overflow-wrap:anywhere}
+.apex-vl-note .top b{min-width:0;overflow-wrap:anywhere}
+.apex-vl-time{font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.apex-vl-btn{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.apex-vl-check{min-height:44px}
+#apex-vl-draw{height:min(220px,34dvh)!important}
+.apex-vl-note canvas{height:min(150px,26dvh)!important}
+
+/* ---------- 5) notes max + call tag + summon ---------- */
+/* title: two lines max (Fariss card rule), never one clipped line */
+.anm-card b{white-space:normal!important;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  line-height:1.45;overflow-wrap:anywhere}
+.anm-head h2{min-width:0}
+.anm-tools button{flex:0 1 auto}
+.anm-wheel{width:min(180px,62vw,36dvh)!important;height:min(180px,62vw,36dvh)!important}
+.anm-tag{max-width:100%;overflow-wrap:anywhere}
+.anm-att .nm{min-width:0!important}
+.ans-head b{min-width:0;overflow-wrap:anywhere}
+.ans-item .t{white-space:normal!important;display:-webkit-box;
+  -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}
+.ans-panel{max-height:88dvh}
+@media (max-width:900px){
+  .ans-panel{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+}
+
+/* ---------- 6) term lens (offline card) ----------
+   Was: bottom:12px — covered the bottom nav and floaters; the ✕ sat
+   on top of the Latin term (inline-end = left in RTL, term is LTR). */
+.atl-card{bottom:calc(var(--bottom-h,68px) + 58px + env(safe-area-inset-bottom,0px))!important;
+  max-height:calc(100dvh - var(--bottom-h,68px) - 76px);overflow-y:auto}
+@media (min-width:901px){
+  .atl-card{bottom:calc(70px + env(safe-area-inset-bottom,0px))!important;
+    max-height:calc(100dvh - 90px)}
+}
+html[dir="rtl"] .atl-card h3{padding-left:44px;overflow-wrap:anywhere}
+html[dir="ltr"] .atl-card h3{padding-right:44px;overflow-wrap:anywhere}
+.atl-bar{max-width:calc(100vw - 16px);flex-wrap:wrap}
+.atl-bar button{white-space:normal!important}
+
+/* ---------- 7) video translation subtitles + highlight ---------- */
+.vt-sub{bottom:6px!important}
+.vt-sub span{overflow-wrap:anywhere}
+.vt-t{overflow-wrap:anywhere}
+.vt-ts{min-height:36px;font-variant-numeric:tabular-nums;unicode-bidi:isolate}
+.vt-pop select,.vt-pop input{flex:1 1 120px;min-width:0;width:auto}
+.vt-r{min-width:0}
+.vt-r>*{min-width:0}
+
+/* ---------- 8) bottom nav labels fit their slot ----------
+   «Mind Studio» measured 69px in a 64px slot at 360px (56px at 320px). */
+#bottomnav button span{font-size:clamp(.6rem,2.9vw,.74rem)!important;
+  max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bottomnav button{min-width:0}
+
+/* ---------- 9) numbers stay put in RTL text ---------- */
+.sel-count,.anm-meta,.apex-vl-kind{font-variant-numeric:tabular-nums}
+
+/* ---------- 10) settings / generic rows: no squeezed controls ---------- */
+#view .row>*,#view .toolbar>*{min-width:0}
+#view select{max-width:100%}
+#view input[type="range"]{min-height:38px}
+#view input[type="checkbox"],#view input[type="radio"]{width:26px;height:26px;flex:0 0 auto}
+#view label:has(>input[type="checkbox"]),#view label:has(>input[type="radio"]){display:flex;align-items:center;gap:10px;min-height:44px}
+@media (max-width:600px){
+  #view input[type="number"]{min-width:0}
+}
+.apex-vl-check input{width:26px;height:26px;flex:0 0 auto}
+
+/* ---------- 11) split button + player chrome never under panels ----------
+   .apex-split-fab sat at bottom:8px/left:8px — on top of the bottom
+   nav and the Muse pill. Park it above the study pills instead, and
+   hide player chrome while a panel/card is the focus. */
+.apex-split-fab{
+  left:auto!important;inset-inline-start:10px!important;
+  bottom:calc(var(--bottom-h,68px) + 58px + env(safe-area-inset-bottom,0px))!important;
+  min-height:40px!important}
+@media (min-width:901px){
+  .apex-split-fab{bottom:calc(58px + env(safe-area-inset-bottom,0px))!important}
+}
+/* last controls on a scrolling screen must clear the floating row */
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  body:not(:has(.pdf-viewer,.ppt-viewer,.vp-card,.doc-split,.apex-assistant-page)) #main{
+    padding-bottom:calc(var(--bottom-h,68px) + 96px)!important}
+}
+body:has(#apex-vl-panel.on) .apex-player-chrome,
+body:has(.atl-card) .apex-player-chrome,
+body:has(.ans) .apex-player-chrome,
+body:has(#apex-sc-help) .apex-split-fab,
+body:has(.ans) .apex-split-fab,
+body:has(#apex-vl-panel.on) .apex-split-fab,
+body:has(.atl-card) .apex-split-fab,
+body.apex-selecting .apex-split-fab{visibility:hidden!important}
