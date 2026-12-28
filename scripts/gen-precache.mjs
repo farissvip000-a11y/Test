@@ -18,7 +18,10 @@ const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/coverage.json', './anat
   // loads LOD1 then upgrades to full; without these precached, the upgrade
   // leaked network attempts offline (offline-e2e open 4). Idle-time download,
   // hash-reused across updates like the rest of the anatomy cache.
-  './anatomy/skeleton-skull.glb', './anatomy/skeleton-spine.glb', './anatomy/skeleton-thorax.glb', './anatomy/skeleton-upper.glb', './anatomy/skeleton-lower.glb', './anatomy/lower-exact.glb', './anatomy/muscles-leg.glb', './anatomy/cardio-vessels.glb', './anatomy/joints.glb', './anatomy/nervous.glb', './anatomy/lymphatic.glb', './anatomy/skin.glb', './anatomy/cardio-heart.glb', './anatomy/respiratory.glb', './anatomy/urinary.glb', './anatomy/digestive.glb', './anatomy/muscles-arm.glb'];
+  './anatomy/skeleton-skull.glb', './anatomy/skeleton-spine.glb', './anatomy/skeleton-thorax.glb', './anatomy/skeleton-upper.glb', './anatomy/skeleton-lower.glb', './anatomy/lower-exact.glb', './anatomy/muscles-leg.glb', './anatomy/cardio-vessels.glb', './anatomy/joints.glb', './anatomy/nervous.glb', './anatomy/lymphatic.glb', './anatomy/skin.glb', './anatomy/cardio-heart.glb', './anatomy/respiratory.glb', './anatomy/urinary.glb', './anatomy/digestive.glb', './anatomy/muscles-arm.glb',
+  // Fariss 2026-12-28: head/trunk muscles + sensory + endocrine were missing
+  // from offline anatomy, leaving cut-looking gaps offline. Complete packs:
+  './anatomy/endocrine-lod1.glb', './anatomy/endocrine.glb', './anatomy/muscles-head-lod1.glb', './anatomy/muscles-head.glb', './anatomy/muscles-trunk-lod1.glb', './anatomy/muscles-trunk.glb', './anatomy/sensory-lod1.glb', './anatomy/sensory.glb'];
 
 function entry(u, g) {
   const p = join(root, u.replace(/^\.\//, ''));

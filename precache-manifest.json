@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "141dc232627bb0d054fd81baff3ffe0786e265ada98b911d9dddfd4f451c985c",
-  "s": 141112,
-  "gz": 41752,
+  "h": "bfea6905e1b8c335d4e2ceca98f1ca06211cf0cae48f986598bef75e8824dbb0",
+  "s": 141155,
+  "gz": 41755,
   "g": "shell"
  },
  {
@@ -29,9 +29,9 @@
  },
  {
   "u": "./apex-ui-v5419.css",
-  "h": "30ae421abc0f2f1f48d8f8d963fc975dfff225dbab4e752abda412e7a61cea88",
-  "s": 14581,
-  "gz": 4671,
+  "h": "62b97110119e59fb1e4829f05499f377d41978da3c2ce5aa16edc3994382e85e",
+  "s": 22850,
+  "gz": 7554,
   "g": "critical"
  },
  {
@@ -218,9 +218,9 @@
  },
  {
   "u": "./apex-anatomy-studio.js",
-  "h": "3569bf58f42f3465f6fd1bb8e8266a7ca3ffc4ac0e656a7d738f134308feb2fa",
-  "s": 72986,
-  "gz": 20332,
+  "h": "5ebc067baa15d1c3a1bcc7c4b5868607c3be5bbfe550e8d1ca772b4c49f7d977",
+  "s": 79532,
+  "gz": 22053,
   "g": "critical"
  },
  {
@@ -267,9 +267,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "4c855cf807df28a459cb59507220e599bfd074822e23386550d84c7191ca6278",
-  "s": 283001,
-  "gz": 91112,
+  "h": "17ce044225ae21be73ab61692456f74f7f4dac7145dfbe9298b8c94214b5b7ae",
+  "s": 283086,
+  "gz": 91151,
   "g": "critical"
  },
  {
@@ -316,9 +316,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "8d3b048b662577b90ed760d5fd467bedc3c35628cb24d648e7fcc2cccce40cec",
-  "s": 588769,
-  "gz": 185758,
+  "h": "12c18fc901c2b89eebe14472f5d5e09245f5908c92c4622689d5d42620edc982",
+  "s": 590648,
+  "gz": 186417,
   "g": "critical"
  },
  {
@@ -638,9 +638,9 @@
  },
  {
   "u": "./mind-studio.html",
-  "h": "eb38a71ee6fe17d3a7df810d16cb66a8ebcd559b73bd4e54166402c3a4dd3114",
-  "s": 114557,
-  "gz": 35484,
+  "h": "71ae5de28f6ac075272fec0b333b39a33b7d7c02d8f482053241789ae9df9451",
+  "s": 114814,
+  "gz": 35544,
   "g": "optional"
  },
  {
@@ -659,9 +659,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "7cbcc3030fb8bd990f29626c25fec771b796c5ac8d6b1b0c5731eb88e9a73b2f",
-  "s": 183187,
-  "gz": 53105,
+  "h": "083faab1995d296152050028574e24755fd1a865ca9569ee5ebae9ca1be260ee",
+  "s": 189360,
+  "gz": 54963,
   "g": "optional"
  },
  {
@@ -1026,6 +1026,62 @@
   "h": "0c2590ee42c6fab8ac7c1acc57d56118d037bb947c76776f6bf159e7991a2536",
   "s": 292604,
   "gz": 196430,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/endocrine-lod1.glb",
+  "h": "d5311a035caae7f62994a5d3ed22dd0a5dbd4d0a80de2f721f605f95c68d153e",
+  "s": 84860,
+  "gz": 61967,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/endocrine.glb",
+  "h": "a0bd4056afd1fa70e8cc71ab368ca1fd101875dbed2d9cbf45490434a287887d",
+  "s": 141804,
+  "gz": 98797,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/muscles-head-lod1.glb",
+  "h": "c0cf8d17a19213e56211a56367fa021c68f8bab73697635ccee8c0ceb3cfe8ec",
+  "s": 160580,
+  "gz": 103763,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/muscles-head.glb",
+  "h": "dc4251aa37310bb0fc1b5645a7f566c8594a826b582d35db5ec278985fcdbcf7",
+  "s": 321176,
+  "gz": 225178,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/muscles-trunk-lod1.glb",
+  "h": "46beb6e9da756c1c5f74b306915359d73431f3e1751347b8c14413bea4024b8a",
+  "s": 398280,
+  "gz": 283726,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/muscles-trunk.glb",
+  "h": "ca3ddf094b6d8795ddb6d6a203e492df355f8064ff1f58ce4159275a57864240",
+  "s": 577044,
+  "gz": 427657,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/sensory-lod1.glb",
+  "h": "539d919c454c248c4a9544d37019e1839333dc18f00328612a7b91ae90a038d3",
+  "s": 183552,
+  "gz": 123769,
+  "g": "anatomy"
+ },
+ {
+  "u": "./anatomy/sensory.glb",
+  "h": "524a7eda49a2721b292a4604f29867a800a018e2ceb3061d538b54abf96c1aa2",
+  "s": 358680,
+  "gz": 252146,
   "g": "anatomy"
  }
 ]

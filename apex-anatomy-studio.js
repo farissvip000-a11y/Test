@@ -37,17 +37,29 @@
     }
     if (mode === 'mono') return [0.62, 0.64, 0.68];
     var en = String(part.en || part.name || '').toLowerCase().replace(/ \((right|left)\)$/, '');
+    /* Fariss 2026-12-28: muscle colours looked cut/patchy — forearm and
+       respiratory/digestive muscles were classified sensory/respiratory/
+       digestive and rendered cyan/teal/orange inside the red muscle layer.
+       In the muscles layer every true muscle stays in one calm red family
+       (small shade steps only); tendon/fascia/ligament stay pale. */
+    if (part.layer === 'muscles' || part.cat === 'muscles') {
+      var hs0 = hashShift(en || part.name || '');
+      if (/tendon|aponeurosis/.test(en)) return shift(hexRgb('#d8c9a3'), 0, Math.max(-6, Math.min(6, hs0[1])));
+      if (/fascia|retinaculum|membrane|septum|tract/.test(en)) return shift(hexRgb('#cbb59a'), 0, Math.max(-6, Math.min(6, hs0[1])));
+      if (/ligament|capsule|bursa|cartilage/.test(en)) return shift(hexRgb('#e3cf9f'), 0, Math.max(-6, Math.min(6, hs0[1])));
+      return shift(hexRgb(CLASS.pal.muscle), Math.max(-7, Math.min(7, hs0[0])), Math.max(-6, Math.min(6, hs0[1])));
+    }
     var hit = CLASS.m[en];
     if (hit) {
       var cat0 = CLASS.cats[hit[0]];
       /* bone/cartilage: shade steps only — hue shifts made ivory blue/pink */
       if (cat0 === 'bone' || cat0 === 'cartilage') return shift(hexRgb(CLASS.pal[cat0]), 0, Math.max(-9, Math.min(6, hit[2])));
-      return shift(hexRgb(CLASS.pal[cat0]), hit[1], hit[2]);
+      return shift(hexRgb(CLASS.pal[cat0]), Math.max(-10, Math.min(10, hit[1])), Math.max(-8, Math.min(8, hit[2])));
     }
     var cat = SYS_CAT[part.layer] || SYS_CAT[part.cat] || 'bone'; /* every part colored, never blank */
     var hs = hashShift(en || part.name || '');
     if (cat === 'bone' || cat === 'cartilage') return shift(hexRgb(CLASS.pal[cat]), 0, Math.max(-9, Math.min(6, hs[1])));
-    return shift(hexRgb(CLASS.pal[cat]), hs[0], hs[1]);
+    return shift(hexRgb(CLASS.pal[cat]), Math.max(-10, Math.min(10, hs[0])), Math.max(-8, Math.min(8, hs[1])));
   };
   window.ApexAnatomyStudio = { prefs: prefs, classTotal: Object.keys(CLASS.m).length, cats: CLASS.cats, palette: CLASS.pal };
 
@@ -88,7 +100,8 @@
       '.an-studio-root .an-views{top:64px}',
       '.an-top{position:absolute;top:8px;inset-inline:8px;z-index:9;display:flex;gap:8px;align-items:center;pointer-events:none}',
       '.an-top>*{pointer-events:auto}',
-      '.an-top input[type=search]{flex:1;min-width:0;padding:11px 14px;border:1px solid var(--border);border-radius:99px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);font-size:16px}',
+      '.an-top button{flex:none;white-space:nowrap;padding:9px 10px}',
+      '.an-top input[type=search]{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:99px;background:color-mix(in srgb,var(--surface) 88%,transparent);color:var(--text);font-size:16px}',
       '.an-tray{position:absolute;bottom:10px;inset-inline:10px;z-index:10;display:flex;gap:6px;padding:7px;border-radius:22px;background:color-mix(in srgb,var(--surface) 90%,transparent);border:1px solid var(--border);box-shadow:var(--shadow)} /* v5.368 no backdrop blur: repainting blur over the live canvas froze buttons after femur */',
       '.an-tray button{flex:1;min-height:56px;border:0;border-radius:16px;background:transparent;color:var(--text);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:.78rem;cursor:pointer}',
       '.an-tray button svg{width:31px;height:31px;stroke-width:1.9}',
@@ -124,6 +137,7 @@
       '.an-studio-root .apex238-panel .an-card b{font-size:1rem}',
       '.an-studio-root .apex238-panel .an-act{position:sticky;bottom:0;background:color-mix(in srgb,var(--surface) 94%,transparent);padding:6px 0 2px}',
       '.an-studio-root.focus .apex238-panel{display:none!important}',
+      '.an-layrow{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border)}.an-layrow b{flex:1;min-width:84px;font-size:.9rem}.an-layrow button{min-height:40px;padding:6px 10px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}.an-layrow button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:800}.an-laypresets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.an-laypresets button{min-height:42px;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-weight:700}',
       '.an-drawer .an-oldtools{position:static!important;inset:auto!important;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:0;background:transparent;padding:6px 0;min-height:0;overflow:visible}',
       '.an-drawer .an-bar{position:static!important;inset:auto!important}',
       '.an-drawer .apex238-viewdock{display:flex!important;flex-wrap:wrap;position:static!important}',
@@ -208,10 +222,16 @@
     var search = toolBar ? toolBar.querySelector('input[type=search]') : null;
 
     var top = el('div', 'an-top');
-    if (search) top.appendChild(search);
+    if (search) { search.placeholder = 'ابحث عن تركيب…'; top.appendChild(search); }
     var focusBtn = el('button', 'an-chip', '⛶ تركيز'); focusBtn.type = 'button';
     focusBtn.onclick = function () { setFocus(true); };
-    top.appendChild(focusBtn); root.appendChild(top);
+    var layersBtn = el('button', 'an-chip', '🧩 الطبقات'); layersBtn.type = 'button';
+    layersBtn.setAttribute('aria-label', 'اختيار الطبقات الظاهرة');
+    layersBtn.onclick = function () {
+      var open = drawers.layers && !drawers.layers.hidden; closeDrawers();
+      if (!open && drawers.layers) { drawers.layers.hidden = false; if (window.__apexPaintLayers) window.__apexPaintLayers(); }
+    };
+    top.append(layersBtn, focusBtn); root.appendChild(top);
 
     var drawers = {};
     function drawer(id, title) {
@@ -251,9 +271,9 @@
     if (subBar) dReg.appendChild(subBar);
     /* Layers: depth slider over real layer toggles + original layer bar */
     var dLay = drawer('layers', 'الطبقات — من السطحي إلى العميق');
-    var depth = el('input'); depth.type = 'range'; depth.min = '0'; depth.max = '4'; depth.step = '1'; depth.value = '4';
+    var depth = el('input'); depth.type = 'range'; depth.min = '0'; depth.max = '4'; depth.step = '1'; depth.value = '1';
     depth.style.width = '100%'; depth.setAttribute('aria-label', 'عمق التشريح الطبقي');
-    var depthLbl = el('p', 'small', 'العظم فقط');
+    var depthLbl = el('p', 'small', 'عمق الطبقات — حرّك للتقشير من السطحي إلى العميق');
     var DEPTH = [
       ['الجلد', ['skin', 'muscles', 'cardiovascular', 'nervous']],
       ['العضلات', ['muscles', 'cardiovascular', 'nervous']],
@@ -269,6 +289,83 @@
       });
     };
     dLay.append(depth, depthLbl);
+    /* Fariss 2026-12-28: clear Layers button — he chooses which layers show.
+       Each system: show / fade / hide, plus one-tap presets. Current system
+       hides via part visibility (setLayer keeps the base system), others via
+       real layer load/unload. No floating controls: button sits in top bar. */
+    var LAYERS = [['skeleton','العظام'],['muscles','العضلات'],['joints','المفاصل والأربطة'],['cardiovascular','القلب والأوعية'],['nervous','الأعصاب'],['digestive','الهضمي'],['respiratory','التنفسي'],['urinary','البولي والتناسلي'],['lymphatic','اللمفي'],['sensory','الحسي'],['endocrine','الغدد الصماء'],['skin','الجلد'],['lower-exact','الطرف السفلي الدقيق']];
+    var layStatus = el('p', 'small', 'اختر لكل طبقة: إظهار أو تعتيم أو إخفاء.');
+    layStatus.setAttribute('role', 'status');
+    var layBox = el('div', null); layBox.dataset.layersChooser = '1';
+    var layBusy = false;
+    function layState(k) {
+      var A = window.__anatomy; if (!A) return 'hide';
+      var op = (A.layerOpacity && A.layerOpacity()[k]) || 1;
+      if (k === A.curSys) {
+        var vis = A.parts.some(function (x) { return x.layer === k && x.visible; });
+        if (!vis) return 'hide';
+        return op < 0.95 ? 'fade' : 'show';
+      }
+      if (!A.layers || !A.layers()[k]) return 'hide';
+      return op < 0.95 ? 'fade' : 'show';
+    }
+    function paintLayers() {
+      layBox.textContent = '';
+      LAYERS.forEach(function (L) {
+        var k = L[0], st = layState(k);
+        var row = el('div', 'an-layrow');
+        row.appendChild(el('b', null, L[1]));
+        [['show','إظهار'],['fade','تعتيم'],['hide','إخفاء']].forEach(function (m) {
+          var b = el('button', null, m[1]); b.type = 'button';
+          b.dataset.layer = k; b.dataset.mode = m[0];
+          b.setAttribute('aria-pressed', String(st === m[0]));
+          b.disabled = layBusy;
+          b.onclick = function () { applyLayer(k, m[0]); };
+          row.appendChild(b);
+        });
+        layBox.appendChild(row);
+      });
+    }
+    window.__apexPaintLayers = paintLayers;
+    async function applyLayer(k, mode) {
+      var A = window.__anatomy; if (!A || layBusy) return;
+      layBusy = true; paintLayers();
+      layStatus.textContent = 'جارٍ تطبيق الطبقة…';
+      try {
+        if (mode === 'hide') {
+          if (A.setLayerOpacity) A.setLayerOpacity(k, 1);
+          if (k === A.curSys) A.parts.forEach(function (x) { if (x.layer === k) x.visible = false; });
+          else if (A.setLayer) await A.setLayer(k, false);
+        } else {
+          if (k === A.curSys) A.parts.forEach(function (x) { if (x.layer === k) x.visible = true; });
+          else if (A.setLayer) await A.setLayer(k, true);
+          if (A.setLayerOpacity) A.setLayerOpacity(k, mode === 'fade' ? 0.3 : 1);
+        }
+        layStatus.textContent = 'تم. اختر الطبقات كما تريد.';
+      } catch (e) { layStatus.textContent = 'تعذّر تطبيق الطبقة — أعد المحاولة.'; }
+      layBusy = false; paintLayers();
+      window.dispatchEvent(new Event('resize'));
+    }
+    var presets = el('div', 'an-laypresets');
+    [['عضلات + عظام', { skeleton: 'show', muscles: 'show' }],
+     ['عضلات فقط', { muscles: 'show' }],
+     ['عظام فقط', { skeleton: 'show' }],
+     ['أوعية + أعصاب', { cardiovascular: 'show', nervous: 'show', skeleton: 'fade' }],
+     ['إظهار الكل', null]].forEach(function (pr) {
+      var b = el('button', null, pr[0]); b.type = 'button';
+      b.onclick = async function () {
+        if (layBusy) return;
+        for (var i = 0; i < LAYERS.length; i++) {
+          var k = LAYERS[i][0];
+          var mode = pr[1] ? (pr[1][k] || 'hide') : 'show';
+          if (layState(k) !== mode) await applyLayer(k, mode);
+        }
+        paintLayers();
+      };
+      presets.appendChild(b);
+    });
+    dLay.append(presets, layStatus, layBox);
+    paintLayers();
     if (layerBar && layerBar !== toolBar) dLay.appendChild(layerBar);
     /* Tools: every original toolbar/studio control, moved as-is */
     var dTools = drawer('tools', 'أدوات');
@@ -335,7 +432,7 @@
         b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.dataset.tray = id;
         b.onclick = function () {
           var open = !drawers[id].hidden; closeDrawers();
-          if (!open) { drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') paintSystems(); }
+          if (!open) { drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') paintSystems(); if (id === 'layers') paintLayers(); }
         };
         tray.appendChild(b);
       });
