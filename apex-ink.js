@@ -18,14 +18,14 @@
 
   const css = document.createElement('style');
   css.textContent = `
-  #apex-ink-bar{position:fixed;z-index:2147483000;inset-inline-start:10px;bottom:calc(var(--bottom-h,68px) + 58px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;gap:6px;align-items:stretch;font-family:inherit;max-width:calc(100vw - 20px)}
-  @media(min-width:901px){#apex-ink-bar{bottom:calc(58px + env(safe-area-inset-bottom,0px))}}
+  #apex-ink-bar{position:relative;display:none;flex-direction:row;flex-wrap:wrap;gap:6px;align-items:center;font-family:inherit;max-width:100%}
+  
   #apex-ink-bar.on{display:flex}
-  #apex-ink-bar button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:var(--text,#111);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18);text-align:start}
+  #apex-ink-bar button{min-height:40px;padding:6px 10px;border-radius:12px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:var(--text,#111);font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.18);text-align:start}
   #apex-ink-bar button.act{background:var(--accent,#172B3A);color:#fff}
-  #apex-ink-tools{display:none;flex-direction:column;gap:6px;position:fixed;inset-inline-start:10px;bottom:calc(var(--bottom-h,68px) + 224px + env(safe-area-inset-bottom,0px));width:min(300px,calc(100vw - 20px));max-height:calc(100dvh - 340px);overflow-y:auto;overscroll-behavior:contain;padding:8px;background:var(--surface,#fff);border:1px solid var(--border,#ccc);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);box-sizing:border-box}
-  @media(min-width:901px){#apex-ink-tools{bottom:calc(224px + env(safe-area-inset-bottom,0px));max-height:calc(100dvh - 220px)}}
-  @media(max-height:600px){#apex-ink-tools{bottom:auto;top:calc(56px + env(safe-area-inset-top,0px));inset-inline-start:auto;inset-inline-end:10px;max-height:calc(100dvh - 140px)}}
+  #apex-ink-tools{display:none;flex-direction:column;gap:6px;position:absolute;inset-inline-start:0;bottom:calc(100% + 6px);z-index:60;width:min(300px,calc(100vw - 20px));max-height:min(70dvh,520px);overflow-y:auto;overscroll-behavior:contain;padding:8px;background:var(--surface,#fff);border:1px solid var(--border,#ccc);border-radius:14px;box-shadow:0 8px 30px rgba(0,0,0,.25);box-sizing:border-box}
+  
+  @media(max-height:600px){#apex-ink-tools{max-height:calc(100dvh - 120px)}}
   #apex-ink-tools>*{flex:0 0 auto}
   #apex-ink-tools.on{display:flex}
   .apex-ink-row{display:flex;gap:6px}
@@ -198,7 +198,16 @@
     if (!t) t = findTarget();
     if (!t && !paper && mode !== 'off') { mode = 'off'; tools.classList.remove('on'); cv.classList.remove('act');
       bar.querySelectorAll('[aria-pressed]').forEach((b) => { b.classList.remove('act'); b.setAttribute('aria-pressed', 'false'); }); }
-    bar.classList.toggle('on', !!t || paper);
+    /* Fariss 2026-12-28: pen/eraser never float over the screen; they live
+       inside the player/reader toolbar only, hidden when no toolbar. */
+    let dock = null;
+    if (t && !paper) {
+      const host = t.closest('.vp-stage, .pdf-viewer, .ppt-viewer, .reader, [class*="player"], [class*="reader"]') || document;
+      dock = host.querySelector('.vp-controls, .pdf-toolbar, .ppt-toolbar, .reader-toolbar, [class*="toolbar"]');
+    }
+    if (dock && bar.parentElement !== dock) dock.appendChild(bar);
+    bar.classList.toggle('on', !!dock || paper);
+    if (!dock && !paper && mode !== 'off') { mode='off'; tools.classList.remove('on'); cv.classList.remove('act'); }
     if (t !== target) { target = t; lastSig = ''; }
     if (target) {
       const k = makeKey(target);

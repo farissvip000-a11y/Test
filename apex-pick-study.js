@@ -664,20 +664,24 @@
       barEl.className = 'aps-bar'; barEl.setAttribute('aria-label', 'أدوات مذاكرة');
       document.body.appendChild(barEl);
     }
-    var reader = inReader();
-    var sig = reader ? 'reader' : 'global';
+    var reader = false; /* Fariss 2026-12-28: no floating study bar at all */
+    /* Fariss 2026-12-28: «بنك أخطائي» و«بحث في كل الملفات» مخفيان نهائيًا
+       من الواجهة؛ منطق الميزتين باقٍ في ApexPickStudy بلا زر ظاهر. */
+    if (!reader) {
+      barEl.dataset.sig = 'global';
+      barEl.innerHTML = '';
+      barEl.style.display = 'none';
+      applyPaper();
+      return;
+    }
+    barEl.style.display = '';
+    var sig = 'reader';
     if (barEl.dataset.sig !== sig) {
       barEl.dataset.sig = sig;
       barEl.innerHTML =
-        '<button type="button" data-act="mistakes">بنك أخطائي</button>' +
-        '<button type="button" data-act="search">بحث في كل الملفات</button>' +
-        (reader
-          ? '<button type="button" data-act="pageq">أسئلة من هذه الصفحة</button>' +
-            '<button type="button" data-act="index">فهرس</button>' +
-            '<button type="button" data-act="paper" aria-pressed="false">ورقي ليلي</button>'
-          : '');
-      barEl.querySelector('[data-act="mistakes"]').addEventListener('click', openMistakes);
-      barEl.querySelector('[data-act="search"]').addEventListener('click', openSearch);
+        '<button type="button" data-act="pageq">أسئلة من هذه الصفحة</button>' +
+        '<button type="button" data-act="index">فهرس</button>' +
+        '<button type="button" data-act="paper" aria-pressed="false">ورقي ليلي</button>';
       if (reader) {
         barEl.querySelector('[data-act="pageq"]').addEventListener('click', openPageQuestions);
         barEl.querySelector('[data-act="index"]').addEventListener('click', openIndex);

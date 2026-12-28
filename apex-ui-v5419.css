@@ -70,7 +70,8 @@ body.apex-selecting .apan-fab{visibility:hidden!important}
    Tools column already scrolls; cap the whole bar to the space above
    the bottom nav so pen+eraser stay reachable in landscape too. */
 #apex-ink-bar{max-height:calc(100dvh - var(--bottom-h,68px) - 132px);
-  width:min(272px,calc(100vw - 20px))}
+  width:min(272px,calc(100vw - 20px));overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;padding-inline-end:2px}
 @media (min-width:901px){
   #apex-ink-bar{max-height:calc(100dvh - 132px)}
 }
@@ -86,14 +87,12 @@ body:has(#apex-ink-tools.on) #apex-voice-saver-btn,
 body:has(#apex-ink-tools.on) .apan-fab,
 body:has(#apex-ink-tools.on) .apex-split-fab,
 body:has(#apex-ink-tools.on) #amr-fab{visibility:hidden!important}
-#apex-ink-tools{max-height:calc(100dvh - var(--bottom-h,68px) - 316px)!important}
-@media (min-width:901px){#apex-ink-tools{max-height:calc(100dvh - 300px)!important}}
-@media (max-height:500px){
-  #apex-ink-tools{inset-inline-start:auto!important;inset-inline-end:10px!important;
-    bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;
-    width:min(272px,calc(100vw - 20px))!important;
-    max-height:calc(100dvh - 84px)!important}
-}
+/* Panel lives INSIDE the 272px bar (was fixed 300px, wider than the
+   bar, so undo/clear/stop slid under the bar buttons on phones).
+   One column, one scroll: every tool reachable, nothing covered. */
+#apex-ink-tools{position:static!important;width:100%!important;max-width:100%!important;
+  max-height:none!important;overflow:visible!important;box-sizing:border-box}
+#apex-ink-tools [data-a="stop"]{position:sticky;bottom:0;z-index:1}
 .apex-ink-row .apex-ink-sw{flex:0 1 40px}
 .apex-ink-sw{height:40px!important;min-height:40px!important}
 #apex-ink-preview span{direction:ltr;unicode-bidi:isolate;font-variant-numeric:tabular-nums}
@@ -200,3 +199,21 @@ body:has(.ans) .apex-split-fab,
 body:has(#apex-vl-panel.on) .apex-split-fab,
 body:has(.atl-card) .apex-split-fab,
 body.apex-selecting .apex-split-fab{visibility:hidden!important}
+
+/* ---------- 12) notes editor + settings scroll: last controls clear
+   floaters/bottom nav (scroll-overlap leftovers from geometry gate) */
+body:has(.anm-ed) #amr-fab,body:has(.anm-ed) .apan-fab,
+body:has(.anm-ed) .apex-split-fab{visibility:hidden!important}
+#main{scroll-padding-bottom:calc(var(--bottom-h,68px) + 110px)}
+.anm-ed{scroll-padding-bottom:24px;overscroll-behavior:contain}
+@media (max-width:900px){
+  #view{padding-bottom:calc(var(--bottom-h,68px) + 110px)}
+}
+#view{padding-bottom:calc(var(--bottom-h,68px) + 120px)!important}
+body:has(.anm-ed) #main{padding-bottom:calc(var(--bottom-h,68px) + 120px)!important}
+.anm-draw{min-height:min(220px,30dvh)}
+
+/* Fariss 2026-12-28: no floating launchers covering the screen.
+   بنك أخطائي / بحث في كل الملفات / توفير النت / أدوات عائمة — مخفية نهائيًا؛
+   المنطق باقٍ ويُفتح من داخل الشاشات/المشغلات عند الحاجة فقط. */
+.aps-bar,#apex-voice-saver-btn,.apan-fab{display:none!important}
