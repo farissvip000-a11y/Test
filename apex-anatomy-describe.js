@@ -1,4 +1,7 @@
-/* APEX 27 v10 — anatomy description card (Arabic/English), device speech,
+/* APEX 27 v10 — anatomy description card (Arabic/English), deep
+   function/relations/clinical sections, NO pronunciation (Fariss order
+   2026-12-28: «النطق ما تعمله» — no speech button, no written
+   pronunciation anywhere in this module),
    improved Origin/Insertion/Action display. NEW standalone module; it does
    not touch or replace any existing file. Integration (coordinator):
      <script defer src="apex-muscle-oi-data.js?v=10"></script>  (existing)
@@ -9,8 +12,13 @@
        onShowOI:  () => { ...existing oiEndpoints/oiShow toggle... },
        onPlayAction: () => { ...existing startMuscleMotion/oiContract... } });
    Pure API (Node-testable): describe(part, opts), oiFor(part, oiData?),
-   renderHTML(desc, opts), speak(textOrDesc, opts), stopSpeaking(opts),
-   coverage(parts, oiData?).
+   renderHTML(desc, opts), coverage(parts, oiData?).
+   Deep sections (function / relations / clinical importance) carry an
+   explicit basis: 'specific' = from this structure's own data (OI
+   action, term-lens clinical note, part-of chain, neighbours),
+   'type' = general truth about its tissue/structure type, 'system' =
+   general truth about its system. Type/system lines are labelled as
+   general in the card and never presented as structure-specific facts.
    HONESTY / SOURCE LIMITS (Fariss rule: never invent, never distort):
    - Every fact below comes from data already in APEX: part fields from
      anatomy/names.json (BodyParts3D 4.0, CC BY 4.0 — names, system, type,
@@ -25,19 +33,12 @@
    - The two drawn Origin/Insertion points stay DERIVED from the muscle
      geometry (existing oiEndpoints) and are labelled approximate here;
      they are not measured attachment sites.
-   - Speech runs ONLY from speak(), which mount() calls ONLY inside a
-     button click handler. No network call is made by this module and no
-     audio file is loaded. It prefers a device-local voice
-     (localService) and, when the browser lists voices for the language
-     but none is local, refuses unless opts.allowRemoteVoice is set —
-     because some browsers' "voices" are cloud-backed and would spend
-     Fariss's mobile data. If the voice list is still empty (not loaded
-     yet) it speaks with the device default and reports voiceLocal:
-     'unknown' honestly rather than claiming offline. */
+   - No pronunciation at all (Fariss order): no speech, no phonetic
+     spelling. No network call is made by this module. */
 (function (global) {
   'use strict';
 
-  var VERSION = '10-describe-1';
+  var VERSION = '10-describe-2';
   var SYSTEM_LABEL = {
     muscles: ['الجهاز العضلي', 'Muscular system'],
     skeleton: ['الجهاز الهيكلي', 'Skeletal system'],
@@ -55,15 +56,141 @@
   };
   var SIDE_LABEL = { right: ['يمين', 'right'], left: ['يسار', 'left'] };
   var PROV_LABEL = {
-    official_partof: ['رسمي من BodyParts3D', 'official BodyParts3D part-of'],
+    official_partof: ['رسمي من Z-Anatomy', 'official Z-Anatomy part-of'],
     derived_transitive: ['مشتق بالعبور من علاقات رسمية', 'derived transitively from official relations'],
     browsing_derived: ['تجميع تصفحي للعرض، ليس علاقة رسمية', 'browsing grouping for display, not an official relation']
   };
   var LIMITS = [
-    'الوصف مركّب فقط من بيانات موجودة في APEX (أسماء وعلاقات BodyParts3D، وبيانات المنشأ/المغرز/الفعل، وعدسة المصطلحات عند تحميلها) — لا وظيفة ولا تعصيب ولا إمداد دموي يُخترع لجزء لا توجد له بيانات.',
+    'الوصف مركّب فقط من بيانات موجودة في APEX (أسماء وعلاقات Z-Anatomy، وبيانات المنشأ/المغرز/الفعل، وعدسة المصطلحات عند تحميلها) — لا وظيفة ولا تعصيب ولا إمداد دموي يُخترع لجزء لا توجد له بيانات.',
     'نقطتا المنشأ والمغرز المرسومتان على المجسم مشتقتان تقريبيتان من هندسة العضلة نفسها، وليستا موقعي ارتكاز مقاسين.',
-    'النطق بصوت جهاز المستخدم عند الضغط فقط، دون أي طلب شبكة من APEX؛ إن لم يوجد صوت محلي للغة يرفض النطق بدل استخدام صوت سحابي يستهلك البيانات، ما لم يُسمح به صراحة.'
+    'أقسام الوظيفة والأهمية السريرية موسومة بمستواها: خاصة بهذا التركيب من بياناته، أو عامة لنوعه أو جهازه — العامة ليست حقيقة خاصة بهذا التركيب بعينه.'
   ];
+
+  /* General function + clinical relevance by structure type. These are
+     textbook-level general truths about the TYPE, labelled 'type' in
+     the card; wording is hedged where exceptions exist (e.g. pulmonary
+     artery, portal vein) so nothing false is asserted. */
+  var TYPE_INFO = [
+    [/artery|arteria|arterial/i, 'شريان',
+      'وعاء ينقل الدم بعيدًا عن القلب ضمن الدورة الدموية إلى الأنسجة أو إلى الرئتين.',
+      'A vessel carrying blood away from the heart within the circulation, to the tissues or to the lungs.',
+      'يُقيَّم سريريًا بالنبض وعلامات نقص التروية؛ إصابته أو انسداده يهدد تروية ما يغذيه.',
+      'Assessed clinically by pulse and signs of ischaemia; injury or occlusion threatens perfusion of what it supplies.'],
+    [/vein|vena|venous/i, 'وريد',
+      'وعاء ينقل الدم في الجهاز الوريدي عائدًا به باتجاه القلب أو عبر الكبد في الدورة البابية.',
+      'A vessel carrying blood in the venous system, returning it toward the heart (or through the liver in the portal circulation).',
+      'يُقيَّم سريريًا بالاحتقان والوذمة وعلامات الخثار الوريدي؛ وهو موقع شائع لسحب الدم وإعطاء السوائل.',
+      'Assessed clinically for congestion, oedema and signs of venous thrombosis; a common site for blood sampling and IV access.'],
+    [/ganglion/i, 'عقدة عصبية',
+      'تجمع لأجسام خلايا عصبية خارج الجهاز العصبي المركزي، محطة ترحيل للإشارات.',
+      'A cluster of nerve cell bodies outside the central nervous system, a relay station for signals.',
+      'إصابته أو التهابه يغيّر الإشارات المارة عبره بحسب موضعه.',
+      'Injury or inflammation alters the signals passing through it, according to its site.'],
+    [/plexus/i, 'ضفيرة عصبية',
+      'شبكة تتقاطع فيها ألياف عصبية وتعيد توزيعها إلى فروع طرفية.',
+      'A network where nerve fibres intermix and redistribute into peripheral branches.',
+      'إصابة الضفيرة تسبب عجزًا حسيًا وحركيًا أوسع من إصابة عصب طرفي واحد.',
+      'Plexus injury causes wider sensory and motor loss than a single peripheral nerve lesion.'],
+    [/nerve|nervus/i, 'عصب',
+      'حزمة ألياف تنقل الإشارات العصبية بين الجهاز العصبي المركزي والأنسجة.',
+      'A bundle of fibres conducting nerve impulses between the central nervous system and the tissues.',
+      'إصابته تظهر بعجز حسي أو حركي في منطقة توزيعه، وفحصه جزء أساسي من الفحص العصبي.',
+      'Injury shows as sensory or motor deficit in its distribution; testing it is a core part of the neurological examination.'],
+    [/lymph node|nodus lymph/i, 'عقدة لمفية',
+      'محطة ترشيح للسائل اللمفي ومركز لاستجابة مناعية ضد ما يحمله اللمف.',
+      'A filter station for lymph and a centre of immune response to what the lymph carries.',
+      'تضخمها علامة سريرية مهمة توجه البحث عن التهاب أو ورم في منطقة تصريفها.',
+      'Enlargement is an important clinical sign directing the search for infection or tumour in its drainage area.'],
+    [/lymphatic|lymph/i, 'وعاء لمفي',
+      'قناة تصرّف السائل اللمفي من الأنسجة نحو العقد اللمفية ثم إلى الدم.',
+      'A channel draining lymph from the tissues toward lymph nodes and then into the blood.',
+      'انسداده أو استئصاله يسبب وذمة لمفية في منطقة تصريفه.',
+      'Obstruction or removal causes lymphoedema in its drainage area.'],
+    [/ligament/i, 'رباط',
+      'نسيج ليفي يربط عظمًا بعظم ويثبّت المفصل ويحدّ حركته الزائدة.',
+      'Fibrous tissue connecting bone to bone, stabilising the joint and limiting excess movement.',
+      'تمزقه يسبب عدم ثبات المفصل، ويُختبر سريريًا بمناورات الثبات.',
+      'Rupture causes joint instability and is tested clinically with stability manoeuvres.'],
+    [/meniscus|cartilage/i, 'غضروف',
+      'نسيج يغطي أسطح المفصل أو يبطّنه، يقلل الاحتكاك ويمتص الصدمات ويوزع الحمل.',
+      'Tissue covering or lining joint surfaces, reducing friction, absorbing shock and distributing load.',
+      'تآكله أو تمزقه مصدر شائع لألم المفصل وتيبّسه.',
+      'Wear or tearing is a common source of joint pain and stiffness.'],
+    [/bursa/i, 'جراب',
+      'كيس مملوء بسائل يقلل الاحتكاك بين الأوتار والعظام والجلد عند الحركة.',
+      'A fluid-filled sac reducing friction between tendons, bones and skin during movement.',
+      'التهابه (التهاب الجراب) يسبب ألمًا وتورمًا موضعيًا عند الحركة.',
+      'Its inflammation (bursitis) causes local pain and swelling on movement.'],
+    [/fascia|aponeurosis|retinaculum|septum/i, 'لفافة',
+      'صفيحة نسيج ضام تغلّف العضلات أو تربطها وتفصل الحجرات وتوجّه قوى الشد.',
+      'A sheet of connective tissue enclosing or linking muscles, separating compartments and directing tensile forces.',
+      'ازدياد الضغط داخل حجرة مغلقة بها حالة طارئة (متلازمة الحيز) تهدد العضلة والعصب.',
+      'Rising pressure inside a closed fascial compartment is an emergency (compartment syndrome) threatening muscle and nerve.'],
+    [/tendon/i, 'وتر',
+      'نسيج ليفي ينقل قوة انقباض العضلة إلى العظم فيحرّك المفصل.',
+      'Fibrous tissue transmitting muscle contraction force to bone, moving the joint.',
+      'تمزقه يفقد الحركة التي تخدمها عضلته، ويُفحص باختبار وظيفة العضلة.',
+      'Rupture loses the movement its muscle serves and is examined by testing that muscle.'],
+    [/muscle|musculus/i, 'عضلة',
+      'نسيج قابل للانقباض يولّد الحركة ويحافظ على الوضعية ويثبّت المفاصل.',
+      'Contractile tissue generating movement, maintaining posture and stabilising joints.',
+      'تُقيَّم سريريًا بقوة الانقباض ضد مقاومة، وضعفها يوجه لموضع الإصابة العصبية أو العضلية.',
+      'Assessed clinically by contraction strength against resistance; weakness localises nerve or muscle lesions.'],
+    [/joint|articulatio/i, 'مفصل',
+      'موضع التقاء عظمين أو أكثر يسمح بالحركة بدرجات تختلف بحسب نوع المفصل.',
+      'Where two or more bones meet, allowing movement to a degree that varies with joint type.',
+      'يُفحص سريريًا بمدى الحركة والثبات والألم، وهو موضع شائع للالتهاب والخشونة.',
+      'Examined clinically by range of movement, stability and pain; a common site of inflammation and osteoarthritis.'],
+    [/bone|os |ossa/i, 'عظم',
+      'يدعم الجسم ويحمي الأعضاء ويعمل رافعة للعضلات، ويخزن الكالسيوم ويحتوي نخاع العظم.',
+      'Supports the body, protects organs, acts as a lever for muscles, stores calcium and contains bone marrow.',
+      'كسوره من أهم إصابات الجهاز الحركي، ويُقيَّم بالألم والتشوه وفقد الوظيفة والتصوير.',
+      'Fractures are among the most important musculoskeletal injuries, assessed by pain, deformity, loss of function and imaging.'],
+    [/skin|cutis|dermis|epidermis/i, 'جلد',
+      'حاجز الجسم الأول ضد البيئة، وعضو للإحساس وتنظيم الحرارة.',
+      "The body's first barrier against the environment, and an organ of sensation and temperature regulation.",
+      'فحصه يكشف الجروح والطفح وعلامات أمراض جهازية، ومناطق إحساسه ترسم خريطة الأعصاب الجلدية.',
+      'Its examination reveals wounds, rashes and signs of systemic disease; its sensory areas map the cutaneous nerves.'],
+    [/gland|glandula/i, 'غدة',
+      'نسيج يفرز مواد فعالة؛ الغدد الصماء تفرز هرموناتها مباشرة في الدم.',
+      'Tissue secreting active substances; endocrine glands release their hormones directly into the blood.',
+      'اضطراب إفرازها يظهر بأعراض جهازية واسعة تُقيَّم بالفحص والتحاليل الهرمونية.',
+      'Disordered secretion shows with wide systemic symptoms, assessed by examination and hormone tests.']
+  ];
+  var SYSTEM_INFO = {
+    muscles: ['يولّد الحركة ويحافظ على الوضعية ويثبّت المفاصل.', 'Generates movement, maintains posture and stabilises joints.',
+      'ضعف العضلات أو ألمها يوجه الفحص العصبي العضلي.', 'Muscle weakness or pain directs the neuromuscular examination.'],
+    skeleton: ['يدعم الجسم ويحمي الأعضاء الداخلية ويعمل رافعة للحركة.', 'Supports the body, protects internal organs and acts as levers for movement.',
+      'الكسور وتشوهات العظام تُقيَّم سريريًا وبالتصوير.', 'Fractures and bone deformities are assessed clinically and by imaging.'],
+    joints: ['يربط العظام ويسمح بالحركة مع الثبات.', 'Links bones and allows movement with stability.',
+      'ألم المفصل وتيبّسه وعدم ثباته علامات سريرية أساسية.', 'Joint pain, stiffness and instability are key clinical signs.'],
+    cardiovascular: ['يضخ الدم ويوزعه على أنسجة الجسم.', 'Pumps and distributes blood to the body tissues.',
+      'اضطرابه يظهر بعلامات قلبية ووعائية تُفحص بالنبض والضغط والسماعة.', 'Its disorders show with cardiovascular signs examined by pulse, blood pressure and auscultation.'],
+    nervous: ['ينقل الإشارات ويعالجها للتحكم في الحركة والإحساس والوظائف الذاتية.', 'Conducts and processes signals controlling movement, sensation and autonomic functions.',
+      'إصاباته تُحدَّد موضعيًا بالفحص العصبي الحسي والحركي.', 'Its lesions are localised by sensory and motor neurological examination.'],
+    respiratory: ['يؤمّن تبادل الغازات بين الهواء والدم.', 'Ensures gas exchange between air and blood.',
+      'اضطرابه يظهر بضيق النفس وعلامات فحص الصدر.', 'Its disorders show with breathlessness and chest examination signs.'],
+    digestive: ['يهضم الطعام ويمتص المغذيات ويطرح الفضلات.', 'Digests food, absorbs nutrients and eliminates waste.',
+      'أعراضه تُقيَّم بفحص البطن وتاريخ الألم والهضم.', 'Its symptoms are assessed by abdominal examination and pain/digestion history.'],
+    urinary: ['يرشّح الدم ويكوّن البول ويطرحه.', 'Filters blood, forms urine and excretes it.',
+      'اضطرابه يظهر بتغير البول وعلامات احتباس السوائل.', 'Its disorders show with urine changes and fluid-retention signs.'],
+    endocrine: ['ينظم وظائف الجسم بهرمونات تُفرز في الدم.', 'Regulates body functions by hormones released into the blood.',
+      'اضطراباته جهازية واسعة وتُقيَّم بالتحاليل الهرمونية.', 'Its disorders are wide and systemic, assessed by hormone tests.'],
+    lymphatic: ['يصرّف السائل اللمفي ويشارك في المناعة.', 'Drains lymph and takes part in immunity.',
+      'تضخم العقد أو الوذمة اللمفية علامتان سريريتان موجهتان.', 'Node enlargement or lymphoedema are directing clinical signs.'],
+    sensory: ['يستقبل المنبهات الحسية ويحوّلها إشارات عصبية.', 'Receives sensory stimuli and converts them into nerve signals.',
+      'فحص الحواس جزء من الفحص العصبي والسريري العام.', 'Sensory testing is part of neurological and general clinical examination.'],
+    skin: ['يحمي الجسم وينظم الحرارة ويستقبل الإحساس.', 'Protects the body, regulates temperature and receives sensation.',
+      'فحص الجلد يكشف علامات موضعية وجهازية.', 'Skin examination reveals local and systemic signs.'],
+    'lower-exact': ['جزء من الطرف السفلي الدقيق: دعم وحركة ومشي.', 'Part of the exact lower limb: support, movement and gait.',
+      'إصاباته تؤثر في المشي وتحمل الوزن.', 'Its injuries affect gait and weight bearing.']
+  };
+  function typeInfo(part, en) {
+    var hay = en + ' ' + s(part.type);
+    for (var i = 0; i < TYPE_INFO.length; i++)
+      if (TYPE_INFO[i][0].test(hay) || TYPE_INFO[i][1] === s(part.type)) return TYPE_INFO[i];
+    return null;
+  }
 
   function s(v) { return v == null ? '' : String(v).trim(); }
   function esc(v) {
@@ -148,9 +275,15 @@
     var term = termFor(part, opts.terms);
     var isMuscle = part.system === 'muscles' || typeAr === 'عضلة';
     var oi = isMuscle ? oiFor(part, opts.oiData) : null;
+    var latin = (global.ApexAnatomyLatin && en)
+      ? global.ApexAnatomyLatin.forPart(part) : null;
     var neighbours = (opts.neighbours || []).filter(function (n) { return n && (s(n.en) || s(n.ar)); }).slice(0, 6);
 
     var linesAr = [], linesEn = [], sources = [];
+    if (latin) {
+      linesAr.push(latin.textAr + ' ' + latin.noteAr);
+      linesEn.push('Latin (TA): ' + latin.latin + '.');
+    }
     if (ar || en) {
       linesAr.push((ar || en) + (en && ar ? ' (' + en + ')' : '') +
         (side ? ' — جهة ال' + side[0] : '') + '.');
@@ -168,7 +301,7 @@
       linesEn.push('Part of: ' + chain.map(function (c) {
         return s(c.en) + ' (' + ((PROV_LABEL[c.provenance] || [])[1] || 'relation source not stated') + ')';
       }).join(' ← ') + '.');
-      sources.push('علاقات «جزء من» من BodyParts3D 4.0 (CC BY 4.0) مع إعلان مصدر كل علاقة.');
+      sources.push('علاقات «جزء من» من Z-Anatomy (CC BY-SA 4.0) مع إعلان مصدر كل علاقة.');
     }
     if (classes.length) {
       linesAr.push('تصنيف (IS-A، ليس علاقة جزء): ' +
@@ -197,6 +330,14 @@
         neighbours.map(function (n) { return s(n.en) || s(n.ar); }).join(' · ') + '.');
     }
 
+    if (isMuscle && global.ApexAnatomyPeel) {
+      var tier = global.ApexAnatomyPeel.tierOf(en);
+      if (tier > 0) {
+        linesAr.push('طبقة العمق للتقشير: ' + global.ApexAnatomyPeel.TIER_AR[tier] +
+          ' (طبقة ' + tier + ' من 4 — تصنيف تشريحي قياسي).');
+        linesEn.push('Peel depth layer: ' + tier + ' of 4.');
+      }
+    }
     var oiOut = null;
     if (isMuscle && oi) {
       var d = oi.data;
@@ -222,6 +363,72 @@
       linesEn.push('APEX has no verified Origin/Insertion/Action data for this muscle yet — nothing is invented.');
     }
 
+    /* Deep sections: function / relations / clinical importance, each
+       with an explicit basis so general type/system truth is never
+       passed off as a fact about this exact structure. */
+    var ti = typeInfo(part, en);
+    var si = SYSTEM_INFO[part.system] || null;
+    var fnSec, clinSec;
+    if (oiOut) {
+      fnSec = { basis: 'specific',
+        ar: 'وظيفتها فعلها الموثق: ' + (oiOut.action.ar || oiOut.action.en) + '.',
+        en: 'Its function is its documented action: ' + oiOut.action.en + '.' };
+    } else if (ti) {
+      fnSec = { basis: 'type', ar: ti[2], en: ti[3] };
+    } else if (si) {
+      fnSec = { basis: 'system', ar: si[0], en: si[1] };
+    } else {
+      fnSec = { basis: 'none',
+        ar: 'لا توجد في APEX بيانات وظيفة موثقة لهذا التركيب بعد.',
+        en: 'APEX has no verified function data for this structure yet.' };
+    }
+    if (term && term.clinicalAr) {
+      clinSec = { basis: 'specific',
+        ar: term.clinicalAr + '.',
+        en: 'Clinical association noted in the term lens (Arabic): ' + term.clinicalAr + '.' };
+    } else if (ti) {
+      clinSec = { basis: 'type', ar: ti[4], en: ti[5] };
+    } else if (si) {
+      clinSec = { basis: 'system', ar: si[2], en: si[3] };
+    } else {
+      clinSec = { basis: 'none',
+        ar: 'لا توجد في APEX أهمية سريرية موثقة لهذا التركيب بعد.',
+        en: 'APEX has no verified clinical-importance data for this structure yet.' };
+    }
+    var relBitsAr = [], relBitsEn = [];
+    if (chain.length) {
+      relBitsAr.push('جزء من ' + chain.map(function (c) { return s(c.ar) || s(c.en); }).join(' ← '));
+      relBitsEn.push('part of ' + chain.map(function (c) { return s(c.en); }).join(' ← '));
+    }
+    if (classes.length) {
+      relBitsAr.push('يُصنَّف ضمن ' + classes.map(function (c) { return s(c.ar) || s(c.en); }).join(' · '));
+      relBitsEn.push('classified as ' + classes.map(function (c) { return s(c.en); }).join(' · '));
+    }
+    if (neighbours.length) {
+      relBitsAr.push('يجاوره في المجسم ' + neighbours.map(function (n) { return s(n.ar) || s(n.en); }).join(' · '));
+      relBitsEn.push('neighbours in the model: ' + neighbours.map(function (n) { return s(n.en) || s(n.ar); }).join(' · '));
+    }
+    if (side) {
+      relBitsAr.push('يظهر في المجسم بجهة ال' + side[0]);
+      relBitsEn.push('shown on the ' + side[1] + ' side of the model');
+    }
+    var relSec = relBitsAr.length
+      ? { basis: 'specific', ar: relBitsAr.join('؛ ') + '.', en: relBitsEn.join('; ') + '.' }
+      : { basis: 'none',
+          ar: 'لا توجد في APEX علاقات موثقة لهذا التركيب بعد — افتح الطبقات حوله في المجسم لرؤية جيرانه.',
+          en: 'APEX has no verified relations for this structure yet — open the layers around it in the model to see its neighbours.' };
+    var BASIS_AR = { specific: 'خاص بهذا التركيب', type: 'عام لنوع التركيب', system: 'عام للجهاز', none: 'غير متوفر' };
+    var BASIS_EN = { specific: 'specific to this structure', type: 'general for its type', system: 'general for its system', none: 'not available' };
+    var sections = { function: fnSec, relations: relSec, clinical: clinSec };
+    linesAr.push('الوظيفة (' + BASIS_AR[fnSec.basis] + '): ' + fnSec.ar);
+    linesAr.push('العلاقات (' + BASIS_AR[relSec.basis] + '): ' + relSec.ar);
+    linesAr.push('الأهمية السريرية (' + BASIS_AR[clinSec.basis] + '): ' + clinSec.ar);
+    linesEn.push('Function (' + BASIS_EN[fnSec.basis] + '): ' + fnSec.en);
+    linesEn.push('Relations (' + BASIS_EN[relSec.basis] + '): ' + relSec.en);
+    linesEn.push('Clinical importance (' + BASIS_EN[clinSec.basis] + '): ' + clinSec.en);
+    if (fnSec.basis !== 'specific' || clinSec.basis !== 'specific')
+      sources.push('الوظيفة/الأهمية العامة من حقائق نوع التركيب وجهازه القياسية، موسومة بمستواها، لا من بيانات خاصة بهذا التركيب.');
+
     /* Study prompts derived only from fields above (questions, not facts). */
     var questionsAr = [], questionsEn = [];
     if (chain.length) {
@@ -241,7 +448,8 @@
       version: VERSION, en: en, ar: ar, system: s(part.system),
       systemAr: sys[0], systemEn: sys[1], typeAr: typeAr,
       side: s(part.side), fma: s(part.fma), isMuscle: isMuscle,
-      chain: chain, classes: classes, term: term, oi: oiOut,
+      chain: chain, classes: classes, term: term, oi: oiOut, latin: latin,
+      sections: sections,
       linesAr: linesAr, linesEn: linesEn,
       textAr: linesAr.join(' '), textEn: linesEn.join(' '),
       questionsAr: questionsAr, questionsEn: questionsEn,
@@ -268,9 +476,20 @@
       (desc.en && desc.ar ? ' <span dir="ltr" lang="en" style="font-weight:400">(' + esc(desc.en) + ')</span>' : '') + '</div>';
     desc.linesAr.slice(1).forEach(function (l) {
       if (desc.oi && /^(المنشأ|المغرز|الفعل) /.test(l)) return; /* OI block below */
+      if (/^(الوظيفة|العلاقات|الأهمية السريرية) \(/.test(l)) return; /* sections below */
       h += '<div class="small" style="margin:3px 0">' + esc(l) + '</div>';
     });
-    if (desc.oi) {
+    if (desc.sections) {
+      var BASIS = { specific: 'خاص بهذا التركيب', type: 'عام لنوع التركيب', system: 'عام للجهاز', none: 'غير متوفر' };
+      [['function', 'الوظيفة · Function'], ['relations', 'العلاقات · Relations'],
+       ['clinical', 'الأهمية السريرية · Clinical importance']].forEach(function (pair) {
+        var sec = desc.sections[pair[0]]; if (!sec) return;
+        h += '<div class="small" data-section="' + pair[0] + '" style="margin:6px 0">' +
+          '<b>' + esc(pair[1]) + '</b> <span class="muted">(' + esc(BASIS[sec.basis] || sec.basis) + ')</span><br>' +
+          esc(sec.ar) + '<br><span dir="ltr" lang="en">' + esc(sec.en) + '</span></div>';
+      });
+    }
+    if (desc.oi && !opts.hideOI) { /* card already shows OI+play at its top (v10) */
       h += '<div class="small" data-oi="' + esc(desc.oi.key) + '" style="margin-top:6px">' +
         oiRow('🟢 Origin · المنشأ', desc.oi.origin) +
         oiRow('🔴 Insertion · المغرز', desc.oi.insertion) +
@@ -284,73 +503,10 @@
     if (desc.questionsAr.length)
       h += '<div class="small muted" style="margin-top:6px">اسأل نفسك: ' +
         desc.questionsAr.map(esc).join(' ') + '</div>';
-    h += '<div class="an-act">' +
-      btn('speak-ar', '🔊 انطق الوصف عربي') +
-      btn('speak-en', '🔊 Speak English') +
-      btn('stop', '⏹ إيقاف النطق') +
-      btn('copy', 'نسخ الوصف') +
-      '</div>';
+    h += '<div class="an-act">' + btn('copy', 'نسخ الوصف') + '</div>';
     h += '<div class="small muted" style="margin-top:4px">' +
       desc.limits.map(esc).join(' ') + '</div>';
     return h + '</div>';
-  }
-
-  function chunkText(text, max) {
-    var parts = s(text).replace(/([.!؟?؛;])\s+/g, '$1\n').split('\n'), out = [], cur = '';
-    parts.forEach(function (p) {
-      while (p.length > max) { if (cur) { out.push(cur); cur = ''; } out.push(p.slice(0, max)); p = p.slice(max); }
-      if ((cur + ' ' + p).trim().length > max) { if (cur) out.push(cur); cur = p; }
-      else cur = (cur + ' ' + p).trim();
-    });
-    if (cur) out.push(cur);
-    return out.filter(Boolean);
-  }
-
-  /* Device speech. Call ONLY from a user press (mount does). Injectable
-     synth/Utterance for tests. Returns {ok, reason?, lang, voiceLocal,
-     chunks}. Makes no network request itself. */
-  function speak(input, opts) {
-    opts = opts || {};
-    var lang = opts.lang === 'en' ? 'en-US' : 'ar-SA';
-    var text = typeof input === 'string' ? input
-      : (opts.lang === 'en' ? (input && input.textEn) : (input && input.textAr));
-    text = s(text).slice(0, 1800);
-    var synth = opts.synth || global.speechSynthesis;
-    var Utt = opts.Utterance || global.SpeechSynthesisUtterance;
-    if (!text) return { ok: false, reason: 'empty-text', lang: lang };
-    if (!synth || typeof synth.speak !== 'function' || typeof Utt !== 'function')
-      return { ok: false, reason: 'speech-unavailable', lang: lang };
-    var voices = [];
-    try { voices = (synth.getVoices && synth.getVoices()) || []; } catch (e) { voices = []; }
-    var prefix = lang.slice(0, 2).toLowerCase();
-    var forLang = voices.filter(function (v) {
-      return s(v && v.lang).toLowerCase().indexOf(prefix) === 0;
-    });
-    var local = forLang.filter(function (v) { return v && v.localService; })[0] || null;
-    if (forLang.length && !local && !opts.allowRemoteVoice)
-      return { ok: false, reason: 'no-local-voice', lang: lang, voiceLocal: false };
-    var voice = local || forLang[0] || null;
-    try { if (synth.cancel) synth.cancel(); } catch (e) { /* ignore */ }
-    var chunks = chunkText(text, 180);
-    chunks.forEach(function (c, i) {
-      var u = new Utt(c);
-      u.lang = lang;
-      u.rate = Math.max(0.5, Math.min(1.5, Number(opts.rate) || 0.95));
-      if (voice) u.voice = voice;
-      if (i === chunks.length - 1 && typeof opts.onend === 'function') u.onend = opts.onend;
-      synth.speak(u);
-    });
-    return { ok: true, lang: lang, chunks: chunks.length,
-      voiceLocal: voice ? !!voice.localService : 'unknown',
-      voiceName: voice ? s(voice.name) : '' };
-  }
-
-  function stopSpeaking(opts) {
-    opts = opts || {};
-    var synth = opts.synth || global.speechSynthesis;
-    if (!synth || typeof synth.cancel !== 'function') return { ok: false, reason: 'speech-unavailable' };
-    try { synth.cancel(); } catch (e) { return { ok: false, reason: 'cancel-failed' }; }
-    return { ok: true };
   }
 
   /* Honest coverage report for the coordinator/Fariss: how many loaded
@@ -369,9 +525,9 @@
     };
   }
 
-  /* Render into el and wire buttons. Speech/show/play fire only on click.
-     opts: describe opts + {onShowOI(desc), onPlayAction(desc),
-     onSpeakResult(result), allowRemoteVoice}. Returns the description. */
+  /* Render into el and wire buttons. Show/play fire only on click.
+     opts: describe opts + {onShowOI(desc), onPlayAction(desc)}.
+     Returns the description. No pronunciation anywhere (Fariss order). */
   function mount(el, part, opts) {
     opts = opts || {};
     var desc = describe(part, opts);
@@ -382,13 +538,7 @@
       b.addEventListener('click', function () {
         var act = b.getAttribute ? b.getAttribute('data-apex-desc')
           : (b.dataset && b.dataset.apexDesc);
-        if (act === 'speak-ar' || act === 'speak-en') {
-          var r = speak(desc, { lang: act === 'speak-en' ? 'en' : 'ar',
-            allowRemoteVoice: !!opts.allowRemoteVoice });
-          if (typeof opts.onSpeakResult === 'function') opts.onSpeakResult(r);
-          else if (!r.ok && typeof opts.onError === 'function') opts.onError(r);
-        } else if (act === 'stop') stopSpeaking();
-        else if (act === 'show-oi' && typeof opts.onShowOI === 'function') opts.onShowOI(desc);
+        if (act === 'show-oi' && typeof opts.onShowOI === 'function') opts.onShowOI(desc);
         else if (act === 'play-action' && typeof opts.onPlayAction === 'function') opts.onPlayAction(desc);
         else if (act === 'copy') {
           try {
@@ -403,7 +553,7 @@
 
   global.ApexAnatomyDescribe = {
     version: VERSION, describe: describe, oiFor: oiFor, termFor: termFor,
-    renderHTML: renderHTML, speak: speak, stopSpeaking: stopSpeaking,
+    renderHTML: renderHTML,
     coverage: coverage, mount: mount, limits: LIMITS.slice()
   };
 })(typeof window !== 'undefined' ? window : globalThis);

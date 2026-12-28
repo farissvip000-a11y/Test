@@ -22,7 +22,7 @@ const ATTRIBUTION = 'Z-Anatomy — The libre 3D atlas of anatomy, CC BY-SA 4.0, 
 // instead of re-decimating on the phone. The adaptive guard still lowers DPR under load.
 const QUALITY = { low: { dpr: 1, labels: 8 }, med: { dpr: 1.5, labels: 14 }, high: { dpr: 2, labels: 18 } };
 const QKEY = 'apex.anatomy.quality';
-let quality = 'med'; try { const q = localStorage.getItem(QKEY); if (QUALITY[q]) quality = q; else if (window.ApexAnatomyQuality) quality = window.ApexAnatomyQuality.resolveProfile('auto').tier; } catch (e) { /* private mode */ }
+let quality = 'med'; try { const q = localStorage.getItem(QKEY); if (QUALITY[q]) quality = q; else if (window.ApexAnatomyQuality) quality = window.ApexAnatomyQuality.resolveProfile('auto').qualityKey; if (!QUALITY[quality]) quality = 'med'; } catch (e) { /* private mode */ }
 let labelCap = QUALITY[quality].labels;
 let activeDispose = null; // dispose() of the currently mounted viewer instance (GPU + observers)
 let pendingSelect = null; // part name to select after a cross-system search jump

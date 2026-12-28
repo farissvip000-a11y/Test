@@ -1,5 +1,5 @@
-// v10: apex-anatomy-describe.js — bilingual description from existing data
-// only, device speechSynthesis on press only (no network), improved
+// v10: apex-anatomy-describe.js — bilingual deep description (function/
+// relations/clinical, basis-labelled), NO pronunciation (Fariss order),
 // Origin/Insertion/Action with Snell reference + derived-points disclaimer.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
@@ -13,12 +13,13 @@ new Function('window', readFileSync(root + 'apex-muscle-oi-data.js', 'utf8'))(wi
 new Function('window', readFileSync(root + 'apex-terms-anatomy.js', 'utf8'))(win);
 new Function('window', src)(win);
 const A = win.ApexAnatomyDescribe;
-assert(A && A.describe && A.speak && A.mount && A.coverage, 'API exposed');
+assert(A && A.describe && A.mount && A.coverage, 'API exposed');
+assert(!A.speak && !A.stopSpeaking, 'no pronunciation API (Fariss order)');
 
 let pass = 0; const t = (name, fn) => { fn(); pass++; console.log('ok', name); };
 const find = (pred) => parts.find(pred);
-const biceps = find((p) => p.en === 'long head of biceps brachii' && p.side === 'right');
-const femur = find((p) => p.en === 'femur' && p.side === 'left');
+const biceps = find((p) => p.en === 'Long head of biceps brachii' && p.side === 'right');
+const femur = find((p) => p.en === 'Femur' && p.side === 'left');
 assert(biceps && femur, 'fixtures exist in names.json');
 
 t('muscle: bilingual description + OI from existing data, Snell + derived declared', () => {
@@ -31,8 +32,8 @@ t('muscle: bilingual description + OI from existing data, Snell + derived declar
   assert(d.sources.some((x) => x.includes('Snell')));
   const html = A.renderHTML(d);
   for (const s of ['Origin · المنشأ', 'Insertion · المغرز', 'Action · الفعل', 'Snell',
-    'مشتقتان تقريبيتان', 'data-apex-desc="speak-ar"', 'data-apex-desc="speak-en"',
-    'data-apex-desc="show-oi"', 'data-apex-desc="play-action"'])
+    'مشتقتان تقريبيتان', 'data-apex-desc="show-oi"', 'data-apex-desc="play-action"',
+    'data-section="function"', 'data-section="relations"', 'data-section="clinical"'])
     assert(html.includes(s), s);
   assert(!/onclick=/.test(html), 'no inline handlers (CSP-safe)');
 });
@@ -40,9 +41,8 @@ t('muscle: bilingual description + OI from existing data, Snell + derived declar
 t('non-muscle: description from names/chain/classes, no OI invented', () => {
   const d = A.describe(femur);
   assert(d.oi === null && !d.textEn.includes('Origin:'));
-  assert(d.textAr.includes('عظم الفخذ') && d.textEn.includes('femur'));
-  assert(d.textAr.includes('جزء من') && d.textAr.includes('رسمي من BodyParts3D'));
-  assert(d.textAr.includes('تصنيف (IS-A، ليس علاقة جزء)'));
+  assert(d.textAr.includes('فخذ') && d.textEn.toLowerCase().includes('femur'));
+  assert(!d.textAr.includes('المنشأ')); /* no part-of chain in Z names for femur: nothing invented */
   assert(d.questionsAr.length >= 1);
 });
 
@@ -78,57 +78,53 @@ t('XSS: part fields are escaped in HTML', () => {
   assert(!html.includes('<script>') && html.includes('&lt;script&gt;'));
 });
 
-t('no network surface in module source', () => {
-  for (const bad of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', 'http://', 'https://'])
+t('no network, no pronunciation surface in module source or card', () => {
+  for (const bad of ['fetch(', 'XMLHttpRequest', 'WebSocket', 'sendBeacon', 'http://', 'https://',
+    'speechSynthesis', 'SpeechSynthesisUtterance', 'speak-ar', 'speak-en', 'انطق'])
     assert(!src.includes(bad), bad);
-  assert(src.includes('speechSynthesis'));
+  const html = A.renderHTML(A.describe(biceps));
+  assert(!html.includes('speak') && !html.includes('انطق'));
 });
 
-function fakeSynth(voices) {
-  return { spoken: [], cancelled: 0, getVoices: () => voices,
-    cancel() { this.cancelled++; }, speak(u) { this.spoken.push(u); } };
-}
-class FakeUtt { constructor(text) { this.text = text; } }
-
-t('speak: local device voice preferred, chunked, correct lang', () => {
-  const synth = fakeSynth([
-    { name: 'Cloud AR', lang: 'ar-SA', localService: false },
-    { name: 'Local AR', lang: 'ar-EG', localService: true }]);
-  const r = A.speak('جملة أولى. ' + 'كلمة '.repeat(80) + 'نهاية.',
-    { lang: 'ar', synth, Utterance: FakeUtt });
-  assert(r.ok && r.voiceLocal === true && r.voiceName === 'Local AR' && r.chunks > 1);
-  assert(synth.spoken.every((u) => u.lang === 'ar-SA' && u.voice.name === 'Local AR'));
-  assert(synth.cancelled >= 1);
-  const en = A.speak(A.describe(biceps), { lang: 'en', synth: fakeSynth([]), Utterance: FakeUtt });
-  assert(en.ok && en.voiceLocal === 'unknown', 'empty voice list reported honestly');
+t('deep sections: function/relations/clinical bilingual with honest basis', () => {
+  const d = A.describe(biceps);
+  assert(d.sections.function.basis === 'specific', 'muscle function = documented action');
+  assert(d.sections.relations.ar.includes('يسار') || d.sections.relations.ar.includes('يمين'));
+  assert(['specific','type','system'].includes(d.sections.clinical.basis));
+  for (const k of ['function','relations','clinical']) {
+    assert(d.sections[k].ar.length > 10 && d.sections[k].en.length > 10, k);
+  }
+  assert(d.textAr.includes('الوظيفة (') && d.textAr.includes('الأهمية السريرية ('));
+  assert(d.textEn.includes('Function (') && d.textEn.includes('Clinical importance ('));
+  const f = A.describe(femur);
+  assert(f.sections.function.basis === 'type' && f.sections.function.ar.includes('رافعة'));
+  assert(f.sections.clinical.ar.includes('كسر') || f.sections.clinical.ar.includes('كسور'));
+  assert(f.textAr.includes('عام لنوع التركيب'), 'general level labelled, not passed as specific');
 });
 
-t('speak: refuses cloud-only voice by default (data protection), opt-in works', () => {
-  const synth = fakeSynth([{ name: 'Cloud EN', lang: 'en-US', localService: false }]);
-  const r = A.speak('hello', { lang: 'en', synth, Utterance: FakeUtt });
-  assert(!r.ok && r.reason === 'no-local-voice' && synth.spoken.length === 0);
-  const r2 = A.speak('hello', { lang: 'en', synth, Utterance: FakeUtt, allowRemoteVoice: true });
-  assert(r2.ok && r2.voiceLocal === false);
-  assert(!A.speak('', { synth, Utterance: FakeUtt }).ok);
-  assert(!A.speak('x', { synth: null, Utterance: null }).ok);
+t('every one of the 3398 structures gets deep sections, none empty', () => {
+  let specific = 0;
+  for (const p of parts) {
+    const d = A.describe(p);
+    for (const k of ['function','relations','clinical']) {
+      assert(d.sections[k] && d.sections[k].ar && d.sections[k].en, p.en + ' ' + k);
+    }
+    if (d.sections.function.basis === 'specific') specific++;
+  }
+  console.log('deep sections parts', parts.length, 'specific-function', specific);
+  assert(specific > 400, 'muscles with documented action');
 });
 
-t('mount: nothing speaks until a button is pressed; callbacks wired', () => {
-  const synth = fakeSynth([{ name: 'Local AR', lang: 'ar-SA', localService: true }]);
-  win.speechSynthesis = synth; win.SpeechSynthesisUtterance = FakeUtt;
-  const buttons = ['speak-ar', 'speak-en', 'stop', 'copy', 'show-oi', 'play-action'].map((act) => ({
+t('mount: callbacks wired, no speech anywhere', () => {
+  const buttons = ['copy', 'show-oi', 'play-action'].map((act) => ({
     act, fn: null, getAttribute: () => act, addEventListener(ev, fn) { this.fn = fn; } }));
   const el = { innerHTML: '', querySelectorAll: () => buttons };
-  let shown = 0, played = 0, speakResult = null;
-  const d = A.mount(el, biceps, { onShowOI: () => shown++, onPlayAction: () => played++,
-    onSpeakResult: (r) => { speakResult = r; } });
+  let shown = 0, played = 0;
+  const d = A.mount(el, biceps, { onShowOI: () => shown++, onPlayAction: () => played++ });
   assert(el.innerHTML.includes('Origin · المنشأ') && d.oi);
-  assert.equal(synth.spoken.length, 0, 'no speech on mount');
-  buttons[0].fn(); /* press speak-ar */
-  assert(synth.spoken.length > 0 && speakResult && speakResult.ok);
-  buttons[4].fn(); buttons[5].fn();
+  assert(!el.innerHTML.includes('speak'));
+  buttons[1].fn(); buttons[2].fn();
   assert.equal(shown, 1); assert.equal(played, 1);
-  buttons[2].fn(); assert(synth.cancelled >= 2, 'stop cancels');
 });
 
 console.log('PASS', pass);
