@@ -621,6 +621,15 @@
   function tDel(store, key) { return tStore(store, 'readwrite', function (os) { return os.delete(key); }); }
   function tAll(store) { return tStore(store, 'readonly', function (os) { return os.getAll(); }); }
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function sleepAbort(ms, signal) {
+    return new Promise(function (resolve, reject) {
+      if (signal && signal.aborted) { var e = new Error('Aborted'); e.name = 'AbortError'; reject(e); return; }
+      var t = setTimeout(function () { cleanup(); resolve(); }, ms);
+      function onAbort() { clearTimeout(t); cleanup(); var e = new Error('Aborted'); e.name = 'AbortError'; reject(e); }
+      function cleanup() { if (signal) signal.removeEventListener('abort', onAbort); }
+      if (signal) signal.addEventListener('abort', onAbort, { once: true });
+    });
+  }
   function withRetry(fn, tries) {
     var attempt = 0;
     function go() {
@@ -1228,7 +1237,7 @@
         } // v5.333 audio-only replies (TTS) complete too
         if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
         if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
-        return sleep(Date.now() - askStarted < 60000 ? POLL_FAST_MS : Date.now() - askStarted < 300000 ? 8000 : 15000).then(poll); // v5.391 data-quiet poll cadence
+        return sleepAbort(Date.now() - askStarted < 60000 ? POLL_FAST_MS : Date.now() - askStarted < 300000 ? 8000 : 15000, opts.signal).then(poll); // v5.391 data-quiet poll cadence
       }).catch(function (e) {
         /* v5.351: one failed poll (network drop) must not kill a job
            whose reply may already be on its way — keep polling until
@@ -1237,7 +1246,7 @@
         if (opts.signal && opts.signal.aborted) { var ea2 = new Error('Aborted'); ea2.name = 'AbortError'; throw ea2; }
         if (Date.now() > deadline) { var et2 = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et2.code = 'muse-timeout'; throw et2; }
         if (opts.onStatus) opts.onStatus('انقطع الاتصال لحظة — إعادة المحاولة تلقائيًا…');
-        return sleep(3000).then(poll);
+        return sleepAbort(3000, opts.signal).then(poll);
       });
     });
   }
@@ -1276,7 +1285,7 @@
           if (Date.now() > dlDeadline) throw new Error('تعذّر تنزيل ملف ' + name() + ' كاملًا — أعد المحاولة وسيُستأنف التنزيل من حيث وقف');
           var pr = dlProgress[m.id];
           if (opts.onStatus && pr) opts.onStatus('تنزيل ملف ' + name() + ' داخل APEX… ' + pr.done + '/' + pr.total);
-          return sleep(1000).then(waitMedia);
+          return sleepAbort(1000, opts.signal).then(waitMedia);
         });
       };
       if (rep.parts) return waitMedia();
@@ -1802,7 +1811,9 @@
       var prog = att.progress ? ' — ' + progressPct(att.progress.done, att.progress.total) +
         '% (جزء ' + att.progress.done + '/' + att.progress.total + ')' : ' — جارٍ التحميل…';
       var icw = el('span', 'ic'); icw.innerHTML = SVG[kind] || SVG.file;
-      wait.append(icw, el('span', null, (att.name || 'مرفق') + prog));
+      var progSpan = el('span', null, prog);
+      if (att.progId) progSpan.dataset.prog = att.progId;
+      wait.append(icw, el('span', null, att.name || 'مرفق'), progSpan);
       wrap.appendChild(wait); return wrap;
     }
     if (kind === 'image') {
@@ -1850,7 +1861,11 @@
     try {
       return JSON.stringify([name(), selectMode, selected, searchQuery,
         Object.keys(mediaCache).sort(),
-        upProgress, dlProgress,
+        /* v10-max: progress PERCENT excluded — every chunk tick rebuilt
+           the whole message DOM (scroll fight + image re-decode). Only
+           start/finish (keys) rebuild; % updates in place below.
+           dlFailed keys included: a failed download must repaint. */
+        Object.keys(upProgress).sort(), Object.keys(dlProgress).sort(), Object.keys(dlFailed).sort(),
         vis.map(function (m) { return [m.id, m.client_id, m.text, m.edited, m.quote, m.state, m.ts, m.pinned, m.reply_pinned,
           m.attachment_name, m.attachment_size, m.attachment_b64 ? m.attachment_b64.length : 0,
           m.reply ? [m.reply.text, m.reply.ts, m.reply.quote, m.reply.att_name, m.reply.att_size,
@@ -1870,7 +1885,13 @@
     var nearBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 160;
     var vis = visibleMsgs(msgs);
     var sig = renderSignature(vis);
-    if (sig && sig === lastRenderSig && body.childNodes.length) { foot.style.display = ''; return; }
+    if (sig && sig === lastRenderSig && body.childNodes.length) {
+      body.querySelectorAll('[data-prog]').forEach(function (n) {
+        var pr = upProgress[n.dataset.prog] || dlProgress[n.dataset.prog];
+        if (pr) n.textContent = ' — ' + progressPct(pr.done, pr.total) + '% (جزء ' + pr.done + '/' + pr.total + ')';
+      });
+      foot.style.display = ''; return;
+    }
     lastRenderSig = sig;
     var newVisible = vis.length > (render._seen || 0) || vis.some(function (m) { return m.reply && (m.reply.ts || m.ts || 0) > (render._seenTs || 0); });
     var frag = document.createDocumentFragment(); // v5.353 build off-DOM, swap once
@@ -1884,7 +1905,7 @@
         var own = mediaCache['att:' + m.client_id];
         u.appendChild(renderMedia({ b64: m.attachment_b64, url: own && own.url, blob: own && own.blob,
           name: m.attachment_name, mime: m.attachment_mime, size: m.attachment_size,
-          progress: upProgress[m.client_id] || null }));
+          progress: upProgress[m.client_id] || null, progId: m.client_id }));
       }
       if (m.text && m.text !== '(ملف)') u.appendChild(el('div', null, m.text + (m.edited ? '  (معدّلة)' : '')));
       else if (m.edited) u.appendChild(el('div', null, '(معدّلة)'));
@@ -1902,7 +1923,7 @@
           var got = mediaCache['reply:' + m.id];
           a.appendChild(renderMedia({ b64: got ? m.reply.b64 : null, url: got && got.url, blob: got && got.blob,
             name: m.reply.att_name || ('مرفق من ' + name()), mime: m.reply.att_mime,
-            size: m.reply.att_size, progress: dlProgress[m.id] || null,
+            size: m.reply.att_size, progress: dlProgress[m.id] || null, progId: m.id,
             needsDownload: !got && !dlProgress[m.id], failed: dlFailed[m.id] || null,
             onDownload: function () { downloadReplyMedia(m); } }));
         }
@@ -2501,7 +2522,7 @@
         .catch(function () { outbox.push(m0); save(OUT_KEY, outbox);
           renderStatus('ما وصلت الوسيط هسي — الرسالة محفوظة على جهازك وتُرسل تلقائيًا'); scheduleOutboxRetry(); })
         .then(function () {
-          input.value = ''; autoGrow(); quoteCtx = null; renderQuoteBar(); saveMsgs(); render(); done();
+          input.value = ''; autoGrow(); try { localStorage.removeItem('apex.muse.draft.v1'); } catch (e) {} quoteCtx = null; renderQuoteBar(); saveMsgs(); render(); done();
           refreshInbox(); schedulePoll();
         });
       return;
@@ -2527,7 +2548,7 @@
       });
     }, Promise.resolve([]));
     jobsP.then(function (jobs) {
-      input.value = ''; autoGrow(); pendingFiles = []; quoteCtx = null; renderQuoteBar(); renderChips();
+      input.value = ''; autoGrow(); try { localStorage.removeItem('apex.muse.draft.v1'); } catch (e) {} pendingFiles = []; quoteCtx = null; renderQuoteBar(); renderChips();
       saveMsgs(); render(); done();
       if (totalBytes > 10 * 1024 * 1024)
         renderStatus('رفع ' + formatSize(totalBytes) + ' — بيستهلك بيانات بنفس الحجم تقريبًا، وبيكمل لو النت قطع');
@@ -2607,7 +2628,14 @@
     input.style.height = '42px';
     input.style.height = Math.min(120, Math.max(42, input.scrollHeight)) + 'px';
   }
-  input.addEventListener('input', autoGrow);
+  /* v10-max draft: typed text survives close/reload (chat 2/10);
+     cleared only on send. Local only, zero network. */
+  var DRAFT_KEY = 'apex.muse.draft.v1';
+  try { var savedDraft = localStorage.getItem(DRAFT_KEY); if (savedDraft) { input.value = savedDraft; autoGrow(); } } catch (e) {}
+  input.addEventListener('input', function () {
+    autoGrow();
+    try { if (input.value) localStorage.setItem(DRAFT_KEY, input.value); else localStorage.removeItem(DRAFT_KEY); } catch (e) {}
+  });
   input.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } });
   fileBtn.onclick = function () {
     openMenu('إرفاق', [

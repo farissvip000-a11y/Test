@@ -421,10 +421,13 @@
     cv.setAttribute('role', 'img');
     cv.setAttribute('aria-label', L('محاكاة حية متحركة لوظيفة الجهاز', 'Live animated simulation of the system function'));
     var status = el('p', 'small'); status.setAttribute('aria-live', 'polite');
-    var on = true;
-    var play = btn(L('⏸ إيقاف الحركة', '⏸ Pause motion'), function () {
+    var GLYPH = { skeleton: '🦴', muscles: '💪', joints: '🦵', cardiovascular: '❤️', nervous: '🧠', digestive: '🍽', respiratory: '🫁', urinary: '🫘', lymphatic: '🌿', sensory: '👁', endocrine: '🧪', skin: '🧴', 'lower-exact': '🦵' };
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var on = !reduced, visible = true;
+    var play = btn(on ? L('⏸ إيقاف الحركة', '⏸ Pause motion') : L('▶ تشغيل الحركة', '▶ Play motion'), function () {
       on = !on; play.textContent = on ? L('⏸ إيقاف الحركة', '⏸ Pause motion') : L('▶ تشغيل الحركة', '▶ Play motion');
     });
+    if (window.IntersectionObserver) new IntersectionObserver(function (es) { visible = es[0].isIntersecting; }).observe(cv);
     wrap.append(cv, status, play);
     var stages = LIVING[key] || LIVING.cardiovascular;
     var g = cv.getContext('2d'), t = 0, last = performance.now();
@@ -436,7 +439,7 @@
       wasConnected = true;
       now = (typeof now === 'number' && isFinite(now)) ? now : performance.now();
       var dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-      if (on) t = (t + dt / 9) % 1;
+      if (on && visible && !document.hidden) t = (t + dt / 9) % 1; /* offscreen/hidden: no motion, no battery drain */
       var W = cv.width, H = cv.height, stage = Math.min(2, Math.floor(t * 3));
       g.clearRect(0, 0, W, H);
       var grad = g.createLinearGradient(0, 0, W, H);
@@ -451,8 +454,8 @@
       var pulse = 1 + 0.10 * Math.sin(now / 280);
       g.fillStyle = 'rgba(255,180,90,.92)';
       g.beginPath(); g.ellipse(W / 2, H * 0.55, 54 * pulse, 74 * pulse, 0, 0, 7); g.fill();
-      g.fillStyle = '#241300'; g.font = '800 30px system-ui'; g.textAlign = 'center';
-      g.fillText('⚙', W / 2, H * 0.55 + 10);
+      g.font = '44px system-ui'; g.textAlign = 'center';
+      g.fillText(GLYPH[key] || '🧍', W / 2, H * 0.55 + 16); /* the organ itself, not a generic gear */
       // particles: colour changes after the gate (function happens there)
       dots.forEach(function (d, i) {
         var p = (d.p + t) % 1;
@@ -535,7 +538,7 @@
     [['rbc', '🔴 كريات حمراء 45%', '🔴 RBC 45%'], ['wbc', '⚪ كريات بيضاء <1%', '⚪ WBC <1%'],
      ['plt', '🟡 صفائح <1%', '🟡 Platelets <1%'], ['plasma', '🟠 بلازما 55%', '🟠 Plasma 55%']
     ].forEach(function (c) {
-      var b = btn(c[2], function () {
+      var b = btn(L(c[1], c[2]), function () {
         st.show[c[0]] = !st.show[c[0]];
         b.setAttribute('aria-pressed', String(st.show[c[0]]));
         b.style.opacity = st.show[c[0]] ? '1' : '.45';
@@ -553,7 +556,7 @@
     var grid = el('div', 'apex237-grid');
     var detail = el('div', 'apex235-body');
     SYSTEMS_FN.forEach(function (s) {
-      grid.append(btn(s[2], function () {
+      grid.append(btn(L(s[1], s[2]), function () {
         detail.textContent = '';
         var stageEls = [];
         if (window.ApexDeviceFn && ApexDeviceFn.systemStage) {
@@ -566,7 +569,7 @@
             });
           } catch (e) { stageEls = []; }
         }
-        detail.append(el('h3', null, s[2]), livingCanvas(s[0]));
+        detail.append(el('h3', null, L(s[1], s[2])), livingCanvas(s[0]));
         stageEls.forEach(function (x) { detail.append(x); });
         detail.append(
           el('p', null, L(s[3], s[4])),

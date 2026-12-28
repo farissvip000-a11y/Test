@@ -760,4 +760,18 @@
 
   global.ApexMotivator = { mountHome: mountHome, mountSettings: mountSettings,
     mountKnowledge: mountKnowledge, core: Core };
+  /* audit fix: this script is deferred, so the first home render can run
+     before ApexMotivator exists and leave an empty host forever. When the
+     module becomes ready, remount into any host already on screen (a host
+     created later mounts itself, since ApexMotivator exists by then). */
+  try {
+    if (typeof document !== 'undefined') {
+      var mh = document.getElementById('apex-motivator-home');
+      if (mh && !mh.firstChild) mountHome(mh);
+      var ms = document.getElementById('apex-motivator-settings');
+      if (ms && !ms.firstChild) mountSettings(ms);
+      var mk = document.getElementById('apex-knowledge-map');
+      if (mk && !mk.firstChild) mountKnowledge(mk);
+    }
+  } catch (e) { console.warn('motivator remount', e); }
 })(typeof window !== 'undefined' ? window : globalThis);

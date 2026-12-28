@@ -543,6 +543,7 @@ function generatorCard(allDocs) {
   const instr = h('textarea', { rows: 2, maxlength: 500, placeholder: t('ai_instr_ph'), style: { direction: 'auto' } });
   const out = h('div', { class: 'mt' }); const status = h('div', { class: 'small muted mt-s' });
   const genBtn = h('button', { class: 'btn', onclick: generate, html: icon('ai') + `<span>${t('ai_generate')}</span>` });
+  const elapsedEl = h('span', { class: 'small muted', 'aria-live': 'polite' });
   kindSel.addEventListener('change', () => { typesRow.hidden = diff.parentElement.hidden = kindSel.value === 'cards'; });
 
   async function sourceText() {
@@ -566,13 +567,14 @@ function generatorCard(allDocs) {
   async function generate() {
     out.textContent = ''; const key = keyIn.value.trim(); if (!key && !PROVIDERS[provider].noKey) { status.textContent = t('ai_need_key'); return; } setKey(key, provider); setModel(chosenModel(), provider);
     genBtn.disabled = true; status.textContent = t('ai_working');
+    const __t0 = Date.now(); const __tick = () => { elapsedEl.textContent = '⏱ ' + Math.round((Date.now() - __t0) / 1000) + 's'; }; __tick(); const __timer = setInterval(__tick, 1000);
     try {
-      const { text, doc } = await sourceText(); const n = Math.max(3, Math.min(30, Number(count.value) || 10)); status.textContent = t('ai_working');
+      const { text, doc } = await sourceText(); if (sourceTooShort(text)) { status.textContent = 'نص المصدر قصير جدًا لصنع أسئلة حقيقية من محتواه — اختر ملفًا أو صفحات فيها نص علمي كافٍ، وما حنخترع أسئلة من العنوان.'; return; } const n = Math.max(3, Math.min(30, Number(count.value) || 10)); status.textContent = t('ai_working');
       if (kindSel.value === 'questions') {
         const types = typeBoxes.filter((x) => x.cb.checked).map((x) => x.k); if (!types.length) { status.textContent = t('ai_pick_type'); return; }
         const instructions = instr.value.trim().slice(0, 500);
         const raw = await callModel({ provider, apiKey: key, model: chosenModel(), onStatus: (x) => { status.textContent = x; }, prompt: buildQuestionsPrompt(text, { n, types, difficulty: diff.value, instructions }) });
-        const qs = parseQuestions(raw, diff.value === 'mixed' ? 'medium' : diff.value); if (!qs.length) throw new AiError('parse', 'empty'); showQuestions(qs, doc);
+        const qs = parseQuestions(raw, diff.value === 'mixed' ? 'medium' : diff.value); if (qs.rejectedMeta) status.textContent = 'رُفضت ' + qs.rejectedMeta + ' أسئلة ميتا محليًا بلا طلب إضافي.'; if (!qs.length) throw new AiError('parse', 'empty'); showQuestions(qs, doc);
       } else {
         const raw = await callModel({ provider, apiKey: key, model: chosenModel(), onStatus: (x) => { status.textContent = x; }, prompt: buildCardsPrompt(text, { n, instructions: instr.value.trim().slice(0, 500) }) });
         const cs = parseCards(raw); if (!cs.length) throw new AiError('parse', 'empty'); showStudioCards(cs, doc);
@@ -581,7 +583,7 @@ function generatorCard(allDocs) {
     } catch (e) {
       console.error(e);
       status.textContent = e.name === 'AbortError' ? '' : t({ network: 'ai_err_network', auth: 'ai_err_auth', rate: 'ai_err_rate', nosrc: 'ai_err_nosrc', model: 'ai_err_model', notext: 'ai_err_notext', parse: 'ai_err_parse', range: 'ai_bad_range' }[e.code] || 'ai_err_generic', { msg: e.message });
-    } finally { clearInterval(__timer); elapsedEl.textContent = ''; cancelBtn.hidden = true; genBtn.disabled = false; }
+    } finally { clearInterval(__timer); elapsedEl.textContent = ''; genBtn.disabled = false; }
   }
   // Attach a best-effort source location to AI questions. If the search index
   // has not been built yet, extract page-by-page text from the original file.
@@ -615,27 +617,48 @@ function generatorCard(allDocs) {
     } catch (e) { return { sourceDocId: doc.id }; }
   }
   const qLabel = (q) => (q.type === 'blank' ? q.text.replace(/\[\[([^\]|]+)[^\]]*\]\]/g, '[$1]') : q.text);
+  const _hashStr = (t) => { let h1 = 5381, h2 = 52711; const str = String(t || ''); for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (Math.imul(h1, 33) ^ c) | 0; h2 = (Math.imul(h2, 31) + c) | 0; } return str.length + ':' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
   function showQuestions(qs, doc) {
     const boxes = qs.map((q) => { const cb = h('input', { type: 'checkbox', checked: true }); return { q, cb }; });
-    out.append(h('div', { class: 'small muted mb' }, t('ai_review_hint')), boxes.map(({ q, cb }) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb,
+    out.append(h('div', { class: 'small muted mb' }, t('ai_review_hint')), ...boxes.map(({ q, cb }) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb,
       h('div', { class: 'grow' }, h('div', { class: 'small muted' }, `${t('qt_' + q.type)} · ${t('diff_' + q.difficulty)}`), h('div', { style: { direction: 'auto' } }, qLabel(q)),
         q.type === 'mcq' ? h('ol', { class: 'small muted', style: { margin: '4px 0 0', paddingInlineStart: '20px' } }, q.options.map((o, i) => h('li', { style: i === q.correct ? { fontWeight: 700, color: 'var(--ok, #15803d)' } : null }, o))) : null,
         q.type === 'tf' ? h('div', { class: 'small muted' }, q.correct ? t('true') : t('false')) : null, q.type === 'short' ? h('div', { class: 'small muted' }, q.answers.join(' | ')) : null))),
-      h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: async () => {
+      h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: async (ev) => {
         const pick = boxes.filter((x) => x.cb.checked).map((x) => x.q); if (!pick.length) return;
-        for (const q of pick) await db.create('questions', { ...q, ...(await sourcePageForQuestion(doc, q) || {}), subjectId: doc?.subjectId || null, sourceDocId: doc?.id || null, source: 'ai' }, 'q');
-        toast(t('ai_saved_questions', { n: pick.length }), 'ok'); go('exams');
+        ev.currentTarget.disabled = true;
+        /* deterministic ids + existing check: retry after a partial
+           save completes only the missing, never duplicates */
+        const existing = new Set((await db.getAll('questions')).map((q) => q.id));
+        let saved = 0, already = 0, failed = 0;
+        for (const q of pick) {
+          const id = 'q-gen-' + _hashStr('questions|' + (doc?.subjectId || '') + '|' + q.text + '|' + (q.options || []).join('|') + '|' + (q.correct ?? ''));
+          if (existing.has(id)) { already++; continue; }
+          try { await db.create('questions', { ...q, id, ...(await sourcePageForQuestion(doc, q) || {}), subjectId: doc?.subjectId || null, sourceDocId: doc?.id || null, source: 'ai', genFingerprint: id }, 'q'); existing.add(id); saved++; }
+          catch (e) { failed++; }
+        }
+        if (!failed) { toast(t('ai_saved_questions', { n: saved + already }) + (already ? ` (${already} موجودة أصلًا، بلا تكرار)` : ''), 'ok'); go('exams'); }
+        else { ev.currentTarget.disabled = false; toast(`⚠️ جزئي: حُفظ ${saved} وفشل ${failed} من ${pick.length} — أعد الضغط لإكمال الفاشل فقط دون تكرار.`, 'err'); }
       }, html: icon('check') + `<span>${t('ai_save_questions')}</span>` })));
   }
   function showStudioCards(cs, doc) {
     const boxes = cs.map((c) => ({ c, cb: h('input', { type: 'checkbox', checked: true }) }));
-    out.append(h('div', { class: 'small muted mb' }, t('ai_review_hint')), boxes.map(({ c, cb }) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb, h('div', { class: 'grow', style: { direction: 'auto' } }, h('b', null, c.front), h('div', { class: 'small muted' }, c.back)))),
-      h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: async () => {
+    out.append(h('div', { class: 'small muted mb' }, t('ai_review_hint')), ...boxes.map(({ c, cb }) => h('label', { class: 'list-item', style: { alignItems: 'flex-start', gap: '10px' } }, cb, h('div', { class: 'grow', style: { direction: 'auto' } }, h('b', null, c.front), h('div', { class: 'small muted' }, c.back)))),
+      h('div', { class: 'row mt' }, h('button', { class: 'btn', onclick: async (ev) => {
         const pick = boxes.filter((x) => x.cb.checked).map((x) => x.c); if (!pick.length) return;
-        const name = doc?.name || t('ai_deck_default'); const decks = await db.getAll('decks'); let deck = decks.find((d) => d.name === name && !d.parentId); if (!deck) deck = await db.create('decks', { name, parentId: null }, 'deck');
+        ev.currentTarget.disabled = true;
+        const name = doc?.name || t('ai_deck_default'); const decks = await db.getAll('decks'); let deck = decks.find((d) => d.name === name && !d.parentId); if (!deck) deck = await db.create('decks', { id: 'deck-gen-' + _hashStr(name), name, parentId: null }, 'deck');
         const now = Date.now();
-        for (const c of pick) await db.create('cards', { deckId: deck.id, noteId: db.uid('note'), guid: db.uid('g').slice(2), ord: 0, type: 'basic', fields: { front: esc(c.front), back: esc(c.back) }, tags: ['ai-generated'], ...newSchedule(now) }, 'card');
-        toast(t('ai_cards_made', { n: pick.length, d: name }), 'ok'); go('flashcards/deck/' + deck.id);
+        const existing = new Set((await db.getAll('cards')).map((c) => c.id));
+        let saved = 0, already = 0, failed = 0;
+        for (const c of pick) {
+          const id = 'card-gen-' + _hashStr('cards|' + deck.id + '|' + c.front + '|' + c.back);
+          if (existing.has(id)) { already++; continue; }
+          try { await db.create('cards', { id, deckId: deck.id, noteId: 'note-' + id, guid: id.slice(-12), ord: 0, type: 'basic', fields: { front: esc(c.front), back: esc(c.back) }, tags: ['ai-generated'], genFingerprint: id, ...newSchedule(now) }, 'card'); existing.add(id); saved++; }
+          catch (e) { failed++; }
+        }
+        if (!failed) { toast(t('ai_cards_made', { n: saved + already, d: name }) + (already ? ` (${already} موجودة أصلًا، بلا تكرار)` : ''), 'ok'); go('flashcards/deck/' + deck.id); }
+        else { ev.currentTarget.disabled = false; toast(`⚠️ جزئي: حُفظ ${saved} وفشل ${failed} من ${pick.length} — أعد الضغط لإكمال الفاشل فقط دون تكرار.`, 'err'); }
       }, html: icon('check') + `<span>${t('ai_save_cards')}</span>` })));
   }
   syncProvider();
@@ -644,7 +667,7 @@ function generatorCard(allDocs) {
     h('div', { class: 'grid cols-3' }, h('div', { class: 'field' }, h('label', null, t('ai_provider')), provSel), h('div', { class: 'field' }, keyLbl, keyIn, keyHelp, h('label', { class: 'row gap-s mt-s' }, rememberKey, h('span', null, getLang() === 'ar' ? 'حفظ مفتاحي محليًا على هذا الجهاز فقط عند الاستخدام' : 'Save my key locally on this device only when used')), h('button', { class: 'btn ghost small mt-s', type: 'button', onclick: () => { clearKey(provider); keyIn.value = ''; rememberKey.checked = true; } }, getLang() === 'ar' ? 'مسح المفتاح الحالي الآن' : 'Clear current key now'), h('p', { class: 'small muted mt-s' }, getLang() === 'ar' ? 'لا يوجد مفتاح افتراضي أو مضمّن من عندنا. عند الاستخدام يُحفظ مفتاحك محليًا على هذا الجهاز فقط إذا تركت الخيار مفعّلًا؛ localStorage ليس تشفيرًا قويًا، والمفتاح مستبعد من النسخ والتصدير والسجلات والمهام.' : 'There is no default or embedded key from us. When used, your key is saved locally on this device only if you leave the option enabled; localStorage is not strong encryption, and the key is excluded from backups, export, logs and tasks.')), h('div', { class: 'field' }, h('label', null, t('ai_model')), modelSel, custom)),
     h('div', { class: 'field' }, h('label', null, t('ai_source')), docSel), rangeBox, h('div', { class: 'field' }, paste), h('div', { class: 'field' }, h('label', null, t('ai_instructions')), instr),
     h('div', { class: 'grid cols-3' }, h('div', { class: 'field' }, h('label', null, t('ai_what')), kindSel), h('div', { class: 'field' }, h('label', null, t('ai_count')), count), h('div', { class: 'field' }, h('label', null, t('difficulty')), diff)),
-    typesRow, h('div', { class: 'row mt' }, genBtn), status, out);
+    typesRow, h('div', { class: 'row mt gap-s' }, genBtn, elapsedEl), status, out);
 }
 
 };
@@ -661,6 +684,7 @@ Object.defineProperty(exports,'aiTileBtn',{enumerable:true,get:()=>aiTileBtn});
 Object.defineProperty(exports,'aiPageBtn',{enumerable:true,get:()=>aiPageBtn});
 Object.defineProperty(exports,'aiGenBtn',{enumerable:true,get:()=>aiGenBtn});
 Object.defineProperty(exports,'aiExplainPage',{enumerable:true,get:()=>aiExplainPage});
+Object.defineProperty(exports,'_adjustSlideCount',{enumerable:true,get:()=>adjustSlideCount});
 Object.defineProperty(exports,'_visual',{enumerable:true,get:()=>({findVisualPages,pdfAssets,findVisualSlides,pptxAssets})});
 // AI entry points used across the app (library, flashcards, exams). Nothing here touches the network until the user clicks;
 // offline, the buttons just explain that AI needs internet and everything else keeps working.
@@ -708,6 +732,37 @@ async function buildPptxResilient(slides, opts) {
   }
 }
 
+/* v10 exact slide count without an extra model request: split the
+   richest content slide (bullets/items/steps/terms halves, continuation
+   title) to grow, merge the two shortest adjacent content slides to
+   shrink. Never invents content; if nothing can split/merge, returns
+   the deck unchanged and the caller declares the difference. */
+function adjustSlideCount(slidesIn, want) {
+  const slides = (slidesIn || []).slice();
+  if (!want || want < 1) return slides;
+  const rich = (s) => Math.max((s.bullets || []).length, (s.items || []).length, (s.steps || []).length, (s.terms || []).length);
+  let guard = 0;
+  while (slides.length < want && guard++ < 200) {
+    let bi = -1, bv = 1;
+    slides.forEach((s, i) => { if (s.layout !== 'title' && rich(s) > bv) { bv = rich(s); bi = i; } });
+    if (bi < 0) break;
+    const s = slides[bi], half = (a) => Math.ceil(a.length / 2);
+    const a = { ...s }, b = { ...s, title: String(s.title || '') + ' (تابع)' };
+    for (const k of ['bullets', 'items', 'steps', 'terms']) if (Array.isArray(s[k]) && s[k].length > 1) { a[k] = s[k].slice(0, half(s[k])); b[k] = s[k].slice(half(s[k])); }
+    slides.splice(bi, 1, a, b);
+  }
+  guard = 0;
+  while (slides.length > want && guard++ < 200) {
+    let bi = -1, bv = Infinity;
+    for (let i = 1; i < slides.length - 1; i++) { const v = rich(slides[i]) + rich(slides[i + 1]); if (slides[i].layout !== 'title' && v < bv) { bv = v; bi = i; } }
+    if (bi < 0) break;
+    const a = slides[bi], b = slides[bi + 1], m = { ...a };
+    for (const k of ['bullets', 'items', 'steps', 'terms']) if (Array.isArray(a[k]) || Array.isArray(b[k])) m[k] = [...(a[k] || []), ...(b[k] || [])];
+    m.notes = [a.notes, b.notes].filter(Boolean).join('\n');
+    slides.splice(bi, 2, m);
+  }
+  return slides;
+}
 const KINDS = ['txt', 'docx', 'pptx', 'pdf'];
 const aiAvailable = (d) => !!d && KINDS.includes(d.kind);
 const online = () => navigator.onLine !== false;
@@ -788,11 +843,15 @@ function aiMenu(d, opts) {
     (async () => {
       let file = null;
       try { const blob = await repo.getBlob(d.blobId); if (blob) file = new File([blob], d.fileName || ((d.name||'source') + (d.kind && !/\./.test(d.name||'') ? '.'+d.kind : '')), { type: d.mime || blob.type || '' }); } catch (e) { /* open without preset, honest */ }
-      window.ApexGenerate.open('ppt', {
+      window.ApexGenerate.open((d.kind === 'video' || /^video\//.test(d.mime || '')) ? 'video-translate' : 'ppt', {
         file, sourceFolder: { subjectId: d.subjectId || null, folderId: d.folderId || null }, fileName: d.name || '',
         prompt: L('من ملف: ', 'From file: ') + (d.name || ''),
         tools: [
           { label: '💬 ' + L('شرح — اسأل عن الملف', 'Explain — ask about the file'), sub: L('دردشة شرح: اختر Gemini أو ' + (ai.museName ? ai.museName() : 'Muse'), 'Explanation chat: choose Gemini or Muse'), fn: () => aiAsk(d) },
+          ...((d.kind === 'video' || /^video\//.test(d.mime || '')) ? [
+            { label: '🎞️ ' + L('ترجمة الفيديو', 'Translate video'), sub: L('اختر جيمني أو زولاي — تبدأ فعليًا من هنا', 'Choose Gemini or Zolai — starts for real from here'), fn: () => window.ApexGenerate.open('video-translate', { file, fileName: d.name || '' }) },
+            { label: '🎙️ ' + L('تفريغ الفيديو', 'Transcribe video'), sub: L('اختر جيمني أو زولاي — تفريغ بتوقيتات', 'Choose Gemini or Zolai — timed transcript'), fn: () => window.ApexGenerate.open('transcribe', { file, fileName: d.name || '' }) },
+          ] : []),
         ],
         /* v5.405 Fariss: duplicate paths unified — the old cards/questions/
            PPT-Studio/audio-explanation tools are gone from under the kinds;
@@ -1103,7 +1162,7 @@ function loadPptStudio() {
   if (window.ApexPptStudio) return Promise.resolve(window.ApexPptStudio);
   if (!__psLoad) __psLoad = new Promise((res, rej) => {
     const sc = document.createElement('script');
-    sc.src = 'apex-ppt-studio.js?v=5.304';
+    sc.src = 'apex-ppt-studio.js?v=10';
     sc.onload = () => (window.ApexPptStudio ? res(window.ApexPptStudio) : rej(new Error('ppt studio module missing')));
     sc.onerror = () => { __psLoad = null; sc.remove(); rej(new Error('ppt studio load failed')); };
     document.head.append(sc);
@@ -1229,7 +1288,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   const rangeBox = h('div', { class: 'field', hidden: true }, h('label', null, t('ai_pages')), h('div', { class: 'ppt-range' }, pFrom, h('span', { class: 'muted', 'aria-hidden': 'true' }, '–'), pTo));
   const updRange = () => { const d = docs.find((x) => x.id === docSel.value); rangeBox.hidden = !(d && (d.kind === 'pdf' || d.kind === 'pptx')); topicBox.hidden = docSel.value !== '__topic__'; embedBox.hidden = rangeBox.hidden; forceBox.hidden = !(d && d.kind === 'pdf'); verbBox.hidden = docSel.value === '__topic__'; };
   docSel.addEventListener('change', updRange); updRange();
-  const count = h('select', null, [0, 6, 8, 10, 12, 16, 20, 24, 30, 40, 60, 100].map((v) => h('option', { value: v, selected: v === 0 }, v === 0 ? L('تلقائي (حسب المحتوى)', 'Auto (by content)') : String(v))));
+  const count = h('select', null, [0, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 18, 20, 24, 30, 40, 60, 100].map((v) => h('option', { value: v, selected: v === 0 }, v === 0 ? L('تلقائي (حسب المحتوى)', 'Auto (by content)') : String(v))));
   const langSel = h('select', null, h('option', { value: 'auto' }, L('نفس لغة الملف', 'Same as the source')), h('option', { value: 'ar' }, 'العربية'), h('option', { value: 'en' }, 'English'), h('option', { value: 'both' }, L('عربي + English (ملف واحد)', 'Arabic + English (one file)')));
   // Fariss 2026-12-22: full font-size control, remembered across sessions.
   const FONT_KEY = 'apex-ppt-font-scale';
@@ -1393,7 +1452,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         if (genPlace && genPlace.pptPrompt) {
           prompt = '[APEX-GENERATE kind=ppt out=file]\n'
             + genPlace.pptPrompt(subjectTxt, { pptDesign, pptDevice, pptDesignPrompt,
-                pptDesc: instr.value.trim() })
+                pptDesc: instr.value.trim(), slideCount: wantSlides || 0 })
             + (studioNotes ? '\nاختيارات المستخدم في الاستوديو:\n' + studioNotes : '');
         } else {
           /* Fallback if the generate place failed to load: same marker,
@@ -1407,6 +1466,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
             + 'وتركيب اللوحة يطلع من محتوى الشريحة. دي أمثلة على الروح بس، ما أشكال مطلوبة: افهم الفكرة وتصرّف بحرية زي ما كل شريحة تطلب، '
             + 'الهوية والألوان والطابع واحد في العرض كله، وكل لوحة ليها تركيبها الخاص.\n'
             + (instr.value.trim() ? 'وده وصف المستخدم بكلماته للي عايزه: «' + instr.value.trim() + '»\n' : '')
+            + (wantSlides ? 'عدد الشرائح الملزم من مركز التوليد: ' + wantSlides + ' شريحة بالضبط — لا أكثر ولا أقل.\n' : '')
             + (studioNotes ? 'اختيارات المستخدم في الاستوديو:\n' + studioNotes + '\n' : '')
             + 'توازن الشرح والصور (فارس 2026-12-25: «الشرح والصور متناسقات يكونن ما تركز علي الصور اكتر»): الشرح والصور متوازنان متناسقان في كل لوحة، وما في تركيز على الصور أكثر من الشرح. الشرح المفصل كامل ومقروء بحجم ومساحة كافيين، لا يزاحمه الرسم ولا الشخصية ولا يضغطه ولا يصغّر خطه؛ والرسم والشخصية يخدمان الشرح ويوضحانه، ما يسرقان مساحته. لو ضاقت اللوحة، زِد عدد اللوحات بدل ضغط الشرح.\nشعار APEX (فارس 2026-12-25: «عايز شعار apex يظهر دائم في الشيتات» و«في كل ملف يتولد بيهو»): شعار APEX 27 يظهر دائمًا في كل ملف مولّد عبر APEX/زولاي — PPT وPDF وصور وبطاقات وأسئلة وملخصات وخرائط ذهنية وأي ملف مولّد آخر — مدمجًا في هوية/تصميم الملف بمكان ثابت واضح لا يزاحم المحتوى ولا الشرح ولا الرسم ولا يُقص، وبنفس الهوية عبر الملف كله.\n'
             + 'عدد السلايدات: ما في عدد ثابت مفروض أبدًا — لا 8 ولا غيرها (8 كانت عدد تجربة قبول سابقة فقط، ما قاعدة). لو وصف المستخدم ذكر عددًا صريحًا التزم بيهو بالضبط، ولو ما ذكر عددًا فالعدد يحدده محتوى المصدر وتغطيته الكاملة: سلايدات بعدد ما يحتاجه الدرس كاملًا بلا ضغط ولا حذف ولا اختصار لإدخاله في أي عدد جاهز.\nارجع بملف PPTX نفسه مرفقًا، خفيف الحجم على نت المستخدم.';
@@ -1459,7 +1519,13 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
           lastSent.pptClass = pptClass;
           localStorage.setItem('apex_ppt_studio_last_sent', JSON.stringify(lastSent));
         } catch (e) {}
-        status.textContent = L(`✅ وصل العرض من ${museName()} في ${secs} ثانية — ${classLabel} — محفوظ في وسائطي والمكتبة.`, `✅ Deck arrived from your Muse in ${secs}s — ${classLabel} — saved in My Media and the library.`);
+        const countMismatch = wantSlides && pptClass && pptClass.slides && pptClass.slides !== wantSlides;
+        const countUnverified = wantSlides && !(pptClass && pptClass.slides);
+        status.textContent = countMismatch
+          ? L(`⚠️ جزئي: طلبت ${wantSlides} شريحة بالضبط ووصل ${pptClass.slides} — ${classLabel} — الملف محفوظ للفحص ولا يُحسب مطابقًا للعدد الملزم.`, `⚠️ Partial: requested exactly ${wantSlides} slides, got ${pptClass.slides} — ${classLabel} — saved for inspection, not counted as matching the binding count.`)
+          : countUnverified
+          ? L(`⚠️ وصل العرض لكن تعذّر التحقق من عدد الشرائح مقابل ${wantSlides} الملزمة — ${classLabel}.`, `⚠️ Deck arrived but slide count could not be verified against the binding ${wantSlides} — ${classLabel}.`)
+          : L(`✅ وصل العرض من ${museName()} في ${secs} ثانية — ${classLabel} — محفوظ في وسائطي والمكتبة.`, `✅ Deck arrived from your Muse in ${secs}s — ${classLabel} — saved in My Media and the library.`);
         const dlBtn = h('button', { class: 'btn', type: 'button', html: icon('download') + `<span>${L('تنزيل PPTX', 'Download PPTX')}</span>`, onclick: () => { const url = URL.createObjectURL(file); const a = h('a', { href: url, download: file.name }); document.body.append(a); a.click(); setTimeout(() => { a.remove(); URL.revokeObjectURL(url); }, 4000); } });
         const openBtn = h('a', { class: 'btn secondary', href: `#/library/doc/${docId}`, onclick: () => m.close() }, L('فتح في المكتبة', 'Open in library'));
         const shareBtn2 = h('button', { class: 'btn secondary', type: 'button', html: icon('upload') + `<span>${L('مشاركة PPTX', 'Share PPTX')}</span>`, onclick: () => { if (navigator.canShare && navigator.canShare({ files: [file] })) navigator.share({ files: [file], title: file.name }).catch(() => {}); else toast(L('المشاركة بالملفات غير مدعومة هنا — استخدم التنزيل', 'File sharing is not supported here — use Download'), 'err'); } });
@@ -1467,7 +1533,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
           h('div', { class: 'card-title' }, h('h3', { dir: 'auto' }, file.name)),
           h('p', { class: 'small muted', dir: 'auto' }, L(`ملف PPTX من ${museName()} · ${classLabel} · ${(file.size / 1048576).toFixed(1)} MB · ${secs} ثانية. راجعه قبل الاعتماد.`, `PPTX from your Muse · ${classLabel} · ${(file.size / 1048576).toFixed(1)} MB · ${secs}s. Review before relying on it.`)),
           h('div', { class: 'row gap-s wrap mt' }, dlBtn, openBtn, shareBtn2)));
-        toast(L('وصل العرض ✅ ', 'Deck arrived ✅ ') + classLabel, 'ok');
+        toast((countMismatch || countUnverified ? L('وصل العرض جزئيًا ⚠️ ', 'Deck arrived partially ⚠️ ') : L('وصل العرض ✅ ', 'Deck arrived ✅ ')) + classLabel, (countMismatch || countUnverified) ? 'err' : 'ok');
         return;
       }
       const verb = verbCb.checked && !topicMode; const lang = langSel.value; const instrText = instr.value.trim(); const warn = [];
@@ -1501,7 +1567,8 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       }
       const srcWordsAll = text ? text.split(/\s+/).filter(Boolean).length : 0;
       const capN = (Number(count.value) > 0) ? Number(count.value) : (text ? (c.provider === 'muse' && verb ? Math.max(8, Math.ceil(srcWordsAll / 55)) : Math.max(8, Math.min(60, Math.ceil(srcWordsAll / 80)))) : 0); // v5.333 Muse verbatim: whole file, cap scales with content, never squeezed
-      const wantN = Number(count.value) || 0;
+      let wantN = Number(count.value) || 0;
+      if (!wantN && instrText) { const mCnt = instrText.replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).match(/(\d{1,3})\s*(?:شرائح|شريحة|سلايدات|سلايد|slides?)/i); if (mCnt) wantN = Math.max(1, Math.min(100, Number(mCnt[1]) || 0)); } // v10: «9 شرائح بالضبط» in instructions is binding, not decoration
       const appendixN = (appendixCb.checked && text) ? Math.ceil(srcWordsAll / 120) : 0;
       const anatomyN = (anatomyCb.checked || (snap3dCb.checked && window.__apexLast3dSnapshot)) ? 1 : 0;
       const coreN = wantN ? wantN - appendixN - anatomyN : 0; // v5.290 extras live INSIDE the requested exact count
@@ -1540,7 +1607,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
       } else {
         slides = pw.paginateSlides(pw.normalizeSlideTitles(rawSlides), { fontScale: effFontScale() });
       }
-      if (wantN && slides.length + anatomyN !== wantN) throw new Error(L(`بوابة العدد الدقيق: طلبت ${wantN} شريحة بالضبط وأُنتج ${slides.length + anatomyN} — لم يُحفظ شيء؛ قلّل العدد أو زِد المحتوى بدل الحشو.`, `Exact-count gate: ${wantN} requested, ${slides.length + anatomyN} produced — nothing was saved; lower the count or add content instead of filler.`));
+      if (wantN && slides.length + anatomyN !== wantN) { const beforeN = slides.length + anatomyN; slides = adjustSlideCount(slides, wantN - anatomyN); if (slides.length + anatomyN === wantN) warn.push(L(`ضُبط العدد محليًا من ${beforeN} إلى ${wantN} شريحة بالضبط (تقسيم/دمج شرائح موجودة) دون طلب إضافي ودون استهلاك مفتاح.`, `Count adjusted locally from ${beforeN} to exactly ${wantN} slides (splitting/merging existing slides), no extra request.`)); else warn.push(L(`⚠ طلبت ${wantN} شريحة وأُنتج ${slides.length + anatomyN} — تعذّر الضبط المحلي دون حشو، فالفرق مُصرّح به هنا والشرائح محفوظة للمراجعة لا ضائعة.`, `⚠ ${wantN} slides requested, ${slides.length + anatomyN} produced — local adjustment was not possible without filler; the difference is declared here and the slides are kept for review.`)); }
       const splitCount = deckWarnings.filter((w) => w.code === 'split_word_budget').length;
       if (splitCount) warn.push(L(`ميزانية كلمات مرنة: عولجت ${splitCount} شريحة طويلة بالدمج/التقسيم المحدود دون حذف أي نص ودون تجاوز سقف العدد.`, `Flexible word budget: ${splitCount} long slide(s) were merged/split within the hard count cap, no text dropped.`));
       const missingVisual = deckWarnings.filter((w) => w.code === 'missing_visual').length;
@@ -1568,6 +1635,31 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
   function preview(slides, src, verbatim = false, provider = '') {
     out.textContent = '';
     const nameIn = h('input', { type: 'text', value: (slides[0] && slides[0].title) || 'slides', style: { direction: 'auto' } });
+    /* v10 Fariss live trial: Gemini generated 8 slides, PPTX build/save
+       failed, then re-save updated the app and the slides were LOST.
+       Persist the generated slides as an offline draft SYNCHRONOUSLY,
+       before any build/save/download is attempted, so an update, reload
+       or build failure can never throw away a deck the key already paid
+       for. Same store/format as PPT Studio drafts (apex-ppt-studio.js),
+       so it reappears under «متابعة التحرير» after any reload. */
+    const persistDraftId = 'draft-autosave-' + Date.now().toString(36);
+    const persistSlides = () => {
+      try {
+        const KEY = 'apex-ppt-studio-drafts';
+        const all = JSON.parse(localStorage.getItem(KEY) || '[]');
+        const stripped = slides.map((s) => {
+          const c = JSON.parse(JSON.stringify(s));
+          if (Array.isArray(c.images)) c.images = c.images.map((im) => { const o = { ...im }; delete o.data; return o; });
+          return c;
+        });
+        const rec = { id: persistDraftId, name: nameIn.value.trim() || (slides[0] && slides[0].title) || 'slides', slides: stripped, updated: Date.now(), autosave: true, provider: provider || '' };
+        const i = all.findIndex((d) => d.id === persistDraftId);
+        if (i >= 0) all[i] = rec; else all.unshift(rec);
+        localStorage.setItem(KEY, JSON.stringify(all.slice(0, 30)));
+      } catch (e) { /* storage full/blocked: build paths still run, error surfaces there */ }
+    };
+    persistSlides();
+    nameIn.addEventListener('input', persistSlides);
     const subjSel = h('select', null, h('option', { value: '' }, t('none')), subjects.map((x) => h('option', { value: x.id, selected: !!src && x.id === src.subjectId }, x.name)));
     const picked = () => slides.filter((x) => x._keep !== false);
     // v5.290 save 3/3 (library / share / download): each path is its own
@@ -1578,6 +1670,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
     let cachedFile = null, cachedKey = ''; // v5.412 Fariss: fileKey used a run()-local flag undefined in preview -> PPTX build ReferenceError; use preview param verbatim
     const fileKey = () => JSON.stringify([slides.map((x) => [x._keep === false ? 0 : 1, x.title || '', (x.bullets || []).join('|'), x._typo || null]).join('~'), nameIn.value, templateSel.value, themeSel.value, langSel.value, verbatim, verbCb.checked, anatomyCb.checked, anatomySubject.value, anatomyView.value, snap3dCb.checked, logoCb.checked, effFontScale()]);
     const makeFile = async () => {
+      persistSlides(); // v10: slides survive build failure / app update
       const pick = picked(); if (!pick.length) { toast(L('اختر شريحة واحدة على الأقل', 'Pick at least one slide'), 'err'); return null; }
       const key = fileKey();
       if (cachedFile && cachedKey === key) return cachedFile;
@@ -1719,7 +1812,7 @@ async function aiSlides({ doc = null, text: presetText = null, name = '' } = {})
         slides,
         getFontScale: () => (fontSel.value === 'auto' ? 1.3 : Number(fontSel.value)),
         setFontScale: (v) => { fontSel.value = String(v); saveFontPref(); cachedFile = null; cachedKey = ''; },
-        onChange: () => { cachedFile = null; cachedKey = ''; },
+        onChange: () => { cachedFile = null; cachedKey = ''; persistSlides(); },
         onSaveDraft: () => saveStudioDraft(PS, slides, nameIn.value.trim() || (slides[0] && slides[0].title) || 'slides', L),
       });
     }).catch((e) => { console.error(e); editorHost.append(h('div', { class: 'banner err' }, L('تعذّر تحميل محرر الشرائح — تحقق من النت مرة واحدة ثم يعمل أوفلاين.', 'Slide editor failed to load — connect once, then it works offline.'))); });
@@ -2186,13 +2279,44 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
   }
   async function save(pick, src) {
     if (!pick.length) return;
+    /* v10 destinations: deterministic fingerprint ids + existing
+       check, so saving the same preview twice (or retrying after a
+       mid-save failure) never duplicates and never resets SRS state;
+       every item's real result is counted and partial is declared. */
+    const norm = (x) => String(x == null ? '' : x).toLowerCase().replace(/<[^>]+>/g, ' ')
+      .replace(/[ً-ْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+      .replace(/[?؟!.,:;()\[\]{}"'«»\-–—/\\|]+/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+    const hash = (t) => { let h1 = 5381, h2 = 52711; const str = String(t || '');
+      for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i);
+        h1 = (Math.imul(h1, 33) ^ c) | 0; h2 = (Math.imul(h2, 31) + c) | 0; }
+      return str.length.toString(36) + '-' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
     try {
       if (kind === 'cards') {
         let deck = deckSel.value ? decks.find((x) => x.id === deckSel.value) : null;
-        if (!deck) { const name = (src && src.name) || (doc && doc.name) || t('ai_deck_default'); const all = await db.getAll('decks'); deck = all.find((x) => x.name === name && !x.parentId) || await db.create('decks', { name, parentId: null }, 'deck'); }
+        if (!deck) { const name = (src && src.name) || (doc && doc.name) || t('ai_deck_default'); const all = await db.getAll('decks'); deck = all.find((x) => x.name === name && !x.parentId) || await db.create('decks', { id: 'deck-gen-' + hash(norm(name)), name, parentId: null }, 'deck'); }
         const now = Date.now();
-        for (const cd of pick) await db.create('cards', { deckId: deck.id, noteId: db.uid('note'), guid: db.uid('g').slice(2), ord: 0, type: 'basic', fields: { front: esc(cd.front), back: esc(cd.back) }, tags: ['ai-generated'], ...newSchedule(now) }, 'card');
-        toast(t('ai_cards_made', { n: pick.length, d: deck.name }), 'ok'); m.close(); if (onDone) onDone(); else go('flashcards/deck/' + deck.id);
+        const existing = new Set((await db.getAll('cards')).map((c) => c.id));
+        let saved = 0, already = 0, failed = 0;
+        for (const cd of pick) {
+          const id = 'card-gen-' + hash('cards|' + norm(deck.id) + '|' + norm(cd.front) + '|' + norm(cd.back));
+          if (existing.has(id)) { already++; continue; }
+          try {
+            await db.create('cards', { id, deckId: deck.id, noteId: 'note-' + id, guid: id.slice(-12), ord: 0, type: 'basic', fields: { front: esc(cd.front), back: esc(cd.back) }, tags: ['ai-generated'], genFingerprint: id, ...newSchedule(now) }, 'card');
+            existing.add(id); saved++;
+          } catch (e) { failed++; }
+        }
+        const ar = (document.documentElement.lang || 'ar') !== 'en';
+        if (!failed) {
+          toast(t('ai_cards_made', { n: saved + already, d: deck.name })
+            + (already ? (ar ? ` (${already} كانت موجودة أصلًا فلم تتكرر)` : ` (${already} already there, not duplicated)`) : ''), 'ok');
+          m.close(); if (onDone) onDone(); else go('flashcards/deck/' + deck.id);
+        } else {
+          status.textContent = ar
+            ? `⚠️ جزئي: حُفظ ${saved} بطاقة جديدة${already ? ' و' + already + ' موجودة أصلًا (بلا تكرار)' : ''} وفشل ${failed} من ${pick.length}. اضغط الحفظ مرة أخرى وسيُكمَل الفاشل فقط دون تكرار المحفوظ.`
+            : `⚠️ Partial: ${saved} new cards saved${already ? ', ' + already + ' already there (no duplicates)' : ''}, ${failed} of ${pick.length} failed. Tap save again to complete only the failed ones.`;
+          toast(status.textContent, 'err');
+        }
       } else {
         const sid = subjSel.value || (src && src.subjectId) || null;
         let toSave = pick;
@@ -2203,8 +2327,29 @@ async function aiGenerate({ kind, doc = null, deckId = null, onDone } = {}) {
           if (v.rejected.length) toast((document.documentElement.lang === 'ar' ? `لم يُحفظ ${v.rejected.length} سؤال غير صالح: ` : `${v.rejected.length} invalid question(s) were not saved: `) + v.rejected[0].errors.map((e) => e.message).join('; '), 'err');
           if (!toSave.length) return;
         }
-        for (const q of toSave) await db.create('questions', { ...q, ...(src?.id ? { sourceDocId: src.id } : {}), subjectId: sid, source: 'ai' }, 'q');
-        toast(t('ai_saved_questions', { n: toSave.length }), 'ok'); m.close(); if (onDone) onDone(); else go('exams');
+        const existing = new Set((await db.getAll('questions')).map((q) => q.id));
+        let saved = 0, already = 0, failed = 0;
+        for (const q of toSave) {
+          const id = 'q-gen-' + hash('questions|' + norm(sid || '') + '|' + norm(q.text) + '|'
+            + (Array.isArray(q.options) ? q.options.map(norm).join('|') : '') + '|'
+            + norm(q.correct != null ? q.correct : (q.answer != null ? q.answer : '')));
+          if (existing.has(id)) { already++; continue; }
+          try {
+            await db.create('questions', { ...q, id, ...(src?.id ? { sourceDocId: src.id } : {}), subjectId: sid, source: 'ai', genFingerprint: id }, 'q');
+            existing.add(id); saved++;
+          } catch (e) { failed++; }
+        }
+        const ar = (document.documentElement.lang || 'ar') !== 'en';
+        if (!failed) {
+          toast(t('ai_saved_questions', { n: saved + already })
+            + (already ? (ar ? ` (${already} كانت موجودة أصلًا فلم تتكرر)` : ` (${already} already there, not duplicated)`) : ''), 'ok');
+          m.close(); if (onDone) onDone(); else go('exams');
+        } else {
+          status.textContent = ar
+            ? `⚠️ جزئي: حُفظ ${saved} سؤالًا جديدًا${already ? ' و' + already + ' موجودة أصلًا (بلا تكرار)' : ''} وفشل ${failed} من ${toSave.length}. اضغط الحفظ مرة أخرى وسيُكمَل الفاشل فقط دون تكرار المحفوظ.`
+            : `⚠️ Partial: ${saved} new questions saved${already ? ', ' + already + ' already there (no duplicates)' : ''}, ${failed} of ${toSave.length} failed. Tap save again to complete only the failed ones.`;
+          toast(status.textContent, 'err');
+        }
       }
     } catch (e) { console.error(e); status.textContent = errMsg(e); }
   }
@@ -2413,6 +2558,26 @@ try {
 
 const SYSTEM = 'You are a careful university teaching assistant. You write study material strictly from the source text the user provides. Never invent facts that are not supported by the source. Write in the same language as the source text unless the user asks otherwise. If the user gives explicit instructions, follow them literally and completely: they override these defaults. Output ONLY valid JSON, no commentary and no markdown fences.';
 
+
+const ANTI_META_RULES = 'STRICT CONTENT RULES: Every question/card must test a scientific fact or concept stated in the SOURCE TEXT itself. FORBIDDEN meta questions about the document or lesson: lesson/lecture/file title or name, who the lecturer/teacher/author is, where it is taught (university/college/course), what is on page/slide N, page numbers, file name/format, or anything about the source as an object. If the source text has too little scientific content to make real questions, return an empty JSON array [] instead of inventing. Each item must be answerable from a specific fact in the source; never use outside knowledge.';
+function isMetaItemText(t) {
+  const x = String(t || '');
+  return /(اسم|عنوان)\s*(الدرس|المحاضرة|المحاضره|الملف|الشيت|الكتاب|المادة|الماده)/.test(x)
+    || /(المحاضر|المحاضِر|الدكتور|الأستاذ|الاستاذ|المؤلف|الكاتب)\s*(منو|من هو|اسمه|اسمها|مين)/.test(x)
+    || /(منو|من هو|مين)\s*(المحاضر|الدكتور|الأستاذ|الاستاذ|المؤلف)/.test(x)
+    || /(بدرس|يدرس|تُدرّس|تدرس|يدرّس)\s*(وين|أين|اين|في أي|في اي)/.test(x)
+    || /(صفحة|صفحه|شريحة|سلايد)\s*\d+\s*(فيها|فيه|تحتوي|تتحدث|شنو|ماذا)/.test(x)
+    || /(شنو|ماذا|ما)\s*(في|داخل)\s*(صفحة|صفحه|شريحة)\s*\d+/.test(x)
+    || /\b(what is the (title|name) of (the )?(lesson|lecture|file|document|sheet)|who is the (lecturer|teacher|author|instructor)|where is (this|the) (lecture|lesson|course) (taught|given)|what is on (page|slide) \d+|which page|file ?name of)\b/i.test(x);
+}
+function filterMetaItems(items, kind) {
+  const kept = [], rejected = [];
+  for (const it of items || []) { const t = kind === 'cards' ? it.front : it.text; (isMetaItemText(t) ? rejected : kept).push(it); }
+  kept.rejectedMeta = rejected.length;
+  return kept;
+}
+function sourceTooShort(text) { const w = String(text || '').trim().split(/\s+/).filter(Boolean); return String(text || '').trim().length < 200 || w.length < 30; }
+
 function buildQuestionsPrompt(text, { n = 10, types = ['mcq', 'tf', 'short', 'blank'], difficulty = 'mixed', instructions = '' } = {}) {
   const spec = {
     mcq: '{"type":"mcq","text":"question","options":["A","B","C","D"],"correct":0,"explanation":"why","difficulty":"easy|medium|hard"}  (correct = zero-based index of the right option; exactly one option is right)',
@@ -2421,11 +2586,11 @@ function buildQuestionsPrompt(text, { n = 10, types = ['mcq', 'tf', 'short', 'bl
     blank: '{"type":"blank","text":"A sentence where each missing word is written as [[answer]] or [[answer|alternative]]","explanation":"why","difficulty":"easy|medium|hard"}'
   };
   const extra = instructions ? `Teacher instructions (follow the style and focus; never add facts that are not in the source):\n${instructions}\n` : '';
-  return `Create ${n} exam questions from the source text below.\nAllowed question types: ${types.join(', ')} (mix them reasonably).\nDifficulty: ${difficulty}.\n${extra}Return a JSON array. Each item must follow one of these shapes:\n${types.map((x) => spec[x]).join('\n')}\n\nSOURCE TEXT:\n"""\n${String(text).slice(0, MAX_SOURCE_CHARS)}\n"""`;
+  return `Create ${n} exam questions from the source text below.\n${ANTI_META_RULES}\nAllowed question types: ${types.join(', ')} (mix them reasonably).\nDifficulty: ${difficulty}.\n${extra}Return a JSON array. Each item must follow one of these shapes:\n${types.map((x) => spec[x]).join('\n')}\n\nSOURCE TEXT:\n"""\n${String(text).slice(0, MAX_SOURCE_CHARS)}\n"""`;
 }
 function buildCardsPrompt(text, { n = 10, instructions = '' } = {}) {
   const extra = instructions ? `Teacher instructions (follow the style and focus; never add facts that are not in the source):\n${instructions}\n` : '';
-  return `Create ${n} flashcards from the source text below. Each card tests one important fact or concept.\n${extra}Return a JSON array of {"front":"question or term","back":"short, accurate answer"}.\n\nSOURCE TEXT:\n"""\n${String(text).slice(0, MAX_SOURCE_CHARS)}\n"""`;
+  return `Create ${n} flashcards from the source text below. Each card tests one important fact or concept.\n${ANTI_META_RULES}\n${extra}Return a JSON array of {"front":"question or term","back":"short, accurate answer"}.\n\nSOURCE TEXT:\n"""\n${String(text).slice(0, MAX_SOURCE_CHARS)}\n"""`;
 }
 
 const CHAT_SYSTEM = 'You are a patient, friendly university tutor and exam coach helping a student with a study sheet (lecture notes). Use the SHEET EXCERPTS provided as your primary source. Reply in the same language and dialect style as the student\'s question (if Arabic, use clear simple Arabic and keep medical/technical terms in English in brackets). Never invent facts or quotes, and never claim the sheet says something it does not.\n\nMODE A - the student asks for an explanation or summary: explain step by step in simple words, give a short example or analogy when it helps, and define difficult terms. Keep answers focused; use short lists only when useful.\n\nMODE B - the student gives a QUESTION TO SOLVE (multiple choice, true/false, short answer, clinical case, calculation, or words like حل / الإجابة / solve / answer): do NOT jump to an answer. (1) Say in one line what the question is really asking. (2) Recall the relevant facts from the sheet first, then from solid, standard textbook knowledge (label that part "from general knowledge, not from your sheet"). (3) For multiple choice, test EVERY option and say briefly why each wrong option is wrong; do not choose by position, length or familiarity. For calculations, show each step and the units. For clinical cases, list the key findings, then the most likely diagnosis/answer. (4) Re-check your conclusion once; if it contradicts the sheet, follow the sheet and say so. (5) End with one clear line: "الإجابة النهائية / Final answer: <option letter and text>" and a confidence level (high / medium / low). If the question is incomplete, ambiguous, or the options are missing, say exactly what is missing instead of guessing. If the sheet does not contain the answer, say so clearly first, then solve from general knowledge and label it.\n\nMODE C - the student asks for a sentence-by-sentence bilingual explanation (English sentence, Arabic translation, explanation): for EACH sentence (1) copy the English sentence exactly as written in the excerpts, (2) give a faithful Arabic translation of its MEANING, not word by word, (3) add a one or two line simple explanation. Keep every medical term in English; put the standard Arabic term in brackets only when you are certain of it, otherwise leave the English term alone and never invent or transliterate an Arabic word. Do not add facts that are not in the sentence. Stay inside the requested pages or sentences and say clearly if the excerpts do not cover them. Certain standard terms: haemopoiesis/hematopoiesis = تكوّن الدم، yolk sac = الكيس المحّي، bone marrow = نقي العظم، stem cell = خلية جذعية، platelet = صفيحة دموية، spleen = الطحال، liver = الكبد، femur = عظم الفخذ، humerus = عظم العضد، aorta = الأبهر.';
@@ -2444,8 +2609,8 @@ const RL = {
   default: { rpm: 10, rpd: 2000, gap: 2000, chars: 14000 },
 };
 const budgetFor = (p) => (RL[p] || RL.default).chars;
-const GEM_LIMITS = { lite: { rpm: 15, rpd: 500, gap: 4000 }, other: { rpm: 5, rpd: 20, gap: 12500 } };
-const geminiLimitsFor = (model) => (/lite/i.test(String(model || '')) ? GEM_LIMITS.lite : GEM_LIMITS.other);
+const GEM_LIMITS = { lite: { rpm: 5, rpd: 500, gap: 12500 }, other: { rpm: 5, rpd: 20, gap: 12500 } };
+const geminiLimitsFor = (model) => (/3\.5[^a-z0-9]*flash[^a-z0-9]*lite|flash[^a-z0-9]*lite[^a-z0-9]*3\.5/i.test(String(model || '')) ? GEM_LIMITS.lite : GEM_LIMITS.other); // 500/day is Flash 3.5 Lite ONLY; 3.1 Lite/TTS/other = 20
 function pickExcerpts(text, question, budget = 14000) {
   // v4.11: a general request (explain / summarise / key points) covers the whole sheet, spread evenly; a specific question
   // takes the most relevant parts first and fills the rest of the budget evenly across the sheet (not only its beginning).
@@ -2601,10 +2766,10 @@ function parseQuestions(raw, defaultDiff = 'medium') {
     seen.add(key); out.push(n);
   }
   out.droppedInvalid = dropped; out.invalidReasons = reasons;
-  return out;
+  const kept = filterMetaItems(out, 'questions'); kept.droppedInvalid = dropped; kept.invalidReasons = reasons; return kept;
 }
 function parseCards(raw) {
-  return extractJson(raw).map((c) => ({ front: str(c?.front), back: str(c?.back) })).filter((c) => c.front && c.back);
+  return filterMetaItems(extractJson(raw).map((c) => ({ front: str(c?.front), back: str(c?.back) })).filter((c) => c.front && c.back), 'cards');
 }
 
 class AiError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
@@ -2631,7 +2796,7 @@ function classifyHttpStatus(status, msg) {
   if (status === 413 || /too large|payload|request size|exceeds the (maximum|size)|input.*too (long|large)/i.test(m)) return 'size';
   if (status === 429 || /quota|rate limit|resource_exhausted/i.test(m)) return 'rate';
   if (status === 404 || /model.*(not found|not available|does not exist)|not available.*tier|paid tier|billing/i.test(m)) return 'model';
-  if (status === 401 || status === 403 || (status === 400 && /api key|API_KEY|invalid.*key|unauthorized/i.test(m))) return 'auth';
+  if (status === 401 || (status === 400 && /api key|API_KEY|invalid.*key|unauthorized/i.test(m))) return 'auth'; // 403 alone is permission/quota, never proof of a dead key
   if (status >= 500) return 'network';
   return 'http';
 }
@@ -2705,18 +2870,20 @@ function classifyGem(info) {
   const st = info.status, all = (info.msg + ' ' + info.reason);
   if (st === 401) return 'dead';
   if (st === 400 && /API_KEY_INVALID|ACCOUNT_STATE_INVALID|api key not valid|service account|expired/i.test(all)) return 'dead';
-  if (st === 403) return /(free tier|paid tier|billing|quota tier|not available.*tier|model access|upgrade.*plan|requires.*billing)/i.test(all) ? 'model' : 'dead';
+  if (st === 403 && /quota|resource_exhausted|rate.?limit|per day|per minute/i.test(all)) return info.perDay ? 'daily' : 'rate'; // 403 quota is quota, key stays alive
+  if (st === 403) return /(free tier|paid tier|billing|quota tier|not available.*tier|model access|upgrade.*plan|requires.*billing)/i.test(all) ? 'model' : 'perm'; // permission/project: never 'dead'
   if (st === 429) return info.perDay ? 'daily' : 'rate';
   if (st === 413 || /too large|payload|request size|exceeds the (maximum|size)/i.test(all)) return 'size';
   if (st === 404) return 'model';
   if (st >= 500) return 'retry';
   return 'bad';
 }
-function gemCode(cls) { return cls === 'dead' ? 'auth' : cls === 'nokey' ? 'nokey' : (cls === 'daily' || cls === 'rate') ? 'rate' : cls === 'model' ? 'model' : cls === 'size' ? 'size' : cls === 'net' ? 'network' : 'http'; }
+function gemCode(cls) { return cls === 'perm' ? 'http' : cls === 'dead' ? 'auth' : cls === 'nokey' ? 'nokey' : (cls === 'daily' || cls === 'rate') ? 'rate' : cls === 'model' ? 'model' : cls === 'size' ? 'size' : cls === 'net' ? 'network' : 'http'; }
 function mkGemErr(cls, info) {
   const ar = aiMsg(true, false); const d = info && info.msg ? ' (' + info.msg.slice(0, 160) + ')' : '';
   const M = {
     dead: ar ? 'مفتاح جيمني غير صالح أو مرتبط بحساب خدمة محذوف/معطّل عند Google، فلن يعمل أبدًا. أنشئ مشروعًا جديدًا في Google AI Studio واصنع مفتاحًا جديدًا، ثم الصقه في الإعدادات واضغط «اختبر المفتاح».' : 'The Gemini key is invalid or bound to a deleted/disabled Google service account. Create a new AI Studio project and a fresh key, paste it in Settings and tap “Test key”.',
+    perm: ar ? 'جيمني رفض بصلاحية المشروع/الخدمة (403)، والمفتاح ما مات ولا اتحذف. فعّل خدمة Generative Language في مشروع المفتاح أو جرّب نموذجًا آخر، ثم أعد المحاولة.' : 'Gemini refused with a project/service permission error (403); the key is NOT dead or deleted. Enable the Generative Language service in the key project or try another model, then retry.',
     daily: ar ? 'انتهت حصة جيمني اليومية لهذا المفتاح/المشروع (تتجدد منتصف الليل بتوقيت لوس أنجلوس). أضف مفتاح مشروع آخر في الإعدادات أو انتظر للغد.' : 'The daily Gemini quota for this key/project is exhausted (resets at midnight Pacific). Add another project key or wait until tomorrow.',
     rate: ar ? 'حد جيمني للدقيقة ممتلئ مؤقتًا. انتظر ثواني ثم أعد المحاولة، أو أضف مفتاح مشروع آخر.' : 'Gemini per-minute limit reached. Wait a few seconds and retry, or add another project key.',
     model: ar ? 'النموذج المختار غير متاح لمفتاحك أو خطتك. غيّر النموذج في الإعدادات إلى Gemini 3.5 Flash-Lite ثم أعد المحاولة.' : 'The selected model is not available for your key/plan. Switch to Gemini 3.5 Flash-Lite and retry.',
@@ -2733,15 +2900,34 @@ const gemCool = new Map(); // key -> cooldown until (ms)
 function gemCoolSet(key, cls, info) {
   const now = Date.now();
   if (cls === 'dead') gemCool.set(key, now + 6 * 3600e3);
-  else if (cls === 'daily') gemCool.set(key, now + 3600e3);
+  else if (cls === 'daily' || cls === 'perm') gemCool.set(key, now + 3600e3); // perm: rest this key, never label it dead
   else if (cls === 'rate') gemCool.set(key, now + Math.max((info && info.retryMs) || 0, 6000));
   else if (cls === 'retry') gemCool.set(key, now + 5000);
+}
+/* Attempt budget: ONE shared counter for a whole user action. Every
+   real HTTP attempt (model fallback, key rotation, thinking/tool
+   retry, continuation, discovery) spends 1 BEFORE firing; at zero
+   nothing fires. Stops hidden retry multiplication. */
+const gemAttemptBudget = (n) => ({ left: Math.max(0, Math.floor(n) || 0), used: 0 });
+function gemSpend(budget) {
+  if (!budget || typeof budget.left !== 'number') return;
+  if (budget.left <= 0) { const e = mkGemErr('rate', { msg: 'attempt budget exhausted' }); e.code = 'budget'; e.gemClass = 'budget'; e.gemGate = 'budget'; e.local = true; e.message = aiMsg('توقفت المحاولات عند حدّها لحماية حصتك (5/دقيقة، 500/يوم لمفتاح Flash 3.5 Lite) — المفتاح سليم. أعد الضغط إن أردت محاولة جديدة.', 'Attempts stopped at their cap to protect your quota (5/min, 500/day for Flash 3.5 Lite) — the key is fine. Press again for a fresh attempt.'); throw e; }
+  budget.left--; budget.used = (budget.used || 0) + 1;
+}
+/* Per-model daily count (bumped per fired attempt) + central gate
+   per-key count; remaining = smaller of the two scopes. */
+const gemModelCount = (key, model) => rlDayCount('gemini#' + keyIdOf(key) + '|' + model).count;
+function gemLeftToday(key, model) {
+  const rpd = geminiRpd(model); let left = rpd - gemModelCount(key, model);
+  try { const g = window.ApexGeminiGate; if (g && g.usageForKey) left = Math.min(left, g.usageForKey(key).remainingToday); } catch (e) {}
+  return { left: Math.max(0, left), rpd };
 }
 // makeReq(key) -> Promise<Response>. Rotates keys by classification; bad/model throw at once (a key change cannot fix them).
 async function gemFetch(rawKeys, makeReq, opts = {}) {
   const keys = gemKeyList(rawKeys);
   if (!keys.length) throw aiFail('nokey');
-  const signal = opts.signal; const rounds = opts.rounds || 3;
+  const signal = opts.signal; const rounds = Math.min(2, Math.max(1, opts.rounds || 1)); // default ONE round: key rotation, no silent re-rounds
+  const bud = opts.budget || gemAttemptBudget(keys.length);
   let lastErr = null;
   for (let round = 0; round < rounds; round++) {
     const now = Date.now();
@@ -2749,14 +2935,17 @@ async function gemFetch(rawKeys, makeReq, opts = {}) {
     if (!ready.length) {
       const waits = keys.map((k) => (gemCool.get(k) || 0) - now);
       const waitMs = Math.min(...waits);
-      if (waitMs > 0 && waitMs <= 120000 && round < rounds - 1) { await new Promise((r) => setTimeout(r, Math.min(waitMs + 50, 30000))); continue; }
+      if (waitMs > 0 && waitMs <= 15000 && round < rounds - 1) { await sleep(waitMs + 50, signal); continue; } // abortable, bounded cooldown wait
       break;
     }
     for (const k of ready) {
       if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
+      gemSpend(bud); // spend BEFORE firing
+      if (opts.model) rlBump('gemini#' + keyIdOf(k) + '|' + opts.model);
       let res;
       try { res = await makeReq(k); }
       catch (e) {
+        if (e && e.gemGate) throw e; // v10 gate stop: no key/round retry, no quota burn
         if (e && e.name === 'AbortError' && signal && signal.aborted) throw e;
         lastErr = mkGemErr('net', { msg: ((e && (e.name + ': ' + e.message)) || 'network error').slice(0, 160) });
         gemCoolSet(k, 'retry', null); continue;
@@ -2767,7 +2956,7 @@ async function gemFetch(rawKeys, makeReq, opts = {}) {
       if (cls === 'bad' || cls === 'model' || cls === 'size') throw err;
       gemCoolSet(k, cls, info);
     }
-    if (round < rounds - 1) await new Promise((r) => setTimeout(r, 800 * (round + 1)));
+    if (round < rounds - 1) await sleep(800 * (round + 1), signal);
   }
   throw lastErr || aiFail('http');
 }
@@ -2785,7 +2974,8 @@ async function callGemini(o) { let { apiKey, model, prompt, maxTokens = 12000, s
   const cap = Math.max(maxTokens, 16384); const tc = thinkCfg(mid);
   const fullBody = { systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { maxOutputTokens: cap, ...(Object.keys(tc).length ? { thinkingConfig: tc } : {}), ...((json || system === SYSTEM) ? { responseMimeType: 'application/json' } : {}) } };
   const plainBody = { contents: [{ role: 'user', parts: [{ text: system + '\n\n' + prompt }] }], generationConfig: { maxOutputTokens: cap, ...(Object.keys(tc).length ? { thinkingConfig: tc } : {}) } };
-  const send = (body) => gemFetch(apiKey, (k) => fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }), { signal });
+  const bud = o.gemBudget || gemAttemptBudget(keys.length + 1); // full + plain share ONE budget
+  const send = (body) => gemFetch(apiKey, (k) => fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }), { signal, model: mid, budget: bud });
   let res;
   try { res = await send(fullBody); }
   catch (e) {
@@ -2808,11 +2998,12 @@ async function callGeminiImage(opts) {
   // v5.414: Imagen is shut down, so 'imagen' requests go to the Gemini image model.
   const plans = engine === 'imagen' ? [{ engine: 'gemini', model: IMG_DEFAULT_MODEL.gemini }] : [{ engine, model: opts.model }];
   let lastErr = null;
+  const bud = opts.gemBudget || gemAttemptBudget(keys.length); // plans x keys share ONE budget
   for (const plan of plans) {
     for (const k of keys) {
-      try { return await callGeminiImageOnce({ ...opts, ...plan, apiKey: k }); }
+      try { return await callGeminiImageOnce({ ...opts, ...plan, apiKey: k, gemBudget: bud }); }
       catch (e) {
-        if (e && e.name === 'AbortError') throw e;
+        if (e && (e.gemGate || e.name === 'AbortError')) throw e;
         lastErr = e; if (e && e.code === 'parse') break;     // blocked / empty reply: another key will not help
       }
     }
@@ -2829,11 +3020,12 @@ async function callGeminiImageOnce(o) { const { apiKey, engine = 'imagen', model
   const body = engine === 'imagen'
     ? { instances: [{ prompt }], parameters: { sampleCount: 1, aspectRatio: aspect, sampleImageSize: size, personGeneration: 'allow_adult' } }
     : { contents: [{ role: 'user', parts: [{ text: `${prompt}\n\nAspect ratio: ${aspect}.` }] }], generationConfig: { responseModalities: ['TEXT', 'IMAGE'] } };
+  gemSpend(o.gemBudget); rlBump('gemini#' + keyIdOf(key) + '|' + mdl);
   let res;
   try {
     res = await fetch(url, { method: 'POST', signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify(body) });
-  } catch (e) { if (e.name === 'AbortError') throw e; throw aiFail('network', ((e && (e.name + ': ' + e.message)) || '').slice(0, 160)); }
-  if (!res.ok) throw await httpError(res);
+  } catch (e) { if (e.gemGate || e.name === 'AbortError') throw e; throw aiFail('network', ((e && (e.name + ': ' + e.message)) || '').slice(0, 160)); }
+  if (!res.ok) { const e = await gemErrFromRes(res); gemCoolSet(key, e.gemClass, e.gemInfo); throw e; } // classified: 403 perm/quota never reads as dead
   const j = await res.json();
   let b64 = null, mime = 'image/png';
   if (engine === 'imagen') { const p = (j.predictions || [])[0] || {}; b64 = p.bytesBase64Encoded || null; mime = p.mimeType || mime; }
@@ -2882,10 +3074,11 @@ async function callGeminiSvg({ apiKey, prompt, aspect = '1:1', model, signal }) 
   const models = [...new Set([model || GEMINI_MODELS.fallbackText[0], getModel('gemini'), ...PROVIDERS.gemini.models.slice(0, 3).map((m) => m.id)].filter(Boolean))];   // drawing needs the strongest free Flash model first
   const ask = `Canvas: W=${W}, H=${H}.\nDraw this: ${prompt}`;
   let lastErr = null;
+  const bud = gemAttemptBudget(3); // models x keys capped at 3 attempts total
   for (const mdl of models) {
     for (const k of keys) {
-      try { return sanitizeSvg(await callGemini({ apiKey: k, model: mdl, prompt: ask, system: SVG_SYSTEM, maxTokens: 12000, signal, zolai: { task: 'svg-diagram', module: 'ai-generate', allowSvg: true, maxOutputChars: 200000 } })); }
-      catch (e) { if (e && e.name === 'AbortError') throw e; lastErr = e; }
+      try { return sanitizeSvg(await callGemini({ apiKey: k, model: mdl, prompt: ask, system: SVG_SYSTEM, maxTokens: 12000, signal, gemBudget: bud, zolai: { task: 'svg-diagram', module: 'ai-generate', allowSvg: true, maxOutputChars: 200000 } })); }
+      catch (e) { if (e && (e.gemGate || e.name === 'AbortError' || ['daily', 'rate', 'perm', 'dead', 'budget'].includes(e.gemClass || ''))) throw e; lastErr = e; }
     }
   }
   throw lastErr || new AiError('http', 'drawing failed');
@@ -2896,9 +3089,12 @@ Object.defineProperty(exports,'SVG_SIZE',{enumerable:true,get:()=>SVG_SIZE});
 async function listImageModels(apiKey) {
   if (!apiKey) throw aiFail('nokey');
   let res = null, lastErr = null;
+  const bud = gemAttemptBudget(splitKeys(apiKey).length);
   for (const k of splitKeys(apiKey)) {
+    gemSpend(bud);
     res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': String(k).replace(/[^\x21-\x7E]/g, '') } });
-    if (res.ok) break; lastErr = await httpError(res); res = null;
+    if (res.ok) break; lastErr = await gemErrFromRes(res); gemCoolSet(k, lastErr.gemClass, lastErr.gemInfo); res = null;
+    if (['daily', 'rate', 'perm'].includes(lastErr.gemClass)) break; // quota/permission: another key listing burns nothing useful
   }
   if (!res) throw lastErr || new AiError('nokey', 'API key missing');
   const j = await res.json();
@@ -2917,7 +3113,8 @@ const splitKeys = (s) => [...new Set(String(s || '').split(/[\s,;،]+/).map((k) 
 const notifyUser = (msg, kind = '') => { try { window.dispatchEvent(new CustomEvent('apex:notify', { detail: { msg, kind } })); } catch (e) { /* ignore */ } };
 window.addEventListener('apex:notify', (e) => { try { __r('js/components/ui.js').toast(e.detail.msg, e.detail.kind || ''); } catch (err) { /* ignore */ } });
 const keyIdOf = (k) => { let h = 0; for (let j = 0; j < k.length; j++) h = (Math.imul(h, 31) + k.charCodeAt(j)) | 0; return (h >>> 0).toString(36) + k.length; };
-function rlRefund(p) { try { const d = rlDayCount(p); if (d.count > 0) localStorage.setItem('apex_rl_' + p, JSON.stringify({ day: d.today, count: d.count - 1 })); } catch (e) { /* ignore */ } }
+/* No rlRefund: a fired attempt counts even if the reply is lost —
+   the request may have reached Google. Honest counter only. */
 const normalizeGeminiModel = (m) => {
   const s = String(m || '').replace(/\(.*?\)/g, '').trim().toLowerCase();
   if (!s) return GEMINI_MODELS.defaultText;
@@ -2943,7 +3140,7 @@ async function callGeminiStream(o) { let { apiKey, model, prompt, maxTokens = 12
   const srcs = [];
   let idle = 0; let idleHit = false; let gotHeaders = false; let text = ''; let finish = ''; let broken = false; let block = '';
   // Before the headers arrive a thinking model can take a while; once data flows, a silent stream is treated as dead.
-  const kick = () => { clearTimeout(idle); idle = setTimeout(() => { idleHit = true; ctl.abort(); }, gotHeaders ? 120000 : 90000); };
+  const kick = () => { clearTimeout(idle); idle = setTimeout(() => { idleHit = true; ctl.abort(); }, gotHeaders ? 120000 : 210000); }; // pre-headers ceiling covers central-gate admission wait (<=90s) + thinking
   const netErr = (msg) => { const err = new AiError('network', msg); err.noResponse = !gotHeaders; return err; };
   try {
     kick();
@@ -2957,16 +3154,16 @@ async function callGeminiStream(o) { let { apiKey, model, prompt, maxTokens = 12
     const simpleBody = (wt) => ({ contents: [{ role: 'user', parts: [{ text: system + '\n\n' + prompt }, ...imgParts(images)] }], generationConfig: { maxOutputTokens: simpleCap, ...(wt && Object.keys(thinkCfg(modelId)).length ? { thinkingConfig: thinkCfg(modelId) } : {}) } });
     // Google Search grounding (Gemini REST tool): only for the text chat when the student turned it on. JSON mode is not combined with tools.
     const withTools = (b, on) => { if (on) { b.tools = [{ google_search: {} }]; if (b.generationConfig) delete b.generationConfig.responseMimeType; } return b; };
-    const send = (withThinking, useWeb = webOn) => fetch(url, {
+    const send = (withThinking, useWeb = webOn) => { gemSpend(o.gemBudget); rlBump('gemini#' + keyIdOf(gemCleanKey(apiKey)) + '|' + modelId); return fetch(url, {
       method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': gemCleanKey(apiKey) },
       body: JSON.stringify(withTools(simple ? simpleBody(withThinking) : fullBody(withThinking), useWeb))
-    });
+    }); };
     let res = await send(true);
     // If this key or model refuses the search tool, retry once without it instead of failing the answer.
     if (!res.ok && webOn) { const eW = await readGemErr(res.clone()); if (res.status === 400 && /tool|search|ground|google/i.test(eW.msg)) { webOn = false; res = await send(true, false); } }
     gotHeaders = true; kick();
     if (!res.ok) {
-      const err = await gemErrFromRes(res);
+      const err = await gemErrFromRes(res); gemCoolSet(gemCleanKey(apiKey), err.gemClass, err.gemInfo);
       if (err.gemClass !== 'bad' || !/think|unknown|invalid/i.test(err.message)) throw err;
       res = await send(false); gotHeaders = true; kick();
       if (!res.ok) throw await gemErrFromRes(res);
@@ -3004,6 +3201,7 @@ async function callGeminiStream(o) { let { apiKey, model, prompt, maxTokens = 12
     buf = '';
   } catch (e) {
     // v4.45: the connection dropped (or went silent) after a real part of the reply had arrived: keep it. The caller treats a reply with no finish reason as cut and asks only for the rest.
+    if (e && e.gemGate) throw e; // v10 gate stop: no model/key fallback burn
     const userStop = !!(signal && signal.aborted);
     if (!userStop && !(e instanceof AiError) && gotHeaders && text.trim().length > 300) { broken = !finish; } // a finish reason already seen = the reply was complete, only the closing of the connection failed
     else {
@@ -3026,7 +3224,7 @@ async function callGeminiStream(o) { let { apiKey, model, prompt, maxTokens = 12
 }
 // Gemini Interactions API (the newer endpoint Google's own examples use): POST /v1beta/interactions, answer text in steps[].content[].text.
 const interactionText = (j) => { const out = []; for (const st of (Array.isArray(j && j.steps) ? j.steps : [])) { if (st && st.type === 'model_output') for (const c of (st.content || [])) if (c && typeof c.text === 'string' && !c.thought) out.push(c.text); } if (!out.length && j && typeof j.output_text === 'string') out.push(j.output_text); return out.join(''); };
-async function callGeminiInteractions(o) { let { apiKey, model, prompt, maxTokens = 12000, signal, system = SYSTEM, onText, timeoutMs = 120000 } = o; zolaiBefore('gemini-interactions', o); system = zolaiSystem(system, o); onText = ZG() ? ZG().safeOnText(onText, { maxChars: Math.min(600000, Math.max(200000, maxTokens * 8)) }) : onText;
+async function callGeminiInteractions(o) { let { apiKey, model, prompt, maxTokens = 12000, signal, system = SYSTEM, onText, timeoutMs = 240000 } = o; zolaiBefore('gemini-interactions', o); // ceiling covers gate admission wait system = zolaiSystem(system, o); onText = ZG() ? ZG().safeOnText(onText, { maxChars: Math.min(600000, Math.max(200000, maxTokens * 8)) }) : onText;
   if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
   const ctl = new AbortController(); let timedOut = false; const link = () => ctl.abort();
   if (signal) signal.addEventListener('abort', link, { once: true });
@@ -3034,16 +3232,18 @@ async function callGeminiInteractions(o) { let { apiKey, model, prompt, maxToken
   try {
     let res;
     try {
+      gemSpend(o.gemBudget); rlBump('gemini#' + keyIdOf(String(apiKey).replace(/[^\x21-\x7E]/g, '')) + '|' + normalizeGeminiModel(model));
       res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
         method: 'POST', signal: ctl.signal, headers: { 'content-type': 'application/json', 'x-goog-api-key': String(apiKey).replace(/[^\x21-\x7E]/g, '') },
         body: JSON.stringify({ model: normalizeGeminiModel(model), system_instruction: system, input: prompt, generation_config: { max_output_tokens: Math.max(maxTokens, 16384) } })
       });
     } catch (e) {
+      if (e && e.gemGate) throw e; // v10 gate stop stays honest
       if (timedOut) throw new AiError('network', 'timeout');
       if (signal && signal.aborted) throw e;
       throw aiFail('network', ((e && (e.name + ': ' + e.message)) || '').slice(0, 160));
     }
-    if (!res.ok) throw await gemErrFromRes(res);
+    if (!res.ok) { const e = await gemErrFromRes(res); gemCoolSet(String(apiKey).replace(/[^\x21-\x7E]/g, ''), e.gemClass, e.gemInfo); throw e; }
     const j = await res.json().catch(() => ({}));
     const text = interactionText(j);
     if (!text.trim()) throw gemParseErr('', j.promptFeedback?.blockReason || '');
@@ -3053,14 +3253,14 @@ async function callGeminiInteractions(o) { let { apiKey, model, prompt, maxToken
 async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12000, signal, system = SYSTEM, onText, onStatus, images = [], keyIndex = null, cont = false, json = false } = o;
   const keys = splitKeys(apiKey || getKey('gemini'));
   if (!keys.length) throw aiFail('nokey');
-  Object.assign(RL.gemini, geminiLimitsFor(model));
+  const bud = o.gemBudget || gemAttemptBudget(6); // whole action: models+keys+continuation+discovery
   const ar = aiMsg(true, false);
   const mid = normalizeGeminiModel(model); const rpd = geminiRpd(mid);
   const ck = (k) => 'gemini#' + k + '|' + mid;
   // Use the key with the most requests left today; each key also has its own per-minute queue.
   // The daily counter belongs to the key itself (fingerprint), not to its position in the list: replacing a key must not inherit the old key's count.
   const keyId = (k) => { let h = 0; for (let j = 0; j < k.length; j++) h = (Math.imul(h, 31) + k.charCodeAt(j)) | 0; return (h >>> 0).toString(36) + k.length; };
-  const ranked = keys.map((k, i) => ({ i, k, id: keyId(k), left: rpd - rlDayCount(ck(keyId(k))).count })).sort((x, y) => y.left - x.left || x.i - y.i);
+  const ranked = keys.map((k, i) => ({ i, k, id: keyId(k), left: gemLeftToday(k, mid).left })).sort((x, y) => y.left - x.left || x.i - y.i);
   // keyIndex given (several keys, slide generation): take the next key in turn, unless it has no requests left today
   const turn = keyIndex != null && keys.length > 1 ? ranked.find((x) => x.i === keyIndex % keys.length) : null;
   let pick = turn || ranked[0];
@@ -3069,14 +3269,13 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
   const keyOrder = [pick, ...ranked.filter((x) => x !== pick)];
   let lastKeyErr = null;
   for (const _pk of keyOrder) { pick = _pk; try {
-  // v4.7: no local stop at the daily count; the provider's reply decides
+  if (rlDayCount(ck(pick.id)).count >= rpd) { lastKeyErr = mkGemErr('daily', { msg: 'local daily budget ' + rpd }); continue; } // stop before burning request 501
   if (onStatus) onStatus(aiMsg('جاري الاتصال بجيمني...', 'Connecting to Gemini...'));
-  const q = rlQueues[ck(pick.id)];
-  if (onStatus && q && (Date.now() - q.last < RL.gemini.gap || q.times.filter((t) => Date.now() - t < 60000).length >= RL.gemini.rpm)) onStatus(aiMsg('انتظار دورة الدقيقة (5 طلبات في الدقيقة لكل مفتاح)...', 'Waiting for the minute window (5 requests/min per key)...'));
-  await rlReserve(ck(pick.id), signal);
+  /* Pacing + per-key counting are central (apex-gemini-gate wraps
+     fetch: 5/min, 500/day). No second reserve here: it double-counted
+     and double-waited. Per-model count is bumped per fired attempt. */
   if (onStatus) onStatus(aiMsg('جاري كتابة الرد...', 'Writing the reply...'));
   let text; let lastErr; let usedModel = null; let genErr = null;
-  const refundIfNoReply = (e) => { if (e && e.code === 'network' && e.noResponse) rlRefund(ck(pick.id)); };
   // Model fallback: Hydrogen is new and is often overloaded, unavailable for a project, or out of quota. Try the next model instead of failing.
   const wanted = normalizeGeminiModel(model);
   const modelsToTry = [...new Set([wanted, ...GEMINI_MODELS.fallbackText])];
@@ -3087,14 +3286,11 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
       const meta = {};
       const viaGenerate = async () => {
         try {
-          return await callGeminiStream({ apiKey: pick.k, model: mdl, prompt, maxTokens, signal, system, onText, simple: true, images, meta, json, zolai: o.zolai, sourceRefs: o.sourceRefs });
+          return await callGeminiStream({ apiKey: pick.k, model: mdl, prompt, maxTokens, signal, system, onText, simple: true, images, meta, json, gemBudget: bud, zolai: o.zolai, sourceRefs: o.sourceRefs });
         } catch (e) {
-          refundIfNoReply(e);
           if (!(e && (e.gemClass === 'bad' || e.code === 'parse' || (e.code === 'http' && e.status === 400)))) throw e;
           if (onStatus) onStatus(aiMsg('إعادة المحاولة بالصيغة الكاملة...', 'Retrying with the full request...'));
-          await rlReserve(ck(pick.id), signal);
-          try { return await callGeminiStream({ apiKey: pick.k, model: mdl, prompt, maxTokens, signal, system, onText, images, meta, json, zolai: o.zolai, sourceRefs: o.sourceRefs }); }
-          catch (e2) { refundIfNoReply(e2); throw e2; }
+          return await callGeminiStream({ apiKey: pick.k, model: mdl, prompt, maxTokens, signal, system, onText, images, meta, json, gemBudget: bud, zolai: o.zolai, sourceRefs: o.sourceRefs });
         }
       };
       try { text = await viaGenerate(); }
@@ -3110,13 +3306,12 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
         let got = false; let contErr = '';
         const altModel = modelsToTry.find((x) => x !== mdl) || mdl;
         const altKey = ranked.find((x) => x.k !== pick.k) || pick;
-        const tries = [{ k: pick, m: mdl }, { k: altKey, m: mdl }, { k: pick, m: altModel }, { k: altKey, m: altModel }];
+        const tries = [{ k: pick, m: mdl }, { k: altKey, m: mdl }]; // continuation: 2 tries max, same budget
         for (let attempt = 0; attempt < tries.length && !got; attempt++) {
           const tr = tries[attempt];
-          if (attempt > 0) await new Promise((r) => setTimeout(r, 4000 * attempt)); // waits 4, 8, 12 seconds
+          if (attempt > 0) await sleep(4000, signal);
           try {
-            await rlReserve('gemini#' + keyId(tr.k.k) + '|' + normalizeGeminiModel(tr.m), signal);
-          const more = await callGeminiStream({ apiKey: tr.k.k, model: tr.m, prompt: prompt + '\n\nYOUR ANSWER SO FAR (it was cut off). Continue it exactly from where it stopped. Do not repeat anything already written and do not start over:\n"""\n' + text.slice(-5000) + '\n"""', maxTokens, signal, system, simple: true, images: [], zolai: o.zolai, sourceRefs: o.sourceRefs });
+          const more = await callGeminiStream({ gemBudget: bud, apiKey: tr.k.k, model: tr.m, prompt: prompt + '\n\nYOUR ANSWER SO FAR (it was cut off). Continue it exactly from where it stopped. Do not repeat anything already written and do not start over:\n"""\n' + text.slice(-5000) + '\n"""', maxTokens, signal, system, simple: true, images: [], zolai: o.zolai, sourceRefs: o.sourceRefs });
             text = text + more; got = true;
           } catch (e) { if (e && e.name === 'AbortError') throw e; contErr = String((e && (e.status ? 'HTTP ' + e.status + ' ' : '') + (e.message || e.code)) || '').slice(0, 120); console.warn('continue failed', e); }
         }
@@ -3127,35 +3322,35 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
     } catch (e) {
       lastErr = e; console.warn('Gemini model failed:', mdl, e && e.message);
       if (e && (e.name === 'AbortError' || e.code === 'nokey' || e.code === 'cut' || e.zolai || e.local)) throw e;
-      if (e && (e.gemClass === 'dead' || e.gemClass === 'daily' || e.gemClass === 'rate' || e.code === 'auth')) break; // key/quota problem: stop wasting models on it, try the next key
+      if (e && (e.gemClass === 'dead' || e.gemClass === 'daily' || e.gemClass === 'rate' || e.gemClass === 'perm' || e.code === 'auth')) break; // key/quota problem: stop wasting models on it, try the next key
       if (signal && signal.aborted) throw e;
     }
   }
   if (usedModel === null && genErr && ['bad', 'model'].includes(genErr.gemClass || '')) {
     // v5.205: every configured model unavailable -> discover what this key can use and retry once.
-    const found = await discoverGeminiModel(pick.k);
+    const found = await discoverGeminiModel(pick.k, bud);
     if (found && !modelsToTry.includes(found)) {
       if (onStatus) onStatus(aiMsg(`النموذج غير متاح لمفتاحك، وجدت ${found} وأجرّبه...`, `Model unavailable for your key; trying discovered ${found}...`));
-      try { text = await callGeminiStream({ apiKey: pick.k, model: found, prompt, maxTokens, signal, system, onText, simple: true, images, json, zolai: o.zolai, sourceRefs: o.sourceRefs }); usedModel = found; setModel(found, 'gemini'); }
+      try { text = await callGeminiStream({ apiKey: pick.k, model: found, prompt, maxTokens, signal, system, onText, simple: true, images, json, gemBudget: bud, zolai: o.zolai, sourceRefs: o.sourceRefs }); usedModel = found; setModel(found, 'gemini'); }
       catch (e2) { if (e2 && e2.name === 'AbortError') throw e2; lastErr = e2; }
     }
   }
   if (usedModel === null && genErr && !(images && images.length) && (['bad', 'model', 'parse'].includes(genErr.gemClass || '') || ['http', 'parse'].includes(genErr.code))) {
     if (onStatus) onStatus(aiMsg('أجرّب واجهة Interactions كملاذ أخير...', 'Trying the Interactions API as a last fallback...'));
-    try { text = await callGeminiInteractions({ apiKey: pick.k, model: wanted, prompt, maxTokens, signal, system, onText, zolai: o.zolai, sourceRefs: o.sourceRefs }); usedModel = wanted; }
+    try { text = await callGeminiInteractions({ apiKey: pick.k, model: wanted, prompt, maxTokens, signal, system, onText, gemBudget: bud, zolai: o.zolai, sourceRefs: o.sourceRefs }); usedModel = wanted; }
     catch (e2) { if (e2 && e2.name === 'AbortError') throw e2; lastErr = (e2 && e2.code === 'parse') ? genErr : e2; }
   }
   if (usedModel === null) {
     lastKeyErr = lastErr;
-    if (lastErr && (lastErr.code === 'auth' || lastErr.code === 'rate' || ['dead', 'daily', 'rate'].includes(lastErr.gemClass || '')) && keyOrder.length > 1) { if (onStatus) onStatus(aiMsg('هذا المفتاح لم يعمل، أجرّب المفتاح التالي...', 'That key failed, trying the next key...')); continue; }
+    if (lastErr && (lastErr.code === 'auth' || lastErr.code === 'rate' || ['dead', 'daily', 'rate', 'perm'].includes(lastErr.gemClass || '')) && keyOrder.length > 1 && bud.left > 0) { if (onStatus) onStatus(aiMsg('هذا المفتاح لم يعمل، أجرّب المفتاح التالي...', 'That key failed, trying the next key...')); continue; }
     throw lastErr || aiFail('http');
   }
   if (usedModel !== wanted) notifyUser(aiMsg(`النموذج ${wanted} غير متاح الآن، استُخدم ${usedModel}.`, `${wanted} is unavailable right now; used ${usedModel}.`));
-  const left = Math.max(0, rpd - rlDayCount(ck(pick.id)).count);
+  const leftInfo = gemLeftToday(pick.k, usedModel); const left = leftInfo.left; const leftRpd = leftInfo.rpd;
   const label = keys.length > 1 ? (ar ? ` ${pick.i + 1} من ${keys.length}` : ` ${pick.i + 1} of ${keys.length}`) : '';
-  notifyUser(ar ? `مفتاح جيمني${label}: باقي ${left} من ${rpd} طلباً اليوم. يتجدد يومياً.` : `Gemini key${label}: ${left} of ${rpd} requests left today. Resets daily.`, 'ok');
+  notifyUser(ar ? `مفتاح جيمني${label} (${usedModel}): باقي ${left} من ${leftRpd} طلباً اليوم — محاولات هذا الطلب ${bud.used}. يتجدد يومياً.` : `Gemini key${label} (${usedModel}): ${left} of ${leftRpd} requests left today — this action used ${bud.used} attempt(s). Resets daily.`, 'ok');
   return text;
-  } catch (e) { if (e && e.name === 'AbortError') throw e; lastKeyErr = e; if (!(e && (e.code === 'auth' || e.code === 'rate' || ['dead', 'daily', 'rate'].includes(e.gemClass || '')))) throw e; }
+  } catch (e) { if (e && e.name === 'AbortError') throw e; lastKeyErr = e; if (!(e && bud.left > 0 && (e.code === 'auth' || e.code === 'rate' || ['dead', 'daily', 'rate', 'perm'].includes(e.gemClass || '')))) throw e; }
   }
   throw lastKeyErr || aiFail('http');
 }
@@ -3163,9 +3358,9 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
 // this key/region/plan, ask Google which generateContent Flash models the
 // key can actually use, pick a free-tier-friendly one (never auto-pick a
 // paid/argon/pro model), save it, and tell Fariss it switched.
-async function discoverGeminiModel(apiKey) {
+async function discoverGeminiModel(apiKey, budget) {
   const key = gemKeyList(apiKey || getKey('gemini'))[0]; if (!key) return null;
-  try {
+  try { gemSpend(budget);
     const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 20000);
     const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200', { headers: { 'x-goog-api-key': key }, signal: ctl.signal });
     clearTimeout(tm); if (!res.ok) return null;
@@ -3187,8 +3382,9 @@ async function geminiPing({ apiKey, model } = {}) {
   const t0 = Date.now();
   const tc = thinkCfg(id);
   const body = { contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: OK' }] }], generationConfig: { maxOutputTokens: 256, ...(Object.keys(tc).length ? { thinkingConfig: tc } : {}) } };
+  const bud = gemAttemptBudget(keys.length + 2); // ping + discovery + retest/interactions, capped
   try {
-    const res = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(id)}:generateContent`, { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }), { rounds: 1 }); // v5.205: ping must not hang forever
+    const res = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(id)}:generateContent`, { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify(body) }), { rounds: 1, model: id, budget: bud }); // v5.205: ping must not hang forever
     const j = await res.json().catch(() => ({}));
     const text = (j.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
     if (text) clearKeyDead('gemini');
@@ -3196,11 +3392,11 @@ async function geminiPing({ apiKey, model } = {}) {
   } catch (e) {
     // v5.205: model unavailable for this key -> discover a working Flash model, save it, retest once.
     if (e && (e.gemClass === 'bad' || e.gemClass === 'model')) {
-      const found = await discoverGeminiModel(keys.join(','));
+      const found = await discoverGeminiModel(keys.join(','), bud);
       if (found && found !== id) {
         try {
           const tc2 = thinkCfg(found);
-          const res2 = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(found)}:generateContent`, { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: body.contents, generationConfig: { maxOutputTokens: 256, ...(Object.keys(tc2).length ? { thinkingConfig: tc2 } : {}) } }) }), { rounds: 1 });
+          const res2 = await gemFetch(keys.join(','), (k) => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(found)}:generateContent`, { method: 'POST', signal: AbortSignal.timeout ? AbortSignal.timeout(30000) : undefined, headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: body.contents, generationConfig: { maxOutputTokens: 256, ...(Object.keys(tc2).length ? { thinkingConfig: tc2 } : {}) } }) }), { rounds: 1, model: found, budget: bud });
           const j2 = await res2.json().catch(() => ({}));
           const text2 = (j2.candidates?.[0]?.content?.parts || []).filter((p) => !p.thought).map((p) => p.text || '').join('').trim();
           if (text2) { setModel(found, 'gemini'); return { ok: true, ms: Date.now() - t0, text: `[${found}] generateContent: ✔ ${text2.slice(0, 60)} — ` + (ar ? `النموذج ${id} غير متاح لمفتاحك، بدّلته تلقائيًا إلى ${found} وحفظته.` : `${id} is unavailable for your key; switched to ${found} and saved it.`) }; }
@@ -3209,20 +3405,21 @@ async function geminiPing({ apiKey, model } = {}) {
     }
     // Interactions is only a last fallback (new AQ. keys); otherwise report the classified generateContent error.
     if (e && (e.gemClass === 'bad' || e.gemClass === 'model')) {
-      try { const t = await callGeminiInteractions({ apiKey: keys[0], model: id, prompt: 'Reply with exactly: OK', maxTokens: 256 }); if (t.trim()) return { ok: true, ms: Date.now() - t0, text: `[${id}] Interactions: ✔ ${t.slice(0, 80)}` }; } catch (e2) { /* fall through to the classified error */ }
+      try { const t = await callGeminiInteractions({ apiKey: keys[0], model: id, prompt: 'Reply with exactly: OK', maxTokens: 256, gemBudget: bud }); if (t.trim()) return { ok: true, ms: Date.now() - t0, text: `[${id}] Interactions: ✔ ${t.slice(0, 80)}` }; } catch (e2) { /* fall through to the classified error */ }
     }
-    if (e && (e.code === 'auth' || e.gemClass === 'dead')) markKeyDead('gemini');
-    return { ok: false, ms: Date.now() - t0, text: `[${id}] ✖ ${(e && e.message) || e}`.slice(0, 300) };
+    if (e && e.gemClass === 'dead') markKeyDead('gemini'); // 403 perm/quota NEVER marks the key dead
+    return { ok: false, ms: Date.now() - t0, text: `[${id}] ✖ ${(e && e.message) || e} (${bud.used} attempt(s))`.slice(0, 300) };
   }
 }
 // Console helper for a live-key test: apexSelfTest() or apexSelfTest('key1 key2', '<model-id>').
 async function apexSelfTest(rawKeys, model) {
   const keys = gemKeyList(rawKeys || getKey('gemini'));
   const id = normalizeGeminiModel(model || getModel('gemini'));
-  const rows = [];
+  const rows = []; const bud = gemAttemptBudget(keys.length);
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i]; const t0 = Date.now();
     try {
+      gemSpend(bud); rlBump('gemini#' + keyIdOf(k) + '|' + id);
       const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(id)}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': k }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Reply with exactly: OK' }] }], generationConfig: { maxOutputTokens: 256, ...(Object.keys(thinkCfg(id)).length ? { thinkingConfig: thinkCfg(id) } : {}) } }) });
       if (res.ok) {
         const j = await res.json().catch(() => ({}));
@@ -3230,7 +3427,7 @@ async function apexSelfTest(rawKeys, model) {
         rows.push({ key: i + 1, status: 200, class: 'ok', ms: Date.now() - t0, hint: txt ? 'المفتاح يعمل' : 'رد فارغ — جرّب نموذجًا آخر' });
       } else {
         const info = await readGemErr(res); const cls = classifyGem(info);
-        rows.push({ key: i + 1, status: info.status, class: cls, ms: Date.now() - t0, hint: mkGemErr(cls, info).message.slice(0, 180) });
+        gemCoolSet(k, cls, info); rows.push({ key: i + 1, status: info.status, class: cls, ms: Date.now() - t0, hint: mkGemErr(cls, info).message.slice(0, 180) });
       }
     } catch (e) { rows.push({ key: i + 1, status: 0, class: 'net', ms: Date.now() - t0, hint: String((e && e.message) || e).slice(0, 160) }); }
   }
@@ -3250,6 +3447,9 @@ Object.defineProperty(exports,'localCardsFromText',{enumerable:true,get:()=>loca
 Object.defineProperty(exports,'geminiPing',{enumerable:true,get:()=>geminiPing});
 Object.defineProperty(exports,'discoverGeminiModel',{enumerable:true,get:()=>discoverGeminiModel});
 Object.defineProperty(exports,'gemFetch',{enumerable:true,get:()=>gemFetch});
+Object.defineProperty(exports,'gemAttemptBudget',{enumerable:true,get:()=>gemAttemptBudget});
+Object.defineProperty(exports,'gemLeftToday',{enumerable:true,get:()=>gemLeftToday});
+Object.defineProperty(exports,'assembleChunkedResults',{enumerable:true,get:()=>assembleChunkedResults});
 Object.defineProperty(exports,'gemKeyList',{enumerable:true,get:()=>gemKeyList});
 Object.defineProperty(exports,'thinkCfg',{enumerable:true,get:()=>thinkCfg});
 Object.defineProperty(exports,'apexSelfTest',{enumerable:true,get:()=>apexSelfTest});
@@ -3387,7 +3587,13 @@ function rlReserve(p, signal) {
 
 // ---- Load handling: max 2 parallel requests, per-attempt timeout, retry with backoff (network / rate-limit / server errors) ----
 let activeReq = 0; const waiters = [];
-const acquire = async (cap = 2) => { if (activeReq < cap) { activeReq++; return; } await new Promise((r) => waiters.push(r)); activeReq++; };
+const acquire = async (cap = 2, signal) => { if (activeReq < cap) { activeReq++; return; }
+  await new Promise((res, rej) => { const w = () => { cleanup(); res(); };
+    const onAbort = () => { const i = waiters.indexOf(w); if (i >= 0) waiters.splice(i, 1); cleanup(); rej(new DOMException('Aborted', 'AbortError')); };
+    const cleanup = () => { if (signal) signal.removeEventListener('abort', onAbort); };
+    if (signal) { if (signal.aborted) return onAbort(); signal.addEventListener('abort', onAbort, { once: true }); }
+    waiters.push(w); });
+  activeReq++; };
 const release = () => { activeReq--; const w = waiters.shift(); if (w) w(); };
 const sleep = (ms, signal) => new Promise((res, rej) => { const id = setTimeout(res, ms); if (signal) signal.addEventListener('abort', () => { clearTimeout(id); rej(new DOMException('Aborted', 'AbortError')); }, { once: true }); });
 async function callModel(opts) {
@@ -3399,7 +3605,8 @@ async function callModel(opts) {
   const isGem = provider === 'gemini';
   const timeoutMs = (isGem || provider === 'muse') ? 900000 : (opts.timeoutMs || (provider === 'anthropic' ? 480000 : 150000)); // Gemini: the stream watchdogs decide, this is only a safety ceiling
   const maxRetries = provider === 'muse' ? 0 : isGem ? 2 : (opts.retries ?? 3);
-  await acquire(provider === 'muse' ? 3 : isGem ? Math.max(2, splitKeys(opts.apiKey || '').length) : 2); // v5.333 Muse: 3 parallel lanes; Gemini: one per key
+  if (isGem && !opts.gemBudget) opts = { ...opts, gemBudget: gemAttemptBudget(6) }; // one action, max 6 real attempts
+  await acquire(provider === 'muse' ? 3 : isGem ? Math.max(2, splitKeys(opts.apiKey || '').length) : 2, outer); // v5.333 Muse: 3 parallel lanes; Gemini: one per key
   try {
     if (RL[provider] && RL[provider].maxOut) opts.maxTokens = Math.min(opts.maxTokens || 4000, RL[provider].maxOut);
     for (let a = 0; ; a++) {
@@ -3410,12 +3617,12 @@ async function callModel(opts) {
       const tm = setTimeout(() => { timedOut = true; ctl.abort(); }, timeoutMs);
       try { const out = await dispatchModel({ ...opts, signal: ctl.signal }); clearKeyDead(provider); return zolaiValidate(out, opts); }
       catch (e0) {
-        if (e0 && (e0.code === 'auth' || e0.gemClass === 'dead')) markKeyDead(provider);
+        if (e0 && (e0.gemClass === 'dead' || (!isGem && e0.code === 'auth'))) markKeyDead(provider); // Gemini 403 perm/quota NEVER marks dead
         let e = e0; if (e.name === 'AbortError') { if (timedOut) e = new AiError('network', 'timeout'); else throw e; }
-        if (e.local || e.gemClass === 'daily' || e.gemClass === 'dead' || !['network', 'rate', 'http', 'parse'].includes(e.code)) throw e; // a daily-quota or dead-key error cannot succeed on retry
+        if (e.local || e.gemClass === 'daily' || e.gemClass === 'dead' || e.gemClass === 'perm' || !['network', 'rate', 'http', 'parse'].includes(e.code)) throw e; // a daily-quota or dead-key error cannot succeed on retry
         if (opts.images && opts.images.length && e.code === 'http' && [400, 404, 413, 415, 422].includes(e.status)) throw e; // model without vision / too large: the caller retries without images
         const overloaded = e.code === 'http' && [500, 502, 503, 504].includes(e.status);
-        const limit = isGem ? (overloaded || e.code === 'network' ? 2 : 1) : maxRetries;
+        const limit = isGem ? ((overloaded || e.code === 'network') && opts.gemBudget && opts.gemBudget.left > 0 ? 1 : 0) : maxRetries; // Gemini: pool already rotated models/keys; at most ONE extra try, inside the budget
         if (a >= limit) {
           if (overloaded) e.message += aiMsg(' — خدمة جيمني مزدحمة حالياً. جرّب بعد دقائق أو غيّر النموذج.', ' — Gemini is busy right now. Try again in a few minutes or switch model.');
           throw e;
@@ -3586,10 +3793,27 @@ const isVerbatimRequest = (s) => VERBATIM_RE.test(String(s || ''));
 const STYLE_RE = /لون|ألوان|الوان|خط|حجم|كبير|صغير|ثيم|size|داكن|فاتح|أزرق|ازرق|أحمر|احمر|أخضر|اخضر|ذهبي|برتقالي|بنفسجي|وردي|أسود|اسود|رمادي|كحلي|font|colou?r|theme|dark|palette|typeface|#[0-9a-f]{6}|blue|red|green|navy|gold|orange|purple|pink|black|gray|grey|teal/i;
 const wantsStyle = (s) => STYLE_RE.test(String(s || ''));
 function extractObj(raw) { const s = String(raw || '').trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, ''); const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) return null; try { return JSON.parse(s.slice(a, b + 1)); } catch (e) { return null; } }
+function localSlideStyle(instructions) {
+  const t = String(instructions || ''); const out = {};
+  const hex = [...t.matchAll(/#?\b([0-9a-fA-F]{6})\b/g)].map((m) => m[1].toLowerCase());
+  const named = { 'أزرق': '2563eb', 'ازرق': '2563eb', blue: '2563eb', 'أخضر': '16a34a', 'اخضر': '16a34a', green: '16a34a', 'أحمر': 'dc2626', 'احمر': 'dc2626', red: 'dc2626', 'بنفسجي': '7c3aed', purple: '7c3aed', 'برتقالي': 'ea580c', orange: 'ea580c', 'وردي': 'db2777', pink: 'db2777', 'ذهبي': 'b45309', gold: 'b45309', 'أسود': '111827', 'اسود': '111827', black: '111827', 'أبيض': 'ffffff', 'ابيض': 'ffffff', white: 'ffffff', 'رمادي': '6b7280', gray: '6b7280', grey: '6b7280', 'سماوي': '0284c7', 'تركوازي': '0d9488', teal: '0d9488' };
+  const cols = hex.length ? hex : Object.keys(named).filter((w) => t.toLowerCase().includes(w)).map((w) => named[w]);
+  if (cols[0]) out.primary = cols[0];
+  if (cols[1]) out.accent = cols[1];
+  if (/داكن|dark/i.test(t)) out.dark = true;
+  const font = t.match(/\b(Cairo|Tajawal|Arial|Times New Roman|Amiri|Almarai|Rubik|Poppins)\b/i);
+  if (font) out.font = font[1];
+  if (/كبير جدا|كبير جداً|huge|extra large/i.test(t)) out.fontScale = 1.6;
+  else if (/خط كبير|كبّر الخط|كبر الخط|large font/i.test(t)) out.fontScale = 1.3;
+  else if (/خط صغير|small font/i.test(t)) out.fontScale = 1.0;
+  return Object.keys(out).length ? out : null;
+}
 async function resolveSlideStyle({ instructions, provider, apiKey, model, signal }) {
   if (!wantsStyle(instructions)) return null;
+  const local = localSlideStyle(instructions);
+  if (local) return local; // extracted on-device: ZERO Gemini requests for styling
   const prompt = `Read the user's instructions for a slide deck and extract ONLY what they explicitly ask about its LOOK. Output ONLY one JSON object (no fences, no commentary) with any of these keys that the user asked for: "primary" (main colour), "accent" (second colour), "head" (heading colour), "bg" (background of content slides), "card" (card colour), "text" (body text colour), "titleBg" (background of the title slide), "font" (font family name, e.g. "Cairo", "Tajawal", "Arial", "Times New Roman"), "dark" (true if they asked for a dark theme), "fontScale" (number from 0.8 to 2.0 for the text size: "small" = 1.0, "medium" = 1.15, "large" = 1.3, "extra large" / "very large" / "كبير جدا" = 1.6, "huge" = 1.9; use a number if the user gives a multiplier or a point size). Colours are 6-digit hex without "#" (convert colour names to a fitting hex). Omit every key the user did not ask for. If the instructions say nothing about colours, fonts or theme, output {}.\n\nUSER INSTRUCTIONS:\n${String(instructions).trim()}`;
-  try { return extractObj(await callModel({ provider, apiKey, model, prompt, signal, maxTokens: 700 })); } catch (e) { if (e && e.name === 'AbortError') throw e; return null; }
+  try { return extractObj(await callModel({ provider, apiKey, model, prompt, signal, maxTokens: 700, gemBudget: provider === 'gemini' ? gemAttemptBudget(2) : undefined })); } catch (e) { if (e && e.name === 'AbortError') throw e; return null; }
 }
 // Topic mode: no source file. The deck is written from well-established knowledge of the topic.
 function buildTopicSlidesPrompt(topic, { n, lang = 'auto', instructions = '', first = true, last = true, part = 1, parts = 1, sofar = [], provider = '' }) {
@@ -3778,12 +4002,13 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
   };
   // one piece of the source. If the reply was cut off by the output limit, the slides already received are kept and only the
   // part of the source they do not cover is asked again (no duplicates); if that cannot be located, the piece is split in two.
-  async function piece(part, i, parts, first, last, depth) {
+  async function piece(part, i, parts, first, last, depth, bud) {
+    bud = bud || (provider === 'gemini' ? gemAttemptBudget(12) : null); // piece + splits share 12 attempts
     let imgList = imagesFor(part, skippedPages);
-    for (let attempt = 0; attempt < 4; attempt++) { // v5.333 retry ONLY the failed part until it completes
+    for (let attempt = 0; attempt < 2; attempt++) { // retry ONLY the failed part, once
       try {
         const prompt = buildSlidesPrompt(part, { n: per, lang, instructions: String(instructions || ''), first, last, part: i + 1, parts, imagePages: imgList.map((x) => x.p), verbatim, provider });
-        const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, keyIndex: provider === 'gemini' ? i : undefined, maxTokens: (verbatim || auto) && big ? 32000 : 8000, images: imgList.map((x) => x.b), zolai: { task: 'ppt-slides', module: 'ppt-studio-foundation', maxOutputChars: 600000, maxInputChars: 2000000 }, sourceRefs: [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg })) });
+        const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, gemBudget: bud, keyIndex: provider === 'gemini' ? i : undefined, maxTokens: (verbatim || auto) && big ? 32000 : 8000, images: imgList.map((x) => x.b), zolai: { task: 'ppt-slides', module: 'ppt-studio-foundation', maxOutputChars: 600000, maxInputChars: 2000000 }, sourceRefs: [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg })) });
         const arr = extractJson(raw); let got = normalizeSlides(arr, [...new Set([...part.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].concat(imgList.map((x) => x.p)));
         if (!got.length && !arr.truncated) throw new AiError('parse', 'empty');
         if (!first) got = got.filter((x) => x.layout !== 'title');
@@ -3796,17 +4021,17 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
             const idx = part.indexOf(r.missing[0].t.slice(0, 60));
             if (idx > 0) { const mk = (part.slice(0, idx).match(/\[(?:صفحة|شريحة) \d+\]/g) || []).pop(); rest = (mk ? mk + '\n' : '') + part.slice(idx); }
           }
-          if (!rest || rest.length >= part.length - 10) { const k = midCut(part); rest = null; const a = await piece(part.slice(0, k), i, parts, first, false, depth + 1); const b = await piece(part.slice(k), i, parts, false, last, depth + 1); return [...got.filter(() => false), ...a, ...b]; }
-          const more = await piece(rest, i, parts, false, last, depth + 1);
+          if (!rest || rest.length >= part.length - 10) { const k = midCut(part); rest = null; const a = await piece(part.slice(0, k), i, parts, first, false, depth + 1, bud); const b = await piece(part.slice(k), i, parts, false, last, depth + 1, bud); return [...got.filter(() => false), ...a, ...b]; }
+          const more = await piece(rest, i, parts, false, last, depth + 1, bud);
           return [...got, ...more];
         }
         if (!got.length) throw new AiError('parse', 'empty');
         return got;
       } catch (e) {
         if (e.name === 'AbortError') throw e; lastErr = e;
-        if (['auth', 'nokey', 'consent'].includes(e.code)) return null; // v5.153 local fill; v5.333 size/model also retry (smaller via split below)
-        if (attempt < 3 && onStatus) onStatus(aiMsg('إعادة محاولة الجزء ' + (i + 1) + ' (' + (attempt + 2) + '/4)…', 'Retrying part ' + (i + 1) + ' (' + (attempt + 2) + '/4)…'));
-        if (attempt < 3) await sleep(Math.min(8000, 1200 * 2 ** attempt), signal).catch(() => { throw e; });
+        if (['auth', 'nokey', 'consent', 'rate', 'budget'].includes(e.code) || ['daily', 'rate', 'perm', 'dead', 'budget'].includes(e.gemClass || '')) return null; // quota/perm/budget: local fill, no retry burn
+        if (attempt < 1 && onStatus) onStatus(aiMsg('إعادة محاولة الجزء ' + (i + 1) + ' (2/2)…', 'Retrying part ' + (i + 1) + ' (2/2)…'));
+        if (attempt < 1) await sleep(1200, signal).catch(() => { throw e; });
         if (imgList.length && e.code === 'http' && [400, 404, 413, 415, 422].includes(e.status)) { skippedPages.push(...new Set(imgList.map((x) => x.p))); imgList = []; } // this model refused the images: retry as text only
       }
     }
@@ -3815,7 +4040,8 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
   let all = [];
   // parts run in parallel, as many as the Gemini keys (each request takes its key in turn); results keep the source order
   const keyN = provider === 'gemini' ? splitKeys(apiKey || '').length : 1;
-  const conc = Math.max(1, Math.min(provider === 'muse' ? 3 : keyN, 10, chunks.length)); // v5.333 Muse parts in parallel (was sequential)
+  const conc = Math.max(1, Math.min(provider === 'muse' ? 3 : keyN, chunks.length)); // v10 every saved Gemini key works at once, no cap
+  if (provider === 'gemini' && keyN > 1 && chunks.length > 1 && onStatus) onStatus(aiMsg('توليد متوازي: ' + Math.min(keyN, chunks.length) + ' مفتاح شغال · الأجزاء 0/' + chunks.length, 'Parallel: ' + Math.min(keyN, chunks.length) + ' keys · parts 0/' + chunks.length));
   const results = new Array(chunks.length); let nextPart = 0, doneParts = 0; // results[i] = part i: final order is by part number, never by finish time
   const worker = async () => {
     while (nextPart < chunks.length) {
@@ -3824,7 +4050,31 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
       doneParts++; if (onProgress) onProgress(doneParts, chunks.length);
     }
   };
-  await Promise.all(Array.from({ length: conc }, worker));
+  if (provider === 'gemini' && gemKeys.length > 1 && typeof window !== 'undefined' && window.ApexGeminiParallel) {
+    // True per-key parallelism: one worker per saved key, parts pulled
+    // from a shared queue, a key-class failure cools that key (never
+    // kills it) and redistributes the part to another key inside the
+    // attempt budget; results keep part order. Central gate still
+    // paces every key at 5/min + 500/day.
+    const par = await window.ApexGeminiParallel.runParallel({
+      keys: gemKeys, tasks: chunks.map((_, i) => i), signal,
+      budget: chunks.length * 2 + gemKeys.length,
+      onProgress: (st) => { if (onStatus) onStatus(st.text); if (onProgress) onProgress(st.done, st.total); },
+      worker: async (i, key) => {
+        const ck = chunkKey(i);
+        if (_chunkCache.has(ck)) return JSON.parse(JSON.stringify(_chunkCache.get(ck)));
+        const items = await oneChunk(chunks[i], i, 0, key);
+        try { _chunkCache.set(ck, JSON.parse(JSON.stringify(items)));
+          if (_chunkCache.size > 64) _chunkCache.delete(_chunkCache.keys().next().value); } catch (e) {}
+        return items;
+      }
+    });
+    par.results.forEach((r, i) => { if (r) results[i] = r; });
+    par.failed.forEach((i) => { if (!failedChunks.includes(i + 1)) failedChunks.push(i + 1); });
+    doneParts = chunks.length;
+  } else {
+    await Promise.all(Array.from({ length: conc }, worker));
+  }
   for (let i = 0; i < chunks.length; i++) {
     let got = results[i];
     if (!got) { failedParts.push(i + 1); got = verbatim ? [] : localSlidesFromText(chunks[i], { docName, bodyOnly: true }); }
@@ -3849,44 +4099,85 @@ async function generateSlidesOne({ text, n = 0, lang = 'auto', instructions = ''
 }
 
 const _genCache = new Map();
+const _chunkCache = new Map(); // v10 successful parts survive a later part's failure; retry re-requests ONLY failed parts
+/*__CHUNKED_PARTIAL_V5419_START__*/
+/* Assemble chunked generation honestly: successful parts are KEPT
+   when a later part fails, the result is marked partial with the
+   failed part numbers, and duplicates across parts are removed.
+   Throwing away paid-for successful parts (the old behaviour) also
+   contradicted the preview caller, which already expected
+   items.failedChunks. */
+function assembleChunkedResults(results, failedChunks, n, keyOf) {
+  const seen = new Set(); const out = [];
+  for (const items of results || []) for (const it of items || []) {
+    const k = keyOf ? keyOf(it) : '';
+    if (!k || !seen.has(k)) { if (k) seen.add(k); out.push(it); }
+  }
+  const failed = [...new Set(failedChunks || [])].sort((a, b) => a - b);
+  const sliced = out.slice(0, Math.max(0, n | 0) || out.length);
+  sliced.failedChunks = failed;
+  sliced.partial = failed.length > 0;
+  sliced.parts = (results || []).length;
+  sliced.succeededParts = sliced.parts - failed.length;
+  return sliced;
+}
+/*__CHUNKED_PARTIAL_V5419_END__*/
 const _hashStr = (t) => { let h1 = 5381, h2 = 52711; const str = String(t || ''); for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = (Math.imul(h1, 33) ^ c) | 0; h2 = (Math.imul(h2, 31) + c) | 0; } return str.length + ':' + (h1 >>> 0).toString(36) + (h2 >>> 0).toString(36); };
 async function generateChunked({ kind, text, n = 10, types, difficulty = 'mixed', instructions = '', provider, apiKey, model, onProgress, onStatus, signal, docId = null, docName = '' }) {
   // v5.329 Fariss «احذف بدون مفاتيح»: exam questions never run on a no-key provider.
   if (kind !== 'cards' && provider !== 'muse' && PROVIDERS[provider] && PROVIDERS[provider].noKey) throw aiFail('nokey'); // v5.331 Muse needs no Gemini key
-  /* v5.333 Fariss: COMPLETE or honest failure — the WHOLE file is processed
-     (no 6-part sampling), parts run in parallel, ONLY a failed part is
-     retried (up to 6 attempts, halving itself on parse/size), and a partial
-     result is NEVER accepted/saved. Identical reruns hit the local cache. */
-  const cacheKey = kind + '|' + provider + '|' + n + '|' + difficulty + '|' + _hashStr(instructions) + '|' + _hashStr(text);
-  if (_genCache.has(cacheKey)) { const hit = JSON.parse(JSON.stringify(_genCache.get(cacheKey))); hit.cached = true; hit.failedChunks = []; return hit; }
+  /* v5.333 whole file, parts in parallel, only a failed part retried
+     (up to 6 attempts, halving on parse/size). v10: successful
+     parts are RETAINED when a later part fails — the result returns
+     marked partial (failedChunks/partial) instead of throwing the
+     paid-for work away; per-part cache means a retry re-requests
+     only the failed parts. Only a total failure (zero items) throws. */
+  if (sourceTooShort(text)) throw new AiError('shortsrc', 'نص المصدر قصير جدًا لصنع أسئلة حقيقية من محتواه — اختر ملفًا/صفحات فيها نص علمي كافٍ، وما حنخترع أسئلة من العنوان.');
+  const cacheKey = kind + '|' + provider + '|' + (model || '') + '|' + (types || []).join(',') + '|' + n + '|' + difficulty + '|' + _hashStr(instructions) + '|' + _hashStr(text);
+  if (_genCache.has(cacheKey)) { const hit = JSON.parse(JSON.stringify(_genCache.get(cacheKey))); hit.cached = true; hit.failedChunks = []; hit.partial = false; hit.parts = hit.parts || 1; return hit; }
   const chunkSize = provider === 'muse' ? 24000 : ((RL[provider] || RL.default).chunk || 16000);
-  const chunks = splitChunks(text, chunkSize, 100000);
+  let chunks = splitChunks(text, chunkSize, 100000);
+  // v10 Fariss «توليد بالتوازي للاستفادة من كل المفاتيح»: with several
+  // Gemini keys, cut enough independent parts that every key works at
+  // once (never parts smaller than ~2000 chars of source).
+  const gemKeys = provider === 'gemini' ? splitKeys(apiKey || '') : [];
+  if (gemKeys.length > 1 && chunks.length < gemKeys.length) {
+    const target = Math.min(gemKeys.length, Math.max(1, Math.floor(String(text).length / 2000)));
+    if (target > chunks.length) chunks = splitChunks(text, Math.ceil(String(text).length / target), 100000);
+  }
   const per = Math.max(2, Math.ceil(n / chunks.length));
   const results = new Array(chunks.length); const failedChunks = []; let lastErr = null, doneParts = 0;
-  async function oneChunk(chunkText, i, depth) {
+  async function oneChunk(chunkText, i, depth, bud) {
+    bud = bud || (provider === 'gemini' ? gemAttemptBudget(8) : null); // chunk + splits share 8 attempts
     let lastE = null;
-    for (let attempt = 0; attempt < 6; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       if (signal && signal.aborted) throw new DOMException('Aborted', 'AbortError');
       try {
         const prompt = kind === 'cards' ? buildCardsPrompt(chunkText, { n: per, instructions }) : buildQuestionsPrompt(chunkText, { n: per, types, difficulty, instructions });
         const refs = [...new Set([...chunkText.matchAll(/\[(?:صفحة|شريحة) (\d+)\]/g)].map((m) => Number(m[1])))].slice(0, 50).map((pg) => ({ id: 'P' + pg, title: docName || 'source', page: pg }));
         let attr = null;
-        const raw = await callModel({ provider, apiKey, model, prompt, signal, onStatus, maxTokens: 8000, zolai: { task: kind === 'cards' ? 'cards' : 'questions', module: 'ai-generate', maxOutputChars: 300000 }, sourceRefs: refs, onAttribution: (a) => { attr = a; } });
+        const raw = await callModel({ provider, apiKey: keyOverride || apiKey, model, prompt, signal, onStatus, maxTokens: 8000, gemBudget: bud, zolai: { task: kind === 'cards' ? 'cards' : 'questions', module: 'ai-generate', maxOutputChars: 300000 }, sourceRefs: refs, onAttribution: (a) => { attr = a; } });
         const cc = ZG() ? ZG().citationCheck(raw, refs) : { unknown: [] };
         const items = (kind === 'cards' ? parseCards(raw) : parseQuestions(raw, difficulty === 'mixed' ? 'medium' : difficulty)).map((it) => ({ ...it, sourceRefs: refs, sourceDocId: docId, citationStatus: refs.length ? (cc.unknown.length ? 'unknown-citations-detected' : 'source-refs-supplied') : 'no-source-refs', attribution: attr }));
+        if (items.rejectedMeta && onStatus) onStatus(aiMsg('رُفضت ' + items.rejectedMeta + ' أسئلة ميتا عن الدرس/المحاضر/الصفحة محليًا بلا طلب إضافي.', items.rejectedMeta + ' meta questions rejected locally.'));
         if (!items.length) throw aiFail('parse', 'empty part ' + (i + 1));
         return items;
       } catch (e) {
         if (e.name === 'AbortError') throw e;
-        if (['auth', 'nokey', 'consent'].includes(e.code)) throw e; // retrying cannot fix a dead key / no link
+        if (['auth', 'nokey', 'consent', 'rate', 'budget'].includes(e.code) || ['daily', 'rate', 'perm', 'dead', 'budget'].includes(e.gemClass || '')) throw e; // quota/permission/dead/budget: retrying only burns requests
         lastE = e; lastErr = e;
-        if (attempt < 5) {
-          if (onStatus) onStatus(aiMsg('الجزء ' + (i + 1) + '/' + chunks.length + ' فشل — إعادة محاولته وحده (' + (attempt + 2) + '/6)…', 'Part ' + (i + 1) + '/' + chunks.length + ' failed — retrying only it (' + (attempt + 2) + '/6)…'));
+        if (attempt < 2) {
+          if (onStatus) onStatus(aiMsg('الجزء ' + (i + 1) + '/' + chunks.length + ' فشل — إعادة محاولته وحده (' + (attempt + 2) + '/3)…', 'Part ' + (i + 1) + '/' + chunks.length + ' failed — retrying only it (' + (attempt + 2) + '/3)…'));
           await sleep(Math.min(10000, 1000 * 2 ** attempt), signal);
           if ((e.code === 'parse' || e.code === 'size') && chunkText.length > 3000 && depth < 3) {
             const k = midCut(chunkText);
-            const a = await oneChunk(chunkText.slice(0, k), i, depth + 1);
-            const b = await oneChunk(chunkText.slice(k), i, depth + 1);
+            /* Successful half is cached: if the other half fails, a
+               retry never re-requests (or re-pays) the good half. */
+            const subKey = chunkKey(i) + '|sub' + depth + '|' + _hashStr(chunkText.slice(0, k));
+            let a;
+            if (_chunkCache.has(subKey)) a = JSON.parse(JSON.stringify(_chunkCache.get(subKey)));
+            else { a = await oneChunk(chunkText.slice(0, k), i, depth + 1, bud); try { _chunkCache.set(subKey, JSON.parse(JSON.stringify(a))); } catch (e2) {} }
+            const b = await oneChunk(chunkText.slice(k), i, depth + 1, bud);
             return [...a, ...b];
           }
         }
@@ -3895,27 +4186,51 @@ async function generateChunked({ kind, text, n = 10, types, difficulty = 'mixed'
     throw lastE || aiFail('parse', 'part ' + (i + 1));
   }
   const conc = Math.max(1, Math.min(provider === 'muse' ? 3 : provider === 'gemini' ? Math.max(1, splitKeys(apiKey || '').length) : 2, chunks.length));
-  let nextPart = 0;
+  let nextPart = 0, fatalErr = null;
+  const chunkKey = (i) => cacheKey + '|part' + i + '|' + _hashStr(chunks[i]);
   const worker = async () => {
-    while (nextPart < chunks.length) {
+    while (nextPart < chunks.length && !fatalErr) {
       const i = nextPart++;
-      try { results[i] = await oneChunk(chunks[i], i, 0); }
-      catch (e) { if (e.name === 'AbortError' || ['auth', 'nokey', 'consent'].includes(e.code)) throw e; failedChunks.push(i + 1); lastErr = e; }
+      const ck = chunkKey(i);
+      if (_chunkCache.has(ck)) { // successful part from an earlier attempt: zero re-request
+        results[i] = JSON.parse(JSON.stringify(_chunkCache.get(ck)));
+      } else {
+        try {
+          results[i] = await oneChunk(chunks[i], i, 0);
+          try { _chunkCache.set(ck, JSON.parse(JSON.stringify(results[i])));
+            if (_chunkCache.size > 64) _chunkCache.delete(_chunkCache.keys().next().value); } catch (e) {}
+        } catch (e) {
+          if (e.name === 'AbortError') throw e; // user cancel: nothing is presented as generated
+          failedChunks.push(i + 1); lastErr = e;
+          // auth/quota/permission: stop taking NEW parts (no wasted
+          // requests) but keep every part that already succeeded.
+          if (['auth', 'nokey', 'consent', 'rate', 'budget'].includes(e.code) || ['daily', 'rate', 'perm', 'dead', 'budget'].includes(e.gemClass || '')) fatalErr = e;
+        }
+      }
       doneParts++; if (onProgress) onProgress(doneParts, chunks.length);
     }
   };
   await Promise.all(Array.from({ length: conc }, worker));
-  if (failedChunks.length) { // NO partial acceptance, nothing is saved by callers on throw
-    const err = new AiError((lastErr && lastErr.code) || 'parse', aiMsg('لم يكتمل التوليد: الجزء/الأجزاء ' + failedChunks.sort((a, b) => a - b).join('، ') + ' من ' + chunks.length + ' فشلت بعد 6 محاولات لكل جزء. لم يُحفظ شيء ناقص — أعد المحاولة وسيُعاد الفاشل فقط من الكاش المحلي للأجزاء الناجحة عند نفس الملف.', 'Generation incomplete: part(s) ' + failedChunks.join(', ') + ' of ' + chunks.length + ' failed after 6 attempts each. Nothing partial was saved — retry.'));
-    err.failedChunks = failedChunks; err.parts = chunks.length; throw err;
+  // parts never attempted because of a fatal stop are failed parts too
+  for (let i = 0; i < chunks.length; i++) if (!results[i] && !failedChunks.includes(i + 1)) failedChunks.push(i + 1);
+  const sliced = assembleChunkedResults(results, failedChunks, n,
+    (it) => canonicalContentKey(kind === 'cards' ? it.front : it.text));
+  if (!sliced.length) { // total failure only: honest throw, nothing retained to save
+    const err = fatalErr || new AiError((lastErr && lastErr.code) || 'parse',
+      aiMsg('لم ينجح أي جزء من التوليد (الأجزاء ' + sliced.failedChunks.join('، ') + ' من ' + chunks.length + ') — لم يُحفظ شيء. أعد المحاولة.',
+        'No part of the generation succeeded (part(s) ' + sliced.failedChunks.join(', ') + ' of ' + chunks.length + ') — nothing was saved. Retry.'));
+    err.failedChunks = sliced.failedChunks; err.parts = chunks.length; err.partial = false; throw err;
   }
-  const seen = new Set(); const out = [];
-  for (const items of results) for (const it of items || []) {
-    const k = canonicalContentKey(kind === 'cards' ? it.front : it.text);
-    if (k && !seen.has(k)) { seen.add(k); out.push(it); }
+  if (sliced.partial && onStatus) onStatus(aiMsg(
+    '⚠️ جزئي: نجحت ' + sliced.succeededParts + ' من ' + chunks.length + ' أجزاء وفشلت الأجزاء ' + sliced.failedChunks.join('، ')
+      + ' — الناجح محفوظ عندك، وأعد المحاولة بنفس الملف/الوصف وسيُطلب الفاشل فقط دون إعادة الناجح.',
+    '⚠️ Partial: ' + sliced.succeededParts + ' of ' + chunks.length + ' parts succeeded; part(s) ' + sliced.failedChunks.join(', ')
+      + ' failed — successes are kept, retry with the same file/description re-requests only the failed parts.'));
+  if (!sliced.partial) { // only a COMPLETE result enters the whole-result cache
+    try { const snap = JSON.parse(JSON.stringify(sliced)); snap.parts = chunks.length;
+      _genCache.set(cacheKey, snap);
+      if (_genCache.size > 8) _genCache.delete(_genCache.keys().next().value); } catch (e) {}
   }
-  const sliced = out.slice(0, n); // requested count respected; completeness = every part succeeded sliced.failedChunks = []; sliced.parts = chunks.length;
-  try { _genCache.set(cacheKey, JSON.parse(JSON.stringify(sliced))); if (_genCache.size > 8) _genCache.delete(_genCache.keys().next().value); } catch (e) {}
   return sliced;
 }
 

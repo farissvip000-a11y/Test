@@ -58,6 +58,9 @@
     'html body:not(.focus-mode):not(.apex-mindstudio-open) #main{padding-bottom:16px!important;scroll-padding-bottom:16px}',
     /* ---- player/reader owns the whole viewport: no sidebar, no bottom
        bar, no extra title row, no floaters, zero wasted space ---- */
+    'html body:has(.doc-split) .apex-split-open{display:none!important}',
+    '.apex-split-float{position:fixed!important;top:calc(64px + env(safe-area-inset-top,0px));inset-inline-start:10px;z-index:9990;background:var(--surface,#fff);box-shadow:0 4px 16px rgba(0,0,0,.2)}',
+    'html body:has(.doc-split) .apb-bar,html body:has(.doc-split) .pdf-bar{padding-right:128px!important}',
     'html body:has(.doc-split) #sidebar,body:has(.doc-split) #bottomnav,body:has(.doc-split) .crumbs,body:has(.doc-split) .page-head,body:has(.doc-split) .doc-side,body:has(.doc-split) #offline-indicator,body:has(.doc-split) #apex-ai-fab,body:has(.doc-split) #apex233-btn,body:has(.doc-split) #amr-fab{display:none!important}',
     'html body:has(.doc-split) #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}',
     'html body:has(.doc-split) #app #main,html body.apex-split-on #app #main{padding:0!important;margin:0!important;max-width:none!important;height:100%;overflow:hidden!important}',
@@ -128,6 +131,7 @@
     '.apex-split-head button{flex:0 0 auto;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;white-space:nowrap;cursor:pointer}',
     '.apex-split-head button.on{background:var(--accent,#6d5cff);color:#fff}',
     '.apex-split-head .sp{flex:1 1 auto}',
+    '.apex-split-doc-label{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:900;padding:0 8px}',
     '.apex-split-frame{flex:1 1 auto;width:100%;border:0;margin:0;padding:0;display:block;min-height:0}',
     /* first-pane player bars hidden in split until controls are shown;
        video controls are NOT hidden (they are the player itself) */
@@ -162,8 +166,8 @@
   var splitEl = null, firstEl = null, paneEl = null, divEl = null, frameEl = null;
   var swapped = false, restoring = false;
   var STATE_KEY = 'apex-split-state';
-  function saveState(route) {
-    try { sessionStorage.setItem(STATE_KEY, JSON.stringify({ route: route, swapped: swapped })); } catch (e) {}
+  function saveState(route, label) {
+    try { sessionStorage.setItem(STATE_KEY, JSON.stringify({ route: route, swapped: swapped, label: label || '' })); } catch (e) {}
   }
   function readState() {
     try { return JSON.parse(sessionStorage.getItem(STATE_KEY) || 'null'); } catch (e) { return null; }
@@ -172,10 +176,20 @@
   addEventListener('pagehide', clearState); // a reload never resurrects split
 
   function portrait() { return window.innerHeight > window.innerWidth; }
-  function ratio() {
+  function ratioRaw() {
     var v = parseFloat(localStorage.getItem(portrait() ? 'apex-split-ratio-p' : 'apex-split-ratio-l') ||
                        localStorage.getItem('apex-split-ratio') || '0.5');
-    return isFinite(v) ? Math.min(0.85, Math.max(0.15, v)) : 0.5;
+    return isFinite(v) ? v : 0.5;
+  }
+  function ratio() {
+    return Math.min(0.85, Math.max(0.15, ratioRaw()));
+  }
+  /* audit fix: a saved extreme ratio (15%/85%) used to stick on every new
+     open, leaving one pane unusable. A fresh open outside 25–75% resets to
+     50/50; dragging inside the session can still go to the extremes. */
+  function normalizeRatioOnOpen() {
+    var v = ratioRaw();
+    if (v < 0.25 || v > 0.75) setRatio(0.5);
   }
   function setRatio(r) {
     r = Math.min(0.85, Math.max(0.15, r));
@@ -381,8 +395,8 @@
          page and took the main buttons with it (Fariss v5.417). Only the
          nested-split button goes. Same one layout rule as the top
          document, at html+body specificity to beat body <style> blocks. */
-      s.textContent = '.apex-split-open{display:none!important}' +
-        'html body:not(.focus-mode):not(.apex-mindstudio-open) #main{padding-bottom:16px!important;scroll-padding-bottom:16px}' +
+      s.textContent = '.apex-split-open,.aps-bar,#apex-voice-saver-btn,.apan-fab,#amr-fab{display:none!important}' +
+        'html body:not(.focus-mode):not(.apex-mindstudio-open) #app #main{padding-bottom:16px!important;scroll-padding-bottom:16px}' +
         'html body:has(.doc-split) #main{padding:0!important;overflow:hidden!important}' +
         'html body:has(.doc-split) #view{height:100%;display:flex;flex-direction:column;margin:0!important;max-width:none!important;padding:0!important}' +
         'html body .doc-head{flex:0 0 auto}' +
@@ -427,6 +441,7 @@
     if (!host) return;
     if (splitEl === host && paneEl) { if (!opts.restore) close(true); return; }
     if (splitEl && splitEl !== host) close(false);
+    normalizeRatioOnOpen();
     var first = document.createElement('div');
     first.className = 'apex-split-first';
     keepMediaPlaying(host, function () {
@@ -434,7 +449,10 @@
       host.appendChild(first);
     });
     var route = opts.route || localStorage.getItem('apex-split-tab') || 'anatomy';
-    if (!TABS.some(function (t) { return t[0] === route; })) route = 'anatomy';
+    /* v5.419 Fariss video<->file link: second pane may be one library
+       document (PPT/PDF) beside the video, not only a section tab */
+    var docRoute = /^library\/doc\/[^/?#]+$/.test(route);
+    if (!docRoute && !TABS.some(function (t) { return t[0] === route; })) route = 'anatomy';
     swapped = !!opts.swapped;
     var pane = document.createElement('section'); pane.className = 'apex-split-pane';
     pane.setAttribute('aria-label', L('النصف الثاني', 'Second pane'));
@@ -444,6 +462,13 @@
     var frame = document.createElement('iframe'); frame.className = 'apex-split-frame';
     frame.title = L('قسم APEX الثاني', 'Second APEX section');
     frame.addEventListener('load', function () { wait.remove(); stripChrome(frame); });
+    if (docRoute) {
+      var chip = document.createElement('span');
+      chip.className = 'apex-split-doc-label';
+      chip.textContent = opts.label || L('🔗 الملف المرتبط', '🔗 Linked file');
+      chip.title = chip.textContent;
+      head.appendChild(chip);
+    }
     TABS.forEach(function (t) {
       var b = document.createElement('button'); b.type = 'button';
       b.textContent = L(t[1], t[2]); b.dataset.route = t[0];
@@ -538,7 +563,7 @@
     document.body.classList.add('apex-split-on');
     layout();
     showControls();
-    saveState(route);
+    saveState(route, opts.label);
     var sg = guardStack.filter(function (g) { return g.kind === 'split' && !g.stale; })[0];
     if (!sg || sg.hash !== location.hash) {
       if (sg) sg.stale = true;
@@ -783,8 +808,8 @@
         } else {
           restoring = true;
           try {
-            if (inPlayer) open(host, { route: st.route, swapped: st.swapped, restore: true });
-            else openSection({ route: st.route, swapped: st.swapped, restore: true });
+            if (inPlayer) open(host, { route: st.route, swapped: st.swapped, label: st.label, restore: true });
+            else openSection({ route: st.route, swapped: st.swapped, label: st.label, restore: true });
           } catch (e) { clearState(); }
           restoring = false;
         }

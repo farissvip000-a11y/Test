@@ -178,6 +178,7 @@
     if (!INDEX || !tokens || !tokens.length) return null;
     buildWordIndex();
     var best = null;
+    if (isHeartQuery(tokens[tapIdx] || '')) { var hw2 = INDEX.find(function (x) { return /^wall of ventricle$/i.test(x.en); }); if (hw2) return { item: hw2, part: null, boneEn: null, phrase: 'heart', score: 999 }; }
     for (var len = Math.min(6, tokens.length); len >= 1; len--) {
       for (var start = Math.max(0, tapIdx - len + 1); start <= Math.min(tapIdx, tokens.length - len); start++) {
         var phraseTokens = tokens.slice(start, start + len);
@@ -193,6 +194,7 @@
     return null;
   }
   function resolveWordText(text) {
+    if (isHeartQuery(text)) { var hw = INDEX && INDEX.find(function (x) { return /^wall of ventricle$/i.test(x.en); }); if (hw) return { item: hw, part: null, boneEn: null, phrase: 'heart', score: 999 }; }
     var tokens = wordTokens(text);
     if (!tokens.length) return null;
     var best = null;
@@ -296,6 +298,64 @@
     for (var j = 0; j < str.length; j++) hsh = (hsh * 31 + str.charCodeAt(j)) >>> 0;
     return REAL_BONE[hsh % REAL_BONE.length];
   }
+
+  /* v10-max Fariss heart 0/10 root cause: non-bone structures kept the
+     GLB default material (packs carry NO materials) = grey fragments, and
+     solid chamber cavities hid the valves. Real tissue colours now, and
+     cavities are translucent so leaflets/cusps stay visible. Colours are
+     presentation only; geometry is untouched BodyParts3D. */
+  function organStyle(x) {
+    var en = String((x && x.en) || '').toLowerCase(), sys = (x && x.sys) || '';
+    if (/cavity of (ventricle|atrium)/.test(en)) return { c: /atrium/.test(en) ? '#7a2e4d' : '#8c2434', o: 0.16 };
+    if (/leaflet|cusp of|valve/.test(en)) return { c: '#e8dcc4', o: 1 };
+    if (/wall of (ventricle|atrium)|papillary|myocardium|heart/.test(en)) return { c: '#9e2b25', o: 1 };
+    if (/coronary|aorta|artery|arterial|trunk/.test(en)) return { c: '#c0272d', o: 1 };
+    if (/vein|vena cava|sinus/.test(en) && sys === 'cardiovascular') return { c: '#2b4c9b', o: 1 };
+    if (/nerve|ganglion|plexus|brain|cerebr|cerebell|spinal cord/.test(en) || sys === 'nervous') return { c: '#e6d28a', o: 1 };
+    if (/cartilage|meniscus|disc/.test(en) || sys === 'joints') return { c: '#bcd6e8', o: 1 };
+    if (/ligament|tendon|fascia|aponeurosis/.test(en)) return { c: '#e3d3ae', o: 1 };
+    if (sys === 'muscles' || /muscle/.test(en)) return { c: '#a83232', o: 1 };
+    if (/lung|bronch|trachea|larynx|pleura/.test(en) || sys === 'respiratory') return { c: '#d98c8c', o: 1 };
+    if (/liver/.test(en)) return { c: '#7c3a2d', o: 1 };
+    if (/kidney|ureter|bladder/.test(en) || sys === 'urinary') return { c: '#8e3b46', o: 1 };
+    if (/spleen|thymus|lymph/.test(en) || sys === 'lymphatic') return { c: '#6d4a7a', o: 1 };
+    if (/skin|epidermis|dermis/.test(en) || sys === 'skin') return { c: '#d9a37e', o: 0.55 };
+    if (sys === 'digestive') return { c: '#c47b58', o: 1 };
+    if (sys === 'endocrine') return { c: '#b56576', o: 1 };
+    if (sys === 'sensory') return { c: '#d9c9a3', o: 1 };
+    if (sys === 'cardiovascular') return { c: '#a83232', o: 1 };
+    return { c: '#c98a6b', o: 1 }; /* warm tissue, never grey */
+  }
+  function paintOrgan(THREE, mesh, x) {
+    ensureNormals(mesh);
+    var st = organStyle(x);
+    mesh.material = new THREE.MeshStandardMaterial({
+      color: new THREE.Color(st.c), roughness: 0.55, metalness: 0,
+      flatShading: !(mesh.geometry && mesh.geometry.attributes.normal),
+      side: THREE.DoubleSide, transparent: st.o < 1, opacity: st.o,
+      depthWrite: st.o >= 1, emissive: new THREE.Color(st.c).multiplyScalar(0.08)
+    });
+    mesh.userData.axoBaseOpacity = st.o;
+    mesh.renderOrder = st.o < 1 ? 2 : 0;
+  }
+  /* Whole heart: BodyParts3D has NO single heart mesh and no pericardium /
+     conduction system in these packs (absent = never invented). The heart
+     is therefore an honest composite: every cardio-heart part (walls,
+     cavities, 4 valves, papillary muscles) + the great vessels that exist
+     in cardio-vessels. Beat motion is derived/educational, labelled. */
+  var GREAT_VESSELS = ['ascending aorta', 'arch of aorta', 'superior vena cava', 'inferior vena cava', 'pulmonary artery'];
+  function heartItems() {
+    if (!INDEX) return [];
+    var out = INDEX.filter(function (x) { return /^cardio-heart/.test(x.pack); });
+    var seen = {};
+    GREAT_VESSELS.forEach(function (name) {
+      INDEX.filter(function (x) { return norm(x.en) === name; }).forEach(function (x) {
+        var k = name + '|' + (x.side || ''); if (seen[k]) return; seen[k] = 1; out.push(x);
+      });
+    });
+    return out;
+  }
+  function isHeartQuery(q) { return /^(heart|القلب|قلب)$/.test(norm(q).replace(/^ال/, '')) || norm(q) === 'heart'; }
 
   /* v5.368 Fariss: «لوّن أجزاء العظمة، واسم الجزء عند ضغطه» — same derived
      part anchors as the main viewer (bbox fractions, labelled derived).
@@ -598,7 +658,7 @@
     open: false, minimized: false, mode: 'pick', items: [], nameShown: false, explainShown: false, explainPart: null, explainFj: null, wordLink: null,
     snapshot: null, loadMs: null, tris: 0, packFrom: null, token: 0,
     three: null, renderer: null, scene: null, camera: null, controls: null,
-    group: null, ghost: null, raf: 0, lastPack: null, lastScene: null, autoRotate: false, sameh: null, side: 'pair', exactFjs: []
+    group: null, ghost: null, raf: 0, lastPack: null, lastScene: null, autoRotate: false, sameh: null, side: 'pair', exactFjs: [], heart: false, beatOn: false, beatParts: null, selectedFj: null
   };
   var els = {};
   var QUICK = ['femur', 'humerus', 'kidney', 'spleen', 'gastrocnemius', 'mitral valve', 'sternum', 'scapula', 'tibia', 'liver', 'heart', 'patella'];
@@ -794,9 +854,10 @@
     els.ghostBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-pressed': 'false', text: L('السياق', 'Context'), onclick: function () { toggleGhost(); } });
     els.sideBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('الجهة: زوج', 'Side: pair'), onclick: function () { cycleSide(); } });
     els.structsBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', text: L('البنى', 'Structures'), onclick: function () { els.structs.hidden = !els.structs.hidden; } });
+    els.beatBtn = h('button', { class: 'axo-btn', type: 'button', hidden: '', 'aria-pressed': 'false', text: L('❤️ النبض', '❤️ Beat'), onclick: function () { S.beatOn = !S.beatOn; if (!S.beatOn) resetBeat(); els.beatBtn.setAttribute('aria-pressed', String(S.beatOn)); els.beatBtn.textContent = S.beatOn ? L('❤️ النبض: يعمل', '❤️ Beat: on') : L('❤️ النبض: متوقف', '❤️ Beat: off'); ensureLoop(); } });
     els.closeBtn = h('button', { class: 'axo-btn', type: 'button', 'aria-label': L('إغلاق والعودة للقراءة', 'Close and return to reading'), text: '✕', onclick: function () { close(); } });
     els.gripBtn = h('button', { class: 'axo-btn axo-grip', type: 'button', 'aria-label': L('اسحب لتحريك العضو', 'Drag to move the structure'), title: L('اسحب لتحريك العضو', 'Drag to move'), text: L('✥ تحريك', '✥ Move') });
-    els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.pickBtn, els.nameBtn, els.explainBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.closeBtn);
+    els.head = h('div', { class: 'axo-head' }, els.gripBtn, els.pickBtn, els.nameBtn, els.explainBtn, els.ghostBtn, els.sideBtn, els.structsBtn, els.beatBtn, els.closeBtn);
     var head = els.head;
 
     els.nameChip = h('div', { class: 'axo-name', hidden: '' });
@@ -937,6 +998,7 @@
 
   function setNameShown(v) {
     S.nameShown = !!v;
+    if (!v) dimExcept(null);
     els.nameBtn.setAttribute('aria-pressed', String(S.nameShown));
     if (S.nameShown && S.items.length) {
       els.nameChip.textContent = '';
@@ -971,9 +1033,10 @@
       els.chips.append(h('button', { class: 'axo-chip', type: 'button', 'aria-pressed': String(activeSys === sys), text: sys || L('الكل', 'All'), onclick: function () { activeSys = sys; renderChips(); renderList(els.search.value); } }));
     });
     QUICK.forEach(function (q) {
-      els.chips.append(h('button', { class: 'axo-chip', type: 'button', text: q, onclick: function () { var x = resolve(q); if (x) summon([x.fj]); } }));
+      els.chips.append(h('button', { class: 'axo-chip', type: 'button', text: q, onclick: function () { if (isHeartQuery(q)) summonHeart(); else { var x = resolve(q); if (x) summon([x.fj]); } } }));
     });
   }
+  function summonHeart() { var items = heartItems(); if (items.length) summon(items.map(function (x) { return x.fj; }), { heart: true }); }
   function renderList(q) {
     var hits = search(q, 400);
     if (activeSys) hits = hits.filter(function (x) { return x.sys === activeSys; });
@@ -983,6 +1046,12 @@
     var rec = recents().map(function (fj) { return byFj.get(fj); }).filter(Boolean);
     var rows = (!q && !activeSys && rec.length) ? rec.concat(hits.filter(function (x) { return rec.indexOf(x) < 0; })) : hits;
     if (!rows.length) { els.list.append(h('div', { style: 'padding:16px', text: L('لا نتائج — جرّب كلمة إنجليزية مثل femur', 'No results — try an English term like femur') })); return; }
+    if (isHeartQuery(q || '') || (!q && !activeSys)) {
+      els.list.append(h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-heart': '1', onclick: function () { summonHeart(); } },
+        h('span', {}, h('span', { class: 'en', text: 'heart — whole composite' }),
+          h('span', { class: 'meta', text: L('قلب كامل مركّب: جدران وصمامات وأوعية كبرى + نبض مشتق', 'Whole composite heart: walls, valves, great vessels + derived beat') })),
+        h('span', { class: 'fj', text: '❤️' })));
+    }
     rows.forEach(function (x) {
       var row = h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-fj': x.fj, onclick: function () { summon([x.fj]); } },
         h('span', {}, h('span', { class: 'en', text: x.en + (x.side ? ' — ' + x.side : '') }),
@@ -1052,17 +1121,59 @@
     if (!S.open || S.minimized || document.hidden) { S.raf = 0; return; }
     S.raf = requestAnimationFrame(loop);
     if (S.controls) S.controls.update();
+    applyBeat(performance.now());
     if (S.renderer && S.scene && S.camera) S.renderer.render(S.scene, S.camera);
   }
   function ensureLoop() { if (!S.raf && S.open && !S.minimized) loop(); }
   document.addEventListener('visibilitychange', function () { ensureLoop(); });
 
+  /* Derived beat: systole squeeze about the heart centroid, 72/min.
+     Geometry untouched; motion labelled derived in the banner. */
+  function applyBeat(now) {
+    if (!S.beatOn || !S.beatParts) return;
+    var ph = (now / 1000 * 72 / 60) % 1;
+    var squeeze = ph < 0.32 ? Math.sin(ph / 0.32 * Math.PI) : 0;
+    var sc = 1 - 0.045 * squeeze;
+    S.beatParts.forEach(function (bp) {
+      bp.node.scale.setScalar(sc);
+      bp.node.position.copy(bp.centroid).multiplyScalar(1 - sc).add(bp.basePos);
+    });
+  }
+  function resetBeat() {
+    if (S.beatParts) S.beatParts.forEach(function (bp) { bp.node.scale.setScalar(1); bp.node.position.copy(bp.basePos); });
+  }
+  /* Fariss: tap = ONE name, the rest transparent. */
+  function dimExcept(fj) {
+    S.selectedFj = fj || null;
+    if (!S.group) return;
+    S.group.traverse(function (o) {
+      if (!o.isMesh || o.userData.axoOutline || !o.material) return;
+      var base = o.userData.axoBaseOpacity != null ? o.userData.axoBaseOpacity : 1;
+      var on = !fj || o.userData.fj === fj;
+      o.material.transparent = true;
+      o.material.opacity = on ? base : Math.min(base, 0.14);
+      o.material.depthWrite = on && base >= 1;
+      o.renderOrder = on ? (base < 1 ? 2 : 0) : 1;
+    });
+  }
+  function showOneName(fj) {
+    var x = byFj.get(fj); if (!x) { setNameShown(true); return; }
+    els.nameChip.textContent = '';
+    var dot = h('span', { style: 'display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #1b2430;background:' + (isBone(x) ? boneColor(x) : organStyle(x).c) + ';vertical-align:-2px;margin-inline-end:6px' });
+    var title = h('b', {}); title.append(dot);
+    title.append(document.createTextNode(x.en + (x.side ? ' — ' + x.side : '')));
+    els.nameChip.append(title, h('span', { text: x.fj + ' · ' + x.pack }));
+    els.nameChip.hidden = false; S.nameShown = true;
+    els.nameBtn.setAttribute('aria-pressed', 'true');
+    S.explainPart = null; S.explainFj = fj; renderExplain();
+    dimExcept(fj);
+  }
   async function summon(fjs, opts) {
     opts = opts || {};
     var items = (fjs || []).map(function (fj) { return typeof fj === 'string' ? byFj.get(fj) : fj; }).filter(Boolean);
     if (!items.length) { showError(L('بنية غير معروفة', 'Unknown structure')); return; }
     var my = ++S.token, t0 = performance.now();
-    S.mode = 'view'; if (els.root) els.root.classList.remove('axo-picking'); S.items = items; S.tris = 0; S.loadMs = null; S.exactFjs = items.map(function (x) { return x.fj; }); S.explainPart = null; S.explainFj = null; setNameShown(false); renderExplain();
+    S.mode = 'view'; if (els.root) els.root.classList.remove('axo-picking'); S.heart = !!opts.heart; S.beatParts = null; S.selectedFj = null; if (els.beatBtn) els.beatBtn.hidden = !S.heart; S.items = items; S.tris = 0; S.loadMs = null; S.exactFjs = items.map(function (x) { return x.fj; }); S.explainPart = null; S.explainFj = null; setNameShown(false); renderExplain();
     els.pick.hidden = true; els.text.hidden = true; els.stage.hidden = false; els.err.hidden = true; els.structs.hidden = true;
     els.load.hidden = false; els.loadBar.style.width = '4%';
     setTitle(L('جارٍ استدعاء العضو…', 'Summoning structure…'), items.map(function (x) { return x.pack; }).join(' · '));
@@ -1120,7 +1231,8 @@
           var nd = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
           var ray = new THREE.Raycaster(); ray.setFromCamera(nd, S.camera);
           var hit = ray.intersectObject(S.group, true)[0];
-          if (hit) { var pn = bonePartNameAt(hit); if (pn) showPartName(pn); else if (S.sameh && hit.object.userData.fj) showStructName(hit.object.userData.fj); else setNameShown(true); flash(hit.object); }
+          if (hit) { var pn = bonePartNameAt(hit); if (pn) { showPartName(pn); dimExcept(hit.object.userData.fj); } else if (hit.object.userData.fj) showOneName(hit.object.userData.fj); else setNameShown(true); flash(hit.object); }
+          else { dimExcept(null); els.nameChip.hidden = true; S.nameShown = false; els.nameBtn.setAttribute('aria-pressed', 'false'); } /* tap empty: name off, all opaque again */
         });
       }
       // fresh scene per summon (previous pack geometries disposed)
@@ -1166,10 +1278,7 @@
             if (o.isMesh && !o.userData.axoOutline) {
               ensureNormals(o);
               if (isBone(x)) paintBone(THREE, o, x, partIdx++);
-              else {
-                o.material = (Array.isArray(o.material) ? o.material : [o.material]).map(function (m) { var c = m.clone(); c.side = THREE.DoubleSide; return c; });
-                if (o.material.length === 1) o.material = o.material[0];
-              }
+              else paintOrgan(THREE, o, x); /* v10-max: real tissue colour, cavities translucent, never grey */
               var g = o.geometry; tris += g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0);
             }
           });
@@ -1178,6 +1287,18 @@
       }
       els.loadBar.style.width = '100%';
       frameCamera(THREE, S.group);
+      if (S.heart) {
+        var hb = new THREE.Box3().setFromObject(S.group), hc = hb.getCenter(new THREE.Vector3());
+        S.beatParts = [];
+        S.group.children.forEach(function (node) { S.beatParts.push({ node: node, centroid: hc.clone().sub(S.group.position), basePos: node.position.clone() }); });
+        var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        S.beatOn = !reduced;
+        if (els.beatBtn) { els.beatBtn.setAttribute('aria-pressed', String(S.beatOn)); els.beatBtn.textContent = S.beatOn ? L('❤️ النبض: يعمل', '❤️ Beat: on') : L('❤️ النبض: متوقف', '❤️ Beat: off'); }
+        els.banner.textContent = '';
+        els.banner.append(h('div', { class: 'scaffold', text: L('قلب مركّب من أجزاء BodyParts3D الحقيقية (جدران وتجاويف شفافة وصمامات وأوعية كبرى) — لا توجد عضلة قلب واحدة ولا تأمور ولا جهاز توصيل في المصدر، فلم يُخترع شيء. النبض حركة مشتقة تعليمية 72/دقيقة. اضغط أي جزء لاسمه وحده والبقية شفافة.',
+          'Composite heart from real BodyParts3D parts (walls, translucent cavities, valves, great vessels) — no single heart mesh, pericardium or conduction system exists in the source, so nothing was invented. Beat is derived educational motion at 72/min. Tap any part for its name only; the rest go transparent.') }));
+        els.banner.hidden = false;
+      } else if (!S.sameh) { els.banner.hidden = true; }
       if (opts.primaryFj) {
         var prim = null; S.group.traverse(function (o) { if (!prim && o.userData.fj === opts.primaryFj) prim = o; });
         if (prim) { frameCamera(THREE, prim); prim.traverse(function (o) { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { if (m.emissive && m.color) m.emissive.copy(m.color).multiplyScalar(0.22); }); }); }
@@ -1186,7 +1307,7 @@
       S.tris = Math.round(tris);
       S.loadMs = Math.round(performance.now() - t0);
       els.load.hidden = true;
-      setTitle(L('عضو مستدعى — اضغطه لإظهار الاسم', 'Structure summoned — tap it to reveal its name'),
+      setTitle(S.heart ? L('القلب — اضغط أي جزء لاسمه', 'Heart — tap any part for its name') : L('عضو مستدعى — اضغطه لإظهار الاسم', 'Structure summoned — tap it to reveal its name'),
         items.map(function (x) { return x.fj; }).join(', ') + ' · ' + packs.join(' · ') + ' · ' + S.loadMs + 'ms · ' + S.tris.toLocaleString() + ' tris');
       els.foot.textContent = 'BodyParts3D © DBCLS · CC BY 4.0 · ' + L('المصدر: ', 'from: ') + (S.packFrom || '') + ' · ' + S.loadMs + 'ms';
       items.forEach(function (x) { pushRecent(x.fj); });
@@ -1372,6 +1493,7 @@
     if (opts.sameh || opts.imageId) { openSameh(opts.sameh || opts.imageId, opts); return; }
     if (opts.wordHit && opts.wordHit.item) {
       var hit0 = opts.wordHit;
+      if (isHeartQuery(hit0.phrase || opts.word || '')) { S.wordLink = { word: opts.word || hit0.phrase, phrase: hit0.phrase, page: opts.page || (window.APEX_CURSOR || {}).page || null, color: opts.highlightColor || null }; loadIndex().then(summonHeart); ensureLoop(); return; }
       S.wordLink = { word: opts.word || hit0.phrase, phrase: hit0.phrase, page: opts.page || (window.APEX_CURSOR || {}).page || null, color: opts.highlightColor || null };
       S.explainShown = !explainOff(); /* v5.377: never auto-reopen a folded explanation */
       summon([hit0.item.fj]).then(function () {
@@ -1384,6 +1506,7 @@
       loadIndex().then(function () {
         var list = opts.fjs || (opts.fj ? [opts.fj] : []);
         if (opts.query) {
+          if (isHeartQuery(opts.query)) { summonHeart(); return; }
           var hit = resolveWordText(opts.query);
           if (hit) { open(Object.assign({}, opts, { query: null, wordHit: hit, word: String(opts.query).trim() })); return; }
           if (opts.onlyIfHit) return; /* highlighting a non-anatomical word stays a plain highlight */
@@ -1439,7 +1562,7 @@
       loadMs: S.loadMs, tris: S.tris, packFrom: S.packFrom, packMissing: (S.packMissing || []).slice(),
       cam: S.camera ? S.camera.position.toArray().map(function (v) { return +v.toFixed(3); }) : null,
       dist: (S.camera && S.controls) ? +S.camera.position.distanceTo(S.controls.target).toFixed(3) : null,
-      ghost: !!(S.ghost && S.ghost.visible),
+      ghost: !!(S.ghost && S.ghost.visible), heart: !!S.heart, beatOn: !!S.beatOn, selectedFj: S.selectedFj,
       snapshot: S.snapshot ? { kind: S.snapshot.kind, page: S.snapshot.page, st: S.snapshot.st } : null,
       canvas: !!(S.renderer && S.renderer.domElement.isConnected),
       exactFjs: S.exactFjs.slice(), side: S.side,
@@ -1544,6 +1667,6 @@
     openSameh: openSameh, resolveSameh: function (id) { return loadSameh().then(function () { return resolveSameh(id); }); },
     samehForPage: function (p) { return loadSameh().then(function () { return samehForPage(p); }); },
     setSide: function (side) { if (S.sameh) { S.side = side; summon(fjsForSide(S.sameh, side), { primaryFj: S.sameh.primary }); } },
-    focusFj: focusFj
+    focusFj: focusFj, summonHeart: function () { open({}); loadIndex().then(summonHeart); }, organStyle: organStyle, heartItems: function () { return loadIndex().then(function () { return heartItems().map(function (x) { return x.fj; }); }); }
   };
 })();

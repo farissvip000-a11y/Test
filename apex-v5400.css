@@ -488,10 +488,11 @@ body .folder-card .ico{background:var(--accent-soft)!important;color:var(--text)
 .doc-head .doc-title{flex:1 1 auto;min-width:0;margin:0;font-size:1.05rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .doc-head .ds-overflow-btn{flex:none}
 .doc-head .doc-subject{flex:0 1 auto;max-width:28%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text2,#64748B);font-size:.85rem}
-/* audit fix: floaters are 44px + 8px above the bottom bar, so 60px bottom
-   clearance is enough; 96px was 36px of dead scroll space on every screen */
+/* audit fix: one layout rule (v5.417) — #main bottom padding is 16px max,
+   never a floater-clearance strip; the old 60px here surfaced as dead space
+   in the split second pane on phone landscape (stripChrome race) */
 @media (max-width:900px),(orientation:portrait) and (max-width:1100px){
-  body:not(.focus-mode):not(.apex-mindstudio-open) #main{padding-bottom:60px!important;scroll-padding-bottom:60px}
+  body:not(.focus-mode):not(.apex-mindstudio-open) #main{padding-bottom:16px!important;scroll-padding-bottom:16px}
 }
 /* audit fix: page-head primary action was full-width on its own row
    (106px head); keep it inline, title shrinks instead */

@@ -128,7 +128,7 @@ async function rootView(root, params) {
     viewSlot.textContent = '';
     viewSlot.append(h('button', { class: 'btn ghost icon', title: t('view_toggle'), 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') }));
     tabsSlot.textContent = '';
-    tabsSlot.append(tabs([{ id: 'subjects', label: t('subjects') }, { id: 'all', label: L('كل الملفات', 'All files') }, { id: 'favorites', label: t('favorites') }, { id: 'recent', label: t('recent') }], q ? '' : tab, (id) => { tab = id; q = ''; searchBox.value = ''; draw(); }));
+    tabsSlot.append(tabs([{ id: 'subjects', label: t('subjects') }, { id: 'all', label: L('كل الملفات', 'All files') }, { id: 'favorites', label: t('favorites') }, { id: 'recent', label: t('recent') }], q ? '' : tab, (id) => { if (id !== tab) selExit(); tab = id; q = ''; searchBox.value = ''; draw(); })); /* audit fix: selection never survives a section change */
     out.textContent = '';
     if (q) {
       // v5.162 hybrid search: Arabic-normalized + fuzzy, ranked by relevance.
@@ -152,7 +152,7 @@ async function rootView(root, params) {
     } else if (tab === 'all') {
       const kinds = [...new Set(docs.map((d) => d.kind))].sort();
       const bar = h('div', { class: 'toolbar' },
-        h('select', { 'aria-label': L('المجلد', 'Folder'), onchange: (e) => { allFolder = e.target.value; draw(); } },
+        h('select', { 'aria-label': L('المجلد', 'Folder'), onchange: (e) => { if (e.target.value !== allFolder) selExit(); allFolder = e.target.value; draw(); } }, /* audit fix: folder change resets selection */
           h('option', { value: '' }, L('كل المجلدات', 'All folders')),
           subjects.map((s) => h('option', { value: 's:' + s.id, selected: allFolder === 's:' + s.id }, s.name)),
           AUTO_FOLDERS.map((f) => h('option', { value: 'f:' + f.key, selected: allFolder === 'f:' + f.key }, getLang() === 'ar' ? f.ar : f.en))),
@@ -308,13 +308,14 @@ async function autoFolderView(root, key) {
 
 // v5.418 Fariss: multi-select in the library — long-press a file or tap «تحديد ملفات»,
 // then bulk delete (confirm + undo), move, copy, share, download, favorite, generate.
-const SEL = { on: false, ids: new Set(), docs: new Map(), redraw: null, bar: null };
+const SEL = { on: false, ids: new Set(), docs: new Map(), redraw: null, bar: null, hash: null };
 function selStyle() {
   if (document.getElementById('apex-sel-style')) return;
   const st = document.createElement('style'); st.id = 'apex-sel-style';
   st.textContent = '.sel-check{position:absolute;top:8px;inset-inline-start:8px;z-index:5;width:30px;height:30px;border-radius:50%;border:2px solid var(--line,#ccc);background:var(--card,#fff);color:transparent;font-size:17px;line-height:1;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}'
     + 'body.apex-selecting .sel-check{display:flex}'
     + '.doc-card.sel-on{outline:3px solid var(--accent,#718C7A);outline-offset:-3px}'
+    + '.doc-card:focus-visible{outline:3px solid var(--accent,#718C7A);outline-offset:2px}'
     + '.doc-card.sel-on .sel-check{background:var(--accent,#718C7A);color:#fff;border-color:var(--accent,#718C7A)}'
     + '#apex-sel-bar{position:fixed;inset-inline:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:1200;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:8px;display:none;flex-direction:column;gap:6px}'
     + '#apex-sel-bar .sel-row{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}'
@@ -322,10 +323,12 @@ function selStyle() {
   document.head.append(st);
 }
 function selRefresh() {
+  if (SEL.on && !SEL.hash) SEL.hash = location.hash; /* selection scope */
   document.body.classList.toggle('apex-selecting', SEL.on);
   document.querySelectorAll('.doc-card[data-doc-id]').forEach((el) => {
     const on = SEL.ids.has(el.dataset.docId);
     el.classList.toggle('sel-on', on);
+    el.setAttribute('aria-pressed', on ? 'true' : 'false');
     const c = el.querySelector('.sel-check'); if (c) c.setAttribute('aria-checked', on ? 'true' : 'false');
   });
   if (!SEL.bar) return;
@@ -334,7 +337,16 @@ function selRefresh() {
   if (cnt) cnt.textContent = L(`المحدد: ${SEL.ids.size} ملف`, `Selected: ${SEL.ids.size}`);
   SEL.bar.querySelectorAll('[data-need]').forEach((b) => { b.disabled = !SEL.ids.size; });
 }
-function selExit() { SEL.on = false; SEL.ids.clear(); selRefresh(); }
+function selExit() { SEL.on = false; SEL.ids.clear(); SEL.hash = null; selRefresh(); }
+/* audit fixes: Escape leaves selection (a modal's own Escape runs first, in
+   capture phase, and stops propagation); any route change — another
+   section, folder or file — resets selection instead of carrying the bar
+   and stale ids across screens. */
+if (!window.__apexSelKeys) {
+  window.__apexSelKeys = 1;
+  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SEL.on && !document.querySelector('.modal-back')) selExit(); });
+  window.addEventListener('hashchange', () => { if (SEL.on && SEL.hash && location.hash !== SEL.hash) selExit(); });
+}
 function selToggle(d) {
   if (SEL.ids.has(d.id)) SEL.ids.delete(d.id); else { SEL.ids.add(d.id); SEL.docs.set(d.id, d); }
   selRefresh();
@@ -368,7 +380,14 @@ function selBar() {
     h('div', { class: 'sel-row' },
       h('b', { class: 'sel-count grow' }, ''),
       h('button', { class: 'btn ghost', type: 'button', html: icon('check') + `<span>${L('تحديد الكل', 'Select all')}</span>`, onclick: () => {
-        document.querySelectorAll('.doc-card[data-doc-id]').forEach((el) => { const d = SEL.docs.get(el.dataset.docId); if (d) SEL.ids.add(d.id); });
+        /* v5.419 fix: SEL.docs is only filled by docGrid; in views rendered
+           by other paths select-all silently selected nothing. Fall back to
+           clicking each unselected card's own checkbox. */
+        document.querySelectorAll('.doc-card[data-doc-id]').forEach((el) => {
+          const d = SEL.docs.get(el.dataset.docId);
+          if (d) SEL.ids.add(d.id);
+          else if (!el.classList.contains('sel-on')) { const c = el.querySelector('.sel-check'); if (c) c.click(); }
+        });
         selRefresh();
       } }),
       h('button', { class: 'btn ghost', type: 'button', onclick: selExit }, L('✕ إلغاء التحديد', '✕ Cancel'))),
@@ -442,6 +461,8 @@ async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
   for (const d of docs) {
     const subj = subjects.find((s) => s.id === d.subjectId);
     const tile = h('div', { class: 'card tile click doc-card' + (SEL.ids.has(d.id) ? ' sel-on' : ''), 'data-kind': d.kind, 'data-doc-id': d.id,
+      tabindex: '0', role: 'button', 'aria-label': L('ملف ', 'File ') + d.name,
+      'aria-pressed': SEL.ids.has(d.id) ? 'true' : 'false',
       style: { position: 'relative' },
       onclick: (e) => { if (tile.dataset.lpSuppress && Date.now() - (+tile.dataset.lpSuppress) < 600) return; if (SEL.on) selToggle(d); else go(`library/doc/${d.id}`); } },
       h('button', { class: 'sel-check', type: 'button', role: 'checkbox', 'aria-checked': SEL.ids.has(d.id) ? 'true' : 'false',
@@ -456,13 +477,24 @@ async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
         d.progress ? h('div', { class: 'mt-s' }, progressBar(d.progress)) : null,
         snippets && snippets[d.id] ? h('p', { class: 'small muted search-snippet', dir: 'auto' },
           snippets[d.id].map((seg) => seg.hit ? h('mark', null, seg.text) : seg.text)) : null));
-    let lpTimer = 0;
+    let lpTimer = 0, lpX = 0, lpY = 0;
     tile.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button')) return;
+      lpX = e.clientX; lpY = e.clientY;
       clearTimeout(lpTimer);
       lpTimer = setTimeout(() => { tile.dataset.lpSuppress = String(Date.now()); SEL.on = true; if (!SEL.ids.has(d.id)) selToggle(d); else selRefresh(); try { navigator.vibrate?.(15); } catch (_) {} }, 420);
     });
-    ['pointerup', 'pointercancel', 'pointermove'].forEach((ev) => tile.addEventListener(ev, () => clearTimeout(lpTimer)));
+    /* audit fix: finger jitter used to cancel the long-press on the first
+       pointermove; only real movement (>10px, i.e. a scroll/drag) cancels */
+    tile.addEventListener('pointermove', (e) => { if (Math.hypot(e.clientX - lpX, e.clientY - lpY) > 10) clearTimeout(lpTimer); });
+    ['pointerup', 'pointercancel'].forEach((ev) => tile.addEventListener(ev, () => clearTimeout(lpTimer)));
+    /* audit fix: keyboard — Space toggles selection (entering select mode),
+       Enter opens the file (or toggles while selecting) */
+    tile.addEventListener('keydown', (e) => {
+      if (e.target !== tile) return;
+      if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); SEL.on = true; selToggle(d); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (SEL.on) selToggle(d); else go(`library/doc/${d.id}`); }
+    });
     tile.addEventListener('contextmenu', (e) => { if (SEL.on) e.preventDefault(); });
     grid.append(tile);
   }
@@ -491,13 +523,14 @@ function attachReorder(els, recs, store, onDone) {
     document.head.append(s);
   }
   const parent = els[0].parentElement;
-  const st = { timer: 0, sx: 0, sy: 0, armed: false, drag: null, suppress: false, ph: null, slots: [], t: 0 };
+  const st = { timer: 0, sx: 0, sy: 0, armed: false, drag: null, suppress: false, ph: null, slots: [], t: 0, liftReady: null };
   const rectOf = (el) => el.getBoundingClientRect();
   const centre = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
 
   // The slots are a snapshot taken before anything moves, so the target never depends on where the others
   // are at that moment (that dependency is what made items jump back and forth).
   const begin = (i, pid) => {
+    if (SEL.on) { st.armed = false; st.liftReady = null; return; } /* select wins */
     const el = els[i];
     st.slots = els.map(rectOf);
     const r = st.slots[i];
@@ -563,12 +596,25 @@ function attachReorder(els, recs, store, onDone) {
     el.addEventListener('touchmove', (e) => { if (st.drag) e.preventDefault(); }, { passive: false });
     el.addEventListener('pointerdown', (e) => {
       if (e.button > 0 || SEL.on || e.target.closest('button, a, input, textarea, select')) return;
-      st.sx = e.clientX; st.sy = e.clientY; st.armed = true;
+      st.sx = e.clientX; st.sy = e.clientY; st.armed = true; st.liftReady = null;
       clearTimeout(st.timer);
-      st.timer = setTimeout(() => begin(els.indexOf(el), e.pointerId), 380);
+      /* audit fix: on file cards the long-press belongs to multi-select
+         (420ms) first — reorder only arms here and lifts if the finger
+         then drags (>10px) before select fires; folders lift as before */
+      st.timer = setTimeout(() => {
+        if (SEL.on) return;
+        if (el.dataset && el.dataset.docId) st.liftReady = { i: els.indexOf(el), pid: e.pointerId };
+        else begin(els.indexOf(el), e.pointerId);
+      }, 380);
     });
     el.addEventListener('pointermove', (e) => {
-      if (!st.drag) { if (Math.hypot(e.clientX - st.sx, e.clientY - st.sy) > 10) clearTimeout(st.timer); return; }
+      if (!st.drag) {
+        if (Math.hypot(e.clientX - st.sx, e.clientY - st.sy) > 10) {
+          clearTimeout(st.timer);
+          if (st.liftReady && !SEL.on) { const lr = st.liftReady; st.liftReady = null; begin(lr.i, lr.pid); }
+        }
+        return;
+      }
       const d = st.drag; if (e.pointerId !== d.pid) return;
       const dx = e.clientX - d.sx, dy = e.clientY - d.sy;
       els[d.i].style.transform = `translate(${dx}px, ${dy}px)`;
@@ -582,8 +628,8 @@ function attachReorder(els, recs, store, onDone) {
       if (dist(centre(st.slots[st.t])) - bd < margin) return;
       st.t = best; reflow(best);
     });
-    el.addEventListener('pointerup', (e) => { st.armed = false; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(false); });
-    el.addEventListener('pointercancel', (e) => { st.armed = false; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(true); });
+    el.addEventListener('pointerup', (e) => { st.armed = false; st.liftReady = null; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(false); });
+    el.addEventListener('pointercancel', (e) => { st.armed = false; st.liftReady = null; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(true); });
   });
 }
 
@@ -3533,7 +3579,44 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
       attachSubs(srt); setProg(L('تمت الترجمة ✓ (' + n + ' جملة) · زولاي وجّه · Gemini ترجم', 'Done ✓ (' + n + ' cues) · Directed by Zolai · translated by Gemini')); setTimeout(() => setProg(''), 8000);
     } catch (e) { setProg(''); say(L('تعذرت الترجمة: ', 'Translation failed: ') + ((e && e.message) || e)); }
   };
-  const aiSubBtn = btn(L('ترجمة', 'Translate'), () => { const api = host.__vtApi; if (api) api.translate(); else alert(L('جاري تجهيز اللوحة، انتظر لحظة', 'The panel is loading, wait a moment')); }, ''); aiSubBtn.innerHTML = ICON.globe + '<span>' + L('ترجمة', 'Translate') + '</span>';
+  /* v10 live-fix: the VT panel was never mounted in the library player,
+     so __vtApi stayed undefined and translate only alerted forever.
+     Mount it lazily on first press (below the stage, same video/blob),
+     with an explicit Gemini/Zolai choice for translate AND transcribe. */
+  const vtHost = h('div', { class: 'vp-vt-host' });
+  let vtMountP = null, vtCleanup = null;
+  const ensureVt = () => {
+    if (host.__vtApi && host.__vtApi.translate) return Promise.resolve(host.__vtApi);
+    if (!vtMountP) vtMountP = (async () => {
+      const mod = __r('js/features/videotr/videotr.js');
+      if (!mod || !mod.mountForLibrary) throw new Error(L('لوحة الترجمة غير متاحة في هذه النسخة', 'Video translator panel unavailable in this build'));
+      vtCleanup = await mod.mountForLibrary(vtHost, { video: v, overlay: stage, blob, key: fileName || title || 'video', title: title || fileName || 'Video' });
+      if (!host.__vtApi || !host.__vtApi.translate) throw new Error(L('تعذّر تجهيز لوحة الترجمة', 'Could not prepare the translator panel'));
+      return host.__vtApi;
+    })().catch((e) => { vtMountP = null; throw e; });
+    return vtMountP;
+  };
+  const startVt = async (mode, provider) => {
+    try {
+      const aiSvc = __r('js/services/ai-generate.js');
+      if (aiSvc && aiSvc.setFeatureProvider) { aiSvc.setFeatureProvider('video-translate', provider); aiSvc.setFeatureProvider('transcribe', provider); }
+    } catch (e) { /* provider choice still shown in panel */ }
+    setProg(L('جارٍ فتح لوحة الترجمة…', 'Opening translator panel…'));
+    try {
+      const api = await ensureVt();
+      vtHost.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      if (mode === 'transcribe') api.transcribe(); else api.translate();
+      setProg('');
+    } catch (e) { setProg(''); say(L('تعذّر بدء الترجمة/التفريغ: ', 'Could not start translation/transcription: ') + ((e && e.message) || e)); }
+  };
+  const vtPop = h('div', { class: 'vp-pop wide' },
+    h('div', { class: 'vp-pop-row' }, h('b', null, L('ترجمة / تفريغ الفيديو', 'Video translate / transcribe'))),
+    h('div', { class: 'vp-mgrid' },
+      h('button', { class: 'vp-mi', type: 'button', 'data-vt-start': 'translate-gemini', onclick: () => { vtPop.classList.remove('on'); startVt('translate', 'gemini'); } }, '🎞️ ' + L('ترجمة بجيمني', 'Translate with Gemini')),
+      h('button', { class: 'vp-mi', type: 'button', 'data-vt-start': 'translate-muse', onclick: () => { vtPop.classList.remove('on'); startVt('translate', 'muse'); } }, '🎞️ ' + L('ترجمة بزولاي', 'Translate with Zolai')),
+      h('button', { class: 'vp-mi', type: 'button', 'data-vt-start': 'transcribe-gemini', onclick: () => { vtPop.classList.remove('on'); startVt('transcribe', 'gemini'); } }, '🎙️ ' + L('تفريغ بجيمني', 'Transcribe with Gemini')),
+      h('button', { class: 'vp-mi', type: 'button', 'data-vt-start': 'transcribe-muse', onclick: () => { vtPop.classList.remove('on'); startVt('transcribe', 'muse'); } }, '🎙️ ' + L('تفريغ بزولاي', 'Transcribe with Zolai'))));
+  const aiSubBtn = btn(L('ترجمة / تفريغ', 'Translate / transcribe'), () => togglePop(vtPop), ''); aiSubBtn.innerHTML = ICON.globe + '<span>' + L('ترجمة / تفريغ', 'Translate / transcribe') + '</span>';
   const subProg = h('span', { class: 'vp-time', style: { whiteSpace: 'nowrap', color: '#7dd3fc' } }, '');
   const setProg = (txt) => { subProg.textContent = txt || ''; };
   setTimeout(loadSavedSubs, 0);
@@ -3661,7 +3744,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   miEnh.classList.toggle('on', enh); miSharp.classList.toggle('on', sharp);
   const morePop = h('div', { class: 'vp-pop wide' }, h('div', { class: 'vp-pop-row' }, h('b', null, L('المزيد', 'More')), h('button', { class: 'vp-chip', type: 'button', style: { flex: '0 0 auto', padding: '0 12px' }, onclick: () => togglePop(morePop) }, L('إغلاق', 'Close'))),
     h('div', { class: 'vp-mgrid' }, miSub, miLoad, miAB, miEnh, miSharp, miZi, miZo, miSize, miPip, miSrt, miVtt, miCopy));
-  const pops = [sizePop, subPop, fitPop];
+  const pops = [sizePop, subPop, fitPop, vtPop];
   const anyPop = () => pops.some((q) => q.classList.contains('on'));
   function togglePop(q) { pops.forEach((o) => { if (o !== q) o.classList.remove('on'); }); q.classList.toggle('on'); subPreview = subPop.classList.contains('on'); subLast = -2; tickSubs(); showUI(); }
   const spin = h('div', { class: 'vp-spin' });
@@ -3708,8 +3791,8 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     h('div', { class: 'vp-timeline' }, seekWrap, time, subProg),
     vpBar.bar);
   const gest = h('div', { class: 'vp-gest' }), hud = h('div', { class: 'vp-hud' });
-  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop, fitPop);
-  host.append(stage);
+  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop, fitPop, vtPop);
+  host.append(stage, vtHost);
   stage.dataset.kb = '1';
   stage._kb = { next: () => togglePlay(), prev: () => togglePlay() };
   setSize(sizePct); applyFit();
@@ -3959,7 +4042,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   ccBtn.hidden = true; paintAB(); applyFilter(); speedBtn.textContent = (savedSpeed === 1 ? '1' : String(savedSpeed)) + '×';
   return {
     destroy() {
-      destroyed = true; cancelAnimationFrame(raf); if (ro) ro.disconnect(); clearTimeout(hideT); clearTimeout(holdT); clearTimeout(tapTimer); clearTimeout(hudT); document.removeEventListener('keydown', onKey);
+      destroyed = true; try { if (vtCleanup) vtCleanup(); } catch (e) {} cancelAnimationFrame(raf); if (ro) ro.disconnect(); clearTimeout(hideT); clearTimeout(holdT); clearTimeout(tapTimer); clearTimeout(hudT); document.removeEventListener('keydown', onKey);
       if (bgA) { try { bgA.pause(); } catch (e) { /* ignore */ } bgA = null; } try { mediaCtl.end(); } catch (e) { /* ignore */ }
       try { v.pause(); } catch (e) { /* ignore */ }
       save(true);
