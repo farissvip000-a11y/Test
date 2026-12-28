@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "e272102c6d8b4e6e76c14f04a863cff7729b963e",
+ "zolai_report_path": "outbox/report-10-muse-link-first.md",
+ "report_committed_at": "2026-12-28T06:58:18Z",
+ "report_content_sha": "ba0e66a0767767bf29dc6b7c142f0fa9a4b6424c7eeeffd59b2abcb455fc16e9",
+ "report_blob_sha": "ca487116bd610f906e6c16892e7749892384fdc5",
+ "gate_checked_at": "2026-12-28T08:58:23.520546+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
