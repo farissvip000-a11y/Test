@@ -217,3 +217,65 @@ body:has(.anm-ed) #main{padding-bottom:calc(var(--bottom-h,68px) + 120px)!import
    بنك أخطائي / بحث في كل الملفات / توفير النت / أدوات عائمة — مخفية نهائيًا؛
    المنطق باقٍ ويُفتح من داخل الشاشات/المشغلات عند الحاجة فقط. */
 .aps-bar,#apex-voice-saver-btn,.apan-fab{display:none!important}
+
+/* Fariss 2026-12-28: settings one column at every size */
+.apex-settings-one-col{grid-template-columns:minmax(0,1fr)!important;width:100%}
+.apex-settings-one-col>*{min-width:0;max-width:100%}
+
+/* ---------- 13) review screen phone (Fariss: «عاين شاشة مراجعة بحجم
+   الهاتف»): page-head/action-row flex min-content pushed buttons
+   16px off-screen left; long unbroken card text widened the stage so
+   rate buttons ran off-screen right; split float covered «رجوع»;
+   Muse pill covered «إظهار الإجابة». No coverage, no clipping. */
+.page-head,.apex-action-row,.crumbs,.fc-stage,.fc-card,.rate{
+  min-width:0!important;max-width:100%!important;box-sizing:border-box}
+.fc-card{overflow-wrap:anywhere;word-break:break-word}
+.fc-card img,.fc-card table{max-width:100%!important;height:auto}
+.crumbs{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.crumbs .apex-split-open{margin-inline-start:auto;flex:none}
+.rate{width:100%}
+.rate button{min-width:0;overflow-wrap:anywhere}
+body:has(.fc-stage) #amr-fab{visibility:hidden!important}
+@media (max-width:600px){
+  .fc-card{min-height:min(240px,38dvh);font-size:1.3rem;padding:20px 16px}
+}
+@media (max-height:480px){
+  .fc-card{min-height:120px;font-size:1.15rem;padding:14px}
+}
+
+/* ---------- 14) names horizontal, never letter-by-letter vertical
+   (Fariss 2026-12-28: «الاسامي بدل تكون في سطر الحروف عمودي س ا م ح»).
+   Root cause: overflow-wrap:anywhere + flex/grid squeeze let a name
+   column shrink to ~1ch, stacking Arabic letters vertically.
+   Names get a real minimum width, words never split, max 2 lines. */
+.doc-card .body,.folder-card>div,.tile .body,.list-item>div,.card .body{
+  flex:1 1 140px!important;min-width:120px!important}
+.doc-card .body b,.folder-card b,.tile .body b,.list-item b,.card-title,
+.t-title,.ellipsis,.axh-row .tx b,.more-row,.nav-item,.chip,.tab{
+  overflow-wrap:break-word!important;word-break:normal!important;
+  writing-mode:horizontal-tb!important;text-orientation:mixed!important;
+  min-width:0;max-width:100%}
+.doc-card .body b,.folder-card b,.tile .body b,.list-item b,.card-title,.t-title{
+  display:-webkit-box!important;-webkit-box-orient:vertical;
+  -webkit-line-clamp:2;line-clamp:2;overflow:hidden;
+  white-space:normal!important;line-height:1.5}
+body[data-v33-route="library"] .grid{grid-template-columns:minmax(0,1fr)!important}
+@media(min-width:760px){
+  body[data-v33-route="library"] .grid{
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr))!important}}
+.grid.cols-2,.grid.cols-3,.grid.cols-4,.grid.auto{
+  grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))!important}
+@media(max-width:600px){
+  .doc-card .cover{flex-basis:56px!important;width:56px!important}
+  .doc-card .body{padding-inline-end:48px!important}
+  .grid.cols-2,.grid.cols-3,.grid.cols-4{grid-template-columns:minmax(0,1fr)!important}
+}
+#view>*,#main>*{min-width:0!important;max-width:100%!important}
+.page-head,.apex-action-row{width:100%!important}
+.page-head>*{min-width:0}
+body:has(.fc-stage) .apex-split-float{display:none!important}
+body:has(.apex-action-row) #amr-fab{visibility:hidden!important}
+@media (max-height:480px){
+  .crumbs{margin-bottom:6px}
+  .fc-card{min-height:84px}
+}

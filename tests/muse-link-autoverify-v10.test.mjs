@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); };
+t('auto verify on code screen open', src.includes('verifyLink(true);'));
+t('auto verify interval 8s', src.includes('}, 8000);'));
+t('interval stops when screen gone/closed', src.includes("!document.body.contains(done) || !panel.classList.contains('open')"));
+t('linked clears pending code', /muse_linked === true[\s\S]{0,300}delete cfg\.pending_muse_token/.test(src));
+t('restore previous link on code screen', src.includes('استرجاع الربط السابق') && src.includes('بدون كود جديد'));
+t('manual verify still available', src.includes('done.onclick = function () { verifyLink(false); }'));
+t('register intent saved before send', src.includes("apex-muse-register-intent-v1") && src.includes('registerAttempt'));
+t('network drop auto-retries on online', src.includes("window.addEventListener('online', onOnline)"));
+t('clear no-loss message', src.includes('ما ضاع شيء'));
+t('intent cleared on success', /removeItem\('apex-muse-register-intent-v1'\)[\s\S]{0,120}renderLinked/.test(src));
+t('resume note on setup reopen', src.includes('ربط سابق انقطع النت'));
+console.log(`\n${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);
