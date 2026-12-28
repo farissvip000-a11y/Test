@@ -7,6 +7,7 @@
  "base_commit": "a1727bcb518af2d7fb33871619dcd0c0d78da253",
  "build_identity": {
   "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
   "main_sw_version": "10"
  },
  "cache_checks": {
@@ -26,7 +27,7 @@
   "id": 274943390
  },
  "content_mirror": true,
- "gate_checked_at": "2026-12-28T12:01:47Z",
+ "gate_checked_at": "2026-12-28T12:05:44Z",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "report_blob_sha": "8be93d3e9c25f013de22d1df2dec57d8ee8923f1"
 }

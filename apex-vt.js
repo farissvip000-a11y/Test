@@ -736,7 +736,7 @@ async function render(root) {
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
-    let sel = -1; let selBonePart = null; let boneMax = false; let coloredKey = ''; let coloredSeg = null; const relSet = new Set(); let relFor = -1; /* v5.368 Fariss: ONE floating label only, always */ let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let clipOn = false; let clipFrac = 0.5; let clipDir = 1; let clipAxis = 1; /* 0 sagittal x, 1 transverse y, 2 coronal z */ const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    let sel = -1; let selBonePart = null; let boneMax = false; let coloredKey = ''; let coloredSeg = null; const relSet = new Set(); let relFor = -1; /* v5.368 Fariss: ONE floating label only, always */ let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let oiShow = null; let oiRaf = 0; /* v10 OI: origin/insertion drawn + action */ let clipOn = false; let clipFrac = 0.5; let clipDir = 1; let clipAxis = 1; /* 0 sagittal x, 1 transverse y, 2 coronal z */ const layerOpacity = {}; const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     /* v5.410 Fariss: «المؤشر يغلط ويأشر في الفراغ» + «زر إضافة ملاحظات
        وتسميات للمجسم في أي نقطة أضغطها» + «الاسم والمؤشر مرنين (سحب)».
        Root cause of the empty-space pointer: the leader dot was anchored
@@ -2536,6 +2536,59 @@ async function render(root) {
       const v = label + '|' + (pin.text || '');
       if (el.dataset.v !== v) { el.dataset.v = v; el.textContent = '📌 ' + label; el.title = pin.text || label; }
       return el; }
+
+    /* v10 Fariss: Origin/Insertion drawn on the muscle + Action animated.
+       Text data: window.APEX_MUSCLE_OI (standard textbook, confident only).
+       Drawn points are DERIVED from the part geometry (farthest-vertex pair,
+       proximal=higher) and labelled approximate — never invented anatomy. */
+    const oiNorm = (t) => String(t || '').toLowerCase().replace(/\((right|left)\)/g, '').replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const oiFor = (p) => { const D = window.APEX_MUSCLE_OI; if (!D || !p) return null;
+      const names = [oiNorm(p.en), oiNorm(p.concept), oiNorm(p.name)];
+      let best = null;
+      for (const k of Object.keys(D)) { for (const n of names) {
+        if (n === k || n.endsWith(' ' + k) || n.includes(k)) { if (!best || k.length > best.k.length) best = { k, d: D[k] }; } } }
+      return best; };
+    const oiEndpoints = (p) => { if (!p.items || !p.items[0]) return null;
+      const pos = p.items[0].pos, n = pos.length / 3, step = Math.max(1, Math.floor(n / 4000));
+      const far = (from) => { let bi = 0, bd = -1;
+        for (let v = 0; v < n; v += step) { const d = (pos[v*3]-from[0])**2 + (pos[v*3+1]-from[1])**2 + (pos[v*3+2]-from[2])**2;
+          if (d > bd) { bd = d; bi = v; } }
+        return [pos[bi*3], pos[bi*3+1], pos[bi*3+2]]; };
+      const a = far(p.center), b = far(a);
+      return a[1] >= b[1] ? { origin: a, insertion: b } : { origin: b, insertion: a }; };
+    function drawOI(ctx, W, H) { if (!oiShow || quiz) return;
+      const p = parts[oiShow.i]; if (!p || !effVisible(p)) return;
+      const so = anchorScreen(oiShow.origin, p), si = anchorScreen(oiShow.insertion, p);
+      if (!so || !si) return;
+      ctx.save(); ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]); ctx.strokeStyle = '#b45309';
+      ctx.beginPath(); ctx.moveTo(so.x, so.y); ctx.lineTo(si.x, si.y); ctx.stroke(); ctx.setLineDash([]);
+      const dot = (s2, color, label) => { ctx.fillStyle = color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(s2.x, s2.y, 6, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.font = 'bold 12px sans-serif'; const w = ctx.measureText(label).width + 12;
+        const lx = Math.max(4, Math.min(W - w - 4, s2.x - w / 2)), ly = Math.max(4, Math.min(H - 22, s2.y - 30));
+        ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly, w, 19, 6) : ctx.rect(lx, ly, w, 19); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(label, lx + 6, ly + 10); };
+      dot(so, '#15803d', 'Origin · المنشأ'); dot(si, '#b91c1c', 'Insertion · المغرز');
+      ctx.restore(); }
+    const oiContract = (p) => { /* generic contraction: belly bulge, no fake joint rotation */
+      for (const b of batches) { let touched = false;
+        for (const seg of b.segs) { const q = parts[seg.pi]; if (!q || !q.items || !q.items[0]) continue;
+          const pos = q.items[0].pos, y0 = q.bbox.a[1], y1 = Math.max(y0 + 1e-6, q.bbox.b[1]);
+          for (let v = 0; v < seg.vc; v++) { const o = (seg.v0 + v) * 4;
+            b.motArr[o] = 0; b.motArr[o + 1] = q.i === p.i ? 1 : 0;
+            const t = Math.max(0, Math.min(1, (pos[v*3+1] - y0) / (y1 - y0)));
+            b.motArr[o + 2] = q.i === p.i ? Math.pow(Math.sin(Math.PI * t), 0.7) : 0; b.motArr[o + 3] = 0; }
+          touched = true; }
+        if (touched) { gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.motArr); } }
+      motion.on = 1; motion.angle = 0; motion.twist = 0; motion.pivot = p.center.slice();
+      motion.bulge = Math.max(0.006, Math.min(0.02, p.radius * 0.10));
+      if (oiRaf) cancelAnimationFrame(oiRaf);
+      const t0 = performance.now();
+      const stepFn = (now) => { const k = (now - t0) / 3600;
+        if (k >= 1 || !card.isConnected) { motion.act = 0; motion.on = 0; oiRaf = 0; dirty = true; return; }
+        motion.act = Math.sin(Math.PI * Math.min(1, k * 2 % 1)) * 0.9 + 0.1; dirty = true;
+        oiRaf = requestAnimationFrame(stepFn); };
+      oiRaf = requestAnimationFrame(stepFn); };
     function drawPins(ctx, W, H) { const seen = new Set();
       for (const pin of pins) { seen.add(pin.id);
         const idxs = byName.get(pin.name); const el = pinChip(pin);
@@ -2571,7 +2624,7 @@ async function render(root) {
         for (const el of pinEls.values()) el.hidden = true;
         return;
       }
-      drawPins(ctx, W, H); /* v5.410 his point notes stay at their points */
+      drawPins(ctx, W, H); drawOI(ctx, W, H); /* v5.410 pins + v10 origin/insertion */
       if (!labelsOn || sel < 0 || !parts[sel] || !effVisible(parts[sel])) {
         if (sel < 0) { relSet.clear(); relFor = -1; }
         if (d && labState !== 'hidden') { d.hidden = true; labState = 'hidden'; }
@@ -2902,6 +2955,24 @@ async function render(root) {
           near.forEach(({x}) => nb.append(h('button', { type: 'button', class: 'an-crumb', onclick: () => choose(x.i, true) }, dispName(x)), ' '));
           card.append(nb); }
         card.append(h('div', { class: 'small muted' }, L('النظام: ','System: ') + p.layer + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + L(' · المصدر: BodyParts3D CC BY 4.0',' · Source: BodyParts3D CC BY 4.0'))); } // v5.231 deep card
+      { const oi = oiFor(p);
+        if (oi) { const d = oi.d;
+          const oiBox = h('div', { class: 'small', 'data-oi': oi.k },
+            h('div', null, h('b', null, '🟢 Origin · المنشأ: '), d.o + (d.oAr ? ' — ' + d.oAr : '')),
+            h('div', null, h('b', null, '🔴 Insertion · المغرز: '), d.i + (d.iAr ? ' — ' + d.iAr : '')),
+            h('div', null, h('b', null, '💪 Action · الفعل: '), d.a + (d.aAr ? ' — ' + d.aAr : '')),
+            h('div', { class: 'an-act' },
+              h('button', { type: 'button', class: 'pri', onclick: (e) => {
+                if (oiShow && oiShow.i === p.i) { oiShow = null; e.currentTarget.textContent = L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion'); }
+                else { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; e.currentTarget.textContent = L('إخفاء المنشأ والمغرز','Hide origin & insertion'); } }
+                dirty = true; try { drawLabels(); } catch (err) {} } },
+                oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion')),
+              h('button', { type: 'button', class: 'pri', onclick: () => {
+                const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
+                if (d.move) startMuscleMotion(d.move); else oiContract(p);
+                dirty = true; } }, L('▶ شغّل الفعل — العضلة تتحرك','▶ Play action — muscle moves'))),
+            h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص من التشريح القياسي.','Drawn points are derived from the muscle geometry (approximate); text is standard anatomy.')));
+          card.append(oiBox); } }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
     let listShown = 400; /* v5.236 list pages beyond the old hard 400 cap */
@@ -3441,7 +3512,7 @@ async function render(root) {
     window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, pickHit, surfaceAnchorAt, get selAnchor() { return selAnchor; }, pins: () => pins.map((x) => ({ ...x })), get pinMode() { return pinMode; }, togglePinMode, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       setColorMode: (mode) => { let n = 0; for (const p of parts) { if (!p._origColor) p._origColor = (p.color || [0.85,0.83,0.78]).slice(0,3); const c = window.ApexStudioColor ? window.ApexStudioColor(p, mode) : null; if (c) { p.color = c; n++; } } if (n) { buildBatches(); dirty = true; } return n; }, snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
-      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac, axis) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); if (axis != null) clipAxis = Math.max(0, Math.min(2, Number(axis) | 0)); dirty = true; return { clipOn, clipFrac, clipAxis }; }, get clip() { return { clipOn, clipFrac, clipAxis }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(1, Number(v))); if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; } /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }), openRegion, exitRegion, get regionId() { return regionId; }, regionState: () => ({ id: regionId, sysOff: [...regionSysOff], sideOff: [...regionSideOff], partOff: [...regionPartOff], visible: parts.filter((p) => p.visible).length }) };
+      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac, axis) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); if (axis != null) clipAxis = Math.max(0, Math.min(2, Number(axis) | 0)); dirty = true; return { clipOn, clipFrac, clipAxis }; }, get clip() { return { clipOn, clipFrac, clipAxis }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(1, Number(v))); if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; }, oiFor, oiEndpoints, get oiShow() { return oiShow; }, oiContract /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }), openRegion, exitRegion, get regionId() { return regionId; }, regionState: () => ({ id: regionId, sysOff: [...regionSysOff], sideOff: [...regionSideOff], partOff: [...regionPartOff], visible: parts.filter((p) => p.visible).length }) };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
   }
 }
