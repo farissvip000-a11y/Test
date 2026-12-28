@@ -27,7 +27,7 @@
   "id": 274943390
  },
  "content_mirror": true,
- "gate_checked_at": "2026-12-28T12:05:44Z",
+ "gate_checked_at": "2026-12-28T12:08:30Z",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "report_blob_sha": "8be93d3e9c25f013de22d1df2dec57d8ee8923f1"
 }
