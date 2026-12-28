@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "1bb062f549e9b9495022df051a3fbd27b5580ffb",
+ "zolai_report_path": "outbox/report-10-sameh-cards-removed.md",
+ "report_committed_at": "2026-12-28T06:47:25Z",
+ "report_content_sha": "72e9b30cbe6e50c34bae5e4f4af99377a4ed95fda6488cf81b7e89ad45ec439c",
+ "report_blob_sha": "13d1a428e33aca8160a3bf2df99580f90b0629f3",
+ "gate_checked_at": "2026-12-28T06:47:25Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}

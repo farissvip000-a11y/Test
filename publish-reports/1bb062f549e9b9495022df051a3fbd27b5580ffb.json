@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "1bb062f549e9b9495022df051a3fbd27b5580ffb",
+ "zolai_report_path": "outbox/report-10-sameh-cards-removed.md",
+ "report_committed_at": "2026-12-28T06:47:25Z",
+ "report_content_sha": "72e9b30cbe6e50c34bae5e4f4af99377a4ed95fda6488cf81b7e89ad45ec439c",
+ "report_blob_sha": "13d1a428e33aca8160a3bf2df99580f90b0629f3",
+ "gate_checked_at": "2026-12-28T06:47:25Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10",
+ "base_commit": "c2ecd08a30e82573f59978971291825fd9121254",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-sameh-cards-removed.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
