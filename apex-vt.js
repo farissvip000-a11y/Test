@@ -2619,10 +2619,10 @@ async function render(root) {
           touched = true; }
         if (touched) { gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.motArr); } }
       motion.on = 1; motion.angle = 0; motion.twist = 0; motion.pivot = p.center.slice();
-      motion.bulge = Math.max(0.006, Math.min(0.02, p.radius * 0.10));
+      motion.bulge = Math.max(0.012, Math.min(0.04, p.radius * 0.28));
       if (oiRaf) cancelAnimationFrame(oiRaf);
       const t0 = performance.now();
-      const stepFn = (now) => { const k = (now - t0) / 3600;
+      const stepFn = (now) => { const k = (now - t0) / 5200;
         if (k >= 1 || !card.isConnected) { motion.act = 0; motion.on = 0; oiRaf = 0; dirty = true; return; }
         motion.act = Math.sin(Math.PI * Math.min(1, k * 2 % 1)) * 0.9 + 0.1; dirty = true;
         oiRaf = requestAnimationFrame(stepFn); };
@@ -3007,11 +3007,11 @@ async function render(root) {
                 oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion')),
               h('button', { type: 'button', class: 'pri', onclick: () => {
                 const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
-                if (d.move) startMuscleMotion(d.move); else oiContract(p);
+                if (d.move) startMuscleMotion(d.move, true); else oiContract(p);
                 dirty = true; } }, L('▶ شغّل الفعل — العضلة تتحرك','▶ Play action — muscle moves'))),
             h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording.')));
           card.append(oiBox); } }
-      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => { const oi2 = oiFor(p); if (oi2 && oi2.d.move) startMuscleMotion(oi2.d.move); else oiContract(p); dirty = true; } }); } catch (e) {} }
+      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => { const oi2 = oiFor(p); if (oi2 && oi2.d.move) startMuscleMotion(oi2.d.move, true); else oiContract(p); dirty = true; } }); } catch (e) {} }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { if (window.ApexAnatomyPartTools) (window.__apexPartTools=window.__apexPartTools||window.ApexAnatomyPartTools.create(parts,{system:curSys}),window.__apexPartTools.refresh(parts,curSys),window.__apexPartTools).hide(p); else p.visible=false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { if (window.ApexAnatomyPartTools) (window.__apexPartTools=window.__apexPartTools||window.ApexAnatomyPartTools.create(parts,{system:curSys}),window.__apexPartTools.refresh(parts,curSys),window.__apexPartTools).isolate(p); else parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
     let listShown = 400; /* v5.236 list pages beyond the old hard 400 cap */
@@ -3168,7 +3168,7 @@ async function render(root) {
     const motionFind = (re, sideSign) => parts.filter((p) => re.test(p.en || ''))
       .sort((a, b) => ((Math.sign(b.center[0]) === sideSign) - (Math.sign(a.center[0]) === sideSign)) || (b.radius - a.radius))[0] || null;
     const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.angle = 0; motion.twist = 0; motion.act = 0; dirty = true; };
-    function startMuscleMotion(presetId) {
+    function startMuscleMotion(presetId, autoplay) {
       let sideSign = 1; let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
       let joint = mv.from || 0; let load = 30; let speed = 1; let playing = false; let act = 0; let lastJoint = joint; let vel = 0;
       const out = h('div', { class: 'small', 'data-motion-out': '1' });
@@ -3257,6 +3257,7 @@ async function render(root) {
         h('div', { class: 'small muted' }, L('القطعة البعيدة تدور حول محور المفصل، بطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد — حركات فيزيائية واقعية: مدى مفصل AAOS ونموذج Hill بمعاملات تقديرية موثقة، والفعل بمرجع Snell — لا محاكاة مريض بعينه ولا تشخيص.',
           'Distal segment rotates about the joint axis, belly bulges volume-preserving, antagonist stretches — Hill model with documented estimated parameters, not patient-specific, not diagnosis.')));
       render(50);
+      if (autoplay) playBtn.click(); /* Fariss: ▶ شغّل الفعل must move at once, no second press */
     }
 
     // v5.235 distinctive real lab apps (ar/en only): data-driven, reference-linked.

@@ -850,8 +850,14 @@
     root.appendChild(exit);
     function setFocus(on) {
       prefs.focus = on; save(); root.classList.toggle('focus', on); exit.hidden = !on;
-      if (on) closeDrawers();
+      if (on) { closeDrawers();
+        /* true fullscreen for the model (Fariss meeting order); guarded */
+        try { if (root.requestFullscreen && !document.fullscreenElement) root.requestFullscreen().catch(function () {}); } catch (e) {}
+      } else {
+        try { if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(function () {}); } catch (e) {}
+      }
       window.dispatchEvent(new Event('resize'));
+      setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 350);
     }
     stage.addEventListener('dblclick', function () { if (prefs.focus) setFocus(false); });
     applyMode();
