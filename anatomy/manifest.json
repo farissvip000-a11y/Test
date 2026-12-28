@@ -1,1 +1,401 @@
-{"source":"BodyParts3D 4.0 (DBCLS)","license":"CC BY 4.0","version":"anatomy-bp3d-v2+lower-exact-v1","packs":[{"pack":"cardio-heart-lod1","system":"cardiovascular","file":"cardio-heart-lod1.glb","elements":33,"tris":25046,"raw_tris":null,"deviation":null,"bytes":112348,"sha256":"6b76a53158ecec519bec53da2275e137f5cd779b87122d358949ac1e4350ee3b"},{"pack":"cardio-heart","system":"cardiovascular","file":"cardio-heart.glb","elements":33,"tris":65519,"raw_tris":null,"deviation":{"mean_mm":1.454,"max_mm":7.386,"sampled_elems":5},"bytes":240352,"sha256":"8f84e34ca1188f68d3a22bef9fc19af65c4608ef198b50c8b4f7753ecda94057"},{"pack":"cardio-vessels-lod1","system":"cardiovascular","file":"cardio-vessels-lod1.glb","elements":858,"tris":84202,"raw_tris":null,"deviation":null,"bytes":771448,"sha256":"bdf4150bbd364f333086b574839e3af3bafaab424af9709db550bb65d0d46185"},{"pack":"cardio-vessels","system":"cardiovascular","file":"cardio-vessels.glb","elements":858,"tris":207835,"raw_tris":null,"deviation":{"mean_mm":0.861,"max_mm":3.853,"sampled_elems":5},"bytes":1123596,"sha256":"f44517d1ad1a50240eac24964c79f886a3033635f9e0fc38a933557377a31a4f"},{"pack":"digestive-lod1","system":"digestive","file":"digestive-lod1.glb","elements":96,"tris":64479,"raw_tris":null,"deviation":null,"bytes":282188,"sha256":"cc91445e2d163a0070d472909baf3a7a0be4be35c29f1bd6ae1838649916fbee"},{"pack":"digestive","system":"digestive","file":"digestive.glb","elements":96,"tris":168828,"raw_tris":null,"deviation":{"mean_mm":0.885,"max_mm":13.083,"sampled_elems":5},"bytes":526412,"sha256":"ed77aa8851f93e3ea6650c69149e57fa1ebdeb9c39b4ad5d8f843fb054385f59"},{"pack":"endocrine-lod1","system":"endocrine","file":"endocrine-lod1.glb","elements":13,"tris":22762,"raw_tris":null,"deviation":null,"bytes":84860,"sha256":"d5311a035caae7f62994a5d3ed22dd0a5dbd4d0a80de2f721f605f95c68d153e"},{"pack":"endocrine","system":"endocrine","file":"endocrine.glb","elements":13,"tris":47262,"raw_tris":null,"deviation":{"mean_mm":1.143,"max_mm":7.745,"sampled_elems":5},"bytes":141804,"sha256":"a0bd4056afd1fa70e8cc71ab368ca1fd101875dbed2d9cbf45490434a287887d"},{"pack":"joints-lod1","system":"joints","file":"joints-lod1.glb","elements":35,"tris":60672,"raw_tris":null,"deviation":null,"bytes":187488,"sha256":"31dcc752e68a7729668f41359816239dff45d55a808f0e6a488980443df1cbf3"},{"pack":"joints","system":"joints","file":"joints.glb","elements":35,"tris":102924,"raw_tris":null,"deviation":{"mean_mm":0.411,"max_mm":2.22,"sampled_elems":5},"bytes":252608,"sha256":"f1483b7a83ba1ad143ad7631894e3b6878c3efa6ad52e587b55e48d8a4424dd8"},{"pack":"lymphatic-lod1","system":"lymphatic","file":"lymphatic-lod1.glb","elements":3,"tris":3410,"raw_tris":null,"deviation":null,"bytes":13652,"sha256":"af03dc873fd20c684b9e533e781d47d43761ccac2603b1e83115af09888256b3"},{"pack":"lymphatic","system":"lymphatic","file":"lymphatic.glb","elements":3,"tris":3410,"raw_tris":null,"deviation":null,"bytes":13652,"sha256":"af03dc873fd20c684b9e533e781d47d43761ccac2603b1e83115af09888256b3"},{"pack":"muscles-arm-lod1","system":"muscles","file":"muscles-arm-lod1.glb","elements":64,"tris":40931,"raw_tris":null,"deviation":null,"bytes":199460,"sha256":"872153f02ed5a5a45e230c839a09b9d7d25256399e0c23e0742857d8f9e22c92"},{"pack":"muscles-arm","system":"muscles","file":"muscles-arm.glb","elements":64,"tris":83540,"raw_tris":null,"deviation":{"mean_mm":1.975,"max_mm":8.422,"sampled_elems":5},"bytes":292604,"sha256":"0c2590ee42c6fab8ac7c1acc57d56118d037bb947c76776f6bf159e7991a2536"},{"pack":"muscles-head-lod1","system":"muscles","file":"muscles-head-lod1.glb","elements":68,"tris":30714,"raw_tris":null,"deviation":null,"bytes":160580,"sha256":"c0cf8d17a19213e56211a56367fa021c68f8bab73697635ccee8c0ceb3cfe8ec"},{"pack":"muscles-head","system":"muscles","file":"muscles-head.glb","elements":68,"tris":80884,"raw_tris":null,"deviation":{"mean_mm":1.751,"max_mm":8.918,"sampled_elems":5},"bytes":321176,"sha256":"dc4251aa37310bb0fc1b5645a7f566c8594a826b582d35db5ec278985fcdbcf7"},{"pack":"muscles-leg-lod1","system":"muscles","file":"muscles-leg-lod1.glb","elements":121,"tris":61442,"raw_tris":null,"deviation":null,"bytes":320352,"sha256":"b2b680323beb7575cdc6753a0617279def4118f5e7eae29192ba995b47c22155"},{"pack":"muscles-leg","system":"muscles","file":"muscles-leg.glb","elements":121,"tris":161743,"raw_tris":null,"deviation":{"mean_mm":5.188,"max_mm":22.413,"sampled_elems":5},"bytes":613976,"sha256":"081f4edd7824ee2038f9dfbaf7b7b7e1b3d71d99ca89b6f43614ba3a789ba1a7"},{"pack":"muscles-trunk-lod1","system":"muscles","file":"muscles-trunk-lod1.glb","elements":87,"tris":78393,"raw_tris":null,"deviation":null,"bytes":398280,"sha256":"46beb6e9da756c1c5f74b306915359d73431f3e1751347b8c14413bea4024b8a"},{"pack":"muscles-trunk","system":"muscles","file":"muscles-trunk.glb","elements":87,"tris":120294,"raw_tris":null,"deviation":{"mean_mm":1.579,"max_mm":7.186,"sampled_elems":5},"bytes":577044,"sha256":"ca3ddf094b6d8795ddb6d6a203e492df355f8064ff1f58ce4159275a57864240"},{"pack":"nervous-lod1","system":"nervous","file":"nervous-lod1.glb","elements":148,"tris":94856,"raw_tris":null,"deviation":null,"bytes":375204,"sha256":"52b5954845f5bc8bc2afdfa00ba8d5df23ac710e5ba49c3d64b93c7f3f963369"},{"pack":"nervous","system":"nervous","file":"nervous.glb","elements":148,"tris":249764,"raw_tris":null,"deviation":{"mean_mm":1.508,"max_mm":9.772,"sampled_elems":5},"bytes":788644,"sha256":"1c164a7fe34588d8b95160612778e5f376b9325bc1c8a9c6001b58fba8004243"},{"pack":"respiratory-lod1","system":"respiratory","file":"respiratory-lod1.glb","elements":328,"tris":61303,"raw_tris":null,"deviation":null,"bytes":396584,"sha256":"daed1329d48a0a7b0d815010ec82815fc64b18fbc51f19fed99c71fb2e2acded"},{"pack":"respiratory","system":"respiratory","file":"respiratory.glb","elements":328,"tris":159532,"raw_tris":null,"deviation":{"mean_mm":0.847,"max_mm":9.483,"sampled_elems":5},"bytes":683284,"sha256":"9c4eb97307e082106985f206b88aa97e53fa3c06acf3fbac5110ad7b5cd2786a"},{"pack":"sensory-lod1","system":"sensory","file":"sensory-lod1.glb","elements":59,"tris":37875,"raw_tris":null,"deviation":null,"bytes":183552,"sha256":"539d919c454c248c4a9544d37019e1839333dc18f00328612a7b91ae90a038d3"},{"pack":"sensory","system":"sensory","file":"sensory.glb","elements":59,"tris":99826,"raw_tris":null,"deviation":{"mean_mm":0.665,"max_mm":9.398,"sampled_elems":5},"bytes":358680,"sha256":"524a7eda49a2721b292a4604f29867a800a018e2ceb3061d538b54abf96c1aa2"},{"pack":"skeleton-lower-lod1","system":"skeleton","file":"skeleton-lower-lod1.glb","elements":114,"tris":27111,"raw_tris":null,"deviation":null,"bytes":152772,"sha256":"78dcc19fa1cf34554f7b6ccb05d427bedfc76cdb0911d8f50cedcb2ec79faedb"},{"pack":"skeleton-lower","system":"skeleton","file":"skeleton-lower.glb","elements":114,"tris":71496,"raw_tris":null,"deviation":{"mean_mm":0.358,"max_mm":1.415,"sampled_elems":5},"bytes":269372,"sha256":"8f5a3a081e87c4f5b939d3b4aae880d9582fd5dafd17284adf4f843864b3e158"},{"pack":"skeleton-skull-lod1","system":"skeleton","file":"skeleton-skull-lod1.glb","elements":56,"tris":54356,"raw_tris":null,"deviation":null,"bytes":221348,"sha256":"4b7110bd6e6b6e06a9b90bba1fd407a9d2ee6aeb4a3e5182ed0ea66e4fadea06"},{"pack":"skeleton-skull","system":"skeleton","file":"skeleton-skull.glb","elements":56,"tris":142538,"raw_tris":null,"deviation":{"mean_mm":3.32,"max_mm":12.693,"sampled_elems":5},"bytes":486456,"sha256":"ac3a6a2cb224b24c82d1b9e0bf78cebed769ded710e871629792e6bd77b5be63"},{"pack":"skeleton-spine-lod1","system":"skeleton","file":"skeleton-spine-lod1.glb","elements":47,"tris":30192,"raw_tris":null,"deviation":null,"bytes":145480,"sha256":"61d998c389b064611a03252a8f84bba424b6151836483b56de4b2efbdfde4da2"},{"pack":"skeleton-spine","system":"skeleton","file":"skeleton-spine.glb","elements":47,"tris":79504,"raw_tris":null,"deviation":{"mean_mm":2.16,"max_mm":14.005,"sampled_elems":5},"bytes":290472,"sha256":"e13e40ef266b5a45cab646e652767156d856660c3cbbd225dae4969f96711c62"},{"pack":"skeleton-thorax-lod1","system":"skeleton","file":"skeleton-thorax-lod1.glb","elements":39,"tris":15089,"raw_tris":null,"deviation":null,"bytes":75188,"sha256":"ed893530c33e5edac182d448687fe9745a8c808316bbf235985cb4f654051428"},{"pack":"skeleton-thorax","system":"skeleton","file":"skeleton-thorax.glb","elements":39,"tris":39763,"raw_tris":null,"deviation":{"mean_mm":1.555,"max_mm":8.019,"sampled_elems":5},"bytes":153332,"sha256":"414d65b95629325d69c63f9a39658e3a2d1b898afb9df2f867b471276aa2084c"},{"pack":"skeleton-upper-lod1","system":"skeleton","file":"skeleton-upper-lod1.glb","elements":34,"tris":24148,"raw_tris":null,"deviation":null,"bytes":97336,"sha256":"ccd2fb660beaa502c90bf7e98e4b3cf724ed2bf615357354228779041b9107a2"},{"pack":"skeleton-upper","system":"skeleton","file":"skeleton-upper.glb","elements":34,"tris":63674,"raw_tris":null,"deviation":{"mean_mm":3.136,"max_mm":16.273,"sampled_elems":4},"bytes":211256,"sha256":"c5eb041af48739f4975b476c61fa831c61a0beeb83bdf3d6c60ad5ee7f0cfad6"},{"pack":"skin-lod1","system":"skin","file":"skin-lod1.glb","elements":3,"tris":22796,"raw_tris":null,"deviation":null,"bytes":79120,"sha256":"0576e895671d1290c6618392b95515792fd1b1f847dce0e6e179a0eb0d1fe7ba"},{"pack":"skin","system":"skin","file":"skin.glb","elements":3,"tris":59994,"raw_tris":null,"deviation":{"mean_mm":4.381,"max_mm":21.258,"sampled_elems":3},"bytes":194552,"sha256":"9ece7b0639ccc65c11500ee9ab617d98bdbc7aa0d36f37c01b3cc939c58b9224"},{"pack":"urinary-lod1","system":"urinary","file":"urinary-lod1.glb","elements":18,"tris":17128,"raw_tris":null,"deviation":null,"bytes":64592,"sha256":"c492da449bcf517f11957466028a18a512f7826390557b9eace15bde4b22f47f"},{"pack":"urinary","system":"urinary","file":"urinary.glb","elements":18,"tris":17128,"raw_tris":null,"deviation":{"mean_mm":3.173,"max_mm":15.035,"sampled_elems":3},"bytes":64592,"sha256":"c492da449bcf517f11957466028a18a512f7826390557b9eace15bde4b22f47f"},{"pack":"lower-exact","system":"lower-exact","file":"lower-exact.glb","elements":176,"tris":null,"raw_tris":117970,"deviation":null,"bytes":784272,"sha256":"05ee4d62d7f247e43b6267ed47018851238716e8bea2b53d25c660358c1740c6","source":"Z-Anatomy CC BY-SA 4.0 (adapted)","license":"CC BY-SA 4.0"},{"pack":"lower-exact-lod1","system":"lower-exact","file":"lower-exact-lod1.glb","elements":176,"tris":null,"raw_tris":117970,"deviation":null,"bytes":683556,"sha256":"b795a006eb732e8597fdde5a61e2bf96b01e870737047db097632b12f093708a","source":"Z-Anatomy CC BY-SA 4.0 (adapted)","license":"CC BY-SA 4.0"}],"elements":2400,"concepts":1655}
+{
+ "source": "Z-Anatomy (CC BY-SA 4.0), derived from BodyParts3D © DBCLS; converted GLB packs via humanbodyatlas.com, adapted by APEX 27",
+ "license": "CC BY-SA 4.0 (Z-Anatomy packs); sensory/lower-exact as noted in LICENSES.md",
+ "version": "anatomy-zanatomy-v1",
+ "packs": [
+  {
+   "pack": "cardio-heart-lod1",
+   "system": "cardiovascular",
+   "file": "cardio-heart-lod1.glb",
+   "elements": 11,
+   "tris": 10171,
+   "bytes": 95308,
+   "sha256": "57b6eb0005154384873bf02359a5177a7644d7237cee3def3707cbfe35807e09"
+  },
+  {
+   "pack": "cardio-heart",
+   "system": "cardiovascular",
+   "file": "cardio-heart.glb",
+   "elements": 11,
+   "tris": 30065,
+   "bytes": 223912,
+   "sha256": "f46074686b52caf7c7c213c4ebbfa3ae2021707f8f0509570246a5966e210b8a"
+  },
+  {
+   "pack": "cardio-vessels-lod1",
+   "system": "cardiovascular",
+   "file": "cardio-vessels-lod1.glb",
+   "elements": 655,
+   "tris": 154355,
+   "bytes": 2169860,
+   "sha256": "6f1eaf1c75cabc3a1a8f4a55d9a0332a0f0ff04d686bc5ee19147e2334dd663d"
+  },
+  {
+   "pack": "cardio-vessels",
+   "system": "cardiovascular",
+   "file": "cardio-vessels.glb",
+   "elements": 655,
+   "tris": 248932,
+   "bytes": 2947476,
+   "sha256": "87657ae43565e4704207ec0033eb7bdc35b1a889bf4fbb3510940821fe47abb3"
+  },
+  {
+   "pack": "digestive-lod1",
+   "system": "digestive",
+   "file": "digestive-lod1.glb",
+   "elements": 65,
+   "tris": 38077,
+   "bytes": 387940,
+   "sha256": "7ecf0c81701fb72a0b35cab4d1695eeac65ce023449185eada0e65e18f4ec39e"
+  },
+  {
+   "pack": "digestive",
+   "system": "digestive",
+   "file": "digestive.glb",
+   "elements": 65,
+   "tris": 111090,
+   "bytes": 910400,
+   "sha256": "146425e7d558b3dcd7115dfab6bc186a63ea0999f39673f1e642ef6a69040df2"
+  },
+  {
+   "pack": "endocrine-lod1",
+   "system": "endocrine",
+   "file": "endocrine-lod1.glb",
+   "elements": 7,
+   "tris": 1087,
+   "bytes": 19820,
+   "sha256": "e12e3903daa98fac1c23a4c8a5378b04b27f4c42be5690a0385ef7afc44bd10c"
+  },
+  {
+   "pack": "endocrine",
+   "system": "endocrine",
+   "file": "endocrine.glb",
+   "elements": 7,
+   "tris": 2690,
+   "bytes": 31440,
+   "sha256": "d7fdac79ceed83a48103b8f5244607e5412a25eb53bb8caf28389d1d628a1157"
+  },
+  {
+   "pack": "joints-lod1",
+   "system": "joints",
+   "file": "joints-lod1.glb",
+   "elements": 413,
+   "tris": 53159,
+   "bytes": 1317016,
+   "sha256": "41dea799d9298c80be05263702d0deecd60927034b0c0a5d0460891108900d7e"
+  },
+  {
+   "pack": "joints",
+   "system": "joints",
+   "file": "joints.glb",
+   "elements": 413,
+   "tris": 107417,
+   "bytes": 1966600,
+   "sha256": "82a39eecd502fecab3cda593bb08e56576e68385aec2f5c327f541cdd54d72a6"
+  },
+  {
+   "pack": "lower-exact-lod1",
+   "system": "lower-exact",
+   "file": "lower-exact-lod1.glb",
+   "elements": 176,
+   "tris": null,
+   "raw_tris": 117970,
+   "deviation": null,
+   "bytes": 683556,
+   "sha256": "b795a006eb732e8597fdde5a61e2bf96b01e870737047db097632b12f093708a",
+   "source": "Z-Anatomy CC BY-SA 4.0 (adapted)",
+   "license": "CC BY-SA 4.0"
+  },
+  {
+   "pack": "lower-exact",
+   "system": "lower-exact",
+   "file": "lower-exact.glb",
+   "elements": 176,
+   "tris": null,
+   "raw_tris": 117970,
+   "deviation": null,
+   "bytes": 784272,
+   "sha256": "05ee4d62d7f247e43b6267ed47018851238716e8bea2b53d25c660358c1740c6",
+   "source": "Z-Anatomy CC BY-SA 4.0 (adapted)",
+   "license": "CC BY-SA 4.0"
+  },
+  {
+   "pack": "lymphatic-lod1",
+   "system": "lymphatic",
+   "file": "lymphatic-lod1.glb",
+   "elements": 163,
+   "tris": 35751,
+   "bytes": 660852,
+   "sha256": "7fe0bdc7222499b55d61425b966f970dd4bc1193f9739129f5c42b93bbf364c1"
+  },
+  {
+   "pack": "lymphatic",
+   "system": "lymphatic",
+   "file": "lymphatic.glb",
+   "elements": 163,
+   "tris": 38305,
+   "bytes": 743660,
+   "sha256": "c7198bed2682de931c604a806b9a8e93f2672f84b0bf697797d4a6f5107e4d82"
+  },
+  {
+   "pack": "muscles-arm-lod1",
+   "system": "muscles",
+   "file": "muscles-arm-lod1.glb",
+   "elements": 162,
+   "tris": 39132,
+   "bytes": 497956,
+   "sha256": "8cab00bb1ef17b5e276bf6b43d72a46e4ba8f87d44c05efa6819e6dc8950cbf3"
+  },
+  {
+   "pack": "muscles-arm",
+   "system": "muscles",
+   "file": "muscles-arm.glb",
+   "elements": 162,
+   "tris": 112733,
+   "bytes": 1041400,
+   "sha256": "b801e577c1d25936e8683a606d61831d4c7ba7c40c12e73dd189921509b16896"
+  },
+  {
+   "pack": "muscles-head-lod1",
+   "system": "muscles",
+   "file": "muscles-head-lod1.glb",
+   "elements": 179,
+   "tris": 43436,
+   "bytes": 549340,
+   "sha256": "f7e86b3ac0015b6ffc7f9e33045f732a5b6d56be3abc5ce7869d0ed2ac25a7fa"
+  },
+  {
+   "pack": "muscles-head",
+   "system": "muscles",
+   "file": "muscles-head.glb",
+   "elements": 179,
+   "tris": 121262,
+   "bytes": 1140120,
+   "sha256": "d5d90e2f4ca793ded8a5470b0d902e3e957125bd446d0e5621225ebf3651b6a7"
+  },
+  {
+   "pack": "muscles-leg-lod1",
+   "system": "muscles",
+   "file": "muscles-leg-lod1.glb",
+   "elements": 228,
+   "tris": 68980,
+   "bytes": 819908,
+   "sha256": "e487f6581797fc95009584e3892ec87faec4d6d4070bb0b64092577bdb8180ce"
+  },
+  {
+   "pack": "muscles-leg",
+   "system": "muscles",
+   "file": "muscles-leg.glb",
+   "elements": 228,
+   "tris": 201863,
+   "bytes": 1746104,
+   "sha256": "f176b4c73bad65cc01fa135cb800d1f87b87abf695ca79f707550cef6dd2325e"
+  },
+  {
+   "pack": "muscles-trunk-lod1",
+   "system": "muscles",
+   "file": "muscles-trunk-lod1.glb",
+   "elements": 114,
+   "tris": 79057,
+   "bytes": 1166512,
+   "sha256": "4a57534d80b02369fb9672cdf6c13a588e6dcf6a4c4135e1c9c61f5c4ffef374"
+  },
+  {
+   "pack": "muscles-trunk",
+   "system": "muscles",
+   "file": "muscles-trunk.glb",
+   "elements": 114,
+   "tris": 268040,
+   "bytes": 3458428,
+   "sha256": "e9c7200b977999b721488c7fd228c185a56c0cf25402793c4f1c5877bcc4552b"
+  },
+  {
+   "pack": "nervous-lod1",
+   "system": "nervous",
+   "file": "nervous-lod1.glb",
+   "elements": 582,
+   "tris": 168934,
+   "bytes": 2514908,
+   "sha256": "27a05188c9c51b99e22ad458d38bc735d81135784a0b24a67bbc967c0cb2f30b"
+  },
+  {
+   "pack": "nervous",
+   "system": "nervous",
+   "file": "nervous.glb",
+   "elements": 582,
+   "tris": 449649,
+   "bytes": 4693320,
+   "sha256": "c362c5b50830c0c6242084021c7c2e10c5a0be39a403d3844959df10717f36ca"
+  },
+  {
+   "pack": "respiratory-lod1",
+   "system": "respiratory",
+   "file": "respiratory-lod1.glb",
+   "elements": 36,
+   "tris": 20523,
+   "bytes": 204264,
+   "sha256": "a6b710625a50230c9fd1a273a4e66855024dc80584fcca9fc8f38c0657633bfa"
+  },
+  {
+   "pack": "respiratory",
+   "system": "respiratory",
+   "file": "respiratory.glb",
+   "elements": 36,
+   "tris": 57063,
+   "bytes": 444824,
+   "sha256": "573cf92481c4a3d617e47cffc9c9e76dbfeecbce3f6040cf2e9ab1c6ae8d2560"
+  },
+  {
+   "pack": "sensory-lod1",
+   "system": "sensory",
+   "file": "sensory-lod1.glb",
+   "elements": 59,
+   "tris": 37875,
+   "raw_tris": null,
+   "deviation": null,
+   "bytes": 183552,
+   "sha256": "539d919c454c248c4a9544d37019e1839333dc18f00328612a7b91ae90a038d3"
+  },
+  {
+   "pack": "sensory",
+   "system": "sensory",
+   "file": "sensory.glb",
+   "elements": 59,
+   "tris": 99826,
+   "raw_tris": null,
+   "deviation": {
+    "mean_mm": 0.665,
+    "max_mm": 9.398,
+    "sampled_elems": 5
+   },
+   "bytes": 358680,
+   "sha256": "524a7eda49a2721b292a4604f29867a800a018e2ceb3061d538b54abf96c1aa2"
+  },
+  {
+   "pack": "skeleton-lower-lod1",
+   "system": "skeleton",
+   "file": "skeleton-lower-lod1.glb",
+   "elements": 66,
+   "tris": 17513,
+   "bytes": 218312,
+   "sha256": "dd3c5caf9f956170290bd0f6c639a7a22879b835ee22e5911bf44aa8a1957195"
+  },
+  {
+   "pack": "skeleton-lower",
+   "system": "skeleton",
+   "file": "skeleton-lower.glb",
+   "elements": 66,
+   "tris": 32518,
+   "bytes": 332908,
+   "sha256": "21468084e757ffa0cf6739f921856df6051accbbf2662bb2618fb6935516def7"
+  },
+  {
+   "pack": "skeleton-skull-lod1",
+   "system": "skeleton",
+   "file": "skeleton-skull-lod1.glb",
+   "elements": 48,
+   "tris": 25918,
+   "bytes": 291096,
+   "sha256": "9bb29e73626770f48dace64a69e2fc9bed2e689aa778d6d0ed2e94786eb22dde"
+  },
+  {
+   "pack": "skeleton-skull",
+   "system": "skeleton",
+   "file": "skeleton-skull.glb",
+   "elements": 48,
+   "tris": 59839,
+   "bytes": 610060,
+   "sha256": "34419fdf0c6ebab5ee8271b47fb7d0a5c0e35293951e58bd00c4a6ab414a79c3"
+  },
+  {
+   "pack": "skeleton-spine-lod1",
+   "system": "skeleton",
+   "file": "skeleton-spine-lod1.glb",
+   "elements": 26,
+   "tris": 9361,
+   "bytes": 135160,
+   "sha256": "29dca219f7c4c86fcac4c9bbc2c451c120b53483c48cf03fb829f8a7927a3585"
+  },
+  {
+   "pack": "skeleton-spine",
+   "system": "skeleton",
+   "file": "skeleton-spine.glb",
+   "elements": 26,
+   "tris": 21878,
+   "bytes": 221872,
+   "sha256": "8fffd3f5eda923baa8d75c8241bf8fd79035b31e34a4daa819733e94fdb76743"
+  },
+  {
+   "pack": "skeleton-thorax-lod1",
+   "system": "skeleton",
+   "file": "skeleton-thorax-lod1.glb",
+   "elements": 47,
+   "tris": 71587,
+   "bytes": 537964,
+   "sha256": "321751842c501909fdca3b70781516a005af3efe8acec77d5e90fd3b3e04bfd7"
+  },
+  {
+   "pack": "skeleton-thorax",
+   "system": "skeleton",
+   "file": "skeleton-thorax.glb",
+   "elements": 47,
+   "tris": 170145,
+   "bytes": 1152008,
+   "sha256": "a3467daa6ead14cac0cd64e7ee24cdf93f0469966e9b0ac076dd0f98ce4aa9b5"
+  },
+  {
+   "pack": "skeleton-upper-lod1",
+   "system": "skeleton",
+   "file": "skeleton-upper-lod1.glb",
+   "elements": 90,
+   "tris": 21236,
+   "bytes": 292252,
+   "sha256": "08a4f58d11ab27de437e8c5908779ce4f9b8679e63faffc8560732d66e53d237"
+  },
+  {
+   "pack": "skeleton-upper",
+   "system": "skeleton",
+   "file": "skeleton-upper.glb",
+   "elements": 90,
+   "tris": 37994,
+   "bytes": 428044,
+   "sha256": "07d9a683885689561cf5f1f0a2ba2d91b92c448d7b6ff40f3fed820b4349438d"
+  },
+  {
+   "pack": "skin-lod1",
+   "system": "skin",
+   "file": "skin-lod1.glb",
+   "elements": 254,
+   "tris": 32802,
+   "bytes": 687768,
+   "sha256": "524be729ad102d612b54113debf42ac4e902ac3ac2fa1d7782482d44de7e8083"
+  },
+  {
+   "pack": "skin",
+   "system": "skin",
+   "file": "skin.glb",
+   "elements": 254,
+   "tris": 35145,
+   "bytes": 777380,
+   "sha256": "1657224261bba654cc88b37c9e9387b49741b26548e3251350011f8268f8181f"
+  },
+  {
+   "pack": "urinary-lod1",
+   "system": "urinary",
+   "file": "urinary-lod1.glb",
+   "elements": 17,
+   "tris": 3111,
+   "bytes": 53280,
+   "sha256": "22980d9a946fbd17ae9cc05c64ade257b3ee7f405e2ae98ad6092d5f7b21e24f"
+  },
+  {
+   "pack": "urinary",
+   "system": "urinary",
+   "file": "urinary.glb",
+   "elements": 17,
+   "tris": 6012,
+   "bytes": 76940,
+   "sha256": "d8f7dfb70a7a0649bbf1dc14c699f72b4c8fd89e8bddbe75455589bf9400731c"
+  }
+ ]
+}

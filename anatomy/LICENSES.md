@@ -41,3 +41,19 @@ Z-Anatomy is used only for the lower-limb exact pack below (owner order 2026-12-
 - Build script: `bp3d/build_lower_exact.mjs`. Audit: `anatomy/lower-audit.json`.
 
 <!-- Female HRA pack removed entirely by owner order 2026-12-22 (v5.293). -->
+
+## Z-Anatomy full model (owner order 2026-12-28, Test only)
+- All system packs except sensory are now Z-Anatomy geometry: 3,163 structures
+  (muscles 683, skeleton 277, joints/ligaments 413, nervous 582, vessels 655,
+  organs split digestive/respiratory/urinary/endocrine/heart, lymphatic 163, skin 254).
+- Source: Z-Anatomy — The libre 3D atlas of anatomy, CC BY-SA 4.0
+  (https://github.com/Z-Anatomy/Models-of-human-anatomy), derived from BodyParts3D
+  © The Database Center for Life Science (CC BY-SA 2.1 Japan). Converted GLB packs
+  obtained from humanbodyatlas.com (CC BY-SA 4.0, SHA-256 verified vs its sources page).
+- Attribution: "BodyParts3D - The Database Center for Life Science - CC-BY-SA 2.1 Japan"
+  and "Z-Anatomy - The libre 3D atlas of anatomy - CC-BY-SA 4.0".
+- Modifications by APEX 27: split per system/region, alignment transform into the
+  existing viewer frame, simplification (phone LOD1 + tablet full tiers),
+  meshopt compression + quantization, Arabic names added.
+- ShareAlike: these GLB packs are distributed under CC BY-SA 4.0. App code is separate.
+- Sensory pack remains BodyParts3D CC BY 4.0 as above.
