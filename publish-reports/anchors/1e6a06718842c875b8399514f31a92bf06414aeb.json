@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "1e6a06718842c875b8399514f31a92bf06414aeb",
+ "zolai_report_path": "outbox/report-10-relay-autoretry.md",
+ "report_committed_at": "2026-12-28T07:11:46Z",
+ "report_content_sha": "37c064e11185382eacb2429ffc95744c2b530a5fa2a40fee39c70f297599ffb8",
+ "report_blob_sha": "51e17085a78e2228b57a5253f38771c1cbf7d01d",
+ "gate_checked_at": "2026-12-28T09:12:05.507937+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
