@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "05c064e4e6bb0475b7fe6de8235d43d3042d1f87",
+ "zolai_report_path": "outbox/report-10-hide-floaters.md",
+ "report_committed_at": "2026-12-28T06:33:50Z",
+ "report_content_sha": "d2c5dba2206cedf1edf34fdaa4c234bd6fa13fc4ae58bc6a62488f4a52583d86",
+ "report_blob_sha": "531088fc01a6783a9ec0830039406a5f8e06cd1c",
+ "gate_checked_at": "2026-12-28T06:33:50Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
