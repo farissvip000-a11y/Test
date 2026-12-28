@@ -1,0 +1,15 @@
+{
+ "zolai_report_commit": "7928db9c6b65dfdad4f0d1c32c2823ac94f06283",
+ "zolai_report_path": "outbox/report-10-anatomy-max.md",
+ "report_committed_at": "2026-12-28T11:06:00Z",
+ "report_content_sha": "7dd911aca21a86960842d365ebc2847e8f19892e31ce2f84a4a3170a674cec1a",
+ "report_blob_sha": "bd32fcea7c2c6a053159532ab7f660369ea334ec",
+ "gate_checked_at": "2026-12-28T11:07:10Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10",
+ "base_commit": "502163480ab68c97538420a5ce5c117a131a0b81",
+ "build_identity": {"living_version": "v6.15", "living_build_id": "v6.15-living-female-ppt-run-20261222", "main_sw_version": "10"},
+ "cache_checks": {"living_cache": "apex-living-v6.15", "living_keep": ["apex-living-v6.15"], "living_keep_includes_living": true, "main_sw_version": "10"},
+ "tests": {"summary": "anatomy-max 106/106, layers 37/37, pixel phone 13 systems PASS, precache PASS 155", "report_path": "outbox/report-10-anatomy-max.md"},
+ "pat_identity": {"login": "farissvip000-a11y", "id": 274943390}
+}
