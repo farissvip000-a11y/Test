@@ -316,9 +316,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "c500bd79d480a1fc8576dc401f59685426d6ab85c4abe5c8079e0aa21747269a",
-  "s": 596856,
-  "gz": 188227,
+  "h": "ec82d1280116d3c62a6d90032d44a8a04b9346a5778c28115204eb224e80bbd2",
+  "s": 597053,
+  "gz": 188312,
   "g": "critical"
  },
  {
@@ -344,9 +344,9 @@
  },
  {
   "u": "./apex-muscle-oi-data.js",
-  "h": "9c3c29fcc154ebfb27423b50174dbfb198c7b5aabf499f367d291c5e50de8fce",
-  "s": 63283,
-  "gz": 12608,
+  "h": "3f42d8d25cc6f4fea06d941851aedc5845d28a71cc877276c5a4ed59fd332e87",
+  "s": 64178,
+  "gz": 12869,
   "g": "optional"
  },
  {

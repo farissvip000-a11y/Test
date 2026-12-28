@@ -2971,7 +2971,7 @@ async function render(root) {
                 const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
                 if (d.move) startMuscleMotion(d.move); else oiContract(p);
                 dirty = true; } }, L('▶ شغّل الفعل — العضلة تتحرك','▶ Play action — muscle moves'))),
-            h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص من التشريح القياسي.','Drawn points are derived from the muscle geometry (approximate); text is standard anatomy.')));
+            h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording.')));
           card.append(oiBox); } }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { p.visible = false; sel = -1; card.hidden = true; drawList(); dirty = true; } }, L('إخفاء', 'Hide')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = x.i === p.i; }); drawList(); dirty = true; } }, L('عزل', 'Isolate')), h('button', { type: 'button', onclick: () => { dimOthers = !dimOthers; dirty = true; } }, L('تعتيم الباقي', 'Dim others')), h('button', { type: 'button', onclick: () => { parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; drawList(); dirty = true; } }, L('إظهار الكل', 'Show all')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
@@ -3215,7 +3215,7 @@ async function render(root) {
         h('div', { class: 'an-act' }, playBtn, sideBtn, speedBtn,
           h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); joint = mv.from || 0; slider.value = String(joint); agonist = setup(); if (agonist) render(50); } }, L('تصفير', 'Reset')),
           h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); card.hidden = true; } }, L('إنهاء', 'End'))),
-        h('div', { class: 'small muted' }, L('القطعة البعيدة تدور حول محور المفصل، بطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد — نموذج Hill بمعاملات تقديرية موثقة، لا محاكاة مريض بعينه ولا تشخيص.',
+        h('div', { class: 'small muted' }, L('القطعة البعيدة تدور حول محور المفصل، بطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد — حركات فيزيائية واقعية: مدى مفصل AAOS ونموذج Hill بمعاملات تقديرية موثقة، والفعل بمرجع Snell — لا محاكاة مريض بعينه ولا تشخيص.',
           'Distal segment rotates about the joint axis, belly bulges volume-preserving, antagonist stretches — Hill model with documented estimated parameters, not patient-specific, not diagnosis.')));
       render(50);
     }

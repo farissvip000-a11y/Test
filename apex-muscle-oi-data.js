@@ -1,3 +1,4 @@
+/* APEX muscle Origin/Insertion/Action — reference standard: Snell's Clinical Anatomy (facts in own wording, no copied text). Confident entries only; uncertain omitted. */
 // APEX anatomy: origin / insertion / action for muscles (standard textbook anatomy).
 // Keys are normalized lowercase English muscle names; a parent entry covers its
 // heads/parts (e.g. "biceps brachii" covers long/short head). Lookup should use
