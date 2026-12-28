@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "29a16ca8116279a68bbee983df09a280e7e4f22f",
+ "zolai_report_path": "outbox/report-10-calm-notes.md",
+ "report_committed_at": "2026-12-28T06:49:55Z",
+ "report_content_sha": "b54472307d11a75277a96dd488e7cf7ba039a5e201f27469c84d7c07b33f7119",
+ "report_blob_sha": "e7851abfc394f58d3582f088cd244fa70ee88579",
+ "gate_checked_at": "2026-12-28T06:50:10Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-gate"
+}
