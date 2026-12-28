@@ -769,10 +769,12 @@
     wrap.querySelectorAll(':scope > div').forEach(function (d) {
       if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-foot') && !d.classList.contains('an-bar') && !d.classList.contains('an-oldtools') && !d.classList.contains('an-region-bar') && !d.classList.contains('apex238-viewdock')) dTools.appendChild(d);
     });
-    /* More: color modes, legend, customize, focus, reset */
-    var dMore = drawer('more', 'المزيد — الألوان والتخصيص');
+    /* More (cleaned by Fariss order): focus, colors, clip planes only.
+       No explanatory paragraphs, no mono mode, nothing unimportant. */
+    var dMore = drawer('more', 'المزيد');
+    if (prefs.mode === 'mono') { prefs.mode = 'edu'; save(); }
     var seg = el('div', 'an-seg');
-    [['edu', 'تعليمي ملون'], ['real', 'واقعي'], ['mono', 'أحادي']].forEach(function (m) {
+    [['edu', 'تعليمي ملون'], ['real', 'واقعي']].forEach(function (m) {
       var b = el('button', null, m[1]); b.type = 'button';
       b.setAttribute('aria-pressed', String(prefs.mode === m[0]));
       b.onclick = function () {
@@ -781,25 +783,25 @@
       };
       seg.appendChild(b);
     });
-    var focusBtn = el('button', 'an-chip', '⛶ وضع التركيز — مجسم فقط'); focusBtn.type = 'button';
+    var focusBtn = el('button', 'an-chip', '⛶ وضع التركيز'); focusBtn.type = 'button';
     focusBtn.style.cssText = 'width:100%;min-height:48px;margin-bottom:10px';
     focusBtn.onclick = function () { setFocus(true); };
     dMore.appendChild(focusBtn);
+    dMore.appendChild(el('h3', null, 'الألوان'));
     dMore.appendChild(seg);
     function paintLegend() { /* دليل الألوان أُلغي: صفوف بلا فعل */ }
-    var planes = el('div', null); planes.dataset.planesTerms = '1';
-    planes.appendChild(el('h3', null, 'المستويات والاتجاهات والحركات'));
-    planes.appendChild(el('p', 'small', 'اضغط مستوى لقطع المجسم به فعليًا، وحرّك «مستوى المقطع» من الأدوات لتغيير موضعه. المستعرض Transverse: علوي/سفلي. السهمي Sagittal: أيمن/أيسر (الناصف Median يقسم الجسم نصفين). الإكليلي Coronal: أمامي/خلفي.'));
+    var planes = el('div', null);
+    planes.appendChild(el('h3', null, 'المقطع'));
     var planeSeg = el('div', 'an-seg'); planeSeg.dataset.planeButtons = '1';
     var planeBtns = [];
-    [[PLANE_AXES.transverse, 'مستعرض Transverse'], [PLANE_AXES.sagittal, 'سهمي Sagittal'], [PLANE_AXES.coronal, 'إكليلي Coronal']]
+    [[PLANE_AXES.transverse, 'مستعرض'], [PLANE_AXES.sagittal, 'سهمي'], [PLANE_AXES.coronal, 'إكليلي']]
       .forEach(function (pl) {
         var b = el('button', null, pl[1]); b.type = 'button'; b.dataset.planeAxis = String(pl[0]);
         b.setAttribute('aria-pressed', 'false');
         b.onclick = function () { applyPlane(pl[0]); };
         planeBtns.push(b); planeSeg.appendChild(b);
       });
-    var planeOffB = el('button', null, 'إيقاف المقطع'); planeOffB.type = 'button';
+    var planeOffB = el('button', null, 'إيقاف'); planeOffB.type = 'button';
     planeOffB.setAttribute('aria-pressed', 'true');
     planeOffB.onclick = function () { applyPlane(null); };
     planeSeg.appendChild(planeOffB);
@@ -822,8 +824,6 @@
     }
     window.__apexPaintPlanes = paintPlanes;
     planes.append(planeSeg, planeStatus);
-    planes.appendChild(el('p', 'small', 'علوي Superior · سفلي Inferior · أمامي Anterior · خلفي Posterior · إنسي Medial · وحشي Lateral · قريب Proximal · بعيد Distal · سطحي Superficial · عميق Deep · رأسي Cranial · ذيلي Caudal.'));
-    planes.appendChild(el('p', 'small', 'ثني Flexion · بسط Extension · تقريب Adduction · تبعيد Abduction · تدوير Rotation · كبّ Pronation · استلقاء Supination · انقلاب للداخل Inversion · انقلاب للخارج Eversion · ثني ظهري Dorsiflexion · ثني أخمصي Plantarflexion · حركة دائرية Circumduction · مقابلة الإبهام Opposition.'));
     dMore.appendChild(planes); paintPlanes();
     var tray = el('nav', 'an-tray'); tray.setAttribute('aria-label', 'صينية التشريح'); root.appendChild(tray);
     function closeDrawers() {
