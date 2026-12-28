@@ -213,7 +213,7 @@ function buildNav(active) {
     ...MORE.map(([r, ic, k]) => navItem(r, ic, k, active))
   );
   const bottom = document.getElementById('bottomnav'); bottom.textContent = '';
-  const SHORT = { home: ['اليوم', 'Today'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindstudio: ['Mind Studio', 'Mind Studio'] };
+  const SHORT = { home: ['الرئيسية', 'Home'], library: ['المكتبة', 'Library'], flashcards: ['المراجعة', 'Review'], mindstudio: ['Mind Studio', 'Mind Studio'] };
   MAIN.forEach(([r, ic, k]) => bottom.append(h('button', { class: r === active ? 'active' : '', 'aria-current': r === active ? 'page' : null, 'aria-label': t(k), onclick: () => go(r), html: icon(ic) + `<span>${L(SHORT[r][0], SHORT[r][1])}</span>` })));
   const moreActive = MORE.some(([r]) => r === active);
   /* v5.350 Fariss: «الغي خريطة ابيكس» — APEX map cancelled entirely;
