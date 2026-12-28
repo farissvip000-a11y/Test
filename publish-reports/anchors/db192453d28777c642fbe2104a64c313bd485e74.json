@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "db192453d28777c642fbe2104a64c313bd485e74",
+ "zolai_report_path": "outbox/report-apex-v10-zanatomy-2026-12-28.md",
+ "report_committed_at": "2026-12-28T14:50:28Z",
+ "report_content_sha": "d6ddceecc50cc1b5f7a37d8530f75416817834d078cb8ed7256e84441186bfb5",
+ "report_blob_sha": "cd3c357f2e2fc277bfab4d9ed75471b8fda97917",
+ "gate_checked_at": "2026-12-28T14:50:28Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-gate"
+}
