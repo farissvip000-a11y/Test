@@ -279,3 +279,135 @@ body:has(.apex-action-row) #amr-fab{visibility:hidden!important}
   .crumbs{margin-bottom:6px}
   .fc-card{min-height:84px}
 }
+
+/* ---------- 15) notes list + editor: head above cards, no phantom menu
+   Root cause (measured phoneP/phoneL): .anm-menu is a closed <details>,
+   but the injected .anm-menu-body{display:flex} overrode the UA rule that
+   hides closed-details content, so the body kept a 464px box spilling out
+   of the 66px menu over the note card (search/template/on-chip 77-100%
+   overlap) and, in the editor, over the title/text/bottom nav. Restore
+   closed hiding; when open, the menu takes its own full row inside the
+   head and its body scrolls within the head, so the head always sits
+   above the list/title in flow — never on top of them. The legacy editor
+   (.editor-wrap, shown until the notes takeover paints) had the floating
+   split pill over its back row and its card select under the bottom nav:
+   reserve the pill's row and cap the text area on phones. */
+.anm-menu:not([open])>.anm-menu-body{display:none!important}
+.anm-head{flex:0 1 auto;min-height:0;max-height:100%;max-width:100%;
+  align-content:flex-start}
+.anm-menu{min-height:0;max-width:100%}
+.anm-menu[open]{flex:1 1 100%;display:flex;flex-direction:column;min-height:0}
+.anm-menu[open]>.anm-menu-body{flex:1 1 auto;min-height:0;overflow-y:auto;
+  max-height:min(42dvh,380px,calc(100dvh - var(--bottom-h,68px) - 240px))}
+.anm-head .apex-split-open{flex:0 0 auto}
+.anm>.anm-ed{flex:1 1 auto;min-height:min(120px,28dvh)}
+/* split pill can survive as a float over the notes head (re-added between
+   the legacy paint and the notes takeover): reserve its row, never cover
+   «رجوع»/the head. Same for the legacy editor below. */
+#view:has(>.apex-split-float)>.anm{padding-top:56px}
+#view:has(>.apex-split-float) .editor-wrap{padding-top:52px}
+/* or it lands inside the head keeping its fixed float class (measured
+   phoneL: 57% over «رجوع»): in the head it sits in flow like the rest. */
+.anm-head .apex-split-float{position:static!important}
+/* both editors can paint stacked (legacy async render lands after the
+   notes takeover appends .anm below it): once .anm exists it owns the
+   screen, the legacy wrap and its under-nav selects go away. */
+body:has(.anm) .editor-wrap{display:none!important}
+@media (max-width:900px){
+  .editor{min-height:min(45dvh,260px)}
+}
+
+/* ---------- 16) phone portrait/landscape: last control scrolls clear
+   of the bottom nav + Muse floater, no permanent wasted strip.
+   Measured (390x844 / 844x390): #main is the scroller and already ends
+   at the bottom-nav top (grid row), so content never paints under the
+   nav; the Muse pill (#amr-fab, 44px) floats 8px above the nav, i.e.
+   its top edge is 52px above #main's bottom edge, and the split pill
+   reaches 98px. Buttons flagged «covered» on home (إضافة موعد امتحان),
+   settings (Forest/Burgundy/Slate) and help-landscape are below-fold
+   layout boxes clipped by #main at scroll-top — they only stay covered
+   if the page cannot scroll far enough to lift its last control past
+   the floaters. Root cause that could strand it: the v5.417 «16px max»
+   rule (apex-v5400.css + the style apex-split.js injects) out-specifies
+   section 11, so #main's own bottom padding computed to 16px, leaving
+   clearance to section 12's #view padding alone (bottom-h+120 = 188px
+   of blank end-scroll, and nothing if a route renders outside #view).
+   Fix: put measured clearance on the scroller itself and trim #view to
+   match — 64 + 48 = 112px total end padding, so at max scroll the last
+   button's bottom sits 112px above the nav top: 60px clear of the
+   Muse pill, 14px clear of the split pill. It is scroll-end room
+   only (the scrollport is #main's padding box), so no strip is
+   reserved while reading — no permanent wasted space. Specificity
+   (1,5,2) beats the injected top-document 16px rule (1,2,2) but
+   deliberately loses to stripChrome's second-pane rule (2,2,2), so
+   the split pane keeps its v5.417 16px + this 48px #view pad = 64px,
+   still past the 52px floater line with the Muse pill hidden there.
+   Readers/players/split/anatomy/Mind Studio/focus/assistant own their
+   full-height layout and are excluded. */
+@media (max-width:900px),(orientation:portrait) and (max-width:1100px){
+  html body:not(.focus-mode):not(.apex-mindstudio-open):not(.apex-split-on):not(.anatomy-route):not(:has(.doc-split,.pdf-viewer,.ppt-viewer,.vp-card,.apex-assistant-page)) #main{
+    padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important;
+    scroll-padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}
+  html body:not(.focus-mode):not(.apex-mindstudio-open):not(.apex-split-on):not(.anatomy-route):not(:has(.doc-split,.pdf-viewer,.ppt-viewer,.vp-card,.apex-assistant-page)) #view{
+    padding-bottom:48px!important}
+}
+
+/* ---------- 17) flashcards goal label + anatomy phone coverage ----------
+   Flashcards (measured 390px): «هدف المراجعة اليومي» was 16x431 —
+   .grow is flex:1 1 0% with min-width:0, so beside .stat + the study
+   button it shrank to 1px instead of wrapping, stacking the Arabic
+   letters vertically and inflating the card to 821px. On phones the
+   goal block takes its own full row (label horizontal, 1 line), and
+   retention + study button share the row under it. */
+@media (max-width:600px){
+  .card.mb>.row.wrap:has(>.stat)>.grow{
+    flex:1 1 100%!important;min-width:0!important}
+  .card.mb>.row.wrap:has(>.stat)>.grow>b{
+    display:block;writing-mode:horizontal-tb!important;
+    text-orientation:mixed!important;word-break:normal!important;
+    overflow-wrap:break-word!important;line-height:1.5}
+  .card.mb>.row.wrap:has(>.stat)>.stat{flex:0 1 auto;min-width:0}
+  .card.mb>.row.wrap:has(>.stat)>.stat span{
+    word-break:normal!important;overflow-wrap:break-word!important}
+  .card.mb>.row.wrap:has(>.stat)>button{flex:1 1 160px;min-width:0}
+}
+/* Anatomy phone, both layouts (pre-studio stage + studio tray):
+   - «☰ قائمة التشريح» is a direct child of the studio root in flow at
+     the top, exactly under the absolute .an-top search row — the
+     search input covered 78% of it. Park it in the reserved column
+     under the «مناطق» chip, clear of the search row.
+   - The Muse floater sat on the tray's «المزيد» (81% overlap); no
+     floaters over anatomy buttons at all (same pattern as review).
+   - Direction buttons (جانب/قلب الاتجاه) and the orientation cube +
+     compass both claimed top:132px inside the stage, so on a narrow
+     stage the cube/compass covered them. The cube takes the stage's
+     top corner (compass under it, both clear of the views row at
+     132px); in the studio the cube lives static in the tools drawer
+     and is untouched by the stage-scoped rule. */
+@media (max-width:900px){
+  .an-studio-root>.an-menu251{
+    position:absolute!important;top:calc(118px + env(safe-area-inset-top,0px))!important;
+    inset-inline-start:8px!important;inset-inline-end:auto!important;z-index:9}
+  body:has(.an-root) #amr-fab,
+  body:has(.an-root) .apex-split-fab{visibility:hidden!important}
+  .an-stage>.an-cube-wrap{top:8px!important}
+}
+
+/* ---------- 18) vertical names, second pass (Fariss 2026-12-28:
+   «ما اتعالجت» on his device). Section 14 covered card bodies, but
+   .grow (flex:1;min-width:0 in index) is used for names/titles in
+   dozens of rows outside cards — subject progress, decks, planner,
+   decisive rows — and beside fixed buttons/chips it can still shrink
+   to ~1ch, stacking Arabic letters vertically. Also several sheets
+   set overflow-wrap:anywhere on name leaves. Global rule: a .grow
+   never goes below a readable name column (it wraps to its own row
+   instead), and no name/title leaf splits words letter-by-letter.
+   Long unbroken Latin filenames still break via break-word. */
+#view .grow,.modal .grow,.ans .grow,.atl-card .grow{
+  flex:1 1 140px!important;min-width:min(120px,100%)!important}
+#view .row,#view .toolbar{flex-wrap:wrap}
+body b,body strong,body h1,body h2,body h3,body h4,body label,
+body .ellipsis,body .t-title,body .chip,body .tab,body .nav-item{
+  word-break:normal!important;overflow-wrap:break-word!important;
+  writing-mode:horizontal-tb!important;text-orientation:mixed!important}
+body .ellipsis{white-space:normal!important}

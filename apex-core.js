@@ -276,7 +276,7 @@ async function registerSW() {
       // Throttle to once per hour (v5.391 data-quiet); a fresh publish is still found on
       // the next open after the window, and the banner path is unchanged.
       const check = () => { try { const last = +localStorage.getItem('apex-sw-check-at') || 0;
-        if (Date.now() - last < 3600000) return; /* v5.391: SW update check at most hourly, was every 10min (~22KB gz each) */ localStorage.setItem('apex-sw-check-at', String(Date.now())); } catch (e) {}
+        if (Date.now() - last < 300000) return; /* v10 names fix: hourly throttle kept Fariss on the pre-fix shell after same-day publishes («ما اتعالجت»); 5min + default updateViaCache = 304-cheap */ localStorage.setItem('apex-sw-check-at', String(Date.now())); } catch (e) {}
         reg.update().catch(() => {}); };
       check(); // v5.215: Fariss stayed on a stale shell; check now, on reconnect, and on return to the app
       window.addEventListener('online', check);
