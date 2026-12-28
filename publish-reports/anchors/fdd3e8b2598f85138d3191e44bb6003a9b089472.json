@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "fdd3e8b2598f85138d3191e44bb6003a9b089472",
+ "zolai_report_path": "outbox/report-10-mind-phone.md",
+ "report_committed_at": "2026-12-28T07:14:55Z",
+ "report_content_sha": "47c24836251a59a984fb727e1fd7078c795c04e23cd45ffbad60bf2d84458290",
+ "report_blob_sha": "da2e60adbc7d383910f37258a32feeea9673f7b0",
+ "gate_checked_at": "2026-12-28T09:15:04.952084+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
