@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "140571ed8837f9a7e4e0ec8297f44b9145335589",
+ "zolai_report_path": "outbox/report-10-anatomy-oi-action.md",
+ "report_committed_at": "2026-12-28T12:00:12Z",
+ "report_content_sha": "e6315141ee99b22cf2cf952f75c14fe0f453481fae6501b0bf94f08accf202cd",
+ "version": "v10",
+ "base_commit": "a1727bcb518af2d7fb33871619dcd0c0d78da253",
+ "build_identity": {
+  "living_version": "v6.15",
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10"
+ },
+ "tests": {
+  "summary": "anatomy-oi-action 5/5, coverage 333/340, precache PASS 156",
+  "report_path": "outbox/report-10-anatomy-oi-action.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ },
+ "content_mirror": true,
+ "gate_checked_at": "2026-12-28T12:01:47Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "report_blob_sha": "8be93d3e9c25f013de22d1df2dec57d8ee8923f1"
+}
