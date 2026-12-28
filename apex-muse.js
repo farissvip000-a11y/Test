@@ -39,6 +39,23 @@
     if (!/^https:\/\/[^\s]+$/i.test(u) && !/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(u)) return null;
     return u;
   }
+  /* v10 Fariss «الوسيط نفسه ما بيرد من شبكتك»: the relay itself was live
+     (health 200) but unreachable/slow from his network on the way to
+     workers.dev. Two deployments of the SAME relay on the SAME D1, so a
+     mailbox/token works through either: try the primary, fall back to the
+     alternative ONLY on network failure (never on an explicit refusal like
+     429), and remember whichever base actually answered. Add future
+     alternatives here (and to CSP connect-src in index.html). */
+  var RELAY_BASES = [
+    'https://apex-muse-relay.apex-fariss.workers.dev',
+    'https://apex-relay.apex-fariss.workers.dev'
+  ];
+  function relayBases(preferred) {
+    var p = normalizeBase(preferred);
+    if (!p) return RELAY_BASES.slice();
+    if (RELAY_BASES.indexOf(p) === -1) return [p]; /* user's own custom relay: respect it alone */
+    return [p].concat(RELAY_BASES.filter(function (b) { return b !== p; }));
+  }
   function stateLabel(state, name, linked) {
     if (state === 'queued_offline') return 'في الانتظار على جهازك — تُرسل عند عودة النت';
     if (state === 'uploading') return 'جارٍ الرفع…';
@@ -248,7 +265,7 @@
     if (/\.pdf$/.test(ext)) return 'pdf';
     return 'file';
   }
-  var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase,
+  var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase, relayBases: relayBases, RELAY_BASES: RELAY_BASES,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
               MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX, referencePlan: referencePlan };
@@ -450,21 +467,50 @@
   }
   function call(path, opts) {
     opts = opts || {};
-    var tries = opts.tries || 5, attempt = 0;
-    function go() {
-      attempt++;
-      return callOnce(path, opts).catch(function (e) {
-        var status = e && e.status;
-        var retryable = !status || status >= 500 || (status === 429 && !opts.noRetry429);
-        if (!retryable || attempt >= tries) {
-          if (!status) { var ne = new Error('انقطع الاتصال بالشبكة أثناء الإرسال — تأكد من النت وأعد المحاولة، وسيُستأنف الرفع من حيث وقف'); ne.code = 'network'; ne.cause = e; throw ne; }
-          throw e;
-        }
-        var wait = Math.min(15000, 1000 * Math.pow(2, attempt - 1)) + Math.random() * 500;
-        return new Promise(function (r) { setTimeout(r, wait); }).then(go);
-      });
+    function run(o) {
+      var tries = o.tries || 5, attempt = 0;
+      function go() {
+        attempt++;
+        return callOnce(path, o).then(function (j) {
+          if (j && typeof j === 'object') j.__base = o.base || (cfg && cfg.base);
+          return j;
+        }).catch(function (e) {
+          var status = e && e.status;
+          var retryable = !status || status >= 500 || (status === 429 && !o.noRetry429);
+          if (!retryable || attempt >= tries) {
+            if (!status) { var ne = new Error('انقطع الاتصال بالشبكة أثناء الإرسال — تأكد من النت وأعد المحاولة، وسيُستأنف الرفع من حيث وقف'); ne.code = 'network'; ne.cause = e; throw ne; }
+            throw e;
+          }
+          var wait = Math.min(15000, 1000 * Math.pow(2, attempt - 1)) + Math.random() * 500;
+          return new Promise(function (r) { setTimeout(r, wait); }).then(go);
+        });
+      }
+      return go();
     }
-    return go();
+    return run(opts).catch(function (e) {
+      /* v10 fallback bases: ONLY a network failure (no HTTP answer at all)
+         moves to the alternative deployment of the same relay — an
+         explicit refusal (429/block/4xx) is final and never retried
+         elsewhere, so registration limits are not burned twice. The base
+         that answers is saved into cfg so later calls go straight there. */
+      if (!e || e.code !== 'network' || opts.noFallback) throw e;
+      var bases = relayBases(opts.base || (cfg && cfg.base));
+      if (bases.length < 2) throw e;
+      var alt = Object.assign({}, opts, { base: bases[1] });
+      return run(alt).then(function (j) {
+        if (cfg && cfg.base === bases[0]) { cfg.base = bases[1]; save(CFG_KEY, cfg); }
+        return j;
+      });
+    });
+  }
+  /* Health probe with an explicit timeout (was: no timeout, could hang
+     forever on a blackholed route and the diagnosis never arrived). */
+  function healthCheck(base, timeoutMs) {
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs || 10000) : null;
+    return fetch(base + '/health', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { if (timer) clearTimeout(timer); return r; },
+            function (e) { if (timer) clearTimeout(timer); throw e; });
   }
   function wireBody(m) {
     var body = {};
@@ -2135,6 +2181,7 @@
       if (focusEl) { try { focusEl.focus(); } catch (e) {} }
     }
     var go = el('button', 'amr-btn primary', 'إنشاء صندوقي وربط Muse'); go.type = 'button';
+    var stopAuto = el('button', 'amr-btn', 'إيقاف إعادة المحاولة التلقائية'); stopAuto.type = 'button'; stopAuto.style.display = 'none';
     go.onclick = function () {
       var base = normalizeBase(urlI.value);
       var keep={base:urlI.value,name:nameI.value,consent:consent.checked};
@@ -2148,34 +2195,93 @@
          the app mid-send) loses nothing — reopening setup resumes it, and
          the online event retries automatically without another press. */
       try { localStorage.setItem('apex-muse-register-intent-v1', JSON.stringify({ base: base, name: pendingName, consent: true, ts: Date.now() })); } catch (e) {}
+      /* v10 Fariss «الوسيط نفسه ما بيرد من شبكتك»: relay was live but his
+         network path to it was slow/blocked, the 15s timeout + 2 tries gave
+         up, the health probe had no timeout, and the only auto-retry waited
+         for an 'online' event that never fires when the network looks up
+         but the relay route is dead. Now: 30s timeout, 3 tries with
+         backoff per base, fallback base on network failure only (call()),
+         health probe with explicit 10s timeout, and periodic auto-retry
+         every ~20s for up to ~10 minutes while this screen stays open —
+         with a visible countdown and a stop button. Auto-retry happens
+         ONLY on network failure; a 429/explicit refusal stops immediately
+         so the registration limit is never burned by the loop. */
+      var autoDeadline = Date.now() + 10 * 60 * 1000, autoTimer = null, tickTimer = null,
+          attemptNo = 0, inFlight = false, stopped = false, healthNote = '';
+      function clearAuto() {
+        if (autoTimer) clearTimeout(autoTimer);
+        if (tickTimer) clearInterval(tickTimer);
+        autoTimer = tickTimer = null;
+        window.removeEventListener('online', onOnline);
+      }
+      function onOnline() {
+        if (stopped || inFlight || !document.body.contains(go)) return;
+        clearAuto(); go.textContent = 'رجع النت — جارٍ إكمال الربط تلقائيًا…'; registerAttempt();
+      }
+      stopAuto.onclick = function () {
+        stopped = true; clearAuto(); stopAuto.style.display = 'none';
+        go.disabled = false; go.textContent = 'إعادة محاولة إنشاء الصندوق';
+        setupMsg.className = 'amr-err';
+        setupMsg.textContent = 'أوقفت إعادة المحاولة التلقائية. بياناتك محفوظة — اضغط «إعادة محاولة إنشاء الصندوق» وقت ما تحب.';
+      };
+      function scheduleAuto() {
+        if (stopped) return;
+        if (Date.now() >= autoDeadline) {
+          stopAuto.style.display = 'none'; go.disabled = false; go.textContent = 'إعادة محاولة إنشاء الصندوق';
+          setupMsg.className = 'amr-err';
+          setupMsg.textContent = 'حاولنا تلقائيًا ١٠ دقائق والوسيط لسه ما بيرد من شبكتك. بياناتك محفوظة — جرّب شبكة تانية أو اضغط «إعادة محاولة إنشاء الصندوق».';
+          return;
+        }
+        var nextAt = Date.now() + 20000;
+        stopAuto.style.display = '';
+        var renderWait = function () {
+          var secs = Math.max(0, Math.ceil((nextAt - Date.now()) / 1000));
+          setupMsg.className = 'amr-err';
+          setupMsg.textContent = (healthNote || 'الوسيط ما بيرد من شبكتك هسي (انقطاع أو حجب في الطريق).') +
+            ' بياناتك محفوظة، وحنعيد المحاولة تلقائيًا بعد ' + secs + ' ثانية (المحاولة ' + (attemptNo + 1) + ') — خلي الشاشة دي مفتوحة، أو اضغط «إيقاف إعادة المحاولة التلقائية».';
+        };
+        renderWait(); tickTimer = setInterval(renderWait, 1000);
+        autoTimer = setTimeout(function () {
+          clearAuto();
+          if (!stopped && document.body.contains(go)) { go.textContent = 'جارٍ إعادة محاولة الربط تلقائيًا…'; registerAttempt(); }
+        }, 20000);
+        window.addEventListener('online', onOnline);
+      }
       var registerAttempt = function () {
-      call('/v1/register', { method: 'POST', base: base, token: null, tries: 2, timeoutMs: 15000, noRetry429: true, body: { consent: true, muse_name: pendingName } })
+        if (inFlight || stopped) return;
+        inFlight = true; attemptNo++;
+        call('/v1/register', { method: 'POST', base: base, token: null, tries: 3, timeoutMs: 30000, noRetry429: true, body: { consent: true, muse_name: pendingName } })
         .then(function (j) {
+          inFlight = false;
           if (!j || !j.apex_token || !j.muse_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
+          var usedBase = j.__base || base; /* whichever deployment answered is the saved base */
+          clearAuto(); stopAuto.style.display = 'none';
           if (cfg && cfg.token && cfg.token !== j.apex_token) save(CFG_BAK_KEY, cfg); /* v5.414: previous link restorable from settings */
-          cfg = { base: base, token: j.apex_token, name: cleanName(j.muse_name || pendingName), pending_muse_token: j.muse_token }; /* v5.413 code shown once only lost on close/update while cfg looked linked; keep pending on-device until done, re-show every open */
+          cfg = { base: usedBase, token: j.apex_token, name: cleanName(j.muse_name || pendingName), pending_muse_token: j.muse_token }; /* v5.413 code shown once only lost on close/update while cfg looked linked; keep pending on-device until done, re-show every open */
           inboxEtag = null; authError = 0; museLinked = false; museOnline = false; lastMuseTs = null;
           try { localStorage.removeItem('apex-muse-register-intent-v1'); } catch (e) {}
-          save(CFG_KEY, cfg); renderLinked(j.muse_token, base);
+          save(CFG_KEY, cfg); renderLinked(j.muse_token, usedBase);
         })
         .catch(function (e) {
+          inFlight = false;
           if (e && e.code === 'network') {
-            /* intent stays saved; retry automatically when net returns */
-            go.disabled = false; go.textContent = 'إعادة محاولة إنشاء الصندوق';
-            setupMsg.className = 'amr-err';
-            setupMsg.textContent = 'طلب إنشاء الصندوق ما وصل رد. بنفحص الوسيط هسي عشان نعرف السبب الحقيقي…';
-            fetch(base + '/health', { cache: 'no-store' }).then(function (r) {
-              setupMsg.textContent = r.ok
-                ? 'الوسيط شغال وبيرد، لكن طلب إنشاء الصندوق انقطع في الطريق. بياناتك محفوظة — اضغط «إعادة محاولة إنشاء الصندوق».'
-                : 'الوسيط رد بخطأ ' + r.status + ' عند الفحص. بياناتك محفوظة — حاول تاني بعد شوية.';
+            /* intent stays saved; diagnose with a timed health probe, then
+               keep retrying periodically — no new press needed */
+            go.disabled = true; go.textContent = 'الوسيط ما بيرد — إعادة المحاولة التلقائية شغالة…';
+            healthNote = '';
+            healthCheck(relayBases(base)[0], 10000).then(function (r) {
+              healthNote = r.ok
+                ? 'الوسيط شغال وبيرد على الفحص، لكن طلب إنشاء الصندوق انقطع في الطريق.'
+                : 'الوسيط رد بخطأ ' + r.status + ' عند الفحص.';
             }).catch(function () {
-              setupMsg.textContent = 'الوسيط نفسه ما بيرد من شبكتك هسي (انقطاع أو حجب في الطريق). بياناتك محفوظة وحيُعاد الإرسال تلقائيًا أول ما يرجع الاتصال.';
+              healthNote = 'الوسيط نفسه ما بيرد من شبكتك هسي (انقطاع أو حجب في الطريق).';
             });
-            var onOnline = function () { window.removeEventListener('online', onOnline); if (document.body.contains(go)) { go.disabled = true; go.textContent = 'رجع النت — جارٍ إكمال الربط تلقائيًا…'; registerAttempt(); } };
-            window.addEventListener('online', onOnline);
-            renderStatus('⚠ انقطع الاتصال أثناء إرسال الربط — ما ضاع شيء: بيانات الربط محفوظة على جهازك وحيُعاد الإرسال تلقائيًا أول ما يرجع النت');
+            scheduleAuto();
+            renderStatus('⚠ الوسيط ما بيرد من شبكتك — ما ضاع شيء: بيانات الربط محفوظة وحنعيد المحاولة تلقائيًا كل ٢٠ ثانية لحدي ١٠ دقائق، بلا ضغط جديد');
             return;
           }
+          /* explicit refusal (429/block/consent): final, never auto-retried */
+          clearAuto(); stopAuto.style.display = 'none';
           try { localStorage.removeItem('apex-muse-register-intent-v1'); } catch (e2) {}
           go.disabled = false; go.textContent = 'إنشاء صندوقي وربط Muse';
           var mins = e.retry_after_seconds ? Math.max(1, Math.ceil(e.retry_after_seconds / 60)) : null;
@@ -2189,7 +2295,7 @@
       };
       registerAttempt();
     };
-    f.appendChild(go);
+    f.appendChild(go); f.appendChild(stopAuto);
     /* v5.389 FRIEND SHARING: friend enters host's one-time code; own
        account/mailbox, answered by host's Muse on the shared quota with
        the SAME limits as the host, no expiry. Privacy both ways. */
@@ -2206,7 +2312,7 @@
         .then(function (j) {
           if (!j || !j.apex_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
           if (cfg && cfg.token && cfg.token !== j.apex_token) save(CFG_BAK_KEY, cfg);
-          cfg = { base: base, token: j.apex_token, name: 'Muse', family_member: true, family_label: j.label || 'صديق' };
+          cfg = { base: j.__base || base, token: j.apex_token, name: 'Muse', family_member: true, family_label: j.label || 'صديق' };
           inboxEtag = null; authError = 0; museLinked = null; museOnline = null; lastMuseTs = null;
           save(CFG_KEY, cfg); renderChat(); refreshInbox();
         })
