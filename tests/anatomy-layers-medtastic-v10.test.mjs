@@ -13,7 +13,7 @@ let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('PASS', m); };
 // Muscle colour family: no cyan/teal/orange muscles inside red layer.
 ok(studio.includes("part.layer === 'muscles'"), 'muscle layer colour override');
 ok(studio.includes('CLASS.pal.muscle'), 'muscles use muscle palette');
-ok(/tendon\|aponeurosis/.test(studio), 'tendons pale, not red/cyan');
+ok(/tendon\|\\btendinous\\b\|aponeurosis/.test(studio), 'tendons pale, not red/cyan');
 ok(studio.includes('Math.max(-7, Math.min(7'), 'muscle shade steps clamped');
 // Clear Layers button + chooser show/fade/hide + presets.
 ok(studio.includes('🧩 الطبقات'), 'clear layers button in top bar');
