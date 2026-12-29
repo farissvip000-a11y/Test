@@ -1,0 +1,28 @@
+{
+ "zolai_report_commit": "e9774216eb7a89e602a8da137f29a29c3678e6a7",
+ "zolai_report_path": "outbox/report-10-perf-buttons-2026-12-29.md",
+ "report_committed_at": "2026-12-29T06:20:49Z",
+ "report_content_sha": "cd835c75ec88e24024fe2431d68140ec98528b348a5308a3312096aaff747e3c",
+ "zolai_verification": "direct-api + base-branch anchor",
+ "version": "v10-perf-buttons",
+ "build_identity": {
+  "living_version": "v6.15",
+  "main_sw_version": "10.20261229.3"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.3"
+ },
+ "tests": {
+  "summary": "anatomy-perf-buttons-v10 12/12, card-skin PASS, motion-visual 7/7, precache PASS 141",
+  "report_path": "outbox/report-10-perf-buttons-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
