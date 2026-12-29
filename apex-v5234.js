@@ -35,13 +35,6 @@
         : (ar ? '✕ إغلاق المحطة' : '✕ Close station');
     };
     root.appendChild(b);
-    if (!root.querySelector('.an-exit')) {
-      var x = document.createElement('button');
-      x.type = 'button'; x.className = 'an-chip an-exit';
-      x.textContent = ar ? '✕ خروج' : '✕ Exit';
-      x.onclick = function () { location.hash = '#/today'; };
-      root.appendChild(x);
-    }
   }
   // Display-layer contract: null/undefined/NaN never reach the student.
   function scrub(node) {

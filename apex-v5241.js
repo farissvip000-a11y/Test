@@ -189,7 +189,7 @@
     return sheet;
   }
   function addSkelChip() {
-    var bar = document.querySelector('.an-root .an-oldtools');
+    var bar = document.querySelector('.an-root .apex235-tools');
     if (!bar || bar.querySelector('.apex241-skelbtn')) return;
     var b = btn(L('🦴 هيكل حي', '🦴 Living skeleton'), openSkeleton, 'an-chip apex241-skelbtn');
     bar.append(b);

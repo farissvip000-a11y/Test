@@ -191,7 +191,6 @@
     var s = document.createElement('style'); s.id = 'an-studio-css';
     s.textContent = [
       '.an-root.an-studio-root{position:relative;display:block!important;height:calc(100dvh - 60px)!important;min-height:420px}',
-      '.an-studio-root .an-nav,.an-studio-root .an>.an-bar,.an-studio-root .an>div:not(.an-stage):not(.an-card):not(.an-loading){display:none!important}',
       '.an-studio-root .an>.an-loading{display:block!important;visibility:visible!important}',
       /* old absolute stage/wrap overlay rules deleted: calm in-flow rows own layout */
       '.an-studio-root .an-card{position:static!important;inset:auto!important;max-height:none!important;overflow:visible!important;padding:8px 10px;font-size:.86rem;background:transparent;box-shadow:none;border:0}',
@@ -236,9 +235,8 @@
       '.an-studio-root .apex238-panel .an-act{position:sticky;bottom:0;background:color-mix(in srgb,var(--surface) 94%,transparent);padding:6px 0 2px}',
       '.an-studio-root.focus .apex238-panel{display:none!important}',
       '.an-layrow{display:flex;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid var(--border)}.an-layrow b{flex:1;min-width:84px;font-size:.9rem}.an-layrow button{min-height:40px;padding:6px 10px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}.an-layrow button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:800}.an-laypresets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.an-laypresets button{min-height:42px;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-weight:700}.an-layrow{flex-wrap:wrap}.an-viewname{flex:1 1 160px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font-size:16px}.an-viewmeta{display:block;font-size:.78rem;color:var(--muted);font-weight:400}.an-laypresets button[disabled]{opacity:.45;cursor:default}',
-      '.an-drawer .an-oldtools{position:static!important;inset:auto!important;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border:0;background:transparent;padding:6px 0;min-height:0;overflow:visible}',
+      '.apex235-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
       '.an-drawer .an-bar{position:static!important;inset:auto!important}',
-      '.an-drawer .apex238-viewdock{display:flex!important;flex-wrap:wrap;position:static!important}',
       '@media (min-width:900px) and (orientation:landscape){.an-drawer{inset-inline:auto;inset-inline-start:10px;top:64px;bottom:86px;width:300px;max-height:none}.an-tray{inset-inline:auto;inset-inline-start:10px;width:300px}}',
       '@media (max-width:480px){.an-drawer{max-height:52dvh}.an-tray button{font-size:.72rem}}',
       /* Fariss 2026-12-28: calm restructured bar — nothing floats or covers the model.
@@ -254,7 +252,7 @@
       '.an-root.an-studio-root .an-focus-exit{position:static!important;order:3;flex:none;width:auto;height:52px;margin:4px 8px 8px;border-radius:16px}',
       '.an-studio-root .an-views{position:static!important;display:flex;flex-wrap:wrap;gap:6px}',
       '.an-studio-root .an-list{position:static!important;width:auto;max-height:32dvh;border:1px solid var(--border);border-radius:14px}',
-      '.an-studio-root .an-cube-wrap,.an-root.an-studio-root .an>.an-region-bar.an-region-bar,.an-studio-root .an-exit{display:none!important}',
+      '.an-drawer .an-cube-wrap{position:relative;width:64px;height:84px}',
       /* Fariss 2026-12-29: Tools radical cleanup — 8 primary buttons visible,
          everything else folded into 3 closed groups, no function deleted. */
       '.an-tools-primary{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}',
@@ -266,8 +264,8 @@
       '.an-tools-group[open]>summary::after{content:"▾"}',
       '.an-tools-body{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px;align-items:center}',
       '.an-tools-body>button{min-height:44px}',
-      '.an-tools-source{display:none!important}',
-      '@media (orientation:landscape) and (max-height:500px){.an-studio-root .an-drawer,.an-studio-root .apex238-panel{max-height:34dvh}.an-tray button{min-height:48px}.an-tray button svg{width:24px;height:24px}}'
+      '@media (orientation:landscape) and (max-height:500px){.an-studio-root .an-drawer,.an-studio-root .apex238-panel{max-height:22dvh}.an-tray button{min-height:44px}.an-tray button svg{width:22px;height:22px}.an-studio-root .apex-section-bar button{min-height:36px;padding:2px 10px}.an-studio-root .an-top>*{min-height:40px}.an-studio-root .an-tray{padding:2px 8px;margin:2px 8px}.an-root.an-studio-root .an-drawer{margin-top:0}.an-root.an-studio-root .an>.an-stage{min-height:140px!important}.an-studio-root .apex-section-bar{min-height:0;padding:0 8px}.an-studio-root .an-top{min-height:40px;padding:0 8px}}'
+      ,'@media (orientation:landscape) and (max-height:500px){body.anatomy-route #bottomnav{display:none!important}body.anatomy-route #main{padding-bottom:0!important}.an-root.an-studio-root{height:100dvh!important;min-height:0!important}}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -322,8 +320,8 @@
   function tag(n, id) { if (n) n.dataset.anOrig = id; return n; }
 
   function build(root) {
-    var nav = root.querySelector('.an-nav'), wrap = root.querySelector('.an'), stage = root.querySelector('.an-stage');
-    if (!nav || !wrap || !stage) return;
+    var wrap = root.querySelector('.an'), stage = root.querySelector('.an-stage');
+    if (!wrap || !stage) return;
     builtFor = root; builtStage = stage; css();
     root.classList.remove('an-studio'); root.classList.add('an-studio-root');
     root.classList.toggle('focus', !!prefs.focus);
@@ -332,16 +330,16 @@
        system switches; wrap bars are recreated fresh and win over stale). */
     var rescued = {};
     root.querySelectorAll('[data-an-orig]').forEach(function (n) { rescued[n.dataset.anOrig] = n; });
-    var bars = nav.querySelectorAll('.an-bar');
-    var sysBar = tag(rescued.sys || bars[0], 'sys');
-    var subBar = tag(rescued.sub || bars[1], 'sub');
-    var livingBar = tag(rescued.living || bars[2], 'living');
-    var wrapBars = wrap.querySelectorAll(':scope > .an-bar');
-    var toolBar = tag(wrapBars[0] || rescued.tool, 'tool');
-    var layerBar = tag(wrapBars[1] || rescued.layer, 'layer');
-    var oldBar = tag(wrap.querySelector(':scope > [data-anatomy-studio]') || rescued.old, 'old');
-    var offBar = tag(wrap.querySelector(':scope > [data-anatomy-offline-bar]') || rescued.off, 'off');
-    var viewDock = tag(wrap.querySelector(':scope > .apex238-viewdock') || rescued.viewdock, 'viewdock');
+    /* Fariss 2026-12-29: hidden studio deleted. Controls arrive detached
+       via __anatomyControls and are filed into the visible drawers; their
+       containers are then removed. Systems render from __anatomyNav data.
+       No legacy nav/bars exist under this layer. */
+    var ctl = window.__anatomyControls || {};
+    var toolBar = tag(ctl.tool || rescued.tool, 'tool');
+    var layerBar = tag(ctl.layer || rescued.layer, 'layer');
+    var oldBar = tag(ctl.studio || rescued.old, 'old');
+    var offBar = tag(ctl.offline || rescued.off, 'off');
+    var viewDock = tag(rescued.viewdock, 'viewdock');
     root.querySelectorAll(':scope > .an-top,:scope > .an-tray,:scope > .an-drawer,:scope > .an-focus-exit')
       .forEach(function (n) { n.remove(); });
     var search = toolBar ? toolBar.querySelector('input[type=search]') : null;
@@ -360,17 +358,33 @@
     var grid = el('div', 'an-sysgrid'); dSys.appendChild(grid);
     function paintSystems() {
       grid.textContent = '';
-      if (!sysBar) return;
-      sysBar.querySelectorAll('button').forEach(function (orig) {
-        var name = orig.textContent.trim(), meta = SYS_ICON[name] || ['systems', 'bone'];
-        var b = el('button', null, icon(meta[0], CLASS.pal[meta[1]]) + '<span dir="ltr">' + name.replace(' ⚠ 3 only', '') + '</span>');
-        b.type = 'button'; b.setAttribute('aria-pressed', orig.getAttribute('aria-pressed') || 'false');
-        b.onclick = function () { orig.click(); setTimeout(paintSystems, 350); closeDrawers(); };
+      var nav = window.__anatomyNav; if (!nav) return;
+      nav.systems.forEach(function (sy) {
+        var name = sy.en, meta = SYS_ICON[name] || ['systems', 'bone'];
+        var b = el('button', null, icon(meta[0], CLASS.pal[meta[1]]) + '<span dir="ltr">' + name + '</span>');
+        b.type = 'button'; b.setAttribute('aria-pressed', String(sy.k === nav.current));
+        b.onclick = function () { nav.open(sy.k); setTimeout(paintSystems, 350); closeDrawers(); };
         grid.appendChild(b);
       });
     }
-    paintSystems();
-    if (livingBar) dSys.appendChild(livingBar);
+    var subBox = el('div', 'an-seg'); subBox.dataset.subControls = '1';
+    function paintSub() {
+      subBox.textContent = '';
+      var nav = window.__anatomyNav; if (!nav) return;
+      nav.packs.forEach(function (pk) {
+        var b = el('button', null, pk.en); b.type = 'button';
+        b.setAttribute('aria-pressed', String(pk.id === nav.pack));
+        b.onclick = function () { nav.open(nav.current, pk.id); closeDrawers(); };
+        subBox.appendChild(b);
+      });
+      nav.joints.forEach(function (j) {
+        var b = el('button', null, '🦴 ' + j.en); b.type = 'button';
+        b.onclick = function () { nav.focusJoint(j.id); closeDrawers(); };
+        subBox.appendChild(b);
+      });
+    }
+    window.addEventListener('apex-anatomy-nav', function () { paintSystems(); paintSub(); });
+    paintSystems(); paintSub();
     /* Regions: original pack/joint bar + body-zone shortcuts */
     dSys.appendChild(el('h3', null, 'المناطق والمفاصل')); var dReg = dSys;
     var zones = el('div', 'an-seg');
@@ -385,7 +399,8 @@
         zones.appendChild(b);
       });
     dReg.appendChild(zones);
-    if (subBar) dReg.appendChild(subBar);
+    dReg.appendChild(subBox);
+    if (ctl.region) dReg.appendChild(ctl.region); /* Regions button: visible here, never hidden */
     /* Layers: depth slider over real layer toggles + original layer bar */
     var dLay = drawer('layers', 'الطبقات — من السطحي إلى العميق');
     function syncDepth() { /* منزلق العمق أُلغي: مكرر مع الوصفات والمختار */ }
@@ -764,7 +779,7 @@
     window.__apexPaintPeel = paintPeel;
     window.__apexPaintLayers = function () { paintLayers(); paintPeel(); paintViews(); syncDepth(); };
     dLay.append(peelBox, viewsBox);
-    if (layerBar && layerBar !== toolBar) dLay.appendChild(layerBar);
+    if (layerBar && layerBar !== toolBar) { layerBar.hidden = false; dLay.appendChild(layerBar); }
     /* Tools: every original toolbar/studio control, moved as-is */
     var dTools = drawer('tools', 'أدوات');
     if (toolBar) dTools.appendChild(toolBar);
@@ -774,19 +789,20 @@
     if (viewDock) dTools.appendChild(viewDock);
     var spotter = root.querySelector('#decisive-spotter'); if (spotter) dTools.appendChild(tag(spotter, 'spotter'));
     /* Calm bar: view-direction buttons + structure list live inside Tools, never over the model. */
-    var viewsBox2 = wrap.querySelector('.an-views');
+    var viewsBox2 = ctl.views || wrap.querySelector('.an-views');
     if (viewsBox2) dTools.appendChild(viewsBox2);
+    if (ctl.cube) dTools.appendChild(ctl.cube);
     var listBox = wrap.querySelector('.an-list');
     if (listBox) dTools.appendChild(listBox);
     wrap.querySelectorAll(':scope > div').forEach(function (d) {
-      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-foot') && !d.classList.contains('an-bar') && !d.classList.contains('an-oldtools') && !d.classList.contains('an-region-bar') && !d.classList.contains('apex238-viewdock')) dTools.appendChild(d);
+      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.hasAttribute('data-anatomy-regions')) dTools.appendChild(d);
     });
     /* Fariss 2026-12-29: "الأزرار كثيرة شديد" — Tools had 34 visible buttons.
        Radical cleanup: only the 8 most-used stay visible; every other
        control is folded into 3 closed groups (study / organs / view+data).
-       Nothing is deleted: original bars stay in the DOM hidden as sources
-       (late modules append into them) and a MutationObserver re-files any
-       late button into its group. */
+       Fariss 2026-12-29: source containers are DELETED after filing —
+       no hidden studio remains. Late modules append into the visible
+       tools well (.apex235-tools in the view group) and are re-filed. */
     var toolsPrimary = el('div', 'an-tools-primary');
     var toolsGroups = {};
     [['study', '📚 دراسة واختبارات'], ['organs', '🫀 أعضاء ووظائف'], ['view', '🎛 العرض والبيانات']].forEach(function (g) {
@@ -797,6 +813,8 @@
     });
     dTools.appendChild(toolsPrimary);
     Object.keys(toolsGroups).forEach(function (k) { dTools.appendChild(toolsGroups[k].det); });
+    var toolsWell = el('div', 'apex235-tools'); toolsWell.dataset.anatomyToolsWell = '1';
+    toolsGroups.view.body.appendChild(toolsWell);
     var PRIMARY = [/^[^a-zA-Z]*الأسماء/, /عزل النظام/, /ملاحظة على نقطة/, /اختبرني/, /^[^a-zA-Z]*القائمة/, /الجودة/, /التقط صورة/, /تأطير النموذج/];
     var STUDY = /اختبار|امتحان|درس|حالة مريض|تحديات|اكتب الاسم|سبوتر|جذور|أسئلة|بطاقات|مختبر|اصنع|عربي\/إنجليزي|الطرف السفلي|spotter/i;
     var ORGANS = /رحلة الدم|مكونات الدم|داخل الأعضاء|قلب|CBC|أعضاء أكثر|وظائف|لمفي|عضلات أثناء|kidney|blood/i;
@@ -826,20 +844,12 @@
       try {
         [toolBar, oldBar, offBar, viewDock].forEach(function (bar) {
           if (!bar) return;
-          bar.classList.add('an-tools-source');
-          /* nested button wells (late modules append there) file per-button;
-             the well itself stays as the hidden landing spot. */
-          bar.querySelectorAll(':scope > .apex235-tools').forEach(function (well) {
-            Array.prototype.slice.call(well.children).forEach(fileTool);
-          });
-          Array.prototype.slice.call(bar.children).forEach(function (n) {
-            if (n.classList && n.classList.contains('apex235-tools')) return;
-            fileTool(n);
-          });
+          Array.prototype.slice.call(bar.children).forEach(fileTool);
+          bar.remove(); /* container deleted — no hidden source studio */
         });
+        Array.prototype.slice.call(toolsWell.children).forEach(fileTool);
         Array.prototype.slice.call(dTools.children).forEach(function (n) {
-          if (n === toolsPrimary || n.tagName === 'H3' || n.classList.contains('an-tools-group') ||
-              n.classList.contains('an-tools-source')) return;
+          if (n === toolsPrimary || n.tagName === 'H3' || n.classList.contains('an-tools-group')) return;
           fileTool(n);
         });
         /* keep primary in the declared importance order (only move if wrong,
@@ -872,7 +882,8 @@
            must never retrigger organizing. */
         var fresh = muts.some(function (m) {
           return Array.prototype.some.call(m.addedNodes, function (n) {
-            return n.nodeType === 1 && !n.closest('.an-tools-primary,.an-tools-group');
+            return n.nodeType === 1 && ((n.parentElement && n.parentElement.classList.contains('apex235-tools')) ||
+              !n.closest('.an-tools-primary,.an-tools-group'));
           });
         });
         if (fresh) setTimeout(organizeTools, 60);
@@ -935,6 +946,7 @@
     window.__apexPaintPlanes = paintPlanes;
     planes.append(planeSeg, planeStatus);
     dMore.appendChild(planes); paintPlanes();
+    if (ctl.foot) dMore.appendChild(ctl.foot);
     var tray = el('nav', 'an-tray'); tray.setAttribute('aria-label', 'صينية التشريح'); root.appendChild(tray);
     function closeDrawers() {
       Object.keys(drawers).forEach(function (k) { drawers[k].hidden = true; });
@@ -948,7 +960,7 @@
         b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.dataset.tray = id;
         b.onclick = function () {
           var open = !drawers[id].hidden; closeDrawers();
-          if (!open) { drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') paintSystems(); if (id === 'layers') { paintLayers(); paintPeel(); paintViews(); syncDepth(); } if (id === 'more') paintPlanes(); }
+          if (!open) { drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') { paintSystems(); paintSub(); } if (id === 'layers') { paintLayers(); paintPeel(); paintViews(); syncDepth(); } if (id === 'more') paintPlanes(); }
         };
         tray.appendChild(b);
       });

@@ -77,18 +77,6 @@
     root._apex238 = { panel: panel, panelTitle: title, toasts: toasts, explainBtn: explainBtn };
   }
 
-  function ensureViewDock(root) {
-    var wrap = root.querySelector('.an'); if (!wrap) return null;
-    var dock = wrap.querySelector('.apex238-viewdock');
-    if (!dock) {
-      dock = el('div', 'apex238-viewdock');
-      dock.setAttribute('aria-label', L('أزرار الاتجاه — خارج منطقة المجسم', 'View buttons — outside the model area'));
-      var stage = wrap.querySelector('.an-stage');
-      if (stage) stage.after(dock); else wrap.prepend(dock);
-    }
-    return dock;
-  }
-
   function sync() {
     if (syncing) return;
     var root = document.querySelector('.an-root');
@@ -98,9 +86,8 @@
       ensureChrome(root);
       var ui = root._apex238;
       if (!ui || !ui.panel) return; // chrome not built yet; next mutation retries
-      var dock = ensureViewDock(root);
-      // view buttons + cube + exit + spotter toggle: reserved rows only
-      if (dock) root.querySelectorAll('.an-stage .an-views,.an-stage .an-cube-wrap').forEach(function (n) { dock.append(n); });
+      /* view buttons + cube live in the Tools drawer (studio files them);
+         no viewdock layer is built here. */
       // load pill: out of the stage, into its own in-flow row (never hidden)
       var pill = root.querySelector('.an-load-pill');
       if (pill && pill.parentElement !== root) root.prepend(pill);
@@ -152,7 +139,7 @@
     if (!cv) return { ok: false, reason: 'no-canvas' };
     var c = cv.getBoundingClientRect();
     var bad = [];
-    document.querySelectorAll('.an-root button,.an-root input,.an-root select,.an-root .an-card,.an-root .an-list,.an-root .apex235-sheet,.an-root .an-nav,.an-root .an-bar,.an-root .an-oldtools,#toasts .toast,.modal-back')
+    document.querySelectorAll('.an-root button,.an-root input,.an-root select,.an-root .an-card,.an-root .an-list,.an-root .apex235-sheet,#toasts .toast,.modal-back')
       .forEach(function (n) {
         if (!visible(n) || n.closest('.an-stage')) return;
         var r = n.getBoundingClientRect();
@@ -273,7 +260,7 @@
     EXTRA_Q.forEach(function (q) { V.EXAM_Q.push(q); });
   }
   function ensureChip() {
-    var tools = document.querySelector('.an-root .an-oldtools .apex235-tools');
+    var tools = document.querySelector('.an-root .apex235-tools');
     if (!tools || tools.dataset.apex238) return;
     tools.dataset.apex238 = '1';
     var chip = btn(L('🧩 جذور وأسئلة موسعة', '🧩 More roots & questions'), function () {
@@ -655,7 +642,7 @@
   }
 
   function ensureHeartChip() {
-    var tools = document.querySelector('.an-root .an-oldtools .apex235-tools');
+    var tools = document.querySelector('.an-root .apex235-tools');
     if (!tools || tools.dataset.apex238heart) return;
     tools.dataset.apex238heart = '1';
     var chip = btn(L('❤️ قلب يضخ ووظائف', '❤️ Beating heart & functions'), openHeart);
