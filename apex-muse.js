@@ -477,6 +477,7 @@
         }).catch(function (e) {
           var status = e && e.status;
           var retryable = !status || status >= 500 || (status === 429 && !o.noRetry429);
+          if (!status && o.failFastNetwork) retryable = false; /* dead route: switch base now, don't burn 3x30s */
           if (!retryable || attempt >= tries) {
             if (!status) { var ne = new Error('انقطع الاتصال بالشبكة أثناء الإرسال — تأكد من النت وأعد المحاولة، وسيُستأنف الرفع من حيث وقف'); ne.code = 'network'; ne.cause = e; throw ne; }
             throw e;
@@ -487,6 +488,8 @@
       }
       return go();
     }
+    var bases0 = relayBases(opts.base || (cfg && cfg.base));
+    if (bases0.length > 1 && !opts.noFallback) opts = Object.assign({}, opts, { failFastNetwork: true });
     return run(opts).catch(function (e) {
       /* v10 fallback bases: ONLY a network failure (no HTTP answer at all)
          moves to the alternative deployment of the same relay — an
@@ -2250,7 +2253,7 @@
       var registerAttempt = function () {
         if (inFlight || stopped) return;
         inFlight = true; attemptNo++;
-        call('/v1/register', { method: 'POST', base: base, token: null, tries: 3, timeoutMs: 30000, noRetry429: true, body: { consent: true, muse_name: pendingName } })
+        call('/v1/register', { method: 'POST', base: relayBases(base)[(attemptNo - 1) % relayBases(base).length], token: null, tries: 1, timeoutMs: 12000, noRetry429: true, body: { consent: true, muse_name: pendingName } })
         .then(function (j) {
           inFlight = false;
           if (!j || !j.apex_token || !j.muse_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
@@ -2269,12 +2272,11 @@
                keep retrying periodically — no new press needed */
             go.disabled = true; go.textContent = 'الوسيط ما بيرد — إعادة المحاولة التلقائية شغالة…';
             healthNote = '';
-            healthCheck(relayBases(base)[0], 10000).then(function (r) {
-              healthNote = r.ok
-                ? 'الوسيط شغال وبيرد على الفحص، لكن طلب إنشاء الصندوق انقطع في الطريق.'
-                : 'الوسيط رد بخطأ ' + r.status + ' عند الفحص.';
-            }).catch(function () {
-              healthNote = 'الوسيط نفسه ما بيرد من شبكتك هسي (انقطاع أو حجب في الطريق).';
+            Promise.all(relayBases(base).map(function (b) { return healthCheck(b, 6000).then(function (r) { return r.ok; }).catch(function () { return false; }); }))
+            .then(function (oks) {
+              healthNote = oks.some(Boolean)
+                ? 'الوسيط شغال وبيرد على الفحص من أحد العنوانين، لكن طلب إنشاء الصندوق انقطع في الطريق — حنبدّل العنوان في المحاولة الجاية.'
+                : 'الوسيط نفسه ما بيرد من شبكتك هسي من العنوانين (انقطاع أو حجب في الطريق).';
             });
             scheduleAuto();
             renderStatus('⚠ الوسيط ما بيرد من شبكتك — ما ضاع شيء: بيانات الربط محفوظة وحنعيد المحاولة تلقائيًا كل ٢٠ ثانية لحدي ١٠ دقائق، بلا ضغط جديد');

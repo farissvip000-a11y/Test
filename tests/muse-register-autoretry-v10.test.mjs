@@ -63,8 +63,8 @@ try {
   const healthCalls=calls1.filter(c=>c.includes('/health')).length;
   console.log('phase1 calls:',JSON.stringify({regPrimary,regFallback,healthCalls}));
   t('countdown message shown', txt.includes('حنعيد المحاولة تلقائيًا بعد'), txt.slice(0,200));
-  t('primary tried 3x with backoff', regPrimary===3, String(regPrimary));
-  t('fallback base tried after primary network failure', regFallback===3, String(regFallback));
+  t('primary tried 1x fail-fast', regPrimary===1, String(regPrimary));
+  t('fallback base tried after primary network failure', regFallback===1, String(regFallback));
   t('health probe ran', healthCalls>=1, String(healthCalls));
   const stopVis=await ev(`(()=>{const b=[...document.querySelectorAll('#amr-panel button')].find(x=>x.textContent.includes('إيقاف إعادة المحاولة'));if(!b)return false;const r=b.getBoundingClientRect();return r.width>0&&r.height>0})()`);
   t('stop button visible', stopVis);
