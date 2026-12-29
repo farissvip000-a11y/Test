@@ -270,13 +270,13 @@ async function registerSW() {
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
   idle(async () => {
     try {
-      const reg = await navigator.serviceWorker.register('service-worker.js') /* v5.416 data: default updateViaCache lets the hourly check reuse HTTP cache/304 instead of re-downloading service-worker.js (~24KB gz) on every open */;
+      const reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }) /* v10 delivery fix (Fariss «ما وصلني» 2026-12-29): GitHub Pages serves service-worker.js with HTTP cache, so the default updateViaCache hid same-day publishes for minutes; 'none' makes every check ask the network (SW ~26KB gz, throttled below). */;
       // v5.364 data fix (Fariss): reg.update() with updateViaCache:'none'
       // re-downloads service-worker.js (~45KB) on EVERY app return/reconnect.
       // Throttle to once per hour (v5.391 data-quiet); a fresh publish is still found on
       // the next open after the window, and the banner path is unchanged.
       const check = () => { try { const last = +localStorage.getItem('apex-sw-check-at') || 0;
-        if (Date.now() - last < 300000) return; /* v10 names fix: hourly throttle kept Fariss on the pre-fix shell after same-day publishes («ما اتعالجت»); 5min + default updateViaCache = 304-cheap */ localStorage.setItem('apex-sw-check-at', String(Date.now())); } catch (e) {}
+        if (Date.now() - last < 60000) return; /* v10 delivery fix: 5min throttle + HTTP-cached SW script kept Fariss on the old shell after publishes («ما وصلني»); 60s + updateViaCache:'none' */ localStorage.setItem('apex-sw-check-at', String(Date.now())); } catch (e) {}
         reg.update().catch(() => {}); };
       check(); // v5.215: Fariss stayed on a stale shell; check now, on reconnect, and on return to the app
       window.addEventListener('online', check);
@@ -339,7 +339,7 @@ async function registerSW() {
         if (apexUpdateAccepted) { safeReload(); return; }
         // Worker self-activated (migration path): reload once so the new
         // shell takes over instead of running the old page indefinitely.
-        if (hadController) { try { if (!sessionStorage.getItem('apex-sw-reloaded')) { sessionStorage.setItem('apex-sw-reloaded', '1'); safeReload(); } } catch (e) { safeReload(); } }
+        if (hadController) { try { const lastReload = +sessionStorage.getItem('apex-sw-reloaded') || 0; if (Date.now() - lastReload > 30000) { sessionStorage.setItem('apex-sw-reloaded', String(Date.now())); safeReload(); } } catch (e) { safeReload(); } } /* v10 delivery fix: once-per-session flag blocked reload for the SECOND publish in one session; timestamp guard still prevents reload loops */
       });
       // Post-update notice with exact version (identity proof after reopen).
       try {
