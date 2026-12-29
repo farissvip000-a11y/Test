@@ -578,7 +578,19 @@
      (resend once with the full reference, same client_id/task) lives
      in exactly one place. callOnce returns 409 bodies as objects. */
   function postMessage(m) {
-    return call('/v1/apex/messages', { method: 'POST', body: wireBody(m) }).then(function (r) {
+    /* v10 Fariss «الو معلقة على جهازي»: send was SEQUENTIAL over the 3
+       relay doors with a 60s timeout each — one blackholed route held
+       the message (and the whole poll) for minutes while another door
+       was alive. Small bodies now RACE all doors in parallel (15s cap);
+       server dedupes by client_id so a double landing is one message.
+       Big inline attachments keep the single sequential path so a file
+       is never uploaded 3x on mobile data. */
+    var body0 = wireBody(m);
+    var small = JSON.stringify(body0).length < 200000;
+    var first = small
+      ? raceCall('/v1/apex/messages', { method: 'POST', body: body0, timeoutMs: 15000 })
+      : call('/v1/apex/messages', { method: 'POST', body: body0 });
+    return first.then(function (r) {
       if (r && r.error === 'reference_ref_not_found' && m.reference_ref_only && m._referenceBlob && !m._referenceRetried) {
         m._referenceRetried = true;
         return blobToB64(m._referenceBlob).then(function (b64) {
@@ -666,12 +678,12 @@
       if (onProgress && done) onProgress(done, parts.length);
       return missing.reduce(function (p, idx) {
         return p.then(function () {
-          return call('/v1/apex/attachment-chunk', { method: 'POST', body: { client_id: m.client_id, idx: idx, data: parts[idx] } })
+          return call('/v1/apex/attachment-chunk', { method: 'POST', timeoutMs: 30000, body: { client_id: m.client_id, idx: idx, data: parts[idx] } })
             .then(function () { done++; if (onProgress) onProgress(done, parts.length); });
         });
       }, Promise.resolve());
     }).then(function () {
-      return call('/v1/apex/attachment-complete', { method: 'POST', body: { client_id: m.client_id, parts: parts.length } });
+      return call('/v1/apex/attachment-complete', { method: 'POST', timeoutMs: 20000, body: { client_id: m.client_id, parts: parts.length } });
     });
   }
   /* ---------- v5.323 big-file transfer: resumable upload/download ----------
@@ -1132,7 +1144,7 @@
       outboxRetryTimer = null;
       if (configured() && outbox.length && !document.hidden) flushOutbox();
       else scheduleOutboxRetry();
-    }, 30000);
+    }, 5000); /* v10 Fariss: retry queued sends every 5s, same cadence as the poll */
   }
   function flushOutbox() {
     if (!configured() || !outbox.length) return Promise.resolve(); // v5.416: never gate on navigator.onLine (lies on Android)
@@ -1182,7 +1194,10 @@
     /* v5.405 Fariss «زولاي وقف»: the poll only fetched — queued outbox
        messages never flushed while the chat stayed open. Every poll now
        flushes the outbox first, then fetches. */
-    return flushOutbox().then(function () { return fetchLightInbox(); }).then(function() {
+    /* v10: flush and fetch CONCURRENTLY — a stuck outbox send must never
+       block replies already in the box from showing, and vice versa. */
+    var flushP = flushOutbox().catch(function () {});
+    return fetchLightInbox().then(function(j) { return flushP.then(function () { return j; }); }).then(function() {
       pollFailures = 0;
       if (authError) { authError = 0; paintAuthBar(); }
       ensureAllReplyMedia();
