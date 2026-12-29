@@ -1,0 +1,33 @@
+{
+ "base_commit": "00cdb490bd2cccc6f4670e40ea8eaf338898f543",
+ "build_identity": {
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "living_version": "v6.15",
+  "main_sw_version": "10.20261229.2"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.2"
+ },
+ "gate_checked_at": "2026-12-29T06:14:04Z",
+ "mirror": "content PR mirror",
+ "pat_identity": {
+  "id": 274943390,
+  "login": "farissvip000-a11y"
+ },
+ "report_blob_sha": "110560d6cc8c5050b5d8b9be22e8df24efb159f3",
+ "report_committed_at": "2026-12-29T06:14:04Z",
+ "report_content_sha": "1c0a81c77f7bd2c8a287d181ed82e6fb9d7c13ee3a2fd0b87c420aaa16c6b221",
+ "tests": {
+  "report_path": "outbox/report-10-delivery2-2026-12-29.md",
+  "summary": "update-delivery-v10 PASS 12 SW 10.20261229.2; precache gate PASS 141"
+ },
+ "version": "v10-delivery2",
+ "zolai_report_commit": "c42b426c62c9eef66ef9be29052db731b99a43fe",
+ "zolai_report_path": "outbox/report-10-delivery2-2026-12-29.md",
+ "zolai_verification": "direct-api push confirmed + base-branch anchor"
+}
