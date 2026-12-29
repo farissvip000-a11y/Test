@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+const gen = readFileSync(new URL('../apex-generate.js', import.meta.url), 'utf8');
+const muse = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); };
+t('ppt local deadline equals relay wait 30min', gen.includes('ppt: 30 * 60 * 1000'));
+t('file kinds 30min, text kinds default 20min', gen.includes("video: 30 * 60 * 1000") && gen.includes('JOB_TIMEOUT_MS[kind] || 20 * 60 * 1000'));
+t('no short 12min ppt deadline remains', !gen.includes('ppt: 12 * 60'));
+t('late timeout job resumes same client_id up to 2h', gen.includes('lateTimeout') && gen.includes('2 * 60 * 60 * 1000'));
+t('late reply rechecked every minute while open', gen.includes('setInterval(function () { if (!document.hidden) resumeJobs(); }, 60000)'));
+t('waiting status shows claimed and working', muse.includes("mine.state === 'claimed'") && muse.includes('وبيشتغل عليها الآن'));
+t('waiting status shows queued honestly', muse.includes('وبانتظار استلام'));
+t('waiting status shows elapsed minutes', muse.includes('مرّت '));
+console.log(`\n${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);

@@ -489,7 +489,14 @@
   /* ---------- job store: one lifecycle for all kinds ---------- */
   var JOBS_KEY = 'apex_generate_jobs_v1';
   var controllers = {};
-  var JOB_TIMEOUT_MS = { ppt: 12 * 60 * 1000 };
+  /* v10 Fariss «ماف رد لشنو» 2026-12-29: a Muse PPT job sat 7m+ with
+     no reply and another died on a short local deadline while the
+     relay task was still alive. The local job deadline must never be
+     shorter than the relay wait (runMuse allows 30 min): file kinds
+     get the full 30 min, text kinds 20 min. Cancelling locally does
+     not cancel the relay task, so a short deadline only threw away
+     a reply that was still coming. */
+  var JOB_TIMEOUT_MS = { ppt: 30 * 60 * 1000, video: 30 * 60 * 1000, image: 30 * 60 * 1000, audio: 30 * 60 * 1000, 'video-translate': 30 * 60 * 1000 };
   function loadJobs() { try { return JSON.parse(localStorage.getItem(JOBS_KEY) || '[]') || []; } catch (e) { return []; } }
   function saveJobs(j) {
     try {
@@ -534,7 +541,7 @@
            on the relay, so closing APEX must NOT kill it. Keep it running;
            resumeJobs() re-polls the same client_id (zero re-send, zero
            file re-upload) and saves the file when the reply lands. */
-        if (j.provider === 'muse' && j.clientId && Date.now() - (j.startedAt || 0) < (JOB_TIMEOUT_MS[j.kind] || 15 * 60 * 1000)) return;
+        if (j.provider === 'muse' && j.clientId && Date.now() - (j.startedAt || 0) < (JOB_TIMEOUT_MS[j.kind] || 20 * 60 * 1000)) return;
         j.state = (j.holdMap || (j.pptSlides && j.pptSlides.length)) ? 'partial' : 'failed';
         j.endedAt = j.endedAt || Date.now();
         j.error = (j.kind === 'ppt' && j.pptSlides && j.pptSlides.length)
@@ -1502,7 +1509,7 @@
   /* v10 live-fix: a Muse PPT job hung >16min, cancel did nothing
      visible and the center stayed disabled. Every job now races an
      abort + a declared deadline; cancel marks the job immediately. */
-  function jobTimeoutMs(kind, provider) { return provider === 'muse' ? (JOB_TIMEOUT_MS[kind] || 15 * 60 * 1000) : 10 * 60 * 1000; }
+  function jobTimeoutMs(kind, provider) { return provider === 'muse' ? (JOB_TIMEOUT_MS[kind] || 20 * 60 * 1000) : 10 * 60 * 1000; }
   function raceAbortTimeout(work, ctl, ms, kind) {
     return new Promise(function (resolve, reject) {
       var done = false;
@@ -1600,7 +1607,14 @@
     var relay = window.ApexMuseRelay;
     if (!relay || !relay.resumeFile) return;
     loadJobs().forEach(function (job) {
-      if (job.state !== 'running' || job.provider !== 'muse' || !job.clientId) return;
+      /* v10: a job that hit the LOCAL deadline is not dead on the
+         relay — its reply may still land. Resume polling the same
+         client_id for up to 2h after start (zero re-send, zero
+         re-upload) instead of forcing Fariss to regenerate. */
+      var lateTimeout = job.state === 'failed' && /انتهت مهلة المهمة|Job deadline/.test(String(job.error || ''))
+        && Date.now() - (job.startedAt || 0) < 2 * 60 * 60 * 1000;
+      if ((job.state !== 'running' && !lateTimeout) || job.provider !== 'muse' || !job.clientId) return;
+      if (lateTimeout) { job.state = 'running'; job.endedAt = null; job.error = null; upsertJob(job); }
       if (controllers[job.id] || resumedJobs[job.id]) return;
       resumedJobs[job.id] = true;
       var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : { signal: null, abort: function () {} };
@@ -1608,6 +1622,7 @@
       var lastMsg2 = null; var status = function (msg) { paintStatus(msg); if (msg !== lastMsg2) { lastMsg2 = msg; renderJobs(); } };
       status(L('استئناف مهمة ', 'Resuming ') + L(TASKS[job.kind].ar, TASKS[job.kind].en) + ' — بلا إعادة إرسال…');
       var remain = jobTimeoutMs(job.kind, 'muse') - (Date.now() - (job.startedAt || Date.now()));
+      if (lateTimeout && remain < 10 * 60 * 1000) remain = 10 * 60 * 1000;
       if (remain <= 0) {
         job.state = 'failed'; job.endedAt = Date.now();
         job.error = L('انتهت مهلة المهمة دون نتيجة — لا استئناف أبدي؛ أعد التوليد عند الحاجة', 'Job deadline passed — no endless resume; regenerate if needed');
@@ -1630,6 +1645,10 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(resumeJobs, 1500); });
   else setTimeout(resumeJobs, 1500);
+  /* Late replies: re-check once a minute while the app is open so a
+     reply landing after the local deadline is picked up and saved
+     without Fariss regenerating or re-sending anything. */
+  setInterval(function () { if (!document.hidden) resumeJobs(); }, 60000);
 
   /* ---------- UI: the one new button + center ---------- */
   var panel = null, statusEl = null, jobsEl = null, resultEl = null;
