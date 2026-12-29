@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "97cd691a8a2205658cdde6e6167ca3cc56058351",
+ "zolai_report_path": "outbox/report-10-send-arrow-rtl-2026-12-29.md",
+ "report_committed_at": "2026-12-29T08:06:52Z",
+ "report_content_sha": "fbf634448c547dbde23a298a56677b3653e241420a25cc443675575fb86f18c7",
+ "zolai_verification": "direct-api + base-branch anchor",
+ "version": "v10-send-arrow-rtl",
+ "base_commit": "fce2a2e863681d6d9483bb00c42a882c239d63c3",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.18"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.18"
+ },
+ "tests": {
+  "summary": "send-arrow-rtl-v10 4/4, syntax OK, precache gate PASS 140",
+  "report_path": "outbox/report-10-send-arrow-rtl-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ },
+ "report_blob_sha": "d2ae76742c0496ac54238f41fa480304fe1f3afe",
+ "gate_checked_at": "2026-12-29T08:06:52Z"
+}
