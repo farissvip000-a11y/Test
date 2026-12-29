@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "182072fa711efa2e93f5df9b2ff0c9036e432939",
+ "zolai_report_path": "outbox/report-10-anatomy-loading-old-studio-2026-12-29.md",
+ "report_committed_at": "2026-12-29T07:06:49Z",
+ "report_content_sha": "90e605c3e2748e09a221d94da0e542be5501fdd6bc304f694bc95e85a0a23bcc",
+ "report_blob_sha": "90215ccaef63de46eb3b88e533ba388f0620395d",
+ "gate_checked_at": "2026-12-29T07:06:49Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
