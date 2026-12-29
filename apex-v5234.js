@@ -18,7 +18,13 @@
   }
   function ensureSpotterToggle() {
     var host = document.getElementById('decisive-spotter');
-    if (!host || host.dataset.v5234) return;
+    if (!host) return;
+    if (host.dataset.v5234) { /* bar may land after the toggle: move in-flow */
+      var tgl = document.querySelector('.an-spotter-toggle');
+      var bar0 = host.closest('.an-root')?.querySelector(':scope > .apex-section-bar');
+      if (tgl && bar0 && tgl.parentElement !== bar0) bar0.appendChild(tgl);
+      return;
+    }
     host.dataset.v5234 = '1';
     host.hidden = true; // training station is a sheet on demand, never squeezes the model
     var root = host.closest('.an-root') || host.parentElement;
@@ -34,7 +40,11 @@
       b.textContent = host.hidden ? (ar ? '🎯 محطة التدريب' : '🎯 Training station')
         : (ar ? '✕ إغلاق المحطة' : '✕ Close station');
     };
-    root.appendChild(b);
+    /* Fariss 2026-12-30 screen use: Zolai is the only floating
+       button — the spotter toggle lives in the in-flow section bar
+       beside split, costing zero model height. */
+    var bar = root.querySelector(':scope > .apex-section-bar');
+    (bar || root).appendChild(b);
   }
   // Display-layer contract: null/undefined/NaN never reach the student.
   function scrub(node) {

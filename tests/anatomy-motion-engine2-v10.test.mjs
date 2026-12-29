@@ -19,7 +19,7 @@ ok(MOVES.length === 64 && MOVES.every(m => E.DOF[m.id]), 'all 64 movements mappe
 // old engine deleted, not patched over
 ok(!vt.includes('vSideOk') && !vt.includes('shellOk') && !vt.includes('jointPivot'),
   'old Y-weight/regex engine removed from apex-vt.js');
-ok(vt.includes('ApexMotionEngine') && vt.includes('segOn'), 'engine wired into viewer');
+ok(!vt.includes('ApexMotionEngine'), 'engine NOT wired into viewer (closed 2026-12-30, data kept as reference)');
 const after = (move, deg, side, pt, seg) =>
   E.applyT(E.fk(E.poseForMove(move, deg, side, sk))[seg], pt);
 // flexion swings the distal segment anterior (+Z), both sides

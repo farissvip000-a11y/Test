@@ -1,4 +1,5 @@
-// v10 Fariss: Origin/Insertion drawn + Action animated for every possible muscle.
+// v10 Fariss: Origin/Insertion drawn + Action text; movement itself in
+// «الحركة المتناسقة» since atlas motion closed 2026-12-30 (proven wrong).
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 const root = new URL('..', import.meta.url).pathname;
@@ -11,16 +12,17 @@ t('data file wired + precached', () => {
   assert(gen.includes('apex-muscle-oi-data.js'));
 });
 t('card shows Origin/Insertion/Action + buttons', () => {
-  for (const s of ['Origin · المنشأ', 'Insertion · المغرز', 'Action · الفعل', 'أظهر المنشأ والمغرز', 'شغّل الفعل'])
+  for (const s of ['Origin · المنشأ', 'Insertion · المغرز', 'Action · الفعل', 'أظهر المنشأ والمغرز', 'افتحها في الحركة المتناسقة'])
     assert(vt.includes(s), s);
 });
 t('drawn points derived + declared approximate', () => {
   assert(vt.includes('oiEndpoints') && vt.includes('drawOI'));
   assert(vt.includes('مشتقتان من هندسة العضلة'));
 });
-t('action: real joint move or contraction, never fake rotation', () => {
-  assert(vt.includes('moveForMuscle(oi.k, d.a)'));
-  assert(vt.includes('oiContract'));
+t('action: atlas motion closed, identity link to studio (2026-12-30)', () => {
+  assert(!vt.includes('movesForMuscle(oi.k'));
+  assert(!vt.includes('oiContract'));
+  assert(vt.includes('openHbdStudio(oi.k)'));
 });
 t('data coverage honest', () => {
   const src = readFileSync(root + 'apex-muscle-oi-data.js', 'utf8');
@@ -38,7 +40,7 @@ t('data coverage honest', () => {
 t('no duplicate OI keys, merged actions keep every action', () => {
   const src = readFileSync(root + 'apex-muscle-oi-data.js', 'utf8');
   const keys = [...src.matchAll(/^"([^"]+)": \{/gm)].map((m) => m[1]);
-  assert.equal(keys.length, 249);
+  assert.equal(keys.length, 252); /* +3 trapezius parts 2026-12-29 */
   assert.equal(new Set(keys).size, keys.length, 'duplicate keys');
   const D = new Function('window', src + ';return window.APEX_MUSCLE_OI;')({});
   assert(D['opponens digiti minimi of hand'].a.includes('cups palm'));

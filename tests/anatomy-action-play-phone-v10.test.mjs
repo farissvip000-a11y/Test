@@ -97,22 +97,17 @@ try{
  const picked=await ev(`(()=>{const A=window.__anatomy;const p=A.parts.find(x=>/biceps brachii/i.test(x.en||'')&&x.visible)||A.parts.find(x=>/biceps/i.test(x.en||''));if(!p)return null;A.choose(p.i,true);return {i:p.i,en:p.en,sys:A.curSys};})()`);
  console.log('picked',JSON.stringify(picked)); check(!!picked,'biceps part found');
  await sleep(1200);
- const btns=await ev(`[...document.querySelectorAll('button')].filter(b=>/شغّل الفعل/.test(b.textContent)&&b.offsetParent!==null).map(b=>b.textContent.trim())`);
- console.log('play buttons',JSON.stringify(btns)); check(btns.length===1,'exactly one play-action button, got '+btns.length);
- const shot=async()=>{const r=await browser.S('Page.captureScreenshot',{format:'png'});return r.result.data;};
- const before=await shot();
- await ev(`[...document.querySelectorAll('button')].find(b=>/شغّل الفعل/.test(b.textContent)).click()`);
- await sleep(700);
- console.log('dbg',JSON.stringify(await ev(`({hidden:document.hidden,btns:[...document.querySelectorAll('button')].filter(b=>/شغّل الحركة|أوقف/.test(b.textContent)).map(b=>b.textContent.trim()),card:[...document.querySelectorAll('.an-card')].map(c=>({conn:c.isConnected,hidden:c.hidden}))})`)));
- const m1=await ev(`window.__anatomy.motionState()`);
- let m2=m1; for(let i=0;i<24;i++){await sleep(400);m2=await ev(`window.__anatomy.motionState()`);if(Math.abs(m2.angle)>0.3)break;}
- const after=await shot();
- console.log('frameMs',await ev(`window.__anatomy.frameMs()`));
- console.log('motion1',JSON.stringify({on:m1.on,angle:m1.angle,act:m1.act}));
- console.log('motion2',JSON.stringify({on:m2.on,angle:m2.angle,act:m2.act}));
- check(m1.on===1&&m2.on===1,'motion on');
- check(Math.abs(m2.angle-m1.angle)>0.05,'joint angle changes '+(m2.angle-m1.angle));
- check(before!==after,'screenshot pixels change');
+ /* Fariss 2026-12-30 stage 1: no play-action anywhere; the card
+    links into «الحركة المتناسقة» and atlas motion never turns on. */
+ const btns=await ev(`[...document.querySelectorAll('button')].filter(b=>/شغّل الفعل/.test(b.textContent)).map(b=>b.textContent.trim())`);
+ console.log('play buttons',JSON.stringify(btns)); check(btns.length===0,'zero play-action buttons, got '+btns.length);
+ const links=await ev(`[...document.querySelectorAll('button')].filter(b=>/افتحها في الحركة المتناسقة/.test(b.textContent)).length`);
+ check(links===1,'exactly one identity link, got '+links);
+ await ev(`[...document.querySelectorAll('button')].find(b=>/افتحها في الحركة المتناسقة/.test(b.textContent)).click()`);
+ await waitFor('hbd question',`/عايز ياتو حركة؟/.test(document.querySelector('.hbd-choose')?.textContent||'')`,30000);
+ const m=await ev(`window.__anatomy.motionState()`);
+ console.log('motionState',JSON.stringify({on:m.on,segOn:m.segOn,angle:m.angle}));
+ check(m.on===0&&m.segOn===0,'atlas motion stays off');
  check(browser.events.errors.length===0,'console errors: '+browser.events.errors.slice(0,3).join(' | '));
 }catch(e){failures.push(String(e&&e.message||e));}
 await browser.close();

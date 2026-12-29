@@ -8,10 +8,10 @@ const vt = readFileSync(new URL('../apex-vt.js', import.meta.url), 'utf8');
 const oi = readFileSync(new URL('../apex-muscle-oi-data.js', import.meta.url), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 // Region by joint, not pack: scapula/shoulder = arm region
-ok(vt.includes('ApexMotionEngine'), 'engine2 girdle segment for scapular motion');
+ok(!vt.includes('ApexMotionEngine'), 'no atlas scapular motion (closed 2026-12-30)');
 ok(!vt.includes('regionOk'), 'old region patch deleted');
 ok(!vt.includes('vLatOk'), 'old vertex gate deleted');
-ok(vt.includes('classify'), 'axial shell classified to axial segments');
+ok(!vt.includes('skinVertex'), 'no axial shell skinning in viewer (closed)');
 ok(!vt.includes("mv.pack === 'arm' ? (p.center[1] > -0.52"), 'old pack-only region gate gone');
 // Trapezius parts: own O/I/action + anatomical endpoint fractions
 for (const part of ['descending part of trapezius', 'transverse part of trapezius', 'ascending part of trapezius'])

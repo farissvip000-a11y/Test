@@ -658,7 +658,7 @@ body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
    card close button + list close row + the bar toggles. */
 .an>.an-stage{min-height:160px}
 .an>.an-card{position:static;inset:auto;bottom:auto;max-height:38dvh;overflow:auto;flex:none}
-.an>.an-card.an-motion-card{max-height:32dvh;gap:5px;padding:8px 10px}.an-motion-readout{white-space:pre-line;line-height:1.45}.an-motion-card input[type=range]{width:100%;min-height:32px;margin:0}.an-motion-select-row select{width:100%}.an-motion-controls{position:sticky;bottom:0;background:var(--surface);padding-top:4px;z-index:1}.an-motion-details{white-space:pre-line;line-height:1.5}.an-motion-details-wrap summary{min-height:36px;cursor:pointer}
+
 .an>.an-list{position:static;inset:auto;width:auto;max-height:38dvh;overflow:auto;flex:none;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
 /* v5.410 Fariss: point notes/labels (pins) + draggable name label.
    Chips sit in the labels layer (pointer-events auto), drag by transform
@@ -1924,7 +1924,7 @@ async function render(root) {
       h('button', { class: 'an-chip', type: 'button', onclick: () => startTypeGame() }, L('⌨️ اكتب الاسم','⌨️ Type the name')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startGuidedLesson() }, L('🎓 درس موجّه','🎓 Guided lesson')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startCaseGame() }, L('🩺 حالة مريض','🩺 Patient case')),
-      h('button', { class: 'an-chip', type: 'button', onclick: () => startMuscleMotion() }, L('💪 عضلات أثناء العمل','💪 Muscles in motion')),
+      h('button', { class: 'an-chip', type: 'button', onclick: () => openHbdStudio() }, L('الحركة المتناسقة','Coordinated movement')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startLabApps() }, L('🧪 مختبر طبي','🧪 Medical lab')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startBuildOwn() }, L('🛠 اصنع تطبيقك','🛠 Build your own')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => startReadyExam() }, L('📝 امتحانات جاهزة','📝 Ready exams')),
@@ -2019,52 +2019,6 @@ async function render(root) {
       if (/vein of ventricle/.test(en)) return 0.15; return 0; };
     const stateOf = (p) => { if (!p.visible) return 0; if (p.dim) return 2; if (heart.on && heartRole(p) === 0) return /aorta|vena cava|pulmonary (arter|vein)/i.test(p.en || '') ? 2 : 0; /* v5.240 great vessels ghost, clutter hidden, real heart opaque */ if (p.i === sel) return 3; if (dimOthers && labelsOn && !quiz && sel >= 0 && relSet.has(p.i)) return 4; /* v5.354 labelled neighbours stay solid+coloured, rest of body transparent ghost */ if (p._shell && p.i !== hover && !(hlSet && hlSet.has(p.i))) return 8; /* Fariss 2026-12-29: fascia/skin shell transparent, never covers muscles; tapped part solid via sel state above */ const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; if (p.i === hover) return 9; const op = (layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]); /* Fariss 2026-12-29: skin transparent even in skin system — never covers muscles */ if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
     const refreshStates = () => { try { applyBoneColors(); } catch (e) {} const ghostBatches = []; for (const b of batches) { let changed = false, hasGhost = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st === 2 || (st >= 6 && st <= 8)) hasGhost = true; if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (hasGhost) ghostBatches.push(b); if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } return ghostBatches; }; /* perf: ghost list computed in the same pass */
-    /* Motion Engine 2 (Fariss 2026-12-29, إعادة هيكلة من الصفر): the old
-       Y-weight/regex-segment/linear-blend engine is deleted. Every part is
-       classified to the segments it may follow, per-vertex weights come
-       from bone-capsule distance (cached per part), and the shader blends
-       two rigid segment transforms (dual-quaternion). A trunk sheet can
-       never join an arm movement; leg skin can never join scapular motion. */
-    const applyMotionWeights = (mv, pivot, sideSign) => { motionSetup = { mv, pivot, sideSign };
-      const E = window.ApexMotionEngine;
-      if (!E) { motion.segOn = 0; return; }
-      const skeleton = E.buildSkeleton(parts);
-      motion.skeleton = skeleton;
-      { const same = parts.filter((x) => (x.side === 'right' ? 1 : x.side === 'left' ? -1 : Math.sign(x.center[0])) === sideSign);
-        const names = (re) => [...new Set(same.filter((x) => re.test(x.en || '')).map((x) => x.en))];
-        window.__apexMotionRoles = { move: mv.id, side: sideSign, agonist: names(mv.agonist), synergist: names(mv.synergist), antagonist: names(mv.antagonist) }; }
-      for (const b of batches) { let touched = false;
-        for (const seg of b.segs) { const p = parts[seg.pi]; if (!p || !p.items || !p.items[0]) continue;
-          const en = p.en || '';
-          const rawRole = mv.agonist.test(en) ? 1 : mv.antagonist.test(en) ? -1 : mv.synergist.test(en) ? 0.5 : 0;
-          const declaredSide = p.side === 'right' ? 1 : p.side === 'left' ? -1 : Math.sign(p.center[0]);
-          const otherSide = declaredSide !== 0 && declaredSide !== sideSign;
-          const role = (otherSide && !mv.axial) ? 0 : rawRole;
-          if (!p._cls) p._cls = E.classify(p);
-          const pos = p.items[0].pos;
-          const skinKey = E.skeletonKey ? E.skeletonKey(skeleton) : 'legacy';
-          if (!p._skin || p._skin.length !== seg.vc * 3 || p._skinKey !== skinKey) {
-            const skin = new Float32Array(seg.vc * 3);
-            for (let v = 0; v < seg.vc; v++) {
-              const sk = E.skinVertex(p._cls, [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]], skeleton);
-              skin[v * 3] = sk[0]; skin[v * 3 + 1] = sk[1]; skin[v * 3 + 2] = sk[2];
-            }
-            p._skin = skin;
-            p._skinKey = skinKey;
-          }
-          const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
-          for (let v = 0; v < seg.vc; v++) { const o = (seg.v0 + v) * 4;
-            b.segArr[o] = p._skin[v * 3]; b.segArr[o + 1] = p._skin[v * 3 + 1];
-            b.segArr[o + 2] = p._skin[v * 3 + 2];
-            const t = Math.max(0, Math.min(1, (pos[v * 3 + 1] - y0) / (y1 - y0)));
-            b.segArr[o + 3] = role !== 0 ? Math.pow(Math.sin(Math.PI * t), 0.7) : 0;
-            b.motArr[o] = 0; b.motArr[o + 1] = role;
-            b.motArr[o + 2] = b.segArr[o + 3]; b.motArr[o + 3] = 0; }
-          touched = true; }
-        if (touched) { gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.motArr);
-          gl.bindBuffer(gl.ARRAY_BUFFER, b.gb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.segArr); } }
-    };
-
     /* v5.240 — REAL human heart (BodyParts3D CC BY 4.0 cardio-heart pack):
        the licensed chamber/valve geometry itself contracts in the vertex
        shader (atrial then ventricular systole, apex twist, longitudinal
@@ -2186,7 +2140,7 @@ async function render(root) {
         batches.push({ colArr: col, posArr: pos, vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), bb: mkBuf(gl.ARRAY_BUFFER, boneA), gb: mkBuf(gl.ARRAY_BUFFER, segA), motArr: motA, segArr: segA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
         totalTris += Math.floor(idx.length / 3); cur = null; };
       for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
-      coloredKey = ''; flush(); if (motionSetup && motion.on) applyMotionWeights(motionSetup.mv, motionSetup.pivot, motionSetup.sideSign); if (heart.on) applyHeartWeights(); };
+      coloredKey = ''; flush(); if (heart.on) applyHeartWeights(); };
     const buildDraw = () => {}; // legacy hook: geometry now lives in merged batches
     const reindex = () => { byName = new Map(); parts.forEach((p, i) => { p.i = i; if (!byName.has(p.name)) byName.set(p.name, []); byName.get(p.name).push(i); }); allB = computeBounds(); buildBatches(); };
     reindex();
@@ -2560,7 +2514,7 @@ async function render(root) {
       if (!a) return null;
       selAnchor = { name: p.name, bonePart, point: a.point, normal: a.normal };
       return selAnchor; }
-    function anchorScreen(point, part) { if (motion.segOn && motion.world && part && window.ApexMotionEngine) { if (!part._cls) part._cls = window.ApexMotionEngine.classify(part); point = window.ApexMotionEngine.transformPoint(part._cls, point, motion.skeleton, motion.world); } const off = (explode && part && part._off) ? part._off : null;
+    function anchorScreen(point, part) { const off = (explode && part && part._off) ? part._off : null;
       return project(off ? [point[0] + off[0] * explode, point[1] + off[1] * explode, point[2] + off[2] * explode] : point); }
     function facingOf(point, normal) { if (!normal) return 1; const e = eyeOf();
       const vx = e[0] - point[0], vy = e[1] - point[1], vz = e[2] - point[2];
@@ -2747,25 +2701,6 @@ async function render(root) {
         ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, b.lx + 6, b.ly + 10); };
       dot(bo, '#15803d'); dot(bi, '#b91c1c');
       ctx.restore(); }
-    const oiContract = (p) => { motion.segOn = 0; motion.world = null; /* generic contraction: belly bulge, no fake joint rotation */
-      for (const b of batches) { let touched = false;
-        for (const seg of b.segs) { const q = parts[seg.pi]; if (!q || !q.items || !q.items[0]) continue;
-          const pos = q.items[0].pos, y0 = q.bbox.a[1], y1 = Math.max(y0 + 1e-6, q.bbox.b[1]);
-          for (let v = 0; v < seg.vc; v++) { const o = (seg.v0 + v) * 4;
-            b.motArr[o] = 0; b.motArr[o + 1] = q.i === p.i ? 1 : 0;
-            const t = Math.max(0, Math.min(1, (pos[v*3+1] - y0) / (y1 - y0)));
-            b.motArr[o + 2] = q.i === p.i ? Math.pow(Math.sin(Math.PI * t), 0.7) : 0; b.motArr[o + 3] = 0; }
-          touched = true; }
-        if (touched) { gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.motArr); } }
-      motion.on = 1; motion.angle = 0; motion.twist = 0; motion.pivot = p.center.slice();
-      motion.bulge = Math.max(0.012, Math.min(0.04, p.radius * 0.28));
-      if (oiRaf) cancelAnimationFrame(oiRaf);
-      const t0 = performance.now();
-      const stepFn = (now) => { const k = (now - t0) / 5200;
-        if (k >= 1 || !card.isConnected) { motion.act = 0; motion.on = 0; oiRaf = 0; dirty = true; return; }
-        motion.act = Math.sin(Math.PI * Math.min(1, k * 2 % 1)) * 0.9 + 0.1; dirty = true;
-        oiRaf = requestAnimationFrame(stepFn); };
-      oiRaf = requestAnimationFrame(stepFn); };
     function drawPins(ctx, W, H) { const seen = new Set();
       for (const pin of pins) { seen.add(pin.id);
         const idxs = byName.get(pin.name); const el = pinChip(pin);
@@ -3147,20 +3082,10 @@ async function render(root) {
         card.append(h('div', { class: 'small muted' }, L('النظام: ','System: ') + p.layer + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + L(' · المصدر: Z-Anatomy CC BY-SA 4.0 (مشتق من BodyParts3D © DBCLS)',' · Source: Z-Anatomy CC BY-SA 4.0 (derived from BodyParts3D © DBCLS)'))); } // v5.231 deep card
       { const oi = oiFor(p);
         if (oi) { const d = oi.d;
-          /* Fariss 2026-12-29: a muscle with several movements ASKS
-             «عايز ياتو حركة؟» — never silently plays the first action. */
-          const jm = window.ApexJointMotion;
-          const moveIds = jm && jm.movesForMuscle ? jm.movesForMuscle(oi.k, d.a, d.move)
-            : (d.move ? [d.move] : []);
-          let choiceBox = null;
-          const playMove = (id) => { const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
-            startMuscleMotion(id, true, p.side === 'left' ? -1 : p.side === 'right' ? 1 : Math.sign(p.center[0]), p.i, moveIds); dirty = true; };
-          const askOrPlay = () => {
-            if (moveIds.length > 1 && choiceBox) {
-              choiceBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-              const first = choiceBox.querySelector('[data-move-id]'); if (first) first.focus();
-            } else if (moveIds.length === 1) playMove(moveIds[0]);
-            else { const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep }; oiContract(p); dirty = true; } };
+          /* Fariss 2026-12-30 stages 1+5: atlas joint motion was proven
+             wrong (foot muscles flying with the arm, tearing) and is
+             closed. The card keeps O/I/A and offers the identity link
+             into «الحركة المتناسقة», which asks «عايز ياتو حركة؟». */
           const oiBox = h('div', { class: 'small an-oi-box', 'data-oi': oi.k },
             h('div', null, h('b', null, '🟢 Origin · المنشأ: '), d.o + (d.oAr ? ' — ' + d.oAr : '')),
             h('div', null, h('b', null, '🔴 Insertion · المغرز: '), d.i + (d.iAr ? ' — ' + d.iAr : '')),
@@ -3171,32 +3096,18 @@ async function render(root) {
                 else { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; e.currentTarget.textContent = L('إخفاء المنشأ والمغرز','Hide origin & insertion'); } }
                 dirty = true; try { drawLabels(); } catch (err) {} } },
                 oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion')),
-              h('button', { type: 'button', class: 'pri', 'data-play-action': '1', onclick: askOrPlay },
-                moveIds.length > 1
-                  ? L('▶ شغّل الفعل — اختر الحركة أولًا','▶ Play action — choose the movement first')
-                  : L('▶ شغّل الفعل — العضلة تتحرك','▶ Play action — muscle moves'))),
-            h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording.')));
-          if (moveIds.length > 1) {
-            choiceBox = h('div', { class: 'an-move-choice', 'data-move-choice': '1', role: 'group',
-              'aria-label': L('اختر حركة العضلة','Choose the muscle movement') },
-              h('div', null, h('b', null, L('العضلة دي عندها ' + moveIds.length + ' حركات — عايز ياتو حركة؟',
-                'This muscle has ' + moveIds.length + ' movements — which one do you want?'))));
-            const row = h('div', { class: 'an-act' });
-            moveIds.forEach((id) => { const m = jm && jm.BY_ID[id];
-              row.append(h('button', { type: 'button', class: 'pri', 'data-move-id': id,
-                style: { minHeight: '48px' }, onclick: () => playMove(id) },
-                '▶ ' + (m ? m.ar + ' · ' + m.en + (m.joint ? ' (' + m.joint[0] + ')' : '') : id))); });
-            choiceBox.append(row);
-            oiBox.append(choiceBox);
-          }
+              h('button', { type: 'button', class: 'pri', 'data-hbd-link': '1',
+                onclick: () => openHbdStudio(oi.k) /* OI key is the proven muscle identity; part names may be heads/parts */ },
+                L('افتحها في الحركة المتناسقة','Open it in Coordinated Movement'))),
+            h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي. الحركة نفسها في استوديو «الحركة المتناسقة» — حركة الأطلس القديمة مقفولة لأنها ثبت خطؤها.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording. Movement itself lives in the Coordinated Movement studio — the old atlas motion is closed because it was proven wrong.')));
           card.append(oiBox); }
         else { /* Fariss 2026-12-29: fascia/tendon has no own action — offer moving the muscle under it */
           const base = oiNorm(p.en).replace(/\b(fascia|aponeurosis|retinaculum|tendon|sheath|septum|membrane)\b/g,' ').replace(/\s+/g,' ').trim();
           const under = base ? parts.find((x) => x.i !== p.i && (oiNorm(x.en) === base || oiNorm(x.en) === base + ' muscle') && oiFor(x)) : null;
           if (under) card.append(h('div', { class: 'small an-oi-box' },
-            h('div', { class: 'muted' }, L('ده غلاف/لفافة، ما عضلة — الحركة للعضلة تحته:', 'This is fascia, not a muscle — movement belongs to the muscle under it:')),
-            h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: () => { choose(under.i, true); const b = card.querySelector('[data-play-action]'); if (b) b.click(); } }, L('▶ حرّك عضلة ','▶ Move ') + dispName(under))))); } }
-      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => { const b = card.querySelector('[data-play-action]'); if (b) b.click(); else oiContract(p); dirty = true; } }); } catch (e) {} }
+            h('div', { class: 'muted' }, L('ده غلاف/لفافة، ما عضلة — الحركة للعضلة تحته في استوديو الحركة المتناسقة:', 'This is fascia, not a muscle — its movement is in the Coordinated Movement studio:')),
+            h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: () => { choose(under.i, true); openHbdStudio((oiFor(under) || {}).k || under.en); } }, L('افتح عضلة ','Open ') + dispName(under) + L(' في الحركة المتناسقة',' in Coordinated Movement'))))); } }
+      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => openHbdStudio((oiFor(p) || {}).k || p.en) }); } catch (e) {} }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       { const ob = card.querySelector('.an-oi-box'), ta = card.querySelector('.an-top-actions'); if (ob && ta) ta.after(ob); }
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
@@ -3322,344 +3233,40 @@ async function render(root) {
 
     // v5.231 Astra-failure treatment: muscle motion, lab, build-own, ready exams, languages
     const showAstraCard5228=(title,...kids)=>{quiz=null;card.hidden=false;card.textContent='';card.append(h('b',null,title),...kids);dirty=true;};
-    // v5.231 realistic muscle motion: joint-axis skinning of the distal segment on the
-    // real BodyParts3D geometry + Hill activation/force-length/force-velocity + volume bulge.
-    // ROM caps are AAOS clinical reference values; muscle parameters are documented estimates.
-    const MOTION_MOVES = (typeof window !== 'undefined' && window.ApexJointMotion && window.ApexJointMotion.MOVES) || [
-      { id:'knee-flex', ar:'ثني الركبة', en:'Knee flexion', pack:'leg', rom:135, from:0, sign:1, band:0.035, pivotFrac:0.10, twist:-8,
-        agonist:/biceps femoris|semitendinosus|semimembranosus/i, synergist:/gastrocnemius|sartorius|gracilis/i, antagonist:/quadriceps|rectus femoris|vastus/i,
-        fiberCm:9, penn:12, armCm:3.8, noteAr:'دوران داخلي مصاحب للساق + تراجع محور الركبة', noteEn:'Coupled tibial internal rotation + axis rollback' },
-      { id:'knee-ext', ar:'بسط الركبة', en:'Knee extension', pack:'leg', rom:90, from:90, to:0, sign:1, band:0.035, pivotFrac:0.06, twist:6,
-        agonist:/quadriceps|rectus femoris|vastus/i, synergist:/tensor fasciae/i, antagonist:/biceps femoris|semitendinosus|semimembranosus/i,
-        fiberCm:8, penn:15, armCm:4.6, noteAr:'آلية القفل اللولبي عند نهاية البسط', noteEn:'Screw-home locking near terminal extension' },
-      { id:'hip-flex', ar:'ثني الورك', en:'Hip flexion', pack:'leg', rom:120, from:0, sign:-1, band:0.05, pivotFrac:0.18, twist:0,
-        agonist:/iliopsoas|psoas major|iliacus/i, synergist:/rectus femoris|sartorius|tensor fasciae|pectineus/i, antagonist:/gluteus maximus|biceps femoris|semitendinosus/i,
-        fiberCm:10, penn:8, armCm:5.5, noteAr:'ذراع عزم أكبر في منتصف المدى', noteEn:'Moment arm peaks mid-range' },
-      { id:'hip-ext', ar:'بسط الورك', en:'Hip extension', pack:'leg', rom:25, from:0, sign:1, band:0.05, pivotFrac:0.30, twist:0,
-        agonist:/gluteus maximus/i, synergist:/biceps femoris|semitendinosus|semimembranosus|adductor magnus/i, antagonist:/iliopsoas|psoas|rectus femoris/i,
-        fiberCm:13, penn:5, armCm:6.5, noteAr:'المدى محدود بالأربطة الأمامية للورك', noteEn:'Range limited by anterior hip ligaments' },
-      { id:'ankle-dorsi', ar:'رفع القدم (ثني ظهري)', en:'Dorsiflexion', pack:'leg', rom:20, from:0, sign:-1, band:0.025, pivotFrac:0.04, twist:3, axisTilt:0.18,
-        agonist:/tibialis anterior/i, synergist:/extensor hallucis|extensor digitorum longus|fibularis tertius/i, antagonist:/gastrocnemius|soleus/i,
-        fiberCm:7, penn:10, armCm:3.5, noteAr:'محور كاحل مائل: رفع مع انقلاب خارجي خفيف', noteEn:'Oblique ankle axis: dorsiflexion + slight eversion' },
-      { id:'ankle-plantar', ar:'دفع القدم (ثني أخمصي)', en:'Plantarflexion', pack:'leg', rom:50, from:0, sign:1, band:0.025, pivotFrac:0.14, twist:-4, axisTilt:0.18,
-        agonist:/gastrocnemius|soleus/i, synergist:/fibularis longus|fibularis brevis|tibialis posterior/i, antagonist:/tibialis anterior/i,
-        fiberCm:5, penn:25, armCm:5.0, noteAr:'وتر أخيل مرن: الألياف تقصر أقل من حركة المفصل', noteEn:'Elastic Achilles tendon: fibers shorten less than joint moves' },
-      { id:'elbow-flex', ar:'ثني المرفق', en:'Elbow flexion', pack:'arm', rom:145, from:0, sign:-1, band:0.03, pivotFrac:0.08, twist:0,
-        agonist:/biceps brachii|brachialis/i, synergist:/brachioradialis/i, antagonist:/triceps brachii/i,
-        fiberCm:12, penn:0, armCm:4.5, noteAr:'ذراع عزم الذراعية تبلغ ذروتها قرب 90°', noteEn:'Biceps moment arm peaks near 90°' },
-      { id:'elbow-ext', ar:'بسط المرفق', en:'Elbow extension', pack:'arm', rom:120, from:120, to:0, sign:-1, band:0.03, pivotFrac:0.06, twist:0,
-        agonist:/triceps brachii/i, synergist:/anconeus/i, antagonist:/biceps brachii|brachialis/i,
-        fiberCm:9, penn:15, armCm:2.5, noteAr:'النتوء المرفقي يطيل ذراع العزم', noteEn:'Olecranon lengthens the moment arm' },
-    ];
-    const motionFind = (re, sideSign) => { const want = sideSign > 0 ? 'right' : 'left'; /* model: right x>0, left x<0 */
-      const score = (p) => (p.side === want ? 2 : Math.sign(p.center[0]) === sideSign ? 1 : 0);
-      return parts.filter((p) => re.test(p.en || ''))
-        .sort((a, b) => (score(b) - score(a)) || (b.radius - a.radius))[0] || null; };
-    const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.segOn = 0; motion.world = null; motion.angle = 0; motion.twist = 0; motion.act = 0; motion.trans = [0,0,0]; dirty = true; };
-    function startMuscleMotion(presetId, autoplay, side, preferredIdx, allowedMoveIds) {
-      if (curSys !== 'skeleton' && !layerOn.skeleton) setLayer('skeleton', true).catch(() => {});
-      const preferred = preferredIdx != null ? parts[preferredIdx] : null;
-      let sideSign = side ? Math.sign(side)
-        : preferred && preferred.side === 'left' ? -1
-        : preferred && preferred.side === 'right' ? 1
-        : preferred ? (Math.sign(preferred.center[0]) || 1) : 1;
-      let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
-      let load = 30;
-      let speed = 1;
-      let act = 0;
-      let agonist = null;
-      let session = null;
-      let lastReadoutAt = -Infinity;
-      let destroyed = false;
-
-      const out = h('div', { class: 'small an-motion-readout', 'data-motion-out': '1', role: 'status' });
-      const detailsOut = h('div', { class: 'small muted an-motion-details' });
-      const slider = h('input', { type: 'range', min: '0', max: String(mv.rom), value: String(mv.from || 0), step: '0.1', 'aria-label': L('زاوية المفصل بالدرجات', 'Joint angle in degrees') });
-      const loadSlider = h('input', { type: 'range', min: '0', max: '100', value: '30', step: '5', 'aria-label': L('الحمل الخارجي', 'External load') });
-      const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-      const rangeOf = (m) => {
-        let from = m.from || 0;
-        let to = m.to == null ? m.rom : m.to;
-        if (agonist && /rotatores|\brotator\b|multifidus|interspinal|intertransversar/i.test(agonist.en || '') && /^(trunk|neck)-/.test(m.id)) {
-          to = Math.min(to, 8);
-        }
-        return { from, to };
-      };
-      const newSession = (preserve) => {
-        const range = rangeOf(mv);
-        const old = preserve && session ? session.sample(performance.now()) : null;
-        session = window.ApexMotionSession.create({
-          from: range.from, to: range.to, speed, reduced: reduced(),
-          phase: old ? old.phase : 0,
-          direction: old ? old.direction : 1
-        });
-        slider.min = String(Math.min(range.from, range.to));
-        slider.max = String(Math.max(range.from, range.to));
-        return session;
-      };
-      const frameCamera = (pivot) => {
-        const E = window.ApexMotionEngine;
-        const range = rangeOf(mv);
-        const points = [pivot.slice(), agonist.center.slice()];
-        if (E && motion.skeleton) {
-          const seg = E.segmentForMove(mv.id, sideSign);
-          const cap = seg && motion.skeleton.capsules[seg];
-          if (cap) {
-            points.push(cap[0].slice(), cap[1].slice());
-            const endWorld = E.fk(E.poseForMove(mv.id, range.to, sideSign, motion.skeleton));
-            if (endWorld[seg]) {
-              points.push(E.applyT(endWorld[seg], cap[0]), E.applyT(endWorld[seg], cap[1]));
-            }
-          }
-        }
-        const lo = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k])));
-        const hi = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k])));
-        const target = lo.map((v, k) => (v + hi[k]) / 2);
-        const radius = Math.max(0.16, ...points.map((p) => Math.hypot(p[0] - target[0], p[1] - target[1], p[2] - target[2])));
-        const frontal = /-(abd|add|latflex)$/.test(mv.id) || /scap-(elev|depress|uprot|downrot)$/.test(mv.id);
-        const axial = /-(rot|pron|sup|medrot|latrot)$/.test(mv.id);
-        const yaw = frontal ? 0 : axial ? sideSign * 0.72 : sideSign * Math.PI / 2;
-        goto({ yaw, pitch: 0.05, dist: Math.max(0.72, radius * (innerWidth < 760 ? 3.4 : 2.9)), t: target });
-      };
-      const setup = () => {
-        const pref = preferredIdx != null ? parts[preferredIdx] : null;
-        const prefSide = pref && pref.side === 'left' ? -1 : pref && pref.side === 'right' ? 1 : pref ? Math.sign(pref.center[0]) : 0;
-        agonist = (pref && (prefSide === sideSign || Math.abs(pref.center[0]) <= 0.02))
-          ? pref : motionFind(mv.agonist, sideSign);
-        if (!agonist) {
-          stopMotion();
-          out.textContent = L('جارٍ تحميل عضلات الطرف…', 'Loading limb muscles…');
-          window.__apexPendingMotion = mv.id;
-          open('muscles', mv.pack);
-          return null;
-        }
-        applyMotionWeights(mv, agonist.center, sideSign);
-        const pivot = (() => {
-          const E = window.ApexMotionEngine;
-          const dof = E && E.DOF[mv.id];
-          const C = motion.skeleton && motion.skeleton.centers;
-          if (!dof || !C) return agonist.center.slice();
-          const key = dof[0] === 'trunk' ? 'thoracic' : dof[0] === 'neck' ? 'neck'
-            : (C[dof[0]] ? dof[0] : dof[0] + (sideSign < 0 ? 'L' : 'R'));
-          return (C[key] || agonist.center).slice();
-        })();
-        motion.pivot = pivot;
-        const baseAx = mv.axis || [1, 0, mv.axisTilt || 0];
-        const ax = sideSign > 0 ? baseAx.slice() : [baseAx[0], -baseAx[1], -baseAx[2]];
-        const m = Math.hypot(...ax) || 1;
-        motion.axis = ax.map((v) => v / m);
-        motion.on = 1;
-        sel = agonist.i;
-        dimOthers = false;
-        frameCamera(pivot);
-        return agonist;
-      };
-
-      const commitPose = (sample, forceReadout) => {
-        const joint = sample.jointDeg;
-        const vel = sample.velocityDegSec;
-        const range = rangeOf(mv);
-        const frac = Math.max(0, Math.min(1, joint / mv.rom));
-        const arm = __motionMath.momentArmCm(mv.armCm, frac);
-        const l = __motionMath.fiberLength(joint, range.from, range.to, arm, mv.fiberCm);
-        const targetAct = Math.max(0.08, Math.min(1, 0.18 + load / 130 + 0.35 * Math.sin(Math.PI * frac)));
-        act = __motionMath.activationStep(act, sample.playing || joint !== range.from ? targetAct : 0.05, sample.dtMs || 16);
-        const dir = Math.sign(range.to - range.from) || 1;
-        const fiberVel = (vel * dir * Math.PI / 180) * arm / mv.fiberCm;
-        const fL = __motionMath.forceLength(l);
-        const fV = __motionMath.forceVelocity(fiberVel);
-        const fP = __motionMath.passiveForce(l);
-        const fTot = __motionMath.hillForce(act, l, fiberVel);
-        const penn = __motionMath.pennationDeg(mv.penn, l);
-        const torque = fTot * Math.cos(penn * Math.PI / 180) * (arm / mv.armCm);
-
-        let measured = null;
-        const E = window.ApexMotionEngine;
-        if (E && motion.skeleton) {
-          const world = E.fk(E.poseForMove(mv.id, joint, sideSign, motion.skeleton));
-          motion.world = world;
-          motion.moveId = mv.id;
-          motion.jointDeg = joint;
-          motion.velocityDegSec = vel;
-          motion.phase = sample.phase;
-          const q = new Float32Array(E.SEGMENTS.length * 4), t = new Float32Array(E.SEGMENTS.length * 3);
-          E.SEGMENTS.forEach((segId, i) => {
-            const T = world[segId];
-            q.set(T.q, i * 4);
-            t.set(T.t, i * 3);
-          });
-          motion.segQ = q;
-          motion.segT = t;
-          motion.segOn = 1;
-          measured = E.measureMove(mv.id, sideSign, motion.skeleton, world);
-          motion.measuredDeg = measured ? measured.angleDeg : null;
-        }
-        motion.angle = mv.sign * joint * Math.PI / 180;
-        motion.trans = [0, 0, 0];
-        motion.twist = 0;
-        motion.act = act;
-        motion.bulge = __motionMath.bulgeMeters(Math.max(0.03, agonist.radius * 0.4), l, act);
-        if (document.activeElement !== slider) slider.value = String(joint.toFixed(1));
-
-        const now = performance.now();
-        if (forceReadout || now - lastReadoutAt >= 120 || sample.holding || !sample.playing) {
-          lastReadoutAt = now;
-          const phase = sample.holding ? L('ثبات عند نهاية المدى', 'Hold at end range')
-            : Math.abs(vel) < 2 ? L('ثبات (أيزومتري)', 'Isometric hold')
-            : (vel > 0) === (range.to > range.from)
-              ? L('تقصير (مركزي)', 'Shortening (concentric)')
-              : L('إطالة تحت حمل (لامركزي)', 'Lengthening under load (eccentric)');
-          const measuredText = measured
-            ? L(' · دوران القطعة المقاس ', ' · measured segment rotation ') + measured.angleDeg.toFixed(1) + '°'
-            : L(' · انزلاق لا دوران', ' · glide, not rotation');
-          out.textContent = (mv.joint ? mv.joint[1] + ' · ' + mv.joint[0] + ' — ' : '') + mv.en + ' · ' + mv.ar + ' · ' + joint.toFixed(1) + '°/' + mv.rom + '°'
-            + measuredText + ' · ' + phase
-            + '\n' + L('الجهة: ', 'Side: ') + (sideSign > 0 ? L('يمين', 'right') : L('يسار', 'left'))
-            + ' · ' + L('العضلة: ', 'Muscle: ') + dispName(agonist)
-            + ' · ' + L('السرعة ', 'Speed ') + speed + '×';
-          detailsOut.textContent =
-            L('تفعيل تقديري ', 'Estimated activation ') + Math.round(act * 100) + '% · '
-            + L('طول الليف ', 'Fiber length ') + Math.round(l * 100) + '% · fL ' + fL.toFixed(2)
-            + ' · fV ' + fV.toFixed(2) + ' · ' + L('قوة سلبية ', 'Passive ') + fP.toFixed(2)
-            + ' · ' + L('قوة كلية ', 'Total force ') + Math.round(fTot * 100) + '%'
-            + '\n' + L('ذراع العزم ', 'Moment arm ') + arm.toFixed(1) + ' cm · '
-            + L('زاوية التريّش ', 'Pennation ') + Math.round(penn) + '° · '
-            + L('عزم نسبي ', 'Relative torque ') + Math.round(torque * 100) + '%'
-            + '\n' + L('مؤازرات (برتقالي): ', 'Synergists (orange): ') + ((window.__apexMotionRoles?.synergist || []).join(', ') || '—')
-            + '\n' + L('مضادة (أزرق): ', 'Antagonist (blue): ') + ((window.__apexMotionRoles?.antagonist || []).slice(0, 4).join(', ') || '—')
-            + '\n' + lt(mv.noteAr, mv.noteEn)
-            + '\n' + L('مصدر المدى: ', 'ROM source: ') + (mv.romSource === 'approx' ? L('تقريبي سريري معلن', 'declared clinical approximation') : 'AAOS');
-        }
-        dirty = true;
-        return sample;
-      };
-
-      const playBtn = h('button', { type: 'button', class: 'pri' }, L('▶ شغّل الحركة', '▶ Play motion'));
-      const syncPlay = () => {
-        playBtn.textContent = session && session.playing ? L('⏸ أوقف', '⏸ Pause') : L('▶ شغّل الحركة', '▶ Play motion');
-      };
-      const stopLoop = () => {
-        if (motionRaf) cancelAnimationFrame(motionRaf);
-        motionRaf = 0;
-      };
-      const loop = (now) => {
-        if (destroyed || !card.isConnected || !session || !session.playing) {
-          motionRaf = 0;
-          syncPlay();
-          return;
-        }
-        commitPose(session.advance(now), false);
-        motionRaf = requestAnimationFrame(loop);
-      };
-      const startLoop = () => {
-        stopLoop();
-        motionRaf = requestAnimationFrame(loop);
-      };
-      playBtn.addEventListener('click', () => {
-        const now = performance.now();
-        const sample = session.toggle(now);
-        syncPlay();
-        commitPose(sample, true);
-        if (session.playing) startLoop(); else stopLoop();
-      });
-      slider.addEventListener('input', () => {
-        stopLoop();
-        const sample = session.setJoint(+slider.value, performance.now());
-        syncPlay();
-        commitPose(sample, true);
-      });
-      loadSlider.addEventListener('input', () => {
-        load = +loadSlider.value;
-        commitPose(session.sample(performance.now()), true);
-      });
-
-      const moveSel = h('select', { 'data-motion-select': '1', 'aria-label': L('اختر حركة المفصل', 'Choose joint movement'), style: { maxWidth: '100%', minHeight: '44px' } });
-      {
-        const allowed = Array.isArray(allowedMoveIds) && allowedMoveIds.length > 1
-          ? MOTION_MOVES.filter((m) => allowedMoveIds.includes(m.id)) : MOTION_MOVES;
-        const groups = {};
-        allowed.forEach((m) => {
-          const g = m.joint ? m.joint[1] + ' · ' + m.joint[0] : 'Joint';
-          (groups[g] = groups[g] || []).push(m);
-        });
-        Object.keys(groups).forEach((g) => {
-          const og = document.createElement('optgroup');
-          og.label = g;
-          groups[g].forEach((m) => {
-            const op = document.createElement('option');
-            op.value = m.id;
-            op.textContent = m.en + ' · ' + m.ar;
-            og.append(op);
-          });
-          moveSel.append(og);
-        });
-        moveSel.value = mv.id;
-        moveSel.addEventListener('change', () => {
-          const m = MOTION_MOVES.find((x) => x.id === moveSel.value);
-          if (!m) return;
-          stopLoop();
-          mv = m;
-          act = 0;
-          if (!setup()) return;
-          newSession(false);
-          syncPlay();
-          commitPose(session.sample(performance.now()), true);
-        });
-      }
-      const sideBtn = h('button', { class: 'an-chip', type: 'button' },
-        sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left'));
-      sideBtn.addEventListener('click', () => {
-        const wasPlaying = session.playing;
-        sideSign = -sideSign;
-        sideBtn.textContent = sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left');
-        if (!setup()) return;
-        newSession(true);
-        if (wasPlaying) session.play(performance.now());
-        syncPlay();
-        commitPose(session.sample(performance.now()), true);
-        if (session.playing) startLoop();
-      });
-      const speedBtn = h('button', { class: 'an-chip', type: 'button' }, L('السرعة 1×', 'Speed 1×'));
-      speedBtn.addEventListener('click', () => {
-        speed = speed >= 2 ? 0.5 : speed * 2;
-        speedBtn.textContent = L('السرعة ', 'Speed ') + speed + '×';
-        commitPose(session.setSpeed(speed, performance.now()), true);
-      });
-      const resetBtn = h('button', { type: 'button' }, L('تصفير', 'Reset'));
-      resetBtn.addEventListener('click', () => {
-        stopLoop();
-        act = 0;
-        syncPlay();
-        commitPose(session.reset(performance.now()), true);
-      });
-      const endBtn = h('button', { type: 'button' }, L('إنهاء', 'End'));
-      endBtn.addEventListener('click', () => {
-        destroyed = true;
-        stopLoop();
-        stopMotion();
-        card.classList.remove('an-motion-card');
-        card.hidden = true;
-      });
-      const details = h('details', { class: 'an-motion-details-wrap' },
-        h('summary', null, L('تفاصيل العضلة والحمل', 'Muscle and load details')),
-        h('div', { class: 'small muted' }, L('الحمل الخارجي', 'External load')),
-        loadSlider,
-        detailsOut,
-        h('div', { class: 'small muted' }, L('القطعة البعيدة وأبناؤها يدورون حول محور المفصل، وبطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد. المحور مشتق هندسيًا وتقريبي، ونموذج Hill بمعاملات تقديرية، والفعل بمرجع Snell — لا محاكاة مريض بعينه ولا تشخيص.',
-          'The distal segment and its children rotate about the joint axis, the belly bulges volume-preserving, and the antagonist stretches. The axis is derived and approximate; Hill parameters are estimates; actions follow Snell as reference — not patient-specific and not diagnosis.')));
-
-      if (!setup()) return;
-      newSession(false);
-      showAstraCard5228(L('💪 عضلات أثناء العمل — محاكاة تعليمية تقريبية', '💪 Muscles in motion — approximate educational simulation'),
-        h('div', { class: 'an-act an-motion-select-row' }, moveSel),
-        out,
-        slider,
-        h('div', { class: 'an-act an-motion-controls' }, playBtn, sideBtn, speedBtn, resetBtn, endBtn),
-        details);
-      card.classList.add('an-motion-card');
-      commitPose(session.sample(performance.now()), true);
-      if (autoplay) playBtn.click();
+    /* Fariss 2026-12-30 stage 1: the atlas joint-motion engine
+       (apex-joint-motion.js + apex-motion-engine.js, segment skinning
+       in this viewer) was proven wrong on device — foot muscles flew
+       with the arm, 92/128 parts tore — so it is deleted from the
+       student experience, not patched. No button here can play it:
+       every former entry point redirects to the «الحركة المتناسقة»
+       studio (Human-Body-Diagram core), with the muscle preselected
+       when one is named. Muscle cards, O/I/A, search and peeling in
+       the atlas are untouched. */
+    function openHbdStudio(muscleName) {
+      const H = window.APEX_HBD;
+      if (H && muscleName && H.openForMuscle) { H.openForMuscle(muscleName); return true; }
+      if (H && H.open) { H.open(); return true; }
+      toast(L('استوديو الحركة المتناسقة لسه بيتحمّل — جرّب بعد لحظة','Coordinated Movement studio is still loading — try again in a moment'), 'err');
+      return false;
     }
+    /* Compat name for older callers/tests: redirects, never plays
+       atlas motion. */
+    function startMuscleMotion() { return openHbdStudio(); }
+    /* Identity link back: exact English name only, proven against the
+       atlas index before any jump is offered or taken. */
+    const exactAtlasEntry = (name) => {
+      const want = String(name || '').trim().toLowerCase();
+      if (!want) return null;
+      return globalIndex().find((e) => String(e.en || '').trim().toLowerCase() === want) || null;
+    };
+    const hasPartExact = (name) => !!exactAtlasEntry(name);
+    const openPartByName = (name) => {
+      const e = exactAtlasEntry(name);
+      if (!e) return false;
+      pendingSelect = e.name;
+      const tg = sysTarget(e); open(tg[0], tg[1]);
+      return true;
+    };
 
     // v5.235 distinctive real lab apps (ar/en only): data-driven, reference-linked.
     const LAB_EXTRA = {
@@ -3698,7 +3305,7 @@ async function render(root) {
       const data=await loadLower();const chapApps=[];const lessonApps=[];
       if(data){const seen=new Set();data.lessons.forEach(l=>{if(!seen.has(l.chapter)){seen.add(l.chapter);chapApps.push(['📖 فصل '+l.chapter+': '+l.titleAr,'📖 Chapter '+l.chapter+': '+l.titleEn,()=>drawLesson(l)]);}
         lessonApps.push(['🦵 '+l.id+' '+l.titleAr,'🦵 '+l.id+' '+l.titleEn,()=>drawLesson(l)]);});}
-      const motionApps=[]; /* v10: 64 movements live in the grouped select inside Muscles in motion, not as 64 buttons */const extraApps=Object.keys(LAB_EXTRA).map(k=>[LAB_EXTRA[k].ar,LAB_EXTRA[k].en,()=>startLabExtra(k)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['💪 عضلات أثناء العمل','Muscles in motion',()=>startMuscleMotion()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],...extraApps,...sysApps,...chapApps,...motionApps,...lessonApps];
+      const motionApps=[]; /* v10: 64 movements live in the grouped select inside Muscles in motion, not as 64 buttons */const extraApps=Object.keys(LAB_EXTRA).map(k=>[LAB_EXTRA[k].ar,LAB_EXTRA[k].en,()=>startLabExtra(k)]);const apps=[['🩸 رحلة الدم','Blood journey',()=>drawBloodJourney()],['🎯 مركز الامتحان','Exam command',()=>drawExamCommand()],['⌨️ اكتب الاسم','Type name',()=>startTypeGame()],['🎓 درس موجّه','Guided lesson',()=>startGuidedLesson()],['🩺 حالة مريض','Patient case',()=>startCaseGame()],['الحركة المتناسقة','Coordinated movement',()=>openHbdStudio()],['🦵 الطرف السفلي','Lower limb',()=>drawLower()],['🏆 تحديات وتركيز','Challenges & focus',()=>startChallengeHub()],['🛠 اصنع تطبيقك','Build your own',()=>startBuildOwn()],['📝 امتحانات جاهزة','Ready exams',()=>startReadyExam()],...extraApps,...sysApps,...chapApps,...motionApps,...lessonApps];
       showAstraCard5228(L('🧪 مختبر طبي — '+apps.length+' تطبيقًا مصغرًا','🧪 Medical lab — '+apps.length+' mini apps'),h('div',{class:'an-act'},...apps.map(a=>h('button',{class:'an-chip',type:'button',onclick:a[2]},lt(a[0],a[1])))),
       h('div',{class:'small muted'},L(apps.length+' مدخلًا طبيًا حقيقيًا (أنظمة+فصول+حركات+تطبيقات مميزة+142 درسًا) مقابل 158 تطبيقًا عامًا عند Astra — كل مدخل يفتح محتوى فعليًا مربوطًا بمرجعك.','Real medical entries (systems+chapters+motions+142 lessons) vs Astra 158 general apps — every entry opens actual reference-linked content.')));}
     // v5.235 Build-your-own: compose a mini-app from reference lessons
@@ -3948,12 +3555,12 @@ async function render(root) {
         h('button',{type:'button',onclick:async()=>{try{await navigator.clipboard.writeText(report());toast(L('نُسخ التقرير','Report copied'),'ok');}catch(e){toast(report(),'ok');}}},L('انسخ التقرير','Copy report'))),
       h('div',{class:'small muted'},L('المجموعات والتقارير محلية على جهازك؛ لا رفع ولا مشاركة تلقائية، ولا ترتيب وهمي.','Groups and reports stay local; no automatic upload or sharing, and no fake leaderboard.')));
       render();renderGroups();paintFocus();}
-    if (window.__apexPendingMotion) { const pm = window.__apexPendingMotion; window.__apexPendingMotion = null; setTimeout(() => startMuscleMotion(pm), 60); }
+    if (window.__apexPendingMotion) { window.__apexPendingMotion = null; /* old atlas motion closed 2026-12-30: pending requests are dropped, never played */ }
     window.__apexHeart240 = { open: function () { open('cardiovascular', 'heart'); var pump = function () { var A = window.__anatomy; return (A && A.startHeartPump) ? A.startHeartPump({}) : startHeartPump({}); }; var r = pump(); if (r && r.ok) return r; var tries = 0; var iv = setInterval(function () { var rr = pump(); if ((rr && rr.ok) || ++tries > 240) clearInterval(iv); }, 250); return { ok: true, pending: true }; } };
     window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, pickHit, surfaceAnchorAt, get selAnchor() { return selAnchor; }, pins: () => pins.map((x) => ({ ...x })), get pinMode() { return pinMode; }, togglePinMode, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, setHighlight: (idxs) => { hlSet = idxs && idxs.length ? new Set(idxs) : null; dirty = true; return hlSet ? hlSet.size : 0; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, segQ: undefined, segT: undefined, skeleton: undefined, world: motion.world ? Object.fromEntries(Object.entries(motion.world).map(([k, T]) => [k, { q: T.q.map(v => +v.toFixed(4)), t: T.t.map(v => +v.toFixed(4)) }])) : null, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length, segW: batches.flatMap((b)=>b.segs.filter((sg)=>/radius|flexor carpi radialis|antebrachial fascia|biceps brachii/i.test(parts[sg.pi]?.en||'')).map((sg)=>{let mx=0;for(let v=0;v<sg.vc;v++)mx=Math.max(mx,b.motArr[(sg.v0+v)*4]);return {en:parts[sg.pi].en,side:parts[sg.pi].side||'',w:+mx.toFixed(2)};})) }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       setColorMode: (mode) => { let n = 0; for (const p of parts) { if (!p._origColor) p._origColor = (p.color || [0.85,0.83,0.78]).slice(0,3); const c = window.ApexStudioColor ? window.ApexStudioColor(p, mode) : null; if (c && (!p.color || Math.abs(c[0]-p.color[0])>0.004 || Math.abs(c[1]-p.color[1])>0.004 || Math.abs(c[2]-p.color[2])>0.004)) { p.color = c; n++; } } if (n) { buildBatches(); dirty = true; } return n; } /* perf: no full GPU rebuild when colours already match */, snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
-      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac, axis) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); if (axis != null) clipAxis = Math.max(0, Math.min(2, Number(axis) | 0)); dirty = true; return { clipOn, clipFrac, clipAxis }; }, get clip() { return { clipOn, clipFrac, clipAxis }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(k === 'skin' ? 0.3 : 1, Number(v))); /* skin cap: presets/show-all/restore can never make skin opaque; only the explicit opacity slider (direct assignment) may raise it */ if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; }, oiFor, oiEndpoints, get oiShow() { return oiShow; }, oiContract /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }), openRegion, exitRegion, get regionId() { return regionId; }, regionState: () => ({ id: regionId, sysOff: [...regionSysOff], sideOff: [...regionSideOff], partOff: [...regionPartOff], visible: parts.filter((p) => p.visible).length }) };
+      projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac, axis) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); if (axis != null) clipAxis = Math.max(0, Math.min(2, Number(axis) | 0)); dirty = true; return { clipOn, clipFrac, clipAxis }; }, get clip() { return { clipOn, clipFrac, clipAxis }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(k === 'skin' ? 0.3 : 1, Number(v))); /* skin cap: presets/show-all/restore can never make skin opaque; only the explicit opacity slider (direct assignment) may raise it */ if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; }, oiFor, oiEndpoints, get oiShow() { return oiShow; }, openHbdStudio, hasPartExact, openPartByName, layerOpacity: () => ({ ...layerOpacity }), openRegion, exitRegion, get regionId() { return regionId; }, regionState: () => ({ id: regionId, sysOff: [...regionSysOff], sideOff: [...regionSideOff], partOff: [...regionPartOff], visible: parts.filter((p) => p.visible).length }) };
     if (pendingSelect) { const nm = pendingSelect; pendingSelect = null; const hit = parts.find((p) => p.name === nm) || parts.find((p) => (p.en || '').toLowerCase() === String(nm).toLowerCase().replace(/ \(right\)| \(left\)/, '')); if (hit) choose(hit.i, true); }
   }
 }

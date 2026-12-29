@@ -116,7 +116,7 @@ try{
    await browser.setViewport(w,h); await sleep(600);
    let g=await ev(GEO); console.log(label+' closed '+JSON.stringify(g));
    check(g.tray.length===4,label+' tray='+g.tray.length);
-   check(g.topButtons<=1&&g.topSearch,label+' top buttons/search');
+   check(g.topButtons<=2&&g.topSearch,label+' top buttons/search (search + الحركة المتناسقة entry)');
    check(g.coverPx===0,label+' coverPx='+g.coverPx);
    check(g.outside===0&&g.horizOverflow<=0,label+' outside/overflow');
    check(g.stage.h>150,label+' stage h='+g.stage.h);

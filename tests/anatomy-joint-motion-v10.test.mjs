@@ -75,18 +75,19 @@ t('resolver: no fake joint for eye/larynx/tendon/hyoid',
   J.moveForMuscle('quadratus plantae', 'Straightens pull of flexor digitorum longus') === null);
 t('new approx ROM declared, not AAOS', ['finger-opp','toe-tmt-flex','rib-elev','rib-depress','coccyx-flex']
   .every((id) => J.BY_ID[id].romSource === 'approx'));
-t('engine reads registry', vt.includes('window.ApexJointMotion.MOVES'));
+t('viewer does not read registry (closed 2026-12-30)', !vt.includes('window.ApexJointMotion'));
 t('shader declares motTrans uniform', vt.includes('uniform vec3 motTrans;'));
 t('engine sets motTrans uniform', vt.includes("U(prg, 'motTrans')"));
-t('segment-restricted weights (engine2 classify)', vt.includes('ApexMotionEngine') && vt.includes('skinVertex'));
-t('axial distribution (engine2 FK)', vt.includes('poseForMove'));
-t('left side mirrors axis', vt.includes('[baseAx[0], -baseAx[1], -baseAx[2]]'));
-t('grouped select, not 64 chips', vt.includes('data-motion-select') && vt.includes('const motionApps=[]'));
-t('card play resolves movement + side', vt.includes('movesForMuscle(oi.k, d.a, d.move)') &&
-  vt.includes('Math.sign(p.center[0])'));
-t('select + readout name movement English+Arabic',
-  vt.includes("op.textContent = m.en + ' · ' + m.ar") &&
-  vt.includes("mv.en + ' · ' + mv.ar") && vt.includes("m.joint[1] + ' · ' + m.joint[0]"));
-t('index loads registry v10', index.includes('apex-joint-motion.js?v=10'));
+t('no engine2 skinning in viewer', !vt.includes('ApexMotionEngine') && !vt.includes('skinVertex'));
+t('no engine2 FK in viewer', !vt.includes('poseForMove'));
+t('no atlas axis mirroring left', !vt.includes('baseAx'));
+t('no motion select/chips; lab entry redirects to studio', !vt.includes('data-motion-select') && vt.includes('const motionApps=[]'));
+/* Fariss 2026-12-30 stage 1: registry data kept for reference but
+   NOT loaded by the app; no card/select can play atlas motion. */
+t('card has no atlas play resolver', !vt.includes('movesForMuscle(oi.k'));
+t('no motion select/readout in viewer', !vt.includes('data-motion-select'));
+t('index does NOT load registry or motion engine',
+  !index.includes('apex-joint-motion.js') && !index.includes('apex-motion-engine.js'));
+t('card redirects to coordinated studio', vt.includes('افتحها في الحركة المتناسقة'));
 console.log(pass + '/' + (pass + fail) + ' PASS');
 process.exit(fail ? 1 : 0);

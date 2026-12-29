@@ -73,18 +73,17 @@ ok(!forearm.allowed.includes('upperArmR') && forearm.allowed.includes('forearmR'
 ok(E.skeletonKey(sk).length > 100, 'skin cache skeleton fingerprint exists');
 
 // Viewer wiring: one commit path, compact card, declared side, no old clock.
-ok(vt.includes('ApexMotionSession.create') && vt.includes('commitPose(session.advance(now)'),
-  'viewer commits one session sample');
+ok(!vt.includes('ApexMotionSession.create') && !vt.includes('commitPose'),
+  'viewer has no motion session (atlas motion closed 2026-12-30)');
 ok(!vt.includes('const dur = (reduced ? 4200 : 2400) / speed'),
   'old fixed-duration clock deleted');
-ok(vt.includes("p.side === 'left' ? -1 : p.side === 'right' ? 1"),
-  'declared anatomical side wins over screen position');
-ok(vt.includes('an-motion-card') && vt.includes('measured segment rotation'),
-  'compact card + measured readout');
-ok(vt.includes('p._skinKey !== skinKey'), 'stale skin weights invalidated');
+ok(!vt.includes('sideSign'), 'no atlas motion side logic (closed)');
+ok(!vt.includes('an-motion-card') && vt.includes('افتحها في الحركة المتناسقة'),
+  'no motion card; identity link to studio');
+ok(!vt.includes('_skinKey'), 'no skin weights in viewer (closed)');
 ok(msk.includes('ApexMotionSession.create') && !msk.includes('state.t += dt / 2.5'),
   'MSK core uses same deterministic session');
-ok(index.indexOf('apex-motion-session.js') < index.indexOf('apex-motion-engine.js'),
-  'session loads before motion consumers');
+ok(index.includes('apex-motion-session.js') && !index.includes('apex-motion-engine.js'),
+  'session kept for MSK core; atlas motion engine not loaded');
 
 console.log(`anatomy-motion-session ${n}/${n} PASS`);

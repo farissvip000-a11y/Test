@@ -8,9 +8,9 @@ const vt = readFileSync(new URL('../apex-vt.js', import.meta.url), 'utf8');
 const oi = readFileSync(new URL('../apex-muscle-oi-data.js', import.meta.url), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 // Shell joins a limb movement only when it is that limb's own skin/fascia
-ok(vt.includes('ApexMotionEngine'), 'engine2 classification gates shell by segment');
+ok(!vt.includes('ApexMotionEngine'), 'no atlas segment gating (closed 2026-12-30)');
 ok(!vt.includes('const legShell ='), 'old leg-shell patch deleted');
-ok(vt.includes('skinVertex'), 'capsule skinning replaces shell gates');
+ok(!vt.includes('skinVertex'), 'no capsule skinning in viewer (closed)');
 ok(!vt.includes('const shellOk = shell && (region !=='), 'old any-shell gate gone');
 ok(!vt.includes('sheetH'), 'axial whole-trunk sheets classified axial (engine2), patch deleted');
 // Latissimus + sheet/shoulder/trunk muscles: anatomical endpoint fractions
