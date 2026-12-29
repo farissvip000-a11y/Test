@@ -1,0 +1,28 @@
+{
+ "zolai_report_commit": "37993ee476dfc65aefae295e3fa672ac27c213a6",
+ "zolai_report_path": "outbox/report-10-relay-unreachable-2026-12-29.md",
+ "report_committed_at": "2026-12-29T12:15:18Z",
+ "report_content_sha": "eabbe7fd6a970361f79c675d2bc871aa32114e6b6ea8d08c0d821eb25c11fc74",
+ "report_blob_sha": "e68197f0b8ec92d3e0e2ce6a42da7285644d9b62",
+ "gate_checked_at": "2026-12-29T12:18:02Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "10",
+ "base_commit": "9c4b5b6ad51cceeb6118ab0edc62750e8db2ba91",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.37"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.37"
+ },
+ "tests": {
+  "summary": "muse-relay-unreachable 11/11, inbox-race 5/5, send-race 6/6, poll-5s 15/15, verify-race 9/9, box-identity 8/8, relay-online PASS, link-autoverify 11/11, precache PASS; register-autoretry hangs pre-existing not claimed; see zolai report",
+  "report_path": "outbox/report-10-relay-unreachable-2026-12-29.md"
+ }
+}
