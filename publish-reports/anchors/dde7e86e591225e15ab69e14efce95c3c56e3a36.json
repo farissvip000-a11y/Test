@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "dde7e86e591225e15ab69e14efce95c3c56e3a36",
+ "zolai_report_path": "outbox/report-10-msk-rig-2026-12-29.md",
+ "report_committed_at": "2026-12-29T10:04:08Z",
+ "report_content_sha": "5d20b66c37937c070c59c25989a577e0f90f55adb6434e663dbc91ef029d7dd9",
+ "report_blob_sha": "33c03f4306fcb2d77edc9ae1229c78c585ff35d9",
+ "gate_checked_at": "2026-12-29T12:04:10.427468+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
