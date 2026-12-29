@@ -14,8 +14,8 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 ok(jm.moveForMuscle('rotatores', 'Rotates and stabilises spine') === 'trunk-rot', 'rotatores rotate (segmental cap in player)');
 ok(!!jm.moveForMuscle('multifidus', 'Extends, rotates and stabilizes spine'), 'multifidus moves');
 ok(jm.moveForMuscle('external abdominal oblique', 'Compresses abdomen; rotates trunk') === 'trunk-rot', 'oblique still rotates trunk');
-ok(vt.includes('cap the axial'), 'segmental range cap in player');
-ok(vt.includes('Math.min(mv.rom, 8)'), 'segmental cap 8 degrees');
+ok(!vt.includes('cap the axial'), 'no axial player in atlas (closed 2026-12-30)');
+ok(!vt.includes('mv.rom'), 'no atlas ROM player (closed)');
 // Grouped muscles: local component endpoints + anatomical fractions
 ok(vt.includes('connected components via triangles'), 'endpoints inside one connected component');
 ok(vt.includes('local segment window'), 'merged-sheet group fallback window');
@@ -27,13 +27,13 @@ ok((oi.match(/group:1/g) || []).length >= 20, 'grouped muscles covered broadly')
 // Rotatores: origin lateral-inferior (transverse), insertion medial-superior (spinous)
 ok(oi.includes('ep:{o:[0.9,0.08,0.08],i:[0.08,0.92,0.08]}'), 'rotatores transverse->spinous above');
 // Axial coherence: everything above pivot moves, pelvis/legs stay
-ok(vt.includes('const axialOk ='), 'axial coherent segment');
-ok(vt.includes('pelvisLeg'), 'pelvis and legs stay during trunk motion');
-ok(vt.includes("axialOk || (!mv.seg"), 'axialOk joins the moving segment');
+ok(!vt.includes('axialOk'), 'no axial segment logic (closed)');
+ok(!vt.includes('pelvisLeg'), 'no trunk motion in atlas (closed)');
+ok(vt.includes('openHbdStudio(oi.k)'), 'rotatores card links to studio by identity');
 // Axial pivot on the midline spine
-ok(vt.includes('axial axis is the midline spine'), 'midline axial pivot');
-ok(vt.includes('return b ? [0, b[1], b[2]] : null'), 'pivot x forced to midline');
+ok(!vt.includes('midline axial pivot'), 'no axial pivot (closed)');
+ok(vt.includes('oiEndpoints'), 'OI endpoints kept');
 // Pressed muscle plays its own action
-ok(vt.includes('preferredIdx'), 'preferred agonist passed');
-ok(vt.includes('never swapped'), 'pressed muscle not swapped for largest match');
+ok(!vt.includes('preferredIdx'), 'no preferred agonist (closed)');
+ok(vt.includes('data-hbd-link'), 'pressed muscle identity link');
 console.log(`anatomy-rotatores-axial ${n}/${n} PASS`);

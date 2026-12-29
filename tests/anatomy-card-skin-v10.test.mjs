@@ -6,7 +6,7 @@ assert.doesNotMatch(vt,/p\.layer === 'skin' && curSys === 'skin'\s*\? 1/); /* sk
 assert.match(vt,/k === 'skin' \? 0\.3 : 1/); /* preset/show-all/restore skin cap */
 assert.match(v238,/attributeName === 'hidden' && t\.matches/); /* card unhide inside panel triggers sync */
 assert.match(v238,/cardVisible/); assert.match(v238,/an-drawer:not\(\[hidden\]\)/); /* drawer closes, card on screen */
-assert.match(vt,/data-play-action/); assert.match(vt,/an-oi-box/); assert.match(vt,/ta\.after\(ob\)/);
-assert.match(vt,/حرّك عضلة/);
+assert.doesNotMatch(vt,/data-play-action/); assert.match(vt,/data-hbd-link/); assert.match(vt,/an-oi-box/); assert.match(vt,/ta\.after\(ob\)/);
+assert.match(vt,/افتحها في الحركة المتناسقة/);
 assert.match(v238,/explainOff && !n\.classList\.contains\('an-card'\)/);
 console.log('PASS anatomy-card-skin');

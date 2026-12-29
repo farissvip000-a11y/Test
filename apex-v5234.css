@@ -34,7 +34,8 @@ body.anatomy-route #main{padding:0!important;max-width:none!important}
   background:var(--surface);border-top:3px solid var(--accent);border-radius:18px 18px 0 0;
   box-shadow:0 -12px 40px rgba(0,0,0,.35);padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
 .an-root #decisive-spotter[hidden]{display:none!important}
-.an-spotter-toggle{position:absolute;inset-inline-end:8px;bottom:calc(118px + env(safe-area-inset-bottom));z-index:41;min-height:44px}
+/* Fariss 2026-12-30: in-flow in the section bar, never floating over the model (Zolai only) */
+.an-spotter-toggle{position:static;min-height:40px;margin-inline-start:auto}
 .an-root .an-chip{min-height:44px}
 .an-root .an-row{min-height:52px}
 .an-root input[type=date]{direction:ltr;text-align:left}

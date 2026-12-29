@@ -10,7 +10,7 @@
      ApexAnatomyDescribe.mount(hostEl, part, {
        neighbours: nearParts,                 // optional [{en, ar}]
        onShowOI:  () => { ...existing oiEndpoints/oiShow toggle... },
-       onPlayAction: () => { ...existing startMuscleMotion/oiContract... } });
+       onPlayAction: () => { ...open «الحركة المتناسقة» with this muscle (atlas motion closed 2026-12-30)... } });
    Pure API (Node-testable): describe(part, opts), oiFor(part, oiData?),
    renderHTML(desc, opts), coverage(parts, oiData?).
    Deep sections (function / relations / clinical importance) carry an
@@ -943,7 +943,7 @@
         '<div class="muted">' + esc(desc.oi.referenceAr) + '. ' + esc(desc.oi.drawnPointsAr) + '</div>' +
         '<div class="an-act">' +
         btn('show-oi', '🎯 أظهر المنشأ والمغرز على المجسم', true) +
-        btn('play-action', '▶ شغّل الفعل — العضلة تتحرك', true) +
+        btn('play-action', 'افتحها في الحركة المتناسقة', true) +
         '</div></div>';
     }
     if (desc.questionsAr.length)

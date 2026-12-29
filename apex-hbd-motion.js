@@ -36,16 +36,19 @@
       '.hbd-btn{background:#2a2340;color:#f2eef8;border:1px solid #4a3d6e;border-radius:12px;padding:8px 14px;cursor:pointer;font:inherit}' +
       '.hbd-entry{margin-inline-start:8px}' +
       '.hbd-panel{position:absolute;inset:0;z-index:40;background:#171226;display:flex;flex-direction:column}' +
-      '.hbd-head{display:flex;align-items:center;gap:8px;padding:10px 12px;color:#f2eef8}' +
+      '.hbd-head{display:flex;align-items:center;gap:6px;padding:6px 8px;color:#f2eef8;flex:none}' +
+      '.hbd-head b{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.hbd-head .hbd-btn{min-height:44px;padding:6px 10px;white-space:nowrap}' +
       '.hbd-head .sp{flex:1}' +
       '.hbd-frame{flex:1;min-height:0;border:0;width:100%;background:#171226}' +
-      '.hbd-consent{padding:18px 16px;color:#f2eef8;line-height:1.9;max-width:640px;margin:auto}' +
+      '.hbd-consent{padding:12px;color:#f2eef8;line-height:1.8;max-width:640px;margin:auto;overflow:auto}' +
       '.hbd-consent .hbd-btn{background:#7c6bb0;border-color:#7c6bb0;color:#fff;padding:12px 20px}' +
-      '.hbd-choose{position:absolute;inset:0;z-index:5;background:rgba(18,13,32,.97);color:#f2eef8;display:flex;flex-direction:column;padding:14px;gap:10px}' +
+      '.hbd-choose{position:absolute;inset:0;z-index:5;background:rgba(18,13,32,.97);color:#f2eef8;display:flex;flex-direction:column;padding:10px;gap:8px}' +
       '.hbd-choose h3{margin:0;font-size:17px}' +
       '.hbd-choose input{background:#241c3d;color:#f2eef8;border:1px solid #4a3d6e;border-radius:12px;padding:11px 12px;font:inherit;width:100%;box-sizing:border-box}' +
       '.hbd-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}' +
-      '.hbd-item{display:flex;align-items:center;gap:8px;text-align:start;background:#241c3d;color:#f2eef8;border:1px solid #3a2f5c;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit}' +
+      '.hbd-item{display:flex;align-items:center;gap:8px;text-align:start;background:#241c3d;color:#f2eef8;border:1px solid #3a2f5c;border-radius:12px;padding:8px 10px;cursor:pointer;font:inherit;min-height:48px}' +
+      '.hbd-item .en{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;writing-mode:horizontal-tb}' +
       '.hbd-item .en{direction:ltr;unicode-bidi:embed;font-weight:600}' +
       '.hbd-item .n{margin-inline-start:auto;background:#3a2f5c;border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap}' +
       '.hbd-item.none{opacity:.55}' +
@@ -118,6 +121,28 @@
      movement definitions (work lists) by
      scripts/build-hbd-muscle-movements.mjs — no invented movement, and a
      muscle with no driven movement in the core is said so plainly. */
+  /* Identity link (stage 5): exact normalized English name only.
+     Atlas «Deltoid» vs core «Front/Middle/Rear deltoid» is NOT a
+     proven match and is said so plainly — never invented. */
+  function normName(t) {
+    return String(t || '').toLowerCase().replace(/\((right|left)\)/g, '')
+      .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function matchMuscle(data, name) {
+    var want = normName(name);
+    if (!want || !data) return null;
+    var names = Object.keys(data.muscles);
+    for (var i = 0; i < names.length; i++)
+      if (normName(names[i]) === want) return { name: names[i], moves: data.muscles[names[i]] };
+    for (var j = 0; j < data.noMovement.length; j++)
+      if (normName(data.noMovement[j]) === want) return { name: data.noMovement[j], moves: [] };
+    return null;
+  }
+  function openForMuscle(name) {
+    openPanel();
+    var panel = document.getElementById('apex-hbd-panel');
+    if (panel) openChooser(panel, name);
+  }
   var choiceData = null;
   function loadChoiceData() {
     if (choiceData) return Promise.resolve(choiceData);
@@ -125,7 +150,7 @@
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (j) { choiceData = j; return j; });
   }
-  function openChooser(panel) {
+  function openChooser(panel, preselect) {
     if (panel.querySelector('.hbd-choose')) return;
     var sheet = el('section', 'hbd-choose');
     sheet.setAttribute('aria-label', 'اختيار عضلة وحركتها');
@@ -141,6 +166,17 @@
     panel.appendChild(sheet);
     loadChoiceData().then(function (data) {
       status.remove();
+      var byId0 = {};
+      data.movements.forEach(function (mv) { byId0[mv.id] = mv; });
+      if (preselect) {
+        var hit = matchMuscle(data, preselect);
+        if (hit) { askMovement(panel, sheet, hit, byId0); return; }
+        var warn = el('p', 'hbd-note',
+          'العضلة «' + preselect + '» غير مطابقة بالاسم الدقيق لأي عضلة في نواة الحركة، ' +
+          'فما حنخترع ليها ربط. دي قائمة عضلات النواة — اختار بنفسك لو عايز:');
+        warn.setAttribute('data-hbd-unmatched', preselect);
+        sheet.appendChild(warn);
+      }
       var byId = {};
       data.movements.forEach(function (mv) { byId[mv.id] = mv; });
       var search = el('input');
@@ -188,6 +224,17 @@
     back.onclick = function () { sheet.remove(); openChooser(panel); };
     top.appendChild(back);
     sheet.appendChild(top);
+    if (window.__anatomy && window.__anatomy.hasPartExact &&
+        window.__anatomy.hasPartExact(muscle.name)) {
+      var toAtlas = el('button', 'hbd-btn', 'افتحها في الأطلس'); toAtlas.type = 'button';
+      toAtlas.setAttribute('data-hbd-to-atlas', muscle.name);
+      toAtlas.onclick = function () {
+        if (window.__anatomy.openPartByName(muscle.name)) {
+          open = false; panel.remove();
+        }
+      };
+      sheet.appendChild(toAtlas);
+    }
     if (!muscle.moves.length) {
       sheet.appendChild(el('p', 'hbd-note',
         'العضلة دي موجودة في النواة بالاسم، لكن ما عندها حركة مشغّلة فيها، ' +
@@ -291,6 +338,7 @@
       sheet.appendChild(close);
     });
   }
-  window.APEX_HBD = { open: openPanel, src: SRC, joints: 135, movements: 59,
-    chooseMuscle: openChooser };
+  window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle,
+    matchMuscle: matchMuscle, normName: normName,
+    src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser };
 })();

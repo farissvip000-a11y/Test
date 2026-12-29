@@ -12,10 +12,10 @@ let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 ok(vt.includes("ctx.direction = 'ltr'; ctx.textAlign = 'left'"), 'OI canvas text LTR inside box');
 ok(vt.includes('(dx / m) * 42'), 'OI boxes offset clear of muscle');
 // Hand moves with forearm: shell names + geometric distal segment + region cut
-ok(vt.includes('region|dorsum|palmar|dorsal surfaces|nail|aponeurosis'), 'hand skin/region/nail parts are shell');
-ok(vt.includes("p.center[1] > -0.52 && !legName"), 'arm region includes hand centre, excludes leg');
-ok(vt.includes("Math.abs(p.center[0]) >= 0.2"), 'arm distal geometry lateral only, trunk excluded');
-ok(vt.includes('limbGeo'), 'geometric distal segment joins motion');
+ok(!vt.includes('limbGeo'), 'hand no longer needs motion weights (atlas motion closed)');
+ok(!vt.includes('legName'), 'no arm-region motion cut (closed)');
+ok(vt.includes('oiEndpoints'), 'OI endpoints still drawn');
+ok(vt.includes('data-hbd-link'), 'identity link instead of atlas motion');
 // Panel heading once
 ok(!v238.includes('ui.panelTitle.textContent = titleText'), 'panel bar does not copy card title');
 ok(v238.includes("ui.panelTitle.textContent = L('الشرح', 'Explanation')"), 'panel bar keeps its own title');
