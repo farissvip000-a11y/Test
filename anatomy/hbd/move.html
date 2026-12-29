@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en" data-look="dark">
+  <head>
+    <meta charset="utf-8" />
+    <title>APEX — الحركة المتناسقة</title>
+    <meta name="claude:search" content="An interactive 3D atlas of the human body, with skin, fat, fascia, muscles, bones, joints, vessels, nerves, organs and lymph. Search any muscle or bone, peel away layers, and contract a deep muscle such as the levator scapulae to see how far it shortens. Turn a joint about its pivot. Play movements like walking or a shrug, follow a heartbeat, or trace a nerve signal from brain to muscle. Dark or light, for computer and phone. Also called: anatomy viewer, muscle and skeleton model." />
+    <meta name="description" content="Interactive 3D human anatomy, fat, fascia, muscles, bones, joints, vessels, nerves, organs and lymph, with muscle contraction, joint movement, blood flow and nerve signals. Also shows what a medical report is about." />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#000000" />
+    <style>html,body{overscroll-behavior:none;background:#000;height:100%;margin:0;overflow:hidden}html[data-look=light],html[data-look=light] body{background:#f2f2f2}.loading{--t:54px;--r:0px;--b:204px;--l:0px;inset:calc(env(safe-area-inset-top,0px) + var(--t)) calc(env(safe-area-inset-right,0px) + var(--r)) calc(env(safe-area-inset-bottom,0px) + var(--b)) calc(env(safe-area-inset-left,0px) + var(--l));pointer-events:none;color:#f2f2f2;transition:opacity .35s .15s;position:fixed;overflow:hidden;container-type:size}@media (min-width:880px){.loading{--t:58px;--r:388px;--b:163px;--l:80px}}@media (min-width:880px) and (max-width:1240px){.loading{--r:348px;--b:142px}}@media (min-width:880px) and (max-height:700px){.loading{--b:131px}}@media (max-width:374px){.loading{--b:194px}}@media (min-width:640px) and (max-height:480px){.loading{--t:50px;--r:316px;--b:calc(93px - env(safe-area-inset-bottom,0px) * .4);--l:58px}}@media (min-width:640px) and (max-width:780px) and (max-height:480px){.loading{--r:278px}}.loading[hidden]{display:none}.loading img{object-fit:contain;opacity:0;width:100%;height:100%;transition:opacity .3s;position:absolute;inset:0}.loading[data-still] img{opacity:1}.front{width:37cqh;height:100%;margin-left:-18.5cqh;position:absolute;top:0;left:50%;transform:translateY(97%)}.front:before{content:"";background:#000c;height:100%;position:absolute;inset:auto 0 100%}html[data-look=light] .front:before{background:#f2f2f2cc}.front p{font-variant-numeric:tabular-nums;border-top:1px solid;margin:0;font:500 15px/1 system-ui,sans-serif}.front span{height:16px;position:absolute;top:-9px;left:calc(100% + 10px);overflow:hidden}.front b{font-weight:inherit;white-space:pre;line-height:16px;display:block}.loading[data-done]{opacity:0}.loading[data-done] .front{opacity:0;transition:opacity .12s}html[data-look=light] .loading{color:#1b1b1b}#stage{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;outline:none;width:100%;height:100%;display:block;position:fixed;inset:0}</style>
+    <script>
+/* APEX phone-light default (Fariss device verdict 2026-12-29 23:24 CAT:
+   coordinated movement 9/10, only deduction heaviness/lag). On a phone
+   the render scale is capped at 1.5 (was up to ~1.97 at tier 0 on a
+   390x844 DPR-2.75 screen: 768x1661 canvas), and Detail defaults once
+   to Lighter; Finest/Auto remain the user's choice in Settings and are
+   never overridden after that first seed. No movement, layer or muscle
+   is removed and movement correctness is untouched. */
+{
+  const phone = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700;
+  if (phone) {
+    const native = window.devicePixelRatio || 1;
+    if (native > 1.5) {
+      try { Object.defineProperty(window, 'devicePixelRatio', { configurable: true, get: () => 1.5 }); } catch (e) { /* keep native */ }
+    }
+    try {
+      if (!localStorage.getItem('apex-hbd-light-default-v1')) {
+        const saved = JSON.parse(localStorage.getItem('human-body') || '{}');
+        if (saved.quality === undefined || saved.quality === 'auto') {
+          saved.quality = 'light';
+          localStorage.setItem('human-body', JSON.stringify(saved));
+        }
+        localStorage.setItem('apex-hbd-light-default-v1', '1');
+      }
+    } catch (e) { /* storage unavailable: auto tier already picks lightest on phones */ }
+  }
+}
+    </script>
+    <script type="module" crossorigin src="./assets/index-CYUJCzh7.js"></script>
+  </head>
+  <body>
+    <canvas id="stage" role="img" aria-label="The human body in three dimensions. Drag to turn, pinch or scroll to zoom, tap a part to name it."></canvas>
+    <div class="loading" role="progressbar" aria-label="Loading the body" aria-valuemin="0" aria-valuemax="100"><img alt=""><div class="front"><p><span aria-hidden="true"><b></b></span></p></div></div>
+    <script>
+{
+const PLAN = {"css":"./assets/index-DnCQigwi.css","still":{"male":"./figures/start.webp?v=e2d68bbd"},"worker":"./assets/unpack.worker-BAakTdEh.js","files":[["./atlas/atlas.bin?v=d0345523",188935,{}],["./atlas/content.bin?v=e981ba02",22493,{}],["./atlas/bone.2.badfb5ce.bin",103218,{"priority":"low"}],["./atlas/joint.2.6f524a3a.bin",56579,{"priority":"low"}]],"next":["./atlas/muscle.2.e889f5d7.bin"],"engine":{"webgpu":{"code":"./assets/engine-5qqNZYVV.js","url":"./assets/engine_bg-lWqXnqou.wasm","size":622913,"sent":235657},"webgl":{"code":"./assets/engine-COnwUBSy.js","url":"./assets/engine_bg-rMZDt2_L.wasm","size":2559131,"sent":906114}}}
+const box = document.querySelector(".loading");
+const front = box.querySelector(".front"), still = box.querySelector("img"), number = front.querySelector("b");
+try {
+	const saved = JSON.parse(localStorage.getItem("human-body"));
+	if (saved.theme === "light") document.documentElement.dataset.look = "light";
+} catch {
+	/* nothing saved, or not allowed to look */
+}
+
+still.fetchPriority = "high";
+still.onload = () => box.dataset.still = "";
+still.src = PLAN.still.male;
+/** Weight and share done. Weights are bytes; work that is not a download weighs as much as the bytes that take as long. */
+let jobs = {};
+/** Share of the whole that is known to be done */
+let known = 0;
+const mark = (job, share, ms = 350) => {
+	if (!jobs[job]) return;
+	jobs[job][1] = Math.max(jobs[job][1], Math.min(1, share));
+	const all = Object.values(jobs);
+	const now = all.reduce((n, [w, s]) => n + w * s, 0) / all.reduce((n, [w]) => n + w, 0);
+	if (now <= known) return;
+	known = now;
+	pace = ms;
+	// Not for every bit that arrives, which would make it stutter
+	drawing ||= window.setTimeout(draw, Math.max(0, drawn + 200 - performance.now()));
+};
+/** Where the front stands, from 0 to 1. The skeleton leaves a little room below its feet and above its head. */
+const FEET = 97, HEAD = 94;
+const y = (share) => `translateY(${FEET - HEAD * share}%)`;
+const at = () => {
+	const now = new DOMMatrix(getComputedStyle(front).transform).f / (front.offsetHeight || 1);
+	return Math.min(1, Math.max(0, (FEET - now * 100) / HEAD));
+};
+/** On the way: to what is known to be done, and then on its own a little further, ever more slowly. The browser
+*  moves it by itself, so it goes on while the page is busy with starting the renderer. Safari only does so for
+*  smooth curves, not for steps. */
+let drawing = 0, drawn = -1e3, pace = 0, moves = [];
+/** When a curve from 0 to 1, given as in styles, gets to a share of its way */
+const curve = (x1, y1, x2, y2) => {
+	const at = (a, b, s) => 3 * a * s * (1 - s) ** 2 + 3 * b * s * s * (1 - s) + s ** 3;
+	const when = (share) => {
+		let lo = 0, hi = 1;
+		for (let i = 0; i < 16; i++) {
+			const s = (lo + hi) / 2;
+			if (at(y1, y2, s) < share) lo = s;
+			else hi = s;
+		}
+		return at(x1, x2, hi);
+	};
+	return {
+		easing: `cubic-bezier(${x1}, ${y1}, ${x2}, ${y2})`,
+		when
+	};
+};
+const CATCH_UP = curve(.3, .6, .4, 1), CREEP = curve(.2, .5, .5, 1);
+/** All numbers stand below each other in a window that shows one. The browser moves them like the line, a number
+*  at a time, so they go on together with it. As one jump after another, which Safari can do beside the page. */
+const LINE = 16;
+number.textContent = Array.from({ length: 101 }, (_, n) => `${n}%`).join("\n");
+const count100 = (share) => Math.floor(share * 100 + 1e-6);
+const show = (n) => `translateY(${-n * LINE}px)`;
+const draw = () => {
+	drawing = 0;
+	drawn = performance.now();
+	const from = at(), to = Math.max(from, known), far = known < 1 ? Math.max(to, Math.min(.985, known + (1 - known) * .24)) : 1;
+	const on = 200 + (far - to) * 4e4, time = pace + on;
+	const numbers = [{
+		transform: show(count100(from)),
+		offset: 0
+	}];
+	for (let n = count100(from) + 1; n <= count100(far); n++) {
+		const s = n / 100, t = s <= to ? CATCH_UP.when((s - from) / (to - from)) * pace : pace + CREEP.when((s - to) / (far - to)) * on;
+		const offset = Math.min(1, t / time);
+		numbers.push({
+			transform: show(n - 1),
+			offset
+		}, {
+			transform: show(n),
+			offset
+		});
+	}
+	numbers.push({
+		transform: show(count100(far)),
+		offset: 1
+	});
+	const old = moves;
+	moves = [front.animate([
+		{
+			transform: y(from),
+			offset: 0,
+			easing: CATCH_UP.easing
+		},
+		{
+			transform: y(to),
+			offset: pace / time,
+			easing: CREEP.easing
+		},
+		{
+			transform: y(far),
+			offset: 1
+		}
+	], {
+		duration: time,
+		fill: "forwards"
+	}), number.animate(numbers, {
+		duration: time,
+		fill: "forwards"
+	})];
+	old.forEach((m) => m.cancel());
+};
+/** For screen readers */
+let telling = 0;
+const tell = (share = at()) => box.setAttribute("aria-valuenow", String(count100(share)));
+const waiting = new Map();
+/** What the first picture took stays on the device, so that a later visit need not ask for it. Only files that
+*  have a mark of their content in their address, which never change. */
+const shelf = async () => typeof caches === "undefined" ? undefined : caches.open("human-body").catch(() => undefined);
+const lasting = (url) => /[.-][\w-]{8}\.(bin|wasm)$|\.bin\?/.test(url);
+let kept = false;
+try {
+	kept = !!localStorage.getItem("human-body-kept");
+} catch {
+	/* not allowed */
+}
+const asked = new Set();
+const keepAll = async () => {
+	const on = await shelf();
+	if (!on) return;
+	const old = (await on.keys()).map((r) => r.url.slice(location.origin.length)), all = [...asked].filter(lasting);
+	await Promise.all([...old.filter((u) => !asked.has(u)).map((u) => on.delete(u)), ...all.filter((u) => !old.includes(u)).map((u) => on.add(u))]);
+	localStorage.setItem("human-body-kept", "1");
+};
+const get = async (url, init) => {
+	asked.add(url);
+	const here = kept && lasting(url) ? await (await shelf())?.match(url) : undefined;
+	if (here) return here;
+	const res = await fetch(url, init);
+	if (!res.ok) throw new Error(`Could not load ${url} (${res.status})`);
+	return res;
+};
+const keep = (name, job) => {
+	job.catch(() => {});
+	waiting.set(name, job);
+};
+/** Settles once the whole file is there */
+const ask = async (name, url, size, weight, init) => {
+	jobs[name] = [weight, 0];
+	const job = get(url, init);
+	keep(name, job);
+	await count((await job).clone(), name, size);
+};
+const count = async (res, name, size) => {
+	const from = res.body.getReader();
+	for (let got = 0;;) {
+		const { done, value } = await from.read();
+		if (done) return mark(name, 1);
+		mark(name, (got += value.length) / size);
+	}
+};
+const programs = new Map();
+/** Settles once the program is there. It gets ready to run beside the app's own code. */
+const engine = (kind) => {
+	const e = PLAN.engine[kind];
+	const there = ask(kind, e.url, e.size, e.sent, {});
+	const program = (async () => {
+		const mod = await import(e.code);
+		await mod.default({ module_or_path: early.take(kind) });
+		return mod;
+	})();
+	program.catch(() => {});
+	programs.set(kind, program);
+	return there;
+};
+/** `likely`: the renderer to ask for before it is sure which one it will be */
+const begin = (likely, sure) => {
+	jobs = {
+		app: [25e4, 0],
+		start: [9e5, 0],
+		picture: [15e4, 0]
+	};
+	known = 0;
+	waiting.clear();
+	pace = 350;
+	clearTimeout(drawing);
+	draw();
+	telling = window.setInterval(() => tell(), 250);
+	const kind = sure.then((k) => {
+		if (k !== likely) {
+			delete jobs[likely];
+			programs.delete(likely);
+			void engine(k).catch(() => {});
+		}
+		return k;
+	});
+	const first = Promise.allSettled([engine(likely), ...PLAN.files.map(([url, size, how]) => ask(url, url, size, size, how))]);
+	for (const url of PLAN.next) keep(url, first.then(() => get(url)));
+	return kind;
+};
+let unpacker;
+try {
+	if (PLAN.worker) {
+		unpacker = new Worker(PLAN.worker, { type: "module" });
+		unpacker.onerror = () => unpacker = undefined;
+	}
+} catch {
+	/* not allowed here */
+}
+const gpu = new URLSearchParams(location.search).has("gl") ? undefined : navigator.gpu;
+const early = {
+	kind: undefined,
+	body: "male",
+	styled: new Promise((done) => {
+		if (!PLAN.css) return done();
+		// Styles for print hold nothing up. Once here they are for the screen.
+		const link = Object.assign(document.createElement("link"), {
+			rel: "stylesheet",
+			media: "print",
+			href: PLAN.css,
+			onerror: () => done()
+		});
+		link.onload = () => {
+			link.media = "all";
+			done();
+		};
+		document.head.append(link);
+	}),
+	take(name) {
+		const job = waiting.get(name);
+		waiting.delete(name);
+		return job;
+	},
+	program(kind) {
+		const job = programs.get(kind);
+		programs.delete(kind);
+		return job;
+	},
+	worker() {
+		const it = unpacker;
+		unpacker = undefined;
+		return it;
+	},
+	mark,
+	engine: (kind) => void engine(kind).catch(() => {}),
+	room() {
+		const { left, top, right, bottom } = box.getBoundingClientRect();
+		return {
+			l: left,
+			t: top,
+			r: innerWidth - right,
+			b: innerHeight - bottom
+		};
+	},
+	again(kind) {
+		// The picture that was lost may have shown anything: no skeleton this time
+		delete box.dataset.still;
+		moves.forEach((m) => m.cancel());
+		box.hidden = false;
+		delete box.dataset.done;
+		clearInterval(telling);
+		this.kind = begin(kind, Promise.resolve(kind));
+		mark("app", 1);
+	},
+	end() {
+		clearTimeout(drawing);
+		for (const job in jobs) jobs[job][1] = 1;
+		known = 1;
+		pace = 200;
+		draw();
+		clearInterval(telling);
+		tell(1);
+		box.dataset.done = "";
+		// Once the rest of the body has arrived as well
+		{
+      let keptLater = false;
+      const keepLater = () => { if (keptLater) return; keptLater = true; void keepAll().catch(() => {}); };
+      setTimeout(keepLater, 6e4);
+      document.addEventListener('visibilitychange', () => { if (document.hidden) keepLater(); }, { once: true });
+    }
+		setTimeout(() => {
+			if (!("done" in box.dataset)) return;
+			box.hidden = true;
+		}, 700);
+	},
+	stop() {
+		box.hidden = true;
+		clearInterval(telling);
+	}
+};
+early.kind = begin(gpu ? "webgpu" : "webgl", (async () => gpu && await gpu.requestAdapter().catch(() => null) ? "webgpu" : "webgl")());
+Object.assign(window, { __early: early });
+}
+</script>
+    <div id="root"></div>
+    <noscript><p style="position:relative;margin:0;padding:32px 24px;color:#fff;font:17px/1.5 system-ui,sans-serif">The body is drawn with JavaScript, which is switched off in this browser. An AI assistant that is to show a medical report on it finds out how in <a href="agents.md" style="color:inherit">agents.md</a>.</p></noscript>
+  </body>
+</html>
