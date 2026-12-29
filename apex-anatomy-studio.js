@@ -282,7 +282,7 @@
   var lastParts = null;
   var tickN = 0;
   setInterval(function () {
-    if (document.hidden) return; /* v5.368 freeze fix: no background churn */
+    if (document.hidden || !document.body.classList.contains('anatomy-route')) return; /* perf: no churn off the anatomy route */
     tickN++;
     var a = window.__anatomy;
     if (a && a.parts && a.parts.length && a.parts !== lastParts) { lastParts = a.parts; applyMode(); }
