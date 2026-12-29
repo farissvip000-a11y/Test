@@ -311,8 +311,91 @@
     'umbilical': 'السرّة والقطنية الثالثة/الرابعة وتشعب الأبهر قريبًا منها',
     'transtubercular': 'حدبتا العرف الحرقفي والعجزية الثانية تقريبًا'
   };
-  var BRAIN_TARGETS = ['Corpus callosum','Thalamus','Hypothalamus','Cerebellum','Midbrain','Pons','Medulla','Lateral ventricle','Third ventricle','Fourth ventricle','Caudate nucleus','Putamen','Globus pallidus','Hippocampus','Amygdala'];
-  window.ApexAnatomyComplete = { SUPPLY: SUPPLY, supplyFor: supplyFor, traceBranches: traceBranches, boneLandmarks: boneLandmarks, rootName: rootName, landmarkKind: landmarkKind, sideOf: sideOf, lesionFor: lesionFor, attachmentsFor: attachmentsFor, SECTION_GUIDE: SECTION_GUIDE, BRAIN_TARGETS: BRAIN_TARGETS };
+  var BRAIN_TARGETS = ['Corpus callosum','Thalamus','Hypothalamus','Cerebellum','Midbrain','Pons','Medulla','Lateral ventricle','Third ventricle','Fourth ventricle','Caudate nucleus','Putamen','Globus pallidus','Hippocampus','Amygdala','Internal capsule','Insula','Cingulate cortex','Optic chiasm','Circle of Willis','Cerebral cortex'];
+  /* Round5: ordered branch tree (depth from documented chain), clinical
+     tests + reflexes tied to the supplying nerve, major articulations,
+     diaphragm-opening levels, systematic radiology reading checklist.
+     Standard textbook facts in APEX wording; unknown stays unstated. */
+  function traceTree(parts, sel) {
+    var items = traceBranches(parts, sel).map(function (o) {
+      var depth = (o.x.chain || []).length;
+      return { x: o.x, i: o.i, depth: depth };
+    });
+    items.sort(function (a, b) { return a.depth - b.depth || String(a.x.en || '').localeCompare(String(b.x.en || '')); });
+    var p = parts[sel] || {};
+    var ancestors = (p.chain || []).map(function (c) { return c.en || c; });
+    var byDepth = {};
+    items.forEach(function (o) { byDepth[o.depth] = (byDepth[o.depth] || 0) + 1; });
+    return { items: items, ancestors: ancestors, byDepth: byDepth, total: items.length };
+  }
+  var CLINICAL_TESTS = [
+    [/median|anterior interosseous/, 'فحص: مقابلة الإبهام، علامة OK، Phalen وTinel عند الرسغ'],
+    [/ulnar/, 'فحص: Froment، تبعيد/تقريب الأصابع ضد مقاومة، Wartenberg'],
+    [/radial|posterior interosseous/, 'فحص: بسط الرسغ والأصابع ضد مقاومة'],
+    [/axillary/, 'فحص: إبعاد الكتف ضد مقاومة وإحساس منطقة الشارة'],
+    [/musculocutaneous/, 'فحص: ثني المرفق واستلقاء الساعد ضد مقاومة'],
+    [/long thoracic/, 'فحص: دفع الحائط لملاحظة جناح لوح الكتف'],
+    [/accessory/, 'فحص: رفع الكتفين وتدوير الرأس ضد مقاومة'],
+    [/femoral/, 'فحص: بسط الركبة ومنعكس الرضفة'],
+    [/obturator/, 'فحص: تقريب الفخذ ضد مقاومة'],
+    [/superior gluteal/, 'فحص: الوقوف على رجل واحدة (Trendelenburg)'],
+    [/common fibular|deep fibular/, 'فحص: الانثناء الظهري للقدم ومشية سقوط القدم'],
+    [/tibial nerve|medial plantar|lateral plantar/, 'فحص: الانثناء الأخمصي والوقوف على أطراف الأصابع'],
+    [/phrenic/, 'فحص: حركة الحجاب الحاجز بالموجات أو التنظير عند الشك'],
+    [/facial/, 'فحص: رفع الحاجبين وإغلاق العينين وإظهار الأسنان'],
+    [/hypoglossal/, 'فحص: إخراج اللسان وملاحظة الانحراف'],
+    [/oculomotor|trochlear|abducens/, 'فحص: حركات العين في الاتجاهات الستة وحجم الحدقة']
+  ];
+  function clinicalTestFor(nerve) {
+    var n = String(nerve || '').toLowerCase();
+    for (var i = 0; i < CLINICAL_TESTS.length; i++) if (CLINICAL_TESTS[i][0].test(n)) return CLINICAL_TESTS[i][1];
+    return '';
+  }
+  var REFLEXES = [
+    ['Biceps reflex', 'C5, C6', 'Musculocutaneous nerve'],
+    ['Brachioradialis reflex', 'C6', 'Radial nerve'],
+    ['Triceps reflex', 'C7, C8', 'Radial nerve'],
+    ['Knee (patellar) reflex', 'L3, L4', 'Femoral nerve'],
+    ['Ankle (Achilles) reflex', 'S1, S2', 'Tibial nerve'],
+    ['Plantar response', 'L5, S1', 'Tibial nerve']
+  ];
+  var ARTICULATIONS = {
+    'humerus': 'الكتف مع لوح الكتف، والمرفق مع الزند والكعبرة',
+    'scapula': 'الكتف مع العضد، والأخرمي الترقوي مع الترقوة',
+    'clavicle': 'القصي الترقوي مع القص، والأخرمي الترقوي مع لوح الكتف',
+    'radius': 'المرفق والكعبرة الزندية القريبة/البعيدة والرسغ',
+    'ulna': 'المرفق والكعبرة الزندية القريبة/البعيدة',
+    'femur': 'الورك مع الحوض، والركبة مع الظنبوب والرضفة',
+    'tibia': 'الركبة مع الفخذ، والكاحل مع القعب، والشظية',
+    'fibula': 'الظنبوب قريبًا وبعيدًا، ويساهم في الكاحل',
+    'pelvis': 'الورك مع الفخذ، والعجزي الحرقفي مع العجز',
+    'hip bone': 'الورك مع الفخذ، والعجزي الحرقفي مع العجز',
+    'sacrum': 'العجزي الحرقفي مع الحوض، والقطنية الخامسة، والعصعص',
+    'sternum': 'الترقوة والغضاريف الضلعية',
+    'rib': 'الفقرات الصدرية والغضروف الضلعي',
+    'vertebra': 'الأقراص بين الفقرات والمفاصل الوجيهية والأضلاع في الصدر',
+    'skull': 'الفقرة العنقية الأولى (الأطلس) عند اللقمتين القذاليتين',
+    'patella': 'الركبة مع الفخذ',
+    'talus': 'الكاحل مع الظنبوب والشظية، وتحت القعب مع العقب',
+    'calcaneus': 'تحت القعب مع القعب، والعقبي النردي'
+  };
+  function articulationFor(en) {
+    var n = norm(en);
+    var best = '';
+    for (var k in ARTICULATIONS) if (n.indexOf(k) >= 0 && k.length > best.length) best = k;
+    return best ? ARTICULATIONS[best] : '';
+  }
+  var DIAPHRAGM_LEVELS = {
+    'T8': 'T8: الوريد الأجوف السفلي يمر في الحجاب الحاجز',
+    'T10': 'T10: المريء يمر في الحجاب الحاجز',
+    'T12': 'T12: الأبهر يمر خلف الحجاب الحاجز'
+  };
+  var RADIOLOGY_CHECKLIST = [
+    'ABCDE لصورة الصدر: مجرى الهواء والقصبة، التنفس وحقول الرئة، القلب وحجمه، الحجاب الحاجز والزوايا، كل شيء آخر (عظام وأنابيب)',
+    'للعظام: محاذاة، قشرة عظمية متصلة، مفصل فوق وتحت الإصابة، أنسجة رخوة، مقارنة بالجهة الأخرى عند الشك',
+    'للمقاطع: حدّد المستوى والجهة أولًا، ثم تتبّع كل عضو من الأعلى للأسفل ولا تقفز للتشخيص'
+  ];
+  window.ApexAnatomyComplete = { SUPPLY: SUPPLY, supplyFor: supplyFor, traceBranches: traceBranches, traceTree: traceTree, boneLandmarks: boneLandmarks, rootName: rootName, landmarkKind: landmarkKind, sideOf: sideOf, lesionFor: lesionFor, clinicalTestFor: clinicalTestFor, REFLEXES: REFLEXES, articulationFor: articulationFor, ARTICULATIONS: ARTICULATIONS, DIAPHRAGM_LEVELS: DIAPHRAGM_LEVELS, RADIOLOGY_CHECKLIST: RADIOLOGY_CHECKLIST, attachmentsFor: attachmentsFor, SECTION_GUIDE: SECTION_GUIDE, BRAIN_TARGETS: BRAIN_TARGETS };
   if (typeof document === 'undefined') return;
 
   var mounted = null;
@@ -341,10 +424,12 @@
       btn('✕ مسح الإبراز', function(){ var a=A(); if(a&&a.setHighlight) a.setHighlight([]); out.textContent='اتمسح الإبراز.'; }),
       btn('🌿 تتبّع الفروع', function () {
         var a = A(); if (!a || a.sel < 0) { out.textContent = 'اختر عصبًا أو وعاءً أولًا بالضغط عليه.'; return; }
-        var items = traceBranches(a.parts, a.sel);
-        var chain = (a.parts[a.sel].chain||[]).map(function(c){return c.en||c;}).join(' ← ');
+        var tree = traceTree(a.parts, a.sel);
+        var items = tree.items;
+        var chain = tree.ancestors.join(' ← ');
         hl(items, true);
-        out.textContent = items.length ? ('أبرزت على المجسم: ' + (a.parts[a.sel].en || '') + ' + ' + items.length + ' فرعًا/جزءًا مرتبطًا. ' + (chain ? 'السلسلة: ' + chain + '. ' : '')) : '';
+        var depthTxt = Object.keys(tree.byDepth).sort().map(function(d){return 'عمق ' + d + ': ' + tree.byDepth[d];}).join('، ');
+        out.textContent = items.length ? ('أبرزت على المجسم: ' + (a.parts[a.sel].en || '') + ' + ' + items.length + ' فرعًا مرتبًا بالعمق (' + depthTxt + '). ' + (chain ? 'الأسلاف: ' + chain + '. ' : '')) : '';
         list(items, 'لا فروع موثقة في بيانات النموذج لهذا الجزء — لا اختراع.');
       }),
       btn('🩸 الإمداد العصبي والدموي', function () {
@@ -354,8 +439,19 @@
         var keys = (s.nerve + ' ' + s.artery).toLowerCase().replace(/\(.*?\)/g,'').split(/[^a-z]+/).filter(function(w){return w.length>4 && ['nerve','artery','branch','branches','division','group'].indexOf(w)<0;});
         var hits = a.parts.map(function(x,i){return {x:x,i:i};}).filter(function(o){ var n=(o.x.en||'').toLowerCase(); return keys.some(function(w){return n.indexOf(w)>=0;}) && /nerve|artery|plexus/.test(n); }).slice(0,40);
         hl(hits, true);
-        out.textContent = 'العصب: ' + s.nerve + ' · الشريان: ' + s.artery + (lesionFor(s.nerve) ? ' · إصابة العصب: ' + lesionFor(s.nerve) : '') + ' (' + (s.source==='documented'?'موثق':'قاعدة حجرة قياسية') + ' بصياغة APEX)' + (hits.length ? ' — أبرزت ' + hits.length + ' عصبًا/وعاءً محمّلًا على المجسم.' : ' — العصب/الشريان غير محمّل في النظام الحالي فلا إبراز.');
+        out.textContent = 'العصب: ' + s.nerve + ' · الشريان: ' + s.artery + (lesionFor(s.nerve) ? ' · إصابة العصب: ' + lesionFor(s.nerve) : '') + (clinicalTestFor(s.nerve) ? ' · ' + clinicalTestFor(s.nerve) : '') + ' (' + (s.source==='documented'?'موثق':'قاعدة حجرة قياسية') + ' بصياغة APEX)' + (hits.length ? ' — أبرزت ' + hits.length + ' عصبًا/وعاءً محمّلًا على المجسم.' : ' — العصب/الشريان غير محمّل في النظام الحالي فلا إبراز.');
         if (hits.length) list(hits, '');
+      }),
+      btn('🩺 انعكاسات وفحص', function () {
+        out.textContent = '';
+        out.appendChild(el('div', 'small', 'الانعكاسات الوترية ومستواها وعصبها:'));
+        REFLEXES.forEach(function (r) { out.appendChild(el('div', 'small', r[0] + ' · ' + r[1] + ' · ' + r[2])); });
+        var a = A();
+        if (a && a.sel >= 0) {
+          var s = supplyFor(a.parts[a.sel].en || a.parts[a.sel].name);
+          if (s && clinicalTestFor(s.nerve)) out.appendChild(el('div', 'small', 'للمختار: ' + clinicalTestFor(s.nerve)));
+          if (s && lesionFor(s.nerve)) out.appendChild(el('div', 'small', 'إصابة عصبه: ' + lesionFor(s.nerve)));
+        }
       }),
       btn('📍 علامات العظمة', function () {
         var a = A(); if (!a || a.sel < 0) { out.textContent = 'اختر عظمة أولًا.'; return; }
@@ -364,6 +460,8 @@
         list(lm, 'لا أجزاء مسماة مرتبطة في بيانات النموذج.');
         var att = attachmentsFor(a.parts[a.sel].en || a.parts[a.sel].name, window.APEX_MUSCLE_OI);
         if (att.length) out.appendChild(el('div', 'small', 'عضلات ترتبط هنا بحسب Origin/Insertion: ' + att.join('، ')));
+        var art = articulationFor(a.parts[a.sel].en || a.parts[a.sel].name);
+        if (art) out.appendChild(el('div', 'small', 'مفاصلها: ' + art + '.'));
       }),
       btn('✂️ مقاطع جاهزة', function () {
         var a = A(); if (!a) return;
@@ -375,6 +473,7 @@
         sl.setAttribute('aria-label', 'مستوى المقطع');
         sl.oninput = function () { var c = a.clip; a.setClip(true, sl.value / 100, c.clipAxis); };
         out.appendChild(sl); out.appendChild(btn('قلب جهة المقطع', function(){ var c=a.clip; a.setClip(true, 1-c.clipFrac, c.clipAxis); }));
+        Object.keys(DIAPHRAGM_LEVELS).forEach(function(k){ out.appendChild(el('div','small',DIAPHRAGM_LEVELS[k])); });
       }),
       btn('🧠 دماغ ومستويات', function () {
         var a = A(); if (!a) return;
@@ -429,6 +528,7 @@
         [['AP أمامي',0],['PA خلفي',Math.PI],['Lateral جانبي',Math.PI/2],['Oblique مائل',Math.PI/4]].forEach(function(v){
           out.appendChild(btn(v[0], function(){ var aa=A(); if(aa&&aa.goto) aa.goto({yaw:v[1],pitch:0.05,dist:aa.fitDist(),t:aa.bounds.c.slice()}); }));
         });
+        out.appendChild(btn('قائمة قراءة منهجية', function(){ RADIOLOGY_CHECKLIST.forEach(function(line){ out.appendChild(el('div','small',line)); }); }));
       })
     );
     box.append(row, out);
