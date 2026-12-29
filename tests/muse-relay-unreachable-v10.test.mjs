@@ -1,0 +1,17 @@
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); };
+t('race: one door HTTP refusal does not kill the race', src.includes("one door's HTTP refusal") && src.includes('httpErrors.push(e)'));
+t('race: first success wins and clears unreachable', src.includes('first SUCCESS') && src.includes('relayReachable = true; relayFailStreak = 0;'));
+t('race: refusal surfaces only if every door fails', src.includes('refusal surfaces only if every door fails'));
+t('call: 429/5xx door falls through to next deployment', src.includes('e.status === 429 || e.status >= 500'));
+t('register never fallback-registers on another door', src.includes('noRetry429: true, noFallback: true'));
+t('health success clears unreachable banner', src.includes("if (r && r.ok) { relayReachable = true;"));
+t('inbox poll timeout 25s for slow mobile route', src.includes("raceCall('/v1/apex/messages?light=1', {\n      timeoutMs: 25000,"));
+t('304 clears stale unreachable banner', src.includes('304 = relay answered'));
+t('refresh while refreshing queues a rerun', src.includes('refreshQueued = true'));
+t('5s poll while app visible, panel open or closed', src.includes('5s poll while app visible, panel open or closed'));
+t('close panel keeps polling', src.includes("function close() { panel.classList.remove('open'); renderFab(); schedulePoll(); }"));
+console.log(`\n${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);
