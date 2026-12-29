@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "a736bd3633cfb78826582d330c7a02d9552a671c",
+ "zolai_report_path": "outbox/report-10-joint-motion-2026-12-29.md",
+ "report_committed_at": "2026-12-29T03:47:02Z",
+ "report_content_sha": "150bdb4501700c785291e2687098515bdb962e012e0df9686d004058668c6c4f",
+ "report_blob_sha": "c26a73b98ac992bb49377fa36763bee661b6ae0b",
+ "gate_checked_at": "2026-12-29T03:47:15.385466+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10-joint-motion",
+ "base_commit": "fc1fe882bc2566880efade8d00993fa3defe16e0",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10"
+ },
+ "tests": {
+  "summary": "joint-motion 44/44, joint-motion-phone PASS, action-play-phone PASS, oi-action 5/5, describe 10/10, layers 33/33, precache gate PASS 117 SW10",
+  "report_path": "outbox/report-10-joint-motion-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
