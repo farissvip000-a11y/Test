@@ -154,7 +154,54 @@
     'lateral rectus': ['Abducens nerve (CN VI)', 'Ophthalmic artery branches'],
     'superior oblique': ['Trochlear nerve (CN IV)', 'Ophthalmic artery branches'],
     'inferior oblique': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches'],
-    'levator palpebrae': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches']
+    'levator palpebrae': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches'],
+    'transversus thoracis': ['Intercostal nerves (T2-T6)', 'Internal thoracic artery branches'],
+    'serratus posterior': ['Intercostal nerves', 'Intercostal arteries'],
+    'scalenus posterior': ['C6-C8 branches', 'Ascending cervical artery'],
+    'longus capitis': ['C1-C3 branches', 'Ascending cervical artery'],
+    'rectus capitis anterior': ['C1, C2 branches', 'Ascending cervical artery'],
+    'rectus capitis lateralis': ['C1, C2 branches', 'Ascending cervical artery'],
+    'rectus capitis posterior': ['Suboccipital nerve (posterior ramus C1)', 'Vertebral artery branches'],
+    'obliquus capitis': ['Suboccipital nerve (posterior ramus C1)', 'Vertebral artery branches'],
+    'iliocostalis': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'longissimus': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'spinalis': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'rotator': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'interspinal': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'intertransversari': ['Posterior and anterior rami of spinal nerves', 'Segmental arteries'],
+    'levatores costarum': ['Posterior rami of spinal nerves', 'Intercostal arteries'],
+    'levatores breves costarum': ['Posterior rami of spinal nerves', 'Intercostal arteries'],
+    'levatores longi costarum': ['Posterior rami of spinal nerves', 'Intercostal arteries'],
+    'puborectalis': ['Nerve to levator ani (S3, S4)', 'Inferior gluteal and internal pudendal arteries'],
+    'pubo-analis': ['Nerve to levator ani (S3, S4)', 'Inferior gluteal and internal pudendal arteries'],
+    'plantar interosseous of foot': ['Lateral plantar nerve (S2, S3)', 'Plantar metatarsal arteries'],
+    'quadriceps femoris': ['Femoral nerve (L2-L4)', 'Lateral circumflex femoral artery'],
+    'ary-epiglottic': ['Recurrent laryngeal nerve (CN X)', 'Superior thyroid artery branches'],
+    'thyro-arytenoid': ['Recurrent laryngeal nerve (CN X)', 'Superior thyroid artery branches'],
+    'crico-arytenoid': ['Recurrent laryngeal nerve (CN X)', 'Superior thyroid artery branches'],
+    'arytenoid': ['Recurrent laryngeal nerve (CN X)', 'Superior thyroid artery branches'],
+    'cricothyroid': ['External branch of superior laryngeal nerve (CN X)', 'Superior thyroid artery branches'],
+    'bucinator': ['Facial nerve (CN VII)', 'Buccal artery'],
+    'corrugator supercilii': ['Facial nerve (CN VII)', 'Supraorbital artery'],
+    'external abdominal oblique': ['Thoracoabdominal nerves (T7-T12)', 'Lower intercostal arteries'],
+    'internal abdominal oblique': ['Thoracoabdominal nerves (T7-T12)', 'Lower intercostal arteries'],
+    'external anal sphincter': ['Inferior rectal nerve (S2-S4)', 'Inferior rectal artery'],
+    'temporoparietalis': ['Facial nerve (CN VII)', 'Superficial temporal artery'],
+    'levator anguli oris': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'levator nasolabialis': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'nasalis': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'procerus': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'risorius': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'palatopharyngeus': ['Vagus nerve via pharyngeal plexus (CN X)', 'Ascending palatine artery'],
+    'stylopharyngeus': ['Glossopharyngeal nerve (CN IX)', 'Ascending pharyngeal artery'],
+    'pharyngeal constrictor': ['Vagus nerve via pharyngeal plexus (CN X)', 'Ascending pharyngeal artery'],
+    'pyramidalis': ['T12 branch', 'Inferior epigastric artery'],
+    'obliquus inferior capitis': ['Suboccipital nerve (posterior ramus C1)', 'Vertebral artery branches'],
+    'obliquus superior capitis': ['Suboccipital nerve (posterior ramus C1)', 'Vertebral artery branches'],
+    'rectus anterior capitis': ['C1, C2 branches', 'Ascending cervical artery'],
+    'rectus lateralis capitis': ['C1, C2 branches', 'Ascending cervical artery'],
+    'rectus posterior major capitis': ['Suboccipital nerve (posterior ramus C1)', 'Vertebral artery branches'],
+    'rectus posterior minor capitis': ['Suboccipital nerve (posterior ramus C1)', 'Vertebral artery branches']
   };
   function norm(s) { return String(s || '').toLowerCase().replace(/^(left|right)\s+/, '').replace(/\s+(left|right)$/, '').trim(); }
   var RULES = [
@@ -196,7 +243,7 @@
       var chain = (o.x.chain || []).map(function (c) { return norm(c.en || c); }).join(' ');
       return n.indexOf(root) >= 0 || chain.indexOf(root) >= 0 ||
         (words.length >= 2 && words.every(function (w) { return n.indexOf(w) >= 0; }));
-    }).slice(0, 60);
+    }).slice(0, 120);
   }
   function boneLandmarks(parts, sel) {
     var p = parts[sel]; if (!p) return [];
@@ -260,7 +307,7 @@
       btn('✂️ مقاطع جاهزة', function () {
         var a = A(); if (!a) return;
         out.textContent = '';
-        [['Transverse · sternal angle (تقريبي)',1,0.78],['Transverse · transpyloric (تقريبي)',1,0.62],['Transverse · subcostal (تقريبي)',1,0.56],['Transverse · umbilical (تقريبي)',1,0.47],['Transverse · transtubercular (تقريبي)',1,0.38],['Sagittal · median',0,0.5],['Coronal · mid-axillary (تقريبي)',2,0.5],['إيقاف المقطع',-1,0.5]].forEach(function (s) {
+        [['Transverse · sternal angle (تقريبي)',1,0.78],['Transverse · transpyloric (تقريبي)',1,0.62],['Transverse · subcostal (تقريبي)',1,0.56],['Transverse · umbilical (تقريبي)',1,0.47],['Transverse · transtubercular (تقريبي)',1,0.38],['Sagittal · median',0,0.5],['Sagittal · parasagittal kidney (تقريبي)',0,0.72],['Coronal · mid-axillary (تقريبي)',2,0.5],['Coronal · transpyloric (تقريبي)',2,0.62],['إيقاف المقطع',-1,0.5]].forEach(function (s) {
           out.appendChild(btn(s[0], function () { a.setClip(s[1] >= 0, s[2], Math.max(0, s[1])); }));
         });
         var sl = el('input'); sl.type = 'range'; sl.min = '0'; sl.max = '100'; sl.value = '50';
