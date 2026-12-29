@@ -42,25 +42,9 @@
     // requires the built object, so a half-built chrome self-heals.
     root.dataset.apex238 = '1';
     var pref = load();
-    var top = el('div', 'apex238-top');
-    top.append(el('span', 'apex238-title', L('🧍 المجسم أولًا', '🧍 Model first')));
-    var navBtn = btn(pref.navFold ? L('☰ الأنظمة', '☰ Systems') : L('✕ طي الأنظمة', '✕ Fold systems'), function () {
-      var on = root.classList.toggle('apex238-navfold'); save({ navFold: on });
-      navBtn.textContent = on ? L('☰ الأنظمة', '☰ Systems') : L('✕ طي الأنظمة', '✕ Fold systems'); refit();
-    });
-    var viewBtn = btn(L('🧭 الاتجاهات', '🧭 Views'), function () {
-      var dock = root.querySelector('.apex238-viewdock');
-      if (dock) { var on = dock.classList.toggle('open'); viewBtn.setAttribute('aria-expanded', String(on)); refit(); }
-    });
-    viewBtn.setAttribute('aria-expanded', 'false');
-    var onlyBtn = btn(L('⛶ المجسم فقط', '⛶ Model only'), function () {
-      var on = root.classList.toggle('apex238-modelonly');
-      onlyBtn.textContent = on ? L('☰ إظهار الأزرار', '☰ Show buttons') : L('⛶ المجسم فقط', '⛶ Model only');
-      save({ modelOnly: on }); refit();
-    });
-    /* v5.377 Fariss: folding the explanation cancels it entirely — it
-       never reappears on a new tap/selection. Only the user re-enables
-       it, via this one button, and the choice persists. */
+    /* Fariss 2026-12-29: hidden old studio deleted — the old top strip
+       (fold/views/model-only) was display:none under the calm studio yet
+       still built every entry. Only the explanation panel remains. */
     var explainBtn = btn(L('☰ تشغيل الشرح', '☰ Show explanation'), function () {
       save({ explainOff: false });
       root.classList.remove('apex238-explainoff');
@@ -68,11 +52,6 @@
       sync(); refit();
     });
     explainBtn.hidden = !pref.explainOff;
-    top.append(navBtn, viewBtn, onlyBtn, explainBtn);
-    root.prepend(top);
-    if (pref.navFold) root.classList.add('apex238-navfold');
-    if (pref.modelOnly) { root.classList.add('apex238-modelonly'); onlyBtn.textContent = L('☰ إظهار الأزرار', '☰ Show buttons'); }
-
     var panel = el('section', 'apex238-panel');
     panel.setAttribute('aria-label', L('لوحة الشرح — خارج منطقة المجسم', 'Explanation panel — outside the model area'));
     var bar = el('div', 'apex238-panelbar');
@@ -90,12 +69,12 @@
       if (root._apex238 && root._apex238.explainBtn) root._apex238.explainBtn.hidden = false;
       sync(); refit();
     });
-    bar.append(title, expandBtn, foldBtn);
+    bar.append(title, explainBtn, expandBtn, foldBtn);
     panel.append(bar);
     var toasts = el('div', 'apex238-toasts');
     root.append(panel, toasts);
     if (pref.explainOff) root.classList.add('apex238-explainoff');
-    root._apex238 = { top: top, panel: panel, panelTitle: title, toasts: toasts, explainBtn: explainBtn };
+    root._apex238 = { panel: panel, panelTitle: title, toasts: toasts, explainBtn: explainBtn };
   }
 
   function ensureViewDock(root) {
@@ -118,14 +97,13 @@
     try {
       ensureChrome(root);
       var ui = root._apex238;
-      if (!ui || !ui.top || !ui.panel) return; // chrome not built yet; next mutation retries
+      if (!ui || !ui.panel) return; // chrome not built yet; next mutation retries
       var dock = ensureViewDock(root);
       // view buttons + cube + exit + spotter toggle: reserved rows only
       if (dock) root.querySelectorAll('.an-stage .an-views,.an-stage .an-cube-wrap').forEach(function (n) { dock.append(n); });
-      root.querySelectorAll(':scope > .an-exit,:scope > .an-spotter-toggle').forEach(function (n) { ui.top.append(n); });
-      // load pill: out of the stage, into the reserved top strip
+      // load pill: out of the stage, into its own in-flow row (never hidden)
       var pill = root.querySelector('.an-load-pill');
-      if (pill && pill.parentElement !== ui.top) ui.top.append(pill);
+      if (pill && pill.parentElement !== root) root.prepend(pill);
       // toasts: reserved row
       var toasts = document.getElementById('toasts');
       if (toasts && toasts.parentElement !== ui.toasts) ui.toasts.append(toasts);
@@ -162,7 +140,7 @@
       });
       ui.panel.classList.toggle('has', anyVisible);
       root.classList.toggle('apex238-panelopen', anyVisible);
-      if (titleText) ui.panelTitle.textContent = titleText.slice(0, 60);
+      ui.panelTitle.textContent = L('الشرح', 'Explanation'); /* Fariss 2026-12-29: panel bar copied the card title — motion panel heading appeared twice */
       if (anyVisible !== lastPanelHas) { lastPanelHas = anyVisible; refit(); }
     } finally { syncing = false; }
   }

@@ -18,6 +18,13 @@ const precached = new Set(manifest.map((e) => e.u.replace(/^\.\//, '')));
 // gen-precache lists (SHELL/CRITICAL/OPTIONAL/ANATOMY_CORE string literals)
 const gen = read('scripts/gen-precache.mjs');
 const genList = [...gen.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
+// ANATOMY_CORE also expands every anatomy/*-lod1.glb dynamically in
+// gen-precache.mjs; mirror that exact rule so the gate tests reality.
+if (/readdirSync\(join\(root, 'anatomy'\)\)\.filter\(\(f\) => f\.endsWith\('-lod1\.glb'\)\)/.test(gen)) {
+  for (const f of fs.readdirSync(root + 'anatomy').filter((x) => x.endsWith('-lod1.glb')).sort()) {
+    genList.push('anatomy/' + f);
+  }
+}
 const genSet = new Set(genList);
 assert.equal(genList.length, genSet.size,
   'duplicate entries in gen-precache lists: ' +
@@ -61,9 +68,15 @@ const ALLOW = new Map([
   ['service-worker.js', 'the worker itself is never precached'],
   ['living-trial/index.html', 'living trial shell is runtime-cached by SW, not precached'],
 ]);
+// Full-quality anatomy packs are intentionally on-demand: LOD1 is the
+// precached offline group, while SW runtime-caches /anatomy/*.glb after a
+// successful online fetch. Require that handler to exist, not just assume it.
+const anatomyRuntimeCached = sw.includes("u.pathname.indexOf('/anatomy/')") &&
+  sw.includes('cache.put(bare, res.clone())');
 const forgotten = [], pending = [];
 for (const [p, from] of refs) {
   if (precached.has(p) || ALLOW.has(p)) continue;
+  if (anatomyRuntimeCached && /^anatomy\/[^/]+\.glb$/.test(p) && !p.endsWith('-lod1.glb')) continue;
   if (genSet.has(p)) pending.push(p);
   else forgotten.push(`${p} (from ${[...from].join(', ')})`);
 }

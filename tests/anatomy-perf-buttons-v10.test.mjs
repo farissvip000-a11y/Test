@@ -21,4 +21,6 @@ ok(vt.includes('Math.abs(c[0]-p.color[0])>0.004'), 'color mode rebuild guard');
 // observer churn guards
 ok(v238.includes("closest('.an-stage,.an-tray,.an-drawer')"), 'panel sync ignores stage churn');
 ok(studio.includes("classList.contains('anatomy-route')"), 'studio interval route-guarded');
+ok(vt.includes('const visBatches = batches.filter'), 'visBatches defined before use');
+ok(vt.includes('const bindBatch = (b) =>'), 'bindBatch defined before use');
 console.log(`anatomy-perf-buttons-v10 PASS ${n}/${n}`);
