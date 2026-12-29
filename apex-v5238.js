@@ -141,7 +141,7 @@
       root.classList.toggle('apex238-explainoff', explainOff);
       var anyVisible = false, titleText = '';
       ui.panel.querySelectorAll(PANEL_SEL).forEach(function (n) {
-        var suppress = explainOff || (winner && n !== winner && !n.classList.contains('apex235-sheet') && !n.classList.contains('modal-back'));
+        var suppress = (explainOff && !n.classList.contains('an-card') && !n.classList.contains('an-list')) || (winner && n !== winner && !n.classList.contains('apex235-sheet') && !n.classList.contains('modal-back'));
         if (suppress && visible(n)) { n.dataset.apex238Suppressed = '1'; n.style.display = 'none'; }
         else if (!suppress && n.dataset.apex238Suppressed) { delete n.dataset.apex238Suppressed; n.style.display = ''; }
         if (visible(n)) {
