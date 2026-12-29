@@ -11,7 +11,7 @@
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
-  "main_sw_version": "10"
+  "main_sw_version": "10.20261229.2"
  },
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
@@ -19,7 +19,7 @@
    "apex-living-v6.15"
   ],
   "living_keep_includes_living": true,
-  "main_sw_version": "10"
+  "main_sw_version": "10.20261229.2"
  },
  "tests": {
   "summary": "muse-register-autoretry-v10 15/15 PASS; pages.dev health 200, CORS 204, D1 401 probe",
