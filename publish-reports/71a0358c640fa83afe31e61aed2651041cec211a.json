@@ -6,7 +6,8 @@
  "gate_checked_at": "2026-12-29T18:11:22Z",
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
-  "main_sw_version": "10.20261229.42"
+  "main_sw_version": "10.20261229.42",
+  "living_keep_includes_living": true
  },
  "build_identity": {
   "living_version": "v6.15",
@@ -23,5 +24,6 @@
    "anatomy-motion-defects",
    "anatomy-motion-visual"
   ]
- }
+ },
+ "base_commit": "8a0c83111fe927e698f3bb9459caa09fd5da68d1"
 }
