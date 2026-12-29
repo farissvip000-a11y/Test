@@ -136,10 +136,11 @@
     /* first-pane player bars hidden in split until controls are shown;
        video controls are NOT hidden (they are the player itself) */
     '.doc-split.apex-split .apex-split-first .pdf-bar,.doc-split.apex-split .apex-split-first .reader-card>.apb-bar{display:none!important}',
-    'body.apex-split-controls .doc-split.apex-split .apex-split-first .pdf-bar,body.apex-split-controls .doc-split.apex-split .apex-split-first .reader-card>.apb-bar{display:flex!important;position:fixed;bottom:0;left:0;right:0;z-index:6;background:var(--surface,#111827);box-shadow:0 -4px 18px rgba(0,0,0,.35);overflow-x:auto}',
-    /* overlay bar: last lines/pages can still scroll clear of it */
-    'body.apex-split-controls .doc-split.apex-split .apex-split-first .doc-body{padding-bottom:96px}',
-    'body.apex-split-controls .doc-split.apex-split .apex-split-first .pdf-pages,body.apex-split-controls .doc-split.apex-split .apex-split-first .ppt-pages{padding-bottom:96px}',
+    /* Fariss 2026-12-29: toolbar at the TOP in PDF/PPT, split included */
+    'body.apex-split-controls .doc-split.apex-split .apex-split-first .pdf-bar,body.apex-split-controls .doc-split.apex-split .apex-split-first .reader-card>.apb-bar{display:flex!important;position:fixed;top:0;left:0;right:0;z-index:6;background:var(--surface,#111827);box-shadow:0 4px 18px rgba(0,0,0,.35);overflow-x:auto}',
+    /* overlay bar at top: first lines/pages can still scroll clear of it */
+    'body.apex-split-controls .doc-split.apex-split .apex-split-first .doc-body{padding-top:96px}',
+    'body.apex-split-controls .doc-split.apex-split .apex-split-first .pdf-pages,body.apex-split-controls .doc-split.apex-split .apex-split-first .ppt-pages{padding-top:96px}',
     /* flexible divider: slim bar, fat grab zone, grip, keyboard focus */
     '.apex-split-div{background:transparent;cursor:col-resize;touch-action:none;position:relative;z-index:2147483001;outline:none}',
     '.apex-split-div::before{content:"";position:absolute;inset:0 -14px;touch-action:none;z-index:1}',
