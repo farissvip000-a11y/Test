@@ -1,0 +1,5785 @@
+{
+ "generated": "2026-12-29",
+ "units": "metres",
+ "coordinateFrame": "human-muscle-rig bind pose (+Y up, +Z front, +X left)",
+ "source": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+ "license": "CC-BY-4.0",
+ "attribution": "human-muscle-rig \u00a9 2026 Robin Neubauer, licensed under CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Adapted from BodyParts3D, \u00a9 The Database Center for Life Science licensed under CC Attribution 4.0 International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/).",
+ "count": 212,
+ "excludedNoGeometryInGLB": [
+  "temporalis_r",
+  "temporalis_l",
+  "masseter_r",
+  "masseter_l",
+  "medial_pterygoid_r",
+  "medial_pterygoid_l",
+  "lateral_pterygoid_r",
+  "lateral_pterygoid_l",
+  "frontalis_r",
+  "frontalis_l",
+  "occipitalis_r",
+  "occipitalis_l",
+  "corrugator_supercilii_r",
+  "corrugator_supercilii_l",
+  "orbicularis_oculi_r",
+  "orbicularis_oculi_l",
+  "nasalis_r",
+  "nasalis_l",
+  "levator_labii_superioris_alaeque_nasi_r",
+  "levator_labii_superioris_alaeque_nasi_l",
+  "levator_labii_superioris_r",
+  "levator_labii_superioris_l",
+  "zygomaticus_minor_r",
+  "zygomaticus_minor_l",
+  "zygomaticus_major_r",
+  "zygomaticus_major_l",
+  "levator_anguli_oris_r",
+  "levator_anguli_oris_l",
+  "buccinator_r",
+  "buccinator_l",
+  "risorius_r",
+  "risorius_l",
+  "depressor_anguli_oris_r",
+  "depressor_anguli_oris_l",
+  "depressor_labii_inferioris_r",
+  "depressor_labii_inferioris_l",
+  "mentalis_r",
+  "mentalis_l",
+  "auricular_muscles_r",
+  "auricular_muscles_l",
+  "extraocular_muscles_r",
+  "extraocular_muscles_l",
+  "procerus",
+  "orbicularis_oris",
+  "tongue",
+  "depressor_septi_nasi"
+ ],
+ "kind": "elongation-limits",
+ "method": "For each muscle, every combination of crossed-joint DOF extremes (rig 'limit' and 'easy' ranges, axes/centres in bind frame, distal points rotated rigidly) was evaluated; envelope = min/max path-length ratio vs rest, rest included. This is the geometric elongation envelope inside rig ROM for clamping simulation. True physiological tissue strain/failure limits are NOT in the source and were NOT invented.",
+ "limits": [
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0263
+   },
+   "id": "abductor_hallucis_l",
+   "nameEn": "Abductor hallucis",
+   "side": "left",
+   "restPathLengthM": 0.140232,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0263,
+    "minLengthM": 0.140232,
+    "maxLengthM": 0.143918
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.014
+   },
+   "clamp": {
+    "minLengthM": 0.140232,
+    "maxLengthM": 0.143918,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0263
+   },
+   "id": "abductor_hallucis_r",
+   "nameEn": "Abductor hallucis",
+   "side": "right",
+   "restPathLengthM": 0.140232,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0263,
+    "minLengthM": 0.140232,
+    "maxLengthM": 0.143918
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.014
+   },
+   "clamp": {
+    "minLengthM": 0.140232,
+    "maxLengthM": 0.143918,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "adductor_brevis_l",
+   "nameEn": "Adductor brevis",
+   "side": "left",
+   "restPathLengthM": 0.202544,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.202544,
+    "maxLengthM": 0.202544
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.202544,
+    "maxLengthM": 0.202544,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "adductor_brevis_r",
+   "nameEn": "Adductor brevis",
+   "side": "right",
+   "restPathLengthM": 0.202544,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.202544,
+    "maxLengthM": 0.202544
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.202544,
+    "maxLengthM": 0.202544,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.952,
+    "maxRatio": 1.1175
+   },
+   "id": "adductor_hallucis_l",
+   "nameEn": "Adductor hallucis",
+   "side": "left",
+   "restPathLengthM": 0.071102,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.952,
+    "maxRatio": 1.1175,
+    "minLengthM": 0.067692,
+    "maxLengthM": 0.07946
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9604,
+    "maxRatio": 1.0948
+   },
+   "clamp": {
+    "minLengthM": 0.067692,
+    "maxLengthM": 0.07946,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.952,
+    "maxRatio": 1.1175
+   },
+   "id": "adductor_hallucis_r",
+   "nameEn": "Adductor hallucis",
+   "side": "right",
+   "restPathLengthM": 0.071102,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.952,
+    "maxRatio": 1.1175,
+    "minLengthM": 0.067692,
+    "maxLengthM": 0.07946
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9604,
+    "maxRatio": 1.0948
+   },
+   "clamp": {
+    "minLengthM": 0.067692,
+    "maxLengthM": 0.07946,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "adductor_longus_l",
+   "nameEn": "Adductor longus",
+   "side": "left",
+   "restPathLengthM": 0.286478,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.286478,
+    "maxLengthM": 0.286478
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.286478,
+    "maxLengthM": 0.286478,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "adductor_longus_r",
+   "nameEn": "Adductor longus",
+   "side": "right",
+   "restPathLengthM": 0.286478,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.286478,
+    "maxLengthM": 0.286478
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.286478,
+    "maxLengthM": 0.286478,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "adductor_magnus_l",
+   "nameEn": "Adductor magnus",
+   "side": "left",
+   "restPathLengthM": 0.378068,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.378068,
+    "maxLengthM": 0.378068
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.378068,
+    "maxLengthM": 0.378068,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "adductor_magnus_r",
+   "nameEn": "Adductor magnus",
+   "side": "right",
+   "restPathLengthM": 0.378068,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.378068,
+    "maxLengthM": 0.378068
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.378068,
+    "maxLengthM": 0.378068,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8004,
+    "maxRatio": 1.0474
+   },
+   "id": "adductor_pollicis_l",
+   "nameEn": "Adductor pollicis",
+   "side": "left",
+   "restPathLengthM": 0.055845,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8004,
+    "maxRatio": 1.0474,
+    "minLengthM": 0.044696,
+    "maxLengthM": 0.058491
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7964,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.044696,
+    "maxLengthM": 0.058491,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8004,
+    "maxRatio": 1.0474
+   },
+   "id": "adductor_pollicis_r",
+   "nameEn": "Adductor pollicis",
+   "side": "right",
+   "restPathLengthM": 0.055845,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8004,
+    "maxRatio": 1.0474,
+    "minLengthM": 0.044696,
+    "maxLengthM": 0.058491
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7964,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.044696,
+    "maxLengthM": 0.058491,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "anconeus_l",
+   "nameEn": "Anconeus",
+   "side": "left",
+   "restPathLengthM": 0.103229,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.103229,
+    "maxLengthM": 0.103229
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.103229,
+    "maxLengthM": 0.103229,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "anconeus_r",
+   "nameEn": "Anconeus",
+   "side": "right",
+   "restPathLengthM": 0.103229,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.103229,
+    "maxLengthM": 0.103229
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.103229,
+    "maxLengthM": 0.103229,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6681,
+    "maxRatio": 1.0085
+   },
+   "id": "biceps_brachii_long_l",
+   "nameEn": "Biceps brachii, long head",
+   "side": "left",
+   "restPathLengthM": 0.354268,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6681,
+    "maxRatio": 1.0085,
+    "minLengthM": 0.236678,
+    "maxLengthM": 0.357279
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6694,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.236678,
+    "maxLengthM": 0.357279,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6681,
+    "maxRatio": 1.0085
+   },
+   "id": "biceps_brachii_long_r",
+   "nameEn": "Biceps brachii, long head",
+   "side": "right",
+   "restPathLengthM": 0.354268,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6681,
+    "maxRatio": 1.0085,
+    "minLengthM": 0.236678,
+    "maxLengthM": 0.357279
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6694,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.236678,
+    "maxLengthM": 0.357279,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9992,
+    "maxRatio": 2.0091
+   },
+   "id": "biceps_brachii_short_l",
+   "nameEn": "Biceps brachii, short head",
+   "side": "left",
+   "restPathLengthM": 0.26244,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.9324,
+    "minLengthM": 0.26244,
+    "maxLengthM": 0.507137
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.981
+   },
+   "clamp": {
+    "minLengthM": 0.26244,
+    "maxLengthM": 0.507137,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9992,
+    "maxRatio": 2.0091
+   },
+   "id": "biceps_brachii_short_r",
+   "nameEn": "Biceps brachii, short head",
+   "side": "right",
+   "restPathLengthM": 0.26244,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.9324,
+    "minLengthM": 0.26244,
+    "maxLengthM": 0.507137
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.981
+   },
+   "clamp": {
+    "minLengthM": 0.26244,
+    "maxLengthM": 0.507137,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7673,
+    "maxRatio": 1.0072
+   },
+   "id": "biceps_femoris_long_l",
+   "nameEn": "Biceps femoris, long head",
+   "side": "left",
+   "restPathLengthM": 0.433742,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7504,
+    "maxRatio": 1.0122,
+    "minLengthM": 0.325498,
+    "maxLengthM": 0.439042
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7503,
+    "maxRatio": 1.0059
+   },
+   "clamp": {
+    "minLengthM": 0.325498,
+    "maxLengthM": 0.439042,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7673,
+    "maxRatio": 1.0072
+   },
+   "id": "biceps_femoris_long_r",
+   "nameEn": "Biceps femoris, long head",
+   "side": "right",
+   "restPathLengthM": 0.433742,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7504,
+    "maxRatio": 1.0122,
+    "minLengthM": 0.325498,
+    "maxLengthM": 0.439042
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7503,
+    "maxRatio": 1.0059
+   },
+   "clamp": {
+    "minLengthM": 0.325498,
+    "maxLengthM": 0.439042,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7159,
+    "maxRatio": 1.0093
+   },
+   "id": "biceps_femoris_short_l",
+   "nameEn": "Biceps femoris, short head",
+   "side": "left",
+   "restPathLengthM": 0.283329,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6979,
+    "maxRatio": 1.0127,
+    "minLengthM": 0.197731,
+    "maxLengthM": 0.286934
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7041,
+    "maxRatio": 1.0058
+   },
+   "clamp": {
+    "minLengthM": 0.197731,
+    "maxLengthM": 0.286934,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7159,
+    "maxRatio": 1.0093
+   },
+   "id": "biceps_femoris_short_r",
+   "nameEn": "Biceps femoris, short head",
+   "side": "right",
+   "restPathLengthM": 0.283329,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6979,
+    "maxRatio": 1.0127,
+    "minLengthM": 0.197731,
+    "maxLengthM": 0.286934
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7041,
+    "maxRatio": 1.0058
+   },
+   "clamp": {
+    "minLengthM": 0.197731,
+    "maxLengthM": 0.286934,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.554,
+    "maxRatio": 1.0058
+   },
+   "id": "brachialis_l",
+   "nameEn": "Brachialis",
+   "side": "left",
+   "restPathLengthM": 0.225057,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.554,
+    "maxRatio": 1.0058,
+    "minLengthM": 0.124683,
+    "maxLengthM": 0.226359
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5808,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.124683,
+    "maxLengthM": 0.226359,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.554,
+    "maxRatio": 1.0058
+   },
+   "id": "brachialis_r",
+   "nameEn": "Brachialis",
+   "side": "right",
+   "restPathLengthM": 0.225057,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.554,
+    "maxRatio": 1.0058,
+    "minLengthM": 0.124683,
+    "maxLengthM": 0.226359
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5808,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.124683,
+    "maxLengthM": 0.226359,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0172
+   },
+   "id": "brachioradialis_l",
+   "nameEn": "Brachioradialis",
+   "side": "left",
+   "restPathLengthM": 0.349633,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0172,
+    "minLengthM": 0.349633,
+    "maxLengthM": 0.355659
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.015
+   },
+   "clamp": {
+    "minLengthM": 0.349633,
+    "maxLengthM": 0.355659,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0172
+   },
+   "id": "brachioradialis_r",
+   "nameEn": "Brachioradialis",
+   "side": "right",
+   "restPathLengthM": 0.349633,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0172,
+    "minLengthM": 0.349633,
+    "maxLengthM": 0.355659
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.015
+   },
+   "clamp": {
+    "minLengthM": 0.349633,
+    "maxLengthM": 0.355659,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "coracobrachialis_l",
+   "nameEn": "Coracobrachialis",
+   "side": "left",
+   "restPathLengthM": 0.166021,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.166021,
+    "maxLengthM": 0.166021
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.166021,
+    "maxLengthM": 0.166021,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "coracobrachialis_r",
+   "nameEn": "Coracobrachialis",
+   "side": "right",
+   "restPathLengthM": 0.166021,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.166021,
+    "maxLengthM": 0.166021
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.166021,
+    "maxLengthM": 0.166021,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deep_hip_rotators_l",
+   "nameEn": "Deep hip rotators",
+   "side": "left",
+   "restPathLengthM": 0.118191,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.118191,
+    "maxLengthM": 0.118191
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.118191,
+    "maxLengthM": 0.118191,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deep_hip_rotators_r",
+   "nameEn": "Deep hip rotators",
+   "side": "right",
+   "restPathLengthM": 0.118191,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.118191,
+    "maxLengthM": 0.118191
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.118191,
+    "maxLengthM": 0.118191,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9599,
+    "maxRatio": 1.024
+   },
+   "id": "deep_spinal_muscles_l",
+   "nameEn": "Deep spinal muscles (multifidus group)",
+   "side": "left",
+   "restPathLengthM": 0.612581,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8734,
+    "maxRatio": 1.053,
+    "minLengthM": 0.535046,
+    "maxLengthM": 0.645056
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9272,
+    "maxRatio": 1.0395
+   },
+   "clamp": {
+    "minLengthM": 0.535046,
+    "maxLengthM": 0.645056,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 21,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9599,
+    "maxRatio": 1.024
+   },
+   "id": "deep_spinal_muscles_r",
+   "nameEn": "Deep spinal muscles (multifidus group)",
+   "side": "right",
+   "restPathLengthM": 0.612581,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8734,
+    "maxRatio": 1.053,
+    "minLengthM": 0.535046,
+    "maxLengthM": 0.645056
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9272,
+    "maxRatio": 1.0395
+   },
+   "clamp": {
+    "minLengthM": 0.535046,
+    "maxLengthM": 0.645056,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 21,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deltoid_anterior_l",
+   "nameEn": "Deltoid, front part",
+   "side": "left",
+   "restPathLengthM": 0.175315,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.175315,
+    "maxLengthM": 0.175315
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.175315,
+    "maxLengthM": 0.175315,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deltoid_anterior_r",
+   "nameEn": "Deltoid, front part",
+   "side": "right",
+   "restPathLengthM": 0.175315,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.175315,
+    "maxLengthM": 0.175315
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.175315,
+    "maxLengthM": 0.175315,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deltoid_lateral_l",
+   "nameEn": "Deltoid, middle part",
+   "side": "left",
+   "restPathLengthM": 0.153328,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.153328,
+    "maxLengthM": 0.153328
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.153328,
+    "maxLengthM": 0.153328,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deltoid_lateral_r",
+   "nameEn": "Deltoid, middle part",
+   "side": "right",
+   "restPathLengthM": 0.153328,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.153328,
+    "maxLengthM": 0.153328
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.153328,
+    "maxLengthM": 0.153328,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deltoid_posterior_l",
+   "nameEn": "Deltoid, rear part",
+   "side": "left",
+   "restPathLengthM": 0.175787,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.175787,
+    "maxLengthM": 0.175787
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.175787,
+    "maxLengthM": 0.175787,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "deltoid_posterior_r",
+   "nameEn": "Deltoid, rear part",
+   "side": "right",
+   "restPathLengthM": 0.175787,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.175787,
+    "maxLengthM": 0.175787
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.175787,
+    "maxLengthM": 0.175787,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9592,
+    "maxRatio": 1.0298
+   },
+   "id": "erector_spinae_l",
+   "nameEn": "Erector spinae",
+   "side": "left",
+   "restPathLengthM": 0.666385,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8207,
+    "maxRatio": 1.0605,
+    "minLengthM": 0.546926,
+    "maxLengthM": 0.706719
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8901,
+    "maxRatio": 1.0546
+   },
+   "clamp": {
+    "minLengthM": 0.546926,
+    "maxLengthM": 0.706719,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 24,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9592,
+    "maxRatio": 1.0298
+   },
+   "id": "erector_spinae_r",
+   "nameEn": "Erector spinae",
+   "side": "right",
+   "restPathLengthM": 0.666385,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8207,
+    "maxRatio": 1.0605,
+    "minLengthM": 0.546926,
+    "maxLengthM": 0.706719
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8901,
+    "maxRatio": 1.0546
+   },
+   "clamp": {
+    "minLengthM": 0.546926,
+    "maxLengthM": 0.706719,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 24,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7994,
+    "maxRatio": 1.0196
+   },
+   "id": "extensor_carpi_radialis_brevis_l",
+   "nameEn": "Extensor carpi radialis brevis",
+   "side": "left",
+   "restPathLengthM": 0.309717,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7812,
+    "maxRatio": 1.0,
+    "minLengthM": 0.241962,
+    "maxLengthM": 0.309717
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8937,
+    "maxRatio": 1.0111
+   },
+   "clamp": {
+    "minLengthM": 0.241962,
+    "maxLengthM": 0.309717,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7994,
+    "maxRatio": 1.0196
+   },
+   "id": "extensor_carpi_radialis_brevis_r",
+   "nameEn": "Extensor carpi radialis brevis",
+   "side": "right",
+   "restPathLengthM": 0.309717,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7812,
+    "maxRatio": 1.0,
+    "minLengthM": 0.241962,
+    "maxLengthM": 0.309717
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8937,
+    "maxRatio": 1.0111
+   },
+   "clamp": {
+    "minLengthM": 0.241962,
+    "maxLengthM": 0.309717,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8257,
+    "maxRatio": 1.0342
+   },
+   "id": "extensor_carpi_radialis_longus_l",
+   "nameEn": "Extensor carpi radialis longus",
+   "side": "left",
+   "restPathLengthM": 0.334305,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7982,
+    "maxRatio": 1.001,
+    "minLengthM": 0.266857,
+    "maxLengthM": 0.33464
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9012,
+    "maxRatio": 1.019
+   },
+   "clamp": {
+    "minLengthM": 0.266857,
+    "maxLengthM": 0.33464,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8257,
+    "maxRatio": 1.0342
+   },
+   "id": "extensor_carpi_radialis_longus_r",
+   "nameEn": "Extensor carpi radialis longus",
+   "side": "right",
+   "restPathLengthM": 0.334305,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7982,
+    "maxRatio": 1.001,
+    "minLengthM": 0.266857,
+    "maxLengthM": 0.33464
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9012,
+    "maxRatio": 1.019
+   },
+   "clamp": {
+    "minLengthM": 0.266857,
+    "maxLengthM": 0.33464,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8179,
+    "maxRatio": 1.0155
+   },
+   "id": "extensor_carpi_ulnaris_l",
+   "nameEn": "Extensor carpi ulnaris",
+   "side": "left",
+   "restPathLengthM": 0.294319,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7862,
+    "maxRatio": 1.0,
+    "minLengthM": 0.231398,
+    "maxLengthM": 0.294319
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8939,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.231398,
+    "maxLengthM": 0.294319,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8179,
+    "maxRatio": 1.0155
+   },
+   "id": "extensor_carpi_ulnaris_r",
+   "nameEn": "Extensor carpi ulnaris",
+   "side": "right",
+   "restPathLengthM": 0.294319,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7862,
+    "maxRatio": 1.0,
+    "minLengthM": 0.231398,
+    "maxLengthM": 0.294319
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8939,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.231398,
+    "maxLengthM": 0.294319,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8321,
+    "maxRatio": 1.0323
+   },
+   "id": "extensor_digitorum_brevis_l",
+   "nameEn": "Extensor digitorum brevis",
+   "side": "left",
+   "restPathLengthM": 0.108993,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8321,
+    "maxRatio": 1.0323,
+    "minLengthM": 0.090696,
+    "maxLengthM": 0.112511
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8803,
+    "maxRatio": 1.0286
+   },
+   "clamp": {
+    "minLengthM": 0.090696,
+    "maxLengthM": 0.112511,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8321,
+    "maxRatio": 1.0323
+   },
+   "id": "extensor_digitorum_brevis_r",
+   "nameEn": "Extensor digitorum brevis",
+   "side": "right",
+   "restPathLengthM": 0.108993,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8321,
+    "maxRatio": 1.0323,
+    "minLengthM": 0.090696,
+    "maxLengthM": 0.112511
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8803,
+    "maxRatio": 1.0286
+   },
+   "clamp": {
+    "minLengthM": 0.090696,
+    "maxLengthM": 0.112511,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8997,
+    "maxRatio": 1.067
+   },
+   "id": "extensor_digitorum_l",
+   "nameEn": "Extensor digitorum",
+   "side": "left",
+   "restPathLengthM": 0.413949,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8311,
+    "maxRatio": 1.0755,
+    "minLengthM": 0.344049,
+    "maxLengthM": 0.445192
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8177,
+    "maxRatio": 1.0639
+   },
+   "clamp": {
+    "minLengthM": 0.344049,
+    "maxLengthM": 0.445192,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 5,
+   "dofsUsedInEnvelope": 5
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8711,
+    "maxRatio": 1.1196
+   },
+   "id": "extensor_digitorum_longus_l",
+   "nameEn": "Extensor digitorum longus",
+   "side": "left",
+   "restPathLengthM": 0.438425,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7681,
+    "maxRatio": 1.1924,
+    "minLengthM": 0.336759,
+    "maxLengthM": 0.522798
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8744,
+    "maxRatio": 1.1688
+   },
+   "clamp": {
+    "minLengthM": 0.336759,
+    "maxLengthM": 0.522798,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8711,
+    "maxRatio": 1.1196
+   },
+   "id": "extensor_digitorum_longus_r",
+   "nameEn": "Extensor digitorum longus",
+   "side": "right",
+   "restPathLengthM": 0.438425,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7681,
+    "maxRatio": 1.1924,
+    "minLengthM": 0.336759,
+    "maxLengthM": 0.522798
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8744,
+    "maxRatio": 1.1688
+   },
+   "clamp": {
+    "minLengthM": 0.336759,
+    "maxLengthM": 0.522798,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8997,
+    "maxRatio": 1.067
+   },
+   "id": "extensor_digitorum_r",
+   "nameEn": "Extensor digitorum",
+   "side": "right",
+   "restPathLengthM": 0.413949,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8311,
+    "maxRatio": 1.0755,
+    "minLengthM": 0.344049,
+    "maxLengthM": 0.445192
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8177,
+    "maxRatio": 1.0639
+   },
+   "clamp": {
+    "minLengthM": 0.344049,
+    "maxLengthM": 0.445192,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 5,
+   "dofsUsedInEnvelope": 5
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9233,
+    "maxRatio": 1.0487
+   },
+   "id": "extensor_hallucis_brevis_l",
+   "nameEn": "Extensor hallucis brevis",
+   "side": "left",
+   "restPathLengthM": 0.120506,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9233,
+    "maxRatio": 1.0487,
+    "minLengthM": 0.111258,
+    "maxLengthM": 0.126379
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9317,
+    "maxRatio": 1.038
+   },
+   "clamp": {
+    "minLengthM": 0.111258,
+    "maxLengthM": 0.126379,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9233,
+    "maxRatio": 1.0487
+   },
+   "id": "extensor_hallucis_brevis_r",
+   "nameEn": "Extensor hallucis brevis",
+   "side": "right",
+   "restPathLengthM": 0.120506,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9233,
+    "maxRatio": 1.0487,
+    "minLengthM": 0.111258,
+    "maxLengthM": 0.126379
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9317,
+    "maxRatio": 1.038
+   },
+   "clamp": {
+    "minLengthM": 0.111258,
+    "maxLengthM": 0.126379,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8455,
+    "maxRatio": 1.1372
+   },
+   "id": "extensor_hallucis_longus_l",
+   "nameEn": "Extensor hallucis longus",
+   "side": "left",
+   "restPathLengthM": 0.310608,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.743,
+    "maxRatio": 1.2293,
+    "minLengthM": 0.230794,
+    "maxLengthM": 0.381839
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8554,
+    "maxRatio": 1.1965
+   },
+   "clamp": {
+    "minLengthM": 0.230794,
+    "maxLengthM": 0.381839,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8455,
+    "maxRatio": 1.1372
+   },
+   "id": "extensor_hallucis_longus_r",
+   "nameEn": "Extensor hallucis longus",
+   "side": "right",
+   "restPathLengthM": 0.310608,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.743,
+    "maxRatio": 1.2293,
+    "minLengthM": 0.230794,
+    "maxLengthM": 0.381839
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8554,
+    "maxRatio": 1.1965
+   },
+   "clamp": {
+    "minLengthM": 0.230794,
+    "maxLengthM": 0.381839,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9508,
+    "maxRatio": 1.0572
+   },
+   "id": "external_oblique_l",
+   "nameEn": "External oblique",
+   "side": "left",
+   "restPathLengthM": 0.428187,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7578,
+    "maxRatio": 1.2855,
+    "minLengthM": 0.324494,
+    "maxLengthM": 0.550453
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8134,
+    "maxRatio": 1.171
+   },
+   "clamp": {
+    "minLengthM": 0.324494,
+    "maxLengthM": 0.550453,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 15,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9508,
+    "maxRatio": 1.0572
+   },
+   "id": "external_oblique_r",
+   "nameEn": "External oblique",
+   "side": "right",
+   "restPathLengthM": 0.428187,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7578,
+    "maxRatio": 1.2855,
+    "minLengthM": 0.324494,
+    "maxLengthM": 0.550453
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8134,
+    "maxRatio": 1.171
+   },
+   "clamp": {
+    "minLengthM": 0.324494,
+    "maxLengthM": 0.550453,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 15,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "fibularis_brevis_l",
+   "nameEn": "Fibularis brevis",
+   "side": "left",
+   "restPathLengthM": 0.24391,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.24391,
+    "maxLengthM": 0.24391
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.24391,
+    "maxLengthM": 0.24391,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "fibularis_brevis_r",
+   "nameEn": "Fibularis brevis",
+   "side": "right",
+   "restPathLengthM": 0.24391,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.24391,
+    "maxLengthM": 0.24391
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.24391,
+    "maxLengthM": 0.24391,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9652,
+    "maxRatio": 1.0217
+   },
+   "id": "fibularis_longus_l",
+   "nameEn": "Fibularis longus",
+   "side": "left",
+   "restPathLengthM": 0.401517,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9307,
+    "maxRatio": 1.0137,
+    "minLengthM": 0.373683,
+    "maxLengthM": 0.407
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9688,
+    "maxRatio": 1.0157
+   },
+   "clamp": {
+    "minLengthM": 0.373683,
+    "maxLengthM": 0.407,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9652,
+    "maxRatio": 1.0217
+   },
+   "id": "fibularis_longus_r",
+   "nameEn": "Fibularis longus",
+   "side": "right",
+   "restPathLengthM": 0.401517,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9307,
+    "maxRatio": 1.0137,
+    "minLengthM": 0.373683,
+    "maxLengthM": 0.407
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9688,
+    "maxRatio": 1.0157
+   },
+   "clamp": {
+    "minLengthM": 0.373683,
+    "maxLengthM": 0.407,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8349,
+    "maxRatio": 1.033
+   },
+   "id": "flexor_carpi_radialis_l",
+   "nameEn": "Flexor carpi radialis",
+   "side": "left",
+   "restPathLengthM": 0.293483,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8237,
+    "maxRatio": 1.0,
+    "minLengthM": 0.241747,
+    "maxLengthM": 0.293483
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8683,
+    "maxRatio": 1.0484
+   },
+   "clamp": {
+    "minLengthM": 0.241747,
+    "maxLengthM": 0.293483,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8349,
+    "maxRatio": 1.033
+   },
+   "id": "flexor_carpi_radialis_r",
+   "nameEn": "Flexor carpi radialis",
+   "side": "right",
+   "restPathLengthM": 0.293483,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8237,
+    "maxRatio": 1.0,
+    "minLengthM": 0.241747,
+    "maxLengthM": 0.293483
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8683,
+    "maxRatio": 1.0484
+   },
+   "clamp": {
+    "minLengthM": 0.241747,
+    "maxLengthM": 0.293483,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8797,
+    "maxRatio": 1.0685
+   },
+   "id": "flexor_carpi_ulnaris_l",
+   "nameEn": "Flexor carpi ulnaris",
+   "side": "left",
+   "restPathLengthM": 0.282471,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.86,
+    "maxRatio": 1.0,
+    "minLengthM": 0.242917,
+    "maxLengthM": 0.282471
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8905,
+    "maxRatio": 1.0523
+   },
+   "clamp": {
+    "minLengthM": 0.242917,
+    "maxLengthM": 0.282471,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8797,
+    "maxRatio": 1.0685
+   },
+   "id": "flexor_carpi_ulnaris_r",
+   "nameEn": "Flexor carpi ulnaris",
+   "side": "right",
+   "restPathLengthM": 0.282471,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.86,
+    "maxRatio": 1.0,
+    "minLengthM": 0.242917,
+    "maxLengthM": 0.282471
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8905,
+    "maxRatio": 1.0523
+   },
+   "clamp": {
+    "minLengthM": 0.242917,
+    "maxLengthM": 0.282471,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9522,
+    "maxRatio": 1.0
+   },
+   "id": "flexor_digitorum_brevis_l",
+   "nameEn": "Flexor digitorum brevis",
+   "side": "left",
+   "restPathLengthM": 0.181658,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9522,
+    "maxRatio": 1.0,
+    "minLengthM": 0.172979,
+    "maxLengthM": 0.181658
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9682,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.172979,
+    "maxLengthM": 0.181658,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9522,
+    "maxRatio": 1.0
+   },
+   "id": "flexor_digitorum_brevis_r",
+   "nameEn": "Flexor digitorum brevis",
+   "side": "right",
+   "restPathLengthM": 0.181658,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9522,
+    "maxRatio": 1.0,
+    "minLengthM": 0.172979,
+    "maxLengthM": 0.181658
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9682,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.172979,
+    "maxLengthM": 0.181658,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9081,
+    "maxRatio": 1.1093
+   },
+   "id": "flexor_digitorum_longus_l",
+   "nameEn": "Flexor digitorum longus",
+   "side": "left",
+   "restPathLengthM": 0.39213,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8046,
+    "maxRatio": 1.1778,
+    "minLengthM": 0.315498,
+    "maxLengthM": 0.461842
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8849,
+    "maxRatio": 1.156
+   },
+   "clamp": {
+    "minLengthM": 0.315498,
+    "maxLengthM": 0.461842,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9081,
+    "maxRatio": 1.1093
+   },
+   "id": "flexor_digitorum_longus_r",
+   "nameEn": "Flexor digitorum longus",
+   "side": "right",
+   "restPathLengthM": 0.39213,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8046,
+    "maxRatio": 1.1778,
+    "minLengthM": 0.315498,
+    "maxLengthM": 0.461842
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8849,
+    "maxRatio": 1.156
+   },
+   "clamp": {
+    "minLengthM": 0.315498,
+    "maxLengthM": 0.461842,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8428,
+    "maxRatio": 1.0182
+   },
+   "id": "flexor_digitorum_profundus_l",
+   "nameEn": "Flexor digitorum profundus",
+   "side": "left",
+   "restPathLengthM": 0.374183,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7128,
+    "maxRatio": 1.0152,
+    "minLengthM": 0.266711,
+    "maxLengthM": 0.379886
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7302,
+    "maxRatio": 1.0212
+   },
+   "clamp": {
+    "minLengthM": 0.266711,
+    "maxLengthM": 0.379886,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8428,
+    "maxRatio": 1.0182
+   },
+   "id": "flexor_digitorum_profundus_r",
+   "nameEn": "Flexor digitorum profundus",
+   "side": "right",
+   "restPathLengthM": 0.374183,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7128,
+    "maxRatio": 1.0152,
+    "minLengthM": 0.266711,
+    "maxLengthM": 0.379886
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7302,
+    "maxRatio": 1.0212
+   },
+   "clamp": {
+    "minLengthM": 0.266711,
+    "maxLengthM": 0.379886,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8587,
+    "maxRatio": 1.1504
+   },
+   "id": "flexor_digitorum_superficialis_l",
+   "nameEn": "Flexor digitorum superficialis",
+   "side": "left",
+   "restPathLengthM": 0.399585,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8711,
+    "maxRatio": 1.1525,
+    "minLengthM": 0.348082,
+    "maxLengthM": 0.460541
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8578,
+    "maxRatio": 1.082
+   },
+   "clamp": {
+    "minLengthM": 0.348082,
+    "maxLengthM": 0.460541,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 5,
+   "dofsUsedInEnvelope": 5
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8587,
+    "maxRatio": 1.1504
+   },
+   "id": "flexor_digitorum_superficialis_r",
+   "nameEn": "Flexor digitorum superficialis",
+   "side": "right",
+   "restPathLengthM": 0.399585,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8711,
+    "maxRatio": 1.1525,
+    "minLengthM": 0.348082,
+    "maxLengthM": 0.460541
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8578,
+    "maxRatio": 1.082
+   },
+   "clamp": {
+    "minLengthM": 0.348082,
+    "maxLengthM": 0.460541,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 5,
+   "dofsUsedInEnvelope": 5
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9034,
+    "maxRatio": 1.0939
+   },
+   "id": "flexor_hallucis_brevis_l",
+   "nameEn": "Flexor hallucis brevis",
+   "side": "left",
+   "restPathLengthM": 0.087523,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9034,
+    "maxRatio": 1.0939,
+    "minLengthM": 0.079064,
+    "maxLengthM": 0.095745
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.928,
+    "maxRatio": 1.0889
+   },
+   "clamp": {
+    "minLengthM": 0.079064,
+    "maxLengthM": 0.095745,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9034,
+    "maxRatio": 1.0939
+   },
+   "id": "flexor_hallucis_brevis_r",
+   "nameEn": "Flexor hallucis brevis",
+   "side": "right",
+   "restPathLengthM": 0.087523,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9034,
+    "maxRatio": 1.0939,
+    "minLengthM": 0.079064,
+    "maxLengthM": 0.095745
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.928,
+    "maxRatio": 1.0889
+   },
+   "clamp": {
+    "minLengthM": 0.079064,
+    "maxLengthM": 0.095745,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8688,
+    "maxRatio": 1.159
+   },
+   "id": "flexor_hallucis_longus_l",
+   "nameEn": "Flexor hallucis longus",
+   "side": "left",
+   "restPathLengthM": 0.356342,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7577,
+    "maxRatio": 1.236,
+    "minLengthM": 0.26999,
+    "maxLengthM": 0.440451
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8515,
+    "maxRatio": 1.2019
+   },
+   "clamp": {
+    "minLengthM": 0.26999,
+    "maxLengthM": 0.440451,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8688,
+    "maxRatio": 1.159
+   },
+   "id": "flexor_hallucis_longus_r",
+   "nameEn": "Flexor hallucis longus",
+   "side": "right",
+   "restPathLengthM": 0.356342,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7577,
+    "maxRatio": 1.236,
+    "minLengthM": 0.26999,
+    "maxLengthM": 0.440451
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8515,
+    "maxRatio": 1.2019
+   },
+   "clamp": {
+    "minLengthM": 0.26999,
+    "maxLengthM": 0.440451,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8476,
+    "maxRatio": 1.0457
+   },
+   "id": "flexor_pollicis_longus_l",
+   "nameEn": "Flexor pollicis longus",
+   "side": "left",
+   "restPathLengthM": 0.253315,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6045,
+    "maxRatio": 1.0221,
+    "minLengthM": 0.153117,
+    "maxLengthM": 0.258905
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6701,
+    "maxRatio": 1.0241
+   },
+   "clamp": {
+    "minLengthM": 0.153117,
+    "maxLengthM": 0.258905,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 7,
+   "dofsUsedInEnvelope": 7
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8476,
+    "maxRatio": 1.0457
+   },
+   "id": "flexor_pollicis_longus_r",
+   "nameEn": "Flexor pollicis longus",
+   "side": "right",
+   "restPathLengthM": 0.253315,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6045,
+    "maxRatio": 1.0221,
+    "minLengthM": 0.153117,
+    "maxLengthM": 0.258905
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6701,
+    "maxRatio": 1.0241
+   },
+   "clamp": {
+    "minLengthM": 0.153117,
+    "maxLengthM": 0.258905,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 7,
+   "dofsUsedInEnvelope": 7
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "gastrocnemius_lateral_l",
+   "nameEn": "Gastrocnemius, lateral head",
+   "side": "left",
+   "restPathLengthM": 0.294768,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.294768,
+    "maxLengthM": 0.294768
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.294768,
+    "maxLengthM": 0.294768,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "gastrocnemius_lateral_r",
+   "nameEn": "Gastrocnemius, lateral head",
+   "side": "right",
+   "restPathLengthM": 0.294768,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.294768,
+    "maxLengthM": 0.294768
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.294768,
+    "maxLengthM": 0.294768,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "gastrocnemius_medial_l",
+   "nameEn": "Gastrocnemius, medial head",
+   "side": "left",
+   "restPathLengthM": 0.307347,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.307347,
+    "maxLengthM": 0.307347
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.307347,
+    "maxLengthM": 0.307347,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "gastrocnemius_medial_r",
+   "nameEn": "Gastrocnemius, medial head",
+   "side": "right",
+   "restPathLengthM": 0.307347,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.307347,
+    "maxLengthM": 0.307347
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.307347,
+    "maxLengthM": 0.307347,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8558,
+    "maxRatio": 1.1838
+   },
+   "id": "gluteus_maximus_l",
+   "nameEn": "Gluteus maximus",
+   "side": "left",
+   "restPathLengthM": 0.273479,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8826,
+    "maxRatio": 1.218,
+    "minLengthM": 0.241385,
+    "maxLengthM": 0.33309
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8672,
+    "maxRatio": 1.2101
+   },
+   "clamp": {
+    "minLengthM": 0.241385,
+    "maxLengthM": 0.33309,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8558,
+    "maxRatio": 1.1838
+   },
+   "id": "gluteus_maximus_r",
+   "nameEn": "Gluteus maximus",
+   "side": "right",
+   "restPathLengthM": 0.273479,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8826,
+    "maxRatio": 1.218,
+    "minLengthM": 0.241385,
+    "maxLengthM": 0.33309
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8672,
+    "maxRatio": 1.2101
+   },
+   "clamp": {
+    "minLengthM": 0.241385,
+    "maxLengthM": 0.33309,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.5278,
+    "maxRatio": 1.1285
+   },
+   "id": "gluteus_medius_l",
+   "nameEn": "Gluteus medius",
+   "side": "left",
+   "restPathLengthM": 0.167329,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.5236,
+    "maxRatio": 1.2111,
+    "minLengthM": 0.087617,
+    "maxLengthM": 0.202655
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7152,
+    "maxRatio": 1.1797
+   },
+   "clamp": {
+    "minLengthM": 0.087617,
+    "maxLengthM": 0.202655,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.5278,
+    "maxRatio": 1.1285
+   },
+   "id": "gluteus_medius_r",
+   "nameEn": "Gluteus medius",
+   "side": "right",
+   "restPathLengthM": 0.167329,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.5236,
+    "maxRatio": 1.2111,
+    "minLengthM": 0.087617,
+    "maxLengthM": 0.202655
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7152,
+    "maxRatio": 1.1797
+   },
+   "clamp": {
+    "minLengthM": 0.087617,
+    "maxLengthM": 0.202655,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "gluteus_minimus_l",
+   "nameEn": "Gluteus minimus",
+   "side": "left",
+   "restPathLengthM": 0.131937,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.131937,
+    "maxLengthM": 0.131937
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.131937,
+    "maxLengthM": 0.131937,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "gluteus_minimus_r",
+   "nameEn": "Gluteus minimus",
+   "side": "right",
+   "restPathLengthM": 0.131937,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.131937,
+    "maxLengthM": 0.131937
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.131937,
+    "maxLengthM": 0.131937,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6515,
+    "maxRatio": 1.0021
+   },
+   "id": "gracilis_l",
+   "nameEn": "Gracilis",
+   "side": "left",
+   "restPathLengthM": 0.516669,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6157,
+    "maxRatio": 1.0008,
+    "minLengthM": 0.318137,
+    "maxLengthM": 0.517059
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6906,
+    "maxRatio": 1.0016
+   },
+   "clamp": {
+    "minLengthM": 0.318137,
+    "maxLengthM": 0.517059,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6515,
+    "maxRatio": 1.0021
+   },
+   "id": "gracilis_r",
+   "nameEn": "Gracilis",
+   "side": "right",
+   "restPathLengthM": 0.516669,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6157,
+    "maxRatio": 1.0008,
+    "minLengthM": 0.318137,
+    "maxLengthM": 0.517059
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6906,
+    "maxRatio": 1.0016
+   },
+   "clamp": {
+    "minLengthM": 0.318137,
+    "maxLengthM": 0.517059,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8844,
+    "maxRatio": 1.0064
+   },
+   "id": "hypothenar_muscles_l",
+   "nameEn": "Hypothenar muscles",
+   "side": "left",
+   "restPathLengthM": 0.065998,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8844,
+    "maxRatio": 1.0064,
+    "minLengthM": 0.058368,
+    "maxLengthM": 0.066418
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8925,
+    "maxRatio": 1.0044
+   },
+   "clamp": {
+    "minLengthM": 0.058368,
+    "maxLengthM": 0.066418,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8844,
+    "maxRatio": 1.0064
+   },
+   "id": "hypothenar_muscles_r",
+   "nameEn": "Hypothenar muscles",
+   "side": "right",
+   "restPathLengthM": 0.065998,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8844,
+    "maxRatio": 1.0064,
+    "minLengthM": 0.058368,
+    "maxLengthM": 0.066418
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8925,
+    "maxRatio": 1.0044
+   },
+   "clamp": {
+    "minLengthM": 0.058368,
+    "maxLengthM": 0.066418,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.568,
+    "maxRatio": 1.0362
+   },
+   "id": "iliacus_l",
+   "nameEn": "Iliacus",
+   "side": "left",
+   "restPathLengthM": 0.20967,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.4801,
+    "maxRatio": 1.0757,
+    "minLengthM": 0.100669,
+    "maxLengthM": 0.225548
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5519,
+    "maxRatio": 1.0713
+   },
+   "clamp": {
+    "minLengthM": 0.100669,
+    "maxLengthM": 0.225548,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.568,
+    "maxRatio": 1.0362
+   },
+   "id": "iliacus_r",
+   "nameEn": "Iliacus",
+   "side": "right",
+   "restPathLengthM": 0.20967,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.4801,
+    "maxRatio": 1.0757,
+    "minLengthM": 0.100669,
+    "maxLengthM": 0.225548
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5519,
+    "maxRatio": 1.0713
+   },
+   "clamp": {
+    "minLengthM": 0.100669,
+    "maxLengthM": 0.225548,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8913,
+    "maxRatio": 1.0935
+   },
+   "id": "infrahyoid_muscles_l",
+   "nameEn": "Infrahyoid muscles",
+   "side": "left",
+   "restPathLengthM": 0.14771,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.5217,
+    "maxRatio": 1.4584,
+    "minLengthM": 0.077065,
+    "maxLengthM": 0.215415
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6874,
+    "maxRatio": 1.2757
+   },
+   "clamp": {
+    "minLengthM": 0.077065,
+    "maxLengthM": 0.215415,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 10,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8913,
+    "maxRatio": 1.0935
+   },
+   "id": "infrahyoid_muscles_r",
+   "nameEn": "Infrahyoid muscles",
+   "side": "right",
+   "restPathLengthM": 0.14771,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.5217,
+    "maxRatio": 1.4584,
+    "minLengthM": 0.077065,
+    "maxLengthM": 0.215415
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6874,
+    "maxRatio": 1.2757
+   },
+   "clamp": {
+    "minLengthM": 0.077065,
+    "maxLengthM": 0.215415,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 10,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "infraspinatus_l",
+   "nameEn": "Infraspinatus",
+   "side": "left",
+   "restPathLengthM": 0.174942,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.174942,
+    "maxLengthM": 0.174942
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.174942,
+    "maxLengthM": 0.174942,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "infraspinatus_r",
+   "nameEn": "Infraspinatus",
+   "side": "right",
+   "restPathLengthM": 0.174942,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.174942,
+    "maxLengthM": 0.174942
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.174942,
+    "maxLengthM": 0.174942,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.94,
+    "maxRatio": 1.0618
+   },
+   "id": "intercostals_l",
+   "nameEn": "Intercostal muscles",
+   "side": "left",
+   "restPathLengthM": 0.359888,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7882,
+    "maxRatio": 1.2079,
+    "minLengthM": 0.28365,
+    "maxLengthM": 0.434724
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8541,
+    "maxRatio": 1.137
+   },
+   "clamp": {
+    "minLengthM": 0.28365,
+    "maxLengthM": 0.434724,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.94,
+    "maxRatio": 1.0618
+   },
+   "id": "intercostals_r",
+   "nameEn": "Intercostal muscles",
+   "side": "right",
+   "restPathLengthM": 0.359888,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7882,
+    "maxRatio": 1.2079,
+    "minLengthM": 0.28365,
+    "maxLengthM": 0.434724
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8541,
+    "maxRatio": 1.137
+   },
+   "clamp": {
+    "minLengthM": 0.28365,
+    "maxLengthM": 0.434724,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9296,
+    "maxRatio": 1.0662
+   },
+   "id": "internal_oblique_l",
+   "nameEn": "Internal oblique",
+   "side": "left",
+   "restPathLengthM": 0.280089,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7524,
+    "maxRatio": 1.2549,
+    "minLengthM": 0.21075,
+    "maxLengthM": 0.351491
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8148,
+    "maxRatio": 1.159
+   },
+   "clamp": {
+    "minLengthM": 0.21075,
+    "maxLengthM": 0.351491,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9296,
+    "maxRatio": 1.0662
+   },
+   "id": "internal_oblique_r",
+   "nameEn": "Internal oblique",
+   "side": "right",
+   "restPathLengthM": 0.280089,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7524,
+    "maxRatio": 1.2549,
+    "minLengthM": 0.21075,
+    "maxLengthM": 0.351491
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8148,
+    "maxRatio": 1.159
+   },
+   "clamp": {
+    "minLengthM": 0.21075,
+    "maxLengthM": 0.351491,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9036,
+    "maxRatio": 1.0
+   },
+   "id": "interossei_foot_l",
+   "nameEn": "Interossei and lumbricals of the foot",
+   "side": "left",
+   "restPathLengthM": 0.092445,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9036,
+    "maxRatio": 1.0,
+    "minLengthM": 0.08353,
+    "maxLengthM": 0.092445
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9391,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.08353,
+    "maxLengthM": 0.092445,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9036,
+    "maxRatio": 1.0
+   },
+   "id": "interossei_foot_r",
+   "nameEn": "Interossei and lumbricals of the foot",
+   "side": "right",
+   "restPathLengthM": 0.092445,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9036,
+    "maxRatio": 1.0,
+    "minLengthM": 0.08353,
+    "maxLengthM": 0.092445
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9391,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.08353,
+    "maxLengthM": 0.092445,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.1618
+   },
+   "id": "interossei_hand_l",
+   "nameEn": "Interossei of the hand",
+   "side": "left",
+   "restPathLengthM": 0.065923,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.3078,
+    "minLengthM": 0.065923,
+    "maxLengthM": 0.086211
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.2821
+   },
+   "clamp": {
+    "minLengthM": 0.065923,
+    "maxLengthM": 0.086211,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.1618
+   },
+   "id": "interossei_hand_r",
+   "nameEn": "Interossei of the hand",
+   "side": "right",
+   "restPathLengthM": 0.065923,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.3078,
+    "minLengthM": 0.065923,
+    "maxLengthM": 0.086211
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.2821
+   },
+   "clamp": {
+    "minLengthM": 0.065923,
+    "maxLengthM": 0.086211,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9285,
+    "maxRatio": 1.2522
+   },
+   "id": "latissimus_dorsi_l",
+   "nameEn": "Latissimus dorsi",
+   "side": "left",
+   "restPathLengthM": 0.346893,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.754,
+    "maxRatio": 1.5629,
+    "minLengthM": 0.261561,
+    "maxLengthM": 0.542167
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9051,
+    "maxRatio": 1.5254
+   },
+   "clamp": {
+    "minLengthM": 0.261561,
+    "maxLengthM": 0.542167,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 17,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9285,
+    "maxRatio": 1.2522
+   },
+   "id": "latissimus_dorsi_r",
+   "nameEn": "Latissimus dorsi",
+   "side": "right",
+   "restPathLengthM": 0.346893,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.754,
+    "maxRatio": 1.5629,
+    "minLengthM": 0.261561,
+    "maxLengthM": 0.542167
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9051,
+    "maxRatio": 1.5254
+   },
+   "clamp": {
+    "minLengthM": 0.261561,
+    "maxLengthM": 0.542167,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 17,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7782,
+    "maxRatio": 1.2445
+   },
+   "id": "levator_scapulae_l",
+   "nameEn": "Levator scapulae",
+   "side": "left",
+   "restPathLengthM": 0.171616,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.4113,
+    "maxRatio": 1.6836,
+    "minLengthM": 0.07058,
+    "maxLengthM": 0.288939
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6187,
+    "maxRatio": 1.4962
+   },
+   "clamp": {
+    "minLengthM": 0.07058,
+    "maxLengthM": 0.288939,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 13,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7782,
+    "maxRatio": 1.2445
+   },
+   "id": "levator_scapulae_r",
+   "nameEn": "Levator scapulae",
+   "side": "right",
+   "restPathLengthM": 0.171616,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.4113,
+    "maxRatio": 1.6836,
+    "minLengthM": 0.07058,
+    "maxLengthM": 0.288939
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6187,
+    "maxRatio": 1.4962
+   },
+   "clamp": {
+    "minLengthM": 0.07058,
+    "maxLengthM": 0.288939,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 13,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9855,
+    "maxRatio": 1.0
+   },
+   "id": "little_toe_muscles_l",
+   "nameEn": "Little-toe muscles",
+   "side": "left",
+   "restPathLengthM": 0.139909,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9855,
+    "maxRatio": 1.0,
+    "minLengthM": 0.137876,
+    "maxLengthM": 0.139909
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9927,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.137876,
+    "maxLengthM": 0.139909,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9855,
+    "maxRatio": 1.0
+   },
+   "id": "little_toe_muscles_r",
+   "nameEn": "Little-toe muscles",
+   "side": "right",
+   "restPathLengthM": 0.139909,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9855,
+    "maxRatio": 1.0,
+    "minLengthM": 0.137876,
+    "maxLengthM": 0.139909
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9927,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.137876,
+    "maxLengthM": 0.139909,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.878,
+    "maxRatio": 1.0489
+   },
+   "id": "lumbricals_hand_l",
+   "nameEn": "Lumbricals of the hand",
+   "side": "left",
+   "restPathLengthM": 0.105836,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.878,
+    "maxRatio": 1.0674,
+    "minLengthM": 0.092923,
+    "maxLengthM": 0.112972
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8866,
+    "maxRatio": 1.0634
+   },
+   "clamp": {
+    "minLengthM": 0.092923,
+    "maxLengthM": 0.112972,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.878,
+    "maxRatio": 1.0489
+   },
+   "id": "lumbricals_hand_r",
+   "nameEn": "Lumbricals of the hand",
+   "side": "right",
+   "restPathLengthM": 0.105836,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.878,
+    "maxRatio": 1.0674,
+    "minLengthM": 0.092923,
+    "maxLengthM": 0.112972
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8866,
+    "maxRatio": 1.0634
+   },
+   "clamp": {
+    "minLengthM": 0.092923,
+    "maxLengthM": 0.112972,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9795,
+    "maxRatio": 1.2779
+   },
+   "id": "palmaris_longus_l",
+   "nameEn": "Palmaris longus",
+   "side": "left",
+   "restPathLengthM": 0.341781,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.3083,
+    "minLengthM": 0.341781,
+    "maxLengthM": 0.447146
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.1773
+   },
+   "clamp": {
+    "minLengthM": 0.341781,
+    "maxLengthM": 0.447146,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9795,
+    "maxRatio": 1.2779
+   },
+   "id": "palmaris_longus_r",
+   "nameEn": "Palmaris longus",
+   "side": "right",
+   "restPathLengthM": 0.341781,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.3083,
+    "minLengthM": 0.341781,
+    "maxLengthM": 0.447146
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.1773
+   },
+   "clamp": {
+    "minLengthM": 0.341781,
+    "maxLengthM": 0.447146,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pectineus_l",
+   "nameEn": "Pectineus",
+   "side": "left",
+   "restPathLengthM": 0.145295,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.145295,
+    "maxLengthM": 0.145295
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.145295,
+    "maxLengthM": 0.145295,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pectineus_r",
+   "nameEn": "Pectineus",
+   "side": "right",
+   "restPathLengthM": 0.145295,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.145295,
+    "maxLengthM": 0.145295
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.145295,
+    "maxLengthM": 0.145295,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8887,
+    "maxRatio": 1.2901
+   },
+   "id": "pectoralis_major_abdominal_l",
+   "nameEn": "Pectoralis major, abdominal part",
+   "side": "left",
+   "restPathLengthM": 0.237599,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6763,
+    "maxRatio": 1.7654,
+    "minLengthM": 0.160699,
+    "maxLengthM": 0.419461
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7753,
+    "maxRatio": 1.6651
+   },
+   "clamp": {
+    "minLengthM": 0.160699,
+    "maxLengthM": 0.419461,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 14,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8887,
+    "maxRatio": 1.2901
+   },
+   "id": "pectoralis_major_abdominal_r",
+   "nameEn": "Pectoralis major, abdominal part",
+   "side": "right",
+   "restPathLengthM": 0.237599,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6763,
+    "maxRatio": 1.7654,
+    "minLengthM": 0.160699,
+    "maxLengthM": 0.419461
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7753,
+    "maxRatio": 1.6651
+   },
+   "clamp": {
+    "minLengthM": 0.160699,
+    "maxLengthM": 0.419461,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 14,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7505,
+    "maxRatio": 1.2019
+   },
+   "id": "pectoralis_major_clavicular_l",
+   "nameEn": "Pectoralis major, clavicular part",
+   "side": "left",
+   "restPathLengthM": 0.190917,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6015,
+    "maxRatio": 1.1754,
+    "minLengthM": 0.114837,
+    "maxLengthM": 0.2244
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8057,
+    "maxRatio": 1.1928
+   },
+   "clamp": {
+    "minLengthM": 0.114837,
+    "maxLengthM": 0.2244,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7505,
+    "maxRatio": 1.2019
+   },
+   "id": "pectoralis_major_clavicular_r",
+   "nameEn": "Pectoralis major, clavicular part",
+   "side": "right",
+   "restPathLengthM": 0.190917,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6015,
+    "maxRatio": 1.1754,
+    "minLengthM": 0.114837,
+    "maxLengthM": 0.2244
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8057,
+    "maxRatio": 1.1928
+   },
+   "clamp": {
+    "minLengthM": 0.114837,
+    "maxLengthM": 0.2244,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9678,
+    "maxRatio": 1.196
+   },
+   "id": "pectoralis_major_sternocostal_l",
+   "nameEn": "Pectoralis major, sternocostal part",
+   "side": "left",
+   "restPathLengthM": 0.218026,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9888,
+    "maxRatio": 1.1921,
+    "minLengthM": 0.215589,
+    "maxLengthM": 0.259907
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9797,
+    "maxRatio": 1.1795
+   },
+   "clamp": {
+    "minLengthM": 0.215589,
+    "maxLengthM": 0.259907,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9678,
+    "maxRatio": 1.196
+   },
+   "id": "pectoralis_major_sternocostal_r",
+   "nameEn": "Pectoralis major, sternocostal part",
+   "side": "right",
+   "restPathLengthM": 0.218026,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9888,
+    "maxRatio": 1.1921,
+    "minLengthM": 0.215589,
+    "maxLengthM": 0.259907
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9797,
+    "maxRatio": 1.1795
+   },
+   "clamp": {
+    "minLengthM": 0.215589,
+    "maxLengthM": 0.259907,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pectoralis_minor_l",
+   "nameEn": "Pectoralis minor",
+   "side": "left",
+   "restPathLengthM": 0.161697,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.161697,
+    "maxLengthM": 0.161697
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.161697,
+    "maxLengthM": 0.161697,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pectoralis_minor_r",
+   "nameEn": "Pectoralis minor",
+   "side": "right",
+   "restPathLengthM": 0.161697,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.161697,
+    "maxLengthM": 0.161697
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.161697,
+    "maxLengthM": 0.161697,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pelvic_floor_l",
+   "nameEn": "Pelvic floor",
+   "side": "left",
+   "restPathLengthM": 0.101677,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.101677,
+    "maxLengthM": 0.101677
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.101677,
+    "maxLengthM": 0.101677,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pelvic_floor_r",
+   "nameEn": "Pelvic floor",
+   "side": "right",
+   "restPathLengthM": 0.101677,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.101677,
+    "maxLengthM": 0.101677
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.101677,
+    "maxLengthM": 0.101677,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7165,
+    "maxRatio": 1.1524
+   },
+   "id": "piriformis_l",
+   "nameEn": "Piriformis",
+   "side": "left",
+   "restPathLengthM": 0.121921,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7233,
+    "maxRatio": 1.1797,
+    "minLengthM": 0.088191,
+    "maxLengthM": 0.143836
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6717,
+    "maxRatio": 1.1825
+   },
+   "clamp": {
+    "minLengthM": 0.088191,
+    "maxLengthM": 0.143836,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7165,
+    "maxRatio": 1.1524
+   },
+   "id": "piriformis_r",
+   "nameEn": "Piriformis",
+   "side": "right",
+   "restPathLengthM": 0.121921,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7233,
+    "maxRatio": 1.1797,
+    "minLengthM": 0.088191,
+    "maxLengthM": 0.143836
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6717,
+    "maxRatio": 1.1825
+   },
+   "clamp": {
+    "minLengthM": 0.088191,
+    "maxLengthM": 0.143836,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "popliteus_l",
+   "nameEn": "Popliteus",
+   "side": "left",
+   "restPathLengthM": 0.144831,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.144831,
+    "maxLengthM": 0.144831
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.144831,
+    "maxLengthM": 0.144831,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "popliteus_r",
+   "nameEn": "Popliteus",
+   "side": "right",
+   "restPathLengthM": 0.144831,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.144831,
+    "maxLengthM": 0.144831
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.144831,
+    "maxLengthM": 0.144831,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pronator_quadratus_l",
+   "nameEn": "Pronator quadratus",
+   "side": "left",
+   "restPathLengthM": 0.063238,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.063238,
+    "maxLengthM": 0.063238
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.063238,
+    "maxLengthM": 0.063238,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "pronator_quadratus_r",
+   "nameEn": "Pronator quadratus",
+   "side": "right",
+   "restPathLengthM": 0.063238,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.063238,
+    "maxLengthM": 0.063238
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.063238,
+    "maxLengthM": 0.063238,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9776,
+    "maxRatio": 1.0041
+   },
+   "id": "pronator_teres_l",
+   "nameEn": "Pronator teres",
+   "side": "left",
+   "restPathLengthM": 0.156769,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9776,
+    "maxRatio": 1.0041,
+    "minLengthM": 0.153254,
+    "maxLengthM": 0.157409
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9703,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.153254,
+    "maxLengthM": 0.157409,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9776,
+    "maxRatio": 1.0041
+   },
+   "id": "pronator_teres_r",
+   "nameEn": "Pronator teres",
+   "side": "right",
+   "restPathLengthM": 0.156769,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9776,
+    "maxRatio": 1.0041,
+    "minLengthM": 0.153254,
+    "maxLengthM": 0.157409
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9703,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.153254,
+    "maxLengthM": 0.157409,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.641,
+    "maxRatio": 1.0167
+   },
+   "id": "psoas_major_l",
+   "nameEn": "Psoas major",
+   "side": "left",
+   "restPathLengthM": 0.365359,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.5643,
+    "maxRatio": 1.0152,
+    "minLengthM": 0.20618,
+    "maxLengthM": 0.370925
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6794,
+    "maxRatio": 1.0382
+   },
+   "clamp": {
+    "minLengthM": 0.20618,
+    "maxLengthM": 0.370925,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 12,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.641,
+    "maxRatio": 1.0167
+   },
+   "id": "psoas_major_r",
+   "nameEn": "Psoas major",
+   "side": "right",
+   "restPathLengthM": 0.365359,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.5643,
+    "maxRatio": 1.0152,
+    "minLengthM": 0.20618,
+    "maxLengthM": 0.370925
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6794,
+    "maxRatio": 1.0382
+   },
+   "clamp": {
+    "minLengthM": 0.20618,
+    "maxLengthM": 0.370925,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 12,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9386,
+    "maxRatio": 1.095
+   },
+   "id": "quadratus_lumborum_l",
+   "nameEn": "Quadratus lumborum",
+   "side": "left",
+   "restPathLengthM": 0.188751,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.78,
+    "maxRatio": 1.4226,
+    "minLengthM": 0.147222,
+    "maxLengthM": 0.26851
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8524,
+    "maxRatio": 1.2821
+   },
+   "clamp": {
+    "minLengthM": 0.147222,
+    "maxLengthM": 0.26851,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 12,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9386,
+    "maxRatio": 1.095
+   },
+   "id": "quadratus_lumborum_r",
+   "nameEn": "Quadratus lumborum",
+   "side": "right",
+   "restPathLengthM": 0.188751,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.78,
+    "maxRatio": 1.4226,
+    "minLengthM": 0.147222,
+    "maxLengthM": 0.26851
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8524,
+    "maxRatio": 1.2821
+   },
+   "clamp": {
+    "minLengthM": 0.147222,
+    "maxLengthM": 0.26851,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 12,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "quadratus_plantae_l",
+   "nameEn": "Quadratus plantae",
+   "side": "left",
+   "restPathLengthM": 0.075788,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.075788,
+    "maxLengthM": 0.075788
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.075788,
+    "maxLengthM": 0.075788,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "quadratus_plantae_r",
+   "nameEn": "Quadratus plantae",
+   "side": "right",
+   "restPathLengthM": 0.075788,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.075788,
+    "maxLengthM": 0.075788
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.075788,
+    "maxLengthM": 0.075788,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9042,
+    "maxRatio": 1.061
+   },
+   "id": "rectus_abdominis_l",
+   "nameEn": "Rectus abdominis",
+   "side": "left",
+   "restPathLengthM": 0.403169,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7497,
+    "maxRatio": 1.2992,
+    "minLengthM": 0.302259,
+    "maxLengthM": 0.523803
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8248,
+    "maxRatio": 1.163
+   },
+   "clamp": {
+    "minLengthM": 0.302259,
+    "maxLengthM": 0.523803,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 12,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9042,
+    "maxRatio": 1.061
+   },
+   "id": "rectus_abdominis_r",
+   "nameEn": "Rectus abdominis",
+   "side": "right",
+   "restPathLengthM": 0.403169,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7497,
+    "maxRatio": 1.2992,
+    "minLengthM": 0.302259,
+    "maxLengthM": 0.523803
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8248,
+    "maxRatio": 1.163
+   },
+   "clamp": {
+    "minLengthM": 0.302259,
+    "maxLengthM": 0.523803,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 12,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.992,
+    "maxRatio": 1.0062
+   },
+   "id": "rectus_femoris_l",
+   "nameEn": "Rectus femoris",
+   "side": "left",
+   "restPathLengthM": 0.496613,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9827,
+    "maxRatio": 1.0031,
+    "minLengthM": 0.488011,
+    "maxLengthM": 0.498143
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9982,
+    "maxRatio": 1.0304
+   },
+   "clamp": {
+    "minLengthM": 0.488011,
+    "maxLengthM": 0.498143,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.992,
+    "maxRatio": 1.0062
+   },
+   "id": "rectus_femoris_r",
+   "nameEn": "Rectus femoris",
+   "side": "right",
+   "restPathLengthM": 0.496613,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9827,
+    "maxRatio": 1.0031,
+    "minLengthM": 0.488011,
+    "maxLengthM": 0.498143
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9982,
+    "maxRatio": 1.0304
+   },
+   "clamp": {
+    "minLengthM": 0.488011,
+    "maxLengthM": 0.498143,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8888,
+    "maxRatio": 1.0907
+   },
+   "id": "rhomboids_l",
+   "nameEn": "Rhomboids",
+   "side": "left",
+   "restPathLengthM": 0.214749,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8468,
+    "maxRatio": 1.1289,
+    "minLengthM": 0.181841,
+    "maxLengthM": 0.242421
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9052,
+    "maxRatio": 1.0785
+   },
+   "clamp": {
+    "minLengthM": 0.181841,
+    "maxLengthM": 0.242421,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8888,
+    "maxRatio": 1.0907
+   },
+   "id": "rhomboids_r",
+   "nameEn": "Rhomboids",
+   "side": "right",
+   "restPathLengthM": 0.214749,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8468,
+    "maxRatio": 1.1289,
+    "minLengthM": 0.181841,
+    "maxLengthM": 0.242421
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9052,
+    "maxRatio": 1.0785
+   },
+   "clamp": {
+    "minLengthM": 0.181841,
+    "maxLengthM": 0.242421,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7477,
+    "maxRatio": 1.006
+   },
+   "id": "sartorius_l",
+   "nameEn": "Sartorius",
+   "side": "left",
+   "restPathLengthM": 0.619175,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.727,
+    "maxRatio": 1.0013,
+    "minLengthM": 0.450138,
+    "maxLengthM": 0.619963
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7937,
+    "maxRatio": 1.0049
+   },
+   "clamp": {
+    "minLengthM": 0.450138,
+    "maxLengthM": 0.619963,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7477,
+    "maxRatio": 1.006
+   },
+   "id": "sartorius_r",
+   "nameEn": "Sartorius",
+   "side": "right",
+   "restPathLengthM": 0.619175,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.727,
+    "maxRatio": 1.0013,
+    "minLengthM": 0.450138,
+    "maxLengthM": 0.619963
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7937,
+    "maxRatio": 1.0049
+   },
+   "clamp": {
+    "minLengthM": 0.450138,
+    "maxLengthM": 0.619963,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9245,
+    "maxRatio": 1.0626
+   },
+   "id": "scalenes_l",
+   "nameEn": "Scalene muscles",
+   "side": "left",
+   "restPathLengthM": 0.121278,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.883,
+    "maxRatio": 1.0778,
+    "minLengthM": 0.10709,
+    "maxLengthM": 0.130709
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9303,
+    "maxRatio": 1.0516
+   },
+   "clamp": {
+    "minLengthM": 0.10709,
+    "maxLengthM": 0.130709,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9245,
+    "maxRatio": 1.0626
+   },
+   "id": "scalenes_r",
+   "nameEn": "Scalene muscles",
+   "side": "right",
+   "restPathLengthM": 0.121278,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.883,
+    "maxRatio": 1.0778,
+    "minLengthM": 0.10709,
+    "maxLengthM": 0.130709
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9303,
+    "maxRatio": 1.0516
+   },
+   "clamp": {
+    "minLengthM": 0.10709,
+    "maxLengthM": 0.130709,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6744,
+    "maxRatio": 1.0051
+   },
+   "id": "semimembranosus_l",
+   "nameEn": "Semimembranosus",
+   "side": "left",
+   "restPathLengthM": 0.438977,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6742,
+    "maxRatio": 1.007,
+    "minLengthM": 0.29595,
+    "maxLengthM": 0.442053
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7046,
+    "maxRatio": 1.0035
+   },
+   "clamp": {
+    "minLengthM": 0.29595,
+    "maxLengthM": 0.442053,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6744,
+    "maxRatio": 1.0051
+   },
+   "id": "semimembranosus_r",
+   "nameEn": "Semimembranosus",
+   "side": "right",
+   "restPathLengthM": 0.438977,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6742,
+    "maxRatio": 1.007,
+    "minLengthM": 0.29595,
+    "maxLengthM": 0.442053
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7046,
+    "maxRatio": 1.0035
+   },
+   "clamp": {
+    "minLengthM": 0.29595,
+    "maxLengthM": 0.442053,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9113,
+    "maxRatio": 1.0625
+   },
+   "id": "semispinalis_capitis_l",
+   "nameEn": "Semispinalis capitis",
+   "side": "left",
+   "restPathLengthM": 0.205348,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7014,
+    "maxRatio": 1.2435,
+    "minLengthM": 0.144026,
+    "maxLengthM": 0.255358
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.815,
+    "maxRatio": 1.1605
+   },
+   "clamp": {
+    "minLengthM": 0.144026,
+    "maxLengthM": 0.255358,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9113,
+    "maxRatio": 1.0625
+   },
+   "id": "semispinalis_capitis_r",
+   "nameEn": "Semispinalis capitis",
+   "side": "right",
+   "restPathLengthM": 0.205348,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7014,
+    "maxRatio": 1.2435,
+    "minLengthM": 0.144026,
+    "maxLengthM": 0.255358
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.815,
+    "maxRatio": 1.1605
+   },
+   "clamp": {
+    "minLengthM": 0.144026,
+    "maxLengthM": 0.255358,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.5542,
+    "maxRatio": 1.0061
+   },
+   "id": "semitendinosus_l",
+   "nameEn": "Semitendinosus",
+   "side": "left",
+   "restPathLengthM": 0.476125,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.567,
+    "maxRatio": 1.0097,
+    "minLengthM": 0.269982,
+    "maxLengthM": 0.480724
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5984,
+    "maxRatio": 1.0042
+   },
+   "clamp": {
+    "minLengthM": 0.269982,
+    "maxLengthM": 0.480724,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.5542,
+    "maxRatio": 1.0061
+   },
+   "id": "semitendinosus_r",
+   "nameEn": "Semitendinosus",
+   "side": "right",
+   "restPathLengthM": 0.476125,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.567,
+    "maxRatio": 1.0097,
+    "minLengthM": 0.269982,
+    "maxLengthM": 0.480724
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5984,
+    "maxRatio": 1.0042
+   },
+   "clamp": {
+    "minLengthM": 0.269982,
+    "maxLengthM": 0.480724,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9273,
+    "maxRatio": 1.0938
+   },
+   "id": "serratus_anterior_l",
+   "nameEn": "Serratus anterior",
+   "side": "left",
+   "restPathLengthM": 0.267131,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8175,
+    "maxRatio": 1.2598,
+    "minLengthM": 0.218386,
+    "maxLengthM": 0.336519
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8624,
+    "maxRatio": 1.1641
+   },
+   "clamp": {
+    "minLengthM": 0.218386,
+    "maxLengthM": 0.336519,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9273,
+    "maxRatio": 1.0938
+   },
+   "id": "serratus_anterior_r",
+   "nameEn": "Serratus anterior",
+   "side": "right",
+   "restPathLengthM": 0.267131,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8175,
+    "maxRatio": 1.2598,
+    "minLengthM": 0.218386,
+    "maxLengthM": 0.336519
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8624,
+    "maxRatio": 1.1641
+   },
+   "clamp": {
+    "minLengthM": 0.218386,
+    "maxLengthM": 0.336519,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9135,
+    "maxRatio": 1.1007
+   },
+   "id": "serratus_posterior_inferior_l",
+   "nameEn": "Serratus posterior inferior",
+   "side": "left",
+   "restPathLengthM": 0.183412,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7131,
+    "maxRatio": 1.3302,
+    "minLengthM": 0.130783,
+    "maxLengthM": 0.243967
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8171,
+    "maxRatio": 1.2308
+   },
+   "clamp": {
+    "minLengthM": 0.130783,
+    "maxLengthM": 0.243967,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9135,
+    "maxRatio": 1.1007
+   },
+   "id": "serratus_posterior_inferior_r",
+   "nameEn": "Serratus posterior inferior",
+   "side": "right",
+   "restPathLengthM": 0.183412,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7131,
+    "maxRatio": 1.3302,
+    "minLengthM": 0.130783,
+    "maxLengthM": 0.243967
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8171,
+    "maxRatio": 1.2308
+   },
+   "clamp": {
+    "minLengthM": 0.130783,
+    "maxLengthM": 0.243967,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9016,
+    "maxRatio": 1.026
+   },
+   "id": "soleus_l",
+   "nameEn": "Soleus",
+   "side": "left",
+   "restPathLengthM": 0.487055,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8847,
+    "maxRatio": 1.0241,
+    "minLengthM": 0.430877,
+    "maxLengthM": 0.498782
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9113,
+    "maxRatio": 1.0226
+   },
+   "clamp": {
+    "minLengthM": 0.430877,
+    "maxLengthM": 0.498782,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9016,
+    "maxRatio": 1.026
+   },
+   "id": "soleus_r",
+   "nameEn": "Soleus",
+   "side": "right",
+   "restPathLengthM": 0.487055,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8847,
+    "maxRatio": 1.0241,
+    "minLengthM": 0.430877,
+    "maxLengthM": 0.498782
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9113,
+    "maxRatio": 1.0226
+   },
+   "clamp": {
+    "minLengthM": 0.430877,
+    "maxLengthM": 0.498782,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9255,
+    "maxRatio": 1.0592
+   },
+   "id": "splenius_l",
+   "nameEn": "Splenius",
+   "side": "left",
+   "restPathLengthM": 0.248563,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7652,
+    "maxRatio": 1.172,
+    "minLengthM": 0.190213,
+    "maxLengthM": 0.291322
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8306,
+    "maxRatio": 1.1345
+   },
+   "clamp": {
+    "minLengthM": 0.190213,
+    "maxLengthM": 0.291322,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9255,
+    "maxRatio": 1.0592
+   },
+   "id": "splenius_r",
+   "nameEn": "Splenius",
+   "side": "right",
+   "restPathLengthM": 0.248563,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7652,
+    "maxRatio": 1.172,
+    "minLengthM": 0.190213,
+    "maxLengthM": 0.291322
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8306,
+    "maxRatio": 1.1345
+   },
+   "clamp": {
+    "minLengthM": 0.190213,
+    "maxLengthM": 0.291322,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 9,
+   "dofsUsedInEnvelope": 9
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9504,
+    "maxRatio": 1.1019
+   },
+   "id": "sternocleidomastoid_l",
+   "nameEn": "Sternocleidomastoid",
+   "side": "left",
+   "restPathLengthM": 0.219444,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8977,
+    "maxRatio": 1.3076,
+    "minLengthM": 0.196994,
+    "maxLengthM": 0.286942
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9207,
+    "maxRatio": 1.2018
+   },
+   "clamp": {
+    "minLengthM": 0.196994,
+    "maxLengthM": 0.286942,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9504,
+    "maxRatio": 1.1019
+   },
+   "id": "sternocleidomastoid_r",
+   "nameEn": "Sternocleidomastoid",
+   "side": "right",
+   "restPathLengthM": 0.219444,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8977,
+    "maxRatio": 1.3076,
+    "minLengthM": 0.196994,
+    "maxLengthM": 0.286942
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9207,
+    "maxRatio": 1.2018
+   },
+   "clamp": {
+    "minLengthM": 0.196994,
+    "maxLengthM": 0.286942,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7515,
+    "maxRatio": 1.0611
+   },
+   "id": "subscapularis_l",
+   "nameEn": "Subscapularis",
+   "side": "left",
+   "restPathLengthM": 0.175668,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.807,
+    "maxRatio": 1.0729,
+    "minLengthM": 0.141772,
+    "maxLengthM": 0.188468
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6903,
+    "maxRatio": 1.0697
+   },
+   "clamp": {
+    "minLengthM": 0.141772,
+    "maxLengthM": 0.188468,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7515,
+    "maxRatio": 1.0611
+   },
+   "id": "subscapularis_r",
+   "nameEn": "Subscapularis",
+   "side": "right",
+   "restPathLengthM": 0.175668,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.807,
+    "maxRatio": 1.0729,
+    "minLengthM": 0.141772,
+    "maxLengthM": 0.188468
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6903,
+    "maxRatio": 1.0697
+   },
+   "clamp": {
+    "minLengthM": 0.141772,
+    "maxLengthM": 0.188468,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "supinator_l",
+   "nameEn": "Supinator",
+   "side": "left",
+   "restPathLengthM": 0.11971,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.11971,
+    "maxLengthM": 0.11971
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.11971,
+    "maxLengthM": 0.11971,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "supinator_r",
+   "nameEn": "Supinator",
+   "side": "right",
+   "restPathLengthM": 0.11971,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.11971,
+    "maxLengthM": 0.11971
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.11971,
+    "maxLengthM": 0.11971,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9256,
+    "maxRatio": 1.2577
+   },
+   "id": "suprahyoid_muscles_l",
+   "nameEn": "Suprahyoid muscles",
+   "side": "left",
+   "restPathLengthM": 0.122168,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8968,
+    "maxRatio": 1.3431,
+    "minLengthM": 0.109563,
+    "maxLengthM": 0.16409
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8983,
+    "maxRatio": 1.2497
+   },
+   "clamp": {
+    "minLengthM": 0.109563,
+    "maxLengthM": 0.16409,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9256,
+    "maxRatio": 1.2577
+   },
+   "id": "suprahyoid_muscles_r",
+   "nameEn": "Suprahyoid muscles",
+   "side": "right",
+   "restPathLengthM": 0.122168,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8968,
+    "maxRatio": 1.3431,
+    "minLengthM": 0.109563,
+    "maxLengthM": 0.16409
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8983,
+    "maxRatio": 1.2497
+   },
+   "clamp": {
+    "minLengthM": 0.109563,
+    "maxLengthM": 0.16409,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 3,
+   "dofsUsedInEnvelope": 3
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6712,
+    "maxRatio": 1.049
+   },
+   "id": "supraspinatus_l",
+   "nameEn": "Supraspinatus",
+   "side": "left",
+   "restPathLengthM": 0.144817,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6572,
+    "maxRatio": 1.0574,
+    "minLengthM": 0.095173,
+    "maxLengthM": 0.153124
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6321,
+    "maxRatio": 1.0298
+   },
+   "clamp": {
+    "minLengthM": 0.095173,
+    "maxLengthM": 0.153124,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.6712,
+    "maxRatio": 1.049
+   },
+   "id": "supraspinatus_r",
+   "nameEn": "Supraspinatus",
+   "side": "right",
+   "restPathLengthM": 0.144817,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6572,
+    "maxRatio": 1.0574,
+    "minLengthM": 0.095173,
+    "maxLengthM": 0.153124
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.6321,
+    "maxRatio": 1.0298
+   },
+   "clamp": {
+    "minLengthM": 0.095173,
+    "maxLengthM": 0.153124,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "tensor_fasciae_latae_l",
+   "nameEn": "Tensor fasciae latae",
+   "side": "left",
+   "restPathLengthM": 0.157965,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.157965,
+    "maxLengthM": 0.157965
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.157965,
+    "maxLengthM": 0.157965,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "id": "tensor_fasciae_latae_r",
+   "nameEn": "Tensor fasciae latae",
+   "side": "right",
+   "restPathLengthM": 0.157965,
+   "rigRomElongationEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0,
+    "minLengthM": 0.157965,
+    "maxLengthM": 0.157965
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.157965,
+    "maxLengthM": 0.157965,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 0,
+   "dofsUsedInEnvelope": 0
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9521,
+    "maxRatio": 1.4537
+   },
+   "id": "teres_major_l",
+   "nameEn": "Teres major",
+   "side": "left",
+   "restPathLengthM": 0.132508,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9588,
+    "maxRatio": 1.4438,
+    "minLengthM": 0.127049,
+    "maxLengthM": 0.191321
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9053,
+    "maxRatio": 1.4689
+   },
+   "clamp": {
+    "minLengthM": 0.127049,
+    "maxLengthM": 0.191321,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9521,
+    "maxRatio": 1.4537
+   },
+   "id": "teres_major_r",
+   "nameEn": "Teres major",
+   "side": "right",
+   "restPathLengthM": 0.132508,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9588,
+    "maxRatio": 1.4438,
+    "minLengthM": 0.127049,
+    "maxLengthM": 0.191321
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9053,
+    "maxRatio": 1.4689
+   },
+   "clamp": {
+    "minLengthM": 0.127049,
+    "maxLengthM": 0.191321,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7785,
+    "maxRatio": 1.0967
+   },
+   "id": "teres_minor_l",
+   "nameEn": "Teres minor",
+   "side": "left",
+   "restPathLengthM": 0.136602,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7171,
+    "maxRatio": 1.1166,
+    "minLengthM": 0.097958,
+    "maxLengthM": 0.152534
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7668,
+    "maxRatio": 1.1155
+   },
+   "clamp": {
+    "minLengthM": 0.097958,
+    "maxLengthM": 0.152534,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.7785,
+    "maxRatio": 1.0967
+   },
+   "id": "teres_minor_r",
+   "nameEn": "Teres minor",
+   "side": "right",
+   "restPathLengthM": 0.136602,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7171,
+    "maxRatio": 1.1166,
+    "minLengthM": 0.097958,
+    "maxLengthM": 0.152534
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7668,
+    "maxRatio": 1.1155
+   },
+   "clamp": {
+    "minLengthM": 0.097958,
+    "maxLengthM": 0.152534,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9391,
+    "maxRatio": 1.089
+   },
+   "id": "thenar_muscles_l",
+   "nameEn": "Thenar muscles",
+   "side": "left",
+   "restPathLengthM": 0.060809,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9123,
+    "maxRatio": 1.1735,
+    "minLengthM": 0.055474,
+    "maxLengthM": 0.071359
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9286,
+    "maxRatio": 1.1161
+   },
+   "clamp": {
+    "minLengthM": 0.055474,
+    "maxLengthM": 0.071359,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9391,
+    "maxRatio": 1.089
+   },
+   "id": "thenar_muscles_r",
+   "nameEn": "Thenar muscles",
+   "side": "right",
+   "restPathLengthM": 0.060809,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9123,
+    "maxRatio": 1.1735,
+    "minLengthM": 0.055474,
+    "maxLengthM": 0.071359
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9286,
+    "maxRatio": 1.1161
+   },
+   "clamp": {
+    "minLengthM": 0.055474,
+    "maxLengthM": 0.071359,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 4,
+   "dofsUsedInEnvelope": 4
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8221,
+    "maxRatio": 1.0459
+   },
+   "id": "thumb_extensors_l",
+   "nameEn": "Long thumb muscles (abductor and extensors)",
+   "side": "left",
+   "restPathLengthM": 0.271106,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6587,
+    "maxRatio": 1.0,
+    "minLengthM": 0.17859,
+    "maxLengthM": 0.271106
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7805,
+    "maxRatio": 1.015
+   },
+   "clamp": {
+    "minLengthM": 0.17859,
+    "maxLengthM": 0.271106,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 7,
+   "dofsUsedInEnvelope": 7
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8221,
+    "maxRatio": 1.0459
+   },
+   "id": "thumb_extensors_r",
+   "nameEn": "Long thumb muscles (abductor and extensors)",
+   "side": "right",
+   "restPathLengthM": 0.271106,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6587,
+    "maxRatio": 1.0,
+    "minLengthM": 0.17859,
+    "maxLengthM": 0.271106
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.7805,
+    "maxRatio": 1.015
+   },
+   "clamp": {
+    "minLengthM": 0.17859,
+    "maxLengthM": 0.271106,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 7,
+   "dofsUsedInEnvelope": 7
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9381,
+    "maxRatio": 1.0333
+   },
+   "id": "tibialis_anterior_l",
+   "nameEn": "Tibialis anterior",
+   "side": "left",
+   "restPathLengthM": 0.388483,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9141,
+    "maxRatio": 1.0332,
+    "minLengthM": 0.355109,
+    "maxLengthM": 0.401374
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9596,
+    "maxRatio": 1.0327
+   },
+   "clamp": {
+    "minLengthM": 0.355109,
+    "maxLengthM": 0.401374,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9381,
+    "maxRatio": 1.0333
+   },
+   "id": "tibialis_anterior_r",
+   "nameEn": "Tibialis anterior",
+   "side": "right",
+   "restPathLengthM": 0.388483,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9141,
+    "maxRatio": 1.0332,
+    "minLengthM": 0.355109,
+    "maxLengthM": 0.401374
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9596,
+    "maxRatio": 1.0327
+   },
+   "clamp": {
+    "minLengthM": 0.355109,
+    "maxLengthM": 0.401374,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9549,
+    "maxRatio": 1.0
+   },
+   "id": "tibialis_posterior_l",
+   "nameEn": "Tibialis posterior",
+   "side": "left",
+   "restPathLengthM": 0.37168,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9395,
+    "maxRatio": 1.0093,
+    "minLengthM": 0.34919,
+    "maxLengthM": 0.375137
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9766,
+    "maxRatio": 1.0131
+   },
+   "clamp": {
+    "minLengthM": 0.34919,
+    "maxLengthM": 0.375137,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9549,
+    "maxRatio": 1.0
+   },
+   "id": "tibialis_posterior_r",
+   "nameEn": "Tibialis posterior",
+   "side": "right",
+   "restPathLengthM": 0.37168,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9395,
+    "maxRatio": 1.0093,
+    "minLengthM": 0.34919,
+    "maxLengthM": 0.375137
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9766,
+    "maxRatio": 1.0131
+   },
+   "clamp": {
+    "minLengthM": 0.34919,
+    "maxLengthM": 0.375137,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9451,
+    "maxRatio": 1.0513
+   },
+   "id": "transversus_abdominis_l",
+   "nameEn": "Transversus abdominis",
+   "side": "left",
+   "restPathLengthM": 0.395538,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7925,
+    "maxRatio": 1.2405,
+    "minLengthM": 0.313455,
+    "maxLengthM": 0.490663
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8502,
+    "maxRatio": 1.1588
+   },
+   "clamp": {
+    "minLengthM": 0.313455,
+    "maxLengthM": 0.490663,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 15,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9451,
+    "maxRatio": 1.0513
+   },
+   "id": "transversus_abdominis_r",
+   "nameEn": "Transversus abdominis",
+   "side": "right",
+   "restPathLengthM": 0.395538,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7925,
+    "maxRatio": 1.2405,
+    "minLengthM": 0.313455,
+    "maxLengthM": 0.490663
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8502,
+    "maxRatio": 1.1588
+   },
+   "clamp": {
+    "minLengthM": 0.313455,
+    "maxLengthM": 0.490663,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 15,
+   "dofsUsedInEnvelope": 10
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9086,
+    "maxRatio": 1.0848
+   },
+   "id": "trapezius_lower_l",
+   "nameEn": "Trapezius, lower part",
+   "side": "left",
+   "restPathLengthM": 0.312976,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7303,
+    "maxRatio": 1.244,
+    "minLengthM": 0.228552,
+    "maxLengthM": 0.389354
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8255,
+    "maxRatio": 1.1643
+   },
+   "clamp": {
+    "minLengthM": 0.228552,
+    "maxLengthM": 0.389354,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9086,
+    "maxRatio": 1.0848
+   },
+   "id": "trapezius_lower_r",
+   "nameEn": "Trapezius, lower part",
+   "side": "right",
+   "restPathLengthM": 0.312976,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.7303,
+    "maxRatio": 1.244,
+    "minLengthM": 0.228552,
+    "maxLengthM": 0.389354
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8255,
+    "maxRatio": 1.1643
+   },
+   "clamp": {
+    "minLengthM": 0.228552,
+    "maxLengthM": 0.389354,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8363,
+    "maxRatio": 1.2016
+   },
+   "id": "trapezius_middle_l",
+   "nameEn": "Trapezius, middle part",
+   "side": "left",
+   "restPathLengthM": 0.177681,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6956,
+    "maxRatio": 1.628,
+    "minLengthM": 0.123597,
+    "maxLengthM": 0.289265
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5951,
+    "maxRatio": 1.3708
+   },
+   "clamp": {
+    "minLengthM": 0.123597,
+    "maxLengthM": 0.289265,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 7,
+   "dofsUsedInEnvelope": 7
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8363,
+    "maxRatio": 1.2016
+   },
+   "id": "trapezius_middle_r",
+   "nameEn": "Trapezius, middle part",
+   "side": "right",
+   "restPathLengthM": 0.177681,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.6956,
+    "maxRatio": 1.628,
+    "minLengthM": 0.123597,
+    "maxLengthM": 0.289265
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.5951,
+    "maxRatio": 1.3708
+   },
+   "clamp": {
+    "minLengthM": 0.123597,
+    "maxLengthM": 0.289265,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 7,
+   "dofsUsedInEnvelope": 7
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9238,
+    "maxRatio": 1.1299
+   },
+   "id": "trapezius_upper_l",
+   "nameEn": "Trapezius, upper part",
+   "side": "left",
+   "restPathLengthM": 0.19763,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8574,
+    "maxRatio": 1.445,
+    "minLengthM": 0.169442,
+    "maxLengthM": 0.285566
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8936,
+    "maxRatio": 1.3041
+   },
+   "clamp": {
+    "minLengthM": 0.169442,
+    "maxLengthM": 0.285566,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9238,
+    "maxRatio": 1.1299
+   },
+   "id": "trapezius_upper_r",
+   "nameEn": "Trapezius, upper part",
+   "side": "right",
+   "restPathLengthM": 0.19763,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8574,
+    "maxRatio": 1.445,
+    "minLengthM": 0.169442,
+    "maxLengthM": 0.285566
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8936,
+    "maxRatio": 1.3041
+   },
+   "clamp": {
+    "minLengthM": 0.169442,
+    "maxLengthM": 0.285566,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 6,
+   "dofsUsedInEnvelope": 6
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9835,
+    "maxRatio": 1.0
+   },
+   "id": "triceps_lateral_l",
+   "nameEn": "Triceps brachii, lateral head",
+   "side": "left",
+   "restPathLengthM": 0.260044,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9835,
+    "maxRatio": 1.0,
+    "minLengthM": 0.255764,
+    "maxLengthM": 0.260044
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.001
+   },
+   "clamp": {
+    "minLengthM": 0.255764,
+    "maxLengthM": 0.260044,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9835,
+    "maxRatio": 1.0
+   },
+   "id": "triceps_lateral_r",
+   "nameEn": "Triceps brachii, lateral head",
+   "side": "right",
+   "restPathLengthM": 0.260044,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9835,
+    "maxRatio": 1.0,
+    "minLengthM": 0.255764,
+    "maxLengthM": 0.260044
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.001
+   },
+   "clamp": {
+    "minLengthM": 0.255764,
+    "maxLengthM": 0.260044,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9852,
+    "maxRatio": 1.0291
+   },
+   "id": "triceps_long_l",
+   "nameEn": "Triceps brachii, long head",
+   "side": "left",
+   "restPathLengthM": 0.267261,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9852,
+    "maxRatio": 1.0291,
+    "minLengthM": 0.263295,
+    "maxLengthM": 0.275031
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.044
+   },
+   "clamp": {
+    "minLengthM": 0.263295,
+    "maxLengthM": 0.275031,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9852,
+    "maxRatio": 1.0291
+   },
+   "id": "triceps_long_r",
+   "nameEn": "Triceps brachii, long head",
+   "side": "right",
+   "restPathLengthM": 0.267261,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9852,
+    "maxRatio": 1.0291,
+    "minLengthM": 0.263295,
+    "maxLengthM": 0.275031
+   },
+   "easyRomEnvelope": {
+    "minRatio": 1.0,
+    "maxRatio": 1.044
+   },
+   "clamp": {
+    "minLengthM": 0.263295,
+    "maxLengthM": 0.275031,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9567,
+    "maxRatio": 1.0
+   },
+   "id": "triceps_medial_l",
+   "nameEn": "Triceps brachii, medial head",
+   "side": "left",
+   "restPathLengthM": 0.222826,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9567,
+    "maxRatio": 1.0,
+    "minLengthM": 0.213172,
+    "maxLengthM": 0.222826
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9703,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.213172,
+    "maxLengthM": 0.222826,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9567,
+    "maxRatio": 1.0
+   },
+   "id": "triceps_medial_r",
+   "nameEn": "Triceps brachii, medial head",
+   "side": "right",
+   "restPathLengthM": 0.222826,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9567,
+    "maxRatio": 1.0,
+    "minLengthM": 0.213172,
+    "maxLengthM": 0.222826
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9703,
+    "maxRatio": 1.0
+   },
+   "clamp": {
+    "minLengthM": 0.213172,
+    "maxLengthM": 0.222826,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 1,
+   "dofsUsedInEnvelope": 1
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8717,
+    "maxRatio": 1.0065
+   },
+   "id": "vastus_intermedius_l",
+   "nameEn": "Vastus intermedius",
+   "side": "left",
+   "restPathLengthM": 0.417433,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.854,
+    "maxRatio": 1.0,
+    "minLengthM": 0.356482,
+    "maxLengthM": 0.417433
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9051,
+    "maxRatio": 1.0051
+   },
+   "clamp": {
+    "minLengthM": 0.356482,
+    "maxLengthM": 0.417433,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8717,
+    "maxRatio": 1.0065
+   },
+   "id": "vastus_intermedius_r",
+   "nameEn": "Vastus intermedius",
+   "side": "right",
+   "restPathLengthM": 0.417433,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.854,
+    "maxRatio": 1.0,
+    "minLengthM": 0.356482,
+    "maxLengthM": 0.417433
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9051,
+    "maxRatio": 1.0051
+   },
+   "clamp": {
+    "minLengthM": 0.356482,
+    "maxLengthM": 0.417433,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8383,
+    "maxRatio": 1.0082
+   },
+   "id": "vastus_lateralis_l",
+   "nameEn": "Vastus lateralis",
+   "side": "left",
+   "restPathLengthM": 0.448894,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8211,
+    "maxRatio": 1.0033,
+    "minLengthM": 0.368587,
+    "maxLengthM": 0.450356
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8687,
+    "maxRatio": 1.0066
+   },
+   "clamp": {
+    "minLengthM": 0.368587,
+    "maxLengthM": 0.450356,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.8383,
+    "maxRatio": 1.0082
+   },
+   "id": "vastus_lateralis_r",
+   "nameEn": "Vastus lateralis",
+   "side": "right",
+   "restPathLengthM": 0.448894,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.8211,
+    "maxRatio": 1.0033,
+    "minLengthM": 0.368587,
+    "maxLengthM": 0.450356
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.8687,
+    "maxRatio": 1.0066
+   },
+   "clamp": {
+    "minLengthM": 0.368587,
+    "maxLengthM": 0.450356,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9173,
+    "maxRatio": 1.0064
+   },
+   "id": "vastus_medialis_l",
+   "nameEn": "Vastus medialis",
+   "side": "left",
+   "restPathLengthM": 0.38906,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9064,
+    "maxRatio": 1.0,
+    "minLengthM": 0.352626,
+    "maxLengthM": 0.38906
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9563,
+    "maxRatio": 1.005
+   },
+   "clamp": {
+    "minLengthM": 0.352626,
+    "maxLengthM": 0.38906,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  },
+  {
+   "singleDofEnvelope": {
+    "minRatio": 0.9173,
+    "maxRatio": 1.0064
+   },
+   "id": "vastus_medialis_r",
+   "nameEn": "Vastus medialis",
+   "side": "right",
+   "restPathLengthM": 0.38906,
+   "rigRomElongationEnvelope": {
+    "minRatio": 0.9064,
+    "maxRatio": 1.0,
+    "minLengthM": 0.352626,
+    "maxLengthM": 0.38906
+   },
+   "easyRomEnvelope": {
+    "minRatio": 0.9563,
+    "maxRatio": 1.005
+   },
+   "clamp": {
+    "minLengthM": 0.352626,
+    "maxLengthM": 0.38906,
+    "rule": "Clamp simulated path length to [minLengthM,maxLengthM]; this is the geometric envelope attainable inside rig joint limits, NOT a measured tissue failure strain."
+   },
+   "dofCount": 2,
+   "dofsUsedInEnvelope": 2
+  }
+ ]
+}
