@@ -2576,7 +2576,14 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     if (n !== cur) setCur(n);
   }
 
-  function applyScale() { clearPptSel(); sizePages(); for (const n of visible) drawPage(n); }
+  // Fariss 2026-12-29 «التظليل وقف»: the docked highlight bar lives IN FLOW
+  // under the content, so showing it shrinks the stage, the stage
+  // ResizeObserver fires applyScale, and clearPptSel() here killed the
+  // selection + bar ~9ms after the long-press created them (proven by
+  // tests/highlight-touch-phone-v10). Selection rects are page fractions,
+  // so they survive a rescale: keep the selection, redraw it, re-place
+  // the handles. (selRange is declared below; TDZ-guarded for early calls.)
+  function applyScale() { sizePages(); for (const n of visible) drawPage(n); try { if (selRange) placeHandlesP(selRange); } catch (e) { /* selection not initialised yet */ } }
   // keep the document point under a viewport point fixed while every slide is resized (no jump back to the slide top)
   function pptAnchorAt(cx, cy) {
     let best = null, bd = Infinity;

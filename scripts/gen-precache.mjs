@@ -37,7 +37,7 @@ const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/manifest.json', './anat
   const idxPath = join(root, 'index.html');
   const idx = readFileSync(idxPath, 'utf8');
   if (!/<meta name="apex-build" content="[0-9.]+"/.test(idx)) throw new Error('apex-build meta not found in index.html');
-  writeFileSync(idxPath, idx.replace(/<meta name="apex-build" content="[0-9.]+"/, `<meta name="apex-build" content="${next}"`));
+  writeFileSync(idxPath, idx.replace(/<meta name="apex-build" content="[0-9.]+"/, `<meta name="apex-build" content="${next}"`).replace(/\?v=[0-9.]+(?=["'])/g, '?v=' + next));
   // v10 delivery fix 3: tiny probe file the open app polls (bytes, not
   // the 26KB SW script) to learn a new build exists.
   writeFileSync(join(root, 'build.json'), JSON.stringify({ build: next, version: '10' }) + '\n');

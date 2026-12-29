@@ -287,12 +287,12 @@ async function registerSW() {
       // changed. Cache-busting query defeats the Pages edge cache; the
       // SW fetch handler lets probe= requests straight to network.
       const myBuild = (document.querySelector('meta[name="apex-build"]') || {}).content || '';
-      const probe = async () => { if (document.hidden || !navigator.onLine) return;
+      const probe = async () => { if (document.hidden) return; /* v10 delivery fix 4: navigator.onLine is false on Fariss Android while online (proven v5.416) — gating the probe on it silently disabled update discovery on his phone */
         try { const r = await fetch('build.json?probe=' + Date.now(), { cache: 'no-store' });
           if (!r.ok) return; const j = await r.json();
           if (j && j.build && myBuild && j.build !== myBuild) { try { localStorage.removeItem('apex-sw-check-at'); } catch (e) {} check(); }
         } catch (e) {} };
-      setInterval(probe, 180000);
+      probe(); setInterval(probe, 180000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) probe(); });
       const conn = navigator.connection || {};
       const autoLargeAllowed = !conn.saveData && (conn.type === 'wifi' || conn.type === 'ethernet') && !/(^|-)(slow-2g|2g|3g)$/.test(conn.effectiveType || '');
