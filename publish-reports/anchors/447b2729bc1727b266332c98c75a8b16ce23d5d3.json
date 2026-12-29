@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "447b2729bc1727b266332c98c75a8b16ce23d5d3",
+ "zolai_report_path": "outbox/report-10-relay-box-identity-2026-12-29.md",
+ "report_committed_at": "2026-12-29T10:05:57Z",
+ "report_content_sha": "b267fbabda719476c6b5ab0e1a45ae74579cf45f919311e116711c08a2710743",
+ "report_blob_sha": "30e4dac57cd9e8f791324d0102266feb831e6113",
+ "gate_checked_at": "2026-12-29T12:06:01.437357+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
