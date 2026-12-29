@@ -44,12 +44,12 @@ try {
 
   // CSP allows both relay bases
   const csp=await ev(`document.querySelector('meta[http-equiv="Content-Security-Policy"]').content`);
-  t('CSP connect-src has primary+fallback', csp.includes('https://apex-muse-relay.apex-fariss.workers.dev')&&csp.includes('https://apex-relay.apex-fariss.workers.dev'));
+  t('CSP connect-src has pages+primary+fallback', csp.includes('https://apex-relay.pages.dev')&&csp.includes('https://apex-muse-relay.apex-fariss.workers.dev')&&csp.includes('https://apex-relay.apex-fariss.workers.dev'));
 
   // Phase 1: every relay route dead (network failure). One press only.
   await ev(`(()=>{window.__calls=[];window.__phase=1;window.__realFetch=window.fetch;
     window.fetch=(u,o)=>{const s=String(u);window.__calls.push(s);
-      if(window.__phase===2 && s.startsWith('https://apex-relay.') && s.includes('/v1/register'))
+      if(window.__phase===2 && s.startsWith('https://apex-relay.pages.dev') && s.includes('/v1/register'))
         return Promise.resolve(new Response(JSON.stringify({user_id:'u-test',apex_token:'apex-test-token',muse_token:'muse-test-token',muse_name:'زولاي'}),{status:201,headers:{'content-type':'application/json'}}));
       if(s.includes('/v1/me'))return Promise.resolve(new Response(JSON.stringify({muse_linked:false}),{status:200,headers:{'content-type':'application/json'}}));
       return Promise.reject(new TypeError('Failed to fetch'))};
@@ -59,12 +59,14 @@ try {
   let txt='';for(let i=0;i<40;i++){await sleep(500);txt=await panelText();if(txt.includes('حنعيد المحاولة تلقائيًا بعد'))break}
   const calls1=await ev(`window.__calls.slice()`);
   const regPrimary=calls1.filter(c=>c.startsWith('https://apex-muse-relay.')&&c.includes('/v1/register')).length;
-  const regFallback=calls1.filter(c=>c.startsWith('https://apex-relay.')&&c.includes('/v1/register')).length;
+  const regFallback=calls1.filter(c=>c.startsWith('https://apex-relay.apex-fariss')&&c.includes('/v1/register')).length;
+  const regPages=calls1.filter(c=>c.startsWith('https://apex-relay.pages.dev')&&c.includes('/v1/register')).length;
   const healthCalls=calls1.filter(c=>c.includes('/health')).length;
   console.log('phase1 calls:',JSON.stringify({regPrimary,regFallback,healthCalls}));
   t('countdown message shown', txt.includes('حنعيد المحاولة تلقائيًا بعد'), txt.slice(0,200));
   t('primary tried 1x fail-fast', regPrimary===1, String(regPrimary));
-  t('fallback base tried after primary network failure', regFallback===1, String(regFallback));
+  t('pages.dev tried first', regPages===1, String(regPages));
+  t('both workers.dev bases tried after pages network failure', regPrimary===1&&regFallback===1, regPrimary+'/'+regFallback);
   t('health probe ran', healthCalls>=1, String(healthCalls));
   const stopVis=await ev(`(()=>{const b=[...document.querySelectorAll('#amr-panel button')].find(x=>x.textContent.includes('إيقاف إعادة المحاولة'));if(!b)return false;const r=b.getBoundingClientRect();return r.width>0&&r.height>0})()`);
   t('stop button visible', stopVis);
@@ -78,7 +80,7 @@ try {
   const intentAfter=await ev(`localStorage.getItem('apex-muse-register-intent-v1')`);
   console.log('after auto-retry:',JSON.stringify({cfgBase:cfg&&cfg.base,intentAfter}));
   t('link completed automatically without new press', done.includes('أُنشئ صندوقك'));
-  t('cfg saved with fallback base that answered', !!cfg&&cfg.base==='https://apex-relay.apex-fariss.workers.dev');
+  t('cfg saved with pages.dev base that answered', !!cfg&&cfg.base==='https://apex-relay.pages.dev');
   t('intent cleared after success', !intentAfter);
 
   // 429: explicit refusal — no fallback burn, no auto-retry loop
@@ -92,7 +94,7 @@ try {
   await sleep(2500);
   const limited=await panelText(); const calls429=await ev(`window.__calls.slice()`);
   t('429 named, no countdown loop', limited.includes('كثرة إنشاء الصناديق')&&!limited.includes('حنعيد المحاولة تلقائيًا'));
-  t('429 never retried on fallback base', calls429.filter(c=>c.startsWith('https://apex-relay.')).length===0, JSON.stringify(calls429));
+  t('429 never retried on another base', calls429.filter(c=>c.includes('/v1/register')).length===1, JSON.stringify(calls429));
 
   // Stop button: outage -> countdown -> stop -> message, button hidden
   await ev(`localStorage.removeItem('apex-muse-config');location.reload()`);

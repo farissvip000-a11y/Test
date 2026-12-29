@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "3208f0ea876ec374f8d9dce593da695bcf368488e10de94df22fba448409775e",
-  "s": 141600,
-  "gz": 41837,
+  "h": "97c8d823878ade0a1f828cdce7cff919c1e02c509286ed12463427461214681f",
+  "s": 141629,
+  "gz": 41612,
   "g": "shell"
  },
  {
@@ -31,7 +31,7 @@
   "u": "./apex-ui-v5419.css",
   "h": "db71d6930cca8260787d9aa9fac729ff4ae6add48d6efc0610fe9ee313adb42c",
   "s": 29762,
-  "gz": 9361,
+  "gz": 9336,
   "g": "critical"
  },
  {
@@ -113,9 +113,9 @@
  },
  {
   "u": "./apex-v5238.js",
-  "h": "9258e0c5cdd4946b596945c2893eb53ea3f3102145902d3f56df57fb70c9fd3e",
-  "s": 53590,
-  "gz": 18757,
+  "h": "08d0373b7c41756819d43f524b6d142be7b6c6e0671b781626a3092dabb4892e",
+  "s": 52651,
+  "gz": 18615,
   "g": "critical"
  },
  {
@@ -267,9 +267,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "5811b7e3812ef6f3ed55df2e7fc0fc1f8d44bc588fafeedc8bffd76c23a79c30",
-  "s": 283580,
-  "gz": 90643,
+  "h": "f358e33272641a61c1126e2beeef236227594b58e623159d5a41447fd836c377",
+  "s": 283239,
+  "gz": 91217,
   "g": "critical"
  },
  {
@@ -316,9 +316,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "983f9c023e733f8f3eb8b8618e352302bcf7572763045be419000d48dac83a26",
-  "s": 607419,
-  "gz": 189850,
+  "h": "460f019e4c988f80d428c37852297fa98ed29b56e9b45e4132d3761cb8cef83e",
+  "s": 607224,
+  "gz": 192027,
   "g": "critical"
  },
  {
@@ -715,9 +715,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "9726e3c0802e71f95750835c1d7e5409e79f949020c0a0ef8158f8b1d809acaa",
-  "s": 189736,
-  "gz": 55103,
+  "h": "24797e7bf08a8d0c9d90f1b79a3b0a985d55c1b98e0900337dfee90d6f4eac4a",
+  "s": 189984,
+  "gz": 54875,
   "g": "optional"
  },
  {
@@ -780,7 +780,7 @@
   "u": "./apex-split.js",
   "h": "cf6fb3ba31b9573bcce0142628f2e0e6a0a9651b23906bc67fe98189f95d39a0",
   "s": 54318,
-  "gz": 14457,
+  "gz": 14384,
   "g": "optional"
  },
  {
@@ -823,167 +823,6 @@
   "h": "b66d8761dea15a3328f98301219fcfabbf338642c398f0a6cb408e9b11f49a2a",
   "s": 4412,
   "gz": 2124,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/concepts.json",
-  "h": "c7f929bb2093d094a5196420f8cc23247918a6b9281786daee92f561554ee31c",
-  "s": 692203,
-  "gz": 51945,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/lower-limb.json",
-  "h": "4ccb86430810fd17a68c4019379a66d3415eaefd97e7410c5dc5d78680aff14c",
-  "s": 1337402,
-  "gz": 169725,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/cardio-heart-lod1.glb",
-  "h": "57b6eb0005154384873bf02359a5177a7644d7237cee3def3707cbfe35807e09",
-  "s": 95308,
-  "gz": 75920,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/cardio-vessels-lod1.glb",
-  "h": "6f1eaf1c75cabc3a1a8f4a55d9a0332a0f0ff04d686bc5ee19147e2334dd663d",
-  "s": 2169860,
-  "gz": 1270270,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/digestive-lod1.glb",
-  "h": "7ecf0c81701fb72a0b35cab4d1695eeac65ce023449185eada0e65e18f4ec39e",
-  "s": 387940,
-  "gz": 287984,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/endocrine-lod1.glb",
-  "h": "e12e3903daa98fac1c23a4c8a5378b04b27f4c42be5690a0385ef7afc44bd10c",
-  "s": 19820,
-  "gz": 11340,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/joints-lod1.glb",
-  "h": "41dea799d9298c80be05263702d0deecd60927034b0c0a5d0460891108900d7e",
-  "s": 1317016,
-  "gz": 632871,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/lower-exact-lod1.glb",
-  "h": "b795a006eb732e8597fdde5a61e2bf96b01e870737047db097632b12f093708a",
-  "s": 683556,
-  "gz": 345442,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/lymphatic-lod1.glb",
-  "h": "7fe0bdc7222499b55d61425b966f970dd4bc1193f9739129f5c42b93bbf364c1",
-  "s": 660852,
-  "gz": 394318,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/muscles-arm-lod1.glb",
-  "h": "8cab00bb1ef17b5e276bf6b43d72a46e4ba8f87d44c05efa6819e6dc8950cbf3",
-  "s": 497956,
-  "gz": 264229,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/muscles-head-lod1.glb",
-  "h": "f7e86b3ac0015b6ffc7f9e33045f732a5b6d56be3abc5ce7869d0ed2ac25a7fa",
-  "s": 549340,
-  "gz": 279073,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/muscles-leg-lod1.glb",
-  "h": "e487f6581797fc95009584e3892ec87faec4d6d4070bb0b64092577bdb8180ce",
-  "s": 819908,
-  "gz": 462351,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/muscles-trunk-lod1.glb",
-  "h": "4a57534d80b02369fb9672cdf6c13a588e6dcf6a4c4135e1c9c61f5c4ffef374",
-  "s": 1166512,
-  "gz": 846874,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/nervous-lod1.glb",
-  "h": "27a05188c9c51b99e22ad458d38bc735d81135784a0b24a67bbc967c0cb2f30b",
-  "s": 2514908,
-  "gz": 1487307,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/respiratory-lod1.glb",
-  "h": "a6b710625a50230c9fd1a273a4e66855024dc80584fcca9fc8f38c0657633bfa",
-  "s": 204264,
-  "gz": 152073,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/sensory-lod1.glb",
-  "h": "539d919c454c248c4a9544d37019e1839333dc18f00328612a7b91ae90a038d3",
-  "s": 183552,
-  "gz": 123769,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/skeleton-lower-lod1.glb",
-  "h": "dd3c5caf9f956170290bd0f6c639a7a22879b835ee22e5911bf44aa8a1957195",
-  "s": 218312,
-  "gz": 121110,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/skeleton-skull-lod1.glb",
-  "h": "9bb29e73626770f48dace64a69e2fc9bed2e689aa778d6d0ed2e94786eb22dde",
-  "s": 291096,
-  "gz": 197786,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/skeleton-spine-lod1.glb",
-  "h": "29dca219f7c4c86fcac4c9bbc2c451c120b53483c48cf03fb829f8a7927a3585",
-  "s": 135160,
-  "gz": 100891,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/skeleton-thorax-lod1.glb",
-  "h": "321751842c501909fdca3b70781516a005af3efe8acec77d5e90fd3b3e04bfd7",
-  "s": 537964,
-  "gz": 423828,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/skeleton-upper-lod1.glb",
-  "h": "08a4f58d11ab27de437e8c5908779ce4f9b8679e63faffc8560732d66e53d237",
-  "s": 292252,
-  "gz": 163522,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/skin-lod1.glb",
-  "h": "524be729ad102d612b54113debf42ac4e902ac3ac2fa1d7782482d44de7e8083",
-  "s": 687768,
-  "gz": 318385,
-  "g": "anatomy"
- },
- {
-  "u": "./anatomy/urinary-lod1.glb",
-  "h": "22980d9a946fbd17ae9cc05c64ade257b3ee7f405e2ae98ad6092d5f7b21e24f",
-  "s": 53280,
-  "gz": 31584,
   "g": "anatomy"
  }
 ]
