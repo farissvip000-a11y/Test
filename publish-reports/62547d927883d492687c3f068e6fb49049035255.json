@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "62547d927883d492687c3f068e6fb49049035255",
+ "zolai_report_path": "outbox/report-10-latissimus-ghost-sheet-2026-12-29.md",
+ "report_committed_at": "2026-12-29T08:11:24Z",
+ "report_content_sha": "db879da0ed791f40bff1734c7c0dd30c0ee7010e7715267937ced793c9a731fe",
+ "report_blob_sha": "1188effa0ccb973dd904cbf92e7912d6f0fec73c",
+ "gate_checked_at": "2026-12-29T10:11:28.491805+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10-latissimus-ghost-sheet",
+ "base_commit": "cdc3e4b8126fbd2ab5655f4b95475ec78e3021fe",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.17"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.17"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-latissimus-ghost-sheet-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "62547d927883d492687c3f068e6fb49049035255",
+ "zolai_report_path": "outbox/report-10-latissimus-ghost-sheet-2026-12-29.md",
+ "report_committed_at": "2026-12-29T08:11:24Z",
+ "report_content_sha": "db879da0ed791f40bff1734c7c0dd30c0ee7010e7715267937ced793c9a731fe",
+ "report_blob_sha": "1188effa0ccb973dd904cbf92e7912d6f0fec73c",
+ "gate_checked_at": "2026-12-29T10:11:28.491805+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
