@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "b826e1db9e4762d7bf28d5d87551ff6946f8af10",
+ "zolai_report_path": "outbox/report-10-relay-send-race-2026-12-29.md",
+ "report_committed_at": "2026-12-29T08:29:56Z",
+ "report_content_sha": "bed1e891e2ea5c14e5176ca51b2d1b29d0e9832974ccb8d5cb5e28eee2a21b9b",
+ "report_blob_sha": "f037ab6e90d1d585dbe02e5224d222107cfeb207",
+ "gate_checked_at": "2026-12-29T10:30:14.929106+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10-relay-send-race",
+ "base_commit": "a5a931ec4822927a6e747c8f66c87af9b34b8127",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.24"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.24"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-relay-send-race-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
