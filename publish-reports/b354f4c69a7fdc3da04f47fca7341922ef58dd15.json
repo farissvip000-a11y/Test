@@ -1,0 +1,20 @@
+{
+ "zolai_report_commit": "b354f4c69a7fdc3da04f47fca7341922ef58dd15",
+ "zolai_report_path": "outbox/report-10-atlas-motion-closed-identity-2026-12-30.md",
+ "report_content_sha": "c770f5079865d304a18e4b3e39324539ce7dd0ef53549ce7cdd1bae9d652c914",
+ "gate_checked_at": "2026-12-30T00:43:05.920413+02:00",
+ "zolai_verification": "direct-api (push read-back) + base-branch anchor",
+ "version": "v10.20261229.47",
+ "base_commit": "a1abd906137237e9a7a80e856d95a623c89b0011",
+ "build_identity": {
+  "main_sw_version": "10.20261229.46"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-atlas-motion-closed-identity-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
