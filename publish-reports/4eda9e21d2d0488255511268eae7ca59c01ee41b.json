@@ -1,0 +1,20 @@
+{
+ "zolai_report_commit": "4eda9e21d2d0488255511268eae7ca59c01ee41b",
+ "zolai_report_path": "outbox/report-10-hbd-phone-light-2026-12-29.md",
+ "report_content_sha": "42a1b661c3364639269ed1099a1b11961b876f07aa85ca0eef81415318f38d73",
+ "gate_checked_at": "2026-12-29T23:39:02.668906+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261229.45",
+ "base_commit": "15297cfec5439da52416a8a90045f84b12b36ff3",
+ "build_identity": {
+  "main_sw_version": "10.20261229.44"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-hbd-phone-light-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
