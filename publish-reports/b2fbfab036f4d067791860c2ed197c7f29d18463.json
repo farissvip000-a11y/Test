@@ -1,0 +1,33 @@
+{
+ "base_commit": "778bc87bc67a2d8bc717b40d56021beb8c208bbb",
+ "build_identity": {
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "living_version": "v6.15",
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10"
+ },
+ "gate_checked_at": "2026-12-29T05:38:47Z",
+ "mirror": "content PR mirror",
+ "pat_identity": {
+  "id": 274943390,
+  "login": "farissvip000-a11y"
+ },
+ "report_blob_sha": "35d85380c6246fe4c29ccc9712e92fe27a1e556b",
+ "report_committed_at": "2026-12-29T05:38:47Z",
+ "report_content_sha": "678e30d2077df6e41b6e29b4d112e445fed01b274b416fd8187de9f422068006",
+ "tests": {
+  "report_path": "outbox/report-10-pdf-ppt-toolbar-top-2026-12-29.md",
+  "summary": "pdf-ppt-toolbar-top-v10 14/14 PASS, precache gate PASS, SW10"
+ },
+ "version": "v10-pdf-ppt-toolbar-top",
+ "zolai_report_commit": "b2fbfab036f4d067791860c2ed197c7f29d18463",
+ "zolai_report_path": "outbox/report-10-pdf-ppt-toolbar-top-2026-12-29.md",
+ "zolai_verification": "direct-api push confirmed + base-branch anchor"
+}
