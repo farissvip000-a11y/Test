@@ -72,13 +72,116 @@
     'buccinator': ['Facial nerve (CN VII)', 'Buccal artery'],
     'mylohyoid': ['Mylohyoid nerve from V3', 'Submental artery'],
     'genioglossus': ['Hypoglossal nerve (CN XII)', 'Lingual artery'],
-    'thenar muscles': ['Recurrent branch of median nerve (C8, T1)', 'Princeps pollicis artery']
+    'thenar muscles': ['Recurrent branch of median nerve (C8, T1)', 'Princeps pollicis artery'],
+    'abductor pollicis brevis': ['Recurrent branch of median nerve (C8, T1)', 'Princeps pollicis artery'],
+    'flexor pollicis brevis': ['Recurrent branch of median nerve (C8, T1)', 'Princeps pollicis artery'],
+    'opponens pollicis': ['Recurrent branch of median nerve (C8, T1)', 'Princeps pollicis artery'],
+    'adductor pollicis': ['Deep branch of ulnar nerve (C8, T1)', 'Princeps pollicis artery'],
+    'abductor digiti minimi': ['Deep branch of ulnar nerve (C8, T1)', 'Ulnar artery branches'],
+    'flexor digiti minimi': ['Deep branch of ulnar nerve (C8, T1)', 'Ulnar artery branches'],
+    'opponens digiti minimi': ['Deep branch of ulnar nerve (C8, T1)', 'Ulnar artery branches'],
+    'palmaris brevis': ['Superficial branch of ulnar nerve (C8, T1)', 'Ulnar artery branches'],
+    'interossei': ['Deep branch of ulnar nerve (C8, T1)', 'Palmar metacarpal arteries'],
+    'lumbrical': ['Median nerve (lateral) and deep ulnar branch (medial), C8-T1', 'Palmar metacarpal arteries'],
+    'palmaris longus': ['Median nerve (C7, C8)', 'Ulnar artery branches'],
+    'pronator quadratus': ['Anterior interosseous nerve (C8, T1)', 'Anterior interosseous artery'],
+    'flexor digitorum profundus': ['Anterior interosseous (lateral) and ulnar (medial), C8-T1', 'Anterior interosseous and ulnar arteries'],
+    'extensor carpi radialis brevis': ['Deep branch of radial nerve (C7, C8)', 'Radial artery branches'],
+    'extensor digiti minimi': ['Posterior interosseous nerve (C7, C8)', 'Posterior interosseous artery'],
+    'extensor indicis': ['Posterior interosseous nerve (C7, C8)', 'Posterior interosseous artery'],
+    'abductor pollicis longus': ['Posterior interosseous nerve (C7, C8)', 'Posterior interosseous artery'],
+    'extensor pollicis brevis': ['Posterior interosseous nerve (C7, C8)', 'Posterior interosseous artery'],
+    'extensor pollicis longus': ['Posterior interosseous nerve (C7, C8)', 'Posterior interosseous artery'],
+    'anconeus': ['Radial nerve (C7, C8, T1)', 'Recurrent interosseous artery'],
+    'teres minor': ['Axillary nerve (C5, C6)', 'Posterior circumflex humeral artery'],
+    'levator scapulae': ['Dorsal scapular nerve (C5) + C3, C4', 'Transverse cervical artery'],
+    'rhomboid minor': ['Dorsal scapular nerve (C4, C5)', 'Dorsal scapular artery'],
+    'pectoralis minor': ['Medial pectoral nerve (C8, T1)', 'Thoracoacromial artery branches'],
+    'subclavius': ['Nerve to subclavius (C5, C6)', 'Clavicular branch of thoracoacromial artery'],
+    'erector spinae': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'multifidus': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'splenius': ['Posterior rami of cervical nerves', 'Occipital artery branches'],
+    'semispinalis': ['Posterior rami of spinal nerves', 'Segmental arteries'],
+    'longus colli': ['C2-C6 branches', 'Ascending cervical artery'],
+    'scalenus anterior': ['C4-C6 branches', 'Ascending cervical artery'],
+    'scalenus medius': ['C3-C8 branches', 'Ascending cervical artery'],
+    'digastric': ['Mylohyoid nerve (anterior belly) and facial nerve (posterior belly)', 'Occipital artery branches'],
+    'stylohyoid': ['Facial nerve (CN VII)', 'Occipital artery branches'],
+    'geniohyoid': ['C1 via hypoglossal nerve', 'Lingual artery branches'],
+    'thyrohyoid': ['C1 via hypoglossal nerve', 'Superior thyroid artery'],
+    'sternohyoid': ['Ansa cervicalis (C1-C3)', 'Superior thyroid artery'],
+    'sternothyroid': ['Ansa cervicalis (C1-C3)', 'Superior thyroid artery'],
+    'omohyoid': ['Ansa cervicalis (C1-C3)', 'Superior thyroid artery'],
+    'medial pterygoid': ['Mandibular nerve V3', 'Maxillary artery branches'],
+    'lateral pterygoid': ['Mandibular nerve V3', 'Maxillary artery branches'],
+    'frontalis': ['Facial nerve (CN VII)', 'Supraorbital and supratrochlear arteries'],
+    'occipitalis': ['Facial nerve (CN VII)', 'Occipital artery'],
+    'zygomaticus': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'levator labii': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'depressor': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'mentalis': ['Facial nerve (CN VII)', 'Inferior labial artery'],
+    'platysma': ['Facial nerve (CN VII)', 'Facial artery branches'],
+    'hyoglossus': ['Hypoglossal nerve (CN XII)', 'Lingual artery'],
+    'styloglossus': ['Hypoglossal nerve (CN XII)', 'Lingual artery'],
+    'palatoglossus': ['Vagus nerve via pharyngeal plexus (CN X)', 'Ascending palatine artery'],
+    'gluteus minimus': ['Superior gluteal nerve (L4, L5, S1)', 'Superior gluteal artery'],
+    'gemellus': ['Nerve to obturator internus / quadratus femoris (L5-S2)', 'Inferior gluteal artery'],
+    'obturator internus': ['Nerve to obturator internus (L5, S1, S2)', 'Internal pudendal artery'],
+    'quadratus femoris': ['Nerve to quadratus femoris (L4, L5, S1)', 'Inferior gluteal artery'],
+    'adductor brevis': ['Obturator nerve (L2-L4)', 'Profunda femoris artery'],
+    'vastus intermedius': ['Femoral nerve (L2-L4)', 'Lateral circumflex femoral artery'],
+    'articularis genus': ['Femoral nerve (L2-L4)', 'Lateral circumflex femoral artery'],
+    'popliteus': ['Tibial nerve (L4, L5, S1)', 'Popliteal artery branches'],
+    'plantaris': ['Tibial nerve (S1, S2)', 'Popliteal artery branches'],
+    'flexor digitorum longus': ['Tibial nerve (L5, S1, S2)', 'Posterior tibial artery'],
+    'fibularis brevis': ['Superficial fibular nerve (L5, S1, S2)', 'Fibular artery'],
+    'fibularis tertius': ['Deep fibular nerve (L5, S1)', 'Anterior tibial artery'],
+    'extensor digitorum brevis': ['Deep fibular nerve (L5, S1)', 'Dorsalis pedis artery'],
+    'abductor hallucis': ['Medial plantar nerve (S1, S2)', 'Medial plantar artery'],
+    'flexor digitorum brevis': ['Medial plantar nerve (S1, S2)', 'Medial plantar artery'],
+    'abductor digiti minimi of foot': ['Lateral plantar nerve (S1, S2)', 'Lateral plantar artery'],
+    'quadratus plantae': ['Lateral plantar nerve (S1, S2)', 'Lateral plantar artery'],
+    'adductor hallucis': ['Deep branch of lateral plantar nerve (S2, S3)', 'Lateral plantar artery'],
+    'intercostal': ['Intercostal nerves (T1-T11)', 'Intercostal arteries'],
+    'levator ani': ['Nerve to levator ani (S3, S4)', 'Inferior gluteal and internal pudendal arteries'],
+    'coccygeus': ['S4, S5 branches', 'Inferior gluteal artery'],
+    'sphincter ani externus': ['Inferior rectal nerve (S2-S4)', 'Inferior rectal artery'],
+    'bulbospongiosus': ['Perineal branch of pudendal nerve (S2-S4)', 'Perineal artery'],
+    'ischiocavernosus': ['Perineal branch of pudendal nerve (S2-S4)', 'Perineal artery'],
+    'superior rectus': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches'],
+    'inferior rectus': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches'],
+    'medial rectus': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches'],
+    'lateral rectus': ['Abducens nerve (CN VI)', 'Ophthalmic artery branches'],
+    'superior oblique': ['Trochlear nerve (CN IV)', 'Ophthalmic artery branches'],
+    'inferior oblique': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches'],
+    'levator palpebrae': ['Oculomotor nerve (CN III)', 'Ophthalmic artery branches']
   };
   function norm(s) { return String(s || '').toLowerCase().replace(/^(left|right)\s+/, '').replace(/\s+(left|right)$/, '').trim(); }
+  var RULES = [
+    [/flexor|pronator|palmaris/, 'Median nerve group (forearm flexor compartment rule)', 'Ulnar/radial artery branches'],
+    [/extensor|abductor pollicis longus|supinator|brachioradialis/, 'Radial / posterior interosseous nerve (extensor compartment rule)', 'Posterior interosseous artery'],
+    [/adductor|gracilis|obturator/, 'Obturator nerve (medial thigh compartment rule)', 'Profunda femoris artery'],
+    [/vastus|rectus femoris|sartorius|pectineus|iliacus/, 'Femoral nerve (anterior thigh compartment rule)', 'Femoral artery branches'],
+    [/biceps femoris|semitendinosus|semimembranosus/, 'Sciatic nerve divisions (posterior thigh compartment rule)', 'Perforating branches of profunda femoris'],
+    [/tibialis anterior|extensor.*(hallucis|digitorum)|fibularis tertius/, 'Deep fibular nerve (anterior leg compartment rule)', 'Anterior tibial artery'],
+    [/fibularis (longus|brevis)/, 'Superficial fibular nerve (lateral leg compartment rule)', 'Fibular artery'],
+    [/gastrocnemius|soleus|tibialis posterior|flexor (hallucis|digitorum) longus|popliteus|plantaris/, 'Tibial nerve (posterior leg compartment rule)', 'Posterior tibial artery']
+  ];
   function supplyFor(en) {
     var n = norm(en);
-    for (var k in SUPPLY) if (n.indexOf(k) >= 0) return { nerve: SUPPLY[k][0], artery: SUPPLY[k][1], key: k };
+    var best = null;
+    for (var k in SUPPLY) if (n.indexOf(k) >= 0 && (!best || k.length > best.key.length)) best = { nerve: SUPPLY[k][0], artery: SUPPLY[k][1], key: k, source: 'documented' };
+    if (best) return best;
+    for (var i = 0; i < RULES.length; i++) if (RULES[i][0].test(n)) return { nerve: RULES[i][1], artery: RULES[i][2], key: 'compartment-rule', source: 'compartment rule' };
     return null;
+  }
+  function landmarkKind(en) {
+    var n = norm(en);
+    if (/head|capitulum|trochlea|condyle|malleolus/.test(n)) return 'articular end';
+    if (/tubercle|tuberosity|trochanter|crest|line|spine|process|epicondyle|ridge/.test(n)) return 'attachment landmark';
+    if (/fossa|groove|sulcus|notch|foramen|canal|meatus/.test(n)) return 'depression / passage';
+    if (/neck|shaft|body|angle|border|surface|margin/.test(n)) return 'shaft / surface';
+    return 'named part';
   }
   function rootName(en) {
     return norm(en).replace(/\b(branch|branches|ramus|artery|vein|nerve|muscle|of|the)\b/g, ' ').replace(/\s+/g, ' ').trim();
@@ -104,7 +207,7 @@
       return (base && n.indexOf(base) >= 0) || (p.concept && o.x.concept === p.concept);
     }).slice(0, 60);
   }
-  window.ApexAnatomyComplete = { SUPPLY: SUPPLY, supplyFor: supplyFor, traceBranches: traceBranches, boneLandmarks: boneLandmarks, rootName: rootName };
+  window.ApexAnatomyComplete = { SUPPLY: SUPPLY, supplyFor: supplyFor, traceBranches: traceBranches, boneLandmarks: boneLandmarks, rootName: rootName, landmarkKind: landmarkKind };
   if (typeof document === 'undefined') return;
 
   var mounted = null;
@@ -119,35 +222,45 @@
     var out = el('div', 'small'); out.setAttribute('aria-live', 'polite');
     var row = el('div'); row.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px';
     function A() { return window.__anatomy; }
+    function hl(items, includeSel) { var a=A(); if(!a||!a.setHighlight) return 0; var idx=items.map(function(o){return o.i;}); if(includeSel&&a.sel>=0) idx.push(a.sel); return a.setHighlight(idx); }
     function list(items, empty) {
-      out.textContent = '';
-      if (!items.length) { out.textContent = empty; return; }
+      if (!items.length) { if (empty) out.textContent = empty; return; }
+      var wrap = el('div'); wrap.style.cssText='display:flex;flex-wrap:wrap;gap:4px;margin-top:4px';
       items.forEach(function (o) {
-        var b = btn((o.x.en || o.x.name), function () { if (A()) { A().choose(o.i, true); } });
-        b.style.minHeight = '36px'; out.appendChild(b);
+        var b = btn((o.x.en || o.x.name) + ' · ' + landmarkKind(o.x.en || o.x.name), function () { if (A()) { A().choose(o.i, true); } });
+        b.style.minHeight = '36px'; wrap.appendChild(b);
       });
+      out.appendChild(wrap);
     }
     row.append(
       btn('🌿 تتبّع الفروع', function () {
         var a = A(); if (!a || a.sel < 0) { out.textContent = 'اختر عصبًا أو وعاءً أولًا بالضغط عليه.'; return; }
         var items = traceBranches(a.parts, a.sel);
-        out.textContent = items.length ? ('فروع/أجزاء مرتبطة بـ ' + (a.parts[a.sel].en || '') + ' (' + items.length + '): ') : '';
+        var chain = (a.parts[a.sel].chain||[]).map(function(c){return c.en||c;}).join(' ← ');
+        hl(items, true);
+        out.textContent = items.length ? ('أبرزت على المجسم: ' + (a.parts[a.sel].en || '') + ' + ' + items.length + ' فرعًا/جزءًا مرتبطًا. ' + (chain ? 'السلسلة: ' + chain + '. ' : '')) : '';
         list(items, 'لا فروع موثقة في بيانات النموذج لهذا الجزء — لا اختراع.');
       }),
       btn('🩸 الإمداد العصبي والدموي', function () {
         var a = A(); if (!a || a.sel < 0) { out.textContent = 'اختر عضلة أولًا.'; return; }
         var s = supplyFor(a.parts[a.sel].en || a.parts[a.sel].name);
-        out.textContent = s ? ('العصب: ' + s.nerve + ' · الشريان: ' + s.artery + ' (حقائق قياسية بصياغة APEX)')
-          : 'الإمداد غير موثق هنا لهذه العضلة بعد — لا نخترع.';
+        if (!s) { out.textContent = 'الإمداد غير موثق هنا لهذه العضلة بعد — لا نخترع.'; return; }
+        var keys = (s.nerve + ' ' + s.artery).toLowerCase().replace(/\(.*?\)/g,'').split(/[^a-z]+/).filter(function(w){return w.length>4 && ['nerve','artery','branch','branches','division','group'].indexOf(w)<0;});
+        var hits = a.parts.map(function(x,i){return {x:x,i:i};}).filter(function(o){ var n=(o.x.en||'').toLowerCase(); return keys.some(function(w){return n.indexOf(w)>=0;}) && /nerve|artery|plexus/.test(n); }).slice(0,40);
+        hl(hits, true);
+        out.textContent = 'العصب: ' + s.nerve + ' · الشريان: ' + s.artery + ' (' + (s.source==='documented'?'موثق':'قاعدة حجرة قياسية') + ' بصياغة APEX)' + (hits.length ? ' — أبرزت ' + hits.length + ' عصبًا/وعاءً محمّلًا على المجسم.' : ' — العصب/الشريان غير محمّل في النظام الحالي فلا إبراز.');
+        if (hits.length) list(hits, '');
       }),
       btn('📍 علامات العظمة', function () {
         var a = A(); if (!a || a.sel < 0) { out.textContent = 'اختر عظمة أولًا.'; return; }
-        list(boneLandmarks(a.parts, a.sel), 'لا أجزاء مسماة مرتبطة في بيانات النموذج.');
+        var lm = boneLandmarks(a.parts, a.sel); hl(lm, true);
+        out.textContent = lm.length ? ('أبرزت ' + lm.length + ' علامة/جزءًا مسمى على المجسم: ') : '';
+        list(lm, 'لا أجزاء مسماة مرتبطة في بيانات النموذج.');
       }),
       btn('✂️ مقاطع جاهزة', function () {
         var a = A(); if (!a) return;
         out.textContent = '';
-        [['مستعرض وسط', 1, 0.5], ['مستعرض علوي', 1, 0.75], ['سهمي وسط', 0, 0.5], ['إكليلي وسط', 2, 0.5], ['إيقاف المقطع', -1, 0.5]].forEach(function (s) {
+        [['Transverse · sternal angle (تقريبي)',1,0.78],['Transverse · transpyloric (تقريبي)',1,0.62],['Transverse · subcostal (تقريبي)',1,0.56],['Transverse · umbilical (تقريبي)',1,0.47],['Transverse · transtubercular (تقريبي)',1,0.38],['Sagittal · median',0,0.5],['Coronal · mid-axillary (تقريبي)',2,0.5],['إيقاف المقطع',-1,0.5]].forEach(function (s) {
           out.appendChild(btn(s[0], function () { a.setClip(s[1] >= 0, s[2], Math.max(0, s[1])); }));
         });
         var sl = el('input'); sl.type = 'range'; sl.min = '0'; sl.max = '100'; sl.value = '50';
@@ -159,8 +272,8 @@
         var a = A(); if (!a) return;
         a.openSystem('sensory');
         out.textContent = 'فتحت الحواس/الدماغ. مستويات محورية مشتقة من النموذج (ليست MRI حقيقيًا): ';
-        [0.85, 0.7, 0.55, 0.4].forEach(function (f, i) {
-          out.appendChild(btn('مستوى ' + (i + 1), function () { setTimeout(function () { if (A()) A().setClip(true, f, 1); }, 600); }));
+        [['Centrum semiovale (تقريبي)',0.88],['Corona radiata / insula (تقريبي)',0.76],['Basal ganglia / thalamus (تقريبي)',0.64],['Midbrain (تقريبي)',0.52],['Pons (تقريبي)',0.42],['Medulla (تقريبي)',0.32]].forEach(function (lv) {
+          out.appendChild(btn(lv[0], function () { setTimeout(function () { if (A()) A().setClip(true, lv[1], 1); }, 600); }));
         });
       }),
       btn('🩻 أشعة مشتقة + صورتك', function () {
@@ -186,7 +299,12 @@
           out.appendChild(img);
         };
         var inv = btn('عكس الصورة', function () { img.style.filter = img.style.filter ? '' : 'invert(1) contrast(1.15)'; });
-        out.append(file, inv);
+        var op = el('input'); op.type='range'; op.min='10'; op.max='100'; op.value='100'; op.setAttribute('aria-label','شفافية صورتك');
+        op.oninput=function(){ img.style.opacity=op.value/100; };
+        out.append(file, inv, op);
+        [['AP أمامي',0],['PA خلفي',Math.PI],['Lateral جانبي',Math.PI/2],['Oblique مائل',Math.PI/4]].forEach(function(v){
+          out.appendChild(btn(v[0], function(){ var aa=A(); if(aa&&aa.goto) aa.goto({yaw:v[1],pitch:0.05,dist:aa.fitDist(),t:aa.bounds.c.slice()}); }));
+        });
       })
     );
     box.append(row, out);
