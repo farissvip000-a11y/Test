@@ -2,7 +2,10 @@ import assert from 'node:assert'; import fs from 'node:fs';
 global.window={}; await import('../apex-anatomy-complete.js').catch(()=>{});
 if(!window.ApexAnatomyComplete){ const src=fs.readFileSync(new URL('../apex-anatomy-complete.js',import.meta.url),'utf8'); eval(src); }
 const A=window.ApexAnatomyComplete; let n=0; const t=(c,m)=>{assert(c,m);n++;};
-t(Object.keys(A.SUPPLY).length>=140,'supply>=140');
+t(Object.keys(A.SUPPLY).length>=190,'supply>=190');
+global.window2=window; await import('../apex-muscle-oi-data.js').catch(()=>{});
+const oi=window.APEX_MUSCLE_OI||{}; const miss=Object.keys(oi).filter(k=>!A.supplyFor(k));
+t(Object.keys(oi).length>=250&&miss.length===0,'supply covers all OI entries: '+miss.join(','));
 t(A.supplyFor('Left deltoid').nerve.includes('Axillary'),'deltoid');
 t(A.supplyFor('extensor indicis').source==='documented','extensor indicis');
 t(A.supplyFor('flexor carpi ulnaris').nerve.includes('Ulnar'),'fcu not median rule');
