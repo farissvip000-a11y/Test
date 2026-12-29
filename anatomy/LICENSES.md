@@ -57,3 +57,18 @@ Z-Anatomy is used only for the lower-limb exact pack below (owner order 2026-12-
   meshopt compression + quantization, Arabic names added.
 - ShareAlike: these GLB packs are distributed under CC BY-SA 4.0. App code is separate.
 - Sensory pack remains BodyParts3D CC BY 4.0 as above.
+
+
+## human-muscle-rig musculoskeletal movement core (v10, 2026-12-29)
+
+- Pack: `anatomy/msk/human-muscle-rig.male.meshopt.glb` + trimmed metadata
+  `anatomy/msk/human-muscle-rig.json` + `anatomy/msk/NOTICE.md`.
+- human-muscle-rig © 2026 Robin Neubauer, licensed under CC BY 4.0
+  (https://creativecommons.org/licenses/by/4.0/). Adapted from BodyParts3D,
+  © The Database Center for Life Science licensed under CC Attribution 4.0
+  International (https://dbarchive.biosciencedbc.jp/en/bodyparts3d/).
+- Release 1.2.0 male archive SHA-256 verified:
+  12df58cd3180083eba23397c30db46a4d25d173e62f3bf89624a073a59fe68f8.
+- Modifications by APEX 27: metadata trimmed to structures/joints/groups/
+  drivers/palette/patches/stand pose; Arabic movement UI and pose solver
+  written by APEX following upstream integration rules. Male model only.

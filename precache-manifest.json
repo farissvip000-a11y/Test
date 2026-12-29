@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "28f6c3b17f7977113b08529a862952f97ff589729afbe89f27460f886ec658bb",
-  "s": 143791,
-  "gz": 42431,
+  "h": "016644b56fe65f62ef26725a4ab9338ff63ec1e00c33f850156a7c7398a33ac1",
+  "s": 143854,
+  "gz": 42439,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "fdeec0432f5384c7dd50ededc6780a9e8ebe4068ac0f0381a32a3fcc6f1633d6",
+  "h": "364c3affe686998f1a81b437441379c33200e2a973ecc21e4655cfcb34a8031a",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -267,9 +267,9 @@
  },
  {
   "u": "./apex-library.js",
-  "h": "e212b528c48dbdc1b11c135e26ac57dce9a8222adc15a3f6abd00cee5ebe450e",
-  "s": 693089,
-  "gz": 206099,
+  "h": "871409927f57e002fe0ac30256096da5ada1a404c445cea662ae9cd21efe588e",
+  "s": 694794,
+  "gz": 206615,
   "g": "critical"
  },
  {
@@ -309,9 +309,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "230125ca138c9a473ce408e48be1e6295b4aa7e3dab44a922cd2f6bf8a5cd772",
-  "s": 621861,
-  "gz": 196352,
+  "h": "1e5353996e600e1423e0619d8112a2dca26dcb6eecb4038a5e0cca0aa3b98302",
+  "s": 623688,
+  "gz": 197058,
   "g": "critical"
  },
  {
@@ -337,16 +337,16 @@
  },
  {
   "u": "./apex-muscle-oi-data.js",
-  "h": "121da4e46caf74ceae9fc592e25508bb43f6f46f5276c95e8f84aaf9d0dab49f",
-  "s": 88494,
-  "gz": 17697,
+  "h": "93cf0284831dc18f20226539de8af325445384403f8b811b63c5ab23a5fcaaa5",
+  "s": 88989,
+  "gz": 17815,
   "g": "optional"
  },
  {
   "u": "./apex-motion-engine.js",
-  "h": "2d1299978f2660d237707b58181766f862e99bc04d62f35eb70bbdaa54a4cbcb",
-  "s": 28727,
-  "gz": 9105,
+  "h": "e92a297a7d03f0daf24b4028d2a9bd7fe0c7330592c67502da31995daf61d816",
+  "s": 31862,
+  "gz": 10170,
   "g": "optional"
  },
  {
@@ -396,6 +396,13 @@
   "h": "e7209602cc8bee9e4000fa7eb6a4cf78c89be3e81ce6e698430474a176908d19",
   "s": 43461,
   "gz": 11722,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-msk-rig.js",
+  "h": "a8563c143825ba92084083e87c36958fc1127e173ad25c7fb3224a311f04e975",
+  "s": 31192,
+  "gz": 9977,
   "g": "optional"
  },
  {
@@ -715,9 +722,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "b0b0d416b4f792388755f819103c96457354cf0e4de8bcde65c6dfc36285f5e0",
-  "s": 193052,
-  "gz": 56294,
+  "h": "45ea14ea09c5ab784deb373c569c3dbeb477d62bc5af9d0f15a9d6692e6d452b",
+  "s": 198387,
+  "gz": 57988,
   "g": "optional"
  },
  {
