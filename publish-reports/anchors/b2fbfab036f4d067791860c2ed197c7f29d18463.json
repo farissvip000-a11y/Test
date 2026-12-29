@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "b2fbfab036f4d067791860c2ed197c7f29d18463",
+ "zolai_report_path": "outbox/report-10-pdf-ppt-toolbar-top-2026-12-29.md",
+ "report_committed_at": "2026-12-29T05:38:47Z",
+ "report_content_sha": "678e30d2077df6e41b6e29b4d112e445fed01b274b416fd8187de9f422068006",
+ "report_blob_sha": "35d85380c6246fe4c29ccc9712e92fe27a1e556b",
+ "gate_checked_at": "2026-12-29T05:38:47Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
