@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "68722c12c203783bc5be30ce355380f58557869b27560b435fb4f400f24c04f7",
-  "s": 142858,
-  "gz": 42377,
+  "h": "ea6734c803a0c81f026a2c10acc7305a71eb8982d40b809ed291d3a792147072",
+  "s": 143722,
+  "gz": 42419,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "35ee7b7b9d648ea162b24ecdfb1e593d33b947c6e783c7e6359ed6e4b072544f",
+  "h": "5c2a5a4dc8853a26727e87d185982d41b9838dd4cf9a75cd80ad810438c7c4b4",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -36,9 +36,9 @@
  },
  {
   "u": "./apex-ui-v5419.css",
-  "h": "db71d6930cca8260787d9aa9fac729ff4ae6add48d6efc0610fe9ee313adb42c",
-  "s": 29762,
-  "gz": 9361,
+  "h": "3350bdc4a1d81a22132c39f031725d0c5db81bc34df90145f3f1da4582dae631",
+  "s": 30133,
+  "gz": 9452,
   "g": "critical"
  },
  {
@@ -260,23 +260,23 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "a713701a9ae00e3e1b325a189e8a2eff3f62bf76f9e55843f68436f2f9ad5bf4",
-  "s": 285332,
-  "gz": 91889,
+  "h": "00f7a6fa86cee4bd9017effe1ccea61e69b77633048d70244709437f8fc850b3",
+  "s": 285494,
+  "gz": 91968,
   "g": "critical"
  },
  {
   "u": "./apex-library.js",
-  "h": "c00fc1e51e656a244bc5b86da9257bce4319c96cf19fa98a3fb2163454879de6",
-  "s": 692484,
-  "gz": 205836,
+  "h": "e212b528c48dbdc1b11c135e26ac57dce9a8222adc15a3f6abd00cee5ebe450e",
+  "s": 693089,
+  "gz": 206099,
   "g": "critical"
  },
  {
   "u": "./apex-study.js",
-  "h": "7dafca1ce7efce635857e7ef3c77dd4bdb5dcf54c6d4bafa7d6fb7a6d4c813dd",
-  "s": 349349,
-  "gz": 104460,
+  "h": "ac182204ed67a22e62594cb33ba48ac3453c85980ab117fe8d3f91404692e9c2",
+  "s": 349434,
+  "gz": 104503,
   "g": "critical"
  },
  {
@@ -309,9 +309,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "1bdad98057ad58cb6ba46af193545abf22b90718094a0353b1a998b265f51e41",
-  "s": 613618,
-  "gz": 193803,
+  "h": "088d5dab40e1aef9735434714825ea16ade8e9ea055c9b63694d32c4ef7c369c",
+  "s": 615343,
+  "gz": 194479,
   "g": "critical"
  },
  {
@@ -337,9 +337,9 @@
  },
  {
   "u": "./apex-muscle-oi-data.js",
-  "h": "fd2afad60a48f30cba44b8241afc4911888949de1cd4a859e152546522542f15",
-  "s": 84911,
-  "gz": 16902,
+  "h": "179025a89b9b671cb7c0d39730ec7e2bca00488802478575488f40a02f1f1d0e",
+  "s": 86117,
+  "gz": 17096,
   "g": "optional"
  },
  {

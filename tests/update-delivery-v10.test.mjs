@@ -20,8 +20,8 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
 // Unique build suffix: cache names differ per publish, app version stays 10.
 const v = (sw.match(/const SW_VERSION = '([0-9.]+)'/) || [])[1];
 ok(/^10\.\d{8}\.\d+$/.test(v || ''), 'SW_VERSION has unique build suffix: ' + v);
-ok(sw.includes("'apex-shell-v' + SW_VERSION"), 'shell cache name is build-versioned');
-ok(sw.includes("'apex-critical-v' + SW_VERSION"), 'critical cache name is build-versioned');
+ok(sw.includes("'apex2-shell-v' + SW_VERSION"), 'shell cache name is build-versioned');
+ok(sw.includes("'apex2-critical-v' + SW_VERSION"), 'critical cache name is build-versioned');
 
 // gen-precache auto-bumps the suffix on every publish generation.
 ok(gen.includes('SW_VERSION ->'), 'gen-precache auto-bumps SW build suffix');
@@ -61,3 +61,8 @@ ok(bj.build === v, 'build.json matches SW_VERSION');
 ok(man.some((e) => e.u === './build.json' && e.g === 'shell'), 'build.json precached in shell');
 
 console.log('update-delivery-v10 PASS', pass, 'SW_VERSION', v);
+
+ok(sw.includes("'apex2-optional-v2'"), 'optional cache generation changed');
+ok(sw.includes("'apex2-meta-v2'"), 'meta cache generation changed');
+ok(sw.includes('Array.from({ length: 6 }'), 'parallel install lanes');
+console.log('cache-generation PASS');
