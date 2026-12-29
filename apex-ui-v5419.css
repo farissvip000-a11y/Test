@@ -473,3 +473,44 @@ body[data-device="tablet"] #view .grid{gap:var(--device-gap)}
     max-height:15dvh!important}
   .an-root.an-studio-root .an>.an-stage{min-height:150px!important}
 }
+/* ---------- 22) PDF/PPT bottom space + tools (Fariss 2026-12-29):
+   viewer height was viewport-minus-guess, leaving a wasted strip under
+   it. Reader now fills its real container to the bottom; the toolbar
+   docks IN FLOW at the viewer bottom (no floating buttons, Zolai only),
+   highlight bar docks full-width above it. Content keeps the rest. */
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) #main{
+  display:flex!important;flex-direction:column!important;
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))!important;
+  overflow:hidden!important}
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) #view{
+  flex:1 1 auto!important;min-height:0!important;
+  display:flex!important;flex-direction:column!important}
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) .doc-split{
+  flex:1 1 auto!important;min-height:0!important;display:flex!important}
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) .doc-split>.card{
+  flex:1 1 auto!important;min-height:0!important;display:flex!important}
+.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer{
+  flex:1 1 auto!important;height:auto!important;min-height:0!important;
+  max-height:none!important;width:100%!important}
+.pdf-viewer>.pdf-body,.ppt-viewer>.ppt-body{order:1;flex:1 1 auto!important;min-height:0!important}
+.pdf-viewer>.pdf-hlbar,.ppt-viewer>.pdf-hlbar{
+  order:2;width:100%!important;max-width:none!important;margin:0!important;
+  border-radius:0!important;border-inline:0!important;box-shadow:none!important;
+  padding:6px 8px!important;gap:6px!important}
+.pdf-viewer>.pdf-bar,.ppt-viewer>.pdf-bar{
+  order:3;flex:none!important;border-bottom:0!important;
+  border-top:1px solid var(--border,#d1d5db)!important;
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))!important;
+  background:var(--surface,#fff)!important}
+.pdf-viewer>.rd-float,.ppt-viewer>.rd-float{order:3}
+.pdf-viewer .pdf-bar .apb-row,.ppt-viewer .pdf-bar .apb-row,
+.ppt-viewer .ppt-row{min-height:44px!important}
+body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
+  min-height:44px!important;min-width:44px!important}
+.pdf-viewer .pdf-hlc,.ppt-viewer .pdf-hlc{width:36px!important;height:36px!important}
+.pdf-viewer .pdf-hl-act,.ppt-viewer .pdf-hl-act{min-height:44px!important;padding-inline:12px!important}
+@media (min-width:601px){
+  .pdf-viewer .pdf-hlc,.ppt-viewer .pdf-hlc{width:40px!important;height:40px!important}
+  body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
+    min-height:48px!important;min-width:48px!important}
+}
