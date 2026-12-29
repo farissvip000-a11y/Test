@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "9a96f5d8ad7d01917c1592b7cf2ec704c1e6866d",
+ "zolai_report_path": "reports/report-10-relay-pages-2026-12-29.md",
+ "report_committed_at": "2026-12-29T06:01:17Z",
+ "report_content_sha": "f275aeadd2a2360c6996cbeab0418362b5017ca3e3e45dad6978b4bb98a270f3",
+ "report_blob_sha": "8890b1e13d4c9f0cf79f8919bb58a2d968e3a111",
+ "gate_checked_at": "2026-12-29T06:01:32.590469Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10-relay-pages",
+ "base_commit": "0abccf78aec8",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10"
+ },
+ "tests": {
+  "summary": "muse-register-autoretry-v10 15/15 PASS; pages.dev health 200, CORS 204, D1 401 probe",
+  "report_path": "reports/report-10-relay-pages-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
