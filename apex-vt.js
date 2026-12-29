@@ -2625,6 +2625,17 @@ async function render(root) {
       let best = null;
       for (const k of Object.keys(D)) { for (const n of names) {
         if (n === k || n.endsWith(' ' + k) || n.includes(k)) { if (!best || k.length > best.k.length) best = { k, d: D[k] }; } } }
+      /* Fariss 2026-12-29 External abdominal oblique: the part name
+         matched a duplicate key WITHOUT attachment fractions, so the
+         ep on the shorter synonym key never applied and the farthest-
+         vertex fallback put Origin medially on the chest. For every
+         muscle: inherit ep/group from a synonym key whose words are a
+         subset of the matched key (external oblique < external
+         abdominal oblique), longest such key wins. */
+      if (best && !best.d.ep) { const bw = new Set(best.k.split(' ')); let inh = null;
+        for (const k of Object.keys(D)) { if (k === best.k || !D[k].ep) continue;
+          if (k.split(' ').every((w) => bw.has(w)) && (!inh || k.length > inh.k.length)) inh = { k, d: D[k] }; }
+        if (inh) best = { k: best.k, d: Object.assign({}, best.d, { ep: inh.d.ep, group: best.d.group || inh.d.group }) }; }
       return best; };
     const oiEndpoints = (p) => { if (!p.items || !p.items[0]) return null;
       const pos = p.items[0].pos, idx = p.items[0].idx, n = pos.length / 3;
@@ -2670,11 +2681,18 @@ async function render(root) {
         let a = p.bbox.a.slice(), b = p.bbox.b.slice();
         if (verts) { a = [1e30,1e30,1e30]; b = [-1e30,-1e30,-1e30];
           each((v) => { for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], pos[v*3+k]); b[k] = Math.max(b[k], pos[v*3+k]); } }); }
-        const medialX = p.center[0] >= 0 ? a[0] : b[0], lateralX = p.center[0] >= 0 ? b[0] : a[0];
+        /* Bilateral sheet in one part (bbox crosses midline): medial/
+           lateral and the vertex search follow the PRESSED side, never
+           a near-zero centre sign — for every sheet muscle. */
+        const sideS = Math.sign(anchorPt[0]) || Math.sign(p.center[0]) || 1;
+        const bilateral = a[0] < -0.01 && b[0] > 0.01;
+        if (bilateral) { if (sideS > 0) a[0] = Math.max(a[0], 0); else b[0] = Math.min(b[0], 0); }
+        const medialX = sideS >= 0 ? a[0] : b[0], lateralX = sideS >= 0 ? b[0] : a[0];
         const near = (f) => { const tx = medialX + (lateralX - medialX) * f[0],
             ty = a[1] + (b[1] - a[1]) * f[1], tz = a[2] + (b[2] - a[2]) * f[2];
           let bi = -1, bd = 1e30;
-          each((v) => { const d = (pos[v*3]-tx)**2 + (pos[v*3+1]-ty)**2 + (pos[v*3+2]-tz)**2;
+          each((v) => { if (bilateral && Math.sign(pos[v*3]) !== sideS && Math.abs(pos[v*3]) > 0.005) return;
+            const d = (pos[v*3]-tx)**2 + (pos[v*3+1]-ty)**2 + (pos[v*3+2]-tz)**2;
             if (d < bd) { bd = d; bi = v; } });
           return [pos[bi*3], pos[bi*3+1], pos[bi*3+2]]; };
         return { origin: near(oi.d.ep.o), insertion: near(oi.d.ep.i) }; }
