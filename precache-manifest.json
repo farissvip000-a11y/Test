@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "428cce0211a299935a888130d40fcd599edea3611b41b2cf51a048ce330363b5",
+  "h": "24f1debf06b2692103f5e2832b732209c7221dd2921097a93ae98ba6a6b994de",
   "s": 143337,
   "gz": 42312,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "3de1f3c0888d2c46026214a0c6bb5dd2487560550a0c2a7f2a3d7f22c7d8c359",
+  "h": "4701304b1bfd0ff741acf6d255e9938d7915782805d8b6dec0406dc4cb7cfe7b",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -414,9 +414,9 @@
  },
  {
   "u": "./apex-skeleton-core.js",
-  "h": "7925d3f0b7de5a0d8143d799da6938996b9529f3e3e5aa826efc7beb8f5bb77c",
-  "s": 16386,
-  "gz": 5918,
+  "h": "7b4fd70cae16b281b264827c03367f776a4d8e38b21fb2205e347695d2e68136",
+  "s": 35683,
+  "gz": 11329,
   "g": "optional"
  },
  {
