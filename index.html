@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- v5.163: pdfjs-src.js (2.4MB) is lazy-loaded by pdfjs-loader on first
      PDF open only; boot no longer downloads/parses it. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://apex-muse-relay.apex-fariss.workers.dev https://apex-relay.apex-fariss.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co https://accounts.google.com https://www.googleapis.com https://openidconnect.googleapis.com https://tasks.googleapis.com https://gmail.googleapis.com; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' blob: data:; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://accounts.google.com https://cdn.jsdelivr.net https://js.puter.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://apex-relay.pages.dev https://apex-muse-relay.apex-fariss.workers.dev https://apex-relay.apex-fariss.workers.dev blob: data: https://generativelanguage.googleapis.com wss://generativelanguage.googleapis.com https://api.anthropic.com https://api.cerebras.ai https://api.groq.com https://api.mistral.ai https://openrouter.ai https://api.ideogram.ai https://text.pollinations.ai https://keylessai.thryx.workers.dev https://router.huggingface.co https://commons.wikimedia.org https://cdn.jsdelivr.net https://js.puter.com https://api.puter.com https://wobaxnxmjudswpsuxpcg.supabase.co https://accounts.google.com https://www.googleapis.com https://openidconnect.googleapis.com https://tasks.googleapis.com https://gmail.googleapis.com; worker-src 'self' blob: https://cdn.jsdelivr.net; child-src blob:; font-src 'self' data:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'self' https:">
 <meta name="color-scheme" content="light dark">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <!-- controls-max: MUST stay first script in head (wraps later click handlers) -->
@@ -14,6 +14,24 @@
 <!-- v10 parallel generation across all saved Gemini keys (trial, DEVICE UNVERIFIED) -->
 <script src="apex-gemini-parallel.js?v=10"></script>
 <meta name="theme-color" content="#172554">
+<meta name="apex-build" content="10.20261229.2">
+<script>/* v10 delivery root fix: immediate SW update check from the shell
+   itself (old core throttled checks for minutes/hours and used HTTP-cached
+   SW script, so publishes never landed). No throttle here: one ~26KB gz
+   check per cold open; controllerchange reloads once per 30s window. */
+try{if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)){
+  var __apexHadCtrl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('service-worker.js',{updateViaCache:'none'}).then(function(reg){
+    try{reg.update();}catch(e){}
+    if(reg.waiting&&__apexHadCtrl){try{reg.waiting.postMessage({type:'apex-skip-waiting'});}catch(e){}}
+  }).catch(function(){});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){
+    if(!__apexHadCtrl)return;
+    try{var last=+sessionStorage.getItem('apex-sw-reloaded')||0;
+      if(Date.now()-last>30000){sessionStorage.setItem('apex-sw-reloaded',String(Date.now()));location.reload();}
+    }catch(e){location.reload();}
+  });
+}}catch(e){}</script>
 <script>/* v5.405: saved UI theme before first paint (no flash) */try{var u=localStorage.getItem('fu.uiTheme');var ok=['apex-light','apex-dark','indigo','teal','dark','forest','burgundy','slate','sand','ocean','rose','atlas-light','atlas-dark','graphite-light','graphite-dark','serenity-light','serenity-dark','parchment-light','parchment-dark','tide-light','tide-dark','lilac-light','lilac-dark','olive-stone-light','olive-stone-dark','rosewood-light','rosewood-dark'];if(ok.indexOf(u)<0)u=localStorage.getItem('fu.theme')==='dark'?'apex-dark':'apex-light';document.documentElement.dataset.uiTheme=u;document.documentElement.dataset.theme=(u==='dark'||/-dark$/.test(u))?'dark':'light';}catch(e){}</script>
 <script>/* v5.416 weak-phone lite mode: decided before first paint, shared by every player */
 try{var _hc=navigator.hardwareConcurrency||8,_dm=navigator.deviceMemory||8,_sd=!!(navigator.connection&&navigator.connection.saveData);
