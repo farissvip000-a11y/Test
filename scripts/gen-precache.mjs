@@ -1,7 +1,7 @@
 // gen-precache.mjs — يولّد قائمة precache بالهاشات من ملفات Test الفعلية
 // ويحقنها في service-worker.js بين العلامتين. الاستعمال:
 //   node gen-precache.mjs <TestRoot> <swPath>
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -15,7 +15,8 @@ const CRITICAL = ['./apex-design.css', './apex-v5400.css', './apex-ui-v5419.css'
 const OPTIONAL = ['./apex-muscle-oi-data.js', './apex-joint-motion.js', './apex-anatomy-part-tools.js', './apex-anatomy-peel.js', './apex-anatomy-latin.js', './apex-anatomy-describe.js', './apex-anatomy-quality.js', './apex-anatomy-complete.js', './apex-term-lens.js', './apex-terms-anatomy.js', './apex-terms-physio.js', './apex-terms-pharm.js', './apex-terms-path.js', './apex-terms-clinical.js', './apex-terms-misc.js', './apex-voice-saver.js', './apex-video-link.js', './apex-notes-max.js', './apex-note-summon.js', './apex-pick-study.js', './apex-pick-video.js', './apex-vt-max.js', './apex-pick-anatomy-notes.js', './living-trial/vendor/three.module.js', './living-trial/vendor/addons/loaders/GLTFLoader.js', './living-trial/vendor/addons/controls/OrbitControls.js', './living-trial/vendor/addons/libs/meshopt_decoder.module.js', './living-trial/vendor/addons/utils/BufferGeometryUtils.js', './apex-quality.js', './apex-studio.js', './apex-ppt-design.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg', './apex-ppt-studio.js', './mind-studio.html', './mind-parity-core.js', './apex-phase3.js', './apex-muse.js', './apex-chat-design.js', './apex-v5333.css', './apex-v5333.js', './apex-share-target.js', './apex-shortcuts.js', './apex-ink.js', './apex-google.js', './apex-generate.js', './apex-split.js', './apex-motivator.js', './apex-board-reference.jpg', './APEX-Muse-Connect-Instructions.md'];
 // Fariss 2026-12-28 Z-Anatomy: packs load ON DEMAND per system (data-light);
  // only the name index + manifest precache. Opened packs runtime-cache offline.
-const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/manifest.json', './anatomy/coverage.json'];
+const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/manifest.json', './anatomy/coverage.json', './anatomy/concepts.json', './anatomy/lower-limb.json',
+  ...readdirSync(join(root, 'anatomy')).filter((f) => f.endsWith('-lod1.glb')).sort().map((f) => './anatomy/' + f)]; // Fariss 2026-12-29 empty-model fix: LOD1 packs are the anatomy group (26)
 
 function entry(u, g) {
   const p = join(root, u.replace(/^\.\//, ''));
