@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "a77a8946b7f95b23042ffb459c0a01622eadfaab",
+ "zolai_report_path": "outbox/report-10-anatomy-complete-2026-12-29.md",
+ "report_committed_at": "2026-12-29T04:42:03Z",
+ "report_content_sha": "4db616bde24f0127bf20a111b2fbb82655bb387d09e4b81c45d71ec3fdcf51f0",
+ "report_blob_sha": "c25db1593b837c6522dcc79c7de290d6688e0b29",
+ "gate_checked_at": "2026-12-29T06:42:09.110587+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
