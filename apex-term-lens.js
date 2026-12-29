@@ -293,7 +293,12 @@
       '.atl-msg{margin-top:8px;font-size:13px}',
       '.atl-bar{position:fixed;z-index:2147483000;display:flex;gap:6px;background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:11px;box-shadow:0 8px 26px rgba(0,0,0,.26);padding:5px;font-size:13px}',
       '.atl-bar button{min-height:40px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 10px;white-space:nowrap}',
-      '.atl-bar .atl-note{align-self:center;padding:0 8px;font-weight:700}'
+      '.atl-bar .atl-note{align-self:center;padding:0 8px;font-weight:700}',
+      /* Fariss 2026-12-29: highlighting in players showed no translation.
+         Root cause: body/.textLayer/.ppt-stage all user-select:none, so a
+         long-press selection was empty and the bar never appeared. Reader
+         text must be selectable; chrome/buttons stay unselectable. */
+      '.pdf-viewer .textLayer,.pdf-viewer .textLayer span,.ppt-viewer .ppt-slide,.ppt-viewer .ppt-notes,.doc-body{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -524,7 +529,7 @@
     var text = String(s.toString() || '').replace(/\s+/g, ' ').trim();
     if (!text || text.length > 60 || text.split(' ').length > 6) return null;
     var node = s.anchorNode, el = node && (node.nodeType === 1 ? node : node.parentElement);
-    if (!el || !el.closest('.pdf-viewer, .ppt-viewer, .textLayer, .ppt-slide, article, .atl-allow')) return null;
+    if (!el || !el.closest('.pdf-viewer, .ppt-viewer, .textLayer, .ppt-slide, .ppt-notes, .doc-body, article, .atl-allow')) return null;
     if (el.closest('input, textarea, select, .atl-card, .atl-bar')) return null;
     var rect = s.getRangeAt(0).getBoundingClientRect();
     if (!rect || (!rect.width && !rect.height)) return null;
@@ -569,7 +574,7 @@
     if (document.caretPositionFromPoint) { var p = document.caretPositionFromPoint(x, y); if (p) { node = p.offsetNode; off = p.offset; } }
     else if (document.caretRangeFromPoint) { var r = document.caretRangeFromPoint(x, y); if (r) { node = r.startContainer; off = r.startOffset; } }
     if (!node || node.nodeType !== 3 || !node.parentElement) return null;
-    if (!node.parentElement.closest('.textLayer, .ppt-slide, .ocr-layer, article, .atl-allow')) return null;
+    if (!node.parentElement.closest('.textLayer, .ppt-slide, .ppt-notes, .doc-body, .ocr-layer, article, .atl-allow')) return null;
     var text = node.textContent || '';
     var re = /[A-Za-z][A-Za-z'-]*/g, m, toks = [], tap = -1;
     while ((m = re.exec(text))) { if (off >= m.index && off <= m.index + m[0].length) tap = toks.length; toks.push(m[0].toLowerCase()); }
@@ -589,7 +594,7 @@
     var s = window.getSelection();
     if (s && !s.isCollapsed) return; // selection bar handles highlighted words
     if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .atl-card, .atl-bar, .axo-root, .pdf-hlbar')) return;
-    if (!e.target || !e.target.closest || !e.target.closest('.pdf-viewer, .ppt-viewer, article, .atl-allow')) return;
+    if (!e.target || !e.target.closest || !e.target.closest('.pdf-viewer, .ppt-viewer, .doc-body, article, .atl-allow')) return;
     var ctx = wordAt(e.clientX, e.clientY);
     if (!ctx) return;
     if (!dataLoaded) {
@@ -620,5 +625,6 @@
     if (e.key === 'Escape') { closeCard(); hideBar(); }
   });
 
+  css(); // selectable-reader rules must exist BEFORE first highlight, not after first card
   window.ApexTermLens = { open: openLens, lookup: lookup, close: closeCard, ensureData: ensureData, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
 })();
