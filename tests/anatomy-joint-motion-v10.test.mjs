@@ -78,11 +78,11 @@ t('new approx ROM declared, not AAOS', ['finger-opp','toe-tmt-flex','rib-elev','
 t('engine reads registry', vt.includes('window.ApexJointMotion.MOVES'));
 t('shader declares motTrans uniform', vt.includes('uniform vec3 motTrans;'));
 t('engine sets motTrans uniform', vt.includes("U(prg, 'motTrans')"));
-t('segment-restricted weights', vt.includes('mv.seg.test(en)'));
-t('above-pivot weights for axial', vt.includes("mv.weightDir === 'above'"));
+t('segment-restricted weights (engine2 classify)', vt.includes('ApexMotionEngine') && vt.includes('skinVertex'));
+t('axial distribution (engine2 FK)', vt.includes('poseForMove'));
 t('left side mirrors axis', vt.includes('[baseAx[0], -baseAx[1], -baseAx[2]]'));
 t('grouped select, not 64 chips', vt.includes('data-motion-select') && vt.includes('const motionApps=[]'));
-t('card play resolves movement + side', vt.includes('moveForMuscle(oi.k, d.a)') &&
+t('card play resolves movement + side', vt.includes('movesForMuscle(oi.k, d.a, d.move)') &&
   vt.includes('Math.sign(p.center[0])'));
 t('select + readout name movement English+Arabic',
   vt.includes("op.textContent = m.en + ' · ' + m.ar") &&

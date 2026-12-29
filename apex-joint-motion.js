@@ -145,7 +145,7 @@
     [/medially rotat\w*[^.;]*(shoulder|arm|humerus)/i, 'shoulder-medrot'],
     [/laterally rotat\w*[^.;]*(shoulder|arm|humerus)/i, 'shoulder-latrot'],
     rule(FLEX, 'elbow', 'elbow-flex'), rule(EXT, 'elbow', 'elbow-ext'),
-    [/elbow extension/i, 'elbow-ext'],
+    [/elbow extension/i, 'elbow-ext'], [/elbow flexion/i, 'elbow-flex'],
     rule(FLEX, 'wrist', 'wrist-flex'), rule(EXT, 'wrist', 'wrist-ext'),
     [/radial deviation/i, 'wrist-radial'], [/ulnar deviation/i, 'wrist-ulnar'],
     rule(ABD, 'wrist', 'wrist-radial'), rule(ADD, 'wrist', 'wrist-ulnar'),
@@ -208,6 +208,81 @@
       if (MOVES[j].agonist.test(n)) return MOVES[j].id;
     return null;
   }
+  /* ALL movements of one muscle, in the order its action text lists them.
+     Fariss 2026-12-29: «عند اختيار عضلة فيها كم حركة يسالني عايز ياتو
+     حركة» — a multi-action muscle must ASK, never silently play the
+     first action. Every clause is read (not just the first), verb lists
+     sharing one object («Adducts, medially rotates and flexes the
+     shoulder») yield every verb, and candidates sharing one verb token
+     («laterally flexes neck» = lateral flexion, not also forward
+     flexion) collapse to the most specific rule. Explicit registry move
+     (OI data `move`) is kept first when given. No parsed joint action ->
+     the single agonist fallback of moveForMuscle, or [] (belly only). */
+  /* verb stem per movement id: the LAST occurrence inside a match is the
+     verb governing this movement («flexes elbow, supinates forearm,
+     flexes shoulder» — shoulder flexion belongs to the second flex). */
+  function verbStem(id) {
+    if (/dorsi/.test(id)) return /dorsiflex\w*/gi;
+    if (/plantar/.test(id)) return /plantarflex\w*/gi;
+    if (/latflex/.test(id)) return /flex\w*/gi;
+    if (/flex/.test(id)) return /flex\w*/gi;
+    if (/ext/.test(id)) return /(?:extend\w*|extension)/gi;
+    if (/abd/.test(id)) return /abduct\w*/gi;
+    if (/add/.test(id)) return /adduct\w*/gi;
+    if (/elev/.test(id)) return /elevat\w*/gi;
+    if (/depress/.test(id)) return /depress\w*/gi;
+    if (/protract/.test(id)) return /protract\w*/gi;
+    if (/retract/.test(id)) return /retract\w*/gi;
+    if (/pron/.test(id)) return /pronat\w*/gi;
+    if (/sup/.test(id)) return /supinat\w*/gi;
+    if (/opp/.test(id)) return /oppos\w*/gi;
+    if (/inv/.test(id)) return /(?:invert\w*|inversion)/gi;
+    if (/-ev$/.test(id)) return /(?:evert\w*|eversion)/gi;
+    if (/radial|ulnar/.test(id)) return /(?:deviation|abduct\w*|adduct\w*)/gi;
+    if (/open/.test(id)) return /depress\w*/gi;
+    if (/close/.test(id)) return /elevat\w*/gi;
+    return /rotat\w*/gi;
+  }
+  function movesForMuscle(name, actionText, explicitMove) {
+    var n = String(name || ''), out = [], seen = {};
+    var push = function (id) { if (id && BY_ID[id] && !seen[id]) { seen[id] = 1; out.push(id); } };
+    push(explicitMove);
+    var text = String(actionText || ''), clauses = text.split(';'), offset = 0;
+    clauses.forEach(function (clause) {
+      var byVerb = {};
+      for (var i = 0; i < RULES.length; i++) {
+        var id = RULES[i][1];
+        if ((id === 'rib-elev' || id === 'rib-depress') && /scalen/i.test(n)) continue;
+        var m = RULES[i][0].exec(clause);
+        if (!m) continue;
+        var stem = verbStem(id), vm = null, occ = [];
+        while ((vm = stem.exec(m[0]))) occ.push(vm.index);
+        /* repeated stem: «flexes elbow, supinates forearm, flexes
+           shoulder» belongs to the last flex (another verb intervenes);
+           «flexes and laterally flexes neck» keeps the first flex as
+           forward flexion beside lateral flexion */
+        var pick = occ.length ? occ[0] : 0;
+        if (occ.length > 1) {
+          var between = m[0].slice(occ[0], occ[occ.length - 1]);
+          if (/(pronat|supinat|abduct|adduct|extend|elevat|depress|rotat|protract|retract|oppos)/i.test(between))
+            pick = occ[occ.length - 1];
+        }
+        var verbAt = offset + m.index + pick;
+        /* collapse only same verb + same joint (alternative readings of
+           one action); one verb moving two joints («flexes fingers and
+           wrist») keeps both movements */
+        var cand = { id: id, at: offset + m.index, end: offset + m.index + m[0].length, verbAt: verbAt, ord: i };
+        var key = verbAt + '|' + BY_ID[id].joint[1];
+        if (!byVerb[key] || cand.ord < byVerb[key].ord) byVerb[key] = cand;
+      }
+      Object.keys(byVerb).map(function (k) { return byVerb[k]; })
+        .sort(function (a, b) { return a.verbAt - b.verbAt || a.end - b.end || a.ord - b.ord; })
+        .forEach(function (c) { push(c.id); });
+      offset += clause.length + 1;
+    });
+    if (!out.length) push(moveForMuscle(n, actionText));
+    return out;
+  }
   function coverage(oiData) {
     var total = 0, joint = 0, byMove = {};
     Object.keys(oiData || {}).forEach(function (k) {
@@ -219,8 +294,8 @@
       moves: MOVES.length,
       joints: MOVES.reduce(function (s, m) { s[m.joint[1]] = 1; return s; }, {}) };
   }
-  var api = { MOVES: MOVES, BY_ID: BY_ID, moveForMuscle: moveForMuscle,
-    coverage: coverage, VERSION: '10-joint-motion-2' };
+  var api = { MOVES: MOVES, BY_ID: BY_ID, moveForMuscle: moveForMuscle, movesForMuscle: movesForMuscle,
+    coverage: coverage, VERSION: '10-joint-motion-3' };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.ApexJointMotion = api;
 })(typeof self !== 'undefined' ? self : this);

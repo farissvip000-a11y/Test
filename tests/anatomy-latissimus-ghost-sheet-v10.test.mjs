@@ -8,11 +8,11 @@ const vt = readFileSync(new URL('../apex-vt.js', import.meta.url), 'utf8');
 const oi = readFileSync(new URL('../apex-muscle-oi-data.js', import.meta.url), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 // Shell joins a limb movement only when it is that limb's own skin/fascia
-ok(vt.includes('const armShell ='), 'arm shell is name-gated to arm skin/fascia');
-ok(vt.includes('const legShell ='), 'leg shell is name-gated to leg skin/fascia');
-ok(vt.includes("region === 'arm' ? armShell : region === 'leg' ? legShell"), 'shellOk uses limb shell gates');
+ok(vt.includes('ApexMotionEngine'), 'engine2 classification gates shell by segment');
+ok(!vt.includes('const legShell ='), 'old leg-shell patch deleted');
+ok(vt.includes('skinVertex'), 'capsule skinning replaces shell gates');
 ok(!vt.includes('const shellOk = shell && (region !=='), 'old any-shell gate gone');
-ok(vt.includes('sheetH <= 0.38'), 'axial whole-trunk sheets excluded');
+ok(!vt.includes('sheetH'), 'axial whole-trunk sheets classified axial (engine2), patch deleted');
 // Latissimus + sheet/shoulder/trunk muscles: anatomical endpoint fractions
 ok(oi.includes('"latissimus dorsi"') && oi.includes('ep:{o:[0.06,0.08,0.15], i:[1,0.97,0.58]}'),
   'latissimus origin medial-inferior, insertion lateral-superior (humerus)');

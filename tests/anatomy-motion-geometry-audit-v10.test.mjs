@@ -51,7 +51,7 @@ ok(above(byId['neck-flex'], 45)[2] > 0.5, 'neck flexion anterior');
 ok(above(byId['trunk-flex'], 45)[2] > 0.5, 'trunk flexion anterior');
 ok(above(byId['trunk-ext'], 25)[2] < -0.3, 'trunk extension posterior');
 // Engine: joint-bone pivot + per-vertex gates (hand never inside body/other side)
-ok(vt.includes('jointPivot'), 'pivot on joint bone, not agonist bbox');
-ok(vt.includes('vSideOk') && vt.includes('vLatOk'), 'per-vertex side/lateral gates');
+ok(vt.includes('buildSkeleton'), 'joint centres from named bones (engine2)');
+ok(!vt.includes('vSideOk') && vt.includes('skinVertex'), 'capsule skinning replaces per-vertex gates');
 ok(vt.includes("ctx.direction = 'ltr'"), 'OI labels inside pills');
 console.log(`anatomy-motion-geometry-audit ${n}/${n} PASS`);
