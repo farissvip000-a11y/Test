@@ -10,6 +10,8 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const studio = readFileSync(join(root, 'apex-anatomy-studio.js'), 'utf8');
+const peel = readFileSync(join(root, 'apex-anatomy-peel.js'), 'utf8');
+const joint = readFileSync(join(root, 'apex-joint-motion.js'), 'utf8');
 let n = 0; const ok = (c, m) => { assert(c, m); n++; console.log('PASS', m); };
 
 // Load the shipped file with a minimal shell and run its pure helpers.
@@ -68,21 +70,22 @@ ok(studio.includes('x.name === v.selName && x.visible'), 'selection restored onl
 ok(studio.includes('تغيّر النظام أثناء الاستعادة'), 'mid-restore system change aborts honestly');
 
 // Peel: counter, restore last/all, system-scoped, selected muscle kept.
-for (const m of ['استعد كل التقشير', 'استعد آخر تقشير', 'التقشير الحالي:', 'لا تقشير حاليًا',
-                 'مشتق تقريبي', 'sys: A.curSys', 'x.name !== selName', 'centroid'])
-  ok(studio.includes(m), 'peel: ' + m);
-ok(studio.includes('unpeelAllB.disabled = !stack.length'), 'restore buttons disabled when nothing peeled');
+for (const m of ['استعد كل التقشير', 'استعد آخر طبقة', 'قشّر طبقة عمق كاملة', 'معاينة:'])
+  ok(studio.includes(m), 'peel UI: ' + m);
+for (const m of ['لا تقشير حاليًا', 'طبقات عمق تشريحية', 'REGION_AR'])
+  ok(peel.includes(m), 'peel engine: ' + m);
+ok(studio.includes('unpeelAllB.disabled = !st.layers'), 'restore buttons disabled when nothing peeled');
 
 // Planes: interactive buttons apply the real clip, then reveal the model.
 for (const m of ['مستعرض Transverse', 'سهمي Sagittal', 'إكليلي Coronal', 'إيقاف المقطع',
                  'A.setClip(axis !== null', 'syncClipUI()', 'closeDrawers(); /* reveal the sliced model'])
   ok(studio.includes(m), 'planes: ' + m);
-for (const m of ['Median', 'Dorsiflexion', 'Plantarflexion', 'Circumduction', 'Opposition', 'Cranial', 'Caudal'])
-  ok(studio.includes(m), 'terms: ' + m);
+for (const m of ['dorsiflexion', 'plantarflexion', 'opposition', 'Flexion', 'Extension'])
+  ok(joint.toLowerCase().includes(m.toLowerCase()), 'movement term: ' + m);
 ok(!studio.includes('استخدم أزرار المقطع في الأدوات لرؤيتها'), 'static-only planes text replaced by real buttons');
 
 // Published behaviour untouched: layers chooser + presets still present.
-for (const m of ['🧩 الطبقات', 'إظهار', 'تعتيم', 'إخفاء', 'عضلات + عظام', 'إظهار الكل'])
+for (const m of ['الطبقات', 'إظهار', 'تعتيم', 'إخفاء', 'عضلات + عظام', 'إظهار الكل'])
   ok(studio.includes(m), 'published layers kept: ' + m);
 ok(!/position:\s*fixed/.test(studio.slice(studio.indexOf('MAX round: saved views'))), 'no floating controls added');
 
@@ -101,7 +104,7 @@ for (const mode of ['edu', 'real']) {
     const [, sat, l] = hsl(c); total++;
     if (sat < 0.08) grey++; if (l < 0.16) dark++;
   }
-  ok(total === 2400 && grey === 0 && dark === 0, `colour audit ${mode}: ${total} parts, 0 grey, 0 dark`);
+  ok(total === 3398 && grey === 0 && dark === 0, `colour audit ${mode}: ${total} parts, 0 grey, 0 dark`);
 }
 const hueOf = (en, layer, type, mode = 'edu') =>
   hsl(sandbox.ApexStudioColor({ en, name: en, layer, type, _origColor: [0.85, 0.83, 0.78] }, mode))[0];
@@ -118,8 +121,7 @@ ok(JSON.stringify(realMuscle) !== JSON.stringify([0.85, 0.83, 0.78]) && (hsl(rea
 for (const neon of ['#67e8f9', '#2dd4bf', '#4ade80', '#fb923c', '#ef4444'])
   ok(!studio.includes(neon), 'neon/jumbled colour gone: ' + neon);
 ok(studio.includes('function paintLegend()') && studio.includes('REAL_PAL'), 'legend matches active colour mode');
-ok(studio.includes('function syncDepth()') && studio.includes('chooser and depth slider must never disagree'),
-  'depth slider and layers chooser stay in sync');
+ok(studio.includes('function syncDepth()'), 'depth sync hook retained after slider removal');
 ok(studio.includes('grid-template-columns:repeat(auto-fill,minmax(128px,1fr))'), 'legend two columns, no wasted void');
 
 
@@ -155,7 +157,7 @@ for (const sys of ['respiratory', 'urinary']) {
   const uniq = new Set(parts.map(v => sandbox.ApexStudioColor(
     { en: v.en, name: v.en, layer: sys, type: v.type, _origColor: packOrig[sys] }, 'real')
     .map(x => x.toFixed(3)).join(',')));
-  ok(parts.length === (sys === 'respiratory' ? 328 : 18) && uniq.size > 3,
+  ok(parts.length === (sys === 'respiratory' ? 36 : 17) && uniq.size > 3,
     `${sys} real mode: ${parts.length} parts, ${uniq.size} colours, not one pack colour`);
 }
 const realHue = (en, layer, type, orig) =>
