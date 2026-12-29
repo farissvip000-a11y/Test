@@ -17,6 +17,20 @@ const { mountPdfViewer, openOcrDialog, imageToCanvas, imageWithOcr, makeInk, mak
 const { mountVideoPlayer } = __r('js/features/library/video-player.js');
 const { makePageTools } = __r('js/features/library/page-notes.js');
 const L = (a, e) => (getLang() === 'ar' ? a : e); const T = L; // v5.208 chair: module-scope L/T
+// Fariss 2026-12-29: translate must live in the PDF/PPT selection bar itself.
+// The term-lens bar listens to window selection, but both readers keep their
+// own cached selection, so relying on that bar made translation invisible.
+function openSelectionTranslation(text) {
+  const txt = String(text || '').replace(/\s+/g, ' ').trim();
+  if (!txt) return;
+  const go = () => window.ApexTermLens && window.ApexTermLens.open(txt);
+  if (window.ApexTermLens) return go();
+  const sc = document.createElement('script');
+  sc.src = 'apex-term-lens.js';
+  sc.onload = () => window.ApexTermLens ? go() : toast(L('تعذّر تحميل الترجمة — أعد المحاولة', 'Translation failed to load — retry'), 'err');
+  sc.onerror = () => toast(L('تعذّر تحميل الترجمة — تحقق من الاتصال وأعد المحاولة', 'Translation failed to load — check connection and retry'), 'err');
+  document.head.append(sc);
+}
 
 const KIND_ICON = { note: 'note', txt: 'file', docx: 'file', pptx: 'file', image: 'image', pdf: 'file', audio: 'mic', video: 'play', other: 'file' };
 const KIND_NAME = { pdf: ['PDF', 'PDF'], pptx: ['عرض تقديمي', 'Slides'], docx: ['مستند Word', 'Word doc'], txt: ['نص', 'Text'], image: ['صورة', 'Image'], audio: ['صوت', 'Audio'], video: ['فيديو', 'Video'], note: ['ملاحظة', 'Note'], other: ['ملف', 'File'] };
@@ -2686,6 +2700,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     bar2.append(...PPT_HL_COLORS.map(mk));
     if (mode === 'edit') bar2.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(removeP) }, t('pdf_remove_hl')));
     else {
+      bar2.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', 'data-selection-translate': 'ppt', onpointerdown: fire(translateP) }, pl('ترجم المحدد', 'Translate selection')));
       bar2.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(copyP) }, t('pdf_copy')));
       if (pageTools) bar2.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(explainP) }, pl('اشرح المحدد', 'Explain selection')));
       bar2.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(summonP) }, pl('🦴 استدعاء', '🦴 Summon')));
@@ -2795,6 +2810,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     hls.push({ id: hlIdP(), page: pg, color, rects: selInfo.rects, text: selInfo.text.slice(0, 1200) });
     onHighlights(hls); drawPage(pg); summonP(color); /* v5.374 highlighting an anatomical word summons its organ */
   }
+  function translateP() { const txt = selInfo ? String(selInfo.text || '').trim() : ''; clearPptSel(); hideBar2(); openSelectionTranslation(txt); }
   function copyP() { const txt = selInfo ? selInfo.text : ''; navigator.clipboard?.writeText(txt).catch(() => {}); clearPptSel(); }
   function explainP() { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; clearPptSel(); hideBar2(); pageTools && pageTools.explain(pg, txt); }
   function summonP(color) { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; clearPptSel(); hideBar2(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, root, page: pg, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* v5.374 word-linked summon: highlight a word -> its organ */
@@ -5359,6 +5375,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     hlBar.append(...HL_COLORS.map(mkColor));
     if (mode === 'edit') hlBar.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(removeHl) }, t('pdf_remove_hl')));
     else {
+      hlBar.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', 'data-selection-translate': 'pdf', onpointerdown: fire(translateSel) }, pl('ترجم المحدد', 'Translate selection')));
       hlBar.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(copySel) }, t('pdf_copy')));
       if (pageTools) hlBar.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(explainSel) }, pl('اشرح المحدد', 'Explain selection')));
       hlBar.append(h('button', { class: 'btn ghost sm pdf-hl-act', type: 'button', onpointerdown: fire(summonSel) }, pl('🦴 استدعاء', '🦴 Summon')));
@@ -5375,6 +5392,10 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   function explainSel() {
     const info = cachedSel || null; const txt = String((info && info.text) || '').trim(); const pg = (info && info.parts && info.parts[0] && info.parts[0].page) || cur;
     hideBar(); clearSel(); if (pageTools) pageTools.explain(pg, txt);
+  }
+  function translateSel() {
+    const info = cachedSel || readSelection(); const txt = String((info && info.text) || '').trim();
+    hideBar(); clearSel(); openSelectionTranslation(txt);
   }
   async function copySel() {
     const txt = cachedSel?.text || '';
