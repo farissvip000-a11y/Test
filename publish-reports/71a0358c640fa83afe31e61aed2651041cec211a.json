@@ -1,0 +1,27 @@
+{
+ "zolai_report_commit": "71a0358c640fa83afe31e61aed2651041cec211a",
+ "zolai_report_path": "outbox/report-10-scapula-deform-2026-12-29.md",
+ "report_content_sha": "a8c8131c73d6cb5b9d8f1e4bcaaa4a0416ba04116d504efd0d082498cc92d0c9",
+ "report_committed_at": "2026-12-29T18:08:43Z",
+ "gate_checked_at": "2026-12-29T18:11:22Z",
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "main_sw_version": "10.20261229.42"
+ },
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.42"
+ },
+ "tests": {
+  "report_path": "outbox/report-10-scapula-deform-2026-12-29.md",
+  "anatomy-scapula-deform": "47/47",
+  "motion-engine2": "57/57",
+  "motion-session": "33/33",
+  "precache": "PASS",
+  "known_pre_existing_failures": [
+   "anatomy-motion-defects",
+   "anatomy-motion-visual"
+  ]
+ }
+}
