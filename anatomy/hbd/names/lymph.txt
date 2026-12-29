@@ -1,0 +1,199 @@
+Lymph nodes and vessels that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Abdominal lymph nodes [left, right]
+Anterior axillary nodes [left, right]: pectoral nodes; pectoral axillary nodes
+Anterior cervical nodes [left, right]
+Anterior inferior jugular nodes [left, right]
+Anterior tibial node [left, right]
+Apical axillary nodes [left, right]: subclavian nodes
+Appendicular nodes
+Axillary level I nodes [left, right]: axillary level I; level I axillary nodes; axillary nodes level I; low axillary nodes; lower axillary nodes
+Axillary level II nodes [left, right]: axillary level II; level II axillary nodes; axillary nodes level II; middle axillary nodes
+Axillary level III nodes [left, right]: axillary level III; level III axillary nodes; axillary nodes level III; high axillary nodes; upper axillary nodes
+Axillary lymphatic plexus [left, right]: lymph vessels of the armpit
+Axillary nodes [left, right]: armpit lymph nodes; lymph glands of the armpit
+Brachial nodes [left, right]
+Brachiocephalic nodes
+Bronchomediastinal lymphatic trunk [left, right]
+Bucinator node [left, right]
+Central axillary nodes [left, right]
+Central superior mesenteric nodes
+Cisterna chyli
+Coeliac nodes: celiac nodes; celiac axis nodes
+Common iliac nodes
+Cubital nodes [left, right]
+Cystic node
+Deep anterior cervical nodes [left, right]
+Deep inguinal nodes [left, right]
+Deep lymphatic vessels [left, right]
+Deep lymphatic vessels of head and neck [left, right]
+Deep lymphatic vessels of lower limb [left, right]
+Deep lymphatic vessels of upper limb [left, right]
+Deep parotid nodes [left, right]
+Deep popliteal nodes [left, right]
+External iliac nodes [left, right]
+Facial nodes [left, right]
+Fibular node [left, right]
+Gluteal nodes [left, right]
+Great lymphatic vessels [left, right]
+Ileocolic nodes
+Inferior deep lateral cervical nodes [left, right]: lower deep cervical nodes
+Inferior diaphragmatic nodes
+Inferior epigastric nodes [left, right]
+Inferior gluteal nodes [left, right]
+Inferior mesenteric nodes
+Inferior pancreatic nodes
+Inferior superficial inguinal nodes [left, right]
+Inferior tracheobronchial nodes: subcarinal nodes; subcarinal node; mediastinal station 7; station 7
+Infra-auricular nodes [left, right]
+Infraclavicular nodes [left, right]: deltopectoral nodes
+Inguinal nodes [left, right]: groin nodes; groin lymph nodes; lymph glands of the groin
+Intercostal lymphatic trunks [left, right]
+Intercostal lymphatic vessels [left, right]
+Intercostal nodes [left, right]
+Intermediate common iliac nodes
+Intermediate deep inguinal node [left, right]
+Intermediate external iliac nodes [left, right]
+Intermediate lacunar node [left, right]
+Intermediate lumbar nodes: interaortocaval nodes; aortocaval node
+Internal iliac nodes [left, right]: hypogastric nodes
+Interpectoral nodes [left, right]: rotter nodes; rotter's nodes
+Intestinal lymphatic trunk
+Intraglandular parotid nodes [left, right]
+Intrapulmonary nodes: hilar nodes; hilar lymph nodes; pulmonary nodes; station 10; station 11; station 12; stations 10 to 14
+Jugular lymphatic trunk [left, right]
+Jugulodigastric node [left, right]: tonsillar node; swollen gland in the neck
+Juxta-intestinal mesenteric nodes
+Juxta-oesophageal nodes: paraesophageal nodes; paraoesophageal nodes; mediastinal station 8; station 8
+Lateral aortic nodes: left lateral aortic nodes
+Lateral axillary nodes [left, right]: humeral nodes; brachial axillary nodes
+Lateral caval nodes
+Lateral cervical nodes [left, right]
+Lateral common iliac nodes
+Lateral lacunar node [left, right]
+Lateral pericardial nodes
+Lateral sacral nodes [left, right]
+Lateral superior jugular node [left, right]
+Lateral vesical nodes [left, right]
+Left colic nodes
+Left lobe of thymus: thymus
+Left lumbar nodes: left para-aortic nodes
+Lumbar lymphatic trunk [left, right]
+Lumbar lymphatic vessels [left, right]
+Lymph nodes [left, right]: lymph glands; swollen glands
+Lymph nodes of head [left, right]
+Lymph nodes of lower limb [left, right]
+Lymph nodes of neck [left, right]
+Lymph nodes of upper limb [left, right]
+Lymphatic vessels [left, right]: lymph vessels; lymphatics; lymph system
+Lymphatic vessels of breast [left, right; female body]: lymph vessels of the breast
+Lymphatic vessels of intestines: lacteals; milk vessels
+Lymphatic vessels of lung [left, right]
+Lymphatic vessels of mediastinum
+Lymphatic vessels of ovary [left, right; female body]
+Lymphatic vessels of pelvis [left, right]
+Lymphatic vessels of stomach, liver and spleen
+Lymphatic vessels of testis [left, right; male body]
+Lymphatic vessels of uterus [left, right; female body]
+Lymphatic vessels of vagina [left, right; female body]
+Lymphoid organs [left, right]
+Mandibular node [left, right]
+Mastoid nodes [left, right]
+Medial common iliac nodes
+Medial external iliac nodes [left, right]
+Medial lacunar node [left, right]
+Median sacral nodes
+Mediastinal lymph nodes: mediastinal nodes
+Middle colic nodes
+Nasolabial node [left, right]
+Neck level I nodes [left, right]: neck level I; level I neck nodes; cervical level I; level I cervical nodes
+Neck level II nodes [left, right]: neck level II; level II neck nodes; cervical level II; level II cervical nodes; upper jugular nodes; neck level IIA; neck level IIB; level IIA nodes; level IIB nodes
+Neck level III nodes [left, right]: neck level III; level III neck nodes; cervical level III; level III cervical nodes; middle jugular nodes; mid jugular nodes
+Neck level IV nodes [left, right]: neck level IV; level IV neck nodes; cervical level IV; level IV cervical nodes; lower jugular nodes
+Neck level V nodes [left, right]: neck level V; level V neck nodes; cervical level V; level V cervical nodes; posterior triangle nodes; neck level VA; neck level VB; level VA nodes; level VB nodes
+Neck level VI nodes [left, right]: neck level VI; level VI neck nodes; cervical level VI; level VI cervical nodes; central compartment nodes; central neck nodes; anterior compartment nodes
+Node of arch of azygos vein
+Node of ligamentum arteriosum: aortopulmonary window node; aortopulmonary nodes; mediastinal station 5; subaortic mediastinal node; station 5
+Obturator nodes [left, right]
+Occipital nodes [left, right]
+Palatine tonsil [left, right]: tonsils
+Pancreatic nodes
+Paracolic superior mesenteric nodes
+Pararectal nodes: mesorectal nodes; mesorectum; perirectal nodes
+Parasternal lymphatic vessels [left, right]
+Parasternal nodes [left, right]: internal mammary nodes
+Paratracheal cervical nodes
+Paratracheal thoracic nodes: mediastinal station 2; mediastinal station 4; paratracheal nodes; upper paratracheal nodes; lower paratracheal nodes; station 2; station 4; stations 2 and 4
+Paravesical nodes [left, right]
+Parietal abdominal lymph nodes [left, right]
+Parietal pelvic lymph nodes [left, right]
+Parietal thoracic lymph nodes [left, right]
+Pelvic lymph nodes [left, right]: pelvic nodes
+Popliteal nodes [left, right]: lymph nodes behind the knee
+Posterior axillary nodes [left, right]: subscapular nodes; subscapular axillary nodes
+Posterior superficial lymphatic vessels of leg [left, right]
+Posterior tibial node [left, right]
+Postvesical nodes
+Pre-aortic nodes
+Pre-auricular nodes [left, right]
+Precaecal nodes
+Precaval nodes
+Prepericardial nodes
+Presacral nodes [left, right]: presacral lymph nodes; sacral nodes
+Pretracheal nodes [left, right]
+Prevertebral nodes
+Prevesical nodes
+Primary lymphoid organs
+Proximal deep inguinal node [left, right]: cloquet's node; node of Cloquet; rosenmüller's node
+Pyloric nodes
+Retro-aortic nodes
+Retrocaecal nodes
+Retrocaval nodes
+Retroperitoneal lymph nodes: retroperitoneal nodes; lumbar lymph nodes; lumbar nodes; aortocaval nodes; para-aortic nodes; paraaortic nodes; periaortic nodes
+Retropharyngeal nodes [left, right]
+Retropyloric nodes
+Right colic nodes
+Right gastric nodes
+Right gastro-omental nodes
+Right lobe of thymus: thymus
+Right lumbar nodes: paracaval nodes; right paracaval nodes
+Right lymphatic duct: lymph duct
+Secondary lymphoid organs [left, right]
+Sigmoid nodes
+Spleen: spleen
+Splenic nodes: splenic hilar nodes
+Subaortic nodes
+Subclavian lymphatic trunk [left, right]
+Submandibular nodes [left, right]: lymph nodes under the jaw; neck level IB; level IB nodes
+Submental nodes [left, right]: lymph nodes under the chin; neck level IA; level IA nodes
+Subpyloric nodes
+Superficial anterior cervical nodes
+Superficial inguinal nodes [left, right]
+Superficial lateral cervical nodes [left, right]
+Superficial lymphatic vessels [left, right]: lymph vessels under the skin
+Superficial lymphatic vessels of head and neck [left, right]: lymph vessels of the face and scalp
+Superficial lymphatic vessels of lower limb [left, right]: lymph vessels of the leg; leg lymphatics
+Superficial lymphatic vessels of lower trunk [left, right]
+Superficial lymphatic vessels of upper limb [left, right]: lymph vessels of the arm; arm lymphatics
+Superficial lymphatic vessels of upper trunk [left, right]
+Superficial parotid nodes [left, right]
+Superficial popliteal nodes [left, right]
+Superior deep lateral nodes [left, right]: upper deep cervical nodes
+Superior diaphragmatic nodes
+Superior gluteal nodes [left, right]
+Superior mesenteric nodes
+Superior pancreatic nodes
+Superior pancreaticoduodenal nodes
+Superior tracheobronchial nodes
+Superolateral superficial inguinal nodes [left, right]
+Superomedial superficial inguinal nodes [left, right]
+Supraclavicular nodes [left, right]: lymph nodes above the collarbone; virchow node; supraclavicular fossa nodes
+Suprapyloric node
+Supratrochlear nodes [left, right]: elbow lymph nodes; epitrochlear nodes
+Thoracic duct: main lymph duct; lymph duct
+Thoracic lymph nodes [left, right]
+Thymus
+Thyroid nodes [left, right]
+Visceral abdominal lymph nodes
+Visceral pelvic lymph nodes [left, right]

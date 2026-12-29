@@ -1,0 +1,391 @@
+Muscles, tendons and fasciae that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Abductor digiti minimi of the foot [left, right]: abductor digiti minimi of foot
+Abductor digiti minimi of the hand [left, right]: abductor digiti minimi of hand
+Abductor hallucis [left, right]
+Abductor pollicis brevis [left, right]
+Abductor pollicis longus [left, right]
+Adductor brevis [left, right]: groin
+Adductor hallucis [left, right]: oblique head of adductor hallucis; transverse head of adductor hallucis
+Adductor longus [left, right]: groin
+Adductor magnus [left, right]: groin; adductor minimus
+Adductor pollicis [left, right]: oblique head of adductor pollicis; transverse head of adductor pollicis
+Anconeus [left, right]: anconeus muscle
+Anserine bursa [left, right]
+Antebrachial fascia [left, right]: fascia of the forearm
+Anterior compartment of arm [left, right]
+Anterior compartment of forearm [left, right]
+Anterior compartment of leg [left, right]
+Anterior compartment of thigh [left, right]
+Anterior intermuscular septum of leg [left, right]
+Anterior layer of thoracolumbar fascia [left, right]
+Anterior tarsal tendon sheaths [left, right]
+Arytenoid muscles [left, right]: voice, larynx; transverse arytenoid muscle; ary-epiglottic part of oblique arytenoid muscle
+Axillary fascia [left, right]
+Biceps brachii [left, right]: biceps; long head of biceps brachii; long head of biceps; long biceps tendon; short head of biceps brachii; short head of biceps
+Biceps femoris [left, right]: hamstrings; biceps femoris, long head; short head of biceps femoris
+Bicipitoradial bursa [left, right]
+Brachial fascia [left, right]: fascia of the upper arm
+Brachialis [left, right]: brachialis muscle
+Brachioradialis [left, right]: brachioradialis muscle
+Buccinator [left, right]: cheek; bucinator
+Bursa of piriformis muscle [left, right]
+Bursae of lower limb [left, right]
+Bursae of upper limb [left, right]
+Calf muscles [left, right]: triceps surae; gastrocsoleus
+Carpal tendon sheaths [left, right]
+Clavipectoral fascia [left, right]
+Coccygeus [left, right]: muscle of the pelvic floor; coccygeus muscle
+Common flexor tendon sheath [left, right]
+Common tendinous ring [left, right]
+Common tendon sheath of fibularis muscles [left, right]
+Coracobrachial bursa [left, right]
+Coracobrachialis [left, right]: coracobrachialis muscle
+Corrugator supercilii [left, right]
+Cricothyroid [left, right]: voice, larynx; straight part of cricothyroid muscle; oblique part of cricothyroid muscle
+Cruciform part of fibrous sheath of digit of hand [left, right]
+Crural fascia [left, right]: fascia of the lower leg; calf fascia
+Dartos fascia [left, right; male body]: dartos; dartos muscle; superficial fascia of penis; superficial fascia of scrotum
+Deep gluteal muscles [left, right]
+Deep infrapatellar bursa [left, right]
+Deep part of anterior compartment of forearm [left, right]
+Deep part of posterior compartment of forearm [left, right]
+Deep part of posterior compartment of leg [left, right]
+Deltoid [left, right]: delts, shoulder; front deltoid; middle deltoid; rear deltoid
+Deltoid fascia [left, right]
+Depressor anguli oris [left, right]
+Depressor labii inferioris [left, right]
+Depressor septi nasi [left, right]
+Diaphragm: breathing
+Diaphragmatic fascia
+Digastric [left, right]: anterior belly of digastric muscle; posterior belly of digastric muscle; intermediate tendon of digastric muscle
+Digital fascia of foot [left, right]
+Digital fascia of hand [left, right]
+Dorsal carpal tendon sheaths [left, right]
+Dorsal fascia of foot [left, right]
+Dorsal fascia of hand [left, right]
+Dorsal interossei of the foot [left, right]: dorsal interossei muscles of foot
+Dorsal interossei of the hand [left, right]: dorsal interossei muscles of hand
+Endo-abdominal fascia [left, right]
+Epaxial muscles [left, right]
+Epicranial aponeurosis [left, right]: galea; scalp fascia
+Epicranius muscle [left, right]
+Erector spinae [left, right]
+Extensor carpi radialis brevis [left, right]: tennis elbow
+Extensor carpi radialis longus [left, right]
+Extensor carpi ulnaris [left, right]: humeral head of extensor carpi ulnaris; ulnar head of extensor carpi ulnaris
+Extensor digiti minimi [left, right]
+Extensor digitorum [left, right]
+Extensor digitorum brevis [left, right]
+Extensor digitorum longus [left, right]: tendon of extensor digitorum longus
+Extensor hallucis brevis [left, right]
+Extensor hallucis longus [left, right]
+Extensor indicis [left, right]
+Extensor pollicis brevis [left, right]
+Extensor pollicis longus [left, right]
+Extensor retinaculum of wrist [left, right]: dorsal carpal ligament
+External anal sphincter [left, right]: muscle of the pelvic floor
+External intercostals [left, right]: ribs, breathing; external intercostal muscles
+External oblique [left, right]: abs, obliques; external abdominal oblique muscle
+Extra-ocular muscles [left, right]
+Facial muscles [left, right]
+Fascia lata [left, right]: fascia of the thigh; thigh stocking
+Fascia of latissimus dorsi muscle [left, right]: back fascia
+Fascia of serratus anterior muscle [left, right]
+Fascia of trapezius muscle [left, right]
+Fasciae [left, right]: fascia; connective tissue
+Fasciae of abdomen [left, right]
+Fasciae of back [left, right]
+Fasciae of head [left, right]
+Fasciae of lower limb [left, right]
+Fasciae of thorax [left, right]
+Fasciae of upper limb [left, right]
+Fibular tarsal tendon sheaths [left, right]
+Fibularis brevis [left, right]: peroneus; fibularis brevis muscle
+Fibularis longus [left, right]: peroneus; fibularis longus muscle
+Fibularis tertius [left, right]: peroneus; fibularis tertius muscle
+Flexor carpi radialis [left, right]
+Flexor carpi ulnaris [left, right]: humeral head of flexor carpi ulnaris; ulnar head of flexor carpi ulnaris
+Flexor digiti minimi of the foot [left, right]: flexor digiti minimi of foot
+Flexor digiti minimi of the hand [left, right]: flexor digiti minimi of hand
+Flexor digitorum brevis [left, right]
+Flexor digitorum longus [left, right]
+Flexor digitorum profundus [left, right]
+Flexor digitorum superficialis [left, right]: humero-ulnar head of flexor digitorum superficialis; radial head of flexor digitorum superficialis
+Flexor hallucis brevis [left, right]: medial head of flexor hallucis brevis; lateral head of flexor hallucis brevis
+Flexor hallucis longus [left, right]
+Flexor pollicis brevis [left, right]: superficial head of flexor pollicis brevis; deep head of flexor pollicis brevis
+Flexor pollicis longus [left, right]
+Flexor retinaculum of ankle [left, right]
+Flexor retinaculum of wrist [left, right]: transverse carpal ligament; roof of the carpal tunnel
+Frontalis [left, right]: forehead; frontalis muscle
+Gastrocnemius [left, right]: calf, calves, Achilles; medial head of gastrocnemius; lateral head of gastrocnemius
+Genioglossus [left, right]: tongue; genioglossus muscle
+Geniohyoid [left, right]: geniohyoid muscle
+Gluteal aponeurosis [left, right]
+Gluteal fascia [left, right]: fascia of the buttock
+Gluteus maximus [left, right]: glutes, buttock; gluteus maximus muscle
+Gluteus medius [left, right]: glutes; gluteus medius muscle
+Gluteus minimus [left, right]: glutes; gluteus minimus muscle
+Gracilis [left, right]: groin; gracilis muscle
+Hamstrings [left, right]: hamstring muscles; hamstring; hamstring tendons
+Hyoglossus [left, right]: tongue; hyoglossus muscle
+Hypaxial muscles of back [left, right]
+Hypothenar fascia [left, right]
+Iliacus [left, right]: hip flexor, iliopsoas; iliacus muscle
+Iliocostalis [left, right]: erector spinae; iliocostalis lumborum muscle; iliocostalis thoracis muscle; iliocostalis colli muscle
+Iliopectineal arch [left, right]
+Iliopectineal bursa [left, right]
+Iliopsoas fascia [left, right]
+Iliopsoas muscle [left, right]
+Iliotibial tract [left, right]: IT band; iliotibial band; ITB
+Inferior extensor retinaculum of ankle [left, right]
+Inferior fibular retinaculum [left, right]
+Inferior gemellus [left, right]: inferior gemellus muscle
+Inferior oblique [left, right]: inferior oblique muscle
+Inferior pharyngeal constrictor [left, right]: throat
+Inferior rectus [left, right]: inferior rectus muscle
+Inferior subtendinous bursa of biceps femoris muscle [left, right]
+Inferior tarsus [left, right]
+Infrahyoid muscles [left, right]
+Infraspinatus [left, right]: rotator cuff; infraspinatus muscle
+Infraspinatus fascia [left, right]
+Inguinal ligament [left, right]
+Innermost intercostals [left, right]: ribs, breathing; innermost intercostal muscles
+Intermuscular gluteal bursae [left, right]
+Internal intercostals [left, right]: ribs, breathing; internal intercostal muscles
+Internal oblique [left, right]: abs, obliques; internal abdominal oblique muscle
+Interspinales [left, right]: interspinales colli muscles; interspinales thoracis muscles; interspinales lumborum muscles
+Intertransversarii [left, right]: dorsal parts of lateral intertransversarii lumborum muscles; ventral parts of lateral intertransversarii lumborum muscles
+Intertubercular tendon sheath [left, right]
+Investing abdominal fascia [left, right]: abdominal fascia; belly fascia
+Laryngeal muscles [left, right]
+Lateral compartment of leg [left, right]
+Lateral crico-arytenoid [left, right]: voice, larynx; lateral crico-arytenoid muscle
+Lateral intermuscular septum of arm [left, right]
+Lateral patellar retinaculum [left, right]
+Lateral pterygoid [left, right]: superior head of lateral pterygoid muscle; inferior head of lateral pterygoid muscle
+Lateral rectus [left, right]: lateral rectus muscle
+Lateral subtendinous bursa of gastrocnemius muscle [left, right]
+Latissimus dorsi [left, right]: lats; latissimus dorsi muscle
+Levator anguli oris [left, right]
+Levator ani [left, right]: muscle of the pelvic floor, kegel; pubococcygeus muscle; iliococcygeus muscle; pubo-analis muscle
+Levator labii superioris [left, right]
+Levator labii superioris alaeque nasi [left, right]: levator nasolabialis
+Levator palpebrae superioris [left, right]: eyelid
+Levator scapulae [left, right]
+Levatores costarum [left, right]: levatores longi costarum; levatores breves costarum
+Linea alba
+Longissimus [left, right]: erector spinae; longissimus thoracis muscle; longissimus colli muscle; longissimus capitis muscle
+Longus capitis [left, right]: longus capitis muscle
+Longus colli [left, right]: longus colli muscle
+Lumbricals of the foot [left, right]: lumbrical muscles of foot
+Lumbricals of the hand [left, right]: lumbrical muscles of hand
+Masseter [left, right]: jaw; superficial part of masseter; deep part of masseter
+Masseteric fascia [left, right]
+Masticatory muscles [left, right]
+Medial and lateral plantar fascia [left, right]
+Medial compartment of thigh [left, right]
+Medial femoral intermuscular septum [left, right]
+Medial intermuscular septum of arm [left, right]
+Medial patellar retinaculum [left, right]
+Medial pterygoid [left, right]: medial pterygoid muscle
+Medial rectus [left, right]: medial rectus muscle
+Medial subtendinous bursa of gastrocnemius muscle [left, right]
+Membranous layer of subcutaneous tissue of abdomen [left, right]: scarpa's fascia; membranous layer
+Mentalis [left, right]: mentalis muscle
+Middle layer of thoracolumbar fascia [left, right]
+Middle pharyngeal constrictor [left, right]: throat
+Multifidus [left, right]: core; multifidus lumborum muscle; multifidus thoracis muscle; multifidus colli muscle
+Muscles of abdomen [left, right]
+Muscles of foot [left, right]
+Muscles of hand [left, right]
+Muscles of head [left, right]
+Muscles of neck [left, right]
+Muscles of pelvis [left, right]
+Muscles of thorax [left, right]
+Muscles of tongue [left, right]
+Mylohyoid [left, right]: mylohyoid muscle
+Nasalis [left, right]: nasalis muscle
+Obliquus capitis inferior [left, right]: suboccipital; obliquus inferior capitis muscle
+Obliquus capitis superior [left, right]: suboccipital; obliquus superior capitis muscle
+Obturator externus [left, right]
+Obturator internus [left, right]
+Occipitalis [left, right]: occipitalis muscle
+Omohyoid [left, right]: omohyoid muscle
+Opponens digiti minimi of the foot [left, right]: opponens digiti minimi muscle of foot
+Opponens digiti minimi of the hand [left, right]: opponens digiti minimi muscle of hand
+Opponens pollicis [left, right]: opponens pollicis muscle
+Orbicularis oculi [left, right]: orbital part of orbicularis oculi; palpebral part of orbicularis oculi
+Orbicularis oris [left, right]: lips; orbicularis oris muscle
+Orbital septum [left, right]: eyelid fascia
+Palatopharyngeus [left, right]: palatopharyngeus muscle
+Palmar aponeurosis [left, right]: palmar fascia
+Palmar carpal tendon sheaths [left, right]
+Palmar interossei [left, right]: palmar interossei muscles
+Palmaris longus [left, right]: palmaris longus muscle
+Parotid fascia [left, right]
+Pectineus [left, right]: groin; pectineus muscle
+Pectoral fascia [left, right]: chest fascia
+Pectoralis major [left, right]: pecs, chest; upper pectoralis major; sternocostal head of pectoralis major muscle; abdominal part of pectoralis major muscle
+Pectoralis minor [left, right]: pectoralis minor muscle
+Pelvic diaphragm [left, right]: pelvic floor; pelvic floor muscles
+Perineal fascia [left, right]
+Peroneal tendons [left, right]: peroneal tendon; fibular tendons
+Pharyngeal muscles [left, right]
+Piriformis [left, right]: piriformis muscle
+Piriformis fascia [left, right]
+Plantar aponeurosis [left, right]: plantar fascia
+Plantar interossei [left, right]: plantar interossei muscles
+Plantar tendon sheath of fibularis longus muscle [left, right]
+Plantaris [left, right]: plantaris muscle
+Platysma [left, right]
+Popliteal fascia [left, right]
+Popliteus [left, right]: popliteus muscle
+Posterior compartment of forearm [left, right]
+Posterior compartment of leg [left, right]
+Posterior compartment of thigh [left, right]
+Posterior crico-arytenoid [left, right]: voice, larynx; posterior crico-arytenoid muscle
+Posterior intermuscular septum of leg [left, right]
+Posterior layer of thoracolumbar fascia [left, right]: lumbar fascia; lower back fascia; lumbodorsal fascia
+Procerus [left, right]: procerus muscle
+Pronator quadratus [left, right]
+Pronator teres [left, right]: superficial head of pronator teres; deep head of pronator teres
+Psoas major [left, right]: hip flexor, iliopsoas
+Pyramidalis [left, right]: pyramidalis muscle
+Quadratus femoris [left, right]: quadratus femoris muscle
+Quadratus lumborum [left, right]: QL; quadratus lumborum muscle
+Quadratus plantae [left, right]: quadratus plantae muscle
+Quadriceps [left, right]: quadriceps muscle; quads; quadriceps femoris
+Rectus abdominis [left, right]: abs, six-pack; rectus abdominis muscle
+Rectus capitis anterior [left, right]: rectus anterior capitis muscle
+Rectus capitis lateralis [left, right]: rectus lateralis capitis muscle
+Rectus capitis posterior major [left, right]: suboccipital; rectus posterior major capitis muscle
+Rectus capitis posterior minor [left, right]: suboccipital; rectus posterior minor capitis muscle
+Rectus femoris [left, right]: quads, quadriceps; rectus femoris muscle; patellar ligament; patellar tendon; patella tendon; quadriceps tendon
+Rhomboid major [left, right]: rhomboids; rhomboid major muscle
+Rhomboid minor [left, right]: rhomboids; rhomboid minor muscle
+Risorius [left, right]: risorius muscle
+Rotator cuff [left, right]: rotator cuff muscles; rotator cuff tendons
+Rotator cuff muscles [left, right]
+Rotatores [left, right]
+Sartorius [left, right]: tailor's muscle; sartorius muscle
+Scalenus anterior [left, right]: scalenes; scalenus anterior muscle
+Scalenus medius [left, right]: scalenes; scalenus medius muscle
+Scalenus posterior [left, right]: scalenes; scalenus posterior muscle
+Scapulohumeral muscles [left, right]
+Sciatic bursa of gluteus maximus muscle [left, right]
+Sciatic bursa of obturator internus [left, right]
+Semimembranosus [left, right]: hamstrings; semimembranosus muscle
+Semimembranosus bursa [left, right]
+Semispinalis [left, right]: semispinalis thoracis muscle; semispinalis colli muscle
+Semitendinosus [left, right]: hamstrings; semitendinosus muscle
+Serratus anterior [left, right]: boxer's muscle; serratus anterior muscle
+Serratus posterior inferior [left, right]: serratus posterior inferior muscle
+Serratus posterior superior [left, right]: serratus posterior superior muscle
+Soleus [left, right]: calf, calves; soleus muscle; calcaneal tendon; achilles tendon
+Spinalis [left, right]: erector spinae; spinalis capitis muscle; spinalis colli muscle; spinalis thoracis muscle
+Spinotransversales muscles [left, right]
+Splenius capitis [left, right]: splenius capitis muscle
+Splenius cervicis [left, right]: splenius colli muscle
+Splenius muscles [left, right]
+Sternocleidomastoid [left, right]: SCM; sternocleidomastoid muscle
+Sternohyoid [left, right]: sternohyoid muscle
+Sternothyroid [left, right]: sternothyroid muscle
+Stylohyoid [left, right]: stylohyoid muscle
+Stylopharyngeus [left, right]: stylopharyngeus muscle
+Subacromial bursa [left, right]
+Subclavius [left, right]: subclavius muscle
+Subcutaneous acromial bursa [left, right]
+Subcutaneous bursa of lateral malleolus [left, right]
+Subcutaneous bursa of medial malleolus [left, right]
+Subcutaneous bursa of tuberosity of tibia [left, right]
+Subcutaneous calcaneal bursa [left, right]
+Subcutaneous infrapatellar bursa [left, right]
+Subcutaneous olecranon bursa [left, right]: elbow bursa; olecranon bursa; student's elbow
+Subcutaneous prepatellar bursa [left, right]
+Subcutaneous trochanteric bursa [left, right]
+Subdeltoid bursa [left, right]
+Subfacial prepatellar bursa [left, right]
+Suboccipital muscles [left, right]
+Subscapularis [left, right]: rotator cuff; subscapularis muscle
+Subtendinous bursa of iliacus muscle [left, right]
+Subtendinous bursa of infraspinatus muscle [left, right]
+Subtendinous bursa of obturator internus [left, right]
+Subtendinous bursa of sartorius muscle [left, right]
+Subtendinous bursa of teres major muscle [left, right]
+Subtendinous bursa of tibialis anterior [left, right]
+Subtendinous bursa of trapezius muscle [left, right]
+Subtendinous bursa of triceps brachii muscle [left, right]
+Subtendinous calcaneal bursa [left, right]
+Subtendinous prepatellar bursa [left, right]
+Superficial gluteal muscles [left, right]
+Superficial investing cervical fascia [left, right]: neck fascia; investing layer of cervical fascia
+Superficial layer of temporal fascia [left, right]
+Superficial muscles of head [left, right]
+Superficial musculoaponeurotic system [left, right]: SMAS; face-lift layer
+Superficial part of anterior compartment of forearm [left, right]
+Superficial part of posterior compartment of forearm [left, right]
+Superficial part of posterior compartment of leg [left, right]
+Superficial transverse metacarpal ligament [left, right]
+Superficial transverse metatarsal ligament [left, right]
+Superior bursa of biceps femoris muscle [left, right]
+Superior extensor retinaculum of ankle [left, right]
+Superior fibular retinaculum [left, right]
+Superior gemellus [left, right]: superior gemellus muscle
+Superior oblique [left, right]: superior oblique muscle
+Superior pharyngeal constrictor [left, right]: throat
+Superior rectus [left, right]: superior rectus muscle
+Superior tarsus [left, right]
+Supinator [left, right]
+Suprahyoid muscles [left, right]
+Suprapatellar bursa [left, right]
+Supraspinatus [left, right]: rotator cuff; supraspinatus muscle
+Synovial sheaths of digits of hand [left, right]
+Temporalis [left, right]: temporalis muscle
+Temporoparietalis [left, right]: temporoparietalis muscle
+Tendinous arch of levator ani [left, right]
+Tendon sheath - abd. pollicis longus - ext. pollicis brevis [left, right]
+Tendon sheath of extensor carpi ulnaris [left, right]
+Tendon sheath of extensor digiti minimi manus [left, right]
+Tendon sheath of extensor digitorum and extensor indicis [left, right]
+Tendon sheath of extensor digitorum longus [left, right]
+Tendon sheath of extensor hallucis longus [left, right]
+Tendon sheath of extensor pollicis longus [left, right]
+Tendon sheath of extensors carpi radialis [left, right]
+Tendon sheath of flexor carpi radialis [left, right]
+Tendon sheath of flexor digitorum longus [left, right]
+Tendon sheath of flexor hallucis longus [left, right]
+Tendon sheath of flexor pollicis longus [left, right]
+Tendon sheath of tibialis anterior [left, right]
+Tendon sheath of tibialis posterior muscle [left, right]
+Tendon sheaths of digits of hand [left, right]
+Tendon sheaths of lower limb [left, right]
+Tendon sheaths of upper limb [left, right]
+Tensor fasciae latae [left, right]: TFL; IT band muscle
+Teres major [left, right]: teres major muscle
+Teres minor [left, right]: rotator cuff; teres minor muscle
+Thenar fascia [left, right]
+Thoracolumbar fascia [left, right]
+Thyro-arytenoid [left, right]: voice, larynx; external part of thyro-arytenoid muscle; thyro-epiglottic part of thyro-arytenoid muscle
+Thyrohyoid [left, right]: thyrohyoid muscle
+Tibial tarsal tendon sheaths [left, right]
+Tibialis anterior [left, right]: shin; tibialis anterior muscle
+Tibialis posterior [left, right]: tibialis posterior muscle
+Transversalis fascia
+Transverse intermuscular septum of leg [left, right]
+Transversospinal muscles [left, right]
+Transversus abdominis [left, right]: core, abs; transversus abdominis muscle
+Transversus thoracis [left, right]: transversus thoracis muscle
+Trapezius [left, right]: traps; lower trapezius; middle trapezius; upper trapezius
+Triceps brachii [left, right]: triceps; triceps, long head; lateral head of triceps brachii; medial head of triceps brachii
+Trochanteric bursa of gluteus maximus muscle [left, right]
+Trochanteric bursa of gluteus medius muscle [left, right]
+Trochanteric bursa of gluteus minimus muscle [left, right]
+Trochlea of superior oblique muscle [left, right]
+Vastus intermedius [left, right]: quads, quadriceps; vastus intermedius muscle
+Vastus lateralis [left, right]: quads, quadriceps; vastus lateralis muscle
+Vastus medialis [left, right]: quads, quadriceps; vastus medialis muscle
+Zygomaticus major [left, right]: smile; zygomaticus major muscle
+Zygomaticus minor [left, right]: zygomaticus minor muscle

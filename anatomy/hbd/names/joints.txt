@@ -1,0 +1,297 @@
+Joints, ligaments, discs and menisci that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Acetabular labrum [left, right]: hip labrum
+Acromioclavicular joint [left, right]: AC joint
+Acromioclavicular ligament [left, right]
+Ankle joint [left, right]
+Annular ligament of radius [left, right]
+Anterior cruciate ligament [left, right]: ACL; knee ligament
+Anterior ligament of fibular head [left, right]
+Anterior longitudinal ligament
+Anterior meniscotibial ligament (Lateral meniscus) [left, right]
+Anterior meniscotibial ligament (Medial meniscus) [left, right]
+Anterior sacro-iliac ligament [left, right]
+Anterior sternoclavicular ligament [left, right]
+Anterior talocalcaneal ligament [left, right]
+Anterior talofibular ligament [left, right]: ATFL; ankle sprain ligament
+Anterior tibiofibular ligament [left, right]
+Arcuate popliteal ligament [left, right]
+Articular capsule of acromioclavicular joint [left, right]
+Articular capsule of elbow joint [left, right]
+Articular capsule of glenohumeral joint [left, right]
+Articular capsule of hip joint [left, right]
+Articular capsule of interphalangeal joint of great toe [left, right]
+Articular capsule of knee joint [left, right]
+Articular capsule of radiocarpal joint [left, right]
+Articular capsule of sternoclavicular joint [left, right]
+Articular capsule of superior tibiofibular joint [left, right]
+Articular capsule of temporomandibular joint [left, right]
+Articular capsules of distal interphalangeal joints [left, right]
+Articular capsules of distal interphalangeal joints of foot [left, right]
+Articular capsules of metacarpophalangeal joints [left, right]
+Articular capsules of metatarsophalangeal joints [left, right]
+Articular capsules of proximal interphalangeal joints [left, right]
+Articular capsules of proximal interphalangeal joints of foot [left, right]
+Articular disc of acromioclavicular joint [left, right]
+Articular disc of distal radio-ulnar joint [left, right]: TFCC; triangular fibrocartilage; triangular fibrocartilage complex
+Articular disc of sternoclavicular joint [left, right]
+Articular disc of temporomandibular joint [left, right]
+Calcaneocuboid ligament [left, right]
+Calcaneofibular ligament [left, right]: ankle ligament
+Calcaneonavicular ligament [left, right]
+Capitohamate interosseous ligament [left, right]
+Carpometacarpal joints [left, right]
+Cartilaginous joints of pelvic girdle [left, right]
+Cartilaginous joints of vertebral column
+Collateral interphalangeal ligaments of foot [left, right]
+Collateral interphalangeal ligaments of hand [left, right]
+Collateral metacarpophalangeal ligaments [left, right]
+Collateral metatarsophalangeal ligaments [left, right]
+Conoid ligament [left, right]
+Coraco-acromial ligament [left, right]
+Coracohumeral ligament [left, right]
+Costoclavicular ligament [left, right]
+Costotransverse ligament [left, right]
+Costovertebral joints [left, right]
+Cranial fibrous joints [left, right]
+Cranial syndesmoses [left, right]
+Cricopharyngeal ligament [left, right]
+Cuneocuboid interosseous ligament [left, right]
+Cuneometatarsal interosseous ligaments [left, right]
+Deep part of tibial collateral ligament [left, right]
+Deep transverse metacarpal ligament [left, right]
+Deep transverse metatarsal ligament [left, right]
+Descending part of iliofemoral ligament [left, right]
+Distal radio-ulnar joint [left, right]
+Dorsal calcaneocuboid ligament [left, right]
+Dorsal carpometacarpal ligaments [left, right]
+Dorsal cuboideonavicular ligament [left, right]
+Dorsal cuneocuboid ligament [left, right]
+Dorsal cuneonavicular ligaments [left, right]
+Dorsal intercarpal ligaments [left, right]
+Dorsal intercuneiform ligaments [left, right]
+Dorsal metacarpal ligaments [left, right]
+Dorsal metatarsal ligaments [left, right]
+Dorsal radio-ulnar ligament [left, right]
+Dorsal radiocarpal ligament [left, right]
+Dorsal scaphotriquetral ligament [left, right]
+Dorsal tarsometatarsal ligaments [left, right]
+Dorsal ulnocarpal ligament [left, right]
+Elbow joint [left, right]
+External intercostal membrane [left, right]
+Fibrous joints of free lower limb [left, right]
+Fibrous joints of free upper limb [left, right]
+Fibrous joints of larynx [left, right]
+Fibrous joints of pectoral girdle [left, right]
+Fibrous joints of pelvic girdle [left, right]
+Fibrous joints of thorax [left, right]
+Fibrous joints of vertebral column [left, right]
+Fibular collateral ligament [left, right]: LCL; lateral collateral ligament; knee ligament
+Frenula capsulae [left, right]
+Glenohumeral joint [left, right]: shoulder joint; shoulder
+Glenoid labrum [left, right]: labrum; shoulder labrum; SLAP; bankart lesion
+Hip joint [left, right]
+Iliolumbar ligament [left, right]
+Inferior glenohumeral ligament [left, right]
+Inferior pubic ligament
+Inferior transverse scapular ligament [left, right]
+Infrapatellar fat pad [left, right]: hoffa's fat pad; hoffa fat pad; knee fat pad
+Intercarpal joints [left, right]
+Interclavicular ligament [left, right]
+Intercornual ligament [left, right]
+Intercuneiform interosseous ligaments [left, right]
+Intermetacarpal joints [left, right]
+Intermetatarsal joints [left, right]
+Internal intercostal membrane [left, right]
+Interosseous membrane of forearm [left, right]
+Interosseous membrane of leg [left, right]
+Interosseous metacarpal ligaments [left, right]
+Interosseous sacro-iliac ligament [left, right]
+Interphalangeal joints of foot [left, right]
+Interphalangeal joints of hand [left, right]
+Interpubic disc: pubic symphysis; symphysis pubis
+Intersesamoid ligament [left, right]
+Interspinous ligaments
+Intertarsal joints [left, right]
+Intertransverse ligaments [left, right]
+Intervertebral disc C2-C3
+Intervertebral disc C3-C4
+Intervertebral disc C4-C5
+Intervertebral disc C5-C6
+Intervertebral disc C6-C7
+Intervertebral disc C7-T1
+Intervertebral disc L1-L2
+Intervertebral disc L2-L3
+Intervertebral disc L3-L4
+Intervertebral disc L4-L5
+Intervertebral disc L5-S1
+Intervertebral disc T1-T2
+Intervertebral disc T2-T3
+Intervertebral disc T3-T4
+Intervertebral disc T4-T5
+Intervertebral disc T5-T6
+Intervertebral disc T6-T7
+Intervertebral disc T7-T8
+Intervertebral disc T8-T9
+Intervertebral disc T9-T10
+Intervertebral disc T10-T11
+Intervertebral disc T11-T12
+Intervertebral disc T12-L1
+Intervertebral symphysis
+Intra-articular ligament of head of rib [left, right]
+Ischiofemoral ligament [left, right]
+Joint of head of rib [left, right]
+Joints of foot [left, right]
+Joints of free lower limb [left, right]
+Joints of free upper limb [left, right]
+Joints of hand [left, right]
+Joints of lower limb [left, right]
+Joints of pectoral girdle [left, right]
+Joints of pelvic girdle [left, right]
+Joints of skull [left, right]
+Joints of upper limb [left, right]
+Joints of vertebral column [left, right]
+Knee joint [left, right]
+Laryngeal joints [left, right]
+Lateral collateral ligament of ankle [left, right]
+Lateral meniscus [left, right]: knee cartilage; meniscus
+Lateral talocalcaneal ligament [left, right]
+Lateral temporomandibular ligament [left, right]
+Lateral thyrohyoid ligament [left, right]
+Ligament of head of femur [left, right]
+Ligamenta flava: ligamentum flavum
+Long plantar ligament [left, right]
+Lunotriquetral interosseous ligament [left, right]
+Medial collateral ligament of ankle [left, right]: deltoid ligament; deltoid ligament of ankle
+Medial meniscus [left, right]: knee cartilage; meniscus
+Medial talocalcaneal ligament [left, right]
+Median cricothyroid ligament
+Median thyrohyoid ligament
+Meniscopatellar ligament [left, right]
+Metacarpophalangeal joints [left, right]
+Metatarsal interosseous ligaments [left, right]
+Metatarsophalangeal joints [left, right]
+Middle glenohumeral ligament [left, right]
+Nuchal ligament
+Nucleus pulposus C2-C3
+Nucleus pulposus C3-C4
+Nucleus pulposus C4-C5
+Nucleus pulposus C5-C6
+Nucleus pulposus C6-C7
+Nucleus pulposus C7-T1
+Nucleus pulposus L1-L2
+Nucleus pulposus L2-L3
+Nucleus pulposus L3-L4
+Nucleus pulposus L4-L5
+Nucleus pulposus L5-S1
+Nucleus pulposus T1-T2
+Nucleus pulposus T2-T3
+Nucleus pulposus T3-T4
+Nucleus pulposus T4-T5
+Nucleus pulposus T5-T6
+Nucleus pulposus T6-T7
+Nucleus pulposus T7-T8
+Nucleus pulposus T8-T9
+Nucleus pulposus T9-T10
+Nucleus pulposus T10-T11
+Nucleus pulposus T11-T12
+Nucleus pulposus T12-L1
+Oblique cord [left, right]
+Oblique popliteal ligament [left, right]
+Obturator membrane [left, right]
+Palmar capitohamate ligament [left, right]
+Palmar carpometacarpal ligaments [left, right]
+Palmar interphalangeal ligaments [left, right]
+Palmar lunotriquetral ligament [left, right]
+Palmar metacarpal ligaments [left, right]
+Palmar radio-ulnar ligament [left, right]
+Palmar scaphotriquetral ligament [left, right]
+Palmar trapezoideocapitate ligament [left, right]
+Pisohamate ligament [left, right]
+Pisometacarpal ligament [left, right]
+Pisotriquetral ligament [left, right]
+Plantar calcaneocuboid ligament [left, right]
+Plantar calcaneonavicular ligament [left, right]: spring ligament
+Plantar cuboideonavicular ligament [left, right]
+Plantar cuneocuboid ligament [left, right]
+Plantar cuneonavicular ligaments [left, right]
+Plantar intercuneiform ligaments [left, right]
+Plantar interphalangeal ligaments [left, right]
+Plantar metatarsal ligaments [left, right]
+Plantar metatarsophalangeal ligaments [left, right]
+Plantar tarsometatarsal ligaments [left, right]
+Popliteofibular ligament [left, right]
+Posterior cruciate ligament [left, right]: PCL; knee ligament
+Posterior ligament of fibular head [left, right]
+Posterior longitudinal ligament
+Posterior meniscotibial ligament (Lateral meniscus) [left, right]
+Posterior meniscotibial ligament (Medial meniscus) [left, right]
+Posterior sacro-iliac ligament [left, right]
+Posterior sternoclavicular ligament [left, right]
+Posterior talocalcaneal ligament [left, right]
+Posterior talofibular ligament [left, right]
+Posterior tibiofibular ligament [left, right]
+Posterior tibiotalar ligament [left, right]
+Pterygospinous ligament [left, right]
+Pubic symphysis
+Pubofemoral ligament [left, right]
+Quadrangular membrane [left, right]
+Quadrate ligament [left, right]
+Radial collateral ligament [left, right]: radial collateral ligament of elbow
+Radial collateral ligament of wrist joint [left, right]
+Radiate carpal ligament [left, right]
+Radiate ligament of head of rib [left, right]
+Radio-ulnar syndesmoses [left, right]
+Radiocapitate ligament [left, right]
+Radiocarpal joint [left, right]: wrist joint; wrist
+Radioscaphocapitate ligament [left, right]
+Sacro-iliac joint [left, right]: sacroiliac joint; SI joint
+Sacrococcygeal symphysis
+Sacrospinous ligament [left, right]
+Sacrotuberous ligament [left, right]
+Scaphocapitate ligament [left, right]
+Scapholunate interosseous ligament [left, right]: scapholunate ligament
+Scaphotrapeziotrapezoidal ligament [left, right]
+Sphenomandibular ligament [left, right]
+Sternoclavicular joint [left, right]: SC joint
+Stylohyoid ligament [left, right]
+Stylomandibular ligament [left, right]
+Superficial part of tibial collateral ligament [left, right]: MCL; medial collateral ligament; knee ligament; tibial collateral ligament
+Superior glenohumeral ligament [left, right]
+Superior pubic ligament
+Superior tibiofibular joint [left, right]
+Superior transverse scapular ligament [left, right]
+Supraspinous ligament
+Synovial joints of free lower limb [left, right]
+Synovial joints of free upper limb [left, right]
+Synovial joints of pectoral girdle [left, right]
+Synovial joints of pelvic girdle [left, right]
+Synovial joints of thorax [left, right]
+Talocalcaneal interosseous ligament [left, right]
+Talonavicular ligament [left, right]
+Tarsometatarsal joints [left, right]
+Temporomandibular joint [left, right]: TMJ; jaw joint
+Thoracic joints [left, right]
+Thyrohyoid membrane [left, right]
+Tibiocalcaneal ligament [left, right]
+Tibiofibular syndesmosis [left, right]: ankle syndesmosis; syndesmosis; high ankle sprain
+Tibionavicular ligament [left, right]
+Transverse acetabular ligament [left, right]
+Transverse humeral ligament [left, right]
+Transverse ligament of knee [left, right]
+Transverse part of iliofemoral ligament [left, right]
+Transverse tibiofibular ligament [left, right]
+Trapeziotrapezoidal interosseous ligament [left, right]
+Trapezoid ligament [left, right]
+Trapezoideocapitate interosseous ligament [left, right]
+Triquetrocapitate ligament [left, right]
+Triquetrohamate ligament [left, right]
+Triradiate cartilage [left, right]
+Ulnar collateral ligament [left, right]: UCL; ulnar collateral ligament of elbow; tommy John ligament
+Ulnar collateral ligament of wrist joint [left, right]
+Ulnocapitate ligament [left, right]
+Ulnolunate ligament [left, right]
+Ulnopisiform ligament [left, right]
+Ulnotriquetral ligament [left, right]
+Zona orbicularis [left, right]

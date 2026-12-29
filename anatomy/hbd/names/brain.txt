@@ -1,0 +1,228 @@
+Brain, spinal cord, eye that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Accessory nucleus of oculomotor nerve [left, right]
+Accessory visual structures [left, right]
+Ampulla of lacrimal canaliculus [left, right]
+Amygdaloid body [left, right]
+Angular gyrus [left, right]
+Anterior chamber of eyeball [left, right]
+Anterior cochlear nucleus [left, right]
+Anterior commissure
+Anterior corticospinal tract
+Anterior fasciculus proprius
+Anterior funiculus
+Anterior horn of spinal cord
+Anterior occipital sulcus [left, right]
+Anterior quadrangular lobule [left, right]
+Anterior segment of eyeball [left, right]
+Anterior spinocerebellar tract
+Anterior spinothalamic tract
+Anterolateral fasciculus
+Aqueduct of midbrain
+Auditory tube [left, right]
+Basal forebrain [left, right]
+Base of peduncle [left, right]
+Biventral lobule [left, right]
+Brain [left, right]
+Brainstem [left, right]
+Calcarine sulcus [left, right]
+Caudate nucleus [left, right]
+Central lobule
+Central sulcus [left, right]
+Cerebellum [left, right]: little brain
+Cerebral peduncle [left, right]
+Cerebrum [left, right]
+Choroid plexus [left, right]
+Cingulate gyrus and sulcus, middle anterior part [left, right]
+Cingulate gyrus and sulcus, middle posterior part [left, right]
+Cingulate gyrus and sulcus, posterior dorsal part [left, right]
+Cingulate gyrus, posteroventral part [left, right]
+Cingulate sulcus (Marginal part) [left, right]
+Circular sulcus of insula [left, right]
+Collateral sulcus [left, right]
+Commissural fibres of telencephalon
+Cornea [left, right]: front of the eye
+Corpus callosum: brain bridge
+Corpus striatum [left, right]
+Cranial dura [left, right]
+Culmen
+Cuneate fasciculus
+Cuneus [left, right]
+Declive
+Diencephalon [left, right]
+Dorsal striatum [left, right]
+Dura [left, right]
+Eye [left, right]
+Eyeball [left, right]: eye
+Falx cerebri
+Flocculus [left, right]
+Folium of vermis
+Fornix [left, right]
+Fourth ventricle
+Frontal lobe [left, right]
+Globus pallidus [left, right]
+Gracile fasciculus
+Gracile lobule [left, right]
+Grey matter of medulla oblongata [left, right]
+Grey matter of pontine tegmentum [left, right]
+Grey matter of spinal cord [left, right]
+Grey matter of tegmentum of midbrain [left, right]
+Habenula
+Hippocampal commissure
+Hippocampus [left, right]: memory
+Hypothalamus
+Inferior colliculus [left, right]
+Inferior frontal sulcus [left, right]
+Inferior occipital gyrus and sulcus [left, right]
+Inferior salivatory nucleus [left, right]
+Inferior semilunar lobule [left, right]
+Inferior temporal gyrus [left, right]
+Inferior temporal sulcus [left, right]
+Interlobar sulci [left, right]
+Intermediate sulcus of Jensen [left, right]
+Intermediate zone of spinal cord
+Intermediolateral nucleus
+Intermediomedial nucleus
+Interpeduncular fossa [left, right]
+Intraparietal sulcus [left, right]
+Iris [left, right]: eye colour
+Lacrimal apparatus [left, right]
+Lacrimal canaliculus [left, right]
+Lacrimal gland [left, right]
+Lacrimal sac [left, right]
+Lateral corticospinal tract
+Lateral fasciculus proprius
+Lateral funiculus
+Lateral geniculate body [left, right]
+Lateral intermediate substance
+Lateral occipital gyrus (Middle occipital gyrus) [left, right]
+Lateral occipitotemporal gyrus [left, right]
+Lateral reticulospinal tract
+Lateral spinothalamic tract
+Lateral sulcus, anterior branch [left, right]
+Lateral sulcus, ascending branch [left, right]
+Lateral sulcus, posterior branch [left, right]
+Lateral ventricle [left, right]
+Lateral vestibulospinal tract
+Lens [left, right]
+Lentiform nucleus [left, right]
+Limbic lobe [left, right]
+Lingual gyrus [left, right]
+Lingula of cerebellum
+Lunate sulcus [left, right]
+Mamillary body [left, right]
+Medial geniculate body [left, right]
+Medial occipitotemporal gyrus (Parahippocampal) [left, right]
+Medial reticulospinal tract
+Medial vestibulospinal tract
+Medulla oblongata [left, right]: brainstem
+Meninges [left, right]
+Midbrain [left, right]
+Middle frontal gyrus [left, right]
+Middle temporal gyrus [left, right]
+Motor nucleus of facial nerve [left, right]
+Motor root of trigeminal nerve [left, right]
+Nasolacrimal duct [left, right]
+Nodule of vermis
+Nucleus ambiguus [left, right]
+Nucleus of abducens nerve [left, right]
+Nucleus of accessory nerve [left, right]
+Nucleus of hypoglossal nerve [left, right]
+Nucleus of oculomotor nerve [left, right]
+Nucleus of solitary tract [left, right]
+Nucleus of trochlear nerve [left, right]
+Nucleus proprius
+Occipital lobe [left, right]
+Occipital pole [left, right]
+Occipitotemporal sulcus, lateral part [left, right]
+Oculomotor complex [left, right]
+Olfactory sulcus [left, right]
+Olive [left, right]
+Opercular part of inferior frontal gyrus [left, right]: speech area; broca's area
+Optic chiasm [left, right]
+Optic tract [left, right]
+Orbital gyri [left, right]
+Orbital gyri (Frontomarginal gyrus and sulcus) [left, right]
+Orbital part of inferior frontal gyrus [left, right]
+Orbital sulci (H-shaped orbital sulci) [left, right]
+Orbital sulci (Lateral Orbital sulcus) [left, right]
+Paracentral gyrus and sulcus [left, right]
+Paracentral sulcus [left, right]
+Parietal lobe [left, right]
+Parieto-occipital sulcus [left, right]
+Peduncle of flocculus [left, right]
+Pons [left, right]: brainstem
+Postcentral gyrus [left, right]: sensory cortex; touch area
+Postcentral sulcus [left, right]
+Posterior cochlear nucleus [left, right]
+Posterior commissure
+Posterior fasciculus proprius
+Posterior funiculus
+Posterior horn of spinal cord
+Posterior nucleus of vagus nerve [left, right]
+Posterior quadrangular lobule [left, right]
+Posterior segment of eyeball [left, right]
+Posterior spinocerebellar tract
+Posterior transverse collateral sulcus [left, right]
+Posterolateral tract
+Precentral gyrus [left, right]: motor cortex; movement area
+Precentral sulcus (inferior part) [left, right]
+Precentral sulcus (Superior part) [left, right]
+Precuneus [left, right]
+Putamen [left, right]
+Pyramid of medulla oblongata [left, right]
+Pyramis of vermis
+Red nucleus [left, right]
+Retina [left, right]
+Rubrospinal tract
+Sclera [left, right]
+Sense organs [left, right]
+Sensory root of trigeminal nerve [left, right]
+Septal nuclei
+Septum pellucidum
+Spinal cord [left, right]
+Spinal dura
+Spinal reticular process
+Spinotectal tract
+Straight gyrus (Gyrus rectus) [left, right]
+Stria medullaris thalami [left, right]
+Stria terminalis [left, right]
+Subcentral gyrus and sulci [left, right]
+Subparietal sulcus [left, right]
+Superior cerebellar peduncle [left, right]
+Superior colliculus [left, right]
+Superior frontal gyrus [left, right]
+Superior frontal sulcus [left, right]
+Superior occipital gyri [left, right]
+Superior parietal lobule [left, right]
+Superior salivatory nucleus [left, right]
+Superior semilunar lobule [left, right]
+Superior temporal gyrus, lateral part [left, right]: hearing area
+Superior temporal sulcus [left, right]
+Supramarginal gyrus [left, right]
+Suspensory ligament of eyeball [left, right]
+Tectospinal tract
+Tectum of midbrain [left, right]
+Tegmentum of midbrain [left, right]
+Tegmentum of pons [left, right]
+Telencephalon [left, right]
+Temporal lobe [left, right]
+Temporal plane [left, right]
+Temporal pole [left, right]
+Tentorium cerebelli [left, right]
+Thalamus [left, right]
+Third ventricle
+Tonsil of cerebellum [left, right]
+Transverse frontopolar gyrus and sulcus [left, right]
+Transverse occipital sulcus [left, right]
+Transverse temporal gyri [left, right]
+Triangular part of inferior frontal gyrus [left, right]
+Tuber of vermis
+Uvula of vermis
+Vestibular nuclei [left, right]
+Vitreous body [left, right]
+White matter of diencephalon [left, right]
+White matter of spinal cord
+White matter of telencephalon [left, right]
+Wing of central lobule [left, right]

@@ -1,0 +1,266 @@
+Arteries that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Abdominal aorta: aorta
+Accessory branch of middle meningeal artery [left, right]
+Angular artery [left, right]
+Anterior basal segmental artery of left lung
+Anterior basal segmental artery of right lung
+Anterior branch of renal artery [left, right]
+Anterior cerebral artery [left, right]
+Anterior circumflex humeral artery [left, right]
+Anterior communicating artery
+Anterior deep temporal artery [left, right]
+Anterior division of internal iliac artery [left, right]
+Anterior ethmoidal artery [left, right]
+Anterior inferior cerebellar artery [left, right]
+Anterior inferior pancreaticoduodenal artery
+Anterior interventricular artery: LAD; left anterior descending; widowmaker; heart attack; left anterior descending artery; left anterior descending coronary artery
+Anterior segmental artery of left lung
+Anterior segmental artery of right lung
+Anterior septal branches of anterior ethmoidal artery [left, right]
+Anterior spinal artery [left, right]
+Anterior temporal branch [left, right]
+Anterior tibial artery [left, right]
+Aorta [left, right]
+Aortic arch: aorta; arch of aorta
+Aortic bifurcation [left, right]
+Apical segmental artery of left lung
+Apical segmental artery of right lung
+Appendicular artery
+Arcuate artery [left, right]
+Arteries of heart
+Artery of central sulcus [left, right]
+Artery of precentral sulcus [left, right]
+Artery of pterygoid canal [left, right]
+Ascending aorta: aorta
+Ascending branch of left colic artery
+Ascending pharyngeal artery [left, right]
+Axillary artery [left, right]
+Basilar artery
+Bifurcation of pulmonary trunk
+Brachial artery [left, right]
+Brachiocephalic trunk
+Branch to angular gyrus [left, right]
+Buccal artery [left, right]
+Calcaneal branches of fibular artery [left, right]
+Calcaneal branches of posterior tibial artery [left, right]
+Callosomarginal artery [left, right]
+Central retinal artery [left, right]
+Cerebral arterial circle [left, right]: circle of Willis
+Circumflex artery of heart: LCX; circumflex artery; left circumflex artery; left circumflex coronary artery
+Circumflex scapular artery [left, right]
+Coeliac trunk: celiac artery; celiac axis; celiac trunk
+Colic branch of ileocolic artery
+Common hepatic artery
+Common iliac artery [left, right]
+Common interosseous artery [left, right]
+Common palmar digital arteries [left, right]
+Common plantar digital arteries [left, right]
+Costocervical trunk [left, right]
+Deep artery of penis [left, right; male body]
+Deep brachial artery [left, right]
+Deep branch of transverse cervical artery [left, right]
+Deep cervical artery [left, right]
+Deep external pudendal artery [left, right]
+Deep femoral artery [left, right]
+Deep palmar arch [left, right]
+Deep plantar artery [left, right]
+Descending branch of lateral circumflex femoral artery [left, right]
+Descending branch of left colic artery
+Descending palatine artery [left, right]
+Distal lateral striate branches [left, right]
+Dorsal artery of penis [left, right; male body]
+Dorsal carpal anastomosis [left, right]
+Dorsal carpal branch of ulnar artery [left, right]
+Dorsal digital arteries of foot [left, right]
+Dorsal digital arteries of hand [left, right]
+Dorsal metacarpal arteries [left, right]
+Dorsal metatarsal arteries [left, right]
+Dorsalis pedis artery [left, right]: foot pulse
+External carotid artery [left, right]: carotid
+External iliac artery [left, right]
+Facial artery [left, right]
+Femoral artery [left, right]: groin pulse; superficial femoral artery
+Fibular artery [left, right]
+First posterior intercostal artery [left, right]
+Frontal branch of superficial temporal artery [left, right]
+Frontal branches of callosomarginal artery [left, right]
+Gastroduodenal artery
+Greater palatine artery [left, right]
+Ileal branch of ileocolic artery
+Ileocolic artery
+Iliacus branch of iliolumbar artery [left, right]
+Iliolumbar artery [left, right]
+Inferior alveolar artery [left, right]
+Inferior epigastric artery [left, right]
+Inferior gluteal artery [left, right]
+Inferior labial artery [left, right]
+Inferior lateral genicular artery [left, right]
+Inferior lingular artery of left lung
+Inferior lobar artery of left lung
+Inferior lobar artery of right lung
+Inferior medial genicular artery [left, right]
+Inferior mesenteric artery
+Inferior pancreaticoduodenal artery
+Inferior phrenic artery
+Inferior suprarenal artery [left, right]
+Inferior thyroid artery [left, right]
+Inferior ulnar collateral artery [left, right]
+Infra-orbital artery [left, right]
+Insular branches of middle cerebral artery (M2-segment)
+Insular branches of middle cerebral artery (M2)
+Internal carotid artery [left, right]: carotid
+Internal iliac artery [left, right]
+Internal pudendal artery [left, right]
+Internal thoracic artery [left, right]: internal mammary artery; LIMA; RIMA
+Lacrimal artery [left, right]
+Lateral basal segmental artery of left lung
+Lateral basal segmental artery of right lung
+Lateral circumflex femoral artery [left, right]
+Lateral frontobasal artery [left, right]
+Lateral mammary branches [left, right; female body]
+Lateral occipital artery [left, right]
+Lateral plantar artery [left, right]
+Lateral pontine branches of basilar artery [left, right]
+Lateral segmental artery of right lung
+Lateral tarsal artery [left, right]
+Lateral thoracic artery [left, right]
+Left colic artery
+Left common carotid artery: neck pulse; carotid
+Left coronary artery: left main; heart artery
+Left gastric artery
+Left ovarian artery [female body]: left gonadal artery
+Left pulmonary artery
+Left renal artery
+Left subclavian artery
+Left testicular artery [male body]
+Long posterior ciliary arteries [left, right]
+Lumbar arteries [left, right]
+Lumbar branch of iliolumbar artery [left, right]
+Marginal artery
+Maxillary artery [left, right]
+Medial basal segmental artery of left lung
+Medial basal segmental artery of right lung
+Medial circumflex femoral artery [left, right]
+Medial mammary branches [left, right; female body]
+Medial occipital artery [left, right]
+Medial plantar artery [left, right]
+Medial pontine branches of basilar artery [left, right]
+Medial segmental artery of right lung
+Median sacral artery
+Mental branch of inferior alveolar artery [left, right]
+Middle cerebral artery [left, right]: MCA
+Middle cerebral artery (M1-segment) [left, right]
+Middle cerebral artery (M3 segment)
+Middle cerebral artery (M3-segment)
+Middle colic artery
+Middle collateral artery [left, right]
+Middle genicular artery [left, right]
+Middle lobar artery of right lung
+Middle meningeal artery [left, right]
+Musculophrenic artery [left, right]
+Mylohyoid branch of inferior alveolar artery [left, right]
+Obturator artery [left, right]
+Occipital artery [left, right]
+Ophthalmic artery [left, right]
+Orbitofrontal branches of anterior cerebral artery [left, right]
+Palmar carpal branch of radial artery [left, right]
+Palmar metacarpal arteries [left, right]
+Parietal branches of middle cerebral artery [left, right]
+Parieto-occipital artery [left, right]
+Patellar anastomosis [left, right]
+Pectoral branches of thoraco-acromial artery [left, right]
+Perforating branches of plantar metatarsal arteries [left, right]
+Perforating femoral arteries [left, right]
+Pericallosal artery [left, right]
+Plantar arch [left, right]
+Plantar metatarsal arteries [left, right]
+Popliteal artery [left, right]
+Postcentral arterial branch [left, right]
+Posterior basal segmental artery of left lung
+Posterior basal segmental artery of right lung
+Posterior branch of renal artery [left, right]
+Posterior cerebral artery [left, right]
+Posterior circumflex humeral artery [left, right]
+Posterior communicating artery [left, right]
+Posterior deep temporal artery [left, right]
+Posterior division of internal iliac artery [left, right]
+Posterior ethmoidal artery [left, right]
+Posterior inferior cerebellar artery [left, right]
+Posterior intercostal arteries [left, right]
+Posterior interosseous artery [left, right]
+Posterior lateral nasal branches of sphenopalatine artery [left, right]
+Posterior parietal artery [left, right]
+Posterior segmental artery of left lung
+Posterior segmental artery of right lung
+Posterior septal branches of sphenopalatine artery [left, right]
+Posterior superior alveolar artery [left, right]
+Posterior temporal branch [left, right]
+Posterior tibial artery [left, right]
+Prefrontal artery [left, right]
+Proper hepatic artery
+Proper palmar digital arteries [left, right]
+Proper plantar digital arteries [left, right]
+Proximal lateral striate branches [left, right]
+Pulmonary arteries
+Radial artery [left, right]: wrist pulse
+Radial collateral artery [left, right]
+Recurrent interosseous artery [left, right]
+Right colic artery
+Right common carotid artery: neck pulse; carotid
+Right coronary artery: RCA; heart artery
+Right inferolateral branch of right coronary artery
+Right ovarian artery [female body]: right gonadal artery
+Right pulmonary artery
+Right renal artery
+Right subclavian artery
+Right testicular artery [male body]
+Second posterior intercostal artery [left, right]
+Septal branches of anterior interventricular artery
+Septal branches of posterior ethmoidal artery [left, right]
+Short posterior ciliary arteries [left, right]
+Sigmoid arteries
+Spinal branch of iliolumbar artery [left, right]
+Splenic artery
+Subcostal artery [left, right]
+Submental artery [left, right]
+Subscapular artery [left, right]
+Superficial branch of medial plantar artery [left, right]
+Superficial branch of transverse cervical artery [left, right]
+Superficial epigastric artery [left, right]
+Superficial external pudendal artery [left, right]
+Superficial palmar arch [left, right]
+Superficial temporal artery [left, right]
+Superior anorectal artery
+Superior cerebellar artery [left, right]
+Superior epigastric artery [left, right]
+Superior gluteal artery [left, right]
+Superior labial artery [left, right]
+Superior lateral genicular artery [left, right]
+Superior lingular artery of left lung
+Superior lobar artery of left lung
+Superior lobar artery of right lung
+Superior medial genicular artery [left, right]
+Superior mesenteric artery: SMA
+Superior phrenic arteries
+Superior segmental artery of left lung
+Superior segmental artery of right lung
+Superior ulnar collateral artery [left, right]
+Supra-orbital artery [left, right]
+Suprascapular artery [left, right]
+Supratrochlear artery [left, right]
+Supreme intercostal artery [left, right]
+Temporal branches of middle cerebral artery [left, right]
+Temporo-occipital branch [left, right]
+Thoracic aorta: aorta; descending aorta
+Thoraco-acromial artery [left, right]
+Thoracodorsal artery [left, right]
+Thyrocervical trunk [left, right]
+Transverse cervical artery [left, right]
+Transverse facial artery [left, right]
+Ulnar artery [left, right]
+Ulnar recurrent artery [left, right]
+Uterine artery [left, right; female body]
+Vaginal artery [left, right; female body]
+Vertebral artery [left, right]
