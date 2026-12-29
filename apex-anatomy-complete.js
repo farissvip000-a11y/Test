@@ -237,8 +237,10 @@
     var p = parts[sel]; if (!p) return [];
     var root = rootName(p.en || p.name); if (!root) return [];
     var words = root.split(' ').filter(function (w) { return w.length > 3; });
+    var selSide = sideOf(p);
     return parts.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) {
       if (o.i === sel) return false;
+      var os = sideOf(o.x); if (selSide && os && os !== selSide) return false;
       var n = norm(o.x.en || o.x.name);
       var chain = (o.x.chain || []).map(function (c) { return norm(c.en || c); }).join(' ');
       return n.indexOf(root) >= 0 || chain.indexOf(root) >= 0 ||
@@ -248,13 +250,69 @@
   function boneLandmarks(parts, sel) {
     var p = parts[sel]; if (!p) return [];
     var base = norm(p.en || p.name).replace(/\b(bone|of|the)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    var selSide = sideOf(p);
     return parts.map(function (x, i) { return { x: x, i: i }; }).filter(function (o) {
       if (o.i === sel) return false;
+      var os = sideOf(o.x); if (selSide && os && os !== selSide) return false;
       var n = norm(o.x.en || o.x.name);
       return (base && n.indexOf(base) >= 0) || (p.concept && o.x.concept === p.concept);
     }).slice(0, 60);
   }
-  window.ApexAnatomyComplete = { SUPPLY: SUPPLY, supplyFor: supplyFor, traceBranches: traceBranches, boneLandmarks: boneLandmarks, rootName: rootName, landmarkKind: landmarkKind };
+
+  function sideOf(part) {
+    var raw = String((part && (part.side || part.en || part.name)) || '').toLowerCase();
+    if (/\bleft\b|يسار/.test(raw)) return 'left';
+    if (/\bright\b|يمين/.test(raw)) return 'right';
+    return '';
+  }
+  var LESIONS = [
+    [/axillary/, 'ضعف إبعاد الكتف وخدر منطقة الشارة العسكرية فوق الدالية'],
+    [/musculocutaneous/, 'ضعف ثني المرفق واستلقاء الساعد وخدر الساعد الوحشي'],
+    [/radial|posterior interosseous/, 'سقوط الرسغ وضعف بسط الأصابع'],
+    [/median|anterior interosseous/, 'ضعف مقابلة الإبهام وعلامة اليد القردية عند الإصابة العالية'],
+    [/ulnar/, 'يد مخلبية وضعف تبعيد/تقريب الأصابع'],
+    [/long thoracic/, 'جناح لوح الكتف عند دفع الحائط'],
+    [/accessory/, 'ضعف رفع الكتف وتدوير الرأس للجهة المقابلة'],
+    [/femoral/, 'ضعف بسط الركبة وفقد منعكس الرضفة'],
+    [/obturator/, 'ضعف تقريب الفخذ'],
+    [/superior gluteal/, 'مشية ترندلنبرغ لضعف مبعدات الورك'],
+    [/inferior gluteal/, 'ضعف بسط الورك وصعوبة صعود الدرج'],
+    [/sciatic|tibial division/, 'ضعف ثني الركبة وحركات القدم بحسب مستوى الإصابة'],
+    [/common fibular|deep fibular/, 'سقوط القدم وضعف الانثناء الظهري'],
+    [/superficial fibular/, 'ضعف قلب القدم للخارج'],
+    [/tibial nerve|medial plantar|lateral plantar/, 'ضعف الانثناء الأخمصي وعضلات باطن القدم'],
+    [/phrenic/, 'شلل نصف الحجاب الحاجز وارتفاعه في الأشعة'],
+    [/facial/, 'ضعف عضلات تعبير الوجه في نفس الجهة'],
+    [/hypoglossal/, 'انحراف اللسان لجهة الإصابة عند إخراجه'],
+    [/oculomotor/, 'تدلي الجفن واتساع الحدقة والعين لأسفل وللخارج'],
+    [/trochlear/, 'ازدواج رؤية عمودي يزداد عند النظر لأسفل وللداخل'],
+    [/abducens/, 'عدم القدرة على تبعيد العين وحول إنسي']
+  ];
+  function lesionFor(nerve) {
+    var n = String(nerve || '').toLowerCase();
+    for (var i = 0; i < LESIONS.length; i++) if (LESIONS[i][0].test(n)) return LESIONS[i][1];
+    return '';
+  }
+  function attachmentsFor(name, oi) {
+    var key = norm(name).replace(/\b(left|right|bone)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!key || !oi) return [];
+    var out = [];
+    Object.keys(oi).forEach(function (muscle) {
+      var e = oi[muscle] || {};
+      var text = norm((e.origin || e.o || '') + ' ' + (e.insertion || e.i || ''));
+      if (text.indexOf(key) >= 0) out.push(muscle);
+    });
+    return out.slice(0, 40);
+  }
+  var SECTION_GUIDE = {
+    'sternal angle': 'زاوية القص: الضلع الثاني، تشعب الرغامى، وقوس الأبهر تقريبًا',
+    'transpyloric': 'بواب المعدة، عنق البنكرياس، نقير الكليتين، ونهاية الحبل الشوكي تقريبًا',
+    'subcostal': 'الضلع العاشر والقطنية الثالثة تقريبًا',
+    'umbilical': 'السرّة والقطنية الثالثة/الرابعة وتشعب الأبهر قريبًا منها',
+    'transtubercular': 'حدبتا العرف الحرقفي والعجزية الثانية تقريبًا'
+  };
+  var BRAIN_TARGETS = ['Corpus callosum','Thalamus','Hypothalamus','Cerebellum','Midbrain','Pons','Medulla','Lateral ventricle','Third ventricle','Fourth ventricle','Caudate nucleus','Putamen','Globus pallidus','Hippocampus','Amygdala'];
+  window.ApexAnatomyComplete = { SUPPLY: SUPPLY, supplyFor: supplyFor, traceBranches: traceBranches, boneLandmarks: boneLandmarks, rootName: rootName, landmarkKind: landmarkKind, sideOf: sideOf, lesionFor: lesionFor, attachmentsFor: attachmentsFor, SECTION_GUIDE: SECTION_GUIDE, BRAIN_TARGETS: BRAIN_TARGETS };
   if (typeof document === 'undefined') return;
 
   var mounted = null;
@@ -280,6 +338,7 @@
       out.appendChild(wrap);
     }
     row.append(
+      btn('✕ مسح الإبراز', function(){ var a=A(); if(a&&a.setHighlight) a.setHighlight([]); out.textContent='اتمسح الإبراز.'; }),
       btn('🌿 تتبّع الفروع', function () {
         var a = A(); if (!a || a.sel < 0) { out.textContent = 'اختر عصبًا أو وعاءً أولًا بالضغط عليه.'; return; }
         var items = traceBranches(a.parts, a.sel);
@@ -295,7 +354,7 @@
         var keys = (s.nerve + ' ' + s.artery).toLowerCase().replace(/\(.*?\)/g,'').split(/[^a-z]+/).filter(function(w){return w.length>4 && ['nerve','artery','branch','branches','division','group'].indexOf(w)<0;});
         var hits = a.parts.map(function(x,i){return {x:x,i:i};}).filter(function(o){ var n=(o.x.en||'').toLowerCase(); return keys.some(function(w){return n.indexOf(w)>=0;}) && /nerve|artery|plexus/.test(n); }).slice(0,40);
         hl(hits, true);
-        out.textContent = 'العصب: ' + s.nerve + ' · الشريان: ' + s.artery + ' (' + (s.source==='documented'?'موثق':'قاعدة حجرة قياسية') + ' بصياغة APEX)' + (hits.length ? ' — أبرزت ' + hits.length + ' عصبًا/وعاءً محمّلًا على المجسم.' : ' — العصب/الشريان غير محمّل في النظام الحالي فلا إبراز.');
+        out.textContent = 'العصب: ' + s.nerve + ' · الشريان: ' + s.artery + (lesionFor(s.nerve) ? ' · إصابة العصب: ' + lesionFor(s.nerve) : '') + ' (' + (s.source==='documented'?'موثق':'قاعدة حجرة قياسية') + ' بصياغة APEX)' + (hits.length ? ' — أبرزت ' + hits.length + ' عصبًا/وعاءً محمّلًا على المجسم.' : ' — العصب/الشريان غير محمّل في النظام الحالي فلا إبراز.');
         if (hits.length) list(hits, '');
       }),
       btn('📍 علامات العظمة', function () {
@@ -303,12 +362,14 @@
         var lm = boneLandmarks(a.parts, a.sel); hl(lm, true);
         out.textContent = lm.length ? ('أبرزت ' + lm.length + ' علامة/جزءًا مسمى على المجسم: ') : '';
         list(lm, 'لا أجزاء مسماة مرتبطة في بيانات النموذج.');
+        var att = attachmentsFor(a.parts[a.sel].en || a.parts[a.sel].name, window.APEX_MUSCLE_OI);
+        if (att.length) out.appendChild(el('div', 'small', 'عضلات ترتبط هنا بحسب Origin/Insertion: ' + att.join('، ')));
       }),
       btn('✂️ مقاطع جاهزة', function () {
         var a = A(); if (!a) return;
         out.textContent = '';
         [['Transverse · sternal angle (تقريبي)',1,0.78],['Transverse · transpyloric (تقريبي)',1,0.62],['Transverse · subcostal (تقريبي)',1,0.56],['Transverse · umbilical (تقريبي)',1,0.47],['Transverse · transtubercular (تقريبي)',1,0.38],['Sagittal · median',0,0.5],['Sagittal · parasagittal kidney (تقريبي)',0,0.72],['Coronal · mid-axillary (تقريبي)',2,0.5],['Coronal · transpyloric (تقريبي)',2,0.62],['إيقاف المقطع',-1,0.5]].forEach(function (s) {
-          out.appendChild(btn(s[0], function () { a.setClip(s[1] >= 0, s[2], Math.max(0, s[1])); }));
+          out.appendChild(btn(s[0], function () { a.setClip(s[1] >= 0, s[2], Math.max(0, s[1])); var g=Object.keys(SECTION_GUIDE).filter(function(k){return s[0].indexOf(k)>=0;})[0]; if(g) out.appendChild(el('div','small','عند هذا المستوى: '+SECTION_GUIDE[g]+' (دليل تقريبي).')); }));
         });
         var sl = el('input'); sl.type = 'range'; sl.min = '0'; sl.max = '100'; sl.value = '50';
         sl.setAttribute('aria-label', 'مستوى المقطع');
@@ -321,6 +382,16 @@
         out.textContent = 'فتحت الحواس/الدماغ. مستويات محورية مشتقة من النموذج (ليست MRI حقيقيًا): ';
         [['Centrum semiovale (تقريبي)',0.88],['Corona radiata / insula (تقريبي)',0.76],['Basal ganglia / thalamus (تقريبي)',0.64],['Midbrain (تقريبي)',0.52],['Pons (تقريبي)',0.42],['Medulla (تقريبي)',0.32]].forEach(function (lv) {
           out.appendChild(btn(lv[0], function () { setTimeout(function () { if (A()) A().setClip(true, lv[1], 1); }, 600); }));
+        });
+        BRAIN_TARGETS.forEach(function (name) {
+          out.appendChild(btn(name, function () {
+            setTimeout(function () {
+              var aa = A(); if (!aa) return;
+              var hits = aa.parts.map(function(x,i){return {x:x,i:i};}).filter(function(o){return norm(o.x.en||o.x.name).indexOf(norm(name))>=0;});
+              if (!hits.length) { out.appendChild(el('div','small',name+': غير موجود في الحزمة المحملة — لا اختراع.')); return; }
+              hl(hits, false); aa.choose(hits[0].i, true);
+            }, 700);
+          }));
         });
       }),
       btn('🩻 أشعة مشتقة + صورتك', function () {
@@ -349,6 +420,12 @@
         var op = el('input'); op.type='range'; op.min='10'; op.max='100'; op.value='100'; op.setAttribute('aria-label','شفافية صورتك');
         op.oninput=function(){ img.style.opacity=op.value/100; };
         out.append(file, inv, op);
+        var con=el('input'); con.type='range'; con.min='50'; con.max='200'; con.value='100'; con.setAttribute('aria-label','تباين صورتك');
+        var bri=el('input'); bri.type='range'; bri.min='50'; bri.max='150'; bri.value='100'; bri.setAttribute('aria-label','سطوع صورتك');
+        var rot=0;
+        function applyImg(){ img.style.filter='contrast('+(con.value/100)+') brightness('+(bri.value/100)+')'; img.style.transform='rotate('+rot+'deg)'; }
+        con.oninput=applyImg; bri.oninput=applyImg;
+        out.append(con,bri,btn('تدوير صورتك',function(){rot=(rot+90)%360;applyImg();}),btn('تصفير صورة الأشعة',function(){rot=0;con.value='100';bri.value='100';op.value='100';img.style.opacity='1';applyImg();}));
         [['AP أمامي',0],['PA خلفي',Math.PI],['Lateral جانبي',Math.PI/2],['Oblique مائل',Math.PI/4]].forEach(function(v){
           out.appendChild(btn(v[0], function(){ var aa=A(); if(aa&&aa.goto) aa.goto({yaw:v[1],pitch:0.05,dist:aa.fitDist(),t:aa.bounds.c.slice()}); }));
         });

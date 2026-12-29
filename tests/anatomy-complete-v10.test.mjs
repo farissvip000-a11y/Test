@@ -21,4 +21,12 @@ const src=fs.readFileSync(new URL('../apex-anatomy-complete.js',import.meta.url)
 t(!/speechSynthesis/.test(src),'no pronunciation');
 t(src.includes('setHighlight'),'highlight on model');
 t(src.includes('transpyloric')&&src.includes('Basal ganglia')&&src.includes('Lateral'),'named levels/views');
+
+t(A.sideOf({en:'Left median nerve'})==='left','side left');
+const sided=[{en:'Left median nerve'},{en:'Recurrent branch of left median nerve'},{en:'Recurrent branch of right median nerve'}];
+t(A.traceBranches(sided,0).length===1,'trace same side only');
+t(A.lesionFor('Radial nerve').includes('سقوط الرسغ'),'radial lesion');
+t(A.lesionFor('unknown')==='','lesion no invention');
+t(A.attachmentsFor('Deltoid tuberosity',oi).length>=1,'attachments deltoid tuberosity');
+t(Object.keys(A.SECTION_GUIDE).length>=5&&A.BRAIN_TARGETS.length>=12,'guides');
 console.log('anatomy-complete',n,'PASS');
