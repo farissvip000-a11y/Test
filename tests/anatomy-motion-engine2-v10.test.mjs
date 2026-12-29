@@ -14,7 +14,7 @@ const vt = readFileSync(new URL('../apex-vt.js', import.meta.url), 'utf8');
 let n = 0; const ok = (c, m) => { assert.ok(c, m); n++; };
 const sk = E.buildSkeleton([]);
 const C = sk.centers;
-ok(E.SEGMENTS.length === 32, '32 segments');
+ok(E.SEGMENTS.length === 34, '34 segments (clavicle+scapula split)');
 ok(MOVES.length === 64 && MOVES.every(m => E.DOF[m.id]), 'all 64 movements mapped to a DOF');
 // old engine deleted, not patched over
 ok(!vt.includes('vSideOk') && !vt.includes('shellOk') && !vt.includes('jointPivot'),
@@ -38,7 +38,7 @@ ok(after('hip-abd', 45, 1, C.shankR, 'shankR')[0] > C.shankR[0] + 0.15, 'hip-abd
 // return moves: pose at joint value = counterpart pose at same value
 for (const [a, b, seg] of [['elbow-flex', 'elbow-ext', 'handR'],
   ['shoulder-abd', 'shoulder-add', 'forearmR'], ['knee-flex', 'knee-ext', 'footR'],
-  ['hip-abd', 'hip-add', 'shankR'], ['scap-elev', 'scap-depress', 'girdleR'],
+  ['hip-abd', 'hip-add', 'shankR'], ['scap-elev', 'scap-depress', 'scapulaR'],
   ['thumb-flex', 'thumb-ext', 'thumbR'], ['rib-elev', 'rib-depress', 'ribs']]) {
   const pa = after(a, 40, 1, [0.3, 0.2, 0], seg), pb = after(b, 40, 1, [0.3, 0.2, 0], seg);
   ok(Math.hypot(pa[0] - pb[0], pa[1] - pb[1], pa[2] - pb[2]) < 1e-9,
@@ -57,8 +57,8 @@ ok(after('ankle-dorsi', 20, 1, [0.09, -0.95, 0.15], 'footR')[1] > -0.93, 'dorsif
 ok(after('ankle-plantar', 50, 1, [0.09, -0.95, 0.15], 'footR')[1] < -1.0, 'plantarflexion toes down');
 ok(after('toe-flex', 45, 1, [0.115, -0.96, 0.15], 'toesDistR')[1] < -0.97, 'toe flexion curls down');
 // scapular glide: elevation lifts the shoulder, protraction moves it anterior
-ok(after('scap-elev', 15, 1, C.upperArmR, 'girdleR')[1] > C.upperArmR[1] + 0.025, 'scap-elev lifts shoulder');
-ok(after('scap-protract', 20, 1, C.upperArmR, 'girdleR')[2] > C.upperArmR[2] + 0.03, 'scap-protract anterior');
+ok(after('scap-elev', 15, 1, C.upperArmR, 'scapulaR')[1] > C.upperArmR[1] + 0.025, 'scap-elev lifts shoulder');
+ok(after('scap-protract', 20, 1, C.upperArmR, 'scapulaR')[2] > C.upperArmR[2] + 0.03, 'scap-protract anterior');
 // trunk flexion anterior, extension posterior (distributed lumbar+thoracic)
 ok(after('trunk-flex', 60, 1, [0, 0.69, 0], 'thoracic')[2] > 0.25, 'trunk-flex anterior');
 ok(after('trunk-ext', 25, 1, [0, 0.69, 0], 'thoracic')[2] < -0.1, 'trunk-ext posterior');
@@ -68,11 +68,11 @@ ok(!cls('Latissimus dorsi muscle').allowed.includes('thighR'), 'latissimus never
 ok(cls('Latissimus dorsi muscle').penalized.includes('upperArmR'), 'latissimus belly penalised from arm');
 ok(JSON.stringify(cls('Rotatores').allowed) === JSON.stringify(['lumbar', 'thoracic', 'neck']),
   'rotatores axial only');
-ok(!cls('Skin of leg').allowed.some(s => /girdle|upperArm|forearm/.test(s)), 'leg skin never joins arm/scapula');
+ok(!cls('Skin of leg').allowed.some(s => /clavicle|scapula|upperArm|forearm/.test(s)), 'leg skin never joins arm/scapula');
 ok(!cls('Investing abdominal fascia').allowed.some(s => /thigh|shank|upperArm/.test(s)),
   'abdominal fascia never joins a limb');
 ok(cls('Humerus').rigid === 'upperArmR' && cls('Femur').rigid === 'thighR' &&
-   cls('Scapula').rigid === 'girdleR', 'bones rigid to their segment');
+   cls('Scapula').rigid === 'scapulaR' && cls('Clavicle').rigid === 'clavicleR', 'bones rigid to their segment');
 ok(cls('Dorsum of hand').allowed.includes('handR'), 'hand skin follows hand (no detached hand)');
 // latissimus belly barely moves during shoulder adduction; insertion tip follows arm
 const latCls = cls('Latissimus dorsi muscle');
@@ -97,7 +97,7 @@ for (const en of ['Latissimus dorsi muscle', 'Biceps brachii', 'Skin of trunk', 
   const c = cls(en);
   for (const pt of [[0.2, 0.4, 0], [0.1, -0.5, 0.05], [0, 0.5, -0.1]]) {
     const skv = E.skinVertex(c, pt, sk);
-    ok(skv[2] >= 0 && skv[2] <= 0.5 && skv[0] >= 0 && skv[0] < 32, en + ' weight valid');
+    ok(skv[2] >= 0 && skv[2] <= 0.5 && skv[0] >= 0 && skv[0] < E.SEGMENTS.length, en + ' weight valid');
   }
 }
 console.log(`anatomy-motion-engine2 ${n}/${n} PASS`);

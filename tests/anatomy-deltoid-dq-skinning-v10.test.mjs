@@ -18,9 +18,9 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // DQ blend endpoints reproduce the rigid transforms exactly
 const w180 = E.fk(E.poseForMove('shoulder-flex', 180, 1, sk));
 const p = [0.24, 0.58, 0.05];
-ok(dist(E.applyT(E.blendTransforms(w180.girdleR, w180.upperArmR, 0), p),
-        E.applyT(w180.girdleR, p)) < 1e-9, 'DQ w=0 is girdle rigid');
-ok(dist(E.applyT(E.blendTransforms(w180.girdleR, w180.upperArmR, 1), p),
+ok(dist(E.applyT(E.blendTransforms(w180.scapulaR, w180.upperArmR, 0), p),
+        E.applyT(w180.scapulaR, p)) < 1e-9, 'DQ w=0 is scapula rigid');
+ok(dist(E.applyT(E.blendTransforms(w180.scapulaR, w180.upperArmR, 1), p),
         E.applyT(w180.upperArmR, p)) < 1e-9, 'DQ w=1 is upperArm rigid');
 // continuity across the weight range at 180deg: no tear between neighbours
 for (const [mv, deg] of [['shoulder-flex', 180], ['shoulder-abd', 180],
@@ -39,7 +39,7 @@ for (const [mv, deg] of [['shoulder-flex', 180], ['shoulder-abd', 180],
   ok(Math.abs(mid[0]) < 0.6 && mid[1] > -0.2 && mid[1] < 1.1,
      mv + ' ' + deg + ' blended vertex inside body envelope');
 }
-// deltoid vertices follow girdle/upperArm and end overhead in flexion,
+// deltoid vertices follow clavicle/scapula/upperArm and end overhead in flexion,
 // hand carried with the arm (not detached)
 const delt = E.classify({ en: 'Clavicular part of deltoid muscle', side: 'right', center: [0.22, 0.58, 0.02] });
 const dPt = E.transformPoint(delt, [0.26, 0.52, 0.04], sk, w180);

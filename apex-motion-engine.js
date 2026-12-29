@@ -3,8 +3,8 @@
    The old engine rotated every vertex below a pivot Y with regex segment
    matching and linear position blending — that produced ghost sheets,
    detached hands and trunk skin swinging with the arm. It is replaced by:
-   1. A real kinematic skeleton: 32 segments in a parent tree
-      (pelvis→lumbar→thoracic→neck→head, girdle→upperArm→forearm→hand→
+   1. A real kinematic skeleton: 34 segments in a parent tree
+      (pelvis→lumbar→thoracic→neck→head, clavicle→scapula→upperArm→forearm→hand→
       fingers/thumb, thigh→shank→foot→toes), joint centres derived at
       runtime from the named bones of the Z-Anatomy model itself.
    2. Forward kinematics with quaternions; coupled motion is anatomical
@@ -68,8 +68,8 @@
   /* ---------- segment tree ---------- */
   var SEG = [
     'pelvis', 'lumbar', 'thoracic', 'ribs', 'neck', 'head', 'jaw',
-    'girdleR', 'upperArmR', 'forearmR', 'handR', 'fingersProxR', 'fingersDistR', 'thumbR',
-    'girdleL', 'upperArmL', 'forearmL', 'handL', 'fingersProxL', 'fingersDistL', 'thumbL',
+    'clavicleR', 'scapulaR', 'upperArmR', 'forearmR', 'handR', 'fingersProxR', 'fingersDistR', 'thumbR',
+    'clavicleL', 'scapulaL', 'upperArmL', 'forearmL', 'handL', 'fingersProxL', 'fingersDistL', 'thumbL',
     'thighR', 'shankR', 'footR', 'toesProxR', 'toesDistR',
     'thighL', 'shankL', 'footL', 'toesProxL', 'toesDistL',
     'coccyx'];
@@ -78,7 +78,8 @@
     pelvis: null, lumbar: 'pelvis', thoracic: 'lumbar', ribs: 'thoracic',
     neck: 'thoracic', head: 'neck', jaw: 'head', coccyx: 'pelvis' };
   ['R', 'L'].forEach(function (s) {
-    PARENT['girdle' + s] = 'thoracic'; PARENT['upperArm' + s] = 'girdle' + s;
+    PARENT['clavicle' + s] = 'thoracic'; PARENT['scapula' + s] = 'clavicle' + s;
+    PARENT['upperArm' + s] = 'scapula' + s;
     PARENT['forearm' + s] = 'upperArm' + s; PARENT['hand' + s] = 'forearm' + s;
     PARENT['fingersProx' + s] = 'hand' + s; PARENT['fingersDist' + s] = 'fingersProx' + s;
     PARENT['thumb' + s] = 'hand' + s;
@@ -90,7 +91,7 @@
   var RADIUS = { pelvis: 0.115, lumbar: 0.105, thoracic: 0.125, ribs: 0.15,
     neck: 0.055, head: 0.085, jaw: 0.045, coccyx: 0.03 };
   ['R', 'L'].forEach(function (s) {
-    RADIUS['girdle' + s] = 0.05; RADIUS['upperArm' + s] = 0.052;
+    RADIUS['clavicle' + s] = 0.035; RADIUS['scapula' + s] = 0.045; RADIUS['upperArm' + s] = 0.052;
     RADIUS['forearm' + s] = 0.042; RADIUS['hand' + s] = 0.038;
     RADIUS['fingersProx' + s] = 0.02; RADIUS['fingersDist' + s] = 0.016;
     RADIUS['thumb' + s] = 0.02; RADIUS['thigh' + s] = 0.075;
@@ -109,7 +110,8 @@
       coccyx: [0, 0.015, -0.085] };
     [1, -1].forEach(function (sgn) {
       var s = sgn > 0 ? 'R' : 'L';
-      C['girdle' + s] = [0.02 * sgn, 0.645, 0.01];
+      C['clavicle' + s] = [0.018 * sgn, 0.64, 0.01]; /* sternoclavicular joint */
+      C['scapula' + s] = [0.185 * sgn, 0.65, -0.04]; /* acromioclavicular joint */
       C['upperArm' + s] = [0.205 * sgn, 0.615, -0.03];
       C['forearm' + s] = [0.265 * sgn, 0.295, -0.03];
       C['hand' + s] = [0.30 * sgn, 0.01, 0.0];
@@ -134,7 +136,13 @@
       jaw: [C.jaw, [0, 0.78, 0.05]], coccyx: [C.coccyx, [0, -0.02, -0.09]] };
     ['R', 'L'].forEach(function (s) {
       var sgn = s === 'R' ? 1 : -1;
-      cap['girdle' + s] = [C['girdle' + s], C['upperArm' + s]];
+      cap['clavicle' + s] = [C['clavicle' + s], C['scapula' + s]];
+      /* scapula is a plate on the thorax, not the clavicle line: its
+         primary capsule is the medial border (superior -> inferior
+         angle, measured on the Z-Anatomy scapula bbox); capsuleSets
+         adds spine/acromion + lateral border so every scapular muscle
+         vertex weights to the scapula it actually sits on. */
+      cap['scapula' + s] = [[0.075 * sgn, 0.64, -0.11], [0.10 * sgn, 0.475, -0.10]];
       cap['upperArm' + s] = [C['upperArm' + s], C['forearm' + s]];
       cap['forearm' + s] = [C['forearm' + s], C['hand' + s]];
       cap['hand' + s] = [C['hand' + s], C['fingersProx' + s]];
@@ -205,7 +213,16 @@
     if (t12) C.thoracic = [0, t12.bbox.a[1], -0.04];
     if (c7) C.neck = [0, c7.bbox.b[1], -0.04];
     if (atlas) C.head = [0, atlas.bbox.b[1] - 0.01, -0.03];
-    return { centers: C, capsules: capsules(C) };
+    var caps = capsules(C), sets = {};
+    Object.keys(caps).forEach(function (k) { sets[k] = [caps[k]]; });
+    ['R', 'L'].forEach(function (s) {
+      var sgn = s === 'R' ? 1 : -1;
+      sets['scapula' + s].push(
+        [[0.075 * sgn, 0.625, -0.125], [0.195 * sgn, 0.655, -0.045]], /* spine -> acromion */
+        [[0.195 * sgn, 0.60, -0.06], [0.10 * sgn, 0.475, -0.10]],    /* lateral border */
+        [[0.075 * sgn, 0.64, -0.11], [0.195 * sgn, 0.60, -0.06]]);   /* superior border */
+    });
+    return { centers: C, capsules: caps, capsuleSets: sets };
   }
 
   /* ---------- forward kinematics ---------- */
@@ -231,9 +248,9 @@
      segmentKey: 'girdle'|'upperArm'|... (side appended), or axial name.
      Return movements pose the canonical DOF at the joint value. */
   var DOF = {
-    'scap-elev': ['girdle', 'scapElev'], 'scap-depress': ['girdle', 'scapElev'],
-    'scap-protract': ['girdle', 'scapProtract'], 'scap-retract': ['girdle', 'scapProtract'],
-    'scap-uprot': ['girdle', 'scapUprot'], 'scap-downrot': ['girdle', 'scapUprot'],
+    'scap-elev': ['scapula', 'scapElev'], 'scap-depress': ['scapula', 'scapElev'],
+    'scap-protract': ['scapula', 'scapProtract'], 'scap-retract': ['scapula', 'scapProtract'],
+    'scap-uprot': ['scapula', 'scapUprot'], 'scap-downrot': ['scapula', 'scapUprot'],
     'shoulder-flex': ['upperArm', [1, 0, 0], -1], 'shoulder-ext': ['upperArm', [1, 0, 0], 1],
     'shoulder-abd': ['upperArm', [0, 0, 1], 1], 'shoulder-add': ['upperArm', [0, 0, 1], 1],
     'shoulder-medrot': ['upperArm', 'longUp', -1], 'shoulder-latrot': ['upperArm', 'longUp', 1],
@@ -288,23 +305,45 @@
       (pose[seg] = pose[seg] || []).push(
         { center: center, axis: axis, deg: deg, trans: trans || null });
     };
+    /* Shoulder girdle as two real bones (Fariss screenshot 2026-12-29:
+       one rigid girdle rotating about the glenoid tore the scapula off
+       its muscles and dragged the clavicle's sternal end off the
+       sternum). Clavicle elevates/retracts about the sternoclavicular
+       joint (its medial end never leaves the sternum); the scapula
+       upwardly rotates about the acromioclavicular joint around an
+       axis normal to the scapular plane, posteriorly tilts and glides
+       anteriorly round the ribs, so the inferior angle wraps the
+       thorax instead of jutting laterally into air. */
+    var addScapularUpward = function (scapDeg, clavYaw) {
+      var k = scapDeg / 60;
+      add('clavicle' + s, C['clavicle' + s], mirrorAxis([0, 0, 1], sideSign), 22 * k);
+      add('clavicle' + s, C['clavicle' + s], mirrorAxis([0, 1, 0], sideSign), (clavYaw == null ? -6 : clavYaw) * k);
+      /* Upward rotation stays in the elevation plane so the humerus
+         reaches the announced angle exactly; the anterior glide
+         translation (not an out-of-plane tilt) wraps the inferior
+         angle round the ribs. */
+      add('scapula' + s, C['scapula' + s], mirrorAxis([0, 0, 1], sideSign),
+          38 * k, [-0.015 * sideSign * k, 0, 0.035 * k]);
+    };
     var d = DOF[moveId];
     if (!d) return pose;
     var segKey = d[0], kind = d[1];
     if (kind === 'scapElev') {
       var k = jointDeg / 15;
-      add('girdle' + s, C['upperArm' + s], [0, 0, 1],
-          sideSign * jointDeg * 0.35, [0, 0.035 * k, 0]);
+      add('clavicle' + s, C['clavicle' + s], mirrorAxis([0, 0, 1], sideSign), 10 * k);
+      add('scapula' + s, C['scapula' + s], mirrorAxis([0, 0, 1], sideSign),
+          3 * k, [0, 0.01 * k, 0]);
       return pose;
     }
     if (kind === 'scapProtract') {
       var k2 = jointDeg / 20;
-      add('girdle' + s, [0, C.neck[1], -0.02], mirrorAxis([0, 1, 0], sideSign),
-          -jointDeg, [0.012 * sideSign * k2, 0, 0.03 * k2]);
+      add('clavicle' + s, C['clavicle' + s], mirrorAxis([0, 1, 0], sideSign), -14 * k2);
+      add('scapula' + s, [0, 0.55, -0.02], mirrorAxis([0, 1, 0], sideSign),
+          -jointDeg * 0.35, [0.01 * sideSign * k2, 0, 0.01 * k2]);
       return pose;
     }
     if (kind === 'scapUprot') {
-      add('girdle' + s, C['upperArm' + s], mirrorAxis([0, 0, 1], sideSign), jointDeg);
+      addScapularUpward(jointDeg);
       return pose;
     }
     if (kind === 'jawProtract') {
@@ -348,8 +387,8 @@
          remainder; in flexion the girdle rotation is visual coupling and
          does not subtract from the flexion angle. */
       var scap = Math.min(60, (jointDeg - 30) * 0.4);
-      add('girdle' + s, C['upperArm' + s], mirrorAxis([0, 0, 1], sideSign),
-          moveId === 'shoulder-flex' ? scap * 0.5 : scap);
+      addScapularUpward(moveId === 'shoulder-flex' ? scap * 0.5 : scap,
+          moveId === 'shoulder-flex' ? 0 : -6);
       if (moveId !== 'shoulder-flex') deg = d[2] * (jointDeg - scap);
     }
     add(seg, C[seg], ax, deg);
@@ -390,14 +429,15 @@
     var s = sideOf(p);
     var c = p.center || [0, 0, 0];
     var axial = ['pelvis', 'lumbar', 'thoracic', 'ribs', 'neck', 'head'];
-    var armChain = ['girdle' + s, 'upperArm' + s, 'forearm' + s, 'hand' + s,
+    var armChain = ['clavicle' + s, 'scapula' + s, 'upperArm' + s, 'forearm' + s, 'hand' + s,
                     'fingersProx' + s, 'fingersDist' + s, 'thumb' + s];
     var legChain = ['thigh' + s, 'shank' + s, 'foot' + s,
                     'toesProx' + s, 'toesDist' + s];
     var R = function (seg) { return { allowed: [seg], rigid: seg }; };
     var A = function (list) { return { allowed: list, rigid: null }; };
     /* bones: rigid to their segment */
-    if (/^scapula$|^clavicle$/.test(en)) return R('girdle' + s);
+    if (/^scapula$/.test(en)) return R('scapula' + s);
+    if (/^clavicle$/.test(en)) return R('clavicle' + s);
     if (/^humerus$/.test(en)) return R('upperArm' + s);
     if (/^ulna$/.test(en)) return R('forearm' + s);
     if (/^radius$/.test(en)) return A(['forearm' + s, 'hand' + s]);
@@ -427,11 +467,12 @@
     if (TRUNK_MUSCLE.test(en)) {
       var list = axial.slice();
       if (/trapezius|rhomboid|serratus|levator scapulae|pectoralis minor|subclavius/.test(en))
-        list.push('girdle' + s);
+        list.push('scapula' + s);
+      if (/trapezius|subclavius/.test(en)) list.push('clavicle' + s);
       if (/latissimus|pectoralis major/.test(en)) {
         /* belly stays with the trunk; only the humeral tendon tip may
            follow the arm (penalised score in skinVertex) */
-        list.push('girdle' + s, 'upperArm' + s);
+        list.push('clavicle' + s, 'upperArm' + s);
         return { allowed: list, rigid: null, penalized: ['upperArm' + s] };
       }
       if (/intercostal|diaphragm|levatores|serratus posterior|transversus thoracis/.test(en))
@@ -441,12 +482,14 @@
       return A(list);
     }
     if (ARM_MUSCLE.test(en)) {
-      if (/supraspinatus|infraspinatus|teres|subscapularis|deltoid/.test(en))
-        return A(['girdle' + s, 'upperArm' + s]);
+      if (/deltoid/.test(en))
+        return A(['clavicle' + s, 'scapula' + s, 'upperArm' + s]);
+      if (/supraspinatus|infraspinatus|teres|subscapularis/.test(en))
+        return A(['scapula' + s, 'upperArm' + s]);
       if (/coracobrachialis/.test(en))
-        return A(['girdle' + s, 'upperArm' + s]);
+        return A(['scapula' + s, 'upperArm' + s]);
       if (/biceps brachii|triceps brachii|brachialis/.test(en))
-        return A(['girdle' + s, 'upperArm' + s, 'forearm' + s]);
+        return A(['scapula' + s, 'upperArm' + s, 'forearm' + s]);
       if (/pronator|supinator|brachioradialis|flexor carpi|extensor carpi|palmaris|flexor digitorum|extensor digitorum|extensor indicis|extensor digiti|flexor pollicis|extensor pollicis|abductor pollicis/.test(en))
         return A(['forearm' + s, 'hand' + s, 'fingersProx' + s, 'fingersDist' + s, 'thumb' + s]);
       if (/pollicis|thenar|opponens pollicis|adductor pollicis/.test(en))
@@ -471,7 +514,7 @@
     if (/\b(head|neck|face|scalp|nuchal|occipital region|frontal region)\b/.test(en))
       return A(['neck', 'head']);
     if (/\b(thorax|thoracic|abdomen|abdominal|back|lumbar|perineal|pelvic|inguinal|axillary|pectoral|scapular|infrascapular|interscapular|vertebral| sacral)\b/.test(en))
-      return A(axial.concat(['girdle' + s]));
+      return A(axial.concat(['clavicle' + s, 'scapula' + s]));
     /* position fallback */
     var ax = Math.abs(c[0]), y = c[1];
     if (y > 0.78) return A(['neck', 'head']);
@@ -501,7 +544,7 @@
         !/\b(arm|forearm|elbow|wrist|hand|finger|thumb|thigh|leg|knee|ankle|foot|toe|heel|crural|gluteal|thorax|abdomen|abdominal|back|lumbar|pectoral|scapular|head|neck|face|scalp)\b/.test(en)) {
       var s = sideOf(p);
       cls.allowed = ['pelvis','lumbar','thoracic','ribs','neck','head',
-        'girdle'+s,'upperArm'+s,'forearm'+s,'hand'+s,'fingersProx'+s,'fingersDist'+s,'thumb'+s,
+        'clavicle'+s,'scapula'+s,'upperArm'+s,'forearm'+s,'hand'+s,'fingersProx'+s,'fingersDist'+s,'thumb'+s,
         'thigh'+s,'shank'+s,'foot'+s,'toesProx'+s,'toesDist'+s];
       cls.bilateral = true;
     }
@@ -527,8 +570,17 @@
     for (var i = 0; i < cls.allowed.length; i++) {
       var seg = cls.allowed[i];
       if (cls.bilateral && /[RL]$/.test(seg)) seg = seg.slice(0, -1) + vs;
-      var d = Math.max(0.004, distToCapsule(p, caps[seg]) - (RADIUS[seg] || 0.05));
-      var score = 1 / (d * d * d);
+      var set = (skeleton.capsuleSets && skeleton.capsuleSets[seg]) || [caps[seg]];
+      var dc = Infinity;
+      for (var j = 0; j < set.length; j++) dc = Math.min(dc, distToCapsule(p, set[j]));
+      /* Soft capsule falloff: the old clamp made every point inside a
+         fat axial capsule tie at the floor, so trapezius/serratus
+         vertices sitting ON the scapula weighted to thorax and tore
+         away from it (Fariss screenshot 2026-12-29). Distance itself
+         now discriminates, and the wider floor spreads the blend
+         across the tendon instead of a one-vertex cliff. */
+      var d = 0.02 + Math.max(0, dc - (RADIUS[seg] || 0.05)) + 0.3 * dc;
+      var score = 1 / (d * d);
       if (cls.penalized && cls.penalized.indexOf(seg) >= 0) score *= 0.12;
       if (!best || score > best.score) { second = best; best = { seg: seg, score: score }; }
       else if (!second || score > second.score) second = { seg: seg, score: score };
@@ -617,13 +669,13 @@
   }
   function skeletonKey(skeleton) {
     if (!skeleton || !skeleton.centers) return 'none';
-    return SEG.map(function (seg) {
+    return api.VERSION + '|' + SEG.map(function (seg) {
       return skeleton.centers[seg].map(function (v) { return (+v).toFixed(4); }).join(',');
     }).join('|');
   }
 
   var api = {
-    VERSION: 'motion-engine-3', SEGMENTS: SEG, SEG_INDEX: IDX, PARENT: PARENT,
+    VERSION: 'motion-engine-4', SEGMENTS: SEG, SEG_INDEX: IDX, PARENT: PARENT,
     restCenters: restCenters, buildSkeleton: buildSkeleton, fk: fk,
     poseForMove: poseForMove, classify: classify, skinVertex: skinVertex,
     transformPoint: transformPoint, applyT: applyT, DOF: DOF,
