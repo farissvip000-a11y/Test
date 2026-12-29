@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "86ddf22d08d72d44b6f309ba382e2e829f005fc0",
+ "zolai_report_path": "outbox/report-10-motion-engine2-2026-12-29.md",
+ "report_committed_at": "2026-12-29T08:24:17Z",
+ "report_content_sha": "70b7bbba4a453071ce2fd33dd877b82a3bd7fe1360c21cc66762e6dc820156c3",
+ "report_blob_sha": "e0b09a240a16280ce40cfbfc1c8e3e8f84f64951",
+ "gate_checked_at": "2026-12-29T10:24:50.674061+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
