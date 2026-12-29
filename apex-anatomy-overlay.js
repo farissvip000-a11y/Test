@@ -40,7 +40,7 @@
     vendor: 'living-trial/vendor/',
     index: 'apex-anatomy-overlay-index.json',
     packDirs: ['anatomy/', 'living-trial/models/'],
-    cacheName: 'apex-anatomy-bp3d-v2',
+    cacheName: 'apex-anatomy-za-v1',
     samehMap: 'sameh-overlay-map.json'
   }, window.APEX_ANATOMY_OVERLAY_CONFIG || {});
   try {
@@ -66,6 +66,7 @@
         return { fj: it[0], en: it[1], ar: it[2], side: it[3], sys: it[4], pack: doc.packs[it[5]] };
       });
       byFj = new Map(INDEX.map(function (x) { return [x.fj, x]; }));
+      Object.keys(doc.legacy || {}).forEach(function (oldId) { var hit = byFj.get(doc.legacy[oldId]); if (hit && !byFj.has(oldId)) byFj.set(oldId, hit); });
       try { var c2 = await caches.open(CFG.cacheName); await c2.put(CFG.index, new Response(txt)); } catch (e) { /* optional */ }
       return INDEX;
     })();
@@ -1270,7 +1271,7 @@
         // isolate the requested structures only
         items.filter(function (x) { return packMap[x.pack] === pack; }).forEach(function (x) {
           var node = null;
-          gltf.scene.traverse(function (o) { if (!node && o.name === x.fj) node = o; });
+          gltf.scene.traverse(function (o) { if (!node && (o.name === x.fj || (o.geometry && o.geometry.name === x.fj))) node = o; });
           if (!node) throw new Error(L('لم توجد البنية ', 'Structure not found in pack: ') + x.fj);
           var clone = node.clone(true); clone.userData.fj = x.fj; clone.traverse(function (o) { o.userData.fj = x.fj; });
           var partIdx = 0;
@@ -1295,8 +1296,8 @@
         S.beatOn = !reduced;
         if (els.beatBtn) { els.beatBtn.setAttribute('aria-pressed', String(S.beatOn)); els.beatBtn.textContent = S.beatOn ? L('❤️ النبض: يعمل', '❤️ Beat: on') : L('❤️ النبض: متوقف', '❤️ Beat: off'); }
         els.banner.textContent = '';
-        els.banner.append(h('div', { class: 'scaffold', text: L('قلب مركّب من أجزاء BodyParts3D الحقيقية (جدران وتجاويف شفافة وصمامات وأوعية كبرى) — لا توجد عضلة قلب واحدة ولا تأمور ولا جهاز توصيل في المصدر، فلم يُخترع شيء. النبض حركة مشتقة تعليمية 72/دقيقة. اضغط أي جزء لاسمه وحده والبقية شفافة.',
-          'Composite heart from real BodyParts3D parts (walls, translucent cavities, valves, great vessels) — no single heart mesh, pericardium or conduction system exists in the source, so nothing was invented. Beat is derived educational motion at 72/min. Tap any part for its name only; the rest go transparent.') }));
+        els.banner.append(h('div', { class: 'scaffold', text: L('قلب مركّب من أجزاء Z-Anatomy الحقيقية (جدران وتجاويف شفافة وصمامات وأوعية كبرى) — لا توجد عضلة قلب واحدة ولا تأمور ولا جهاز توصيل في المصدر، فلم يُخترع شيء. النبض حركة مشتقة تعليمية 72/دقيقة. اضغط أي جزء لاسمه وحده والبقية شفافة.',
+          'Composite heart from real Z-Anatomy parts (walls, translucent cavities, valves, great vessels) — no single heart mesh, pericardium or conduction system exists in the source, so nothing was invented. Beat is derived educational motion at 72/min. Tap any part for its name only; the rest go transparent.') }));
         els.banner.hidden = false;
       } else if (!S.sameh) { els.banner.hidden = true; }
       if (opts.primaryFj) {
@@ -1309,7 +1310,7 @@
       els.load.hidden = true;
       setTitle(S.heart ? L('القلب — اضغط أي جزء لاسمه', 'Heart — tap any part for its name') : L('عضو مستدعى — اضغطه لإظهار الاسم', 'Structure summoned — tap it to reveal its name'),
         items.map(function (x) { return x.fj; }).join(', ') + ' · ' + packs.join(' · ') + ' · ' + S.loadMs + 'ms · ' + S.tris.toLocaleString() + ' tris');
-      els.foot.textContent = 'BodyParts3D © DBCLS · CC BY 4.0 · ' + L('المصدر: ', 'from: ') + (S.packFrom || '') + ' · ' + S.loadMs + 'ms';
+      els.foot.textContent = 'Z-Anatomy CC BY-SA 4.0 (derived from BodyParts3D © DBCLS) · ' + L('المصدر: ', 'from: ') + (S.packFrom || '') + ' · ' + S.loadMs + 'ms';
       items.forEach(function (x) { pushRecent(x.fj); });
       if (!opts.noSave) savePageLink(items.map(function (x) { return x.fj; }), S.sameh ? S.sameh.id : null);
       ensureLoop(); armHeadAutoHide();
