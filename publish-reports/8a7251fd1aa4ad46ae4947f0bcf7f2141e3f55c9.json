@@ -1,7 +1,7 @@
 {
  "zolai_report_commit": "8a7251fd1aa4ad46ae4947f0bcf7f2141e3f55c9",
  "zolai_report_path": "reports/report-10-skin-card-2026-12-29.md",
- "report_committed_at": "2026-12-29T05:49:56Z",
+ "report_committed_at": "2026-12-29T05:49:36Z",
  "report_content_sha": "50eb7a7f112b0bcc0204478020c60dcaee45c7a17480dc75c788e340808a5175",
  "report_blob_sha": "36f9b4914e78bc22d115a75befdc0e3807d29af9",
  "gate_checked_at": "2026-12-29T05:49:56.869356+00:00",
