@@ -1412,7 +1412,16 @@
           return { text: mine.reply.text || '', reply: mine.reply, message: mine };
         } // v5.333 audio-only replies (TTS) complete too
         if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
-        if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
+        if (opts.onStatus) {
+          /* v10 Fariss «ماف رد لشنو»: waiting must say WHERE the task
+             is — still queued on the relay, or claimed and being
+             worked on — with elapsed time, never a bare spinner. */
+          var mins = Math.floor((Date.now() - askStarted) / 60000);
+          var elapsed = mins > 0 ? ' — مرّت ' + mins + ' دقيقة' : '';
+          opts.onStatus(mine && mine.state === 'claimed'
+            ? 'استلمها ' + name() + ' وبيشتغل عليها الآن… الرد بيصلك هنا أول ما يجهز' + elapsed
+            : 'الطلب وصل الوسيط وبانتظار استلام ' + name() + '…' + elapsed);
+        }
         return sleepAbort(POLL_FAST_MS, opts.signal).then(poll); // v10 Fariss: generation wait also checks every 5s (light+ETag)
       }).catch(function (e) {
         /* v5.351: one failed poll (network drop) must not kill a job
