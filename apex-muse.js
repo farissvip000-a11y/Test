@@ -23,9 +23,11 @@
   var DEFAULT_NAME = 'Muse'; // v5.331 Fariss: generic name is Muse; «زولاي» only for Fariss (his saved/heartbeat name), each user names their own Muse
   var MAX_FILE = 100 * 1024 * 1024, MAX_TEXT = 20000; // v5.323: 100MB files both ways, chunked + resumable
   /* v5.319 fast check: starts the moment the chat button is pressed.
-     v5.391 data-quiet: 4s while a reply is awaited, 60s idle-open, 15min background, light+ETag payloads
-     (304 = almost no data), stops on close/hidden, error backoff. */
-  var POLL_FAST_MS = 4000, POLL_IDLE_MS = 60000, POLL_BACKOFF_MS = 60000, POLL_BG_MS = 900000; /* v5.391 data-quiet: waiting 4s, panel idle 60s, background 15min */
+     v10 Fariss 2026-12-29 «عايز كل 5 ثواني»: inbox checked every 5s
+     whenever the app is visible (panel open or closed). Data guard:
+     light payload + ETag (304 = headers only, no body), in-flight
+     dedupe, stops while hidden, failure backoff 5→10→20→30s cap. */
+  var POLL_FAST_MS = 5000, POLL_IDLE_MS = 5000, POLL_BACKOFF_MS = 30000, POLL_BG_MS = 5000; /* v10: 5s visible check, ETag-light, hidden=off, backoff cap 30s */
 
   /* ---------- pure helpers (unit-tested in Node) ---------- */
   function cleanName(n) {
@@ -124,9 +126,10 @@
   function isInternalMsg(m) { return !!(m && (m.internal || /^feat-/.test(String(m.client_id || '')) || /^\[مهمة ميزة/.test(String(m.text || '')))); }
   function visibleMsgs(list) { return (list || []).filter(function (m) { return !isInternalMsg(m); }); }
   function pollDelay(list, failures) {
-    if (failures > 0) return Math.min(POLL_BACKOFF_MS, 3000 * Math.pow(2, Math.min(failures - 1, 3)));
-    var waiting = (list || []).some(function (m) { return m.state === 'pending' || m.state === 'claimed' || m.state === 'queued_offline'; });
-    return waiting ? POLL_FAST_MS : POLL_IDLE_MS;
+    /* v10 Fariss «كل 5 ثواني»: fixed 5s cadence; failures back off
+       5→10→20→30s (data guard on a dead route), success resets to 5s. */
+    if (failures > 0) return Math.min(POLL_BACKOFF_MS, POLL_FAST_MS * Math.pow(2, Math.min(failures - 1, 3)));
+    return POLL_FAST_MS;
   }
   /* v5.321: sniff attachment mime from base64 magic so images render
      INSIDE the bubble (WhatsApp-style), never as a blank white box. */
@@ -1341,7 +1344,7 @@
         } // v5.333 audio-only replies (TTS) complete too
         if (Date.now() > deadline) { var et = new Error('تأخر رد ' + name() + ' — الطلب محفوظ في دردشة Muse وسيظهر الرد هناك'); et.code = 'muse-timeout'; throw et; }
         if (opts.onStatus) opts.onStatus('بانتظار رد ' + name() + ' داخل APEX…');
-        return sleepAbort(Date.now() - askStarted < 60000 ? POLL_FAST_MS : Date.now() - askStarted < 300000 ? 8000 : 15000, opts.signal).then(poll); // v5.391 data-quiet poll cadence
+        return sleepAbort(POLL_FAST_MS, opts.signal).then(poll); // v10 Fariss: generation wait also checks every 5s (light+ETag)
       }).catch(function (e) {
         /* v5.351: one failed poll (network drop) must not kill a job
            whose reply may already be on its way — keep polling until
@@ -1480,6 +1483,7 @@
     '.amr-viewer img{max-width:100%;max-height:100%;border-radius:10px}',
     '.amr-send{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:0;display:grid;place-items:center;background:#6948CC;color:#fff;cursor:pointer;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
     '.amr-send:disabled{opacity:.55}',
+    '[dir="rtl"] .amr-send svg{transform:scaleX(-1)}', /* Fariss 2026-12-29: send arrow was reversed in Arabic RTL */
     '.amr-foot{align-items:center}',
     '.amr-foot textarea{flex:1;min-width:0;min-height:42px;height:42px;max-height:120px;border:0;border-radius:22px;padding:10px 15px;line-height:1.45;overflow-y:auto;font:inherit;background:var(--surface2,#fff);color:inherit;resize:none;box-shadow:0 1px 3px rgba(10,8,40,.2)}',
     '.amr-form{display:flex;flex-direction:column;gap:10px}.amr-form label{font-weight:700;font-size:.9rem}',
@@ -2907,15 +2911,17 @@
   addEventListener('online', function () { renderStatus(); pollFailures = 0; flushOutbox().then(function () { return resumeUploads(); }).then(function () { return refreshInbox(); }); });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { clearTimeout(pollTimer); pollTimer = null; }
-    else if (panel.classList.contains('open')) refreshInbox();
+    else refreshInbox(); /* v10: back to visible = immediate check, then 5s cadence */
   });
   addEventListener('focus', function () { if (panel.classList.contains('open') && !document.hidden) refreshInbox(); });
   addEventListener('offline', function () { renderStatus(); scheduleOutboxRetry(); });
   window.__apexMuse = { flush: flushOutbox, open: open, refresh: refreshInbox };
   renderFab();
   /* v5.322: the Muse pill is alone and renames itself automatically —
-     a slow light check (ETag, ~no data) learns the user's Muse name
-     from heartbeat/inbox even while the chat is closed. */
+     a light check (ETag, ~no data) learns the user's Muse name
+     from heartbeat/inbox even while the chat is closed.
+     v10 Fariss «كل 5 ثواني»: same 5s cadence with the panel closed,
+     but only while the app is visible; hidden = zero polls (data). */
   setInterval(function () {
     if (configured() && !document.hidden && !panel.classList.contains('open')) refreshInbox(); // v5.416: try relay, don't trust onLine
   }, POLL_BG_MS);

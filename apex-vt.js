@@ -2036,7 +2036,18 @@ async function render(root) {
           const regionOk = region === 'arm' ? (p.center[1] > -0.52 && !legName) : region === 'leg' ? (p.center[1] < 0.35 && !armName) : true;
           const shell = /fascia|skin|region|dorsum|palmar|dorsal surfaces|nail|aponeurosis/i.test(en) && !/tensor/i.test(en);
           const limbGeo = p.center[1] < pivot[1] + 0.06 && (region === 'arm' ? Math.abs(p.center[0]) >= 0.2 : region === 'leg' ? (Math.abs(p.center[0]) >= 0.08 && Math.abs(p.center[0]) <= 0.27) : false); /* lateral limb only — trunk (x<0.2) and the other limb never join */
-          const shellOk = shell && (region !== 'axial' || p.center[1] > pivot[1] - 0.12); /* axial shell near pivot only — leg skin never ghosts */
+          /* Fariss 2026-12-29 latissimus screenshot: a huge grey ghost
+             sheet rotated beside the body — trunk/abdominal/thoracic
+             shell (investing abdominal fascia, lateral thorax, lumbar
+             and infrascapular regions) joined shoulder adduction just
+             for being shell. Shell joins a limb movement ONLY when it
+             is that limb's own skin/fascia by name; axial shell only
+             near the pivot and never a whole-trunk sheet. */
+          const armShell = /\b(arm|forearm|elbow|wrist|hand|finger|thumb|deltoid|brachial|antebrachial|palmar|nail)\b/i.test(en);
+          const legShell = /\b(thigh|leg|knee|ankle|foot|toe|heel|plantar|crural|femoral)\b|fascia lata/i.test(en);
+          const sheetH = p.bbox ? (p.bbox.b[1] - p.bbox.a[1]) : 0;
+          const shellOk = shell && (region === 'arm' ? armShell : region === 'leg' ? legShell
+            : (p.center[1] > pivot[1] - 0.12 && sheetH <= 0.38));
           const inSeg = regionOk && ((!mv.seg || mv.seg.test(en)) || shellOk || limbGeo) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
           const pos = p.items[0].pos; const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
           for (let v = 0; v < seg.vc; v++) { const vx = pos[v * 3], y = pos[v * 3 + 1]; const o = (seg.v0 + v) * 4;
@@ -2650,7 +2661,14 @@ async function render(root) {
           if (d > bd) { bd = d; bi = v; } }
         return [pos[bi*3], pos[bi*3+1], pos[bi*3+2]]; };
       const a = far(p.center), b = far(a);
-      return a[1] >= b[1] ? { origin: a, insertion: b } : { origin: b, insertion: a }; };
+      /* Sheet/trunk muscles can insert ABOVE their origin (latissimus
+         into the humerus, SCM into the mastoid): when the insertion
+         text names a superior landmark and the origin a trunk one,
+         the higher endpoint is the insertion, not the origin. */
+      const insHigh = !!(oi && /mastoid|occipital|mandible|clavicle|acromion|intertubercular|greater tubercle|lesser tubercle|humerus/i.test(oi.d.i || '')
+        && /sternum|spinous|iliac|rib|thoracolumbar|sacrum|vertebra|transverse process/i.test(oi.d.o || ''));
+      const hi = a[1] >= b[1] ? a : b, lo = a[1] >= b[1] ? b : a;
+      return insHigh ? { origin: lo, insertion: hi } : { origin: hi, insertion: lo }; };
     function drawOI(ctx, W, H) { if (!oiShow || quiz) return;
       const p = parts[oiShow.i]; if (!p || !effVisible(p)) return;
       const so = anchorScreen(oiShow.origin, p), si = anchorScreen(oiShow.insertion, p);

@@ -120,6 +120,7 @@
     '.axd-comp>button{flex:0 0 auto!important;min-width:0!important;max-width:72px!important;white-space:normal!important}',
     '.axd-send,.axd-comp .amr-send{flex:0 0 46px!important;width:46px!important;height:46px!important;min-height:46px!important;border-radius:50%!important;padding:0!important;display:grid;place-items:center;font-size:20px;background:#6948CC!important;color:#fff!important;border:0!important;box-shadow:0 2px 8px rgba(80,50,180,.4)}',
     '.axd-send span{display:none}',
+    '[dir="rtl"] .axd-send svg,[dir="rtl"] .axv-ib[data-a="sendtxt"] svg{transform:scaleX(-1)}', /* Fariss 2026-12-29: send arrow reversed in RTL (Muse/Gemini/Zolai/voice composers) */
     /* themes wrap onto visible rows; no chip is pushed off either edge */
     '.axd-bar{display:flex;gap:6px;align-items:center;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important;padding:6px 10px;flex:none;flex-wrap:wrap!important;overflow:hidden!important}',
     '.axd-bar button{flex:0 1 auto!important;max-width:100%!important;min-width:0!important;white-space:normal!important;overflow-wrap:anywhere;border:1px solid rgba(0,0,0,.15);background:rgba(255,255,255,.85);color:#1E1B3A;border-radius:999px;min-height:36px;padding:4px 12px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}',
