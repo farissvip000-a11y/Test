@@ -1,0 +1,28 @@
+{
+ "zolai_report_commit": "4e9f1f696d81412eab01284e701dcdc60e7bbe36",
+ "zolai_report_path": "outbox/report-10-selection-translate-bar-2026-12-29.md",
+ "report_committed_at": "2026-12-29T10:10:43Z",
+ "report_content_sha": "d4ef8c10b92ae38d5e1883c0b555c61405a28625ae9968938f06ed675c5074c2",
+ "report_blob_sha": "5f4cb5f3a57b5db130b23873dd76d2db520ee460",
+ "gate_checked_at": "2026-12-29T10:11:15Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "10",
+ "base_commit": "afb1b87b84e2e3a35dd4b27b49432fe19f340a3b",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.31"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.31"
+ },
+ "tests": {
+  "summary": "selection-translate-bar 7/7, syntax PASS, precache PASS; see zolai report",
+  "report_path": "outbox/report-10-selection-translate-bar-2026-12-29.md"
+ }
+}
