@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "f4b9456ac214e20eefe219fdd432d83f222fa8b9",
+ "zolai_report_path": "outbox/report-10-hbd-motion-assembly-2026-12-29.md",
+ "report_committed_at": "2026-12-29T11:53:22Z",
+ "report_content_sha": "0a3541df9a97390c0f740279462f397841546cc2131eb20f44ff00692793f7a4",
+ "report_blob_sha": "c41b32aafee71f24736b4efc412c108cfec9a447",
+ "gate_checked_at": "2026-12-29T13:53:28.673164+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
