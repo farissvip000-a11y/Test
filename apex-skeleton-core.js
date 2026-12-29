@@ -148,6 +148,9 @@
       if (j) j.dofs.forEach(function (d, i) {
         var deg = self.angles[j.id][i];
         if (id.slice(-1) === 'L' && d[2] === 'z') deg = -deg;
+        /* Flexion is forward (+Z): a positive x-rotation would swing
+           a downward limb backward, so x DOFs apply negated. */
+        if (d[2] === 'x' && !/^knee/.test(j.id)) deg = -deg; /* knee flexion is backward */
         q = qMul(q, qAxis(d[2], deg));
       });
       var origin = parent ? parent.end : [0, 1.0, 0];
@@ -178,13 +181,218 @@
     });
     return errors;
   }
-  var api = { BONES: BONES, JOINTS: JOINTS, Skeleton: Skeleton, validate: validate, clamp: clamp };
+  /* ---- Stage 2: muscle tracks bound to THIS skeleton ----
+     Hand-authored attachments (bone + fraction along bone + outward
+     offset), labelled derived — never template-generated, never
+     invented structures. A muscle exists only with both ends on real
+     bones of the tree; its track bends around the joint it crosses,
+     shortens when it is the prime mover and thickens volume-
+     preserving. Actions are existing joint movements only. */
+  /* [id, nameEn, nameAr, originBone, oFrac, oOut, insBone, iFrac, iOut,
+      actions: [joint, dof, dir(+1/-1), labelEn, labelAr, targetDeg]] */
+  function M(id, en, ar, ob, of, oo, ib, inf, io, acts) {
+    return { id: id, en: en, ar: ar, origin: { bone: ob, frac: of, out: oo },
+      insertion: { bone: ib, frac: inf, out: io }, actions: acts };
+  }
+  var MUSCLES = [
+    M('rectus-abdominis', 'Rectus abdominis', 'المستقيمة البطنية', 'pelvis', 0.9, 0.05, 'thorax', 0.15, 0.06,
+      [['lumbar', 0, 1, 'Trunk flexion', 'ثني الجذع', 45]]),
+    M('erector-spinae', 'Erector spinae', 'ناصبة العمود الفقري', 'pelvis', 0.7, -0.05, 'thorax', 0.8, -0.05,
+      [['lumbar', 0, -1, 'Trunk extension', 'بسط الجذع', -25]]),
+    M('sternocleidomastoid', 'Sternocleidomastoid', 'القصية الترقوية الخشائية', 'thorax', 0.95, 0.05, 'skull', 0.25, -0.03,
+      [['neck', 1, 1, 'Neck rotation', 'تدوير الرقبة', 60], ['neck', 0, 1, 'Neck flexion', 'ثني الرقبة', 35]])
+  ];
+  ['R', 'L'].forEach(function (s) {
+    MUSCLES.push(
+      M('deltoid' + s, 'Deltoid ' + s, 'الدالية', 'scapula' + s, 0.1, 0.05, 'humerus' + s, 0.45, 0.04,
+        [['shoulder' + s, 0, 1, 'Shoulder abduction', 'تبعيد الكتف', 150],
+         ['shoulder' + s, 1, 1, 'Shoulder flexion', 'ثني الكتف', 120]]),
+      M('pectoralis-major' + s, 'Pectoralis major ' + s, 'الصدرية الكبرى', 'thorax', 0.75, 0.07, 'humerus' + s, 0.18, 0.04,
+        [['shoulder' + s, 1, 1, 'Shoulder flexion', 'ثني الكتف', 90],
+         ['shoulder' + s, 2, 1, 'Shoulder medial rotation', 'تدوير الكتف إنسيًا', 60]]),
+      M('latissimus-dorsi' + s, 'Latissimus dorsi ' + s, 'الظهرية العريضة', 'lumbar', 0.2, -0.05, 'humerus' + s, 0.15, -0.03,
+        [['shoulder' + s, 1, -1, 'Shoulder extension', 'بسط الكتف', -45],
+         ['shoulder' + s, 2, 1, 'Shoulder medial rotation', 'تدوير الكتف إنسيًا', 50]]),
+      M('trapezius' + s, 'Trapezius ' + s, 'شبه المنحرفة', 'neck', 0.6, -0.04, 'scapula' + s, 0.15, -0.03,
+        [['scapulothoracic' + s, 0, 1, 'Scapular upward rotation', 'دوران اللوح لأعلى', 45],
+         ['scapulothoracic' + s, 1, -1, 'Scapular retraction', 'سحب اللوح', -12]]),
+      M('serratus-anterior' + s, 'Serratus anterior ' + s, 'المنشارية الأمامية', 'thorax', 0.45, 0.06, 'scapula' + s, 0.7, -0.02,
+        [['scapulothoracic' + s, 1, 1, 'Scapular protraction', 'دفع اللوح', 12],
+         ['scapulothoracic' + s, 0, 1, 'Scapular upward rotation', 'دوران اللوح لأعلى', 40]]),
+      M('biceps-brachii' + s, 'Biceps brachii ' + s, 'ذات الرأسين العضدية', 'scapula' + s, 0.35, 0.04, 'radius' + s, 0.12, 0.03,
+        [['elbow' + s, 0, 1, 'Elbow flexion', 'ثني المرفق', 140],
+         ['radioulnar' + s, 0, 1, 'Supination', 'استلقاء الساعد', 70],
+         ['shoulder' + s, 1, 1, 'Shoulder flexion', 'ثني الكتف', 60]]),
+      M('brachialis' + s, 'Brachialis ' + s, 'العضدية', 'humerus' + s, 0.65, 0.04, 'ulna' + s, 0.1, 0.03,
+        [['elbow' + s, 0, 1, 'Elbow flexion', 'ثني المرفق', 140]]),
+      M('triceps-brachii' + s, 'Triceps brachii ' + s, 'ثلاثية الرؤوس العضدية', 'humerus' + s, 0.3, -0.06, 'ulna' + s, 0.02, -0.06,
+        [['elbow' + s, 0, -1, 'Elbow extension', 'بسط المرفق', 0],
+         ['shoulder' + s, 1, -1, 'Shoulder extension', 'بسط الكتف', -40]]),
+      M('brachioradialis' + s, 'Brachioradialis ' + s, 'العضدية الكعبرية', 'humerus' + s, 0.8, 0.04, 'radius' + s, 0.9, 0.03,
+        [['elbow' + s, 0, 1, 'Elbow flexion', 'ثني المرفق', 120]]),
+      M('pronator-teres' + s, 'Pronator teres ' + s, 'الكابة المدورة', 'humerus' + s, 0.95, 0.04, 'radius' + s, 0.5, 0.03,
+        [['radioulnar' + s, 0, -1, 'Pronation', 'كب الساعد', -70]]),
+      M('supinator' + s, 'Supinator ' + s, 'المستلقية', 'ulna' + s, 0.15, -0.03, 'radius' + s, 0.2, -0.02,
+        [['radioulnar' + s, 0, 1, 'Supination', 'استلقاء الساعد', 70]]),
+      M('flexor-carpi-radialis' + s, 'Flexor carpi radialis ' + s, 'مثنية الرسغ الكعبرية', 'humerus' + s, 0.97, 0.04, 'hand' + s, 0.15, 0.03,
+        [['wrist' + s, 0, 1, 'Wrist flexion', 'ثني الرسغ', 70]]),
+      M('extensor-carpi-radialis' + s, 'Extensor carpi radialis longus ' + s, 'باسطة الرسغ الكعبرية الطويلة', 'humerus' + s, 0.85, -0.04, 'hand' + s, 0.15, -0.03,
+        [['wrist' + s, 0, -1, 'Wrist extension', 'بسط الرسغ', -60]]),
+      M('iliopsoas' + s, 'Iliopsoas ' + s, 'الحرقفية القطنية', 'lumbar', 0.5, 0.05, 'femur' + s, 0.1, 0.04,
+        [['hip' + s, 0, 1, 'Hip flexion', 'ثني الورك', 110]]),
+      M('gluteus-maximus' + s, 'Gluteus maximus ' + s, 'الألوية الكبرى', 'pelvis', 0.55, -0.06, 'femur' + s, 0.22, -0.04,
+        [['hip' + s, 0, -1, 'Hip extension', 'بسط الورك', -25],
+         ['hip' + s, 2, -1, 'Hip lateral rotation', 'تدوير الورك وحشيًا', -40]]),
+      M('gluteus-medius' + s, 'Gluteus medius ' + s, 'الألوية الوسطى', 'pelvis', 0.35, 0.05, 'femur' + s, 0.06, 0.05,
+        [['hip' + s, 1, 1, 'Hip abduction', 'تبعيد الورك', 40]]),
+      M('adductor-magnus' + s, 'Adductor magnus ' + s, 'المقربة الكبرى', 'pelvis', 0.85, 0.02, 'femur' + s, 0.55, -0.02,
+        [['hip' + s, 1, -1, 'Hip adduction', 'تقريب الورك', -20]]),
+      M('rectus-femoris' + s, 'Rectus femoris ' + s, 'المستقيمة الفخذية', 'pelvis', 0.75, 0.05, 'tibia' + s, 0.08, 0.05,
+        [['knee' + s, 0, -1, 'Knee extension', 'بسط الركبة', 0],
+         ['hip' + s, 0, 1, 'Hip flexion', 'ثني الورك', 90]]),
+      M('vastus-lateralis' + s, 'Vastus lateralis ' + s, 'المتسعة الوحشية', 'femur' + s, 0.2, 0.05, 'tibia' + s, 0.08, 0.04,
+        [['knee' + s, 0, -1, 'Knee extension', 'بسط الركبة', 0]]),
+      M('biceps-femoris' + s, 'Biceps femoris ' + s, 'ذات الرأسين الفخذية', 'pelvis', 0.9, -0.05, 'fibula' + s, 0.05, -0.03,
+        [['knee' + s, 0, 1, 'Knee flexion', 'ثني الركبة', 125],
+         ['hip' + s, 0, -1, 'Hip extension', 'بسط الورك', -20]]),
+      M('semitendinosus' + s, 'Semitendinosus ' + s, 'نصف الوترية', 'pelvis', 0.9, -0.04, 'tibia' + s, 0.15, 0.03,
+        [['knee' + s, 0, 1, 'Knee flexion', 'ثني الركبة', 125]]),
+      M('gastrocnemius' + s, 'Gastrocnemius ' + s, 'التوأمية الساقية', 'femur' + s, 0.95, -0.05, 'foot' + s, 0.08, -0.04,
+        [['ankle' + s, 0, -1, 'Plantarflexion', 'ثني الكاحل أخمصيًا', -45],
+         ['knee' + s, 0, 1, 'Knee flexion', 'ثني الركبة', 60]]),
+      M('soleus' + s, 'Soleus ' + s, 'النعلية', 'tibia' + s, 0.2, -0.05, 'foot' + s, 0.08, -0.04,
+        [['ankle' + s, 0, -1, 'Plantarflexion', 'ثني الكاحل أخمصيًا', -45]]),
+      M('tibialis-anterior' + s, 'Tibialis anterior ' + s, 'الظنبوبية الأمامية', 'tibia' + s, 0.25, 0.05, 'foot' + s, 0.45, 0.03,
+        [['ankle' + s, 0, 1, 'Dorsiflexion', 'ثني الكاحل ظهريًا', 18]])
+    );
+  });
+  var muscleById = {};
+  MUSCLES.forEach(function (m) { muscleById[m.id] = m; });
+
+  function attachPoint(pose, att) {
+    var p = pose[att.bone], b = boneById[att.bone];
+    var base = [p.origin[0] + p.dir[0] * b.len * att.frac,
+                p.origin[1] + p.dir[1] * b.len * att.frac,
+                p.origin[2] + p.dir[2] * b.len * att.frac];
+    var out = qRot(p.q, [0, 0, att.out]);
+    return [base[0] + out[0], base[1] + out[1], base[2] + out[2]];
+  }
+  /* Track: origin -> via (pushed away from the crossed joint centre so
+     the belly bends around it, never cuts through) -> insertion. */
+  function muscleTrack(skel, muscle) {
+    var pose = skel.pose();
+    var o = attachPoint(pose, muscle.origin);
+    var i = attachPoint(pose, muscle.insertion);
+    var mid = [(o[0] + i[0]) / 2, (o[1] + i[1]) / 2, (o[2] + i[2]) / 2];
+    var jc = pose[muscle.insertion.bone].origin;
+    /* Wrap point: joint centre pushed to the muscle's own side
+       (anterior flexors / posterior extensors) in the proximal
+       bone frame, blended with the belly midpoint — the track
+       bends around the joint instead of cutting through it. */
+    var parentId = boneById[muscle.insertion.bone].parent;
+    var side = muscle.origin.out >= 0 ? 1 : -1;
+    var wrap = qRot(parentId ? pose[parentId].q : [0, 0, 0, 1], [0, 0, side * 0.09]);
+    var via = [mid[0] * 0.65 + (jc[0] + wrap[0]) * 0.35, mid[1] * 0.65 + (jc[1] + wrap[1]) * 0.35,
+               mid[2] * 0.65 + (jc[2] + wrap[2]) * 0.35];
+    function dist(a, b) { return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); }
+    var len = dist(o, via) + dist(via, i);
+    return { origin: o, via: via, insertion: i, length: len };
+  }
+  var restLengths = null;
+  function muscleState(skel, muscle) {
+    if (!restLengths) {
+      restLengths = {};
+      var rest = new Skeleton();
+      MUSCLES.forEach(function (m) { restLengths[m.id] = muscleTrack(rest, m).length; });
+    }
+    var t = muscleTrack(skel, muscle);
+    var ratio = t.length / restLengths[muscle.id];
+    return { track: t, ratio: ratio, shorteningPct: (1 - ratio) * 100,
+      thickness: clamp(Math.sqrt(1 / Math.max(ratio, 0.4)), 0.7, 1.6) };
+  }
+  /* ---- Stage 3: movement choice — a muscle with several actions
+     asks first («عايز ياتو حركة؟»); nothing plays unchosen. ---- */
+  function actionsFor(muscleId) {
+    var m = muscleById[muscleId];
+    return m ? m.actions.map(function (a, idx) {
+      return { index: idx, joint: a[0], dof: a[1], dir: a[2], en: a[3], ar: a[4], target: a[5] };
+    }) : [];
+  }
+  /* ---- Stage 4: timing + roles. One clock, phases in order, speed
+     from range (never one duration for every movement), roles per
+     individual muscle: prime / synergist / stabilizer / antagonist. */
+  function rolesFor(muscleId, action) {
+    var roles = {};
+    MUSCLES.forEach(function (m) {
+      var same = m.actions.some(function (a) { return a[0] === action.joint && a[1] === action.dof && a[2] === action.dir; });
+      var opposite = m.actions.some(function (a) { return a[0] === action.joint && a[1] === action.dof && a[2] === -action.dir; });
+      var crosses = m.actions.some(function (a) { return a[0] === action.joint; });
+      roles[m.id] = m.id === muscleId ? 'prime' : same ? 'synergist' : opposite ? 'antagonist' : crosses ? 'stabilizer' : 'rest';
+    });
+    return roles;
+  }
+  function movementPlan(muscleId, actionIndex) {
+    var acts = actionsFor(muscleId), a = acts[actionIndex || 0];
+    if (!a) return null;
+    var j = jointById[a.joint], d = j.dofs[a.dof];
+    var target = clamp(a.target, d[3], d[4]);
+    var range = Math.abs(target);
+    var main = clamp(range / 30, 0.8, 5); /* ~30°/s educational pace */
+    var phases = [
+      { id: 'setup', ar: 'تهيئة', sec: 0.4 },
+      { id: 'stabilize', ar: 'تثبيت', sec: 0.4 },
+      { id: 'main', ar: 'الحركة', sec: main },
+      { id: 'hold', ar: 'إمساك', sec: 0.8 },
+      { id: 'eccentric', ar: 'رجوع متحكم', sec: main * 1.2 },
+      { id: 'rest', ar: 'راحة', sec: 0.4 }
+    ];
+    return { muscle: muscleId, action: a, target: target, phases: phases,
+      total: phases.reduce(function (s, p) { return s + p.sec; }, 0),
+      roles: rolesFor(muscleId, a) };
+  }
+  function minJerk(t) { t = clamp(t, 0, 1); return t * t * t * (10 - 15 * t + 6 * t * t); }
+  /* Sample the plan at time t (seconds): joint angle + phase + role
+     activation 0..1 per role. Pure and testable. */
+  function samplePlan(plan, t) {
+    var acc = 0, phase = plan.phases[plan.phases.length - 1], local = 1;
+    for (var k = 0; k < plan.phases.length; k++) {
+      if (t <= acc + plan.phases[k].sec) { phase = plan.phases[k]; local = (t - acc) / plan.phases[k].sec; break; }
+      acc += plan.phases[k].sec;
+    }
+    var frac = phase.id === 'main' ? minJerk(local)
+      : phase.id === 'hold' ? 1
+      : phase.id === 'eccentric' ? 1 - minJerk(local)
+      : phase.id === 'rest' ? 0 : 0;
+    var act = { prime: 0, synergist: 0, stabilizer: 0, antagonist: 0, rest: 0 };
+    if (phase.id === 'stabilize') { act.stabilizer = 0.6; act.prime = 0.2; }
+    if (phase.id === 'main') { act.prime = 0.4 + 0.6 * Math.sin(Math.PI * clamp(local, 0, 1)); act.synergist = act.prime * 0.7; act.stabilizer = 0.6; act.antagonist = 0.15; }
+    if (phase.id === 'hold') { act.prime = 0.8; act.synergist = 0.55; act.stabilizer = 0.6; }
+    if (phase.id === 'eccentric') { act.prime = 0.6; act.synergist = 0.4; act.stabilizer = 0.5; act.antagonist = 0.1; }
+    return { phase: phase.id, phaseAr: phase.ar, angle: plan.target * frac, activation: act };
+  }
+  function validateMuscles() {
+    var errors = [];
+    MUSCLES.forEach(function (m) {
+      if (!boneById[m.origin.bone]) errors.push(m.id + ' origin bone missing');
+      if (!boneById[m.insertion.bone]) errors.push(m.id + ' insertion bone missing');
+      if (!m.actions.length) errors.push(m.id + ' has no action');
+      m.actions.forEach(function (a) {
+        var j = jointById[a[0]];
+        if (!j || !j.dofs[a[1]]) errors.push(m.id + ' action joint missing ' + a[0]);
+        else if (a[5] < j.dofs[a[1]][3] || a[5] > j.dofs[a[1]][4]) errors.push(m.id + ' target outside ROM');
+      });
+    });
+    return errors;
+  }
+  var api = { BONES: BONES, JOINTS: JOINTS, MUSCLES: MUSCLES, Skeleton: Skeleton, validate: validate, validateMuscles: validateMuscles, muscleState: muscleState, actionsFor: actionsFor, movementPlan: movementPlan, samplePlan: samplePlan, rolesFor: rolesFor, clamp: clamp };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   global.ApexSkeletonCore = api;
 
   /* ---- In-flow panel (browser only; nothing floats) ---- */
   if (typeof document === 'undefined') return;
   var skel = new Skeleton(), open = false;
+  var layers = { skin: true, muscles: true, bones: true };
+  var selectedMuscle = 'biceps-brachiiR', activePlan = null, activeSample = null, playRaf = 0;
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -216,7 +424,32 @@
     var pose = skel.pose();
     function px(p) { return [W / 2 + p[0] * H * 0.42, H * 0.96 - p[1] * H * 0.42]; }
     ctx.lineCap = 'round';
-    BONES.forEach(function (b) {
+    /* Stage 5: skin/fascia capsules follow the same bones — one body,
+       nothing fixed while its bone moves, nothing torn. */
+    if (layers.skin) BONES.forEach(function (b) {
+      var p = pose[b[0]], a = px(p.origin), c = px(p.end);
+      ctx.strokeStyle = 'rgba(232,196,160,0.20)';
+      ctx.lineWidth = /thorax|pelvis/.test(b[0]) ? 64 : /femur|humerus/.test(b[0]) ? 34 : 24;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(c[0], c[1]); ctx.stroke();
+    });
+    /* Stage 2/4: muscle tracks origin->via->insertion, coloured by
+       role and live activation, thickening as they shorten. */
+    if (layers.muscles) MUSCLES.forEach(function (m) {
+      var st = muscleState(skel, m), t = st.track;
+      var role = activePlan ? activePlan.roles[m.id] : (m.id === selectedMuscle ? 'prime' : 'rest');
+      var act = activeSample ? activeSample.activation[role] : (m.id === selectedMuscle ? 0.7 : 0.12);
+      var col = role === 'prime' ? 'rgba(224,49,49,' : role === 'synergist' ? 'rgba(240,140,60,'
+        : role === 'antagonist' ? 'rgba(90,140,240,' : role === 'stabilizer' ? 'rgba(240,200,80,' : 'rgba(160,70,70,';
+      ctx.strokeStyle = col + (0.25 + 0.75 * act).toFixed(2) + ')';
+      ctx.lineWidth = (m.id === selectedMuscle ? 9 : 5) * st.thickness;
+      var o = px(t.origin), v = px(t.via), i2 = px(t.insertion);
+      ctx.beginPath(); ctx.moveTo(o[0], o[1]); ctx.quadraticCurveTo(v[0], v[1], i2[0], i2[1]); ctx.stroke();
+      if (m.id === selectedMuscle) {
+        ctx.fillStyle = '#ffd34d';
+        [o, i2].forEach(function (pt) { ctx.beginPath(); ctx.arc(pt[0], pt[1], 4.5, 0, 7); ctx.fill(); });
+      }
+    });
+    if (layers.bones) BONES.forEach(function (b) {
       var p = pose[b[0]], a = px(p.origin), c = px(p.end);
       ctx.strokeStyle = /clavicle|scapula/.test(b[0]) ? '#e8b34b' : '#e9e2f5';
       ctx.lineWidth = /femur|tibia|humerus|thorax|pelvis/.test(b[0]) ? 7 : 4;
@@ -233,11 +466,11 @@
     var root = document.querySelector('.an-studio-root') || document.body;
     var panel = el('section', 'skel-panel'); panel.id = 'apex-skeleton-panel';
     var head = el('div', 'skel-head');
-    head.appendChild(el('b', null, 'هيكل الحركة — أساس من الصفر'));
+    head.appendChild(el('b', null, 'هيكل الحركة — جسم واحد: عظام وعضلات وجلد'));
     head.appendChild(el('span', 'sp'));
     var reset = el('button', 'skel-btn', 'وضع التشريح'); reset.type = 'button';
     var close = el('button', 'skel-btn', 'إغلاق'); close.type = 'button';
-    close.onclick = function () { open = false; panel.remove(); };
+    close.onclick = function () { open = false; cancelAnimationFrame(playRaf); activePlan = null; panel.remove(); };
     head.appendChild(reset); head.appendChild(close);
     panel.appendChild(head);
     var body = el('div', 'skel-body');
@@ -246,9 +479,68 @@
     body.appendChild(canvas);
     var controls = el('div', 'skel-controls');
     controls.appendChild(el('p', 'skel-note',
-      'مرحلة أولى صادقة: شجرة عظام واحدة (' + BONES.length + ' عظمة، ' + JOINTS.length +
-      ' مفصلًا) بحدود تشريحية صلبة — مستحيل تكسر عظمة أو تحرك حركة خيالية. ' +
-      'ارفع الذراع: الترقوة واللوح بيتحركوا مع الكتف تلقائيًا. العضلات والجلد حيتبعوا الهيكل ده، بدون ترقيع.'));
+      'جسم واحد مترابط: ' + BONES.length + ' عظمة، ' + JOINTS.length + ' مفصلًا، ' + MUSCLES.length +
+      ' عضلة مربوطة بالهيكل من المنشأ للمغرز (نقاط الارتباط مشتقة ومُعلنة). اختر عضلة، ولو عندها كم حركة حنسألك عايز ياتو حركة قبل التشغيل. ' +
+      'الأحمر المحرك الرئيسي، البرتقالي مساعد، الأزرق مضاد، الأصفر مثبّت. بدون قوالب وبدون ترقيع.'));
+    var status = el('p', 'skel-note', '');
+    var layerRow = el('div', 'skel-row');
+    [['skin', 'جلد/لفافة'], ['muscles', 'عضلات'], ['bones', 'عظام']].forEach(function (pair) {
+      var lab = el('label', null, pair[1]);
+      var chk = el('input'); chk.type = 'checkbox'; chk.checked = layers[pair[0]];
+      chk.onchange = function () { layers[pair[0]] = chk.checked; draw(canvas); };
+      lab.appendChild(chk); layerRow.appendChild(lab);
+    });
+    controls.appendChild(layerRow);
+    var muscleRow = el('div', 'skel-row');
+    muscleRow.appendChild(el('label', null, 'العضلة'));
+    var sel = el('select'); sel.setAttribute('aria-label', 'اختر العضلة');
+    MUSCLES.forEach(function (m) {
+      var opt = el('option', null, m.en + ' — ' + m.ar); opt.value = m.id;
+      if (m.id === selectedMuscle) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    muscleRow.appendChild(sel);
+    controls.appendChild(muscleRow);
+    var choiceBox = el('div', 'skel-controls');
+    controls.appendChild(choiceBox);
+    controls.appendChild(status);
+    function playAction(actionIndex) {
+      var plan = movementPlan(selectedMuscle, actionIndex);
+      if (!plan) return;
+      activePlan = plan;
+      var start = performance.now();
+      cancelAnimationFrame(playRaf);
+      function frame(now) {
+        var t = (now - start) / 1000;
+        activeSample = samplePlan(plan, t);
+        skel.setAngle(plan.action.joint, plan.action.dof, activeSample.angle);
+        var m = muscleById[selectedMuscle], st = muscleState(skel, m);
+        status.textContent = m.en + ' — ' + plan.action.en + ' | ' + activeSample.phaseAr +
+          ' | الزاوية ' + Math.round(activeSample.angle) + '° | قصر العضلة ' +
+          st.shorteningPct.toFixed(1) + '%';
+        draw(canvas);
+        if (t < plan.total) playRaf = requestAnimationFrame(frame);
+        else { activePlan = null; activeSample = null; draw(canvas); }
+      }
+      playRaf = requestAnimationFrame(frame);
+    }
+    function showChoices() {
+      choiceBox.textContent = '';
+      var acts = actionsFor(selectedMuscle);
+      var m = muscleById[selectedMuscle];
+      status.textContent = m.en + ' — Origin: ' + boneById[m.origin.bone].en +
+        ' | Insertion: ' + boneById[m.insertion.bone].en + ' (مشتق)';
+      if (acts.length > 1) choiceBox.appendChild(el('p', 'skel-note',
+        'العضلة دي عندها ' + acts.length + ' حركات — عايز ياتو حركة؟'));
+      acts.forEach(function (a) {
+        var b = el('button', 'skel-btn', '▶ ' + a.en + ' — ' + a.ar); b.type = 'button';
+        b.onclick = function () { playAction(a.index); };
+        choiceBox.appendChild(b);
+      });
+      draw(canvas);
+    }
+    sel.onchange = function () { selectedMuscle = sel.value; showChoices(); };
+    showChoices();
     var sliders = [];
     [['shoulderR', 0], ['elbowR', 0], ['wristR', 0], ['shoulderL', 0], ['elbowL', 0],
      ['hipR', 0], ['kneeR', 0], ['ankleR', 0], ['hipL', 0], ['kneeL', 0],
