@@ -1,12 +1,13 @@
 {
  "zolai_report_commit": "e9774216eb7a89e602a8da137f29a29c3678e6a7",
  "zolai_report_path": "outbox/report-10-perf-buttons-2026-12-29.md",
- "report_committed_at": "2026-12-29T06:20:49Z",
+ "report_committed_at": "2026-12-29T06:16:53Z",
  "report_content_sha": "cd835c75ec88e24024fe2431d68140ec98528b348a5308a3312096aaff747e3c",
  "zolai_verification": "direct-api + base-branch anchor",
  "version": "v10-perf-buttons",
  "build_identity": {
   "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
   "main_sw_version": "10.20261229.3"
  },
  "cache_checks": {
@@ -24,5 +25,7 @@
  "pat_identity": {
   "login": "farissvip000-a11y",
   "id": 274943390
- }
+ },
+ "report_blob_sha": "bee240ce03f4d27268c47b8f39b8f6168fce6dda",
+ "gate_checked_at": "2026-12-29T06:24:05Z"
 }
