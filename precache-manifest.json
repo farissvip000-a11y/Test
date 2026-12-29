@@ -113,9 +113,9 @@
  },
  {
   "u": "./apex-v5238.js",
-  "h": "9258e0c5cdd4946b596945c2893eb53ea3f3102145902d3f56df57fb70c9fd3e",
-  "s": 53590,
-  "gz": 18928,
+  "h": "98647988fbe2c5b3c77460600bf7c80bceed9331fe0325c5f7648b1692363efb",
+  "s": 53950,
+  "gz": 19022,
   "g": "critical"
  },
  {
@@ -218,9 +218,9 @@
  },
  {
   "u": "./apex-anatomy-studio.js",
-  "h": "5ea98a699fc9ee5055459b74a66c2d4a5aa00cab616a6affd667aaa5d0ad8244",
-  "s": 115668,
-  "gz": 32538,
+  "h": "f0598b1af625abbe16f22655c144f659eb3e7a2dec35452980a520e50ad84eb8",
+  "s": 115720,
+  "gz": 32554,
   "g": "critical"
  },
  {
@@ -316,9 +316,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "e628564bb7753d2a40117def0a7ac6b347f2ccd0b14850ea9ee5acc007a2a825",
-  "s": 608711,
-  "gz": 191882,
+  "h": "7ee093fdbe368e7f50f62fc20cf74fae61d812ebfd1be5e37efee6ddfeb379f4",
+  "s": 608284,
+  "gz": 192062,
   "g": "critical"
  },
  {

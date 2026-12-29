@@ -332,6 +332,10 @@
     // structural changes outside it can create a new overlay to relocate.
     var relevant = muts.some(function (m) {
       var t = m.target;
+      /* perf (Fariss: buttons hang): label/canvas/tray/drawer churn inside
+         the stage must never trigger a full panel sync + getComputedStyle. */
+      if (t && t.closest && t.closest('.an-stage,.an-tray,.an-drawer') &&
+          !(m.type === 'attributes' && m.attributeName === 'hidden' && t.matches && t.matches('.an-card,.an-list'))) return false;
       if (t && t.closest && t.closest('.apex238-panel')) {
         /* Fariss 2026-12-29 root cause: the card already lives inside the
            panel, so choose() unhiding it mutated only inside the panel and
