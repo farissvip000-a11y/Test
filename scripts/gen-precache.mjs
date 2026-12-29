@@ -1,7 +1,7 @@
 // gen-precache.mjs — يولّد قائمة precache بالهاشات من ملفات Test الفعلية
 // ويحقنها في service-worker.js بين العلامتين. الاستعمال:
 //   node gen-precache.mjs <TestRoot> <swPath>
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -13,9 +13,12 @@ if (!root || !swPath) { console.error('usage: node gen-precache.mjs <TestRoot> <
 const SHELL = ['./index.html', './manifest.json'];
 const CRITICAL = ['./apex-design.css', './apex-v5400.css', './apex-ui-v5419.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js', './apex-v5244.css', './apex-v5244.js', './apex-v5251.css', './apex-v5251.js', './apex-v5254.js', './apex-teacher-local.js', './apex-device-functions.js', './apex-v5259.js', './apex-anatomy-overlay.js', './apex-parity.js', './apex-features100.js', './apex-design-system.js', './apex-anatomy-studio.js', './apex-controls-max.css', './apex-controls-max.js', './apex-anatomy-overlay-index.json', './sameh-overlay-map.json', './apex-gemini-gate.js', './apex-gemini-parallel.js', './apex-core.js', './apex-library.js', './apex-study.js', './apex-ai.js', './apex-pptx.js', './apex-vendor.js', './apex-voice.js', './apex-vt.js', './assets/vendor/pdfjs/wasm/jbig2.wasm', './assets/misc/inline-1.svg', './assets/icons/icon-maskable.svg'];
 const OPTIONAL = ['./apex-muscle-oi-data.js', './apex-joint-motion.js', './apex-anatomy-part-tools.js', './apex-anatomy-peel.js', './apex-anatomy-latin.js', './apex-anatomy-describe.js', './apex-anatomy-quality.js', './apex-anatomy-complete.js', './apex-term-lens.js', './apex-terms-anatomy.js', './apex-terms-physio.js', './apex-terms-pharm.js', './apex-terms-path.js', './apex-terms-clinical.js', './apex-terms-misc.js', './apex-voice-saver.js', './apex-video-link.js', './apex-notes-max.js', './apex-note-summon.js', './apex-pick-study.js', './apex-pick-video.js', './apex-vt-max.js', './apex-pick-anatomy-notes.js', './living-trial/vendor/three.module.js', './living-trial/vendor/addons/loaders/GLTFLoader.js', './living-trial/vendor/addons/controls/OrbitControls.js', './living-trial/vendor/addons/libs/meshopt_decoder.module.js', './living-trial/vendor/addons/utils/BufferGeometryUtils.js', './apex-quality.js', './apex-studio.js', './apex-ppt-design.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg', './apex-ppt-studio.js', './mind-studio.html', './mind-parity-core.js', './apex-phase3.js', './apex-muse.js', './apex-chat-design.js', './apex-v5333.css', './apex-v5333.js', './apex-share-target.js', './apex-shortcuts.js', './apex-ink.js', './apex-google.js', './apex-generate.js', './apex-split.js', './apex-motivator.js', './apex-board-reference.jpg', './APEX-Muse-Connect-Instructions.md'];
-// Fariss 2026-12-28 Z-Anatomy: packs load ON DEMAND per system (data-light);
- // only the name index + manifest precache. Opened packs runtime-cache offline.
-const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/manifest.json', './anatomy/coverage.json'];
+// Fariss 2026-12-29 empty-model fix: LOD1 packs ARE the anatomy group
+// (viewer opens LOD1 first). Auto-download stays Wi-Fi-only in the page,
+// verify-only on cellular; the manual «تنزيل الناقص» button forces them.
+// Full-quality packs runtime-cache on demand. Status counts these 26.
+const ANATOMY_CORE = ['./anatomy/names.json', './anatomy/manifest.json', './anatomy/coverage.json', './anatomy/concepts.json', './anatomy/lower-limb.json',
+  ...readdirSync(join(root, 'anatomy')).filter((f) => f.endsWith('-lod1.glb')).sort().map((f) => './anatomy/' + f)];
 
 function entry(u, g) {
   const p = join(root, u.replace(/^\.\//, ''));
@@ -39,6 +42,22 @@ const sum = (g) => manifest.filter((e) => e.g === g).reduce((a, e) => ({ n: a.n 
 for (const g of ['shell', 'critical', 'optional', 'anatomy']) console.log(g, JSON.stringify(sum(g)));
 console.log('aliases:', manifest.filter((e) => e.aliasOf).map((e) => e.u + ' -> ' + e.aliasOf).join(', ') || 'none');
 
+// v10 delivery fix (Fariss «ما وصلني» 2026-12-29): every publish MUST get a
+// unique SW build suffix. Plain '10' reused the same shell/critical cache
+// names for every same-day publish: installs overwrote the RUNNING caches
+// in place, a failed install rolled back (deleted) the live shell, and the
+// page could not tell builds apart. Displayed app version stays 10.
+{
+  let sw0 = readFileSync(swPath, 'utf8');
+  const m = sw0.match(/const SW_VERSION = '([0-9.]+)'/);
+  if (!m) throw new Error('SW_VERSION not found in SW');
+  const today = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const parts = m[1].split('.');
+  const next = (parts[1] === today) ? `10.${today}.${(+parts[2] || 0) + 1}` : `10.${today}.1`;
+  sw0 = sw0.replace(/const SW_VERSION = '[0-9.]+'/, `const SW_VERSION = '${next}'`);
+  writeFileSync(swPath, sw0);
+  console.log('SW_VERSION ->', next);
+}
 const pub = manifest.map(({ gz, ...e }) => e);
 let sw = readFileSync(swPath, 'utf8');
 const block = '/*__PRECACHE__*/\nconst PRECACHE = ' + JSON.stringify(pub) + ';\n/*__/PRECACHE__*/';
