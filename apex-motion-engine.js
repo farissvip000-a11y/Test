@@ -507,22 +507,49 @@
     if (wB < 0.02) return [IDX[best.seg], IDX[best.seg], 0];
     return [IDX[best.seg], IDX[second.seg], wB];
   }
+  /* Dual-quaternion blend of two rigid transforms — the SAME math as the
+     vertex shader. Sign alignment negates the whole dual quaternion,
+     never the plain translation: the old shader negated tb alone, so
+     when dot(qa,qb) crossed 0 near 180deg shoulder flexion, blended
+     vertices were flung across the body (deltoid video 2026-12-29:
+     torn sheets, detached hand). DQ blending is rigid (screw motion),
+     so a blended vertex can never tear away from its neighbours. */
+  function blendTransforms(Ta, Tb, w) {
+    var dual = function (T) {
+      var q = T.q, t = T.t;
+      return [0.5 * (t[0] * q[3] + t[1] * q[2] - t[2] * q[1]),
+              0.5 * (t[1] * q[3] + t[2] * q[0] - t[0] * q[2]),
+              0.5 * (t[2] * q[3] + t[0] * q[1] - t[1] * q[0]),
+              0.5 * (-t[0] * q[0] - t[1] * q[1] - t[2] * q[2])];
+    };
+    var qa = Ta.q, qb = Tb.q.slice(), da = dual(Ta), db = dual(Tb);
+    var dot = qa[0] * qb[0] + qa[1] * qb[1] + qa[2] * qb[2] + qa[3] * qb[3];
+    if (dot < 0) { qb = qb.map(function (x) { return -x; });
+                   db = db.map(function (x) { return -x; }); }
+    var q = qa.map(function (x, i) { return x * (1 - w) + qb[i] * w; });
+    var dq = da.map(function (x, i) { return x * (1 - w) + db[i] * w; });
+    var l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+    q = q.map(function (x) { return x / l; });
+    dq = dq.map(function (x) { return x / l; });
+    var t = [2 * (dq[0] * q[3] - dq[3] * q[0] - dq[1] * q[2] + dq[2] * q[1]),
+             2 * (dq[1] * q[3] - dq[3] * q[1] - dq[2] * q[0] + dq[0] * q[2]),
+             2 * (dq[2] * q[3] - dq[3] * q[2] - dq[0] * q[1] + dq[1] * q[0])];
+    return { q: q, t: t };
+  }
   /* transform a point with the same skinning (labels follow the motion) */
   function transformPoint(cls, p, skeleton, world) {
     var sk = skinVertex(cls, p, skeleton);
-    var a = applyT(world[SEG[sk[0]]], p);
-    if (!sk[2]) return a;
-    var b = applyT(world[SEG[sk[1]]], p);
-    var w = sk[2];
-    return [a[0] * (1 - w) + b[0] * w, a[1] * (1 - w) + b[1] * w,
-            a[2] * (1 - w) + b[2] * w];
+    var Ta = world[SEG[sk[0]]];
+    if (!sk[2]) return applyT(Ta, p);
+    return applyT(blendTransforms(Ta, world[SEG[sk[1]]], sk[2]), p);
   }
 
   var api = {
     VERSION: 'motion-engine-2', SEGMENTS: SEG, SEG_INDEX: IDX, PARENT: PARENT,
     restCenters: restCenters, buildSkeleton: buildSkeleton, fk: fk,
     poseForMove: poseForMove, classify: classify, skinVertex: skinVertex,
-    transformPoint: transformPoint, applyT: applyT, DOF: DOF
+    transformPoint: transformPoint, applyT: applyT, DOF: DOF,
+    blendTransforms: blendTransforms
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.ApexMotionEngine = api;
