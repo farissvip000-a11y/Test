@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "a736bd3633cfb78826582d330c7a02d9552a671c",
+ "zolai_report_path": "outbox/report-10-joint-motion-2026-12-29.md",
+ "report_committed_at": "2026-12-29T03:47:02Z",
+ "report_content_sha": "150bdb4501700c785291e2687098515bdb962e012e0df9686d004058668c6c4f",
+ "report_blob_sha": "c26a73b98ac992bb49377fa36763bee661b6ae0b",
+ "gate_checked_at": "2026-12-29T03:47:15.385466+00:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-joint-motion"
+}
