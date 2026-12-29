@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "fb5d665ec3bfbfed29e214c7fc45ed7e3c3ea7e54dd0a961643ae77c4d211108",
-  "s": 141540,
-  "gz": 41830,
+  "h": "3208f0ea876ec374f8d9dce593da695bcf368488e10de94df22fba448409775e",
+  "s": 141600,
+  "gz": 41837,
   "g": "shell"
  },
  {
@@ -29,9 +29,9 @@
  },
  {
   "u": "./apex-ui-v5419.css",
-  "h": "6973b60f66c4d4b1f4e06af947fbee8963c0ae3ab6a182309b06fbc3d7c5a098",
-  "s": 26675,
-  "gz": 8748,
+  "h": "9695b6bc2d095111f3172b33dbaa89454ae488a587a3393cc62dcbaad7aa3e2e",
+  "s": 29470,
+  "gz": 9259,
   "g": "critical"
  },
  {
@@ -389,6 +389,13 @@
   "h": "7b9ed4293134ea22423871f0f660d83e76fe5785bd0f0990edc88a317fb2a6b1",
   "s": 19698,
   "gz": 7755,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-anatomy-complete.js",
+  "h": "b76f0e23fc372c5a7907efaf7e1bc61ddbe0dbe27739d8e99722847887fa742f",
+  "s": 13633,
+  "gz": 4498,
   "g": "optional"
  },
  {
