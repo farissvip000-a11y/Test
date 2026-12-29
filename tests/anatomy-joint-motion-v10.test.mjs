@@ -39,7 +39,7 @@ t('axial moves weight above pivot', J.BY_ID['neck-flex'].weightDir === 'above' &
 
 const cov = J.coverage(global.APEX_MUSCLE_OI);
 console.log('coverage', cov.joint + '/' + cov.total, 'joint,', cov.bellyOnly, 'belly-only');
-t('OI joint coverage 195/256, 61 honest belly-only', cov.joint === 195 && cov.total === 256 && cov.bellyOnly === 61);
+t('OI joint coverage 198/259, 61 honest belly-only', cov.joint === 198 && cov.total === 259 && cov.bellyOnly === 61);
 t('resolver: deltoid abduction action', J.moveForMuscle('deltoid', 'Abducts arm') === 'shoulder-abd');
 t('resolver: pronator', J.moveForMuscle('pronator teres', 'Pronates forearm') === 'forearm-pron');
 t('resolver: no fake joint for face/larynx/diaphragm',

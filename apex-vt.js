@@ -2048,7 +2048,18 @@ async function render(root) {
           const sheetH = p.bbox ? (p.bbox.b[1] - p.bbox.a[1]) : 0;
           const shellOk = shell && (region === 'arm' ? armShell : region === 'leg' ? legShell
             : (p.center[1] > pivot[1] - 0.12 && sheetH <= 0.38));
-          const inSeg = regionOk && ((!mv.seg || mv.seg.test(en)) || shellOk || limbGeo) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
+          /* Fariss 2026-12-29 Rotatores screenshots: trunk rotation tore
+             the body apart — trunk muscles rotated while arms/head/organs
+             and most skin stayed, pelvis shell stretched into a bar.
+             Axial movement is coherent: EVERYTHING above the pivot
+             (bone, muscle, skin, fascia, organs, arms, head) moves
+             together per-vertex; pelvis and legs stay. Neck: head and
+             neck structures above the pivot move, shoulders stay. */
+          const pelvisLeg = legName || /pelvis|hip bone|sacrum|coccyx|glute/i.test(en);
+          const axialOk = /^trunk-/.test(mv.id) ? !pelvisLeg
+            : /^neck-/.test(mv.id) ? (!pelvisLeg && (p.center[1] > pivot[1] + 0.02 || /trapezius|sternocleidomastoid|scalen|splenius|levator scapulae|semispinalis|longus|rectus capitis|obliquus capitis/i.test(en)))
+            : false;
+          const inSeg = regionOk && (axialOk || (!mv.seg || mv.seg.test(en)) || shellOk || limbGeo) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
           const pos = p.items[0].pos; const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
           for (let v = 0; v < seg.vc; v++) { const vx = pos[v * 3], y = pos[v * 3 + 1]; const o = (seg.v0 + v) * 4;
             /* Fariss 2026-12-29: hand moved inside the body / every movement
@@ -2640,31 +2651,62 @@ async function render(root) {
         if (n === k || n.endsWith(' ' + k) || n.includes(k)) { if (!best || k.length > best.k.length) best = { k, d: D[k] }; } } }
       return best; };
     const oiEndpoints = (p) => { if (!p.items || !p.items[0]) return null;
-      const pos = p.items[0].pos, n = pos.length / 3, step = Math.max(1, Math.floor(n / 4000));
-      /* Fariss 2026-12-29: descending trapezius Insertion sat in the lower
-         back — farthest-vertex pair is wrong for sheet muscles whose
-         insertion is superior-lateral. Entries with ep fractions
-         [medial->lateral, bottom->top, back->front] anchor to the nearest
-         real vertex of the anatomical attachment zone. */
+      const pos = p.items[0].pos, idx = p.items[0].idx, n = pos.length / 3;
       const oi = oiFor(p);
-      if (oi && oi.d.ep && p.bbox) { const a = p.bbox.a, b = p.bbox.b;
+      /* Fariss 2026-12-29 Rotatores: Origin at the shoulder, Insertion at
+         the pelvis. Grouped/segmental muscles (rotatores, multifidus,
+         interspinales, interossei, lumbricals, levatores) are ONE part
+         spanning the whole spine/hand — farthest-vertex endpoints are
+         the ends of the GROUP, not of one muscle. Endpoints are taken
+         inside the single connected component nearest the pressed
+         point (or a local window when the group is one merged sheet),
+         for every muscle, not only rotatores. */
+      const anchorPt = (selAnchor && selAnchor.name === p.name && selAnchor.point) ? selAnchor.point : p.center;
+      let verts = null;
+      const tall = p.bbox && (p.bbox.b[1] - p.bbox.a[1]) > 0.28;
+      if ((oi && oi.d.group) || tall) {
+        if (idx && n < 80000) { /* connected components via triangles */
+          const parent = new Int32Array(n); for (let i = 0; i < n; i++) parent[i] = i;
+          const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+          for (let t = 0; t + 2 < idx.length; t += 3) { const a = find(idx[t]), b = find(idx[t + 1]), c = find(idx[t + 2]);
+            if (a !== b) parent[a] = b; if (b !== c) parent[find(idx[t + 1])] = c; }
+          const comps = new Map();
+          for (let v = 0; v < n; v++) { const r = find(v); if (!comps.has(r)) comps.set(r, []); comps.get(r).push(v); }
+          if (comps.size > 1) { let best = null, bd = 1e30;
+            for (const vs of comps.values()) { if (vs.length < 3) continue;
+              let cx = 0, cy = 0, cz = 0; for (const v of vs) { cx += pos[v*3]; cy += pos[v*3+1]; cz += pos[v*3+2]; }
+              cx /= vs.length; cy /= vs.length; cz /= vs.length;
+              const d = (cx-anchorPt[0])**2 + (cy-anchorPt[1])**2 + (cz-anchorPt[2])**2;
+              if (d < bd) { bd = d; best = vs; } }
+            if (best) verts = best; } }
+        if (!verts && oi && oi.d.group) { /* merged sheet: local segment window */
+          verts = [];
+          for (let v = 0; v < n; v++) if (Math.abs(pos[v*3+1] - anchorPt[1]) <= 0.07 &&
+            (Math.abs(pos[v*3]) <= 0.03 || Math.sign(pos[v*3]) === Math.sign(p.center[0] || anchorPt[0]))) verts.push(v);
+          if (verts.length < 6) verts = null; } }
+      const step = verts ? Math.max(1, Math.floor(verts.length / 4000)) : Math.max(1, Math.floor(n / 4000));
+      const each = (fn) => { if (verts) { for (let k = 0; k < verts.length; k += step) fn(verts[k]); }
+        else for (let v = 0; v < n; v += step) fn(v); };
+      /* Sheet muscles: ep fractions [medial->lateral, bottom->top,
+         back->front] anchor to nearest real vertex of the attachment
+         zone — inside the local component for grouped muscles. */
+      if (oi && oi.d.ep && p.bbox) {
+        let a = p.bbox.a.slice(), b = p.bbox.b.slice();
+        if (verts) { a = [1e30,1e30,1e30]; b = [-1e30,-1e30,-1e30];
+          each((v) => { for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], pos[v*3+k]); b[k] = Math.max(b[k], pos[v*3+k]); } }); }
         const medialX = p.center[0] >= 0 ? a[0] : b[0], lateralX = p.center[0] >= 0 ? b[0] : a[0];
         const near = (f) => { const tx = medialX + (lateralX - medialX) * f[0],
             ty = a[1] + (b[1] - a[1]) * f[1], tz = a[2] + (b[2] - a[2]) * f[2];
-          let bi = 0, bd = 1e30;
-          for (let v = 0; v < n; v += step) { const d = (pos[v*3]-tx)**2 + (pos[v*3+1]-ty)**2 + (pos[v*3+2]-tz)**2;
-            if (d < bd) { bd = d; bi = v; } }
+          let bi = -1, bd = 1e30;
+          each((v) => { const d = (pos[v*3]-tx)**2 + (pos[v*3+1]-ty)**2 + (pos[v*3+2]-tz)**2;
+            if (d < bd) { bd = d; bi = v; } });
           return [pos[bi*3], pos[bi*3+1], pos[bi*3+2]]; };
         return { origin: near(oi.d.ep.o), insertion: near(oi.d.ep.i) }; }
-      const far = (from) => { let bi = 0, bd = -1;
-        for (let v = 0; v < n; v += step) { const d = (pos[v*3]-from[0])**2 + (pos[v*3+1]-from[1])**2 + (pos[v*3+2]-from[2])**2;
-          if (d > bd) { bd = d; bi = v; } }
+      const far = (from) => { let bi = -1, bd = -1;
+        each((v) => { const d = (pos[v*3]-from[0])**2 + (pos[v*3+1]-from[1])**2 + (pos[v*3+2]-from[2])**2;
+          if (d > bd) { bd = d; bi = v; } });
         return [pos[bi*3], pos[bi*3+1], pos[bi*3+2]]; };
-      const a = far(p.center), b = far(a);
-      /* Sheet/trunk muscles can insert ABOVE their origin (latissimus
-         into the humerus, SCM into the mastoid): when the insertion
-         text names a superior landmark and the origin a trunk one,
-         the higher endpoint is the insertion, not the origin. */
+      const a = far(anchorPt), b = far(a);
       const insHigh = !!(oi && /mastoid|occipital|mandible|clavicle|acromion|intertubercular|greater tubercle|lesser tubercle|humerus/i.test(oi.d.i || '')
         && /sternum|spinous|iliac|rib|thoracolumbar|sacrum|vertebra|transverse process/i.test(oi.d.o || ''));
       const hi = a[1] >= b[1] ? a : b, lo = a[1] >= b[1] ? b : a;
@@ -3109,7 +3151,7 @@ async function render(root) {
                 oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion')),
               h('button', { type: 'button', class: 'pri', 'data-play-action': '1', onclick: () => {
                 const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
-                const mvId = d.move || (window.ApexJointMotion && window.ApexJointMotion.moveForMuscle(oi.k, d.a)); if (mvId) startMuscleMotion(mvId, true, Math.sign(p.center[0])); else oiContract(p);
+                const mvId = d.move || (window.ApexJointMotion && window.ApexJointMotion.moveForMuscle(oi.k, d.a)); if (mvId) startMuscleMotion(mvId, true, Math.sign(p.center[0]), p.i); else oiContract(p);
                 dirty = true; } }, L('▶ شغّل الفعل — العضلة تتحرك','▶ Play action — muscle moves'))),
             h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording.')));
           card.append(oiBox); }
@@ -3119,7 +3161,7 @@ async function render(root) {
           if (under) card.append(h('div', { class: 'small an-oi-box' },
             h('div', { class: 'muted' }, L('ده غلاف/لفافة، ما عضلة — الحركة للعضلة تحته:', 'This is fascia, not a muscle — movement belongs to the muscle under it:')),
             h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: () => { choose(under.i, true); const b = card.querySelector('[data-play-action]'); if (b) b.click(); } }, L('▶ حرّك عضلة ','▶ Move ') + dispName(under))))); } }
-      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => { const oi2 = oiFor(p); const mvId2 = oi2 && (oi2.d.move || (window.ApexJointMotion && window.ApexJointMotion.moveForMuscle(oi2.k, oi2.d.a))); if (mvId2) startMuscleMotion(mvId2, true, Math.sign(p.center[0])); else oiContract(p); dirty = true; } }); } catch (e) {} }
+      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => { const oi2 = oiFor(p); const mvId2 = oi2 && (oi2.d.move || (window.ApexJointMotion && window.ApexJointMotion.moveForMuscle(oi2.k, oi2.d.a))); if (mvId2) startMuscleMotion(mvId2, true, Math.sign(p.center[0]), p.i); else oiContract(p); dirty = true; } }); } catch (e) {} }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       { const ob = card.querySelector('.an-oi-box'), ta = card.querySelector('.an-top-actions'); if (ob && ta) ta.after(ob); }
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
@@ -3279,22 +3321,33 @@ async function render(root) {
       return parts.filter((p) => re.test(p.en || ''))
         .sort((a, b) => (score(b) - score(a)) || (b.radius - a.radius))[0] || null; };
     const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.angle = 0; motion.twist = 0; motion.act = 0; motion.trans = [0,0,0]; dirty = true; };
-    function startMuscleMotion(presetId, autoplay, side) { if (curSys !== 'skeleton' && !layerOn.skeleton) setLayer('skeleton', true).catch(() => {}); /* Fariss: bone turns with the muscle, body coordinated — skeleton layer joins, same weights rotate radius/ulna/hand */
+    function startMuscleMotion(presetId, autoplay, side, preferredIdx) { if (curSys !== 'skeleton' && !layerOn.skeleton) setLayer('skeleton', true).catch(() => {}); /* Fariss: bone turns with the muscle, body coordinated — skeleton layer joins, same weights rotate radius/ulna/hand */
       let sideSign = side ? Math.sign(side) : 1; /* x-sign; anatomical right is x>0 in Z-Anatomy packs, default right */ let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
       let joint = mv.from || 0; let load = 30; let speed = 1; let playing = false; let act = 0; let lastJoint = joint; let vel = 0;
       const out = h('div', { class: 'small', 'data-motion-out': '1', style: { whiteSpace: 'pre-line', overflowWrap: 'anywhere', lineHeight: '1.55' } }); /* Fariss: \n lines must not collapse/overlap */
       const slider = h('input', { type: 'range', min: '0', max: String(mv.rom), value: String(joint), step: '1', 'aria-label': L('زاوية المفصل بالدرجات', 'Joint angle in degrees') });
       const loadSlider = h('input', { type: 'range', min: '0', max: '100', value: '30', step: '5', 'aria-label': L('الحمل الخارجي', 'External load') });
       const setup = () => {
-        const agonist = motionFind(mv.agonist, sideSign);
+        /* The muscle Fariss pressed plays its own action — never swapped
+           for the largest regex match (Rotatores became the trunk rotator). */
+        const pref = preferredIdx != null ? parts[preferredIdx] : null;
+        const agonist = (pref && mv.agonist.test(pref.en || '') && (Math.sign(pref.center[0]) === sideSign || Math.abs(pref.center[0]) <= 0.02)) ? pref : motionFind(mv.agonist, sideSign);
+        /* Deep segmental stabilisers (rotatores, multifidus, interspinales,
+           intertransversarii) move ONE vertebral segment: cap the axial
+           range to a small segmental angle instead of spinning the whole
+           trunk 30° — the movement Fariss can actually make. */
+        if (agonist && /rotatores|\brotator\b|multifidus|interspinal|intertransversar/i.test(agonist.en || '') && /^(trunk|neck)-/.test(mv.id)) {
+          mv = { ...mv, rom: Math.min(mv.rom, 8), to: Math.min(mv.to == null ? mv.rom : mv.to, 8) };
+          slider.max = String(mv.rom); if (joint > mv.rom) joint = mv.rom; }
         if (!agonist) { stopMotion(); out.textContent = L('جارٍ تحميل عضلات الطرف…', 'Loading limb muscles…');
           window.__apexPendingMotion = mv.id; open('muscles', mv.pack); return null; }
         /* Fariss 2026-12-29: pivot was the agonist bbox fraction — for
            finger/thumb/wrist muscles that is the fingertip, not the joint,
            so the hand swung through the body. Pivot on the joint bone. */
         const jointPivot = () => {
-          const find = (re) => parts.filter((x) => re.test(x.en || '') && (Math.sign(x.center[0]) === sideSign || Math.abs(x.center[0]) <= 0.02))
-            .sort((a, b) => Math.abs(b.center[0]) - Math.abs(a.center[0]))[0];
+          const axialPivot = /^(trunk|neck|rib|coccyx)/.test(mv.id); /* axial axis is the midline spine, never a lateral part */
+          const find = (re) => parts.filter((x) => re.test(x.en || '') && (axialPivot || Math.sign(x.center[0]) === sideSign || Math.abs(x.center[0]) <= 0.02))
+            .sort((a, b) => axialPivot ? Math.abs(a.center[0]) - Math.abs(b.center[0]) : Math.abs(b.center[0]) - Math.abs(a.center[0]))[0];
           const at = (re, fy) => { const b = find(re); return b ? [b.center[0], b.bbox.a[1] + fy * (b.bbox.b[1] - b.bbox.a[1]), b.center[2]] : null; };
           const id = mv.id;
           if (/^elbow|^forearm/.test(id)) return at(/^humerus/i, 0.02);
@@ -3305,9 +3358,9 @@ async function render(root) {
           if (/^knee/.test(id)) return at(/^femur/i, 0.02);
           if (/^ankle|^foot/.test(id)) return at(/^tibia/i, 0.02);
           if (/^toe/.test(id)) return at(/metatarsal/i, 0.5);
-          if (/^neck/.test(id)) return at(/cervical vertebra/i, 0.5);
+          if (/^neck/.test(id)) { const b = at(/cervical vertebra/i, 0.5); return b ? [0, b[1], b[2]] : null; }
           if (/^tmj/.test(id)) return at(/mandible/i, 0.95);
-          if (/^trunk|^rib|^coccyx/.test(id)) return at(/lumbar vertebra|sacrum/i, 0.5);
+          if (/^trunk|^rib|^coccyx/.test(id)) { const b = at(/sacrum|lumbar vertebra/i, 0.5); return b ? [0, b[1], b[2]] : null; }
           return null;
         };
         const pivot = jointPivot() || [agonist.center[0], agonist.bbox.a[1] + mv.pivotFrac * (agonist.bbox.b[1] - agonist.bbox.a[1]), agonist.center[2]];
