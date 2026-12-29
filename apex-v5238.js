@@ -139,18 +139,26 @@
       var explainOff = !!load().explainOff;
       if (ui.explainBtn) ui.explainBtn.hidden = !explainOff;
       root.classList.toggle('apex238-explainoff', explainOff);
-      var anyVisible = false, titleText = '';
+      var anyVisible = false, titleText = '', cardVisible = false;
       ui.panel.querySelectorAll(PANEL_SEL).forEach(function (n) {
         var suppress = (explainOff && !n.classList.contains('an-card') && !n.classList.contains('an-list')) || (winner && n !== winner && !n.classList.contains('apex235-sheet') && !n.classList.contains('modal-back'));
         if (suppress && visible(n)) { n.dataset.apex238Suppressed = '1'; n.style.display = 'none'; }
         else if (!suppress && n.dataset.apex238Suppressed) { delete n.dataset.apex238Suppressed; n.style.display = ''; }
         if (visible(n)) {
           anyVisible = true;
+          if (n.classList.contains('an-card')) cardVisible = true;
           if (!titleText) {
             var h = n.querySelector('.apex235-head b,.an-card b,h3,h4');
             titleText = (h && h.textContent.trim()) || n.getAttribute('aria-label') || '';
           }
         }
+      });
+      /* Fariss 2026-12-29: tapped Flexor carpi radialis, label showed but
+         no card — the open Layers drawer squeezed/covered the card row.
+         Selecting a structure closes drawers so the card is on screen. */
+      if (cardVisible) root.querySelectorAll('.an-drawer:not([hidden])').forEach(function (d) {
+        d.hidden = true;
+        root.querySelectorAll('.an-tray button[aria-pressed="true"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
       });
       ui.panel.classList.toggle('has', anyVisible);
       root.classList.toggle('apex238-panelopen', anyVisible);
@@ -325,6 +333,10 @@
     var relevant = muts.some(function (m) {
       var t = m.target;
       if (t && t.closest && t.closest('.apex238-panel')) {
+        /* Fariss 2026-12-29 root cause: the card already lives inside the
+           panel, so choose() unhiding it mutated only inside the panel and
+           was ignored — sync never ran, panel.has stayed off, no card. */
+        if (m.type === 'attributes' && m.attributeName === 'hidden' && t.matches && t.matches('.an-card,.an-list')) return true;
         return [...m.addedNodes].some(function (n) { return n.nodeType === 1 && n.matches && n.matches('.apex235-sheet,.modal-back'); });
       }
       return true;
