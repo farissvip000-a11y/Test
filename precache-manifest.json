@@ -316,9 +316,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "ac25f652f19f54a324ec5c88c7ff85a7e2e4dae33500db4fc491141400f52aca",
-  "s": 608112,
-  "gz": 191990,
+  "h": "74860071bca6fcf3e14c604124cfd590c6a60866d1714256c5e215294115fddf",
+  "s": 608238,
+  "gz": 192027,
   "g": "critical"
  },
  {
@@ -393,9 +393,9 @@
  },
  {
   "u": "./apex-anatomy-complete.js",
-  "h": "b76f0e23fc372c5a7907efaf7e1bc61ddbe0dbe27739d8e99722847887fa742f",
-  "s": 13633,
-  "gz": 4498,
+  "h": "8fd73cff6bcfc24cf507e51bfc09eecc40647830b4cb74775e146945a6a48b25",
+  "s": 25249,
+  "gz": 7066,
   "g": "optional"
  },
  {
