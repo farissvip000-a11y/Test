@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "7699441542f1961caad40d593b917fc1f41aa387",
+ "zolai_report_path": "outbox/report-10-no-floating-2026-12-29.md",
+ "report_committed_at": "2026-12-29T04:28:46Z",
+ "report_content_sha": "cad451baddec8b58a81306ee91a140df3c2a4d0c3b32b9f6fa44156b35103c39",
+ "report_blob_sha": "fa0ed49733547a969081eec5337fb2a184d0faf2",
+ "gate_checked_at": "2026-12-29T06:28:47.916996+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
