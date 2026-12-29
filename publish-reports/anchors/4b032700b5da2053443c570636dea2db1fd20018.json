@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "4b032700b5da2053443c570636dea2db1fd20018",
+ "zolai_report_path": "outbox/report-10-anatomy-motion-audit-2026-12-29.md",
+ "report_committed_at": "2026-12-29T06:41:57Z",
+ "report_content_sha": "b44545f39a302ac76875a20b206a26fc2df29a5cb85b00d881003eb1207f74f4",
+ "report_blob_sha": "7fb72df48f52c697ad7ed079f043196a44e7fa86",
+ "gate_checked_at": "2026-12-29T07:06:42Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
