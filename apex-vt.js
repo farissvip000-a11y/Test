@@ -570,11 +570,7 @@ function lookAt(e, c, u) { let z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]]; let 
   return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1]; }
 
 function css() { if (document.getElementById('an-css')) return; const s = document.createElement('style'); s.id = 'an-css'; s.textContent = `
-.an{display:flex;flex-direction:column;gap:4px;height:100%;min-height:300px}.an-stage{flex:1;min-height:0}.an-nav{gap:4px}.an-chip{padding:7px 11px}.an-bar input[type=search]{padding:8px 11px}.an-views{flex-direction:row;flex-wrap:wrap;max-width:76%}.an-views button{padding:6px 8px;font-size:.72rem}.an-card{bottom:88px;max-height:44%;overflow:auto}.an-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-end:84px;padding-bottom:2px}
-.an-nav{display:grid;gap:6px;flex:none}
-.an-nav .an-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.an-nav .an-bar::-webkit-scrollbar{display:none}
-.an-nav .an-chip{flex:none;white-space:nowrap}
+.an{display:flex;flex-direction:column;gap:4px;height:100%;min-height:300px}.an-stage{flex:1;min-height:0}.an-chip{padding:7px 11px}.an-bar input[type=search]{padding:8px 11px}.an-views{flex-direction:row;flex-wrap:wrap;max-width:76%}.an-views button{padding:6px 8px;font-size:.72rem}.an-card{bottom:88px;max-height:44%;overflow:auto}.an-foot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-inline-end:84px;padding-bottom:2px}
 .an-bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.an-bar input[type=search]{flex:1;min-width:140px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px}
 .an-chip{padding:8px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.85rem;cursor:pointer}.an-chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-stage{position:relative;flex:1;min-height:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--surface2),var(--surface))}.an-stage canvas.gl{width:100%;height:100%;display:block;touch-action:none}
@@ -590,7 +586,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-opts{display:grid;gap:6px}.an-opts button{padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);text-align:start}.an-opts button.ok{background:#1a7f4b;color:#fff}.an-opts button.bad{background:#b3261e;color:#fff}
 .an-crumb{border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 2px;font-size:.85rem;text-decoration:underline}
 .an-foot{font-size:.72rem;opacity:.75}.an [hidden]{display:none!important}
-body.an-focus-on .an-oldtools,body.an-focus-on .an-bar{opacity:.25;pointer-events:none}.an-badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.68rem;border:1px solid var(--border);vertical-align:middle}
+.an-badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:.68rem;border:1px solid var(--border);vertical-align:middle}
 .an-badge.ok{background:#e6f4ea;color:#14532d;border-color:#9fd3ae}.an-badge.std{background:#eef2ff;color:#26348a;border-color:#b9c4f5}.an-badge.warn{background:#fdf0e0;color:#7a4a00;border-color:#f2cf9a}
 .an-prov{font-size:.62rem;opacity:.75;border:1px solid var(--border);border-radius:6px;padding:0 4px;margin-inline-start:3px;vertical-align:super}
 .an-cov{padding:10px 12px;display:grid;gap:8px}.an-cov h4{margin:4px 0 0}.an-cov table{width:100%;border-collapse:collapse;font-size:.75rem}.an-cov td,.an-cov th{border-bottom:1px solid var(--border);padding:4px 2px;text-align:start}.an-cov .gap{color:#8a5a00}.an-prog{height:8px;border-radius:99px;background:var(--surface2);overflow:hidden}.an-prog i{display:block;height:100%;background:var(--accent);width:0}.an-views{flex-direction:row;flex-wrap:wrap;max-width:78%}.an-views button{padding:6px 9px;font-size:.72rem}.an-card{bottom:88px}.an-stage{min-height:0}
@@ -615,7 +611,7 @@ body.an-focus-on .an-oldtools,body.an-focus-on .an-bar{opacity:.25;pointer-event
 .an-terms::-webkit-scrollbar{display:none}
 .an-terms>*{flex:none}
 .an-terms .an-chip{min-height:40px;padding:6px 10px;white-space:nowrap}
-.an-terms-label{font-size:.72rem;opacity:.75;white-space:nowrap}.an-oldtools{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;align-items:center;padding:6px;border:1px solid var(--border);border-radius:12px}.an-oldtools>*{flex:none}.an-oldtools::-webkit-scrollbar{display:none}.an-chip{min-height:44px}.an-views button{min-height:44px;min-width:44px}.an-lab{padding:6px 10px;min-height:32px}.an-oldtools label{display:inline-flex;gap:5px;align-items:center;font-size:.78rem}.an-oldtools input[type=range]{width:90px}.an-compass{position:absolute;top:8px;inset-inline-end:8px;z-index:2;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:5px 8px;font-size:.7rem;direction:ltr}
+.an-terms-label{font-size:.72rem;opacity:.75;white-space:nowrap}.an-tools-controls{display:contents}.an-chip{min-height:44px}.an-views button{min-height:44px;min-width:44px}.an-lab{padding:6px 10px;min-height:32px}.an-drawer label{display:inline-flex;gap:5px;align-items:center;font-size:.78rem}.an-drawer input[type=range]{width:90px}.an-compass{position:absolute;top:8px;inset-inline-end:8px;z-index:2;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:5px 8px;font-size:.7rem;direction:ltr}
 .an-more{position:absolute;inset:auto 0 0 0;max-height:84%;overflow:auto;background:var(--surface);border-top:2px solid var(--accent);border-radius:16px 16px 0 0;box-shadow:0 -10px 34px rgba(0,0,0,.3);padding:10px 12px calc(12px + env(safe-area-inset-bottom));z-index:8;display:grid;gap:8px}
 .an-more[hidden]{display:none!important}
 .an-more .an-act button{min-height:44px}
@@ -636,7 +632,7 @@ body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
 .an-chip{transition:transform .15s ease,background .15s ease,border-color .15s ease}
 @media(hover:hover){.an-chip:hover,.an-views button:hover{border-color:var(--accent)}}
 .an-chip input[type=range]{width:110px;min-height:32px;padding:0;border:0;background:transparent;accent-color:var(--accent);cursor:pointer}
-.an-oldtools input[type=range]{accent-color:var(--accent);cursor:pointer}
+.an-drawer input[type=range]{accent-color:var(--accent);cursor:pointer}
 .an-lab{font-weight:600;left:0;top:0;will-change:transform} /* v5.373 Fariss label jitter: NO left/top transition (retargeted every frame = rubber-band shake), position by transform only, no backdrop blur over moving WebGL */
 .an-lab.sel{box-shadow:0 4px 14px rgba(105,72,204,.4)}
 .an-card{animation:an-rise .22s ease}
@@ -678,7 +674,6 @@ body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
 .an-pin-editor b{font-size:.95rem}
 .an-pin-editor input,.an-pin-editor textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
 .an-pin-editor textarea{min-height:64px;resize:vertical;line-height:1.6}
-.an-region-bar{display:flex;gap:6px;flex:none}.an-region-bar .an-chip{flex:none;white-space:nowrap}
 /* region bar lives in the Systems drawer only (old absolute overlay deleted) */
 .an-root.an-studio-root .an>.an-list.an-list[data-anatomy-regions]:not([hidden]){display:block!important;position:absolute;top:108px;inset-inline:8px;z-index:11;max-height:62%;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px}
 `; document.head.append(s); }
@@ -704,15 +699,24 @@ async function keepPkg(name, buf) { try { await (await caches.open(CACHE)).put(n
 async function getStats() { try { return (await db.kvGet('stats', STATS_KEY, {})) || {}; } catch (e) { return {}; } }
 
 async function render(root) {
-  css(); root.textContent = ''; root.style.display = 'flex'; root.style.flexDirection = 'column'; root.style.gap = '4px'; root.classList.add('an-root'); root.style.height = 'calc(100dvh - 112px)'; root.style.minHeight = '420px'; const nav = h('div', { class: 'an-nav' }); const wrap = h('div', { class: 'an' }); wrap.style.flex = '1'; wrap.style.minHeight = '0'; const decisiveSpotter = h('div', { id: 'decisive-spotter' }); root.append(nav, decisiveSpotter, wrap); if (window.ApexDecisive) window.ApexDecisive.mount('spotter', decisiveSpotter);
-  const sysBar = h('div', { class: 'an-bar' }); const subBar = h('div', { class: 'an-bar' }); nav.append(sysBar, subBar);
+  css(); root.textContent = ''; root.style.display = 'flex'; root.style.flexDirection = 'column'; root.style.gap = '4px'; root.classList.add('an-root'); root.style.height = 'calc(100dvh - 112px)'; root.style.minHeight = '420px'; const wrap = h('div', { class: 'an' }); wrap.style.flex = '1'; wrap.style.minHeight = '0'; const decisiveSpotter = h('div', { id: 'decisive-spotter' }); root.append(decisiveSpotter, wrap); /* Fariss 2026-12-29: hidden anatomy studio deleted — no legacy nav/bars are built in the DOM at all */ if (window.ApexDecisive) window.ApexDecisive.mount('spotter', decisiveSpotter);
   /* v5.406 Fariss: living-model/trial button removed */
   let curSection = ''; let curSys = lastSys;
   let token = 0;
   const drawNav = (sk, pid) => {
-    sysBar.textContent = ''; SYSTEMS.forEach((sy) => sysBar.append(h('button', { class: 'an-chip', type: 'button', 'aria-pressed': String(sy.k === sk), onclick: () => open(sy.k, lastPk[sy.k]) }, sy.n[1])));
-    subBar.textContent = ''; const S = SYSTEMS.find((x) => x.k === sk); if (S.pk.length > 1) S.pk.forEach((p) => subBar.append(h('button', { class: 'an-chip', type: 'button', 'aria-pressed': String(p.id === pid), onclick: () => open(sk, p.id) }, p.n[1])));
-    if (sk === 'joints' || sk === 'skeleton' || sk === 'muscles') JOINT_PRESETS.forEach((j) => subBar.append(h('button', { class: 'an-chip', type: 'button', onclick: () => { if (window.__anatomy && window.__anatomy.focusJoint) window.__anatomy.focusJoint(j.id); } }, '🦴 ' + j.n[1])));
+    /* Data only: the calm Systems drawer renders these; no hidden
+       duplicate system/sub bars exist underneath it. */
+    const S = SYSTEMS.find((x) => x.k === sk) || SYSTEMS[0];
+    window.__anatomyNav = {
+      systems: SYSTEMS.map((sy) => ({ k: sy.k, en: sy.n[1], ar: sy.n[0] })),
+      packs: S.pk.length > 1 ? S.pk.map((p) => ({ id: p.id, en: p.n[1], ar: p.n[0] })) : [],
+      joints: (sk === 'joints' || sk === 'skeleton' || sk === 'muscles')
+        ? JOINT_PRESETS.map((j) => ({ id: j.id, en: j.n[1], ar: j.n[0] })) : [],
+      current: sk, pack: pid,
+      open: (k, p) => open(k, p === undefined ? lastPk[k] : p),
+      focusJoint: (id) => { if (window.__anatomy && window.__anatomy.focusJoint) window.__anatomy.focusJoint(id); },
+    };
+    window.dispatchEvent(new Event('apex-anatomy-nav'));
   };
   async function open(sk, pid) {
     const S = SYSTEMS.find((x) => x.k === sk) || SYSTEMS[0]; const pk = S.pk.find((p) => p.id === pid) || S.pk[0]; lastSys = S.k; curSys = S.k; curSection = S.n[1] + (S.pk.length > 1 ? ' — ' + pk.n[1] : ''); lastPk[S.k] = pk.id; drawNav(S.k, pk.id); const my = ++token;
@@ -813,7 +817,7 @@ async function render(root) {
     const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true, title: L('اسحب الاسم لأي موضع — ضغطتان لإرجاعه', 'Drag the name anywhere — double-tap to reset') }); /* v5.368 Fariss: zero names before tap; after tap exactly ONE label — never neighbours, never all bone parts */ d.addEventListener('click', () => { if (labDragSuppressClick) { labDragSuppressClick = false; return; } const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
     const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
-    stage.append(views); // v5.290: card/list live BELOW the stage in flow — nothing covers the model
+    /* views handed to the Tools drawer via __anatomyControls — never over the model */
     const labBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'true', title: L('اسم الجزء الملموس فقط — لا أسماء قبل اللمس', 'Tapped part name only — no names before a tap'), onclick: (e) => { labelsOn = !labelsOn; e.currentTarget.setAttribute('aria-pressed', String(labelsOn)); dirty = true; } }, L('الأسماء', 'Labels'));
     /* v5.410 Fariss point notes: one clear button; press it, then press
        ANY point on the model surface — the note/label is pinned exactly
@@ -1898,7 +1902,7 @@ async function render(root) {
     ].forEach(([face, letter, ar, en, yaw, pitch]) => cube.append(h('button',
       { type: 'button', class: 'an-cube-face', 'data-face': face, title: L(ar, en), 'aria-label': L('عرض ' + ar, en + ' view'),
         onclick: () => goto({ yaw, pitch, dist: sel >= 0 ? Math.max(0.35, parts[sel].radius * 4.2) : fitDist(), t: sel >= 0 ? centerOf(parts[sel]) : allB.c.slice() }) }, letter)));
-    cubeWrap.append(cube, compass); stage.append(cubeWrap);
+    cubeWrap.append(cube, compass); /* cube handed to Tools drawer, not floated over stage */
     const loadPill = h('div', { class: 'an-load-pill', role: 'status', 'aria-live': 'polite', hidden: true }); stage.append(loadPill);
     let loadPillTimer = 0;
     const setLoadStatus = (msg, ms = 0) => { clearTimeout(loadPillTimer);
@@ -1907,7 +1911,7 @@ async function render(root) {
       if (ms) loadPillTimer = setTimeout(() => { loadPill.hidden = true; }, ms); };
     const opVal = h('span', { class: 'small muted' }, '100%'); const opSlider = h('input', { type: 'range', min: '5', max: '100', step: '5' /* v5.236 fine transparency */, value: '100', 'aria-label': L('شفافية الطبقة الحالية','Current layer opacity'), oninput: (e) => { layerOpacity[curSys] = Math.min(curSys === 'skin' ? 0.3 : 1, Number(e.currentTarget.value) / 100); /* skin never opaque, even via slider */ opVal.textContent = e.currentTarget.value + '%'; dirty = true; } });
     const clipSlider = h('input', { type: 'range', min: '0', max: '100', value: '50', 'aria-label': L('مستوى المقطع','Section level'), oninput: (e) => { clipFrac = Number(e.currentTarget.value) / 100; clipOn = true; dirty = true; } });
-    const studioBar = h('div', { class: 'an-oldtools', 'data-anatomy-studio': '1', 'aria-label': L('أدوات التشريح','Anatomy tools') }, /* v5.307: old studio title/entry removed — single tray entry, controls kept in Tools drawer */
+    const studioBar = h('div', { class: 'an-tools-controls', 'aria-label': L('أدوات التشريح','Anatomy tools') }, /* detached control set; studio files each control into the visible Tools drawer and deletes this container */
       h('label', null, L('شفافية','Opacity'), opSlider, opVal),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { const keys = Object.keys(layerOn).filter((k) => layerOn[k] && k !== curSys && !k.startsWith('pack:')); const k = keys[keys.length - 1]; if (!k) { toast(L('لا طبقة مضافة لإزالتها — أضف نظامًا من الطبقات أولًا','No added layer to peel — add a system layer first'),'err'); return; } peeled.push(k); layerOn[k] = false; parts.forEach((x) => { if (x.layer === k) x.visible = false; }); drawList(); dirty = true; toast(L('أُزيلت طبقة: ','Peeled layer: ') + k, 'ok'); } }, L('أزل طبقة','Peel layer')),
       h('button', { class: 'an-chip', type: 'button', onclick: () => { const k = peeled.pop(); if (!k) { parts.forEach((x) => { x.visible = true; }); } else { layerOn[k] = true; parts.forEach((x) => { if (x.layer === k) x.visible = true; }); } dimOthers = false; drawList(); dirty = true; } }, L('استعد الطبقات','Restore layers')),
@@ -1935,7 +1939,7 @@ async function render(root) {
     const anOffTxt = h('span', { class: 'small', 'data-apex-anatomy-offline': '1', role: 'status' }, L('اكتمال التشريح أوفلاين: …/26', 'Anatomy offline completeness: …/25'));
     const anOffBtn = h('button', { class: 'an-chip', type: 'button', 'data-apex-anatomy-download': '1' }, L('تنزيل الناقص', 'Download missing'));
     const anOffMiss = h('span', { class: 'small muted', 'data-apex-anatomy-missing': '1', dir: 'auto' }, '');
-    const anOffBar = h('div', { class: 'an-oldtools', 'data-anatomy-offline-bar': '1' }, h('b', { class: 'small' }, L('📦 حزم التشريح', '📦 Anatomy packs')), anOffTxt, anOffBtn, anOffMiss);
+    const anOffBar = h('div', { class: 'an-tools-controls', 'data-anatomy-offline-bar': '1' }, h('b', { class: 'small' }, L('📦 حزم التشريح', '📦 Anatomy packs')), anOffTxt, anOffBtn, anOffMiss);
     const anSha = async (buf) => { const d = await crypto.subtle.digest('SHA-256', buf); return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join(''); };
     const anSwCall = (type, timeoutMs) => new Promise((resolve) => { const ctrl = navigator.serviceWorker && navigator.serviceWorker.controller; if (!ctrl) return resolve(null); const ch = new MessageChannel(); const to = setTimeout(() => resolve(null), timeoutMs || 3000); ch.port1.onmessage = (e) => { clearTimeout(to); resolve(e.data || null); }; try { ctrl.postMessage({ type }, [ch.port2]); } catch (e) { clearTimeout(to); resolve(null); } });
     const anScanDirect = async () => { const cache = await caches.open('apex-anatomy-za-v1'); const missing = []; let present = 0; for (const e of ANAT_PACKS) { const key = e.u.split('/').pop(); const hit = await cache.match(key, { ignoreSearch: true }); if (!hit) { missing.push({ u: e.u, reason: 'غير موجود' }); continue; } const tag = hit.headers.get('x-apex-sha256'); const ok = tag ? tag === e.h : (await anSha(await hit.clone().arrayBuffer())) === e.h; if (ok) present++; else missing.push({ u: e.u, reason: 'بصمة' }); } return { total: ANAT_PACKS.length, present, missing }; };
@@ -1971,7 +1975,13 @@ async function render(root) {
     };
     window.__apexAnatomyOffline = { refresh: anRefresh, scan: anScanDirect, packs: ANAT_PACKS };
     // v5.220 restore toolbar/stage assembly lost in v5.215 (anatomy blank after load; lower-limb button unreachable).
-    wrap.append(h('div', { class: 'an-bar' }, search, lowerBtn, labBtn, pinBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me'))), layerBar, h('div', { class: 'an-region-bar' }, regionBtn), regionPanel, studioBar, anOffBar, stage, card, listPanel, dlPanel, covPanel, h('div', { class: 'an-foot' }, ATTRIBUTION + ' · v5.254 · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.')));
+    const toolBar = h('div', { class: 'an-tools-controls' }, search, lowerBtn, labBtn, pinBtn, isolateBtn, explodeCtl, layerBtn, snapBtn, dlBtn, covBtn, qBtn, h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'false', onclick: (e) => { listPanel.hidden = !listPanel.hidden; e.currentTarget.setAttribute('aria-pressed', String(!listPanel.hidden)); drawList(); } }, L('القائمة', 'List')), h('button', { class: 'an-chip', type: 'button', onclick: () => startQuiz() }, L('اختبرني', 'Quiz me')));
+    const foot = h('div', { class: 'an-foot' }, ATTRIBUTION + ' · ', L('للدراسة التعليمية فقط، وليس للتشخيص. اضغط أي جزء لعرض اسمه.', 'For education only, not diagnosis. Tap a part to see its name.'));
+    /* Fariss 2026-12-29: NO legacy studio layer under the calm UI. Only
+       stage/card/panels mount in the wrap; every control is handed to the
+       visible drawers, which file it and delete its container. */
+    window.__anatomyControls = { tool: toolBar, layer: layerBar, studio: studioBar, offline: anOffBar, region: regionBtn, views, cube: cubeWrap, foot };
+    wrap.append(regionPanel, stage, card, listPanel, dlPanel, covPanel);
     setTimeout(() => { anRefresh().catch(() => {}); }, 300);
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');

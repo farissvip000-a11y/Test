@@ -1428,7 +1428,7 @@ function ensureSplitButton(view) {
   // node itself, which orphaned a view-only observer (button vanished)
   __splitBtnMo.observe(document.getElementById('main') || view, { childList: true, subtree: true });
   const existingSplit = view.querySelector('.apex-split-open');
-  if (existingSplit) { // anatomy studio hides .an-nav: move button to visible studio top bar
+  if (existingSplit) { // move button to visible studio top bar
     const top = view.querySelector('.an-top');
     if (top && !top.contains(existingSplit) && existingSplit.getBoundingClientRect().width === 0) top.appendChild(existingSplit);
     return;
@@ -1445,7 +1445,7 @@ function ensureSplitButton(view) {
   const slot = view.querySelector('.page-head') ||
                view.querySelector('.apex-mindstudio-bar') ||
                view.querySelector('.hero .row') || view.querySelector('.an-top') ||
-               view.querySelector('.an-nav .an-bar') || view.querySelector('.an-nav') ||
+               
                view.querySelector('.apex-chat-head') || view.querySelector('.axc-head') ||
                view.querySelector('.vt-head') || view.querySelector('.anm-head') ||
                view.querySelector('.crumbs');

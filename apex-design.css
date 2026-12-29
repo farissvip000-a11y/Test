@@ -1002,13 +1002,8 @@ html{background:var(--ds-bg)}
 #view{animation:none}
 body .an-root:not(.an-studio-root){background:linear-gradient(160deg,#25334A,#171030);border-radius:var(--ds-r-lg);min-height:420px}
 body .an-root:not(.an-studio-root) .an-stage{background:linear-gradient(160deg,#25334A,#171030)}
-body .an-root:not(.an-studio-root) .an-nav,
-body .an-root:not(.an-studio-root) .an>.an-bar,
-body .an-root:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card):not(.an-loading),
-body .an-root:not(.an-studio-root) .an-card{visibility:hidden;animation:ds-an-reveal 0s 2.2s forwards}
-@keyframes ds-an-reveal{to{visibility:visible}}
+/* Fariss 2026-12-29: hidden legacy studio deleted at the source — nothing to hide, no anti-flash layer. */
 body .an-root .an>.an-loading{visibility:visible!important;animation:none!important}
-@media (prefers-reduced-motion:reduce){body .an-root:not(.an-studio-root) .an-nav{animation-delay:2.2s}}
 /* anatomy chrome unified (engine/canvas untouched) */
 body .an-chip,body .axo-chip,body .axo-btn{min-height:44px;border-radius:var(--ds-r-pill);border:1.5px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);font-weight:700;padding:8px 14px}
 body .an-chip[aria-pressed="true"],body .axo-chip[aria-pressed="true"]{background:var(--ds-primary);border-color:var(--ds-primary);color:var(--ds-on-primary)}
@@ -1187,12 +1182,6 @@ body #apex-ai-fab{
    floater is a labelled pill, same function/drag/slot, every device.
    Height stays --ds-fab-size so the stack slots do not move. */
 
-/* P6.1b: while Anatomy Studio is present but still building (slow GLB),
-   legacy chrome stays hidden past the 2.2s no-studio fallback. */
-body .an-root.ds-an-waiting:not(.an-studio-root) .an-nav,
-body .an-root.ds-an-waiting:not(.an-studio-root) .an>.an-bar,
-body .an-root.ds-an-waiting:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card):not(.an-loading),
-body .an-root.ds-an-waiting:not(.an-studio-root) .an-card{animation:none;visibility:hidden}
 
 /* ---------- v5.317 home fix (Fariss screenshot 2026-12-23) ----------
    Root cause of the two blank white hero buttons: the global

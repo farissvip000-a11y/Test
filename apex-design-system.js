@@ -138,30 +138,12 @@
     } catch (e) { /* best-effort */ }
   }
 
-  /* Phase6 anatomy anti-flash: CSS hides legacy chrome until the studio
-     root lands, with a 2.2s reveal fallback if the studio script is
-     dead. When the studio IS present but the GLB/stage is slow, keep
-     waiting (ds-an-waiting) so the old UI never flashes mid-load. */
-  var anPoll = null;
-  function anatomyWait() {
-    var root = document.querySelector('.an-root:not(.an-studio-root)');
-    if (!root) { if (anPoll) { clearInterval(anPoll); anPoll = null; } return; }
-    if (window.ApexAnatomyStudio) root.classList.add('ds-an-waiting');
-    if (!anPoll) {
-      var tries = 0;
-      anPoll = setInterval(function () {
-        tries++;
-        var r = document.querySelector('.an-root:not(.an-studio-root)');
-        if (!r || tries > 40) { clearInterval(anPoll); anPoll = null; if (r) r.classList.remove('ds-an-waiting'); return; }
-        if (window.ApexAnatomyStudio) r.classList.add('ds-an-waiting');
-      }, 400);
-    }
-  }
+  /* Fariss 2026-12-29: anti-flash waiting layer deleted with the hidden studio. */
 
   function scan(root) {
     try {
       labelZolaiButton();
-      anatomyWait();
+      
       clampFloaters();
       (root || document).querySelectorAll('button').forEach(normalizeButton);
       (root || document).querySelectorAll('.modal').forEach(enhanceModal);

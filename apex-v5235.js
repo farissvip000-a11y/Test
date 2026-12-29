@@ -262,24 +262,16 @@
     if (t) { t.setAttribute('aria-expanded', String(!on)); t.textContent = on ? L('▸ إظهار اللوحة', '▸ Show panel') : L('▾ طي اللوحة', '▾ Collapse panel'); }
   }
   function ensureTools() {
-    var studio = document.querySelector('.an-root .an-oldtools');
-    if (!studio || studio.dataset.apex235) return;
-    studio.dataset.apex235 = '1';
-    var tools = el('div', 'apex235-tools');
-    var collapse = btn('', function () {
-      var on = !studio.classList.contains('apex235-collapsed');
-      save({ panelCollapsed: on }); applyCollapsed(studio, on);
-    }, 'an-chip apex235-collapse');
+    var tools = document.querySelector('.an-root .apex235-tools');
+    if (!tools || tools.dataset.apex235) return;
+    tools.dataset.apex235 = '1';
     tools.append(
       btn(L('🩸 رحلة الدم الكاملة', '🩸 Full blood journey'), function () { bloodJourney(); }),
       btn(L('🧫 مكونات الدم', '🧫 Blood components'), function () { bloodComponents(); }),
       btn(L('🫀 داخل الأعضاء', '🫀 Inside organs'), function () { insideOrgan(load().organ || 'kidney', load().organStep || 0); }),
       btn(L('⛶ تأطير النموذج', '⛶ Frame model'), function () {
         if (window.__anatomy && window.__anatomy.frameAll) window.__anatomy.frameAll();
-      }),
-      collapse);
-    studio.prepend(tools);
-    applyCollapsed(studio, collapsedPref());
+      }));
   }
   var mo = new MutationObserver(function () {
     if (document.body.classList.contains('anatomy-route')) ensureTools();
