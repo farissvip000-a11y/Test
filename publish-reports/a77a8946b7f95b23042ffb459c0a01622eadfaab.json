@@ -4,10 +4,10 @@
  "report_committed_at": "2026-12-29T04:42:03Z",
  "report_content_sha": "4db616bde24f0127bf20a111b2fbb82655bb387d09e4b81c45d71ec3fdcf51f0",
  "report_blob_sha": "c25db1593b837c6522dcc79c7de290d6688e0b29",
- "gate_checked_at": "2026-12-29T06:42:09.110587+02:00",
+ "gate_checked_at": "2026-12-29T06:43:56.103887+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
- "version": "v10",
- "base_commit": "f8b27b8dd0cd86a1f607a93e97af5ccfb7e459a0",
+ "version": "v10-complete",
+ "base_commit": "321bf38f714f45fa9033a95d12ff48236b1b330d",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
