@@ -1,0 +1,28 @@
+{
+ "zolai_report_commit": "ee05262892811d5725954eba61d3c9d2fb856ed0",
+ "zolai_report_path": "reports/report-10-bilateral-skinning-2026-12-29.md",
+ "report_committed_at": "2026-12-29T09:51:10Z",
+ "report_content_sha": "8afe882d9d5476ce4c188073967b7ea9f21e45648a6fa33b2df2c05200866cb9",
+ "report_blob_sha": "ca6aff60a03a9efeb04b94f643f37bd3b76c1fc4",
+ "gate_checked_at": "2026-12-29T09:53:02Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "10",
+ "base_commit": "9ac7f9baf070910e4176390f1b43b9217b8f63d5",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.27"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.27"
+ },
+ "tests": {
+  "summary": "bilateral-skinning 13/13, motion-engine2 57/57, deltoid-dq 15/15, oblique-oi 19/19, precache PASS; see zolai report",
+  "report_path": "reports/report-10-bilateral-skinning-2026-12-29.md"
+ }
+}
