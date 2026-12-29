@@ -1,0 +1,11 @@
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); };
+t('inbox poll races bases in parallel', src.includes("raceCall('/v1/apex/messages?light=1'"));
+t('no sequential 20s inbox poll left', !src.includes("call('/v1/apex/messages?light=1'"));
+t('race attempts do not each count as failure', src.includes('noStreak: true') && src.includes('if (!opts.noStreak)'));
+t('one lost race counts once', src.includes('one lost race = one failure'));
+t('verify still races', src.includes("raceCall('/v1/me', { timeoutMs: 25000 })"));
+console.log(`\n${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);

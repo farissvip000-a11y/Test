@@ -467,7 +467,7 @@
         if (etag) j.__etag = etag;
         return j;
       });
-    }, function (e) { if (timer) clearTimeout(timer); relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false; throw e; });
+    }, function (e) { if (timer) clearTimeout(timer); if (!opts.noStreak) { relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false; } throw e; });
   }
   /* v10 Fariss «شبكتي فل» + تعذّر التحقق: sequential base fallback burned
      20s per dead route (60s silence) then a bare «شبكة». raceCall fires
@@ -481,7 +481,7 @@
       var done = false;
       bases.forEach(function (b) {
         var t0 = Date.now();
-        callOnce(path, Object.assign({}, opts, { base: b })).then(function (j) {
+        callOnce(path, Object.assign({}, opts, { base: b, noStreak: true })).then(function (j) {
           if (done) return; done = true;
           if (cfg && RELAY_BASES.indexOf(b) !== -1 && cfg.base !== b) { cfg.base = b; save(CFG_KEY, cfg); }
           if (j && typeof j === 'object') j.__base = b;
@@ -491,11 +491,14 @@
           var secs = Math.round((Date.now() - t0) / 1000);
           if (e && e.status) { /* HTTP refusal: route alive, box/token issue */
             done = true;
-            e.diag = 'الوسيط ردّ لكن رفض التحقق (' + e.status + ') من ' + b.replace('https://', '');
+            e.diag = 'الوسيط ردّ لكن رفض التحقق/الطلب (' + e.status + ') من ' + b.replace('https://', '');
             reject(e); return;
           }
           diag.push(b.replace('https://', '') + ': ' + (secs >= 20 ? 'مهلة' : 'ما وصل') + ' ' + secs + 'ث');
           if (++settled >= bases.length) {
+            /* one lost race = one failure, not three: banner only after
+               3 consecutive lost races, cleared by any success */
+            relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false;
             healthCheck(bases[0], 8000).then(function () {
               var ne = new Error('network'); ne.code = 'network';
               ne.diag = diag.join(' · ') + ' — الوسيط حي لكن طلب التحقق ما وصل';
@@ -1142,9 +1145,13 @@
   var lightInFlight = null;
   function fetchLightInbox() {
     if (lightInFlight) return lightInFlight;
-    lightInFlight = call('/v1/apex/messages?light=1', {
-      tries: 2,
-      timeoutMs: 20000,
+    /* v10 Fariss «رديت لكن قال تعذر الوصول للوسيط»: inbox poll tried
+       bases SEQUENTIALLY (20s abort per dead route = up to 60s) and the
+       banner declared unreachable before the live route answered, so
+       replies already in the box never showed. Poll now races all
+       bases in parallel like verify; first answer wins. */
+    lightInFlight = raceCall('/v1/apex/messages?light=1', {
+      timeoutMs: 15000,
       headers: inboxEtag ? { 'if-none-match': inboxEtag } : {}
     }).then(function(j) {
       if (j.__etag) inboxEtag = j.__etag;
