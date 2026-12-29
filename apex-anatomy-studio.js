@@ -255,6 +255,18 @@
       '.an-studio-root .an-views{position:static!important;display:flex;flex-wrap:wrap;gap:6px}',
       '.an-studio-root .an-list{position:static!important;width:auto;max-height:32dvh;border:1px solid var(--border);border-radius:14px}',
       '.an-studio-root .an-cube-wrap,.an-root.an-studio-root .an>.an-region-bar.an-region-bar,.an-studio-root .an-menu251,.an-studio-root .an-exit{display:none!important}',
+      /* Fariss 2026-12-29: Tools radical cleanup — 8 primary buttons visible,
+         everything else folded into 3 closed groups, no function deleted. */
+      '.an-tools-primary{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}',
+      '.an-tools-primary>button,.an-tools-primary>label{min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;text-align:center}',
+      '.an-tools-group{border-top:1px solid var(--border)}',
+      '.an-tools-group>summary{min-height:48px;display:flex;align-items:center;cursor:pointer;font-weight:700;padding:0 4px;list-style:none}',
+      '.an-tools-group>summary::-webkit-details-marker{display:none}',
+      '.an-tools-group>summary::after{content:"▸";margin-inline-start:auto;color:var(--muted)}',
+      '.an-tools-group[open]>summary::after{content:"▾"}',
+      '.an-tools-body{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 10px;align-items:center}',
+      '.an-tools-body>button{min-height:44px}',
+      '.an-tools-source{display:none!important}',
       '@media (orientation:landscape) and (max-height:500px){.an-studio-root .an-drawer,.an-studio-root .apex238-panel{max-height:34dvh}.an-tray button{min-height:48px}.an-tray button svg{width:24px;height:24px}}'
     ].join('\n');
     document.head.appendChild(s);
@@ -763,12 +775,110 @@
     var spotter = root.querySelector('#decisive-spotter'); if (spotter) dTools.appendChild(tag(spotter, 'spotter'));
     /* Calm bar: view-direction buttons + structure list live inside Tools, never over the model. */
     var viewsBox2 = wrap.querySelector('.an-views');
-    if (viewsBox2) { dTools.appendChild(el('h3', null, 'اتجاهات العرض')); dTools.appendChild(viewsBox2); }
+    if (viewsBox2) dTools.appendChild(viewsBox2);
     var listBox = wrap.querySelector('.an-list');
-    if (listBox) { dTools.appendChild(el('h3', null, 'قائمة التراكيب')); dTools.appendChild(listBox); }
+    if (listBox) dTools.appendChild(listBox);
     wrap.querySelectorAll(':scope > div').forEach(function (d) {
       if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-foot') && !d.classList.contains('an-bar') && !d.classList.contains('an-oldtools') && !d.classList.contains('an-region-bar') && !d.classList.contains('apex238-viewdock')) dTools.appendChild(d);
     });
+    /* Fariss 2026-12-29: "الأزرار كثيرة شديد" — Tools had 34 visible buttons.
+       Radical cleanup: only the 8 most-used stay visible; every other
+       control is folded into 3 closed groups (study / organs / view+data).
+       Nothing is deleted: original bars stay in the DOM hidden as sources
+       (late modules append into them) and a MutationObserver re-files any
+       late button into its group. */
+    var toolsPrimary = el('div', 'an-tools-primary');
+    var toolsGroups = {};
+    [['study', '📚 دراسة واختبارات'], ['organs', '🫀 أعضاء ووظائف'], ['view', '🎛 العرض والبيانات']].forEach(function (g) {
+      var det = el('details', 'an-tools-group'); det.dataset.toolsGroup = g[0];
+      var sum = el('summary', null, g[1]);
+      var body = el('div', 'an-tools-body');
+      det.append(sum, body); toolsGroups[g[0]] = { det: det, body: body };
+    });
+    dTools.appendChild(toolsPrimary);
+    Object.keys(toolsGroups).forEach(function (k) { dTools.appendChild(toolsGroups[k].det); });
+    var PRIMARY = [/^[^a-zA-Z]*الأسماء/, /عزل النظام/, /ملاحظة على نقطة/, /اختبرني/, /^[^a-zA-Z]*القائمة/, /الجودة/, /التقط صورة/, /تأطير النموذج/];
+    var STUDY = /اختبار|امتحان|درس|حالة مريض|تحديات|اكتب الاسم|سبوتر|جذور|أسئلة|بطاقات|مختبر|اصنع|عربي\/إنجليزي|الطرف السفلي|spotter/i;
+    var ORGANS = /رحلة الدم|مكونات الدم|داخل الأعضاء|قلب|CBC|أعضاء أكثر|وظائف|لمفي|عضلات أثناء|kidney|blood/i;
+    function toolsText(n) { return (n.textContent || '').replace(/\s+/g, ' ').trim(); }
+    function fileTool(n) {
+      if (!n || n === toolsPrimary || n.closest('.an-tools-primary,.an-tools-group')) return;
+      var t = toolsText(n);
+      if (n.classList && (n.classList.contains('an-views') || n.classList.contains('an-list'))) {
+        toolsGroups.view.body.appendChild(n); return;
+      }
+      if (n.id === 'decisive-spotter') { toolsGroups.study.body.appendChild(n); return; }
+      for (var i = 0; i < PRIMARY.length; i++) {
+        if ((n.tagName === 'BUTTON' || n.tagName === 'LABEL' || t.length < 40) &&
+            PRIMARY[i].test(t) && toolsPrimary.children.length < 8 &&
+            !toolsPrimary.querySelector('[data-primary="' + i + '"]')) {
+          n.dataset.primary = String(i); toolsPrimary.appendChild(n); return;
+        }
+      }
+      if (STUDY.test(t)) toolsGroups.study.body.appendChild(n);
+      else if (ORGANS.test(t)) toolsGroups.organs.body.appendChild(n);
+      else toolsGroups.view.body.appendChild(n);
+    }
+    var filingTools = false;
+    function organizeTools() {
+      if (filingTools || !dTools.isConnected) return;
+      filingTools = true;
+      try {
+        [toolBar, oldBar, offBar, viewDock].forEach(function (bar) {
+          if (!bar) return;
+          bar.classList.add('an-tools-source');
+          /* nested button wells (late modules append there) file per-button;
+             the well itself stays as the hidden landing spot. */
+          bar.querySelectorAll(':scope > .apex235-tools').forEach(function (well) {
+            Array.prototype.slice.call(well.children).forEach(fileTool);
+          });
+          Array.prototype.slice.call(bar.children).forEach(function (n) {
+            if (n.classList && n.classList.contains('apex235-tools')) return;
+            fileTool(n);
+          });
+        });
+        Array.prototype.slice.call(dTools.children).forEach(function (n) {
+          if (n === toolsPrimary || n.tagName === 'H3' || n.classList.contains('an-tools-group') ||
+              n.classList.contains('an-tools-source')) return;
+          fileTool(n);
+        });
+        /* keep primary in the declared importance order (only move if wrong,
+           re-appending every pass would retrigger the observer forever) */
+        var primKids = Array.prototype.slice.call(toolsPrimary.children);
+        var primSorted = primKids.slice().sort(function (a, b) {
+          var pa = a.dataset.primary == null ? 9 : +a.dataset.primary;
+          var pb = b.dataset.primary == null ? 9 : +b.dataset.primary;
+          return pa - pb;
+        });
+        if (primKids.some(function (n, i) { return n !== primSorted[i]; })) {
+          primSorted.forEach(function (n) { toolsPrimary.appendChild(n); });
+        }
+        /* the primary list toggle must also unfold its group */
+        var listBtn = toolsPrimary.querySelector('[data-primary="4"]');
+        if (listBtn && !listBtn.dataset.unfolds) {
+          listBtn.dataset.unfolds = '1';
+          listBtn.addEventListener('click', function () { toolsGroups.view.det.open = true; });
+        }
+      } finally { filingTools = false; }
+    }
+    organizeTools();
+    [400, 1200, 3000].forEach(function (ms) { setTimeout(organizeTools, ms); });
+    if (window.MutationObserver) {
+      var toolsMo = new MutationObserver(function (muts) {
+        if (!dTools.isConnected) { toolsMo.disconnect(); return; }
+        if (filingTools) return;
+        /* only react to nodes landing OUTSIDE the filed areas (late modules
+           appending into the hidden source bars); our own filing moves
+           must never retrigger organizing. */
+        var fresh = muts.some(function (m) {
+          return Array.prototype.some.call(m.addedNodes, function (n) {
+            return n.nodeType === 1 && !n.closest('.an-tools-primary,.an-tools-group');
+          });
+        });
+        if (fresh) setTimeout(organizeTools, 60);
+      });
+      toolsMo.observe(dTools, { childList: true, subtree: true });
+    }
     /* More (cleaned by Fariss order): focus, colors, clip planes only.
        No explanatory paragraphs, no mono mode, nothing unimportant. */
     var dMore = drawer('more', 'المزيد');
