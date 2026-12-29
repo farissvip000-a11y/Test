@@ -1,34 +1,23 @@
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
-const core = require('../apex-skeleton-core.js');
+// Stage 2 deletion contract (Fariss «نفذ» 2026-12-30): «هيكل الحركة»
+// (apex-skeleton-core.js) is deleted from the roots — file, loader,
+// precache entry and bar entry — not hidden. Bones live in the
+// «الحركة المتناسقة» studio instead (Explore Bones layer + Move),
+// proven in tests/anatomy-skeleton-merged-phone-v10.test.mjs.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+const root = new URL('..', import.meta.url).pathname;
 let pass = 0, fail = 0;
 const ok = (name, cond) => { cond ? pass++ : (fail++, console.log('FAIL', name)); };
+const read = (p) => readFileSync(join(root, p), 'utf8');
 
-ok('validate clean', core.validate().length === 0);
-ok('bones >= 30', core.BONES.length >= 30);
-ok('joints >= 20', core.JOINTS.length >= 20);
-const s = new core.Skeleton();
-ok('elbow clamp 150', s.setAngle('elbowR', 0, 999) === 150);
-ok('elbow no hyperextension', s.setAngle('elbowR', 0, -90) === 0);
-ok('knee clamp 135', s.setAngle('kneeR', 0, 999) === 135);
-ok('knee no hyperextension', s.setAngle('kneeR', 0, -45) === 0);
-s.reset();
-const before = s.pose();
-s.setAngle('shoulderR', 0, 180);
-ok('scapula couples ~60 at 180', Math.abs(s.angles.scapulothoracicR[0] - 50) < 11);
-ok('clavicle couples', s.angles.sternoclavicularR[0] > 0);
-const after = s.pose();
-const moved = (a, b) => Math.hypot(a.end[0] - b.end[0], a.end[1] - b.end[1]) > 0.05;
-ok('clavicle moves with shoulder', moved(before.clavicleR, after.clavicleR));
-ok('scapula moves with shoulder', moved(before.scapulaR, after.scapulaR));
-ok('hand follows shoulder', moved(before.handR, after.handR));
-ok('leg untouched by arm', !moved(before.footR, after.footR));
-s.reset();
-const p0 = s.pose();
-s.setAngle('hipR', 0, 90);
-const p1 = s.pose();
-ok('foot follows hip', moved(p0.footR, p1.footR));
-ok('trunk follows lumbar chain', (() => { s.reset(); const a = s.pose(); s.setAngle('lumbar', 0, 60); const b = s.pose(); return moved(a.skull, b.skull) && moved(a.handR, b.handR); })());
-ok('unknown joint null', s.setAngle('nope', 0, 10) === null);
-console.log(`skeleton-core ${pass}/${pass + fail}`);
+ok('apex-skeleton-core.js file deleted', !existsSync(join(root, 'apex-skeleton-core.js')));
+ok('index.html does not load it', !read('index.html').includes('apex-skeleton-core'));
+ok('index.html has no skeleton entry label', !read('index.html').includes('هيكل الحركة'));
+ok('gen-precache does not ship it', !read('scripts/gen-precache.mjs').includes('apex-skeleton-core'));
+ok('service-worker precache does not ship it', !read('service-worker.js').includes('apex-skeleton-core'));
+ok('precache-manifest does not ship it', !read('precache-manifest.json').includes('apex-skeleton-core'));
+ok('hbd studio entry remains the one movement entry',
+  read('index.html').includes('apex-hbd-motion.js') &&
+  read('apex-hbd-motion.js').includes('الحركة المتناسقة'));
+console.log(`skeleton-core-deleted ${pass}/${pass + fail}`);
 process.exit(fail ? 1 : 0);
