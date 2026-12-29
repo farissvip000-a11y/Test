@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "9cba213a0bad8cbb9ea8da63f9b9073896b7f832",
+ "zolai_report_path": "outbox/report-10-skeleton-merged-2026-12-30.md",
+ "report_committed_at": "2026-12-29T23:09:00Z",
+ "report_content_sha": "3f388aa64b081815628d232b6230fa11fa840fa8a065c1ea218663adfbdd444d",
+ "report_blob_sha": "9c2a5799731e377653d21678f223ddad5f15b200",
+ "gate_checked_at": "2026-12-30T01:09:04.857748+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
