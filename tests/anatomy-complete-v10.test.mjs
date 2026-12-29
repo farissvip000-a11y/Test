@@ -1,0 +1,21 @@
+import assert from 'node:assert'; import fs from 'node:fs';
+global.window={}; await import('../apex-anatomy-complete.js').catch(()=>{});
+if(!window.ApexAnatomyComplete){ const src=fs.readFileSync(new URL('../apex-anatomy-complete.js',import.meta.url),'utf8'); eval(src); }
+const A=window.ApexAnatomyComplete; let n=0; const t=(c,m)=>{assert(c,m);n++;};
+t(Object.keys(A.SUPPLY).length>=140,'supply>=140');
+t(A.supplyFor('Left deltoid').nerve.includes('Axillary'),'deltoid');
+t(A.supplyFor('extensor indicis').source==='documented','extensor indicis');
+t(A.supplyFor('flexor carpi ulnaris').nerve.includes('Ulnar'),'fcu not median rule');
+t(A.supplyFor('some flexor xyz').source==='compartment rule','rule fallback');
+t(A.supplyFor('unknown organ')===null,'no invention');
+t(A.landmarkKind('Head of humerus')==='articular end','kind head');
+t(A.landmarkKind('Deltoid tuberosity')==='attachment landmark','kind tuberosity');
+const parts=[{en:'Median nerve',chain:[{en:'Brachial plexus'}]},{en:'Recurrent branch of median nerve'},{en:'Ulnar nerve'}];
+t(A.traceBranches(parts,0).length===1,'trace median');
+const bones=[{en:'Humerus'},{en:'Head of humerus'},{en:'Femur'}];
+t(A.boneLandmarks(bones,0).length===1,'landmarks');
+const src=fs.readFileSync(new URL('../apex-anatomy-complete.js',import.meta.url),'utf8');
+t(!/speechSynthesis/.test(src),'no pronunciation');
+t(src.includes('setHighlight'),'highlight on model');
+t(src.includes('transpyloric')&&src.includes('Basal ganglia')&&src.includes('Lateral'),'named levels/views');
+console.log('anatomy-complete',n,'PASS');
