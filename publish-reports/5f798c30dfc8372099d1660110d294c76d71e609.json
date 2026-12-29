@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "5f798c30dfc8372099d1660110d294c76d71e609",
+ "zolai_report_path": "outbox/report-10-motion-visual-2026-12-29.md",
+ "report_committed_at": "2026-12-29T06:12:44Z",
+ "report_content_sha": "669eb0657328d2e5c8c957e1fb58b24d9518ce3521d245c751ad8c3995abf1c5",
+ "report_blob_sha": "7de64e6954ffc3c5f964079da4dc9d1666dc6ce9",
+ "gate_checked_at": "2026-12-29T08:12:46.440960+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10-motion-visual",
+ "base_commit": "00cdb490bd2cccc6f4670e40ea8eaf338898f543",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.1"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.1"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-motion-visual-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
