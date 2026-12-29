@@ -53,14 +53,7 @@ body.apex-selecting .aps-bar,
 body.apex-selecting #apex-voice-saver-btn,
 body.apex-selecting #amr-fab,
 body.apex-selecting .apan-fab{visibility:hidden!important}
-#apex-sel-bar{
-  inset-inline:8px!important;
-  bottom:calc(var(--bottom-h,68px) + 10px + env(safe-area-inset-bottom,0px))!important;
-  max-width:760px;margin-inline:auto;z-index:2147482950!important;
-  max-height:calc(100dvh - var(--bottom-h,68px) - 24px);overflow-y:auto}
-@media (min-width:901px){
-  #apex-sel-bar{bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
-}
+#apex-sel-bar{position:sticky!important;top:0;z-index:20!important}
 #apex-sel-bar .sel-row{flex-wrap:wrap!important;overflow:visible!important}
 #apex-sel-bar .sel-count{flex:1 1 110px;min-width:0;overflow-wrap:anywhere}
 #apex-sel-bar button{flex:1 1 28%;min-height:44px;justify-content:center;padding:8px 6px;font-size:14px}
@@ -304,11 +297,9 @@ body:has(.apex-action-row) #amr-fab{visibility:hidden!important}
 /* split pill can survive as a float over the notes head (re-added between
    the legacy paint and the notes takeover): reserve its row, never cover
    «رجوع»/the head. Same for the legacy editor below. */
-#view:has(>.apex-split-float)>.anm{padding-top:56px}
-#view:has(>.apex-split-float) .editor-wrap{padding-top:52px}
 /* or it lands inside the head keeping its fixed float class (measured
    phoneL: 57% over «رجوع»): in the head it sits in flow like the rest. */
-.anm-head .apex-split-float{position:static!important}
+.apex-split-float{position:static!important}
 /* both editors can paint stacked (legacy async render lands after the
    notes takeover appends .anm below it): once .anm exists it owns the
    screen, the legacy wrap and its under-nav selects go away. */
@@ -462,4 +453,65 @@ body[data-device="tablet"] #view .grid{gap:var(--device-gap)}
   body[data-device="phone"] #view .grid{grid-template-columns:1fr!important}
   body[data-device="tablet"] #view .grid{
     grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important}
+}
+
+/* ---------- 21) motion-test defects (Fariss 2026-12-29): card + drawer
+   together squeezed the model to 117px. Both open -> each caps at
+   19dvh (scrolls inside), stage keeps a real minimum. Name label
+   wraps to <=2 lines instead of clipping; motion text lines keep
+   their breaks. Nothing floats over the model. */
+.an-studio-root:has(>.an-drawer:not([hidden])):has(>.apex238-panel:not([hidden]))>.an-drawer,
+.an-studio-root:has(>.an-drawer:not([hidden])):has(.apex238-panel:not([hidden])) .apex238-panel{
+  max-height:19dvh!important}
+.an-root.an-studio-root .an>.an-stage{min-height:240px!important}
+.an-studio-root .an-lab{max-width:min(240px,72vw)!important;white-space:normal!important;
+  text-align:center;overflow:visible!important;word-break:normal!important;overflow-wrap:break-word!important}
+[data-motion-out]{white-space:pre-line!important;overflow-wrap:anywhere;line-height:1.55}
+@media (orientation:landscape) and (max-height:500px){
+  .an-studio-root:has(>.an-drawer:not([hidden])):has(>.apex238-panel:not([hidden]))>.an-drawer,
+  .an-studio-root:has(>.an-drawer:not([hidden])):has(.apex238-panel:not([hidden])) .apex238-panel{
+    max-height:15dvh!important}
+  .an-root.an-studio-root .an>.an-stage{min-height:150px!important}
+}
+
+/* ---------- 22) PDF/PPT bottom space + tools (Fariss 2026-12-29):
+   viewer height was viewport-minus-guess, leaving a wasted strip under
+   it. Reader now fills its real container to the bottom; the toolbar
+   docks IN FLOW at the viewer bottom (no floating buttons, Zolai only),
+   highlight bar docks full-width above it. Content keeps the rest. */
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) #main{
+  display:flex!important;flex-direction:column!important;
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))!important;
+  overflow:hidden!important}
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) #view{
+  flex:1 1 auto!important;min-height:0!important;
+  display:flex!important;flex-direction:column!important}
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) .doc-split{
+  flex:1 1 auto!important;min-height:0!important;display:flex!important}
+body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer) .doc-split>.card{
+  flex:1 1 auto!important;min-height:0!important;display:flex!important}
+.doc-split:not(.apex-split) .pdf-viewer,.doc-split:not(.apex-split) .ppt-viewer{
+  flex:1 1 auto!important;height:auto!important;min-height:0!important;
+  max-height:none!important;width:100%!important}
+.pdf-viewer>.pdf-body,.ppt-viewer>.ppt-body{order:1;flex:1 1 auto!important;min-height:0!important}
+.pdf-viewer>.pdf-hlbar,.ppt-viewer>.pdf-hlbar{
+  order:2;width:100%!important;max-width:none!important;margin:0!important;
+  border-radius:0!important;border-inline:0!important;box-shadow:none!important;
+  padding:6px 8px!important;gap:6px!important}
+.pdf-viewer>.pdf-bar,.ppt-viewer>.pdf-bar{
+  order:3;flex:none!important;border-bottom:0!important;
+  border-top:1px solid var(--border,#d1d5db)!important;
+  padding:4px 6px calc(4px + env(safe-area-inset-bottom,0px))!important;
+  background:var(--surface,#fff)!important}
+.pdf-viewer>.rd-float,.ppt-viewer>.rd-float{order:3}
+.pdf-viewer .pdf-bar .apb-row,.ppt-viewer .pdf-bar .apb-row,
+.ppt-viewer .ppt-row{min-height:44px!important}
+body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
+  min-height:44px!important;min-width:44px!important}
+.pdf-viewer .pdf-hlc,.ppt-viewer .pdf-hlc{width:36px!important;height:36px!important}
+.pdf-viewer .pdf-hl-act,.ppt-viewer .pdf-hl-act{min-height:44px!important;padding-inline:12px!important}
+@media (min-width:601px){
+  .pdf-viewer .pdf-hlc,.ppt-viewer .pdf-hlc{width:40px!important;height:40px!important}
+  body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
+    min-height:48px!important;min-width:48px!important}
 }

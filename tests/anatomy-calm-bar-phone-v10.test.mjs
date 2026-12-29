@@ -95,7 +95,7 @@ const GEO=`(()=>{const stage=document.querySelector('.an-stage'),sr=stage.getBou
  const drawers=[...document.querySelectorAll('.an-drawer')].filter(e=>!e.hidden&&vis(e));
  const panel=document.querySelector('.apex238-panel');
  const coverEls=[...document.querySelectorAll('.an-tray,.an-top,.an-drawer:not([hidden]),.an-views,.an-cube-wrap,.an-region-bar')].filter(vis);
- return {vw:innerWidth,vh:innerHeight,stage:{x:sr.x,y:sr.y,w:sr.width,h:sr.height},
+ return {vw:innerWidth,vh:innerHeight,stageBg:getComputedStyle(stage).backgroundImage.slice(0,120),stage:{x:sr.x,y:sr.y,w:sr.width,h:sr.height},
   tray:tray.map(b=>({id:b.dataset.tray,text:b.textContent.trim(),h:b.getBoundingClientRect().height})),
   topButtons:top?[...top.querySelectorAll('button')].filter(vis).length:-1,
   topSearch:!!(top&&top.querySelector('input[type=search]')),
@@ -126,9 +126,13 @@ try{
      check(g.drawersOpen.length===1&&g.drawersOpen[0]===id,label+' drawer '+id);
      check(g.coverPx===0,label+' '+id+' coverPx='+g.coverPx);
      check(g.outside===0,label+' '+id+' outside');
+     if(label==='landscape')check(g.stage.h>=90,label+' '+id+' landscape stage not squeezed h='+Math.round(g.stage.h));
      await ev(`document.querySelector('[data-tray="${id}"]').click()`); await sleep(300);
    }
  }
+ {const g=await ev(GEO);const m=/color\(srgb ([\d.]+) ([\d.]+) ([\d.]+)\)/.exec(g.stageBg||'')||/rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(g.stageBg||'');
+  console.log('stageBg '+g.stageBg);
+  check(!!m&&+m[1]>=+m[3],'stage backdrop warm (r>=b), not grey-blue: '+g.stageBg);}
  check(browser.events.errors.length===0,'console errors: '+browser.events.errors.slice(0,3).join(' | '));
 }catch(e){failures.push(String(e&&e.message||e));}
 await browser.close();

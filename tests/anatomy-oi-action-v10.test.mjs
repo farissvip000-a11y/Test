@@ -19,7 +19,7 @@ t('drawn points derived + declared approximate', () => {
   assert(vt.includes('مشتقتان من هندسة العضلة'));
 });
 t('action: real joint move or contraction, never fake rotation', () => {
-  assert(vt.includes('startMuscleMotion(d.move)'));
+  assert(vt.includes('moveForMuscle(oi.k, d.a)'));
   assert(vt.includes('oiContract'));
 });
 t('data coverage honest', () => {
@@ -34,5 +34,19 @@ t('data coverage honest', () => {
   assert(keys.length >= 80, 'entries');
   assert(matched.length >= 150, 'coverage');
   for (const [k, d] of Object.entries(D)) assert(d.o && d.i && d.a, k);
+});
+t('no duplicate OI keys, merged actions keep every action', () => {
+  const src = readFileSync(root + 'apex-muscle-oi-data.js', 'utf8');
+  const keys = [...src.matchAll(/^"([^"]+)": \{/gm)].map((m) => m[1]);
+  assert.equal(keys.length, 249);
+  assert.equal(new Set(keys).size, keys.length, 'duplicate keys');
+  const D = new Function('window', src + ';return window.APEX_MUSCLE_OI;')({});
+  assert(D['opponens digiti minimi of hand'].a.includes('cups palm'));
+  assert(D['opponens digiti minimi of foot'].a.includes('Flexes 5th metatarsal'));
+  assert(D['opponens digiti minimi of foot'].a.includes('supports lateral longitudinal arch'));
+  assert(D['buccinator'].a.includes('against teeth') && D['buccinator'].a.includes('keeps food on teeth'));
+  assert(D['lumbricals of hand'].a.includes('metacarpophalangeal'));
+  assert(D['dorsal interossei of hand'].a.includes('middle finger'));
+  assert(D['dorsal interossei of foot'].a.includes('2nd toe'));
 });
 console.log('PASS', pass);

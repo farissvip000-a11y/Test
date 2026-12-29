@@ -904,14 +904,14 @@
     planes.appendChild(el('h3', null, 'المقطع'));
     var planeSeg = el('div', 'an-seg'); planeSeg.dataset.planeButtons = '1';
     var planeBtns = [];
-    [[PLANE_AXES.transverse, 'مستعرض'], [PLANE_AXES.sagittal, 'سهمي'], [PLANE_AXES.coronal, 'إكليلي']]
+    [[PLANE_AXES.transverse, 'مستعرض Transverse'], [PLANE_AXES.sagittal, 'سهمي Sagittal'], [PLANE_AXES.coronal, 'إكليلي Coronal']]
       .forEach(function (pl) {
         var b = el('button', null, pl[1]); b.type = 'button'; b.dataset.planeAxis = String(pl[0]);
         b.setAttribute('aria-pressed', 'false');
         b.onclick = function () { applyPlane(pl[0]); };
         planeBtns.push(b); planeSeg.appendChild(b);
       });
-    var planeOffB = el('button', null, 'إيقاف'); planeOffB.type = 'button';
+    var planeOffB = el('button', null, 'إيقاف المقطع'); planeOffB.type = 'button';
     planeOffB.setAttribute('aria-pressed', 'true');
     planeOffB.onclick = function () { applyPlane(null); };
     planeSeg.appendChild(planeOffB);

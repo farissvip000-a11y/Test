@@ -23,7 +23,21 @@ T.forEach(([n, t]) => ok(peel.tierOf(n) === t, n + ' tier ' + t + ' got ' + peel
 const names = JSON.parse(readFileSync(new URL('../anatomy/names.json', import.meta.url)));
 const mus = Object.values(names).filter(v => v.system === 'muscles');
 const trueM = mus.filter(m => peel.tierOf(m.en) > 0);
-ok(trueM.length >= 450, 'true muscles >=450: ' + trueM.length);
+ok(trueM.length === 462, 'true muscles =462: ' + trueM.length);
+ok(peel.tierOf('Tensor fasciae latae') === 1, 'tensor fasciae latae is a true superficial muscle');
+ok(peel.tierOf('Extensor carpi ulnaris') === 1, 'ECU superficial dorsal forearm');
+ok(peel.tierOf('Anconeus muscle') === 1, 'anconeus superficial');
+ok(peel.tierOf('Quadratus plantae muscle') === 2, 'plantar layer 2');
+ok(peel.tierOf('Flexor hallucis brevis') === 3, 'plantar layer 3');
+ok(peel.tierOf('Adductor pollicis') === 3, 'deep palmar');
+ok(peel.tierOf('Opponens pollicis muscle') === 3, 'deep thenar');
+ok(peel.tierOf('Pronator teres') === 1 && peel.tierOf('Deep head of pronator teres') === 2, 'pronator heads');
+const tierCounts = {}; trueM.forEach(m => tierCounts[peel.tierOf(m.en)] = (tierCounts[peel.tierOf(m.en)] || 0) + 1);
+console.log('tier counts', tierCounts);
+ok(trueM.every(m => peel.regionOfName(m.en)), 'region by name for all 462');
+ok(peel.regionOfName('Flexor digitorum superficialis') === 'upper', 'hand flexor upper despite hanging hand');
+ok(peel.regionOfName('Flexor digitorum longus') === 'lower', 'leg flexor lower');
+ok(peel.tierReason('Rectus abdominis muscle').ruled, 'tier reason ruled');
 ok(trueM.every(m => peel.classifiedByRule(m.en)), '100% classified by rule');
 
 /* محرك على أجزاء اصطناعية بمواضع */
@@ -63,5 +77,21 @@ ok(r.changed.length === 1 && parts.find(p => p.en.startsWith('Rectus')).visible,
 e.unpeel(true); e.setRegion('all');
 r = e.peelOne();
 ok(r.ok && r.changed.length === 1, 'peel one');
+/* تجميع شبكات بنفس الاسم + استعادة لا تعلق + معاينة غنية */
+const dup = [mk('Rectus abdominis muscle', 0.9), mk('Rectus abdominis muscle', 0.9),
+  mk('Transversus abdominis muscle', 0.9)];
+const e2 = peel.create(dup, {});
+let pv2 = e2.preview();
+ok(pv2.next.length === 1 && pv2.remainingAfter === 1 && pv2.regionCounts.total.all === 2, 'preview grouped + counts');
+let r2 = e2.peelLayer();
+ok(r2.changed.length === 1 && dup.every(p => p.en.startsWith('Transversus') || !p.visible), 'duplicate meshes peeled together');
+dup[0].visible = true; dup[1].visible = true; /* إظهار يدوي */
+r2 = e2.unpeel(false);
+ok(r2.ok && e2.counts().layers === 0, 'unpeel does not stick after manual re-show');
+r2 = e2.peelToTier(4);
+ok(r2.ok && r2.messageAr.includes('طبقات'), 'peelToTier multi-tier label: ' + r2.messageAr);
+ok(e2.stack()[0].tiers.length >= 2, 'stack tiers preserved');
+const restored = e2.restoreStack([{ tier: 9, region: 'bogus', names: ['Rectus abdominis muscle', 'Rectus abdominis muscle', 'Nope', 42] }]);
+ok(restored === 1 && e2.stack()[0].names.length === 1 && e2.stack()[0].tier === 4, 'restoreStack validates/dedupes/clamps');
 console.log(`anatomy-peel-tiers: ${pass} pass, ${fail} fail`);
 process.exit(fail ? 1 : 0);
