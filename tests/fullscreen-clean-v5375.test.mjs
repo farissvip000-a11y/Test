@@ -13,7 +13,7 @@ t('clean hides floaters (Zolai/fp/autosave)', js.includes('.apex-fs-clean .zb-fa
 t('clean hides video + anatomy bars', js.includes('.apex-fs-clean .vp-controls') && js.includes('.apex-fs-clean .axo-bar') && js.includes('.apex-fs-clean .vt-bar'));
 t('clean hides app chrome', js.includes('.apex-fs-clean #bottomnav') && js.includes('.apex-fs-clean #sidebar') && js.includes('.apex-fs-clean .page-head'));
 t('one restore button only', (js.match(/apex-fs-restore/g) || []).length >= 3 && js.includes("fsRestoreBtn.className = 'apex-fs-restore'"));
-t('restore button small top-right', js.includes('.apex-fs-restore{position:fixed;top:8px;right:8px;') && js.includes('width:38px;height:38px'));
+t('restore is a slim static bar (Fariss 2026-12-29 only Zolai floats)', js.includes('.apex-fs-restore{position:static;') && js.includes('height:44px'));
 t('restore toggles buttons back/hide', js.includes('fsCleanWanted = !fsCleanWanted;') && js.includes("L('إظهار الأزرار', 'Show buttons')") && js.includes("L('إخفاء الأزرار', 'Hide buttons')"));
 t('entering fullscreen starts clean', js.includes('if (document.fullscreenElement) fsCleanWanted = true;') && js.includes('fsCleanWanted = true; syncFsClean();'));
 t('button lives inside fullscreen element', js.includes('host.appendChild(fsRestoreBtn)') && js.includes('document.fullscreenElement) return document.fullscreenElement'));

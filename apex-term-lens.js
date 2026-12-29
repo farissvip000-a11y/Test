@@ -291,7 +291,7 @@
       '.atl-btn[disabled]{opacity:.55;cursor:default}',
       '.atl-x{position:absolute;top:6px;inset-inline-end:8px;width:36px;height:36px;border:0;background:transparent;color:inherit;font-size:17px;cursor:pointer}',
       '.atl-msg{margin-top:8px;font-size:13px}',
-      '.atl-bar{position:fixed;z-index:2147483000;display:flex;gap:6px;background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:11px;box-shadow:0 8px 26px rgba(0,0,0,.26);padding:5px;font-size:13px}',
+      '.atl-bar{position:static;flex:none;display:flex;gap:6px;justify-content:center;margin:6px auto;width:max-content;max-width:calc(100% - 16px);background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:11px;box-shadow:0 8px 26px rgba(0,0,0,.26);padding:5px;font-size:13px}',
       '.atl-bar button{min-height:40px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 10px;white-space:nowrap}',
       '.atl-bar .atl-note{align-self:center;padding:0 8px;font-weight:700}',
       /* Fariss 2026-12-29: highlighting in players showed no translation.
@@ -545,12 +545,12 @@
       '<button type="button" data-act="lens">🔍 عدسة المصطلح</button>' +
       '<button type="button" data-act="anatomy">🦴 تشريح</button>' +
       '<button type="button" data-act="x" aria-label="إغلاق">✕</button>';
-    document.body.appendChild(barEl);
-    var bw = barEl.offsetWidth, bh = barEl.offsetHeight;
-    var x = Math.min(window.innerWidth - bw - 8, Math.max(8, info.rect.left + info.rect.width / 2 - bw / 2));
-    var y = info.rect.top - bh - 8;
-    if (y < 8) y = info.rect.bottom + 8;
-    barEl.style.left = x + 'px'; barEl.style.top = y + 'px';
+    /* docked bar: reader bottom when inside a reader, else top of view */
+    var sel = window.getSelection();
+    var node = sel && sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
+    var host = node && node.closest && node.closest('.pdf-viewer, .ppt-viewer, .reader-card, .doc-split');
+    if (host) host.appendChild(barEl);
+    else { var v = document.getElementById('view') || document.body; v.insertBefore(barEl, v.firstChild); }
     barEl.querySelector('[data-act="x"]').addEventListener('click', hideBar);
     barEl.querySelector('[data-act="lens"]').addEventListener('click', function () { hideBar(); openLens(info.text); });
     barEl.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
