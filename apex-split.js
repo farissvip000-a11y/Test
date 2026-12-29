@@ -59,8 +59,8 @@
     /* ---- player/reader owns the whole viewport: no sidebar, no bottom
        bar, no extra title row, no floaters, zero wasted space ---- */
     'html body:has(.doc-split) .apex-split-open{display:none!important}',
-    '.apex-split-float{position:fixed!important;top:calc(64px + env(safe-area-inset-top,0px));inset-inline-start:10px;z-index:9990;background:var(--surface,#fff);box-shadow:0 4px 16px rgba(0,0,0,.2)}',
-    'html body:has(.doc-split) .apb-bar,html body:has(.doc-split) .pdf-bar{padding-right:128px!important}',
+    '.apex-section-bar{display:flex;align-items:center;gap:8px;padding:6px 8px;flex:none}',
+    '.apex-player-topbar{display:flex;align-items:center;gap:6px;padding:4px 8px;flex:none;background:var(--surface,#111827);border-bottom:1px solid var(--border,#334155)}',
     'html body:has(.doc-split) #sidebar,body:has(.doc-split) #bottomnav,body:has(.doc-split) .crumbs,body:has(.doc-split) .page-head,body:has(.doc-split) .doc-side,body:has(.doc-split) #offline-indicator,body:has(.doc-split) #apex-ai-fab,body:has(.doc-split) #apex233-btn,body:has(.doc-split) #amr-fab{display:none!important}',
     'html body:has(.doc-split) #app{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}',
     'html body:has(.doc-split) #app #main,html body.apex-split-on #app #main{padding:0!important;margin:0!important;max-width:none!important;height:100%;overflow:hidden!important}',
@@ -86,9 +86,9 @@
     /* extra top title/menu bar: hidden until the small top-right bar
        button brings it back (overlay, file stays full underneath) */
     'html body:has(.doc-split) .doc-head{display:none!important}',
-    'html body.apex-player-bar .doc-head{display:flex!important;position:fixed;top:0;left:0;right:0;z-index:2147483001;margin:0!important;min-height:52px;padding:6px 128px 6px 10px;background:var(--surface,#111827);box-shadow:0 4px 18px rgba(0,0,0,.35)}',
+    'html body.apex-player-bar .doc-head{display:flex!important;position:static;margin:0!important;min-height:52px;padding:6px 10px;background:var(--surface,#111827)}',
     /* player chrome cluster, physical top-right, small, never a bar */
-    '.apex-player-chrome{position:fixed;top:calc(8px + env(safe-area-inset-top));right:8px;z-index:2147483002;display:flex;gap:6px;direction:ltr}',
+    '.apex-player-chrome{display:inline-flex;gap:6px;direction:ltr;flex:none;margin-inline-start:auto}',
     '.apex-player-chrome button{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;padding:0;border:0;border-radius:999px;background:rgba(10,15,30,.55);color:#fff;font-size:.95rem;font-weight:900;line-height:1;cursor:pointer;backdrop-filter:blur(4px);box-shadow:0 2px 10px rgba(0,0,0,.35)}',
     '.apex-player-chrome button[aria-expanded="true"]{background:var(--accent,#6d5cff)}',
     '.apex-file-tabs{display:none!important}',
@@ -100,7 +100,7 @@
     '.apex-file-tab .x{display:none;flex:0 0 auto;font-size:.8em;opacity:.6}',
     '.apex-file-tab.on .x{display:block}',
     '.apex-file-tabs .add{flex:0 0 auto;min-height:34px;padding:0 4px;border:0;background:transparent;color:inherit;font-size:1.15rem;opacity:.55;cursor:pointer}',
-    '.apex-split-fab{position:fixed;left:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:2147483001;min-height:34px;padding:0 12px;border:0;border-radius:999px;background:rgba(10,15,30,.55);color:#fff;font:inherit;font-weight:800;cursor:pointer;backdrop-filter:blur(4px)}',
+    '.apex-split-fab{position:static;min-height:40px;padding:0 12px;border:1px solid var(--border,#334155);border-radius:10px;background:transparent;color:inherit;font:inherit;font-weight:800;cursor:pointer}',
     'body.apex-split-on .apex-split-fab{display:none!important}',
     /* ---- split ---- */
     'body.apex-split-on{overflow:hidden!important}',
@@ -157,7 +157,7 @@
     'body.apex-fs-clean .pdf-bar,body.apex-fs-clean .apb-bar,body.apex-fs-clean .ppt-row,body.apex-fs-clean .apex-file-tabs,body.apex-fs-clean .doc-head,body.apex-fs-clean #sidebar,body.apex-fs-clean #bottomnav,body.apex-fs-clean .page-head,body.apex-fs-clean .crumbs,body.apex-fs-clean .doc-side,body.apex-fs-clean #offline-indicator,body.apex-fs-clean #apex-ai-fab,body.apex-fs-clean #apex233-btn,body.apex-fs-clean #apex-autosave-pill,body.apex-fs-clean .vp-controls,body.apex-fs-clean .vp-title,body.apex-fs-clean .lw-bar,body.apex-fs-clean .lw-bartog,body.apex-fs-clean .pdf-hlbar,body.apex-fs-clean .axo-bar,body.apex-fs-clean .rd-float,body.apex-fs-clean .ppt-thumbs,body.apex-fs-clean .apex-mindstudio-bar,body.apex-fs-clean .vt-bar,body.apex-fs-clean .vt-head,body.apex-fs-clean #amr-fab{display:none!important}',
     'body.apex-fs-clean:not(.apex-pane-full-on) .apex-split-head,body.apex-fs-clean:not(.apex-pane-full-on) .apex-split-div,body.apex-fs-clean:not(.apex-pane-full-on) .apex-split-btn,body.apex-fs-clean:not(.apex-pane-full-on) .apex-split-fab,body.apex-fs-clean:not(.apex-pane-full-on) .apex-player-chrome{display:none!important}',
     'body.apex-fs-clean .doc-split{height:100dvh!important}',
-    '.apex-fs-restore{position:fixed;top:8px;right:8px;z-index:2147483647;width:38px!important;height:38px!important;min-width:38px!important;min-height:38px!important;padding:0;border:0;border-radius:999px;background:rgba(10,15,30,.45);color:#fff;font-size:1.05rem;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);opacity:.75}',
+    '.apex-fs-restore{position:static;display:block;width:100%!important;height:44px!important;min-height:44px!important;padding:0;border:0;border-bottom:1px solid rgba(255,255,255,.18);background:rgba(10,15,30,.92);color:#fff;font-size:1.05rem;font-weight:900;line-height:1;cursor:pointer;flex:none}',
     '.apex-fs-restore:active,.apex-fs-restore:focus-visible{opacity:1}'
   ].join('\n');
   document.head.appendChild(css);
@@ -737,8 +737,17 @@
         location.hash = prev ? '#/library/doc/' + encodeURIComponent(prev.id) : '#/library';
       };
       chromeEl.append(barBtn, filesBtn, backBtn);
-      document.body.appendChild(chromeEl);
       setBarOpen(document.body.classList.contains('apex-player-bar'));
+    }
+    /* Fariss 2026-12-29: chrome lives inside the player bar, never floating */
+    var row = playerHost.querySelector('.vp-controls .apb-row') ||
+              playerHost.querySelector('.pdf-bar .apb-row, .ppt-row') ||
+              playerHost.querySelector('.apb-row');
+    if (row) { if (chromeEl.parentNode !== row) row.appendChild(chromeEl); }
+    else {
+      var top = playerHost.querySelector(':scope > .apex-player-topbar');
+      if (!top) { top = document.createElement('div'); top.className = 'apex-player-topbar'; playerHost.insertBefore(top, playerHost.firstChild); }
+      if (chromeEl.parentNode !== top) top.appendChild(chromeEl);
     }
     var prev = previousFile();
     backBtn.title = prev ? L('رجوع إلى الملف السابق: ', 'Back to previous file: ') + (prev.title || prev.id)
@@ -783,7 +792,12 @@
                     'Split screen: file plus anatomy, exams or any section, zero gaps');
         b.setAttribute('aria-label', b.title);
         b.onclick = function () { open(host); };
-        (row || document.body).appendChild(b);
+        if (row) row.appendChild(b);
+        else {
+          var top2 = host.querySelector(':scope > .apex-player-topbar');
+          if (!top2) { top2 = document.createElement('div'); top2.className = 'apex-player-topbar'; host.insertBefore(top2, host.firstChild); }
+          top2.appendChild(b);
+        }
       }
     } else {
       var fab = document.body.querySelector(':scope > .apex-split-fab');

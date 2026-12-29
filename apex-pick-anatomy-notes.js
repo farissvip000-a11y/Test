@@ -1172,11 +1172,7 @@
   }
   function syncFab() { if (fab) fab.hidden = !fabVisible(); }
   function init() {
-    fab = h('button', { type: 'button', class: 'apan-fab', 'aria-label': 'فتح أدوات التشريح والملاحظات',
-      onclick: () => openPanel((location.hash || '').indexOf('#/notes') === 0 ? 'notes' : 'anat') },
-      '🦴 أدوات');
-    document.body.append(fab);
-    syncFab();
+    fab = null; /* Fariss 2026-12-29: no floating tools button; panel opens from inside screens via ApexPickAnatomyNotes.open */
     window.addEventListener('hashchange', syncFab);
     /* 57: فحص خفيف مرة عند الفتح، لا مؤقّتات ولا شبكة */
     if (window.requestIdleCallback) requestIdleCallback(checkScheduledBackup, { timeout: 6000 });

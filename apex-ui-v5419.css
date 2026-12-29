@@ -473,6 +473,7 @@ body[data-device="tablet"] #view .grid{gap:var(--device-gap)}
     max-height:15dvh!important}
   .an-root.an-studio-root .an>.an-stage{min-height:150px!important}
 }
+
 /* ---------- 22) PDF/PPT bottom space + tools (Fariss 2026-12-29):
    viewer height was viewport-minus-guess, leaving a wasted strip under
    it. Reader now fills its real container to the bottom; the toolbar

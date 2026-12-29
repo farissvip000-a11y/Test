@@ -317,7 +317,7 @@ function selStyle() {
     + '.doc-card.sel-on{outline:3px solid var(--accent,#718C7A);outline-offset:-3px}'
     + '.doc-card:focus-visible{outline:3px solid var(--accent,#718C7A);outline-offset:2px}'
     + '.doc-card.sel-on .sel-check{background:var(--accent,#718C7A);color:#fff;border-color:var(--accent,#718C7A)}'
-    + '#apex-sel-bar{position:fixed;inset-inline:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);z-index:1200;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:8px;display:none;flex-direction:column;gap:6px}'
+    + '#apex-sel-bar{position:sticky;top:0;z-index:20;background:var(--card,#fff);border:1px solid var(--line,#ddd);border-radius:14px;padding:8px;display:none;flex-direction:column;gap:6px;margin-bottom:10px}'
     + '#apex-sel-bar .sel-row{display:flex;gap:6px;align-items:center;overflow-x:auto;scrollbar-width:none}'
     + '#apex-sel-bar button{white-space:nowrap}';
   document.head.append(st);
@@ -362,11 +362,11 @@ async function selFiles() {
   return out;
 }
 function selUndoBar(msg, undo) {
-  const bar = h('div', { role: 'status', style: { position: 'fixed', insetInline: '8px', bottom: 'calc(env(safe-area-inset-bottom,0px) + 84px)', zIndex: 1300, background: 'var(--card,#fff)', border: '1px solid var(--line,#ddd)', borderRadius: '14px', boxShadow: '0 10px 30px rgba(0,0,0,.22)', padding: '10px', display: 'flex', gap: '8px', alignItems: 'center' } },
+  const bar = h('div', { role: 'status', style: { position: 'sticky', top: '0', zIndex: 21, background: 'var(--card,#fff)', border: '1px solid var(--line,#ddd)', borderRadius: '14px', padding: '10px', display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '10px' } },
     h('span', { class: 'grow' }, msg),
     h('button', { class: 'btn', type: 'button', onclick: async () => { bar.remove(); await undo(); if (SEL.redraw) SEL.redraw(); } }, L('↩ تراجع', '↩ Undo')),
     h('button', { class: 'btn ghost', type: 'button', 'aria-label': t('close'), onclick: () => bar.remove() }, '✕'));
-  document.body.append(bar); setTimeout(() => bar.remove(), 9000);
+  const host = document.getElementById('view') || document.body; host.insertBefore(bar, host.firstChild); setTimeout(() => bar.remove(), 9000);
 }
 function selBar() {
   selStyle();
@@ -444,14 +444,15 @@ function selBar() {
         if (!first) { toast(L('التوليد غير متاح لهذه الملفات', 'Generation not available for these files'), 'err'); return; }
         selExit(); aiMenu(first);
       })));
-  document.body.append(bar); SEL.bar = bar; return bar;
+  SEL.bar = bar; return bar; /* docked by docGrid into the library flow */
 }
 
 // ---------- documents grid ----------
 async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
-  selBar(); if (onChange) SEL.redraw = onChange;
+  const selBarEl = selBar(); if (onChange) SEL.redraw = onChange;
   docs.forEach((d) => SEL.docs.set(d.id, d));
   const wrap = h('div');
+  wrap.append(selBarEl); /* selection actions bar in flow, never floating */
   if (docs.length) wrap.append(h('div', { class: 'toolbar' },
     h('button', { class: 'btn ghost', type: 'button', 'aria-pressed': SEL.on ? 'true' : 'false',
       html: icon('check') + `<span>${L('تحديد ملفات', 'Select files')}</span>`,
@@ -2668,14 +2669,7 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
   const bar2 = h('div', { class: 'pdf-hlbar', hidden: true }); root.append(bar2);
   bar2.addEventListener('mousedown', (e) => e.preventDefault());
   const hideBar2 = () => { bar2.hidden = true; bar2.textContent = ''; bar2.style.cssText = ''; activeP = null; };
-  function placeBar2(r) {
-    if (!r || bar2.hidden) return;
-    const bw = bar2.offsetWidth, bh = bar2.offsetHeight;
-    let top = r.top - bh - 10; if (top < 8) top = r.bottom + 10;
-    top = Math.min(Math.max(8, top), window.innerHeight - bh - 8);
-    const left = Math.min(Math.max(8, (r.left + r.right) / 2 - bw / 2), window.innerWidth - bw - 8);
-    bar2.style.cssText = `position:fixed;inset:auto;margin:0;transform:none;left:${left}px;top:${top}px;bottom:auto;right:auto;z-index:960`;
-  }
+  function placeBar2(r) { bar2.style.cssText = ''; /* docked bar at viewer bottom, never floating */ }
   function placeBar2Sel() { if (!selRange) return; const rc = selRange.getBoundingClientRect(); if (rc.width || rc.height) placeBar2(rc); }
   function showBar2(mode) {
     if (!bar2.hidden && bar2.dataset.mode === mode) return;
@@ -5342,16 +5336,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
   let activeHl = null;
   const hideBar = () => { hlBar.hidden = true; hlBar.textContent = ''; delete hlBar.dataset.mode; hlBar.style.cssText = ''; activeHl = null; };
   // place the bar just above the target rect (below it if there is no room), clamped to the screen
-  function placeBar(r) {
-    if (!r || hlBar.hidden) return;
-    hlBar.style.cssText = 'position:fixed;inset:auto;margin:0;transform:none;visibility:hidden';
-    const bw = hlBar.offsetWidth, bh = hlBar.offsetHeight;
-    let top = r.top - bh - 10; if (top < 8) top = r.bottom + 10;
-    top = Math.min(Math.max(8, top), window.innerHeight - bh - 8);
-    const cx = (r.left + r.right) / 2;
-    const left = Math.min(Math.max(8, cx - bw / 2), window.innerWidth - bw - 8);
-    hlBar.style.cssText = `position:fixed;inset:auto;margin:0;transform:none;left:${left}px;top:${top}px;bottom:auto;right:auto;z-index:960`;
-  }
+  function placeBar(r) { hlBar.style.cssText = ''; /* docked bar at viewer bottom, never floating */ }
   function placeBarOnSelection() {
     if (!lastRange) return;
     const rc = lastRange.getBoundingClientRect(); if (rc.width || rc.height) placeBar(rc);
@@ -5649,9 +5634,9 @@ function ensureStyle() {
   .lp-row button.sm{min-width:30px;min-height:30px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center}
   .lp-row button.sm:hover{background:var(--border)}
   .lp-seg.cur{background:var(--accent-soft)} mark.lp-hit{background:#fde68a;color:inherit}
-  .lw-mini{position:fixed;z-index:9000;inset-inline:12px;bottom:84px;margin-inline:auto;max-width:520px;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:#7f1d1d;color:#fff;box-shadow:var(--shadow-lg);font-weight:700}
+  .lw-mini{position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:12px;background:#7f1d1d;color:#fff;font-weight:700;margin-bottom:10px}
   .lw-mini button{color:#fff;min-width:38px;min-height:38px;border-radius:999px;background:rgba(255,255,255,.18);display:inline-flex;align-items:center;justify-content:center;padding:0 10px;font-weight:800;font-size:.85rem}
-  @media(min-width:901px){.lw-mini{bottom:16px}}
+
   .lw-card{display:flex;flex-direction:column;gap:8px}
   .lw-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
   .lw-src{display:flex;align-items:center;gap:8px;padding:8px;border-radius:8px;background:var(--surface2)}
@@ -5846,7 +5831,7 @@ function onWorkspacePage() { const m = (location.hash || '').match(/^#\/lectures
 function updateMini() {
   const show = R.state !== 'idle' && onWorkspacePage() !== (R.rec && R.rec.lectureId);
   if (!show) { if (miniEl) { miniEl.remove(); miniEl = null; } return; }
-  if (!miniEl) { miniEl = h('div', { class: 'lw-mini', role: 'status' }); document.body.append(miniEl); }
+  if (!miniEl) { miniEl = h('div', { class: 'lw-mini', role: 'status' }); const m = document.getElementById('main') || document.body; m.insertBefore(miniEl, m.firstChild); }
   const rec = R.state === 'recording';
   miniEl.textContent = '';
   miniEl.append(h('span', { class: 'lw-dot blink', style: { opacity: rec ? 1 : .5 } }), h('span', null, rec ? L('تسجيل', 'Recording') : R.state === 'paused' ? L('متوقف مؤقتاً', 'Paused') : '…'),

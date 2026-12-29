@@ -629,7 +629,7 @@
       '.axo-row .en{direction:ltr;font-weight:700;display:block}.axo-row .meta{font-size:.72rem;opacity:.7;display:block}',
       '.axo-row .fj{margin-inline-start:auto;font-size:.7rem;opacity:.6;direction:ltr;flex:none}',
       '.axo-foot{flex:none;padding:2px 8px;font-size:.66rem;opacity:.8;display:flex;gap:8px;flex-wrap:wrap;align-items:center;pointer-events:none;text-shadow:0 1px 2px var(--surface,#fff)}',
-      '.axo-mini{position:fixed;bottom:calc(14px + env(safe-area-inset-bottom,0px));inset-inline-end:14px;z-index:99994;min-height:52px;padding:10px 16px;border-radius:99px;border:0;background:var(--accent,#6d28d9);color:#fff;font-weight:800;box-shadow:0 10px 28px rgba(40,20,90,.45);cursor:pointer}',
+      '.axo-mini{position:static;min-height:40px;padding:6px 12px;border-radius:10px;border:0;background:var(--accent,#6d28d9);color:#fff;font-weight:800;cursor:pointer}',
       '.axo-mini[hidden]{display:none!important}',
       '.axo-banner{position:absolute;top:10px;inset-inline:10px;z-index:4;display:grid;gap:6px}',
       '.axo-banner div{border-radius:12px;padding:8px 12px;font-size:.85rem;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.15)}',
@@ -885,7 +885,7 @@
     els.root = h('div', { class: 'axo-root', hidden: '' }, sheet);
     els.mini = h('button', { class: 'axo-mini', type: 'button', hidden: '', text: L('🦴 العودة للعضو', '🦴 Back to structure'), onclick: function () { restore(); } });
     els.sheet.addEventListener('pointerdown', function () { wakeHead(); }, { passive: true });
-    document.body.append(els.root, els.mini);
+    document.body.append(els.root); /* mini docks into the reader bar when shown */
     els.search.addEventListener('input', function () { renderList(els.search.value); });
     els.root.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') { e.stopPropagation(); close(); }
@@ -1529,7 +1529,11 @@
     if (!S.open) return;
     clearTimeout(headTimer);
     S.minimized = true; cancelAnimationFrame(S.raf); S.raf = 0;
-    els.root.hidden = true; els.mini.hidden = false;
+els.root.hidden = true;
+    var dock = document.querySelector('.rd-float') || document.querySelector('.pdf-bar .apb-row, .ppt-row, .apb-row');
+    if (dock) dock.appendChild(els.mini);
+    else { var v = document.getElementById('view') || document.body; v.insertBefore(els.mini, v.firstChild); }
+    els.mini.hidden = false;
     document.documentElement.style.overflow = '';
     restoreReader();
   }

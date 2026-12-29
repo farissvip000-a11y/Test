@@ -203,7 +203,7 @@
     panel.appendChild(ptt); panel.appendChild(out);
     document.body.appendChild(panel);
   }
-  function mountButton() {
+  function mountButton() { return; /* Fariss 2026-12-29: no floating voice-saver button; panel via ApexVoiceSaver.openPanel */
     if (!document.body || document.getElementById('apex-voice-saver-btn')) return;
     var st=document.createElement('style');st.textContent='@media(min-width:901px){#apex-voice-saver-btn{bottom:70px!important}}body.apex-split-on #apex-voice-saver-btn,body:has(.doc-split) #apex-voice-saver-btn,body:has(.apex-assistant-page) #apex-voice-saver-btn{display:none!important}';document.head.appendChild(st);
     var b = el('button', 'position:fixed;inset-inline-end:8px;bottom:calc(var(--bottom-h,68px) + 64px + env(safe-area-inset-bottom));z-index:99990;border-radius:999px;' +
