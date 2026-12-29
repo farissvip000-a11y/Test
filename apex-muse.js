@@ -62,6 +62,20 @@
        when cfg/intent saved a workers.dev base — same relay, same D1. */
     return RELAY_BASES.slice();
   }
+  /* Structural relay fix: one device = one fixed box. The register
+     identity (key + locally generated tokens) is created once and
+     persisted BEFORE sending; retries reuse it, so the relay maps
+     every attempt to the same box instead of orphaning new boxes. */
+  function boxDiagText(d) {
+    d = d || {};
+    return 'تشخيص الربط: بيلد ' + (d.build || '—') + ' · صندوق ' + (d.box_fp || 'غير معروف بعد') +
+      ' · الوسيط ' + (d.base || '—') + ' · Muse ' + (d.linked === true ? 'مربوط' : d.linked === false ? 'غير مربوط بهذا الصندوق' : 'غير مؤكد') +
+      (d.online === true ? ' · متصل الآن' : '') +
+      ' · آخر طلب ' + (d.last_path || '—') + ' ← ' + (d.last_status || '—') +
+      (d.last_error ? ' (' + d.last_error + ')' : '') +
+      (d.last_ok ? ' · آخر نجاح ' + new Date(d.last_ok).toLocaleTimeString('ar') : '');
+  }
+  function registerBlocked(cfg) { return !!(cfg && cfg.token); }
   function stateLabel(state, name, linked) {
     if (state === 'queued_offline') return 'في الانتظار على جهازك — تُرسل عند عودة النت';
     if (state === 'uploading') return 'جارٍ الرفع…';
@@ -275,7 +289,7 @@
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase, relayBases: relayBases, RELAY_BASES: RELAY_BASES,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
               normalizeMsg: normalizeMsg, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
-              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX, referencePlan: referencePlan };
+              MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX, referencePlan: referencePlan, boxDiagText: boxDiagText, registerBlocked: registerBlocked };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
   window.ApexMuseRelay = api;
@@ -291,9 +305,27 @@
   var outboxRetryTimer = null;
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
   var museOnline = null, museLinked = null, lastMuseTs = null, pollTimer = null, pendingFiles = [], quoteCtx = null, selectMode = false, selected = {},
-      inboxEtag = null, pollFailures = 0, refreshing = false, authError = 0; /* v5.405 401/403 shown, never silent */
+      inboxEtag = null, pollFailures = 0, refreshing = false, authError = 0, lastDiag = load('apex-muse-diag-v1', {}); /* v5.405 401/403 shown, never silent */
 
   function name() { return cleanName(cfg && cfg.name); }
+  function noteDiag(path, base, status, error) {
+    lastDiag = { ts: Date.now(), last_path: path, base: String(base || '').replace('https://', ''),
+      last_status: status, last_error: error || null,
+      last_ok: (!error && status && status < 400) ? Date.now() : (lastDiag && lastDiag.last_ok) || null };
+    save('apex-muse-diag-v1', lastDiag);
+  }
+  function adoptBoxIdentity(j) {
+    if (j && cfg && (j.box_fp || j.box_id) && (cfg.box_fp !== j.box_fp || cfg.box_id !== j.box_id)) {
+      cfg.box_id = j.box_id || cfg.box_id || null; cfg.box_fp = j.box_fp || cfg.box_fp || null; save(CFG_KEY, cfg);
+    }
+  }
+  function diagText() {
+    var build = null;
+    try { var m = document.querySelector('meta[name="apex-build"]'); build = m && m.content; } catch (e) {}
+    return boxDiagText({ build: build, box_fp: cfg && cfg.box_fp, base: (cfg && cfg.base || '').replace('https://', ''),
+      linked: museLinked, online: museOnline, last_path: lastDiag.last_path,
+      last_status: lastDiag.last_status, last_error: lastDiag.last_error, last_ok: lastDiag.last_ok });
+  }
   function configured() { return !!(cfg && cfg.base && cfg.token); }
 
   /* ---------- v5.326 avatar photos: Muse + Gemini, gallery, offline ---------- */
@@ -455,6 +487,7 @@
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
+      noteDiag(path, snapBase, r.status, r.ok || r.status === 304 ? null : 'http_' + r.status);
       relayReachable = true; relayFailStreak = 0; // any HTTP response proves relay reachable
       /* v5.378 Fariss: timer used to clear at headers, so a huge/slow
          body read hung forever (generation reply never received).
@@ -470,7 +503,7 @@
         if (etag) j.__etag = etag;
         return j;
       });
-    }, function (e) { if (timer) clearTimeout(timer); if (!opts.noStreak) { relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false; } throw e; });
+    }, function (e) { noteDiag(path, snapBase, 'شبكة', String((e && e.name) || 'fetch_failed')); if (timer) clearTimeout(timer); if (!opts.noStreak) { relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false; } throw e; });
   }
   /* v10 Fariss «شبكتي فل» + تعذّر التحقق: sequential base fallback burned
      20s per dead route (60s silence) then a bare «شبكة». raceCall fires
@@ -1176,7 +1209,7 @@
           save(CFG_KEY, cfg);
         }
         museOnline = !!j.muse_online;
-        if (typeof j.muse_linked === 'boolean') museLinked = j.muse_linked;
+        if (typeof j.muse_linked === 'boolean') museLinked = j.muse_linked; adoptBoxIdentity(j);
         lastMuseTs = j.last_muse || null; /* v5.414: never carry a previous mailbox's last-seen into a new orphan one */
         msgs = mergeMessages(msgs, j.messages || []);
         saveMsgs();
@@ -2131,7 +2164,7 @@
 '   (أو اسمك الحقيقي البسميك بيهو المستخدم).',
 '3. فعّل المراقبة السريعة عشان الرد يكون شبه فوري (زي إعدادنا بالضبط):',
 '   أ. اعمل hook/مراقبة حدث بتفحص إشارة الصندوق كل 5 ثواني:',
-'      GET ' + b + '/wake-signal — بيرجع {"pending":N,"newest":...}',
+'      GET ' + b + '/wake-signal?box_fp=<بصمة صندوقك من تشخيص الربط> — هوية صندوق ثابتة، ما اسم عرض.',
 '      لو pending أكبر من صفر، صحّي نفسك فورًا واعمل claim ورد.',
 '      (الإشارة بلا محتوى وبلا رمز؛ مجرد عدد الرسائل المعلقة.)',
 '   ب. لو ما عندك hooks، اعمل مهمة مجدولة/مراقبة بأقصر وتيرة متاحة',
@@ -2262,14 +2295,22 @@
       var keep={base:urlI.value,name:nameI.value,consent:consent.checked};
       if (!base) { relayBox.open = true; return setupFail('رابط الوسيط غير صالح — يلزم https.', urlI); }
       if (!consent.checked) return setupFail('علّم على الموافقة فوق أولًا، وبعدها اضغط الزر تاني.', consent);
-      if (configured() && !window.confirm('أنت مربوط حاليًا بـ' + name() + '. التسجيل الآن ينشئ صندوقًا جديدًا ويقطع الحالي، ولن يرد ' + name() + ' على رسائل الصندوق الجديد حتى يصله كود الربط الجديد. متأكد؟')) return;
+      if (registerBlocked(cfg)) return setupFail('أنت مربوط بصندوق ثابت (' + ((cfg && cfg.box_fp) || 'بصمة غير معروفة بعد') + '). منعًا لتعدد الصناديق واليتامى، التسجيل الجديد مقفول: افصل الربط صراحة من ⚙️ أولًا لو قصدك فعلًا صندوق جديد.');
       go.disabled = true; go.textContent = 'جارٍ إنشاء صندوقك…'; setupMsg.className = 'amr-note'; setupMsg.textContent = 'بنتصل بالوسيط هسي لإنشاء صندوقك الخاص…';
       var pendingName = cleanName(nameI.value);
       /* v10 Fariss «فشل الربط انقطع الاتصال بالشبكة اثناء الارسال»:
          save the link intent BEFORE sending so a network drop (or closing
          the app mid-send) loses nothing — reopening setup resumes it, and
          the online event retries automatically without another press. */
-      try { localStorage.setItem('apex-muse-register-intent-v1', JSON.stringify({ base: base, name: pendingName, consent: true, ts: Date.now() })); } catch (e) {}
+      var intent = null;
+      try { intent = JSON.parse(localStorage.getItem('apex-muse-register-intent-v1') || 'null'); } catch (e) {}
+      if (!intent || !intent.register_key || !intent.apex_token || !intent.muse_token) {
+        var rnd = function () { var a = new Uint8Array(32); crypto.getRandomValues(a);
+          return Array.prototype.map.call(a, function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); };
+        intent = { base: base, name: pendingName, consent: true, ts: Date.now(),
+          register_key: rnd().slice(0, 32), apex_token: rnd(), muse_token: rnd() };
+        try { localStorage.setItem('apex-muse-register-intent-v1', JSON.stringify(intent)); } catch (e) {}
+      }
       /* v10 Fariss «الوسيط نفسه ما بيرد من شبكتك»: relay was live but his
          network path to it was slow/blocked, the 15s timeout + 2 tries gave
          up, the health probe had no timeout, and the only auto-retry waited
@@ -2325,14 +2366,22 @@
       var registerAttempt = function () {
         if (inFlight || stopped) return;
         inFlight = true; attemptNo++;
-        call('/v1/register', { method: 'POST', base: relayBases(base)[(attemptNo - 1) % relayBases(base).length], token: null, tries: 1, timeoutMs: 12000, noRetry429: true, body: { consent: true, muse_name: pendingName } })
+        Promise.all([crypto.subtle.digest('SHA-256', new TextEncoder().encode(intent.apex_token)),
+                     crypto.subtle.digest('SHA-256', new TextEncoder().encode(intent.muse_token))])
+        .then(function (ds) {
+          var hex = function (d) { return Array.prototype.map.call(new Uint8Array(d), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); };
+          return call('/v1/register', { method: 'POST', base: relayBases(base)[(attemptNo - 1) % relayBases(base).length], token: null, tries: 1, timeoutMs: 12000, noRetry429: true,
+            body: { consent: true, muse_name: pendingName, register_key: intent.register_key,
+                    apex_token_hash: hex(ds[0]), muse_token_hash: hex(ds[1]) } });
+        })
         .then(function (j) {
           inFlight = false;
-          if (!j || !j.apex_token || !j.muse_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
+          if (!j || (!j.apex_token && !intent.apex_token)) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
+          j.apex_token = j.apex_token || intent.apex_token; j.muse_token = j.muse_token || intent.muse_token;
           var usedBase = j.__base || base; /* whichever deployment answered is the saved base */
           clearAuto(); stopAuto.style.display = 'none';
           if (cfg && cfg.token && cfg.token !== j.apex_token) save(CFG_BAK_KEY, cfg); /* v5.414: previous link restorable from settings */
-          cfg = { base: usedBase, token: j.apex_token, name: cleanName(j.muse_name || pendingName), pending_muse_token: j.muse_token }; /* v5.413 code shown once only lost on close/update while cfg looked linked; keep pending on-device until done, re-show every open */
+          cfg = { base: usedBase, token: j.apex_token, name: cleanName(j.muse_name || pendingName), pending_muse_token: j.muse_token, box_id: j.box_id || j.user_id || null, box_fp: j.box_fp || null }; /* v5.413 code shown once only lost on close/update while cfg looked linked; keep pending on-device until done, re-show every open */
           inboxEtag = null; authError = 0; museLinked = false; museOnline = false; lastMuseTs = null;
           try { localStorage.removeItem('apex-muse-register-intent-v1'); } catch (e) {}
           save(CFG_KEY, cfg); renderLinked(j.muse_token, usedBase);
@@ -2381,12 +2430,13 @@
       var base = normalizeBase(urlI.value);
       if (!base) return renderSetup('رابط الوسيط غير صالح — يلزم https.', keep);
       if (!consent.checked) return renderSetup('علّم على الموافقة الصريحة أولًا.', keep);
+      if (registerBlocked(cfg)) return renderSetup('أنت مربوط بصندوق ثابت — افصل الربط من ⚙️ أولًا قبل دخول صندوق آخر، منعًا لتعدد الصناديق.', keep);
       famGo.disabled = true; famGo.textContent = 'جارٍ الدخول…';
       call('/v1/family/redeem', { method: 'POST', base: base, token: null, body: { consent: true, code: famI.value } })
         .then(function (j) {
           if (!j || !j.apex_token) throw new Error('الوسيط ما رجّع رمز — حاول تاني');
           if (cfg && cfg.token && cfg.token !== j.apex_token) save(CFG_BAK_KEY, cfg);
-          cfg = { base: j.__base || base, token: j.apex_token, name: 'Muse', family_member: true, family_label: j.label || 'صديق' };
+          cfg = { base: j.__base || base, token: j.apex_token, name: 'Muse', family_member: true, family_label: j.label || 'صديق', box_id: j.box_id || j.user_id || null, box_fp: j.box_fp || null };
           inboxEtag = null; authError = 0; museLinked = null; museOnline = null; lastMuseTs = null;
           save(CFG_KEY, cfg); renderChat(); refreshInbox();
         })
@@ -2480,10 +2530,11 @@
     foot.style.display = 'none'; body.textContent = '';
     var f = el('div', 'amr-form');
     f.appendChild(el('div', 'amr-note', 'الوسيط: ' + (cfg ? cfg.base : '—') + ' · الاسم: ' + name()));
+    f.appendChild(el('div', 'amr-note', diagText()));
     function action(label, cls, fn) { var b = el('button', 'amr-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button'; b.onclick = fn; f.appendChild(b); return b; }
     action('📖 شرح الربط التفصيلي (نسخ/مشاركة)', '', function () { renderGuide(renderSettings); });
     if (cfg && cfg.pending_muse_token) action('🔑 إظهار كود ربط Muse', 'primary', function () { renderLinked(cfg.pending_muse_token, cfg.base); });
-    else if (cfg && cfg.token && !cfg.family_member) action('🔑 الكود ضاع؟ إنشاء صندوق جديد وكود جديد (يقطع الربط الحالي)', '', function () { renderSetup(null, { base: cfg.base, name: name(), consent: true }); });
+    else if (cfg && cfg.token && !cfg.family_member) action('🔑 الكود ضاع؟ افصل الربط أولًا ثم أنشئ صندوقًا (منع تعدد الصناديق)', '', function () { renderStatus('⚠ صندوقك ثابت (' + ((cfg && cfg.box_fp) || 'بصمة غير معروفة بعد') + '). إنشاء صندوق آخر مقفول حتى تفصل الربط صراحة من تحت — كده ما بتتولد صناديق يتيمة.'); });
     var cfgBak = load(CFG_BAK_KEY, null);
     if (cfgBak && cfgBak.token && (!cfg || cfgBak.token !== cfg.token)) action('↩ استرجاع الربط السابق (' + cleanName(cfgBak.name) + ')', '', function () {
       if (!window.confirm('استرجاع الربط السابق بـ' + cleanName(cfgBak.name) + '؟ الصندوق الحالي حيتحفظ كنسخة احتياطية، ورسائل الصندوق الحالي المعلقة لن تظهر هنا.')) return;

@@ -1,0 +1,18 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const api = require('../apex-muse.js');
+const src = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+const worker = readFileSync(new URL('../../apex-muse-relay/src/worker.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); };
+t('configured device cannot re-register (no orphan boxes)', api.registerBlocked({ token: 'x' }) === true && api.registerBlocked(null) === false);
+t('diagnostics visible: build+box+base+status', /تشخيص الربط: بيلد 10 · صندوق abc123 · الوسيط apex-relay\.pages\.dev/.test(api.boxDiagText({ build: '10', box_fp: 'abc123', base: 'apex-relay.pages.dev', linked: true, last_path: '/v1/me', last_status: 200 })));
+t('stable register identity persisted before send', src.includes("intent = { base: base, name: pendingName") && src.includes('register_key: intent.register_key'));
+t('only token hashes leave device at register', src.includes('apex_token_hash: hex(ds[0])') && !src.includes('apex_token: intent.apex_token,'));
+t('worker dedupes by register_key_hash', worker.includes('WHERE register_key_hash=? OR apex_hash=?') && worker.includes('duplicate:true'));
+t('wake identity is box fingerprint, not name', worker.includes("searchParams.get('box_fp')") && worker.includes("identity_mode:'box-token'"));
+t('per-request CORS, no module global', !worker.includes('let CORS={}') && worker.includes('const CORS=corsOk'));
+t('box fingerprint in me/messages/heartbeat', (worker.match(/box_fp:/g) || []).length >= 5);
+console.log(`\n${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);
