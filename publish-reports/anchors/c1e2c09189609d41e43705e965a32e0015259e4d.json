@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "c1e2c09189609d41e43705e965a32e0015259e4d",
+ "zolai_report_path": "outbox/report-10-muse-poll-5s-2026-12-29.md",
+ "report_committed_at": "2026-12-29T08:07:33Z",
+ "report_content_sha": "57be34cabb5517542edc4e01c24fdd9f543606739b8ca1901ee419f7625952e3",
+ "zolai_verification": "direct-api + base-branch anchor",
+ "version": "v10-muse-poll-5s",
+ "base_commit": "89fb33a6fee6ea76a0e7a19cc4e86d16d95c90fd",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.19"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.19"
+ },
+ "tests": {
+  "summary": "muse-poll-5s-v10 15/15, inbox-race 5/5, verify-race 9/9, syntax OK, precache gate PASS 140",
+  "report_path": "outbox/report-10-muse-poll-5s-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ },
+ "report_blob_sha": "7e3e785d5b2c9485a5c43c8e1adbbb18ed6348fe",
+ "gate_checked_at": "2026-12-29T08:07:33Z"
+}
