@@ -512,38 +512,49 @@
   function raceCall(path, opts) {
     opts = opts || {};
     var bases = relayBases(opts.base || (cfg && cfg.base));
-    var diag = [], settled = 0;
+    var diag = [], settled = 0, httpErrors = [];
     return new Promise(function (resolve, reject) {
       var done = false;
       bases.forEach(function (b) {
         var t0 = Date.now();
         callOnce(path, Object.assign({}, opts, { base: b, noStreak: true })).then(function (j) {
           if (done) return; done = true;
+          relayReachable = true; relayFailStreak = 0;
           if (cfg && RELAY_BASES.indexOf(b) !== -1 && cfg.base !== b) { cfg.base = b; save(CFG_KEY, cfg); }
           if (j && typeof j === 'object') j.__base = b;
           resolve(j);
         }).catch(function (e) {
           if (done) return;
           var secs = Math.round((Date.now() - t0) / 1000);
-          if (e && e.status) { /* HTTP refusal: route alive, box/token issue */
-            done = true;
-            e.diag = 'الوسيط ردّ لكن رفض التحقق/الطلب (' + e.status + ') من ' + b.replace('https://', '');
-            reject(e); return;
+          /* v10 Fariss «تعذر الوصول لزولاي»: one door's HTTP refusal
+             (429/block/5xx/stale deployment) used to kill the whole
+             race instantly, even while another door was about to
+             answer. A refusal is now only recorded; first SUCCESS
+             wins, and the refusal surfaces only if every door fails. */
+          if (e && e.status) {
+            httpErrors.push(e);
+            diag.push(b.replace('https://', '') + ': HTTP ' + e.status);
+          } else {
+            diag.push(b.replace('https://', '') + ': ' + (secs >= 20 ? 'مهلة' : 'ما وصل') + ' ' + secs + 'ث');
           }
-          diag.push(b.replace('https://', '') + ': ' + (secs >= 20 ? 'مهلة' : 'ما وصل') + ' ' + secs + 'ث');
-          if (++settled >= bases.length) {
+          if (++settled >= bases.length && !done) {
+            done = true;
+            if (httpErrors.length) {
+              /* relay answered: reachable, but request refused on
+                 every door. Prefer auth, then rate-limit, then 5xx. */
+              relayReachable = true; relayFailStreak = 0;
+              var rank = function (st) { return (st === 401 || st === 403) ? 0 : st === 429 ? 1 : st >= 500 ? 2 : 3; };
+              httpErrors.sort(function (a, b2) { return rank(a.status) - rank(b2.status); });
+              var he = httpErrors[0];
+              he.diag = 'الوسيط ردّ لكن رفض الطلب (' + he.status + ') — ' + diag.join(' · ');
+              reject(he); return;
+            }
             /* one lost race = one failure, not three: banner only after
                3 consecutive lost races, cleared by any success */
             relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false;
-            healthCheck(bases[0], 8000).then(function () {
-              var ne = new Error('network'); ne.code = 'network';
-              ne.diag = diag.join(' · ') + ' — الوسيط حي لكن طلب التحقق ما وصل';
-              reject(ne);
-            }).catch(function () {
-              var ne = new Error('network'); ne.code = 'network';
-              ne.diag = diag.join(' · ') + ' — ولا عنوان من عناوين الوسيط ردّ من شبكتك';
-              reject(ne);
-            });
+            var ne = new Error('network'); ne.code = 'network';
+            ne.diag = diag.join(' · ') + ' — ولا عنوان من عناوين الوسيط ردّ من شبكتك';
+            reject(ne);
           }
         });
       });
@@ -585,7 +596,11 @@
         if (cfg && RELAY_BASES.indexOf(cfg.base) !== -1 && cfg.base !== bases0[i]) { cfg.base = bases0[i]; save(CFG_KEY, cfg); }
         return j;
       }).catch(function (e) {
-        if (!e || e.code !== 'network' || opts.noFallback || i + 1 >= bases0.length) throw e;
+        /* v10: a door answering 429/5xx is a dead door for this
+           request, not a final verdict — try the next deployment of
+           the same relay. Auth/other 4xx stay final (box/token). */
+        var retryDoor = e && (e.code === 'network' || e.status === 429 || e.status >= 500);
+        if (!retryDoor || opts.noFallback || i + 1 >= bases0.length) throw e;
         return tryBase(i + 1);
       });
     }
@@ -597,7 +612,7 @@
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs || 10000) : null;
     return fetch(base + '/health', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (timer) clearTimeout(timer); return r; },
+      .then(function (r) { if (timer) clearTimeout(timer); if (r && r.ok) { relayReachable = true; relayFailStreak = 0; } return r; },
             function (e) { if (timer) clearTimeout(timer); throw e; });
   }
   function wireBody(m) {
@@ -1199,7 +1214,7 @@
        replies already in the box never showed. Poll now races all
        bases in parallel like verify; first answer wins. */
     lightInFlight = raceCall('/v1/apex/messages?light=1', {
-      timeoutMs: 15000,
+      timeoutMs: 25000,
       headers: inboxEtag ? { 'if-none-match': inboxEtag } : {}
     }).then(function(j) {
       if (j.__etag) inboxEtag = j.__etag;
@@ -1214,6 +1229,9 @@
         msgs = mergeMessages(msgs, j.messages || []);
         saveMsgs();
         render();
+      } else {
+        /* 304 = relay answered: clear any stale unreachable banner */
+        relayReachable = true; relayFailStreak = 0; renderStatus();
       }
       return j;
     }).finally(function() {
@@ -1221,8 +1239,10 @@
     });
     return lightInFlight;
   }
+  var refreshQueued = false;
   function refreshInbox() {
-    if (!configured() || refreshing) return Promise.resolve();
+    if (!configured()) return Promise.resolve();
+    if (refreshing) { refreshQueued = true; return Promise.resolve(); }
     refreshing = true;
     /* v5.405 Fariss «زولاي وقف»: the poll only fetched — queued outbox
        messages never flushed while the chat stayed open. Every poll now
@@ -1243,6 +1263,7 @@
     }).then(function() {
       refreshing = false;
       schedulePoll();
+      if (refreshQueued) { refreshQueued = false; refreshInbox(); }
     });
   }
   function showAuthError(status) {
@@ -1473,7 +1494,7 @@
 
   function schedulePoll() {
     clearTimeout(pollTimer); pollTimer = null;
-    if (!panel.classList.contains('open') || document.hidden || !configured()) return;
+    if (document.hidden || !configured()) return; /* v10: 5s poll while app visible, panel open or closed */
     pollTimer = setTimeout(function () { refreshInbox(); }, pollDelay(msgs, pollFailures));
   }
 
@@ -2370,7 +2391,7 @@
                      crypto.subtle.digest('SHA-256', new TextEncoder().encode(intent.muse_token))])
         .then(function (ds) {
           var hex = function (d) { return Array.prototype.map.call(new Uint8Array(d), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); };
-          return call('/v1/register', { method: 'POST', base: relayBases(base)[(attemptNo - 1) % relayBases(base).length], token: null, tries: 1, timeoutMs: 12000, noRetry429: true,
+          return call('/v1/register', { method: 'POST', base: relayBases(base)[(attemptNo - 1) % relayBases(base).length], token: null, tries: 1, timeoutMs: 12000, noRetry429: true, noFallback: true,
             body: { consent: true, muse_name: pendingName, register_key: intent.register_key,
                     apex_token_hash: hex(ds[0]), muse_token_hash: hex(ds[1]) } });
         })
@@ -2941,7 +2962,7 @@
     schedulePoll();
     if (configured()) input.focus();
   }
-  function close() { panel.classList.remove('open'); clearTimeout(pollTimer); pollTimer = null; renderFab(); }
+  function close() { panel.classList.remove('open'); renderFab(); schedulePoll(); }
   fab.onclick = function () { if (Date.now() - fabDraggedAt < 350) return; open(); };
   closeBtn.onclick = close; api.open = open;
   panel.addEventListener('click', function (e) { if (e.target === panel) close(); });

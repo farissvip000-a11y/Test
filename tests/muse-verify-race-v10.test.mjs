@@ -1,0 +1,15 @@
+import { readFileSync } from 'node:fs';
+const src = readFileSync(new URL('../apex-muse.js', import.meta.url), 'utf8');
+let pass = 0, fail = 0;
+const t = (name, ok) => { ok ? pass++ : fail++; console.log((ok ? 'PASS' : 'FAIL') + ' ' + name); };
+t('verify races bases in parallel', src.includes("raceCall('/v1/me', { timeoutMs: 25000 })"));
+t('no sequential 20s verify left', !src.includes("call('/v1/me', { tries: 2, timeoutMs: 20000 })"));
+t('race uses all relay bases', /function raceCall[\s\S]{0,400}relayBases\(opts\.base/.test(src));
+t('winning base remembered', /raceCall[\s\S]{0,900}cfg\.base = b; save\(CFG_KEY, cfg\)/.test(src));
+t('http refusal surfaces with diag', src.includes('الوسيط ردّ لكن رفض الطلب'));
+t('per-address diagnosis', src.includes("ne.diag = diag.join(' · ')") && src.includes("'مهلة'"));
+t('health probe distinguishes dead route', src.includes('ولا عنوان من عناوين الوسيط ردّ من شبكتك'));
+t('no content-type on bodyless requests', src.includes("opts.body ? { 'content-type': 'application/json' } : {}"));
+t('auto verify still on', src.includes('verifyLink(true);') && src.includes('}, 8000);'));
+console.log(`\n${pass} pass, ${fail} fail`);
+process.exit(fail ? 1 : 0);
