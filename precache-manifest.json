@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "2732664ba55fe935940b396a286acc20c95b8e43519850a8dda2ad0791989276",
+  "h": "f8cf2745d1e58cf77a43a086b13a653c9091380b455412872b709efe12ac7a57",
   "s": 143337,
   "gz": 42312,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "c0fee2fb1ec307c83aebe737ebccddd28412101bead340683c7054bd0c745193",
+  "h": "050e8d3c55903d8df81b27ec8afeeab184a873802b511ebbf24d5817c9e0097c",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -407,9 +407,16 @@
  },
  {
   "u": "./apex-hbd-motion.js",
-  "h": "e0ba041c7afc5e4e9a3d3c24f785ff8d555aa4efc38e5f863ce32110908a84c2",
-  "s": 5633,
-  "gz": 2592,
+  "h": "943f6fd444a0f02e6469b14ac7f2759633be797eed0dfbe3405e736556219434",
+  "s": 15860,
+  "gz": 5440,
+  "g": "optional"
+ },
+ {
+  "u": "./anatomy/hbd/muscle-movements.json",
+  "h": "9a639b85e1867f4cc27cf46482368231a555878d9e0849bb58239972740684f2",
+  "s": 30787,
+  "gz": 5915,
   "g": "optional"
  },
  {
