@@ -1004,10 +1004,10 @@ body .an-root:not(.an-studio-root){background:linear-gradient(160deg,#25334A,#17
 body .an-root:not(.an-studio-root) .an-stage{background:linear-gradient(160deg,#25334A,#171030)}
 body .an-root:not(.an-studio-root) .an-nav,
 body .an-root:not(.an-studio-root) .an>.an-bar,
-body .an-root:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card),
-body .an-root:not(.an-studio-root) .apex238-top,
+body .an-root:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card):not(.an-loading),
 body .an-root:not(.an-studio-root) .an-card{visibility:hidden;animation:ds-an-reveal 0s 2.2s forwards}
 @keyframes ds-an-reveal{to{visibility:visible}}
+body .an-root .an>.an-loading{visibility:visible!important;animation:none!important}
 @media (prefers-reduced-motion:reduce){body .an-root:not(.an-studio-root) .an-nav{animation-delay:2.2s}}
 /* anatomy chrome unified (engine/canvas untouched) */
 body .an-chip,body .axo-chip,body .axo-btn{min-height:44px;border-radius:var(--ds-r-pill);border:1.5px solid var(--ds-border);background:var(--ds-surface);color:var(--ds-text);font-weight:700;padding:8px 14px}
@@ -1191,8 +1191,7 @@ body #apex-ai-fab{
    legacy chrome stays hidden past the 2.2s no-studio fallback. */
 body .an-root.ds-an-waiting:not(.an-studio-root) .an-nav,
 body .an-root.ds-an-waiting:not(.an-studio-root) .an>.an-bar,
-body .an-root.ds-an-waiting:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card),
-body .an-root.ds-an-waiting:not(.an-studio-root) .apex238-top,
+body .an-root.ds-an-waiting:not(.an-studio-root) .an>div:not(.an-stage):not(.an-card):not(.an-loading),
 body .an-root.ds-an-waiting:not(.an-studio-root) .an-card{animation:none;visibility:hidden}
 
 /* ---------- v5.317 home fix (Fariss screenshot 2026-12-23) ----------
