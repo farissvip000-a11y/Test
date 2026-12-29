@@ -5,7 +5,7 @@
  "report_content_sha": "b44545f39a302ac76875a20b206a26fc2df29a5cb85b00d881003eb1207f74f4",
  "zolai_verification": "direct-api + base-branch anchor",
  "version": "v10-anatomy-motion-audit",
- "base_commit": "5b79fcf3944f94efc9e8e351bc8dc4b476ffa663",
+ "base_commit": "2e316cc8d45448b1dfc5089f7ea4f95918477828",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
@@ -28,5 +28,5 @@
   "id": 274943390
  },
  "report_blob_sha": "7fb72df48f52c697ad7ed079f043196a44e7fa86",
- "gate_checked_at": "2026-12-29T07:06:42Z"
+ "gate_checked_at": "2026-12-29T07:13:18Z"
 }

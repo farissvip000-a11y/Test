@@ -262,26 +262,26 @@ try {
   const muscVis = () => ev(`window.__anatomy.parts.filter(p => p.layer === 'muscles' && p.visible).length`);
   const lay = { visibleBefore: await muscVis() };
   lay.shownPx = (await shotStage()).ratio;
-  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('🧩 الطبقات'))?.click()`);
+  await ev(`document.querySelector('[data-tray="layers"]')?.click()`);
   await sleep(500);
   lay.drawerOpen = await ev(`!document.querySelector('[data-drawer="layers"]').hidden`);
-  await ev(`document.querySelector('[data-layer="muscles"][data-mode="hide"]')?.click()`);
+  await ev(`document.querySelector('[data-layer="muscles"]')?.click()`); await sleep(400); await ev(`document.querySelector('[data-layer="muscles"]')?.click()`); /* rotating button: show -> fade -> hide */
   await waitFor('muscles hidden', `window.__anatomy.parts.filter(p => p.layer === 'muscles' && p.visible).length === 0`, 20000);
   lay.visibleHidden = await muscVis();
-  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('🧩 الطبقات'))?.click()`); // close drawer
+  await ev(`document.querySelector('[data-tray="layers"]')?.click()`); // close drawer
   await sleep(600);
   lay.hiddenPx = (await shotStage()).ratio;
-  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('🧩 الطبقات'))?.click()`);
+  await ev(`document.querySelector('[data-tray="layers"]')?.click()`);
   await sleep(500);
-  await ev(`document.querySelector('[data-layer="muscles"][data-mode="show"]')?.click()`);
+  await ev(`document.querySelector('[data-layer="muscles"]')?.click()`); /* hide -> show */
   await waitFor('muscles shown', `window.__anatomy.parts.filter(p => p.layer === 'muscles' && p.visible).length > 0`, 20000);
   lay.visibleAfterShow = await muscVis();
-  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.includes('🧩 الطبقات'))?.click()`);
+  await ev(`document.querySelector('[data-tray="layers"]')?.click()`);
   await sleep(600);
   lay.reshownPx = (await shotStage()).ratio;
   report.actions.layers = lay;
   console.log('LAYERS ' + JSON.stringify(lay));
-  check(lay.drawerOpen, 'layers: 🧩 button did not open drawer');
+  check(lay.drawerOpen, 'layers: tray button did not open drawer');
   check(lay.visibleHidden === 0 && lay.visibleAfterShow > 0, 'layers: hide/show visible counts wrong');
   check(lay.hiddenPx < 0.5 && lay.hiddenPx < lay.shownPx / 3, `layers: hidden px ${lay.hiddenPx}% not ~0 / << shown ${lay.shownPx}%`);
   check(lay.reshownPx > 0.2, `layers: reshown px ${lay.reshownPx}% too low`);
@@ -291,7 +291,7 @@ try {
   peel.beforePx = (await shotStage()).ratio;
   await ev(`document.querySelector('[data-tray="layers"]')?.click()`);
   await sleep(500);
-  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'قشّر طبقة عضلات سطحية')?.click()`);
+  await ev(`[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'قشّر طبقة عمق كاملة')?.click()`);
   await sleep(700);
   peel.visibleAfter = await muscVis();
   peel.peeled = peel.visibleBefore - peel.visibleAfter;

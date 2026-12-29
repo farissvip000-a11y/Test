@@ -145,9 +145,9 @@ if (typeof window !== 'undefined') window.__apexMotionMath = __motionMath;
 async function loadNames() {
   if (NAMES) return NAMES; if (namesPromise) return namesPromise;
   namesPromise = (async () => {
-    try { const r = await fetch('./anatomy/names.json'); if (r.ok) { const t = await r.text(); NAMES = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('names.json', new Response(t)); } catch (e) { /* ignore */ } return NAMES; } } catch (e) { /* offline: fall back to cache */ }
+    try { const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 15000); const r = await fetch('./anatomy/names.json', { signal: ctl.signal }); clearTimeout(tm); if (r.ok) { const t = await r.text(); NAMES = JSON.parse(t); try { const c = await caches.open(CACHE); await c.put('names.json', new Response(t)); } catch (e) { /* ignore */ } return NAMES; } } catch (e) { /* offline: fall back to cache */ }
     try { const c = await caches.open(CACHE); const hit = await c.match('names.json'); if (hit) { NAMES = await hit.json(); return NAMES; } } catch (e) { /* ignore */ }
-    NAMES = {}; return NAMES;
+    NAMES = null; namesPromise = null; return {}; /* failed load must retry next open, never poison the session */
   })();
   return namesPromise;
 }
@@ -679,16 +679,19 @@ body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
 .an-pin-editor input,.an-pin-editor textarea{width:100%;box-sizing:border-box;border:1px solid var(--border);border-radius:10px;padding:9px 10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px}
 .an-pin-editor textarea{min-height:64px;resize:vertical;line-height:1.6}
 .an-region-bar{display:flex;gap:6px;flex:none}.an-region-bar .an-chip{flex:none;white-space:nowrap}
-.an-root.an-studio-root .an>.an-region-bar.an-region-bar{display:flex!important;position:absolute;top:62px;inset-inline-start:8px;z-index:10}
+/* region bar lives in the Systems drawer only (old absolute overlay deleted) */
 .an-root.an-studio-root .an>.an-list.an-list[data-anatomy-regions]:not([hidden]){display:block!important;position:absolute;top:108px;inset-inline:8px;z-index:11;max-height:62%;overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:8px}
 `; document.head.append(s); }
 
 const okBuf = (r) => r.ok && !/text\/html/.test(r.headers.get('content-type') || '');
-async function fetchBuf(u, onProg) { const r = await fetch(u); if (!okBuf(r)) return null; const total = +r.headers.get('content-length') || 0;
-  if (!r.body || !r.body.getReader) return r.arrayBuffer();
+async function fetchBuf(u, onProg) { const ctl = new AbortController(); let stall = setTimeout(() => ctl.abort(), 20000);
+  const arm = () => { clearTimeout(stall); stall = setTimeout(() => ctl.abort(), 20000); }; /* weak network: abort only on 20s of silence, never mid-progress */
+  try { const r = await fetch(u, { signal: ctl.signal }); if (!okBuf(r)) { clearTimeout(stall); return null; } const total = +r.headers.get('content-length') || 0;
+  if (!r.body || !r.body.getReader) { const b = await r.arrayBuffer(); clearTimeout(stall); return b; }
   const rd = r.body.getReader(); const chunks = []; let got = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; chunks.push(value); got += value.length; if (onProg) onProg(total ? got / total : -1, got); }
-  const out = new Uint8Array(got); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; } return out.buffer; }
+  for (;;) { const { done, value } = await rd.read(); if (done) break; arm(); chunks.push(value); got += value.length; if (onProg) onProg(total ? got / total : -1, got); }
+  clearTimeout(stall);
+  const out = new Uint8Array(got); let o = 0; for (const c of chunks) { out.set(c, o); o += c.length; } return out.buffer; } catch (e) { clearTimeout(stall); throw e; } }
 async function loadPkg(pk, onProg) {
   let c = null; try { c = await caches.open(CACHE); } catch (e) { /* no cache API */ }
   // Cache-first: the viewer's bare-name key, or the service worker's full-URL runtime key.
@@ -714,7 +717,7 @@ async function render(root) {
   async function open(sk, pid) {
     const S = SYSTEMS.find((x) => x.k === sk) || SYSTEMS[0]; const pk = S.pk.find((p) => p.id === pid) || S.pk[0]; lastSys = S.k; curSys = S.k; curSection = S.n[1] + (S.pk.length > 1 ? ' — ' + pk.n[1] : ''); lastPk[S.k] = pk.id; drawNav(S.k, pk.id); const my = ++token;
     const progBar = h('i'); const progTxt = h('p', { class: 'small muted' }, L('جارٍ التحميل…', 'Loading…'));
-    wrap.textContent = ''; wrap.append(h('div', { class: 'card', role: 'status', 'aria-live': 'polite' }, h('p', null, L('جارٍ تحميل ', 'Loading ') + pk.n[1] + '…'), h('div', { class: 'an-prog' }, progBar), progTxt, h('div', { class: 'an-skel', 'aria-hidden': 'true' })));
+    wrap.textContent = ''; wrap.append(h('div', { class: 'card an-loading', role: 'status', 'aria-live': 'polite' }, h('p', null, L('جارٍ تحميل ', 'Loading ') + pk.n[1] + '…'), h('div', { class: 'an-prog' }, progBar), progTxt, h('div', { class: 'an-skel', 'aria-hidden': 'true' })));
     await loadNames(); if (my !== token) return;
     timing = { t0: performance.now() };
     // Progressive: fetch packs in parallel, parse one-by-one yielding to the
@@ -762,7 +765,7 @@ async function render(root) {
     pick.addEventListener('change', async () => { const f = pick.files[0]; if (!f) return; try { const buf = await f.arrayBuffer(); const m = await parseGltf(buf); await keepPkg(pk.f[0], buf); start(m); toast(L('تم تحميل النموذج وحفظه للعمل بدون إنترنت', 'Model loaded and saved for offline use'), 'ok'); } catch (e) { toast(L('تعذّر قراءة الملف', 'Could not read the file'), 'err'); } });
     wrap.textContent = ''; const retryBtn = h('button', { class: 'btn', type: 'button', onclick: () => open(sk, pk.id) }, L('إعادة المحاولة', 'Retry'));
     const onOnlineRetry = () => { window.removeEventListener('online', onOnlineRetry); open(sk, pk.id); }; window.addEventListener('online', onOnlineRetry);
-    wrap.append(h('div', { class: 'card' }, h('h3', null, L('النموذج لم يُحفظ على جهازك بعد', 'This model is not saved on your device yet')), h('p', { class: 'small' }, L('أنت غير متصل الآن، وهذا النموذج (' + pk.f[0] + ') لم يصل جهازك من قبل. افتحه مرة واحدة وأنت متصل وسيُحفظ تلقائيًا للعمل بدون إنترنت بعدها — لا حاجة لأي ملف منك. سيُعاد التحميل تلقائيًا عند عودة الاتصال.', 'You are offline and this model (' + pk.f[0] + ') never reached your device. Open it once while online and it autosaves for offline use — no file needed from you. It will retry automatically when connection returns.')), retryBtn, h('button', { class: 'btn secondary', type: 'button', onclick: () => pick.click() }, L('أو اختر ملف GLB من جهازك (اختياري)', 'Or pick a GLB from your device (optional)')), pick, h('p', { class: 'an-foot' }, ATTRIBUTION))); // v5.231 honest offline state, no file demand
+    wrap.append(h('div', { class: 'card an-loading' }, h('h3', null, L('النموذج لم يُحفظ على جهازك بعد', 'This model is not saved on your device yet')), h('p', { class: 'small' }, L('أنت غير متصل الآن، وهذا النموذج (' + pk.f[0] + ') لم يصل جهازك من قبل. افتحه مرة واحدة وأنت متصل وسيُحفظ تلقائيًا للعمل بدون إنترنت بعدها — لا حاجة لأي ملف منك. سيُعاد التحميل تلقائيًا عند عودة الاتصال.', 'You are offline and this model (' + pk.f[0] + ') never reached your device. Open it once while online and it autosaves for offline use — no file needed from you. It will retry automatically when connection returns.')), retryBtn, h('button', { class: 'btn secondary', type: 'button', onclick: () => pick.click() }, L('أو اختر ملف GLB من جهازك (اختياري)', 'Or pick a GLB from your device (optional)')), pick, h('p', { class: 'an-foot' }, ATTRIBUTION))); // v5.231 honest offline state, no file demand
   }
   await open(lastSys, lastPk[lastSys]);
 
@@ -2015,10 +2018,27 @@ async function render(root) {
           const rawRole = mv.agonist.test(en) ? 1 : mv.antagonist.test(en) ? -1 : mv.synergist.test(en) ? 0.5 : 0;
           const otherSide = Math.sign(p.center[0]) !== 0 && Math.sign(p.center[0]) !== sideSign; // v5.235 contralateral limb stays still
           const role = (otherSide && !mv.axial) ? 0 : rawRole;
-          const regionOk = mv.pack === 'arm' ? p.center[1] > -0.12 : mv.pack === 'leg' ? p.center[1] < 0.35 : true; const shell = /fascia|skin/i.test(en) && !/tensor/i.test(en); const inSeg = regionOk && ((!mv.seg || mv.seg.test(en)) || (shell && Math.abs(p.center[0]) >= 0.12)) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
+          /* Fariss 2026-12-29: hand floated detached — its skin/region/nail
+             parts (Dorsum of hand, Palmar surfaces, Anterior region of
+             wrist, Nail plate) matched neither seg nor shell, and the
+             arm region cut y>-0.12 excluded the hand centre entirely.
+             Whole distal segment moves together: every same-side limb
+             part below the pivot, whatever its system/name. */
+          const legName = /femoris|tibialis|fibularis|peroneus|gastrocnemius|soleus|patella|femur|tibia|fibula|foot|toe|thigh|glute|adductor|vastus|quadriceps|sartorius|gracilis|popliteus|plantaris|calcane|talus|tarsal|metatarsal|hallucis/i.test(en);
+          const armName = /brachii|brachialis|brachioradialis|deltoid|humerus|radius|ulna|carpi|pollicis|thenar|hypothenar|hand|wrist|forearm/i.test(en);
+          const regionOk = mv.pack === 'arm' ? (p.center[1] > -0.52 && !legName) : mv.pack === 'leg' ? (p.center[1] < 0.35 && !armName) : true;
+          const shell = /fascia|skin|region|dorsum|palmar|dorsal surfaces|nail|aponeurosis/i.test(en) && !/tensor/i.test(en);
+          const limbGeo = p.center[1] < pivot[1] + 0.06 && (mv.pack === 'arm' ? Math.abs(p.center[0]) >= 0.2 : mv.pack === 'leg' ? (Math.abs(p.center[0]) >= 0.08 && Math.abs(p.center[0]) <= 0.27) : false); /* lateral limb only — trunk (x<0.2) and the other limb never join */
+          const inSeg = regionOk && ((!mv.seg || mv.seg.test(en)) || shell || limbGeo) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
           const pos = p.items[0].pos; const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
-          for (let v = 0; v < seg.vc; v++) { const y = pos[v * 3 + 1]; const o = (seg.v0 + v) * 4;
-            b.motArr[o] = (!inSeg || (otherSide && !mv.axial)) ? 0 : (mv.weightDir === 'above' ? __motionMath.smoothWeight(-y, -pivot[1], mv.band) : __motionMath.smoothWeight(y, pivot[1], mv.band));
+          for (let v = 0; v < seg.vc; v++) { const vx = pos[v * 3], y = pos[v * 3 + 1]; const o = (seg.v0 + v) * 4;
+            /* Fariss 2026-12-29: hand moved inside the body / every movement
+               wrong — weights were part-level, so parts crossing the midline
+               dragged the other side and trunk vertices with them. Gate per
+               vertex: same side only, arm vertices lateral to trunk. */
+            const vSideOk = mv.axial || Math.abs(vx) <= 0.02 || Math.sign(vx) === sideSign;
+            const vLatOk = mv.pack === 'arm' ? Math.abs(vx) >= 0.12 : mv.pack === 'leg' ? Math.abs(vx) <= 0.28 : true;
+            b.motArr[o] = (!inSeg || (otherSide && !mv.axial) || !vSideOk || !vLatOk) ? 0 : (mv.weightDir === 'above' ? __motionMath.smoothWeight(-y, -pivot[1], mv.band) : __motionMath.smoothWeight(y, pivot[1], mv.band));
             b.motArr[o + 1] = role;
             const t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
             b.motArr[o + 2] = role !== 0 ? Math.pow(Math.sin(Math.PI * t), 0.7) : 0;
@@ -2291,6 +2311,16 @@ async function render(root) {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.bb); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 1, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.n, b.t, 0); drawCalls++; };
+      const bindBatch = (b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.nb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.cb); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.pb); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.ob); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.bb); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); };
+      const visBatches = batches.filter((b) => inView(b));
       if (idPass && pickRect) { const px0 = pickRect[0], py0 = pickRect[1], px1 = px0 + pickRect[2], py1 = py0 + pickRect[3];
         for (const b of visBatches) { let bound = false;
           for (const seg of b.segs) { const p = parts[seg.pi]; if (!p || seg.ic == null) continue;
@@ -2607,10 +2637,10 @@ async function render(root) {
       /* Fariss 2026-12-29: O/I labels must not cover the muscle or each
          other — boxes sit offset away from their point with a leader
          line, on opposite sides of the O-I axis, de-overlapped. */
-      ctx.font = 'bold 11px sans-serif';
+      ctx.font = 'bold 11px sans-serif'; ctx.direction = 'ltr'; ctx.textAlign = 'left'; /* Fariss 2026-12-29: RTL canvas made fillText run left from the box edge — empty green/red strips covered the model, text outside */
       const mkBox = (s2, other, label, away) => { const w = ctx.measureText(label).width + 12, hgt = 19;
         const dx = s2.x - other.x, dy = s2.y - other.y, m = Math.hypot(dx, dy) || 1;
-        let lx = s2.x + (dx / m) * 26 + away * 10 - w / 2, ly = s2.y + (dy / m) * 26 - hgt / 2 + away * 14;
+        let lx = s2.x + (dx / m) * 42 + away * 16 - w / 2, ly = s2.y + (dy / m) * 42 - hgt / 2 + away * 18;
         lx = Math.max(4, Math.min(W - w - 4, lx)); ly = Math.max(4, Math.min(H - hgt - 4, ly));
         return { s2, label, w, hgt, lx, ly }; };
       const bo = mkBox(so, si, 'Origin · المنشأ', -1), bi = mkBox(si, so, 'Insertion · المغرز', 1);
@@ -3218,7 +3248,28 @@ async function render(root) {
         const agonist = motionFind(mv.agonist, sideSign);
         if (!agonist) { stopMotion(); out.textContent = L('جارٍ تحميل عضلات الطرف…', 'Loading limb muscles…');
           window.__apexPendingMotion = mv.id; open('muscles', mv.pack); return null; }
-        const pivot = [agonist.center[0], agonist.bbox.a[1] + mv.pivotFrac * (agonist.bbox.b[1] - agonist.bbox.a[1]), agonist.center[2]];
+        /* Fariss 2026-12-29: pivot was the agonist bbox fraction — for
+           finger/thumb/wrist muscles that is the fingertip, not the joint,
+           so the hand swung through the body. Pivot on the joint bone. */
+        const jointPivot = () => {
+          const find = (re) => parts.filter((x) => re.test(x.en || '') && (Math.sign(x.center[0]) === sideSign || Math.abs(x.center[0]) <= 0.02))
+            .sort((a, b) => Math.abs(b.center[0]) - Math.abs(a.center[0]))[0];
+          const at = (re, fy) => { const b = find(re); return b ? [b.center[0], b.bbox.a[1] + fy * (b.bbox.b[1] - b.bbox.a[1]), b.center[2]] : null; };
+          const id = mv.id;
+          if (/^elbow|^forearm/.test(id)) return at(/^humerus/i, 0.02);
+          if (/^shoulder|^scap/.test(id)) return at(/^humerus/i, 0.98);
+          if (/^wrist/.test(id)) return at(/^radius/i, 0.02);
+          if (/^finger|^thumb/.test(id)) return at(/metacarpal/i, 0.5);
+          if (/^hip/.test(id)) return at(/^femur/i, 0.98);
+          if (/^knee/.test(id)) return at(/^femur/i, 0.02);
+          if (/^ankle|^foot/.test(id)) return at(/^tibia/i, 0.02);
+          if (/^toe/.test(id)) return at(/metatarsal/i, 0.5);
+          if (/^neck/.test(id)) return at(/cervical vertebra/i, 0.5);
+          if (/^tmj/.test(id)) return at(/mandible/i, 0.95);
+          if (/^trunk|^rib|^coccyx/.test(id)) return at(/lumbar vertebra|sacrum/i, 0.5);
+          return null;
+        };
+        const pivot = jointPivot() || [agonist.center[0], agonist.bbox.a[1] + mv.pivotFrac * (agonist.bbox.b[1] - agonist.bbox.a[1]), agonist.center[2]];
         applyMotionWeights(mv, pivot, sideSign);
         motion.pivot = pivot;
         const baseAx = mv.axis || [1, 0, mv.axisTilt || 0];
@@ -3251,7 +3302,7 @@ async function render(root) {
           : (vel > 0) === ((mv.to == null ? mv.rom : mv.to) > (mv.from || 0)) ? L('تقصير (مركزي)', 'Shortening (concentric)') : L('إطالة تحت حمل (لامركزي)', 'Lengthening under load (eccentric)');
         out.textContent = (mv.joint ? mv.joint[1] + ' · ' + mv.joint[0] + ' — ' : '') + mv.en + ' · ' + mv.ar + ' · ' + Math.round(joint) + '°/' + mv.rom + '°' + (mv.romSource === 'approx' ? L(' (مدى تقريبي سريري)',' (approx. clinical ROM)') : ' (AAOS)') + ' · ' + phase
           + '\n' + L('العضلة: ', 'Muscle: ') + dispName(agonist)
-          + '\n' + L('تفعيل ', 'Activation ') + Math.round(act * 100) + '% · ' + L('طول الليف ', 'Fiber length ') + Math.round(l * 100) + '%'
+          + '\n' + L('تفعيل تقديري ', 'Estimated activation ') + Math.round(act * 100) + '% · ' + L('طول الليف ', 'Fiber length ') + Math.round(l * 100) + '%'
           + ' · fL ' + fL.toFixed(2) + ' · fV ' + fV.toFixed(2)
           + ' · ' + L('قوة سلبية ', 'Passive ') + fP.toFixed(2) + ' · ' + L('قوة كلية ', 'Total force ') + Math.round(fTot * 100) + '%'
           + '\n' + L('ذراع العزم ', 'Moment arm ') + arm.toFixed(1) + ' cm · ' + L('زاوية التريّش ', 'Pennation ') + Math.round(penn) + '°'
@@ -3294,16 +3345,16 @@ async function render(root) {
         agonist = setup(); if (agonist) render(50); } }, sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left'));
       const speedBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { speed = speed >= 2 ? 0.5 : speed * 2;
         e.currentTarget.textContent = L('السرعة ', 'Speed ') + speed + '×'; } }, L('السرعة 1×', 'Speed 1×'));
-      showAstraCard5228(L('💪 عضلات أثناء العمل — محاكاة واقعية', '💪 Muscles in motion — realistic simulation'),
+      showAstraCard5228(L('💪 عضلات أثناء العمل — محاكاة تعليمية تقريبية', '💪 Muscles in motion — approximate educational simulation'),
         h('div', { class: 'an-act' }, moveSel),
-        h('div', { class: 'small muted' }, L('زاوية المفصل (مدى سريري مرجعي AAOS)', 'Joint angle (AAOS clinical ROM)')),
+        h('div', { class: 'small muted' }, L('زاوية المفصل (مصدر المدى ظاهر في القراءة: AAOS أو تقريبي)', 'Joint angle (ROM source shown in readout: AAOS or approximate)')),
         slider,
         h('div', { class: 'small muted' }, L('الحمل الخارجي', 'External load')), loadSlider,
         out,
         h('div', { class: 'an-act' }, playBtn, sideBtn, speedBtn,
           h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); joint = mv.from || 0; slider.value = String(joint); agonist = setup(); if (agonist) render(50); } }, L('تصفير', 'Reset')),
           h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); card.hidden = true; } }, L('إنهاء', 'End'))),
-        h('div', { class: 'small muted' }, L('القطعة البعيدة تدور حول محور المفصل، بطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد — حركات فيزيائية واقعية: مدى مفصل AAOS ونموذج Hill بمعاملات تقديرية موثقة، والفعل بمرجع Snell — لا محاكاة مريض بعينه ولا تشخيص.',
+        h('div', { class: 'small muted' }, L('القطعة البعيدة تدور حول محور المفصل، بطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد — محور مفصل مشتق هندسيًا وتقريبي، ومدى AAOS أو تقريبي كما هو موسوم، ونموذج Hill بمعاملات تقديرية، والفعل بمرجع Snell — لا محاكاة مريض بعينه ولا تشخيص.',
           'Distal segment rotates about the joint axis, belly bulges volume-preserving, antagonist stretches — Hill model with documented estimated parameters, not patient-specific, not diagnosis.')));
       render(50);
       if (autoplay) playBtn.click(); /* Fariss: ▶ شغّل الفعل must move at once, no second press */

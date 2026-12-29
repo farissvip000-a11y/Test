@@ -191,9 +191,9 @@
     var s = document.createElement('style'); s.id = 'an-studio-css';
     s.textContent = [
       '.an-root.an-studio-root{position:relative;display:block!important;height:calc(100dvh - 60px)!important;min-height:420px}',
-      '.an-studio-root .an-nav,.an-studio-root .an>.an-bar,.an-studio-root .an>div:not(.an-stage):not(.an-card){display:none!important}',
-      '.an-root.an-studio-root .an>.an-stage{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;min-height:0!important;border-radius:18px}',
-      '.an-root.an-studio-root .an{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;display:block!important}',
+      '.an-studio-root .an-nav,.an-studio-root .an>.an-bar,.an-studio-root .an>div:not(.an-stage):not(.an-card):not(.an-loading){display:none!important}',
+      '.an-studio-root .an>.an-loading{display:block!important;visibility:visible!important}',
+      /* old absolute stage/wrap overlay rules deleted: calm in-flow rows own layout */
       '.an-studio-root .an-card{position:static!important;inset:auto!important;max-height:none!important;overflow:visible!important;padding:8px 10px;font-size:.86rem;background:transparent;box-shadow:none;border:0}',
       '.an-studio-root .an-views{top:64px}',
       '.an-top{position:absolute;top:8px;inset-inline:8px;z-index:9;display:flex;gap:8px;align-items:center;pointer-events:none}',
@@ -227,7 +227,7 @@
       '.an-focus-exit{position:absolute;bottom:14px;inset-inline-end:14px;z-index:11;width:52px;height:52px;border-radius:50%;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:1.1rem;cursor:pointer}',
       '.an-studio-root.focus .an-tray,.an-studio-root.focus .an-drawer,.an-studio-root.focus .an-top,.an-studio-root.focus .an-views{display:none!important}',
       '.an-entry{outline:2px solid var(--accent)!important;font-weight:800!important}',
-      '.an-studio-root .apex238-top{display:none!important}',
+      
       '.an-studio-root .apex238-panel{position:absolute!important;bottom:88px;inset-inline:10px;z-index:8;max-height:min(62dvh,560px);overflow:auto;overscroll-behavior:contain;border-radius:18px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:var(--shadow)}',
       '.an-studio-root .apex238-panelbar{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--surface) 96%,transparent)}',
       '.an-studio-root .apex238-panel .an-card>*{overflow-wrap:anywhere}',
@@ -254,7 +254,7 @@
       '.an-root.an-studio-root .an-focus-exit{position:static!important;order:3;flex:none;width:auto;height:52px;margin:4px 8px 8px;border-radius:16px}',
       '.an-studio-root .an-views{position:static!important;display:flex;flex-wrap:wrap;gap:6px}',
       '.an-studio-root .an-list{position:static!important;width:auto;max-height:32dvh;border:1px solid var(--border);border-radius:14px}',
-      '.an-studio-root .an-cube-wrap,.an-root.an-studio-root .an>.an-region-bar.an-region-bar,.an-studio-root .an-menu251,.an-studio-root .an-exit{display:none!important}',
+      '.an-studio-root .an-cube-wrap,.an-root.an-studio-root .an>.an-region-bar.an-region-bar,.an-studio-root .an-exit{display:none!important}',
       /* Fariss 2026-12-29: Tools radical cleanup — 8 primary buttons visible,
          everything else folded into 3 closed groups, no function deleted. */
       '.an-tools-primary{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-bottom:8px}',
@@ -699,7 +699,7 @@
     paintViews();
     window.__apexPaintViews = paintViews;
     var peelBox = el('div', null); peelBox.dataset.musclePeel = '1';
-    peelBox.appendChild(el('h3', null, 'تقشير العضلات — طبقات عمق حقيقية'));
+    peelBox.appendChild(el('h3', null, 'تقشير العضلات — طبقات عمق مصنفة تشريحيًا (تقريبية)'));
     var peelCount = el('p', 'small', ''); peelCount.dataset.peelCount = '1';
     var peelPreviewEl = el('p', 'small', ''); peelPreviewEl.dataset.peelPreview = '1';
     var peelRegion = el('select', null); peelRegion.dataset.peelRegion = '1';
