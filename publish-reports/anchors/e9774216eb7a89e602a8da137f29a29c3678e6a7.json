@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "e9774216eb7a89e602a8da137f29a29c3678e6a7",
+ "zolai_report_path": "outbox/report-10-perf-buttons-2026-12-29.md",
+ "report_committed_at": "2026-12-29T06:16:53Z",
+ "report_content_sha": "cd835c75ec88e24024fe2431d68140ec98528b348a5308a3312096aaff747e3c",
+ "report_blob_sha": "bee240ce03f4d27268c47b8f39b8f6168fce6dda",
+ "gate_checked_at": "2026-12-29T06:24:05Z",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
