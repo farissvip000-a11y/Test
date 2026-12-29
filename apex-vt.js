@@ -2009,6 +2009,13 @@ async function render(root) {
     const stateOf = (p) => { if (!p.visible) return 0; if (p.dim) return 2; if (heart.on && heartRole(p) === 0) return /aorta|vena cava|pulmonary (arter|vein)/i.test(p.en || '') ? 2 : 0; /* v5.240 great vessels ghost, clutter hidden, real heart opaque */ if (p.i === sel) return 3; if (dimOthers && labelsOn && !quiz && sel >= 0 && relSet.has(p.i)) return 4; /* v5.354 labelled neighbours stay solid+coloured, rest of body transparent ghost */ if (p._shell && p.i !== hover && !(hlSet && hlSet.has(p.i))) return 8; /* Fariss 2026-12-29: fascia/skin shell transparent, never covers muscles; tapped part solid via sel state above */ const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; if (p.i === hover) return 9; const op = (layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]); /* Fariss 2026-12-29: skin transparent even in skin system — never covers muscles */ if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
     const refreshStates = () => { try { applyBoneColors(); } catch (e) {} const ghostBatches = []; for (const b of batches) { let changed = false, hasGhost = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st === 2 || (st >= 6 && st <= 8)) hasGhost = true; if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (hasGhost) ghostBatches.push(b); if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } return ghostBatches; }; /* perf: ghost list computed in the same pass */
     const applyMotionWeights = (mv, pivot, sideSign) => { motionSetup = { mv, pivot, sideSign };
+      /* Fariss 2026-12-29 screenshot: scapular elevation (pack 'trunk')
+         dragged a grey ghost leg — shell (skin/fascia/region) parts of the
+         WHOLE body took motion weights below the shoulder pivot. Region is
+         by joint, not pack: scapula/shoulder = arm region, leg skin never
+         joins an arm movement. */
+      const region = (mv.pack === 'arm' || /^(scap|shoulder|elbow|forearm|wrist|finger|thumb)/.test(mv.id)) ? 'arm'
+        : (mv.pack === 'leg' || /^(hip|knee|ankle|foot|toe)/.test(mv.id)) ? 'leg' : 'axial';
       { const same = parts.filter((x) => Math.sign(x.center[0]) === sideSign);
         const names = (re) => [...new Set(same.filter((x) => re.test(x.en || '')).map((x) => x.en))];
         window.__apexMotionRoles = { move: mv.id, side: sideSign, agonist: names(mv.agonist), synergist: names(mv.synergist), antagonist: names(mv.antagonist) }; } // v5.235 roster shown + tested
@@ -2026,10 +2033,11 @@ async function render(root) {
              part below the pivot, whatever its system/name. */
           const legName = /femoris|tibialis|fibularis|peroneus|gastrocnemius|soleus|patella|femur|tibia|fibula|foot|toe|thigh|glute|adductor|vastus|quadriceps|sartorius|gracilis|popliteus|plantaris|calcane|talus|tarsal|metatarsal|hallucis/i.test(en);
           const armName = /brachii|brachialis|brachioradialis|deltoid|humerus|radius|ulna|carpi|pollicis|thenar|hypothenar|hand|wrist|forearm/i.test(en);
-          const regionOk = mv.pack === 'arm' ? (p.center[1] > -0.52 && !legName) : mv.pack === 'leg' ? (p.center[1] < 0.35 && !armName) : true;
+          const regionOk = region === 'arm' ? (p.center[1] > -0.52 && !legName) : region === 'leg' ? (p.center[1] < 0.35 && !armName) : true;
           const shell = /fascia|skin|region|dorsum|palmar|dorsal surfaces|nail|aponeurosis/i.test(en) && !/tensor/i.test(en);
-          const limbGeo = p.center[1] < pivot[1] + 0.06 && (mv.pack === 'arm' ? Math.abs(p.center[0]) >= 0.2 : mv.pack === 'leg' ? (Math.abs(p.center[0]) >= 0.08 && Math.abs(p.center[0]) <= 0.27) : false); /* lateral limb only — trunk (x<0.2) and the other limb never join */
-          const inSeg = regionOk && ((!mv.seg || mv.seg.test(en)) || shell || limbGeo) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
+          const limbGeo = p.center[1] < pivot[1] + 0.06 && (region === 'arm' ? Math.abs(p.center[0]) >= 0.2 : region === 'leg' ? (Math.abs(p.center[0]) >= 0.08 && Math.abs(p.center[0]) <= 0.27) : false); /* lateral limb only — trunk (x<0.2) and the other limb never join */
+          const shellOk = shell && (region !== 'axial' || p.center[1] > pivot[1] - 0.12); /* axial shell near pivot only — leg skin never ghosts */
+          const inSeg = regionOk && ((!mv.seg || mv.seg.test(en)) || shellOk || limbGeo) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
           const pos = p.items[0].pos; const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
           for (let v = 0; v < seg.vc; v++) { const vx = pos[v * 3], y = pos[v * 3 + 1]; const o = (seg.v0 + v) * 4;
             /* Fariss 2026-12-29: hand moved inside the body / every movement
@@ -2037,7 +2045,7 @@ async function render(root) {
                dragged the other side and trunk vertices with them. Gate per
                vertex: same side only, arm vertices lateral to trunk. */
             const vSideOk = mv.axial || Math.abs(vx) <= 0.02 || Math.sign(vx) === sideSign;
-            const vLatOk = mv.pack === 'arm' ? Math.abs(vx) >= 0.12 : mv.pack === 'leg' ? Math.abs(vx) <= 0.28 : true;
+            const vLatOk = region === 'arm' ? Math.abs(vx) >= 0.12 : region === 'leg' ? Math.abs(vx) <= 0.28 : true;
             b.motArr[o] = (!inSeg || (otherSide && !mv.axial) || !vSideOk || !vLatOk) ? 0 : (mv.weightDir === 'above' ? __motionMath.smoothWeight(-y, -pivot[1], mv.band) : __motionMath.smoothWeight(y, pivot[1], mv.band));
             b.motArr[o + 1] = role;
             const t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
@@ -2622,6 +2630,21 @@ async function render(root) {
       return best; };
     const oiEndpoints = (p) => { if (!p.items || !p.items[0]) return null;
       const pos = p.items[0].pos, n = pos.length / 3, step = Math.max(1, Math.floor(n / 4000));
+      /* Fariss 2026-12-29: descending trapezius Insertion sat in the lower
+         back — farthest-vertex pair is wrong for sheet muscles whose
+         insertion is superior-lateral. Entries with ep fractions
+         [medial->lateral, bottom->top, back->front] anchor to the nearest
+         real vertex of the anatomical attachment zone. */
+      const oi = oiFor(p);
+      if (oi && oi.d.ep && p.bbox) { const a = p.bbox.a, b = p.bbox.b;
+        const medialX = p.center[0] >= 0 ? a[0] : b[0], lateralX = p.center[0] >= 0 ? b[0] : a[0];
+        const near = (f) => { const tx = medialX + (lateralX - medialX) * f[0],
+            ty = a[1] + (b[1] - a[1]) * f[1], tz = a[2] + (b[2] - a[2]) * f[2];
+          let bi = 0, bd = 1e30;
+          for (let v = 0; v < n; v += step) { const d = (pos[v*3]-tx)**2 + (pos[v*3+1]-ty)**2 + (pos[v*3+2]-tz)**2;
+            if (d < bd) { bd = d; bi = v; } }
+          return [pos[bi*3], pos[bi*3+1], pos[bi*3+2]]; };
+        return { origin: near(oi.d.ep.o), insertion: near(oi.d.ep.i) }; }
       const far = (from) => { let bi = 0, bd = -1;
         for (let v = 0; v < n; v += step) { const d = (pos[v*3]-from[0])**2 + (pos[v*3+1]-from[1])**2 + (pos[v*3+2]-from[2])**2;
           if (d > bd) { bd = d; bi = v; } }
