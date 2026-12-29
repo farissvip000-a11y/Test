@@ -1,6 +1,6 @@
 import assert from 'node:assert'; import fs from 'node:fs';
-const s = fs.readFileSync('index.html', 'utf8'); let n = 0; const ok = (c, m) => { assert(c, m); n++; };
-// extract and run the real Hill math shipped in index.html
+const s = fs.readFileSync('apex-vt.js', 'utf8'); let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+// extract and run the real Hill math shipped in apex-vt.js
 const block = s.match(/const __motionMath = \(\(\) => \{[\s\S]*?\n\}\)\(\);/)[0];
 const M = eval('(() => {' + block + '; return __motionMath; })()');
 ok(M.forceLength(1) === 1, 'fL peak at optimal length');

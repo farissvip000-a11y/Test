@@ -562,7 +562,7 @@ function finalizeParts(list) {
 }
 
 // ---------------- WebGL renderer ----------------
-const VS = 'precision mediump float;attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;attribute float bone;uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;uniform vec3 motTrans;uniform float heartOn;uniform float heartPhase;uniform vec3 heartCenter;uniform float heartBase;uniform float skelOn;uniform float skelPhase;uniform vec3 skelCenter;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying vec3 wp3;varying float vrole;varying float vbone;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}float hpulse(float x,float c,float w){float d=abs(x-c);d=min(d,1.0-d);return exp(-d*d/(w*w));}void main(){vc=col;vst=st;vrole=mot.y;vbone=bone;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot+motTrans;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}if(heartOn>0.5&&mot.x>0.01){float atr=hpulse(heartPhase,0.10,0.055);float vent=hpulse(heartPhase,0.30,0.115);float k=mot.y>0.75?vent:(mot.y>0.25?atr:0.0);float amp=mot.y>0.75?0.16:0.11;float sc=1.0-amp*k*mot.x;wp=heartCenter+(wp-heartCenter)*sc;if(mot.y<-0.5){float openAmt=mot.y<-1.5?hpulse(heartPhase,0.34,0.13):hpulse(heartPhase,0.80,0.20);vec3 hinge=heartCenter+vec3(0.0,(mot.w-0.5)*0.08,0.0);wp=rot(wp-hinge,vec3(1.0,0.0,0.0),openAmt*0.38*mot.z*mot.x)+hinge;}wp=rot(wp-heartCenter,vec3(0.0,1.0,0.0),(1.0-mot.w)*vent*0.10*mot.x)+heartCenter;wp.y+=(heartBase-wp.y)*vent*0.055*mot.x*(mot.y>0.25?1.0:0.35);nn=normalize(nn);}if(skelOn>0.5&&mot.x>0.01){float br=sin(skelPhase*6.28318);float br2=sin(skelPhase*12.56636); if(mot.y>0.5&&mot.y<1.5){vec3 rad=vec3(wp.x-skelCenter.x,0.0,wp.z-skelCenter.z);wp+=rad*(0.022*(0.5+0.5*br));wp.y+=0.006*(0.5+0.5*br);} else if(mot.y>1.5&&mot.y<2.5){wp.x+=0.010*br2*mot.w;} else if(mot.y>2.5&&mot.y<3.5){wp.y+=0.008*br;wp=rot(wp-skelCenter,vec3(0.0,1.0,0.0),0.03*br2)+skelCenter;} else if(mot.y>3.5&&mot.y<4.5){wp.y+=0.008*br-0.012*(0.5+0.5*sin(skelPhase*6.28318+1.2));} else if(mot.y>4.5&&mot.y<5.5){wp.y+=0.010*(0.5+0.5*br);} else {wp.x+=0.006*br2*(1.0-mot.w);wp.y+=0.004*br;}} vn=nn;wp+=off*explode;wy=wp.y;wp3=wp;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
+const VS = 'precision mediump float;attribute vec3 p;attribute vec3 n;attribute vec3 col;attribute float pid;attribute float st;attribute vec3 off;attribute vec4 mot;attribute float bone;attribute vec4 seg;uniform float segOn;uniform vec4 segQ[32];uniform vec3 segT[32];vec4 getQ(float i){vec4 q=segQ[0];if(i>0.5)q=segQ[1];if(i>1.5)q=segQ[2];if(i>2.5)q=segQ[3];if(i>3.5)q=segQ[4];if(i>4.5)q=segQ[5];if(i>5.5)q=segQ[6];if(i>6.5)q=segQ[7];if(i>7.5)q=segQ[8];if(i>8.5)q=segQ[9];if(i>9.5)q=segQ[10];if(i>10.5)q=segQ[11];if(i>11.5)q=segQ[12];if(i>12.5)q=segQ[13];if(i>13.5)q=segQ[14];if(i>14.5)q=segQ[15];if(i>15.5)q=segQ[16];if(i>16.5)q=segQ[17];if(i>17.5)q=segQ[18];if(i>18.5)q=segQ[19];if(i>19.5)q=segQ[20];if(i>20.5)q=segQ[21];if(i>21.5)q=segQ[22];if(i>22.5)q=segQ[23];if(i>23.5)q=segQ[24];if(i>24.5)q=segQ[25];if(i>25.5)q=segQ[26];if(i>26.5)q=segQ[27];if(i>27.5)q=segQ[28];if(i>28.5)q=segQ[29];if(i>29.5)q=segQ[30];if(i>30.5)q=segQ[31];return q;}vec3 getT(float i){vec3 t=segT[0];if(i>0.5)t=segT[1];if(i>1.5)t=segT[2];if(i>2.5)t=segT[3];if(i>3.5)t=segT[4];if(i>4.5)t=segT[5];if(i>5.5)t=segT[6];if(i>6.5)t=segT[7];if(i>7.5)t=segT[8];if(i>8.5)t=segT[9];if(i>9.5)t=segT[10];if(i>10.5)t=segT[11];if(i>11.5)t=segT[12];if(i>12.5)t=segT[13];if(i>13.5)t=segT[14];if(i>14.5)t=segT[15];if(i>15.5)t=segT[16];if(i>16.5)t=segT[17];if(i>17.5)t=segT[18];if(i>18.5)t=segT[19];if(i>19.5)t=segT[20];if(i>20.5)t=segT[21];if(i>21.5)t=segT[22];if(i>22.5)t=segT[23];if(i>23.5)t=segT[24];if(i>24.5)t=segT[25];if(i>25.5)t=segT[26];if(i>26.5)t=segT[27];if(i>27.5)t=segT[28];if(i>28.5)t=segT[29];if(i>29.5)t=segT[30];if(i>30.5)t=segT[31];return t;}vec3 qrot(vec4 q,vec3 v){return v+2.0*cross(q.xyz,cross(q.xyz,v)+q.w*v);}uniform mat4 vp;uniform float explode;uniform float motOn;uniform float motAngle;uniform float motTwist;uniform float motBulge;uniform float motAct;uniform vec3 motPivot;uniform vec3 motAxis;uniform vec3 motTrans;uniform float heartOn;uniform float heartPhase;uniform vec3 heartCenter;uniform float heartBase;uniform float skelOn;uniform float skelPhase;uniform vec3 skelCenter;varying vec3 vn;varying vec3 vc;varying float vst;varying vec3 vid;varying float wy;varying vec3 wp3;varying float vrole;varying float vbone;vec3 rot(vec3 v,vec3 ax,float a){float c=cos(a);float s=sin(a);return v*c+cross(ax,v)*s+ax*dot(ax,v)*(1.0-c);}float hpulse(float x,float c,float w){float d=abs(x-c);d=min(d,1.0-d);return exp(-d*d/(w*w));}void main(){vc=col;vst=st;vrole=mot.y;vbone=bone;float id=pid;vid=vec3(mod(id,256.0),mod(floor(id/256.0),256.0),floor(id/65536.0))/255.0;vec3 wp=p;vec3 nn=n;if(segOn>0.5){vec4 qa=getQ(seg.x);vec4 qb=getQ(seg.y);vec3 ta=getT(seg.x);vec3 tb=getT(seg.y);float wb=seg.z;if(dot(qa,qb)<0.0){qb=-qb;tb=-tb;}vec4 q=normalize(mix(qa,qb,wb));vec3 tt=mix(ta,tb,wb);wp=qrot(q,p)+tt;nn=normalize(qrot(q,n));float b2=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=nn*b2*seg.w*motAct;}else if(motOn>0.5){float w=mot.x;vec3 rp=rot(p-motPivot,motAxis,motAngle)+motPivot;rp=rot(rp-motPivot,vec3(0.0,1.0,0.0),motTwist)+motPivot+motTrans;wp=mix(p,rp,w);nn=normalize(mix(n,rot(n,motAxis,motAngle),w));vec3 rad=normalize(vec3(n.x,0.0,n.z)+vec3(0.0001,0.0,0.0));float b=mot.y>0.5?motBulge:(mot.y<-0.5?-motBulge*0.45:(mot.y>0.2?motBulge*0.55:0.0));wp+=rad*b*mot.z*motAct;}if(heartOn>0.5&&mot.x>0.01){float atr=hpulse(heartPhase,0.10,0.055);float vent=hpulse(heartPhase,0.30,0.115);float k=mot.y>0.75?vent:(mot.y>0.25?atr:0.0);float amp=mot.y>0.75?0.16:0.11;float sc=1.0-amp*k*mot.x;wp=heartCenter+(wp-heartCenter)*sc;if(mot.y<-0.5){float openAmt=mot.y<-1.5?hpulse(heartPhase,0.34,0.13):hpulse(heartPhase,0.80,0.20);vec3 hinge=heartCenter+vec3(0.0,(mot.w-0.5)*0.08,0.0);wp=rot(wp-hinge,vec3(1.0,0.0,0.0),openAmt*0.38*mot.z*mot.x)+hinge;}wp=rot(wp-heartCenter,vec3(0.0,1.0,0.0),(1.0-mot.w)*vent*0.10*mot.x)+heartCenter;wp.y+=(heartBase-wp.y)*vent*0.055*mot.x*(mot.y>0.25?1.0:0.35);nn=normalize(nn);}if(skelOn>0.5&&mot.x>0.01){float br=sin(skelPhase*6.28318);float br2=sin(skelPhase*12.56636); if(mot.y>0.5&&mot.y<1.5){vec3 rad=vec3(wp.x-skelCenter.x,0.0,wp.z-skelCenter.z);wp+=rad*(0.022*(0.5+0.5*br));wp.y+=0.006*(0.5+0.5*br);} else if(mot.y>1.5&&mot.y<2.5){wp.x+=0.010*br2*mot.w;} else if(mot.y>2.5&&mot.y<3.5){wp.y+=0.008*br;wp=rot(wp-skelCenter,vec3(0.0,1.0,0.0),0.03*br2)+skelCenter;} else if(mot.y>3.5&&mot.y<4.5){wp.y+=0.008*br-0.012*(0.5+0.5*sin(skelPhase*6.28318+1.2));} else if(mot.y>4.5&&mot.y<5.5){wp.y+=0.010*(0.5+0.5*br);} else {wp.x+=0.006*br2*(1.0-mot.w);wp.y+=0.004*br;}} vn=nn;wp+=off*explode;wy=wp.y;wp3=wp;gl_Position=vp*vec4(wp,1.0);}'; // v5.231 muscle motion skinning: distal rotation + belly bulge
 const FS = 'precision mediump float;varying vec3 vn;varying vec3 vc;varying float vst;varying float wy;varying vec3 wp3;varying float vrole;varying float vbone;uniform vec3 ld;uniform float ghostPass;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float clipAxis;uniform float motAct;void main(){if(vst<0.5)discard;float cc=clipAxis<0.5?wp3.x:(clipAxis<1.5?wp3.y:wp3.z);if(clipOn>0.5&&(cc-clipY)*clipDir>0.0)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghostPass>0.5&&!ghost)discard;if(ghostPass<0.5&&ghost)discard;vec3 tint=vec3(0.0);if(vst>8.5)tint=vec3(0.08,0.14,0.30);else if(vst>2.5&&vst<3.5)tint=vec3(0.05,0.04,0.0);else if(vst>3.5&&vst<4.5)tint=vec3(0.26,0.20,0.02);else if(vst>4.5&&vst<5.5)tint=vec3(0.30,0.22,0.0);if(vrole>0.5)tint+=vec3(0.20,0.02,0.0)*motAct;else if(vrole>0.2)tint+=vec3(0.22,0.11,0.0)*motAct;else if(vrole<-0.5)tint+=vec3(0.0,0.03,0.10)*motAct;float al=vst>8.5?1.0:vst>7.5?0.12:vst>6.5?0.42:vst>5.5?0.65:ghost?0.16:1.0;vec3 N=normalize(vn);vec3 L=normalize(ld);float dif=max(dot(N,L),0.0);float wrap=pow(clamp((dot(N,L)+0.55)/1.55,0.0,1.0),1.6);float hemi=0.5+0.5*N.y;vec3 H=normalize(L+vec3(0.0,0.25,1.0));float spec=pow(max(dot(N,H),0.0),42.0)*0.28;float fres=pow(1.0-abs(N.z),3.0)*0.16;vec3 col=vc*(0.24+0.30*hemi+0.62*wrap+0.22*dif+0.12*max(dot(N,normalize(vec3(-L.x,0.4,-L.z))),0.0))+tint+vec3(spec)+vec3(0.92,0.88,0.80)*fres;col=pow(clamp(col,0.0,1.0),vec3(0.98));if(vst>2.5&&vst<3.5){float gr=dot(col,vec3(0.333));col=pow(clamp(mix(vec3(gr),col,1.45)*1.06,0.0,1.0),vec3(0.88));}if(ghost)col=mix(col,vec3(0.42,0.46,0.54),0.30);if(vbone>0.5){float rim=pow(1.0-abs(N.z),2.0);col=mix(col,vec3(0.96,0.92,0.85),rim*0.18);}gl_FragColor=vec4(col,al);}'; // v5.231 studio lighting: hemisphere+wrap diffuse+specular+fresnel rim+gamma
 const FSID = 'precision mediump float;varying float vst;varying vec3 vid;varying float wy;varying vec3 wp3;uniform float clipY;uniform float clipOn;uniform float clipDir;uniform float clipAxis;uniform float pickGhost;void main(){if(vst<0.5)discard;bool ghost=(vst>1.5&&vst<2.5)||(vst>5.5&&vst<8.5);if(ghost&&pickGhost<0.5)discard; /* v5.384 Fariss: «مرات بضغط عضو المؤشر بمش لي عضو اخر» — transparent ghost parts in FRONT of the solid organ were stealing the tap in the id pass; solid wins first, ghost only if nothing solid under the finger */float cc=clipAxis<0.5?wp3.x:(clipAxis<1.5?wp3.y:wp3.z);if(clipOn>0.5&&(cc-clipY)*clipDir>0.0)discard;gl_FragColor=vec4(vid,1.0);}';
 function persp(f, a, n, fa) { const t = 1 / Math.tan(f / 2); return [t / a, 0, 0, 0, 0, t, 0, 0, 0, 0, (fa + n) / (n - fa), -1, 0, 0, 2 * fa * n / (n - fa), 0]; }
@@ -777,7 +777,7 @@ async function render(root) {
       p.searchKey = normAr(p.ar) + ' ' + p.en.toLowerCase() + ' ' + p.name.toLowerCase() + ' ' + (p.fma || '').toLowerCase() + ' ' + (m.aliases_en || []).join(' ').toLowerCase() + ' ' + (p.group || '').toLowerCase() + ' ' + normAr(p.concept_ar) + ' ' + (p.concept || '') + ' ' + (p.chain || []).map((c) => normAr(c.ar) + ' ' + String(c.en).toLowerCase()).join(' ') + ' ' + (p.parent ? normAr(p.parent.ar) + ' ' + p.parent.en : '') + ' ' + p.classes.map((c) => normAr(c.ar) + ' ' + c.en).join(' '); };
     parts.forEach((p) => initPart(p, curSys));
     if (curSys === 'skeleton' && lastPk[curSys] === 'lower') { const NON_LOWER = new Set(['anterior chamber of eyeball','choroid','cornea','iris','lens','sclera','vitreous body','triquetral','process of organ','zone of bone organ']); parts.forEach((p) => { if (NON_LOWER.has((p.en || '').toLowerCase()) || /(finger|thumb)$/.test((p.en || '').toLowerCase())) p.visible = false; }); } // v5.215 exact non-lower element guard for skeleton-lower pack
-    let sel = -1; let selBonePart = null; let boneMax = false; let coloredKey = ''; let coloredSeg = null; const relSet = new Set(); let relFor = -1; /* v5.368 Fariss: ONE floating label only, always */ let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0], trans: [0,0,0] }; const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let oiShow = null; let oiRaf = 0; /* v10 OI: origin/insertion drawn + action */ let clipOn = false; let clipFrac = 0.5; let clipDir = 1; let clipAxis = 1; /* 0 sagittal x, 1 transverse y, 2 coronal z */ const layerOpacity = { skin: 0.15 }; /* Fariss 2026-12-29: skin transparent by default, never covers muscles */ const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
+    let sel = -1; let selBonePart = null; let boneMax = false; let coloredKey = ''; let coloredSeg = null; const relSet = new Set(); let relFor = -1; /* v5.368 Fariss: ONE floating label only, always */ let q = ''; let quiz = null; let dimOthers = false; let flip = 0; let labelsOn = true; /* v5.290: labelsOn = tapped part's name tag enabled (never a multi-label cloud) */ let hlSet = null; let explode = 0; let explodeTarget = 0; let hover = -1; const motion = { on: 0, angle: 0, twist: 0, bulge: 0, act: 0, pivot: [0,0,0], axis: [1,0,0], trans: [0,0,0], segOn: 0, segQ: null, segT: null, world: null, skeleton: null, moveId: null, jointDeg: 0 }; /* Motion Engine 2: segment FK transforms */ const heart = { on: 0, playing: 0, bpm: 72, phase: 0, t: 0, center: [0,0,0], base: 0, parts: 0, chambers: 0, valves: 0, particles: 0, show: { rbc: 1, wbc: 1, plt: 1, plasma: 1 }, station: 0, flow: 0, skelOn: 0, skelPhase: 0, skelParts: 0, skelCenter: [0,0,0], edv: 120, esv: 50, chamberParts: 0, stationHl: 0 }; /* v5.240 real human heart pump */ let motionRaf = 0; let motionSetup = null; let oiShow = null; let oiRaf = 0; /* v10 OI: origin/insertion drawn + action */ let clipOn = false; let clipFrac = 0.5; let clipDir = 1; let clipAxis = 1; /* 0 sagittal x, 1 transverse y, 2 coronal z */ const layerOpacity = { skin: 0.15 }; /* Fariss 2026-12-29: skin transparent by default, never covers muscles */ const peeled = []; // v5.231 studio state // v5.162 exploded study amount 0..1 // owner rule: names only after tap; labels default OFF
     /* v5.410 Fariss: «المؤشر يغلط ويأشر في الفراغ» + «زر إضافة ملاحظات
        وتسميات للمجسم في أي نقطة أضغطها» + «الاسم والمؤشر مرنين (سحب)».
        Root cause of the empty-space pointer: the leader dot was anchored
@@ -1986,7 +1986,7 @@ async function render(root) {
     const gl = cv.getContext('webgl2', glAttrs) || cv.getContext('webgl', glAttrs) || cv.getContext('experimental-webgl', glAttrs);
     if (!gl) { wrap.textContent = ''; wrap.append(h('div', { class: 'card' }, L('جهازك لا يدعم WebGL المطلوب للعارض.', 'This device does not support WebGL.'))); return; }
     const u32 = gl instanceof WebGL2RenderingContext || gl.getExtension('OES_element_index_uint');
-    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('anatomy shader', gl.getShaderInfoLog(o)); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.bindAttribLocation(p, 6, 'mot'); gl.bindAttribLocation(p, 7, 'bone'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('anatomy link', gl.getProgramInfoLog(p)); return p; };
+    const prog = (v, f) => { const mk = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error('anatomy shader', gl.getShaderInfoLog(o)); return o; }; const p = gl.createProgram(); p._sh = [mk(gl.VERTEX_SHADER, v), mk(gl.FRAGMENT_SHADER, f)]; gl.attachShader(p, p._sh[0]); gl.attachShader(p, p._sh[1]); gl.bindAttribLocation(p, 0, 'p'); gl.bindAttribLocation(p, 1, 'n'); gl.bindAttribLocation(p, 2, 'col'); gl.bindAttribLocation(p, 3, 'pid'); gl.bindAttribLocation(p, 4, 'st'); gl.bindAttribLocation(p, 5, 'off'); gl.bindAttribLocation(p, 6, 'mot'); gl.bindAttribLocation(p, 7, 'bone'); gl.bindAttribLocation(p, 8, 'seg'); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error('anatomy link', gl.getProgramInfoLog(p)); return p; };
     let P = prog(VS, FS), PI = prog(VS, FSID); const U = (p, n) => gl.getUniformLocation(p, n);
     let contextLost = false, contextGuard = null;
     if (window.ApexAnatomyQuality && window.ApexAnatomyQuality.attachContextGuard) {
@@ -2008,73 +2008,47 @@ async function render(root) {
       if (/vein of ventricle/.test(en)) return 0.15; return 0; };
     const stateOf = (p) => { if (!p.visible) return 0; if (p.dim) return 2; if (heart.on && heartRole(p) === 0) return /aorta|vena cava|pulmonary (arter|vein)/i.test(p.en || '') ? 2 : 0; /* v5.240 great vessels ghost, clutter hidden, real heart opaque */ if (p.i === sel) return 3; if (dimOthers && labelsOn && !quiz && sel >= 0 && relSet.has(p.i)) return 4; /* v5.354 labelled neighbours stay solid+coloured, rest of body transparent ghost */ if (p._shell && p.i !== hover && !(hlSet && hlSet.has(p.i))) return 8; /* Fariss 2026-12-29: fascia/skin shell transparent, never covers muscles; tapped part solid via sel state above */ const dim = (dimOthers && sel >= 0 && p.i !== sel) || (hlSet && !hlSet.has(p.i)) || (quiz && quiz.target !== p.i && quiz.dim); if (dim) return 2; if (hlSet && hlSet.has(p.i)) return 4; if (quiz && quiz.target === p.i) return 5; if (p.i === hover) return 9; const op = (layerOpacity[p.layer] == null ? 1 : layerOpacity[p.layer]); /* Fariss 2026-12-29: skin transparent even in skin system — never covers muscles */ if (op <= 0.3) return 8; if (op <= 0.55) return 7; if (op < 0.95) return 6; return 1; }; // v5.231 per-layer opacity states
     const refreshStates = () => { try { applyBoneColors(); } catch (e) {} const ghostBatches = []; for (const b of batches) { let changed = false, hasGhost = false; for (const seg of b.segs) { const st = stateOf(parts[seg.pi]); if (st === 2 || (st >= 6 && st <= 8)) hasGhost = true; if (st !== seg.st) { seg.st = st; b.stateArr.fill(st, seg.v0, seg.v0 + seg.vc); changed = true; } } if (hasGhost) ghostBatches.push(b); if (changed) { gl.bindBuffer(gl.ARRAY_BUFFER, b.sb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.stateArr); } } return ghostBatches; }; /* perf: ghost list computed in the same pass */
+    /* Motion Engine 2 (Fariss 2026-12-29, إعادة هيكلة من الصفر): the old
+       Y-weight/regex-segment/linear-blend engine is deleted. Every part is
+       classified to the segments it may follow, per-vertex weights come
+       from bone-capsule distance (cached per part), and the shader blends
+       two rigid segment transforms (dual-quaternion). A trunk sheet can
+       never join an arm movement; leg skin can never join scapular motion. */
     const applyMotionWeights = (mv, pivot, sideSign) => { motionSetup = { mv, pivot, sideSign };
-      /* Fariss 2026-12-29 screenshot: scapular elevation (pack 'trunk')
-         dragged a grey ghost leg — shell (skin/fascia/region) parts of the
-         WHOLE body took motion weights below the shoulder pivot. Region is
-         by joint, not pack: scapula/shoulder = arm region, leg skin never
-         joins an arm movement. */
-      const region = (mv.pack === 'arm' || /^(scap|shoulder|elbow|forearm|wrist|finger|thumb)/.test(mv.id)) ? 'arm'
-        : (mv.pack === 'leg' || /^(hip|knee|ankle|foot|toe)/.test(mv.id)) ? 'leg' : 'axial';
+      const E = window.ApexMotionEngine;
+      if (!E) { motion.segOn = 0; return; }
+      const skeleton = E.buildSkeleton(parts);
+      motion.skeleton = skeleton;
       { const same = parts.filter((x) => Math.sign(x.center[0]) === sideSign);
         const names = (re) => [...new Set(same.filter((x) => re.test(x.en || '')).map((x) => x.en))];
-        window.__apexMotionRoles = { move: mv.id, side: sideSign, agonist: names(mv.agonist), synergist: names(mv.synergist), antagonist: names(mv.antagonist) }; } // v5.235 roster shown + tested
+        window.__apexMotionRoles = { move: mv.id, side: sideSign, agonist: names(mv.agonist), synergist: names(mv.synergist), antagonist: names(mv.antagonist) }; }
       for (const b of batches) { let touched = false;
         for (const seg of b.segs) { const p = parts[seg.pi]; if (!p || !p.items || !p.items[0]) continue;
           const en = p.en || '';
           const rawRole = mv.agonist.test(en) ? 1 : mv.antagonist.test(en) ? -1 : mv.synergist.test(en) ? 0.5 : 0;
-          const otherSide = Math.sign(p.center[0]) !== 0 && Math.sign(p.center[0]) !== sideSign; // v5.235 contralateral limb stays still
+          const otherSide = Math.sign(p.center[0]) !== 0 && Math.sign(p.center[0]) !== sideSign;
           const role = (otherSide && !mv.axial) ? 0 : rawRole;
-          /* Fariss 2026-12-29: hand floated detached — its skin/region/nail
-             parts (Dorsum of hand, Palmar surfaces, Anterior region of
-             wrist, Nail plate) matched neither seg nor shell, and the
-             arm region cut y>-0.12 excluded the hand centre entirely.
-             Whole distal segment moves together: every same-side limb
-             part below the pivot, whatever its system/name. */
-          const legName = /femoris|tibialis|fibularis|peroneus|gastrocnemius|soleus|patella|femur|tibia|fibula|foot|toe|thigh|glute|adductor|vastus|quadriceps|sartorius|gracilis|popliteus|plantaris|calcane|talus|tarsal|metatarsal|hallucis/i.test(en);
-          const armName = /brachii|brachialis|brachioradialis|deltoid|humerus|radius|ulna|carpi|pollicis|thenar|hypothenar|hand|wrist|forearm/i.test(en);
-          const regionOk = region === 'arm' ? (p.center[1] > -0.52 && !legName) : region === 'leg' ? (p.center[1] < 0.35 && !armName) : true;
-          const shell = /fascia|skin|region|dorsum|palmar|dorsal surfaces|nail|aponeurosis/i.test(en) && !/tensor/i.test(en);
-          const limbGeo = p.center[1] < pivot[1] + 0.06 && (region === 'arm' ? Math.abs(p.center[0]) >= 0.2 : region === 'leg' ? (Math.abs(p.center[0]) >= 0.08 && Math.abs(p.center[0]) <= 0.27) : false); /* lateral limb only — trunk (x<0.2) and the other limb never join */
-          /* Fariss 2026-12-29 latissimus screenshot: a huge grey ghost
-             sheet rotated beside the body — trunk/abdominal/thoracic
-             shell (investing abdominal fascia, lateral thorax, lumbar
-             and infrascapular regions) joined shoulder adduction just
-             for being shell. Shell joins a limb movement ONLY when it
-             is that limb's own skin/fascia by name; axial shell only
-             near the pivot and never a whole-trunk sheet. */
-          const armShell = /\b(arm|forearm|elbow|wrist|hand|finger|thumb|deltoid|brachial|antebrachial|palmar|nail)\b/i.test(en);
-          const legShell = /\b(thigh|leg|knee|ankle|foot|toe|heel|plantar|crural|femoral)\b|fascia lata/i.test(en);
-          const sheetH = p.bbox ? (p.bbox.b[1] - p.bbox.a[1]) : 0;
-          const shellOk = shell && (region === 'arm' ? armShell : region === 'leg' ? legShell
-            : (p.center[1] > pivot[1] - 0.12 && sheetH <= 0.38));
-          /* Fariss 2026-12-29 Rotatores screenshots: trunk rotation tore
-             the body apart — trunk muscles rotated while arms/head/organs
-             and most skin stayed, pelvis shell stretched into a bar.
-             Axial movement is coherent: EVERYTHING above the pivot
-             (bone, muscle, skin, fascia, organs, arms, head) moves
-             together per-vertex; pelvis and legs stay. Neck: head and
-             neck structures above the pivot move, shoulders stay. */
-          const pelvisLeg = legName || /pelvis|hip bone|sacrum|coccyx|glute/i.test(en);
-          const axialOk = /^trunk-/.test(mv.id) ? !pelvisLeg
-            : /^neck-/.test(mv.id) ? (!pelvisLeg && (p.center[1] > pivot[1] + 0.02 || /trapezius|sternocleidomastoid|scalen|splenius|levator scapulae|semispinalis|longus|rectus capitis|obliquus capitis/i.test(en)))
-            : false;
-          const inSeg = regionOk && (axialOk || (!mv.seg || mv.seg.test(en)) || shellOk || limbGeo) && Math.abs(p.center[0]) >= (mv.segMinAbsX || 0); // v10: moving segment + its fascia/skin shell rotate together (static shell hid the bend)
-          const pos = p.items[0].pos; const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
-          for (let v = 0; v < seg.vc; v++) { const vx = pos[v * 3], y = pos[v * 3 + 1]; const o = (seg.v0 + v) * 4;
-            /* Fariss 2026-12-29: hand moved inside the body / every movement
-               wrong — weights were part-level, so parts crossing the midline
-               dragged the other side and trunk vertices with them. Gate per
-               vertex: same side only, arm vertices lateral to trunk. */
-            const vSideOk = mv.axial || Math.abs(vx) <= 0.02 || Math.sign(vx) === sideSign;
-            const vLatOk = region === 'arm' ? Math.abs(vx) >= 0.12 : region === 'leg' ? Math.abs(vx) <= 0.28 : true;
-            b.motArr[o] = (!inSeg || (otherSide && !mv.axial) || !vSideOk || !vLatOk) ? 0 : (mv.weightDir === 'above' ? __motionMath.smoothWeight(-y, -pivot[1], mv.band) : __motionMath.smoothWeight(y, pivot[1], mv.band));
-            b.motArr[o + 1] = role;
-            const t = Math.max(0, Math.min(1, (y - y0) / (y1 - y0)));
-            b.motArr[o + 2] = role !== 0 ? Math.pow(Math.sin(Math.PI * t), 0.7) : 0;
-            b.motArr[o + 3] = 0; }
+          if (!p._cls) p._cls = E.classify(p);
+          const pos = p.items[0].pos;
+          if (!p._skin || p._skin.length !== seg.vc * 3) {
+            const skin = new Float32Array(seg.vc * 3);
+            for (let v = 0; v < seg.vc; v++) {
+              const sk = E.skinVertex(p._cls, [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]], skeleton);
+              skin[v * 3] = sk[0]; skin[v * 3 + 1] = sk[1]; skin[v * 3 + 2] = sk[2];
+            }
+            p._skin = skin;
+          }
+          const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
+          for (let v = 0; v < seg.vc; v++) { const o = (seg.v0 + v) * 4;
+            b.segArr[o] = p._skin[v * 3]; b.segArr[o + 1] = p._skin[v * 3 + 1];
+            b.segArr[o + 2] = p._skin[v * 3 + 2];
+            const t = Math.max(0, Math.min(1, (pos[v * 3 + 1] - y0) / (y1 - y0)));
+            b.segArr[o + 3] = role !== 0 ? Math.pow(Math.sin(Math.PI * t), 0.7) : 0;
+            b.motArr[o] = 0; b.motArr[o + 1] = role;
+            b.motArr[o + 2] = b.segArr[o + 3]; b.motArr[o + 3] = 0; }
           touched = true; }
-        if (touched) { gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.motArr); } }
+        if (touched) { gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.motArr);
+          gl.bindBuffer(gl.ARRAY_BUFFER, b.gb); gl.bufferSubData(gl.ARRAY_BUFFER, 0, b.segArr); } }
     };
 
     /* v5.240 — REAL human heart (BodyParts3D CC BY 4.0 cardio-heart pack):
@@ -2083,7 +2057,7 @@ async function render(root) {
        shortening). No boxes, no schematic organ. Blood components are GL
        points travelling between the actual part centres inside the model. */
     const heartParts = () => parts.filter((p) => heartRole(p) !== 0);
-    const applyHeartWeights = () => { const hp = heartParts(); if (!hp.length) return false;
+    const applyHeartWeights = () => { motion.segOn = 0; const hp = heartParts(); if (!hp.length) return false;
       const a = [1e30,1e30,1e30], b = [-1e30,-1e30,-1e30];
       hp.forEach((p) => { for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b[k] = Math.max(b[k], p.bbox.b[k]); } });
       heart.center = [(a[0]+b[0])/2, (a[1]+b[1])/2, (a[2]+b[2])/2]; heart.base = b[1];
@@ -2183,19 +2157,19 @@ async function render(root) {
       return true; };
     const skeletonState = () => ({ on: !!heart.skelOn, phase: heart.skelPhase, parts: heart.skelParts, realGeometry: true, boxes: false });
     const buildBatches = () => {
-      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); if (b.bb) gl.deleteBuffer(b.bb); gl.deleteBuffer(b.ib); }
+      for (const b of batches) { gl.deleteBuffer(b.vb); gl.deleteBuffer(b.nb); gl.deleteBuffer(b.cb); gl.deleteBuffer(b.pb); gl.deleteBuffer(b.sb); gl.deleteBuffer(b.ob); if (b.mb) gl.deleteBuffer(b.mb); if (b.bb) gl.deleteBuffer(b.bb); if (b.gb) gl.deleteBuffer(b.gb); gl.deleteBuffer(b.ib); }
       batches = []; totalTris = 0;
       const order = parts.map((p, i) => i).sort((a, b2) => (parts[a].center[1] - parts[b2].center[1]) || (parts[a].center[0] - parts[b2].center[0]) || (parts[a].center[2] - parts[b2].center[2]));
       let cur = null;
       const flush = () => { if (!cur) return; const pos = new Float32Array(cur.vc * 3), nrm = new Float32Array(cur.vc * 3), col = new Float32Array(cur.vc * 3), pid = new Float32Array(cur.vc), stA = new Float32Array(cur.vc), offA = new Float32Array(cur.vc * 3);
-        const motA = new Float32Array(cur.vc * 4); const boneA = new Float32Array(cur.vc); const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
+        const motA = new Float32Array(cur.vc * 4); const boneA = new Float32Array(cur.vc); const segA = new Float32Array(cur.vc * 4); const idx = u32 ? new Uint32Array(cur.ic) : new Uint16Array(cur.ic); let vo = 0, io = 0; const segs = [];
         for (const seg of cur.segs) { const p = parts[seg.pi]; const it = p.items[0]; if (!it) continue; const vc = it.pos.length / 3;
           pos.set(it.pos, vo * 3); nrm.set(it.nrm, vo * 3); { const d = [0, 1, 2].map((k) => p.center[k] - allB.c[k]); const len = Math.hypot(d[0], d[1], d[2]); const ga = seg.pi * 2.399963; const dir = len > 0.03 ? d.map((v) => v / len) : [Math.cos(ga) * 0.8, Math.sin(ga * 1.7) * 0.45, Math.sin(ga) * 0.8]; const dl = Math.hypot(dir[0], dir[1], dir[2]) || 1; const mag = Math.min(0.6, 0.1 + len * 0.45); p._off = dir.map((v) => v / dl * mag); } for (let v = 0; v < vc; v++) { col[(vo + v) * 3] = p.color[0]; col[(vo + v) * 3 + 1] = p.color[1]; col[(vo + v) * 3 + 2] = p.color[2]; pid[vo + v] = seg.pi + 1; stA[vo + v] = seg.st; boneA[vo + v] = p.bone ? 1 : 0; offA[(vo + v) * 3] = p._off[0]; offA[(vo + v) * 3 + 1] = p._off[1]; offA[(vo + v) * 3 + 2] = p._off[2]; }
           for (let k = 0; k < it.idx.length; k++) idx[io + k] = it.idx[k] + vo;
           segs.push({ pi: seg.pi, v0: vo, vc, st: seg.st, i0: io, ic: it.idx.length }); vo += vc; io += it.idx.length; }
         const a = [1e30, 1e30, 1e30], b2 = [-1e30, -1e30, -1e30]; for (const seg of segs) { const p = parts[seg.pi]; for (let k = 0; k < 3; k++) { a[k] = Math.min(a[k], p.bbox.a[k]); b2[k] = Math.max(b2[k], p.bbox.b[k]); } }
         const center = [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2, (a[2] + b2[2]) / 2]; const radius = Math.max(0.01, Math.hypot(b2[0] - a[0], b2[1] - a[1], b2[2] - a[2]) / 2);
-        batches.push({ colArr: col, posArr: pos, vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), bb: mkBuf(gl.ARRAY_BUFFER, boneA), motArr: motA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
+        batches.push({ colArr: col, posArr: pos, vb: mkBuf(gl.ARRAY_BUFFER, pos), nb: mkBuf(gl.ARRAY_BUFFER, nrm), cb: mkBuf(gl.ARRAY_BUFFER, col), pb: mkBuf(gl.ARRAY_BUFFER, pid), sb: mkBuf(gl.ARRAY_BUFFER, stA), ob: mkBuf(gl.ARRAY_BUFFER, offA), mb: mkBuf(gl.ARRAY_BUFFER, motA), bb: mkBuf(gl.ARRAY_BUFFER, boneA), gb: mkBuf(gl.ARRAY_BUFFER, segA), motArr: motA, segArr: segA, stateArr: stA, ib: mkBuf(gl.ELEMENT_ARRAY_BUFFER, idx), n: idx.length, t: u32 ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT, segs, center, radius, maxOff: Math.max(0, ...segs.map((sg) => Math.hypot(...(parts[sg.pi]._off || [0, 0, 0])))) });
         totalTris += Math.floor(idx.length / 3); cur = null; };
       for (const pi of order) { const p = parts[pi]; if (!p.items || !p.items.length) continue; const vc = p.items[0].pos.length / 3; if (cur && cur.vc + vc > MAXV) flush(); if (!cur) cur = { vc: 0, ic: 0, segs: [] }; cur.segs.push({ pi, st: stateOf(p) }); cur.vc += vc; cur.ic += p.items[0].idx.length; }
       coloredKey = ''; flush(); if (motionSetup && motion.on) applyMotionWeights(motionSetup.mv, motionSetup.pivot, motionSetup.sideSign); if (heart.on) applyHeartWeights(); };
@@ -2326,7 +2300,7 @@ async function render(root) {
         if (pickRect) { gl.enable(gl.SCISSOR_TEST); gl.scissor(pickRect[0], pickRect[1], pickRect[2], pickRect[3]); } }
       else gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.viewport(0, 0, cv.width, cv.height); const e = eyeOf(); const V = lookAt(e, cam.t, [0, 1, 0]); const Pm = persp(0.8, cv.width / cv.height, 0.02, 20); const VP = mul(Float32Array.from(Pm), Float32Array.from(V)); lastVP = VP; const ld = (() => { const l = [e[0] - cam.t[0], e[1] - cam.t[1], e[2] - cam.t[2]]; const m = Math.hypot(...l) || 1; return l.map((v) => v / m); })();
-      gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[clipAxis] + clipFrac * Math.max(0.001, allB.b[clipAxis] - allB.a[clipAxis])); gl.uniform1f(U(prg, 'clipDir'), clipDir); gl.uniform1f(U(prg, 'clipAxis'), clipAxis); gl.uniform1f(U(prg, 'motOn'), motion.on); gl.uniform1f(U(prg, 'motAngle'), motion.angle); gl.uniform1f(U(prg, 'motTwist'), motion.twist); gl.uniform1f(U(prg, 'motBulge'), motion.bulge); gl.uniform1f(U(prg, 'motAct'), motion.act); gl.uniform3fv(U(prg, 'motPivot'), motion.pivot); gl.uniform3fv(U(prg, 'motAxis'), motion.axis); gl.uniform3fv(U(prg, 'motTrans'), motion.trans || [0,0,0]); gl.uniform1f(U(prg, 'heartOn'), heart.on); gl.uniform1f(U(prg, 'heartPhase'), heart.phase); gl.uniform3fv(U(prg, 'heartCenter'), heart.center); gl.uniform1f(U(prg, 'heartBase'), heart.base); gl.uniform1f(U(prg, 'skelOn'), heart.skelOn); gl.uniform1f(U(prg, 'skelPhase'), heart.skelPhase); gl.uniform3fv(U(prg, 'skelCenter'), heart.skelCenter); // v5.231 axial section + muscle motion
+      gl.clearColor(0, 0, 0, idPass ? 1 : 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); const prg = idPass ? PI : P; gl.useProgram(prg); gl.uniformMatrix4fv(U(prg, 'vp'), false, VP); gl.uniform1f(U(prg, 'explode'), explode); gl.uniform1f(U(prg, 'clipOn'), clipOn ? 1 : 0); gl.uniform1f(U(prg, 'clipY'), allB.a[clipAxis] + clipFrac * Math.max(0.001, allB.b[clipAxis] - allB.a[clipAxis])); gl.uniform1f(U(prg, 'clipDir'), clipDir); gl.uniform1f(U(prg, 'clipAxis'), clipAxis); gl.uniform1f(U(prg, 'motOn'), motion.on); gl.uniform1f(U(prg, 'motAngle'), motion.angle); gl.uniform1f(U(prg, 'motTwist'), motion.twist); gl.uniform1f(U(prg, 'motBulge'), motion.bulge); gl.uniform1f(U(prg, 'motAct'), motion.act); gl.uniform3fv(U(prg, 'motPivot'), motion.pivot); gl.uniform3fv(U(prg, 'motAxis'), motion.axis); gl.uniform3fv(U(prg, 'motTrans'), motion.trans || [0,0,0]); gl.uniform1f(U(prg, 'heartOn'), heart.on); gl.uniform1f(U(prg, 'heartPhase'), heart.phase); gl.uniform3fv(U(prg, 'heartCenter'), heart.center); gl.uniform1f(U(prg, 'heartBase'), heart.base); gl.uniform1f(U(prg, 'skelOn'), heart.skelOn); gl.uniform1f(U(prg, 'skelPhase'), heart.skelPhase); gl.uniform3fv(U(prg, 'skelCenter'), heart.skelCenter); gl.uniform1f(U(prg, 'segOn'), motion.segOn || 0); if (motion.segOn && motion.segQ) { gl.uniform4fv(U(prg, 'segQ[0]'), motion.segQ); gl.uniform3fv(U(prg, 'segT[0]'), motion.segT); } // v5.231 axial section + muscle motion
       if (idPass) { gl.disable(gl.BLEND); gl.disable(gl.DITHER); gl.uniform1f(U(PI, 'pickGhost'), pickGhost ? 1 : 0); } else { gl.enable(gl.BLEND); gl.uniform3fv(U(P, 'ld'), ld); }
       const ghostBatches = refreshStates();
       const inView = (p) => { const m = VP, c = p.center; const w = m[3] * c[0] + m[7] * c[1] + m[11] * c[2] + m[15]; if (w <= 0.01) return false;
@@ -2340,6 +2314,7 @@ async function render(root) {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.ob); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.bb); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.gb); gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); gl.drawElements(gl.TRIANGLES, b.n, b.t, 0); drawCalls++; };
       const bindBatch = (b) => { gl.bindBuffer(gl.ARRAY_BUFFER, b.vb); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.nb); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 0, 0);
@@ -2349,6 +2324,7 @@ async function render(root) {
         gl.bindBuffer(gl.ARRAY_BUFFER, b.ob); gl.enableVertexAttribArray(5); gl.vertexAttribPointer(5, 3, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.mb); gl.enableVertexAttribArray(6); gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ARRAY_BUFFER, b.bb); gl.enableVertexAttribArray(7); gl.vertexAttribPointer(7, 1, gl.FLOAT, false, 0, 0);
+        gl.bindBuffer(gl.ARRAY_BUFFER, b.gb); gl.enableVertexAttribArray(8); gl.vertexAttribPointer(8, 4, gl.FLOAT, false, 0, 0);
         gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.ib); };
       const visBatches = batches.filter((b) => inView(b));
       if (idPass && pickRect) { const px0 = pickRect[0], py0 = pickRect[1], px1 = px0 + pickRect[2], py1 = py0 + pickRect[3];
@@ -2570,7 +2546,7 @@ async function render(root) {
       if (!a) return null;
       selAnchor = { name: p.name, bonePart, point: a.point, normal: a.normal };
       return selAnchor; }
-    function anchorScreen(point, part) { const off = (explode && part && part._off) ? part._off : null;
+    function anchorScreen(point, part) { if (motion.segOn && motion.world && part && window.ApexMotionEngine) { if (!part._cls) part._cls = window.ApexMotionEngine.classify(part); point = window.ApexMotionEngine.transformPoint(part._cls, point, motion.skeleton, motion.world); } const off = (explode && part && part._off) ? part._off : null;
       return project(off ? [point[0] + off[0] * explode, point[1] + off[1] * explode, point[2] + off[2] * explode] : point); }
     function facingOf(point, normal) { if (!normal) return 1; const e = eyeOf();
       const vx = e[0] - point[0], vy = e[1] - point[1], vz = e[2] - point[2];
@@ -2739,7 +2715,7 @@ async function render(root) {
         ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, b.lx + 6, b.ly + 10); };
       dot(bo, '#15803d'); dot(bi, '#b91c1c');
       ctx.restore(); }
-    const oiContract = (p) => { /* generic contraction: belly bulge, no fake joint rotation */
+    const oiContract = (p) => { motion.segOn = 0; motion.world = null; /* generic contraction: belly bulge, no fake joint rotation */
       for (const b of batches) { let touched = false;
         for (const seg of b.segs) { const q = parts[seg.pi]; if (!q || !q.items || !q.items[0]) continue;
           const pos = q.items[0].pos, y0 = q.bbox.a[1], y1 = Math.max(y0 + 1e-6, q.bbox.b[1]);
@@ -3139,6 +3115,20 @@ async function render(root) {
         card.append(h('div', { class: 'small muted' }, L('النظام: ','System: ') + p.layer + (p.side ? ' · ' + p.side : '') + (p.fma ? ' · ' + p.fma : '') + L(' · المصدر: Z-Anatomy CC BY-SA 4.0 (مشتق من BodyParts3D © DBCLS)',' · Source: Z-Anatomy CC BY-SA 4.0 (derived from BodyParts3D © DBCLS)'))); } // v5.231 deep card
       { const oi = oiFor(p);
         if (oi) { const d = oi.d;
+          /* Fariss 2026-12-29: a muscle with several movements ASKS
+             «عايز ياتو حركة؟» — never silently plays the first action. */
+          const jm = window.ApexJointMotion;
+          const moveIds = jm && jm.movesForMuscle ? jm.movesForMuscle(oi.k, d.a, d.move)
+            : (d.move ? [d.move] : []);
+          let choiceBox = null;
+          const playMove = (id) => { const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
+            startMuscleMotion(id, true, Math.sign(p.center[0]), p.i, moveIds); dirty = true; };
+          const askOrPlay = () => {
+            if (moveIds.length > 1 && choiceBox) {
+              choiceBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+              const first = choiceBox.querySelector('[data-move-id]'); if (first) first.focus();
+            } else if (moveIds.length === 1) playMove(moveIds[0]);
+            else { const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep }; oiContract(p); dirty = true; } };
           const oiBox = h('div', { class: 'small an-oi-box', 'data-oi': oi.k },
             h('div', null, h('b', null, '🟢 Origin · المنشأ: '), d.o + (d.oAr ? ' — ' + d.oAr : '')),
             h('div', null, h('b', null, '🔴 Insertion · المغرز: '), d.i + (d.iAr ? ' — ' + d.iAr : '')),
@@ -3149,11 +3139,24 @@ async function render(root) {
                 else { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; e.currentTarget.textContent = L('إخفاء المنشأ والمغرز','Hide origin & insertion'); } }
                 dirty = true; try { drawLabels(); } catch (err) {} } },
                 oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion')),
-              h('button', { type: 'button', class: 'pri', 'data-play-action': '1', onclick: () => {
-                const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
-                const mvId = d.move || (window.ApexJointMotion && window.ApexJointMotion.moveForMuscle(oi.k, d.a)); if (mvId) startMuscleMotion(mvId, true, Math.sign(p.center[0]), p.i); else oiContract(p);
-                dirty = true; } }, L('▶ شغّل الفعل — العضلة تتحرك','▶ Play action — muscle moves'))),
+              h('button', { type: 'button', class: 'pri', 'data-play-action': '1', onclick: askOrPlay },
+                moveIds.length > 1
+                  ? L('▶ شغّل الفعل — اختر الحركة أولًا','▶ Play action — choose the movement first')
+                  : L('▶ شغّل الفعل — العضلة تتحرك','▶ Play action — muscle moves'))),
             h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording.')));
+          if (moveIds.length > 1) {
+            choiceBox = h('div', { class: 'an-move-choice', 'data-move-choice': '1', role: 'group',
+              'aria-label': L('اختر حركة العضلة','Choose the muscle movement') },
+              h('div', null, h('b', null, L('العضلة دي عندها ' + moveIds.length + ' حركات — عايز ياتو حركة؟',
+                'This muscle has ' + moveIds.length + ' movements — which one do you want?'))));
+            const row = h('div', { class: 'an-act' });
+            moveIds.forEach((id) => { const m = jm && jm.BY_ID[id];
+              row.append(h('button', { type: 'button', class: 'pri', 'data-move-id': id,
+                style: { minHeight: '48px' }, onclick: () => playMove(id) },
+                '▶ ' + (m ? m.ar + ' · ' + m.en + (m.joint ? ' (' + m.joint[0] + ')' : '') : id))); });
+            choiceBox.append(row);
+            oiBox.append(choiceBox);
+          }
           card.append(oiBox); }
         else { /* Fariss 2026-12-29: fascia/tendon has no own action — offer moving the muscle under it */
           const base = oiNorm(p.en).replace(/\b(fascia|aponeurosis|retinaculum|tendon|sheath|septum|membrane)\b/g,' ').replace(/\s+/g,' ').trim();
@@ -3161,7 +3164,7 @@ async function render(root) {
           if (under) card.append(h('div', { class: 'small an-oi-box' },
             h('div', { class: 'muted' }, L('ده غلاف/لفافة، ما عضلة — الحركة للعضلة تحته:', 'This is fascia, not a muscle — movement belongs to the muscle under it:')),
             h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: () => { choose(under.i, true); const b = card.querySelector('[data-play-action]'); if (b) b.click(); } }, L('▶ حرّك عضلة ','▶ Move ') + dispName(under))))); } }
-      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => { const oi2 = oiFor(p); const mvId2 = oi2 && (oi2.d.move || (window.ApexJointMotion && window.ApexJointMotion.moveForMuscle(oi2.k, oi2.d.a))); if (mvId2) startMuscleMotion(mvId2, true, Math.sign(p.center[0]), p.i); else oiContract(p); dirty = true; } }); } catch (e) {} }
+      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => { const b = card.querySelector('[data-play-action]'); if (b) b.click(); else oiContract(p); dirty = true; } }); } catch (e) {} }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       { const ob = card.querySelector('.an-oi-box'), ta = card.querySelector('.an-top-actions'); if (ob && ta) ta.after(ob); }
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
@@ -3320,8 +3323,8 @@ async function render(root) {
       const score = (p) => (p.side === want ? 2 : Math.sign(p.center[0]) === sideSign ? 1 : 0);
       return parts.filter((p) => re.test(p.en || ''))
         .sort((a, b) => (score(b) - score(a)) || (b.radius - a.radius))[0] || null; };
-    const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.angle = 0; motion.twist = 0; motion.act = 0; motion.trans = [0,0,0]; dirty = true; };
-    function startMuscleMotion(presetId, autoplay, side, preferredIdx) { if (curSys !== 'skeleton' && !layerOn.skeleton) setLayer('skeleton', true).catch(() => {}); /* Fariss: bone turns with the muscle, body coordinated — skeleton layer joins, same weights rotate radius/ulna/hand */
+    const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.segOn = 0; motion.world = null; motion.angle = 0; motion.twist = 0; motion.act = 0; motion.trans = [0,0,0]; dirty = true; };
+    function startMuscleMotion(presetId, autoplay, side, preferredIdx, allowedMoveIds) { if (curSys !== 'skeleton' && !layerOn.skeleton) setLayer('skeleton', true).catch(() => {}); /* Fariss: bone turns with the muscle, body coordinated — skeleton layer joins, same weights rotate radius/ulna/hand */
       let sideSign = side ? Math.sign(side) : 1; /* x-sign; anatomical right is x>0 in Z-Anatomy packs, default right */ let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
       let joint = mv.from || 0; let load = 30; let speed = 1; let playing = false; let act = 0; let lastJoint = joint; let vel = 0;
       const out = h('div', { class: 'small', 'data-motion-out': '1', style: { whiteSpace: 'pre-line', overflowWrap: 'anywhere', lineHeight: '1.55' } }); /* Fariss: \n lines must not collapse/overlap */
@@ -3331,7 +3334,7 @@ async function render(root) {
         /* The muscle Fariss pressed plays its own action — never swapped
            for the largest regex match (Rotatores became the trunk rotator). */
         const pref = preferredIdx != null ? parts[preferredIdx] : null;
-        const agonist = (pref && mv.agonist.test(pref.en || '') && (Math.sign(pref.center[0]) === sideSign || Math.abs(pref.center[0]) <= 0.02)) ? pref : motionFind(mv.agonist, sideSign);
+        const agonist = (pref && (Math.sign(pref.center[0]) === sideSign || Math.abs(pref.center[0]) <= 0.02)) ? pref : motionFind(mv.agonist, sideSign);
         /* Deep segmental stabilisers (rotatores, multifidus, interspinales,
            intertransversarii) move ONE vertebral segment: cap the axial
            range to a small segmental angle instead of spinning the whole
@@ -3341,30 +3344,16 @@ async function render(root) {
           slider.max = String(mv.rom); if (joint > mv.rom) joint = mv.rom; }
         if (!agonist) { stopMotion(); out.textContent = L('جارٍ تحميل عضلات الطرف…', 'Loading limb muscles…');
           window.__apexPendingMotion = mv.id; open('muscles', mv.pack); return null; }
-        /* Fariss 2026-12-29: pivot was the agonist bbox fraction — for
-           finger/thumb/wrist muscles that is the fingertip, not the joint,
-           so the hand swung through the body. Pivot on the joint bone. */
-        const jointPivot = () => {
-          const axialPivot = /^(trunk|neck|rib|coccyx)/.test(mv.id); /* axial axis is the midline spine, never a lateral part */
-          const find = (re) => parts.filter((x) => re.test(x.en || '') && (axialPivot || Math.sign(x.center[0]) === sideSign || Math.abs(x.center[0]) <= 0.02))
-            .sort((a, b) => axialPivot ? Math.abs(a.center[0]) - Math.abs(b.center[0]) : Math.abs(b.center[0]) - Math.abs(a.center[0]))[0];
-          const at = (re, fy) => { const b = find(re); return b ? [b.center[0], b.bbox.a[1] + fy * (b.bbox.b[1] - b.bbox.a[1]), b.center[2]] : null; };
-          const id = mv.id;
-          if (/^elbow|^forearm/.test(id)) return at(/^humerus/i, 0.02);
-          if (/^shoulder|^scap/.test(id)) return at(/^humerus/i, 0.98);
-          if (/^wrist/.test(id)) return at(/^radius/i, 0.02);
-          if (/^finger|^thumb/.test(id)) return at(/metacarpal/i, 0.5);
-          if (/^hip/.test(id)) return at(/^femur/i, 0.98);
-          if (/^knee/.test(id)) return at(/^femur/i, 0.02);
-          if (/^ankle|^foot/.test(id)) return at(/^tibia/i, 0.02);
-          if (/^toe/.test(id)) return at(/metatarsal/i, 0.5);
-          if (/^neck/.test(id)) { const b = at(/cervical vertebra/i, 0.5); return b ? [0, b[1], b[2]] : null; }
-          if (/^tmj/.test(id)) return at(/mandible/i, 0.95);
-          if (/^trunk|^rib|^coccyx/.test(id)) { const b = at(/sacrum|lumbar vertebra/i, 0.5); return b ? [0, b[1], b[2]] : null; }
-          return null;
-        };
-        const pivot = jointPivot() || [agonist.center[0], agonist.bbox.a[1] + mv.pivotFrac * (agonist.bbox.b[1] - agonist.bbox.a[1]), agonist.center[2]];
-        applyMotionWeights(mv, pivot, sideSign);
+        /* Motion Engine 2: joint centre from the skeleton built on the
+           named bones; weights by bone-capsule skinning. */
+        applyMotionWeights(mv, agonist.center, sideSign);
+        const pivot = (() => { const E = window.ApexMotionEngine;
+          const dof = E && E.DOF[mv.id]; const C = motion.skeleton && motion.skeleton.centers;
+          if (!dof || !C) return agonist.center.slice();
+          const key = dof[0] === 'trunk' ? 'thoracic' : dof[0] === 'neck' ? 'neck'
+            : (C[dof[0]] ? dof[0] : dof[0] + (sideSign < 0 ? 'L' : 'R'));
+          return (C[key] || agonist.center).slice(); })();
+
         motion.pivot = pivot;
         const baseAx = mv.axis || [1, 0, mv.axisTilt || 0];
         const ax = sideSign > 0 ? baseAx.slice() : [baseAx[0], -baseAx[1], -baseAx[2]]; // mirror axial vector for left side
@@ -3388,8 +3377,16 @@ async function render(root) {
         const penn = __motionMath.pennationDeg(mv.penn, l);
         const torque = fTot * Math.cos(penn * Math.PI / 180) * (arm / mv.armCm);
         motion.angle = mv.sign * joint * Math.PI / 180;
-        motion.trans = mv.translate ? mv.translate.map((v, i) => v * frac * (i === 0 ? sideSign : 1)) : [0, 0, 0];
-        motion.twist = (mv.twist || 0) * frac * sideSign * Math.PI / 180;
+        motion.trans = [0, 0, 0]; motion.twist = 0;
+        { const E = window.ApexMotionEngine;
+          if (E && motion.skeleton) {
+            const world = E.fk(E.poseForMove(mv.id, joint, sideSign, motion.skeleton));
+            motion.world = world; motion.moveId = mv.id; motion.jointDeg = joint;
+            const q = new Float32Array(32 * 4), t = new Float32Array(32 * 3);
+            E.SEGMENTS.forEach((segId, i) => { const T = world[segId];
+              q.set(T.q, i * 4); t.set(T.t, i * 3); });
+            motion.segQ = q; motion.segT = t; motion.segOn = 1;
+          } }
         motion.act = act;
         motion.bulge = __motionMath.bulgeMeters(Math.max(0.03, agonist.radius * 0.4), l, act);
         const phase = Math.abs(vel) < 2 ? L('ثبات (أيزومتري)', 'Isometric hold')
@@ -3426,7 +3423,9 @@ async function render(root) {
         motionRaf = requestAnimationFrame(step);
       });
       const moveSel = h('select', { 'data-motion-select': '1', 'aria-label': L('اختر حركة المفصل','Choose joint movement'), style: { maxWidth: '100%', minHeight: '44px' } });
-      { const groups = {}; MOTION_MOVES.forEach((m) => { const g = m.joint ? m.joint[1] + ' · ' + m.joint[0] : 'Joint'; (groups[g] = groups[g] || []).push(m); });
+      { const allowed = Array.isArray(allowedMoveIds) && allowedMoveIds.length > 1
+          ? MOTION_MOVES.filter((m) => allowedMoveIds.includes(m.id)) : MOTION_MOVES;
+        const groups = {}; allowed.forEach((m) => { const g = m.joint ? m.joint[1] + ' · ' + m.joint[0] : 'Joint'; (groups[g] = groups[g] || []).push(m); });
         Object.keys(groups).forEach((g) => { const og = document.createElement('optgroup'); og.label = g;
           groups[g].forEach((m) => { const op = document.createElement('option'); op.value = m.id; op.textContent = m.en + ' · ' + m.ar; og.append(op); });
           moveSel.append(og); });
@@ -3743,7 +3742,7 @@ async function render(root) {
       render();renderGroups();paintFocus();}
     if (window.__apexPendingMotion) { const pm = window.__apexPendingMotion; window.__apexPendingMotion = null; setTimeout(() => startMuscleMotion(pm), 60); }
     window.__apexHeart240 = { open: function () { open('cardiovascular', 'heart'); var pump = function () { var A = window.__anatomy; return (A && A.startHeartPump) ? A.startHeartPump({}) : startHeartPump({}); }; var r = pump(); if (r && r.ok) return r; var tries = 0; var iv = setInterval(function () { var rr = pump(); if ((rr && rr.ok) || ++tries > 240) clearInterval(iv); }, 250); return { ok: true, pending: true }; } };
-    window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, pickHit, surfaceAnchorAt, get selAnchor() { return selAnchor; }, pins: () => pins.map((x) => ({ ...x })), get pinMode() { return pinMode; }, togglePinMode, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, setHighlight: (idxs) => { hlSet = idxs && idxs.length ? new Set(idxs) : null; dirty = true; return hlSet ? hlSet.size : 0; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length, segW: batches.flatMap((b)=>b.segs.filter((sg)=>/radius|flexor carpi radialis|antebrachial fascia|biceps brachii/i.test(parts[sg.pi]?.en||'')).map((sg)=>{let mx=0;for(let v=0;v<sg.vc;v++)mx=Math.max(mx,b.motArr[(sg.v0+v)*4]);return {en:parts[sg.pi].en,side:parts[sg.pi].side||'',w:+mx.toFixed(2)};})) }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
+    window.__anatomy = { get parts() { return parts; }, choose, cam, goto, frameAll: () => goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }), frameSel: () => { if (sel >= 0) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.4, Math.min(3.4, parts[sel].radius * (innerWidth < 760 ? 6.4 : 5.2))), t: centerOf(parts[sel]).slice() }); }, tap, focusJoint, openSystem: open, fitDist, get bounds() { return allB; }, orient: M.orient || null, setLabels: (v) => { labelsOn = !!v; dirty = true; }, get labelsOn() { return labelsOn; }, get sel() { return sel; }, get selBonePart() { return selBonePart; }, labelCount: () => labPool.filter((d) => !d.hidden).length, pickHit, surfaceAnchorAt, get selAnchor() { return selAnchor; }, pins: () => pins.map((x) => ({ ...x })), get pinMode() { return pinMode; }, togglePinMode, boneMax: () => boneMax, coloredParts: () => (sel >= 0 ? bonePartLabels(parts[sel]).length : 0), get hl() { return hlSet ? [...hlSet] : null; }, setHighlight: (idxs) => { hlSet = idxs && idxs.length ? new Set(idxs) : null; dirty = true; return hlSet ? hlSet.size : 0; }, startQuiz, startTypeGame, startGuidedLesson, startCaseGame, startMuscleMotion, startLabApps, startLabExtra, LAB_EXTRA, startBuildOwn, startReadyExam, startLanguages, startChallengeHub, startHeartPump, stopHeartPump, heartState, setHeartRate: (bpm) => { heart.bpm = Math.max(40, Math.min(140, Number(bpm) || 72)); dirty = true; return heartState(); }, setHeartPlaying: (v) => { heart.playing = v ? 1 : 0; dirty = true; return heartState(); }, setHeartPhase: (v) => { heart.phase = ((Number(v) || 0) % 1 + 1) % 1; heart.t = heart.phase; dirty = true; return heartState(); }, setBloodShow: (k, v) => { if (k in heart.show) heart.show[k] = v ? 1 : 0; dirty = true; return heartState(); }, highlightHeartStation, startSkeletonAlive: () => { if (!applySkeletonWeights()) return { ok: false }; heart.on = 0; heart.playing = 0; heart.skelOn = 1; dirty = true; return skeletonState(); }, stopSkeletonAlive: () => { heart.skelOn = 0; dirty = true; return skeletonState(); }, skeletonState, clearHeartHighlight: () => { hlSet = null; heart.stationHl = 0; dirty = true; return heartState(); }, setHeartLoad: (edv, esv) => { heart.edv = Math.max(60, Math.min(200, Number(edv) || 120)); heart.esv = Math.max(20, Math.min(heart.edv - 5, Number(esv) || 50)); dirty = true; return heartState(); }, get quiz() { return quiz; }, motionState: () => ({ ...motion, segQ: undefined, segT: undefined, skeleton: undefined, world: motion.world ? Object.fromEntries(Object.entries(motion.world).map(([k, T]) => [k, { q: T.q.map(v => +v.toFixed(4)), t: T.t.map(v => +v.toFixed(4)) }])) : null, wsum: batches.reduce((a,b)=>a+(b.motArr?Array.from(b.motArr).filter((_,i)=>i%4===0).reduce((x,y)=>x+y,0):0),0), batches: batches.length, segW: batches.flatMap((b)=>b.segs.filter((sg)=>/radius|flexor carpi radialis|antebrachial fascia|biceps brachii/i.test(parts[sg.pi]?.en||'')).map((sg)=>{let mx=0;for(let v=0;v<sg.vc;v++)mx=Math.max(mx,b.motArr[(sg.v0+v)*4]);return {en:parts[sg.pi].en,side:parts[sg.pi].side||'',w:+mx.toFixed(2)};})) }), frameMs: () => frameEma, dpr: () => dprScale, upgrade, setLayer, layers: () => ({ ...layerOn }),
       setColorMode: (mode) => { let n = 0; for (const p of parts) { if (!p._origColor) p._origColor = (p.color || [0.85,0.83,0.78]).slice(0,3); const c = window.ApexStudioColor ? window.ApexStudioColor(p, mode) : null; if (c && (!p.color || Math.abs(c[0]-p.color[0])>0.004 || Math.abs(c[1]-p.color[1])>0.004 || Math.abs(c[2]-p.color[2])>0.004)) { p.color = c; n++; } } if (n) { buildBatches(); dirty = true; } return n; } /* perf: no full GPU rebuild when colours already match */, snapshot: snapshot3d, stats: () => ({ parts: parts.length, tris: totalTris, drawCalls, batches: batches.length, frameMs: frameEma, fps: frameEma > 0 ? 1000 / frameEma : 0, dpr: dprScale, quality, labelCap }),
       timing: () => ({ ...timing }), searchGlobal, dispose, setLoadStatus, pickAt, cube: cubeWrap, get hover() { return hover; },
       projectPart: (i) => project(centerOf(parts[i])), setExplode: (v) => { explode = explodeTarget = Math.max(0, Math.min(1, Number(v) || 0)); explodeSlider.value = String(Math.round(explode * 100)); dirty = true; return explode; }, get explode() { return explode; }, searchLocal: (qq) => { const t0 = performance.now(); const hits = parts.filter((p) => fuzzyScore(qq, p.searchKey) >= 50); return { hits: hits.length, ms: performance.now() - t0 }; }, fuzzyScore, setClip: (on, frac, axis) => { clipOn = !!on; if (frac != null) clipFrac = Math.max(0, Math.min(1, Number(frac))); if (axis != null) clipAxis = Math.max(0, Math.min(2, Number(axis) | 0)); dirty = true; return { clipOn, clipFrac, clipAxis }; }, get clip() { return { clipOn, clipFrac, clipAxis }; }, setLayerOpacity: (k, v) => { layerOpacity[k] = Math.max(0.05, Math.min(k === 'skin' ? 0.3 : 1, Number(v))); /* skin cap: presets/show-all/restore can never make skin opaque; only the explicit opacity slider (direct assignment) may raise it */ if (k === curSys) { opSlider.value = String(Math.round(layerOpacity[k] * 100)); opVal.textContent = opSlider.value + '%'; } dirty = true; return layerOpacity[k]; }, get curSys() { return curSys; }, oiFor, oiEndpoints, get oiShow() { return oiShow; }, oiContract /* v5.236 */, layerOpacity: () => ({ ...layerOpacity }), openRegion, exitRegion, get regionId() { return regionId; }, regionState: () => ({ id: regionId, sysOff: [...regionSysOff], sideOff: [...regionSideOff], partOff: [...regionPartOff], visible: parts.filter((p) => p.visible).length }) };

@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "3bcf89e65fae1f424ec5eb7137c0805f11c301c7c0b4178314c0d408dee01050",
-  "s": 143722,
-  "gz": 42419,
+  "h": "28f6c3b17f7977113b08529a862952f97ff589729afbe89f27460f886ec658bb",
+  "s": 143791,
+  "gz": 42431,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "0f62b67931e3ef27aaa90542fb3a396ca9d6fbe12d3d096c413c6cd8cace32e2",
+  "h": "fdeec0432f5384c7dd50ededc6780a9e8ebe4068ac0f0381a32a3fcc6f1633d6",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -309,9 +309,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "6d6e20d60a3aa89163f3f7cb784e9b6f34d8aeb3fc76c898867bbe48311c9864",
-  "s": 621256,
-  "gz": 196656,
+  "h": "230125ca138c9a473ce408e48be1e6295b4aa7e3dab44a922cd2f6bf8a5cd772",
+  "s": 621861,
+  "gz": 196352,
   "g": "critical"
  },
  {
@@ -337,16 +337,23 @@
  },
  {
   "u": "./apex-muscle-oi-data.js",
-  "h": "44bc4043eb9c6f8c5f193361627a70f7e7b703292adf13561f97a1a3b6ee438f",
-  "s": 88469,
-  "gz": 17700,
+  "h": "121da4e46caf74ceae9fc592e25508bb43f6f46f5276c95e8f84aaf9d0dab49f",
+  "s": 88494,
+  "gz": 17697,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-motion-engine.js",
+  "h": "2d1299978f2660d237707b58181766f862e99bc04d62f35eb70bbdaa54a4cbcb",
+  "s": 28727,
+  "gz": 9105,
   "g": "optional"
  },
  {
   "u": "./apex-joint-motion.js",
-  "h": "2d13ee03c518d19b531b9c78ec90af28dc544f7f3a451f541191cc9614355f3f",
-  "s": 34460,
-  "gz": 9269,
+  "h": "9270985a2736bd6fc9ffe6b9b110bdcefdb98a4d55e9a53aecef342f6cb7047b",
+  "s": 38664,
+  "gz": 10531,
   "g": "optional"
  },
  {
