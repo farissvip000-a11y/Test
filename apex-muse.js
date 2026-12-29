@@ -447,7 +447,7 @@
     if (!snapBase) return Promise.reject(new Error('رابط الوسيط غير مضبوط — أعد الربط'));
     return fetch(snapBase + path, {
       method: opts.method || 'GET',
-      headers: Object.assign({ 'content-type': 'application/json' },
+      headers: Object.assign(opts.body ? { 'content-type': 'application/json' } : {},
         snapToken ? { authorization: 'Bearer ' + snapToken } : {}, opts.headers || {}),
       body: opts.body ? JSON.stringify(opts.body) : undefined,
       signal: ctl ? ctl.signal : undefined
@@ -468,6 +468,47 @@
         return j;
       });
     }, function (e) { if (timer) clearTimeout(timer); relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false; throw e; });
+  }
+  /* v10 Fariss «شبكتي فل» + تعذّر التحقق: sequential base fallback burned
+     20s per dead route (60s silence) then a bare «شبكة». raceCall fires
+     every relay base IN PARALLEL; first HTTP answer wins and is
+     remembered; all-network failure carries per-address diagnosis. */
+  function raceCall(path, opts) {
+    opts = opts || {};
+    var bases = relayBases(opts.base || (cfg && cfg.base));
+    var diag = [], settled = 0;
+    return new Promise(function (resolve, reject) {
+      var done = false;
+      bases.forEach(function (b) {
+        var t0 = Date.now();
+        callOnce(path, Object.assign({}, opts, { base: b })).then(function (j) {
+          if (done) return; done = true;
+          if (cfg && RELAY_BASES.indexOf(b) !== -1 && cfg.base !== b) { cfg.base = b; save(CFG_KEY, cfg); }
+          if (j && typeof j === 'object') j.__base = b;
+          resolve(j);
+        }).catch(function (e) {
+          if (done) return;
+          var secs = Math.round((Date.now() - t0) / 1000);
+          if (e && e.status) { /* HTTP refusal: route alive, box/token issue */
+            done = true;
+            e.diag = 'الوسيط ردّ لكن رفض التحقق (' + e.status + ') من ' + b.replace('https://', '');
+            reject(e); return;
+          }
+          diag.push(b.replace('https://', '') + ': ' + (secs >= 20 ? 'مهلة' : 'ما وصل') + ' ' + secs + 'ث');
+          if (++settled >= bases.length) {
+            healthCheck(bases[0], 8000).then(function () {
+              var ne = new Error('network'); ne.code = 'network';
+              ne.diag = diag.join(' · ') + ' — الوسيط حي لكن طلب التحقق ما وصل';
+              reject(ne);
+            }).catch(function () {
+              var ne = new Error('network'); ne.code = 'network';
+              ne.diag = diag.join(' · ') + ' — ولا عنوان من عناوين الوسيط ردّ من شبكتك';
+              reject(ne);
+            });
+          }
+        });
+      });
+    });
   }
   function call(path, opts) {
     opts = opts || {};
@@ -2358,7 +2399,7 @@
     function verifyLink(auto) {
       if (verifying) return; verifying = true;
       if (!auto) { done.disabled = true; done.textContent = 'جارٍ التحقق من اتصال Muse بالصندوق…'; }
-      call('/v1/me', { tries: 2, timeoutMs: 20000 }).then(function (j) {
+      raceCall('/v1/me', { timeoutMs: 25000 }).then(function (j) {
         verifying = false;
         if (j && (j.muse_linked === true || j.last_muse)) {
           stopVerify(); museLinked = true;
@@ -2370,10 +2411,11 @@
           openAnyway.style.display = '';
           if (!auto) renderStatus('⚠ ' + name() + ' لم يتصل بالصندوق بعد — أرسل له الكود أولًا، وإلا رسائلك حتقعد بلا رد');
         }
-      }).catch(function () {
+      }).catch(function (e) {
         verifying = false;
-        done.disabled = false; done.textContent = 'تعذّر التحقق (شبكة) — التحقق التلقائي مستمر، أو اضغط للمحاولة الآن';
+        done.disabled = false; done.textContent = 'تعذّر التحقق — التحقق التلقائي مستمر، أو اضغط للمحاولة الآن';
         openAnyway.style.display = '';
+        if (!auto && e && e.diag) renderStatus('⚠ ' + e.diag);
       });
     }
     done.onclick = function () { verifyLink(false); };
