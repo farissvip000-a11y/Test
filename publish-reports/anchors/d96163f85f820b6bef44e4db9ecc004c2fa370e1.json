@@ -1,0 +1,32 @@
+{
+ "base_commit": "97e6bcad63616542ee04b251300f90aa5e3d91f5",
+ "build_identity": {
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "living_version": "v6.15",
+  "main_sw_version": "10"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10"
+ },
+ "gate_checked_at": "2026-12-29T04:35:27Z",
+ "pat_identity": {
+  "id": 274943390,
+  "login": "farissvip000-a11y"
+ },
+ "report_blob_sha": "e9f8317af6a230fe8cebb4340f3e514292e6ea04",
+ "report_committed_at": "2026-12-29T04:35:13Z",
+ "report_content_sha": "b71eefe6c6613eda37b1c55d807e00ee3db05809f510920d63dc5772924b3e0c",
+ "tests": {
+  "report_path": "outbox/report-10-pdfppt-bottom-2026-12-29.md",
+  "summary": "precache regenerated 117 PASS; no-wasted phone+tablet PDF/PPT gap0 bar-at-bottom PASS; highlight offline 14/14 PASS; DEVICE UNVERIFIED"
+ },
+ "version": "v10-pdfppt-bottom",
+ "zolai_report_commit": "d96163f85f820b6bef44e4db9ecc004c2fa370e1",
+ "zolai_report_path": "outbox/report-10-pdfppt-bottom-2026-12-29.md",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor"
+}
