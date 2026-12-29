@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "b43bc82f090d2e4274cc9ce89bc6c8982fb3a06e",
+ "zolai_report_path": "outbox/report-10-hbd-muscle-choice-2026-12-29.md",
+ "report_committed_at": "2026-12-29T21:44:02Z",
+ "report_content_sha": "69f03aaef73ae4ee4a90ee79c28bdc0fb31f7a8faadb5d2bcba521f7319ee1ff",
+ "report_blob_sha": "f2f24d2caf1df6cf5d51f927701733f561fe3da8",
+ "gate_checked_at": "2026-12-29T23:44:07.602262+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}

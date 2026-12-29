@@ -1,0 +1,32 @@
+{
+ "zolai_report_commit": "b43bc82f090d2e4274cc9ce89bc6c8982fb3a06e",
+ "zolai_report_path": "outbox/report-10-hbd-muscle-choice-2026-12-29.md",
+ "report_committed_at": "2026-12-29T21:44:02Z",
+ "report_content_sha": "69f03aaef73ae4ee4a90ee79c28bdc0fb31f7a8faadb5d2bcba521f7319ee1ff",
+ "report_blob_sha": "f2f24d2caf1df6cf5d51f927701733f561fe3da8",
+ "gate_checked_at": "2026-12-29T23:44:07.602262+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261229.46",
+ "base_commit": "33ff7969ed975757019fb4797001e97593d98ed8",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.45"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.45"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-hbd-muscle-choice-2026-12-29.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
