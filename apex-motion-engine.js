@@ -385,14 +385,14 @@
   /* classify(part) -> { allowed:[segIds], rigid: segId|null }
      A part may ONLY follow its allowed segments. This is the rule that
      makes ghost sheets impossible. */
-  function classify(p) {
+  function classifyRaw(p) {
     var en = (p.en || p.name || '').toLowerCase();
     var s = sideOf(p);
     var c = p.center || [0, 0, 0];
     var axial = ['pelvis', 'lumbar', 'thoracic', 'ribs', 'neck', 'head'];
     var armChain = ['girdle' + s, 'upperArm' + s, 'forearm' + s, 'hand' + s,
                     'fingersProx' + s, 'fingersDist' + s, 'thumb' + s];
-    var legChain = ['pelvis', 'thigh' + s, 'shank' + s, 'foot' + s,
+    var legChain = ['thigh' + s, 'shank' + s, 'foot' + s,
                     'toesProx' + s, 'toesDist' + s];
     var R = function (seg) { return { allowed: [seg], rigid: seg }; };
     var A = function (list) { return { allowed: list, rigid: null }; };
@@ -478,6 +478,31 @@
     return A(axial);
   }
 
+
+  /* Fariss 2026-12-29 (rectus femoris / deltoid / abdomen screenshots):
+     bilateral parts (trapezius, latissimus, whole-body skin/fascia
+     sheets) are ONE part spanning both sides. Classifying by the part
+     centre put every vertex on one side: the opposite half followed
+     the moving girdle/thigh as shards, and whole-body skin classified
+     axial stayed behind as a detached shank. Side is per-vertex now:
+     skinVertex remaps R/L segment suffixes to the vertex's own side
+     for bilateral parts, and generic skin/fascia may follow every
+     segment (capsule distance decides, never the whole body at once). */
+  function classify(p) {
+    var cls = classifyRaw(p);
+    var bb = p.bbox;
+    cls.bilateral = !!(bb && bb.a[0] < -0.02 && bb.b[0] > 0.02);
+    var en = (p.en || p.name || '').toLowerCase();
+    if (/skin|fascia|subcutaneous|superficial/.test(en) && !cls.rigid &&
+        !/\b(arm|forearm|elbow|wrist|hand|finger|thumb|thigh|leg|knee|ankle|foot|toe|heel|crural|gluteal|thorax|abdomen|abdominal|back|lumbar|pectoral|scapular|head|neck|face|scalp)\b/.test(en)) {
+      var s = sideOf(p);
+      cls.allowed = ['pelvis','lumbar','thoracic','ribs','neck','head',
+        'girdle'+s,'upperArm'+s,'forearm'+s,'hand'+s,'fingersProx'+s,'fingersDist'+s,'thumb'+s,
+        'thigh'+s,'shank'+s,'foot'+s,'toesProx'+s,'toesDist'+s];
+      cls.bilateral = true;
+    }
+    return cls;
+  }
   /* ---------- capsule skinning weights ---------- */
   function distToCapsule(p, cap) {
     var a = cap[0], b = cap[1];
@@ -494,8 +519,10 @@
     if (cls.rigid) return [IDX[cls.rigid], IDX[cls.rigid], 0];
     var caps = skeleton.capsules;
     var best = null, second = null;
+    var vs = p[0] < 0 ? 'L' : 'R';
     for (var i = 0; i < cls.allowed.length; i++) {
       var seg = cls.allowed[i];
+      if (cls.bilateral && /[RL]$/.test(seg)) seg = seg.slice(0, -1) + vs;
       var d = Math.max(0.004, distToCapsule(p, caps[seg]) - (RADIUS[seg] || 0.05));
       var score = 1 / (d * d * d);
       if (cls.penalized && cls.penalized.indexOf(seg) >= 0) score *= 0.12;
