@@ -1,0 +1,26 @@
+{
+ "zolai_report_commit": "6cb2c6400d4f11003e4b4911597f928165b7c126",
+ "zolai_report_path": "outbox/report-10-deltoid-dq-skinning-2026-12-29.md",
+ "report_committed_at": "2026-12-29T09:06:05Z",
+ "report_content_sha": "c9ef63aa964e6b044e44797c6b3ab110a45989517daf8cd1001a9f5e3e127754",
+ "report_blob_sha": "39c91b7d996fa6f2c82d613f3ce2a2ea8fbeac1f",
+ "gate_checked_at": "2026-12-29T09:10:48Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "10",
+ "base_commit": "432a560faf095ced062f5d849d0c79ffabd71e20",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.25"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": ["apex-living-v6.15"],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.25"
+ },
+ "tests": {
+  "summary": "deltoid-dq 15/15, motion-engine2 57/57, geometry 48/48, precache PASS; see zolai report",
+  "report_path": "outbox/report-10-deltoid-dq-skinning-2026-12-29.md"
+ }
+}
