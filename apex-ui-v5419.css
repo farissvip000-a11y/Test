@@ -411,3 +411,55 @@ body .ellipsis,body .t-title,body .chip,body .tab,body .nav-item{
   word-break:normal!important;overflow-wrap:break-word!important;
   writing-mode:horizontal-tb!important;text-orientation:mixed!important}
 body .ellipsis{white-space:normal!important}
+
+/* ---------- 19) anatomy weak-phone: short landscape + warm stage ----------
+   Measured 390x844/844x390/360x740 (calm-bar phone test): tray = 4
+   buttons, top = 1 button + search, coverPx over the stage = 0 in every
+   state — few visible buttons, no coverage, keep it that way. The one
+   squeeze: landscape with a drawer open left the stage 62px tall
+   (drawer max-height 30dvh of a 390px height + 56px top + 64px tray).
+   Cap the drawer at 22dvh and tray buttons at the 44px touch floor in
+   short landscape only; drawer content already scrolls (overflow:auto),
+   nothing is hidden, the model regains ~35px of height.
+   Stage backdrop: warm ivory tint mixed into the theme surface instead
+   of flat grey-blue surface2, so pale bone/cartilage read against a
+   warm ground in both themes (tissue colours themselves live in the
+   studio palettes; this only warms the empty stage). */
+@media (orientation:landscape) and (max-height:500px){
+  .an-studio-root .an-drawer{max-height:22dvh!important}
+  .an-studio-root .an-tray button{min-height:44px!important}
+}
+.an-studio-root .an-stage{
+  background:linear-gradient(180deg,
+    color-mix(in srgb,var(--surface2) 78%,#f3e5c8),
+    color-mix(in srgb,var(--surface) 88%,#efe0c4))!important}
+
+/* ---------- 20) device choice phone/tablet (Fariss 2026-12-29:
+   «زر هاتف او تاب بعد اضغطه في حاجة بتحصل ولا ساي»).
+   Honest audit: the Settings choice only changed the PDF highlight
+   bar ([data-device=phone] rules in index.html); everywhere else it
+   was cosmetic. Now the choice has a real, visible effect app-wide:
+   phone = larger touch targets + roomier text/cards, one-column
+   grids; tablet = denser text/cards and multi-column grids using
+   the extra width. Settings itself stays ONE column (Fariss rule)
+   in both modes; viewport media queries still guard narrow screens,
+   so choosing tablet on a small phone cannot clip or overflow. */
+body[data-device="phone"]{--device-touch:52px;--device-gap:14px}
+body[data-device="tablet"]{--device-touch:44px;--device-gap:10px}
+body[data-device="phone"] #view{font-size:17px}
+body[data-device="tablet"] #view{font-size:15.5px}
+body[data-device="phone"] #view .btn,body[data-device="phone"] #view .chip,
+body[data-device="phone"] .modal .btn,body[data-device="phone"] .modal .chip{
+  min-height:var(--device-touch)}
+body[data-device="tablet"] #view .btn,body[data-device="tablet"] #view .chip,
+body[data-device="tablet"] .modal .btn,body[data-device="tablet"] .modal .chip{
+  min-height:var(--device-touch)}
+body[data-device="phone"] #view .card{padding:16px}
+body[data-device="tablet"] #view .card{padding:12px}
+body[data-device="phone"] #view .grid{gap:var(--device-gap)}
+body[data-device="tablet"] #view .grid{gap:var(--device-gap)}
+@media (min-width:700px){
+  body[data-device="phone"] #view .grid{grid-template-columns:1fr!important}
+  body[data-device="tablet"] #view .grid{
+    grid-template-columns:repeat(auto-fill,minmax(260px,1fr))!important}
+}

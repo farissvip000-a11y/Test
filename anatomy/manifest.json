@@ -8,7 +8,7 @@
    "system": "cardiovascular",
    "file": "cardio-heart-lod1.glb",
    "elements": 11,
-   "tris": 10171,
+   "tris": 11205,
    "bytes": 95308,
    "sha256": "57b6eb0005154384873bf02359a5177a7644d7237cee3def3707cbfe35807e09"
   },
@@ -17,7 +17,7 @@
    "system": "cardiovascular",
    "file": "cardio-heart.glb",
    "elements": 11,
-   "tris": 30065,
+   "tris": 30862,
    "bytes": 223912,
    "sha256": "f46074686b52caf7c7c213c4ebbfa3ae2021707f8f0509570246a5966e210b8a"
   },
@@ -26,7 +26,7 @@
    "system": "cardiovascular",
    "file": "cardio-vessels-lod1.glb",
    "elements": 655,
-   "tris": 154355,
+   "tris": 157327,
    "bytes": 2169860,
    "sha256": "6f1eaf1c75cabc3a1a8f4a55d9a0332a0f0ff04d686bc5ee19147e2334dd663d"
   },
@@ -35,7 +35,7 @@
    "system": "cardiovascular",
    "file": "cardio-vessels.glb",
    "elements": 655,
-   "tris": 248932,
+   "tris": 267581,
    "bytes": 2947476,
    "sha256": "87657ae43565e4704207ec0033eb7bdc35b1a889bf4fbb3510940821fe47abb3"
   },
@@ -44,7 +44,7 @@
    "system": "digestive",
    "file": "digestive-lod1.glb",
    "elements": 65,
-   "tris": 38077,
+   "tris": 41357,
    "bytes": 387940,
    "sha256": "7ecf0c81701fb72a0b35cab4d1695eeac65ce023449185eada0e65e18f4ec39e"
   },
@@ -53,7 +53,7 @@
    "system": "digestive",
    "file": "digestive.glb",
    "elements": 65,
-   "tris": 111090,
+   "tris": 113854,
    "bytes": 910400,
    "sha256": "146425e7d558b3dcd7115dfab6bc186a63ea0999f39673f1e642ef6a69040df2"
   },
@@ -62,7 +62,7 @@
    "system": "endocrine",
    "file": "endocrine-lod1.glb",
    "elements": 7,
-   "tris": 1087,
+   "tris": 1558,
    "bytes": 19820,
    "sha256": "e12e3903daa98fac1c23a4c8a5378b04b27f4c42be5690a0385ef7afc44bd10c"
   },
@@ -71,7 +71,7 @@
    "system": "endocrine",
    "file": "endocrine.glb",
    "elements": 7,
-   "tris": 2690,
+   "tris": 3256,
    "bytes": 31440,
    "sha256": "d7fdac79ceed83a48103b8f5244607e5412a25eb53bb8caf28389d1d628a1157"
   },
@@ -80,7 +80,7 @@
    "system": "joints",
    "file": "joints-lod1.glb",
    "elements": 413,
-   "tris": 53159,
+   "tris": 79617,
    "bytes": 1317016,
    "sha256": "41dea799d9298c80be05263702d0deecd60927034b0c0a5d0460891108900d7e"
   },
@@ -89,7 +89,7 @@
    "system": "joints",
    "file": "joints.glb",
    "elements": 413,
-   "tris": 107417,
+   "tris": 150015,
    "bytes": 1966600,
    "sha256": "82a39eecd502fecab3cda593bb08e56576e68385aec2f5c327f541cdd54d72a6"
   },
@@ -98,7 +98,7 @@
    "system": "lower-exact",
    "file": "lower-exact-lod1.glb",
    "elements": 176,
-   "tris": null,
+   "tris": 61348,
    "raw_tris": 117970,
    "deviation": null,
    "bytes": 683556,
@@ -111,7 +111,7 @@
    "system": "lower-exact",
    "file": "lower-exact.glb",
    "elements": 176,
-   "tris": null,
+   "tris": 76945,
    "raw_tris": 117970,
    "deviation": null,
    "bytes": 784272,
@@ -124,7 +124,7 @@
    "system": "lymphatic",
    "file": "lymphatic-lod1.glb",
    "elements": 163,
-   "tris": 35751,
+   "tris": 49906,
    "bytes": 660852,
    "sha256": "7fe0bdc7222499b55d61425b966f970dd4bc1193f9739129f5c42b93bbf364c1"
   },
@@ -133,7 +133,7 @@
    "system": "lymphatic",
    "file": "lymphatic.glb",
    "elements": 163,
-   "tris": 38305,
+   "tris": 61264,
    "bytes": 743660,
    "sha256": "c7198bed2682de931c604a806b9a8e93f2672f84b0bf697797d4a6f5107e4d82"
   },
@@ -142,7 +142,7 @@
    "system": "muscles",
    "file": "muscles-arm-lod1.glb",
    "elements": 162,
-   "tris": 39132,
+   "tris": 40966,
    "bytes": 497956,
    "sha256": "8cab00bb1ef17b5e276bf6b43d72a46e4ba8f87d44c05efa6819e6dc8950cbf3"
   },
@@ -151,7 +151,7 @@
    "system": "muscles",
    "file": "muscles-arm.glb",
    "elements": 162,
-   "tris": 112733,
+   "tris": 115495,
    "bytes": 1041400,
    "sha256": "b801e577c1d25936e8683a606d61831d4c7ba7c40c12e73dd189921509b16896"
   },
@@ -160,7 +160,7 @@
    "system": "muscles",
    "file": "muscles-head-lod1.glb",
    "elements": 179,
-   "tris": 43436,
+   "tris": 48837,
    "bytes": 549340,
    "sha256": "f7e86b3ac0015b6ffc7f9e33045f732a5b6d56be3abc5ce7869d0ed2ac25a7fa"
   },
@@ -169,7 +169,7 @@
    "system": "muscles",
    "file": "muscles-head.glb",
    "elements": 179,
-   "tris": 121262,
+   "tris": 135430,
    "bytes": 1140120,
    "sha256": "d5d90e2f4ca793ded8a5470b0d902e3e957125bd446d0e5621225ebf3651b6a7"
   },
@@ -178,7 +178,7 @@
    "system": "muscles",
    "file": "muscles-leg-lod1.glb",
    "elements": 228,
-   "tris": 68980,
+   "tris": 71912,
    "bytes": 819908,
    "sha256": "e487f6581797fc95009584e3892ec87faec4d6d4070bb0b64092577bdb8180ce"
   },
@@ -187,7 +187,7 @@
    "system": "muscles",
    "file": "muscles-leg.glb",
    "elements": 228,
-   "tris": 201863,
+   "tris": 205131,
    "bytes": 1746104,
    "sha256": "f176b4c73bad65cc01fa135cb800d1f87b87abf695ca79f707550cef6dd2325e"
   },
@@ -196,7 +196,7 @@
    "system": "muscles",
    "file": "muscles-trunk-lod1.glb",
    "elements": 114,
-   "tris": 79057,
+   "tris": 94160,
    "bytes": 1166512,
    "sha256": "4a57534d80b02369fb9672cdf6c13a588e6dcf6a4c4135e1c9c61f5c4ffef374"
   },
@@ -205,7 +205,7 @@
    "system": "muscles",
    "file": "muscles-trunk.glb",
    "elements": 114,
-   "tris": 268040,
+   "tris": 315574,
    "bytes": 3458428,
    "sha256": "e9c7200b977999b721488c7fd228c185a56c0cf25402793c4f1c5877bcc4552b"
   },
@@ -214,7 +214,7 @@
    "system": "nervous",
    "file": "nervous-lod1.glb",
    "elements": 582,
-   "tris": 168934,
+   "tris": 218255,
    "bytes": 2514908,
    "sha256": "27a05188c9c51b99e22ad458d38bc735d81135784a0b24a67bbc967c0cb2f30b"
   },
@@ -223,7 +223,7 @@
    "system": "nervous",
    "file": "nervous.glb",
    "elements": 582,
-   "tris": 449649,
+   "tris": 519386,
    "bytes": 4693320,
    "sha256": "c362c5b50830c0c6242084021c7c2e10c5a0be39a403d3844959df10717f36ca"
   },
@@ -232,7 +232,7 @@
    "system": "respiratory",
    "file": "respiratory-lod1.glb",
    "elements": 36,
-   "tris": 20523,
+   "tris": 20801,
    "bytes": 204264,
    "sha256": "a6b710625a50230c9fd1a273a4e66855024dc80584fcca9fc8f38c0657633bfa"
   },
@@ -241,7 +241,7 @@
    "system": "respiratory",
    "file": "respiratory.glb",
    "elements": 36,
-   "tris": 57063,
+   "tris": 57087,
    "bytes": 444824,
    "sha256": "573cf92481c4a3d617e47cffc9c9e76dbfeecbce3f6040cf2e9ab1c6ae8d2560"
   },
@@ -276,7 +276,7 @@
    "system": "skeleton",
    "file": "skeleton-lower-lod1.glb",
    "elements": 66,
-   "tris": 17513,
+   "tris": 19908,
    "bytes": 218312,
    "sha256": "dd3c5caf9f956170290bd0f6c639a7a22879b835ee22e5911bf44aa8a1957195"
   },
@@ -285,7 +285,7 @@
    "system": "skeleton",
    "file": "skeleton-lower.glb",
    "elements": 66,
-   "tris": 32518,
+   "tris": 36450,
    "bytes": 332908,
    "sha256": "21468084e757ffa0cf6739f921856df6051accbbf2662bb2618fb6935516def7"
   },
@@ -294,7 +294,7 @@
    "system": "skeleton",
    "file": "skeleton-skull-lod1.glb",
    "elements": 48,
-   "tris": 25918,
+   "tris": 28793,
    "bytes": 291096,
    "sha256": "9bb29e73626770f48dace64a69e2fc9bed2e689aa778d6d0ed2e94786eb22dde"
   },
@@ -303,7 +303,7 @@
    "system": "skeleton",
    "file": "skeleton-skull.glb",
    "elements": 48,
-   "tris": 59839,
+   "tris": 61962,
    "bytes": 610060,
    "sha256": "34419fdf0c6ebab5ee8271b47fb7d0a5c0e35293951e58bd00c4a6ab414a79c3"
   },
@@ -312,7 +312,7 @@
    "system": "skeleton",
    "file": "skeleton-spine-lod1.glb",
    "elements": 26,
-   "tris": 9361,
+   "tris": 13883,
    "bytes": 135160,
    "sha256": "29dca219f7c4c86fcac4c9bbc2c451c120b53483c48cf03fb829f8a7927a3585"
   },
@@ -321,7 +321,7 @@
    "system": "skeleton",
    "file": "skeleton-spine.glb",
    "elements": 26,
-   "tris": 21878,
+   "tris": 24837,
    "bytes": 221872,
    "sha256": "8fffd3f5eda923baa8d75c8241bf8fd79035b31e34a4daa819733e94fdb76743"
   },
@@ -330,7 +330,7 @@
    "system": "skeleton",
    "file": "skeleton-thorax-lod1.glb",
    "elements": 47,
-   "tris": 71587,
+   "tris": 71604,
    "bytes": 537964,
    "sha256": "321751842c501909fdca3b70781516a005af3efe8acec77d5e90fd3b3e04bfd7"
   },
@@ -339,7 +339,7 @@
    "system": "skeleton",
    "file": "skeleton-thorax.glb",
    "elements": 47,
-   "tris": 170145,
+   "tris": 170320,
    "bytes": 1152008,
    "sha256": "a3467daa6ead14cac0cd64e7ee24cdf93f0469966e9b0ac076dd0f98ce4aa9b5"
   },
@@ -348,7 +348,7 @@
    "system": "skeleton",
    "file": "skeleton-upper-lod1.glb",
    "elements": 90,
-   "tris": 21236,
+   "tris": 25996,
    "bytes": 292252,
    "sha256": "08a4f58d11ab27de437e8c5908779ce4f9b8679e63faffc8560732d66e53d237"
   },
@@ -357,7 +357,7 @@
    "system": "skeleton",
    "file": "skeleton-upper.glb",
    "elements": 90,
-   "tris": 37994,
+   "tris": 46372,
    "bytes": 428044,
    "sha256": "07d9a683885689561cf5f1f0a2ba2d91b92c448d7b6ff40f3fed820b4349438d"
   },
@@ -366,7 +366,7 @@
    "system": "skin",
    "file": "skin-lod1.glb",
    "elements": 254,
-   "tris": 32802,
+   "tris": 39020,
    "bytes": 687768,
    "sha256": "524be729ad102d612b54113debf42ac4e902ac3ac2fa1d7782482d44de7e8083"
   },
@@ -375,7 +375,7 @@
    "system": "skin",
    "file": "skin.glb",
    "elements": 254,
-   "tris": 35145,
+   "tris": 49249,
    "bytes": 777380,
    "sha256": "1657224261bba654cc88b37c9e9387b49741b26548e3251350011f8268f8181f"
   },
@@ -384,7 +384,7 @@
    "system": "urinary",
    "file": "urinary-lod1.glb",
    "elements": 17,
-   "tris": 3111,
+   "tris": 4556,
    "bytes": 53280,
    "sha256": "22980d9a946fbd17ae9cc05c64ade257b3ee7f405e2ae98ad6092d5f7b21e24f"
   },
@@ -393,7 +393,7 @@
    "system": "urinary",
    "file": "urinary.glb",
    "elements": 17,
-   "tris": 6012,
+   "tris": 7811,
    "bytes": 76940,
    "sha256": "d8f7dfb70a7a0649bbf1dc14c699f72b4c8fd89e8bddbe75455589bf9400731c"
   }

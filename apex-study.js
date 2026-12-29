@@ -1252,7 +1252,7 @@ async function render(root) {
   const p = getPrefs(); const body = h('div', { class: 'grid apex-settings-one-col' });
   const sec = (ic, title, ...kids) => h('div', { class: 'card' }, h('div', { class: 'card-title', html: icon(ic) + `<h3>${esc(title)}</h3>` }), ...kids);
   const num = (key, label, min, max, get, set) => h('div', { class: 'field' }, h('label', null, label), h('input', { type: 'number', min, max, value: get(), onchange: async (e) => { const v = Math.round(Number(e.target.value)); if (!(v >= min && v <= max)) { toast(t('invalid_value'), 'err'); e.target.value = get(); return; } await set(v); toast(t('saved'), 'ok'); } }));
-  const seg = (opts, cur, on) => h('div', { class: 'seg', role: 'tablist' }, opts.map(([v, l]) => h('button', { class: 'chip' + (cur === v ? ' sel' : ''), type: 'button', role: 'tab', 'aria-selected': String(cur === v), onclick: () => on(v) }, l)));
+  const seg = (opts, cur, on) => h('div', { class: 'seg', role: 'tablist' }, opts.map(([v, l]) => h('button', { class: 'chip' + (cur === v ? ' sel' : ''), type: 'button', role: 'tab', 'aria-selected': String(cur === v), onclick: (e) => { const box = e.currentTarget.parentElement; if (box) box.querySelectorAll('.chip').forEach((b) => { const sel = b === e.currentTarget; b.classList.toggle('sel', sel); b.setAttribute('aria-selected', String(sel)); }); on(v); } }, l)));
 
   const notifState = h('p', { class: 'small muted' });
   const refreshNotif = async () => { notifState.textContent = p.notif.enabled ? (await hasPermission() ? t('notif_on') : t('notif_perm_missing')) : t('notif_off'); };
@@ -1274,7 +1274,7 @@ async function render(root) {
             h('span', { class: 'apex-ui-sw', style: { background: ac2 ? `linear-gradient(135deg, ${bg} 40%, ${ac} 40% 70%, ${ac2} 70%)` : `linear-gradient(135deg, ${bg} 55%, ${ac} 55%)` } }),
             h('span', null, getLang() === 'ar' ? ar : en));
         }))),
-    sec('target', getLang() === 'ar' ? 'الجهاز' : 'Device', h('div', { class: 'field' }, seg([['phone', getLang() === 'ar' ? 'هاتف' : 'Phone'], ['tablet', getLang() === 'ar' ? 'تابلت' : 'Tablet']], getPrefs().deviceType || 'tablet', async (v) => { await setPref('deviceType', v); document.body.dataset.device = v; toast(t('saved'), 'ok'); }))),
+    sec('target', getLang() === 'ar' ? 'الجهاز' : 'Device', h('div', { class: 'field' }, seg([['phone', getLang() === 'ar' ? 'هاتف' : 'Phone'], ['tablet', getLang() === 'ar' ? 'تابلت' : 'Tablet']], getPrefs().deviceType || 'tablet', async (v) => { await setPref('deviceType', v); document.body.dataset.device = v; toast(getLang() === 'ar' ? (v === 'phone' ? 'وضع الهاتف: أزرار وخط أكبر وعمود واحد' : 'وضع التابلت: مساحة أوسع وأعمدة أكثر') : (v === 'phone' ? 'Phone mode: larger buttons/text, one column' : 'Tablet mode: wider space, more columns'), 'ok'); }))),
     sec('target', t('study_goals'), h('div', { class: 'field' }, h('label', null, t('your_name')), h('input', { value: p.userName, onchange: async (e) => { await setPref('userName', e.target.value.trim()); toast(t('saved'), 'ok'); } })),
       num('d', t('daily_goal_min'), 10, 1440, () => getPrefs().dailyStudyGoalMin, (v) => setPref('dailyStudyGoalMin', v)), num('w', t('weekly_goal_min'), 30, 10080, () => getPrefs().weeklyStudyGoalMin, (v) => setPref('weeklyStudyGoalMin', v))),
     sec('cards', t('flashcard_goals'), num('r', t('daily_review_goal'), 5, 2000, () => getPrefs().dailyReviewGoal, (v) => setPref('dailyReviewGoal', v)), num('n', t('new_per_day'), 0, 500, () => getPrefs().newPerDay, (v) => setPref('newPerDay', v))),
