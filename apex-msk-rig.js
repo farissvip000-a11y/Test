@@ -8,7 +8,8 @@
    clavicle follow, rider (keeps) joints. Angles clamp to joint limits.
    Z-Anatomy atlas (3,398) stays for full exploration; this is the
    coordinated musculoskeletal movement core. Model+metadata load on
-   demand only (~2.0MB once, then cached offline); shell update small.
+   demand only (~2.5MB once incl. P0 binding data + canonical registry,
+   then cached offline); shell update small.
    Licence: human-muscle-rig © 2026 Robin Neubauer, CC BY 4.0, adapted
    from BodyParts3D © DBCLS CC BY 4.0. Credit shown in the panel. */
 (function () {
@@ -16,7 +17,21 @@
   var BASE = 'anatomy/msk/';
   var GLB = BASE + 'human-muscle-rig.male.meshopt.glb';
   var META = BASE + 'human-muscle-rig.json';
-  var SIZE_MB = '2.0';
+  /* P0 (2026-12-29): measured binding data + canonical registry, one
+     coordinate frame / ID space. Loaded on press with the model;
+     a binding fetch failure degrades diagnostics only, never the model. */
+  var BINDING_FILES = {
+    registry: BASE + 'canonical-registry.json',
+    attachments: BASE + 'attachment-constraints.json',
+    vessels: BASE + 'vessel-bindings.json',
+    nerves: BASE + 'nerve-bindings.json',
+    organs: BASE + 'organ-bindings.json',
+    muscleMap: BASE + 'muscle-bone-node-map.json',
+    softTissue: BASE + 'soft-tissue-collision-bindings.json',
+    tendonPaths: BASE + 'tendon-glide-paths.json',
+    elongation: BASE + 'elongation-limits.json'
+  };
+  var SIZE_MB = '2.5';
   var D2R = Math.PI / 180;
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
@@ -375,6 +390,13 @@
     }
     Promise.race([Promise.all([
       fetch(META).then(function (r) { if (!r.ok) throw new Error('meta ' + r.status); return r.json(); }),
+      Promise.all(Object.keys(BINDING_FILES).map(function (key) {
+        return fetch(BINDING_FILES[key]).then(function (r) {
+          if (!r.ok) throw new Error(key + ' bindings ' + r.status);
+          return r.json();
+        }).then(function (data) { return [key, data]; })
+          .catch(function () { return [key, null]; });
+      })),
       import('three'),
       import('three/addons/loaders/GLTFLoader.js'),
       import('three/addons/libs/meshopt_decoder.module.js'),
@@ -382,12 +404,23 @@
     ]), new Promise(function (_, rej) {
       setTimeout(function () { rej(new Error('انتهت مهلة التحميل (45 ثانية)')); }, 45000);
     })]).then(function (res) {
-      var meta = res[0], THREE = res[1];
+      var meta = res[0], THREE = res[2];
       state.meta = meta;
-      var loader = new res[2].GLTFLoader();
-      loader.setMeshoptDecoder(res[3].MeshoptDecoder);
+      state.bindingData = {}; state.bindingMissing = [];
+      res[1].forEach(function (entry) {
+        if (entry[1]) state.bindingData[entry[0]] = entry[1];
+        else state.bindingMissing.push(entry[0]);
+      });
+      state.bindingSummary = Object.keys(state.bindingData).reduce(function (out, key) {
+        var d = state.bindingData[key];
+        out[key] = (d.counts && d.counts.entities) || d.count ||
+          (d.bindings && d.bindings.length) || 0;
+        return out;
+      }, {});
+      var loader = new res[3].GLTFLoader();
+      loader.setMeshoptDecoder(res[4].MeshoptDecoder);
       return loader.loadAsync(GLB).then(function (gltf) {
-        setupScene(THREE, res[4].OrbitControls, gltf, meta);
+        setupScene(THREE, res[5].OrbitControls, gltf, meta);
         state.loaded = true; state.loading = false;
         state.bar.textContent = '';
         mountCanvas(); buildControls(); applyPose();
@@ -511,11 +544,49 @@
       : state.t * state.t * state.t * (10 - 15 * state.t + 6 * state.t * state.t);
     return lerpAngles(from, to, e);
   }
+  /* Tendon excursion / geometric elongation diagnostics (P0 data).
+     Geometric excursion estimate; not measured physiological strain. */
+  function evaluateTendonLengths(angles) {
+    var paths = state.bindingData && state.bindingData.tendonPaths &&
+      state.bindingData.tendonPaths.paths || [];
+    var limits = state.bindingData && state.bindingData.elongation &&
+      state.bindingData.elongation.limits || [];
+    var byId = {};
+    limits.forEach(function (x) { byId[x.id] = x; });
+    var rows = [], missing = 0, clamped = 0;
+    paths.forEach(function (p) {
+      var lim = byId[p.id];
+      if (!lim) { missing++; return; }
+      var raw = p.pathLengthM;
+      (p.excursions || []).forEach(function (ex) {
+        var deg = angles && angles[ex.joint] && +angles[ex.joint][ex.dof] || 0;
+        raw += ex.excursionPerRadM * deg * D2R;
+      });
+      var lo = lim.clamp && lim.clamp.minLengthM;
+      var hi = lim.clamp && lim.clamp.maxLengthM;
+      var current = (Number.isFinite(lo) && Number.isFinite(hi)) ?
+        clamp(raw, lo, hi) : raw;
+      if (current !== raw) clamped++;
+      rows.push({ id: p.id, rawLengthM: raw, currentLengthM: current,
+        restLengthM: lim.restPathLengthM, ratio: current / lim.restPathLengthM,
+        clamped: current !== raw });
+    });
+    state.tendonMetrics = { count: rows.length, missing: missing, clamped: clamped,
+      rows: rows, note: 'Geometric excursion estimate; not measured physiological strain.' };
+    var status = document.getElementById('msk-tendon-status');
+    if (status) status.textContent = rows.length
+      ? 'انزلاق/استطالة هندسية: ' + rows.length + ' عضلة | ضمن حدود Rig: ' +
+        (rows.length - clamped) + ' | Clamp: ' + clamped +
+        ' | مراجع ناقصة: ' + missing + ' — تقدير هندسي وليس قياس إجهاد فسيولوجي.'
+      : 'بيانات انزلاق الأوتار ما وصلت (تشخيص فقط، النموذج شغال).';
+  }
   function applyPose() {
     if (!state.loaded || !state.meta) return;
     /* start from stand, then solve movement angles on top */
     applyRotations(state.meta.poses.stand.rotations);
-    var solved = solve(state.meta, currentAngles());
+    var poseAngles = currentAngles();
+    var solved = solve(state.meta, poseAngles);
+    evaluateTendonLengths(poseAngles);
     Object.keys(solved.local).forEach(function (name) {
       var bone = state.bones[name]; if (!bone) return;
       var q = solved.local[name];
@@ -557,6 +628,8 @@
   function buildControls() {
     var bar = state.bar; bar.textContent = '';
     bar.appendChild(el('p', 'msk-note', 'عايز ياتو حركة؟ اختر حركة وتشتغل بتناسق الجسم كله، والعضلات المحركة بالأحمر.'));
+    var tendonStatus = el('p', 'msk-note', 'تحميل بيانات انزلاق الأوتار…');
+    tendonStatus.id = 'msk-tendon-status'; bar.appendChild(tendonStatus);
     var moves = el('div', 'msk-moves');
     MOVEMENTS.forEach(function (m) {
       var b = el('button', 'msk-btn', m.ar); b.type = 'button';
