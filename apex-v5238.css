@@ -144,4 +144,4 @@ body.anatomy-route #toasts .toast{max-width:none;border-radius:0;text-align:cent
 .an-stage canvas.gl{position:absolute!important;inset:0!important}
 
 /* v5.377 fold explanation = cancelled until user re-enables */
-.an-root.apex238-explainoff>.apex238-panel{display:none!important}
+.an-root.apex238-explainoff>.apex238-panel:not(:has(.an-card:not([hidden]))):not(:has(.an-list:not([hidden]))){display:none!important} /* explainOff folds explanation only — tapped structure card/list always show (Fariss saved explainOff hid his card) */
