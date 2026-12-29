@@ -15,7 +15,7 @@
     <div class="loading" role="progressbar" aria-label="Loading the body" aria-valuemin="0" aria-valuemax="100"><img alt=""><div class="front"><p><span aria-hidden="true"><b></b></span></p></div></div>
     <script>
 {
-const PLAN = {"css":"./assets/index-DnCQigwi.css","still":{"male":"./figures/start.webp?v=e2d68bbd","female":"./figures/female-start.webp?v=6e51e906"},"worker":"./assets/unpack.worker-BAakTdEh.js","files":[["./atlas/atlas.bin?v=d0345523",188935,{}],["./atlas/content.bin?v=e981ba02",22493,{}],["./atlas/bone.2.badfb5ce.bin",103218,{"priority":"low"}],["./atlas/joint.2.6f524a3a.bin",56579,{"priority":"low"}]],"hers":[["./atlas/shape.f55a474e.bin",392226,{"priority":"low"}]],"next":["./atlas/muscle.2.e889f5d7.bin"],"engine":{"webgpu":{"code":"./assets/engine-5qqNZYVV.js","url":"./assets/engine_bg-lWqXnqou.wasm","size":622913,"sent":235657},"webgl":{"code":"./assets/engine-COnwUBSy.js","url":"./assets/engine_bg-rMZDt2_L.wasm","size":2559131,"sent":906114}}}
+const PLAN = {"css":"./assets/index-DnCQigwi.css","still":{"male":"./figures/start.webp?v=e2d68bbd"},"worker":"./assets/unpack.worker-BAakTdEh.js","files":[["./atlas/atlas.bin?v=d0345523",188935,{}],["./atlas/content.bin?v=e981ba02",22493,{}],["./atlas/bone.2.badfb5ce.bin",103218,{"priority":"low"}],["./atlas/joint.2.6f524a3a.bin",56579,{"priority":"low"}]],"next":["./atlas/muscle.2.e889f5d7.bin"],"engine":{"webgpu":{"code":"./assets/engine-5qqNZYVV.js","url":"./assets/engine_bg-lWqXnqou.wasm","size":622913,"sent":235657},"webgl":{"code":"./assets/engine-COnwUBSy.js","url":"./assets/engine_bg-rMZDt2_L.wasm","size":2559131,"sent":906114}}}
 const box = document.querySelector(".loading");
 const front = box.querySelector(".front"), still = box.querySelector("img"), number = front.querySelector("b");
 try {
@@ -24,10 +24,10 @@ try {
 } catch {
 	/* nothing saved, or not allowed to look */
 }
-const her = false;
+
 still.fetchPriority = "high";
 still.onload = () => box.dataset.still = "";
-still.src = PLAN.still[her ? "female" : "male"];
+still.src = PLAN.still.male;
 /** Weight and share done. Weights are bytes; work that is not a download weighs as much as the bytes that take as long. */
 let jobs = {};
 /** Share of the whole that is known to be done */
@@ -211,7 +211,7 @@ const begin = (likely, sure) => {
 		}
 		return k;
 	});
-	const first = Promise.allSettled([engine(likely), ...[...PLAN.files, ...her ? PLAN.hers : []].map(([url, size, how]) => ask(url, url, size, size, how))]);
+	const first = Promise.allSettled([engine(likely), ...PLAN.files.map(([url, size, how]) => ask(url, url, size, size, how))]);
 	for (const url of PLAN.next) keep(url, first.then(() => get(url)));
 	return kind;
 };
@@ -227,7 +227,7 @@ try {
 const gpu = new URLSearchParams(location.search).has("gl") ? undefined : navigator.gpu;
 const early = {
 	kind: undefined,
-	body: her ? "female" : "male",
+	body: "male",
 	styled: new Promise((done) => {
 		if (!PLAN.css) return done();
 		// Styles for print hold nothing up. Once here they are for the screen.
