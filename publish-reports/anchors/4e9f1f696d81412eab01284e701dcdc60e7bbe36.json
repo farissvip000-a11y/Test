@@ -1,0 +1,8 @@
+{
+ "zolai_report_commit": "4e9f1f696d81412eab01284e701dcdc60e7bbe36",
+ "zolai_report_path": "outbox/report-10-selection-translate-bar-2026-12-29.md",
+ "report_committed_at": "2026-12-29T10:10:43Z",
+ "report_content_sha": "d4ef8c10b92ae38d5e1883c0b555c61405a28625ae9968938f06ed675c5074c2",
+ "report_blob_sha": "5f4cb5f3a57b5db130b23873dd76d2db520ee460",
+ "gate_checked_at": "2026-12-29T10:11:15Z"
+}
