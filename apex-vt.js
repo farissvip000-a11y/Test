@@ -658,6 +658,7 @@ body.an-split-on #apex-ai-fab,body.an-split-on .fp-root{display:none!important}
    card close button + list close row + the bar toggles. */
 .an>.an-stage{min-height:160px}
 .an>.an-card{position:static;inset:auto;bottom:auto;max-height:38dvh;overflow:auto;flex:none}
+.an>.an-card.an-motion-card{max-height:32dvh;gap:5px;padding:8px 10px}.an-motion-readout{white-space:pre-line;line-height:1.45}.an-motion-card input[type=range]{width:100%;min-height:32px;margin:0}.an-motion-select-row select{width:100%}.an-motion-controls{position:sticky;bottom:0;background:var(--surface);padding-top:4px;z-index:1}.an-motion-details{white-space:pre-line;line-height:1.5}.an-motion-details-wrap summary{min-height:36px;cursor:pointer}
 .an>.an-list{position:static;inset:auto;width:auto;max-height:38dvh;overflow:auto;flex:none;border:1px solid var(--border);border-radius:14px;background:var(--surface)}
 /* v5.410 Fariss: point notes/labels (pins) + draggable name label.
    Chips sit in the labels layer (pointer-events auto), drag by transform
@@ -2029,24 +2030,27 @@ async function render(root) {
       if (!E) { motion.segOn = 0; return; }
       const skeleton = E.buildSkeleton(parts);
       motion.skeleton = skeleton;
-      { const same = parts.filter((x) => Math.sign(x.center[0]) === sideSign);
+      { const same = parts.filter((x) => (x.side === 'right' ? 1 : x.side === 'left' ? -1 : Math.sign(x.center[0])) === sideSign);
         const names = (re) => [...new Set(same.filter((x) => re.test(x.en || '')).map((x) => x.en))];
         window.__apexMotionRoles = { move: mv.id, side: sideSign, agonist: names(mv.agonist), synergist: names(mv.synergist), antagonist: names(mv.antagonist) }; }
       for (const b of batches) { let touched = false;
         for (const seg of b.segs) { const p = parts[seg.pi]; if (!p || !p.items || !p.items[0]) continue;
           const en = p.en || '';
           const rawRole = mv.agonist.test(en) ? 1 : mv.antagonist.test(en) ? -1 : mv.synergist.test(en) ? 0.5 : 0;
-          const otherSide = Math.sign(p.center[0]) !== 0 && Math.sign(p.center[0]) !== sideSign;
+          const declaredSide = p.side === 'right' ? 1 : p.side === 'left' ? -1 : Math.sign(p.center[0]);
+          const otherSide = declaredSide !== 0 && declaredSide !== sideSign;
           const role = (otherSide && !mv.axial) ? 0 : rawRole;
           if (!p._cls) p._cls = E.classify(p);
           const pos = p.items[0].pos;
-          if (!p._skin || p._skin.length !== seg.vc * 3) {
+          const skinKey = E.skeletonKey ? E.skeletonKey(skeleton) : 'legacy';
+          if (!p._skin || p._skin.length !== seg.vc * 3 || p._skinKey !== skinKey) {
             const skin = new Float32Array(seg.vc * 3);
             for (let v = 0; v < seg.vc; v++) {
               const sk = E.skinVertex(p._cls, [pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]], skeleton);
               skin[v * 3] = sk[0]; skin[v * 3 + 1] = sk[1]; skin[v * 3 + 2] = sk[2];
             }
             p._skin = skin;
+            p._skinKey = skinKey;
           }
           const y0 = p.bbox.a[1], y1 = Math.max(y0 + 1e-6, p.bbox.b[1]);
           for (let v = 0; v < seg.vc; v++) { const o = (seg.v0 + v) * 4;
@@ -3150,7 +3154,7 @@ async function render(root) {
             : (d.move ? [d.move] : []);
           let choiceBox = null;
           const playMove = (id) => { const ep = oiEndpoints(p); if (ep) oiShow = { i: p.i, ...ep };
-            startMuscleMotion(id, true, Math.sign(p.center[0]), p.i, moveIds); dirty = true; };
+            startMuscleMotion(id, true, p.side === 'left' ? -1 : p.side === 'right' ? 1 : Math.sign(p.center[0]), p.i, moveIds); dirty = true; };
           const askOrPlay = () => {
             if (moveIds.length > 1 && choiceBox) {
               choiceBox.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
@@ -3352,133 +3356,309 @@ async function render(root) {
       return parts.filter((p) => re.test(p.en || ''))
         .sort((a, b) => (score(b) - score(a)) || (b.radius - a.radius))[0] || null; };
     const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.segOn = 0; motion.world = null; motion.angle = 0; motion.twist = 0; motion.act = 0; motion.trans = [0,0,0]; dirty = true; };
-    function startMuscleMotion(presetId, autoplay, side, preferredIdx, allowedMoveIds) { if (curSys !== 'skeleton' && !layerOn.skeleton) setLayer('skeleton', true).catch(() => {}); /* Fariss: bone turns with the muscle, body coordinated — skeleton layer joins, same weights rotate radius/ulna/hand */
-      let sideSign = side ? Math.sign(side) : 1; /* x-sign; anatomical right is x>0 in Z-Anatomy packs, default right */ let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
-      let joint = mv.from || 0; let load = 30; let speed = 1; let playing = false; let act = 0; let lastJoint = joint; let vel = 0;
-      const out = h('div', { class: 'small', 'data-motion-out': '1', style: { whiteSpace: 'pre-line', overflowWrap: 'anywhere', lineHeight: '1.55' } }); /* Fariss: \n lines must not collapse/overlap */
-      const slider = h('input', { type: 'range', min: '0', max: String(mv.rom), value: String(joint), step: '1', 'aria-label': L('زاوية المفصل بالدرجات', 'Joint angle in degrees') });
+    function startMuscleMotion(presetId, autoplay, side, preferredIdx, allowedMoveIds) {
+      if (curSys !== 'skeleton' && !layerOn.skeleton) setLayer('skeleton', true).catch(() => {});
+      const preferred = preferredIdx != null ? parts[preferredIdx] : null;
+      let sideSign = side ? Math.sign(side)
+        : preferred && preferred.side === 'left' ? -1
+        : preferred && preferred.side === 'right' ? 1
+        : preferred ? (Math.sign(preferred.center[0]) || 1) : 1;
+      let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
+      let load = 30;
+      let speed = 1;
+      let act = 0;
+      let agonist = null;
+      let session = null;
+      let lastReadoutAt = -Infinity;
+      let destroyed = false;
+
+      const out = h('div', { class: 'small an-motion-readout', 'data-motion-out': '1', role: 'status' });
+      const detailsOut = h('div', { class: 'small muted an-motion-details' });
+      const slider = h('input', { type: 'range', min: '0', max: String(mv.rom), value: String(mv.from || 0), step: '0.1', 'aria-label': L('زاوية المفصل بالدرجات', 'Joint angle in degrees') });
       const loadSlider = h('input', { type: 'range', min: '0', max: '100', value: '30', step: '5', 'aria-label': L('الحمل الخارجي', 'External load') });
+      const reduced = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const rangeOf = (m) => {
+        let from = m.from || 0;
+        let to = m.to == null ? m.rom : m.to;
+        if (agonist && /rotatores|\brotator\b|multifidus|interspinal|intertransversar/i.test(agonist.en || '') && /^(trunk|neck)-/.test(m.id)) {
+          to = Math.min(to, 8);
+        }
+        return { from, to };
+      };
+      const newSession = (preserve) => {
+        const range = rangeOf(mv);
+        const old = preserve && session ? session.sample(performance.now()) : null;
+        session = window.ApexMotionSession.create({
+          from: range.from, to: range.to, speed, reduced: reduced(),
+          phase: old ? old.phase : 0,
+          direction: old ? old.direction : 1
+        });
+        slider.min = String(Math.min(range.from, range.to));
+        slider.max = String(Math.max(range.from, range.to));
+        return session;
+      };
+      const frameCamera = (pivot) => {
+        const E = window.ApexMotionEngine;
+        const range = rangeOf(mv);
+        const points = [pivot.slice(), agonist.center.slice()];
+        if (E && motion.skeleton) {
+          const seg = E.segmentForMove(mv.id, sideSign);
+          const cap = seg && motion.skeleton.capsules[seg];
+          if (cap) {
+            points.push(cap[0].slice(), cap[1].slice());
+            const endWorld = E.fk(E.poseForMove(mv.id, range.to, sideSign, motion.skeleton));
+            if (endWorld[seg]) {
+              points.push(E.applyT(endWorld[seg], cap[0]), E.applyT(endWorld[seg], cap[1]));
+            }
+          }
+        }
+        const lo = [0, 1, 2].map((k) => Math.min(...points.map((p) => p[k])));
+        const hi = [0, 1, 2].map((k) => Math.max(...points.map((p) => p[k])));
+        const target = lo.map((v, k) => (v + hi[k]) / 2);
+        const radius = Math.max(0.16, ...points.map((p) => Math.hypot(p[0] - target[0], p[1] - target[1], p[2] - target[2])));
+        const frontal = /-(abd|add|latflex)$/.test(mv.id) || /scap-(elev|depress|uprot|downrot)$/.test(mv.id);
+        const axial = /-(rot|pron|sup|medrot|latrot)$/.test(mv.id);
+        const yaw = frontal ? 0 : axial ? sideSign * 0.72 : sideSign * Math.PI / 2;
+        goto({ yaw, pitch: 0.05, dist: Math.max(0.72, radius * (innerWidth < 760 ? 3.4 : 2.9)), t: target });
+      };
       const setup = () => {
-        /* The muscle Fariss pressed plays its own action — never swapped
-           for the largest regex match (Rotatores became the trunk rotator). */
         const pref = preferredIdx != null ? parts[preferredIdx] : null;
-        const agonist = (pref && (Math.sign(pref.center[0]) === sideSign || Math.abs(pref.center[0]) <= 0.02)) ? pref : motionFind(mv.agonist, sideSign);
-        /* Deep segmental stabilisers (rotatores, multifidus, interspinales,
-           intertransversarii) move ONE vertebral segment: cap the axial
-           range to a small segmental angle instead of spinning the whole
-           trunk 30° — the movement Fariss can actually make. */
-        if (agonist && /rotatores|\brotator\b|multifidus|interspinal|intertransversar/i.test(agonist.en || '') && /^(trunk|neck)-/.test(mv.id)) {
-          mv = { ...mv, rom: Math.min(mv.rom, 8), to: Math.min(mv.to == null ? mv.rom : mv.to, 8) };
-          slider.max = String(mv.rom); if (joint > mv.rom) joint = mv.rom; }
-        if (!agonist) { stopMotion(); out.textContent = L('جارٍ تحميل عضلات الطرف…', 'Loading limb muscles…');
-          window.__apexPendingMotion = mv.id; open('muscles', mv.pack); return null; }
-        /* Motion Engine 2: joint centre from the skeleton built on the
-           named bones; weights by bone-capsule skinning. */
+        const prefSide = pref && pref.side === 'left' ? -1 : pref && pref.side === 'right' ? 1 : pref ? Math.sign(pref.center[0]) : 0;
+        agonist = (pref && (prefSide === sideSign || Math.abs(pref.center[0]) <= 0.02))
+          ? pref : motionFind(mv.agonist, sideSign);
+        if (!agonist) {
+          stopMotion();
+          out.textContent = L('جارٍ تحميل عضلات الطرف…', 'Loading limb muscles…');
+          window.__apexPendingMotion = mv.id;
+          open('muscles', mv.pack);
+          return null;
+        }
         applyMotionWeights(mv, agonist.center, sideSign);
-        const pivot = (() => { const E = window.ApexMotionEngine;
-          const dof = E && E.DOF[mv.id]; const C = motion.skeleton && motion.skeleton.centers;
+        const pivot = (() => {
+          const E = window.ApexMotionEngine;
+          const dof = E && E.DOF[mv.id];
+          const C = motion.skeleton && motion.skeleton.centers;
           if (!dof || !C) return agonist.center.slice();
           const key = dof[0] === 'trunk' ? 'thoracic' : dof[0] === 'neck' ? 'neck'
             : (C[dof[0]] ? dof[0] : dof[0] + (sideSign < 0 ? 'L' : 'R'));
-          return (C[key] || agonist.center).slice(); })();
-
+          return (C[key] || agonist.center).slice();
+        })();
         motion.pivot = pivot;
         const baseAx = mv.axis || [1, 0, mv.axisTilt || 0];
-        const ax = sideSign > 0 ? baseAx.slice() : [baseAx[0], -baseAx[1], -baseAx[2]]; // mirror axial vector for left side
+        const ax = sideSign > 0 ? baseAx.slice() : [baseAx[0], -baseAx[1], -baseAx[2]];
         const m = Math.hypot(...ax) || 1;
-        motion.axis = ax.map((v) => v / m); motion.on = 1;
-        sel = agonist.i; dimOthers = false;
-        goto({ yaw: sideSign > 0 ? 1.15 : -1.15, pitch: 0.05, dist: Math.max(0.7, agonist.radius * (innerWidth < 760 ? 6.2 : 4.6)), t: pivot.slice() }); /* side view: flexion plane visible, bend readable on phone */
+        motion.axis = ax.map((v) => v / m);
+        motion.on = 1;
+        sel = agonist.i;
+        dimOthers = false;
+        frameCamera(pivot);
         return agonist;
       };
-      let agonist = setup(); if (!agonist) return;
-      const render = (dtMs) => {
+
+      const commitPose = (sample, forceReadout) => {
+        const joint = sample.jointDeg;
+        const vel = sample.velocityDegSec;
+        const range = rangeOf(mv);
         const frac = Math.max(0, Math.min(1, joint / mv.rom));
         const arm = __motionMath.momentArmCm(mv.armCm, frac);
-        const toDeg = mv.to == null ? mv.rom : mv.to; const dir = Math.sign(toDeg - (mv.from || 0)) || 1;
-        const l = __motionMath.fiberLength(joint, mv.from || 0, toDeg, arm, mv.fiberCm); // v5.235 extension shortens agonist
-        const target = Math.max(0.08, Math.min(1, 0.18 + load / 130 + 0.35 * Math.sin(Math.PI * frac)));
-        act = __motionMath.activationStep(act, playing || joint !== (mv.from || 0) ? target : 0.05, dtMs || 16);
-        const fiberVel = (vel * dir * Math.PI / 180) * arm / mv.fiberCm; // v5.235 + shortening in both directions
-        const fL = __motionMath.forceLength(l); const fV = __motionMath.forceVelocity(fiberVel);
-        const fP = __motionMath.passiveForce(l); const fTot = __motionMath.hillForce(act, l, fiberVel);
+        const l = __motionMath.fiberLength(joint, range.from, range.to, arm, mv.fiberCm);
+        const targetAct = Math.max(0.08, Math.min(1, 0.18 + load / 130 + 0.35 * Math.sin(Math.PI * frac)));
+        act = __motionMath.activationStep(act, sample.playing || joint !== range.from ? targetAct : 0.05, sample.dtMs || 16);
+        const dir = Math.sign(range.to - range.from) || 1;
+        const fiberVel = (vel * dir * Math.PI / 180) * arm / mv.fiberCm;
+        const fL = __motionMath.forceLength(l);
+        const fV = __motionMath.forceVelocity(fiberVel);
+        const fP = __motionMath.passiveForce(l);
+        const fTot = __motionMath.hillForce(act, l, fiberVel);
         const penn = __motionMath.pennationDeg(mv.penn, l);
         const torque = fTot * Math.cos(penn * Math.PI / 180) * (arm / mv.armCm);
+
+        let measured = null;
+        const E = window.ApexMotionEngine;
+        if (E && motion.skeleton) {
+          const world = E.fk(E.poseForMove(mv.id, joint, sideSign, motion.skeleton));
+          motion.world = world;
+          motion.moveId = mv.id;
+          motion.jointDeg = joint;
+          motion.velocityDegSec = vel;
+          motion.phase = sample.phase;
+          const q = new Float32Array(32 * 4), t = new Float32Array(32 * 3);
+          E.SEGMENTS.forEach((segId, i) => {
+            const T = world[segId];
+            q.set(T.q, i * 4);
+            t.set(T.t, i * 3);
+          });
+          motion.segQ = q;
+          motion.segT = t;
+          motion.segOn = 1;
+          measured = E.measureMove(mv.id, sideSign, motion.skeleton, world);
+          motion.measuredDeg = measured ? measured.angleDeg : null;
+        }
         motion.angle = mv.sign * joint * Math.PI / 180;
-        motion.trans = [0, 0, 0]; motion.twist = 0;
-        { const E = window.ApexMotionEngine;
-          if (E && motion.skeleton) {
-            const world = E.fk(E.poseForMove(mv.id, joint, sideSign, motion.skeleton));
-            motion.world = world; motion.moveId = mv.id; motion.jointDeg = joint;
-            const q = new Float32Array(32 * 4), t = new Float32Array(32 * 3);
-            E.SEGMENTS.forEach((segId, i) => { const T = world[segId];
-              q.set(T.q, i * 4); t.set(T.t, i * 3); });
-            motion.segQ = q; motion.segT = t; motion.segOn = 1;
-          } }
+        motion.trans = [0, 0, 0];
+        motion.twist = 0;
         motion.act = act;
         motion.bulge = __motionMath.bulgeMeters(Math.max(0.03, agonist.radius * 0.4), l, act);
-        const phase = Math.abs(vel) < 2 ? L('ثبات (أيزومتري)', 'Isometric hold')
-          : (vel > 0) === ((mv.to == null ? mv.rom : mv.to) > (mv.from || 0)) ? L('تقصير (مركزي)', 'Shortening (concentric)') : L('إطالة تحت حمل (لامركزي)', 'Lengthening under load (eccentric)');
-        out.textContent = (mv.joint ? mv.joint[1] + ' · ' + mv.joint[0] + ' — ' : '') + mv.en + ' · ' + mv.ar + ' · ' + Math.round(joint) + '°/' + mv.rom + '°' + (mv.romSource === 'approx' ? L(' (مدى تقريبي سريري)',' (approx. clinical ROM)') : ' (AAOS)') + ' · ' + phase
-          + '\n' + L('العضلة: ', 'Muscle: ') + dispName(agonist)
-          + '\n' + L('تفعيل تقديري ', 'Estimated activation ') + Math.round(act * 100) + '% · ' + L('طول الليف ', 'Fiber length ') + Math.round(l * 100) + '%'
-          + ' · fL ' + fL.toFixed(2) + ' · fV ' + fV.toFixed(2)
-          + ' · ' + L('قوة سلبية ', 'Passive ') + fP.toFixed(2) + ' · ' + L('قوة كلية ', 'Total force ') + Math.round(fTot * 100) + '%'
-          + '\n' + L('ذراع العزم ', 'Moment arm ') + arm.toFixed(1) + ' cm · ' + L('زاوية التريّش ', 'Pennation ') + Math.round(penn) + '°'
-          + ' · ' + L('عزم نسبي ', 'Relative torque ') + Math.round(torque * 100) + '%'
-          + '\n' + L('مؤازرات (برتقالي): ', 'Synergists (orange): ') + ((window.__apexMotionRoles?.synergist || []).join(', ') || '—')
-          + '\n' + L('مضادة (أزرق): ', 'Antagonist (blue): ') + ((window.__apexMotionRoles?.antagonist || []).slice(0, 4).join(', ') || '—')
-          + '\n' + lt(mv.noteAr, mv.noteEn);
+        if (document.activeElement !== slider) slider.value = String(joint.toFixed(1));
+
+        const now = performance.now();
+        if (forceReadout || now - lastReadoutAt >= 120 || sample.holding || !sample.playing) {
+          lastReadoutAt = now;
+          const phase = sample.holding ? L('ثبات عند نهاية المدى', 'Hold at end range')
+            : Math.abs(vel) < 2 ? L('ثبات (أيزومتري)', 'Isometric hold')
+            : (vel > 0) === (range.to > range.from)
+              ? L('تقصير (مركزي)', 'Shortening (concentric)')
+              : L('إطالة تحت حمل (لامركزي)', 'Lengthening under load (eccentric)');
+          const measuredText = measured
+            ? L(' · دوران القطعة المقاس ', ' · measured segment rotation ') + measured.angleDeg.toFixed(1) + '°'
+            : L(' · انزلاق لا دوران', ' · glide, not rotation');
+          out.textContent = (mv.joint ? mv.joint[1] + ' · ' + mv.joint[0] + ' — ' : '') + mv.en + ' · ' + mv.ar + ' · ' + joint.toFixed(1) + '°/' + mv.rom + '°'
+            + measuredText + ' · ' + phase
+            + '\n' + L('الجهة: ', 'Side: ') + (sideSign > 0 ? L('يمين', 'right') : L('يسار', 'left'))
+            + ' · ' + L('العضلة: ', 'Muscle: ') + dispName(agonist)
+            + ' · ' + L('السرعة ', 'Speed ') + speed + '×';
+          detailsOut.textContent =
+            L('تفعيل تقديري ', 'Estimated activation ') + Math.round(act * 100) + '% · '
+            + L('طول الليف ', 'Fiber length ') + Math.round(l * 100) + '% · fL ' + fL.toFixed(2)
+            + ' · fV ' + fV.toFixed(2) + ' · ' + L('قوة سلبية ', 'Passive ') + fP.toFixed(2)
+            + ' · ' + L('قوة كلية ', 'Total force ') + Math.round(fTot * 100) + '%'
+            + '\n' + L('ذراع العزم ', 'Moment arm ') + arm.toFixed(1) + ' cm · '
+            + L('زاوية التريّش ', 'Pennation ') + Math.round(penn) + '° · '
+            + L('عزم نسبي ', 'Relative torque ') + Math.round(torque * 100) + '%'
+            + '\n' + L('مؤازرات (برتقالي): ', 'Synergists (orange): ') + ((window.__apexMotionRoles?.synergist || []).join(', ') || '—')
+            + '\n' + L('مضادة (أزرق): ', 'Antagonist (blue): ') + ((window.__apexMotionRoles?.antagonist || []).slice(0, 4).join(', ') || '—')
+            + '\n' + lt(mv.noteAr, mv.noteEn)
+            + '\n' + L('مصدر المدى: ', 'ROM source: ') + (mv.romSource === 'approx' ? L('تقريبي سريري معلن', 'declared clinical approximation') : 'AAOS');
+        }
         dirty = true;
+        return sample;
       };
-      slider.addEventListener('input', () => { const nj = +slider.value; vel = (nj - lastJoint) * 8; lastJoint = nj; joint = nj; render(50); });
-      loadSlider.addEventListener('input', () => { load = +loadSlider.value; render(50); });
+
       const playBtn = h('button', { type: 'button', class: 'pri' }, L('▶ شغّل الحركة', '▶ Play motion'));
+      const syncPlay = () => {
+        playBtn.textContent = session && session.playing ? L('⏸ أوقف', '⏸ Pause') : L('▶ شغّل الحركة', '▶ Play motion');
+      };
+      const stopLoop = () => {
+        if (motionRaf) cancelAnimationFrame(motionRaf);
+        motionRaf = 0;
+      };
+      const loop = (now) => {
+        if (destroyed || !card.isConnected || !session || !session.playing) {
+          motionRaf = 0;
+          syncPlay();
+          return;
+        }
+        commitPose(session.advance(now), false);
+        motionRaf = requestAnimationFrame(loop);
+      };
+      const startLoop = () => {
+        stopLoop();
+        motionRaf = requestAnimationFrame(loop);
+      };
       playBtn.addEventListener('click', () => {
-        if (playing) { playing = false; playBtn.textContent = L('▶ شغّل الحركة', '▶ Play motion'); return; }
-        playing = true; playBtn.textContent = L('⏸ أوقف', '⏸ Pause');
-        const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const from = mv.from || 0; const to = mv.to == null ? mv.rom : mv.to;
-        const dur = (reduced ? 4200 : 2400) / speed; let t0 = performance.now(); let dir = 1; let prev = joint; let prevT = t0;
-        const step = (now) => { if (!playing || !card.isConnected) { playing = false; return; }
-          let k = (now - t0) / dur;
-          if (k >= 1) { dir = -dir; t0 = now; k = 0; if (dir > 0) { /* full cycle done, keep looping until pause */ } }
-          const e = __motionMath.minimumJerk(k);
-          joint = dir > 0 ? from + (to - from) * e : to + (from - to) * e;
-          const dt = Math.max(1, now - prevT); vel = (joint - prev) / dt * 1000; prev = joint; prevT = now;
-          slider.value = String(Math.round(joint)); render(dt);
-          motionRaf = requestAnimationFrame(step); };
-        motionRaf = requestAnimationFrame(step);
+        const now = performance.now();
+        const sample = session.toggle(now);
+        syncPlay();
+        commitPose(sample, true);
+        if (session.playing) startLoop(); else stopLoop();
       });
-      const moveSel = h('select', { 'data-motion-select': '1', 'aria-label': L('اختر حركة المفصل','Choose joint movement'), style: { maxWidth: '100%', minHeight: '44px' } });
-      { const allowed = Array.isArray(allowedMoveIds) && allowedMoveIds.length > 1
+      slider.addEventListener('input', () => {
+        stopLoop();
+        const sample = session.setJoint(+slider.value, performance.now());
+        syncPlay();
+        commitPose(sample, true);
+      });
+      loadSlider.addEventListener('input', () => {
+        load = +loadSlider.value;
+        commitPose(session.sample(performance.now()), true);
+      });
+
+      const moveSel = h('select', { 'data-motion-select': '1', 'aria-label': L('اختر حركة المفصل', 'Choose joint movement'), style: { maxWidth: '100%', minHeight: '44px' } });
+      {
+        const allowed = Array.isArray(allowedMoveIds) && allowedMoveIds.length > 1
           ? MOTION_MOVES.filter((m) => allowedMoveIds.includes(m.id)) : MOTION_MOVES;
-        const groups = {}; allowed.forEach((m) => { const g = m.joint ? m.joint[1] + ' · ' + m.joint[0] : 'Joint'; (groups[g] = groups[g] || []).push(m); });
-        Object.keys(groups).forEach((g) => { const og = document.createElement('optgroup'); og.label = g;
-          groups[g].forEach((m) => { const op = document.createElement('option'); op.value = m.id; op.textContent = m.en + ' · ' + m.ar; og.append(op); });
-          moveSel.append(og); });
+        const groups = {};
+        allowed.forEach((m) => {
+          const g = m.joint ? m.joint[1] + ' · ' + m.joint[0] : 'Joint';
+          (groups[g] = groups[g] || []).push(m);
+        });
+        Object.keys(groups).forEach((g) => {
+          const og = document.createElement('optgroup');
+          og.label = g;
+          groups[g].forEach((m) => {
+            const op = document.createElement('option');
+            op.value = m.id;
+            op.textContent = m.en + ' · ' + m.ar;
+            og.append(op);
+          });
+          moveSel.append(og);
+        });
         moveSel.value = mv.id;
-        moveSel.addEventListener('change', () => { const m = MOTION_MOVES.find((x) => x.id === moveSel.value); if (!m) return;
-          playing = false; if (motionRaf) cancelAnimationFrame(motionRaf); playBtn.textContent = L('▶ شغّل الحركة', '▶ Play motion'); mv = m; joint = m.from || 0; lastJoint = joint; act = 0;
-          slider.max = String(m.rom); slider.value = String(joint); agonist = setup(); if (agonist) render(50); }); }
-      const sideBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { sideSign = -sideSign;
-        e.currentTarget.textContent = sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left');
-        agonist = setup(); if (agonist) render(50); } }, sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left'));
-      const speedBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { speed = speed >= 2 ? 0.5 : speed * 2;
-        e.currentTarget.textContent = L('السرعة ', 'Speed ') + speed + '×'; } }, L('السرعة 1×', 'Speed 1×'));
+        moveSel.addEventListener('change', () => {
+          const m = MOTION_MOVES.find((x) => x.id === moveSel.value);
+          if (!m) return;
+          stopLoop();
+          mv = m;
+          act = 0;
+          if (!setup()) return;
+          newSession(false);
+          syncPlay();
+          commitPose(session.sample(performance.now()), true);
+        });
+      }
+      const sideBtn = h('button', { class: 'an-chip', type: 'button' },
+        sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left'));
+      sideBtn.addEventListener('click', () => {
+        const wasPlaying = session.playing;
+        sideSign = -sideSign;
+        sideBtn.textContent = sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left');
+        if (!setup()) return;
+        newSession(true);
+        if (wasPlaying) session.play(performance.now());
+        syncPlay();
+        commitPose(session.sample(performance.now()), true);
+        if (session.playing) startLoop();
+      });
+      const speedBtn = h('button', { class: 'an-chip', type: 'button' }, L('السرعة 1×', 'Speed 1×'));
+      speedBtn.addEventListener('click', () => {
+        speed = speed >= 2 ? 0.5 : speed * 2;
+        speedBtn.textContent = L('السرعة ', 'Speed ') + speed + '×';
+        commitPose(session.setSpeed(speed, performance.now()), true);
+      });
+      const resetBtn = h('button', { type: 'button' }, L('تصفير', 'Reset'));
+      resetBtn.addEventListener('click', () => {
+        stopLoop();
+        act = 0;
+        syncPlay();
+        commitPose(session.reset(performance.now()), true);
+      });
+      const endBtn = h('button', { type: 'button' }, L('إنهاء', 'End'));
+      endBtn.addEventListener('click', () => {
+        destroyed = true;
+        stopLoop();
+        stopMotion();
+        card.classList.remove('an-motion-card');
+        card.hidden = true;
+      });
+      const details = h('details', { class: 'an-motion-details-wrap' },
+        h('summary', null, L('تفاصيل العضلة والحمل', 'Muscle and load details')),
+        h('div', { class: 'small muted' }, L('الحمل الخارجي', 'External load')),
+        loadSlider,
+        detailsOut,
+        h('div', { class: 'small muted' }, L('القطعة البعيدة وأبناؤها يدورون حول محور المفصل، وبطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد. المحور مشتق هندسيًا وتقريبي، ونموذج Hill بمعاملات تقديرية، والفعل بمرجع Snell — لا محاكاة مريض بعينه ولا تشخيص.',
+          'The distal segment and its children rotate about the joint axis, the belly bulges volume-preserving, and the antagonist stretches. The axis is derived and approximate; Hill parameters are estimates; actions follow Snell as reference — not patient-specific and not diagnosis.')));
+
+      if (!setup()) return;
+      newSession(false);
       showAstraCard5228(L('💪 عضلات أثناء العمل — محاكاة تعليمية تقريبية', '💪 Muscles in motion — approximate educational simulation'),
-        h('div', { class: 'an-act' }, moveSel),
-        h('div', { class: 'small muted' }, L('زاوية المفصل (مصدر المدى ظاهر في القراءة: AAOS أو تقريبي)', 'Joint angle (ROM source shown in readout: AAOS or approximate)')),
-        slider,
-        h('div', { class: 'small muted' }, L('الحمل الخارجي', 'External load')), loadSlider,
+        h('div', { class: 'an-act an-motion-select-row' }, moveSel),
         out,
-        h('div', { class: 'an-act' }, playBtn, sideBtn, speedBtn,
-          h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); joint = mv.from || 0; slider.value = String(joint); agonist = setup(); if (agonist) render(50); } }, L('تصفير', 'Reset')),
-          h('button', { type: 'button', onclick: () => { playing = false; stopMotion(); card.hidden = true; } }, L('إنهاء', 'End'))),
-        h('div', { class: 'small muted' }, L('القطعة البعيدة تدور حول محور المفصل، بطن العضلة ينتفخ بحفظ الحجم، والمضادة تتمدد — محور مفصل مشتق هندسيًا وتقريبي، ومدى AAOS أو تقريبي كما هو موسوم، ونموذج Hill بمعاملات تقديرية، والفعل بمرجع Snell — لا محاكاة مريض بعينه ولا تشخيص.',
-          'Distal segment rotates about the joint axis, belly bulges volume-preserving, antagonist stretches — Hill model with documented estimated parameters, not patient-specific, not diagnosis.')));
-      render(50);
-      if (autoplay) playBtn.click(); /* Fariss: ▶ شغّل الفعل must move at once, no second press */
+        slider,
+        h('div', { class: 'an-act an-motion-controls' }, playBtn, sideBtn, speedBtn, resetBtn, endBtn),
+        details);
+      card.classList.add('an-motion-card');
+      commitPose(session.sample(performance.now()), true);
+      if (autoplay) playBtn.click();
     }
 
     // v5.235 distinctive real lab apps (ar/en only): data-driven, reference-linked.

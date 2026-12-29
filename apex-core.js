@@ -270,7 +270,7 @@ async function registerSW() {
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
   idle(async () => {
     try {
-      const reg = await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }) /* v10 delivery fix (Fariss «ما وصلني» 2026-12-29): GitHub Pages serves service-worker.js with HTTP cache, so the default updateViaCache hid same-day publishes for minutes; 'none' makes every check ask the network (SW ~26KB gz, throttled below). */;
+      const reg = (await navigator.serviceWorker.getRegistration()) || await navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }) /* v10 old-browser conflict: head script already registered; reuse it, one registration owner */ /* v10 delivery fix (Fariss «ما وصلني» 2026-12-29): GitHub Pages serves service-worker.js with HTTP cache, so the default updateViaCache hid same-day publishes for minutes; 'none' makes every check ask the network (SW ~26KB gz, throttled below). */;
       // v5.364 data fix (Fariss): reg.update() with updateViaCache:'none'
       // re-downloads service-worker.js (~45KB) on EVERY app return/reconnect.
       // Throttle to once per hour (v5.391 data-quiet); a fresh publish is still found on
@@ -351,12 +351,9 @@ async function registerSW() {
         const w = reg.installing; if (!w) return;
         w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) { apexUpdateAccepted = true; try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} } });
       });
-      navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (apexUpdateAccepted) { safeReload(); return; }
-        // Worker self-activated (migration path): reload once so the new
-        // shell takes over instead of running the old page indefinitely.
-        if (hadController) { try { const lastReload = +sessionStorage.getItem('apex-sw-reloaded') || 0; if (Date.now() - lastReload > 30000) { sessionStorage.setItem('apex-sw-reloaded', String(Date.now())); safeReload(); } } catch (e) { safeReload(); } } /* v10 delivery fix: once-per-session flag blocked reload for the SECOND publish in one session; timestamp guard still prevents reload loops */
-      });
+      /* v10 old-browser conflict: reload on controllerchange is owned
+         solely by the index head script (exam/recording deferral there);
+         apex-core no longer competes with its own reload handler. */
       // Post-update notice with exact version (identity proof after reopen).
       try {
         const ctrl = navigator.serviceWorker.controller;

@@ -13,6 +13,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const sw = readFileSync(join(root, 'service-worker.js'), 'utf8');
 const core = readFileSync(join(root, 'apex-core.js'), 'utf8');
 const gen = readFileSync(join(root, 'scripts/gen-precache.mjs'), 'utf8');
+const idx = readFileSync(join(root, 'index.html'), 'utf8');
 
 let pass = 0;
 const ok = (c, m) => { assert.ok(c, m); pass++; };
@@ -35,7 +36,7 @@ const throttle = +(core.match(/Date\.now\(\) - last < (\d+)\) return/) || [])[1]
 ok(throttle > 0 && throttle <= 60000, 'update check throttle <=60s: ' + throttle);
 
 // Reload guard is a timestamp window, not once-per-session.
-ok(core.includes("Date.now() - lastReload > 30000"), 'reload guard is timestamp-based');
+ok(idx.includes("Date.now()-last>30000"), 'reload guard is timestamp-based (single head owner, old-browser fix)');
 ok(!core.includes("sessionStorage.setItem('apex-sw-reloaded', '1')"),
   'no once-per-session reload flag in core');
 
@@ -46,7 +47,7 @@ const coreEntry = man.find((e) => e.u === './apex-core.js');
 const coreHash = createHash('sha256').update(readFileSync(join(root, 'apex-core.js'))).digest('hex');
 assert.equal(coreEntry.h, coreHash); pass++;
 ok(sw.includes(coreHash), 'SW precache carries the new apex-core hash');
-assert.equal(man.length, 140); pass++;
+assert.equal(man.length, 143); // +motion-session/msk entries 2026-12-29 pass++;
 assert.equal(man.filter((e) => e.g === 'anatomy').length, 26); pass++;
 
 // Delivery fix 3 (Fariss «ما وصلني لسه»): no banner-hold deadlock.

@@ -443,8 +443,12 @@
     if (ARM_MUSCLE.test(en)) {
       if (/supraspinatus|infraspinatus|teres|subscapularis|deltoid/.test(en))
         return A(['girdle' + s, 'upperArm' + s]);
-      if (/biceps brachii|triceps brachii|brachialis|coracobrachialis/.test(en))
+      if (/coracobrachialis/.test(en))
+        return A(['girdle' + s, 'upperArm' + s]);
+      if (/biceps brachii|triceps brachii|brachialis/.test(en))
         return A(['girdle' + s, 'upperArm' + s, 'forearm' + s]);
+      if (/pronator|supinator|brachioradialis|flexor carpi|extensor carpi|palmaris|flexor digitorum|extensor digitorum|extensor indicis|extensor digiti|flexor pollicis|extensor pollicis|abductor pollicis/.test(en))
+        return A(['forearm' + s, 'hand' + s, 'fingersProx' + s, 'fingersDist' + s, 'thumb' + s]);
       if (/pollicis|thenar|opponens pollicis|adductor pollicis/.test(en))
         return A(['forearm' + s, 'hand' + s, 'thumb' + s]);
       if (/lumbrical|interossei of hand|hypothenar|opponens digiti|abductor digiti|flexor digiti minimi/.test(en))
@@ -571,12 +575,60 @@
     return applyT(blendTransforms(Ta, world[SEG[sk[1]]], sk[2]), p);
   }
 
+
+  /* Measured distal-segment excursion. The readout must never announce
+     150 degrees while FK carries the forearm somewhere else: this angle
+     is computed from the transformed capsule itself. Translation-only
+     glides return null rather than inventing a rotation. */
+  function segmentForMove(moveId, sideSign) {
+    var d = DOF[moveId];
+    if (!d || (typeof d[1] === 'string' && d[1] !== 'longUp')) return null;
+    var key = d[0], s = sideSign < 0 ? 'L' : 'R';
+    if (key === 'trunk') return 'thoracic';
+    if (key === 'neck') return 'head';
+    if (key === 'ribs' || key === 'jaw' || key === 'coccyx') return key;
+    return key + s;
+  }
+  function measureMove(moveId, sideSign, skeleton, world) {
+    var seg = segmentForMove(moveId, sideSign);
+    if (!seg || !skeleton || !world || !world[seg]) return null;
+    var cap = skeleton.capsules[seg];
+    if (!cap) return null;
+    var rest = [cap[1][0] - cap[0][0], cap[1][1] - cap[0][1], cap[1][2] - cap[0][2]];
+    var a = applyT(world[seg], cap[0]), b = applyT(world[seg], cap[1]);
+    var posed = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    var lr = Math.hypot(rest[0], rest[1], rest[2]) || 1;
+    var lp = Math.hypot(posed[0], posed[1], posed[2]) || 1;
+    var dot = (rest[0] * posed[0] + rest[1] * posed[1] + rest[2] * posed[2]) / (lr * lp);
+    /* Segment rotation from its world quaternion. Capsule-direction
+       angle alone under-reads when the rest segment is not perfectly
+       perpendicular to the joint axis (elbow 150 read 147) and reads
+       zero for axial rotation; quaternion magnitude is the actual FK
+       rotation carried by the distal segment and its children. */
+    var qw = Math.max(-1, Math.min(1, Math.abs(world[seg].q[3])));
+    return {
+      segment: seg,
+      angleDeg: 2 * Math.acos(qw) / D2R,
+      directionAngleDeg: Math.acos(Math.max(-1, Math.min(1, dot))) / D2R,
+      restDirection: rest.map(function (v) { return v / lr; }),
+      posedDirection: posed.map(function (v) { return v / lp; }),
+      proximal: a, distal: b
+    };
+  }
+  function skeletonKey(skeleton) {
+    if (!skeleton || !skeleton.centers) return 'none';
+    return SEG.map(function (seg) {
+      return skeleton.centers[seg].map(function (v) { return (+v).toFixed(4); }).join(',');
+    }).join('|');
+  }
+
   var api = {
-    VERSION: 'motion-engine-2', SEGMENTS: SEG, SEG_INDEX: IDX, PARENT: PARENT,
+    VERSION: 'motion-engine-3', SEGMENTS: SEG, SEG_INDEX: IDX, PARENT: PARENT,
     restCenters: restCenters, buildSkeleton: buildSkeleton, fk: fk,
     poseForMove: poseForMove, classify: classify, skinVertex: skinVertex,
     transformPoint: transformPoint, applyT: applyT, DOF: DOF,
-    blendTransforms: blendTransforms
+    blendTransforms: blendTransforms, segmentForMove: segmentForMove,
+    measureMove: measureMove, skeletonKey: skeletonKey
   };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else global.ApexMotionEngine = api;

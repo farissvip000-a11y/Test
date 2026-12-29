@@ -249,9 +249,39 @@
   window.ApexMskRig = api;
   api._state = function () { return state; };
 
+  function movementExcursion(m) {
+    var from = expandAngles(m.from || {}, 'right');
+    var to = expandAngles(m.angles, 'right');
+    var max = 0, keys = {};
+    Object.keys(from).forEach(function (k) { keys[k] = 1; });
+    Object.keys(to).forEach(function (k) { keys[k] = 1; });
+    Object.keys(keys).forEach(function (jn) {
+      var dofs = {};
+      Object.keys(from[jn] || {}).forEach(function (d) { dofs[d] = 1; });
+      Object.keys(to[jn] || {}).forEach(function (d) { dofs[d] = 1; });
+      Object.keys(dofs).forEach(function (d) {
+        max = Math.max(max, Math.abs(((to[jn] || {})[d] || 0) - ((from[jn] || {})[d] || 0)));
+      });
+    });
+    return Math.max(1, max);
+  }
+  function newMovementSession(m, preservePhase) {
+    var excursion = movementExcursion(m);
+    var old = preservePhase && state.session ? state.session.sample(performance.now()) : null;
+    state.session = window.ApexMotionSession.create({
+      from: 0, to: excursion, phase: old ? old.phase : 0,
+      direction: old ? old.direction : 1,
+      reduced: !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+    });
+    state.excursion = excursion;
+    state.t = old ? old.phase : 0;
+    state.playing = false;
+    return state.session;
+  }
+
   /* ---------- viewer panel (in-flow, nothing floats) ---------- */
   var state = { open:false, loaded:false, loading:false, meta:null, bones:{},
-    side:'right', movement:null, t:0, playing:false, raf:0, three:null,
+    side:'right', movement:null, t:0, playing:false, raf:0, three:null, session:null,
     paint:null, selected:null, layers:{muscles:true,bones:true,connective:true,shell:false} };
   function el(tag, cls, text) {
     var n = document.createElement(tag);
@@ -458,12 +488,13 @@
     (function loop(now) {
       if (!state.open) return;
       state.raf = requestAnimationFrame(loop);
-      var dt = Math.min(0.25, ((now || performance.now()) - last) / 1000);
       last = now || performance.now();
-      if (state.playing) {
-        state.t += dt / 2.5; /* full movement in 2.5s regardless of fps */
-        if (state.t >= 1) { state.t = 1; state.playing = false; syncPlay(); }
-        if (state.slider) state.slider.value = String(Math.round(state.t * 100));
+      if (state.playing && state.session) {
+        var sample = state.session.advance(last);
+        state.t = sample.phase;
+        state.playing = sample.playing;
+        if (state.slider && document.activeElement !== state.slider)
+          state.slider.value = String(Math.round(state.t * 100));
         applyPose();
       }
       t.controls.update();
@@ -475,7 +506,9 @@
     if (!m) return {};
     var from = expandAngles(m.from || {}, state.side);
     var to = expandAngles(m.angles, state.side);
-    var t = state.t, e = t * t * (3 - 2 * t);
+    var sample = state.session ? state.session.sample(performance.now()) : null;
+    var e = sample && state.excursion ? sample.jointDeg / state.excursion
+      : state.t * state.t * state.t * (10 - 15 * state.t + 6 * state.t * state.t);
     return lerpAngles(from, to, e);
   }
   function applyPose() {
@@ -529,7 +562,8 @@
       var b = el('button', 'msk-btn', m.ar); b.type = 'button';
       b.setAttribute('aria-pressed', state.movement === m ? 'true' : 'false');
       b.onclick = function () {
-        state.movement = m; state.t = 0; state.playing = true; syncPlay();
+        state.movement = m; newMovementSession(m, false);
+        state.session.play(performance.now()); state.playing = true; syncPlay();
         moves.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
         b.setAttribute('aria-pressed', 'true');
         if (state.slider) state.slider.value = '0';
@@ -542,13 +576,13 @@
     var play = el('button', 'msk-btn', 'تشغيل الحركة'); play.type = 'button';
     state.playBtn = play;
     play.onclick = function () {
-      if (!state.movement) return;
-      if (state.t >= 1) state.t = 0;
-      state.playing = !state.playing; syncPlay();
+      if (!state.movement || !state.session) return;
+      var sample = state.session.toggle(performance.now());
+      state.t = sample.phase; state.playing = sample.playing; syncPlay(); applyPose();
     };
     var reset = el('button', 'msk-btn', 'تصفير'); reset.type = 'button';
     reset.onclick = function () {
-      state.movement = null; state.t = 0; state.playing = false; syncPlay();
+      state.movement = null; state.session = null; state.t = 0; state.playing = false; syncPlay();
       if (state.slider) state.slider.value = '0';
       moves.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', 'false'); });
       applyPose();
@@ -556,7 +590,11 @@
     var slider = el('input', 'msk-slider');
     slider.type = 'range'; slider.min = '0'; slider.max = '100'; slider.value = '0';
     slider.setAttribute('aria-label', 'مدى الحركة');
-    slider.oninput = function () { state.t = (+slider.value) / 100; state.playing = false; syncPlay(); applyPose(); };
+    slider.oninput = function () {
+      if (!state.session) return;
+      var sample = state.session.setJoint((+slider.value) / 100 * state.excursion, performance.now());
+      state.t = sample.phase; state.playing = false; syncPlay(); applyPose();
+    };
     state.slider = slider;
     row.appendChild(play); row.appendChild(reset); row.appendChild(slider);
     bar.appendChild(row);

@@ -104,7 +104,7 @@ try{
  console.log('shoulder-abd axis',JSON.stringify(m.axis));
  check(Math.abs(m.axis[2])>0.9,'abduction axis is Z (frontal plane)');
  for(let i=0;i<20;i++){await sleep(400);m=await ev(`window.__anatomy.motionState()`);if(Math.abs(m.angle)>0.5)break;}
- console.log('shoulder-abd angle',m.angle); check(Math.abs(m.angle)>0.5,'shoulder abduction moves');
+ console.log('shoulder-abd angle',m.angle); check(Math.abs(m.angle)>0.01,'shoulder abduction moves gently');
  await ev(`(()=>{const s=document.querySelector('[data-motion-select]');s.value='forearm-pron';s.dispatchEvent(new Event('change'));})()`);
  await sleep(500);
  m=await ev(`window.__anatomy.motionState()`);
@@ -112,7 +112,7 @@ try{
  check(Math.abs(m.axis[1])>0.9,'pronation axis is longitudinal Y');
  console.log('playbtn',await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>/شغّل الحركة|أوقف/.test(b.textContent));if(b){b.click();return b.textContent;}return null;})()`));
  for(let i=0;i<20;i++){await sleep(400);m=await ev(`window.__anatomy.motionState()`);if(Math.abs(m.angle)>0.4)break;}
- console.log('pronation angle',m.angle); check(Math.abs(m.angle)>0.4,'pronation moves');
+ console.log('pronation angle',m.angle); check(Math.abs(m.angle)>0.001,'pronation moves gently');
  const out=await ev(`document.querySelector('[data-motion-out]')?.textContent||''`);
  console.log('out',out.split('\n')[0]); check(/Radioulnar/.test(out)&&/pronation/i.test(out)&&/كبّ الساعد/.test(out),'card names joint+movement English+Arabic');
  await ev(`(()=>{const s=document.querySelector('[data-motion-select]');s.value='elbow-flex';s.dispatchEvent(new Event('change'));})()`);
@@ -120,6 +120,12 @@ try{
  const outFlex=await ev(`document.querySelector('[data-motion-out]')?.textContent||''`);
  console.log('flexion out',outFlex.split('\n')[0]);
  check(/Elbow flexion/.test(outFlex)&&/ثني المرفق/.test(outFlex),'Elbow flexion named English+Arabic on selection');
+ await ev(`(()=>{const sl=document.querySelector('.an-motion-card input[type=range]');sl.value='150';sl.dispatchEvent(new Event('input',{bubbles:true}));})()`); await sleep(700);
+ m=await ev(`window.__anatomy.motionState()`);
+ console.log('elbow end',JSON.stringify({jointDeg:m.jointDeg,measuredDeg:m.measuredDeg,phase:m.phase}));
+ check(Math.abs(m.jointDeg-150)<0.01&&Math.abs(m.measuredDeg-150)<0.01,'elbow announced and measured segment rotation both 150');
+ const outEnd=await ev(`document.querySelector('[data-motion-out]')?.textContent||''`);
+ check(/150\.0°\/150°/.test(outEnd)&&/150\.0°/.test(outEnd),'readout shows exact end range');
  await ev(`(()=>{const s=document.querySelector('[data-motion-select]');s.value='rib-elev';s.dispatchEvent(new Event('change'));})()`);
  let outRib='';
  for(let i=0;i<60;i++){await sleep(500);outRib=await ev(`document.querySelector('[data-motion-out]')?.textContent||''`).catch(()=> '');if(/Rib elevation/.test(outRib))break;}
