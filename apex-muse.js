@@ -47,6 +47,7 @@
      429), and remember whichever base actually answered. Add future
      alternatives here (and to CSP connect-src in index.html). */
   var RELAY_BASES = [
+    'https://apex-relay.pages.dev',
     'https://apex-muse-relay.apex-fariss.workers.dev',
     'https://apex-relay.apex-fariss.workers.dev'
   ];
@@ -54,7 +55,10 @@
     var p = normalizeBase(preferred);
     if (!p) return RELAY_BASES.slice();
     if (RELAY_BASES.indexOf(p) === -1) return [p]; /* user's own custom relay: respect it alone */
-    return [p].concat(RELAY_BASES.filter(function (b) { return b !== p; }));
+    /* v10 pages.dev third address (Fariss attempt 2 still dead on both
+       workers.dev routes): known bases always try pages.dev FIRST, even
+       when cfg/intent saved a workers.dev base — same relay, same D1. */
+    return RELAY_BASES.slice();
   }
   function stateLabel(state, name, linked) {
     if (state === 'queued_offline') return 'في الانتظار على جهازك — تُرسل عند عودة النت';
@@ -490,21 +494,22 @@
     }
     var bases0 = relayBases(opts.base || (cfg && cfg.base));
     if (bases0.length > 1 && !opts.noFallback) opts = Object.assign({}, opts, { failFastNetwork: true });
-    return run(opts).catch(function (e) {
-      /* v10 fallback bases: ONLY a network failure (no HTTP answer at all)
-         moves to the alternative deployment of the same relay — an
-         explicit refusal (429/block/4xx) is final and never retried
-         elsewhere, so registration limits are not burned twice. The base
-         that answers is saved into cfg so later calls go straight there. */
-      if (!e || e.code !== 'network' || opts.noFallback) throw e;
-      var bases = relayBases(opts.base || (cfg && cfg.base));
-      if (bases.length < 2) throw e;
-      var alt = Object.assign({}, opts, { base: bases[1] });
-      return run(alt).then(function (j) {
-        if (cfg && cfg.base === bases[0]) { cfg.base = bases[1]; save(CFG_KEY, cfg); }
+    /* v10 fallback bases: ONLY a network failure (no HTTP answer at all)
+       moves to the next deployment of the same relay (pages.dev first,
+       then both workers.dev) — an explicit refusal (429/block/4xx) is
+       final and never retried elsewhere, so registration limits are not
+       burned twice. The base that answers is saved into cfg. */
+    function tryBase(i) {
+      var o = Object.assign({}, opts, { base: bases0[i] });
+      return run(o).then(function (j) {
+        if (cfg && RELAY_BASES.indexOf(cfg.base) !== -1 && cfg.base !== bases0[i]) { cfg.base = bases0[i]; save(CFG_KEY, cfg); }
         return j;
+      }).catch(function (e) {
+        if (!e || e.code !== 'network' || opts.noFallback || i + 1 >= bases0.length) throw e;
+        return tryBase(i + 1);
       });
-    });
+    }
+    return tryBase(0);
   }
   /* Health probe with an explicit timeout (was: no timeout, could hang
      forever on a blackholed route and the diagnosis never arrived). */
@@ -2275,8 +2280,8 @@
             Promise.all(relayBases(base).map(function (b) { return healthCheck(b, 6000).then(function (r) { return r.ok; }).catch(function () { return false; }); }))
             .then(function (oks) {
               healthNote = oks.some(Boolean)
-                ? 'الوسيط شغال وبيرد على الفحص من أحد العنوانين، لكن طلب إنشاء الصندوق انقطع في الطريق — حنبدّل العنوان في المحاولة الجاية.'
-                : 'الوسيط نفسه ما بيرد من شبكتك هسي من العنوانين (انقطاع أو حجب في الطريق).';
+                ? 'الوسيط شغال وبيرد على الفحص من أحد العناوين، لكن طلب إنشاء الصندوق انقطع في الطريق — حنبدّل العنوان في المحاولة الجاية.'
+                : 'الوسيط نفسه ما بيرد من شبكتك هسي من العناوين الثلاثة (انقطاع أو حجب في الطريق).';
             });
             scheduleAuto();
             renderStatus('⚠ الوسيط ما بيرد من شبكتك — ما ضاع شيء: بيانات الربط محفوظة وحنعيد المحاولة تلقائيًا كل ٢٠ ثانية لحدي ١٠ دقائق، بلا ضغط جديد');
