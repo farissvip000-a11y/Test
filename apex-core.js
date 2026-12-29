@@ -1434,7 +1434,7 @@ function ensureSplitButton(view) {
                view.querySelector('.vt-head') || view.querySelector('.anm-head') ||
                view.querySelector('.crumbs');
   if (slot) slot.appendChild(b);
-  else { b.classList.add('apex-split-float'); view.appendChild(b); }
+  else { const bar=document.createElement('div'); bar.className='apex-section-bar'; bar.appendChild(b); view.insertBefore(bar, view.firstChild); } /* Fariss 2026-12-29: only Zolai floats — split lives in a static bar */
 }
 
 

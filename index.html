@@ -337,14 +337,14 @@ table.t{width:100%;border-collapse:collapse} table.t th,table.t td{padding:10px 
 .pdf-page{isolation:isolate}
 .pdf-hl{position:absolute;inset:0;pointer-events:none;mix-blend-mode:multiply}
 .pdf-hl-r{position:absolute;opacity:.55;border-radius:2px}
-.pdf-hlbar{position:absolute;z-index:20;inset-inline:0;bottom:14px;margin-inline:auto;width:max-content;max-width:calc(100% - 20px);display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#d1d5db);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.35);flex-wrap:wrap;justify-content:center;direction:rtl}
+.pdf-hlbar{position:static;flex:none;margin:6px auto;width:max-content;max-width:calc(100% - 20px);display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--surface,#fff);color:var(--text,#111);border:1px solid var(--border,#d1d5db);border-radius:999px;box-shadow:0 6px 22px rgba(0,0,0,.35);flex-wrap:wrap;justify-content:center;direction:rtl}
 .pdf-hlbar[hidden]{display:none}
 .pdf-hlc{width:30px;height:30px;border-radius:50%;border:2px solid rgba(0,0,0,.25);padding:0;cursor:pointer;flex:none}
 .pdf-hlc:active{transform:scale(.92)}
 .pdf-hl-lbl{font-weight:600;margin-inline-end:2px}
 .pdf-hl-act{min-height:32px}
 .pdf-scroll{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-[data-device="phone"] .pdf-hlbar{position:fixed;bottom:calc(92px + env(safe-area-inset-bottom,0px));gap:6px;padding:6px 10px;max-width:calc(100% - 16px);z-index:960}
+[data-device="phone"] .pdf-hlbar{gap:6px;padding:6px 10px;max-width:calc(100% - 16px)}
 @media (max-width:900px){[data-device="phone"] .pdf-viewer{height:calc(100dvh - 300px);min-height:300px}}
 [data-device="phone"] .pdf-hlc{width:34px;height:34px}
 [data-device="phone"] .pdf-hl-act{min-height:40px;padding-inline:10px}
@@ -1356,7 +1356,7 @@ window.__apexReading = function (root, setOpen) {
     var hold = document.createElement('div'); hold.className = 'rd-float';
     var b = document.createElement('button'); b.type = 'button'; b.className = 'rd-b'; b.setAttribute('aria-label', 'Show tools'); b.textContent = '\u2630'; b.onclick = function () { setOpen(true); };
     var x = document.createElement('button'); x.type = 'button'; x.className = 'rd-b rd-x'; x.setAttribute('aria-label', 'Back'); x.textContent = '\u2715'; x.onclick = function () { history.back(); };
-    hold.appendChild(b); hold.appendChild(x); root.appendChild(hold);
+    hold.appendChild(b); hold.appendChild(x); root.insertBefore(hold, root.firstChild);
   }
   upd(); setTimeout(upd, 350);
 };
@@ -1364,9 +1364,9 @@ window.__apexReading = function (root, setOpen) {
 <style>
 .pdf-viewer.tools-hidden .pdf-tools-strip,.ppt-viewer.tools-hidden .pdf-tools-strip{display:none!important}
 .pdf-viewer,.ppt-viewer{position:relative}
-.rd-float{display:none;position:absolute;top:calc(8px + env(safe-area-inset-top,0px));inset-inline-end:8px;gap:8px;z-index:30}
+.rd-float{display:none;position:static;flex:none;align-items:center;gap:8px;min-height:44px;padding:2px 8px;background:var(--surface,#fff);border-bottom:1px solid var(--border,#d1d5db)}
 .tools-hidden>.rd-float{display:flex}
-.rd-b{width:40px;height:40px;border-radius:50%;background:rgba(15,23,42,.55);color:#fff;font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;opacity:.7;border:0;padding:0}
+.rd-b{width:40px;height:40px;border-radius:10px;background:var(--surface2,#eef2f7);color:var(--text,#111);font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center;opacity:.7;border:0;padding:0}
 .rd-b:hover,.rd-b:active{opacity:1}
 .pdf-viewer.rd-full,.ppt-viewer.rd-full{position:fixed!important;inset:0;z-index:80;width:auto;height:100vh!important;height:100dvh!important;min-height:0!important;max-width:none;border-radius:0;display:flex;flex-direction:column}
 </style>

@@ -7,7 +7,7 @@
  "gate_checked_at": "2026-12-29T06:28:47.916996+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10-no-floating",
- "base_commit": "1af011d1b3b08ae7bef8cf481e327149fd13bb8a",
+ "base_commit": "673af59ee124d37fd9d7d82e7df22baafe18e7ef",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",

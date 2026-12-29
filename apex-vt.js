@@ -579,7 +579,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-chip{padding:8px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.85rem;cursor:pointer}.an-chip[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-stage{position:relative;flex:1;min-height:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--surface2),var(--surface))}.an-stage canvas.gl{width:100%;height:100%;display:block;touch-action:none}
 .an-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.an-labels canvas{position:absolute;inset:0;width:100%;height:100%}
-.an-lab{position:absolute;transform:translate(-50%,-50%);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:2px 7px;font-size:.68rem;line-height:1.25;white-space:nowrap;box-shadow:var(--shadow);pointer-events:auto;cursor:pointer;max-width:150px;overflow:hidden;text-overflow:ellipsis}
+.an-lab{position:absolute;transform:translate(-50%,-50%);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:2px 7px;font-size:.68rem;line-height:1.25;white-space:nowrap;box-shadow:var(--shadow);pointer-events:auto;cursor:pointer;max-width:min(240px,72vw);white-space:normal;text-align:center;overflow:visible;word-break:normal;overflow-wrap:break-word}
 .an-lab.sel{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-views{position:absolute;top:8px;inset-inline-start:8px;display:flex;flex-direction:column;gap:6px;z-index:2}.an-views button{padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.75rem;opacity:.92}
 .an-card{position:absolute;inset-inline:8px;bottom:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);display:grid;gap:6px;z-index:2}
@@ -2609,13 +2609,27 @@ async function render(root) {
       if (!so || !si) return;
       ctx.save(); ctx.lineWidth = 2.2; ctx.setLineDash([6, 4]); ctx.strokeStyle = '#b45309';
       ctx.beginPath(); ctx.moveTo(so.x, so.y); ctx.lineTo(si.x, si.y); ctx.stroke(); ctx.setLineDash([]);
-      const dot = (s2, color, label) => { ctx.fillStyle = color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(s2.x, s2.y, 6, 0, 7); ctx.fill(); ctx.stroke();
-        ctx.font = 'bold 12px sans-serif'; const w = ctx.measureText(label).width + 12;
-        const lx = Math.max(4, Math.min(W - w - 4, s2.x - w / 2)), ly = Math.max(4, Math.min(H - 22, s2.y - 30));
-        ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(lx, ly, w, 19, 6) : ctx.rect(lx, ly, w, 19); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(label, lx + 6, ly + 10); };
-      dot(so, '#15803d', 'Origin · المنشأ'); dot(si, '#b91c1c', 'Insertion · المغرز');
+      /* Fariss 2026-12-29: O/I labels must not cover the muscle or each
+         other — boxes sit offset away from their point with a leader
+         line, on opposite sides of the O-I axis, de-overlapped. */
+      ctx.font = 'bold 11px sans-serif';
+      const mkBox = (s2, other, label, away) => { const w = ctx.measureText(label).width + 12, hgt = 19;
+        const dx = s2.x - other.x, dy = s2.y - other.y, m = Math.hypot(dx, dy) || 1;
+        let lx = s2.x + (dx / m) * 26 + away * 10 - w / 2, ly = s2.y + (dy / m) * 26 - hgt / 2 + away * 14;
+        lx = Math.max(4, Math.min(W - w - 4, lx)); ly = Math.max(4, Math.min(H - hgt - 4, ly));
+        return { s2, label, w, hgt, lx, ly }; };
+      const bo = mkBox(so, si, 'Origin · المنشأ', -1), bi = mkBox(si, so, 'Insertion · المغرز', 1);
+      if (bo.lx < bi.lx + bi.w && bi.lx < bo.lx + bo.w && bo.ly < bi.ly + bi.hgt && bi.ly < bo.ly + bo.hgt) {
+        bi.ly = Math.max(4, Math.min(H - bi.hgt - 4, bo.ly + bo.hgt + 6));
+        if (bo.ly < bi.ly + bi.hgt && bi.ly < bo.ly + bo.hgt) bo.ly = Math.max(4, bi.ly - bo.hgt - 6); }
+      const dot = (b, color) => { ctx.strokeStyle = color; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(b.s2.x, b.s2.y); ctx.lineTo(b.lx + b.w / 2, b.ly + b.hgt / 2); ctx.stroke();
+        ctx.fillStyle = color; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.arc(b.s2.x, b.s2.y, 6, 0, 7); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 0.94; ctx.fillStyle = color;
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(b.lx, b.ly, b.w, b.hgt, 6) : ctx.rect(b.lx, b.ly, b.w, b.hgt); ctx.fill();
+        ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(b.label, b.lx + 6, b.ly + 10); };
+      dot(bo, '#15803d'); dot(bi, '#b91c1c');
       ctx.restore(); }
     const oiContract = (p) => { /* generic contraction: belly bulge, no fake joint rotation */
       for (const b of batches) { let touched = false;
@@ -2690,8 +2704,7 @@ async function render(root) {
       }
       const color = bp ? PART_ACCENTS[bonePartLabels(part).findIndex(([l]) => l === selBonePart) % PART_ACCENTS.length] : LAB_COLORS[0];
       const off = 44 * Math.tanh((s2.x - W / 2) / 60); /* continuous: -44..+44, 0 at centre */
-      const lx = Math.max(52, Math.min(W - 52, s2.x + off + labOff.dx)); /* + his dragged offset */
-      const ly = Math.max(18, Math.min(H - 18, s2.y - 26 + labOff.dy));
+      let lx = s2.x + off + labOff.dx, ly = s2.y - 26 + labOff.dy; /* clamped by real label size below */
       const back = facingOf(anchor.point, anchor.normal) < 0.02;
       if (d) {
         const text = bp ? bp[0] : dispName(part);
@@ -2703,6 +2716,10 @@ async function render(root) {
           d.classList.add('sel');
           d.style.borderColor = color; d.style.boxShadow = '0 2px 10px ' + color + '55';
         }
+        /* Fariss 2026-12-29: clamp by the label's real size so a long
+           name is never clipped at the stage edge. */
+        const hw = (d.offsetWidth || 104) / 2 + 4, hh = (d.offsetHeight || 36) / 2 + 4;
+        lx = Math.max(hw, Math.min(W - hw, lx)); ly = Math.max(hh, Math.min(H - hh, ly));
         d.style.opacity = back ? '0.55' : '1';
         d.style.transform = 'translate3d(' + lx.toFixed(2) + 'px,' + ly.toFixed(2) + 'px,0) translate(-50%,-50%)';
       }
@@ -3184,13 +3201,15 @@ async function render(root) {
         agonist:/triceps brachii/i, synergist:/anconeus/i, antagonist:/biceps brachii|brachialis/i,
         fiberCm:9, penn:15, armCm:2.5, noteAr:'النتوء المرفقي يطيل ذراع العزم', noteEn:'Olecranon lengthens the moment arm' },
     ];
-    const motionFind = (re, sideSign) => parts.filter((p) => re.test(p.en || ''))
-      .sort((a, b) => ((Math.sign(b.center[0]) === sideSign) - (Math.sign(a.center[0]) === sideSign)) || (b.radius - a.radius))[0] || null;
+    const motionFind = (re, sideSign) => { const want = sideSign < 0 ? 'right' : 'left';
+      const score = (p) => (p.side === want ? 2 : Math.sign(p.center[0]) === sideSign ? 1 : 0);
+      return parts.filter((p) => re.test(p.en || ''))
+        .sort((a, b) => (score(b) - score(a)) || (b.radius - a.radius))[0] || null; };
     const stopMotion = () => { if (motionRaf) cancelAnimationFrame(motionRaf); motionRaf = 0; motion.on = 0; motion.angle = 0; motion.twist = 0; motion.act = 0; motion.trans = [0,0,0]; dirty = true; };
     function startMuscleMotion(presetId, autoplay, side) {
-      let sideSign = side < 0 ? -1 : 1; let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
+      let sideSign = side ? Math.sign(side) : -1; /* x-sign; anatomical right is x<0, default right */ let mv = MOTION_MOVES.find((m) => m.id === presetId) || MOTION_MOVES[0];
       let joint = mv.from || 0; let load = 30; let speed = 1; let playing = false; let act = 0; let lastJoint = joint; let vel = 0;
-      const out = h('div', { class: 'small', 'data-motion-out': '1' });
+      const out = h('div', { class: 'small', 'data-motion-out': '1', style: { whiteSpace: 'pre-line', overflowWrap: 'anywhere', lineHeight: '1.55' } }); /* Fariss: \n lines must not collapse/overlap */
       const slider = h('input', { type: 'range', min: '0', max: String(mv.rom), value: String(joint), step: '1', 'aria-label': L('زاوية المفصل بالدرجات', 'Joint angle in degrees') });
       const loadSlider = h('input', { type: 'range', min: '0', max: '100', value: '30', step: '5', 'aria-label': L('الحمل الخارجي', 'External load') });
       const setup = () => {
@@ -3269,7 +3288,7 @@ async function render(root) {
           playing = false; if (motionRaf) cancelAnimationFrame(motionRaf); playBtn.textContent = L('▶ شغّل الحركة', '▶ Play motion'); mv = m; joint = m.from || 0; lastJoint = joint; act = 0;
           slider.max = String(m.rom); slider.value = String(joint); agonist = setup(); if (agonist) render(50); }); }
       const sideBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { sideSign = -sideSign;
-        e.currentTarget.textContent = sideSign > 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left');
+        e.currentTarget.textContent = sideSign < 0 ? L('الجهة: يمين', 'Side: right') : L('الجهة: يسار', 'Side: left');
         agonist = setup(); if (agonist) render(50); } }, L('الجهة: يمين', 'Side: right'));
       const speedBtn = h('button', { class: 'an-chip', type: 'button', onclick: (e) => { speed = speed >= 2 ? 0.5 : speed * 2;
         e.currentTarget.textContent = L('السرعة ', 'Speed ') + speed + '×'; } }, L('السرعة 1×', 'Speed 1×'));

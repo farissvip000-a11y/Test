@@ -659,11 +659,7 @@
   var barEl = null;
   function renderBar() {
     css();
-    if (!barEl) {
-      barEl = document.createElement('nav');
-      barEl.className = 'aps-bar'; barEl.setAttribute('aria-label', 'أدوات مذاكرة');
-      document.body.appendChild(barEl);
-    }
+    if (!barEl) { applyPaper(); return; } /* Fariss 2026-12-29: no floating study bar is created at all */
     var reader = false; /* Fariss 2026-12-28: no floating study bar at all */
     /* Fariss 2026-12-28: «بنك أخطائي» و«بحث في كل الملفات» مخفيان نهائيًا
        من الواجهة؛ منطق الميزتين باقٍ في ApexPickStudy بلا زر ظاهر. */
