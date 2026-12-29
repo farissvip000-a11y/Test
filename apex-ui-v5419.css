@@ -506,7 +506,12 @@ body:not(.apex-split-on):has(.doc-split:not(.apex-split) .pdf-viewer,.doc-split:
 .pdf-viewer>.pdf-hlbar,.ppt-viewer>.pdf-hlbar{
   order:6;width:100%!important;max-width:none!important;margin:0!important;
   border-radius:0!important;border-inline:0!important;box-shadow:none!important;
-  padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;gap:6px!important}
+  padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))!important;gap:6px!important;
+  /* one row only (was wrapping to ~112px tall on phone): scroll sideways */
+  flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  justify-content:flex-start!important}
+.pdf-viewer>.pdf-hlbar::-webkit-scrollbar,.ppt-viewer>.pdf-hlbar::-webkit-scrollbar{display:none}
+.pdf-viewer>.pdf-hlbar>*,.ppt-viewer>.pdf-hlbar>*{flex:none!important}
 .pdf-viewer .pdf-bar .apb-row,.ppt-viewer .pdf-bar .apb-row,
 .ppt-viewer .ppt-row{min-height:44px!important}
 body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
