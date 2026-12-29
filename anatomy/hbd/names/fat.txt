@@ -1,0 +1,40 @@
+Fat that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Adipose tissue of breast [left, right]: breast fat
+Buccal fat pad [left, right]: cheek fat; buccal fat; bichat's fat pad
+Deep fat [left, right]
+Fat body of ischio-anal fossa [left, right]: ischiorectal fat; ischiorectal fossa; ischioanal fossa; ischio-anal fossa
+Fat body of orbit [left, right]: orbital fat; eye socket fat
+Fat of armpit [left, right]: axillary fat; armpit fat; axillary fat pad
+Heel fat pad [left, right]: heel pad; heel cushion
+Perirenal fat capsule [left, right]: kidney fat; perirenal fat; perinephric fat
+Popliteal fat [left, right]: popliteal fat pad
+Pre-Achilles fat pad [left, right]: kager's fat pad; kager's triangle
+Subcutaneous fat of abdomen [left, right]: belly fat; camper's fascia
+Subcutaneous fat of ankle [left, right]
+Subcutaneous fat of arm [left, right]: upper arm fat
+Subcutaneous fat of back [left, right]
+Subcutaneous fat of back of neck [left, right]
+Subcutaneous fat of buttock [left, right]: buttock fat
+Subcutaneous fat of chest [left, right]
+Subcutaneous fat of elbow [left, right]
+Subcutaneous fat of face [left, right]
+Subcutaneous fat of fingers [left, right]
+Subcutaneous fat of forearm [left, right]
+Subcutaneous fat of front of neck [left, right]: double chin
+Subcutaneous fat of knee [left, right]
+Subcutaneous fat of leg [left, right]
+Subcutaneous fat of loin [left, right]: love handles; flank fat
+Subcutaneous fat of mons pubis and labia majora [left, right; female body]: mons pubis; pubic mound; labial fat
+Subcutaneous fat of palm [left, right]
+Subcutaneous fat of perineum [left, right]
+Subcutaneous fat of shoulder [left, right]
+Subcutaneous fat of side of chest [left, right]
+Subcutaneous fat of sole [left, right]
+Subcutaneous fat of thigh [left, right]: thigh fat
+Subcutaneous fat of toes [left, right]
+Subcutaneous tissue [left, right]: fat under the skin; body fat; adipose tissue; hypodermis; subcutis; superficial fascia; connective tissue
+Subcutaneous tissue of back of foot [left, right]
+Subcutaneous tissue of scalp [left, right]
+Subcutaneous tissue of wrist and back of hand [left, right]

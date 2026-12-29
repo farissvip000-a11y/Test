@@ -1,0 +1,209 @@
+Organs and heart that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Abdominopelvic cavity
+Accessory pancreatic duct
+Accessory parotid gland [left, right]
+Adenohypophysis: anterior pituitary; front lobe of the pituitary gland
+Adnexa [left, right; female body]: uterine adnexa; adnexa uteri; ovary and tube; tube and ovary; tubes and ovaries; ovaries and tubes; ovary and fallopian tube; fallopian tube and ovary; ovaries and fallopian tubes; fallopian tubes and ovaries
+Ampulla of uterine tube [left, right; female body]: ampulla of fallopian tube
+Anal canal: anus; back passage
+Anterior basal segmental bronchus of left lung (BVIII)
+Anterior basal segmental bronchus of right lung (BVIII)
+Anterior papillary muscle of right ventricle
+Anterior segmental bronchus of left lung (BIII)
+Anterior segmental bronchus of right lung (BIII)
+Anterior semilunar leaflet of pulmonary valve
+Anteromedial basal segmental bronchus of left lung
+Aortic valve
+Apical segmental bronchus of right lung (BI)
+Apicoposterior segmental bronchus of left lung (BI+BII)
+Ascending colon: large intestine; large bowel
+Bile duct: common bile duct; CBD; bile ducts; choledochus
+Body of pancreas: pancreatic body
+Body of stomach: gastric body
+Body of uterus [female body]: uterine body; corpus uteri; myometrium
+Breast [left, right; female body]: breasts; whole breast; mamma
+Broad ligament of uterus [left, right; female body]: broad ligament; mesosalpinx; mesometrium
+Bronchi
+Bulb of vestibule [left, right; female body]: vestibular bulb; clitoral bulb
+Caecum: cecum; blind gut; large intestine; large bowel
+Canal of cervix [female body]: cervical canal; endocervical canal; endocervix
+Cardinal ligament [left, right; female body]: transverse cervical ligament; lateral cervical ligament; mackenrodt's ligament
+Cervix of uterus [female body]: cervix; neck of the womb; cervix uteri; uterine cervix
+Clitoris [female body]
+Colon
+Corpus cavernosum of penis [male body]
+Corpus spongiosum of penis [male body]
+Descending colon: large intestine; large bowel
+Digestive canal
+Ductus deferens [left, right; male body]: vas deferens
+Duodenum: small intestine; small bowel
+Ejaculatory duct [left, right; male body]
+Endocrine glands [left, right]
+Endometrium [female body]: lining of the womb; womb lining; uterine lining; uterine cavity
+Epididymis [left, right; male body]: sperm store
+Epiglottis: windpipe lid
+Female external genitalia [left, right; female body]
+Female internal genitalia [left, right; female body]: female reproductive organs; reproductive system
+Fimbriae of uterine tube [left, right; female body]: fimbria; fimbriae
+Free taenia
+Fundus of stomach: gastric fundus
+Fundus of uterus [female body]: uterine fundus; top of the womb
+Gallbladder: gall bladder
+Gingiva
+Glandular tissue of breast [left, right; female body]: milk glands; breast lobes; breast tissue; breast parenchyma; fibroglandular tissue
+Glans penis [male body]
+Greater omentum: omentum
+Greater vestibular gland [left, right; female body]: bartholin's gland; bartholin gland
+Head of pancreas: pancreatic head; uncinate process; neck of pancreas
+Heart: heart
+Ileum: terminal ileum; small intestine; small bowel
+Inferior leaflet of right atrioventricular valve
+Inferior lingular segmental bronchus of left lung (BV)
+Inferior lobe of left lung: lungs; left lung; left lower lobe; lower lobe of left lung; LLL
+Inferior lobe of right lung: lungs; right lung; right lower lobe; lower lobe of right lung; RLL
+Inferior papillary muscle of left ventricle
+Inferior papillary muscle of right ventricle
+Inferior parathyroid gland [left, right]
+Infundibulum of uterine tube [left, right; female body]
+Intermediate bronchus
+Isthmus of thyroid gland: thyroid isthmus
+Isthmus of uterine tube [left, right; female body]
+Isthmus of uterus [female body]: lower uterine segment
+Jejunum: small intestine; small bowel
+Kidney [left, right]: kidneys; renal
+Lactiferous ducts [left, right; female body]: milk ducts; breast ducts; mammary ducts
+Large intestine
+Laryngopharynx
+Lateral basal segmental bronchus of left lung (BIX)
+Lateral basal segmental bronchus of right lung (BIX)
+Lateral segmental bronchus of right lung (BIV)
+Left atrium: heart
+Left colon: left hemicolon; left side of the colon
+Left coronary leaflet
+Left inferior lobar bronchus
+Left lateral section of liver: left lateral segment of liver; left lateral lobe of liver
+Left lobe of liver: left hemiliver; left liver; liver left lobe
+Left lobe of thyroid gland: left thyroid lobe; left lobe of thyroid
+Left lung
+Left main bronchus
+Left semilunar leaflet of pulmonary valve
+Left superior lobar bronchus
+Left ventricle: heart
+Lesser omentum
+Ligaments of uterus [left, right; female body]
+Liver: liver
+Lower pole of kidney [left, right]: inferior pole of kidney
+Lungs
+Major salivary glands [left, right]
+Male external genitalia [male body]
+Male internal genitalia [left, right; male body]
+Mammary gland [left, right; female body]
+Medial basal segmental bronchus of left lung (BVII)
+Medial basal segmental bronchus of right lung (BVII)
+Medial segmental bronchus of right lung (BV)
+Meso-appendix
+Mesocolic taenia
+Mesocolon: mesentery of the colon
+Middle lobar bronchus
+Middle lobe of right lung: lungs; right lung; right middle lobe; RML
+Middle of kidney [left, right]: interpolar region of kidney
+Mouth [left, right]
+Mucosa of nasal cavity
+Mucosa of stomach
+Nasopharynx: adenoids; adenoid; pharyngeal tonsil
+Neurohypophysis: posterior pituitary; back lobe of the pituitary gland
+Non-coronary leaflet
+Oesophagus: esophagus; gullet; food pipe; gastro-oesophageal junction
+Omental taenia
+Oropharynx
+Ovarian ligament [left, right; female body]: utero-ovarian ligament; ligament of ovary
+Ovary [left, right; female body]: ovaries
+Pancreas: pancreas
+Pancreatic duct
+Parametrium [left, right; female body]: parametria; parametrial tissue
+Parathyroid glands [left, right]
+Parotid duct [left, right]
+Parotid gland [left, right]: salivary gland; spit gland
+Penis [male body]
+Peritoneal structures
+Pharynx
+Pineal gland: pineal body
+Pituitary gland: pituitary; hypophysis
+Pleura: lung lining
+Posterior basal segmental bronchus of left lung (BX)
+Posterior basal segmental bronchus of right lung (BX)
+Posterior leaflet of left atrioventricular valve: mitral valve; bicuspid valve
+Posterior segmental bronchus of right lung (BII)
+Prostate [male body]
+Pulmonary trunk: main pulmonary artery
+Pulmonary valve
+Pyloric part of stomach: gastric antrum; antrum; pylorus; pyloric antrum
+Rectum: large intestine; large bowel; back passage
+Right anterior section of liver
+Right atrioventricular valve: tricuspid valve
+Right atrium: heart
+Right colon: right hemicolon; right side of the colon
+Right coronary leaflet
+Right inferior lobar bronchus
+Right lobe of liver: right hemiliver; right liver; liver right lobe
+Right lobe of thyroid gland: right thyroid lobe; right lobe of thyroid
+Right lung
+Right main bronchus
+Right posterior section of liver
+Right semilunar leaflet of pulmonary valve
+Right superior lobar bronchus
+Right ventricle: heart
+Root of aorta
+Root of pulmonary trunk
+Round ligament of uterus [left, right; female body]: round ligament
+Salivary glands [left, right]
+Segment I of liver: liver segment I; caudate lobe; caudate lobe of liver
+Segment II of liver: liver segment II
+Segment III of liver: liver segment III
+Segment IV of liver: liver segment IV; quadrate lobe; left medial section of liver
+Segment IVa of liver: liver segment IVa
+Segment IVb of liver: liver segment IVb
+Segment V of liver: liver segment V
+Segment VI of liver: liver segment VI
+Segment VII of liver: liver segment VII
+Segment VIII of liver: liver segment VIII
+Seminal gland [left, right; male body]: seminal vesicle; seminal vesicles
+Septal leaflet of right atrioventricular valve
+Septal papillary muscle of right ventricle
+Sigmoid colon: large intestine; large bowel
+Small intestine
+Soft palate: roof of the mouth
+Stomach: tummy
+Sublingual gland [left, right]: salivary gland; spit gland
+Submandibular duct [left, right]
+Submandibular gland [left, right]: salivary gland; spit gland
+Superior lingular segmental bronchus of left lung (BIV)
+Superior lobe of left lung: lungs; left lung; left upper lobe; upper lobe of left lung; LUL
+Superior lobe of right lung: lungs; right lung; right upper lobe; upper lobe of right lung; RUL
+Superior parathyroid gland [left, right]
+Superior segmental bronchus of left lung (BVI)
+Superior segmental bronchus of right lung (BVI)
+Suprarenal gland [left, right]: adrenal gland
+Suspensory ligament of ovary [left, right; female body]: infundibulopelvic ligament; IP ligament; ovarian pedicle
+Suspensory ligaments of breast [left, right; female body]: cooper's ligaments; ligaments of Cooper
+Taeniae coli
+Tail of pancreas: pancreatic tail
+Testis [left, right; male body]: testicle
+Thyroid gland: thyroid
+Tongue
+Trachea: windpipe
+Tracheobronchial tree
+Transverse colon: large intestine; large bowel
+Upper pole of kidney [left, right]: superior pole of kidney
+Ureter [left, right]
+Urethra
+Urinary bladder: bladder
+Uterine tube [left, right; female body]: fallopian tube; oviduct; salpinx
+Uterosacral ligament [left, right; female body]: sacrouterine ligament; rectouterine ligament
+Uterus [female body]: womb
+Uvula of palate: uvula
+Vagina [female body]: birth canal
+Valvular complex of heart
+Vermiform appendix: appendix

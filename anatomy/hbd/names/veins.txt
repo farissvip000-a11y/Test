@@ -1,0 +1,164 @@
+Veins that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Accessory hemi-azygos vein
+Angular vein [left, right]
+Anterior circumflex humeral vein [left, right]
+Anterior division of retromandibular vein [left, right]
+Anterior intercavernous sinus
+Anterior jugular vein [left, right]
+Anterior tibial veins [left, right]
+Anterior vein of left lung
+Anterior vein of right lung
+Apical vein of right lung
+Apicoposterior vein of left lung
+Axillary vein [left, right]
+Azygos vein
+Basilar venous plexus
+Basilic vein [left, right]
+Brachial veins [left, right]
+Cardiac veins
+Cavernous sinus [left, right]
+Cephalic vein [left, right]
+Circumflex scapular vein [left, right]
+Common facial vein [left, right]
+Common iliac vein [left, right]
+Confluence of sinuses
+Coronary sinus
+Cranial veins [left, right]
+Deep dorsal vein of penis [male body]
+Deep femoral vein [left, right]
+Deep venous palmar arch [left, right]
+Dorsal digital veins of foot [left, right]
+Dorsal digital veins of hand [left, right]
+Dorsal metatarsal veins [left, right]
+Dorsal venous arch of foot [left, right]
+Dorsal venous network of hand [left, right]
+Dural venous sinuses [left, right]
+External iliac vein [left, right]
+External jugular vein [left, right]: jugular; EJV
+External pudendal veins [left, right]
+Facial vein [left, right]
+Femoral vein [left, right]
+Fibular veins [left, right]
+Genicular veins [left, right]
+Great cardiac vein
+Great saphenous vein [left, right]: long saphenous vein; varicose veins; GSV
+Hemi-azygos vein
+Hepatic portal vein: portal vein
+Hepatic veins
+Iliolumbar vein [left, right]
+Inferior basal vein of left lung
+Inferior basal vein of right lung
+Inferior epigastric vein [left, right]
+Inferior gluteal veins [left, right]
+Inferior labial veins [left, right]
+Inferior lingular vein of left lung
+Inferior mesenteric vein
+Inferior ophthalmic vein [left, right]
+Inferior petrosal sinus [left, right]
+Inferior sagittal sinus
+Inferior vein of left ventricle
+Inferior vein of left ventricle (//Posterior '')
+Inferior vena cava: IVC
+Inferior vena cava (abdominal part)
+Inferior vena cava (thoracic part)
+Intercapitular veins of foot [left, right]
+Internal iliac vein [left, right]
+Internal jugular vein [left, right]: jugular; IJV
+Internal pudendal vein [left, right]
+Internal thoracic veins [left, right]: internal mammary vein
+Lateral circumflex femoral veins [left, right]
+Lateral mammary veins [left, right; female body]
+Lateral plantar veins [left, right]
+Lateral sacral veins [left, right]
+Lateral thoracic vein [left, right]
+Lateral vein of right lung
+Left ascending lumbar vein
+Left brachiocephalic vein
+Left gastro-omental vein
+Left inferior pulmonary vein
+Left ovarian vein [female body]: left gonadal vein
+Left posterior intercostal veins: left intercostal veins; left superior intercostal vein
+Left renal vein
+Left subclavian vein
+Left subcostal vein
+Left superior pulmonary vein
+Left testicular vein [male body]
+Lingual vein [left, right]
+Lingular vein of left lung
+Lumbar veins [left, right]
+Maxillary veins [left, right]
+Medial circumflex femoral veins [left, right]
+Medial mammary veins [left, right; female body]
+Medial plantar veins [left, right]
+Medial vein of right lung
+Median antebrachial vein [left, right]
+Median cubital vein [left, right]: blood draw vein
+Middle cardiac vein
+Middle colic vein
+Musculophrenic veins [left, right]
+Occipital sinus
+Occipital vein [left, right]
+Orbital veins [left, right]
+Palmar digital veins [left, right]
+Perforating veins [left, right]
+Plantar digital veins [left, right]
+Plantar metatarsal veins [left, right]
+Plantar venous arch [left, right]
+Popliteal vein [left, right]
+Posterior auricular vein [left, right]
+Posterior circumflex humeral vein [left, right]
+Posterior division of retromandibular vein [left, right]
+Posterior intercavernous sinus
+Posterior tibial veins [left, right]
+Posterior vein of right lung
+Pulmonary veins
+Radial veins [left, right]
+Retromandibular vein [left, right]
+Right ascending lumbar vein
+Right brachiocephalic vein
+Right colic vein
+Right gastro-omental vein
+Right inferior pulmonary vein
+Right ovarian vein [female body]: right gonadal vein
+Right posterior intercostal veins: right intercostal veins; right superior intercostal vein
+Right renal vein
+Right subclavian vein
+Right subcostal vein
+Right superior phrenic vein
+Right superior pulmonary vein
+Right testicular vein [male body]
+Sigmoid sinus [left, right]
+Sigmoid veins
+Small saphenous vein [left, right]: short saphenous vein; SSV
+Splenic vein
+Straight sinus
+Submental vein [left, right]
+Subscapular vein [left, right]
+Superficial dorsal veins of penis [male body]
+Superficial epigastric vein [left, right]
+Superficial temporal veins [left, right]
+Superficial venous palmar arch [left, right]
+Superior basal vein of left lung
+Superior basal vein of right lung
+Superior epigastric veins [left, right]
+Superior gluteal veins [left, right]
+Superior labial vein [left, right]
+Superior lingular vein of left lung
+Superior mesenteric vein: SMV
+Superior ophthalmic vein [left, right]
+Superior petrosal sinus [left, right]
+Superior sagittal sinus
+Superior thyroid vein [left, right]
+Superior vein of left lung
+Superior vein of right lung
+Superior vena cava: SVC
+Suprascapular vein [left, right]
+Thoracodorsal vein [left, right]
+Transverse sinus [left, right]
+Tributaries of hepatic portal vein
+Ulnar veins [left, right]
+Uterine veins [left, right; female body]
+Vaginal veins [left, right; female body]
+Vertebral vein [left, right]

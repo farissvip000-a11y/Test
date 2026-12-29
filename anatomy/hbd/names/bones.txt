@@ -1,0 +1,205 @@
+Bones that the 3D body at https://farzamkarimi.com/projects/human-body/ knows by name.
+[left, right]: there is one on each side. [female body], [male body]: only that one has it. Behind the colon: other names that work too.
+
+Anterior cells of ethmoid bone [left, right]
+Anterior teeth [left, right]
+Arytenoid cartilage [left, right]
+Atlas (C1): first neck vertebra
+Auricular cartilage [left, right]: ear; outer ear; pinna; auricle; ear cartilage
+Axis (C2): second neck vertebra
+  Places on it: Dens
+Body of sternum: breastbone; sternum
+Bones of cranium [left, right]
+Bones of foot [left, right]
+Bones of free part of lower limb [left, right]
+Bones of free part of upper limb [left, right]
+Bones of lower limb [left, right]
+Bones of pectoral girdle [left, right]
+Bones of thorax [left, right]
+Bones of upper limb [left, right]
+Calcaneus [left, right]: heel bone
+Capitate bone [left, right]: wrist bone
+Cervical vertebrae: neck bones
+Clavicle [left, right]: collarbone
+  Places on it: Middle of clavicle; Lateral end of clavicle; Medial end of clavicle
+Coccyx: tailbone
+Corniculate cartilage [left, right]
+Costal cartilage of eighth rib [left, right]
+Costal cartilage of fifth rib [left, right]
+Costal cartilage of first rib [left, right]
+Costal cartilage of fourth rib [left, right]
+Costal cartilage of ninth rib [left, right]
+Costal cartilage of second rib [left, right]
+Costal cartilage of seventh rib [left, right]
+Costal cartilage of sixth rib [left, right]
+Costal cartilage of tenth rib [left, right]
+Costal cartilage of third rib [left, right]
+Costal cartilages [left, right]
+Cranium [left, right]
+Cricoid cartilage
+Cuboid bone [left, right]
+Distal phalanx of big toe [left, right]
+Distal phalanx of fourth toe [left, right]
+Distal phalanx of index finger [left, right]
+Distal phalanx of little finger [left, right]
+Distal phalanx of little toe [left, right]
+Distal phalanx of middle finger [left, right]
+Distal phalanx of ring finger [left, right]
+Distal phalanx of second toe [left, right]
+Distal phalanx of third toe [left, right]
+Distal phalanx of thumb [left, right]
+Eighth rib [left, right]
+Eleventh rib [left, right]
+Ethmoid bone
+Extracranial bones of head
+False ribs [left, right]
+Femur [left, right]: thigh bone
+  Places on it: Femoral head; Femoral neck; Greater trochanter; Lesser trochanter; Shaft of femur; Distal end of femur; Medial condyle of femur; Lateral condyle of femur
+Fibula [left, right]: calf bone
+  Places on it: Head of fibula; Shaft of fibula; Lateral malleolus
+Fifth metacarpal bone [left, right]
+  Places on it: Neck of fifth metacarpal
+Fifth metatarsal bone [left, right]
+  Places on it: Base of fifth metatarsal
+Fifth rib [left, right]
+First metacarpal bone [left, right]
+  Places on it: Base of first metacarpal
+First metatarsal bone [left, right]
+First rib [left, right]
+Floating ribs [left, right]
+Fourth metacarpal bone [left, right]
+Fourth metatarsal bone [left, right]
+Fourth rib [left, right]
+Frontal bone: forehead bone; skull
+Hamate bone [left, right]: wrist bone
+Hip bone [left, right]: pelvis; pelvic bone; ilium; ischium; pubis
+  Places on it: Acetabulum; Iliac crest; Anterior superior iliac spine; Ischial tuberosity; Body of pubis; Superior ramus of pubis
+Humerus [left, right]: upper arm bone
+  Places on it: Humeral head; Greater tubercle of humerus; Surgical neck of humerus; Shaft of humerus; Distal end of humerus; Medial epicondyle of humerus; Lateral epicondyle of humerus
+Hyoid bone: tongue bone
+Inferior nasal concha bone [left, right]
+Intermediate cuneiform bone [left, right]
+Lacrimal bone [left, right]
+Laryngeal cartilages [left, right]
+Lateral cuneiform bone [left, right]
+Lateral process of nasal septal cartilage [left, right]
+Lower canine [left, right]
+Lower first molar tooth [left, right]
+Lower first premolar [left, right]
+Lower lateral incisor [left, right]
+Lower medial incisor [left, right]
+Lower second molar tooth [left, right]
+Lower second premolar [left, right]
+Lumbar vertebrae: lower back bones
+Lunate bone [left, right]: wrist bone
+Major alar cartilage [left, right]
+Mandible: jawbone; lower jaw
+  Places on it: Condyle of mandible; Angle of mandible; Body of mandible; Chin
+Manubrium of sternum: breastbone
+Maxilla [left, right]: upper jaw
+  Places on it: Maxillary sinus
+Medial cuneiform bone [left, right]
+Metatarsal bones [left, right]
+Middle cells of ethmoid bone [left, right]
+Middle phalanx of fourth toe [left, right]
+Middle phalanx of index finger [left, right]
+Middle phalanx of little finger [left, right]
+Middle phalanx of little toe [left, right]
+Middle phalanx of middle finger [left, right]
+Middle phalanx of ring finger [left, right]
+Middle phalanx of second toe [left, right]
+Middle phalanx of third toe [left, right]
+Nasal bone [left, right]
+Nasal cartilages [left, right]
+Nasal septal cartilage: nasal septum; septum of the nose
+Navicular bone [left, right]
+Ninth rib [left, right]
+Occipital bone: back of the skull; skull
+Palatine bone [left, right]
+Parietal bone [left, right]: skull
+Patella [left, right]: kneecap
+Phalanges of foot [left, right]
+Pisiform bone [left, right]: wrist bone
+Posterior cells of ethmoid bone [left, right]
+Posterior teeth [left, right]
+Proximal phalanx of big toe [left, right]
+Proximal phalanx of fourth toe [left, right]
+Proximal phalanx of index finger [left, right]
+Proximal phalanx of little finger [left, right]
+Proximal phalanx of little toe [left, right]
+Proximal phalanx of middle finger [left, right]
+Proximal phalanx of ring finger [left, right]
+Proximal phalanx of second toe [left, right]
+Proximal phalanx of third toe [left, right]
+Proximal phalanx of thumb [left, right]
+Radius [left, right]: forearm bone
+  Places on it: Head of radius; Shaft of radius; Distal end of radius; Styloid process of radius
+Ribs [left, right]: rib cage
+Sacrum: tailbone base
+Scaphoid bone [left, right]: wrist bone
+Scapula [left, right]: shoulder blade
+  Places on it: Acromion; Coracoid process; Glenoid; Inferior angle of scapula
+Second metacarpal bone [left, right]
+Second metatarsal bone [left, right]
+Second rib [left, right]
+Sesamoid bones of foot [left, right]
+Seventh rib [left, right]
+Sinus of frontal bone: frontal sinus
+Sinus of sphenoid bone: sphenoid sinus
+Sixth rib [left, right]
+Sphenoid bone: skull
+Sternum
+Talus [left, right]: ankle bone
+Tarsal bones [left, right]: ankle bones
+Teeth [left, right]: teeth
+Temporal bone [left, right]: skull; temple
+Tenth rib [left, right]
+Third metacarpal bone [left, right]
+Third metatarsal bone [left, right]
+Third rib [left, right]
+Thoracic skeleton [left, right]
+Thoracic vertebrae: upper back bones
+Thyroid cartilage: adam's apple
+Tibia [left, right]: shin bone; shinbone
+  Places on it: Tibial plateau; Tibial tuberosity; Shaft of tibia; Distal end of tibia; Medial malleolus
+Trapezium bone [left, right]: wrist bone; thumb joint
+Trapezoid bone [left, right]: wrist bone
+Triquetrum bone [left, right]: wrist bone
+True ribs [left, right]
+Twelfth rib [left, right]
+Ulna [left, right]: forearm bone
+  Places on it: Olecranon; Coronoid process of ulna; Shaft of ulna; Distal end of ulna; Styloid process of ulna
+Upper canine [left, right]
+Upper first molar tooth [left, right]
+Upper first premolar [left, right]
+Upper lateral incisor [left, right]
+Upper medial incisor [left, right]
+Upper second molar tooth [left, right]
+Upper second premolar [left, right]
+Vertebra C3
+Vertebra C4
+Vertebra C5
+Vertebra C6
+Vertebra C7
+Vertebra L1
+Vertebra L2
+Vertebra L3
+Vertebra L4
+Vertebra L5
+Vertebra T1
+Vertebra T2
+Vertebra T3
+Vertebra T4
+Vertebra T5
+Vertebra T6
+Vertebra T7
+Vertebra T8
+Vertebra T9
+Vertebra T10
+Vertebra T11
+Vertebra T12
+Vertebral column: spine; backbone
+Voice box [left, right]: larynx
+Vomer
+Xiphoid process: tip of the breastbone
+Zygomatic bone [left, right]: cheekbone; zygoma
