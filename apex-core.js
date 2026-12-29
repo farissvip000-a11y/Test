@@ -281,6 +281,19 @@ async function registerSW() {
       check(); // v5.215: Fariss stayed on a stale shell; check now, on reconnect, and on return to the app
       window.addEventListener('online', check);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+      // v10 delivery fix 3: while the app stays open (PWA resume never
+      // re-navigates), probe a ~40-byte build.json every 3 minutes and
+      // only pay the ~26KB SW-script check when the build actually
+      // changed. Cache-busting query defeats the Pages edge cache; the
+      // SW fetch handler lets probe= requests straight to network.
+      const myBuild = (document.querySelector('meta[name="apex-build"]') || {}).content || '';
+      const probe = async () => { if (document.hidden || !navigator.onLine) return;
+        try { const r = await fetch('build.json?probe=' + Date.now(), { cache: 'no-store' });
+          if (!r.ok) return; const j = await r.json();
+          if (j && j.build && myBuild && j.build !== myBuild) { try { localStorage.removeItem('apex-sw-check-at'); } catch (e) {} check(); }
+        } catch (e) {} };
+      setInterval(probe, 180000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) probe(); });
       const conn = navigator.connection || {};
       const autoLargeAllowed = !conn.saveData && (conn.type === 'wifi' || conn.type === 'ethernet') && !/(^|-)(slow-2g|2g|3g)$/.test(conn.effectiveType || '');
       window.__apexAutoLargeAllowed = autoLargeAllowed;
@@ -326,14 +339,17 @@ async function registerSW() {
       };
       navigator.serviceWorker.addEventListener('message', (e) => {
         if (e.data && e.data.type === 'apex-update-ready' && e.source) {
-          try { e.source.postMessage({ type: 'apex-update-hold' }); } catch (err) {}
-          showUpdateBanner(e.source, e.data.version);
+          // v10 delivery fix 3: never hold the new worker for a banner
+          // tap (Fariss «ما وصلني لسه»); accept immediately, reload is
+          // deferred only while an exam/recording is busy.
+          apexUpdateAccepted = true;
+          try { e.source.postMessage({ type: 'apex-skip-waiting' }); } catch (err) {}
         }
       });
-      if (reg.waiting && navigator.serviceWorker.controller) { showUpdateBanner(reg.waiting, null); const w8 = reg.waiting; setTimeout(() => { if (document.getElementById('apex-update-banner')) { apexUpdateAccepted = true; w8.postMessage({ type: 'apex-skip-waiting' }); } }, 8000); }
+      if (reg.waiting && navigator.serviceWorker.controller) { apexUpdateAccepted = true; try { reg.waiting.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} }
       reg.addEventListener('updatefound', () => {
         const w = reg.installing; if (!w) return;
-        w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) showUpdateBanner(w, null); });
+        w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) { apexUpdateAccepted = true; try { w.postMessage({ type: 'apex-skip-waiting' }); } catch (e) {} } });
       });
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (apexUpdateAccepted) { safeReload(); return; }
@@ -1486,10 +1502,17 @@ async function render() {
     return;
   }
   current = name; onNav(name);
+  if (name === 'anatomy') { /* Fariss video: never a blank screen while apex-vt.js loads */
+    const ar = document.documentElement.lang === 'ar';
+    const f0 = freshView(document.getElementById('view'));
+    const box = document.createElement('div'); box.className = 'card an-loading'; box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite');
+    box.innerHTML = '<p>' + (ar ? 'جارٍ تحميل التشريح…' : 'Loading anatomy…') + '</p><div class="an-prog"><i style="width:35%"></i></div>';
+    f0.append(box);
+  }
   try {
     const mod = await ROUTES[name]();
     if (current !== name) return;
-    const fresh = freshView(view);
+    const fresh = freshView(document.getElementById('view')); /* loading paint may have replaced #view */
     const res = await mod.render(fresh, { args, params });
     if (typeof res === 'function') cleanup = res;
     try { ensureSplitButton(fresh); } catch (e) { console.warn(e); } // v5.410 split button; v5.411: a split-button fault must never kill the section (home getLang crash)

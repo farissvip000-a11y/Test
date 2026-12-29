@@ -46,7 +46,18 @@ const coreEntry = man.find((e) => e.u === './apex-core.js');
 const coreHash = createHash('sha256').update(readFileSync(join(root, 'apex-core.js'))).digest('hex');
 assert.equal(coreEntry.h, coreHash); pass++;
 ok(sw.includes(coreHash), 'SW precache carries the new apex-core hash');
-assert.equal(man.length, 141); pass++;
+assert.equal(man.length, 140); pass++;
 assert.equal(man.filter((e) => e.g === 'anatomy').length, 26); pass++;
+
+// Delivery fix 3 (Fariss «ما وصلني لسه»): no banner-hold deadlock.
+ok(!sw.includes('waitForHold(4000)'), 'install does not hold for banner');
+ok(sw.includes('await self.skipWaiting();'), 'install activates immediately');
+ok(!core.includes("postMessage({ type: 'apex-update-hold' })"), 'page never holds update');
+ok(core.includes('build.json?probe='), 'tiny build probe while app open');
+ok(sw.includes('apex-retry='), 'hash/HTTP install failure retries cache-busted');
+ok(sw.includes('netShell'), 'navigation background-stores fresh shell');
+const bj = JSON.parse(readFileSync(join(root, 'build.json'), 'utf8'));
+ok(bj.build === v, 'build.json matches SW_VERSION');
+ok(man.some((e) => e.u === './build.json' && e.g === 'shell'), 'build.json precached in shell');
 
 console.log('update-delivery-v10 PASS', pass, 'SW_VERSION', v);
