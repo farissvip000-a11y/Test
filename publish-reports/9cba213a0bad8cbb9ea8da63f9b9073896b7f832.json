@@ -7,11 +7,11 @@
  "gate_checked_at": "2026-12-30T01:09:04.857748+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10.20261229.48",
- "base_commit": "97e3abb89e09fbad908b6f1bce851d9b5f611ee5",
+ "base_commit": "78f049261d63254fa501d71e3317ab0410f69487",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
-  "main_sw_version": "10.20261229.47"
+  "main_sw_version": "10.20261229.48"
  },
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
@@ -19,9 +19,11 @@
    "apex-living-v6.15"
   ],
   "living_keep_includes_living": true,
-  "main_sw_version": "10.20261229.47"
+  "main_sw_version": "10.20261229.48"
  },
- "deleted_files": [],
+ "deleted_files": [
+  "apex-skeleton-core.js"
+ ],
  "tests": {
   "summary": "see zolai report",
   "report_path": "outbox/report-10-skeleton-merged-2026-12-30.md"
