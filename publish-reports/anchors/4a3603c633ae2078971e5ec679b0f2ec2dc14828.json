@@ -1,0 +1,28 @@
+{
+ "zolai_report_commit": "4a3603c633ae2078971e5ec679b0f2ec2dc14828",
+ "zolai_report_path": "outbox/report-10-muse-generate-no-reply-2026-12-29.md",
+ "report_committed_at": "2026-12-29T12:34:07Z",
+ "report_content_sha": "2f2928b7f620ff220bfc6b0cc5992a2664422d9c616df9754a7d7632bad00e72",
+ "report_blob_sha": "f96ff4ea16f4bde88633f6c76f5ca15048b83efa",
+ "gate_checked_at": "2026-12-29T12:34:18Z",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "10",
+ "base_commit": "38b02377224f6f935df9a8aeb0be999243d65aed",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.38"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.38"
+ },
+ "tests": {
+  "summary": "muse-generate-no-reply 8/8, muse-relay-unreachable 11/11, muse-poll-5s 15/15, precache PASS; old generate-resume-v5366 8/10 and generate-reply-receive-v5378 10/15 fail stale literals pre-existing not claimed; see zolai report",
+  "report_path": "outbox/report-10-muse-generate-no-reply-2026-12-29.md"
+ }
+}
