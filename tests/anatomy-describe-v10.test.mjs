@@ -11,6 +11,8 @@ const parts = Object.values(names);
 const win = {};
 new Function('window', readFileSync(root + 'apex-muscle-oi-data.js', 'utf8'))(win);
 new Function('window', readFileSync(root + 'apex-terms-anatomy.js', 'utf8'))(win);
+new Function('window', readFileSync(root + 'apex-anatomy-latin.js', 'utf8'))(win);
+new Function('window', readFileSync(root + 'apex-anatomy-peel.js', 'utf8'))(win);
 new Function('window', src)(win);
 const A = win.ApexAnatomyDescribe;
 assert(A && A.describe && A.mount && A.coverage, 'API exposed');
@@ -46,17 +48,24 @@ t('non-muscle: description from names/chain/classes, no OI invented', () => {
   assert(d.questionsAr.length >= 1);
 });
 
-t('muscle without verified OI data: explicit gap, never invented', () => {
+t('coverage: 462 true muscles all OI-matched, 221 non-muscle excluded', () => {
   const cov = A.coverage(parts);
   console.log('coverage', JSON.stringify(cov));
-  assert(cov.muscles > 0 && cov.musclesMatched > 0 && cov.oiEntries >= 80);
-  const unmatched = parts.filter((p) => p.system === 'muscles' && !A.oiFor(p));
-  assert.equal(unmatched.length, cov.muscles - cov.musclesMatched);
-  if (unmatched.length) {
-    const d = A.describe(unmatched[0]);
-    assert(d.oi === null && d.textAr.includes('لا توجد في APEX بعد بيانات موثقة'));
-    assert(!d.textEn.includes('Origin:'));
-  }
+  assert.equal(cov.parts, 3398);
+  assert.equal(cov.trueMuscles, 462);
+  assert.equal(cov.nonMuscleInMuscles, 221);
+  assert.equal(cov.musclesMatched, 462);
+  assert.equal(cov.unmatchedSample.length, 0);
+  assert(cov.oiEntries >= 80);
+  /* جراب لا يأخذ OI عضلة مجاورة */
+  const bursa = find((p) => p.en === 'Subtendinous bursa of infraspinatus muscle');
+  const bd = A.describe(bursa);
+  assert(bd.oi === null && bd.textAr.includes('جزء غير عضلي'));
+  assert.equal(A.oiFor(bursa), null);
+  /* عضلة حقيقية بلا بيانات: فجوة صريحة لا اختراع */
+  const gap = A.describe({ en: 'Imaginary muscle', ar: 'عضلة متخيلة', system: 'muscles', type: 'عضلة' });
+  assert(gap.oi === null && gap.textAr.includes('لا توجد في APEX بعد بيانات موثقة'));
+  assert(!gap.textEn.includes('Origin:'));
 });
 
 t('OI matching is word-boundary + longest key (no substring false hits)', () => {
@@ -112,7 +121,7 @@ t('every one of the 3398 structures gets deep sections, none empty', () => {
     if (d.sections.function.basis === 'specific') specific++;
   }
   console.log('deep sections parts', parts.length, 'specific-function', specific);
-  assert(specific > 400, 'muscles with documented action');
+  assert.equal(specific, 462, 'true muscles with documented action');
 });
 
 t('mount: callbacks wired, no speech anywhere', () => {
@@ -125,6 +134,27 @@ t('mount: callbacks wired, no speech anywhere', () => {
   assert(!el.innerHTML.includes('speak'));
   buttons[1].fn(); buttons[2].fn();
   assert.equal(shown, 1); assert.equal(played, 1);
+});
+
+t('deepened specific: subtype, name position/parent, mixed basis labelled', () => {
+  const atrium = A.describe(find((p) => p.en === 'Left atrium'));
+  assert.equal(atrium.subtypeAr, 'أذين');
+  assert.equal(atrium.sections.function.basis, 'mixed');
+  assert(atrium.textAr.includes('خاص به + عام موسوم'));
+  assert(!atrium.sections.function.ar.includes('وعاء ينقل الدم بعيدًا'), 'atrium is not an artery');
+  const branch = A.describe(find((p) => p.en === 'Anterior branch of obturator nerve'));
+  assert(branch.nameInfo.parent && branch.nameInfo.parent.parentEn === 'obturator nerve');
+  assert(branch.nameInfo.positionAr.includes('أمامي'));
+  assert(branch.sections.relations.ar.includes('فرع من'));
+  const tensor = A.describe(find((p) => p.en === 'Tensor fasciae latae'));
+  assert(tensor.oi && tensor.isTrueMuscle && tensor.textAr.includes('طبقة العمق'));
+  assert.equal(tensor.sections.clinical.basis, 'specific');
+  const cov = A.coverage(parts);
+  assert.equal(cov.sectionBasis.function.specific, 462);
+  assert(cov.sectionBasis.function.mixed > 1500, 'mixed function ' + cov.sectionBasis.function.mixed);
+  assert(cov.sectionBasis.clinical.specific >= 462);
+  assert.equal(cov.sectionBasis.relations.specific, 3398);
+  assert(cov.latinComplete >= 3390 && cov.latinPartial <= 10);
 });
 
 console.log('PASS', pass);
