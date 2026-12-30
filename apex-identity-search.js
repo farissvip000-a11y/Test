@@ -598,58 +598,99 @@
     var result = { ok: false, stage: 'start', movementId: mv.id,
       currentBefore: null, pausedDefault: false, verified: false, sideApplied: false };
     function fail(stage) { result.stage = stage; return result; }
-    return waitFor(function () { return doc.querySelector('.pick-move'); }, 30000)
-      .then(function (pick) {
-        if (!pick) return fail('core-not-ready');
-        result.currentBefore = currentMovementName(doc);
-        /* Stop the core default (e.g. Lift the head forward) before
-           doing anything else, unless it already is the pick. */
-        if (result.currentBefore && result.currentBefore !== mv.name && isPlaying(doc)) {
-          doc.querySelector('button.play').click();
-          result.pausedDefault = true;
-        }
-        if (result.currentBefore === mv.name) {
-          result.verified = true;
-          if (!isPlaying(doc)) {
-            var play = doc.querySelector('button.play');
-            if (play) play.click();
-          }
-          result.ok = true; result.stage = 'already-current';
-          return result;
-        }
-        pick.click();   /* opens nav.moves; starts nothing */
-        return waitFor(function () {
-          var btns = doc.querySelectorAll('nav.moves button.move');
-          return btns && btns.length ? btns : null;
-        }, 15000).then(function (btns) {
+    /* .35 root fix (Fariss/browser: Shoulder medial rotation auto-play
+       failed explicitly, manual worked): the old chain clicked Move
+       once, .pick-move once and the movement once, each landing in a
+       core that was still mounting (dialog animation / WASM load), so
+       a single lost click failed the whole play. Now every step is a
+       bounded state machine: enter Move until .pick-move exists, open
+       the list until nav.moves exists (never toggling an open list
+       shut), click ONLY the exact movement, verify heading/aria, and
+       retry that same movement once if the first click was lost.
+       No default, no substitute, ever. */
+    function navButtons() {
+      var b = doc.querySelectorAll('nav.moves button.move');
+      return b && b.length ? b : null;
+    }
+    function verifiedNow() {
+      if (currentMovementName(doc) === mv.name) return true;
+      var cur = doc.querySelector('nav.moves button.move[aria-current]');
+      return !!(cur && textOf(cur) === mv.name);
+    }
+    function ensurePlaying() {
+      if (!isPlaying(doc)) {
+        var play = doc.querySelector('button.play');
+        if (play) play.click();
+      }
+    }
+    var lastModeClick = 0;
+    return waitFor(function () {
+      var pick = doc.querySelector('.pick-move');
+      if (pick) return pick;
+      /* Core shell shows mode buttons before the engine is ready; a
+         single early Move click is lost. Re-click the exact Move mode
+         button (throttled) until Move mode actually mounts. */
+      var now = Date.now();
+      if (now - lastModeClick > 900) {
+        var modes = doc.querySelectorAll('button.mode');
+        for (var i = 0; i < modes.length; i++)
+          if (textOf(modes[i]) === 'Move') { lastModeClick = now; modes[i].click(); break; }
+      }
+      return null;
+    }, 60000).then(function (pick) {
+      if (!pick) return fail('core-not-ready');
+      result.currentBefore = currentMovementName(doc);
+      if (result.currentBefore && result.currentBefore !== mv.name && isPlaying(doc)) {
+        doc.querySelector('button.play').click();
+        result.pausedDefault = true;
+      }
+      if (result.currentBefore === mv.name) {
+        result.verified = true; ensurePlaying();
+        result.ok = true; result.stage = 'already-current';
+        return result;
+      }
+      function openList(attempt) {
+        if (navButtons()) return Promise.resolve(navButtons());
+        if (attempt >= 4) return Promise.resolve(null);
+        var p = doc.querySelector('.pick-move');
+        if (p) p.click();   /* opens nav.moves; starts nothing */
+        return waitFor(navButtons, 5000).then(function (btns) {
+          return btns || openList(attempt + 1);
+        });
+      }
+      function attemptPlay(attempt) {
+        return openList(0).then(function (btns) {
           if (!btns) return fail('movement-list-not-open');
           var target = null;
           for (var i = 0; i < btns.length; i++)
             if (textOf(btns[i]) === mv.name) { target = btns[i]; break; }
           if (!target) return fail('movement-not-in-list');
-          target.click();   /* the one and only movement click */
-          return waitFor(function () {
-            if (currentMovementName(doc) === mv.name) return true;
-            var cur = doc.querySelector('nav.moves button.move[aria-current]');
-            return cur && textOf(cur) === mv.name ? true : null;
-          }, 15000).then(function (verified) {
-            if (!verified) return fail('movement-not-verified');
-            result.verified = true;
-            if (opts.side && mv.sides === 'one') {
-              var want = opts.side === 'right' ? 'Right' : 'Left';
-              var choices = doc.querySelectorAll('button.choice-item');
-              for (var j = 0; j < choices.length; j++)
-                if (textOf(choices[j]) === want) { choices[j].click(); result.sideApplied = true; break; }
-            }
-            if (!isPlaying(doc)) {
-              var play2 = doc.querySelector('button.play');
-              if (play2) play2.click();
-            }
-            result.ok = true; result.stage = 'played';
-            return result;
-          });
+          if (target.scrollIntoView) {
+            try { target.scrollIntoView({ block: 'center' }); } catch (e) {}
+          }
+          target.click();   /* the one movement ever clicked */
+          return waitFor(function () { return verifiedNow() ? true : null; }, 4000)
+            .then(function (verified) {
+              if (!verified) {
+                if (attempt < 2 && !verifiedNow()) return attemptPlay(attempt + 1);
+                return fail('movement-not-verified');
+              }
+              result.verified = true;
+              if (opts.side && mv.sides === 'one') {
+                var want = opts.side === 'right' ? 'Right' : 'Left';
+                var choices = doc.querySelectorAll('button.choice-item');
+                for (var j = 0; j < choices.length; j++)
+                  if (textOf(choices[j]) === want) { choices[j].click(); result.sideApplied = true; break; }
+              }
+              ensurePlaying();
+              result.ok = true; result.stage = 'played';
+              result.attempts = attempt + 1;
+              return result;
+            });
         });
-      });
+      }
+      return attemptPlay(0);
+    });
   }
 
   /* Suggestion box geometry: under the search field, inside the

@@ -700,15 +700,13 @@
         if (!frame) { failAr('نواة الحركة ما فتحت خلال المهلة، فحركة «' + (mv.arSci || mv.ar) + '» ما اشتغلت وما بدّلناها بغيرها. اتأكد من النت أول مرة وجرّب تاني.'); return; }
         stageAr = 'النواة فتحت — بننتظر جاهزيتها لتشغيل «' + (mv.arSci || mv.ar) + '»';
         var doc = function () { return frame.contentDocument; };
-        return waitFor(function () { return leafByText(doc(), 'Move'); }, 60000)
-          .then(function (moveBtn) {
-            if (token.cancelled) return null;
-            if (!moveBtn) { failAr('نواة الحركة لسه بتحمّل بعد المهلة، فحركة «' + (mv.arSci || mv.ar) + '» ما اشتغلت بعد وما بدّلناها بغيرها. استنى التحميل واختارها تاني.'); return null; }
-            stageAr = 'النواة جاهزة — بنشغّل «' + (mv.arSci || mv.ar) + '» بالضبط';
-            clickLeaf(doc(), 'Move');
-            return S.driveCoreMovement(doc(), mv,
-              { side: verdict.contract.side, waitFor: waitFor });
-          })
+        /* .35: driveCoreMovement owns entering Move (bounded re-clicks
+           until .pick-move mounts). The old single text-leaf Move click
+           landed before the engine was ready and was lost, failing the
+           whole auto-play (medial rotation, browser-proven). */
+        stageAr = 'بنشغّل «' + (mv.arSci || mv.ar) + '» بالضبط';
+        return S.driveCoreMovement(doc(), mv,
+          { side: verdict.contract.side, waitFor: waitFor })
           .then(function (result) {
             if (!result || token.cancelled) { done(); return; }
             done();
@@ -790,12 +788,30 @@
       return f && f.contentDocument && f.contentDocument.body ? f : null;
     }, 30000).then(function (frame) {
       if (!frame) throw new Error('frame');
-      return waitFor(function () { return leafByText(frame.contentDocument, modeEn); }, 90000)
-        .then(function (btn) {
-          if (!btn) throw new Error('mode');
-          clickLeaf(frame.contentDocument, modeEn);
-          sheet.remove();
-        });
+      /* .35: exact mode button, bounded re-clicks until it is the
+         active mode — a single early click is lost while mounting. */
+      var lastClick = 0;
+      return waitFor(function () {
+        var modes = frame.contentDocument.querySelectorAll('button.mode');
+        var btn = null;
+        for (var i = 0; i < modes.length; i++)
+          if (modes[i].textContent.trim() === modeEn) btn = modes[i];
+        if (!btn) return null;
+        if (btn.getAttribute('aria-current') || btn.className.indexOf('active') >= 0 ||
+            btn.getAttribute('aria-pressed') === 'true') return btn;
+        var now = Date.now();
+        if (now - lastClick > 1200) { lastClick = now; btn.click(); }
+        return null;
+      }, 15000).then(function (btn) {
+        if (!btn) {
+          /* Mode buttons carry no active marker in some builds: one
+             final exact click is the honest best effort. */
+          var modes = frame.contentDocument.querySelectorAll('button.mode');
+          for (var i = 0; i < modes.length; i++)
+            if (modes[i].textContent.trim() === modeEn) modes[i].click();
+        }
+        sheet.remove();
+      });
     }).catch(function () {
       status.textContent = 'ما قدرنا نفتح الوضع تلقائياً. النواة مفتوحة قدامك: اضغط «' + modeEn + '» تحت.';
       var close = el('button', 'hbd-btn', 'تمام'); close.type = 'button';
