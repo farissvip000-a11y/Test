@@ -279,7 +279,7 @@
       ,'.an-studio-root[data-stage-mode=study] .apex238-panel{max-height:30dvh}'
       ,'.an-studio-root[data-stage-mode=study] .an-drawer{max-height:30dvh}'
       ,'.an-studio-root[data-stage-mode=move] .apex238-panel,.an-studio-root[data-stage-mode=move] .an-drawer{max-height:22dvh}'
-      ,'.an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:20dvh}'
+      ,'.an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:30dvh}' /* .37 Fariss «بطاقة العضلات وين»: 20dvh hid the card */
       ,'.an-studio-root[data-stage-mode=explore] .an-drawer{max-height:20dvh}'
       ,'.an-studio-root .apex238-panel,.an-studio-root .an-drawer{position:static!important;z-index:auto!important;opacity:1!important}'
       ,'.an-studio-root .apex238-panel .an-act button,.an-studio-root .an-card button{opacity:1!important;min-height:44px;white-space:normal;overflow:visible}'
@@ -1093,7 +1093,7 @@
            no drawer open reopens the panel. */
         if(panel.hidden && panel.dataset.heldByDrawer && panel.classList.contains('has') &&
            !root.querySelector('.an-drawer:not([hidden])')){ panel.hidden=false; delete panel.dataset.heldByDrawer; } }
-    },900);
+    },200); /* .37: 900ms made the card feel missing */
     applyStageMode();
     paintTray();
     var exit = el('button', 'an-focus-exit', '✕'); exit.type = 'button'; exit.hidden = !prefs.focus;

@@ -654,7 +654,7 @@
         if (attempt >= 4) return Promise.resolve(null);
         var p = doc.querySelector('.pick-move');
         if (p) p.click();   /* opens nav.moves; starts nothing */
-        return waitFor(navButtons, 5000).then(function (btns) {
+        return waitFor(navButtons, 2000) /* .37: 5s x4 retries added up to ~20s of dead wait */.then(function (btns) {
           return btns || openList(attempt + 1);
         });
       }
@@ -669,7 +669,7 @@
             try { target.scrollIntoView({ block: 'center' }); } catch (e) {}
           }
           target.click();   /* the one movement ever clicked */
-          return waitFor(function () { return verifiedNow() ? true : null; }, 4000)
+          return waitFor(function () { return verifiedNow() ? true : null; }, 1500) /* .37: lost click retries fast, not after 4s */
             .then(function (verified) {
               if (!verified) {
                 if (attempt < 2 && !verifiedNow()) return attemptPlay(attempt + 1);

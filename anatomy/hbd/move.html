@@ -320,7 +320,7 @@ const early = {
 		{
       let keptLater = false;
       const keepLater = () => { if (keptLater) return; keptLater = true; void keepAll().catch(() => {}); };
-      setTimeout(keepLater, 6e4);
+      keepLater(); /* .37: was delayed 60s — closing the panel before that lost the cache and the next open re-downloaded the core */
       document.addEventListener('visibilitychange', () => { if (document.hidden) keepLater(); }, { once: true });
     }
 		setTimeout(() => {
