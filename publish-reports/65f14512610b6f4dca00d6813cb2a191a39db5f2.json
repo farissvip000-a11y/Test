@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "65f14512610b6f4dca00d6813cb2a191a39db5f2",
+ "zolai_report_path": "outbox/report-10-ppt-no-template-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:14:57Z",
+ "report_content_sha": "42628f3c0cbd44067b5b6c6ef87815bafed2866fd9edb2c79f2210b3637bfd5b",
+ "report_blob_sha": "6c661b90d9096b4a3d4a32c63c35e824864db32a",
+ "gate_checked_at": "2026-12-30T06:15:02.579191+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.12",
+ "base_commit": "9f063719739406ec3c41bca2dfe509872df972a8",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.11"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.11"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-ppt-no-template-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
