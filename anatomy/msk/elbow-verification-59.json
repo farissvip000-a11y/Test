@@ -1,0 +1,4775 @@
+{
+ "kind": "apex-elbow-verification-stage59",
+ "stage": ".59",
+ "date": "2026-12-30",
+ "derived": true,
+ "published": false,
+ "scopeAr": "توثيق عناصر مرحلة .55 كما هي (10 عضلات عابرة + 15 عصباً قريباً + 23 «وعاءً» قريباً) دون اختراع عناصر أو مصادر. السجل نفسه مباشر في ملف مصدره؛ تصنيفه عابراً/قريباً من الكوع مشتق بحساب موثق أدناه.",
+ "stage55Source": {
+  "script": "scripts/elbow-separation.mjs",
+  "test": "tests/anatomy-merge-stage55-v10.test.mjs",
+  "data": "anatomy/msk/elbow-integrated.json",
+  "derived": true,
+  "elbowJoint": {
+   "id": "forearm_l",
+   "position": [
+    0.21,
+    1.049,
+    0.065
+   ],
+   "rangeDeg": [
+    -8,
+    150
+   ],
+   "comfortable": [
+    0,
+    140
+   ]
+  },
+  "gaps": [
+   "rig has no arm skin geometry; skin from atlas/HBD only",
+   "capsule overlap is broadphase, not penetration proof",
+   "brachioradialis/pronator/anconeus crossing not in tendon paths (anchor method)"
+  ]
+ },
+ "methodAr": {
+  "muscles": "crossedJoints يحتوي forearm/elbow في tendon-glide-paths.json (فرق متماثل لسلاسل مفاصل الارتكاز).",
+  "nervesVessels": "مسافة مركز الكتلة centroidM من نقطة الكوع الأيسر [0.210,1.049,0.065] أصغر من 0.15م (معيار elbow-separation.mjs حرفياً)، مع بعد صندوق الإحاطة كفحص إضافي في .59.",
+  "confidenceTiers": "high: مركز ≤0.075م وصندوق ≤0.03م (أو عضلة بمطابقة اسم+جهة واحدة). medium: صندوق ≤0.03م أو مركز ≤0.075م (أو عضلة بمطابقة one-to-many). low-unconfirmed: غير ذلك. rejected-unconfirmed: عنصر أدرجته الكرة وهو ليس وعاء كوع. هذه عتبات تدقيق .59 وليست إثباتاً تشريحياً كتابياً.",
+  "directVsDerived": "recordProvenance=direct-record يعني العنصر موجود بسجل فعلي في ملف المصدر؛ elbowClassification=derived يعني وصف عابر/قريب محسوب وليس حقلاً مباشراً في المصدر الأصلي."
+ },
+ "counts": {
+  "muscles": 10,
+  "nerves": 15,
+  "vesselsClaimed": 23,
+  "total": 48
+ },
+ "muscles": [
+  {
+   "id": "biceps_brachii_long_l",
+   "nameEn": "Biceps brachii, long head",
+   "side": "left",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "biceps_brachii_long_l",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:biceps_brachii_long_l",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1395",
+      "nameEn": "Long head of biceps brachii",
+      "nameAr": "رأس العضلة ذات الرأسين العضدية الطويل — يسار"
+     },
+     {
+      "atlasId": "ZA1423",
+      "nameEn": "Short head of biceps brachii",
+      "nameAr": "رأس العضلة ذات الرأسين العضدية القصير — يسار"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_l"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_l",
+    "insertionAnchorJoint": "forearm_l",
+    "crossedJoints": [
+     "forearm_l"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_l",
+      "pointM": [
+       0.222235,
+       1.051178,
+       0.087965
+      ],
+      "tAlongPath": 0.8374,
+      "momentArmM": 0.025975,
+      "jointCenterM": [
+       0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_l",
+      "dof": "flexion",
+      "excursionPerRadM": -0.024365,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "biceps_brachii_long_r",
+   "nameEn": "Biceps brachii, long head",
+   "side": "right",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "biceps_brachii_long_r",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:biceps_brachii_long_r",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1396",
+      "nameEn": "Long head of biceps brachii",
+      "nameAr": "رأس العضلة ذات الرأسين العضدية الطويل — يمين"
+     },
+     {
+      "atlasId": "ZA1424",
+      "nameEn": "Short head of biceps brachii",
+      "nameAr": "رأس العضلة ذات الرأسين العضدية القصير — يمين"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_r"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_r",
+    "insertionAnchorJoint": "forearm_r",
+    "crossedJoints": [
+     "forearm_r"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_r",
+      "pointM": [
+       -0.222235,
+       1.051178,
+       0.087965
+      ],
+      "tAlongPath": 0.8374,
+      "momentArmM": 0.025975,
+      "jointCenterM": [
+       -0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_r",
+      "dof": "flexion",
+      "excursionPerRadM": -0.024365,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "brachialis_l",
+   "nameEn": "Brachialis",
+   "side": "left",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "brachialis_l",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:brachialis_l",
+    "registryMatch": "name+side",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1331",
+      "nameEn": "Brachialis muscle",
+      "nameAr": "العضلة العضدية — يسار"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_l"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_l",
+    "insertionAnchorJoint": "forearm_l",
+    "crossedJoints": [
+     "forearm_l"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_l",
+      "pointM": [
+       0.213337,
+       1.049359,
+       0.076183
+      ],
+      "tAlongPath": 0.7658,
+      "momentArmM": 0.011578,
+      "jointCenterM": [
+       0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_l",
+      "dof": "flexion",
+      "excursionPerRadM": -0.011413,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "high",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد؛ السجل القانوني يطابق الاسم+الجهة وبمعرّف أطلس واحد.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "brachialis_r",
+   "nameEn": "Brachialis",
+   "side": "right",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "brachialis_r",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:brachialis_r",
+    "registryMatch": "name+side",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1332",
+      "nameEn": "Brachialis muscle",
+      "nameAr": "العضلة العضدية — يمين"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_r"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_r",
+    "insertionAnchorJoint": "forearm_r",
+    "crossedJoints": [
+     "forearm_r"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_r",
+      "pointM": [
+       -0.213337,
+       1.049359,
+       0.076183
+      ],
+      "tAlongPath": 0.7658,
+      "momentArmM": 0.011578,
+      "jointCenterM": [
+       -0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_r",
+      "dof": "flexion",
+      "excursionPerRadM": -0.011413,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "high",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد؛ السجل القانوني يطابق الاسم+الجهة وبمعرّف أطلس واحد.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "triceps_lateral_l",
+   "nameEn": "Triceps brachii, lateral head",
+   "side": "left",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "triceps_lateral_l",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:triceps_lateral_l",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1391",
+      "nameEn": "Lateral head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الوحشي — يسار"
+     },
+     {
+      "atlasId": "ZA1397",
+      "nameEn": "Long head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الطويل — يسار"
+     },
+     {
+      "atlasId": "ZA1401",
+      "nameEn": "Medial head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الإنسي — يسار"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_l"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_l",
+    "insertionAnchorJoint": "forearm_l",
+    "crossedJoints": [
+     "forearm_l"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_l",
+      "pointM": [
+       0.221101,
+       1.05239,
+       0.038274
+      ],
+      "tAlongPath": 0.9422,
+      "momentArmM": 0.029087,
+      "jointCenterM": [
+       0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_l",
+      "dof": "flexion",
+      "excursionPerRadM": 0.025002,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "triceps_lateral_r",
+   "nameEn": "Triceps brachii, lateral head",
+   "side": "right",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "triceps_lateral_r",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:triceps_lateral_r",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1392",
+      "nameEn": "Lateral head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الوحشي — يمين"
+     },
+     {
+      "atlasId": "ZA1398",
+      "nameEn": "Long head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الطويل — يمين"
+     },
+     {
+      "atlasId": "ZA1402",
+      "nameEn": "Medial head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الإنسي — يمين"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_r"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_r",
+    "insertionAnchorJoint": "forearm_r",
+    "crossedJoints": [
+     "forearm_r"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_r",
+      "pointM": [
+       -0.221101,
+       1.05239,
+       0.038274
+      ],
+      "tAlongPath": 0.9422,
+      "momentArmM": 0.029087,
+      "jointCenterM": [
+       -0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_r",
+      "dof": "flexion",
+      "excursionPerRadM": 0.025002,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "triceps_long_l",
+   "nameEn": "Triceps brachii, long head",
+   "side": "left",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "triceps_long_l",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:triceps_long_l",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1391",
+      "nameEn": "Lateral head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الوحشي — يسار"
+     },
+     {
+      "atlasId": "ZA1397",
+      "nameEn": "Long head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الطويل — يسار"
+     },
+     {
+      "atlasId": "ZA1401",
+      "nameEn": "Medial head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الإنسي — يسار"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_l"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_l",
+    "insertionAnchorJoint": "forearm_l",
+    "crossedJoints": [
+     "forearm_l"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_l",
+      "pointM": [
+       0.205372,
+       1.04886,
+       0.037577
+      ],
+      "tAlongPath": 0.9633,
+      "momentArmM": 0.027885,
+      "jointCenterM": [
+       0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_l",
+      "dof": "flexion",
+      "excursionPerRadM": 0.027849,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "triceps_long_r",
+   "nameEn": "Triceps brachii, long head",
+   "side": "right",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "triceps_long_r",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:triceps_long_r",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1392",
+      "nameEn": "Lateral head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الوحشي — يمين"
+     },
+     {
+      "atlasId": "ZA1398",
+      "nameEn": "Long head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الطويل — يمين"
+     },
+     {
+      "atlasId": "ZA1402",
+      "nameEn": "Medial head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الإنسي — يمين"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_r"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_r",
+    "insertionAnchorJoint": "forearm_r",
+    "crossedJoints": [
+     "forearm_r"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_r",
+      "pointM": [
+       -0.205372,
+       1.04886,
+       0.037577
+      ],
+      "tAlongPath": 0.9633,
+      "momentArmM": 0.027885,
+      "jointCenterM": [
+       -0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_r",
+      "dof": "flexion",
+      "excursionPerRadM": 0.027849,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "triceps_medial_l",
+   "nameEn": "Triceps brachii, medial head",
+   "side": "left",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "triceps_medial_l",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:triceps_medial_l",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1391",
+      "nameEn": "Lateral head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الوحشي — يسار"
+     },
+     {
+      "atlasId": "ZA1397",
+      "nameEn": "Long head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الطويل — يسار"
+     },
+     {
+      "atlasId": "ZA1401",
+      "nameEn": "Medial head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الإنسي — يسار"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_l"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_l",
+    "insertionAnchorJoint": "forearm_l",
+    "crossedJoints": [
+     "forearm_l"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_l",
+      "pointM": [
+       0.204155,
+       1.048686,
+       0.052344
+      ],
+      "tAlongPath": 0.9455,
+      "momentArmM": 0.014076,
+      "jointCenterM": [
+       0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_l",
+      "dof": "flexion",
+      "excursionPerRadM": 0.013415,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  },
+  {
+   "id": "triceps_medial_r",
+   "nameEn": "Triceps brachii, medial head",
+   "side": "right",
+   "stage55Claim": "crossed-muscle",
+   "source": {
+    "file": "anatomy/msk/tendon-glide-paths.json",
+    "recordId": "triceps_medial_r",
+    "upstream": "muscle-bone-node-map.json + attachment-constraints.json (212 muscles measured from decoded human-muscle-rig GLB) + human-muscle-rig.json v1.2.0 joint hierarchy/axes/limits",
+    "method": "Polyline origin -> crossed-joint via points (closest point on origin-insertion line to each crossed joint centre; momentArmM = perpendicular distance) -> measured centroid -> insertion, sorted along path. crossedJoints = symmetric difference of origin/insertion anchor ancestor chains. excursionPerRadM = numeric d(pathLength)/d(angle) rotating distal points about the joint axis. Origin/insertion are derived geometric endpoints, not textbook attachments.",
+    "crossCheckFile": "anatomy/msk/canonical-registry.json",
+    "canonicalId": "apex:muscle:triceps_medial_r",
+    "registryMatch": "one-to-many",
+    "atlasIds": [
+     {
+      "atlasId": "ZA1392",
+      "nameEn": "Lateral head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الوحشي — يمين"
+     },
+     {
+      "atlasId": "ZA1398",
+      "nameEn": "Long head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الطويل — يمين"
+     },
+     {
+      "atlasId": "ZA1402",
+      "nameEn": "Medial head of triceps brachii",
+      "nameAr": "رأس العضلة ذات الثلاثة رؤوس العضدية الإنسي — يمين"
+     }
+    ],
+    "registryCrossedJoints": [
+     "apex:joint:forearm_r"
+    ]
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "originAnchorJoint": "upper_arm_r",
+    "insertionAnchorJoint": "forearm_r",
+    "crossedJoints": [
+     "forearm_r"
+    ],
+    "viaPoints": [
+     {
+      "joint": "forearm_r",
+      "pointM": [
+       -0.204155,
+       1.048686,
+       0.052344
+      ],
+      "tAlongPath": 0.9455,
+      "momentArmM": 0.014076,
+      "jointCenterM": [
+       -0.210236,
+       1.048949,
+       0.065035
+      ]
+     }
+    ],
+    "excursions": [
+     {
+      "joint": "forearm_r",
+      "dof": "flexion",
+      "excursionPerRadM": 0.013415,
+      "limitDeg": [
+       -8,
+       150
+      ],
+      "easyDeg": [
+       0,
+       140
+      ]
+     }
+    ]
+   },
+   "confidence": "medium",
+   "reasonAr": "crossedJoints في سجل المسار يحتوي مفصل الساعد، لكن مطابقة السجل القانوني one-to-many: معرّفات الأطلس تشمل أكثر من رأس/جزء، فهوية الجزء الدقيقة غير مؤكدة من السجل وحده.",
+   "noteAr": "العدد 10 = 5 يسار + 5 يمين، وليس 10 حول كوع واحد. المنشأ/الانغراس هنا نهايات هندسية مشتقة وليست ملحقات كتابية (حسب method في المصدر)."
+  }
+ ],
+ "nerves": [
+  {
+   "id": "ZA2301",
+   "nameEn": "Muscular branches of radial nerve",
+   "nameAr": "فروع العصب الكعبري العضلية — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2301",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2301",
+    "registryKind": "nerve",
+    "namesEn": "Muscular branches of radial nerve",
+    "namesAr": "فروع العصب الكعبري العضلية — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.24169,
+     1.065592,
+     0.057597
+    ],
+    "centroidDistanceM": 0.036529,
+    "bboxDistanceM": 0.0,
+    "bboxM": {
+     "min": [
+      0.202381,
+      1.032746,
+      0.040561
+     ],
+     "max": [
+      0.264348,
+      1.099752,
+      0.080474
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.035815
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.036354
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.245608
+     }
+    ],
+    "nearestSegment": {
+     "segment": "forearm_l->radius_l",
+     "t": 0.5387,
+     "distanceM": 0.034288,
+     "closestPointM": [
+      0.219418,
+      1.041604,
+      0.067807
+     ]
+    },
+    "axisLengthM": 0.085174
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.036529م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.0م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2385",
+   "nameEn": "Posterior branch of medial antebrachial cutaneous nerve",
+   "nameAr": "فرع العصب الإنسي الساعدي الجلدي الخلفي — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2385",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2385",
+    "registryKind": "nerve",
+    "namesEn": "Posterior branch of medial antebrachial cutaneous nerve",
+    "namesAr": "فرع العصب الإنسي الساعدي الجلدي الخلفي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.194785,
+     1.006684,
+     0.070409
+    ],
+    "centroidDistanceM": 0.045292,
+    "bboxDistanceM": 0.0,
+    "bboxM": {
+     "min": [
+      0.182116,
+      0.877329,
+      0.061908
+     ],
+     "max": [
+      0.226553,
+      1.104134,
+      0.087491
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.04331
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.045321
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.199044
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.1081,
+     "distanceM": 0.035378,
+     "closestPointM": [
+      0.229568,
+      1.010958,
+      0.075254
+     ]
+    },
+    "axisLengthM": 0.229848
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.045292م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.0م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2275",
+   "nameEn": "Median nerve",
+   "nameAr": "العصب المتوسط — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2275",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2275",
+    "registryKind": "nerve",
+    "namesEn": "Median nerve",
+    "namesAr": "العصب المتوسط — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.195628,
+     1.090136,
+     0.090445
+    ],
+    "centroidDistanceM": 0.05046,
+    "bboxDistanceM": 0.008042,
+    "bboxM": {
+     "min": [
+      0.110483,
+      0.775988,
+      0.073042
+     ],
+     "max": [
+      0.263939,
+      1.329947,
+      0.134783
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.050551
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.066468
+     },
+     {
+      "joint": "spine_04",
+      "distanceM": 0.200364
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.8373,
+     "distanceM": 0.02478,
+     "closestPointM": [
+      0.202237,
+      1.092248,
+      0.066656
+     ]
+    },
+    "axisLengthM": 0.576279
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.05046م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.008042م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2558",
+   "nameEn": "Ulnar nerve",
+   "nameAr": "العصب الزندي — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2558",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2558",
+    "registryKind": "nerve",
+    "namesEn": "Ulnar nerve",
+    "namesAr": "العصب الزندي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.179212,
+     1.096558,
+     0.084681
+    ],
+    "centroidDistanceM": 0.059975,
+    "bboxDistanceM": 0.0,
+    "bboxM": {
+     "min": [
+      0.100196,
+      0.823024,
+      0.055317
+     ],
+     "max": [
+      0.237343,
+      1.339742,
+      0.119215
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.060126
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.079195
+     },
+     {
+      "joint": "spine_04",
+      "distanceM": 0.18258
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.8038,
+     "distanceM": 0.028128,
+     "closestPointM": [
+      0.200588,
+      1.10117,
+      0.06699
+     ]
+    },
+    "axisLengthM": 0.533424
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.059975م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.0م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2014",
+   "nameEn": "Anterior branch of medial antebrachial cutaneous nerve",
+   "nameAr": "فرع العصب الإنسي الساعدي الجلدي الأمامي — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2014",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2014",
+    "registryKind": "nerve",
+    "namesEn": "Anterior branch of medial antebrachial cutaneous nerve",
+    "namesAr": "فرع العصب الإنسي الساعدي الجلدي الأمامي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.21056,
+     0.994506,
+     0.102657
+    ],
+    "centroidDistanceM": 0.066242,
+    "bboxDistanceM": 0.017189,
+    "bboxM": {
+     "min": [
+      0.18872,
+      0.869399,
+      0.082189
+     ],
+     "max": [
+      0.235489,
+      1.104155,
+      0.12059
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.054768
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.066178
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.188965
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.194,
+     "distanceM": 0.031438,
+     "closestPointM": [
+      0.231386,
+      0.991593,
+      0.079288
+     ]
+    },
+    "axisLengthM": 0.24211
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.066242م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.017189م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2383",
+   "nameEn": "Posterior antebrachial cutaneous nerve",
+   "nameAr": "العصب الخلفي الساعدي الجلدي — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2383",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2383",
+    "registryKind": "nerve",
+    "namesEn": "Posterior antebrachial cutaneous nerve",
+    "namesAr": "العصب الخلفي الساعدي الجلدي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.248696,
+     0.990001,
+     0.063326
+    ],
+    "centroidDistanceM": 0.070577,
+    "bboxDistanceM": 0.029315,
+    "bboxM": {
+     "min": [
+      0.239315,
+      0.825459,
+      0.043504
+     ],
+     "max": [
+      0.254924,
+      1.056272,
+      0.092897
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.050585
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.070406
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.187923
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.1935,
+     "distanceM": 0.0236,
+     "closestPointM": [
+      0.231376,
+      0.991695,
+      0.079266
+     ]
+    },
+    "axisLengthM": 0.231112
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.070577م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.029315م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2299",
+   "nameEn": "Muscular branches of median nerve",
+   "nameAr": "فروع العصب المتوسط العضلية — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2299",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2299",
+    "registryKind": "nerve",
+    "namesEn": "Muscular branches of median nerve",
+    "namesAr": "فروع العصب المتوسط العضلية — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.223011,
+     0.982589,
+     0.092374
+    ],
+    "centroidDistanceM": 0.073,
+    "bboxDistanceM": 0.047644,
+    "bboxM": {
+     "min": [
+      0.211699,
+      0.949016,
+      0.085267
+     ],
+     "max": [
+      0.231947,
+      1.005915,
+      0.108142
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.057364
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.072899
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.176255
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.2401,
+     "distanceM": 0.014444,
+     "closestPointM": [
+      0.232362,
+      0.981192,
+      0.081454
+     ]
+    },
+    "axisLengthM": 0.061808
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.073م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.047644م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2303",
+   "nameEn": "Muscular branches of ulnar nerve",
+   "nameAr": "فروع العصب الزندي العضلية — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2303",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2303",
+    "registryKind": "nerve",
+    "namesEn": "Muscular branches of ulnar nerve",
+    "namesAr": "فروع العصب الزندي العضلية — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.198274,
+     0.96721,
+     0.076206
+    ],
+    "centroidDistanceM": 0.083383,
+    "bboxDistanceM": 0.059561,
+    "bboxM": {
+     "min": [
+      0.188972,
+      0.935624,
+      0.064846
+     ],
+     "max": [
+      0.220396,
+      0.989439,
+      0.090343
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.074269
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.083362
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.170069
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.281,
+     "distanceM": 0.035998,
+     "closestPointM": [
+      0.233226,
+      0.971984,
+      0.083372
+     ]
+    },
+    "axisLengthM": 0.063033
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.083383م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.059561م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2305",
+   "nameEn": "Musculocutaneous nerve",
+   "nameAr": "العصب العضلي الجلدي — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2305",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2305",
+    "registryKind": "nerve",
+    "namesEn": "Musculocutaneous nerve",
+    "namesAr": "العصب العضلي الجلدي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.207988,
+     1.134196,
+     0.080419
+    ],
+    "centroidDistanceM": 0.086603,
+    "bboxDistanceM": 0.00671,
+    "bboxM": {
+     "min": [
+      0.174568,
+      1.031654,
+      0.07171
+     ],
+     "max": [
+      0.22364,
+      1.250839,
+      0.092419
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.086653
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.101266
+     },
+     {
+      "joint": "upper_arm_l",
+      "distanceM": 0.186965
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.6871,
+     "distanceM": 0.018081,
+     "closestPointM": [
+      0.194851,
+      1.132228,
+      0.068153
+     ]
+    },
+    "axisLengthM": 0.224206
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.086603م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.00671م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2216",
+   "nameEn": "Lateral antebrachial cutaneous nerve",
+   "nameAr": "العصب الوحشي الساعدي الجلدي — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2216",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2216",
+    "registryKind": "nerve",
+    "namesEn": "Lateral antebrachial cutaneous nerve",
+    "namesAr": "العصب الوحشي الساعدي الجلدي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.254376,
+     0.97785,
+     0.099799
+    ],
+    "centroidDistanceM": 0.090788,
+    "bboxDistanceM": 0.027616,
+    "bboxM": {
+     "min": [
+      0.22274,
+      0.870097,
+      0.0827
+     ],
+     "max": [
+      0.275435,
+      1.032058,
+      0.108857
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.070095
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.09062
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.168903
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.2791,
+     "distanceM": 0.027411,
+     "closestPointM": [
+      0.233185,
+      0.97242,
+      0.083281
+     ]
+    },
+    "axisLengthM": 0.170944
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.090788م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.027616م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2172",
+   "nameEn": "Inferior lateral brachial cutaneous nerve",
+   "nameAr": "العصب السفلي الوحشي العضدي الجلدي — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2172",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2172",
+    "registryKind": "nerve",
+    "namesEn": "Inferior lateral brachial cutaneous nerve",
+    "namesAr": "العصب السفلي الوحشي العضدي الجلدي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.228207,
+     1.145007,
+     0.06158
+    ],
+    "centroidDistanceM": 0.097778,
+    "bboxDistanceM": 0.068872,
+    "bboxM": {
+     "min": [
+      0.21108,
+      1.117864,
+      0.053043
+     ],
+     "max": [
+      0.24103,
+      1.165305,
+      0.075046
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.097785
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.110034
+     },
+     {
+      "joint": "upper_arm_l",
+      "distanceM": 0.183354
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.664,
+     "distanceM": 0.035777,
+     "closestPointM": [
+      0.193714,
+      1.138379,
+      0.068384
+     ]
+    },
+    "axisLengthM": 0.059533
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.097778م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.068872م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2036",
+   "nameEn": "Anterior interosseous nerve of forearm",
+   "nameAr": "عصب الساعد الأمامي بين العظام — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2036",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2036",
+    "registryKind": "nerve",
+    "namesEn": "Anterior interosseous nerve of forearm",
+    "namesAr": "عصب الساعد الأمامي بين العظام — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.237255,
+     0.945911,
+     0.088219
+    ],
+    "centroidDistanceM": 0.10913,
+    "bboxDistanceM": 0.020684,
+    "bboxM": {
+     "min": [
+      0.214282,
+      0.824081,
+      0.078241
+     ],
+     "max": [
+      0.253177,
+      1.033698,
+      0.113221
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.091747
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.109015
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.139456
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.3968,
+     "distanceM": 0.001685,
+     "closestPointM": [
+      0.235676,
+      0.945886,
+      0.088808
+     ]
+    },
+    "axisLengthM": 0.214658
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.10913م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.020684م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2406",
+   "nameEn": "Posterior interosseous nerve of forearm",
+   "nameAr": "عصب الساعد الخلفي بين العظام — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2406",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2406",
+    "registryKind": "nerve",
+    "namesEn": "Posterior interosseous nerve of forearm",
+    "namesAr": "عصب الساعد الخلفي بين العظام — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.243411,
+     0.942266,
+     0.080491
+    ],
+    "centroidDistanceM": 0.112909,
+    "bboxDistanceM": 0.054121,
+    "bboxM": {
+     "min": [
+      0.238396,
+      0.835827,
+      0.068923
+     ],
+     "max": [
+      0.252587,
+      1.003094,
+      0.107046
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.094996
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.112786
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.137392
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.4078,
+     "distanceM": 0.011645,
+     "closestPointM": [
+      0.23591,
+      0.943402,
+      0.089326
+     ]
+    },
+    "axisLengthM": 0.171531
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.112909م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.054121م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2111",
+   "nameEn": "Deep branch of radial nerve",
+   "nameAr": "فرع العصب الكعبري العميق — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2111",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2111",
+    "registryKind": "nerve",
+    "namesEn": "Deep branch of radial nerve",
+    "namesAr": "فرع العصب الكعبري العميق — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.248781,
+     0.941668,
+     0.081224
+    ],
+    "centroidDistanceM": 0.115271,
+    "bboxDistanceM": 0.028909,
+    "bboxM": {
+     "min": [
+      0.233283,
+      0.785493,
+      0.066863
+     ],
+     "max": [
+      0.266109,
+      1.031966,
+      0.112477
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.096715
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.11514
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.13653
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.4131,
+     "distanceM": 0.015259,
+     "closestPointM": [
+      0.236022,
+      0.942209,
+      0.089574
+     ]
+    },
+    "axisLengthM": 0.250055
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.115271م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.028909م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA2443",
+   "nameEn": "Radial nerve",
+   "nameAr": "العصب الكعبري — يسار",
+   "side": "left",
+   "system": "nervous",
+   "sourceType": "عصب/جهاز عصبي",
+   "pack": "nervous",
+   "stage55Claim": "near-nerve",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/nerve-bindings.json",
+    "recordId": "ZA2443",
+    "upstream": "nervous.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA2443",
+    "registryKind": "nerve",
+    "namesEn": "Radial nerve",
+    "namesAr": "العصب الكعبري — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.196965,
+     1.184082,
+     0.06823
+    ],
+    "centroidDistanceM": 0.135748,
+    "bboxDistanceM": 0.0,
+    "bboxM": {
+     "min": [
+      0.120946,
+      1.031633,
+      0.052205
+     ],
+     "max": [
+      0.244177,
+      1.319623,
+      0.083811
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.135821
+     },
+     {
+      "joint": "upper_arm_l",
+      "distanceM": 0.136012
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.151839
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.5004,
+     "distanceM": 0.011638,
+     "closestPointM": [
+      0.185669,
+      1.181928,
+      0.070014
+     ]
+    },
+    "axisLengthM": 0.308588
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.135748م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.0م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  }
+ ],
+ "vessels": [
+  {
+   "id": "ZA0275",
+   "nameEn": "Inferior ulnar collateral artery",
+   "nameAr": "الشريان السفلي الزندي الجانبي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0275",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0275",
+    "registryKind": "vessel",
+    "namesEn": "Inferior ulnar collateral artery",
+    "namesAr": "الشريان السفلي الزندي الجانبي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.203125,
+     1.045967,
+     0.080764
+    ],
+    "centroidDistanceM": 0.017463,
+    "bboxDistanceM": 0.005149,
+    "bboxM": {
+     "min": [
+      0.200327,
+      1.021712,
+      0.063019
+     ],
+     "max": [
+      0.204851,
+      1.08496,
+      0.089512
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.017518
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.028443
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.20359
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 1,
+     "distanceM": 0.017518,
+     "closestPointM": [
+      0.210236,
+      1.048949,
+      0.065035
+     ]
+    },
+    "axisLengthM": 0.067631
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.017463م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.005149م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA1311",
+   "nameEn": "Supratrochlear nodes",
+   "nameAr": "العقد فوق البكرة — يسار",
+   "side": "left",
+   "system": "lymphatic",
+   "sourceType": "عقدة لمفية",
+   "pack": "lymphatic",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-but-not-vessel-lymph-node",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA1311",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA1311",
+    "registryKind": "vessel",
+    "namesEn": "Supratrochlear nodes",
+    "namesAr": "العقد فوق البكرة — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.192993,
+     1.059048,
+     0.068868
+    ],
+    "centroidDistanceM": 0.020129,
+    "bboxDistanceM": 0.009149,
+    "bboxM": {
+     "min": [
+      0.185085,
+      1.047327,
+      0.062181
+     ],
+     "max": [
+      0.200851,
+      1.073954,
+      0.076725
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.020348
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.041723
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.195424
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.9513,
+     "distanceM": 0.015488,
+     "closestPointM": [
+      0.20784,
+      1.061917,
+      0.06552
+     ]
+    },
+    "axisLengthM": 0.031724
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.020129م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.009149م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. لكنه عقدة لمفية (system=lymphatic, pack=lymphatic) وليس وعاءً دموياً؛ إدراجه ضمن «23 وعاءً» تصنيف غير دقيق.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0625",
+   "nameEn": "Superior ulnar collateral artery",
+   "nameAr": "الشريان العلوي الزندي الجانبي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0625",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0625",
+    "registryKind": "vessel",
+    "namesEn": "Superior ulnar collateral artery",
+    "namesAr": "الشريان العلوي الزندي الجانبي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.19191,
+     1.063544,
+     0.063629
+    ],
+    "centroidDistanceM": 0.023252,
+    "bboxDistanceM": 0.006563,
+    "bboxM": {
+     "min": [
+      0.181291,
+      1.012633,
+      0.05375
+     ],
+     "max": [
+      0.203437,
+      1.132458,
+      0.077783
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.02347
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.045728
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.195563
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.9349,
+     "distanceM": 0.015507,
+     "closestPointM": [
+      0.207038,
+      1.066262,
+      0.065683
+     ]
+    },
+    "axisLengthM": 0.12145
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.023252م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.006563م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0094",
+   "nameEn": "Basilic vein",
+   "nameAr": "الوريد البازلي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0094",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0094",
+    "registryKind": "vessel",
+    "namesEn": "Basilic vein",
+    "namesAr": "الوريد البازلي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.19196,
+     1.042469,
+     0.087138
+    ],
+    "centroidDistanceM": 0.029295,
+    "bboxDistanceM": 0.00219,
+    "bboxM": {
+     "min": [
+      0.150669,
+      0.783175,
+      0.06719
+     ],
+     "max": [
+      0.243316,
+      1.249929,
+      0.115679
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.029403
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.039829
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.192072
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 1,
+     "distanceM": 0.029403,
+     "closestPointM": [
+      0.210236,
+      1.048949,
+      0.065035
+     ]
+    },
+    "axisLengthM": 0.474779
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.029295م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.00219م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": "حقل type في المصدر «شريان» رغم أن الاسم وريد (vein)؛ اعتمدنا الاسم لا حقل النوع."
+  },
+  {
+   "id": "ZA0516",
+   "nameEn": "Radial collateral artery",
+   "nameAr": "الشريان الكعبري الجانبي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0516",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0516",
+    "registryKind": "vessel",
+    "namesEn": "Radial collateral artery",
+    "namesAr": "الشريان الكعبري الجانبي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.237238,
+     1.060202,
+     0.068366
+    ],
+    "centroidDistanceM": 0.029643,
+    "bboxDistanceM": 0.0,
+    "bboxM": {
+     "min": [
+      0.202886,
+      0.989728,
+      0.047272
+     ],
+     "max": [
+      0.253623,
+      1.133381,
+      0.093222
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.026868
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.029442
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.239364
+     }
+    ],
+    "nearestSegment": {
+     "segment": "forearm_l->radius_l",
+     "t": 0.6441,
+     "distanceM": 0.025655,
+     "closestPointM": [
+      0.221215,
+      1.040166,
+      0.068349
+     ]
+    },
+    "axisLengthM": 0.152513
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.029643م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.0م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0385",
+   "nameEn": "Median cubital vein",
+   "nameAr": "الوريد المرفقي الأوسط — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0385",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0385",
+    "registryKind": "vessel",
+    "namesEn": "Median cubital vein",
+    "namesAr": "الوريد المرفقي الأوسط — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.220752,
+     1.025983,
+     0.0943
+    ],
+    "centroidDistanceM": 0.03878,
+    "bboxDistanceM": 0.014603,
+    "bboxM": {
+     "min": [
+      0.198045,
+      0.95226,
+      0.079603
+     ],
+     "max": [
+      0.23835,
+      1.064666,
+      0.11564
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.026673
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.038659
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.219
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.0579,
+     "distanceM": 0.023065,
+     "closestPointM": [
+      0.228507,
+      1.022254,
+      0.072901
+     ]
+    },
+    "axisLengthM": 0.118715
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.03878م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.014603م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": "حقل type في المصدر «شريان» رغم أن الاسم وريد (vein)؛ اعتمدنا الاسم لا حقل النوع."
+  },
+  {
+   "id": "ZA1187",
+   "nameEn": "Cubital nodes",
+   "nameAr": "العقد المرفقية — يسار",
+   "side": "left",
+   "system": "lymphatic",
+   "sourceType": "عقدة لمفية",
+   "pack": "lymphatic",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-but-not-vessel-lymph-node",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA1187",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA1187",
+    "registryKind": "vessel",
+    "namesEn": "Cubital nodes",
+    "namesAr": "العقد المرفقية — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.215197,
+     1.016097,
+     0.094401
+    ],
+    "centroidDistanceM": 0.04443,
+    "bboxDistanceM": 0.028565,
+    "bboxM": {
+     "min": [
+      0.208367,
+      0.995352,
+      0.089091
+     ],
+     "max": [
+      0.226144,
+      1.033651,
+      0.100589
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.033195
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.044342
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.21005
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.0975,
+     "distanceM": 0.024363,
+     "closestPointM": [
+      0.229345,
+      1.013334,
+      0.074759
+     ]
+    },
+    "axisLengthM": 0.042333
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.04443م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.028565م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. لكنه عقدة لمفية (system=lymphatic, pack=lymphatic) وليس وعاءً دموياً؛ إدراجه ضمن «23 وعاءً» تصنيف غير دقيق.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0016",
+   "nameEn": "(Ulnar recurrent artery)",
+   "nameAr": "(Ulnar recurrent artery) — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0016",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0016",
+    "registryKind": "vessel",
+    "namesEn": "(Ulnar recurrent artery)",
+    "namesAr": "(Ulnar recurrent artery) — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.209984,
+     1.004703,
+     0.077233
+    ],
+    "centroidDistanceM": 0.045955,
+    "bboxDistanceM": 0.036001,
+    "bboxM": {
+     "min": [
+      0.202253,
+      0.98827,
+      0.070941
+     ],
+     "max": [
+      0.224311,
+      1.013493,
+      0.088257
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.03586
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.045897
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.202489
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.1284,
+     "distanceM": 0.02011,
+     "closestPointM": [
+      0.229998,
+      1.006369,
+      0.07621
+     ]
+    },
+    "axisLengthM": 0.036226
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.045955م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.036001م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0520",
+   "nameEn": "Recurrent interosseous artery",
+   "nameAr": "الشريان الراجع بين العظام — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0520",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0520",
+    "registryKind": "vessel",
+    "namesEn": "Recurrent interosseous artery",
+    "namesAr": "الشريان الراجع بين العظام — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.232962,
+     1.008827,
+     0.065128
+    ],
+    "centroidDistanceM": 0.046272,
+    "bboxDistanceM": 0.017232,
+    "bboxM": {
+     "min": [
+      0.227232,
+      0.978266,
+      0.04496
+     ],
+     "max": [
+      0.240202,
+      1.058093,
+      0.092744
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.027556
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.046111
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.20615
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.1095,
+     "distanceM": 0.010886,
+     "closestPointM": [
+      0.229598,
+      1.010634,
+      0.075322
+     ]
+    },
+    "axisLengthM": 0.09179
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.046272م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.017232م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0397",
+   "nameEn": "Middle collateral artery",
+   "nameAr": "الشريان الأوسط الجانبي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0397",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0397",
+    "registryKind": "vessel",
+    "namesEn": "Middle collateral artery",
+    "namesAr": "الشريان الأوسط الجانبي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.216547,
+     1.097007,
+     0.048778
+    ],
+    "centroidDistanceM": 0.051095,
+    "bboxDistanceM": 0.012345,
+    "bboxM": {
+     "min": [
+      0.202889,
+      1.05743,
+      0.045005
+     ],
+     "max": [
+      0.22952,
+      1.133381,
+      0.055982
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.051124
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.066177
+     },
+     {
+      "joint": "spine_04",
+      "distanceM": 0.219607
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.8321,
+     "distanceM": 0.023346,
+     "closestPointM": [
+      0.201979,
+      1.093644,
+      0.066708
+     ]
+    },
+    "axisLengthM": 0.079584
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.051095م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.012345م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0115",
+   "nameEn": "Cephalic vein",
+   "nameAr": "الوريد الرأسي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0115",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0115",
+    "registryKind": "vessel",
+    "namesEn": "Cephalic vein",
+    "namesAr": "الوريد الرأسي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.219966,
+     1.083494,
+     0.101961
+    ],
+    "centroidDistanceM": 0.051529,
+    "bboxDistanceM": 0.016965,
+    "bboxM": {
+     "min": [
+      0.10602,
+      0.76856,
+      0.081965
+     ],
+     "max": [
+      0.285734,
+      1.333207,
+      0.123391
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.051493
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.058179
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.224279
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.8762,
+     "distanceM": 0.039072,
+     "closestPointM": [
+      0.204147,
+      1.081908,
+      0.066269
+     ]
+    },
+    "axisLengthM": 0.59116
+   },
+   "confidence": "high",
+   "reasonAr": "مركز الكتلة على بعد 0.051529م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.016965م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": "حقل type في المصدر «شريان» رغم أن الاسم وريد (vein)؛ اعتمدنا الاسم لا حقل النوع."
+  },
+  {
+   "id": "ZA0131",
+   "nameEn": "Common interosseous artery",
+   "nameAr": "الشريان المشترك بين العظام — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0131",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0131",
+    "registryKind": "vessel",
+    "namesEn": "Common interosseous artery",
+    "namesAr": "الشريان المشترك بين العظام — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.232366,
+     0.974052,
+     0.090757
+    ],
+    "centroidDistanceM": 0.082346,
+    "bboxDistanceM": 0.076371,
+    "bboxM": {
+     "min": [
+      0.229517,
+      0.970115,
+      0.089277
+     ],
+     "max": [
+      0.234532,
+      0.97927,
+      0.092873
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.064824
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.082224
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.16699
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.2784,
+     "distanceM": 0.007694,
+     "closestPointM": [
+      0.233172,
+      0.972565,
+      0.083251
+     ]
+    },
+    "axisLengthM": 0.009205
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.082346م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.076371م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0098",
+   "nameEn": "Brachial veins",
+   "nameAr": "الأوردة العضدية — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0098",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0098",
+    "registryKind": "vessel",
+    "namesEn": "Brachial veins",
+    "namesAr": "الأوردة العضدية — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.193408,
+     1.136676,
+     0.083094
+    ],
+    "centroidDistanceM": 0.091048,
+    "bboxDistanceM": 0.008932,
+    "bboxM": {
+     "min": [
+      0.151471,
+      1.013528,
+      0.073932
+     ],
+     "max": [
+      0.231824,
+      1.251133,
+      0.098731
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.091134
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.10765
+     },
+     {
+      "joint": "upper_arm_l",
+      "distanceM": 0.181509
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.668,
+     "distanceM": 0.014773,
+     "closestPointM": [
+      0.19391,
+      1.137321,
+      0.068344
+     ]
+    },
+    "axisLengthM": 0.248566
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.091048م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.008932م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": "حقل type في المصدر «شريان» رغم أن الاسم وريد (vein)؛ اعتمدنا الاسم لا حقل النوع."
+  },
+  {
+   "id": "ZA0659",
+   "nameEn": "Ulnar artery",
+   "nameAr": "الشريان الزندي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0659",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0659",
+    "registryKind": "vessel",
+    "namesEn": "Ulnar artery",
+    "namesAr": "الشريان الزندي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.230945,
+     0.941401,
+     0.09764
+    ],
+    "centroidDistanceM": 0.114375,
+    "bboxDistanceM": 0.027966,
+    "bboxM": {
+     "min": [
+      0.219963,
+      0.799558,
+      0.083453
+     ],
+     "max": [
+      0.253821,
+      1.030498,
+      0.128137
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "radius_l",
+      "distanceM": 0.097913
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.114274
+     },
+     {
+      "joint": "hand_l",
+      "distanceM": 0.134041
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.4216,
+     "distanceM": 0.009361,
+     "closestPointM": [
+      0.236201,
+      0.940297,
+      0.089972
+     ]
+    },
+    "axisLengthM": 0.235856
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.114375م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.027966م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0096",
+   "nameEn": "Brachial artery",
+   "nameAr": "الشريان العضدي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-left-elbow-derived",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0096",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0096",
+    "registryKind": "vessel",
+    "namesEn": "Brachial artery",
+    "namesAr": "الشريان العضدي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.181484,
+     1.160347,
+     0.083008
+    ],
+    "centroidDistanceM": 0.116343,
+    "bboxDistanceM": 0.007931,
+    "bboxM": {
+     "min": [
+      0.132702,
+      1.029679,
+      0.072931
+     ],
+     "max": [
+      0.226615,
+      1.305887,
+      0.091139
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.116445
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.133774
+     },
+     {
+      "joint": "upper_arm_l",
+      "distanceM": 0.156295
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.5741,
+     "distanceM": 0.015916,
+     "closestPointM": [
+      0.189294,
+      1.162304,
+      0.069279
+     ]
+    },
+    "axisLengthM": 0.289765
+   },
+   "confidence": "medium",
+   "reasonAr": "مركز الكتلة على بعد 0.116343م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.007931م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0142",
+   "nameEn": "Deep brachial artery",
+   "nameAr": "الشريان العميق العضدي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0142",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0142",
+    "registryKind": "vessel",
+    "namesEn": "Deep brachial artery",
+    "namesAr": "الشريان العميق العضدي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.188185,
+     1.165555,
+     0.063071
+    ],
+    "centroidDistanceM": 0.118595,
+    "bboxDistanceM": 0.083289,
+    "bboxM": {
+     "min": [
+      0.170575,
+      1.132173,
+      0.053271
+     ],
+     "max": [
+      0.205605,
+      1.195026,
+      0.076905
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.118689
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.136169
+     },
+     {
+      "joint": "upper_arm_l",
+      "distanceM": 0.152448
+     }
+    ],
+    "nearestSegment": {
+     "segment": "upper_arm_l->forearm_l",
+     "t": 0.5624,
+     "distanceM": 0.006349,
+     "closestPointM": [
+      0.188719,
+      1.165417,
+      0.069396
+     ]
+    },
+    "axisLengthM": 0.072796
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.118595م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.083289م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA1285",
+   "nameEn": "Spleen",
+   "nameAr": "الطحال",
+   "side": null,
+   "system": "lymphatic",
+   "sourceType": "عقدة لمفية",
+   "pack": "lymphatic",
+   "stage55Claim": "near-vessel",
+   "verdict": "rejected-false-positive-not-elbow-vessel",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA1285",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA1285",
+    "registryKind": "vessel",
+    "namesEn": "Spleen",
+    "namesAr": "الطحال"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.087088,
+     1.09793,
+     0.093405
+    ],
+    "centroidDistanceM": 0.135308,
+    "bboxDistanceM": 0.097736,
+    "bboxM": {
+     "min": [
+      0.055958,
+      1.066648,
+      0.048095
+     ],
+     "max": [
+      0.113871,
+      1.136611,
+      0.142912
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "spine_04",
+      "distanceM": 0.095256
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.104283
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.135534
+     }
+    ],
+    "nearestSegment": {
+     "segment": "spine_03->spine_04",
+     "t": 0.61,
+     "distanceM": 0.08848,
+     "closestPointM": [
+      0,
+      1.093665,
+      0.078362
+     ]
+    },
+    "axisLengthM": 0.106987
+   },
+   "confidence": "rejected-unconfirmed",
+   "reasonAr": "مرفوض كوعاء كوع: الاسم «Spleen»، الجهة None، أقرب قطعة spine_03->spine_04 (عمود فقري لا ذراع)، وبعد صندوق الإحاطة 0.097736م؛ الإدراج سببه فقط وقوع المركز داخل كرة 0.15م حول الكوع. غير مؤكد/غير صحيح تصنيفه وعاءً قريباً من الكوع.",
+   "typeFlagAr": "حقل type في المصدر «عقدة لمفية» رغم أن الاسم Spleen (طحال)."
+  },
+  {
+   "id": "ZA0486",
+   "nameEn": "Posterior interosseous artery",
+   "nameAr": "الشريان الخلفي بين العظام — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0486",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0486",
+    "registryKind": "vessel",
+    "namesEn": "Posterior interosseous artery",
+    "namesAr": "الشريان الخلفي بين العظام — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.242731,
+     0.919664,
+     0.097172
+    ],
+    "centroidDistanceM": 0.137238,
+    "bboxDistanceM": 0.084455,
+    "bboxM": {
+     "min": [
+      0.232543,
+      0.847314,
+      0.087418
+     ],
+     "max": [
+      0.251425,
+      0.970757,
+      0.115115
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "hand_l",
+      "distanceM": 0.111666
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.119759
+     },
+     {
+      "joint": "thumb_01_l",
+      "distanceM": 0.135546
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.5175,
+     "distanceM": 0.005338,
+     "closestPointM": [
+      0.23823,
+      0.918679,
+      0.094475
+     ]
+    },
+    "axisLengthM": 0.127133
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.137238م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.084455م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0661",
+   "nameEn": "Ulnar veins",
+   "nameAr": "الأوردة الزندية — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0661",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0661",
+    "registryKind": "vessel",
+    "namesEn": "Ulnar veins",
+    "namesAr": "الأوردة الزندية — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.237061,
+     0.916252,
+     0.099739
+    ],
+    "centroidDistanceM": 0.139861,
+    "bboxDistanceM": 0.041302,
+    "bboxM": {
+     "min": [
+      0.228075,
+      0.807883,
+      0.079352
+     ],
+     "max": [
+      0.25757,
+      1.014749,
+      0.131885
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "hand_l",
+      "distanceM": 0.10832
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.123065
+     },
+     {
+      "joint": "thumb_01_l",
+      "distanceM": 0.133325
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.5319,
+     "distanceM": 0.004888,
+     "closestPointM": [
+      0.238535,
+      0.915434,
+      0.095151
+     ]
+    },
+    "axisLengthM": 0.213394
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.139861م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.041302م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": "حقل type في المصدر «شريان» رغم أن الاسم وريد (vein)؛ اعتمدنا الاسم لا حقل النوع."
+  },
+  {
+   "id": "ZA1286",
+   "nameEn": "Splenic nodes",
+   "nameAr": "العقد الطحالية",
+   "side": null,
+   "system": "lymphatic",
+   "sourceType": "عقدة لمفية",
+   "pack": "lymphatic",
+   "stage55Claim": "near-vessel",
+   "verdict": "rejected-false-positive-not-elbow-vessel",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA1286",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA1286",
+    "registryKind": "vessel",
+    "namesEn": "Splenic nodes",
+    "namesAr": "العقد الطحالية"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.085643,
+     1.10299,
+     0.102955
+    ],
+    "centroidDistanceM": 0.140784,
+    "bboxDistanceM": 0.13168,
+    "bboxM": {
+     "min": [
+      0.079073,
+      1.099579,
+      0.093321
+     ],
+     "max": [
+      0.091766,
+      1.107529,
+      0.112893
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "spine_04",
+      "distanceM": 0.095455
+     },
+     {
+      "joint": "spine_03",
+      "distanceM": 0.106407
+     },
+     {
+      "joint": "forearm_l",
+      "distanceM": 0.141003
+     }
+    ],
+    "nearestSegment": {
+     "segment": "spine_03->spine_04",
+     "t": 0.635,
+     "distanceM": 0.089562,
+     "closestPointM": [
+      0,
+      1.095842,
+      0.077745
+     ]
+    },
+    "axisLengthM": 0.0224
+   },
+   "confidence": "rejected-unconfirmed",
+   "reasonAr": "مرفوض كوعاء كوع: الاسم «Splenic nodes»، الجهة None، أقرب قطعة spine_03->spine_04 (عمود فقري لا ذراع)، وبعد صندوق الإحاطة 0.13168م؛ الإدراج سببه فقط وقوع المركز داخل كرة 0.15م حول الكوع. غير مؤكد/غير صحيح تصنيفه وعاءً قريباً من الكوع.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0301",
+   "nameEn": "Intrarenal arteries of left kidney",
+   "nameAr": "شرايين الكلية الأيسر الداخل الكلوية",
+   "side": null,
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "rejected-false-positive-not-elbow-vessel",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0301",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0301",
+    "registryKind": "vessel",
+    "namesEn": "Intrarenal arteries of left kidney",
+    "namesAr": "شرايين الكلية الأيسر الداخل الكلوية"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.066101,
+     1.050607,
+     0.081274
+    ],
+    "centroidDistanceM": 0.144825,
+    "bboxDistanceM": 0.128667,
+    "bboxM": {
+     "min": [
+      0.041886,
+      1.010765,
+      0.073425
+     ],
+     "max": [
+      0.081609,
+      1.089968,
+      0.09138
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "spine_03",
+      "distanceM": 0.067953
+     },
+     {
+      "joint": "spine_04",
+      "distanceM": 0.102255
+     },
+     {
+      "joint": "spine_02",
+      "distanceM": 0.103456
+     }
+    ],
+    "nearestSegment": {
+     "segment": "spine_03->spine_04",
+     "t": 0.1434,
+     "distanceM": 0.066704,
+     "closestPointM": [
+      0,
+      1.053046,
+      0.089879
+     ]
+    },
+    "axisLengthM": 0.080492
+   },
+   "confidence": "rejected-unconfirmed",
+   "reasonAr": "مرفوض كوعاء كوع: الاسم «Intrarenal arteries of left kidney»، الجهة None، أقرب قطعة spine_03->spine_04 (عمود فقري لا ذراع)، وبعد صندوق الإحاطة 0.128667م؛ الإدراج سببه فقط وقوع المركز داخل كرة 0.15م حول الكوع. غير مؤكد/غير صحيح تصنيفه وعاءً قريباً من الكوع.",
+   "typeFlagAr": null
+  },
+  {
+   "id": "ZA0518",
+   "nameEn": "Radial veins",
+   "nameAr": "الأوردة الكعبرية — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0518",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0518",
+    "registryKind": "vessel",
+    "namesEn": "Radial veins",
+    "namesAr": "الأوردة الكعبرية — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.259174,
+     0.914292,
+     0.103803
+    ],
+    "centroidDistanceM": 0.14856,
+    "bboxDistanceM": 0.04291,
+    "bboxM": {
+     "min": [
+      0.22805,
+      0.80669,
+      0.083422
+     ],
+     "max": [
+      0.283642,
+      1.014706,
+      0.127251
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "hand_l",
+      "distanceM": 0.105743
+     },
+     {
+      "joint": "thumb_01_l",
+      "distanceM": 0.125728
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.129591
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.5525,
+     "distanceM": 0.021897,
+     "closestPointM": [
+      0.238971,
+      0.910795,
+      0.096118
+     ]
+    },
+    "axisLengthM": 0.217923
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.14856م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.04291م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": "حقل type في المصدر «شريان» رغم أن الاسم وريد (vein)؛ اعتمدنا الاسم لا حقل النوع."
+  },
+  {
+   "id": "ZA0383",
+   "nameEn": "Median antebrachial vein",
+   "nameAr": "الوريد المتوسط الساعدي — يسار",
+   "side": "left",
+   "system": "cardiovascular",
+   "sourceType": "شريان",
+   "pack": "cardio-vessels",
+   "stage55Claim": "near-vessel",
+   "verdict": "near-by-centroid-only-unconfirmed",
+   "source": {
+    "file": "anatomy/msk/vessel-bindings.json",
+    "recordId": "ZA0383",
+    "upstream": "cardio-vessels.glb, lymphatic.glb",
+    "method": "Per-structure geometry decoded from meshopt/quantized GLB vertices (node translation+uniform scale, normalized int16). Centroid/bbox/principal-axis endpoints measured. Nearest joint/segment measured against rig joint world positions (helper/ease nodes excluded).",
+    "honesty": "derivedSkinWeights are inverse-distance-squared estimates from centroid to nearest 4 core joints, NOT measured skinning (source packs have no skin/weights). Axis endpoints are geometric extremes, not textbook attachments. No structure invented; counts equal source mesh counts.",
+    "crossCheckFiles": [
+     "anatomy/msk/canonical-registry.json",
+     "anatomy/names.json"
+    ],
+    "canonicalId": "apex:structure:ZA0383",
+    "registryKind": "vessel",
+    "namesEn": "Median antebrachial vein",
+    "namesAr": "الوريد المتوسط الساعدي — يسار"
+   },
+   "recordProvenance": "direct-record",
+   "elbowClassification": "derived",
+   "classificationBasis": {
+    "elbowPointM": [
+     0.21,
+     1.049,
+     0.065
+    ],
+    "centroidM": [
+     0.227859,
+     0.909405,
+     0.114111
+    ],
+    "centroidDistanceM": 0.149056,
+    "bboxDistanceM": 0.038504,
+    "bboxM": {
+     "min": [
+      0.188009,
+      0.807567,
+      0.083855
+     ],
+     "max": [
+      0.274593,
+      1.015429,
+      0.134883
+     ]
+    },
+    "nearestJoints": [
+     {
+      "joint": "hand_l",
+      "distanceM": 0.101614
+     },
+     {
+      "joint": "thumb_01_l",
+      "distanceM": 0.127677
+     },
+     {
+      "joint": "radius_l",
+      "distanceM": 0.133353
+     }
+    ],
+    "nearestSegment": {
+     "segment": "radius_l->hand_l",
+     "t": 0.5698,
+     "distanceM": 0.020815,
+     "closestPointM": [
+      0.239336,
+      0.906904,
+      0.096928
+     ]
+    },
+    "axisLengthM": 0.224564
+   },
+   "confidence": "low-unconfirmed",
+   "reasonAr": "مركز الكتلة على بعد 0.149056م من نقطة الكوع الأيسر [0.210,1.049,0.065] (<0.15م معيار .55)، وبعد صندوق الإحاطة 0.038504م. القرب مشتق من المركز/الصندوق، لا قياس شبكة مباشر ولا إثبات عبور للمفصل. الثقة منخفضة/غير مؤكدة: صندوق الإحاطة بعيد نسبياً والمركز وحده هو سبب الإدراج.",
+   "typeFlagAr": "حقل type في المصدر «شريان» رغم أن الاسم وريد (vein)؛ اعتمدنا الاسم لا حقل النوع."
+  }
+ ],
+ "multiActionTest": {
+  "sourceFile": "anatomy/hbd/muscle-movements.json",
+  "source": "Human-Body-Diagram core bundle index-CYUJCzh7.js movement definitions (work lists); generated by scripts/build-hbd-muscle-movements.mjs",
+  "selectionRuleAr": "Biceps brachii منفصلة، ثم أعلى 10 عضلات بعدد الحركات (≥2) مع كسر التعادل أبجدياً، مستبعدة Biceps brachii.",
+  "mapTotals": {
+   "muscles": 159,
+   "movements": 59,
+   "multiActionMuscles": 105
+  },
+  "biceps": {
+   "muscle": "Biceps brachii",
+   "identity": {
+    "id": "muscle:biceps-brachii",
+    "core": [
+     "Biceps brachii"
+    ],
+    "rel": "exact"
+   },
+   "sideInMap": null,
+   "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+   "movementCount": 5,
+   "movements": [
+    {
+     "id": "curl",
+     "effort": 1,
+     "nameEn": "Bend the elbow",
+     "nameAr": "ثني المرفق",
+     "region": "Elbow and forearm",
+     "sides": "one"
+    },
+    {
+     "id": "palm-up",
+     "effort": 1,
+     "nameEn": "Turn the palm up",
+     "nameAr": "استلقاء الساعد",
+     "region": "Elbow and forearm",
+     "sides": "one"
+    },
+    {
+     "id": "pull-down",
+     "effort": 0.65,
+     "nameEn": "Pull down from overhead",
+     "nameAr": "السحب من فوق الرأس",
+     "region": "Shoulder",
+     "sides": "both"
+    },
+    {
+     "id": "raise-front",
+     "effort": 0.35,
+     "nameEn": "Raise the arm forward",
+     "nameAr": "رفع الذراع للأمام",
+     "region": "Shoulder",
+     "sides": "one"
+    },
+    {
+     "id": "hug",
+     "effort": 0.25,
+     "nameEn": "Bring the arm across",
+     "nameAr": "تقريب الذراع عبر الجسم",
+     "region": "Shoulder",
+     "sides": "one"
+    }
+   ],
+   "unresolvedMovementIds": []
+  },
+  "selected10": [
+   {
+    "muscle": "Flexor digitorum profundus",
+    "identity": {
+     "id": "muscle:flexor-digitorum-profundus",
+     "core": [
+      "Flexor digitorum profundus"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 10,
+    "movements": [
+     {
+      "id": "fist",
+      "effort": 1,
+      "nameEn": "Make a fist",
+      "nameAr": "قبض اليد",
+      "region": "Wrist and hand",
+      "sides": "one"
+     },
+     {
+      "id": "hinge",
+      "effort": 0.6,
+      "nameEn": "Hinge and lift",
+      "nameAr": "الانحناء والرفع",
+      "region": "Whole body",
+      "sides": "whole"
+     },
+     {
+      "id": "shrug",
+      "effort": 0.5,
+      "nameEn": "Shrug",
+      "nameAr": "رفع الكتفين",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "pull-down",
+      "effort": 0.5,
+      "nameEn": "Pull down from overhead",
+      "nameAr": "السحب من فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "press-up",
+      "effort": 0.5,
+      "nameEn": "Press overhead",
+      "nameAr": "الدفع فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "curl",
+      "effort": 0.5,
+      "nameEn": "Bend the elbow",
+      "nameAr": "ثني المرفق",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     },
+     {
+      "id": "straighten-elbow",
+      "effort": 0.5,
+      "nameEn": "Straighten the elbow",
+      "nameAr": "بسط المرفق",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     },
+     {
+      "id": "palm-up",
+      "effort": 0.5,
+      "nameEn": "Turn the palm up",
+      "nameAr": "استلقاء الساعد",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     },
+     {
+      "id": "palm-down",
+      "effort": 0.5,
+      "nameEn": "Turn the palm down",
+      "nameAr": "كبّ الساعد",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     },
+     {
+      "id": "wrist-bend",
+      "effort": 0.4,
+      "nameEn": "Bend the wrist",
+      "nameAr": "ثني الرسغ",
+      "region": "Wrist and hand",
+      "sides": "one"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Flexor digitorum superficialis",
+    "identity": {
+     "id": "muscle:flexor-digitorum-superficialis",
+     "core": [
+      "Flexor digitorum superficialis"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 10,
+    "movements": [
+     {
+      "id": "fist",
+      "effort": 0.9,
+      "nameEn": "Make a fist",
+      "nameAr": "قبض اليد",
+      "region": "Wrist and hand",
+      "sides": "one"
+     },
+     {
+      "id": "wrist-bend",
+      "effort": 0.6,
+      "nameEn": "Bend the wrist",
+      "nameAr": "ثني الرسغ",
+      "region": "Wrist and hand",
+      "sides": "one"
+     },
+     {
+      "id": "hinge",
+      "effort": 0.5,
+      "nameEn": "Hinge and lift",
+      "nameAr": "الانحناء والرفع",
+      "region": "Whole body",
+      "sides": "whole"
+     },
+     {
+      "id": "shrug",
+      "effort": 0.45,
+      "nameEn": "Shrug",
+      "nameAr": "رفع الكتفين",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "pull-down",
+      "effort": 0.45,
+      "nameEn": "Pull down from overhead",
+      "nameAr": "السحب من فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "press-up",
+      "effort": 0.45,
+      "nameEn": "Press overhead",
+      "nameAr": "الدفع فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "curl",
+      "effort": 0.45,
+      "nameEn": "Bend the elbow",
+      "nameAr": "ثني المرفق",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     },
+     {
+      "id": "straighten-elbow",
+      "effort": 0.45,
+      "nameEn": "Straighten the elbow",
+      "nameAr": "بسط المرفق",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     },
+     {
+      "id": "palm-up",
+      "effort": 0.45,
+      "nameEn": "Turn the palm up",
+      "nameAr": "استلقاء الساعد",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     },
+     {
+      "id": "palm-down",
+      "effort": 0.45,
+      "nameEn": "Turn the palm down",
+      "nameAr": "كبّ الساعد",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Front deltoid",
+    "identity": {
+     "id": "muscle:front-deltoid",
+     "core": [
+      "Front deltoid"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 8,
+    "movements": [
+     {
+      "id": "raise-front",
+      "effort": 1,
+      "nameEn": "Raise the arm forward",
+      "nameAr": "رفع الذراع للأمام",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "press-up",
+      "effort": 1,
+      "nameEn": "Press overhead",
+      "nameAr": "الدفع فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "push",
+      "effort": 0.8,
+      "nameEn": "Push forward",
+      "nameAr": "الدفع للأمام",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "hug",
+      "effort": 0.75,
+      "nameEn": "Bring the arm across",
+      "nameAr": "تقريب الذراع عبر الجسم",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "reach",
+      "effort": 0.5,
+      "nameEn": "Reach forward",
+      "nameAr": "المد للأمام",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "raise-side",
+      "effort": 0.5,
+      "nameEn": "Raise the arm to the side",
+      "nameAr": "رفع الذراع جانباً",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "turn-in",
+      "effort": 0.3,
+      "nameEn": "Turn the arm inward",
+      "nameAr": "تدوير الذراع للداخل",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "curl",
+      "effort": 0.2,
+      "nameEn": "Bend the elbow",
+      "nameAr": "ثني المرفق",
+      "region": "Elbow and forearm",
+      "sides": "one"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Longissimus",
+    "identity": {
+     "id": "muscle:longissimus",
+     "core": [
+      "Longissimus"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 8,
+    "movements": [
+     {
+      "id": "straighten-back",
+      "effort": 1,
+      "nameEn": "Straighten the back",
+      "nameAr": "بسط الظهر",
+      "region": "Trunk and breathing",
+      "sides": "whole"
+     },
+     {
+      "id": "hinge",
+      "effort": 0.9,
+      "nameEn": "Hinge and lift",
+      "nameAr": "الانحناء والرفع",
+      "region": "Whole body",
+      "sides": "whole"
+     },
+     {
+      "id": "side-bend",
+      "effort": 0.5,
+      "nameEn": "Bend to the side",
+      "nameAr": "الانحناء جانباً",
+      "region": "Trunk and breathing",
+      "sides": "one"
+     },
+     {
+      "id": "squat",
+      "effort": 0.5,
+      "nameEn": "Squat",
+      "nameAr": "القرفصاء",
+      "region": "Whole body",
+      "sides": "whole"
+     },
+     {
+      "id": "look-up",
+      "effort": 0.4,
+      "nameEn": "Tip the head back",
+      "nameAr": "إمالة الرأس للخلف",
+      "region": "Neck",
+      "sides": "both"
+     },
+     {
+      "id": "twist",
+      "effort": 0.4,
+      "nameEn": "Twist the trunk",
+      "nameAr": "لفّ الجذع",
+      "region": "Trunk and breathing",
+      "sides": "one"
+     },
+     {
+      "id": "kick-back",
+      "effort": 0.35,
+      "nameEn": "Swing the leg back",
+      "nameAr": "أرجحة الساق للخلف",
+      "region": "Hip",
+      "sides": "one"
+     },
+     {
+      "id": "walk",
+      "effort": 0.2,
+      "nameEn": "Walk",
+      "nameAr": "المشي",
+      "region": "Whole body",
+      "sides": "whole"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Infraspinatus",
+    "identity": {
+     "id": "muscle:infraspinatus",
+     "core": [
+      "Infraspinatus"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 7,
+    "movements": [
+     {
+      "id": "turn-out",
+      "effort": 1,
+      "nameEn": "Turn the arm outward",
+      "nameAr": "تدوير الذراع للخارج",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "open-arms",
+      "effort": 0.65,
+      "nameEn": "Open the arms wide",
+      "nameAr": "فتح الذراعين واسعاً",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "raise-side",
+      "effort": 0.5,
+      "nameEn": "Raise the arm to the side",
+      "nameAr": "رفع الذراع جانباً",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "raise-front",
+      "effort": 0.5,
+      "nameEn": "Raise the arm forward",
+      "nameAr": "رفع الذراع للأمام",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "pull-down",
+      "effort": 0.35,
+      "nameEn": "Pull down from overhead",
+      "nameAr": "السحب من فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "press-up",
+      "effort": 0.35,
+      "nameEn": "Press overhead",
+      "nameAr": "الدفع فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "reach",
+      "effort": 0.3,
+      "nameEn": "Reach forward",
+      "nameAr": "المد للأمام",
+      "region": "Shoulder blade",
+      "sides": "both"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Lower trapezius",
+    "identity": {
+     "id": "muscle:lower-trapezius",
+     "core": [
+      "Lower trapezius"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 7,
+    "movements": [
+     {
+      "id": "press-down",
+      "effort": 1,
+      "nameEn": "Press the shoulders down",
+      "nameAr": "ضغط الكتفين للأسفل",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "raise-side",
+      "effort": 0.6,
+      "nameEn": "Raise the arm to the side",
+      "nameAr": "رفع الذراع جانباً",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "pull-down",
+      "effort": 0.6,
+      "nameEn": "Pull down from overhead",
+      "nameAr": "السحب من فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "squeeze-back",
+      "effort": 0.5,
+      "nameEn": "Draw the shoulder blades back",
+      "nameAr": "سحب لوحي الكتف للخلف",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "press-up",
+      "effort": 0.5,
+      "nameEn": "Press overhead",
+      "nameAr": "الدفع فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "raise-front",
+      "effort": 0.45,
+      "nameEn": "Raise the arm forward",
+      "nameAr": "رفع الذراع للأمام",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "open-arms",
+      "effort": 0.4,
+      "nameEn": "Open the arms wide",
+      "nameAr": "فتح الذراعين واسعاً",
+      "region": "Shoulder",
+      "sides": "both"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Serratus anterior",
+    "identity": {
+     "id": "muscle:serratus-anterior",
+     "core": [
+      "Serratus anterior"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 7,
+    "movements": [
+     {
+      "id": "reach",
+      "effort": 1,
+      "nameEn": "Reach forward",
+      "nameAr": "المد للأمام",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "raise-front",
+      "effort": 0.8,
+      "nameEn": "Raise the arm forward",
+      "nameAr": "رفع الذراع للأمام",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "raise-side",
+      "effort": 0.75,
+      "nameEn": "Raise the arm to the side",
+      "nameAr": "رفع الذراع جانباً",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "press-up",
+      "effort": 0.75,
+      "nameEn": "Press overhead",
+      "nameAr": "الدفع فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "push",
+      "effort": 0.6,
+      "nameEn": "Push forward",
+      "nameAr": "الدفع للأمام",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "hug",
+      "effort": 0.5,
+      "nameEn": "Bring the arm across",
+      "nameAr": "تقريب الذراع عبر الجسم",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "press-down",
+      "effort": 0.4,
+      "nameEn": "Press the shoulders down",
+      "nameAr": "ضغط الكتفين للأسفل",
+      "region": "Shoulder blade",
+      "sides": "both"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Upper trapezius",
+    "identity": {
+     "id": "muscle:upper-trapezius",
+     "core": [
+      "Upper trapezius"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 7,
+    "movements": [
+     {
+      "id": "shrug",
+      "effort": 1,
+      "nameEn": "Shrug",
+      "nameAr": "رفع الكتفين",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "tilt-head",
+      "effort": 0.7,
+      "nameEn": "Tilt the head",
+      "nameAr": "إمالة الرأس جانباً",
+      "region": "Neck",
+      "sides": "one"
+     },
+     {
+      "id": "raise-side",
+      "effort": 0.65,
+      "nameEn": "Raise the arm to the side",
+      "nameAr": "رفع الذراع جانباً",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "look-up",
+      "effort": 0.6,
+      "nameEn": "Tip the head back",
+      "nameAr": "إمالة الرأس للخلف",
+      "region": "Neck",
+      "sides": "both"
+     },
+     {
+      "id": "press-up",
+      "effort": 0.6,
+      "nameEn": "Press overhead",
+      "nameAr": "الدفع فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "raise-front",
+      "effort": 0.4,
+      "nameEn": "Raise the arm forward",
+      "nameAr": "رفع الذراع للأمام",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "hinge",
+      "effort": 0.4,
+      "nameEn": "Hinge and lift",
+      "nameAr": "الانحناء والرفع",
+      "region": "Whole body",
+      "sides": "whole"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Gluteus maximus",
+    "identity": {
+     "id": "muscle:gluteus-maximus",
+     "core": [
+      "Gluteus maximus"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 6,
+    "movements": [
+     {
+      "id": "kick-back",
+      "effort": 1,
+      "nameEn": "Swing the leg back",
+      "nameAr": "أرجحة الساق للخلف",
+      "region": "Hip",
+      "sides": "one"
+     },
+     {
+      "id": "hinge",
+      "effort": 1,
+      "nameEn": "Hinge and lift",
+      "nameAr": "الانحناء والرفع",
+      "region": "Whole body",
+      "sides": "whole"
+     },
+     {
+      "id": "squat",
+      "effort": 0.85,
+      "nameEn": "Squat",
+      "nameAr": "القرفصاء",
+      "region": "Whole body",
+      "sides": "whole"
+     },
+     {
+      "id": "thigh-out",
+      "effort": 0.7,
+      "nameEn": "Turn the thigh outward",
+      "nameAr": "تدوير الفخذ للخارج",
+      "region": "Hip",
+      "sides": "one"
+     },
+     {
+      "id": "leg-out",
+      "effort": 0.35,
+      "nameEn": "Swing the leg out",
+      "nameAr": "تبعيد الساق",
+      "region": "Hip",
+      "sides": "one"
+     },
+     {
+      "id": "walk",
+      "effort": 0.35,
+      "nameEn": "Walk",
+      "nameAr": "المشي",
+      "region": "Whole body",
+      "sides": "whole"
+     }
+    ],
+    "unresolvedMovementIds": []
+   },
+   {
+    "muscle": "Latissimus dorsi",
+    "identity": {
+     "id": "muscle:latissimus-dorsi",
+     "core": [
+      "Latissimus dorsi"
+     ],
+     "rel": "exact"
+    },
+    "sideInMap": null,
+    "sideNoteAr": "الخريطة لا تذكر جهة للعضلة نفسها؛ الجهة مذكورة لكل حركة في حقل sides.",
+    "movementCount": 6,
+    "movements": [
+     {
+      "id": "draw-back",
+      "effort": 1,
+      "nameEn": "Draw the arm back",
+      "nameAr": "سحب الذراع للخلف",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "pull-down",
+      "effort": 1,
+      "nameEn": "Pull down from overhead",
+      "nameAr": "السحب من فوق الرأس",
+      "region": "Shoulder",
+      "sides": "both"
+     },
+     {
+      "id": "press-down",
+      "effort": 0.7,
+      "nameEn": "Press the shoulders down",
+      "nameAr": "ضغط الكتفين للأسفل",
+      "region": "Shoulder blade",
+      "sides": "both"
+     },
+     {
+      "id": "turn-in",
+      "effort": 0.55,
+      "nameEn": "Turn the arm inward",
+      "nameAr": "تدوير الذراع للداخل",
+      "region": "Shoulder",
+      "sides": "one"
+     },
+     {
+      "id": "hinge",
+      "effort": 0.4,
+      "nameEn": "Hinge and lift",
+      "nameAr": "الانحناء والرفع",
+      "region": "Whole body",
+      "sides": "whole"
+     },
+     {
+      "id": "side-bend",
+      "effort": 0.35,
+      "nameEn": "Bend to the side",
+      "nameAr": "الانحناء جانباً",
+      "region": "Trunk and breathing",
+      "sides": "one"
+     }
+    ],
+    "unresolvedMovementIds": []
+   }
+  ],
+  "honestyAr": "الحركات قوائم عمل HBD (work lists) بقيم effort؛ ليست مشتقة من منشأ/انغراس ولا تثبت أن العضلة محرك رئيسي لكل حركة مدرجة. أي حركة تبدو غير معتادة تبقى غير مؤكدة تشريحياً من هذا المصدر وحده."
+ },
+ "knownGapsAr": [
+  "10 عضلات = 5 يسار + 5 يمين (رأس طويل للعضلة ذات الرأسين، العضدية، و3 رؤوس للثلاثية لكل جهة)؛ ليست قائمة كاملة لعضلات عبور كوع واحد.",
+  "طريقة الارتكاز تفوّت عناصر موجودة في نفس ملف المسارات: biceps_brachii_short crossed=[upper_arm] فقط، brachioradialis وpronator_teres crossed=[radius] فقط، anconeus crossed=[] — لذلك الاكتمال غير مؤكد.",
+  "الأعصاب والأوعية حول الكوع الأيسر فقط لأن نقطة المرجع يسارية؛ لا توجد قائمة يمين مقابلة في .55.",
+  "ضمن 23: عقدتان لمفيتان قرب الكوع، و3 إيجابيات كاذبة (Spleen, Splenic nodes, Intrarenal arteries of left kidney). العدد الفعلي للأوعية الدموية المدرجة 18 قبل تقييم الثقة.",
+  "حقل type يسمي الأوردة «شريان»؛ والطحال «عقدة لمفية».",
+  "مطابقة الأطلس للعضلة ذات الرأسين والثلاثية one-to-many وتخلط الرؤوس؛ هوية كل رأس من السجل القانوني وحده غير مؤكدة.",
+  "لا قياس اختراق شبكة ولا تحقق جهاز في هذه المرحلة؛ كل قرب/عبور مشتق."
+ ]
+}
