@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "d90dd9568ed582bddc3292457fd14f73b24990e0",
+ "zolai_report_path": "outbox/report-10-merge-stage60-61-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:53:29Z",
+ "report_content_sha": "dd6131e7bcf2953fb66410efc05e5eac0175590fde1069390430a381136023cb",
+ "report_blob_sha": "9e687675254434131b7768bf14105bbc4005b769",
+ "gate_checked_at": "2026-12-30T04:53:31.430830+00:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
