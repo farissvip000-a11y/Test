@@ -120,7 +120,7 @@
       'العضلات على مسارات تثبتها العظام وتنحني حول المفاصل، والعضلة القصيرة تسمك بحفظ الحجم. ' +
       '59 حركة بأدوار العضلات وتوقيتها. أطلس Z-Anatomy الكامل (3,398 تركيبًا) باقٍ كما هو للاستكشاف.'));
     consent.appendChild(el('p', null,
-      'ما في تنزيل إلا بضغطتك: البداية حوالي 2MB، وتفاصيل أدق تصل تدريجيًا حسب ما تفتح، ثم يعمل من الكاش أوفلاين. ' +
+      'كل الحركات والطبقات بتنزل مرة واحدة مع التحديث (حوالي 24MB مضغوطة مرة واحدة)، وبعدها تشتغل أوفلاين تماماً بدون نت. ' +
       'على الهاتف يبدأ بإعداد خفيف (Lighter ودقة رسم مقيدة) للسلاسة، وتقدر ترفع التفاصيل من Settings داخل النواة.'));
     var go = el('button', 'hbd-btn', 'تشغيل نواة الحركة'); go.type = 'button';
     go.id = 'apex-hbd-go';
@@ -399,7 +399,15 @@
             function (e) { if (timer) clearTimeout(timer); throw e; });
     return choicePromise;
   }
+  function prewarmCore(panel) {
+    /* .38 ≤1s: start the (precached, offline) core as soon as the muscle
+       chooser opens, so WASM compile + first packs finish while Fariss
+       picks; the movement tap then only drives clicks. */
+    var go = panel && panel.querySelector('#apex-hbd-go');
+    if (go) go.click();
+  }
   function openChooser(panel, preselect) {
+    prewarmCore(panel);
     var stale = panel.querySelector('.hbd-choose');
     if (stale) {
       if (!preselect) { stale.scrollIntoView(); return; } /* same sheet: bring it to the student */
@@ -636,7 +644,7 @@
         try { v = fn(); } catch (e) { /* frame still loading */ }
         if (v) return resolve(v);
         if (Date.now() - t0 > timeoutMs) return resolve(null);
-        setTimeout(tick, 60); /* P2: 400ms polling was visible transition lag */
+        setTimeout(tick, 16); /* .38 Fariss ≤1s: frame-rate polling, 60ms steps ate the budget */
       })();
     });
   }

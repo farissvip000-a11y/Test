@@ -1,21 +1,21 @@
 [
  {
   "u": "./index.html",
-  "h": "f0c6437e08c9c9af15171ada2ac1b2442d71478265fe5b1c5ad0dd75c9eaf3dd",
-  "s": 143687,
-  "gz": 42514,
+  "h": "d6e3063bd7a201e58c11a237ccb268bf86310ea9e24fc25892c22807f0f5cc44",
+  "s": 143833,
+  "gz": 42536,
   "g": "shell"
  },
  {
   "u": "./manifest.json",
-  "h": "f6e18b4dc8feb29818a65352a8156b73c8bfa42b9834c6f9bc62459bf60f94dd",
-  "s": 2302,
-  "gz": 845,
+  "h": "a32c53d6102278d3f66c1345e8a3d79838a45e7dc3b0f67a6de4bf30dacf39cd",
+  "s": 2779,
+  "gz": 816,
   "g": "shell"
  },
  {
   "u": "./build.json",
-  "h": "da4524a5274dcdacfc34d06bb7fb26b779f79692ccf9aa4a90f2d8c27268b134",
+  "h": "5bc1a69a08ac3a13486d5b6670ffee20f3674f087a74b776a1c26a95632dc279",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -316,23 +316,16 @@
  },
  {
   "u": "./apex-identity-search.js",
-  "h": "6ed49496fff6feec7647a723e8d815f62791f9325672b9f6112a8946b3bec170",
-  "s": 35185,
-  "gz": 12066,
+  "h": "b4114c3483d95690291a4298415591590e13a49094aa68abe156030afc369cd4",
+  "s": 35208,
+  "gz": 12084,
   "g": "critical"
  },
  {
   "u": "./apex-hbd-motion.js",
-  "h": "f83c60d08b91dff9e75c7884c9c9b6b91a08926dc93ff1c385e33bac4d0d1eb4",
-  "s": 54656,
-  "gz": 16185,
-  "g": "critical"
- },
- {
-  "u": "./anatomy/hbd/muscle-movements.json",
-  "h": "717dddd92d94cb29aae1f270bc2b958fc3d4a22861ca8e6aae3399cce008390e",
-  "s": 106254,
-  "gz": 16109,
+  "h": "1d993443b5993c3fc2ff0bcd2a28e2eab016aced33f4167db6f4d8ed84d8b4e0",
+  "s": 55040,
+  "gz": 16306,
   "g": "critical"
  },
  {
@@ -392,10 +385,59 @@
   "g": "critical"
  },
  {
-  "u": "./anatomy/hbd/move.html",
-  "h": "b3142b89188aed86b6676c2fd666fd22e494651aeefadc3be185e5a6efea8ae6",
-  "s": 15418,
-  "gz": 6634,
+  "u": "./anatomy/hbd/LICENSE-MIT.txt",
+  "h": "d66f703998fc8ba3d3133bec719525d53c0fe8ba0713f63f35c2ce893a17f675",
+  "s": 1070,
+  "gz": 659,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/ask-B64m-MK0.js",
+  "h": "bb7cb0278fa90618750dda4acf8f971eb16f7c0e874ffefbe8050abad73f4615",
+  "s": 3636,
+  "gz": 1655,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/callouts-DMfqlV_M.js",
+  "h": "9f6396546798a3bcf96836440bfde99fccc3dce323ced49c94b7aa0d16b13b42",
+  "s": 3288,
+  "gz": 1643,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine-5qqNZYVV.js",
+  "h": "90fd07a81c1e1b721250d0f86b84be89b69c2f2d0c39e29c8bcb5bf3077c9561",
+  "s": 42322,
+  "gz": 12223,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine-COnwUBSy.js",
+  "h": "606874eb840cb6e628cbdcb2a94e024af718511a955cd810ade9696a03d1d757",
+  "s": 41241,
+  "gz": 10245,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine_bg-lWqXnqou.wasm",
+  "h": "af47b6a55eefcd30a648f02c3d8694740c0627371b544047c80aed21e5eb3111",
+  "s": 622913,
+  "gz": 258188,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine_bg-rMZDt2_L.wasm",
+  "h": "92e386cd76325c414a9e6433dc5488dd66e96882dc976445ca28926c6e907332",
+  "s": 2559131,
+  "gz": 1019717,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/handleHiddenInputInvalid-Bm7sJbnB.js",
+  "h": "1b9ad5a34ba97ad44380c0209ec56c2129ffc0afeb1acb08c67186ad0996982c",
+  "s": 87,
+  "gz": 99,
   "g": "critical"
  },
  {
@@ -413,31 +455,87 @@
   "g": "critical"
  },
  {
-  "u": "./anatomy/hbd/assets/engine-5qqNZYVV.js",
-  "h": "90fd07a81c1e1b721250d0f86b84be89b69c2f2d0c39e29c8bcb5bf3077c9561",
-  "s": 42322,
-  "gz": 12223,
+  "u": "./anatomy/hbd/assets/newsreader-latin-ext-wght-italic-DFS986qL.woff2",
+  "h": "d8c263970d52e0b94b3d5d4250d5962fe39f8f3b6fa9ad13b406d73ff3f4b036",
+  "s": 39684,
+  "gz": 39717,
   "g": "critical"
  },
  {
-  "u": "./anatomy/hbd/assets/engine_bg-lWqXnqou.wasm",
-  "h": "af47b6a55eefcd30a648f02c3d8694740c0627371b544047c80aed21e5eb3111",
-  "s": 622913,
-  "gz": 258188,
+  "u": "./anatomy/hbd/assets/newsreader-latin-wght-italic-Bxi8ein9.woff2",
+  "h": "48bc8861b9b2ca9300747cad4fd6a3b4ac3028d364df00bd1b72097baa75e509",
+  "s": 64520,
+  "gz": 64424,
   "g": "critical"
  },
  {
-  "u": "./anatomy/hbd/assets/engine-COnwUBSy.js",
-  "h": "606874eb840cb6e628cbdcb2a94e024af718511a955cd810ade9696a03d1d757",
-  "s": 41241,
-  "gz": 10245,
+  "u": "./anatomy/hbd/assets/newsreader-vietnamese-wght-italic-xAqemagA.woff2",
+  "h": "7e7b2f90f01bfa307d6536712eba7dbc9df2c89e837247281d6ff5d9c4781b74",
+  "s": 12080,
+  "gz": 12103,
   "g": "critical"
  },
  {
-  "u": "./anatomy/hbd/assets/engine_bg-rMZDt2_L.wasm",
-  "h": "92e386cd76325c414a9e6433dc5488dd66e96882dc976445ca28926c6e907332",
-  "s": 2559131,
-  "gz": 1019717,
+  "u": "./anatomy/hbd/assets/open-DdE9lb-I.js",
+  "h": "846bdf84a6662da2d68b567391c4d665ea5353db2fdb7e29b11ee2583a598b02",
+  "s": 31920,
+  "gz": 13020,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/panel-CUOHfg6I.js",
+  "h": "0ff8b53df746d8ff1ad968fd6a0555da6f9a18eb034fcf55910b839a73ddc2f9",
+  "s": 5516,
+  "gz": 2248,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/schibsted-grotesk-latin-ext-wght-normal-hsMS0n0O.woff2",
+  "h": "ee9eeb232cc1fe7979dad813a570f4b19f1eb4496daf56c94ec9de63abdb2936",
+  "s": 20924,
+  "gz": 20946,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/schibsted-grotesk-latin-wght-normal-Bb8VGrTG.woff2",
+  "h": "4c8b93f431d462c696e12b9d6a033feb3394d36e66e781357c496b95d8a75e05",
+  "s": 46752,
+  "gz": 46785,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/scrollable-Ol6GgzK1.js",
+  "h": "616d46d2dd02217a5fcc522bf57578c0132d19d8ab791a3eb61eff7839322db0",
+  "s": 502,
+  "gz": 281,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/search-BKv9PNZ1.js",
+  "h": "ec5d66fc71f978b1a65999651675bfb691a3949919a9a45effc6477c8b7607fc",
+  "s": 40563,
+  "gz": 15048,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/settings-BBUjfbvi.js",
+  "h": "ea95c57bbc27f302a0614dffd547f2e751e6fd5e6a488e61eb030cd39a175c52",
+  "s": 51451,
+  "gz": 19083,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/sheet-uph7dKXK.js",
+  "h": "f3ade7262934c22c07443c07d0cb3610d053f198418672b30bac5228b6d5db21",
+  "s": 26375,
+  "gz": 9879,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/unpack-DJ-E10_G.js",
+  "h": "d12ca525947d19a75868808b862f2758a8087a178537939adcaa43e4b7e6e268",
+  "s": 27172,
+  "gz": 7712,
   "g": "critical"
  },
  {
@@ -448,6 +546,34 @@
   "g": "critical"
  },
  {
+  "u": "./anatomy/hbd/atlas/about.bin",
+  "h": "b79934e8c11bf78878bda13308eaffedf5bc5d53c105cb78da4c793413381ac2",
+  "s": 141330,
+  "gz": 141393,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/artery.0.36359ef6.bin",
+  "h": "b591cf79766de8c44d81d5dbcb2b179fe7b13d72ff5ce0198fdbb6698bc0bd10",
+  "s": 463,
+  "gz": 486,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/artery.1.deb77d05.bin",
+  "h": "07148ab85ed85bbfb4b0a50128464a67c53c7bdaa10ca6515a167d77152f6537",
+  "s": 92,
+  "gz": 112,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/artery.2.d8c39ba9.bin",
+  "h": "818a3cbeb9ee77b006769b999ad092d64916b7c3bb02dc1139636c2e603342a3",
+  "s": 203,
+  "gz": 226,
+  "g": "critical"
+ },
+ {
   "u": "./anatomy/hbd/atlas/atlas.bin",
   "h": "d0345523d8efb56b8a78f1384407d9a5af6cf3879a7066b0881c8cf7c9806058",
   "s": 188935,
@@ -455,10 +581,17 @@
   "g": "critical"
  },
  {
-  "u": "./anatomy/hbd/atlas/content.bin",
-  "h": "e981ba02bcf22f63aca667aca30ab78fdaaa80a96a7b04cde6e1666395c45034",
-  "s": 22493,
-  "gz": 22521,
+  "u": "./anatomy/hbd/atlas/bone.0.f57a1c8a.bin",
+  "h": "b07b4973f92d9aee9c4db5634c24b494f7440a492f36307fbcf60ca31a922c69",
+  "s": 1277725,
+  "gz": 1278133,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/bone.1.f87dcdd5.bin",
+  "h": "d1ef19ffc95213787062a547f3088e08804049f0c0069be7eca898923f323a73",
+  "s": 402117,
+  "gz": 402260,
   "g": "critical"
  },
  {
@@ -469,10 +602,178 @@
   "g": "critical"
  },
  {
+  "u": "./anatomy/hbd/atlas/brain.0.75db30a7.bin",
+  "h": "edb78544a93fbbeefcd687ddae24c612a0e0eeeb2cbd05ca3fdb94cf1853f00f",
+  "s": 1386899,
+  "gz": 1387329,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/brain.1.b84d7d18.bin",
+  "h": "4339d262119fad8ce72477343df217a8988965f8e19b6643049dbbbf72e71dd3",
+  "s": 380542,
+  "gz": 380656,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/brain.2.81beeac7.bin",
+  "h": "d37e457be824c905b12ffdf020ff41f51014d2a520cb389d3fabb8a28df6b478",
+  "s": 118953,
+  "gz": 119011,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/content.bin",
+  "h": "e981ba02bcf22f63aca667aca30ab78fdaaa80a96a7b04cde6e1666395c45034",
+  "s": 22493,
+  "gz": 22521,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/deep.0.a4490410.bin",
+  "h": "3fce6f894332991e9d4aa27d4cf62f8504c95268dc5a92a8beddaf3ef65c0951",
+  "s": 300501,
+  "gz": 300614,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/deep.1.4fe0f8b2.bin",
+  "h": "e4620cf3e64e9c3fb879a01f8ac09d22b53338c50aca735e0b33dd3adb3d9b3f",
+  "s": 92532,
+  "gz": 92580,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/deep.2.55ee0be9.bin",
+  "h": "8d105012a2f30cf0deb591a6927f33eeed21b1e0c6c4bbbff57b1d3ae6970b7c",
+  "s": 29017,
+  "gz": 29045,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/fascia.0.0ddc9361.bin",
+  "h": "d35c4cbc66091407f9db095d5645ff2977f69795e21c5a55e2854d640df58895",
+  "s": 1047423,
+  "gz": 1047667,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/fascia.1.c8bdffda.bin",
+  "h": "8d897122506a7f5b10faebc913d01eeba308e44a3abd6d617a484990e37ee2cf",
+  "s": 275854,
+  "gz": 275957,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/fascia.2.36ecea59.bin",
+  "h": "ab47fe563ff7b472db1d0b449f3794dcc8f7d804852052784f4fe816c95e4fe4",
+  "s": 84193,
+  "gz": 84241,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/fat.0.5ff938a6.bin",
+  "h": "2386710cbc732c6c722ce003133d48d6abe9ca2177dc595f6abad248d8c99f08",
+  "s": 794275,
+  "gz": 794457,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/fat.1.b9f4bdc6.bin",
+  "h": "8722637e9950f30de7715a8c6c6c192c73b421ba1c746b70a2e5af260340f289",
+  "s": 307127,
+  "gz": 307240,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/fat.2.265a2480.bin",
+  "h": "fbd3fd722f87ba19b7a052343ff8e027f0ba547b2cd9e13699adaf2dc574dcd2",
+  "s": 290335,
+  "gz": 290443,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/heart.0.af14faba.bin",
+  "h": "3625819ea9eb6828f4637c3bd935ee57e48e880dd6e878ffbb7eb724954f0129",
+  "s": 244516,
+  "gz": 244609,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/heart.1.153f906c.bin",
+  "h": "339ea505ae40b8c322c5d74404012ed1670bbf22c51de7caf65ed031cca3dc1b",
+  "s": 48075,
+  "gz": 48108,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/heart.2.372b644f.bin",
+  "h": "7ad913c6886757c80cc9dc375bc59ccf251081ff6bb69388fd57beed27a767e0",
+  "s": 13177,
+  "gz": 13200,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/joint.0.89d2774b.bin",
+  "h": "0c6caf487cd73dfe22e64a82519bc949662b690e3cf72b54222ebc929be21feb",
+  "s": 724156,
+  "gz": 724396,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/joint.1.a64b4b53.bin",
+  "h": "0206767917abb70315d02b6e17de3584cc9ce894f53d0a55f7961d4a1d83c9fd",
+  "s": 174224,
+  "gz": 174297,
+  "g": "critical"
+ },
+ {
   "u": "./anatomy/hbd/atlas/joint.2.6f524a3a.bin",
   "h": "0dafb8b231202429484e4f4f58394e1b6b3ba7aab798c2105ac58dacdd66a0c2",
   "s": 56579,
   "gz": 56617,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/lines.79aced55.bin",
+  "h": "4a31023828bd1770bf22a5119d282e8259bd93286ded80971dbc9808c2ec0f16",
+  "s": 470695,
+  "gz": 470858,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/lymph.0.85b2c0a9.bin",
+  "h": "66e78e30bd21a48b7c4346123c41a175bc37c03c8dffcefd6678fd655cb94622",
+  "s": 315265,
+  "gz": 315383,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/lymph.1.d52cf630.bin",
+  "h": "2d82ba1e383a6695e39d6b97f1ecfae8769bd565fea268a236ef29119df3e10d",
+  "s": 112162,
+  "gz": 112207,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/lymph.2.ae828829.bin",
+  "h": "619add798efd89a451c9a019e86edf2d9cd50b28158fb99d6ad630f0fbcd617c",
+  "s": 25316,
+  "gz": 25344,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/muscle.0.4c653a6e.bin",
+  "h": "f3ad623e85ecfbdeccbafc828594c410135778de6b352f94d7b7af223bf1ff0a",
+  "s": 4942449,
+  "gz": 4943977,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/muscle.1.e5ffd2bb.bin",
+  "h": "9203e75ed7071fd45f7cbeefdb04e27059d8c0e3653c6e4774ad701c3ff2a28f",
+  "s": 3020537,
+  "gz": 3021480,
   "g": "critical"
  },
  {
@@ -483,10 +784,291 @@
   "g": "critical"
  },
  {
+  "u": "./anatomy/hbd/atlas/near.bin",
+  "h": "128c9f2314170ec2efd7ce734d53ae090147bf6ef29624ebb5bc6057dd2e8538",
+  "s": 61624,
+  "gz": 61662,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/nerve.0.6c4dfac4.bin",
+  "h": "b902f3ae35ef44238c63f7f6fa1fe241c8e15686857eedff1a03f70dd4f74bcf",
+  "s": 19452,
+  "gz": 19480,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/nerve.1.0c19ccde.bin",
+  "h": "eeaf006a06717c4d118eed0b1f0dd442fed2c8c6284f0434557705623a714a44",
+  "s": 5966,
+  "gz": 5989,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/nerve.2.44ca9f90.bin",
+  "h": "74e5134a8fac4cc7ed9dd29d999b25044cfe8ab404ef588ba9d8edf24a02b3e6",
+  "s": 901,
+  "gz": 924,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/organ.0.79a3b56b.bin",
+  "h": "e5f2e9eab29f6d790cc96d9f56eb48b51b8153f2cc12cd1112ed4424b611938d",
+  "s": 871116,
+  "gz": 871370,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/organ.1.db9d7354.bin",
+  "h": "7aa7bf0d9b8882bf32a0cf29303f3d0e58b829071536ed091004dc8ecaa00743",
+  "s": 263207,
+  "gz": 263249,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/organ.2.4859a934.bin",
+  "h": "f9025ca4e1ce9c0c701bd5ed19682e7074fc96063d652ef4f7b190200b927fa3",
+  "s": 151215,
+  "gz": 151283,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/patch.0.89d5406b.bin",
+  "h": "0d00046fe7663308b1cb9bd50ea4b91ca70921b680864f92e659d272c2e410c3",
+  "s": 134870,
+  "gz": 134905,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/patch.1.ce5ae90f.bin",
+  "h": "ca65363ee11991f241bb5acaf6adda136912e38adb4c5fe1ddd4e5030f75afdd",
+  "s": 40156,
+  "gz": 40189,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/patch.2.11d9d439.bin",
+  "h": "5511f505cea486a6b14f171a789ad83d8cdb5e8b6ac27ccec60f50e354402d05",
+  "s": 47168,
+  "gz": 47201,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/skin.0.8a904ec6.bin",
+  "h": "217e689f101a26db38a26395033567380a10b9cc65b3a861772d28c0b85305ae",
+  "s": 1050820,
+  "gz": 1051119,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/skin.1.8d7caebf.bin",
+  "h": "4bbc3306058f45bccd6483e73c4d71ae8901f77287eec9e7419b76667717e961",
+  "s": 213978,
+  "gz": 214024,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/skin.2.e4298d22.bin",
+  "h": "d8a58760b46f5f8eed285e269183da9146d35e798b9719bfe3b0f94b88d75f4e",
+  "s": 67724,
+  "gz": 67767,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/vein.0.459ed727.bin",
+  "h": "ec442190796aa076aedd02cfff1ff9e31715ee8f1390b8018fd47d4f79d86482",
+  "s": 7586,
+  "gz": 7609,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/vein.1.c6a23e66.bin",
+  "h": "89713ab466b45cb3346e85b4d61345457b729e6a0d5e81c3970b10357471ed52",
+  "s": 2229,
+  "gz": 2252,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/vein.2.69757024.bin",
+  "h": "05dd9abf39457a71719e5bfd92514e4cbaca68fb8fb1d093a9ebb7d7f5ee8178",
+  "s": 1220,
+  "gz": 1243,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/bone.webp",
+  "h": "bb56a06e45181c0aebd4009aa94cf3450bfd03ca652d44656fdfb6a9adca6277",
+  "s": 13550,
+  "gz": 13573,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/fascia.webp",
+  "h": "61b398ef20399f71dfa8f17d582a93f092023f42386a2aa7e05df2551922002c",
+  "s": 9074,
+  "gz": 9097,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/fat.webp",
+  "h": "03e0af2636958b3442f6e567a1fedbe0dd692c1724c6bbe6f595fe52fa7fb48c",
+  "s": 9088,
+  "gz": 9111,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/joint.webp",
+  "h": "3158ae84569d617c4abc5f7b04ea8855a7f084e7779062481e02c848e10ac343",
+  "s": 18572,
+  "gz": 18600,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/lymph.webp",
+  "h": "b0fa6d0e0ad83236d027e95ec8b97d9b1b793d68e1d59dcf3ff69c84a4795db4",
+  "s": 33774,
+  "gz": 33807,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/muscle.webp",
+  "h": "f3339a7d59c2ba4f4c887f4c38b4eb8262f9ae4f07dc5b356a0f6664d8ee0e0e",
+  "s": 13150,
+  "gz": 13173,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/nerve.webp",
+  "h": "8f7b98f57103360ce464c79e5e7cc7191db967c6d74f59ea6f2607ca0797985a",
+  "s": 23042,
+  "gz": 23070,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/organ.webp",
+  "h": "372efdd03901c40e9ef901a52b6f9cf3ce8a6528fbfe4dfb2bced973e8908393",
+  "s": 15544,
+  "gz": 15567,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/skin.webp",
+  "h": "c019306f05f1182824da6acd0bbab1ae2b2a09ade0831535d21c9fb16c60900d",
+  "s": 8254,
+  "gz": 8277,
+  "g": "critical"
+ },
+ {
   "u": "./anatomy/hbd/figures/start.webp",
   "h": "e2d68bbd312f8d1e6ee835993e2e1ff9c35d8a551d64c3ed6828f5db1594ebe9",
   "s": 35240,
   "gz": 35270,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/vessel.webp",
+  "h": "13caec6dfa63407f30364297ed3d2f91f464198fad68c180bbb0d1aaae71cfdc",
+  "s": 25166,
+  "gz": 25194,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/index.html",
+  "h": "b3142b89188aed86b6676c2fd666fd22e494651aeefadc3be185e5a6efea8ae6",
+  "s": 15418,
+  "gz": 6634,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/move.html",
+  "h": "b3142b89188aed86b6676c2fd666fd22e494651aeefadc3be185e5a6efea8ae6",
+  "s": 15418,
+  "gz": 6634,
+  "g": "critical",
+  "aliasOf": "./anatomy/hbd/index.html"
+ },
+ {
+  "u": "./anatomy/hbd/muscle-movements.json",
+  "h": "717dddd92d94cb29aae1f270bc2b958fc3d4a22861ca8e6aae3399cce008390e",
+  "s": 106254,
+  "gz": 16109,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/arteries.txt",
+  "h": "782835665a9a5b89869f1eb9b1a987070181c1529b76dbe91cbf585874ee0897",
+  "s": 11002,
+  "gz": 2170,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/bones.txt",
+  "h": "b6577d1292c00b1b2b57bc6d9e0e4301e644396881c83995a10ce0bd87391249",
+  "s": 7760,
+  "gz": 1951,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/brain.txt",
+  "h": "43a486b21e05ab9344fb8e6a8fc12d20ea55f279b7e821308e494d71f900e5da",
+  "s": 7796,
+  "gz": 1960,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/fat.txt",
+  "h": "f76284408e621207878363057585a0b27bed9fd06c40ea112917351f71c224a4",
+  "s": 2284,
+  "gz": 699,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/joints.txt",
+  "h": "265002e08e241a66d77857fadf4976b1f4f945c2fbe8dc7a47f0d3be6cf1b251",
+  "s": 12809,
+  "gz": 2380,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/lymph.txt",
+  "h": "8bbc210e645eb49ca84f634b6a218326d20069e71f2edd6022e53b9452704a63",
+  "s": 9884,
+  "gz": 2246,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/muscles.txt",
+  "h": "0cc54ee02dee12daab2c4ab0b76cc887b15a07d4e5db8161367694ea61837815",
+  "s": 22149,
+  "gz": 4458,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/nerves.txt",
+  "h": "874a2472cd3ac985ab5b322433e6dc7a3e7bd5c72960b1f291a593f44b075c15",
+  "s": 8280,
+  "gz": 1738,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/organs.txt",
+  "h": "b3ac5ccb0ca2e8b8b5395243f9b595d21cd20a0676e5afc596492515c2da03e2",
+  "s": 9460,
+  "gz": 2629,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/skin.txt",
+  "h": "866bc5138bdd784a6bf7207816724e49b18165899e9947b6798d691854eed23c",
+  "s": 4642,
+  "gz": 1111,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/names/veins.txt",
+  "h": "cd4da0aba7fa0f8eabdb4bb5d22dc4321f40d5bb10f3dfe2ec0d34969240a7f3",
+  "s": 5617,
+  "gz": 1381,
   "g": "critical"
  },
  {
@@ -865,6 +1447,13 @@
   "h": "fb8b4c4d04d62eb95f656b72c388c4a316125e4a8faae6f6a967e304eb3e8bb5",
   "s": 16254,
   "gz": 5763,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-home-shortcuts.js",
+  "h": "4456b771c44d3336768c58474d524d8a59263dc90ba46aa284d9b385a0dd2574",
+  "s": 4893,
+  "gz": 2057,
   "g": "optional"
  },
  {
