@@ -276,11 +276,11 @@
       ,'.an-sheet-handle{display:flex;align-items:center;gap:8px;min-height:44px;cursor:grab;touch-action:none;user-select:none}'
       ,'.an-sheet-handle i{flex:1;height:5px;border-radius:99px;background:var(--border)}'
       ,'.an-sheet-close{min-width:44px;min-height:44px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}'
-      ,'.an-studio-root[data-stage-mode=study] .apex238-panel{max-height:36dvh}'
-      ,'.an-studio-root[data-stage-mode=study] .an-drawer{max-height:36dvh}'
-      ,'.an-studio-root[data-stage-mode=move] .apex238-panel,.an-studio-root[data-stage-mode=move] .an-drawer{max-height:34dvh}'
-      ,'.an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:34dvh}'
-      ,'.an-studio-root[data-stage-mode=explore] .an-drawer{max-height:34dvh}'
+      ,'.an-studio-root[data-stage-mode=study] .apex238-panel{max-height:30dvh}'
+      ,'.an-studio-root[data-stage-mode=study] .an-drawer{max-height:30dvh}'
+      ,'.an-studio-root[data-stage-mode=move] .apex238-panel,.an-studio-root[data-stage-mode=move] .an-drawer{max-height:22dvh}'
+      ,'.an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:20dvh}'
+      ,'.an-studio-root[data-stage-mode=explore] .an-drawer{max-height:20dvh}'
       ,'.an-studio-root .apex238-panel,.an-studio-root .an-drawer{position:static!important;z-index:auto!important;opacity:1!important}'
       ,'.an-studio-root .apex238-panel .an-act button,.an-studio-root .an-card button{opacity:1!important;min-height:44px;white-space:normal;overflow:visible}'
       ,'.an-studio-root .an-drawer{overflow:auto!important;overscroll-behavior:contain;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}'
@@ -351,6 +351,11 @@
     root.classList.remove('an-studio'); root.classList.add('an-studio-root');
     root.classList.toggle('focus', !!prefs.focus);
     dedupe(root);
+    /* .33: spotter toggle created before the section bar existed sat as
+       its own 48px row squeezing the stage; file it into the bar. */
+    var spotTgl = root.querySelector(':scope > .an-spotter-toggle');
+    var secBar = root.querySelector(':scope > .apex-section-bar');
+    if (spotTgl && secBar) secBar.appendChild(spotTgl);
     /* Rescue originals moved into previous drawers (nav bars persist across
        system switches; wrap bars are recreated fresh and win over stale). */
     var rescued = {};
@@ -437,11 +442,13 @@
     layStatus.setAttribute('role', 'status');
     var layBox = el('div', null); layBox.dataset.layersChooser = '1';
     var layBusy = false;
+    var layVisCache = null;
     function layState(k) {
       var A = window.__anatomy; if (!A) return 'hide';
       var op = (A.layerOpacity && A.layerOpacity()[k]) || 1;
       if (k === A.curSys) {
-        var vis = A.parts.some(function (x) { return x.layer === k && x.visible; });
+        if (!layVisCache) { layVisCache = {}; A.parts.forEach(function (x) { if (x.visible) layVisCache[x.layer] = true; }); }
+        var vis = !!layVisCache[k];
         if (!vis) return 'hide';
         return op < 0.95 ? 'fade' : 'show';
       }
@@ -449,6 +456,7 @@
       return op < 0.95 ? 'fade' : 'show';
     }
     function paintLayers() {
+      layVisCache = null; /* one parts scan per paint, not one per layer */
       layBox.textContent = '';
       LAYERS.forEach(function (L) {
         var k = L[0], st = layState(k);
@@ -1004,11 +1012,20 @@
         var b = el('button', null, icon(TRAY[id][1]) + '<span>' + TRAY[id][0] + '</span>');
         b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.dataset.tray = id;
         b.onclick = function () {
+          /* .33 root (Fariss video): a stuck apex-hbd-open class hid every
+             drawer (display:none) while aria-pressed toggled — buttons
+             looked dead for seconds. Hiding now derives from the panel's
+             presence; clear any stale class defensively. */
+          if (!document.getElementById('apex-hbd-panel')) document.body.classList.remove('apex-hbd-open');
           var open = !drawers[id].hidden; closeDrawers();
-          if (!open) { var pp=root.querySelector('.apex238-panel'); if(pp) pp.hidden=true; drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') { paintSystems(); paintSub(); } if (id === 'layers') { paintLayers(); syncDepth();
-            /* perf root: peel status/preview scans every part; defer past
-               the tap frame so the button/drawer respond instantly. */
-            requestAnimationFrame(function () { if (!drawers.layers.hidden) { paintPeel(); paintViews(); } }); } if (id === 'tools') paintPlanes(); }
+          if (!open) { var pp=root.querySelector('.apex238-panel'); if(pp) pp.hidden=true; drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true');
+            /* perf: drawer paints first; heavy painters run after the tap
+               frame so the button responds instantly (no quality change). */
+            requestAnimationFrame(function () { if (drawers[id].hidden) return;
+              if (id === 'systems') { paintSystems(); paintSub(); }
+              if (id === 'layers') { paintLayers(); syncDepth(); paintPeel(); paintViews(); }
+              if (id === 'tools') paintPlanes();
+            }); }
         };
         tray.appendChild(b);
       });

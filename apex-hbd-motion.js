@@ -66,7 +66,7 @@
       '.hbd-role{display:flex;gap:8px;align-items:baseline;background:#241c3d;border:1px solid #3a2f5c;border-radius:12px;padding:8px 10px}' +
       '.hbd-role b{white-space:nowrap}' +
       /* Fariss .23 screenshot: atlas card interleaved with the muscle list. One panel only while HBD is open. */
-      'body.apex-hbd-open .an-card,body.apex-hbd-open .an-list,body.apex-hbd-open .apex238-panel,body.apex-hbd-open .an-drawer{display:none!important}';
+      'body:has(#apex-hbd-panel) .an-card,body:has(#apex-hbd-panel) .an-list,body:has(#apex-hbd-panel) .apex238-panel,body:has(#apex-hbd-panel) .an-drawer{display:none!important} /* .33 root: hiding derives from panel presence; a stuck body class after studio rebuild hid drawers forever (Fariss video) */';
     document.head.appendChild(s);
   }
   function entryButton() {
