@@ -1,0 +1,1361 @@
+{
+ "meta": {
+  "stage": "61",
+  "date": "2026-12-30",
+  "rule": "Every ar/en pair copied from existing code/data sources named in source; en=null where code has no English label. No invented translations.",
+  "sources": [
+   "apex-anatomy-studio.js",
+   "apex-hbd-motion.js (Arabic guide .52: MODES/LAYERS_AR/ROLES_AR/REGION_AR)",
+   "anatomy/hbd/muscle-movements.json (59 movements map)",
+   "apex-vt.js (SYSTEMS/JOINT_PRESETS/REGIONS/REGION_CATS/L() pairs)"
+  ],
+  "counts": {
+   "interface": 27,
+   "systems": 13,
+   "packs": 21,
+   "joints": 8,
+   "regions": 6,
+   "region_categories": 12,
+   "layers_studio": 13,
+   "layers_hbd_guide": 11,
+   "modes_hbd": 4,
+   "muscle_roles": 5,
+   "movement_regions": 11,
+   "movements": 59,
+   "planes_views": 18,
+   "controls_hbd_guide": 11,
+   "peel_views": 14
+  },
+  "total": 233
+ },
+ "categories": {
+  "interface": [
+   {
+    "ar": "الأنظمة",
+    "en": "Systems",
+    "source": "apex-anatomy-studio.js TRAY"
+   },
+   {
+    "ar": "الطبقات",
+    "en": "Layers",
+    "source": "apex-anatomy-studio.js TRAY"
+   },
+   {
+    "ar": "أدوات",
+    "en": "Tools",
+    "source": "apex-anatomy-studio.js TRAY"
+   },
+   {
+    "ar": "الأنظمة — اضغط لفتح النظام",
+    "en": null,
+    "source": "apex-anatomy-studio.js drawer title"
+   },
+   {
+    "ar": "الطبقات — إظهار/تعتيم/إخفاء",
+    "en": null,
+    "source": "apex-anatomy-studio.js drawer title (stage56)"
+   },
+   {
+    "ar": "المناطق",
+    "en": "Regions",
+    "source": "apex-vt.js regionBtn L()"
+   },
+   {
+    "ar": "المفاصل",
+    "en": "Joints",
+    "source": "apex-anatomy-studio.js heading"
+   },
+   {
+    "ar": "دراسة واختبارات",
+    "en": null,
+    "source": "apex-anatomy-studio.js tools group"
+   },
+   {
+    "ar": "أعضاء ووظائف",
+    "en": null,
+    "source": "apex-anatomy-studio.js tools group"
+   },
+   {
+    "ar": "العرض والبيانات",
+    "en": null,
+    "source": "apex-anatomy-studio.js tools group"
+   },
+   {
+    "ar": "قيد التحقق — مخفية حتى تثبت",
+    "en": null,
+    "source": "apex-anatomy-studio.js tools group"
+   },
+   {
+    "ar": "الحركة المتناسقة",
+    "en": "Coordinated movement",
+    "source": "apex-hbd-motion.js entry / apex-vt.js L()"
+   },
+   {
+    "ar": "دليل عربي",
+    "en": null,
+    "source": "apex-hbd-motion.js guide button"
+   },
+   {
+    "ar": "عضلة وحركاتها",
+    "en": null,
+    "source": "apex-hbd-motion.js chooser button"
+   },
+   {
+    "ar": "تشغيل نواة الحركة",
+    "en": null,
+    "source": "apex-hbd-motion.js consent"
+   },
+   {
+    "ar": "ابحث عن تركيب…",
+    "en": null,
+    "source": "apex-anatomy-studio.js search placeholder"
+   },
+   {
+    "ar": "ابحث بالعربية أو الإنجليزية",
+    "en": "Search Arabic or English",
+    "source": "apex-vt.js search placeholder L()"
+   },
+   {
+    "ar": "وضع التركيز",
+    "en": "Focus mode",
+    "source": "apex-anatomy-studio.js"
+   },
+   {
+    "ar": "تعليمي ملون",
+    "en": null,
+    "source": "apex-anatomy-studio.js color mode"
+   },
+   {
+    "ar": "واقعي",
+    "en": null,
+    "source": "apex-anatomy-studio.js color mode"
+   },
+   {
+    "ar": "استكشاف",
+    "en": "Explore",
+    "source": "apex-anatomy-studio.js stage mode (.57) / MODES"
+   },
+   {
+    "ar": "دراسة",
+    "en": "Study",
+    "source": "apex-anatomy-studio.js stage mode (.57)"
+   },
+   {
+    "ar": "حركة",
+    "en": "Move",
+    "source": "apex-anatomy-studio.js stage mode (.57) / MODES"
+   },
+   {
+    "ar": "إغلاق اللوحة",
+    "en": null,
+    "source": "apex-anatomy-studio.js sheet close (.57)"
+   },
+   {
+    "ar": "إظهار",
+    "en": "Show",
+    "source": "apex-anatomy-studio.js MODE_AR"
+   },
+   {
+    "ar": "تعتيم",
+    "en": "Fade",
+    "source": "apex-anatomy-studio.js MODE_AR"
+   },
+   {
+    "ar": "إخفاء",
+    "en": "Hide",
+    "source": "apex-anatomy-studio.js MODE_AR"
+   }
+  ],
+  "systems": [
+   {
+    "ar": "الهيكل العظمي",
+    "en": "Skeleton",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=skeleton"
+   },
+   {
+    "ar": "العضلات",
+    "en": "Muscles",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=muscles"
+   },
+   {
+    "ar": "المفاصل",
+    "en": "Joints",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=joints"
+   },
+   {
+    "ar": "القلب والأوعية",
+    "en": "Cardio",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=cardiovascular"
+   },
+   {
+    "ar": "الأعصاب",
+    "en": "Nervous",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=nervous"
+   },
+   {
+    "ar": "الهضمي",
+    "en": "Digestive",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=digestive"
+   },
+   {
+    "ar": "التنفسي",
+    "en": "Respiratory",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=respiratory"
+   },
+   {
+    "ar": "البولي",
+    "en": "Urinary",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=urinary"
+   },
+   {
+    "ar": "اللمفي ⚠ 3 فقط",
+    "en": "Lymphatic",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=lymphatic"
+   },
+   {
+    "ar": "الحسي",
+    "en": "Sensory",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=sensory"
+   },
+   {
+    "ar": "الصماء",
+    "en": "Endocrine",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=endocrine"
+   },
+   {
+    "ar": "الجلد",
+    "en": "Skin",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=skin"
+   },
+   {
+    "ar": "الطرف السفلي الدقيق",
+    "en": "Lower exact",
+    "source": "apex-vt.js SYSTEMS",
+    "note": "key=lower-exact"
+   }
+  ],
+  "packs": [
+   {
+    "ar": "الكل",
+    "en": "All",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=all"
+   },
+   {
+    "ar": "الجمجمة",
+    "en": "Skull",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=skull"
+   },
+   {
+    "ar": "العمود الفقري",
+    "en": "Spine",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=spine"
+   },
+   {
+    "ar": "القفص الصدري",
+    "en": "Thorax",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=thorax"
+   },
+   {
+    "ar": "الطرف العلوي",
+    "en": "Upper limb",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=upper"
+   },
+   {
+    "ar": "الطرف السفلي والحوض",
+    "en": "Lower limb & pelvis",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=lower"
+   },
+   {
+    "ar": "الرأس والرقبة",
+    "en": "Head & neck",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=head"
+   },
+   {
+    "ar": "الطرف السفلي",
+    "en": "Lower limb",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=leg"
+   },
+   {
+    "ar": "الجذع والظهر",
+    "en": "Trunk & back",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=trunk"
+   },
+   {
+    "ar": "المفاصل والأربطة",
+    "en": "Joints & ligaments",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=joints"
+   },
+   {
+    "ar": "القلب",
+    "en": "Heart",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=heart"
+   },
+   {
+    "ar": "الأوعية",
+    "en": "Vessels",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=vessels"
+   },
+   {
+    "ar": "الجهاز العصبي",
+    "en": "Nervous system",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=nervous"
+   },
+   {
+    "ar": "الجهاز الهضمي",
+    "en": "Digestive system",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=digestive"
+   },
+   {
+    "ar": "الجهاز التنفسي",
+    "en": "Respiratory system",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=respiratory"
+   },
+   {
+    "ar": "البولي والتناسلي",
+    "en": "Urinary & genital",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=urinary"
+   },
+   {
+    "ar": "الجهاز اللمفي",
+    "en": "Lymphatic system",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=lymphatic"
+   },
+   {
+    "ar": "العين والأذن",
+    "en": "Eye & ear",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=sensory"
+   },
+   {
+    "ar": "الغدد الصماء",
+    "en": "Endocrine glands",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=endocrine"
+   },
+   {
+    "ar": "الجلد والأنسجة الخارجية",
+    "en": "Skin & external",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=skin"
+   },
+   {
+    "ar": "أعصاب وأربطة وهلالات ولفافة وعقد",
+    "en": "Nerves, ligaments, menisci, fascia, nodes",
+    "source": "apex-vt.js SYSTEMS packs",
+    "note": "pack id=lower-exact"
+   }
+  ],
+  "joints": [
+   {
+    "ar": "الركبة",
+    "en": "Knee",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=knee"
+   },
+   {
+    "ar": "الكتف",
+    "en": "Shoulder",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=shoulder"
+   },
+   {
+    "ar": "المرفق",
+    "en": "Elbow",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=elbow"
+   },
+   {
+    "ar": "الورك",
+    "en": "Hip",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=hip"
+   },
+   {
+    "ar": "الكاحل",
+    "en": "Ankle",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=ankle"
+   },
+   {
+    "ar": "الرسغ",
+    "en": "Wrist",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=wrist"
+   },
+   {
+    "ar": "العمود الفقري",
+    "en": "Spine",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=spine"
+   },
+   {
+    "ar": "مفصل الفك",
+    "en": "Jaw joint",
+    "source": "apex-vt.js JOINT_PRESETS",
+    "note": "id=tmj"
+   }
+  ],
+  "regions": [
+   {
+    "ar": "الطرف العلوي",
+    "en": "Upper limb",
+    "source": "apex-vt.js REGIONS",
+    "note": "id=upper"
+   },
+   {
+    "ar": "الطرف السفلي",
+    "en": "Lower limb",
+    "source": "apex-vt.js REGIONS",
+    "note": "id=lower"
+   },
+   {
+    "ar": "الرأس والرقبة",
+    "en": "Head & neck",
+    "source": "apex-vt.js REGIONS",
+    "note": "id=head"
+   },
+   {
+    "ar": "الصدر",
+    "en": "Thorax",
+    "source": "apex-vt.js REGIONS",
+    "note": "id=thorax"
+   },
+   {
+    "ar": "البطن والحوض",
+    "en": "Abdomen & pelvis",
+    "source": "apex-vt.js REGIONS",
+    "note": "id=abdomen"
+   },
+   {
+    "ar": "الظهر والعمود الفقري",
+    "en": "Back & spine",
+    "source": "apex-vt.js REGIONS",
+    "note": "id=back"
+   }
+  ],
+  "region_categories": [
+   {
+    "ar": "عظام",
+    "en": "bones",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "عضلات",
+    "en": "muscles",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "مفاصل وأربطة",
+    "en": "joints",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "أعصاب",
+    "en": "nerves",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "أوعية وقلب",
+    "en": "vessels",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "لمفي",
+    "en": "lymphatic",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "جلد",
+    "en": "skin",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "تنفسي",
+    "en": "respiratory",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "هضمي",
+    "en": "digestive",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "بولي وتناسلي",
+    "en": "urinary",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "غدد صماء",
+    "en": "endocrine",
+    "source": "apex-vt.js REGION_CATS"
+   },
+   {
+    "ar": "أعضاء حسية",
+    "en": "sensory",
+    "source": "apex-vt.js REGION_CATS"
+   }
+  ],
+  "layers_studio": [
+   {
+    "ar": "العظام",
+    "en": "skeleton",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "العضلات",
+    "en": "muscles",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "المفاصل والأربطة",
+    "en": "joints",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "القلب والأوعية",
+    "en": "cardiovascular",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "الأعصاب",
+    "en": "nervous",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "الهضمي",
+    "en": "digestive",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "التنفسي",
+    "en": "respiratory",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "البولي والتناسلي",
+    "en": "urinary",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "اللمفي",
+    "en": "lymphatic",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "الحسي",
+    "en": "sensory",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "الغدد الصماء",
+    "en": "endocrine",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "الجلد",
+    "en": "skin",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   },
+   {
+    "ar": "الطرف السفلي الدقيق",
+    "en": "lower-exact",
+    "source": "apex-anatomy-studio.js LAYERS",
+    "note": "en is the layer key; no English label in code"
+   }
+  ],
+  "layers_hbd_guide": [
+   {
+    "ar": "الجلد",
+    "en": "Skin",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "الدهن",
+    "en": "Fat",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "اللفافة",
+    "en": "Fascia",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "العضلات",
+    "en": "Muscles",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "الهيكل العظمي",
+    "en": "Skeleton",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "المفاصل",
+    "en": "Joints",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "الأوعية",
+    "en": "Vessels",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "الأعصاب",
+    "en": "Nerves",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "الأعضاء",
+    "en": "Organs",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "اللمفي",
+    "en": "Lymph",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   },
+   {
+    "ar": "عمق التقشير",
+    "en": "Depth",
+    "source": "apex-hbd-motion.js LAYERS_AR (guide .52)"
+   }
+  ],
+  "modes_hbd": [
+   {
+    "ar": "الاستكشاف",
+    "en": "Explore",
+    "source": "apex-hbd-motion.js MODES (guide .52)",
+    "note": "دوّر الجسم، اضغط أي تركيب لاسمه، وقشّر الطبقات."
+   },
+   {
+    "ar": "الحركة",
+    "en": "Move",
+    "source": "apex-hbd-motion.js MODES (guide .52)",
+    "note": "الحركات الـ59 بأدوار العضلات وتوقيتها."
+   },
+   {
+    "ar": "الدم",
+    "en": "Blood",
+    "source": "apex-hbd-motion.js MODES (guide .52)",
+    "note": "تتبّع جريان الدم في الأوعية والقلب."
+   },
+   {
+    "ar": "الإشارات",
+    "en": "Signals",
+    "source": "apex-hbd-motion.js MODES (guide .52)",
+    "note": "تتبّع إشارة العصب من الدماغ إلى العضلة."
+   }
+  ],
+  "muscle_roles": [
+   {
+    "ar": "تقصير",
+    "en": "Shortening",
+    "source": "apex-hbd-motion.js ROLES_AR (guide .52)",
+    "note": "العضلة تقصر وتسمك وهي تشدّ الحركة."
+   },
+   {
+    "ar": "تثبيت",
+    "en": "Holding",
+    "source": "apex-hbd-motion.js ROLES_AR (guide .52)",
+    "note": "العضلة ثابتة الطول تمسك الوضع ضد الجاذبية."
+   },
+   {
+    "ar": "إطالة متحكّمة",
+    "en": "Lengthening",
+    "source": "apex-hbd-motion.js ROLES_AR (guide .52)",
+    "note": "العضلة تطول وهي تشدّ، فتتحكم في العودة."
+   },
+   {
+    "ar": "تمدد",
+    "en": "Stretching",
+    "source": "apex-hbd-motion.js ROLES_AR (guide .52)",
+    "note": "عضلة معاكسة تُمدّ ولا تشدّ."
+   },
+   {
+    "ar": "راحة",
+    "en": "Resting",
+    "source": "apex-hbd-motion.js ROLES_AR (guide .52)",
+    "note": "لا عمل يذكر في هذه اللحظة."
+   }
+  ],
+  "movement_regions": [
+   {
+    "ar": "الرقبة",
+    "en": "Neck",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "لوح الكتف",
+    "en": "Shoulder blade",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الكتف",
+    "en": "Shoulder",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "المرفق والساعد",
+    "en": "Elbow and forearm",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الرسغ واليد",
+    "en": "Wrist and hand",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الجذع والتنفس",
+    "en": "Trunk and breathing",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الورك",
+    "en": "Hip",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الركبة",
+    "en": "Knee",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الكاحل والقدم",
+    "en": "Ankle and foot",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الفك والحلق",
+    "en": "Jaw and throat",
+    "source": "apex-hbd-motion.js REGION_AR"
+   },
+   {
+    "ar": "الجسم كله",
+    "en": "Whole body",
+    "source": "apex-hbd-motion.js REGION_AR"
+   }
+  ],
+  "movements": [
+   {
+    "ar": "رفع الرأس للأمام",
+    "en": "Lift the head forward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=nod; region=Neck; sides=both"
+   },
+   {
+    "ar": "إمالة الرأس للخلف",
+    "en": "Tip the head back",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=look-up; region=Neck; sides=both"
+   },
+   {
+    "ar": "تدوير الرأس",
+    "en": "Turn the head",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=turn-head; region=Neck; sides=one"
+   },
+   {
+    "ar": "إمالة الرأس جانباً",
+    "en": "Tilt the head",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=tilt-head; region=Neck; sides=one"
+   },
+   {
+    "ar": "رفع الكتفين",
+    "en": "Shrug",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=shrug; region=Shoulder blade; sides=both"
+   },
+   {
+    "ar": "سحب لوحي الكتف للخلف",
+    "en": "Draw the shoulder blades back",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=squeeze-back; region=Shoulder blade; sides=both"
+   },
+   {
+    "ar": "المد للأمام",
+    "en": "Reach forward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=reach; region=Shoulder blade; sides=both"
+   },
+   {
+    "ar": "ضغط الكتفين للأسفل",
+    "en": "Press the shoulders down",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=press-down; region=Shoulder blade; sides=both"
+   },
+   {
+    "ar": "رفع الذراع جانباً",
+    "en": "Raise the arm to the side",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=raise-side; region=Shoulder; sides=one"
+   },
+   {
+    "ar": "رفع الذراع للأمام",
+    "en": "Raise the arm forward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=raise-front; region=Shoulder; sides=one"
+   },
+   {
+    "ar": "سحب الذراع للخلف",
+    "en": "Draw the arm back",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=draw-back; region=Shoulder; sides=one"
+   },
+   {
+    "ar": "السحب من فوق الرأس",
+    "en": "Pull down from overhead",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=pull-down; region=Shoulder; sides=both"
+   },
+   {
+    "ar": "تقريب الذراع عبر الجسم",
+    "en": "Bring the arm across",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=hug; region=Shoulder; sides=one"
+   },
+   {
+    "ar": "فتح الذراعين واسعاً",
+    "en": "Open the arms wide",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=open-arms; region=Shoulder; sides=both"
+   },
+   {
+    "ar": "تدوير الذراع للخارج",
+    "en": "Turn the arm outward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=turn-out; region=Shoulder; sides=one"
+   },
+   {
+    "ar": "تدوير الذراع للداخل",
+    "en": "Turn the arm inward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=turn-in; region=Shoulder; sides=one"
+   },
+   {
+    "ar": "الدفع فوق الرأس",
+    "en": "Press overhead",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=press-up; region=Shoulder; sides=both"
+   },
+   {
+    "ar": "الدفع للأمام",
+    "en": "Push forward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=push; region=Shoulder; sides=both"
+   },
+   {
+    "ar": "ثني المرفق",
+    "en": "Bend the elbow",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=curl; region=Elbow and forearm; sides=one"
+   },
+   {
+    "ar": "بسط المرفق",
+    "en": "Straighten the elbow",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=straighten-elbow; region=Elbow and forearm; sides=one"
+   },
+   {
+    "ar": "استلقاء الساعد",
+    "en": "Turn the palm up",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=palm-up; region=Elbow and forearm; sides=one"
+   },
+   {
+    "ar": "كبّ الساعد",
+    "en": "Turn the palm down",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=palm-down; region=Elbow and forearm; sides=one"
+   },
+   {
+    "ar": "ثني الرسغ",
+    "en": "Bend the wrist",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=wrist-bend; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "بسط الرسغ",
+    "en": "Bend the wrist back",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=wrist-back; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "إمالة اليد نحو الإبهام",
+    "en": "Tilt the hand toward the thumb",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=wrist-thumbward; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "إمالة اليد نحو الخنصر",
+    "en": "Tilt the hand toward the little finger",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=wrist-outward; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "قبض اليد",
+    "en": "Make a fist",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=fist; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "فتح اليد",
+    "en": "Open the hand",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=open-hand; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "ثني مفاصل الأصابع",
+    "en": "Bend at the knuckles",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=knuckles; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "تبعيد الأصابع",
+    "en": "Spread the fingers",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=spread; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "لمس الإبهام للخنصر",
+    "en": "Touch thumb to little finger",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=pinch; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "ضغط الإبهام على اليد",
+    "en": "Press the thumb to the hand",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=key-grip; region=Wrist and hand; sides=one"
+   },
+   {
+    "ar": "ثني الجذع للأمام",
+    "en": "Curl the trunk forward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=curl-up; region=Trunk and breathing; sides=whole"
+   },
+   {
+    "ar": "بسط الظهر",
+    "en": "Straighten the back",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=straighten-back; region=Trunk and breathing; sides=whole"
+   },
+   {
+    "ar": "الانحناء جانباً",
+    "en": "Bend to the side",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=side-bend; region=Trunk and breathing; sides=one"
+   },
+   {
+    "ar": "لفّ الجذع",
+    "en": "Twist the trunk",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=twist; region=Trunk and breathing; sides=one"
+   },
+   {
+    "ar": "الشهيق",
+    "en": "Breathe in",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=breathe-in; region=Trunk and breathing; sides=whole"
+   },
+   {
+    "ar": "الزفير القوي",
+    "en": "Breathe out hard",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=breathe-out; region=Trunk and breathing; sides=whole"
+   },
+   {
+    "ar": "رفع الركبة",
+    "en": "Lift the knee",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=knee-lift; region=Hip; sides=one"
+   },
+   {
+    "ar": "أرجحة الساق للخلف",
+    "en": "Swing the leg back",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=kick-back; region=Hip; sides=one"
+   },
+   {
+    "ar": "تبعيد الساق",
+    "en": "Swing the leg out",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=leg-out; region=Hip; sides=one"
+   },
+   {
+    "ar": "تقريب الساق",
+    "en": "Squeeze the leg inward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=leg-in; region=Hip; sides=one"
+   },
+   {
+    "ar": "تدوير الفخذ للخارج",
+    "en": "Turn the thigh outward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=thigh-out; region=Hip; sides=one"
+   },
+   {
+    "ar": "تدوير الفخذ للداخل",
+    "en": "Turn the thigh inward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=thigh-in; region=Hip; sides=one"
+   },
+   {
+    "ar": "بسط الركبة",
+    "en": "Straighten the knee",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=knee-straight; region=Knee; sides=one"
+   },
+   {
+    "ar": "ثني الركبة",
+    "en": "Bend the knee",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=knee-bend; region=Knee; sides=one"
+   },
+   {
+    "ar": "الوقوف على الأصابع",
+    "en": "Rise onto the toes",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=heel-raise; region=Ankle and foot; sides=both"
+   },
+   {
+    "ar": "رفع القدم لأعلى",
+    "en": "Pull the foot up",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=foot-up; region=Ankle and foot; sides=one"
+   },
+   {
+    "ar": "قلب باطن القدم للداخل",
+    "en": "Turn the sole inward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=sole-in; region=Ankle and foot; sides=one"
+   },
+   {
+    "ar": "قلب باطن القدم للخارج",
+    "en": "Turn the sole outward",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=sole-out; region=Ankle and foot; sides=one"
+   },
+   {
+    "ar": "ثني أصابع القدم",
+    "en": "Curl the toes",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=toe-curl; region=Ankle and foot; sides=one"
+   },
+   {
+    "ar": "رفع أصابع القدم",
+    "en": "Lift the toes",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=toe-lift; region=Ankle and foot; sides=one"
+   },
+   {
+    "ar": "فتح الفم",
+    "en": "Open the mouth",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=open-mouth; region=Jaw and throat; sides=both"
+   },
+   {
+    "ar": "العضّ",
+    "en": "Bite",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=bite; region=Jaw and throat; sides=both"
+   },
+   {
+    "ar": "البلع",
+    "en": "Swallow",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=swallow; region=Jaw and throat; sides=both"
+   },
+   {
+    "ar": "خفض الحنجرة",
+    "en": "Lower the voice box",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=voice-low; region=Jaw and throat; sides=both"
+   },
+   {
+    "ar": "المشي",
+    "en": "Walk",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=walk; region=Whole body; sides=whole"
+   },
+   {
+    "ar": "القرفصاء",
+    "en": "Squat",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=squat; region=Whole body; sides=whole"
+   },
+   {
+    "ar": "الانحناء والرفع",
+    "en": "Hinge and lift",
+    "source": "anatomy/hbd/muscle-movements.json",
+    "note": "id=hinge; region=Whole body; sides=whole"
+   }
+  ],
+  "planes_views": [
+   {
+    "ar": "مستعرض",
+    "en": "Transverse",
+    "source": "apex-anatomy-studio.js plane buttons"
+   },
+   {
+    "ar": "سهمي",
+    "en": "Sagittal",
+    "source": "apex-anatomy-studio.js plane buttons"
+   },
+   {
+    "ar": "إكليلي",
+    "en": "Coronal",
+    "source": "apex-anatomy-studio.js plane buttons"
+   },
+   {
+    "ar": "المقطع",
+    "en": "Section",
+    "source": "apex-vt.js L()"
+   },
+   {
+    "ar": "اقلب المقطع",
+    "en": "Flip section",
+    "source": "apex-vt.js L()"
+   },
+   {
+    "ar": "إيقاف المقطع",
+    "en": null,
+    "source": "apex-anatomy-studio.js"
+   },
+   {
+    "ar": "أمامي",
+    "en": "Front",
+    "source": "apex-vt.js views L()"
+   },
+   {
+    "ar": "خلفي",
+    "en": "Back",
+    "source": "apex-vt.js views L()"
+   },
+   {
+    "ar": "جانب",
+    "en": "Side",
+    "source": "apex-vt.js views L()"
+   },
+   {
+    "ar": "علوي",
+    "en": "Top",
+    "source": "apex-vt.js views L()"
+   },
+   {
+    "ar": "قلب الاتجاه",
+    "en": "Flip",
+    "source": "apex-vt.js views L()"
+   },
+   {
+    "ar": "إعادة",
+    "en": "Reset",
+    "source": "apex-vt.js views L()"
+   },
+   {
+    "ar": "تباعد",
+    "en": "Explode",
+    "source": "apex-vt.js L()"
+   },
+   {
+    "ar": "شفافية",
+    "en": "Opacity",
+    "source": "apex-vt.js L()"
+   },
+   {
+    "ar": "مستوى المقطع",
+    "en": "Section level",
+    "source": "apex-vt.js L()"
+   },
+   {
+    "ar": "الأسماء",
+    "en": "Labels",
+    "source": "apex-vt.js L()"
+   },
+   {
+    "ar": "القائمة",
+    "en": "List",
+    "source": "apex-vt.js L()"
+   },
+   {
+    "ar": "عزل النظام",
+    "en": "Isolate system",
+    "source": "apex-vt.js L()"
+   }
+  ],
+  "controls_hbd_guide": [
+   {
+    "ar": "السرعة",
+    "en": "Speed",
+    "source": "apex-hbd-motion.js guide",
+    "note": "¼× / ½× / 1×"
+   },
+   {
+    "ar": "الوزن",
+    "en": "Weight",
+    "source": "apex-hbd-motion.js guide",
+    "note": "No weight / Light / Heavy"
+   },
+   {
+    "ar": "الجهة",
+    "en": "Side",
+    "source": "apex-hbd-motion.js guide",
+    "note": "Left / Right"
+   },
+   {
+    "ar": "المراحل",
+    "en": "Move / Hold / Return",
+    "source": "apex-hbd-motion.js guide"
+   },
+   {
+    "ar": "إيقاف وتشغيل",
+    "en": "Pause / Play",
+    "source": "apex-hbd-motion.js guide"
+   },
+   {
+    "ar": "قائمة الحركات",
+    "en": "Movements",
+    "source": "apex-hbd-motion.js guide messages"
+   },
+   {
+    "ar": "ابحث في الجسم",
+    "en": "Search the body",
+    "source": "apex-hbd-motion.js guide messages"
+   },
+   {
+    "ar": "الإعدادات",
+    "en": "Settings",
+    "source": "apex-hbd-motion.js guide messages",
+    "note": "Lighter / Finest"
+   },
+   {
+    "ar": "يمين",
+    "en": "Right",
+    "source": "apex-hbd-motion.js side note"
+   },
+   {
+    "ar": "يسار",
+    "en": "Left",
+    "source": "apex-hbd-motion.js side note"
+   },
+   {
+    "ar": "جهد",
+    "en": null,
+    "source": "apex-hbd-motion.js movement effort label"
+   }
+  ],
+  "peel_views": [
+   {
+    "ar": "تقشير العضلات — طبقات عمق مصنفة تشريحيًا (تقريبية)",
+    "en": null,
+    "source": "apex-anatomy-studio.js peel heading"
+   },
+   {
+    "ar": "سطحية",
+    "en": null,
+    "source": "apex-anatomy-studio.js peel tiers"
+   },
+   {
+    "ar": "متوسطة",
+    "en": null,
+    "source": "apex-anatomy-studio.js peel tiers"
+   },
+   {
+    "ar": "عميقة",
+    "en": null,
+    "source": "apex-anatomy-studio.js peel tiers"
+   },
+   {
+    "ar": "الأعمق",
+    "en": null,
+    "source": "apex-anatomy-studio.js peel tiers"
+   },
+   {
+    "ar": "الجسم كله",
+    "en": "Whole body",
+    "source": "apex-anatomy-studio.js peel regions / REGION_AR"
+   },
+   {
+    "ar": "الرأس والرقبة",
+    "en": "Head & neck",
+    "source": "apex-anatomy-studio.js peel regions"
+   },
+   {
+    "ar": "الجذع",
+    "en": null,
+    "source": "apex-anatomy-studio.js peel regions"
+   },
+   {
+    "ar": "الطرف العلوي",
+    "en": "Upper limb",
+    "source": "apex-anatomy-studio.js peel regions"
+   },
+   {
+    "ar": "الطرف السفلي",
+    "en": "Lower limb",
+    "source": "apex-anatomy-studio.js peel regions"
+   },
+   {
+    "ar": "العروض المحفوظة",
+    "en": null,
+    "source": "apex-anatomy-studio.js saved views"
+   },
+   {
+    "ar": "احفظ العرض الحالي",
+    "en": null,
+    "source": "apex-anatomy-studio.js"
+   },
+   {
+    "ar": "تصدير العروض",
+    "en": null,
+    "source": "apex-anatomy-studio.js"
+   },
+   {
+    "ar": "استيراد العروض",
+    "en": null,
+    "source": "apex-anatomy-studio.js"
+   }
+  ]
+ }
+}
