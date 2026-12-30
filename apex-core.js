@@ -1415,13 +1415,23 @@ function ensureSplitButton(view) {
     /* perf (Fariss lag): ignore churn inside the anatomy stage/canvas
        and label layer — the split button never lives there, and scanning
        #view on every frame mutation hung the main viewer buttons. */
+    /* perf root (Fariss buttons hang .28): only structural arrivals that
+       can drop/move the split button matter; drawer/label/card churn
+       must never scan #view or force layout (getBoundingClientRect). */
     let relevant = false;
-    for (const m of muts) { const t = m.target; if (t && t.closest && t.closest('.an-stage,.an-tray,.an-drawer,canvas')) continue; relevant = true; break; }
-    if (!relevant) return;
+    for (const m of muts) {
+      for (const n of [...m.addedNodes, ...m.removedNodes]) {
+        if (n.nodeType !== 1) continue;
+        if (n.matches('.apex-split-open,.an-top,.page-head,.an-root,#view') ||
+            n.querySelector('.apex-split-open,.an-top,.page-head')) { relevant = true; break; }
+      }
+      if (relevant) break;
+    }
+    if (!relevant || queued) return;
     const cur = document.getElementById('view') || view;
     const curBtn = cur.querySelector('.apex-split-open');
-    if (queued || cur.querySelector('.doc-split')) return;
-    if (curBtn && !(cur.querySelector('.an-top') && curBtn.getBoundingClientRect().width === 0)) return;
+    if (cur.querySelector('.doc-split')) return;
+    if (curBtn && curBtn.isConnected && !curBtn.closest('[hidden]')) return;
     queued = true;
     requestAnimationFrame(() => { queued = false; ensureSplitButton(document.getElementById('view') || view); });
   });
@@ -1431,7 +1441,7 @@ function ensureSplitButton(view) {
   const existingSplit = view.querySelector('.apex-split-open');
   if (existingSplit) { // move button to visible studio top bar
     const top = view.querySelector('.an-top');
-    if (top && !top.contains(existingSplit) && existingSplit.getBoundingClientRect().width === 0) top.appendChild(existingSplit);
+    if (top && !top.contains(existingSplit) && existingSplit.closest('[hidden]')) top.appendChild(existingSplit); /* perf: no layout read */
     return;
   }
   if (view.querySelector('.doc-split')) return; // reader/player has its own

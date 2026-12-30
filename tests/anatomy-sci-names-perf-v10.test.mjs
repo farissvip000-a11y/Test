@@ -21,7 +21,7 @@ ok(vt.includes('_uCache'), 'uniform locations cached');
 ok(vt.includes('gl.disable(gl.BLEND); gl.uniform3fv'), 'opaque pass without blend');
 ok(vt.includes('gl.enable(gl.BLEND); gl.depthMask(false)'), 'blend only in ghost pass');
 const core = readFileSync(new URL('../apex-core.js', import.meta.url), 'utf8');
-ok(core.includes("closest('.an-stage,.an-tray,.an-drawer,canvas')"), 'split observer ignores stage churn');
+ok(core.includes("n.matches('.apex-split-open,.an-top,.page-head,.an-root,#view')"), 'split observer relevance-gated, no layout read');
 const v34 = readFileSync(new URL('../apex-v5234.js', import.meta.url), 'utf8');
 ok(v34.includes('once per batch'), 'v5234 observer batched');
 console.log(`anatomy-sci-names-perf-v10 PASS ${n}/${n}`);

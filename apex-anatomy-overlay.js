@@ -1851,8 +1851,22 @@ els.root.hidden = true;
       S.autoHidden = true; els.root.hidden = true; els.mini.hidden = true;
       cancelAnimationFrame(S.raf); S.raf = 0;
     } else if (vis && S.autoHidden) {
-      S.autoHidden = false; els.root.hidden = false; ensureLoop();
+      /* Fariss: passing back must not reopen; explicit chip tap only. */
+      S.autoHidden = false; close(); scan();
     }
+  }
+  function savedChip(root, show) {
+    var chip = root && root.querySelector(':scope > .axo-saved-chip');
+    if (!show) { if (chip) chip.remove(); return; }
+    if (chip) return;
+    chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'axo-saved-chip';
+    chip.textContent = 'استدعِ المحفوظ';
+    chip.setAttribute('aria-label', 'استدعِ المجسم المحفوظ لهذه الصفحة');
+    chip.style.cssText = 'position:absolute;inset-inline-end:10px;bottom:76px;z-index:30;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:var(--text,#111);font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+    chip.onclick = function () { chip.remove(); open({ root: root }); };
+    if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
+    root.appendChild(chip);
   }
   function scan() {
     document.querySelectorAll('.pdf-viewer, .ppt-viewer').forEach(inject);
@@ -1861,11 +1875,20 @@ els.root.hidden = true;
     if (!root || !readerVisible(root)) { autoKey = null; return; }
     var saved = savedForPage(root);
     if (dismissedKey && (!saved || saved.key !== dismissedKey)) dismissedKey = null;
-    if (!saved || saved.key === dismissedKey || saved.key === autoKey) return;
-    autoKey = saved.key;
-    open({ root: root });
+    /* Fariss video: saved summon must NEVER auto-open on pass/scroll/page.
+       Only an explicit tap on the «استدعِ المحفوظ» chip opens it. */
+    savedChip(root, !!saved && saved.key !== dismissedKey);
   }
-  var mo = new MutationObserver(function () { scan(); });
+  var scanQueued = false;
+  var mo = new MutationObserver(function (muts) {
+    /* perf root: scan only when a reader arrives/leaves or summon open;
+       drawer/label churn in the main viewer must not rescan the DOM. */
+    var relevant = S.open || muts.some(function (m) { return [...m.addedNodes, ...m.removedNodes].some(function (n) {
+      return n.nodeType === 1 && (n.matches('.pdf-viewer,.ppt-viewer') || n.querySelector('.pdf-viewer,.ppt-viewer')); }); });
+    if (!relevant || scanQueued) return;
+    scanQueued = true;
+    requestAnimationFrame(function () { scanQueued = false; scan(); });
+  });
   function start() {
     css(); scan();
     mo.observe(document.body, { childList: true, subtree: true });
