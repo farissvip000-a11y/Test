@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "5828ac3694e525e243a2ca9c11a5504815131cd8",
+ "zolai_report_path": "outbox/report-10-pectoralis-match-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:23:25Z",
+ "report_content_sha": "07955557ea68763e47a81ab9434419aa77d21299b6b482c142dfd4985e738bf0",
+ "report_blob_sha": "03cdf9e94e65b05efd88ef7f2758cc78376ac500",
+ "gate_checked_at": "2026-12-30T04:23:27.726039+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.15",
+ "base_commit": "56a0210c5d96d496a8a2bad6d71d2810e43f41b2",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.15"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.15"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "pectoralis-match 12/12",
+  "report_path": "outbox/report-10-pectoralis-match-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

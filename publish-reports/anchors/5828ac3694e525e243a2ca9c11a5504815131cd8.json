@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "5828ac3694e525e243a2ca9c11a5504815131cd8",
+ "zolai_report_path": "outbox/report-10-pectoralis-match-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:23:25Z",
+ "report_content_sha": "07955557ea68763e47a81ab9434419aa77d21299b6b482c142dfd4985e738bf0",
+ "report_blob_sha": "03cdf9e94e65b05efd88ef7f2758cc78376ac500",
+ "gate_checked_at": "2026-12-30T04:23:27.725645+00:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
