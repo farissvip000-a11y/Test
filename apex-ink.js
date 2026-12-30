@@ -190,6 +190,11 @@
   }
   let lastSig = '';
   function sync() {
+    /* perf root (Fariss buttons hang): pen is off in the anatomy viewer —
+       never scan every img/canvas with layout reads there. */
+    if (mode === 'off' && !paper && document.body.classList.contains('anatomy-route')) {
+      bar.classList.remove('on'); cv.style.display = 'none'; target = null; return;
+    }
     /* perf: reuse cached target while connected+visible; findTarget scans
        every video/img/canvas with layout reads, so run it only when the
        cached one is gone. Skip redraw when geometry+strokes unchanged. */

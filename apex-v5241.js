@@ -203,7 +203,16 @@
       }
     });
   }
-  var mo = new MutationObserver(relabelChip);
+  var relabelQueued = false;
+  var mo = new MutationObserver(function (muts) {
+    /* perf root: relabel only when a button/tools bar actually arrives,
+       coalesced — never scan all anatomy buttons per mutation batch. */
+    var relevant = muts.some(function (m) { return [...m.addedNodes].some(function (n) {
+      return n.nodeType === 1 && (n.matches('button,.apex235-tools,.an-root') || n.querySelector('button,.apex235-tools')); }); });
+    if (!relevant || relabelQueued) return;
+    relabelQueued = true;
+    requestAnimationFrame(function () { relabelQueued = false; relabelChip(); });
+  });
   function boot() { relabelChip(); mo.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') addEventListener('DOMContentLoaded', boot); else boot();
   window.__apexHeart240 = window.__apexHeart241 = { open: openHeart, stations: STATIONS.length,

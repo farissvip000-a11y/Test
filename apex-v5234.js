@@ -67,9 +67,12 @@
       if (m.target && m.target.closest && m.target.closest('.an-stage,.an-tray,.an-drawer,canvas')) continue;
       if (m.type === 'childList') m.addedNodes.forEach(scrub);
     }
-    if (anatomy) { ensureSpotterToggle(); hideFloaters(); }
+    var addedRelevant = muts.some(function (m) { return [...m.addedNodes].some(function (n) {
+      return n.nodeType === 1 && (n.matches('.an-root,#apex-ai-fab,.fp-root,#apex-excellence-fab,#apex233-btn,.pdf-viewer,.ppt-viewer') ||
+        n.querySelector('.an-root,#apex-ai-fab,.fp-root,#apex-excellence-fab,#apex233-btn,.pdf-viewer,.ppt-viewer')); }); });
+    if (anatomy && addedRelevant) { ensureSpotterToggle(); hideFloaters(); }
     // Phase2: floaters never cover PDF/PPT reader content; restore on exit.
-    var r = !!document.querySelector('.pdf-viewer,.ppt-viewer');
+    var r = addedRelevant && !!document.querySelector('.pdf-viewer,.ppt-viewer'); /* perf: no reader scan per batch */
     if (r) { readerOn = true; hideFloaters(); }
     else if (readerOn) { readerOn = false; syncRoute(); }
   });
