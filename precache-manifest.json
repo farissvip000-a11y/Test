@@ -1,324 +1,324 @@
 [
  {
   "u": "./index.html",
-  "h": "c79d11e2adc7f412b9e64b5807d39c66f8db30c4d8ff59c57955119c87e085c5",
+  "h": "8b13df52221ec96902c62d78065b8b75e5a98d8c31a2f2a735b4ccb540e55f1e",
   "s": 143496,
-  "gz": 42179,
+  "gz": 42410,
   "g": "shell"
  },
  {
   "u": "./manifest.json",
   "h": "f6e18b4dc8feb29818a65352a8156b73c8bfa42b9834c6f9bc62459bf60f94dd",
   "s": 2302,
-  "gz": 830,
+  "gz": 845,
   "g": "shell"
  },
  {
   "u": "./build.json",
-  "h": "7fc999dd3c8cb2a089fe2c2c8dc70222e18b678175b60bcbea797e1c27bbe181",
+  "h": "1d79844f42d631e8f07b1b06259bdb3b09cba952ec2790fcb1a7955bf9adfb95",
   "s": 42,
-  "gz": 57,
+  "gz": 59,
   "g": "shell"
  },
  {
   "u": "./apex-design.css",
   "h": "402bd62b8720f798baa1463db478a98271cdbf02a21744021472ff05c14717da",
   "s": 82264,
-  "gz": 20365,
+  "gz": 20417,
   "g": "critical"
  },
  {
   "u": "./apex-v5400.css",
   "h": "8c0a1c7d18c0fbb216792afb72952d937af2423485e5391dc5b5219905630a24",
   "s": 51775,
-  "gz": 11720,
+  "gz": 11751,
   "g": "critical"
  },
  {
   "u": "./apex-ui-v5419.css",
   "h": "dbf4694c9a9fac63c9d4d046ffb523cb2b48659691a79ed1ad048dc79043ad2c",
   "s": 32005,
-  "gz": 9830,
+  "gz": 9850,
   "g": "critical"
  },
  {
   "u": "./apex-v5233.css",
   "h": "86aa6d16828c4cc5f43f572a23a94330391163df5de8215372b7a6bc259e61d6",
   "s": 5847,
-  "gz": 1740,
+  "gz": 1733,
   "g": "critical"
  },
  {
   "u": "./apex-v5233.js",
   "h": "60389c0bfccbac8c5cf7be678b6a1034af86f70fdf2eee97df76e330064e5446",
   "s": 60539,
-  "gz": 21446,
+  "gz": 21662,
   "g": "critical"
  },
  {
   "u": "./apex-v5234.css",
   "h": "0c780b03f4ffb36a78697efb8657ea1dd65fff0de8f5661923a356cdaa655575",
   "s": 4144,
-  "gz": 1433,
+  "gz": 1435,
   "g": "critical"
  },
  {
   "u": "./apex-v5234.js",
-  "h": "d4704fb23abf2d605c728cbb82c32f19b2eba4a0c844fbcf773b56492845da93",
-  "s": 3860,
-  "gz": 1601,
+  "h": "0160427fa0b242f485a0f2704f7cff152434c8ac5f40114d428f85b78e58a7ff",
+  "s": 4138,
+  "gz": 1723,
   "g": "critical"
  },
  {
   "u": "./apex-v5235.css",
   "h": "641523dc6b930db3ab7d3159b06e3a01ca215f4536123fb06ed30f2d68a54460",
   "s": 2453,
-  "gz": 992,
+  "gz": 989,
   "g": "critical"
  },
  {
   "u": "./apex-v5235.js",
   "h": "29d0876b9bfd5b4bac86fc05a9ec05612ee80892522cc8df23ed48583cfb6776",
   "s": 26154,
-  "gz": 9828,
+  "gz": 9916,
   "g": "critical"
  },
  {
   "u": "./apex-v5236.css",
   "h": "87b41437ece79f73e2318dc192def27669278e73646f7887e9810fc18afa1a86",
   "s": 1580,
-  "gz": 707,
+  "gz": 704,
   "g": "critical"
  },
  {
   "u": "./apex-v5236.js",
   "h": "0f22edc51cdd6952018df6037094053cfa43fcec5c9828c734b0ee02f075c402",
   "s": 43194,
-  "gz": 15759,
+  "gz": 15825,
   "g": "critical"
  },
  {
   "u": "./apex-v5237.css",
   "h": "9c8686f66ed209f0b1eea65089b76d1310e0b3461a595c2fb78c39ceda1b255a",
   "s": 1919,
-  "gz": 787,
+  "gz": 785,
   "g": "critical"
  },
  {
   "u": "./apex-v5237.js",
   "h": "2af4cbec43dde59ca81f17e2b89062bc32597ffdd5020d42872f80b173459a2a",
   "s": 62087,
-  "gz": 21172,
+  "gz": 21354,
   "g": "critical"
  },
  {
   "u": "./apex-v5238.css",
   "h": "1652e0b15d017e7b308041a1666548e894d801b05aa097f6e62fa470fb46c148",
   "s": 6868,
-  "gz": 2155,
+  "gz": 2151,
   "g": "critical"
  },
  {
   "u": "./apex-v5238.js",
   "h": "79ea01820caaba50545aec6f743f12db56de223cfe09bb55a77e948a2d756710",
   "s": 51788,
-  "gz": 18385,
+  "gz": 18569,
   "g": "critical"
  },
  {
   "u": "./apex-v5241.css",
   "h": "847a033ba67667a800ff3ec08a42588788a15a6ca521c78812a22e848d918ac0",
   "s": 489,
-  "gz": 316,
+  "gz": 315,
   "g": "critical"
  },
  {
   "u": "./apex-v5241.js",
   "h": "1f0cd7ef9f029e5f1e5f4b1b80b8ae3e78300f832e175c795232e0f5b3140b79",
   "s": 14916,
-  "gz": 5312,
+  "gz": 5377,
   "g": "critical"
  },
  {
   "u": "./apex-v5244.css",
   "h": "d269779bdcff358bca44f071429f6c83f8818d0ccb50dd27f62192e65b693299",
   "s": 98,
-  "gz": 110,
+  "gz": 109,
   "g": "critical"
  },
  {
   "u": "./apex-v5244.js",
   "h": "3c3f776d02f83cca3f95f2c5afba0e52f47f1ff9d05e858dfaf05462765e18e4",
   "s": 1847,
-  "gz": 957,
+  "gz": 959,
   "g": "critical"
  },
  {
   "u": "./apex-v5254.js",
   "h": "c1e461aba403f8cc3c7a5a02b11e04bbdcaf2b67d604a74d908cc5c8acf2993c",
   "s": 45400,
-  "gz": 14156,
+  "gz": 14184,
   "g": "critical"
  },
  {
   "u": "./apex-teacher-local.js",
   "h": "c20662426022e0103ee31cded1991b2f54cd0704b62de0c606343539677a4d2e",
   "s": 26258,
-  "gz": 9517,
+  "gz": 9604,
   "g": "critical"
  },
  {
   "u": "./apex-device-functions.js",
   "h": "eafc0a365ccb3897c7ce3916efdbdf4abb937b5bde47afdc504450024ff921f0",
   "s": 48523,
-  "gz": 16680,
+  "gz": 16771,
   "g": "critical"
  },
  {
   "u": "./apex-v5259.js",
   "h": "e6e13ffbcdf923936c98bde94f78ca2b3dfff7dcc47fd17a3f0d13d1c495a332",
   "s": 10441,
-  "gz": 4185,
+  "gz": 4193,
   "g": "critical"
  },
  {
   "u": "./apex-anatomy-overlay.js",
-  "h": "86aae5f0c4d9d7d3afa7a8e8bfa36bbf8bd769e68b78fc55910204da011a05d9",
-  "s": 129142,
-  "gz": 38200,
+  "h": "af5f88ca5757a0c4d8a6f650297f3fa35f05a0b6cab09e67ddab3dea2de9cd53",
+  "s": 132699,
+  "gz": 39401,
   "g": "critical"
  },
  {
   "u": "./apex-parity.js",
   "h": "2e8e5b874c89a34f73ad79da632f4b19bc12b8e623931d3b202a3dd24b2745b4",
   "s": 86370,
-  "gz": 26388,
+  "gz": 26600,
   "g": "critical"
  },
  {
   "u": "./apex-features100.js",
   "h": "4696c0edeb2190f9c25585a73b4d4a211f184bbe3761ff2dba2637449e2583e9",
   "s": 51523,
-  "gz": 18181,
+  "gz": 18290,
   "g": "critical"
  },
  {
   "u": "./apex-design-system.js",
   "h": "88c9b3a00ef8734311195b917ea91b2a4731145c67a317935048726ff1ff2037",
   "s": 9719,
-  "gz": 3876,
+  "gz": 3879,
   "g": "critical"
  },
  {
   "u": "./apex-anatomy-studio.js",
   "h": "af01768a5bd02b642fcf9395eadd222d918568e169db32d06cf05091795d9d6e",
   "s": 125450,
-  "gz": 35107,
+  "gz": 35372,
   "g": "critical"
  },
  {
   "u": "./apex-controls-max.css",
   "h": "02a4d9f8aefb8501ab6be3e859a69904a22623660e44844161e8d09b7cca6cc0",
   "s": 4744,
-  "gz": 1933,
+  "gz": 1913,
   "g": "critical"
  },
  {
   "u": "./apex-controls-max.js",
   "h": "498489eb6dab9aa65a21fb43a58c8fc82eec3add0ff1792376160ce4ea538a34",
   "s": 15689,
-  "gz": 5833,
+  "gz": 5874,
   "g": "critical"
  },
  {
   "u": "./apex-anatomy-overlay-index.json",
   "h": "149a019cbc04df3d64b02c57a3f742cd04c169fe0a56491cec0adb6915783906",
   "s": 470795,
-  "gz": 70205,
+  "gz": 70174,
   "g": "critical"
  },
  {
   "u": "./sameh-overlay-map.json",
   "h": "f6a92fa733fb890155be351549ed562f451a3b80aaaddd2af62efb4e27d023d6",
   "s": 273866,
-  "gz": 23552,
+  "gz": 23635,
   "g": "critical"
  },
  {
   "u": "./apex-gemini-gate.js",
   "h": "9bc0f726e82d18a0ca676a52db2c6d2a47161f5efd1bdd02b3cae458b138753f",
   "s": 24209,
-  "gz": 8186,
+  "gz": 8268,
   "g": "critical"
  },
  {
   "u": "./apex-gemini-parallel.js",
   "h": "6894a777198ea704445199f694c5d88b684bb9206fe08a927d8c862002e91b79",
   "s": 9348,
-  "gz": 3503,
+  "gz": 3512,
   "g": "critical"
  },
  {
   "u": "./apex-core.js",
-  "h": "45be7eec646c8e73a2af27a1f1db1ff677ff66f46606da50c13bc52960b501ac",
-  "s": 285066,
-  "gz": 91175,
+  "h": "fb0141fd1cd1719c3b7fd7d6e1162c155311d428ea740ff9f677d0c35ae7d9ae",
+  "s": 285349,
+  "gz": 91997,
   "g": "critical"
  },
  {
   "u": "./apex-library.js",
   "h": "3a9a16c163e67475ba0c4ea172c09197af2269d9b2b2d7c3fedc2b4ae6ce4854",
   "s": 696032,
-  "gz": 205883,
+  "gz": 207160,
   "g": "critical"
  },
  {
   "u": "./apex-study.js",
   "h": "ac182204ed67a22e62594cb33ba48ac3453c85980ab117fe8d3f91404692e9c2",
   "s": 349434,
-  "gz": 103765,
+  "gz": 104503,
   "g": "critical"
  },
  {
   "u": "./apex-ai.js",
   "h": "d19634fe7ddac04a452237505563e3ae6710d9538a14b73aaa19a6749937fe42",
   "s": 469595,
-  "gz": 145828,
+  "gz": 146800,
   "g": "critical"
  },
  {
   "u": "./apex-pptx.js",
   "h": "fb27c321a57b6bf4cb1bd0a649b5b5eaa1711d403d839383bc8e62d7e27ffa95",
   "s": 315479,
-  "gz": 192053,
+  "gz": 191689,
   "g": "critical"
  },
  {
   "u": "./apex-vendor.js",
   "h": "a67fe933b7b365f6b4d976637caf066e0a869db47143b7f7e04235e054f524be",
   "s": 97632,
-  "gz": 28383,
+  "gz": 28449,
   "g": "critical"
  },
  {
   "u": "./apex-voice.js",
   "h": "67d2d8ade99196281b40974616ae6302dd92826f6cb0aca807a965ae1972bf2d",
   "s": 60921,
-  "gz": 19860,
+  "gz": 20017,
   "g": "critical"
  },
  {
   "u": "./apex-vt.js",
-  "h": "5d529197530d29d346ced348a7ff01e1e587e151ad2878097a21e58d4258a123",
-  "s": 614502,
-  "gz": 192861,
+  "h": "bdf0c4d261371e294293c8d4d09314d7f88d4e33e7ddc612035d66f8365e60dd",
+  "s": 615118,
+  "gz": 194597,
   "g": "critical"
  },
  {
   "u": "./assets/vendor/pdfjs/wasm/jbig2.wasm",
   "h": "e6bee67724a7b5436fe8162638e3708cfc8d52b6342db69a49715e30ff27cfdc",
   "s": 104852,
-  "gz": 40337,
+  "gz": 40466,
   "g": "critical"
  },
  {
@@ -332,301 +332,301 @@
   "u": "./assets/icons/icon-maskable.svg",
   "h": "b96a317ec8ba92b38d4585f231688857faff501ef3a30851a7596dff6b057a89",
   "s": 92739,
-  "gz": 69994,
+  "gz": 69609,
   "g": "critical"
  },
  {
   "u": "./apex-muscle-oi-data.js",
   "h": "93cf0284831dc18f20226539de8af325445384403f8b811b63c5ab23a5fcaaa5",
   "s": 88989,
-  "gz": 17756,
+  "gz": 17815,
   "g": "optional"
  },
  {
   "u": "./apex-motion-session.js",
   "h": "f83a36491ca4c92ac8c3f4ad362f4dd9d8c9e6f1e13f21635a0ab54ed374b296",
   "s": 6582,
-  "gz": 2121,
+  "gz": 2120,
   "g": "optional"
  },
  {
   "u": "./apex-anatomy-part-tools.js",
   "h": "ec4dfa6f9e75ffcef84e5ac91fde7548d27edebe7ed2f441d280cb32e167ae5d",
   "s": 30332,
-  "gz": 8591,
+  "gz": 8668,
   "g": "optional"
  },
  {
   "u": "./apex-anatomy-peel.js",
   "h": "647762fdb10311d86bc4d126e8c8d8da4081c16546abc256d09327f9d37ef50b",
   "s": 21743,
-  "gz": 6857,
+  "gz": 6937,
   "g": "optional"
  },
  {
   "u": "./apex-anatomy-latin.js",
   "h": "e095c4643690020962e7b6de8b43f1bc449acdf564839d30d3b793373c5d90f5",
   "s": 40968,
-  "gz": 12616,
+  "gz": 12670,
   "g": "optional"
  },
  {
   "u": "./apex-anatomy-describe.js",
   "h": "0c95c21d074daddeac3e6038918563d4f06d0075a7028f5b3238b56c2f9a8ed0",
   "s": 75633,
-  "gz": 24449,
+  "gz": 24547,
   "g": "optional"
  },
  {
   "u": "./apex-anatomy-quality.js",
-  "h": "7b9ed4293134ea22423871f0f660d83e76fe5785bd0f0990edc88a317fb2a6b1",
-  "s": 19698,
-  "gz": 7690,
+  "h": "420e589cc209106c4856850b3f7ba04521bb2826e17b4d6c8cac24903ed07493",
+  "s": 19962,
+  "gz": 7880,
   "g": "optional"
  },
  {
   "u": "./apex-anatomy-complete.js",
   "h": "e7209602cc8bee9e4000fa7eb6a4cf78c89be3e81ce6e698430474a176908d19",
   "s": 43461,
-  "gz": 11580,
+  "gz": 11722,
   "g": "optional"
  },
  {
   "u": "./apex-identity-search.js",
-  "h": "988e7769705ab713279fb1d90edb1431982ee80e5f5a78ac60e5107aabc05b0b",
-  "s": 33321,
-  "gz": 11344,
+  "h": "3fdc5ebf6cbea68450db46a2bce2508eb1e8824a40c9de57bdc6668ac15d4c48",
+  "s": 33335,
+  "gz": 11415,
   "g": "optional"
  },
  {
   "u": "./apex-hbd-motion.js",
-  "h": "a523654674d9d3f10bdd953c0c3e052354aee3f6724f5e1b5dbfc1195c7ddacc",
-  "s": 53358,
-  "gz": 15585,
+  "h": "b1403159ca50c88a64b56a917f54919de4c88a96b15007738722b064e1a910a7",
+  "s": 53538,
+  "gz": 15729,
   "g": "optional"
  },
  {
   "u": "./anatomy/hbd/muscle-movements.json",
-  "h": "0aa8fb2cdd29be1fb5f7c0ccdd466766d6e296ccf7f6bff8b2e10420577e7d8d",
-  "s": 98247,
-  "gz": 14617,
+  "h": "604eaff783cbb8884bd328eb4e9df0cd93fc63f92df73e42b711787d608ce031",
+  "s": 101934,
+  "gz": 15343,
   "g": "optional"
  },
  {
   "u": "./apex-term-lens.js",
   "h": "87294684e541491354a0104e97ff9b954f5bb4c29359ef0f0c7d0336a53fc346",
   "s": 47979,
-  "gz": 15723,
+  "gz": 15850,
   "g": "optional"
  },
  {
   "u": "./apex-terms-anatomy.js",
   "h": "ce4d2585c5626358d88f3d18103161e783348dbfaf21afdcdb7f8bb9f13f4782",
   "s": 71834,
-  "gz": 18902,
+  "gz": 18896,
   "g": "optional"
  },
  {
   "u": "./apex-terms-physio.js",
   "h": "81d9460a0ca7d8e22d5ab0d8316ae30ea4cf806629cbe6e19e7581bd4ad237ab",
   "s": 82001,
-  "gz": 22070,
+  "gz": 22088,
   "g": "optional"
  },
  {
   "u": "./apex-terms-pharm.js",
   "h": "2a6a6c6ea319ea2faa0b14c67a2c31b0f36de0bb6b983dd145ccd90084cb42dc",
   "s": 72559,
-  "gz": 20201,
+  "gz": 20194,
   "g": "optional"
  },
  {
   "u": "./apex-terms-path.js",
   "h": "901bc6feef8fa50262151ca737cfa802acca1d877bc1484ef408c0f5953bc318",
   "s": 85340,
-  "gz": 24250,
+  "gz": 24238,
   "g": "optional"
  },
  {
   "u": "./apex-terms-clinical.js",
   "h": "2fbf02d4461ffd0db34d5e0febc6ae9fc7ecbb10d7e160cd2a128bdd4373ea9e",
   "s": 73054,
-  "gz": 21565,
+  "gz": 21547,
   "g": "optional"
  },
  {
   "u": "./apex-terms-misc.js",
   "h": "3eb308cb2b56602dbe24948fb0dee2260101112c254e1fab01e0490d1c7194fe",
   "s": 56707,
-  "gz": 18422,
+  "gz": 18431,
   "g": "optional"
  },
  {
   "u": "./apex-voice-saver.js",
   "h": "776c3fdad1df6661ee1555642cfb61d927bf1af3c56a9c94b8f0e166bae38649",
   "s": 15011,
-  "gz": 5954,
+  "gz": 6027,
   "g": "optional"
  },
  {
   "u": "./apex-video-link.js",
   "h": "92a6ba4aaf35901765d0a35c7f3a2b6a4bffb8ba406b8e70d9c5f6f18870d41c",
   "s": 22740,
-  "gz": 7441,
+  "gz": 7520,
   "g": "optional"
  },
  {
   "u": "./apex-notes-max.js",
   "h": "fca6872f761493dbd0ddc43a0b1d8e1af11869b4d12ac584fc8378c353f4c0d0",
   "s": 48221,
-  "gz": 14746,
+  "gz": 14869,
   "g": "optional"
  },
  {
   "u": "./apex-note-summon.js",
   "h": "39294b48aff42c349b5de77ba508288c2d125c35659c2ac702ec7cadbcc0f2c7",
   "s": 12359,
-  "gz": 4514,
+  "gz": 4553,
   "g": "optional"
  },
  {
   "u": "./apex-pick-study.js",
   "h": "5ea19caa913080a145a502e27b454bbb8be0a9aee7737e0a00f52abf2c652bc8",
   "s": 44869,
-  "gz": 13937,
+  "gz": 14056,
   "g": "optional"
  },
  {
   "u": "./apex-pick-video.js",
   "h": "149411c7cf103c896a65c9e037688b606e2f96763a87c3a3aa4e5db07a6d24ca",
   "s": 43729,
-  "gz": 13638,
+  "gz": 13754,
   "g": "optional"
  },
  {
   "u": "./apex-vt-max.js",
   "h": "7e8c2a796e89dcee2793faf6a1680b44c98a26989d74a72274de9acc464efdf2",
   "s": 16620,
-  "gz": 6412,
+  "gz": 6452,
   "g": "optional"
  },
  {
   "u": "./apex-pick-anatomy-notes.js",
   "h": "edcd029cbb50dae92148d77669323debf272e6deaa0b2315b19610d7f43ad2bd",
   "s": 79070,
-  "gz": 22897,
+  "gz": 23042,
   "g": "optional"
  },
  {
   "u": "./living-trial/vendor/three.module.js",
   "h": "76dea8151bc9352aef3528b4262e249b2604f62543828328db978d060d61a495",
   "s": 1272972,
-  "gz": 256378,
+  "gz": 256926,
   "g": "optional"
  },
  {
   "u": "./living-trial/vendor/addons/loaders/GLTFLoader.js",
   "h": "d073b438e6a07e1359741dd5d6c76c953420cc0d4fd84eb1bdde94315540e6a3",
   "s": 108522,
-  "gz": 23349,
+  "gz": 23411,
   "g": "optional"
  },
  {
   "u": "./living-trial/vendor/addons/controls/OrbitControls.js",
   "h": "5a44a9e86a2a0fb11933eed69bc2cd33c76a496854c1aed6ed776efa87d7b064",
   "s": 29868,
-  "gz": 6468,
+  "gz": 6476,
   "g": "optional"
  },
  {
   "u": "./living-trial/vendor/addons/libs/meshopt_decoder.module.js",
   "h": "01f48524f4bac6141eaba07e94cc36e7ee56f311796fa6117c159842941b0468",
   "s": 24850,
-  "gz": 6435,
+  "gz": 6527,
   "g": "optional"
  },
  {
   "u": "./living-trial/vendor/addons/utils/BufferGeometryUtils.js",
   "h": "9be041e96308775d00e2695cc607645b9a9b64fd7c0e759dd8f7c00a8d92becb",
   "s": 31906,
-  "gz": 6871,
+  "gz": 6878,
   "g": "optional"
  },
  {
   "u": "./apex-quality.js",
   "h": "d0c8c3af4512ca091fe8cb2f551d459504da2a465460256c57f14829a3ba8667",
   "s": 182176,
-  "gz": 52287,
+  "gz": 52727,
   "g": "optional"
  },
  {
   "u": "./apex-studio.js",
   "h": "89c8b5645c68749fdee6fa859f8773d94613e25b6d6efdfbb395faebd38b4333",
   "s": 211039,
-  "gz": 62864,
+  "gz": 63408,
   "g": "optional"
  },
  {
   "u": "./apex-ppt-design.js",
   "h": "8ea37236025a22e0f34403be0fd48de65e7102cb3dc67034082fceafb4886e17",
   "s": 16376,
-  "gz": 6143,
+  "gz": 6165,
   "g": "optional"
  },
  {
   "u": "./apex-decisive.js",
   "h": "a7f1e5499c81076f62c01a8058720a6430a8504b0a292b03ff4e001086f5f940",
   "s": 127750,
-  "gz": 40864,
+  "gz": 41136,
   "g": "optional"
  },
  {
   "u": "./pdfjs-src.js",
   "h": "ffa4959cba521cc38906577aa37f29a1d6de753c22efb06fc41ee0d5c590cbbe",
   "s": 2433396,
-  "gz": 811533,
+  "gz": 813483,
   "g": "optional"
  },
  {
   "u": "./icon-192.png",
   "h": "75ff45f0052605a1e84309014819539c74f6443bdc01ad63b5646c8cdfef5ec6",
   "s": 43473,
-  "gz": 43447,
+  "gz": 43444,
   "g": "optional"
  },
  {
   "u": "./icon-512.png",
   "h": "5f50abb18ef664853ca8838968bcb6a3f9f8bc5d73e2ceec817a54451946b3f5",
   "s": 229880,
-  "gz": 228975,
+  "gz": 228974,
   "g": "optional"
  },
  {
   "u": "./video-translator.js",
   "h": "b4aa9e19c5b299c2abc22a746d5610e8065aa34f0ca9527418281c9c4cda0d75",
   "s": 151372,
-  "gz": 49938,
+  "gz": 50216,
   "g": "optional"
  },
  {
   "u": "./audio-lecture.js",
   "h": "9ec1b9d0f25a6fee94a80102e3a64b326014059d84ac45438d09f49fb06e72d8",
   "s": 95082,
-  "gz": 33641,
+  "gz": 33850,
   "g": "optional"
  },
  {
   "u": "./social.js",
   "h": "d0394bf452534393ba1b8d79612e8da6dc2b4582ecf48a7e7e48d02f2e0ba237",
   "s": 116365,
-  "gz": 30120,
+  "gz": 30305,
   "g": "optional"
  },
  {
   "u": "./social-config.js",
   "h": "f5a20feefae2e01484fabb610d884ebdbdb1a1f67020000dcc7e612b755bcbde",
   "s": 293,
-  "gz": 263,
+  "gz": 262,
   "g": "optional"
  },
  {
@@ -647,35 +647,35 @@
   "u": "./assets/illustrations/empty-library.svg",
   "h": "ce64bc54790d035d1ee1e0093e9119508b34266dc150f1901fdbf1fe355f360d",
   "s": 594,
-  "gz": 279,
+  "gz": 282,
   "g": "optional"
  },
  {
   "u": "./assets/illustrations/empty-flashcards.svg",
   "h": "c1badb0bf12d7093719a2adefd74effeb7cfa89fd3d518361b2dfb8226446bbd",
   "s": 548,
-  "gz": 307,
+  "gz": 309,
   "g": "optional"
  },
  {
   "u": "./assets/illustrations/empty-planner.svg",
   "h": "2e0a9e6220c05cfe7e1b89ee38e677134c97b742d3e48f8e140b5441d187e885",
   "s": 625,
-  "gz": 308,
+  "gz": 313,
   "g": "optional"
  },
  {
   "u": "./assets/illustrations/achievement.svg",
   "h": "6978b7dc92c0e3c6efc3381b60e7099b6b8be2205eb4cd20232264a1386a79c0",
   "s": 537,
-  "gz": 324,
+  "gz": 326,
   "g": "optional"
  },
  {
   "u": "./assets/illustrations/pomodoro.svg",
   "h": "b7b08aa398b67a0e828b0146648f278f8313473e231d26800c5c15e5a9838c98",
   "s": 399,
-  "gz": 251,
+  "gz": 253,
   "g": "optional"
  },
  {
@@ -689,63 +689,63 @@
   "u": "./assets/icons/icon.svg",
   "h": "5b8240d11659c4797aa7a01a2e8268be94a1165877c287c5eaba186128ec1959",
   "s": 133951,
-  "gz": 101448,
+  "gz": 100896,
   "g": "optional"
  },
  {
   "u": "./assets/icons/logo.svg",
   "h": "fa792bc201ec0f8338f93e0bc55d29659ad444e9967766c72f37d96f827e9fef",
   "s": 315831,
-  "gz": 239159,
+  "gz": 237841,
   "g": "optional"
  },
  {
   "u": "./apex-ppt-studio.js",
   "h": "4674a2471c45fe84e7180f98a6e6b33cddc2c8bd9a65d107767e82d7194b5be5",
   "s": 40557,
-  "gz": 12473,
+  "gz": 12560,
   "g": "optional"
  },
  {
   "u": "./mind-studio.html",
   "h": "ade93498ce966bd50e869d4c99da973319e8226789ace7d36affacc04774b345",
   "s": 114738,
-  "gz": 35137,
+  "gz": 35545,
   "g": "optional"
  },
  {
   "u": "./mind-parity-core.js",
   "h": "9f94b3b5f8f9988b690085d8dcb29734ee9de37787281c88453f291b723794c1",
   "s": 26960,
-  "gz": 9359,
+  "gz": 9418,
   "g": "optional"
  },
  {
   "u": "./apex-phase3.js",
   "h": "562c73d289d3ad3f18fb3835a0fb15f2eb7e32d5aac0f2df345fdcc702775a82",
   "s": 49111,
-  "gz": 16489,
+  "gz": 16667,
   "g": "optional"
  },
  {
   "u": "./apex-muse.js",
   "h": "06aebb37dc1fa1ed35724899b0e8078141f0ae2f73c5db4f519626585c3e1f13",
   "s": 210720,
-  "gz": 61551,
+  "gz": 61909,
   "g": "optional"
  },
  {
   "u": "./apex-chat-design.js",
   "h": "1bc6d8cdbab1a23113d7fd16faa68fecd196058b29ec96b3c85e38e1765578b4",
   "s": 46126,
-  "gz": 13608,
+  "gz": 13754,
   "g": "optional"
  },
  {
   "u": "./apex-v5333.css",
   "h": "07b3328892f9a99b2a0002d7fde22699be70d6639eed6f20c86bb61a92282467",
   "s": 17086,
-  "gz": 4587,
+  "gz": 4589,
   "g": "optional"
  },
  {
@@ -759,56 +759,56 @@
   "u": "./apex-share-target.js",
   "h": "5e3d9d9f94aa1130ef7528e4b0dbd45f7733f40f3b803d915dfe980b4be12f13",
   "s": 7682,
-  "gz": 2912,
+  "gz": 2933,
   "g": "optional"
  },
  {
   "u": "./apex-shortcuts.js",
   "h": "fb8b4c4d04d62eb95f656b72c388c4a316125e4a8faae6f6a967e304eb3e8bb5",
   "s": 16254,
-  "gz": 5690,
+  "gz": 5763,
   "g": "optional"
  },
  {
   "u": "./apex-ink.js",
   "h": "225d9159637ef2c5c6690f9298bfe4f113f742cda7ef2151ac18e52d4861989d",
   "s": 17739,
-  "gz": 6141,
+  "gz": 6191,
   "g": "optional"
  },
  {
   "u": "./apex-google.js",
   "h": "64a24b66b9a9e290a05f6b8f27f2d445f17d9feac71a78b512560baf7151745e",
   "s": 18769,
-  "gz": 6274,
+  "gz": 6337,
   "g": "optional"
  },
  {
   "u": "./apex-generate.js",
   "h": "6e767f5b437ff918e253783bf911d984ced5219f97a05e1bda3ca8d841db092e",
   "s": 183545,
-  "gz": 55707,
+  "gz": 56092,
   "g": "optional"
  },
  {
   "u": "./apex-split.js",
   "h": "cf6fb3ba31b9573bcce0142628f2e0e6a0a9651b23906bc67fe98189f95d39a0",
   "s": 54318,
-  "gz": 14384,
+  "gz": 14457,
   "g": "optional"
  },
  {
   "u": "./apex-motivator.js",
   "h": "963ce6b832611099abe4fdaab364c226b339ad949270404a261d4eca8d3a0335",
   "s": 53728,
-  "gz": 16334,
+  "gz": 16493,
   "g": "optional"
  },
  {
   "u": "./apex-sameh-audio.js",
   "h": "e653c137c21f3a25089f703311c607bb5dab6975cd4206518c9e9185eb345d3f",
   "s": 25578,
-  "gz": 7941,
+  "gz": 8034,
   "g": "optional"
  },
  {
@@ -822,189 +822,189 @@
   "u": "./APEX-Muse-Connect-Instructions.md",
   "h": "5ba32f5ac86d11a23c226b1541d9de2cc2f460d2f5f49405f1d765abf62d2619",
   "s": 3057,
-  "gz": 1371,
+  "gz": 1369,
   "g": "optional"
  },
  {
   "u": "./anatomy/names.json",
   "h": "845c56bb90a89d1b91a3b22c73626b668b7ac2a7e55871b7bf96f95f8a41cb76",
   "s": 892550,
-  "gz": 60554,
+  "gz": 60621,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/manifest.json",
   "h": "9032a282e73641f9773171fbfb91e3addbf9332ddc4ac900abd032a72266f19f",
   "s": 10447,
-  "gz": 3089,
+  "gz": 2941,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/coverage.json",
   "h": "b66d8761dea15a3328f98301219fcfabbf338642c398f0a6cb408e9b11f49a2a",
   "s": 4412,
-  "gz": 2100,
+  "gz": 2124,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/concepts.json",
   "h": "c7f929bb2093d094a5196420f8cc23247918a6b9281786daee92f561554ee31c",
   "s": 692203,
-  "gz": 51955,
+  "gz": 51945,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/lower-limb.json",
   "h": "4ccb86430810fd17a68c4019379a66d3415eaefd97e7410c5dc5d78680aff14c",
   "s": 1337402,
-  "gz": 169419,
+  "gz": 169725,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/cardio-heart-lod1.glb",
   "h": "57b6eb0005154384873bf02359a5177a7644d7237cee3def3707cbfe35807e09",
   "s": 95308,
-  "gz": 75910,
+  "gz": 75920,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/cardio-vessels-lod1.glb",
   "h": "6f1eaf1c75cabc3a1a8f4a55d9a0332a0f0ff04d686bc5ee19147e2334dd663d",
   "s": 2169860,
-  "gz": 1270921,
+  "gz": 1270270,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/digestive-lod1.glb",
   "h": "7ecf0c81701fb72a0b35cab4d1695eeac65ce023449185eada0e65e18f4ec39e",
   "s": 387940,
-  "gz": 288589,
+  "gz": 287984,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/endocrine-lod1.glb",
   "h": "e12e3903daa98fac1c23a4c8a5378b04b27f4c42be5690a0385ef7afc44bd10c",
   "s": 19820,
-  "gz": 11285,
+  "gz": 11340,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/joints-lod1.glb",
   "h": "41dea799d9298c80be05263702d0deecd60927034b0c0a5d0460891108900d7e",
   "s": 1317016,
-  "gz": 632979,
+  "gz": 632871,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/lower-exact-lod1.glb",
   "h": "b795a006eb732e8597fdde5a61e2bf96b01e870737047db097632b12f093708a",
   "s": 683556,
-  "gz": 346618,
+  "gz": 345442,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/lymphatic-lod1.glb",
   "h": "7fe0bdc7222499b55d61425b966f970dd4bc1193f9739129f5c42b93bbf364c1",
   "s": 660852,
-  "gz": 392508,
+  "gz": 394318,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/muscles-arm-lod1.glb",
   "h": "8cab00bb1ef17b5e276bf6b43d72a46e4ba8f87d44c05efa6819e6dc8950cbf3",
   "s": 497956,
-  "gz": 264801,
+  "gz": 264229,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/muscles-head-lod1.glb",
   "h": "f7e86b3ac0015b6ffc7f9e33045f732a5b6d56be3abc5ce7869d0ed2ac25a7fa",
   "s": 549340,
-  "gz": 279811,
+  "gz": 279073,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/muscles-leg-lod1.glb",
   "h": "e487f6581797fc95009584e3892ec87faec4d6d4070bb0b64092577bdb8180ce",
   "s": 819908,
-  "gz": 463071,
+  "gz": 462351,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/muscles-trunk-lod1.glb",
   "h": "4a57534d80b02369fb9672cdf6c13a588e6dcf6a4c4135e1c9c61f5c4ffef374",
   "s": 1166512,
-  "gz": 847556,
+  "gz": 846874,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/nervous-lod1.glb",
   "h": "27a05188c9c51b99e22ad458d38bc735d81135784a0b24a67bbc967c0cb2f30b",
   "s": 2514908,
-  "gz": 1486656,
+  "gz": 1487307,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/respiratory-lod1.glb",
   "h": "a6b710625a50230c9fd1a273a4e66855024dc80584fcca9fc8f38c0657633bfa",
   "s": 204264,
-  "gz": 152436,
+  "gz": 152073,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/sensory-lod1.glb",
   "h": "539d919c454c248c4a9544d37019e1839333dc18f00328612a7b91ae90a038d3",
   "s": 183552,
-  "gz": 125103,
+  "gz": 123769,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/skeleton-lower-lod1.glb",
   "h": "dd3c5caf9f956170290bd0f6c639a7a22879b835ee22e5911bf44aa8a1957195",
   "s": 218312,
-  "gz": 121185,
+  "gz": 121110,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/skeleton-skull-lod1.glb",
   "h": "9bb29e73626770f48dace64a69e2fc9bed2e689aa778d6d0ed2e94786eb22dde",
   "s": 291096,
-  "gz": 197804,
+  "gz": 197786,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/skeleton-spine-lod1.glb",
   "h": "29dca219f7c4c86fcac4c9bbc2c451c120b53483c48cf03fb829f8a7927a3585",
   "s": 135160,
-  "gz": 100859,
+  "gz": 100891,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/skeleton-thorax-lod1.glb",
   "h": "321751842c501909fdca3b70781516a005af3efe8acec77d5e90fd3b3e04bfd7",
   "s": 537964,
-  "gz": 426047,
+  "gz": 423828,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/skeleton-upper-lod1.glb",
   "h": "08a4f58d11ab27de437e8c5908779ce4f9b8679e63faffc8560732d66e53d237",
   "s": 292252,
-  "gz": 163686,
+  "gz": 163522,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/skin-lod1.glb",
   "h": "524be729ad102d612b54113debf42ac4e902ac3ac2fa1d7782482d44de7e8083",
   "s": 687768,
-  "gz": 319234,
+  "gz": 318385,
   "g": "anatomy"
  },
  {
   "u": "./anatomy/urinary-lod1.glb",
   "h": "22980d9a946fbd17ae9cc05c64ade257b3ee7f405e2ae98ad6092d5f7b21e24f",
   "s": 53280,
-  "gz": 31499,
+  "gz": 31584,
   "g": "anatomy"
  }
 ]
