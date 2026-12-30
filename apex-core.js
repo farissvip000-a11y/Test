@@ -315,6 +315,7 @@ async function registerSW() {
         w.postMessage({ type: 'apex-cache-optional', verifyOnly: !autoLargeAllowed });
         w.postMessage({ type: 'apex-cache-anatomy', verifyOnly: !autoLargeAllowed });
         w.postMessage({ type: 'apex-cache-movement' }); /* .44: movement core resumable background, never blocks update */
+        w.postMessage({ type: 'apex-cache-critical' }); /* .45: all critical resumable background; shell-only activation */
       };
       sendCacheMsgs();
       navigator.serviceWorker.addEventListener('controllerchange', sendCacheMsgs, { once: true });

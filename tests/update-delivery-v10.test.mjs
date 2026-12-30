@@ -23,8 +23,12 @@ const v = (sw.match(/const SW_VERSION = '([0-9.]+)'/) || [])[1];
 ok(/^10\.\d{8}\.\d+$/.test(v || ''), 'SW_VERSION has unique build suffix: ' + v);
 ok(sw.includes("'apex2-shell-v' + SW_VERSION"), 'shell cache name is build-versioned');
 ok(sw.includes("'apex2-critical-v2'"), '.44 critical cache stable so movement core survives/resumes across publishes');
-ok(sw.includes('!isMovement(e)'), '.44 activation decoupled from 24.2MB movement core (Fariss ما اتحدث)');
+ok(sw.includes('isMovement'), '.44 movement core identified for separate status');
 ok(sw.includes('downloadMovementMissing'), '.44 movement core resumable background download');
+ok(sw.includes("const required = PRECACHE.filter((e) => e.g === 'shell');"), '.45 shell-only activation (Fariss التحديث 39 للآن)');
+ok(sw.includes('Math.min(600000'), '.45 fetch timeout fits 2-3KB/s Zain link');
+ok(sw.includes('apex-cache-critical'), '.45 page/SW critical background message');
+ok(core.includes('apex-cache-critical'), '.45 page requests critical background download');
 
 // gen-precache auto-bumps the suffix on every publish generation.
 ok(gen.includes('SW_VERSION ->'), 'gen-precache auto-bumps SW build suffix');
