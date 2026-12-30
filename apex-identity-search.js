@@ -544,8 +544,20 @@
       if (!ent) {
         /* A core muscle picked from the chooser list needs no identity
            record to play its own driven movement (Fariss device:
-           Abductor pollicis longus blocked by the 491 registry). */
-        var coreRefs = contract.name ? ((data.muscles || {})[contract.name] || null) : null;
+           Abductor pollicis longus blocked by the 491 registry).
+           Resolve by normalized name AND by the entityId slug
+           ('atlas:abductor-pollicis-longus-muscle', stale cached
+           callers that send no name, atlas names keeping the
+           'muscle' suffix) — exact normalized equality only, and
+           the movement must be one that muscle actually drives. */
+        var cand = {};
+        if (contract.name) cand[tokensOf(contract.name).join(' ')] = 1;
+        var slug = String(contract.entityId).replace(/^(atlas|muscle|region):/, '').replace(/-/g, ' ');
+        cand[tokensOf(slug).join(' ')] = 1;
+        var coreRefs = null;
+        var mkeys = Object.keys(data.muscles || {});
+        for (var mi = 0; mi < mkeys.length; mi++)
+          if (cand[tokensOf(mkeys[mi]).join(' ')]) { coreRefs = data.muscles[mkeys[mi]]; break; }
         if (coreRefs && coreRefs.some(function (r) { return r.id === contract.movementId; }))
           return { ok: true, movement: mv, entity: null,
             contract: { entityId: null, side: contract.side || null, movementId: contract.movementId } };
