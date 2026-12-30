@@ -1,10 +1,26 @@
 {
  "zolai_report_commit": "bc269304eacc4024a1110b2fc485bd3c764d09b0",
  "zolai_report_path": "outbox/report-10-merge-stage57-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:15:42Z",
  "report_content_sha": "eb83c9d74692a3f797376e460513e7699040f54ac29a45e17fa957a5f87ffb05",
- "gate_checked_at": "2026-12-30T04:15:58.374378+00:00",
- "zolai_verification": "direct-api (push read-back) + base-branch anchor",
+ "gate_checked_at": "2026-12-30T04:16:51.182393+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10.20261230.13",
+ "base_commit": "96a5bd4d6fe5f791be8414f58e46382bb7fe1a19",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.13"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.13"
+ },
+ "deleted_files": [],
  "tests": {
   "summary": "stage57 9/9, precache PASS",
   "report_path": "outbox/report-10-merge-stage57-2026-12-30.md"
