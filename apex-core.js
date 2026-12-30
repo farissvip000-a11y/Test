@@ -1411,9 +1411,13 @@ function ensureSplitButton(view) {
   // v5.364 freeze lesson) and re-add.
   if (__splitBtnMo) __splitBtnMo.disconnect();
   let queued = false;
-  __splitBtnMo = new MutationObserver(() => {
-    // sections rebuild their own head/nav after render (anatomy studio,
-    // chat): watch subtree, but only act when the button is actually gone
+  __splitBtnMo = new MutationObserver((muts) => {
+    /* perf (Fariss lag): ignore churn inside the anatomy stage/canvas
+       and label layer — the split button never lives there, and scanning
+       #view on every frame mutation hung the main viewer buttons. */
+    let relevant = false;
+    for (const m of muts) { const t = m.target; if (t && t.closest && t.closest('.an-stage,.an-tray,.an-drawer,canvas')) continue; relevant = true; break; }
+    if (!relevant) return;
     const cur = document.getElementById('view') || view;
     const curBtn = cur.querySelector('.apex-split-open');
     if (queued || cur.querySelector('.doc-split')) return;

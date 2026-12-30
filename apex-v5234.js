@@ -59,11 +59,15 @@
   }
   var readerOn = false;
   var mo = new MutationObserver(function (muts) {
+    var anatomy = document.body.classList.contains('anatomy-route');
     for (var i = 0; i < muts.length; i++) {
       var m = muts[i];
+      /* perf: skip stage/canvas churn; spotter/floaters once per batch,
+         not once per mutation record (was hanging viewer buttons) */
+      if (m.target && m.target.closest && m.target.closest('.an-stage,.an-tray,.an-drawer,canvas')) continue;
       if (m.type === 'childList') m.addedNodes.forEach(scrub);
-      if (document.body.classList.contains('anatomy-route')) { ensureSpotterToggle(); hideFloaters(); }
     }
+    if (anatomy) { ensureSpotterToggle(); hideFloaters(); }
     // Phase2: floaters never cover PDF/PPT reader content; restore on exit.
     var r = !!document.querySelector('.pdf-viewer,.ppt-viewer');
     if (r) { readerOn = true; hideFloaters(); }

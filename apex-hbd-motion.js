@@ -591,8 +591,8 @@
       b.setAttribute('data-movement-id', mv.id);
       if (muscle.id) b.setAttribute('data-entity-id', muscle.id);
       if (muscle.side) b.setAttribute('data-side', muscle.side);
-      b.appendChild(el('span', null, mv.ar));
-      var en = el('span', 'en', mv.name); en.style.opacity = '.75'; en.style.fontWeight = '400';
+      b.appendChild(el('span', null, mv.arSci || mv.ar));
+      var en = el('span', 'en', mv.sci || mv.name); en.style.opacity = '.75'; en.style.fontWeight = '400';
       b.appendChild(en);
       b.appendChild(el('span', 'n', 'جهد ' + Math.round(ref.effort * 100) + '%'));
       b.onclick = function () {
@@ -688,7 +688,7 @@
       if (!verdict.ok) { failAr(verdict.errorAr); return; }
       if (token.cancelled) return;
       var mv = verdict.movement;
-      stageAr = 'بنشغّل «' + mv.ar + '» (' + mv.name + ') فقط — بنفتح نواة الحركة';
+      stageAr = 'بنشغّل «' + (mv.arSci || mv.ar) + '» (' + (mv.sci || mv.name) + ') فقط — بنفتح نواة الحركة';
       status.textContent = stageAr + '…';
       var go = panel.querySelector('#apex-hbd-go');
       if (go) go.click();
@@ -697,14 +697,14 @@
         return f && f.contentDocument && f.contentDocument.body ? f : null;
       }, 20000).then(function (frame) {
         if (token.cancelled) return;
-        if (!frame) { failAr('نواة الحركة ما فتحت خلال المهلة، فحركة «' + mv.ar + '» ما اشتغلت وما بدّلناها بغيرها. اتأكد من النت أول مرة وجرّب تاني.'); return; }
-        stageAr = 'النواة فتحت — بننتظر جاهزيتها لتشغيل «' + mv.ar + '»';
+        if (!frame) { failAr('نواة الحركة ما فتحت خلال المهلة، فحركة «' + (mv.arSci || mv.ar) + '» ما اشتغلت وما بدّلناها بغيرها. اتأكد من النت أول مرة وجرّب تاني.'); return; }
+        stageAr = 'النواة فتحت — بننتظر جاهزيتها لتشغيل «' + (mv.arSci || mv.ar) + '»';
         var doc = function () { return frame.contentDocument; };
         return waitFor(function () { return leafByText(doc(), 'Move'); }, 60000)
           .then(function (moveBtn) {
             if (token.cancelled) return null;
-            if (!moveBtn) { failAr('نواة الحركة لسه بتحمّل بعد المهلة، فحركة «' + mv.ar + '» ما اشتغلت بعد وما بدّلناها بغيرها. استنى التحميل واختارها تاني.'); return null; }
-            stageAr = 'النواة جاهزة — بنشغّل «' + mv.ar + '» بالضبط';
+            if (!moveBtn) { failAr('نواة الحركة لسه بتحمّل بعد المهلة، فحركة «' + (mv.arSci || mv.ar) + '» ما اشتغلت بعد وما بدّلناها بغيرها. استنى التحميل واختارها تاني.'); return null; }
+            stageAr = 'النواة جاهزة — بنشغّل «' + (mv.arSci || mv.ar) + '» بالضبط';
             clickLeaf(doc(), 'Move');
             return S.driveCoreMovement(doc(), mv,
               { side: verdict.contract.side, waitFor: waitFor });
@@ -716,7 +716,7 @@
               result.ok ? mv.id : '');
             panel.setAttribute('data-hbd-play-stage', result.stage);
             if (!result.ok) {
-              failAr('ما قدرنا نشغّل «' + mv.ar + '» (' + mv.name + ') تلقائياً، ' +
+              failAr('ما قدرنا نشغّل «' + (mv.arSci || mv.ar) + '» (' + (mv.sci || mv.name) + ') تلقائياً، ' +
                 'وما شغّلنا أي حركة بديلة. النواة مفتوحة قدامك: اختار Move ثم «' +
                 mv.name + '» بنفسك من قائمة الحركات.');
               return;
@@ -734,7 +734,7 @@
               var frameEl = panel.querySelector('#apex-hbd-frame');
               if (frameEl) panel.insertBefore(arBar, frameEl); else panel.appendChild(arBar);
             }
-            arBar.textContent = 'الحركة الحالية: ' + mv.ar + ' (' + mv.name + ')' +
+            arBar.textContent = 'الحركة الحالية: ' + (mv.arSci || mv.ar) + ' (' + (mv.sci || mv.name) + ')' +
               (verdict.contract.side ? ' — الجهة: ' + (verdict.contract.side === 'right' ? 'يمين Right' : 'يسار Left') : '') +
               ' · الإيقاف/التشغيل من زر Play داخل النواة، و«دليل عربي» فوق بيشرح الواجهة.';
             sheet.remove();
@@ -852,8 +852,8 @@
           .forEach(function (mv) {
             var b = el('button', 'hbd-item'); b.type = 'button';
             b.setAttribute('data-hbd-movement', mv.id);
-            var t = el('span', null, mv.ar + ' ');
-            var en = el('span', 'en', mv.name); t.appendChild(en);
+            var t = el('span', null, (mv.arSci || mv.ar) + ' ');
+            var en = el('span', 'en', mv.sci || mv.name); t.appendChild(en);
             b.appendChild(t);
             b.onclick = function () { playMovement(panel, sheet, { entityId: null, side: null, movementId: mv.id }); };
             chips.appendChild(b);

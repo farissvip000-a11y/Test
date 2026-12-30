@@ -557,11 +557,61 @@
     return { label: mesh.userData.axoParts[i][0], color: PART_COLORS[i % PART_COLORS.length],
              bone: mesh.userData.axoBoneEn || '' };
   }
+  /* Fariss 2026-12-30 summon accuracy: the summoned part itself is
+     emphasised ON the bone — its derived region repainted saturated,
+     the rest of the bone muted, and a marker pinned to the nearest
+     real surface vertex to the part anchor (never floating). Side is
+     shown in the chip. Derived region stays labelled derived. */
+  function emphasizePart(label) {
+    if (!S.group || !S.three || !label) return null;
+    var THREE = S.three.THREE, found = null;
+    S.group.traverse(function (mesh) {
+      if (found || !mesh.isMesh || mesh.userData.axoOutline || !mesh.userData.axoParts) return;
+      var parts = mesh.userData.axoParts;
+      var idx = -1;
+      for (var i = 0; i < parts.length; i++) if (parts[i][0] === label) idx = i;
+      if (idx < 0 || !mesh.geometry || !mesh.geometry.attributes.position) return;
+      mesh.geometry.computeBoundingBox();
+      var bb = mesh.geometry.boundingBox, sz = bb.getSize(new THREE.Vector3());
+      var pos = mesh.geometry.attributes.position;
+      var carr = mesh.geometry.attributes.color;
+      if (!carr) { carr = new THREE.BufferAttribute(new Float32Array(pos.count * 3), 3); mesh.geometry.setAttribute('color', carr); }
+      var accent = new THREE.Color('#c2410c');
+      var muted = new THREE.Color('#d8cbb2');
+      var anchorN = parts[idx], bestV = -1, bestD = 1e9;
+      for (var vi = 0; vi < pos.count; vi++) {
+        var nx = (pos.getX(vi) - bb.min.x) / Math.max(1e-6, sz.x);
+        var ny = (pos.getY(vi) - bb.min.y) / Math.max(1e-6, sz.y);
+        var nz = (pos.getZ(vi) - bb.min.z) / Math.max(1e-6, sz.z);
+        var bi = nearestPart(parts, nx, ny, nz);
+        var cc = bi === idx ? accent : muted;
+        carr.setXYZ(vi, cc.r, cc.g, cc.b);
+        var d = Math.pow(nx-anchorN[1],2) + Math.pow(ny-anchorN[2],2) + Math.pow(nz-anchorN[3],2);
+        if (d < bestD) { bestD = d; bestV = vi; }
+      }
+      carr.needsUpdate = true;
+      if (mesh.material) { mesh.material.vertexColors = true; mesh.material.color = new THREE.Color(0xffffff); mesh.material.needsUpdate = true; }
+      // marker pinned to the nearest real surface vertex
+      var old = mesh.getObjectByName('axo-part-marker');
+      if (old) mesh.remove(old);
+      var diag = Math.max(sz.x, sz.y, sz.z) || 1;
+      var marker = new THREE.Mesh(
+        new THREE.SphereGeometry(diag * 0.02, 20, 14),
+        new THREE.MeshBasicMaterial({ color: 0xc2410c, depthTest: false, transparent: true, opacity: 0.95 }));
+      marker.name = 'axo-part-marker'; marker.renderOrder = 5; marker.raycast = function () {};
+      marker.position.set(pos.getX(bestV), pos.getY(bestV), pos.getZ(bestV));
+      mesh.add(marker);
+      found = { label: label, partIndex: idx, anchorNorm: [anchorN[1], anchorN[2], anchorN[3]],
+        markerLocal: [pos.getX(bestV), pos.getY(bestV), pos.getZ(bestV)] };
+    });
+    S.partEmphasis = found;
+    return found;
+  }
   function showPartName(pn) {
     els.nameChip.textContent = '';
     var dot = h('span', { style: 'display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid #1b2430;background:' + pn.color + ';vertical-align:-2px;margin-inline-end:6px' });
     var title = h('b', {}); title.append(dot); title.append(document.createTextNode(pn.label));
-    els.nameChip.append(title, h('span', { text: (pn.bone ? pn.bone + ' · ' : '') + L('جزء مشتق من حدود العظمة', 'derived region of the bone') }));
+    els.nameChip.append(title, h('span', { text: (pn.bone ? pn.bone + (pn.side ? ' — ' + (pn.side === 'left' ? 'يسار Left' : 'يمين Right') : '') + ' · ' : '') + L('جزء مشتق من حدود العظمة', 'derived region of the bone') }));
     els.nameChip.hidden = false; S.nameShown = true;
     els.nameBtn.setAttribute('aria-pressed', 'true');
     S.explainPart = pn; S.explainFj = null; renderExplain();
@@ -610,7 +660,7 @@
     mesh.userData.boneColor = '#' + col.getHexString();
     // dark textbook outline (inverted hull about the part's own centre)
     try {
-      if (!mesh.userData.axoOutline && mesh.geometry) {
+      if (!mesh.userData.axoHasOutline && mesh.geometry) {
         mesh.geometry.computeBoundingBox();
         var bb = mesh.geometry.boundingBox;
         if (bb && isFinite(bb.min.x)) {
@@ -619,7 +669,7 @@
           hull.scale.setScalar(sc);
           hull.position.copy(ctr).multiplyScalar(1 - sc);
           hull.renderOrder = -1; hull.raycast = function () {}; hull.userData.axoOutline = true; // v5.275: mark hull so traverse never paints it (recursion fix)
-          mesh.add(hull); mesh.userData.axoOutline = true;
+          mesh.add(hull); mesh.userData.axoHasOutline = true; /* mesh itself is NOT the outline hull */
         }
       }
     } catch (e) { /* colour still applies without outline */ }
@@ -1244,7 +1294,12 @@
     else if (S.group) S.group.position.sub(center);
     if (S.ghost && S.group) S.ghost.position.copy(S.group.position);
     var radius = Math.max(size.x, size.y, size.z) / 2 || 1;
-    var dist = radius / Math.tan((S.camera.fov * Math.PI / 180) / 2) * 1.35;
+    /* fit the bounding sphere in BOTH axes (narrow sheet = narrow
+       horizontal fov): model stays inside its bounds, never clipped
+       over the reader text */
+    var vHalf = (S.camera.fov * Math.PI / 180) / 2;
+    var hHalf = Math.atan(Math.tan(vHalf) * Math.max(0.3, S.camera.aspect || 1));
+    var dist = radius / Math.sin(Math.min(vHalf, hHalf)) * 1.12;
     S.camera.position.set(dist * 0.55, dist * 0.35, dist * 0.85);
     S.camera.near = Math.max(0.001, dist / 100); S.camera.far = dist * 30; S.camera.updateProjectionMatrix();
     S.controls.target.set(0, 0, 0);
@@ -1384,7 +1439,7 @@
           var nd = new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
           var ray = new THREE.Raycaster(); ray.setFromCamera(nd, S.camera);
           var hit = ray.intersectObject(S.group, true)[0];
-          if (hit) { var pn = bonePartNameAt(hit); if (pn) { showPartName(pn); dimExcept(hit.object.userData.fj); } else if (hit.object.userData.fj) showOneName(hit.object.userData.fj); else setNameShown(true); flash(hit.object); }
+          if (hit) { var pn = bonePartNameAt(hit); if (pn) { pn.side = (byFj.get(hit.object.userData.fj) || {}).side || null; pn.emphasis = emphasizePart(pn.label); pn.color = '#c2410c'; showPartName(pn); dimExcept(hit.object.userData.fj); } else if (hit.object.userData.fj) showOneName(hit.object.userData.fj); else setNameShown(true); flash(hit.object); }
           else { dimExcept(null); els.nameChip.hidden = true; S.nameShown = false; els.nameBtn.setAttribute('aria-pressed', 'false'); } /* tap empty: name off, all opaque again */
         });
       }
@@ -1651,7 +1706,7 @@
       S.wordLink = { word: opts.word || hit0.phrase, phrase: hit0.phrase, page: opts.page || (window.APEX_CURSOR || {}).page || null, color: opts.highlightColor || null };
       S.explainShown = !explainOff(); /* v5.377: never auto-reopen a folded explanation */
       summon(hit0.fjs && hit0.fjs.length ? hit0.fjs : [hit0.item.fj]).then(function () {
-        if (hit0.part) { S.explainPart = { label: hit0.part, bone: hit0.boneEn || hit0.item.en, color: PART_COLORS[0] }; showPartName(S.explainPart); }
+        if (hit0.part) { var emph = emphasizePart(hit0.part); S.explainPart = { label: hit0.part, bone: hit0.boneEn || hit0.item.en, side: hit0.item.side || null, color: '#c2410c', emphasis: emph }; showPartName(S.explainPart); }
         renderExplain();
       });
       ensureLoop(); return;
@@ -1723,7 +1778,7 @@ els.root.hidden = true;
   }
   function state() {
     return {
-      open: S.open, minimized: S.minimized, autoHidden: !!S.autoHidden, mode: S.mode, nameShown: S.nameShown, explainShown: !!S.explainShown, explainPart: S.explainPart ? S.explainPart.label : null, wordLink: S.wordLink,
+      open: S.open, minimized: S.minimized, autoHidden: !!S.autoHidden, mode: S.mode, nameShown: S.nameShown, explainShown: !!S.explainShown, explainPart: S.explainPart ? S.explainPart.label : null, partEmphasis: S.partEmphasis || null, wordLink: S.wordLink,
       fjs: S.items.map(function (x) { return x.fj; }), ens: S.items.map(function (x) { return x.en; }),
       packs: [...new Set(S.items.map(function (x) { return x.pack; }))],
       loadMs: S.loadMs, tris: S.tris, packFrom: S.packFrom, packMissing: (S.packMissing || []).slice(),

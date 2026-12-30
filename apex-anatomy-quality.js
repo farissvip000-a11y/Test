@@ -143,8 +143,12 @@
     return p;
   }
   function contextAttrs(profile) {
-    /* preserveDrawingBuffer stays true: snapshot/pick paths rely on it. */
-    return { antialias: !!profile.antialias, preserveDrawingBuffer: true,
+    /* perf (Fariss lag, quality kept): preserveDrawingBuffer false —
+       it forced a full-frame copy every composite on his phone.
+       Snapshot renders one frame synchronously before capture and
+       pick reads its offscreen FBO in the same task, so neither
+       needs a preserved buffer. Same pixels, lighter compositing. */
+    return { antialias: !!profile.antialias, preserveDrawingBuffer: false,
       powerPreference: profile.tier === 'weak' ? 'low-power' : 'default',
       alpha: true, depth: true, stencil: false };
   }
