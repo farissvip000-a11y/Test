@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "5ab988bf3438032fb3207ecc2943b80667fe860c",
+ "zolai_report_path": "outbox/report-10-sameh-audio-background-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:38:05Z",
+ "report_content_sha": "103fe6c7e5bae867bba840146d0033e00231f1229b19628fb2ad944339f0dc08",
+ "report_blob_sha": "909630e728eabe86dc43d9a9904aace4d48f10cc",
+ "gate_checked_at": "2026-12-30T06:38:12.245538+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.17",
+ "base_commit": "37fb76f4d2697558a4827d57b8de4036999fc5ea",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.16"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.16"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-sameh-audio-background-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
