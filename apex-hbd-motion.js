@@ -97,7 +97,7 @@
     guide.onclick = function () { openGuide(panel); };
     head.appendChild(guide);
     var close = el('button', 'hbd-btn', 'إغلاق'); close.type = 'button';
-    close.onclick = function () { open = false; panel.remove(); };
+    close.onclick = function () { open = false; panel.remove(); restoreAtlas(); };
     head.appendChild(close);
     panel.appendChild(head);
     var consent = el('div', 'hbd-consent');
@@ -144,25 +144,38 @@
     return String(t || '').toLowerCase().replace(/\((right|left)\)/g, '')
       .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  function coreEntry(data, coreName) {
-    return { name: coreName, moves: data.muscles[coreName] || [] };
+  function sideOf(name) {
+    var m = String(name || '').match(/\((right|left)\)/i);
+    return m ? m[1].toLowerCase() : null;
+  }
+  function coreEntry(data, coreName, side) {
+    var ident = data.identity && data.identity[normName(coreName)];
+    return { name: coreName, moves: data.muscles[coreName] || [],
+      id: ident ? ident.id : 'muscle:' + normName(coreName).replace(/ /g, '-'),
+      side: side || null };
   }
   function matchMuscle(data, name) {
     var want = normName(name);
+    var side = sideOf(name);
     if (!want || !data) return null;
+    var ident = data.identity && data.identity[want];
+    if (ident && ident.rel === 'exact')
+      return coreEntry(data, ident.core[0], side);
     var names = Object.keys(data.muscles);
     for (var i = 0; i < names.length; i++)
-      if (normName(names[i]) === want) return coreEntry(data, names[i]);
+      if (normName(names[i]) === want) return coreEntry(data, names[i], side);
     for (var j = 0; j < data.noMovement.length; j++)
-      if (normName(data.noMovement[j]) === want) return coreEntry(data, data.noMovement[j]);
+      if (normName(data.noMovement[j]) === want) return coreEntry(data, data.noMovement[j], side);
     var al = data.aliases && data.aliases[want];
     if (al) {
       if (al.core.length === 1) {
-        var hit = coreEntry(data, al.core[0]);
+        var hit = coreEntry(data, al.core[0], side);
+        hit.id = ident ? ident.id : hit.id;
         hit.rel = al.rel; hit.atlasName = name;
         return hit;
       }
-      return { parts: al.core.map(function (c) { return coreEntry(data, c); }),
+      return { id: ident ? ident.id : null, side: side,
+        parts: al.core.map(function (c) { return coreEntry(data, c, side); }),
         rel: al.rel, atlasName: name };
     }
     return null;
@@ -177,7 +190,21 @@
         '»، والاستوديو يشغّل «' + muscle.name + '» كاملة، فالحركات الجاية حركاتها هي.';
     return null;
   }
+  var atlasSnapshot = null;
+  function snapshotAtlas() {
+    var A = window.__anatomy;
+    atlasSnapshot = A ? { sel: A.sel, cam: A.cam ? JSON.parse(JSON.stringify(A.cam)) : null } : null;
+  }
+  function restoreAtlas() {
+    var A = window.__anatomy;
+    if (!A || !atlasSnapshot) return;
+    if (atlasSnapshot.sel >= 0 && A.sel !== atlasSnapshot.sel && A.choose)
+      A.choose(atlasSnapshot.sel, false);
+    if (atlasSnapshot.cam && A.goto) A.goto(atlasSnapshot.cam);
+    atlasSnapshot = null;
+  }
   function openForMuscle(name) {
+    snapshotAtlas();
     openPanel();
     var panel = document.getElementById('apex-hbd-panel');
     if (panel) openChooser(panel, name);
@@ -302,6 +329,10 @@
     sheet.appendChild(top);
     var rn = relNote(muscle);
     if (rn) sheet.appendChild(el('p', 'hbd-note', rn));
+    if (muscle.side) sheet.appendChild(el('p', 'hbd-note',
+      'الجهة: ' + (muscle.side === 'right' ? 'يمين Right' : 'يسار Left') +
+      ' — اختار نفس الجهة من Side داخل النواة لو الحركة أحادية الجهة.'));
+    if (muscle.id) sheet.setAttribute('data-hbd-canonical-id', muscle.id);
     if (window.__anatomy && window.__anatomy.hasPartExact &&
         window.__anatomy.hasPartExact(muscle.name)) {
       var toAtlas = el('button', 'hbd-btn', 'افتحها في الأطلس'); toAtlas.type = 'button';
@@ -593,7 +624,7 @@
     });
   }
   window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle,
-    matchMuscle: matchMuscle, normName: normName,
+    matchMuscle: matchMuscle, normName: normName, sideOf: sideOf,
     src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, guide: openGuide,
     modes: MODES, layersAr: LAYERS_AR, rolesAr: ROLES_AR };
 })();
