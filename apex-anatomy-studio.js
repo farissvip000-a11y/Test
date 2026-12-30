@@ -284,6 +284,9 @@
       ,'.an-studio-root .apex238-panel,.an-studio-root .an-drawer{position:static!important;z-index:auto!important;opacity:1!important}'
       ,'.an-studio-root .apex238-panel .an-act button,.an-studio-root .an-card button{opacity:1!important;min-height:44px;white-space:normal;overflow:visible}'
       ,'.an-studio-root .apex238-panel{overflow:auto!important;overscroll-behavior:contain}'
+      ,'.an-studio-root .an-list.an-search-suggest{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 118px);inset-inline:8px;width:auto;max-height:55dvh;z-index:90!important;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35);overflow:auto}'
+      ,'.an-studio-root .an-list.an-search-suggest[hidden]{display:none!important}'
+      ,'.an-studio-root .apex238-panel [data-hbd-link]{position:sticky;bottom:0;z-index:3;min-height:48px;width:100%}'
     ].join('\n');
     document.head.appendChild(s);
   }

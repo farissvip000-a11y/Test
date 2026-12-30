@@ -1,0 +1,12 @@
+import { readFileSync } from 'node:fs';
+const root = new URL('..', import.meta.url).pathname;
+const studio = readFileSync(root+'apex-anatomy-studio.js','utf8');
+const desc = readFileSync(root+'apex-anatomy-describe.js','utf8');
+const vt = readFileSync(root+'apex-vt.js','utf8');
+let p=0,f=0; const ok=(c,m)=>{c?p++:(f++,console.log('FAIL',m))};
+ok(studio.includes('.an-list.an-search-suggest{position:fixed'), 'suggestions overlay visible');
+ok(studio.includes('[data-hbd-link]{position:sticky'), 'HBD button sticky reachable');
+ok(desc.includes('/\\brib\\b|\\bcosta\\b/i'), 'rib regex word-boundary (sternocostal safe)');
+ok(desc.includes("part.system === 'muscles'"), 'muscle layer type wins');
+ok(vt.includes("listPanel.classList.add('an-search-suggest')"), 'search opens suggestions');
+console.log(`search-card ${p}/${p+f}`); process.exit(f?1:0);
