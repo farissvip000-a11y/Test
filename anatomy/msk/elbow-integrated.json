@@ -1,0 +1,69 @@
+{
+ "kind": "apex-elbow-integrated",
+ "derived": true,
+ "note": "Capsule/binding estimates labelled derived; mesh-level penetration not claimed.",
+ "elbowJoint": {
+  "id": "forearm_l",
+  "position": [
+   0.21,
+   1.049,
+   0.065
+  ],
+  "rangeDeg": [
+   -8,
+   150
+  ],
+  "comfortable": [
+   0,
+   140
+  ]
+ },
+ "phases": [
+  "before 0deg",
+  "during 70deg",
+  "after 140deg"
+ ],
+ "crossedMuscles": [
+  "biceps_brachii_long_l",
+  "biceps_brachii_long_r",
+  "brachialis_l",
+  "brachialis_r",
+  "triceps_lateral_l",
+  "triceps_lateral_r",
+  "triceps_long_l",
+  "triceps_long_r",
+  "triceps_medial_l",
+  "triceps_medial_r"
+ ],
+ "nervesNear": 15,
+ "vesselsNear": 23,
+ "tissues": {
+  "bones": [
+   "humerus",
+   "radius",
+   "ulna"
+  ],
+  "tendons": [
+   "common flexor tendon (HBD)",
+   "common extensor tendon (HBD)",
+   "biceps/triceps patches (HBD)"
+  ],
+  "ligaments": [
+   "articular capsule",
+   "ulnar collateral",
+   "radial collateral",
+   "annular",
+   "quadrate"
+  ],
+  "skin": [
+   "anterior region of elbow",
+   "posterior region of elbow",
+   "cubital fossa"
+  ]
+ },
+ "gaps": [
+  "rig has no arm skin geometry; skin from atlas/HBD only",
+  "capsule overlap is broadphase, not penetration proof",
+  "brachioradialis/pronator/anconeus crossing not in tendon paths (anchor method)"
+ ]
+}
