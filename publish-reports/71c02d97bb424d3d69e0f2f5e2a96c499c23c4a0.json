@@ -1,0 +1,20 @@
+{
+ "zolai_report_commit": "71c02d97bb424d3d69e0f2f5e2a96c499c23c4a0",
+ "zolai_report_path": "outbox/report-10-hbd-arabic-guide-2026-12-30.md",
+ "report_content_sha": "f1a0e2f1413fd7e3574e808c9f6cffb9a0b8203ccc8145ae1a320c9ce70fb60a",
+ "gate_checked_at": "2026-12-30T05:28:38.478394+02:00",
+ "zolai_verification": "direct-api (push read-back) + base-branch anchor",
+ "version": "v10.20261229.49",
+ "base_commit": "5fcfb0cb9e64820b74a165c6a550071e06453f5e",
+ "build_identity": {
+  "main_sw_version": "10.20261229.48"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-hbd-arabic-guide-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
