@@ -221,7 +221,7 @@
       'A spinal bone protecting the spinal cord, bearing trunk weight and allowing its movement.',
       'كسرها أو انزلاق قرصها قد يضغط الحبل الشوكي أو جذور الأعصاب.',
       'Its fracture or disc prolapse may compress cord or nerve roots.'],
-    [/rib|costa/i, 'ضلع',
+    [/\brib\b|\bcosta\b/i, 'ضلع',
       'عظمة قفص صدري تحمي القلب والرئتين وتساعد عضلات التنفس.',
       'A thoracic cage bone protecting heart and lungs and assisting breathing muscles.',
       'كسره مؤلم ويحدّ التنفس، وقد يرافق استرواح صدر أو كدمة رئة.',
@@ -381,6 +381,11 @@
       'إصاباته تؤثر في المشي وتحمل الوزن.', 'Its injuries affect gait and weight bearing.']
   };
   function typeInfo(part, en) {
+    if (part && (part.system === 'muscles' || part.layer === 'muscles') &&
+        !/fascia|aponeurosis|tendon|septum|membrane|retinaculum/i.test(en || '')) {
+      for (var m = 0; m < TYPE_INFO.length; m++)
+        if (TYPE_INFO[m][1] === 'عضلة') return TYPE_INFO[m];
+    }
     /* الاسم أولًا: نوع البيانات قد يكون عامًا (أذين موسوم شريانًا) */
     for (var i = 0; i < TYPE_INFO.length; i++)
       if (TYPE_INFO[i][0].test(en)) return TYPE_INFO[i];
