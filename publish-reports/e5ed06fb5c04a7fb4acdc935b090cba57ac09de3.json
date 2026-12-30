@@ -1,0 +1,24 @@
+{
+ "zolai_report_commit": "e5ed06fb5c04a7fb4acdc935b090cba57ac09de3",
+ "zolai_report_path": "outbox/report-10-p0-cycle6-2026-12-30.md",
+ "report_content_sha": "9feef21d488793ed24ac3994a9725f7a4db428b6a8fe1a1630411a78f84b697f",
+ "gate_checked_at": "2026-12-30T05:20:56.429302+00:00",
+ "zolai_verification": "direct-api push result + base-branch anchor",
+ "version": "v10.20261230.22",
+ "base_commit": "e79caea342707f313ae6a28a3960bc894a43e58b",
+ "build_identity": {
+  "main_sw_version": "10.20261230.22"
+ },
+ "cache_checks": {
+  "main_sw_version": "10.20261230.22"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "cycle6 50/50 + phone headless PASS; device unverified",
+  "report_path": "outbox/report-10-p0-cycle6-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
