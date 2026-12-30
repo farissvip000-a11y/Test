@@ -21,6 +21,7 @@
 
   function visible(n) {
     if (!n || n.hidden) return false;
+    if (n.closest && n.closest('[hidden]')) return false; /* .33: card inside a tray-hidden panel is not visible; counting it closed the drawer the user just opened */
     var s = getComputedStyle(n);
     return s.display !== 'none' && s.visibility !== 'hidden'; // panel itself may be display:none until .has — rects would deadlock
   }
@@ -129,7 +130,7 @@
       /* Fariss 2026-12-29: tapped Flexor carpi radialis, label showed but
          no card — the open Layers drawer squeezed/covered the card row.
          Selecting a structure closes drawers so the card is on screen. */
-      if (anyVisible) root.querySelectorAll('.an-drawer:not([hidden])').forEach(function (d) { /* one bottom owner: panel xor drawer */
+      if (anyVisible && !ui.panel.hidden) root.querySelectorAll('.an-drawer:not([hidden])').forEach(function (d) { /* one bottom owner: panel xor drawer */
         d.hidden = true;
         root.querySelectorAll('.an-tray button[aria-pressed="true"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
       });

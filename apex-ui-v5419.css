@@ -551,3 +551,78 @@ body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
   .an-root.an-studio-root .an-tray{padding:2px!important;margin:2px 8px 4px!important}
   .an-studio-root .an-tray button{min-height:44px!important}
 }
+
+/* ---------- 24) ChatGPT organisation plan, Fariss «كمله» 2026-12-30.
+   One unified five-part system in every posture: top bar / search+modes
+   context / model stage / ONE context panel (drawer xor card) / main tray.
+   Order implemented: phone portrait, phone landscape, tablet landscape,
+   tablet portrait. Nothing floats over the model (Zolai only), no overlap,
+   no clipped names (wrap <=2 lines, scroll inside the panel), touch
+   48px primary / 44px secondary, 8px gaps, model area enlarged by capping
+   the single panel instead of stacking panels. Quality untouched. */
+/* shared: one panel owner, readable names, touch floors */
+.an-studio-root .an-drawer,.an-studio-root .apex238-panel{overflow:auto!important;overscroll-behavior:contain}
+.an-studio-root:has(>.an-drawer:not([hidden]))>.apex238-panel{display:none!important}
+.an-studio-root .an-tray{gap:8px!important}
+.an-studio-root .an-tray button{min-height:48px!important}
+.an-studio-root .an-top{gap:8px!important}
+.an-studio-root .an-top button,.an-studio-root .an-modes button{min-height:44px!important;white-space:nowrap}
+.an-studio-root .an-drawer button,.an-studio-root .apex238-panel button{min-height:44px}
+.an-studio-root .an-drawer b,.an-studio-root .an-drawer span,.an-studio-root .apex238-panel b{
+  writing-mode:horizontal-tb!important;word-break:normal!important;overflow-wrap:break-word!important}
+/* 1) phone portrait: stage centre, search+modes one compact row,
+      drawer/card = single bottom sheet in flow, tray at the bottom */
+@media (max-width:760px) and (orientation:portrait){
+  body.anatomy-route .an-root.an-studio-root{display:flex!important;flex-direction:column}
+  body.anatomy-route .an-root.an-studio-root .apex-section-bar{order:0;flex:none}
+  body.anatomy-route .an-root.an-studio-root .an-top{order:1;flex:none;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;padding:4px 8px!important}
+  body.anatomy-route .an-root.an-studio-root .an-top::-webkit-scrollbar{display:none}
+  body.anatomy-route .an-root.an-studio-root .an-top input[type=search]{flex:1 1 110px;min-width:110px}
+  body.anatomy-route .an-root.an-studio-root .an-modes{flex:none}
+  body.anatomy-route .an-root.an-studio-root .an{order:2;flex:1 1 auto!important;min-height:0!important}
+  body.anatomy-route .an-root.an-studio-root .an>.an-stage{min-height:0!important;height:100%!important}
+  body.anatomy-route .an-root.an-studio-root .an-drawer,body.anatomy-route .an-root.an-studio-root .apex238-panel{
+    order:3;flex:none;margin:4px 8px 0!important;border-radius:16px}
+  body.anatomy-route .an-studio-root[data-stage-mode=explore] .an-drawer,
+  body.anatomy-route .an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:20dvh!important}
+  body.anatomy-route .an-studio-root[data-stage-mode=study] .an-drawer,
+  body.anatomy-route .an-studio-root[data-stage-mode=study] .apex238-panel{max-height:30dvh!important}
+  body.anatomy-route .an-studio-root[data-stage-mode=move] .an-drawer,
+  body.anatomy-route .an-studio-root[data-stage-mode=move] .apex238-panel{max-height:22dvh!important}
+  body.anatomy-route .an-root.an-studio-root .an-tray{order:4;flex:none;margin:4px 8px calc(4px + env(safe-area-inset-bottom,0px))!important}
+  .an-studio-root .an-tray button svg{width:22px!important;height:22px!important}
+}
+/* side-panel grid shared by phone landscape + tablet postures */
+@media (orientation:landscape) and (max-height:500px),
+       (min-width:700px) and (orientation:portrait),
+       (min-width:900px) and (orientation:landscape){
+  body.anatomy-route .an-root.an-studio-root{display:grid!important;
+    grid-template-columns:minmax(0,1fr) var(--an-side,300px);
+    grid-template-rows:auto auto minmax(0,1fr) auto;column-gap:8px}
+  body.anatomy-route .an-root.an-studio-root .apex-section-bar{grid-column:1/-1;grid-row:1}
+  body.anatomy-route .an-root.an-studio-root .an-top{grid-column:1/-1;grid-row:2;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+  body.anatomy-route .an-root.an-studio-root .an-top::-webkit-scrollbar{display:none}
+  body.anatomy-route .an-root.an-studio-root .an{grid-column:1;grid-row:3;min-height:0!important;min-width:0}
+  body.anatomy-route .an-root.an-studio-root .an>.an-stage{min-height:0!important;height:100%!important}
+  body.anatomy-route .an-root.an-studio-root .an-drawer,body.anatomy-route .an-root.an-studio-root .apex238-panel{
+    grid-column:2;grid-row:3;max-height:none!important;height:auto;margin:4px 8px 4px 0!important;border-radius:16px}
+  body.anatomy-route .an-root.an-studio-root .an-tray{grid-column:1/-1;grid-row:4;margin:2px 8px calc(4px + env(safe-area-inset-bottom,0px))!important}
+  body.anatomy-route .an-root.an-studio-root:not(:has(>.an-drawer:not([hidden]))):not(:has(>.apex238-panel.has)) .an{grid-column:1/-1}
+  body.anatomy-route .an-root.an-studio-root .an-load-pill,body.anatomy-route .an-root.an-studio-root .apex238-toasts,
+  body.anatomy-route .an-root.an-studio-root .an-focus-exit{position:absolute!important;z-index:12}
+}
+/* 2) phone landscape: no big bottom card; panel right 26-34%, compact tray */
+@media (orientation:landscape) and (max-height:500px){
+  body.anatomy-route .an-root.an-studio-root{--an-side:minmax(220px,32vw)}
+  .an-studio-root .an-tray button{min-height:44px!important}
+  .an-studio-root .an-tray button svg{width:18px!important;height:18px!important}
+  .an-studio-root .apex-section-bar button{min-height:34px!important}
+}
+/* 4) tablet portrait: wide stage, side panel 300px */
+@media (min-width:700px) and (orientation:portrait){
+  body.anatomy-route .an-root.an-studio-root{--an-side:300px}
+}
+/* 3) tablet landscape: big stage, side panel 340px (300-380 range) */
+@media (min-width:900px) and (orientation:landscape){
+  body.anatomy-route .an-root.an-studio-root{--an-side:340px}
+}
