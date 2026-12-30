@@ -112,7 +112,7 @@ try {
   await waitFor('anatomy', `!!(document.querySelector('canvas.gl')&&window.__anatomy?.parts?.length>50&&document.querySelector('.an-tray'))`);
   await sleep(4000);
   const closed = await ev(MEASURE); console.log('closed', JSON.stringify(closed));
-  check(closed.total === 110 && closed.drawers.systems === 28 && closed.drawers.layers === 25 && closed.drawers.tools === 57 && !closed.drawers.more, 'counts 28+25+57=110, no more drawer');
+  check(closed.total === 113 && closed.drawers.systems === 29 && closed.drawers.layers === 26 && closed.drawers.tools === 58 && !closed.drawers.more, 'counts 29+26+58=113 (110 + 3 sheet-close), no more drawer');
   check(JSON.stringify(closed.tray) === JSON.stringify(['الأنظمة','الطبقات','أدوات']), 'tray 3 no المزيد');
   check(closed.headings.some(h=>h.includes('المناطق')) && closed.headings.some(h=>h.includes('المفاصل')), 'systems classified headings');
   const unvHidden = await ev(`document.querySelectorAll('[data-unverified-hidden]').length`); console.log('unverified hidden in place', unvHidden, 'group', closed.unverified?.n); check(closed.unverified && !closed.unverified.open && closed.unverified.n + unvHidden === 7, '7 unverified hidden (closed group + in place)');

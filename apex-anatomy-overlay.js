@@ -149,7 +149,8 @@
     INDEX.forEach(function (x) {
       if (!isBone(x)) return;
       var en = String(x.en || '').toLowerCase(), parts = bonePartsFor(x);
-      if (!parts || seenBone[en]) return; seenBone[en] = 1;
+      var boneKey = en + '|' + (x.side || ''); /* P1: both sides need part entries, else 'head of right femur' summoned the left */
+      if (!parts || seenBone[boneKey]) return; seenBone[boneKey] = 1;
       parts.forEach(function (p) {
         var val = { item: x, part: p[0], boneEn: x.en };
         add(phraseKey(p[0] + ' of ' + x.en), val);
@@ -185,6 +186,11 @@
         var phraseTokens = tokens.slice(start, start + len);
         if (len === 1 && WORD_GENERIC[wordNormToken(phraseTokens[0])]) continue;
         var vals = wordIndex.get(phraseKey(phraseTokens.join(' ')));
+        if (!vals) { /* 'head of right femur': side is matched separately, not part of the phrase key */
+          var noSide = phraseTokens.filter(function (t) { return !/^(right|left|يمين|يسار|ايمن|ايسر)$/i.test(wordNormToken(t)); });
+          if (noSide.length && noSide.length < phraseTokens.length)
+            vals = wordIndex.get(phraseKey(noSide.join(' ')));
+        }
         if (!vals) continue;
         var hit = pickWordHit(vals, tokens);
         var score = len * 100 + (hit.part ? 5 : 0) + (hit.item.sys === 'skeleton' ? 2 : 0);
@@ -192,9 +198,36 @@
       }
       if (best) return best; // longest exact phrase around the tapped word wins
     }
+    /* P1 accuracy: a whole muscle the atlas only carries as heads/parts
+       ('pectoralis major', 'biceps brachii', 'deltoid') summoned nothing.
+       Contiguous-token containment over part names, side-filtered when a
+       side was written, summons every matching part of that side —
+       never one arbitrary head passed off as the whole. */
+    var sideWanted = sideFromTokens(tokens);
+    for (var len2 = Math.min(4, tokens.length); len2 >= 1; len2--) {
+      for (var start2 = Math.max(0, tapIdx - len2 + 1); start2 <= Math.min(tapIdx, tokens.length - len2); start2++) {
+        var pt = tokens.slice(start2, start2 + len2).map(wordNormToken)
+          .filter(function (t) { return t && !/^(right|left|يمين|يسار|ايمن|ايسر)$/.test(t); });
+        if (!pt.length || (pt.length === 1 && (WORD_GENERIC[pt[0]] || pt[0].length < 5))) continue;
+        var needle = ' ' + pt.join(' ') + ' ';
+        var matches = INDEX.filter(function (x) {
+          if (sideWanted && x.side && x.side !== sideWanted) return false;
+          /* fascia/bursa/region are not the muscle itself */
+          if (!/fascia|bursa|region/.test(pt.join(' ')) && /\b(fascia|bursa|region)\b/i.test(x.en)) return false;
+          var hay = ' ' + wordTokens(x.en).map(wordNormToken).join(' ') + ' ';
+          return hay.indexOf(needle) >= 0;
+        });
+        if (matches.length && matches.length <= 12) {
+          var first = matches.slice().sort(function (a, b) { return a.en.length - b.en.length; })[0];
+          return { item: first, part: null, boneEn: null, phrase: pt.join(' '),
+            fjs: matches.map(function (x) { return x.fj; }), wholeParts: matches.length,
+            score: len2 * 50 };
+        }
+      }
+    }
     return null;
   }
-  function resolveWordText(text) {
+  function resolveWordText(text, context) {
     if (isHeartQuery(text)) { var hw = INDEX && INDEX.find(function (x) { return /^wall of ventricle$/i.test(x.en); }); if (hw) return { item: hw, part: null, boneEn: null, phrase: 'heart', score: 999 }; }
     var tokens = wordTokens(text);
     if (!tokens.length) return null;
@@ -203,7 +236,113 @@
       var hit = resolveWordContext(tokens, i);
       if (hit && (!best || hit.score > best.score)) best = hit;
     }
+    if (!best) return null;
+    /* Fariss P1: part + side + surrounding context. Side may come from the
+       highlighted text itself or the surrounding page text; if neither
+       names a side and both sides exist, NEVER guess — explicit options. */
+    /* Parallel merge: side written in the TEXT itself is trusted;
+       side found only in surrounding context is NOT reliable (it may
+       belong to another structure) — it becomes a labelled hint in
+       the options, never a silent guess. */
+    var side = sideFromTokens(tokens);
+    var contextSide = side ? null : sideFromTokens(wordTokens(context || ''));
+    if (side) {
+      if (best.fjs && best.fjs.length) {
+        var sided = best.fjs.map(function (fj) { return byFj.get(fj); }).filter(function (x) { return x && x.side === side; });
+        if (sided.length) { best.fjs = sided.map(function (x) { return x.fj; }); best.item = sided[0]; }
+      } else if (best.item && best.item.side && best.item.side !== side) {
+        var alt = INDEX.find(function (x) { return x.en === best.item.en && x.side === side; });
+        if (alt) best.item = alt;
+      }
+      best.sideResolved = side;
+      return best;
+    }
+    var baseEn = String(best.item.en || '').replace(/\s+muscle$/i, '');
+    if (best.fjs && best.fjs.length > 1) {
+      var items = best.fjs.map(function (fj) { return byFj.get(fj); }).filter(Boolean);
+      var L = items.filter(function (x) { return x.side === 'left'; });
+      var R = items.filter(function (x) { return x.side === 'right'; });
+      if (L.length && R.length) {
+        best.ambiguous = true;
+        var hint = contextSide ? ' (حسب السياق — أكّد بنفسك)' : '';
+        best.options = [
+          { label: baseEn + ' — يسار Left (كل الأجزاء)' + (contextSide === 'left' ? hint : ''), fjs: L.map(function (x) { return x.fj; }) },
+          { label: baseEn + ' — يمين Right (كل الأجزاء)' + (contextSide === 'right' ? hint : ''), fjs: R.map(function (x) { return x.fj; }) },
+          { label: baseEn + ' — الجهتان معاً Both sides', fjs: best.fjs.slice() }
+        ];
+        if (contextSide === 'right') best.options = [best.options[1], best.options[0], best.options[2]];
+      }
+      return best;
+    }
+    if (best.item && best.item.side) {
+      var other = INDEX.find(function (x) { return x.en === best.item.en && x.side && x.side !== best.item.side; });
+      if (other) {
+        var left = best.item.side === 'left' ? best.item : other;
+        var right = best.item.side === 'right' ? best.item : other;
+        best.ambiguous = true;
+        var hint2 = contextSide ? ' (حسب السياق — أكّد بنفسك)' : '';
+        best.options = [
+          { label: left.en + ' — يسار Left' + (contextSide === 'left' ? hint2 : ''), fjs: [left.fj] },
+          { label: right.en + ' — يمين Right' + (contextSide === 'right' ? hint2 : ''), fjs: [right.fj] }
+        ];
+        if (contextSide === 'right') best.options.reverse();
+      }
+    }
     return best;
+  }
+  /* Ambiguous summon: explicit options, never a guessed side/part. */
+  function showAmbiguous(hit, word) {
+    S.ambiguousOptions = (hit.options || []).map(function (o) { return o.label; });
+    showPicker().then(function () {
+      setTitle(L('ياتو واحد بالضبط؟', 'Which one exactly?'),
+        L('النص ما حدّد الجهة/الجزء بدقة — اختر بنفسك، ما بنخمّن: «' + (word || hit.phrase || '') + '»',
+          'The text did not specify side/part exactly — choose, we never guess: "' + (word || hit.phrase || '') + '"'));
+      els.count.textContent = L('خيارات مطابقة: ', 'Matching options: ') + hit.options.length;
+      els.list.textContent = '';
+      hit.options.forEach(function (o) {
+        els.list.append(h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-axo-option': o.label,
+          onclick: function () { S.ambiguousOptions = null; summon(o.fjs); } },
+          h('span', {}, h('span', { class: 'en', text: o.label }),
+            h('span', { class: 'meta', text: L('استدعاء صريح باختيارك', 'Explicit summon by your choice') })),
+          h('span', { class: 'fj', text: '🦴' })));
+      });
+    });
+  }
+  /* THE one summon gate: every path (word tap, highlight button,
+     term lens, saved restore, query, quick chip) ends here.
+     Ambiguous -> options; no explicit intent -> explicit confirm
+     button; only then summon. Highlight alone never reaches here. */
+  function showSummonGate(hit, word, opts) {
+    opts = opts || {};
+    var S3 = window.ApexIdentitySearch;
+    var decision = S3 && S3.summonGateDecision
+      ? S3.summonGateDecision(hit, opts)
+      : (hit && hit.ambiguous ? { action: 'options' } : opts.explicit ? { action: 'summon' } : { action: 'confirm' });
+    if (decision.action === 'absent') { showPicker(); return; }
+    if (decision.action === 'options') { showAmbiguous(hit, word); return; }
+    if (decision.action === 'summon') {
+      open(Object.assign({}, opts, { query: null, wordHit: hit, word: word, explicit: true }));
+      return;
+    }
+    var nm = S3 && S3.nameFor ? S3.nameFor(hit.item.en, hit.item.ar, hit.item.side) : null;
+    S.ambiguousOptions = null;
+    showPicker().then(function () {
+      setTitle(L('استدعاء صريح؟', 'Explicit summon?'),
+        L('ضغطت كلمة تشريحية — ما بنستدعي إلا بطلبك الصريح: «' + (word || hit.phrase || '') + '»',
+          'You tapped an anatomical word — nothing summons without your explicit request: "' + (word || hit.phrase || '') + '"'));
+      els.count.textContent = '';
+      els.list.textContent = '';
+      els.list.append(h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-axo-confirm': '1',
+        onclick: function () { open(Object.assign({}, opts, { query: null, wordHit: hit, word: word, explicit: true })); } },
+        h('span', {}, h('span', { class: 'en', text: '🦴 ' + L('استدعاء ', 'Summon ') + (nm ? nm.card : hit.item.en) }),
+          h('span', { class: 'meta', text: nm ? nm.arNote : '' })),
+        h('span', { class: 'fj', text: '🦴' })));
+      els.list.append(h('button', { class: 'axo-row', type: 'button', role: 'option',
+        onclick: function () { showPicker(); } },
+        h('span', {}, h('span', { class: 'en', text: L('اختيار بنية أخرى', 'Pick another structure') }),
+          h('span', { class: 'meta', text: L('بحث يدوي', 'Manual search') })),
+        h('span', { class: 'fj', text: '🔎' })));
+    });
   }
   function wordContextAt(x, y) {
     var node = null, off = 0;
@@ -240,14 +379,20 @@
       if (!down || e.pointerId !== down.id) return;
       var d = down; down = null;
       if (Date.now() - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return; // scroll/drag/long-press selection untouched
+      var selNow = window.getSelection && window.getSelection();
+      if (selNow && !selNow.isCollapsed) return; /* P1 Fariss: highlighting alone never summons; selection bar's explicit 🦴 button does */
       if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .pdf-hlbar, .axo-root')) return;
       var ctx = wordContextAt(e.clientX, e.clientY);
       if (!ctx) return;
       var fire = function () {
         var hit = resolveWordContext(ctx.tokens, ctx.tapIdx);
         if (!hit) return false;
+        var checked = resolveWordText(hit.phrase, ctx.tokens.join(' '));
+        if (checked) hit = checked;
         suppressClickUntil = Date.now() + 600;
-        open({ root: root, wordHit: hit, word: ctx.word, page: (window.APEX_CURSOR || {}).page || null });
+        /* Word tap alone is not explicit summon intent: gate first. */
+        open({ root: root });
+        showSummonGate(hit, hit.phrase, { root: root, page: (window.APEX_CURSOR || {}).page || null });
         return true;
       };
       if (INDEX) { if (fire()) { e.preventDefault(); e.stopPropagation(); } }
@@ -905,8 +1050,12 @@
      WITH the summoned model: Arabic explanation, English text, bone parts,
      and Fariss's own note saved on-device per structure/part. Positional
      facts come from the BodyParts3D index only; nothing is invented. */
-  var SYS_LABELS = { skeleton: ['الهيكل العظمي', 'Skeleton'], muscles: ['العضلات', 'Muscles'], joints: ['المفاصل والأربطة', 'Joints & ligaments'], cardiovascular: ['القلب والأوعية', 'Heart & vessels'], nervous: ['الجهاز العصبي', 'Nervous system'], digestive: ['الجهاز الهضمي', 'Digestive system'], respiratory: ['الجهاز التنفسي', 'Respiratory system'], urinary: ['البولي والتناسلي', 'Urinary & genital'], lymphatic: ['الجهاز اللمفي', 'Lymphatic system'], sensory: ['الأعضاء الحسية', 'Sensory organs'], endocrine: ['الغدد الصماء', 'Endocrine'], skin: ['الجلد والأنسجة الخارجية', 'Skin & external tissues'], 'lower-exact': ['الطرف السفلي الدقيق', 'Lower limb exact'] };
-  function systemLabel(sys) { var x = SYS_LABELS[sys]; return x ? L(x[0], x[1]) : (sys || ''); }
+  /* One systems table (ApexIdentitySearch.SYSTEMS) — no local copy. */
+  function systemLabel(sys) {
+    var t = window.ApexIdentitySearch && window.ApexIdentitySearch.systemName
+      ? window.ApexIdentitySearch.systemName(sys) : null;
+    return t ? L(t.ar, t.en) : (sys || '');
+  }
   function explainItems() {
     if (S.explainFj) { var hit = S.items.filter(function (x) { return x.fj === S.explainFj; }); if (hit.length) return hit; }
     return S.items || [];
@@ -1029,12 +1178,13 @@
   var activeSys = '';
   function renderChips() {
     els.chips.textContent = '';
-    var systems = ['', 'skeleton', 'muscles', 'joints', 'cardiovascular', 'nervous', 'respiratory', 'digestive', 'urinary', 'sensory', 'endocrine', 'lymphatic', 'skin', 'lower-exact'];
+    var systems = [''].concat((window.ApexIdentitySearch && window.ApexIdentitySearch.SYSTEMS || [])
+      .map(function (x) { return x.k; }));
     systems.forEach(function (sys) {
-      els.chips.append(h('button', { class: 'axo-chip', type: 'button', 'aria-pressed': String(activeSys === sys), text: sys || L('الكل', 'All'), onclick: function () { activeSys = sys; renderChips(); renderList(els.search.value); } }));
+      els.chips.append(h('button', { class: 'axo-chip', type: 'button', 'aria-pressed': String(activeSys === sys), text: sys ? systemLabel(sys) : L('الكل', 'All'), onclick: function () { activeSys = sys; renderChips(); renderList(els.search.value); } }));
     });
     QUICK.forEach(function (q) {
-      els.chips.append(h('button', { class: 'axo-chip', type: 'button', text: q, onclick: function () { if (isHeartQuery(q)) summonHeart(); else { var x = resolve(q); if (x) summon([x.fj]); } } }));
+      els.chips.append(h('button', { class: 'axo-chip', type: 'button', text: q, onclick: function () { if (isHeartQuery(q)) summonHeart(); else { var hit = resolveWordText(q); if (hit) showSummonGate(hit, q, { explicit: true }); } } }));
     });
   }
   function summonHeart() { var items = heartItems(); if (items.length) summon(items.map(function (x) { return x.fj; }), { heart: true }); }
@@ -1054,9 +1204,11 @@
         h('span', { class: 'fj', text: '❤️' })));
     }
     rows.forEach(function (x) {
+      var nm = window.ApexIdentitySearch && window.ApexIdentitySearch.nameFor
+        ? window.ApexIdentitySearch.nameFor(x.en, x.ar, x.side) : null;
       var row = h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-fj': x.fj, onclick: function () { summon([x.fj]); } },
-        h('span', {}, h('span', { class: 'en', text: x.en + (x.side ? ' — ' + x.side : '') }),
-          h('span', { class: 'meta', text: x.sys + ' · ' + x.pack })),
+        h('span', {}, h('span', { class: 'en', text: nm ? nm.card : x.en }),
+          h('span', { class: 'meta', text: (nm ? nm.arNote + ' · ' : '') + systemLabel(x.sys) + ' · ' + x.pack })),
         h('span', { class: 'fj', text: x.fj }));
       els.list.append(row);
     });
@@ -1494,10 +1646,11 @@
     if (opts.sameh || opts.imageId) { openSameh(opts.sameh || opts.imageId, opts); return; }
     if (opts.wordHit && opts.wordHit.item) {
       var hit0 = opts.wordHit;
+      if (hit0.ambiguous || !opts.explicit) { showSummonGate(hit0, opts.word || hit0.phrase, opts); ensureLoop(); return; }
       if (isHeartQuery(hit0.phrase || opts.word || '')) { S.wordLink = { word: opts.word || hit0.phrase, phrase: hit0.phrase, page: opts.page || (window.APEX_CURSOR || {}).page || null, color: opts.highlightColor || null }; loadIndex().then(summonHeart); ensureLoop(); return; }
       S.wordLink = { word: opts.word || hit0.phrase, phrase: hit0.phrase, page: opts.page || (window.APEX_CURSOR || {}).page || null, color: opts.highlightColor || null };
       S.explainShown = !explainOff(); /* v5.377: never auto-reopen a folded explanation */
-      summon([hit0.item.fj]).then(function () {
+      summon(hit0.fjs && hit0.fjs.length ? hit0.fjs : [hit0.item.fj]).then(function () {
         if (hit0.part) { S.explainPart = { label: hit0.part, bone: hit0.boneEn || hit0.item.en, color: PART_COLORS[0] }; showPartName(S.explainPart); }
         renderExplain();
       });
@@ -1508,8 +1661,8 @@
         var list = opts.fjs || (opts.fj ? [opts.fj] : []);
         if (opts.query) {
           if (isHeartQuery(opts.query)) { summonHeart(); return; }
-          var hit = resolveWordText(opts.query);
-          if (hit) { open(Object.assign({}, opts, { query: null, wordHit: hit, word: String(opts.query).trim() })); return; }
+          var hit = resolveWordText(opts.query, opts.context);
+          if (hit) { showSummonGate(hit, String(opts.query).trim(), opts); return; }
           if (opts.onlyIfHit) return; /* highlighting a non-anatomical word stays a plain highlight */
           showPicker().then(function () { els.search.value = String(opts.query).trim(); renderList(els.search.value); });
           return;
@@ -1518,10 +1671,19 @@
       }).catch(function (e) { showPicker(); showError(e.message); });
     } else {
       var saved = savedForPage(S.snapshot && S.snapshot.root);
-      if (saved && (saved.samehId || saved.fjs.length)) {
-        if (saved.samehId) openSameh(saved.samehId, opts);
-        else loadIndex().then(function () { summon(saved.fjs); }).catch(function () { showPicker(); });
-      } else showPicker();
+      showPicker().then(function () {
+        if (!saved || !(saved.samehId || saved.fjs.length)) return;
+        /* Saved-for-page restore is an explicit choice, never automatic. */
+        var row = h('button', { class: 'axo-row', type: 'button', role: 'option', 'data-axo-saved': '1',
+          onclick: function () {
+            if (saved.samehId) openSameh(saved.samehId, opts);
+            else loadIndex().then(function () { summon(saved.fjs); }).catch(function () { showPicker(); });
+          } },
+          h('span', {}, h('span', { class: 'en', text: '🦴 ' + L('استرجاع المحفوظ لهذه الصفحة', 'Restore saved for this page') }),
+            h('span', { class: 'meta', text: L('استدعاء صريح باختيارك — ما بيظهر براهو', 'Explicit summon by your choice — never automatic') })),
+          h('span', { class: 'fj', text: '🦴' }));
+        els.list.prepend(row);
+      });
     }
     ensureLoop();
   }
@@ -1570,7 +1732,7 @@ els.root.hidden = true;
       ghost: !!(S.ghost && S.ghost.visible), heart: !!S.heart, beatOn: !!S.beatOn, selectedFj: S.selectedFj,
       snapshot: S.snapshot ? { kind: S.snapshot.kind, page: S.snapshot.page, st: S.snapshot.st } : null,
       canvas: !!(S.renderer && S.renderer.domElement.isConnected),
-      exactFjs: S.exactFjs.slice(), side: S.side,
+      exactFjs: S.exactFjs.slice(), side: S.side, ambiguousOptions: S.ambiguousOptions || null,
       sameh: S.sameh ? { id: S.sameh.id, lesson: S.sameh.lesson, model: S.sameh.model, primary: S.sameh.primary, proxy: S.sameh.structures.some(function (x) { return x.status === 'proxy'; }), banner: !els.banner.hidden } : null
     };
   }
@@ -1666,7 +1828,7 @@ els.root.hidden = true;
     summon: function (fjs) { open({ fjs: Array.isArray(fjs) ? fjs : [fjs] }); },
     summonQuery: function (q) { open({ query: q }); },
     state: state, rotateBy: rotateBy, zoomBy: zoomBy, resetView: resetView,
-    setNameShown: setNameShown, setExplainShown: setExplainShown, explanationText: explanationText, resolveWord: function (text) { return loadIndex().then(function () { return resolveWordText(text); }); }, search: search, resolve: resolve,
+    setNameShown: setNameShown, setExplainShown: setExplainShown, explanationText: explanationText, resolveWord: function (text, context) { return loadIndex().then(function () { return resolveWordText(text, context); }); }, search: search, resolve: resolve,
     ready: function (fj) { return loadIndex().then(function () { return engineMissing(); }).then(function (m) { var out = { index: true, engineMissing: m.length }; if (!fj) return out; var x = byFj.get(fj) || resolve(fj); if (!x) return out; return packsMissing([x.pack]).then(function (pm) { out.pack = x.pack; out.packMissing = pm; return out; }); }); },
     packStatus: function (pack) { return packCached(pack).then(function (c) { return { pack: pack, cached: c }; }); }, _scan: scan,
     openSameh: openSameh, resolveSameh: function (id) { return loadSameh().then(function () { return resolveSameh(id); }); },

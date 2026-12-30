@@ -51,6 +51,25 @@
     'الايمن': 'right', 'الايسر': 'left'
   };
 
+  var REGIONS = [
+    { id: 'upper', ar: 'الطرف العلوي', en: 'Upper limb',
+      aliases: ['الذراع', 'الكتف', 'shoulder', 'arm', 'upper extremity'] },
+    { id: 'lower', ar: 'الطرف السفلي', en: 'Lower limb',
+      aliases: ['الساق', 'الرجل', 'leg', 'lower extremity'] },
+    { id: 'head', ar: 'الرأس والرقبة', en: 'Head and neck',
+      aliases: ['الرأس', 'الرقبة', 'head', 'neck'] },
+    { id: 'thorax', ar: 'الصدر', en: 'Thorax', aliases: ['القفص الصدري', 'chest'] },
+    { id: 'abdomen', ar: 'البطن والحوض', en: 'Abdomen and pelvis',
+      aliases: ['البطن', 'الحوض', 'abdomen', 'pelvis'] },
+    { id: 'back', ar: 'الظهر والعمود الفقري', en: 'Back and spine',
+      aliases: ['الظهر', 'العمود الفقري', 'back', 'spine'] }
+  ];
+  /* Connective wrappings a student naming a muscle/organ does not mean
+     first; demoted unless the query itself asks for them. */
+  var CONNECTIVE = /\b(fascia|fasciae|bursa|bursae|sheath|sheaths|retinaculum|aponeurosis|septum|membrane)\b/;
+  var CONNECTIVE_Q = { fascia: 1, fasciae: 1, bursa: 1, sheath: 1, retinaculum: 1,
+    'لفافه': 1, 'جراب': 1, 'قيد': 1, 'غمد': 1, 'حاجز': 1 };
+
   function normalize(s) {
     return String(s == null ? '' : s)
       .toLowerCase()
@@ -78,6 +97,18 @@
     for (var i = 0; i < toks.length; i++)
       if (SIDE_TOKENS[toks[i]]) return SIDE_TOKENS[toks[i]];
     return null;
+  }
+  /* Arabic main name from a part name, one deterministic rule:
+     «رأس العضلة الصدرية الكبيرة الترقوي — يسار» -> «العضلة الصدرية
+     الكبيرة». Only strips the part word, side suffix and a trailing
+     part descriptor after a size word; otherwise returns the name. */
+  function arMainName(ar) {
+    var t = String(ar || '').replace(/\s*—.*$/, '').trim();
+    if (!/[\u0600-\u06FF]/.test(t)) return '';
+    t = t.replace(/^(رأس|جزء|فص)\s+/, '');
+    var m = t.match(/^(.+?\s(?:الكبيرة|الكبرى|الصغيرة|الصغرى|العظمى|العضدية|الفخذية))\s+\S+(?:\s+\S+)?$/);
+    if (m) t = m[1];
+    return t;
   }
   function titleCase(s) {
     return String(s || '').replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
@@ -154,8 +185,10 @@
        a borrowed head name is never displayed as the whole's name. */
     var identityEntries = idKeys.map(function (k) {
       var ident = identity[k];
-      var exactAr = '';
       var borrowedAr = arByEntity[ident.id] || [];
+      var exactAr = arMainName(borrowedAr.filter(function (a) {
+        return (a.match(/[\u0600-\u06FF]/g) || []).length > (a.match(/[a-z]/gi) || []).length;
+      })[0] || '');
       var e = {
         kind: 'identity',
         entityId: ident.id,
@@ -174,20 +207,41 @@
       return e;
     });
 
+    /* P2 cycle 5: body regions are searchable in Arabic and English
+       («الطرف العلوي», "shoulder") — the same six regions the atlas
+       region panel owns (apex-vt REGIONS), aliases are search-only
+       anatomical synonyms, never a renamed structure. */
+    REGIONS.forEach(function (r) {
+      entries.push({ kind: 'region', entityId: 'region:' + r.id, atlasKey: null,
+        regionId: r.id, nameEn: r.en, nameAr: r.ar, side: null,
+        type: 'منطقة', system: '', pack: '', aliases: r.aliases });
+    });
+
+    /* Field-weighted tokens (P2 root fix): a token in the structure's
+       own Arabic/English name outranks the same token borrowed from a
+       part, a parent chain or a concept — so «كلية» tops at Kidney,
+       not at an identity that merely borrowed the word, and
+       «الصدرية» tops at Pectoralis Major, not Pectoral Fascia. */
     entries.forEach(function (e) {
       var seen = {}, toks = [];
-      [e.nameEn, e.nameAr].concat(e.aliases).forEach(function (s) {
-        tokensOf(s).forEach(function (t) {
-          if (!seen[t]) { seen[t] = 1; toks.push(t); }
+      function add(str, w) {
+        tokensOf(str).forEach(function (t) {
+          if (seen[t] == null) { seen[t] = toks.length; toks.push([t, w]); }
+          else if (toks[seen[t]][1] < w) toks[seen[t]][1] = w;
         });
-      });
-      if (seen.pectoralis && seen.major && !seen.pec) toks.push('pec');
-      if (e.side) { toks.push(e.side); toks.push(e.side === 'right' ? 'يمين' : 'يسار'); }
+      }
+      add(e.nameEn, 3); add(e.nameAr, e.kind === 'identity' ? 2.5 : 3); /* derived Arabic main name */
+      (e.aliases || []).forEach(function (a) { add(a, e.kind === 'identity' ? 2.5 : 2); });
+      if (seen.pectoralis != null && seen.major != null && seen.pec == null)
+        toks.push(['pec', 3]);
+      if (e.side) { toks.push([e.side, 2]); toks.push([e.side === 'right' ? 'يمين' : 'يسار', 2]); }
       e._toks = toks;
       e._norm = normalize(e.nameEn);
+      e._normAr = normalize(String(e.nameAr || '').replace(/—.*$/, ''));
     });
     return { entries: entries, byAtlasKey: byAtlasKey,
-      identityCount: identityEntries.length, atlasCount: entries.length - identityEntries.length };
+      identityCount: identityEntries.length, regionCount: REGIONS.length,
+      atlasCount: entries.length - identityEntries.length - REGIONS.length };
   }
 
   function editDist(a, b, cap) {
@@ -212,40 +266,252 @@
     return 0;
   }
   /* Every query token must match (order-free); a side token, when
-     typed, must agree with the entry side or the entry is side-free. */
+     typed, must agree with the entry side or the entry is side-free.
+     Candidates come from an inverted token index (exact + prefix via
+     binary search over the sorted token list); edit-distance runs
+     only as a fallback when exact/prefix found too little, so a
+     keystroke never scans all 3,889 entries token by token on the
+     phone. Ranking is field-weighted (own name > alias > borrowed)
+     with documented priors: whole before part, muscle before its
+     fascia, major before minor when unspecified, region exact. */
+  var indexCache = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function tokenIndex(entries) {
+    if (indexCache && indexCache.has(entries)) return indexCache.get(entries);
+    var byTok = {};
+    entries.forEach(function (e, i) {
+      e._toks.forEach(function (tw) { (byTok[tw[0]] = byTok[tw[0]] || []).push(i); });
+    });
+    var idx = { byTok: byTok, sorted: Object.keys(byTok).sort() };
+    if (indexCache) indexCache.set(entries, idx);
+    return idx;
+  }
+  function prefixTokens(sorted, q) {
+    var lo = 0, hi = sorted.length;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (sorted[mid] < q) lo = mid + 1; else hi = mid; }
+    var out = [];
+    for (var i = lo; i < sorted.length && sorted[i].indexOf(q) === 0; i++) out.push(sorted[i]);
+    return out;
+  }
+  function scoreEntry(e, qt, qNorm, wantSide) {
+    if (wantSide && e.side && e.side !== wantSide) return -1;
+    var total = 0;
+    for (var a = 0; a < qt.length; a++) {
+      var best = 0;
+      for (var b = 0; b < e._toks.length; b++) {
+        var sc = tokenScore(qt[a], e._toks[b][0]);
+        if (sc) sc *= (e._toks[b][1] >= 3 ? 1 : e._toks[b][1] >= 2.5 ? 0.88 : e._toks[b][1] >= 2 ? 0.74 : 0.52);
+        if (sc > best) best = sc;
+        if (best >= 100) break;
+      }
+      if (!best) return -1;
+      total += best;
+    }
+    var score = total / qt.length;
+    var qAr = qt.join(' ');
+    if (e._norm === qNorm || (e._normAr && tokensOf(e._normAr).join(' ') === qAr)) score += 60;
+    else if (e._norm.indexOf(qNorm) === 0) score += 25;
+    if (wantSide && e.side === wantSide) score += 12;
+    if (wantSide && !e.side) score -= 14; /* named side beats side-free whole */
+    if (e.kind === 'identity' && qt.some(function (t) {
+      return t === 'head' || t === 'part' || t === 'راس' || t === 'جزء'; })) score -= 22;
+    if (e.kind === 'identity' && !CONNECTIVE.test(e._norm)) score += 8; /* whole muscle first */
+    if (e.kind === 'region') score += 10;
+    var en = e._norm;
+    var asksConnective = qt.some(function (t) { return CONNECTIVE_Q[t]; });
+    if (!asksConnective && (CONNECTIVE.test(en) || CONNECTIVE_Q[normalize(e.type)]))
+      score -= 38;
+    if (/^(muscles|fasciae|bursae|tendons) of /.test(en) &&
+        !qt.some(function (t) { return t === 'muscles' || t === 'عضلات'; })) score -= 20;
+    if (/\b(head|part) of\b/.test(en) || /^(upper|lower|long|short) /.test(en)) score -= 9;
+    if (/\bmajor\b/.test(en) && !qt.some(function (t) { return t === 'minor' || t === 'صغيره'; }))
+      score += 6;
+    score -= Math.min(10, e.nameEn.length / 12);
+    score -= Math.min(16, Math.max(0, e._norm.split(' ').length - 2) * 3);
+    return score;
+  }
   function searchEntries(entries, query, limit) {
     var qt = tokensOf(query);
     if (!qt.length) return [];
+    limit = limit || 12;
     var wantSide = sideOfTokens(qt);
     var qNorm = normalize(query);
-    var scored = [];
-    for (var i = 0; i < entries.length; i++) {
-      var e = entries[i];
-      if (wantSide && e.side && e.side !== wantSide) continue;
-      var total = 0, ok = true;
-      for (var a = 0; a < qt.length; a++) {
-        var best = 0;
-        for (var b = 0; b < e._toks.length; b++) {
-          var sc = tokenScore(qt[a], e._toks[b]);
-          if (sc > best) best = sc;
-          if (best === 100) break;
-        }
-        if (!best) { ok = false; break; }
-        total += best;
-      }
-      if (!ok) continue;
-      var score = total / qt.length;
-      if (e._norm === qNorm) score += 60;
-      else if (e._norm.indexOf(qNorm) === 0) score += 25;
-      if (wantSide && e.side === wantSide) score += 12;
-      if (e.kind === 'identity') score += 4;   /* whole muscle before its heads on ties */
-      score -= Math.min(10, e.nameEn.length / 12);
-      scored.push({ entry: e, score: score });
+    var idx = tokenIndex(entries);
+    var cand = null;
+    qt.forEach(function (q) {
+      var set = {};
+      (idx.byTok[q] || []).forEach(function (i) { set[i] = 1; });
+      if (q.length >= 2) prefixTokens(idx.sorted, q).forEach(function (t) {
+        idx.byTok[t].forEach(function (i) { set[i] = 1; });
+      });
+      if (cand === null) cand = set;
+      else Object.keys(cand).forEach(function (i) { if (!set[i]) delete cand[i]; });
+    });
+    var candIdx = Object.keys(cand || {}).map(Number);
+    /* Typo fallback (kidny -> kidney): only when exact/prefix is thin. */
+    if (candIdx.length < limit) {
+      var extra = {};
+      qt.forEach(function (q) {
+        if (q.length < 4) return;
+        var cap = q.length >= 8 ? 2 : 1;
+        idx.sorted.forEach(function (t) {
+          if (Math.abs(t.length - q.length) <= cap && editDist(q, t, cap) <= cap)
+            idx.byTok[t].forEach(function (i) { extra[i] = 1; });
+        });
+      });
+      Object.keys(extra).forEach(function (i) { if (!cand[i]) candIdx.push(+i); });
     }
+    var scored = [];
+    candIdx.forEach(function (i) {
+      var sc = scoreEntry(entries[i], qt, qNorm, wantSide);
+      if (sc >= 0) scored.push({ entry: entries[i], score: sc });
+    });
     scored.sort(function (x, y) {
       return y.score - x.score || x.entry.nameEn.length - y.entry.nameEn.length;
     });
-    return scored.slice(0, limit || 12).map(function (x) { return x.entry; });
+    /* No ambiguous duplicates: same entity+side+name once, best kept. */
+    var seen = {}, out = [];
+    for (var i = 0; i < scored.length && out.length < limit; i++) {
+      var e = scored[i].entry;
+      var k = e.entityId + '|' + (e.side || '') + '|' + e.nameEn.toLowerCase();
+      if (seen[k]) continue;
+      seen[k] = 1; out.push(e);
+    }
+    return out;
+  }
+  /* Shared scorer for other lists (HBD muscles, region members):
+     weighted tokens [[tok,weight]], typo-tolerant, -1 = no match. */
+  function scoreTokens(query, weightedToks) {
+    var qt = tokensOf(query);
+    if (!qt.length) return 0;
+    var total = 0;
+    for (var a = 0; a < qt.length; a++) {
+      var best = 0;
+      for (var b = 0; b < weightedToks.length; b++) {
+        var sc = tokenScore(qt[a], weightedToks[b][0]);
+        if (sc) sc *= (weightedToks[b][1] >= 3 ? 1 : weightedToks[b][1] >= 2.5 ? 0.88 : weightedToks[b][1] >= 2 ? 0.74 : 0.52);
+        if (sc > best) best = sc;
+      }
+      if (!best) return -1;
+      total += best;
+    }
+    return total / qt.length;
+  }
+  function weightedTokens(name, aliases) {
+    var seen = {}, toks = [];
+    function add(str, w) {
+      tokensOf(str).forEach(function (t) {
+        if (seen[t] == null) { seen[t] = toks.length; toks.push([t, w]); }
+        else if (toks[seen[t]][1] < w) toks[seen[t]][1] = w;
+      });
+    }
+    add(name, 3);
+    (aliases || []).forEach(function (a) { add(a, 2); });
+    return toks;
+  }
+  /* Clear Arabic error text: what failed, why, what to do next —
+     never a raw English exception or a bare HTTP code alone. */
+  function errorAr(kind, detail) {
+    var d = detail ? ' (' + detail + ')' : '';
+    var map = {
+      network: 'ما في اتصال بالنت حاليًا' + d + ' — اتأكد من الاتصال وجرّب تاني، والمحفوظ عندك أوفلاين يشتغل كما هو.',
+      http: 'الخادم رد بخطأ' + d + ' — جرّب تاني بعد لحظة، ولو تكرر حدّث الصفحة.',
+      notfound: 'ما لقينا المطلوب' + d + ' — راجع الاسم أو اختر من الاقتراحات، وما حنبدّله بحاجة تانية.',
+      load: 'تعذّر تحميل البيانات' + d + ' — أول مرة تحتاج نت، وبعدها بتشتغل من الكاش أوفلاين.',
+      storage: 'مساحة التخزين على الجهاز ما كفت' + d + ' — حرّر مساحة وجرّب تاني، وبياناتك القديمة كما هي.',
+      unknown: 'حصل خطأ غير متوقع' + d + ' — جرّب تاني، ولو تكرر حدّث الصفحة.'
+    };
+    return map[kind] || map.unknown;
+  }
+
+
+  /* ---------- unified deterministic naming (Fariss: «التسمية ما
+     تكون عشوائية» + «الاسم دا كبير شديد») ----------
+     One rule for every muscle/part, no per-muscle exceptions:
+     - pill on the model: the SHORT main name only, one horizontal
+       line (Pectoralis major — never "Sternocostal head of
+       pectoralis major muscle");
+     - card detail, fixed formula: «Main — Part · Side» with the
+       side in one form (يمين Right / يسار Left);
+     - trailing "muscle", parentheses and side words never enter
+       the pill. The full original name stays in the card/search. */
+  function cleanName(en) {
+    return String(en || '').replace(/[()]/g, ' ')
+      .replace(/\b(right|left)\b/gi, ' ')
+      .replace(/\s+/g, ' ').trim()
+      .replace(/\s+muscle$/i, '').trim();
+  }
+  function splitPart(en) {
+    var name = cleanName(en);
+    var m = name.match(/^(.+?)\s+(head|part|belly|lobe|division)\s+of\s+(.+)$/i);
+    if (m && !/^(ligament|artery|vein|nerve|branch)$/i.test(m[1].trim().split(' ').pop()))
+      return { main: cleanName(m[3]), part: (m[1] + ' ' + m[2]).trim() };
+    m = name.match(/^(.+?),\s*(.+?)\s+(head|part|belly|lobe)$/i);
+    if (m) return { main: cleanName(m[1]), part: (m[2] + ' ' + m[3]).trim() };
+    return { main: name, part: '' };
+  }
+  function titleMain(s) { /* one form everywhere: Pectoralis major */
+    var t = String(s || '').trim().toLowerCase();
+    return t ? t.charAt(0).toUpperCase() + t.slice(1) : t;
+  }
+  function shortLabel(en) { return titleMain(splitPart(en).main); }
+  /* THE one naming function (parallel audit merge): every surface —
+     model pill, card title, search row, overlay chip — derives its
+     name here, deterministically, no per-surface variants.
+     pill = short main name only, one line; card = Main — Part · Side;
+     Arabic main name when a real Arabic name exists; when the Arabic
+     field is only the English fallback (569 atlas entries) or absent,
+     arMissing announces the absence instead of faking a translation. */
+  function nameFor(en, ar, side) {
+    var d = detailLabel(en, side);
+    var arBase = String(ar || '').replace(/\s*—.*$/, '').trim();
+    var enBase = String(en || '').replace(/[()]/g, '').trim().toLowerCase();
+    var arMain = (/[\u0600-\u06FF]/.test(arBase) && arBase.toLowerCase() !== enBase)
+      ? arMainName(arBase) : '';
+    return { pill: d.main, card: d.card, main: d.main, part: d.part,
+      side: d.side, arMain: arMain, arMissing: !arMain,
+      arNote: arMain ? arMain
+        : 'لا يوجد اسم عربي موثّق بعد — يظهر الاسم الإنجليزي كما هو' };
+  }
+  /* THE one systems table: vt packs, studio drawer and overlay chips
+     all read these keys/names; no second list may drift. */
+  var SYSTEMS = [
+    { k: 'skeleton', ar: 'الهيكل العظمي', en: 'Skeleton' },
+    { k: 'muscles', ar: 'العضلات', en: 'Muscles' },
+    { k: 'joints', ar: 'المفاصل والأربطة', en: 'Joints & ligaments' },
+    { k: 'cardiovascular', ar: 'القلب والأوعية', en: 'Heart & vessels' },
+    { k: 'nervous', ar: 'الجهاز العصبي', en: 'Nervous system' },
+    { k: 'digestive', ar: 'الجهاز الهضمي', en: 'Digestive system' },
+    { k: 'respiratory', ar: 'الجهاز التنفسي', en: 'Respiratory system' },
+    { k: 'urinary', ar: 'البولي والتناسلي', en: 'Urinary & genital' },
+    { k: 'lymphatic', ar: 'الجهاز اللمفي', en: 'Lymphatic system' },
+    { k: 'sensory', ar: 'الأعضاء الحسية', en: 'Sensory organs' },
+    { k: 'endocrine', ar: 'الغدد الصماء', en: 'Endocrine' },
+    { k: 'skin', ar: 'الجلد والأنسجة الخارجية', en: 'Skin & external tissues' },
+    { k: 'lower-exact', ar: 'الطرف السفلي الدقيق', en: 'Lower limb exact' }
+  ];
+  function systemName(k) {
+    for (var i = 0; i < SYSTEMS.length; i++) if (SYSTEMS[i].k === k) return SYSTEMS[i];
+    return null;
+  }
+  /* THE one summon gate decision (pure): highlight/word-tap/term-lens/
+     saved-restore/query all pass here. Ambiguity -> options, never a
+     guessed side/part; no explicit intent -> confirm first; only an
+     explicit, unambiguous pick summons. */
+  function summonGateDecision(hit, opts) {
+    opts = opts || {};
+    if (!hit || !hit.item) return { action: 'absent' };
+    if (hit.ambiguous && hit.options && hit.options.length)
+      return { action: 'options', options: hit.options };
+    if (!opts.explicit) return { action: 'confirm' };
+    return { action: 'summon' };
+  }
+  function detailLabel(en, side) {
+    var sp = splitPart(en);
+    var sideTxt = side === 'right' ? 'يمين Right' : side === 'left' ? 'يسار Left' : '';
+    return { main: titleMain(sp.main), part: sp.part ? titleMain(sp.part) : '',
+      side: sideTxt,
+      card: titleMain(sp.main) + (sp.part ? ' — ' + titleMain(sp.part) : '') +
+        (sideTxt ? ' · ' + sideTxt : '') };
   }
 
   /* ---------- explicit movement contract ---------- */
@@ -381,7 +647,11 @@
     searchEntries: searchEntries, entityById: entityById, movementById: movementById,
     validateMovementSelection: validateMovementSelection,
     driveCoreMovement: driveCoreMovement, currentMovementName: currentMovementName,
-    suggestBoxPosition: suggestBoxPosition, ABBREV: ABBREV };
+    suggestBoxPosition: suggestBoxPosition, scoreTokens: scoreTokens,
+    weightedTokens: weightedTokens, errorAr: errorAr, shortLabel: shortLabel,
+    detailLabel: detailLabel, splitPart: splitPart, nameFor: nameFor,
+    SYSTEMS: SYSTEMS, systemName: systemName, summonGateDecision: summonGateDecision,
+    REGIONS: REGIONS, ABBREV: ABBREV };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.ApexIdentitySearch = api;
 })(typeof window !== 'undefined' ? window : null);

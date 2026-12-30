@@ -52,6 +52,11 @@ const SYSTEMS = [
   { k: 'skin', n: ['الجلد', 'Skin'], pk: [{ id: 'skin', n: ['الجلد والأنسجة الخارجية', 'Skin & external'], f: ['skin.glb'] }] },
   { k: 'lower-exact', n: ['الطرف السفلي الدقيق', 'Lower exact'], pk: [{ id: 'lower-exact', n: ['أعصاب وأربطة وهلالات ولفافة وعقد', 'Nerves, ligaments, menisci, fascia, nodes'], f: ['lower-exact.glb'] }] },
 ];
+/* One systems table: names come from ApexIdentitySearch.SYSTEMS;
+   vt only adds packs. Lymphatic keeps its honest count warning. */
+if (window.ApexIdentitySearch && window.ApexIdentitySearch.systemName)
+  SYSTEMS.forEach((sy) => { const t = window.ApexIdentitySearch.systemName(sy.k);
+    if (t) sy.n = [t.ar + (sy.k === 'lymphatic' ? ' ⚠ 3 فقط' : ''), t.en]; });
 let lastSys = 'skeleton'; const lastPk = {};
 const lod1Of = (fn) => fn.replace(/\.glb$/i, '-lod1.glb');
 let savedCam = null; let savedSelName = null; // preserved across LOD upgrade restarts
@@ -110,7 +115,7 @@ if (typeof window !== 'undefined') window.__anatomyRegions = { REGIONS, regionOf
 
 // ---------------- names index (Arabic + English) ----------------
 let NAMES = null; let namesPromise = null;
-const normAr = (s) => String(s || '').toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
+const normAr = (s) => String(s || '').toLowerCase().replace(/[ً-ٰٟ]/g, '').replace(/ـ/g, '').replace(/[إأآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/\s+/g, ' ').trim();
 // v5.231 fuzzy anatomy search (ar/en/latin): exact > prefix > subsequence > edit-distance, so kidny finds kidney
 const _editDist = (a, b, cap) => { if (Math.abs(a.length - b.length) > cap) return cap + 1; let prev = Array.from({length:b.length+1},(_,i)=>i); for (let i=1;i<=a.length;i++){ let cur=[i], mn=i; for (let j=1;j<=b.length;j++){ cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1)); mn=Math.min(mn,cur[j]); } if (mn>cap) return cap+1; prev=cur; } return prev[b.length]; };
 const _subseq = (q, k) => { let i=0; for (const ch of k) if (ch===q[i]) i++; return i>=q.length; };
@@ -598,13 +603,13 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-stage{position:relative;flex:1;min-height:0;border:1px solid var(--border);border-radius:16px;overflow:hidden;background:linear-gradient(180deg,var(--surface2),var(--surface))}.an-stage canvas.gl{width:100%;height:100%;display:block;touch-action:none}
 .an-labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}.an-labels canvas{position:absolute;inset:0;width:100%;height:100%}
 .an-lab{position:absolute;transform:translate(-50%,-50%);background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:2px 7px;font-size:.68rem;line-height:1.25;white-space:nowrap;box-shadow:var(--shadow);pointer-events:auto;cursor:pointer;max-width:min(240px,72vw);white-space:normal;text-align:center;overflow:visible;word-break:normal;overflow-wrap:break-word}
-.an-lab.sel{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.an-lab.sel{background:var(--surface);color:var(--text);border-color:var(--accent);font-weight:700}
 .an-views{position:absolute;top:8px;inset-inline-start:8px;display:flex;flex-direction:column;gap:6px;z-index:2}.an-views button{padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:.75rem;opacity:.92}
 .an-card{position:absolute;inset-inline:8px;bottom:8px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:10px 12px;box-shadow:var(--shadow);display:grid;gap:6px;z-index:2}
 .an-card b{font-size:1.05rem}.an-explain{display:grid;gap:7px;border-top:1px solid var(--border);padding-top:9px}.an-explain textarea{width:100%;box-sizing:border-box;min-height:74px;resize:vertical;border:1px solid var(--border);border-radius:12px;padding:10px;background:var(--surface);color:var(--text);font:inherit;font-size:16px;line-height:1.7}.an-explain label{font-weight:800}.an-note-colors{display:flex;gap:7px;align-items:center;flex-wrap:wrap}.an-note-colors button{width:34px;height:34px;min-height:34px;border-radius:50%;border:2px solid var(--border);cursor:pointer;padding:0}.an-note-colors button[aria-pressed=true]{outline:3px solid var(--accent);outline-offset:2px}.an-explain .note-status{font-size:.78rem;opacity:.72}.an-card .en{direction:ltr;text-align:start;opacity:.8;font-size:.85rem}.an-act{display:flex;gap:6px;flex-wrap:wrap}.an-act button{padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text)}.an-act button.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .an-list{position:absolute;top:0;bottom:0;inset-inline-end:0;width:min(330px,86%);background:var(--surface);border-inline-start:1px solid var(--border);overflow:auto;z-index:3}.an-list.an-search-suggest{position:absolute!important;top:56px;bottom:auto;inset-inline:8px;width:auto;max-height:55dvh;z-index:35;border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35)}.an-oi-box{overflow-wrap:anywhere;word-break:break-word}
 .an-lower{position:fixed;inset:0;width:100%;height:100dvh;z-index:60;background:var(--surface);overflow-x:hidden}.an-lower .an-lesson{max-width:100%;box-sizing:border-box}.an-sync,.an-private-map{min-width:0;overflow-wrap:anywhere}.an-sync>*{min-width:0}.an-lower-head{display:flex;gap:8px;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--surface);padding:6px 0;z-index:7}.an-lower-head .an-chip{white-space:nowrap;flex:none}.an-lesson{max-width:860px;margin:auto}.an-lesson h3{margin:8px 0 2px}.an-lesson h4{margin:16px 0 4px}.an-lesson p{line-height:1.9;margin:4px 0}.an-lesson table{width:100%;border-collapse:collapse;font-size:.85rem}.an-lesson td,.an-lesson th{border:1px solid var(--border);padding:6px;text-align:start;vertical-align:top}.an-continue{width:100%;padding:14px;font-size:1rem}.an-lower-search{width:100%;padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font-size:16px;margin:10px 0}.an-unit{border:1px solid var(--border);border-radius:12px;margin:8px 0;padding:8px}.an-unit summary{cursor:pointer;font-weight:700;padding:6px}.an-lesson-row{width:100%;background:none;border:0;border-bottom:1px solid var(--border);color:var(--text);text-align:start;min-height:48px}.an-flash{padding:16px;cursor:pointer;min-height:96px}.an-page-grid{display:flex;flex-wrap:wrap;gap:6px}.an-private{border:2px solid var(--accent);border-radius:14px;padding:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--accent-soft)}.an-private h4{margin:0}.an-private .pdf-viewer{height:calc(100dvh - 285px);min-height:360px}.an-private .pdf-viewer.rd-full{position:relative!important;inset:auto;z-index:auto;height:calc(100dvh - 285px)!important}.an-private .rd-float{display:none!important}.an-private-map{display:flex;gap:6px;flex-wrap:wrap;align-items:center;position:sticky;top:0;z-index:6;background:var(--surface);padding:8px 0;max-height:34dvh;overflow:auto;border-bottom:1px solid var(--border)}.an-private .pdf-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.an-private .pdf-bar::-webkit-scrollbar{display:none}.an-private .pdf-bar>*{flex:none}.an-private .pdf-page-input{width:64px;flex:none}.an-private .pdf-bar button{white-space:nowrap}.an .an-bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.an .an-bar::-webkit-scrollbar{display:none}.an .an-bar>*{flex:none}.an .an-bar input[type=search]{flex:1 0 160px}.an-lower .an-lesson{padding-bottom:110px}.an-private>p.small.muted{display:none}.an-private .pdf-tools-strip{display:none!important}.an-private .pdf-bar{gap:4px;padding:6px}.an-private .pdf-bar button{min-height:40px;padding:6px 10px}.an-private .an-act button{min-height:40px}.an-sync{flex-basis:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:6px;border-top:1px solid var(--border);padding-top:8px}.an-sync .an-sync-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.an-sync button[disabled]{opacity:.55;cursor:not-allowed}.an-sync .an-chip,.an-private-map .an-chip{min-height:44px}.an-private-map .an-chip{padding:6px 10px}.an-lower button:focus-visible,.an-lower summary:focus-visible,.an-flash:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-.an-row{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer}.an-row[aria-selected=true]{background:var(--accent-soft)}.an-row span.grow{flex:1}.an-row .en{display:block;direction:ltr;text-align:start;font-size:.72rem;opacity:.7}.an-row button{border:0;background:none;color:var(--text);font-size:1.1rem}
+.an-row{display:flex;gap:8px;align-items:center;min-height:44px;box-sizing:border-box;padding:8px 12px;border-bottom:1px solid var(--border);cursor:pointer}.an-row[aria-selected=true]{background:var(--accent-soft)}.an-row span.grow{flex:1}.an-row .en{display:block;direction:ltr;text-align:start;font-size:.72rem;opacity:.7}.an-row button{border:0;background:none;color:var(--text);font-size:1.1rem}
 .an-opts{display:grid;gap:6px}.an-opts button{padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--text);text-align:start}.an-opts button.ok{background:#1a7f4b;color:#fff}.an-opts button.bad{background:#b3261e;color:#fff}
 .an-crumb{border:0;background:none;color:var(--accent);cursor:pointer;padding:2px 2px;font-size:.85rem;text-decoration:underline}
 .an-foot{font-size:.72rem;opacity:.75}.an [hidden]{display:none!important}
@@ -616,7 +621,7 @@ function css() { if (document.getElementById('an-css')) return; const s = docume
 .an-lower.an-sheet-mode{inset:auto 0 0 0;height:var(--an-panel-h,62dvh);overflow:hidden;border-top:3px solid var(--accent);border-radius:18px 18px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25);display:flex;flex-direction:column;padding:0}
 .an-lower.an-sheet-mode:not(.an-split-panel){height:100dvh;border-radius:0}
 .an-sheet{flex:1;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--surface)}
-.an-sheet-handle{flex:none;height:14px;display:grid;place-items:center;cursor:ns-resize;touch-action:none}
+.an-sheet-handle{flex:none;min-height:44px;height:44px;display:grid;place-items:center;cursor:ns-resize;touch-action:none}
 .an-sheet-handle i{width:44px;height:5px;border-radius:99px;background:var(--border);display:block}
 .an-sheet-head{flex:none;display:flex;align-items:center;gap:6px;padding:0 8px 4px;min-height:42px}
 .an-sheet-head .an-chip{min-height:40px;padding:6px 10px;white-space:nowrap;flex:none}
@@ -973,22 +978,27 @@ async function render(root) {
           onclick: () => { on ? regionSideOff.add(side) : regionSideOff.delete(side); applyRegionVis(false); drawRegionPanel(); } },
           (on ? '👁 ' : '🚫 ') + lbl + ' · ' + n)); }
       regionPanel.append(sideBar);
-      const searchIn = h('input', { type: 'search', dir: 'ltr', placeholder: L('صفِّ المكونات…', 'Filter components…'), 'aria-label': L('تصفية مكونات المنطقة', 'Filter region components') });
+      const searchIn = h('input', { type: 'search', dir: 'auto', placeholder: L('صفِّ بالعربية أو الإنجليزية… مثال: عضلة، kidny', 'Filter in Arabic or English… e.g. muscle, kidny'), 'aria-label': L('تصفية مكونات المنطقة بالعربية أو الإنجليزية', 'Filter region components in Arabic or English') });
       searchIn.value = regionQuery;
       searchIn.addEventListener('input', () => { regionQuery = searchIn.value; drawRegionRows(); });
       regionPanel.append(h('div', { class: 'an-bar' }, searchIn));
       const rowsBox = h('div', { 'data-region-rows': '1' }); regionPanel.append(rowsBox);
       const drawRegionRows = () => { rowsBox.textContent = '';
-        const q2 = regionQuery.trim().toLowerCase();
-        const rows = members.filter((x) => !q2 || x.en.toLowerCase().includes(q2) || x.fj.toLowerCase() === q2);
+        const q2 = regionQuery.trim();
+        const S2 = window.ApexIdentitySearch;
+        const rows = !q2 ? members : members.map((x) => {
+          if (!x._rk) x._rk = S2 ? S2.weightedTokens(x.en, [x.ar || '', x.concept_ar || '', x.concept || '', x.type || '']) : [];
+          return { x, sc: S2 ? S2.scoreTokens(q2, x._rk) : (x.en.toLowerCase().includes(q2.toLowerCase()) ? 50 : -1) };
+        }).filter((r) => r.sc >= 0).sort((a, b) => b.sc - a.sc).map((r) => r.x);
         rowsBox.append(h('div', { class: 'an-row muted small', role: 'status' },
           L('يعرض ', 'Showing ') + Math.min(120, rows.length) + ' / ' + rows.length + L(' — صفِّ بالاسم للوصول لأي مكوّن', ' — filter by name to reach any component')));
-        for (const x of rows.slice(0, 120)) { const idx = parts.findIndex((p) => p.name === x.fj);
+        const partIdx = new Map(parts.map((p) => [p.name, p.i]));
+        for (const x of rows.slice(0, 120)) { const idx = partIdx.has(x.fj) ? partIdx.get(x.fj) : -1;
           const off = regionPartOff.has(x.fj) || regionSysOff.has(regionCat(x)) || regionSideOff.has(x.side || 'midline');
           const row = h('div', { class: 'an-row', 'data-region-part': x.fj },
             h('button', { type: 'button', class: 'grow', style: 'text-align:start;background:none;border:0;color:inherit;font:inherit;cursor:pointer',
               onclick: () => { if (idx >= 0) { if (regionPartOff.has(x.fj)) { regionPartOff.delete(x.fj); applyRegionVis(false); } choose(idx, true); } } },
-              x.en + (x.side ? ' · ' + x.side : '') + ' ',
+              (x.ar ? x.ar.replace(/\s*—.*$/, '') + ' · ' : '') + x.en + (x.side ? ' · ' + (x.side === 'right' ? 'يمين Right' : x.side === 'left' ? 'يسار Left' : x.side) : '') + ' ',
               h('span', { class: 'en' }, (REGION_CATS[regionCat(x)] || x.system) + (x.pack === 'lower-exact' ? ' · Z-Anatomy' : ' · BodyParts3D'))),
             h('button', { type: 'button', 'aria-label': L('إظهار/إخفاء المكوّن', 'Show/hide component'), 'aria-pressed': String(!off),
               onclick: () => { regionPartOff.has(x.fj) ? regionPartOff.delete(x.fj) : regionPartOff.add(x.fj); applyRegionVis(false); drawRegionRows(); } },
@@ -2241,7 +2251,7 @@ async function render(root) {
     const cam = { yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }; let anim = null; let dirty = true;
     let dprMax = Math.min(QUALITY[quality].dpr, window.devicePixelRatio || 1); let dprScale = Math.min(dprMax, innerWidth < 760 ? 1.25 : dprMax); /* Fariss weak phone: start light, adapt up only if fast */ let frameEma = 16; let slowFrames = 0; let dprCooldown = 0; let drawCalls = 0; let velYaw = 0, velPitch = 0, zoomTarget = 0; let dragging = false; let cvW = 0, cvH = 0; let compassKey = ''; // v5.373 model jitter state // v5.231 inertia state (declared before goto use)
     const eyeOf = () => { const y = cam.yaw + flip * Math.PI, cp = Math.cos(cam.pitch); return [cam.t[0] + cam.dist * Math.sin(y) * cp, cam.t[1] + cam.dist * Math.sin(cam.pitch), cam.t[2] + cam.dist * Math.cos(y) * cp]; };
-    const goto = (to, ms = 680) => { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1; zoomTarget = 0; let dy = to.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); anim = { from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, to: { ...to, yaw: cam.yaw + dy }, t0: performance.now(), ms }; velYaw = velPitch = 0; dirty = true; }; // v5.231 cinematic fly-to: shortest arc, easeOutQuint in loop
+    const goto = (to, ms) => { if (ms == null) ms = Math.max(240, Math.min(420, 240 + Math.abs((to.dist || cam.dist) - cam.dist) * 160)); /* P2: fast transition, scaled by travel */ if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1; zoomTarget = 0; let dy = to.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); anim = { from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, to: { ...to, yaw: cam.yaw + dy }, t0: performance.now(), ms }; velYaw = velPitch = 0; dirty = true; }; // v5.231 cinematic fly-to: shortest arc, easeOutQuint in loop
     const PRE = { front: [0, 0.12], back: [Math.PI, 0.12], right: [Math.PI / 2, 0.12], left: [-Math.PI / 2, 0.12], top: [0, 1.45] };
     [['front', L('أمامي', 'Front')], ['back', L('خلفي', 'Back')], ['right', L('جانب', 'Side')], ['top', L('علوي', 'Top')]].forEach(([k, l]) => views.append(h('button', { type: 'button', onclick: () => goto({ yaw: PRE[k][0], pitch: PRE[k][1], dist: sel >= 0 ? Math.max(0.35, parts[sel].radius * 4.2) : fitDist(), t: sel >= 0 ? centerOf(parts[sel]) : allB.c.slice() }) }, l)));
     views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeTarget = 0; explodeSlider.value = '0'; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
@@ -2777,10 +2787,18 @@ async function render(root) {
       }
       const color = bp ? PART_ACCENTS[bonePartLabels(part).findIndex(([l]) => l === selBonePart) % PART_ACCENTS.length] : LAB_COLORS[0];
       const off = 44 * Math.tanh((s2.x - W / 2) / 60); /* continuous: -44..+44, 0 at centre */
-      let lx = s2.x + off + labOff.dx, ly = s2.y - 26 + labOff.dy; /* clamped by real label size below */
+      let lx = s2.x + off + labOff.dx, ly = s2.y - 52 + labOff.dy; /* P2: label sits above the part, leader line points down — never covering it */ /* clamped by real label size below */
       const back = facingOf(anchor.point, anchor.normal) < 0.02;
       if (d) {
-        const text = bp ? bp[0] : dispName(part);
+        const S3 = window.ApexIdentitySearch;
+        const arName = (nameOf(part).ar || '').replace(/\s*—.*$/, '');
+        /* Pill rule superseded by parallel audit: short main only. */
+        /* Parallel merge: pill = SHORT MAIN name only, one horizontal
+           line (nameFor, the one naming function); part/side/Arabic
+           live in the card title, never in the pill. */
+        const text = bp ? bp[0] : (S3 && S3.nameFor
+          ? S3.nameFor(dispName(part), nameOf(part).ar, part.side).pill
+          : dispName(part));
         const key = part.i + '|' + text + '|' + color;
         if (key !== labState) {
           labState = key;
@@ -2796,10 +2814,11 @@ async function render(root) {
         d.style.opacity = back ? '0.55' : '1';
         d.style.transform = 'translate3d(' + lx.toFixed(2) + 'px,' + ly.toFixed(2) + 'px,0) translate(-50%,-50%)';
       }
-      ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1.6;
+      ctx.save(); ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.6;
       ctx.globalAlpha = back ? 0.45 : 1; if (back) ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(s2.x, s2.y); ctx.stroke();
-      ctx.beginPath(); ctx.arc(s2.x, s2.y, 3.2, 0, 7); if (back) ctx.stroke(); else ctx.fill();
+      ctx.beginPath(); ctx.arc(s2.x, s2.y, 5.5, 0, 7); ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.beginPath(); ctx.arc(s2.x, s2.y, 3.6, 0, 7); ctx.fillStyle = color; if (back) ctx.stroke(); else ctx.fill();
       ctx.restore();
     }
 
@@ -3006,13 +3025,20 @@ async function render(root) {
 
     // ----- UI -----
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
+    /* P2: closing the card also clears the selection and its label —
+       the pill must never stay floating over the model alone. */
+    function closeCardClear() { card.hidden = true; sel = -1; selBonePart = null; selAnchor = null; hlSet = null; oiShow = null; relSet.clear(); relFor = -1; dirty = true; try { drawLabels(); } catch (e) {} }
     function choose(i, focus, bonePart) { sel = i; selBonePart = bonePart || null; relSet.clear(); relFor = i; const p = parts[i]; dimOthers = false; /* Fariss 2026-12-29: only tapped part changes colour, rest natural */ boneMax = bonePartLabels(p).length > 0; /* v5.414 no DPR boost on tap: raising dprScale resized the canvas backing store + pick FBO mid-tap (realloc + 4x fragments) and stalled/dimmed the screen; quality tier governs resolution */ if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.3, Math.min(3.2, p.radius * (boneMax ? 4.3 : 5.2))), t: (selAnchor && selAnchor.name === p.name ? selAnchor.point.slice() : centerOf(p).slice()) }); /* v5.410 fly to the pressed surface point, not the centre — the pressed point stays under the pointer */ showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
     function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
         : p.review === 'composed_standard' ? h('span', { class: 'an-badge std', title: L('مركّب بقواعد التسمية التشريحية القياسية، بانتظار مراجعة بشرية', 'Composed by standard anatomical naming rules; pending human review') }, L('مصطلح قياسي مركّب', 'Standard composed term'))
         : p.review === 'machine_suggested' ? h('span', { class: 'an-badge warn', title: L('لم يُراجع طبيًا بعد', 'Not yet medically reviewed') }, L('مقترح آلي — لم يُراجع طبيًا', 'Machine-suggested — not medically reviewed')) : null;
-      card.append(h('b', null, dispName(p)), h('div', { class: 'en' }, (p.side ? p.side : '') + (p.fma ? (p.side ? ' · ' : '') + p.fma : '')), h('div', { class: 'small muted' }, (typeEn(p.type) || (CATS[curSys] ? CATS[curSys][1] : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
+      const nm = window.ApexIdentitySearch && window.ApexIdentitySearch.nameFor
+        ? window.ApexIdentitySearch.nameFor(dispName(p), nameOf(p).ar, p.side) : null;
+      card.append(h('b', null, nm ? nm.card : dispName(p)),
+        h('div', { class: 'small' + (nm && nm.arMissing ? ' muted' : '') }, nm ? nm.arNote : ''),
+        h('div', { class: 'en' }, dispName(p) + (p.fma ? ' · ' + p.fma : '')), h('div', { class: 'small muted' }, (typeEn(p.type) || (CATS[curSys] ? CATS[curSys][1] : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
       { /* Fariss 2026-12-29: clear hide/isolate/dim buttons at the TOP of the
            card (were buried at the bottom of a long card), each toggling back. */
         const pt = () => window.ApexAnatomyPartTools ? (window.__apexPartTools = window.__apexPartTools || window.ApexAnatomyPartTools.create(parts, { system: curSys }), window.__apexPartTools.refresh(parts, curSys), window.__apexPartTools) : null;
@@ -3022,6 +3048,16 @@ async function render(root) {
         const dimBtn = h('button', { type: 'button', 'aria-pressed': String(!!dimOthers), onclick: () => { dimOthers = !dimOthers; dimBtn.setAttribute('aria-pressed', String(dimOthers)); dimBtn.textContent = dimOthers ? L('🌫 إلغاء تعتيم الباقي', '🌫 Undim others') : L('🌫 تعتيم الباقي', '🌫 Dim others'); dirty = true; } }, dimOthers ? L('🌫 إلغاء تعتيم الباقي', '🌫 Undim others') : L('🌫 تعتيم الباقي', '🌫 Dim others'));
         const allBtn2 = h('button', { type: 'button', onclick: () => { const t = pt(); if (t) { t.exitIsolate(); t.restoreAllHidden(); } parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; isoBtn.dataset.on = ''; isoBtn.textContent = L('🎯 عزل هذا الجزء', '🎯 Isolate this part'); hideBtn.textContent = L('🙈 إخفاء هذا الجزء', '🙈 Hide this part'); dimBtn.textContent = L('🌫 تعتيم الباقي', '🌫 Dim others'); drawList(); dirty = true; } }, L('👁 إظهار الكل', '👁 Show all'));
         actRow.append(hideBtn, isoBtn, dimBtn, allBtn2); card.append(actRow); }
+      { const oiTop = oiFor(p);
+        if (p.layer === 'muscles' || oiTop) {
+          const mvBtn = h('button', { type: 'button', class: 'pri', 'data-hbd-link': '1',
+            onclick: async (e) => { const b = e.currentTarget; if (b.disabled) return;
+              b.disabled = true; b.setAttribute('aria-busy', 'true');
+              const old = b.textContent; b.textContent = L('جارٍ فتح الحركة المتناسقة…','Opening Coordinated Movement…');
+              try { openHbdStudio(await hbdContractFor(p, p.en)); } /* part name carries which head/part was tapped */
+              finally { b.disabled = false; b.removeAttribute('aria-busy'); b.textContent = old; } } },
+            L('افتحها في الحركة المتناسقة — عايز ياتو حركة؟','Open in Coordinated Movement — which movement?'));
+          card.append(h('div', { class: 'an-act' }, mvBtn)); } }
       { const bp = bonePartLabels(p);
         if (bp.length) { const row = h('div', { class: 'an-act', role: 'group', 'aria-label': L('أجزاء العظمة — اختر جزءًا واحدًا', 'Bone parts — pick one') });
           row.append(h('span', { class: 'small muted' }, L('أجزاء العظمة ملوّنة — اضغط جزءًا ليظهر اسمه وحده:', 'Coloured bone parts — press one to show only its name:')));
@@ -3117,10 +3153,7 @@ async function render(root) {
                 if (oiShow && oiShow.i === p.i) { oiShow = null; e.currentTarget.textContent = L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion'); }
                 else { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; e.currentTarget.textContent = L('إخفاء المنشأ والمغرز','Hide origin & insertion'); } }
                 dirty = true; try { drawLabels(); } catch (err) {} } },
-                oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion')),
-              h('button', { type: 'button', class: 'pri', 'data-hbd-link': '1',
-                onclick: async () => openHbdStudio(await hbdContractFor(p, oi.k)) /* explicit {entityId, side} contract; heads resolve to their identity */ },
-                L('افتحها في الحركة المتناسقة','Open it in Coordinated Movement'))),
+                oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion'))),
             h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي. الحركة نفسها في استوديو «الحركة المتناسقة» — حركة الأطلس القديمة مقفولة لأنها ثبت خطؤها.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording. Movement itself lives in the Coordinated Movement studio — the old atlas motion is closed because it was proven wrong.')));
           card.append(oiBox); }
         else { /* Fariss 2026-12-29: fascia/tendon has no own action — offer moving the muscle under it */
@@ -3130,7 +3163,7 @@ async function render(root) {
             h('div', { class: 'muted' }, L('ده غلاف/لفافة، ما عضلة — الحركة للعضلة تحته في استوديو الحركة المتناسقة:', 'This is fascia, not a muscle — its movement is in the Coordinated Movement studio:')),
             h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: async () => { choose(under.i, true); openHbdStudio(await hbdContractFor(under, (oiFor(under) || {}).k || under.en)); } }, L('افتح عضلة ','Open ') + dispName(under) + L(' في الحركة المتناسقة',' in Coordinated Movement'))))); } }
       if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: async () => openHbdStudio(await hbdContractFor(p, (oiFor(p) || {}).k || p.en)) }); } catch (e) {} }
-      card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
+      card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => closeCardClear() }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       { const ob = card.querySelector('.an-oi-box'), ta = card.querySelector('.an-top-actions'); if (ob && ta) ta.after(ob); }
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
     let listShown = 400; /* v5.236 list pages beyond the old hard 400 cap */
@@ -3187,6 +3220,7 @@ async function render(root) {
         openHbdStudio({ entityId: entry.entityId, side: entry.side || null, name: entry.nameEn });
         return;
       }
+      if (entry.kind === 'region') { openRegion(entry.regionId); return; }
       const loaded = parts.find((p) => p.name === entry.atlasKey);
       if (loaded) { choose(loaded.i, true); return; }
       pendingSelect = entry.atlasKey;
@@ -3199,8 +3233,27 @@ async function render(root) {
       suggestBox.textContent = ''; placeSuggest(); suggestBox.hidden = false;
       const S = window.ApexIdentitySearch;
       if (!S || !IDENTITY_INDEX) {
-        suggestBox.append(h('div', { class: 'an-row muted', role: 'status' },
-          L('جارٍ تجهيز فهرس البحث (491 هوية)…', 'Preparing the search index (491 identities)…')));
+        /* P2 root fix «لا اقتراحات»: never a blank/loading-only box.
+           Show instant results from the already-loaded names index
+           (Arabic/English/typo via fuzzyScore) while the identity
+           index warms, then re-render with the ranked identities. */
+        const instant = searchGlobal(query).hits.slice(0, 12);
+        if (instant.length) {
+          instant.forEach((e) => {
+            const row = h('button', { type: 'button', role: 'option', class: 'an-suggest-row',
+              'data-entity-id': 'atlas:' + e.name, 'data-kind': 'atlas', 'data-side': e.side || '',
+              onclick: () => { hideSuggest(); const ld = parts.find((p) => p.name === e.name);
+                if (ld) choose(ld.i, true); else { pendingSelect = e.name; const tg = sysTarget(e); open(tg[0], tg[1]); } } },
+              h('span', { dir: 'auto', style: { fontWeight: '700' } },
+                ((e.ar || '').replace(/\s*—.*$/, '') ? (e.ar || '').replace(/\s*—.*$/, '') + ' · ' : '') + e.en),
+              h('span', { class: 'muted' }, ' · ' + [e.side === 'right' ? 'يمين Right' : e.side === 'left' ? 'يسار Left' : ''].filter(Boolean).join(' · ')));
+            row.style.cssText = 'display:block;width:100%;text-align:start;min-height:48px;padding:8px 10px;border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);font:inherit;line-height:1.5;cursor:pointer;white-space:normal;overflow-wrap:anywhere';
+            suggestBox.append(row);
+          });
+        } else {
+          suggestBox.append(h('div', { class: 'an-row muted', role: 'status' },
+            L('جارٍ تجهيز فهرس البحث… اكتب الاسم بالعربية أو الإنجليزية', 'Preparing the search index… type in Arabic or English')));
+        }
         loadIdentityIndex().then(() => { if (search.value === query) renderSuggest(); });
         return;
       }
@@ -3217,8 +3270,7 @@ async function render(root) {
           'data-entity-id': entry.entityId, 'data-kind': entry.kind,
           'data-side': entry.side || '',
           onclick: () => pickSuggestion(entry) },
-          h('span', { dir: 'ltr', style: { fontWeight: '700' } }, entry.nameEn),
-          entry.nameAr ? h('span', { dir: 'auto' }, ' · ' + entry.nameAr) : null,
+          h('span', { dir: 'auto', style: { fontWeight: '700' } }, entry.nameAr ? entry.nameAr.replace(/\s*—.*$/, '') + ' · ' + entry.nameEn : entry.nameEn),
           h('span', { class: 'muted' }, ' · ' + [entry.type, sideAr,
             entry.kind === 'identity' ? L('عضلة كاملة — اختر الجزء/الحركة', 'whole muscle — pick part/movement') : '']
             .filter(Boolean).join(' · ')));
@@ -3381,7 +3433,13 @@ async function render(root) {
     const exactAtlasEntry = (name) => {
       const want = String(name || '').trim().toLowerCase();
       if (!want) return null;
-      return globalIndex().find((e) => String(e.en || '').trim().toLowerCase() === want) || null;
+      const idx = globalIndex();
+      return idx.find((e) => String(e.en || '').trim().toLowerCase() === want)
+        /* P1: core names drop the 'muscle' suffix the atlas keeps
+           (156/395 exact -> 243/395). Deterministic suffix only,
+           never fuzzy: a wrong jump is worse than no jump. */
+        || idx.find((e) => String(e.en || '').trim().toLowerCase() === want + ' muscle')
+        || null;
     };
     const hasPartExact = (name) => !!exactAtlasEntry(name);
     const openPartByName = (name) => {

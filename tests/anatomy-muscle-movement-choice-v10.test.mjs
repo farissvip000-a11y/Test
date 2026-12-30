@@ -57,7 +57,7 @@ t('card offers identity link, no atlas play/choice controls',
   vt.includes('افتحها في الحركة المتناسقة') && vt.includes('data-hbd-link') &&
   !vt.includes('data-move-choice') && !vt.includes('data-play-action') &&
   !vt.includes('askOrPlay'));
-t('identity link sends explicit entityId/side contract', vt.includes('hbdContractFor(p, oi.k)'));
+t('identity link sends explicit entityId/side contract', vt.includes('hbdContractFor(p, p.en)'));
 t('startMuscleMotion only redirects to studio',
   vt.includes('function startMuscleMotion() { return openHbdStudio(); }'));
 t('describe play opens studio with same muscle',

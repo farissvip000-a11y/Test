@@ -24,7 +24,7 @@ ok(vt.includes('function startMuscleMotion() { return openHbdStudio(); }'),
   'compat entry only redirects');
 ok(!desc.includes('شغّل الفعل'), 'describe card has no play-action');
 // 2) identity link both ways, exact only
-ok(vt.includes('افتحها في الحركة المتناسقة') && vt.includes('hbdContractFor(p, oi.k)'),
+ok(vt.includes('افتحها في الحركة المتناسقة') && vt.includes('hbdContractFor(p, p.en)'),
   'card identity link by proven OI key');
 ok(hbd.includes('openForMuscle') && hbd.includes('غير موجودة في استوديو الحركة') &&
   !hbd.includes('غير مطابقة بالاسم'),

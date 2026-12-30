@@ -33,7 +33,7 @@
     if (document.getElementById('apex-hbd-css')) return;
     var s = el('style'); s.id = 'apex-hbd-css';
     s.textContent =
-      '.hbd-btn{background:#2a2340;color:#f2eef8;border:1px solid #4a3d6e;border-radius:12px;padding:8px 14px;cursor:pointer;font:inherit}' +
+      '.hbd-btn{min-height:44px;background:#2a2340;color:#f2eef8;border:1px solid #4a3d6e;border-radius:12px;padding:8px 14px;cursor:pointer;font:inherit}' +
       '.hbd-entry{margin-inline-start:8px}' +
       '.hbd-panel{position:absolute;inset:0;z-index:40;background:#171226;display:flex;flex-direction:column}' +
       '.hbd-head{display:flex;align-items:center;gap:6px;padding:6px 8px;color:#f2eef8;flex:none}' +
@@ -85,7 +85,11 @@
   else watch();
 
   function openPanel() {
-    if (open) return;
+    /* P1 freeze root: studio rebuilds can remove the panel from the DOM
+       without the close button; a stale `open` flag then made the
+       «الحركة المتناسقة» button dead forever. Trust the DOM, not the flag. */
+    var existing = document.getElementById('apex-hbd-panel');
+    if (open && existing && existing.isConnected) return;
     open = true; css();
     var root = document.querySelector('.an-studio-root') || document.body;
     var panel = el('section', 'hbd-panel'); panel.id = 'apex-hbd-panel';
@@ -101,7 +105,11 @@
     guide.onclick = function () { openGuide(panel); };
     head.appendChild(guide);
     var close = el('button', 'hbd-btn', 'إغلاق'); close.type = 'button';
-    close.onclick = function () { open = false; panel.remove(); restoreAtlas(); };
+    close.onclick = function () { open = false; panel.remove();
+      document.querySelectorAll('.apex238-panel,.an-drawer').forEach(function (n) {
+        if (n.dataset.hbdPrevHidden != null) { n.hidden = n.dataset.hbdPrevHidden === '1'; delete n.dataset.hbdPrevHidden; }
+      });
+      restoreAtlas(); };
     head.appendChild(close);
     panel.appendChild(head);
     var consent = el('div', 'hbd-consent');
@@ -127,6 +135,11 @@
       'المصدر: Human-Body-Diagram (الكود MIT © Farzam Karimi)، النموذج CC BY-SA 4.0 مقتبس من Z-Anatomy ' +
       'لـGauthier Kervyn ومساهمين، المبني على BodyParts3D © DBCLS.'));
     panel.appendChild(consent);
+    /* P2: atlas card/drawers must not overlap the movement window */
+    document.querySelectorAll('.apex238-panel,.an-drawer').forEach(function (n) {
+      if (n.dataset.hbdPrevHidden == null) n.dataset.hbdPrevHidden = n.hidden ? '1' : '0';
+      n.hidden = true;
+    });
     root.appendChild(panel);
     /* stage .58: restore saved muscle after reload (was saved, never read) */
     setTimeout(function () { if (!panel.querySelector('.hbd-choose')) restoreSaved(); }, 0);
@@ -215,9 +228,7 @@
         rel: al.rel, atlasName: name };
     }
     /* Named heads/parts of split muscles resolve to their core part. */
-    var HEAD = { 'sternocostal head of pectoralis major': 'Lower pectoralis major',
-      'clavicular head of pectoralis major': 'Upper pectoralis major',
-      'abdominal part of pectoralis major': 'Lower pectoralis major' };
+    var HEAD = PART_CORE;
     if (HEAD[want]) { var hh = coreEntry(data, HEAD[want], side); hh.rel = 'part-of'; hh.atlasName = name; return hh; }
     /* Word-order-insensitive match over muscles/noMovement/aliases. */
     var sk = sortedKey(name);
@@ -283,6 +294,29 @@
     var panel = document.getElementById('apex-hbd-panel');
     if (panel) openChooser(panel, contract);
   }
+  /* Atlas head/part -> the core part that actually drives it
+     (anatomical: clavicular deltoid = anterior, acromial = middle,
+     scapular-spinal = posterior; trapezius descending/transverse/
+     ascending = upper/middle/lower; triceps lateral+medial heads are
+     the core's 'short heads'). A tapped part already answers
+     «ياتو جزء؟» — asking again, or landing on a part with no
+     movement, was the reported defect. Movement is still asked. */
+  var PART_CORE = {
+    'clavicular part of deltoid': 'Front deltoid',
+    'acromial part of deltoid': 'Middle deltoid',
+    'scapular spinal part of deltoid': 'Rear deltoid',
+    'clavicular head of pectoralis major': 'Upper pectoralis major',
+    'sternocostal head of pectoralis major': 'Lower pectoralis major',
+    'abdominal part of pectoralis major': 'Lower pectoralis major',
+    'descending part of trapezius': 'Upper trapezius',
+    'transverse part of trapezius': 'Middle trapezius',
+    'ascending part of trapezius': 'Lower trapezius',
+    'long head of triceps brachii': 'Triceps, long head',
+    'lateral head of triceps brachii': 'Triceps, short heads',
+    'medial head of triceps brachii': 'Triceps, short heads',
+    'long head of biceps brachii': 'Biceps brachii',
+    'short head of biceps brachii': 'Biceps brachii'
+  };
   /* Resolve a contract to a core muscle/part set. entityId is the
      authority (491 registry); name matching is only a fallback for
      callers that could not resolve an id, and its result still
@@ -293,6 +327,12 @@
       var ent = S.entityById(data, contract.entityId);
       if (!ent) return null;
       if (ent.core.length > 1) {
+        var partCore = contract.name && PART_CORE[normName(contract.name)];
+        if (partCore && ent.core.indexOf(partCore) >= 0) {
+          var pe = coreEntry(data, partCore, contract.side);
+          pe.rel = 'part-of'; pe.atlasName = contract.name;
+          return pe;
+        }
         return { id: ent.id, side: contract.side, atlasName: contract.name || ent.key,
           rel: ent.rel,
           parts: ent.core.map(function (c) {
@@ -311,15 +351,27 @@
     }
     return null;
   }
-  var choiceData = null;
+  var choiceData = null; var choicePromise = null; var arByCoreCache = null;
   function loadChoiceData() {
     if (choiceData) return Promise.resolve(choiceData);
-    return fetch('anatomy/hbd/muscle-movements.json?v=' + ((document.querySelector('meta[name=apex-build]') || {}).content || '10'))
+    if (choicePromise) return choicePromise; /* single-flight: repeated presses share one load */
+    var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : null;
+    choicePromise = fetch('anatomy/hbd/muscle-movements.json?v=' + ((document.querySelector('meta[name=apex-build]') || {}).content || '10'),
+        ctl ? { signal: ctl.signal } : undefined)
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
-      .then(function (j) { choiceData = j; return j; });
+      .then(function (j) { choiceData = j; return j; })
+      .catch(function (e) { choicePromise = null; throw e; }) /* failure retries on next press, never poisons */
+      .then(function (j) { if (timer) clearTimeout(timer); return j; },
+            function (e) { if (timer) clearTimeout(timer); throw e; });
+    return choicePromise;
   }
   function openChooser(panel, preselect) {
-    if (panel.querySelector('.hbd-choose')) return;
+    var stale = panel.querySelector('.hbd-choose');
+    if (stale) {
+      if (!preselect) { stale.scrollIntoView(); return; } /* same sheet: bring it to the student */
+      stale.remove(); /* new muscle press must never look frozen behind an old sheet */
+    }
     var sheet = el('section', 'hbd-choose');
     sheet.setAttribute('aria-label', 'اختيار عضلة وحركتها');
     var top = el('div'); top.style.display = 'flex'; top.style.gap = '8px'; top.style.alignItems = 'center';
@@ -353,7 +405,7 @@
       data.movements.forEach(function (mv) { byId[mv.id] = mv; });
       var search = el('input');
       search.type = 'search';
-      search.placeholder = 'ابحث عن عضلة… مثال Biceps';
+      search.placeholder = 'ابحث بالعربية أو الإنجليزية… مثال: الصدرية، Biceps'; search.setAttribute('dir', 'auto');
       search.setAttribute('aria-label', 'ابحث عن عضلة');
       sheet.appendChild(search);
       var list = el('div', 'hbd-list');
@@ -369,24 +421,41 @@
       }).concat(data.noMovement.map(function (n) {
         return { name: n, moves: [], aka: aka[n] || [] };
       }));
+      /* Arabic names borrowed from the atlas names index (same data,
+         no invented translation); loaded once, search stays instant. */
+      var arByCore = arByCoreCache || {};
+      if (arByCoreCache) { all.forEach(function (it) { it.ar = arByCore[it.name] || ''; }); }
+      else fetch('anatomy/names.json').then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (names) {
+          var S0 = window.ApexIdentitySearch;
+          if (!names || !S0) return;
+          S0.buildEntries(names, data).entries.forEach(function (e) {
+            if (e.kind !== 'identity') return;
+            var ar = (e.aliases || []).filter(function (a) { return /[\u0600-\u06FF]/.test(a); })[0];
+            if (!ar) return;
+            (e.core || []).forEach(function (c) { if (!arByCore[c]) arByCore[c] = ar.replace(/\s*—.*$/, ''); });
+          });
+          arByCoreCache = arByCore;
+          all.forEach(function (it) { it.ar = arByCore[it.name] || ''; it._toks = null; });
+          render(search.value.trim());
+        }).catch(function () { /* English search still works; Arabic returns on retry */ });
       function render(q) {
         list.textContent = '';
         var shown = 0;
         var S = window.ApexIdentitySearch;
-        var qt = S ? S.tokensOf(q) : (q ? [q] : []);
-        all.forEach(function (it) {
-          if (qt.length) {
-            var toks = S ? S.tokensOf(it.name + ' ' + (it.aka || []).join(' '))
-              : [it.name.toLowerCase()];
-            var okQ = qt.every(function (t) {
-              return toks.some(function (x) { return x === t || x.indexOf(t) === 0; });
-            });
-            if (!okQ) return;
-          }
-          if (++shown > 120) return;
+        var items = all;
+        if (q && S) {
+          items = all.map(function (it) {
+            if (!it._toks) it._toks = S.weightedTokens(it.name, (it.aka || []).concat(it.ar ? [it.ar] : []));
+            return { it: it, sc: S.scoreTokens(q, it._toks) };
+          }).filter(function (r) { return r.sc >= 0; })
+            .sort(function (a, b) { return b.sc - a.sc; }).map(function (r) { return r.it; });
+        }
+        items.forEach(function (it) {
+          if (++shown > 60) return;
           var b = el('button', 'hbd-item' + (it.moves.length ? '' : ' none'));
           b.type = 'button';
-          var en = el('span', 'en', it.name); b.appendChild(en);
+          var en = el('span', 'en', (it.ar ? it.ar + ' · ' : '') + it.name); b.appendChild(en);
           b.appendChild(el('span', 'n', it.moves.length
             ? it.moves.length + (it.moves.length === 1 ? ' حركة' : ' حركات')
             : 'ما عندها حركة في النواة'));
@@ -394,14 +463,14 @@
           b.onclick = function () { askMovement(panel, sheet, coreEntry(data, it.name, null), byId); };
           list.appendChild(b);
         });
-        if (!shown) list.appendChild(el('p', 'hbd-note', 'ما لقينا عضلة بالاسم ده في النواة.'));
-        else if (shown > 120) list.appendChild(el('p', 'hbd-note', 'اكتب أكتر عشان تضيّق النتائج.'));
+        if (!shown) list.appendChild(el('p', 'hbd-note', 'ما لقينا عضلة بالاسم ده في النواة — جرّب العربية أو الإنجليزية أو اختصارًا مثل Pec، وما حنبدّلها بعضلة تانية.'));
+        else if (shown > 60) list.appendChild(el('p', 'hbd-note', 'يعرض أول 60 — اكتب أكتر عشان تضيّق النتائج.'));
       }
       search.oninput = function () { render(search.value.trim()); };
       render('');
       search.focus();
     }).catch(function () {
-      status.textContent = 'تعذر تحميل خريطة العضلات. اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.';
+      status.textContent = window.ApexIdentitySearch ? window.ApexIdentitySearch.errorAr('load', 'خريطة العضلات') : 'تعذّر تحميل خريطة العضلات — اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.';
     });
   }
 
@@ -469,9 +538,14 @@
       sheet.appendChild(toAtlas);
     }
     if (!muscle.moves.length) {
-      sheet.appendChild(el('p', 'hbd-note',
+      var none = el('p', 'hbd-note',
         'العضلة دي موجودة في النواة بالاسم، لكن ما عندها حركة مشغّلة فيها، ' +
-        'فما حنخترع ليها حركة. تقدر تشوفها في وضع Explore داخل النواة.'));
+        'فما حنخترع ليها حركة. تقدر تشوفها في وضع Explore داخل النواة، أو اختار عضلة تانية:');
+      none.setAttribute('data-hbd-no-movement', muscle.name);
+      sheet.appendChild(none);
+      var another = el('button', 'hbd-btn', 'اختار عضلة تانية'); another.type = 'button';
+      another.onclick = function () { sheet.remove(); openChooser(panel); };
+      sheet.appendChild(another);
       return;
     }
     sheet.appendChild(el('p', 'hbd-note', muscle.moves.length === 1
@@ -489,6 +563,9 @@
       b.appendChild(en);
       b.appendChild(el('span', 'n', 'جهد ' + Math.round(ref.effort * 100) + '%'));
       b.onclick = function () {
+        if (playToken) return; /* a play is already running: extra taps do nothing, never race */
+        list.querySelectorAll('button').forEach(function (x) { x.disabled = true; x.setAttribute('aria-busy', 'true'); });
+        b.appendChild(el('span', 'n', 'جارٍ التشغيل…'));
         playMovement(panel, sheet, { entityId: muscle.id || null,
           side: muscle.side || null, movementId: mv.id, name: muscle.name });
       };
@@ -522,7 +599,7 @@
         try { v = fn(); } catch (e) { /* frame still loading */ }
         if (v) return resolve(v);
         if (Date.now() - t0 > timeoutMs) return resolve(null);
-        setTimeout(tick, 400);
+        setTimeout(tick, 60); /* P2: 400ms polling was visible transition lag */
       })();
     });
   }
@@ -533,13 +610,35 @@
      contract, pause any default, open the list via .pick-move,
      click only nav.moves' exact button, verify aria-current/current
      heading. Failure is explicit Arabic and starts nothing else. */
+  var playToken = null;
   function playMovement(panel, sheet, contract) {
     contract = contract || {};
+    if (playToken) return; /* single-flight: second press never starts a rival chain */
+    var token = playToken = { cancelled: false, t0: Date.now() };
+    var stageAr = 'بنجهّز الحركة المختارة';
     sheet.textContent = '';
-    var status = el('p', 'hbd-note', 'بنجهّز الحركة المختارة…');
+    var status = el('p', 'hbd-note', stageAr + '…');
     status.setAttribute('role', 'status');
+    status.setAttribute('data-hbd-play-status', '1');
     sheet.appendChild(status);
+    var cancel = el('button', 'hbd-btn', 'إلغاء التشغيل'); cancel.type = 'button';
+    cancel.onclick = function () {
+      token.cancelled = true; playToken = null;
+      status.textContent = 'اتلغى التشغيل بطلبك — ما اشتغلت أي حركة. اختار حركة تانية أو اقفل اللوحة.';
+      cancel.remove();
+      var back2 = el('button', 'hbd-btn', 'رجوع لاختيار الحركة'); back2.type = 'button';
+      back2.onclick = function () { sheet.remove(); openChooser(panel, contract); };
+      sheet.appendChild(back2);
+    };
+    sheet.appendChild(cancel);
+    var tick = setInterval(function () {
+      if (token.cancelled || playToken !== token) { clearInterval(tick); return; }
+      var sec = Math.round((Date.now() - token.t0) / 1000);
+      status.textContent = stageAr + '… (' + sec + ' ثانية — اللوحة ما مجمدة، تقدر تلغي أو تقفل في أي لحظة)';
+    }, 1000);
+    function done() { clearInterval(tick); if (playToken === token) playToken = null; }
     function failAr(msg) {
+      done(); cancel.remove();
       status.textContent = msg;
       sheet.setAttribute('data-hbd-play-error', contract.movementId || '');
       var back = el('button', 'hbd-btn', 'رجوع لاختيار الحركة'); back.type = 'button';
@@ -554,25 +653,32 @@
       if (!S) { failAr('وحدة عقد الحركة ما اتحمّلت، فما حنشغّل أي حركة. حدّث الصفحة وجرّب تاني.'); return; }
       var verdict = S.validateMovementSelection(data, contract);
       if (!verdict.ok) { failAr(verdict.errorAr); return; }
+      if (token.cancelled) return;
       var mv = verdict.movement;
-      status.textContent = 'بنشغّل «' + mv.ar + '» (' + mv.name + ') فقط…';
+      stageAr = 'بنشغّل «' + mv.ar + '» (' + mv.name + ') فقط — بنفتح نواة الحركة';
+      status.textContent = stageAr + '…';
       var go = panel.querySelector('#apex-hbd-go');
       if (go) go.click();
       return waitFor(function () {
         var f = panel.querySelector('#apex-hbd-frame');
         return f && f.contentDocument && f.contentDocument.body ? f : null;
-      }, 30000).then(function (frame) {
-        if (!frame) { failAr('نواة الحركة ما فتحت، فحركة «' + mv.ar + '» ما اشتغلت. اتأكد من النت أول مرة وجرّب تاني.'); return; }
+      }, 20000).then(function (frame) {
+        if (token.cancelled) return;
+        if (!frame) { failAr('نواة الحركة ما فتحت خلال المهلة، فحركة «' + mv.ar + '» ما اشتغلت وما بدّلناها بغيرها. اتأكد من النت أول مرة وجرّب تاني.'); return; }
+        stageAr = 'النواة فتحت — بننتظر جاهزيتها لتشغيل «' + mv.ar + '»';
         var doc = function () { return frame.contentDocument; };
-        return waitFor(function () { return leafByText(doc(), 'Move'); }, 90000)
+        return waitFor(function () { return leafByText(doc(), 'Move'); }, 60000)
           .then(function (moveBtn) {
-            if (!moveBtn) { failAr('نواة الحركة لسه بتحمّل، فحركة «' + mv.ar + '» ما اشتغلت بعد. استنى التحميل واختارها تاني.'); return null; }
+            if (token.cancelled) return null;
+            if (!moveBtn) { failAr('نواة الحركة لسه بتحمّل بعد المهلة، فحركة «' + mv.ar + '» ما اشتغلت بعد وما بدّلناها بغيرها. استنى التحميل واختارها تاني.'); return null; }
+            stageAr = 'النواة جاهزة — بنشغّل «' + mv.ar + '» بالضبط';
             clickLeaf(doc(), 'Move');
             return S.driveCoreMovement(doc(), mv,
               { side: verdict.contract.side, waitFor: waitFor });
           })
           .then(function (result) {
-            if (!result) return;
+            if (!result || token.cancelled) { done(); return; }
+            done();
             panel.setAttribute('data-hbd-played-movement-id',
               result.ok ? mv.id : '');
             panel.setAttribute('data-hbd-play-stage', result.stage);
@@ -585,6 +691,19 @@
             saveState({ entityId: verdict.contract.entityId,
               side: verdict.contract.side, name: contract.name || null,
               movementId: mv.id, at: Date.now() });
+            /* Arabic status stays above the English core: what is playing,
+               in Arabic first, with the core's own name beside it. */
+            var arBar = panel.querySelector('[data-hbd-ar-status]');
+            if (!arBar) {
+              arBar = el('div', 'hbd-note'); arBar.setAttribute('data-hbd-ar-status', '1');
+              arBar.setAttribute('role', 'status');
+              arBar.style.cssText = 'flex:none;padding:6px 10px;background:#241c3d;color:#f2eef8';
+              var frameEl = panel.querySelector('#apex-hbd-frame');
+              if (frameEl) panel.insertBefore(arBar, frameEl); else panel.appendChild(arBar);
+            }
+            arBar.textContent = 'الحركة الحالية: ' + mv.ar + ' (' + mv.name + ')' +
+              (verdict.contract.side ? ' — الجهة: ' + (verdict.contract.side === 'right' ? 'يمين Right' : 'يسار Left') : '') +
+              ' · الإيقاف/التشغيل من زر Play داخل النواة، و«دليل عربي» فوق بيشرح الواجهة.';
             sheet.remove();
           });
       });

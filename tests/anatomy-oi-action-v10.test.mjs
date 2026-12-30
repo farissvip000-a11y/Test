@@ -22,7 +22,7 @@ t('drawn points derived + declared approximate', () => {
 t('action: atlas motion closed, identity link to studio (2026-12-30)', () => {
   assert(!vt.includes('movesForMuscle(oi.k'));
   assert(!vt.includes('oiContract'));
-  assert(vt.includes('hbdContractFor(p, oi.k)'));
+  assert(vt.includes('hbdContractFor(p, p.en)'));
 });
 t('data coverage honest', () => {
   const src = readFileSync(root + 'apex-muscle-oi-data.js', 'utf8');
