@@ -458,7 +458,7 @@
          no invented translation); loaded once, search stays instant. */
       var arByCore = arByCoreCache || {};
       if (arByCoreCache) { all.forEach(function (it) { it.ar = arByCore[it.name] || ''; }); }
-      else fetch('anatomy/names.json?v=10.20261230.26').then(function (r) { return r.ok ? r.json() : null; })
+      else fetch('anatomy/names.json?v='+((document.querySelector('meta[name=apex-build]')||{}).content||'10')).then(function (r) { return r.ok ? r.json() : null; })
         .then(function (names) {
           var S0 = window.ApexIdentitySearch;
           if (!names || !S0) return;

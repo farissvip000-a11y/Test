@@ -456,7 +456,7 @@
   function coverage() {
     var body = openSheet(L('📊 تغطية النموذج بصدق', '📊 Honest model coverage'), 'coverage');
     var out = el('div', 'small', L('جارٍ التحميل…', 'Loading…')); body.append(out);
-    fetch('./anatomy/coverage.json?v=10.20261230.26').then(function (r) { return r.json(); }).then(function (cov) {
+    fetch('./anatomy/coverage.json?v='+((document.querySelector('meta[name=apex-build]')||{}).content||'10')).then(function (r) { return r.json(); }).then(function (cov) {
       out.textContent = '';
       out.append(el('h3', null, cov.elements + L(' عنصرًا · ', ' elements · ') + cov.concepts + L(' مفهومًا', ' concepts')),
         el('p', null, L(cov.model_ar, cov.model_en)));
@@ -748,7 +748,7 @@
     body.append(inp, status, list);
     if (NAMES) { status.textContent = NAMES.length + L(' عنصرًا في الفهرس', ' elements indexed'); drawRecent(); }
     else {
-      fetch('./anatomy/names.json?v=10.20261230.26').then(function (r) { return r.json(); }).then(function (data) {
+      fetch('./anatomy/names.json?v='+((document.querySelector('meta[name=apex-build]')||{}).content||'10')).then(function (r) { return r.json(); }).then(function (data) {
         NAMES = Object.keys(data).map(function (k) {
           var v = data[k];
           return { ar: v.ar, en: v.en, system: v.system, pack: v.pack,

@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "432acbf624108f8e3297c6a67135f8529133b32fe1691f61f668c160073c0774",
+  "h": "15c6503c0955f070ab241331730c999c1874f291e56b44d3a72b999b2129aa23",
   "s": 143496,
   "gz": 42410,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "c20a1f0c765f62e7e60deac18233874a00223a490343dcb12b28a74aa02b88df",
+  "h": "a0e536228e9f7325367c4eab2fe158361d07b5cce929c0e4a750aa1310e157b9",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -106,9 +106,9 @@
  },
  {
   "u": "./apex-v5237.js",
-  "h": "2af4cbec43dde59ca81f17e2b89062bc32597ffdd5020d42872f80b173459a2a",
-  "s": 62087,
-  "gz": 21354,
+  "h": "e2399a2279cf8a368536e7a91da6608e5a1b93258fd4780624e3632ef9ae788e",
+  "s": 62199,
+  "gz": 21376,
   "g": "critical"
  },
  {
@@ -309,9 +309,37 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "384f42d428e2eb7c96079da9412cd40897db3136b538833c86a309817042fa0d",
-  "s": 615749,
-  "gz": 194816,
+  "h": "a5f3586635d5ee6aa2f200fa3ea47ab44de3b0bb852b70ac6e8e7e749a7a70ac",
+  "s": 616000,
+  "gz": 194875,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-identity-search.js",
+  "h": "3fdc5ebf6cbea68450db46a2bce2508eb1e8824a40c9de57bdc6668ac15d4c48",
+  "s": 33335,
+  "gz": 11415,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-hbd-motion.js",
+  "h": "2838ca6a4d87d4186803f0b0c1fb93c981704ad948ca059bfa0cc4c41e4a7253",
+  "s": 53594,
+  "gz": 15733,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/muscle-movements.json",
+  "h": "604eaff783cbb8884bd328eb4e9df0cd93fc63f92df73e42b711787d608ce031",
+  "s": 101934,
+  "gz": 15343,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-muse.js",
+  "h": "06aebb37dc1fa1ed35724899b0e8078141f0ae2f73c5db4f519626585c3e1f13",
+  "s": 210720,
+  "gz": 61909,
   "g": "critical"
  },
  {
@@ -389,27 +417,6 @@
   "h": "e7209602cc8bee9e4000fa7eb6a4cf78c89be3e81ce6e698430474a176908d19",
   "s": 43461,
   "gz": 11722,
-  "g": "optional"
- },
- {
-  "u": "./apex-identity-search.js",
-  "h": "3fdc5ebf6cbea68450db46a2bce2508eb1e8824a40c9de57bdc6668ac15d4c48",
-  "s": 33335,
-  "gz": 11415,
-  "g": "optional"
- },
- {
-  "u": "./apex-hbd-motion.js",
-  "h": "b1403159ca50c88a64b56a917f54919de4c88a96b15007738722b064e1a910a7",
-  "s": 53538,
-  "gz": 15729,
-  "g": "optional"
- },
- {
-  "u": "./anatomy/hbd/muscle-movements.json",
-  "h": "604eaff783cbb8884bd328eb4e9df0cd93fc63f92df73e42b711787d608ce031",
-  "s": 101934,
-  "gz": 15343,
   "g": "optional"
  },
  {
@@ -725,13 +732,6 @@
   "h": "562c73d289d3ad3f18fb3835a0fb15f2eb7e32d5aac0f2df345fdcc702775a82",
   "s": 49111,
   "gz": 16667,
-  "g": "optional"
- },
- {
-  "u": "./apex-muse.js",
-  "h": "06aebb37dc1fa1ed35724899b0e8078141f0ae2f73c5db4f519626585c3e1f13",
-  "s": 210720,
-  "gz": 61909,
   "g": "optional"
  },
  {
