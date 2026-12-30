@@ -128,6 +128,8 @@
       'لـGauthier Kervyn ومساهمين، المبني على BodyParts3D © DBCLS.'));
     panel.appendChild(consent);
     root.appendChild(panel);
+    /* stage .58: restore saved muscle after reload (was saved, never read) */
+    setTimeout(function () { if (!panel.querySelector('.hbd-choose')) restoreSaved(); }, 0);
   }
   /* Fariss condition (2026-12-29): a muscle with several movements must
      ask «عايز ياتو حركة؟» before playing. The core is movement-first and
@@ -160,7 +162,19 @@
     return m ? m[1].toLowerCase() : null;
   }
   function coreEntry(data, coreName, side) {
-    var ident = data.identity && data.identity[normName(coreName)];
+    var ident = null;
+    if (data.identity) { /* exact identity owns the core name; synonyms share it */
+      var eks = Object.keys(data.identity);
+      for (var ei = 0; ei < eks.length; ei++)
+        if (data.identity[eks[ei]].rel === 'exact' && data.identity[eks[ei]].core &&
+            data.identity[eks[ei]].core.indexOf(coreName) >= 0) { ident = data.identity[eks[ei]]; break; }
+    }
+    if (!ident) ident = data.identity && data.identity[normName(coreName)];
+    if (!ident && data.identity) { /* norm drops 'the': identity keys keep it */
+      var ks = Object.keys(data.identity);
+      for (var i = 0; i < ks.length; i++)
+        if (data.identity[ks[i]].rel === 'exact' && data.identity[ks[i]].core && data.identity[ks[i]].core.indexOf(coreName) >= 0) { ident = data.identity[ks[i]]; break; }
+    }
     return { name: coreName, moves: data.muscles[coreName] || [],
       id: ident ? ident.id : 'muscle:' + normName(coreName).replace(/ /g, '-'),
       side: side || null };
@@ -169,15 +183,26 @@
     var want = normName(name);
     var side = sideOf(name);
     if (!want || !data) return null;
-    var ident = data.identity && data.identity[want];
+    var rawKey = String(name || '').toLowerCase().replace(/\((right|left)\)/g, '').replace(/\s+/g, ' ').trim();
+    var ident = data.identity && (data.identity[rawKey] || data.identity[want]);
+    if (!ident && data.identity) { /* identity keys keep 'the'/'muscle' */
+      var iks = Object.keys(data.identity);
+      for (var ii = 0; ii < iks.length; ii++)
+        if (normName(iks[ii]) === want) { ident = data.identity[iks[ii]]; break; }
+    }
     if (ident && ident.rel === 'exact')
       return coreEntry(data, ident.core[0], side);
     var names = Object.keys(data.muscles);
     for (var i = 0; i < names.length; i++)
-      if (normName(names[i]) === want) return coreEntry(data, names[i], side);
+      if (normName(names[i]) === want) { var mh = coreEntry(data, names[i], side); if (ident) mh.id = ident.id; return mh; }
     for (var j = 0; j < data.noMovement.length; j++)
-      if (normName(data.noMovement[j]) === want) return coreEntry(data, data.noMovement[j], side);
+      if (normName(data.noMovement[j]) === want) { var nh = coreEntry(data, data.noMovement[j], side); if (ident) nh.id = ident.id; return nh; }
     var al = data.aliases && data.aliases[want];
+    if (!al && data.aliases) {
+      var aks = Object.keys(data.aliases);
+      for (var ai = 0; ai < aks.length; ai++)
+        if (normName(aks[ai]) === want) { al = data.aliases[aks[ai]]; break; }
+    }
     if (al) {
       if (al.core.length === 1) {
         var hit = coreEntry(data, al.core[0], side);
@@ -232,6 +257,11 @@
   }
   function saveState(st) { try { sessionStorage.setItem('apex-hbd-state', JSON.stringify(st)); } catch (e) {} }
   function loadState() { try { return JSON.parse(sessionStorage.getItem('apex-hbd-state') || 'null'); } catch (e) { return null; } }
+  function restoreSaved() {
+    var st = loadState();
+    if (st && st.muscle && Date.now() - (st.at || 0) < 86400000) { openForMuscle(st.muscle); return true; }
+    return false;
+  }
   function openForMuscle(name) {
     saveState({ muscle: name, at: Date.now() });
     snapshotAtlas();
@@ -655,6 +685,6 @@
     });
   }
   window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle, matchMuscle: matchMuscle, normName: normName, sideOf: sideOf, loadState: loadState, saveState: saveState,
-    src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, guide: openGuide,
+    src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, restoreSaved: restoreSaved, guide: openGuide,
     modes: MODES, layersAr: LAYERS_AR, rolesAr: ROLES_AR };
 })();
