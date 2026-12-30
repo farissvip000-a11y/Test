@@ -2,7 +2,7 @@
 
 Fariss report 2026-12-30 05:36 CAT: «العضلات الموجودة في التشريح العارض
 الرئيسي في عضلات بقول لي غير مطابقة بالاسم». Root fix, no patching,
-no invented link. Build 10.20261230.3, Test only. Apexx untouched. Zolai
+no invented link. Build 10.20261230.4, Test only. Apexx untouched. Zolai
 remains the only floating button.
 
 ## Classification of all 96 (259 atlas OI keys: 163 exact before and after)
@@ -47,14 +47,14 @@ remains the only floating button.
   precache gate PASS.
 
 ## Publish
-- Build 10.20261230.3, Test only through the gate (zolai report +
-  anchor/content PRs), after stage4 build 10.20261230.1.
+- Build 10.20261230.4, Test only through the gate (zolai report +
+  anchor/content PRs), after stage4 build 10.20261230.1; first publish .3 was overwritten in build identity by a concurrent publish, re-bumped to .4 so the update actually reaches the phone.
 - Update download ~86 KB gz (index 42.1 + service worker 27.5 +
   apex-hbd-motion 9.5 + muscle-movements 6.8 + build.json);
   anatomy packs unchanged, not re-downloaded.
 
 ## Fariss step
-Update once, confirm build 10.20261230.3 in About, open Deltoid in the
+Update once, confirm build 10.20261230.4 in About, open Deltoid in the
 atlas -> «افتحها في الحركة المتناسقة» -> «عايز ياتو جزء؟», and a
 synonym/part muscle (e.g. Bucinator, Semispinalis capitis). Re-rate.
 DEVICE UNVERIFIED until then.
