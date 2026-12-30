@@ -8,7 +8,7 @@
    clavicle follow, rider (keeps) joints. Angles clamp to joint limits.
    Z-Anatomy atlas (3,398) stays for full exploration; this is the
    coordinated musculoskeletal movement core. Model+metadata load on
-   demand only (~2.5MB once incl. P0 binding data + canonical registry,
+   demand only (~3.9MB once measured, tendon diagnostics only,
    then cached offline); shell update small.
    Licence: human-muscle-rig © 2026 Robin Neubauer, CC BY 4.0, adapted
    from BodyParts3D © DBCLS CC BY 4.0. Credit shown in the panel. */
@@ -20,18 +20,14 @@
   /* P0 (2026-12-29): measured binding data + canonical registry, one
      coordinate frame / ID space. Loaded on press with the model;
      a binding fetch failure degrades diagnostics only, never the model. */
+  /* stage .54: only bindings actually used (tendon diagnostics);
+     registry/vessel/nerve/organ/map/soft-tissue were downloaded and
+     parsed for counting only (~4.5MB waste) — now lazy/not fetched. */
   var BINDING_FILES = {
-    registry: BASE + 'canonical-registry.json',
-    attachments: BASE + 'attachment-constraints.json',
-    vessels: BASE + 'vessel-bindings.json',
-    nerves: BASE + 'nerve-bindings.json',
-    organs: BASE + 'organ-bindings.json',
-    muscleMap: BASE + 'muscle-bone-node-map.json',
-    softTissue: BASE + 'soft-tissue-collision-bindings.json',
     tendonPaths: BASE + 'tendon-glide-paths.json',
     elongation: BASE + 'elongation-limits.json'
   };
-  var SIZE_MB = '2.5';
+  var SIZE_MB = '3.9'; /* GLB 1.96 + meta .14 + tendon .61 + three 1.46, measured */
   var D2R = Math.PI / 180;
   function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
@@ -530,8 +526,10 @@
           state.slider.value = String(Math.round(state.t * 100));
         applyPose();
       }
-      t.controls.update();
-      t.renderer.render(t.scene, t.camera);
+      var moved = t.controls.update();
+      if (state.playing || moved || state.dirty) {
+        t.renderer.render(t.scene, t.camera); state.dirty = false;
+      }
     })();
   }
   function currentAngles() {
