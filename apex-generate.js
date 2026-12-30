@@ -173,6 +173,7 @@
       'رسم يشرح كلام الشريحة دي وتسميات أجزائه EN/AR واصلة لنقاطها، و«الشرح المفصل للشريحة (Detailed Slide Explanation)» مدمج في اللوحة يشرح كل كلمة بتشبيهات وربط سريري وامتحاني وClinical Hint لما يناسب، ' +
       'عشان الطالب يلقى الدرس كله قدامه في صفحة واحدة وما يتشتت. الكلمات المفتاحية مظللة، والخط واضح ومقروء، والمساحة مستغلة بجمال.' +
       '\nتوازن الشرح والصور (فارس 2026-12-25: «الشرح والصور متناسقات يكونن ما تركز علي الصور اكتر»): الشرح والصور متوازنان متناسقان في كل لوحة، وما في تركيز على الصور أكثر من الشرح. الشرح المفصل كامل ومقروء بحجم ومساحة كافيين، لا يزاحمه الرسم ولا الشخصية ولا يضغطه ولا يصغّر خطه؛ والرسم والشخصية يخدمان الشرح ويوضحانه، ما يسرقان مساحته. لو ضاقت اللوحة، زِد عدد اللوحات بدل ضغط الشرح.\nشعار APEX (فارس 2026-12-25: «عايز شعار apex يظهر دائم في الشيتات» و«في كل ملف يتولد بيهو»): شعار APEX 27 يظهر دائمًا في كل ملف مولّد عبر APEX/زولاي — PPT وPDF وصور وبطاقات وأسئلة وملخصات وخرائط ذهنية وأي ملف مولّد آخر — مدمجًا في هوية/تصميم الملف بمكان ثابت واضح لا يزاحم المحتوى ولا الشرح ولا الرسم ولا يُقص، وبنفس الهوية عبر الملف كله.\nعدد السلايدات: ما في عدد ثابت مفروض أبدًا — لا 8 ولا غيرها (8 كانت عدد تجربة قبول سابقة فقط، ما قاعدة). لو وصف المستخدم ذكر عددًا صريحًا التزم بيهو بالضبط، ولو ما ذكر عددًا فالعدد يحدده محتوى المصدر وتغطيته الكاملة: سلايدات بعدد ما يحتاجه الدرس كاملًا بلا ضغط ولا حذف ولا اختصار لإدخاله في أي عدد جاهز.\n' + PPT_REFERENCE_LINE +
+      '\nقاعدة فارس الصريحة (2026-12-30): القوالب ممنوعة منعًا باتًا — لا إطار ثابت ولا شريط عنوان ولا خانة صورة ولا شريط جانبي ولا صندوق شرح سفلي يتكرر، ولا تركيب نص فوق خلفية، ولا أشكال PowerPoint. قبل الإرسال افحص تشابه اللوحات وارفض أي تخطيط اتكرر وأعد توليده. ولو تعذّر توليد لوحات كاملة، ارجع بخطأ صريح بلا ملف — فشل صادق بدل قالب بديل صامت، ولا ترسل ملفًا مركبًا على أنه لوحات مولدة.' +
       '\nارجع بملف PPTX نفسه مرفقًا، خفيف الحجم على نت المستخدم.';
   }
 
@@ -1454,7 +1455,12 @@
               'Could not verify slide count against the binding ' + wantSlides + ' — not counted as matching');
           }
         }
-        var genPartial = !!(r.partial || countPartial);
+        /* Fariss 2026-12-30: a composite/template deck from the Muse
+           boards path is an explicit failure, never a silent success:
+           mark partial with the reason instead of state done. */
+        var templatePartial = !!(kind === 'ppt' && provider === 'muse' && pptClass && pptClass.kind === 'composite');
+        if (templatePartial && !countNote) countNote = L('وصل ملف مركب/قالب لا لوحات مولدة كاملة — مرفوض كنجاح، أعد التوليد بلوحات كاملة أو فشل صريح', 'Composite/template deck received, not complete generated boards — rejected as success; regenerate as complete boards or fail explicitly');
+        var genPartial = !!(r.partial || countPartial || templatePartial);
         var destFailed = commit.results.filter(function (x) { return !x.ok; }).length;
         /* structured cards/questions already committed their primary
            destination into the same hold ledger before the library */
