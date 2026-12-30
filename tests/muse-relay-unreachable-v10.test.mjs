@@ -7,7 +7,10 @@ t('race: first success wins and clears unreachable', src.includes('first SUCCESS
 t('race: refusal surfaces only if every door fails', src.includes('refusal surfaces only if every door fails'));
 t('call: 429/5xx door falls through to next deployment', src.includes('e.status === 429 || e.status >= 500'));
 t('register never fallback-registers on another door', src.includes('noRetry429: true, noFallback: true'));
-t('health success clears unreachable banner', src.includes("if (r && r.ok) { relayReachable = true;"));
+t('health success clears unreachable banner', src.includes("if (r && r.ok) markRelayOk();"));
+t('unreachable only after 90s without a relay answer (slow Zain)', src.includes('Date.now() - lastRelayOkAt >= 90000'));
+t('visible retry countdown in status', src.includes('relayStatusText') && src.includes('إعادة المحاولة بعد'));
+t('doors staggered 0/4/8s, losers aborted', src.includes('bi * 4000') && src.includes('raceCtl.abort()'));
 t('inbox poll timeout 25s for slow mobile route', src.includes("raceCall('/v1/apex/messages?light=1', {\n      timeoutMs: 25000,"));
 t('304 clears stale unreachable banner', src.includes('304 = relay answered'));
 t('refresh while refreshing queues a rerun', src.includes('refreshQueued = true'));

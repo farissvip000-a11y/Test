@@ -139,6 +139,22 @@
 
   function isInternalMsg(m) { return !!(m && (m.internal || /^feat-/.test(String(m.client_id || '')) || /^\[مهمة ميزة/.test(String(m.text || '')))); }
   function visibleMsgs(list) { return (list || []).filter(function (m) { return !isInternalMsg(m); }); }
+  /* v10 Fariss 2026-12-30: banner said «تعذر الوصول للوسيط» while his
+     messages were in fact arriving on slow Zain. Honest states only:
+     slow-but-alive (a relay answer landed <90s ago) vs truly unreachable,
+     always with the visible seconds until the next automatic retry. */
+  function relayStatusText(st, now) {
+    st = st || {}; now = now || Date.now();
+    var retry = st.nextRetryAt && st.nextRetryAt > now
+      ? ' · إعادة المحاولة بعد ' + Math.max(1, Math.ceil((st.nextRetryAt - now) / 1000)) + 'ث' : '';
+    if (st.reachable === false)
+      return 'تعذّر الوصول للوسيط — رسائلك محفوظة وتُرسل تلقائيًا' + retry;
+    if (st.failStreak > 0 && st.lastOkAt && now - st.lastOkAt < 90000)
+      return 'اتصال بطيء بالوسيط — آخر وصول قبل ' + Math.max(1, Math.round((now - st.lastOkAt) / 1000)) + 'ث، رسائلك محفوظة' + retry;
+    if (st.failStreak > 0)
+      return 'بنحاول نوصل للوسيط — رسائلك محفوظة وتُرسل تلقائيًا' + retry;
+    return '';
+  }
   function pollDelay(list, failures) {
     /* v10 Fariss «كل 5 ثواني»: fixed 5s cadence; failures back off
        5→10→20→30s (data guard on a dead route), success resets to 5s. */
@@ -288,7 +304,7 @@
   }
   var api = { sniffMime: sniffMime, cleanName: cleanName, museButtonLabel: museButtonLabel, normalizeBase: normalizeBase, relayBases: relayBases, RELAY_BASES: RELAY_BASES,
               stateLabel: stateLabel, lastSeenLabel: lastSeenLabel, mergeMessages: mergeMessages, pollDelay: pollDelay,
-              normalizeMsg: normalizeMsg, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
+              normalizeMsg: normalizeMsg, relayStatusText: relayStatusText, isInternalMsg: isInternalMsg, visibleMsgs: visibleMsgs, formatSize: formatSize, chunkPlan: chunkPlan, mediaKind: mediaKind, DEFAULT_NAME: DEFAULT_NAME,
               MAX_FILE: MAX_FILE, CHUNK_BYTES: CHUNK_BYTES, uploadParts: uploadParts, missingParts: missingParts, progressPct: progressPct, avatarHue: avatarHue, avatarGradient: avatarGradient, validAvatar: validAvatar, avatarCropPlan: avatarCropPlan, sniffImageMime: sniffImageMime, fingerprintPlan: fingerprintPlan, fileRefMarker: fileRefMarker, FILE_REF_FULL_MAX: FILE_REF_FULL_MAX, referencePlan: referencePlan, boxDiagText: boxDiagText, registerBlocked: registerBlocked };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
   if (typeof window === 'undefined' || !window.document) return;
@@ -300,7 +316,25 @@
   var cfg = load(CFG_KEY, null);            // {base, token, name} — apex token only, on-device
   var outbox = load(OUT_KEY, []);           // queued offline messages
   var relayReachable = null; // v5.416: null=unknown; true/false only from real relay attempts
-  var relayFailStreak = 0; // v10 Fariss «تعذر الوصول للوسيط»: one slow-mobile abort stuck the banner forever; declare unreachable only after 3 consecutive failures, clear on any success/online
+  var relayFailStreak = 0; // v10: declare unreachable only after 3 consecutive failures AND no relay answer for 90s (slow Zain answers late, not never)
+  var lastRelayOkAt = (load('apex-muse-diag-v1', {}) || {}).last_ok || 0;
+  var nextRetryAt = 0, retryTickTimer = null;
+  function markRelayOk() {
+    relayReachable = true; relayFailStreak = 0; lastRelayOkAt = Date.now();
+    if (retryTickTimer) { clearInterval(retryTickTimer); retryTickTimer = null; }
+  }
+  function markRelayFail() {
+    relayFailStreak++;
+    if (relayFailStreak >= 3 && Date.now() - lastRelayOkAt >= 90000) relayReachable = false;
+    else if (relayReachable === false && Date.now() - lastRelayOkAt < 90000) relayReachable = null;
+  }
+  function armRetryCountdown() {
+    if (retryTickTimer) return;
+    retryTickTimer = setInterval(function () {
+      if (relayReachable === true && !relayFailStreak) { clearInterval(retryTickTimer); retryTickTimer = null; return; }
+      renderStatus();
+    }, 1000);
+  }
   try { window.addEventListener('online', function () { relayFailStreak = 0; if (relayReachable === false) relayReachable = null; }); } catch (e) {}
   var outboxRetryTimer = null;
   var msgs = load(MSG_KEY, []);             // local cache for instant/offline render
@@ -471,6 +505,10 @@
   function callOnce(path, opts) {
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, opts.timeoutMs || 60000) : null;
+    if (ctl && opts.signal) { // race loser / caller abort cancels this door too
+      if (opts.signal.aborted) { try { ctl.abort(); } catch (e) {} }
+      else opts.signal.addEventListener('abort', function () { try { ctl.abort(); } catch (e) {} }, { once: true });
+    }
     if (opts.body) countRelayBytes(JSON.stringify(opts.body), 'up');
     /* v5.409 Fariss «الكود ما بظهر / Cannot read properties of null
        (reading 'base')»: snapshot base/token at call start (explicit
@@ -488,7 +526,7 @@
       signal: ctl ? ctl.signal : undefined
     }).then(function (r) {
       noteDiag(path, snapBase, r.status, r.ok || r.status === 304 ? null : 'http_' + r.status);
-      relayReachable = true; relayFailStreak = 0; // any HTTP response proves relay reachable
+      markRelayOk(); // any HTTP response proves relay reachable
       /* v5.378 Fariss: timer used to clear at headers, so a huge/slow
          body read hung forever (generation reply never received).
          Timeout now covers the whole body. */
@@ -503,7 +541,7 @@
         if (etag) j.__etag = etag;
         return j;
       });
-    }, function (e) { noteDiag(path, snapBase, 'شبكة', String((e && e.name) || 'fetch_failed')); if (timer) clearTimeout(timer); if (!opts.noStreak) { relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false; } throw e; });
+    }, function (e) { noteDiag(path, snapBase, 'شبكة', String((e && e.name) || 'fetch_failed')); if (timer) clearTimeout(timer); if (!opts.noStreak) markRelayFail(); throw e; });
   }
   /* v10 Fariss «شبكتي فل» + تعذّر التحقق: sequential base fallback burned
      20s per dead route (60s silence) then a bare «شبكة». raceCall fires
@@ -515,11 +553,18 @@
     var diag = [], settled = 0, httpErrors = [];
     return new Promise(function (resolve, reject) {
       var done = false;
-      bases.forEach(function (b) {
+      var raceCtl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      bases.forEach(function (b, bi) {
+        /* v10 slow-Zain: 3 parallel TLS handshakes on a ~10KB/s link
+           strangle each other and every door times out. Stagger doors
+           0/4/8s; first answer wins and aborts the losers (data guard). */
+        setTimeout(function () {
+        if (done) { if (++settled >= bases.length) {} return; }
         var t0 = Date.now();
-        callOnce(path, Object.assign({}, opts, { base: b, noStreak: true })).then(function (j) {
+        callOnce(path, Object.assign({}, opts, { base: b, noStreak: true, signal: raceCtl && raceCtl.signal })).then(function (j) {
           if (done) return; done = true;
-          relayReachable = true; relayFailStreak = 0;
+          if (raceCtl) { try { raceCtl.abort(); } catch (e) {} }
+          markRelayOk();
           if (cfg && RELAY_BASES.indexOf(b) !== -1 && cfg.base !== b) { cfg.base = b; save(CFG_KEY, cfg); }
           if (j && typeof j === 'object') j.__base = b;
           resolve(j);
@@ -531,6 +576,7 @@
              race instantly, even while another door was about to
              answer. A refusal is now only recorded; first SUCCESS
              wins, and the refusal surfaces only if every door fails. */
+          if (raceCtl && raceCtl.signal.aborted) return; // loser aborted after a win
           if (e && e.status) {
             httpErrors.push(e);
             diag.push(b.replace('https://', '') + ': HTTP ' + e.status);
@@ -542,7 +588,7 @@
             if (httpErrors.length) {
               /* relay answered: reachable, but request refused on
                  every door. Prefer auth, then rate-limit, then 5xx. */
-              relayReachable = true; relayFailStreak = 0;
+              markRelayOk();
               var rank = function (st) { return (st === 401 || st === 403) ? 0 : st === 429 ? 1 : st >= 500 ? 2 : 3; };
               httpErrors.sort(function (a, b2) { return rank(a.status) - rank(b2.status); });
               var he = httpErrors[0];
@@ -551,12 +597,13 @@
             }
             /* one lost race = one failure, not three: banner only after
                3 consecutive lost races, cleared by any success */
-            relayFailStreak++; if (relayFailStreak >= 3) relayReachable = false;
+            markRelayFail();
             var ne = new Error('network'); ne.code = 'network';
             ne.diag = diag.join(' · ') + ' — ولا عنوان من عناوين الوسيط ردّ من شبكتك';
             reject(ne);
           }
         });
+        }, bi * 4000);
       });
     });
   }
@@ -612,7 +659,7 @@
     var ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
     var timer = ctl ? setTimeout(function () { try { ctl.abort(); } catch (e) {} }, timeoutMs || 10000) : null;
     return fetch(base + '/health', { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
-      .then(function (r) { if (timer) clearTimeout(timer); if (r && r.ok) { relayReachable = true; relayFailStreak = 0; } return r; },
+      .then(function (r) { if (timer) clearTimeout(timer); if (r && r.ok) markRelayOk(); return r; },
             function (e) { if (timer) clearTimeout(timer); throw e; });
   }
   function wireBody(m) {
@@ -636,7 +683,7 @@
     var body0 = wireBody(m);
     var small = JSON.stringify(body0).length < 200000;
     var first = small
-      ? raceCall('/v1/apex/messages', { method: 'POST', body: body0, timeoutMs: 15000 })
+      ? raceCall('/v1/apex/messages', { method: 'POST', body: body0, timeoutMs: 20000 })
       : call('/v1/apex/messages', { method: 'POST', body: body0 });
     return first.then(function (r) {
       if (r && r.error === 'reference_ref_not_found' && m.reference_ref_only && m._referenceBlob && !m._referenceRetried) {
@@ -1188,6 +1235,7 @@
   }
   function scheduleOutboxRetry() {
     if (outboxRetryTimer || !outbox.length) return;
+    nextRetryAt = Date.now() + 5000; armRetryCountdown();
     outboxRetryTimer = setTimeout(function () {
       outboxRetryTimer = null;
       if (configured() && outbox.length && !document.hidden) flushOutbox();
@@ -1231,7 +1279,7 @@
         render();
       } else {
         /* 304 = relay answered: clear any stale unreachable banner */
-        relayReachable = true; relayFailStreak = 0; renderStatus();
+        markRelayOk(); renderStatus();
       }
       return j;
     }).finally(function() {
@@ -1504,7 +1552,10 @@
   function schedulePoll() {
     clearTimeout(pollTimer); pollTimer = null;
     if (document.hidden || !configured()) return; /* v10: 5s poll while app visible, panel open or closed */
-    pollTimer = setTimeout(function () { refreshInbox(); }, pollDelay(msgs, pollFailures));
+    var delay = pollDelay(msgs, pollFailures);
+    nextRetryAt = Date.now() + delay;
+    if (pollFailures > 0 || relayReachable === false) armRetryCountdown();
+    pollTimer = setTimeout(function () { refreshInbox(); }, delay);
   }
 
   /* ---------- UI ---------- */
@@ -1549,8 +1600,9 @@
     '.amr-progress{flex:none;display:none;flex-direction:column;gap:5px;padding:8px 12px;border-top:1px solid rgba(127,127,160,.25);font-size:.85rem;font-weight:800}',
     '.amr-prog-track{height:10px;border-radius:999px;background:rgba(127,127,160,.25);overflow:hidden}',
     '.amr-prog-fill{height:100%;width:0;background:linear-gradient(90deg,#0EA5A4,#6948CC);border-radius:999px;transition:width .3s}',
-    '.amr-quotebar{flex:none;display:flex;gap:8px;align-items:center;padding:6px 12px;border-top:1px solid rgba(127,127,160,.25)}',
-    '.amr-quote-text{flex:1;min-width:0;border-inline-start:3px solid #F59E0B;padding:4px 8px;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.amr-quotebar{flex:none;display:flex;gap:6px;align-items:center;padding:3px 8px;border-top:1px solid rgba(127,127,160,.25)}',
+    '.amr-quotebar .amr-ic{flex:0 0 32px;width:32px;height:32px;min-width:32px!important;min-height:32px!important;font-size:15px}',
+    '.amr-quote-text{flex:1;min-width:0;border-inline-start:3px solid #F59E0B;padding:2px 6px;font-size:.82rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.amr-chipbar{flex:none;display:flex;gap:8px;flex-wrap:wrap;padding:8px 10px;border-top:1px solid rgba(127,127,160,.25)}',
     '.amr-chip{display:flex;gap:8px;align-items:center;background:rgba(127,127,160,.16);border-radius:999px;padding:6px 10px;font-size:.85rem;font-weight:700;max-width:100%}',
     '.amr-chip img{width:34px;height:34px;object-fit:cover;border-radius:8px}.amr-chip button{border:0;background:transparent;color:inherit;font-weight:900;cursor:pointer}',
@@ -1572,10 +1624,17 @@
     '.amr-authbar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 12px;background:rgba(220,38,38,.14);border-bottom:1px solid rgba(220,38,38,.45);font-size:.88rem;font-weight:700}',
     '.amr-auth-tx{flex:1;min-width:0}',
     '.amr-pinbar{flex:none;display:flex;gap:8px;align-items:center;padding:7px 12px;background:rgba(245,158,11,.16);border-bottom:1px solid rgba(245,158,11,.4);font-size:.88rem;cursor:pointer}',
-    '.amr-menu-wrap{position:fixed;inset:0;z-index:10002;background:rgba(5,4,16,.55);display:flex;align-items:flex-end;justify-content:center}',
-    '.amr-menu{width:min(480px,100%);background:var(--surface,#fff);color:var(--text,#111);border-radius:20px 20px 0 0;padding:10px 10px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box;max-height:82dvh;overflow:auto}',
-    '.amr-menu h4{margin:4px 8px 10px;font-size:.95rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
-    '.amr-menu button{display:flex;width:100%;gap:12px;align-items:center;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;padding:13px 10px;border-radius:12px;cursor:pointer;text-align:start}',
+    /* v10 Fariss 2026-12-30: menu filled half the screen (390x470 measured).
+       Root: .axd-chat>*{position:relative} overrode the fixed wrap, so it
+       became a flex item stretching under the composer. Fixed !important +
+       content-sized sheet: width/height fit the items, no wasted space. */
+    '.amr-menu-wrap{position:fixed!important;inset:0;z-index:10002;background:rgba(5,4,16,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;padding-bottom:calc(12px + env(safe-area-inset-bottom));box-sizing:border-box}',
+    '.amr-menu{width:min(300px,100%);height:fit-content;max-height:min(72dvh,560px);background:var(--surface,#fff);color:var(--text,#111);border-radius:18px;padding:6px;box-sizing:border-box;overflow:auto;box-shadow:0 16px 44px rgba(0,0,0,.4)}',
+    '.amr-menu h4{margin:2px 8px 2px;font-size:.8rem;line-height:1.3;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.amr-menu button{display:flex;width:100%;min-height:44px;gap:10px;align-items:center;border:0;background:transparent;color:inherit;font:inherit;font-weight:700;line-height:1.3;padding:9px 10px;border-radius:11px;cursor:pointer;text-align:start}',
+    '.amr-pdf-thumb{display:block;width:100%;max-height:230px;object-fit:contain;background:#fff;border-radius:10px;margin-bottom:8px}',
+    '.amr-pdf-canvas{display:block;max-width:100%;max-height:72dvh;background:#fff;border-radius:10px}',
+    '.amr-filecard .mid{flex:1;min-width:0}.amr-filecard .nm{overflow-wrap:anywhere}',
     '.amr-menu button:active{background:rgba(127,127,160,.18)}.amr-menu button.danger{color:#DC2626}',
     '.amr-selbar{flex:none;display:flex;gap:8px;align-items:center;padding:8px 10px;background:rgba(245,158,11,.16)}',
     '.amr-searchbar{flex:none;display:flex;gap:4px;align-items:center;padding:6px 10px;border-bottom:1px solid var(--border,#ddd)}',
@@ -1764,7 +1823,8 @@
     applyAvatar(avatar, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     applyAvatar(fabAva, 'muse', name().charAt(0) || 'M', avatarGradient(name()));
     var parts = [];
-    if (relayReachable === false) parts.push('تعذّر الوصول للوسيط — رسائلك محفوظة وتُرسل تلقائيًا');
+    var relayTx = relayStatusText({ reachable: relayReachable, failStreak: relayFailStreak, lastOkAt: lastRelayOkAt, nextRetryAt: nextRetryAt }, Date.now());
+    if (relayTx) parts.push(relayTx);
     else if (!navigator.onLine && relayReachable !== true) parts.push('حالة النت غير مؤكدة — بنجرّب الإرسال فعليًا');
     else if (configured() && museLinked === false) parts.push('⚠ ' + name() + ' لم يُربط بهذا الصندوق بعد — افتح الإعدادات وأظهر كود الربط');
     else if (configured()) parts.push(lastSeenLabel(museOnline, lastMuseTs));
@@ -1954,6 +2014,69 @@
     });
     sbtn('إلغاء', function () { selectMode = false; selected = {}; render(); });
   }
+  /* v10 Fariss 2026-12-30: PDF preview was a grey box with a broken-file
+     icon (blob iframe: Android Chrome has no PDF plugin), while APEX's own
+     pdf.js reader works. Preview now renders the real first page with the
+     same bundled pdf.js. Data guard: the bubble thumbnail only renders
+     when pdf.js is already on the device (loaded or in the SW cache);
+     otherwise a clear file card with «فتح» shows, and pdf.js loads only
+     on his explicit press in the viewer. Never a grey broken box. */
+  var pdfjsLibP = null, pdfThumbCache = {};
+  function loadPdfjsForChat() {
+    if (pdfjsLibP) return pdfjsLibP;
+    pdfjsLibP = new Promise(function (resolve, reject) {
+      function go() {
+        var S = window.__PDFJS_SRC;
+        if (!S) { reject(new Error('pdfjs source empty')); return; }
+        var fromB64 = function (b64) { var bin = atob(b64), u8 = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+          return URL.createObjectURL(new Blob([u8], { type: 'text/javascript' })); };
+        import(fromB64(S.lib)).then(function (mod) {
+          mod.GlobalWorkerOptions.workerSrc = fromB64(S.worker);
+          resolve(mod);
+        }, reject);
+      }
+      if (window.__PDFJS_SRC) { go(); return; }
+      var sc = document.createElement('script');
+      sc.src = './pdfjs-src.js?v=5.163';
+      sc.onload = go;
+      sc.onerror = function () { pdfjsLibP = null; reject(new Error('تعذّر تحميل قارئ PDF')); };
+      document.head.appendChild(sc);
+    });
+    return pdfjsLibP;
+  }
+  function pdfjsAlreadyOnDevice() {
+    if (window.__PDFJS_SRC) return Promise.resolve(true);
+    if (!window.caches || !caches.match) return Promise.resolve(false);
+    return caches.match('./pdfjs-src.js?v=5.163', { ignoreSearch: true })
+      .then(function (r) { return !!r; }).catch(function () { return false; });
+  }
+  function attBlob(att, mime) {
+    if (att.blob) return att.blob;
+    if (att.b64) return base64Blob(att.b64, mime);
+    return null;
+  }
+  function renderPdfPage(att, mime, pageNo, canvas, targetW) {
+    var blob = attBlob(att, mime);
+    if (!blob) return Promise.reject(new Error('no blob'));
+    return loadPdfjsForChat().then(function (pdfjs) {
+      return blob.arrayBuffer().then(function (buf) {
+        var task = pdfjs.getDocument({ data: new Uint8Array(buf), isEvalSupported: false,
+          wasmUrl: new URL('assets/vendor/pdfjs/wasm/', document.baseURI).href });
+        return task.promise.then(function (pdf) {
+          var n = Math.min(Math.max(1, pageNo || 1), pdf.numPages);
+          return pdf.getPage(n).then(function (page) {
+            var vp0 = page.getViewport({ scale: 1 });
+            var scale = Math.min(2, (targetW || 640) / vp0.width);
+            var vp = page.getViewport({ scale: scale });
+            canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+            return page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise
+              .then(function () { var total = pdf.numPages; try { task.destroy(); } catch (e) {} return { page: n, total: total }; });
+          });
+        });
+      });
+    });
+  }
   function openViewer(att) {
     var mime = sniffMime(att.b64, att.mime, att.name), kind = mediaKind(mime, att.name);
     var url = att.url || URL.createObjectURL(base64Blob(att.b64, mime));
@@ -1964,7 +2087,31 @@
     if (kind === 'image') { node = el('img'); node.src = url; node.alt = att.name || ''; }
     else if (kind === 'video') { node = el('video'); node.src = url; node.controls = true; node.autoplay = true; }
     else if (kind === 'audio') { node = el('audio'); node.src = url; node.controls = true; node.autoplay = true; }
-    else if (kind === 'pdf') { node = el('iframe'); node.src = url; node.title = att.name || 'PDF'; }
+    else if (kind === 'pdf') {
+      node = el('div'); node.style.cssText = 'display:flex;flex-direction:column;gap:8px;align-items:center;max-width:100%';
+      var pc = el('canvas', 'amr-pdf-canvas'); pc.setAttribute('aria-label', 'صفحة PDF');
+      var pstat = el('div', null, 'جارٍ تجهيز أول صفحة…');
+      pstat.style.cssText = 'color:#fff;font-weight:700;text-align:center';
+      var pager = el('div'); pager.style.cssText = 'display:flex;gap:8px;align-items:center';
+      var prevB = el('button', 'amr-btn', 'السابق'); prevB.type = 'button';
+      var nextB = el('button', 'amr-btn', 'التالي'); nextB.type = 'button';
+      var pageNo = 1, pageTotal = 0;
+      var showPage = function () {
+        pstat.textContent = 'جارٍ تجهيز الصفحة ' + pageNo + '…';
+        renderPdfPage(att, mime, pageNo, pc, Math.min(900, window.innerWidth * 2)).then(function (r) {
+          pageNo = r.page; pageTotal = r.total;
+          pstat.textContent = 'صفحة ' + r.page + ' من ' + r.total;
+          prevB.disabled = r.page <= 1; nextB.disabled = r.page >= r.total;
+        }).catch(function (e) {
+          pstat.textContent = 'تعذّرت معاينة الصفحة هنا (' + String((e && e.message) || e).slice(0, 80) + ') — احفظ الملف وافتحه من مكتبة APEX، الملف نفسه سليم';
+        });
+      };
+      prevB.onclick = function (e) { e.stopPropagation(); if (pageNo > 1) { pageNo--; showPage(); } };
+      nextB.onclick = function (e) { e.stopPropagation(); if (!pageTotal || pageNo < pageTotal) { pageNo++; showPage(); } };
+      pager.append(prevB, pstat, nextB);
+      node.append(pc, pager);
+      showPage();
+    }
     else { node = el('div', null, '📄'); node.style.fontSize = '72px'; }
     var row = el('div'); row.style.cssText = 'display:flex;gap:8px';
     var dl = el('button', 'amr-btn primary', '⬇️ حفظ الملف'); dl.type = 'button';
@@ -2011,6 +2158,15 @@
       if (dim) img.style.aspectRatio = dim;
       else img.style.minHeight = '160px';
       img.onload = function () { if (img.naturalWidth && img.naturalHeight) { mediaDims[dimKey] = img.naturalWidth + '/' + img.naturalHeight; img.style.aspectRatio = mediaDims[dimKey]; img.style.minHeight = ''; } };
+      img.onerror = function () {
+        var fc = el('div', 'amr-filecard');
+        var fic = el('span', 'ic'); fic.innerHTML = SVG.image;
+        var fmid = el('span', 'mid'); fmid.append(el('div', 'nm', att.name || 'صورة'),
+          el('div', 'sz', formatSize(size) + ' · تعذّرت المعاينة'));
+        var fob = el('button', 'amr-dlbtn', 'فتح'); fob.type = 'button';
+        fob.onclick = function (e) { e.stopPropagation(); openViewer(att); };
+        fc.append(fic, fmid, fob); img.replaceWith(fc);
+      };
       img.src = att.url || ('data:' + mime + ';base64,' + att.b64);
       img.onclick = function () { openViewer(att); };
       wrap.appendChild(img);
@@ -2020,9 +2176,33 @@
       wrap.appendChild(av);
     } else {
       var card = el('div', 'amr-filecard');
-      var mid = el('span'); mid.append(el('div', 'nm', att.name || 'ملف'), el('div', 'sz', formatSize(size) + ' · اضغط للفتح الكامل'));
+      card.style.flexWrap = 'wrap';
+      var mid = el('span', 'mid'); mid.append(el('div', 'nm', att.name || 'ملف'),
+        el('div', 'sz', formatSize(size) + (kind === 'pdf' ? ' · PDF' : '')));
       var icc = el('span', 'ic'); icc.innerHTML = SVG[kind] || SVG.file;
-      card.append(icc, mid);
+      var openB = el('button', 'amr-dlbtn', 'فتح'); openB.type = 'button';
+      openB.setAttribute('aria-label', 'فتح ' + (att.name || 'الملف'));
+      openB.onclick = function (e) { e.stopPropagation(); openViewer(att); };
+      card.append(icc, mid, openB);
+      if (kind === 'pdf') {
+        /* first-page thumbnail only if pdf.js already on device (no
+           heavy download on mobile data); cached per file afterwards */
+        var tkey = (att.name || '') + ':' + size;
+        var showThumb = function (src) {
+          var thumb = el('img', 'amr-pdf-thumb'); thumb.alt = 'أول صفحة من ' + (att.name || 'PDF');
+          thumb.style.flexBasis = '100%'; thumb.src = src;
+          card.insertBefore(thumb, card.firstChild);
+        };
+        if (pdfThumbCache[tkey]) showThumb(pdfThumbCache[tkey]);
+        else pdfjsAlreadyOnDevice().then(function (yes) {
+          if (!yes) return;
+          var tc = document.createElement('canvas');
+          return renderPdfPage(att, mime, 1, tc, 560).then(function () {
+            pdfThumbCache[tkey] = tc.toDataURL('image/jpeg', 0.72);
+            showThumb(pdfThumbCache[tkey]);
+          });
+        }).catch(function () { /* card stays clear with فتح */ });
+      }
       card.onclick = function () { openViewer(att); };
       wrap.appendChild(card); return wrap;
     }
