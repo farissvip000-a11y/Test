@@ -35,7 +35,7 @@
     s.textContent =
       '.hbd-btn{min-height:44px;background:#2a2340;color:#f2eef8;border:1px solid #4a3d6e;border-radius:12px;padding:8px 14px;cursor:pointer;font:inherit}' +
       '.hbd-entry{margin-inline-start:8px}' +
-      '.hbd-panel{position:absolute;inset:0;z-index:40;background:#171226;display:flex;flex-direction:column}' +
+      '.hbd-panel{position:absolute;inset:0;z-index:90;background:#171226;display:flex;flex-direction:column}' +
       '.hbd-head{display:flex;align-items:center;gap:6px;padding:6px 8px;color:#f2eef8;flex:none}' +
       '.hbd-head b{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
       '.hbd-head .hbd-btn{min-height:44px;padding:6px 10px;white-space:nowrap}' +
@@ -44,7 +44,7 @@
       '.hbd-choose h3{overflow-wrap:anywhere;line-height:1.4}' +
       '.hbd-consent{padding:12px;color:#f2eef8;line-height:1.8;max-width:640px;margin:auto;overflow:auto}' +
       '.hbd-consent .hbd-btn{background:#7c6bb0;border-color:#7c6bb0;color:#fff;padding:12px 20px}' +
-      '.hbd-choose{position:absolute;inset:0;z-index:5;background:rgba(18,13,32,.97);color:#f2eef8;display:flex;flex-direction:column;padding:10px;gap:8px}' +
+      '.hbd-choose{position:absolute;inset:0;z-index:5;background:#120d20;color:#f2eef8;display:flex;flex-direction:column;padding:10px;gap:8px}' +
       '.hbd-choose h3{margin:0;font-size:17px;color:#f2eef8}' +
       '.hbd-choose input{background:#241c3d;color:#f2eef8;border:1px solid #4a3d6e;border-radius:12px;padding:11px 12px;font:inherit;width:100%;box-sizing:border-box}' +
       '.hbd-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:6px}' +
@@ -64,7 +64,9 @@
       '.hbd-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}' +
       '.hbd-chips .hbd-item{justify-content:flex-start}' +
       '.hbd-role{display:flex;gap:8px;align-items:baseline;background:#241c3d;border:1px solid #3a2f5c;border-radius:12px;padding:8px 10px}' +
-      '.hbd-role b{white-space:nowrap}';
+      '.hbd-role b{white-space:nowrap}' +
+      /* Fariss .23 screenshot: atlas card interleaved with the muscle list. One panel only while HBD is open. */
+      'body.apex-hbd-open .an-card,body.apex-hbd-open .an-list,body.apex-hbd-open .apex238-panel,body.apex-hbd-open .an-drawer{display:none!important}';
     document.head.appendChild(s);
   }
   function entryButton() {
@@ -105,8 +107,8 @@
     guide.onclick = function () { openGuide(panel); };
     head.appendChild(guide);
     var close = el('button', 'hbd-btn', 'إغلاق'); close.type = 'button';
-    close.onclick = function () { open = false; panel.remove();
-      document.querySelectorAll('.apex238-panel,.an-drawer').forEach(function (n) {
+    close.onclick = function () { open = false; panel.remove(); document.body.classList.remove('apex-hbd-open');
+      document.querySelectorAll('.apex238-panel,.an-drawer,.an-card,.an-list').forEach(function (n) {
         if (n.dataset.hbdPrevHidden != null) { n.hidden = n.dataset.hbdPrevHidden === '1'; delete n.dataset.hbdPrevHidden; }
       });
       restoreAtlas(); };
@@ -136,7 +138,8 @@
       'لـGauthier Kervyn ومساهمين، المبني على BodyParts3D © DBCLS.'));
     panel.appendChild(consent);
     /* P2: atlas card/drawers must not overlap the movement window */
-    document.querySelectorAll('.apex238-panel,.an-drawer').forEach(function (n) {
+    document.body.classList.add('apex-hbd-open');
+    document.querySelectorAll('.apex238-panel,.an-drawer,.an-card,.an-list').forEach(function (n) {
       if (n.dataset.hbdPrevHidden == null) n.dataset.hbdPrevHidden = n.hidden ? '1' : '0';
       n.hidden = true;
     });
@@ -167,7 +170,7 @@
       .replace(/\((right|left)\)/g, ' ')
       .replace(/يمين|يسار|الأيمن|الأيسر|ايمن|ايسر/g, ' ')
       .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()
-      .split(' ').filter(function (w) { return w && w !== 'muscle' && w !== 'the'; }).join(' ');
+      .split(' ').filter(function (w) { return w && w !== 'muscle' && w !== 'muscles' && w !== 'the'; }).join(' ');
   }
   function sortedKey(t) { return normName(t).split(' ').sort().join(' '); }
   function sideOf(name) {
@@ -241,6 +244,19 @@
           if (al2.core.length === 1) { var h2 = coreEntry(data, al2.core[0], side); h2.rel = al2.rel; h2.atlasName = name; return h2; }
           return { id: null, side: side, parts: al2.core.map(function (c) { return coreEntry(data, c, side); }), rel: al2.rel, atlasName: name };
         }
+    /* Generic part-of: «<part> head/part of <muscle>» resolves to the
+       parent muscle (declared part-of, never invented) so a tapped
+       part can never dead-end at «غير موجودة» when its muscle exists. */
+    var region = want.match(/^(.+?)\s+(?:colli|capitis|thoracis|lumborum|cervicis)$/);
+    if (region) { var rp = matchMuscle(data, region[1]);
+      if (rp) { rp.rel = 'part-of'; rp.atlasName = name;
+        if (side && !rp.side) rp.side = side; return rp; } }
+    var pm = want.match(/^.+?\b(?:head|part|belly|division)\s+of\s+(.+)$/);
+    if (pm && pm[1] !== want) {
+      var parent = matchMuscle(data, pm[1]);
+      if (parent) { parent.rel = 'part-of'; parent.atlasName = name;
+        if (side && !parent.side) parent.side = side; return parent; }
+    }
     return null;
   }
   function relNote(muscle) {
@@ -323,9 +339,26 @@
      carries the resolved entityId forward. */
   function resolveContract(data, contract) {
     var S = window.ApexIdentitySearch;
+    /* Fariss device 2026-12-30 (.23 screenshot): tapped part
+       «Sternocostal head of pectoralis major muscle» said غير موجودة.
+       A tapped head/part name is the most specific evidence there is:
+       resolve it first, and never let a stale/unknown entityId veto
+       a name that resolves — fall through to the name instead. */
+    if (contract.name && PART_CORE[normName(contract.name)]) {
+      var ph = coreEntry(data, PART_CORE[normName(contract.name)], contract.side);
+      ph.rel = 'part-of'; ph.atlasName = contract.name;
+      return ph;
+    }
     if (contract.entityId && S) {
       var ent = S.entityById(data, contract.entityId);
-      if (!ent) return null;
+      if (!ent || !ent.core || !ent.core.length) {
+        if (contract.name) {
+          var fb = matchMuscle(data, contract.name);
+          if (fb && contract.side && !fb.side) fb.side = contract.side;
+          return fb;
+        }
+        return null;
+      }
       if (ent.core.length > 1) {
         var partCore = contract.name && PART_CORE[normName(contract.name)];
         if (partCore && ent.core.indexOf(partCore) >= 0) {
@@ -886,7 +919,7 @@
       body.appendChild(p);
     });
   }
-  window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle, matchMuscle: matchMuscle, normName: normName, sideOf: sideOf, loadState: loadState, saveState: saveState,
+  window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle, matchMuscle: matchMuscle, resolveContract: resolveContract, normName: normName, sideOf: sideOf, loadState: loadState, saveState: saveState,
     src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, restoreSaved: restoreSaved, playForMuscle: playForMuscle, guide: openGuide,
     modes: MODES, layersAr: LAYERS_AR, rolesAr: ROLES_AR };
 })();
