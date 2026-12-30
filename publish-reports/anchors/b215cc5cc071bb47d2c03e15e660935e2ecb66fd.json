@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "b215cc5cc071bb47d2c03e15e660935e2ecb66fd",
+ "zolai_report_path": "outbox/report-10-move-button-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:35:05Z",
+ "report_content_sha": "c889810eec3c71d3b01531620ea4ab9a77a347879f7d7ed704b89ff3106f7ca1",
+ "report_blob_sha": "c15d6592083bc6d66aeaa1575a1b2f4f12e7d226",
+ "gate_checked_at": "2026-12-30T04:35:07.987554+00:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}

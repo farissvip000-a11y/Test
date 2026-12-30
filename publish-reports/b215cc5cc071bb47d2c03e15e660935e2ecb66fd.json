@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "b215cc5cc071bb47d2c03e15e660935e2ecb66fd",
+ "zolai_report_path": "outbox/report-10-move-button-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:35:05Z",
+ "report_content_sha": "c889810eec3c71d3b01531620ea4ab9a77a347879f7d7ed704b89ff3106f7ca1",
+ "report_blob_sha": "c15d6592083bc6d66aeaa1575a1b2f4f12e7d226",
+ "gate_checked_at": "2026-12-30T04:35:07.987872+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.17",
+ "base_commit": "ff6f948caf37f1d547382129b5b95395ecfda1fc",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.17"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.17"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "move-button 8/8 stage57 9/9",
+  "report_path": "outbox/report-10-move-button-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
