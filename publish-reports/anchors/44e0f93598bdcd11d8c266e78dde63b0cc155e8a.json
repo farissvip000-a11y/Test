@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "44e0f93598bdcd11d8c266e78dde63b0cc155e8a",
+ "zolai_report_path": "outbox/report-10-sameh-audio-background-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:40:26Z",
+ "report_content_sha": "75b313a3f3bb89d2fa34f0b4cdece7d376c378076cec8a3488736ad06044c5ed",
+ "report_blob_sha": "1f37665a618d224d12a997e1a37c889f86a374a1",
+ "gate_checked_at": "2026-12-30T06:40:34.059519+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
