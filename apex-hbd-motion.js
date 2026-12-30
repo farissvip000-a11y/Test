@@ -40,7 +40,8 @@
       '.hbd-head b{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
       '.hbd-head .hbd-btn{min-height:44px;padding:6px 10px;white-space:nowrap}' +
       '.hbd-head .sp{flex:1}' +
-      '.hbd-frame{flex:1;min-height:0;border:0;width:100%;background:#171226}' +
+      '.hbd-frame{flex:1;min-height:0;border:0;width:100%;display:block;background:#171226}'+
+      '.hbd-choose h3{overflow-wrap:anywhere;line-height:1.4}' +
       '.hbd-consent{padding:12px;color:#f2eef8;line-height:1.8;max-width:640px;margin:auto;overflow:auto}' +
       '.hbd-consent .hbd-btn{background:#7c6bb0;border-color:#7c6bb0;color:#fff;padding:12px 20px}' +
       '.hbd-choose{position:absolute;inset:0;z-index:5;background:rgba(18,13,32,.97);color:#f2eef8;display:flex;flex-direction:column;padding:10px;gap:8px}' +
@@ -206,7 +207,10 @@
     if (atlasSnapshot.cam && A.goto) A.goto(atlasSnapshot.cam);
     atlasSnapshot = null;
   }
+  function saveState(st) { try { sessionStorage.setItem('apex-hbd-state', JSON.stringify(st)); } catch (e) {} }
+  function loadState() { try { return JSON.parse(sessionStorage.getItem('apex-hbd-state') || 'null'); } catch (e) { return null; } }
   function openForMuscle(name) {
+    saveState({ muscle: name, at: Date.now() });
     snapshotAtlas();
     openPanel();
     var panel = document.getElementById('apex-hbd-panel');
@@ -387,8 +391,8 @@
   function clickLeaf(doc, text) {
     var e = leafByText(doc, text);
     if (!e) return false;
-    var n = e;
-    for (var d = 0; d < 4 && n; d++) { if (n.click) n.click(); n = n.parentElement; }
+    var n = e.closest ? (e.closest('button,[role=button],a') || e) : e;
+    if (n.click) n.click();
     return true;
   }
   function waitFor(fn, timeoutMs) {
@@ -404,6 +408,7 @@
     });
   }
   function playMovement(panel, sheet, muscleName, mv) {
+    saveState({ muscle: muscleName, movement: mv.id, at: Date.now() });
     sheet.textContent = '';
     var status = el('p', 'hbd-note', 'بنشغّل «' + mv.ar + '»' + (muscleName ? ' وبنبرز ' + muscleName : '') + '…');
     sheet.appendChild(status);
@@ -627,7 +632,7 @@
     });
   }
   window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle,
-    matchMuscle: matchMuscle, normName: normName, sideOf: sideOf,
+    matchMuscle: matchMuscle, normName: normName, sideOf: sideOf, loadState: loadState, saveState: saveState,
     src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, guide: openGuide,
     modes: MODES, layersAr: LAYERS_AR, rolesAr: ROLES_AR };
 })();
