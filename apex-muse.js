@@ -49,6 +49,7 @@
      429), and remember whichever base actually answered. Add future
      alternatives here (and to CSP connect-src in index.html). */
   var RELAY_BASES = [
+    'https://apex-relay-door.vercel.app',
     'https://apex-relay.pages.dev',
     'https://apex-muse-relay.apex-fariss.workers.dev',
     'https://apex-relay.apex-fariss.workers.dev'
@@ -58,7 +59,7 @@
     if (!p) return RELAY_BASES.slice();
     if (RELAY_BASES.indexOf(p) === -1) return [p]; /* user's own custom relay: respect it alone */
     /* v10 pages.dev third address (Fariss attempt 2 still dead on both
-       workers.dev routes): known bases always try pages.dev FIRST, even
+       workers.dev routes): known bases always try the Vercel door FIRST (non-Cloudflare, Zain-reachable), even
        when cfg/intent saved a workers.dev base — same relay, same D1. */
     return RELAY_BASES.slice();
   }
