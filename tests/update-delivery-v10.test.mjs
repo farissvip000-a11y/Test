@@ -26,7 +26,11 @@ ok(sw.includes("'apex2-critical-v2'"), '.44 critical cache stable so movement co
 ok(sw.includes('isMovement'), '.44 movement core identified for separate status');
 ok(sw.includes('downloadMovementMissing'), '.44 movement core resumable background download');
 ok(sw.includes("const required = PRECACHE.filter((e) => e.g === 'shell');"), '.45 shell-only activation (Fariss التحديث 39 للآن)');
-ok(sw.includes('Math.min(600000'), '.45 fetch timeout fits 2-3KB/s Zain link');
+ok(sw.includes('Math.min(900000'), '.46 fetch timeout assumes ~0.5KB/s worst case');
+ok(!sw.includes('caches.delete(CACHES.shell)'), '.46 failed install KEEPS shell cache so retry resumes hash-verified files');
+ok(sw.includes('ONE lane'), '.46 shell downloads single-lane, never splits Zain link');
+ok(sw.includes('deferBg'), '.46 background downloads deferred behind update install');
+ok(core.includes('setTimeout(sendCacheMsgs, 90000)'), '.46 page delays background cache msgs 90s, update check first');
 ok(sw.includes('apex-cache-critical'), '.45 page/SW critical background message');
 ok(core.includes('apex-cache-critical'), '.45 page requests critical background download');
 
@@ -71,5 +75,5 @@ console.log('update-delivery-v10 PASS', pass, 'SW_VERSION', v);
 
 ok(sw.includes("'apex2-optional-v2'"), 'optional cache generation changed');
 ok(sw.includes("'apex2-meta-v2'"), 'meta cache generation changed');
-ok(sw.includes('Array.from({ length: 6 }'), 'parallel install lanes');
+ok(!sw.includes('Array.from({ length: 6 }'), '.46 no parallel install lanes splitting Zain');
 console.log('cache-generation PASS');

@@ -317,8 +317,9 @@ async function registerSW() {
         w.postMessage({ type: 'apex-cache-movement' }); /* .44: movement core resumable background, never blocks update */
         w.postMessage({ type: 'apex-cache-critical' }); /* .45: all critical resumable background; shell-only activation */
       };
-      sendCacheMsgs();
-      navigator.serviceWorker.addEventListener('controllerchange', sendCacheMsgs, { once: true });
+      /* .46 ROOT: background cache downloads fired on every open and saturated Fariss's 2-3KB/s Zain link, starving the update install (.39 stuck through .45). Update check/probe run FIRST; background starts after 90s. */
+      setTimeout(sendCacheMsgs, 90000);
+      navigator.serviceWorker.addEventListener('controllerchange', () => setTimeout(sendCacheMsgs, 90000), { once: true });
       // v5.256: handshake update. The new worker announces
       // 'apex-update-ready'; this page holds it ('apex-update-hold') and
       // shows the banner with the exact version. Pages without this
