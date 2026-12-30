@@ -22,7 +22,9 @@ const ok = (c, m) => { assert.ok(c, m); pass++; };
 const v = (sw.match(/const SW_VERSION = '([0-9.]+)'/) || [])[1];
 ok(/^10\.\d{8}\.\d+$/.test(v || ''), 'SW_VERSION has unique build suffix: ' + v);
 ok(sw.includes("'apex2-shell-v' + SW_VERSION"), 'shell cache name is build-versioned');
-ok(sw.includes("'apex2-critical-v' + SW_VERSION"), 'critical cache name is build-versioned');
+ok(sw.includes("'apex2-critical-v2'"), '.44 critical cache stable so movement core survives/resumes across publishes');
+ok(sw.includes('!isMovement(e)'), '.44 activation decoupled from 24.2MB movement core (Fariss ما اتحدث)');
+ok(sw.includes('downloadMovementMissing'), '.44 movement core resumable background download');
 
 // gen-precache auto-bumps the suffix on every publish generation.
 ok(gen.includes('SW_VERSION ->'), 'gen-precache auto-bumps SW build suffix');
@@ -36,7 +38,7 @@ const throttle = +(core.match(/Date\.now\(\) - last < (\d+)\) return/) || [])[1]
 ok(throttle > 0 && throttle <= 60000, 'update check throttle <=60s: ' + throttle);
 
 // Reload guard is a timestamp window, not once-per-session.
-ok(idx.includes("Date.now()-last>30000"), 'reload guard is timestamp-based (single head owner, old-browser fix)');
+ok(idx.includes("30000-(Date.now()-last)"), 'reload guard is timestamp-based (single head owner, old-browser fix)');
 ok(!core.includes("sessionStorage.setItem('apex-sw-reloaded', '1')"),
   'no once-per-session reload flag in core');
 
@@ -47,7 +49,7 @@ const coreEntry = man.find((e) => e.u === './apex-core.js');
 const coreHash = createHash('sha256').update(readFileSync(join(root, 'apex-core.js'))).digest('hex');
 assert.equal(coreEntry.h, coreHash); pass++;
 ok(sw.includes(coreHash), 'SW precache carries the new apex-core hash');
-assert.equal(man.length, 143); // +motion-session/msk entries 2026-12-29 pass++;
+assert.equal(man.length, 242); // .38 HBD all critical // +motion-session/msk entries 2026-12-29 pass++;
 assert.equal(man.filter((e) => e.g === 'anatomy').length, 26); pass++;
 
 // Delivery fix 3 (Fariss «ما وصلني لسه»): no banner-hold deadlock.
