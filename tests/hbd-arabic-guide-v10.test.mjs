@@ -121,7 +121,11 @@ try {
   await ev(`document.querySelector('[data-hbd-movement="curl"]').scrollIntoView();document.querySelector('[data-hbd-movement="curl"]').click()`);
   await waitFor('core movement', `(()=>{const f=document.getElementById('apex-hbd-frame');if(!f||!f.contentDocument||!f.contentDocument.body)return false;return f.contentDocument.body.innerText.includes('Bend the elbow');})()`, 120000);
   await sleep(1500);
-  const afterMove = await ev(`({sheet:!!document.querySelector('.hbd-choose'),frame:!!document.getElementById('apex-hbd-frame')})`);
+  await waitFor('sheet closed or error', `!document.querySelector('.hbd-choose')||document.querySelector('[data-hbd-play-error]')`, 60000).catch(()=>{});
+  const afterMove = await ev(`({sheet:!!document.querySelector('.hbd-choose'),frame:!!document.getElementById('apex-hbd-frame'),
+    stage:document.getElementById('apex-hbd-panel')?.dataset.hbdPlayStage||null,
+    played:document.getElementById('apex-hbd-panel')?.dataset.hbdPlayedMovementId||null,
+    sheetText:document.querySelector('.hbd-choose')?.textContent?.slice(0,200)||null})`);
   console.log('afterMove', JSON.stringify(afterMove));
   check(afterMove.frame && !afterMove.sheet, 'arabic movement drove core and sheet closed');
   /* drive a mode from the guide */

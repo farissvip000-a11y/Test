@@ -152,11 +152,33 @@ async function loadNames() {
   return namesPromise;
 }
 const nameOf = (p) => { const m = (NAMES && NAMES[p.name]) || {}; return { ar: m.ar || p.name, en: m.en || p.name, side: m.side || '', group: m.group || '', landmark: !!m.landmark, fma: m.fma || '', concept: m.concept || '', concept_ar: m.concept_ar || '', parent: m.parent || null, parentParts: m.parentParts || [], classes: m.classes || [], chain: m.chain || [], type: m.type || '', aliases_en: m.aliases_en || [], system: m.system || '', pack: m.pack || '', review: m.review || '' }; };
+/* P0 cycle 6: identity search index (491 identities joined to the
+   3,398 atlas structures). Built once from names.json +
+   muscle-movements.json; a failed load retries, never poisons. */
+let IDENTITY_INDEX = null; let identityPromise = null;
+async function loadIdentityIndex() {
+  if (IDENTITY_INDEX) return IDENTITY_INDEX;
+  if (identityPromise) return identityPromise;
+  identityPromise = (async () => {
+    const S = window.ApexIdentitySearch;
+    if (!S) { identityPromise = null; return null; }
+    await loadNames();
+    let data = null;
+    try {
+      const r = await fetch('anatomy/hbd/muscle-movements.json?v=' + ((document.querySelector('meta[name=apex-build]') || {}).content || '10'));
+      if (r.ok) data = await r.json();
+    } catch (e) { /* atlas-only index below; identity rows return on retry */ }
+    IDENTITY_INDEX = S.buildEntries(NAMES || {}, data || {});
+    if (!data) { const idx = IDENTITY_INDEX; IDENTITY_INDEX = null; identityPromise = null; return idx; }
+    return IDENTITY_INDEX;
+  })();
+  return identityPromise;
+}
 let GLOBAL_INDEX = null;
 function globalIndex() {
-  if (GLOBAL_INDEX) return GLOBAL_INDEX;
+  if (GLOBAL_INDEX && GLOBAL_INDEX.length) return GLOBAL_INDEX;
+  if (!NAMES) return []; /* never cache an empty index before names load */
   GLOBAL_INDEX = [];
-  if (!NAMES) return GLOBAL_INDEX;
   const seen = new Set();
   for (const key of Object.keys(NAMES)) {
     const m = NAMES[key]; if (!m || !m.system) continue;
@@ -3097,7 +3119,7 @@ async function render(root) {
                 dirty = true; try { drawLabels(); } catch (err) {} } },
                 oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion')),
               h('button', { type: 'button', class: 'pri', 'data-hbd-link': '1',
-                onclick: () => openHbdStudio(oi.k) /* OI key is the proven muscle identity; part names may be heads/parts */ },
+                onclick: async () => openHbdStudio(await hbdContractFor(p, oi.k)) /* explicit {entityId, side} contract; heads resolve to their identity */ },
                 L('افتحها في الحركة المتناسقة','Open it in Coordinated Movement'))),
             h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي. الحركة نفسها في استوديو «الحركة المتناسقة» — حركة الأطلس القديمة مقفولة لأنها ثبت خطؤها.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording. Movement itself lives in the Coordinated Movement studio — the old atlas motion is closed because it was proven wrong.')));
           card.append(oiBox); }
@@ -3106,8 +3128,8 @@ async function render(root) {
           const under = base ? parts.find((x) => x.i !== p.i && (oiNorm(x.en) === base || oiNorm(x.en) === base + ' muscle') && oiFor(x)) : null;
           if (under) card.append(h('div', { class: 'small an-oi-box' },
             h('div', { class: 'muted' }, L('ده غلاف/لفافة، ما عضلة — الحركة للعضلة تحته في استوديو الحركة المتناسقة:', 'This is fascia, not a muscle — its movement is in the Coordinated Movement studio:')),
-            h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: () => { choose(under.i, true); openHbdStudio((oiFor(under) || {}).k || under.en); } }, L('افتح عضلة ','Open ') + dispName(under) + L(' في الحركة المتناسقة',' in Coordinated Movement'))))); } }
-      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: () => openHbdStudio((oiFor(p) || {}).k || p.en) }); } catch (e) {} }
+            h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: async () => { choose(under.i, true); openHbdStudio(await hbdContractFor(under, (oiFor(under) || {}).k || under.en)); } }, L('افتح عضلة ','Open ') + dispName(under) + L(' في الحركة المتناسقة',' in Coordinated Movement'))))); } }
+      if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: async () => openHbdStudio(await hbdContractFor(p, (oiFor(p) || {}).k || p.en)) }); } catch (e) {} }
       card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
       { const ob = card.querySelector('.an-oi-box'), ta = card.querySelector('.an-top-actions'); if (ob && ta) ta.after(ob); }
       if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
@@ -3135,16 +3157,87 @@ async function render(root) {
         return { p, sc, exact: en === f || nm === f };
       }).filter((x) => x.sc >= 50)
         .sort((a, b) => b.sc - a.sc || (a.p.en || '').length - (b.p.en || '').length); };
-    search.addEventListener('input', () => { q = search.value; listShown = 400;
-      if (q) { listPanel.hidden = false; listPanel.classList.add('an-search-suggest'); }
-      drawList(); });
-    search.addEventListener('keydown', (e) => { if (e.key !== 'Enter') return;
-      const ranked = rankParts(q); if (!ranked.length) return;
-      const exact = ranked.filter((x) => x.exact);
-      if (exact.length === 1) { choose(exact[0].p.i, true); return; }
-      /* ambiguous (e.g. Pectoralis major heads): show suggestions,
-         never silently choose another part */
-      listPanel.hidden = false; listPanel.classList.add('an-search-suggest'); drawList(); });
+    /* P0 cycle 6 root fix: suggestions come from the identity index
+       (491 identities + 3,398 atlas structures, Arabic/English, head
+       and part names, side, type) and render in their own box under
+       the search field while typing — independent of which system is
+       loaded, of the parts list, and of studio rebuilds. Typing
+       "pectoralis major" or "Pec" must always show suggestions;
+       a loading or no-result state is shown explicitly, never blank. */
+    let suggestBox = document.getElementById('an-identity-suggest');
+    if (!suggestBox) {
+      suggestBox = h('div', { id: 'an-identity-suggest', role: 'listbox',
+        'aria-label': L('اقتراحات البحث', 'Search suggestions'), hidden: true });
+      suggestBox.style.cssText = 'position:fixed;z-index:95;overflow:auto;background:var(--surface);' +
+        'border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35);padding:6px';
+      document.body.appendChild(suggestBox);
+    }
+    const hideSuggest = () => { suggestBox.hidden = true; };
+    const placeSuggest = () => {
+      const S = window.ApexIdentitySearch;
+      const r = search.getBoundingClientRect();
+      const pos = S ? S.suggestBoxPosition(r, window.innerWidth, window.innerHeight)
+        : { left: 8, top: r.bottom + 6, width: Math.max(240, r.width), maxHeight: 320 };
+      suggestBox.style.left = pos.left + 'px'; suggestBox.style.top = pos.top + 'px';
+      suggestBox.style.width = pos.width + 'px'; suggestBox.style.maxHeight = pos.maxHeight + 'px';
+    };
+    const pickSuggestion = (entry) => {
+      hideSuggest();
+      if (entry.kind === 'identity') {
+        openHbdStudio({ entityId: entry.entityId, side: entry.side || null, name: entry.nameEn });
+        return;
+      }
+      const loaded = parts.find((p) => p.name === entry.atlasKey);
+      if (loaded) { choose(loaded.i, true); return; }
+      pendingSelect = entry.atlasKey;
+      const tg = sysTarget({ system: entry.system, pack: entry.pack });
+      open(tg[0], tg[1]);
+    };
+    const renderSuggest = () => {
+      const query = search.value;
+      if (!query.trim()) { hideSuggest(); return; }
+      suggestBox.textContent = ''; placeSuggest(); suggestBox.hidden = false;
+      const S = window.ApexIdentitySearch;
+      if (!S || !IDENTITY_INDEX) {
+        suggestBox.append(h('div', { class: 'an-row muted', role: 'status' },
+          L('جارٍ تجهيز فهرس البحث (491 هوية)…', 'Preparing the search index (491 identities)…')));
+        loadIdentityIndex().then(() => { if (search.value === query) renderSuggest(); });
+        return;
+      }
+      const hits = S.searchEntries(IDENTITY_INDEX.entries, query, 12);
+      if (!hits.length) {
+        suggestBox.append(h('div', { class: 'an-row', role: 'status' },
+          L('لا نتائج لـ«' + query + '» — جرّب الاسم بالإنجليزية أو العربية أو اختصارًا مثل Pec',
+            'No results for "' + query + '" — try English, Arabic, or an abbreviation like Pec')));
+        return;
+      }
+      hits.forEach((entry) => {
+        const sideAr = entry.side === 'right' ? 'يمين Right' : entry.side === 'left' ? 'يسار Left' : '';
+        const row = h('button', { type: 'button', role: 'option', class: 'an-suggest-row',
+          'data-entity-id': entry.entityId, 'data-kind': entry.kind,
+          'data-side': entry.side || '',
+          onclick: () => pickSuggestion(entry) },
+          h('span', { dir: 'ltr', style: { fontWeight: '700' } }, entry.nameEn),
+          entry.nameAr ? h('span', { dir: 'auto' }, ' · ' + entry.nameAr) : null,
+          h('span', { class: 'muted' }, ' · ' + [entry.type, sideAr,
+            entry.kind === 'identity' ? L('عضلة كاملة — اختر الجزء/الحركة', 'whole muscle — pick part/movement') : '']
+            .filter(Boolean).join(' · ')));
+        row.style.cssText = 'display:block;width:100%;text-align:start;min-height:48px;padding:8px 10px;' +
+          'border:0;border-bottom:1px solid var(--border);background:transparent;color:var(--text);' +
+          'font:inherit;line-height:1.5;cursor:pointer;white-space:normal;overflow-wrap:anywhere';
+        suggestBox.append(row);
+      });
+    };
+    search.addEventListener('input', () => { q = search.value; listShown = 400; renderSuggest(); });
+    search.addEventListener('focus', () => { if (search.value.trim()) renderSuggest(); });
+    search.addEventListener('blur', () => { setTimeout(hideSuggest, 250); });
+    search.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { hideSuggest(); return; }
+      if (e.key !== 'Enter') return;
+      const first = suggestBox.querySelector('.an-suggest-row');
+      if (first) first.click(); /* explicit first suggestion, never a silent other part */
+    });
+    loadIdentityIndex(); /* warm the index when anatomy opens, not on first keystroke */
 
     // ----- quiz (Arabic + English options, recorded locally per part) -----
     const saveStats = () => { db.kvSet('stats', STATS_KEY, stats).catch(() => {}); };
@@ -3259,9 +3352,23 @@ async function render(root) {
        studio (Human-Body-Diagram core), with the muscle preselected
        when one is named. Muscle cards, O/I/A, search and peeling in
        the atlas are untouched. */
-    function openHbdStudio(muscleName) {
+    /* P0 cycle 6 explicit contract: {entityId, side, name} from the
+       muscle card / search suggestion into HBD; movementId is added
+       only by the student's own movement pick inside HBD. */
+    async function hbdContractFor(part, fallbackName) {
+      const idx = IDENTITY_INDEX || await loadIdentityIndex();
+      const entry = idx && part ? idx.byAtlasKey[part.name] : null;
+      return { entityId: entry ? entry.entityId : null,
+        side: (part && part.side) || (entry && entry.side) || null,
+        name: fallbackName || (part && part.en) || null };
+    }
+    function openHbdStudio(contractOrName) {
       const H = window.APEX_HBD;
-      if (H && muscleName && H.openForMuscle) { H.openForMuscle(muscleName); return true; }
+      const contract = typeof contractOrName === 'string'
+        ? { entityId: null, side: null, name: contractOrName } : contractOrName;
+      if (H && contract && (contract.entityId || contract.name) && H.openForMuscle) {
+        H.openForMuscle(contract); return true;
+      }
       if (H && H.open) { H.open(); return true; }
       toast(L('استوديو الحركة المتناسقة لسه بيتحمّل — جرّب بعد لحظة','Coordinated Movement studio is still loading — try again in a moment'), 'err');
       return false;

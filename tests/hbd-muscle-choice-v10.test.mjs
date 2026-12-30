@@ -31,7 +31,7 @@ ok(wrapper.includes('عايز ياتو حركة؟'), 'asks which movement');
 ok(wrapper.includes('عضلة وحركاتها'), 'chooser entry in panel head');
 ok(wrapper.includes('anatomy/hbd/muscle-movements.json'), 'loads extracted map');
 ok(wrapper.includes('ما عندها حركة مشغّلة'), 'no-movement muscle said plainly');
-ok(wrapper.includes('حركة واحدة بس، بنشغّلها طوالي بدون سؤال'), 'single plays directly');
+ok(wrapper.includes('ما في تشغيل تلقائي') && !wrapper.includes('بنشغّلها طوالي بدون سؤال'), 'single movement: student presses it, no auto-play (P0 cycle 6)');
 // perf round preserved: light entry + consent honesty untouched
 ok(wrapper.includes('anatomy/hbd/move.html#move'), 'phone-light entry preserved');
 ok(wrapper.includes('Lighter'), 'light default text preserved');
