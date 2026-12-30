@@ -1,0 +1,29 @@
+{
+ "zolai_report_commit": "24ffc46ca33e40aa698bc8369a64c825a50b31f8",
+ "zolai_report_path": "outbox/report-10-identity-registry-slug-2026-12-30.md",
+ "report_committed_at": "2026-12-30T06:38:33Z",
+ "report_content_sha": "a41225a41796f8d4ee4b290e879efa2c572d182f49bfad3d2dafe15b40cd7b0d",
+ "report_blob_sha": "fb9e7abecc300d53b40d0c7808a67d540a5721c0",
+ "gate_checked_at": "2026-12-30T06:38:45.266393+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.26",
+ "base_commit": "9cd6eff08eb51b966829518ad16220987f405845",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.26"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.26"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "atlas slug + muscle-suffix name pass, wrong movement rejected, p0-cycle6 50/50, muscle-movement-choice 18/18, precache PASS; DEVICE UNVERIFIED",
+  "report_path": "outbox/report-10-identity-registry-slug-2026-12-30.md"
+ }
+}
