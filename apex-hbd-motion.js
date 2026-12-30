@@ -145,9 +145,16 @@
      synonym, part or whole in the core is said plainly «غير موجودة
      في استوديو الحركة» with the reason — never invented. */
   function normName(t) {
-    return String(t || '').toLowerCase().replace(/\((right|left)\)/g, '')
-      .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+    /* Fariss 2026-12-30: 'pectoralis major' said not found on device.
+       Matching is case/space/order/side/suffix-insensitive at the root:
+       lowercase, drop side words (EN+AR), drop 'muscle'/'the' tokens. */
+    return String(t || '').toLowerCase()
+      .replace(/\((right|left)\)/g, ' ')
+      .replace(/يمين|يسار|الأيمن|الأيسر|ايمن|ايسر/g, ' ')
+      .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim()
+      .split(' ').filter(function (w) { return w && w !== 'muscle' && w !== 'the'; }).join(' ');
   }
+  function sortedKey(t) { return normName(t).split(' ').sort().join(' '); }
   function sideOf(name) {
     var m = String(name || '').match(/\((right|left)\)/i);
     return m ? m[1].toLowerCase() : null;
@@ -182,6 +189,22 @@
         parts: al.core.map(function (c) { return coreEntry(data, c, side); }),
         rel: al.rel, atlasName: name };
     }
+    /* Named heads/parts of split muscles resolve to their core part. */
+    var HEAD = { 'sternocostal head of pectoralis major': 'Lower pectoralis major',
+      'clavicular head of pectoralis major': 'Upper pectoralis major',
+      'abdominal part of pectoralis major': 'Lower pectoralis major' };
+    if (HEAD[want]) { var hh = coreEntry(data, HEAD[want], side); hh.rel = 'part-of'; hh.atlasName = name; return hh; }
+    /* Word-order-insensitive match over muscles/noMovement/aliases. */
+    var sk = sortedKey(name);
+    var pools = [names, data.noMovement, Object.keys(data.aliases || {})];
+    for (var pi = 0; pi < pools.length; pi++)
+      for (var pj = 0; pj < pools[pi].length; pj++)
+        if (sortedKey(pools[pi][pj]) === sk) {
+          if (pi < 2) return coreEntry(data, pools[pi][pj], side);
+          var al2 = data.aliases[pools[pi][pj]];
+          if (al2.core.length === 1) { var h2 = coreEntry(data, al2.core[0], side); h2.rel = al2.rel; h2.atlasName = name; return h2; }
+          return { id: null, side: side, parts: al2.core.map(function (c) { return coreEntry(data, c, side); }), rel: al2.rel, atlasName: name };
+        }
     return null;
   }
   function relNote(muscle) {
@@ -219,7 +242,7 @@
   var choiceData = null;
   function loadChoiceData() {
     if (choiceData) return Promise.resolve(choiceData);
-    return fetch('anatomy/hbd/muscle-movements.json')
+    return fetch('anatomy/hbd/muscle-movements.json?v=' + ((document.querySelector('meta[name=apex-build]') || {}).content || '10'))
       .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
       .then(function (j) { choiceData = j; return j; });
   }
@@ -631,8 +654,7 @@
       body.appendChild(p);
     });
   }
-  window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle,
-    matchMuscle: matchMuscle, normName: normName, sideOf: sideOf, loadState: loadState, saveState: saveState,
+  window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle, matchMuscle: matchMuscle, normName: normName, sideOf: sideOf, loadState: loadState, saveState: saveState,
     src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, guide: openGuide,
     modes: MODES, layersAr: LAYERS_AR, rolesAr: ROLES_AR };
 })();
