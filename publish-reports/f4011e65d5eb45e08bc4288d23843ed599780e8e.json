@@ -4,7 +4,7 @@
  "report_committed_at": "2026-12-30T04:30:59Z",
  "report_content_sha": "5866585c5a6f88eabc2c240e9b430a69cce56c03a156416d61d44d7ee6c3cde8",
  "report_blob_sha": "90a95f232893167ec682b4f13d3ef277c803befb",
- "gate_checked_at": "2026-12-30T04:31:02.120871+00:00",
+ "gate_checked_at": "2026-12-30T04:32:18.542421+00:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10.20261230.16",
  "base_commit": "8bd1085419e8e0addda9f02fc25975399d407b90",
