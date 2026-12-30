@@ -361,6 +361,20 @@ async function registerSW() {
           const ch = new MessageChannel();
           ch.port1.onmessage = (e) => {
             const ver = e.data && e.data.version; if (!ver) return;
+            /* .35 actual-build self-display + visible install failure:
+               About reads this; a failed update is never silent again. */
+            window.__apexBuildActual = { shell: myBuild, sw: ver,
+              complete: !!(e.data && e.data.complete),
+              installError: (e.data && e.data.installError) || null };
+            const ie = e.data && e.data.installError;
+            if (ie && ie.version && ie.version !== ver && !document.getElementById('apex-install-error')) {
+              const ar0 = getLang() === 'ar';
+              const bar0 = h('div', { id: 'apex-install-error', role: 'alert' },
+                h('span', null, ar0 ? ('فشل تثبيت تحديث ' + ie.version + ' — لسه على ' + ver + '. السبب: ' + String(ie.error || '').slice(0, 120)) : ('Update ' + ie.version + ' failed to install — still on ' + ver + '.')),
+                h('button', { class: 'btn', type: 'button', onclick: () => { bar0.remove(); check(); } }, ar0 ? 'إعادة محاولة التحديث' : 'Retry update'),
+                h('button', { class: 'apex-update-x', type: 'button', 'aria-label': ar0 ? 'إغلاق' : 'Close', onclick: () => bar0.remove() }, '✕'));
+              document.body.append(bar0);
+            }
             const seen = localStorage.getItem('apex-sw-seen-version');
             localStorage.setItem('apex-sw-seen-version', ver);
             // Migration from a pre-handshake page never stored `seen`;

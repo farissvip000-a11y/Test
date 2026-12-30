@@ -284,7 +284,7 @@
       ,'.an-studio-root .apex238-panel,.an-studio-root .an-drawer{position:static!important;z-index:auto!important;opacity:1!important}'
       ,'.an-studio-root .apex238-panel .an-act button,.an-studio-root .an-card button{opacity:1!important;min-height:44px;white-space:normal;overflow:visible}'
       ,'.an-studio-root .an-drawer{overflow:auto!important;overscroll-behavior:contain;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}'
-      ,'.an-studio-root .apex238-panel{overflow:hidden!important;flex-direction:column}.an-studio-root .apex238-panel.has{display:flex!important}' /* .31 single scroll region inside */
+      ,'.an-studio-root .apex238-panel{overflow:hidden!important;flex-direction:column}.an-studio-root .apex238-panel.has:not([hidden]){display:flex!important}.an-studio-root .apex238-panel[hidden],.an-studio-root .an-drawer[hidden]{display:none!important}.an-studio-root.apex238-panelfull .apex238-panel{max-height:min(62dvh,560px)!important}' /* .31 single scroll region inside */
       ,'.an-studio-root .apex238-panel>:not(.apex238-panelbar){flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}'
       ,'.an-studio-root .an-list.an-search-suggest{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 118px);inset-inline:8px;width:auto;max-height:55dvh;z-index:90!important;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35);overflow:auto}'
       ,'.an-studio-root .an-list.an-search-suggest[hidden]{display:none!important}'
@@ -854,6 +854,7 @@
     var ORGANS = /رحلة الدم|مكونات الدم|داخل الأعضاء|قلب|CBC|أعضاء أكثر|وظائف|لمفي|عضلات أثناء|kidney|blood/i;
     function toolsText(n) { return (n.textContent || '').replace(/\s+/g, ' ').trim(); }
     function fileTool(n) {
+      if (n && n.classList && n.classList.contains('an-sheet-handle')) return; /* .35: drawer ✕ handle stays on top, never filed */
       if (!n || n === toolsPrimary || (n.closest('.an-tools-primary,.an-tools-group') && n.parentElement !== toolsWell)) return; /* well children are unfiled late arrivals */
       var t = toolsText(n);
       if (n.tagName === 'BUTTON' && DUPLICATE.test(t.replace(/^[^\p{L}\p{N}]+/u, '').trim())) { n.remove(); return; } /* stage 4 duplicate of tray/planes/entry/peel/views */
@@ -894,7 +895,7 @@
         });
         Array.prototype.slice.call(toolsWell.children).forEach(fileTool);
         Array.prototype.slice.call(dTools.children).forEach(function (n) {
-          if (n === toolsPrimary || n.tagName === 'H3' || n.classList.contains('an-tools-group')) return;
+          if (n === toolsPrimary || n.tagName === 'H3' || n.classList.contains('an-tools-group') || n.classList.contains('an-sheet-handle')) return;
           fileTool(n);
         });
         /* stage 4: hide unverified wherever late modules planted them
@@ -1018,7 +1019,7 @@
              presence; clear any stale class defensively. */
           if (!document.getElementById('apex-hbd-panel')) document.body.classList.remove('apex-hbd-open');
           var open = !drawers[id].hidden; closeDrawers();
-          if (!open) { var pp=root.querySelector('.apex238-panel'); if(pp) pp.hidden=true; drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true');
+          if (!open) { var pp=root.querySelector('.apex238-panel'); if(pp){ pp.hidden=true; pp.dataset.heldByDrawer='1'; } drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true');
             /* perf: drawer paints first; heavy painters run after the tap
                frame so the button responds instantly (no quality change). */
             requestAnimationFrame(function () { if (drawers[id].hidden) return;
@@ -1051,7 +1052,7 @@
           var A=window.__anatomy, selName=null;
           if(A && A.sel>=0 && A.parts && A.parts[A.sel]) selName=A.parts[A.sel].en||A.parts[A.sel].name;
           if(!selName){ var card=root.querySelector('.an-card b, .apex238-panel b'); if(card) selName=card.textContent.trim(); }
-          var panel=root.querySelector('.apex238-panel'); if(panel) panel.hidden=true;
+          var panel=root.querySelector('.apex238-panel'); if(panel){ panel.hidden=true; panel.dataset.heldByDrawer='1'; }
           if(window.APEX_HBD && window.APEX_HBD.playForMuscle) window.APEX_HBD.playForMuscle(selName);
           else if(window.APEX_HBD && window.APEX_HBD.openForMuscle && selName) window.APEX_HBD.openForMuscle(selName);
         }
@@ -1067,19 +1068,31 @@
       x.onclick=function(ev){ ev.stopPropagation(); onClose(); window.dispatchEvent(new Event('resize')); };
       h.appendChild(x); sheet.insertBefore(h, sheet.firstChild);
       var startY=0,startH=0;
+      h.addEventListener('keydown',function(ev){
+        if(ev.key!=='ArrowUp'&&ev.key!=='ArrowDown') return; ev.preventDefault();
+        var cur=sheet.getBoundingClientRect().height;
+        var nh=Math.max(90,Math.min(innerHeight*0.62,cur+(ev.key==='ArrowUp'?24:-24)));
+        sheet.style.setProperty('max-height',nh+'px','important'); sheet.style.height=nh+'px';
+        window.dispatchEvent(new Event('resize'));
+      });
       h.addEventListener('pointerdown',function(ev){
         if(ev.target===x) return; startY=ev.clientY; startH=sheet.getBoundingClientRect().height;
         h.setPointerCapture(ev.pointerId);
-        function mv(e){ var nh=Math.max(90,Math.min(innerHeight*0.62,startH+(startY-e.clientY))); sheet.style.maxHeight=nh+'px'; sheet.style.height=nh+'px'; }
+        function mv(e){ var nh=Math.max(90,Math.min(innerHeight*0.62,startH+(startY-e.clientY))); sheet.style.setProperty('max-height',nh+'px','important'); sheet.style.height=nh+'px'; }
         function up(){ h.removeEventListener('pointermove',mv); h.removeEventListener('pointerup',up); window.dispatchEvent(new Event('resize')); }
         h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up);
       });
     }
-    Object.keys(drawers).forEach(function(k){ sheetHandle(drawers[k], function(){ drawers[k].hidden=true; }); });
+    Object.keys(drawers).forEach(function(k){ sheetHandle(drawers[k], function(){ drawers[k].hidden=true; var tb=tray.querySelector('button[data-tray="'+k+'"]'); if(tb) tb.setAttribute('aria-pressed','false'); }); });
     var panelWatch=setInterval(function(){
       if(!document.body.contains(root)){ clearInterval(panelWatch); return; }
       var panel=root.querySelector('.apex238-panel');
-      if(panel) sheetHandle(panel,function(){ panel.hidden=true; });
+      if(panel){ sheetHandle(panel,function(){ panel.hidden=true; delete panel.dataset.heldByDrawer; });
+        /* .35: hidden was set true by drawer/move/close and never reset,
+           killing the one-owner guard forever. A fresh card (.has) with
+           no drawer open reopens the panel. */
+        if(panel.hidden && panel.dataset.heldByDrawer && panel.classList.contains('has') &&
+           !root.querySelector('.an-drawer:not([hidden])')){ panel.hidden=false; delete panel.dataset.heldByDrawer; } }
     },900);
     applyStageMode();
     paintTray();

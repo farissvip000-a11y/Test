@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "a45dd6ab2ebdad1a34b3b8734a5ddef098b7cd4892f18668b88169c600809dc2",
-  "s": 143496,
-  "gz": 42182,
+  "h": "344f324ddabc8f0bbdf86aaa3bd9e9512cfac0c9a7eeed79181f026f5eb09f37",
+  "s": 143652,
+  "gz": 42499,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "3778d7927fef6a856a29c757de9279d763b99d003c5e28c7b146e41660b5086b",
+  "h": "9f65d03a4c5e9db58b966860381d75a23dd276dfb350ce01aadec3f5b60a87e6",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -38,7 +38,7 @@
   "u": "./apex-ui-v5419.css",
   "h": "bae8bd13b0cda655cdf2aec5b26977a549ad7db6f4d83feedb9216907ed4c8a7",
   "s": 37815,
-  "gz": 10790,
+  "gz": 10822,
   "g": "critical"
  },
  {
@@ -122,7 +122,7 @@
   "u": "./apex-v5238.js",
   "h": "63e57d6d1f1e28528c03a477b05c40f767637610e80ddd1c53ce28ebb9ec8d60",
   "s": 52463,
-  "gz": 18640,
+  "gz": 18820,
   "g": "critical"
  },
  {
@@ -211,9 +211,9 @@
  },
  {
   "u": "./apex-anatomy-studio.js",
-  "h": "f03a5612c6c2860df366f94bff25cefa5845b5c0ccedc796763f814175bfa666",
-  "s": 127184,
-  "gz": 35724,
+  "h": "22f714946c75cd0cf1caccabb2b223cb1b6e7659e73942420f8628df1eca5a82",
+  "s": 128630,
+  "gz": 36371,
   "g": "critical"
  },
  {
@@ -260,9 +260,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "1e00d39eac2e6431b78e823f0ce7aa4e2ae9ca76963fb3167ec0a3f58970c6df",
-  "s": 285738,
-  "gz": 92140,
+  "h": "54c1441e38461ffd339cfe0d3adfc159ee3a61791abb3392892aaf916944b92a",
+  "s": 287000,
+  "gz": 92466,
   "g": "critical"
  },
  {
@@ -274,9 +274,9 @@
  },
  {
   "u": "./apex-study.js",
-  "h": "ac182204ed67a22e62594cb33ba48ac3453c85980ab117fe8d3f91404692e9c2",
-  "s": 349434,
-  "gz": 104503,
+  "h": "f6b8f28700cba7ab800c46466811adf77120ff8dca8198016b4f2dad123700fc",
+  "s": 349674,
+  "gz": 104595,
   "g": "critical"
  },
  {
@@ -316,23 +316,100 @@
  },
  {
   "u": "./apex-identity-search.js",
-  "h": "3fdc5ebf6cbea68450db46a2bce2508eb1e8824a40c9de57bdc6668ac15d4c48",
-  "s": 33335,
-  "gz": 11415,
+  "h": "58eef9e8a4b4158df751ac69ed40ed2436dfee9da79dd5f3c40d6cdebc8727f5",
+  "s": 35081,
+  "gz": 12007,
   "g": "critical"
  },
  {
   "u": "./apex-hbd-motion.js",
-  "h": "17bc69ad0091e5fc815caa2e4caa7efd17145371c26d962fdac5b04782d9dcb2",
-  "s": 53749,
-  "gz": 15663,
+  "h": "df40f08f34d7d7de05be208b99dd2582afb5f86e9d1bf3fc854553c7da8550e5",
+  "s": 54394,
+  "gz": 16083,
   "g": "critical"
  },
  {
   "u": "./anatomy/hbd/muscle-movements.json",
-  "h": "604eaff783cbb8884bd328eb4e9df0cd93fc63f92df73e42b711787d608ce031",
-  "s": 101934,
-  "gz": 15343,
+  "h": "717dddd92d94cb29aae1f270bc2b958fc3d4a22861ca8e6aae3399cce008390e",
+  "s": 106254,
+  "gz": 16109,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-muscle-oi-data.js",
+  "h": "93cf0284831dc18f20226539de8af325445384403f8b811b63c5ab23a5fcaaa5",
+  "s": 88989,
+  "gz": 17815,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-motion-session.js",
+  "h": "f83a36491ca4c92ac8c3f4ad362f4dd9d8c9e6f1e13f21635a0ab54ed374b296",
+  "s": 6582,
+  "gz": 2120,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-anatomy-part-tools.js",
+  "h": "ec4dfa6f9e75ffcef84e5ac91fde7548d27edebe7ed2f441d280cb32e167ae5d",
+  "s": 30332,
+  "gz": 8668,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-anatomy-peel.js",
+  "h": "647762fdb10311d86bc4d126e8c8d8da4081c16546abc256d09327f9d37ef50b",
+  "s": 21743,
+  "gz": 6937,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-anatomy-latin.js",
+  "h": "e095c4643690020962e7b6de8b43f1bc449acdf564839d30d3b793373c5d90f5",
+  "s": 40968,
+  "gz": 12670,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-anatomy-describe.js",
+  "h": "0c95c21d074daddeac3e6038918563d4f06d0075a7028f5b3238b56c2f9a8ed0",
+  "s": 75633,
+  "gz": 24547,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-anatomy-quality.js",
+  "h": "420e589cc209106c4856850b3f7ba04521bb2826e17b4d6c8cac24903ed07493",
+  "s": 19962,
+  "gz": 7880,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-anatomy-complete.js",
+  "h": "e7209602cc8bee9e4000fa7eb6a4cf78c89be3e81ce6e698430474a176908d19",
+  "s": 43461,
+  "gz": 11722,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/move.html",
+  "h": "b75e1e8ae16b69b3488da2f373c254cde5108fbbe3b8654fd68d8f243cf0c605",
+  "s": 15316,
+  "gz": 6584,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/index-CYUJCzh7.js",
+  "h": "23f91c6d5227af457456ae85e4251ac07a1396d20ec1383e5c719190a6f988f8",
+  "s": 504450,
+  "gz": 164456,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/index-DnCQigwi.css",
+  "h": "b938d5407c5ca1860f577a60e427d368d3538930647f14182ceb1633130a105e",
+  "s": 32483,
+  "gz": 7880,
   "g": "critical"
  },
  {
@@ -362,62 +439,6 @@
   "s": 92739,
   "gz": 69609,
   "g": "critical"
- },
- {
-  "u": "./apex-muscle-oi-data.js",
-  "h": "93cf0284831dc18f20226539de8af325445384403f8b811b63c5ab23a5fcaaa5",
-  "s": 88989,
-  "gz": 17815,
-  "g": "optional"
- },
- {
-  "u": "./apex-motion-session.js",
-  "h": "f83a36491ca4c92ac8c3f4ad362f4dd9d8c9e6f1e13f21635a0ab54ed374b296",
-  "s": 6582,
-  "gz": 2120,
-  "g": "optional"
- },
- {
-  "u": "./apex-anatomy-part-tools.js",
-  "h": "ec4dfa6f9e75ffcef84e5ac91fde7548d27edebe7ed2f441d280cb32e167ae5d",
-  "s": 30332,
-  "gz": 8668,
-  "g": "optional"
- },
- {
-  "u": "./apex-anatomy-peel.js",
-  "h": "647762fdb10311d86bc4d126e8c8d8da4081c16546abc256d09327f9d37ef50b",
-  "s": 21743,
-  "gz": 6937,
-  "g": "optional"
- },
- {
-  "u": "./apex-anatomy-latin.js",
-  "h": "e095c4643690020962e7b6de8b43f1bc449acdf564839d30d3b793373c5d90f5",
-  "s": 40968,
-  "gz": 12670,
-  "g": "optional"
- },
- {
-  "u": "./apex-anatomy-describe.js",
-  "h": "0c95c21d074daddeac3e6038918563d4f06d0075a7028f5b3238b56c2f9a8ed0",
-  "s": 75633,
-  "gz": 24547,
-  "g": "optional"
- },
- {
-  "u": "./apex-anatomy-quality.js",
-  "h": "420e589cc209106c4856850b3f7ba04521bb2826e17b4d6c8cac24903ed07493",
-  "s": 19962,
-  "gz": 7880,
-  "g": "optional"
- },
- {
-  "u": "./apex-anatomy-complete.js",
-  "h": "e7209602cc8bee9e4000fa7eb6a4cf78c89be3e81ce6e698430474a176908d19",
-  "s": 43461,
-  "gz": 11722,
-  "g": "optional"
  },
  {
   "u": "./apex-term-lens.js",
