@@ -8,7 +8,7 @@
 (function () {
   'use strict';
   var LS = 'apex.anatomy.studio.v1';
-  var prefs = { mode: 'real', modeChosen: false, order: ['systems', 'layers', 'tools'], hidden: {}, focus: false };
+  var prefs = { mode: 'real', modeChosen: false, order: ['systems', 'layers', 'tools'], hidden: {}, focus: false, stageMode: 'explore' };
   try { var p = JSON.parse(localStorage.getItem(LS) || '{}'); if (p && p.order) { prefs = Object.assign(prefs, p); if (!p.modeChosen) prefs.mode = 'real'; } } catch (e) {}
   /* Fariss 2026-12-28 calm bar: exactly four tray buttons, regions live inside Systems. */
   prefs.order = prefs.order.filter(function (id) { return ['systems','layers','tools'].indexOf(id) >= 0; });
@@ -269,6 +269,18 @@
       '.an-tools-body>button{min-height:44px}',
       '@media (orientation:landscape) and (max-height:500px){.an-root.an-studio-root .an-tray button{min-height:38px}.an-root.an-studio-root .an-tray button svg{width:18px;height:18px}.an-studio-root .an-drawer,.an-studio-root .apex238-panel{max-height:22dvh}.an-tray button{min-height:40px}.an-tray button svg{width:20px;height:20px}.an-studio-root .apex-section-bar button{min-height:36px;padding:2px 10px}.an-studio-root .an-top>*{min-height:40px}.an-studio-root .an-tray{padding:2px 8px;margin:2px 8px}.an-root.an-studio-root .an-drawer{margin-top:0}.an-root.an-studio-root .an>.an-stage{min-height:140px!important}.an-studio-root .apex-section-bar{min-height:0;padding:0 8px}.an-studio-root .an-top{min-height:40px;padding:0 8px}}'
       ,'@media (orientation:landscape) and (max-height:500px){body.anatomy-route #bottomnav{display:none!important}body.anatomy-route #main{padding-bottom:0!important}.an-root.an-studio-root{height:100dvh!important;min-height:0!important}}'
+      /* stage .57 theatre modes: explore/study/move + draggable sheet */
+      ,'.an-modes{display:flex;gap:6px;flex:none}'
+      ,'.an-modes button{min-height:44px;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-weight:700;white-space:nowrap}'
+      ,'.an-modes button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}'
+      ,'.an-sheet-handle{display:flex;align-items:center;gap:8px;min-height:28px;cursor:grab;touch-action:none;user-select:none}'
+      ,'.an-sheet-handle i{flex:1;height:5px;border-radius:99px;background:var(--border)}'
+      ,'.an-sheet-close{min-width:44px;min-height:44px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}'
+      ,'.an-studio-root[data-stage-mode=study] .apex238-panel{max-height:24dvh}'
+      ,'.an-studio-root[data-stage-mode=study] .an-drawer{max-height:16dvh}'
+      ,'.an-studio-root[data-stage-mode=move] .apex238-panel,.an-studio-root[data-stage-mode=move] .an-drawer{max-height:14dvh}'
+      ,'.an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:17dvh}'
+      ,'.an-studio-root[data-stage-mode=explore] .an-drawer{max-height:16dvh}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -983,6 +995,53 @@
         tray.appendChild(b);
       });
     }
+
+    /* stage .57: theatre modes + draggable/closable explanation sheet */
+    var MODES = [['explore','استكشاف'],['study','دراسة'],['move','حركة']];
+    if (MODES.every(function(m){return m[0]!==prefs.stageMode;})) prefs.stageMode='explore';
+    var modeBar = el('div','an-modes'); modeBar.setAttribute('role','group'); modeBar.setAttribute('aria-label','وضع المسرح');
+    function paintModes(){ modeBar.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.stageMode===prefs.stageMode)); }); }
+    function applyStageMode(){
+      root.dataset.stageMode = prefs.stageMode; paintModes();
+      root.querySelectorAll('.an-drawer,.apex238-panel').forEach(function(n){ n.style.maxHeight=''; });
+      window.dispatchEvent(new Event('resize'));
+    }
+    MODES.forEach(function(m){
+      var b=el('button',null,m[1]); b.type='button'; b.dataset.stageMode=m[0];
+      b.setAttribute('aria-pressed', String(prefs.stageMode===m[0]));
+      b.onclick=function(){
+        prefs.stageMode=m[0]; save(); applyStageMode();
+        if(m[0]==='move'){ closeDrawers();
+          var entry=[].slice.call(document.querySelectorAll('button')).filter(function(x){return /الحركة المتناسقة/.test(x.textContent||'') && !root.contains(x);})[0];
+          if(entry) entry.click();
+        }
+        if(m[0]==='explore') closeDrawers();
+      };
+      modeBar.appendChild(b);
+    });
+    top.appendChild(modeBar);
+    function sheetHandle(sheet, onClose){
+      if(!sheet || sheet.querySelector(':scope > .an-sheet-handle')) return;
+      var h=el('div','an-sheet-handle','<i></i>'); h.setAttribute('aria-label','اسحب لتغيير ارتفاع اللوحة');
+      var x=el('button','an-sheet-close','✕'); x.type='button'; x.setAttribute('aria-label','إغلاق اللوحة');
+      x.onclick=function(ev){ ev.stopPropagation(); onClose(); window.dispatchEvent(new Event('resize')); };
+      h.appendChild(x); sheet.insertBefore(h, sheet.firstChild);
+      var startY=0,startH=0;
+      h.addEventListener('pointerdown',function(ev){
+        if(ev.target===x) return; startY=ev.clientY; startH=sheet.getBoundingClientRect().height;
+        h.setPointerCapture(ev.pointerId);
+        function mv(e){ var nh=Math.max(90,Math.min(innerHeight*0.62,startH+(startY-e.clientY))); sheet.style.maxHeight=nh+'px'; sheet.style.height=nh+'px'; }
+        function up(){ h.removeEventListener('pointermove',mv); h.removeEventListener('pointerup',up); window.dispatchEvent(new Event('resize')); }
+        h.addEventListener('pointermove',mv); h.addEventListener('pointerup',up);
+      });
+    }
+    Object.keys(drawers).forEach(function(k){ sheetHandle(drawers[k], function(){ drawers[k].hidden=true; }); });
+    var panelWatch=setInterval(function(){
+      if(!document.body.contains(root)){ clearInterval(panelWatch); return; }
+      var panel=root.querySelector('.apex238-panel');
+      if(panel) sheetHandle(panel,function(){ panel.hidden=true; });
+    },900);
+    applyStageMode();
     paintTray();
     var exit = el('button', 'an-focus-exit', '✕'); exit.type = 'button'; exit.hidden = !prefs.focus;
     exit.setAttribute('aria-label', 'خروج من وضع التركيز');
