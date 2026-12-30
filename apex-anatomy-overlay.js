@@ -381,7 +381,7 @@
       if (Date.now() - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return; // scroll/drag/long-press selection untouched
       var selNow = window.getSelection && window.getSelection();
       if (selNow && !selNow.isCollapsed) return; /* P1 Fariss: highlighting alone never summons; selection bar's explicit 🦴 button does */
-      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .pdf-hlbar, .axo-root')) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .pdf-hlbar, .axo-root, .pdf-hl, .ppt-hl, [class*="highlight"]')) return; /* highlight tap never summons */
       var ctx = wordContextAt(e.clientX, e.clientY);
       if (!ctx) return;
       var fire = function () {
@@ -390,9 +390,17 @@
         var checked = resolveWordText(hit.phrase, ctx.tokens.join(' '));
         if (checked) hit = checked;
         suppressClickUntil = Date.now() + 600;
-        /* Word tap alone is not explicit summon intent: gate first. */
-        open({ root: root });
-        showSummonGate(hit, hit.phrase, { root: root, page: (window.APEX_CURSOR || {}).page || null });
+        /* Fariss: highlighting/tapping a word NEVER summons or opens the
+           picker. Only an explicit tap on this chip does. */
+        var oldChip = root.querySelector(':scope > .axo-word-chip'); if (oldChip) oldChip.remove();
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'axo-word-chip';
+        chip.textContent = '🦴 استدعاء ' + hit.phrase;
+        chip.style.cssText = 'position:absolute;inset-inline-end:10px;bottom:76px;z-index:30;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:var(--text,#111);font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+        chip.onclick = function () { chip.remove(); open({ root: root }); showSummonGate(hit, hit.phrase, { root: root, page: (window.APEX_CURSOR || {}).page || null, explicit: true }); };
+        if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
+        root.appendChild(chip);
+        setTimeout(function () { if (chip.isConnected) chip.remove(); }, 6000);
         return true;
       };
       if (INDEX) { if (fire()) { e.preventDefault(); e.stopPropagation(); } }
