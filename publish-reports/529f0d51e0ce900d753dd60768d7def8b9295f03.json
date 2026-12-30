@@ -1,0 +1,20 @@
+{
+ "zolai_report_commit": "529f0d51e0ce900d753dd60768d7def8b9295f03",
+ "zolai_report_path": "outbox/report-10-buttons-stage4-2026-12-30.md",
+ "report_content_sha": "cc1a5815162bc05050d53c464a41c402f601f2605fd60153aaf54e3a54eee8c0",
+ "gate_checked_at": "2026-12-30T05:44:35.315565+02:00",
+ "zolai_verification": "direct-api (push read-back) + base-branch anchor",
+ "version": "v10.20261229.50",
+ "base_commit": "7166f4777b3e616d93e3aae08ba5c4cc00337180",
+ "build_identity": {
+  "main_sw_version": "10.20261229.49"
+ },
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-buttons-stage4-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
