@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "1a967dcc204fabbdc3028a76031cf4502cdf7d26",
+ "zolai_report_path": "outbox/report-10-muscle-identity-aliases-2026-12-30.md",
+ "report_committed_at": "2026-12-30T03:49:31Z",
+ "report_content_sha": "7f36dec6abe46d9eade037ae838de9f0019441b784659267d4f051a7778028b5",
+ "report_blob_sha": "e7727e6d71ad51346358143dec308a5428719dea",
+ "gate_checked_at": "2026-12-30T05:49:35.085949+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.3",
+ "base_commit": "6a77d5fa07719174522278ec5ef16a0d0934dc72",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261229.50"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261229.50"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-muscle-identity-aliases-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
