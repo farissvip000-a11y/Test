@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "3d71bea4bd59806013e36930a1dea2bf7884516f",
+ "zolai_report_path": "outbox/report-10-chat-compact-relay-pdf-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:22:50Z",
+ "report_content_sha": "49eecf9900fd6fd5e7ca6467970403c42a1c6a2ee070e0a842036baceccb7626",
+ "report_blob_sha": "d85304aa35627d412b8bef01ed62259a6c584bbb",
+ "gate_checked_at": "2026-12-30T06:22:54.676762+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}

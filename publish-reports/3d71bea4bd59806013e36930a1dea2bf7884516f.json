@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "3d71bea4bd59806013e36930a1dea2bf7884516f",
+ "zolai_report_path": "outbox/report-10-chat-compact-relay-pdf-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:22:50Z",
+ "report_content_sha": "49eecf9900fd6fd5e7ca6467970403c42a1c6a2ee070e0a842036baceccb7626",
+ "report_blob_sha": "d85304aa35627d412b8bef01ed62259a6c584bbb",
+ "gate_checked_at": "2026-12-30T06:22:54.676762+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.14",
+ "base_commit": "56a0210c5d96d496a8a2bad6d71d2810e43f41b2",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.13"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.13"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-chat-compact-relay-pdf-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
