@@ -55,9 +55,12 @@
       '.hbd-note{color:#cbbfe8;line-height:1.8}' +
       '.hbd-status{color:#cbbfe8;font-size:13px}' +
       '.hbd-guide{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:16px}' +
-      '.hbd-guide h4{margin:6px 0 0;font-size:15px}' +
-      '.hbd-guide .en{opacity:.75;font-weight:400;direction:ltr;unicode-bidi:embed}' +
-      '.hbd-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}' +
+      '.hbd-guide{direction:rtl;text-align:start}'+
+      '.hbd-guide h4{margin:10px 0 0;font-size:16px;color:#ffffff;background:#3a2f5c;border-inline-start:4px solid #b7a6e8;border-radius:8px;padding:7px 10px;line-height:1.5}' +
+      '.hbd-guide .en{opacity:.65;font-weight:400;font-size:11px;direction:ltr;unicode-bidi:embed}'+
+      '.hbd-choose{direction:rtl}'+
+      '.hbd-item .en{font-size:12px}' +
+      '.hbd-chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px}' +
       '.hbd-chips .hbd-item{justify-content:flex-start}' +
       '.hbd-role{display:flex;gap:8px;align-items:baseline;background:#241c3d;border:1px solid #3a2f5c;border-radius:12px;padding:8px 10px}' +
       '.hbd-role b{white-space:nowrap}';
@@ -465,9 +468,9 @@
   ];
   var LAYERS_AR = [
     ['الجلد', 'Skin'], ['الدهن', 'Fat'], ['اللفافة', 'Fascia'],
-    ['العضلات', 'Muscles'], ['العظام', 'Bones'], ['المفاصل', 'Joints'],
+    ['العضلات', 'Muscles'], ['الهيكل العظمي', 'Skeleton'], ['المفاصل', 'Joints'],
     ['الأوعية', 'Vessels'], ['الأعصاب', 'Nerves'], ['الأعضاء', 'Organs'],
-    ['اللمفي', 'Lymph']
+    ['اللمفي', 'Lymph'], ['عمق التقشير', 'Depth']
   ];
   var ROLES_AR = [
     ['تقصير', 'Shortening', 'العضلة تقصر وتسمك وهي تشدّ الحركة.'],
@@ -573,7 +576,7 @@
     body.appendChild(el('h4', null, 'الطبقات — في وضع الاستكشاف Explore'));
     body.appendChild(el('p', 'hbd-note',
       'داخل النواة أسماء الطبقات بالإنجليزي؛ دي ترجمتها بالترتيب من السطحي للعميق. ' +
-      'اختار طبقة واحدة أو قشّر بالمنزلق من الجلد للعظام. العظام وحدها: اضغط Bones ثم وضع الحركة Move.'));
+      'اختار طبقة واحدة أو قشّر بالمنزلق من الجلد للعظام. العظام وحدها: اضغط Skeleton ثم وضع الحركة Move.'));
     var layerChips = el('div', 'hbd-chips');
     LAYERS_AR.forEach(function (l) {
       var d = el('div', 'hbd-role');
