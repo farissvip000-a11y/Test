@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "7797144ce4c8c6dd1a681a03e2028a3b4ca65a90",
+ "zolai_report_path": "outbox/report-10-movement-speed-card-2026-12-30.md",
+ "report_committed_at": "2026-12-30T12:14:36Z",
+ "report_content_sha": "da7b3e6e61a27266cc6309047095853ad65a9818fe6a5c9b105824aca48270c4",
+ "report_blob_sha": "5ad512f1d693f6323e78708d591cab6f34a56cff",
+ "gate_checked_at": "2026-12-30T14:14:41.875966+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
