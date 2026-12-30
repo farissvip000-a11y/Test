@@ -292,8 +292,14 @@ async function registerSW() {
           if (!r.ok) return; const j = await r.json();
           if (j && j.build && myBuild && j.build !== myBuild) { try { localStorage.removeItem('apex-sw-check-at'); } catch (e) {} check(); }
         } catch (e) {} };
-      probe(); setInterval(probe, 180000);
+      /* .43 Fariss «.42 ما وصلني»: probe every minute (40 bytes) and on
+         every return path — focus/pageshow/online — so a publish lands
+         in one update without closing the app or waiting 3 minutes. */
+      probe(); setInterval(probe, 60000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) probe(); });
+      window.addEventListener('focus', probe);
+      window.addEventListener('pageshow', probe);
+      window.addEventListener('online', probe);
       const conn = navigator.connection || {};
       const autoLargeAllowed = !conn.saveData && (conn.type === 'wifi' || conn.type === 'ethernet') && !/(^|-)(slow-2g|2g|3g)$/.test(conn.effectiveType || '');
       window.__apexAutoLargeAllowed = autoLargeAllowed;
