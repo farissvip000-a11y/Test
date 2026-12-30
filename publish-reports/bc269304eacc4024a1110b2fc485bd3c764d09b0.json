@@ -3,7 +3,7 @@
  "zolai_report_path": "outbox/report-10-merge-stage57-2026-12-30.md",
  "report_committed_at": "2026-12-30T04:15:42Z",
  "report_content_sha": "eb83c9d74692a3f797376e460513e7699040f54ac29a45e17fa957a5f87ffb05",
- "gate_checked_at": "2026-12-30T04:16:51.182393+00:00",
+ "gate_checked_at": "2026-12-30T04:20:39.266482+00:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10.20261230.13",
  "base_commit": "96a5bd4d6fe5f791be8414f58e46382bb7fe1a19",
