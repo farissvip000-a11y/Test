@@ -5,7 +5,7 @@ const root = new URL('..', import.meta.url).pathname;
 const studio = readFileSync(root + 'apex-anatomy-studio.js', 'utf8');
 let pass = 0, fail = 0;
 const ok = (c, m) => { c ? pass++ : (fail++, console.log('FAIL', m)); };
-ok(studio.includes("['explore','استكشاف'],['study','دراسة'],['move','حركة']"), '3 modes');
+ok(studio.includes("['explore','استكشاف'],['study','دراسة'],['move','حرّك العضلة']"), '3 modes');
 ok(studio.includes('an-sheet-handle') && studio.includes('setPointerCapture'), 'draggable sheet');
 ok(studio.includes('إغلاق اللوحة'), 'sheet close');
 ok(studio.includes("prefs.stageMode"), 'mode persisted');
