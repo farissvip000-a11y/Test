@@ -117,6 +117,7 @@ function loadHbd(storage) {
     createElement: (t) => fakeElement(t),
     getElementById: () => null,
     querySelector: () => null,
+    querySelectorAll: () => [], /* P1/P2 panel code hides atlas card/drawers */
     addEventListener: () => {},
   };
   document.head = fakeElement('head');
@@ -255,10 +256,12 @@ for (const en of atlasUnresolvedUnique)
   err('orphan-atlas-to-hbd', '"' + en + '" (both sides) resolves to no identity');
 
 /* ---------- 5. HBD -> atlas exact return (hasPartExact policy) ---------- */
-const coreExactInAtlas = coreNames
-  .filter((n) => atlasEnExact.has(n.trim().toLowerCase()));
-const coreNoExactInAtlas = coreNames
-  .filter((n) => !atlasEnExact.has(n.trim().toLowerCase()));
+/* P1: shipped exactAtlasEntry also accepts the deterministic
+   '<name> muscle' atlas form (core drops the suffix). Mirror it. */
+const atlasReturn = (n) => { const w = n.trim().toLowerCase();
+  return atlasEnExact.has(w) || atlasEnExact.has(w + ' muscle'); };
+const coreExactInAtlas = coreNames.filter(atlasReturn);
+const coreNoExactInAtlas = coreNames.filter((n) => !atlasReturn(n));
 counts.hbdToAtlasExact = {
   coreNames: coreNames.length,
   exactReturnAvailable: coreExactInAtlas.length,
@@ -266,7 +269,7 @@ counts.hbdToAtlasExact = {
 };
 gap('hbd-to-atlas-exact',
   coreNoExactInAtlas.length + '/' + coreNames.length +
-  ' core names have no exact atlas en, so the «افتحها في الأطلس» ' +
+  ' core names have no exact or \'<name> muscle\' atlas en, so the «افتحها في الأطلس» ' +
   'button is hidden for them (exact-only policy, identity intact)');
 
 /* ---------- 6. anatomical origin (OI) ---------- */
@@ -384,7 +387,8 @@ HBD.openForMuscle('Biceps brachii (right)');
 await new Promise((r) => setTimeout(r, 30)); // chooser fetch resolves
 const savedRaw = storage.get('apex-hbd-state');
 persist.savedOnOpen = savedRaw ? JSON.parse(savedRaw) : null;
-if (!persist.savedOnOpen || persist.savedOnOpen.muscle !== 'Biceps brachii (right)')
+/* P0 cycle 6 contract: state is {entityId, side, name}, not {muscle} */
+if (!persist.savedOnOpen || persist.savedOnOpen.name !== 'Biceps brachii (right)' || persist.savedOnOpen.side !== 'right')
   err('persistence', 'openForMuscle did not save muscle state');
 // simulate the user changing atlas selection while HBD is open, then close
 env.window.__anatomy.sel = 99;
@@ -409,7 +413,7 @@ if (!(gotoCalls.length === 1 && gotoCalls[0].x === 1))
 // 9b. reload: fresh VM, same sessionStorage backing -> loadState
 const env2 = loadHbd(storage);
 persist.afterReload = env2.window.APEX_HBD.loadState();
-if (!persist.afterReload || persist.afterReload.muscle !== 'Biceps brachii (right)')
+if (!persist.afterReload || persist.afterReload.name !== 'Biceps brachii (right)' || persist.afterReload.side !== 'right')
   err('persistence', 'loadState after reload lost the saved state');
 // 9c. does anything call loadState on startup / after reload?
 const appFiles = readdirSync(root)

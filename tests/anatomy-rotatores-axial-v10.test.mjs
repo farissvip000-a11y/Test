@@ -29,7 +29,7 @@ ok(oi.includes('ep:{o:[0.9,0.08,0.08],i:[0.08,0.92,0.08]}'), 'rotatores transver
 // Axial coherence: everything above pivot moves, pelvis/legs stay
 ok(!vt.includes('axialOk'), 'no axial segment logic (closed)');
 ok(!vt.includes('pelvisLeg'), 'no trunk motion in atlas (closed)');
-ok(vt.includes('hbdContractFor(p, oi.k)'), 'rotatores card links to studio by entityId contract');
+ok(vt.includes('hbdContractFor(p, p.en)'), 'rotatores card links to studio by entityId contract');
 // Axial pivot on the midline spine
 ok(!vt.includes('midline axial pivot'), 'no axial pivot (closed)');
 ok(vt.includes('oiEndpoints'), 'OI endpoints kept');

@@ -117,13 +117,49 @@
   function cacheAll() { try { return JSON.parse(localStorage.getItem(CACHE_KEY) || '{}') || {}; } catch (e) { return {}; } }
   function cacheGet(k) { var c = cacheAll(); return c[k] || null; }
   function cachePut(k, v) { try { var c = cacheAll(); c[k] = v; localStorage.setItem(CACHE_KEY, JSON.stringify(c)); } catch (e) {} }
-  var norm = function (s) { return String(s || '').toLowerCase().replace(/[^a-z0-9\s-]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var norm = function (s) { return String(s || '').toLowerCase()
+    .replace(/[ً-ٰٟ]/g, '').replace(/ـ/g, '')
+    .replace(/[إأآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[^a-z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').trim(); };
+  var normArKey = function (s) { return norm(s).replace(/^ال/, ''); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var arIndex = null, arIndexSize = -1;
   function lookup(term) {
     var k = norm(term);
     if (DICT[k]) return { term: k, ar: DICT[k][0], explain: DICT[k][1], clinical: DICT[k][2] || '', source: 'قاموس محلي — بدون نت' };
     var c = cacheGet(k);
     if (c) return { term: k, ar: c.ar || '', explain: c.explain || '', clinical: c.clinical || '', source: 'محفوظ عندك' + (c.by ? ' — من ' + c.by : '') };
+    /* Arabic -> English reverse lookup («كليــة» finds kidney):
+       index rebuilt only when the dictionary grows (chunk merge). */
+    if (/[\u0600-\u06FF]/.test(k)) {
+      var size = Object.keys(DICT).length;
+      if (!arIndex || arIndexSize !== size) {
+        arIndex = {}; arIndexSize = size;
+        Object.keys(DICT).forEach(function (en) {
+          var ak = normArKey(DICT[en][0] || '');
+          if (ak && !arIndex[ak]) arIndex[ak] = en;
+        });
+      }
+      var hitEn = arIndex[normArKey(k)];
+      if (hitEn) return { term: hitEn, ar: DICT[hitEn][0], explain: DICT[hitEn][1],
+        clinical: DICT[hitEn][2] || '', source: 'قاموس محلي — بحث بالعربية، بدون نت' };
+      return null;
+    }
+    /* Typo suggestion (kidny -> kidney), labeled as a suggestion in
+       the card — the typed term is never silently replaced. */
+    if (k.length >= 4 && k.indexOf(' ') < 0) {
+      var S = window.ApexIdentitySearch;
+      var best = null, bestSc = 0;
+      Object.keys(DICT).forEach(function (en) {
+        if (en.indexOf(' ') >= 0 || Math.abs(en.length - k.length) > 2) return;
+        var sc = S ? S.scoreTokens(k, S.weightedTokens(en, [])) : -1;
+        if (sc > bestSc) { bestSc = sc; best = en; }
+      });
+      if (best && bestSc >= 50 && best !== k)
+        return { term: best, ar: DICT[best][0], explain: DICT[best][1],
+          clinical: DICT[best][2] || '',
+          source: 'هل تقصد «' + best + '»؟ كتبت «' + k + '» — ده أقرب مصطلح في القاموس، تحقق منه.' };
+    }
     return null;
   }
 
@@ -289,10 +325,10 @@
       '.atl-btn{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--border,#e9e6de);background:var(--surface,#fff);color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:6px 10px}',
       '.atl-btn.primary{background:var(--accent,#172b3a);color:var(--on-accent,#fff);border-color:transparent}',
       '.atl-btn[disabled]{opacity:.55;cursor:default}',
-      '.atl-x{position:absolute;top:6px;inset-inline-end:8px;width:36px;height:36px;border:0;background:transparent;color:inherit;font-size:17px;cursor:pointer}',
+      '.atl-x{position:absolute;top:6px;inset-inline-end:8px;width:44px;height:44px;border:0;background:transparent;color:inherit;font-size:17px;cursor:pointer}',
       '.atl-msg{margin-top:8px;font-size:13px}',
       '.atl-bar{position:static;flex:none;display:flex;gap:6px;justify-content:center;margin:6px auto;width:max-content;max-width:calc(100% - 16px);background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:11px;box-shadow:0 8px 26px rgba(0,0,0,.26);padding:5px;font-size:13px}',
-      '.atl-bar button{min-height:40px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 10px;white-space:nowrap}',
+      '.atl-bar button{min-height:44px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 10px;white-space:nowrap}',
       '.atl-bar .atl-note{align-self:center;padding:0 8px;font-weight:700}',
       /* Fariss 2026-12-29: highlighting in players showed no translation.
          Root cause: body/.textLayer/.ppt-stage all user-select:none, so a
@@ -384,7 +420,7 @@
     });
     el.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
       summonAnatomy(hit.term, function (state) {
-        if (state === 'found') closeCard();
+        if (state === 'found' || state === 'ambiguous') closeCard();
         else { msg.hidden = false; msg.textContent = anatomyMsg(hit.term, state); }
       });
     });
@@ -418,7 +454,7 @@
     });
     el.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
       summonAnatomy(term, function (state) {
-        if (state === 'found') closeCard();
+        if (state === 'found' || state === 'ambiguous') closeCard();
         else { msg.hidden = false; msg.textContent = anatomyMsg(term, state); }
       });
     });
@@ -449,7 +485,11 @@
       headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: askPrompt(term) }] }], generationConfig: { maxOutputTokens: 512, responseMimeType: 'application/json' } })
     }).then(function (r) {
-      if (!r.ok) throw new Error('جيمني رفض الطلب (' + r.status + ') — راجع المفتاح أو النموذج في الإعدادات.');
+      if (!r.ok) throw new Error(r.status === 429
+        ? 'جيمني وصل حد الطلبات مؤقتًا (429) — استنى لحظة وجرّب تاني، أو اسأل ' + museName() + '.'
+        : (r.status === 400 || r.status === 401 || r.status === 403)
+          ? 'جيمني رفض الطلب (' + r.status + ') — غالبًا المفتاح أو النموذج في الإعدادات يحتاج مراجعة، أو اسأل ' + museName() + '.'
+          : 'جيمني ما رد حاليًا (' + r.status + ') — جرّب تاني بعد لحظة.');
       return r.json();
     }).then(function (j) {
       var parts = (((j.candidates || [])[0] || {}).content || {}).parts || [];
@@ -510,12 +550,14 @@
     var ov = window.ApexAnatomyOverlay;
     if (!ov || !ov.resolveWord) { done('unavailable'); return; }
     ov.resolveWord(text).then(function (hit) {
-      if (hit && hit.item) { ov.open({ wordHit: hit, word: String(text).trim(), page: (window.APEX_CURSOR || {}).page || null }); done('found'); }
+      if (hit && hit.item) { ov.open({ wordHit: hit, word: String(text).trim(), explicit: true, page: (window.APEX_CURSOR || {}).page || null }); done(hit.ambiguous ? 'ambiguous' : 'found'); }
       else done('absent');
     }).catch(function () { done('unavailable'); });
   }
   function anatomyMsg(term, state) {
-    return state === 'absent'
+    return state === 'ambiguous'
+      ? '«' + term + '» ملتبسة الجهة/الجزء — اختر من الخيارات، ما بنخمّن.'
+      : state === 'absent'
       ? '«' + term + '» غير موجودة في ملف التشريح، فما في صورة/مجسم مرتبط بها.'
       : 'محرك/فهرس التشريح ما اتحمّل لسه أو تعذّر تحميله، فما بقدر أجزم إن «' + term + '» موجودة أو لا — افتح التشريح مرة واحدة ثم جرّب تاني.';
   }
@@ -555,7 +597,7 @@
     barEl.querySelector('[data-act="lens"]').addEventListener('click', function () { hideBar(); openLens(info.text); });
     barEl.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
       summonAnatomy(info.text, function (state) {
-        if (state === 'found') { hideBar(); return; }
+        if (state === 'found' || state === 'ambiguous') { hideBar(); return; }
         if (barEl) barEl.innerHTML = '<span class="atl-note">' + esc(anatomyMsg(info.text, state)) + '</span><button type="button" data-act="x2" aria-label="إغلاق">✕</button>';
         var x2 = barEl && barEl.querySelector('[data-act="x2"]');
         if (x2) x2.addEventListener('click', hideBar);

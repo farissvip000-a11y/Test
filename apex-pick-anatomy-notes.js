@@ -131,7 +131,7 @@
     opts = opts || {};
     if (!items || !items.length) { toast('⚠️ ' + MISSING); return false; }
     recordTouches(items);
-    window.dispatchEvent(new CustomEvent('apex:summon-anatomy', { detail: { fjs: items.map((x) => x.fj) } }));
+    window.dispatchEvent(new CustomEvent('apex:summon-anatomy', { detail: { fjs: items.map((x) => x.fj), explicit: true } }));
     if (!opts.keepPanel) minimizePanel();
     if (opts.msg) toast(opts.msg);
     return true;

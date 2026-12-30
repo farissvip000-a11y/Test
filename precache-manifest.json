@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "62c9fa9b1af8210853f68fd17162b0c25ebf510ade317f7ec735961f1c4709f4",
+  "h": "06a3c3f861eba48e8075690edbe17e309cf44124c497270f5c91c9a435a0a2f0",
   "s": 143496,
   "gz": 42410,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "69940b421f10d5b8460d66139615047602c985df2291f0ed09daa7430b20e259",
+  "h": "380a098d91f82ef29c0c33ad72b62704354d7069cb2ecb1e03fa3def0aa9bffe",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -183,9 +183,9 @@
  },
  {
   "u": "./apex-anatomy-overlay.js",
-  "h": "9e82ed26d32e35064210ca8d96474f72e6e1e16312cbc276fb083bc3fe42be72",
-  "s": 119421,
-  "gz": 35745,
+  "h": "86aae5f0c4d9d7d3afa7a8e8bfa36bbf8bd769e68b78fc55910204da011a05d9",
+  "s": 129142,
+  "gz": 38378,
   "g": "critical"
  },
  {
@@ -211,9 +211,9 @@
  },
  {
   "u": "./apex-anatomy-studio.js",
-  "h": "c165887b9bc6b224831b6d54749f6101d7cc938c938529ffdc61bbdd5e52ec52",
-  "s": 125121,
-  "gz": 35266,
+  "h": "af01768a5bd02b642fcf9395eadd222d918568e169db32d06cf05091795d9d6e",
+  "s": 125450,
+  "gz": 35372,
   "g": "critical"
  },
  {
@@ -267,9 +267,9 @@
  },
  {
   "u": "./apex-library.js",
-  "h": "871409927f57e002fe0ac30256096da5ada1a404c445cea662ae9cd21efe588e",
-  "s": 694794,
-  "gz": 206615,
+  "h": "3a9a16c163e67475ba0c4ea172c09197af2269d9b2b2d7c3fedc2b4ae6ce4854",
+  "s": 696032,
+  "gz": 207160,
   "g": "critical"
  },
  {
@@ -309,9 +309,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "f6cd44d1d5c296de1b14c887dac5d56cd12c015606147fa88451b479d1fcdf84",
-  "s": 609214,
-  "gz": 192726,
+  "h": "6c4fecf9cdb68ec29c2ba9c9f8c051df6005a83d5b437bb3b646f9750c87f791",
+  "s": 614330,
+  "gz": 194293,
   "g": "critical"
  },
  {
@@ -393,16 +393,16 @@
  },
  {
   "u": "./apex-identity-search.js",
-  "h": "6daa5b2b300d5da6d152c6cdf632b1fde9b172691eeffc4f6b8403a0c40bf4e7",
-  "s": 17226,
-  "gz": 6001,
+  "h": "0137978eb339ff0a3ccd2d30848d2050538087eee8644911aa279e30035a63a7",
+  "s": 32050,
+  "gz": 11028,
   "g": "optional"
  },
  {
   "u": "./apex-hbd-motion.js",
-  "h": "e809a8564efa783c68569fbfd9db1685328ad9a920fcb08340e8e05a16a632d1",
-  "s": 43000,
-  "gz": 12599,
+  "h": "bd8b520ce2ad50ac12f4a6ea72f5aa2b2a79a2daca586bbb406716aefafeadcb",
+  "s": 51295,
+  "gz": 15092,
   "g": "optional"
  },
  {
@@ -414,9 +414,9 @@
  },
  {
   "u": "./apex-term-lens.js",
-  "h": "f0b28f5785f1493a0516f8875c67a5cf1b063aea92e150d4c3d18a0623cba2f7",
-  "s": 45457,
-  "gz": 15032,
+  "h": "87294684e541491354a0104e97ff9b954f5bb4c29359ef0f0c7d0336a53fc346",
+  "s": 47979,
+  "gz": 15850,
   "g": "optional"
  },
  {
@@ -512,9 +512,9 @@
  },
  {
   "u": "./apex-pick-anatomy-notes.js",
-  "h": "7c97159902ecf0bc854f275c9bd951b9af2c94c7cdd7f8f7fcdb093a3926473c",
-  "s": 79054,
-  "gz": 23033,
+  "h": "edcd029cbb50dae92148d77669323debf272e6deaa0b2315b19610d7f43ad2bd",
+  "s": 79070,
+  "gz": 23042,
   "g": "optional"
  },
  {
@@ -827,9 +827,9 @@
  },
  {
   "u": "./anatomy/names.json",
-  "h": "3986af2fd74b8a32a60577a258c5d72afed7350e37ca55f5823023e4d2bedc52",
-  "s": 892533,
-  "gz": 60629,
+  "h": "845c56bb90a89d1b91a3b22c73626b668b7ac2a7e55871b7bf96f95f8a41cb76",
+  "s": 892550,
+  "gz": 60621,
   "g": "anatomy"
  },
  {

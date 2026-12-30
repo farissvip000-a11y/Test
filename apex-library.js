@@ -2808,13 +2808,18 @@ async function mountPptViewer(host, blob, { startSlide = 1, onSlide = () => {}, 
     if (!selInfo) return;
     const pg = selPage;
     hls.push({ id: hlIdP(), page: pg, color, rects: selInfo.rects, text: selInfo.text.slice(0, 1200) });
-    onHighlights(hls); drawPage(pg); summonP(color); /* v5.374 highlighting an anatomical word summons its organ */
+    onHighlights(hls); drawPage(pg); clearPptSel(); hideBar2(); /* P1 Fariss: highlight alone never summons — explicit 🦴 استدعاء button only */
   }
   function translateP() { const txt = selInfo ? String(selInfo.text || '').trim() : ''; clearPptSel(); hideBar2(); openSelectionTranslation(txt); }
   function copyP() { const txt = selInfo ? selInfo.text : ''; navigator.clipboard?.writeText(txt).catch(() => {}); clearPptSel(); }
   function explainP() { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; clearPptSel(); hideBar2(); pageTools && pageTools.explain(pg, txt); }
-  function summonP(color) { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; clearPptSel(); hideBar2(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, root, page: pg, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* v5.374 word-linked summon: highlight a word -> its organ */
-  function recolorP(color) { if (!activeP) return; const pg = activeP.page; activeP.color = color; onHighlights(hls); hideBar2(); drawPage(pg); selInfo = { text: activeP.text || '' }; selPage = pg; summonP(color); }
+  function summonP(color) { const txt = selInfo ? String(selInfo.text || '').trim() : ''; const pg = selPage || cur; const ctxOf=(txt)=>{try{const sel=window.getSelection();let host=null;
+    if(sel&&sel.rangeCount){let n=sel.getRangeAt(0).commonAncestorContainer;host=n.nodeType===1?n:n.parentElement;}
+    const scope=(host&&host.closest&&host.closest('.pdf-page,.ppt-slide,.textLayer'))||root;
+    const all=String((scope&&scope.textContent)||'').replace(/\s+/g,' ');
+    const i=all.toLowerCase().indexOf(String(txt).toLowerCase().slice(0,60));
+    return i>=0?all.slice(Math.max(0,i-240),i+String(txt).length+240):all.slice(0,480);}catch(e){return '';}}; const context = ctxOf(txt); clearPptSel(); hideBar2(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, context, root, page: pg, explicit: true, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* explicit summon only: 🦴 button press, exact highlighted text, side resolved in overlay */
+  function recolorP(color) { if (!activeP) return; const pg = activeP.page; activeP.color = color; onHighlights(hls); hideBar2(); drawPage(pg); } /* recolour never summons */
   function removeP() { if (!activeP) return; const pg = activeP.page; hls = hls.filter((x) => x !== activeP); onHighlights(hls); hideBar2(); drawPage(pg); }
 
   stage.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -5386,9 +5391,14 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     const info = cachedSel || readSelection(); if (!info) { hideBar(); return; }
     const gid = info.parts.length > 1 ? 'g' + Date.now().toString(36) : undefined;
     info.parts.forEach((p, i) => { highlights.push({ id: hlId(), page: p.page, color, rects: p.rects, text: i === 0 ? info.text.slice(0, 1200) : '', ...(gid ? { group: gid } : {}) }); fillHl(p.page); });
-    saveHl(); summonSel(color); /* v5.374 highlighting an anatomical word summons its organ */
+    saveHl(); hideBar(); clearSel(); /* P1 Fariss: highlight alone never summons — explicit 🦴 استدعاء button only */
   }
-  function summonSel(color) { const info = cachedSel || null; const txt = String((info && info.text) || '').trim(); const pg = (info && info.parts && info.parts[0] && info.parts[0].page) || cur; hideBar(); clearSel(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, root, page: pg, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* v5.374 word-linked summon: highlight a word -> its organ */
+  function summonSel(color) { const info = cachedSel || null; const txt = String((info && info.text) || '').trim(); const pg = (info && info.parts && info.parts[0] && info.parts[0].page) || cur; const ctxOf=(txt)=>{try{const sel=window.getSelection();let host=null;
+    if(sel&&sel.rangeCount){let n=sel.getRangeAt(0).commonAncestorContainer;host=n.nodeType===1?n:n.parentElement;}
+    const scope=(host&&host.closest&&host.closest('.pdf-page,.ppt-slide,.textLayer'))||root;
+    const all=String((scope&&scope.textContent)||'').replace(/\s+/g,' ');
+    const i=all.toLowerCase().indexOf(String(txt).toLowerCase().slice(0,60));
+    return i>=0?all.slice(Math.max(0,i-240),i+String(txt).length+240):all.slice(0,480);}catch(e){return '';}}; const context = ctxOf(txt); hideBar(); clearSel(); if (!txt) return; const go2 = () => window.ApexAnatomyOverlay.open({ query: txt, context, root, page: pg, explicit: true, highlightColor: color || null, onlyIfHit: !!color }); if (window.ApexAnatomyOverlay) return go2(); const sc = document.createElement('script'); sc.src = 'apex-anatomy-overlay.js?v=5.375'; sc.onload = () => window.ApexAnatomyOverlay ? go2() : toast(pl('تعذّر تحميل التشريح — أعد المحاولة', 'Anatomy failed to load — retry'), 'err'); sc.onerror = () => toast(pl('تعذّر تحميل التشريح — تحقق من الاتصال وأعد المحاولة', 'Anatomy failed to load — check connection and retry'), 'err'); document.head.append(sc); } /* explicit summon only: 🦴 button press, exact highlighted text, side resolved in overlay */
   function explainSel() {
     const info = cachedSel || null; const txt = String((info && info.text) || '').trim(); const pg = (info && info.parts && info.parts[0] && info.parts[0].page) || cur;
     hideBar(); clearSel(); if (pageTools) pageTools.explain(pg, txt);
@@ -5403,7 +5413,7 @@ async function mountPdfViewer(host, blob, { startPage = 1, onPage = () => {}, hi
     hideBar();
   }
   const groupOf = (hl) => (hl.group ? highlights.filter((x) => x.group === hl.group) : [hl]);
-  function recolor(color) { if (!activeHl) return; const hl0 = activeHl; groupOf(hl0).forEach((x) => { x.color = color; fillHl(x.page); }); saveHl(); hideBar(); cachedSel = { text: hlText(hl0), parts: [{ page: hl0.page }] }; summonSel(color); }
+  function recolor(color) { if (!activeHl) return; const hl0 = activeHl; groupOf(hl0).forEach((x) => { x.color = color; fillHl(x.page); }); saveHl(); hideBar(); } /* recolour never summons */
   function removeHl() { if (!activeHl) return; removeGroup(activeHl); hideBar(); }
   function removeGroup(hl) { const g = new Set(groupOf(hl)); highlights = highlights.filter((x) => !g.has(x)); g.forEach((x) => fillHl(x.page)); saveHl(); }
 
