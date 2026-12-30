@@ -257,17 +257,59 @@
   }
   function saveState(st) { try { sessionStorage.setItem('apex-hbd-state', JSON.stringify(st)); } catch (e) {} }
   function loadState() { try { return JSON.parse(sessionStorage.getItem('apex-hbd-state') || 'null'); } catch (e) { return null; } }
+  /* P0 cycle 6: opening/restoring never plays a movement. The saved
+     state only reopens the question; movementId exists solely after
+     the student's own pick. */
   function restoreSaved() {
     var st = loadState();
-    if (st && st.muscle && Date.now() - (st.at || 0) < 86400000) { openForMuscle(st.muscle); return true; }
+    if (st && (st.entityId || st.name || st.muscle) && Date.now() - (st.at || 0) < 86400000) {
+      openForMuscle({ entityId: st.entityId || null, side: st.side || null,
+        name: st.name || st.muscle || null });
+      return true;
+    }
     return false;
   }
-  function openForMuscle(name) {
-    saveState({ muscle: name, at: Date.now() });
+  function asContract(x) {
+    if (!x) return { entityId: null, side: null, name: null };
+    if (typeof x === 'string') return { entityId: null, side: sideOf(x), name: x };
+    return { entityId: x.entityId || null, side: x.side || null, name: x.name || null };
+  }
+  function openForMuscle(contractOrName) {
+    var contract = asContract(contractOrName);
+    saveState({ entityId: contract.entityId, side: contract.side,
+      name: contract.name, at: Date.now() });
     snapshotAtlas();
     openPanel();
     var panel = document.getElementById('apex-hbd-panel');
-    if (panel) openChooser(panel, name);
+    if (panel) openChooser(panel, contract);
+  }
+  /* Resolve a contract to a core muscle/part set. entityId is the
+     authority (491 registry); name matching is only a fallback for
+     callers that could not resolve an id, and its result still
+     carries the resolved entityId forward. */
+  function resolveContract(data, contract) {
+    var S = window.ApexIdentitySearch;
+    if (contract.entityId && S) {
+      var ent = S.entityById(data, contract.entityId);
+      if (!ent) return null;
+      if (ent.core.length > 1) {
+        return { id: ent.id, side: contract.side, atlasName: contract.name || ent.key,
+          rel: ent.rel,
+          parts: ent.core.map(function (c) {
+            var e = coreEntry(data, c, contract.side);
+            return e;
+          }) };
+      }
+      var single = coreEntry(data, ent.core[0], contract.side);
+      single.id = ent.id;
+      return single;
+    }
+    if (contract.name) {
+      var hit = matchMuscle(data, contract.name);
+      if (hit && contract.side && !hit.side) hit.side = contract.side;
+      return hit;
+    }
+    return null;
   }
   var choiceData = null;
   function loadChoiceData() {
@@ -294,15 +336,17 @@
       status.remove();
       var byId0 = {};
       data.movements.forEach(function (mv) { byId0[mv.id] = mv; });
-      if (preselect) {
-        var hit = matchMuscle(data, preselect);
+      var contract = asContract(preselect);
+      if (contract.entityId || contract.name) {
+        var hit = resolveContract(data, contract);
         if (hit && hit.parts) { askPart(panel, sheet, hit, byId0); return; }
         if (hit) { askMovement(panel, sheet, hit, byId0); return; }
+        var label = contract.name || contract.entityId;
         var warn = el('p', 'hbd-note',
-          'العضلة «' + preselect + '» غير موجودة في استوديو الحركة: ما في عضلة ' +
+          'العضلة «' + label + '» غير موجودة في استوديو الحركة: ما في عضلة ' +
           'بالاسم ده ولا مرادف ولا جزء أو كل مطابق ليها في قائمة عضلات النواة، ' +
           'فما حنخترع ليها ربط. دي قائمة عضلات النواة — اختار بنفسك لو عايز:');
-        warn.setAttribute('data-hbd-unmatched', preselect);
+        warn.setAttribute('data-hbd-unmatched', label);
         sheet.appendChild(warn);
       }
       var byId = {};
@@ -328,9 +372,17 @@
       function render(q) {
         list.textContent = '';
         var shown = 0;
+        var S = window.ApexIdentitySearch;
+        var qt = S ? S.tokensOf(q) : (q ? [q] : []);
         all.forEach(function (it) {
-          if (q && it.name.toLowerCase().indexOf(q) < 0 &&
-              !(it.aka || []).some(function (a) { return a.indexOf(q) >= 0; })) return;
+          if (qt.length) {
+            var toks = S ? S.tokensOf(it.name + ' ' + (it.aka || []).join(' '))
+              : [it.name.toLowerCase()];
+            var okQ = qt.every(function (t) {
+              return toks.some(function (x) { return x === t || x.indexOf(t) === 0; });
+            });
+            if (!okQ) return;
+          }
           if (++shown > 120) return;
           var b = el('button', 'hbd-item' + (it.moves.length ? '' : ' none'));
           b.type = 'button';
@@ -338,13 +390,14 @@
           b.appendChild(el('span', 'n', it.moves.length
             ? it.moves.length + (it.moves.length === 1 ? ' حركة' : ' حركات')
             : 'ما عندها حركة في النواة'));
-          b.onclick = function () { askMovement(panel, sheet, it, byId); };
+          b.setAttribute('data-hbd-muscle', it.name);
+          b.onclick = function () { askMovement(panel, sheet, coreEntry(data, it.name, null), byId); };
           list.appendChild(b);
         });
         if (!shown) list.appendChild(el('p', 'hbd-note', 'ما لقينا عضلة بالاسم ده في النواة.'));
         else if (shown > 120) list.appendChild(el('p', 'hbd-note', 'اكتب أكتر عشان تضيّق النتائج.'));
       }
-      search.oninput = function () { render(search.value.trim().toLowerCase()); };
+      search.oninput = function () { render(search.value.trim()); };
       render('');
       search.focus();
     }).catch(function () {
@@ -352,36 +405,14 @@
     });
   }
 
-  /* Fariss 2026-12-30 «لازم يعمل حركة»: mode button must move the
-     selected muscle immediately — no tab, no consent stop, no chooser
-     stop. Strongest real movement plays; part/movement named in status. */
-  function playForMuscle(name) {
+  /* P0 cycle 6: no code-chosen movement. Even the mode entry asks
+     «عايز ياتو حركة؟» — only the student's own pick ever plays. */
+  function playForMuscle(contractOrName) {
+    var contract = asContract(contractOrName);
     snapshotAtlas(); openPanel();
     var panel = document.getElementById('apex-hbd-panel');
     if (!panel) return false;
-    var go = panel.querySelector('#apex-hbd-go'); if (go) go.click();
-    var sheet = el('section', 'hbd-choose');
-    sheet.setAttribute('aria-label', 'تشغيل حركة العضلة المختارة');
-    panel.appendChild(sheet);
-    loadChoiceData().then(function (data) {
-      var byId = {}; data.movements.forEach(function (mv) { byId[mv.id] = mv; });
-      var hit = name ? matchMuscle(data, name) : null;
-      if (hit && hit.parts) hit = hit.parts.filter(function (x) { return x.moves.length; })[0] || hit.parts[0];
-      if (!hit || !hit.moves.length) {
-        sheet.textContent = '';
-        sheet.appendChild(el('p', 'hbd-note', name
-          ? 'العضلة «' + name + '» ما عندها حركة مشغّلة في النواة، فما حنخترع حركة. اختار عضلة من القائمة:'
-          : 'اختر عضلة أولاً من الأطلس أو من القائمة، وحتتحرك طوالي:'));
-        var b = el('button', 'hbd-btn', 'اختر عضلة'); b.type = 'button';
-        b.onclick = function () { sheet.remove(); openChooser(panel); };
-        sheet.appendChild(b); return;
-      }
-      var mv = byId[hit.moves[0].id];
-      playMovement(panel, sheet, hit.name, mv);
-    }).catch(function () {
-      sheet.textContent = '';
-      sheet.appendChild(el('p', 'hbd-note', 'تعذر تحميل خريطة العضلات. اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.'));
-    });
+    openChooser(panel, contract);
     return true;
   }
   function askPart(panel, sheet, hit, byId) {
@@ -443,22 +474,24 @@
         'فما حنخترع ليها حركة. تقدر تشوفها في وضع Explore داخل النواة.'));
       return;
     }
-    if (muscle.moves.length === 1) {
-      sheet.appendChild(el('p', 'hbd-note', 'عندها حركة واحدة بس، بنشغّلها طوالي بدون سؤال.'));
-      playMovement(panel, sheet, muscle.name, byId[muscle.moves[0].id]);
-      return;
-    }
-    sheet.appendChild(el('p', 'hbd-note',
-      'العضلة دي عندها ' + muscle.moves.length + ' حركات — عايز ياتو حركة؟'));
+    sheet.appendChild(el('p', 'hbd-note', muscle.moves.length === 1
+      ? 'عندها حركة واحدة في النواة — اضغطها بنفسك عشان تشتغل، ما في تشغيل تلقائي:'
+      : 'العضلة دي عندها ' + muscle.moves.length + ' حركات — عايز ياتو حركة؟'));
     var list = el('div', 'hbd-list');
     muscle.moves.forEach(function (ref) {
       var mv = byId[ref.id];
       var b = el('button', 'hbd-item'); b.type = 'button';
+      b.setAttribute('data-movement-id', mv.id);
+      if (muscle.id) b.setAttribute('data-entity-id', muscle.id);
+      if (muscle.side) b.setAttribute('data-side', muscle.side);
       b.appendChild(el('span', null, mv.ar));
       var en = el('span', 'en', mv.name); en.style.opacity = '.75'; en.style.fontWeight = '400';
       b.appendChild(en);
       b.appendChild(el('span', 'n', 'جهد ' + Math.round(ref.effort * 100) + '%'));
-      b.onclick = function () { playMovement(panel, sheet, muscle.name, mv); };
+      b.onclick = function () {
+        playMovement(panel, sheet, { entityId: muscle.id || null,
+          side: muscle.side || null, movementId: mv.id, name: muscle.name });
+      };
       list.appendChild(b);
     });
     sheet.appendChild(list);
@@ -493,55 +526,72 @@
       })();
     });
   }
-  function playMovement(panel, sheet, muscleName, mv) {
-    saveState({ muscle: muscleName, movement: mv.id, at: Date.now() });
+  /* P0 cycle 6 root fix. Old code clicked the first text leaf that
+     matched a movement name (starting the core default, e.g.
+     "Lift the head forward"), then treated mere text presence as
+     success. Now: validate the exact {entityId, side, movementId}
+     contract, pause any default, open the list via .pick-move,
+     click only nav.moves' exact button, verify aria-current/current
+     heading. Failure is explicit Arabic and starts nothing else. */
+  function playMovement(panel, sheet, contract) {
+    contract = contract || {};
     sheet.textContent = '';
-    var status = el('p', 'hbd-note', 'بنشغّل «' + mv.ar + '»' + (muscleName ? ' وبنبرز ' + muscleName : '') + '…');
+    var status = el('p', 'hbd-note', 'بنجهّز الحركة المختارة…');
+    status.setAttribute('role', 'status');
     sheet.appendChild(status);
-    var go = panel.querySelector('#apex-hbd-go');
-    if (go) go.click();
-    waitFor(function () {
-      var f = panel.querySelector('#apex-hbd-frame');
-      return f && f.contentDocument && f.contentDocument.body ? f : null;
-    }, 30000).then(function (frame) {
-      if (!frame) throw new Error('frame');
-      var doc = function () { return frame.contentDocument; };
-      return waitFor(function () { return leafByText(doc(), 'Move'); }, 90000)
-        .then(function (moveBtn) {
-          if (!moveBtn) throw new Error('core-load');
-          clickLeaf(doc(), 'Move');
-          return waitFor(function () {
-            return choiceData.movements.some(function (m) { return leafByText(doc(), m.name); });
-          }, 30000);
-        })
-        .then(function (ready) {
-          if (!ready) throw new Error('move-mode');
-          if (!leafByText(doc(), mv.name) || !leafByText(doc(), 'Movements')) {
-            var current = choiceData.movements.filter(function (m) { return leafByText(doc(), m.name); })[0];
-            if (current) clickLeaf(doc(), current.name);
-          }
-          return waitFor(function () { return leafByText(doc(), 'Movements'); }, 15000);
-        })
-        .then(function (listOpen) {
-          if (listOpen) clickLeaf(doc(), mv.name);
-          return waitFor(function () {
-            return leafByText(doc(), mv.name) && (!muscleName || leafByText(doc(), muscleName));
-          }, 30000);
-        })
-        .then(function (shown) {
-          if (!shown) throw new Error('movement');
-          if (muscleName) clickLeaf(doc(), muscleName);
-          sheet.remove();
-        });
-    }).catch(function () {
-      status.textContent = 'ما قدرنا نشغّل الحركة تلقائياً. النواة مفتوحة قدامك: ' +
-        'اختار Move ثم «' + mv.name + '» من قائمة الحركات.';
-      var close = el('button', 'hbd-btn', 'تمام، بشغّلها بنفسي'); close.type = 'button';
+    function failAr(msg) {
+      status.textContent = msg;
+      sheet.setAttribute('data-hbd-play-error', contract.movementId || '');
+      var back = el('button', 'hbd-btn', 'رجوع لاختيار الحركة'); back.type = 'button';
+      back.onclick = function () { sheet.remove(); openChooser(panel, contract); };
+      sheet.appendChild(back);
+      var close = el('button', 'hbd-btn', 'إغلاق'); close.type = 'button';
       close.onclick = function () { sheet.remove(); };
       sheet.appendChild(close);
+    }
+    loadChoiceData().then(function (data) {
+      var S = window.ApexIdentitySearch;
+      if (!S) { failAr('وحدة عقد الحركة ما اتحمّلت، فما حنشغّل أي حركة. حدّث الصفحة وجرّب تاني.'); return; }
+      var verdict = S.validateMovementSelection(data, contract);
+      if (!verdict.ok) { failAr(verdict.errorAr); return; }
+      var mv = verdict.movement;
+      status.textContent = 'بنشغّل «' + mv.ar + '» (' + mv.name + ') فقط…';
+      var go = panel.querySelector('#apex-hbd-go');
+      if (go) go.click();
+      return waitFor(function () {
+        var f = panel.querySelector('#apex-hbd-frame');
+        return f && f.contentDocument && f.contentDocument.body ? f : null;
+      }, 30000).then(function (frame) {
+        if (!frame) { failAr('نواة الحركة ما فتحت، فحركة «' + mv.ar + '» ما اشتغلت. اتأكد من النت أول مرة وجرّب تاني.'); return; }
+        var doc = function () { return frame.contentDocument; };
+        return waitFor(function () { return leafByText(doc(), 'Move'); }, 90000)
+          .then(function (moveBtn) {
+            if (!moveBtn) { failAr('نواة الحركة لسه بتحمّل، فحركة «' + mv.ar + '» ما اشتغلت بعد. استنى التحميل واختارها تاني.'); return null; }
+            clickLeaf(doc(), 'Move');
+            return S.driveCoreMovement(doc(), mv,
+              { side: verdict.contract.side, waitFor: waitFor });
+          })
+          .then(function (result) {
+            if (!result) return;
+            panel.setAttribute('data-hbd-played-movement-id',
+              result.ok ? mv.id : '');
+            panel.setAttribute('data-hbd-play-stage', result.stage);
+            if (!result.ok) {
+              failAr('ما قدرنا نشغّل «' + mv.ar + '» (' + mv.name + ') تلقائياً، ' +
+                'وما شغّلنا أي حركة بديلة. النواة مفتوحة قدامك: اختار Move ثم «' +
+                mv.name + '» بنفسك من قائمة الحركات.');
+              return;
+            }
+            saveState({ entityId: verdict.contract.entityId,
+              side: verdict.contract.side, name: contract.name || null,
+              movementId: mv.id, at: Date.now() });
+            sheet.remove();
+          });
+      });
+    }).catch(function () {
+      failAr('تعذر تحميل خريطة العضلات، فما اشتغلت أي حركة. اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.');
     });
   }
-
   /* Stage 3 (Fariss «نفذ» 2026-12-30): Arabic-first guide in the APEX
      wrapper around the core. The core UI text lives inside its compiled
      bundle (assets/index-*.js + WASM) and its database names must not
@@ -653,7 +703,7 @@
             var t = el('span', null, mv.ar + ' ');
             var en = el('span', 'en', mv.name); t.appendChild(en);
             b.appendChild(t);
-            b.onclick = function () { playMovement(panel, sheet, null, mv); };
+            b.onclick = function () { playMovement(panel, sheet, { entityId: null, side: null, movementId: mv.id }); };
             chips.appendChild(b);
           });
         moveBox.appendChild(chips);

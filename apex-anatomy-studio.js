@@ -361,9 +361,14 @@
     var oldBar = tag(ctl.studio || rescued.old, 'old');
     var offBar = tag(ctl.offline || rescued.off, 'off');
     var viewDock = tag(rescued.viewdock, 'viewdock');
+    /* P0 cycle 6 root cause: after the first build the search input
+       lives in .an-top, not in toolBar — removing .an-top destroyed
+       the live search (with its listeners) on every system switch,
+       so typing produced no suggestions at all. Rescue it first. */
+    var rescuedSearch = root.querySelector(':scope > .an-top input[type=search]');
     root.querySelectorAll(':scope > .an-top,:scope > .an-tray,:scope > .an-drawer,:scope > .an-focus-exit')
       .forEach(function (n) { n.remove(); });
-    var search = toolBar ? toolBar.querySelector('input[type=search]') : null;
+    var search = (toolBar ? toolBar.querySelector('input[type=search]') : null) || rescuedSearch;
 
     var top = el('div', 'an-top');
     if (search) { search.placeholder = 'ابحث عن تركيب…'; top.appendChild(search); }

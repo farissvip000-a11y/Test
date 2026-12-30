@@ -8,5 +8,5 @@ ok(studio.includes('.an-list.an-search-suggest{position:fixed'), 'suggestions ov
 ok(studio.includes('[data-hbd-link]{position:sticky'), 'HBD button sticky reachable');
 ok(desc.includes('/\\brib\\b|\\bcosta\\b/i'), 'rib regex word-boundary (sternocostal safe)');
 ok(desc.includes("part.system === 'muscles'"), 'muscle layer type wins');
-ok(vt.includes("listPanel.classList.add('an-search-suggest')"), 'search opens suggestions');
+ok(vt.includes('an-identity-suggest') && vt.includes('searchEntries'), 'search opens identity suggestions (P0 cycle 6)');
 console.log(`search-card ${p}/${p+f}`); process.exit(f?1:0);
