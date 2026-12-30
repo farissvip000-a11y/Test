@@ -581,7 +581,13 @@
   function textOf(el) { return el ? String(el.textContent || '').trim() : ''; }
   function currentMovementName(doc) {
     var h = doc.querySelector('.pick-move h1');
-    return h ? textOf(h) : null;
+    if (h) return textOf(h);
+    /* .42 root fix (Fariss landscape/tablet: every movement stopped,
+       even online): the core's wide layout has NO .pick-move at all —
+       nav.moves is permanently open and the current movement is only
+       marked aria-current. Waiting for .pick-move waited forever. */
+    var cur = doc.querySelector('nav.moves button.move[aria-current]');
+    return cur ? textOf(cur) : null;
   }
   function isPlaying(doc) {
     var b = doc.querySelector('button.play');
@@ -627,6 +633,7 @@
     return waitFor(function () {
       var pick = doc.querySelector('.pick-move');
       if (pick) return pick;
+      if (navButtons()) return true; /* .42 wide layout: list already open, no .pick-move exists */
       /* Core shell shows mode buttons before the engine is ready; a
          single early Move click is lost. Re-click the exact Move mode
          button (throttled) until Move mode actually mounts. */
@@ -669,7 +676,7 @@
             try { target.scrollIntoView({ block: 'center' }); } catch (e) {}
           }
           target.click();   /* the one movement ever clicked */
-          return waitFor(function () { return verifiedNow() ? true : null; }, 1500) /* .37: lost click retries fast, not after 4s */
+          return waitFor(function () { return verifiedNow() ? true : null; }, 4000) /* .42: core re-render can lag the click on a busy phone; re-clicking early restarts that render. Success still returns the instant it verifies. */
             .then(function (verified) {
               if (!verified) {
                 if (attempt < 2 && !verifiedNow()) return attemptPlay(attempt + 1);
