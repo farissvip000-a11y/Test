@@ -53,7 +53,14 @@
       '.hbd-item .n{margin-inline-start:auto;background:#3a2f5c;border-radius:999px;padding:2px 9px;font-size:12px;white-space:nowrap}' +
       '.hbd-item.none{opacity:.55}' +
       '.hbd-note{color:#cbbfe8;line-height:1.8}' +
-      '.hbd-status{color:#cbbfe8;font-size:13px}';
+      '.hbd-status{color:#cbbfe8;font-size:13px}' +
+      '.hbd-guide{overflow:auto;display:flex;flex-direction:column;gap:10px;padding-bottom:16px}' +
+      '.hbd-guide h4{margin:6px 0 0;font-size:15px}' +
+      '.hbd-guide .en{opacity:.75;font-weight:400;direction:ltr;unicode-bidi:embed}' +
+      '.hbd-chips{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}' +
+      '.hbd-chips .hbd-item{justify-content:flex-start}' +
+      '.hbd-role{display:flex;gap:8px;align-items:baseline;background:#241c3d;border:1px solid #3a2f5c;border-radius:12px;padding:8px 10px}' +
+      '.hbd-role b{white-space:nowrap}';
     document.head.appendChild(s);
   }
   function entryButton() {
@@ -85,6 +92,10 @@
     pick.setAttribute('aria-label', 'اختر عضلة واسأل عن حركاتها');
     pick.onclick = function () { openChooser(panel); };
     head.appendChild(pick);
+    var guide = el('button', 'hbd-btn', 'دليل عربي'); guide.type = 'button';
+    guide.setAttribute('aria-label', 'دليل عربي لواجهة نواة الحركة');
+    guide.onclick = function () { openGuide(panel); };
+    head.appendChild(guide);
     var close = el('button', 'hbd-btn', 'إغلاق'); close.type = 'button';
     close.onclick = function () { open = false; panel.remove(); };
     head.appendChild(close);
@@ -293,7 +304,7 @@
   }
   function playMovement(panel, sheet, muscleName, mv) {
     sheet.textContent = '';
-    var status = el('p', 'hbd-note', 'بنشغّل «' + mv.ar + '» وبنبرز ' + muscleName + '…');
+    var status = el('p', 'hbd-note', 'بنشغّل «' + mv.ar + '»' + (muscleName ? ' وبنبرز ' + muscleName : '') + '…');
     sheet.appendChild(status);
     var go = panel.querySelector('#apex-hbd-go');
     if (go) go.click();
@@ -322,12 +333,12 @@
         .then(function (listOpen) {
           if (listOpen) clickLeaf(doc(), mv.name);
           return waitFor(function () {
-            return leafByText(doc(), mv.name) && leafByText(doc(), muscleName);
+            return leafByText(doc(), mv.name) && (!muscleName || leafByText(doc(), muscleName));
           }, 30000);
         })
         .then(function (shown) {
           if (!shown) throw new Error('movement');
-          clickLeaf(doc(), muscleName);
+          if (muscleName) clickLeaf(doc(), muscleName);
           sheet.remove();
         });
     }).catch(function () {
@@ -338,7 +349,184 @@
       sheet.appendChild(close);
     });
   }
+
+  /* Stage 3 (Fariss «نفذ» 2026-12-30): Arabic-first guide in the APEX
+     wrapper around the core. The core UI text lives inside its compiled
+     bundle (assets/index-*.js + WASM) and its database names must not
+     change, so the wrapper arabizes around it: modes and the 59
+     movements are Arabic buttons here that drive the core by its own
+     English labels; layers/roles/speed/weight/side/messages are
+     explained Arabic-first with the English word beside, so what Fariss
+     sees inside the core is already understood. Nothing invented: mode,
+     layer and movement names are the core's own (extracted/audited). */
+  var MODES = [
+    ['الاستكشاف', 'Explore', 'دوّر الجسم، اضغط أي تركيب لاسمه، وقشّر الطبقات.'],
+    ['الحركة', 'Move', 'الحركات الـ59 بأدوار العضلات وتوقيتها.'],
+    ['الدم', 'Blood', 'تتبّع جريان الدم في الأوعية والقلب.'],
+    ['الإشارات', 'Signals', 'تتبّع إشارة العصب من الدماغ إلى العضلة.']
+  ];
+  var LAYERS_AR = [
+    ['الجلد', 'Skin'], ['الدهن', 'Fat'], ['اللفافة', 'Fascia'],
+    ['العضلات', 'Muscles'], ['العظام', 'Bones'], ['المفاصل', 'Joints'],
+    ['الأوعية', 'Vessels'], ['الأعصاب', 'Nerves'], ['الأعضاء', 'Organs'],
+    ['اللمفي', 'Lymph']
+  ];
+  var ROLES_AR = [
+    ['تقصير', 'Shortening', 'العضلة تقصر وتسمك وهي تشدّ الحركة.'],
+    ['تثبيت', 'Holding', 'العضلة ثابتة الطول تمسك الوضع ضد الجاذبية.'],
+    ['إطالة متحكّمة', 'Lengthening', 'العضلة تطول وهي تشدّ، فتتحكم في العودة.'],
+    ['تمدد', 'Stretching', 'عضلة معاكسة تُمدّ ولا تشدّ.'],
+    ['راحة', 'Resting', 'لا عمل يذكر في هذه اللحظة.']
+  ];
+  var REGION_AR = {
+    'Neck': 'الرقبة', 'Shoulder blade': 'لوح الكتف', 'Shoulder': 'الكتف',
+    'Elbow and forearm': 'المرفق والساعد', 'Wrist and hand': 'الرسغ واليد',
+    'Trunk and breathing': 'الجذع والتنفس', 'Hip': 'الورك', 'Knee': 'الركبة',
+    'Ankle and foot': 'الكاحل والقدم', 'Jaw and throat': 'الفك والحلق',
+    'Whole body': 'الجسم كله'
+  };
+  function driveMode(panel, sheet, modeEn) {
+    sheet.textContent = '';
+    var status = el('p', 'hbd-note', 'بنفتح وضع «' + modeEn + '» في النواة…');
+    sheet.appendChild(status);
+    var go = panel.querySelector('#apex-hbd-go');
+    if (go) go.click();
+    waitFor(function () {
+      var f = panel.querySelector('#apex-hbd-frame');
+      return f && f.contentDocument && f.contentDocument.body ? f : null;
+    }, 30000).then(function (frame) {
+      if (!frame) throw new Error('frame');
+      return waitFor(function () { return leafByText(frame.contentDocument, modeEn); }, 90000)
+        .then(function (btn) {
+          if (!btn) throw new Error('mode');
+          clickLeaf(frame.contentDocument, modeEn);
+          sheet.remove();
+        });
+    }).catch(function () {
+      status.textContent = 'ما قدرنا نفتح الوضع تلقائياً. النواة مفتوحة قدامك: اضغط «' + modeEn + '» تحت.';
+      var close = el('button', 'hbd-btn', 'تمام'); close.type = 'button';
+      close.onclick = function () { sheet.remove(); };
+      sheet.appendChild(close);
+    });
+  }
+  function openGuide(panel) {
+    if (panel.querySelector('.hbd-choose')) return;
+    var sheet = el('section', 'hbd-choose');
+    sheet.setAttribute('aria-label', 'دليل عربي لواجهة نواة الحركة');
+    var top = el('div'); top.style.display = 'flex'; top.style.gap = '8px'; top.style.alignItems = 'center';
+    top.appendChild(el('h3', null, 'دليل عربي — واجهة النواة'));
+    var sp = el('span'); sp.style.flex = '1'; top.appendChild(sp);
+    var back = el('button', 'hbd-btn', 'رجوع'); back.type = 'button';
+    back.onclick = function () { sheet.remove(); };
+    top.appendChild(back);
+    sheet.appendChild(top);
+    var body = el('div', 'hbd-guide');
+    sheet.appendChild(body);
+    panel.appendChild(sheet);
+
+    body.appendChild(el('h4', null, 'الأوضاع الأربعة — اضغط ويفتح في النواة'));
+    var modeChips = el('div', 'hbd-chips');
+    MODES.forEach(function (m) {
+      var b = el('button', 'hbd-item'); b.type = 'button';
+      b.setAttribute('data-hbd-mode', m[1]);
+      var t = el('span', null, m[0] + ' ');
+      var en = el('span', 'en', m[1]); t.appendChild(en);
+      b.appendChild(t);
+      b.onclick = function () { driveMode(panel, sheet, m[1]); };
+      modeChips.appendChild(b);
+      var note = el('p', 'hbd-note', m[0] + ': ' + m[2]);
+      note.style.margin = '0';
+      modeChips.appendChild(note);
+    });
+    body.appendChild(modeChips);
+
+    body.appendChild(el('h4', null, 'الحركات الـ59 — بالعربي، اضغط وتشتغل في النواة'));
+    var moveBox = el('div', null);
+    moveBox.appendChild(el('p', 'hbd-note', 'بنزّل قائمة الحركات من النواة…'));
+    body.appendChild(moveBox);
+    loadChoiceData().then(function (data) {
+      moveBox.textContent = '';
+      var regions = [];
+      data.movements.forEach(function (mv) {
+        if (regions.indexOf(mv.region) < 0) regions.push(mv.region);
+      });
+      regions.forEach(function (region) {
+        moveBox.appendChild(el('h4', null,
+          (REGION_AR[region] || region) + ' — ' + region));
+        var chips = el('div', 'hbd-chips');
+        data.movements.filter(function (mv) { return mv.region === region; })
+          .forEach(function (mv) {
+            var b = el('button', 'hbd-item'); b.type = 'button';
+            b.setAttribute('data-hbd-movement', mv.id);
+            var t = el('span', null, mv.ar + ' ');
+            var en = el('span', 'en', mv.name); t.appendChild(en);
+            b.appendChild(t);
+            b.onclick = function () { playMovement(panel, sheet, null, mv); };
+            chips.appendChild(b);
+          });
+        moveBox.appendChild(chips);
+      });
+    }).catch(function () {
+      moveBox.textContent = '';
+      moveBox.appendChild(el('p', 'hbd-note',
+        'تعذر تحميل قائمة الحركات. اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.'));
+    });
+
+    body.appendChild(el('h4', null, 'الطبقات — في وضع الاستكشاف Explore'));
+    body.appendChild(el('p', 'hbd-note',
+      'داخل النواة أسماء الطبقات بالإنجليزي؛ دي ترجمتها بالترتيب من السطحي للعميق. ' +
+      'اختار طبقة واحدة أو قشّر بالمنزلق من الجلد للعظام. العظام وحدها: اضغط Bones ثم وضع الحركة Move.'));
+    var layerChips = el('div', 'hbd-chips');
+    LAYERS_AR.forEach(function (l) {
+      var d = el('div', 'hbd-role');
+      d.appendChild(el('b', null, l[0]));
+      var en = el('span', 'en', l[1]); d.appendChild(en);
+      layerChips.appendChild(d);
+    });
+    body.appendChild(layerChips);
+
+    body.appendChild(el('h4', null, 'أدوار العضلة أثناء الحركة'));
+    body.appendChild(el('p', 'hbd-note',
+      'جنب كل عضلة في النواة دورها ونسبة جهدها. النسبة تقدير تعليمي لوزن في اليد، ' +
+      'كنسبة من أقصى كل عضلة — ما قياس.'));
+    ROLES_AR.forEach(function (r) {
+      var d = el('div', 'hbd-role');
+      d.appendChild(el('b', null, r[0]));
+      var en = el('span', 'en', r[1]); d.appendChild(en);
+      d.appendChild(el('span', null, r[2]));
+      body.appendChild(d);
+    });
+
+    body.appendChild(el('h4', null, 'السرعة والوزن والجهة — داخل وضع الحركة Move'));
+    [
+      ['السرعة', 'Speed', '¼× ربع السرعة، ½× نصفها، 1× الطبيعية. الافتراضي 1×.'],
+      ['الوزن', 'Weight', 'No weight بدون وزن، Light خفيف (الافتراضي)، Heavy ثقيل. الوزن يرفع نسب الجهد.'],
+      ['الجهة', 'Side', 'Left يسار (الافتراضي)، Right يمين. حركات الجسم كله والجهتين ما عندها جهة.'],
+      ['المراحل', 'Move / Hold / Return', 'حركة، ثم ثبات في الذروة، ثم عودة متحكّمة — العودة ما سقوط.'],
+      ['إيقاف وتشغيل', 'Pause / Play', 'أوقف الحركة ومرّر على المسار بنفسك لتشوف الأدوار لحظة بلحظة.']
+    ].forEach(function (r) {
+      var d = el('div', 'hbd-role');
+      d.appendChild(el('b', null, r[0]));
+      var en = el('span', 'en', r[1]); d.appendChild(en);
+      d.appendChild(el('span', null, r[2]));
+      body.appendChild(d);
+    });
+
+    body.appendChild(el('h4', null, 'رسائل النواة بالعربي'));
+    [
+      '«Movements» = قائمة الحركات. «Search the body» = ابحث في الجسم بالاسم الإنجليزي.',
+      '«Settings» = الإعدادات: التفاصيل Lighter أخف للهاتف، وFinest أدق وأثقل.',
+      '«Lets go and is stretched» = عضلات معاكسة ترتخي وتتمدد أثناء الحركة.',
+      'أثناء التحميل تظهر نسبة مئوية — النواة تنزّل حزمها مرة ثم تعمل من الكاش أوفلاين.',
+      'أسماء العضلات والعظام داخل النواة بالإنجليزي كما هي في قاعدة بياناتها؛ ' +
+        'البحث والبطاقات العربية الكاملة في أطلس APEX، والربط بينهما بالاسم الدقيق فقط.'
+    ].forEach(function (t) {
+      var p = el('p', 'hbd-note', t); p.style.margin = '0';
+      body.appendChild(p);
+    });
+  }
   window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle,
     matchMuscle: matchMuscle, normName: normName,
-    src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser };
+    src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, guide: openGuide,
+    modes: MODES, layersAr: LAYERS_AR, rolesAr: ROLES_AR };
 })();
