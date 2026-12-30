@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "9da6686a830adfdce994a5733593ecc933bbc60f",
+ "zolai_report_path": "outbox/report-10-muscle-identity-aliases-2026-12-30.md",
+ "report_committed_at": "2026-12-30T03:52:34Z",
+ "report_content_sha": "ea07aa3c66e7ddd806a9e388b85e077ebf86a193ef1490fbc7ff8fd64ea3bd6b",
+ "report_blob_sha": "6fe3168407438724a3658f5d73c1a6c3a4426b56",
+ "gate_checked_at": "2026-12-30T05:52:36.632560+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
