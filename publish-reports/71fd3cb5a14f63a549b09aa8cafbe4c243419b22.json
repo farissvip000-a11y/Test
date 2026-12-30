@@ -1,0 +1,20 @@
+{
+ "zolai_report_commit": "71fd3cb5a14f63a549b09aa8cafbe4c243419b22",
+ "zolai_report_path": "outbox/report-10-part-resolve-2026-12-30.md",
+ "report_content_sha": "8624f905398f2b10a81b5c009e76ff0454134d344fc82d9de7fdcfc1a2393cce",
+ "gate_checked_at": "2026-12-30T06:17:31.071228+00:00",
+ "zolai_verification": "direct-api push result + base-branch anchor",
+ "version": "v10.20261230.25",
+ "base_commit": "758a538a3c2d0fd080c779141ba97eff7de66e5a",
+ "build_identity": {
+  "main_sw_version": "10.20261230.25"
+ },
+ "cache_checks": {
+  "main_sw_version": "10.20261230.25"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "part-resolve 11/11, 677/683; device unverified",
+  "report_path": "outbox/report-10-part-resolve-2026-12-30.md"
+ }
+}
