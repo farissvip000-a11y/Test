@@ -1,0 +1,16 @@
+{
+ "zolai_report_commit": "9198bbf54a51250fed47639ee2219d67ffcc8471",
+ "zolai_report_path": "outbox/report-10-merge-stage53-2026-12-30.md",
+ "report_content_sha": "0d328b49916a26f6afc044431ca380d89db001c5aa27f48beaafc2c23db19a49",
+ "gate_checked_at": "2026-12-30T04:05:51.022241+00:00",
+ "zolai_verification": "direct-api (push read-back) + base-branch anchor",
+ "version": "v10.20261230.7",
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-merge-stage53-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
