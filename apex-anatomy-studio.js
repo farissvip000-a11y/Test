@@ -363,8 +363,8 @@
       grid.textContent = '';
       var nav = window.__anatomyNav; if (!nav) return;
       nav.systems.forEach(function (sy) {
-        var name = sy.en, meta = SYS_ICON[name] || ['systems', 'bone'];
-        var b = el('button', null, icon(meta[0], CLASS.pal[meta[1]]) + '<span dir="ltr">' + name + '</span>');
+        var name = sy.en, label = sy.ar || sy.en, meta = SYS_ICON[name] || ['systems', 'bone'];
+        var b = el('button', null, icon(meta[0], CLASS.pal[meta[1]]) + '<span>' + label + '</span> <span dir="ltr" style="font-size:11px;opacity:.65">' + name + '</span>');
         b.type = 'button'; b.setAttribute('aria-pressed', String(sy.k === nav.current));
         b.onclick = function () { nav.open(sy.k); setTimeout(paintSystems, 350); closeDrawers(); };
         grid.appendChild(b);
@@ -376,13 +376,13 @@
       subBox.textContent = ''; jointBox.textContent = '';
       var nav = window.__anatomyNav; if (!nav) return;
       nav.packs.forEach(function (pk) {
-        var b = el('button', null, pk.en); b.type = 'button';
+        var b = el('button', null, pk.ar || pk.en); b.type = 'button';
         b.setAttribute('aria-pressed', String(pk.id === nav.pack));
         b.onclick = function () { nav.open(nav.current, pk.id); closeDrawers(); };
         subBox.appendChild(b);
       });
       nav.joints.forEach(function (j) {
-        var b = el('button', null, '🦴 ' + j.en); b.type = 'button';
+        var b = el('button', null, '🦴 ' + (j.ar || j.en)); b.type = 'button';
         b.onclick = function () { nav.focusJoint(j.id); closeDrawers(); };
         jointBox.appendChild(b);
       });
@@ -398,7 +398,7 @@
     dSys.appendChild(el('h3', null, 'المفاصل'));
     dSys.appendChild(jointBox);
     /* Layers: depth slider over real layer toggles + original layer bar */
-    var dLay = drawer('layers', 'الطبقات — من السطحي إلى العميق');
+    var dLay = drawer('layers', 'الطبقات — إظهار/تعتيم/إخفاء');
     function syncDepth() { /* منزلق العمق أُلغي: مكرر مع الوصفات والمختار */ }
     window.__apexSyncDepth = syncDepth;
     /* Fariss 2026-12-28: clear Layers button — he chooses which layers show.
@@ -789,7 +789,7 @@
     var viewsBox2 = ctl.views || wrap.querySelector('.an-views');
     if (viewsBox2) dTools.appendChild(viewsBox2);
     if (ctl.cube) dTools.appendChild(ctl.cube);
-    var listBox = wrap.querySelector('.an-list');
+    var listBox = wrap.querySelector('.an-list:not([data-anatomy-regions])');
     if (listBox) dTools.appendChild(listBox);
     wrap.querySelectorAll(':scope > div').forEach(function (d) {
       if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.hasAttribute('data-anatomy-regions')) dTools.appendChild(d);
@@ -829,7 +829,7 @@
         else toolsGroups.unverified.body.appendChild(n);
         return; }
       if ((n.classList && n.classList.contains('an-cube-wrap')) || (n.querySelector && n.querySelector('.an-cube-wrap'))) { n.remove(); return; } /* stage 4: A/P/R/L/S/I cube duplicates أمامي/خلفي/جانب/علوي */
-      if (n.classList && (n.classList.contains('an-views') || n.classList.contains('an-list'))) {
+      if (n.classList && (n.classList.contains('an-views') || (n.classList.contains('an-list') && !n.hasAttribute('data-anatomy-regions')))) {
         toolsGroups.view.body.appendChild(n); return;
       }
       if (n.id === 'decisive-spotter') { toolsGroups.study.body.appendChild(n); return; }
