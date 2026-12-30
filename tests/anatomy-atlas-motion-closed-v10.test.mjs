@@ -26,8 +26,9 @@ ok(!desc.includes('شغّل الفعل'), 'describe card has no play-action');
 // 2) identity link both ways, exact only
 ok(vt.includes('افتحها في الحركة المتناسقة') && vt.includes('openHbdStudio(oi.k)'),
   'card identity link by proven OI key');
-ok(hbd.includes('openForMuscle') && hbd.includes('غير مطابقة بالاسم الدقيق'),
-  'unmatched muscle said plainly, no invented link');
+ok(hbd.includes('openForMuscle') && hbd.includes('غير موجودة في استوديو الحركة') &&
+  !hbd.includes('غير مطابقة بالاسم'),
+  'absent muscle said plainly with reason, no invented link');
 ok(hbd.includes('افتحها في الأطلس') && hbd.includes('hasPartExact'),
   'reverse link only where exact atlas match proven');
 ok(vt.includes('hasPartExact') && vt.includes('openPartByName'),
@@ -45,13 +46,29 @@ const keys = Object.keys(D);
 const exact = keys.filter((k) => core.has(norm(k)));
 const withMoves = exact.filter((k) => core.get(norm(k)) > 0);
 const noMove = exact.filter((k) => core.get(norm(k)) === 0);
+const unmatched = keys.filter((k) => !core.has(norm(k)));
+const aliases = data.aliases || {};
+const aliasResolved = unmatched.filter((k) => aliases[norm(k)]);
+const byRel = {};
+for (const k of aliasResolved) byRel[aliases[norm(k)].rel] = (byRel[aliases[norm(k)].rel] || 0) + 1;
+const badTargets = Object.entries(aliases).flatMap(([k, v]) =>
+  v.core.filter((c) => !core.has(norm(c))).map((c) => k + '->' + c));
 console.log('OI keys', keys.length, 'exact', exact.length,
   'withMoves', withMoves.length, 'noMove', noMove.length,
-  'unmatched', keys.length - exact.length);
+  'aliasResolved', aliasResolved.length, JSON.stringify(byRel),
+  'unresolved', unmatched.length - aliasResolved.length);
 ok(keys.length === 259 && exact.length === 163 && withMoves.length === 130 &&
   noMove.length === 33, 'identity coverage 163/259 exact (130 moves, 33 none)');
-ok(!core.has(norm('deltoid')) && core.has(norm('biceps brachii')),
-  'deltoid unmatched (heads only in core), biceps exact');
+ok(unmatched.length === 96 && aliasResolved.length === 96 &&
+  byRel.synonym === 42 && byRel['part-of'] === 49 && byRel.split === 5 &&
+  badTargets.length === 0,
+  'all 96 formerly unmatched classified: 42 synonym, 49 part-of, 5 split, targets exist');
+ok(aliases[norm('deltoid')].core.length === 3 &&
+  aliases[norm('bucinator')].core[0] === 'Buccinator' &&
+  aliases[norm('flexor accessorius')].core[0] === 'Quadratus plantae' &&
+  aliases[norm('iliococcygeus')].core[0] === 'Levator ani' &&
+  core.has(norm('biceps brachii')),
+  'deltoid split into 3 heads, documented synonyms/part-of, biceps exact');
 const names = JSON.parse(read('anatomy/names.json'));
 const atlasEn = new Set(Object.values(names).map((v) => String(v.en || '').toLowerCase()));
 const coreNames = [...Object.keys(data.muscles), ...data.noMovement];

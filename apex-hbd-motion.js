@@ -132,21 +132,49 @@
      movement definitions (work lists) by
      scripts/build-hbd-muscle-movements.mjs — no invented movement, and a
      muscle with no driven movement in the core is said so plainly. */
-  /* Identity link (stage 5): exact normalized English name only.
-     Atlas «Deltoid» vs core «Front/Middle/Rear deltoid» is NOT a
-     proven match and is said so plainly — never invented. */
+  /* Identity link: exact normalized English name first, then the
+     documented alias table in muscle-movements.json (Fariss
+     2026-12-30, muscles reported unmatched by name): synonym =
+     same muscle another name, part-of = atlas part / core whole,
+     split = atlas whole / core parts (UI asks which part). The
+     relation is stated to the student; a name with no exact,
+     synonym, part or whole in the core is said plainly «غير موجودة
+     في استوديو الحركة» with the reason — never invented. */
   function normName(t) {
     return String(t || '').toLowerCase().replace(/\((right|left)\)/g, '')
       .replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function coreEntry(data, coreName) {
+    return { name: coreName, moves: data.muscles[coreName] || [] };
   }
   function matchMuscle(data, name) {
     var want = normName(name);
     if (!want || !data) return null;
     var names = Object.keys(data.muscles);
     for (var i = 0; i < names.length; i++)
-      if (normName(names[i]) === want) return { name: names[i], moves: data.muscles[names[i]] };
+      if (normName(names[i]) === want) return coreEntry(data, names[i]);
     for (var j = 0; j < data.noMovement.length; j++)
-      if (normName(data.noMovement[j]) === want) return { name: data.noMovement[j], moves: [] };
+      if (normName(data.noMovement[j]) === want) return coreEntry(data, data.noMovement[j]);
+    var al = data.aliases && data.aliases[want];
+    if (al) {
+      if (al.core.length === 1) {
+        var hit = coreEntry(data, al.core[0]);
+        hit.rel = al.rel; hit.atlasName = name;
+        return hit;
+      }
+      return { parts: al.core.map(function (c) { return coreEntry(data, c); }),
+        rel: al.rel, atlasName: name };
+    }
+    return null;
+  }
+  function relNote(muscle) {
+    if (!muscle.rel || !muscle.atlasName) return null;
+    if (muscle.rel === 'synonym')
+      return 'الاسم في الأطلس «' + muscle.atlasName + '» وفي استوديو الحركة «' +
+        muscle.name + '» — نفس العضلة باسم تاني.';
+    if (muscle.rel === 'part-of')
+      return '«' + muscle.atlasName + '» جزء من «' + muscle.name +
+        '»، والاستوديو يشغّل «' + muscle.name + '» كاملة، فالحركات الجاية حركاتها هي.';
     return null;
   }
   function openForMuscle(name) {
@@ -181,9 +209,11 @@
       data.movements.forEach(function (mv) { byId0[mv.id] = mv; });
       if (preselect) {
         var hit = matchMuscle(data, preselect);
+        if (hit && hit.parts) { askPart(panel, sheet, hit, byId0); return; }
         if (hit) { askMovement(panel, sheet, hit, byId0); return; }
         var warn = el('p', 'hbd-note',
-          'العضلة «' + preselect + '» غير مطابقة بالاسم الدقيق لأي عضلة في نواة الحركة، ' +
+          'العضلة «' + preselect + '» غير موجودة في استوديو الحركة: ما في عضلة ' +
+          'بالاسم ده ولا مرادف ولا جزء أو كل مطابق ليها في قائمة عضلات النواة، ' +
           'فما حنخترع ليها ربط. دي قائمة عضلات النواة — اختار بنفسك لو عايز:');
         warn.setAttribute('data-hbd-unmatched', preselect);
         sheet.appendChild(warn);
@@ -197,14 +227,23 @@
       sheet.appendChild(search);
       var list = el('div', 'hbd-list');
       sheet.appendChild(list);
+      var aka = {};
+      Object.keys(data.aliases || {}).forEach(function (k) {
+        data.aliases[k].core.forEach(function (c) {
+          (aka[c] = aka[c] || []).push(k);
+        });
+      });
       var all = Object.keys(data.muscles).sort().map(function (n) {
-        return { name: n, moves: data.muscles[n] };
-      }).concat(data.noMovement.map(function (n) { return { name: n, moves: [] }; }));
+        return { name: n, moves: data.muscles[n], aka: aka[n] || [] };
+      }).concat(data.noMovement.map(function (n) {
+        return { name: n, moves: [], aka: aka[n] || [] };
+      }));
       function render(q) {
         list.textContent = '';
         var shown = 0;
         all.forEach(function (it) {
-          if (q && it.name.toLowerCase().indexOf(q) < 0) return;
+          if (q && it.name.toLowerCase().indexOf(q) < 0 &&
+              !(it.aka || []).some(function (a) { return a.indexOf(q) >= 0; })) return;
           if (++shown > 120) return;
           var b = el('button', 'hbd-item' + (it.moves.length ? '' : ' none'));
           b.type = 'button';
@@ -225,6 +264,32 @@
       status.textContent = 'تعذر تحميل خريطة العضلات. اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.';
     });
   }
+  function askPart(panel, sheet, hit, byId) {
+    sheet.textContent = '';
+    var top = el('div'); top.style.display = 'flex'; top.style.gap = '8px'; top.style.alignItems = 'center';
+    var title = el('h3', null, hit.atlasName); title.style.direction = 'ltr';
+    top.appendChild(title);
+    var sp = el('span'); sp.style.flex = '1'; top.appendChild(sp);
+    var back = el('button', 'hbd-btn', 'رجوع'); back.type = 'button';
+    back.onclick = function () { sheet.remove(); openChooser(panel); };
+    top.appendChild(back);
+    sheet.appendChild(top);
+    sheet.appendChild(el('p', 'hbd-note',
+      'العضلة دي في استوديو الحركة مقسمة أجزاء، وكل جزء بيتحرك براه — عايز ياتو جزء؟'));
+    var list = el('div', 'hbd-list');
+    hit.parts.forEach(function (part) {
+      var b = el('button', 'hbd-item' + (part.moves.length ? '' : ' none'));
+      b.type = 'button';
+      b.setAttribute('data-hbd-part', part.name);
+      b.appendChild(el('span', 'en', part.name));
+      b.appendChild(el('span', 'n', part.moves.length
+        ? part.moves.length + (part.moves.length === 1 ? ' حركة' : ' حركات')
+        : 'ما عندها حركة في النواة'));
+      b.onclick = function () { askMovement(panel, sheet, part, byId); };
+      list.appendChild(b);
+    });
+    sheet.appendChild(list);
+  }
   function askMovement(panel, sheet, muscle, byId) {
     sheet.textContent = '';
     var top = el('div'); top.style.display = 'flex'; top.style.gap = '8px'; top.style.alignItems = 'center';
@@ -235,6 +300,8 @@
     back.onclick = function () { sheet.remove(); openChooser(panel); };
     top.appendChild(back);
     sheet.appendChild(top);
+    var rn = relNote(muscle);
+    if (rn) sheet.appendChild(el('p', 'hbd-note', rn));
     if (window.__anatomy && window.__anatomy.hasPartExact &&
         window.__anatomy.hasPartExact(muscle.name)) {
       var toAtlas = el('button', 'hbd-btn', 'افتحها في الأطلس'); toAtlas.type = 'button';

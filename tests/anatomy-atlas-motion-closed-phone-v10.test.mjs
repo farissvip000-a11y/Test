@@ -110,7 +110,7 @@ try{
    let g=await ev(GEO); console.log(label+' closed '+JSON.stringify(g));
    check(g.coverPx===0,label+' bars cover model px='+g.coverPx);
    check(g.horizOverflow<=0,label+' horizOverflow='+g.horizOverflow);
-   for(const id of ['systems','layers','tools','more']){
+   for(const id of ['systems','layers','tools']){ // stage4: tray 3, المزيد deleted
      await ev(`document.querySelector('[data-tray="${id}"]').click()`); await sleep(500);
      g=await ev(GEO); console.log(label+' '+id+' '+JSON.stringify(g));
      check(g.drawersOpen.length===1&&g.drawersOpen[0]===id,label+' one drawer '+id+' got '+g.drawersOpen);
@@ -157,7 +157,7 @@ try{
  check(/Biceps brachii/.test(sheet.text),'sheet names the muscle');
  check(sheet.moves.length===5,'biceps 5 movements offered, got '+sheet.moves.length);
  check(sheet.atlasBack===0,'no reverse link without exact atlas match (biceps heads only)');
- // unmatched muscle said plainly (Deltoid has no exact core entry)
+ // Deltoid: atlas whole, core parts -> UI asks which part
  await ev(`document.querySelector('#apex-hbd-panel .hbd-head .hbd-btn:last-child')?.click()`);
  await sleep(400);
  // reverse link where exact atlas match is proven (Brachioradialis)
@@ -174,10 +174,13 @@ try{
  console.log('deltoid card '+JSON.stringify(dcard));
  if(dcard.link===1){
    await ev(`[...document.querySelectorAll('button')].find(b=>/افتحها في الحركة المتناسقة/.test(b.textContent)).click()`);
-   await waitFor('hbd unmatched',`/ما لقينا|غير مطابقة|ما عندها/.test(document.querySelector('.hbd-choose')?.textContent||'')`,30000);
-   const un=await ev(`document.querySelector('.hbd-choose').textContent.replace(/\\s+/g,' ').slice(0,260)`);
-   console.log('unmatched sheet '+un);
-   check(/Deltoid/i.test(un),'unmatched sheet names muscle plainly');
+   await waitFor('hbd deltoid parts',`/عايز ياتو جزء؟/.test(document.querySelector('.hbd-choose')?.textContent||'')`,30000);
+   const un=await ev(`(()=>{const s=document.querySelector('.hbd-choose');return {text:s.textContent.replace(/\\s+/g,' ').slice(0,300),parts:[...s.querySelectorAll('[data-hbd-part]')].map(b=>b.getAttribute('data-hbd-part'))};})()`);
+   console.log('deltoid sheet '+JSON.stringify(un));
+   check(/deltoid/i.test(un.text),'deltoid sheet names muscle');
+   check(un.parts.length===3,'deltoid asks which of 3 parts, got '+un.parts.length);
+   await ev(`document.querySelector('[data-hbd-part="Middle deltoid"]').click()`);
+   await waitFor('hbd middle deltoid question',`/عايز ياتو حركة؟/.test(document.querySelector('.hbd-choose')?.textContent||'')`,30000);
  }
  check(browser.events.errors.length===0,'console errors: '+browser.events.errors.slice(0,3).join(' | '));
 }catch(e){failures.push(String(e&&e.message||e));}
