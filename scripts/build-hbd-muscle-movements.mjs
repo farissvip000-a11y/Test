@@ -116,11 +116,132 @@ for (const [whole, parts] of Object.entries(SPLIT_WHOLES))
   if (!parts.every((p) => muscles[p])) throw new Error('split parts missing for ' + whole);
 const noMovement = named.filter((n) => !muscles[n] && !SPLIT_WHOLES[n]).sort();
 
+/* Atlas OI key -> core muscle identity (Fariss 2026-12-30: «في عضلات
+   بقول لي غير مطابقة بالاسم»). Every one of the 96 atlas keys that
+   had no exact core name is classified, none invented:
+   synonym = same muscle, different name/word order/spelling
+   (e.g. bucinator=Buccinator, flexor accessorius=Quadratus plantae,
+   splenius colli=Splenius cervicis, gemellus superior=Superior
+   gemellus); part-of = atlas names a part, core drives the whole
+   (e.g. semispinalis capitis -> Semispinalis, iliococcygeus ->
+   Levator ani); split = atlas names the whole, core drives its
+   parts and the UI asks which part (deltoid, trapezius,
+   pectoralis major, triceps brachii, quadriceps femoris).
+   The relation is shown to the student, never hidden. */
+const ALIASES = {
+  "pectoralis major": { core: ["Upper pectoralis major", "Lower pectoralis major"], rel: 'split' },
+  "deltoid": { core: ["Front deltoid", "Middle deltoid", "Rear deltoid"], rel: 'split' },
+  "trapezius": { core: ["Upper trapezius", "Middle trapezius", "Lower trapezius"], rel: 'split' },
+  "descending part of trapezius": { core: ["Upper trapezius"], rel: 'synonym' },
+  "transverse part of trapezius": { core: ["Middle trapezius"], rel: 'synonym' },
+  "ascending part of trapezius": { core: ["Lower trapezius"], rel: 'synonym' },
+  "triceps brachii": { core: ["Triceps, long head", "Triceps, short heads"], rel: 'split' },
+  "abductor digiti minimi of hand": { core: ["Abductor digiti minimi of the hand"], rel: 'synonym' },
+  "flexor digiti minimi brevis of hand": { core: ["Flexor digiti minimi of the hand"], rel: 'synonym' },
+  "opponens digiti minimi of hand": { core: ["Opponens digiti minimi of the hand"], rel: 'synonym' },
+  "lumbricals of hand": { core: ["Lumbricals of the hand"], rel: 'synonym' },
+  "dorsal interossei of hand": { core: ["Dorsal interossei of the hand"], rel: 'synonym' },
+  "palmar interossei of hand": { core: ["Palmar interossei"], rel: 'synonym' },
+  "external intercostal": { core: ["External intercostals"], rel: 'synonym' },
+  "internal intercostal": { core: ["Internal intercostals"], rel: 'synonym' },
+  "innermost intercostal": { core: ["Innermost intercostals"], rel: 'synonym' },
+  "semispinalis capitis": { core: ["Semispinalis"], rel: 'part-of' },
+  "semispinalis cervicis": { core: ["Semispinalis"], rel: 'part-of' },
+  "semispinalis thoracis": { core: ["Semispinalis"], rel: 'part-of' },
+  "iliocostalis lumborum": { core: ["Iliocostalis"], rel: 'part-of' },
+  "iliocostalis thoracis": { core: ["Iliocostalis"], rel: 'part-of' },
+  "iliocostalis cervicis": { core: ["Iliocostalis"], rel: 'part-of' },
+  "longissimus thoracis": { core: ["Longissimus"], rel: 'part-of' },
+  "longissimus cervicis": { core: ["Longissimus"], rel: 'part-of' },
+  "longissimus capitis": { core: ["Longissimus"], rel: 'part-of' },
+  "spinalis thoracis": { core: ["Spinalis"], rel: 'part-of' },
+  "cervical rotator": { core: ["Rotatores"], rel: 'part-of' },
+  "thoracic rotator": { core: ["Rotatores"], rel: 'part-of' },
+  "lumbar rotator": { core: ["Rotatores"], rel: 'part-of' },
+  "interspinalis thoracis": { core: ["Interspinales"], rel: 'part-of' },
+  "interspinales cervicis": { core: ["Interspinales"], rel: 'part-of' },
+  "interspinales lumborum": { core: ["Interspinales"], rel: 'part-of' },
+  "anterior cervical intertransversarii": { core: ["Intertransversarii"], rel: 'part-of' },
+  "posterior cervical intertransversarii": { core: ["Intertransversarii"], rel: 'part-of' },
+  "lateral lumbar intertransversarius": { core: ["Intertransversarii"], rel: 'part-of' },
+  "medial lumbar intertransversarius": { core: ["Intertransversarii"], rel: 'part-of' },
+  "levatores costarum breves": { core: ["Levatores costarum"], rel: 'part-of' },
+  "levatores costarum longi": { core: ["Levatores costarum"], rel: 'part-of' },
+  "iliococcygeus": { core: ["Levator ani"], rel: 'part-of' },
+  "pubococcygeus": { core: ["Levator ani"], rel: 'part-of' },
+  "puborectalis": { core: ["Levator ani"], rel: 'part-of' },
+  "gemellus superior": { core: ["Superior gemellus"], rel: 'synonym' },
+  "gemellus inferior": { core: ["Inferior gemellus"], rel: 'synonym' },
+  "abductor digiti minimi of foot": { core: ["Abductor digiti minimi of the foot"], rel: 'synonym' },
+  "flexor digiti minimi brevis of foot": { core: ["Flexor digiti minimi of the foot"], rel: 'synonym' },
+  "opponens digiti minimi of foot": { core: ["Opponens digiti minimi of the foot"], rel: 'synonym' },
+  "flexor accessorius": { core: ["Quadratus plantae"], rel: 'synonym' },
+  "lumbrical of foot": { core: ["Lumbricals of the foot"], rel: 'synonym' },
+  "plantar interosseous of foot": { core: ["Plantar interossei"], rel: 'synonym' },
+  "occipitofrontalis": { core: ["Epicranius muscle"], rel: 'synonym' },
+  "dorsal interossei of foot": { core: ["Dorsal interossei of the foot"], rel: 'synonym' },
+  "quadriceps femoris": { core: ["Rectus femoris", "Vastus lateralis", "Vastus medialis", "Vastus intermedius"], rel: 'split' },
+  "superior oblique part of longus colli": { core: ["Longus colli"], rel: 'part-of' },
+  "inferior oblique part of longus colli": { core: ["Longus colli"], rel: 'part-of' },
+  "vertical intermediate part of longus colli": { core: ["Longus colli"], rel: 'part-of' },
+  "adductor minimus": { core: ["Adductor magnus"], rel: 'part-of' },
+  "anterior belly of digastric": { core: ["Digastric"], rel: 'part-of' },
+  "posterior belly of digastric": { core: ["Digastric"], rel: 'part-of' },
+  "intermediate tendon of digastric": { core: ["Digastric"], rel: 'part-of' },
+  "ary-epiglottic": { core: ["Arytenoid muscles"], rel: 'part-of' },
+  "bucinator": { core: ["Buccinator"], rel: 'synonym' },
+  "external abdominal oblique": { core: ["External oblique"], rel: 'synonym' },
+  "internal abdominal oblique": { core: ["Internal oblique"], rel: 'synonym' },
+  "external part of thyro-arytenoid": { core: ["Thyro-arytenoid"], rel: 'part-of' },
+  "thyro-epiglottic part of thyro-arytenoid": { core: ["Thyro-arytenoid"], rel: 'part-of' },
+  "transverse arytenoid": { core: ["Arytenoid muscles"], rel: 'part-of' },
+  "oblique part of cricothyroid": { core: ["Cricothyroid"], rel: 'part-of' },
+  "straight part of cricothyroid": { core: ["Cricothyroid"], rel: 'part-of' },
+  "levator nasolabialis": { core: ["Levator labii superioris alaeque nasi"], rel: 'synonym' },
+  "pubo-analis": { core: ["Levator ani"], rel: 'part-of' },
+  "flexor digiti minimi of hand": { core: ["Flexor digiti minimi of the hand"], rel: 'synonym' },
+  "flexor digiti minimi of foot": { core: ["Flexor digiti minimi of the foot"], rel: 'synonym' },
+  "lumbricals of foot": { core: ["Lumbricals of the foot"], rel: 'synonym' },
+  "iliocostalis colli": { core: ["Iliocostalis"], rel: 'part-of' },
+  "longissimus colli": { core: ["Longissimus"], rel: 'part-of' },
+  "semispinalis colli": { core: ["Semispinalis"], rel: 'part-of' },
+  "splenius colli": { core: ["Splenius cervicis"], rel: 'synonym' },
+  "obliquus inferior capitis": { core: ["Obliquus capitis inferior"], rel: 'synonym' },
+  "obliquus superior capitis": { core: ["Obliquus capitis superior"], rel: 'synonym' },
+  "rectus anterior capitis": { core: ["Rectus capitis anterior"], rel: 'synonym' },
+  "rectus lateralis capitis": { core: ["Rectus capitis lateralis"], rel: 'synonym' },
+  "rectus posterior major capitis": { core: ["Rectus capitis posterior major"], rel: 'synonym' },
+  "rectus posterior minor capitis": { core: ["Rectus capitis posterior minor"], rel: 'synonym' },
+  "levatores breves costarum": { core: ["Levatores costarum"], rel: 'part-of' },
+  "levatores longi costarum": { core: ["Levatores costarum"], rel: 'part-of' },
+  "interspinales colli": { core: ["Interspinales"], rel: 'part-of' },
+  "interspinales thoracis": { core: ["Interspinales"], rel: 'part-of' },
+  "dorsal parts of lateral intertransversarii lumborum": { core: ["Intertransversarii"], rel: 'part-of' },
+  "ventral parts of lateral intertransversarii lumborum": { core: ["Intertransversarii"], rel: 'part-of' },
+  "opponens digiti minimi muscle of foot": { core: ["Opponens digiti minimi of the foot"], rel: 'synonym' },
+  "opponens digiti minimi muscle of hand": { core: ["Opponens digiti minimi of the hand"], rel: 'synonym' },
+  "ary-epiglottic part of oblique arytenoid": { core: ["Arytenoid muscles"], rel: 'part-of' },
+  "dorsal interossei muscles of foot": { core: ["Dorsal interossei of the foot"], rel: 'synonym' },
+  "dorsal interossei muscles of hand": { core: ["Dorsal interossei of the hand"], rel: 'synonym' },
+  "lumbrical muscles of foot": { core: ["Lumbricals of the foot"], rel: 'synonym' },
+  "lumbrical muscles of hand": { core: ["Lumbricals of the hand"], rel: 'synonym' },
+};
+const normAlias = (t) => String(t || '').toLowerCase()
+  .replace(/\((right|left)\)/g, '').replace(/[^a-z ]/g, ' ')
+  .replace(/\s+/g, ' ').trim();
+const aliases = {};
+for (const [k, v] of Object.entries(ALIASES)) {
+  for (const c of v.core)
+    if (!muscles[c] && !noMovement.includes(c))
+      throw new Error('alias target missing in core: ' + k + ' -> ' + c);
+  aliases[normAlias(k)] = v;
+}
+
 const out = {
   source: 'Human-Body-Diagram core bundle ' + bundleName +
     ' movement definitions (work lists); generated by scripts/build-hbd-muscle-movements.mjs',
   movements: movements.map(({ id, name, ar, region, sides }) => ({ id, name, ar, region, sides })),
-  muscles, noMovement,
+  muscles, noMovement, aliases,
 };
 writeFileSync(join(root, 'anatomy/hbd/muscle-movements.json'), JSON.stringify(out));
 const names = Object.keys(muscles);
