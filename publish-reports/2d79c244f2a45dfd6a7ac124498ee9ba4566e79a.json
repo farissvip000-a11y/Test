@@ -1,0 +1,13 @@
+{
+ "zolai_report_commit": "2d79c244f2a45dfd6a7ac124498ee9ba4566e79a",
+ "zolai_report_path": "outbox/report-10-vercel-door-2026-12-30.md",
+ "report_content_sha": "8be90fa394c70d12c8b3bdfa2c150314e68243505ed7cdc661f23c2894100e75",
+ "gate_checked_at": "2026-12-30T11:27:15.560440+00:00",
+ "zolai_verification": "direct-api + base-branch anchor",
+ "version": "10.20261230.36",
+ "base_commit": "e2852f5809a872ff796270466ede11facb14e330",
+ "tests": {
+  "summary": "Vercel door e2e register/send/claim/reply/inbox/delete PASS; precache PASS",
+  "report_path": "outbox/report-10-vercel-door-2026-12-30.md"
+ }
+}
