@@ -46,7 +46,14 @@
   box-shadow:0 -8px 28px rgba(0,0,0,.18);overflow:hidden}
 .apex238-panel.has{display:flex}
 .an-root.apex238-panelfull .apex238-panel{max-height:min(52dvh,440px)}
-.an-root.apex238-panelopen .an>.an-foot{display:none!important}.apex238-panel>*{min-height:0;overflow:auto;overscroll-behavior:contain}
+.an-root.apex238-panelopen .an>.an-foot{display:none!important}
+/* ONE scroll region owns the panel (Fariss .30: bar/card text overlapped):
+   bar is a fixed opaque row, the single visible candidate scrolls below it.
+   No sticky/translucent layer ever sits over card text. */
+.apex238-panel{overflow:hidden!important}
+.apex238-panel>*{min-height:0}
+.apex238-panel>:not(.apex238-panelbar){flex:1 1 auto;overflow:auto;overscroll-behavior:contain}
+.apex238-panel .an-act{position:static!important;background:none!important}
 .apex238-panel .an-card{position:static!important;inset:auto!important;max-height:none!important;
   border:0;border-radius:0;box-shadow:none;animation:none}
 .apex238-panel .an-list{position:static!important;inset:auto!important;width:auto!important;
@@ -61,7 +68,8 @@
   display:block;padding:0}
 .apex238-panel .modal{position:static!important;max-height:none;width:auto;margin:0;
   border-radius:0;box-shadow:none}
-.apex238-panelbar{display:flex;gap:6px;align-items:center;flex:none;
+.apex238-panelbar{display:flex;gap:6px;align-items:center;flex:none;flex-wrap:wrap;
+  position:static!important;overflow:visible!important;
   padding:4px 8px;border-bottom:1px solid var(--border);background:var(--surface)}
 .apex238-panelbar b{margin-inline-end:auto;font-size:.85rem;white-space:nowrap;
   overflow:hidden;text-overflow:ellipsis}
