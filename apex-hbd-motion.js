@@ -66,7 +66,14 @@
       '.hbd-role{display:flex;gap:8px;align-items:baseline;background:#241c3d;border:1px solid #3a2f5c;border-radius:12px;padding:8px 10px}' +
       '.hbd-role b{white-space:nowrap}' +
       /* Fariss .23 screenshot: atlas card interleaved with the muscle list. One panel only while HBD is open. */
-      'body:has(#apex-hbd-panel) .an-card,body:has(#apex-hbd-panel) .an-list,body:has(#apex-hbd-panel) .apex238-panel,body:has(#apex-hbd-panel) .an-drawer{display:none!important} /* .33 root: hiding derives from panel presence; a stuck body class after studio rebuild hid drawers forever (Fariss video) */';
+      'body:has(#apex-hbd-panel) .an-card,body:has(#apex-hbd-panel) .an-list,body:has(#apex-hbd-panel) .apex238-panel,body:has(#apex-hbd-panel) .an-drawer{display:none!important} /* .33 root: hiding derives from panel presence; a stuck body class after studio rebuild hid drawers forever (Fariss video) */' +
+      /* .42 declutter (Fariss: crowded screen): landscape/tablet card
+         sheet becomes a side panel so the model stays visible instead
+         of a full dark screen; top bars compact, no button hidden. */
+      '@media (min-width:700px){.hbd-choose{inset-inline-start:auto;width:min(400px,42vw);border-inline-start:1px solid #4a3d6e;box-shadow:-8px 0 24px rgba(0,0,0,.35)}' +
+      '.apex-section-bar{min-height:0!important;padding-block:2px!important}' +
+      '.an-top{gap:6px!important;padding-block:4px!important}' +
+      '.an-modes button{min-height:40px!important;padding:6px 12px!important}}';
     document.head.appendChild(s);
   }
   function entryButton() {
@@ -144,6 +151,10 @@
       n.hidden = true;
     });
     root.appendChild(panel);
+    /* .38 Fariss ≤1s + offline: core assets are precached with the update,
+       so start the core immediately on panel open — no consent download
+       gate, WASM compile overlaps reading/choosing. */
+    var goNow = panel.querySelector('#apex-hbd-go'); if (goNow) goNow.click();
     /* stage .58: restore saved muscle after reload (was saved, never read) */
     setTimeout(function () { if (!panel.querySelector('.hbd-choose')) restoreSaved(); }, 0);
   }
@@ -607,6 +618,7 @@
       var en = el('span', 'en', mv.sci || mv.name); en.style.opacity = '.75'; en.style.fontWeight = '400';
       b.appendChild(en);
       b.appendChild(el('span', 'n', 'جهد ' + Math.round(ref.effort * 100) + '%'));
+      b.disabled = true; b.setAttribute('data-hbd-waiting-core', '1');
       b.onclick = function () {
         if (playToken) return; /* a play is already running: extra taps do nothing, never race */
         list.querySelectorAll('button').forEach(function (x) { x.disabled = true; x.setAttribute('aria-busy', 'true'); });
@@ -617,6 +629,43 @@
       list.appendChild(b);
     });
     sheet.appendChild(list);
+    /* .38 ≤1s gate: movement buttons enable only when the core's Move
+       mode has mounted (.pick-move exists), so the tap itself only drives
+       clicks and the movement appears within a second. Until then the
+       note says plainly the core is preparing (offline, from cache). */
+    var readyNote = el('p', 'hbd-note', 'بنجهّز نواة الحركة من الكاش أوفلاين… الأزرار تتفعّل أول ما تجهز، والحركة تظهر في ثانية من ضغطتك.');
+    readyNote.setAttribute('data-hbd-core-ready', '0');
+    sheet.appendChild(readyNote);
+    (function awaitCore() {
+      if (!sheet.isConnected) return;
+      var f = panel.querySelector('#apex-hbd-frame');
+      var d = f && f.contentDocument;
+      var ready = false;
+      try {
+        var pickEl = d && d.querySelector('.pick-move');
+        /* .42: wide layout has no .pick-move; nav.moves alone is ready.
+           Requiring pickEl disabled every card button forever in
+           landscape/tablet (Fariss: movements stopped even online). */
+        ready = !!(d && d.querySelector('nav.moves button.move'));
+        if (pickEl && !ready && !sheet.dataset.hbdListOpened) {
+          sheet.dataset.hbdListOpened = '1'; pickEl.click(); /* first-play pack/shader warm-up during preparation */
+        }
+        if (!ready && d) { /* enter Move during preparation, not after tap */
+          var modes = d.querySelectorAll('button.mode');
+          for (var i = 0; i < modes.length; i++)
+            if (modes[i].textContent.trim() === 'Move') { modes[i].click(); break; }
+        }
+      } catch (e) {}
+      if (ready) {
+        readyNote.textContent = 'النواة جاهزة أوفلاين — اضغط الحركة وتظهر في ثانية.';
+        readyNote.setAttribute('data-hbd-core-ready', '1');
+        list.querySelectorAll('button[data-hbd-waiting-core]').forEach(function (x) {
+          x.disabled = false; x.removeAttribute('data-hbd-waiting-core');
+        });
+        return;
+      }
+      setTimeout(awaitCore, 100);
+    })();
     sheet.appendChild(el('p', 'hbd-note',
       'دي الحركات البتشتغل فيها العضلة فعلاً داخل النواة، مرتبة بقوة مشاركتها. ' +
       'الجهد تقدير تعليمي من النواة، ما قياس.'));
@@ -706,8 +755,15 @@
       if (go) go.click();
       return waitFor(function () {
         var f = panel.querySelector('#apex-hbd-frame');
-        return f && f.contentDocument && f.contentDocument.body ? f : null;
-      }, 20000).then(function (frame) {
+        /* .42 stale-doc root: about:blank has a body instantly, so the
+           old check captured a dead document before navigation to
+           move.html and every poll missed Move/.pick-move forever.
+           Wait for the real core document. */
+        try {
+          return f && f.contentDocument && f.contentDocument.body &&
+            /move\.html$/.test(f.contentWindow.location.pathname) ? f : null;
+        } catch (e) { return null; }
+      }, 60000).then(function (frame) {
         if (token.cancelled) return;
         if (!frame) { failAr('نواة الحركة ما فتحت خلال المهلة، فحركة «' + (mv.arSci || mv.ar) + '» ما اشتغلت وما بدّلناها بغيرها. اتأكد من النت أول مرة وجرّب تاني.'); return; }
         stageAr = 'النواة فتحت — بننتظر جاهزيتها لتشغيل «' + (mv.arSci || mv.ar) + '»';

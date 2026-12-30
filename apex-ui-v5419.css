@@ -583,8 +583,11 @@ body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
   body.anatomy-route .an-root.an-studio-root .an>.an-stage{min-height:0!important;height:100%!important}
   body.anatomy-route .an-root.an-studio-root .an-drawer,body.anatomy-route .an-root.an-studio-root .apex238-panel{
     order:3;flex:none;margin:4px 8px 0!important;border-radius:16px}
+  /* .42 Fariss: muscle card button buried — 20dvh clipped title+actions
+     before the movement button. 30dvh like study, button row sticky. */
   body.anatomy-route .an-studio-root[data-stage-mode=explore] .an-drawer,
-  body.anatomy-route .an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:20dvh!important}
+  body.anatomy-route .an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:30dvh!important}
+  .an-card .an-act:has([data-hbd-link]){position:sticky;top:0;z-index:2;background:inherit;padding-block:4px}
   body.anatomy-route .an-studio-root[data-stage-mode=study] .an-drawer,
   body.anatomy-route .an-studio-root[data-stage-mode=study] .apex238-panel{max-height:30dvh!important}
   body.anatomy-route .an-studio-root[data-stage-mode=move] .an-drawer,
