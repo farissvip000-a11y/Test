@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "d50205aed55216fad40c452f83f23d998aba325f",
+ "zolai_report_path": "outbox/report-10-merge-stage59-audit-2026-12-30.md",
+ "report_committed_at": "2026-12-30T04:49:18Z",
+ "report_content_sha": "000a9c7017a024360dff15f3ecad9733c1ec6435f61a8fc51f4bbce5dca6038b",
+ "report_blob_sha": "b00a1b0c43a90289e6326db31eefe6d3a5fe911d",
+ "gate_checked_at": "2026-12-30T04:49:20.917591+00:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261230.20",
+ "base_commit": "243a61a5695a80b7c7acd7ef2f551d8bd6f76b6c",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261230.20"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261230.20"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "verify 27/27; 10 muscles=5+5, 15 nerves, 18 vessels+2 nodes+3 false positives corrected",
+  "report_path": "outbox/report-10-merge-stage59-audit-2026-12-30.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
