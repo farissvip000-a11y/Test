@@ -541,8 +541,16 @@
       return { ok: false, errorAr: 'الحركة المختارة «' + contract.movementId + '» غير موجودة في قائمة حركات النواة، فما حنبدّلها بحركة تانية.' };
     if (contract.entityId) {
       var ent = entityById(data, contract.entityId);
-      if (!ent)
+      if (!ent) {
+        /* A core muscle picked from the chooser list needs no identity
+           record to play its own driven movement (Fariss device:
+           Abductor pollicis longus blocked by the 491 registry). */
+        var coreRefs = contract.name ? ((data.muscles || {})[contract.name] || null) : null;
+        if (coreRefs && coreRefs.some(function (r) { return r.id === contract.movementId; }))
+          return { ok: true, movement: mv, entity: null,
+            contract: { entityId: null, side: contract.side || null, movementId: contract.movementId } };
         return { ok: false, errorAr: 'العضلة المختارة غير موجودة في سجل الهويات (491)، فما حنربطها بحركة من عندنا.' };
+      }
       var driven = [];
       (ent.core || []).forEach(function (coreName) {
         ((data.muscles || {})[coreName] || []).forEach(function (r) { driven.push(r.id); });
