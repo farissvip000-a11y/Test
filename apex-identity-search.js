@@ -568,7 +568,7 @@
         ((data.muscles || {})[coreName] || []).forEach(function (r) { driven.push(r.id); });
       });
       if (driven.indexOf(contract.movementId) < 0)
-        return { ok: false, errorAr: 'حركة «' + mv.ar + '» ما من حركات «' + titleCase(ent.key) +
+        return { ok: false, errorAr: 'حركة «' + (mv.arSci || mv.ar) + '» ما من حركات «' + titleCase(ent.key) +
           '» المشغّلة في النواة، فما حنشغّلها ولا نبدّلها بغيرها.' };
       return { ok: true, movement: mv, entity: ent,
         contract: { entityId: contract.entityId, side: contract.side || null, movementId: contract.movementId } };
