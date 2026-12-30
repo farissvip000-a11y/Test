@@ -130,6 +130,19 @@
       /* Fariss 2026-12-29: tapped Flexor carpi radialis, label showed but
          no card — the open Layers drawer squeezed/covered the card row.
          Selecting a structure closes drawers so the card is on screen. */
+      /* .37 Fariss «بطاقة العضلات وين»: drawer open => panel hidden-held;
+         tapping a muscle then put the fresh card inside the hidden panel
+         and it never showed. A CHANGED card signature wins over the
+         drawer; an unchanged card does not fight a drawer the user just
+         opened. */
+      var cardEl = ui.panel.querySelector('.an-card:not([hidden])');
+      var cardSig = cardVisible && cardEl ? (cardEl.textContent || '').trim().slice(0, 120) : '';
+      if (cardSig && cardSig !== ui._cardSig) {
+        ui._cardSig = cardSig;
+        if (ui.panel.hidden && ui.panel.dataset.heldByDrawer) {
+          ui.panel.hidden = false; delete ui.panel.dataset.heldByDrawer;
+        }
+      } else if (cardSig) ui._cardSig = cardSig;
       if (anyVisible && !ui.panel.hidden) root.querySelectorAll('.an-drawer:not([hidden])').forEach(function (d) { /* one bottom owner: panel xor drawer */
         d.hidden = true;
         root.querySelectorAll('.an-tray button[aria-pressed="true"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });

@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "72fde175bec1a7372f6115e01c8d54b04e2246d2133aea8124aa3546f6febb9a",
+  "h": "f0c6437e08c9c9af15171ada2ac1b2442d71478265fe5b1c5ad0dd75c9eaf3dd",
   "s": 143687,
   "gz": 42514,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "81d51bb8a471c7352e6da4223f3229771a85703b0e9e077b6c03b2baae59e3a5",
+  "h": "da4524a5274dcdacfc34d06bb7fb26b779f79692ccf9aa4a90f2d8c27268b134",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -120,9 +120,9 @@
  },
  {
   "u": "./apex-v5238.js",
-  "h": "63e57d6d1f1e28528c03a477b05c40f767637610e80ddd1c53ce28ebb9ec8d60",
-  "s": 52463,
-  "gz": 18820,
+  "h": "2d5021685cd6167e2eb793b4de7c3593bcb3123f00e9a421ceb446625b72dbd4",
+  "s": 53233,
+  "gz": 19058,
   "g": "critical"
  },
  {
@@ -211,9 +211,9 @@
  },
  {
   "u": "./apex-anatomy-studio.js",
-  "h": "22f714946c75cd0cf1caccabb2b223cb1b6e7659e73942420f8628df1eca5a82",
-  "s": 128630,
-  "gz": 36371,
+  "h": "c8a494828ef3a28ea5ca4f2dcbf2e9286afff968385ec036c7bdce8ee496424a",
+  "s": 128748,
+  "gz": 36430,
   "g": "critical"
  },
  {
@@ -316,16 +316,16 @@
  },
  {
   "u": "./apex-identity-search.js",
-  "h": "58eef9e8a4b4158df751ac69ed40ed2436dfee9da79dd5f3c40d6cdebc8727f5",
-  "s": 35081,
-  "gz": 12007,
+  "h": "6ed49496fff6feec7647a723e8d815f62791f9325672b9f6112a8946b3bec170",
+  "s": 35185,
+  "gz": 12066,
   "g": "critical"
  },
  {
   "u": "./apex-hbd-motion.js",
-  "h": "df40f08f34d7d7de05be208b99dd2582afb5f86e9d1bf3fc854553c7da8550e5",
-  "s": 54394,
-  "gz": 16083,
+  "h": "f83c60d08b91dff9e75c7884c9c9b6b91a08926dc93ff1c385e33bac4d0d1eb4",
+  "s": 54656,
+  "gz": 16185,
   "g": "critical"
  },
  {
@@ -393,9 +393,9 @@
  },
  {
   "u": "./anatomy/hbd/move.html",
-  "h": "b75e1e8ae16b69b3488da2f373c254cde5108fbbe3b8654fd68d8f243cf0c605",
-  "s": 15316,
-  "gz": 6584,
+  "h": "b3142b89188aed86b6676c2fd666fd22e494651aeefadc3be185e5a6efea8ae6",
+  "s": 15418,
+  "gz": 6634,
   "g": "critical"
  },
  {
@@ -410,6 +410,83 @@
   "h": "b938d5407c5ca1860f577a60e427d368d3538930647f14182ceb1633130a105e",
   "s": 32483,
   "gz": 7880,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine-5qqNZYVV.js",
+  "h": "90fd07a81c1e1b721250d0f86b84be89b69c2f2d0c39e29c8bcb5bf3077c9561",
+  "s": 42322,
+  "gz": 12223,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine_bg-lWqXnqou.wasm",
+  "h": "af47b6a55eefcd30a648f02c3d8694740c0627371b544047c80aed21e5eb3111",
+  "s": 622913,
+  "gz": 258188,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine-COnwUBSy.js",
+  "h": "606874eb840cb6e628cbdcb2a94e024af718511a955cd810ade9696a03d1d757",
+  "s": 41241,
+  "gz": 10245,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/engine_bg-rMZDt2_L.wasm",
+  "h": "92e386cd76325c414a9e6433dc5488dd66e96882dc976445ca28926c6e907332",
+  "s": 2559131,
+  "gz": 1019717,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/assets/unpack.worker-BAakTdEh.js",
+  "h": "89e768131d974df00b5380b46a336fd43697b8f7220722d43060858420547314",
+  "s": 27922,
+  "gz": 8045,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/atlas.bin",
+  "h": "d0345523d8efb56b8a78f1384407d9a5af6cf3879a7066b0881c8cf7c9806058",
+  "s": 188935,
+  "gz": 189013,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/content.bin",
+  "h": "e981ba02bcf22f63aca667aca30ab78fdaaa80a96a7b04cde6e1666395c45034",
+  "s": 22493,
+  "gz": 22521,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/bone.2.badfb5ce.bin",
+  "h": "22c32cbf410269ae57a2fdeae88b8e5dd56818765d7acb70d8ccbc73597e02cb",
+  "s": 103218,
+  "gz": 103271,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/joint.2.6f524a3a.bin",
+  "h": "0dafb8b231202429484e4f4f58394e1b6b3ba7aab798c2105ac58dacdd66a0c2",
+  "s": 56579,
+  "gz": 56617,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/atlas/muscle.2.e889f5d7.bin",
+  "h": "23198c8b6dd8beb95fbef63faac061a5715694fb1459edb4ffa4d09c22c8a534",
+  "s": 341937,
+  "gz": 342028,
+  "g": "critical"
+ },
+ {
+  "u": "./anatomy/hbd/figures/start.webp",
+  "h": "e2d68bbd312f8d1e6ee835993e2e1ff9c35d8a551d64c3ed6828f5db1594ebe9",
+  "s": 35240,
+  "gz": 35270,
   "g": "critical"
  },
  {

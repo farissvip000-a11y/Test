@@ -544,6 +544,10 @@
     sheet.appendChild(list);
   }
   function askMovement(panel, sheet, muscle, byId) {
+    /* .37 prewarm: user is choosing a movement — start the core now
+       (from precache, no extra download) so WASM compile overlaps the
+       choice instead of starting after it. */
+    var go0 = panel.querySelector('#apex-hbd-go'); if (go0) go0.click();
     sheet.textContent = '';
     var top = el('div'); top.style.display = 'flex'; top.style.gap = '8px'; top.style.alignItems = 'center';
     var title = el('h3', null, muscle.name); title.style.direction = 'ltr';
