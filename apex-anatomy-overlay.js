@@ -381,7 +381,7 @@
       if (Date.now() - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return; // scroll/drag/long-press selection untouched
       var selNow = window.getSelection && window.getSelection();
       if (selNow && !selNow.isCollapsed) return; /* P1 Fariss: highlighting alone never summons; selection bar's explicit 🦴 button does */
-      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .pdf-hlbar, .axo-root')) return;
+      if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .pdf-hlbar, .axo-root, .pdf-hl, .ppt-hl, [class*="highlight"]')) return; /* highlight tap never summons */
       var ctx = wordContextAt(e.clientX, e.clientY);
       if (!ctx) return;
       var fire = function () {
@@ -390,9 +390,17 @@
         var checked = resolveWordText(hit.phrase, ctx.tokens.join(' '));
         if (checked) hit = checked;
         suppressClickUntil = Date.now() + 600;
-        /* Word tap alone is not explicit summon intent: gate first. */
-        open({ root: root });
-        showSummonGate(hit, hit.phrase, { root: root, page: (window.APEX_CURSOR || {}).page || null });
+        /* Fariss: highlighting/tapping a word NEVER summons or opens the
+           picker. Only an explicit tap on this chip does. */
+        var oldChip = root.querySelector(':scope > .axo-word-chip'); if (oldChip) oldChip.remove();
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'axo-word-chip';
+        chip.textContent = '🦴 استدعاء ' + hit.phrase;
+        chip.style.cssText = 'position:absolute;inset-inline-end:10px;bottom:76px;z-index:30;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:var(--text,#111);font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+        chip.onclick = function () { chip.remove(); open({ root: root }); showSummonGate(hit, hit.phrase, { root: root, page: (window.APEX_CURSOR || {}).page || null, explicit: true }); };
+        if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
+        root.appendChild(chip);
+        setTimeout(function () { if (chip.isConnected) chip.remove(); }, 6000);
         return true;
       };
       if (INDEX) { if (fire()) { e.preventDefault(); e.stopPropagation(); } }
@@ -1851,8 +1859,22 @@ els.root.hidden = true;
       S.autoHidden = true; els.root.hidden = true; els.mini.hidden = true;
       cancelAnimationFrame(S.raf); S.raf = 0;
     } else if (vis && S.autoHidden) {
-      S.autoHidden = false; els.root.hidden = false; ensureLoop();
+      /* Fariss: passing back must not reopen; explicit chip tap only. */
+      S.autoHidden = false; close(); scan();
     }
+  }
+  function savedChip(root, show) {
+    var chip = root && root.querySelector(':scope > .axo-saved-chip');
+    if (!show) { if (chip) chip.remove(); return; }
+    if (chip) return;
+    chip = document.createElement('button');
+    chip.type = 'button'; chip.className = 'axo-saved-chip';
+    chip.textContent = 'استدعِ المحفوظ';
+    chip.setAttribute('aria-label', 'استدعِ المجسم المحفوظ لهذه الصفحة');
+    chip.style.cssText = 'position:absolute;inset-inline-end:10px;bottom:76px;z-index:30;min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--border,#ccc);background:var(--surface,#fff);color:var(--text,#111);font-weight:800;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+    chip.onclick = function () { chip.remove(); open({ root: root }); };
+    if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
+    root.appendChild(chip);
   }
   function scan() {
     document.querySelectorAll('.pdf-viewer, .ppt-viewer').forEach(inject);
@@ -1861,11 +1883,20 @@ els.root.hidden = true;
     if (!root || !readerVisible(root)) { autoKey = null; return; }
     var saved = savedForPage(root);
     if (dismissedKey && (!saved || saved.key !== dismissedKey)) dismissedKey = null;
-    if (!saved || saved.key === dismissedKey || saved.key === autoKey) return;
-    autoKey = saved.key;
-    open({ root: root });
+    /* Fariss video: saved summon must NEVER auto-open on pass/scroll/page.
+       Only an explicit tap on the «استدعِ المحفوظ» chip opens it. */
+    savedChip(root, !!saved && saved.key !== dismissedKey);
   }
-  var mo = new MutationObserver(function () { scan(); });
+  var scanQueued = false;
+  var mo = new MutationObserver(function (muts) {
+    /* perf root: scan only when a reader arrives/leaves or summon open;
+       drawer/label churn in the main viewer must not rescan the DOM. */
+    var relevant = S.open || muts.some(function (m) { return [...m.addedNodes, ...m.removedNodes].some(function (n) {
+      return n.nodeType === 1 && (n.matches('.pdf-viewer,.ppt-viewer') || n.querySelector('.pdf-viewer,.ppt-viewer')); }); });
+    if (!relevant || scanQueued) return;
+    scanQueued = true;
+    requestAnimationFrame(function () { scanQueued = false; scan(); });
+  });
   function start() {
     css(); scan();
     mo.observe(document.body, { childList: true, subtree: true });

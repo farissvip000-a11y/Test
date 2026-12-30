@@ -504,7 +504,12 @@
     var run = function () { scanQueued = false; scan(); };
     if (window.requestAnimationFrame) requestAnimationFrame(run); else setTimeout(run, 16);
   }
-  observer = new MutationObserver(queueScan);
+  observer = new MutationObserver(function (muts) {
+    /* perf root: chat design scans only when chat surfaces arrive */
+    var relevant = muts.some(function (m) { return [...m.addedNodes].some(function (n) {
+      return n.nodeType === 1 && (n.matches('.apex-chat-full,.zb-sheet,.amr-sheet') || n.querySelector('.apex-chat-full,.zb-sheet,.amr-sheet')); }); });
+    if (relevant) queueScan();
+  });
   observer.observe(document.documentElement, { childList: true, subtree: true });
   if (document.readyState !== 'loading') scan(); else document.addEventListener('DOMContentLoaded', scan);
   window.APEX_CHAT_DESIGN = { themes: THEMES, categories: CATS, scan: scan, contrast: contrast, bestOn: bestOn, themeVars: themeVars };

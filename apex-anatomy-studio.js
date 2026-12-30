@@ -307,7 +307,9 @@
     if (a && a.parts && a.parts.length && a.parts !== lastParts) { lastParts = a.parts; applyMode(); }
     if (tickN % 5 === 1) enhanceEntry(); /* v5.368 was: full button scan every 700ms */
     var root = document.querySelector('.an-root');
-    if (root) { dedupe(root); var st = root.querySelector('.an-stage');
+    if (root) { var st = root.querySelector('.an-stage');
+      /* perf root: dedupe scans only on stage change / slow cadence */
+      if (st !== builtStage || tickN % 5 === 0) dedupe(root);
       /* v5.307: viewer recreates stage/card/bars on every system switch;
          rebuilding only per-root left dead drawers + visible old bars and
          stacked stale cards (femur/sclera/tooth). Rebuild per-stage. */
@@ -1001,7 +1003,10 @@
         b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.dataset.tray = id;
         b.onclick = function () {
           var open = !drawers[id].hidden; closeDrawers();
-          if (!open) { var pp=root.querySelector('.apex238-panel'); if(pp) pp.hidden=true; drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') { paintSystems(); paintSub(); } if (id === 'layers') { paintLayers(); paintPeel(); paintViews(); syncDepth(); } if (id === 'tools') paintPlanes(); }
+          if (!open) { var pp=root.querySelector('.apex238-panel'); if(pp) pp.hidden=true; drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') { paintSystems(); paintSub(); } if (id === 'layers') { paintLayers(); syncDepth();
+            /* perf root: peel status/preview scans every part; defer past
+               the tap frame so the button/drawer respond instantly. */
+            requestAnimationFrame(function () { if (!drawers.layers.hidden) { paintPeel(); paintViews(); } }); } if (id === 'tools') paintPlanes(); }
         };
         tray.appendChild(b);
       });

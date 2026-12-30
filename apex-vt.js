@@ -2259,8 +2259,19 @@ async function render(root) {
     views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeTarget = 0; explodeSlider.value = '0'; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
 
     const effVisible = (p) => p.visible;
-    const resize = () => { if (!cvW || !cvH) { cvW = cv.clientWidth; cvH = cv.clientHeight; } const w = Math.max(1, Math.floor(cvW * dprScale)), hh = Math.max(1, Math.floor(cvH * dprScale)); if (cv.width !== w || cv.height !== hh) { cv.width = w; cv.height = hh; dirty = true; }
-      const lw = w, lh = hh;
+    let resizeSettle = 0;
+    const resize = () => { if (!cvW || !cvH) { cvW = cv.clientWidth; cvH = cv.clientHeight; } const w = Math.max(1, Math.floor(cvW * dprScale)), hh = Math.max(1, Math.floor(cvH * dprScale));
+      if (cv.width !== w || cv.height !== hh) {
+        /* perf root (Fariss buttons hang): opening a drawer shrinks the
+           stage; reallocating the canvas backing + label canvas on the
+           tap frame stalls the button. Keep the old backing (CSS scales
+           it, quality restored on settle) and resize once settled. */
+        clearTimeout(resizeSettle);
+        resizeSettle = setTimeout(() => { cv.width = w; cv.height = hh; labCv.width = w; labCv.height = hh; dirty = true; }, 180);
+        if (!cv.width || Math.abs(w - cv.width) / cv.width > 0.35) { cv.width = w; cv.height = hh; dirty = true; }
+        else return;
+      }
+      const lw = cv.width, lh = cv.height;
       if (labCv.width !== lw || labCv.height !== lh) { labCv.width = lw; labCv.height = lh; } };
     let lastVP = null;
     /* v5.403 Fariss: «تضليم الشاشة ثانيتين عند ضغط المجسم» — root cause:
@@ -2855,7 +2866,7 @@ async function render(root) {
       if (anim) { const k = Math.min(1, (now - anim.t0) / anim.ms); const e2 = 1 - Math.pow(1 - k, 5); const f = anim.from, t = anim.to; cam.yaw = f.yaw + (t.yaw - f.yaw) * e2; cam.pitch = f.pitch + (t.pitch - f.pitch) * e2; cam.dist = f.dist + (t.dist - f.dist) * e2; cam.t = f.t.map((v, i) => v + (t.t[i] - v) * e2); if (k >= 1) anim = null; dirty = true; }
       if (dirty) { dirty = false; const t0 = performance.now(); frame(false); drawLabels();
         try { const dirs = ['A','R','P','L']; const cTxt = dirs[Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4] + ' · ' + (cam.pitch > 0.7 ? 'S' : cam.pitch < -0.7 ? 'I' : '·');
-          const cKey = cTxt + '|' + cam.pitch.toFixed(2) + '|' + cam.yaw.toFixed(2); /* perf: fewer DOM writes per frame, same compass */
+          const cKey = cTxt + '|' + cam.pitch.toFixed(1) + '|' + cam.yaw.toFixed(1); /* perf root: compass DOM write ~10x less; every write fed 8 whole-DOM observers */
           if (cKey !== compassKey) { compassKey = cKey; compass.textContent = cTxt;
           cube.style.transform = 'rotateX(' + cam.pitch.toFixed(4) + 'rad) rotateY(' + (-(cam.yaw + flip * Math.PI)).toFixed(4) + 'rad)'; }
           const face = cam.pitch > 1.05 ? 'top' : cam.pitch < -1.05 ? 'bottom' : ['front','right','back','left'][Math.round(((cam.yaw % (Math.PI*2)) + Math.PI*2) / (Math.PI/2)) % 4];
