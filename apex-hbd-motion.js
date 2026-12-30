@@ -351,6 +351,39 @@
       status.textContent = 'تعذر تحميل خريطة العضلات. اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.';
     });
   }
+
+  /* Fariss 2026-12-30 «لازم يعمل حركة»: mode button must move the
+     selected muscle immediately — no tab, no consent stop, no chooser
+     stop. Strongest real movement plays; part/movement named in status. */
+  function playForMuscle(name) {
+    snapshotAtlas(); openPanel();
+    var panel = document.getElementById('apex-hbd-panel');
+    if (!panel) return false;
+    var go = panel.querySelector('#apex-hbd-go'); if (go) go.click();
+    var sheet = el('section', 'hbd-choose');
+    sheet.setAttribute('aria-label', 'تشغيل حركة العضلة المختارة');
+    panel.appendChild(sheet);
+    loadChoiceData().then(function (data) {
+      var byId = {}; data.movements.forEach(function (mv) { byId[mv.id] = mv; });
+      var hit = name ? matchMuscle(data, name) : null;
+      if (hit && hit.parts) hit = hit.parts.filter(function (x) { return x.moves.length; })[0] || hit.parts[0];
+      if (!hit || !hit.moves.length) {
+        sheet.textContent = '';
+        sheet.appendChild(el('p', 'hbd-note', name
+          ? 'العضلة «' + name + '» ما عندها حركة مشغّلة في النواة، فما حنخترع حركة. اختار عضلة من القائمة:'
+          : 'اختر عضلة أولاً من الأطلس أو من القائمة، وحتتحرك طوالي:'));
+        var b = el('button', 'hbd-btn', 'اختر عضلة'); b.type = 'button';
+        b.onclick = function () { sheet.remove(); openChooser(panel); };
+        sheet.appendChild(b); return;
+      }
+      var mv = byId[hit.moves[0].id];
+      playMovement(panel, sheet, hit.name, mv);
+    }).catch(function () {
+      sheet.textContent = '';
+      sheet.appendChild(el('p', 'hbd-note', 'تعذر تحميل خريطة العضلات. اتأكد من النت أول مرة، وبعدها بتشتغل من الكاش.'));
+    });
+    return true;
+  }
   function askPart(panel, sheet, hit, byId) {
     sheet.textContent = '';
     var top = el('div'); top.style.display = 'flex'; top.style.gap = '8px'; top.style.alignItems = 'center';
@@ -685,6 +718,6 @@
     });
   }
   window.APEX_HBD = { open: openPanel, openForMuscle: openForMuscle, matchMuscle: matchMuscle, normName: normName, sideOf: sideOf, loadState: loadState, saveState: saveState,
-    src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, restoreSaved: restoreSaved, guide: openGuide,
+    src: SRC, joints: 135, movements: 59, chooseMuscle: openChooser, restoreSaved: restoreSaved, playForMuscle: playForMuscle, guide: openGuide,
     modes: MODES, layersAr: LAYERS_AR, rolesAr: ROLES_AR };
 })();

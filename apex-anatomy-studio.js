@@ -281,6 +281,9 @@
       ,'.an-studio-root[data-stage-mode=move] .apex238-panel,.an-studio-root[data-stage-mode=move] .an-drawer{max-height:14dvh}'
       ,'.an-studio-root[data-stage-mode=explore] .apex238-panel{max-height:17dvh}'
       ,'.an-studio-root[data-stage-mode=explore] .an-drawer{max-height:16dvh}'
+      ,'.an-studio-root .apex238-panel,.an-studio-root .an-drawer{position:static!important;z-index:auto!important;opacity:1!important}'
+      ,'.an-studio-root .apex238-panel .an-act button,.an-studio-root .an-card button{opacity:1!important;min-height:44px;white-space:normal;overflow:visible}'
+      ,'.an-studio-root .apex238-panel{overflow:auto!important;overscroll-behavior:contain}'
     ].join('\n');
     document.head.appendChild(s);
   }
@@ -990,14 +993,14 @@
         b.type = 'button'; b.setAttribute('aria-pressed', 'false'); b.dataset.tray = id;
         b.onclick = function () {
           var open = !drawers[id].hidden; closeDrawers();
-          if (!open) { drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') { paintSystems(); paintSub(); } if (id === 'layers') { paintLayers(); paintPeel(); paintViews(); syncDepth(); } if (id === 'tools') paintPlanes(); }
+          if (!open) { var pp=root.querySelector('.apex238-panel'); if(pp) pp.hidden=true; drawers[id].hidden = false; b.setAttribute('aria-pressed', 'true'); if (id === 'systems') { paintSystems(); paintSub(); } if (id === 'layers') { paintLayers(); paintPeel(); paintViews(); syncDepth(); } if (id === 'tools') paintPlanes(); }
         };
         tray.appendChild(b);
       });
     }
 
     /* stage .57: theatre modes + draggable/closable explanation sheet */
-    var MODES = [['explore','استكشاف'],['study','دراسة'],['move','حركة']];
+    var MODES = [['explore','استكشاف'],['study','دراسة'],['move','حرّك العضلة']];
     if (MODES.every(function(m){return m[0]!==prefs.stageMode;})) prefs.stageMode='explore';
     var modeBar = el('div','an-modes'); modeBar.setAttribute('role','group'); modeBar.setAttribute('aria-label','وضع المسرح');
     function paintModes(){ modeBar.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', String(b.dataset.stageMode===prefs.stageMode)); }); }
@@ -1012,8 +1015,13 @@
       b.onclick=function(){
         prefs.stageMode=m[0]; save(); applyStageMode();
         if(m[0]==='move'){ closeDrawers();
-          var entry=[].slice.call(document.querySelectorAll('button')).filter(function(x){return /الحركة المتناسقة/.test(x.textContent||'') && !root.contains(x);})[0];
-          if(entry) entry.click();
+          /* Fariss: زر حركة لازم يعمل حركة حقيقية فوراً للعضلة المختارة */
+          var A=window.__anatomy, selName=null;
+          if(A && A.sel>=0 && A.parts && A.parts[A.sel]) selName=A.parts[A.sel].en||A.parts[A.sel].name;
+          if(!selName){ var card=root.querySelector('.an-card b, .apex238-panel b'); if(card) selName=card.textContent.trim(); }
+          var panel=root.querySelector('.apex238-panel'); if(panel) panel.hidden=true;
+          if(window.APEX_HBD && window.APEX_HBD.playForMuscle) window.APEX_HBD.playForMuscle(selName);
+          else if(window.APEX_HBD && window.APEX_HBD.openForMuscle && selName) window.APEX_HBD.openForMuscle(selName);
         }
         if(m[0]==='explore') closeDrawers();
       };
