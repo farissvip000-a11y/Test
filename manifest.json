@@ -26,31 +26,56 @@
   ],
   "shortcuts": [
     {
-      "name": "اليوم",
-      "short_name": "اليوم",
-      "description": "مهام اليوم والبطاقات",
-      "url": "./#/today"
+      "name": "مهام APEX",
+      "short_name": "مهام APEX",
+      "description": "مهام اليوم",
+      "url": "./#/today",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "مراجعة البطاقات",
-      "short_name": "البطاقات",
-      "url": "./#/flashcards/review/all"
+      "name": "ملفات APEX",
+      "short_name": "ملفات APEX",
+      "description": "مكتبة الملفات",
+      "url": "./#/library",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "ابدأ التركيز",
-      "short_name": "تركيز",
-      "url": "./#/pomodoro"
+      "name": "تشريح",
+      "short_name": "تشريح",
+      "description": "التشريح ثلاثي الأبعاد",
+      "url": "./#/anatomy",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     },
     {
-      "name": "الخريطة المعرفية",
-      "short_name": "الخريطة",
-      "url": "./#/brain"
-    },
-    {
-      "name": "مركز التفوق",
-      "short_name": "التفوق",
-      "description": "خطة امتحان ومختبر 168 و14 مادة",
-      "url": "./?hub=1"
+      "name": "بطاقات",
+      "short_name": "بطاقات",
+      "description": "مراجعة البطاقات",
+      "url": "./#/flashcards/review/all",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
     }
   ],
   "categories": [

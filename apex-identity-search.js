@@ -631,7 +631,7 @@
          single early Move click is lost. Re-click the exact Move mode
          button (throttled) until Move mode actually mounts. */
       var now = Date.now();
-      if (now - lastModeClick > 900) {
+      if (now - lastModeClick > 250) { /* .38 ≤1s budget */
         var modes = doc.querySelectorAll('button.mode');
         for (var i = 0; i < modes.length; i++)
           if (textOf(modes[i]) === 'Move') { lastModeClick = now; modes[i].click(); break; }

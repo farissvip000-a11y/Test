@@ -1,7 +1,7 @@
 // gen-precache.mjs — يولّد قائمة precache بالهاشات من ملفات Test الفعلية
 // ويحقنها في service-worker.js بين العلامتين. الاستعمال:
 //   node gen-precache.mjs <TestRoot> <swPath>
-import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
@@ -11,18 +11,24 @@ if (!root || !swPath) { console.error('usage: node gen-precache.mjs <TestRoot> <
 
 // القوائم المرجعية من SW الحالي (v5.254): CRITICAL + FILES
 const SHELL = ['./index.html', './manifest.json', './build.json'];
-const CRITICAL = ['./apex-design.css', './apex-v5400.css', './apex-ui-v5419.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js', './apex-v5244.css', './apex-v5244.js', './apex-v5254.js', './apex-teacher-local.js', './apex-device-functions.js', './apex-v5259.js', './apex-anatomy-overlay.js', './apex-parity.js', './apex-features100.js', './apex-design-system.js', './apex-anatomy-studio.js', './apex-controls-max.css', './apex-controls-max.js', './apex-anatomy-overlay-index.json', './sameh-overlay-map.json', './apex-gemini-gate.js', './apex-gemini-parallel.js', './apex-core.js', './apex-library.js', './apex-study.js', './apex-ai.js', './apex-pptx.js', './apex-vendor.js', './apex-voice.js', './apex-vt.js', './apex-identity-search.js', './apex-hbd-motion.js', './anatomy/hbd/muscle-movements.json', './apex-muscle-oi-data.js', './apex-motion-session.js', './apex-anatomy-part-tools.js', './apex-anatomy-peel.js', './apex-anatomy-latin.js', './apex-anatomy-describe.js', './apex-anatomy-quality.js', './apex-anatomy-complete.js', './anatomy/hbd/move.html', './anatomy/hbd/assets/index-CYUJCzh7.js', './anatomy/hbd/assets/index-DnCQigwi.css',
-  /* .37 Fariss: movement took a minute to appear — first-frame core assets
-     (engine both renderers, unpack worker, atlas/content, next muscle pack)
-     were NOT precached, so every cold open downloaded ~0.7-1.5MB gz on Zain.
-     Critical = downloaded once with the update, then movement opens from cache. */
-  './anatomy/hbd/assets/engine-5qqNZYVV.js', './anatomy/hbd/assets/engine_bg-lWqXnqou.wasm',
-  './anatomy/hbd/assets/engine-COnwUBSy.js', './anatomy/hbd/assets/engine_bg-rMZDt2_L.wasm',
-  './anatomy/hbd/assets/unpack.worker-BAakTdEh.js',
-  './anatomy/hbd/atlas/atlas.bin', './anatomy/hbd/atlas/content.bin',
-  './anatomy/hbd/atlas/bone.2.badfb5ce.bin', './anatomy/hbd/atlas/joint.2.6f524a3a.bin',
-  './anatomy/hbd/atlas/muscle.2.e889f5d7.bin', './anatomy/hbd/figures/start.webp', './apex-muse.js', './assets/vendor/pdfjs/wasm/jbig2.wasm', './assets/misc/inline-1.svg', './assets/icons/icon-maskable.svg'];
-const OPTIONAL = ['./apex-term-lens.js', './apex-terms-anatomy.js', './apex-terms-physio.js', './apex-terms-pharm.js', './apex-terms-path.js', './apex-terms-clinical.js', './apex-terms-misc.js', './apex-voice-saver.js', './apex-video-link.js', './apex-notes-max.js', './apex-note-summon.js', './apex-pick-study.js', './apex-pick-video.js', './apex-vt-max.js', './apex-pick-anatomy-notes.js', './living-trial/vendor/three.module.js', './living-trial/vendor/addons/loaders/GLTFLoader.js', './living-trial/vendor/addons/controls/OrbitControls.js', './living-trial/vendor/addons/libs/meshopt_decoder.module.js', './living-trial/vendor/addons/utils/BufferGeometryUtils.js', './apex-quality.js', './apex-studio.js', './apex-ppt-design.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg', './apex-ppt-studio.js', './mind-studio.html', './mind-parity-core.js', './apex-phase3.js', './apex-chat-design.js', './apex-v5333.css', './apex-v5333.js', './apex-share-target.js', './apex-shortcuts.js', './apex-ink.js', './apex-google.js', './apex-generate.js', './apex-split.js', './apex-motivator.js', './apex-sameh-audio.js', './apex-board-reference.jpg', './APEX-Muse-Connect-Instructions.md'];
+function walkHbd(dir, rel) {
+  const out = [];
+  for (const f of readdirSync(dir).sort()) {
+    const p = join(dir, f), r = rel + '/' + f;
+    if (statSync(p).isDirectory()) out.push(...walkHbd(p, r));
+    else out.push('./' + r);
+  }
+  return out;
+}
+const HBD_ALL = walkHbd(join(root, 'anatomy/hbd'), 'anatomy/hbd');
+const CRITICAL = ['./apex-design.css', './apex-v5400.css', './apex-ui-v5419.css', './apex-v5233.css', './apex-v5233.js', './apex-v5234.css', './apex-v5234.js', './apex-v5235.css', './apex-v5235.js', './apex-v5236.css', './apex-v5236.js', './apex-v5237.css', './apex-v5237.js', './apex-v5238.css', './apex-v5238.js', './apex-v5241.css', './apex-v5241.js', './apex-v5244.css', './apex-v5244.js', './apex-v5254.js', './apex-teacher-local.js', './apex-device-functions.js', './apex-v5259.js', './apex-anatomy-overlay.js', './apex-parity.js', './apex-features100.js', './apex-design-system.js', './apex-anatomy-studio.js', './apex-controls-max.css', './apex-controls-max.js', './apex-anatomy-overlay-index.json', './sameh-overlay-map.json', './apex-gemini-gate.js', './apex-gemini-parallel.js', './apex-core.js', './apex-library.js', './apex-study.js', './apex-ai.js', './apex-pptx.js', './apex-vendor.js', './apex-voice.js', './apex-vt.js', './apex-identity-search.js', './apex-hbd-motion.js', './apex-muscle-oi-data.js', './apex-motion-session.js', './apex-anatomy-part-tools.js', './apex-anatomy-peel.js', './apex-anatomy-latin.js', './apex-anatomy-describe.js', './apex-anatomy-quality.js', './apex-anatomy-complete.js',   /* .38 Fariss «الحركات كلها دايرة نت عايزها أوفلاين»: EVERY movement
+     core asset (both engines, all atlas layers .0/.1/.2, figures, names,
+     lazy chunks, fonts) is critical — downloaded once with the update
+     (~19.5MiB gz extra, one time), then all 59 movements and every layer
+     work fully offline. Auto-discovered so a new pack can never slip out. */
+  ...HBD_ALL,
+  './apex-muse.js', './assets/vendor/pdfjs/wasm/jbig2.wasm', './assets/misc/inline-1.svg', './assets/icons/icon-maskable.svg'];
+const OPTIONAL = ['./apex-term-lens.js', './apex-terms-anatomy.js', './apex-terms-physio.js', './apex-terms-pharm.js', './apex-terms-path.js', './apex-terms-clinical.js', './apex-terms-misc.js', './apex-voice-saver.js', './apex-video-link.js', './apex-notes-max.js', './apex-note-summon.js', './apex-pick-study.js', './apex-pick-video.js', './apex-vt-max.js', './apex-pick-anatomy-notes.js', './living-trial/vendor/three.module.js', './living-trial/vendor/addons/loaders/GLTFLoader.js', './living-trial/vendor/addons/controls/OrbitControls.js', './living-trial/vendor/addons/libs/meshopt_decoder.module.js', './living-trial/vendor/addons/utils/BufferGeometryUtils.js', './apex-quality.js', './apex-studio.js', './apex-ppt-design.js', './apex-decisive.js', './pdfjs-src.js', './icon-192.png', './icon-512.png', './video-translator.js', './audio-lecture.js', './social.js', './social-config.js', './audio-split.js', './assets/illustrations/empty-generic.svg', './assets/illustrations/empty-library.svg', './assets/illustrations/empty-flashcards.svg', './assets/illustrations/empty-planner.svg', './assets/illustrations/achievement.svg', './assets/illustrations/pomodoro.svg', './assets/illustrations/welcome.svg', './assets/icons/icon.svg', './assets/icons/logo.svg', './apex-ppt-studio.js', './mind-studio.html', './mind-parity-core.js', './apex-phase3.js', './apex-chat-design.js', './apex-v5333.css', './apex-v5333.js', './apex-share-target.js', './apex-shortcuts.js', './apex-home-shortcuts.js', './apex-ink.js', './apex-google.js', './apex-generate.js', './apex-split.js', './apex-motivator.js', './apex-sameh-audio.js', './apex-board-reference.jpg', './APEX-Muse-Connect-Instructions.md'];
 // Fariss 2026-12-29 empty-model fix: LOD1 packs ARE the anatomy group
 // (viewer opens LOD1 first). Auto-download stays Wi-Fi-only in the page,
 // verify-only on cellular; the manual «تنزيل الناقص» button forces them.
