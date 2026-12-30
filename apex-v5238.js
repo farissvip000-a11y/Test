@@ -99,14 +99,22 @@
         if (n.parentElement !== ui.panel) ui.panel.append(n);
       });
       document.querySelectorAll('body > .apex235-sheet,body > .modal-back').forEach(function (n) { ui.panel.append(n); });
-      // mutual exclusion: a sheet/modal wins; card/lists wait underneath
-      var winner = ui.panel.querySelector('.apex235-sheet,.modal-back');
+      /* ONE owner of the bottom panel (Fariss 2026-12-30 .30 screenshot:
+         explanation bar + Deltoid card text stacked over each other).
+         Exactly one candidate shows: sheet/modal > card > list > spotter.
+         Others wait suppressed and return when the winner closes. */
+      var cands = [...ui.panel.querySelectorAll(PANEL_SEL)].filter(function (n) {
+        return !n.hidden && (visible(n) || n.dataset.apex238Suppressed);
+      });
+      var pick = function (sel) { return cands.find(function (n) { return n.matches(sel); }); };
+      var winner = pick('.apex235-sheet,.modal-back') || pick('.an-card') ||
+        pick('.an-list') || cands[0] || null;
       var explainOff = !!load().explainOff;
       if (ui.explainBtn) ui.explainBtn.hidden = !explainOff;
       root.classList.toggle('apex238-explainoff', explainOff);
       var anyVisible = false, titleText = '', cardVisible = false;
       ui.panel.querySelectorAll(PANEL_SEL).forEach(function (n) {
-        var suppress = (explainOff && !n.classList.contains('an-card') && !n.classList.contains('an-list')) || (winner && n !== winner && !n.classList.contains('apex235-sheet') && !n.classList.contains('modal-back'));
+        var suppress = (explainOff && !n.classList.contains('an-card') && !n.classList.contains('an-list')) || (winner && n !== winner);
         if (suppress && visible(n)) { n.dataset.apex238Suppressed = '1'; n.style.display = 'none'; }
         else if (!suppress && n.dataset.apex238Suppressed) { delete n.dataset.apex238Suppressed; n.style.display = ''; }
         if (visible(n)) {
@@ -121,7 +129,7 @@
       /* Fariss 2026-12-29: tapped Flexor carpi radialis, label showed but
          no card — the open Layers drawer squeezed/covered the card row.
          Selecting a structure closes drawers so the card is on screen. */
-      if (cardVisible) root.querySelectorAll('.an-drawer:not([hidden])').forEach(function (d) {
+      if (anyVisible) root.querySelectorAll('.an-drawer:not([hidden])').forEach(function (d) { /* one bottom owner: panel xor drawer */
         d.hidden = true;
         root.querySelectorAll('.an-tray button[aria-pressed="true"]').forEach(function (b) { b.setAttribute('aria-pressed', 'false'); });
       });

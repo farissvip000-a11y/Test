@@ -228,11 +228,11 @@
       '.an-entry{outline:2px solid var(--accent)!important;font-weight:800!important}',
       
       '.an-studio-root .apex238-panel{position:absolute!important;bottom:88px;inset-inline:10px;z-index:8;max-height:min(62dvh,560px);overflow:auto;overscroll-behavior:contain;border-radius:18px;border:1px solid var(--border);background:color-mix(in srgb,var(--surface) 96%,transparent);box-shadow:var(--shadow)}',
-      '.an-studio-root .apex238-panelbar{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--surface) 96%,transparent)}',
+      '.an-studio-root .apex238-panelbar{position:static!important;flex:none;flex-wrap:wrap;background:var(--surface)}' /* .31 one panel owner: opaque fixed bar, never sticky over card text */,
       '.an-studio-root .apex238-panel .an-card>*{overflow-wrap:anywhere}',
       '@media (min-width:760px) and (orientation:landscape){.an-studio-root .apex238-panel{top:64px;bottom:88px;inset-inline-start:auto;inset-inline-end:10px;width:min(430px,44vw);max-height:none}}' /* v5.368 card never clips its text; panel scrolls as one */,
       '.an-studio-root .apex238-panel .an-card b{font-size:1rem}',
-      '.an-studio-root .apex238-panel .an-act{position:sticky;bottom:0;background:color-mix(in srgb,var(--surface) 94%,transparent);padding:6px 0 2px}',
+      '.an-studio-root .apex238-panel .an-act{position:static!important;background:none!important;padding:6px 0 2px}' /* .31 actions in flow, never over text */,
       '.an-studio-root.focus .apex238-panel{display:none!important}',
       '.an-layrow{display:flex;align-items:center;gap:6px;min-height:44px;padding:5px 0;border-bottom:1px solid var(--border)}.an-layrow b{flex:1;min-width:84px;font-size:.9rem}.an-layrow button{min-height:44px;min-width:44px;padding:6px 10px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer}.an-layrow button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent);font-weight:800}.an-laypresets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.an-laypresets button{min-height:44px;padding:7px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-weight:700}.an-layrow{flex-wrap:wrap}.an-viewname{flex:1 1 160px;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font-size:16px}.an-viewmeta{display:block;font-size:.78rem;color:var(--muted);font-weight:400}.an-laypresets button[disabled]{opacity:.45;cursor:default}',
       '.apex235-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}',
@@ -283,7 +283,9 @@
       ,'.an-studio-root[data-stage-mode=explore] .an-drawer{max-height:34dvh}'
       ,'.an-studio-root .apex238-panel,.an-studio-root .an-drawer{position:static!important;z-index:auto!important;opacity:1!important}'
       ,'.an-studio-root .apex238-panel .an-act button,.an-studio-root .an-card button{opacity:1!important;min-height:44px;white-space:normal;overflow:visible}'
-      ,'.an-studio-root .apex238-panel,.an-studio-root .an-drawer{overflow:auto!important;overscroll-behavior:contain;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}'
+      ,'.an-studio-root .an-drawer{overflow:auto!important;overscroll-behavior:contain;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}'
+      ,'.an-studio-root .apex238-panel{overflow:hidden!important;flex-direction:column}.an-studio-root .apex238-panel.has{display:flex!important}' /* .31 single scroll region inside */
+      ,'.an-studio-root .apex238-panel>:not(.apex238-panelbar){flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:calc(10px + env(safe-area-inset-bottom,0px))}'
       ,'.an-studio-root .an-list.an-search-suggest{position:fixed!important;top:calc(env(safe-area-inset-top,0px) + 118px);inset-inline:8px;width:auto;max-height:55dvh;z-index:90!important;background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.35);overflow:auto}'
       ,'.an-studio-root .an-list.an-search-suggest[hidden]{display:none!important}'
       ,'.an-studio-root .apex238-panel [data-hbd-link]{position:static;min-height:48px;width:100%}' /* P1: sticky bottom overlapped the tray/nav */
