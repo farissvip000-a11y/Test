@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "b6afd8dfd768b5f3a384f73272147a4c31897b3214fd5abd5be5b36bddafb23b",
+  "h": "e3f6acffd30978dc7f4dfde1a2acefbebc647a717cccb32042839dac7c10cb64",
   "s": 144107,
   "gz": 42687,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "e1c5332dae0bbe1c20357cee5769381d720ea22ca51480e3ea44efccc0dce592",
+  "h": "c03037167b47cba94a44c10d5bb3e5cd447cd63d78a7e2ceb410aeaba6e83a41",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -281,9 +281,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "7ff5ddb6a9330da6373667ce005933565a6aaf9ec43277c776fe28eea5440f65",
-  "s": 469920,
-  "gz": 146970,
+  "h": "562c8cab7e816d66e0e224758606be6f7ebbd41645aa5c09a34febab21c604a6",
+  "s": 469931,
+  "gz": 146979,
   "g": "critical"
  },
  {
@@ -302,9 +302,9 @@
  },
  {
   "u": "./apex-voice.js",
-  "h": "64d575cc87c5fc991f7f20391ef464a9e20b53289c75c71cc909baa01a6f333b",
-  "s": 61633,
-  "gz": 20213,
+  "h": "b7218aaa07c316cf1c7358fbf5641afe80adeabc161a6141d5a807e419b0b1f3",
+  "s": 62175,
+  "gz": 20538,
   "g": "critical"
  },
  {
@@ -1073,9 +1073,16 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "23249d46693ac8e417e45d56dcd9145d9e1b25fa7fdad3422fba9e4f8f78e961",
-  "s": 222075,
-  "gz": 65196,
+  "h": "e36c5bfdb85707ef0b565ecb22eb0f8bec4c3f7109bb87e34cb565df3a2029da",
+  "s": 223235,
+  "gz": 65620,
+  "g": "critical"
+ },
+ {
+  "u": "./audio/zolai-greeting.opus",
+  "h": "5c17692990c3ba78f84b1cf76e3ddc3ff44bb3f7d008e38e9e6bfa09ac3855b4",
+  "s": 9793,
+  "gz": 9356,
   "g": "critical"
  },
  {
