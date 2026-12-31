@@ -123,6 +123,45 @@
     .replace(/[^a-z0-9\u0600-\u06FF\s-]/g, ' ').replace(/\s+/g, ' ').trim(); };
   var normArKey = function (s) { return norm(s).replace(/^ال/, ''); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  /* Offline sentence translation: every word from the local dictionary
+     (inflected forms included) + grammar rules for auxiliaries, negation,
+     questions and articles. Labeled approximate — unknown words are
+     marked, never invented. */
+  function firstSense(ar) {
+    return String(ar || '').split('/')[0].replace(/\([^)]*\)/g, '').trim();
+  }
+  function translateSentence(raw) {
+    var text = String(raw || '').trim();
+    if (!text) return null;
+    var known = 0, total = 0, map = [];
+    var AUX = { the:'', a:'', an:'', is:'', are:'', am:'', be:'', been:'قد', being:'',
+      was:'كان', were:'كانوا', will:'سوف', would:'سوف', can:'يستطيع أن', could:'يستطيع أن',
+      must:'يجب أن', should:'ينبغي أن', may:'قد', might:'قد', shall:'سوف',
+      not:'لا', never:'أبداً لا', no:'لا', do:'', does:'', did:'',
+      has:'قد', have:'قد', had:'كان قد', having:'', to:'أن', of:'من', by:'بواسطة' };
+    var QUESTION_AUX = { do:1, does:1, did:1, is:1, are:1, was:1, were:1, can:1, could:1, will:1, would:1, has:1, have:1, should:1, must:1 };
+    var sentences = text.match(/[^.!?؟]+[.!?؟]?/g) || [text];
+    var outSentences = sentences.map(function (sent) {
+      var isQ = /\?\s*$/.test(sent);
+      var words = norm(sent).split(' ').filter(Boolean);
+      var out = [];
+      words.forEach(function (w, i) {
+        total++;
+        var ww = w.replace(/'s$/, '').replace(/n't$/, ' not');
+        if (i === 0 && isQ && QUESTION_AUX[ww]) { known++; map.push(w + ' = هل'); out.push('هل'); return; }
+        if (ww in AUX) { known++; if (AUX[ww]) { out.push(AUX[ww]); map.push(w + ' = ' + AUX[ww]); } else map.push(w + ' = (تُحذف عربياً)'); return; }
+        var h = DICT[ww] ? { ar: DICT[ww][0] } : null;
+        if (!h) { var one = lookup(ww); if (one && one.term === ww) h = one; }
+        if (h) { known++; var ar = firstSense(h.ar); out.push(ar); map.push(w + ' = ' + ar); }
+        else { out.push(w + '؟'); map.push(w + ' = ؟'); }
+      });
+      return out.join(' ') + (isQ ? '؟' : '.');
+    });
+    return { term: norm(text), ar: outSentences.join(' '),
+      explain: 'ترجمة جملة أوفلاين كلمة كلمة مع قواعد مساعدة: ' + map.join('، ') + '.',
+      clinical: '', source: 'قاموس محلي — ترجمة جملة تقريبية، بدون نت',
+      known: known, total: total };
+  }
   var arIndex = null, arIndexSize = -1;
   function lookup(term) {
     var k = norm(term);
@@ -145,6 +184,39 @@
         clinical: DICT[hitEn][2] || '', source: 'قاموس محلي — بحث بالعربية، بدون نت' };
       return null;
     }
+    /* Inflected forms of a known word (muscles, arteries, attached,
+       attaching, larger, quickly) resolve to the base entry, labeled. */
+    if (k.indexOf(' ') < 0 && k.length >= 4) {
+      var bases = [];
+      var addB = function (b) { if (b && b.length >= 3 && bases.indexOf(b) < 0) bases.push(b); };
+      if (/ies$/.test(k)) addB(k.slice(0, -3) + 'y');
+      if (/ves$/.test(k)) { addB(k.slice(0, -3) + 'f'); addB(k.slice(0, -3) + 'fe'); }
+      if (/(s|x|z|ch|sh)es$/.test(k)) addB(k.slice(0, -2));
+      if (/s$/.test(k) && !/ss$/.test(k)) addB(k.slice(0, -1));
+      if (/ied$/.test(k)) addB(k.slice(0, -3) + 'y');
+      if (/ing$/.test(k)) { var st = k.slice(0, -3); addB(st); addB(st + 'e'); if (/(.)\1$/.test(st)) addB(st.slice(0, -1)); }
+      if (/ed$/.test(k)) { var st2 = k.slice(0, -2); addB(st2); addB(st2 + 'e'); if (/(.)\1$/.test(st2)) addB(st2.slice(0, -1)); }
+      if (/iest$/.test(k)) addB(k.slice(0, -4) + 'y');
+      if (/ier$/.test(k)) addB(k.slice(0, -3) + 'y');
+      if (/est$/.test(k)) { addB(k.slice(0, -3)); addB(k.slice(0, -3) + 'e'); }
+      if (/er$/.test(k)) { addB(k.slice(0, -2)); addB(k.slice(0, -2) + 'e'); }
+      if (/ily$/.test(k)) addB(k.slice(0, -3) + 'y');
+      if (/ly$/.test(k)) addB(k.slice(0, -2));
+      if (/ally$/.test(k)) addB(k.slice(0, -4) + 'al');
+      if (/ness$/.test(k)) addB(k.slice(0, -4));
+      if (/ment$/.test(k)) addB(k.slice(0, -4));
+      if (/ity$/.test(k)) addB(k.slice(0, -3) + 'e');
+      for (var bi = 0; bi < bases.length; bi++) {
+        if (DICT[bases[bi]]) return { term: k, ar: DICT[bases[bi]][0], explain: DICT[bases[bi]][1],
+          clinical: DICT[bases[bi]][2] || '',
+          source: 'قاموس محلي — صيغة من «' + bases[bi] + '»، بدون نت' };
+      }
+    }
+    /* Any phrase/sentence: offline sentence translation (below). */
+    if (k.indexOf(' ') >= 0) {
+      var st = translateSentence(term);
+      if (st && st.known >= Math.ceil(st.total / 2)) return st;
+    }
     /* Typo suggestion (kidny -> kidney), labeled as a suggestion in
        the card — the typed term is never silently replaced. */
     if (k.length >= 4 && k.indexOf(' ') < 0) {
@@ -165,8 +237,8 @@
 
   /* ---------- comprehensive dictionary: lazy chunks, loaded on first
      reader interaction only (data-conscious), merged into DICT ---------- */
-  var CHUNKS = ['apex-terms-anatomy.js', 'apex-terms-physio.js', 'apex-terms-pharm.js',
-    'apex-terms-path.js', 'apex-terms-clinical.js', 'apex-terms-misc.js'];
+  var CHUNKS = ['apex-terms-anatomy.js', 'apex-terms-structures.js', 'apex-terms-physio.js', 'apex-terms-pharm.js',
+    'apex-terms-path.js', 'apex-terms-clinical.js', 'apex-terms-medical2.js', 'apex-terms-misc.js', 'apex-terms-general.js'];
   var AFFIX = { prefix: {}, root: {}, suffix: {} };
   /* Fixed merge priority = CHUNKS file order. Chunks load async and push
      in completion order, which varies per device/network; without this
@@ -174,7 +246,7 @@
      chunks) would be whichever file happened to arrive first. The
      built-in DICT above is merged first and always wins («الأصلية تكسب»);
      among chunks, earlier in this list wins; unknown cats go last A-Z. */
-  var CHUNK_ORDER = ['anatomy', 'physio-biochem', 'pharm', 'path-micro', 'clinical', 'misc'];
+  var CHUNK_ORDER = ['anatomy', 'structures', 'physio-biochem', 'pharm', 'path-micro', 'clinical', 'medical2', 'misc', 'general'];
   function mergeChunks(chunks, dict, affix) {
     dict = dict || DICT; affix = affix || AFFIX;
     var rank = function (ch) {
@@ -668,5 +740,5 @@
   });
 
   css(); // selectable-reader rules must exist BEFORE first highlight, not after first card
-  window.ApexTermLens = { open: openLens, lookup: lookup, close: closeCard, ensureData: ensureData, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
+  window.ApexTermLens = { open: openLens, lookup: lookup, translateSentence: translateSentence, close: closeCard, ensureData: ensureData, decompose: decompose, mergeChunks: mergeChunks, summonAnatomy: summonAnatomy, dictSize: Object.keys(DICT).length, entries: function () { var out = Object.keys(DICT).map(function (k) { return { en: k, ar: DICT[k][0] || '' }; }); var c = cacheAll(); Object.keys(c).forEach(function (k) { if (!DICT[k]) out.push({ en: k, ar: (c[k] && c[k].ar) || '' }); }); return out; } };
 })();
