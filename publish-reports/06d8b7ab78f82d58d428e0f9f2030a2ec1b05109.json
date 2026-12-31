@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "06d8b7ab78f82d58d428e0f9f2030a2ec1b05109",
+ "zolai_report_path": "reports/report-10-audio-persistent-19-2026-12-31.md",
+ "report_committed_at": "2026-12-31T18:10:52Z",
+ "report_content_sha": "36ba2663091bdf759fc7034b55bea7b7b7f4bcf545a96c53cf7cdc5856153c0f",
+ "report_blob_sha": "21998cd3ccf67988c0e0b3dc2ce048afac0a2c91",
+ "gate_checked_at": "2026-12-31T20:11:00.127276+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261231.19",
+ "base_commit": "4752d40e3b5efe0f9ddd23e429cb47c1d2ac6ccd",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261231.18"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261231.18"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "reports/report-10-audio-persistent-19-2026-12-31.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
