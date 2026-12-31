@@ -1471,7 +1471,7 @@
             ? 'استلمها ' + name() + ' وبيشتغل عليها الآن… الرد بيصلك هنا أول ما يجهز' + elapsed
             : 'الطلب وصل الوسيط وبانتظار استلام ' + name() + '…' + elapsed);
         }
-        return sleepAbort(POLL_FAST_MS, opts.signal).then(poll); // v10 Fariss: generation wait also checks every 5s (light+ETag)
+        return sleepAbort(opts.pollMs || POLL_FAST_MS, opts.signal).then(poll); // v10 Fariss: generation wait checks every 5s (light+ETag); live call polls faster
       }).catch(function (e) {
         /* v5.351: one failed poll (network drop) must not kill a job
            whose reply may already be on its way — keep polling until
@@ -1549,6 +1549,175 @@
   api.knownFileRef = knownFileRef;
   api.configured = configured;
   api.museName = name;
+
+  /* ---------- v10 Fariss «الاتصال بقول مفتاح جيمني وأنا عايز انت» ----------
+     Live voice call WITH Muse (Zolai) himself, never Gemini, no Gemini
+     key asked. Honest mechanics: the Muse relay has no realtime audio
+     channel, so speech is recognised on-device (browser SpeechRecognition,
+     Arabic), the TEXT travels through the Muse relay to Zolai, and his
+     reply is spoken by the device voice. Data is tiny (text only, shown
+     on the meter). Reply latency is Zolai's real turn time, stated in
+     the call UI, never dressed up as instant streaming. */
+  var zolaiCall = null;
+  function callCleanSpeech(t) {
+    return String(t || '').replace(/```[\s\S]*?```/g, ' ')
+      .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+      .replace(/[#>*_`~|]/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function startZolaiCall() {
+    if (zolaiCall) { zolaiCall.focus(); return; }
+    if (!configured()) { renderSetup(); renderStatus('اربط ' + name() + ' أولاً عشان الاتصال الصوتي يشتغل معاه مباشرة'); return; }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    var ov = el('div'); ov.id = 'amr-call'; ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-label', 'اتصال صوتي مباشر مع ' + name());
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99999;background:linear-gradient(160deg,#172B3A,#1d3a4d);color:#F7F6F2;display:flex;flex-direction:column;align-items:center;padding:28px 18px calc(20px + env(safe-area-inset-bottom));font-family:inherit';
+    var ava = el('div', null, name().charAt(0) || 'ز');
+    ava.style.cssText = 'width:104px;height:104px;border-radius:50%;display:grid;place-items:center;font-size:46px;font-weight:800;background:' + avatarGradient(name()) + ';box-shadow:0 10px 34px rgba(0,0,0,.35)';
+    var ttl = el('div', null, name() + ' — اتصال صوتي مباشر');
+    ttl.style.cssText = 'margin-top:16px;font-size:21px;font-weight:800;text-align:center';
+    var sub = el('div', null, 'معاي أنا (Muse) — بلا مفتاح Gemini. كلامك بيتحول نص في جهازك وبيصلني، وردي بيتنطق بصوت جهازك.');
+    sub.style.cssText = 'margin-top:6px;font-size:13px;opacity:.82;text-align:center;max-width:420px;line-height:1.7';
+    var st = el('div', null, ''); st.setAttribute('role', 'status');
+    st.style.cssText = 'margin-top:14px;font-size:16px;font-weight:700;min-height:24px;text-align:center';
+    var log = el('div'); log.style.cssText = 'flex:1;width:100%;max-width:560px;overflow-y:auto;margin-top:12px;display:flex;flex-direction:column;gap:8px;padding:4px';
+    var meter = el('div', null, 'بيانات المكالمة: 0 KB (نص بس)');
+    meter.style.cssText = 'font-size:12px;opacity:.75;margin-top:8px';
+    var row = el('div'); row.style.cssText = 'display:flex;gap:14px;align-items:center;margin-top:14px';
+    var talkBtn = el('button', null, '🎙 اتكلم'); talkBtn.type = 'button';
+    talkBtn.style.cssText = 'min-height:52px;padding:0 22px;border-radius:999px;border:0;background:#B69A68;color:#172B3A;font-size:16px;font-weight:800';
+    var endBtn = el('button', null, '📞 إنهاء'); endBtn.type = 'button';
+    endBtn.style.cssText = 'min-height:52px;padding:0 22px;border-radius:999px;border:0;background:#c0392b;color:#fff;font-size:16px;font-weight:800';
+    row.append(talkBtn, endBtn);
+    var typeRow = el('div'); typeRow.style.cssText = 'display:none;width:100%;max-width:560px;gap:8px;margin-top:12px';
+    var typeIn = el('input'); typeIn.type = 'text'; typeIn.placeholder = 'اكتب كلامك هنا…';
+    typeIn.style.cssText = 'flex:1;min-height:48px;border-radius:14px;border:0;padding:0 14px;font-size:16px';
+    var typeBtn = el('button', null, 'إرسال'); typeBtn.type = 'button';
+    typeBtn.style.cssText = 'min-height:48px;padding:0 18px;border-radius:14px;border:0;background:#B69A68;color:#172B3A;font-weight:800';
+    typeRow.append(typeIn, typeBtn);
+    ov.append(ava, ttl, sub, st, log, meter, typeRow, row);
+    document.body.appendChild(ov);
+
+    var alive = true, rec = null, listening = false, speaking = false,
+        busy = false, bytes = 0, silenceT = null, finalBuf = '', interimBuf = '', recErrAt = 0;
+    function setSt(t) { st.textContent = t; }
+    function addLine(who, text) {
+      var d = el('div', null, who + ': ' + text);
+      d.style.cssText = 'background:rgba(255,255,255,.09);border-radius:14px;padding:10px 14px;line-height:1.8;font-size:15px;' +
+        (who === 'انت' ? 'align-self:flex-start' : 'align-self:flex-end;background:rgba(182,154,104,.22)');
+      log.appendChild(d); log.scrollTop = log.scrollHeight; return d;
+    }
+    function countBytes(n) { bytes += n; meter.textContent = 'بيانات المكالمة: ' + formatSize(bytes) + ' (نص بس، بلا صوت خام)'; }
+    function speak(text, done) {
+      var clean = callCleanSpeech(text);
+      if (!clean || !window.speechSynthesis) { done && done(); return; }
+      speaking = true; setSt('🔊 ' + name() + ' بيتكلم… اضغط «اتكلم» للمقاطعة');
+      var parts = clean.match(/[^.!؟?؛\n]+[.!؟?؛]?/g) || [clean];
+      var i = 0;
+      (function next() {
+        if (!alive || !speaking || i >= parts.length) { speaking = false; done && done(); return; }
+        var u = new SpeechSynthesisUtterance(parts[i++].trim());
+        u.lang = 'ar-SA'; u.rate = 1;
+        try {
+          var vs = speechSynthesis.getVoices() || [];
+          var v = vs.filter(function (x) { return /^ar/i.test(x.lang || ''); })[0];
+          if (v) u.voice = v;
+        } catch (e) {}
+        u.onend = next; u.onerror = next;
+        speechSynthesis.speak(u);
+      })();
+    }
+    function stopSpeaking() { speaking = false; try { speechSynthesis.cancel(); } catch (e) {} }
+    function sendUtterance(text) {
+      text = String(text || '').trim(); if (!text || busy || !alive) return;
+      busy = true; stopListening();
+      addLine('انت', text);
+      setSt('⏳ وصلني كلامك، بجهز الرد…');
+      var prompt = '[مكالمة صوتية مباشرة داخل APEX — أنا فارس بتكلم معاك صوت. رد عليّ بالعربية السودانية، قصير ومنطوق: جملة لثلاث جمل، بدون تنسيق أو قوائم أو روابط، ولو طلبت تنفيذ قول حتعمل شنو باختصار]\n' + text;
+      countBytes(prompt.length * 2);
+      api.ask(prompt, { visible: true, pollMs: 1200, timeoutMs: 5 * 60 * 1000,
+        onStatus: function () {} }).then(function (r) {
+        busy = false; if (!alive) return;
+        var reply = (r && r.text) || '';
+        countBytes(reply.length * 2);
+        addLine(name(), reply || '(رد فاضي)');
+        speak(reply, function () { if (alive && !busy) startListening(); });
+        if (!window.speechSynthesis) startListening();
+      }).catch(function (e) {
+        busy = false; if (!alive) return;
+        setSt('⚠ ' + ((e && e.message) || 'تعذر الرد') + ' — جرّب تاني');
+        startListening();
+      });
+    }
+    function startListening() {
+      if (!alive || busy || speaking) return;
+      if (!SR) {
+        typeRow.style.display = 'flex';
+        setSt('التعرف الصوتي ما متاح في المتصفح دا — اكتب كلامك وأنا أرد صوت');
+        return;
+      }
+      if (listening) return;
+      rec = new SR(); rec.lang = 'ar-SA'; rec.continuous = true; rec.interimResults = true;
+      finalBuf = ''; interimBuf = '';
+      rec.onresult = function (ev) {
+        interimBuf = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          var r = ev.results[i];
+          if (r.isFinal) finalBuf += r[0].transcript + ' ';
+          else interimBuf += r[0].transcript;
+        }
+        var heard = (finalBuf + interimBuf).trim();
+        if (heard) setSt('🎙 سامعك: ' + heard);
+        clearTimeout(silenceT);
+        silenceT = setTimeout(function () {
+          var t = (finalBuf || interimBuf).trim();
+          finalBuf = ''; interimBuf = '';
+          if (t) sendUtterance(t);
+        }, 1100);
+      };
+      rec.onerror = function (ev) {
+        listening = false; recErrAt = Date.now();
+        if (!alive || busy) return;
+        if (ev && (ev.error === 'not-allowed' || ev.error === 'service-not-allowed')) {
+          typeRow.style.display = 'flex';
+          setSt('الميكروفون مرفوض — اسمح بيهو من إعدادات المتصفح، أو اكتب كلامك هنا');
+        } else if (ev && ev.error !== 'aborted') {
+          setSt('🎙 اضغط «اتكلم» وجرّب تاني');
+        }
+      };
+      rec.onend = function () {
+        listening = false;
+        if (alive && !busy && !speaking && Date.now() - recErrAt > 4000 && !(finalBuf || interimBuf).trim()) {
+          /* keep the call open like a real call: resume listening */
+          setTimeout(function () { if (alive && !busy && !speaking) startListening(); }, 350);
+        }
+      };
+      try { rec.start(); listening = true; setSt('🎙 سامعك… اتكلم'); }
+      catch (e) { listening = false; }
+    }
+    function stopListening() {
+      clearTimeout(silenceT);
+      if (rec) { try { rec.onend = null; rec.stop(); } catch (e) {} rec = null; }
+      listening = false;
+    }
+    talkBtn.onclick = function () {
+      if (speaking) { stopSpeaking(); setSt('🎙 قاطعتني — سامعك'); }
+      if (busy) { setSt('⏳ لحظة، بجهز الرد…'); return; }
+      startListening();
+    };
+    typeBtn.onclick = function () { var t = typeIn.value; typeIn.value = ''; sendUtterance(t); };
+    typeIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') typeBtn.onclick(); });
+    function endCall() {
+      alive = false; stopListening(); stopSpeaking();
+      ov.remove(); zolaiCall = null;
+      renderStatus('انتهت المكالمة مع ' + name());
+    }
+    endBtn.onclick = endCall;
+    zolaiCall = { focus: function () { ov.scrollIntoView(); }, end: endCall };
+    addLine(name(), 'ألو يا فارس، معاك ' + name() + '. اتكلم وأنا سامعك.');
+    speak('ألو يا فارس، معاك ' + name() + '. اتكلم وأنا سامعك.', function () { startListening(); });
+    if (!window.speechSynthesis) startListening();
+  }
+  api.startZolaiCall = startZolaiCall;
 
   function schedulePoll() {
     clearTimeout(pollTimer); pollTimer = null;
@@ -1764,12 +1933,9 @@
   setBtn.title = 'إعدادات الربط'; setBtn.setAttribute('aria-label', 'إعدادات الربط');
   var callBtn = el('button', 'amr-ic'); callBtn.type = 'button';
   callBtn.innerHTML = '<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.13.96.36 1.9.7 2.8a2 2 0 0 1-.45 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.45c.9.34 1.84.57 2.8.7A2 2 0 0 1 22 16.9z"/></svg>';
-  callBtn.title = 'اتصال صوتي مباشر — رد فوري متدفق بلا انتظار';
-  callBtn.setAttribute('aria-label', 'اتصال صوتي مباشر');
-  callBtn.onclick = function () {
-    if (window.APEX_LIVE && window.APEX_LIVE.call) window.APEX_LIVE.call({});
-    else if (window.APEX_LIVE) window.APEX_LIVE.open(null, { layout: 'full', forceLive: true });
-  };
+  callBtn.title = 'اتصال صوتي مباشر مع ' + name() + ' (Muse) — بلا مفتاح Gemini';
+  callBtn.setAttribute('aria-label', 'اتصال صوتي مباشر مع ' + name());
+  callBtn.onclick = function () { startZolaiCall(); };
   head.append(closeBtn, avatar, who, callBtn, searchBtn, setBtn);
   var searchBar = el('div', 'amr-searchbar'); searchBar.style.display = 'none';
   var searchInput = el('input'); searchInput.type = 'search'; searchInput.placeholder = 'ابحث في الرسائل…';
