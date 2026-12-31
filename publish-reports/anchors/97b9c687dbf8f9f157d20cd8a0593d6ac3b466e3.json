@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "97b9c687dbf8f9f157d20cd8a0593d6ac3b466e3",
+ "zolai_report_path": "outbox/report-10-boot-stuck-splash-fast-open-2026-12-31.md",
+ "report_committed_at": "2026-12-31T06:27:43Z",
+ "report_content_sha": "bbe1a85419d7b48a4959008a7b6b03680ae8c771d441a7d0e541d9f04228e203",
+ "report_blob_sha": "7bf611c09b196eb78654fc39769b7a1727867f5b",
+ "gate_checked_at": "2026-12-31T08:27:45.463039+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
