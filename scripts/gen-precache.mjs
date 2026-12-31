@@ -66,10 +66,19 @@ function entry(u, g) {
   const buf = readFileSync(p);
   return { u, h: createHash('sha256').update(buf).digest('hex'), s: buf.length, gz: gzipSync(buf, { level: 9 }).length, g };
 }
+/* .6 OFFLINE ROOT (Fariss «أوفلاين وقف»): 20 boot JS referenced by
+   index.html were classified OPTIONAL, so offline boot depended on a
+   deferred download that might never run. Every asset index.html
+   references at boot is auto-discovered and forced CRITICAL. */
+const BOOT = [...new Set([...readFileSync(join(root, 'index.html'), 'utf8')
+  .matchAll(/(?:src|href)="([^"?]+\.(?:js|css|webp|png))(?:\?[^"]*)?"/g)].map((m) => './' + m[1]))]
+  .filter((u) => existsSync(join(root, u.replace(/^\.\//, ''))));
+for (const u of BOOT) if (!CRITICAL.includes(u) && !SHELL.includes(u)) CRITICAL.push(u);
+const OPTIONAL_EFF = OPTIONAL.filter((u) => !CRITICAL.includes(u));
 const manifest = [
   ...SHELL.map((u) => entry(u, 'shell')),
   ...CRITICAL.map((u) => entry(u, 'critical')),
-  ...OPTIONAL.map((u) => entry(u, 'optional')),
+  ...OPTIONAL_EFF.map((u) => entry(u, 'optional')),
   ...ANATOMY_CORE.map((u) => entry(u, 'anatomy')),
 ];
 // إزالة تكرار المحتوى المتطابق: icon.svg == logo.svg — يُخزن مرة ويُربط بالثاني
