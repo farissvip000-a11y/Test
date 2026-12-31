@@ -235,7 +235,7 @@
     E.start = async function () {
       var feat = 'gemini'; try { var fv = JSON.parse(localStorage.getItem('apex_feature_provider_v1') || '{}'); feat = fv['live-voice'] || (localStorage.getItem('fariss_ai_provider2') === 'muse' ? 'muse' : 'gemini'); } catch (e) {}
       if (feat === 'muse' && !o.forceLive) { notice(T('اخترت Muse: المحادثة الصوتية معه برسائل صوتية داخل دردشته (ليست بثًا مباشرًا). فتحتها لك — سجّل رسالتك هناك وسيرد بصوت.', 'You chose Muse: voice chat with it is by voice messages in its chat (not a live stream). Opening it — record there and it replies by voice.')); E.setState('ended', 'muse'); if (window.ApexMuseRelay && window.ApexMuseRelay.open) window.ApexMuseRelay.open(); return; }
-      if (!ks.length) { notice(T('المحادثة الصوتية تحتاج مفتاح Gemini. أضفه في إعدادات الذكاء الاصطناعي.', 'Voice chat needs a Gemini key. Add it in the AI settings.')); E.setState('ended', 'nokey'); return; }
+      if (!ks.length) { /* voice chat is with Zolai/Muse and never asks for a Gemini key (Fariss 2026-12-31); Gemini stays elsewhere in APEX */ E.setState('ended', 'zolai'); openZolai(o); return; }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.WebSocket) { notice(T('هذا المتصفح لا يسمح بالميكروفون هنا. افتح التطبيق من رابط https أو ثبّته من Chrome.', 'This browser does not allow the microphone here. Open the app from an https link or install it from Chrome.')); E.setState('ended', 'nomic'); return; }
       if (navigator.onLine === false) { notice(T('لا يوجد اتصال بالإنترنت.', 'No internet connection.'), true); E.setState('ended', 'offline'); return; }
       if (!(window.AudioContext || window.webkitAudioContext)) { notice(T('المتصفح لا يدعم الصوت.', 'Audio is not supported.')); E.setState('ended', 'noaudio'); return; }
@@ -464,13 +464,31 @@
   }
 
   /* ---------- public API ---------- */
-  function open(host, o) { // legacy entry (AI page, explain dialog): same call as before, now opens the voice stage / dock
-    o = o || {}; if (current) { try { current.root.scrollIntoView(); } catch (e) { /* ignore */ } return current; }
-    var s = new Screen({ forceLive: !!o.forceLive, layout: o.layout, getContext: o.getContext, onText: o.onText, onTranscript: o.onTranscript, onMore: o.onMore });
-    current = s;
-    if (o.say) { var chk = !keys().length; if (chk) o.say(T('المحادثة الصوتية تحتاج مفتاح Gemini. أضفه في إعدادات الذكاء الاصطناعي.', 'Voice chat needs a Gemini key. Add it in the AI settings.')); }
-    if (o.autostart !== false) { try { s.root.querySelector('[data-a=start]').click(); } catch (e) { /* ignore */ } }
-    return s;
+  /* Fariss 2026-12-31: «المحادثة الصوتية تحتاج مفتاح Gemini» screenshot +
+     correction «لا تحذف Gemini نهائياً، فقط لا يطلب مفتاحه في المحادثة
+     الصوتية وتبقى مع زولاي». So every voice-chat entry (doctor screen,
+     reader dock, AI page) now opens the Zolai/Muse call — never asks for
+     a Gemini key. Gemini itself stays untouched everywhere else in APEX
+     (generation, tutor, settings); only this voice entry no longer uses it. */
+  function openZolai(o) {
+    var tries = 0;
+    (function attempt() {
+      if (window.ApexMuseRelay && window.ApexMuseRelay.startZolaiCall) {
+        var c = cursor();
+        window.ApexMuseRelay.startZolaiCall({
+          getContext: o.getContext || null,
+          contextLabel: c ? ((c.kind === 'pdf' ? 'PDF' : 'PPT') + ' "' + c.name + '", page ' + c.page + ' of ' + c.total) : ''
+        });
+        return;
+      }
+      if (++tries < 40) { setTimeout(attempt, 250); return; }
+      if (o.say) o.say(T('المحادثة الصوتية مع زولاي ما جاهزة هسي — افتح لوحة زولاي واضغط 📞.', 'Voice chat with Zolai is not ready yet — open the Zolai panel and tap 📞.'));
+    })();
+    return null;
+  }
+  function open(host, o) { // voice chat entry: always Zolai/Muse, no Gemini key asked
+    o = o || {};
+    return openZolai(o);
   }
   window.APEX_LIVE = { open: open, active: function () { return current; }, label: function () { return '📞 ' + T('اتصال مباشر', 'Live call'); }, call: function (o) { o = o || {}; o.forceLive = true; o.layout = o.layout || 'full'; return open(null, o); }, hasKey: function () { return keys().length > 0; } };
 })();

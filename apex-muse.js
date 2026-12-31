@@ -1564,8 +1564,18 @@
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
       .replace(/[#>*_`~|]/g, ' ').replace(/\s+/g, ' ').trim();
   }
-  function startZolaiCall() {
+  function startZolaiCall(opts) {
+    opts = opts || {};
     if (zolaiCall) { zolaiCall.focus(); return; }
+    /* voice-chat entries (doctor screen / reader dock) pass their study
+       context here so Zolai answers about the open sheet (Fariss 2026-12-31) */
+    var callCtx = opts.contextLabel ? ('الطالب فاتح: ' + opts.contextLabel) : '';
+    if (opts.getContext) {
+      Promise.resolve().then(function () { return opts.getContext(); }).then(function (tx) {
+        tx = String(tx || '').trim().slice(0, 6000);
+        if (tx) callCtx = (callCtx ? callCtx + '\n' : '') + 'نص المادة المفتوحة:\n' + tx;
+      }).catch(function () {});
+    }
     if (!configured()) { renderSetup(); renderStatus('اربط ' + name() + ' أولاً عشان الاتصال الصوتي يشتغل معاه مباشرة'); return; }
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
     var ov = el('div'); ov.id = 'amr-call'; ov.setAttribute('role', 'dialog');
@@ -1632,7 +1642,7 @@
       busy = true; stopListening();
       addLine('انت', text);
       setSt('⏳ وصلني كلامك، بجهز الرد…');
-      var prompt = '[مكالمة صوتية مباشرة داخل APEX — أنا فارس بتكلم معاك صوت. رد عليّ بالعربية السودانية، قصير ومنطوق: جملة لثلاث جمل، بدون تنسيق أو قوائم أو روابط، ولو طلبت تنفيذ قول حتعمل شنو باختصار]\n' + text;
+      var prompt = '[مكالمة صوتية مباشرة داخل APEX — أنا فارس بتكلم معاك صوت. رد عليّ بالعربية السودانية، قصير ومنطوق: جملة لثلاث جمل، بدون تنسيق أو قوائم أو روابط، ولو طلبت تنفيذ قول حتعمل شنو باختصار]' + (callCtx ? '\n[سياق الدراسة: ' + callCtx + ']' : '') + '\n' + text;
       countBytes(prompt.length * 2);
       api.ask(prompt, { visible: true, pollMs: 1200, timeoutMs: 5 * 60 * 1000,
         onStatus: function () {} }).then(function (r) {
