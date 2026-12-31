@@ -629,3 +629,47 @@ body .pdf-viewer .pdf-bar button,body .ppt-viewer .pdf-bar button{
 @media (min-width:900px) and (orientation:landscape){
   body.anatomy-route .an-root.an-studio-root{--an-side:340px}
 }
+
+/* ---------- 25) selection action card (Fariss 2026-12-31): appears on
+   selecting a structure/muscle, in-flow directly under the stage in
+   every posture — never floating over the model (Zolai only), never
+   overlapping stage/tray/panel (reserved grid row inside .an).
+   One horizontally scrollable row: short name + hide/isolate/movement/
+   dim/show-all/OI/bone-parts/select-all/pin/quiz/close, touch >=44px,
+   names horizontal <=2 lines. Detail panel caps shrink on phone
+   portrait (actions moved out of it) so the model keeps its area. */
+.an-root .an>.an-sel-actions{grid-row:2;position:static!important;display:flex;align-items:center;gap:6px;
+  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior:contain;
+  margin:4px 8px 0;padding:4px 6px;box-sizing:border-box;max-width:calc(100% - 16px);
+  background:var(--surface);border:1px solid var(--border);border-radius:14px}
+.an-root .an>.an-sel-actions::-webkit-scrollbar{display:none}
+.an-root .an>.an-sel-actions[hidden]{display:none!important}
+.an-sel-actions>*{flex:none}
+.an-sel-actions .an-sel-name{max-width:min(240px,42vw);white-space:normal;overflow-wrap:break-word;
+  writing-mode:horizontal-tb;line-height:1.25;font-size:.92rem;padding-inline:4px;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.an-sel-actions button{min-height:44px;min-width:44px;padding:6px 12px;border-radius:12px;
+  border:1.5px solid var(--border);background:var(--surface2,var(--surface));color:var(--text);
+  font-weight:600;white-space:nowrap;cursor:pointer}
+.an-sel-actions button.pri{background:var(--accent,#2563eb);color:#fff;border-color:transparent}
+body:has(#apex-hbd-panel) .an-sel-actions{display:none!important} /* movement studio owns the screen */
+/* phone portrait: dock row + slimmer detail sheet (actions left the sheet) */
+@media (max-width:760px) and (orientation:portrait){
+  body.anatomy-route .an-studio-root[data-stage-mode=explore] .apex238-panel,
+  body.anatomy-route .an-studio-root[data-stage-mode=study] .apex238-panel{max-height:26dvh!important}
+  body.anatomy-route .an-studio-root[data-stage-mode=move] .apex238-panel{max-height:20dvh!important}
+  .an-sel-actions .an-sel-name{max-width:28vw}
+}
+/* phone landscape: compact dock, stage keeps the height */
+@media (orientation:landscape) and (max-height:500px){
+  .an-root .an>.an-sel-actions{margin:2px 8px 0;padding:2px 6px}
+  .an-sel-actions button{min-height:44px;padding:4px 10px}
+  .an-sel-actions .an-sel-name{max-width:26vw}
+}
+/* tablet portrait + landscape: dock spans the stage column only,
+   side panel keeps its column — zero overlap by grid construction */
+@media (min-width:700px) and (orientation:portrait),
+       (min-width:900px) and (orientation:landscape){
+  .an-root .an>.an-sel-actions{margin:4px 0 4px 8px;max-width:calc(100% - 8px)}
+  .an-sel-actions .an-sel-name{max-width:260px}
+}

@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "c3aeaf357a0dfc67bf3b49585976e2ca2b7360c62cfa405899ef77983e7b6779",
-  "s": 143833,
-  "gz": 42536,
+  "h": "4ed6f96aa1680691a5fea155121b6d057941b315ca0799fc77a8b3b9b328a742",
+  "s": 143555,
+  "gz": 42466,
   "g": "shell"
  },
  {
@@ -15,9 +15,9 @@
  },
  {
   "u": "./build.json",
-  "h": "ab82068e8aeea479c2014e4b916fb72d56197cc45d88bccbafdf9c38a7bc6243",
-  "s": 42,
-  "gz": 59,
+  "h": "4c2c763bb5d85f79053aa73c69d3226974d72a2cc577f8b31cb8bd4f1d096f67",
+  "s": 41,
+  "gz": 58,
   "g": "shell"
  },
  {
@@ -36,9 +36,9 @@
  },
  {
   "u": "./apex-ui-v5419.css",
-  "h": "b9bd1732802c3761c73a6d544b52ccd53fc5ff098c6a73889bae87bfdd88d106",
-  "s": 38073,
-  "gz": 10933,
+  "h": "d4ebc6a5aadf3fc52eba68224e5e2f65e31bd6c3096a5ed1441328b070e103bd",
+  "s": 40977,
+  "gz": 11591,
   "g": "critical"
  },
  {
@@ -211,9 +211,9 @@
  },
  {
   "u": "./apex-anatomy-studio.js",
-  "h": "c8a494828ef3a28ea5ca4f2dcbf2e9286afff968385ec036c7bdce8ee496424a",
-  "s": 128748,
-  "gz": 36430,
+  "h": "de595e1cea470accb41a45d03856d28b504880eeda11a7580dedf99fe4807ea4",
+  "s": 128873,
+  "gz": 36468,
   "g": "critical"
  },
  {
@@ -309,9 +309,9 @@
  },
  {
   "u": "./apex-vt.js",
-  "h": "a5f3586635d5ee6aa2f200fa3ea47ab44de3b0bb852b70ac6e8e7e749a7a70ac",
-  "s": 616000,
-  "gz": 194875,
+  "h": "645cb673ddd573b9a775c97c12ceb04cf3410db9ec787891f0a9a84cb3e524e8",
+  "s": 616570,
+  "gz": 195127,
   "g": "critical"
  },
  {
@@ -1489,13 +1489,6 @@
   "h": "963ce6b832611099abe4fdaab364c226b339ad949270404a261d4eca8d3a0335",
   "s": 53728,
   "gz": 16493,
-  "g": "optional"
- },
- {
-  "u": "./apex-sameh-audio.js",
-  "h": "e653c137c21f3a25089f703311c607bb5dab6975cd4206518c9e9185eb345d3f",
-  "s": 25578,
-  "gz": 8034,
   "g": "optional"
  },
  {

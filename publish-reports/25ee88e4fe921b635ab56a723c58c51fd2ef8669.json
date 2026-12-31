@@ -7,11 +7,11 @@
  "gate_checked_at": "2026-12-31T05:41:23.057357+02:00",
  "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
  "version": "v10.20261231.1",
- "base_commit": "1d3411f1860acf63fec92cf296965e5aa6e12a4c",
+ "base_commit": "7c4a1cf3d8effda2961dc2e60e55142f005ca4f7",
  "build_identity": {
   "living_version": "v6.15",
   "living_build_id": "v6.15-living-female-ppt-run-20261222",
-  "main_sw_version": "10.20261230.46"
+  "main_sw_version": "10.20261231.1"
  },
  "cache_checks": {
   "living_cache": "apex-living-v6.15",
@@ -19,9 +19,13 @@
    "apex-living-v6.15"
   ],
   "living_keep_includes_living": true,
-  "main_sw_version": "10.20261230.46"
+  "main_sw_version": "10.20261231.1"
  },
- "deleted_files": [],
+ "deleted_files": [
+  "apex-sameh-audio.js",
+  "audio/sameh-doss-1-14.opus",
+  "tests/sameh-audio-background-v10.test.mjs"
+ ],
  "tests": {
   "summary": "see zolai report",
   "report_path": "outbox/report-10-selection-actions-sameh-audio-removed-2026-12-31.md"
