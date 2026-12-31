@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "06d8b7ab78f82d58d428e0f9f2030a2ec1b05109",
+ "zolai_report_path": "reports/report-10-audio-persistent-19-2026-12-31.md",
+ "report_committed_at": "2026-12-31T18:10:52Z",
+ "report_content_sha": "36ba2663091bdf759fc7034b55bea7b7b7f4bcf545a96c53cf7cdc5856153c0f",
+ "report_blob_sha": "21998cd3ccf67988c0e0b3dc2ce048afac0a2c91",
+ "gate_checked_at": "2026-12-31T20:11:00.127276+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
