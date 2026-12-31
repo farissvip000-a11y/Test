@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "3c7504d0b2e65c541de6e27ce2c5c726b6c43603",
+ "zolai_report_path": "outbox/report-10-zolai-call-12-2026-12-31.md",
+ "report_committed_at": "2026-12-31T12:19:25Z",
+ "report_content_sha": "76e79226693933a4c719213475e5773ab5df739a8832c4dd5e24cb73d71a3264",
+ "report_blob_sha": "0a41c7714664368e236377c3a74b1950fec703dd",
+ "gate_checked_at": "2026-12-31T14:19:27.956878+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261231.12",
+ "base_commit": "e3a8ad94ad8e90a845e07639c29907a62666c78e",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261231.11"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261231.11"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-zolai-call-12-2026-12-31.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
