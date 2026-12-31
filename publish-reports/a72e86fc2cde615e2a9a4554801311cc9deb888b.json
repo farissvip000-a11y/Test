@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "a72e86fc2cde615e2a9a4554801311cc9deb888b",
+ "zolai_report_path": "outbox/report-10-interfaces-agent-update-7-2026-12-31.md",
+ "report_committed_at": "2026-12-31T09:56:31Z",
+ "report_content_sha": "53088c8f998ba6fc0d3a6fccfe9dc8ee2895770b7a8f3acbcc65927ef09a4f6a",
+ "report_blob_sha": "c4b3363ee42cf94310625cc642b58c1aed89db03",
+ "gate_checked_at": "2026-12-31T11:56:34.149195+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20261231.7",
+ "base_commit": "784ddd1295ee33d19e75695d4a92e2112a1e9c08",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20261231.6"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20261231.6"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-interfaces-agent-update-7-2026-12-31.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}

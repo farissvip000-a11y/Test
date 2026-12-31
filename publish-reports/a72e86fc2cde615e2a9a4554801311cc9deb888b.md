@@ -1,0 +1,7 @@
+# APEX 10.20261231.7 — إصلاح «الواجهات كلهن وقفن والتحديث وقف» (تجريبي)
+
+- فارس 2026-12-31 11:53 CAT: «الواجهات كلهن وقفن والتحديث وقف كل شيء» ثم «كلهن كدا module not found agent.js».
+- الجذر مركّب ومثبت بالكود: (1) بناء .6 نزّل مجموعة الإقلاع كلها (79 ملفاً/6.4MB) بالتتابع قبل skipWaiting، وكل ملف بمهلة ≥180 ثانية — على زين التثبيت يعلق ساعات فلا يفعَّل التحديث أبداً، وتنزيلاته تخنق إصلاح كل وحدة. (2) كاش مختلط الأجيال: apex-core قديم (قبل .5، بلا agent) + apex-ai جديد (.5 حذف agent منه) = agent غير معرّف في أي مكان، فكل قسم يطلبه يموت بـ«module not found js/services/agent.js». (3) ملء critical فورياً (.6) ينافس الواجهة على الرابط.
+- الإصلاح البنيوي: التفعيل بالقشرة فقط مجدداً (3 ملفات، ~44KB مضغوطاً) وskipWaiting فوراً؛ مجموعة الإقلاع تُملأ في الخلفية بعد التفعيل بممر واحد ومؤجلة 30 ثانية لتسبقها الواجهة وإصلاحات الوحدات؛ نسخة حماية agent في apex-ai.js تُسجَّل فقط إن لم يسجلها core (نفس الكود، idempotent) فالكاش المختلط لا يقتل أي واجهة؛ بديل stale الأوفلاين من .6 باقٍ.
+- التحقق: زيارة headless لكل الأقسام الـ22 (home/library/flashcards/planner/stats/pomodoro/exams/notes/ai/settings/help/backup/lectures/search/brain/today/anatomy/profile/social/videotr/audiolec/mindstudio) PASS كلها بلا module-not-found؛ update-delivery PASS 29؛ boot-stale PASS 10؛ offline-boot 7/7؛ agent-in-core PASS؛ precache gate PASS.
+- النشر: Test وApexx بناء 10.20261231.7 تجريبي، DEVICE UNVERIFIED حتى يؤكد فارس .7 في «حول» ويجرّب الواجهات على جهازه.
