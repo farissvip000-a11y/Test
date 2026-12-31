@@ -1,0 +1,9 @@
+# APEX 10.20261231.10 — فحص Origin/Insertion لكل عضلة بمرجع Snell (تجريبي)
+
+- فارس 2026-12-31 13:11 CAT: «افحص ال organ insertion حق كل عضلة».
+- النطاق: كل مداخل `apex-muscle-oi-data.js` الـ259 (Origin + Insertion بالإنجليزية والعربية) رُوجعت عضلة عضلة مقابل جداول Snell's Clinical Anatomy، وتغطيتها مقابل مفاهيم عضلات النموذج في `anatomy/names.json` (344 مفهوماً): كل عضلة حقيقية مغطاة، وغير المغطى 71 مفهوماً كلها لفائف/أجربة/أغماد أوتار/أربطة لا Origin/Insertion عضلياً لها — بصدق لا اختراع.
+- أخطاء حقيقية أُصلحت (2): adductor minimus كان منشؤها «ischial ramus» والصحيح الفرع العاني السفلي (أعلى جزء من adductor magnus) ومغرزها الشفة الإنسية العلوية للخط الخشن؛ وdorsal parts of lateral intertransversarii lumborum كان منشؤها النواتئ الحلمية والصحيح النواتئ الإضافية، وmedial lumbar intertransversarius عُكست تسميتها للقياسي (منشأ النتوء الإضافي، مغرز النتوء الحلمي أسفله).
+- دقة ناقصة أُكملت (13): pectoralis major (+سفاق المائلة الخارجية)، brachialis (النصف السفلي لا البعيد)، levatores costarum longi (T7-T10)، omohyoid (قرب الثلمة فوق الكتفية)، vastus intermedius (+الحدبة الظنبوبية)، fibularis tertius (+الغشاء بين العظمين والمغرز الظهري)، flexor digitorum longus (أسفل الخط النعلي)، quadratus plantae/flexor accessorius (السطحان الإنسي والوحشي للعقب)، diaphragm (الساقان L1-L3)، temporalis (+اللفافة الصدغية)، genioglossus (الشوكة الذقنية العلوية). العربية حُدّثت مع كل إصلاح.
+- باقي المداخل الـ244 مطابقة لمعيار Snell كما هي، لم تُمس.
+- التحقق: اختبار جديد `tests/anatomy-snell-oi-v10.test.mjs` PASS 3/3 (259 مدخلاً كاملاً، التغطية، التصحيحات)؛ snell-movements 16/16؛ precache gate PASS. القشرة 146,928 بايت (gz 43,562) — تحديث خفيف.
+- النشر: Test وApexx بناء 10.20261231.10 تجريبي عبر البوابة، DEVICE UNVERIFIED حتى يؤكد فارس .10 في «حول» ويجرّب بطاقة عضلة (مثال adductor minimus) ويعيد التقييم.
