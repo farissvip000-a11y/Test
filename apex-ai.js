@@ -4245,3 +4245,176 @@ async function extractPdfText(blob, maxChars = 400000, { from = 1, to = Infinity
 }
 
 };
+
+/* .7 agent-guard: mixed-generation cache (old core pre-.5 without agent +
+   new ai) killed every interface with «module not found agent.js».
+   Register agent here ONLY if core did not — same code, idempotent. */
+if (!__d['js/services/agent.js']) {
+__d['js/services/agent.js'] = function(exports){'use strict';
+['assistantContext','extractActions','actionCard','applyActions','undoBatch','exams','addExam','removeExam','daysLeft','snapshot','planWeek','nudge','quizLine','askLecture','validate','countdownCard','countdownBoard','targetOf'].forEach((k) => Object.defineProperty(exports, k, { enumerable: true, get: () => ({ assistantContext, extractActions, actionCard, applyActions, undoBatch, exams, addExam, removeExam, daysLeft, snapshot, planWeek, nudge, quizLine, askLecture, validate, countdownCard, countdownBoard, targetOf })[k] }));
+// APEX Agent: gives the AI Doctor a REAL picture of the student (read from the app's own data), lets it propose actions the student confirms (add task / add exam date),
+// and provides a deterministic offline week planner, a nudge, and lecture search. Nothing here deletes user data; every AI action needs a tap and can be undone.
+const db = __r('js/database/db.js');
+const { h, ymd } = __r('js/services/utils.js');
+const { getLang } = __r('js/services/i18n.js');
+const { getPrefs } = __r('js/services/prefs.js');
+const L = (a, e) => (getLang() === 'ar' ? a : e);
+const EX_KEY = 'apex.examdates';
+const core = () => __r('js/services/academic-core.js');
+const pad = (n) => String(n).padStart(2, '0');
+const hm = (min) => pad(Math.floor(min / 60)) + ':' + pad(min % 60);
+const toMin = (s) => { const m = /^(\d{1,2}):(\d{2})$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
+const parseYmd = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const addDaysYmd = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+
+// ---------- exam dates (kv, included in backups with the stats store) ----------
+async function exams() { const a = await db.kvGet('stats', EX_KEY, []); return (Array.isArray(a) ? a : []).filter((e) => e && e.date).sort((x, y) => x.date.localeCompare(y.date)); }
+async function saveExams(a) { await db.kvSet('stats', EX_KEY, a); }
+async function addExam({ subjectId = null, name, date, time = '' }) {
+  if (!name || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null; const a = await exams();
+  const tm = toMin(time) == null ? '' : hm(toMin(time)); const dup = a.find((e) => e.name === name && e.date === date && (e.time || '') === tm); if (dup) return dup;
+  const rec = { id: 'ex_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), subjectId: subjectId || null, name: String(name).slice(0, 80), date, time: tm, created: Date.now() }; a.push(rec); await saveExams(a); return rec;
+}
+async function removeExam(id) { await saveExams((await exams()).filter((e) => e.id !== id)); }
+const daysLeft = (date) => Math.round((parseYmd(date) - parseYmd(ymd(new Date()))) / 86400000);
+
+// ---------- snapshot of the student's real situation (text for the AI) ----------
+async function gather() {
+  const [tasks, docs, subjects, sessions, attempts, ex, b] = await Promise.all([db.getAll('tasks'), db.getAll('documents'), db.getAll('subjects'), db.getAll('sessions'), db.getAll('attempts'), exams(), core().briefing()]);
+  return { tasks, docs, subjects, sessions, attempts, ex, b };
+}
+function studyStats(sessions, docs, days = 7) {
+  const since = Date.now() - days * 86400000; const dmap = new Map(docs.map((d) => [d.id, d])); const cat = { reading: 0, pomodoro: 0, game: 0, other: 0 }; const bySubj = {}; const dayset = new Set();
+  for (const s of sessions) { if ((s.start || 0) < since) continue; const m = Math.round((s.duration || 0) / 60000); dayset.add(ymd(new Date(s.start)));
+    if (s.source === 'pomodoro') cat.pomodoro += m; else if (s.kind === 'game') cat.game += m; else if (s.source === 'reading') cat.reading += m; else cat.other += m;
+    const d = s.documentId && dmap.get(s.documentId); if (d && d.subjectId) bySubj[d.subjectId] = (bySubj[d.subjectId] || 0) + m; }
+  return { cat, bySubj, activeDays: dayset.size };
+}
+async function snapshot() {
+  const { tasks, docs, subjects, sessions, attempts, ex, b } = await gather(); const now = new Date(); const today = ymd(now); const sname = new Map(subjects.map((s) => [s.id, s.name])); const lines = [];
+  lines.push('NOW: ' + today + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ' (local time of the student)');
+  const up = ex.filter((e) => e.date >= today).slice(0, 8);
+  lines.push('UPCOMING EXAMS: ' + (up.length ? up.map((e) => `${e.name}${e.subjectId && sname.get(e.subjectId) ? ' [' + sname.get(e.subjectId) + ']' : ''} on ${e.date}${e.time ? ' ' + e.time : ''} (${daysLeft(e.date)} days left)`).join('; ') : 'none recorded (ask the student for the dates and offer to add them)'));
+  const open = tasks.filter((t) => !t.done); const od = open.filter((t) => (t.date || '') && t.date < today && !(t.repeat && t.repeat !== 'none')); const td = open.filter((t) => t.date === today); const nx = open.filter((t) => t.date > today && t.date <= addDaysYmd(today, 7));
+  const fmt = (t) => `${t.date || ''}${t.start ? ' ' + t.start : ''} ${t.title}${t.duration ? ' (' + t.duration + 'm)' : ''}`;
+  lines.push('OVERDUE TASKS: ' + (od.slice(0, 8).map(fmt).join('; ') || 'none')); lines.push('TODAY TASKS: ' + (td.slice(0, 10).map(fmt).join('; ') || 'none')); lines.push('NEXT 7 DAYS TASKS: ' + (nx.slice(0, 12).map(fmt).join('; ') || 'none'));
+  lines.push('FLASHCARDS DUE NOW: ' + b.dueCards);
+  const st = studyStats(sessions, docs); lines.push(`STUDY TIME LAST 7 DAYS (minutes): reading ${st.cat.reading}, pomodoro focus ${st.cat.pomodoro}, game ${st.cat.game}, other ${st.cat.other}; active days ${st.activeDays}/7`);
+  const subjTime = Object.entries(st.bySubj).map(([id, m]) => `${sname.get(id) || id}: ${m}m`).join(', '); if (subjTime) lines.push('READING TIME BY SUBJECT (7d): ' + subjTime);
+  const rec = docs.filter((d) => d.lastOpened).sort((a, c) => c.lastOpened - a.lastOpened).slice(0, 5); if (rec.length) lines.push('RECENTLY OPENED FILES: ' + rec.map((d) => `${d.name} (${Math.round(d.progress || 0)}% read, last ${ymd(new Date(d.lastOpened))})`).join('; '));
+  const at = attempts.slice().sort((a, c) => (c.ts || 0) - (a.ts || 0)).slice(0, 3); if (at.length) lines.push('LAST EXAM ATTEMPTS: ' + at.map((a) => `${ymd(new Date(a.ts))} ${a.total ? Math.round(100 * a.score / a.total) : 0}%`).join('; '));
+  lines.push('SUBJECTS: ' + (subjects.map((s) => s.name).join(', ') || 'none'));
+  return lines.join('\n');
+}
+const ACTION_RULES = 'ACTIONS: When the student asks you to schedule, plan, or record an exam date, answer normally AND append exactly ONE block at the very end:\n```apex-actions\n[{"type":"add_task","title":"...","date":"YYYY-MM-DD","start":"HH:MM","duration":45,"subject":"<subject name from SUBJECTS>","priority":"high|med|low"},{"type":"add_exam","name":"...","subject":"<subject name>","date":"YYYY-MM-DD","time":"HH:MM"}]\n```\nOnly add_task and add_exam exist (max 20 items). Compute real dates from NOW. Do not place tasks that overlap TODAY/NEXT 7 DAYS TASKS. Never say an action is already done: the app shows the student a confirm button. You cannot delete, reorder files or call the student; do not promise that. The student is reminded by app notifications only.';
+async function assistantContext({ actions = true } = {}) {
+  try { if (localStorage.getItem('apex_ai_ctx') === '0') return ''; } catch (e) { /* default on */ }
+  try { return '\n\nSTUDENT SITUATION (real data read from the student\'s own app; use it to organise, remind and quiz on previous lessons; if something is missing, say so rather than guessing):\n' + (await snapshot()) + (actions ? '\n\n' + ACTION_RULES : ''); } catch (e) { return ''; }
+}
+
+// ---------- AI action blocks: parse -> validate -> confirm -> apply -> undo ----------
+async function validate(list) {
+  const subjects = await db.getAll('subjects'); const find = (n) => { const q = String(n || '').trim().toLowerCase(); if (!q) return null; return (subjects.find((s) => String(s.name).toLowerCase() === q) || subjects.find((s) => String(s.name).toLowerCase().includes(q) || q.includes(String(s.name).toLowerCase())) || {}).id || null; };
+  const out = []; const dateOk = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d || '') && !isNaN(parseYmd(d));
+  for (const a of (Array.isArray(list) ? list : []).slice(0, 20)) { if (!a || typeof a !== 'object') continue;
+    if (a.type === 'add_task' && a.title && dateOk(a.date)) { const st = toMin(a.start); const dur = Math.max(5, Math.min(480, Number(a.duration) || 45)); out.push({ type: 'add_task', title: String(a.title).slice(0, 120), date: a.date, start: st == null ? '' : hm(st), end: st == null ? '' : hm(Math.min(1439, st + dur)), duration: dur, priority: ['high', 'med', 'low'].includes(a.priority) ? a.priority : 'med', subjectId: find(a.subject) }); }
+    else if (a.type === 'add_exam' && a.name && dateOk(a.date)) out.push({ type: 'add_exam', name: String(a.name).slice(0, 80), date: a.date, time: toMin(a.time) == null ? '' : hm(toMin(a.time)), subjectId: find(a.subject) }); }
+  return out;
+}
+function extractActions(text) {
+  const m = /```apex-actions\s*([\s\S]*?)```/i.exec(String(text || '')); if (!m) return { text: String(text || ''), actions: [] };
+  let raw = []; try { raw = JSON.parse(m[1]); } catch (e) { raw = []; }
+  return { text: String(text).replace(m[0], '').trim(), actions: raw, pending: true };
+}
+async function applyActions(actions, label = 'ai') {
+  const batch = 'b_' + Date.now().toString(36); const taskIds = []; const examIds = [];
+  for (const a of actions) {
+    if (a.type === 'add_task') { const r = await db.create('tasks', { title: a.title, date: a.date, deadline: '', start: a.start, end: a.end, duration: a.duration, priority: a.priority, subjectId: a.subjectId || null, documentId: a.documentId || null, documentName: a.documentName || '', section: '', target: '', repeat: 'none', repeatUntil: '', done: false, ai: label, batch }, 'task'); taskIds.push(r.id); }
+    else if (a.type === 'add_exam') { const r = await addExam(a); if (r) examIds.push(r.id); }
+  }
+  return { batch, taskIds, examIds };
+}
+async function undoBatch(res) { for (const id of res.taskIds) await db.remove('tasks', id).catch(() => {}); for (const id of res.examIds) await removeExam(id); }
+const describe = (a) => a.type === 'add_task' ? `➕ ${a.date}${a.start ? ' ' + a.start : ''} · ${a.title} (${a.duration}${L('د', 'm')})` : `🎓 ${L('امتحان', 'Exam')}: ${a.name} · ${a.date}`;
+function actionCard(rawActions) {
+  const box = h('div', { class: 'card mt-s' }, h('div', { class: 'small muted' }, L('اقتراحات تنتظر موافقتك', 'Suggestions waiting for your approval')));
+  validate(rawActions).then((acts) => { if (!acts.length) { box.remove(); return; } let res = null;
+    const list = h('ul', { class: 'small' }, ...acts.map((a) => h('li', null, describe(a)))); const msg = h('div', { class: 'small' });
+    const ok = h('button', { class: 'btn', type: 'button', onclick: async () => { ok.disabled = true; res = await applyActions(acts); msg.textContent = L('تمت الإضافة.', 'Added.'); ok.hidden = true; no.textContent = L('تراجع', 'Undo'); no.onclick = async () => { await undoBatch(res); msg.textContent = L('تم التراجع.', 'Undone.'); no.hidden = true; }; } }, L('نفّذ', 'Apply'));
+    const no = h('button', { class: 'btn ghost', type: 'button', onclick: () => box.remove() }, L('تجاهل', 'Dismiss'));
+    box.append(list, h('div', { class: 'row wrap' }, ok, no), msg); });
+  return box;
+}
+
+// ---------- deterministic week planner (offline, no AI) ----------
+async function planWeek({ days = 7, from = '16:00', to = '21:00', slotMin = 45, gap = 10, now = new Date() } = {}) {
+  const [{ tasks, subjects, ex }, m] = await Promise.all([gather(), core().model()]); const today = ymd(now); const prefs = getPrefs(); const goal = Math.max(30, prefs.dailyStudyGoalMin || 120);
+  const dToExam = (sid) => { const up = ex.filter((e) => e.date >= today && (!e.subjectId || e.subjectId === sid)); return up.length ? Math.min(...up.map((e) => daysLeft(e.date))) : 30; };
+  const need = { needs_revision: 3, learning: 2, developing: 2, introduced: 1.5, not_studied: 1.2, proficient: 0.5, mastered: 0 };
+  const cand = m.topics.map((t) => ({ t, base: (need[t.mastery.state] ?? 1) * (1 + 5 / (1 + dToExam(t.subjectId))), used: 0 })).filter((c) => c.base > 0.5 && (c.t.docId || c.t.cards || c.t.questions));
+  const out = []; if (!cand.length) return out; const open = tasks.filter((t) => !t.done);
+  for (let i = 0; i < days; i++) { const day = addDaysYmd(today, i); const busy = open.filter((t) => t.date === day && toMin(t.start) != null).map((t) => [toMin(t.start), toMin(t.end) != null ? toMin(t.end) : toMin(t.start) + (t.duration || 45)]).sort((a, c) => a[0] - c[0]);
+    let cur = toMin(from); const endW = toMin(to); if (i === 0) cur = Math.max(cur, Math.ceil((now.getHours() * 60 + now.getMinutes() + 15) / 5) * 5); let budget = goal - open.filter((t) => t.date === day).reduce((s, t) => s + (t.duration || 0), 0); const usedToday = new Set();
+    while (cur + slotMin <= endW && budget >= 20) { const clash = busy.find(([s, e]) => cur < e && cur + slotMin > s); if (clash) { cur = clash[1] + gap; continue; }
+      const pick = cand.filter((c) => !usedToday.has(c.t.id)).sort((a, c) => c.base / (1 + c.used) - a.base / (1 + a.used))[0]; if (!pick) break;
+      pick.used++; usedToday.add(pick.t.id); const sub = subjects.find((s) => s.id === pick.t.subjectId);
+      out.push({ type: 'add_task', title: L('مراجعة: ', 'Review: ') + pick.t.name, date: day, start: hm(cur), end: hm(cur + slotMin), duration: slotMin, priority: pick.t.mastery.state === 'needs_revision' || dToExam(pick.t.subjectId) <= 7 ? 'high' : 'med', subjectId: pick.t.subjectId || null, documentId: pick.t.docId || null, documentName: '', why: (sub ? sub.name + ' · ' : '') + pick.t.mastery.state });
+      budget -= slotMin; cur += slotMin + gap; } }
+  return out;
+}
+
+// ---------- nudge + quiz line for notifications ----------
+async function quizLine() {
+  try { const b = await core().briefing(); const weak = b.focus[0]; const cards = (await db.getAll('cards')).filter((c) => !c.suspended && c.state !== 'new' && c.due <= Date.now());
+    const pool = weak ? cards.filter((c) => (c.docId && weak.docId === c.docId)).concat(cards) : cards; const c = pool[0]; if (!c) return '';
+    const f = c.fields && (c.fields.front || c.fields.Front || Object.values(c.fields)[0]); const t = String(f || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 110); return t ? L('سؤال من دروسك: ', 'From your lessons: ') + t : ''; } catch (e) { return ''; }
+}
+async function nudge() {
+  const { tasks, sessions, ex, b } = await gather(); const today = ymd(new Date()); const ms = sessions.filter((s) => ymd(new Date(s.start || 0)) === today && s.kind !== 'game').reduce((a, s) => a + (s.duration || 0), 0);
+  if (ms >= 10 * 60000) return null; const parts = []; const e = ex.find((x) => x.date >= today); if (e) parts.push(`${e.name}: ${daysLeft(e.date)} ${L('يوم', 'days')}`);
+  const tk = tasks.find((t) => !t.done && t.date === today); if (tk) parts.push(L('مهمتك: ', 'Task: ') + tk.title); else if (b.focus[0]) parts.push(L('ابدأ بـ ', 'Start with ') + b.focus[0].name);
+  if (b.dueCards) parts.push(`${b.dueCards} ${L('بطاقة مستحقة', 'cards due')}`); return { title: L('لم تدرس اليوم بعد', "You haven't studied yet today"), body: parts.join(' · ') || L('ابدأ بجلسة قصيرة 25 دقيقة', 'Start with one 25-minute session') };
+}
+
+// ---------- Ask my lecture: keyword search in transcripts (timings are approximate, as stored) ----------
+const norm = (s) => String(s || '').toLowerCase().replace(/[ً-ْـ]/g, '').replace(/[إأآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه');
+async function askLecture(q) {
+  const words = norm(q).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1); if (!words.length) return []; const recs = await db.getAll('recordings'); const lecs = new Map((await db.getAll('lectures')).map((l) => [l.id, l])); const out = [];
+  for (const r of recs) { const segs = r.transcript && r.transcript.segments; if (!segs) continue;
+    segs.forEach((s, i) => { const t = norm(s.text); const hit = words.filter((w) => t.includes(w)).length; if (hit) out.push({ score: hit / words.length, rec: r, lecture: lecs.get(r.lectureId) || null, start: s.start, text: String(s.text), ctx: (segs[i + 1] || {}).text || '' }); }); }
+  return out.sort((a, b) => b.score - a.score).slice(0, 8);
+}
+
+// ---------- exam countdown (live, second-accurate: every tick is recomputed from Date.now(), so it never drifts) ----------
+const targetOf = (e) => { const [y, m, d] = String(e.date).split('-').map(Number); const mm = toMin(e.time); return new Date(y, m - 1, d, mm == null ? 0 : Math.floor(mm / 60), mm == null ? 0 : mm % 60, 0, 0); };
+const split = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 }; };
+const two = (n) => String(n).padStart(2, '0');
+function countdownCard(e, { big = false } = {}) {
+  const tgt = targetOf(e).getTime(); const lang = getLang() === 'ar' ? 'ar-u-nu-latn' : 'en-US';
+  const units = [['d', L('يوم', 'Days')], ['h', L('ساعة', 'Hours')], ['m', L('دقيقة', 'Min')], ['s', L('ثانية', 'Sec')]];
+  const nums = {}; const grid = h('div', { class: 'xcd-grid', role: 'timer', 'aria-live': 'off' }, ...units.map(([k, l]) => h('div', { class: 'xcd-cell' }, (nums[k] = h('div', { class: 'xcd-n' }, '00')), h('div', { class: 'xcd-l' }, l))));
+  const status = h('div', { class: 'xcd-st small' }); const bar = h('i'); const barBox = e.created ? h('div', { class: 'xcd-bar', 'aria-hidden': 'true' }, bar) : null;
+  const when = new Date(tgt).toLocaleString(lang, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', ...(e.time ? { hour: '2-digit', minute: '2-digit' } : {}) });
+  const el = h('div', { class: 'xcd' + (big ? ' big' : '') }, h('div', null, h('div', { class: 'xcd-t' }, e.name), h('div', { class: 'xcd-w small' }, when + (e.time ? '' : L(' · العدّ حتى بداية اليوم', ' · counting to the start of the day')))), grid, barBox, status);
+  let timer = 0; let seen = false; let last = null;
+  const tick = () => { if (el.isConnected) seen = true; else if (seen) return;
+    const ms = tgt - Date.now(); const sec = Math.ceil(ms / 1000); if (sec === last && ms > 0) { timer = setTimeout(tick, 250); return; } last = sec; const p = split(ms); nums.d.textContent = String(p.d); nums.h.textContent = two(p.h); nums.m.textContent = two(p.m); nums.s.textContent = two(p.s);
+    el.classList.toggle('urgent', ms > 0 && ms < 86400000); el.classList.toggle('past', ms <= 0);
+    status.textContent = ms <= 0 ? L('انتهى موعد الامتحان', 'The exam time has passed') : ms < 3600000 ? L('أقل من ساعة: راجع الملخص فقط', 'Under one hour: review your summary only') : ms < 86400000 ? L('الامتحان خلال 24 ساعة', 'Exam within 24 hours') : L(`المتبقي ${p.d} يوم و${p.h} ساعة`, `${p.d} days and ${p.h} hours remaining`);
+    if (e.created && barBox) bar.style.width = Math.max(0, Math.min(100, ((Date.now() - e.created) / Math.max(1, tgt - e.created)) * 100)).toFixed(1) + '%';
+    if (ms > 0) timer = setTimeout(tick, 250); };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && el.isConnected) { clearTimeout(timer); tick(); } });
+  tick(); return el;
+}
+async function countdownBoard({ prompt = false } = {}) {
+  const now = Date.now(); const up = (await exams()).filter((e) => targetOf(e).getTime() > now).sort((a, c) => targetOf(a) - targetOf(c));
+  if (!up.length) return prompt ? h('div', { class: 'xcd' }, h('div', { class: 'xcd-t' }, L('حدّد موعد امتحان مادة', 'Set a subject exam date')), h('div', { class: 'small' }, L('اكتب موعد الامتحان الذي أعلنته الجامعة (المادة والتاريخ والساعة) وسيظهر هنا العدّ التنازلي بالثانية.', 'Enter the exam date your university announced (subject, date, time) and a live countdown will appear here.')),
+    h('button', { class: 'btn', type: 'button', onclick: () => { window.APEX_HUB_TAB = 'exams'; location.hash = '#/today'; } }, L('إضافة موعد امتحان', 'Add exam date'))) : null;
+  const box = h('div', { class: 'xcd-board' }, countdownCard(up[0], { big: true }));
+  up.slice(1, 4).forEach((e) => { const t = targetOf(e).getTime(); const line = h('div', { class: 'xcd-row' }, h('span', { class: 'grow' }, e.name), h('b', { style: { direction: 'ltr' } })); const b = line.lastChild;
+    const tk = () => { if (!line.isConnected && line.__s) return; line.__s = line.isConnected; const p = split(t - Date.now()); b.textContent = `${p.d}d ${two(p.h)}:${two(p.m)}:${two(p.s)}`; setTimeout(tk, 1000 - (Date.now() % 1000)); }; tk(); box.append(line); });
+  return box;
+}
+};
+
+}
