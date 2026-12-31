@@ -56,6 +56,52 @@ function autoFolderKey(d) {
 const docAdded = (d) => d.created || d.updated || 0;
 // Stable order: newest added first; reading/progress never reshuffles; ties by name then id.
 const sortDocs = (list) => list.slice().sort((a, b) => docAdded(b) - docAdded(a) || String(a.name || '').localeCompare(String(b.name || '')) || String(a.id).localeCompare(String(b.id)));
+/* .18 Fariss 2026-12-31: «عايز طريقة لترتيب الملفات حسب الحجم أو أي شيء
+   داخل المجلدات» — one sort control inside every folder (subject, nested
+   and automatic), persisted. Manual keeps his long-press drag order;
+   dragging is disabled while another sort is active so the saved manual
+   order is never scrambled by a sorted view. */
+const SORT_MODES = [
+  ['manual', 'ترتيبي اليدوي', 'My manual order'],
+  ['name-asc', 'الاسم: أ ← ي', 'Name A-Z'],
+  ['name-desc', 'الاسم: ي ← أ', 'Name Z-A'],
+  ['size-desc', 'الحجم: الأكبر أولاً', 'Size: largest first'],
+  ['size-asc', 'الحجم: الأصغر أولاً', 'Size: smallest first'],
+  ['date-desc', 'الأحدث إضافة', 'Newest added'],
+  ['date-asc', 'الأقدم إضافة', 'Oldest added'],
+  ['type', 'حسب النوع', 'By type'],
+  ['opened-desc', 'آخر فتح', 'Recently opened'],
+  ['progress-desc', 'الأعلى تقدماً', 'Highest progress'],
+  ['fav-first', 'المفضلة أولاً', 'Favorites first']
+];
+const sortMode = () => { const m = getPrefs().librarySort; return SORT_MODES.some((x) => x[0] === m) ? m : 'manual'; };
+const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), undefined, { numeric: true, sensitivity: 'base' }) || String(a.id).localeCompare(String(b.id));
+function sortDocsBy(list, mode) {
+  const m = mode || sortMode();
+  const tie = (a, b) => byName(a, b);
+  const cmp = {
+    'manual': (a, b) => (typeof a.order === 'number' && typeof b.order === 'number' ? a.order - b.order : 0) || docAdded(b) - docAdded(a) || tie(a, b),
+    'name-asc': tie,
+    'name-desc': (a, b) => -tie(a, b),
+    'size-desc': (a, b) => (b.size || 0) - (a.size || 0) || tie(a, b),
+    'size-asc': (a, b) => (a.size || 0) - (b.size || 0) || tie(a, b),
+    'date-desc': (a, b) => docAdded(b) - docAdded(a) || tie(a, b),
+    'date-asc': (a, b) => docAdded(a) - docAdded(b) || tie(a, b),
+    'type': (a, b) => kindName(a.kind).localeCompare(kindName(b.kind)) || tie(a, b),
+    'opened-desc': (a, b) => (b.lastOpened || 0) - (a.lastOpened || 0) || docAdded(b) - docAdded(a) || tie(a, b),
+    'progress-desc': (a, b) => (b.progress || 0) - (a.progress || 0) || tie(a, b),
+    'fav-first': (a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0) || docAdded(b) - docAdded(a) || tie(a, b)
+  }[m] || tie;
+  return list.slice().sort(cmp);
+}
+function sortSelect(onChange) {
+  const cur = sortMode();
+  return h('label', { class: 'row', style: { gap: '6px', alignItems: 'center' } },
+    h('span', { class: 'small muted' }, L('ترتيب:', 'Sort:')),
+    h('select', { 'aria-label': L('ترتيب الملفات داخل المجلد', 'Sort files in folder'),
+      onchange: async (e) => { await setPref('librarySort', e.target.value); onChange(); } },
+      SORT_MODES.map(([v, ar, en]) => h('option', { value: v, selected: v === cur }, L(ar, en)))));
+}
 function folderLabel(d, subjects) {
   const s = subjects.find((x) => x.id === d.subjectId);
   if (s) return s.name;
@@ -172,20 +218,21 @@ async function rootView(root, params) {
           AUTO_FOLDERS.map((f) => h('option', { value: 'f:' + f.key, selected: allFolder === 'f:' + f.key }, getLang() === 'ar' ? f.ar : f.en))),
         h('select', { 'aria-label': L('النوع', 'Type'), onchange: (e) => { allKind = e.target.value; draw(); } },
           h('option', { value: '' }, L('كل الأنواع', 'All types')),
-          kinds.map((k) => h('option', { value: k, selected: allKind === k }, String(k).toUpperCase()))));
+          kinds.map((k) => h('option', { value: k, selected: allKind === k }, String(k).toUpperCase()))),
+        sortSelect(draw));
       out.append(bar);
       const inFolder = (d) => !allFolder || (allFolder.indexOf('s:') === 0 ? d.subjectId === allFolder.slice(2) : autoFolderKey(d) === allFolder.slice(2));
       const pool = docs.filter((d) => inFolder(d) && (!allKind || d.kind === allKind));
       const groups = [];
-      for (const s of subjects) { const g = sortDocs(pool.filter((d) => d.subjectId === s.id)); if (g.length) groups.push([s.name, g]); }
-      for (const f of AUTO_FOLDERS) { const g = sortDocs(pool.filter((d) => autoFolderKey(d) === f.key)); if (g.length) groups.push([getLang() === 'ar' ? f.ar : f.en, g]); }
+      for (const s of subjects) { const g = sortDocsBy(pool.filter((d) => d.subjectId === s.id)); if (g.length) groups.push([s.name, g]); }
+      for (const f of AUTO_FOLDERS) { const g = sortDocsBy(pool.filter((d) => autoFolderKey(d) === f.key)); if (g.length) groups.push([getLang() === 'ar' ? f.ar : f.en, g]); }
       if (!groups.length) out.append(emptyState(t('no_results'), 'empty-library'));
       for (const [label, g] of groups) {
         out.append(h('h3', { class: 'mb mt' }, '📁 ' + label + ' · ' + folderStats(g)));
         out.append(await docGrid(g, subjects, view, draw, rootDocMenu));
       }
     } else if (tab === 'favorites') {
-      const fav = sortDocs(docs.filter((d) => d.favorite));
+      const fav = sortDocsBy(docs.filter((d) => d.favorite));
       out.append(fav.length ? await docGrid(fav, subjects, view, draw, rootDocMenu) : emptyState(t('no_favorites'), 'empty-library'));
     } else if (tab === 'recent') {
       const rec = docs.filter((d) => d.lastOpened).sort((a, b) => b.lastOpened - a.lastOpened || docAdded(b) - docAdded(a)).slice(0, 24);
@@ -297,9 +344,9 @@ async function autoFolderView(root, key) {
   ), body);
   const draw = async () => {
     const [subjects, docs] = await Promise.all([repo.listSubjects(), db.getAll('documents')]);
-    const g = sortDocs(docs.filter((d) => autoFolderKey(d) === f.key));
+    const g = sortDocsBy(docs.filter((d) => autoFolderKey(d) === f.key));
     out.textContent = '';
-    out.append(h('div', { class: 'toolbar' }, h('h3', { class: 'mb grow' }, folderStats(g)),
+    out.append(h('div', { class: 'toolbar' }, h('h3', { class: 'mb grow' }, folderStats(g)), sortSelect(draw),
       h('button', { class: 'btn ghost icon', title: t('view_toggle'), 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') })));
     const menu = (d) => { prepareShareFile(d); return actionSheet(d.name, [
       { icon: 'eye', label: t('open'), run: () => go(`library/doc/${d.id}`) },
@@ -824,7 +871,8 @@ async function subjectView(root, subjectId, folderId) {
   const subjSearch = h('input', { type: 'search', placeholder: t('search_in_subject'), value: '', 'aria-label': t('search_in_subject'), dir: 'auto', autocomplete: 'off', oninput: debounce((e) => { q = e.target.value.trim(); draw(); }, 200) });
   const subjViewSlot = h('span');
   const subjOut = h('div');
-  body.append(h('div', { class: 'toolbar' }, subjSearch, subjViewSlot), subjOut);
+  const subjSortSlot = h('span');
+  body.append(h('div', { class: 'toolbar' }, subjSearch, subjSortSlot, subjViewSlot), subjOut);
   let subjSeq = 0;
   const draw = async () => {
     const seq = ++subjSeq;
@@ -838,9 +886,10 @@ async function subjectView(root, subjectId, folderId) {
       here = Q && Q.hybridSearch ? Q.hybridSearch(docs, q, { limit: 200 }).map((r) => r.item)
         : docs.filter((d) => (d.name + ' ' + (d.textCache || '')).toLowerCase().includes(q.toLowerCase()));
     }
-    else here = await orderItems(here, 'documents');
+    else here = sortDocsBy(await orderItems(here, 'documents'));
     subjOut.textContent = '';
     subjViewSlot.textContent = '';
+    subjSortSlot.textContent = ''; subjSortSlot.append(sortSelect(draw));
     subjViewSlot.append(h('button', { class: 'btn ghost icon', 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') }));
     if (!q && subFolders.length) {
       const fg = h('div', { class: (view === 'grid' ? 'grid auto mb' : 'grid listview mb') });
@@ -856,7 +905,7 @@ async function subjectView(root, subjectId, folderId) {
     if (here.length) {
       const g = await docGrid(here, subjects, view, draw, docMenu);
       subjOut.append(g);
-      if (!q) attachReorder([...g.querySelectorAll('.tile')], here, 'documents', draw);
+      if (!q && sortMode() === 'manual') attachReorder([...g.querySelectorAll('.tile')], here, 'documents', draw);
     } else if (!subFolders.length) subjOut.append(emptyState(q ? t('no_results') : t('folder_empty'), 'empty-library'));
   };
 
