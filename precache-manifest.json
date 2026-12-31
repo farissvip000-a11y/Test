@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "e9d5b4bfe37c16293cad0c8ad205927814806d4604aa6f4b25b3ff5928c12f3e",
-  "s": 143969,
-  "gz": 42652,
+  "h": "90ead757b62d3d657703a568a2fabbd2c8885170e55eeb7fdc3e2d6926364b96",
+  "s": 144031,
+  "gz": 42683,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "4ff79e6448d185b30573e512ca2a1dc717c74bf0cb6919d98e7f2285955447cd",
+  "h": "e978960bfa15f25f9e0b1576954d6dcc0593842ece0994ea8f56abe63f1a21c6",
   "s": 41,
   "gz": 58,
   "g": "shell"
@@ -1276,9 +1276,9 @@
  },
  {
   "u": "./icon-192.png",
-  "h": "75ff45f0052605a1e84309014819539c74f6443bdc01ad63b5646c8cdfef5ec6",
-  "s": 43473,
-  "gz": 43444,
+  "h": "41958fb4e4dbef4ebcd00a6bb52207e2134e1ef5a7bca7d133ed600c76b642e9",
+  "s": 41959,
+  "gz": 41969,
   "g": "optional"
  },
  {
@@ -1286,6 +1286,13 @@
   "h": "5f50abb18ef664853ca8838968bcb6a3f9f8bc5d73e2ceec817a54451946b3f5",
   "s": 229880,
   "gz": 228974,
+  "g": "optional"
+ },
+ {
+  "u": "./icon-splash-384.webp",
+  "h": "7f5a81fb4a8c9be66f9b6a1e3ae0841a3be27c4e12bf176aa99415811e50f09a",
+  "s": 29154,
+  "gz": 29182,
   "g": "optional"
  },
  {
