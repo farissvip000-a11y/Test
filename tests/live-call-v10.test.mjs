@@ -14,19 +14,22 @@ t('call button opens Zolai/Muse call, not Gemini Live', () => {
 t('speech recognised on-device in Arabic, text via Muse relay', () => {
   assert(muse.includes('window.SpeechRecognition || window.webkitSpeechRecognition'));
   assert(muse.includes("rec.lang = 'ar-SA'"));
-  assert(muse.includes('api.ask(prompt, { visible: true, pollMs: 1200'));
-  assert(muse.includes('مكالمة صوتية مباشرة داخل APEX'));
+  assert(muse.includes('api.askFile(prompt, { visible: true, pollMs: 400'));
+  assert(muse.includes('مكالمة صوتية داخل APEX'));
 });
-t('reply spoken by device voice, sentence by sentence, interruptible', () => {
-  assert(muse.includes('new SpeechSynthesisUtterance'));
-  assert(muse.includes("u.lang = 'ar-SA'"));
-  assert(muse.includes('stopSpeaking()'));
+t('reply is Zolai own voice file, never device voice, interruptible', () => {
+  assert(muse.includes('APEX-VOICE-CALL'));
+  assert(muse.includes('صوتك انت زولاي، لا صوت جهاز'));
+  assert(muse.includes("playVoice('audio/zolai-greeting.opus'"));
+  assert(muse.includes('URL.createObjectURL(r.blob)'));
+  const call = muse.slice(muse.indexOf('function startZolaiCall'), muse.indexOf('api.startZolaiCall'));
+  assert(!call.includes('speechSynthesis'));
   assert(muse.includes('قاطعتني'));
 });
-t('honest mechanics + tiny data meter (text only)', () => {
-  assert(muse.includes('كلامك بيتحول نص في جهازك وبيصلني، وردي بيتنطق بصوت جهازك'));
+t('honest mechanics + compressed voice data meter', () => {
+  assert(muse.includes('معاي أنا زولاي بصوتي أنا'));
   assert(muse.includes('بيانات المكالمة: '));
-  assert(muse.includes('نص بس، بلا صوت خام'));
+  assert(muse.includes('صوت زولاي مضغوط'));
 });
 t('fallbacks: no recognition / mic denied -> typed line, call stays open', () => {
   assert(muse.includes('التعرف الصوتي ما متاح في المتصفح دا'));

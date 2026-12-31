@@ -57,7 +57,7 @@ const coreEntry = man.find((e) => e.u === './apex-core.js');
 const coreHash = createHash('sha256').update(readFileSync(join(root, 'apex-core.js'))).digest('hex');
 assert.equal(coreEntry.h, coreHash); pass++;
 ok(sw.includes(coreHash), 'SW precache carries the new apex-core hash');
-assert.equal(man.length, 242); // .38 HBD all critical // +motion-session/msk entries 2026-12-29 pass++;
+assert.equal(man.length, 243); // .38 HBD all critical; .14 +audio/zolai-greeting.opus (Zolai own voice) pass++;
 assert.equal(man.filter((e) => e.g === 'anatomy').length, 26); pass++;
 
 // Delivery fix 3 (Fariss «ما وصلني لسه»): no banner-hold deadlock.

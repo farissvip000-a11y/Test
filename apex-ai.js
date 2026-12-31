@@ -214,7 +214,7 @@ function openAiSettings() {
           h('option', { value: 'muse', selected: getFeatureProvider(f) === 'muse' }, museName() + ' (Muse) — بلا مفتاح Gemini'));
         return fld(m(label, label), selF);
       }),
-      h('p', { class: 'small muted' }, m('الاتصال الصوتي المباشر من لوحة زولاي بيكون مع Muse (زولاي) نفسه عبر الوسيط، بلا مفتاح Gemini: كلامك بيتحول نص في جهازك ورد زولاي بيتنطق بصوت جهازك.', 'Live voice and read-aloud via Muse use voice messages inside APEX (not a live stream like Gemini Live).'))),
+      h('p', { class: 'small muted' }, m('الاتصال الصوتي المباشر من لوحة زولاي بيكون مع Muse (زولاي) نفسه عبر الوسيط، بلا مفتاح Gemini: بتتكلم ورد زولاي بيوصلك بصوتو هو ويتشغل طوالي، لا صوت جهاز.', 'Live voice and read-aloud via Muse use voice messages inside APEX (not a live stream like Gemini Live).'))),
     sec(m('الصوت واللغة', 'Voice and language'),
       fld(m('صوت الدكتور (المحادثة المباشرة والقراءة)', 'Doctor voice (live chat and read-aloud)'), voiceSel, m('هذه أصوات Gemini المتاحة فعلاً. التغيير يُطبَّق عند بدء محادثة جديدة.', 'These are the Gemini voices actually available. Changes apply to the next conversation.')),
       fld(m('اللغة واللهجة', 'Language and dialect'), styleSel, m('الدكتور يبدّل بين العربية والإنجليزية حسب كلامك، والمصطلحات الطبية تبقى بالإنجليزية.', 'The doctor follows the language you speak; medical terms stay in English.')),
