@@ -2846,7 +2846,7 @@ function gemKeyList(raw) { return [...new Set(String(raw || '').split(/[\s,;،]+
 function gemCleanKey(raw) { return gemKeyList(raw)[0] || ''; }
 function thinkCfg(model) {
   const m = String(model || '').toLowerCase();
-  if (/gemini-3/.test(m)) return { thinkingLevel: 'low' };
+  if (/flash-lite/.test(m)) return { thinkingLevel: 'minimal' }; if (/gemini-3/.test(m)) return { thinkingLevel: 'low' };
   if (/gemini-2\.5.*pro/.test(m)) return { thinkingBudget: 128 };
   if (/gemini-2\.5/.test(m)) return { thinkingBudget: 0 };
   return {};
@@ -3278,7 +3278,7 @@ async function callGeminiPool(o) { const { apiKey, model, prompt, maxTokens = 12
   let text; let lastErr; let usedModel = null; let genErr = null;
   // Model fallback: Hydrogen is new and is often overloaded, unavailable for a project, or out of quota. Try the next model instead of failing.
   const wanted = normalizeGeminiModel(model);
-  const modelsToTry = [...new Set([wanted, ...GEMINI_MODELS.fallbackText])];
+  const modelsToTry = [wanted, ...[...new Set(GEMINI_MODELS.fallbackText)].filter((m) => m !== wanted).sort((a, b) => (/flash-lite/.test(b) ? 1 : 0) - (/flash-lite/.test(a) ? 1 : 0))]; /* fallback: lite (500/day) before flash (20/day) */
   for (let mi = 0; mi < modelsToTry.length && usedModel === null; mi++) {
     const mdl = modelsToTry[mi];
     if (mi > 0 && onStatus) onStatus(aiMsg(`لم يستجب النموذج السابق، أجرّب ${mdl}...`, `Previous model failed, trying ${mdl}...`));
