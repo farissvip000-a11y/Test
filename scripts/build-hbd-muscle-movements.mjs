@@ -186,6 +186,99 @@ for (const mv of movements) {
   }
 }
 for (const k of Object.keys(muscles)) muscles[k].sort((a, b) => b.effort - a.effort);
+/* Fariss 2026-12-31 «راجع الحركات كلها بمرجع سنيل / لأي عضلة»:
+   Snell Clinical Anatomy action audit of every muscle->movement entry
+   above (159 muscles x 59 movements + yield antagonists). The HBD core
+   work lists include grip-stabilizer spreads (...pt into hinge/shrug/
+   pull-down/press-up/elbow/forearm movements) and contralateral
+   stabilizers (gluteus medius/minimus, soleus in across lists) that are
+   NOT the muscle's Snell action, so the «عايز ياتو حركة؟» chooser
+   offered false movements. REMOVE = entries contradicting the Snell
+   action table (wrong joint, opposite action, or stabilizer-only).
+   ADD = prime Snell actions whose movement exists in the 59 but the
+   core work list omitted (incl. 3 foot intrinsics falsely listed as
+   no-movement). Functional compound movements (walk/squat/hinge/
+   press-up/push) keep true synergists. Nothing else is altered. */
+const SNELL_REMOVE = {
+  'Sternocleidomastoid': ['curl-up'],
+  'Upper trapezius': ['hinge'],
+  'Longissimus': ['kick-back'],
+  'Rhomboid major': ['pull-down', 'draw-back', 'turn-out'],
+  'Flexor digitorum profundus': ['hinge', 'shrug', 'pull-down', 'press-up', 'curl', 'straighten-elbow', 'palm-up', 'palm-down'],
+  'Flexor digitorum superficialis': ['hinge', 'shrug', 'pull-down', 'press-up', 'curl', 'straighten-elbow', 'palm-up', 'palm-down'],
+  'Front deltoid': ['reach', 'curl'],
+  'Lower pectoralis major': ['reach'],
+  'Infraspinatus': ['raise-side', 'raise-front', 'pull-down', 'press-up', 'reach'],
+  'Subscapularis': ['raise-side'],
+  'Teres minor': ['raise-side'],
+  'Biceps brachii': ['pull-down'],
+  'Brachialis': ['pull-down', 'palm-up'],
+  'Brachioradialis': ['pull-down'],
+  'Flexor carpi radialis': ['palm-down'],
+  'Extensor pollicis longus': ['palm-up'],
+  'Abductor pollicis longus': ['spread'],
+  'Extensor pollicis brevis': ['spread'],
+  'Dorsal interossei of the hand': ['fist'],
+  'Palmar interossei': ['fist'],
+  'Opponens pollicis': ['fist'],
+  'Flexor digiti minimi of the hand': ['pinch'],
+  'External oblique': ['knee-lift'],
+  'Transversus abdominis': ['curl-up', 'hinge', 'squat'],
+  'Pyramidalis': ['curl-up'],
+  'Psoas major': ['knee-straight'],
+  'Iliacus': ['knee-straight'],
+  'Multifidus': ['kick-back'],
+  'Quadratus lumborum': ['leg-out'],
+  'Gluteus medius': ['knee-lift', 'kick-back', 'knee-bend'],
+  'Gluteus minimus': ['knee-lift', 'kick-back'],
+  'Soleus': ['knee-lift'],
+  'Obturator externus': ['leg-in'],
+  'Abductor hallucis': ['heel-raise'],
+  'Flexor hallucis brevis': ['heel-raise'],
+  'Tibialis anterior': ['toe-lift'],
+  'Sternohyoid': ['swallow'],
+  'Sternothyroid': ['swallow'],
+  'Omohyoid': ['swallow'],
+};
+const SNELL_ADD = {
+  'Flexor digitorum profundus': [['knuckles', 0.8]],
+  'Flexor digitorum superficialis': [['knuckles', 0.7]],
+  'Flexor digiti minimi of the hand': [['fist', 0.7]],
+  'Extensor pollicis longus': [['wrist-thumbward', 0.5]],
+  'Biceps femoris, long head': [['knee-bend', 1]],
+  'Adductor magnus': [['knee-lift', 0.35], ['kick-back', 0.6]],
+  'Extensor hallucis longus': [['sole-in', 0.3]],
+  'Adductor hallucis': [['toe-curl', 0.6]],
+  'Dorsal interossei of the foot': [['toe-curl', 0.5]],
+  'Opponens digiti minimi of the foot': [['toe-curl', 0.4]],
+};
+let snellRemoved = 0, snellAdded = 0;
+for (const [mus, ids] of Object.entries(SNELL_REMOVE)) {
+  if (!muscles[mus]) throw new Error('Snell remove: unknown muscle ' + mus);
+  for (const id of ids) {
+    const i = muscles[mus].findIndex((r) => r.id === id);
+    if (i < 0) throw new Error('Snell remove: ' + mus + ' has no ' + id);
+    muscles[mus].splice(i, 1); snellRemoved++;
+  }
+  if (!muscles[mus].length) delete muscles[mus]; // honest no-movement
+}
+for (const [mus, adds] of Object.entries(SNELL_ADD)) {
+  const list = (muscles[mus] = muscles[mus] || []);
+  for (const [id, effort] of adds) {
+    if (!movements.some((v) => v.id === id)) throw new Error('Snell add: unknown movement ' + id);
+    if (list.some((r) => r.id === id)) throw new Error('Snell add: duplicate ' + mus + ' ' + id);
+    list.push({ id, effort }); snellAdded++;
+  }
+}
+for (const k of Object.keys(muscles)) muscles[k].sort((a, b) => b.effort - a.effort);
+/* Yield (antagonist) Snell fixes: extensor digiti minimi does not oppose
+   thumb opposition; cricothyroid does not oppose deglutition. */
+for (const mv of movements) {
+  if (mv.id === 'pinch') mv.yield = mv.yield.filter((n) => n !== 'Extensor digiti minimi');
+  if (mv.id === 'swallow') mv.yield = mv.yield.filter((n) => n !== 'Cricothyroid');
+}
+console.log('Snell audit: removed', snellRemoved, 'false entries, added', snellAdded, 'prime actions');
+
 
 // every muscle the core names, so the chooser can also say honestly
 // «no driven movement in this core» instead of hiding the muscle
@@ -199,6 +292,11 @@ const SPLIT_WHOLES = {
   'Trapezius': ['Upper trapezius', 'Middle trapezius', 'Lower trapezius'],
   'Triceps brachii': ['Triceps, long head', 'Triceps, short heads'],
   'Pectoralis major': ['Upper pectoralis major', 'Lower pectoralis major'],
+  'Iliopsoas muscle': ['Psoas major', 'Iliacus'],
+  'Hamstrings': ['Biceps femoris, long head', 'Semitendinosus', 'Semimembranosus'],
+  'Erector spinae': ['Longissimus', 'Iliocostalis', 'Spinalis'],
+  'Rotator cuff muscles': ['Supraspinatus', 'Infraspinatus', 'Teres minor', 'Subscapularis'],
+  'Rotator cuff': ['Supraspinatus', 'Infraspinatus', 'Teres minor', 'Subscapularis'],
 };
 for (const [whole, parts] of Object.entries(SPLIT_WHOLES))
   if (!parts.every((p) => muscles[p])) throw new Error('split parts missing for ' + whole);
@@ -338,7 +436,7 @@ for (const [k, v] of Object.entries(aliases))
 
 const out = {
   source: 'Human-Body-Diagram core bundle ' + bundleName +
-    ' movement definitions (work lists); generated by scripts/build-hbd-muscle-movements.mjs',
+    ' movement definitions (work lists), Snell Clinical Anatomy action audit 2026-12-31 (false stabilizer/grip entries removed, omitted prime actions added); generated by scripts/build-hbd-muscle-movements.mjs',
   movements: movements.map(({ id, name, ar, sci, arSci, region, sides, yield: y }) => ({ id, name, ar, sci, arSci, region, sides, yield: y })),
   muscles, noMovement, aliases, identity,
 };

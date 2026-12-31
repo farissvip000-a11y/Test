@@ -1,0 +1,9 @@
+# APEX 10.20261231.8 — مراجعة الحركات كلها بمرجع Snell (تجريبي)
+
+- فارس 2026-12-31 12:03 CAT: «راجع الحركات كلها بمرجع سنيل» ثم «لأي عضلة — راجع حركات كل عضلة بمرجع Snell».
+- النطاق المدقق: خريطة عضلة←حركات `anatomy/hbd/muscle-movements.json` كاملة (قبل: 159 عضلة، 59 حركة) + قوائم yield (العضلات المضادة) لكل حركة، مقابل جداول أفعال العضلات في Snell's Clinical Anatomy. بيانات Origin/Insertion/Action في `apex-muscle-oi-data.js` معلنة أصلاً بمعيار Snell ولم تُمس.
+- الجذر: الخريطة مولدة من قوائم work في نواة HBD، وفيها انتشار قبضة (...pt) يدخل عضلات ثني الأصابع في حركات كتف/مرفق/ساعد/ورك، ومثبتات مقابلة (gluteus medius/minimus وsoleus في قوائم across) ليست فعل العضلة في Snell — فكان سؤال «عايز ياتو حركة؟» يعرض حركات كاذبة.
+- الإصلاح في `scripts/build-hbd-muscle-movements.mjs` (طبقة تصحيح Snell موثقة، إعادة التوليد تثبتها): أُزيلت **66** حركة خاطئة (منها FDP/FDS ×8 لكل منهما، gluteus medius ×3، infraspinatus ×5، transversus abdominis ×3، brachialis pull-down/palm-up، biceps pull-down، tibialis anterior toe-lift)، وأُضيفت **11** حركة أساسية ناقصة (biceps femoris long head ثني الركبة، adductor magnus ثني/بسط الورك، FDP/FDS ثني المفاصل السنعية، 3 عضلات قدم داخلية كانت «بلا حركة» كذباً). Pyramidalis صارت «بلا حركة» بصدق (تشد الخط الأبيض فقط). أسماء المجموعات (Iliopsoas/Hamstrings/Erector spinae/Rotator cuff) لم تعد «بلا حركة». تصحيحا yield: extensor digiti minimi لا يعاكس مقابلة الإبهام، وcricothyroid لا يعاكس البلع.
+- النتيجة: 161 عضلة بحركات، 59 حركة كلها بعضلات محركة، 229 اسماً بلا حركة مدفوعة (أغلبها لفائف/أجربة/عضلات وجه وعين وحنجرة لا حركة لها في النواة — معلنة بصدق).
+- التحقق: اختبار جديد `tests/anatomy-snell-movements-v10.test.mjs` PASS 16/16؛ muscle-movement-choice 18/18؛ move-button 8/8؛ precache gate PASS. القشرة 146,851 بايت (gz 43,557) — تحديث خفيف، لا إعادة تنزيل حزم تشريح.
+- النشر: Test وApexx بناء 10.20261231.8 تجريبي عبر البوابة، DEVICE UNVERIFIED حتى يؤكد فارس .8 في «حول» ويجرّب بطاقة عضلة (مثال FDP وgluteus medius) ويعيد التقييم.
