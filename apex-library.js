@@ -250,9 +250,10 @@ async function rootView(root, params) {
     });
     if (r) { await repo.addSubject({ name: r.name, semesterId: r.semesterId || null, coverFile: cover }); toast(t('saved'), 'ok'); draw(); }
   }
-  function rootDocMenu(d) {
+  function rootDocMenu(d) { prepareShareFile(d);
     actionSheet(d.name, [
       { icon: 'eye', label: t('open'), run: () => go(`library/doc/${d.id}`) },
+      { icon: 'upload', label: L('مشاركة لباقي التطبيقات', 'Share to other apps'), run: () => shareDocs([d]) },
       ...(aiAvailable(d) ? [{ icon: 'ai', label: t('ai_btn'), run: () => aiMenu(d) }] : []),
       { icon: 'folder', label: L('نقل إلى مجلد', 'Move to folder'), run: async () => {
         const dest = await folderPicker(d.subjectId);
@@ -300,8 +301,9 @@ async function autoFolderView(root, key) {
     out.textContent = '';
     out.append(h('div', { class: 'toolbar' }, h('h3', { class: 'mb grow' }, folderStats(g)),
       h('button', { class: 'btn ghost icon', title: t('view_toggle'), 'aria-label': t('view_toggle'), onclick: async () => { view = view === 'grid' ? 'list' : 'grid'; await setPref('libraryView', view); draw(); }, html: icon(view === 'grid' ? 'list' : 'grid') })));
-    const menu = (d) => actionSheet(d.name, [
+    const menu = (d) => { prepareShareFile(d); return actionSheet(d.name, [
       { icon: 'eye', label: t('open'), run: () => go(`library/doc/${d.id}`) },
+      { icon: 'upload', label: L('مشاركة لباقي التطبيقات', 'Share to other apps'), run: () => shareDocs([d]) },
       ...aiAvailable(d) ? [{ icon: 'ai', label: t('ai_btn'), run: () => aiMenu(d) }] : [],
       { icon: 'folder', label: L('نقل إلى مجلد', 'Move to folder'), run: async () => {
         const dest = await folderPicker(d.subjectId);
@@ -314,7 +316,7 @@ async function autoFolderView(root, key) {
       { icon: 'trash', label: t('delete'), danger: true, run: async () => {
         if (await confirmDialog(t('confirm_delete_doc', { name: d.name }))) { await repo.deleteDocument(d.id); toast(t('deleted')); draw(); }
       } }
-    ]);
+    ]); };
     out.append(g.length ? await docGrid(g, subjects, view, draw, menu) : emptyState(t('folder_empty'), 'empty-library'));
   };
   await draw();
@@ -322,7 +324,7 @@ async function autoFolderView(root, key) {
 
 // v5.418 Fariss: multi-select in the library — long-press a file or tap «تحديد ملفات»,
 // then bulk delete (confirm + undo), move, copy, share, download, favorite, generate.
-const SEL = { on: false, ids: new Set(), docs: new Map(), redraw: null, bar: null, hash: null };
+const SEL = { on: false, ids: new Set(), docs: new Map(), redraw: null, bar: null, hash: null, files: new Map() };
 function selStyle() {
   if (document.getElementById('apex-sel-style')) return;
   const st = document.createElement('style'); st.id = 'apex-sel-style';
@@ -351,7 +353,7 @@ function selRefresh() {
   if (cnt) cnt.textContent = L(`المحدد: ${SEL.ids.size} ملف`, `Selected: ${SEL.ids.size}`);
   SEL.bar.querySelectorAll('[data-need]').forEach((b) => { b.disabled = !SEL.ids.size; });
 }
-function selExit() { SEL.on = false; SEL.ids.clear(); SEL.hash = null; selRefresh(); }
+function selExit() { SEL.on = false; SEL.ids.clear(); SEL.files.clear(); SEL.hash = null; selRefresh(); }
 /* audit fixes: Escape leaves selection (a modal's own Escape runs first, in
    capture phase, and stops propagation); any route change — another
    section, folder or file — resets selection instead of carrying the bar
@@ -362,8 +364,57 @@ if (!window.__apexSelKeys) {
   window.addEventListener('hashchange', () => { if (SEL.on && SEL.hash && location.hash !== SEL.hash) selExit(); });
 }
 function selToggle(d) {
-  if (SEL.ids.has(d.id)) SEL.ids.delete(d.id); else { SEL.ids.add(d.id); SEL.docs.set(d.id, d); }
+  if (SEL.ids.has(d.id)) { SEL.ids.delete(d.id); SEL.files.delete(d.id); }
+  else { SEL.ids.add(d.id); SEL.docs.set(d.id, d); prepareShareFile(d); }
   selRefresh();
+}
+/* .16 Fariss «زر مشاركة ما شغال»: the old handler awaited selFiles()
+   (IndexedDB blob reads) BEFORE navigator.share, so Android Chrome's
+   transient user activation expired and share threw NotAllowedError,
+   swallowed by .catch(()=>{}). Files are now prepared the moment a file
+   is selected / its menu opens, and share is called synchronously inside
+   the tap. Names also gain their real extension (a PPTX named without
+   .pptx fails canShare on Android). */
+const MIME_EXT = { 'application/pdf': 'pdf', 'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx', 'application/vnd.ms-powerpoint': 'ppt', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx', 'application/msword': 'doc', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'xlsx', 'text/plain': 'txt', 'text/markdown': 'md', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif', 'audio/mpeg': 'mp3', 'audio/mp4': 'm4a', 'audio/ogg': 'opus', 'audio/wav': 'wav', 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'application/zip': 'zip', 'application/epub+zip': 'epub' };
+function shareFileName(d, blob) {
+  let name = String(d.fileName || d.name || 'file').trim() || 'file';
+  if (!/\.[A-Za-z0-9]{2,5}$/.test(name)) {
+    const ext = MIME_EXT[d.mime] || MIME_EXT[blob && blob.type] || ({ pdf: 'pdf', pptx: 'pptx', ppt: 'ppt', docx: 'docx', image: 'jpg', audio: 'mp3', video: 'mp4', text: 'txt' })[d.kind];
+    if (ext) name += '.' + ext;
+  }
+  return name;
+}
+async function prepareShareFile(d) {
+  if (!d || SEL.files.has(d.id) || !d.blobId) return SEL.files.get(d.id) || null;
+  try {
+    const blob = await repo.getBlob(d.blobId); if (!blob) return null;
+    const file = new File([blob], shareFileName(d, blob), { type: d.mime || blob.type || 'application/octet-stream' });
+    SEL.files.set(d.id, file); return file;
+  } catch (e) { return null; }
+}
+function sharePrepared(files) {
+  /* synchronous inside the tap — no await before navigator.share */
+  if (navigator.canShare && navigator.canShare({ files })) {
+    navigator.share({ files, title: 'APEX 27' }).catch((e) => {
+      if (e && e.name === 'AbortError') return;
+      toast(L('تعذّرت المشاركة: ', 'Share failed: ') + ((e && e.message) || e) + L(' — نزّل الملف بدلًا عنها', ' — downloading instead'), 'err');
+      files.forEach((f, i) => setTimeout(() => download(f, f.name), i * 350));
+    });
+    return true;
+  }
+  return false;
+}
+async function shareDocs(docs) {
+  const ready = docs.map((d) => SEL.files.get(d.id)).filter(Boolean);
+  if (ready.length === docs.length && ready.length) {
+    if (sharePrepared(ready)) return;
+    toast(L('مشاركة الملفات غير مدعومة هنا — بدأ التنزيل بدلًا عنها', 'File sharing unsupported here — downloading instead'), 'err');
+    ready.forEach((f, i) => setTimeout(() => download(f, f.name), i * 350));
+    return;
+  }
+  const files = (await Promise.all(docs.map(prepareShareFile))).filter(Boolean);
+  if (!files.length) { toast(L('لا ملفات قابلة للمشاركة', 'No shareable files'), 'err'); return; }
+  toast(L('الملف جاهز — اضغط «مشاركة» مرة أخرى لفتح قائمة التطبيقات', 'File ready — tap Share again to open the app list'), 'ok');
 }
 async function selFiles() {
   const out = [];
@@ -371,7 +422,7 @@ async function selFiles() {
     const d = await db.get('documents', id) || SEL.docs.get(id); if (!d) continue;
     const blob = d.blobId ? await repo.getBlob(d.blobId) : null;
     const name = d.fileName || d.name || 'file';
-    out.push({ d, blob, file: blob ? new File([blob], name, { type: d.mime || blob.type || 'application/octet-stream' }) : null });
+    out.push({ d, blob, file: blob ? new File([blob], shareFileName(d, blob), { type: d.mime || blob.type || 'application/octet-stream' }) : null });
   }
   return out;
 }
@@ -436,13 +487,7 @@ function selBar() {
         }
         toast(L(`تم نسخ ${n} ملف`, `Copied ${n} files`), 'ok'); selExit(); if (SEL.redraw) SEL.redraw();
       }),
-      act('upload', L('مشاركة', 'Share'), async () => {
-        const items = (await selFiles()).filter((x) => x.file);
-        if (!items.length) { toast(L('لا ملفات قابلة للمشاركة في المحدد', 'No shareable files selected'), 'err'); return; }
-        const files = items.map((x) => x.file);
-        if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files, title: 'APEX 27' }).catch(() => {});
-        else toast(L('مشاركة الملفات غير مدعومة هنا — استخدم التنزيل', 'File sharing not supported here — use Download'), 'err');
-      }),
+      act('upload', L('مشاركة', 'Share'), () => shareDocs([...SEL.ids].map((id) => SEL.docs.get(id)).filter(Boolean))),
       act('download', L('تنزيل/تصدير', 'Download'), async () => {
         const items = (await selFiles()).filter((x) => x.blob);
         if (!items.length) { toast(L('لا ملفات قابلة للتنزيل في المحدد', 'No downloadable files selected'), 'err'); return; }
@@ -497,7 +542,7 @@ async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
       if (e.target.closest('button')) return;
       lpX = e.clientX; lpY = e.clientY;
       clearTimeout(lpTimer);
-      lpTimer = setTimeout(() => { tile.dataset.lpSuppress = String(Date.now()); SEL.on = true; if (!SEL.ids.has(d.id)) selToggle(d); else selRefresh(); try { navigator.vibrate?.(15); } catch (_) {} }, 420);
+      lpTimer = setTimeout(() => { if (tile.dataset.lpDragReady) return; /* reorder owns this press; release-without-drag selects via apex-lp-select */ tile.dataset.lpSuppress = String(Date.now()); SEL.on = true; if (!SEL.ids.has(d.id)) selToggle(d); else selRefresh(); try { navigator.vibrate?.(15); } catch (_) {} }, 420);
     });
     /* audit fix: finger jitter used to cancel the long-press on the first
        pointermove; only real movement (>10px, i.e. a scroll/drag) cancels */
@@ -510,7 +555,8 @@ async function docGrid(docs, subjects, view, onChange, menuFn, snippets) {
       if (e.key === ' ' || e.key === 'Spacebar') { e.preventDefault(); SEL.on = true; selToggle(d); }
       else if (e.key === 'Enter') { e.preventDefault(); if (SEL.on) selToggle(d); else go(`library/doc/${d.id}`); }
     });
-    tile.addEventListener('contextmenu', (e) => { if (SEL.on) e.preventDefault(); });
+    tile.addEventListener('contextmenu', (e) => { if (SEL.on || tile.dataset.lpDragReady) e.preventDefault(); });
+    tile.addEventListener('apex-lp-select', () => { tile.dataset.lpSuppress = String(Date.now()); SEL.on = true; if (!SEL.ids.has(d.id)) selToggle(d); else selRefresh(); });
     grid.append(tile);
   }
   wrap.append(grid); selRefresh();
@@ -545,7 +591,7 @@ function attachReorder(els, recs, store, onDone) {
   // The slots are a snapshot taken before anything moves, so the target never depends on where the others
   // are at that moment (that dependency is what made items jump back and forth).
   const begin = (i, pid) => {
-    if (SEL.on) { st.armed = false; st.liftReady = null; return; } /* select wins */
+    if (SEL.on && store !== 'documents') { st.armed = false; st.liftReady = null; return; } /* .16: files drag even while selected */
     const el = els[i];
     st.slots = els.map(rectOf);
     const r = st.slots[i];
@@ -608,17 +654,17 @@ function attachReorder(els, recs, store, onDone) {
     el.classList.add('reorder-ready');
     el.addEventListener('click', (e) => { if (st.suppress) { e.preventDefault(); e.stopPropagation(); } }, true);
     el.addEventListener('contextmenu', (e) => { if (st.armed) e.preventDefault(); });
-    el.addEventListener('touchmove', (e) => { if (st.drag) e.preventDefault(); }, { passive: false });
+    el.addEventListener('touchmove', (e) => { if (st.drag || st.liftReady) e.preventDefault(); }, { passive: false });
     el.addEventListener('pointerdown', (e) => {
-      if (e.button > 0 || SEL.on || e.target.closest('button, a, input, textarea, select')) return;
+      if (e.button > 0 || (SEL.on && store !== 'documents') || e.target.closest('button, a, input, textarea, select')) return;
       st.sx = e.clientX; st.sy = e.clientY; st.armed = true; st.liftReady = null;
       clearTimeout(st.timer);
       /* audit fix: on file cards the long-press belongs to multi-select
          (420ms) first — reorder only arms here and lifts if the finger
          then drags (>10px) before select fires; folders lift as before */
       st.timer = setTimeout(() => {
-        if (SEL.on) return;
-        if (el.dataset && el.dataset.docId) st.liftReady = { i: els.indexOf(el), pid: e.pointerId };
+        if (SEL.on && store !== 'documents') return;
+        if (el.dataset && el.dataset.docId) { st.liftReady = { i: els.indexOf(el), pid: e.pointerId }; el.dataset.lpDragReady = '1'; try { navigator.vibrate?.(15); } catch (_) {} }
         else begin(els.indexOf(el), e.pointerId);
       }, 380);
     });
@@ -626,7 +672,7 @@ function attachReorder(els, recs, store, onDone) {
       if (!st.drag) {
         if (Math.hypot(e.clientX - st.sx, e.clientY - st.sy) > 10) {
           clearTimeout(st.timer);
-          if (st.liftReady && !SEL.on) { const lr = st.liftReady; st.liftReady = null; begin(lr.i, lr.pid); }
+          if (st.liftReady) { const lr = st.liftReady; st.liftReady = null; delete el.dataset.lpDragReady; begin(lr.i, lr.pid); }
         }
         return;
       }
@@ -643,8 +689,8 @@ function attachReorder(els, recs, store, onDone) {
       if (dist(centre(st.slots[st.t])) - bd < margin) return;
       st.t = best; reflow(best);
     });
-    el.addEventListener('pointerup', (e) => { st.armed = false; st.liftReady = null; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(false); });
-    el.addEventListener('pointercancel', (e) => { st.armed = false; st.liftReady = null; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(true); });
+    el.addEventListener('pointerup', (e) => { st.armed = false; const wasReady = !!st.liftReady; st.liftReady = null; delete el.dataset.lpDragReady; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(false); else if (wasReady && !SEL.on) el.dispatchEvent(new CustomEvent('apex-lp-select')); });
+    el.addEventListener('pointercancel', (e) => { st.armed = false; st.liftReady = null; delete el.dataset.lpDragReady; clearTimeout(st.timer); if (st.drag && e.pointerId === st.drag.pid) finish(true); });
   });
 }
 
@@ -836,9 +882,10 @@ async function subjectView(root, subjectId, folderId) {
       } }
     ]);
   }
-  function docMenu(d) {
+  function docMenu(d) { prepareShareFile(d);
     actionSheet(d.name, [
       { icon: 'eye', label: t('open'), run: () => go(`library/doc/${d.id}`) },
+      { icon: 'upload', label: L('مشاركة لباقي التطبيقات', 'Share to other apps'), run: () => shareDocs([d]) },
       ...(aiAvailable(d) ? [{ icon: 'ai', label: t('ai_btn'), run: () => aiMenu(d) }] : []),
       ...(['pdf', 'pptx', 'image'].includes(d.kind) ? [{ icon: 'eye', label: 'OCR — استخراج النص', run: () => __r('js/features/library/pdf-viewer.js').ocrDocument(d).catch((e) => __r('js/components/ui.js').toast(e?.message || String(e), 'err')) }] : []),
     { icon: 'star', label: d.favorite ? t('unfavorite') : t('favorite'), run: async () => { await db.put('documents', { ...d, favorite: d.favorite ? 0 : 1 }); draw(); } },

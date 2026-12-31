@@ -18,8 +18,9 @@
   'use strict';
   if (window.ApexVoiceSaver) return;
   var LS = 'apex_voice_saver_v1';
-  var def = { enabled: true, mode: 'ptt', limitMB: 5, allowMobile: false, vad: true, context: false };
-  function cfg() { try { return Object.assign({}, def, JSON.parse(localStorage.getItem(LS) || '{}')); } catch (e) { return Object.assign({}, def); } }
+  var def = { enabled: true, mode: 'ptt', limitMB: 5, allowMobile: false, vad: true, context: false, downText: 'off' }; /* Fariss: live in Gemini voice, least data around it; text-down opt-in only */
+  function cfg() { try { var c = Object.assign({}, def, JSON.parse(localStorage.getItem(LS) || '{}')); if (c.downText === 'auto') c.downText = 'off'; return c; } catch (e) { return Object.assign({}, def); } }
+  function downTextMode() { var c = cfg(); return !!(c.enabled && c.downText === 'on'); }
   function save(c) { try { localStorage.setItem(LS, JSON.stringify(c)); } catch (e) {} }
   function netType() {
     var c = navigator.connection || {};
@@ -80,23 +81,24 @@
     return true;
   }
   /* ---- VAD silence gate with local pre-roll ---- */
-  var vad = { speaking: false, lastLoud: 0, pre: [], preSamples: 0 };
-  function vadReset() { vad = { speaking: false, lastLoud: 0, pre: [], preSamples: 0 }; }
+  var vad = { speaking: false, lastLoud: 0, pre: [], preSamples: 0, floor: 0.006 };
+  function vadReset() { vad = { speaking: false, lastLoud: 0, pre: [], preSamples: 0, floor: 0.006 }; }
   /* chunk: Float32Array at 16kHz already downsampled by caller path, or raw;
      rms computed by caller. Returns array of chunks that may be sent. */
   function vadGate(chunk, rms) {
     var c = cfg();
     if (!c.enabled || !c.vad) return [chunk];
-    var now = Date.now(), TH = 0.014, HANG = 700;
+    var now = Date.now(), HANG = 350; var TH = Math.max(0.02, vad.floor * 3.2); /* adaptive: echo/hiss not streamed */
     if (rms > TH) {
       vad.lastLoud = now;
       if (!vad.speaking) { vad.speaking = true; var out = vad.pre.concat([chunk]); vad.pre = []; vad.preSamples = 0; return out; }
       return [chunk];
     }
+    if (!vad.speaking) vad.floor = Math.max(0.003, Math.min(0.03, vad.floor * 0.92 + rms * 0.08));
     if (vad.speaking && now - vad.lastLoud < HANG) return [chunk];
     vad.speaking = false;
     vad.pre.push(chunk); vad.preSamples += chunk.length;
-    while (vad.preSamples > 4800 && vad.pre.length > 1) { vad.preSamples -= vad.pre[0].length; vad.pre.shift(); } /* ~300ms pre-roll */
+    while (vad.preSamples > 3200 && vad.pre.length > 1) { vad.preSamples -= vad.pre[0].length; vad.pre.shift(); } /* ~200ms pre-roll */
     return [];
   }
   /* ---- push-to-talk: Opus ~12kbps mono, text reply ---- */
@@ -163,7 +165,11 @@
     var ctx = el('input', ''); ctx.type = 'checkbox'; ctx.checked = !!c.context;
     ctx.onchange = function () { var cc = cfg(); cc.context = ctx.checked; save(cc); };
     ctxLbl.prepend(ctx);
-    row.append(limLbl, lim, mobLbl, ctxLbl); panel.appendChild(row);
+    var dtLbl = el('label', '', ' الرد نصًا بصوت الجهاز بدل صوت Gemini (اختياري، أوفر)');
+    var dt = el('input', ''); dt.type = 'checkbox'; dt.checked = c.downText === 'on';
+    dt.onchange = function () { var cc = cfg(); cc.downText = dt.checked ? 'on' : 'off'; save(cc); };
+    dtLbl.prepend(dt);
+    row.append(limLbl, lim, mobLbl, ctxLbl, dtLbl); panel.appendChild(row);
     var out = el('div', 'white-space:pre-wrap;line-height:1.7;max-height:32vh;overflow:auto;margin:8px 0', '');
     var ptt = el('button', 'width:100%;padding:14px;border-radius:12px;font-size:16px;font-weight:700', '🎤 اضغط مطولًا وتكلم');
     ptt.type = 'button';
@@ -218,12 +224,12 @@
   window.ApexVoiceSaver = {
     cfg: cfg, save: save, netType: netType, isMetered: isMetered,
     guardSession: guardSession, beginSession: beginSession, endSession: endSession,
-    count: count, vadGate: vadGate, vadReset: vadReset, openPanel: openPanel,
+    count: count, vadGate: vadGate, vadReset: vadReset, openPanel: openPanel, downTextMode: downTextMode,
     meter: function () { return { up: meter.up, down: meter.down }; },
     estimate: function () {
       return {
         pttMBperMin: 0.09, liveSilentMBperMin: 0,
-        liveSpeakingMBperMin: 6.4, liveUpOnlyMBperMin: 2.6, liveDownOnlyMBperMin: 3.8
+        liveSpeakingMBperMin: 6.4, liveUpOnlyMBperMin: 2.6, liveDownOnlyMBperMin: 3.8, liveTypicalMBperMin: 2.7, liveTextDownTypicalMBperMin: 0.9
       };
     }
   };
