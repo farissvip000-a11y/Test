@@ -12,7 +12,7 @@ const defined = (src) => new Set([...src.matchAll(/__d\['([^']+)'\]/g)].map((m) 
 const coreDefs = defined(core);
 
 assert.ok(coreDefs.has('js/services/agent.js'), 'agent.js must be defined in apex-core.js');
-assert.ok(!defined(ai).has('js/services/agent.js'), 'agent.js must not be defined only in apex-ai.js');
+assert.ok(ai.includes('agent-guard') && ai.includes("if (!__d['js/services/agent.js'])"), '.7 mixed-cache guard copy must exist in apex-ai.js');
 
 // Every module agent.js requires at factory time must be a core module,
 // so home renders even if apex-ai.js never arrives.
