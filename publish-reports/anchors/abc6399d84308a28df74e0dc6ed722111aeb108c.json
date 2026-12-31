@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "abc6399d84308a28df74e0dc6ed722111aeb108c",
+ "zolai_report_path": "outbox/report-10-offline-boot-6-2026-12-31.md",
+ "report_committed_at": "2026-12-31T09:09:49Z",
+ "report_content_sha": "fca0101737b37127bed58e502d81c4600d2f79d6aa11b74f5b6aef62b62a570e",
+ "report_blob_sha": "516ae6e01c9211b423072525b75f842d063284b2",
+ "gate_checked_at": "2026-12-31T11:09:53.686341+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
