@@ -1,7 +1,7 @@
 [
  {
   "u": "./index.html",
-  "h": "6ff654b1a9d258986d08a4450d1d0ccca9385469e46b4aef16b86aa350a4168b",
+  "h": "f00680768eebd0eecb6e787192a955335c20c1d6a3dc3be3421f5ef38ea7d044",
   "s": 144328,
   "gz": 42752,
   "g": "shell"
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "7c09c565e3d2c01324ceb7978add248014718529ad833136e9f39189289dce80",
+  "h": "ee14dc10fe3af6a27cba31cc0f3a358f06f81c1832a33975688c9d69656ce413",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -263,6 +263,13 @@
   "h": "6fce47e1d97f625635925f6e2dcc47a36e4a32e2acc74a917450f726ab0eb252",
   "s": 309233,
   "gz": 99845,
+  "g": "critical"
+ },
+ {
+  "u": "./apex-audio-persistent.js",
+  "h": "b70d8bdf21e3e33e56043b296a22d584301f80f3dc0636d5216e153f442c86b8",
+  "s": 12353,
+  "gz": 4450,
   "g": "critical"
  },
  {
@@ -1135,13 +1142,6 @@
   "g": "critical"
  },
  {
-  "u": "./apex-audio-persistent.js",
-  "h": "b70d8bdf21e3e33e56043b296a22d584301f80f3dc0636d5216e153f442c86b8",
-  "s": 12353,
-  "gz": 4450,
-  "g": "critical"
- },
- {
   "u": "./apex-split.js",
   "h": "cf6fb3ba31b9573bcce0142628f2e0e6a0a9651b23906bc67fe98189f95d39a0",
   "s": 54318,
@@ -1220,9 +1220,9 @@
  },
  {
   "u": "./apex-term-lens.js",
-  "h": "87294684e541491354a0104e97ff9b954f5bb4c29359ef0f0c7d0336a53fc346",
-  "s": 47979,
-  "gz": 15850,
+  "h": "b14dc52d9b558b24aa0d985884adab47468f5da6f83e33dcbdcfa1c6d8d1e2f4",
+  "s": 52560,
+  "gz": 17294,
   "g": "critical"
  },
  {
@@ -1314,6 +1314,27 @@
   "h": "3eb308cb2b56602dbe24948fb0dee2260101112c254e1fab01e0490d1c7194fe",
   "s": 56707,
   "gz": 18431,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-terms-general.js",
+  "h": "3d267fdfef3d314f119d6775a66285b6f55145435809a806b608b21a0b41fc0a",
+  "s": 244303,
+  "gz": 75321,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-terms-medical2.js",
+  "h": "f8f51c114bed43827f22f0d713be27f3ed0ae5489130133ab4a5fab3dba17dad",
+  "s": 298392,
+  "gz": 94128,
+  "g": "optional"
+ },
+ {
+  "u": "./apex-terms-structures.js",
+  "h": "c772025f92988d10737ef6d2bdcc99ec8a70d7bca621ad7be7048252fb88b095",
+  "s": 229415,
+  "gz": 27616,
   "g": "optional"
  },
  {
