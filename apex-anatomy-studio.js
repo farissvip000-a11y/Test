@@ -827,7 +827,7 @@
     var listBox = wrap.querySelector('.an-list:not([data-anatomy-regions])');
     if (listBox) dTools.appendChild(listBox);
     wrap.querySelectorAll(':scope > div').forEach(function (d) {
-      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.hasAttribute('data-anatomy-regions')) dTools.appendChild(d);
+      if (d !== stage && !d.classList.contains('an-card') && !d.classList.contains('an-list') && !d.classList.contains('an-sel-actions') && !d.hasAttribute('data-anatomy-regions')) dTools.appendChild(d); /* selection action dock stays in-flow under the stage, never filed into Tools */
     });
     /* Fariss 2026-12-29: "الأزرار كثيرة شديد" — Tools had 34 visible buttons.
        Radical cleanup: only the 8 most-used stay visible; every other

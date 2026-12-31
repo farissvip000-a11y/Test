@@ -844,7 +844,9 @@ async function render(root) {
     const labWrap = h('div', { class: 'an-labels' }); const labCv = h('canvas'); labWrap.append(labCv);
     const labPool = []; for (let i = 0; i < 1; i++) { const d = h('div', { class: 'an-lab', hidden: true, title: L('اسحب الاسم لأي موضع — ضغطتان لإرجاعه', 'Drag the name anywhere — double-tap to reset') }); /* v5.368 Fariss: zero names before tap; after tap exactly ONE label — never neighbours, never all bone parts */ d.addEventListener('click', () => { if (labDragSuppressClick) { labDragSuppressClick = false; return; } const idx = +d.dataset.i; if (idx >= 0) choose(idx, true); }); labWrap.append(d); labPool.push(d); }
     stage.append(cv, labWrap);
-    const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true }); const views = h('div', { class: 'an-views' });
+    const listPanel = h('div', { class: 'an-list', hidden: true }); const card = h('div', { class: 'an-card', hidden: true });
+    /* Fariss 2026-12-31: selection action card — in-flow dock directly under the stage (never floating over the model, Zolai stays the only floater). All existing selection actions live here in one scrollable row; the detail card below keeps explanation/text only. */
+    const selActions = h('section', { class: 'an-sel-actions', hidden: true, 'data-sel-actions': '1', role: 'group', 'aria-label': L('إجراءات التركيب المحدد', 'Selected structure actions') }); const views = h('div', { class: 'an-views' });
     /* views handed to the Tools drawer via __anatomyControls — never over the model */
     const labBtn = h('button', { class: 'an-chip', type: 'button', 'aria-pressed': 'true', title: L('اسم الجزء الملموس فقط — لا أسماء قبل اللمس', 'Tapped part name only — no names before a tap'), onclick: (e) => { labelsOn = !labelsOn; e.currentTarget.setAttribute('aria-pressed', String(labelsOn)); dirty = true; } }, L('الأسماء', 'Labels'));
     /* v5.410 Fariss point notes: one clear button; press it, then press
@@ -911,7 +913,7 @@ async function render(root) {
       const members = new Set(regionMembers(regionId).map((x) => x.fj));
       for (const p of parts) { const m = regionMeta(p);
         p.visible = members.has(p.name) && !regionSysOff.has(regionCat({ system: m.system, type: m.type })) && !regionSideOff.has(m.side || 'midline') && !regionPartOff.has(p.name); }
-      if (sel >= 0 && !parts[sel].visible) { sel = -1; selBonePart = null; selAnchor = null; card.hidden = true; }
+      if (sel >= 0 && !parts[sel].visible) { sel = -1; selBonePart = null; selAnchor = null; card.hidden = true; selActions.hidden = true; }
       dimOthers = false; hlSet = null;
       allB = computeBounds();
       if (frameIt) goto({ yaw: cam.yaw, pitch: 0.12, dist: fitDist(), t: allB.c.slice() });
@@ -938,7 +940,7 @@ async function render(root) {
     function exitRegion() {
       regionId = null; regionSysOff.clear(); regionSideOff.clear(); regionPartOff.clear();
       if (preRegionVis) for (const p of parts) p.visible = preRegionVis.has(p.name) ? preRegionVis.get(p.name) : false; /* packs loaded for the region hide again on exit */
-      preRegionVis = null; dimOthers = false; hlSet = null; sel = -1; card.hidden = true;
+      preRegionVis = null; dimOthers = false; hlSet = null; sel = -1; card.hidden = true; selActions.hidden = true;
       allB = computeBounds(); goto({ yaw: cam.yaw, pitch: 0.12, dist: fitDist(), t: allB.c.slice() });
       drawList(); drawRegionPanel(); dirty = true;
     }
@@ -1059,7 +1061,7 @@ async function render(root) {
             h('button', { type: 'button', onclick: () => drawLesson(l) }, L('افتح الدرس ','Open lesson ') + l.id),
             h('button', { type: 'button', onclick: () => startGuidedLesson(l.id) }, L('🎓 درس موجّه ','🎓 Guided ') + l.id)));
           if (part) acts.append(h('button', { type: 'button', class: 'pri', onclick: () => startQuiz(part.i) }, L('اختبرني في اللقطة','Quiz me on this snap')));
-          acts.append(h('button', { type: 'button', onclick: () => { card.hidden = true; } }, L('إغلاق','Close')));
+          acts.append(h('button', { type: 'button', onclick: () => { card.hidden = true; selActions.hidden = true; } }, L('إغلاق','Close')));
           card.append(acts); dirty = true;
         } catch (e2) { /* snap already saved; context card is best-effort */ }
       } catch (err) { toast(L('تعذّرت اللقطة: ', 'Snapshot failed: ') + err.message, 'err'); }
@@ -1435,7 +1437,7 @@ async function render(root) {
     const applyHighlight = (hits) => { const hitSet = new Set(hits);
       for (const part of parts) { if (hitSet.has(part)) part.visible = true;
         else if (String(part.layer || '').startsWith('pack:')) part.visible = false; } // loaded pack layers hidden except highlighted
-      hlSet = new Set(hits.map((part) => part.i)); dirty = true; sel = -1; card.hidden = true; // no choose(): name only after student tap
+      hlSet = new Set(hits.map((part) => part.i)); dirty = true; sel = -1; card.hidden = true; selActions.hidden = true; // no choose(): name only after student tap
     };
     const highlightLesson3d = (lesson, opts = {}) => {
       if (typeof opts === 'boolean') opts = { silent: opts };
@@ -2016,7 +2018,7 @@ async function render(root) {
        stage/card/panels mount in the wrap; every control is handed to the
        visible drawers, which file it and delete its container. */
     window.__anatomyControls = { tool: toolBar, layer: layerBar, studio: studioBar, offline: anOffBar, region: regionBtn, views, cube: cubeWrap, foot };
-    wrap.append(regionPanel, stage, card, listPanel, dlPanel, covPanel);
+    wrap.append(regionPanel, stage, selActions, card, listPanel, dlPanel, covPanel);
     setTimeout(() => { anRefresh().catch(() => {}); }, 300);
 
     loadLower().then(() => { try { const pend = JSON.parse(localStorage.getItem('apex.lower.open3dStruct') || 'null');
@@ -2121,7 +2123,7 @@ async function render(root) {
       gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.enable(gl.BLEND);
       gl.drawArrays(gl.POINTS, 0, n); gl.depthMask(true); drawCalls++; };
     const startHeartPump = (opts = {}) => { if (!applyHeartWeights()) return { ok: false, reason: 'no-heart-parts' };
-      heart.on = 1; heart.skelOn = 0; sel = -1; dimOthers = false; hlSet = null; card.hidden = true; heart.playing = opts.playing === false ? 0 : 1;
+      heart.on = 1; heart.skelOn = 0; sel = -1; dimOthers = false; hlSet = null; card.hidden = true; selActions.hidden = true; heart.playing = opts.playing === false ? 0 : 1;
       if (opts.bpm) heart.bpm = Math.max(40, Math.min(140, Number(opts.bpm) || 72));
       if (opts.frame !== false) goto({ yaw: -0.35, pitch: 0.10, dist: 0.48, t: heart.center.slice() });
       dirty = true; return heartState(); };
@@ -2189,7 +2191,7 @@ async function render(root) {
       for (const [k, lp] of layerParts) { if (!layerOn[k]) continue; for (const x of lp) if (!seen.has(x.name)) { seen.add(x.name); next.push(x); } }
       parts = next; parts.sort((x, y) => x.name.localeCompare(y.name)); reindex();
       sel = selName ? parts.findIndex((x) => x.name === selName) : -1;
-      if (motion.on) { /* motion card owns the panel; skeleton joining must not replace it */ } else if (sel >= 0) showStudioCard(); else card.hidden = true;
+      if (motion.on) { /* motion card owns the panel; skeleton joining must not replace it */ } else if (sel >= 0) showStudioCard(); else card.hidden = true; selActions.hidden = true;
       hlSet = hlNames ? new Set(parts.filter((x) => hlNames.has(x.name)).map((x) => x.i)) : null;
       if (hlSet && !hlSet.size) hlSet = null;
       if (regionId) applyRegionVis(false); /* v5.414 region filter survives layer rebuilds */
@@ -2256,7 +2258,7 @@ async function render(root) {
     const goto = (to, ms) => { if (ms == null) ms = Math.max(240, Math.min(420, 240 + Math.abs((to.dist || cam.dist) - cam.dist) * 160)); /* P2: fast transition, scaled by travel */ if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ms = 1; zoomTarget = 0; let dy = to.yaw - cam.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); anim = { from: { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist, t: cam.t.slice() }, to: { ...to, yaw: cam.yaw + dy }, t0: performance.now(), ms }; velYaw = velPitch = 0; dirty = true; }; // v5.231 cinematic fly-to: shortest arc, easeOutQuint in loop
     const PRE = { front: [0, 0.12], back: [Math.PI, 0.12], right: [Math.PI / 2, 0.12], left: [-Math.PI / 2, 0.12], top: [0, 1.45] };
     [['front', L('أمامي', 'Front')], ['back', L('خلفي', 'Back')], ['right', L('جانب', 'Side')], ['top', L('علوي', 'Top')]].forEach(([k, l]) => views.append(h('button', { type: 'button', onclick: () => goto({ yaw: PRE[k][0], pitch: PRE[k][1], dist: sel >= 0 ? Math.max(0.35, parts[sel].radius * 4.2) : fitDist(), t: sel >= 0 ? centerOf(parts[sel]) : allB.c.slice() }) }, l)));
-    views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeTarget = 0; explodeSlider.value = '0'; card.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
+    views.append(h('button', { type: 'button', onclick: () => { flip = flip ? 0 : 1; dirty = true; } }, L('قلب الاتجاه', 'Flip')), h('button', { type: 'button', onclick: () => { parts.forEach((p) => { p.visible = true; }); dimOthers = false; sel = -1; quiz = null; hlSet = null; explode = 0; explodeTarget = 0; explodeSlider.value = '0'; card.hidden = true; selActions.hidden = true; goto({ yaw: 0, pitch: 0.12, dist: fitDist(), t: allB.c.slice() }); drawList(); dirty = true; } }, L('إعادة', 'Reset')));
 
     const effVisible = (p) => p.visible;
     let resizeSettle = 0;
@@ -3025,7 +3027,7 @@ async function render(root) {
             choose(k, false, best); return; } }
         if (a) selAnchor = { name: parts[k].name, bonePart: null, point: a.point, normal: a.normal };
         choose(k, true); }
-      else if (!quiz) { sel = -1; selBonePart = null; selAnchor = null; boneMax = false; relSet.clear(); relFor = -1; dimOthers = false; card.hidden = true; drawList(); dirty = true; } }
+      else if (!quiz) { sel = -1; selBonePart = null; selAnchor = null; boneMax = false; relSet.clear(); relFor = -1; dimOthers = false; card.hidden = true; selActions.hidden = true; drawList(); dirty = true; } }
 
     // ----- joint focus -----
     function focusJoint(id) { const j = JOINT_PRESETS.find((x) => x.id === id); if (!j) return;
@@ -3040,9 +3042,9 @@ async function render(root) {
     const stats = {}; getStats().then((s) => Object.assign(stats, s));
     /* P2: closing the card also clears the selection and its label —
        the pill must never stay floating over the model alone. */
-    function closeCardClear() { card.hidden = true; sel = -1; selBonePart = null; selAnchor = null; hlSet = null; oiShow = null; relSet.clear(); relFor = -1; dirty = true; try { drawLabels(); } catch (e) {} }
+    function closeCardClear() { card.hidden = true; selActions.hidden = true; sel = -1; selBonePart = null; selAnchor = null; hlSet = null; oiShow = null; relSet.clear(); relFor = -1; dirty = true; try { drawLabels(); } catch (e) {} }
     function choose(i, focus, bonePart) { sel = i; selBonePart = bonePart || null; relSet.clear(); relFor = i; const p = parts[i]; dimOthers = false; /* Fariss 2026-12-29: only tapped part changes colour, rest natural */ boneMax = bonePartLabels(p).length > 0; /* v5.414 no DPR boost on tap: raising dprScale resized the canvas backing store + pick FBO mid-tap (realloc + 4x fragments) and stalled/dimmed the screen; quality tier governs resolution */ if (focus) goto({ yaw: cam.yaw, pitch: cam.pitch, dist: Math.max(0.3, Math.min(3.2, p.radius * (boneMax ? 4.3 : 5.2))), t: (selAnchor && selAnchor.name === p.name ? selAnchor.point.slice() : centerOf(p).slice()) }); /* v5.410 fly to the pressed surface point, not the centre — the pressed point stays under the pointer */ showStudioCard(); drawList(); dirty = true; try { drawLabels(); } catch (e) {} } // v5.231 ghost others; v5.307 name label updates immediately (no stale previous name) + camera fly-to by default
-    function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) return; const p = parts[sel]; const st = stats[p.name];
+    function showStudioCard() { card.textContent = ''; card.hidden = false; if (quiz) { selActions.hidden = true; return; } const p = parts[sel]; const st = stats[p.name];
       const parentIdx = []; if (p.parent && p.parentParts && p.parentParts.length) { const seen = new Set(); for (const nm of p.parentParts) for (const ix of byName.get(nm) || []) if (!seen.has(ix)) { seen.add(ix); parentIdx.push(ix); } }
       const badge = p.review === 'verified_dictionary' ? h('span', { class: 'an-badge ok', title: L('مطابق لمصطلح موثّق في القواميس الطبية', 'Matches a documented dictionary term') }, L('موثّق قاموسيًا', 'Dictionary-documented'))
         : p.review === 'composed_standard' ? h('span', { class: 'an-badge std', title: L('مركّب بقواعد التسمية التشريحية القياسية، بانتظار مراجعة بشرية', 'Composed by standard anatomical naming rules; pending human review') }, L('مصطلح قياسي مركّب', 'Standard composed term'))
@@ -3052,33 +3054,49 @@ async function render(root) {
       card.append(h('b', null, nm ? nm.card : dispName(p)),
         h('div', { class: 'small' + (nm && nm.arMissing ? ' muted' : '') }, nm ? nm.arNote : ''),
         h('div', { class: 'en' }, dispName(p) + (p.fma ? ' · ' + p.fma : '')), h('div', { class: 'small muted' }, (typeEn(p.type) || (CATS[curSys] ? CATS[curSys][1] : '')) + (p.group ? ' · ' + p.group : '') + (st && st.w ? ' · ' + L(`أخطأت فيها ${st.w} مرة`, `missed ${st.w}x`) : '') + ' ', badge));
-      { /* Fariss 2026-12-29: clear hide/isolate/dim buttons at the TOP of the
-           card (were buried at the bottom of a long card), each toggling back. */
+      { /* Fariss 2026-12-31 selection action card: EVERY existing selection
+           action in one in-flow dock under the stage — hide/isolate/dim/
+           show-all, movement, origin-insertion, bone parts, select-all,
+           point note, quiz, close. Moved, not duplicated: the detail card
+           below keeps name/explanation/text only, so nothing is buried and
+           nothing floats over the model. */
         const pt = () => window.ApexAnatomyPartTools ? (window.__apexPartTools = window.__apexPartTools || window.ApexAnatomyPartTools.create(parts, { system: curSys }), window.__apexPartTools.refresh(parts, curSys), window.__apexPartTools) : null;
-        const actRow = h('div', { class: 'an-act an-top-actions', role: 'group', 'aria-label': L('إخفاء وعزل وتعتيم الجزء المحدد', 'Hide, isolate and dim the selected part') });
-        const hideBtn = h('button', { type: 'button', class: 'pri', 'aria-pressed': String(!p.visible), onclick: () => { const t = pt(); if (t) t.toggleHide(p); else p.visible = !p.visible; hideBtn.textContent = p.visible ? L('🙈 إخفاء هذا الجزء', '🙈 Hide this part') : L('👁 إظهار هذا الجزء', '👁 Show this part'); hideBtn.setAttribute('aria-pressed', String(!p.visible)); drawList(); dirty = true; } }, p.visible ? L('🙈 إخفاء هذا الجزء', '🙈 Hide this part') : L('👁 إظهار هذا الجزء', '👁 Show this part'));
-        const isoBtn = h('button', { type: 'button', class: 'pri', onclick: () => { const t = pt(); const wasIso = isoBtn.dataset.on === '1'; if (t) { if (wasIso) t.exitIsolate(); else t.isolate(p); } else parts.forEach((x) => { x.visible = wasIso ? true : x.i === p.i; }); isoBtn.dataset.on = wasIso ? '' : '1'; isoBtn.textContent = wasIso ? L('🎯 عزل هذا الجزء', '🎯 Isolate this part') : L('🎯 إنهاء العزل', '🎯 Exit isolate'); hideBtn.textContent = p.visible ? L('🙈 إخفاء هذا الجزء', '🙈 Hide this part') : L('👁 إظهار هذا الجزء', '👁 Show this part'); drawList(); dirty = true; } }, L('🎯 عزل هذا الجزء', '🎯 Isolate this part'));
-        const dimBtn = h('button', { type: 'button', 'aria-pressed': String(!!dimOthers), onclick: () => { dimOthers = !dimOthers; dimBtn.setAttribute('aria-pressed', String(dimOthers)); dimBtn.textContent = dimOthers ? L('🌫 إلغاء تعتيم الباقي', '🌫 Undim others') : L('🌫 تعتيم الباقي', '🌫 Dim others'); dirty = true; } }, dimOthers ? L('🌫 إلغاء تعتيم الباقي', '🌫 Undim others') : L('🌫 تعتيم الباقي', '🌫 Dim others'));
-        const allBtn2 = h('button', { type: 'button', onclick: () => { const t = pt(); if (t) { t.exitIsolate(); t.restoreAllHidden(); } parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; isoBtn.dataset.on = ''; isoBtn.textContent = L('🎯 عزل هذا الجزء', '🎯 Isolate this part'); hideBtn.textContent = L('🙈 إخفاء هذا الجزء', '🙈 Hide this part'); dimBtn.textContent = L('🌫 تعتيم الباقي', '🌫 Dim others'); drawList(); dirty = true; } }, L('👁 إظهار الكل', '👁 Show all'));
-        actRow.append(hideBtn, isoBtn, dimBtn, allBtn2); card.append(actRow); }
-      { const oiTop = oiFor(p);
+        selActions.textContent = ''; selActions.hidden = false; selActions.scrollLeft = 0;
+        const shortName = selBonePart || (nm ? nm.pill : dispName(p));
+        selActions.append(h('b', { class: 'an-sel-name', dir: 'auto', title: nm ? nm.card : dispName(p) }, shortName));
+        const hideBtn = h('button', { type: 'button', class: 'pri', 'data-sel-act': 'hide', 'aria-pressed': String(!p.visible), onclick: () => { const t = pt(); if (t) t.toggleHide(p); else p.visible = !p.visible; hideBtn.textContent = p.visible ? L('🙈 إخفاء', '🙈 Hide') : L('👁 إظهار', '👁 Show'); hideBtn.setAttribute('aria-pressed', String(!p.visible)); drawList(); dirty = true; } }, p.visible ? L('🙈 إخفاء', '🙈 Hide') : L('👁 إظهار', '👁 Show'));
+        const isoBtn = h('button', { type: 'button', class: 'pri', 'data-sel-act': 'isolate', onclick: () => { const t = pt(); const wasIso = isoBtn.dataset.on === '1'; if (t) { if (wasIso) t.exitIsolate(); else t.isolate(p); } else parts.forEach((x) => { x.visible = wasIso ? true : x.i === p.i; }); isoBtn.dataset.on = wasIso ? '' : '1'; isoBtn.textContent = wasIso ? L('🎯 عزل', '🎯 Isolate') : L('🎯 إنهاء العزل', '🎯 Exit isolate'); hideBtn.textContent = p.visible ? L('🙈 إخفاء', '🙈 Hide') : L('👁 إظهار', '👁 Show'); drawList(); dirty = true; } }, L('🎯 عزل', '🎯 Isolate'));
+        const dimBtn = h('button', { type: 'button', 'data-sel-act': 'dim', 'aria-pressed': String(!!dimOthers), onclick: () => { dimOthers = !dimOthers; dimBtn.setAttribute('aria-pressed', String(dimOthers)); dimBtn.textContent = dimOthers ? L('🌫 إلغاء التعتيم', '🌫 Undim') : L('🌫 تعتيم الباقي', '🌫 Dim others'); dirty = true; } }, dimOthers ? L('🌫 إلغاء التعتيم', '🌫 Undim') : L('🌫 تعتيم الباقي', '🌫 Dim others'));
+        const allBtn2 = h('button', { type: 'button', 'data-sel-act': 'show-all', onclick: () => { const t = pt(); if (t) { t.exitIsolate(); t.restoreAllHidden(); } parts.forEach((x) => { x.visible = true; }); dimOthers = false; hlSet = null; isoBtn.dataset.on = ''; isoBtn.textContent = L('🎯 عزل', '🎯 Isolate'); hideBtn.textContent = L('🙈 إخفاء', '🙈 Hide'); dimBtn.textContent = L('🌫 تعتيم الباقي', '🌫 Dim others'); drawList(); dirty = true; } }, L('👁 إظهار الكل', '👁 Show all'));
+        selActions.append(hideBtn, isoBtn);
+        const oiTop = oiFor(p);
         if (p.layer === 'muscles' || oiTop) {
-          const mvBtn = h('button', { type: 'button', class: 'pri', 'data-hbd-link': '1',
+          const mvBtn = h('button', { type: 'button', class: 'pri', 'data-hbd-link': '1', 'data-sel-act': 'movement',
+            title: L('افتحها في الحركة المتناسقة — عايز ياتو حركة؟', 'Open in Coordinated Movement — which movement?'),
             onclick: async (e) => { const b = e.currentTarget; if (b.disabled) return;
               b.disabled = true; b.setAttribute('aria-busy', 'true');
-              const old = b.textContent; b.textContent = L('جارٍ فتح الحركة المتناسقة…','Opening Coordinated Movement…');
-              try { openHbdStudio(await hbdContractFor(p, p.en)); } /* part name carries which head/part was tapped */
+              const old = b.textContent; b.textContent = L('جارٍ الفتح…', 'Opening…');
+              try { openHbdStudio(await hbdContractFor(p, p.en)); }
               finally { b.disabled = false; b.removeAttribute('aria-busy'); b.textContent = old; } } },
-            L('افتحها في الحركة المتناسقة — عايز ياتو حركة؟','Open in Coordinated Movement — which movement?'));
-          card.append(h('div', { class: 'an-act' }, mvBtn)); } }
-      { const bp = bonePartLabels(p);
-        if (bp.length) { const row = h('div', { class: 'an-act', role: 'group', 'aria-label': L('أجزاء العظمة — اختر جزءًا واحدًا', 'Bone parts — pick one') });
-          row.append(h('span', { class: 'small muted' }, L('أجزاء العظمة ملوّنة — اضغط جزءًا ليظهر اسمه وحده:', 'Coloured bone parts — press one to show only its name:')));
-          const allBtn = h('button', { type: 'button', 'aria-pressed': String(!selBonePart), onclick: () => choose(p.i, false, null) }, dispName(p));
-          if (!selBonePart) allBtn.classList.add('pri'); row.append(allBtn);
-          bp.forEach(([label], bi) => { const b = h('button', { type: 'button', 'aria-pressed': String(selBonePart === label), title: 'Derived region of ' + dispName(p), onclick: () => choose(p.i, false, label) }, '● ' + label); b.style.borderColor = PART_ACCENTS[bi % PART_ACCENTS.length]; b.style.boxShadow = 'inset 0 0 0 1px ' + PART_ACCENTS[bi % PART_ACCENTS.length];
-            if (selBonePart === label) b.classList.add('pri'); row.append(b); });
-          card.append(row); } } /* v5.368 parts in card, ONE floating label on model */
+            L('🏃 الحركة المتناسقة', '🏃 Movement'));
+          selActions.append(mvBtn); }
+        selActions.append(dimBtn, allBtn2);
+        if (oiTop) selActions.append(h('button', { type: 'button', 'data-sel-act': 'oi', onclick: (e) => {
+          if (oiShow && oiShow.i === p.i) { oiShow = null; e.currentTarget.textContent = L('🎯 المنشأ والمغرز', '🎯 Origin & insertion'); }
+          else { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; e.currentTarget.textContent = L('إخفاء المنشأ والمغرز', 'Hide origin & insertion'); } }
+          dirty = true; try { drawLabels(); } catch (err) {} } },
+          oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز', 'Hide origin & insertion') : L('🎯 المنشأ والمغرز', '🎯 Origin & insertion')));
+        const bp = bonePartLabels(p);
+        if (bp.length) { /* bone parts in the dock, ONE floating label on model */
+          const allBtn = h('button', { type: 'button', 'data-sel-act': 'bone-all', 'aria-pressed': String(!selBonePart), onclick: () => choose(p.i, false, null) }, dispName(p));
+          if (!selBonePart) allBtn.classList.add('pri'); selActions.append(allBtn);
+          bp.forEach(([label], bi) => { const b = h('button', { type: 'button', 'data-sel-act': 'bone-part', 'aria-pressed': String(selBonePart === label), title: 'Derived region of ' + dispName(p), onclick: () => choose(p.i, false, label) }, '● ' + label); b.style.borderColor = PART_ACCENTS[bi % PART_ACCENTS.length]; b.style.boxShadow = 'inset 0 0 0 1px ' + PART_ACCENTS[bi % PART_ACCENTS.length];
+            if (selBonePart === label) b.classList.add('pri'); selActions.append(b); }); }
+        if (parentIdx.length > 1) selActions.append(h('button', { type: 'button', 'data-sel-act': 'select-all', onclick: (e) => { hlSet = hlSet ? null : new Set(parentIdx); e.currentTarget.textContent = hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all')));
+        selActions.append(
+          h('button', { type: 'button', 'data-sel-act': 'pin', onclick: () => { card.hidden = true; selActions.hidden = true; togglePinMode(true); } }, L('📌 ملاحظة على نقطة', '📌 Point note')),
+          h('button', { type: 'button', 'data-sel-act': 'quiz', onclick: () => startQuiz(p.i) }, L('اختبرني فيه', 'Quiz me')),
+          h('button', { type: 'button', 'data-sel-act': 'close', 'aria-label': L('إغلاق البطاقة', 'Close card'), onclick: () => closeCardClear() }, L('إغلاق ✕', 'Close ✕'))); }
       // v5.157 tap card: name + ar/en positional explanation, only here after
       // tap/selection (labels stay off by default; nothing shown pre-tap).
       const touch = window.ApexDecisive && window.ApexDecisive.anatomyTouchCard ? window.ApexDecisive.anatomyTouchCard(p) : null;
@@ -3121,8 +3139,6 @@ async function render(root) {
            point is rotated to the far side. */
         { const mine = pins.filter((x) => x.name === p.name);
           const pinRow = h('div', { class: 'an-act', role: 'group', 'aria-label': L('ملاحظاتي على نقاط هذا الجزء', 'My point notes on this part') });
-          pinRow.append(h('button', { type: 'button', onclick: () => { card.hidden = true; togglePinMode(true); } },
-            L('📌 أضف ملاحظة عند نقطة أضغطها', '📌 Add a note at a point I press')));
           mine.forEach((pin) => pinRow.append(h('button', { type: 'button',
             title: pin.text || pin.title || '',
             onclick: () => openPinEditor(null, pin) },
@@ -3161,12 +3177,6 @@ async function render(root) {
             h('div', null, h('b', null, '🟢 Origin · المنشأ: '), d.o + (d.oAr ? ' — ' + d.oAr : '')),
             h('div', null, h('b', null, '🔴 Insertion · المغرز: '), d.i + (d.iAr ? ' — ' + d.iAr : '')),
             h('div', null, h('b', null, '💪 Action · الفعل: '), d.a + (d.aAr ? ' — ' + d.aAr : '')),
-            h('div', { class: 'an-act' },
-              h('button', { type: 'button', class: 'pri', onclick: (e) => {
-                if (oiShow && oiShow.i === p.i) { oiShow = null; e.currentTarget.textContent = L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion'); }
-                else { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; e.currentTarget.textContent = L('إخفاء المنشأ والمغرز','Hide origin & insertion'); } }
-                dirty = true; try { drawLabels(); } catch (err) {} } },
-                oiShow && oiShow.i === p.i ? L('إخفاء المنشأ والمغرز','Hide origin & insertion') : L('🎯 أظهر المنشأ والمغرز على المجسم','🎯 Show origin & insertion'))),
             h('div', { class: 'muted' }, L('النقطتان المرسومتان مشتقتان من هندسة العضلة نفسها (تقريبيتان)، والنص بمرجع Snell للتشريح السريري بصياغتنا، دون نسخ حرفي. الحركة نفسها في استوديو «الحركة المتناسقة» — حركة الأطلس القديمة مقفولة لأنها ثبت خطؤها.','Drawn points are derived from the muscle geometry (approximate); text follows Snell Clinical Anatomy as reference, in our own wording. Movement itself lives in the Coordinated Movement studio — the old atlas motion is closed because it was proven wrong.')));
           card.append(oiBox); }
         else { /* Fariss 2026-12-29: fascia/tendon has no own action — offer moving the muscle under it */
@@ -3176,9 +3186,7 @@ async function render(root) {
             h('div', { class: 'muted' }, L('ده غلاف/لفافة، ما عضلة — الحركة للعضلة تحته في استوديو الحركة المتناسقة:', 'This is fascia, not a muscle — its movement is in the Coordinated Movement studio:')),
             h('div', { class: 'an-act' }, h('button', { type: 'button', class: 'pri', onclick: async () => { choose(under.i, true); openHbdStudio(await hbdContractFor(under, (oiFor(under) || {}).k || under.en)); } }, L('افتح عضلة ','Open ') + dispName(under) + L(' في الحركة المتناسقة',' in Coordinated Movement'))))); } }
       if (window.ApexAnatomyDescribe) { const dh = h('div', { class: 'small', 'data-describe': '1' }); card.append(dh); try { window.ApexAnatomyDescribe.mount(dh, p, { hideOI: true, onShowOI: () => { const ep = oiEndpoints(p); if (ep) { oiShow = { i: p.i, ...ep }; dirty = true; } }, onPlayAction: async () => openHbdStudio(await hbdContractFor(p, (oiFor(p) || {}).k || p.en)) }); } catch (e) {} }
-      card.append(h('div', { class: 'an-act' }, h('button', { type: 'button', onclick: () => startQuiz(p.i) }, L('اختبرني فيه','Quiz me on it')), h('button', { type: 'button', onclick: () => closeCardClear() }, L('إغلاق البطاقة ✕', 'Close card ✕'))));
-      { const ob = card.querySelector('.an-oi-box'), ta = card.querySelector('.an-top-actions'); if (ob && ta) ta.after(ob); }
-      if (parentIdx.length > 1) card.querySelector('.an-act').prepend(h('button', { type: 'button', class: 'pri', onclick: () => { hlSet = hlSet ? null : new Set(parentIdx); dirty = true; } }, hlSet ? L('إلغاء تحديد الكل', 'Clear selection') : L('تحديد الكل', 'Select all'))); }
+    }
     let listShown = 400; /* v5.236 list pages beyond the old hard 400 cap */
     function drawList() { if (listPanel.hidden) return; listPanel.textContent = ''; listPanel.append(h('div', { class: 'an-row' }, h('span', { class: 'grow' }, L('قائمة الأجزاء', 'Parts list')), h('button', { type: 'button', 'aria-label': L('إغلاق القائمة', 'Close list'), onclick: () => { listPanel.hidden = true; } }, '✕'))); const f = normAr(q); const rows = !f ? parts.slice() : rankParts(q).map((x)=>x.p); // v5.231 fuzzy ranked
       if (f) { const concepts = new Set(rows.map((p) => p.concept_ar || p.concept || p.fma).filter(Boolean)).size;
@@ -3325,7 +3333,7 @@ async function render(root) {
         opts.forEach((o) => box.append(h('button', { type: 'button', onclick: (e) => { const ok = o.i === t.i; answer(ok, e.currentTarget); [...box.children].forEach((b, bi) => { if (opts[bi].i === t.i) b.classList.add('ok'); }); res.textContent = ok ? L('صحيح', 'Correct') : L('الصحيح: ', 'Correct: ') + dispName(t); } }, dispName(o))));
         card.append(h('b', null, L('ما اسم الجزء المضيء؟', 'Name the highlighted part')), box, res);
       }
-      card.append(h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: () => startQuiz() }, L('التالي', 'Next')), h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء', 'End')))); dirty = true; }
+      card.append(h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: () => startQuiz() }, L('التالي', 'Next')), h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; selActions.hidden = true; dirty = true; } }, L('إنهاء', 'End')))); dirty = true; }
 
     // v5.231 games + guided lesson + patient case (offline, autosaved score)
     const gameState = () => { try { return JSON.parse(localStorage.getItem('apex.anatomy.game.v1') || '{"score":0,"answered":0}'); } catch(e){ return {score:0,answered:0}; } };
@@ -3343,7 +3351,7 @@ async function render(root) {
         h('div', { class: 'an-act' }, h('button', { class: 'pri', type: 'button', onclick: check }, L('تحقق','Check')),
           h('button', { type: 'button', onclick: () => { hinted = true; const par = t.chain && t.chain[0]; res.textContent = L('تلميح: يبدأ بـ«','Hint: starts with “') + String(t.en || '').charAt(0) + '»' + (par ? ' · ' + L('جزء من: ','Part of: ') + par.en : ''); inp.focus(); } }, L('💡 تلميح','💡 Hint')),
           h('button', { type: 'button', onclick: () => startTypeGame() }, L('التالي','Next')),
-          h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; dirty = true; } }, L('إنهاء','End'))));
+          h('button', { type: 'button', onclick: () => { quiz = null; card.hidden = true; selActions.hidden = true; dirty = true; } }, L('إنهاء','End'))));
       setTimeout(() => inp.focus(), 50); dirty = true; }
     // v5.235 guided lesson: walks the weakest reference lesson section by
     // section (objectives -> core -> relations -> neurovascular -> clinical
