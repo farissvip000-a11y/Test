@@ -1,35 +1,39 @@
-// Fariss 2026-12-31: live voice like a normal call — instant streaming reply, no waiting. Test only.
+// Fariss 2026-12-31: «الاتصال بقول مفتاح جيمني وأنا عايز انت» — live voice
+// call WITH Muse (Zolai) himself, never Gemini, no Gemini key. Test only.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert';
 const root = new URL('..', import.meta.url).pathname;
-const voice = readFileSync(root + 'apex-voice.js', 'utf8');
 const muse = readFileSync(root + 'apex-muse.js', 'utf8');
-const saver = readFileSync(root + 'apex-voice-saver.js', 'utf8');
+const ai = readFileSync(root + 'apex-ai.js', 'utf8');
 let pass = 0; const t = (n, fn) => { fn(); pass++; console.log('ok', n); };
-t('one-tap call button in Zolai panel header', () => {
-  assert(muse.includes("callBtn.title = 'اتصال صوتي مباشر"));
-  assert(muse.includes('window.APEX_LIVE.call({})'));
-  assert(muse.includes('head.append(closeBtn, avatar, who, callBtn, searchBtn, setBtn)'));
+t('call button opens Zolai/Muse call, not Gemini Live', () => {
+  assert(muse.includes('callBtn.onclick = function () { startZolaiCall(); };'));
+  assert(!muse.includes('window.APEX_LIVE.call({})'));
+  assert(muse.includes('بلا مفتاح Gemini'));
 });
-t('call bypasses Muse voice-message redirect (no waiting)', () => {
-  assert(voice.includes("feat === 'muse' && !o.forceLive"));
-  assert(voice.includes('o.forceLive = true'));
+t('speech recognised on-device in Arabic, text via Muse relay', () => {
+  assert(muse.includes('window.SpeechRecognition || window.webkitSpeechRecognition'));
+  assert(muse.includes("rec.lang = 'ar-SA'"));
+  assert(muse.includes('api.ask(prompt, { visible: true, pollMs: 1200'));
+  assert(muse.includes('مكالمة صوتية مباشرة داخل APEX'));
 });
-t('mic and socket start in parallel', () => {
-  assert(voice.includes('var micP = startMic()'));
-  assert(voice.includes('var connP = connect(true)'));
+t('reply spoken by device voice, sentence by sentence, interruptible', () => {
+  assert(muse.includes('new SpeechSynthesisUtterance'));
+  assert(muse.includes("u.lang = 'ar-SA'"));
+  assert(muse.includes('stopSpeaking()'));
+  assert(muse.includes('قاطعتني'));
 });
-t('streamed 40ms uplink frames + 300ms end-of-speech', () => {
-  assert(voice.includes('pendLen < 640'));
-  assert(voice.includes('silenceDurationMs: 300'));
+t('honest mechanics + tiny data meter (text only)', () => {
+  assert(muse.includes('كلامك بيتحول نص في جهازك وبيصلني، وردي بيتنطق بصوت جهازك'));
+  assert(muse.includes('بيانات المكالمة: '));
+  assert(muse.includes('نص بس، بلا صوت خام'));
 });
-t('local barge-in stops playback immediately', () => {
-  assert(voice.includes("E.state === 'speaking' && !E.muted && rms > 0.03"));
+t('fallbacks: no recognition / mic denied -> typed line, call stays open', () => {
+  assert(muse.includes('التعرف الصوتي ما متاح في المتصفح دا'));
+  assert(muse.includes('الميكروفون مرفوض'));
+  assert(muse.includes('keep the call open like a real call'));
 });
-t('compressed: VAD silence gate + data meter/limit still wired', () => {
-  assert(voice.includes('ApexVoiceSaver.vadGate'));
-  assert(voice.includes("ApexVoiceSaver.count('up'"));
-  assert(voice.includes("ApexVoiceSaver.count('down'"));
-  assert(saver.includes('beginSession') && saver.includes('limitMB'));
+t('settings wording no longer sends live voice to Gemini', () => {
+  assert(ai.includes('الاتصال الصوتي المباشر من لوحة زولاي بيكون مع Muse (زولاي) نفسه'));
 });
 console.log('PASS', pass + '/6');

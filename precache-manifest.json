@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "d5a5073576ffce11a394938f80127a0c4b57553a3bba49c3b6ee464ae5df30a8",
-  "s": 144031,
-  "gz": 42683,
+  "h": "b6afd8dfd768b5f3a384f73272147a4c31897b3214fd5abd5be5b36bddafb23b",
+  "s": 144107,
+  "gz": 42687,
   "g": "shell"
  },
  {
@@ -15,9 +15,9 @@
  },
  {
   "u": "./build.json",
-  "h": "a9d4818f7087867f53ecf34abe2f9902117286046b3a76873b577133b2be72ef",
-  "s": 41,
-  "gz": 58,
+  "h": "e1c5332dae0bbe1c20357cee5769381d720ea22ca51480e3ea44efccc0dce592",
+  "s": 42,
+  "gz": 59,
   "g": "shell"
  },
  {
@@ -281,9 +281,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "d55dea6c13e846297342990b7f2c9603ac582da02db5e56cf39b7c9cdd014b4f",
-  "s": 469853,
-  "gz": 146927,
+  "h": "7ff5ddb6a9330da6373667ce005933565a6aaf9ec43277c776fe28eea5440f65",
+  "s": 469920,
+  "gz": 146970,
   "g": "critical"
  },
  {
@@ -302,9 +302,9 @@
  },
  {
   "u": "./apex-voice.js",
-  "h": "67d2d8ade99196281b40974616ae6302dd92826f6cb0aca807a965ae1972bf2d",
-  "s": 60921,
-  "gz": 20017,
+  "h": "64d575cc87c5fc991f7f20391ef464a9e20b53289c75c71cc909baa01a6f333b",
+  "s": 61633,
+  "gz": 20213,
   "g": "critical"
  },
  {
@@ -330,9 +330,9 @@
  },
  {
   "u": "./apex-muscle-oi-data.js",
-  "h": "93cf0284831dc18f20226539de8af325445384403f8b811b63c5ab23a5fcaaa5",
-  "s": 88989,
-  "gz": 17815,
+  "h": "a92dd6355ce6ae2278e8c9db9bf0acd2bfbaba0bf5e1aad27d9536b9e7f2b026",
+  "s": 89601,
+  "gz": 17959,
   "g": "critical"
  },
  {
@@ -989,9 +989,9 @@
  },
  {
   "u": "./anatomy/hbd/muscle-movements.json",
-  "h": "717dddd92d94cb29aae1f270bc2b958fc3d4a22861ca8e6aae3399cce008390e",
-  "s": 106254,
-  "gz": 16109,
+  "h": "5ab59b018b01770c4a649e475dec1d2e0187bb4197cfc49370dcef1731e70cba",
+  "s": 104007,
+  "gz": 15906,
   "g": "critical"
  },
  {
@@ -1073,9 +1073,9 @@
  },
  {
   "u": "./apex-muse.js",
-  "h": "537d23f1864094277fbe129a81890cc51cd86a3e13f2ee584cedcb1d50364b4f",
-  "s": 210801,
-  "gz": 61943,
+  "h": "23249d46693ac8e417e45d56dcd9145d9e1b25fa7fdad3422fba9e4f8f78e961",
+  "s": 222075,
+  "gz": 65196,
   "g": "critical"
  },
  {
