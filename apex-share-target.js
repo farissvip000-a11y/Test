@@ -10,7 +10,6 @@
   var FOLDER_NAME = 'المشاركات الواردة';
   var params = new URLSearchParams(location.search);
   var shared = params.get('shared');
-  if (!shared) { window.ApexShareTarget = { cache: CACHE }; return; }
 
   function cleanUrl() {
     try {
@@ -66,14 +65,72 @@
     }
     return null;
   }
-  async function importOne(mods, docs, folder, file) {
+  async function importOne(mods, docs, dest, file) {
     var hash = await sha256(file);
     var dup = await findDuplicate(mods.db, mods.repo, docs, hash, file.size);
-    if (dup) return { status: 'duplicate', name: file.name, doc: dup };
-    var doc = await mods.repo.addDocumentFromFile(file, { subjectId: folder.id, folderId: null, origin: 'share-target' });
+    if (dup) {
+      if ((dup.subjectId || null) !== dest.subjectId || (dup.folderId || null) !== dest.folderId) {
+        await mods.repo.moveDocument(dup.id, dest);
+        dup.subjectId = dest.subjectId; dup.folderId = dest.folderId;
+        return { status: 'moved', name: file.name, doc: dup };
+      }
+      return { status: 'duplicate', name: file.name, doc: dup };
+    }
+    var doc = await mods.repo.addDocumentFromFile(file, { subjectId: dest.subjectId, folderId: dest.folderId, origin: 'share-target' });
     try { await mods.db.update('documents', doc.id, { sha256: hash }); doc.sha256 = hash; } catch (e) {}
     docs.push(doc);
     return { status: 'imported', name: file.name, doc: doc };
+  }
+  /* .16 Fariss: «ما بقدر بشارك من باقي التطبيقات لابيكس مباشر في اي
+     مجلد عايز» — incoming shares used to land in a fixed folder. Now
+     APEX asks which folder (any subject / nested folder, last choice
+     remembered, or a new folder) before importing. */
+  async function chooseDest(mods, meta) {
+    var subjects = await mods.db.getAll('subjects');
+    var folders = await mods.db.getAll('folders');
+    var opts = [];
+    subjects.forEach(function (sub) {
+      opts.push({ subjectId: sub.id, folderId: null, label: sub.name });
+      (function walk(parent, depth) {
+        folders.filter(function (f) { return f.subjectId === sub.id && (f.parentId || null) === parent; })
+          .sort(function (a, b) { return a.name.localeCompare(b.name); })
+          .forEach(function (f) { opts.push({ subjectId: sub.id, folderId: f.id, label: sub.name + ' ← ' + '— '.repeat(depth) + f.name }); walk(f.id, depth + 1); });
+      })(null, 0);
+    });
+    var last = null;
+    try { last = JSON.parse(localStorage.getItem('apex-share-dest') || 'null'); } catch (e) {}
+    var names = (meta.files || []).map(function (f) { return f.name; }).join('، ') || meta.title || 'مشاركة';
+    return new Promise(function (resolve) {
+      var back = document.createElement('div');
+      back.setAttribute('dir', 'rtl');
+      back.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(10,15,35,.55);display:flex;align-items:flex-end;justify-content:center';
+      var sheet = document.createElement('div');
+      sheet.style.cssText = 'background:var(--card,#fff);color:var(--text,#14213d);width:min(560px,100%);max-height:85dvh;overflow:auto;border-radius:18px 18px 0 0;padding:16px;font-family:inherit';
+      var title = document.createElement('h3'); title.textContent = '📥 وصلت مشاركة إلى APEX'; title.style.margin = '0 0 4px';
+      var sub = document.createElement('p'); sub.textContent = names + ' — اختر المجلد الذي تُحفظ فيه:'; sub.style.cssText = 'margin:0 0 12px;opacity:.75';
+      sheet.append(title, sub);
+      function done(dest) { back.remove(); if (dest) { try { localStorage.setItem('apex-share-dest', JSON.stringify(dest)); } catch (e) {} } resolve(dest); }
+      function btn(label, dest, strong) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = label;
+        b.style.cssText = 'display:block;width:100%;text-align:start;padding:13px 14px;margin:0 0 8px;border-radius:12px;border:1px solid var(--line,#d8deea);background:' + (strong ? 'var(--accent,#6d4bd8);color:#fff;font-weight:700' : 'transparent;color:inherit') + ';font-size:16px;min-height:48px;cursor:pointer';
+        b.onclick = function () { done(dest); }; sheet.append(b); return b;
+      }
+      opts.forEach(function (o) {
+        var isLast = last && last.subjectId === o.subjectId && (last.folderId || null) === o.folderId;
+        btn('📁 ' + o.label + (isLast ? '  (آخر اختيار)' : ''), o, !!isLast);
+      });
+      var nb = btn('➕ مجلد جديد…', null, false);
+      nb.onclick = async function () {
+        var name = prompt('اسم المجلد الجديد'); if (!name || !name.trim()) return;
+        var created = await mods.db.create('subjects', { name: name.trim(), semesterId: null, coverBlobId: null, lastOpened: 0 }, 'sub');
+        done({ subjectId: created.id, folderId: null, label: created.name });
+      };
+      var ib = btn('📥 حفظ في «' + FOLDER_NAME + '»', null, false);
+      ib.onclick = async function () { var f = await ensureFolder(mods.db); done({ subjectId: f.id, folderId: null, label: FOLDER_NAME }); };
+      var later = btn('لاحقًا — أبقِها محفوظة واسألني عند فتح APEX', null, false);
+      later.onclick = function () { done(null); };
+      back.append(sheet); document.body.append(back);
+    });
   }
   async function run() {
     if (shared === 'error') { cleanUrl(); toast('تعذّرت مشاركة الملف إلى APEX — جرّب مرة أخرى', 'err'); return; }
@@ -83,7 +140,8 @@
     var metaRes = await cache.match(base + 'meta-' + shared);
     if (!metaRes) { cleanUrl(); return; }
     var meta = await metaRes.json();
-    var folder = await ensureFolder(mods.db);
+    var dest = await chooseDest(mods, meta);
+    if (!dest) { cleanUrl(); toast('المشاركة محفوظة داخل APEX — سأسألك عن مجلدها عند فتح التطبيق', 'ok'); return; }
     var docs = await mods.db.getAllLight('documents');
     var results = [], failed = 0;
     for (var i = 0; i < (meta.files || []).length; i++) {
@@ -94,7 +152,7 @@
         if (!res) throw new Error('missing shared file');
         var blob = await res.blob();
         var file = new File([blob], f.name || ('shared-' + (i + 1)), { type: f.type || blob.type || '' });
-        var r = await importOne(mods, docs, folder, file);
+        var r = await importOne(mods, docs, dest, file);
         f.done = true; f.status = r.status; results.push(r);
         await cache.delete(base + 'file-' + shared + '-' + i);
         await cache.put(base + 'meta-' + shared, new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }));
@@ -104,25 +162,37 @@
     if (text && !meta.textDone) {
       try {
         var name = (meta.title || 'مشاركة').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 60) || 'مشاركة';
-        var tr = await importOne(mods, docs, folder, new File([text], name + '.txt', { type: 'text/plain' }));
+        var tr = await importOne(mods, docs, dest, new File([text], name + '.txt', { type: 'text/plain' }));
         meta.textDone = true; results.push(tr);
       } catch (e) { failed++; }
     }
     if (!failed) await cache.delete(base + 'meta-' + shared);
     else await cache.put(base + 'meta-' + shared, new Response(JSON.stringify(meta), { headers: { 'Content-Type': 'application/json' } }));
     cleanUrl();
-    if (location.hash.indexOf('#/library') !== 0) location.hash = '#/library';
-    var imported = results.filter(function (r) { return r.status === 'imported'; });
+    location.hash = dest.subjectId ? '#/library/s/' + dest.subjectId + (dest.folderId ? '/' + dest.folderId : '') : '#/library';
+    var imported = results.filter(function (r) { return r.status === 'imported' || r.status === 'moved'; });
     var dups = results.filter(function (r) { return r.status === 'duplicate'; });
-    if (imported.length === 1) toast('تم حفظ «' + imported[0].name + '» في مكتبة APEX ← مجلد ' + FOLDER_NAME, 'ok');
-    else if (imported.length > 1) toast('تم حفظ ' + imported.length + ' ملفات في مكتبة APEX ← مجلد ' + FOLDER_NAME + ': ' + imported.map(function (r) { return r.name; }).join('، '), 'ok');
+    if (imported.length === 1) toast('تم حفظ «' + imported[0].name + '» في مكتبة APEX ← ' + dest.label, 'ok');
+    else if (imported.length > 1) toast('تم حفظ ' + imported.length + ' ملفات في مكتبة APEX ← ' + dest.label + ': ' + imported.map(function (r) { return r.name; }).join('، '), 'ok');
     if (dups.length) toast('موجود أصلًا في المكتبة ولم يُكرَّر: ' + dups.map(function (r) { return '«' + r.name + '»'; }).join('، '), 'ok');
     if (failed) toast('تعذّر استيراد ' + failed + ' من المشاركة — أعد فتح APEX للمحاولة', 'err');
-    window.__apexShareResult = { imported: imported.map(function (r) { return r.name; }), duplicates: dups.map(function (r) { return r.name; }), failed: failed, folder: FOLDER_NAME };
+    window.__apexShareResult = { imported: imported.map(function (r) { return r.name; }), duplicates: dups.map(function (r) { return r.name; }), failed: failed, folder: dest.label };
   }
   window.ApexShareTarget = { cache: CACHE, run: run };
+  async function findPending() {
+    if (shared) return shared;
+    try {
+      var cache = await caches.open(CACHE);
+      var keys = await cache.keys();
+      for (var i = 0; i < keys.length; i++) {
+        var m = /meta-([^/?#]+)$/.exec(new URL(keys[i].url).pathname);
+        if (m) { shared = m[1]; return shared; }
+      }
+    } catch (e) {}
+    return null;
+  }
   function runSafe() {
-    run().catch(function (e) {
+    findPending().then(function (id) { if (!id) return null; return run(); }).catch(function (e) {
       console.warn('[share]', e);
       /* Inbox entry is kept, so reopening APEX retries; never fail silently. */
       toast('تعذّر استيراد المشاركة إلى APEX — أعد فتح التطبيق للمحاولة', 'err');
