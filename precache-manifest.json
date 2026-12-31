@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "1de8a2dc8f09b857839e4ea378fae88301c7092bca21d989f316ac58eda9a4b5",
-  "s": 144107,
-  "gz": 42687,
+  "h": "6ff654b1a9d258986d08a4450d1d0ccca9385469e46b4aef16b86aa350a4168b",
+  "s": 144328,
+  "gz": 42752,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "dae3482a0dd81fdb1e93f01930fda068d558a0c2829bde603df8bdbcc5920677",
+  "h": "7c09c565e3d2c01324ceb7978add248014718529ad833136e9f39189289dce80",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -267,9 +267,9 @@
  },
  {
   "u": "./apex-library.js",
-  "h": "cd5e7bca564a427647a2b5e77eac2ca642011f00d92b7314151a259d5b59bc56",
-  "s": 703380,
-  "gz": 209448,
+  "h": "cb23c651d818cdd293da4a026b3c4e5f336286b7de0a7e1be1bfd49cc9430ab1",
+  "s": 706504,
+  "gz": 210453,
   "g": "critical"
  },
  {
@@ -1135,6 +1135,13 @@
   "g": "critical"
  },
  {
+  "u": "./apex-audio-persistent.js",
+  "h": "b70d8bdf21e3e33e56043b296a22d584301f80f3dc0636d5216e153f442c86b8",
+  "s": 12353,
+  "gz": 4450,
+  "g": "critical"
+ },
+ {
   "u": "./apex-split.js",
   "h": "cf6fb3ba31b9573bcce0142628f2e0e6a0a9651b23906bc67fe98189f95d39a0",
   "s": 54318,
@@ -1199,9 +1206,9 @@
  },
  {
   "u": "./apex-notes-max.js",
-  "h": "fca6872f761493dbd0ddc43a0b1d8e1af11869b4d12ac584fc8378c353f4c0d0",
-  "s": 48221,
-  "gz": 14869,
+  "h": "133b4762586d5bed73b68da573d032703739bf59e9b209f1ec791006a3f9fd2a",
+  "s": 49101,
+  "gz": 15170,
   "g": "critical"
  },
  {

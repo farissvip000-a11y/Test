@@ -3102,21 +3102,32 @@ async function viewDoc(root, id, params = {}) {
       } else if (isAudioDoc) {
         // v5.304: audio files get an audio player (was: kind 'other' with a
         // wrong-task «تشغيل كفيديو» button).
-        const u = track(URL.createObjectURL(blob));
-        const audio = h('audio', { src: u, preload: 'metadata', style: { display: 'none' } });
+        // Fariss 2026-12-31: playback must continue in ANY place inside APEX
+        // (open a PDF/PPT/any section while listening). The element is owned
+        // by ApexPersistentAudio outside #view; this page only binds controls
+        // and unsubscribes on leave — it never pauses or revokes the URL.
+        const PA = window.ApexPersistentAudio;
+        const audio = PA ? PA.load({ id: 'doc:' + id, title: d.name, route: 'library/doc/' + id, blob })
+          : h('audio', { src: track(URL.createObjectURL(blob)), preload: 'metadata', style: { display: 'none' } });
         const timeLbl = h('span', { class: 'small muted', dir: 'ltr' }, '0:00 / 0:00');
         const seek = h('input', { type: 'range', min: 0, max: 1000, value: 0, 'aria-label': L('التقدم', 'Seek'), style: { width: '100%', minHeight: '44px' } });
         const fmtT2 = (s) => { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
-        const paint = () => { timeLbl.textContent = fmtT2(audio.currentTime) + ' / ' + fmtT2(audio.duration); if (audio.duration) seek.value = String(Math.round(audio.currentTime / audio.duration * 1000)); };
-        audio.addEventListener('timeupdate', paint); audio.addEventListener('loadedmetadata', paint);
+        let lastSave = 0;
+        const paint = () => {
+          timeLbl.textContent = fmtT2(audio.currentTime) + ' / ' + fmtT2(audio.duration);
+          if (audio.duration) seek.value = String(Math.round(audio.currentTime / audio.duration * 1000));
+          playBtn.textContent = audio.paused ? '▶ ' + L('تشغيل', 'Play') : '⏸ ' + L('إيقاف', 'Pause');
+          const now = Date.now();
+          if (audio.duration && now - lastSave > 5000) { lastSave = now; const p = Math.min(100, Math.round(100 * audio.currentTime / audio.duration)); if (p > (d.progress || 0)) { d.progress = p; drawProg(); } db.update('documents', id, { lastTime: Math.round(audio.currentTime), progress: d.progress || 0 }, { silent: true }).catch(() => {}); }
+        };
         seek.addEventListener('input', () => { if (audio.duration) audio.currentTime = Number(seek.value) / 1000 * audio.duration; });
         const playBtn = h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': L('تشغيل / إيقاف', 'Play / pause'), title: L('تشغيل / إيقاف', 'Play / pause'),
           onclick: () => { if (audio.paused) audio.play().catch((e) => toast(String(e.message || e), 'err')); else audio.pause(); } }, '▶ ' + L('تشغيل', 'Play'));
-        audio.addEventListener('play', () => { playBtn.textContent = '⏸ ' + L('إيقاف', 'Pause'); });
-        audio.addEventListener('pause', () => { playBtn.textContent = '▶ ' + L('تشغيل', 'Play'); });
+        if (PA) extraCleanups.push(PA.onUpdate(paint));
+        else { audio.addEventListener('timeupdate', paint); audio.addEventListener('loadedmetadata', paint); audio.addEventListener('play', paint); audio.addEventListener('pause', paint); }
         const rbtn = (label, fn, text) => h('button', { class: 'btn ghost sm', type: 'button', 'aria-label': label, title: label, onclick: fn }, text);
         const speeds = [0.75, 1, 1.25, 1.5, 2];
-        const speedBtn = rbtn(L('السرعة', 'Speed'), () => { const i = speeds.indexOf(audio.playbackRate); audio.playbackRate = speeds[(i + 1) % speeds.length]; speedBtn.textContent = audio.playbackRate + '×'; }, '1×');
+        const speedBtn = rbtn(L('السرعة', 'Speed'), () => { const i = speeds.indexOf(audio.playbackRate); audio.playbackRate = speeds[(i + 1) % speeds.length]; speedBtn.textContent = audio.playbackRate + '×'; }, (audio.playbackRate || 1) + '×');
         const bar = window.ApexPlayerBar.create({ player: 'audio-player', rows: 1, anchors: { speed: [timeLbl] }, items: [
           { id: 'play', label: L('تشغيل / إيقاف', 'Play / pause'), el: playBtn, zone: 'row1', essential: true },
           { id: 'back10', label: L('رجوع 10 ث', 'Back 10s'), el: rbtn(L('رجوع 10 ث', 'Back 10s'), () => { audio.currentTime = Math.max(0, audio.currentTime - 10); }, '⟲10'), zone: 'row1' },
@@ -3125,8 +3136,12 @@ async function viewDoc(root, id, params = {}) {
           { id: 'download', label: L('تنزيل الملف', 'Download file'), el: rbtn(L('تنزيل الملف', 'Download file'), () => download(blob, d.fileName || d.name), '⤓ ' + L('تنزيل', 'Download')), zone: 'more' },
         ] });
         content.classList.add('reader-card');
-        content.append(bar.bar, seek, audio);
-        extraCleanups.push(() => { try { audio.pause(); } catch (e) {} });
+        content.append(bar.bar, seek,
+          h('p', { class: 'small muted', style: { margin: '8px 4px' } },
+            L('الصوت يستمر أثناء التنقّل داخل APEX وفتح PDF أو أي ملف — تحكّم فيه من الشريط أسفل الشاشة.',
+              'Audio keeps playing while you move inside APEX and open a PDF or any file — control it from the bar at the bottom.')));
+        if (!PA) { content.append(audio); extraCleanups.push(() => { try { audio.pause(); } catch (e) {} }); }
+        paint();
       } else if (d.kind === 'video') {
         content.className = 'card vp-card'; content.style.padding = '0';
         let saveT = 0;
@@ -6088,7 +6103,16 @@ async function mountPlayer(host, rec, o) {
   const blob = rec.blobId ? await repo.getBlob(rec.blobId) : null; const lecDoc = (id) => o.docName(id) || '';
   host.textContent = '';
   if (!blob) { host.append(h('div', { class: 'banner err ds-state ds-state--error ds-state--compact', role: 'alert' }, rec.status === 'unfinished' ? L('هذا التسجيل لم يكتمل حفظه. أعد فتح التطبيق ليُسترجع.', 'This recording was not fully saved. Reopen the app to recover it.') : L('ملف الصوت غير موجود.', 'The audio file is missing.'))); return { destroy() {}, seek() {}, audio: null }; }
-  let url = URL.createObjectURL(blob); const audio = new Audio(); lastAudio = audio; audio.preload = 'metadata'; audio.src = url; const altA = ['audio/mp4', 'audio/mpeg', 'audio/webm', 'audio/ogg', 'audio/aac', 'audio/wav', 'audio/3gpp', 'audio/flac'].filter((x) => x !== (blob.type || '')); let altAi = 0; const mediaCtl = BG.playbackSession(audio, { title: rec.name || L('تسجيل', 'Recording'), artist: 'APEX 27' }); let destroyed = false, applied = {}, lastTick = 0, tab = o.tab || 'pages';
+  // Fariss 2026-12-31: recording playback also continues in any place
+  // inside APEX — same persistent element/mini bar as library audio files.
+  const PA = window.ApexPersistentAudio;
+  let url = PA ? '' : URL.createObjectURL(blob);
+  const audio = PA ? PA.load({ id: 'rec:' + rec.id, title: rec.name || L('تسجيل', 'Recording'), route: rec.lectureId ? 'lectures/' + rec.lectureId : 'lectures', blob }) : new Audio();
+  lastAudio = audio;
+  if (!PA) { audio.preload = 'metadata'; audio.src = url; }
+  const altA = ['audio/mp4', 'audio/mpeg', 'audio/webm', 'audio/ogg', 'audio/aac', 'audio/wav', 'audio/3gpp', 'audio/flac'].filter((x) => x !== (blob.type || '')); let altAi = 0;
+  const mediaCtl = PA ? { end() {} } : BG.playbackSession(audio, { title: rec.name || L('تسجيل', 'Recording'), artist: 'APEX 27' });
+  let destroyed = false, applied = {}, lastTick = 0, tab = o.tab || 'pages';
   const total = () => (isFinite(audio.duration) && audio.duration > 0 ? audio.duration : (rec.duration || 0));
   const saveRec = debounce(() => db.update('recordings', rec.id, { events: rec.events, marks: rec.marks, transcript: rec.transcript, name: rec.name }).catch((e) => toast(String(e.message || e), 'err')), 500);
   rec.events ||= []; rec.marks ||= [];
@@ -6097,7 +6121,7 @@ async function mountPlayer(host, rec, o) {
   const track = h('div', { class: 'lp-track' }, range); const cur = h('span', { class: 'lw-time' }, '0:00'), tot = h('span', { class: 'lw-time' }, fmtT(total()));
   const playBtn = h('button', { class: 'lw-b', type: 'button', onclick: () => (audio.paused ? audio.play().catch((e) => toast(String(e.message || e), 'err')) : audio.pause()) });
   const paintPlay = () => { playBtn.innerHTML = ico(audio.paused ? 'play' : 'pause'); playBtn.setAttribute('aria-label', audio.paused ? L('تشغيل', 'Play') : L('إيقاف', 'Pause')); }; paintPlay();
-  const speedSel = h('select', { style: { width: 'auto', minHeight: '40px' }, 'aria-label': L('السرعة', 'Speed'), onchange: () => { audio.playbackRate = Number(speedSel.value); } }, [0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => h('option', { value: v, selected: v === 1 }, v + '×')));
+  const speedSel = h('select', { style: { width: 'auto', minHeight: '40px' }, 'aria-label': L('السرعة', 'Speed'), onchange: () => { audio.playbackRate = Number(speedSel.value); } }, [0.75, 1, 1.25, 1.5, 1.75, 2].map((v) => h('option', { value: v, selected: v === (audio.playbackRate || 1) }, v + '×')));
   const nowBox = h('div', { class: 'lp-now' }); const body = h('div'); const tabs = h('div', { class: 'row wrap gap-s' });
   const seek = (s, play) => { s = Math.max(0, Math.min(total() || s, s)); try { audio.currentTime = s; } catch (e) { /* not ready */ } if (play) audio.play().catch(() => {}); update(true); };
   const paintMarks = () => {
@@ -6126,12 +6150,30 @@ async function mountPlayer(host, rec, o) {
     body.querySelectorAll('.lp-row[data-t]').forEach((el) => { const a = Number(el.dataset.t), b = Number(el.dataset.n); el.classList.toggle('cur', T >= a && T < b); });
   }
   range.oninput = () => seek(Number(range.value) / 1000 * (total() || 0));
-  audio.addEventListener('timeupdate', () => update(false)); audio.addEventListener('play', () => { paintPlay(); o.onPlay && o.onPlay(audio, true); }); audio.addEventListener('pause', () => { paintPlay(); o.onPlay && o.onPlay(audio, false); }); audio.addEventListener('ended', paintPlay);
-  audio.addEventListener('seeked', () => update(true)); audio.addEventListener('loadedmetadata', () => { tot.textContent = fmtT(total()); paintMarks(); });
-  audio.addEventListener('durationchange', () => { if (isFinite(audio.duration)) { tot.textContent = fmtT(total()); paintMarks(); } });
-  audio.addEventListener('error', () => { if (audio.error && (audio.error.code === 3 || audio.error.code === 4) && altAi < altA.length && !destroyed) { const keep = audio.currentTime || 0; const old = url; url = URL.createObjectURL(new Blob([blob], { type: altA[altAi++] })); audio.src = url; audio.load(); if (keep > 1) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = keep; } catch (e) { /* ignore */ } }, { once: true }); setTimeout(() => URL.revokeObjectURL(old), 0); return; } host.prepend(h('div', { class: 'banner err' }, L('تعذّر تشغيل هذا الصوت في المتصفح.', 'This audio cannot be played by the browser.'))); });
+  const onTime = () => update(false);
+  const onPlayEv = () => { if (!destroyed) { paintPlay(); o.onPlay && o.onPlay(audio, true); } };
+  const onPauseEv = () => { if (!destroyed) { paintPlay(); o.onPlay && o.onPlay(audio, false); } };
+  const onSeeked = () => update(true);
+  const onMeta = () => { if (!destroyed) { tot.textContent = fmtT(total()); paintMarks(); } };
+  const onDur = () => { if (!destroyed && isFinite(audio.duration)) { tot.textContent = fmtT(total()); paintMarks(); } };
+  const onErr = () => { if (PA) return; /* persistent service retries alternate MIME types itself */
+    if (audio.error && (audio.error.code === 3 || audio.error.code === 4) && altAi < altA.length && !destroyed) { const keep = audio.currentTime || 0; const old = url; url = URL.createObjectURL(new Blob([blob], { type: altA[altAi++] })); audio.src = url; audio.load(); if (keep > 1) audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = keep; } catch (e) { /* ignore */ } }, { once: true }); setTimeout(() => URL.revokeObjectURL(old), 0); return; }
+    if (!destroyed) host.prepend(h('div', { class: 'banner err' }, L('تعذّر تشغيل هذا الصوت في المتصفح.', 'This audio cannot be played by the browser.'))); };
   // WebM from MediaRecorder has no duration header: the stored duration is used, and the browser is nudged to learn the real one.
-  audio.addEventListener('loadedmetadata', () => { if (!isFinite(audio.duration)) { const f = () => { audio.removeEventListener('timeupdate', f); audio.currentTime = 0; }; audio.addEventListener('timeupdate', f); try { audio.currentTime = 1e7; } catch (e) { /* ignore */ } } }, { once: true });
+  // Guarded so remounting the persistent element mid-playback never seeks it away.
+  const onMetaNudge = () => { if (!isFinite(audio.duration) && audio.paused && (audio.currentTime || 0) < 1) { const f = () => { audio.removeEventListener('timeupdate', f); audio.currentTime = 0; }; audio.addEventListener('timeupdate', f); try { audio.currentTime = 1e7; } catch (e) { /* ignore */ } } };
+  audio.addEventListener('timeupdate', onTime); audio.addEventListener('play', onPlayEv); audio.addEventListener('pause', onPauseEv); audio.addEventListener('ended', paintPlay);
+  audio.addEventListener('seeked', onSeeked); audio.addEventListener('loadedmetadata', onMeta);
+  audio.addEventListener('durationchange', onDur);
+  audio.addEventListener('error', onErr);
+  audio.addEventListener('loadedmetadata', onMetaNudge, { once: true });
+  const unbindAudio = () => {
+    audio.removeEventListener('timeupdate', onTime); audio.removeEventListener('play', onPlayEv);
+    audio.removeEventListener('pause', onPauseEv); audio.removeEventListener('ended', paintPlay);
+    audio.removeEventListener('seeked', onSeeked); audio.removeEventListener('loadedmetadata', onMeta);
+    audio.removeEventListener('durationchange', onDur); audio.removeEventListener('error', onErr);
+    audio.removeEventListener('loadedmetadata', onMetaNudge);
+  };
 
   const addEventDlg = async (pre = {}) => {
     const docs = o.docsList(); if (!docs.length) { toast(L('أضف ملفاً إلى مساحة العمل أولاً.', 'Add a file to the workspace first.'), 'err'); return; }
@@ -6224,7 +6266,13 @@ async function mountPlayer(host, rec, o) {
   lpBar.bar.classList.add('lp-ctl');
   host.append(lpBar.bar, track, nowBox, tabs, body);
   paintMarks(); draw(); paintPlay();
-  return { audio, seek, destroy() { destroyed = true; try { mediaCtl.end(); } catch (e) { /* ignore */ } try { audio.pause(); } catch (e) { /* ignore */ } audio.removeAttribute('src'); audio.load(); URL.revokeObjectURL(url); saveRec.flush(); }, refresh() { paintMarks(); draw(); }, rec };
+  return { audio, seek, destroy() {
+    destroyed = true; unbindAudio(); saveRec.flush();
+    if (PA) return; /* leaving the workspace must NOT stop playback */
+    try { mediaCtl.end(); } catch (e) { /* ignore */ }
+    try { audio.pause(); } catch (e) { /* ignore */ }
+    audio.removeAttribute('src'); audio.load(); URL.revokeObjectURL(url);
+  }, refresh() { paintMarks(); draw(); }, rec };
 }
 
 // ---------------------------------------------------------------- video URL helper
@@ -6531,8 +6579,8 @@ async function workspaceView(root, lecId) {
     const imp = h('button', { class: 'lw-b', type: 'button', html: ico('up') + L('استيراد صوت', 'Import audio'), onclick: async () => { const [f] = await pickFiles({ accept: 'audio/*,.mp3,.m4a,.wav,.aac,.webm,.ogg,.opus,.flac,.amr,.3gp,.mp4,*/*' }); if (!f) return; try { const r = await importAudio(f, lecId); recs.push(r); curRec = r; toast(L('تم استيراد التسجيل. يمكنك الآن ربطه بالصفحات.', 'Imported. You can now link it to pages.'), 'ok'); drawDock(); } catch (e) { toast(String(e.message || e), 'err'); showErr(e); } } });
     top.append(sel, imp);
     if (curRec) top.append(h('button', { class: 'lw-b', type: 'button', title: L('تنزيل الصوت', 'Download audio'), 'aria-label': L('تنزيل', 'Download'), html: ico('dl'), onclick: async () => { const b = curRec.blobId && await repo.getBlob(curRec.blobId); if (b) download(b, `${curRec.name}.${extOfMime(curRec.mime || b.type)}`); } }),
-      h('button', { class: 'lw-b', type: 'button', title: L('تعديل الاسم', 'Rename'), 'aria-label': L('تعديل الاسم', 'Rename'), html: ico('edit'), onclick: async () => { const r = await formDialog({ title: L('اسم التسجيل', 'Recording name'), fields: [{ name: 'name', label: L('الاسم', 'Name'), type: 'text', value: curRec.name }] }); if (r && r.name.trim()) { curRec.name = r.name.trim(); await db.update('recordings', curRec.id, { name: curRec.name }); drawDock(); } } }),
-      h('button', { class: 'lw-b danger', type: 'button', title: L('حذف التسجيل', 'Delete recording'), 'aria-label': L('حذف', 'Delete'), html: ico('trash'), onclick: async () => { if (!await confirmDialog(L('حذف هذا التسجيل وروابطه وعلاماته ونصه؟ لا يمكن التراجع.', 'Delete this recording with its links, marks and transcript? This cannot be undone.'))) return; if (curRec.blobId) await db.remove('blobs', curRec.blobId).catch(() => {}); await db.remove('recordings', curRec.id); recs = recs.filter((r) => r.id !== curRec.id); curRec = recs[recs.length - 1] || null; lec.panes.forEach((p) => paintChip(p, ctl.get(p.id))); drawDock(); } }));
+      h('button', { class: 'lw-b', type: 'button', title: L('تعديل الاسم', 'Rename'), 'aria-label': L('تعديل الاسم', 'Rename'), html: ico('edit'), onclick: async () => { const r = await formDialog({ title: L('اسم التسجيل', 'Recording name'), fields: [{ name: 'name', label: L('الاسم', 'Name'), type: 'text', value: curRec.name }] }); if (r && r.name.trim()) { curRec.name = r.name.trim(); await db.update('recordings', curRec.id, { name: curRec.name }); if (window.ApexPersistentAudio) window.ApexPersistentAudio.load({ id: 'rec:' + curRec.id, title: curRec.name }); drawDock(); } } }),
+      h('button', { class: 'lw-b danger', type: 'button', title: L('حذف التسجيل', 'Delete recording'), 'aria-label': L('حذف', 'Delete'), html: ico('trash'), onclick: async () => { if (!await confirmDialog(L('حذف هذا التسجيل وروابطه وعلاماته ونصه؟ لا يمكن التراجع.', 'Delete this recording with its links, marks and transcript? This cannot be undone.'))) return; if (window.ApexPersistentAudio) window.ApexPersistentAudio.closeIf('rec:' + curRec.id); if (curRec.blobId) await db.remove('blobs', curRec.blobId).catch(() => {}); await db.remove('recordings', curRec.id); recs = recs.filter((r) => r.id !== curRec.id); curRec = recs[recs.length - 1] || null; lec.panes.forEach((p) => paintChip(p, ctl.get(p.id))); drawDock(); } }));
     dockBody.append(top);
     if (mine()) { const live = h('div'); dockBody.append(h('div', { class: 'banner warn' }, L('التسجيل جارٍ. تُسجَّل تلقائياً كل صفحة أو شريحة تنتقل إليها. بعد الإنهاء يظهر المشغّل هنا.', 'Recording in progress. Every page or slide you move to is logged automatically. The player appears here when you stop.')), live);
       const drawLive = () => { live.textContent = ''; const ev = R.events.filter((e) => e.type !== 'focus').slice(-8).reverse(); live.append(h('div', { class: 'lp-list' }, ev.map((e) => h('div', { class: 'lp-row' }, h('span', { class: 'tm' }, fmtT(e.t)), h('span', { class: 'tx' }, `${KIND_LABEL[e.kind] || ''} · ${docName(e.docId)} · ${e.page ? L('ص ', 'p.') + e.page : e.vt != null ? fmtT(e.vt) : ''}`))))); }; drawLive(); liveDraw = drawLive; return; }

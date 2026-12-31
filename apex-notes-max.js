@@ -278,6 +278,17 @@
         body.append(wrap);
         return;
       }
+      if (att.kind === 'audio' && window.ApexPersistentAudio) {
+        // Persistent player: closing this dialog / navigating anywhere in
+        // APEX (PDF included) must not stop the sound (Fariss 2026-12-31).
+        const route = (location.hash || '').replace(/^#\//, '');
+        const play = h('button', { type: 'button', style: 'min-height:48px;padding:10px 22px;font-weight:800',
+          onclick: () => window.ApexPersistentAudio.load({ id: 'att:' + (att.blobId || att.docId || att.name), title: att.name, route, blob, autoplay: true }) },
+          '▶ تشغيل — يستمر في أي مكان داخل APEX');
+        body.append(h('div', { class: 'anm-slide' }, play,
+          h('p', null, 'تحكّم فيه من شريط الصوت أسفل الشاشة حتى بعد إغلاق الملاحظة وفتح PDF أو أي قسم.')));
+        return;
+      }
       url = URL.createObjectURL(blob);
       if (att.kind === 'image') body.append(h('img', { src: url, alt: att.name }));
       else if (att.kind === 'video') body.append(h('video', { src: url, controls: '', playsinline: '' }));
