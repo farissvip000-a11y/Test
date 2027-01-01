@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "641c929db816d4ad7157779b6ad3b2cd7c79ecea",
+ "zolai_report_path": "reports/report-10-translation-instant-20270101-20-2027-01-01.md",
+ "report_committed_at": "2027-01-01T14:43:33Z",
+ "report_content_sha": "08e5659e0e2fbe86a8e688fb497eb81638daca43f505e1137fb7db91709f490e",
+ "report_blob_sha": "38285d518c2ebe7927d81ed6529cb20e56b925d4",
+ "gate_checked_at": "2027-01-01T16:43:37.949934+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
