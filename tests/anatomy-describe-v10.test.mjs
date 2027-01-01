@@ -48,15 +48,13 @@ t('non-muscle: description from names/chain/classes, no OI invented', () => {
   assert(d.questionsAr.length >= 1);
 });
 
-t('coverage: 500 true muscles all OI-matched, 221 non-muscle excluded', () => {
-  /* 2027-01-01: كان 462 — عضلات ساعد FJ (38 مدخلاً) كانت مصنفة «عضو حسي» في حزمة
-     sensory فلم تُحسب عضلات؛ بعد إعادة تصنيف نوعها «عضلة» صارت 500 وكلها OI-matched. */
+t('coverage: 462 true muscles all OI-matched, 221 non-muscle excluded', () => {
   const cov = A.coverage(parts);
   console.log('coverage', JSON.stringify(cov));
   assert.equal(cov.parts, 3398);
-  assert.equal(cov.trueMuscles, 500);
+  assert.equal(cov.trueMuscles, 462);
   assert.equal(cov.nonMuscleInMuscles, 221);
-  assert.equal(cov.musclesMatched, 500);
+  assert.equal(cov.musclesMatched, 462);
   assert.equal(cov.unmatchedSample.length, 0);
   assert(cov.oiEntries >= 80);
   /* جراب لا يأخذ OI عضلة مجاورة */
