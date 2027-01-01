@@ -1,0 +1,18 @@
+import fs from 'node:fs';
+import assert from 'node:assert';
+const root = new URL('..', import.meta.url).pathname;
+const bg = fs.readFileSync(root + 'apex-bergamot.js', 'utf8');
+const lens = fs.readFileSync(root + 'apex-term-lens.js', 'utf8');
+const idx = fs.readFileSync(root + 'index.html', 'utf8');
+let n = 0; const ok = (c, m) => { assert(c, m); n++; };
+ok(bg.includes('تحميل نموذج Mozilla مرة واحدة'), 'one-press button label');
+ok(bg.includes('class="bar"') && bg.includes('جاري التنزيل'), 'live progress bar');
+ok(bg.includes('apex-bergamot-enar-v1') && bg.includes('caches.open'), 'cache storage');
+ok(bg.includes('ae659d7045fc2e5d6ba50583586a5d94ee4358d92c019847e37b57a0e627faa8'), 'model sha pinned');
+ok(bg.includes('31561787') && bg.includes('5174294'), 'exact sizes');
+ok(!/download\(/.test(bg.split('btn.addEventListener')[0].split('function mount')[1] || ''), 'no auto download on mount');
+ok(lens.includes('ApexBergamot.mount'), 'lens mounts bergamot for sentences');
+ok(idx.includes('apex-bergamot.js?v=10.20270101.2'), 'index loads bergamot');
+ok(idx.includes('https://huggingface.co'), 'CSP allows model host');
+ok(JSON.parse(fs.readFileSync(root + 'build.json', 'utf8')).build === '10.20270101.2', 'build bumped');
+console.log('bergamot-download PASS ' + n + '/' + n);
