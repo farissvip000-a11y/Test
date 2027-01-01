@@ -1,0 +1,10 @@
+{
+ "zolai_report_commit": "beaebbd6376dd8060761e30f17931dbafc431643",
+ "zolai_report_path": "reports/report-10-ocr-background-20270101-15-2027-01-01.md",
+ "report_committed_at": "2027-01-01T09:34:11Z",
+ "report_content_sha": "d4fb13cef601f3ec57d84887bec890d8b15e56f3a19134c45658020cb5dc500a",
+ "report_blob_sha": "034ba0a5d288c9d3ce7f86bdd060f339802c5b83",
+ "gate_checked_at": "2027-01-01T13:31:57.327211+02:00",
+ "verification": "publish gate read zolai contents+commits via API; server recomputes sha256+blob from publish-reports/<commit>.md",
+ "anchored_by": "zolai-pat"
+}
