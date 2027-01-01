@@ -1071,9 +1071,18 @@
     try { return (window.ApexMuseRelay && window.ApexMuseRelay.museName && window.ApexMuseRelay.museName()) || 'Muse'; } catch (e) { return 'Muse'; }
   }
 
+  /* Fariss 2027-01-01: after downloading the Mozilla model it must
+     translate instantly itself, not the local dictionary. So when the
+     model is on the device, English text goes to the model FIRST and
+     automatically; the dictionary is only the honest fallback if the
+     model fails, and the pre-download path. */
+  function modelReady(term) {
+    return !!(window.ApexBergamot && window.ApexBergamot.isDone() && /[a-z]/i.test(term));
+  }
   function openLens(termRaw) {
     var term = norm(termRaw);
     if (!term) return;
+    if (modelReady(term)) { renderModel(term); return; }
     var hit = lookup(term);
     if (hit) { renderHit(hit); return; }
     if (!dataLoaded || !dataComplete || ghIncompleteFor(term) ||
@@ -1094,7 +1103,68 @@
     if (dec) { renderHit(dec); return; }
     renderUnknown(term);
   }
-  function mountBergamot(el, term) { if (window.ApexBergamot && String(term).indexOf(' ') > -1) window.ApexBergamot.mount(el, term); }
+  function mountBergamot(el, term) {
+    if (window.ApexBergamot && String(term).indexOf(' ') > -1)
+      window.ApexBergamot.mount(el, term, function () { openLens(term); });
+  }
+  /* Model-first card: translation starts the moment the card opens.
+     Dictionary explain/clinical for a single word supplement below
+     (labeled), never as the translation. Model failure falls back
+     to the dictionary path with the failure stated honestly. */
+  function renderModel(term) {
+    var el = showCard(
+      '<h3>' + esc(term) + '</h3>' +
+      '<div class="atl-ar">جاري الترجمة بنموذج Mozilla فوراً على جهازك…</div>' +
+      '<div class="atl-src">Mozilla Bergamot — ترجمة عصبية أوفلاين، بدون نت وبدون قاموس محلي</div>' +
+      '<div class="atl-row">' +
+      '<button type="button" class="atl-btn primary" data-act="card" disabled>🗂️ اعمل بطاقة</button>' +
+      '<button type="button" class="atl-btn" data-act="anatomy">🦴 تشريح</button>' +
+      '</div><div class="atl-msg" hidden></div>'
+    );
+    var msg = el.querySelector('.atl-msg');
+    var hit = null;
+    window.ApexBergamot.translate(term).then(function (ar) {
+      if (!el.isConnected) return;
+      var supplement = term.indexOf(' ') < 0 ? lookup(term) : null;
+      hit = { term: term, ar: ar,
+        explain: supplement ? supplement.explain : '',
+        clinical: supplement ? supplement.clinical : '',
+        source: 'Mozilla Bergamot — ترجمة عصبية أوفلاين على جهازك، بدون نت' };
+      el.querySelector('.atl-ar').textContent = ar;
+      if (hit.explain) {
+        var ex = document.createElement('div');
+        ex.textContent = hit.explain;
+        el.querySelector('.atl-src').before(ex);
+      }
+      if (hit.clinical) {
+        var cl = document.createElement('div');
+        cl.className = 'atl-clin'; cl.textContent = '🩺 ' + hit.clinical;
+        el.querySelector('.atl-src').before(cl);
+      }
+      el.querySelector('[data-act="card"]').disabled = false;
+    }).catch(function (err) {
+      if (!el.isConnected) return;
+      var h2 = lookup(term) || decompose(term);
+      if (h2) {
+        h2.source = 'تعذّرت ترجمة نموذج Mozilla (' + (err && err.message || err) + ') — دي ترجمة القاموس المحلي احتياطياً. ' + h2.source;
+        renderHit(h2);
+      } else renderUnknown(term);
+    });
+    el.querySelector('[data-act="card"]').addEventListener('click', function (e) {
+      if (!hit) return;
+      var btn = e.currentTarget; btn.disabled = true;
+      makeCard(hit).then(function (r) {
+        msg.hidden = false;
+        msg.textContent = r === 'exists' ? 'البطاقة موجودة أصلًا في «عدسة المصطلحات» ولم تُكرَّر.' : 'اتعملت بطاقة في مجموعة «عدسة المصطلحات» 🗂️';
+      }).catch(function () { btn.disabled = false; msg.hidden = false; msg.textContent = 'تعذّر حفظ البطاقة على الجهاز — أعد المحاولة.'; });
+    });
+    el.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
+      summonAnatomy(term, function (state) {
+        if (state === 'found' || state === 'ambiguous') closeCard();
+        else { msg.hidden = false; msg.textContent = anatomyMsg(term, state); }
+      });
+    });
+  }
   function renderIncomplete(term) {
     var el = showCard(
       '<h3>' + esc(term) + '</h3>' +
