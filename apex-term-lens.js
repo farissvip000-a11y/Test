@@ -1017,7 +1017,7 @@
       '.atl-btn[disabled]{opacity:.55;cursor:default}',
       '.atl-x{position:absolute;top:6px;inset-inline-end:8px;width:44px;height:44px;border:0;background:transparent;color:inherit;font-size:17px;cursor:pointer}',
       '.atl-msg{margin-top:8px;font-size:13px}',
-      '.atl-bar{position:static;flex:none;display:flex;gap:6px;justify-content:center;margin:6px auto;width:max-content;max-width:calc(100% - 16px);background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:11px;box-shadow:0 8px 26px rgba(0,0,0,.26);padding:5px;font-size:13px}',
+      '.atl-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:2147483001;display:flex;gap:6px;justify-content:center;width:max-content;max-width:calc(100% - 16px);background:var(--surface,#fff);color:var(--text,#172b3a);border:1px solid var(--border,#e9e6de);border-radius:11px;box-shadow:0 8px 26px rgba(0,0,0,.26);padding:5px;font-size:13px}',
       '.atl-bar button{min-height:44px;border:0;border-radius:8px;background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer;padding:4px 10px;white-space:nowrap}',
       '.atl-bar .atl-note{align-self:center;padding:0 8px;font-weight:700}',
       /* Fariss 2026-12-29: highlighting in players showed no translation.
@@ -1094,12 +1094,14 @@
     if (dec) { renderHit(dec); return; }
     renderUnknown(term);
   }
+  function mountBergamot(el, term) { if (window.ApexBergamot && String(term).indexOf(' ') > -1) window.ApexBergamot.mount(el, term); }
   function renderIncomplete(term) {
     var el = showCard(
       '<h3>' + esc(term) + '</h3>' +
       '<div>القاموس الشامل لسه ما اكتمل تحميله على جهازك (النت بطيء)، فما بقدر أجزم إن الكلمة موجودة أو لا. الكلمات الوظيفية الأساسية شغالة فوراً بدون تحميل.</div>' +
       '<div class="atl-row"><button type="button" class="atl-btn primary" data-act="retry">إعادة تحميل القاموس</button></div>'
     );
+    mountBergamot(el, term);
     el.querySelector('[data-act="retry"]').addEventListener('click', function () { openLens(term); });
   }
   function renderHit(hit) {
@@ -1115,7 +1117,7 @@
       '</div><div class="atl-msg" hidden></div>'
     );
     var msg = el.querySelector('.atl-msg');
-    if (window.ApexBergamot && hit.term.indexOf(' ') > -1) window.ApexBergamot.mount(el, hit.term);
+    mountBergamot(el, hit.term);
     el.querySelector('[data-act="card"]').addEventListener('click', function (e) {
       var btn = e.currentTarget; btn.disabled = true;
       makeCard(hit).then(function (r) {
@@ -1143,6 +1145,7 @@
       '<div class="atl-msg" hidden></div>'
     );
     var msg = el.querySelector('.atl-msg');
+    mountBergamot(el, term);
     el.querySelectorAll('[data-prov]').forEach(function (b) {
       b.addEventListener('click', function () {
         setProviderChoice(b.dataset.prov);
@@ -1274,7 +1277,7 @@
     var s = window.getSelection();
     if (!s || s.isCollapsed || !s.rangeCount) return null;
     var text = String(s.toString() || '').replace(/\s+/g, ' ').trim();
-    if (!text || text.length > 60 || text.split(' ').length > 6) return null;
+    if (!text || text.length > 600 || text.split(' ').length > 80) return null;
     var node = s.anchorNode, el = node && (node.nodeType === 1 ? node : node.parentElement);
     if (!el || !el.closest('.pdf-viewer, .ppt-viewer, .textLayer, .ppt-slide, .ppt-notes, .doc-body, article, .atl-allow')) return null;
     if (el.closest('input, textarea, select, .atl-card, .atl-bar')) return null;
@@ -1286,21 +1289,24 @@
     var info = selectionInfo();
     if (!info) { hideBar(); return; }
     css(); hideBar();
+    var isSentence = info.text.indexOf(' ') > -1;
     barEl = document.createElement('div');
     barEl.className = 'atl-bar';
-    barEl.innerHTML =
-      '<button type="button" data-act="lens">🔍 عدسة المصطلح</button>' +
-      '<button type="button" data-act="anatomy">🦴 تشريح</button>' +
-      '<button type="button" data-act="x" aria-label="إغلاق">✕</button>';
-    /* docked bar: reader bottom when inside a reader, else top of view */
-    var sel = window.getSelection();
-    var node = sel && sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
-    var host = node && node.closest && node.closest('.pdf-viewer, .ppt-viewer, .reader-card, .doc-split');
-    if (host) host.appendChild(barEl);
-    else { var v = document.getElementById('view') || document.body; v.insertBefore(barEl, v.firstChild); }
+    barEl.innerHTML = isSentence
+      ? '<button type="button" data-act="lens">🔍 ترجمة الجملة</button>' +
+        '<button type="button" data-act="mozilla">🌐 Mozilla</button>' +
+        '<button type="button" data-act="x" aria-label="إغلاق">✕</button>'
+      : '<button type="button" data-act="lens">🔍 عدسة المصطلح</button>' +
+        '<button type="button" data-act="anatomy">🦴 تشريح</button>' +
+        '<button type="button" data-act="x" aria-label="إغلاق">✕</button>';
+    document.body.appendChild(barEl);
+    barEl.addEventListener('pointerdown', function (e) { e.preventDefault(); });
     barEl.querySelector('[data-act="x"]').addEventListener('click', hideBar);
     barEl.querySelector('[data-act="lens"]').addEventListener('click', function () { hideBar(); openLens(info.text); });
-    barEl.querySelector('[data-act="anatomy"]').addEventListener('click', function () {
+    var moz = barEl.querySelector('[data-act="mozilla"]');
+    if (moz) moz.addEventListener('click', function () { hideBar(); openLens(info.text); });
+    var anat = barEl.querySelector('[data-act="anatomy"]');
+    if (anat) anat.addEventListener('click', function () {
       summonAnatomy(info.text, function (state) {
         if (state === 'found' || state === 'ambiguous') { hideBar(); return; }
         if (barEl) barEl.innerHTML = '<span class="atl-note">' + esc(anatomyMsg(info.text, state)) + '</span><button type="button" data-act="x2" aria-label="إغلاق">✕</button>';
@@ -1326,47 +1332,51 @@
     var re = /[A-Za-z][A-Za-z'-]*/g, m, toks = [], tap = -1;
     while ((m = re.exec(text))) { if (off >= m.index && off <= m.index + m[0].length) tap = toks.length; toks.push(m[0].toLowerCase()); }
     if (tap < 0 || !toks.length) return null;
-    return { toks: toks, tap: tap };
+    return { toks: toks, tap: tap, node: node, off: off };
   }
-  var down = null;
+  var down = null, lastTap = null;
+  function sentenceAt(ctx) {
+    try {
+      var host = ctx.node.parentElement.closest('.textLayer, .ppt-slide, .ppt-notes, .doc-body, .ocr-layer, article, .atl-allow');
+      if (!host) return ctx.toks.join(' ');
+      var walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+      var full = '', pos = -1, n;
+      while ((n = walker.nextNode())) {
+        if (n === ctx.node) pos = full.length + ctx.off;
+        full += (full && !/\s$/.test(full) ? ' ' : '') + (n.textContent || '');
+      }
+      if (pos < 0) return ctx.toks.join(' ');
+      var a = Math.max(full.lastIndexOf('.', pos - 1), full.lastIndexOf('!', pos - 1), full.lastIndexOf('?', pos - 1), full.lastIndexOf('\n', pos - 1)) + 1;
+      var ends = [full.indexOf('.', pos), full.indexOf('!', pos), full.indexOf('?', pos)].filter(function (x) { return x >= 0; });
+      var b = ends.length ? Math.min.apply(null, ends) + 1 : full.length;
+      var sent = full.slice(a, b).replace(/\s+/g, ' ').trim();
+      return sent.length >= 3 ? sent.slice(0, 600) : ctx.toks.join(' ');
+    } catch (e) { return ctx.toks.join(' '); }
+  }
   document.addEventListener('pointerdown', function (e) {
     if (e.isPrimary === false) return;
     down = { x: e.clientX, y: e.clientY, t: Date.now(), id: e.pointerId };
-    // offline-first: no network on touch/scroll; chunks load only on an actual lens tap (and are precached)
   }, true);
   document.addEventListener('pointerup', function (e) {
     if (!down || e.pointerId !== down.id) return;
     var d = down; down = null;
     if (Date.now() - d.t > 450 || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12) return;
     var s = window.getSelection();
-    if (s && !s.isCollapsed) return; // selection bar handles highlighted words
+    if (s && !s.isCollapsed) return;
     if (e.target && e.target.closest && e.target.closest('button, a, input, select, textarea, .atl-card, .atl-bar, .axo-root, .pdf-hlbar')) return;
     if (!e.target || !e.target.closest || !e.target.closest('.pdf-viewer, .ppt-viewer, .doc-body, article, .atl-allow')) return;
     var ctx = wordAt(e.clientX, e.clientY);
     if (!ctx) return;
-    if (!dataLoaded) {
-      Promise.all([ensureData(), ensureShard((ctx.toks[ctx.tap] || '').charAt(0))]).then(function () {
-        for (var len = Math.min(4, ctx.toks.length); len >= 1; len--) {
-          for (var start = Math.max(0, ctx.tap - len + 1); start <= Math.min(ctx.tap, ctx.toks.length - len); start++) {
-            var phrase = ctx.toks.slice(start, start + len).join(' ');
-            if (lookup(phrase)) { openLens(phrase); return; }
-          }
-        }
-      });
-      return;
-    }
-    // longest dictionary/cache phrase around the tapped word wins
-    for (var len = Math.min(4, ctx.toks.length); len >= 1; len--) {
-      for (var start = Math.max(0, ctx.tap - len + 1); start <= Math.min(ctx.tap, ctx.toks.length - len); start++) {
-        var phrase = ctx.toks.slice(start, start + len).join(' ');
-        if (lookup(phrase)) { e.preventDefault(); e.stopPropagation(); openLens(phrase); return; }
-      }
-    }
     var w = ctx.toks[ctx.tap];
-    if (w.length >= 5 && !GENERIC[w] && MED_SUFFIX.test(w)) {
-      e.preventDefault(); e.stopPropagation(); openLens(w);
-    }
-    // otherwise: leave the tap to reading / anatomy-word summon untouched
+    if (!w || w.length < 2) return;
+    e.preventDefault(); e.stopPropagation();
+    var now = Date.now();
+    var isDouble = lastTap && now - lastTap.t < 450 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
+    lastTap = { t: now, x: e.clientX, y: e.clientY };
+    /* Fariss 2027-01-01: press a word -> its translation only;
+       press twice on the sentence -> whole sentence (+ Mozilla). */
+    if (isDouble) { lastTap = null; openLens(sentenceAt(ctx)); return; }
+    openLens(w);
   }, true);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape') { closeCard(); hideBar(); }

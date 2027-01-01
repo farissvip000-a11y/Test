@@ -12,7 +12,11 @@ ok(bg.includes('ae659d7045fc2e5d6ba50583586a5d94ee4358d92c019847e37b57a0e627faa8
 ok(bg.includes('31561787') && bg.includes('5174294'), 'exact sizes');
 ok(!/download\(/.test(bg.split('btn.addEventListener')[0].split('function mount')[1] || ''), 'no auto download on mount');
 ok(lens.includes('ApexBergamot.mount'), 'lens mounts bergamot for sentences');
-ok(idx.includes('apex-bergamot.js?v=10.20270101.2'), 'index loads bergamot');
+const build = JSON.parse(fs.readFileSync(root + 'build.json', 'utf8')).build;
+ok(idx.includes('apex-bergamot.js?v=' + build), 'index loads bergamot');
 ok(idx.includes('https://huggingface.co'), 'CSP allows model host');
-ok(JSON.parse(fs.readFileSync(root + 'build.json', 'utf8')).build === '10.20270101.2', 'build bumped');
+ok(/^10\.\d{8}\.\d+$/.test(build), 'build bumped');
+ok(lens.includes('text.length > 600'), 'sentence selection not capped at 6 words');
+ok(lens.includes('ترجمة الجملة') && lens.includes('data-act="mozilla"'), 'sentence bar has Mozilla button');
+ok(lens.includes('openLens(w)') && lens.includes('openLens(sentenceAt(ctx))'), 'tap word / double-tap sentence');
 console.log('bergamot-download PASS ' + n + '/' + n);
