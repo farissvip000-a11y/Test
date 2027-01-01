@@ -1,0 +1,33 @@
+{
+ "zolai_report_commit": "6cc17e96f5956cfc366cb3f8cd084c06adecfb92",
+ "zolai_report_path": "outbox/report-10-bergamot-cache-wipe-video-bar-20270101-8-2027-01-01.md",
+ "report_committed_at": "2027-01-01T06:49:03Z",
+ "report_content_sha": "456325b177cb07f86361be7719ab420e8939d129b755a94f34ab734734efcd8f",
+ "report_blob_sha": "7d66d9f7084b4b715f10b68ef976d471a9030cf7",
+ "gate_checked_at": "2027-01-01T08:49:04.740338+02:00",
+ "zolai_verification": "direct-api (contents+commits read at gate) + base-branch anchor",
+ "version": "v10.20270101.8",
+ "base_commit": "0d9c29031e4ffc94e9660dee86ab63c699110db4",
+ "build_identity": {
+  "living_version": "v6.15",
+  "living_build_id": "v6.15-living-female-ppt-run-20261222",
+  "main_sw_version": "10.20270101.6"
+ },
+ "cache_checks": {
+  "living_cache": "apex-living-v6.15",
+  "living_keep": [
+   "apex-living-v6.15"
+  ],
+  "living_keep_includes_living": true,
+  "main_sw_version": "10.20270101.6"
+ },
+ "deleted_files": [],
+ "tests": {
+  "summary": "see zolai report",
+  "report_path": "outbox/report-10-bergamot-cache-wipe-video-bar-20270101-8-2027-01-01.md"
+ },
+ "pat_identity": {
+  "login": "farissvip000-a11y",
+  "id": 274943390
+ }
+}
