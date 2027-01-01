@@ -435,10 +435,10 @@
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, window.APEX_LITE ? 1 : 1.5));
     var scene = new THREE.Scene();
     scene.background = new THREE.Color(0x1d1929);
-    var camera = new THREE.PerspectiveCamera(40, 1, 0.05, 50);
+    var camera = new THREE.PerspectiveCamera(40, 1, 0.01, 50);
     camera.position.set(0.35, 1.0, 2.55);
     var controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.set(0, 0.9, 0); controls.enableDamping = true;
+    controls.target.set(0, 0.9, 0); controls.enableDamping = true; controls.minDistance = 0.25; controls.maxDistance = 6;
     scene.add(new THREE.HemisphereLight(0xffffff, 0x40385a, 1.15));
     var key = new THREE.DirectionalLight(0xffffff, 1.6);
     key.position.set(2, 3, 2.5); scene.add(key);

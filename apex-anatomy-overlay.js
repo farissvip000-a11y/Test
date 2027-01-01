@@ -542,7 +542,10 @@
   ];
   function bonePartsFor(x) {
     var en = String((x && x.en) || '').toLowerCase();
-    for (var i = 0; i < BONE_PARTS.length; i++) if (BONE_PARTS[i][0].test(en)) return BONE_PARTS[i][1];
+    for (var i = 0; i < BONE_PARTS.length; i++) if (BONE_PARTS[i][0].test(en)) {
+      if (x && x.side === 'left') return BONE_PARTS[i][1].map(function (a) { return [a[0], 1 - a[1], a[2], a[3]]; });
+      return BONE_PARTS[i][1];
+    }
     return null;
   }
   function nearestPart(parts, nx, ny, nz) {
@@ -1311,7 +1314,7 @@
     S.camera.position.set(dist * 0.55, dist * 0.35, dist * 0.85);
     S.camera.near = Math.max(0.001, dist / 100); S.camera.far = dist * 30; S.camera.updateProjectionMatrix();
     S.controls.target.set(0, 0, 0);
-    S.controls.minDistance = radius * 0.35; S.controls.maxDistance = radius * 14;
+    S.controls.minDistance = radius * 0.65; S.controls.maxDistance = radius * 14;
     S.controls.update();
     return radius;
   }
@@ -1481,7 +1484,7 @@
         if (my !== S.token) return;
         // ghost context = whole pack, faint
         var ghostClone = gltf.scene.clone(true);
-        ghostClone.traverse(function (o) { if (o.isMesh) { ensureNormals(o); o.material = new THREE.MeshStandardMaterial({ color: 0x9aa4c0, transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.9 }); } });
+        ghostClone.traverse(function (o) { if (o.isMesh) { ensureNormals(o); o.material = new THREE.MeshStandardMaterial({ color: 0x9aa4c0, transparent: true, opacity: 0.13, depthWrite: false, roughness: 0.9, side: THREE.DoubleSide }); } });
         S.ghost.add(ghostClone);
         // isolate the requested structures only
         items.filter(function (x) { return packMap[x.pack] === pack; }).forEach(function (x) {
