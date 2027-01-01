@@ -673,3 +673,50 @@ body:has(#apex-hbd-panel) .an-sel-actions{display:none!important} /* movement st
   .an-root .an>.an-sel-actions{margin:4px 0 4px 8px;max-width:calc(100% - 8px)}
   .an-sel-actions .an-sel-name{max-width:260px}
 }
+
+/* ---------- 26) whitespace-first design (Fariss 2027-01-01, Instagram
+   reel DhnRKwntURs «مش كل مساحة لازم نعبيها» — apply the video's
+   principle accurately): empty space is part of the design, not a gap
+   to fill. Measured rules, no feature/button removed or hidden:
+   1) one spacing scale (8pt) everywhere; page gutters 20-28px,
+      section rhythm 24-28px, card padding 24px, grid gap 20px.
+   2) one loud element per area: primary button keeps its fill,
+      secondary/ghost/chips/badges go quiet (soft fill, no shadow,
+      no competing saturated pills stacked over content).
+   3) text breathes: line-height 1.65 body / 1.35 headings,
+      paragraph rhythm, titles get space before content.
+   4) touch targets never shrink (>=48px kept); whitespace comes
+      from padding/gaps, never from smaller or hidden controls.
+   Anatomy stage and video/PDF viewers are excluded: their area
+   stays maximal (Fariss: model largest practical area). */
+:root{--ws-1:8px;--ws-2:16px;--ws-3:24px;--ws-4:32px;--ws-gutter:28px;--ws-section:28px}
+body:not(.anatomy-route) #main{padding:var(--ws-gutter) var(--ws-gutter) 48px}
+body:not(.anatomy-route) #view>.card+*,body:not(.anatomy-route) #view>.grid+*,body:not(.anatomy-route) #view>.hero+*{margin-top:var(--ws-section)}
+body:not(.anatomy-route) .page-head{margin-bottom:var(--ws-3);gap:var(--ws-2)}
+body:not(.anatomy-route) .card{padding:var(--ws-3)}
+body:not(.anatomy-route) .card-title{margin-bottom:var(--ws-2)}
+body:not(.anatomy-route) .grid{gap:20px}
+body:not(.anatomy-route) .toolbar{gap:12px;margin-bottom:20px}
+body:not(.anatomy-route) .row,body:not(.anatomy-route) .actions{gap:12px}
+body:not(.anatomy-route) .list-item{min-height:60px;padding:16px;gap:14px}
+body:not(.anatomy-route) .tile .body{padding:16px}
+body:not(.anatomy-route) .hero{padding:28px}
+body:not(.anatomy-route) p{line-height:1.65;margin-block:0 12px}
+body:not(.anatomy-route) h1,body:not(.anatomy-route) h2,body:not(.anatomy-route) h3{line-height:1.35;margin-block:0 10px}
+body:not(.anatomy-route) .banner{padding:16px 20px;box-shadow:none}
+body:not(.anatomy-route) .chip,body:not(.anatomy-route) .badge,body:not(.anatomy-route) .pill,body:not(.anatomy-route) .tag{box-shadow:none}
+body:not(.anatomy-route) .btn.secondary,body:not(.anatomy-route) .btn.ghost{box-shadow:none}
+.modal{padding:28px}
+.modal .actions{gap:12px;margin-top:24px}
+@media(max-width:900px){
+  :root{--ws-gutter:20px;--ws-section:24px}
+  body:not(.anatomy-route) .card{padding:20px}
+  body:not(.anatomy-route) .grid{gap:16px}
+  .modal{padding:22px 20px}
+}
+@media(max-width:430px){
+  :root{--ws-gutter:16px;--ws-section:20px}
+  body:not(.anatomy-route) #main{padding:16px 16px 36px}
+  body:not(.anatomy-route) .card{padding:18px}
+  body:not(.anatomy-route) .hero{padding:20px}
+}
