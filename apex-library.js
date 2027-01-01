@@ -3310,23 +3310,24 @@ function ensureStyle() {
   const s = document.createElement('style');
   s.textContent = `
     .vp-card{padding:0!important;overflow:hidden}
-    .vp-stage{position:relative;container-type:size;background:#000;width:100%;aspect-ratio:16/9;min-height:200px;max-height:calc(100dvh - 170px);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:var(--radius,14px)}
+    .vp-stage{position:relative;container-type:size;background:#000;width:100%;aspect-ratio:16/9;min-height:200px;max-height:calc(100dvh - 110px);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-user-select:none;overflow:hidden;border-radius:var(--radius,14px)}
     .doc-split .vp-stage{height:100%;max-height:none;min-height:0;aspect-ratio:auto;border-radius:0}
     .doc-split.apex-split .vp-stage{width:100%!important}
-    .vp-stage.vp-narrow .vp-btn{min-width:34px;height:34px;padding:0 4px;font-size:.8rem}
+    .vp-stage.vp-narrow .vp-btn{min-width:44px;height:44px;padding:0 4px;font-size:.8rem}
     .vp-stage.vp-narrow .vp-btn svg{width:19px;height:19px}
     .vp-stage.vp-narrow .vp-time{font-size:.76rem;margin:0 2px}
     .vp-stage.vp-tiny .vp-vol,.vp-stage.vp-tiny .vp-mute{display:none}
-    .vp-stage.vp-tiny .vp-btn{min-width:30px;height:32px}
+    .vp-stage.vp-tiny .vp-btn{min-width:44px;height:44px}
     .vp-stage.vp-tiny .vp-big{width:52px;height:52px}
     .vp-stage:fullscreen{max-height:none;border-radius:0}
-    .vp-video{width:100%;height:100%;max-height:calc(100dvh - 170px);background:#000;display:block;outline:none;object-fit:contain}
+    .vp-video{width:100%;height:100%;max-height:calc(100dvh - 110px);background:#000;display:block;outline:none;object-fit:contain}
     .doc-split .vp-video{max-height:none}
     .vp-stage:fullscreen .vp-video{max-height:100vh}
     .vp-title{position:absolute;top:0;left:0;right:0;padding:12px 16px;color:#fff;font-weight:700;font-size:.9rem;background:linear-gradient(rgba(0,0,0,.6),transparent);opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .vp-stage.vp-show .vp-title,.vp-stage.vp-paused .vp-title{opacity:1}
+    .vp-stage.vp-show .vp-title{opacity:1}
     .vp-controls{position:absolute;left:0;right:0;bottom:0;padding:18px 10px 6px;background:linear-gradient(transparent,rgba(0,0,0,.85));color:#fff;opacity:0;transform:translateY(8px);transition:opacity .25s,transform .25s}
-    .vp-stage.vp-show .vp-controls,.vp-stage.vp-paused .vp-controls{opacity:1;transform:none}
+    .vp-stage.vp-show .vp-controls{opacity:1;transform:none}
+    .vp-stage:not(.vp-show):not(.vp-paused){cursor:none}
     .vp-seekwrap{position:relative;height:18px;display:flex;align-items:center;cursor:pointer;margin-bottom:4px}
     .vp-track{position:absolute;left:0;right:0;height:5px;border-radius:5px;background:rgba(255,255,255,.25);transition:height .15s}
     .vp-seekwrap:hover .vp-track{height:8px}
@@ -3340,7 +3341,7 @@ function ensureStyle() {
     .vp-seekwrap:hover .vp-tip{opacity:1}
     .vp-row{display:flex;align-items:center;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
     .vp-grow{flex:1}
-    .vp-btn{background:none;border:0;color:#fff;cursor:pointer;min-width:40px;height:40px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:.85rem;padding:0 6px;font-variant-numeric:tabular-nums}
+    .vp-btn{background:none;border:0;color:#fff;cursor:pointer;min-width:44px;height:44px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font:inherit;font-size:.85rem;padding:0 6px;font-variant-numeric:tabular-nums}
     .vp-btn:hover{background:rgba(255,255,255,.14)}
     .vp-btn.on{background:rgba(96,165,250,.35)}
     .vp-btn svg{width:22px;height:22px;fill:currentColor;stroke:currentColor}
@@ -3381,7 +3382,7 @@ function ensureStyle() {
     .vp-presets{display:flex;gap:6px}
     .vp-chip{flex:1;background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:8px;min-height:34px;font:inherit;font-size:.82rem;cursor:pointer}
     .vp-chip:hover,.vp-chip.on{background:rgba(96,165,250,.45)}
-    @media (max-width:600px){.vp-vol,.vp-mute{display:none}.vp-stage{min-height:160px}}
+    @media (max-width:600px){.vp-vol{display:none}.vp-stage{min-height:160px}}
     /* Fariss 2027-01-01 video screenshot: buttons + bar crowded over the
        video — three extra tool rows (link/notes, silence/translate,
        pen/marker/eraser) stacked at the bottom covering the lecture.
@@ -3396,12 +3397,24 @@ function ensureStyle() {
        grew taller than the video itself. Force one true row. */
     .vp-tools-row>.apex-vl-row2,.vp-tools-row>.apv-row,.vp-tools-row>#apex-ink-bar{display:contents!important}
     .vp-tools-row>*{flex:0 0 auto}
-    .vp-tools-row button{flex:0 0 auto;min-height:38px!important;padding:5px 10px!important;font-size:13.5px!important;border-radius:10px!important}
+    .vp-tools-row button{flex:0 0 auto;min-height:44px!important;padding:5px 10px!important;font-size:13.5px!important;border-radius:10px!important}
     .vp-tools-row #apex-ink-bar button,.vp-controls #apex-ink-bar button{background:rgba(10,15,30,.55);color:#fff;border:1px solid rgba(255,255,255,.35);box-shadow:none}
     .vp-tools-row .apv-status{flex:0 1 auto;min-width:0;max-width:45vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .vp-controls .apb-row{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
     .vp-controls .apb-row::-webkit-scrollbar{display:none}
-    .vp-controls{padding-top:8px;max-height:72%}
+    .vp-controls{padding-top:8px;max-height:52%;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+    /* MAX rebuild 2027-01-01: watch mode = video only + one compact bar.
+       Study/tools sheets exist only on demand (mode buttons), never as
+       permanent rows over the lecture. Nothing is removed: every module
+       button still joins .vp-tools-row, filtered by the active mode. */
+    .vp-tools-row{display:none}
+    .vp-stage.vp-mode-study .vp-tools-row,.vp-stage.vp-mode-tools .vp-tools-row{display:flex}
+    .vp-stage.vp-mode-study .vp-tools-row>#apex-ink-bar{display:none!important}
+    .vp-stage.vp-mode-tools .vp-tools-row>.apex-vl-row2,.vp-stage.vp-mode-tools .vp-tools-row>.apv-row,.vp-stage.vp-mode-tools .vp-tools-row>.vp-study-extra{display:none!important}
+    .vp-tools-row>.vp-study-extra{display:contents}
+    .vp-mode-btn{font-weight:700}
+    .vp-keys{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:.85rem;direction:rtl}
+    .vp-keys b{direction:ltr;text-align:center;background:rgba(255,255,255,.14);border-radius:6px;padding:2px 8px;font-variant-numeric:tabular-nums}
     @media (max-width:1180px){.vp-vol{display:none}}
   `;
   document.head.append(s);
@@ -3898,7 +3911,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   miEnh.classList.toggle('on', enh); miSharp.classList.toggle('on', sharp);
   const morePop = h('div', { class: 'vp-pop wide' }, h('div', { class: 'vp-pop-row' }, h('b', null, L('المزيد', 'More')), h('button', { class: 'vp-chip', type: 'button', style: { flex: '0 0 auto', padding: '0 12px' }, onclick: () => togglePop(morePop) }, L('إغلاق', 'Close'))),
     h('div', { class: 'vp-mgrid' }, miSub, miLoad, miAB, miEnh, miSharp, miZi, miZo, miSize, miPip, miSrt, miVtt, miCopy));
-  const pops = [sizePop, subPop, fitPop, vtPop];
+  const pops = [sizePop, subPop, fitPop, vtPop]; /* keysPop joins below once built */
   const anyPop = () => pops.some((q) => q.classList.contains('on'));
   function togglePop(q) { pops.forEach((o) => { if (o !== q) o.classList.remove('on'); }); q.classList.toggle('on'); subPreview = subPop.classList.contains('on'); subLast = -2; tickSubs(); showUI(); }
   const spin = h('div', { class: 'vp-spin' });
@@ -3916,18 +3929,48 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   pipBtn.innerHTML = ICON.pip + '<span>' + L('نافذة عائمة', 'Picture-in-picture') + '</span>';
   const vpMenuBtn = (label, fn, text) => h('button', { type: 'button', role: 'menuitem', 'aria-label': label, title: label,
     onclick: () => { vpBar.moreMenu.hidden = true; fn(); } }, text || label);
+  /* MAX rebuild: three modes — مشاهدة (default, video first) / دراسة /
+     أدوات. Study+ink sheets appear only when their mode is pressed. */
+  let vpMode = 'watch';
+  const studyBtn = btn(L('وضع الدراسة: ترجمة وملاحظات وربط واختصر الصمت', 'Study mode'), () => setVpMode(vpMode === 'study' ? 'watch' : 'study'), ''); studyBtn.innerHTML = ICON.file + '<span>' + L('دراسة', 'Study') + '</span>'; studyBtn.classList.add('vp-mode-btn'); studyBtn.setAttribute('aria-pressed', 'false');
+  const toolsBtn = btn(L('وضع الأدوات: القلم والتظليل والمسّاحة', 'Tools mode: pen, marker, eraser'), () => setVpMode(vpMode === 'tools' ? 'watch' : 'tools'), ''); toolsBtn.innerHTML = '<span>✏️ ' + L('أدوات', 'Tools') + '</span>'; toolsBtn.classList.add('vp-mode-btn'); toolsBtn.setAttribute('aria-pressed', 'false');
+  function setVpMode(m) {
+    vpMode = m;
+    stage.classList.toggle('vp-mode-study', m === 'study');
+    stage.classList.toggle('vp-mode-tools', m === 'tools');
+    studyBtn.classList.toggle('on', m === 'study'); studyBtn.setAttribute('aria-pressed', String(m === 'study'));
+    toolsBtn.classList.toggle('on', m === 'tools'); toolsBtn.setAttribute('aria-pressed', String(m === 'tools'));
+    showUI();
+  }
+  const keysPop = h('div', { class: 'vp-pop wide' },
+    h('div', { class: 'vp-pop-row' }, h('b', null, L('اختصارات لوحة المفاتيح', 'Keyboard shortcuts')), h('button', { class: 'vp-chip', type: 'button', style: { flex: '0 0 auto', padding: '0 12px' }, onclick: () => togglePop(keysPop) }, L('إغلاق', 'Close'))),
+    h('div', { class: 'vp-keys' },
+      h('b', null, 'Space / K'), h('span', null, L('تشغيل / إيقاف', 'Play / pause')),
+      h('b', null, '← →'), h('span', null, L('تقديم / رجوع 5 ث (مع Shift: 10 ث)', 'Seek 5s (Shift: 10s)')),
+      h('b', null, 'J / L'), h('span', null, L('رجوع / تقدم 10 ث', 'Back / forward 10s')),
+      h('b', null, '↑ ↓'), h('span', null, L('الصوت', 'Volume')),
+      h('b', null, 'M'), h('span', null, L('كتم', 'Mute')),
+      h('b', null, 'F'), h('span', null, L('ملء الشاشة', 'Fullscreen')),
+      h('b', null, '+ / −'), h('span', null, L('السرعة', 'Speed')),
+      h('b', null, '0–9'), h('span', null, L('القفز لنسبة من الفيديو', 'Jump to % of video')),
+      h('b', null, 'C'), h('span', null, L('إظهار / إخفاء الترجمة', 'Subtitles on/off')),
+      h('b', null, 'S / T'), h('span', null, L('وضع الدراسة / الأدوات', 'Study / tools mode')),
+      h('b', null, ', .'), h('span', null, L('إطار بإطار (عند الإيقاف)', 'Frame step (paused)')),
+      h('b', null, '?'), h('span', null, L('هذه القائمة', 'This list'))));
+  pops.push(keysPop);
   const vpBar = window.ApexPlayerBar.create({ player: 'video', rows: 1, dark: true, btnClass: 'vp-btn',
     anchors: { mute: [vol] },
     items: [
       { id: 'play', label: L('تشغيل / إيقاف', 'Play / pause'), el: play, zone: 'row1', essential: true },
       { id: 'back10', label: L('رجوع 10 ث', 'Back 10s'), el: back, zone: 'row1' },
       { id: 'fwd10', label: L('تقدم 10 ث', 'Forward 10s'), el: fwd, zone: 'row1' },
-      { id: 'mute', label: L('كتم', 'Mute'), el: mute, zone: 'row1' },
-      { id: 'cc', label: L('إظهار / إخفاء الترجمة', 'Show / hide subtitles'), el: ccBtn, zone: 'row1' },
-      { id: 'aiSub', label: L('ترجمة بالذكاء', 'AI subtitles'), el: aiSubBtn, zone: 'row1' },
       { id: 'speed', label: L('السرعة', 'Speed'), el: speedBtn, zone: 'row1' },
+      { id: 'mute', label: L('كتم', 'Mute'), el: mute, zone: 'row1' },
+      { id: 'study', label: L('دراسة', 'Study'), el: studyBtn, zone: 'row1' },
+      { id: 'tools', label: L('أدوات', 'Tools'), el: toolsBtn, zone: 'row1' },
       { id: 'fullscreen', label: L('ملء الشاشة', 'Fullscreen'), el: fsBtn, zone: 'row1' },
-      { id: 'fit', label: L('مقاس الفيديو', 'Video fit'), el: fitBtn, zone: 'row1' },
+      { id: 'fit', label: L('مقاس الفيديو', 'Video fit'), el: fitBtn, zone: 'more' },
+      { id: 'keys', label: L('اختصارات لوحة المفاتيح', 'Keyboard shortcuts'), el: vpMenuBtn(L('اختصارات لوحة المفاتيح', 'Keyboard shortcuts'), () => togglePop(keysPop), '⌨ ' + L('اختصارات لوحة المفاتيح', 'Keyboard shortcuts')), zone: 'more' },
       { id: 'ab', label: L('تكرار مقطع A-B', 'A-B repeat'), el: abBtn, zone: 'more' },
       { id: 'loadSubs', label: L('تحميل ملف ترجمة', 'Load subtitle file'), el: subBtn, zone: 'more' },
       { id: 'subSettings', label: L('إعدادات الترجمة', 'Subtitle settings'), el: vpMenuBtn(L('إعدادات الترجمة', 'Subtitle settings'), () => togglePop(subPop), 'Aa ' + L('إعدادات الترجمة', 'Subtitle settings')), zone: 'more' },
@@ -3941,11 +3984,13 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
       { id: 'exportVtt', label: L('تصدير الترجمة VTT', 'Export subtitles VTT'), el: vpMenuBtn(L('تصدير الترجمة VTT', 'Export subtitles VTT'), () => exportCues('vtt')), zone: 'more' },
       { id: 'copySubs', label: L('نسخ نص الترجمة', 'Copy subtitle text'), el: vpMenuBtn(L('نسخ نص الترجمة', 'Copy subtitle text'), () => miCopy.click()), zone: 'more' },
     ] });
+  const studyExtra = h('div', { class: 'vp-study-extra' }, ccBtn, aiSubBtn);
+  const toolsRow = h('div', { class: 'vp-tools-row' }, studyExtra);
   const controls = h('div', { class: 'vp-controls' },
     h('div', { class: 'vp-timeline' }, seekWrap, time, subProg),
-    vpBar.bar);
+    vpBar.bar, toolsRow);
   const gest = h('div', { class: 'vp-gest' }), hud = h('div', { class: 'vp-hud' });
-  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop, fitPop, vtPop);
+  const stage = h('div', { class: 'vp-stage' }, v, gest, subBox, spin, titleEl, big, err, hud, controls, sizePop, subPop, fitPop, vtPop, keysPop);
   host.append(stage, vtHost);
   stage.dataset.kb = '1';
   stage._kb = { next: () => togglePlay(), prev: () => togglePlay() };
@@ -3981,7 +4026,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   function togglePlay() { if (v.paused) v.play().catch(() => {}); else v.pause(); flash(); }
   function jump(sec) { v.currentTime = Math.max(0, Math.min(dur || v.duration || 0, v.currentTime + sec)); showUI(); }
   function toggleFs() { if (document.fullscreenElement) document.exitFullscreen?.(); else stage.requestFullscreen?.().catch(() => {}); }
-  function showUI() { stage.classList.add('vp-show'); clearTimeout(hideT); if (!v.paused && !anyPop()) hideT = setTimeout(() => stage.classList.remove('vp-show'), 2600); }
+  function showUI() { stage.classList.add('vp-show'); clearTimeout(hideT); if (!v.paused && !anyPop()) hideT = setTimeout(() => stage.classList.remove('vp-show'), vpMode === 'watch' ? 2600 : 6000); }
   const paintTime = () => { time.textContent = `${fmt(v.currentTime)} / ${fmt(dur)}`; };
   const paintSeek = () => {
     const p = dur ? v.currentTime / dur : 0;
@@ -4037,7 +4082,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     tip.style.left = (p * 100) + '%'; tip.textContent = fmt(p * dur);
   });
   controls.addEventListener('click', (e) => e.stopPropagation());
-  stage.addEventListener('pointermove', showUI);
+  stage.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showUI(); });
   stage.addEventListener('pointerleave', () => { if (!v.paused) stage.classList.remove('vp-show'); });
   document.addEventListener('fullscreenchange', () => { fsBtn.classList.toggle('on', !!document.fullscreenElement); });
 
@@ -4100,7 +4145,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
       return;
     }
     lastTap = { t: now, x: e.clientX, y: e.clientY };
-    tapTimer = setTimeout(() => { togglePlay(); showUI(); }, 320);
+    tapTimer = setTimeout(() => { if (stage.classList.contains('vp-show') && !anyPop()) { clearTimeout(hideT); stage.classList.remove('vp-show'); } else showUI(); }, 320);
   }
   gest.addEventListener('pointerdown', (e) => {
     if (e.button > 0) return;
@@ -4115,7 +4160,6 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
   gest.addEventListener('pointermove', (e) => {
     if (!ptrs.has(e.pointerId)) return;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    showUI();
     if (g && g.type === 'pinch' && ptrs.size >= 2) {
       const [a, b] = [...ptrs.values()];
       zoom = Math.max(1, Math.min(4, pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d));
@@ -4151,7 +4195,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
       if (ptrs.size === 0) {
         const quickTap = pinch0 && Date.now() - pinch0.t < 260 && Math.abs(zoom - pinch0.z) < 0.05;
         g = null; pinch0 = null;
-        if (quickTap) { togglePlay(); showUI(); hideHud(0); } else hideHud(500);
+        if (quickTap) { showUI(); hideHud(0); } else hideHud(500);
       }
       return;
     }
@@ -4173,7 +4217,7 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (!window.APEX_KB || !window.APEX_KB.isActive(stage)) return;
     const k = e.key;
-    if (k === '?') { e.preventDefault(); window.APEX_KB.help('video'); return; }
+    if (k === '?') { e.preventDefault(); togglePop(keysPop); return; }
     if (k === ' ' || k === 'k' || k === 'K') { e.preventDefault(); togglePlay(); }
     else if (k === 'ArrowRight') { e.preventDefault(); jump(e.shiftKey ? 10 : 5); }
     else if (k === 'ArrowLeft') { e.preventDefault(); jump(e.shiftKey ? -10 : -5); }
@@ -4187,6 +4231,11 @@ async function mountVideoPlayer(host, blob, { title = '', fileName = '', startAt
     else if (k === ',' && v.paused) v.currentTime = Math.max(0, v.currentTime - 1 / 30);
     else if (k === '[') v.playbackRate = Math.max(0.25, +(v.playbackRate - 0.25).toFixed(2));
     else if (k === ']') v.playbackRate = Math.min(2, +(v.playbackRate + 0.25).toFixed(2));
+    else if (k === '+' || k === '=') { v.playbackRate = Math.min(2, +(v.playbackRate + 0.25).toFixed(2)); try { localStorage.setItem('apex_vp_speed', String(v.playbackRate)); } catch (_) {} showHud(v.playbackRate + '×'); hideHud(600); }
+    else if (k === '-' || k === '_') { v.playbackRate = Math.max(0.25, +(v.playbackRate - 0.25).toFixed(2)); try { localStorage.setItem('apex_vp_speed', String(v.playbackRate)); } catch (_) {} showHud(v.playbackRate + '×'); hideHud(600); }
+    else if (k === 'c' || k === 'C') ccBtn.click();
+    else if (k === 's' || k === 'S') setVpMode(vpMode === 'study' ? 'watch' : 'study');
+    else if (k === 't' || k === 'T') setVpMode(vpMode === 'tools' ? 'watch' : 'tools');
     else if (/^[0-9]$/.test(k) && dur) v.currentTime = (Number(k) / 10) * dur;
     else return;
     showUI();
