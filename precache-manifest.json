@@ -1,9 +1,9 @@
 [
  {
   "u": "./index.html",
-  "h": "6663ad0050712db48640a1ef4c622ff9d8ff16eed8b4c08486c736d1177971a0",
-  "s": 145462,
-  "gz": 43182,
+  "h": "f71054e2ff5e8fd81fbfcd0ff38400bb35bdcf2fb83237d5bd30e5e1caab18b4",
+  "s": 145624,
+  "gz": 43219,
   "g": "shell"
  },
  {
@@ -15,7 +15,7 @@
  },
  {
   "u": "./build.json",
-  "h": "30206f1e00dbbc9b216d570bf1ff03471fcf0557a7e1e49cdcef9dcfc4b49f0a",
+  "h": "3cce549c33a49dbcb4fe5309c2c16e8870db4fa7b1f581a2dfd7f71b767fa874",
   "s": 42,
   "gz": 59,
   "g": "shell"
@@ -203,6 +203,13 @@
   "g": "critical"
  },
  {
+  "u": "./apex-ideas-batch1.js",
+  "h": "50babceec9cdeb36bd36e7dca48b1ed952e60ce2ec8e223d029f049d3dcc00b9",
+  "s": 22091,
+  "gz": 7410,
+  "g": "critical"
+ },
+ {
   "u": "./apex-design-system.js",
   "h": "88c9b3a00ef8734311195b917ea91b2a4731145c67a317935048726ff1ff2037",
   "s": 9719,
@@ -260,9 +267,9 @@
  },
  {
   "u": "./apex-core.js",
-  "h": "3770dac4249fd31d6c8b6f5ff942596d965373f9f99b3112a80881fe33a1c536",
-  "s": 310216,
-  "gz": 100273,
+  "h": "a4cf7df70dd386bf14215502aa361fb3e4c0e050e67a6f44416b226f663bd5b5",
+  "s": 310299,
+  "gz": 100310,
   "g": "critical"
  },
  {
@@ -274,9 +281,9 @@
  },
  {
   "u": "./apex-library.js",
-  "h": "5c82159e53cc48f175af6dc20842e5972bd5626f7d72d0996424b217d0fcf940",
-  "s": 730418,
-  "gz": 217205,
+  "h": "8d0f639bfd9e1bf9636fb6332af25f7b096715ac27197c23e5c932b331155240",
+  "s": 730489,
+  "gz": 217231,
   "g": "critical"
  },
  {
@@ -288,9 +295,9 @@
  },
  {
   "u": "./apex-ai.js",
-  "h": "4b51942006e0074d2e1d843dcf8d5aee96d08a3b449d0b6f6ca2808071f9f0fc",
-  "s": 470155,
-  "gz": 147051,
+  "h": "b84e47c39bb05b958620e72e98ef407df55b43966d0aea84369d38723953aada",
+  "s": 470482,
+  "gz": 147156,
   "g": "critical"
  },
  {
@@ -1276,9 +1283,9 @@
  },
  {
   "u": "./apex-generate.js",
-  "h": "6e767f5b437ff918e253783bf911d984ced5219f97a05e1bda3ca8d841db092e",
-  "s": 183545,
-  "gz": 56092,
+  "h": "662dbddc338f9da0e79d6730714e139bd4bc3a9fd333d751da0cbb4a3e8d2703",
+  "s": 183973,
+  "gz": 56269,
   "g": "critical"
  },
  {
@@ -1577,9 +1584,9 @@
  },
  {
   "u": "./apex-quality.js",
-  "h": "d0c8c3af4512ca091fe8cb2f551d459504da2a465460256c57f14829a3ba8667",
-  "s": 182176,
-  "gz": 52727,
+  "h": "edf9fcd9ba275a8dd4bc91cabe00a19985eb860bec89ea87873f9ce1e630ef93",
+  "s": 182330,
+  "gz": 52774,
   "g": "optional"
  },
  {
